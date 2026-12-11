@@ -70,7 +70,7 @@ The per-milestone list is in [ROADMAP.md, blocking questions](ROADMAP.md#blockin
 ## Known issues
 
 M0 tech debt (from the reviews and the verification run; none blocks M0):
-- Visual regression baselines (36) are not recorded yet; they need the pinned Playwright container in CI.
+- Visual regression baselines (36) are not recorded yet; they need the pinned Playwright container in CI. Until they exist, `pnpm test:visual` runs with `--pass-with-no-tests` (remove the flag with the first baseline).
 - Overall line coverage is 74%; the 80% target is met by the gated platform folders, not yet by `src/ui` (charts and some form widgets are covered only by e2e).
 - The i18n check does not yet flag unused keys (FRONTEND-ARCHITECTURE section 5 promises it).
 - Nonce-based script CSP, rate limiting and the cached health probe come with M1 authentication.

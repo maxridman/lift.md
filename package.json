@@ -22,7 +22,7 @@
     "test:coverage": "vitest run --coverage",
     "test:integration": "vitest run --project integration",
     "test:e2e": "playwright test --project=e2e-desktop --project=e2e-mobile",
-    "test:visual": "playwright test --project=visual",
+    "test:visual": "playwright test --project=visual --pass-with-no-tests",
     "i18n:check": "tsx scripts/i18n-check.ts",
     "assert-no-preview": "tsx scripts/assert-no-preview.ts",
     "db:migrate": "tsx scripts/migrate.ts",
