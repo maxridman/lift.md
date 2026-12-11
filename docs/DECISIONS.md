@@ -248,6 +248,7 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - **MSign (OQ-14):** a private company can use MSign (procedure at msign.gov.md).
 - **Data residency (OQ-10):** not a constraint for hosting choices (Max: "don't pay attention to that").
 - **Maintenance (OQ-24):** after launch the platform is maintained by Claude sessions and a developer.
+- **Real samples (October 2026, from Max; kept in the private project files, not in Git because they hold client data):** the legal entity is **SRL „Augustelift”** (brand lift.md, IDNO 1003600044662, VAT code 0301855). The statement of works is the "Act de recepție a lucrărilor îndeplinite" (Forma 2), unnumbered, one per contract and month: client, address, contract number and date, then one row per elevator (address, registration number, model, stops, year, service type `DTP`, repair category `RR-1`, monthly price), the total, then either "Fără TVA (conform p.16 art.103 din CF RM)" for residential or "TVA 20%" and the total with VAT; it is signed with MoldSign. The fiscal invoice (e-Factura, series `EBN`) has one line per distinct monthly price with a quantity (five elevators at the same price are one line, quantity 5), VAT 20% computed per line, and the issue and delivery dates.
 
 ## Open decisions
 
@@ -261,5 +262,5 @@ OQ-01 to OQ-18 keep the numbers of the architecture's original open-question lis
 | OQ-13 | MinIO licensing and distribution changes | M1 | Pin a release; S3 port allows switching by config | Developer |
 | OQ-15 | STT quality for RO/RU technical speech | M5 | Bake-off on 30 to 50 real voice notes | Developer + servicing |
 | OQ-16 | Must project management (M4) ship with billing because of the current project load? (Known: project payment milestones, amounts and frequency are set by the administration manager, ADR-037.) | Sequencing | Billing loop first, per PRD | Max |
-| OQ-22 | Current statement-of-works layout and numbering: a sample (Word) file, and must numbering continue an existing series? | M2 PDF | New yearly series `SW-YYYY-NNNNN` | Accountant |
+| OQ-22 | (Layout known from Max's samples, ADR-037: Forma 2, unnumbered.) Statement-of-works layout and numbering: a sample (Word) file, and must numbering continue an existing series? | M2 PDF | New yearly series `SW-YYYY-NNNNN` | Accountant |
 | OQ-23 | PRD success-metric numbers still marked TBD (billing time, correction rate, adoption); the target process is decided (ADR-037) | M2 sign-off | Proposed values in the PRD | Max + accounting |
