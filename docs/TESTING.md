@@ -8,7 +8,7 @@
 2. **Real Postgres for anything with SQL.** Constraints, triggers and transactions are part of the design (exclusion constraints, immutability triggers, gapless numbering), so integration tests run against Postgres 17, never a mock or SQLite.
 3. **Fakes at the ports, not mocks inside modules.** Every port in [ARCHITECTURE.md](ARCHITECTURE.md) section 3.7 has a fake in `src/integrations/*/fake.ts` used by integration and e2e tests. No test calls a real external service.
 4. **Never weaken a test to get green.** No skipping, deleting or loosening assertions to pass CI. A changed golden file needs a reason in the PR and the billing owner's approval.
-5. **Deterministic time.** Code takes dates from `ActorContext` or parameters; tests fix the clock. Business timezone is `Europe/Chisinau`.
+5. **Deterministic time.** Code gets "now" and "today" from an injected `Clock` (`platform/clock.ts`, wired in the composition root), never from `new Date()` directly; tests use a fixed clock. Business timezone is `Europe/Chisinau`.
 
 ## 2. Test levels
 
@@ -19,7 +19,7 @@
 | Contract | Vitest | `src/integrations/*/*.contract.test.ts` | e-Factura XML validated against the official SFS XSD; Berlin Group adapter against Salt Edge sandbox recordings | every push |
 | Integration | Vitest + Postgres 17 container | `tests/integration/` | services with a real DB: constraints (overlap, immutability), transactions, outbox, idempotency, permission checks, audit rows | every push |
 | Component | Vitest + Testing Library | `src/ui/**/*.test.tsx` | shared UI kit behaviour and accessibility (labels, keyboard, focus) | every push |
-| E2E | Playwright | `tests/e2e/` | critical journeys (section 5), `ro` locale, one in `ru`, mobile viewport for servicing and QR screens | `main` and release branches |
+| E2E | Playwright | `tests/e2e/` | critical journeys (section 5), `ro` locale, one in `ru`, mobile viewport for servicing and QR screens | `main` |
 | Acceptance | accountant, Head of Servicing | staging | parallel run (section 6) | per milestone |
 
 ## 3. Billing engine tests
@@ -43,9 +43,11 @@ Coverage is a floor, not the goal: every bug fix starts with a failing regressio
 
 ## 5. Critical E2E journeys
 
+M1 (from the M1 plan): admin onboarding with 2FA; granting and revoking a permission; entering the register chain client to fee; an import cycle with dry run; QR scan and rotation on a mobile viewport in `ru`; deactivating a user. Full set after M2:
+
 1. Admin creates a user, sets role, grants and revokes a permission; the user logs in and 2FA is enforced for a privileged role.
 2. Register: create client, building (residential and commercial), elevator, contract, monthly fee; import an XLSX with a dry run.
-3. QR: open `/e/{token}` logged out (login page, no elevator data), log in, land on the elevator page, add a visit with a photo, report "stopped".
+3. QR: open `/e/{token}` logged out (login page, no elevator data), log in, land on the elevator page; from M2 add a visit with a photo and report "stopped".
 4. Servicing confirms an idle period and approves a spare part.
 5. Accounting generates a month, reviews warnings, approves, uploads to the fake e-Factura, records a payment; statement shows `paid`.
 6. Correction: reopen a closed month, create a correction, approve; previous version is `superseded`.
@@ -61,7 +63,7 @@ Coverage is a floor, not the goal: every bug fix starts with a failing regressio
 
 ## 7. CI gates
 
-Every PR: `pnpm lint` (including module boundaries), `pnpm typecheck`, `pnpm test` (unit, golden, property, component), integration tests against Postgres 17 with all migrations applied to an empty database, `drizzle-kit check`, gitleaks, `pnpm audit --prod`. On `main`: the e2e smoke suite and the image build. The full pipeline is in [ARCHITECTURE.md](ARCHITECTURE.md) section 9.4.
+Every PR: `pnpm lint` (including module boundaries), `pnpm typecheck`, `pnpm test` (unit, golden, property, component), integration tests against Postgres 17 with all migrations applied to an empty database, `drizzle-kit check`, gitleaks, `pnpm audit --prod`. On `main`: the e2e suite and the image build. This file owns the gates; [ARCHITECTURE.md](ARCHITECTURE.md) section 9.4 owns the deploy steps.
 
 ## 8. Test data
 

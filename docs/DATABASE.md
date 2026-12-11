@@ -6,11 +6,15 @@
 
 - PostgreSQL 17, one schema per module, extensions: `btree_gist`, `citext`, `pg_trgm`.
 - Primary keys: `uuid` v7 generated in the application (time-ordered, index friendly). Better Auth is configured to generate uuid ids so `user.id` is `uuid` too.
-- **Money: `bigint` bani** (1 MDL = 100 bani), column suffix `_bani`, `CHECK` constraints for sign. No floats anywhere. TypeScript uses integer `number` for stored values (safe up to 2^53) and `bigint` inside the engine for intermediate products.
+- **Money: `bigint` bani** (1 MDL = 100 bani), column suffix `_bani`, `CHECK` constraints for sign. No floats anywhere. TypeScript reads and writes money columns as `bigint` (Drizzle `bigint({ mode: 'bigint' })`) everywhere in the domain; a value becomes a JSON `number` only at the HTTP/action edge, through `platform/money` with a `Number.isSafeInteger` guard ([ADR-021](DECISIONS.md#adr-021)). Aggregates (`sum()`) are cast to `bigint` in SQL.
 - **Quantities**: `numeric(12,3)`. **Rates**: integer basis points (`rate_bp`, 2000 = 20%).
 - Currency: `char(3) DEFAULT 'MDL' CHECK (currency = 'MDL')` on payment tables only, to make a future change explicit.
 - Business dates are `date`; instants are `timestamptz`; the business timezone is `Europe/Chisinau`. Periods are `daterange` in canonical `[lower, upper)` form; open-ended periods have `upper = NULL` (infinity).
-- Every mutable table has `created_at`, `updated_at`, `created_by`, `updated_by`.
+- **Audit columns:** every mutable table has `created_at`, `created_by`, `updated_at`, `updated_by` (FKs to `identity."user"`, which is never hard-deleted), added by a shared Drizzle helper `auditColumns()`. To keep the DDL readable some tables below omit them; the helper adds them anyway. Append-only tables (`audit_log`, `qr_scan`, `outbox`, `processed_event`) have only a creation timestamp. `updated_at` is maintained by a `BEFORE UPDATE` trigger, not only by the ORM.
+- **Foreign keys:** `ON DELETE NO ACTION` everywhere. Every column pointing at a user (`*_by`, `author_id`, `user_id`, `actor_id`) or a file (`*_file_id`) has an FK to `identity."user"` or `documents.file`, even where the DDL below shortens it to `uuid`. Cross-schema FKs are written in hand-written SQL migrations, not with Drizzle `.references()`, so module schema files never import another module's tables ([ADR-002](DECISIONS.md#adr-002)). FKs to tables of later milestones (`bank_transaction_id`, `procurement_request_id`, `source_ref`) are added by that milestone's migration.
+- **Ranges:** every `daterange` has a bounded lower end (`NOT lower_inf(...)`).
+- **Business date:** `ALTER ROLE lift_app SET timezone = 'Europe/Chisinau'`, so `current_date` is the Moldovan date; services still pass the business date explicitly where it matters (overdue, period lock).
+- **Hashes:** `text CHECK (x ~ '^[0-9a-f]{64}$')` for sha256 values (shown as `char(64)` below for brevity).
 - **Soft delete policy**:
   - Register entities: `archived_at` (never hard-deleted once referenced by a contract or statement; archived rows are hidden from pickers).
   - Servicing records: `deleted_at`, allowed only while the period is unlocked.
@@ -148,10 +152,12 @@ CREATE TABLE register.elevator_qr_tag (
   elevator_id   uuid NOT NULL REFERENCES register.elevator(id),
   token         text NOT NULL UNIQUE CHECK (token ~ '^[a-z2-7]{16}$'),  -- 80 random bits, base32, URL /e/{token}
   issued_at     timestamptz NOT NULL DEFAULT now(),
-  issued_by     uuid NOT NULL,
+  issued_by     uuid NOT NULL,                       -- FK identity.user
   printed_at    timestamptz,                         -- set when included in a label PDF
   revoked_at    timestamptz,
-  revoked_reason text
+  revoked_reason text,
+  revoked_by    uuid,
+  CHECK ((revoked_at IS NULL) = (revoked_reason IS NULL) AND (revoked_at IS NULL) = (revoked_by IS NULL))
 );
 CREATE UNIQUE INDEX elevator_qr_tag_active_uq ON register.elevator_qr_tag (elevator_id)
   WHERE revoked_at IS NULL;                          -- one live sticker per elevator
@@ -196,14 +202,16 @@ CREATE TABLE register.fee_version (
   id                uuid PRIMARY KEY,
   contract_unit_id  uuid NOT NULL REFERENCES register.contract_unit(id),
   effective         daterange NOT NULL
-                    CHECK (NOT isempty(effective) AND extract(day FROM lower(effective)) = 1),
+                    CHECK (NOT isempty(effective) AND NOT lower_inf(effective)
+                           AND extract(day FROM lower(effective)) = 1
+                           AND (upper_inf(effective) OR extract(day FROM upper(effective)) = 1)),
   monthly_fee_bani  bigint NOT NULL CHECK (monthly_fee_bani >= 0),   -- net of VAT
   created_at timestamptz NOT NULL DEFAULT now(), created_by uuid NOT NULL,
   EXCLUDE USING gist (contract_unit_id WITH =, effective WITH &&)
 );
 ```
 
-Design decisions: fee changes take effect on the first day of a month (so at most one fee applies per unit per month); fees are stored net of VAT (to be confirmed, OQ-03 in [DECISIONS.md](DECISIONS.md#open-decisions)); coverage may start or end mid-month and is pro-rated by the engine.
+Design decisions: `register.contract` also has `UNIQUE (id, client_id)` so billing can reference both with one composite FK. Contracts are never archived; they end with `status = 'terminated'`, and terminating a contract ends its units' `coverage` on the same day, which frees the elevator for a new contract. Fee periods must lie inside unit coverage and coverage inside contract validity: the service enforces this, and month generation shows a blocking checklist item for a covered month without a fee. Fees are visible to users with `register.fee.write` or `billing.read` (`billing.read` is seeded in M1). Fee changes take effect on the first day of a month (so at most one fee applies per unit per month); fees are stored net of VAT (to be confirmed, OQ-03 in [DECISIONS.md](DECISIONS.md#open-decisions)); coverage may start or end mid-month and is pro-rated by the engine.
 
 Register import (`import_batch`, `import_row`) stores each uploaded XLSX row with its parse result and target entity id, so imports are dry-runnable, re-runnable and idempotent by `external_ref`.
 
@@ -221,21 +229,25 @@ CREATE TABLE servicing.idle_period (
   affects_fee   boolean NOT NULL DEFAULT true,
   status        text NOT NULL DEFAULT 'reported' CHECK (status IN ('reported','confirmed','rejected')),
   note          text,
-  source        text NOT NULL DEFAULT 'web' CHECK (source IN ('web','telegram','import')),
+  source        text NOT NULL DEFAULT 'web' CHECK (source IN ('web','qr','telegram','import')),
   source_ref    uuid,                                        -- telegram.suggestion id (M5)
   reported_by   uuid NOT NULL,
   confirmed_by  uuid,
   confirmed_at  timestamptz,
+  rejected_by   uuid, rejected_at timestamptz,
   created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
   deleted_at    timestamptz,
-  CHECK ((status = 'confirmed') = (confirmed_by IS NOT NULL)),
+  CHECK (status <> 'confirmed' OR (confirmed_by IS NOT NULL AND confirmed_at IS NOT NULL)),
+  CHECK (status <> 'rejected'  OR (rejected_by  IS NOT NULL AND rejected_at  IS NOT NULL)),
   EXCLUDE USING gist (elevator_id WITH =, period WITH &&)
     WHERE (deleted_at IS NULL AND status <> 'rejected')
 );
 CREATE INDEX idle_period_range_idx ON servicing.idle_period USING gist (period)
   WHERE deleted_at IS NULL;
-CREATE INDEX idle_period_open_idx ON servicing.idle_period (elevator_id)
-  WHERE upper(period) IS NULL AND deleted_at IS NULL;
+CREATE INDEX idle_period_elevator_idx ON servicing.idle_period (elevator_id, lower(period) DESC)
+  WHERE deleted_at IS NULL;
+CREATE UNIQUE INDEX idle_period_open_idx ON servicing.idle_period (elevator_id)
+  WHERE upper(period) IS NULL AND deleted_at IS NULL AND status <> 'rejected';
 
 CREATE TABLE servicing.spare_part_charge (
   id               uuid PRIMARY KEY,
@@ -245,18 +257,23 @@ CREATE TABLE servicing.spare_part_charge (
   part_code        text,
   quantity         numeric(12,3) NOT NULL CHECK (quantity > 0),
   unit             text NOT NULL DEFAULT 'buc',
-  unit_price_bani  bigint NOT NULL CHECK (unit_price_bani >= 0),  -- net
+  unit_price_bani  bigint CHECK (unit_price_bani >= 0),           -- net; NULL allowed while 'requested'
   billable         boolean NOT NULL DEFAULT true,               -- false = warranty / covered by fee
   status           text NOT NULL DEFAULT 'requested'
                    CHECK (status IN ('requested','approved','rejected')),
   approved_by uuid, approved_at timestamptz,
+  bill_in_month    date CHECK (bill_in_month IS NULL OR extract(day FROM bill_in_month) = 1),
+                   -- set when approved after installed_on's month was closed: bill in this later month
   procurement_request_id uuid,                                 -- M4/M5 link
+  CHECK (status <> 'approved' OR (approved_by IS NOT NULL AND unit_price_bani IS NOT NULL)),
   created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
   created_by uuid NOT NULL,
   deleted_at       timestamptz
 );
 CREATE INDEX spare_part_month_idx ON servicing.spare_part_charge (installed_on, elevator_id)
-  WHERE deleted_at IS NULL AND status = 'approved';
+  WHERE deleted_at IS NULL AND status = 'approved' AND billable;
+CREATE INDEX spare_part_elevator_idx ON servicing.spare_part_charge (elevator_id, installed_on DESC)
+  WHERE deleted_at IS NULL;
 ```
 
 ```sql
@@ -284,6 +301,7 @@ CREATE TABLE servicing.service_log_file (
   position      smallint NOT NULL DEFAULT 0,
   PRIMARY KEY (entry_id, file_id)
 );
+CREATE INDEX service_log_file_file_idx ON servicing.service_log_file (file_id);
 
 -- Who opened which elevator page by QR and when (proof-of-visit signal, not billing input).
 CREATE TABLE servicing.qr_scan (
@@ -296,11 +314,17 @@ CREATE TABLE servicing.qr_scan (
   user_agent    text
 );
 CREATE INDEX qr_scan_elevator_idx ON servicing.qr_scan (elevator_id, scanned_at DESC);
+CREATE INDEX qr_scan_tag_idx ON servicing.qr_scan (qr_tag_id);
+-- elevator_id is copied from the tag by the service (denormalized for the history query).
 ```
 
 The elevator history shown after a scan is a read model, not a table: `servicing.getElevatorHistory` merges service log entries, idle periods, spare-part charges and (with `billing.read`) the statement lines for that elevator, ordered by date, with keyset paging.
 
-Only `confirmed` idle periods with `affects_fee = true` and `approved` billable parts feed billing. Edits to records dated in a locked period are refused by the service (via `PeriodLockPolicy`) and require a period reopen.
+Milestones: `qr_scan` ships in M1 (the scan entry point lives in `register`, the log in `servicing`); `idle_period`, `spare_part_charge`, `service_log_entry` and `service_log_file` ship in M2, matching the PRD (service visits are part of M2).
+
+Overlap rule: a `reported` idle period blocks a second, overlapping one for the same elevator. A wrong report is rejected (or deleted while unlocked) before the right one is entered; the UI offers "replace this report" to do both in one step.
+
+Only `confirmed` idle periods with `affects_fee = true` and `approved` billable parts feed billing. A part counts in the month of `bill_in_month` if set, otherwise of `installed_on`. Month generation holds an advisory lock per period, and a part is billed at most once (checked through `statement_line.source_id` of live versions). Edits to records dated in a locked period are refused by the service (via `PeriodLockPolicy`) and require a period reopen.
 
 ## 5. Billing
 
@@ -315,7 +339,8 @@ CREATE TABLE billing.vat_rule (
   legal_basis       text NOT NULL,          -- Tax Code reference, entered by accounting
   effective         daterange NOT NULL CHECK (NOT isempty(effective)),
   created_by uuid NOT NULL, created_at timestamptz NOT NULL DEFAULT now(),
-  CHECK (treatment <> 'exempt' OR rate_bp = 0),
+  CHECK ((treatment IN ('zero','exempt')) = (rate_bp = 0)),
+  CHECK (NOT lower_inf(effective)),
   EXCLUDE USING gist (building_type WITH =, line_kind WITH =, effective WITH &&)
 );
 -- Seed (to be confirmed by the accountant):
@@ -328,33 +353,45 @@ CREATE TABLE billing.billing_period (
   status      text NOT NULL DEFAULT 'open' CHECK (status IN ('open','review','closed')),
   generated_at timestamptz,
   closed_at   timestamptz, closed_by uuid,
-  reopen_count int NOT NULL DEFAULT 0
+  reopen_count int NOT NULL DEFAULT 0,
+  CHECK ((status = 'closed') = (closed_at IS NOT NULL AND closed_by IS NOT NULL))
 );
+-- Every close and reopen (who, when, reason) is an audit_log row with entity_type 'billing_period'.
 
 CREATE TABLE billing.statement (                           -- the receivable: one per contract per month
   id                 uuid PRIMARY KEY,
   contract_id        uuid NOT NULL REFERENCES register.contract(id),
   client_id          uuid NOT NULL REFERENCES register.client(id),
   period_month       date NOT NULL REFERENCES billing.billing_period(month),
-  number             text UNIQUE,                            -- 'SW-2027-00041', assigned at first approval
-  issue_date         date,
+  number             text UNIQUE CHECK (number ~ '^SW-[0-9]{4}-[0-9]{5,}$'),  -- assigned at first approval (format OQ-22)
+  issue_date         date,                                   -- copy of the live version's dates, for the receivables index
   due_date           date,
-  live_version_id    uuid,                                   -- latest non-draft, non-superseded version
+  live_version_id    uuid,                                   -- latest non-draft, non-superseded version (deferred FK below)
   total_bani         bigint NOT NULL DEFAULT 0 CHECK (total_bani >= 0),   -- of live version
   paid_bani          bigint NOT NULL DEFAULT 0 CHECK (paid_bani >= 0),    -- sum of active allocations
   payment_status     text GENERATED ALWAYS AS (
-                       CASE WHEN total_bani > 0 AND paid_bani >= total_bani THEN 'paid'
+                       CASE WHEN live_version_id IS NULL THEN 'unpaid'
+                            WHEN paid_bani >= total_bani THEN 'paid'
                             WHEN paid_bani > 0 THEN 'partial'
                             ELSE 'unpaid' END) STORED,
   inputs_stale       boolean NOT NULL DEFAULT false,         -- inputs changed after approval
-  UNIQUE (contract_id, period_month)
+  created_at timestamptz NOT NULL DEFAULT now(), created_by uuid NOT NULL,
+  updated_at timestamptz NOT NULL DEFAULT now(), updated_by uuid NOT NULL,
+  UNIQUE (contract_id, period_month),
+  UNIQUE (id, client_id),
+  FOREIGN KEY (contract_id, client_id) REFERENCES register.contract (id, client_id),
+  CHECK ((number IS NULL) = (issue_date IS NULL) AND (issue_date IS NULL) = (due_date IS NULL)),
+  CHECK (due_date IS NULL OR due_date >= issue_date)
 );
-CREATE INDEX statement_receivable_idx ON billing.statement (due_date)
-  WHERE payment_status <> 'paid' AND live_version_id IS NOT NULL;
+-- paid_bani may exceed total_bani after a downward correction; the excess is shown as client credit.
+CREATE INDEX statement_receivable_idx ON billing.statement (client_id, due_date)
+  WHERE payment_status <> 'paid' AND live_version_id IS NOT NULL;   -- verify (generated column in predicate) in the first migration test
+CREATE INDEX statement_period_idx ON billing.statement (period_month);
 CREATE INDEX statement_client_idx ON billing.statement (client_id, period_month DESC);
 
 CREATE TYPE billing.version_status AS ENUM
-  ('draft','approved','uploaded','signed','delivered','rejected','superseded','cancelled');
+  ('draft','approved','uploaded','exported','signed','delivered','rejected','superseded','cancelled');
+  -- 'exported' = sent to e-Factura by hand through the XLSX/XML fallback (no API draft id)
 
 CREATE TABLE billing.statement_version (
   id                   uuid PRIMARY KEY,
@@ -367,19 +404,29 @@ CREATE TABLE billing.statement_version (
   vat_bani             bigint NOT NULL,
   total_bani           bigint NOT NULL CHECK (total_bani = net_bani + vat_bani),
   inputs_hash          char(64) NOT NULL,                     -- sha256 of canonical engine input
-  engine_version       text NOT NULL,                         -- e.g. 'billing-engine@3'
+  engine_version       text NOT NULL,                         -- e.g. 'billing-engine@1'
+  issue_date           date,                                  -- frozen at approval
+  due_date             date,
   snapshot             jsonb NOT NULL,                        -- frozen client/contract/buildings/VAT rules used
   pdf_file_id          uuid,
   approved_by uuid, approved_at timestamptz,
   created_by uuid NOT NULL, created_at timestamptz NOT NULL DEFAULT now(),
+  updated_by uuid NOT NULL, updated_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE (statement_id, version_no),
+  UNIQUE (id, statement_id),
+  FOREIGN KEY (corrects_version_id, statement_id) REFERENCES billing.statement_version (id, statement_id),
+  CHECK (net_bani >= 0 AND vat_bani >= 0),
+  CHECK (status IN ('draft','cancelled') OR (issue_date IS NOT NULL AND due_date >= issue_date)),
   CHECK (corrects_version_id IS NULL OR correction_reason IS NOT NULL),
-  CHECK (status = 'draft' OR approved_by IS NOT NULL)
+  CHECK (status IN ('draft','cancelled') OR (approved_by IS NOT NULL AND approved_at IS NOT NULL))
 );
+ALTER TABLE billing.statement ADD FOREIGN KEY (live_version_id, id)
+  REFERENCES billing.statement_version (id, statement_id) DEFERRABLE INITIALLY DEFERRED;
+CREATE INDEX statement_live_version_idx ON billing.statement (live_version_id);
 CREATE UNIQUE INDEX one_draft_per_statement ON billing.statement_version (statement_id)
   WHERE status = 'draft';
 CREATE UNIQUE INDEX one_live_per_statement ON billing.statement_version (statement_id)
-  WHERE status IN ('approved','uploaded','signed','delivered');
+  WHERE status IN ('approved','uploaded','exported','signed','delivered');
 
 CREATE TABLE billing.statement_line (
   id                    uuid PRIMARY KEY,
@@ -402,30 +449,50 @@ CREATE TABLE billing.statement_line (
   total_bani            bigint NOT NULL CHECK (total_bani = net_bani + vat_bani),
   calculation           jsonb NOT NULL,   -- {daysInMonth, coveredDays, idleDays, billableDays,
                                           --  baseFeeBani, policy, params, idlePeriodIds[]}
-  UNIQUE (statement_version_id, line_no)
+  UNIQUE (statement_version_id, line_no),
+  CHECK (line_no >= 1 AND quantity > 0 AND unit_price_bani >= 0),
+  CHECK ((source_type IS NULL) = (source_id IS NULL)),
+  CHECK (kind <> 'service_fee' OR (elevator_id IS NOT NULL AND source_type = 'contract_unit')),
+  CHECK (vat_treatment IN ('standard','reduced','zero','exempt') AND vat_rate_bp BETWEEN 0 AND 10000)
 );
 CREATE INDEX statement_line_source_idx ON billing.statement_line (source_type, source_id);
+CREATE INDEX statement_line_elevator_idx ON billing.statement_line (elevator_id) WHERE elevator_id IS NOT NULL;
 
--- Immutability: rows of non-draft versions cannot change.
-CREATE FUNCTION billing.forbid_non_draft_line_change() RETURNS trigger AS $$
+-- Immutability: lines of non-draft versions cannot be inserted, changed, moved or deleted.
+CREATE FUNCTION billing.forbid_non_draft_line_change() RETURNS trigger
+LANGUAGE plpgsql SET search_path = '' AS $$
 BEGIN
-  IF (SELECT status FROM billing.statement_version
-      WHERE id = COALESCE(OLD.statement_version_id, NEW.statement_version_id)) <> 'draft' THEN
+  IF TG_OP IN ('UPDATE','DELETE') AND (SELECT status FROM billing.statement_version
+      WHERE id = OLD.statement_version_id) <> 'draft' THEN
     RAISE EXCEPTION 'statement_line of a non-draft version is immutable';
   END IF;
+  IF TG_OP IN ('INSERT','UPDATE') AND (SELECT status FROM billing.statement_version
+      WHERE id = NEW.statement_version_id) <> 'draft' THEN
+    RAISE EXCEPTION 'cannot add lines to a non-draft version';
+  END IF;
   RETURN COALESCE(NEW, OLD);
-END $$ LANGUAGE plpgsql;
-CREATE TRIGGER statement_line_immutable BEFORE UPDATE OR DELETE ON billing.statement_line
+END $$;
+CREATE TRIGGER statement_line_immutable BEFORE INSERT OR UPDATE OR DELETE ON billing.statement_line
   FOR EACH ROW EXECUTE FUNCTION billing.forbid_non_draft_line_change();
--- A similar trigger on statement_version blocks changes to money columns, snapshot,
--- inputs_hash and engine_version once status <> 'draft'.
+-- billing.guard_statement_version (BEFORE UPDATE OR DELETE on statement_version):
+--   * DELETE allowed only for status 'draft';
+--   * once OLD.status <> 'draft': money columns, snapshot, inputs_hash, engine_version,
+--     issue_date and due_date are frozen;
+--   * status changes must follow the state machine below (transition table in the function).
+-- lift_app has no DELETE or TRUNCATE on statement_version, statement_line, payment,
+-- payment_allocation, efactura_submission (section 10).
 
 CREATE TABLE billing.doc_sequence (                         -- gapless numbering per year
   name        text NOT NULL,                                -- 'statement'
   year        int  NOT NULL,
-  next_value  int  NOT NULL DEFAULT 1,
-  PRIMARY KEY (name, year)
-);   -- incremented with SELECT ... FOR UPDATE inside the approval transaction
+  next_value  int  NOT NULL DEFAULT 1 CHECK (next_value >= 1),
+  PRIMARY KEY (name, year)                                   -- year of the issue_date, not of now()
+);
+-- Inside the approval transaction:
+--   INSERT INTO billing.doc_sequence (name, year, next_value) VALUES ('statement', $year, 2)
+--   ON CONFLICT (name, year) DO UPDATE SET next_value = billing.doc_sequence.next_value + 1
+--   RETURNING next_value - 1;
+-- The row lock serializes approvals, acceptable at ~214 per month. Format and start number: OQ-22.
 
 CREATE TABLE billing.efactura_submission (
   id                    uuid PRIMARY KEY,
@@ -448,7 +515,10 @@ CREATE TABLE billing.efactura_submission (
   created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX efactura_due_check_idx ON billing.efactura_submission (next_check_at)
-  WHERE state IN ('unknown','draft_created');
+  WHERE state IN ('pending','in_flight','unknown','draft_created');
+CREATE INDEX efactura_version_idx ON billing.efactura_submission (statement_version_id);
+-- One submission per version (the idempotency key embeds the version id). A rejected version is never
+-- resubmitted: the fix is a correction, i.e. a new version with its own submission.
 
 CREATE TABLE billing.payment (
   id                    uuid PRIMARY KEY,
@@ -462,23 +532,39 @@ CREATE TABLE billing.payment (
   bank_transaction_id   uuid UNIQUE,                           -- bank.bank_transaction (M3)
   recorded_by uuid NOT NULL, created_at timestamptz NOT NULL DEFAULT now(),
   voided_at timestamptz, voided_by uuid, void_reason text,
-  CHECK ((voided_at IS NULL) = (void_reason IS NULL))
+  UNIQUE (id, client_id),
+  CHECK ((voided_at IS NULL) = (void_reason IS NULL) AND (voided_at IS NULL) = (voided_by IS NULL)),
+  CHECK (source <> 'bank_feed' OR bank_transaction_id IS NOT NULL)
 );
 CREATE INDEX payment_client_idx ON billing.payment (client_id, received_on DESC);
+CREATE INDEX payment_unidentified_idx ON billing.payment (received_on)
+  WHERE client_id IS NULL AND voided_at IS NULL;
 
 CREATE TABLE billing.payment_allocation (
   id             uuid PRIMARY KEY,
-  payment_id     uuid NOT NULL REFERENCES billing.payment(id),
-  statement_id   uuid NOT NULL REFERENCES billing.statement(id),
+  payment_id     uuid NOT NULL,
+  statement_id   uuid NOT NULL,
+  client_id      uuid NOT NULL,                    -- same client on both sides, enforced by the composite FKs
   amount_bani    bigint NOT NULL CHECK (amount_bani > 0),
   allocated_by uuid NOT NULL, created_at timestamptz NOT NULL DEFAULT now(),
-  reversed_at timestamptz, reversed_by uuid
+  reversed_at timestamptz, reversed_by uuid,
+  FOREIGN KEY (payment_id, client_id)   REFERENCES billing.payment (id, client_id),
+  FOREIGN KEY (statement_id, client_id) REFERENCES billing.statement (id, client_id),
+  CHECK ((reversed_at IS NULL) = (reversed_by IS NULL))
 );
 CREATE INDEX allocation_statement_idx ON billing.payment_allocation (statement_id)
   WHERE reversed_at IS NULL;
+CREATE INDEX allocation_payment_idx ON billing.payment_allocation (payment_id)
+  INCLUDE (amount_bani) WHERE reversed_at IS NULL;
+-- AFTER INSERT OR UPDATE trigger billing.refresh_paid_bani:
+--   UPDATE billing.statement SET paid_bani = (SELECT coalesce(sum(amount_bani),0)::bigint
+--     FROM billing.payment_allocation WHERE statement_id = NEW.statement_id AND reversed_at IS NULL)
+--   WHERE id = NEW.statement_id;     -- the row lock serializes concurrent allocations
+-- DEFERRABLE constraint trigger billing.check_payment_not_overallocated:
+--   sum(active allocations of the payment) <= payment.amount_bani
 ```
 
-Allocations reference the logical `statement`, not a version, so a correction does not orphan payments; outstanding is `statement.total_bani - statement.paid_bani`. The service enforces `sum(active allocations of a payment) <= payment.amount_bani` while holding `SELECT ... FOR UPDATE` on the payment row, and recomputes `statement.paid_bani` in the same transaction. Unallocated payment amounts are client credit. Overdue is derived at query time: `payment_status <> 'paid' AND due_date < current_date`.
+Allocations reference the logical `statement`, not a version, so a correction does not orphan payments; outstanding is `statement.total_bani - statement.paid_bani`. Allocation rules, enforced in the service and backed by the constraints above: lock the `statement` row, then the `payment` row (`FOR UPDATE`, always in that order); allocate only to statements with a live version and only up to the outstanding amount; payments without a client (unidentified, M3) can't be allocated; voiding a payment reverses its active allocations in the same transaction. Unallocated payment amounts are client credit. Overdue is derived at query time from the business date the service passes: `payment_status <> 'paid' AND due_date < :today`. A nightly job compares `paid_bani` with allocation sums and alerts on any difference.
 
 **Version status machine**
 
@@ -513,7 +599,7 @@ CREATE TABLE audit.audit_log (
   on_behalf_of uuid,                                -- user who triggered a system job
   action       text NOT NULL,                       -- permission-style verb: 'billing.statement.approve'
   entity_type  text NOT NULL,
-  entity_id    uuid NOT NULL,
+  entity_id    text NOT NULL,                       -- uuid as text, or a natural key ('2027-03-01', a role code)
   before       jsonb,
   after        jsonb,
   reason       text,
@@ -523,7 +609,11 @@ CREATE TABLE audit.audit_log (
 );
 CREATE INDEX audit_entity_idx ON audit.audit_log (entity_type, entity_id, occurred_at DESC);
 CREATE INDEX audit_actor_idx  ON audit.audit_log (actor_id, occurred_at DESC);
--- app role: INSERT + SELECT only (no UPDATE/DELETE grants).
+CREATE INDEX audit_time_idx   ON audit.audit_log (occurred_at DESC);
+-- lift_app: INSERT + SELECT only; UPDATE, DELETE, TRUNCATE explicitly revoked and excluded from default
+-- privileges. before/after never hold personal data from client_contact or staff tables: for those the
+-- diff stores changed field names only, so erasing personal data never touches the audit log.
+-- Not partitioned (about 20k rows per month).
 
 CREATE TABLE documents.file (
   id               uuid PRIMARY KEY,
@@ -534,11 +624,60 @@ CREATE TABLE documents.file (
   size_bytes       bigint NOT NULL CHECK (size_bytes > 0),
   sha256           char(64) NOT NULL,
   owner_module     text NOT NULL,
+  upload_status    text NOT NULL DEFAULT 'pending'
+                   CHECK (upload_status IN ('pending','verified','rejected')),  -- size, sha256, magic bytes
   scan_status      text NOT NULL DEFAULT 'not_scanned'
                    CHECK (scan_status IN ('not_scanned','clean','infected','skipped')),
+                   -- before M5: 'skipped' once verified (no scanner yet); from M5 ClamAV sets clean/infected
   uploaded_by      uuid,
   created_at       timestamptz NOT NULL DEFAULT now(),
   deleted_at       timestamptz
+);
+-- Downloadable only when upload_status = 'verified' AND scan_status IN ('clean','skipped').
+CREATE INDEX file_pending_idx ON documents.file (created_at) WHERE upload_status = 'pending';
+
+CREATE TABLE documents.file_link (                 -- generic owner link for files without a module-specific link table
+  file_id      uuid NOT NULL REFERENCES documents.file(id),
+  entity_type  text NOT NULL,                       -- 'contract', 'statement_version', 'import_batch', ...
+  entity_id    uuid NOT NULL,
+  role         text NOT NULL DEFAULT 'attachment',  -- 'attachment','scan','pdf','xml_request','xml_response'
+  created_at timestamptz NOT NULL DEFAULT now(), created_by uuid NOT NULL,
+  PRIMARY KEY (file_id, entity_type, entity_id)
+);
+CREATE INDEX file_link_entity_idx ON documents.file_link (entity_type, entity_id);
+
+CREATE TABLE documents.document_template (         -- HTML templates rendered by Gotenberg
+  code         text NOT NULL,                       -- 'qr_label_sheet' (M1), 'statement_of_works' (M2)
+  locale       text NOT NULL CHECK (locale IN ('ro','ru')),
+  version      int  NOT NULL CHECK (version >= 1),
+  body_html    text NOT NULL,
+  active       boolean NOT NULL DEFAULT false,
+  created_at timestamptz NOT NULL DEFAULT now(), created_by uuid NOT NULL,
+  PRIMARY KEY (code, locale, version)
+);
+CREATE UNIQUE INDEX document_template_active_uq ON documents.document_template (code, locale) WHERE active;
+
+-- Outbox (the relay is described in ARCHITECTURE.md section 3.6)
+CREATE TABLE platform.outbox (
+  id             bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  event_id       uuid        NOT NULL UNIQUE,
+  event_type     text        NOT NULL,          -- 'billing.statement.approved.v1'
+  aggregate_type text        NOT NULL,          -- 'statement_version'
+  aggregate_id   text        NOT NULL,
+  payload        jsonb       NOT NULL,          -- ids and minimal facts, never full PII snapshots
+  actor_id       uuid,
+  occurred_at    timestamptz NOT NULL DEFAULT now(),
+  published_at   timestamptz,
+  attempts       int         NOT NULL DEFAULT 0,
+  last_error     text
+);
+CREATE INDEX outbox_unpublished_idx ON platform.outbox (id) WHERE published_at IS NULL;
+
+CREATE TABLE platform.processed_event (
+  subscriber   text NOT NULL,
+  event_id     uuid NOT NULL,
+  processed_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (subscriber, event_id)
 );
 
 CREATE TABLE platform.idempotency_key (
@@ -551,6 +690,7 @@ CREATE TABLE platform.idempotency_key (
   created_at    timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (actor_id, key)
 );
+CREATE INDEX idempotency_key_created_idx ON platform.idempotency_key (created_at);   -- 48 h cleanup
 
 CREATE TABLE platform.integration_credential (
   provider      text PRIMARY KEY,                   -- 'efactura','saltedge','elevenlabs',...
@@ -561,6 +701,73 @@ CREATE TABLE platform.integration_credential (
   rotated_at    timestamptz NOT NULL DEFAULT now(),
   rotated_by    uuid NOT NULL
 );
+```
+
+### Notifications (M1: auth emails; in-app notifications from M2)
+
+```sql
+CREATE TABLE notifications.notification (
+  id          uuid PRIMARY KEY,
+  user_id     uuid NOT NULL,                        -- FK identity.user
+  template    text NOT NULL,                        -- 'billing.statement.overdue'
+  data        jsonb NOT NULL DEFAULT '{}'::jsonb,   -- ids and display values, never secrets
+  created_at  timestamptz NOT NULL DEFAULT now(),
+  read_at     timestamptz
+);
+CREATE INDEX notification_user_unread_idx ON notifications.notification (user_id, created_at DESC)
+  WHERE read_at IS NULL;
+
+CREATE TABLE notifications.notification_preference (
+  user_id     uuid NOT NULL,
+  template    text NOT NULL,
+  channel     text NOT NULL CHECK (channel IN ('in_app','email','telegram')),
+  enabled     boolean NOT NULL,
+  PRIMARY KEY (user_id, template, channel)
+);
+
+CREATE TABLE notifications.delivery (
+  id              uuid PRIMARY KEY,
+  notification_id uuid REFERENCES notifications.notification(id),  -- NULL for auth emails
+  template        text NOT NULL,                    -- 'identity.set_password', 'identity.reset_password'
+  channel         text NOT NULL CHECK (channel IN ('email','telegram')),
+  recipient       text NOT NULL,                    -- email address or chat id
+  secret_ciphertext bytea,                          -- auth link token, AES-GCM encrypted, wiped after sending
+  status          text NOT NULL DEFAULT 'queued' CHECK (status IN ('queued','sent','failed')),
+  attempts        int  NOT NULL DEFAULT 0,
+  last_error      text,
+  created_at      timestamptz NOT NULL DEFAULT now(),
+  sent_at         timestamptz
+);
+CREATE INDEX delivery_queued_idx ON notifications.delivery (created_at) WHERE status = 'queued';
+```
+
+### Register import (M1)
+
+```sql
+CREATE TABLE register.import_batch (
+  id            uuid PRIMARY KEY,
+  file_id       uuid NOT NULL,                      -- FK documents.file
+  kind          text NOT NULL CHECK (kind IN ('register_full','clients','buildings','elevators','contracts','fees')),
+  dry_run       boolean NOT NULL,
+  status        text NOT NULL DEFAULT 'queued' CHECK (status IN ('queued','parsing','validated','committed','failed')),
+  row_count     int, ok_count int, error_count int,
+  created_at timestamptz NOT NULL DEFAULT now(), created_by uuid NOT NULL,
+  finished_at   timestamptz
+);
+
+CREATE TABLE register.import_row (
+  batch_id      uuid NOT NULL REFERENCES register.import_batch(id),
+  sheet         text NOT NULL,
+  row_no        int  NOT NULL CHECK (row_no >= 1),
+  raw           jsonb NOT NULL,
+  external_ref  text,
+  outcome       text NOT NULL CHECK (outcome IN ('create','update','unchanged','error','warning')),
+  errors        jsonb NOT NULL DEFAULT '[]'::jsonb,  -- [{field, code}]
+  entity_type   text,
+  entity_id     uuid,
+  PRIMARY KEY (batch_id, sheet, row_no)
+);
+CREATE INDEX import_row_errors_idx ON register.import_row (batch_id) WHERE outcome = 'error';
 ```
 
 ## 7. ER diagram (MVP)
@@ -609,10 +816,10 @@ erDiagram
 |---|---|---|
 | `bank` (M3) | `bank_account(id, iban, currency, feed_kind)`, `bank_consent(id, provider, consent_id, status, valid_until, frequency_per_day, last_used_at)`, `bank_import(id, file_id, format, period, row_count, status)`, `bank_transaction(id, bank_account_id, source, external_id, booking_date, value_date, amount_bani, direction, counterparty_name, counterparty_iban, counterparty_idno, purpose, raw jsonb, dedup_hash UNIQUE)`, `match_suggestion(id, bank_transaction_id, target_type, target_id, rule, confidence, status)`, `expense_category` | `UNIQUE (bank_account_id, external_id)` for API rows; `dedup_hash` = sha256(account, booking_date, amount, counterparty_iban, purpose) for file rows |
 | `projects` (M4) | `project(id, client_id, building_id, sales_contract_id, title, stage, status)`, `project_stage(id, project_id, kind, started_at, completed_at)`, `board_column(id, project_id, position, name)`, `task(id, project_id, column_id, position numeric, title, department_role, due_on, status)`, `task_assignee`, `task_comment`, `task_event(id, task_id, type, data, actor_id, at)` | `task_event` doubles as project history |
+| `servicing` additions (M4/M5) | `fault(id, elevator_id, reported_at, description, status, resolved_at)` | specified when M4/M5 is planned |
 | `procurement` (M4/M5) | `supplier`, `purchase_request(id, origin_type, origin_id, status)`, `purchase_request_line`, `purchase_order` | Origin = servicing part, project stage, or Telegram suggestion |
 | `sales` (M6) | `lead`, `opportunity(stage, position)`, `vendor_spec_request`, `offer(version, status)`, `offer_line`, `offer_approval`, `sales_contract(number, registered_on, milestones jsonb)` | Approved offer -> project + contract via events |
 | `telegram` (M5) | `chat(id, tg_chat_id, kind)`, `inbound_update(update_id PK, payload jsonb, received_at, processed_at)`, `message`, `media(file_id, tg_file_unique_id UNIQUE)`, `transcript(provider, language, text, confidence)`, `suggestion(id, message_ids[], proposal jsonb, status, decided_by)` | `update_id` PK gives webhook idempotency |
-| `notifications` | `notification(user_id, template, data, read_at)`, `notification_preference`, `delivery(channel, status)` | |
 | `reporting` (M7) | materialized views over `v_public_*` | refreshed on `billing.period.closed` and nightly |
 | `payroll` (M8, if in scope) | `salary_period`, `salary_line` | separate schema, `payroll.*` permissions marked sensitive |
 
@@ -623,9 +830,19 @@ erDiagram
 - Drizzle schema files per module generate SQL migrations (`drizzle-kit generate`); exclusion constraints, triggers, generated columns, extensions and grants are hand-written SQL migrations in the same ordered folder. All migrations are reviewed in PRs.
 - Forward-only. Expand/contract for breaking changes: add nullable column, backfill in a job, switch code, enforce constraint in a later release, drop in a third.
 - The `migrate` container runs with `lift_owner` and a `lock_timeout` of 5 s so a migration never blocks production for long.
-- Seed migrations (roles, permission catalog, VAT rules) are idempotent `INSERT ... ON CONFLICT`.
+- Seed migrations are idempotent: natural keys (`role.code`, `permission.code`) use `ON CONFLICT DO UPDATE`; rows with uuid keys use **fixed literal uuids** in the seed file; `vat_rule` seeds use `ON CONFLICT DO NOTHING` (an exclusion constraint can't arbitrate `DO UPDATE`).
 - Before each production migration, pgBackRest takes an incremental backup.
-- Each migration file is prefixed with a sequence number and the owning module, for example `0007_billing_statement_immutability.sql`. A migration touches one module's schema, except seed and grant migrations.
+- Each migration file is prefixed with a sequence number and the owning module, for example `0007_billing_statement_immutability.sql` (`drizzle-kit generate --custom --name`). Generate per module with `schemaFilter` so a migration touches one module's schema, except seed, grant and cross-schema FK migrations. Parallel branches conflict on `meta/_journal.json`: rebase and regenerate, never hand-merge it.
+- Creation order in M1: extensions and schemas, `identity`, `documents`, `register`, `servicing` (`qr_scan`), `notifications`, `audit`, `platform`, then cross-schema FKs, triggers and grants. M2 adds the rest of `servicing` and `billing`.
+- pg-boss owns the `pgboss` schema. Its migration runs in the `migrate` container as `lift_owner`; app and worker start pg-boss with `migrate: false`, and `lift_app` gets DML on `pgboss.*`. This is the one schema no module owns.
+- The Drizzle migrator wraps each migration in a transaction, so `CREATE INDEX CONCURRENTLY` needs a separate manual step (not needed at current volume).
+- Never `drizzle-kit push` or introspect: both are blind to exclusion constraints and triggers.
+
+### Drizzle mapping notes
+
+- `customType` for `daterange` (with a tested parse/serialize helper in `platform/dates`), `citext`, `bytea`, `point`.
+- `date` columns use `mode: 'string'`; `numeric(12,3)` stays a string until `platform/money` parses it exactly; `bigint` uses `mode: 'bigint'`.
+- Better Auth's CLI output is hand-edited: `pgSchema('identity')`, uuid column types, a uuid v7 `generateId`, the `role_code` FK. `identity.role` is seeded before the first user. Better Auth's own admin-plugin role, ban and impersonation features are not used.
 - Every table, constraint and trigger added to the database is added to this document in the same pull request.
 
 ## 10. Database roles and seed data
@@ -633,7 +850,7 @@ erDiagram
 | Role | Used by | Rights |
 |---|---|---|
 | `lift_owner` | `migrate` container only | owns all schemas, DDL |
-| `lift_app` | `app` and `worker` | DML on module schemas; `INSERT, SELECT` only on `audit.audit_log`; no DDL |
+| `lift_app` | `app` and `worker` | `SELECT, INSERT, UPDATE` on module schemas; `DELETE` only where soft delete isn't the rule (drafts, sessions, idempotency keys, published outbox rows); no `DELETE` or `TRUNCATE` on `statement_version`, `statement_line`, `payment`, `payment_allocation`, `efactura_submission`; `INSERT, SELECT` only on `audit.audit_log`; DML on `pgboss.*`; no DDL; `timezone = 'Europe/Chisinau'` |
 | `lift_readonly` | reporting, ad-hoc analysis | `SELECT` on `v_public_*` views and `reporting` |
 | `lift_backup` | pgBackRest | replication and backup |
 

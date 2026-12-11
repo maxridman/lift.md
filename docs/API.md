@@ -11,6 +11,10 @@
 | Telegram (M5) | `X-Telegram-Bot-Api-Secret-Token` header | Webhook only, see section 4 |
 | Anonymous | none | Only `/api/v1/health` (no details), `/e/{token}` (redirects to login), `/api/auth/*` |
 
+Rate-limit classes (defined in [SECURITY.md](SECURITY.md) section 7): `session` for everything authenticated, `anonymous` for `/api/v1/health` and `/api/auth/*`, `qr` for `/e/*`, `webhook` for `/api/telegram/webhook`.
+
+**Mutations through `/api/v1`** ([ADR-016](DECISIONS.md#adr-016)): the UI mutates through server actions. The few `POST` routes below exist for clients that need plain HTTP: direct uploads (`/uploads`), the mobile page's offline retry queue (`/log-entries`), file imports, and future integration clients (`/payments`). They call the same service functions as the actions.
+
 Every handler and server action resolves an `ActorContext` and the service it calls runs `authorize(ctx, permission)` first. The permission named in the tables below is the one the service checks. A caller without it gets `403 forbidden`; a caller asking for an id it may not see gets `404 not_found`, so existence is never revealed.
 
 ## 1. Server actions (internal)
@@ -84,14 +88,14 @@ Conventions: JSON, camelCase, money as integer bani in fields ending `Bani` (plu
 | GET | `/api/v1/billing/periods/{month}/statements` | statements of month | `?status&paymentStatus&overdue&clientId&cursor&limit` | `Page<StatementSummary>` | `billing.read` |
 | GET | `/api/v1/statements/{id}` | statement + live/draft version + lines | | `StatementDetail` | `billing.read` |
 | GET | `/api/v1/statements/{id}/versions/{n}/pdf` | PDF download | | `302` to presigned URL (5 min) | `billing.read` |
-| GET | `/api/v1/receivables` | unpaid/overdue | `?clientId&overdueOnly&cursor&limit` | `Page<Receivable>` | `billing.read` |
+| GET | `/api/v1/receivables` | unpaid/overdue | `?clientId&overdueOnly&cursor&limit` | `Page<Receivable>` | `billing.read` or `billing.receivables.read` (amounts and status only) |
 | POST | `/api/v1/payments` | record payment | `{clientId, receivedOn, amountBani, method, reference, allocations:[{statementId, amountBani}]}` + `Idempotency-Key` | `201 Payment` | `billing.payment.write` |
 | GET | `/api/v1/exports/statements.xlsx` | accountant export | `?month` | XLSX stream | `billing.export` |
-| POST | `/api/v1/imports/register` | upload register XLSX | multipart `file`, `dryRun` | `202 {importId, jobId}` | `register.import` |
+| POST | `/api/v1/imports/register` | upload register XLSX | multipart `file`, `dryRun` | `202 {importId}`; poll `GET /api/v1/imports/{id}` (the job is enqueued by the outbox after commit, so no job id exists at request time) | `register.import` |
 | GET | `/api/v1/imports/{id}` | import report | | `{status, rows:{ok, errors:[{row, field, code}]}}` | `register.import` |
 | GET | `/api/v1/jobs/{id}` | job progress | | `{state, progress, result?, problem?}` | owner or `admin.jobs.read` |
 | GET | `/api/v1/files/{id}` | file download | | `302` presigned URL | per owning module rule |
-| GET | `/e/{token}` (page, not JSON) | QR scan entry | | `302` to `/{locale}/m/elevators/{id}`; login redirect if no session; "sticker replaced" page if revoked | any logged-in user with `register.read` |
+| GET | `/e/{token}` (page, not JSON) | QR scan entry | | `302` to `/{locale}/m/elevators/{id}`; login redirect if no session; "sticker replaced" page if revoked | `register.read` (page); `servicing.read` for history (M2) |
 | GET | `/api/v1/elevators/{id}/history` | elevator timeline | `?kinds&cursor&limit` | `Page<HistoryItem>` (`kind`, `occurredAt`, `summary`, `files[]`, `author`) | `servicing.read` |
 | POST | `/api/v1/elevators/{id}/log-entries` | add visit/note with files | `{kind, occurredAt, body?, fileIds[], idlePeriodId?, sparePartChargeId?}` + `Idempotency-Key` | `201 ServiceLogEntry` | `servicing.log.write` |
 | POST | `/api/v1/uploads` | start upload | `{fileName, mimeType, sizeBytes, sha256, ownerModule:'servicing'}` | `201 {fileId, uploadUrl (presigned PUT, 15 min), maxBytes}` | `servicing.log.write` |
@@ -107,7 +111,7 @@ Pagination: keyset cursors. `limit` default 50, max 200. Response shape:
 type Page<T> = { items: T[]; nextCursor: string | null };  // cursor = base64url(JSON of last sort key + id)
 ```
 
-Idempotency: for `POST` with `Idempotency-Key`, the handler inserts `(actor_id, key)` with `in_progress`; a concurrent duplicate gets `409 idempotency-in-progress`; a completed duplicate with the same `request_hash` replays the stored response; a different body with the same key gets `422 idempotency-key-reused`. Keys expire after 48 hours. Server actions use the same helper with a key generated on form mount.
+Idempotency: for `POST` with `Idempotency-Key`, the handler inserts `(actor_id, key)` with `in_progress`; a concurrent duplicate gets `409 idempotency_in_progress`; a completed duplicate with the same `request_hash` replays the stored response; a different body with the same key gets `422 idempotency_key_reused`. Keys expire after 48 hours. Server actions use the same helper with a key generated on form mount.
 
 ## 3. Error format (RFC 9457)
 

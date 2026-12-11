@@ -12,6 +12,6 @@ paths:
 - Use semantic tokens (docs/DESIGN-SYSTEM.md section 2), never raw colours or pixel values.
 - Money with `MoneyText` / `MoneyInput`, dates with `DateInput` / `DateRangePicker`, statuses with `StatusBadge`.
 - Forms: react-hook-form + the same Zod schema the server action uses; send an idempotency key.
-- Every user-facing string in `messages/ro.json` and `messages/ru.json`. No English UI.
+- Every user-facing string in `messages/ro.json` and `messages/ru.json` (English UI not planned, OQ-09).
 - WCAG 2.2 AA: labels, focus, keyboard, no colour-only signals. Servicing and QR screens are designed for phones first.
 - The UI component base (TailAdmin vs shadcn/ui) is undecided (OQ-19): don't scaffold UI until it is.

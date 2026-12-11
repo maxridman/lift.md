@@ -28,13 +28,18 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 | [018](#adr-018) | Per-elevator QR stickers with opaque rotatable tokens; staff login required | In MVP scope (Max, 2026-12-11); details Pending (OQ-18) |
 | [019](#adr-019) | UI component base: TailAdmin (free, MIT) vs shadcn/ui | Pending (OQ-19) |
 | [020](#adr-020) | Documentation roles and ECC working-file layout | Proposed |
+| [021](#adr-021) | Money is `bigint` in TypeScript; `number` only at the JSON edge | Proposed |
+| [022](#adr-022) | Browser uploads go straight to object storage with presigned PUT | Proposed (M2) |
+| [023](#adr-023) | File verification before download; virus scanning from M5 | Proposed |
+| [024](#adr-024) | Auth emails through the outbox; offline breached-password list | Proposed (M1) |
+| [025](#adr-025) | Billing period locks at close, not at approval | Proposed |
 
 ---
 
 ### ADR-001
 **Custom TypeScript modular monolith.** Next.js 16 App Router, PostgreSQL 17, Drizzle, Better Auth, pg-boss, one repository, one deployable plus a worker.
 - **Why:** the hard parts (elevator register, idle-period billing, Moldovan e-Factura, Telegram intake) are custom in any option; one language for UI, services, jobs and bot; small team.
-- **Rejected:** Odoo (no Moldovan localization or e-Factura connector, Enterprise licence for field service, upgrades break custom modules); ERPNext/Frappe (no Moldova localization, would duplicate 1C, generic UI); 1C extension (not a web platform for 8 departments); SaaS field-service tools (US billing, no RO/RU, no e-Factura); Python/Django (credible, but Max chose TypeScript); microservices (overhead at 7 to 20 users).
+- **Rejected:** Odoo (no Moldovan localization or e-Factura connector, Enterprise licence for field service, upgrades break custom modules); ERPNext/Frappe (no Moldova localization, would duplicate 1C, generic UI); 1C extension (not a web platform for 8 departments); SaaS field-service tools (US billing, no RO/RU, no e-Factura); Python/Django (credible, but Max chose TypeScript); microservices (overhead at up to ~50 users).
 - **Source:** [stack research](../.claude/prds/lift-md-stack-research.md) sections 2, 3, 6.
 
 ### ADR-002
@@ -85,7 +90,7 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 
 ### ADR-012
 **No Postgres RLS.** One application role; authorization in services with scoped query helpers (technician-only views from M4/M5).
-- **Why:** simpler to reason about and test for a 7 to 20 user organisation.
+- **Why:** simpler to reason about and test for an organisation of up to ~50 users.
 
 ### ADR-013
 **Gotenberg for PDFs.** HTML/CSS templates rendered by a Chromium container, Noto Sans for Romanian diacritics and Cyrillic.
@@ -101,7 +106,7 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 **Telegram intake (M5).** The webhook stores updates in an inbox table and returns immediately; media, STT (ElevenLabs Scribe first) and LLM structuring (Claude, Zod-validated) run in the worker; every suggestion needs a human click.
 
 ### ADR-016
-**Request mechanisms.** Server components read through module queries; server actions mutate; `/api/v1` route handlers serve client paging, files, exports, webhooks and future integrations; errors are RFC 9457 problem+json with stable `code` values.
+**Request mechanisms.** Server components read through module queries; server actions mutate; `/api/v1` route handlers serve client paging, files, exports, webhooks and future integrations; errors are RFC 9457 problem+json with stable `code` values. A few `POST` routes also mutate (uploads, the mobile offline retry queue, imports, payments for future integration clients); they call the same service functions as the actions ([API.md](API.md)).
 
 ### ADR-017
 **Net prices.** Monthly fees and spare-part prices are stored net of VAT. **Pending** confirmation from the accountant (OQ-03).
@@ -119,6 +124,32 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 **Documentation roles.** Each fact has one owner: `CLAUDE.md` and `.claude/rules/` (rules); `docs/ARCHITECTURE.md` (map); `docs/ROADMAP.md` and `docs/PROGRESS.md` (plan and status); this file (history and open decisions); DATABASE, API, SECURITY, DESIGN-SYSTEM and TESTING own their detail. ECC working files live in `.claude/prds/` (requirements and research), `.claude/plans/` (one plan per milestone from `/plan`) and `.claude/rules/` (path-scoped rules Claude Code loads automatically).
 - **Rejected:** one large architecture file (the previous 1,700-line version, now split); a `docs/adr/` folder with one file per ADR (too much ceremony for this team size).
 
+
+### ADR-021
+**Money typing in TypeScript.** Money is `bigint` everywhere in the domain, services and engine (Drizzle `bigint({ mode: 'bigint' })`, SQL aggregates cast to `bigint`). It becomes a JSON `number` only at the HTTP/action edge, through `platform/money`, which throws if the value isn't a safe integer.
+- **Why:** one type end to end removes a whole class of conversion bugs; amounts here are far below 2^53 bani, so JSON numbers are safe.
+- **Rejected:** `number` in storage and `bigint` in the engine (two types for one concept); strings in JSON (awkward for the UI).
+
+### ADR-022
+**Direct-to-storage uploads.** The browser asks the app for a presigned PUT URL (15 minutes, fixed size and content type), uploads to `files.ops.lift.md`, then calls `complete`. Caddy passes only GET and PUT requests that carry a presigned signature; MinIO CORS allows PUT from the app origin; the CSP allows `connect-src` and `media-src` for the files host.
+- **Why:** 200 MB videos must not pass through the Next.js process.
+- **Rejected:** proxying uploads through the app (memory and timeouts on a small VPS).
+
+### ADR-023
+**File verification and scanning.** Every file has `upload_status` (`pending`, `verified`, `rejected`) and `scan_status`. A file is downloadable when it is verified (size, SHA-256, magic bytes) and its scan status is `clean`, or `skipped` before ClamAV exists (M1 to M4). From M5, ClamAV scans every new file and existing ones are rescanned once.
+- **Why:** QR uploads start in M2 but ClamAV is sized for M5 (about 1.5 GB RAM); staff-only uploads of photos and videos are low risk, and magic-byte checks block disguised executables.
+- **Rejected:** blocking downloads until M5; adding ClamAV in M1 (cost and RAM for little gain). Max can move ClamAV earlier.
+
+### ADR-024
+**Auth emails without external calls in the request.** Set-password and reset emails are written to `notifications.delivery` with the token encrypted (AES-GCM, wiped after sending) and sent by the worker through the outbox. Password checks use an offline breached-password list in the image.
+- **Why:** keeps the rule "no external calls inside a request" (ADR-008) for login and user creation.
+- **Rejected:** Better Auth's direct `sendEmail` callback and the `haveIBeenPwned` plugin, both of which call out during the request.
+
+### ADR-025
+**Period lock at close.** Servicing records dated in month `M` can be edited until `M` is closed. If a record changes after its statement was approved, billing marks the statement `inputs_stale` and notifies accounting, who issues a correction. After close, edits are refused until someone with `billing.period.reopen` reopens the month.
+- **Why:** servicing often learns about idle days late; locking at approval would force a reopen for every late report.
+- **Rejected:** locking at first approval (blocks servicing during the review week).
+
 ---
 
 ## Open decisions
@@ -127,13 +158,13 @@ OQ-01 to OQ-18 keep the numbers of the architecture's original open-question lis
 
 | # | Question | Blocks | Default until answered | Owner |
 |---|---|---|---|---|
-| OQ-01 | Is "fisc.md" the SFS e-Factura system, a portal on top of it, or a separate private service? | M2 upload | Assume SFS e-Factura; XLSX export fallback | Accountant |
+| OQ-01 | Is "fisc.md" the SFS e-Factura system, a portal on top of it, or a separate private service? And does Max want the platform to **push drafts** to e-Factura (architecture) or only prepare data for manual entry (PRD wording)? | M2 upload | Assume SFS e-Factura; XLSX export fallback | Accountant |
 | OQ-02 | **Idle-fee rule** (pro-rata by day, fixed reduction, waived) and who approves an idle period that changes the fee | M2 | `pro_rata_calendar_days`; Head of Servicing confirms; accounting sees it in review | Max + accounting |
 | OQ-03 | Are fees net or VAT-inclusive? Are spare parts in residential buildings VAT-exempt? Which XSD VAT codes for exempt lines? | M2 | Net fees; accountant enters spare-part VAT rules before first run | Accountant |
 | OQ-04 | e-Factura details: test environment, who assigns series/number, correction procedure, supplier-reference field, rate limits, VAT rounding rule | M2 | Build to XSD; spike with a real API user before M2 | Developer + accountant |
 | OQ-05 | FinComBank access for business accounts, TPP certificate, aggregator licensing and cost | M3 API adapter only | Statement file import; request sample exports now | Max |
 | OQ-06 | Is 1C used, which way does data flow, and are salaries in scope here or in 1C? | M8 | Export files only, no live sync; payroll not built | Max + accountant |
-| OQ-07 | Where does today's data live (200+ clients, 600+ elevators, 214 contracts, fees), and in what form? | M1 go-live | XLSX import template with dry run | Max |
+| OQ-07 | Where does today's data live (200+ clients, 600+ elevators, 214 contracts, fees), and in what form? Also: the IDNO check-digit rule (until verified, a failed check is a warning) | M1 go-live | XLSX import template with dry run | Max |
 | OQ-08 | "Automatic tracking of legislation changes": news feed or automatic rule updates? | none (M7) | VAT as data edited by accounting; no automatic updates | Max |
 | OQ-09 | Languages: ro + ru confirmed? English? Document language per client? | M1 UI | `ro` default, `ru` available, documents per `client.document_locale` | Max |
 | OQ-10 | Law 195/2024 duties (registration, retention, cross-border transfer) | Go-live | EU hosting, GDPR-level controls, legal review before go-live | Max + lawyer |
@@ -145,9 +176,12 @@ OQ-01 to OQ-18 keep the numbers of the architecture's original open-question lis
 | OQ-16 | Must project management (M4) ship with billing because of the current project load? | Sequencing | Billing loop first, per PRD | Max |
 | OQ-17 | Adoption: will management require "not in the platform, not billed"? | M2 success metric | Management policy | Max |
 | OQ-18 | QR details: staff-only scanning? technician accounts from M1? upload limits (20 MB photo, 200 MB video)? scan log on, location off? sticker placement, material, and who prints them? | M1/M2 | Guesses in [ARCHITECTURE.md](ARCHITECTURE.md) section 6 | Max + Head of Servicing |
-| OQ-19 | **UI component base: TailAdmin free or shadcn/ui** (ADR-019) | M1 UI scaffold | Recommend TailAdmin free; no UI code until decided | Max |
+| OQ-19 | **UI component base: TailAdmin free or shadcn/ui** (ADR-019) | M1 (admin and register UI phases) | Recommend TailAdmin free; no UI code until decided | Max |
 | OQ-20 | Email provider for invitations, password resets and notifications. Mail is needed in M1 for user invites, not only in M8. Which domain sends? | M1 | Any SMTP provider with an EU region; Mailpit locally | Max |
-| OQ-21 | Hosting provider, production domain (the docs assume `ops.lift.md` and `files.ops.lift.md`), and who holds the accounts (VPS, GHCR, Sentry, backups) | Staging deploy | Hetzner EU, `ops.lift.md` | Max |
+| OQ-21 | Hosting provider, production domain (the docs assume `ops.lift.md` and `files.ops.lift.md`), and who holds the accounts (VPS, GHCR, Sentry, backups) | M1 sticker printing (the printed URL can't change); staging deploy | Hetzner EU, `ops.lift.md` | Max |
 | OQ-22 | Current statement-of-works layout and numbering: a sample PDF, and must numbering continue an existing series? | M2 PDF | New yearly series `SW-YYYY-NNNNN` | Accountant |
 | OQ-23 | PRD success-metric targets still marked TBD (billing time, correction rate, adoption) | M2 sign-off | Proposed values in the PRD | Max + accounting |
 | OQ-24 | Who builds and maintains the platform after launch (Claude Code sessions only, or a developer too)? Decides the production-deploy approver and on-call | Go-live | Max approves production deploys | Max |
+| OQ-25 | **Field staff accounts:** how many technicians and installers, do they all have an email address, and if not, what is the login identifier (phone number or username) and how do they receive the set-password link? | M1 | Email login; admin hands a one-time set-password link in person if no email | Max + Head of Servicing |
+| OQ-26 | Technician scope from M4/M5: should technicians see only assigned elevators in lists, while still opening any elevator by scanning its sticker? | M4 | Yes: lists scoped, scan always allowed | Max |
+| OQ-27 | Is M1 expected to end with a running staging or production environment with real client data (needs OQ-10 legal check), or with a deployable image only? | M1 sign-off | Image built in CI; deployment is a separate step Max approves | Max |

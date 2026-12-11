@@ -38,7 +38,7 @@ Milestones 3 to 8 (bank matching, project kanban, Telegram field reporting, sale
 ### 1.3 Constraints
 
 - Small team builds and runs it; one VPS, Docker Compose; no Kubernetes, no Redis, no message broker.
-- 7 to 20 internal users; no client portal; mobile is responsive web/PWA opened in a webview.
+- About 7 to 20 office users plus 10 to 30 field technicians and installers with accounts from M1 (headcount OQ-25), so up to ~50 named users and < 15 concurrent; no client portal; mobile is responsive web/PWA opened in a webview.
 - Integrations are fragile or unconfirmed (e-Factura API accounts were reset by SFS on 30 Oct 2026; FinComBank API access unconfirmed). Every integration sits behind a port with a fake and a file-based fallback.
 - UI in Romanian and Russian.
 - B2B e-invoicing in Moldova is mandatory since 1 Oct 2026, so e-Factura is a fixed dependency.
@@ -71,7 +71,7 @@ Versions from the research (npm, checked 2026-12-11). Items marked "pin at scaff
 | Layer | Choice | Version | Why |
 |---|---|---|---|
 | Runtime | Node.js LTS | 24.x (pin at scaffold) | Current LTS, required by Next.js 16 |
-| Language | TypeScript (strict) | 5.x (pin at scaffold) | One language for UI, services, jobs, bot |
+| Language | TypeScript (strict) | 6.0.3 (typescript-eslint 8.75 supports < 6.1; TS 7 has no stable API for lint tools) | One language for UI, services, jobs, bot |
 | Web framework | Next.js App Router, server components, server actions | 16.5.1 | Fast back-office screens, one deployable, works in a webview |
 | UI | Tailwind CSS 4 + TanStack Table + a component base that is **not yet chosen**: TailAdmin (free, MIT) or shadcn/ui, see OQ-19 in [DECISIONS.md](DECISIONS.md#open-decisions) | @tanstack/react-table 9.3.1 | Data-dense, sortable, filterable tables we own; components are copied into `src/ui/` either way |
 | Forms | react-hook-form + Zod resolver | pin at scaffold | Same Zod schema on client and server |
@@ -85,7 +85,9 @@ Versions from the research (npm, checked 2026-12-11). Items marked "pin at scaff
 | Large Telegram files (M5) | self-hosted `telegram-bot-api` server | pin at M5 | Cloud Bot API caps bot downloads at 20 MB |
 | File storage | S3-compatible: MinIO in Compose | pin exact release | Photos, videos, PDFs, raw XML; private buckets, presigned URLs |
 | PDF | Gotenberg (HTML to PDF via Chromium) | 8.x (pin at scaffold) | Reproduce accountants' existing statement layout in HTML/CSS; Noto Sans for Romanian diacritics and Cyrillic. Chosen over @react-pdf/renderer for layout fidelity |
-| Spreadsheets | ExcelJS | 4.x (pin at scaffold) | Register import, bank statement XLS, accountant exports |
+| Spreadsheets | ExcelJS behind a `SpreadsheetReader` interface | 4.4.0 (last release Dec 2024: maintenance risk, hence the interface) | Register import, bank statement XLS, accountant exports; parsed in the worker with row and column caps |
+| QR codes | `qrcode` | 1.5.4 | Sticker label sheets, error correction level M |
+| Media processing (M2) | sharp (resize, EXIF strip), `heif-convert` from libheif for HEIC, ffmpeg for video posters, all in the worker image | pin at M2 | Field photos and videos from the QR page |
 | SOAP | node-soap (`soap`) | pin at scaffold | e-Factura now, MSign later |
 | STT (M5) | ElevenLabs Scribe behind `Transcriber` port | API | Best measured RU accuracy; bake-off on real voice notes first |
 | LLM (M5) | Claude API with Zod-validated structured output, behind `FieldReportStructurer` port | API | Turns transcripts into draft records for human confirmation |
@@ -94,7 +96,7 @@ Versions from the research (npm, checked 2026-12-11). Items marked "pin at scaff
 | Reverse proxy | Caddy 2 | 2.x | Automatic TLS, simple config |
 | Tests | Vitest, fast-check, Playwright | pin at scaffold | Unit, property, golden, e2e |
 | CI/CD | GitHub Actions + GHCR | n/a | Lint, typecheck, test, migrate check, build, deploy |
-| Package manager | pnpm | 10.x (pin at scaffold) | Fast, strict |
+| Package manager | pnpm | 12.29.0 | Fast, strict |
 
 ---
 
@@ -104,7 +106,7 @@ Versions from the research (npm, checked 2026-12-11). Items marked "pin at scaff
 
 ```mermaid
 flowchart LR
-  subgraph Staff["lift.md staff (7 to 20 users)"]
+  subgraph Staff["lift.md staff (up to ~50 users)"]
     ACC[Accountant]
     SRV[Head of Servicing]
     PM[Project manager]
@@ -146,12 +148,13 @@ flowchart TB
 
   subgraph VPS["Production VPS (Docker Compose)"]
     CADDY -->|ops.lift.md| APP[app: Next.js 16<br/>RSC pages, server actions,<br/>route handlers /api/v1, Better Auth]
-    CADDY -->|files.ops.lift.md<br/>presigned GET only| MINIO[(minio: S3 object storage)]
+    CADDY -->|files.ops.lift.md<br/>presigned GET and PUT only| MINIO[(minio: S3 object storage)]
     APP --> PG[(postgres 17<br/>module schemas, pgboss,<br/>outbox, audit)]
     WORKER[worker: same image,<br/>pg-boss consumers, outbox relay,<br/>cron schedules] --> PG
     APP --> MINIO
     WORKER --> MINIO
     WORKER --> GOT[gotenberg: HTML to PDF]
+    APP -->|QR label sheets only| GOT
     WORKER -.->|M5| BOTAPI[telegram-bot-api local server]
     WORKER -.->|M5| CLAM[clamav]
     MIG[migrate: one-shot,<br/>drizzle migrations] --> PG
@@ -171,6 +174,9 @@ The `app` never calls external systems inside a user request except for read-onl
 ```mermaid
 flowchart LR
   ID[identity] --> AUD[audit]
+  ID --> NOTIF
+  REG --> DOCS
+  SRVC --> DOCS
   REG[register] --> ID
   SRVC[servicing] --> REG
   BILL[billing] --> REG
@@ -249,7 +255,7 @@ All jobs run in the `worker` container using pg-boss 12 with explicitly created 
 | `efactura.post` | user action | on demand, concurrency 1, batches of 20 | reconcile then retry, 8 attempts over ~6 h | 2 |
 | `efactura.sync-status` | cron + on demand | every 30 min 08:00 to 20:00 working days | 3 | 2 |
 | `billing.overdue-scan` | cron | daily 07:00 | 3 | 2 |
-| `notifications.deliver` | events | on event | 5 | 2 |
+| `notifications.deliver` | events | on event | 5 | 1 (auth emails), 2 (in-app and other emails) |
 | `identity.cleanup` | cron | daily 03:30 (expired sessions, idempotency keys > 48 h) | 1 | 1 |
 | `bank.ingest-file` | user upload | on demand | 0 | 3 |
 | `bank.pull-api` | cron | 4 times a day (Berlin Group `frequencyPerDay` limit) | 429-aware backoff | 3 (optional) |
@@ -267,29 +273,7 @@ Failed jobs after final retry go to a dead-letter queue and raise an admin notif
 
 Rule: **services never enqueue jobs or call external systems directly.** They write an outbox row in the same transaction as the state change.
 
-```sql
-CREATE TABLE platform.outbox (
-  id            bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  event_id      uuid        NOT NULL UNIQUE,
-  event_type    text        NOT NULL,          -- 'billing.statement.approved.v1'
-  aggregate_type text       NOT NULL,          -- 'statement_version'
-  aggregate_id  uuid        NOT NULL,
-  payload       jsonb       NOT NULL,          -- ids + minimal facts, never full PII snapshots
-  actor_id      uuid,
-  occurred_at   timestamptz NOT NULL DEFAULT now(),
-  published_at  timestamptz,
-  attempts      int         NOT NULL DEFAULT 0,
-  last_error    text
-);
-CREATE INDEX outbox_unpublished_idx ON platform.outbox (id) WHERE published_at IS NULL;
-
-CREATE TABLE platform.processed_event (
-  subscriber  text NOT NULL,
-  event_id    uuid NOT NULL,
-  processed_at timestamptz NOT NULL DEFAULT now(),
-  PRIMARY KEY (subscriber, event_id)
-);
-```
+Tables `platform.outbox` and `platform.processed_event`: [DATABASE.md](DATABASE.md) section 6.
 
 The relay selects unpublished rows `FOR UPDATE SKIP LOCKED LIMIT 100`, looks up subscribers in a static registry (`worker/subscriptions.ts`), sends one pg-boss job per subscriber with `singletonKey = subscriber + ':' + event_id`, then sets `published_at`. Consumers insert into `processed_event` inside their own transaction and skip if the row exists. Published outbox rows are kept 90 days, then pruned (the audit log is the permanent record).
 
@@ -299,9 +283,9 @@ The relay selects unpublished rows `FOR UPDATE SKIP LOCKED LIMIT 100`, looks up 
 |---|---|---|---|---|
 | `EFacturaGateway` (billing) | `integrations/efactura/soap` (node-soap, XSD validation before send) | in-memory gateway with scripted failures | XLSX/XML export for manual upload | 2 |
 | `TaxpayerLookup` (register) | same SOAP adapter, `GetTaxpayersInfo` | static map | manual entry | 2 |
-| `PdfRenderer` (documents) | Gotenberg HTTP | returns fixed PDF | none needed | 2 |
+| `PdfRenderer` (documents) | Gotenberg HTTP | returns fixed PDF | none needed | 1 (QR labels, called by the app), 2 (statements, called by the worker) |
 | `ObjectStorage` (documents) | S3 client to MinIO | local temp dir | n/a | 1 |
-| `Mailer` (notifications) | SMTP (nodemailer) | captured outbox; Mailpit locally | in-app only | 2 |
+| `Mailer` (notifications) | SMTP (nodemailer) | captured outbox; Mailpit locally | in-app only | 1 (auth emails) |
 | `BankFeed` (bank) | `file` (XLS/CSV/1C exchange), `berlin-group` (Salt Edge Priora `fincombank_retail` or licensed aggregator) | fixture feed | file import is the default | 3 |
 | `TelegramGateway` (telegram-intake) | grammY (cloud Bot API, then local bot-api server) | fake updates | n/a | 5 |
 | `Transcriber` (telegram-intake) | ElevenLabs Scribe; Whisper as alternate | canned transcripts | human listens and types | 5 |
@@ -331,16 +315,16 @@ Adapters live in `src/integrations/*` and are only imported by `src/composition/
 |---|---|---|---|---|---|
 | **identity** | `identity`: Better Auth tables (`user`, `session`, `account`, `verification`, `two_factor`), `role`, `permission`, `role_permission`, `user_permission_override`, `telegram_link` (M5) | `getActor(session)`, `can(ctx, perm)`, `authorize(ctx, perm)`, `createUser`, `setUserRole`, `grantPermission`, `revokePermission`, `deactivateUser`, `linkTelegram` | `identity.user.created.v1`, `identity.permissions.changed.v1` | none | 1 |
 | **register** | `register`: `client`, `client_bank_account`, `client_contact`, `building`, `elevator`, `elevator_qr_tag`, `contract`, `contract_unit`, `fee_version`, `import_batch`, `import_row` | `resolveQrToken(token)`, `issueQrTags`, `rotateQrTag`, `findClients`, `getClient`, `createClient`, `createBuilding`, `setBuildingType`, `createElevator`, `createContract`, `attachElevatorToContract`, `setMonthlyFee`, `getBillableUnits(month)`, `resolveClientByIban/Idno` | `register.client.created.v1`, `register.building.type_changed.v1`, `register.fee.changed.v1`, `register.contract.terminated.v1` | `sales.contract.signed.v1` (M6) | 1 |
-| **servicing** | `servicing`: `idle_period`, `spare_part_charge`, `service_log_entry`, `service_log_file`, `qr_scan` (M4/M5: `fault`) | `getElevatorHistory(elevatorId)`, `addServiceLogEntry`, `recordQrScan`, `recordIdlePeriod`, `confirmIdlePeriod`, `endIdlePeriod`, `recordSparePart`, `approveSparePart`, `getBillingInputs(month, elevatorIds)` | `servicing.idle_period.confirmed.v1`, `servicing.idle_period.changed.v1`, `servicing.spare_part.approved.v1` | `telegram.suggestion.confirmed.v1` (M5) | 2 |
+| **servicing** | `servicing`: `idle_period`, `spare_part_charge`, `service_log_entry`, `service_log_file`, `qr_scan` (M4/M5: `fault`) | `recordQrScan` (M1); `getElevatorHistory(elevatorId)`, `addServiceLogEntry`, `recordIdlePeriod`, `confirmIdlePeriod`, `endIdlePeriod`, `recordSparePart`, `approveSparePart`, `getBillingInputs(month, elevatorIds)` | `servicing.idle_period.confirmed.v1`, `servicing.idle_period.changed.v1`, `servicing.spare_part.approved.v1` | `telegram.suggestion.confirmed.v1` (M5) | 1 (`qr_scan`), 2 (rest) |
 | **billing** | `billing`: `vat_rule`, `billing_period`, `statement`, `statement_version`, `statement_line`, `efactura_submission`, `payment`, `payment_allocation`, `doc_sequence` | `generatePeriod`, `approveVersions`, `createCorrection`, `requestEfacturaUpload`, `syncEfacturaStatus`, `recordPayment`, `allocatePayment`, `closePeriod`, `reopenPeriod`, `getReceivables`, `isPeriodLocked` (implements servicing's `PeriodLockPolicy`) | `billing.period.generated.v1`, `billing.statement.approved.v1`, `billing.statement.uploaded.v1`, `billing.statement.signed.v1`, `billing.statement.overdue.v1`, `billing.payment.recorded.v1`, `billing.period.closed.v1` | `servicing.*` (marks drafts stale), `register.fee.changed.v1` (stale), `bank.transaction.matched.v1` (M3) | 2 |
 | **bank** | `bank`: `bank_account`, `bank_consent`, `bank_import`, `bank_transaction`, `match_suggestion`, `expense_category` | `importStatementFile`, `pullApiFeed`, `confirmMatch`, `rejectMatch`, `assignExpense`, `startConsent`, `handleConsentCallback` | `bank.transaction.ingested.v1`, `bank.transaction.matched.v1`, `bank.consent.expiring.v1` | `billing.statement.approved.v1` (refresh candidates) | 3 |
 | **projects** | `projects`: `project`, `project_stage`, `board_column`, `task`, `task_assignee`, `task_comment`, `task_event` | `createProject`, `moveTask`, `assignTask`, `commentTask`, `attachFile` | `projects.task.assigned.v1`, `projects.stage.completed.v1` | `sales.offer.approved.v1`, `telegram.suggestion.confirmed.v1` | 4 |
 | **procurement** | `procurement`: `supplier`, `purchase_request`, `purchase_request_line`, `purchase_order` | `createRequest`, `approveRequest`, `placeOrder`, `receiveGoods` | `procurement.request.created.v1`, `procurement.goods.received.v1` | `projects.*`, `servicing.spare_part.approved.v1`, `telegram.suggestion.confirmed.v1` | 4/5 |
 | **sales** | `sales`: `lead`, `opportunity`, `vendor_spec_request`, `offer`, `offer_line`, `offer_approval`, `sales_contract` | `createLead`, `moveOpportunity`, `draftOffer`, `submitForApproval`, `approveOffer`, `registerContract` | `sales.offer.approved.v1`, `sales.contract.signed.v1` | none | 6 |
 | **telegram-intake** | `telegram`: `chat`, `inbound_update`, `message`, `media`, `transcript`, `suggestion` | `ingestUpdate`, `confirmSuggestion`, `rejectSuggestion`, `reassignMessage` | `telegram.message.received.v1`, `telegram.transcript.ready.v1`, `telegram.suggestion.confirmed.v1` | none | 5 |
-| **documents** | `documents`: `file`, `file_link`, `document_template` | `storeFile`, `getDownloadUrl`, `renderPdf`, `linkFile`, `softDeleteFile` | `documents.file.stored.v1` | `billing.statement.approved.v1` (render) | 1 (files), 2 (PDF) |
+| **documents** | `documents`: `file`, `file_link`, `document_template` | `storeFile`, `getDownloadUrl`, `renderPdf`, `linkFile`, `softDeleteFile` | `documents.file.stored.v1` | `billing.statement.approved.v1` (render) | 1 (files, QR label PDF), 2 (statement PDF) |
 | **audit** | `audit`: `audit_log` | `record(tx, entry)`, `history(entityType, entityId)` | none | none | 1 |
-| **notifications** | `notifications`: `notification`, `notification_preference`, `delivery` | `notify(userIds, template, data)`, `listForUser`, `markRead` | none | most `*.v1` events per subscription table | 2 |
+| **notifications** | `notifications`: `notification`, `notification_preference`, `delivery` | `notify(userIds, template, data)`, `listForUser`, `markRead` | none | most `*.v1` events per subscription table | 1 (auth emails), 2 |
 | **reporting** | `reporting`: materialized views refreshed by job; reads `v_public_*` views | `debtorsReport`, `servicingSummary`, `projectPipeline`, `cashForecast` | none | `billing.period.closed.v1` (refresh) | 7 (basic receivables screen in 2) |
 | **platform** (shared kernel, not a domain) | `platform`: `outbox`, `processed_event`, `idempotency_key`, `integration_credential` | `withTx`, `emit(tx, event)`, `money`, `dates`, `problem`, `logger`, `idempotent()` | n/a | n/a | 1 |
 
@@ -351,7 +335,8 @@ Extended accounting (M8: salary distribution, statements from sales contracts) i
 ```ts
 // modules/servicing/ports.ts
 export interface PeriodLockPolicy {
-  /** true if the billing month containing `date` is closed or has non-draft statements for this elevator */
+  /** true if the billing month containing `date` is closed. Edits after approval but before close are
+   *  allowed; billing then marks the affected statement `inputs_stale` and a correction is needed. */
   isLocked(elevatorId: string, date: IsoDate, tx?: Tx): Promise<boolean>;
 }
 // composition/servicing.ts wires billing.isPeriodLocked into servicing at startup.
@@ -426,7 +411,7 @@ A module's own UI (forms, pages specific to it) lives in `modules/<m>/ui/` and c
 | Add a permission | `modules/<m>/permissions.ts`, [SECURITY.md](SECURITY.md) section 2 | permission coverage test |
 | Add a table or column | `modules/<m>/db/schema.ts` + `drizzle/`, [DATABASE.md](DATABASE.md) | migration check in CI |
 | Add an endpoint | `src/app/api/v1/`, [API.md](API.md) | route tests |
-| Add an external integration | port in `modules/<m>/ports.ts`, adapter in `src/integrations/`, section 7 | fake + contract test |
+| Add an external integration | port in `modules/<m>/ports.ts`, adapter in `src/integrations/`, sections 3.7 (ports) and 7 (contracts) | fake + contract test |
 | Add a UI component | `src/ui/`, [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md) | component test |
 
 ---
@@ -523,14 +508,15 @@ The same elevator in a residential building: VAT exempt, `vat = 0`, total 827.42
 
 ### 5.6 Month close and regeneration
 
-Process for month `M` (target: one working day):
+Process for month `M` (target: one working day). **Approval transaction**, in order and covered by an integration test: lock the `statement` row; recompute `inputs_hash` and refuse if it changed; mark any previous live version `superseded`; take the number from `doc_sequence`; mark the new version `approved` with issue and due dates; update `statement.live_version_id`, `total_bani` and dates; write audit and outbox rows. A unique violation on `one_live_per_statement` maps to `409 conflict`.
+
 
 1. **Servicing cut-off** (default: 2nd working day of `M+1`): Head of Servicing resolves all `reported` idle periods in `M` (confirm or reject) and approves parts. The billing screen shows a blocking checklist: unconfirmed idle periods, open-ended periods, units without fee, elevators without contract.
 2. **Generate**: `billing.generate-period` creates or replaces the draft version for every active contract. Idempotent: if a draft exists and its `inputs_hash` is unchanged, it is left untouched. Period status becomes `review`.
 3. **Review**: table with diff against month `M-1` per statement (total delta, idle days, parts), filters for warnings.
 4. **Approve** (bulk): assigns gapless numbers, issue date (default last day of `M`; configurable), due date = issue date + `payment_terms_days`, freezes snapshot, emits events (PDF render).
 5. **Upload to e-Factura** (bulk) and **sign** in e-Factura UI; status sync job moves versions to `signed`/`delivered`.
-6. **Close**: allowed when all statements are at least `uploaded` or explicitly `cancelled`. After close, servicing edits dated in `M` are refused.
+6. **Close**: allowed when every statement is `uploaded`, `exported` (manual e-Factura upload through the XLSX/XML fallback, marked by the accountant), `signed`, `delivered` or `cancelled`. After close, servicing edits dated in `M` are refused.
 
 Regeneration rules:
 
@@ -575,22 +561,24 @@ sequenceDiagram
   P->>A: POST /api/v1/uploads/{id}/complete, then addServiceLogEntry(fileIds)
 ```
 
-**Who can scan.** Only staff with a platform account. An unauthenticated scan lands on the login page, which shows lift.md's phone number and nothing about the elevator *(guess: clients and building managers get no view in the MVP; a read-only client view would be a later, separately authorized feature)*. Field technicians and installers become platform users with the `technician` role from milestone 1, not only from M5 *(guess)*. Sessions on phones last 30 days with sliding renewal so a technician in a basement is not asked to log in at every scan; 2FA stays mandatory only for admin, accounting and management.
+**Milestones.** M1: sticker issuing and printing, `/e/{token}`, scan log, and a mobile elevator page with register data (building, contract, status). M2: history, visits, uploads, "stopped" / "back in service" and part requests from the page.
 
-**What the elevator page offers** (each control shown only if `can()` allows it):
+**Who can scan.** Only staff with a platform account. An unauthenticated scan lands on the login page, which shows lift.md's phone number and nothing about the elevator *(guess: clients and building managers get no view in the MVP; a read-only client view would be a later, separately authorized feature)*. Field technicians and installers become platform users with the `technician` or `installation` role from M1 *(guess; login identifier and headcount OQ-25)*. Session lengths per role are defined in [SECURITY.md](SECURITY.md) section 1.
+
+**What the elevator page offers** (each control shown only if `can()` allows it; opening the page needs `register.read`, the history needs `servicing.read`):
 
 | Action | Permission | Effect |
 |---|---|---|
-| View status, contract, open idle period, history | `register.read`, `servicing.read` | read only; money amounts only with `billing.read` |
-| Add a visit, repair, inspection or note with photos, videos, PDFs | `servicing.log.write` | `service_log_entry` + files |
-| Report "stopped" / "back in service" | `servicing.idle.write` | opens or ends an idle period as `reported`; the Head of Servicing still confirms before it affects billing |
-| Request or record a spare part | `servicing.parts.write` | `spare_part_charge` as `requested`; approval unchanged |
+| View status, building, contract (M1); open idle period and history (M2) | `register.read`; history `servicing.read` | read only; fees and amounts only with `billing.read` or `register.fee.write` |
+| Add a visit, repair, inspection or note with photos, videos, PDFs (M2) | `servicing.log.write` | `service_log_entry` + files |
+| Report "stopped" / "back in service" (M2) | `servicing.idle.write` | opens or ends an idle period as `reported`; the Head of Servicing still confirms before it affects billing |
+| Request or record a spare part (M2) | `servicing.parts.write` | `spare_part_charge` as `requested`, price optional; approval unchanged |
 
 Nothing recorded from a scan goes into a statement without the existing confirmation steps, so a mistaken tap can't change a bill.
 
-**Uploads.** Photos and PDFs up to 20 MB, videos up to 200 MB *(guess)*, sent from the browser straight to MinIO with a presigned PUT so large videos never pass through the app. Accepted types: JPEG, PNG, HEIC, WebP, MP4, MOV, PDF. On `complete`, the app checks size and SHA-256 against what was declared and sniffs magic bytes; files stay non-downloadable until checked (and, from M5, virus-scanned). HEIC is converted to JPEG and videos get a poster image in the worker. Object keys are `servicing/{yyyy}/{mm}/{uuid}`; downloads go through `/api/v1/files/{id}` like every other file. The mobile form keeps unsent files in IndexedDB and retries when signal returns; full offline mode is out of scope *(guess)*.
+**Uploads (M2).** Sent from the browser straight to MinIO with a presigned PUT ([ADR-022](DECISIONS.md#adr-022)), so large videos never pass through the app; accepted types and size limits are in [SECURITY.md](SECURITY.md) section 7. On `complete`, the app checks size and SHA-256 against what was declared and sniffs magic bytes, setting `upload_status`; a file is downloadable once verified, and from M5 also once ClamAV reports it clean ([ADR-023](DECISIONS.md#adr-023)). HEIC is converted to JPEG and videos get a poster image in the worker. Object keys are `servicing/{yyyy}/{mm}/{uuid}`; downloads go through `/api/v1/files/{id}` like every other file. The mobile form keeps unsent files in IndexedDB and retries when signal returns; full offline mode is out of scope *(guess)*.
 
-**Issuing stickers.** `issueQrTags` creates tags for elevators without a live one (all 600 at go-live, then automatically when an elevator is created). `/api/v1/qr-labels.pdf` renders A4 label sheets through Gotenberg with the `qrcode` npm package (error correction level M), and sets `printed_at`. `rotateQrTag` revokes the live tag with a reason and issues a new one.
+**Issuing stickers.** `issueQrTags` creates tags for every elevator covered by an active servicing contract that has no live tag (about 600 at go-live), and a tag is issued automatically when an elevator is created. The printed URL can never change, so the production domain (OQ-21) must be fixed before the first print. `/api/v1/qr-labels.pdf` renders A4 label sheets (24 per page) through Gotenberg, called directly by the app because it is a synchronous download, with the `qrcode` npm package (error correction level M), and sets `printed_at`. `rotateQrTag` revokes the live tag with a reason and issues a new one.
 
 **Relation to Telegram (M5).** Telegram stays the channel for chat and voice notes. A message that mentions an elevator gets a link to its QR page in the suggestion, and media confirmed from Telegram lands in the same `service_log_entry` history with `source = 'telegram'`.
 
@@ -688,7 +676,7 @@ Matching (in `bank`, feed-agnostic, operating only on `bank.bank_transaction` ro
 
 | Dimension | Number | Notes |
 |---|---|---|
-| Users | 7 to 20 named, < 10 concurrent | plus 10 to 30 field staff via Telegram from M5 |
+| Users | 7 to 20 office users plus 10 to 30 field staff from M1, < 15 concurrent | headcount to confirm (OQ-25) |
 | Clients / buildings / elevators | ~200 / ~400 / ~600, growing maybe 10 to 20% per year | |
 | Statements | 214 per month, ~2,600 per year | lines ~650 per month, ~8,000 per year |
 | Idle periods | estimate 50 to 150 per month | |
@@ -738,19 +726,19 @@ No Redis and no cross-request data caching for business data: correctness beats 
 |---|---|---|---|
 | local | developer machine, `docker compose -f compose.yml up` (postgres, minio, gotenberg, mailpit) + `pnpm dev` + `pnpm worker:dev` | seeded fake data (`pnpm db:seed`) | fakes for all ports |
 | staging | separate small VPS (2 vCPU, 4 GB), same Compose files with `compose.staging.yml` | anonymized copy of prod refreshed monthly (restore drill doubles as refresh) | e-Factura test environment if SFS provides one, otherwise fake; bank file import real samples; Telegram test bot |
-| production | VPS 4 vCPU, 8 GB RAM, 160 GB NVMe + 200 GB encrypted volume for MinIO (from M5), EU region, static IPv4 | real | real |
+| production | VPS 4 vCPU, 8 GB RAM, 160 GB NVMe + 200 GB LUKS-encrypted volume for MinIO from M2 (field media 5 to 15 GB/month, section 8.1; grow when > 70% full), EU region, static IPv4 | real | real |
 
 ### 9.2 Compose services (production)
 
 | Service | Image | Notes |
 |---|---|---|
-| `caddy` | `caddy:2` | ports 80/443; routes `ops.lift.md` -> app:3000, `files.ops.lift.md` -> minio:9000 (GET with presigned query only) |
+| `caddy` | `caddy:2` | ports 80/443; routes `ops.lift.md` -> app:3000, `files.ops.lift.md` -> minio:9000 (only GET and PUT carrying a presigned signature; MinIO CORS allows the app origin for PUT) |
 | `app` | `ghcr.io/<org>/lift-ops:<sha>` `node server.js` (Next standalone) | read-only root FS, non-root user, healthcheck `/api/v1/health` |
 | `worker` | same image, `node dist/worker.js` | holds TPP/MSign cert secrets when needed |
 | `migrate` | same image, `node dist/migrate.js` | one-shot; `app` and `worker` `depends_on: migrate: condition: service_completed_successfully` |
 | `postgres` | `postgres:17` | internal network only; data on named volume; `btree_gist`, `citext`, `pg_trgm` |
 | `pgbackrest` | pgBackRest sidecar sharing WAL archive | pushes to off-site S3, encrypted |
-| `minio` | `minio/minio` pinned release | private buckets: `statements`, `imports`, `efactura-raw`, `media` (M5) |
+| `minio` | `minio/minio` pinned release | private buckets: `imports`, `labels` (M1), `media`, `statements`, `efactura-raw` (M2) |
 | `gotenberg` | `gotenberg/gotenberg:8` | internal only, 1 GB memory limit |
 | `telegram-bot-api` (M5) | `aiogram/telegram-bot-api` or built from tdlib | internal; shares a volume with worker for file pickup |
 | `clamav` (M5) | `clamav/clamav` | internal; ~1.5 GB RAM |
@@ -794,7 +782,7 @@ flowchart TB
 3. `pnpm typecheck`
 4. `pnpm test` (Vitest unit + golden + property)
 5. Integration tests against a Postgres 17 service container: apply all migrations to an empty DB, run `drizzle-kit check`, verify schema has no drift from Drizzle definitions, run service-level tests
-6. Playwright smoke e2e (login, record idle period, generate and approve a month with fake e-Factura) on `main` only
+6. Playwright e2e on `main` only (journeys in [TESTING.md](TESTING.md) section 5, which owns the gates)
 7. gitleaks, `pnpm audit --prod`, Trivy image scan
 8. Build image (multi-stage, Next standalone + worker bundle), tag `sha`, push to GHCR (on `main`)
 

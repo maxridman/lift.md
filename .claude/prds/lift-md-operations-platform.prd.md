@@ -57,7 +57,7 @@ Note: Max's own MVP answer was "all functions described, for every department". 
 
 ## Delivery Milestones
 <!-- Business outcomes, not engineering tasks. /plan turns each into a plan. -->
-<!-- Status: pending | in-progress | complete -->
+<!-- Status here is historical; live status is in docs/PROGRESS.md, scope and acceptance criteria in docs/ROADMAP.md. -->
 
 | # | Milestone | Outcome | Status | Plan |
 |---|---|---|---|---|

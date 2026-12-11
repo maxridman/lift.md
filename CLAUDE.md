@@ -36,4 +36,4 @@ Requirements come from [.claude/prds/lift-md-operations-platform.prd.md](.claude
 
 ## Commands
 
-Planned; they exist once M0 scaffolds the repository (see [README.md](README.md)): `pnpm dev`, `pnpm worker:dev`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:integration`, `pnpm e2e`, `pnpm db:generate`, `pnpm db:migrate`, `pnpm db:seed`. Until then there is nothing to build or run.
+Planned; they exist once M1 scaffolds the repository (see [README.md](README.md)): `pnpm dev`, `pnpm worker:dev`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:integration`, `pnpm e2e`, `pnpm db:generate`, `pnpm db:migrate`, `pnpm db:seed`. Until then there is nothing to build or run.

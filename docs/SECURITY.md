@@ -12,8 +12,8 @@
 
 ## 1. Authentication
 
-- Better Auth email + password, public sign-up disabled. Admins create users (admin plugin); the user receives an email link to set the password (link valid 24 h).
-- Password policy: minimum 12 characters, checked against a breached-password list (Better Auth `haveIBeenPwned` plugin or offline list), hashing per Better Auth default (scrypt).
+- Better Auth email + password, public sign-up disabled. Admins create users; the user receives an email link to set the password (link valid 24 h). The email is not sent inside the request: the token is stored encrypted in `notifications.delivery` and the worker sends it through the outbox ([ADR-024](DECISIONS.md#adr-024)). The first admin is created with a CLI command (`pnpm admin:create`), never through the web. Better Auth's own admin-plugin role, ban and impersonation routes are blocked; lift.md uses its own `role_code` and permission tables. Field staff without an email address: OQ-25.
+- Password policy: minimum 12 characters, checked against an offline breached-password list shipped with the image (no call to an external service during login or password change), hashing per Better Auth default (scrypt).
 - TOTP 2FA (two-factor plugin) **required** for roles with `requires_2fa = true`: `admin`, `accounting`, `management`; optional for others. Enforced in `proxy.ts` plus server layout: a session without verified 2FA for such roles can only reach the 2FA setup/verify pages. Backup codes issued at setup.
 - Sessions: database sessions, cookie `__Secure-` prefixed, `HttpOnly`, `Secure`, `SameSite=Lax`. Lifetime depends on the role:
   - `admin`, `accounting`, `management` (2FA roles): 7-day expiry with sliding refresh and a 12-hour idle timeout.
@@ -39,7 +39,7 @@ Permission catalog (MVP, extendable per module):
 
 | Permission | Meaning | Default roles |
 |---|---|---|
-| `identity.user.manage` | create users, set role, grants/revokes | admin |
+| `identity.user.manage` (sensitive) | create users, set role, grants/revokes | admin |
 | `audit.read` | view audit history | admin, management, accounting |
 | `register.read` | view register | all staff roles |
 | `register.client.write` | create/edit clients | admin, accounting, servicing, sales |
@@ -49,14 +49,16 @@ Permission catalog (MVP, extendable per module):
 | `register.contract.write` | contracts and coverage | accounting, legal |
 | `register.fee.write` (sensitive) | set monthly fees | accounting |
 | `register.import` | bulk import | admin, accounting |
-| `servicing.read` | view idle periods and parts | servicing, accounting, management, technician |
+| `servicing.read` | view idle periods, parts and elevator history | servicing, accounting, management, technician, installation |
 | `servicing.idle.write` | record idle periods | servicing, technician |
 | `servicing.idle.confirm` | confirm/reject idle periods | servicing |
 | `servicing.parts.write` | record spare parts | servicing, technician |
 | `servicing.parts.approve` | approve parts for billing | servicing |
 | `servicing.log.write` | add service visits, notes and files to an elevator's history | servicing, technician, installation |
 | `register.qr.manage` | issue, print and rotate elevator QR stickers | admin, servicing |
-| `billing.read` | view statements, receivables | accounting, management, servicing (receivables view) |
+| `billing.read` | view statements, amounts and receivables; also shows fees in the register (seeded in M1) | accounting, management |
+| `billing.receivables.read` | view which clients have paid, partial or overdue amounts, without statement detail | servicing |
+| `admin.jobs.read` | view any background job's progress | admin |
 | `billing.statement.generate` | generate drafts | accounting |
 | `billing.statement.approve` (sensitive) | approve statements | accounting |
 | `billing.statement.correct` (sensitive) | create corrections | accounting |
@@ -88,7 +90,7 @@ export function authorize(ctx: ActorContext, permission: PermissionCode): void; 
 - Every exported service and query function calls `authorize` first. UI hides controls using the same `can`, but hiding is cosmetic.
 - Permissions are loaded once per request (`React.cache`) from the database. No caching across requests; the cost is one indexed query.
 - A Vitest "permission coverage" test imports every module's public API and asserts each exported mutating function rejects an actor with no permissions.
-- **Row-level considerations**: MVP has no row-level restrictions; all staff with `register.read` see all clients. Planned exceptions: technicians only see elevators and tasks assigned to them (M4/M5, via a scoped query helper, not Postgres RLS); `payroll.*` data (M8) restricted to explicit grants. Postgres RLS is not used: one application role, authorization in the service layer, simpler to test.
+- **Row-level considerations**: MVP has no row-level restrictions; all staff with `register.read` see all clients. Planned exceptions: technicians only see elevators and tasks assigned to them (M4/M5, via a scoped query helper, not Postgres RLS), but any staff member may still open any elevator by scanning its sticker (OQ-26); `payroll.*` data (M8) restricted to explicit grants. Postgres RLS is not used: one application role, authorization in the service layer, simpler to test.
 
 ## 4. Admin UI
 
@@ -109,17 +111,17 @@ The worker runs handlers with a `system` actor per job family (`worker:billing`,
 | Area | Control |
 |---|---|
 | Transport | Caddy terminates TLS (Let's Encrypt), HTTP to HTTPS redirect, HSTS (`max-age=31536000; includeSubDomains`), TLS 1.2+ |
-| Headers | CSP with nonces (`default-src 'self'`; `img-src 'self' https://files.ops.lift.md data:`; `frame-ancestors 'none'`), `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` minimal (camera/microphone allowed for self only if PWA capture is used) |
+| Headers | CSP with nonces (`default-src 'self'`; `img-src 'self' https://files.ops.lift.md data: blob:`; `media-src 'self' https://files.ops.lift.md blob:`; `connect-src 'self' https://files.ops.lift.md` (presigned uploads); `frame-ancestors 'none'`), `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` minimal (camera/microphone allowed for self only if PWA capture is used) |
 | CSRF | Server actions: Next.js Origin/Host check, `serverActions.allowedOrigins` set to the production host only. Better Auth: `trustedOrigins` pinned. Route handlers with cookie auth reject mutating requests whose `Origin` is not the app origin. `SameSite=Lax` cookies |
 | Input validation | Zod at every boundary (actions, route handlers, imports, webhooks, LLM output, bank files). Drizzle parameterized queries only; raw SQL via `sql` template tag, never string concatenation |
 | Output encoding | React escaping; PDF templates rendered server-side from escaped data; no `dangerouslySetInnerHTML` (lint rule) |
 | AuthN/AuthZ | Sections 1 to 3; deny by default; 403 problems never reveal whether a resource exists for unauthorized callers (404 for foreign ids) |
-| Rate limiting | Better Auth limiter for auth; app-level token bucket in `proxy.ts` (in-memory is acceptable with one app instance): 120 req/min per session, 20 req/min per IP for anonymous routes, webhook route 60 req/s |
+| Rate limiting | Better Auth limiter for auth; app-level token bucket in `proxy.ts` (in-memory is acceptable with one app instance). Classes: `session` 120 req/min per session; `anonymous` 20 req/min per IP; `qr` 30 req/min per IP for `/e/*` (higher than anonymous because a technician may scan several stickers in a row before logging in); `webhook` 60 req/s. Each route's class is listed in [API.md](API.md) |
 | Secrets | `.env` never committed; production secrets as Docker secrets files (`/run/secrets/*`, mode 0400) loaded by `platform/env.ts` with Zod validation at startup. Repository secret scanning (gitleaks in CI) |
 | Integration credentials | e-Factura API user password, Salt Edge/aggregator credentials, ElevenLabs and Anthropic keys stored in `platform.integration_credential`, encrypted with AES-256-GCM using a master key from a Docker secret (`key_version` enables rotation). Admin rotates them in the UI without redeploy (SFS has already force-rotated API accounts once) |
 | TPP / client certificates | If a direct Berlin Group connection is ever used, the QSealC/TPP private key and certificate are mounted as Docker secrets into the worker only, never stored in the database or object storage, never readable by the app container. Same for MSign client certificates (M8) |
-| File uploads | Size limits: XLSX/CSV 10 MB, PDF/images 20 MB via web; Telegram media up to 2 GB only via local bot-api server. MIME sniffed with magic bytes (`file-type`), extension allowlist, filenames never used as object keys. ClamAV scan from M5 (files stay `not_scanned` and non-downloadable until clean). XLSX parsed in the worker with row/column limits |
-| QR stickers | Token is an unguessable identifier, never a credential: every scan needs a session and passes `can()`. Revoked tokens show no elevator data. `/e/*` rate limited to 30 req/min per IP. Scans are logged in `servicing.qr_scan`; location is collected only with the user's consent *(guess: off by default)* |
+| File uploads | Limits by type (web): XLSX/CSV 10 MB (M1); images JPEG, PNG, WebP, HEIC 20 MB, PDF 20 MB, video MP4/MOV 200 MB *(guess, OQ-18)* (M2); Telegram media up to 2 GB only via the local bot-api server (M5). MIME sniffed with magic bytes (`file-type`), extension allowlist, filenames never used as object keys. `upload_status` becomes `verified` after size, SHA-256 and magic-byte checks; before M5 `scan_status` is then `skipped` and the file is downloadable; from M5 ClamAV must report `clean` ([ADR-023](DECISIONS.md#adr-023)). XLSX parsed in the worker with row and column caps |
+| QR stickers | Token is an unguessable identifier, never a credential: every scan needs a session and passes `can()`. Revoked tokens show no elevator data. `/e/*` uses the `qr` rate-limit class. Opening the page needs `register.read`; the history needs `servicing.read`. Scans are logged in `servicing.qr_scan`; location is collected only with the user's consent *(guess: off by default)* |
 | Object storage | Buckets private; downloads via `/api/v1/files/{id}` which authorizes then redirects to a 5-minute presigned URL; `Content-Disposition: attachment` for non-image types. MinIO console not exposed publicly |
 | Encryption at rest | VPS disk encryption where the provider supports it (Hetzner volumes are not encrypted by default: use LUKS on the data volume); backups encrypted client-side by pgBackRest (`repo1-cipher-type=aes-256-cbc`) and `restic` for object storage before leaving the host |
 | Database roles | Four least-privilege roles, defined in [DATABASE.md](DATABASE.md) section 10. The app role cannot run DDL or change audit rows. Postgres listens only on the internal Docker network |

@@ -4,7 +4,7 @@ Internal web platform for **lift.md**, an elevator installation and servicing co
 
 The first release (MVP) covers the monthly **servicing-to-accounting billing loop**: servicing records idle elevators and spare parts, accounting generates about 214 statements of works per month with the right VAT treatment, pushes them to e-Factura as drafts and tracks payments. Every serviced elevator gets a **QR sticker** that opens its history on a staff member's phone.
 
-> **Status:** design and documentation. There is no application code yet, so the installation steps below describe the planned setup that milestone M0 will create. See [docs/PROGRESS.md](docs/PROGRESS.md).
+> **Status:** design and documentation. There is no application code yet, so the installation steps below describe the planned setup that the first phase of milestone M1 will create. See [docs/PROGRESS.md](docs/PROGRESS.md).
 
 ## Documentation
 
@@ -28,7 +28,7 @@ Next.js 16 (App Router, TypeScript strict), PostgreSQL 17 with Drizzle ORM, Bett
 
 ## Prerequisites (planned)
 
-- Node.js 24 LTS and pnpm 10
+- Node.js 24 LTS and pnpm 12.29
 - Docker with Docker Compose v2
 - Git
 
