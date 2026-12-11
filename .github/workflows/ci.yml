@@ -55,7 +55,9 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: "${{ env.NODE_VERSION }}", cache: pnpm }
       - run: pnpm install --frozen-lockfile
-      - run: pnpm test:integration
+      - run: pnpm vitest run --project integration --coverage
+        env:
+          COVERAGE_SCOPE: integration
 
   build:
     name: Production build without preview code

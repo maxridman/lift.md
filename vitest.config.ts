@@ -5,6 +5,17 @@ import { defineConfig } from "vitest/config";
 
 const alias = { "@": path.resolve(import.meta.dirname, "src") };
 
+/**
+ * Code that only integration tests reach (it needs Postgres) gets its floor
+ * in the integration run: CI runs `COVERAGE_SCOPE=integration vitest run
+ * --project integration --coverage`, and the unit job keeps the other floors.
+ */
+const integrationFloors = {
+  "src/platform/outbox/**": { lines: 90 },
+  "src/platform/idempotency/**": { lines: 90 },
+  "src/modules/audit/**": { lines: 90 },
+};
+
 export default defineConfig({
   plugins: [react()],
   resolve: { alias },
@@ -14,26 +25,26 @@ export default defineConfig({
       provider: "v8",
       include: ["src/**/*.{ts,tsx}"],
       exclude: ["src/**/*.test.{ts,tsx}", "src/dev/**", "src/app/**"],
-      thresholds: {
-        // M0 gate (docs/TESTING.md section 4).
-        "src/platform/money/**": { lines: 90 },
-        "src/platform/dates/**": { lines: 90 },
-        "src/platform/prefs/**": { lines: 90 },
-        "src/platform/actor/**": { lines: 90 },
-        "src/ui/data/data-table/state/**": { lines: 90 },
-        // M1 phase 2 kernel gate (plan: kernel coverage at least 90 %).
-        "src/platform/ids/**": { lines: 90 },
-        "src/platform/clock/**": { lines: 90 },
-        "src/platform/problem/**": { lines: 90 },
-        "src/platform/crypto/**": { lines: 90 },
-        "src/platform/logger/**": { lines: 90 },
-        "src/platform/action/**": { lines: 90 },
-        "src/platform/outbox/**": { lines: 90 },
-        "src/platform/idempotency/**": { lines: 90 },
-        "src/modules/audit/**": { lines: 90 },
-        // M1 phase 3: the permission resolver is fully covered.
-        "src/modules/identity/engine/**": { lines: 100, branches: 100 },
-      },
+      thresholds:
+        process.env.COVERAGE_SCOPE === "integration"
+          ? integrationFloors
+          : {
+              // M0 gate (docs/TESTING.md section 4).
+              "src/platform/money/**": { lines: 90 },
+              "src/platform/dates/**": { lines: 90 },
+              "src/platform/prefs/**": { lines: 90 },
+              "src/platform/actor/**": { lines: 90 },
+              "src/ui/data/data-table/state/**": { lines: 90 },
+              // M1 phase 2 kernel gate (plan: kernel coverage at least 90 %).
+              "src/platform/ids/**": { lines: 90 },
+              "src/platform/clock/**": { lines: 90 },
+              "src/platform/problem/**": { lines: 90 },
+              "src/platform/crypto/**": { lines: 90 },
+              "src/platform/logger/**": { lines: 90 },
+              "src/platform/action/**": { lines: 90 },
+              // M1 phase 3: the permission resolver is fully covered.
+              "src/modules/identity/engine/**": { lines: 100, branches: 100 },
+            },
     },
     projects: [
       {

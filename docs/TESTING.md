@@ -44,6 +44,8 @@
 
 Coverage is a floor, not the goal: every bug fix starts with a failing regression test.
 
+Code that only Postgres-backed tests reach (`src/platform/outbox`, `src/platform/idempotency`, `src/modules/audit`, 90% lines) is gated in the integration job, which runs with `COVERAGE_SCOPE=integration`; the unit job gates everything else. Both floors live in `vitest.config.ts`.
+
 ## 5. Critical E2E journeys
 
 M0 (preview build): switching language keeps the page and formats; switching theme and collapsing the sidebar survive a reload; the role switcher changes navigation and page actions; DataTable sort, filter and page round-trip through the URL; a quick edit in a drawer warns about unsaved changes; the production build returns 404 for `/ro/ui-preview`.
@@ -73,7 +75,7 @@ Every PR and push:
 1. `pnpm lint` (module and layer boundaries, token lint: no raw colours or pixel values outside token files, no `dangerouslySetInnerHTML`), `pnpm format:check`, `pnpm typecheck`.
 2. `pnpm i18n:check`: `ro`, `ru` and `en` have the same keys and placeholders, Russian has all plural forms, no unused keys.
 3. `pnpm test`: unit, golden, property and component tests with the coverage gates in section 4.
-4. Integration tests against Postgres 17: all migrations applied twice to an empty database, `drizzle-kit check`, no drift.
+4. Integration tests against Postgres 17, with the integration coverage floors (`COVERAGE_SCOPE=integration`): all migrations applied twice to an empty database, `drizzle-kit check`, no drift.
 5. Production build, then `assert-no-preview`: the route manifest has no `ui-preview` route and no built file contains the mock-data marker ([ADR-030](DECISIONS.md#adr-030)).
 6. Preview build (`ENABLE_UI_PREVIEW=1`), then the M0 e2e journeys, axe and visual baselines. The production-build check (`tests/e2e/no-preview-in-production.spec.ts`) runs against the production server with `E2E_PRODUCTION=1`.
 
