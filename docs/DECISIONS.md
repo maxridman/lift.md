@@ -44,6 +44,7 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 | [034](#adr-034) | M0 implementation choices: TanStack Table v9 API, Base UI primitives, preview-only message files, static security headers before the nonce CSP | Proposed (M0 build, 2026-12-11) |
 | [035](#adr-035) | Brand colours: Lift Yellow `#FFC20E`, Lift Black `#0B0B0C`, warm greys; branded dark theme | Accepted (Max, 2026-12-11) |
 | [036](#adr-036) | No 2FA in the first version; TOTP deferred | Accepted (Max, 2026-12-11); amends ADR-011 |
+| [037](#adr-037) | Max's answers to the open questions (logins, data, QR domain, billing, bank, salaries, MSign, maintenance) | Accepted (Max, 2026-12-11) |
 
 ---
 
@@ -124,7 +125,7 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 **Net prices.** Monthly fees and spare-part prices are stored net of VAT. **Pending** confirmation from the accountant (OQ-03).
 
 ### ADR-018
-**QR stickers.** URL `https://ops.lift.md/e/{token}` with an 80-bit opaque token per elevator, rotatable; a scan needs a staff session; records from a scan pass the same confirmation steps as office entries; uploads go straight to object storage with presigned URLs. Design: [ARCHITECTURE.md](ARCHITECTURE.md) section 6.
+**QR stickers.** URL `https://qr.lift.md/e/{token}` (domain amended by [ADR-037](#adr-037); was `ops.lift.md`) with an 80-bit opaque token per elevator, rotatable; a scan needs a staff session; records from a scan pass the same confirmation steps as office entries; uploads go straight to object storage with presigned URLs. Design: [ARCHITECTURE.md](ARCHITECTURE.md) section 6.
 - **Details accepted by Max on 2026-12-11 (was OQ-18):** staff-only scanning (an unauthenticated scan sees only lift.md's phone number); technicians and installers get accounts from M1, with a 30-day sliding session for field roles; uploads capped at 20 MB for photos and PDFs and 200 MB for video; the scan log is on and location is off; stickers go in the cabin or machine room. Sticker material and who prints them are settled at print time; the login identifier for field staff stays OQ-25.
 
 ### ADR-019
@@ -229,31 +230,36 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - **Why:** the first version runs on Max's own computer for testing (local Docker, ADR-028), and 2FA adds setup steps that slow the first trials.
 - **Later:** TOTP for `admin`, `accounting` and `management` is added before the platform is reachable from outside Max's computer (Phase 5 hosting), unless Max decides otherwise then. The `role.requires_2fa` column stays in the schema, set to `false`, so turning it on is a data change plus the Better Auth two-factor plugin.
 
+### ADR-037
+**Max's answers to the open questions, 2026-12-11** (verbatim answers in the M1 thread). Each item replaces the default of the open question named.
+- **Field staff login (OQ-25):** staff log in with their corporate email **or** their phone number, plus a password. No SMS is sent in the first version; a set-password link goes by email or is handed over by the admin.
+- **Today's data (OQ-07):** an Excel list of clients and elevators, plus one Word file per company with its statements of works. The register import reads the Excel list; the Word files are layout references for statements.
+- **QR domain (OQ-21):** stickers print `https://qr.lift.md/e/{token}` (configured by env; the app domain is chosen separately at hosting). Supersedes `ops.lift.md` for QR URLs in ADR-018.
+- **Email (OQ-20):** Gmail is used today; the sending service is recommended at hosting time. Mailpit locally until then.
+- **e-Factura (OQ-01):** the platform sends drafts through the SFS e-Factura API; accounting connects its API account in a settings form (credentials stored encrypted, SECURITY section 4). Remaining details stay in OQ-04.
+- **VAT (narrows OQ-03):** monthly service fees for residential buildings are VAT-free; for commercial buildings VAT is added.
+- **Mixed-use buildings (OQ-11):** one type per building; split into two records if ever needed (they practically do not exist).
+- **Invoice and statements (OQ-12):** one invoice per client per month covering all its elevators, and one statement of works per elevator. New installations are separate contracts with their own invoices.
+- **Idle and fees (OQ-17, ADR-006):** under an active annual maintenance contract every elevator is operational all month by default and the fee is fixed. The servicing department records a stationary period with its reason; only then is the fee reduced. Accounting sees the list and generates all statements of works for service fees automatically.
+- **Bank (OQ-05):** build against the FinComBank / Salt Edge sandbox Max shared, plus manual bank statement import.
+- **Project payments (context for OQ-16):** project payment milestones, amounts and frequency are decided by the administration manager.
+- **Technician lists (OQ-26):** lists show only assigned elevators; scanning any sticker still works.
+- **Salaries and 1C (OQ-06):** salaries are calculated in the platform (official base salary, bonus per installation, paid leave and other parts); 1C integration comes in a later iteration.
+- **MSign (OQ-14):** a private company can use MSign (procedure at msign.gov.md).
+- **Data residency (OQ-10):** not a constraint for hosting choices (Max: "don't pay attention to that").
+- **Maintenance (OQ-24):** after launch the platform is maintained by Claude sessions and a developer.
+
 ## Open decisions
 
-OQ-01 to OQ-18 keep the numbers of the architecture's original open-question list; OQ-19 onward are new; answered questions move into their ADR (OQ-19 is now ADR-019, OQ-09 is ADR-026, OQ-27 is ADR-028, OQ-02 is ADR-006, OQ-18 is ADR-018). **Blocks** says which milestone can't finish without an answer. Each default lets work start; changing it later changes data, not structure.
+OQ-01 to OQ-18 keep the numbers of the architecture's original open-question list; OQ-19 onward are new; answered questions move into their ADR (OQ-19 is now ADR-019, OQ-09 is ADR-026, OQ-27 is ADR-028, OQ-02 is ADR-006, OQ-18 is ADR-018; OQ-01, 05, 06, 07, 10, 11, 12, 14, 17, 20, 21, 24, 25 and 26 are ADR-037). **Blocks** says which milestone can't finish without an answer. Each default lets work start; changing it later changes data, not structure.
 
 | # | Question | Blocks | Default until answered | Owner |
 |---|---|---|---|---|
-| OQ-01 | Is "fisc.md" the SFS e-Factura system, a portal on top of it, or a separate private service? And does Max want the platform to **push drafts** to e-Factura (architecture) or only prepare data for manual entry (PRD wording)? | M2 upload | Assume SFS e-Factura; XLSX export fallback | Accountant |
-| OQ-03 | Are fees net or VAT-inclusive? Are spare parts in residential buildings VAT-exempt? Which XSD VAT codes for exempt lines? | M2 | Net fees; accountant enters spare-part VAT rules before first run | Accountant |
-| OQ-04 | e-Factura details: test environment, who assigns series/number, correction procedure, supplier-reference field, rate limits, VAT rounding rule | M2 | Build to XSD; spike with a real API user before M2 | Developer + accountant |
-| OQ-05 | FinComBank access for business accounts, TPP certificate, aggregator licensing and cost | M3 API adapter only | Statement file import; request sample exports now | Max |
-| OQ-06 | Is 1C used, which way does data flow, and are salaries in scope here or in 1C? | M8 | Export files only, no live sync; payroll not built | Max + accountant |
-| OQ-07 | Where does today's data live (200+ clients, 600+ elevators, 214 contracts, fees), and in what form? Also: the IDNO check-digit rule (until verified, a failed check is a warning) | M1 go-live | XLSX import template with dry run | Max |
+| OQ-03 | (Narrowed by ADR-037: residential service fees VAT-free, commercial plus VAT.) Are stored fees net amounts? Are spare parts in residential buildings VAT-exempt? Which XSD VAT codes for exempt lines? | M2 | Net fees; accountant enters spare-part VAT rules before first run | Accountant |
+| OQ-04 | e-Factura details (the account is connected through a settings form, ADR-037): test environment, who assigns series/number, correction procedure, supplier-reference field, rate limits, VAT rounding rule | M2 | Build to XSD; spike with a real API user before M2 | Developer + accountant |
 | OQ-08 | "Automatic tracking of legislation changes": news feed or automatic rule updates? | none (M7) | VAT as data edited by accounting; no automatic updates | Max |
-| OQ-10 | Law 195/2024 duties (registration, retention, cross-border transfer); does client and staff data have to stay in Moldova? | Phase 5 hosting choice; go-live | GDPR-level controls; no hosting location chosen until a lawyer answers ([DEPLOYMENT.md](DEPLOYMENT.md#10-hosting-selection-phase-5)) | Max + lawyer |
-| OQ-11 | Mixed-use buildings (residential with a commercial floor) | M2 | One type per building; split into two building records if needed | Accountant |
-| OQ-12 | Always one statement per contract per month, or per building for some clients? | M2 | One per contract per month | Accountant |
 | OQ-13 | MinIO licensing and distribution changes | M1 | Pin a release; S3 port allows switching by config | Developer |
-| OQ-14 | MSign eligibility for a private company | M8 | Not built | Max |
 | OQ-15 | STT quality for RO/RU technical speech | M5 | Bake-off on 30 to 50 real voice notes | Developer + servicing |
-| OQ-16 | Must project management (M4) ship with billing because of the current project load? | Sequencing | Billing loop first, per PRD | Max |
-| OQ-17 | Adoption: will management require "not in the platform, not billed"? | M2 success metric | Management policy | Max |
-| OQ-20 | Email provider for invitations, password resets and notifications. Mail is needed in M1 for user invites, not only in M8. Which domain sends? | M1 | Any SMTP provider (region per OQ-10); Mailpit locally | Max |
-| OQ-21 | Hosting provider, production domain (the docs assume `ops.lift.md` and `files.ops.lift.md`), and who holds the accounts (VPS, GHCR, Sentry, backups) | M1 sticker printing (the printed URL can't change); Phase 5 | Domain `ops.lift.md`; provider chosen in Phase 5 (ADR-028) | Max |
-| OQ-22 | Current statement-of-works layout and numbering: a sample PDF, and must numbering continue an existing series? | M2 PDF | New yearly series `SW-YYYY-NNNNN` | Accountant |
-| OQ-23 | PRD success-metric targets still marked TBD (billing time, correction rate, adoption) | M2 sign-off | Proposed values in the PRD | Max + accounting |
-| OQ-24 | Who builds and maintains the platform after launch (Claude Code sessions only, or a developer too)? Decides the production-deploy approver and on-call | Go-live | Max approves production deploys | Max |
-| OQ-25 | **Field staff accounts:** how many technicians and installers, do they all have an email address, and if not, what is the login identifier (phone number or username) and how do they receive the set-password link? | M1 | Email login; admin hands a one-time set-password link in person if no email | Max + Head of Servicing |
-| OQ-26 | Technician scope from M4/M5: should technicians see only assigned elevators in lists, while still opening any elevator by scanning its sticker? | M4 | Yes: lists scoped, scan always allowed | Max |
+| OQ-16 | Must project management (M4) ship with billing because of the current project load? (Known: project payment milestones, amounts and frequency are set by the administration manager, ADR-037.) | Sequencing | Billing loop first, per PRD | Max |
+| OQ-22 | Current statement-of-works layout and numbering: a sample (Word) file, and must numbering continue an existing series? | M2 PDF | New yearly series `SW-YYYY-NNNNN` | Accountant |
+| OQ-23 | PRD success-metric numbers still marked TBD (billing time, correction rate, adoption); the target process is decided (ADR-037) | M2 sign-off | Proposed values in the PRD | Max + accounting |

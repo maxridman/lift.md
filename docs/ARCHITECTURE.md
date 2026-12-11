@@ -534,7 +534,7 @@ Golden, property and reproducibility tests for the engine are specified in [TEST
 
 Added at Max's request on 2026-12-11; the details below were approved by Max on 2026-12-11 ([ADR-018](DECISIONS.md#adr-018)). Items still marked *(guess)* need Max's confirmation.
 
-**What the sticker holds.** A URL `https://ops.lift.md/e/{token}`, where `token` is 16 base32 characters (80 random bits) from `register.elevator_qr_tag`. The token is not the elevator's id or internal code, so stickers can't be guessed or enumerated, and a damaged or copied sticker is replaced by rotating the tag without touching the elevator record. The sticker also prints the internal code (`L-000123`), the address and lift.md's service phone number in plain text, so it is useful even without a scan. Stickers are weatherproof labels placed in the cabin or machine room.
+**What the sticker holds.** A URL `https://qr.lift.md/e/{token}` ([ADR-037](DECISIONS.md#adr-037); the host is the `QR_BASE_URL` setting), where `token` is 16 base32 characters (80 random bits) from `register.elevator_qr_tag`. The token is not the elevator's id or internal code, so stickers can't be guessed or enumerated, and a damaged or copied sticker is replaced by rotating the tag without touching the elevator record. The sticker also prints the internal code (`L-000123`), the address and lift.md's service phone number in plain text, so it is useful even without a scan. Stickers are weatherproof labels placed in the cabin or machine room.
 
 **Scan flow.**
 

@@ -39,6 +39,7 @@ Status values: `not started`, `planning`, `in progress`, `in review`, `done`, `b
 - 2026-12-11: **Brand colours v2, strong contrast** (ADR-035 v2, plan `m0-brand-colours-v2.plan.md`, confirmed by Max with the Space Grotesk dependency): black sidebar, top bar and phone navigation in both themes; solid yellow active nav item, avatar, `primary` badge and tab bar; warm grey page with white cards; darker borders and control outlines (3.4:1); neutral `info`; brand-only chart palette with a black outline; Space Grotesk 700 headings (Inter for Russian). Screenshots regenerated.
 - 2026-12-11: **Max approved the M0 screens** (v2 brand colours) in writing; PR #1 merged into `claude/project-thread-uvz78f`. M0 is done.
 - 2026-12-11: **No 2FA in the first version** (Max; ADR-036): M1 ships email and password login only; TOTP returns before hosting. The MVP is tested first on Max's Windows PC; the UI preview runs there now through the `preview` Compose profile ([LOCAL-DEMO.md](LOCAL-DEMO.md)).
+- 2026-12-11: **Max answered the open questions** (ADR-037): email or phone login, Excel + Word source data, QR domain `qr.lift.md`, e-Factura via API with a settings form, one invoice per client per month and one statement per elevator, fixed fee unless servicing records a stationary period, salaries in the platform, 1C later, MSign possible, no data-residency constraint, maintained by Claude and a developer. Open: OQ-03, 04, 08, 13, 15, 16, 22, 23.
 
 ### M0 verification (2026-12-11)
 

@@ -125,13 +125,17 @@ Both are reported as open, not ticked.
 - **No Docker daemon in the dev sandbox:** integration tests use native Postgres here and Compose in CI. MinIO, Gotenberg and Mailpit are exercised through fakes locally and for real in CI.
 - **Size:** M1 is the largest milestone. Phases 1 to 7 (platform and access) and 8 to 11 (register and QR) are two natural review points.
 
-## Questions for Max
+## Decided by Max (2026-12-11, ADR-036 and ADR-037)
 
-None of these blocks starting. Each has a default that I use until you answer, as CLAUDE.md requires.
+- No 2FA in the first version.
+- Staff log in with corporate email **or** phone number plus a password (Better Auth phone-number plugin, phase 3 adds `phone_number` to the user); no SMS; the set-password link goes by email or is handed over by the admin.
+- Today's data is an Excel list (clients, elevators) plus one Word file of statements per company: the phase 10 import template follows the Excel list, and Max shares a sample before phase 10.
+- Stickers print `https://qr.lift.md/e/{token}` (`QR_BASE_URL` setting).
+- Email: Gmail today; Mailpit locally; the sending service is chosen at hosting.
+- Technician lists are scoped to assigned elevators later (M4/M5); scanning any sticker always works.
+
+## Still open
 
 | # | Question | Default used | Blocks |
 |---|---|---|---|
-| OQ-25 | Login identifier for technicians and installers. Do they all have an email address? | Email login. Without an email, the admin hands over a one-time set-password link in person | field accounts at go-live |
-| OQ-07 | Where today's register data lives (Excel? 1C?) and a sample file | Build the import template and engine first; on real data, check counts against your figures | the real-data criterion |
-| OQ-21 | The domain printed on stickers (it can't change after printing) | `ops.lift.md`, configured via env | printing real stickers |
-| OQ-20 | The email provider and sending domain | Mailpit locally; any SMTP provider later | real emails (hosting phase) |
+| Sample files | Max's Excel list and one Word statement file | build the import from the documented template; adapt when the sample arrives | phase 10 real-data check |

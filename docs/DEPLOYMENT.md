@@ -52,7 +52,8 @@
 | `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` | session signing and public base URL | M1 |
 | `S3_ENDPOINT`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_PUBLIC_URL` | object storage | M1 |
 | `GOTENBERG_URL` | PDF rendering | M1 |
-| `SMTP_URL`, `MAIL_FROM` | outgoing email (provider OQ-20) | M1 |
+| `SMTP_URL`, `MAIL_FROM` | outgoing email (Mailpit locally; provider chosen at hosting, [ADR-037](DECISIONS.md#adr-037)) | M1 |
+| `QR_BASE_URL` | host printed on QR stickers, `https://qr.lift.md` ([ADR-037](DECISIONS.md#adr-037)) | M1 |
 | `CREDENTIALS_MASTER_KEY` | AES-256-GCM key for integration credentials | M1 |
 | `INTEGRATIONS_MODE` | `fake` or `real`; selects adapters in the composition root | M1 |
 | `SENTRY_DSN` | error reporting (provider and region chosen in Phase 5) | Phase 5 |
