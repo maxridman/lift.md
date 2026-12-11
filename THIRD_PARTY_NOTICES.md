@@ -6,5 +6,6 @@ Code and assets from these projects ship in, or are adapted into, the lift.md Op
 |---|---|---|---|---|
 | TailAdmin free Next.js admin dashboard | 2.5.2 | MIT | adapted into `src/ui/primitives` and `src/ui/layout` (files say so in their header) | [src/ui/LICENSE-tailadmin](src/ui/LICENSE-tailadmin) |
 | Inter (via `@fontsource-variable/inter`) | variable | SIL Open Font License 1.1 | self-hosted font | `node_modules/@fontsource-variable/inter/LICENSE` |
+| Space Grotesk (via `@fontsource/space-grotesk`) | 5.3.1, weight 700 | SIL Open Font License 1.1 | self-hosted heading font | `node_modules/@fontsource/space-grotesk/LICENSE` |
 | Lucide icons (`lucide-react`) | see package.json | ISC | icons | `node_modules/lucide-react/LICENSE` |
 | Base UI (`@base-ui/react`) | see package.json | MIT | headless primitives under TailAdmin's components | `node_modules/@base-ui/react/LICENSE` |
