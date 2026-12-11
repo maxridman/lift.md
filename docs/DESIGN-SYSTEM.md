@@ -20,25 +20,39 @@ All tokens are CSS custom properties defined once in `src/ui/theme/tokens.css` (
 
 ### 2.1 Colour
 
-A premium neutral palette (Tailwind's `gray` as reference) with one brand accent, **`#0466C8`** ([ADR-031](DECISIONS.md#adr-031)). Brand values live only in `src/ui/theme/brand.css` (`--brand-*`); `primary` tokens point at them, so the final branding replaces one file. Contrast (checked 2026-12-11): `#0466C8` on white 5.6:1, white on `#0466C8` 5.6:1; on dark backgrounds the lighter `#4D9BE6` is used for text and focus (6.9:1 on gray-950).
+The lift.md identity ([ADR-035](DECISIONS.md#adr-035), replacing the blue accent of [ADR-031](DECISIONS.md#adr-031)): **Lift Yellow `#FFC20E`**, **Lift Black `#0B0B0C`** and warm greys. The light theme stays calm and mostly neutral; the dark theme is the branded black-and-yellow look. Brand values live only in `src/ui/theme/brand.css` (`--brand-yellow`, `--brand-yellow-hover`, `--brand-yellow-bright`, `--brand-ink`, `--brand-graphite`); `primary` tokens point at them.
+
+**Colour rules**
+
+1. Yellow is a **fill and highlight**, never text on a light surface (yellow on white is 1.6:1).
+2. Anything on yellow is **Lift Black**, never white (white on yellow is 1.6:1).
+3. Light theme: accent text, links, focus ring and the selected nav label are **black**; yellow is the primary button fill, the selected-item background and highlights.
+4. Dark theme: accent text, links, focus ring and the selected nav label are **yellow** on black and graphite surfaces.
+5. Links do not rely on colour alone (in light they are the same black as text): inline links are underlined. Checked checkboxes and radios carry a `primary` border or dot, and a checked switch has a black thumb, so the state stays above 3:1 against the surface.
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| `primary` (text, links, focus ring, selected nav item) | `#0466C8` | `#4D9BE6` | accent on neutral surfaces |
-| `primary-solid` / `primary-solid-hover` / `on-primary` | `#0466C8` / `#0353A4` / white | `#0466C8` / `#3B8FE0` / white | primary button fill and its text |
-| `primary-subtle` | `#0466C8` at 8% | `#4D9BE6` at 15% | selected rows, active filter chips |
-| `emphasis` | gray-900 | gray-100 | strong neutral emphasis (renamed from `secondary` in M0 to avoid clashing with the secondary button and `text-secondary`; secondary buttons use `surface` + `border`) |
-| `bg` | gray-50 | gray-950 | app background behind content |
-| `surface` / `surface-raised` / `surface-muted` | white / white / gray-50 | gray-900 / gray-800 / gray-800 at 50% | cards, tables / menus, dialogs / table stripes, hover |
-| `border` / `border-strong` | gray-200 / gray-300 | gray-800 / gray-700 | dividers, inputs / input hover |
-| `text` / `text-muted` / `text-subtle` | gray-900 / gray-600 / gray-500 | gray-50 / gray-400 / gray-500 | body / secondary / placeholders |
+| `primary` (text, links, focus ring, selected nav label) | `#0B0B0C` | `#FFC20E` | accent on neutral surfaces |
+| `primary-solid` / `primary-solid-hover` / `on-primary` | `#FFC20E` / `#E6AE00` / `#0B0B0C` | `#FFC20E` / `#FFD24D` / `#0B0B0C` | primary button fill and its label |
+| `primary-subtle` | yellow at 22% | yellow at 14% | selected rows and nav item, active filter chips |
+| `emphasis` | `#0B0B0C` | `#F5F4EF` | strong neutral emphasis (renamed from `secondary` in M0; secondary buttons use `surface` + `border`) |
+| `bg` | `#F7F6F2` | `#0B0B0C` | app background behind content |
+| `surface` / `surface-raised` / `surface-muted` | `#FFFFFF` / `#FFFFFF` / `#F7F6F2` | `#141518` / `#1C1D21` / `#1C1D21` at 50% | cards, tables / menus, dialogs / table stripes |
+| `surface-hover` | `#EFEEE9` | `#1F2024` | hover |
+| `border` / `border-strong` | `#E4E2DA` / `#D3D0C6` | `#26272B` / `#3A3D44` | dividers, inputs / input hover |
+| `text` / `text-muted` / `text-subtle` | `#0B0B0C` / `#4A4B50` / `#6B6C70` | `#F5F4EF` / `#B4B2AA` / `#8E8C85` | body / secondary / placeholders |
+| `overlay` | black at 45% | black at 65% | behind dialogs and drawers |
 | `success` | green-700 | green-500 | paid, confirmed, signed |
 | `warning` | amber-700 | amber-400 | due soon, reported (unconfirmed), stale inputs |
 | `danger` | red-700 | red-400 | overdue, rejected, negative amounts (text and icons) |
 | `danger-solid` / `danger-solid-hover` | red-600 / red-700 | red-600 / red-700 | fill of destructive buttons behind white text (4.8:1) |
 | `info` | sky-700 | sky-400 | draft, in progress, uploaded |
 | `idle` | orange-700 | orange-400 | elevator idle or stopped; a confirmed idle period uses the same tone with a check icon |
-| `chart-1` to `chart-5` | `#0466C8`, `#0D9488`, `#D97706`, `#7C3AED`, `#DB2777` | `#4D9BE6`, `#0D9488`, `#D97706`, `#8B5CF6`, `#DB2777` | chart series in this fixed order, never cycled (at most 5 series); both sets pass the dataviz palette validator (lightness band, chroma, colour-blind separation) against their surface |
+| `chart-1` to `chart-5` | `#2A2C31` (graphite), `#0D9488`, `#0466C8`, `#7C3AED`, `#DB2777` | `#FFC20E`, `#0D9488`, `#4D9BE6`, `#8B5CF6`, `#DB2777` | chart series in this fixed order, never cycled (at most 5 series); the old blue replaces amber, which sat too close to yellow. Validator result in the contrast notes below |
+
+**Contrast** (computed 2026-12-11, WCAG 2.x): Lift Black on Lift Yellow 12.2:1 (button label), on `#E6AE00` 9.8:1, on `#FFD24D` 13.7:1; black on light `primary-subtle` 17.6:1; text on `bg` 18.2:1; `text-muted` 8.7:1 and `text-subtle` 5.2:1 on white; graphite on white 14.0:1; yellow on dark `bg` and `surface` 12.2 and 11.3:1, on dark `primary-subtle` 8.4:1; dark text, muted and subtle on `surface` 16.6, 8.6 and 5.4:1. White on yellow and yellow on white (1.6:1) are never used. Light borders stay below 3:1, as they were with Tailwind gray-200/300.
+
+**Chart palette check** (dataviz validator, 2026-12-11): both sets pass contrast against their surface and the normal-vision floor. Light fails the lightness band and chroma floor on graphite (it reads as grey by design) and the colour-blind separation between `#7C3AED` and `#0466C8` (ΔE 5.5, deutan); dark fails only the lightness band on Lift Yellow (too light, so it dominates). A passing light alternative is `#0466C8`, `#C27C00`, `#0D9488`, `#7C3AED`, `#DB2777`; it is proposed to Max, not applied ([ADR-035](DECISIONS.md#adr-035)).
 
 Each semantic colour also has a `-subtle` background (50 in light, 15% alpha in dark) for badges and alerts. Every text and background pair meets 4.5:1 (3:1 for large text, icons and borders of controls). The light semantic colours use the 700 shades because the 600 shades miss 4.5:1 on their `-subtle` badge backgrounds. Axe checks every preview screen in both themes in the e2e suite ([TESTING.md](TESTING.md)).
 
