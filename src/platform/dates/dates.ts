@@ -1,0 +1,110 @@
+/**
+ * Date helpers (ADR-026, docs/DATABASE.md 1): business dates are "YYYY-MM-DD"
+ * strings shown as dd.MM.yyyy; instants are shown in Europe/Chisinau, 24 h.
+ * Components never call toLocaleString themselves.
+ */
+export const BUSINESS_TIME_ZONE = "Europe/Chisinau";
+
+export type IsoDate = string; // "YYYY-MM-DD"
+export type UiLocale = "ro" | "ru" | "en";
+
+const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
+const intlLocale: Record<UiLocale, string> = { ro: "ro-MD", ru: "ru-MD", en: "en-MD" };
+
+const partsFormatter = new Intl.DateTimeFormat("en-GB", {
+  timeZone: BUSINESS_TIME_ZONE,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+function isValidCalendarDate(year: number, month: number, day: number): boolean {
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return (
+    date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
+  );
+}
+
+function toInstant(value: Date | string): Date {
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) throw new RangeError(`Invalid date: ${String(value)}`);
+  return date;
+}
+
+function chisinauParts(instant: Date) {
+  const parts = Object.fromEntries(
+    partsFormatter.formatToParts(instant).map((part) => [part.type, part.value]),
+  );
+  return {
+    year: parts.year as string,
+    month: parts.month as string,
+    day: parts.day as string,
+    hour: parts.hour as string,
+    minute: parts.minute as string,
+  };
+}
+
+/** dd.MM.yyyy. A "YYYY-MM-DD" business date is shown as is; an instant in Chișinău time. */
+export function formatDate(value: Date | string): string {
+  if (typeof value === "string") {
+    const match = ISO_DATE.exec(value);
+    if (match) {
+      const [, year, month, day] = match as unknown as [string, string, string, string];
+      if (!isValidCalendarDate(Number(year), Number(month), Number(day))) {
+        throw new RangeError(`Invalid date: ${value}`);
+      }
+      return `${day}.${month}.${year}`;
+    }
+  }
+  const { year, month, day } = chisinauParts(toInstant(value));
+  return `${day}.${month}.${year}`;
+}
+
+/** dd.MM.yyyy HH:mm in Chișinău time. */
+export function formatDateTime(value: Date | string): string {
+  const { year, month, day, hour, minute } = chisinauParts(toInstant(value));
+  return `${day}.${month}.${year} ${hour}:${minute}`;
+}
+
+/** The Chișinău calendar date of an instant, as "YYYY-MM-DD". */
+export function todayInChisinau(now: Date): IsoDate {
+  const { year, month, day } = chisinauParts(now);
+  return `${year}-${month}-${day}`;
+}
+
+/** Parses dd.MM.yyyy (or d.M.yyyy) into "YYYY-MM-DD"; null if not a real date. */
+export function parseDisplayDate(input: string): IsoDate | null {
+  const match = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(input.trim());
+  if (!match) return null;
+  const day = Number(match[1]);
+  const month = Number(match[2]);
+  const year = Number(match[3]);
+  if (!isValidCalendarDate(year, month, day)) return null;
+  return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}
+
+const RELATIVE_UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
+  ["day", 86_400],
+  ["hour", 3_600],
+  ["minute", 60],
+  ["second", 1],
+];
+const RELATIVE_LIMIT_SECONDS = 7 * 86_400;
+
+/** "acum 3 ore" / "вчера" / "now"; older than a week falls back to dd.MM.yyyy. */
+export function formatRelative(value: Date | string, now: Date, locale: UiLocale): string {
+  const instant = toInstant(value);
+  const seconds = Math.round((instant.getTime() - now.getTime()) / 1000);
+  if (Math.abs(seconds) >= RELATIVE_LIMIT_SECONDS) return formatDate(instant);
+  const formatter = new Intl.RelativeTimeFormat(intlLocale[locale], { numeric: "auto" });
+  for (const [unit, size] of RELATIVE_UNITS) {
+    if (Math.abs(seconds) >= size || unit === "second") {
+      const amount = unit === "second" && Math.abs(seconds) < 45 ? 0 : Math.round(seconds / size);
+      return formatter.format(amount, unit);
+    }
+  }
+  return formatDate(instant);
+}

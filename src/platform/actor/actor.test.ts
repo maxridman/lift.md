@@ -1,0 +1,40 @@
+import { describe, expect, it } from "vitest";
+
+import { type ActorContext, can, PERMISSION_CODES, ROLE_CODES } from "./actor";
+
+const accountant: ActorContext = {
+  kind: "user",
+  userId: "00000000-0000-7000-8000-000000000001",
+  role: "accounting",
+  permissions: new Set(["register.read", "billing.read"]),
+};
+
+describe("can (M0 stub with the M1 signature)", () => {
+  it("allows a permission the actor holds", () => {
+    expect(can(accountant, "billing.read")).toBe(true);
+  });
+
+  it("denies a permission the actor lacks", () => {
+    expect(can(accountant, "identity.user.manage")).toBe(false);
+  });
+
+  it("denies everything when there is no actor", () => {
+    expect(can(null, "register.read")).toBe(false);
+  });
+
+  it("rejects unknown permission codes at compile time", () => {
+    // @ts-expect-error: not a permission code
+    expect(can(accountant, "register.everything")).toBe(false);
+  });
+});
+
+describe("catalog", () => {
+  it("lists the ten department roles from SECURITY.md", () => {
+    expect(ROLE_CODES).toHaveLength(10);
+    expect(ROLE_CODES).toContain("technician");
+  });
+
+  it("uses dotted lowercase codes only", () => {
+    for (const code of PERMISSION_CODES) expect(code).toMatch(/^[a-z_]+(\.[a-z_]+)+$/);
+  });
+});

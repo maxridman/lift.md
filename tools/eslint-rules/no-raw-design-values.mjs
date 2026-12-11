@@ -5,7 +5,9 @@
  * Raw values belong in src/ui/theme/*.css only.
  */
 const CLASS_CALLEES = new Set(["cn", "cva", "clsx", "twMerge"]);
-const ARBITRARY = /(?:^|\s|:)[\w-]*-\[[^\]\s]+\]/;
+// Arbitrary *values* that look like design values (digits, colours); attribute
+// selectors such as data-[state=open] or [&_svg]:size-4 stay allowed.
+const ARBITRARY = /-\[(?=[^\]\s]*[\d#])(?![^\]\s]*var\()[^\]\s]+\]/;
 const PALETTE =
   /(?:^|\s|:)(?:text|bg|border|ring|fill|stroke|outline|from|to|via|divide|placeholder|decoration|shadow|accent|caret)-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3}(?:\/\d+)?(?=\s|$)/;
 const RAW_STYLE = /#[0-9a-f]{3,8}\b|\b(?:rgb|rgba|hsl|hsla|oklch)\(|\d+(?:\.\d+)?px\b/i;

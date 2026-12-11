@@ -19,6 +19,10 @@ tester.run("no-raw-design-values", rule, {
     { code: `<div style={{ color: "var(--primary)" }} />` },
     { code: `const id = "#section-2";` },
     { code: `<a href="#main">skip</a>` },
+    {
+      code: `<div className="data-[state=open]:bg-surface [&_svg]:size-4 in-data-[slot=group]:rounded-md" />`,
+    },
+    { code: `<div className="w-[var(--anchor-width)]" />` },
   ],
   invalid: [
     { code: `<div className="p-[13px]" />`, errors: [{ messageId: "arbitrary" }] },

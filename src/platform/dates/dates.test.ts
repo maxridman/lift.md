@@ -1,0 +1,98 @@
+import fc from "fast-check";
+import { describe, expect, it } from "vitest";
+
+import {
+  formatDate,
+  formatDateTime,
+  formatRelative,
+  parseDisplayDate,
+  todayInChisinau,
+} from "./dates";
+
+describe("formatDate (dd.MM.yyyy in every locale, ADR-026)", () => {
+  it("formats a business date string without any timezone shift", () => {
+    expect(formatDate("2026-01-05")).toBe("05.01.2026");
+    expect(formatDate("2028-02-29")).toBe("29.02.2028");
+  });
+
+  it("formats an instant as its calendar date in Europe/Chisinau", () => {
+    // 23:30 UTC on 31 Dec is already 1 Jan in Chișinău (UTC+2).
+    expect(formatDate(new Date("2026-12-31T23:30:00Z"))).toBe("01.01.2027");
+    expect(formatDate("2026-12-31T23:30:00Z")).toBe("01.01.2027");
+  });
+
+  it("rejects an invalid date instead of printing garbage", () => {
+    expect(() => formatDate("2026-13-01")).toThrow(RangeError);
+    expect(() => formatDate(new Date("nope"))).toThrow(RangeError);
+  });
+});
+
+describe("formatDateTime (24 h, Europe/Chisinau)", () => {
+  it("uses winter time (UTC+2) in January", () => {
+    expect(formatDateTime("2026-01-15T10:05:00Z")).toBe("15.01.2026 12:05");
+  });
+
+  it("uses summer time (UTC+3) in July", () => {
+    expect(formatDateTime("2026-07-15T10:05:00Z")).toBe("15.07.2026 13:05");
+  });
+
+  it("handles the spring-forward night (29 March 2026)", () => {
+    expect(formatDateTime("2026-03-29T00:30:00Z")).toBe("29.03.2026 02:30");
+    expect(formatDateTime("2026-03-29T01:30:00Z")).toBe("29.03.2026 04:30");
+  });
+
+  it("handles the fall-back night (25 October 2026)", () => {
+    expect(formatDateTime("2026-10-24T23:30:00Z")).toBe("25.10.2026 02:30");
+    expect(formatDateTime("2026-10-25T00:30:00Z")).toBe("25.10.2026 03:30");
+  });
+});
+
+describe("parseDisplayDate", () => {
+  it.each([
+    ["05.01.2026", "2026-01-05"],
+    ["5.1.2026", "2026-01-05"],
+    [" 29.02.2028 ", "2028-02-29"],
+  ])("parses %j as %s", (input, expected) => {
+    expect(parseDisplayDate(input)).toBe(expected);
+  });
+
+  it.each(["", "2026-01-05", "31.02.2026", "29.02.2027", "00.01.2026", "1.1.26", "a.b.c"])(
+    "rejects %j",
+    (input) => {
+      expect(parseDisplayDate(input)).toBeNull();
+    },
+  );
+
+  it("round-trips any valid business date (property)", () => {
+    fc.assert(
+      fc.property(
+        fc.date({ min: new Date("1990-01-01"), max: new Date("2100-12-31"), noInvalidDate: true }),
+        (date) => {
+          const iso = date.toISOString().slice(0, 10);
+          expect(parseDisplayDate(formatDate(iso))).toBe(iso);
+        },
+      ),
+    );
+  });
+});
+
+describe("todayInChisinau", () => {
+  it("returns the Chișinău calendar date of an instant", () => {
+    expect(todayInChisinau(new Date("2026-06-30T21:30:00Z"))).toBe("2026-07-01");
+    expect(todayInChisinau(new Date("2026-06-30T20:30:00Z"))).toBe("2026-06-30");
+  });
+});
+
+describe("formatRelative", () => {
+  const now = new Date("2026-12-11T12:00:00Z");
+
+  it("speaks the UI language", () => {
+    expect(formatRelative("2026-12-11T09:00:00Z", now, "ro")).toBe("acum 3 ore");
+    expect(formatRelative("2026-12-10T12:00:00Z", now, "ru")).toBe("вчера");
+    expect(formatRelative("2026-12-11T11:59:30Z", now, "en")).toBe("now");
+  });
+
+  it("falls back to the absolute date beyond a week", () => {
+    expect(formatRelative("2026-11-01T12:00:00Z", now, "en")).toBe("01.11.2026");
+  });
+});

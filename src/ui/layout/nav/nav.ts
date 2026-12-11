@@ -1,0 +1,43 @@
+import type { ComponentType } from "react";
+
+import type { PermissionCode } from "@/platform/actor";
+
+export type NavItem = {
+  id: string;
+  /** Already translated. */
+  label: string;
+  href: string;
+  icon: ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
+  /** Shown only to users holding it; cosmetic, the server authorizes again. */
+  permission?: PermissionCode;
+  badge?: string;
+};
+
+export type NavGroup = {
+  id: string;
+  label: string;
+  items: NavItem[];
+};
+
+export type PermissionCheck = (permission: PermissionCode) => boolean;
+
+export function filterNav(groups: readonly NavGroup[], allowed: PermissionCheck): NavGroup[] {
+  return groups
+    .map((group) => ({
+      ...group,
+      items: group.items.filter((item) => !item.permission || allowed(item.permission)),
+    }))
+    .filter((group) => group.items.length > 0);
+}
+
+export type FlatNavItem = NavItem & { group: string };
+
+export function flattenNav(groups: readonly NavGroup[]): FlatNavItem[] {
+  return groups.flatMap((group) => group.items.map((item) => ({ ...item, group: group.label })));
+}
+
+/** `/` matches only itself; other hrefs match their own path and sub-paths. */
+export function isActiveHref(href: string, pathname: string): boolean {
+  if (href === "/") return pathname === "/";
+  return pathname === href || pathname.startsWith(`${href}/`);
+}

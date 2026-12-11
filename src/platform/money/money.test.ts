@@ -1,0 +1,90 @@
+import fc from "fast-check";
+import { describe, expect, it } from "vitest";
+
+import { formatAmount, formatMoney, formatNumber, formatPercentBp, parseMoney } from "./money";
+
+const NBSP = " ";
+const MINUS = "−";
+
+describe("formatMoney (ADR-026: 1 234,56 lei in every locale)", () => {
+  it.each([
+    [123456n, `1${NBSP}234,56${NBSP}lei`],
+    [0n, `0,00${NBSP}lei`],
+    [1n, `0,01${NBSP}lei`],
+    [99n, `0,99${NBSP}lei`],
+    [100n, `1,00${NBSP}lei`],
+    [-123456n, `${MINUS}1${NBSP}234,56${NBSP}lei`],
+    [-5n, `${MINUS}0,05${NBSP}lei`],
+    [123456789012n, `1${NBSP}234${NBSP}567${NBSP}890,12${NBSP}lei`],
+  ])("formats %s bani as %s", (bani, expected) => {
+    expect(formatMoney(bani)).toBe(expected);
+  });
+
+  it("handles amounts beyond Number.MAX_SAFE_INTEGER exactly", () => {
+    const bani = 2n ** 60n + 7n;
+    expect(formatMoney(bani)).toBe(
+      `11${NBSP}529${NBSP}215${NBSP}046${NBSP}068${NBSP}469,83${NBSP}lei`,
+    );
+  });
+
+  it("accepts integer numbers of bani and rejects fractions", () => {
+    expect(formatMoney(250)).toBe(`2,50${NBSP}lei`);
+    expect(() => formatMoney(2.5)).toThrow(/integer/);
+  });
+
+  it("can show an explicit plus sign", () => {
+    expect(formatMoney(500n, { signDisplay: "exceptZero" })).toBe(`+5,00${NBSP}lei`);
+    expect(formatMoney(0n, { signDisplay: "exceptZero" })).toBe(`0,00${NBSP}lei`);
+  });
+
+  it("formatAmount omits the currency", () => {
+    expect(formatAmount(123456n)).toBe(`1${NBSP}234,56`);
+  });
+});
+
+describe("parseMoney", () => {
+  it.each([
+    ["1 234,56", 123456n],
+    [`1${NBSP}234,56`, 123456n],
+    ["1234,5", 123450n],
+    ["1234", 123400n],
+    ["0,01", 1n],
+    ["1234.56", 123456n],
+    ["  -12,30 ", -1230n],
+    [`${MINUS}12,30`, -1230n],
+    ["1 234,56 lei", 123456n],
+    ["99 MDL", 9900n],
+  ])("parses %j as %s bani", (input, expected) => {
+    expect(parseMoney(input)).toBe(expected);
+  });
+
+  it.each(["", "abc", "1,234", "1,2,3", "12,345", "1.234,56", "--1", "1e3", ","])(
+    "rejects %j",
+    (input) => {
+      expect(parseMoney(input)).toBeNull();
+    },
+  );
+
+  it("round-trips every formatted amount (property)", () => {
+    fc.assert(
+      fc.property(fc.bigInt({ min: -(10n ** 15n), max: 10n ** 15n }), (bani) => {
+        expect(parseMoney(formatMoney(bani))).toBe(bani);
+        expect(parseMoney(formatAmount(bani))).toBe(bani);
+      }),
+    );
+  });
+});
+
+describe("formatNumber and formatPercentBp", () => {
+  it("groups thousands with a no-break space and uses a decimal comma", () => {
+    expect(formatNumber(1234567)).toBe(`1${NBSP}234${NBSP}567`);
+    expect(formatNumber(1234.5, { fractionDigits: 2 })).toBe(`1${NBSP}234,50`);
+    expect(formatNumber(-3)).toBe(`${MINUS}3`);
+  });
+
+  it("formats basis points as a percentage", () => {
+    expect(formatPercentBp(2000)).toBe(`20${NBSP}%`);
+    expect(formatPercentBp(1250)).toBe(`12,5${NBSP}%`);
+    expect(formatPercentBp(0)).toBe(`0${NBSP}%`);
+  });
+});
