@@ -30,7 +30,7 @@ flowchart LR
 
 | Milestone | Must be answered before it can finish | Can start without an answer? |
 |---|---|---|
-| M1 | OQ-19 UI base (before the admin and register UI phases), OQ-25 field staff accounts, OQ-20 email provider, OQ-21 domain (before printing stickers), OQ-07 data source (before the real import), OQ-09 languages, OQ-13 storage release, OQ-27 what "done" includes | Yes: foundation, kernel, identity core and register services don't depend on them |
+| M1 | OQ-25 field staff accounts, OQ-20 email provider, OQ-21 domain (before printing stickers), OQ-07 data source (before the real import), OQ-09 languages, OQ-13 storage release, OQ-27 what "done" includes | Yes: foundation, kernel, identity core and register services don't depend on them |
 | M2 | OQ-02 idle-fee rule, OQ-03 VAT basis and codes, OQ-01 and OQ-04 e-Factura, OQ-11 mixed-use buildings, OQ-12 statement granularity, OQ-18 QR field details, OQ-22 statement layout and numbering, OQ-23 targets, OQ-17 adoption policy | Engine and servicing records yes; e-Factura no |
 | Go-live (after M2) | OQ-10 data protection review, OQ-24 who approves production deploys | n/a |
 | M3 | OQ-05 only for the optional bank API adapter | Yes (file import) |
@@ -48,7 +48,7 @@ flowchart LR
 **Plan:** drafted (13 test-first phases), awaiting Max's approval; it will be committed as `.claude/plans/m1-access-register-qr.plan.md`.
 
 **Scope:**
-- *Foundation:* Next.js 16 + TypeScript 6.0.3 + pnpm 12.29.0 scaffold; Docker Compose for local (postgres, minio, gotenberg, mailpit); Drizzle with module schemas, DB roles and migration runner; `platform/` kernel (env, db/tx, uuid v7, clock, actor + `can`/`authorize`, `runAction`, problem+json, logger with redaction, AES-GCM, outbox, processed events, idempotency, rate limiting, CSP, `/api/v1/health`); worker with pg-boss and the outbox relay; CI with boundaries lint, tests and migration checks; `src/ui/` base and app shell in `ro`/`ru`.
+- *Foundation:* Next.js 16 + TypeScript 6.0.3 + pnpm 12.29.0 scaffold; Docker Compose for local (postgres, minio, gotenberg, mailpit); Drizzle with module schemas, DB roles and migration runner; `platform/` kernel (env, db/tx, uuid v7, clock, actor + `can`/`authorize`, `runAction`, problem+json, logger with redaction, AES-GCM, outbox, processed events, idempotency, rate limiting, CSP, `/api/v1/health`); worker with pg-boss and the outbox relay; CI with boundaries lint, tests and migration checks; `src/ui/` base vendored from TailAdmin free ([DESIGN-SYSTEM.md](DESIGN-SYSTEM.md) section 10) and app shell in `ro`/`ru`.
 - *Modules:* identity (Better Auth, 10 roles, permission catalog, grants and revokes, 2FA, deactivation, first-admin CLI), audit, register (clients, bank accounts, contacts, buildings, elevators, contracts, contract units, fee versions, XLSX import), documents (file storage, label PDF), notifications (auth emails only), servicing (`qr_scan` only).
 - *QR:* automatic tag per elevator, bulk issue, rotation, `/e/{token}`, scan log, mobile elevator page with register data, A4 label sheet.
 

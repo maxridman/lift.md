@@ -25,6 +25,7 @@ Status values: `not started`, `planning`, `in progress`, `in review`, `done`, `b
 - 2026-12-11: PRD drafted ([.claude/prds/lift-md-operations-platform.prd.md](../.claude/prds/lift-md-operations-platform.prd.md)).
 - 2026-12-11: Stack research; Max chose the TypeScript stack (ADR-001).
 - 2026-12-11: System architecture; QR stickers added to MVP by Max.
+- 2026-12-11: Max chose TailAdmin free as the UI base (ADR-019).
 - 2026-12-11: Documentation split into dedicated files and ECC structure set up (ADR-020); reviewed by the ECC architect and database-reviewer agents and corrected (ADR-021 to ADR-025, OQ-25 to OQ-27); pending approval.
 
 ## Next tasks
@@ -41,7 +42,6 @@ The per-milestone list is in [ROADMAP.md, blocking questions](ROADMAP.md#blockin
 
 | Question | Needed before | Waiting on |
 |---|---|---|
-| OQ-19 UI component base (TailAdmin recommended) | M1 admin and register UI phases | Max |
 | OQ-25 field staff accounts (count, email or not) | M1 identity | Max + Head of Servicing |
 | OQ-20 email provider | M1 invites | Max |
 | OQ-21 production domain | printing QR stickers | Max |

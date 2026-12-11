@@ -1,6 +1,6 @@
 # Design System
 
-*Owner of: UI components, tokens (colour, type, spacing), layouts, responsive behaviour, i18n in the UI, accessibility and frontend coding standards. Status: **component base not chosen yet** (OQ-19, [ADR-019](DECISIONS.md#adr-019)). Recommended: TailAdmin free for Next.js. This document holds whichever base is chosen: feature code only ever imports from `src/ui/`, and the tokens below are lift.md's own names. Section 10 applies only if TailAdmin is selected.*
+*Owner of: UI components, tokens (colour, type, spacing), layouts, responsive behaviour, i18n in the UI, accessibility and frontend coding standards. Status: **TailAdmin free for Next.js is the component base** ([ADR-019](DECISIONS.md#adr-019), chosen by Max on 2026-12-11). Feature code only ever imports from `src/ui/`, and the tokens below are lift.md's own names. Section 10 is the adoption plan.*
 
 ## 1. Principles
 
@@ -137,7 +137,7 @@ WCAG 2.2 AA: semantic HTML first; every input has a visible label; visible focus
 - No new UI dependency without updating this document.
 - Component tests with Testing Library cover render, interaction, accessible name and keyboard path.
 
-## 10. TailAdmin adoption plan (only if OQ-19 = TailAdmin)
+## 10. TailAdmin adoption plan
 
 TailAdmin free for Next.js (v2.5.2, MIT) already uses the same base as lift.md: Next.js 16, React 19, Tailwind 4, `@base-ui/react` primitives with `cva`, TanStack Table v9, react-hook-form + Zod, next-intl. Adoption:
 

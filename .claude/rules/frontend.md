@@ -14,4 +14,4 @@ paths:
 - Forms: react-hook-form + the same Zod schema the server action uses; send an idempotency key.
 - Every user-facing string in `messages/ro.json` and `messages/ru.json` (English UI not planned, OQ-09).
 - WCAG 2.2 AA: labels, focus, keyboard, no colour-only signals. Servicing and QR screens are designed for phones first.
-- The UI component base (TailAdmin vs shadcn/ui) is undecided (OQ-19): don't scaffold UI until it is.
+- The UI base is TailAdmin free (ADR-019), vendored into `src/ui/` per docs/DESIGN-SYSTEM.md section 10. Never import from the template or `@base-ui/react` directly in feature code.

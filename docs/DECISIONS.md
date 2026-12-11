@@ -26,7 +26,7 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 | [016](#adr-016) | RSC for reads, server actions for mutations, `/api/v1` for paging/files/webhooks; RFC 9457 errors | Proposed |
 | [017](#adr-017) | Fees and part prices stored net of VAT | Pending (OQ-03) |
 | [018](#adr-018) | Per-elevator QR stickers with opaque rotatable tokens; staff login required | In MVP scope (Max, 2026-12-11); details Pending (OQ-18) |
-| [019](#adr-019) | UI component base: TailAdmin (free, MIT) vs shadcn/ui | Pending (OQ-19) |
+| [019](#adr-019) | UI component base: TailAdmin free (MIT) | Accepted (Max, 2026-12-11) |
 | [020](#adr-020) | Documentation roles and ECC working-file layout | Proposed |
 | [021](#adr-021) | Money is `bigint` in TypeScript; `number` only at the JSON edge | Proposed |
 | [022](#adr-022) | Browser uploads go straight to object storage with presigned PUT | Proposed (M2) |
@@ -115,7 +115,7 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 **QR stickers.** URL `https://ops.lift.md/e/{token}` with an 80-bit opaque token per elevator, rotatable; a scan needs a staff session; records from a scan pass the same confirmation steps as office entries; uploads go straight to object storage with presigned URLs. Design: [ARCHITECTURE.md](ARCHITECTURE.md) section 6.
 
 ### ADR-019
-**UI component base. Pending (OQ-19).** Both options sit on the same base (Tailwind CSS 4, TanStack Table v9, react-hook-form + Zod, next-intl), so the rest of the architecture does not change.
+**UI component base: TailAdmin free (MIT). Accepted by Max on 2026-12-11 (was OQ-19).** Both options considered sit on the same base (Tailwind CSS 4, TanStack Table v9, react-hook-form + Zod, next-intl), so the rest of the architecture does not change.
 - **Option A, TailAdmin free for Next.js** (v2.5.2 of 17 Nov 2026, MIT, Next 16, React 19, primitives from `@base-ui/react`). Ready admin shell: sidebar, header, auth pages, tables, forms, dark mode, i18n. Costs: it is a template copied once, not a library you upgrade; it pulls in packages lift.md doesn't need (ApexCharts, FullCalendar, Swiper, vector maps) that must be pruned; the larger component set is in the paid Pro version.
 - **Option B, shadcn/ui** (what the architecture first assumed). Components added one at a time by CLI; larger ecosystem; no ready dashboard look, so the shell is built by hand.
 - **Recommendation:** TailAdmin free as the visual base and layout shell, vendored into `src/ui/` and pruned, without Pro. Either way, feature code imports only from `src/ui/`, so the choice stays reversible. [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md) holds for both.
@@ -154,7 +154,7 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 
 ## Open decisions
 
-OQ-01 to OQ-18 keep the numbers of the architecture's original open-question list; OQ-19 onward are new. **Blocks** says which milestone can't finish without an answer. Each default lets work start; changing it later changes data, not structure.
+OQ-01 to OQ-18 keep the numbers of the architecture's original open-question list; OQ-19 onward are new; answered questions move into their ADR (OQ-19 is now ADR-019). **Blocks** says which milestone can't finish without an answer. Each default lets work start; changing it later changes data, not structure.
 
 | # | Question | Blocks | Default until answered | Owner |
 |---|---|---|---|---|
@@ -176,7 +176,6 @@ OQ-01 to OQ-18 keep the numbers of the architecture's original open-question lis
 | OQ-16 | Must project management (M4) ship with billing because of the current project load? | Sequencing | Billing loop first, per PRD | Max |
 | OQ-17 | Adoption: will management require "not in the platform, not billed"? | M2 success metric | Management policy | Max |
 | OQ-18 | QR details: staff-only scanning? technician accounts from M1? upload limits (20 MB photo, 200 MB video)? scan log on, location off? sticker placement, material, and who prints them? | M1/M2 | Guesses in [ARCHITECTURE.md](ARCHITECTURE.md) section 6 | Max + Head of Servicing |
-| OQ-19 | **UI component base: TailAdmin free or shadcn/ui** (ADR-019) | M1 (admin and register UI phases) | Recommend TailAdmin free; no UI code until decided | Max |
 | OQ-20 | Email provider for invitations, password resets and notifications. Mail is needed in M1 for user invites, not only in M8. Which domain sends? | M1 | Any SMTP provider with an EU region; Mailpit locally | Max |
 | OQ-21 | Hosting provider, production domain (the docs assume `ops.lift.md` and `files.ops.lift.md`), and who holds the accounts (VPS, GHCR, Sentry, backups) | M1 sticker printing (the printed URL can't change); staging deploy | Hetzner EU, `ops.lift.md` | Max |
 | OQ-22 | Current statement-of-works layout and numbering: a sample PDF, and must numbering continue an existing series? | M2 PDF | New yearly series `SW-YYYY-NNNNN` | Accountant |
