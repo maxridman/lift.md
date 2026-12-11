@@ -64,7 +64,7 @@ export function ElevatorDetailScreen({ id }: { id: string }) {
             <span>{`${elevator.address}, ${te("entrance", { n: elevator.entrance })} · ${tc(`city.${elevator.city}`)}`}</span>
             <Link
               href={screenHref(`clients/${client.id}`)}
-              className="text-primary hover:underline"
+              className="text-primary underline underline-offset-4"
             >
               {client.name}
             </Link>

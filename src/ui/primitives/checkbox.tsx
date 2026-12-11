@@ -22,8 +22,9 @@ export function Checkbox({ className, label, description, id: idProp, ...props }
       className={cn(
         "peer flex size-4 shrink-0 items-center justify-center rounded-sm border border-border-strong bg-surface",
         "transition-colors duration-(--duration-fast) outline-none",
-        "data-checked:border-primary-solid data-checked:bg-primary-solid data-checked:text-on-primary",
-        "data-indeterminate:border-primary-solid data-indeterminate:bg-primary-solid data-indeterminate:text-on-primary",
+        // Border in `primary` (black in light, yellow in dark) keeps the checked state at 3:1+ against the surface.
+        "data-checked:border-primary data-checked:bg-primary-solid data-checked:text-on-primary",
+        "data-indeterminate:border-primary data-indeterminate:bg-primary-solid data-indeterminate:text-on-primary",
         "aria-invalid:border-danger data-disabled:cursor-not-allowed data-disabled:opacity-50",
         className,
       )}
@@ -78,7 +79,7 @@ export function Switch({ className, label, description, id: idProp, ...props }: 
       )}
       {...props}
     >
-      <SwitchPrimitive.Thumb className="size-4 rounded-full bg-white shadow-sticky transition-transform duration-(--duration-fast) data-checked:translate-x-4 rtl:data-checked:-translate-x-4" />
+      <SwitchPrimitive.Thumb className="size-4 rounded-full bg-white shadow-sticky transition-transform duration-(--duration-fast) data-checked:translate-x-4 data-checked:bg-on-primary rtl:data-checked:-translate-x-4" />
     </SwitchPrimitive.Root>
   );
   if (!label) return control;

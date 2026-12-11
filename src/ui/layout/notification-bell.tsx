@@ -50,7 +50,7 @@ export function NotificationBell({
             <button
               type="button"
               onClick={onMarkAllRead}
-              className="text-label text-primary hover:underline"
+              className="text-label text-primary underline underline-offset-4"
             >
               {t("markAllRead")}
             </button>
