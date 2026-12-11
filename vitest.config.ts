@@ -31,6 +31,8 @@ export default defineConfig({
         "src/platform/outbox/**": { lines: 90 },
         "src/platform/idempotency/**": { lines: 90 },
         "src/modules/audit/**": { lines: 90 },
+        // M1 phase 3: the permission resolver is fully covered.
+        "src/modules/identity/engine/**": { lines: 100, branches: 100 },
       },
     },
     projects: [

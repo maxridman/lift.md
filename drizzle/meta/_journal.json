@@ -36,6 +36,20 @@
       "when": 1797028714123,
       "tag": "0004_audit_append_only",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797029372180,
+      "tag": "0005_identity_core",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797029382033,
+      "tag": "0006_identity_cross_schema",
+      "breakpoints": true
     }
   ]
 }

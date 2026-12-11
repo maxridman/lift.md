@@ -71,6 +71,7 @@ Permission catalog (MVP, extendable per module):
 | `billing.vat_rule.write` (sensitive) | edit VAT rules | accounting |
 | `billing.export` | XLSX exports | accounting, management |
 | `admin.integrations.manage` (sensitive) | rotate e-Factura/bank credentials | admin |
+| `projects.read` | see the projects area (reserved for M4; navigation uses it from M0) | management, projects |
 | later: `bank.*`, `projects.*`, `procurement.*`, `sales.*`, `intake.*`, `reports.*`, `payroll.*` | per module | per module |
 
 Note the separation of duties: `admin` manages users and integrations but does not approve money documents by default. Max can be given `management` plus a grant of `identity.user.manage`.

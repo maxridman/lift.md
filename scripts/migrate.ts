@@ -1,6 +1,8 @@
 /**
  * One-shot migration runner (the `migrate` container in production).
- * Applies drizzle/ in order; re-running is a no-op.
+ * Applies drizzle/ in order, then writes the permission catalog from code
+ * into the database (identity syncCatalog), in one transaction. Re-running
+ * is a no-op.
  */
 import path from "node:path";
 
@@ -8,6 +10,7 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { Client } from "pg";
 
+import { syncCatalog } from "../src/modules/identity/db/catalog-seed";
 import { parseServerEnv } from "../src/platform/env/env";
 
 export async function runMigrations(databaseUrl: string): Promise<void> {
@@ -15,9 +18,9 @@ export async function runMigrations(databaseUrl: string): Promise<void> {
   await client.connect();
   try {
     await client.query("SET lock_timeout = '5s'");
-    await migrate(drizzle(client), {
-      migrationsFolder: path.resolve(import.meta.dirname, "../drizzle"),
-    });
+    const db = drizzle(client);
+    await migrate(db, { migrationsFolder: path.resolve(import.meta.dirname, "../drizzle") });
+    await db.transaction((tx) => syncCatalog(tx));
   } finally {
     await client.end();
   }

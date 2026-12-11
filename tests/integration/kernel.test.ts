@@ -9,6 +9,7 @@ import { idempotent } from "../../src/platform/idempotency";
 import { newId } from "../../src/platform/ids";
 import { emit, markProcessed } from "../../src/platform/outbox";
 import { DomainError, Forbidden } from "../../src/platform/problem";
+import { createUser } from "../factories/identity";
 import { createMigratedDatabase, describeWithDb, type TempDatabase } from "./db";
 
 const accountant: ActorContext = {
@@ -38,6 +39,9 @@ describeWithDb("platform kernel on Postgres", () => {
     database = await createMigratedDatabase();
     pool = new Pool({ connectionString: database.url, max: 6 });
     db = drizzle(pool);
+    // Actor columns reference identity."user" (migration 0006).
+    await createUser(db, { id: accountant.userId, role: "accounting" });
+    await createUser(db, { id: outsider.userId, role: "sales" });
   });
 
   afterAll(async () => {

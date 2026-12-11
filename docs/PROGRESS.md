@@ -10,7 +10,7 @@
 |---|---|---|---|
 | Docs and project structure | in review | — | This documentation set, updated for Max's final development instructions; awaiting approval |
 | M0 Foundation and UI (Phases 1 to 3) | done | [m0-foundation-ui.plan.md](../.claude/plans/m0-foundation-ui.plan.md), approved by Max 2026-12-11 | Built on branch `claude/project-thread-uvz78f`; brand colours changed to yellow and black, then to the stronger brand-book look (v2: black chrome, solid yellow, Space Grotesk headings) (ADR-035, PR #1 merged); Max approved the nine screens in writing on 2026-12-11 |
-| M1 Access, register, QR | in progress | [m1-access-register-qr.plan.md](../.claude/plans/m1-access-register-qr.plan.md), confirmed by Max 2026-12-11 | Branch `claude/m1-access-register-qr`. Phases 1 (database foundation) and 2 (platform kernel and audit) done; phase 3 next |
+| M1 Access, register, QR | in progress | [m1-access-register-qr.plan.md](../.claude/plans/m1-access-register-qr.plan.md), confirmed by Max 2026-12-11 | Branch `claude/m1-access-register-qr`. Phases 1 to 3 done (database foundation, platform kernel and audit, identity core); phase 4 next |
 | M2 Billing + field records | not started | — | |
 | M3 Bank matching | not started | — | File import first |
 | M4 Projects + procurement | not started | — | After M2, M3 (roadmap order confirmed by Max 2026-12-12, ADR-037) |
@@ -23,6 +23,20 @@
 Status values: `not started`, `planning`, `in progress`, `in review`, `done`, `blocked`.
 
 ## Completed
+
+- 2026-12-12: **M1 phase 3, identity core.**
+  - Identity tables, migration `0005`: Better Auth core with uuid ids, phone number, role, locale and `deactivated_at`. Cross-schema FKs to users and DELETE grants, migration `0006`.
+  - The catalog and role defaults live in code (`identity/catalog.ts`); `syncCatalog` runs after every migration.
+  - The permission resolver is pure, with a fast-check property, and has 100 % line and branch coverage.
+  - `actorForSession` gives no actor for an expired session (at the exact expiry too), a deactivated user, or an unknown token.
+  - Better Auth itself is installed in phase 5, when login is built; its tables already follow its schema.
+  - Security review: no critical or high findings. Fixed: the app role can't write the catalog tables, service accounts get no session actor, and tokens are capped at 512 characters. Phase 5 owns:
+    - the 12-hour idle timeout;
+    - unsigning the cookie before `actorForSession`;
+    - Better Auth's `generateId` set to uuid v7;
+    - `role_code` set by our own create-user service;
+    - phone numbers validated with Zod before insert.
+  - Applying `0006` to a dev database that already has rows with made-up user ids fails on the new FKs; recreate local dev databases.
 
 - 2026-12-12: **M1 phase 2, platform kernel and audit.**
   - `src/platform` gains `ids` (uuid v7, no dependency), `clock`, `problem` (RFC 9457 with stable codes; unknown errors become a bare 500), `actor` (`authorize`, system actors), `action` (`createActionRunner`: 401, then 422, then the service), `logger` (pino 10.4.0, redaction), `crypto` (AES-256-GCM with key versions and associated data), `outbox` (`emit`, `markProcessed`) and `idempotency` (`idempotent`).
@@ -74,7 +88,7 @@ Status values: `not started`, `planning`, `in progress`, `in review`, `done`, `b
 
 ## Next tasks
 
-1. M1 phase 3: identity core (Better Auth tables, roles, permission resolver, real `getActor`).
+1. M1 phase 4: worker, outbox relay, Mailer and auth emails. Phase 5 installs Better Auth 1.7.30 against the phase 3 tables and wires `actorForSession` into `getActor`.
 2. The final logo replaces the text logo when Max sends it (ADR-031).
 3. Max shares the Excel client and elevator list before M1 phase 10.
 4. Ask the accountant to check the statement of works mockup's fields (OQ-22) and the VAT basis (OQ-03; the exemption wording is settled, ADR-037).

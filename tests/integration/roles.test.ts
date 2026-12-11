@@ -88,6 +88,21 @@ describeWithDb("database roles", () => {
     });
   });
 
+  it("lets the app role read the permission catalog but never change it", async () => {
+    await as(loginUrl(db.url, appLogin), async (app) => {
+      const { rowCount } = await app.query("SELECT 1 FROM identity.role_permission LIMIT 1");
+      expect(rowCount).toBe(1);
+      expect(
+        await sqlState(
+          app,
+          "INSERT INTO identity.role_permission VALUES ('sales', 'billing.read')",
+        ),
+      ).toBe(DENIED);
+      expect(await sqlState(app, "UPDATE identity.role SET requires_2fa = false")).toBe(DENIED);
+      expect(await sqlState(app, "DELETE FROM identity.permission")).toBe(DENIED);
+    });
+  });
+
   it("keeps the audit schema append-only for the app role", async () => {
     await as(loginUrl(db.url, appLogin), async (app) => {
       await app.query("INSERT INTO audit.probe VALUES (1, 'a')");
