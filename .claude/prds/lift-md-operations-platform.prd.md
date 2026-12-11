@@ -44,6 +44,7 @@ We'll know we're right when **monthly statements of works for all serviced eleva
 - The Head of Servicing marks idle or stopped periods per elevator and whether the service fee changes, records spare-part requests to be invoiced, and sees which clients have paid.
 - Accounting generates the monthly statements of works from that data, with idle-period adjustments and the correct VAT treatment applied, ready to be turned into e-invoices in fisc.md.
 - Accounting marks invoices as paid, unpaid or overdue.
+- **Elevator QR codes** (added by Max, 2026-12-11): every serviced elevator gets a printed QR sticker. A staff member who scans it with a phone opens that elevator's page, with its full history (idle periods, spare parts, service visits, files), and can add records and upload photos, videos and documents on the spot. *Assumptions to confirm: only logged-in staff can open the page (a client or passer-by who scans sees only lift.md's contact details); technicians get their own platform accounts for this; uploads are photos, short videos, PDFs and text notes; the sticker sits in the machine room or cabin.*
 
 Note: Max's own MVP answer was "all functions described, for every department". This PRD treats that as the full product and proposes the billing loop as the first testable slice, because it has the clearest evidence (3 days and 214 documents a month). **This sequencing needs Max's confirmation.**
 
@@ -60,8 +61,8 @@ Note: Max's own MVP answer was "all functions described, for every department". 
 
 | # | Milestone | Outcome | Status | Plan |
 |---|---|---|---|---|
-| 1 | Access and shared register | Every staff member logs in with their own role and permissions; all clients, buildings (residential/commercial) and elevators are in one place | pending | — |
-| 2 | Servicing-to-accounting billing | Servicing records idle periods and spare parts; accounting generates all monthly statements of works with VAT applied, and tracks paid/unpaid | pending | — |
+| 1 | Access and shared register | Every staff member logs in with their own role and permissions; all clients, buildings (residential/commercial) and elevators are in one place; every serviced elevator has a QR sticker that opens its page | pending | — |
+| 2 | Servicing-to-accounting billing | Servicing records idle periods, spare parts and service visits (on site by scanning the elevator's QR code, or from the office); accounting generates all monthly statements of works with VAT applied, and tracks paid/unpaid | pending | — |
 | 3 | Bank payment matching | Incoming and outgoing FinComBank payments appear in the platform and are matched to clients or expenses | pending | — |
 | 4 | Project management workspace | Each installation project has a kanban board with stages (configuration, ordering, procurement, installation), tasks assignable to any department, and a history | pending | — |
 | 5 | Telegram field reporting | Technicians' and installers' messages, photos, videos and Romanian/Russian voice notes from a Telegram group are transcribed and attached to the right elevator or project stage; procurement tasks are created when parts are needed | pending | — |
@@ -70,6 +71,7 @@ Note: Max's own MVP answer was "all functions described, for every department". 
 | 8 | Extended accounting | Salary distribution, statements of works from sales contracts, corporate email integration, and optionally MSign | pending | — |
 
 ## Open Questions
+- [ ] Elevator QR codes: who may scan (staff only, or also clients/building managers with a read-only view)? What should field staff be able to record from the scan (visits, idle periods, parts, photos/videos)? Is a record of who scanned when needed as proof of visit? Where is the sticker placed?
 - [ ] Is the billing loop (milestones 1–2) the right first release, or must project management ship at the same time because of the current project load?
 - [ ] Should the platform integrate with 1C for bookkeeping, and in which direction does data flow?
 - [ ] Does FinComBank offer an API that lift.md can access, and under what agreement?

@@ -18,6 +18,7 @@ lift.md installs and services elevators in Moldova. About 7 administrative staff
 4. Accounting generates all monthly statements of works from platform data, deterministic and reproducible, with VAT applied from dated rules.
 5. Approved statements are pushed to e-Factura as unsigned drafts over SOAP; the accountant signs them in the e-Factura web UI.
 6. Accounting tracks paid, partially paid, unpaid and overdue per statement.
+7. Every serviced elevator carries a QR sticker. Scanning it opens the elevator's page with its history, where staff record visits, idle periods and parts and upload photos, videos and documents on site (added by Max, 2026-12-11; design in section 7.7).
 
 Milestones 3 to 8 (bank matching, project kanban, Telegram field reporting, sales and contracts, management overview, extended accounting) must slot in without restructuring.
 
@@ -316,8 +317,8 @@ Adapters live in `src/integrations/*` and are only imported by `src/composition/
 | Module | Schema / tables owned | Public service API (examples) | Emits | Consumes | Milestone |
 |---|---|---|---|---|---|
 | **identity** | `identity`: Better Auth tables (`user`, `session`, `account`, `verification`, `two_factor`), `role`, `permission`, `role_permission`, `user_permission_override`, `telegram_link` (M5) | `getActor(session)`, `can(ctx, perm)`, `authorize(ctx, perm)`, `createUser`, `setUserRole`, `grantPermission`, `revokePermission`, `deactivateUser`, `linkTelegram` | `identity.user.created.v1`, `identity.permissions.changed.v1` | none | 1 |
-| **register** | `register`: `client`, `client_bank_account`, `client_contact`, `building`, `elevator`, `contract`, `contract_unit`, `fee_version`, `import_batch`, `import_row` | `findClients`, `getClient`, `createClient`, `createBuilding`, `setBuildingType`, `createElevator`, `createContract`, `attachElevatorToContract`, `setMonthlyFee`, `getBillableUnits(month)`, `resolveClientByIban/Idno` | `register.client.created.v1`, `register.building.type_changed.v1`, `register.fee.changed.v1`, `register.contract.terminated.v1` | `sales.contract.signed.v1` (M6) | 1 |
-| **servicing** | `servicing`: `idle_period`, `spare_part_charge` (M4/M5: `service_visit`, `fault`) | `recordIdlePeriod`, `confirmIdlePeriod`, `endIdlePeriod`, `recordSparePart`, `approveSparePart`, `getBillingInputs(month, elevatorIds)` | `servicing.idle_period.confirmed.v1`, `servicing.idle_period.changed.v1`, `servicing.spare_part.approved.v1` | `telegram.suggestion.confirmed.v1` (M5) | 2 |
+| **register** | `register`: `client`, `client_bank_account`, `client_contact`, `building`, `elevator`, `elevator_qr_tag`, `contract`, `contract_unit`, `fee_version`, `import_batch`, `import_row` | `resolveQrToken(token)`, `issueQrTags`, `rotateQrTag`, `findClients`, `getClient`, `createClient`, `createBuilding`, `setBuildingType`, `createElevator`, `createContract`, `attachElevatorToContract`, `setMonthlyFee`, `getBillableUnits(month)`, `resolveClientByIban/Idno` | `register.client.created.v1`, `register.building.type_changed.v1`, `register.fee.changed.v1`, `register.contract.terminated.v1` | `sales.contract.signed.v1` (M6) | 1 |
+| **servicing** | `servicing`: `idle_period`, `spare_part_charge`, `service_log_entry`, `service_log_file`, `qr_scan` (M4/M5: `fault`) | `getElevatorHistory(elevatorId)`, `addServiceLogEntry`, `recordQrScan`, `recordIdlePeriod`, `confirmIdlePeriod`, `endIdlePeriod`, `recordSparePart`, `approveSparePart`, `getBillingInputs(month, elevatorIds)` | `servicing.idle_period.confirmed.v1`, `servicing.idle_period.changed.v1`, `servicing.spare_part.approved.v1` | `telegram.suggestion.confirmed.v1` (M5) | 2 |
 | **billing** | `billing`: `vat_rule`, `billing_period`, `statement`, `statement_version`, `statement_line`, `efactura_submission`, `payment`, `payment_allocation`, `doc_sequence` | `generatePeriod`, `approveVersions`, `createCorrection`, `requestEfacturaUpload`, `syncEfacturaStatus`, `recordPayment`, `allocatePayment`, `closePeriod`, `reopenPeriod`, `getReceivables`, `isPeriodLocked` (implements servicing's `PeriodLockPolicy`) | `billing.period.generated.v1`, `billing.statement.approved.v1`, `billing.statement.uploaded.v1`, `billing.statement.signed.v1`, `billing.statement.overdue.v1`, `billing.payment.recorded.v1`, `billing.period.closed.v1` | `servicing.*` (marks drafts stale), `register.fee.changed.v1` (stale), `bank.transaction.matched.v1` (M3) | 2 |
 | **bank** | `bank`: `bank_account`, `bank_consent`, `bank_import`, `bank_transaction`, `match_suggestion`, `expense_category` | `importStatementFile`, `pullApiFeed`, `confirmMatch`, `rejectMatch`, `assignExpense`, `startConsent`, `handleConsentCallback` | `bank.transaction.ingested.v1`, `bank.transaction.matched.v1`, `bank.consent.expiring.v1` | `billing.statement.approved.v1` (refresh candidates) | 3 |
 | **projects** | `projects`: `project`, `project_stage`, `board_column`, `task`, `task_assignee`, `task_comment`, `task_event` | `createProject`, `moveTask`, `assignTask`, `commentTask`, `attachFile` | `projects.task.assigned.v1`, `projects.stage.completed.v1` | `sales.offer.approved.v1`, `telegram.suggestion.confirmed.v1` | 4 |
@@ -352,7 +353,9 @@ lift-ops/
       [locale]/
         (auth)/login, 2fa, reset-password
         (app)/
-          register/clients/[id], buildings/[id], elevators/[id], contracts/[id], import
+          register/clients/[id], buildings/[id], elevators/[id], contracts/[id], import, qr-labels
+          m/elevators/[id]              # mobile elevator page opened from a QR scan
+      e/[token]                         # QR scan entry (outside [locale]): resolves the sticker token, redirects to m/elevators/[id]
           servicing/idle, parts
           billing/periods/[month], statements/[id], receivables, vat-rules
           admin/users/[id], roles, integrations, audit
@@ -524,6 +527,22 @@ CREATE TABLE register.elevator (
 );
 CREATE INDEX elevator_building_idx ON register.elevator (building_id);
 
+-- QR sticker per elevator (section 7.7). The token is an opaque identifier, not a credential:
+-- opening it still requires a logged-in session. Rotating a tag (sticker damaged or copied)
+-- revokes the old token; old stickers then show "sticker replaced" instead of the elevator.
+CREATE TABLE register.elevator_qr_tag (
+  id            uuid PRIMARY KEY,
+  elevator_id   uuid NOT NULL REFERENCES register.elevator(id),
+  token         text NOT NULL UNIQUE CHECK (token ~ '^[a-z2-7]{16}$'),  -- 80 random bits, base32, URL /e/{token}
+  issued_at     timestamptz NOT NULL DEFAULT now(),
+  issued_by     uuid NOT NULL,
+  printed_at    timestamptz,                         -- set when included in a label PDF
+  revoked_at    timestamptz,
+  revoked_reason text
+);
+CREATE UNIQUE INDEX elevator_qr_tag_active_uq ON register.elevator_qr_tag (elevator_id)
+  WHERE revoked_at IS NULL;                          -- one live sticker per elevator
+
 CREATE TYPE register.idle_fee_policy AS ENUM
   ('pro_rata_calendar_days','fixed_per_idle_day','waive_if_idle_at_least','no_adjustment');
 
@@ -626,6 +645,47 @@ CREATE TABLE servicing.spare_part_charge (
 CREATE INDEX spare_part_month_idx ON servicing.spare_part_charge (installed_on, elevator_id)
   WHERE deleted_at IS NULL AND status = 'approved';
 ```
+
+```sql
+-- Field history written from the QR page or the office (section 7.7).
+CREATE TABLE servicing.service_log_entry (
+  id            uuid PRIMARY KEY,
+  elevator_id   uuid NOT NULL REFERENCES register.elevator(id),
+  kind          text NOT NULL CHECK (kind IN
+                  ('maintenance_visit','repair','inspection','emergency_call','note','document')),
+  occurred_at   timestamptz NOT NULL,
+  body          text CHECK (char_length(body) <= 5000),
+  idle_period_id uuid REFERENCES servicing.idle_period(id),          -- when the visit opened/closed one
+  spare_part_charge_id uuid REFERENCES servicing.spare_part_charge(id),
+  source        text NOT NULL DEFAULT 'web' CHECK (source IN ('web','qr','telegram','import')),
+  author_id     uuid NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
+  deleted_at    timestamptz
+);
+CREATE INDEX service_log_elevator_idx ON servicing.service_log_entry (elevator_id, occurred_at DESC)
+  WHERE deleted_at IS NULL;
+
+CREATE TABLE servicing.service_log_file (
+  entry_id      uuid NOT NULL REFERENCES servicing.service_log_entry(id),
+  file_id       uuid NOT NULL REFERENCES documents.file(id),
+  position      smallint NOT NULL DEFAULT 0,
+  PRIMARY KEY (entry_id, file_id)
+);
+
+-- Who opened which elevator page by QR and when (proof-of-visit signal, not billing input).
+CREATE TABLE servicing.qr_scan (
+  id            bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  elevator_id   uuid NOT NULL REFERENCES register.elevator(id),
+  qr_tag_id     uuid NOT NULL REFERENCES register.elevator_qr_tag(id),
+  user_id       uuid NOT NULL,
+  scanned_at    timestamptz NOT NULL DEFAULT now(),
+  geo           point,                               -- only if the user allowed location; off by default (guess)
+  user_agent    text
+);
+CREATE INDEX qr_scan_elevator_idx ON servicing.qr_scan (elevator_id, scanned_at DESC);
+```
+
+The elevator history shown after a scan is a read model, not a table: `servicing.getElevatorHistory` merges service log entries, idle periods, spare-part charges and (with `billing.read`) the statement lines for that elevator, ordered by date, with keyset paging.
 
 Only `confirmed` idle periods with `affects_fee = true` and `approved` billable parts feed billing. Edits to records dated in a locked period are refused by the service (via `PeriodLockPolicy`) and require a period reopen.
 
@@ -911,6 +971,11 @@ erDiagram
 
   ELEVATOR ||--o{ IDLE_PERIOD : "stood idle (non-overlapping)"
   ELEVATOR ||--o{ SPARE_PART_CHARGE : "received parts"
+  ELEVATOR ||--o{ ELEVATOR_QR_TAG : "labelled by (one live)"
+  ELEVATOR ||--o{ SERVICE_LOG_ENTRY : history
+  SERVICE_LOG_ENTRY ||--o{ SERVICE_LOG_FILE : attaches
+  FILE ||--o{ SERVICE_LOG_FILE : stored_as
+  ELEVATOR_QR_TAG ||--o{ QR_SCAN : scanned
 
   BILLING_PERIOD ||--o{ STATEMENT : contains
   CONTRACT ||--o{ STATEMENT : "billed monthly"
@@ -1081,6 +1146,8 @@ MVP actions (permission in brackets):
 | servicing | `recordIdlePeriod`, `endIdlePeriod`, `deleteIdlePeriod` | `servicing.idle.write` |
 | servicing | `confirmIdlePeriod`, `rejectIdlePeriod` | `servicing.idle.confirm` |
 | servicing | `recordSparePart`, `approveSparePart` | `servicing.parts.write`, `servicing.parts.approve` |
+| servicing | `addServiceLogEntry`, `editServiceLogEntry` (author, within 24 h), `deleteServiceLogEntry` | `servicing.log.write` |
+| register | `issueQrTags`, `rotateQrTag` | `register.qr.manage` |
 | billing | `generatePeriod`, `approveVersions`, `discardDraft` | `billing.statement.generate`, `billing.statement.approve` |
 | billing | `createCorrection`, `addManualLine` | `billing.statement.correct`, `billing.statement.manual_line` |
 | billing | `requestEfacturaUpload`, `syncEfacturaStatus` | `billing.efactura.upload` |
@@ -1134,6 +1201,12 @@ Conventions: JSON, camelCase, money as integer bani in fields ending `Bani` (plu
 | GET | `/api/v1/imports/{id}` | import report | | `{status, rows:{ok, errors:[{row, field, code}]}}` | `register.import` |
 | GET | `/api/v1/jobs/{id}` | job progress | | `{state, progress, result?, problem?}` | owner or `admin.jobs.read` |
 | GET | `/api/v1/files/{id}` | file download | | `302` presigned URL | per owning module rule |
+| GET | `/e/{token}` (page, not JSON) | QR scan entry | | `302` to `/{locale}/m/elevators/{id}`; login redirect if no session; "sticker replaced" page if revoked | any logged-in user with `register.read` |
+| GET | `/api/v1/elevators/{id}/history` | elevator timeline | `?kinds&cursor&limit` | `Page<HistoryItem>` (`kind`, `occurredAt`, `summary`, `files[]`, `author`) | `servicing.read` |
+| POST | `/api/v1/elevators/{id}/log-entries` | add visit/note with files | `{kind, occurredAt, body?, fileIds[], idlePeriodId?, sparePartChargeId?}` + `Idempotency-Key` | `201 ServiceLogEntry` | `servicing.log.write` |
+| POST | `/api/v1/uploads` | start upload | `{fileName, mimeType, sizeBytes, sha256, ownerModule:'servicing'}` | `201 {fileId, uploadUrl (presigned PUT, 15 min), maxBytes}` | `servicing.log.write` |
+| POST | `/api/v1/uploads/{fileId}/complete` | finish upload | `{}` | `200 {fileId, scanStatus}` after size, hash and magic-byte check | uploader |
+| GET | `/api/v1/qr-labels.pdf` | printable sticker sheet | `?elevatorIds[]` or `?buildingId` or `?unprinted=true` | PDF stream (A4, 24 labels) | `register.qr.manage` |
 | GET | `/api/v1/audit` | entity history | `?entityType&entityId&cursor&limit` | `Page<AuditEntry>` | `audit.read` |
 
 Later: `POST /api/v1/bank/imports` (M3), `GET /api/v1/bank/consents/callback` (M3, SCA redirect return, validates `state`), `POST /api/telegram/webhook` (M5), `GET /api/v1/reports/*` (M7).
@@ -1255,6 +1328,55 @@ Matching (in `bank`, feed-agnostic, operating only on `bank.bank_transaction` ro
 
 ---
 
+### 7.7 Elevator QR codes (MVP)
+
+Added at Max's request on 2026-12-11. Items marked *(guess)* need Max's confirmation.
+
+**What the sticker holds.** A URL `https://ops.lift.md/e/{token}`, where `token` is 16 base32 characters (80 random bits) from `register.elevator_qr_tag`. The token is not the elevator's id or internal code, so stickers can't be guessed or enumerated, and a damaged or copied sticker is replaced by rotating the tag without touching the elevator record. The sticker also prints the internal code (`L-000123`), the address and lift.md's service phone number in plain text, so it is useful even without a scan. Stickers are weatherproof labels placed in the cabin or machine room *(guess)*.
+
+**Scan flow.**
+
+```mermaid
+sequenceDiagram
+  participant P as Phone camera / browser
+  participant A as app (Next.js)
+  participant DB as Postgres
+  participant S as MinIO
+  P->>A: GET /e/{token}
+  A->>DB: resolve token -> elevator (live tag?)
+  alt no session
+    A-->>P: 302 /login?next=/e/{token}  (login page shows only lift.md contacts)
+  else revoked tag
+    A-->>P: "Sticker replaced" page, no elevator data
+  else ok
+    A->>DB: INSERT servicing.qr_scan
+    A-->>P: 302 /{locale}/m/elevators/{id}  (mobile page: status, open idle period, history, actions)
+  end
+  P->>A: POST /api/v1/uploads (metadata)
+  A-->>P: presigned PUT URL
+  P->>S: PUT file directly
+  P->>A: POST /api/v1/uploads/{id}/complete, then addServiceLogEntry(fileIds)
+```
+
+**Who can scan.** Only staff with a platform account. An unauthenticated scan lands on the login page, which shows lift.md's phone number and nothing about the elevator *(guess: clients and building managers get no view in the MVP; a read-only client view would be a later, separately authorized feature)*. Field technicians and installers become platform users with the `technician` role from milestone 1, not only from M5 *(guess)*. Sessions on phones last 30 days with sliding renewal so a technician in a basement is not asked to log in at every scan; 2FA stays mandatory only for admin, accounting and management.
+
+**What the elevator page offers** (each control shown only if `can()` allows it):
+
+| Action | Permission | Effect |
+|---|---|---|
+| View status, contract, open idle period, history | `register.read`, `servicing.read` | read only; money amounts only with `billing.read` |
+| Add a visit, repair, inspection or note with photos, videos, PDFs | `servicing.log.write` | `service_log_entry` + files |
+| Report "stopped" / "back in service" | `servicing.idle.write` | opens or ends an idle period as `reported`; the Head of Servicing still confirms before it affects billing |
+| Request or record a spare part | `servicing.parts.write` | `spare_part_charge` as `requested`; approval unchanged |
+
+Nothing recorded from a scan goes into a statement without the existing confirmation steps, so a mistaken tap can't change a bill.
+
+**Uploads.** Photos and PDFs up to 20 MB, videos up to 200 MB *(guess)*, sent from the browser straight to MinIO with a presigned PUT so large videos never pass through the app. Accepted types: JPEG, PNG, HEIC, WebP, MP4, MOV, PDF. On `complete`, the app checks size and SHA-256 against what was declared and sniffs magic bytes; files stay non-downloadable until checked (and, from M5, virus-scanned). HEIC is converted to JPEG and videos get a poster image in the worker. Object keys are `servicing/{yyyy}/{mm}/{uuid}`; downloads go through `/api/v1/files/{id}` like every other file. The mobile form keeps unsent files in IndexedDB and retries when signal returns; full offline mode is out of scope *(guess)*.
+
+**Issuing stickers.** `issueQrTags` creates tags for elevators without a live one (all 600 at go-live, then automatically when an elevator is created). `/api/v1/qr-labels.pdf` renders A4 label sheets through Gotenberg with the `qrcode` npm package (error correction level M), and sets `printed_at`. `rotateQrTag` revokes the live tag with a reason and issues a new one.
+
+**Relation to Telegram (M5).** Telegram stays the channel for chat and voice notes. A message that mentions an elevator gets a link to its QR page in the suggestion, and media confirmed from Telegram lands in the same `service_log_entry` history with `source = 'telegram'`.
+
 ## 8. Authentication and permissions
 
 ### 8.1 Authentication
@@ -1297,6 +1419,8 @@ Permission catalog (MVP, extendable per module):
 | `servicing.idle.confirm` | confirm/reject idle periods | servicing |
 | `servicing.parts.write` | record spare parts | servicing, technician |
 | `servicing.parts.approve` | approve parts for billing | servicing |
+| `servicing.log.write` | add service visits, notes and files to an elevator's history | servicing, technician, installation |
+| `register.qr.manage` | issue, print and rotate elevator QR stickers | admin, servicing |
 | `billing.read` | view statements, receivables | accounting, management, servicing (receivables view) |
 | `billing.statement.generate` | generate drafts | accounting |
 | `billing.statement.approve` (sensitive) | approve statements | accounting |
@@ -1360,6 +1484,7 @@ The worker runs handlers with a `system` actor per job family (`worker:billing`,
 | Integration credentials | e-Factura API user password, Salt Edge/aggregator credentials, ElevenLabs and Anthropic keys stored in `platform.integration_credential`, encrypted with AES-256-GCM using a master key from a Docker secret (`key_version` enables rotation). Admin rotates them in the UI without redeploy (SFS has already force-rotated API accounts once) |
 | TPP / client certificates | If a direct Berlin Group connection is ever used, the QSealC/TPP private key and certificate are mounted as Docker secrets into the worker only, never stored in the database or object storage, never readable by the app container. Same for MSign client certificates (M8) |
 | File uploads | Size limits: XLSX/CSV 10 MB, PDF/images 20 MB via web; Telegram media up to 2 GB only via local bot-api server. MIME sniffed with magic bytes (`file-type`), extension allowlist, filenames never used as object keys. ClamAV scan from M5 (files stay `not_scanned` and non-downloadable until clean). XLSX parsed in the worker with row/column limits |
+| QR stickers | Token is an unguessable identifier, never a credential: every scan needs a session and passes `can()`. Revoked tokens show no elevator data. `/e/*` rate limited to 30 req/min per IP. Scans are logged in `servicing.qr_scan`; location is collected only with the user's consent *(guess: off by default)* |
 | Object storage | Buckets private; downloads via `/api/v1/files/{id}` which authorizes then redirects to a 5-minute presigned URL; `Content-Disposition: attachment` for non-image types. MinIO console not exposed publicly |
 | Encryption at rest | VPS disk encryption where the provider supports it (Hetzner volumes are not encrypted by default: use LUKS on the data volume); backups encrypted client-side by pgBackRest (`repo1-cipher-type=aes-256-cbc`) and `restic` for object storage before leaving the host |
 | Database roles | `lift_owner` (owns schemas, used only by the `migrate` container), `lift_app` (DML on module schemas, `INSERT/SELECT` only on `audit.audit_log`, no DDL), `lift_readonly` (reporting, ad-hoc analysis, `SELECT` on `v_public_*` and `reporting`), `lift_backup` (replication/backup). Postgres listens only on the internal Docker network |
@@ -1387,6 +1512,7 @@ The worker runs handlers with a `system` actor per job family (`worker:billing`,
 | Bank transactions (M3) | estimate 300 to 800 per month | |
 | Telegram (M5) | estimate 100 to 300 messages/day; photos 2 to 4 MB, videos 20 to 100 MB, voice ~0.2 to 1 MB | **100 to 500 MB/day, 40 to 150 GB/year**, dominated by video |
 | STT (M5) | ~20 to 60 voice minutes/day | well within API limits |
+| QR scans and field uploads (MVP) | estimate 600 to 1,500 scans/month (each elevator visited 1 to 2 times), 2 to 5 photos per visit, occasional short videos | **5 to 15 GB/month of media** before Telegram; same MinIO volume and lifecycle rules as Telegram media |
 | Audit log | ~5,000 to 20,000 rows/month | fine without partitioning for years |
 
 Database size after 5 years excluding media: well under 10 GB.
@@ -1552,6 +1678,7 @@ Coverage target: 90%+ lines on `billing/engine` and `bank` matching; no global p
 | ADR-015 | Telegram intake via webhook + inbox table + async processing; STT and LLM behind ports; human confirmation mandatory | Proposed (M5) |
 | ADR-016 | Server components for reads, server actions for mutations, `/api/v1` route handlers for paging, files, exports, webhooks; RFC 9457 errors | Proposed |
 | ADR-017 | Fees and spare-part prices stored net of VAT | Proposed (to confirm) |
+| ADR-018 | Per-elevator QR stickers with opaque rotatable tokens; scanning requires a staff login; field records from a scan go through the same confirmation steps as office entries; direct-to-storage presigned uploads | Proposed (MVP, added 2026-12-11) |
 
 ---
 
@@ -1576,3 +1703,4 @@ Coverage target: 90%+ lines on `billing/engine` and `bank` matching; no global p
 | 15 | STT quality for RO/RU technical speech (M5) | Provider choice, human confirmation load | Bake-off on 30 to 50 real voice notes before M5 | Developer + servicing |
 | 16 | Milestone sequencing: may project management (M4) need to ship alongside billing because of project load? | None structurally (modules independent) but affects build order | Billing loop first, per PRD | Max |
 | 17 | Single-person requirements risk and adoption (staff keep using phone/Telegram) | Telegram intake (M5) as the adoption lever; "not in platform, not billed" rule | Management policy | Max |
+| 18 | **Elevator QR codes**: who may scan (staff only, or also clients/building managers read-only)? Which actions from the scan (visits, idle periods, parts, files)? Upload size limits, especially video? Is proof of visit (scan log, location) wanted? Sticker placement and material? | Auth for `/e/{token}`, technician accounts in M1, storage sizing, `qr_scan.geo` | Staff only; all four actions behind permissions; 20 MB photos / 200 MB videos; scan log on, location off; sticker in cabin or machine room | Max + Head of Servicing |
