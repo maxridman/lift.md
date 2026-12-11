@@ -1,0 +1,100 @@
+/* Design tokens (docs/DESIGN-SYSTEM.md section 2). The only place, together
+   with brand.css, theme.css and fonts.css, where raw values may appear.
+   Light values on :root, dark values on .dark. */
+@import "./brand.css";
+
+:root {
+  color-scheme: light;
+
+  /* Accent (from brand.css) */
+  --primary: var(--brand-500);
+  --primary-solid: var(--brand-500);
+  --primary-solid-hover: var(--brand-600);
+  --on-primary: #ffffff;
+  --primary-subtle: color-mix(in srgb, var(--brand-500) 8%, transparent);
+
+  /* Neutrals (Tailwind gray as reference) */
+  --emphasis: #111827;
+  --bg: #f9fafb;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --surface-muted: #f9fafb;
+  --surface-hover: #f3f4f6;
+  --border: #e5e7eb;
+  --border-strong: #d1d5db;
+  --text: #111827;
+  --text-muted: #4b5563;
+  --text-subtle: #6b7280;
+  --overlay: rgb(3 7 18 / 0.4);
+
+  /* Semantic. Text-on-white variants use the 700 shade so badge and alert text
+     meets 4.5:1 (axe); fills use the same value. */
+  --success: #15803d;
+  --success-subtle: #f0fdf4;
+  --warning: #b45309;
+  --warning-subtle: #fffbeb;
+  --danger: #dc2626;
+  --danger-hover: #b91c1c;
+  --danger-subtle: #fef2f2;
+  --info: #0369a1;
+  --info-subtle: #f0f9ff;
+  --idle: #c2410c;
+  --idle-subtle: #fff7ed;
+
+  /* Chart series (categorical, colour-blind safe order) */
+  --chart-1: var(--brand-500);
+  --chart-2: #0d9488;
+  --chart-3: #d97706;
+  --chart-4: #7c3aed;
+  --chart-5: #db2777;
+  --chart-grid: #e5e7eb;
+
+  /* Shadows: overlays only */
+  --elev-overlay: 0 8px 24px -6px rgb(16 24 40 / 0.14), 0 2px 6px -2px rgb(16 24 40 / 0.06);
+  --elev-sticky: 0 1px 0 0 #e5e7eb;
+}
+
+.dark {
+  color-scheme: dark;
+
+  --primary: var(--brand-400);
+  --primary-solid: var(--brand-500);
+  --primary-solid-hover: var(--brand-450);
+  --on-primary: #ffffff;
+  --primary-subtle: color-mix(in srgb, var(--brand-400) 15%, transparent);
+
+  --emphasis: #f3f4f6;
+  --bg: #030712;
+  --surface: #111827;
+  --surface-raised: #1f2937;
+  --surface-muted: color-mix(in srgb, #1f2937 50%, transparent);
+  --surface-hover: #1f2937;
+  --border: #1f2937;
+  --border-strong: #374151;
+  --text: #f9fafb;
+  --text-muted: #9ca3af;
+  --text-subtle: #9ca3af;
+  --overlay: rgb(0 0 0 / 0.6);
+
+  --success: #22c55e;
+  --success-subtle: color-mix(in srgb, #22c55e 15%, transparent);
+  --warning: #fbbf24;
+  --warning-subtle: color-mix(in srgb, #fbbf24 15%, transparent);
+  --danger: #f87171;
+  --danger-hover: #ef4444;
+  --danger-subtle: color-mix(in srgb, #ef4444 15%, transparent);
+  --info: #38bdf8;
+  --info-subtle: color-mix(in srgb, #0ea5e9 15%, transparent);
+  --idle: #fb923c;
+  --idle-subtle: color-mix(in srgb, #fb923c 15%, transparent);
+
+  --chart-1: var(--brand-400);
+  --chart-2: #2dd4bf;
+  --chart-3: #fbbf24;
+  --chart-4: #a78bfa;
+  --chart-5: #f472b6;
+  --chart-grid: #1f2937;
+
+  --elev-overlay: 0 8px 24px -6px rgb(0 0 0 / 0.5), 0 2px 6px -2px rgb(0 0 0 / 0.4);
+  --elev-sticky: 0 1px 0 0 #1f2937;
+}

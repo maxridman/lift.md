@@ -1,0 +1,4 @@
+/* Inter Variable (OFL 1.1), self-hosted from @fontsource-variable/inter.
+   opsz + wght axes; latin, latin-ext, cyrillic and cyrillic-ext subsets load on
+   demand through unicode-range. No request leaves our origin. */
+@import "@fontsource-variable/inter/opsz.css";

@@ -1,0 +1,8 @@
+/* Brand identity (ADR-031). The final branding replaces only this file and
+   src/ui/brand/. Accent #0466C8 chosen by Max on 2026-12-11. */
+:root {
+  --brand-500: #0466c8;
+  --brand-600: #0353a4;
+  --brand-400: #4d9be6;
+  --brand-450: #3b8fe0;
+}
