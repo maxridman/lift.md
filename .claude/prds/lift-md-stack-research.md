@@ -2,6 +2,8 @@
 
 *Companion to [lift-md-operations-platform.prd.md](lift-md-operations-platform.prd.md). Research only, no code. Checked 2026-12-11.*
 
+**Decision (Max, 2026-12-11): TypeScript stack (Next.js + Postgres) chosen.**
+
 ## TL;DR
 
 1. **Build a custom app, don't adopt an ERP.** Odoo and ERPNext cover parts of the domain, but neither has a Moldovan e-Factura or VAT localization, and the lift.md core (elevator register, idle-period billing, kanban across departments, Telegram intake) would be custom modules either way. A focused web app is smaller than an ERP customization project for 7 users.
