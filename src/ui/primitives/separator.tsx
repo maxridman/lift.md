@@ -12,7 +12,11 @@ export function Separator({
       role="separator"
       aria-orientation={orientation}
       data-slot="separator"
-      className={cn("shrink-0 bg-border", orientation === "horizontal" ? "h-px w-full" : "h-full w-px", className)}
+      className={cn(
+        "shrink-0 bg-border",
+        orientation === "horizontal" ? "h-px w-full" : "h-full w-px",
+        className,
+      )}
     />
   );
 }

@@ -18,7 +18,13 @@ export function Pagination({ nextCursor, isFirstPage, onNext, onFirst, summary }
     <nav aria-label={t("label")} className="flex items-center justify-between gap-3">
       <span className="text-secondary text-text-muted">{summary}</span>
       <div className="flex items-center gap-2">
-        <Button variant="secondary" size="sm" disabled={isFirstPage} onClick={onFirst} iconLeft={<ChevronsLeft />}>
+        <Button
+          variant="secondary"
+          size="sm"
+          disabled={isFirstPage}
+          onClick={onFirst}
+          iconLeft={<ChevronsLeft />}
+        >
           {t("first")}
         </Button>
         <Button

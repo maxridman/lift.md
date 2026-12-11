@@ -7,8 +7,10 @@ import { formatAmount, parseMoney } from "@/platform/money";
 import { useEffect, useState, type ComponentProps } from "react";
 import { Input } from "../primitives/input";
 
-export interface MoneyInputProps
-  extends Omit<ComponentProps<typeof Input>, "value" | "defaultValue" | "onChange" | "type" | "suffix"> {
+export interface MoneyInputProps extends Omit<
+  ComponentProps<typeof Input>,
+  "value" | "defaultValue" | "onChange" | "type" | "suffix"
+> {
   value: bigint | null;
   onChange: (bani: bigint | null) => void;
   /** Called with the raw text when it can't be parsed, so the form can show an error. */
@@ -16,7 +18,15 @@ export interface MoneyInputProps
   allowNegative?: boolean;
 }
 
-export function MoneyInput({ value, onChange, onInvalidText, allowNegative = false, onBlur, onFocus, ...props }: MoneyInputProps) {
+export function MoneyInput({
+  value,
+  onChange,
+  onInvalidText,
+  allowNegative = false,
+  onBlur,
+  onFocus,
+  ...props
+}: MoneyInputProps) {
   const [text, setText] = useState(value === null ? "" : formatAmount(value));
   const [focused, setFocused] = useState(false);
 
@@ -29,7 +39,7 @@ export function MoneyInput({ value, onChange, onInvalidText, allowNegative = fal
       inputMode="decimal"
       autoComplete="off"
       suffix="lei"
-      className="numeric text-end"
+      className="text-end numeric"
       value={text}
       onFocus={(e) => {
         setFocused(true);

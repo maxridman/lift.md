@@ -9,7 +9,15 @@ export interface CardProps extends Omit<ComponentProps<"section">, "title"> {
   padding?: "none" | "md";
 }
 
-export function Card({ title, description, actions, padding = "md", className, children, ...props }: CardProps) {
+export function Card({
+  title,
+  description,
+  actions,
+  padding = "md",
+  className,
+  children,
+  ...props
+}: CardProps) {
   const hasHeader = title || actions;
   return (
     <section
@@ -26,7 +34,13 @@ export function Card({ title, description, actions, padding = "md", className, c
           {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
         </header>
       ) : null}
-      <div className={cn("min-w-0 flex-1", padding === "md" ? "p-card" : undefined, hasHeader && padding === "md" ? "pt-4" : undefined)}>
+      <div
+        className={cn(
+          "min-w-0 flex-1",
+          padding === "md" ? "p-card" : undefined,
+          hasHeader && padding === "md" ? "pt-4" : undefined,
+        )}
+      >
         {children}
       </div>
     </section>

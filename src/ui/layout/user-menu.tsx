@@ -54,7 +54,9 @@ export function UserMenu({ user, onSignOut }: { user: ShellUser; onSignOut?: () 
       <DropdownMenuContent className="w-64">
         <div className="flex flex-col px-2 py-2">
           <span className="text-body font-medium text-text">{user.name}</span>
-          {user.email ? <span className="truncate text-secondary text-text-muted">{user.email}</span> : null}
+          {user.email ? (
+            <span className="truncate text-secondary text-text-muted">{user.email}</span>
+          ) : null}
         </div>
         <DropdownMenuSeparator />
         <DropdownMenuItem disabled>
@@ -68,7 +70,10 @@ export function UserMenu({ user, onSignOut }: { user: ShellUser; onSignOut?: () 
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
           <DropdownMenuLabel>{t("theme")}</DropdownMenuLabel>
-          <DropdownMenuRadioGroup value={theme ?? "light"} onValueChange={(v) => setTheme(String(v))}>
+          <DropdownMenuRadioGroup
+            value={theme ?? "light"}
+            onValueChange={(v) => setTheme(String(v))}
+          >
             <DropdownMenuRadioItem value="light" closeOnClick={false}>
               <Sun />
               {t("themeLight")}
@@ -89,7 +94,9 @@ export function UserMenu({ user, onSignOut }: { user: ShellUser; onSignOut?: () 
           <DropdownMenuRadioGroup
             value={locale}
             onValueChange={(v) =>
-              startTransition(() => router.replace(pathname, { locale: v as Locale, scroll: false }))
+              startTransition(() =>
+                router.replace(pathname, { locale: v as Locale, scroll: false }),
+              )
             }
           >
             {locales.map((l) => (
@@ -103,7 +110,10 @@ export function UserMenu({ user, onSignOut }: { user: ShellUser; onSignOut?: () 
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
           <DropdownMenuLabel>{t("density")}</DropdownMenuLabel>
-          <DropdownMenuRadioGroup value={prefs.density} onValueChange={(v) => setDensity(v as Density)}>
+          <DropdownMenuRadioGroup
+            value={prefs.density}
+            onValueChange={(v) => setDensity(v as Density)}
+          >
             <DropdownMenuRadioItem value="comfortable" closeOnClick={false}>
               <Rows3 />
               {t("densityComfortable")}

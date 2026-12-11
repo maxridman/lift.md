@@ -39,7 +39,7 @@ export function Tabs<V extends string = string>({
     >
       <TabsPrimitive.List
         data-slot="tabs-list"
-        className="relative flex gap-1 overflow-x-auto border-b border-border [scrollbar-width:none]"
+        className="relative flex [scrollbar-width:none] gap-1 overflow-x-auto border-b border-border"
       >
         {items.map((it) => (
           <TabsPrimitive.Tab
@@ -53,7 +53,7 @@ export function Tabs<V extends string = string>({
           >
             {it.label}
             {it.count !== undefined ? (
-              <span className="numeric rounded-full bg-surface-muted px-1.5 text-secondary text-text-muted">
+              <span className="rounded-full bg-surface-muted px-1.5 text-secondary text-text-muted numeric">
                 {it.count}
               </span>
             ) : null}

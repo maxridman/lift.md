@@ -63,9 +63,7 @@ describe("Field", () => {
   });
 
   it("supports a render function for custom controls", () => {
-    renderWithIntl(
-      <Field label="Notes">{(p) => <Textarea {...p} />}</Field>,
-    );
+    renderWithIntl(<Field label="Notes">{(p) => <Textarea {...p} />}</Field>);
     expect(screen.getByRole("textbox", { name: "Notes" })).toBeInTheDocument();
   });
 });
@@ -113,7 +111,9 @@ describe("Checkbox, Switch and RadioGroup", () => {
 
 describe("Dialog and Drawer", () => {
   it("opens from a trigger and closes with the close button", async () => {
-    renderWithIntl(<Dialog title="Delete client" trigger={<Button>Open</Button>} footer={<Button>OK</Button>} />);
+    renderWithIntl(
+      <Dialog title="Delete client" trigger={<Button>Open</Button>} footer={<Button>OK</Button>} />,
+    );
     await userEvent.click(screen.getByRole("button", { name: "Open" }));
     const dialog = await screen.findByRole("dialog", { name: "Delete client" });
     expect(dialog).toBeInTheDocument();

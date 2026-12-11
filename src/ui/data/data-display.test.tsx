@@ -64,7 +64,14 @@ describe("DescriptionList and KpiCard", () => {
   });
 
   it("KpiCard becomes a link when href is set", () => {
-    renderWithIntl(<KpiCard label="Overdue" value="12" href="/finance" delta={{ text: "+3", direction: "up", good: false }} />);
+    renderWithIntl(
+      <KpiCard
+        label="Overdue"
+        value="12"
+        href="/finance"
+        delta={{ text: "+3", direction: "up", good: false }}
+      />,
+    );
     expect(screen.getByRole("link")).toHaveAttribute("href", "/finance");
     expect(screen.getByText("+3")).toHaveClass("text-danger");
   });
@@ -73,7 +80,9 @@ describe("DescriptionList and KpiCard", () => {
 describe("EmptyState and ErrorState", () => {
   it("ErrorState shows code and request id and retries", async () => {
     const onRetry = vi.fn();
-    renderWithIntl(<ErrorState code="register.client_not_found" requestId="r-42" onRetry={onRetry} />);
+    renderWithIntl(
+      <ErrorState code="register.client_not_found" requestId="r-42" onRetry={onRetry} />,
+    );
     expect(screen.getByRole("alert")).toHaveTextContent("Something went wrong");
     expect(screen.getByText("register.client_not_found · request r-42")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Retry" }));
@@ -81,7 +90,9 @@ describe("EmptyState and ErrorState", () => {
   });
 
   it("EmptyState renders title and action", () => {
-    renderWithIntl(<EmptyState title="No clients yet" action={<button type="button">Add</button>} />);
+    renderWithIntl(
+      <EmptyState title="No clients yet" action={<button type="button">Add</button>} />,
+    );
     expect(screen.getByText("No clients yet")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Add" })).toBeInTheDocument();
   });

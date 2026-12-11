@@ -82,12 +82,16 @@ export function Select<V extends string = string>({
         </SelectPrimitive.Icon>
       </SelectPrimitive.Trigger>
       <SelectPrimitive.Portal>
-        <SelectPrimitive.Positioner sideOffset={4} alignItemWithTrigger={false} className="z-50 outline-none">
+        <SelectPrimitive.Positioner
+          sideOffset={4}
+          alignItemWithTrigger={false}
+          className="z-50 outline-none"
+        >
           <SelectPrimitive.Popup
             data-slot="select-content"
             className={cn(
               "max-h-(--available-height) min-w-(--anchor-width) overflow-y-auto rounded-md border border-border bg-surface-raised p-1 shadow-overlay outline-none",
-              "origin-(--transform-origin) data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
+              "origin-(--transform-origin) data-closed:animate-out data-closed:fade-out-0 data-open:animate-in data-open:fade-in-0",
             )}
           >
             <SelectPrimitive.List>
@@ -98,7 +102,7 @@ export function Select<V extends string = string>({
                   disabled={o.disabled}
                   className={cn(
                     "relative flex cursor-default items-center rounded-sm py-1.5 ps-2 pe-8 text-body text-text outline-none select-none",
-                    "data-highlighted:bg-surface-hover data-disabled:opacity-50 max-md:min-h-touch",
+                    "data-disabled:opacity-50 data-highlighted:bg-surface-hover max-md:min-h-touch",
                   )}
                 >
                   <SelectPrimitive.ItemText>{o.label}</SelectPrimitive.ItemText>

@@ -11,12 +11,21 @@ export interface MoneyTextProps {
 }
 
 /** `1 234,56 lei`: tabular, right-aligned by the caller's cell, same in every locale. */
-export function MoneyText({ bani, signDisplay = "auto", toneNegative = true, className }: MoneyTextProps) {
+export function MoneyText({
+  bani,
+  signDisplay = "auto",
+  toneNegative = true,
+  className,
+}: MoneyTextProps) {
   const negative = typeof bani === "bigint" ? bani < 0n : bani < 0;
   return (
     <span
       data-slot="money"
-      className={cn("numeric whitespace-nowrap", negative && toneNegative && "text-danger", className)}
+      className={cn(
+        "whitespace-nowrap numeric",
+        negative && toneNegative && "text-danger",
+        className,
+      )}
     >
       {formatMoney(bani, { signDisplay })}
     </span>

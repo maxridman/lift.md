@@ -27,12 +27,16 @@ export function issueToMessage(issue: IssueLike): MessageRef {
         : { key: "errors.invalid" };
     case "too_small":
       if (issue.origin === "string") {
-        return num(issue.minimum) <= 1 ? { key: "errors.required" } : { key: "errors.tooShort", values: { min: num(issue.minimum) } };
+        return num(issue.minimum) <= 1
+          ? { key: "errors.required" }
+          : { key: "errors.tooShort", values: { min: num(issue.minimum) } };
       }
-      if (issue.origin === "array" || issue.origin === "set") return { key: "errors.selectAtLeast", values: { min: num(issue.minimum) } };
+      if (issue.origin === "array" || issue.origin === "set")
+        return { key: "errors.selectAtLeast", values: { min: num(issue.minimum) } };
       return { key: "errors.tooSmall", values: { min: num(issue.minimum) } };
     case "too_big":
-      if (issue.origin === "string") return { key: "errors.tooLong", values: { max: num(issue.maximum) } };
+      if (issue.origin === "string")
+        return { key: "errors.tooLong", values: { max: num(issue.maximum) } };
       return { key: "errors.tooBig", values: { max: num(issue.maximum) } };
     case "invalid_format":
       return issue.format === "email" ? { key: "errors.email" } : { key: "errors.invalid" };

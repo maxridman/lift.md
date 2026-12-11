@@ -24,7 +24,7 @@ export function DateText({ value, format = "date", className }: DateTextProps) {
     <time
       dateTime={iso}
       title={format === "relative" ? formatDateTime(value) : undefined}
-      className={cn("numeric whitespace-nowrap", className)}
+      className={cn("whitespace-nowrap numeric", className)}
     >
       {text}
     </time>

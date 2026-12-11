@@ -52,14 +52,17 @@ function ToastList() {
         "relative flex w-full items-start gap-3 overflow-hidden rounded-md border border-border bg-surface-raised py-3 ps-4 pe-3 shadow-overlay",
         "before:absolute before:inset-y-0 before:start-0 before:w-1",
         toneBar[(toast.type as ToastTone | undefined) ?? "info"],
-        "data-starting-style:opacity-0 data-ending-style:opacity-0 transition-opacity duration-(--duration-base)",
+        "transition-opacity duration-(--duration-base) data-ending-style:opacity-0 data-starting-style:opacity-0",
       )}
     >
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <ToastPrimitive.Title className="text-body font-medium text-text" />
         <ToastPrimitive.Description className="text-secondary text-text-muted" />
       </div>
-      <ToastPrimitive.Close aria-label={t("close")} className="rounded-sm p-1 text-text-subtle hover:text-text">
+      <ToastPrimitive.Close
+        aria-label={t("close")}
+        className="rounded-sm p-1 text-text-subtle hover:text-text"
+      >
         <X className="size-4" />
       </ToastPrimitive.Close>
     </ToastPrimitive.Root>

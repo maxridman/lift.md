@@ -54,7 +54,9 @@ export interface FormFieldProps<T extends FieldValues, N extends FieldPath<T>> {
   hint?: ReactNode;
   required?: boolean;
   className?: string;
-  render: (field: ControllerRenderProps<T, N> & FieldControlProps & { invalid: boolean }) => ReactNode;
+  render: (
+    field: ControllerRenderProps<T, N> & FieldControlProps & { invalid: boolean },
+  ) => ReactNode;
 }
 
 export function FormField<T extends FieldValues, N extends FieldPath<T>>({

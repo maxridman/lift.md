@@ -24,7 +24,11 @@ export function FieldLayout({
     <div className="flex min-h-dvh flex-col bg-bg">
       <header className="sticky top-0 z-30 flex h-topbar items-center gap-2 border-b border-border bg-surface px-2">
         {backHref ? (
-          <Link href={backHref} aria-label={t("back")} className={buttonVariants({ variant: "ghost", size: "icon" })}>
+          <Link
+            href={backHref}
+            aria-label={t("back")}
+            className={buttonVariants({ variant: "ghost", size: "icon" })}
+          >
             <ArrowLeft />
           </Link>
         ) : null}

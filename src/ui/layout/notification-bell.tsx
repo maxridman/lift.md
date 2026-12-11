@@ -37,14 +37,21 @@ export function NotificationBell({
       >
         <Bell />
         {unreadCount > 0 ? (
-          <span aria-hidden="true" className="absolute top-2 end-2 size-2 rounded-full bg-danger ring-2 ring-surface" />
+          <span
+            aria-hidden="true"
+            className="absolute end-2 top-2 size-2 rounded-full bg-danger ring-2 ring-surface"
+          />
         ) : null}
       </PopoverTrigger>
       <PopoverContent align="end" className="w-overlay max-w-sm p-0">
         <div className="flex items-center justify-between border-b border-border px-4 py-3">
           <p className="text-card-title text-text">{t("title")}</p>
           {onMarkAllRead && unreadCount > 0 ? (
-            <button type="button" onClick={onMarkAllRead} className="text-label text-primary hover:underline">
+            <button
+              type="button"
+              onClick={onMarkAllRead}
+              className="text-label text-primary hover:underline"
+            >
               {t("markAllRead")}
             </button>
           ) : null}
@@ -58,7 +65,10 @@ export function NotificationBell({
                 <div className="flex gap-3 px-4 py-3 hover:bg-surface-hover">
                   <span
                     aria-hidden="true"
-                    className={cn("mt-1.5 size-2 shrink-0 rounded-full", n.unread ? "bg-primary-solid" : "bg-transparent")}
+                    className={cn(
+                      "mt-1.5 size-2 shrink-0 rounded-full",
+                      n.unread ? "bg-primary-solid" : "bg-transparent",
+                    )}
                   />
                   <div className="flex min-w-0 flex-col gap-0.5">
                     <p className="text-body text-text">{n.title}</p>

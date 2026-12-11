@@ -24,7 +24,7 @@ export function Tooltip({ content, children, side = "top", className }: TooltipP
             data-slot="tooltip"
             className={cn(
               "max-w-xs rounded-sm bg-emphasis px-2 py-1 text-secondary text-bg shadow-overlay",
-              "origin-(--transform-origin) data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
+              "origin-(--transform-origin) data-closed:animate-out data-closed:fade-out-0 data-open:animate-in data-open:fade-in-0",
               className,
             )}
           >

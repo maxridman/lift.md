@@ -27,7 +27,9 @@ export function isTypingTarget(el: EventTarget | null): boolean {
 export function matchNav(items: readonly FlatNavItem[], query: string): SearchResult[] {
   const q = query.trim().toLocaleLowerCase();
   const pool = q ? items.filter((i) => i.label.toLocaleLowerCase().includes(q)) : items;
-  return pool.slice(0, 8).map((i) => ({ id: `nav:${i.id}`, label: i.label, group: i.group, href: i.href }));
+  return pool
+    .slice(0, 8)
+    .map((i) => ({ id: `nav:${i.id}`, label: i.label, group: i.group, href: i.href }));
 }
 
 export function GlobalSearch({
@@ -105,7 +107,9 @@ export function GlobalSearch({
       >
         <Search aria-hidden="true" className="size-4" />
         <span className="flex-1 text-start">{t("placeholder")}</span>
-        <kbd className="rounded-sm border border-border bg-surface px-1.5 text-secondary text-text-muted">Ctrl K</kbd>
+        <kbd className="rounded-sm border border-border bg-surface px-1.5 text-secondary text-text-muted">
+          Ctrl K
+        </kbd>
       </button>
       <button
         type="button"
@@ -154,7 +158,12 @@ export function GlobalSearch({
                 className="h-12 flex-1 bg-transparent text-body text-text outline-none placeholder:text-text-subtle focus-visible:outline-none max-md:text-input-touch"
               />
             </div>
-            <ul id={listId} role="listbox" aria-label={t("results")} className="max-h-96 overflow-y-auto p-2">
+            <ul
+              id={listId}
+              role="listbox"
+              aria-label={t("results")}
+              className="max-h-96 overflow-y-auto p-2"
+            >
               {results.length === 0 ? (
                 <li role="presentation" className="px-3 py-6 text-center text-body text-text-muted">
                   {t("empty")}
@@ -166,7 +175,10 @@ export function GlobalSearch({
                   return (
                     <li key={r.id} role="presentation">
                       {header ? (
-                        <p role="presentation" className="px-3 pt-2 pb-1 text-secondary text-text-subtle">
+                        <p
+                          role="presentation"
+                          className="px-3 pt-2 pb-1 text-secondary text-text-subtle"
+                        >
                           {header}
                         </p>
                       ) : null}
@@ -183,8 +195,15 @@ export function GlobalSearch({
                         )}
                       >
                         <span className="flex-1 truncate">{r.label}</span>
-                        {r.hint ? <span className="text-secondary text-text-muted">{r.hint}</span> : null}
-                        {i === active ? <CornerDownLeft aria-hidden="true" className="size-3.5 text-text-subtle" /> : null}
+                        {r.hint ? (
+                          <span className="text-secondary text-text-muted">{r.hint}</span>
+                        ) : null}
+                        {i === active ? (
+                          <CornerDownLeft
+                            aria-hidden="true"
+                            className="size-3.5 text-text-subtle"
+                          />
+                        ) : null}
                       </div>
                     </li>
                   );

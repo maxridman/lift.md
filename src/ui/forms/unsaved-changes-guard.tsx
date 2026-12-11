@@ -8,7 +8,8 @@ import { useTranslations } from "next-intl";
 import { useEffect } from "react";
 
 export function shouldInterceptClick(e: MouseEvent, origin: string): boolean {
-  if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return false;
+  if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)
+    return false;
   const anchor = (e.target as Element | null)?.closest?.("a[href]");
   if (!(anchor instanceof HTMLAnchorElement)) return false;
   if (anchor.target && anchor.target !== "_self") return false;

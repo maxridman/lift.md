@@ -57,7 +57,7 @@ function ShellFrame({ nav, user, notifications, onSearch, topBarSlot, children }
     <div className="flex min-h-dvh bg-bg">
       <a
         href="#main"
-        className="sr-only z-50 rounded-md bg-surface px-3 py-2 text-body text-text focus:not-sr-only focus:fixed focus:top-2 focus:start-2"
+        className="sr-only z-50 rounded-md bg-surface px-3 py-2 text-body text-text focus:not-sr-only focus:fixed focus:start-2 focus:top-2"
       >
         {t("skipToContent")}
       </a>
@@ -99,4 +99,3 @@ function ShellFrame({ nav, user, notifications, onSearch, topBarSlot, children }
     </div>
   );
 }
-

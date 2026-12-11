@@ -13,11 +13,20 @@ export interface EmptyStateProps {
   className?: string;
 }
 
-export function EmptyState({ title, description, action, icon: Glyph = Inbox, className }: EmptyStateProps) {
+export function EmptyState({
+  title,
+  description,
+  action,
+  icon: Glyph = Inbox,
+  className,
+}: EmptyStateProps) {
   return (
     <div
       data-slot="empty-state"
-      className={cn("flex flex-col items-center justify-center gap-3 px-6 py-12 text-center", className)}
+      className={cn(
+        "flex flex-col items-center justify-center gap-3 px-6 py-12 text-center",
+        className,
+      )}
     >
       <span className="flex size-10 items-center justify-center rounded-full bg-surface-muted text-text-subtle">
         <Glyph aria-hidden="true" className="size-5" />
@@ -41,13 +50,23 @@ export interface ErrorStateProps {
   className?: string;
 }
 
-export function ErrorState({ title, description, code, requestId, onRetry, className }: ErrorStateProps) {
+export function ErrorState({
+  title,
+  description,
+  code,
+  requestId,
+  onRetry,
+  className,
+}: ErrorStateProps) {
   const t = useTranslations("ui");
   return (
     <div
       role="alert"
       data-slot="error-state"
-      className={cn("flex flex-col items-center justify-center gap-3 px-6 py-12 text-center", className)}
+      className={cn(
+        "flex flex-col items-center justify-center gap-3 px-6 py-12 text-center",
+        className,
+      )}
     >
       <span className="flex size-10 items-center justify-center rounded-full bg-danger-subtle text-danger">
         <CircleAlert aria-hidden="true" className="size-5" />
@@ -56,8 +75,10 @@ export function ErrorState({ title, description, code, requestId, onRetry, class
         <p className="text-card-title text-text">{title ?? t("error.title")}</p>
         <p className="text-body text-text-muted">{description ?? t("error.description")}</p>
         {code || requestId ? (
-          <p className="numeric text-secondary text-text-subtle">
-            {[code, requestId && t("error.requestId", { id: requestId })].filter(Boolean).join(" · ")}
+          <p className="text-secondary text-text-subtle numeric">
+            {[code, requestId && t("error.requestId", { id: requestId })]
+              .filter(Boolean)
+              .join(" · ")}
           </p>
         ) : null}
       </div>

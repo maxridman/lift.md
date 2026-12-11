@@ -30,5 +30,7 @@ export type BadgeTone = NonNullable<VariantProps<typeof badgeVariants>["tone"]>;
 export interface BadgeProps extends ComponentProps<"span">, VariantProps<typeof badgeVariants> {}
 
 export function Badge({ className, tone, size, ...props }: BadgeProps) {
-  return <span data-slot="badge" className={cn(badgeVariants({ tone, size }), className)} {...props} />;
+  return (
+    <span data-slot="badge" className={cn(badgeVariants({ tone, size }), className)} {...props} />
+  );
 }

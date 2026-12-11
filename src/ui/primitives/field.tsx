@@ -49,7 +49,11 @@ export function Field({
   };
 
   return (
-    <div data-slot="field" data-invalid={error ? true : undefined} className={cn("flex flex-col gap-1.5", className)}>
+    <div
+      data-slot="field"
+      data-invalid={error ? true : undefined}
+      className={cn("flex flex-col gap-1.5", className)}
+    >
       <Label htmlFor={id}>
         {label}
         {required ? (

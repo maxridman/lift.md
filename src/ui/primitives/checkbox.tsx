@@ -24,7 +24,7 @@ export function Checkbox({ className, label, description, id: idProp, ...props }
         "transition-colors duration-(--duration-fast) outline-none",
         "data-checked:border-primary-solid data-checked:bg-primary-solid data-checked:text-on-primary",
         "data-indeterminate:border-primary-solid data-indeterminate:bg-primary-solid data-indeterminate:text-on-primary",
-        "data-disabled:cursor-not-allowed data-disabled:opacity-50 aria-invalid:border-danger",
+        "aria-invalid:border-danger data-disabled:cursor-not-allowed data-disabled:opacity-50",
         className,
       )}
       {...props}

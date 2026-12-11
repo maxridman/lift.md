@@ -10,7 +10,11 @@ export function initials(name: string): string {
   return (first + last).toUpperCase();
 }
 
-const sizes = { sm: "size-6 text-secondary", md: "size-8 text-label", lg: "size-10 text-body" } as const;
+const sizes = {
+  sm: "size-6 text-secondary",
+  md: "size-8 text-label",
+  lg: "size-10 text-body",
+} as const;
 
 export function Avatar({
   name,
@@ -32,7 +36,9 @@ export function Avatar({
         className,
       )}
     >
-      {src ? <AvatarPrimitive.Image src={src} alt={name} className="size-full object-cover" /> : null}
+      {src ? (
+        <AvatarPrimitive.Image src={src} alt={name} className="size-full object-cover" />
+      ) : null}
       <AvatarPrimitive.Fallback aria-label={name}>{initials(name)}</AvatarPrimitive.Fallback>
     </AvatarPrimitive.Root>
   );

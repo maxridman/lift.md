@@ -24,8 +24,10 @@ export function toIsoDate(d: Date): IsoDate {
   return `${y}-${m}-${day}` as IsoDate;
 }
 
-export interface DateInputProps
-  extends Omit<ComponentProps<"input">, "value" | "defaultValue" | "onChange" | "type" | "size" | "min" | "max"> {
+export interface DateInputProps extends Omit<
+  ComponentProps<"input">,
+  "value" | "defaultValue" | "onChange" | "type" | "size" | "min" | "max"
+> {
   value: IsoDate | null;
   onChange: (value: IsoDate | null) => void;
   min?: IsoDate;
@@ -33,7 +35,16 @@ export interface DateInputProps
   invalid?: boolean;
 }
 
-export function DateInput({ value, onChange, min, max, invalid, className, disabled, ...props }: DateInputProps) {
+export function DateInput({
+  value,
+  onChange,
+  min,
+  max,
+  invalid,
+  className,
+  disabled,
+  ...props
+}: DateInputProps) {
   const t = useTranslations("ui");
   const ref = useRef<HTMLInputElement>(null);
   const fp = useRef<Instance | null>(null);
@@ -86,7 +97,7 @@ export function DateInput({ value, onChange, min, max, invalid, className, disab
         autoComplete="off"
         disabled={disabled}
         aria-invalid={invalid || props["aria-invalid"] || undefined}
-        className={cn(controlBase, controlHeight.md, "numeric pe-9", className)}
+        className={cn(controlBase, controlHeight.md, "pe-9 numeric", className)}
         {...props}
       />
       <CalendarDays

@@ -8,7 +8,11 @@ export interface DescriptionItem {
   wide?: boolean;
 }
 
-const cols = { 1: "sm:grid-cols-1", 2: "sm:grid-cols-2", 3: "sm:grid-cols-2 lg:grid-cols-3" } as const;
+const cols = {
+  1: "sm:grid-cols-1",
+  2: "sm:grid-cols-2",
+  3: "sm:grid-cols-2 lg:grid-cols-3",
+} as const;
 
 export function DescriptionList({
   items,

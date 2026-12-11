@@ -33,7 +33,14 @@ export function isValidRange(r: DateRange, allowOpenEnd: boolean): boolean {
   return r.to > r.from;
 }
 
-export function DateRangePicker({ value, onChange, fromLabel, toLabel, allowOpenEnd = false, error }: DateRangePickerProps) {
+export function DateRangePicker({
+  value,
+  onChange,
+  fromLabel,
+  toLabel,
+  allowOpenEnd = false,
+  error,
+}: DateRangePickerProps) {
   const t = useTranslations("ui");
   const id = useId();
   const ongoing = allowOpenEnd && value.to === null && value.from !== null;
@@ -42,7 +49,12 @@ export function DateRangePicker({ value, onChange, fromLabel, toLabel, allowOpen
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor={`${id}-from`}>{fromLabel}</Label>
-          <DateInput id={`${id}-from`} value={value.from} onChange={(from) => onChange({ ...value, from })} invalid={!!error} />
+          <DateInput
+            id={`${id}-from`}
+            value={value.from}
+            onChange={(from) => onChange({ ...value, from })}
+            invalid={!!error}
+          />
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor={`${id}-to`}>{toLabel}</Label>

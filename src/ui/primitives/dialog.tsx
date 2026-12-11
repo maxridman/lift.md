@@ -39,9 +39,13 @@ function Header({ title, description }: { title: ReactNode; description?: ReactN
   return (
     <div className="flex items-start justify-between gap-4 border-b border-border px-card py-4">
       <div className="flex min-w-0 flex-col gap-1">
-        <DialogPrimitive.Title className="text-section-title text-text">{title}</DialogPrimitive.Title>
+        <DialogPrimitive.Title className="text-section-title text-text">
+          {title}
+        </DialogPrimitive.Title>
         {description ? (
-          <DialogPrimitive.Description className="text-body text-text-muted">{description}</DialogPrimitive.Description>
+          <DialogPrimitive.Description className="text-body text-text-muted">
+            {description}
+          </DialogPrimitive.Description>
         ) : null}
       </div>
       <DialogPrimitive.Close render={<IconButton label={t("close")} size="sm" />}>
@@ -71,7 +75,11 @@ export function Dialog({
   className,
 }: DialogProps) {
   return (
-    <DialogPrimitive.Root open={open} defaultOpen={defaultOpen} onOpenChange={useCloseGuard(onOpenChange, onBeforeClose)}>
+    <DialogPrimitive.Root
+      open={open}
+      defaultOpen={defaultOpen}
+      onOpenChange={useCloseGuard(onOpenChange, onBeforeClose)}
+    >
       {trigger ? <DialogPrimitive.Trigger render={trigger as React.ReactElement} /> : null}
       <DialogPrimitive.Portal>
         <DialogPrimitive.Backdrop className={backdropCls} />
@@ -80,13 +88,15 @@ export function Dialog({
           className={cn(
             "fixed top-1/2 left-1/2 z-50 flex max-h-overlay w-overlay -translate-x-1/2 -translate-y-1/2 flex-col",
             "rounded-lg border border-border bg-surface-raised shadow-overlay outline-none",
-            "data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+            "data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95",
             dialogSizes[size],
             className,
           )}
         >
           <Header title={title} description={description} />
-          <div className="min-h-0 flex-1 overflow-y-auto px-card py-4 text-body text-text">{children}</div>
+          <div className="min-h-0 flex-1 overflow-y-auto px-card py-4 text-body text-text">
+            {children}
+          </div>
           {footer ? (
             <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border px-card py-3">
               {footer}
@@ -120,7 +130,11 @@ export function Drawer({
   className,
 }: DrawerProps) {
   return (
-    <DialogPrimitive.Root open={open} defaultOpen={defaultOpen} onOpenChange={useCloseGuard(onOpenChange, onBeforeClose)}>
+    <DialogPrimitive.Root
+      open={open}
+      defaultOpen={defaultOpen}
+      onOpenChange={useCloseGuard(onOpenChange, onBeforeClose)}
+    >
       {trigger ? <DialogPrimitive.Trigger render={trigger as React.ReactElement} /> : null}
       <DialogPrimitive.Portal>
         <DialogPrimitive.Backdrop className={backdropCls} />
@@ -131,15 +145,17 @@ export function Drawer({
             "fixed z-50 flex flex-col bg-surface-raised shadow-overlay outline-none",
             side === "right"
               ? cn(
-                  "inset-y-0 end-0 w-full border-s border-border data-open:animate-in data-open:slide-in-from-right data-closed:animate-out data-closed:slide-out-to-right",
+                  "inset-y-0 end-0 w-full border-s border-border data-closed:animate-out data-closed:slide-out-to-right data-open:animate-in data-open:slide-in-from-right",
                   size === "sm" ? "sm:max-w-drawer-sm" : "sm:max-w-drawer-md",
                 )
-              : "inset-x-0 bottom-0 max-h-sheet rounded-t-lg border-t border-border data-open:animate-in data-open:slide-in-from-bottom data-closed:animate-out data-closed:slide-out-to-bottom",
+              : "inset-x-0 bottom-0 max-h-sheet rounded-t-lg border-t border-border data-closed:animate-out data-closed:slide-out-to-bottom data-open:animate-in data-open:slide-in-from-bottom",
             className,
           )}
         >
           <Header title={title} description={description} />
-          <div className="min-h-0 flex-1 overflow-y-auto px-card py-4 text-body text-text">{children}</div>
+          <div className="min-h-0 flex-1 overflow-y-auto px-card py-4 text-body text-text">
+            {children}
+          </div>
           {footer ? (
             <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border px-card py-3 pb-safe">
               {footer}

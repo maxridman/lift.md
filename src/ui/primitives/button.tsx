@@ -80,7 +80,13 @@ export interface IconButtonProps extends Omit<ButtonProps, "iconLeft" | "iconRig
   size?: "sm" | "md";
 }
 
-export function IconButton({ label, size = "md", variant = "ghost", children, ...props }: IconButtonProps) {
+export function IconButton({
+  label,
+  size = "md",
+  variant = "ghost",
+  children,
+  ...props
+}: IconButtonProps) {
   return (
     <Button
       aria-label={label}

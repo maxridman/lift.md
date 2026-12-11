@@ -17,12 +17,16 @@ import { decodeMessage, encodeMessage, issueToMessage, zodErrorMap } from "./zod
 
 describe("zod messages", () => {
   it("maps built-in issues to keys with values", () => {
-    expect(issueToMessage({ code: "too_small", origin: "string", minimum: 1 })).toEqual({ key: "errors.required" });
+    expect(issueToMessage({ code: "too_small", origin: "string", minimum: 1 })).toEqual({
+      key: "errors.required",
+    });
     expect(issueToMessage({ code: "too_small", origin: "string", minimum: 5 })).toEqual({
       key: "errors.tooShort",
       values: { min: 5 },
     });
-    expect(issueToMessage({ code: "too_big", origin: "string", maximum: 10 }).key).toBe("errors.tooLong");
+    expect(issueToMessage({ code: "too_big", origin: "string", maximum: 10 }).key).toBe(
+      "errors.tooLong",
+    );
     expect(issueToMessage({ code: "invalid_type", input: undefined }).key).toBe("errors.required");
     expect(issueToMessage({ code: "invalid_format", format: "email" }).key).toBe("errors.email");
     expect(issueToMessage({ code: "custom" }).key).toBe("errors.invalid");
@@ -85,7 +89,10 @@ describe("Form and FormField", () => {
     await userEvent.type(screen.getByRole("textbox", { name: /IDNO/ }), "1003600012345");
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() =>
-      expect(onSubmit).toHaveBeenCalledWith({ name: "Apa Termo", idno: "1003600012345" }, expect.anything()),
+      expect(onSubmit).toHaveBeenCalledWith(
+        { name: "Apa Termo", idno: "1003600012345" },
+        expect.anything(),
+      ),
     );
   });
 });
@@ -103,7 +110,14 @@ describe("MoneyInput", () => {
   it("reports unparseable and negative input instead of emitting", async () => {
     const onChange = vi.fn();
     const onInvalidText = vi.fn();
-    renderWithIntl(<MoneyInput aria-label="Fee" value={null} onChange={onChange} onInvalidText={onInvalidText} />);
+    renderWithIntl(
+      <MoneyInput
+        aria-label="Fee"
+        value={null}
+        onChange={onChange}
+        onInvalidText={onInvalidText}
+      />,
+    );
     const input = screen.getByRole("textbox", { name: "Fee" });
     await userEvent.type(input, "-5");
     await userEvent.tab();
@@ -196,7 +210,9 @@ describe("shouldInterceptClick", () => {
     expect(shouldInterceptClick(click(ext), window.location.origin)).toBe(false);
     const newTab = document.createElement("a");
     newTab.href = "/ro/x";
-    expect(shouldInterceptClick(click(newTab, { ctrlKey: true }), window.location.origin)).toBe(false);
+    expect(shouldInterceptClick(click(newTab, { ctrlKey: true }), window.location.origin)).toBe(
+      false,
+    );
     const same = document.createElement("a");
     same.href = window.location.pathname;
     expect(shouldInterceptClick(click(same), window.location.origin)).toBe(false);

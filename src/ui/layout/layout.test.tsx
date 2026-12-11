@@ -2,7 +2,11 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Building2, Gauge, Wallet } from "lucide-react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { navigationMockFactory, pathnameRef, routerMock } from "../../../tests/utils/navigation-mock";
+import {
+  navigationMockFactory,
+  pathnameRef,
+  routerMock,
+} from "../../../tests/utils/navigation-mock";
 import { renderWithIntl } from "../../../tests/utils/render";
 
 vi.mock("@/i18n/navigation", () => navigationMockFactory());
@@ -22,13 +26,27 @@ const nav = [
     id: "reg",
     label: "Register",
     items: [
-      { id: "clients", label: "Clients", href: "/clients", icon: Building2, permission: "register.read" as const },
+      {
+        id: "clients",
+        label: "Clients",
+        href: "/clients",
+        icon: Building2,
+        permission: "register.read" as const,
+      },
     ],
   },
   {
     id: "fin",
     label: "Finance",
-    items: [{ id: "fin", label: "Receivables", href: "/finance", icon: Wallet, permission: "billing.receivables.read" as const }],
+    items: [
+      {
+        id: "fin",
+        label: "Receivables",
+        href: "/finance",
+        icon: Wallet,
+        permission: "billing.receivables.read" as const,
+      },
+    ],
   },
 ];
 
@@ -56,7 +74,10 @@ describe("AppShell", () => {
   it("shows only permitted nav items and marks the active one", () => {
     renderShell();
     const navEl = screen.getAllByRole("navigation", { name: "Main navigation" })[0]!;
-    expect(within(navEl).getByRole("link", { name: "Clients" })).toHaveAttribute("aria-current", "page");
+    expect(within(navEl).getByRole("link", { name: "Clients" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
     expect(within(navEl).queryByText("Receivables")).not.toBeInTheDocument();
     expect(within(navEl).queryByText("Finance")).not.toBeInTheDocument();
   });
@@ -73,7 +94,10 @@ describe("AppShell", () => {
     await userEvent.keyboard("{Control>}k{/Control}");
     const box = await screen.findByRole("combobox", { name: "Search" });
     await userEvent.type(box, "cli");
-    expect(screen.getByRole("option", { name: /Clients/ })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("option", { name: /Clients/ })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
     await userEvent.keyboard("{Enter}");
     expect(routerMock.push).toHaveBeenCalledWith("/clients");
     await waitFor(() => expect(screen.queryByRole("combobox")).not.toBeInTheDocument());

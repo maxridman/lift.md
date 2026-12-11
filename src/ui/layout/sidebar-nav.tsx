@@ -55,14 +55,15 @@ function NavList({
                   className={cn(
                     "group flex h-control-md items-center gap-3 rounded-md px-3 text-nav text-text-muted outline-none",
                     "transition-colors duration-(--duration-fast) hover:bg-surface-hover hover:text-text max-xl:h-touch",
-                    active && "bg-primary-subtle text-primary hover:bg-primary-subtle hover:text-primary",
+                    active &&
+                      "bg-primary-subtle text-primary hover:bg-primary-subtle hover:text-primary",
                     collapsed && "justify-center px-0",
                   )}
                 >
                   <Glyph aria-hidden className="size-4.5 shrink-0" />
                   {collapsed ? null : <span className="min-w-0 flex-1 truncate">{item.label}</span>}
                   {!collapsed && item.badge ? (
-                    <span className="numeric rounded-full bg-surface-muted px-1.5 text-secondary text-text-muted">
+                    <span className="rounded-full bg-surface-muted px-1.5 text-secondary text-text-muted numeric">
                       {item.badge}
                     </span>
                   ) : null}
@@ -87,7 +88,13 @@ function NavList({
   );
 }
 
-export function SidebarNav({ groups, collapsed, onCollapsedChange, mobileOpen, onMobileOpenChange }: SidebarNavProps) {
+export function SidebarNav({
+  groups,
+  collapsed,
+  onCollapsedChange,
+  mobileOpen,
+  onMobileOpenChange,
+}: SidebarNavProps) {
   const t = useTranslations("shell");
   return (
     <>
@@ -100,7 +107,12 @@ export function SidebarNav({ groups, collapsed, onCollapsedChange, mobileOpen, o
           collapsed ? "w-sidebar-collapsed" : "w-sidebar",
         )}
       >
-        <div className={cn("flex h-topbar shrink-0 items-center px-4", collapsed ? "justify-center" : "justify-between")}>
+        <div
+          className={cn(
+            "flex h-topbar shrink-0 items-center px-4",
+            collapsed ? "justify-center" : "justify-between",
+          )}
+        >
           <Link href="/" aria-label={t("home")} className="rounded-md">
             <BrandLogo variant={collapsed ? "mark" : "full"} />
           </Link>
@@ -108,7 +120,12 @@ export function SidebarNav({ groups, collapsed, onCollapsedChange, mobileOpen, o
         <nav aria-label={t("mainNav")} className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
           <NavList groups={groups} collapsed={collapsed} />
         </nav>
-        <div className={cn("flex shrink-0 border-t border-border p-3", collapsed ? "justify-center" : "justify-end")}>
+        <div
+          className={cn(
+            "flex shrink-0 border-t border-border p-3",
+            collapsed ? "justify-center" : "justify-end",
+          )}
+        >
           <IconButton
             label={collapsed ? t("expandSidebar") : t("collapseSidebar")}
             aria-expanded={!collapsed}
@@ -121,17 +138,21 @@ export function SidebarNav({ groups, collapsed, onCollapsedChange, mobileOpen, o
 
       <DialogPrimitive.Root open={mobileOpen} onOpenChange={onMobileOpenChange}>
         <DialogPrimitive.Portal>
-          <DialogPrimitive.Backdrop className="fixed inset-0 z-40 bg-overlay xl:hidden data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0" />
+          <DialogPrimitive.Backdrop className="fixed inset-0 z-40 bg-overlay data-closed:animate-out data-closed:fade-out-0 data-open:animate-in data-open:fade-in-0 xl:hidden" />
           <DialogPrimitive.Popup
             data-slot="sidebar-overlay"
-            className="fixed inset-y-0 start-0 z-50 flex w-sidebar max-w-full flex-col bg-surface shadow-overlay outline-none xl:hidden data-open:animate-in data-open:slide-in-from-left data-closed:animate-out data-closed:slide-out-to-left"
+            className="fixed inset-y-0 start-0 z-50 flex w-sidebar max-w-full flex-col bg-surface shadow-overlay outline-none data-closed:animate-out data-closed:slide-out-to-left data-open:animate-in data-open:slide-in-from-left xl:hidden"
           >
             <DialogPrimitive.Title className="sr-only">{t("mainNav")}</DialogPrimitive.Title>
             <div className="flex h-topbar shrink-0 items-center px-4">
               <BrandLogo />
             </div>
             <nav aria-label={t("mainNav")} className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
-              <NavList groups={groups} collapsed={false} onNavigate={() => onMobileOpenChange(false)} />
+              <NavList
+                groups={groups}
+                collapsed={false}
+                onNavigate={() => onMobileOpenChange(false)}
+              />
             </nav>
           </DialogPrimitive.Popup>
         </DialogPrimitive.Portal>

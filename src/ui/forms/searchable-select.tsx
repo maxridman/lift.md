@@ -26,7 +26,16 @@ export interface SearchableSelectProps {
   "aria-label"?: string;
 }
 
-export function SearchableSelect({ options, value, onChange, placeholder, invalid, disabled, id, ...aria }: SearchableSelectProps) {
+export function SearchableSelect({
+  options,
+  value,
+  onChange,
+  placeholder,
+  invalid,
+  disabled,
+  id,
+  ...aria
+}: SearchableSelectProps) {
   const t = useTranslations("shell.search");
   const selected = options.find((o) => o.value === value) ?? null;
   return (

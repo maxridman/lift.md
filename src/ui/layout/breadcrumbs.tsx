@@ -23,11 +23,16 @@ export function Breadcrumbs({ items }: { items: readonly BreadcrumbItem[] }) {
                   {it.label}
                 </Link>
               ) : (
-                <span aria-current={last ? "page" : undefined} className={last ? "text-text" : undefined}>
+                <span
+                  aria-current={last ? "page" : undefined}
+                  className={last ? "text-text" : undefined}
+                >
                   {it.label}
                 </span>
               )}
-              {last ? null : <ChevronRight aria-hidden="true" className="size-3.5 text-text-subtle" />}
+              {last ? null : (
+                <ChevronRight aria-hidden="true" className="size-3.5 text-text-subtle" />
+              )}
             </li>
           );
         })}

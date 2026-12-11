@@ -74,7 +74,11 @@ export function ConfirmDialog({
           <Button variant="secondary" onClick={() => close(false)} disabled={busy}>
             {t("cancel")}
           </Button>
-          <Button variant={tone === "danger" ? "danger" : "primary"} loading={busy} onClick={confirm}>
+          <Button
+            variant={tone === "danger" ? "danger" : "primary"}
+            loading={busy}
+            onClick={confirm}
+          >
             {confirmLabel}
           </Button>
         </>

@@ -12,8 +12,10 @@ export interface RadioOption<V extends string = string> {
   disabled?: boolean;
 }
 
-export interface RadioGroupProps<V extends string = string>
-  extends Omit<RadioGroupPrimitive.Props, "value" | "defaultValue" | "onValueChange"> {
+export interface RadioGroupProps<V extends string = string> extends Omit<
+  RadioGroupPrimitive.Props,
+  "value" | "defaultValue" | "onValueChange"
+> {
   options: readonly RadioOption<V>[];
   value?: V;
   defaultValue?: V;
@@ -32,7 +34,11 @@ export function RadioGroup<V extends string = string>({
   return (
     <RadioGroupPrimitive
       data-slot="radio-group"
-      className={cn("flex gap-3", orientation === "vertical" ? "flex-col" : "flex-row flex-wrap", className)}
+      className={cn(
+        "flex gap-3",
+        orientation === "vertical" ? "flex-col" : "flex-row flex-wrap",
+        className,
+      )}
       onValueChange={(v) => onValueChange?.(v as V)}
       {...props}
     >
@@ -55,7 +61,9 @@ export function RadioGroup<V extends string = string>({
               <label htmlFor={id} className="text-body text-text select-none">
                 {o.label}
               </label>
-              {o.description ? <p className="text-secondary text-text-muted">{o.description}</p> : null}
+              {o.description ? (
+                <p className="text-secondary text-text-muted">{o.description}</p>
+              ) : null}
             </div>
           </div>
         );
