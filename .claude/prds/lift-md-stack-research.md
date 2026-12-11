@@ -10,7 +10,7 @@
 2. **Recommended stack:** TypeScript modular monolith. Next.js 16 + PostgreSQL + Drizzle ORM + Better Auth + shadcn/ui, background jobs in pg-boss, Telegram bot in grammY, one Docker Compose deployment.
 3. **Biggest finding:** e-Factura (SFS) has a **SOAP API** that accepts invoice XML. The platform can push all 214 monthly invoices as drafts, and the accountant only signs them in the e-Factura web interface. This removes most of the 3-day re-typing, without moving invoicing out of e-Factura (consistent with Max's decision). B2B e-invoicing has been **mandatory since 1 Oct 2026**, so this channel is stable and required anyway.
 4. **MSign is not needed for the MVP.** Signing stays in e-Factura's own UI. MSign integration is SOAP with STISC certificates and IP whitelisting via the e-Government Agency; eligibility for private companies is unconfirmed.
-5. **FinComBank has no public API.** Plan for statement file import (CSV/XLS/MT940, whatever their business internet banking exports) and ask the bank about host-to-host integration.
+5. **FinComBank has a PSD2 (Berlin Group) API, but for licensed third parties and retail accounts.** It is published through Salt Edge Priora (`fincombank_retail`, live since Sept 2025) and offers accounts, balances, transactions and payments. Calling it requires a TPP signing certificate and authorisation under BNM's Open Banking rules, which lift.md as a company most likely doesn't have, and no business-account variant is listed. Plan: start with statement file import, and in parallel ask FinComBank / Salt Edge whether business accounts are covered and whether a licensed aggregator can connect lift.md's own account.
 6. **Speech-to-text:** start with ElevenLabs Scribe (best measured accuracy on Russian voice memos; supports Romanian), keep the provider behind an interface, and test with real technician voice notes before committing.
 
 ## 1. Need analysis
@@ -93,9 +93,16 @@ Versions checked on npm 2026-12-11.
 - Not needed for invoices (signed inside e-Factura). Keep for milestone 8 (contracts, statements) if wanted.
 
 ### FinComBank
-- No public API, developer portal or open-banking endpoints found (Open Banking Tracker lists FinComBank with no API; no PSD2-style API mandate in force in Moldova that we found).
-- Other Moldovan banks (e.g. maib) run an "accounting system integration" questionnaire for business internet banking, so host-to-host or 1C exchange formats may exist on request.
-- **Plan:** milestone 3 starts with statement file import (whatever FinComBank's business internet banking exports: likely XLS/CSV or a 1C exchange file), matching on IDNO, IBAN, amount and invoice number in the payment purpose. Ask FinComBank about API/host-to-host in parallel.
+- **A PSD2 API exists** (link from Max): [Salt Edge Priora, FinComBank Retail](https://priora.saltedge.com/docs/berlingroup/fincombank_retail). Berlin Group NextGenPSD2 v1.3.6, provider code `fincombank_retail`, production live since 09 Sept 2025, sandbox since April 2024.
+  - **AIS:** consents (create/status/delete), accounts, account details, balances, transactions. **PIS:** payment initiation and status. No confirmation-of-funds endpoint listed.
+  - Consent uses redirect SCA (the account holder approves in FinComBank's own app). Consent expiry and rate limits exist (`ConsentExpired`, HTTP 429) but durations aren't stated.
+- **Who can call it:** this is the regulated third-party (TPP) interface required by BNM's national Open Banking standard (in force 2026, PSD2-aligned, mandatory for Moldova's 15 licensed payment providers). Requests must be signed with a TPP certificate (`TPP-Signature-Certificate`, role checks), and access is for "authorised third parties" under Salt Edge's TPP terms. **lift.md, as an ordinary company, most likely can't call it directly** without becoming an authorised AISP.
+- **Retail only, as published.** The page is `fincombank_retail`; no corporate/business provider is listed. Business accounts may not be reachable through it yet. Unconfirmed.
+- **Paths for lift.md:**
+  1. **Licensed aggregator**: a provider authorised in Moldova (possibly Salt Edge's own account-information service) connects to `fincombank_retail` on lift.md's behalf. Needs: business accounts covered, aggregator licensed for Moldova, price.
+  2. **Direct host-to-host / corporate API** from FinComBank under a bilateral agreement (other Moldovan banks such as maib offer accounting-system integration on request).
+  3. **Statement file import** (XLS/CSV or 1C exchange file from business internet banking). Works on day one with no agreements.
+- **Recommendation:** build milestone 3 on statement file import behind a `BankFeed` adapter, so an API feed can replace it later without touching the matching logic. Matching uses IDNO, IBAN, amount and invoice number in the payment purpose. Questions to send now: to **FinComBank**, "Is the PSD2 API available for legal-entity accounts, and do you offer a corporate/host-to-host API?"; to **compliance@saltedge.com**, "Can a licensed aggregator connect a Moldovan company's own FinComBank business account, and at what cost?"
 
 ### 1C
 - Many Moldovan 1C configurations already exchange data with e-Factura. If accounting keeps 1C, export invoices and payments from the platform in a 1C-importable format later rather than syncing live.
@@ -116,7 +123,7 @@ Django is a sound choice if the developers are Python-first or want an admin UI 
 
 1. Max confirms the stack (TypeScript vs Django) and the MVP slice.
 2. The accountant creates an e-Factura **API user**; get the XSD and test a draft upload before planning milestone 2.
-3. Ask FinComBank about API/host-to-host availability and for a sample statement export file.
+3. Ask FinComBank whether its PSD2 API covers business accounts, about a corporate/host-to-host API, and for a sample statement export; ask Salt Edge about aggregator access.
 4. Collect 30–50 real technician voice notes (RO + RU) for an STT bake-off before milestone 5.
 5. Gather existing client/elevator data in any form for the import plan.
 
@@ -127,6 +134,7 @@ Django is a sound choice if the developers are Python-first or want an admin UI 
 - Lole Works, [e-Factura în Moldova](https://loleworks.com/blog/e-factura-moldova-sfs)
 - [navicom-solutions/efactura-gateway](https://github.com/navicom-solutions/efactura-gateway)
 - e-Gov Moldova, [MSign integration development](https://egov-moldova.github.io/egov4dev/guides/msign/integration-development)
+- [Salt Edge Priora, FinComBank Retail PSD2 API](https://priora.saltedge.com/docs/berlingroup/fincombank_retail); [BNM, national Open Banking standard in force](https://bnm.md/ro/print/content/bnm-face-un-nou-pas-dezvoltarea-platilor-digitale-intrat-vigoare-standardul-national-pentru); [Comertbank PSD2 note](https://comertbank.md/en/about/?id=26)
 - [Open Banking Tracker, Moldova](https://openbankingtracker.com/country/moldova); [maib accounting integration questionnaire](https://www.maib.md/en/chestionar-privind-integrarea-sistemului-de-contabilitate-in-platforma-de-internet-banking-maib-business)
 - [Smolevich/stt-benchmarks](https://github.com/Smolevich/stt-benchmarks) (RU voice memos); [ElevenLabs Romanian STT](https://elevenlabs.io/speech-to-text/romanian)
 - [Better Auth organization plugin](https://better-auth.com/docs/plugins/organization.md)
