@@ -532,9 +532,9 @@ Golden, property and reproducibility tests for the engine are specified in [TEST
 
 ## 6. Elevator QR codes (MVP)
 
-Added at Max's request on 2026-12-11. Items marked *(guess)* need Max's confirmation.
+Added at Max's request on 2026-12-11; the details below were approved by Max on 2026-12-11 ([ADR-018](DECISIONS.md#adr-018)). Items still marked *(guess)* need Max's confirmation.
 
-**What the sticker holds.** A URL `https://ops.lift.md/e/{token}`, where `token` is 16 base32 characters (80 random bits) from `register.elevator_qr_tag`. The token is not the elevator's id or internal code, so stickers can't be guessed or enumerated, and a damaged or copied sticker is replaced by rotating the tag without touching the elevator record. The sticker also prints the internal code (`L-000123`), the address and lift.md's service phone number in plain text, so it is useful even without a scan. Stickers are weatherproof labels placed in the cabin or machine room *(guess)*.
+**What the sticker holds.** A URL `https://ops.lift.md/e/{token}`, where `token` is 16 base32 characters (80 random bits) from `register.elevator_qr_tag`. The token is not the elevator's id or internal code, so stickers can't be guessed or enumerated, and a damaged or copied sticker is replaced by rotating the tag without touching the elevator record. The sticker also prints the internal code (`L-000123`), the address and lift.md's service phone number in plain text, so it is useful even without a scan. Stickers are weatherproof labels placed in the cabin or machine room.
 
 **Scan flow.**
 
@@ -562,7 +562,7 @@ sequenceDiagram
 
 **Milestones.** M1: sticker issuing and printing, `/e/{token}`, scan log, and a mobile elevator page with register data (building, contract, status). M2: history, visits, uploads, "stopped" / "back in service" and part requests from the page.
 
-**Who can scan.** Only staff with a platform account. An unauthenticated scan lands on the login page, which shows lift.md's phone number and nothing about the elevator *(guess: clients and building managers get no view in the MVP; a read-only client view would be a later, separately authorized feature)*. Field technicians and installers become platform users with the `technician` or `installation` role from M1 *(guess; login identifier and headcount OQ-25)*. Session lengths per role are defined in [SECURITY.md](SECURITY.md) section 1.
+**Who can scan.** Only staff with a platform account. An unauthenticated scan lands on the login page, which shows lift.md's phone number and nothing about the elevator (clients and building managers get no view in the MVP; a read-only client view would be a later, separately authorized feature). Field technicians and installers become platform users with the `technician` or `installation` role from M1 (login identifier and headcount: OQ-25). Session lengths per role are defined in [SECURITY.md](SECURITY.md) section 1.
 
 **What the elevator page offers** (each control shown only if `can()` allows it; opening the page needs `register.read`, the history needs `servicing.read`):
 

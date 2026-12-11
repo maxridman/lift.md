@@ -31,6 +31,7 @@ Status values: `not started`, `planning`, `in progress`, `in review`, `done`, `b
 - 2026-12-11: Documentation split into dedicated files and ECC structure set up (ADR-020); reviewed by the ECC architect and database-reviewer agents and corrected (ADR-021 to ADR-025, OQ-25 to OQ-27); pending approval.
 - 2026-12-11: Max's final development instructions applied: M0 Foundation and UI before business modules (ADR-027), English UI (ADR-026), provider-neutral deployment (ADR-028), libraries around TailAdmin (ADR-029), dev-only `/ui-preview` (ADR-030); new docs UI-COMPONENTS, FRONTEND-ARCHITECTURE and DEPLOYMENT.
 - 2026-12-11: Max approved M0 and answered OQ-28 to OQ-31: Recharts (ADR-029), branding with accent `#0466C8` and a temporary text logo (ADR-031), dnd-kit (ADR-032), hosting chosen before the M2 parallel run (ADR-033).
+- 2026-12-11: Max approved the idle-fee default (pro-rata by calendar day, Head of Servicing confirms; ADR-006) and the QR details (ADR-018).
 
 ## Next tasks
 
@@ -55,7 +56,6 @@ The per-milestone list is in [ROADMAP.md, blocking questions](ROADMAP.md#blockin
 ## Known issues
 
 - PRD success-metric targets are still TBD (OQ-23).
-- QR design choices are unconfirmed guesses (OQ-18), including the 30-day session for field roles in [SECURITY.md](SECURITY.md) section 1.
 - The 80% coverage gates for `src/platform/` and module services were added in this doc set and need Max's agreement.
 - The architecture pushes e-Factura drafts over SOAP, while the PRD says statements are prepared for entry in fisc.md; Max to confirm (OQ-01).
 - ExcelJS has had no release since Dec 2024; it sits behind a `SpreadsheetReader` interface.

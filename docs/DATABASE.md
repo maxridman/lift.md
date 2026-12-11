@@ -325,7 +325,7 @@ CREATE TABLE servicing.qr_scan (
   qr_tag_id     uuid NOT NULL REFERENCES register.elevator_qr_tag(id),
   user_id       uuid NOT NULL,
   scanned_at    timestamptz NOT NULL DEFAULT now(),
-  geo           point,                               -- only if the user allowed location; off by default (guess)
+  geo           point,                               -- location collection is off (ADR-018); column kept for a later opt-in
   user_agent    text
 );
 CREATE INDEX qr_scan_elevator_idx ON servicing.qr_scan (elevator_id, scanned_at DESC);

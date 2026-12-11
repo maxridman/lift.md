@@ -13,7 +13,7 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 | [003](#adr-003) | Money as `bigint` bani, rates in basis points, per-line rounding | Proposed |
 | [004](#adr-004) | VAT treatment as dated data keyed by building type and line kind | Proposed |
 | [005](#adr-005) | Pure, versioned billing engine; immutable statement versions | Proposed |
-| [006](#adr-006) | Idle-fee policy per contract, default pro-rata by calendar day | Pending (OQ-02) |
+| [006](#adr-006) | Idle-fee policy per contract, default pro-rata by calendar day | Accepted (Max, 2026-12-11; was OQ-02) |
 | [007](#adr-007) | Payments allocated to the logical statement; payment status separate from fiscal status | Proposed |
 | [008](#adr-008) | Transactional outbox relayed into pg-boss; no Redis or broker | Proposed |
 | [009](#adr-009) | e-Factura via SOAP as unsigned drafts; reconcile before retry | Proposed (details OQ-01, OQ-04) |
@@ -25,7 +25,7 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 | [015](#adr-015) | Telegram intake via webhook + inbox; STT and LLM behind ports; human confirmation | Proposed (M5) |
 | [016](#adr-016) | RSC for reads, server actions for mutations, `/api/v1` for paging/files/webhooks; RFC 9457 errors | Proposed |
 | [017](#adr-017) | Fees and part prices stored net of VAT | Pending (OQ-03) |
-| [018](#adr-018) | Per-elevator QR stickers with opaque rotatable tokens; staff login required | In MVP scope (Max, 2026-12-11); details Pending (OQ-18) |
+| [018](#adr-018) | Per-elevator QR stickers with opaque rotatable tokens; staff login required | Accepted (Max, 2026-12-11; details were OQ-18) |
 | [019](#adr-019) | UI component base: TailAdmin free (MIT) | Accepted (Max, 2026-12-11) |
 | [020](#adr-020) | Documentation roles and ECC working-file layout | Proposed |
 | [021](#adr-021) | Money is `bigint` in TypeScript; `number` only at the JSON edge | Proposed |
@@ -72,7 +72,7 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 
 ### ADR-006
 **Idle-fee policy per contract.** Enum `pro_rata_calendar_days` (default), `fixed_per_idle_day`, `waive_if_idle_at_least`, `no_adjustment`. The idle adjustment is folded into the fee line (no negative lines); the breakdown is printed on the PDF.
-- **Pending:** the default rule and who approves an idle period that affects the fee (OQ-02). The design supports all four, so the answer changes data, not structure.
+- **Accepted by Max on 2026-12-11 (was OQ-02):** the default is `pro_rata_calendar_days`, configurable per contract; the Head of Servicing confirms idle periods before they affect a fee, and accounting sees the adjustment in the billing review.
 
 ### ADR-007
 **Payments against the logical statement.** Allocations point to `billing.statement`, not a version, so corrections don't orphan payments. Payment status (`unpaid`, `partial`, `paid`, derived `overdue`) is separate from the fiscal lifecycle.
@@ -122,6 +122,7 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 
 ### ADR-018
 **QR stickers.** URL `https://ops.lift.md/e/{token}` with an 80-bit opaque token per elevator, rotatable; a scan needs a staff session; records from a scan pass the same confirmation steps as office entries; uploads go straight to object storage with presigned URLs. Design: [ARCHITECTURE.md](ARCHITECTURE.md) section 6.
+- **Details accepted by Max on 2026-12-11 (was OQ-18):** staff-only scanning (an unauthenticated scan sees only lift.md's phone number); technicians and installers get accounts from M1, with a 30-day sliding session for field roles; uploads capped at 20 MB for photos and PDFs and 200 MB for video; the scan log is on and location is off; stickers go in the cabin or machine room. Sticker material and who prints them are settled at print time; the login identifier for field staff stays OQ-25.
 
 ### ADR-019
 **UI component base: TailAdmin free (MIT). Accepted by Max on 2026-12-11 (was OQ-19).** Both options considered sit on the same base (Tailwind CSS 4, TanStack Table v9, react-hook-form + Zod, next-intl), so the rest of the architecture does not change.
@@ -204,12 +205,11 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 
 ## Open decisions
 
-OQ-01 to OQ-18 keep the numbers of the architecture's original open-question list; OQ-19 onward are new; answered questions move into their ADR (OQ-19 is now ADR-019, OQ-09 is ADR-026, OQ-27 is ADR-028). **Blocks** says which milestone can't finish without an answer. Each default lets work start; changing it later changes data, not structure.
+OQ-01 to OQ-18 keep the numbers of the architecture's original open-question list; OQ-19 onward are new; answered questions move into their ADR (OQ-19 is now ADR-019, OQ-09 is ADR-026, OQ-27 is ADR-028, OQ-02 is ADR-006, OQ-18 is ADR-018). **Blocks** says which milestone can't finish without an answer. Each default lets work start; changing it later changes data, not structure.
 
 | # | Question | Blocks | Default until answered | Owner |
 |---|---|---|---|---|
 | OQ-01 | Is "fisc.md" the SFS e-Factura system, a portal on top of it, or a separate private service? And does Max want the platform to **push drafts** to e-Factura (architecture) or only prepare data for manual entry (PRD wording)? | M2 upload | Assume SFS e-Factura; XLSX export fallback | Accountant |
-| OQ-02 | **Idle-fee rule** (pro-rata by day, fixed reduction, waived) and who approves an idle period that changes the fee | M2 | `pro_rata_calendar_days`; Head of Servicing confirms; accounting sees it in review | Max + accounting |
 | OQ-03 | Are fees net or VAT-inclusive? Are spare parts in residential buildings VAT-exempt? Which XSD VAT codes for exempt lines? | M2 | Net fees; accountant enters spare-part VAT rules before first run | Accountant |
 | OQ-04 | e-Factura details: test environment, who assigns series/number, correction procedure, supplier-reference field, rate limits, VAT rounding rule | M2 | Build to XSD; spike with a real API user before M2 | Developer + accountant |
 | OQ-05 | FinComBank access for business accounts, TPP certificate, aggregator licensing and cost | M3 API adapter only | Statement file import; request sample exports now | Max |
@@ -224,7 +224,6 @@ OQ-01 to OQ-18 keep the numbers of the architecture's original open-question lis
 | OQ-15 | STT quality for RO/RU technical speech | M5 | Bake-off on 30 to 50 real voice notes | Developer + servicing |
 | OQ-16 | Must project management (M4) ship with billing because of the current project load? | Sequencing | Billing loop first, per PRD | Max |
 | OQ-17 | Adoption: will management require "not in the platform, not billed"? | M2 success metric | Management policy | Max |
-| OQ-18 | QR details: staff-only scanning? technician accounts from M1? upload limits (20 MB photo, 200 MB video)? scan log on, location off? sticker placement, material, and who prints them? | M1/M2 | Guesses in [ARCHITECTURE.md](ARCHITECTURE.md) section 6 | Max + Head of Servicing |
 | OQ-20 | Email provider for invitations, password resets and notifications. Mail is needed in M1 for user invites, not only in M8. Which domain sends? | M1 | Any SMTP provider (region per OQ-10); Mailpit locally | Max |
 | OQ-21 | Hosting provider, production domain (the docs assume `ops.lift.md` and `files.ops.lift.md`), and who holds the accounts (VPS, GHCR, Sentry, backups) | M1 sticker printing (the printed URL can't change); Phase 5 | Domain `ops.lift.md`; provider chosen in Phase 5 (ADR-028) | Max |
 | OQ-22 | Current statement-of-works layout and numbering: a sample PDF, and must numbering continue an existing series? | M2 PDF | New yearly series `SW-YYYY-NNNNN` | Accountant |
