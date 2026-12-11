@@ -20,11 +20,13 @@ All tokens are CSS custom properties defined once in `src/ui/theme/tokens.css` (
 
 ### 2.1 Colour
 
-The neutral palette is Tailwind's `gray`, as in TailAdmin. `primary` stays TailAdmin's brand blue until lift.md's brand colour is known ([OQ-30](DECISIONS.md#open-decisions)); swapping it is a one-line token change.
+A premium neutral palette (Tailwind's `gray` as reference) with one brand accent, **`#0466C8`** ([ADR-031](DECISIONS.md#adr-031)). Brand values live only in `src/ui/theme/brand.css` (`--brand-*`); `primary` tokens point at them, so the final branding replaces one file. Contrast (checked 2026-12-11): `#0466C8` on white 5.6:1, white on `#0466C8` 5.6:1; on dark backgrounds the lighter `#4D9BE6` is used for text and focus (6.9:1 on gray-950).
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| `primary` / `primary-hover` / `primary-subtle` | brand-500 `#465FFF` / brand-600 / brand-50 | brand-400 / brand-300 / brand-500 at 15% | primary buttons, links, focus ring, selected nav item |
+| `primary` (text, links, focus ring, selected nav item) | `#0466C8` | `#4D9BE6` | accent on neutral surfaces |
+| `primary-solid` / `primary-solid-hover` / `on-primary` | `#0466C8` / `#0353A4` / white | `#0466C8` / `#3B8FE0` / white | primary button fill and its text |
+| `primary-subtle` | `#0466C8` at 8% | `#4D9BE6` at 15% | selected rows, active filter chips |
 | `secondary` | gray-900 | gray-100 | secondary emphasis (secondary buttons use `surface` + `border`) |
 | `bg` | gray-50 | gray-950 | app background behind content |
 | `surface` / `surface-raised` / `surface-muted` | white / white / gray-50 | gray-900 / gray-800 / gray-800 at 50% | cards, tables / menus, dialogs / table stripes, hover |
@@ -140,7 +142,7 @@ TailAdmin free for Next.js v2.5.2 (MIT) runs Next.js 16, React 19, Tailwind 4, `
 
 1. **Copy** its `components/ui/*` primitives, layout (sidebar, header, backdrop), theme and sidebar contexts, `hooks/use-mobile.ts`, form elements, table, modal, dropdown, alert, badge, avatar, pagination, the flatpickr date picker and `utils/cn` into `src/ui/`. Keep the MIT notice in `src/ui/LICENSE-tailadmin`; the copied version and each file's origin are recorded in [UI-COMPONENTS.md](UI-COMPONENTS.md) and the Phase 1 spike ADR.
 2. **Restyle** through tokens (section 2): map its colours, radii and font to the semantic tokens; replace Outfit with Inter Variable; replace its SVG icons (and the `@svgr/webpack` loader) with Lucide; replace its theme context with `next-themes` ([ADR-029](DECISIONS.md#adr-029)).
-3. **Remove** demo dashboards and pages (ecommerce, chat, email, support, maps, carousels, alternative layouts), sample data, images, its sample locales (en, ar, es, de; our messages replace them), RTL support, and the dependencies only they use (`jsvectormap`, `swiper`, `simplebar-react`, `react-resizable-panels`, `@fullcalendar/*` until a calendar workflow needs it, `react-dnd` per [OQ-28](DECISIONS.md#open-decisions), and ApexCharts unless Max confirms its licence fits ([OQ-31](DECISIONS.md#open-decisions)); `react-dropzone` and `input-otp` return with uploads and 2FA).
+3. **Remove** demo dashboards and pages (ecommerce, chat, email, support, maps, carousels, alternative layouts), sample data, images, its sample locales (en, ar, es, de; our messages replace them), RTL support, and the dependencies only they use (`jsvectormap`, `swiper`, `simplebar-react`, `react-resizable-panels`, `@fullcalendar/*` until a calendar workflow needs it, `react-dnd` (replaced by dnd-kit, [ADR-032](DECISIONS.md#adr-032)), and ApexCharts (replaced by Recharts, [ADR-029](DECISIONS.md#adr-029)); `react-dropzone` and `input-otp` return with uploads and 2FA).
 4. **Keep compatible with TailAdmin Pro:** don't rename its primitive props or `cva` variant names, keep its file layout under `src/ui/primitives/` and keep our additions in separate files, so a Pro component can be dropped in and restyled through the same tokens.
 5. **Build** the lift.md components ([UI-COMPONENTS.md](UI-COMPONENTS.md)) by composing the copied primitives. No other UI framework is added without Max's approval.
 6. Later template releases are reviewed by hand; there is no automatic upgrade path.

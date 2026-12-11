@@ -9,6 +9,7 @@ Each layer may import only from the layers listed for it; `eslint-plugin-boundar
 | Layer | Path | Contains | May import |
 |---|---|---|---|
 | UI primitives | `src/ui/primitives/` | restyled TailAdmin primitives, `Icon` | `src/ui/theme` |
+| Brand | `src/ui/brand/`, `src/ui/theme/brand.css` | `BrandLogo`, favicon, app name, accent scale; the only place identity is defined ([ADR-031](DECISIONS.md#adr-031)) | `src/ui/theme` |
 | Charts | `src/ui/charts/` | `Chart` wrapper; only `adapter.tsx` imports the chart library | primitives, `src/ui/theme` |
 | Layouts | `src/ui/layout/` | `AppShell`, `SidebarNav`, `TopBar`, `PageHeader`, `MobileNav`, `FieldLayout` | primitives |
 | Shared business components | `src/ui/data/`, `src/ui/forms/`, `src/ui/patterns/` | `DataTable`, `FilterBar`, `MoneyText`, `MoneyInput`, `StatusBadge`, `ListPage`, `EditDrawer`, ... | primitives, charts, layouts, `platform/money` and `platform/dates` (pure helpers only) |

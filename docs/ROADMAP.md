@@ -12,7 +12,7 @@ Max's five phases (2026-12-11), mapped to milestones. M1 to M8 keep the PRD's nu
 | 2. UI foundation | M0 | Tokens and typography, app shell, primitives, DataTable and CRUD patterns, i18n (ro, ru, en), `/ui-preview` | every component in `/ui-preview`, all tests green |
 | 3. Visual approval | M0 | Nine representative screens with realistic mock data, responsive and in both themes | **Max approves the UI in writing** |
 | 4. Business modules | M1 to M8 | PRD outcomes, one milestone at a time, each with its own approved plan | per milestone below |
-| 5. Infrastructure and production | Phase 5 track | Hosting chosen and approved, staging and production, deploys, backups, monitoring | ready before the M2 parallel run (OQ-29) |
+| 5. Infrastructure and production | Phase 5 track | Hosting chosen and approved, staging and production, deploys, backups, monitoring | ready before the M2 parallel run ([ADR-033](DECISIONS.md#adr-033)) |
 
 Within Phase 4 the PRD's release grouping still holds:
 
@@ -45,12 +45,12 @@ flowchart LR
 
 | Milestone | Must be answered before it can finish | Can start without an answer? |
 |---|---|---|
-| M0 | OQ-31 chart library (Phase 3 charts), OQ-30 logo and brand colour (Phase 3 sign-off) | Yes: Phases 1 and 2 need neither |
+| M0 | none (final logo comes later and replaces the text logo, [ADR-031](DECISIONS.md#adr-031)) | Yes |
 | M1 | OQ-25 field staff accounts, OQ-20 email provider, OQ-21 domain (before printing stickers), OQ-07 data source (before the real import), OQ-13 storage release | Yes: identity core and register services don't depend on them |
-| M2 | OQ-02 idle-fee rule, OQ-03 VAT basis and codes, OQ-01 and OQ-04 e-Factura, OQ-11 mixed-use buildings, OQ-12 statement granularity, OQ-18 QR field details, OQ-22 statement layout and numbering, OQ-23 targets, OQ-17 adoption policy, OQ-29 Phase 5 timing | Engine and servicing records yes; e-Factura no |
+| M2 | OQ-02 idle-fee rule, OQ-03 VAT basis and codes, OQ-01 and OQ-04 e-Factura, OQ-11 mixed-use buildings, OQ-12 statement granularity, OQ-18 QR field details, OQ-22 statement layout and numbering, OQ-23 targets, OQ-17 adoption policy | Engine and servicing records yes; e-Factura no |
 | Phase 5 | OQ-10 data residency (decides the hosting location), OQ-21 accounts and domain, OQ-24 who approves production deploys | Requirements and cost estimate yes; buying nothing |
 | M3 | OQ-05 only for the optional bank API adapter | Yes (file import) |
-| M4 | OQ-16 sequencing, OQ-26 technician scope, OQ-28 drag-and-drop library | Yes |
+| M4 | OQ-16 sequencing, OQ-26 technician scope | Yes |
 | M5 | OQ-15 speech-to-text bake-off | After the bake-off |
 | M7 | OQ-08 legislation tracking | Yes |
 | M8 | OQ-06 1C and salaries, OQ-14 MSign | No |
@@ -92,7 +92,7 @@ flowchart LR
 
 ### Phase 3: Visual approval
 
-**Scope:** charts behind the `Chart` wrapper (library per OQ-31); hand-written deterministic mock data with an in-memory data source; nine screens built only from shared components: operations dashboard, elevator registry, elevator detail, client registry, client detail, service management (with quick edit in a drawer), financial overview, create and edit forms for clients and elevators, and the mobile technician elevator card; DataTable column resizing and reordering stay deferred until a module needs them (UI-COMPONENTS section 4.1).
+**Scope:** charts behind the `Chart` wrapper (Recharts); hand-written deterministic mock data with an in-memory data source; nine screens built only from shared components: operations dashboard, elevator registry, elevator detail, client registry, client detail, service management (with quick edit in a drawer), financial overview, create and edit forms for clients and elevators, and the mobile technician elevator card; DataTable column resizing and reordering stay deferred until a module needs them (UI-COMPONENTS section 4.1).
 
 **Deliverables:** the screens under `/ui-preview/screens/*`; 36 visual baselines (9 screens × light and dark × desktop and phone); a screenshot gallery in project files; a live walkthrough of the preview build (a hosted preview only once Phase 5 has staging).
 
@@ -141,7 +141,7 @@ flowchart LR
 
 **Scope:** servicing (idle periods, spare parts, service log, elevator history, QR-page actions and uploads); billing (VAT rules, engine, periods, statements, versions and corrections, e-Factura adapter and export fallback, payments, receivables, overdue scan); documents (statement PDFs, media processing); notifications (in-app and email for billing events).
 
-**Depends on:** M1; Phase 5 must deliver production before the parallel run (OQ-29). Blocking questions: see the table above. An e-Factura API spike with a real API user comes before the e-Factura part of the build.
+**Depends on:** M1; Phase 5 must deliver staging and production before the parallel run ([ADR-033](DECISIONS.md#adr-033)). Blocking questions: see the table above. An e-Factura API spike with a real API user comes before the e-Factura part of the build.
 
 **Deliverables:** idle-period and spare-part screens (office and QR page); service log with photo and video uploads; billing engine with golden and property tests; billing period page with checklist, generation, review diff and bulk approval; statement PDF templates (ro, ru); e-Factura adapter with XSD validation, reconcile-before-retry and XLSX/XML export fallback; payments and receivables screens; month close, reopen and correction flow; the `billing` schema and the rest of `servicing` ([DATABASE.md](DATABASE.md) sections 4 and 5).
 
@@ -255,7 +255,7 @@ flowchart LR
 
 **Scope:** the data-residency check (OQ-10); hosting provider, location, server size and deployment platform (plain Compose over SSH or Coolify) chosen against [DEPLOYMENT.md](DEPLOYMENT.md#10-hosting-selection-phase-5) and recorded as an ADR; domain and accounts (OQ-21); staging and production servers; `compose.prod.yml` and `deploy.yml`; secrets in the platform store; pgBackRest and object backups to a second provider; error tracking and uptime monitoring; restore runbook; optional Cloudflare in front.
 
-**Depends on:** M0 (the image builds in CI). Timing: starts during M2 at the latest and finishes before the M2 parallel run (OQ-29 default). Nothing is bought before Max approves the cost estimate.
+**Depends on:** M0 (the image builds in CI). Timing: the provider is selected before the M2 parallel run with time to deploy and verify staging ([ADR-033](DECISIONS.md#adr-033)). Nothing is bought before Max approves the cost estimate.
 
 **Deliverables:** the hosting ADR with cost estimate; staging and production environments; deploy and rollback workflows; backup and monitoring setup; `docs/runbooks/restore.md`.
 

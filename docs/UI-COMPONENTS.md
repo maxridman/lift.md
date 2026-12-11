@@ -32,12 +32,13 @@
 | `Breadcrumbs` | TailAdmin | `items: {label, href}[]` | Phase 2 | planned |
 | `Pagination` | TailAdmin | `nextCursor`, `onNext`, `onFirst` (keyset: forward and back to first; browser back for previous) | Phase 2 | planned |
 | `Icon` | lift.md over Lucide | `icon` (a Lucide component), `size` (`sm` 16, `md` 20), `label` (omit when decorative) | Phase 2 | planned |
-| `Chart` (`LineChart`, `BarChart`, `DonutChart`, `Sparkline`), in `src/ui/charts/` | lift.md wrapper; library per [OQ-31](DECISIONS.md#open-decisions) (Recharts by default, TailAdmin's ApexCharts charts if Max confirms the licence) | `series`, `categories`, `format` (`money`, `number`, `percent`), `height`; colours from tokens; localised tooltips; lazy-loaded client component; only `src/ui/charts/adapter.tsx` imports the library | Phase 3 | planned |
+| `Chart` (`LineChart`, `BarChart`, `DonutChart`, `Sparkline`), in `src/ui/charts/` | lift.md wrapper on Recharts ([ADR-029](DECISIONS.md#adr-029)), styled like TailAdmin's charts through tokens | `series`, `categories`, `format` (`money`, `number`, `percent`), `height`; colours from tokens; localised tooltips; lazy-loaded client component; only `src/ui/charts/adapter.tsx` imports the library | Phase 3 | planned |
 
 ## 3. Layout (`src/ui/layout/`)
 
 | Component | Source | Key props | First needed | Status |
 |---|---|---|---|---|
+| `BrandLogo` | lift.md, `src/ui/brand/` | `variant` (`full`, `mark`), `size`; temporary text logo "lift.md"; the only place the logo is defined ([ADR-031](DECISIONS.md#adr-031)) | Phase 2 | planned |
 | `AppShell` | TailAdmin layout, adapted | `nav: NavGroup[]`, `user`, `permissions: ReadonlySet<string>`, `children` | Phase 2 | planned |
 | `SidebarNav` | TailAdmin sidebar | `groups: {label, items: {label, href, icon, permission?, badge?}[]}[]`, `collapsed`, `onCollapsedChange`, `variant` (`docked`, or `overlay`: the drawer below `xl` that traps focus and closes on Esc) | Phase 2 | planned |
 | `TopBar` | TailAdmin header | `breadcrumbs`, slots for search, notifications and the user menu | Phase 2 | planned |
@@ -125,7 +126,8 @@ Compositions that keep CRUD screens the same in every module.
 | `PermissionGate` | renders children only if the server-provided permission set has the code; cosmetic only | Phase 2 | planned |
 | `ChecklistPanel` | blocking checklist items, each linking to its fix (billing period) | M2 | planned |
 | `Comments` | thread with mentions and attachments | M4 | planned |
-| `KanbanBoard` | columns, cards, keyboard moves; drag library per [OQ-28](DECISIONS.md#open-decisions) | M4 | planned |
+| `KanbanBoard` | columns, cards; dnd-kit with mouse, touch and keyboard ([ADR-032](DECISIONS.md#adr-032)) | M4 | planned |
+| `SortableList` | reorderable list on dnd-kit (stages, checklist items, column order) | when needed | planned |
 | `Calendar` | month and week views of visits or tasks; TailAdmin's FullCalendar is tried first when a workflow needs it | when needed | planned |
 
 ## 7. Usage examples

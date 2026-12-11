@@ -77,7 +77,7 @@ Versions from the research (npm, checked 2026-12-11). Items marked "pin at scaff
 | Language | TypeScript (strict) | 6.0.3 (typescript-eslint 8.75 supports < 6.1; TS 7 has no stable API for lint tools) | One language for UI, services, jobs, bot |
 | Web framework | Next.js App Router, server components, server actions | 16.5.1 | Fast back-office screens, one deployable, works in a webview |
 | UI | Tailwind CSS 4 + TanStack Table + **TailAdmin free (MIT)** as the component base, vendored into `src/ui/` ([ADR-019](DECISIONS.md#adr-019), [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md)); Lucide icons, self-hosted Inter Variable, `next-themes` for light and dark ([ADR-029](DECISIONS.md#adr-029)) | tailwindcss 4.3.5, @tanstack/react-table 9.3.1, lucide-react 1.90.0, @fontsource-variable/inter 5.3.1, next-themes 0.4.6 | Data-dense, sortable, filterable tables we own; components are copied into `src/ui/` either way |
-| Charts | one `Chart` wrapper; Recharts (MIT) or TailAdmin's ApexCharts (OQ-31) | pin in M0 Phase 3 | Dashboard and financial overview |
+| Charts | Recharts (MIT) behind one `Chart` wrapper ([ADR-029](DECISIONS.md#adr-029)) | pin in M0 Phase 3 | Dashboard and financial overview |
 | Forms | react-hook-form + Zod resolver | react-hook-form 7.93.0, @hookform/resolvers 7.0.13 | Same Zod schema on client and server |
 | Validation | Zod | 4.6.7 | Shared schemas for actions, route handlers, imports, LLM output |
 | Database | PostgreSQL | 17 | Relational integrity, exclusion constraints (`btree_gist`), JSONB, full-text, hosts queue and outbox |
@@ -370,7 +370,7 @@ lift.md/                                # repository root
     integrations/ { efactura/, bankfeed/file/, bankfeed/berlin-group/, gotenberg/, s3/, smtp/, telegram/, stt/, llm/, clamav/, msign/, onec/ }
     composition/  { index.ts (wires ports to adapters by env) }
     worker/       { main.ts, queues.ts, subscriptions.ts, schedules.ts, handlers/ }
-    ui/           { primitives/, layout/, data/, forms/, patterns/, charts/, theme/ }   # shared UI (UI-COMPONENTS.md)
+    ui/           { primitives/, layout/, data/, forms/, patterns/, charts/, theme/, brand/ }   # shared UI (UI-COMPONENTS.md)
     dev/preview/  # dev-only: /ui-preview sections, mock data (never imported by production code)
   messages/ro.json, ru.json, en.json
   drizzle/        # generated + hand-written SQL migrations, ordered

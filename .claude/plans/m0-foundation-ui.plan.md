@@ -1,6 +1,6 @@
 # Plan: Foundation and UI approval (revised first milestone)
 
-*Status: DRAFT, waiting for Max's approval. Date: 2026-12-11.*
+*Status: APPROVED by Max on 2026-12-11. Date: 2026-12-11.*
 
 This plan covers phases 1–3 of Max's final instructions: project foundation, UI foundation and visual approval. The earlier plan for access, register and QR (`/mnt/project-files/plans/milestone-1-plan.md`, to be committed as `m1-access-register-qr.plan.md`) becomes M1. Milestone name, ADRs and open questions: [ADR-027](../../docs/DECISIONS.md#adr-027) and [ROADMAP.md](../../docs/ROADMAP.md#m0-foundation-and-ui). Business modules start only after Max signs off the UI.
 
@@ -197,7 +197,7 @@ Behaviour and pure logic follow TDD: tests are written before the code.
 1. **Chart wrapper.**
    - Line, bar, donut and sparkline charts, using token colours, localised tooltips and dark mode.
    - Only one adapter file imports the chart library, and lint enforces this.
-   - **Blocked on decision A ([OQ-31](../../docs/DECISIONS.md#open-decisions)).**
+   - Library: Recharts (decision A answered, [ADR-029](../../docs/DECISIONS.md#adr-029)).
 2. **Preview data.**
    - Written by hand and deterministic.
    - About 60 elevators at addresses in Chișinău and Bălți.
@@ -233,7 +233,7 @@ Behaviour and pure logic follow TDD: tests are written before the code.
 - The navigation config needs the preferences store.
 - The shell needs the preferences store, navigation config and languages.
 - Primitives, forms and the DataTable need tokens and formatters.
-- Phase 3 needs all of Phase 2. The charts also wait for decision A.
+- Phase 3 needs all of Phase 2. Charts use Recharts (ADR-029).
 
 **New packages**
 
@@ -244,7 +244,7 @@ Behaviour and pure logic follow TDD: tests are written before the code.
 | next-themes | Dark mode without a flash of the wrong theme |
 | @axe-core/playwright | Accessibility checks |
 | @testing-library/react, jsdom | Component tests |
-| A chart library | Depends on decision A |
+| recharts | Charts (ADR-029) |
 
 ## 4. Acceptance criteria
 
@@ -273,7 +273,7 @@ Resolved in the docs on 2026-12-11 (ADR-026 to ADR-030); kept here for the recor
 
 ## 6. Decisions for Max
 
-Where each one is tracked: A is [OQ-31](../../docs/DECISIONS.md#open-decisions); B is decided ([ADR-027](../../docs/DECISIONS.md#adr-027)); C is [ADR-026](../../docs/DECISIONS.md#adr-026); D is in [ROADMAP.md](../../docs/ROADMAP.md#phase-3-visual-approval); E is [OQ-30](../../docs/DECISIONS.md#open-decisions); F is [ADR-029](../../docs/DECISIONS.md#adr-029); G is in scope.
+Where each one is tracked (all answered by Max on 2026-12-11): A is Recharts ([ADR-029](../../docs/DECISIONS.md#adr-029)); B is decided ([ADR-027](../../docs/DECISIONS.md#adr-027)); C is [ADR-026](../../docs/DECISIONS.md#adr-026); D is in [ROADMAP.md](../../docs/ROADMAP.md#phase-3-visual-approval); E is [ADR-031](../../docs/DECISIONS.md#adr-031) (accent `#0466C8`, temporary text logo); F is [ADR-029](../../docs/DECISIONS.md#adr-029); G is in scope.
 
 | # | Decision | Proposed default |
 |---|---|---|

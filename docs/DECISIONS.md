@@ -36,8 +36,11 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 | [026](#adr-026) | Interface languages `ro` (default), `ru`, `en`; Moldovan formats in all three | Accepted (Max, 2026-12-11) |
 | [027](#adr-027) | M0 Foundation and UI (Phases 1 to 3, ending with Max's visual approval) before any business milestone | Accepted (Max, 2026-12-11) |
 | [028](#adr-028) | Provider-neutral Docker deployment; hosting chosen in Phase 5 after the data-residency check | Accepted (Max, 2026-12-11) |
-| [029](#adr-029) | Libraries around TailAdmin: Lucide, self-hosted Inter Variable, next-themes, flatpickr, one chart wrapper | Accepted in part (Lucide, Inter: Max); chart library Pending (OQ-31) |
+| [029](#adr-029) | Libraries around TailAdmin: Lucide, self-hosted Inter Variable, next-themes, flatpickr, Recharts behind one chart wrapper | Accepted (Max, 2026-12-11; charts were OQ-31) |
 | [030](#adr-030) | Dev-only `/ui-preview` with mock data, kept out of production builds | Proposed |
+| [031](#adr-031) | Branding: neutral palette, accent `#0466C8`, temporary text logo, all identity settings centralized | Accepted (Max, 2026-12-11; was OQ-30) |
+| [032](#adr-032) | dnd-kit for every drag-and-drop and sortable interface | Accepted (Max, 2026-12-11; was OQ-28) |
+| [033](#adr-033) | Hosting is selected before the M2 parallel run; development stays local until then | Accepted (Max, 2026-12-11; was OQ-29) |
 
 ---
 
@@ -174,18 +177,28 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - **Rejected:** fixing Hetzner EU now (ADR-014's default) before the legal check.
 
 ### ADR-029
-**Libraries around TailAdmin.** Accepted in part by Max on 2026-12-11 (Lucide, Inter Variable, light and dark, TanStack Table, react-hook-form, Zod, Playwright are in his instructions); the rest Proposed.
+**Libraries around TailAdmin.** Accepted by Max on 2026-12-11 (Lucide, Inter Variable, light and dark, TanStack Table, react-hook-form, Zod and Playwright are in his instructions; charts answered OQ-31).
 - **Icons: Lucide** (`lucide-react`) through one `Icon` component; TailAdmin's SVG icons and its `@svgr/webpack` loader are removed (the loader does not fit Turbopack, Next 16's default bundler).
 - **Font: Inter Variable** self-hosted from `@fontsource-variable/inter` (OFL 1.1, `opsz` and `wght` axes, Latin, Latin Extended, Cyrillic and Cyrillic Extended); Outfit is removed.
 - **Theme: `next-themes`** for light, dark and system without a flash; replaces TailAdmin's theme context.
 - **Date picker:** TailAdmin's flatpickr picker with `ro` and `ru` locales, because the native date input ignores `dd.MM.yyyy`; it must pass the keyboard and screen-reader checks in Phase 2, otherwise it is replaced through the same `DateInput` API.
-- **Charts:** one `Chart` wrapper; only its adapter file imports the library. Max asked to reuse TailAdmin's chart components (ApexCharts), but ApexCharts is free only for organisations under USD 2 million in annual revenue or funding (licence of v8.10, checked 2026-12-11). **Pending OQ-31:** ApexCharts if Max confirms lift.md qualifies, otherwise Recharts (MIT).
-- **Rejected:** keeping TailAdmin's own icons (no consistent set, needs SVGR); `next/font/google` (fetches from Google at build time).
+- **Charts:** one `Chart` wrapper; only its adapter file imports the library. Max asked to reuse TailAdmin's chart components (ApexCharts), but ApexCharts is free only for organisations under USD 2 million in annual revenue or funding (licence of v8.10, checked 2026-12-11). **Decided by Max (2026-12-11, was OQ-31): Recharts (MIT) regardless of company revenue**, to avoid revenue-based licensing. TailAdmin's chart look is reproduced in the wrapper using the design tokens; ApexCharts is removed with the demo pages.
+- **Rejected:** keeping TailAdmin's own icons (no consistent set, needs SVGR); `next/font/google` (fetches from Google at build time); ApexCharts (revenue-based licence).
 
 ### ADR-030
 **Dev-only UI preview.** `/ui-preview` (component showcase) and `/ui-preview/screens/*` (Phase 3 screens) render real `@/ui` components with hand-written mock data from `src/dev/preview/`. They exist only when `ENABLE_UI_PREVIEW=1`: preview pages use the `page.preview.tsx` extension added to `pageExtensions` only then, the layout calls `notFound()` otherwise, lint forbids imports of `src/dev/` from real code, and CI fails if a production build contains preview routes or the mock-data marker. Details: [FRONTEND-ARCHITECTURE.md](FRONTEND-ARCHITECTURE.md#8-dev-only-surfaces).
 - **Why:** Max wants a visual reference kept in sync with the real components and screens to approve before modules exist, but never mock data or preview pages in production.
 - **Rejected:** Storybook (a second build and another tool to maintain for a small team); preview pages guarded only by an environment check at runtime.
+
+### ADR-031
+**Branding. Accepted by Max on 2026-12-11 (was OQ-30).** A premium neutral palette with one accent, `#0466C8`, and a temporary text logo "lift.md". Every identity setting (accent colour scale, logo component and assets, product name, favicon) lives in one place: brand tokens in `src/ui/theme/brand.css` and `src/ui/brand/` (`BrandLogo`, favicon, app name). Replacing the branding later changes only those files. Max will provide the final logo and identity later; this does not block development. Token values: [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md#21-colour).
+
+### ADR-032
+**Drag and drop: dnd-kit. Accepted by Max on 2026-12-11 (was OQ-28).** `@dnd-kit` is used for Kanban boards, project management and every other sortable interface, with mouse, touch and keyboard sensors and screen-reader announcements. TailAdmin's `react-dnd` is removed.
+- **Rejected:** `react-dnd` (no keyboard support, so it fails WCAG 2.2 AA).
+
+### ADR-033
+**Hosting timing. Accepted by Max on 2026-12-11 (was OQ-29); extends [ADR-028](#adr-028).** Development continues locally with Docker Compose, and the application is prepared for automated deployment. The VPS provider is selected before the M2 parallel run, leaving time to deploy and verify staging; nothing is selected or bought before then, and nothing waits for it.
 
 ---
 
@@ -219,7 +232,3 @@ OQ-01 to OQ-18 keep the numbers of the architecture's original open-question lis
 | OQ-24 | Who builds and maintains the platform after launch (Claude Code sessions only, or a developer too)? Decides the production-deploy approver and on-call | Go-live | Max approves production deploys | Max |
 | OQ-25 | **Field staff accounts:** how many technicians and installers, do they all have an email address, and if not, what is the login identifier (phone number or username) and how do they receive the set-password link? | M1 | Email login; admin hands a one-time set-password link in person if no email | Max + Head of Servicing |
 | OQ-26 | Technician scope from M4/M5: should technicians see only assigned elevators in lists, while still opening any elevator by scanning its sticker? | M4 | Yes: lists scoped, scan always allowed | Max |
-| OQ-28 | Kanban drag and drop (M4): TailAdmin uses `react-dnd`, which has no keyboard support; WCAG 2.2 AA needs keyboard moves. Approve `@dnd-kit` instead? | M4 | `@dnd-kit` behind `KanbanBoard` | Max |
-| OQ-29 | Max's Phase 5 (hosting) is listed after the business modules, but the M2 parallel run and go-live need production with real data. Start Phase 5 during M2? | M2 parallel run | Phase 5 runs alongside M2 and finishes before the parallel run | Max |
-| OQ-30 | lift.md logo and brand colour for the app shell and login page | M0 Phase 3 sign-off | Neutral palette with TailAdmin's blue as a one-token placeholder; text logo | Max |
-| OQ-31 | Charts: confirm lift.md is under USD 2M annual revenue and accepts ApexCharts' community licence (reuse TailAdmin's charts), or use Recharts (MIT)? | M0 Phase 3 | Recharts behind the `Chart` wrapper | Max |
