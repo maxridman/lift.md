@@ -48,7 +48,7 @@ export function Tabs<V extends string = string>({
             disabled={it.disabled}
             className={cn(
               "inline-flex h-control-md shrink-0 items-center gap-2 px-3 text-nav whitespace-nowrap text-text-muted outline-none",
-              "hover:text-text data-active:text-text data-disabled:opacity-50 max-md:h-touch",
+              "hover:text-text data-active:font-semibold data-active:text-text data-disabled:opacity-50 max-md:h-touch",
             )}
           >
             {it.label}
@@ -59,7 +59,7 @@ export function Tabs<V extends string = string>({
             ) : null}
           </TabsPrimitive.Tab>
         ))}
-        <TabsPrimitive.Indicator className="absolute bottom-0 left-(--active-tab-left) h-0.5 w-(--active-tab-width) bg-primary transition-all duration-(--duration-base)" />
+        <TabsPrimitive.Indicator className="absolute bottom-0 left-(--active-tab-left) h-1.5 w-(--active-tab-width) border-b-2 border-primary bg-primary-solid transition-all duration-(--duration-base)" />
       </TabsPrimitive.List>
       {panels
         ? items.map((it) => (

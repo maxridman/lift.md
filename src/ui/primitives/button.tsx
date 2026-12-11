@@ -19,7 +19,7 @@ export const buttonVariants = cva(
       variant: {
         primary: "bg-primary-solid text-on-primary hover:bg-primary-solid-hover",
         secondary:
-          "border-border bg-surface text-text hover:border-border-strong hover:bg-surface-hover",
+          "border-border-strong bg-surface text-text hover:border-text-subtle hover:bg-surface-hover",
         ghost: "text-text-muted hover:bg-surface-hover hover:text-text",
         danger: "bg-danger-solid text-white hover:bg-danger-solid-hover",
         // Underlined: in light the link is the same black as text, so colour alone cannot mark it.

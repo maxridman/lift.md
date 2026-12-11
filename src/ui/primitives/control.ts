@@ -3,9 +3,9 @@
  * DateInput look identical. Tokens only (see docs/DESIGN-SYSTEM.md).
  */
 export const controlBase =
-  "w-full min-w-0 rounded-md border border-border bg-surface px-3 text-body text-text " +
+  "w-full min-w-0 rounded-md border border-border-strong bg-surface px-3 text-body text-text " +
   "placeholder:text-text-subtle transition-colors duration-(--duration-fast) outline-none " +
-  "hover:border-border-strong focus-visible:border-primary " +
+  "hover:border-text-subtle focus-visible:border-primary " +
   "disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-text-subtle " +
   "aria-invalid:border-danger " +
   "max-md:text-input-touch";

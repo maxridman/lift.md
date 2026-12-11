@@ -24,7 +24,7 @@ export function BrandLogo({ variant = "full", className }: BrandLogoProps) {
     );
   }
   return (
-    <span className={cn("text-section-title font-semibold tracking-tight text-text", className)}>
+    <span className={cn("text-section-title tracking-tight text-text", className)}>
       lift<span className="text-primary">.md</span>
     </span>
   );

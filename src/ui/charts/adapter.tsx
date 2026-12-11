@@ -3,6 +3,8 @@
  * The only module that imports the chart library (ADR-029, lint-enforced).
  * Recharts styled like TailAdmin's charts through tokens: thin marks, 2px
  * lines, rounded bar ends on the baseline, recessive grid, token colours.
+ * Every filled mark and swatch has a 1px --chart-stroke outline and every
+ * line a 4px casing (ADR-035 v2).
  */
 import {
   Area,
@@ -56,7 +58,7 @@ function ChartTooltip({
             <span className="flex items-center gap-1.5 text-text-muted">
               <span
                 aria-hidden="true"
-                className="size-2 rounded-full"
+                className="size-2 rounded-full border border-chart-stroke"
                 style={{ background: p.color }}
               />
               {p.name}
@@ -104,7 +106,21 @@ export function LineChartImpl({
           cursor={{ stroke: "var(--border-strong)", strokeDasharray: "3 3" }}
           content={(p) => <ChartTooltip {...(p as object)} format={format} />}
         />
-        {series.map((s, i) => (
+        {/* A 4px chart-stroke casing under each 2px line keeps yellow and light
+            grey lines at 3:1 against a white surface. */}
+        {series.flatMap((s, i) => [
+          <Line
+            key={`${s.key}-casing`}
+            type="monotone"
+            dataKey={s.key}
+            stroke="var(--chart-stroke)"
+            strokeWidth={4}
+            dot={false}
+            activeDot={false}
+            tooltipType="none"
+            legendType="none"
+            isAnimationActive={false}
+          />,
           <Line
             key={s.key}
             type="monotone"
@@ -113,10 +129,10 @@ export function LineChartImpl({
             stroke={seriesColor(i)}
             strokeWidth={2}
             dot={false}
-            activeDot={{ r: 4, strokeWidth: 2, stroke: "var(--surface)" }}
+            activeDot={{ r: 4, strokeWidth: 2, stroke: "var(--chart-stroke)" }}
             isAnimationActive={false}
-          />
-        ))}
+          />,
+        ])}
       </RLineChart>
     </ResponsiveContainer>
   );
@@ -166,8 +182,8 @@ export function BarChartImpl({
             name={s.label}
             fill={seriesColor(i)}
             stackId={stacked ? "stack" : undefined}
-            stroke={stacked ? "var(--surface)" : undefined}
-            strokeWidth={stacked ? 2 : 0}
+            stroke="var(--chart-stroke)"
+            strokeWidth={1}
             radius={!stacked || i === series.length - 1 ? [4, 4, 0, 0] : 0}
             maxBarSize={36}
             isAnimationActive={false}
@@ -191,8 +207,8 @@ export function DonutChartImpl({ data, format, height = 220 }: DonutChartProps) 
           innerRadius="64%"
           outerRadius="92%"
           paddingAngle={1}
-          stroke="var(--surface)"
-          strokeWidth={2}
+          stroke="var(--chart-stroke)"
+          strokeWidth={1}
           isAnimationActive={false}
         >
           {data.map((d, i) => (
