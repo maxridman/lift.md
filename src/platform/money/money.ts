@@ -5,7 +5,7 @@
  */
 const NBSP = " ";
 const MINUS = "−";
-const CURRENCY_SUFFIX = "lei";
+export const CURRENCY_SUFFIX = "lei";
 
 export type Bani = bigint;
 

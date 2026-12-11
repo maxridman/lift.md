@@ -35,8 +35,11 @@ src/app/
       m/elevators/[id]            # field layout, opened from a QR scan
       servicing/ ... billing/ ... admin/ ... settings/profile, settings/preferences
     ui-preview/                   # dev-only, see section 8 (page.preview.tsx files)
-      page.preview.tsx            # component showcase
-      screens/dashboard, elevators, elevators/[id], clients, clients/[id], servicing, finance, forms, field-elevator
+      layout.preview.tsx          # flag guard + preview-only messages
+      (shell)/                    # AppShell with the preview role switcher
+        page.preview.tsx          # component showcase
+        screens/dashboard, elevators, elevators/[id], clients, clients/[id], servicing, finance, forms
+      (field)/screens/field-elevator   # FieldLayout (phone)
   e/[token]                       # QR scan entry, outside [locale]
   api/...                         # route handlers (docs/API.md)
 src/proxy.ts                      # locale, auth redirect, request id, rate limit, dev-route guard
@@ -82,8 +85,8 @@ The server passes the actor's permission set to `AppShell` once per request; `Si
 
 | Preference | M0 (no users yet) | From M1 | Read by |
 |---|---|---|---|
-| Theme (light, dark, system) | cookie `ui-prefs`, applied by `next-themes` | `identity.user_preference` | root layout |
-| Language | cookie `ui-prefs` (and the URL prefix) | `user.locale` | proxy, root layout |
+| Theme (light, dark, system) | `localStorage` key `ui-theme`, applied by `next-themes` before paint (no flash) | `identity.user_preference` | root layout |
+| Language | the URL prefix, remembered in the next-intl cookie `ui-locale`; switching keeps the path and query (table state, tab) | `user.locale` | proxy, root layout |
 | Sidebar collapsed, default table density | cookie `ui-prefs` (read by the server so the first render has no layout jump; under 4 KB) | `identity.user_preference`, mirrored in the cookie | `AppShell`, `DataTable` |
 | Table preferences per `DataTable` id (visible columns, order, widths, density) | `localStorage` | `identity.user_preference` (`scope = 'table'`) | `DataTable` |
 | Saved views per `DataTable` id | n/a | `identity.user_preference` (`scope = 'view'`) | `DataTable` |
@@ -95,7 +98,8 @@ M0 keeps preferences in the browser behind one `PrefsStore` interface; corrupt o
 - **Where it runs:** local development and, from Phase 5, a separate preview image on staging built with the flag; the production image never contains it.
 - **`/ui-preview`** is the internal visual reference: typography, colour palette, buttons and icons, form elements, tables, filters, cards, status indicators, dialogs and drawers, navigation, charts, loading, empty and error states, both themes and responsive frames. Each section renders the real `@/ui` components; adding a component adds its section ([UI-COMPONENTS.md](UI-COMPONENTS.md)).
 - **Preview screens** (`/ui-preview/screens/*`) are the Phase 3 representative screens, built only from `@/ui` components with hand-written, deterministic mock data in `src/dev/preview/` (Moldovan names in Romanian and Russian, Chișinău and Bălți addresses, 13-digit IDNOs, MDL IBANs and amounts, long names to test overflow; no real client data). An in-memory data source pages, sorts and filters for real and can simulate delays and errors. When a milestone builds the real page, its preview screen is deleted and recorded in the delete-zone of [PROGRESS.md](PROGRESS.md).
-- **Never in production:** preview routes use the `page.preview.tsx` extension, which `next.config` adds to `pageExtensions` only when `ENABLE_UI_PREVIEW=1` at build time; the preview layout also calls `notFound()` when the flag is off; lint stops real code importing `src/dev/`; and CI fails if the production build's route manifest or output contains preview routes or the marker string in the mock data ([TESTING.md](TESTING.md)).
+- **Preview-only messages** live in `messages/preview/{ro,ru,en}.json` and are merged into the client messages by the preview layout only; `src/i18n/request.ts` imports the app message files by explicit path so a template import cannot pull the preview files into the build. `pnpm i18n:check` checks both sets together.
+- **Never in production:** preview routes use the `page.preview.tsx` extension, which `next.config` adds to `pageExtensions` only when `ENABLE_UI_PREVIEW=1` at build time; the preview layout also calls `notFound()` when the flag is off; lint stops real code importing `src/dev/`; and CI fails if the production build's route manifest or output contains preview routes, the marker string in the mock data, or a preview-only message key ([TESTING.md](TESTING.md)). An e2e test checks that a production server answers 404 for `/ui-preview`.
 
 ## 9. Coding standards
 

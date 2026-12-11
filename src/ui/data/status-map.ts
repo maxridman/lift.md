@@ -39,7 +39,7 @@ export const STATUS_MAP = {
   },
   idlePeriod: {
     reported: { tone: "warning", icon: PauseCircle },
-    confirmed: { tone: "idle", icon: PauseCircle },
+    confirmed: { tone: "idle", icon: CircleCheck },
     rejected: { tone: "neutral", icon: CircleX },
   },
   sparePart: {

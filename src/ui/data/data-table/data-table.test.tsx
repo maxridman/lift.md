@@ -161,6 +161,16 @@ describe("DataTable", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("clears the selection when the page, sort or filters change", async () => {
+    renderWithIntl(<Harness />);
+    await userEvent.click(screen.getByRole("checkbox", { name: "Select all rows" }));
+    expect(screen.getByRole("region", { name: "Actions for selected rows" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(
+      screen.queryByRole("region", { name: "Actions for selected rows" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("hides a column and remembers it in localStorage", async () => {
     renderWithIntl(<Harness />);
     await userEvent.click(screen.getByRole("button", { name: "Columns" }));

@@ -1,4 +1,5 @@
 export {
+  CURRENCY_SUFFIX,
   type Bani,
   formatAmount,
   formatMoney,

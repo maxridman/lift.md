@@ -2,14 +2,14 @@
 
 *Owner of: current status, completed milestones, pending tasks, blockers, known issues and the delete-zone. Update it in the same change that moves a milestone, closes a blocker or removes something. Milestone definitions are in [ROADMAP.md](ROADMAP.md); decisions in [DECISIONS.md](DECISIONS.md). This file is the single owner of milestone status (the PRD's status column points here).*
 
-**Last updated:** 2026-12-11 · **Phase:** documentation (no application code yet)
+**Last updated:** 2026-12-11 · **Phase:** M0 built, awaiting Max's visual approval of the nine screens
 
 ## Milestone status
 
 | Milestone | Status | Plan | Notes |
 |---|---|---|---|
 | Docs and project structure | in review | — | This documentation set, updated for Max's final development instructions; awaiting approval |
-| M0 Foundation and UI (Phases 1 to 3) | in progress | [m0-foundation-ui.plan.md](../.claude/plans/m0-foundation-ui.plan.md), approved by Max 2026-12-11 | Ends with Max's written approval of the nine screens |
+| M0 Foundation and UI (Phases 1 to 3) | in review | [m0-foundation-ui.plan.md](../.claude/plans/m0-foundation-ui.plan.md), approved by Max 2026-12-11 | Built on branch `claude/project-thread-uvz78f`; ends with Max's written approval of the nine screens |
 | M1 Access, register, QR | planning | drafted before M0 existed; to be rebased onto M0 and committed as `.claude/plans/m1-access-register-qr.plan.md` | Starts after M0 approval |
 | M2 Billing + field records | not started | — | |
 | M3 Bank matching | not started | — | File import first |
@@ -32,10 +32,23 @@ Status values: `not started`, `planning`, `in progress`, `in review`, `done`, `b
 - 2026-12-11: Max's final development instructions applied: M0 Foundation and UI before business modules (ADR-027), English UI (ADR-026), provider-neutral deployment (ADR-028), libraries around TailAdmin (ADR-029), dev-only `/ui-preview` (ADR-030); new docs UI-COMPONENTS, FRONTEND-ARCHITECTURE and DEPLOYMENT.
 - 2026-12-11: Max approved M0 and answered OQ-28 to OQ-31: Recharts (ADR-029), branding with accent `#0466C8` and a temporary text logo (ADR-031), dnd-kit (ADR-032), hosting chosen before the M2 parallel run (ADR-033).
 
+- 2026-12-11: **M0 built** (awaiting Max's screen approval). Foundation: Next.js 16 standalone, TypeScript strict, lint with the token rule and module boundaries, Vitest, Playwright, Docker Compose PostgreSQL, Drizzle migration runner, health route, static security headers. Platform: money (bigint bani), dates (Europe/Chisinau), preferences, actor and permissions stub, keyset pagination. UI kit (`@/ui`): primitives, app shell, field layout, DataTable with URL state, FilterBar, forms with Zod, charts on Recharts, status badges, states. Dev-only `/ui-preview`: component showcase plus nine screens with seeded sample data and a role switcher (accountant, admin, project manager, head of servicing, management), in ro, ru and en, light and dark.
+
+### M0 verification (2026-12-11)
+
+| Check | Result |
+|---|---|
+| `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm i18n:check` | pass |
+| `pnpm test` (unit, component, lint rules, scripts) | 207 passed; coverage 74% lines overall; M0 gates (money, dates, prefs, actor, table state at 90%) pass |
+| `pnpm test:integration` (PostgreSQL 16 locally, 17 in CI) | 2 passed |
+| `pnpm build:preview` + `pnpm test:e2e` | 24 passed: language switch keeps page and table state, theme and sidebar survive reload, role switcher, DataTable URL round-trip, drawer unsaved-changes warning, axe WCAG 2.2 AA on all nine screens in light and dark, phone field view in ru |
+| `pnpm build` + `pnpm assert-no-preview` + production 404 e2e | pass; the new message check caught and fixed a real leak of preview strings into the server bundle |
+| Reviews | ECC code-reviewer and security-reviewer: no critical or high findings; medium findings fixed (security headers, bulk selection cleared on paging, preview strings out of production) |
+
 ## Next tasks
 
-1. M0 implementation is under way in the M1 thread (Max approved the M0 plan on 2026-12-11); the final logo will replace the text logo when Max sends it.
-2. Present the nine M0 screens for Max's visual approval before any business module.
+1. Max reviews the nine M0 screens (screenshots in the project files under `m0-screens/`, or `pnpm dev:preview` and open `/ro/ui-preview`). Collect his changes, then mark M0 done.
+2. The final logo replaces the text logo when Max sends it (ADR-031).
 3. Rebase the M1 plan onto M0 and commit it; Max answers the M1 blockers while M0 runs.
 4. Ask the accountant for: a sample statement of works (OQ-22), VAT treatment and codes (OQ-03), fisc.md vs e-Factura (OQ-01).
 5. Ask FinComBank for sample statement exports in every format they offer (M3).
@@ -53,6 +66,16 @@ The per-milestone list is in [ROADMAP.md, blocking questions](ROADMAP.md#blockin
 | OQ-07 existing register data | M1 real import | Max |
 
 ## Known issues
+
+M0 tech debt (from the reviews and the verification run; none blocks M0):
+- Visual regression baselines (36) are not recorded yet; they need the pinned Playwright container in CI.
+- Overall line coverage is 74%; the 80% target is met by the gated platform folders, not yet by `src/ui` (charts and some form widgets are covered only by e2e).
+- The i18n check does not yet flag unused keys (FRONTEND-ARCHITECTURE section 5 promises it).
+- Nonce-based script CSP, rate limiting and the cached health probe come with M1 authentication.
+- DataTable card mode (below `md`) has no row selection, so bulk actions are desktop-only.
+- Column visibility does nothing when `localStorage` is unavailable; add an in-memory fallback.
+- `formatNumber` can print "−0" for tiny negatives (not used for money); `DateText` relative labels can differ by a minute between server and client; the `/` search shortcut does not check for an open dialog; the search hint says "Ctrl K" on macOS too.
+- Docker base images are pinned by tag, not digest.
 
 - PRD success-metric targets are still TBD (OQ-23).
 - QR design choices are unconfirmed guesses (OQ-18), including the 30-day session for field roles in [SECURITY.md](SECURITY.md) section 1.

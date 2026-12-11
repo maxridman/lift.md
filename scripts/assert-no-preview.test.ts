@@ -44,6 +44,16 @@ describe("findPreviewLeaks", () => {
     ]);
   });
 
+  it("flags preview-only messages in the client bundle", () => {
+    const dir = fakeBuild({
+      "app-path-routes-manifest.json": "{}",
+      "static/chunks/msg.js": `var m={roles:{devBadge:"PREVIEW"}};`,
+    });
+    expect(findPreviewLeaks(dir)).toEqual([
+      `preview messages found in ${path.join("static", "chunks", "msg.js")}`,
+    ]);
+  });
+
   it("fails loudly when there is no build to check", () => {
     expect(() => findPreviewLeaks("/nonexistent-build-dir")).toThrow(/no build/i);
   });

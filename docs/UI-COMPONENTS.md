@@ -1,6 +1,6 @@
 # UI Components
 
-*Owner of: the component registry (location, source, supported properties, usage, status) for everything in `src/ui/`, and the record of which TailAdmin version each copied file came from (Source column; the copied version is v2.5.2 unless a row says otherwise). Visual rules and tokens: [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md). Layers, import rules and forms: [FRONTEND-ARCHITECTURE.md](FRONTEND-ARCHITECTURE.md). Status column: **planned** until the component exists in code with a test and a `/ui-preview` entry; then **built** with the phase or milestone that built it. Nothing here is built yet.*
+*Owner of: the component registry (location, source, supported properties, usage, status) for everything in `src/ui/`, and the record of which TailAdmin version each copied file came from (Source column; the copied version is v2.5.2 unless a row says otherwise). Visual rules and tokens: [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md). Layers, import rules and forms: [FRONTEND-ARCHITECTURE.md](FRONTEND-ARCHITECTURE.md). Status column: **planned** until the component exists in code with a test and a `/ui-preview` entry; then **built** with the phase or milestone that built it. M0 built the rows marked **built (M0)**; the rest are reserved for later milestones.*
 
 ## 1. Registry rules
 
@@ -14,40 +14,40 @@
 
 | Component | Source | Key props | First needed | Status |
 |---|---|---|---|---|
-| `Button`, `IconButton` | TailAdmin | `variant` (`primary`, `secondary`, `ghost`, `danger`), `size` (`sm`, `md`, `lg`), `loading`, `iconLeft`, `iconRight` | Phase 2 | planned |
-| `Input`, `Textarea` | TailAdmin | standard input props, `invalid`, `prefix`, `suffix` | Phase 2 | planned |
-| `Select` | TailAdmin | `options`, `value`, `onChange`, `placeholder`, `invalid` | Phase 2 | planned |
-| `Checkbox`, `Switch`, `RadioGroup` | TailAdmin | `checked`, `onCheckedChange`, `label`, `description` | Phase 2 | planned |
-| `Field` | lift.md | `label`, `hint`, `error`, `required`, `children` (wires `id` and `aria-describedby`) | Phase 2 | planned |
-| `Dialog` | TailAdmin (modal) | `open`, `onOpenChange`, `title`, `description`, `size` | Phase 2 | planned |
-| `Drawer` | lift.md on base-ui `Dialog` | `open`, `onOpenChange`, `title`, `side` (`right`, `bottom`), `size` (`sm`, `md`), `footer` | Phase 2 | planned |
-| `DropdownMenu`, `Popover`, `Tooltip` | TailAdmin | base-ui props | Phase 2 | planned |
-| `Tabs` | TailAdmin | `items`, `value`, `onValueChange`; URL-synced variant | Phase 2 | planned |
-| `Card` | TailAdmin | `title`, `actions`, `padding` (`none`, `md`) | Phase 2 | planned |
-| `Badge` | TailAdmin | `tone` (semantic colour), `size` | Phase 2 | planned |
-| `Alert` | TailAdmin | `tone`, `title`, `children`, `action` | Phase 2 | planned |
-| `Toast` (`toast()` helper) | lift.md | `tone`, `title`, `description`, `action`; announced via `aria-live` | Phase 2 | planned |
-| `Skeleton` | lift.md | `shape` (`line`, `block`, `circle`), `rows` | Phase 2 | planned |
-| `Avatar` | TailAdmin | `name`, `src`, `size` | Phase 2 | planned |
-| `Breadcrumbs` | TailAdmin | `items: {label, href}[]` | Phase 2 | planned |
-| `Pagination` | TailAdmin | `nextCursor`, `onNext`, `onFirst` (keyset: forward and back to first; browser back for previous) | Phase 2 | planned |
-| `Icon` | lift.md over Lucide | `icon` (a Lucide component), `size` (`sm` 16, `md` 20), `label` (omit when decorative) | Phase 2 | planned |
-| `Chart` (`LineChart`, `BarChart`, `DonutChart`, `Sparkline`), in `src/ui/charts/` | lift.md wrapper on Recharts ([ADR-029](DECISIONS.md#adr-029)), styled like TailAdmin's charts through tokens | `series`, `categories`, `format` (`money`, `number`, `percent`), `height`; colours from tokens; localised tooltips; lazy-loaded client component; only `src/ui/charts/adapter.tsx` imports the library | Phase 3 | planned |
+| `Button`, `IconButton` | TailAdmin | `variant` (`primary`, `secondary`, `ghost`, `danger`), `size` (`sm`, `md`, `lg`), `loading`, `iconLeft`, `iconRight` | Phase 2 | built (M0) |
+| `Input`, `Textarea` | TailAdmin | standard input props, `invalid`, `prefix`, `suffix` | Phase 2 | built (M0) |
+| `Select` | TailAdmin | `options`, `value`, `onChange`, `placeholder`, `invalid` | Phase 2 | built (M0) |
+| `Checkbox`, `Switch`, `RadioGroup` | TailAdmin | `checked`, `onCheckedChange`, `label`, `description` | Phase 2 | built (M0) |
+| `Field` | lift.md | `label`, `hint`, `error`, `required`, `children` (wires `id` and `aria-describedby`) | Phase 2 | built (M0) |
+| `Dialog` | TailAdmin (modal) | `open`, `onOpenChange`, `title`, `description`, `size` | Phase 2 | built (M0) |
+| `Drawer` | lift.md on base-ui `Dialog` | `open`, `onOpenChange`, `title`, `side` (`right`, `bottom`), `size` (`sm`, `md`), `footer` | Phase 2 | built (M0) |
+| `DropdownMenu`, `Popover`, `Tooltip` | TailAdmin | base-ui props | Phase 2 | built (M0) |
+| `Tabs` | TailAdmin | `items`, `value`, `onValueChange`; URL-synced variant | Phase 2 | built (M0) |
+| `Card` | TailAdmin | `title`, `actions`, `padding` (`none`, `md`) | Phase 2 | built (M0) |
+| `Badge` | TailAdmin | `tone` (semantic colour), `size` | Phase 2 | built (M0) |
+| `Alert` | TailAdmin | `tone`, `title`, `children`, `action` | Phase 2 | built (M0) |
+| `Toast` (`toast()` helper) | lift.md | `tone`, `title`, `description`, `action`; announced via `aria-live` | Phase 2 | built (M0) |
+| `Skeleton` | lift.md | `shape` (`line`, `block`, `circle`), `rows` | Phase 2 | built (M0) |
+| `Avatar` | TailAdmin | `name`, `src`, `size` | Phase 2 | built (M0) |
+| `Breadcrumbs` | TailAdmin | `items: {label, href}[]` | Phase 2 | built (M0) |
+| `Pagination` | TailAdmin | `nextCursor`, `onNext`, `onFirst` (keyset: forward and back to first; browser back for previous) | Phase 2 | built (M0) |
+| `Icon` | lift.md over Lucide | `icon` (a Lucide component), `size` (`sm` 16, `md` 20), `label` (omit when decorative) | Phase 2 | built (M0) |
+| `Chart` (`LineChart`, `BarChart`, `DonutChart`, `Sparkline`), in `src/ui/charts/` | lift.md wrapper on Recharts ([ADR-029](DECISIONS.md#adr-029)), styled like TailAdmin's charts through tokens | `series`, `categories`, `format` (`money`, `number`, `percent`), `height`; colours from tokens; localised tooltips; lazy-loaded client component; only `src/ui/charts/adapter.tsx` imports the library | Phase 3 | built (M0) |
 
 ## 3. Layout (`src/ui/layout/`)
 
 | Component | Source | Key props | First needed | Status |
 |---|---|---|---|---|
-| `BrandLogo` | lift.md, `src/ui/brand/` | `variant` (`full`, `mark`), `size`; temporary text logo "lift.md"; the only place the logo is defined ([ADR-031](DECISIONS.md#adr-031)) | Phase 2 | planned |
-| `AppShell` | TailAdmin layout, adapted | `nav: NavGroup[]`, `user`, `permissions: ReadonlySet<string>`, `children` | Phase 2 | planned |
-| `SidebarNav` | TailAdmin sidebar | `groups: {label, items: {label, href, icon, permission?, badge?}[]}[]`, `collapsed`, `onCollapsedChange`, `variant` (`docked`, or `overlay`: the drawer below `xl` that traps focus and closes on Esc) | Phase 2 | planned |
-| `TopBar` | TailAdmin header | `breadcrumbs`, slots for search, notifications and the user menu | Phase 2 | planned |
-| `GlobalSearch` | lift.md | `onSearch(query) => Promise<SearchResult[]>`; shortcuts `/` and `Ctrl/⌘ K`; results grouped by entity | Phase 2 (shell), M1 (real search) | planned |
-| `NotificationBell` | lift.md | `unreadCount`, `items`, `onOpen`, `onMarkRead` | Phase 2 (shell), M2 (real data) | planned |
-| `UserMenu` | TailAdmin dropdown | `user`; profile and settings links, theme and language switch, sign out | Phase 2 | planned |
-| `MobileNav` | lift.md | `items` (at most 5), active route; bottom bar for field layouts | Phase 2 | planned |
-| `PageHeader` | lift.md | `title`, `description`, `breadcrumbs`, `status` (a `StatusBadge`), `actions` (permission-filtered) | Phase 2 | planned |
-| `FieldLayout` | lift.md | `title`, `backHref`, `stickyActions` | Phase 3 | planned |
+| `BrandLogo` | lift.md, `src/ui/brand/` | `variant` (`full`, `mark`), `size`; temporary text logo "lift.md"; the only place the logo is defined ([ADR-031](DECISIONS.md#adr-031)) | Phase 2 | built (M0) |
+| `AppShell` | TailAdmin layout, adapted | `nav: NavGroup[]`, `user`, `permissions: ReadonlySet<string>`, `children` | Phase 2 | built (M0) |
+| `SidebarNav` | TailAdmin sidebar | `groups: {label, items: {label, href, icon, permission?, badge?}[]}[]`, `collapsed`, `onCollapsedChange`, `variant` (`docked`, or `overlay`: the drawer below `xl` that traps focus and closes on Esc) | Phase 2 | built (M0) |
+| `TopBar` | TailAdmin header | `breadcrumbs`, slots for search, notifications and the user menu | Phase 2 | built (M0) |
+| `GlobalSearch` | lift.md | `onSearch(query) => Promise<SearchResult[]>`; shortcuts `/` and `Ctrl/⌘ K`; results grouped by entity | Phase 2 (shell), M1 (real search) | built (M0) |
+| `NotificationBell` | lift.md | `unreadCount`, `items`, `onOpen`, `onMarkRead` | Phase 2 (shell), M2 (real data) | built (M0) |
+| `UserMenu` | TailAdmin dropdown | `user`; profile and settings links, theme and language switch, sign out | Phase 2 | built (M0) |
+| `MobileNav` | lift.md | `items` (at most 5), active route; bottom bar for field layouts | Phase 2 | built (M0) |
+| `PageHeader` | lift.md | `title`, `description`, `breadcrumbs`, `status` (a `StatusBadge`), `actions` (permission-filtered) | Phase 2 | built (M0) |
+| `FieldLayout` | lift.md | `title`, `backHref`, `stickyActions` | Phase 3 | built (M0) |
 
 Navigation is declared per module in `modules/<m>/ui/nav.ts` with the permission that shows each item; the shell merges the groups. Hiding an item is convenience only: the server checks permissions on every action ([SECURITY.md](SECURITY.md)).
 
@@ -59,21 +59,24 @@ One table system for every module, built on TanStack Table v9 with TailAdmin's t
 
 ```tsx
 <DataTable
-  id="register.elevators"                 // key for saved preferences and views
-  columns={elevatorColumns}               // ColumnDef<ElevatorRow>[]; meta: { align, numeric, minWidth, hideBelow, inCardMode }
-  page={page}                             // Page<ElevatorRow> from the module query: { items, nextCursor } (docs/API.md)
-  sort={{ multi: true }}
-  filters={<ElevatorFilters />}           // rendered in FilterBar
-  selection={{ bulkActions: [assignTechnician] }}
+  tableId="register.elevators"            // key for saved preferences (visible columns)
+  label={t("elevators.title")}            // accessible table name
+  columns={columns}                       // DataTableColumn<Row>[]: id, header, cell, sortable, align, nowrap, hideable, defaultHidden, card
+  page={page}                             // Page<Row> from the module query: { items, nextCursor } (docs/API.md)
+  getRowId={(r) => r.id}
+  state={state} onStateChange={setState}  // useTableUrlState(def): q, sort (multi), filters, cursor in the URL
+  status={status} error={problem} onRetry={refetch}
+  bulkActions={[{ id: "qr", label: t("printQr"), permission: "register.qr.manage", onRun }]}
   rowHref={(r) => `/register/elevators/${r.id}`}
-  emptyState={{ title: t('elevators.empty'), action: createButton }}
+  toolbar={<FilterBar state={state} onStateChange={setState} filters={filters} />}
+  empty={{ title: t("elevators.empty"), action: createButton }}
 />
 ```
 
 | Capability | Phase or milestone | Notes |
 |---|---|---|
 | Server-side pagination (keyset), sorting including multi-column, global search, filters via `FilterBar` | Phase 2 | state in URL params |
-| Column visibility, sticky header, row selection with a bulk-action bar | Phase 2 | |
+| Column visibility, sticky header, row selection with a bulk-action bar | Phase 2 | The header sticks inside the table's own scroll area (`max-h-table`). The selection is cleared when the page, search, sort or filters change, so a bulk action only touches visible rows. Bulk actions without their permission are hidden. |
 | Compact and comfortable density | Phase 2 | `h-row-*` tokens |
 | Loading skeleton, empty state, error state with retry | Phase 2 | |
 | Card mode below `md` | Phase 2 | each column says whether it shows in card mode |
@@ -87,28 +90,28 @@ One table system for every module, built on TanStack Table v9 with TailAdmin's t
 
 | Component | Key props | First needed | Status |
 |---|---|---|---|
-| `FilterBar` | `search` (debounced 300 ms), `filters: FilterDef[]` (text, select, multi-select, date range, boolean), `onReset`; chips for active filters; bottom sheet on phones | Phase 2 | planned |
-| `DescriptionList` | `items: {label, value}[]`, `columns` (1 to 3) | Phase 3 | planned |
-| `KpiCard` | `label`, `value`, `format`, `delta`, `href` (each figure links to its list) | Phase 3 | planned |
-| `StatusBadge` | `domain` (`statementVersion`, `payment`, `idlePeriod`, `sparePart`, `efactura`, `elevator`, `contract`), `status`; one map gives tone, label key and icon | Phase 2 | planned |
-| `MoneyText` | `bani: bigint`, `currency` (`MDL`), `signDisplay`; `1 234,56 lei`, right-aligned, tabular, negatives in `danger` | Phase 2 | planned |
-| `DateText` | `value`, `format` (`date`, `datetime`, `relative`); timezone `Europe/Chisinau` | Phase 2 | planned |
-| `FinancialSummary` | `rows: {label, bani, emphasis?}[]` (net, VAT, total, paid, outstanding) | Phase 3 | planned |
-| `Timeline` | `items: {at, actor, kind, summary, href?}[]`, keyset `loadMore`; elevator history and activity feeds | Phase 3 | planned |
+| `FilterBar` | `search` (debounced 300 ms), `filters: FilterDef[]` (text, select, multi-select, date range, boolean), `onReset`; chips for active filters; bottom sheet on phones | Phase 2 | built (M0) |
+| `DescriptionList` | `items: {label, value}[]`, `columns` (1 to 3) | Phase 3 | built (M0) |
+| `KpiCard` | `label`, `value`, `format`, `delta`, `href` (each figure links to its list) | Phase 3 | built (M0) |
+| `StatusBadge` | `domain` (`statementVersion`, `payment`, `idlePeriod`, `sparePart`, `efactura`, `elevator`, `contract`), `status`; one map gives tone, label key and icon | Phase 2 | built (M0) |
+| `MoneyText` | `bani: bigint`, `currency` (`MDL`), `signDisplay`; `1 234,56 lei`, right-aligned, tabular, negatives in `danger` | Phase 2 | built (M0) |
+| `DateText` | `value`, `format` (`date`, `datetime`, `relative`); timezone `Europe/Chisinau` | Phase 2 | built (M0) |
+| `FinancialSummary` | `rows: {label, bani, emphasis?}[]` (net, VAT, total, paid, outstanding) | Phase 3 | built (M0) |
+| `Timeline` | `items: {at, actor, kind, summary, href?}[]`, keyset `loadMore`; elevator history and activity feeds | Phase 3 | built (M0) |
 | `AuditLog` | rows from the audit query for one entity, with a diff view | M1 | planned |
-| `EmptyState`, `ErrorState` | `title`, `description`, `action`; the error view shows the translated problem `code` and the request id | Phase 2 | planned |
+| `EmptyState`, `ErrorState` | `title`, `description`, `action`; the error view shows the translated problem `code` and the request id | Phase 2 | built (M0) |
 
 ## 5. Forms and input (`src/ui/forms/`)
 
 | Component | Key props | First needed | Status |
 |---|---|---|---|
-| `Form`, `FormField` | react-hook-form `form`, `name`, `label`, `hint`; renders `Field` and maps errors by code | Phase 2 | planned |
-| `SearchableSelect` | `loadOptions(query)` or `options`, `value`, `onChange` | Phase 2 | planned |
+| `Form`, `FormField` | react-hook-form `form`, `name`, `label`, `hint`; renders `Field` and maps errors by code | Phase 2 | built (M0) |
+| `SearchableSelect` | `loadOptions(query)` or `options`, `value`, `onChange` | Phase 2 | built (M0) |
 | `MultiSelect` | as `SearchableSelect`, with `value: string[]` and chips | Phase 2 | planned |
-| `DateInput`, `DateRangePicker` | TailAdmin's flatpickr picker with ro and ru locales (the native date input ignores `dd.MM.yyyy`); ranges are `[from, to)` with a "still ongoing" option and the exclusive end labelled "back in service on" | Phase 2 | planned |
-| `MoneyInput` | edits MDL, emits integer bani; parses `1 234,56` to `123456`; never uses floats | Phase 2 | planned |
-| `ConfirmDialog` | `title`, `description`, `confirmLabel`, `tone`, `requireReason`; required for destructive and money-changing actions | Phase 2 | planned |
-| `UnsavedChangesGuard` | `when: boolean`; warns on route change and tab close | Phase 2 | planned |
+| `DateInput`, `DateRangePicker` | TailAdmin's flatpickr picker with ro and ru locales (the native date input ignores `dd.MM.yyyy`); ranges are `[from, to)` with a "still ongoing" option and the exclusive end labelled "back in service on" | Phase 2 | built (M0) |
+| `MoneyInput` | edits MDL, emits integer bani; parses `1 234,56` to `123456`; never uses floats | Phase 2 | built (M0) |
+| `ConfirmDialog` | `title`, `description`, `confirmLabel`, `tone`, `requireReason`; required for destructive and money-changing actions | Phase 2 | built (M0) |
+| `UnsavedChangesGuard` | `when: boolean`; warns on route change and tab close | Phase 2 | built (M0) |
 | `ReasonField` | required reason for sensitive actions and corrections (at least 5 characters) | M1 | planned |
 | `FileUploader` | presigned direct upload, progress, retry, IndexedDB queue for weak signal, camera capture; `accept` and `maxBytes` from [SECURITY.md](SECURITY.md); built on `react-dropzone` from TailAdmin | M2 (the M1 import uses a plain file input) | planned |
 | `FileList`, `MediaGallery`, `DocumentPreview` | thumbnails; PDF and image preview in a drawer; downloads via `/api/v1/files/{id}` | M2 | planned |
@@ -123,7 +126,7 @@ Compositions that keep CRUD screens the same in every module.
 | `DetailPage` | `PageHeader` + summary grid (`DescriptionList`, `KpiCard`) + URL-synced `Tabs` | Phase 3 | planned |
 | `EditDrawer` | `Drawer` + `Form` + `UnsavedChangesGuard`; quick edits | Phase 3 | planned |
 | `FormPage` | `PageHeader` + `Form` within `w-form-max` + sticky actions; complex entities | Phase 3 | planned |
-| `PermissionGate` | renders children only if the server-provided permission set has the code; cosmetic only | Phase 2 | planned |
+| `PermissionGate` | renders children only if the server-provided permission set has the code; cosmetic only | Phase 2 | built (M0) |
 | `ChecklistPanel` | blocking checklist items, each linking to its fix (billing period) | M2 | planned |
 | `Comments` | thread with mentions and attachments | M4 | planned |
 | `KanbanBoard` | columns, cards; dnd-kit with mouse, touch and keyboard ([ADR-032](DECISIONS.md#adr-032)) | M4 | planned |

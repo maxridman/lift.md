@@ -22,13 +22,14 @@ export function ShellProvider({
   children: ReactNode;
 }) {
   const [prefs, setPrefs] = useState(initialPrefs);
-  const update = useCallback((patch: Partial<ShellPrefs>) => {
-    setPrefs((prev) => {
-      const next = { ...prev, ...patch };
+  const update = useCallback(
+    (patch: Partial<ShellPrefs>) => {
+      const next = { ...prefs, ...patch };
       document.cookie = shellPrefsCookie(next);
-      return next;
-    });
-  }, []);
+      setPrefs(next);
+    },
+    [prefs],
+  );
   const permissionSet = useMemo(() => new Set(permissions), [permissions]);
   const value = useMemo<ShellContextValue>(
     () => ({

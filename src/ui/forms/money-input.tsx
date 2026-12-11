@@ -3,7 +3,7 @@
  * Edits MDL and emits integer bani (bigint). Never uses floats: parsing goes
  * through platform/money. Shows "1 234,56" when not focused.
  */
-import { formatAmount, parseMoney } from "@/platform/money";
+import { CURRENCY_SUFFIX, formatAmount, parseMoney } from "@/platform/money";
 import { useState, type ComponentProps } from "react";
 import { Input } from "../primitives/input";
 
@@ -40,7 +40,7 @@ export function MoneyInput({
     <Input
       inputMode="decimal"
       autoComplete="off"
-      suffix="lei"
+      suffix={CURRENCY_SUFFIX}
       className="text-end numeric"
       value={text}
       onFocus={(e) => {

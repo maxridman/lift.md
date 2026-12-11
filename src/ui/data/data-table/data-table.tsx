@@ -112,6 +112,14 @@ export function DataTable<T extends RowData>({
   const actions = bulkActions.filter((a) => !a.permission || permissions.has(a.permission));
   const selectable = actions.length > 0;
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
+  // A bulk action must only ever touch rows the user can see: drop the selection
+  // whenever the page, search, sort or filters change (adjust state during render).
+  const viewKey = JSON.stringify([state.cursor, state.q, state.sort, state.filters]);
+  const [selectionView, setSelectionView] = useState(viewKey);
+  if (selectionView !== viewKey) {
+    setSelectionView(viewKey);
+    setRowSelection({});
+  }
   const defaultPrefs = useMemo(
     () => ({
       v: 1 as const,

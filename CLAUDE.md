@@ -2,7 +2,7 @@
 
 Internal web platform for lift.md, an elevator installation and servicing company in Moldova (~7 to 20 staff users, 200+ client firms, 600+ elevators). The MVP is the servicing-to-accounting billing loop plus per-elevator QR stickers. Stack: TypeScript modular monolith, Next.js 16 App Router, PostgreSQL 17, Drizzle, Better Auth, pg-boss, TailAdmin free on Tailwind 4, Docker Compose on a provider-neutral Linux VPS (hosting chosen later, nothing hosted yet).
 
-**Status:** documentation only; no application code yet. Order of work: M0 Foundation and UI (ends with Max approving the screens), then business milestones M1 to M8. Check [docs/PROGRESS.md](docs/PROGRESS.md) before starting work.
+**Status:** M0 Foundation and UI is built and waits for Max's approval of the nine review screens; no business module exists yet. Order of work: M0, then business milestones M1 to M8. Check [docs/PROGRESS.md](docs/PROGRESS.md) before starting work.
 
 ## Read first
 
@@ -37,4 +37,4 @@ Requirements come from [.claude/prds/lift-md-operations-platform.prd.md](.claude
 
 ## Commands
 
-Planned (see [README.md](README.md)). From M0: `pnpm dev`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:e2e`, `pnpm test:visual`, `pnpm i18n:check`, `pnpm db:migrate`. From M1: `pnpm worker:dev`, `pnpm test:integration`, `pnpm db:generate`, `pnpm db:seed`. Until then there is nothing to build or run.
+See [README.md](README.md). Available now: `pnpm dev`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:e2e`, `pnpm test:visual`, `pnpm i18n:check`, `pnpm db:migrate`. Also `pnpm dev:preview`, `pnpm build:preview`, `pnpm assert-no-preview`, `pnpm test:integration`, `pnpm db:generate`. From M1: `pnpm worker:dev`, `pnpm db:seed`.

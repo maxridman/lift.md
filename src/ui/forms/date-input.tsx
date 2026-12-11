@@ -77,7 +77,8 @@ export function DateInput({
   useEffect(() => {
     fp.current?.set("minDate", min ?? undefined);
     fp.current?.set("maxDate", max ?? undefined);
-  }, [min, max]);
+    // locale: the flatpickr instance is recreated on a language switch.
+  }, [min, max, locale]);
 
   useEffect(() => {
     if (!fp.current) return;
@@ -87,7 +88,7 @@ export function DateInput({
     } else if (!current || toIsoDate(current) !== value) {
       fp.current.setDate(value, false, "Y-m-d");
     }
-  }, [value]);
+  }, [value, locale]);
 
   return (
     <div data-slot="date-input" className="relative w-full">

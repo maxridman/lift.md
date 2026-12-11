@@ -1,11 +1,14 @@
 /**
  * CI gate (ADR-030): a production build must contain no /ui-preview route and
- * no file carrying the preview fixture marker. Run after `pnpm build`.
+ * no file carrying the preview fixture marker or preview-only messages. Run after `pnpm build`.
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 import { PREVIEW_MARKER } from "../src/platform/preview/marker";
+
+/** A key that exists only in messages/preview/*.json. */
+const PREVIEW_MESSAGE_SENTINEL = "devBadge";
 
 const SCANNED = /\.(js|mjs|cjs|json|html|rsc|txt|body|map)$/;
 
@@ -28,8 +31,12 @@ export function findPreviewLeaks(buildDir: string): string[] {
   }
   for (const file of walk(buildDir)) {
     if (file === manifestPath) continue;
-    if (readFileSync(file, "utf8").includes(PREVIEW_MARKER)) {
+    const text = readFileSync(file, "utf8");
+    if (text.includes(PREVIEW_MARKER)) {
       leaks.push(`marker found in ${path.relative(buildDir, file)}`);
+    }
+    if (text.includes(PREVIEW_MESSAGE_SENTINEL)) {
+      leaks.push(`preview messages found in ${path.relative(buildDir, file)}`);
     }
   }
   return leaks;

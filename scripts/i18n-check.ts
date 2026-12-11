@@ -78,12 +78,15 @@ export function checkMessages(byLocale: Record<string, Messages>): string[] {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
+  const read = (file: string) =>
+    JSON.parse(
+      readFileSync(path.resolve(import.meta.dirname, "../messages", file), "utf8"),
+    ) as Messages;
+  // App messages and the dev-only preview messages (ADR-030) are checked as one set per locale.
   const byLocale = Object.fromEntries(
     LOCALES.map((locale) => [
       locale,
-      JSON.parse(
-        readFileSync(path.resolve(import.meta.dirname, `../messages/${locale}.json`), "utf8"),
-      ) as Messages,
+      { ...read(`${locale}.json`), ...read(`preview/${locale}.json`) },
     ]),
   );
   const problems = checkMessages(byLocale);

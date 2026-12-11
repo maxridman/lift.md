@@ -41,6 +41,7 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 | [031](#adr-031) | Branding: neutral palette, accent `#0466C8`, temporary text logo, all identity settings centralized | Accepted (Max, 2026-12-11; was OQ-30) |
 | [032](#adr-032) | dnd-kit for every drag-and-drop and sortable interface | Accepted (Max, 2026-12-11; was OQ-28) |
 | [033](#adr-033) | Hosting is selected before the M2 parallel run; development stays local until then | Accepted (Max, 2026-12-11; was OQ-29) |
+| [034](#adr-034) | M0 implementation choices: TanStack Table v9 API, Base UI primitives, preview-only message files, static security headers before the nonce CSP | Proposed (M0 build, 2026-12-11) |
 
 ---
 
@@ -199,6 +200,15 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 
 ### ADR-033
 **Hosting timing. Accepted by Max on 2026-12-11 (was OQ-29); extends [ADR-028](#adr-028).** Development continues locally with Docker Compose, and the application is prepared for automated deployment. The VPS provider is selected before the M2 parallel run, leaving time to deploy and verify staging; nothing is selected or bought before then, and nothing waits for it.
+
+
+### ADR-034
+**M0 implementation choices.** Proposed during the M0 build (2026-12-11); none changes a requirement or adds a dependency beyond [ADR-029](#adr-029).
+- **TanStack Table v9.** The current major has a new API (`useTable` with `tableFeatures({ columnVisibilityFeature, rowSelectionFeature })`); `DataTable` is written against it, so no v8 compatibility layer is kept. Only `src/ui/data/data-table/` imports it.
+- **Base UI primitives.** TailAdmin's free React components are built on `@base-ui/react`; the copied primitives keep it rather than adding Radix.
+- **Preview-only messages.** Strings used only by `/ui-preview` live in `messages/preview/*.json` and are merged by the preview layout, so the production message bundle carries none of them; `assert-no-preview` fails the build if one appears ([ADR-030](#adr-030)).
+- **Security headers in two steps.** Static headers (`nosniff`, `Referrer-Policy`, `X-Frame-Options`, HSTS, `Permissions-Policy`, a CSP limited to `frame-ancestors`, `base-uri`, `form-action` and `object-src`) are sent from `next.config.ts` on every route since M0; the nonce-based script CSP joins with authentication in M1 ([SECURITY.md](SECURITY.md#7-security-controls)).
+- **Rejected:** a nonce CSP in M0 (no user data or auth yet, and it forces dynamic rendering of every page before there is a reason); keeping preview strings in the main message files (shipped dev-only text to every client).
 
 ---
 

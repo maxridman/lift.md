@@ -1,6 +1,6 @@
 # Testing
 
-*Owner of: test levels, what each level must cover, coverage targets, CI gates and acceptance testing. Per-milestone acceptance criteria are in [ROADMAP.md](ROADMAP.md); this file says how they are verified. Status: no tests yet (no code yet).*
+*Owner of: test levels, what each level must cover, coverage targets, CI gates and acceptance testing. Per-milestone acceptance criteria are in [ROADMAP.md](ROADMAP.md); this file says how they are verified. Status (M0): unit, component, lint-rule and script tests in Vitest; M0 e2e journeys and axe checks in Playwright; visual baselines pending (they need the pinned CI container).*
 
 ## 1. Principles
 
@@ -19,7 +19,7 @@
 | Contract | Vitest | `src/integrations/*/*.contract.test.ts` | e-Factura XML validated against the official SFS XSD; Berlin Group adapter against Salt Edge sandbox recordings | every push |
 | Integration | Vitest + Postgres 17 container | `tests/integration/` | services with a real DB: constraints (overlap, immutability), transactions, outbox, idempotency, permission checks, audit rows | every push |
 | Component | Vitest + Testing Library (jsdom) | `src/ui/**/*.test.tsx` | shared UI behaviour: render, interaction, accessible name, keyboard path, focus return | every push |
-| Accessibility | Playwright + `@axe-core/playwright` | `tests/e2e/a11y/` | every `/ui-preview` section and screen and every critical journey, light and dark, against WCAG 2.2 AA; no serious or critical violation | every push (preview build) |
+| Accessibility | Playwright + `@axe-core/playwright` | `tests/e2e/a11y.spec.ts`, `tests/e2e/*.mobile.spec.ts` | every `/ui-preview` section and screen and every critical journey, light and dark, against WCAG 2.2 AA; no serious or critical violation | every push (preview build) |
 | Visual regression | Playwright screenshots | `tests/visual/` | M0 screens: 9 screens × light and dark × desktop (1440 px) and phone (390 px) = 36 baselines; later, one baseline per new shared pattern. Run in a pinned Playwright container so fonts render the same; a changed baseline needs a reason in the PR | every push (preview build) |
 | E2E | Playwright | `tests/e2e/` | critical journeys (section 5), `ro` locale, one in `ru`, a smoke pass in `en`, mobile viewport for servicing and QR screens | `main` (M0 preview journeys: every push) |
 | Acceptance | accountant, Head of Servicing | staging | parallel run (section 6) | per milestone |
@@ -75,7 +75,9 @@ Every PR and push:
 3. `pnpm test`: unit, golden, property and component tests with the coverage gates in section 4.
 4. Integration tests against Postgres 17: all migrations applied twice to an empty database, `drizzle-kit check`, no drift.
 5. Production build, then `assert-no-preview`: the route manifest has no `ui-preview` route and no built file contains the mock-data marker ([ADR-030](DECISIONS.md#adr-030)).
-6. Preview build (`ENABLE_UI_PREVIEW=1`), then the M0 e2e journeys, axe and visual baselines.
+6. Preview build (`ENABLE_UI_PREVIEW=1`), then the M0 e2e journeys, axe and visual baselines. The production-build check (`tests/e2e/no-preview-in-production.spec.ts`) runs against the production server with `E2E_PRODUCTION=1`.
+
+Locally, if the installed Chromium build differs from the one Playwright expects, set `PW_CHROMIUM_PATH` to the browser binary; CI uses the Playwright container and never sets it.
 7. gitleaks, `pnpm audit --prod`, a licence check (MIT notice for TailAdmin, OFL for Inter, ISC for Lucide present; no new copyleft or commercial-licence dependency without an ADR).
 
 On `main` additionally: the full e2e suite, the image build and Trivy scan. This file owns the gates; [DEPLOYMENT.md](DEPLOYMENT.md#8-build-deploy-and-rollback) owns the build, deploy and rollback steps.

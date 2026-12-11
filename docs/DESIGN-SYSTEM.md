@@ -27,18 +27,20 @@ A premium neutral palette (Tailwind's `gray` as reference) with one brand accent
 | `primary` (text, links, focus ring, selected nav item) | `#0466C8` | `#4D9BE6` | accent on neutral surfaces |
 | `primary-solid` / `primary-solid-hover` / `on-primary` | `#0466C8` / `#0353A4` / white | `#0466C8` / `#3B8FE0` / white | primary button fill and its text |
 | `primary-subtle` | `#0466C8` at 8% | `#4D9BE6` at 15% | selected rows, active filter chips |
-| `secondary` | gray-900 | gray-100 | secondary emphasis (secondary buttons use `surface` + `border`) |
+| `emphasis` | gray-900 | gray-100 | strong neutral emphasis (renamed from `secondary` in M0 to avoid clashing with the secondary button and `text-secondary`; secondary buttons use `surface` + `border`) |
 | `bg` | gray-50 | gray-950 | app background behind content |
 | `surface` / `surface-raised` / `surface-muted` | white / white / gray-50 | gray-900 / gray-800 / gray-800 at 50% | cards, tables / menus, dialogs / table stripes, hover |
 | `border` / `border-strong` | gray-200 / gray-300 | gray-800 / gray-700 | dividers, inputs / input hover |
 | `text` / `text-muted` / `text-subtle` | gray-900 / gray-600 / gray-500 | gray-50 / gray-400 / gray-500 | body / secondary / placeholders |
-| `success` | green-600 | green-500 | paid, confirmed, signed |
-| `warning` | amber-600 | amber-400 | due soon, reported (unconfirmed), stale inputs |
-| `danger` | red-600 | red-500 | overdue, rejected, destructive actions |
-| `info` | sky-600 | sky-500 | draft, in progress, uploaded |
-| `idle` | orange-500 | orange-400 | elevator idle or stopped |
+| `success` | green-700 | green-500 | paid, confirmed, signed |
+| `warning` | amber-700 | amber-400 | due soon, reported (unconfirmed), stale inputs |
+| `danger` | red-700 | red-400 | overdue, rejected, negative amounts (text and icons) |
+| `danger-solid` / `danger-solid-hover` | red-600 / red-700 | red-600 / red-700 | fill of destructive buttons behind white text (4.8:1) |
+| `info` | sky-700 | sky-400 | draft, in progress, uploaded |
+| `idle` | orange-700 | orange-400 | elevator idle or stopped; a confirmed idle period uses the same tone with a check icon |
+| `chart-1` to `chart-5` | `#0466C8`, `#0D9488`, `#D97706`, `#7C3AED`, `#DB2777` | `#4D9BE6`, `#0D9488`, `#D97706`, `#8B5CF6`, `#DB2777` | chart series in this fixed order, never cycled (at most 5 series); both sets pass the dataviz palette validator (lightness band, chroma, colour-blind separation) against their surface |
 
-Each semantic colour also has a `-subtle` background (50 in light, 15% alpha in dark) for badges and alerts. Every text and background pair meets 4.5:1 (3:1 for large text, icons and borders of controls); Phase 2 checks this with axe on `/ui-preview`.
+Each semantic colour also has a `-subtle` background (50 in light, 15% alpha in dark) for badges and alerts. Every text and background pair meets 4.5:1 (3:1 for large text, icons and borders of controls). The light semantic colours use the 700 shades because the 600 shades miss 4.5:1 on their `-subtle` badge backgrounds. Axe checks every preview screen in both themes in the e2e suite ([TESTING.md](TESTING.md)).
 
 ### 2.2 Typography
 
