@@ -9,7 +9,10 @@ This is the **map** of the system: what exists, where it lives, and how parts ta
 | Tables, constraints, indexes, migrations | [DATABASE.md](DATABASE.md) |
 | Server actions, `/api/v1`, errors, webhooks | [API.md](API.md) |
 | Authentication, roles, permission catalog, security controls | [SECURITY.md](SECURITY.md) |
-| UI components, tokens, layouts, i18n | [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md) |
+| Visual direction, tokens, typography, layouts, responsive rules, accessibility | [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md) |
+| Component registry (location, props, usage, status) | [UI-COMPONENTS.md](UI-COMPONENTS.md) |
+| Frontend layers, routes, forms, i18n, preferences, `/ui-preview` | [FRONTEND-ARCHITECTURE.md](FRONTEND-ARCHITECTURE.md) |
+| Environments, services, secrets, backups, CI/CD, hosting selection | [DEPLOYMENT.md](DEPLOYMENT.md) |
 | Test levels, coverage, acceptance | [TESTING.md](TESTING.md) |
 | Why each choice was made; open decisions | [DECISIONS.md](DECISIONS.md) |
 | Milestones and acceptance criteria | [ROADMAP.md](ROADMAP.md) |
@@ -37,10 +40,10 @@ Milestones 3 to 8 (bank matching, project kanban, Telegram field reporting, sale
 
 ### 1.3 Constraints
 
-- Small team builds and runs it; one VPS, Docker Compose; no Kubernetes, no Redis, no message broker.
+- Small team builds and runs it; one Linux VPS with Docker Compose, provider-neutral (hosting chosen in Phase 5, [ADR-028](DECISIONS.md#adr-028)); no Kubernetes, no Redis, no message broker, no Vercel or Cloudflare Workers runtime features.
 - About 7 to 20 office users plus 10 to 30 field technicians and installers with accounts from M1 (headcount OQ-25), so up to ~50 named users and < 15 concurrent; no client portal; mobile is responsive web/PWA opened in a webview.
 - Integrations are fragile or unconfirmed (e-Factura API accounts were reset by SFS on 30 Oct 2026; FinComBank API access unconfirmed). Every integration sits behind a port with a fake and a file-based fallback.
-- UI in Romanian and Russian.
+- UI in Romanian (default), Russian and English ([ADR-026](DECISIONS.md#adr-026)); documents in Romanian or Russian.
 - B2B e-invoicing in Moldova is mandatory since 1 Oct 2026, so e-Factura is a fixed dependency.
 
 ### 1.4 Non-goals
@@ -73,14 +76,15 @@ Versions from the research (npm, checked 2026-12-11). Items marked "pin at scaff
 | Runtime | Node.js LTS | 24.x (pin at scaffold) | Current LTS, required by Next.js 16 |
 | Language | TypeScript (strict) | 6.0.3 (typescript-eslint 8.75 supports < 6.1; TS 7 has no stable API for lint tools) | One language for UI, services, jobs, bot |
 | Web framework | Next.js App Router, server components, server actions | 16.5.1 | Fast back-office screens, one deployable, works in a webview |
-| UI | Tailwind CSS 4 + TanStack Table + **TailAdmin free (MIT)** as the component base, vendored into `src/ui/` ([ADR-019](DECISIONS.md#adr-019), [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md)) | @tanstack/react-table 9.3.1 | Data-dense, sortable, filterable tables we own; components are copied into `src/ui/` either way |
-| Forms | react-hook-form + Zod resolver | pin at scaffold | Same Zod schema on client and server |
+| UI | Tailwind CSS 4 + TanStack Table + **TailAdmin free (MIT)** as the component base, vendored into `src/ui/` ([ADR-019](DECISIONS.md#adr-019), [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md)); Lucide icons, self-hosted Inter Variable, `next-themes` for light and dark ([ADR-029](DECISIONS.md#adr-029)) | tailwindcss 4.3.5, @tanstack/react-table 9.3.1, lucide-react 1.90.0, @fontsource-variable/inter 5.3.1, next-themes 0.4.6 | Data-dense, sortable, filterable tables we own; components are copied into `src/ui/` either way |
+| Charts | one `Chart` wrapper; Recharts (MIT) or TailAdmin's ApexCharts (OQ-31) | pin in M0 Phase 3 | Dashboard and financial overview |
+| Forms | react-hook-form + Zod resolver | react-hook-form 7.93.0, @hookform/resolvers 7.0.13 | Same Zod schema on client and server |
 | Validation | Zod | 4.6.7 | Shared schemas for actions, route handlers, imports, LLM output |
 | Database | PostgreSQL | 17 | Relational integrity, exclusion constraints (`btree_gist`), JSONB, full-text, hosts queue and outbox |
 | ORM / migrations | Drizzle ORM + drizzle-kit | 0.45.4 | SQL-first, typed, supports `pgSchema` per module; custom SQL migrations for constraints and triggers |
 | Auth | Better Auth with admin, access-control and two-factor plugins | 1.7.30 | Self-hosted, Postgres-backed sessions, TOTP, admin user management |
 | Jobs | pg-boss | 12.41.0 | Queues in Postgres, retries, cron, singleton keys, no Redis |
-| i18n | next-intl, locales `ro` (default), `ru` | 4.17.2 | Standard for App Router |
+| i18n | next-intl, locales `ro` (default), `ru`, `en` | 4.17.2 | Standard for App Router |
 | Telegram (M5) | grammY via webhook | 1.48.0 | TypeScript-first, maintained |
 | Large Telegram files (M5) | self-hosted `telegram-bot-api` server | pin at M5 | Cloud Bot API caps bot downloads at 20 MB |
 | File storage | S3-compatible: MinIO in Compose | pin exact release | Photos, videos, PDFs, raw XML; private buckets, presigned URLs |
@@ -92,9 +96,9 @@ Versions from the research (npm, checked 2026-12-11). Items marked "pin at scaff
 | STT (M5) | ElevenLabs Scribe behind `Transcriber` port | API | Best measured RU accuracy; bake-off on real voice notes first |
 | LLM (M5) | Claude API with Zod-validated structured output, behind `FieldReportStructurer` port | API | Turns transcripts into draft records for human confirmation |
 | Logging | pino (JSON to stdout) | pin at scaffold | Structured logs, request ids |
-| Errors | Sentry (`@sentry/nextjs`), EU data region | pin at scaffold | Exceptions in app and worker |
-| Reverse proxy | Caddy 2 | 2.x | Automatic TLS, simple config |
-| Tests | Vitest, fast-check, Playwright | pin at scaffold | Unit, property, golden, e2e |
+| Errors | Sentry (`@sentry/nextjs`) or self-hosted equivalent; region chosen with the host | pin in Phase 5 | Exceptions in app and worker |
+| Reverse proxy | Caddy 2 on a plain VPS, or the deployment platform's proxy (Coolify) | 2.x | Automatic TLS, simple config; the app sets its own security headers |
+| Tests | Vitest, Testing Library, fast-check, Playwright with axe and visual baselines | vitest 5.1.2, @playwright/test 1.66.0, fast-check 4.11.0 | Unit, property, golden, e2e |
 | CI/CD | GitHub Actions + GHCR | n/a | Lint, typecheck, test, migrate check, build, deploy |
 | Package manager | pnpm | 12.29.0 | Fast, strict |
 
@@ -143,7 +147,7 @@ flowchart LR
 
 ```mermaid
 flowchart TB
-  U[Browser / Android or iOS webview] -->|HTTPS 443| CADDY[Caddy reverse proxy<br/>TLS, security headers]
+  U[Browser / Android or iOS webview] -->|HTTPS 443| CADDY[Reverse proxy: Caddy or platform proxy<br/>TLS]
   TGAPI[Telegram] -->|HTTPS webhook| CADDY
 
   subgraph VPS["Production VPS (Docker Compose)"]
@@ -164,7 +168,7 @@ flowchart TB
   WORKER -->|SOAP| EF[(e-Factura)]
   WORKER -.->|M3| BG[(Salt Edge Priora / aggregator)]
   WORKER -.->|M5| EXT[(ElevenLabs, Claude)]
-  BACKUP -->|encrypted| OFF[(Off-site S3, EU)]
+  BACKUP -->|encrypted| OFF[(Off-site S3, second provider)]
 ```
 
 The `app` never calls external systems inside a user request except for read-only lookups that the user explicitly triggers (for example "check IDNO in e-Factura"); everything that mutates external state goes through the outbox and the worker.
@@ -349,15 +353,7 @@ lift.md/                                # repository root
   src/
     app/                                # Next.js App Router: UI and HTTP edges only
       [locale]/
-        (auth)/login, 2fa, reset-password
-        (app)/
-          register/clients/[id], buildings/[id], elevators/[id], contracts/[id], import, qr-labels
-          m/elevators/[id]              # mobile elevator page opened from a QR scan
-          servicing/idle, parts
-          billing/periods/[month], statements/[id], receivables, vat-rules
-          admin/users/[id], roles, integrations, audit
-          projects/ ... (M4)   sales/ ... (M6)   intake/ ... (M5)   overview/ ... (M7)
-        layout.tsx
+        (auth)/ (app)/ ui-preview/      # route tree owned by FRONTEND-ARCHITECTURE.md section 2
       e/[token]                         # QR scan entry (outside [locale]): resolves the sticker token, redirects to m/elevators/[id]
       api/
         auth/[...all]/route.ts          # Better Auth handler
@@ -370,16 +366,17 @@ lift.md/                                # repository root
       servicing/  { ..., ports.ts }
       billing/    { ..., engine/ (pure), efactura/mapper.ts (domain -> XML DTO), ports.ts }
       bank/ projects/ procurement/ sales/ telegram-intake/ documents/ audit/ notifications/ reporting/
-    platform/     { db.ts, tx.ts, outbox.ts, actor.ts, action.ts, http.ts, money.ts, dates.ts, problem.ts, idempotency.ts, logger.ts, crypto.ts, env.ts }
+    platform/     { prefs.ts, db.ts, tx.ts, outbox.ts, actor.ts, action.ts, http.ts, money.ts, dates.ts, problem.ts, idempotency.ts, logger.ts, crypto.ts, env.ts }
     integrations/ { efactura/, bankfeed/file/, bankfeed/berlin-group/, gotenberg/, s3/, smtp/, telegram/, stt/, llm/, clamav/, msign/, onec/ }
     composition/  { index.ts (wires ports to adapters by env) }
     worker/       { main.ts, queues.ts, subscriptions.ts, schedules.ts, handlers/ }
-    ui/           # shared UI kit (DESIGN-SYSTEM.md): DataTable, MoneyInput, DateRangePicker, layout shell
-  messages/ro.json, ru.json
+    ui/           { primitives/, layout/, data/, forms/, patterns/, charts/, theme/ }   # shared UI (UI-COMPONENTS.md)
+    dev/preview/  # dev-only: /ui-preview sections, mock data (never imported by production code)
+  messages/ro.json, ru.json, en.json
   drizzle/        # generated + hand-written SQL migrations, ordered
   tests/          { golden/billing/*.json, integration/, e2e/, fixtures/, factories/ }
   docker/         { Dockerfile, compose.yml, compose.prod.yml, Caddyfile, pgbackrest.conf }
-  docs/           { ARCHITECTURE.md, DATABASE.md, API.md, SECURITY.md, DESIGN-SYSTEM.md, TESTING.md, DECISIONS.md, ROADMAP.md, PROGRESS.md }
+  docs/           { ARCHITECTURE.md, DATABASE.md, API.md, SECURITY.md, DESIGN-SYSTEM.md, UI-COMPONENTS.md, FRONTEND-ARCHITECTURE.md, DEPLOYMENT.md, TESTING.md, DECISIONS.md, ROADMAP.md, PROGRESS.md }
   .claude/        { prds/, plans/, rules/ }   # ECC working files: requirements, milestone plans, path-scoped rules
   CLAUDE.md  README.md
   .github/workflows/{ci.yml, deploy.yml}
@@ -394,7 +391,7 @@ Anything used by two or more modules lives in a shared layer, never copied into 
 | Layer | Path | Contents | May import |
 |---|---|---|---|
 | Platform kernel | `src/platform/` | `withTx`, `emit` (outbox), `ActorContext` + `can`/`authorize`, `money` (bani, `roundDiv`), `dates` (Europe/Chisinau, `daterange`), `problem` (RFC 9457), `idempotent()`, `logger`, `crypto` (AES-GCM), `env` (Zod-validated) | nothing from `modules/` |
-| UI kit | `src/ui/` | Design-system components listed in [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md) section 5 (`DataTable`, `MoneyInput`, `MoneyText`, `DateRangePicker`, `StatusBadge`, `PermissionGate`, `FileUploader`, `PageHeader`, ...) | `platform/` types only; no module code, no data fetching |
+| UI kit | `src/ui/` | Components registered in [UI-COMPONENTS.md](UI-COMPONENTS.md); layers in [FRONTEND-ARCHITECTURE.md](FRONTEND-ARCHITECTURE.md#1-layers) (`DataTable`, `MoneyInput`, `MoneyText`, `DateRangePicker`, `StatusBadge`, `PermissionGate`, `FileUploader`, `PageHeader`, ...) | per [FRONTEND-ARCHITECTURE.md](FRONTEND-ARCHITECTURE.md#1-layers); no module code, no data fetching |
 | Action runner | `src/platform/action.ts` | `runAction(raw, schema, fn)`: session to `ActorContext`, Zod parse, problem mapping, `revalidatePath` | platform |
 | Route helpers | `src/platform/http.ts` | `route(handler)`: auth, `Idempotency-Key`, problem+json, keyset `Page<T>` encode/decode | platform |
 | Integration adapters | `src/integrations/` | Implementations of module ports (section 3.7) | `platform/`, the port's types |
@@ -412,7 +409,9 @@ A module's own UI (forms, pages specific to it) lives in `modules/<m>/ui/` and c
 | Add a table or column | `modules/<m>/db/schema.ts` + `drizzle/`, [DATABASE.md](DATABASE.md) | migration check in CI |
 | Add an endpoint | `src/app/api/v1/`, [API.md](API.md) | route tests |
 | Add an external integration | port in `modules/<m>/ports.ts`, adapter in `src/integrations/`, sections 3.7 (ports) and 7 (contracts) | fake + contract test |
-| Add a UI component | `src/ui/`, [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md) | component test |
+| Add a UI component | `src/ui/`, [UI-COMPONENTS.md](UI-COMPONENTS.md) (check it and `/ui-preview` first) | component test, `/ui-preview` section |
+| Change a colour, size or font | `src/ui/theme/tokens.css`, [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md#2-tokens) | visual baselines |
+| Change deployment or environment variables | `docker/`, `.github/workflows/`, `.env.example`, [DEPLOYMENT.md](DEPLOYMENT.md) | CI image build |
 
 ---
 
@@ -703,7 +702,7 @@ Database size after 5 years excluding media: well under 10 GB.
 | app | single container, Node handles this load trivially | add a second app instance behind Caddy only if CPU > 70% sustained (then move rate limiter to Postgres) |
 | worker | separate container from day one (same image, `node dist/worker.js`); per-queue concurrency limits | split STT/media queues into a second worker container at M5 if they starve billing jobs |
 | Postgres | one instance, tuned (`shared_buffers` 25% RAM, `work_mem` 16 MB) | read replica not foreseen; reporting via materialized views |
-| Object storage | MinIO on a dedicated attached volume | when media > 70% of volume or > 500 GB, move buckets to managed EU S3 (config change only) and add lifecycle rules (videos to cold tier after 12 months) |
+| Object storage | MinIO on a dedicated attached volume | when media > 70% of volume or > 500 GB, move buckets to a managed S3-compatible service such as R2 (config change only) and add lifecycle rules (videos to cold tier after 12 months) |
 | Telegram | cloud Bot API (20 MB file limit) | add local `telegram-bot-api` server when videos > 20 MB are routinely sent (likely at M5 start) |
 | PDF | Gotenberg container, 1 GB RAM limit | none expected |
 | Splitting services | none planned | only an external integration with very different availability needs (for example a public client portal, out of scope) would justify a split |
@@ -718,82 +717,9 @@ No Redis and no cross-request data caching for business data: correctness beats 
 
 ---
 
-## 9. Deployment infrastructure
+## 9. Deployment
 
-### 9.1 Environments
-
-| Env | Where | Data | Integrations |
-|---|---|---|---|
-| local | developer machine, `docker compose -f compose.yml up` (postgres, minio, gotenberg, mailpit) + `pnpm dev` + `pnpm worker:dev` | seeded fake data (`pnpm db:seed`) | fakes for all ports |
-| staging | separate small VPS (2 vCPU, 4 GB), same Compose files with `compose.staging.yml` | anonymized copy of prod refreshed monthly (restore drill doubles as refresh) | e-Factura test environment if SFS provides one, otherwise fake; bank file import real samples; Telegram test bot |
-| production | VPS 4 vCPU, 8 GB RAM, 160 GB NVMe + 200 GB LUKS-encrypted volume for MinIO from M2 (field media 5 to 15 GB/month, section 8.1; grow when > 70% full), EU region, static IPv4 | real | real |
-
-### 9.2 Compose services (production)
-
-| Service | Image | Notes |
-|---|---|---|
-| `caddy` | `caddy:2` | ports 80/443; routes `ops.lift.md` -> app:3000, `files.ops.lift.md` -> minio:9000 (only GET and PUT carrying a presigned signature; MinIO CORS allows the app origin for PUT) |
-| `app` | `ghcr.io/<org>/lift-ops:<sha>` `node server.js` (Next standalone) | read-only root FS, non-root user, healthcheck `/api/v1/health` |
-| `worker` | same image, `node dist/worker.js` | holds TPP/MSign cert secrets when needed |
-| `migrate` | same image, `node dist/migrate.js` | one-shot; `app` and `worker` `depends_on: migrate: condition: service_completed_successfully` |
-| `postgres` | `postgres:17` | internal network only; data on named volume; `btree_gist`, `citext`, `pg_trgm` |
-| `pgbackrest` | pgBackRest sidecar sharing WAL archive | pushes to off-site S3, encrypted |
-| `minio` | `minio/minio` pinned release | private buckets: `imports`, `labels` (M1), `media`, `statements`, `efactura-raw` (M2) |
-| `gotenberg` | `gotenberg/gotenberg:8` | internal only, 1 GB memory limit |
-| `telegram-bot-api` (M5) | `aiogram/telegram-bot-api` or built from tdlib | internal; shares a volume with worker for file pickup |
-| `clamav` (M5) | `clamav/clamav` | internal; ~1.5 GB RAM |
-
-Host-level: unattended security upgrades, SSH keys only, firewall (ufw) allowing 22 from admin IPs, 80/443 from anywhere.
-
-### 9.3 Deployment diagram
-
-```mermaid
-flowchart TB
-  DEV[Developer] -->|push / PR| GH[GitHub repo]
-  GH --> GHA[GitHub Actions<br/>lint, typecheck, test,<br/>migration check, build]
-  GHA -->|image :sha| GHCR[(GHCR registry)]
-  GHA -->|ssh deploy, auto| STG[Staging VPS]
-  GHA -->|ssh deploy, manual approval| PROD
-
-  subgraph PROD["Production VPS (EU)"]
-    C[caddy :443] --> A[app]
-    C --> M[(minio)]
-    A --> P[(postgres 17)]
-    W[worker] --> P
-    W --> M
-    W --> G[gotenberg]
-    MG[migrate one-shot] --> P
-    B[pgbackrest] --> P
-  end
-
-  B -->|WAL + full, encrypted| OFF[(Off-site S3, second EU provider)]
-  M -->|restic nightly| OFF
-  A & W -->|errors| SENTRY[(Sentry EU)]
-  UP[(External uptime monitor)] -->|/api/v1/health every 1 min| C
-  W -->|SOAP| SFS[(e-Factura)]
-```
-
-### 9.4 CI/CD (GitHub Actions)
-
-`ci.yml` on every PR and push:
-
-1. `pnpm install --frozen-lockfile`
-2. `pnpm lint` (ESLint incl. boundaries, no-floating-promises, no `dangerouslySetInnerHTML`), `pnpm format:check`
-3. `pnpm typecheck`
-4. `pnpm test` (Vitest unit + golden + property)
-5. Integration tests against a Postgres 17 service container: apply all migrations to an empty DB, run `drizzle-kit check`, verify schema has no drift from Drizzle definitions, run service-level tests
-6. Playwright e2e on `main` only (journeys in [TESTING.md](TESTING.md) section 5, which owns the gates)
-7. gitleaks, `pnpm audit --prod`, Trivy image scan
-8. Build image (multi-stage, Next standalone + worker bundle), tag `sha`, push to GHCR (on `main`)
-
-`deploy.yml`: on `main`, deploy to staging automatically (`ssh` + `docker compose pull && docker compose up -d`, migrate runs first). Production deploy via `workflow_dispatch` with GitHub environment protection (manual approval by Max or the lead developer), same steps, followed by a health check and automatic rollback to the previous image tag if health fails within 2 minutes. Deploys avoid the month-close window (days 1 to 3) by convention.
-
-### 9.5 Monitoring
-
-- Sentry (EU region) for app and worker exceptions and slow transactions, release tagged with git sha.
-- External uptime monitor on `/api/v1/health` (1-minute interval), plus heartbeat pings from scheduled jobs (dead-man switch: alerts if `efactura.sync-status` or backups did not run).
-- Logs: pino JSON to stdout, Docker `json-file` with rotation (100 MB x 5); `docker compose logs` is enough at this size. Add Loki/Grafana only if log searching becomes a real need.
-- Business alerts (sent through notifications to admins, and from M5 to an admin Telegram chat): dead-letter jobs, e-Factura submissions stuck in `unknown` > 2 hours, bank consent expiring in 14 days, backup failure, disk > 80%.
+Moved to [DEPLOYMENT.md](DEPLOYMENT.md): environments, Compose services, configuration and secrets, health checks, logging, backups, CI/CD, rollback, monitoring and the Phase 5 hosting selection. In short: one image runs as `app`, `worker` and `migrate` next to Postgres, MinIO and Gotenberg under Docker Compose on a provider-neutral Linux VPS; nothing is hosted until Phase 5 ([ADR-028](DECISIONS.md#adr-028)).
 
 ---
 

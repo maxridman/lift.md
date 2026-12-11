@@ -1,22 +1,37 @@
 # Roadmap
 
-*Owner of: development phases, milestones, scope, dependencies, deliverables and acceptance criteria. Derived from the [PRD](../.claude/prds/lift-md-operations-platform.prd.md) delivery milestones. Each milestone gets a detailed plan in `.claude/plans/` (ECC `/plan`) that Max approves before implementation; the M1 plan is drafted (see M1). Current status lives in [PROGRESS.md](PROGRESS.md), not here. Open questions are referenced by number and defined in [DECISIONS.md](DECISIONS.md#open-decisions).*
+*Owner of: implementation phases, milestones, scope, dependencies, deliverables and acceptance criteria. Derived from the [PRD](../.claude/prds/lift-md-operations-platform.prd.md) delivery milestones and Max's final development instructions (2026-12-11). Each milestone gets a detailed plan in `.claude/plans/` (ECC `/plan`) that Max approves before implementation. Current status lives in [PROGRESS.md](PROGRESS.md), not here. Open questions are referenced by number and defined in [DECISIONS.md](DECISIONS.md#open-decisions).*
 
-## Phases at a glance
+## Implementation sequence
 
-| Phase | Milestones | Goal | Release |
+Max's five phases (2026-12-11), mapped to milestones. M1 to M8 keep the PRD's numbering; the foundation work is a milestone of its own, M0 ([ADR-027](DECISIONS.md#adr-027)).
+
+| Phase | Milestone | Goal | Gate to the next step |
 |---|---|---|---|
-| 1. MVP: billing loop | M1, M2 | Test the PRD hypothesis: monthly statements generated from platform data with no manual edits | go-live after the M2 parallel run |
-| 2. Money in | M3 | Payments matched automatically | increment |
-| 3. Work coordination | M4, M5 | Projects and field reporting leave phone and Telegram | increments |
-| 4. Sales to contract | M6 | Offer-to-contract handoff in the platform | increment |
-| 5. Oversight and extras | M7, M8 | Management overview, extended accounting | increments |
+| 1. Project foundation | M0 | Repository, TailAdmin integrated, Docker-based local dev with Postgres, quality tools and CI | CI green on an empty shell |
+| 2. UI foundation | M0 | Tokens and typography, app shell, primitives, DataTable and CRUD patterns, i18n (ro, ru, en), `/ui-preview` | every component in `/ui-preview`, all tests green |
+| 3. Visual approval | M0 | Nine representative screens with realistic mock data, responsive and in both themes | **Max approves the UI in writing** |
+| 4. Business modules | M1 to M8 | PRD outcomes, one milestone at a time, each with its own approved plan | per milestone below |
+| 5. Infrastructure and production | Phase 5 track | Hosting chosen and approved, staging and production, deploys, backups, monitoring | ready before the M2 parallel run (OQ-29) |
 
-Billing-first sequencing follows the PRD and still needs Max's confirmation (OQ-16). The engineering foundation (scaffold, platform kernel, worker, CI) is the first part of M1, because the PRD has no separate milestone for it.
+Within Phase 4 the PRD's release grouping still holds:
+
+| Release | Milestones | Goal |
+|---|---|---|
+| MVP: billing loop | M1, M2 | Test the PRD hypothesis: monthly statements generated from platform data with no manual edits; go-live after the M2 parallel run |
+| Money in | M3 | Payments matched automatically |
+| Work coordination | M4, M5 | Projects and field reporting leave phone and Telegram |
+| Sales to contract | M6 | Offer-to-contract handoff in the platform |
+| Oversight and extras | M7, M8 | Management overview, extended accounting |
+
+Billing-first sequencing follows the PRD and still needs Max's confirmation (OQ-16).
 
 ```mermaid
 flowchart LR
-  M1[M1 Foundation, access, register, QR] --> M2[M2 Billing + field records]
+  M0[M0 Foundation and UI<br/>Phases 1-3] --> M1[M1 Access, register, QR]
+  M1 --> M2[M2 Billing + field records]
+  P5[Phase 5 Infrastructure] --> GL((Go-live))
+  M2 --> GL
   M2 --> M3[M3 Bank matching]
   M1 --> M4[M4 Projects + procurement]
   M2 --> M5[M5 Telegram intake]
@@ -30,36 +45,84 @@ flowchart LR
 
 | Milestone | Must be answered before it can finish | Can start without an answer? |
 |---|---|---|
-| M1 | OQ-25 field staff accounts, OQ-20 email provider, OQ-21 domain (before printing stickers), OQ-07 data source (before the real import), OQ-09 languages, OQ-13 storage release, OQ-27 what "done" includes | Yes: foundation, kernel, identity core and register services don't depend on them |
-| M2 | OQ-02 idle-fee rule, OQ-03 VAT basis and codes, OQ-01 and OQ-04 e-Factura, OQ-11 mixed-use buildings, OQ-12 statement granularity, OQ-18 QR field details, OQ-22 statement layout and numbering, OQ-23 targets, OQ-17 adoption policy | Engine and servicing records yes; e-Factura no |
-| Go-live (after M2) | OQ-10 data protection review, OQ-24 who approves production deploys | n/a |
+| M0 | OQ-31 chart library (Phase 3 charts), OQ-30 logo and brand colour (Phase 3 sign-off) | Yes: Phases 1 and 2 need neither |
+| M1 | OQ-25 field staff accounts, OQ-20 email provider, OQ-21 domain (before printing stickers), OQ-07 data source (before the real import), OQ-13 storage release | Yes: identity core and register services don't depend on them |
+| M2 | OQ-02 idle-fee rule, OQ-03 VAT basis and codes, OQ-01 and OQ-04 e-Factura, OQ-11 mixed-use buildings, OQ-12 statement granularity, OQ-18 QR field details, OQ-22 statement layout and numbering, OQ-23 targets, OQ-17 adoption policy, OQ-29 Phase 5 timing | Engine and servicing records yes; e-Factura no |
+| Phase 5 | OQ-10 data residency (decides the hosting location), OQ-21 accounts and domain, OQ-24 who approves production deploys | Requirements and cost estimate yes; buying nothing |
 | M3 | OQ-05 only for the optional bank API adapter | Yes (file import) |
-| M4 | OQ-16 sequencing, OQ-26 technician scope | Yes |
+| M4 | OQ-16 sequencing, OQ-26 technician scope, OQ-28 drag-and-drop library | Yes |
 | M5 | OQ-15 speech-to-text bake-off | After the bake-off |
 | M7 | OQ-08 legislation tracking | Yes |
 | M8 | OQ-06 1C and salaries, OQ-14 MSign | No |
 
 ---
 
-## M1. Foundation, access and shared register (+ QR stickers)
+## M0. Foundation and UI
+
+**Outcome (Max's Phases 1 to 3):** a running, tested project skeleton with the complete UI foundation, and a visual language Max has approved on realistic screens before any business module is built.
+
+**Plan:** [`.claude/plans/m0-foundation-ui.plan.md`](../.claude/plans/m0-foundation-ui.plan.md), drafted with ECC search-first and the planner agent; awaiting Max's approval.
+
+**Depends on:** nothing. Blocking questions: see the table above.
+
+### Phase 1: Project foundation
+
+**Scope:** a TailAdmin compatibility spike with our pinned versions (Next 16.5.1, React 19, TypeScript 6.0.3 strict, pnpm 12.29.0, Node 24); repository scripts; layer folders and boundary lint ([FRONTEND-ARCHITECTURE.md](FRONTEND-ARCHITECTURE.md#1-layers)); TailAdmin copied into `src/ui/` and pruned (demo pages, assets and unused dependencies removed, MIT notice kept, icons replaced by Lucide); Docker Compose with Postgres 17; `.env.example` and Zod-validated env; Drizzle connection, baseline migration and `/api/v1/health`; Prettier, ESLint, Vitest with Testing Library, Playwright with axe; GitHub Actions CI and image build ([DEPLOYMENT.md](DEPLOYMENT.md#8-build-deploy-and-rollback)).
+
+**Deliverables:** the scaffold; `docker/compose.yml`; `.env.example`; CI workflow; the spike's findings as an ADR.
+
+**Acceptance criteria:**
+- [ ] `docker compose up` then `pnpm db:migrate` and `pnpm dev` give a running app whose health endpoint reports the database as up.
+- [ ] CI is green on an empty shell page: lint (including layer boundaries), format, typecheck, unit tests, migrations twice on an empty Postgres 17, production build, gitleaks, `pnpm audit`.
+- [ ] Lint fixtures prove that forbidden imports between layers fail.
+
+### Phase 2: UI foundation
+
+**Scope:** preview isolation first ([ADR-030](DECISIONS.md#adr-030)); self-hosted Inter Variable and the type scale; design tokens and the token lint ([DESIGN-SYSTEM.md](DESIGN-SYSTEM.md#2-tokens)); light and dark themes; the `PrefsStore` (browser now, database in M1); permission stub and navigation config; the app shell (collapsible grouped sidebar, top bar, breadcrumbs, global search over navigation, notifications menu, user menu, mobile navigation, page actions); i18n in ro, ru and en with Moldovan formatters; restyled primitives plus `Drawer`, `ConfirmDialog` and `Toast`; forms (`Form`, `FormField`, `MoneyInput`, `DateInput`, unsaved-changes guard); `DataTable` with the Phase 2 capabilities in [UI-COMPONENTS.md](UI-COMPONENTS.md#41-datatable); `/ui-preview`.
+
+**Deliverables:** `src/ui/` with the components marked Phase 2 in [UI-COMPONENTS.md](UI-COMPONENTS.md); `messages/{ro,ru,en}.json`; `/ui-preview`; registry rows switched to **built**.
+
+**Acceptance criteria:**
+- [ ] `/ui-preview` shows every Phase 2 component in light and dark and in ro, ru and en; switching language keeps the page.
+- [ ] No raw colour or pixel value outside the token files (lint); changing one token changes every component that uses it.
+- [ ] The sidebar state, theme and table density survive a reload with no layout jump; the role switcher changes navigation and actions.
+- [ ] Formatters give exact Moldovan strings in all three locales (dates, `1 234,56 lei`, negatives, large amounts, DST edges); `MoneyInput` parses `1 234,56` to `123456` bani.
+- [ ] DataTable state round-trips through the URL; sort or filter changes reset the page; skeleton, empty and error states work; keyboard use and `aria-sort` work.
+- [ ] The production build contains no preview routes or mock data (CI check); axe reports no serious or critical issue on `/ui-preview`.
+
+### Phase 3: Visual approval
+
+**Scope:** charts behind the `Chart` wrapper (library per OQ-31); hand-written deterministic mock data with an in-memory data source; nine screens built only from shared components: operations dashboard, elevator registry, elevator detail, client registry, client detail, service management (with quick edit in a drawer), financial overview, create and edit forms for clients and elevators, and the mobile technician elevator card; DataTable column resizing and reordering stay deferred until a module needs them (UI-COMPONENTS section 4.1).
+
+**Deliverables:** the screens under `/ui-preview/screens/*`; 36 visual baselines (9 screens × light and dark × desktop and phone); a screenshot gallery in project files; a live walkthrough of the preview build (a hosted preview only once Phase 5 has staging).
+
+**Acceptance criteria:**
+- [ ] Every screen works at 1440 px and 390 px with no sideways scrolling outside tables, in light and dark, in ro, ru and en.
+- [ ] Navigation, filters, tables, forms, drawers, dialogs and charts on the screens are the shared components from `src/ui/`; no screen has its own table or form system.
+- [ ] axe reports no serious or critical issue on any screen; the visual baselines are committed.
+- [ ] **Max approves the screens in writing.** Feedback and the approval are recorded in [PROGRESS.md](PROGRESS.md); approval unlocks M1.
+
+---
+
+## M1. Access and shared register (+ QR stickers)
 
 **Outcome (PRD):** every staff member logs in with their own role and permissions; all clients, buildings (residential/commercial) and elevators are in one place; every serviced elevator has a QR sticker that opens its page.
 
-**Plan:** drafted (13 test-first phases), awaiting Max's approval; it will be committed as `.claude/plans/m1-access-register-qr.plan.md`.
+**Plan:** drafted before M0 existed (`/mnt/project-files/plans/milestone-1-plan.md`); it is rebased onto M0 (its scaffold, CI and UI-base phases move to M0) and committed as `.claude/plans/m1-access-register-qr.plan.md` before Max approves it.
 
 **Scope:**
-- *Foundation:* Next.js 16 + TypeScript 6.0.3 + pnpm 12.29.0 scaffold; Docker Compose for local (postgres, minio, gotenberg, mailpit); Drizzle with module schemas, DB roles and migration runner; `platform/` kernel (env, db/tx, uuid v7, clock, actor + `can`/`authorize`, `runAction`, problem+json, logger with redaction, AES-GCM, outbox, processed events, idempotency, rate limiting, CSP, `/api/v1/health`); worker with pg-boss and the outbox relay; CI with boundaries lint, tests and migration checks; `src/ui/` base vendored from TailAdmin free ([DESIGN-SYSTEM.md](DESIGN-SYSTEM.md) section 10) and app shell in `ro`/`ru`.
+- *Platform (on top of M0):* minio, gotenberg and mailpit in Compose; module schemas, DB roles; `platform/` kernel (db/tx, uuid v7, clock, actor + real `can`/`authorize` replacing the M0 stub, `runAction`, problem+json, logger with redaction, AES-GCM, outbox, processed events, idempotency, rate limiting, CSP); the `worker` service with pg-boss and the outbox relay; the database `PrefsStore` and saved views ([FRONTEND-ARCHITECTURE.md](FRONTEND-ARCHITECTURE.md#7-user-preferences)); global search over real records.
 - *Modules:* identity (Better Auth, 10 roles, permission catalog, grants and revokes, 2FA, deactivation, first-admin CLI), audit, register (clients, bank accounts, contacts, buildings, elevators, contracts, contract units, fee versions, XLSX import), documents (file storage, label PDF), notifications (auth emails only), servicing (`qr_scan` only).
 - *QR:* automatic tag per elevator, bulk issue, rotation, `/e/{token}`, scan log, mobile elevator page with register data, A4 label sheet.
 
-**Out of scope (M2 or later):** idle periods, spare parts, service log, uploads and history on the QR page, billing, statement PDFs, in-app notifications, Telegram, API keys, technician row scoping, and a hosted staging or production environment unless OQ-27 says otherwise.
+**Out of scope (M2 or later):** idle periods, spare parts, service log, uploads and history on the QR page, billing, statement PDFs, in-app notifications, Telegram, API keys, technician row scoping, and any hosted environment (Phase 5, [ADR-028](DECISIONS.md#adr-028)).
 
-**Depends on:** nothing (first milestone). Blocking questions: see the table above.
+**Depends on:** M0, including Max's visual approval. Blocking questions: see the table above.
 
-**Deliverables:** running scaffold with the `README.md` commands working; migrations for `identity`, `documents`, `register`, `servicing.qr_scan`, `notifications`, `audit`, `platform` ([DATABASE.md](DATABASE.md) sections 2, 3 and 6, including the notifications and import tables); login, 2FA, set-password and reset pages; `/admin/users` with the permission matrix; register screens and list API; XLSX import template, dry run and report; QR label PDF, `/e/{token}` and the mobile elevator page; audit history tab; six e2e journeys ([TESTING.md](TESTING.md) section 5); CI pipeline; updated [PROGRESS.md](PROGRESS.md).
+**Deliverables:** the `README.md` commands working; migrations for `identity`, `documents`, `register`, `servicing.qr_scan`, `notifications`, `audit`, `platform` ([DATABASE.md](DATABASE.md) sections 2, 3 and 6, including the notifications and import tables); login, 2FA, set-password and reset pages; `/admin/users` with the permission matrix; register screens and list API; XLSX import template, dry run and report; QR label PDF, `/e/{token}` and the mobile elevator page; audit history tab; six e2e journeys ([TESTING.md](TESTING.md) section 5); updated [PROGRESS.md](PROGRESS.md).
 
 **Acceptance criteria:**
-- [ ] `pnpm dev` + `docker compose up` gives a running app and worker locally with fakes for every port; CI (lint including module boundaries, typecheck, unit and integration tests, migrations on an empty Postgres 17 with no drift, gitleaks, `pnpm audit`, image build) is green on `main`.
+- [ ] `pnpm dev` + `docker compose up` gives a running app and worker locally with fakes for every port; CI ([TESTING.md](TESTING.md#7-ci-gates)) is green on `main`.
 - [ ] An admin creates a user with one of the 10 roles; the user receives a set-password email (sent by the worker, not inside the request) and completes onboarding; there is no public sign-up; the first admin is created by CLI.
 - [ ] Admin, accounting and management users cannot use the app without TOTP; a sensitive grant needs a reason and 2FA within the last 15 minutes; the last admin can't be removed.
 - [ ] Individual permissions can be granted and revoked with a reason and optional expiry; a revoke wins over a role default; every exported mutating function rejects an actor without permission (permission coverage test).
@@ -68,7 +131,8 @@ flowchart LR
 - [ ] The register imports from XLSX with a dry run that writes nothing and reports sheet, row, field and code per error; re-importing the same file reports "unchanged"; 600 elevators validate and commit in under 30 s; on real data the row counts match Max's figures (OQ-07).
 - [ ] Every elevator covered by an active servicing contract has exactly one live QR tag; creating an elevator issues one automatically; an A4 label sheet prints and marks its tags as printed.
 - [ ] Scanning while logged out shows only the login page with lift.md's phone number; after login the elevator page opens on a phone; the scan is logged; a rotated sticker shows "sticker replaced" and logs nothing.
-- [ ] Every mutation appears in its entity's audit history; the whole UI works in Romanian and Russian; CI fails on a missing translation key.
+- [ ] Every mutation appears in its entity's audit history; every M1 screen is built from `src/ui/` components and works in Romanian, Russian and English; CI fails on a missing translation key.
+- [ ] Theme, language, sidebar state, table preferences and saved views are stored per user and follow the user to another device.
 - [ ] The security review leaves no open critical or high findings.
 
 ## M2. Servicing-to-accounting billing (+ field records from the QR page)
@@ -77,7 +141,7 @@ flowchart LR
 
 **Scope:** servicing (idle periods, spare parts, service log, elevator history, QR-page actions and uploads); billing (VAT rules, engine, periods, statements, versions and corrections, e-Factura adapter and export fallback, payments, receivables, overdue scan); documents (statement PDFs, media processing); notifications (in-app and email for billing events).
 
-**Depends on:** M1. Blocking questions: see the table above. An e-Factura API spike with a real API user comes before the e-Factura part of the build.
+**Depends on:** M1; Phase 5 must deliver production before the parallel run (OQ-29). Blocking questions: see the table above. An e-Factura API spike with a real API user comes before the e-Factura part of the build.
 
 **Deliverables:** idle-period and spare-part screens (office and QR page); service log with photo and video uploads; billing engine with golden and property tests; billing period page with checklist, generation, review diff and bulk approval; statement PDF templates (ro, ru); e-Factura adapter with XSD validation, reconcile-before-retry and XLSX/XML export fallback; payments and receivables screens; month close, reopen and correction flow; the `billing` schema and the rest of `servicing` ([DATABASE.md](DATABASE.md) sections 4 and 5).
 
@@ -163,7 +227,7 @@ flowchart LR
 
 **Outcome (PRD):** administration sees problems, debtors and creditors, project stages, servicing summary, accounting brief and a budget forecast.
 
-**Scope:** `reporting` module with materialized views over published `v_public_*` views; one overview page; the chart library is chosen then.
+**Scope:** `reporting` module with materialized views over published `v_public_*` views; one overview page; charts use the M0 `Chart` wrapper.
 
 **Depends on:** M2, M3, M4, M6; OQ-08.
 
@@ -182,3 +246,23 @@ flowchart LR
 **Depends on:** M2, M6; OQ-06, OQ-14, OQ-20.
 
 **Deliverables and acceptance criteria:** defined when the milestone is planned. Fixed now: payroll data is restricted to explicit grants and marked sensitive.
+
+---
+
+## Phase 5: Infrastructure and production
+
+**Outcome (Max's Phase 5):** staging and production run on infrastructure Max has approved, with automated deploys, monitoring and tested backups.
+
+**Scope:** the data-residency check (OQ-10); hosting provider, location, server size and deployment platform (plain Compose over SSH or Coolify) chosen against [DEPLOYMENT.md](DEPLOYMENT.md#10-hosting-selection-phase-5) and recorded as an ADR; domain and accounts (OQ-21); staging and production servers; `compose.prod.yml` and `deploy.yml`; secrets in the platform store; pgBackRest and object backups to a second provider; error tracking and uptime monitoring; restore runbook; optional Cloudflare in front.
+
+**Depends on:** M0 (the image builds in CI). Timing: starts during M2 at the latest and finishes before the M2 parallel run (OQ-29 default). Nothing is bought before Max approves the cost estimate.
+
+**Deliverables:** the hosting ADR with cost estimate; staging and production environments; deploy and rollback workflows; backup and monitoring setup; `docs/runbooks/restore.md`.
+
+**Acceptance criteria:**
+- [ ] A merge to `main` deploys to staging automatically and passes the health check; a production deploy needs Max's approval and records image SHA, migrations and approver.
+- [ ] A failed health check after a production deploy rolls back to the previous image automatically.
+- [ ] Postgres, MinIO and the worker are not reachable from the internet (external port scan shows only 80 and 443).
+- [ ] A restore from the off-site backup onto staging succeeds within the RTO and is recorded in [PROGRESS.md](PROGRESS.md).
+- [ ] The production location satisfies the lawyer's answer to OQ-10; production secrets are absent from Git, images and logs (gitleaks and a log review).
+

@@ -21,7 +21,7 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 | [011](#adr-011) | Better Auth + own role/override tables + one `can()`; TOTP for privileged roles | Proposed |
 | [012](#adr-012) | No Postgres RLS; authorization in the service layer | Proposed |
 | [013](#adr-013) | Gotenberg (HTML to PDF) for statements | Proposed |
-| [014](#adr-014) | Docker Compose on one EU VPS, pgBackRest off-site, staging VPS | Proposed (provider OQ-21) |
+| [014](#adr-014) | Docker Compose on one EU VPS, pgBackRest off-site, staging VPS | Superseded in part by ADR-028 (provider and location) |
 | [015](#adr-015) | Telegram intake via webhook + inbox; STT and LLM behind ports; human confirmation | Proposed (M5) |
 | [016](#adr-016) | RSC for reads, server actions for mutations, `/api/v1` for paging/files/webhooks; RFC 9457 errors | Proposed |
 | [017](#adr-017) | Fees and part prices stored net of VAT | Pending (OQ-03) |
@@ -33,6 +33,11 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 | [023](#adr-023) | File verification before download; virus scanning from M5 | Proposed |
 | [024](#adr-024) | Auth emails through the outbox; offline breached-password list | Proposed (M1) |
 | [025](#adr-025) | Billing period locks at close, not at approval | Proposed |
+| [026](#adr-026) | Interface languages `ro` (default), `ru`, `en`; Moldovan formats in all three | Accepted (Max, 2026-12-11) |
+| [027](#adr-027) | M0 Foundation and UI (Phases 1 to 3, ending with Max's visual approval) before any business milestone | Accepted (Max, 2026-12-11) |
+| [028](#adr-028) | Provider-neutral Docker deployment; hosting chosen in Phase 5 after the data-residency check | Accepted (Max, 2026-12-11) |
+| [029](#adr-029) | Libraries around TailAdmin: Lucide, self-hosted Inter Variable, next-themes, flatpickr, one chart wrapper | Accepted in part (Lucide, Inter: Max); chart library Pending (OQ-31) |
+| [030](#adr-030) | Dev-only `/ui-preview` with mock data, kept out of production builds | Proposed |
 
 ---
 
@@ -101,6 +106,7 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 **One EU VPS with Docker Compose.** Caddy, app, worker, migrate, Postgres, pgBackRest, MinIO, Gotenberg; staging on a second small VPS; RPO 5 minutes, RTO 4 hours.
 - **Rejected:** Kubernetes; Vercel + Neon (data and ops spread across vendors, harder SFS IP whitelisting).
 - **Open:** provider and domain (OQ-21); Moldovan hosting only if legal review requires it (OQ-10).
+- **Superseded in part by [ADR-028](#adr-028) (2026-12-11):** the provider, the "EU" location and the Caddy-only edge are no longer fixed. Compose, the service split, pgBackRest and the RPO/RTO targets stand.
 
 ### ADR-015
 **Telegram intake (M5).** The webhook stores updates in an inbox table and returns immediately; media, STT (ElevenLabs Scribe first) and LLM structuring (Claude, Zod-validated) run in the worker; every suggestion needs a human click.
@@ -119,10 +125,12 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - **Option A, TailAdmin free for Next.js** (v2.5.2 of 17 Nov 2026, MIT, Next 16, React 19, primitives from `@base-ui/react`). Ready admin shell: sidebar, header, auth pages, tables, forms, dark mode, i18n. Costs: it is a template copied once, not a library you upgrade; it pulls in packages lift.md doesn't need (ApexCharts, FullCalendar, Swiper, vector maps) that must be pruned; the larger component set is in the paid Pro version.
 - **Option B, shadcn/ui** (what the architecture first assumed). Components added one at a time by CLI; larger ecosystem; no ready dashboard look, so the shell is built by hand.
 - **Recommendation:** TailAdmin free as the visual base and layout shell, vendored into `src/ui/` and pruned, without Pro. Either way, feature code imports only from `src/ui/`, so the choice stays reversible. [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md) holds for both.
+- **Amended by [ADR-029](#adr-029) (2026-12-11):** icons, font, theme, date-picker and chart libraries around the template.
 
 ### ADR-020
 **Documentation roles.** Each fact has one owner: `CLAUDE.md` and `.claude/rules/` (rules); `docs/ARCHITECTURE.md` (map); `docs/ROADMAP.md` and `docs/PROGRESS.md` (plan and status); this file (history and open decisions); DATABASE, API, SECURITY, DESIGN-SYSTEM and TESTING own their detail. ECC working files live in `.claude/prds/` (requirements and research), `.claude/plans/` (one plan per milestone from `/plan`) and `.claude/rules/` (path-scoped rules Claude Code loads automatically).
 - **Rejected:** one large architecture file (the previous 1,700-line version, now split); a `docs/adr/` folder with one file per ADR (too much ceremony for this team size).
+- **Amended 2026-12-11 (Max's final development instructions):** three owners added: `docs/UI-COMPONENTS.md` (component registry), `docs/FRONTEND-ARCHITECTURE.md` (frontend layers, routes, forms, i18n, preferences, dev-only surfaces) and `docs/DEPLOYMENT.md` (environments, services, secrets, backups, CI/CD, hosting selection). They take over DESIGN-SYSTEM's component catalogue and frontend standards and ARCHITECTURE's deployment section. SECURITY, TESTING and PROGRESS stay although Max's list omits them, because he asked to preserve existing docs.
 
 
 ### ADR-021
@@ -150,11 +158,40 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - **Why:** servicing often learns about idle days late; locking at approval would force a reopen for every late report.
 - **Rejected:** locking at first approval (blocks servicing during the review week).
 
+### ADR-026
+**Interface languages: `ro` (default), `ru` and `en`. Accepted by Max on 2026-12-11 (was OQ-09).** Every user-facing string lives in `messages/{ro,ru,en}.json`; CI fails on a missing key in any locale. All three use Moldovan conventions: `dd.MM.yyyy`, 24-hour time, `1 234,56 lei`, timezone `Europe/Chisinau`. Generated documents (statements, e-Factura) stay in `ro` or `ru` per client; there are no English statements. Details: [FRONTEND-ARCHITECTURE.md](FRONTEND-ARCHITECTURE.md#5-internationalization).
+- **Why:** Max's final instructions list English; adding it from the first screen costs one message file, while retrofitting costs a sweep of every page.
+- **Rejected:** US or UK formats in the English UI (two formats for one company's data).
+
+### ADR-027
+**Foundation and UI before business modules. Accepted by Max on 2026-12-11.** A milestone **M0 Foundation and UI** comes before M1 and holds Max's Phases 1 to 3: project foundation, UI foundation (tokens, typography, app shell, primitives, DataTable and CRUD patterns, i18n, `/ui-preview`) and visual approval of representative screens built with mock data. No business module starts until Max approves the UI foundation in writing. M1 to M8 keep their PRD meaning. Plan: [`.claude/plans/m0-foundation-ui.plan.md`](../.claude/plans/m0-foundation-ui.plan.md).
+- **Why:** every module reuses the shell, tables and forms; approving the look once avoids reworking every screen later.
+- **Supersedes:** the earlier choice to fold the foundation into M1 with no separate M0 (2026-12-11, delete-zone in [PROGRESS.md](PROGRESS.md)).
+
+### ADR-028
+**Provider-neutral deployment. Accepted by Max on 2026-12-11; supersedes [ADR-014](#adr-014) in part.** Docker images under Docker Compose on a standard Linux VPS; separate app, worker, migrate and database services; S3-compatible storage with presigned uploads; no Vercel or Cloudflare Workers runtime features and no provider-specific dependency without approval; compatible with GitHub Actions over SSH and with Coolify. Cloudflare may be added later for DNS, CDN, TLS, WAF and R2. The provider, location and deployment platform are chosen in Phase 5, after the data-residency check (OQ-10); nothing is bought before Max approves. Until then, CI builds the image and no environment is hosted, which answers OQ-27. Details: [DEPLOYMENT.md](DEPLOYMENT.md).
+- **Why:** keeps hosting reversible and lets the legal answer decide between a Moldovan and an EU data centre.
+- **Rejected:** fixing Hetzner EU now (ADR-014's default) before the legal check.
+
+### ADR-029
+**Libraries around TailAdmin.** Accepted in part by Max on 2026-12-11 (Lucide, Inter Variable, light and dark, TanStack Table, react-hook-form, Zod, Playwright are in his instructions); the rest Proposed.
+- **Icons: Lucide** (`lucide-react`) through one `Icon` component; TailAdmin's SVG icons and its `@svgr/webpack` loader are removed (the loader does not fit Turbopack, Next 16's default bundler).
+- **Font: Inter Variable** self-hosted from `@fontsource-variable/inter` (OFL 1.1, `opsz` and `wght` axes, Latin, Latin Extended, Cyrillic and Cyrillic Extended); Outfit is removed.
+- **Theme: `next-themes`** for light, dark and system without a flash; replaces TailAdmin's theme context.
+- **Date picker:** TailAdmin's flatpickr picker with `ro` and `ru` locales, because the native date input ignores `dd.MM.yyyy`; it must pass the keyboard and screen-reader checks in Phase 2, otherwise it is replaced through the same `DateInput` API.
+- **Charts:** one `Chart` wrapper; only its adapter file imports the library. Max asked to reuse TailAdmin's chart components (ApexCharts), but ApexCharts is free only for organisations under USD 2 million in annual revenue or funding (licence of v8.10, checked 2026-12-11). **Pending OQ-31:** ApexCharts if Max confirms lift.md qualifies, otherwise Recharts (MIT).
+- **Rejected:** keeping TailAdmin's own icons (no consistent set, needs SVGR); `next/font/google` (fetches from Google at build time).
+
+### ADR-030
+**Dev-only UI preview.** `/ui-preview` (component showcase) and `/ui-preview/screens/*` (Phase 3 screens) render real `@/ui` components with hand-written mock data from `src/dev/preview/`. They exist only when `ENABLE_UI_PREVIEW=1`: preview pages use the `page.preview.tsx` extension added to `pageExtensions` only then, the layout calls `notFound()` otherwise, lint forbids imports of `src/dev/` from real code, and CI fails if a production build contains preview routes or the mock-data marker. Details: [FRONTEND-ARCHITECTURE.md](FRONTEND-ARCHITECTURE.md#8-dev-only-surfaces).
+- **Why:** Max wants a visual reference kept in sync with the real components and screens to approve before modules exist, but never mock data or preview pages in production.
+- **Rejected:** Storybook (a second build and another tool to maintain for a small team); preview pages guarded only by an environment check at runtime.
+
 ---
 
 ## Open decisions
 
-OQ-01 to OQ-18 keep the numbers of the architecture's original open-question list; OQ-19 onward are new; answered questions move into their ADR (OQ-19 is now ADR-019). **Blocks** says which milestone can't finish without an answer. Each default lets work start; changing it later changes data, not structure.
+OQ-01 to OQ-18 keep the numbers of the architecture's original open-question list; OQ-19 onward are new; answered questions move into their ADR (OQ-19 is now ADR-019, OQ-09 is ADR-026, OQ-27 is ADR-028). **Blocks** says which milestone can't finish without an answer. Each default lets work start; changing it later changes data, not structure.
 
 | # | Question | Blocks | Default until answered | Owner |
 |---|---|---|---|---|
@@ -166,8 +203,7 @@ OQ-01 to OQ-18 keep the numbers of the architecture's original open-question lis
 | OQ-06 | Is 1C used, which way does data flow, and are salaries in scope here or in 1C? | M8 | Export files only, no live sync; payroll not built | Max + accountant |
 | OQ-07 | Where does today's data live (200+ clients, 600+ elevators, 214 contracts, fees), and in what form? Also: the IDNO check-digit rule (until verified, a failed check is a warning) | M1 go-live | XLSX import template with dry run | Max |
 | OQ-08 | "Automatic tracking of legislation changes": news feed or automatic rule updates? | none (M7) | VAT as data edited by accounting; no automatic updates | Max |
-| OQ-09 | Languages: ro + ru confirmed? English? Document language per client? | M1 UI | `ro` default, `ru` available, documents per `client.document_locale` | Max |
-| OQ-10 | Law 195/2024 duties (registration, retention, cross-border transfer) | Go-live | EU hosting, GDPR-level controls, legal review before go-live | Max + lawyer |
+| OQ-10 | Law 195/2024 duties (registration, retention, cross-border transfer); does client and staff data have to stay in Moldova? | Phase 5 hosting choice; go-live | GDPR-level controls; no hosting location chosen until a lawyer answers ([DEPLOYMENT.md](DEPLOYMENT.md#10-hosting-selection-phase-5)) | Max + lawyer |
 | OQ-11 | Mixed-use buildings (residential with a commercial floor) | M2 | One type per building; split into two building records if needed | Accountant |
 | OQ-12 | Always one statement per contract per month, or per building for some clients? | M2 | One per contract per month | Accountant |
 | OQ-13 | MinIO licensing and distribution changes | M1 | Pin a release; S3 port allows switching by config | Developer |
@@ -176,11 +212,14 @@ OQ-01 to OQ-18 keep the numbers of the architecture's original open-question lis
 | OQ-16 | Must project management (M4) ship with billing because of the current project load? | Sequencing | Billing loop first, per PRD | Max |
 | OQ-17 | Adoption: will management require "not in the platform, not billed"? | M2 success metric | Management policy | Max |
 | OQ-18 | QR details: staff-only scanning? technician accounts from M1? upload limits (20 MB photo, 200 MB video)? scan log on, location off? sticker placement, material, and who prints them? | M1/M2 | Guesses in [ARCHITECTURE.md](ARCHITECTURE.md) section 6 | Max + Head of Servicing |
-| OQ-20 | Email provider for invitations, password resets and notifications. Mail is needed in M1 for user invites, not only in M8. Which domain sends? | M1 | Any SMTP provider with an EU region; Mailpit locally | Max |
-| OQ-21 | Hosting provider, production domain (the docs assume `ops.lift.md` and `files.ops.lift.md`), and who holds the accounts (VPS, GHCR, Sentry, backups) | M1 sticker printing (the printed URL can't change); staging deploy | Hetzner EU, `ops.lift.md` | Max |
+| OQ-20 | Email provider for invitations, password resets and notifications. Mail is needed in M1 for user invites, not only in M8. Which domain sends? | M1 | Any SMTP provider (region per OQ-10); Mailpit locally | Max |
+| OQ-21 | Hosting provider, production domain (the docs assume `ops.lift.md` and `files.ops.lift.md`), and who holds the accounts (VPS, GHCR, Sentry, backups) | M1 sticker printing (the printed URL can't change); Phase 5 | Domain `ops.lift.md`; provider chosen in Phase 5 (ADR-028) | Max |
 | OQ-22 | Current statement-of-works layout and numbering: a sample PDF, and must numbering continue an existing series? | M2 PDF | New yearly series `SW-YYYY-NNNNN` | Accountant |
 | OQ-23 | PRD success-metric targets still marked TBD (billing time, correction rate, adoption) | M2 sign-off | Proposed values in the PRD | Max + accounting |
 | OQ-24 | Who builds and maintains the platform after launch (Claude Code sessions only, or a developer too)? Decides the production-deploy approver and on-call | Go-live | Max approves production deploys | Max |
 | OQ-25 | **Field staff accounts:** how many technicians and installers, do they all have an email address, and if not, what is the login identifier (phone number or username) and how do they receive the set-password link? | M1 | Email login; admin hands a one-time set-password link in person if no email | Max + Head of Servicing |
 | OQ-26 | Technician scope from M4/M5: should technicians see only assigned elevators in lists, while still opening any elevator by scanning its sticker? | M4 | Yes: lists scoped, scan always allowed | Max |
-| OQ-27 | Is M1 expected to end with a running staging or production environment with real client data (needs OQ-10 legal check), or with a deployable image only? | M1 sign-off | Image built in CI; deployment is a separate step Max approves | Max |
+| OQ-28 | Kanban drag and drop (M4): TailAdmin uses `react-dnd`, which has no keyboard support; WCAG 2.2 AA needs keyboard moves. Approve `@dnd-kit` instead? | M4 | `@dnd-kit` behind `KanbanBoard` | Max |
+| OQ-29 | Max's Phase 5 (hosting) is listed after the business modules, but the M2 parallel run and go-live need production with real data. Start Phase 5 during M2? | M2 parallel run | Phase 5 runs alongside M2 and finishes before the parallel run | Max |
+| OQ-30 | lift.md logo and brand colour for the app shell and login page | M0 Phase 3 sign-off | Neutral palette with TailAdmin's blue as a one-token placeholder; text logo | Max |
+| OQ-31 | Charts: confirm lift.md is under USD 2M annual revenue and accepts ApexCharts' community licence (reuse TailAdmin's charts), or use Recharts (MIT)? | M0 Phase 3 | Recharts behind the `Chart` wrapper | Max |

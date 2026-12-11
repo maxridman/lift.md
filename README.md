@@ -4,27 +4,30 @@ Internal web platform for **lift.md**, an elevator installation and servicing co
 
 The first release (MVP) covers the monthly **servicing-to-accounting billing loop**: servicing records idle elevators and spare parts, accounting generates about 214 statements of works per month with the right VAT treatment, pushes them to e-Factura as drafts and tracks payments. Every serviced elevator gets a **QR sticker** that opens its history on a staff member's phone.
 
-> **Status:** design and documentation. There is no application code yet, so the installation steps below describe the planned setup that the first phase of milestone M1 will create. See [docs/PROGRESS.md](docs/PROGRESS.md).
+> **Status:** design and documentation. There is no application code yet, so the installation steps below describe the planned setup that milestone M0 (Foundation and UI) will create. See [docs/PROGRESS.md](docs/PROGRESS.md).
 
 ## Documentation
 
 | Document | What it covers |
 |---|---|
 | [CLAUDE.md](CLAUDE.md) | Rules and workflow for Claude Code sessions and contributors |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | System map: stack, modules, flows, integrations, deployment |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | System map: stack, modules, flows, integrations |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Milestones, dependencies, acceptance criteria |
 | [docs/PROGRESS.md](docs/PROGRESS.md) | Current status, blockers, known issues |
 | [docs/DATABASE.md](docs/DATABASE.md) | Schema, constraints, indexes, migrations |
 | [docs/API.md](docs/API.md) | Server actions, `/api/v1`, errors, webhooks |
 | [docs/SECURITY.md](docs/SECURITY.md) | Authentication, permissions, controls, audit logging |
-| [docs/DESIGN-SYSTEM.md](docs/DESIGN-SYSTEM.md) | UI components, tokens, layouts, frontend standards |
+| [docs/DESIGN-SYSTEM.md](docs/DESIGN-SYSTEM.md) | Visual direction, tokens, typography, layouts, accessibility |
+| [docs/UI-COMPONENTS.md](docs/UI-COMPONENTS.md) | Component registry: location, props, usage, status |
+| [docs/FRONTEND-ARCHITECTURE.md](docs/FRONTEND-ARCHITECTURE.md) | Frontend layers, routes, forms, i18n, preferences, `/ui-preview` |
+| [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Environments, Docker services, configuration, backups, CI/CD |
 | [docs/TESTING.md](docs/TESTING.md) | Test strategy, coverage, acceptance testing |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | Architecture decisions and open questions |
 | [.claude/prds/](.claude/prds/) | Product requirements and stack research |
 
 ## Tech stack
 
-Next.js 16 (App Router, TypeScript strict), PostgreSQL 17 with Drizzle ORM, Better Auth, pg-boss (jobs in Postgres), next-intl (`ro`, `ru`), Tailwind CSS 4 with TanStack Table, MinIO (S3), Gotenberg (PDF), Caddy, Docker Compose. Details and versions: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) section 2.
+Next.js 16 (App Router, TypeScript strict), PostgreSQL 17 with Drizzle ORM, Better Auth, pg-boss (jobs in Postgres), next-intl (`ro`, `ru`, `en`), TailAdmin free on Tailwind CSS 4 with TanStack Table, Lucide icons and Inter, React Hook Form + Zod, MinIO (S3), Gotenberg (PDF), Playwright, Docker Compose. Details and versions: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) section 2.
 
 ## Prerequisites (planned)
 
@@ -39,7 +42,7 @@ git clone https://github.com/maxridman/lift.md.git
 cd lift.md
 pnpm install
 cp .env.example .env                         # local defaults, fakes for every integration
-docker compose -f docker/compose.yml up -d   # postgres, minio, gotenberg, mailpit
+docker compose -f docker/compose.yml up -d   # postgres (M0); minio, gotenberg, mailpit (M1)
 pnpm db:migrate
 pnpm db:seed                                 # fake clients, buildings, elevators, a user per role
 ```
@@ -47,11 +50,11 @@ pnpm db:seed                                 # fake clients, buildings, elevator
 ## Local development (planned)
 
 ```bash
-pnpm dev                 # Next.js app on http://localhost:3000
+pnpm dev                 # Next.js app on http://localhost:3000 (ENABLE_UI_PREVIEW=1 for /ro/ui-preview)
 pnpm worker:dev          # background worker (outbox relay, jobs)
 pnpm test                # unit, golden and property tests
 pnpm test:integration    # services against a Postgres container
-pnpm e2e                 # Playwright journeys
+pnpm test:e2e            # Playwright journeys (plus test:visual for screenshots)
 pnpm lint && pnpm typecheck
 ```
 
@@ -59,25 +62,11 @@ Mail sent locally is visible in Mailpit at http://localhost:8025. All external s
 
 ## Configuration (planned)
 
-Configuration is read and validated at startup by `src/platform/env.ts`. Locally it comes from `.env` (never committed); in production from Docker secrets in `/run/secrets/`.
-
-| Variable | Purpose |
-|---|---|
-| `DATABASE_URL` | Postgres connection for the app role (`lift_app`) |
-| `DATABASE_MIGRATE_URL` | Owner role, used by the migrate container only |
-| `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` | Session signing and public base URL |
-| `S3_ENDPOINT`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_PUBLIC_URL` | Object storage (MinIO) |
-| `GOTENBERG_URL` | PDF rendering service |
-| `SMTP_URL`, `MAIL_FROM` | Outgoing email (provider pending, OQ-20) |
-| `CREDENTIALS_MASTER_KEY` | AES-256-GCM key for integration credentials stored in the database |
-| `SENTRY_DSN` | Error reporting (EU region) |
-| `INTEGRATIONS_MODE` | `fake` or `real`; selects adapters in the composition root |
-
-Integration credentials (e-Factura API user, bank aggregator, STT and LLM keys) are not environment variables: admins enter them in the app and they are stored encrypted ([docs/SECURITY.md](docs/SECURITY.md) section 7).
+Copy `.env.example` to `.env`; the app validates it at startup and refuses to start on a bad value. The variable list, secrets handling and production setup are in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#4-configuration-and-secrets). Never commit `.env` or paste secrets into issues, PRs or AI sessions.
 
 ## Deployment
 
-One EU VPS with Docker Compose, staging on a second VPS, CI/CD in GitHub Actions; production deploys need manual approval. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) section 9.
+Portable Docker Compose on a standard Linux VPS; the provider and location are chosen later (Phase 5), and nothing is hosted yet. CI/CD in GitHub Actions; production deploys need Max's approval. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## Contributing
 

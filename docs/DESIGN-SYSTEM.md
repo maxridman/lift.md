@@ -1,148 +1,146 @@
 # Design System
 
-*Owner of: UI components, tokens (colour, type, spacing), layouts, responsive behaviour, i18n in the UI, accessibility and frontend coding standards. Status: **TailAdmin free for Next.js is the component base** ([ADR-019](DECISIONS.md#adr-019), chosen by Max on 2026-12-11). Feature code only ever imports from `src/ui/`, and the tokens below are lift.md's own names. Section 10 is the adoption plan.*
+*Owner of: visual direction, design tokens (colour, typography, spacing, radius, borders, shadows, component heights, layout dimensions, breakpoints, motion), theming, page layouts, responsive behaviour and accessibility targets. Status: **TailAdmin free for Next.js is the base** ([ADR-019](DECISIONS.md#adr-019)); the library choices around it are in [ADR-029](DECISIONS.md#adr-029). Component APIs live in [UI-COMPONENTS.md](UI-COMPONENTS.md); code structure, forms and i18n mechanics live in [FRONTEND-ARCHITECTURE.md](FRONTEND-ARCHITECTURE.md). The visual language is approved by Max at the end of Phase 3 ([ROADMAP.md](ROADMAP.md#phase-3-visual-approval)).*
 
-## 1. Principles
+## 1. Visual direction
 
-1. **Dense and calm in the office, big and simple in the field.** Accounting works in large tables on desktop; servicing and technicians act on a phone in a machine room with gloves and bad signal.
-2. **One component per job.** Before writing UI, look in section 5. If something is missing, add it to `src/ui/` (not to a module) and to this document in the same change.
-3. **Money and status are never ambiguous.** Amounts are right-aligned, tabular figures, with currency; statuses always use `StatusBadge` with text, never colour alone.
-4. **Server first.** Pages are React Server Components; `'use client'` only on the leaf that needs state, events or browser APIs.
-5. **Accessible by default.** WCAG 2.2 AA (section 8).
+A premium enterprise CRM/ERP interface in the spirit of Apple, Linear and Stripe (Max, 2026-12-11):
+
+1. **Calm and dense.** Neutral backgrounds, subtle 1 px borders, high information density without clutter. Compact layouts for daily operational work.
+2. **Structure over decoration.** Borders and spacing separate content; shadows only for floating layers (menus, dialogs, drawers). No gradients, no oversized cards, no decorative illustrations.
+3. **Motion only for meaning.** Short transitions for state changes (open, close, expand); nothing animates on its own. `prefers-reduced-motion` turns motion off.
+4. **Money and status are never ambiguous.** Amounts are right-aligned with tabular figures and currency; statuses always carry text, never colour alone.
+5. **Consistent dimensions.** Every control, row and panel uses the size tokens in section 2; nothing is sized by hand.
+6. **Light and dark.** Both themes are supported from Phase 2; light is the default; the user's choice is persisted.
+7. **Office and field differ.** Desktop-first for office work; phone screens are designed separately for technicians (section 5), not shrunk.
 
 ## 2. Tokens
 
-Defined once as Tailwind 4 `@theme` variables in `src/ui/theme.css`. Components use the semantic names, never raw palette values.
+All tokens are CSS custom properties defined once in `src/ui/theme/tokens.css` (light values on `:root`, dark values on `.dark`) and exposed to Tailwind 4 through `@theme inline` in `src/ui/theme/theme.css`. Components use the semantic names below, never palette values, hex codes or pixel values. Raw values appear only in `tokens.css`, `theme.css` and `fonts.css` (the `@font-face` rules for Inter); the token lint enforces this. Palette names in the tables (`gray-900`, `green-600`) are a reference for the literal values written in `tokens.css`, since Tailwind's default palette is reset. Changing a token changes every page; no page needs editing.
 
 ### 2.1 Colour
 
+The neutral palette is Tailwind's `gray`, as in TailAdmin. `primary` stays TailAdmin's brand blue until lift.md's brand colour is known ([OQ-30](DECISIONS.md#open-decisions)); swapping it is a one-line token change.
+
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| `primary` | brand-500 (`#465FFF` in TailAdmin) | brand-400 | primary buttons, links, focus ring |
-| `surface` / `surface-muted` | white / gray-50 | gray-900 / gray-800 | page, cards, table stripes |
-| `border` | gray-200 | gray-800 | dividers, inputs |
-| `text` / `text-muted` | gray-900 / gray-500 | white / gray-400 | body / secondary text |
+| `primary` / `primary-hover` / `primary-subtle` | brand-500 `#465FFF` / brand-600 / brand-50 | brand-400 / brand-300 / brand-500 at 15% | primary buttons, links, focus ring, selected nav item |
+| `secondary` | gray-900 | gray-100 | secondary emphasis (secondary buttons use `surface` + `border`) |
+| `bg` | gray-50 | gray-950 | app background behind content |
+| `surface` / `surface-raised` / `surface-muted` | white / white / gray-50 | gray-900 / gray-800 / gray-800 at 50% | cards, tables / menus, dialogs / table stripes, hover |
+| `border` / `border-strong` | gray-200 / gray-300 | gray-800 / gray-700 | dividers, inputs / input hover |
+| `text` / `text-muted` / `text-subtle` | gray-900 / gray-600 / gray-500 | gray-50 / gray-400 / gray-500 | body / secondary / placeholders |
 | `success` | green-600 | green-500 | paid, confirmed, signed |
-| `warning` | amber-500 | amber-400 | due soon, reported (unconfirmed), stale inputs |
+| `warning` | amber-600 | amber-400 | due soon, reported (unconfirmed), stale inputs |
 | `danger` | red-600 | red-500 | overdue, rejected, destructive actions |
 | `info` | sky-600 | sky-500 | draft, in progress, uploaded |
 | `idle` | orange-500 | orange-400 | elevator idle or stopped |
 
-Every text/background pair meets 4.5:1 (3:1 for large text and icons). Dark mode is supported but not an MVP priority; light is the default.
+Each semantic colour also has a `-subtle` background (50 in light, 15% alpha in dark) for badges and alerts. Every text and background pair meets 4.5:1 (3:1 for large text, icons and borders of controls); Phase 2 checks this with axe on `/ui-preview`.
 
 ### 2.2 Typography
 
-- **Font: Inter** (variable, self-hosted via `next/font`), subsets `latin`, `latin-ext` and `cyrillic`, so Romanian (ă, â, î, ș, ț) and Russian render in one face. TailAdmin's default font, Outfit, has no Cyrillic, so it is replaced. PDFs use Noto Sans ([ADR-013](DECISIONS.md#adr-013)).
-- Numbers in tables and money: `font-variant-numeric: tabular-nums`.
+**Font: Inter Variable**, self-hosted from `@fontsource-variable/inter` (OFL 1.1) using its `opsz` + `wght` files for the `latin`, `latin-ext`, `cyrillic` and `cyrillic-ext` subsets, so Romanian (ă, â, î, ș, ț) and Russian render in one face. `font-optical-sizing: auto` is on; fonts load from our own origin only (no Google request at build or run time). TailAdmin's Outfit font has no Cyrillic and is removed. Statement PDFs keep Noto Sans ([ADR-013](DECISIONS.md#adr-013)).
 
-| Token | Size / line height (px) | Use |
+Defined once as `--text-*` tokens with their line height, weight and tracking (Max, 2026-12-11):
+
+| Token | Element | Size / line height (px) | Weight | Tracking |
+|---|---|---|---|---|
+| `text-page-title` | Page heading | 26 / 32 | 600 | -0.02em |
+| `text-section-title` | Section heading | 18 / 26 | 600 | -0.01em |
+| `text-card-title` | Card heading | 15 / 22 | 600 | -0.01em |
+| `text-body` | Body text | 14 / 20 | 400 | 0 |
+| `text-nav` | Navigation | 13 / 20 | 500 | 0 |
+| `text-table` | Table content | 13 / 18 | 400 | 0 |
+| `text-table-head` | Table headers | 12 / 16 | 500 | 0 |
+| `text-label` | Form labels | 13 / 18 | 500 | 0 |
+| `text-secondary` | Secondary text | 12 / 16 | 400 | 0 |
+| `text-kpi` | KPI values | 32 / 38 | 600 | -0.02em |
+
+- **Tabular numerals** (`font-variant-numeric: tabular-nums`) on money, quantities, dates in tables and KPIs; `MoneyText`, `DataTable` numeric columns and `KpiCard` apply it themselves.
+- **Phone exception:** inputs use 16 px below `md` so iOS does not zoom on focus; everything else keeps the scale above.
+
+### 2.3 Spacing, radius, borders, shadows
+
+| Group | Tokens |
+|---|---|
+| Spacing | 4 px base scale (Tailwind default). `space-page-x` 16 (phone) / 24 (desktop); `space-card` 16; `space-section` 24; `space-field` 16 (between form fields); `space-inline` 8 (between buttons) |
+| Radius | `radius-sm` 6 (badges, checkboxes); `radius-md` 8 (buttons, inputs, menus); `radius-lg` 12 (cards, dialogs, drawers); `radius-full` (avatars, pills). TailAdmin's 16 px cards become 12 |
+| Borders | `border-width` 1 px everywhere; focus ring 2 px `primary` with 2 px offset |
+| Shadows | `shadow-none` on cards and tables; `shadow-overlay` (one soft level) for menus, popovers, dialogs and drawers; `shadow-sticky` (hairline) under sticky table headers and the top bar on scroll |
+
+### 2.4 Component heights and layout dimensions
+
+| Token | Value (px) | Use |
 |---|---|---|
-| `text-xs` | 12 / 18 | table meta, badges |
-| `text-sm` | 14 / 20 | **default** for tables, forms, body on desktop |
-| `text-base` | 16 / 24 | mobile body and inputs (prevents iOS zoom) |
-| `title-sm` | 18 / 28 | card titles |
-| `title-lg` | 20 / 30 | page titles |
-| `heading-6` | 24 / 32 | dashboard figures (M7) |
+| `h-control-sm` / `h-control-md` / `h-control-lg` | 32 / 36 / 40 | buttons, inputs, selects (md is the desktop default; lg on phones) |
+| `h-row-compact` / `h-row-comfortable` | 32 / 44 | `DataTable` density modes |
+| `h-touch` | 44 | minimum touch target below `md` |
+| `h-topbar` | 56 | top navigation bar |
+| `w-sidebar` / `w-sidebar-collapsed` | 256 / 72 | sidebar expanded / collapsed (icons only, tooltips on hover and focus) |
+| `w-drawer-sm` / `w-drawer-md` | 400 / 560 | quick-edit drawers; full width below `md` |
+| `w-content-max` | 1600 | maximum content width on very wide screens |
+| `w-form-max` | 720 | single-column forms on dedicated pages |
 
-### 2.3 Spacing, radius, elevation
+### 2.5 Breakpoints
 
-- 4 px base scale (Tailwind default). Page padding 16 px mobile, 24 px desktop; card padding 16 / 24; form field gap 16; table cell padding 8 × 12 (compact) or 12 × 16 (default).
-- Radius: inputs and buttons 8 px (`rounded-lg`); cards 16 px (`rounded-2xl`); badges `rounded-full`.
-- Elevation: borders over shadows; one shadow level for menus, dialogs and sticky headers.
-- Touch targets at least 44 × 44 px on mobile screens.
+`sm` 640, `md` 768, `lg` 1024, `xl` 1280, `2xl` 1536 (Tailwind defaults; TailAdmin's extra `2xsm` 375 and `xsm` 425 are kept for phone tweaks). The sidebar becomes an overlay drawer below `xl` and a bottom navigation bar below `md` on field layouts.
 
-### 2.4 Breakpoints
+### 2.6 Motion
 
-`sm` 640, `md` 768, `lg` 1024, `xl` 1280, `2xl` 1536 (Tailwind defaults; TailAdmin also defines `2xsm` 375 and `xsm` 425). The sidebar collapses to a drawer below `xl`.
+| Token | Value | Use |
+|---|---|---|
+| `duration-fast` | 120 ms | hover, focus, toggles |
+| `duration-base` | 180 ms | menus, popovers, tabs, sidebar collapse |
+| `duration-slow` | 240 ms | dialogs and drawers |
+| `ease-standard` | `cubic-bezier(0.2, 0, 0, 1)` | all of the above |
 
-## 3. Layouts
+Skeletons pulse gently; no other looping animation. All durations become 0 under `prefers-reduced-motion`.
+
+## 3. Themes
+
+- `next-themes` replaces TailAdmin's theme context and toggles the `dark` class on `<html>` with no flash of the wrong theme; options are light, dark and system. The choice is a user preference ([FRONTEND-ARCHITECTURE.md](FRONTEND-ARCHITECTURE.md#7-user-preferences)).
+- Both themes use the same tokens; dark values are designed, not inverted. Charts read their colours from the tokens. Tailwind's default palette is reset in `theme.css`, so only tokens exist as utilities.
+
+## 4. Page layouts
 
 | Layout | Route group | Description |
 |---|---|---|
-| **App shell** | `[locale]/(app)` | Sidebar (navigation filtered by permissions), header (search, notifications, locale switch, user menu), content area with `PageHeader` and breadcrumbs. |
+| **App shell** | `[locale]/(app)` | `AppShell`: collapsible sidebar with grouped module navigation, top bar (breadcrumbs, global search, notifications, theme and language, user menu), contextual page actions in `PageHeader`, main content area. Navigation and actions are filtered by the user's permissions. |
 | **Auth** | `[locale]/(auth)` | Centred card: login, 2FA, password set and reset. Shows lift.md's phone number (logged-out QR scans land here). No elevator data. |
-| **Mobile field** | `[locale]/(app)/m/*` | No sidebar; top bar with back and elevator code; single column; primary actions as full-width buttons in a sticky bottom bar. Used by the QR elevator page. |
-| **List page** | any | `PageHeader` (title, primary action), then `FilterBar`, then `DataTable` with keyset paging; a bulk-action bar appears when rows are selected. |
-| **Detail page** | any | `PageHeader` with `StatusBadge` and actions, a summary `Card` grid, then `Tabs` (details, history, files, audit). |
+| **Field (mobile)** | `[locale]/(app)/m/*` | No sidebar; top bar with back and the elevator code; single column; primary actions as full-width buttons in a sticky bottom bar; bottom navigation for the few field destinations. Used by the QR elevator page. |
+| **List page** | any | `PageHeader` (title, primary action), `FilterBar`, then `DataTable`; a bulk-action bar appears when rows are selected. |
+| **Detail page** | any | `PageHeader` with `StatusBadge` and actions, a summary grid, then `Tabs` (details, history, files, audit). |
+| **Quick edit** | any | `Drawer` from the right with a short form; used for simple entities and single fields. |
+| **Workflow page** | any | Dedicated page for complex flows (billing period review, import, onboarding), with a stepper or checklist and a sticky action bar. |
 | **Print** | Gotenberg templates | Statements and QR label sheets; A4; outside the app shell. |
 
-Navigation entries are declared per module (`modules/<m>/ui/nav.ts`) with the permission that shows them; the shell merges them. Hiding an entry is convenience only: the server still checks permissions.
+## 5. Responsive behaviour
 
-## 4. Responsive behaviour
+Desktop-first for office work. Phone screens are designed per workflow for technicians, service engineers and installers: navigation, actions, forms and data change shape, not just size.
 
 | Screen | Desktop (`xl`+) | Tablet (`md`–`lg`) | Phone (< `md`) |
 |---|---|---|---|
-| Statements, receivables, register lists | full `DataTable`, sticky header, column picker | fewer default columns | card list (`DataTable` mobile mode), filters in a sheet |
-| Billing review and approval | table with a side-panel diff | table, diff in a sheet | read-only summary; approval not offered on phones |
-| Idle periods, spare parts | table | table | card list and full-screen form |
-| QR elevator page | works, but designed for phones | same | primary target: status, open idle period, history, sticky actions |
+| Registers, statements, receivables | full `DataTable`, sticky header, column controls | fewer default columns, sidebar as overlay | card list (`DataTable` card mode), filters in a bottom sheet, search first |
+| Billing review and approval | table with side-panel diff | table, diff in a drawer | read-only summary; approval not offered on phones |
+| Idle periods, spare parts, visits | table | table | card list and full-screen form |
+| QR elevator page | works, designed for phones | same | primary target: status, history, sticky actions, camera capture |
+| Dashboards | KPI row + charts grid | 2 columns | 1 column, KPIs first, charts simplified |
 | Admin (users, permissions) | matrix table | horizontal scroll | read-only |
 
 Webview rules: no hover-only interactions, no `window.open` popups, file inputs use `accept` and `capture` for the camera.
 
-## 5. Component catalogue (`src/ui/`)
+## 6. Accessibility
 
-**Primitives** (from the chosen base, restyled with tokens): `Button` (variants `primary`, `secondary`, `ghost`, `danger`; sizes `sm`, `md`, `lg`), `Input`, `Textarea`, `Select`, `Combobox`, `Checkbox`, `Switch`, `RadioGroup`, `Field` (label, hint, error), `Dialog`, `Sheet`, `DropdownMenu`, `Tooltip`, `Tabs`, `Card`, `Badge`, `Alert`, `Toast`, `Skeleton`, `Avatar`, `Breadcrumbs`, `CursorPagination`.
+Target WCAG 2.2 AA: semantic HTML first; every input has a visible label; visible focus on every interactive element; full keyboard use including tables, dialogs, drawers and boards; colour is never the only signal; `aria-live` for toasts and async results; errors linked with `aria-describedby`; minimum target size 24 × 24 px (44 × 44 on phones); `prefers-reduced-motion` respected. axe runs on `/ui-preview` and on the critical journeys ([TESTING.md](TESTING.md#5-critical-e2e-journeys)).
 
-**lift.md components** (built once, used by every module):
+## 7. TailAdmin adoption plan
 
-| Component | Purpose | Key rules |
-|---|---|---|
-| `AppShell`, `SidebarNav`, `PageHeader` | layout | nav filtered by the permission set passed from the server |
-| `DataTable` | TanStack Table v9 wrapper: server-driven keyset paging, sorting, column visibility, row selection, sticky header, mobile card mode, empty and loading states | filter and sort state live in the URL; never loads all rows |
-| `FilterBar` | search and filter chips bound to URL params | search debounced 300 ms |
-| `MoneyText` | formats bani as `1 234,56 lei` per locale | right-aligned, tabular, negatives in `danger` |
-| `MoneyInput` | edits MDL, emits integer bani | parses the string to bani; never uses floats |
-| `DateInput`, `DateRangePicker` | `dd.MM.yyyy`, `Europe/Chisinau`; ranges are `[from, to)` with a "still ongoing" option | labels the exclusive end as "back in service on" |
-| `StatusBadge` | one map from domain status to colour, label and icon | covers statement version, payment, idle period, spare part, e-Factura submission |
-| `PermissionGate` | renders children only if the server-provided permission set has the code | cosmetic only |
-| `ConfirmDialog` | destructive or money-changing actions | sensitive actions require a `ReasonField` |
-| `ReasonField` | required reason for sensitive actions and corrections | at least 5 characters |
-| `FileUploader` | presigned direct upload with progress, retry, an IndexedDB queue for weak signal, and camera capture | type and size limits from [SECURITY.md](SECURITY.md) |
-| `FileList`, `MediaGallery` | attachments and photos with thumbnails | downloads via `/api/v1/files/{id}` |
-| `Timeline` | elevator history and audit history | keyset paging |
-| `EmptyState`, `ErrorState` | standard empty and error views | error shows the translated problem `code` and the request id |
-| `ChecklistPanel` | blocking checklists (billing period: unconfirmed idle, units without fee, missing VAT rule) | each item links to its fix |
-| `KanbanBoard` (M4) | `@dnd-kit` board for projects and sales | keyboard-accessible moves |
+TailAdmin free for Next.js v2.5.2 (MIT) runs Next.js 16, React 19, Tailwind 4, `@base-ui/react` primitives with `cva`, TanStack Table v9, react-hook-form + Zod and next-intl, the same base as lift.md. Adoption happens in Phase 1 and 2:
 
-Each component has a typed props interface and a component test, and does no data fetching and no module imports.
-
-## 6. Forms
-
-- `react-hook-form` + `zodResolver` with the **same Zod schema** the server action uses (exported from the module's `schemas.ts`).
-- Server errors map back to fields: `ActionResult.problem.errors[]` gives `path` and `code`; messages are translated from `code`.
-- Submit buttons disable while pending; every mutating form sends an idempotency key generated on mount.
-- Labels above inputs; required fields marked; hints under the field.
-
-## 7. Internationalization
-
-- next-intl with locale-prefixed routes (`/ro/...`, `/ru/...`), default `ro`, user preference stored on `user.locale`.
-- Messages in `messages/ro.json` and `messages/ru.json`, namespaced per module; CI fails on missing keys. No hard-coded user-facing strings.
-- Formatting via `Intl` with `ro-MD` and `ru-MD`: dates `dd.MM.yyyy`, amounts `1 234,56 lei`. Timezone fixed to `Europe/Chisinau`.
-- Domain data (client names, addresses) is shown as entered, not translated. Enumerations (reasons, statuses) are translated by key.
-- Generated documents use `client.document_locale` (default `ro`); statement templates exist in ro and ru; e-Factura XML content is Romanian.
-- English UI is not planned (OQ-09).
-
-## 8. Accessibility
-
-WCAG 2.2 AA: semantic HTML first; every input has a visible label; visible focus on every interactive element; full keyboard use including tables, dialogs and the kanban board; colour is never the only signal; `aria-live` for toasts and async results; errors linked with `aria-describedby`; `prefers-reduced-motion` respected. Playwright runs axe checks on the critical journeys ([TESTING.md](TESTING.md) section 5).
-
-## 9. Frontend coding standards
-
-- Server Components by default; `'use client'` only on leaves. Server Components never `fetch` our own API; they call module query functions.
-- Feature code imports UI only from `@/ui`, never from the base library or the template directly.
-- Files and folders in kebab-case; a component with parts gets a folder (`index.tsx` composes, siblings hold parts, `types.ts` holds props).
-- Variants with `cva`, class merging with `cn`; add a variant instead of overriding classes at call sites.
-- No `dangerouslySetInnerHTML` (lint rule). No inline colours or pixel values outside tokens.
-- No new UI dependency without updating this document.
-- Component tests with Testing Library cover render, interaction, accessible name and keyboard path.
-
-## 10. TailAdmin adoption plan
-
-TailAdmin free for Next.js (v2.5.2, MIT) already uses the same base as lift.md: Next.js 16, React 19, Tailwind 4, `@base-ui/react` primitives with `cva`, TanStack Table v9, react-hook-form + Zod, next-intl. Adoption:
-
-1. Copy its `components/ui/*` primitives, the `layout/app-layout` header and sidebar, the theme context, `hooks/use-mobile.ts`, the icons and `utils/cn` into `src/ui/`, keeping the MIT notice in `src/ui/LICENSE-tailadmin`.
-2. Map its colours to the semantic tokens (section 2.1); replace Outfit with Inter; drop its sample locales (en, ar, es, de) and RTL support.
-3. Do not copy demo dashboards, charts, maps, calendar, carousels, chat/email/support pages or the alternative layouts. Do not add ApexCharts, FullCalendar, Swiper, flatpickr or jsvectormap; M7 picks its chart library then.
-4. Build the lift.md components (section 5) on top of the copied primitives.
-5. Record the copied template version in [PROGRESS.md](PROGRESS.md). Later template releases are reviewed by hand; there is no automatic upgrade path.
+1. **Copy** its `components/ui/*` primitives, layout (sidebar, header, backdrop), theme and sidebar contexts, `hooks/use-mobile.ts`, form elements, table, modal, dropdown, alert, badge, avatar, pagination, the flatpickr date picker and `utils/cn` into `src/ui/`. Keep the MIT notice in `src/ui/LICENSE-tailadmin`; the copied version and each file's origin are recorded in [UI-COMPONENTS.md](UI-COMPONENTS.md) and the Phase 1 spike ADR.
+2. **Restyle** through tokens (section 2): map its colours, radii and font to the semantic tokens; replace Outfit with Inter Variable; replace its SVG icons (and the `@svgr/webpack` loader) with Lucide; replace its theme context with `next-themes` ([ADR-029](DECISIONS.md#adr-029)).
+3. **Remove** demo dashboards and pages (ecommerce, chat, email, support, maps, carousels, alternative layouts), sample data, images, its sample locales (en, ar, es, de; our messages replace them), RTL support, and the dependencies only they use (`jsvectormap`, `swiper`, `simplebar-react`, `react-resizable-panels`, `@fullcalendar/*` until a calendar workflow needs it, `react-dnd` per [OQ-28](DECISIONS.md#open-decisions), and ApexCharts unless Max confirms its licence fits ([OQ-31](DECISIONS.md#open-decisions)); `react-dropzone` and `input-otp` return with uploads and 2FA).
+4. **Keep compatible with TailAdmin Pro:** don't rename its primitive props or `cva` variant names, keep its file layout under `src/ui/primitives/` and keep our additions in separate files, so a Pro component can be dropped in and restyled through the same tokens.
+5. **Build** the lift.md components ([UI-COMPONENTS.md](UI-COMPONENTS.md)) by composing the copied primitives. No other UI framework is added without Max's approval.
+6. Later template releases are reviewed by hand; there is no automatic upgrade path.

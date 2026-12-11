@@ -18,8 +18,10 @@
 | Golden + property | Vitest + fast-check | `tests/golden/billing/`, `*.property.test.ts` | billing engine (section 3); bank file parsers with real anonymized FinComBank samples | every push |
 | Contract | Vitest | `src/integrations/*/*.contract.test.ts` | e-Factura XML validated against the official SFS XSD; Berlin Group adapter against Salt Edge sandbox recordings | every push |
 | Integration | Vitest + Postgres 17 container | `tests/integration/` | services with a real DB: constraints (overlap, immutability), transactions, outbox, idempotency, permission checks, audit rows | every push |
-| Component | Vitest + Testing Library | `src/ui/**/*.test.tsx` | shared UI kit behaviour and accessibility (labels, keyboard, focus) | every push |
-| E2E | Playwright | `tests/e2e/` | critical journeys (section 5), `ro` locale, one in `ru`, mobile viewport for servicing and QR screens | `main` |
+| Component | Vitest + Testing Library (jsdom) | `src/ui/**/*.test.tsx` | shared UI behaviour: render, interaction, accessible name, keyboard path, focus return | every push |
+| Accessibility | Playwright + `@axe-core/playwright` | `tests/e2e/a11y/` | every `/ui-preview` section and screen and every critical journey, light and dark, against WCAG 2.2 AA; no serious or critical violation | every push (preview build) |
+| Visual regression | Playwright screenshots | `tests/visual/` | M0 screens: 9 screens × light and dark × desktop (1440 px) and phone (390 px) = 36 baselines; later, one baseline per new shared pattern. Run in a pinned Playwright container so fonts render the same; a changed baseline needs a reason in the PR | every push (preview build) |
+| E2E | Playwright | `tests/e2e/` | critical journeys (section 5), `ro` locale, one in `ru`, a smoke pass in `en`, mobile viewport for servicing and QR screens | `main` (M0 preview journeys: every push) |
 | Acceptance | accountant, Head of Servicing | staging | parallel run (section 6) | per milestone |
 
 ## 3. Billing engine tests
@@ -35,6 +37,7 @@
 | `src/modules/billing/engine/` | 90% | CI fails below |
 | `src/modules/bank/` matching rules | 90% | CI fails below |
 | `src/platform/` (money, dates, actor, idempotency, outbox) | 80% *(proposed in this doc set)* | CI fails below |
+| M0 logic: formatters, `PrefsStore`, permission stub, DataTable URL state | 90% | CI fails below |
 | Module services (`src/modules/*/service/`) | 80% *(proposed in this doc set)* | reported, not gated until M2 |
 | Everything else | no percentage gate | reviewed in PRs |
 | Permissions | 100% of exported mutating functions reject an actor without permission | "permission coverage" test fails |
@@ -42,6 +45,8 @@
 Coverage is a floor, not the goal: every bug fix starts with a failing regression test.
 
 ## 5. Critical E2E journeys
+
+M0 (preview build): switching language keeps the page and formats; switching theme and collapsing the sidebar survive a reload; the role switcher changes navigation and page actions; DataTable sort, filter and page round-trip through the URL; a quick edit in a drawer warns about unsaved changes; the production build returns 404 for `/ro/ui-preview`.
 
 M1 (from the M1 plan): admin onboarding with 2FA; granting and revoking a permission; entering the register chain client to fee; an import cycle with dry run; QR scan and rotation on a mobile viewport in `ru`; deactivating a user. Full set after M2:
 
@@ -63,7 +68,17 @@ M1 (from the M1 plan): admin onboarding with 2FA; granting and revoking a permis
 
 ## 7. CI gates
 
-Every PR: `pnpm lint` (including module boundaries), `pnpm typecheck`, `pnpm test` (unit, golden, property, component), integration tests against Postgres 17 with all migrations applied to an empty database, `drizzle-kit check`, gitleaks, `pnpm audit --prod`. On `main`: the e2e suite and the image build. This file owns the gates; [ARCHITECTURE.md](ARCHITECTURE.md) section 9.4 owns the deploy steps.
+Every PR and push:
+
+1. `pnpm lint` (module and layer boundaries, token lint: no raw colours or pixel values outside token files, no `dangerouslySetInnerHTML`), `pnpm format:check`, `pnpm typecheck`.
+2. `pnpm i18n:check`: `ro`, `ru` and `en` have the same keys and placeholders, Russian has all plural forms, no unused keys.
+3. `pnpm test`: unit, golden, property and component tests with the coverage gates in section 4.
+4. Integration tests against Postgres 17: all migrations applied twice to an empty database, `drizzle-kit check`, no drift.
+5. Production build, then `assert-no-preview`: the route manifest has no `ui-preview` route and no built file contains the mock-data marker ([ADR-030](DECISIONS.md#adr-030)).
+6. Preview build (`ENABLE_UI_PREVIEW=1`), then the M0 e2e journeys, axe and visual baselines.
+7. gitleaks, `pnpm audit --prod`, a licence check (MIT notice for TailAdmin, OFL for Inter, ISC for Lucide present; no new copyleft or commercial-licence dependency without an ADR).
+
+On `main` additionally: the full e2e suite, the image build and Trivy scan. This file owns the gates; [DEPLOYMENT.md](DEPLOYMENT.md#8-build-deploy-and-rollback) owns the build, deploy and rollback steps.
 
 ## 8. Test data
 

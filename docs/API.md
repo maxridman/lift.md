@@ -32,6 +32,7 @@ MVP actions (permission in brackets):
 | Module | Action | Permission |
 |---|---|---|
 | identity | `createUser`, `setUserRole`, `grantPermission`, `revokePermission`, `deactivateUser`, `resetUserTwoFactor` | `identity.user.manage` |
+| identity | `setPreference`, `saveView`, `deleteView`, `setLocale` (own rows only; M1) | `identity.self.manage` |
 | register | `createClient`, `updateClient`, `archiveClient` | `register.client.write` |
 | register | `createBuilding`, `updateBuilding`, `setBuildingType` | `register.building.write`, `register.building.set_type` |
 | register | `createElevator`, `updateElevator` | `register.elevator.write` |

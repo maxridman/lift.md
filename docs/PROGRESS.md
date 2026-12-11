@@ -8,8 +8,9 @@
 
 | Milestone | Status | Plan | Notes |
 |---|---|---|---|
-| Docs and project structure | in review | — | This documentation set, awaiting Max's approval |
-| M1 Foundation, access, register, QR | planning | drafted, awaiting approval (to be committed as `.claude/plans/m1-access-register-qr.plan.md`) | No code until Max approves M1 |
+| Docs and project structure | in review | — | This documentation set, updated for Max's final development instructions; awaiting approval |
+| M0 Foundation and UI (Phases 1 to 3) | planning | [m0-foundation-ui.plan.md](../.claude/plans/m0-foundation-ui.plan.md), awaiting approval | No code until Max approves; ends with Max's written approval of the screens |
+| M1 Access, register, QR | planning | drafted before M0 existed; to be rebased onto M0 and committed as `.claude/plans/m1-access-register-qr.plan.md` | Starts after M0 approval |
 | M2 Billing + field records | not started | — | |
 | M3 Bank matching | not started | — | File import first |
 | M4 Projects + procurement | not started | — | Sequencing OQ-16 |
@@ -17,6 +18,7 @@
 | M6 Sales and contracts | not started | — | |
 | M7 Management overview | not started | — | |
 | M8 Extended accounting | not started | — | |
+| Phase 5 Infrastructure and production | not started | — | No hosting selected or bought; starts during M2 at the latest (OQ-29) |
 
 Status values: `not started`, `planning`, `in progress`, `in review`, `done`, `blocked`.
 
@@ -27,26 +29,29 @@ Status values: `not started`, `planning`, `in progress`, `in review`, `done`, `b
 - 2026-12-11: System architecture; QR stickers added to MVP by Max.
 - 2026-12-11: Max chose TailAdmin free as the UI base (ADR-019).
 - 2026-12-11: Documentation split into dedicated files and ECC structure set up (ADR-020); reviewed by the ECC architect and database-reviewer agents and corrected (ADR-021 to ADR-025, OQ-25 to OQ-27); pending approval.
+- 2026-12-11: Max's final development instructions applied: M0 Foundation and UI before business modules (ADR-027), English UI (ADR-026), provider-neutral deployment (ADR-028), libraries around TailAdmin (ADR-029), dev-only `/ui-preview` (ADR-030); new docs UI-COMPONENTS, FRONTEND-ARCHITECTURE and DEPLOYMENT; pending approval.
 
 ## Next tasks
 
-1. Max approves this documentation set, the milestone breakdown and the M1 plan, and answers the M1 blockers.
-2. Commit the M1 plan to `.claude/plans/` and start M1 phase 1 (scaffold) after approval.
-3. Ask the accountant for: a sample statement of works (OQ-22), VAT treatment and codes (OQ-03), fisc.md vs e-Factura (OQ-01).
-4. Ask FinComBank for sample statement exports in every format they offer (M3).
-5. Collect the existing register data for the import template (OQ-07).
+1. Max approves this documentation set and the M0 plan, and answers OQ-31 (charts) and OQ-30 (logo and brand colour).
+2. Start M0 Phase 1 (compatibility spike, scaffold, CI) after approval.
+3. Rebase the M1 plan onto M0 and commit it; Max answers the M1 blockers while M0 runs.
+4. Ask the accountant for: a sample statement of works (OQ-22), VAT treatment and codes (OQ-03), fisc.md vs e-Factura (OQ-01).
+5. Ask FinComBank for sample statement exports in every format they offer (M3).
+6. Collect the existing register data for the import template (OQ-07).
 
 ## Blockers
 
-The per-milestone list is in [ROADMAP.md, blocking questions](ROADMAP.md#blocking-questions-per-milestone); each question is defined in [DECISIONS.md](DECISIONS.md#open-decisions). The ones that block M1 now:
+The per-milestone list is in [ROADMAP.md, blocking questions](ROADMAP.md#blocking-questions-per-milestone); each question is defined in [DECISIONS.md](DECISIONS.md#open-decisions). The ones that block M0 and M1 now:
 
 | Question | Needed before | Waiting on |
 |---|---|---|
+| OQ-31 chart library (ApexCharts licence or Recharts) | M0 Phase 3 charts | Max |
+| OQ-30 logo and brand colour | M0 Phase 3 sign-off | Max |
 | OQ-25 field staff accounts (count, email or not) | M1 identity | Max + Head of Servicing |
 | OQ-20 email provider | M1 invites | Max |
 | OQ-21 production domain | printing QR stickers | Max |
 | OQ-07 existing register data | M1 real import | Max |
-| OQ-27 does M1 include a hosted environment | M1 sign-off | Max |
 
 ## Known issues
 
@@ -64,4 +69,6 @@ Things intentionally removed. Do not recreate them without a new ADR.
 |---|---|---|---|
 | Single 1,700-line `docs/ARCHITECTURE.md` with DB, API, security, testing, i18n, ADRs and open questions inside | Duplicated and hard to maintain | Split into `docs/*.md` per ADR-020 | never |
 | `docs/adr/` folder | Not used; ADRs live in [DECISIONS.md](DECISIONS.md) | `docs/DECISIONS.md` | if ADRs exceed ~40 |
-| Separate "M0 Foundation" milestone | The PRD has no such milestone; foundation work is the first part of M1 | ROADMAP M1 scope | never |
+| ~~Separate "M0 Foundation" milestone~~ | Removed earlier on 2026-12-11 because the PRD has no such milestone. **Reinstated** by ADR-027 on Max's final instructions | M0 Foundation and UI | done |
+| Preview screens under `/ui-preview/screens/*` (once each real page exists) | Mock data must not outlive the real page | the module's real page | when the M1 or M2 page that replaces it is built |
+| TailAdmin demo pages, SVG icons, Outfit font and unused dependencies (list in [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md#7-tailadmin-adoption-plan), step 3; removed in M0) | Not needed; Lucide and Inter replace icons and font | ADR-029 | only with a new ADR |

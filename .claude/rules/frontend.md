@@ -3,15 +3,18 @@ paths:
   - "src/app/**"
   - "src/ui/**"
   - "src/modules/*/ui/**"
+  - "src/dev/**"
   - "messages/**"
 ---
 # Frontend
 
-- Server Components by default; `'use client'` only on leaves that need state, events or browser APIs. Server Components call module queries, never `fetch` our own API.
-- Import UI only from `@/ui`. Missing component: add it to `src/ui/` and to docs/DESIGN-SYSTEM.md section 5, not inside a module.
-- Use semantic tokens (docs/DESIGN-SYSTEM.md section 2), never raw colours or pixel values.
-- Money with `MoneyText` / `MoneyInput`, dates with `DateInput` / `DateRangePicker`, statuses with `StatusBadge`.
-- Forms: react-hook-form + the same Zod schema the server action uses; send an idempotency key.
-- Every user-facing string in `messages/ro.json` and `messages/ru.json` (English UI not planned, OQ-09).
-- WCAG 2.2 AA: labels, focus, keyboard, no colour-only signals. Servicing and QR screens are designed for phones first.
-- The UI base is TailAdmin free (ADR-019), vendored into `src/ui/` per docs/DESIGN-SYSTEM.md section 10. Never import from the template or `@base-ui/react` directly in feature code.
+- Before building UI, check docs/UI-COMPONENTS.md and `/ui-preview`; extend an existing component before adding one. A new component goes in `src/ui/`, gets a registry row, a `/ui-preview` section and a component test in the same change.
+- Layers and imports follow docs/FRONTEND-ARCHITECTURE.md section 1. Feature code imports UI only from `@/ui`, never from TailAdmin files, `@base-ui/react`, `lucide-react` or the chart library directly.
+- Style only with tokens (docs/DESIGN-SYSTEM.md section 2): no hex colours, arbitrary pixel values or inline colour/spacing styles. Icons only through `Icon` (Lucide).
+- Server Components by default; `'use client'` only on leaves. Server Components call module queries, never `fetch` our own API. Filter, sort, page and tab state live in the URL.
+- Money with `MoneyText` / `MoneyInput`, dates with `DateText` / `DateInput` / `DateRangePicker`, statuses with `StatusBadge`, tables with `DataTable` only.
+- Forms: react-hook-form + the same Zod schema the server action uses; idempotency key; `ConfirmDialog` for destructive actions; `UnsavedChangesGuard` on editable forms.
+- Every user-facing string in `messages/{ro,ru,en}.json`; formats via `platform/money` and `platform/dates` (Moldovan formats in every locale).
+- `src/dev/` and `page.preview.tsx` files are dev-only: never import them from real code (ADR-030).
+- WCAG 2.2 AA: labels, focus, keyboard, no colour-only signals; light and dark both checked. Field screens are designed for phones, not shrunk.
+- New UI dependencies follow docs/FRONTEND-ARCHITECTURE.md section 9 (`search-first`, ADR, registry; a UI framework needs Max's approval).

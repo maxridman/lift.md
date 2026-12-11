@@ -5,7 +5,7 @@
 **Non-negotiables** (also in [CLAUDE.md](../CLAUDE.md)):
 
 1. Every exported service or query function calls `authorize(ctx, permission)` before anything else. Hiding a button is never access control.
-2. No secret in the repository, in logs, in the database unencrypted, or in a document under `docs/`.
+2. No secret in the repository, in logs, in the database unencrypted, in a document under `docs/`, or in an AI session (Claude works with `.env.example` only).
 3. Every mutation writes an audit row in the same transaction.
 4. Money documents are immutable once approved; corrections are new versions.
 5. Personal data (client contacts, staff, later salaries) is collected only where a module needs it and never sent to LLM or STT providers.
@@ -40,6 +40,7 @@ Permission catalog (MVP, extendable per module):
 | Permission | Meaning | Default roles |
 |---|---|---|
 | `identity.user.manage` (sensitive) | create users, set role, grants/revokes | admin |
+| `identity.self.manage` | change one's own profile, language, theme, table preferences and saved views (own rows only) | all roles |
 | `audit.read` | view audit history | admin, management, accounting |
 | `register.read` | view register | all staff roles |
 | `register.client.write` | create/edit clients | admin, accounting, servicing, sales |
@@ -79,7 +80,7 @@ Note the separation of duties: `admin` manages users and integrations but does n
 ```ts
 // platform/actor.ts
 export type ActorContext =
-  | { kind: 'user'; userId: string; role: string; permissions: ReadonlySet<string>; locale: 'ro' | 'ru'; requestId: string; ip?: string }
+  | { kind: 'user'; userId: string; role: string; permissions: ReadonlySet<string>; locale: 'ro' | 'ru' | 'en'; requestId: string; ip?: string }
   | { kind: 'system'; name: `worker:${string}`; permissions: ReadonlySet<string>; onBehalfOf?: string; requestId: string };
 
 export function can(ctx: ActorContext, permission: PermissionCode): boolean;
@@ -110,28 +111,29 @@ The worker runs handlers with a `system` actor per job family (`worker:billing`,
 
 | Area | Control |
 |---|---|
-| Transport | Caddy terminates TLS (Let's Encrypt), HTTP to HTTPS redirect, HSTS (`max-age=31536000; includeSubDomains`), TLS 1.2+ |
-| Headers | CSP with nonces (`default-src 'self'`; `img-src 'self' https://files.ops.lift.md data: blob:`; `media-src 'self' https://files.ops.lift.md blob:`; `connect-src 'self' https://files.ops.lift.md` (presigned uploads); `frame-ancestors 'none'`), `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` minimal (camera/microphone allowed for self only if PWA capture is used) |
+| Transport | The edge proxy (Caddy on a plain VPS, or the deployment platform's proxy) terminates TLS (Let's Encrypt), HTTP to HTTPS redirect; the app sends HSTS (`max-age=31536000; includeSubDomains`), TLS 1.2+ |
+| Headers | Set by the app in `proxy.ts`, so they do not depend on the edge proxy: CSP with nonces (`default-src 'self'`; `img-src 'self' https://files.ops.lift.md data: blob:`; `media-src 'self' https://files.ops.lift.md blob:`; `connect-src 'self' https://files.ops.lift.md` (presigned uploads); `frame-ancestors 'none'`), `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` minimal (camera/microphone allowed for self only if PWA capture is used) |
 | CSRF | Server actions: Next.js Origin/Host check, `serverActions.allowedOrigins` set to the production host only. Better Auth: `trustedOrigins` pinned. Route handlers with cookie auth reject mutating requests whose `Origin` is not the app origin. `SameSite=Lax` cookies |
 | Input validation | Zod at every boundary (actions, route handlers, imports, webhooks, LLM output, bank files). Drizzle parameterized queries only; raw SQL via `sql` template tag, never string concatenation |
 | Output encoding | React escaping; PDF templates rendered server-side from escaped data; no `dangerouslySetInnerHTML` (lint rule) |
 | AuthN/AuthZ | Sections 1 to 3; deny by default; 403 problems never reveal whether a resource exists for unauthorized callers (404 for foreign ids) |
 | Rate limiting | Better Auth limiter for auth; app-level token bucket in `proxy.ts` (in-memory is acceptable with one app instance). Classes: `session` 120 req/min per session; `anonymous` 20 req/min per IP; `qr` 30 req/min per IP for `/e/*` (higher than anonymous because a technician may scan several stickers in a row before logging in); `webhook` 60 req/s. Each route's class is listed in [API.md](API.md) |
-| Secrets | `.env` never committed; production secrets as Docker secrets files (`/run/secrets/*`, mode 0400) loaded by `platform/env.ts` with Zod validation at startup. Repository secret scanning (gitleaks in CI) |
+| Secrets | `.env` never committed; only `.env.example` is in Git. Production secrets as Docker secrets files (`/run/secrets/*`, mode 0400) or the deployment platform's secret store, loaded by `platform/env.ts` with Zod validation at startup. Repository secret scanning (gitleaks in CI). Secrets are never pasted into issues, PRs or AI sessions. Deploy credentials are least-privilege ([DEPLOYMENT.md](DEPLOYMENT.md#8-build-deploy-and-rollback)) |
 | Integration credentials | e-Factura API user password, Salt Edge/aggregator credentials, ElevenLabs and Anthropic keys stored in `platform.integration_credential`, encrypted with AES-256-GCM using a master key from a Docker secret (`key_version` enables rotation). Admin rotates them in the UI without redeploy (SFS has already force-rotated API accounts once) |
 | TPP / client certificates | If a direct Berlin Group connection is ever used, the QSealC/TPP private key and certificate are mounted as Docker secrets into the worker only, never stored in the database or object storage, never readable by the app container. Same for MSign client certificates (M8) |
 | File uploads | Limits by type (web): XLSX/CSV 10 MB (M1); images JPEG, PNG, WebP, HEIC 20 MB, PDF 20 MB, video MP4/MOV 200 MB *(guess, OQ-18)* (M2); Telegram media up to 2 GB only via the local bot-api server (M5). MIME sniffed with magic bytes (`file-type`), extension allowlist, filenames never used as object keys. `upload_status` becomes `verified` after size, SHA-256 and magic-byte checks; before M5 `scan_status` is then `skipped` and the file is downloadable; from M5 ClamAV must report `clean` ([ADR-023](DECISIONS.md#adr-023)). XLSX parsed in the worker with row and column caps |
 | QR stickers | Token is an unguessable identifier, never a credential: every scan needs a session and passes `can()`. Revoked tokens show no elevator data. `/e/*` uses the `qr` rate-limit class. Opening the page needs `register.read`; the history needs `servicing.read`. Scans are logged in `servicing.qr_scan`; location is collected only with the user's consent *(guess: off by default)* |
 | Object storage | Buckets private; downloads via `/api/v1/files/{id}` which authorizes then redirects to a 5-minute presigned URL; `Content-Disposition: attachment` for non-image types. MinIO console not exposed publicly |
-| Encryption at rest | VPS disk encryption where the provider supports it (Hetzner volumes are not encrypted by default: use LUKS on the data volume); backups encrypted client-side by pgBackRest (`repo1-cipher-type=aes-256-cbc`) and `restic` for object storage before leaving the host |
+| Encryption at rest | VPS disk encryption where the provider supports it, otherwise LUKS on the data volume; backups encrypted client-side by pgBackRest (`repo1-cipher-type=aes-256-cbc`) and `restic` for object storage before leaving the host |
 | Database roles | Four least-privilege roles, defined in [DATABASE.md](DATABASE.md) section 10. The app role cannot run DDL or change audit rows. Postgres listens only on the internal Docker network |
 | Audit | Section 8 |
 | Logging hygiene | pino redaction of `password`, `token`, `authorization`, `cookie`, IBAN tail-masked; Sentry `beforeSend` scrubs request bodies and PII; no transcripts or voice content in logs |
 | Dependencies | Renovate weekly, `pnpm audit` in CI, pinned base images with digest, `docker scout`/Trivy image scan in CI |
 | LLM and STT (M5) | Only transcript text and candidate elevator labels/addresses sent to the LLM; no client IDNO/IBAN/contacts. Output validated by Zod and never auto-applied (human confirmation). Prompt-injection risk from message content is contained because the LLM has no tools and its output is a suggestion. Providers' data-processing terms (no training on API data, retention) to be reviewed |
 | Data protection | Moldova's Law No. 195/2024 on personal data protection, aligned with the GDPR, is assumed to apply (**to be verified with a lawyer**, including its entry-into-force dates and registration duties with the national data protection authority). Measures: records of processing (staff, client contacts, Telegram media of staff), data minimization, role-based access, retention schedule, data subject request procedure (export + anonymize), DPAs with processors (hosting, Sentry, ElevenLabs, Anthropic, email), and a cross-border transfer assessment for non-Moldovan processors |
-| Data residency | Production in an EU data centre (Hetzner, Germany or Finland) with off-site backups in a second EU provider. Rationale: GDPR-aligned jurisdiction, good price/ops, static IP for SFS whitelisting if needed. Switch to a Moldovan data centre only if legal review of Law 195/2024 requires local storage or makes EU transfer burdensome; the Compose deployment is portable |
-| Backup and restore | RPO 5 minutes (WAL archiving with `archive_timeout = 60s` via pgBackRest to off-site S3), RTO 4 hours (scripted restore onto a fresh VPS). Nightly full + 6-hourly differential, 30-day retention, plus nightly `pg_dump` logical dump retained 90 days. Object storage mirrored nightly (restic) with 30 daily / 12 monthly snapshots. Quarterly restore drill into staging, documented |
+| Data residency | **Not chosen yet.** The hosting location is decided in Phase 5 after a lawyer confirms what Law 195/2024 requires for storage in and transfers out of Moldova (OQ-10): a Moldovan data centre if local storage is required, otherwise an EU one. Backups go to a second provider under the same rule. The Docker deployment is portable either way ([ADR-028](DECISIONS.md#adr-028), [DEPLOYMENT.md](DEPLOYMENT.md#10-hosting-selection-phase-5)) |
+| Backup and restore | Encrypted off-site backups with RPO 5 minutes and RTO 4 hours, and a monthly restore drill; details in [DEPLOYMENT.md](DEPLOYMENT.md#7-backups-and-restore) |
+| Dev-only surfaces | `/ui-preview` and its mock data are excluded from production builds and checked in CI ([ADR-030](DECISIONS.md#adr-030)) |
 
 ---
 
@@ -140,6 +142,7 @@ The worker runs handlers with a `system` actor per job family (`worker:billing`,
 - **What is written:** every mutating service call writes one `audit.audit_log` row in the same transaction: actor (user, system job or Telegram), `on_behalf_of` for jobs a user triggered, action (permission-style verb), entity type and id, before/after diff, reason, request id, IP and user agent. Logins, failed logins, 2FA changes, permission changes and every export are audited too.
 - **Integrity:** the app role has `INSERT` and `SELECT` only on the audit table; nobody updates or deletes audit rows through the application.
 - **Who reads it:** `audit.read` (admin, management, accounting by default). Each entity page shows its own history; `/admin/audit` searches across entities.
+- **Not audited:** a user's own interface preferences and saved views (`identity.user_preference`); they are settings, not business records.
 - **What is never in it:** passwords, tokens, full IBANs in diffs (tail-masked), voice or transcript content.
 - **Retention:** indefinite for financial entities; 3 years for login events *(to verify with the accountant and lawyer, OQ-10)*.
 - **Schema:** [DATABASE.md](DATABASE.md) section 6.

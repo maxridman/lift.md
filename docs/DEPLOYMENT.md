@@ -1,0 +1,115 @@
+# Deployment
+
+*Owner of: environments, container services, configuration and secrets handling, health checks, logging, backups and restore, network exposure, the build and deploy pipeline, rollback, monitoring and the hosting selection criteria. Test gates inside CI are owned by [TESTING.md](TESTING.md#7-ci-gates); migration rules by [DATABASE.md](DATABASE.md#9-migration-strategy); security controls by [SECURITY.md](SECURITY.md). Status: **nothing is hosted.** The hosting provider, server location and deployment platform are chosen in Phase 5 ([ROADMAP.md](ROADMAP.md#phase-5-infrastructure-and-production)) after the data-residency check; no paid infrastructure is provisioned before Max approves it ([ADR-028](DECISIONS.md#adr-028)).*
+
+## 1. Portability rules
+
+1. **Plain Docker.** Everything runs as Docker images under Docker Compose on a standard Linux VPS. The same images run locally, on staging and on production.
+2. **No provider-specific runtime.** No Vercel or Cloudflare Workers features (edge runtime, ISR cache adapters, KV, hosted image optimisation); Next.js runs as a `standalone` Node.js server. Any provider-specific dependency needs Max's approval.
+3. **Separate services:** `app`, `worker` (persistent background processes), `migrate` (one-shot) and `postgres`, plus supporting services. The worker runs long jobs and the e-Factura SOAP client, which is why a serverless platform does not fit.
+4. **S3-compatible storage only,** through the `ObjectStorage` port: MinIO in Compose now; Cloudflare R2 or another S3 provider later by configuration. Large files go directly from the browser to storage with presigned URLs.
+5. **Deployment-platform neutral.** The Compose files work with plain `docker compose` over SSH from GitHub Actions and with Coolify or a similar Docker platform. When a platform supplies its own reverse proxy, our Caddy service is left out; the app sets its own security headers, so nothing depends on the proxy.
+6. **Cloudflare later, optionally,** for DNS, CDN, TLS and WAF, and R2 for objects. The files host stays DNS-only (not proxied) or points at R2 directly, because proxied uploads are size-limited and field videos are large.
+
+## 2. Environments
+
+| Env | Where | Data | Integrations |
+|---|---|---|---|
+| local | developer machine: `docker compose -f docker/compose.yml up` (postgres from M0; minio, gotenberg, mailpit from M1) + `pnpm dev` + `pnpm worker:dev` | seed data (`pnpm db:seed`); `/ui-preview` mock data | fakes for every port |
+| staging | a small VPS (about 2 vCPU, 4 GB) with the same Compose files plus `compose.staging.yml`; created in Phase 5 | anonymised copy of production, refreshed by the monthly restore drill | e-Factura test environment if SFS has one, otherwise fake; real bank sample files; Telegram test bot |
+| production | a VPS of about 4 vCPU, 8 GB RAM, 160 GB NVMe, plus an encrypted data volume for object storage from M2 (field media 5 to 15 GB a month, [ARCHITECTURE.md](ARCHITECTURE.md#8-scalability-and-performance)); static IPv4; location per section 10 | real | real |
+
+`/ui-preview` runs locally and, from Phase 5, as a separate preview image on staging built with `ENABLE_UI_PREVIEW=1`; the image promoted to production is always built without it ([FRONTEND-ARCHITECTURE.md](FRONTEND-ARCHITECTURE.md#8-dev-only-surfaces)).
+
+## 3. Services
+
+| Service | Image | Notes |
+|---|---|---|
+| `caddy` (profile `edge`) | `caddy:2` | only on a plain VPS: ports 80/443; routes the app host to `app:3000` and the files host to `minio:9000` (only GET and PUT carrying a presigned signature) |
+| `app` | `ghcr.io/maxridman/lift-ops:<sha>`, `node server.js` (Next standalone) | read-only root FS, non-root user, healthcheck `/api/v1/health` |
+| `worker` | same image, `node dist/worker.js` | pg-boss jobs, outbox relay, SOAP clients; holds integration certificates when needed (M1) |
+| `migrate` | same image, `node dist/migrate.js` | one-shot; `app` and `worker` start only after it completes successfully |
+| `postgres` | `postgres:17` | internal network only; named volume; extensions `btree_gist`, `citext`, `pg_trgm` |
+| `pgbackrest` | pgBackRest sidecar | WAL archive and backups to off-site S3, encrypted (section 7; Phase 5) |
+| `minio` | `minio/minio`, pinned release (OQ-13) | private buckets: `imports`, `labels` (M1); `media`, `statements`, `efactura-raw` (M2); CORS allows PUT from the app origin |
+| `gotenberg` | `gotenberg/gotenberg:8` | internal only, 1 GB memory limit (M1) |
+| `telegram-bot-api` (M5) | self-built or community image | internal; shares a volume with the worker for file pickup |
+| `clamav` (M5) | `clamav/clamav` | internal; about 1.5 GB RAM |
+
+## 4. Configuration and secrets
+
+- Every variable is listed with a safe local default in **`.env.example`**, the only env file in Git. Startup validates the environment with Zod (`src/platform/env.ts`) and refuses to start on a missing or malformed value.
+- Locally, values come from `.env` (git-ignored). On servers they come from Docker secrets (`/run/secrets/*`) or the deployment platform's secret store, never from files in the repository, images or logs.
+- Secrets are never pasted into issues, PRs, docs, logs or AI sessions; Claude sessions work with `.env.example` only ([SECURITY.md](SECURITY.md)).
+- Integration credentials (e-Factura API user, bank aggregator, speech-to-text and LLM keys) are not environment variables: admins enter them in the app and they are stored encrypted with `CREDENTIALS_MASTER_KEY`.
+
+| Variable | Purpose | From |
+|---|---|---|
+| `DATABASE_URL` | Postgres connection for the app role (`lift_app`) | M0 |
+| `DATABASE_MIGRATE_URL` | owner role, used by `migrate` only | M0 |
+| `LOG_LEVEL` | pino level (`info` by default) | M0 |
+| `ENABLE_UI_PREVIEW` | build-time flag: `1` builds `/ui-preview` into a preview image (never the production image) | M0 |
+| `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` | session signing and public base URL | M1 |
+| `S3_ENDPOINT`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_PUBLIC_URL` | object storage | M1 |
+| `GOTENBERG_URL` | PDF rendering | M1 |
+| `SMTP_URL`, `MAIL_FROM` | outgoing email (provider OQ-20) | M1 |
+| `CREDENTIALS_MASTER_KEY` | AES-256-GCM key for integration credentials | M1 |
+| `INTEGRATIONS_MODE` | `fake` or `real`; selects adapters in the composition root | M1 |
+| `SENTRY_DSN` | error reporting (provider and region chosen in Phase 5) | Phase 5 |
+
+## 5. Health checks
+
+- `GET /api/v1/health` ([API.md](API.md), which owns its response) returns `200` when the app can reach Postgres (and, from M1, object storage and the job queue), `503` otherwise. It reveals no configuration. Compose healthchecks and the uptime monitor use it.
+- From M1, `queueLagSeconds` in that response shows a stalled worker; the uptime monitor alerts when it exceeds 5 minutes.
+- Every deploy waits for `healthy` before it counts as done (section 8).
+
+## 6. Logging
+
+- pino JSON to stdout from app and worker, one line per event, with `request_id`, `actor_id`, `module` and `job` fields; secrets, tokens, passwords and personal data are redacted by the logger ([SECURITY.md](SECURITY.md)).
+- Docker `json-file` driver with rotation (100 MB × 5). `docker compose logs` is enough at this size; a log stack (Loki and Grafana) is added only if searching becomes a real need.
+
+## 7. Backups and restore
+
+| What | How | Target |
+|---|---|---|
+| Postgres | pgBackRest: continuous WAL archive (`archive_timeout = 60s`), nightly full and 6-hourly differential backups, 30-day retention, encrypted client-side (`repo1-cipher-type=aes-256-cbc`); plus a nightly `pg_dump` kept 90 days | off-site S3-compatible bucket at a second provider |
+| Object storage | nightly encrypted `restic` snapshot of the buckets, 30 daily and 12 monthly snapshots (or bucket replication if R2 is used) | same off-site target |
+| Configuration | Compose files and `.env.example` in Git; secrets in the secret store | n/a |
+
+Targets: RPO 5 minutes for the database and 24 hours for files; RTO 4 hours. **Monthly restore drill:** restore the latest backup onto staging, run migrations and a smoke test, and record the result in [PROGRESS.md](PROGRESS.md). The restore runbook (`docs/runbooks/restore.md`, written in Phase 5) lists each command.
+
+## 8. Build, deploy and rollback
+
+```mermaid
+flowchart LR
+  PR[Pull request] --> CI[CI: lint, typecheck, tests,<br/>migrations, build, scans]
+  CI -->|merge to main| IMG[Image :sha pushed to GHCR]
+  IMG -->|automatic, from Phase 5| STG[Staging deploy + health check]
+  STG -->|manual approval by Max| PROD[Production deploy + health check]
+  PROD -->|health fails within 2 min| RB[Automatic rollback to previous :sha]
+```
+
+- **CI** (`ci.yml`) runs on every PR and push; its gates are in [TESTING.md](TESTING.md#7-ci-gates). On `main` it builds one multi-stage image (Next standalone and the worker bundle), tags it with the git SHA, scans it and pushes it to GHCR. Image builds start in M0; nothing is deployed until Phase 5.
+- **Deploy** (`deploy.yml`): pull the image, run `migrate`, start `app` and `worker`, wait for `healthy`. Staging deploys automatically from `main`; production uses `workflow_dispatch` with a GitHub environment that requires Max's approval ([OQ-24](DECISIONS.md#open-decisions)). Deploys avoid days 1 to 3 of each month (billing close).
+- **Rollback:** redeploy the previous image tag. Migrations follow expand/contract so the previous image still works with the newer schema ([DATABASE.md](DATABASE.md#9-migration-strategy)); a destructive "contract" step ships only after the release that stopped using the old shape.
+- **Evidence:** each deploy records the image SHA, the migrations applied, the health result and the approver in the GitHub Actions run.
+- **Least privilege:** the server pulls with a read-only registry token; CI deploys over SSH as a non-root `deploy` user allowed only to run Compose for this project; the database owner credential is available to `migrate` only; production secrets live in the GitHub `production` environment or the platform's secret store, never in secrets that PR builds can read.
+
+## 9. Network exposure and monitoring
+
+- Only ports 80 and 443 are public. Postgres, MinIO's console, Gotenberg, the worker and ClamAV listen on the internal Docker network only; SSH is key-only and limited to admin IPs; the host gets unattended security upgrades.
+- Error tracking (Sentry or a self-hosted equivalent, region chosen with the host) for app and worker, tagged with the git SHA.
+- An external uptime monitor polls `/api/v1/health` every minute; scheduled jobs and backups send heartbeats so a missed run raises an alert.
+- Business alerts go to admins through notifications: dead-letter jobs, e-Factura submissions stuck in `unknown` for over 2 hours, backup failure, disk over 80%.
+
+## 10. Hosting selection (Phase 5)
+
+Chosen together with the deployment platform and any MCP integration, then recorded as an ADR. Inputs and checks:
+
+1. **Data residency first:** a lawyer confirms what Moldova's personal-data law (Law 195/2024) requires for storing client and staff data and for transfers abroad ([OQ-10](DECISIONS.md#open-decisions)). The answer decides between a Moldovan and an EU data centre.
+2. **e-Factura and MSign reachability:** a static IPv4 (MSign registers the caller's IP; e-Factura may too) and outbound SOAP access.
+3. **Sizing** per section 2, with an encrypted volume for objects and room to grow.
+4. **Backups** at a second, independent provider.
+5. **Operations:** who holds the accounts (VPS, registry, error tracking, backups), the production domain, and who is on call ([OQ-21](DECISIONS.md#open-decisions), [OQ-24](DECISIONS.md#open-decisions)).
+6. **Platform:** plain Compose over SSH from GitHub Actions, or Coolify on the same VPS; both use the same images and Compose files.
+7. **Cost:** a monthly estimate goes to Max before anything is bought.

@@ -6,4 +6,4 @@ One implementation plan per milestone (or large feature), produced with ECC `/pl
 - Each plan lists: scope and non-scope, steps in order, files and modules touched, the docs each step updates, risks, and how each ROADMAP acceptance criterion is verified (test name or manual staging check).
 - When a plan is confirmed, link it in the ROADMAP milestone and in [docs/PROGRESS.md](../../docs/PROGRESS.md). When it is done, mark it `Status: complete` at the top; do not delete it.
 
-No plans yet: documentation phase. M1 implementation waits for Max's approval.
+Plans: [m0-foundation-ui.plan.md](m0-foundation-ui.plan.md) (draft, awaiting Max's approval). The M1 plan is committed here once it is rebased onto M0.
