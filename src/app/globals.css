@@ -3,6 +3,8 @@
 @import "../ui/theme/fonts.css";
 @import "../ui/theme/tokens.css";
 @import "../ui/theme/theme.css";
+@import "flatpickr/dist/flatpickr.css";
+@import "../ui/theme/flatpickr.css";
 
 @source "../";
 

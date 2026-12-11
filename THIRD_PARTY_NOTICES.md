@@ -1,0 +1,10 @@
+# Third-party notices
+
+Code and assets from these projects ship in, or are adapted into, the lift.md Operations platform. npm dependencies keep their own licence files in `node_modules`; this file lists the ones whose source or assets we copy or vendor.
+
+| Project | Version | Licence | Where | Notice |
+|---|---|---|---|---|
+| TailAdmin free Next.js admin dashboard | 2.5.2 | MIT | adapted into `src/ui/primitives` and `src/ui/layout` (files say so in their header) | [src/ui/LICENSE-tailadmin](src/ui/LICENSE-tailadmin) |
+| Inter (via `@fontsource-variable/inter`) | variable | SIL Open Font License 1.1 | self-hosted font | `node_modules/@fontsource-variable/inter/LICENSE` |
+| Lucide icons (`lucide-react`) | see package.json | ISC | icons | `node_modules/lucide-react/LICENSE` |
+| Base UI (`@base-ui/react`) | see package.json | MIT | headless primitives under TailAdmin's components | `node_modules/@base-ui/react/LICENSE` |

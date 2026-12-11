@@ -3,5 +3,133 @@
     "productName": "lift.md Operations",
     "description": "Внутренняя платформа для монтажа и обслуживания лифтов.",
     "comingSoon": "Платформа в разработке."
+  },
+  "ui": {
+    "close": "Закрыть",
+    "retry": "Повторить",
+    "cancel": "Отмена",
+    "save": "Сохранить",
+    "optional": "(необязательно)",
+    "error": {
+      "title": "Что-то пошло не так",
+      "description": "Не удалось загрузить данные. Попробуйте ещё раз.",
+      "requestId": "запрос {id}"
+    },
+    "pagination": {
+      "label": "Страницы",
+      "first": "Первая страница",
+      "next": "Далее"
+    },
+    "datePlaceholder": "дд.мм.гггг",
+    "stillOngoing": "Ещё продолжается",
+    "reason": "Причина",
+    "reasonHint": "Не менее {min} символов; сохраняется в журнале аудита.",
+    "reasonTooShort": "Укажите причину не короче {min} символов.",
+    "unsavedChanges": "Есть несохранённые изменения. Покинуть страницу?"
+  },
+  "shell": {
+    "home": "Главная",
+    "mainNav": "Основная навигация",
+    "breadcrumbs": "Навигационная цепочка",
+    "skipToContent": "Перейти к содержимому",
+    "openMenu": "Открыть меню",
+    "collapseSidebar": "Свернуть боковую панель",
+    "expandSidebar": "Развернуть боковую панель",
+    "back": "Назад",
+    "search": {
+      "open": "Поиск",
+      "title": "Поиск",
+      "placeholder": "Клиенты, лифты, страницы…",
+      "results": "Результаты",
+      "empty": "Ничего не найдено"
+    },
+    "notifications": {
+      "label": "Уведомления",
+      "labelUnread": "Уведомления, {count, plural, one {# непрочитанное} few {# непрочитанных} many {# непрочитанных} other {# непрочитанных}}",
+      "title": "Уведомления",
+      "markAllRead": "Отметить все как прочитанные",
+      "empty": "Уведомлений нет"
+    },
+    "user": {
+      "open": "Меню пользователя {name}",
+      "profile": "Профиль",
+      "settings": "Настройки",
+      "theme": "Тема",
+      "themeLight": "Светлая",
+      "themeDark": "Тёмная",
+      "themeSystem": "Как в системе",
+      "language": "Язык",
+      "density": "Плотность таблиц",
+      "densityComfortable": "Обычная",
+      "densityCompact": "Компактная",
+      "signOut": "Выйти"
+    }
+  },
+  "status": {
+    "statementVersion": {
+      "draft": "Черновик",
+      "approved": "Утверждён",
+      "uploaded": "Загружен в e-Factura",
+      "exported": "Экспортирован",
+      "signed": "Подписан",
+      "delivered": "Доставлен",
+      "rejected": "Отклонён",
+      "superseded": "Заменён",
+      "cancelled": "Аннулирован"
+    },
+    "payment": {
+      "unpaid": "Не оплачен",
+      "partial": "Оплачен частично",
+      "paid": "Оплачен",
+      "overdue": "Просрочен"
+    },
+    "idlePeriod": {
+      "reported": "Сообщено",
+      "confirmed": "Подтверждён",
+      "rejected": "Отклонён"
+    },
+    "sparePart": {
+      "requested": "Запрошена",
+      "approved": "Одобрена",
+      "rejected": "Отклонена"
+    },
+    "efactura": {
+      "pending": "В очереди",
+      "in_flight": "Отправляется",
+      "unknown": "Статус неизвестен",
+      "draft_created": "Черновик создан",
+      "signed": "Подписан",
+      "rejected": "Отклонён",
+      "failed_permanent": "Ошибка"
+    },
+    "elevator": {
+      "active": "Работает",
+      "idle": "Простой",
+      "decommissioned": "Выведен из эксплуатации"
+    },
+    "contract": {
+      "draft": "Черновик",
+      "active": "Действует",
+      "terminated": "Расторгнут"
+    },
+    "period": {
+      "open": "Открыт",
+      "review": "На проверке",
+      "closed": "Закрыт"
+    }
+  },
+  "errors": {
+    "required": "Обязательное поле",
+    "invalid": "Недопустимое значение",
+    "tooShort": "Не менее {min} символов",
+    "tooLong": "Не более {max} символов",
+    "tooSmall": "Минимум {min}",
+    "tooBig": "Максимум {max}",
+    "selectAtLeast": "Выберите не менее {min}",
+    "email": "Некорректный адрес e-mail",
+    "money": "Некорректная сумма, например 1 234,56",
+    "dateOrder": "Дата окончания должна быть позже даты начала",
+    "idno": "IDNO состоит из 13 цифр",
+    "iban": "Некорректный IBAN (MD + 22 символа)"
   }
 }

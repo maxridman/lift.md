@@ -162,3 +162,17 @@
     transition-duration: 0ms !important;
   }
 }
+
+/* Overlay sizing utilities (raw values allowed only in theme files). */
+@utility w-overlay {
+  width: calc(100vw - 2rem);
+}
+@utility max-h-overlay {
+  max-height: calc(100dvh - 2rem);
+}
+@utility max-h-sheet {
+  max-height: 90dvh;
+}
+@utility pb-safe {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}

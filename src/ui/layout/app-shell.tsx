@@ -1,0 +1,102 @@
+"use client";
+/*
+ * Adapted from TailAdmin free v2.5.2 (MIT) layout/app-layout. Sidebar, top bar
+ * (menu, search, slot, notifications, user menu) and the main content area.
+ */
+import { Menu } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { useMemo, useState, type ReactNode } from "react";
+import type { ShellPrefs } from "@/platform/prefs";
+import type { PermissionCode } from "@/platform/actor";
+import { IconButton } from "../primitives/button";
+import { ToastProvider } from "../primitives/toast";
+import { TooltipProvider } from "../primitives/tooltip";
+import { GlobalSearch, type SearchResult } from "./global-search";
+import { filterNav, flattenNav, type NavGroup } from "./nav/nav";
+import { NotificationBell, type NotificationItem } from "./notification-bell";
+import { ShellProvider, useShell } from "./shell-context";
+import { SidebarNav } from "./sidebar-nav";
+import { UserMenu, type ShellUser } from "./user-menu";
+
+export interface AppShellProps {
+  nav: readonly NavGroup[];
+  user: ShellUser;
+  /** Server-provided permission codes; filtering here is cosmetic. */
+  permissions: readonly string[];
+  initialPrefs: ShellPrefs;
+  notifications?: { items: readonly NotificationItem[]; unreadCount: number };
+  onSearch?: (query: string) => Promise<SearchResult[]>;
+  /** Extra top-bar content (e.g. the dev role switcher in /ui-preview). */
+  topBarSlot?: ReactNode;
+  children: ReactNode;
+}
+
+export function AppShell(props: AppShellProps) {
+  return (
+    <ShellProvider initialPrefs={props.initialPrefs} permissions={props.permissions}>
+      <TooltipProvider delay={300}>
+        <ToastProvider>
+          <ShellFrame {...props} />
+        </ToastProvider>
+      </TooltipProvider>
+    </ShellProvider>
+  );
+}
+
+function ShellFrame({ nav, user, notifications, onSearch, topBarSlot, children }: AppShellProps) {
+  const t = useTranslations("shell");
+  const { prefs, setSidebarCollapsed, permissions } = useShell();
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const groups = useMemo(
+    () => filterNav(nav, (p: PermissionCode) => permissions.has(p)),
+    [nav, permissions],
+  );
+  const flat = useMemo(() => flattenNav(groups), [groups]);
+
+  return (
+    <div className="flex min-h-dvh bg-bg">
+      <a
+        href="#main"
+        className="sr-only z-50 rounded-md bg-surface px-3 py-2 text-body text-text focus:not-sr-only focus:fixed focus:top-2 focus:start-2"
+      >
+        {t("skipToContent")}
+      </a>
+      <SidebarNav
+        groups={groups}
+        collapsed={prefs.sidebarCollapsed}
+        onCollapsedChange={setSidebarCollapsed}
+        mobileOpen={mobileOpen}
+        onMobileOpenChange={setMobileOpen}
+      />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-30 flex h-topbar shrink-0 items-center gap-3 border-b border-border bg-surface/90 px-page-x backdrop-blur xl:px-page-x-desktop">
+          <IconButton
+            label={t("openMenu")}
+            className="xl:hidden"
+            aria-expanded={mobileOpen}
+            onClick={() => setMobileOpen(true)}
+          >
+            <Menu />
+          </IconButton>
+          <div className="flex min-w-0 flex-1 items-center gap-3">
+            <GlobalSearch navItems={flat} onSearch={onSearch} />
+          </div>
+          {topBarSlot}
+          {notifications ? (
+            <NotificationBell items={notifications.items} unreadCount={notifications.unreadCount} />
+          ) : null}
+          <UserMenu user={user} />
+        </header>
+        <main
+          id="main"
+          tabIndex={-1}
+          data-density={prefs.density}
+          className="mx-auto flex w-full max-w-content-max min-w-0 flex-1 flex-col gap-section px-page-x py-6 outline-none xl:px-page-x-desktop"
+        >
+          {children}
+        </main>
+      </div>
+    </div>
+  );
+}
+

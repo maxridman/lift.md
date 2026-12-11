@@ -3,5 +3,133 @@
     "productName": "lift.md Operations",
     "description": "Platforma internă pentru instalarea și deservirea ascensoarelor.",
     "comingSoon": "Platforma este în dezvoltare."
+  },
+  "ui": {
+    "close": "Închide",
+    "retry": "Reîncearcă",
+    "cancel": "Anulează",
+    "save": "Salvează",
+    "optional": "(opțional)",
+    "error": {
+      "title": "Ceva nu a funcționat",
+      "description": "Nu am putut încărca datele. Încercați din nou.",
+      "requestId": "cerere {id}"
+    },
+    "pagination": {
+      "label": "Paginare",
+      "first": "Prima pagină",
+      "next": "Următoarea"
+    },
+    "datePlaceholder": "zz.ll.aaaa",
+    "stillOngoing": "Încă în desfășurare",
+    "reason": "Motiv",
+    "reasonHint": "Cel puțin {min} caractere; se păstrează în jurnalul de audit.",
+    "reasonTooShort": "Scrieți un motiv de cel puțin {min} caractere.",
+    "unsavedChanges": "Aveți modificări nesalvate. Părăsiți pagina?"
+  },
+  "shell": {
+    "home": "Pagina principală",
+    "mainNav": "Navigare principală",
+    "breadcrumbs": "Fir de navigare",
+    "skipToContent": "Salt la conținut",
+    "openMenu": "Deschide meniul",
+    "collapseSidebar": "Restrânge bara laterală",
+    "expandSidebar": "Extinde bara laterală",
+    "back": "Înapoi",
+    "search": {
+      "open": "Caută",
+      "title": "Căutare",
+      "placeholder": "Caută clienți, lifturi, pagini…",
+      "results": "Rezultate",
+      "empty": "Niciun rezultat"
+    },
+    "notifications": {
+      "label": "Notificări",
+      "labelUnread": "Notificări, {count, plural, one {# necitită} few {# necitite} other {# necitite}}",
+      "title": "Notificări",
+      "markAllRead": "Marchează toate ca citite",
+      "empty": "Nu aveți notificări"
+    },
+    "user": {
+      "open": "Meniul utilizatorului {name}",
+      "profile": "Profil",
+      "settings": "Setări",
+      "theme": "Temă",
+      "themeLight": "Luminoasă",
+      "themeDark": "Întunecată",
+      "themeSystem": "Ca sistemul",
+      "language": "Limbă",
+      "density": "Densitate tabele",
+      "densityComfortable": "Confortabilă",
+      "densityCompact": "Compactă",
+      "signOut": "Ieșire"
+    }
+  },
+  "status": {
+    "statementVersion": {
+      "draft": "Ciornă",
+      "approved": "Aprobat",
+      "uploaded": "Încărcat în e-Factura",
+      "exported": "Exportat",
+      "signed": "Semnat",
+      "delivered": "Livrat",
+      "rejected": "Respins",
+      "superseded": "Înlocuit",
+      "cancelled": "Anulat"
+    },
+    "payment": {
+      "unpaid": "Neachitat",
+      "partial": "Achitat parțial",
+      "paid": "Achitat",
+      "overdue": "Restant"
+    },
+    "idlePeriod": {
+      "reported": "Raportat",
+      "confirmed": "Confirmat",
+      "rejected": "Respins"
+    },
+    "sparePart": {
+      "requested": "Solicitat",
+      "approved": "Aprobat",
+      "rejected": "Respins"
+    },
+    "efactura": {
+      "pending": "În așteptare",
+      "in_flight": "Se trimite",
+      "unknown": "Stare necunoscută",
+      "draft_created": "Ciornă creată",
+      "signed": "Semnat",
+      "rejected": "Respins",
+      "failed_permanent": "Eșuat"
+    },
+    "elevator": {
+      "active": "În funcțiune",
+      "idle": "Oprit",
+      "decommissioned": "Scos din uz"
+    },
+    "contract": {
+      "draft": "Ciornă",
+      "active": "Activ",
+      "terminated": "Reziliat"
+    },
+    "period": {
+      "open": "Deschisă",
+      "review": "În verificare",
+      "closed": "Închisă"
+    }
+  },
+  "errors": {
+    "required": "Câmp obligatoriu",
+    "invalid": "Valoare nevalidă",
+    "tooShort": "Cel puțin {min} caractere",
+    "tooLong": "Cel mult {max} caractere",
+    "tooSmall": "Minimum {min}",
+    "tooBig": "Maximum {max}",
+    "selectAtLeast": "Alegeți cel puțin {min}",
+    "email": "Adresă de e-mail nevalidă",
+    "money": "Suma nu este validă, de ex. 1 234,56",
+    "dateOrder": "Data de sfârșit trebuie să fie după data de început",
+    "idno": "IDNO are 13 cifre",
+    "iban": "IBAN nevalid (MD + 22 caractere)"
   }
 }

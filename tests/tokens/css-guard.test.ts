@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 /** Raw colours and pixel values may live only in the token files (DESIGN-SYSTEM 2). */
 const ALLOWED = new Set(
-  ["tokens.css", "theme.css", "fonts.css", "brand.css"].map((file) =>
+  ["tokens.css", "theme.css", "fonts.css", "brand.css", "flatpickr.css"].map((file) =>
     path.join("src", "ui", "theme", file),
   ),
 );

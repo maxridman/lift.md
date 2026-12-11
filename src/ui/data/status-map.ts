@@ -1,0 +1,77 @@
+import {
+  Ban,
+  CircleCheck,
+  CircleDashed,
+  CircleDot,
+  CircleX,
+  Clock,
+  FileCheck,
+  FileClock,
+  FileX,
+  PauseCircle,
+  Send,
+  type LucideIcon,
+} from "lucide-react";
+import type { BadgeTone } from "../primitives/badge";
+
+/**
+ * One map for every status shown in the UI: tone, icon and the message key
+ * `status.<domain>.<status>`. Values mirror docs/DATABASE.md CHECKs/enums;
+ * `elevator.idle` is a display status derived from an open idle period.
+ */
+export const STATUS_MAP = {
+  statementVersion: {
+    draft: { tone: "neutral", icon: FileClock },
+    approved: { tone: "primary", icon: FileCheck },
+    uploaded: { tone: "info", icon: Send },
+    exported: { tone: "info", icon: Send },
+    signed: { tone: "success", icon: CircleCheck },
+    delivered: { tone: "success", icon: CircleCheck },
+    rejected: { tone: "danger", icon: FileX },
+    superseded: { tone: "neutral", icon: CircleDashed },
+    cancelled: { tone: "neutral", icon: Ban },
+  },
+  payment: {
+    unpaid: { tone: "warning", icon: Clock },
+    partial: { tone: "info", icon: CircleDot },
+    paid: { tone: "success", icon: CircleCheck },
+    overdue: { tone: "danger", icon: Clock },
+  },
+  idlePeriod: {
+    reported: { tone: "warning", icon: PauseCircle },
+    confirmed: { tone: "idle", icon: PauseCircle },
+    rejected: { tone: "neutral", icon: CircleX },
+  },
+  sparePart: {
+    requested: { tone: "warning", icon: Clock },
+    approved: { tone: "success", icon: CircleCheck },
+    rejected: { tone: "danger", icon: CircleX },
+  },
+  efactura: {
+    pending: { tone: "neutral", icon: Clock },
+    in_flight: { tone: "info", icon: Send },
+    unknown: { tone: "warning", icon: CircleDashed },
+    draft_created: { tone: "info", icon: FileClock },
+    signed: { tone: "success", icon: CircleCheck },
+    rejected: { tone: "danger", icon: FileX },
+    failed_permanent: { tone: "danger", icon: CircleX },
+  },
+  elevator: {
+    active: { tone: "success", icon: CircleCheck },
+    idle: { tone: "idle", icon: PauseCircle },
+    decommissioned: { tone: "neutral", icon: Ban },
+  },
+  contract: {
+    draft: { tone: "neutral", icon: FileClock },
+    active: { tone: "success", icon: CircleCheck },
+    terminated: { tone: "neutral", icon: Ban },
+  },
+  period: {
+    open: { tone: "info", icon: CircleDot },
+    review: { tone: "warning", icon: Clock },
+    closed: { tone: "neutral", icon: CircleCheck },
+  },
+} as const satisfies Record<string, Record<string, { tone: BadgeTone; icon: LucideIcon }>>;
+
+export type StatusDomain = keyof typeof STATUS_MAP;
+export type StatusOf<D extends StatusDomain> = keyof (typeof STATUS_MAP)[D] & string;

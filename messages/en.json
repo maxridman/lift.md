@@ -3,5 +3,133 @@
     "productName": "lift.md Operations",
     "description": "Internal platform for elevator installation and servicing.",
     "comingSoon": "The platform is under development."
+  },
+  "ui": {
+    "close": "Close",
+    "retry": "Retry",
+    "cancel": "Cancel",
+    "save": "Save",
+    "optional": "(optional)",
+    "error": {
+      "title": "Something went wrong",
+      "description": "We couldn't load the data. Please try again.",
+      "requestId": "request {id}"
+    },
+    "pagination": {
+      "label": "Pagination",
+      "first": "First page",
+      "next": "Next"
+    },
+    "datePlaceholder": "dd.mm.yyyy",
+    "stillOngoing": "Still ongoing",
+    "reason": "Reason",
+    "reasonHint": "At least {min} characters; kept in the audit log.",
+    "reasonTooShort": "Write a reason of at least {min} characters.",
+    "unsavedChanges": "You have unsaved changes. Leave this page?"
+  },
+  "shell": {
+    "home": "Home",
+    "mainNav": "Main navigation",
+    "breadcrumbs": "Breadcrumbs",
+    "skipToContent": "Skip to content",
+    "openMenu": "Open menu",
+    "collapseSidebar": "Collapse sidebar",
+    "expandSidebar": "Expand sidebar",
+    "back": "Back",
+    "search": {
+      "open": "Search",
+      "title": "Search",
+      "placeholder": "Search clients, elevators, pages…",
+      "results": "Results",
+      "empty": "No results"
+    },
+    "notifications": {
+      "label": "Notifications",
+      "labelUnread": "Notifications, {count, plural, one {# unread} other {# unread}}",
+      "title": "Notifications",
+      "markAllRead": "Mark all as read",
+      "empty": "You have no notifications"
+    },
+    "user": {
+      "open": "User menu for {name}",
+      "profile": "Profile",
+      "settings": "Settings",
+      "theme": "Theme",
+      "themeLight": "Light",
+      "themeDark": "Dark",
+      "themeSystem": "System",
+      "language": "Language",
+      "density": "Table density",
+      "densityComfortable": "Comfortable",
+      "densityCompact": "Compact",
+      "signOut": "Sign out"
+    }
+  },
+  "status": {
+    "statementVersion": {
+      "draft": "Draft",
+      "approved": "Approved",
+      "uploaded": "Uploaded to e-Factura",
+      "exported": "Exported",
+      "signed": "Signed",
+      "delivered": "Delivered",
+      "rejected": "Rejected",
+      "superseded": "Superseded",
+      "cancelled": "Cancelled"
+    },
+    "payment": {
+      "unpaid": "Unpaid",
+      "partial": "Partly paid",
+      "paid": "Paid",
+      "overdue": "Overdue"
+    },
+    "idlePeriod": {
+      "reported": "Reported",
+      "confirmed": "Confirmed",
+      "rejected": "Rejected"
+    },
+    "sparePart": {
+      "requested": "Requested",
+      "approved": "Approved",
+      "rejected": "Rejected"
+    },
+    "efactura": {
+      "pending": "Pending",
+      "in_flight": "Sending",
+      "unknown": "Status unknown",
+      "draft_created": "Draft created",
+      "signed": "Signed",
+      "rejected": "Rejected",
+      "failed_permanent": "Failed"
+    },
+    "elevator": {
+      "active": "In service",
+      "idle": "Idle",
+      "decommissioned": "Decommissioned"
+    },
+    "contract": {
+      "draft": "Draft",
+      "active": "Active",
+      "terminated": "Terminated"
+    },
+    "period": {
+      "open": "Open",
+      "review": "In review",
+      "closed": "Closed"
+    }
+  },
+  "errors": {
+    "required": "Required",
+    "invalid": "Invalid value",
+    "tooShort": "At least {min} characters",
+    "tooLong": "At most {max} characters",
+    "tooSmall": "Minimum {min}",
+    "tooBig": "Maximum {max}",
+    "selectAtLeast": "Select at least {min}",
+    "email": "Invalid email address",
+    "money": "Not a valid amount, e.g. 1 234,56",
+    "dateOrder": "The end date must be after the start date",
+    "idno": "IDNO has 13 digits",
+    "iban": "Invalid IBAN (MD + 22 characters)"
   }
 }
