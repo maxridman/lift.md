@@ -355,12 +355,12 @@ lift-ops/
         (app)/
           register/clients/[id], buildings/[id], elevators/[id], contracts/[id], import, qr-labels
           m/elevators/[id]              # mobile elevator page opened from a QR scan
-      e/[token]                         # QR scan entry (outside [locale]): resolves the sticker token, redirects to m/elevators/[id]
           servicing/idle, parts
           billing/periods/[month], statements/[id], receivables, vat-rules
           admin/users/[id], roles, integrations, audit
           projects/ ... (M4)   sales/ ... (M6)   intake/ ... (M5)   overview/ ... (M7)
         layout.tsx
+      e/[token]                         # QR scan entry (outside [locale]): resolves the sticker token, redirects to m/elevators/[id]
       api/
         auth/[...all]/route.ts          # Better Auth handler
         v1/...                          # versioned JSON API (section 7)
