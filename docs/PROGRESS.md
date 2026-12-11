@@ -10,7 +10,7 @@
 |---|---|---|---|
 | Docs and project structure | in review | — | This documentation set, updated for Max's final development instructions; awaiting approval |
 | M0 Foundation and UI (Phases 1 to 3) | done | [m0-foundation-ui.plan.md](../.claude/plans/m0-foundation-ui.plan.md), approved by Max 2026-12-11 | Built on branch `claude/project-thread-uvz78f`; brand colours changed to yellow and black, then to the stronger brand-book look (v2: black chrome, solid yellow, Space Grotesk headings) (ADR-035, PR #1 merged); Max approved the nine screens in writing on 2026-12-11 |
-| M1 Access, register, QR | in progress | [m1-access-register-qr.plan.md](../.claude/plans/m1-access-register-qr.plan.md), confirmed by Max 2026-12-11 | Branch `claude/m1-access-register-qr`. Phase 1 (database foundation) done; phase 2 next |
+| M1 Access, register, QR | in progress | [m1-access-register-qr.plan.md](../.claude/plans/m1-access-register-qr.plan.md), confirmed by Max 2026-12-11 | Branch `claude/m1-access-register-qr`. Phases 1 (database foundation) and 2 (platform kernel and audit) done; phase 3 next |
 | M2 Billing + field records | not started | — | |
 | M3 Bank matching | not started | — | File import first |
 | M4 Projects + procurement | not started | — | After M2, M3 (roadmap order confirmed by Max 2026-12-12, ADR-037) |
@@ -23,6 +23,20 @@
 Status values: `not started`, `planning`, `in progress`, `in review`, `done`, `blocked`.
 
 ## Completed
+
+- 2026-12-12: **M1 phase 2, platform kernel and audit.**
+  - `src/platform` gains `ids` (uuid v7, no dependency), `clock`, `problem` (RFC 9457 with stable codes; unknown errors become a bare 500), `actor` (`authorize`, system actors), `action` (`createActionRunner`: 401, then 422, then the service), `logger` (pino 10.4.0, redaction), `crypto` (AES-256-GCM with key versions and associated data), `outbox` (`emit`, `markProcessed`) and `idempotency` (`idempotent`).
+  - The `audit` module has `recordAudit` and `history`. Migrations `0003` and `0004` add the tables and make `audit_log` append-only by trigger for every role.
+  - The security review findings are fixed:
+    - error logs drop Drizzle's bound parameters;
+    - idempotent responses and event payloads must be JSON values;
+    - an idempotency claim is fenced by its `created_at`, so a slow original can't complete or release a claim that was taken over;
+    - redirects pass through `runAction`;
+    - AES-GCM requires a context and a 12-byte nonce;
+    - `CREDENTIALS_MASTER_KEY` is checked fully at boot;
+    - explicit uuid v7 times stay exact.
+  - Open: `RateLimited.retryAfterSeconds` reaches the `Retry-After` header with the route helper (phase 5).
+  - Verified: 35 test files and 282 tests pass, lint has 0 errors, typecheck is clean, and the kernel coverage floor is 90 % lines, enforced in `vitest.config.ts`.
 
 - 2026-12-11: **M1 phase 1, database foundation.**
   - Module schemas (`0001`, from `pgSchema()` in each module's `db/schema.ts`). `pgcrypto`, the group roles `lift_app` and `lift_readonly`, and least-privilege grants (`0002`): no DDL, no `TEMP`, no default `DELETE`, append-only `audit`, `CONNECT` only for our roles. The business time zone is set per connection (`poolConfig`).
@@ -60,7 +74,7 @@ Status values: `not started`, `planning`, `in progress`, `in review`, `done`, `b
 
 ## Next tasks
 
-1. M1 phase 2: platform core and audit log (plan table).
+1. M1 phase 3: identity core (Better Auth tables, roles, permission resolver, real `getActor`).
 2. The final logo replaces the text logo when Max sends it (ADR-031).
 3. Max shares the Excel client and elevator list before M1 phase 10.
 4. Ask the accountant to check the statement of works mockup's fields (OQ-22) and the VAT basis (OQ-03; the exemption wording is settled, ADR-037).

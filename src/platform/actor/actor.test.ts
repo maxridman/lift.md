@@ -1,13 +1,46 @@
 import { describe, expect, it } from "vitest";
 
-import { type ActorContext, can, PERMISSION_CODES, ROLE_CODES } from "./actor";
+import { Forbidden } from "../problem/problem";
+import {
+  type ActorContext,
+  authorize,
+  can,
+  PERMISSION_CODES,
+  ROLE_CODES,
+  systemActor,
+} from "./actor";
 
 const accountant: ActorContext = {
   kind: "user",
   userId: "00000000-0000-7000-8000-000000000001",
   role: "accounting",
   permissions: new Set(["register.read", "billing.read"]),
+  requestId: "0193f1c2-0000-7000-8000-00000000000a",
 };
+
+describe("authorize", () => {
+  it("returns quietly when the actor holds the permission", () => {
+    expect(() => authorize(accountant, "billing.read")).not.toThrow();
+  });
+
+  it("throws Forbidden, naming the permission for logs only", () => {
+    let thrown: unknown;
+    try {
+      authorize(accountant, "identity.user.manage");
+    } catch (error) {
+      thrown = error;
+    }
+    expect(thrown).toBeInstanceOf(Forbidden);
+    expect((thrown as Forbidden).permission).toBe("identity.user.manage");
+  });
+
+  it("checks system actors against their own explicit permissions", () => {
+    const relay = systemActor("worker:outbox", ["audit.read"], { requestId: "r" });
+    expect(relay.kind).toBe("system");
+    expect(() => authorize(relay, "audit.read")).not.toThrow();
+    expect(() => authorize(relay, "billing.read")).toThrow(Forbidden);
+  });
+});
 
 describe("can (M0 stub with the M1 signature)", () => {
   it("allows a permission the actor holds", () => {

@@ -8,4 +8,5 @@ Code and assets from these projects ship in, or are adapted into, the lift.md Op
 | Inter (via `@fontsource-variable/inter`) | variable | SIL Open Font License 1.1 | self-hosted font | `node_modules/@fontsource-variable/inter/LICENSE` |
 | Space Grotesk (via `@fontsource/space-grotesk`) | 5.3.1, weight 700 | SIL Open Font License 1.1 | self-hosted heading font | `node_modules/@fontsource/space-grotesk/LICENSE` |
 | Lucide icons (`lucide-react`) | see package.json | ISC | icons | `node_modules/lucide-react/LICENSE` |
+| pino | 10.4.0 | MIT | JSON logger (`src/platform/logger`) | `node_modules/pino/LICENSE` |
 | Base UI (`@base-ui/react`) | see package.json | MIT | headless primitives under TailAdmin's components | `node_modules/@base-ui/react/LICENSE` |

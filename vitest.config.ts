@@ -21,6 +21,16 @@ export default defineConfig({
         "src/platform/prefs/**": { lines: 90 },
         "src/platform/actor/**": { lines: 90 },
         "src/ui/data/data-table/state/**": { lines: 90 },
+        // M1 phase 2 kernel gate (plan: kernel coverage at least 90 %).
+        "src/platform/ids/**": { lines: 90 },
+        "src/platform/clock/**": { lines: 90 },
+        "src/platform/problem/**": { lines: 90 },
+        "src/platform/crypto/**": { lines: 90 },
+        "src/platform/logger/**": { lines: 90 },
+        "src/platform/action/**": { lines: 90 },
+        "src/platform/outbox/**": { lines: 90 },
+        "src/platform/idempotency/**": { lines: 90 },
+        "src/modules/audit/**": { lines: 90 },
       },
     },
     projects: [

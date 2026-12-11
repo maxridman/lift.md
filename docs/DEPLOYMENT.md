@@ -55,7 +55,7 @@
 | `GOTENBERG_URL` | PDF rendering | M1 |
 | `SMTP_URL`, `MAIL_FROM` | outgoing email (Mailpit locally; provider chosen at hosting, [ADR-037](DECISIONS.md#adr-037)) | M1 |
 | `QR_BASE_URL` | host printed on QR stickers, `https://qr.lift.md` ([ADR-037](DECISIONS.md#adr-037)) | M1 |
-| `CREDENTIALS_MASTER_KEY` | AES-256-GCM key for integration credentials | M1 |
+| `CREDENTIALS_MASTER_KEY` | AES-256-GCM keys for secrets stored in the database, as `version:base64` pairs (`1:<key>,2:<key>`; the highest version seals, all open, so rotation adds a version first). Each key is 32 random bytes (`openssl rand -base64 32`) | M1 |
 | `INTEGRATIONS_MODE` | `fake` or `real`; selects adapters in the composition root | M1 |
 | `SENTRY_DSN` | error reporting (provider and region chosen in Phase 5) | Phase 5 |
 

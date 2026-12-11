@@ -366,7 +366,7 @@ lift.md/                                # repository root
       servicing/  { ..., ports.ts }
       billing/    { ..., engine/ (pure), efactura/mapper.ts (domain -> XML DTO), ports.ts }
       bank/ projects/ procurement/ sales/ telegram-intake/ documents/ audit/ notifications/ reporting/
-    platform/     { prefs.ts, db.ts, tx.ts, outbox.ts, actor.ts, action.ts, http.ts, money.ts, dates.ts, problem.ts, idempotency.ts, logger.ts, crypto.ts, env.ts }
+    platform/     { one folder per concern, each with index.ts: action/, actor/, clock/, crypto/, dates/, db/ (pool, tx, platform schema), env/, health/, idempotency/, ids/ (uuid v7), json/ (JsonValue: what may be stored in jsonb), logger/, money/, outbox/, pagination/, prefs/, problem/; http/ arrives with the first route handler }
     integrations/ { efactura/, bankfeed/file/, bankfeed/berlin-group/, gotenberg/, s3/, smtp/, telegram/, stt/, llm/, clamav/, msign/, onec/ }
     composition/  { index.ts (wires ports to adapters by env) }
     worker/       { main.ts, queues.ts, subscriptions.ts, schedules.ts, handlers/ }

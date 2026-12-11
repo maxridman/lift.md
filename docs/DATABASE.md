@@ -625,8 +625,9 @@ CREATE TABLE audit.audit_log (
 CREATE INDEX audit_entity_idx ON audit.audit_log (entity_type, entity_id, occurred_at DESC);
 CREATE INDEX audit_actor_idx  ON audit.audit_log (actor_id, occurred_at DESC);
 CREATE INDEX audit_time_idx   ON audit.audit_log (occurred_at DESC);
--- lift_app: INSERT + SELECT only; UPDATE, DELETE, TRUNCATE explicitly revoked and excluded from default
--- privileges. before/after never hold personal data from client_contact or staff tables: for those the
+-- lift_app: INSERT + SELECT only (default privileges of the audit schema, migration 0002), and
+-- triggers audit_log_no_update_delete / audit_log_no_truncate (migration 0004, function
+-- audit.refuse_change) refuse UPDATE, DELETE and TRUNCATE for every role, the owner included. before/after never hold personal data from client_contact or staff tables: for those the
 -- diff stores changed field names only, so erasing personal data never touches the audit log.
 -- Not partitioned (about 20k rows per month).
 
@@ -687,6 +688,7 @@ CREATE TABLE platform.outbox (
   last_error     text
 );
 CREATE INDEX outbox_unpublished_idx ON platform.outbox (id) WHERE published_at IS NULL;
+-- outbox_event_type_ck: event_type ~ '^[a-z_]+(\.[a-z_]+)+\.v[0-9]+$'. lift_app may DELETE published rows (0004).
 
 CREATE TABLE platform.processed_event (
   subscriber   text NOT NULL,
@@ -706,6 +708,7 @@ CREATE TABLE platform.idempotency_key (
   PRIMARY KEY (actor_id, key)
 );
 CREATE INDEX idempotency_key_created_idx ON platform.idempotency_key (created_at);   -- 48 h cleanup
+-- request_hash is text CHECK (~ '^[0-9a-f]{64}$'); lift_app may DELETE (cleanup, released claims; 0004).
 
 CREATE TABLE platform.integration_credential (
   provider      text PRIMARY KEY,                   -- 'efactura','saltedge','elevenlabs',...
@@ -714,8 +717,10 @@ CREATE TABLE platform.integration_credential (
   key_version   int   NOT NULL,
   meta          jsonb NOT NULL DEFAULT '{}'::jsonb, -- non-secret: username, endpoint, expiry
   rotated_at    timestamptz NOT NULL DEFAULT now(),
-  rotated_by    uuid NOT NULL
+  rotated_by    uuid NOT NULL                       -- FK to identity."user" added with that table (M1 phase 3)
 );
+-- Built in M1 phase 2 (migrations 0003, 0004): audit_log, outbox, processed_event, idempotency_key,
+-- integration_credential.
 ```
 
 ### Notifications (M1: auth emails; in-app notifications from M2)
