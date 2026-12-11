@@ -104,7 +104,7 @@ User opens Profile, clicks "Link Telegram", gets a one-time code (valid 10 minut
 
 ## 6. Service accounts for jobs
 
-The worker runs handlers with a `system` actor per job family (`worker:billing`, `worker:efactura`, `worker:bank`, `worker:intake`) holding only the permissions it needs, declared in `worker/actors.ts`. When a user triggered the job, `onBehalfOf` is set and recorded in the audit log. External API clients (if 1C or others ever call `/api/v1`) get a `user` row with `is_service_account = true`, a hashed API key, no password, and explicit grants only.
+The worker runs handlers with a `system` actor per job family (`worker:billing`, `worker:efactura`, `worker:bank`, `worker:intake`) holding only the permissions it needs, declared in `worker/actors.ts`. When a user triggered the job, `onBehalfOf` is set and recorded in the audit log. M1 phase 4: `worker:notifications.deliver` and `worker:notifications.sweep` hold no permissions; they only send queued deliveries and audit the outcome. The worker connects as `lift_app` with no DDL, and in `pgboss` it can't add, change or drop queues ([DATABASE.md](DATABASE.md) section 10). Auth emails: the link is sealed per row (AES-256-GCM, context `delivery:<id>`) and never enters the outbox payload, a log line or `last_error` (an unreadable secret is reported as "delivery secret unreadable"); the SMTP adapter requires TLS except towards a local catcher (Mailpit) and times out within 30 s; email is plain text only ([ADR-039](DECISIONS.md#adr-039)). External API clients (if 1C or others ever call `/api/v1`) get a `user` row with `is_service_account = true`, a hashed API key, no password, and explicit grants only.
 
 ---
 

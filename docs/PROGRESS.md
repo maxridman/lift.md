@@ -10,7 +10,7 @@
 |---|---|---|---|
 | Docs and project structure | in review | — | This documentation set, updated for Max's final development instructions; awaiting approval |
 | M0 Foundation and UI (Phases 1 to 3) | done | [m0-foundation-ui.plan.md](../.claude/plans/m0-foundation-ui.plan.md), approved by Max 2026-12-11 | Built on branch `claude/project-thread-uvz78f`; brand colours changed to yellow and black, then to the stronger brand-book look (v2: black chrome, solid yellow, Space Grotesk headings) (ADR-035, PR #1 merged); Max approved the nine screens in writing on 2026-12-11 |
-| M1 Access, register, QR | in progress | [m1-access-register-qr.plan.md](../.claude/plans/m1-access-register-qr.plan.md), confirmed by Max 2026-12-11 | Branch `claude/m1-access-register-qr`. Phases 1 to 3 done (database foundation, platform kernel and audit, identity core); phase 4 next |
+| M1 Access, register, QR | in progress | [m1-access-register-qr.plan.md](../.claude/plans/m1-access-register-qr.plan.md), confirmed by Max 2026-12-11 | Branch `claude/m1-access-register-qr`. Phases 1 to 4 done (database foundation, platform kernel and audit, identity core, worker and auth emails); phase 5 next. Phases 1 to 3 are in PR #2 |
 | M2 Billing + field records | not started | — | |
 | M3 Bank matching | not started | — | File import first |
 | M4 Projects + procurement | not started | — | After M2, M3 (roadmap order confirmed by Max 2026-12-12, ADR-037) |
@@ -24,6 +24,13 @@ Status values: `not started`, `planning`, `in progress`, `in review`, `done`, `b
 
 ## Completed
 
+- 2026-12-12: **M1 phase 4, worker, outbox relay, Mailer and auth emails.**
+  - pg-boss 12.41.0 and Nodemailer 10.6.6 (approved stack). `scripts/migrate.ts` installs pg-boss and the queues as the owner and grants `lift_app` only what the worker needs (`src/platform/jobs`).
+  - The outbox relay (`src/platform/outbox/relay.ts`) locks events with SKIP LOCKED, sends jobs in its own transaction with deterministic job ids, and records failures per event (ADR-039).
+  - `notifications.delivery` (migration `0007`): `requestAuthEmail` seals the link and emits an event; the worker's `deliver` sends it once, wipes the secret and audits the result; a sweep fails deliveries still queued after 6 hours. Email templates are plain text in ro, ru and en (`messages/*.json`, `emails`).
+  - `src/worker/main.ts` (`pnpm worker:dev`), the subscription registry, the `Mailer` port with the SMTP adapter (TLS required except to Mailpit, 30 s timeouts) and its fake, `src/composition`. ESLint boundaries now cover integrations, composition and worker.
+  - Verified: lint 0 errors; typecheck clean; unit and component tests pass; integration 7 files and 52 tests on PG16 locally (unit and component 274), including two relays at once (60 events, each enqueued once), re-relay, failure and retry, the attempt limit, sealed link, end to end through pg-boss to the mailer, duplicate job, failure then give-up, the sweep, a pasted secret refused, and `lift_app` blocked from changing queues. One auth email went through the real SMTP adapter to Mailpit (CI now runs a Mailpit service), and the real worker process sent one from a fresh database.
+  - The security review found no critical or high issues. The medium findings were fixed: the secret could outlive a lost job (fixed by the sweep), SMTP had no timeouts or TLS requirement, the pg-boss grants were too broad, and raw errors were logged. Open: events that give up after 20 relay attempts are only logged; an admin alert comes with in-app notifications (M2). Phase 5 restricts auth links to the app's own origin when it builds them.
 - 2026-12-12: **M1 phase 3, identity core.**
   - Identity tables, migration `0005`: Better Auth core with uuid ids, phone number, role, locale and `deactivated_at`. Cross-schema FKs to users and DELETE grants, migration `0006`.
   - The catalog and role defaults live in code (`identity/catalog.ts`); `syncCatalog` runs after every migration.
@@ -88,7 +95,7 @@ Status values: `not started`, `planning`, `in progress`, `in review`, `done`, `b
 
 ## Next tasks
 
-1. M1 phase 4: worker, outbox relay, Mailer and auth emails. Phase 5 installs Better Auth 1.7.30 against the phase 3 tables and wires `actorForSession` into `getActor`.
+1. M1 phase 5: Better Auth 1.7.30 against the phase 3 tables and wires `actorForSession` into `getActor`.
 2. The final logo replaces the text logo when Max sends it (ADR-031).
 3. Max shares the Excel client and elevator list before M1 phase 10.
 4. Ask the accountant to check the statement of works mockup's fields (OQ-22) and the VAT basis (OQ-03; the exemption wording is settled, ADR-037).

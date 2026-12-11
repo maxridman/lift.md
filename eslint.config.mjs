@@ -22,6 +22,9 @@ const elements = [
   { type: "app-preview", pattern: "src/app/**/ui-preview" },
   { type: "app", pattern: "src/app" },
   { type: "proxy", pattern: "src/proxy.ts" },
+  { type: "integrations", pattern: "src/integrations/*", capture: ["integration"] },
+  { type: "composition", pattern: "src/composition" },
+  { type: "worker", pattern: "src/worker" },
 ];
 
 const ui = (types) => ({ to: { element: { types } } });
@@ -113,6 +116,16 @@ const config = [
               allow: ui(["dev", "ui-index", "ui-theme", "platform", "i18n", "modules"]),
             },
             { from: { element: { type: "proxy" } }, allow: ui(["i18n", "platform"]) },
+            // Adapters import nothing from modules; only composition imports adapters.
+            { from: { element: { type: "integrations" } }, allow: ui(["platform"]) },
+            {
+              from: { element: { type: "composition" } },
+              allow: ui(["integrations", "modules", "platform"]),
+            },
+            {
+              from: { element: { type: "worker" } },
+              allow: ui(["worker", "composition", "modules", "platform"]),
+            },
           ],
         },
       ],

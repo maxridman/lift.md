@@ -28,7 +28,7 @@
 | `caddy` (profile `edge`) | `caddy:2` | only on a plain VPS: ports 80/443; routes the app host to `app:3000` and the files host to `object-storage:9000` (only GET and PUT carrying a presigned signature) |
 | `app` | `ghcr.io/maxridman/lift-ops:<sha>`, `node server.js` (Next standalone) | read-only root FS, non-root user, healthcheck `/api/v1/health` |
 | `worker` | same image, `node dist/worker.js` | pg-boss jobs, outbox relay, SOAP clients; holds integration certificates when needed (M1) |
-| `migrate` | same image, `node dist/migrate.js` | one-shot; `app` and `worker` start only after it completes successfully |
+| `migrate` | same image, `node dist/migrate.js` | one-shot: Drizzle migrations, the permission catalog, then pg-boss and its queues; `app` and `worker` start only after it completes successfully |
 | `postgres` | `postgres:17` | internal network only; named volume; extensions `btree_gist`, `citext`, `pg_trgm`, `pgcrypto`; group roles `lift_app`, `lift_readonly` created by migration `0002` (logins are created by the deployment, [DATABASE.md](DATABASE.md#10-database-roles-and-seed-data)) |
 | `pgbackrest` | pgBackRest sidecar | WAL archive and backups to off-site S3, encrypted (section 7; Phase 5) |
 | `object-storage` | `rustfs/rustfs:1.0.7` locally ([ADR-038](DECISIONS.md#adr-038)); production storage chosen in Phase 5 (OQ-13) | S3 API on 9000, console on 9001 (localhost only); private buckets: `imports`, `labels` (M1); `media`, `statements`, `efactura-raw` (M2); CORS allows PUT from the app origin |
@@ -53,7 +53,7 @@
 | `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` | session signing and public base URL | M1 |
 | `S3_ENDPOINT`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_PUBLIC_URL` | object storage | M1 |
 | `GOTENBERG_URL` | PDF rendering | M1 |
-| `SMTP_URL`, `MAIL_FROM` | outgoing email (Mailpit locally; provider chosen at hosting, [ADR-037](DECISIONS.md#adr-037)) | M1 |
+| `SMTP_URL`, `MAIL_FROM` | outgoing email, required by the worker (`smtp://` with STARTTLS required, or `smtps://`; plain `smtp://` only to localhost or `mailpit`). Mailpit locally; provider chosen at hosting, [ADR-037](DECISIONS.md#adr-037) | M1 |
 | `QR_BASE_URL` | host printed on QR stickers, `https://qr.lift.md` ([ADR-037](DECISIONS.md#adr-037)) | M1 |
 | `CREDENTIALS_MASTER_KEY` | AES-256-GCM keys for secrets stored in the database, as `version:base64` pairs (`1:<key>,2:<key>`; the highest version seals, all open, so rotation adds a version first). Each key is 32 random bytes (`openssl rand -base64 32`) | M1 |
 | `INTEGRATIONS_MODE` | `fake` or `real`; selects adapters in the composition root | M1 |

@@ -258,6 +258,14 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - **Alternatives considered:** SeaweedFS (Apache-2.0, more moving parts), Garage (AGPL, needs a layout bootstrap step), Chainguard's MinIO build (registry not reachable from our CI network).
 - **Production:** chosen in Phase 5 with hosting: a managed S3-compatible service (for example Cloudflare R2 or the VPS provider's object storage) or a self-hosted server. It is a configuration change.
 
+### ADR-039
+**Outbox jobs get deterministic ids; auth email is at least once. Accepted 2026-12-12 (M1 phase 4, within the approved plan).**
+- The relay sends each job with `id = uuid(sha256(subscriber:event_id))`. pg-boss ignores a second insert with the same id in every queue policy, while `singletonKey` alone dedupes only in the `singleton`, `stately` and `exclusive` policies. The key is still set for visibility.
+- Jobs are sent in the relay's transaction (pg-boss `fromDrizzle`), so `published_at` and the job commit together.
+- `notifications.deliver` locks the delivery row and records `processed_event` in the transaction that sends the email. If that commit fails after the SMTP server accepted the message, the retry sends it again. A duplicate password email is harmless; a lost one is not.
+- The sealed link is removed on send, on the final failure, or by a sweep after 6 hours, so a lost job can't leave a usable link in the database.
+- `requestAuthEmail` doesn't call `authorize`, like `recordAudit`: identity calls it after its own check (inviting needs `identity.user.manage`; a reset request is anonymous and rate limited) and writes the business audit row. The worker audits `notifications.delivery.sent` and `.failed`.
+
 ## Open decisions
 
 OQ-01 to OQ-18 keep the numbers of the architecture's original open-question list; OQ-19 onward are new; answered questions move into their ADR (OQ-19 is now ADR-019, OQ-09 is ADR-026, OQ-27 is ADR-028, OQ-02 is ADR-006, OQ-18 is ADR-018; OQ-01, 05, 06, 07, 10, 11, 12, 14, 17, 20, 21, 24, 25 and 26 are ADR-037). **Blocks** says which milestone can't finish without an answer. Each default lets work start; changing it later changes data, not structure.

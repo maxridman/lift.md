@@ -14,6 +14,18 @@ const serverEnvSchema = z.object({
     .optional()
     .transform((value) => value === "1"),
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace"]).default("info"),
+  // Outgoing mail (worker only): Mailpit locally, production SMTP chosen in Phase 5.
+  SMTP_URL: z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    z
+      .string()
+      .regex(/^smtps?:\/\/.+/, { message: "must be an smtp:// or smtps:// URL" })
+      .optional(),
+  ),
+  MAIL_FROM: z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    z.string().min(3).max(200).optional(),
+  ),
   // `1:<base64 32-byte key>[,2:<key>]` (platform/crypto). Required where secrets
   // are stored or sent, from M1 phase 4; checked again by parseMasterKeys.
   CREDENTIALS_MASTER_KEY: z.preprocess(

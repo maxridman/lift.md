@@ -1,8 +1,8 @@
 /**
  * One-shot migration runner (the `migrate` container in production).
  * Applies drizzle/ in order, then writes the permission catalog from code
- * into the database (identity syncCatalog), in one transaction. Re-running
- * is a no-op.
+ * into the database (identity syncCatalog), in one transaction, then installs
+ * or upgrades pg-boss and its queues (platform/jobs). Re-running is a no-op.
  */
 import path from "node:path";
 
@@ -12,6 +12,8 @@ import { Client } from "pg";
 
 import { syncCatalog } from "../src/modules/identity/db/catalog-seed";
 import { parseServerEnv } from "../src/platform/env/env";
+import { installJobs } from "../src/platform/jobs/jobs";
+import { QUEUES } from "../src/worker/queues";
 
 export async function runMigrations(databaseUrl: string): Promise<void> {
   const client = new Client({ connectionString: databaseUrl });
@@ -24,6 +26,7 @@ export async function runMigrations(databaseUrl: string): Promise<void> {
   } finally {
     await client.end();
   }
+  await installJobs(databaseUrl, QUEUES);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

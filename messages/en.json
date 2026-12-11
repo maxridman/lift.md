@@ -155,5 +155,17 @@
     "dateOrder": "The end date must be after the start date",
     "idno": "IDNO has 13 digits",
     "iban": "Invalid IBAN (MD + 22 characters)"
+  },
+  "emails": {
+    "signature": "lift.md Operations",
+    "ignore": "If you did not expect this email, ignore it: nothing changes until the link is used.",
+    "setPassword": {
+      "subject": "Your lift.md Operations account",
+      "body": "An account was created for you on lift.md Operations. Open this link to set your password:\n\n{link}\n\nThe link works once and expires in {hours, plural, one {# hour} other {# hours}}."
+    },
+    "resetPassword": {
+      "subject": "Reset your lift.md Operations password",
+      "body": "Someone asked to reset the password of your lift.md Operations account. Open this link to choose a new password:\n\n{link}\n\nThe link works once and expires in {hours, plural, one {# hour} other {# hours}}."
+    }
   }
 }

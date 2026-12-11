@@ -741,13 +741,16 @@ CREATE TABLE notifications.notification_preference (
   PRIMARY KEY (user_id, template, channel)
 );
 
+-- Built in M1 phase 4 (migration 0007); notification_id joins in M2 with notifications.notification.
 CREATE TABLE notifications.delivery (
   id              uuid PRIMARY KEY,
-  notification_id uuid REFERENCES notifications.notification(id),  -- NULL for auth emails
   template        text NOT NULL,                    -- 'identity.set_password', 'identity.reset_password'
   channel         text NOT NULL CHECK (channel IN ('email','telegram')),
-  recipient       text NOT NULL,                    -- email address or chat id
-  secret_ciphertext bytea,                          -- auth link token, AES-GCM encrypted, wiped after sending
+  recipient       text NOT NULL CHECK (length(recipient) BETWEEN 3 AND 320),  -- email address or chat id
+  locale          text NOT NULL CHECK (locale IN ('ro','ru','en')),
+  secret_ciphertext bytea,                          -- the auth link, AES-256-GCM, context 'delivery:<id>'
+  secret_nonce      bytea,
+  secret_key_version int,                           -- all three NULL or all set; NULL unless status = 'queued'
   status          text NOT NULL DEFAULT 'queued' CHECK (status IN ('queued','sent','failed')),
   attempts        int  NOT NULL DEFAULT 0,
   last_error      text,
@@ -756,6 +759,8 @@ CREATE TABLE notifications.delivery (
 );
 CREATE INDEX delivery_queued_idx ON notifications.delivery (created_at) WHERE status = 'queued';
 ```
+
+The secret is wiped when the email is sent, on the last failed attempt, and by the worker's sweep for a delivery still queued after 6 hours (a job that expired or was dead-lettered).
 
 ### Register import (M1)
 
@@ -850,7 +855,7 @@ erDiagram
 - Before each production migration, pgBackRest takes an incremental backup.
 - Each migration file is prefixed with a sequence number and the owning module, for example `0007_billing_statement_immutability.sql` (`drizzle-kit generate --custom --name`). Generate per module with `schemaFilter` so a migration touches one module's schema, except seed, grant and cross-schema FK migrations. Parallel branches conflict on `meta/_journal.json`: rebase and regenerate, never hand-merge it.
 - Creation order in M1: extensions and schemas, `identity`, `documents`, `register`, `servicing` (`qr_scan`), `notifications`, `audit`, `platform`, then cross-schema FKs, triggers and grants. M2 adds the rest of `servicing` and `billing`.
-- pg-boss owns the `pgboss` schema. Its migration runs in the `migrate` container as `lift_owner`; app and worker start pg-boss with `migrate: false`, and `lift_app` gets DML on `pgboss.*`. This is the one schema no module owns.
+- pg-boss owns the `pgboss` schema. Its migration runs in the `migrate` container as `lift_owner`; app and worker start pg-boss with `migrate: false`. `installJobs` (`src/platform/jobs`, called by `scripts/migrate.ts` after the Drizzle migrations) installs or upgrades pg-boss, creates every queue from `src/worker/queues.ts` and grants `lift_app` DML on the job tables, only `SELECT, UPDATE` on `pgboss.version` and `pgboss.queue`, and `EXECUTE` except `create_queue` and `delete_queue`; tables a later pg-boss version adds get their grants on the next `migrate`. This is the one schema no module owns.
 - The Drizzle migrator wraps each migration in a transaction, so `CREATE INDEX CONCURRENTLY` needs a separate manual step (not needed at current volume).
 - Never `drizzle-kit push` or introspect: both are blind to exclusion constraints and triggers.
 
@@ -866,7 +871,7 @@ erDiagram
 | Role | Used by | Rights |
 |---|---|---|
 | `lift_owner` | `migrate` container only (the plan's "migrator") | owns all schemas, DDL |
-| `lift_app` | `app` and `worker` | `SELECT, INSERT, UPDATE` on module schemas; `DELETE` only where soft delete isn't the rule (drafts, sessions, idempotency keys, published outbox rows); no `DELETE` or `TRUNCATE` on `statement_version`, `statement_line`, `payment`, `payment_allocation`, `efactura_submission`; `INSERT, SELECT` only on `audit.audit_log`; DML on `pgboss.*`; no DDL; business time zone set per connection (section 1) |
+| `lift_app` | `app` and `worker` | `SELECT, INSERT, UPDATE` on module schemas; `DELETE` only where soft delete isn't the rule (drafts, sessions, idempotency keys, published outbox rows); no `DELETE` or `TRUNCATE` on `statement_version`, `statement_line`, `payment`, `payment_allocation`, `efactura_submission`; `INSERT, SELECT` only on `audit.audit_log`; DML on the `pgboss` job tables (no queue or version changes, section 10 note); no DDL; business time zone set per connection (section 1) |
 | `lift_readonly` | reporting, ad-hoc analysis | `SELECT` on `v_public_*` views and `reporting` |
 | `lift_backup` | pgBackRest | replication and backup |
 

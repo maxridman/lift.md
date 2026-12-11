@@ -50,6 +50,13 @@
       "when": 1797029382033,
       "tag": "0006_identity_cross_schema",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797030138513,
+      "tag": "0007_notifications_delivery",
+      "breakpoints": true
     }
   ]
 }

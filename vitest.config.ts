@@ -14,6 +14,7 @@ const integrationFloors = {
   "src/platform/outbox/**": { lines: 90 },
   "src/platform/idempotency/**": { lines: 90 },
   "src/modules/audit/**": { lines: 90 },
+  "src/modules/notifications/**": { lines: 90 },
 };
 
 export default defineConfig({

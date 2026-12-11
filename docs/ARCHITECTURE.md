@@ -259,7 +259,7 @@ All jobs run in the `worker` container using pg-boss 12 with explicitly created 
 | `efactura.post` | user action | on demand, concurrency 1, batches of 20 | reconcile then retry, 8 attempts over ~6 h | 2 |
 | `efactura.sync-status` | cron + on demand | every 30 min 08:00 to 20:00 working days | 3 | 2 |
 | `billing.overdue-scan` | cron | daily 07:00 | 3 | 2 |
-| `notifications.deliver` | events | on event | 5 | 1 (auth emails), 2 (in-app and other emails) |
+| `notifications.deliver` | `notifications.delivery.requested.v1` | on event; a sweep every 10 min fails deliveries still queued after 6 h | 5, backoff from 30 s, dead letter | 1 (auth emails), 2 (in-app and other emails) |
 | `identity.cleanup` | cron | daily 03:30 (expired sessions, idempotency keys > 48 h) | 1 | 1 |
 | `bank.ingest-file` | user upload | on demand | 0 | 3 |
 | `bank.pull-api` | cron | 4 times a day (Berlin Group `frequencyPerDay` limit) | 429-aware backoff | 3 (optional) |
@@ -279,7 +279,7 @@ Rule: **services never enqueue jobs or call external systems directly.** They wr
 
 Tables `platform.outbox` and `platform.processed_event`: [DATABASE.md](DATABASE.md) section 6.
 
-The relay selects unpublished rows `FOR UPDATE SKIP LOCKED LIMIT 100`, looks up subscribers in a static registry (`worker/subscriptions.ts`), sends one pg-boss job per subscriber with `singletonKey = subscriber + ':' + event_id`, then sets `published_at`. Consumers insert into `processed_event` inside their own transaction and skip if the row exists. Published outbox rows are kept 90 days, then pruned (the audit log is the permanent record).
+The relay selects unpublished rows `FOR UPDATE SKIP LOCKED LIMIT 100`, looks up subscribers in a static registry (`worker/subscriptions.ts`), sends one pg-boss job per subscriber in the same transaction (the pg-boss `db` option), with a job id derived from `subscriber:event_id` so a second send of the same pair is ignored ([ADR-039](DECISIONS.md#adr-039)), then sets `published_at`. A failed send records `attempts` and `last_error` and is retried on the next pass, up to 20 attempts; each event has its own savepoint, so one failure doesn't hold back the batch (`src/platform/outbox/relay.ts`). Consumers insert into `processed_event` inside their own transaction and skip if the row exists. Published outbox rows are kept 90 days, then pruned (the audit log is the permanent record).
 
 ### 3.7 Integration adapters (ports and adapters)
 
@@ -311,7 +311,7 @@ Adapters live in `src/integrations/*` and are only imported by `src/composition/
 3. Foreign keys across schemas are allowed for referential integrity (for example `billing.statement.contract_id -> register.contract.id`), but SQL joins across schemas are not, with one exception: `reporting` reads SQL views that each module explicitly publishes in its schema with a `v_public_` prefix.
 4. `billing/engine` is pure: it may import only `platform/money`, `platform/dates` and its own types. No DB, no I/O, no `Date.now()`.
 5. Every service function signature is `fn(ctx: ActorContext, input: T, tx?: Tx)`. Callers in another module may pass their transaction so that multi-module writes commit atomically.
-6. Enforcement: `eslint-plugin-boundaries` (element types: `app`, `module-public`, `module-private`, `platform`, `integration`, `composition`, `worker`) runs in CI and editors; a CI script also greps generated SQL migrations for cross-schema `JOIN`s outside views.
+6. Enforcement: `eslint-plugin-boundaries` (element types: `app`, `module-public`, `module-private`, `platform`, `integration`, `composition`, `worker`) runs in CI and editors (today in `eslint.config.mjs`: integrations import only platform, only composition imports integrations, the worker imports modules, composition and platform); a CI script also greps generated SQL migrations for cross-schema `JOIN`s outside views.
 
 ### 4.2 Module catalogue
 
@@ -328,7 +328,7 @@ Adapters live in `src/integrations/*` and are only imported by `src/composition/
 | **telegram-intake** | `telegram`: `chat`, `inbound_update`, `message`, `media`, `transcript`, `suggestion` | `ingestUpdate`, `confirmSuggestion`, `rejectSuggestion`, `reassignMessage` | `telegram.message.received.v1`, `telegram.transcript.ready.v1`, `telegram.suggestion.confirmed.v1` | none | 5 |
 | **documents** | `documents`: `file`, `file_link`, `document_template` | `storeFile`, `getDownloadUrl`, `renderPdf`, `linkFile`, `softDeleteFile` | `documents.file.stored.v1` | `billing.statement.approved.v1` (render) | 1 (files, QR label PDF), 2 (statement PDF) |
 | **audit** | `audit`: `audit_log` | `record(tx, entry)`, `history(entityType, entityId)` | none | none | 1 |
-| **notifications** | `notifications`: `notification`, `notification_preference`, `delivery` | `notify(userIds, template, data)`, `listForUser`, `markRead` | none | most `*.v1` events per subscription table | 1 (auth emails), 2 |
+| **notifications** | `notifications`: `notification`, `notification_preference`, `delivery` | M1: `requestAuthEmail` (in the caller's transaction), `deliver` (worker), `expireStaleDeliveries`, port `Mailer`; M2: `notify(userIds, template, data)`, `listForUser`, `markRead` | emits `notifications.delivery.requested.v1` | its own `delivery.requested`; M2: most `*.v1` events per subscription table | 1 (auth emails), 2 |
 | **reporting** | `reporting`: materialized views refreshed by job; reads `v_public_*` views | `debtorsReport`, `servicingSummary`, `projectPipeline`, `cashForecast` | none | `billing.period.closed.v1` (refresh) | 7 (basic receivables screen in 2) |
 | **platform** (shared kernel, not a domain) | `platform`: `outbox`, `processed_event`, `idempotency_key`, `integration_credential` | `withTx`, `emit(tx, event)`, `money`, `dates`, `problem`, `logger`, `idempotent()` | n/a | n/a | 1 |
 
@@ -366,7 +366,7 @@ lift.md/                                # repository root
       servicing/  { ..., ports.ts }
       billing/    { ..., engine/ (pure), efactura/mapper.ts (domain -> XML DTO), ports.ts }
       bank/ projects/ procurement/ sales/ telegram-intake/ documents/ audit/ notifications/ reporting/
-    platform/     { one folder per concern, each with index.ts: action/, actor/, clock/, crypto/, dates/, db/ (pool, tx, platform schema), env/, health/, idempotency/, ids/ (uuid v7), json/ (JsonValue: what may be stored in jsonb), logger/, money/, outbox/, pagination/, prefs/, problem/; http/ arrives with the first route handler }
+    platform/     { one folder per concern, each with index.ts: action/, actor/, clock/, crypto/, dates/, db/ (pool, tx, platform schema), env/, health/, idempotency/, ids/ (uuid v7), json/ (JsonValue: what may be stored in jsonb), logger/, money/, outbox/, pagination/, prefs/, problem/, jobs/ (pg-boss install, queues, job ids); http/ arrives with the first route handler }
     integrations/ { efactura/, bankfeed/file/, bankfeed/berlin-group/, gotenberg/, s3/, smtp/, telegram/, stt/, llm/, clamav/, msign/, onec/ }
     composition/  { index.ts (wires ports to adapters by env) }
     worker/       { main.ts, queues.ts, subscriptions.ts, schedules.ts, handlers/ }
