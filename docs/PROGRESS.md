@@ -2,15 +2,15 @@
 
 *Owner of: current status, completed milestones, pending tasks, blockers, known issues and the delete-zone. Update it in the same change that moves a milestone, closes a blocker or removes something. Milestone definitions are in [ROADMAP.md](ROADMAP.md); decisions in [DECISIONS.md](DECISIONS.md). This file is the single owner of milestone status (the PRD's status column points here).*
 
-**Last updated:** 2026-12-11 · **Phase:** M0 built, awaiting Max's visual approval of the nine screens
+**Last updated:** 2026-12-11 · **Phase:** M0 done (Max approved the screens 2026-12-11); M1 plan next, needs Max's approval before code
 
 ## Milestone status
 
 | Milestone | Status | Plan | Notes |
 |---|---|---|---|
 | Docs and project structure | in review | — | This documentation set, updated for Max's final development instructions; awaiting approval |
-| M0 Foundation and UI (Phases 1 to 3) | in review | [m0-foundation-ui.plan.md](../.claude/plans/m0-foundation-ui.plan.md), approved by Max 2026-12-11 | Built on branch `claude/project-thread-uvz78f`; brand colours changed to yellow and black, then to the stronger brand-book look (v2: black chrome, solid yellow, Space Grotesk headings) on `claude/m0-brand-colours` (ADR-035); ends with Max's written approval of the nine screens |
-| M1 Access, register, QR | planning | drafted before M0 existed; to be rebased onto M0 and committed as `.claude/plans/m1-access-register-qr.plan.md` | Starts after M0 approval |
+| M0 Foundation and UI (Phases 1 to 3) | done | [m0-foundation-ui.plan.md](../.claude/plans/m0-foundation-ui.plan.md), approved by Max 2026-12-11 | Built on branch `claude/project-thread-uvz78f`; brand colours changed to yellow and black, then to the stronger brand-book look (v2: black chrome, solid yellow, Space Grotesk headings) (ADR-035, PR #1 merged); Max approved the nine screens in writing on 2026-12-11 |
+| M1 Access, register, QR | planning | drafted before M0 existed; to be rebased onto M0 and committed as `.claude/plans/m1-access-register-qr.plan.md` | Needs Max's explicit approval of the plan before code |
 | M2 Billing + field records | not started | — | |
 | M3 Bank matching | not started | — | File import first |
 | M4 Projects + procurement | not started | — | Sequencing OQ-16 |
@@ -36,6 +36,7 @@ Status values: `not started`, `planning`, `in progress`, `in review`, `done`, `b
 
 - 2026-12-11: **Brand colours changed** to Lift Yellow `#FFC20E`, Lift Black `#0B0B0C` and warm greys, with a branded dark theme (ADR-035, superseding the blue of ADR-031). Tokens only; checkboxes, radios, switches and links adjusted for contrast. The M0 screenshots in `docs/screens/m0/` were regenerated.
 - 2026-12-11: **Brand colours v2, strong contrast** (ADR-035 v2, plan `m0-brand-colours-v2.plan.md`, confirmed by Max with the Space Grotesk dependency): black sidebar, top bar and phone navigation in both themes; solid yellow active nav item, avatar, `primary` badge and tab bar; warm grey page with white cards; darker borders and control outlines (3.4:1); neutral `info`; brand-only chart palette with a black outline; Space Grotesk 700 headings (Inter for Russian). Screenshots regenerated.
+- 2026-12-11: **Max approved the M0 screens** (v2 brand colours) in writing; PR #1 merged into `claude/project-thread-uvz78f`. M0 is done.
 
 ### M0 verification (2026-12-11)
 

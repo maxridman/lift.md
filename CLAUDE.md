@@ -2,7 +2,7 @@
 
 Internal web platform for lift.md, an elevator installation and servicing company in Moldova (~7 to 20 staff users, 200+ client firms, 600+ elevators). The MVP is the servicing-to-accounting billing loop plus per-elevator QR stickers. Stack: TypeScript modular monolith, Next.js 16 App Router, PostgreSQL 17, Drizzle, Better Auth, pg-boss, TailAdmin free on Tailwind 4, Docker Compose on a provider-neutral Linux VPS (hosting chosen later, nothing hosted yet).
 
-**Status:** M0 Foundation and UI is built and waits for Max's approval of the nine review screens; no business module exists yet. Order of work: M0, then business milestones M1 to M8. Check [docs/PROGRESS.md](docs/PROGRESS.md) before starting work.
+**Status:** M0 Foundation and UI is done (Max approved the screens on 2026-12-11); no business module exists yet, and M1 needs Max's approval of its plan before code. Order of work: M0, then business milestones M1 to M8. Check [docs/PROGRESS.md](docs/PROGRESS.md) before starting work.
 
 ## Read first
 
