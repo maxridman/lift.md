@@ -1,0 +1,268 @@
+import { randomBytes } from "node:crypto";
+
+import { sql } from "drizzle-orm";
+import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
+import { Pool } from "pg";
+
+import { actorForSession } from "../../src/modules/identity";
+import { type Auth, createAuth } from "../../src/modules/identity/auth/config";
+import { issueSetPasswordLink } from "../../src/modules/identity/auth/set-password";
+import { createSecretBox } from "../../src/platform/crypto";
+import { newId } from "../../src/platform/ids";
+import { createUser } from "../factories/identity";
+import { createMigratedDatabase, describeWithDb, type TempDatabase } from "./db";
+
+/**
+ * M1 phase 5 (plan row 5): Better Auth against our identity tables, through
+ * its HTTP handler as the browser reaches it. Sign-up and impersonation are
+ * absent, the 6th failed login gets 429, a deactivated user can't sign in,
+ * sessions get the role's lifetime and idle limit.
+ */
+const APP_URL = "http://localhost:3000";
+const box = createSecretBox(new Map([[1, randomBytes(32)]]));
+const PASSWORD = "correct horse battery staple";
+
+describeWithDb("auth flows", () => {
+  let database: TempDatabase;
+  let pool: Pool;
+  let db: NodePgDatabase;
+  let auth: Auth;
+  let ipCounter = 0;
+  let ip = "";
+
+  beforeAll(async () => {
+    database = await createMigratedDatabase();
+    pool = new Pool({ connectionString: database.url, max: 6 });
+    db = drizzle(pool);
+    auth = createAuth({ db, secret: randomBytes(32).toString("hex"), appUrl: APP_URL, box });
+  });
+
+  afterAll(async () => {
+    await pool?.end();
+    await database?.drop();
+  });
+
+  // A fresh client IP per test, so one test's rate-limit window doesn't leak into another.
+  beforeEach(() => {
+    ipCounter += 1;
+    ip = `10.0.${Math.floor(ipCounter / 250)}.${ipCounter % 250}`;
+  });
+
+  function call(path: string, body?: unknown, cookie?: string): Promise<Response> {
+    return auth.handler(
+      new Request(`${APP_URL}/api/auth${path}`, {
+        method: body === undefined ? "GET" : "POST",
+        headers: {
+          "content-type": "application/json",
+          origin: APP_URL,
+          "x-forwarded-for": ip,
+          ...(cookie ? { cookie } : {}),
+        },
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      }),
+    );
+  }
+
+  /** The token from the newest delivery's sealed link, as the worker would open it. */
+  async function lastLinkToken(): Promise<string> {
+    const { rows } = await db.execute<{
+      id: string;
+      secret_ciphertext: Buffer;
+      secret_nonce: Buffer;
+      secret_key_version: number;
+    }>(sql`SELECT id, secret_ciphertext, secret_nonce, secret_key_version
+             FROM notifications.delivery ORDER BY created_at DESC, id DESC LIMIT 1`);
+    const row = rows[0]!;
+    const { link } = JSON.parse(
+      box.open(
+        {
+          ciphertext: row.secret_ciphertext,
+          nonce: row.secret_nonce,
+          keyVersion: row.secret_key_version,
+        },
+        `delivery:${row.id}`,
+      ),
+    ) as { link: string };
+    return new URL(link).searchParams.get("token")!;
+  }
+
+  async function invite(options: Parameters<typeof createUser>[1] = {}) {
+    const email = options.email ?? `${newId()}@lift.local`;
+    const userId = await createUser(db, { ...options, email });
+    await issueSetPasswordLink(
+      auth,
+      db,
+      null,
+      { userId, email, locale: "ro" },
+      { box, appUrl: APP_URL },
+    );
+    return { userId, email, token: await lastLinkToken() };
+  }
+
+  async function onboard(options: Parameters<typeof createUser>[1] = {}) {
+    const invited = await invite(options);
+    const reset = await call("/reset-password", { token: invited.token, newPassword: PASSWORD });
+    expect(reset.status).toBe(200);
+    return invited;
+  }
+
+  function sessionCookie(response: Response): string {
+    const cookies = response.headers.getSetCookie();
+    const found = cookies.find((c) => c.startsWith("lift.session_token="));
+    if (!found) throw new Error(`no session cookie (status ${response.status})`);
+    return found.split(";")[0]!;
+  }
+
+  async function count(query: ReturnType<typeof sql>): Promise<number> {
+    const { rows } = await db.execute<{ n: string }>(query);
+    return Number(rows[0]?.n);
+  }
+
+  it("refuses sign-up and has no impersonation or SMS route", async () => {
+    const signUp = await call("/sign-up/email", {
+      email: "x@lift.local",
+      password: PASSWORD,
+      name: "X",
+    });
+    expect(signUp.status).toBe(404);
+    expect((await call("/admin/impersonate-user", { userId: newId() })).status).toBe(404);
+    expect((await call("/phone-number/send-otp", { phoneNumber: "+37369000000" })).status).toBe(
+      404,
+    );
+  });
+
+  it("sets a password from the emailed link, signs in, and gets an actor", async () => {
+    const { userId, email, token } = await onboard({ role: "accounting" });
+    const signIn = await call("/sign-in/email", { email, password: PASSWORD });
+    expect(signIn.status).toBe(200);
+    const cookie = sessionCookie(signIn);
+
+    const session = (await (await call("/get-session", undefined, cookie)).json()) as {
+      session: { token: string };
+    };
+    const actor = await actorForSession(db, {
+      sessionToken: session.session.token,
+      requestId: newId(),
+      now: new Date(),
+    });
+    expect(actor?.userId).toBe(userId);
+    expect(actor?.permissions.has("billing.read")).toBe(true);
+
+    // The link works once, and setting the password is audited.
+    expect((await call("/reset-password", { token, newPassword: PASSWORD })).status).toBe(400);
+    expect(
+      await count(
+        sql`SELECT count(*) AS n FROM audit.audit_log
+              WHERE entity_id = ${userId} AND action = 'identity.password.set'`,
+      ),
+    ).toBe(1);
+  });
+
+  it("stores the set-password token hashed, never as issued", async () => {
+    const { token } = await invite();
+    expect(
+      await count(
+        sql`SELECT count(*) AS n FROM identity.verification WHERE identifier LIKE ${"%" + token + "%"}`,
+      ),
+    ).toBe(0);
+  });
+
+  it("refuses a password shorter than 12 characters", async () => {
+    const { token } = await invite();
+    expect((await call("/reset-password", { token, newPassword: "short-pass" })).status).toBe(400);
+  });
+
+  it("signs in with a phone number and password", async () => {
+    const phone = `+3736${String(Math.floor(Math.random() * 1e7)).padStart(7, "0")}`;
+    const { userId } = await onboard({ role: "technician" });
+    await db.execute(sql`UPDATE identity."user" SET phone_number = ${phone} WHERE id = ${userId}`);
+    const signIn = await call("/sign-in/phone-number", { phoneNumber: phone, password: PASSWORD });
+    expect(signIn.status).toBe(200);
+  });
+
+  it("gives a technician a 30-day session and an admin a 7-day one", async () => {
+    const tech = await onboard({ role: "technician" });
+    const admin = await onboard({ role: "admin" });
+    for (const [who, days] of [
+      [tech, 30],
+      [admin, 7],
+    ] as const) {
+      expect((await call("/sign-in/email", { email: who.email, password: PASSWORD })).status).toBe(
+        200,
+      );
+      const { rows } = await db.execute<{ days: number }>(
+        sql`SELECT round(extract(epoch FROM expires_at - now()) / 86400)::int AS days
+              FROM identity.session WHERE user_id = ${who.userId}`,
+      );
+      expect(rows[0]?.days).toBe(days);
+    }
+  });
+
+  it("answers the 6th login attempt in 15 minutes with 429", async () => {
+    const { email } = await onboard();
+    for (let attempt = 1; attempt <= 5; attempt += 1) {
+      expect((await call("/sign-in/email", { email, password: "wrong password!!" })).status).toBe(
+        401,
+      );
+    }
+    expect((await call("/sign-in/email", { email, password: PASSWORD })).status).toBe(429);
+  });
+
+  it("gives a deactivated user no actor and no new session", async () => {
+    const { userId, email } = await onboard();
+    const cookie = sessionCookie(await call("/sign-in/email", { email, password: PASSWORD }));
+    const before = (await (await call("/get-session", undefined, cookie)).json()) as {
+      session: { token: string };
+    };
+    await db.execute(sql`UPDATE identity."user" SET deactivated_at = now() WHERE id = ${userId}`);
+    expect(
+      await actorForSession(db, {
+        sessionToken: before.session.token,
+        requestId: newId(),
+        now: new Date(),
+      }),
+    ).toBeNull();
+    const again = await call("/sign-in/email", { email, password: PASSWORD });
+    expect(again.status).not.toBe(200);
+    expect(
+      await count(sql`SELECT count(*) AS n FROM identity.session WHERE user_id = ${userId}`),
+    ).toBe(1);
+  });
+
+  it("ends an admin session idle for 12 hours and slides an active one", async () => {
+    const { email, userId } = await onboard({ role: "admin" });
+    expect((await call("/sign-in/email", { email, password: PASSWORD })).status).toBe(200);
+    const { rows } = await db.execute<{ token: string }>(
+      sql`SELECT token FROM identity.session WHERE user_id = ${userId}`,
+    );
+    const sessionToken = rows[0]!.token;
+    const later = (hours: number) => new Date(Date.now() + hours * 3_600_000);
+
+    // A request after 2 h slides the session.
+    expect(
+      await actorForSession(db, { sessionToken, requestId: newId(), now: later(2) }),
+    ).not.toBeNull();
+    // 12 h after that request: idle, and the session is gone.
+    expect(
+      await actorForSession(db, { sessionToken, requestId: newId(), now: later(14) }),
+    ).toBeNull();
+    expect(
+      await count(sql`SELECT count(*) AS n FROM identity.session WHERE user_id = ${userId}`),
+    ).toBe(0);
+  });
+
+  it("queues a reset email for a known address and nothing for an unknown one", async () => {
+    const { email } = await onboard();
+    const resets = () =>
+      count(
+        sql`SELECT count(*) AS n FROM notifications.delivery WHERE template = 'identity.reset_password'`,
+      );
+    const before = await resets();
+    expect((await call("/request-password-reset", { email: "nobody@lift.local" })).status).toBe(
+      200,
+    );
+    expect(await resets()).toBe(before);
+    expect((await call("/request-password-reset", { email })).status).toBe(200);
+    expect(await resets()).toBe(before + 1);
+  });
+});

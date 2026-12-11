@@ -1,8 +1,15 @@
 import { ROLE_CODES, type RoleCode, type UserActor } from "@/platform/actor";
 import type { DbExecutor } from "@/platform/db/transaction";
 
-import { selectActiveSessionUser, selectOverrides, selectRolePermissions } from "../db/actor";
+import {
+  deleteSession,
+  selectActiveSessionUser,
+  selectOverrides,
+  selectRolePermissions,
+  touchSession,
+} from "../db/actor";
 import { effectivePermissions, type PermissionOverride } from "../engine/effective";
+import { checkSession } from "../engine/session-policy";
 
 /**
  * Builds the ActorContext for a request from a session token (docs/SECURITY.md
@@ -11,8 +18,10 @@ import { effectivePermissions, type PermissionOverride } from "../engine/effecti
  * loaded fresh every time; nothing is cached across requests.
  *
  * Service accounts never get a session actor (they use API keys, SECURITY.md
- * section 6). The token is the bare session token; the caller unsigns the
- * cookie first (phase 5). This is how a request becomes an actor, so it has
+ * section 6). The token is the bare session token; the caller has verified
+ * the signed cookie. This also owns sliding expiry and the idle limit per
+ * role (engine/session-policy): an idle session is deleted, an active one
+ * older than an hour is moved forward. Better Auth's own refresh is off. This is how a request becomes an actor, so it has
  * no actor to authorize.
  */
 export interface SessionLookup {
@@ -34,6 +43,14 @@ export async function actorForSession(
   if (token.length === 0 || token.length > 512) return null;
   const found = await selectActiveSessionUser(db, token, lookup.now);
   if (!found || !ROLES.has(found.roleCode)) return null;
+  const check = checkSession(found.roleCode as RoleCode, found, lookup.now);
+  if (check.kind !== "active") {
+    await deleteSession(db, found.sessionId);
+    return null;
+  }
+  if (check.refresh) {
+    await touchSession(db, found.sessionId, lookup.now, check.refresh.expiresAt);
+  }
   const [defaults, overrides] = await Promise.all([
     selectRolePermissions(db, found.roleCode),
     selectOverrides(db, found.id),

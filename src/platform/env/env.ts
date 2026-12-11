@@ -14,6 +14,16 @@ const serverEnvSchema = z.object({
     .optional()
     .transform((value) => value === "1"),
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace"]).default("info"),
+  // Public origin of the app (links in emails, Better Auth base URL, origin checks).
+  APP_URL: z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    z.url({ protocol: /^https?$/ }).optional(),
+  ),
+  // Signs session cookies; at least 32 random characters, different per environment.
+  BETTER_AUTH_SECRET: z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    z.string().min(32).optional(),
+  ),
   // Outgoing mail (worker only): Mailpit locally, production SMTP chosen in Phase 5.
   SMTP_URL: z.preprocess(
     (value) => (value === "" ? undefined : value),

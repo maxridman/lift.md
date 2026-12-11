@@ -8,6 +8,9 @@ export interface ActiveUserRow {
   id: string;
   roleCode: string;
   locale: string;
+  sessionId: string;
+  expiresAt: Date;
+  lastSeenAt: Date;
 }
 
 /** The user behind a live session: the session has not expired and the user is not deactivated. */
@@ -17,7 +20,14 @@ export async function selectActiveSessionUser(
   now: Date,
 ): Promise<ActiveUserRow | undefined> {
   const [row] = await db
-    .select({ id: user.id, roleCode: user.roleCode, locale: user.locale })
+    .select({
+      id: user.id,
+      roleCode: user.roleCode,
+      locale: user.locale,
+      sessionId: session.id,
+      expiresAt: session.expiresAt,
+      lastSeenAt: session.updatedAt,
+    })
     .from(session)
     .innerJoin(user, eq(user.id, session.userId))
     .where(
@@ -49,4 +59,18 @@ export async function selectOverrides(db: DbExecutor, userId: string) {
     })
     .from(userPermissionOverride)
     .where(eq(userPermissionOverride.userId, userId));
+}
+
+/** Slides a session: the request counts as activity and the expiry moves forward. */
+export async function touchSession(
+  db: DbExecutor,
+  sessionId: string,
+  now: Date,
+  expiresAt: Date,
+): Promise<void> {
+  await db.update(session).set({ updatedAt: now, expiresAt }).where(eq(session.id, sessionId));
+}
+
+export async function deleteSession(db: DbExecutor, sessionId: string): Promise<void> {
+  await db.delete(session).where(eq(session.id, sessionId));
 }

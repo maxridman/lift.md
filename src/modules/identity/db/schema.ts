@@ -1,9 +1,11 @@
 import { sql } from "drizzle-orm";
 import {
+  bigint,
   boolean,
   check,
   customType,
   index,
+  integer,
   pgSchema,
   primaryKey,
   text,
@@ -63,17 +65,17 @@ export const rolePermission = identitySchema.table(
 export const user = identitySchema.table(
   "user",
   {
-    id: uuid().primaryKey(),
-    name: text().notNull(),
-    email: citext().notNull().unique(),
+    id: uuid("id").primaryKey(),
+    name: text("name").notNull(),
+    email: citext("email").notNull().unique(),
     emailVerified: boolean("email_verified").notNull().default(false),
-    image: text(),
+    image: text("image"),
     phoneNumber: text("phone_number").unique(),
     phoneNumberVerified: boolean("phone_number_verified").notNull().default(false),
     roleCode: text("role_code")
       .notNull()
       .references(() => role.code),
-    locale: text().notNull().default("ro"),
+    locale: text("locale").notNull().default("ro"),
     isServiceAccount: boolean("is_service_account").notNull().default(false),
     deactivatedAt: timestamp("deactivated_at", { withTimezone: true }),
     ...timestamps,
@@ -135,6 +137,14 @@ export const verification = identitySchema.table(
   },
   (t) => [index("verification_identifier_idx").on(t.identifier)],
 );
+
+/** Better Auth's rate limiter, database storage: one row per (ip, path) window. */
+export const rateLimit = identitySchema.table("rate_limit", {
+  id: uuid().primaryKey(),
+  key: text().notNull().unique(),
+  count: integer().notNull(),
+  lastRequest: bigint("last_request", { mode: "number" }).notNull(),
+});
 
 export const userPermissionOverride = identitySchema.table(
   "user_permission_override",
