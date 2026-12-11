@@ -1,0 +1,135 @@
+# API
+
+*Owner of: internal server-action contracts, the `/api/v1` HTTP contract, the error format and webhooks. How requests are authenticated and which permission each call needs is defined here per endpoint; the role and permission model itself is in [SECURITY.md](SECURITY.md). Integration ports (e-Factura, BankFeed) are internal contracts and live in [ARCHITECTURE.md](ARCHITECTURE.md) section 7. Status: designed, not yet implemented.*
+
+## Authentication and authorization at the edge
+
+| Caller | Authenticates with | Notes |
+|---|---|---|
+| Staff browser or webview | Better Auth session cookie (`__Secure-`, `HttpOnly`, `SameSite=Lax`) | Same origin only; mutating requests with a foreign `Origin` are rejected |
+| Service account (M3+, for example 1C export) | `Authorization: Bearer <api key>`, key stored hashed | Explicit grants only, no role defaults |
+| Telegram (M5) | `X-Telegram-Bot-Api-Secret-Token` header | Webhook only, see section 4 |
+| Anonymous | none | Only `/api/v1/health` (no details), `/e/{token}` (redirects to login), `/api/auth/*` |
+
+Every handler and server action resolves an `ActorContext` and the service it calls runs `authorize(ctx, permission)` first. The permission named in the tables below is the one the service checks. A caller without it gets `403 forbidden`; a caller asking for an id it may not see gets `404 not_found`, so existence is never revealed.
+
+## 1. Server actions (internal)
+
+Each action lives in `modules/<m>/actions.ts`, parses input with a Zod schema exported from the module, and returns:
+
+```ts
+export type ActionResult<T> =
+  | { ok: true; data: T }
+  | { ok: false; problem: Problem };        // same shape as RFC 9457 body (section 3)
+```
+
+MVP actions (permission in brackets):
+
+| Module | Action | Permission |
+|---|---|---|
+| identity | `createUser`, `setUserRole`, `grantPermission`, `revokePermission`, `deactivateUser`, `resetUserTwoFactor` | `identity.user.manage` |
+| register | `createClient`, `updateClient`, `archiveClient` | `register.client.write` |
+| register | `createBuilding`, `updateBuilding`, `setBuildingType` | `register.building.write`, `register.building.set_type` |
+| register | `createElevator`, `updateElevator` | `register.elevator.write` |
+| register | `createContract`, `attachElevatorToContract`, `endCoverage`, `setMonthlyFee`, `setIdlePolicy` | `register.contract.write`, `register.fee.write` |
+| register | `startImport`, `commitImport` | `register.import` |
+| servicing | `recordIdlePeriod`, `endIdlePeriod`, `deleteIdlePeriod` | `servicing.idle.write` |
+| servicing | `confirmIdlePeriod`, `rejectIdlePeriod` | `servicing.idle.confirm` |
+| servicing | `recordSparePart`, `approveSparePart` | `servicing.parts.write`, `servicing.parts.approve` |
+| servicing | `addServiceLogEntry`, `editServiceLogEntry` (author, within 24 h), `deleteServiceLogEntry` | `servicing.log.write` |
+| register | `issueQrTags`, `rotateQrTag` | `register.qr.manage` |
+| billing | `generatePeriod`, `approveVersions`, `discardDraft` | `billing.statement.generate`, `billing.statement.approve` |
+| billing | `createCorrection`, `addManualLine` | `billing.statement.correct`, `billing.statement.manual_line` |
+| billing | `requestEfacturaUpload`, `syncEfacturaStatus` | `billing.efactura.upload` |
+| billing | `recordPayment`, `allocatePayment`, `reverseAllocation`, `voidPayment` | `billing.payment.write` |
+| billing | `closePeriod`, `reopenPeriod` | `billing.period.close`, `billing.period.reopen` |
+| billing | `createVatRule` | `billing.vat_rule.write` |
+
+Example:
+
+```ts
+// modules/servicing/schemas.ts
+export const recordIdlePeriodInput = z.object({
+  elevatorId: z.uuid(),
+  from: z.iso.date(),
+  to: z.iso.date().nullable(),                       // return-to-service date (exclusive), null = still idle
+  reason: z.enum(['breakdown','awaiting_parts','client_request','power_outage',
+                  'modernisation','inspection','other']),
+  affectsFee: z.boolean().default(true),
+  note: z.string().max(2000).optional(),
+}).refine(v => v.to === null || v.to > v.from, { path: ['to'], message: 'to_after_from' });
+
+// modules/servicing/actions.ts
+'use server';
+export async function recordIdlePeriod(raw: unknown): Promise<ActionResult<{ id: string }>> {
+  return runAction(raw, recordIdlePeriodInput, (ctx, input) => servicing.recordIdlePeriod(ctx, input));
+}
+```
+
+`runAction` (platform) resolves the session into `ActorContext`, maps Zod errors to `validation` problems, maps domain errors (`OverlappingIdlePeriod`, `PeriodLocked`, `Forbidden`) to problem types, logs with request id, and calls `revalidatePath` for affected routes.
+
+## 2. HTTP route handlers (`/api/v1`)
+
+Conventions: JSON, camelCase, money as integer bani in fields ending `Bani` (plus `currency: "MDL"` on money objects in list views), dates `YYYY-MM-DD`, instants RFC 3339 UTC. Authentication by Better Auth session cookie (same origin) or, for service accounts, `Authorization: Bearer <token>` (API keys, M3+). All mutating endpoints accept `Idempotency-Key`. Versioning: path prefix `/api/v1`; breaking changes go to `/api/v2` with the old version kept for one milestone. `/api/auth/*` belongs to Better Auth and is not versioned; `/api/telegram/webhook` is fixed by Telegram's contract.
+
+| Method | Path | Purpose | Request | Response | Permission |
+|---|---|---|---|---|---|
+| GET | `/api/v1/health` | liveness + DB, storage, queue lag | none | `{status, db, storage, queueLagSeconds, version}` | public (no details unless authenticated) |
+| GET | `/api/v1/clients` | search clients | `?q&archived&cursor&limit` | `Page<ClientSummary>` | `register.read` |
+| GET | `/api/v1/clients/{id}` | client detail | | `ClientDetail` (buildings, contracts) | `register.read` |
+| GET | `/api/v1/elevators` | elevator list | `?q&buildingId&clientId&status&idleOn&cursor&limit` | `Page<ElevatorSummary>` | `register.read` |
+| GET | `/api/v1/idle-periods` | idle periods | `?from&to&elevatorId&status&cursor&limit` | `Page<IdlePeriod>` | `servicing.read` |
+| GET | `/api/v1/billing/periods/{month}` | period status + checklist | `month=YYYY-MM` | `{month, status, checklist:{unconfirmedIdle, unitsWithoutFee, missingVatRule}, counts}` | `billing.read` |
+| POST | `/api/v1/billing/periods/{month}/generate` | start generation | `{}` + `Idempotency-Key` | `202 {jobId}` | `billing.statement.generate` |
+| GET | `/api/v1/billing/periods/{month}/statements` | statements of month | `?status&paymentStatus&overdue&clientId&cursor&limit` | `Page<StatementSummary>` | `billing.read` |
+| GET | `/api/v1/statements/{id}` | statement + live/draft version + lines | | `StatementDetail` | `billing.read` |
+| GET | `/api/v1/statements/{id}/versions/{n}/pdf` | PDF download | | `302` to presigned URL (5 min) | `billing.read` |
+| GET | `/api/v1/receivables` | unpaid/overdue | `?clientId&overdueOnly&cursor&limit` | `Page<Receivable>` | `billing.read` |
+| POST | `/api/v1/payments` | record payment | `{clientId, receivedOn, amountBani, method, reference, allocations:[{statementId, amountBani}]}` + `Idempotency-Key` | `201 Payment` | `billing.payment.write` |
+| GET | `/api/v1/exports/statements.xlsx` | accountant export | `?month` | XLSX stream | `billing.export` |
+| POST | `/api/v1/imports/register` | upload register XLSX | multipart `file`, `dryRun` | `202 {importId, jobId}` | `register.import` |
+| GET | `/api/v1/imports/{id}` | import report | | `{status, rows:{ok, errors:[{row, field, code}]}}` | `register.import` |
+| GET | `/api/v1/jobs/{id}` | job progress | | `{state, progress, result?, problem?}` | owner or `admin.jobs.read` |
+| GET | `/api/v1/files/{id}` | file download | | `302` presigned URL | per owning module rule |
+| GET | `/e/{token}` (page, not JSON) | QR scan entry | | `302` to `/{locale}/m/elevators/{id}`; login redirect if no session; "sticker replaced" page if revoked | any logged-in user with `register.read` |
+| GET | `/api/v1/elevators/{id}/history` | elevator timeline | `?kinds&cursor&limit` | `Page<HistoryItem>` (`kind`, `occurredAt`, `summary`, `files[]`, `author`) | `servicing.read` |
+| POST | `/api/v1/elevators/{id}/log-entries` | add visit/note with files | `{kind, occurredAt, body?, fileIds[], idlePeriodId?, sparePartChargeId?}` + `Idempotency-Key` | `201 ServiceLogEntry` | `servicing.log.write` |
+| POST | `/api/v1/uploads` | start upload | `{fileName, mimeType, sizeBytes, sha256, ownerModule:'servicing'}` | `201 {fileId, uploadUrl (presigned PUT, 15 min), maxBytes}` | `servicing.log.write` |
+| POST | `/api/v1/uploads/{fileId}/complete` | finish upload | `{}` | `200 {fileId, scanStatus}` after size, hash and magic-byte check | uploader |
+| GET | `/api/v1/qr-labels.pdf` | printable sticker sheet | `?elevatorIds[]` or `?buildingId` or `?unprinted=true` | PDF stream (A4, 24 labels) | `register.qr.manage` |
+| GET | `/api/v1/audit` | entity history | `?entityType&entityId&cursor&limit` | `Page<AuditEntry>` | `audit.read` |
+
+Later: `POST /api/v1/bank/imports` (M3), `GET /api/v1/bank/consents/callback` (M3, SCA redirect return, validates `state`), `POST /api/telegram/webhook` (M5), `GET /api/v1/reports/*` (M7).
+
+Pagination: keyset cursors. `limit` default 50, max 200. Response shape:
+
+```ts
+type Page<T> = { items: T[]; nextCursor: string | null };  // cursor = base64url(JSON of last sort key + id)
+```
+
+Idempotency: for `POST` with `Idempotency-Key`, the handler inserts `(actor_id, key)` with `in_progress`; a concurrent duplicate gets `409 idempotency-in-progress`; a completed duplicate with the same `request_hash` replays the stored response; a different body with the same key gets `422 idempotency-key-reused`. Keys expire after 48 hours. Server actions use the same helper with a key generated on form mount.
+
+## 3. Error format (RFC 9457)
+
+`Content-Type: application/problem+json`
+
+```json
+{
+  "type": "https://ops.lift.md/problems/period-locked",
+  "title": "Billing period is locked",
+  "status": 409,
+  "detail": "March 2027 is closed. Reopen it to change idle periods dated in that month.",
+  "instance": "/api/v1/idle-periods",
+  "code": "period_locked",
+  "requestId": "0193f1c2-...",
+  "errors": [{ "path": "from", "code": "in_locked_period" }]
+}
+```
+
+Problem `code` values are stable and translated client-side through next-intl (`problems.period_locked`). Standard codes: `validation` (422), `unauthenticated` (401), `forbidden` (403), `not_found` (404), `conflict` / `period_locked` / `overlapping_idle_period` / `invalid_transition` (409), `idempotency_in_progress` (409), `idempotency_key_reused` (422), `rate_limited` (429, `Retry-After`), `integration_unavailable` (503), `internal` (500, no details).
+
+## 4. Webhooks
+
+- **Telegram (M5)**: `POST /api/telegram/webhook`. Verifies `X-Telegram-Bot-Api-Secret-Token` (constant-time compare), rejects bodies > 1 MB, inserts the update into `telegram.inbound_update` keyed by `update_id` (duplicate = no-op), writes an outbox event, returns `200` within milliseconds. All processing is asynchronous. Bot privacy mode is disabled so it sees group messages; the bot only accepts updates from allow-listed chat ids.
+- **Bank**: Berlin Group AIS has no push webhooks; the only inbound call is the browser redirect back after SCA (`/api/v1/bank/consents/callback?state=...`), validated against a single-use `state` stored with the pending consent.
+- **e-Factura**: no webhooks; status is polled.

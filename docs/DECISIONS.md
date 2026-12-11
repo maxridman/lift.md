@@ -1,0 +1,153 @@
+# Decisions
+
+*Owner of: why the system is built the way it is (ADRs), what was rejected, and every decision still open. Other documents link here instead of repeating rationale. Append-oriented: to change a decision, add a new ADR that supersedes the old one and mark the old one `Superseded by ADR-0NN`; never rewrite history silently.*
+
+Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting Max's approval of this documentation set), **Pending** (blocked on an open question below), **Superseded**.
+
+## ADR index
+
+| ADR | Decision | Status |
+|---|---|---|
+| [001](#adr-001) | Custom TypeScript modular monolith (Next.js 16 + PostgreSQL 17) | Accepted (Max, 2026-12-11) |
+| [002](#adr-002) | One Postgres schema per module; access only through public module APIs | Proposed |
+| [003](#adr-003) | Money as `bigint` bani, rates in basis points, per-line rounding | Proposed |
+| [004](#adr-004) | VAT treatment as dated data keyed by building type and line kind | Proposed |
+| [005](#adr-005) | Pure, versioned billing engine; immutable statement versions | Proposed |
+| [006](#adr-006) | Idle-fee policy per contract, default pro-rata by calendar day | Pending (OQ-02) |
+| [007](#adr-007) | Payments allocated to the logical statement; payment status separate from fiscal status | Proposed |
+| [008](#adr-008) | Transactional outbox relayed into pg-boss; no Redis or broker | Proposed |
+| [009](#adr-009) | e-Factura via SOAP as unsigned drafts; reconcile before retry | Proposed (details OQ-01, OQ-04) |
+| [010](#adr-010) | BankFeed port; statement-file import is the default adapter | Proposed |
+| [011](#adr-011) | Better Auth + own role/override tables + one `can()`; TOTP for privileged roles | Proposed |
+| [012](#adr-012) | No Postgres RLS; authorization in the service layer | Proposed |
+| [013](#adr-013) | Gotenberg (HTML to PDF) for statements | Proposed |
+| [014](#adr-014) | Docker Compose on one EU VPS, pgBackRest off-site, staging VPS | Proposed (provider OQ-21) |
+| [015](#adr-015) | Telegram intake via webhook + inbox; STT and LLM behind ports; human confirmation | Proposed (M5) |
+| [016](#adr-016) | RSC for reads, server actions for mutations, `/api/v1` for paging/files/webhooks; RFC 9457 errors | Proposed |
+| [017](#adr-017) | Fees and part prices stored net of VAT | Pending (OQ-03) |
+| [018](#adr-018) | Per-elevator QR stickers with opaque rotatable tokens; staff login required | In MVP scope (Max, 2026-12-11); details Pending (OQ-18) |
+| [019](#adr-019) | UI component base: TailAdmin (free, MIT) vs shadcn/ui | Pending (OQ-19) |
+| [020](#adr-020) | Documentation roles and ECC working-file layout | Proposed |
+
+---
+
+### ADR-001
+**Custom TypeScript modular monolith.** Next.js 16 App Router, PostgreSQL 17, Drizzle, Better Auth, pg-boss, one repository, one deployable plus a worker.
+- **Why:** the hard parts (elevator register, idle-period billing, Moldovan e-Factura, Telegram intake) are custom in any option; one language for UI, services, jobs and bot; small team.
+- **Rejected:** Odoo (no Moldovan localization or e-Factura connector, Enterprise licence for field service, upgrades break custom modules); ERPNext/Frappe (no Moldova localization, would duplicate 1C, generic UI); 1C extension (not a web platform for 8 departments); SaaS field-service tools (US billing, no RO/RU, no e-Factura); Python/Django (credible, but Max chose TypeScript); microservices (overhead at 7 to 20 users).
+- **Source:** [stack research](../.claude/prds/lift-md-stack-research.md) sections 2, 3, 6.
+
+### ADR-002
+**Schema per module, public APIs only.** Each module owns a Postgres schema; other modules import only `@/modules/<m>` (its `index.ts`). Cross-schema foreign keys are allowed, cross-schema joins are not, except `v_public_*` views for reporting. Enforced by `eslint-plugin-boundaries` and a CI check.
+- **Why:** lets milestones 3 to 8 be added without touching billing internals; keeps a later split possible.
+- **Rejected:** one shared schema (boundaries erode); separate databases (no transactions across modules).
+
+### ADR-003
+**Integer money.** `bigint` bani, `_bani` suffix, rates as basis points, half-away-from-zero rounding per line with `bigint` arithmetic, totals are sums of lines and never re-rounded.
+- **Why:** a statement must be reproducible to the ban.
+- **Rejected:** decimals in JS (float conversion risk); floats; per-rate subtotal rounding (kept as a future engine version if SFS validation requires it, OQ-04).
+
+### ADR-004
+**VAT as dated data.** `billing.vat_rule` keyed by building type and line kind with an effective date range, edited by accounting.
+- **Why:** residential is VAT-exempt and commercial is not; a law change must not need a deploy (PRD risk).
+- **Rejected:** VAT rates in code; automatic tracking of legislation (OQ-08).
+
+### ADR-005
+**Pure billing engine, immutable versions.** `computeStatement(input)` has no I/O, carries an `engineVersion`, and each persisted version stores a snapshot, input hash and per-line calculation. Approved versions never change; corrections are new versions.
+- **Why:** auditability, golden tests, safe regeneration of drafts.
+- **Rejected:** editing statements in place; computing at read time.
+
+### ADR-006
+**Idle-fee policy per contract.** Enum `pro_rata_calendar_days` (default), `fixed_per_idle_day`, `waive_if_idle_at_least`, `no_adjustment`. The idle adjustment is folded into the fee line (no negative lines); the breakdown is printed on the PDF.
+- **Pending:** the default rule and who approves an idle period that affects the fee (OQ-02). The design supports all four, so the answer changes data, not structure.
+
+### ADR-007
+**Payments against the logical statement.** Allocations point to `billing.statement`, not a version, so corrections don't orphan payments. Payment status (`unpaid`, `partial`, `paid`, derived `overdue`) is separate from the fiscal lifecycle.
+
+### ADR-008
+**Outbox into pg-boss.** Services write an outbox row in the same transaction; the worker relays to pg-boss queues. Consumers are idempotent via `processed_event`.
+- **Why:** no external call inside a user request; no duplicate fiscal invoices; no Redis to run.
+- **Rejected:** BullMQ + Redis; calling integrations directly from server actions.
+
+### ADR-009
+**e-Factura as unsigned drafts over SOAP.** The worker posts drafts (`PostInvoicesWithAttachment`), the accountant signs in the e-Factura web UI. Before retrying an unknown outcome, the adapter searches by supplier reference.
+- **Why:** e-Factura is mandatory for B2B since 1 Oct 2026; Max decided invoices stay there; signing stays with the accountant.
+- **Open:** whether "fisc.md" is the same system (OQ-01); test environment, numbering, correction procedure, rate limits (OQ-04). Fallback: XLSX/XML export for manual upload.
+
+### ADR-010
+**BankFeed port, file import first.** Matching works only on normalized `bank.bank_transaction` rows. The default adapter imports FinComBank statement files (XLS/CSV/1C exchange); a Berlin Group adapter (Salt Edge Priora or a licensed aggregator) is optional.
+- **Why:** FinComBank's PSD2 API via Salt Edge is for licensed TPPs and lists retail accounts only (`fincombank_retail`), so lift.md likely can't call it directly.
+- **Rejected:** building M3 on the API before access is confirmed (OQ-05).
+
+### ADR-011
+**Better Auth with own permission tables.** Email + password, no public sign-up, TOTP required for `admin`, `accounting`, `management`. Role = department; per-user grants and revokes with reason and expiry; revoke wins.
+- **Rejected:** Auth.js (weak RBAC), Keycloak (overkill), Clerk (SaaS, data abroad), CASL (not needed yet).
+
+### ADR-012
+**No Postgres RLS.** One application role; authorization in services with scoped query helpers (technician-only views from M4/M5).
+- **Why:** simpler to reason about and test for a 7 to 20 user organisation.
+
+### ADR-013
+**Gotenberg for PDFs.** HTML/CSS templates rendered by a Chromium container, Noto Sans for Romanian diacritics and Cyrillic.
+- **Why:** reproduces accountants' existing statement layout.
+- **Rejected:** @react-pdf/renderer (layout fidelity), Typst (extra template language).
+
+### ADR-014
+**One EU VPS with Docker Compose.** Caddy, app, worker, migrate, Postgres, pgBackRest, MinIO, Gotenberg; staging on a second small VPS; RPO 5 minutes, RTO 4 hours.
+- **Rejected:** Kubernetes; Vercel + Neon (data and ops spread across vendors, harder SFS IP whitelisting).
+- **Open:** provider and domain (OQ-21); Moldovan hosting only if legal review requires it (OQ-10).
+
+### ADR-015
+**Telegram intake (M5).** The webhook stores updates in an inbox table and returns immediately; media, STT (ElevenLabs Scribe first) and LLM structuring (Claude, Zod-validated) run in the worker; every suggestion needs a human click.
+
+### ADR-016
+**Request mechanisms.** Server components read through module queries; server actions mutate; `/api/v1` route handlers serve client paging, files, exports, webhooks and future integrations; errors are RFC 9457 problem+json with stable `code` values.
+
+### ADR-017
+**Net prices.** Monthly fees and spare-part prices are stored net of VAT. **Pending** confirmation from the accountant (OQ-03).
+
+### ADR-018
+**QR stickers.** URL `https://ops.lift.md/e/{token}` with an 80-bit opaque token per elevator, rotatable; a scan needs a staff session; records from a scan pass the same confirmation steps as office entries; uploads go straight to object storage with presigned URLs. Design: [ARCHITECTURE.md](ARCHITECTURE.md) section 6.
+
+### ADR-019
+**UI component base. Pending (OQ-19).** Both options sit on the same base (Tailwind CSS 4, TanStack Table v9, react-hook-form + Zod, next-intl), so the rest of the architecture does not change.
+- **Option A, TailAdmin free for Next.js** (v2.5.2 of 17 Nov 2026, MIT, Next 16, React 19, primitives from `@base-ui/react`). Ready admin shell: sidebar, header, auth pages, tables, forms, dark mode, i18n. Costs: it is a template copied once, not a library you upgrade; it pulls in packages lift.md doesn't need (ApexCharts, FullCalendar, Swiper, vector maps) that must be pruned; the larger component set is in the paid Pro version.
+- **Option B, shadcn/ui** (what the architecture first assumed). Components added one at a time by CLI; larger ecosystem; no ready dashboard look, so the shell is built by hand.
+- **Recommendation:** TailAdmin free as the visual base and layout shell, vendored into `src/ui/` and pruned, without Pro. Either way, feature code imports only from `src/ui/`, so the choice stays reversible. [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md) holds for both.
+
+### ADR-020
+**Documentation roles.** Each fact has one owner: `CLAUDE.md` and `.claude/rules/` (rules); `docs/ARCHITECTURE.md` (map); `docs/ROADMAP.md` and `docs/PROGRESS.md` (plan and status); this file (history and open decisions); DATABASE, API, SECURITY, DESIGN-SYSTEM and TESTING own their detail. ECC working files live in `.claude/prds/` (requirements and research), `.claude/plans/` (one plan per milestone from `/plan`) and `.claude/rules/` (path-scoped rules Claude Code loads automatically).
+- **Rejected:** one large architecture file (the previous 1,700-line version, now split); a `docs/adr/` folder with one file per ADR (too much ceremony for this team size).
+
+---
+
+## Open decisions
+
+OQ-01 to OQ-18 keep the numbers of the architecture's original open-question list; OQ-19 onward are new. **Blocks** says which milestone can't finish without an answer. Each default lets work start; changing it later changes data, not structure.
+
+| # | Question | Blocks | Default until answered | Owner |
+|---|---|---|---|---|
+| OQ-01 | Is "fisc.md" the SFS e-Factura system, a portal on top of it, or a separate private service? | M2 upload | Assume SFS e-Factura; XLSX export fallback | Accountant |
+| OQ-02 | **Idle-fee rule** (pro-rata by day, fixed reduction, waived) and who approves an idle period that changes the fee | M2 | `pro_rata_calendar_days`; Head of Servicing confirms; accounting sees it in review | Max + accounting |
+| OQ-03 | Are fees net or VAT-inclusive? Are spare parts in residential buildings VAT-exempt? Which XSD VAT codes for exempt lines? | M2 | Net fees; accountant enters spare-part VAT rules before first run | Accountant |
+| OQ-04 | e-Factura details: test environment, who assigns series/number, correction procedure, supplier-reference field, rate limits, VAT rounding rule | M2 | Build to XSD; spike with a real API user before M2 | Developer + accountant |
+| OQ-05 | FinComBank access for business accounts, TPP certificate, aggregator licensing and cost | M3 API adapter only | Statement file import; request sample exports now | Max |
+| OQ-06 | Is 1C used, which way does data flow, and are salaries in scope here or in 1C? | M8 | Export files only, no live sync; payroll not built | Max + accountant |
+| OQ-07 | Where does today's data live (200+ clients, 600+ elevators, 214 contracts, fees), and in what form? | M1 go-live | XLSX import template with dry run | Max |
+| OQ-08 | "Automatic tracking of legislation changes": news feed or automatic rule updates? | none (M7) | VAT as data edited by accounting; no automatic updates | Max |
+| OQ-09 | Languages: ro + ru confirmed? English? Document language per client? | M1 UI | `ro` default, `ru` available, documents per `client.document_locale` | Max |
+| OQ-10 | Law 195/2024 duties (registration, retention, cross-border transfer) | Go-live | EU hosting, GDPR-level controls, legal review before go-live | Max + lawyer |
+| OQ-11 | Mixed-use buildings (residential with a commercial floor) | M2 | One type per building; split into two building records if needed | Accountant |
+| OQ-12 | Always one statement per contract per month, or per building for some clients? | M2 | One per contract per month | Accountant |
+| OQ-13 | MinIO licensing and distribution changes | M1 | Pin a release; S3 port allows switching by config | Developer |
+| OQ-14 | MSign eligibility for a private company | M8 | Not built | Max |
+| OQ-15 | STT quality for RO/RU technical speech | M5 | Bake-off on 30 to 50 real voice notes | Developer + servicing |
+| OQ-16 | Must project management (M4) ship with billing because of the current project load? | Sequencing | Billing loop first, per PRD | Max |
+| OQ-17 | Adoption: will management require "not in the platform, not billed"? | M2 success metric | Management policy | Max |
+| OQ-18 | QR details: staff-only scanning? technician accounts from M1? upload limits (20 MB photo, 200 MB video)? scan log on, location off? sticker placement, material, and who prints them? | M1/M2 | Guesses in [ARCHITECTURE.md](ARCHITECTURE.md) section 6 | Max + Head of Servicing |
+| OQ-19 | **UI component base: TailAdmin free or shadcn/ui** (ADR-019) | M1 UI scaffold | Recommend TailAdmin free; no UI code until decided | Max |
+| OQ-20 | Email provider for invitations, password resets and notifications. Mail is needed in M1 for user invites, not only in M8. Which domain sends? | M1 | Any SMTP provider with an EU region; Mailpit locally | Max |
+| OQ-21 | Hosting provider, production domain (the docs assume `ops.lift.md` and `files.ops.lift.md`), and who holds the accounts (VPS, GHCR, Sentry, backups) | Staging deploy | Hetzner EU, `ops.lift.md` | Max |
+| OQ-22 | Current statement-of-works layout and numbering: a sample PDF, and must numbering continue an existing series? | M2 PDF | New yearly series `SW-YYYY-NNNNN` | Accountant |
+| OQ-23 | PRD success-metric targets still marked TBD (billing time, correction rate, adoption) | M2 sign-off | Proposed values in the PRD | Max + accounting |
+| OQ-24 | Who builds and maintains the platform after launch (Claude Code sessions only, or a developer too)? Decides the production-deploy approver and on-call | Go-live | Max approves production deploys | Max |

@@ -1,0 +1,152 @@
+# Security
+
+*Owner of: authentication, roles and permissions, security controls, data protection and audit logging. Status: designed, not yet implemented. Items marked "to verify" need a legal or accounting answer before go-live; they are tracked in [DECISIONS.md](DECISIONS.md#open-decisions).*
+
+**Non-negotiables** (also in [CLAUDE.md](../CLAUDE.md)):
+
+1. Every exported service or query function calls `authorize(ctx, permission)` before anything else. Hiding a button is never access control.
+2. No secret in the repository, in logs, in the database unencrypted, or in a document under `docs/`.
+3. Every mutation writes an audit row in the same transaction.
+4. Money documents are immutable once approved; corrections are new versions.
+5. Personal data (client contacts, staff, later salaries) is collected only where a module needs it and never sent to LLM or STT providers.
+
+## 1. Authentication
+
+- Better Auth email + password, public sign-up disabled. Admins create users (admin plugin); the user receives an email link to set the password (link valid 24 h).
+- Password policy: minimum 12 characters, checked against a breached-password list (Better Auth `haveIBeenPwned` plugin or offline list), hashing per Better Auth default (scrypt).
+- TOTP 2FA (two-factor plugin) **required** for roles with `requires_2fa = true`: `admin`, `accounting`, `management`; optional for others. Enforced in `proxy.ts` plus server layout: a session without verified 2FA for such roles can only reach the 2FA setup/verify pages. Backup codes issued at setup.
+- Sessions: database sessions, cookie `__Secure-` prefixed, `HttpOnly`, `Secure`, `SameSite=Lax`. Lifetime depends on the role:
+  - `admin`, `accounting`, `management` (2FA roles): 7-day expiry with sliding refresh and a 12-hour idle timeout.
+  - Other office roles: 7-day expiry with sliding refresh.
+  - `technician` and `installation`: 30-day sliding expiry, so a technician scanning a QR sticker in a basement is not asked to log in each time *(guess from the QR design, OQ-18)*.
+  - Better Auth cookie cache disabled so deactivation is immediate.
+- Login rate limiting via Better Auth's built-in limiter (database storage): 5 attempts per 15 minutes per account+IP, then exponential delay.
+- Admin impersonation is disabled.
+
+## 2. Authorization model
+
+Role = department (one per user): `admin`, `management`, `accounting`, `servicing`, `technician`, `projects`, `installation`, `sales`, `legal`, `procurement`.
+
+Effective permissions:
+
+```
+effective(user) = (rolePermissions(user.role) ∪ activeGrants(user)) \ activeRevokes(user)
+```
+
+A revoke always wins. Grants and revokes can carry `expires_at` (for holiday cover).
+
+Permission catalog (MVP, extendable per module):
+
+| Permission | Meaning | Default roles |
+|---|---|---|
+| `identity.user.manage` | create users, set role, grants/revokes | admin |
+| `audit.read` | view audit history | admin, management, accounting |
+| `register.read` | view register | all staff roles |
+| `register.client.write` | create/edit clients | admin, accounting, servicing, sales |
+| `register.building.write` | create/edit buildings | accounting, servicing |
+| `register.building.set_type` (sensitive) | change residential/commercial (affects VAT) | accounting |
+| `register.elevator.write` | create/edit elevators | servicing, installation |
+| `register.contract.write` | contracts and coverage | accounting, legal |
+| `register.fee.write` (sensitive) | set monthly fees | accounting |
+| `register.import` | bulk import | admin, accounting |
+| `servicing.read` | view idle periods and parts | servicing, accounting, management, technician |
+| `servicing.idle.write` | record idle periods | servicing, technician |
+| `servicing.idle.confirm` | confirm/reject idle periods | servicing |
+| `servicing.parts.write` | record spare parts | servicing, technician |
+| `servicing.parts.approve` | approve parts for billing | servicing |
+| `servicing.log.write` | add service visits, notes and files to an elevator's history | servicing, technician, installation |
+| `register.qr.manage` | issue, print and rotate elevator QR stickers | admin, servicing |
+| `billing.read` | view statements, receivables | accounting, management, servicing (receivables view) |
+| `billing.statement.generate` | generate drafts | accounting |
+| `billing.statement.approve` (sensitive) | approve statements | accounting |
+| `billing.statement.correct` (sensitive) | create corrections | accounting |
+| `billing.statement.manual_line` (sensitive) | add manual lines | accounting |
+| `billing.efactura.upload` | push drafts to e-Factura | accounting |
+| `billing.payment.write` | record/allocate payments | accounting |
+| `billing.period.close` | close month | accounting |
+| `billing.period.reopen` (sensitive) | reopen a closed month | accounting (chief) via grant, management |
+| `billing.vat_rule.write` (sensitive) | edit VAT rules | accounting |
+| `billing.export` | XLSX exports | accounting, management |
+| `admin.integrations.manage` (sensitive) | rotate e-Factura/bank credentials | admin |
+| later: `bank.*`, `projects.*`, `procurement.*`, `sales.*`, `intake.*`, `reports.*`, `payroll.*` | per module | per module |
+
+Note the separation of duties: `admin` manages users and integrations but does not approve money documents by default. Max can be given `management` plus a grant of `identity.user.manage`.
+
+## 3. Enforcement
+
+```ts
+// platform/actor.ts
+export type ActorContext =
+  | { kind: 'user'; userId: string; role: string; permissions: ReadonlySet<string>; locale: 'ro' | 'ru'; requestId: string; ip?: string }
+  | { kind: 'system'; name: `worker:${string}`; permissions: ReadonlySet<string>; onBehalfOf?: string; requestId: string };
+
+export function can(ctx: ActorContext, permission: PermissionCode): boolean;
+export function authorize(ctx: ActorContext, permission: PermissionCode): void;   // throws Forbidden -> 403 problem
+```
+
+- `PermissionCode` is a TypeScript union generated from `modules/*/permissions.ts`, so typos fail typecheck.
+- Every exported service and query function calls `authorize` first. UI hides controls using the same `can`, but hiding is cosmetic.
+- Permissions are loaded once per request (`React.cache`) from the database. No caching across requests; the cost is one indexed query.
+- A Vitest "permission coverage" test imports every module's public API and asserts each exported mutating function rejects an actor with no permissions.
+- **Row-level considerations**: MVP has no row-level restrictions; all staff with `register.read` see all clients. Planned exceptions: technicians only see elevators and tasks assigned to them (M4/M5, via a scoped query helper, not Postgres RLS); `payroll.*` data (M8) restricted to explicit grants. Postgres RLS is not used: one application role, authorization in the service layer, simpler to test.
+
+## 4. Admin UI
+
+`/admin/users`: list, create, deactivate, set role, reset 2FA; per-user permission matrix showing role default, override (grant/revoke), reason and expiry, with the effective result. Sensitive grants require the granter to have passed 2FA in the last 15 minutes and a reason. All changes emit `identity.permissions.changed.v1` and audit rows.
+
+## 5. Telegram user linking (M5)
+
+User opens Profile, clicks "Link Telegram", gets a one-time code (valid 10 minutes) and a deep link `t.me/<bot>?start=<code>`. The bot receives `/start <code>`, stores `telegram_link(user_id, telegram_user_id, linked_at)`. Messages in the field group from unlinked Telegram users are stored but flagged and cannot produce suggestions until linked. Unlinking is immediate from the admin UI.
+
+## 6. Service accounts for jobs
+
+The worker runs handlers with a `system` actor per job family (`worker:billing`, `worker:efactura`, `worker:bank`, `worker:intake`) holding only the permissions it needs, declared in `worker/actors.ts`. When a user triggered the job, `onBehalfOf` is set and recorded in the audit log. External API clients (if 1C or others ever call `/api/v1`) get a `user` row with `is_service_account = true`, a hashed API key, no password, and explicit grants only.
+
+---
+
+## 7. Security controls
+
+| Area | Control |
+|---|---|
+| Transport | Caddy terminates TLS (Let's Encrypt), HTTP to HTTPS redirect, HSTS (`max-age=31536000; includeSubDomains`), TLS 1.2+ |
+| Headers | CSP with nonces (`default-src 'self'`; `img-src 'self' https://files.ops.lift.md data:`; `frame-ancestors 'none'`), `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` minimal (camera/microphone allowed for self only if PWA capture is used) |
+| CSRF | Server actions: Next.js Origin/Host check, `serverActions.allowedOrigins` set to the production host only. Better Auth: `trustedOrigins` pinned. Route handlers with cookie auth reject mutating requests whose `Origin` is not the app origin. `SameSite=Lax` cookies |
+| Input validation | Zod at every boundary (actions, route handlers, imports, webhooks, LLM output, bank files). Drizzle parameterized queries only; raw SQL via `sql` template tag, never string concatenation |
+| Output encoding | React escaping; PDF templates rendered server-side from escaped data; no `dangerouslySetInnerHTML` (lint rule) |
+| AuthN/AuthZ | Sections 1 to 3; deny by default; 403 problems never reveal whether a resource exists for unauthorized callers (404 for foreign ids) |
+| Rate limiting | Better Auth limiter for auth; app-level token bucket in `proxy.ts` (in-memory is acceptable with one app instance): 120 req/min per session, 20 req/min per IP for anonymous routes, webhook route 60 req/s |
+| Secrets | `.env` never committed; production secrets as Docker secrets files (`/run/secrets/*`, mode 0400) loaded by `platform/env.ts` with Zod validation at startup. Repository secret scanning (gitleaks in CI) |
+| Integration credentials | e-Factura API user password, Salt Edge/aggregator credentials, ElevenLabs and Anthropic keys stored in `platform.integration_credential`, encrypted with AES-256-GCM using a master key from a Docker secret (`key_version` enables rotation). Admin rotates them in the UI without redeploy (SFS has already force-rotated API accounts once) |
+| TPP / client certificates | If a direct Berlin Group connection is ever used, the QSealC/TPP private key and certificate are mounted as Docker secrets into the worker only, never stored in the database or object storage, never readable by the app container. Same for MSign client certificates (M8) |
+| File uploads | Size limits: XLSX/CSV 10 MB, PDF/images 20 MB via web; Telegram media up to 2 GB only via local bot-api server. MIME sniffed with magic bytes (`file-type`), extension allowlist, filenames never used as object keys. ClamAV scan from M5 (files stay `not_scanned` and non-downloadable until clean). XLSX parsed in the worker with row/column limits |
+| QR stickers | Token is an unguessable identifier, never a credential: every scan needs a session and passes `can()`. Revoked tokens show no elevator data. `/e/*` rate limited to 30 req/min per IP. Scans are logged in `servicing.qr_scan`; location is collected only with the user's consent *(guess: off by default)* |
+| Object storage | Buckets private; downloads via `/api/v1/files/{id}` which authorizes then redirects to a 5-minute presigned URL; `Content-Disposition: attachment` for non-image types. MinIO console not exposed publicly |
+| Encryption at rest | VPS disk encryption where the provider supports it (Hetzner volumes are not encrypted by default: use LUKS on the data volume); backups encrypted client-side by pgBackRest (`repo1-cipher-type=aes-256-cbc`) and `restic` for object storage before leaving the host |
+| Database roles | Four least-privilege roles, defined in [DATABASE.md](DATABASE.md) section 10. The app role cannot run DDL or change audit rows. Postgres listens only on the internal Docker network |
+| Audit | Section 8 |
+| Logging hygiene | pino redaction of `password`, `token`, `authorization`, `cookie`, IBAN tail-masked; Sentry `beforeSend` scrubs request bodies and PII; no transcripts or voice content in logs |
+| Dependencies | Renovate weekly, `pnpm audit` in CI, pinned base images with digest, `docker scout`/Trivy image scan in CI |
+| LLM and STT (M5) | Only transcript text and candidate elevator labels/addresses sent to the LLM; no client IDNO/IBAN/contacts. Output validated by Zod and never auto-applied (human confirmation). Prompt-injection risk from message content is contained because the LLM has no tools and its output is a suggestion. Providers' data-processing terms (no training on API data, retention) to be reviewed |
+| Data protection | Moldova's Law No. 195/2024 on personal data protection, aligned with the GDPR, is assumed to apply (**to be verified with a lawyer**, including its entry-into-force dates and registration duties with the national data protection authority). Measures: records of processing (staff, client contacts, Telegram media of staff), data minimization, role-based access, retention schedule, data subject request procedure (export + anonymize), DPAs with processors (hosting, Sentry, ElevenLabs, Anthropic, email), and a cross-border transfer assessment for non-Moldovan processors |
+| Data residency | Production in an EU data centre (Hetzner, Germany or Finland) with off-site backups in a second EU provider. Rationale: GDPR-aligned jurisdiction, good price/ops, static IP for SFS whitelisting if needed. Switch to a Moldovan data centre only if legal review of Law 195/2024 requires local storage or makes EU transfer burdensome; the Compose deployment is portable |
+| Backup and restore | RPO 5 minutes (WAL archiving with `archive_timeout = 60s` via pgBackRest to off-site S3), RTO 4 hours (scripted restore onto a fresh VPS). Nightly full + 6-hourly differential, 30-day retention, plus nightly `pg_dump` logical dump retained 90 days. Object storage mirrored nightly (restic) with 30 daily / 12 monthly snapshots. Quarterly restore drill into staging, documented |
+
+---
+
+## 8. Audit logging
+
+- **What is written:** every mutating service call writes one `audit.audit_log` row in the same transaction: actor (user, system job or Telegram), `on_behalf_of` for jobs a user triggered, action (permission-style verb), entity type and id, before/after diff, reason, request id, IP and user agent. Logins, failed logins, 2FA changes, permission changes and every export are audited too.
+- **Integrity:** the app role has `INSERT` and `SELECT` only on the audit table; nobody updates or deletes audit rows through the application.
+- **Who reads it:** `audit.read` (admin, management, accounting by default). Each entity page shows its own history; `/admin/audit` searches across entities.
+- **What is never in it:** passwords, tokens, full IBANs in diffs (tail-masked), voice or transcript content.
+- **Retention:** indefinite for financial entities; 3 years for login events *(to verify with the accountant and lawyer, OQ-10)*.
+- **Schema:** [DATABASE.md](DATABASE.md) section 6.
+
+## 9. Security checklist for every change
+
+- [ ] New mutation: permission added to `modules/<m>/permissions.ts`, `authorize` called first, audit row written, permission coverage test passes.
+- [ ] New endpoint: Zod input schema, problem+json errors, `Idempotency-Key` on POST, rate limit class chosen ([API.md](API.md)).
+- [ ] New file input: size limit, magic-byte check, private bucket, download through `/api/v1/files/{id}`.
+- [ ] New integration: credentials in `platform.integration_credential` or Docker secrets, never in env files committed to Git; adapter has a fake.
+- [ ] New personal data field: purpose noted in the records of processing, redacted in logs, included in data subject export and anonymization.
+- [ ] Run the `ecc:security-review` skill or the `ecc:security-reviewer` agent before merging anything that touches auth, money, files or integrations.

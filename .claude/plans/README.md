@@ -1,0 +1,9 @@
+# Plans
+
+One implementation plan per milestone (or large feature), produced with ECC `/plan` from the milestone in [docs/ROADMAP.md](../../docs/ROADMAP.md) and confirmed by Max before any code is written.
+
+- Name: `m<N>-<slug>.plan.md`, for example `m1-access-register-qr.plan.md`. Feature plans inside a milestone: `m2-billing-engine.plan.md`.
+- Each plan lists: scope and non-scope, steps in order, files and modules touched, the docs each step updates, risks, and how each ROADMAP acceptance criterion is verified (test name or manual staging check).
+- When a plan is confirmed, link it in the ROADMAP milestone and in [docs/PROGRESS.md](../../docs/PROGRESS.md). When it is done, mark it `Status: complete` at the top; do not delete it.
+
+No plans yet: documentation phase. M1 implementation waits for Max's approval.

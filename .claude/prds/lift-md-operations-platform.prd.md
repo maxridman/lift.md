@@ -71,6 +71,8 @@ Note: Max's own MVP answer was "all functions described, for every department". 
 | 8 | Extended accounting | Salary distribution, statements of works from sales contracts, corporate email integration, and optionally MSign | pending | — |
 
 ## Open Questions
+*Status of each question, its default and its owner is tracked in [docs/DECISIONS.md](../../docs/DECISIONS.md#open-decisions); milestone acceptance criteria are in [docs/ROADMAP.md](../../docs/ROADMAP.md).*
+
 - [ ] Elevator QR codes: who may scan (staff only, or also clients/building managers with a read-only view)? What should field staff be able to record from the scan (visits, idle periods, parts, photos/videos)? Is a record of who scanned when needed as proof of visit? Where is the sticker placed?
 - [ ] Is the billing loop (milestones 1–2) the right first release, or must project management ship at the same time because of the current project load?
 - [ ] Should the platform integrate with 1C for bookkeeping, and in which direction does data flow?
