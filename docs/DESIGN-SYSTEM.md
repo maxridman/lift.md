@@ -28,7 +28,7 @@ The lift.md identity ([ADR-035](DECISIONS.md#adr-035), replacing the blue accent
 2. Anything on yellow is **Lift Black**, never white (white on yellow is 1.6:1).
 3. Light theme: accent text, links, focus ring and the selected nav label are **black**; yellow is the primary button fill, the selected-item background and highlights.
 4. Dark theme: accent text, links, focus ring and the selected nav label are **yellow** on black and graphite surfaces.
-5. Links do not rely on colour alone (in light they are the same black as text): inline links are underlined. Checked checkboxes and radios carry a `primary` border or dot, and a checked switch has a black thumb, so the state stays above 3:1 against the surface.
+5. Links do not rely on colour alone (in light they are the same black as text): inline links are underlined. Any state shown by colour uses `primary` (black in light, yellow in dark), not the yellow fill alone, so it stays above 3:1 against the surface: checked checkboxes, radios and switches carry a `primary` border, dot or ring (the switch thumb turns black), the active tab bar, the unread dot and the selected calendar day's outline are `primary`.
 
 | Token | Light | Dark | Use |
 |---|---|---|---|

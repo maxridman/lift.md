@@ -59,7 +59,7 @@ export function Tabs<V extends string = string>({
             ) : null}
           </TabsPrimitive.Tab>
         ))}
-        <TabsPrimitive.Indicator className="absolute bottom-0 left-(--active-tab-left) h-0.5 w-(--active-tab-width) bg-primary-solid transition-all duration-(--duration-base)" />
+        <TabsPrimitive.Indicator className="absolute bottom-0 left-(--active-tab-left) h-0.5 w-(--active-tab-width) bg-primary transition-all duration-(--duration-base)" />
       </TabsPrimitive.List>
       {panels
         ? items.map((it) => (
