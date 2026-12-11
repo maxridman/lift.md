@@ -33,9 +33,11 @@
   --success-subtle: #f0fdf4;
   --warning: #b45309;
   --warning-subtle: #fffbeb;
-  --danger: #dc2626;
-  --danger-hover: #b91c1c;
+  --danger: #b91c1c; /* 6.0:1 on danger-subtle (WCAG AA for badge text) */
+  --danger-hover: #991b1b;
   --danger-subtle: #fef2f2;
+  --danger-solid: #dc2626; /* fill behind white text: 4.8:1 */
+  --danger-solid-hover: #b91c1c;
   --info: #0369a1;
   --info-subtle: #f0f9ff;
   --idle: #c2410c;
@@ -82,17 +84,20 @@
   --warning-subtle: color-mix(in srgb, #fbbf24 15%, transparent);
   --danger: #f87171;
   --danger-hover: #ef4444;
+  --danger-solid: #dc2626;
+  --danger-solid-hover: #b91c1c;
   --danger-subtle: color-mix(in srgb, #ef4444 15%, transparent);
   --info: #38bdf8;
   --info-subtle: color-mix(in srgb, #0ea5e9 15%, transparent);
   --idle: #fb923c;
   --idle-subtle: color-mix(in srgb, #fb923c 15%, transparent);
 
+  /* chart-1..5: categorical order, validated (CVD and contrast) for light and dark surfaces */
   --chart-1: var(--brand-400);
-  --chart-2: #2dd4bf;
-  --chart-3: #fbbf24;
-  --chart-4: #a78bfa;
-  --chart-5: #f472b6;
+  --chart-2: #0d9488;
+  --chart-3: #d97706;
+  --chart-4: #8b5cf6;
+  --chart-5: #db2777;
   --chart-grid: #1f2937;
 
   --elev-overlay: 0 8px 24px -6px rgb(0 0 0 / 0.5), 0 2px 6px -2px rgb(0 0 0 / 0.4);

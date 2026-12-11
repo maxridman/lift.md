@@ -18,15 +18,15 @@ import {
 import { Field, type FieldControlProps } from "../primitives/field";
 import { decodeMessage } from "./zod-messages";
 
-export function Form<T extends FieldValues>({
+export function Form<T extends FieldValues, TOut extends FieldValues = T>({
   form,
   onSubmit,
   children,
   className,
   id,
 }: {
-  form: UseFormReturn<T>;
-  onSubmit: SubmitHandler<T>;
+  form: UseFormReturn<T, unknown, TOut>;
+  onSubmit: SubmitHandler<TOut>;
   children: ReactNode;
   className?: string;
   id?: string;

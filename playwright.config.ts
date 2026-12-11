@@ -18,6 +18,10 @@ export default defineConfig({
     baseURL,
     trace: "off",
     timezoneId: "Europe/Chisinau",
+    // Local sandboxes may ship a different Chromium build than this Playwright expects.
+    launchOptions: process.env.PW_CHROMIUM_PATH
+      ? { executablePath: process.env.PW_CHROMIUM_PATH }
+      : {},
   },
   expect: {
     toHaveScreenshot: { maxDiffPixelRatio: 0.01, animations: "disabled" },

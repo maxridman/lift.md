@@ -30,6 +30,8 @@
   --color-warning-subtle: var(--warning-subtle);
   --color-danger: var(--danger);
   --color-danger-hover: var(--danger-hover);
+  --color-danger-solid: var(--danger-solid);
+  --color-danger-solid-hover: var(--danger-solid-hover);
   --color-danger-subtle: var(--danger-subtle);
   --color-info: var(--info);
   --color-info-subtle: var(--info-subtle);
@@ -175,4 +177,8 @@
 }
 @utility pb-safe {
   padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+/* Table scroll area: the sticky header sticks inside it, below the top bar. */
+@utility max-h-table {
+  max-height: calc(100dvh - var(--spacing-topbar) - 2rem);
 }

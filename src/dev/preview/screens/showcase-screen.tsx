@@ -1,0 +1,335 @@
+"use client";
+import { Bell, Plus, Trash2 } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { useState, type ReactNode } from "react";
+import {
+  Alert,
+  Avatar,
+  Badge,
+  Button,
+  Card,
+  Checkbox,
+  ConfirmDialog,
+  DateInput,
+  DateText,
+  Dialog,
+  Drawer,
+  EmptyState,
+  ErrorState,
+  Field,
+  IconButton,
+  Input,
+  KpiCard,
+  MoneyInput,
+  MoneyText,
+  PageHeader,
+  RadioGroup,
+  Select,
+  Skeleton,
+  Sparkline,
+  STATUS_MAP,
+  StatusBadge,
+  Switch,
+  Tabs,
+  Textarea,
+  Tooltip,
+  useToast,
+  type StatusDomain,
+} from "@/ui";
+import type { IsoDate } from "@/platform/dates";
+import { previewMarker } from "../marker";
+
+export { previewMarker };
+
+function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+  return (
+    <section aria-labelledby={id} className="flex flex-col gap-3">
+      <h2 id={id} className="text-section-title text-text">
+        {title}
+      </h2>
+      {children}
+    </section>
+  );
+}
+
+const SWATCHES = [
+  "bg-primary-solid",
+  "bg-emphasis",
+  "bg-surface",
+  "bg-surface-muted",
+  "bg-success",
+  "bg-warning",
+  "bg-danger",
+  "bg-info",
+  "bg-idle",
+  "bg-chart-1",
+  "bg-chart-2",
+  "bg-chart-3",
+  "bg-chart-4",
+  "bg-chart-5",
+];
+
+export function ShowcaseScreen() {
+  const t = useTranslations("preview.showcase");
+  const toast = useToast();
+  const [dialog, setDialog] = useState(false);
+  const [drawer, setDrawer] = useState(false);
+  const [confirm, setConfirm] = useState(false);
+  const [date, setDate] = useState<IsoDate | null>("2026-12-11" as IsoDate);
+  const [fee, setFee] = useState<bigint | null>(125000n);
+
+  return (
+    <>
+      <PageHeader title={t("title")} description={t("description")} />
+
+      <Section id="typo" title={t("typography")}>
+        <Card>
+          <div className="flex flex-col gap-3">
+            <p className="text-page-title text-text">Page title 26/32</p>
+            <p className="text-section-title text-text">Section title 18/26</p>
+            <p className="text-card-title text-text">Card title 15/22</p>
+            <p className="text-body text-text">
+              Body 14/20 — Asociația de Coproprietari „Botanica Nord” · Лифт в подъезде № 3
+            </p>
+            <p className="text-table text-text-muted">
+              Table 13/18 · <MoneyText bani={123456789n} /> · <DateText value="2026-12-11" />
+            </p>
+            <p className="text-secondary text-text-subtle">Secondary 12/16</p>
+            <p className="text-kpi text-text numeric">1 234 567,89</p>
+          </div>
+        </Card>
+      </Section>
+
+      <Section id="colours" title={t("colours")}>
+        <div className="grid grid-cols-4 gap-3 sm:grid-cols-7">
+          {SWATCHES.map((s) => (
+            <div key={s} className="flex flex-col gap-1">
+              <div className={`h-12 rounded-md border border-border ${s}`} />
+              <span className="truncate text-secondary text-text-muted">
+                {s.replace("bg-", "")}
+              </span>
+            </div>
+          ))}
+        </div>
+      </Section>
+
+      <Section id="buttons" title={t("buttons")}>
+        <Card>
+          <div className="flex flex-wrap items-center gap-3">
+            <Button iconLeft={<Plus />}>Primary</Button>
+            <Button variant="secondary">Secondary</Button>
+            <Button variant="ghost">Ghost</Button>
+            <Button variant="danger" iconLeft={<Trash2 />}>
+              Danger
+            </Button>
+            <Button variant="link">Link</Button>
+            <Button loading>Loading</Button>
+            <Button disabled>Disabled</Button>
+            <Button size="sm">Small</Button>
+            <Button size="lg">Large</Button>
+            <Tooltip content={t("tooltip")}>
+              <IconButton label={t("tooltip")} variant="secondary">
+                <Bell />
+              </IconButton>
+            </Tooltip>
+          </div>
+        </Card>
+      </Section>
+
+      <Section id="forms" title={t("formElements")}>
+        <Card>
+          <div className="grid gap-field md:grid-cols-2">
+            <Field label="Input" hint={t("hint")}>
+              <Input placeholder="bd. Dacia 47/2" />
+            </Field>
+            <Field label="Invalid" error={t("errorText")} required>
+              <Input defaultValue="12345" />
+            </Field>
+            <Field label="Select">
+              {(p) => (
+                <Select
+                  {...p}
+                  placeholder={t("choose")}
+                  options={[
+                    { value: "a", label: "Chișinău" },
+                    { value: "b", label: "Bălți" },
+                  ]}
+                />
+              )}
+            </Field>
+            <Field label="DateInput">
+              {(p) => <DateInput {...p} value={date} onChange={setDate} />}
+            </Field>
+            <Field label="MoneyInput" hint={fee === null ? "—" : `${fee.toString()} bani`}>
+              {(p) => <MoneyInput {...p} value={fee} onChange={setFee} />}
+            </Field>
+            <Field label="Disabled">
+              <Input disabled defaultValue="LS-214/2026" />
+            </Field>
+            <Field label="Textarea" className="md:col-span-2">
+              <Textarea placeholder="…" />
+            </Field>
+            <div className="flex flex-col gap-3">
+              <Checkbox label="Checkbox" description={t("hint")} defaultChecked />
+              <Switch label="Switch" defaultChecked />
+            </div>
+            <RadioGroup
+              aria-label="Radio"
+              defaultValue="a"
+              options={[
+                { value: "a", label: "Lunar" },
+                { value: "b", label: "Trimestrial" },
+              ]}
+            />
+          </div>
+        </Card>
+      </Section>
+
+      <Section id="status" title={t("status")}>
+        <Card>
+          <div className="flex flex-col gap-3">
+            {(Object.keys(STATUS_MAP) as StatusDomain[]).map((d) => (
+              <div key={d} className="flex flex-wrap items-center gap-2">
+                <span className="w-36 text-secondary text-text-muted">{d}</span>
+                {Object.keys(STATUS_MAP[d]).map((s) => (
+                  <StatusBadge key={s} domain={d} status={s as never} />
+                ))}
+              </div>
+            ))}
+            <div className="flex flex-wrap gap-2">
+              <Badge>neutral</Badge>
+              <Badge tone="primary" size="md">
+                primary md
+              </Badge>
+              <Avatar name="Maria Rusu" />
+              <Avatar name="Олег Кузнецов" size="lg" />
+            </div>
+          </div>
+        </Card>
+      </Section>
+
+      <Section id="feedback" title={t("feedback")}>
+        <div className="grid gap-3 md:grid-cols-2">
+          <Alert tone="info" title="Info">
+            {t("alertBody")}
+          </Alert>
+          <Alert tone="success" title="Success" />
+          <Alert tone="warning" title="Warning">
+            {t("alertBody")}
+          </Alert>
+          <Alert
+            tone="danger"
+            title="Danger"
+            action={
+              <Button size="sm" variant="secondary">
+                {t("retry")}
+              </Button>
+            }
+          />
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {(["info", "success", "warning", "danger"] as const).map((tone) => (
+            <Button
+              key={tone}
+              variant="secondary"
+              size="sm"
+              onClick={() =>
+                toast.add({ tone, title: `Toast ${tone}`, description: t("alertBody") })
+              }
+            >
+              Toast {tone}
+            </Button>
+          ))}
+        </div>
+      </Section>
+
+      <Section id="overlays" title={t("overlays")}>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="secondary" onClick={() => setDialog(true)}>
+            Dialog
+          </Button>
+          <Button variant="secondary" onClick={() => setDrawer(true)}>
+            Drawer
+          </Button>
+          <Button variant="danger" onClick={() => setConfirm(true)}>
+            ConfirmDialog
+          </Button>
+        </div>
+        <Dialog
+          open={dialog}
+          onOpenChange={setDialog}
+          title="Dialog"
+          description={t("alertBody")}
+          footer={<Button onClick={() => setDialog(false)}>OK</Button>}
+        >
+          <p>{t("alertBody")}</p>
+        </Dialog>
+        <Drawer
+          open={drawer}
+          onOpenChange={setDrawer}
+          title="Drawer"
+          footer={<Button onClick={() => setDrawer(false)}>OK</Button>}
+        >
+          <Skeleton rows={6} />
+        </Drawer>
+        <ConfirmDialog
+          open={confirm}
+          onOpenChange={setConfirm}
+          title={t("confirmTitle")}
+          description={t("confirmBody")}
+          confirmLabel={t("confirmAction")}
+          tone="danger"
+          requireReason
+          onConfirm={() => undefined}
+        />
+      </Section>
+
+      <Section id="cards" title={t("cards")}>
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <KpiCard
+            label="KPI"
+            value={<MoneyText bani={5234500n} />}
+            delta={{ text: "+2,1 %", direction: "up", good: true }}
+            hint="vs. Oct"
+          />
+          <KpiCard label="KPI" value="14" delta={{ text: "+3", direction: "up", good: false }} />
+          <Card title="Sparkline">
+            <Sparkline label="trend" values={[3, 5, 4, 7, 6, 9, 8, 11]} />
+          </Card>
+          <Card title={t("loading")}>
+            <Skeleton rows={3} />
+          </Card>
+        </div>
+      </Section>
+
+      <Section id="states" title={t("states")}>
+        <div className="grid gap-4 md:grid-cols-2">
+          <Card>
+            <EmptyState
+              title={t("emptyTitle")}
+              description={t("emptyBody")}
+              action={<Button size="sm">{t("emptyAction")}</Button>}
+            />
+          </Card>
+          <Card>
+            <ErrorState
+              code="register.client_not_found"
+              requestId="req-7f3a2c"
+              onRetry={() => undefined}
+            />
+          </Card>
+        </div>
+      </Section>
+
+      <Section id="tabs" title="Tabs">
+        <Tabs
+          items={[
+            { value: "a", label: "Detalii", content: <Card>A</Card> },
+            { value: "b", label: "Istoric", count: 12, content: <Card>B</Card> },
+            { value: "c", label: "Fișiere", disabled: true },
+          ]}
+        />
+      </Section>
+    </>
+  );
+}

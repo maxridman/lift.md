@@ -6,12 +6,12 @@
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { BrandLogo } from "../brand";
+import { BrandLogo, brand } from "../brand";
 import { Link, usePathname } from "@/i18n/navigation";
 import { cn } from "../lib/cn";
 import { IconButton } from "../primitives/button";
 import { Tooltip } from "../primitives/tooltip";
-import { isActiveHref, type NavGroup } from "./nav/nav";
+import { activeNavHref, type NavGroup } from "./nav/nav";
 
 interface SidebarNavProps {
   groups: readonly NavGroup[];
@@ -31,6 +31,10 @@ function NavList({
   onNavigate?: () => void;
 }) {
   const pathname = usePathname();
+  const current = activeNavHref(
+    groups.flatMap((g) => g.items.map((i) => i.href)),
+    pathname,
+  );
   return (
     <div className="flex flex-col gap-5">
       {groups.map((group) => (
@@ -44,7 +48,7 @@ function NavList({
           )}
           <ul className="flex flex-col gap-0.5">
             {group.items.map((item) => {
-              const active = isActiveHref(item.href, pathname);
+              const active = item.href === current;
               const Glyph = item.icon;
               const link = (
                 <Link
@@ -113,7 +117,7 @@ export function SidebarNav({
             collapsed ? "justify-center" : "justify-between",
           )}
         >
-          <Link href="/" aria-label={t("home")} className="rounded-md">
+          <Link href="/" aria-label={`${brand.appName}, ${t("home")}`} className="rounded-md">
             <BrandLogo variant={collapsed ? "mark" : "full"} />
           </Link>
         </div>

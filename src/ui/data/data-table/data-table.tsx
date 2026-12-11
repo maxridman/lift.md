@@ -48,6 +48,8 @@ export interface DataTableColumn<T> {
   defaultHidden?: boolean;
   /** Role in card mode (< md). Default "meta". */
   card?: "title" | "subtitle" | "meta" | "badge" | "hidden";
+  /** Keep the cell on one line (identifiers, dates, periods). End-aligned cells never wrap. */
+  nowrap?: boolean;
   className?: string;
 }
 
@@ -304,9 +306,9 @@ export function DataTable<T extends RowData>({
 
       {body ?? (
         <>
-          <div className="overflow-x-auto max-md:hidden">
+          <div className="max-h-table overflow-auto max-md:hidden">
             <table aria-label={label} className="w-full border-collapse text-table">
-              <thead className="sticky top-topbar z-10 bg-surface-muted shadow-sticky">
+              <thead className="sticky top-0 z-10 bg-surface-muted shadow-sticky">
                 {table.getHeaderGroups().map((hg) => (
                   <tr key={hg.id}>
                     {hg.headers.map((h) => {
@@ -366,6 +368,7 @@ export function DataTable<T extends RowData>({
                           className={cn(
                             "px-3 py-1 text-text first:ps-4 last:pe-4",
                             col?.align === "end" && "text-end numeric",
+                            (col?.nowrap || col?.align === "end") && "whitespace-nowrap",
                             col?.className,
                           )}
                         >

@@ -33,7 +33,7 @@ export function FieldLayout({
           </Link>
         ) : null}
         <div className="flex min-w-0 flex-col">
-          <p className="truncate text-card-title text-text">{title}</p>
+          <h1 className="truncate text-card-title text-text">{title}</h1>
           {subtitle ? <p className="truncate text-secondary text-text-muted">{subtitle}</p> : null}
         </div>
       </header>

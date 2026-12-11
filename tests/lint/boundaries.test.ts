@@ -41,6 +41,30 @@ describe("layer boundaries (FRONTEND-ARCHITECTURE section 1)", () => {
     expect(ids).not.toContain("boundaries/dependencies");
   });
 
+  it("lets a page import the UI kit through its index", async () => {
+    const ids = await ruleIds(
+      "src/app/[locale]/fixture/page.tsx",
+      `import { Button } from "@/ui";\nexport const x = Button;\n`,
+    );
+    expect(ids).not.toContain("boundaries/dependencies");
+  });
+
+  it("stops a page from deep-importing UI internals", async () => {
+    const ids = await ruleIds(
+      "src/app/[locale]/fixture/page.tsx",
+      `import { Button } from "@/ui/primitives/button";\nexport const x = Button;\n`,
+    );
+    expect(ids).toContain("boundaries/dependencies");
+  });
+
+  it("stops dev preview code from deep-importing UI internals", async () => {
+    const ids = await ruleIds(
+      "src/dev/preview/fixture.tsx",
+      `import { Button } from "@/ui/primitives/button";\nexport const x = Button;\n`,
+    );
+    expect(ids).toContain("boundaries/dependencies");
+  });
+
   it("lets the theme layer use the class helper", async () => {
     const ids = await ruleIds(
       "src/ui/brand/fixture.tsx",

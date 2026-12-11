@@ -1,0 +1,84 @@
+/*
+ * Public surface of the UI kit. App, module and dev code import from "@/ui"
+ * only (lint-enforced); registry and statuses in docs/UI-COMPONENTS.md.
+ */
+export { cn } from "./lib/cn";
+export { BrandLogo, brand } from "./brand";
+
+// Primitives (TailAdmin-based)
+export { Alert, type AlertTone } from "./primitives/alert";
+export { Avatar } from "./primitives/avatar";
+export { Badge, type BadgeTone } from "./primitives/badge";
+export { Button, IconButton, buttonVariants, type ButtonProps } from "./primitives/button";
+export { Card } from "./primitives/card";
+export { Checkbox, Switch } from "./primitives/checkbox";
+export { Dialog, DialogClose, Drawer } from "./primitives/dialog";
+export {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "./primitives/dropdown-menu";
+export { Field, Label, type FieldControlProps } from "./primitives/field";
+export { Icon } from "./primitives/icon";
+export { Input, Textarea } from "./primitives/input";
+export { Popover, PopoverClose, PopoverContent, PopoverTrigger } from "./primitives/popover";
+export { RadioGroup, type RadioOption } from "./primitives/radio-group";
+export { Select, type SelectOption } from "./primitives/select";
+export { Separator } from "./primitives/separator";
+export { Skeleton } from "./primitives/skeleton";
+export { Spinner } from "./primitives/spinner";
+export { Tabs, type TabItem } from "./primitives/tabs";
+export { ToastProvider, useToast, type ToastTone } from "./primitives/toast";
+export { Tooltip, TooltipProvider } from "./primitives/tooltip";
+
+// Layout
+export { AppShell, type AppShellProps } from "./layout/app-shell";
+export { Breadcrumbs, type BreadcrumbItem } from "./layout/breadcrumbs";
+export { FieldLayout } from "./layout/field-layout";
+export { type SearchResult } from "./layout/global-search";
+export { MobileNav } from "./layout/mobile-nav";
+export { filterNav, flattenNav, isActiveHref, type NavGroup, type NavItem } from "./layout/nav/nav";
+export { type NotificationItem } from "./layout/notification-bell";
+export { PageHeader } from "./layout/page-header";
+export { ShellProvider, useDensity, usePermissions, useShell } from "./layout/shell-context";
+export { type ShellUser } from "./layout/user-menu";
+
+// Data display
+export { DataTable, type BulkAction, type DataTableColumn } from "./data/data-table/data-table";
+export * from "./data/data-table/state/table-state";
+export { useTableUrlState } from "./data/data-table/use-table-url-state";
+export { DateText } from "./data/date-text";
+export { DescriptionList, type DescriptionItem } from "./data/description-list";
+export { FilterBar, type FilterDef } from "./data/filter-bar";
+export { KpiCard } from "./data/kpi-card";
+export { MoneyText } from "./data/money-text";
+export { Pagination } from "./data/pagination";
+export { EmptyState, ErrorState } from "./data/states";
+export { StatusBadge } from "./data/status-badge";
+export { FinancialSummary, type FinancialRow } from "./data/financial-summary";
+export { Timeline, type TimelineItem } from "./data/timeline";
+export { STATUS_MAP, type StatusDomain, type StatusOf } from "./data/status-map";
+
+// Forms
+export { ConfirmDialog } from "./forms/confirm-dialog";
+export { DateInput } from "./forms/date-input";
+export { DateRangePicker, isValidRange, type DateRange } from "./forms/date-range-picker";
+export { Form, FormField, useFieldError } from "./forms/form";
+export { MoneyInput } from "./forms/money-input";
+export { SearchableSelect, type SearchableOption } from "./forms/searchable-select";
+export { UnsavedChangesGuard } from "./forms/unsaved-changes-guard";
+export { zodErrorMap } from "./forms/zod-messages";
+
+// Patterns
+export { PermissionGate } from "./patterns/permission-gate";
+
+// Charts
+export { BarChart, ChartLegend, DonutChart, LineChart, Sparkline } from "./charts/chart";
+export type { ChartDatum, ChartFormat, ChartSeries } from "./charts/types";

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { PermissionCode } from "@/platform/actor";
 
-import { filterNav, flattenNav, isActiveHref, type NavGroup } from "./nav";
+import { activeNavHref, filterNav, flattenNav, isActiveHref, type NavGroup } from "./nav";
 
 const Icon = () => null;
 
@@ -71,5 +71,17 @@ describe("isActiveHref", () => {
     expect(isActiveHref("/", "/clients")).toBe(false);
     expect(isActiveHref("/clients", "/clients/42")).toBe(true);
     expect(isActiveHref("/clients", "/clientsx")).toBe(false);
+  });
+});
+
+describe("activeNavHref", () => {
+  it("picks the most specific matching href so a parent section does not stay highlighted", () => {
+    const hrefs = ["/ui-preview", "/ui-preview/screens/forms", "/ui-preview/screens/clients"];
+    expect(activeNavHref(hrefs, "/ui-preview/screens/forms")).toBe("/ui-preview/screens/forms");
+    expect(activeNavHref(hrefs, "/ui-preview/screens/clients/7")).toBe(
+      "/ui-preview/screens/clients",
+    );
+    expect(activeNavHref(hrefs, "/ui-preview")).toBe("/ui-preview");
+    expect(activeNavHref(hrefs, "/other")).toBeUndefined();
   });
 });

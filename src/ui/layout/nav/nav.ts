@@ -41,3 +41,13 @@ export function isActiveHref(href: string, pathname: string): boolean {
   if (href === "/") return pathname === "/";
   return pathname === href || pathname.startsWith(`${href}/`);
 }
+
+/** The most specific href that matches the pathname, so only one item is highlighted. */
+export function activeNavHref(hrefs: readonly string[], pathname: string): string | undefined {
+  let best: string | undefined;
+  for (const href of hrefs) {
+    if (isActiveHref(href, pathname) && (best === undefined || href.length > best.length))
+      best = href;
+  }
+  return best;
+}

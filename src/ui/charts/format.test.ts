@@ -1,0 +1,24 @@
+import { describe, expect, it } from "vitest";
+import { formatAxis, formatValue, seriesColor } from "./format";
+
+describe("chart formatting", () => {
+  it("formats tooltip values by kind", () => {
+    expect(formatValue(123456, "money")).toBe("1 234,56 lei");
+    expect(formatValue(2000, "percent")).toBe("20 %");
+    expect(formatValue(1500)).toBe("1 500");
+  });
+
+  it("shortens axis ticks", () => {
+    expect(formatAxis(12_500_000, "money")).toBe("125 k");
+    expect(formatAxis(250_000_000, "money")).toBe("2,5 M");
+    expect(formatAxis(100_000_000, "money")).toBe("1 M");
+    expect(formatAxis(950, "number")).toBe("950");
+    expect(formatAxis(2500, "percent")).toBe("25 %");
+  });
+
+  it("assigns colours in fixed order and refuses a sixth series", () => {
+    expect(seriesColor(0)).toBe("var(--chart-1)");
+    expect(seriesColor(4)).toBe("var(--chart-5)");
+    expect(() => seriesColor(5)).toThrow(/at most 5/);
+  });
+});

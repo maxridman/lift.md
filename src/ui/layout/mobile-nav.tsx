@@ -1,11 +1,15 @@
 "use client";
 import { Link, usePathname } from "@/i18n/navigation";
 import { cn } from "../lib/cn";
-import { isActiveHref, type NavItem } from "./nav/nav";
+import { activeNavHref, type NavItem } from "./nav/nav";
 
 /** Bottom navigation for field layouts (phones). At most 5 destinations. */
 export function MobileNav({ items, label }: { items: readonly NavItem[]; label: string }) {
   const pathname = usePathname();
+  const current = activeNavHref(
+    items.slice(0, 5).map((i) => i.href),
+    pathname,
+  );
   return (
     <nav
       aria-label={label}
@@ -13,7 +17,7 @@ export function MobileNav({ items, label }: { items: readonly NavItem[]; label: 
     >
       <ul className="flex">
         {items.slice(0, 5).map((item) => {
-          const active = isActiveHref(item.href, pathname);
+          const active = item.href === current;
           const Glyph = item.icon;
           return (
             <li key={item.id} className="flex-1">

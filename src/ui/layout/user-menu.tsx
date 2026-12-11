@@ -41,15 +41,16 @@ export function UserMenu({ user, onSignOut }: { user: ShellUser; onSignOut?: () 
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger
-        aria-label={t("open", { name: user.name })}
-        className="flex h-control-md items-center gap-2 rounded-md px-1.5 hover:bg-surface-hover data-popup-open:bg-surface-hover max-md:h-touch"
-      >
-        <Avatar name={user.name} size="md" />
-        <span className="hidden min-w-0 flex-col items-start text-start lg:flex">
+      <DropdownMenuTrigger className="flex h-control-md items-center gap-2 rounded-md px-1.5 hover:bg-surface-hover data-popup-open:bg-surface-hover max-md:h-touch">
+        <span aria-hidden="true">
+          <Avatar name={user.name} size="md" />
+        </span>
+        {/* The accessible name comes from this text, so it matches what sighted users see. */}
+        <span className="sr-only min-w-0 flex-col items-start text-start lg:not-sr-only lg:flex">
           <span className="max-w-40 truncate text-label text-text">{user.name}</span>
           <span className="max-w-40 truncate text-secondary text-text-muted">{user.roleLabel}</span>
         </span>
+        <span className="sr-only">, {t("open")}</span>
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-64">
         <div className="flex flex-col px-2 py-2">
@@ -95,7 +96,14 @@ export function UserMenu({ user, onSignOut }: { user: ShellUser; onSignOut?: () 
             value={locale}
             onValueChange={(v) =>
               startTransition(() =>
-                router.replace(pathname, { locale: v as Locale, scroll: false }),
+                // Keep the query (table sort, filters, tab) so the same view reopens.
+                router.replace(
+                  {
+                    pathname,
+                    query: Object.fromEntries(new URLSearchParams(window.location.search)),
+                  },
+                  { locale: v as Locale, scroll: false },
+                ),
               )
             }
           >
