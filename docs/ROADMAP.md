@@ -108,7 +108,7 @@ flowchart LR
 
 **Outcome (PRD):** every staff member logs in with their own role and permissions; all clients, buildings (residential/commercial) and elevators are in one place; every serviced elevator has a QR sticker that opens its page.
 
-**Plan:** drafted before M0 existed (`/mnt/project-files/plans/milestone-1-plan.md`); it is rebased onto M0 (its scaffold, CI and UI-base phases move to M0) and committed as `.claude/plans/m1-access-register-qr.plan.md` before Max approves it.
+**Plan:** [m1-access-register-qr.plan.md](../.claude/plans/m1-access-register-qr.plan.md), rebased onto M0 on 2026-12-11 (12 phases); awaiting Max's confirmation.
 
 **Scope:**
 - *Platform (on top of M0):* minio, gotenberg and mailpit in Compose; module schemas, DB roles; `platform/` kernel (db/tx, uuid v7, clock, actor + real `can`/`authorize` replacing the M0 stub, `runAction`, problem+json, logger with redaction, AES-GCM, outbox, processed events, idempotency, rate limiting, CSP); the `worker` service with pg-boss and the outbox relay; the database `PrefsStore` and saved views ([FRONTEND-ARCHITECTURE.md](FRONTEND-ARCHITECTURE.md#7-user-preferences)); global search over real records.

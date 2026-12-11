@@ -1,6 +1,6 @@
 # Plan: Foundation and UI approval (revised first milestone)
 
-*Status: APPROVED by Max on 2026-12-11. Date: 2026-12-11.*
+*Status: complete (approved by Max on 2026-12-11; screens approved in writing on 2026-12-11). Date: 2026-12-11.*
 
 This plan covers phases 1–3 of Max's final instructions: project foundation, UI foundation and visual approval. The earlier plan for access, register and QR (`/mnt/project-files/plans/milestone-1-plan.md`, to be committed as `m1-access-register-qr.plan.md`) becomes M1. Milestone name, ADRs and open questions: [ADR-027](../../docs/DECISIONS.md#adr-027) and [ROADMAP.md](../../docs/ROADMAP.md#m0-foundation-and-ui). Business modules start only after Max signs off the UI.
 
