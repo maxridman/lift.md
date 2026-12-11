@@ -63,6 +63,17 @@ All of these are already named in ARCHITECTURE section 2. I checked their versio
 
 Docker images are pinned by version tag. MinIO is pinned to one release, because its licence terms have changed (OQ-13).
 
+## Local demo on Max's computer (added 2026-12-11)
+
+Max will test the MVP on his own Windows PC first; nothing is hosted (ADR-028).
+
+- **One command** (`docker compose --profile demo up` from PowerShell, Docker Desktop with WSL 2) starts the app, worker, Postgres, MinIO, Mailpit (catches every email, inbox at `localhost:8025`) and Gotenberg; the app is at `localhost:3000`. Images build locally from the repo; no registry account is needed.
+- **Demo seed and first admin**: `pnpm db:seed` equivalent inside the container, plus a reset command that wipes and reseeds. Real data imported by Max stays on his machine.
+- **Start guide** `docs/LOCAL-DEMO.md` for Windows (install, start, stop, reset, update, where emails appear), with screenshots.
+- **Phone scanning over Wi-Fi**: a local Caddy with its own certificate authority serves `https://<pc-name>.local` so secure cookies work on the phone; the guide explains trusting the certificate once on the phone.
+- **Demo checkpoints** after phases 6 (login, 2FA, users), 9 (register), 10 (import of Max's real Excel) and 11 (print and scan stickers). Each ends with a "ready to try" note listing what to check.
+- Built in phase 1 (Compose profile), extended in phases 5, 10 and 11, documented in phase 12. DEPLOYMENT.md owns the details.
+
 ## Phases
 
 Each phase is test-first: the tests in the "Tests first" column are written before the code. Each phase ends green on lint, types and its tests, and is committed and pushed on its own. The work goes on a new branch made from `claude/project-thread-uvz78f`, with one PR to the M0 branch per two or three phases, so you can review as it goes.
