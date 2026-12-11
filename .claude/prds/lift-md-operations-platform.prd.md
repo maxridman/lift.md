@@ -45,7 +45,7 @@ We'll know we're right when **monthly statements of works for all serviced eleva
 - Accounting generates the monthly statements of works from that data, with idle-period adjustments and the correct VAT treatment applied, ready to be turned into e-invoices in fisc.md.
 - Accounting marks invoices as paid, unpaid or overdue.
 
-Note: Max's own MVP answer was "all functions described, for every department". This PRD treats that as the full product and proposes the billing loop as the first testable slice, because it has the clearest evidence (3 days and 214 documents a month). **This sequencing needs Max's confirmation.**
+Note: Max's own MVP answer was "all functions described, for every department". This PRD treats that as the full product and proposes the billing loop as the first testable slice, because it has the clearest evidence (3 days and 214 documents a month). **Max confirmed this sequencing on 2026-12-11.**
 
 **Out of scope**
 - Creating e-invoices inside the platform — they continue to be created in fisc.md.
@@ -70,7 +70,7 @@ Note: Max's own MVP answer was "all functions described, for every department". 
 | 8 | Extended accounting | Salary distribution, statements of works from sales contracts, corporate email integration, and optionally MSign | pending | — |
 
 ## Open Questions
-- [ ] Is the billing loop (milestones 1–2) the right first release, or must project management ship at the same time because of the current project load?
+- [x] Is the billing loop (milestones 1–2) the right first release? Yes, confirmed by Max on 2026-12-11.
 - [ ] Should the platform integrate with 1C for bookkeeping, and in which direction does data flow?
 - [ ] Does FinComBank offer an API that lift.md can access, and under what agreement?
 - [ ] Can fisc.md accept data exported from the platform (file import or API), or do accountants keep re-entering invoices by hand? This decides how much of the 3 days the MVP can actually save.
