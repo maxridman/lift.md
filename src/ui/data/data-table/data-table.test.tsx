@@ -1,0 +1,206 @@
+import { act, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { useState } from "react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { renderWithIntl } from "../../../../tests/utils/render";
+import { ShellProvider } from "../../layout/shell-context";
+import { FilterBar } from "../filter-bar";
+import { DataTable, type DataTableColumn } from "./data-table";
+import { defineTableState, parseTableState, type TableState } from "./state/table-state";
+
+type Row = { id: string; name: string; city: string; fee: number };
+const rows: Row[] = [
+  { id: "1", name: "Apă Termo SRL", city: "Chișinău", fee: 1200 },
+  { id: "2", name: "Bloc Nord ASC", city: "Bălți", fee: 800 },
+];
+const columns: DataTableColumn<Row>[] = [
+  {
+    id: "name",
+    header: "Name",
+    cell: (r) => r.name,
+    sortable: true,
+    card: "title",
+    hideable: false,
+  },
+  { id: "city", header: "City", cell: (r) => r.city, card: "subtitle" },
+  { id: "fee", header: "Fee", cell: (r) => String(r.fee), sortable: true, align: "end" },
+];
+const def = defineTableState({
+  sortable: ["name", "fee"],
+  defaultSort: [{ id: "name", desc: false }],
+  filters: { city: "multi" },
+  pageSizes: [25],
+  defaultPageSize: 25,
+});
+
+function Harness({
+  status = "ready",
+  onState,
+  items = rows,
+  permissions = ["register.client.write"],
+}: {
+  status?: "ready" | "loading" | "error";
+  onState?: (s: TableState) => void;
+  items?: Row[];
+  permissions?: string[];
+}) {
+  const [state, setState] = useState(parseTableState(new URLSearchParams(), def));
+  const change = (s: TableState) => {
+    setState(s);
+    onState?.(s);
+  };
+  return (
+    <ShellProvider
+      initialPrefs={{ v: 1, sidebarCollapsed: false, density: "compact" }}
+      permissions={permissions}
+    >
+      <DataTable
+        tableId="test"
+        label="Clients"
+        columns={columns}
+        page={{ items, nextCursor: "next-1" }}
+        getRowId={(r) => r.id}
+        state={state}
+        onStateChange={change}
+        status={status}
+        onRetry={() => onState?.(state)}
+        rowHref={(r) => `/clients/${r.id}`}
+        bulkActions={[
+          { id: "export", label: "Export", onRun: vi.fn() },
+          {
+            id: "archive",
+            label: "Archive",
+            permission: "register.client.write",
+            tone: "danger",
+            onRun: vi.fn(),
+          },
+          { id: "secret", label: "Secret", permission: "admin.only", onRun: vi.fn() },
+        ]}
+        toolbar={
+          <FilterBar
+            state={state}
+            onStateChange={change}
+            searchPlaceholder="Search clients"
+            filters={[
+              {
+                id: "city",
+                label: "City",
+                kind: "multi",
+                options: [
+                  { value: "chisinau", label: "Chișinău" },
+                  { value: "balti", label: "Bălți" },
+                ],
+              },
+            ]}
+          />
+        }
+      />
+    </ShellProvider>
+  );
+}
+
+describe("DataTable", () => {
+  beforeEach(() => window.localStorage.clear());
+
+  it("renders an accessible table with links and aria-sort", () => {
+    renderWithIntl(<Harness />);
+    const table = screen.getByRole("table", { name: "Clients" });
+    expect(within(table).getByRole("link", { name: "Apă Termo SRL" })).toHaveAttribute(
+      "href",
+      "/clients/1",
+    );
+    expect(within(table).getByRole("columnheader", { name: /Name/ })).toHaveAttribute(
+      "aria-sort",
+      "ascending",
+    );
+    expect(within(table).getByRole("columnheader", { name: /Fee/ })).toHaveAttribute(
+      "aria-sort",
+      "none",
+    );
+  });
+
+  it("cycles sorting and resets the cursor; shift-click adds a column", async () => {
+    const onState = vi.fn();
+    renderWithIntl(<Harness onState={onState} />);
+    await userEvent.click(screen.getByRole("button", { name: /Fee/ }));
+    expect(onState).toHaveBeenLastCalledWith(
+      expect.objectContaining({ sort: [{ id: "fee", desc: false }], cursor: null }),
+    );
+    const user = userEvent.setup();
+    await user.keyboard("{Shift>}");
+    await user.click(screen.getByRole("button", { name: /Name/ }));
+    await user.keyboard("{/Shift}");
+    expect(onState).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        sort: [
+          { id: "fee", desc: false },
+          { id: "name", desc: false },
+        ],
+      }),
+    );
+  });
+
+  it("pages forward with the cursor", async () => {
+    const onState = vi.fn();
+    renderWithIntl(<Harness onState={onState} />);
+    expect(screen.getByRole("button", { name: "First page" })).toBeDisabled();
+    await userEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(onState).toHaveBeenLastCalledWith(expect.objectContaining({ cursor: "next-1" }));
+  });
+
+  it("selects rows and shows only permitted bulk actions", async () => {
+    renderWithIntl(<Harness />);
+    await userEvent.click(screen.getByRole("checkbox", { name: "Select all rows" }));
+    const bar = screen.getByRole("region", { name: "Actions for selected rows" });
+    expect(bar).toHaveTextContent("2 selected");
+    expect(within(bar).getByRole("button", { name: "Archive" })).toBeInTheDocument();
+    expect(within(bar).queryByRole("button", { name: "Secret" })).not.toBeInTheDocument();
+    await userEvent.click(within(bar).getByRole("button", { name: "Clear selection" }));
+    expect(
+      screen.queryByRole("region", { name: "Actions for selected rows" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("hides a column and remembers it in localStorage", async () => {
+    renderWithIntl(<Harness />);
+    await userEvent.click(screen.getByRole("button", { name: "Columns" }));
+    await userEvent.click(await screen.findByRole("menuitemcheckbox", { name: "City" }));
+    expect(
+      within(screen.getByRole("table")).queryByRole("columnheader", { name: "City" }),
+    ).not.toBeInTheDocument();
+    expect(window.localStorage.getItem("table:test:v1")).toContain('"hiddenColumns":["city"]');
+  });
+
+  it("shows loading, error and empty states", () => {
+    const { rerender } = renderWithIntl(<Harness status="loading" />);
+    expect(screen.getByText("Loading…")).toBeInTheDocument();
+    rerender(<Harness status="error" />);
+    expect(screen.getByRole("alert")).toHaveTextContent("Something went wrong");
+    rerender(<Harness items={[]} />);
+    expect(screen.getByText("Nothing to show")).toBeInTheDocument();
+  });
+});
+
+describe("FilterBar", () => {
+  it("debounces search into state and shows removable chips", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const onState = vi.fn();
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    renderWithIntl(<Harness onState={onState} />);
+    await user.type(screen.getByRole("searchbox", { name: "Search clients" }), "apa");
+    expect(onState).not.toHaveBeenCalled();
+    await act(() => vi.advanceTimersByTimeAsync(350));
+    expect(onState).toHaveBeenLastCalledWith(expect.objectContaining({ q: "apa", cursor: null }));
+
+    await user.click(screen.getAllByRole("button", { name: "City" })[0]!);
+    await user.click(await screen.findByRole("checkbox", { name: "Bălți" }));
+    expect(onState).toHaveBeenLastCalledWith(
+      expect.objectContaining({ filters: { city: ["balti"] } }),
+    );
+    const chips = screen.getByRole("list", { name: "Active filters" });
+    expect(chips).toHaveTextContent("City:Bălți");
+    await user.click(within(chips).getByRole("button", { name: "Remove filter City" }));
+    expect(onState).toHaveBeenLastCalledWith(expect.objectContaining({ filters: {} }));
+    vi.useRealTimers();
+  });
+});

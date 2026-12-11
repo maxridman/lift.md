@@ -25,7 +25,31 @@
     "reason": "Motiv",
     "reasonHint": "Cel puțin {min} caractere; se păstrează în jurnalul de audit.",
     "reasonTooShort": "Scrieți un motiv de cel puțin {min} caractere.",
-    "unsavedChanges": "Aveți modificări nesalvate. Părăsiți pagina?"
+    "unsavedChanges": "Aveți modificări nesalvate. Părăsiți pagina?",
+    "table": {
+      "columns": "Coloane",
+      "visibleColumns": "Coloane afișate",
+      "selectAll": "Selectează toate rândurile",
+      "selectRow": "Selectează rândul",
+      "bulkActions": "Acțiuni pentru rândurile selectate",
+      "selected": "{count, plural, one {# selectat} few {# selectate} other {# selectate}}",
+      "clearSelection": "Anulează selecția",
+      "sortHint": "Clic pentru sortare; Shift+clic adaugă o coloană",
+      "loading": "Se încarcă…",
+      "emptyTitle": "Nimic de afișat",
+      "emptyDescription": "Schimbați căutarea sau filtrele."
+    },
+    "filters": {
+      "filters": "Filtre",
+      "filtersCount": "Filtre ({count})",
+      "reset": "Resetează",
+      "apply": "Aplică",
+      "any": "Oricare",
+      "from": "De la",
+      "to": "Până la (exclusiv)",
+      "active": "Filtre active",
+      "remove": "Elimină filtrul {name}"
+    }
   },
   "shell": {
     "home": "Pagina principală",

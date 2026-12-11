@@ -4,7 +4,7 @@
  * through platform/money. Shows "1 234,56" when not focused.
  */
 import { formatAmount, parseMoney } from "@/platform/money";
-import { useEffect, useState, type ComponentProps } from "react";
+import { useState, type ComponentProps } from "react";
 import { Input } from "../primitives/input";
 
 export interface MoneyInputProps extends Omit<
@@ -29,10 +29,12 @@ export function MoneyInput({
 }: MoneyInputProps) {
   const [text, setText] = useState(value === null ? "" : formatAmount(value));
   const [focused, setFocused] = useState(false);
-
-  useEffect(() => {
-    if (!focused) setText(value === null ? "" : formatAmount(value));
-  }, [value, focused]);
+  const [syncedValue, setSyncedValue] = useState(value);
+  // The value changed from outside (form reset): show it unless the user is typing.
+  if (value !== syncedValue && !focused) {
+    setSyncedValue(value);
+    setText(value === null ? "" : formatAmount(value));
+  }
 
   return (
     <Input

@@ -1,0 +1,447 @@
+"use client";
+/*
+ * DataTable on TanStack Table (headless) with server-side keyset pagination,
+ * multi-sort, column visibility, row selection with bulk actions, density,
+ * loading/empty/error states and a card list below md.
+ * Styling adapted from TailAdmin free v2.5.2 (MIT) table.tsx.
+ */
+import {
+  columnVisibilityFeature,
+  flexRender,
+  rowSelectionFeature,
+  tableFeatures,
+  useTable,
+  type ColumnDef,
+  type RowData,
+  type RowSelectionState,
+} from "@tanstack/react-table";
+import { ArrowDown, ArrowUp, ChevronsUpDown, Columns3, X } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { useMemo, useState, type ReactNode } from "react";
+import type { Page } from "@/platform/pagination";
+import { useDensity, usePermissions } from "../../layout/shell-context";
+import { cn } from "../../lib/cn";
+import { Button } from "../../primitives/button";
+import { Checkbox } from "../../primitives/checkbox";
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from "../../primitives/dropdown-menu";
+import { Skeleton } from "../../primitives/skeleton";
+import { Pagination } from "../pagination";
+import { EmptyState, ErrorState } from "../states";
+import { toggleSort, withCursor, type TableState } from "./state/table-state";
+import { useTablePrefs } from "./use-table-prefs";
+
+export interface DataTableColumn<T> {
+  id: string;
+  header: string;
+  cell: (row: T) => ReactNode;
+  sortable?: boolean;
+  align?: "start" | "end";
+  /** Can the user hide it (default true)? */
+  hideable?: boolean;
+  defaultHidden?: boolean;
+  /** Role in card mode (< md). Default "meta". */
+  card?: "title" | "subtitle" | "meta" | "badge" | "hidden";
+  className?: string;
+}
+
+export interface BulkAction {
+  id: string;
+  label: string;
+  icon?: ReactNode;
+  permission?: string;
+  tone?: "default" | "danger";
+  onRun: (ids: string[]) => void;
+}
+
+export interface DataTableProps<T> {
+  tableId: string;
+  /** Accessible name of the table. */
+  label: string;
+  columns: readonly DataTableColumn<T>[];
+  page: Page<T> | undefined;
+  getRowId: (row: T) => string;
+  state: TableState;
+  onStateChange: (state: TableState) => void;
+  status: "loading" | "error" | "ready";
+  error?: { code?: string; requestId?: string };
+  onRetry?: () => void;
+  bulkActions?: readonly BulkAction[];
+  /** Makes the title cell a link and the card clickable. */
+  rowHref?: (row: T) => string;
+  linkAs?: React.ElementType;
+  empty?: { title: ReactNode; description?: ReactNode; action?: ReactNode };
+  summary?: ReactNode;
+  toolbar?: ReactNode;
+}
+
+type ColumnMeta = { col: DataTableColumn<unknown> };
+
+const features = tableFeatures({ columnVisibilityFeature, rowSelectionFeature });
+type Features = typeof features;
+
+export function DataTable<T extends RowData>({
+  tableId,
+  label,
+  columns,
+  page,
+  getRowId,
+  state,
+  onStateChange,
+  status,
+  error,
+  onRetry,
+  bulkActions = [],
+  rowHref,
+  linkAs: LinkAs = "a",
+  empty,
+  summary,
+  toolbar,
+}: DataTableProps<T>) {
+  const t = useTranslations("ui.table");
+  const density = useDensity();
+  const permissions = usePermissions();
+  const actions = bulkActions.filter((a) => !a.permission || permissions.has(a.permission));
+  const selectable = actions.length > 0;
+  const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
+  const defaultPrefs = useMemo(
+    () => ({
+      v: 1 as const,
+      hiddenColumns: columns.filter((c) => c.defaultHidden).map((c) => c.id),
+    }),
+    [columns],
+  );
+  const [prefs, setPrefs] = useTablePrefs(tableId, defaultPrefs);
+
+  const columnVisibility: Record<string, boolean> = useMemo(
+    () => Object.fromEntries(prefs.hiddenColumns.map((id) => [id, false])),
+    [prefs.hiddenColumns],
+  );
+
+  const defs = useMemo<ColumnDef<Features, T>[]>(() => {
+    const base: ColumnDef<Features, T>[] = columns.map((col) => ({
+      id: col.id,
+      header: col.header,
+      cell: ({ row }) => col.cell(row.original),
+      enableHiding: col.hideable !== false,
+      meta: { col: col as DataTableColumn<unknown> } satisfies ColumnMeta,
+    }));
+    if (!selectable) return base;
+    return [
+      {
+        id: "__select",
+        enableHiding: false,
+        header: ({ table }) => (
+          <Checkbox
+            aria-label={t("selectAll")}
+            checked={table.getIsAllRowsSelected()}
+            indeterminate={table.getIsSomeRowsSelected()}
+            onCheckedChange={(v) => table.toggleAllRowsSelected(!!v)}
+          />
+        ),
+        cell: ({ row }) => (
+          <Checkbox
+            aria-label={t("selectRow")}
+            checked={row.getIsSelected()}
+            onCheckedChange={(v) => row.toggleSelected(!!v)}
+          />
+        ),
+      },
+      ...base,
+    ];
+  }, [columns, selectable, t]);
+
+  const items = useMemo(() => page?.items ?? [], [page]);
+  const table = useTable({
+    features,
+    data: items,
+    columns: defs,
+    getRowId: (row: T) => getRowId(row),
+    enableRowSelection: selectable,
+    state: { rowSelection, columnVisibility },
+    onRowSelectionChange: setRowSelection,
+  });
+
+  const selectedIds = Object.keys(rowSelection).filter((id) => rowSelection[id]);
+  const rowH = density === "compact" ? "h-row-compact" : "h-row-comfortable";
+  const visibleCols = table.getVisibleLeafColumns();
+  const titleCol = columns.find((c) => c.card === "title") ?? columns[0];
+
+  const hideableCols = columns.filter((c) => c.hideable !== false);
+  const toggleHidden = (id: string, visible: boolean) => {
+    const hidden = new Set(prefs.hiddenColumns);
+    if (visible) hidden.delete(id);
+    else hidden.add(id);
+    setPrefs({ ...prefs, hiddenColumns: [...hidden] });
+  };
+
+  const sortIcon = (id: string) => {
+    const idx = state.sort.findIndex((s) => s.id === id);
+    const s = state.sort[idx];
+    if (!s) return <ChevronsUpDown aria-hidden="true" className="size-3.5 text-text-subtle" />;
+    const Arrow = s.desc ? ArrowDown : ArrowUp;
+    return (
+      <span className="inline-flex items-center text-text">
+        <Arrow aria-hidden="true" className="size-3.5" />
+        {state.sort.length > 1 ? <span className="text-secondary numeric">{idx + 1}</span> : null}
+      </span>
+    );
+  };
+
+  const ariaSort = (id: string): "ascending" | "descending" | "none" => {
+    const s = state.sort.find((x) => x.id === id);
+    return !s ? "none" : s.desc ? "descending" : "ascending";
+  };
+
+  const renderTitle = (row: T) => {
+    const content = titleCol ? titleCol.cell(row) : null;
+    if (!rowHref) return content;
+    return (
+      <LinkAs
+        href={rowHref(row)}
+        className="font-medium text-text hover:text-primary hover:underline"
+      >
+        {content}
+      </LinkAs>
+    );
+  };
+
+  const body = (() => {
+    if (status === "loading") {
+      return (
+        <div aria-busy="true" aria-live="polite" className="flex flex-col gap-3 p-card">
+          <span className="sr-only">{t("loading")}</span>
+          <Skeleton rows={8} />
+        </div>
+      );
+    }
+    if (status === "error") {
+      return <ErrorState code={error?.code} requestId={error?.requestId} onRetry={onRetry} />;
+    }
+    if (items.length === 0) {
+      return (
+        <EmptyState
+          title={empty?.title ?? t("emptyTitle")}
+          description={empty?.description ?? t("emptyDescription")}
+          action={empty?.action}
+        />
+      );
+    }
+    return null;
+  })();
+
+  return (
+    <div
+      data-slot="data-table"
+      className="flex min-w-0 flex-col rounded-lg border border-border bg-surface"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2.5">
+        <div className="flex min-w-0 flex-1 items-center gap-2">{toolbar}</div>
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={
+              <Button
+                variant="secondary"
+                size="sm"
+                iconLeft={<Columns3 />}
+                className="max-md:hidden"
+              >
+                {t("columns")}
+              </Button>
+            }
+          />
+          <DropdownMenuContent align="end">
+            <DropdownMenuGroup>
+              <DropdownMenuLabel>{t("visibleColumns")}</DropdownMenuLabel>
+              {hideableCols.map((c) => (
+                <DropdownMenuCheckboxItem
+                  key={c.id}
+                  checked={!prefs.hiddenColumns.includes(c.id)}
+                  onCheckedChange={(v) => toggleHidden(c.id, !!v)}
+                  closeOnClick={false}
+                >
+                  {c.header}
+                </DropdownMenuCheckboxItem>
+              ))}
+            </DropdownMenuGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+
+      {selectable && selectedIds.length > 0 ? (
+        <div
+          role="region"
+          aria-label={t("bulkActions")}
+          className="flex flex-wrap items-center gap-2 border-b border-border bg-primary-subtle px-4 py-2"
+        >
+          <span className="text-label text-text">
+            {t("selected", { count: selectedIds.length })}
+          </span>
+          <div className="flex flex-1 flex-wrap items-center gap-2">
+            {actions.map((a) => (
+              <Button
+                key={a.id}
+                size="sm"
+                variant={a.tone === "danger" ? "danger" : "secondary"}
+                iconLeft={a.icon}
+                onClick={() => a.onRun(selectedIds)}
+              >
+                {a.label}
+              </Button>
+            ))}
+          </div>
+          <Button size="sm" variant="ghost" iconLeft={<X />} onClick={() => setRowSelection({})}>
+            {t("clearSelection")}
+          </Button>
+        </div>
+      ) : null}
+
+      {body ?? (
+        <>
+          <div className="overflow-x-auto max-md:hidden">
+            <table aria-label={label} className="w-full border-collapse text-table">
+              <thead className="sticky top-topbar z-10 bg-surface-muted shadow-sticky">
+                {table.getHeaderGroups().map((hg) => (
+                  <tr key={hg.id}>
+                    {hg.headers.map((h) => {
+                      const col = (h.column.columnDef.meta as ColumnMeta | undefined)?.col;
+                      const sortable = col?.sortable;
+                      return (
+                        <th
+                          key={h.id}
+                          scope="col"
+                          aria-sort={sortable ? ariaSort(h.column.id) : undefined}
+                          className={cn(
+                            "h-control-md px-3 text-table-head whitespace-nowrap text-text-muted first:ps-4 last:pe-4",
+                            col?.align === "end" ? "text-end" : "text-start",
+                            h.column.id === "__select" && "w-10",
+                          )}
+                        >
+                          {sortable ? (
+                            <button
+                              type="button"
+                              title={t("sortHint")}
+                              onClick={(e) =>
+                                onStateChange(toggleSort(state, h.column.id, e.shiftKey))
+                              }
+                              className={cn(
+                                "inline-flex items-center gap-1 rounded-sm hover:text-text",
+                                col?.align === "end" && "flex-row-reverse",
+                              )}
+                            >
+                              {flexRender(h.column.columnDef.header, h.getContext())}
+                              {sortIcon(h.column.id)}
+                            </button>
+                          ) : (
+                            flexRender(h.column.columnDef.header, h.getContext())
+                          )}
+                        </th>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </thead>
+              <tbody>
+                {table.getRowModel().rows.map((row) => (
+                  <tr
+                    key={row.id}
+                    data-selected={row.getIsSelected() || undefined}
+                    className={cn(
+                      "border-t border-border transition-colors hover:bg-surface-hover data-selected:bg-primary-subtle",
+                      rowH,
+                    )}
+                  >
+                    {row.getVisibleCells().map((cell) => {
+                      const col = (cell.column.columnDef.meta as ColumnMeta | undefined)?.col;
+                      const isTitle = col && titleCol && col.id === titleCol.id;
+                      return (
+                        <td
+                          key={cell.id}
+                          className={cn(
+                            "px-3 py-1 text-text first:ps-4 last:pe-4",
+                            col?.align === "end" && "text-end numeric",
+                            col?.className,
+                          )}
+                        >
+                          {isTitle
+                            ? renderTitle(row.original)
+                            : flexRender(cell.column.columnDef.cell, cell.getContext())}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <ul aria-label={label} className="flex flex-col divide-y divide-border md:hidden">
+            {items.map((row) => {
+              const id = getRowId(row);
+              const pick = (role: DataTableColumn<T>["card"]) =>
+                columns.filter(
+                  (c) => (c.card ?? "meta") === role && visibleCols.some((v) => v.id === c.id),
+                );
+              return (
+                <li key={id} className="flex flex-col gap-1.5 px-4 py-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex min-w-0 flex-col">
+                      <span className="text-body">{renderTitle(row)}</span>
+                      {pick("subtitle").map((c) => (
+                        <span key={c.id} className="text-secondary text-text-muted">
+                          {c.cell(row)}
+                        </span>
+                      ))}
+                    </div>
+                    <div className="flex shrink-0 flex-col items-end gap-1">
+                      {pick("badge").map((c) => (
+                        <span key={c.id}>{c.cell(row)}</span>
+                      ))}
+                    </div>
+                  </div>
+                  {pick("meta").filter((c) => c.id !== titleCol?.id).length ? (
+                    <dl className="grid grid-cols-2 gap-x-4 gap-y-1">
+                      {pick("meta")
+                        .filter((c) => c.id !== titleCol?.id)
+                        .map((c) => (
+                          <div key={c.id} className="flex min-w-0 flex-col">
+                            <dt className="text-secondary text-text-subtle">{c.header}</dt>
+                            <dd
+                              className={cn(
+                                "truncate text-table text-text",
+                                c.align === "end" && "numeric",
+                              )}
+                            >
+                              {c.cell(row)}
+                            </dd>
+                          </div>
+                        ))}
+                    </dl>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
+
+      {status === "ready" && items.length > 0 ? (
+        <div className="border-t border-border px-4 py-2.5">
+          <Pagination
+            nextCursor={page?.nextCursor ?? null}
+            isFirstPage={state.cursor === null}
+            onNext={(c) => onStateChange(withCursor(state, c))}
+            onFirst={() => onStateChange(withCursor(state, null))}
+            summary={summary}
+          />
+        </div>
+      ) : null}
+    </div>
+  );
+}

@@ -50,7 +50,9 @@ export function DateInput({
   const fp = useRef<Instance | null>(null);
   const locale = useLocale();
   const onChangeRef = useRef(onChange);
-  onChangeRef.current = onChange;
+  useEffect(() => {
+    onChangeRef.current = onChange;
+  });
 
   useEffect(() => {
     if (!ref.current) return;

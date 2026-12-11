@@ -25,7 +25,31 @@
     "reason": "Reason",
     "reasonHint": "At least {min} characters; kept in the audit log.",
     "reasonTooShort": "Write a reason of at least {min} characters.",
-    "unsavedChanges": "You have unsaved changes. Leave this page?"
+    "unsavedChanges": "You have unsaved changes. Leave this page?",
+    "table": {
+      "columns": "Columns",
+      "visibleColumns": "Visible columns",
+      "selectAll": "Select all rows",
+      "selectRow": "Select row",
+      "bulkActions": "Actions for selected rows",
+      "selected": "{count, plural, one {# selected} other {# selected}}",
+      "clearSelection": "Clear selection",
+      "sortHint": "Click to sort; Shift+click adds a column",
+      "loading": "Loading…",
+      "emptyTitle": "Nothing to show",
+      "emptyDescription": "Change the search or filters."
+    },
+    "filters": {
+      "filters": "Filters",
+      "filtersCount": "Filters ({count})",
+      "reset": "Reset",
+      "apply": "Apply",
+      "any": "Any",
+      "from": "From",
+      "to": "Until (exclusive)",
+      "active": "Active filters",
+      "remove": "Remove filter {name}"
+    }
   },
   "shell": {
     "home": "Home",
