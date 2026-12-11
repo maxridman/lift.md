@@ -15,7 +15,7 @@
 
 | Env | Where | Data | Integrations |
 |---|---|---|---|
-| local | developer machine: `docker compose -f docker/compose.yml up` (postgres from M0; minio, gotenberg, mailpit from M1) + `pnpm dev` + `pnpm worker:dev` | seed data (`pnpm db:seed`); `/ui-preview` mock data | fakes for every port |
+| local | developer machine: `docker compose -f docker/compose.yml up` (postgres from M0; minio, gotenberg, mailpit from M1) + `pnpm dev` + `pnpm worker:dev`. Max's Windows PC: the `preview` Compose profile now, the full app from M1 ([LOCAL-DEMO.md](LOCAL-DEMO.md)) | seed data (`pnpm db:seed`); `/ui-preview` mock data | fakes for every port |
 | staging | a small VPS (about 2 vCPU, 4 GB) with the same Compose files plus `compose.staging.yml`; created in Phase 5 | anonymised copy of production, refreshed by the monthly restore drill | e-Factura test environment if SFS has one, otherwise fake; real bank sample files; Telegram test bot |
 | production | a VPS of about 4 vCPU, 8 GB RAM, 160 GB NVMe, plus an encrypted data volume for object storage from M2 (field media 5 to 15 GB a month, [ARCHITECTURE.md](ARCHITECTURE.md#8-scalability-and-performance)); static IPv4; location per section 10 | real | real |
 

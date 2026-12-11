@@ -20,6 +20,7 @@ The first release (MVP) covers the monthly **servicing-to-accounting billing loo
 | [docs/DESIGN-SYSTEM.md](docs/DESIGN-SYSTEM.md) | Visual direction, tokens, typography, layouts, accessibility |
 | [docs/UI-COMPONENTS.md](docs/UI-COMPONENTS.md) | Component registry: location, props, usage, status |
 | [docs/FRONTEND-ARCHITECTURE.md](docs/FRONTEND-ARCHITECTURE.md) | Frontend layers, routes, forms, i18n, preferences, `/ui-preview` |
+| [docs/LOCAL-DEMO.md](docs/LOCAL-DEMO.md) | Trying the platform on a Windows PC (UI preview now, the full app from M1) |
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Environments, Docker services, configuration, backups, CI/CD |
 | [docs/TESTING.md](docs/TESTING.md) | Test strategy, coverage, acceptance testing |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | Architecture decisions and open questions |
@@ -53,6 +54,7 @@ pnpm db:migrate
 ```bash
 pnpm dev                 # app on http://localhost:3000/ro
 pnpm dev:preview         # same, plus the dev-only /ro/ui-preview showcase and review screens
+# Windows PC without Node: see docs/LOCAL-DEMO.md (docker compose --profile preview)
 pnpm typecheck && pnpm lint && pnpm format:check
 pnpm test                # unit and component tests (pnpm test:coverage for the coverage gates)
 pnpm test:integration    # against PostgreSQL (TEST_DATABASE_URL)

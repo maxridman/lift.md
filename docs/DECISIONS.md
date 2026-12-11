@@ -18,7 +18,7 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 | [008](#adr-008) | Transactional outbox relayed into pg-boss; no Redis or broker | Proposed |
 | [009](#adr-009) | e-Factura via SOAP as unsigned drafts; reconcile before retry | Proposed (details OQ-01, OQ-04) |
 | [010](#adr-010) | BankFeed port; statement-file import is the default adapter | Proposed |
-| [011](#adr-011) | Better Auth + own role/override tables + one `can()`; TOTP for privileged roles | Proposed |
+| [011](#adr-011) | Better Auth + own role/override tables + one `can()`; TOTP for privileged roles (deferred by ADR-036) | Proposed |
 | [012](#adr-012) | No Postgres RLS; authorization in the service layer | Proposed |
 | [013](#adr-013) | Gotenberg (HTML to PDF) for statements | Proposed |
 | [014](#adr-014) | Docker Compose on one EU VPS, pgBackRest off-site, staging VPS | Superseded in part by ADR-028 (provider and location) |
@@ -43,6 +43,7 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 | [033](#adr-033) | Hosting is selected before the M2 parallel run; development stays local until then | Accepted (Max, 2026-12-11; was OQ-29) |
 | [034](#adr-034) | M0 implementation choices: TanStack Table v9 API, Base UI primitives, preview-only message files, static security headers before the nonce CSP | Proposed (M0 build, 2026-12-11) |
 | [035](#adr-035) | Brand colours: Lift Yellow `#FFC20E`, Lift Black `#0B0B0C`, warm greys; branded dark theme | Accepted (Max, 2026-12-11) |
+| [036](#adr-036) | No 2FA in the first version; TOTP deferred | Accepted (Max, 2026-12-11); amends ADR-011 |
 
 ---
 
@@ -222,6 +223,11 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - **Rejected:** yellow text or links on white (fails WCAG); white labels on yellow buttons (1.6:1).
 
 ---
+
+### ADR-036
+**No 2FA in the first version. Accepted by Max on 2026-12-11 ("i dont need for first version 2FA"); amends [ADR-011](#adr-011).** M1 ships email and password login only: no TOTP, no backup codes, no forced 2FA setup and no "2FA within 15 minutes" step-up for sensitive grants. A sensitive grant still needs a reason, an optional expiry and an audit row. Everything else from ADR-011 stays: admin-created accounts, no public sign-up, per-role session lengths (including the 12-hour idle timeout for `admin`, `accounting` and `management`), login rate limiting and immediate deactivation.
+- **Why:** the first version runs on Max's own computer for testing (local Docker, ADR-028), and 2FA adds setup steps that slow the first trials.
+- **Later:** TOTP for `admin`, `accounting` and `management` is added before the platform is reachable from outside Max's computer (Phase 5 hosting), unless Max decides otherwise then. The `role.requires_2fa` column stays in the schema, set to `false`, so turning it on is a data change plus the Better Auth two-factor plugin.
 
 ## Open decisions
 

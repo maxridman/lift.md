@@ -48,9 +48,9 @@ Coverage is a floor, not the goal: every bug fix starts with a failing regressio
 
 M0 (preview build): switching language keeps the page and formats; switching theme and collapsing the sidebar survive a reload; the role switcher changes navigation and page actions; DataTable sort, filter and page round-trip through the URL; a quick edit in a drawer warns about unsaved changes; the production build returns 404 for `/ro/ui-preview`.
 
-M1 (from the M1 plan): admin onboarding with 2FA; granting and revoking a permission; entering the register chain client to fee; an import cycle with dry run; QR scan and rotation on a mobile viewport in `ru`; deactivating a user. Full set after M2:
+M1 (from the M1 plan): admin onboarding (2FA later, ADR-036); granting and revoking a permission; entering the register chain client to fee; an import cycle with dry run; QR scan and rotation on a mobile viewport in `ru`; deactivating a user. Full set after M2:
 
-1. Admin creates a user, sets role, grants and revokes a permission; the user logs in and 2FA is enforced for a privileged role.
+1. Admin creates a user, sets role, grants and revokes a permission; the user logs in (the 2FA check is added when 2FA returns, ADR-036).
 2. Register: create client, building (residential and commercial), elevator, contract, monthly fee; import an XLSX with a dry run.
 3. QR: open `/e/{token}` logged out (login page, no elevator data), log in, land on the elevator page; from M2 add a visit with a photo and report "stopped".
 4. Servicing confirms an idle period and approves a spare part.

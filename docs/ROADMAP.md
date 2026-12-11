@@ -112,19 +112,19 @@ flowchart LR
 
 **Scope:**
 - *Platform (on top of M0):* minio, gotenberg and mailpit in Compose; module schemas, DB roles; `platform/` kernel (db/tx, uuid v7, clock, actor + real `can`/`authorize` replacing the M0 stub, `runAction`, problem+json, logger with redaction, AES-GCM, outbox, processed events, idempotency, rate limiting, CSP); the `worker` service with pg-boss and the outbox relay; the database `PrefsStore` and saved views ([FRONTEND-ARCHITECTURE.md](FRONTEND-ARCHITECTURE.md#7-user-preferences)); global search over real records.
-- *Modules:* identity (Better Auth, 10 roles, permission catalog, grants and revokes, 2FA, deactivation, first-admin CLI), audit, register (clients, bank accounts, contacts, buildings, elevators, contracts, contract units, fee versions, XLSX import), documents (file storage, label PDF), notifications (auth emails only), servicing (`qr_scan` only).
+- *Modules:* identity (Better Auth, 10 roles, permission catalog, grants and revokes, deactivation, first-admin CLI; no 2FA in the first version, [ADR-036](DECISIONS.md#adr-036)), audit, register (clients, bank accounts, contacts, buildings, elevators, contracts, contract units, fee versions, XLSX import), documents (file storage, label PDF), notifications (auth emails only), servicing (`qr_scan` only).
 - *QR:* automatic tag per elevator, bulk issue, rotation, `/e/{token}`, scan log, mobile elevator page with register data, A4 label sheet.
 
 **Out of scope (M2 or later):** idle periods, spare parts, service log, uploads and history on the QR page, billing, statement PDFs, in-app notifications, Telegram, API keys, technician row scoping, and any hosted environment (Phase 5, [ADR-028](DECISIONS.md#adr-028)).
 
 **Depends on:** M0, including Max's visual approval. Blocking questions: see the table above.
 
-**Deliverables:** the `README.md` commands working; migrations for `identity`, `documents`, `register`, `servicing.qr_scan`, `notifications`, `audit`, `platform` ([DATABASE.md](DATABASE.md) sections 2, 3 and 6, including the notifications and import tables); login, 2FA, set-password and reset pages; `/admin/users` with the permission matrix; register screens and list API; XLSX import template, dry run and report; QR label PDF, `/e/{token}` and the mobile elevator page; audit history tab; six e2e journeys ([TESTING.md](TESTING.md) section 5); updated [PROGRESS.md](PROGRESS.md).
+**Deliverables:** the `README.md` commands working; migrations for `identity`, `documents`, `register`, `servicing.qr_scan`, `notifications`, `audit`, `platform` ([DATABASE.md](DATABASE.md) sections 2, 3 and 6, including the notifications and import tables); login, set-password and reset pages (2FA later, ADR-036); `/admin/users` with the permission matrix; register screens and list API; XLSX import template, dry run and report; QR label PDF, `/e/{token}` and the mobile elevator page; audit history tab; six e2e journeys ([TESTING.md](TESTING.md) section 5); updated [PROGRESS.md](PROGRESS.md).
 
 **Acceptance criteria:**
 - [ ] `pnpm dev` + `docker compose up` gives a running app and worker locally with fakes for every port; CI ([TESTING.md](TESTING.md#7-ci-gates)) is green on `main`.
 - [ ] An admin creates a user with one of the 10 roles; the user receives a set-password email (sent by the worker, not inside the request) and completes onboarding; there is no public sign-up; the first admin is created by CLI.
-- [ ] Admin, accounting and management users cannot use the app without TOTP; a sensitive grant needs a reason and 2FA within the last 15 minutes; the last admin can't be removed.
+- [ ] A sensitive grant needs a reason and is audited; the last admin can't be removed. (2FA is not in the first version, [ADR-036](DECISIONS.md#adr-036).)
 - [ ] Individual permissions can be granted and revoked with a reason and optional expiry; a revoke wins over a role default; every exported mutating function rejects an actor without permission (permission coverage test).
 - [ ] Deactivating a user ends their sessions immediately; sessions follow the per-role lengths in [SECURITY.md](SECURITY.md) section 1.
 - [ ] Clients (IDNO and IBAN validated), buildings with type, elevators, contracts, contract units and dated monthly fees can be created and edited; contracts end by termination; overlapping coverage or fee periods are refused by the database; fees are visible only with `billing.read` or `register.fee.write`.

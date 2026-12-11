@@ -14,7 +14,7 @@
 
 - Better Auth email + password, public sign-up disabled. Admins create users; the user receives an email link to set the password (link valid 24 h). The email is not sent inside the request: the token is stored encrypted in `notifications.delivery` and the worker sends it through the outbox ([ADR-024](DECISIONS.md#adr-024)). The first admin is created with a CLI command (`pnpm admin:create`), never through the web. Better Auth's own admin-plugin role, ban and impersonation routes are blocked; lift.md uses its own `role_code` and permission tables. Field staff without an email address: OQ-25.
 - Password policy: minimum 12 characters, checked against an offline breached-password list shipped with the image (no call to an external service during login or password change), hashing per Better Auth default (scrypt).
-- TOTP 2FA (two-factor plugin) **required** for roles with `requires_2fa = true`: `admin`, `accounting`, `management`; optional for others. Enforced in `proxy.ts` plus server layout: a session without verified 2FA for such roles can only reach the 2FA setup/verify pages. Backup codes issued at setup.
+- **Not in the first version ([ADR-036](DECISIONS.md#adr-036)):** no 2FA in M1; TOTP for the roles below returns before the platform is hosted. Planned design: TOTP 2FA (two-factor plugin) **required** for roles with `requires_2fa = true`: `admin`, `accounting`, `management`; optional for others. Enforced in `proxy.ts` plus server layout: a session without verified 2FA for such roles can only reach the 2FA setup/verify pages. Backup codes issued at setup.
 - Sessions: database sessions, cookie `__Secure-` prefixed, `HttpOnly`, `Secure`, `SameSite=Lax`. Lifetime depends on the role:
   - `admin`, `accounting`, `management` (2FA roles): 7-day expiry with sliding refresh and a 12-hour idle timeout.
   - Other office roles: 7-day expiry with sliding refresh.
@@ -95,7 +95,7 @@ export function authorize(ctx: ActorContext, permission: PermissionCode): void; 
 
 ## 4. Admin UI
 
-`/admin/users`: list, create, deactivate, set role, reset 2FA; per-user permission matrix showing role default, override (grant/revoke), reason and expiry, with the effective result. Sensitive grants require the granter to have passed 2FA in the last 15 minutes and a reason. All changes emit `identity.permissions.changed.v1` and audit rows.
+`/admin/users`: list, create, deactivate, set role, reset 2FA; per-user permission matrix showing role default, override (grant/revoke), reason and expiry, with the effective result. Sensitive grants require a reason (the 2FA-within-15-minutes step-up returns with 2FA, [ADR-036](DECISIONS.md#adr-036)). Resetting 2FA appears only once 2FA exists. All changes emit `identity.permissions.changed.v1` and audit rows.
 
 ## 5. Telegram user linking (M5)
 

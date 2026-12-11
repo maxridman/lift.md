@@ -1,0 +1,39 @@
+# Trying lift.md on your own computer (Windows)
+
+*Owner of: the step-by-step guide for running the platform on Max's Windows PC. Services, ports and variables are owned by [DEPLOYMENT.md](DEPLOYMENT.md); the preview's rules by [FRONTEND-ARCHITECTURE.md](FRONTEND-ARCHITECTURE.md#8-dev-only-surfaces).*
+
+Everything runs on your computer only. Nothing is uploaded, and the pages are reachable only from this PC (`localhost`).
+
+## Once: install Docker Desktop
+
+1. Download **Docker Desktop for Windows** from docker.com and install it. Keep the default **"Use WSL 2"** option; Windows may ask to restart.
+2. Start Docker Desktop and wait until it says **Engine running**.
+
+## Get the code
+
+1. On GitHub, open the repository `maxridman/lift.md`, switch the branch to **`claude/project-thread-uvz78f`**, click **Code → Download ZIP**.
+2. Unzip it, for example to `C:\lift`.
+3. Open the folder in File Explorer, click the address bar, type `powershell` and press Enter. A PowerShell window opens in that folder.
+
+To update later, download the ZIP again and unzip it over the old folder.
+
+## Now (M0): the UI preview with sample data
+
+In PowerShell, in the project folder:
+
+```powershell
+docker compose -f docker/compose.yml --profile preview up --build ui-preview
+```
+
+The first start takes 5 to 10 minutes (it downloads Node and builds the app); later starts take seconds. When the window shows **Ready**, open:
+
+- <http://localhost:3000/ro/ui-preview>: the component catalogue and the nine review screens (menu on the left).
+- Switch role with the **Previzualizare** selector in the top bar, language and theme in the user menu (top right).
+
+All data on these screens is invented sample data; nothing is saved. To stop, press **Ctrl+C** in PowerShell (or stop the container in Docker Desktop).
+
+If port 3000 is busy, close the other program using it, or change `"127.0.0.1:3000:3000"` to `"127.0.0.1:3001:3000"` in `docker/compose.yml` and open `localhost:3001` instead.
+
+## From M1: the real app
+
+Added in M1 ([plan](../.claude/plans/m1-access-register-qr.plan.md#local-demo-on-maxs-computer-added-2026-12-11)): one command that starts the app with its database, file storage, an email inbox and the PDF service, a first admin account, demo data, a reset command, and printing and scanning QR stickers from your phone over Wi-Fi.

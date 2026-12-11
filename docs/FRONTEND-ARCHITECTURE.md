@@ -28,7 +28,7 @@ Business logic never imports React, Next.js or `src/ui/`; UI never imports `db/`
 ```
 src/app/
   [locale]/                       # ro (default), ru, en
-    (auth)/login, 2fa, set-password, reset-password
+    (auth)/login, set-password, reset-password (2fa later, ADR-036)
     (app)/                        # AppShell; requires a session from M1
       page.tsx                    # operations dashboard
       register/clients, buildings, elevators, contracts, import, qr-labels
@@ -95,7 +95,7 @@ M0 keeps preferences in the browser behind one `PrefsStore` interface; corrupt o
 
 ## 8. Dev-only surfaces
 
-- **Where it runs:** local development and, from Phase 5, a separate preview image on staging built with the flag; the production image never contains it.
+- **Where it runs:** local development; Max's own PC through the `ui-preview` Compose profile (`docker/preview.Dockerfile`, built locally, bound to `127.0.0.1`, never pushed; guide in [LOCAL-DEMO.md](LOCAL-DEMO.md)); and, from Phase 5, a separate preview image on staging built with the flag. The production image never contains it.
 - **`/ui-preview`** is the internal visual reference: typography, colour palette, buttons and icons, form elements, tables, filters, cards, status indicators, dialogs and drawers, navigation, charts, loading, empty and error states, both themes and responsive frames. Each section renders the real `@/ui` components; adding a component adds its section ([UI-COMPONENTS.md](UI-COMPONENTS.md)).
 - **Preview screens** (`/ui-preview/screens/*`) are the Phase 3 representative screens, built only from `@/ui` components with hand-written, deterministic mock data in `src/dev/preview/` (Moldovan names in Romanian and Russian, Chișinău and Bălți addresses, 13-digit IDNOs, MDL IBANs and amounts, long names to test overflow; no real client data). An in-memory data source pages, sorts and filters for real and can simulate delays and errors. When a milestone builds the real page, its preview screen is deleted and recorded in the delete-zone of [PROGRESS.md](PROGRESS.md).
 - **Preview-only messages** live in `messages/preview/{ro,ru,en}.json` and are merged into the client messages by the preview layout only; `src/i18n/request.ts` imports the app message files by explicit path so a template import cannot pull the preview files into the build. `pnpm i18n:check` checks both sets together.

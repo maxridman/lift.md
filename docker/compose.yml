@@ -19,5 +19,17 @@ services:
       timeout: 3s
       retries: 10
 
+  # Dev-only UI preview with sample data (ADR-030). Only with the profile:
+  #   docker compose -f docker/compose.yml --profile preview up --build
+  # then open http://localhost:3000/ro/ui-preview
+  ui-preview:
+    profiles: ["preview"]
+    build:
+      context: ..
+      dockerfile: docker/preview.Dockerfile
+    image: lift-ops-ui-preview:local
+    ports:
+      - "127.0.0.1:3000:3000"
+
 volumes:
   postgres-data:
