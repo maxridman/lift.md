@@ -38,10 +38,11 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 | [028](#adr-028) | Provider-neutral Docker deployment; hosting chosen in Phase 5 after the data-residency check | Accepted (Max, 2026-12-11) |
 | [029](#adr-029) | Libraries around TailAdmin: Lucide, self-hosted Inter Variable, next-themes, flatpickr, Recharts behind one chart wrapper | Accepted (Max, 2026-12-11; charts were OQ-31) |
 | [030](#adr-030) | Dev-only `/ui-preview` with mock data, kept out of production builds | Proposed |
-| [031](#adr-031) | Branding: neutral palette, accent `#0466C8`, temporary text logo, all identity settings centralized | Accepted (Max, 2026-12-11; was OQ-30) |
+| [031](#adr-031) | Branding: neutral palette, accent `#0466C8`, temporary text logo, all identity settings centralized | Accepted (Max, 2026-12-11; was OQ-30); colours superseded by ADR-035 |
 | [032](#adr-032) | dnd-kit for every drag-and-drop and sortable interface | Accepted (Max, 2026-12-11; was OQ-28) |
 | [033](#adr-033) | Hosting is selected before the M2 parallel run; development stays local until then | Accepted (Max, 2026-12-11; was OQ-29) |
 | [034](#adr-034) | M0 implementation choices: TanStack Table v9 API, Base UI primitives, preview-only message files, static security headers before the nonce CSP | Proposed (M0 build, 2026-12-11) |
+| [035](#adr-035) | Brand colours: Lift Yellow `#FFC20E`, Lift Black `#0B0B0C`, warm greys; branded dark theme | Accepted (Max, 2026-12-11) |
 
 ---
 
@@ -180,7 +181,7 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 ### ADR-029
 **Libraries around TailAdmin.** Accepted by Max on 2026-12-11 (Lucide, Inter Variable, light and dark, TanStack Table, react-hook-form, Zod and Playwright are in his instructions; charts answered OQ-31).
 - **Icons: Lucide** (`lucide-react`) through one `Icon` component; TailAdmin's SVG icons and its `@svgr/webpack` loader are removed (the loader does not fit Turbopack, Next 16's default bundler).
-- **Font: Inter Variable** self-hosted from `@fontsource-variable/inter` (OFL 1.1, `opsz` and `wght` axes, Latin, Latin Extended, Cyrillic and Cyrillic Extended); Outfit is removed.
+- **Font: Inter Variable** self-hosted from `@fontsource-variable/inter` (OFL 1.1, `opsz` and `wght` axes, Latin, Latin Extended, Cyrillic and Cyrillic Extended); Outfit is removed. Headings add Space Grotesk 700 from `@fontsource/space-grotesk` ([ADR-035](#adr-035) v2).
 - **Theme: `next-themes`** for light, dark and system without a flash; replaces TailAdmin's theme context.
 - **Date picker:** TailAdmin's flatpickr picker with `ro` and `ru` locales, because the native date input ignores `dd.MM.yyyy`; it must pass the keyboard and screen-reader checks in Phase 2, otherwise it is replaced through the same `DateInput` API.
 - **Charts:** one `Chart` wrapper; only its adapter file imports the library. Max asked to reuse TailAdmin's chart components (ApexCharts), but ApexCharts is free only for organisations under USD 2 million in annual revenue or funding (licence of v8.10, checked 2026-12-11). **Decided by Max (2026-12-11, was OQ-31): Recharts (MIT) regardless of company revenue**, to avoid revenue-based licensing. TailAdmin's chart look is reproduced in the wrapper using the design tokens; ApexCharts is removed with the demo pages.
@@ -192,7 +193,7 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - **Rejected:** Storybook (a second build and another tool to maintain for a small team); preview pages guarded only by an environment check at runtime.
 
 ### ADR-031
-**Branding. Accepted by Max on 2026-12-11 (was OQ-30).** A premium neutral palette with one accent, `#0466C8`, and a temporary text logo "lift.md". Every identity setting (accent colour scale, logo component and assets, product name, favicon) lives in one place: brand tokens in `src/ui/theme/brand.css` and `src/ui/brand/` (`BrandLogo`, favicon, app name). Replacing the branding later changes only those files. Max will provide the final logo and identity later; this does not block development. Token values: [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md#21-colour).
+**Branding. Accepted by Max on 2026-12-11 (was OQ-30).** *The accent colour is superseded by [ADR-035](#adr-035); the centralized identity files and the temporary text logo still apply.* A premium neutral palette with one accent, `#0466C8`, and a temporary text logo "lift.md". Every identity setting (accent colour scale, logo component and assets, product name, favicon) lives in one place: brand tokens in `src/ui/theme/brand.css` and `src/ui/brand/` (`BrandLogo`, favicon, app name). Replacing the branding later changes only those files. Max will provide the final logo and identity later; this does not block development. Token values: [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md#21-colour).
 
 ### ADR-032
 **Drag and drop: dnd-kit. Accepted by Max on 2026-12-11 (was OQ-28).** `@dnd-kit` is used for Kanban boards, project management and every other sortable interface, with mouse, touch and keyboard sensors and screen-reader announcements. TailAdmin's `react-dnd` is removed.
@@ -209,6 +210,15 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - **Preview-only messages.** Strings used only by `/ui-preview` live in `messages/preview/*.json` and are merged by the preview layout, so the production message bundle carries none of them; `assert-no-preview` fails the build if one appears ([ADR-030](#adr-030)).
 - **Security headers in two steps.** Static headers (`nosniff`, `Referrer-Policy`, `X-Frame-Options`, HSTS, `Permissions-Policy`, a CSP limited to `frame-ancestors`, `base-uri`, `form-action` and `object-src`) are sent from `next.config.ts` on every route since M0; the nonce-based script CSP joins with authentication in M1 ([SECURITY.md](SECURITY.md#7-security-controls)).
 - **Rejected:** a nonce CSP in M0 (no user data or auth yet, and it forces dynamic rendering of every page before there is a reason); keeping preview strings in the main message files (shipped dev-only text to every client).
+
+
+### ADR-035
+**Brand colours: yellow and black. Accepted by Max on 2026-12-11; supersedes the accent colour of [ADR-031](#adr-031).** The blue accent `#0466C8` and Tailwind's cool greys are replaced by **Lift Yellow `#FFC20E`**, **Lift Black `#0B0B0C`** and warm greys, in both themes. Light stays calm and mostly neutral: black is the accent for text, links and focus, yellow is the primary button fill and the selected-item highlight. Dark becomes the branded look: yellow accent on black and graphite. Nothing on yellow is white; yellow is never text on a light surface. All values, rules and contrast ratios: [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md#21-colour). The logo stays the temporary text logo until Max picks the final mark.
+- **Why:** match the company's identity; yellow fails as text on white (1.6:1), so it is used as a fill, with black for text.
+- **Chart series:** light starts with graphite `#2A2C31`, dark with Lift Yellow; the freed blue replaces amber, which sat too close to yellow. The palette validator flags graphite (reads as grey), a purple and blue pair for deuteranopia in light, and yellow's lightness in dark. A passing light order (`#0466C8`, `#C27C00`, `#0D9488`, `#7C3AED`, `#DB2777`) is proposed and waits for Max. *(Superseded by v2 below.)*
+- **v2: strong contrast, dark chrome, display font (Max, 2026-12-11, plan `.claude/plans/m0-brand-colours-v2.plan.md`).** After the v1 screenshots read as "all white and black", the look follows the brand book's "In use" page: the sidebar, top bar and phone navigation are black in both themes (a `dark` scope on the chrome); the active nav item, avatar, `primary` badge and the active tab bar are solid yellow with black content; the light page is warm grey `#E9E7E0` with white cards; borders and control outlines are darker (`border` `#C9C5B9`, `border-strong` `#8A8B8D`, 3.4:1); `info` becomes neutral steel instead of blue; charts use only black, yellow, greys and brown with a 1 px black `chart-stroke` on every fill (no teal, blue, violet or pink). Headings and KPI values use **Space Grotesk 700** (`@fontsource/space-grotesk`, OFL 1.1, dependency approved by Max in the plan), with Inter 700 for Russian because Space Grotesk has no Cyrillic. Dark `chart-3` moved to `#77756F` and dark `chart-5` to `#66686E` after the palette check; the yellow tab bar gets a 2 px `primary` underline and lines a black casing to stay at 3:1. Values and contrast: [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md#21-colour).
+- **Defaults kept while open:** the dark `warning` stays `#FBBF24`, almost the same as Lift Yellow; statuses keep their icon and label so they are not read by colour alone. The default theme stays `light`.
+- **Rejected:** yellow text or links on white (fails WCAG); white labels on yellow buttons (1.6:1).
 
 ---
 

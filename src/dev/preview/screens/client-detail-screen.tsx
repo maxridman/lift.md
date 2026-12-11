@@ -122,14 +122,14 @@ export function ClientDetailScreen({ id }: { id: string }) {
                   <span className="flex flex-col gap-0.5">
                     <a
                       href={`tel:${client.phone.replace(/\s/g, "")}`}
-                      className="inline-flex min-h-6 items-center gap-1.5 text-primary hover:underline"
+                      className="inline-flex min-h-6 items-center gap-1.5 text-primary underline underline-offset-4"
                     >
                       <Phone aria-hidden="true" className="size-3.5" />
                       {client.phone}
                     </a>
                     <a
                       href={`mailto:${client.email}`}
-                      className="inline-flex min-h-6 items-center gap-1.5 text-primary hover:underline"
+                      className="inline-flex min-h-6 items-center gap-1.5 text-primary underline underline-offset-4"
                     >
                       <Mail aria-hidden="true" className="size-3.5" />
                       {client.email}
@@ -177,7 +177,7 @@ export function ClientDetailScreen({ id }: { id: string }) {
                       <div className="flex min-w-0 flex-col">
                         <Link
                           href={screenHref(`elevators/${e.id}`)}
-                          className="font-medium text-text numeric hover:text-primary hover:underline"
+                          className="font-medium text-text numeric underline underline-offset-4 hover:text-primary"
                         >
                           {e.code}
                         </Link>

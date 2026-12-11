@@ -9,7 +9,7 @@
 | Milestone | Status | Plan | Notes |
 |---|---|---|---|
 | Docs and project structure | in review | — | This documentation set, updated for Max's final development instructions; awaiting approval |
-| M0 Foundation and UI (Phases 1 to 3) | in review | [m0-foundation-ui.plan.md](../.claude/plans/m0-foundation-ui.plan.md), approved by Max 2026-12-11 | Built on branch `claude/project-thread-uvz78f`; ends with Max's written approval of the nine screens |
+| M0 Foundation and UI (Phases 1 to 3) | in review | [m0-foundation-ui.plan.md](../.claude/plans/m0-foundation-ui.plan.md), approved by Max 2026-12-11 | Built on branch `claude/project-thread-uvz78f`; brand colours changed to yellow and black, then to the stronger brand-book look (v2: black chrome, solid yellow, Space Grotesk headings) on `claude/m0-brand-colours` (ADR-035); ends with Max's written approval of the nine screens |
 | M1 Access, register, QR | planning | drafted before M0 existed; to be rebased onto M0 and committed as `.claude/plans/m1-access-register-qr.plan.md` | Starts after M0 approval |
 | M2 Billing + field records | not started | — | |
 | M3 Bank matching | not started | — | File import first |
@@ -33,6 +33,9 @@ Status values: `not started`, `planning`, `in progress`, `in review`, `done`, `b
 - 2026-12-11: Max approved M0 and answered OQ-28 to OQ-31: Recharts (ADR-029), branding with accent `#0466C8` and a temporary text logo (ADR-031), dnd-kit (ADR-032), hosting chosen before the M2 parallel run (ADR-033).
 
 - 2026-12-11: **M0 built** (awaiting Max's screen approval). Foundation: Next.js 16 standalone, TypeScript strict, lint with the token rule and module boundaries, Vitest, Playwright, Docker Compose PostgreSQL, Drizzle migration runner, health route, static security headers. Platform: money (bigint bani), dates (Europe/Chisinau), preferences, actor and permissions stub, keyset pagination. UI kit (`@/ui`): primitives, app shell, field layout, DataTable with URL state, FilterBar, forms with Zod, charts on Recharts, status badges, states. Dev-only `/ui-preview`: component showcase plus nine screens with seeded sample data and a role switcher (accountant, admin, project manager, head of servicing, management), in ro, ru and en, light and dark.
+
+- 2026-12-11: **Brand colours changed** to Lift Yellow `#FFC20E`, Lift Black `#0B0B0C` and warm greys, with a branded dark theme (ADR-035, superseding the blue of ADR-031). Tokens only; checkboxes, radios, switches and links adjusted for contrast. The M0 screenshots in `docs/screens/m0/` were regenerated.
+- 2026-12-11: **Brand colours v2, strong contrast** (ADR-035 v2, plan `m0-brand-colours-v2.plan.md`, confirmed by Max with the Space Grotesk dependency): black sidebar, top bar and phone navigation in both themes; solid yellow active nav item, avatar, `primary` badge and tab bar; warm grey page with white cards; darker borders and control outlines (3.4:1); neutral `info`; brand-only chart palette with a black outline; Space Grotesk 700 headings (Inter for Russian). Screenshots regenerated.
 
 ### M0 verification (2026-12-11)
 
@@ -68,7 +71,7 @@ The per-milestone list is in [ROADMAP.md, blocking questions](ROADMAP.md#blockin
 ## Known issues
 
 M0 tech debt (from the reviews and the verification run; none blocks M0):
-- Visual regression baselines (36) are not recorded yet; they need the pinned Playwright container in CI.
+- Visual regression baselines (36) are not recorded yet; they need the pinned Playwright container in CI. Until they exist, `pnpm test:visual` runs with `--pass-with-no-tests` (remove the flag with the first baseline).
 - Overall line coverage is 74%; the 80% target is met by the gated platform folders, not yet by `src/ui` (charts and some form widgets are covered only by e2e).
 - The i18n check does not yet flag unused keys (FRONTEND-ARCHITECTURE section 5 promises it).
 - Nonce-based script CSP, rate limiting and the cached health probe come with M1 authentication.
@@ -76,6 +79,8 @@ M0 tech debt (from the reviews and the verification run; none blocks M0):
 - Column visibility does nothing when `localStorage` is unavailable; add an in-memory fallback.
 - `formatNumber` can print "−0" for tiny negatives (not used for money); `DateText` relative labels can differ by a minute between server and client; the `/` search shortcut does not check for an open dialog; the search hint says "Ctrl K" on macOS too.
 - Docker base images are pinned by tag, not digest.
+- The brand chart palette (v2) passes colour-blind separation and the normal-vision floor in both themes; it fails the validator's lightness-band and chroma checks by design (achromatic brand series), with the black outline, legends with values and table views as relief (DESIGN-SYSTEM 2.1).
+- Open for Max (ADR-035 defaults in use): dark `warning` `#FBBF24` is close to Lift Yellow (v2 makes the `primary` badge solid, so the two badges no longer look alike); default theme stays `light`.
 
 - PRD success-metric targets are still TBD (OQ-23).
 - QR design choices are unconfirmed guesses (OQ-18), including the 30-day session for field roles in [SECURITY.md](SECURITY.md) section 1.

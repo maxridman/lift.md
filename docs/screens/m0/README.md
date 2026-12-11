@@ -1,6 +1,6 @@
 # M0 review screens
 
-Screenshots of the nine M0 review screens (dev-only `/ui-preview`, sample data, Romanian, 1440 px at 2x), taken 2026-12-11 for Max's visual approval. Regenerate by running `pnpm dev:preview` and opening `/ro/ui-preview`. Automated reference images will live in `tests/visual/`.
+Screenshots of the nine M0 review screens (dev-only `/ui-preview`, sample data, Romanian, 1440 px at 2x), taken 2026-12-11 (regenerated after the brand colours v2, strong contrast, ADR-035) for Max's visual approval. Regenerate by running `pnpm dev:preview` and opening `/ro/ui-preview`. Automated reference images will live in `tests/visual/`.
 
 | File | Screen |
 |---|---|

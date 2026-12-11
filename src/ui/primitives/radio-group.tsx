@@ -52,10 +52,10 @@ export function RadioGroup<V extends string = string>({
               disabled={o.disabled}
               className={cn(
                 "mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border border-border-strong bg-surface outline-none",
-                "data-checked:border-primary-solid data-disabled:cursor-not-allowed data-disabled:opacity-50",
+                "data-checked:border-primary data-disabled:cursor-not-allowed data-disabled:opacity-50",
               )}
             >
-              <RadioPrimitive.Indicator className="size-2 rounded-full bg-primary-solid" />
+              <RadioPrimitive.Indicator className="size-2 rounded-full bg-primary" />
             </RadioPrimitive.Root>
             <div className="flex flex-col">
               <label htmlFor={id} className="text-body text-text select-none">

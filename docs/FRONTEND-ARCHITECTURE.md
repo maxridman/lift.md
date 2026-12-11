@@ -108,5 +108,5 @@ M0 keeps preferences in the browser behind one `PrefsStore` interface; corrupt o
 - Only tokens: no hex colours, no arbitrary pixel values (`w-[372px]`), no inline `style` for colour or spacing (lint rule).
 - Icons only through `Icon` with Lucide; no other icon set.
 - No `dangerouslySetInnerHTML` (lint rule).
-- No new UI dependency without `search-first`, an ADR in [DECISIONS.md](DECISIONS.md) and its component in [UI-COMPONENTS.md](UI-COMPONENTS.md); a new UI framework also needs Max's approval.
+- No new UI dependency without `search-first`, an ADR in [DECISIONS.md](DECISIONS.md) and its component in [UI-COMPONENTS.md](UI-COMPONENTS.md); a new UI framework also needs Max's approval. Fonts are self-hosted from Fontsource and listed in `THIRD_PARTY_NOTICES.md`: Inter Variable (body, [ADR-029](DECISIONS.md#adr-029)) and Space Grotesk 700 (headings, [ADR-035](DECISIONS.md#adr-035) v2).
 - Component tests with Testing Library cover render, interaction, accessible name and the keyboard path ([TESTING.md](TESTING.md)).

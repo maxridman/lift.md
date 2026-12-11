@@ -42,25 +42,28 @@
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
+  --color-chart-stroke: var(--chart-stroke);
   --color-chart-grid: var(--chart-grid);
 
   --font-*: initial;
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  /* Headings only (ADR-035 v2). Space Grotesk has no Cyrillic, see the :lang(ru) rule below. */
+  --font-display: "Space Grotesk", "Inter Variable", ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 
   /* Type scale (Max, 2026-12-11): size / line height / weight / tracking */
   --text-*: initial;
   --text-page-title: 26px;
   --text-page-title--line-height: 32px;
-  --text-page-title--font-weight: 600;
+  --text-page-title--font-weight: 700;
   --text-page-title--letter-spacing: -0.02em;
   --text-section-title: 18px;
   --text-section-title--line-height: 26px;
-  --text-section-title--font-weight: 600;
+  --text-section-title--font-weight: 700;
   --text-section-title--letter-spacing: -0.01em;
   --text-card-title: 15px;
   --text-card-title--line-height: 22px;
-  --text-card-title--font-weight: 600;
+  --text-card-title--font-weight: 700;
   --text-card-title--letter-spacing: -0.01em;
   --text-body: 14px;
   --text-body--line-height: 20px;
@@ -79,7 +82,7 @@
   --text-secondary--line-height: 16px;
   --text-kpi: 32px;
   --text-kpi--line-height: 38px;
-  --text-kpi--font-weight: 600;
+  --text-kpi--font-weight: 700;
   --text-kpi--letter-spacing: -0.02em;
   /* 16px inputs on phones so iOS does not zoom on focus */
   --text-input-touch: 16px;
@@ -137,6 +140,21 @@
   --default-transition-duration: 120ms;
   --default-transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
   --animate-pulse: pulse 1.6s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+/* Display font for the four heading sizes. Tailwind's text-* utilities cannot
+   carry a font family, so it is set here once. Russian headings stay in Inter
+   (same weight) so Cyrillic never mixes fonts. */
+@layer utilities {
+  .text-page-title,
+  .text-section-title,
+  .text-card-title,
+  .text-kpi {
+    font-family: var(--font-display);
+  }
+  :lang(ru) :is(.text-page-title, .text-section-title, .text-card-title, .text-kpi) {
+    font-family: var(--font-sans);
+  }
 }
 
 /* Focus ring: 2px primary with 2px offset (DESIGN-SYSTEM 2.3). */

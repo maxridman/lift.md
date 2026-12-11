@@ -7,25 +7,25 @@
   color-scheme: light;
 
   /* Accent (from brand.css) */
-  --primary: var(--brand-500);
-  --primary-solid: var(--brand-500);
-  --primary-solid-hover: var(--brand-600);
-  --on-primary: #ffffff;
-  --primary-subtle: color-mix(in srgb, var(--brand-500) 8%, transparent);
+  --primary: var(--brand-ink);
+  --primary-solid: var(--brand-yellow);
+  --primary-solid-hover: var(--brand-yellow-hover);
+  --on-primary: var(--brand-ink);
+  --primary-subtle: color-mix(in srgb, var(--brand-yellow) 35%, transparent);
 
-  /* Neutrals (Tailwind gray as reference) */
-  --emphasis: #111827;
-  --bg: #f9fafb;
+  /* Neutrals: warm greys (ADR-035) */
+  --emphasis: #0b0b0c;
+  --bg: #e9e7e0; /* warm grey page; white cards stand out (ADR-035 v2) */
   --surface: #ffffff;
   --surface-raised: #ffffff;
-  --surface-muted: #f9fafb;
-  --surface-hover: #f3f4f6;
-  --border: #e5e7eb;
-  --border-strong: #d1d5db;
-  --text: #111827;
-  --text-muted: #4b5563;
-  --text-subtle: #6b7280;
-  --overlay: rgb(3 7 18 / 0.4);
+  --surface-muted: #f2f0ea;
+  --surface-hover: #f2f0ea;
+  --border: #c9c5b9;
+  --border-strong: #8a8b8d; /* inputs, checkboxes, secondary buttons: 3.4:1 on white */
+  --text: #0b0b0c;
+  --text-muted: #4a4b50;
+  --text-subtle: #5f6065;
+  --overlay: rgb(11 11 12 / 0.45);
 
   /* Semantic. Text-on-white variants use the 700 shade so badge and alert text
      meets 4.5:1 (axe); fills use the same value. */
@@ -38,45 +38,47 @@
   --danger-subtle: #fef2f2;
   --danger-solid: #dc2626; /* fill behind white text: 4.8:1 */
   --danger-solid-hover: #b91c1c;
-  --info: #0369a1;
-  --info-subtle: #f0f9ff;
+  --info: #3a3d44; /* neutral steel, no blue */
+  --info-subtle: #ebe9e3;
   --idle: #c2410c;
   --idle-subtle: #fff7ed;
 
-  /* Chart series (categorical, colour-blind safe order) */
-  --chart-1: var(--brand-500);
-  --chart-2: #0d9488;
-  --chart-3: #d97706;
-  --chart-4: #7c3aed;
-  --chart-5: #db2777;
-  --chart-grid: #e5e7eb;
+  /* Chart series: brand black, yellow, greys and brown only (ADR-035 v2). Every
+     fill gets a 1px --chart-stroke outline so yellow and light grey meet 3:1. */
+  --chart-1: var(--brand-ink);
+  --chart-2: var(--brand-yellow);
+  --chart-3: #8a8b8d;
+  --chart-4: #8a5a00;
+  --chart-5: #d3d0c6;
+  --chart-stroke: var(--brand-ink);
+  --chart-grid: #e4e2da;
 
   /* Shadows: overlays only */
   --elev-overlay: 0 8px 24px -6px rgb(16 24 40 / 0.14), 0 2px 6px -2px rgb(16 24 40 / 0.06);
-  --elev-sticky: 0 1px 0 0 #e5e7eb;
+  --elev-sticky: 0 1px 0 0 #c9c5b9;
 }
 
 .dark {
   color-scheme: dark;
 
-  --primary: var(--brand-400);
-  --primary-solid: var(--brand-500);
-  --primary-solid-hover: var(--brand-450);
-  --on-primary: #ffffff;
-  --primary-subtle: color-mix(in srgb, var(--brand-400) 15%, transparent);
+  --primary: var(--brand-yellow);
+  --primary-solid: var(--brand-yellow);
+  --primary-solid-hover: var(--brand-yellow-bright);
+  --on-primary: var(--brand-ink);
+  --primary-subtle: color-mix(in srgb, var(--brand-yellow) 22%, transparent);
 
-  --emphasis: #f3f4f6;
-  --bg: #030712;
-  --surface: #111827;
-  --surface-raised: #1f2937;
-  --surface-muted: color-mix(in srgb, #1f2937 50%, transparent);
-  --surface-hover: #1f2937;
-  --border: #1f2937;
-  --border-strong: #374151;
-  --text: #f9fafb;
-  --text-muted: #9ca3af;
-  --text-subtle: #9ca3af;
-  --overlay: rgb(0 0 0 / 0.6);
+  --emphasis: #f5f4ef;
+  --bg: #0b0b0c;
+  --surface: #141518;
+  --surface-raised: #1c1d21;
+  --surface-muted: color-mix(in srgb, #1c1d21 50%, transparent);
+  --surface-hover: #1f2024;
+  --border: #2e3035;
+  --border-strong: #6b6c70; /* 3.5:1 on surface */
+  --text: #f5f4ef;
+  --text-muted: #b4b2aa;
+  --text-subtle: #8e8c85;
+  --overlay: rgb(0 0 0 / 0.65);
 
   --success: #22c55e;
   --success-subtle: color-mix(in srgb, #22c55e 15%, transparent);
@@ -87,19 +89,19 @@
   --danger-solid: #dc2626;
   --danger-solid-hover: #b91c1c;
   --danger-subtle: color-mix(in srgb, #ef4444 15%, transparent);
-  --info: #38bdf8;
-  --info-subtle: color-mix(in srgb, #0ea5e9 15%, transparent);
+  --info: #d9d9d6;
+  --info-subtle: color-mix(in srgb, #d9d9d6 14%, transparent);
   --idle: #fb923c;
   --idle-subtle: color-mix(in srgb, #fb923c 15%, transparent);
 
-  /* chart-1..5: categorical order, validated (CVD and contrast) for light and dark surfaces */
-  --chart-1: var(--brand-400);
-  --chart-2: #0d9488;
-  --chart-3: #d97706;
-  --chart-4: #8b5cf6;
-  --chart-5: #db2777;
-  --chart-grid: #1f2937;
+  --chart-1: var(--brand-yellow);
+  --chart-2: #f5f4ef;
+  --chart-3: #77756f; /* was #8e8c85: too close to chart-4 (normal-vision ΔE 11.8) */
+  --chart-4: #b8902a;
+  --chart-5: #66686e; /* 3.1:1 on surface */
+  --chart-stroke: var(--brand-ink);
+  --chart-grid: #2e3035;
 
   --elev-overlay: 0 8px 24px -6px rgb(0 0 0 / 0.5), 0 2px 6px -2px rgb(0 0 0 / 0.4);
-  --elev-sticky: 0 1px 0 0 #1f2937;
+  --elev-sticky: 0 1px 0 0 #2e3035;
 }

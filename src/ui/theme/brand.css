@@ -1,8 +1,9 @@
-/* Brand identity (ADR-031). The final branding replaces only this file and
-   src/ui/brand/. Accent #0466C8 chosen by Max on 2026-12-11. */
+/* Brand identity (ADR-031, colours updated by ADR-035 on 2026-12-11).
+   The final logo replaces only this file and src/ui/brand/. */
 :root {
-  --brand-500: #0466c8;
-  --brand-600: #0353a4;
-  --brand-400: #4d9be6;
-  --brand-450: #3b8fe0;
+  --brand-yellow: #ffc20e; /* Lift Yellow: fills, highlights, dark-theme accent */
+  --brand-yellow-hover: #e6ae00; /* light theme: hover/pressed on yellow fills */
+  --brand-yellow-bright: #ffd24d; /* dark theme: hover/pressed on yellow fills */
+  --brand-ink: #0b0b0c; /* Lift Black: text on yellow, light-theme accent text */
+  --brand-graphite: #2a2c31; /* light-theme chart series 1 */
 }

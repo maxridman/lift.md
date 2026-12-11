@@ -15,7 +15,7 @@ export interface TimelineItem {
 
 const dot = {
   neutral: "bg-surface-muted text-text-muted",
-  primary: "bg-primary-subtle text-primary",
+  primary: "bg-primary-solid text-on-primary",
   warning: "bg-warning-subtle text-warning",
   danger: "bg-danger-subtle text-danger",
   success: "bg-success-subtle text-success",

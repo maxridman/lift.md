@@ -31,7 +31,7 @@ export function Avatar({
     <AvatarPrimitive.Root
       data-slot="avatar"
       className={cn(
-        "inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary-subtle font-medium text-primary select-none",
+        "inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary-solid font-semibold text-on-primary select-none",
         sizes[size],
         className,
       )}

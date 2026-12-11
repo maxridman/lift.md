@@ -50,7 +50,7 @@ export function NotificationBell({
             <button
               type="button"
               onClick={onMarkAllRead}
-              className="text-label text-primary hover:underline"
+              className="text-label text-primary underline underline-offset-4"
             >
               {t("markAllRead")}
             </button>
@@ -67,7 +67,7 @@ export function NotificationBell({
                     aria-hidden="true"
                     className={cn(
                       "mt-1.5 size-2 shrink-0 rounded-full",
-                      n.unread ? "bg-primary-solid" : "bg-transparent",
+                      n.unread ? "bg-primary" : "bg-transparent",
                     )}
                   />
                   <div className="flex min-w-0 flex-col gap-0.5">
