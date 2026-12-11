@@ -45,6 +45,7 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 | [035](#adr-035) | Brand colours: Lift Yellow `#FFC20E`, Lift Black `#0B0B0C`, warm greys; branded dark theme | Accepted (Max, 2026-12-11) |
 | [036](#adr-036) | No 2FA in the first version; TOTP deferred | Accepted (Max, 2026-12-11); amends ADR-011 |
 | [037](#adr-037) | Max's answers to the open questions (logins, data, QR domain, billing, bank, salaries, MSign, maintenance) | Accepted (Max, 2026-12-11) |
+| [038](#adr-038) | RustFS replaces MinIO for local object storage; production storage chosen in Phase 5 | Accepted (developer, 2026-12-11, OQ-13 default) |
 
 ---
 
@@ -243,12 +244,19 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - **Idle and fees (OQ-17, ADR-006):** under an active annual maintenance contract every elevator is operational all month by default and the fee is fixed. The servicing department records a stationary period with its reason; only then is the fee reduced. Accounting sees the list and generates all statements of works for service fees automatically.
 - **Bank (OQ-05):** build against the FinComBank / Salt Edge sandbox Max shared, plus manual bank statement import.
 - **Project payments (context for OQ-16):** project payment milestones, amounts and frequency are decided by the administration manager.
+- **Sequencing (OQ-16), 2026-12-12:** Max confirmed the roadmap order, M1 to M8 one at a time with billing (M2) before project management (M4), and Phase 5 infrastructure before go-live ("I confirm working until phase 5 covering m0 to m8").
+- **VAT exemption wording (narrows OQ-03), 2026-12-12:** exempt residential lines carry the legal basis already printed on today's statements, "Fără TVA (conform p.16 art.103 din CF RM)". The exact e-Factura XML code for an exempt line is checked on the SFS test server in M2.
 - **Technician lists (OQ-26):** lists show only assigned elevators; scanning any sticker still works.
 - **Salaries and 1C (OQ-06):** salaries are calculated in the platform (official base salary, bonus per installation, paid leave and other parts); 1C integration comes in a later iteration.
 - **MSign (OQ-14):** a private company can use MSign (procedure at msign.gov.md).
 - **Data residency (OQ-10):** not a constraint for hosting choices (Max: "don't pay attention to that").
 - **Maintenance (OQ-24):** after launch the platform is maintained by Claude sessions and a developer.
 - **Real samples (October 2026, from Max; kept in the private project files, not in Git because they hold client data):** the legal entity is **SRL „Augustelift”** (brand lift.md, IDNO 1003600044662, VAT code 0301855). The statement of works is the "Act de recepție a lucrărilor îndeplinite" (Forma 2), unnumbered, one per contract and month: client, address, contract number and date, then one row per elevator (address, registration number, model, stops, year, service type `DTP`, repair category `RR-1`, monthly price), the total, then either "Fără TVA (conform p.16 art.103 din CF RM)" for residential or "TVA 20%" and the total with VAT; it is signed with MoldSign. Max wants the platform's statement redesigned in a modern layout following the brand book (ADR-035) while keeping the same content. The fiscal invoice (e-Factura, series `EBN`) has one line per distinct monthly price with a quantity (five elevators at the same price are one line, quantity 5), VAT 20% computed per line, and the issue and delivery dates.
+
+### ADR-038
+**RustFS for local object storage. Accepted 2026-12-11 under OQ-13's stated default ("pin a release; S3 port allows switching by config").** MinIO's community edition went into maintenance in late 2025, its repository was archived and `minio/minio` images are no longer pullable, so a pinned MinIO release can't be installed on a new machine. Local development and Max's local demo use **RustFS** (`rustfs/rustfs:1.0.7`, Apache-2.0, S3 API including presigned URLs and CORS) as the Compose service `object-storage`. Nothing in the code names the product: the `ObjectStorage` port talks S3 through `S3_ENDPOINT`.
+- **Alternatives considered:** SeaweedFS (Apache-2.0, more moving parts), Garage (AGPL, needs a layout bootstrap step), Chainguard's MinIO build (registry not reachable from our CI network).
+- **Production:** chosen in Phase 5 with hosting: a managed S3-compatible service (for example Cloudflare R2 or the VPS provider's object storage) or a self-hosted server. It is a configuration change.
 
 ## Open decisions
 
@@ -259,8 +267,7 @@ OQ-01 to OQ-18 keep the numbers of the architecture's original open-question lis
 | OQ-03 | (Narrowed by ADR-037: residential service fees VAT-free, commercial plus VAT.) Are stored fees net amounts? Are spare parts in residential buildings VAT-exempt? Which XSD VAT codes for exempt lines? | M2 | Net fees; accountant enters spare-part VAT rules before first run | Accountant |
 | OQ-04 | e-Factura details (the account is connected through a settings form, ADR-037; guide received, see ADR-037; still open: production endpoint, rate limits, the VAT-exempt code for residential lines, the correction procedure): test environment, who assigns series/number, correction procedure, supplier-reference field, rate limits, VAT rounding rule | M2 | Build to XSD; spike with a real API user before M2 | Developer + accountant |
 | OQ-08 | "Automatic tracking of legislation changes": news feed or automatic rule updates? | none (M7) | VAT as data edited by accounting; no automatic updates | Max |
-| OQ-13 | MinIO licensing and distribution changes | M1 | Pin a release; S3 port allows switching by config | Developer |
+| OQ-13 | Production object storage (MinIO is no longer distributed; local uses RustFS, [ADR-038](#adr-038)) | Phase 5 | Managed S3-compatible service chosen with hosting | Developer |
 | OQ-15 | STT quality for RO/RU technical speech | M5 | Bake-off on 30 to 50 real voice notes | Developer + servicing |
-| OQ-16 | Must project management (M4) ship with billing because of the current project load? (Known: project payment milestones, amounts and frequency are set by the administration manager, ADR-037.) | Sequencing | Billing loop first, per PRD | Max |
 | OQ-22 | (Layout known from Max's samples, ADR-037: Forma 2, unnumbered.) Statement-of-works layout and numbering: a sample (Word) file, and must numbering continue an existing series? | M2 PDF | New yearly series `SW-YYYY-NNNNN` | Accountant |
 | OQ-23 | PRD success-metric numbers still marked TBD (billing time, correction rate, adoption); the target process is decided (ADR-037) | M2 sign-off | Proposed values in the PRD | Max + accounting |

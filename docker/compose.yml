@@ -1,5 +1,7 @@
-# Local development services (M0: Postgres only; MinIO, Gotenberg and Mailpit
-# join in M1). Ports bind to localhost only.
+# Local development services. Ports bind to localhost only; every image is
+# pinned to an exact release (docs/DEPLOYMENT.md section 3).
+#   docker compose -f docker/compose.yml up -d
+# starts Postgres, object storage, Gotenberg and Mailpit for `pnpm dev`.
 name: lift-ops
 
 services:
@@ -19,6 +21,39 @@ services:
       timeout: 3s
       retries: 10
 
+  # S3-compatible object storage behind the ObjectStorage port. MinIO's
+  # community edition stopped shipping images, so local development uses
+  # RustFS (Apache-2.0, S3 API) per OQ-13's default; production storage is
+  # chosen in Phase 5 (ADR-038).
+  object-storage:
+    image: rustfs/rustfs:1.0.7
+    environment:
+      RUSTFS_ACCESS_KEY: ${S3_ACCESS_KEY:-lift-local}
+      RUSTFS_SECRET_KEY: ${S3_SECRET_KEY:-lift-local-secret}
+      RUSTFS_CONSOLE_ENABLE: "true"
+    ports:
+      - "127.0.0.1:9000:9000" # S3 API
+      - "127.0.0.1:9001:9001" # web console
+    volumes:
+      - object-data:/data
+
+  # HTML to PDF (QR label sheets in M1, statements in M2). Internal API only.
+  gotenberg:
+    image: gotenberg/gotenberg:8.40.0
+    ports:
+      - "127.0.0.1:3001:3000"
+    deploy:
+      resources:
+        limits:
+          memory: 1g
+
+  # Catches every email sent locally; nothing leaves the machine.
+  mailpit:
+    image: axllent/mailpit:v1.35.0
+    ports:
+      - "127.0.0.1:1025:1025" # SMTP
+      - "127.0.0.1:8025:8025" # web inbox
+
   # Dev-only UI preview with sample data (ADR-030). Only with the profile:
   #   docker compose -f docker/compose.yml --profile preview up --build
   # then open http://localhost:3000/ro/ui-preview
@@ -33,3 +68,4 @@ services:
 
 volumes:
   postgres-data:
+  object-data:

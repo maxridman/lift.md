@@ -24,7 +24,7 @@ Within Phase 4 the PRD's release grouping still holds:
 | Sales to contract | M6 | Offer-to-contract handoff in the platform |
 | Oversight and extras | M7, M8 | Management overview, extended accounting |
 
-Billing-first sequencing follows the PRD and still needs Max's confirmation (OQ-16).
+Billing-first sequencing follows the PRD; Max confirmed the order M1 to M8 on 2026-12-12 ([ADR-037](DECISIONS.md#adr-037)).
 
 ```mermaid
 flowchart LR
@@ -46,11 +46,11 @@ flowchart LR
 | Milestone | Must be answered before it can finish | Can start without an answer? |
 |---|---|---|
 | M0 | none (final logo comes later and replaces the text logo, [ADR-031](DECISIONS.md#adr-031)) | Yes |
-| M1 | OQ-13 storage release; Max's sample Excel and Word files before the real import (OQ-07, OQ-20, OQ-21 and OQ-25 answered in [ADR-037](DECISIONS.md#adr-037)) | Yes: identity core and register services don't depend on them |
+| M1 | Max's sample Excel and Word files before the real import (OQ-07, OQ-20, OQ-21 and OQ-25 answered in [ADR-037](DECISIONS.md#adr-037)) | Yes: identity core and register services don't depend on them |
 | M2 | OQ-03 VAT basis and codes, OQ-04 e-Factura details, OQ-22 statement layout and numbering, OQ-23 target numbers (OQ-01, OQ-11, OQ-12 and OQ-17 answered in [ADR-037](DECISIONS.md#adr-037)) | Engine and servicing records yes; e-Factura no |
 | Phase 5 | who holds the hosting accounts and the app domain (QR domain `qr.lift.md`, data residency and maintenance answered in [ADR-037](DECISIONS.md#adr-037)) | Requirements and cost estimate yes; buying nothing |
 | M3 | OQ-05 only for the optional bank API adapter | Yes (file import) |
-| M4 | OQ-16 sequencing, OQ-26 technician scope | Yes |
+| M4 | none (OQ-16 and OQ-26 answered in [ADR-037](DECISIONS.md#adr-037)) | Yes |
 | M5 | OQ-15 speech-to-text bake-off | After the bake-off |
 | M7 | OQ-08 legislation tracking | Yes |
 | M8 | OQ-06 1C and salaries, OQ-14 MSign | No |
@@ -108,10 +108,10 @@ flowchart LR
 
 **Outcome (PRD):** every staff member logs in with their own role and permissions; all clients, buildings (residential/commercial) and elevators are in one place; every serviced elevator has a QR sticker that opens its page.
 
-**Plan:** [m1-access-register-qr.plan.md](../.claude/plans/m1-access-register-qr.plan.md), rebased onto M0 on 2026-12-11 (12 phases); awaiting Max's confirmation.
+**Plan:** [m1-access-register-qr.plan.md](../.claude/plans/m1-access-register-qr.plan.md), rebased onto M0 on 2026-12-11 (12 phases); confirmed by Max on 2026-12-11, in progress.
 
 **Scope:**
-- *Platform (on top of M0):* minio, gotenberg and mailpit in Compose; module schemas, DB roles; `platform/` kernel (db/tx, uuid v7, clock, actor + real `can`/`authorize` replacing the M0 stub, `runAction`, problem+json, logger with redaction, AES-GCM, outbox, processed events, idempotency, rate limiting, CSP); the `worker` service with pg-boss and the outbox relay; the database `PrefsStore` and saved views ([FRONTEND-ARCHITECTURE.md](FRONTEND-ARCHITECTURE.md#7-user-preferences)); global search over real records.
+- *Platform (on top of M0):* object storage (RustFS, ADR-038), gotenberg and mailpit in Compose; module schemas, DB roles; `platform/` kernel (db/tx, uuid v7, clock, actor + real `can`/`authorize` replacing the M0 stub, `runAction`, problem+json, logger with redaction, AES-GCM, outbox, processed events, idempotency, rate limiting, CSP); the `worker` service with pg-boss and the outbox relay; the database `PrefsStore` and saved views ([FRONTEND-ARCHITECTURE.md](FRONTEND-ARCHITECTURE.md#7-user-preferences)); global search over real records.
 - *Modules:* identity (Better Auth, 10 roles, permission catalog, grants and revokes, deactivation, first-admin CLI; no 2FA in the first version, [ADR-036](DECISIONS.md#adr-036)), audit, register (clients, bank accounts, contacts, buildings, elevators, contracts, contract units, fee versions, XLSX import), documents (file storage, label PDF), notifications (auth emails only), servicing (`qr_scan` only).
 - *QR:* automatic tag per elevator, bulk issue, rotation, `/e/{token}`, scan log, mobile elevator page with register data, A4 label sheet.
 
@@ -180,7 +180,7 @@ flowchart LR
 
 **Scope:** `projects` module (projects, stages, board, tasks, comments, files, history); `procurement` requests from projects and from approved servicing spare parts; `KanbanBoard` in `src/ui/`.
 
-**Depends on:** M1 (register, users); can run in parallel with M2/M3 if OQ-16 says so.
+**Depends on:** M1 (register, users); runs after M3 in the order Max confirmed (ADR-037).
 
 **Deliverables:** project list and board; task dialogs with assignment, due dates, comments and files; project history; notifications on assignment; procurement request list and form; `projects` and `procurement` schema migrations.
 
@@ -262,7 +262,7 @@ flowchart LR
 **Acceptance criteria:**
 - [ ] A merge to `main` deploys to staging automatically and passes the health check; a production deploy needs Max's approval and records image SHA, migrations and approver.
 - [ ] A failed health check after a production deploy rolls back to the previous image automatically.
-- [ ] Postgres, MinIO and the worker are not reachable from the internet (external port scan shows only 80 and 443).
+- [ ] Postgres, object storage and the worker are not reachable from the internet (external port scan shows only 80 and 443).
 - [ ] A restore from the off-site backup onto staging succeeds within the RTO and is recorded in [PROGRESS.md](PROGRESS.md).
 - [ ] The production location satisfies the lawyer's answer to OQ-10; production secrets are absent from Git, images and logs (gitleaks and a log review).
 

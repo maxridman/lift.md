@@ -7,3 +7,4 @@ docs
 .claude
 *.md
 tests/visual/**/*.png
+drizzle/meta

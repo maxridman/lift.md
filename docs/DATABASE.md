@@ -4,7 +4,7 @@
 
 ## 1. Conventions
 
-- PostgreSQL 17, one schema per module, extensions: `btree_gist`, `citext`, `pg_trgm`.
+- PostgreSQL 17, one schema per module, extensions: `btree_gist`, `citext`, `pg_trgm`, `pgcrypto`. M1 schemas (migration `0001`): `identity`, `register`, `servicing`, `documents`, `notifications`, `audit`, `platform`; each is declared with `pgSchema()` in its module's `db/schema.ts` (`platform` in `src/platform/db/schema.ts`).
 - Primary keys: `uuid` v7 generated in the application (time-ordered, index friendly). Better Auth is configured to generate uuid ids so `user.id` is `uuid` too.
 - **Money: `bigint` bani** (1 MDL = 100 bani), column suffix `_bani`, `CHECK` constraints for sign. No floats anywhere. TypeScript reads and writes money columns as `bigint` (Drizzle `bigint({ mode: 'bigint' })`) everywhere in the domain; a value becomes a JSON `number` only at the HTTP/action edge, through `platform/money` with a `Number.isSafeInteger` guard ([ADR-021](DECISIONS.md#adr-021)). Aggregates (`sum()`) are cast to `bigint` in SQL.
 - **Quantities**: `numeric(12,3)`. **Rates**: integer basis points (`rate_bp`, 2000 = 20%).
@@ -13,7 +13,7 @@
 - **Audit columns:** every mutable table has `created_at`, `created_by`, `updated_at`, `updated_by` (FKs to `identity."user"`, which is never hard-deleted), added by a shared Drizzle helper `auditColumns()`. To keep the DDL readable some tables below omit them; the helper adds them anyway. Append-only tables (`audit_log`, `qr_scan`, `outbox`, `processed_event`) have only a creation timestamp. `updated_at` is maintained by a `BEFORE UPDATE` trigger, not only by the ORM.
 - **Foreign keys:** `ON DELETE NO ACTION` everywhere. Every column pointing at a user (`*_by`, `author_id`, `user_id`, `actor_id`) or a file (`*_file_id`) has an FK to `identity."user"` or `documents.file`, even where the DDL below shortens it to `uuid`. Cross-schema FKs are written in hand-written SQL migrations, not with Drizzle `.references()`, so module schema files never import another module's tables ([ADR-002](DECISIONS.md#adr-002)). FKs to tables of later milestones (`bank_transaction_id`, `procurement_request_id`, `source_ref`) are added by that milestone's migration.
 - **Ranges:** every `daterange` has a bounded lower end (`NOT lower_inf(...)`).
-- **Business date:** `ALTER ROLE lift_app SET timezone = 'Europe/Chisinau'`, so `current_date` is the Moldovan date; services still pass the business date explicitly where it matters (overdue, period lock).
+- **Business date:** every app and worker connection sets `TimeZone = 'Europe/Chisinau'` (`poolConfig` in `src/platform/db`), so `current_date` is the Moldovan date; services still pass the business date explicitly where it matters (overdue, period lock). A role setting would not do: `ALTER ROLE lift_app SET` doesn't reach login users that only inherit the group role, and database settings aren't copied with a template.
 - **Hashes:** `text CHECK (x ~ '^[0-9a-f]{64}$')` for sha256 values (shown as `char(64)` below for brevity).
 - **Soft delete policy**:
   - Register entities: `archived_at` (never hard-deleted once referenced by a contract or statement; archived rows are hidden from pickers).
@@ -864,9 +864,19 @@ erDiagram
 
 | Role | Used by | Rights |
 |---|---|---|
-| `lift_owner` | `migrate` container only | owns all schemas, DDL |
-| `lift_app` | `app` and `worker` | `SELECT, INSERT, UPDATE` on module schemas; `DELETE` only where soft delete isn't the rule (drafts, sessions, idempotency keys, published outbox rows); no `DELETE` or `TRUNCATE` on `statement_version`, `statement_line`, `payment`, `payment_allocation`, `efactura_submission`; `INSERT, SELECT` only on `audit.audit_log`; DML on `pgboss.*`; no DDL; `timezone = 'Europe/Chisinau'` |
+| `lift_owner` | `migrate` container only (the plan's "migrator") | owns all schemas, DDL |
+| `lift_app` | `app` and `worker` | `SELECT, INSERT, UPDATE` on module schemas; `DELETE` only where soft delete isn't the rule (drafts, sessions, idempotency keys, published outbox rows); no `DELETE` or `TRUNCATE` on `statement_version`, `statement_line`, `payment`, `payment_allocation`, `efactura_submission`; `INSERT, SELECT` only on `audit.audit_log`; DML on `pgboss.*`; no DDL; business time zone set per connection (section 1) |
 | `lift_readonly` | reporting, ad-hoc analysis | `SELECT` on `v_public_*` views and `reporting` |
 | `lift_backup` | pgBackRest | replication and backup |
+
+How it is built (migration `0002_platform_roles_grants.sql`):
+
+- `lift_app` and `lift_readonly` are `NOLOGIN` group roles, created by the migration only when missing (so a deployment may pre-create them and run migrations without `CREATEROLE`). Login users join them, for example `CREATE ROLE lift_app_login LOGIN PASSWORD '…' IN ROLE lift_app`; that step belongs to the deployment and its secrets, never to a migration.
+- `REVOKE CREATE ON SCHEMA public FROM PUBLIC` and `REVOKE ALL ON DATABASE … FROM PUBLIC`: only `lift_app` and `lift_readonly` get `CONNECT`, nobody gets `TEMP`. `lift_app` has `USAGE` on the module schemas and no `CREATE` anywhere. Functions are not executable by `PUBLIC` by default; `lift_app` gets `EXECUTE` in the module schemas.
+- Every migration runs as `lift_owner`: default privileges only cover objects created by the role that set them.
+- Default privileges for tables the owner creates: `SELECT, INSERT, UPDATE` in the module schemas, `SELECT, INSERT` in `audit`, `USAGE, SELECT` on sequences. `DELETE` is granted table by table in the migration that creates a table where hard delete is allowed. Immutable tables (`statement_version`, `statement_line`, `payment`, `payment_allocation`, `efactura_submission`, M2) also lose `UPDATE` or get an immutability trigger in their creating migration. The `pgboss` schema and its grants arrive with the worker (M1 phase 4).
+- `lift_readonly` has no access to module schemas; each `v_public_*` view grants it `SELECT` when created.
+- The time zone travels as a startup parameter (`options=-c TimeZone=…`). A connection pooler in transaction mode (PgBouncer) rejects it unless configured with `ignore_startup_parameters`; if one is added, set the zone there.
+- `tests/integration/roles.test.ts` proves it: no DDL, no `TEMP`, no `CONNECT` for other roles, no `DELETE` or `TRUNCATE` by default, append-only `audit`, nothing for `lift_readonly`, and the business time zone on app connections.
 
 Seeds (idempotent `INSERT ... ON CONFLICT`): roles, permission catalog (from `modules/*/permissions.ts`), VAT rules (values confirmed by the accountant before the first billing run, OQ-03). Local development data comes from `pnpm db:seed` with fake clients, never from production.

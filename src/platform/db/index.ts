@@ -1,14 +1,26 @@
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
-import { Pool } from "pg";
+import { Pool, type PoolConfig } from "pg";
 
 import { serverEnv } from "@/platform/env";
 
 let pool: Pool | undefined;
 let db: NodePgDatabase | undefined;
 
+/** Business time zone: `current_date` in SQL is the Moldovan date (docs/DATABASE.md section 1). */
+export const DB_TIME_ZONE = "Europe/Chisinau";
+
+/**
+ * Connection settings for the app and worker. The time zone is set per
+ * connection because role and database settings don't reach login users
+ * that only inherit lift_app, nor databases copied from a template.
+ */
+export function poolConfig(connectionString: string): PoolConfig {
+  return { connectionString, max: 10, options: `-c TimeZone=${DB_TIME_ZONE}` };
+}
+
 /** One pool per process. Server-only. */
 export function getPool(): Pool {
-  pool ??= new Pool({ connectionString: serverEnv().DATABASE_URL, max: 10 });
+  pool ??= new Pool(poolConfig(serverEnv().DATABASE_URL));
   return pool;
 }
 

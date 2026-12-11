@@ -8,6 +8,20 @@
       "when": 1797010000000,
       "tag": "0000_platform_extensions",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797027819000,
+      "tag": "0001_module_schemas",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797027823350,
+      "tag": "0002_platform_roles_grants",
+      "breakpoints": true
     }
   ]
 }

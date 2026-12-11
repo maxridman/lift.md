@@ -1,6 +1,6 @@
 # M1 · Access, register and QR stickers
 
-Status: **draft, awaiting Max's confirmation.** No M1 code is written until Max confirms this plan (CLAUDE.md workflow step 1).
+Status: **confirmed by Max on 2026-12-11 ("Confirming, begin")**; in progress on branch `claude/m1-access-register-qr`.
 
 - **Date:** 2026-12-11.
 - **Rebased onto M0:** the earlier draft (`/mnt/project-files/plans/milestone-1-plan.md`, written before M0) had 13 phases. Its scaffold, CI, design-system and i18n phases are already done in M0, so they are dropped here.

@@ -10,10 +10,10 @@
 |---|---|---|---|
 | Docs and project structure | in review | — | This documentation set, updated for Max's final development instructions; awaiting approval |
 | M0 Foundation and UI (Phases 1 to 3) | done | [m0-foundation-ui.plan.md](../.claude/plans/m0-foundation-ui.plan.md), approved by Max 2026-12-11 | Built on branch `claude/project-thread-uvz78f`; brand colours changed to yellow and black, then to the stronger brand-book look (v2: black chrome, solid yellow, Space Grotesk headings) (ADR-035, PR #1 merged); Max approved the nine screens in writing on 2026-12-11 |
-| M1 Access, register, QR | planning | [m1-access-register-qr.plan.md](../.claude/plans/m1-access-register-qr.plan.md), rebased onto M0, awaiting Max's confirmation | Needs Max's explicit approval of the plan before code |
+| M1 Access, register, QR | in progress | [m1-access-register-qr.plan.md](../.claude/plans/m1-access-register-qr.plan.md), confirmed by Max 2026-12-11 | Branch `claude/m1-access-register-qr`. Phase 1 (database foundation) done; phase 2 next |
 | M2 Billing + field records | not started | — | |
 | M3 Bank matching | not started | — | File import first |
-| M4 Projects + procurement | not started | — | Sequencing OQ-16 |
+| M4 Projects + procurement | not started | — | After M2, M3 (roadmap order confirmed by Max 2026-12-12, ADR-037) |
 | M5 Telegram intake | not started | — | |
 | M6 Sales and contracts | not started | — | |
 | M7 Management overview | not started | — | |
@@ -23,6 +23,12 @@
 Status values: `not started`, `planning`, `in progress`, `in review`, `done`, `blocked`.
 
 ## Completed
+
+- 2026-12-11: **M1 phase 1, database foundation.**
+  - Module schemas (`0001`, from `pgSchema()` in each module's `db/schema.ts`). `pgcrypto`, the group roles `lift_app` and `lift_readonly`, and least-privilege grants (`0002`): no DDL, no `TEMP`, no default `DELETE`, append-only `audit`, `CONNECT` only for our roles. The business time zone is set per connection (`poolConfig`).
+  - Test harness: one migrated template database per run (`tests/integration/global-setup.ts`), with `inTransaction` savepoint semantics.
+  - Local Compose gains object storage (RustFS, because MinIO is no longer distributed, ADR-038), Gotenberg 8.40.0 and Mailpit v1.35.0. `.env.example` gains the S3, Gotenberg, SMTP and QR variables.
+  - Verified: lint 0 errors, typecheck clean, `pnpm test` 28 files with all tests passing, integration 12 tests on PG16 locally (CI runs PG17), and the drift test proven to fail on an unsynced schema. The database-reviewer findings were fixed: database `PUBLIC` privileges, function `EXECUTE`, the template leak on failure, and identifier validation. Two items were deferred to their phases: `pgboss` grants (phase 4) and immutable-table `UPDATE` revokes (M2).
 
 - 2026-12-11: PRD drafted ([.claude/prds/lift-md-operations-platform.prd.md](../.claude/prds/lift-md-operations-platform.prd.md)).
 - 2026-12-11: Stack research; Max chose the TypeScript stack (ADR-001).
@@ -54,23 +60,21 @@ Status values: `not started`, `planning`, `in progress`, `in review`, `done`, `b
 
 ## Next tasks
 
-1. Max reviews the nine M0 screens (screenshots in the project files under `m0-screens/`, or `pnpm dev:preview` and open `/ro/ui-preview`). Collect his changes, then mark M0 done.
+1. M1 phase 2: platform core and audit log (plan table).
 2. The final logo replaces the text logo when Max sends it (ADR-031).
-3. Rebase the M1 plan onto M0 and commit it; Max answers the M1 blockers while M0 runs.
-4. Ask the accountant for: a sample statement of works (OQ-22), VAT treatment and codes (OQ-03), fisc.md vs e-Factura (OQ-01).
+3. Max shares the Excel client and elevator list before M1 phase 10.
+4. Ask the accountant to check the statement of works mockup's fields (OQ-22) and the VAT basis (OQ-03; the exemption wording is settled, ADR-037).
 5. Ask FinComBank for sample statement exports in every format they offer (M3).
 6. Collect the existing register data for the import template (OQ-07).
 
 ## Blockers
 
-The per-milestone list is in [ROADMAP.md, blocking questions](ROADMAP.md#blocking-questions-per-milestone); each question is defined in [DECISIONS.md](DECISIONS.md#open-decisions). Nothing blocks M0. The ones that block M1:
+The per-milestone list is in [ROADMAP.md, blocking questions](ROADMAP.md#blocking-questions-per-milestone); each question is defined in [DECISIONS.md](DECISIONS.md#open-decisions). The ones that touch M1:
 
 | Question | Needed before | Waiting on |
 |---|---|---|
-| OQ-25 field staff accounts (count, email or not) | M1 identity | Max + Head of Servicing |
-| OQ-20 email provider | M1 invites | Max |
-| OQ-21 production domain | printing QR stickers | Max |
-| OQ-07 existing register data | M1 real import | Max |
+| Max's Excel client and elevator list (OQ-07 answered, sample pending) | M1 phase 10 real-data check | Max |
+| OQ-13 production object storage | Phase 5 (local uses RustFS, ADR-038) | developer |
 
 ## Known issues
 
