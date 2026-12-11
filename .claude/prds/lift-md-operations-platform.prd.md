@@ -44,7 +44,7 @@ We'll know we're right when **monthly statements of works for all serviced eleva
 - The Head of Servicing marks idle or stopped periods per elevator and whether the service fee changes, records spare-part requests to be invoiced, and sees which clients have paid.
 - Accounting generates the monthly statements of works from that data, with idle-period adjustments and the correct VAT treatment applied, ready to be turned into e-invoices in fisc.md.
 - Accounting marks invoices as paid, unpaid or overdue.
-- **Elevator QR codes** (added by Max, 2026-12-11): every serviced elevator gets a printed QR sticker. A staff member who scans it with a phone opens that elevator's page, with its full history (idle periods, spare parts, service visits, files), and can add records and upload photos, videos and documents on the spot. *Assumptions to confirm: only logged-in staff can open the page (a client or passer-by who scans sees only lift.md's contact details); technicians get their own platform accounts for this; uploads are photos, short videos, PDFs and text notes; the sticker sits in the machine room or cabin.*
+- **Elevator QR codes** (added by Max, 2026-12-11): every serviced elevator gets a printed QR sticker. A staff member who scans it with a phone opens that elevator's page, with its full history (idle periods, spare parts, service visits, files), and can add records and upload photos, videos and documents on the spot. *Decided with Max (2026-12-11): only logged-in staff can open the page (a client or passer-by who scans sees only lift.md's contact details); technicians get their own platform accounts for this; uploads are photos, short videos, PDFs and text notes; the sticker sits in the machine room or cabin.*
 
 Note: Max's own MVP answer was "all functions described, for every department". This PRD treats that as the full product and proposes the billing loop as the first testable slice, because it has the clearest evidence (3 days and 214 documents a month). **This sequencing needs Max's confirmation.**
 
@@ -71,14 +71,14 @@ Note: Max's own MVP answer was "all functions described, for every department". 
 | 8 | Extended accounting | Salary distribution, statements of works from sales contracts, corporate email integration, and optionally MSign | pending | — |
 
 ## Open Questions
-- [ ] Elevator QR codes: who may scan (staff only, or also clients/building managers with a read-only view)? What should field staff be able to record from the scan (visits, idle periods, parts, photos/videos)? Is a record of who scanned when needed as proof of visit? Where is the sticker placed?
+- [x] Elevator QR codes: staff only, technicians get accounts in milestone 1, photos/videos/PDFs/notes from the scan, scan log kept, location off. (Decided with Max, 2026-12-11)
 - [ ] Is the billing loop (milestones 1–2) the right first release, or must project management ship at the same time because of the current project load?
 - [ ] Should the platform integrate with 1C for bookkeeping, and in which direction does data flow?
 - [ ] Does FinComBank offer an API that lift.md can access, and under what agreement?
 - [ ] Can fisc.md accept data exported from the platform (file import or API), or do accountants keep re-entering invoices by hand? This decides how much of the 3 days the MVP can actually save.
 - [ ] "Automatic tracking of fisc.md legislation changes": is this a news feed for accountants, or must the platform's VAT and invoice rules update automatically? The second is a much larger commitment.
 - [ ] Interface language(s): Romanian, Russian, English?
-- [ ] How are service fees calculated when an elevator is idle (pro-rata by day, fixed reduction, waived)? Who approves the change?
+- [x] How are service fees calculated when an elevator is idle (pro-rata by day, fixed reduction, waived)? Who approves the change? Decided 2026-12-11: pro-rata by calendar day by default, configurable per contract; Head of Servicing confirms idle periods.
 - [ ] Which corporate email provider is used, and what should "integrate email" do (notifications, sending invoices, logging client correspondence)?
 - [ ] Is salary distribution in scope for this platform, or handled in 1C?
 - [ ] Personal and financial data: are there Moldovan data-protection requirements for storing client, staff and salary data?

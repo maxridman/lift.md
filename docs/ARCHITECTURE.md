@@ -679,7 +679,7 @@ CREATE TABLE servicing.qr_scan (
   qr_tag_id     uuid NOT NULL REFERENCES register.elevator_qr_tag(id),
   user_id       uuid NOT NULL,
   scanned_at    timestamptz NOT NULL DEFAULT now(),
-  geo           point,                               -- only if the user allowed location; off by default (guess)
+  geo           point,                               -- only if the user allowed location; off by default (decided)
   user_agent    text
 );
 CREATE INDEX qr_scan_elevator_idx ON servicing.qr_scan (elevator_id, scanned_at DESC);
@@ -1330,9 +1330,9 @@ Matching (in `bank`, feed-agnostic, operating only on `bank.bank_transaction` ro
 
 ### 7.7 Elevator QR codes (MVP)
 
-Added at Max's request on 2026-12-11. Items marked *(guess)* need Max's confirmation.
+Added at Max's request on 2026-12-11. The choices below that were first proposed as guesses were approved by Max on 2026-12-11.
 
-**What the sticker holds.** A URL `https://ops.lift.md/e/{token}`, where `token` is 16 base32 characters (80 random bits) from `register.elevator_qr_tag`. The token is not the elevator's id or internal code, so stickers can't be guessed or enumerated, and a damaged or copied sticker is replaced by rotating the tag without touching the elevator record. The sticker also prints the internal code (`L-000123`), the address and lift.md's service phone number in plain text, so it is useful even without a scan. Stickers are weatherproof labels placed in the cabin or machine room *(guess)*.
+**What the sticker holds.** A URL `https://ops.lift.md/e/{token}`, where `token` is 16 base32 characters (80 random bits) from `register.elevator_qr_tag`. The token is not the elevator's id or internal code, so stickers can't be guessed or enumerated, and a damaged or copied sticker is replaced by rotating the tag without touching the elevator record. The sticker also prints the internal code (`L-000123`), the address and lift.md's service phone number in plain text, so it is useful even without a scan. Stickers are weatherproof labels placed in the cabin or machine room.
 
 **Scan flow.**
 
@@ -1358,7 +1358,7 @@ sequenceDiagram
   P->>A: POST /api/v1/uploads/{id}/complete, then addServiceLogEntry(fileIds)
 ```
 
-**Who can scan.** Only staff with a platform account. An unauthenticated scan lands on the login page, which shows lift.md's phone number and nothing about the elevator *(guess: clients and building managers get no view in the MVP; a read-only client view would be a later, separately authorized feature)*. Field technicians and installers become platform users with the `technician` role from milestone 1, not only from M5 *(guess)*. Sessions on phones last 30 days with sliding renewal so a technician in a basement is not asked to log in at every scan; 2FA stays mandatory only for admin, accounting and management.
+**Who can scan.** Only staff with a platform account. An unauthenticated scan lands on the login page, which shows lift.md's phone number and nothing about the elevator (clients and building managers get no view in the MVP; a read-only client view would be a later, separately authorized feature; approved by Max). Field technicians and installers become platform users with the `technician` role from milestone 1, not only from M5. Sessions on phones last 30 days with sliding renewal so a technician in a basement is not asked to log in at every scan; 2FA stays mandatory only for admin, accounting and management.
 
 **What the elevator page offers** (each control shown only if `can()` allows it):
 
@@ -1371,7 +1371,7 @@ sequenceDiagram
 
 Nothing recorded from a scan goes into a statement without the existing confirmation steps, so a mistaken tap can't change a bill.
 
-**Uploads.** Photos and PDFs up to 20 MB, videos up to 200 MB *(guess)*, sent from the browser straight to MinIO with a presigned PUT so large videos never pass through the app. Accepted types: JPEG, PNG, HEIC, WebP, MP4, MOV, PDF. On `complete`, the app checks size and SHA-256 against what was declared and sniffs magic bytes; files stay non-downloadable until checked (and, from M5, virus-scanned). HEIC is converted to JPEG and videos get a poster image in the worker. Object keys are `servicing/{yyyy}/{mm}/{uuid}`; downloads go through `/api/v1/files/{id}` like every other file. The mobile form keeps unsent files in IndexedDB and retries when signal returns; full offline mode is out of scope *(guess)*.
+**Uploads.** Photos and PDFs up to 20 MB, videos up to 200 MB, sent from the browser straight to MinIO with a presigned PUT so large videos never pass through the app. Accepted types: JPEG, PNG, HEIC, WebP, MP4, MOV, PDF. On `complete`, the app checks size and SHA-256 against what was declared and sniffs magic bytes; files stay non-downloadable until checked (and, from M5, virus-scanned). HEIC is converted to JPEG and videos get a poster image in the worker. Object keys are `servicing/{yyyy}/{mm}/{uuid}`; downloads go through `/api/v1/files/{id}` like every other file. The mobile form keeps unsent files in IndexedDB and retries when signal returns; full offline mode is out of scope.
 
 **Issuing stickers.** `issueQrTags` creates tags for elevators without a live one (all 600 at go-live, then automatically when an elevator is created). `/api/v1/qr-labels.pdf` renders A4 label sheets through Gotenberg with the `qrcode` npm package (error correction level M), and sets `printed_at`. `rotateQrTag` revokes the live tag with a reason and issues a new one.
 
@@ -1484,7 +1484,7 @@ The worker runs handlers with a `system` actor per job family (`worker:billing`,
 | Integration credentials | e-Factura API user password, Salt Edge/aggregator credentials, ElevenLabs and Anthropic keys stored in `platform.integration_credential`, encrypted with AES-256-GCM using a master key from a Docker secret (`key_version` enables rotation). Admin rotates them in the UI without redeploy (SFS has already force-rotated API accounts once) |
 | TPP / client certificates | If a direct Berlin Group connection is ever used, the QSealC/TPP private key and certificate are mounted as Docker secrets into the worker only, never stored in the database or object storage, never readable by the app container. Same for MSign client certificates (M8) |
 | File uploads | Size limits: XLSX/CSV 10 MB, PDF/images 20 MB via web; Telegram media up to 2 GB only via local bot-api server. MIME sniffed with magic bytes (`file-type`), extension allowlist, filenames never used as object keys. ClamAV scan from M5 (files stay `not_scanned` and non-downloadable until clean). XLSX parsed in the worker with row/column limits |
-| QR stickers | Token is an unguessable identifier, never a credential: every scan needs a session and passes `can()`. Revoked tokens show no elevator data. `/e/*` rate limited to 30 req/min per IP. Scans are logged in `servicing.qr_scan`; location is collected only with the user's consent *(guess: off by default)* |
+| QR stickers | Token is an unguessable identifier, never a credential: every scan needs a session and passes `can()`. Revoked tokens show no elevator data. `/e/*` rate limited to 30 req/min per IP. Scans are logged in `servicing.qr_scan`; location is collected only with the user's consent (off by default, approved) |
 | Object storage | Buckets private; downloads via `/api/v1/files/{id}` which authorizes then redirects to a 5-minute presigned URL; `Content-Disposition: attachment` for non-image types. MinIO console not exposed publicly |
 | Encryption at rest | VPS disk encryption where the provider supports it (Hetzner volumes are not encrypted by default: use LUKS on the data volume); backups encrypted client-side by pgBackRest (`repo1-cipher-type=aes-256-cbc`) and `restic` for object storage before leaving the host |
 | Database roles | `lift_owner` (owns schemas, used only by the `migrate` container), `lift_app` (DML on module schemas, `INSERT/SELECT` only on `audit.audit_log`, no DDL), `lift_readonly` (reporting, ad-hoc analysis, `SELECT` on `v_public_*` and `reporting`), `lift_backup` (replication/backup). Postgres listens only on the internal Docker network |
@@ -1666,7 +1666,7 @@ Coverage target: 90%+ lines on `billing/engine` and `bank` matching; no global p
 | ADR-003 | Money as `bigint` bani, rates as basis points, half-away-from-zero rounding per line, totals = sum of lines | Proposed |
 | ADR-004 | VAT treatment as dated `vat_rule` data keyed by building type and line kind, owned by accounting | Proposed |
 | ADR-005 | Billing engine as a pure, versioned function; statements as immutable versioned snapshots with input hash; corrections create new versions | Proposed |
-| ADR-006 | Idle-fee policy configurable per contract, default pro-rata by calendar day | Proposed (rule pending Max/accounting) |
+| ADR-006 | Idle-fee policy configurable per contract, default pro-rata by calendar day | Accepted (Max, 2026-12-11) |
 | ADR-007 | Payments allocated to the logical statement; payment status separate from fiscal lifecycle | Proposed |
 | ADR-008 | Transactional outbox relayed into pg-boss; no Redis or broker | Proposed |
 | ADR-009 | e-Factura via SOAP, unsigned drafts, signing in e-Factura UI; reconcile-before-retry with supplier reference | Proposed |
@@ -1678,7 +1678,7 @@ Coverage target: 90%+ lines on `billing/engine` and `bank` matching; no global p
 | ADR-015 | Telegram intake via webhook + inbox table + async processing; STT and LLM behind ports; human confirmation mandatory | Proposed (M5) |
 | ADR-016 | Server components for reads, server actions for mutations, `/api/v1` route handlers for paging, files, exports, webhooks; RFC 9457 errors | Proposed |
 | ADR-017 | Fees and spare-part prices stored net of VAT | Proposed (to confirm) |
-| ADR-018 | Per-elevator QR stickers with opaque rotatable tokens; scanning requires a staff login; field records from a scan go through the same confirmation steps as office entries; direct-to-storage presigned uploads | Proposed (MVP, added 2026-12-11) |
+| ADR-018 | Per-elevator QR stickers with opaque rotatable tokens; scanning requires a staff login; field records from a scan go through the same confirmation steps as office entries; direct-to-storage presigned uploads | Accepted (Max, 2026-12-11) |
 
 ---
 
@@ -1687,7 +1687,7 @@ Coverage target: 90%+ lines on `billing/engine` and `bank` matching; no global p
 | # | Question / risk | Architectural impact | Default until answered | Owner |
 |---|---|---|---|---|
 | 1 | **fisc.md vs e-Factura naming.** The PRD says invoices are created and sent "via fisc.md"; research found the SFS e-Factura SOAP API (efactura.sfs.md). Is fisc.md the same system, a portal on top of it, or a separate private service? | Decides whether `EFacturaGateway` targets the right system | Assume SFS e-Factura; build XLSX export fallback | Accountant |
-| 2 | **Idle-fee rule** (pro-rata by day, fixed reduction, waived) and who approves the change | Engine policy set and default; approval permission (`servicing.idle.confirm` vs accounting) | `pro_rata_calendar_days`, confirmation by Head of Servicing, visible to accounting in review | Max + accounting |
+| 2 | **Idle-fee rule** (pro-rata by day, fixed reduction, waived) and who approves the change | Engine policy set and default; approval permission (`servicing.idle.confirm` vs accounting) | `pro_rata_calendar_days`, confirmation by Head of Servicing, visible to accounting in review **(approved by Max 2026-12-11)** | Max + accounting |
 | 3 | Are contract fees net or VAT-inclusive? Are spare parts in residential buildings VAT-exempt too? Which VAT codes does the XSD require for exempt lines? | `vat_rule` seed, possibly a `fee_basis` column | Net fees; spare-part VAT rules entered by accountant before first run | Accountant |
 | 4 | e-Factura details: test environment availability, invoice numbering (who assigns series/number), correction procedure for signed invoices, whether a supplier reference field exists for reconciliation, rate limits, per-line vs per-rate VAT rounding validation | Reconcile protocol, correction flow, engine rounding version | Implement against XSD and semi-automated guide; spike with real API user before M2 build | Developer + accountant |
 | 5 | **FinComBank access**: business accounts not listed on `fincombank_retail`; TPP certificate needed; aggregator licensing and cost unknown; consent duration and rate limits unstated | Only the Berlin Group adapter; matching unaffected | Statement file import (XLS/CSV/1C exchange); request sample exports now | Max |
@@ -1703,4 +1703,4 @@ Coverage target: 90%+ lines on `billing/engine` and `bank` matching; no global p
 | 15 | STT quality for RO/RU technical speech (M5) | Provider choice, human confirmation load | Bake-off on 30 to 50 real voice notes before M5 | Developer + servicing |
 | 16 | Milestone sequencing: may project management (M4) need to ship alongside billing because of project load? | None structurally (modules independent) but affects build order | Billing loop first, per PRD | Max |
 | 17 | Single-person requirements risk and adoption (staff keep using phone/Telegram) | Telegram intake (M5) as the adoption lever; "not in platform, not billed" rule | Management policy | Max |
-| 18 | **Elevator QR codes**: who may scan (staff only, or also clients/building managers read-only)? Which actions from the scan (visits, idle periods, parts, files)? Upload size limits, especially video? Is proof of visit (scan log, location) wanted? Sticker placement and material? | Auth for `/e/{token}`, technician accounts in M1, storage sizing, `qr_scan.geo` | Staff only; all four actions behind permissions; 20 MB photos / 200 MB videos; scan log on, location off; sticker in cabin or machine room | Max + Head of Servicing |
+| 18 | **Elevator QR codes**: who may scan (staff only, or also clients/building managers read-only)? Which actions from the scan (visits, idle periods, parts, files)? Upload size limits, especially video? Is proof of visit (scan log, location) wanted? Sticker placement and material? | Auth for `/e/{token}`, technician accounts in M1, storage sizing, `qr_scan.geo` | Staff only; all four actions behind permissions; 20 MB photos / 200 MB videos; scan log on, location off; sticker in cabin or machine room **(approved by Max 2026-12-11)** | Max + Head of Servicing |
