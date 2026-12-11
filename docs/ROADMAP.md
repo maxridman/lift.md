@@ -47,7 +47,7 @@ flowchart LR
 |---|---|---|
 | M0 | none (final logo comes later and replaces the text logo, [ADR-031](DECISIONS.md#adr-031)) | Yes |
 | M1 | OQ-25 field staff accounts, OQ-20 email provider, OQ-21 domain (before printing stickers), OQ-07 data source (before the real import), OQ-13 storage release | Yes: identity core and register services don't depend on them |
-| M2 | OQ-02 idle-fee rule, OQ-03 VAT basis and codes, OQ-01 and OQ-04 e-Factura, OQ-11 mixed-use buildings, OQ-12 statement granularity, OQ-18 QR field details, OQ-22 statement layout and numbering, OQ-23 targets, OQ-17 adoption policy | Engine and servicing records yes; e-Factura no |
+| M2 | OQ-03 VAT basis and codes, OQ-01 and OQ-04 e-Factura, OQ-11 mixed-use buildings, OQ-12 statement granularity, OQ-22 statement layout and numbering, OQ-23 targets, OQ-17 adoption policy | Engine and servicing records yes; e-Factura no |
 | Phase 5 | OQ-10 data residency (decides the hosting location), OQ-21 accounts and domain, OQ-24 who approves production deploys | Requirements and cost estimate yes; buying nothing |
 | M3 | OQ-05 only for the optional bank API adapter | Yes (file import) |
 | M4 | OQ-16 sequencing, OQ-26 technician scope | Yes |

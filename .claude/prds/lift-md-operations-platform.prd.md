@@ -73,14 +73,14 @@ Note: Max's own MVP answer was "all functions described, for every department". 
 ## Open Questions
 *Status of each question, its default and its owner is tracked in [docs/DECISIONS.md](../../docs/DECISIONS.md#open-decisions); milestone acceptance criteria are in [docs/ROADMAP.md](../../docs/ROADMAP.md).*
 
-- [ ] Elevator QR codes: who may scan (staff only, or also clients/building managers with a read-only view)? What should field staff be able to record from the scan (visits, idle periods, parts, photos/videos)? Is a record of who scanned when needed as proof of visit? Where is the sticker placed?
+- [x] *Decided 2026-12-11 (ADR-018):* Elevator QR codes: who may scan (staff only, or also clients/building managers with a read-only view)? What should field staff be able to record from the scan (visits, idle periods, parts, photos/videos)? Is a record of who scanned when needed as proof of visit? Where is the sticker placed?
 - [ ] Is the billing loop (milestones 1–2) the right first release, or must project management ship at the same time because of the current project load?
 - [ ] Should the platform integrate with 1C for bookkeeping, and in which direction does data flow?
 - [ ] Does FinComBank offer an API that lift.md can access, and under what agreement?
 - [ ] Can fisc.md accept data exported from the platform (file import or API), or do accountants keep re-entering invoices by hand? This decides how much of the 3 days the MVP can actually save.
 - [ ] "Automatic tracking of fisc.md legislation changes": is this a news feed for accountants, or must the platform's VAT and invoice rules update automatically? The second is a much larger commitment.
 - [ ] Interface language(s): Romanian, Russian, English?
-- [ ] How are service fees calculated when an elevator is idle (pro-rata by day, fixed reduction, waived)? Who approves the change?
+- [x] *Decided 2026-12-11 (ADR-006: pro-rata by calendar day, configurable per contract, Head of Servicing confirms):* How are service fees calculated when an elevator is idle (pro-rata by day, fixed reduction, waived)? Who approves the change?
 - [ ] Which corporate email provider is used, and what should "integrate email" do (notifications, sending invoices, logging client correspondence)?
 - [ ] Is salary distribution in scope for this platform, or handled in 1C?
 - [ ] Personal and financial data: are there Moldovan data-protection requirements for storing client, staff and salary data?

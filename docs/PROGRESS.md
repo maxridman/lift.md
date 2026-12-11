@@ -31,6 +31,7 @@ Status values: `not started`, `planning`, `in progress`, `in review`, `done`, `b
 - 2026-12-11: Documentation split into dedicated files and ECC structure set up (ADR-020); reviewed by the ECC architect and database-reviewer agents and corrected (ADR-021 to ADR-025, OQ-25 to OQ-27); pending approval.
 - 2026-12-11: Max's final development instructions applied: M0 Foundation and UI before business modules (ADR-027), English UI (ADR-026), provider-neutral deployment (ADR-028), libraries around TailAdmin (ADR-029), dev-only `/ui-preview` (ADR-030); new docs UI-COMPONENTS, FRONTEND-ARCHITECTURE and DEPLOYMENT.
 - 2026-12-11: Max approved M0 and answered OQ-28 to OQ-31: Recharts (ADR-029), branding with accent `#0466C8` and a temporary text logo (ADR-031), dnd-kit (ADR-032), hosting chosen before the M2 parallel run (ADR-033).
+- 2026-12-11: Max approved the idle-fee default (pro-rata by calendar day, Head of Servicing confirms; ADR-006) and the QR details (ADR-018).
 
 - 2026-12-11: **M0 built** (awaiting Max's screen approval). Foundation: Next.js 16 standalone, TypeScript strict, lint with the token rule and module boundaries, Vitest, Playwright, Docker Compose PostgreSQL, Drizzle migration runner, health route, static security headers. Platform: money (bigint bani), dates (Europe/Chisinau), preferences, actor and permissions stub, keyset pagination. UI kit (`@/ui`): primitives, app shell, field layout, DataTable with URL state, FilterBar, forms with Zod, charts on Recharts, status badges, states. Dev-only `/ui-preview`: component showcase plus nine screens with seeded sample data and a role switcher (accountant, admin, project manager, head of servicing, management), in ro, ru and en, light and dark.
 
@@ -84,7 +85,6 @@ M0 tech debt (from the reviews and the verification run; none blocks M0):
 - Open for Max (ADR-035 defaults in use): dark `warning` `#FBBF24` is close to Lift Yellow (v2 makes the `primary` badge solid, so the two badges no longer look alike); default theme stays `light`.
 
 - PRD success-metric targets are still TBD (OQ-23).
-- QR design choices are unconfirmed guesses (OQ-18), including the 30-day session for field roles in [SECURITY.md](SECURITY.md) section 1.
 - The 80% coverage gates for `src/platform/` and module services were added in this doc set and need Max's agreement.
 - The architecture pushes e-Factura drafts over SOAP, while the PRD says statements are prepared for entry in fisc.md; Max to confirm (OQ-01).
 - ExcelJS has had no release since Dec 2024; it sits behind a `SpreadsheetReader` interface.
