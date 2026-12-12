@@ -63,6 +63,9 @@ export default async function MonthPage({
       closeBlockers={blockers}
       close={canClose ? closePeriodAction : undefined}
       reopen={can(actor, "billing.period.reopen") ? reopenPeriodAction : undefined}
+      comparisonHref={
+        canExport ? `/api/v1/billing/periods/${month}/statements.xlsx?locale=${locale}` : undefined
+      }
       invoices={
         <InvoicesCard
           month={month}
@@ -70,7 +73,9 @@ export default async function MonthPage({
           closed={checklist.status === "closed"}
           issue={can(actor, "billing.statement.approve") ? issueInvoicesAction : undefined}
           send={can(actor, "billing.efactura.upload") ? sendToEFacturaAction : undefined}
-          markExported={canExport ? markInvoicesExportedAction : undefined}
+          markExported={
+            can(actor, "billing.efactura.upload") ? markInvoicesExportedAction : undefined
+          }
           exportHref={canExport ? `/api/v1/billing/periods/${month}/efactura.xml` : undefined}
           settingsHref={
             can(actor, "admin.integrations.manage") ? "/billing/settings/efactura" : undefined

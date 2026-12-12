@@ -9,6 +9,7 @@ import {
   parseMoney,
   toDecimalLei,
 } from "./money";
+import { lineWithinLimit, MAX_LINE_BANI } from "./schema";
 
 const NBSP = " ";
 const MINUS = "−";
@@ -113,5 +114,20 @@ describe("toDecimalLei (machine formats)", () => {
         return parseMoney(toDecimalLei(bani)) === bani;
       }),
     );
+  });
+});
+
+describe("lineWithinLimit", () => {
+  it("allows a line up to 10 million lei and refuses one above", () => {
+    expect(lineWithinLimit("1", MAX_LINE_BANI)).toBe(true);
+    expect(lineWithinLimit("1", MAX_LINE_BANI + 1n)).toBe(false);
+    expect(lineWithinLimit("0.5", MAX_LINE_BANI * 2n)).toBe(true);
+    expect(lineWithinLimit("0.501", MAX_LINE_BANI * 2n)).toBe(false);
+    expect(lineWithinLimit("999999999.999", 999_999_999_999_999n)).toBe(false);
+    expect(lineWithinLimit("12.5", 9_000n)).toBe(true);
+  });
+
+  it("leaves a malformed quantity to the quantity rule", () => {
+    expect(lineWithinLimit("abc", 999_999_999_999_999n)).toBe(true);
   });
 });

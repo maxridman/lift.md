@@ -13,6 +13,8 @@ import {
   getCloseBlockers,
   isLockedFrom,
   reopenPeriod,
+  exportPeriodComparisonXlsx,
+  reproduceStatements,
   saveCompanyProfile,
 } from "../../src/modules/billing";
 import {
@@ -25,6 +27,7 @@ import {
 } from "../../src/modules/register";
 import { PERMISSION_CODES, type PermissionCode, type UserActor } from "../../src/platform/actor";
 import { newId } from "../../src/platform/ids";
+import { readWorkbook } from "../../src/platform/spreadsheet";
 import { createUser } from "../factories/identity";
 import { createMigratedDatabase, describeWithDb, type TempDatabase } from "./db";
 
@@ -362,6 +365,9 @@ describeWithDb("billing close, reopen and corrections", () => {
       addManualCharge(db, accountant, { ...line, elevatorId: other.elevators[0]! }),
     ).rejects.toMatchObject({ code: "elevator_not_on_contract" });
     await expect(addManualCharge(db, accountant, { ...line, reason: "x" })).rejects.toBeTruthy();
+    await expect(
+      addManualCharge(db, accountant, { ...line, quantity: "999999999", unitPriceBani: 99_999 }),
+    ).rejects.toBeTruthy();
 
     const { chargeId } = await addManualCharge(db, accountant, line, deps);
     const { rows: flags } = await db.execute<{ needs_regeneration: boolean }>(sql`
@@ -423,5 +429,80 @@ describeWithDb("billing close, reopen and corrections", () => {
       { action: "billing.manual_charge.add", reason: "client asked for it" },
       { action: "billing.manual_charge.remove", reason: "billed by mistake" },
     ]);
+  });
+
+  it("reproduces every stored version from its own input and spots a changed line (billing:reproduce)", async () => {
+    // Runs last: the earlier tests left approved, superseded, corrected and manual-line versions.
+    const all = await reproduceStatements(db, accountant, {}, { pageSize: 3 });
+    expect(all.checked).toBeGreaterThan(5);
+    expect(all.mismatches).toEqual([]);
+    const june = await reproduceStatements(db, accountant, { month: "2026-06" });
+    expect(june.checked).toBeGreaterThan(0);
+    expect(june.checked).toBeLessThan(all.checked);
+
+    const m = await contractWith([90_000]);
+    await generatePeriod(db, accountant, { month: "2026-05" }, deps);
+    const draft = await db.execute<{ id: string }>(sql`
+      SELECT v.id FROM billing.statement_version v JOIN billing.statement s ON s.id = v.statement_id
+       WHERE s.contract_id = ${m.contractId} AND v.status = 'draft'`);
+    const versionId = draft.rows[0]!.id;
+    // A draft's lines can still change; a changed line must show.
+    await db.execute(sql`
+      UPDATE billing.statement_line SET description = 'edited by hand'
+       WHERE statement_version_id = ${versionId}`);
+    const may = await reproduceStatements(db, accountant, { month: "2026-05" });
+    expect(may.mismatches).toEqual([
+      expect.objectContaining({ versionId, month: "2026-05", reason: "lines" }),
+    ]);
+    await expect(reproduceStatements(db, accountant, { month: "2026-13" })).rejects.toThrow();
+
+    // The parallel-run export: one row per line of each statement's newest version.
+    const header = ["client", "contract", "statement", "status", "version", "elevator"];
+    const bytes = await exportPeriodComparisonXlsx(
+      db,
+      accountant,
+      { month: "2026-05", sheet: "May", header, statuses: { draft: "Ciornă" }, kinds: {} },
+      async (ids) => new Map(ids.map((id) => [id, `name of ${id}`])),
+    );
+    const rows: unknown[][] = [];
+    for await (const sheet of readWorkbook(bytes, { maxRows: 100, maxColumns: 30 })) {
+      for await (const row of sheet.rows) rows.push(row.cells);
+    }
+    expect(rows[0]).toEqual(header);
+    const mine = rows.filter((r) => r[0] === `name of ${m.clientId}`);
+    expect(mine).toHaveLength(1);
+    expect(mine[0]).toEqual(expect.arrayContaining(["Ciornă", 1, "edited by hand", 900, 900]));
+    await expect(
+      exportPeriodComparisonXlsx(
+        db,
+        actor(accountant.userId, "viewer", ["billing.read"]),
+        { month: "2026-05", sheet: "x", header, statuses: {}, kinds: {} },
+        async () => new Map(),
+      ),
+    ).rejects.toMatchObject({ status: 403 });
+  });
+
+  it("keeps numbers, closed months and VAT rules as the services leave them (migration 0029)", async () => {
+    await expect(
+      db.execute(sql`UPDATE billing.doc_sequence SET next_value = next_value - 1`),
+    ).rejects.toMatchObject({ cause: { message: expect.stringMatching(/only moves forward/) } });
+
+    await db.execute(sql`
+      INSERT INTO billing.billing_period (month, status, closed_at, closed_by)
+      VALUES ('2020-01-01', 'closed', now(), ${accountant.userId})`);
+    await expect(
+      db.execute(sql`
+        UPDATE billing.billing_period SET status = 'review', closed_at = NULL, closed_by = NULL
+         WHERE month = '2020-01-01'`),
+    ).rejects.toMatchObject({ cause: { message: expect.stringMatching(/only through a reopen/) } });
+    await db.execute(sql`
+      UPDATE billing.billing_period SET status = 'review', closed_at = NULL, closed_by = NULL,
+             reopen_count = reopen_count + 1
+       WHERE month = '2020-01-01'`);
+
+    await expect(
+      db.execute(sql`UPDATE billing.vat_rule SET rate_bp = rate_bp + 1 WHERE rate_bp > 0`),
+    ).rejects.toMatchObject({ cause: { message: expect.stringMatching(/only gets an end date/) } });
+    await db.execute(sql`UPDATE billing.vat_rule SET legal_basis = legal_basis`);
   });
 });

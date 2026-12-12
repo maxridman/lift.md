@@ -39,6 +39,8 @@ export function createRateLimiter(options: {
 
 /** The `session` class: 120 requests a minute per signed-in user (API routes). */
 export const sessionLimiter = createRateLimiter({ perMinute: 120 });
+/** Server actions (every mutation from a page): 120 a minute per signed-in user. */
+export const actionLimiter = createRateLimiter({ perMinute: 120 });
 /** The global search box: 30 searches a minute per user (it runs two ILIKE scans). */
 export const searchLimiter = createRateLimiter({ perMinute: 30 });
 /** Import uploads: 10 files a minute per user (each is parsed in memory by the worker). */

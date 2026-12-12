@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { addDays, lastDayOfMonth } from "@/platform/dates";
-import { baniSchema } from "@/platform/money";
+import { baniSchema, lineWithinLimit } from "@/platform/money";
 
 import { isEFacturaEndpoint } from "./efactura/endpoint";
 
@@ -97,20 +97,25 @@ export const createCorrectionSchema = z.object({
 });
 
 /** A manual line on a statement's month (M2 phase 9), with a reason. */
-export const addManualChargeSchema = z.object({
-  statementId: z.uuid(),
-  elevatorId: z.uuid(),
-  description: z.string().trim().min(3).max(300),
-  /** Up to 3 decimals, as text (no floats). */
-  quantity: z
-    .string()
-    .trim()
-    .regex(/^[0-9]{1,9}(\.[0-9]{1,3})?$/, "errors.quantity")
-    .refine((q) => Number(q) > 0, "errors.quantity"),
-  unit: z.string().trim().min(1).max(20),
-  unitPriceBani: baniSchema,
-  reason: reasonSchema,
-});
+export const addManualChargeSchema = z
+  .object({
+    statementId: z.uuid(),
+    elevatorId: z.uuid(),
+    description: z.string().trim().min(3).max(300),
+    /** Up to 3 decimals, as text (no floats). */
+    quantity: z
+      .string()
+      .trim()
+      .regex(/^[0-9]{1,9}(\.[0-9]{1,3})?$/, "errors.quantity")
+      .refine((q) => Number(q) > 0, "errors.quantity"),
+    unit: z.string().trim().min(1).max(20),
+    unitPriceBani: baniSchema,
+    reason: reasonSchema,
+  })
+  .refine((v) => lineWithinLimit(v.quantity, v.unitPriceBani), {
+    path: ["unitPriceBani"],
+    message: "errors.lineTooLarge",
+  });
 
 export const removeManualChargeSchema = z.object({ chargeId: z.uuid(), reason: reasonSchema });
 
@@ -196,3 +201,6 @@ export const listPaymentsSchema = z.object({
 });
 
 export const clientAccountSchema = z.object({ clientId: z.uuid() });
+
+/** `billing:reproduce`: every version, or one month's (M2 phase 12). */
+export const reproduceSchema = z.object({ month: billingMonthSchema.optional() });

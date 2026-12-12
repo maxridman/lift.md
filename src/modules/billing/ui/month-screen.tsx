@@ -1,6 +1,6 @@
 "use client";
 
-import { RefreshCw } from "lucide-react";
+import { Download, RefreshCw } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { type ReactNode, useMemo, useState } from "react";
 
@@ -80,6 +80,7 @@ export function MonthScreen({
   close,
   reopen,
   invoices,
+  comparisonHref,
 }: {
   checklist: MonthChecklist;
   rows: StatementReviewRow[];
@@ -98,6 +99,8 @@ export function MonthScreen({
   reopen?: Action;
   /** The month's invoices card (M2 phase 10), shown under the statements. */
   invoices?: ReactNode;
+  /** The month's lines as XLSX for the parallel run (M2 phase 12), with billing.export. */
+  comparisonHref?: string;
 }) {
   const t = useTranslations("billing");
   const tn = useTranslations("nav");
@@ -229,35 +232,51 @@ export function MonthScreen({
           ) : null
         }
         actions={
-          closed ? (
-            reopen ? (
-              <ReopenMonthButton month={checklist.month} reopen={reopen} />
-            ) : null
-          ) : (
-            <>
-              {canGenerate ? (
-                <Button
-                  variant={canApprove && s.drafts > 0 ? "secondary" : "primary"}
-                  iconLeft={<RefreshCw />}
-                  loading={busy}
-                  onClick={onGenerate}
-                >
-                  {s.statements === 0 ? t("month.generate") : t("month.regenerate")}
-                </Button>
-              ) : null}
-              {canApprove && approve && s.drafts > 0 && !profileMissing ? (
-                <ApproveButton
-                  month={checklist.month}
-                  count={s.drafts}
-                  issueDate={lastDayOfMonth(checklist.month)}
-                  approve={approve}
-                />
-              ) : null}
-              {close && closeBlockers && s.statements > 0 ? (
-                <CloseMonthButton month={checklist.month} blockers={closeBlockers} close={close} />
-              ) : null}
-            </>
-          )
+          <>
+            {comparisonHref && s.statements > 0 ? (
+              <a
+                href={comparisonHref}
+                download
+                className={buttonVariants({ variant: "secondary" })}
+              >
+                <Download aria-hidden className="size-4" />
+                {t("comparison.download")}
+              </a>
+            ) : null}
+            {closed ? (
+              reopen ? (
+                <ReopenMonthButton month={checklist.month} reopen={reopen} />
+              ) : null
+            ) : (
+              <>
+                {canGenerate ? (
+                  <Button
+                    variant={canApprove && s.drafts > 0 ? "secondary" : "primary"}
+                    iconLeft={<RefreshCw />}
+                    loading={busy}
+                    onClick={onGenerate}
+                  >
+                    {s.statements === 0 ? t("month.generate") : t("month.regenerate")}
+                  </Button>
+                ) : null}
+                {canApprove && approve && s.drafts > 0 && !profileMissing ? (
+                  <ApproveButton
+                    month={checklist.month}
+                    count={s.drafts}
+                    issueDate={lastDayOfMonth(checklist.month)}
+                    approve={approve}
+                  />
+                ) : null}
+                {close && closeBlockers && s.statements > 0 ? (
+                  <CloseMonthButton
+                    month={checklist.month}
+                    blockers={closeBlockers}
+                    close={close}
+                  />
+                ) : null}
+              </>
+            )}
+          </>
         }
       />
 

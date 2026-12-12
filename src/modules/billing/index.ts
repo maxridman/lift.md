@@ -95,4 +95,9 @@ export {
   reverseAllocation,
   voidPayment,
 } from "./service/payments";
+export {
+  exportPeriodComparisonXlsx,
+  type ReproduceMismatch,
+  reproduceStatements,
+} from "./service/reproduce";
 export { PAYMENT_METHODS, type PaymentMethod } from "./db/schema";

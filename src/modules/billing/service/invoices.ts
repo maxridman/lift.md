@@ -274,9 +274,10 @@ export async function markInvoicesExported(
   input: z.input<typeof markInvoicesExportedSchema>,
   deps: { now?: () => Date } = {},
 ): Promise<{ exported: number }> {
-  authorize(ctx, EXPORT);
+  // Filing the documents is the uploader's step, not a read: billing.export only downloads.
+  authorize(ctx, UPLOAD);
   const data = markInvoicesExportedSchema.parse(input);
-  const by = actingUser(ctx, EXPORT);
+  const by = actingUser(ctx, UPLOAD);
   const now = (deps.now ?? (() => new Date()))();
   const start = `${data.month}-01`;
   return db.transaction(async (tx) => {

@@ -27,7 +27,9 @@ import {
   type SheetRows,
   testIdno,
 } from "../factories/register-import";
+import { seedDemoMonth } from "../../scripts/seed/demo-month";
 import { demoRegister } from "../../scripts/seed/demo-register";
+import { reproduceStatements } from "../../src/modules/billing";
 import { createMigratedDatabase, describeWithDb, type TempDatabase } from "./db";
 
 /**
@@ -337,7 +339,24 @@ describeWithDb("register import", () => {
     for (const sheet of Object.values(again.batch.summary)) {
       expect(sheet).toMatchObject({ create: 0, update: 0, error: 0 });
     }
-  });
+
+    // M2 phase 12: last month gets stops, parts and draft statements, once.
+    const now = new Date("2026-12-12T10:00:00Z");
+    const month = await seedDemoMonth(db, importer, now);
+    expect(month).toMatchObject({ month: "2026-11", skipped: false });
+    expect(month.stops).toBeGreaterThan(5);
+    expect(month.parts).toBeGreaterThan(3);
+    // Earlier tests in this file add their own contracts to the same database.
+    expect(month.statements).toBeGreaterThanOrEqual(sheets.contracts!.length);
+    const { rows: billed } = await db.execute<{ idle: string; parts: string }>(sql`
+      SELECT count(*) FILTER (WHERE li.calculation->>'idleDays' <> '0') AS idle,
+             count(*) FILTER (WHERE li.kind = 'spare_part') AS parts
+        FROM billing.statement_line li`);
+    expect(Number(billed[0]!.idle)).toBeGreaterThan(0);
+    expect(Number(billed[0]!.parts)).toBe(month.parts);
+    expect(await seedDemoMonth(db, importer, now)).toMatchObject({ skipped: true });
+    expect((await reproduceStatements(db, importer, { month: "2026-11" })).mismatches).toEqual([]);
+  }, 60_000);
 
   it("validates and commits 600 elevators in under 30 seconds", async () => {
     const started = Date.now();

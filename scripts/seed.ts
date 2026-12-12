@@ -3,7 +3,9 @@
  *   pnpm db:seed [--as admin@example.com] [--scale 1..5]
  * It goes through the real XLSX import (dry run, then commit on the user's
  * behalf), so every row is validated and audited and every elevator gets a
- * QR sticker. Running it again changes nothing. Refused when NODE_ENV is
+ * QR sticker. Then last month gets confirmed stops, approved parts and
+ * generated draft statements (scripts/seed/demo-month.ts). Running it again
+ * changes nothing. Refused when NODE_ENV is
  * production. Needs a migrated database, object storage and one user with
  * register.import (by default the first Global Admin, from admin:create).
  */
@@ -27,6 +29,7 @@ import { poolConfig } from "../src/platform/db";
 import { parseServerEnv } from "../src/platform/env/env";
 import { newId } from "../src/platform/ids";
 import { writeWorkbook } from "../src/platform/spreadsheet";
+import { seedDemoMonth } from "./seed/demo-month";
 import { demoRegister, demoSheets } from "./seed/demo-register";
 
 async function main(): Promise<void> {
@@ -80,14 +83,21 @@ async function main(): Promise<void> {
     );
     if (changes === 0) {
       console.log("The demo register is already loaded; nothing changed.");
-      return;
+    } else {
+      await requestImportCommit(db, actor, { batchId });
+      const outcome = await commitRegisterImport(db, actor, { batchId }, { periodLock });
+      if (outcome !== "committed") throw new Error(`commit ended as ${outcome}`);
+      console.log(
+        `Demo register loaded as ${user.email}: ${register.clients.length} clients, ` +
+          `${register.buildings.length} buildings, ${register.elevators.length} elevators.`,
+      );
     }
-    await requestImportCommit(db, actor, { batchId });
-    const outcome = await commitRegisterImport(db, actor, { batchId }, { periodLock });
-    if (outcome !== "committed") throw new Error(`commit ended as ${outcome}`);
+    const month = await seedDemoMonth(db, actor);
     console.log(
-      `Demo register loaded as ${user.email}: ${register.clients.length} clients, ` +
-        `${register.buildings.length} buildings, ${register.elevators.length} elevators.`,
+      month.skipped
+        ? `${month.month} already has statements; the demo month is left as it is.`
+        : `Demo month ${month.month}: ${month.stops} confirmed stops, ${month.parts} approved parts, ` +
+            `${month.statements} draft statements generated.`,
     );
   } finally {
     storage.close();

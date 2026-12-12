@@ -3,7 +3,7 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { computeStatement, type StatementInput } from "./index";
+import { computeStatement, reviveStatementInput } from "./index";
 
 /**
  * The golden set (docs/TESTING.md section 3): tests/golden/billing/*.json,
@@ -13,16 +13,6 @@ import { computeStatement, type StatementInput } from "./index";
  * the engine.
  */
 const DIR = join(process.cwd(), "tests/golden/billing");
-
-/** Amount fields (`...Bani`) become bigint; everything else stays as written. */
-function revive(value: unknown, key = ""): unknown {
-  if (typeof value === "string" && key.endsWith("Bani")) return BigInt(value);
-  if (Array.isArray(value)) return value.map((v) => revive(v));
-  if (value && typeof value === "object") {
-    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, revive(v, k)]));
-  }
-  return value;
-}
 
 interface Golden {
   description: string;
@@ -47,7 +37,7 @@ describe("billing engine golden set", () => {
 
   it.each(files)("%s", (file) => {
     const golden = JSON.parse(readFileSync(join(DIR, file), "utf8")) as Golden;
-    const result = computeStatement(revive(golden.input) as StatementInput);
+    const result = computeStatement(reviveStatementInput(golden.input));
     const got = result.lines.map((line) => {
       const base: Record<string, string | number> = {
         kind: line.kind,

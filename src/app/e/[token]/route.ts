@@ -8,6 +8,7 @@ import { can } from "@/platform/actor";
 import { getDb } from "@/platform/db";
 import { serverEnv } from "@/platform/env";
 import { newId } from "@/platform/ids";
+import { clientIp } from "@/platform/http";
 import { qrLimiter } from "@/platform/http/rate-limit";
 import { DomainError } from "@/platform/problem";
 
@@ -23,7 +24,7 @@ export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ token: string }> },
 ): Promise<Response> {
-  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  const ip = clientIp(request.headers, serverEnv().CLIENT_IP_HEADER) ?? "unknown";
   const wait = qrLimiter.take(`qr:${ip}`);
   if (wait > 0) {
     return new NextResponse("Too many requests", {

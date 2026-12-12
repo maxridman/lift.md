@@ -210,6 +210,10 @@ describeWithDb("servicing records", () => {
     await expect(
       approveSparePart(db, technician, { sparePartId: part, unitPriceBani: 45_000 }, deps),
     ).rejects.toMatchObject({ code: "forbidden" });
+    // A typo can't overflow a statement: one line stays within 10 million lei.
+    await expect(
+      approveSparePart(db, head, { sparePartId: part, unitPriceBani: 1_000_000_001 }, deps),
+    ).rejects.toMatchObject({ code: "line_too_large" });
     expect(
       await approveSparePart(db, head, { sparePartId: part, unitPriceBani: 45_000 }, deps),
     ).toEqual({ billInMonth: null });

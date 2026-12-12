@@ -387,6 +387,12 @@ describeWithDb("billing e-Factura", () => {
     expect(exported.xml).toContain(`<id>${ia.id}</id>`);
     expect(exported.xml).toContain('TVA="20"');
 
+    // Downloading is a read (billing.export); saying it was filed is the uploader's call.
+    const management = actor(accountant.userId, "management", ["billing.read", "billing.export"]);
+    await expect(exportInvoicesXml(db, management, { month })).resolves.toBeTruthy();
+    await expect(
+      markInvoicesExported(db, management, { month, invoiceIds: [ia.id] }, deps),
+    ).rejects.toMatchObject({ code: "forbidden" });
     await expect(
       markInvoicesExported(db, accountant, { month, invoiceIds: [ia.id] }, deps),
     ).resolves.toEqual({ exported: 1 });

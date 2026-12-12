@@ -5,6 +5,7 @@ import { type ActorContext, authorize, can, type PermissionCode } from "@/platfo
 import { todayInChisinau } from "@/platform/dates";
 import type { Db } from "@/platform/db/transaction";
 import { newId } from "@/platform/ids";
+import { lineWithinLimit } from "@/platform/money";
 import { emit } from "@/platform/outbox";
 import { Conflict, NotFound, PeriodLocked } from "@/platform/problem";
 
@@ -79,6 +80,9 @@ export async function approveSparePart(
     const price = data.unitPriceBani ?? part.unitPriceBani;
     if (price === null || price === undefined) {
       throw new Conflict("price_required", [{ path: "unitPriceBani", code: "price_required" }]);
+    }
+    if (!lineWithinLimit(part.quantity, price)) {
+      throw new Conflict("line_too_large", [{ path: "unitPriceBani", code: "lineTooLarge" }]);
     }
     let billInMonth: string | null = null;
     // A part that is not billable (warranty, covered by the fee) bills nothing: no lock.

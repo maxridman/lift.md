@@ -231,7 +231,8 @@
     "amountPositive": "Введите сумму больше нуля",
     "duplicateStatement": "Каждый акт только один раз",
     "statement_not_open": "Акт не этого клиента или не утверждён",
-    "over_outstanding": "Больше, чем осталось оплатить по акту"
+    "over_outstanding": "Больше, чем осталось оплатить по акту",
+    "lineTooLarge": "Строка не может превышать 10 000 000 лей"
   },
   "emails": {
     "signature": "lift.md Operations",
@@ -402,7 +403,8 @@
     "allocation_refused": "Некоторые акты не могут принять эту сумму.",
     "over_allocated": "Сумма больше нераспределённого остатка платежа.",
     "already_reversed": "Оплата уже снята.",
-    "received_in_future": "Дата поступления не может быть в будущем."
+    "received_in_future": "Дата поступления не может быть в будущем.",
+    "line_too_large": "Строка превышает 10 000 000 лей"
   },
   "users": {
     "title": "Пользователи",
@@ -1445,6 +1447,28 @@
       "payments": "Платежи",
       "noStatements": "Утверждённых актов нет",
       "noPayments": "Платежей нет"
+    },
+    "comparison": {
+      "download": "Скачать строки (XLSX)",
+      "sheet": "Акты {month}",
+      "client": "Клиент",
+      "contract": "Договор",
+      "statement": "№ акта",
+      "status": "Статус",
+      "version": "Версия",
+      "elevator": "Лифт",
+      "address": "Адрес",
+      "kind": "Строка",
+      "description": "Описание",
+      "billableDays": "Дней к оплате",
+      "idleDays": "Дней простоя",
+      "quantity": "Количество",
+      "unit": "Единица",
+      "unitPrice": "Цена, лей",
+      "net": "Без НДС, лей",
+      "vatRate": "НДС, %",
+      "vat": "НДС, лей",
+      "total": "Итого, лей"
     }
   },
   "notifications": {

@@ -231,7 +231,8 @@
     "amountPositive": "Enter an amount above zero",
     "duplicateStatement": "Each statement only once",
     "statement_not_open": "The statement isn't this client's or isn't approved",
-    "over_outstanding": "More than the statement still owes"
+    "over_outstanding": "More than the statement still owes",
+    "lineTooLarge": "The line can't exceed 10 000 000 lei"
   },
   "emails": {
     "signature": "lift.md Operations",
@@ -402,7 +403,8 @@
     "allocation_refused": "Some statements can't take this amount.",
     "over_allocated": "The amount is more than what is left of the payment.",
     "already_reversed": "Already taken off.",
-    "received_in_future": "The received date can't be in the future."
+    "received_in_future": "The received date can't be in the future.",
+    "line_too_large": "This line comes to more than 10 000 000 lei"
   },
   "users": {
     "title": "Users",
@@ -1445,6 +1447,28 @@
       "payments": "Payments",
       "noStatements": "No approved statements",
       "noPayments": "No payments"
+    },
+    "comparison": {
+      "download": "Download lines (XLSX)",
+      "sheet": "Statements {month}",
+      "client": "Client",
+      "contract": "Contract",
+      "statement": "Statement no.",
+      "status": "Status",
+      "version": "Version",
+      "elevator": "Elevator",
+      "address": "Address",
+      "kind": "Line",
+      "description": "Description",
+      "billableDays": "Billable days",
+      "idleDays": "Idle days",
+      "quantity": "Quantity",
+      "unit": "Unit",
+      "unitPrice": "Unit price, lei",
+      "net": "Net, lei",
+      "vatRate": "VAT, %",
+      "vat": "VAT, lei",
+      "total": "Total, lei"
     }
   },
   "notifications": {

@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { baniSchema } from "@/platform/money/schema";
+import { baniSchema, lineWithinLimit } from "@/platform/money/schema";
 
 /** Input schemas of the servicing module, shared by services, actions and forms. */
 
@@ -56,20 +56,25 @@ export const replaceIdlePeriodSchema = z.object({
   }),
 });
 
-export const recordSparePartSchema = z.object({
-  elevatorId: z.uuid(),
-  installedOn: isoDate,
-  partName: z.string().trim().min(1).max(200),
-  partCode: z.string().trim().max(60).nullish(),
-  /** Up to 3 decimals, as text (no floats). */
-  quantity: z
-    .string()
-    .regex(/^[0-9]{1,9}(\.[0-9]{1,3})?$/, "errors.quantity")
-    .refine((q) => Number(q) > 0, "errors.quantity"),
-  unit: z.string().trim().min(1).max(10).default("buc"),
-  unitPriceBani: bani.nullish(),
-  billable: z.boolean().default(true),
-});
+export const recordSparePartSchema = z
+  .object({
+    elevatorId: z.uuid(),
+    installedOn: isoDate,
+    partName: z.string().trim().min(1).max(200),
+    partCode: z.string().trim().max(60).nullish(),
+    /** Up to 3 decimals, as text (no floats). */
+    quantity: z
+      .string()
+      .regex(/^[0-9]{1,9}(\.[0-9]{1,3})?$/, "errors.quantity")
+      .refine((q) => Number(q) > 0, "errors.quantity"),
+    unit: z.string().trim().min(1).max(10).default("buc"),
+    unitPriceBani: bani.nullish(),
+    billable: z.boolean().default(true),
+  })
+  .refine((v) => v.unitPriceBani == null || lineWithinLimit(v.quantity, v.unitPriceBani), {
+    path: ["unitPriceBani"],
+    message: "errors.lineTooLarge",
+  });
 export const approveSparePartSchema = z.object({
   sparePartId: z.uuid(),
   /** Sets or corrects the price on approval. */

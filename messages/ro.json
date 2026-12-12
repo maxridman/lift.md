@@ -231,7 +231,8 @@
     "amountPositive": "Introduceți o sumă mai mare ca zero",
     "duplicateStatement": "Fiecare act o singură dată",
     "statement_not_open": "Actul nu este al acestui client sau nu este aprobat",
-    "over_outstanding": "Mai mult decât rămâne de plată pe act"
+    "over_outstanding": "Mai mult decât rămâne de plată pe act",
+    "lineTooLarge": "Rândul nu poate depăși 10 000 000 lei"
   },
   "emails": {
     "signature": "lift.md Operations",
@@ -402,7 +403,8 @@
     "allocation_refused": "Unele acte nu pot primi această sumă.",
     "over_allocated": "Suma depășește ce a rămas nealocat din plată.",
     "already_reversed": "Plata a fost deja retrasă.",
-    "received_in_future": "Data primirii nu poate fi în viitor."
+    "received_in_future": "Data primirii nu poate fi în viitor.",
+    "line_too_large": "Rândul depășește 10 000 000 lei"
   },
   "users": {
     "title": "Utilizatori",
@@ -1445,6 +1447,28 @@
       "payments": "Plăți",
       "noStatements": "Niciun act aprobat",
       "noPayments": "Nicio plată"
+    },
+    "comparison": {
+      "download": "Descarcă rândurile (XLSX)",
+      "sheet": "Acte {month}",
+      "client": "Client",
+      "contract": "Contract",
+      "statement": "Nr. act",
+      "status": "Stare",
+      "version": "Versiune",
+      "elevator": "Ascensor",
+      "address": "Adresă",
+      "kind": "Rând",
+      "description": "Descriere",
+      "billableDays": "Zile facturate",
+      "idleDays": "Zile de staționare",
+      "quantity": "Cantitate",
+      "unit": "Unitate",
+      "unitPrice": "Preț unitar, lei",
+      "net": "Fără TVA, lei",
+      "vatRate": "TVA, %",
+      "vat": "TVA, lei",
+      "total": "Total, lei"
     }
   },
   "notifications": {

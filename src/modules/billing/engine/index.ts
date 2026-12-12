@@ -10,4 +10,5 @@ export {
   type InvoiceStatement,
 } from "./build-invoice";
 export { computeStatement, inputsHash } from "./compute-statement";
+export { reviveStatementInput } from "./reproduce";
 export * from "./types";

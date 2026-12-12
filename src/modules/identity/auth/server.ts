@@ -1,6 +1,7 @@
 import { createSecretBox, parseMasterKeys } from "@/platform/crypto";
 import { getDb } from "@/platform/db";
 import { serverEnv } from "@/platform/env";
+import { clientIp } from "@/platform/http";
 
 import { actorForSession } from "../service/actor";
 import { type Auth, createAuth } from "./config";
@@ -19,6 +20,7 @@ export function getAuth(): Auth {
     secret: env.BETTER_AUTH_SECRET,
     appUrl: env.APP_URL,
     box: createSecretBox(parseMasterKeys(env.CREDENTIALS_MASTER_KEY)),
+    ipHeader: env.CLIENT_IP_HEADER,
   });
   return auth;
 }
@@ -34,7 +36,7 @@ export async function currentActor(requestHeaders: Headers, requestId: string) {
     query: { disableRefresh: true },
   });
   if (!found) return null;
-  const forwarded = requestHeaders.get("x-forwarded-for")?.split(",")[0]?.trim();
+  const forwarded = clientIp(requestHeaders, serverEnv().CLIENT_IP_HEADER);
   const userAgent = requestHeaders.get("user-agent")?.slice(0, 300);
   return actorForSession(getDb(), {
     sessionToken: found.session.token,

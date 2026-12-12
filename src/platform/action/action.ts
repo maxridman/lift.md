@@ -2,6 +2,7 @@ import { unstable_rethrow } from "next/navigation";
 import type { z } from "zod";
 
 import type { ActorContext } from "../actor/actor";
+import type { RateLimiter } from "../http/rate-limit";
 import type { Db } from "../db/transaction";
 import { idempotent } from "../idempotency/idempotency";
 import type { JsonValue } from "../json";
@@ -11,12 +12,14 @@ import {
   Forbidden,
   type Problem,
   problemFromError,
+  RateLimited,
   Unauthenticated,
 } from "../problem/problem";
 
 /**
  * The server action runner (docs/API.md section 1). In order: a request id,
- * the actor (401 before anything is parsed), Zod parsing (422), the service
+ * the actor (401 before anything is parsed), the per-user action budget
+ * (429), Zod parsing (422), the service
  * call, then revalidation on success only. Every failure becomes a problem;
  * nothing thrown escapes to the client, and 5xx details stay in the logs.
  */
@@ -29,6 +32,8 @@ export interface ActionRunnerDeps {
   revalidate(path: string): void;
   /** The database for idempotent actions (options.idempotency). */
   db?(): Db;
+  /** Spends one token per call and user before parsing (429 when empty). */
+  limiter?: RateLimiter;
 }
 
 export interface ActionOptions {
@@ -61,6 +66,8 @@ export function createActionRunner(deps: ActionRunnerDeps): ActionRunner {
     try {
       const ctx = await deps.getActor({ requestId });
       if (!ctx) throw new Unauthenticated();
+      const wait = deps.limiter?.take(ctx.kind === "user" ? ctx.userId : ctx.name) ?? 0;
+      if (wait > 0) throw new RateLimited(wait);
       let data: Awaited<ReturnType<typeof run>>;
       if (options.idempotency) {
         const { idempotencyKey, fields } = splitKey(raw);
