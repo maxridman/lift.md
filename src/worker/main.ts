@@ -7,7 +7,7 @@
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 
-import { mailerFromEnv, secretBoxFromEnv } from "@/composition";
+import { mailerFromEnv, registerSourceFromEnv, secretBoxFromEnv } from "@/composition";
 import { expireStaleDeliveries } from "@/modules/notifications";
 import { poolConfig } from "@/platform/db";
 import { parseServerEnv } from "@/platform/env";
@@ -15,6 +15,7 @@ import { createJobs } from "@/platform/jobs";
 import { createLogger } from "@/platform/logger";
 import { relayOutbox } from "@/platform/outbox";
 
+import { COMPANYDIR_SYNC, companydirSyncHandler } from "./handlers/companydir";
 import { deliverHandler } from "./handlers/notifications";
 import { QUEUES } from "./queues";
 import { subscribersOf } from "./subscriptions";
@@ -40,6 +41,18 @@ async function main(): Promise<void> {
     const outcome = await handle(job);
     log.info({ jobId: job.id, outcome }, "delivery handled");
   });
+
+  const syncCompanies = companydirSyncHandler(db, registerSourceFromEnv(env));
+  await boss.work(COMPANYDIR_SYNC, async ([job]) => {
+    if (!job) return;
+    const report = await syncCompanies(job);
+    log.info({ jobId: job.id, ...report }, "company register sync");
+  });
+  if (env.COMPANYDIR_SYNC_CRON) {
+    await boss.schedule(COMPANYDIR_SYNC, env.COMPANYDIR_SYNC_CRON, null, { tz: "Europe/Chisinau" });
+  } else {
+    await boss.unschedule(COMPANYDIR_SYNC);
+  }
 
   let stopping = false;
   const relayLoop = (async () => {

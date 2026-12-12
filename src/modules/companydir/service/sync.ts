@@ -5,6 +5,8 @@
  * nothing. Unchanged rows only move `last_seen_snapshot`.
  */
 import { createHash } from "node:crypto";
+import { rm } from "node:fs/promises";
+import { join } from "node:path";
 
 import { recordAudit } from "@/modules/audit";
 import { type ActorContext, authorize } from "@/platform/actor";
@@ -25,6 +27,7 @@ import {
   insertRoles,
   insertSnapshot,
   lastAppliedSnapshot,
+  lastDownloadedSnapshot,
   markDuplicateKeys,
   markMissingRemoved,
   openRolesOf,
@@ -42,7 +45,7 @@ import {
   type RowWarning,
   toCompanyRecord,
 } from "../engine/row";
-import type { RegisterFileInfo } from "../ports";
+import type { RegisterFileInfo, RegisterSource } from "../ports";
 
 export const SNAPSHOT_APPLIED = "companydir.snapshot.applied.v1";
 
@@ -137,6 +140,42 @@ export async function importRegisterFile(
     });
     if (rejected) return { snapshotId, outcome: "rejected", rejectReason: error.reason };
     throw error;
+  }
+}
+
+/** True when the page points at the same file as the last download (no new download needed). */
+export function sameFile(a: RegisterFileInfo, b: unknown): boolean {
+  if (typeof b !== "object" || b === null) return false;
+  const prev = b as Partial<RegisterFileInfo>;
+  if (prev.url !== a.url) return false;
+  if (a.etag && prev.etag) return a.etag === prev.etag;
+  if (a.lastModified && prev.lastModified && a.contentLength !== null) {
+    return a.lastModified === prev.lastModified && a.contentLength === prev.contentLength;
+  }
+  return false;
+}
+
+/**
+ * The scheduled run: asks the source for the newest file, downloads it only
+ * when it differs from the last download, imports it, and removes the
+ * temporary copy whatever happens.
+ */
+export async function syncFromSource(
+  db: Db,
+  ctx: ActorContext,
+  source: RegisterSource,
+  deps: { tmpDir: string } & SyncOptions,
+): Promise<SyncReport> {
+  authorize(ctx, PERMISSION);
+  const info = await source.latest();
+  const last = await lastDownloadedSnapshot(db);
+  if (last && sameFile(info, last.source)) return { snapshotId: last.id, outcome: "unchanged" };
+  const path = join(deps.tmpDir, `asp-register-${newId()}.xlsx`);
+  try {
+    const { sha256 } = await source.download(info, path);
+    return await importRegisterFile(db, ctx, { path, sha256, source: info }, deps);
+  } finally {
+    await rm(path, { force: true });
   }
 }
 

@@ -36,6 +36,18 @@ const serverEnvSchema = z.object({
     (value) => (value === "" ? undefined : value),
     z.string().min(3).max(200).optional(),
   ),
+  // Company directory (ADR-046): the ASP open-data page and the worker's
+  // schedule (cron in Europe/Chisinau). An empty schedule turns the run off.
+  ASP_REGISTER_PAGE_URL: z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    z
+      .url({ protocol: /^https$/ })
+      .default("https://www.asp.gov.md/ro/date-deschise/date-statistice/company"),
+  ),
+  COMPANYDIR_SYNC_CRON: z
+    .string()
+    .regex(/^$|^[0-9*,/-]+( [0-9*,/-]+){4}$/, { message: "a five-field cron expression, or empty" })
+    .default("0 6 * * *"),
   // `1:<base64 32-byte key>[,2:<key>]` (platform/crypto). Required where secrets
   // are stored or sent, from M1 phase 4; checked again by parseMasterKeys.
   CREDENTIALS_MASTER_KEY: z.preprocess(

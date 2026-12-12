@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -6,7 +6,12 @@ import { sql } from "drizzle-orm";
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 
-import { importRegisterFile, sha256File } from "../../src/modules/companydir/service/sync";
+import { createFakeRegisterSource } from "../../src/integrations/asp/fake";
+import {
+  importRegisterFile,
+  sha256File,
+  syncFromSource,
+} from "../../src/modules/companydir/service/sync";
 import { type ActorContext, systemActor, type UserActor } from "../../src/platform/actor";
 import { Forbidden } from "../../src/platform/problem";
 import { newId } from "../../src/platform/ids";
@@ -241,5 +246,38 @@ describeWithDb("company directory import", () => {
       sql`SELECT started_by FROM companydir.snapshot WHERE id = ${report.snapshotId}`,
     );
     expect(rows[0]!.started_by).toBeNull();
+  });
+
+  it("downloads from the source only when the file changed, and removes the copy", async () => {
+    const tmpDir = mkdtempSync(join(tmpdir(), "asp-dl-"));
+    const worker = systemActor("worker:companydir", ["companydir.sync"], { requestId: newId() });
+    const first = await file(
+      [...base, syntheticCompany(1, { "Denumirea completă": "SRL Alt Nume" })],
+      {
+        date: "12.01.2027",
+      },
+    );
+    const source = createFakeRegisterSource({ path: first.path, info: { etag: '"v1"' } });
+    expect((await syncFromSource(db, worker, source, { tmpDir })).outcome).toBe("applied");
+    expect((await syncFromSource(db, worker, source, { tmpDir })).outcome).toBe("unchanged");
+    expect(source.downloads).toBe(1);
+    expect(readdirSync(tmpDir)).toEqual([]);
+
+    const next = await file(
+      [...base, syntheticCompany(1, { "Denumirea completă": "SRL Alt Nume" })],
+      {
+        date: "19.01.2027",
+      },
+    );
+    source.serve(next.path, { etag: '"v2"' });
+    const report = await syncFromSource(db, worker, source, { tmpDir });
+    expect(report.outcome).toBe("applied");
+    expect(source.downloads).toBe(2);
+    const { rows } = await db.execute<{ source: { etag: string } }>(
+      sql`SELECT source FROM companydir.snapshot WHERE id = ${report.snapshotId}`,
+    );
+    expect(rows[0]!.source.etag).toBe('"v2"');
+    expect(readdirSync(tmpDir)).toEqual([]);
+    rmSync(tmpDir, { recursive: true, force: true });
   });
 });

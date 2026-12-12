@@ -58,6 +58,7 @@
 | `SMTP_URL`, `MAIL_FROM` | outgoing email, required by the worker (`smtp://` with STARTTLS required, or `smtps://`; plain `smtp://` only to localhost or `mailpit`). Mailpit locally; provider chosen at hosting, [ADR-037](DECISIONS.md#adr-037) | M1 |
 | `QR_BASE_URL` | host printed on QR stickers, `https://qr.lift.md` ([ADR-037](DECISIONS.md#adr-037)) | M1 |
 | `CREDENTIALS_MASTER_KEY` | AES-256-GCM keys for secrets stored in the database, as `version:base64` pairs (`1:<key>,2:<key>`; the highest version seals, all open, so rotation adds a version first). Each key is 32 random bytes (`openssl rand -base64 32`) | M1 |
+| `ASP_REGISTER_PAGE_URL`, `COMPANYDIR_SYNC_CRON` | company directory ([ADR-046](DECISIONS.md#adr-046)): the ASP open-data page the worker reads (HTTPS on `www.asp.gov.md` only), and the daily check at 06:00 Europe/Chisinau by default; empty turns the scheduled run off. The worker needs outbound HTTPS to `www.asp.gov.md`; it skips days 1 to 3 of the month and downloads only a changed file (up to 200 MB, to the temp folder, deleted after the run) | M1 phase 9b |
 | `INTEGRATIONS_MODE` | `fake` or `real`; selects adapters in the composition root | M1 |
 | `SENTRY_DSN` | error reporting (provider and region chosen in Phase 5) | Phase 5 |
 

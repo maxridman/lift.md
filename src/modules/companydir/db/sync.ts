@@ -231,3 +231,14 @@ export async function replaceActivityCodes(
       .onConflictDoNothing();
   }
 }
+
+/** The newest snapshot that came from a download (any outcome). */
+export async function lastDownloadedSnapshot(db: DbExecutor): Promise<SnapshotRow | null> {
+  const [row] = await db
+    .select()
+    .from(snapshot)
+    .where(sql`${snapshot.source} IS NOT NULL`)
+    .orderBy(sql`${snapshot.startedAt} DESC`)
+    .limit(1);
+  return row ?? null;
+}
