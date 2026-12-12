@@ -59,7 +59,7 @@ function NavList({
                   className={cn(
                     "group flex h-control-md items-center gap-3 rounded-md px-3 text-nav text-text-muted outline-none",
                     "transition-colors duration-(--duration-fast) hover:bg-surface-hover hover:text-text max-xl:h-touch",
-                    // Solid brand yellow with black label and icon (ADR-035 v2).
+                    // Solid blue with white label and icon (ADR-050).
                     active &&
                       "bg-primary-solid font-semibold text-on-primary hover:bg-primary-solid hover:text-on-primary",
                     collapsed && "justify-center px-0",
@@ -108,7 +108,7 @@ export function SidebarNav({
         data-collapsed={collapsed || undefined}
         className={cn(
           // Dark chrome in both themes: the `dark` scope swaps every token below it.
-          "dark sticky top-0 hidden h-dvh shrink-0 flex-col border-e border-border bg-bg xl:flex",
+          "dark sticky top-0 hidden h-dvh shrink-0 flex-col border-e border-border bg-chrome-sidebar xl:flex",
           "transition-[width] duration-(--duration-base)",
           collapsed ? "w-sidebar-collapsed" : "w-sidebar",
         )}
@@ -147,7 +147,7 @@ export function SidebarNav({
           <DialogPrimitive.Backdrop className="fixed inset-0 z-40 bg-overlay data-closed:animate-out data-closed:fade-out-0 data-open:animate-in data-open:fade-in-0 xl:hidden" />
           <DialogPrimitive.Popup
             data-slot="sidebar-overlay"
-            className="dark fixed inset-y-0 start-0 z-50 flex w-sidebar max-w-full flex-col bg-bg shadow-overlay outline-none data-closed:animate-out data-closed:slide-out-to-left data-open:animate-in data-open:slide-in-from-left xl:hidden"
+            className="dark fixed inset-y-0 start-0 z-50 flex w-sidebar max-w-full flex-col bg-chrome-sidebar shadow-overlay outline-none data-closed:animate-out data-closed:slide-out-to-left data-open:animate-in data-open:slide-in-from-left xl:hidden"
           >
             <DialogPrimitive.Title className="sr-only">{t("mainNav")}</DialogPrimitive.Title>
             <div className="flex h-topbar shrink-0 items-center px-4">

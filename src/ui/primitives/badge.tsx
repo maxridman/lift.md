@@ -9,7 +9,7 @@ export const badgeVariants = cva(
     variants: {
       tone: {
         neutral: "bg-surface-muted text-text-muted",
-        // Solid yellow so it never reads as the tinted amber warning badge.
+        // Solid blue with white text so it never reads as a tinted status badge.
         primary: "bg-primary-solid text-on-primary",
         success: "bg-success-subtle text-success",
         warning: "bg-warning-subtle text-warning",

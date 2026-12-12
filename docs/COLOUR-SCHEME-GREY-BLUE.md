@@ -1,6 +1,6 @@
 # Colour scheme v3: Grey & Blue
 
-*Status: **instructions only, not applied.** Max chose this scheme on 2026-12-12 to replace the yellow and black brand colours of [ADR-035](DECISIONS.md#adr-035). The platform still uses ADR-035; the live colour values are in [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md#21-colour). Applying this scheme needs a new ADR that supersedes ADR-035's colours and a plan Max confirms. The visual proposal it came from is the "lift.md Grey & Blue" design-system page.*
+*Status: **applied on 2026-12-12** by [ADR-050](DECISIONS.md#adr-050), which supersedes the colours of [ADR-035](DECISIONS.md#adr-035). This page is Max's original instruction; the live values and rules are in [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md#21-colour). The visual proposal it came from is the "lift.md Grey & Blue" design-system page.*
 
 ## The idea
 
@@ -87,7 +87,7 @@ All pairs pass: 4.5:1 for text, 3:1 for control outlines and chart series.
 
 Every status text also passes 4.5:1 on its own badge background and on cards in both themes.
 
-## Applying it later
+## How it was applied
 
 Token names match `src/ui/theme/tokens.css`, so applying the scheme is mostly a change of values:
 

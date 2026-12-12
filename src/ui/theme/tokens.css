@@ -6,102 +6,117 @@
 :root {
   color-scheme: light;
 
-  /* Accent (from brand.css) */
-  --primary: var(--brand-ink);
-  --primary-solid: var(--brand-yellow);
-  --primary-solid-hover: var(--brand-yellow-hover);
-  --on-primary: var(--brand-ink);
-  --primary-subtle: color-mix(in srgb, var(--brand-yellow) 35%, transparent);
+  /* Accent (from brand.css): one blue for everything you can act on (ADR-050) */
+  --primary: var(--brand-blue); /* links, focus ring, selected outlines */
+  --primary-solid: var(--brand-blue);
+  --primary-solid-hover: var(--brand-blue-hover);
+  --on-primary: #ffffff;
+  --primary-subtle: #e8eefb; /* selected row, active filter chip */
 
-  /* Neutrals: warm greys (ADR-035) */
-  --emphasis: #0b0b0c;
-  --bg: #e9e7e0; /* warm grey page; white cards stand out (ADR-035 v2) */
+  /* Chrome backgrounds. Set only here and on :root.dark (never on the nested
+     .dark scope of the sidebar, top bar and phone nav), so the chrome keeps the
+     page theme's colour while its content uses dark tokens. */
+  --chrome-sidebar: var(--brand-steel);
+  --chrome-topbar: var(--brand-steel);
+
+  /* Neutrals: concrete grey page, white cards (ADR-050) */
+  --emphasis: var(--brand-ink);
+  --bg: #ececea;
   --surface: #ffffff;
   --surface-raised: #ffffff;
-  --surface-muted: #f2f0ea;
-  --surface-hover: #f2f0ea;
-  --border: #c9c5b9;
-  --border-strong: #8a8b8d; /* inputs, checkboxes, secondary buttons: 3.4:1 on white */
-  --text: #0b0b0c;
-  --text-muted: #4a4b50;
-  --text-subtle: #5f6065;
-  --overlay: rgb(11 11 12 / 0.45);
+  --surface-muted: #f2f2f0; /* table header and stripes */
+  --surface-hover: #e6e6e3;
+  --border: #d3d3cf;
+  --border-strong: #83878e; /* inputs, checkboxes, secondary buttons: 3.6:1 on white */
+  --text: var(--brand-ink);
+  --text-muted: #53575e;
+  --text-subtle: #62666d;
+  --overlay: rgb(22 24 27 / 0.45);
 
-  /* Semantic. Text-on-white variants use the 700 shade so badge and alert text
-     meets 4.5:1 (axe); fills use the same value. */
-  --success: #15803d;
-  --success-subtle: #f0fdf4;
-  --warning: #b45309;
-  --warning-subtle: #fffbeb;
-  --danger: #b91c1c; /* 6.0:1 on danger-subtle (WCAG AA for badge text) */
-  --danger-hover: #991b1b;
-  --danger-subtle: #fef2f2;
-  --danger-solid: #dc2626; /* fill behind white text: 4.8:1 */
-  --danger-solid-hover: #b91c1c;
-  --info: #3a3d44; /* neutral steel, no blue */
-  --info-subtle: #ebe9e3;
-  --idle: #c2410c;
-  --idle-subtle: #fff7ed;
+  /* Semantic: text colour (4.5:1 on its subtle background and on cards) and a
+     pale background for badges and banners. Info is teal so it never looks
+     like a button. */
+  --success: #11764a;
+  --success-subtle: #e3f4ea;
+  --warning: #8f5500;
+  --warning-subtle: #fdf1dc;
+  --danger: #b81f33;
+  --danger-hover: #971a2a;
+  --danger-subtle: #fce8ea;
+  --danger-solid: #b81f33; /* fill behind white text: 6.4:1 */
+  --danger-solid-hover: #971a2a;
+  --info: #0b6683;
+  --info-subtle: #e1f2f7;
+  --idle: #53575e;
+  --idle-subtle: #e6e6e3;
 
-  /* Chart series: brand black, yellow, greys and brown only (ADR-035 v2). Every
-     fill gets a 1px --chart-stroke outline so yellow and light grey meet 3:1. */
-  --chart-1: var(--brand-ink);
-  --chart-2: var(--brand-yellow);
-  --chart-3: #8a8b8d;
-  --chart-4: #8a5a00;
-  --chart-5: #d3d0c6;
-  --chart-stroke: var(--brand-ink);
-  --chart-grid: #e4e2da;
+  /* Chart series in this fixed order, at most five (ADR-050). Fills are
+     separated by a 1px line in the card colour. */
+  --chart-1: var(--brand-blue);
+  --chart-2: #0e8a8a;
+  --chart-3: #5e86e3;
+  --chart-4: var(--brand-ink);
+  --chart-5: #83878e;
+  --chart-stroke: var(--surface);
+  --chart-grid: #e6e6e3;
 
   /* Shadows: overlays only */
   --elev-overlay: 0 8px 24px -6px rgb(16 24 40 / 0.14), 0 2px 6px -2px rgb(16 24 40 / 0.06);
-  --elev-sticky: 0 1px 0 0 #c9c5b9;
+  --elev-sticky: 0 1px 0 0 #d3d3cf;
+}
+
+/* Page-level dark theme only: the chrome colours must not change inside the
+   nested .dark scope of the chrome (see --chrome-sidebar above). */
+:root.dark {
+  --chrome-sidebar: var(--brand-black);
+  --chrome-topbar: #272a2f;
 }
 
 .dark {
   color-scheme: dark;
 
-  --primary: var(--brand-yellow);
-  --primary-solid: var(--brand-yellow);
-  --primary-solid-hover: var(--brand-yellow-bright);
-  --on-primary: var(--brand-ink);
-  --primary-subtle: color-mix(in srgb, var(--brand-yellow) 22%, transparent);
+  --primary: var(--brand-blue-text-dark);
+  --primary-solid: var(--brand-blue-dark);
+  --primary-solid-hover: var(--brand-blue-dark-hover);
+  --on-primary: #ffffff;
+  --primary-subtle: #25324f;
 
-  --emphasis: #f5f4ef;
-  --bg: #0b0b0c;
-  --surface: #141518;
-  --surface-raised: #1c1d21;
-  --surface-muted: color-mix(in srgb, #1c1d21 50%, transparent);
-  --surface-hover: #1f2024;
-  --border: #2e3035;
-  --border-strong: #6b6c70; /* 3.5:1 on surface */
-  --text: #f5f4ef;
-  --text-muted: #b4b2aa;
-  --text-subtle: #8e8c85;
+  /* Dark industrial grey, not black (ADR-050) */
+  --emphasis: #ededee;
+  --bg: var(--brand-industrial);
+  --surface: #272a2f;
+  --surface-raised: #30343a;
+  --surface-muted: #2e3136;
+  --surface-hover: #353940;
+  --border: #3a3e45;
+  --border-strong: #757a82; /* 3.3:1 on surface */
+  --text: #ededee;
+  --text-muted: #b0b3b9;
+  --text-subtle: #9a9ea5;
   --overlay: rgb(0 0 0 / 0.65);
 
-  --success: #22c55e;
-  --success-subtle: color-mix(in srgb, #22c55e 15%, transparent);
-  --warning: #fbbf24;
-  --warning-subtle: color-mix(in srgb, #fbbf24 15%, transparent);
-  --danger: #f87171;
-  --danger-hover: #ef4444;
-  --danger-solid: #dc2626;
-  --danger-solid-hover: #b91c1c;
-  --danger-subtle: color-mix(in srgb, #ef4444 15%, transparent);
-  --info: #d9d9d6;
-  --info-subtle: color-mix(in srgb, #d9d9d6 14%, transparent);
-  --idle: #fb923c;
-  --idle-subtle: color-mix(in srgb, #fb923c 15%, transparent);
+  --success: #4cc98c;
+  --success-subtle: #1d3328;
+  --warning: #f0b45a;
+  --warning-subtle: #3a2e1a;
+  --danger: #ff7a86;
+  --danger-hover: #ff9aa3;
+  --danger-solid: #c4283c;
+  --danger-solid-hover: #a82133;
+  --danger-subtle: #3d2024;
+  --info: #5cc3de;
+  --info-subtle: #1b333b;
+  --idle: #9aa3b5;
+  --idle-subtle: #353940;
 
-  --chart-1: var(--brand-yellow);
-  --chart-2: #f5f4ef;
-  --chart-3: #77756f; /* was #8e8c85: too close to chart-4 (normal-vision ΔE 11.8) */
-  --chart-4: #b8902a;
-  --chart-5: #66686e; /* 3.1:1 on surface */
-  --chart-stroke: var(--brand-ink);
-  --chart-grid: #2e3035;
+  --chart-1: #6e95f5;
+  --chart-2: #2bb3a8;
+  --chart-3: #a3bbf2; /* keep: must stay distinct from chart-4 */
+  --chart-4: #ededee;
+  --chart-5: #9a9ea5;
+  --chart-stroke: var(--surface);
+  --chart-grid: #353940;
 
   --elev-overlay: 0 8px 24px -6px rgb(0 0 0 / 0.5), 0 2px 6px -2px rgb(0 0 0 / 0.4);
-  --elev-sticky: 0 1px 0 0 #2e3035;
+  --elev-sticky: 0 1px 0 0 #3a3e45;
 }

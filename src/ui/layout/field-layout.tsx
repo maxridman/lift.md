@@ -22,7 +22,7 @@ export function FieldLayout({
   const t = useTranslations("shell");
   return (
     <div className="flex min-h-dvh flex-col bg-bg">
-      <header className="dark sticky top-0 z-30 flex h-topbar items-center gap-2 border-b border-border bg-bg px-2">
+      <header className="dark sticky top-0 z-30 flex h-topbar items-center gap-2 border-b border-border bg-chrome-topbar px-2">
         {backHref ? (
           <Link
             href={backHref}
