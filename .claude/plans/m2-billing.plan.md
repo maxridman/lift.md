@@ -1,6 +1,6 @@
 # M2 · Servicing-to-accounting billing and field records from the QR page
 
-Status: **draft for Max's quick look** (2026-12-12). Nothing is built until Max confirms.
+Status: **confirmed by Max on 2026-12-12** ("confirm"), with ADR-049, the two dependencies and every default in the questions below (recorded in ADR-049).
 
 - **Branch:** work starts from the M1 head (`claude/project-thread-uvz78f`, all M1 phases merged). PRs go to that branch until Max merges M1 into `main`.
 - **Sources:**

@@ -51,6 +51,7 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 | [046](#adr-046) | Company directory from the ASP state register, its own milestone after Phase 5; search in Postgres | Accepted (Max, 2026-12-12); moved out of M1 the same day |
 | [047](#adr-047) | Register import: upload by server action, dry run and commit in the worker, in-memory XLSX read behind a zip pre-check | Accepted (M1 phase 10, within the confirmed M1 plan) |
 | [048](#adr-048) | QR stickers: route handler for `/e/{token}`, scan log in servicing, label sheet 24 per A4 (70 x 37 mm) rendered by Gotenberg in the request | Accepted (M1 phase 11; sticker size open for Max) |
+| [049](#adr-049) | One e-Factura invoice per client and month over its contracts' statements (`billing.invoice`); M2 plan defaults confirmed | Accepted (Max, 2026-12-12) |
 
 ---
 
@@ -332,6 +333,13 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - New settings `SERVICE_PHONE` and `GOTENBERG_URL`; `QR_BASE_URL` must be the final domain before the first real print (OQ-21).
 - **Alternatives considered:** a localized page for `/e/{token}` (the sticker URL has no locale, and the proxy would add one); rendering labels in the worker (slower for a single sticker, no benefit at 600 labels); client-side QR rendering (needs scripts in the PDF page).
 
+### ADR-049
+**One invoice per client and month, and the M2 plan's defaults (Max confirmed the M2 plan on 2026-12-12).**
+- Statements stay one per contract and month, with a row per elevator; they are the receivable (payments allocate to statements, ADR-007). e-Factura gets **one invoice per client and month** covering all that client's maintenance contracts (ADR-037): new tables `billing.invoice` (client, month, version, status, totals, supplier reference) and `billing.invoice_statement` (the statement versions it covers). `efactura_submission` points to the invoice version, not to a statement version (DATABASE section 5 changes in M2 phase 6). Invoice lines group statement lines by unit price and VAT rule into a quantity; the invoice total is the sum of its statements by construction. Installation contracts get their own invoices later.
+- Defaults Max accepted with the plan: the statement prints an internal number `SW-YYYY-NNNNN`, small, in the footer (closes OQ-22's numbering part); issue date the last day of the month, due date issue + the contract's `payment_terms_days` (default 15); an elevator stopped all month stays on the statement at 0 lei with the reason and is left off the e-Factura invoice; HEIC photos and videos are stored as uploaded with no conversion; servicing confirms stopped periods by the 2nd working day of the next month (shown on the checklist); the statement PDF travels with its invoice (`PostInvoicesWithAttachment`); the e-Factura part is built against a fake and the official XSD until the accountant creates the API user.
+- New dependencies approved with the plan: `@aws-sdk/s3-request-presigner` (direct uploads of large files, ADR-022) and `fast-xml-parser` (e-Factura XML; no node-soap). No `react-dropzone`: the uploader uses a native file input.
+- **Alternatives considered:** one e-Factura invoice per statement (ADR-037 says one per client and month); one statement per client (contracts differ in terms and validity).
+
 ## Open decisions
 
 OQ-01 to OQ-18 keep the numbers of the architecture's original open-question list; OQ-19 onward are new; answered questions move into their ADR (OQ-19 is now ADR-019, OQ-09 is ADR-026, OQ-27 is ADR-028, OQ-02 is ADR-006, OQ-18 is ADR-018; OQ-01, 05, 06, 07, 10, 11, 12, 14, 17, 20, 21, 24, 25 and 26 are ADR-037). **Blocks** says which milestone can't finish without an answer. Each default lets work start; changing it later changes data, not structure.
@@ -343,5 +351,5 @@ OQ-01 to OQ-18 keep the numbers of the architecture's original open-question lis
 | OQ-08 | "Automatic tracking of legislation changes": news feed or automatic rule updates? | none (M7) | VAT as data edited by accounting; no automatic updates | Max |
 | OQ-13 | Production object storage (MinIO is no longer distributed; local uses RustFS, [ADR-038](#adr-038)) | Phase 5 | Managed S3-compatible service chosen with hosting | Developer |
 | OQ-15 | STT quality for RO/RU technical speech | M5 | Bake-off on 30 to 50 real voice notes | Developer + servicing |
-| OQ-22 | (Layout known from Max's samples, ADR-037: Forma 2, unnumbered.) Statement-of-works layout and numbering: a sample (Word) file, and must numbering continue an existing series? | M2 PDF | New yearly series `SW-YYYY-NNNNN` | Accountant |
+| OQ-22 | (Layout known from Max's samples, ADR-037: Forma 2, unnumbered. Numbering decided by ADR-049: `SW-YYYY-NNNNN` in the footer.) The accountant checks the field layout of the generated PDF | M2 PDF | Forma 2 layout from the samples | Accountant |
 | OQ-23 | PRD success-metric numbers still marked TBD (billing time, correction rate, adoption); the target process is decided (ADR-037) | M2 sign-off | Proposed values in the PRD | Max + accounting |
