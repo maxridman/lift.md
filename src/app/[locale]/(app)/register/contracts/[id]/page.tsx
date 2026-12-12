@@ -3,6 +3,7 @@ import { ContractDetailScreen } from "@/modules/register/ui/contract-detail-scre
 import { todayInChisinau } from "@/platform/dates";
 import { getDb } from "@/platform/db";
 
+import { EntityHistoryCard } from "../../../_history/entity-history-card";
 import { orNotFound, registerReader } from "../../_lib";
 
 export const dynamic = "force-dynamic";
@@ -22,15 +23,25 @@ export default async function ContractPage({
     limit: 200,
   });
   return (
-    <ContractDetailScreen
-      contract={contract}
-      candidates={elevators.items.map((e) => ({
-        id: e.id,
-        value: e.id,
-        label: e.internalCode,
-        hint: `${e.addressLine}${e.entrance ? `, ${e.entrance}` : ""}`,
-      }))}
-      today={todayInChisinau(new Date())}
-    />
+    <>
+      <ContractDetailScreen
+        contract={contract}
+        candidates={elevators.items.map((e) => ({
+          id: e.id,
+          value: e.id,
+          label: e.internalCode,
+          hint: `${e.addressLine}${e.entrance ? `, ${e.entrance}` : ""}`,
+        }))}
+        today={todayInChisinau(new Date())}
+      />
+      <EntityHistoryCard
+        actor={actor}
+        query={{
+          entityType: "contract",
+          entityId: contract.id,
+          also: [{ entityType: "contract_unit", entityIds: contract.units.map((u) => u.id) }],
+        }}
+      />
+    </>
   );
 }

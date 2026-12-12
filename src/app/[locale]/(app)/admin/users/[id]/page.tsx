@@ -9,6 +9,7 @@ import { getDb } from "@/platform/db";
 import { newId } from "@/platform/ids";
 import { DomainError } from "@/platform/problem";
 
+import { EntityHistoryCard } from "../../../_history/entity-history-card";
 import { roleOptions } from "../../../_lib/role-labels";
 
 export const dynamic = "force-dynamic";
@@ -31,29 +32,32 @@ export default async function UserPage({
     throw error;
   });
   return (
-    <UserDetailScreen
-      roles={await roleOptions(actor, locale)}
-      isSelf={actor.kind === "user" && actor.userId === user.id}
-      user={{
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        phoneNumber: user.phoneNumber,
-        role: user.role,
-        locale: user.locale,
-        status: user.status,
-        createdAt: user.createdAt.toISOString(),
-        roleDefaults: user.roleDefaults,
-        effective: user.effective,
-        overrides: user.overrides.map((o) => ({
-          permission: o.permission,
-          effect: o.effect,
-          reason: o.reason,
-          lastDay: o.lastDay,
-          active: o.active,
-          createdByName: o.createdByName,
-        })),
-      }}
-    />
+    <>
+      <UserDetailScreen
+        roles={await roleOptions(actor, locale)}
+        isSelf={actor.kind === "user" && actor.userId === user.id}
+        user={{
+          id: user.id,
+          name: user.name,
+          email: user.email,
+          phoneNumber: user.phoneNumber,
+          role: user.role,
+          locale: user.locale,
+          status: user.status,
+          createdAt: user.createdAt.toISOString(),
+          roleDefaults: user.roleDefaults,
+          effective: user.effective,
+          overrides: user.overrides.map((o) => ({
+            permission: o.permission,
+            effect: o.effect,
+            reason: o.reason,
+            lastDay: o.lastDay,
+            active: o.active,
+            createdByName: o.createdByName,
+          })),
+        }}
+      />
+      <EntityHistoryCard actor={actor} query={{ entityType: "user", entityId: user.id }} />
+    </>
   );
 }

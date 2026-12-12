@@ -38,7 +38,7 @@ If port 3000 is busy, close the other program using it, or change `"127.0.0.1:30
 
 Available since M1 phase 6: sign-in, users and permissions; since phase 9 the register (clients, buildings, elevators, contracts, fees) and the search box; since phase 10 the Excel import; since phase 11 QR stickers. Demo data, a reset command and phone scans over Wi-Fi (local HTTPS) come with phase 12 ([plan](../.claude/plans/m1-access-register-qr.plan.md#local-demo-on-maxs-computer-added-2026-12-11)).
 
-1. Get the code as above, from the branch named in the latest message (for now **`claude/m1-qr`**).
+1. Get the code as above, from the branch named in the latest message (for now **`claude/m1-hardening`**).
 2. Start everything (the first build takes 10 to 15 minutes):
 
    ```powershell
@@ -54,6 +54,12 @@ Available since M1 phase 6: sign-in, users and permissions; since phase 9 the re
 
 4. Open the inbox at <http://localhost:8025>, open the email "Contul dvs. lift.md Operations" and click the link. Choose a password of at least 8 characters with a capital letter, a lowercase letter and a digit. The language buttons under the form switch between Romanian, Russian and English.
 5. Sign in at <http://localhost:3000>. Under **Administrare → Utilizatori** you can create users, change roles, grant or revoke single permissions and deactivate users. Each new user's set-password email also appears in the inbox, so you can sign in as them in a private window.
+
+   Optional, to get a full fake register at once (about 210 clients and 630 elevators, all with QR stickers; names and IDNOs are invented). Running it twice changes nothing:
+
+   ```powershell
+   docker compose -f docker/compose.yml --profile demo run --rm -e NODE_ENV=development demo-tools tsx scripts/seed.ts
+   ```
 
 6. To try the register: the admin role edits clients only. Buildings, elevators, contracts and fees belong to accounting and servicing (SECURITY.md section 2). Create a user with the role **Contabilitate** (accounting) and grant them **Editarea ascensoarelor** (edit elevators) on their page. Sign in as them in a private window, then under **Registru → Clienți**: new client, add a building, add an elevator, a new contract, add the elevator to it, and set the monthly fee (for example `1 234,56`). Press `Ctrl K` to search for the client or the elevator code.
 

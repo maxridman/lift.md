@@ -545,9 +545,11 @@ export async function commitRegisterImport(
  */
 export async function failImportCommit(
   db: DbExecutor,
+  ctx: ActorContext,
   batchId: string,
   failureCode: string,
 ): Promise<void> {
+  authorize(ctx, IMPORT);
   await transitionBatch(db, batchId, "committing", {
     status: "validated",
     failureCode: failureCode.slice(0, 60),
@@ -555,7 +557,12 @@ export async function failImportCommit(
 }
 
 /** Worker: the last retry of a dry run failed; the batch stops polling as failed. */
-export async function failImportValidation(db: DbExecutor, batchId: string): Promise<void> {
+export async function failImportValidation(
+  db: DbExecutor,
+  ctx: ActorContext,
+  batchId: string,
+): Promise<void> {
+  authorize(ctx, IMPORT);
   for (const from of ["queued", "parsing"]) {
     await transitionBatch(db, batchId, from, { status: "failed", failureCode: "validate_failed" });
   }

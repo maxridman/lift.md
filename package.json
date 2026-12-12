@@ -28,6 +28,7 @@
     "i18n:check": "tsx scripts/i18n-check.ts",
     "assert-no-preview": "tsx scripts/assert-no-preview.ts",
     "db:migrate": "tsx scripts/migrate.ts",
+    "db:seed": "tsx --env-file-if-exists=.env scripts/seed.ts",
     "admin:create": "tsx --env-file-if-exists=.env scripts/admin-create.ts",
     "db:generate": "drizzle-kit generate",
     "worker:dev": "tsx watch --env-file-if-exists=.env src/worker/main.ts"
