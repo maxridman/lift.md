@@ -216,8 +216,39 @@ describe("FinComBank XML statement parser", () => {
     expect(fincombankXml.parse(big)).toEqual({ ok: false, error: { code: "statement_too_large" } });
   });
 
-  it("accepts UTF-8 too", () => {
-    const result = fincombankXml.parse(xml([baseRow], undefined, "UTF-8"));
-    expect(result.ok).toBe(true);
+  it("accepts UTF-8 too, with or without a byte order mark", () => {
+    expect(fincombankXml.parse(xml([baseRow], undefined, "UTF-8")).ok).toBe(true);
+    const bom = Buffer.concat([
+      Buffer.from([0xef, 0xbb, 0xbf]),
+      xml([baseRow], undefined, "UTF-8"),
+    ]);
+    expect(fincombankXml.detect(bom)).toBe(true);
+    expect(fincombankXml.parse(bom).ok).toBe(true);
+  });
+
+  it("refuses invalid UTF-8 and rows with child elements instead of failing", () => {
+    const bad = Buffer.concat([
+      xml([baseRow], undefined, "UTF-8").subarray(0, 60),
+      Buffer.from([0xff, 0xfe]),
+      xml([baseRow], undefined, "UTF-8").subarray(60),
+    ]);
+    expect(fincombankXml.parse(bad)).toEqual({ ok: false, error: { code: "unsupported_format" } });
+    const child = Buffer.from(
+      '<?xml version="1.0"?><ROWDATA BEGINDATE="07.12.2026" ENDDATE="11.12.2026"><ROW><IBAN_A><X>1</X></IBAN_A></ROW></ROWDATA>',
+    );
+    expect(fincombankXml.parse(child)).toEqual({
+      ok: false,
+      error: { code: "statement_invalid", row: 1, field: "ROW" },
+    });
+  });
+
+  it("keeps only known attributes in raw, capped", () => {
+    const result = fincombankXml.parse(
+      xml([row({ EXTRA: "secret", DETAILSOFPAYMENT: "y".repeat(3000) })]),
+    );
+    if (!result.ok) throw new Error(result.error.code);
+    const raw = result.statement.transactions[0]!.raw;
+    expect(raw).not.toHaveProperty("EXTRA");
+    expect(raw.DETAILSOFPAYMENT).toHaveLength(1000);
   });
 });

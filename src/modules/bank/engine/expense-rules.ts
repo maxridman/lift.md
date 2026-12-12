@@ -1,7 +1,8 @@
 /*
  * Expense category suggestions for debits (ADR-057). Pure. A rule names a
  * counterparty IBAN, an IDNO or a word in the purpose; the most specific
- * kind wins (IBAN, then IDNO, then text), then the oldest rule. Always a
+ * kind wins (IBAN, then IDNO, then text), then the first in the order given
+ * (the service passes rules oldest first, values normalized). Always a
  * suggestion: a person confirms.
  */
 

@@ -23,6 +23,37 @@ const KEEP = new Set(
    pentru plata platii prestate reparatie salariu servicii si tarifelor tehnica transferul tva u
    usd achitarea serviciilor lunii ebo ebn sw cod fiscal`.split(/\s+/),
 );
+/** Attributes this script knows; any other with a value stops it (it might carry real data). */
+const KNOWN = new Set([
+  "BIC_A",
+  "ACCOUNTNO",
+  "BIC_B",
+  "CORRACCOUNTNO",
+  "CORRTREZACCOUNTNO",
+  "TRANSACTIONCODE",
+  "DOCUMENTNO",
+  "CURRENCYID",
+  "OPERATIONTYPE",
+  "DOCUMENTDATE",
+  "AMOUNT",
+  "POSTINGDATE",
+  "CORRFISCALCODE",
+  "CORRSNAME",
+  "DETAILSOFPAYMENT",
+  "SNAME",
+  "FISCALCODE",
+  "SUMMAEQ",
+  "TREZACCOUNTNO",
+  "SUBDIVISIONCODE",
+  "CORRSUBDIVISIONCODE",
+  "DOCUMENTID",
+  "IBAN_A",
+  "IBAN_B",
+  "LEI_A",
+  "LEI_B",
+]);
+/** A generic FinComBank BIC for our own side. */
+const OUR_BIC = "FTMDMD2X";
 const LEGAL_FORMS = new Set(["SRL", "SA", "II", "IM", "IS", "AO", "ICS", "SC", "GT", "CC"]);
 
 export interface Rng {
@@ -97,7 +128,12 @@ export function anonymizeFincombankXml(text: string, rng: Rng): string {
     real
       .split(/(\d{1,2}[.-]\d{1,2}[.-]\d{2,4}|[A-Za-z]+\d+|\d+|[^\W\d_]+)/u)
       .map((part) => {
-        if (/^\d{1,2}[.-]\d{1,2}[.-]\d{2,4}$/.test(part)) return part;
+        const date = /^(\d{1,2})([.-]\d{1,2}[.-]\d{2,4})$/.exec(part);
+        if (date) {
+          // Same format, a different day: a date can still point at one payment.
+          const day = once("day", part, () => String(1 + Math.floor(rng.next() * 28)));
+          return day.padStart(date[1]!.length, "0") + date[2]!;
+        }
         const series = /^([A-Za-z]+)(\d+)$/.exec(part);
         if (series) {
           const prefix = /^EB[A-Z]$/i.test(series[1]!) ? series[1]! : "x";
@@ -122,8 +158,19 @@ export function anonymizeFincombankXml(text: string, rng: Rng): string {
   const rows = doc.ROWDATA.ROW.map((row) => {
     const out: Record<string, string> = {};
     for (const [key, value] of Object.entries(row)) {
-      let v = value;
+      if (!KNOWN.has(key)) {
+        if (String(value).trim() !== "") throw new Error(`unknown attribute ${key} has a value`);
+        continue;
+      }
+      let v = String(value);
       switch (key) {
+        case "BIC_A":
+          v = v ? OUR_BIC : v;
+          break;
+        case "LEI_A":
+        case "LEI_B":
+          v = v ? "x" : v;
+          break;
         case "IBAN_A":
         case "IBAN_B":
           if (v) real.add(v);
@@ -186,7 +233,8 @@ export function anonymizeFincombankXml(text: string, rng: Rng): string {
     "</ROWDATA>",
     "",
   ];
-  const output = lines.join("\n");
+  // Plain ASCII only, so the declared windows-1251 can never mis-encode.
+  const output = lines.join("\n").replace(/[^\x09\x0a\x20-\x7e]/g, "?");
   // Whole tokens, not substrings: a real "TRANS" must not flag "transferul".
   const tokens = new Set(output.toUpperCase().match(/[\p{L}\p{N}]+/gu) ?? []);
   for (const value of real) {

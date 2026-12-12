@@ -122,6 +122,23 @@ describeWithDb("bank foundation", () => {
     });
   });
 
+  it("only archives an expense rule, once", async () => {
+    const rule = newId();
+    const by = accountant.userId;
+    await db.execute(sql`
+      INSERT INTO bank.expense_rule (id, category_id, purpose_contains, created_by)
+      VALUES (${rule}, '01940000-0000-7000-8000-000000000001', 'comision', ${by})`);
+    await expect(
+      db.execute(sql`UPDATE bank.expense_rule SET purpose_contains = 'other' WHERE id = ${rule}`),
+    ).rejects.toMatchObject(pgFails(/only archived/));
+    await db.execute(
+      sql`UPDATE bank.expense_rule SET archived_at = now(), archived_by = ${by} WHERE id = ${rule}`,
+    );
+    await expect(
+      db.execute(sql`UPDATE bank.expense_rule SET archived_at = now() WHERE id = ${rule}`),
+    ).rejects.toMatchObject(pgFails(/only archived/));
+  });
+
   it("keeps bank lines as facts: only the status moves, nothing is deleted", async () => {
     const { id: accountId } = await createBankAccount(db, accountant, {
       iban: fakeIban(),

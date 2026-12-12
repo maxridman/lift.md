@@ -1,8 +1,9 @@
 /*
  * Matching a credit to a client's open statements (ADR-057, plan phase 3).
  * Pure: the service finds the candidates, the engine decides. Rules:
- * - R1 auto: every quoted invoice or statement belongs to one client, they
- *   owe exactly the amount, and the payer is not a different known client.
+ * - R1 auto: every quoted invoice or statement belongs to one client, none is
+ *   already paid, together they owe exactly the amount, and the payer is not
+ *   a different known client.
  * - R2 suggest: something is quoted but R1 does not hold; per quoted client,
  *   the quoted statements first, then the client's oldest.
  * - R3 suggest: the payer is known by IBAN, IDNO or a quoted contract; the
@@ -52,8 +53,9 @@ export type MatchResult =
   | { kind: "suggest"; suggestions: Suggestion[] }
   | { kind: "none" };
 
+const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 const oldestFirst = (a: OpenStatement, b: OpenStatement) =>
-  a.periodMonth.localeCompare(b.periodMonth) || a.id.localeCompare(b.id);
+  cmp(a.periodMonth, b.periodMonth) || cmp(a.id, b.id);
 
 const owing = (list: readonly OpenStatement[]) => list.filter((s) => s.outstandingBani > 0n);
 
@@ -94,21 +96,25 @@ function exactPlan(amount: bigint, open: readonly OpenStatement[]): PlannedAlloc
 
 export function matchCredit(input: MatchInput): MatchResult {
   const { amountBani: amount } = input;
-  const referenced = owing(input.referenced);
+  // A statement quoted twice (by its number and its invoice's) counts once.
+  const quoted = [...new Map(input.referenced.map((s) => [s.id, s])).values()];
+  const referenced = owing(quoted);
+  // Something quoted is already paid: a person looks (no automatic match).
+  const quotedPaid = quoted.length > referenced.length;
   const quotedClients = [...new Set(referenced.map((s) => s.clientId))];
   const payerScore = new Map<string, number>();
   for (const id of input.payers.byIban) payerScore.set(id, (payerScore.get(id) ?? 0) + 2);
   for (const id of input.payers.byIdno) payerScore.set(id, (payerScore.get(id) ?? 0) + 2);
   for (const id of input.payers.byContract) payerScore.set(id, (payerScore.get(id) ?? 0) + 1);
   const payers = [...payerScore.entries()]
-    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .sort((a, b) => b[1] - a[1] || cmp(a[0], b[0]))
     .map(([id]) => id);
   const knownPayers = new Set([...input.payers.byIban, ...input.payers.byIdno]);
 
   if (quotedClients.length === 1) {
     const client = quotedClients[0]!;
     const otherPayer = [...knownPayers].some((id) => id !== client);
-    if (!otherPayer && sum(referenced) === amount) {
+    if (!otherPayer && !quotedPaid && sum(referenced) === amount) {
       const plan = [...referenced]
         .sort(oldestFirst)
         .map((s) => ({ statementId: s.id, amountBani: s.outstandingBani }));

@@ -291,6 +291,18 @@ BEGIN
 END $$;--> statement-breakpoint
 CREATE TRIGGER expense_category_guard BEFORE UPDATE ON "bank"."expense_category"
   FOR EACH ROW EXECUTE FUNCTION bank.guard_category();--> statement-breakpoint
+CREATE FUNCTION bank.guard_rule() RETURNS trigger
+LANGUAGE plpgsql SET search_path = '' AS $$
+BEGIN
+  -- A rule is only ever archived, once; a changed rule is a new rule.
+  IF OLD.archived_at IS NOT NULL
+     OR (to_jsonb(NEW) - 'archived_at' - 'archived_by') <> (to_jsonb(OLD) - 'archived_at' - 'archived_by') THEN
+    RAISE EXCEPTION 'an expense rule is only archived' USING ERRCODE = 'check_violation';
+  END IF;
+  RETURN NEW;
+END $$;--> statement-breakpoint
+CREATE TRIGGER expense_rule_guard BEFORE UPDATE ON "bank"."expense_rule"
+  FOR EACH ROW EXECUTE FUNCTION bank.guard_rule();--> statement-breakpoint
 CREATE FUNCTION bank.forbid_delete() RETURNS trigger
 LANGUAGE plpgsql SET search_path = '' AS $$
 BEGIN

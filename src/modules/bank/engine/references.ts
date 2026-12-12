@@ -2,7 +2,8 @@
  * References a client writes in the payment purpose (ADR-057). Pure. From the
  * FinComBank exports: e-Factura numbers ("EBO478701672", "Nr.EBO 472403310",
  * "EBN346798197"), our statement numbers (SW-YYYY-NNNNN), contract numbers
- * ("Contract Nr.456", "CONTRACT NR 2953") and "f/n" (no invoice number).
+ * ("Contract Nr.456", "CONTRACT NR 2953", "договор № 12", upper-cased) and
+ * "f/n", "б/н", "fără număr" (no invoice number).
  */
 
 export interface References {
@@ -29,21 +30,27 @@ export function statementKey(number: string): string {
 
 export function extractReferences(purpose: string | undefined): References {
   const text = purpose ?? "";
-  const efactura = [...text.matchAll(/(?<![A-Za-z])(E[A-Za-z]{2})\s?(\d{5,12})(?!\d)/g)].map((m) =>
+  // e-Factura series of the "EB?" family seen in client payments (EBO, EBN).
+  const efactura = [...text.matchAll(/(?<!\p{L})(EB\p{L})\s?(\d{5,12})(?!\d)/giu)].map((m) =>
     efacturaKey(m[1]!, m[2]!),
   );
-  const statements = [...text.matchAll(/(?<![A-Za-z])SW[-\s]?(\d{4})[-\s](\d{1,6})(?!\d)/gi)].map(
+  const statements = [...text.matchAll(/(?<!\p{L})SW[-\s]?(\d{4})[-\s](\d{1,6})(?!\d)/giu)].map(
     (m) => statementKey(`SW-${m[1]}-${m[2]}`),
   );
   const contracts = [
-    ...text.matchAll(/contract(?:ului|ul)?\s*(?:nr\.?|№)?\s*([A-Za-z0-9][A-Za-z0-9/-]{0,29})/gi),
+    ...text.matchAll(
+      /(?<!\p{L})(?:contract(?:ului|ul)?|договор(?:а|у)?)(?!\p{L})\s*(?:nr\.?|№)?\s*([\p{L}\d][\p{L}\d/-]{0,29})/giu,
+    ),
   ]
-    .map((m) => m[1]!)
-    .filter((n) => /\d/.test(n) && n.toLowerCase() !== "din");
+    .map((m) => m[1]!.toUpperCase())
+    .filter((n) => /\d/.test(n));
   return {
     efactura: unique(efactura),
     statements: unique(statements),
     contracts: unique(contracts),
-    noNumber: /(?<![A-Za-z])f\s?\/\s?n(?![A-Za-z])|fara\s+num[aă]r/i.test(text),
+    noNumber:
+      /(?<!\p{L})(?:f\s?\/\s?n|б\s?\/\s?н)(?!\p{L})|f[aă]r[aă]\s+num[aă]r|без\s+номера/iu.test(
+        text,
+      ),
   };
 }

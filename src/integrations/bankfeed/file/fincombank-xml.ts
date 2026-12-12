@@ -33,6 +33,7 @@ export interface FincombankTransaction {
   counterpartyBic?: string;
   counterpartyIdno?: string;
   purpose?: string;
+  /** The row's known attributes as sent (for support), each capped. */
   raw: Record<string, string>;
 }
 
@@ -86,8 +87,37 @@ const parser = new XMLParser({
   isArray: (name) => name === "ROW",
 });
 
-/** The declared encoding, read from the ASCII prolog. */
+const BOM = [0xef, 0xbb, 0xbf];
+/** The bytes without a UTF-8 byte order mark. */
+const withoutBom = (bytes: Uint8Array) =>
+  BOM.every((b, i) => bytes[i] === b) ? bytes.subarray(3) : bytes;
+
+/** The attributes kept in `raw` (others are dropped), each at most 1,000 characters. */
+const RAW_KEYS = [
+  "ACCOUNTNO",
+  "BIC_A",
+  "BIC_B",
+  "CORRACCOUNTNO",
+  "CORRTREZACCOUNTNO",
+  "TRANSACTIONCODE",
+  "DOCUMENTNO",
+  "CURRENCYID",
+  "OPERATIONTYPE",
+  "DOCUMENTDATE",
+  "AMOUNT",
+  "POSTINGDATE",
+  "CORRFISCALCODE",
+  "CORRSNAME",
+  "DETAILSOFPAYMENT",
+  "DOCUMENTID",
+  "SUMMAEQ",
+  "IBAN_A",
+  "IBAN_B",
+] as const;
+
+/** The declared encoding, read from the ASCII prolog (a BOM means UTF-8). */
 function declaredEncoding(bytes: Uint8Array): string | null {
+  if (BOM.every((b, i) => bytes[i] === b)) return "utf-8";
   const head = Buffer.from(bytes.subarray(0, 200)).toString("latin1");
   const m = /^\s*<\?xml[^>]*encoding="([^"]+)"/i.exec(head);
   if (!m) return /^\s*<\?xml/i.test(head) ? "utf-8" : null;
@@ -126,7 +156,11 @@ const clean = (value: string | undefined, max: number): string | undefined => {
   return v ? v.slice(0, max) : undefined;
 };
 
-function line(attrs: Record<string, string>, period: { from: string; to: string }) {
+function line(row: unknown, period: { from: string; to: string }) {
+  // Attributes only: a child element or a non-string value is not this format.
+  if (!row || typeof row !== "object" || Array.isArray(row)) throw new BadLine("ROW");
+  for (const value of Object.values(row)) if (typeof value !== "string") throw new BadLine("ROW");
+  const attrs = row as Record<string, string>;
   const accountIban = normalizeIban(attrs.IBAN_A ?? "");
   if (!isValidIban(accountIban)) throw new BadLine("IBAN_A");
   const direction =
@@ -160,7 +194,12 @@ function line(attrs: Record<string, string>, period: { from: string; to: string 
     counterpartyBic: /^[A-Z0-9]{8,11}$/.test(bic) ? bic : undefined,
     counterpartyIdno: /^\d{13}$/.test(idno) ? idno : undefined,
     purpose: clean(attrs.DETAILSOFPAYMENT, PURPOSE_MAX),
-    raw: attrs,
+    raw: Object.fromEntries(
+      RAW_KEYS.filter((k) => typeof attrs[k] === "string").map((k) => [
+        k,
+        attrs[k]!.slice(0, 1000),
+      ]),
+    ),
   };
   return { accountIban, transaction };
 }
@@ -169,7 +208,12 @@ function parse(bytes: Uint8Array): FincombankParseResult {
   if (bytes.byteLength > MAX_BYTES) return refuse({ code: "statement_too_large" });
   const encoding = DECODERS[declaredEncoding(bytes) ?? ""];
   if (!encoding) return refuse({ code: "unsupported_format" });
-  const text = new TextDecoder(encoding, { fatal: encoding === "utf-8" }).decode(bytes);
+  let text: string;
+  try {
+    text = new TextDecoder(encoding, { fatal: encoding === "utf-8" }).decode(withoutBom(bytes));
+  } catch {
+    return refuse({ code: "unsupported_format" });
+  }
   // No DTDs: nothing to expand, nothing external to fetch.
   if (/<!DOCTYPE|<!ENTITY/i.test(text)) return refuse({ code: "unsupported_format" });
 
@@ -194,14 +238,11 @@ function parse(bytes: Uint8Array): FincombankParseResult {
   let accountIban: string | null = null;
   const seen = new Set<string>();
   const transactions: FincombankTransaction[] = [];
-  for (const [index, attrs] of rows.entries()) {
+  for (const [index, row] of rows.entries()) {
     const rowNo = index + 1;
-    if (!attrs || typeof attrs !== "object") {
-      return refuse({ code: "statement_invalid", row: rowNo });
-    }
     let parsed: ReturnType<typeof line>;
     try {
-      parsed = line(attrs, { from, to });
+      parsed = line(row, { from, to });
     } catch (error) {
       if (error instanceof BadLine) {
         return refuse({ code: "statement_invalid", row: rowNo, field: error.field });
@@ -236,7 +277,7 @@ function parse(bytes: Uint8Array): FincombankParseResult {
 }
 
 function detect(bytes: Uint8Array): boolean {
-  const head = Buffer.from(bytes.subarray(0, 400)).toString("latin1");
+  const head = Buffer.from(withoutBom(bytes).subarray(0, 400)).toString("latin1");
   return /^\s*<\?xml[^>]*\?>\s*<ROWDATA\b/i.test(head);
 }
 
