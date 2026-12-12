@@ -272,3 +272,41 @@ export async function selectAccountLabel(db: DbExecutor, accountId: string) {
   );
   return res.rows[0];
 }
+
+/** Rules in force with their category, newest first (settings page). */
+export async function selectRuleList(db: DbExecutor) {
+  return db
+    .select({
+      id: expenseRule.id,
+      categoryId: expenseRule.categoryId,
+      counterpartyIban: expenseRule.counterpartyIban,
+      counterpartyIdno: expenseRule.counterpartyIdno,
+      purposeContains: expenseRule.purposeContains,
+      createdAt: expenseRule.createdAt,
+    })
+    .from(expenseRule)
+    .where(isNull(expenseRule.archivedAt))
+    .orderBy(sql`${expenseRule.createdAt} DESC`, asc(expenseRule.id))
+    .limit(1000);
+}
+
+/** Archives a rule in force; false when it was not (any more). */
+/** "archived" when this call archived it, "already" when it was archived before, "missing" otherwise. */
+export async function archiveRule(
+  tx: Tx,
+  id: string,
+  by: string,
+  at: Date,
+): Promise<"archived" | "already" | "missing"> {
+  const rows = await tx
+    .update(expenseRule)
+    .set({ archivedAt: at, archivedBy: by })
+    .where(and(eq(expenseRule.id, id), isNull(expenseRule.archivedAt)))
+    .returning({ id: expenseRule.id });
+  if (rows.length === 1) return "archived";
+  const [old] = await tx
+    .select({ id: expenseRule.id })
+    .from(expenseRule)
+    .where(eq(expenseRule.id, id));
+  return old ? "already" : "missing";
+}

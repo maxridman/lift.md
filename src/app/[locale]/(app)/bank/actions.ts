@@ -6,6 +6,8 @@ import { appStorage } from "@/composition";
 import {
   archiveBankAccount,
   archiveBankAccountSchema,
+  archiveExpenseRule,
+  archiveExpenseRuleSchema,
   assignCategory,
   assignCategorySchema,
   BANK_IMPORT_MAX_BYTES,
@@ -43,6 +45,15 @@ export async function archiveBankAccountAction(raw: unknown) {
     archiveBankAccountSchema,
     (ctx, i, tx) => archiveBankAccount(tx ?? getDb(), ctx, i),
     { ...BANK, name: "bank.archiveBankAccount" },
+  );
+}
+
+export async function archiveExpenseRuleAction(raw: unknown) {
+  return runAction(
+    raw,
+    archiveExpenseRuleSchema,
+    (ctx, i, tx) => archiveExpenseRule(tx ?? getDb(), ctx, i),
+    { ...BANK, name: "bank.archiveExpenseRule" },
   );
 }
 

@@ -18,6 +18,7 @@ import {
   Users,
   Wallet,
   ArrowLeftRight,
+  Tags,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useMemo, type ReactNode } from "react";
@@ -174,6 +175,13 @@ export function AppFrame({
             label: t("bankAccounts"),
             href: "/bank/settings/accounts",
             icon: Landmark,
+            permission: "bank.read",
+          },
+          {
+            id: "bank-categories",
+            label: t("bankCategories"),
+            href: "/bank/settings/categories",
+            icon: Tags,
             permission: "bank.read",
           },
         ],

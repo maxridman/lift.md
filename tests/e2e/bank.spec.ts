@@ -109,4 +109,10 @@ test("a FinComBank statement is checked, imported once and refused the second ti
   await reverse.getByRole("button", { name: "Отменить" }).click();
   await expect(page.getByText("Решение отменено.").first()).toBeVisible();
   await expect(page.getByText("Отменено", { exact: true })).toBeVisible();
+
+  // Categories and remembered rules live under bank settings.
+  await page.goto("/ru/bank/settings/categories");
+  await expect(page.getByRole("heading", { name: "Категории и Правила", level: 1 })).toBeVisible();
+  await expect(page.getByText("Прочие поступления").first()).toBeVisible();
+  await axe(page);
 });

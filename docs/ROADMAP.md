@@ -169,10 +169,10 @@ flowchart LR
 **Deliverables:** bank import screen and parsers; match suggestion queue; auto-match rule; expense categories; `bank` schema migrations; consent screens only if the API adapter is built.
 
 **Acceptance criteria:**
-- [ ] Each supported statement format imports; re-importing the same file creates no duplicates.
-- [ ] Credits quoting a statement number with the exact outstanding amount are matched automatically; other identified credits are suggested and need one click; the rest land in an unmatched queue.
-- [ ] Debits can be given an expense category; every match decision is audited.
-- [ ] Matching rules have 90% line coverage, with tests built from anonymized real samples.
+- [x] Each supported statement format imports; re-importing the same file creates no duplicates. *(FinComBank XML, ADR-057: integration `bank-import.test.ts`, e2e `bank.spec.ts`.)*
+- [x] Credits quoting a statement number with the exact outstanding amount are matched automatically; other identified credits are suggested and need one click; the rest land in an unmatched queue. *(`bank-matching.test.ts`, engine rule tables, review queue e2e; the real auto-match rate is known only after real statements.)*
+- [x] Debits can be given an expense category; every match decision is audited. *(`bank-matching.test.ts` audit assertions, e2e category and reverse.)*
+- [x] Matching rules have 90% line coverage, with tests built from anonymized real samples. *(98.9 % lines for `bank/engine` and the parser; one anonymized real week, 88 lines.)*
 
 ## M4. Project management workspace (+ procurement requests)
 

@@ -15,6 +15,7 @@ import { emit } from "@/platform/outbox";
 import { Conflict, DomainError, NotFound } from "@/platform/problem";
 
 import {
+  archiveRule,
   type BankTransactionRow,
   decideSuggestion,
   insertMatch,
@@ -33,6 +34,7 @@ import {
   type TransactionListRow,
   type TransactionTab,
   selectOpenSuggestions,
+  selectRuleList,
   selectSuggestion,
   selectSuggestions,
   selectUndecidedIds,
@@ -43,6 +45,7 @@ import { suggestCategory } from "../engine/expense-rules";
 import { ENGINE_VERSION, matchCredit, type OpenStatement } from "../engine/match";
 import { extractReferences } from "../engine/references";
 import {
+  archiveExpenseRuleSchema,
   assignCategorySchema,
   listTransactionsSchema,
   matchManuallySchema,
@@ -652,4 +655,35 @@ export async function getBankTransaction(
   delete facts.raw;
   delete facts.dedupHash;
   return { line: facts, account: account ?? null, suggestions, matches };
+}
+
+/** Remembered category rules in force (bank.read), newest first. */
+export async function listExpenseRules(db: Db, ctx: ActorContext) {
+  authorize(ctx, "bank.read");
+  return selectRuleList(db);
+}
+
+/** Stops a rule suggesting its category; rules are archived, never changed. */
+export async function archiveExpenseRule(
+  db: Db,
+  ctx: ActorContext,
+  input: z.input<typeof archiveExpenseRuleSchema>,
+  deps: Deps = {},
+): Promise<void> {
+  authorize(ctx, SETTINGS);
+  const { id } = archiveExpenseRuleSchema.parse(input);
+  const by = actingUser(ctx, SETTINGS);
+  const at = clock(deps);
+  await db.transaction(async (tx) => {
+    const outcome = await archiveRule(tx, id, by, at);
+    if (outcome === "missing") throw new NotFound();
+    if (outcome === "already") throw new Conflict("already_archived");
+    await recordAudit(tx, ctx, {
+      action: "bank.rule.archive",
+      entityType: "expense_rule",
+      entityId: id,
+      before: { archived: false },
+      after: { archived: true },
+    });
+  });
 }
