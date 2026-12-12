@@ -394,7 +394,7 @@ CREATE TABLE billing.billing_period (
 
 **Built in M2 phase 6 (migration `0023`, differs from the design above):**
 - Version status is `text` with a `CHECK` (not an enum); the machine is the function `billing.version_transition_ok`, shared by statements and invoices, and adds `approved -> exported -> signed | delivered | superseded` for the manual e-Factura route.
-- `statement` adds `needs_regeneration` (a servicing or register change touched a draft's inputs; the next generation replaces it). `payment_status` and `statement_receivable_idx` come with payments (phase 11).
+- `statement` adds `needs_regeneration` (a servicing or register change touched a draft's inputs; the next generation replaces it). `payment_status` and `statement_receivable_idx` came with payments (phase 11, migration `0028`).
 - `statement_line.vat_rule_id` and `vat_treatment` are nullable together, only for a draft whose rule is missing (`NO_VAT_RULE` blocks approval); `kind = 'spare_part'` needs `source_type = 'spare_part_charge'`. `statement_version.warnings jsonb` keeps the engine's warnings; `snapshot` is the canonical engine input.
 - Guards (BEFORE triggers): `guard_statement` (identity frozen, `number` set once, `live_version_id` must be a live version), `guard_statement_version` (only drafts delete; after draft only `status`, `pdf_file_id` once and `updated_*` change; approval needs at least one line and totals equal to the line sums), `forbid_non_draft_line_change`, `new_version_is_draft` (versions and invoices start as drafts), `guard_invoice`, `forbid_non_draft_invoice_line_change`, `guard_invoice_statement` (links change only on a draft invoice and only to live versions of its client and month).
 - **Grants:** `lift_app` may `DELETE` `statement_line`, `invoice_line` and `invoice_statement` rows, because regeneration replaces a draft's lines; the triggers limit it to drafts. No `DELETE` on statements, versions or invoices; no `UPDATE` on `invoice_statement`.
@@ -572,6 +572,7 @@ CREATE INDEX efactura_version_idx ON billing.efactura_submission (statement_vers
 -- One submission per version (the idempotency key embeds the version id). A rejected version is never
 -- resubmitted: the fix is a correction, i.e. a new version with its own submission.
 
+-- Built in M2 phase 11 (migration 0028, ADR-055); see the note after this block for differences.
 CREATE TABLE billing.payment (
   id                    uuid PRIMARY KEY,
   client_id             uuid REFERENCES register.client(id),   -- null = unidentified (M3)
@@ -615,6 +616,9 @@ CREATE INDEX allocation_payment_idx ON billing.payment_allocation (payment_id)
 -- DEFERRABLE constraint trigger billing.check_payment_not_overallocated:
 --   sum(active allocations of the payment) <= payment.amount_bani
 ```
+
+**Built in M2 phase 11 (migration `0028`, [ADR-055](DECISIONS.md#adr-055)):** `payment` has `client_id` nullable (an unrecognised bank line, M3), `source` (`manual`/`bank_feed`, a bank line needs `bank_transaction_id`, unique), `method` in `bank_transfer`/`cash`/`offset`/`other`, `reference` 1 to 300, and `voided_at`/`voided_by`/`void_reason` (5 to 500, all or none). `payment_allocation` carries `client_id` with composite FKs to `payment (id, client_id)` and `statement (id, client_id)`, so an allocation can't cross clients; `reversed_at`/`reversed_by` together. `allocation_payment_idx` is a full index (the payment page lists reversed rows too); `allocation_statement_idx` is partial on active rows. Triggers: `guard_payment` (only the void columns, once, and `client_id` once when it was null), `guard_payment_allocation` (no insert on a voided payment or an unapproved statement, only the reversal as update, once), `refresh_paid_bani` (locks the statement, then sets `paid_bani` to the active sum), deferred constraint triggers `payment_allocation_within_payment` and `payment_void_clears_allocations` (lock the payment, refuse allocations beyond its amount or on a voided payment), and `forbid_payment_delete` on row removal and table emptying for both tables. Writers lock the payment, then its statements in id order. `statement.payment_status` is generated (`unpaid` without a live version) and `statement_receivable_idx` is as above.
+
 
 Allocations reference the logical `statement`, not a version, so a correction does not orphan payments; outstanding is `statement.total_bani - statement.paid_bani`. Allocation rules, enforced in the service and backed by the constraints above: lock the `statement` row, then the `payment` row (`FOR UPDATE`, always in that order); allocate only to statements with a live version and only up to the outstanding amount; payments without a client (unidentified, M3) can't be allocated; voiding a payment reverses its active allocations in the same transaction. Unallocated payment amounts are client credit. Overdue is derived at query time from the business date the service passes: `payment_status <> 'paid' AND due_date < :today`. A nightly job compares `paid_bani` with allocation sums and alerts on any difference.
 

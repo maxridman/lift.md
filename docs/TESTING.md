@@ -61,6 +61,8 @@ M1 (from the M1 plan): admin onboarding (2FA later, ADR-036); granting and revok
 7. Locked period: editing an idle period dated in a closed month is refused with `period_locked`.
 8. Same as journey 5 in the `ru` locale.
 
+Built so far for journeys 5 and 8 (M2 phases 7 to 11): `tests/e2e/billing.spec.ts` generates, approves, issues and sends a month, records a payment (statement partly paid or overdue on the client account) and opens receivables in `ru`; payment rules and the database guards are in `tests/integration/billing-payments.test.ts`.
+
 ## 6. Acceptance testing
 
 - **Per milestone:** each acceptance criterion in [ROADMAP.md](ROADMAP.md) maps to at least one automated test (integration or e2e) or a named manual check on staging. The milestone's plan in `.claude/plans/` lists that mapping.

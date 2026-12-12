@@ -8,8 +8,8 @@ export type NavItem = {
   label: string;
   href: string;
   icon: ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
-  /** Shown only to users holding it; cosmetic, the server authorizes again. */
-  permission?: PermissionCode;
+  /** Shown only to users holding it (any of a list); cosmetic, the server authorizes again. */
+  permission?: PermissionCode | readonly PermissionCode[];
   badge?: string;
 };
 
@@ -25,7 +25,11 @@ export function filterNav(groups: readonly NavGroup[], allowed: PermissionCheck)
   return groups
     .map((group) => ({
       ...group,
-      items: group.items.filter((item) => !item.permission || allowed(item.permission)),
+      items: group.items.filter((item) => {
+        if (!item.permission) return true;
+        const any = typeof item.permission === "string" ? [item.permission] : item.permission;
+        return any.some((p) => allowed(p));
+      }),
     }))
     .filter((group) => group.items.length > 0);
 }

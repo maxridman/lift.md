@@ -146,3 +146,53 @@ export const efacturaSettingsSchema = z.object({
     .trim()
     .refine((value) => isEFacturaEndpoint(value), { message: "errors.efacturaEndpoint" }),
 });
+
+/** Payments (M2 phase 11, ADR-055). Amounts in bani; dates are business dates. */
+const isoDateSchema = z.iso.date();
+const positiveBani = baniSchema.refine((v) => v > 0n, "errors.amountPositive");
+
+const allocationListSchema = z
+  .array(z.object({ statementId: z.uuid(), amountBani: positiveBani }))
+  .min(1)
+  .max(200)
+  .refine((list) => new Set(list.map((a) => a.statementId)).size === list.length, {
+    message: "errors.duplicateStatement",
+  });
+
+export const allocationRequestSchema = z.union([
+  z.literal("oldest"),
+  z.literal("none"),
+  allocationListSchema,
+]);
+
+export const recordPaymentSchema = z.object({
+  clientId: z.uuid(),
+  // Older money belongs to the opening balances import, not to this form.
+  receivedOn: isoDateSchema.refine((d) => d >= "2020-01-01", "errors.receivedTooOld"),
+  amountBani: positiveBani,
+  method: z.enum(["bank_transfer", "cash", "offset", "other"]),
+  reference: optionalText(300),
+  /** Oldest due first (default), nothing yet, or the listed statements. */
+  allocate: allocationRequestSchema.default("oldest"),
+});
+
+export const allocatePaymentSchema = z.object({
+  paymentId: z.uuid(),
+  allocate: z.union([z.literal("oldest"), allocationListSchema]),
+});
+
+export const reverseAllocationSchema = z.object({
+  allocationId: z.uuid(),
+  reason: reasonSchema.optional(),
+});
+
+export const voidPaymentSchema = z.object({ paymentId: z.uuid(), reason: reasonSchema });
+
+export const listPaymentsSchema = z.object({
+  clientId: z.uuid().optional(),
+  from: isoDateSchema.optional(),
+  to: isoDateSchema.optional(),
+  limit: z.number().int().min(1).max(500).default(200),
+});
+
+export const clientAccountSchema = z.object({ clientId: z.uuid() });

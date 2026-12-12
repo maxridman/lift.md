@@ -11,6 +11,7 @@ import {
   formatRelative,
   parseDisplayDate,
   previousMonth,
+  chisinauHour,
   todayInChisinau,
 } from "./dates";
 
@@ -150,5 +151,12 @@ describe("lastDayOfMonth and addDays", () => {
     expect(addDays("2026-12-31", 1)).toBe("2027-01-01");
     expect(addDays("2026-03-01", -1)).toBe("2026-02-28");
     expect(addDays("2026-03-29", 0)).toBe("2026-03-29");
+  });
+});
+
+describe("chisinauHour", () => {
+  it("reads the local hour, summer and winter", () => {
+    expect(chisinauHour(new Date("2026-06-30T23:30:00Z"))).toBe(2); // UTC+3
+    expect(chisinauHour(new Date("2026-12-12T00:10:00Z"))).toBe(2); // UTC+2
   });
 });

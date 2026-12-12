@@ -10,6 +10,7 @@ export {
   type IsoDate,
   parseDisplayDate,
   previousMonth,
+  chisinauHour,
   todayInChisinau,
   type UiLocale,
 } from "./dates";

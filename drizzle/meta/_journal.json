@@ -197,6 +197,13 @@
       "when": 1797102244563,
       "tag": "0027_billing_efactura",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1797104195618,
+      "tag": "0028_billing_payments",
+      "breakpoints": true
     }
   ]
 }

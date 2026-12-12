@@ -192,6 +192,15 @@
       "committing": "Se importă",
       "committed": "Importat",
       "failed": "Eșuat"
+    },
+    "receivable": {
+      "overdue": "Restant",
+      "open": "De Plată",
+      "credit": "Avans"
+    },
+    "paymentRecord": {
+      "recorded": "Înregistrată",
+      "voided": "Anulată"
     }
   },
   "errors": {
@@ -216,7 +225,13 @@
     "quantity": "O cantitate pozitivă cu cel mult 3 zecimale",
     "issueDateBeforeMonth": "Data emiterii nu poate fi înainte de lună",
     "issueDateTooLate": "Data emiterii poate fi cel mult la 60 de zile după lună",
-    "efacturaEndpoint": "Adresă https pe fisc.md sau sfs.md"
+    "efacturaEndpoint": "Adresă https pe fisc.md sau sfs.md",
+    "receivedInFuture": "Data nu poate fi în viitor",
+    "receivedTooOld": "Plățile de dinainte de 2020 nu pot fi înregistrate aici",
+    "amountPositive": "Introduceți o sumă mai mare ca zero",
+    "duplicateStatement": "Fiecare act o singură dată",
+    "statement_not_open": "Actul nu este al acestui client sau nu este aprobat",
+    "over_outstanding": "Mai mult decât rămâne de plată pe act"
   },
   "emails": {
     "signature": "lift.md Operations",
@@ -295,7 +310,9 @@
     "billingPeriods": "Luni De Facturare",
     "vatRules": "Reguli TVA",
     "companyDetails": "Datele Companiei",
-    "efactura": "e-Factura"
+    "efactura": "e-Factura",
+    "payments": "Plăți",
+    "receivables": "Creanțe"
   },
   "problems": {
     "forbidden": "Nu aveți drept pentru această acțiune.",
@@ -379,7 +396,13 @@
     "efactura_password_required": "Introduceți parola utilizatorului API.",
     "invoice_not_found": "Factura nu a fost găsită în această lună.",
     "not_sendable": "Unele facturi nu pot fi trimise (nu sunt emise sau sunt deja în e-Factura).",
-    "not_exportable": "Unele facturi nu pot fi marcate exportate (nu sunt emise sau sunt deja trimise)."
+    "not_exportable": "Unele facturi nu pot fi marcate exportate (nu sunt emise sau sunt deja trimise).",
+    "payment_voided": "Plata este anulată.",
+    "payment_unidentified": "Plata nu are client; identificați-l mai întâi.",
+    "allocation_refused": "Unele acte nu pot primi această sumă.",
+    "over_allocated": "Suma depășește ce a rămas nealocat din plată.",
+    "already_reversed": "Plata a fost deja retrasă.",
+    "received_in_future": "Data primirii nu poate fi în viitor."
   },
   "users": {
     "title": "Utilizatori",
@@ -1339,6 +1362,89 @@
       "fakeMode": "Mod de test: facturile merg într-un e-Factura simulat, nu la SFS.",
       "notConfigured": "Contul e-Factura nu este conectat. Folosiți exportul XML sau conectați contul.",
       "openSettings": "Setări e-Factura"
+    },
+    "payments": {
+      "title": "Plăți",
+      "description": "Banii primiți de la clienți și actele pe care le acoperă.",
+      "record": "Înregistrează plata",
+      "recordIntro": "Plata se aplică implicit pe cele mai vechi acte neachitate ale clientului; restul rămâne avans.",
+      "receivedOn": "Data primirii",
+      "client": "Client",
+      "amount": "Suma",
+      "credit": "Nealocat",
+      "method": "Mod de plată",
+      "methods": {
+        "bank_transfer": "Transfer bancar",
+        "cash": "Numerar",
+        "offset": "Compensare",
+        "other": "Altul"
+      },
+      "reference": "Referință",
+      "referenceHint": "Numărul ordinului de plată sau destinația plății.",
+      "status": "Stare",
+      "allocate": "Aplicare",
+      "allocateOldest": "Cele mai vechi acte neachitate",
+      "allocateNone": "Mai târziu",
+      "recorded": "Plata a fost înregistrată",
+      "empty": "Nicio plată încă",
+      "emptyHint": "Înregistrați plățile din extrasul bancar.",
+      "statement": "Act",
+      "month": "Luna",
+      "reversed": "Retrasă",
+      "applied": "Aplicată",
+      "actions": "Acțiuni",
+      "reverse": "Retrage",
+      "paymentTitle": "Plată",
+      "allocateOldestButton": "Aplică pe actele vechi",
+      "void": "Anulează plata",
+      "voidedTitle": "Plată anulată",
+      "allocations": "Acte achitate",
+      "noAllocations": "Plata nu este aplicată pe niciun act",
+      "openHint": "{count, plural, one {Clientul are # act neachitat} few {Clientul are # acte neachitate} other {Clientul are # de acte neachitate}}.",
+      "allocateTitle": "Aplicați restul plății?",
+      "allocateDescription": "Suma nealocată achită actele clientului, începând cu cel mai vechi termen.",
+      "allocated": "Plata a fost aplicată",
+      "voidTitle": "Anulați plata?",
+      "voidDescription": "{count, plural, =0 {Plata rămâne în istoric ca anulată.} one {# act redevine neachitat. Plata rămâne în istoric ca anulată.} few {# acte redevin neachitate. Plata rămâne în istoric ca anulată.} other {# de acte redevin neachitate. Plata rămâne în istoric ca anulată.}}",
+      "voidedDone": "Plata a fost anulată",
+      "reverseTitle": "Retrageți plata de pe act?",
+      "reverseDescription": "Suma revine plății ca nealocată și poate fi aplicată pe alt act.",
+      "reversedDone": "Plata a fost retrasă"
+    },
+    "receivables": {
+      "title": "Creanțe",
+      "description": "Cât datorează fiecare client la {date}.",
+      "export": "Descarcă XLSX",
+      "client": "Client",
+      "status": "Stare",
+      "outstanding": "De plată",
+      "overdue": "Restant",
+      "oldestOverdue": "Cel mai vechi termen depășit",
+      "statements": "Acte neachitate",
+      "credit": "Avans",
+      "totalOutstanding": "Total de plată",
+      "totalOverdue": "Total restant",
+      "search": "Caută client",
+      "statuses": {
+        "overdue": "Restant",
+        "open": "De plată",
+        "credit": "Avans"
+      },
+      "empty": "Nicio sumă de încasat",
+      "noMatch": "Niciun client nu corespunde"
+    },
+    "account": {
+      "description": "Actele aprobate ale clientului și plățile primite.",
+      "statement": "Act",
+      "month": "Luna",
+      "dueDate": "Scadența",
+      "total": "Total",
+      "paid": "Achitat",
+      "status": "Stare",
+      "statements": "Acte",
+      "payments": "Plăți",
+      "noStatements": "Niciun act aprobat",
+      "noPayments": "Nicio plată"
     }
   },
   "notifications": {
@@ -1355,6 +1461,10 @@
       "billingEfacturaProblem": {
         "title": "Probleme e-Factura",
         "body": "{count, plural, one {# factură pentru {month} a fost respinsă sau nu a fost încărcată} few {# facturi pentru {month} au fost respinse sau nu au fost încărcate} other {# de facturi pentru {month} au fost respinse sau nu au fost încărcate}}"
+      },
+      "billingPaymentsMismatch": {
+        "title": "Sume achitate nepotrivite",
+        "body": "{count, plural, one {# act are} few {# acte au} other {# de acte au}} suma achitată diferită de plățile alocate. Verificați jurnalele."
       }
     }
   }

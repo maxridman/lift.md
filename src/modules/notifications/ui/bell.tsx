@@ -50,6 +50,13 @@ export function useBellItems(items: readonly NotificationItem[]): BellItem[] {
             href: valid ? `/billing/periods/${month}` : undefined,
           };
         }
+        if (n.template === "billing.payments.mismatch") {
+          return {
+            ...base,
+            title: t("billingPaymentsMismatch.title"),
+            body: t("billingPaymentsMismatch.body", { count: Number(n.data.count ?? 0) }),
+          };
+        }
         if (n.template === "platform.outbox.gave_up") {
           return {
             ...base,

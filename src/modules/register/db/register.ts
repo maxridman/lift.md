@@ -467,6 +467,18 @@ export async function selectContractLabels(db: DbExecutor, ids: readonly string[
     .where(inArray(contract.id, [...ids]));
 }
 
+export async function selectClientLabels(db: DbExecutor, ids: readonly string[]) {
+  if (ids.length === 0) return [];
+  return db
+    .select({
+      id: client.id,
+      name: sql<string>`coalesce(${client.shortName}, ${client.legalName})`,
+      idno: client.idno,
+    })
+    .from(client)
+    .where(inArray(client.id, [...ids]));
+}
+
 // ---------- billing inputs ----------
 
 export interface BillableUnitRow {

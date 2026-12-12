@@ -37,6 +37,15 @@ export const STATUS_MAP = {
     paid: { tone: "success", icon: CircleCheck },
     overdue: { tone: "danger", icon: Clock },
   },
+  receivable: {
+    overdue: { tone: "danger", icon: Clock },
+    open: { tone: "warning", icon: CircleDot },
+    credit: { tone: "info", icon: CircleCheck },
+  },
+  paymentRecord: {
+    recorded: { tone: "success", icon: CircleCheck },
+    voided: { tone: "neutral", icon: Ban },
+  },
   idlePeriod: {
     reported: { tone: "warning", icon: PauseCircle },
     confirmed: { tone: "idle", icon: CircleCheck },

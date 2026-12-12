@@ -192,6 +192,15 @@
       "committing": "Importing",
       "committed": "Imported",
       "failed": "Failed"
+    },
+    "receivable": {
+      "overdue": "Overdue",
+      "open": "Open",
+      "credit": "Credit"
+    },
+    "paymentRecord": {
+      "recorded": "Recorded",
+      "voided": "Voided"
     }
   },
   "errors": {
@@ -216,7 +225,13 @@
     "quantity": "A positive quantity with up to 3 decimals",
     "issueDateBeforeMonth": "The issue date can't be before the month",
     "issueDateTooLate": "The issue date can be at most 60 days after the month",
-    "efacturaEndpoint": "An https address on fisc.md or sfs.md"
+    "efacturaEndpoint": "An https address on fisc.md or sfs.md",
+    "receivedInFuture": "The date can't be in the future",
+    "receivedTooOld": "Payments before 2020 can't be recorded here",
+    "amountPositive": "Enter an amount above zero",
+    "duplicateStatement": "Each statement only once",
+    "statement_not_open": "The statement isn't this client's or isn't approved",
+    "over_outstanding": "More than the statement still owes"
   },
   "emails": {
     "signature": "lift.md Operations",
@@ -295,7 +310,9 @@
     "billingPeriods": "Billing Months",
     "vatRules": "VAT Rules",
     "companyDetails": "Company Details",
-    "efactura": "e-Factura"
+    "efactura": "e-Factura",
+    "payments": "Payments",
+    "receivables": "Receivables"
   },
   "problems": {
     "forbidden": "You don't have permission for this.",
@@ -379,7 +396,13 @@
     "efactura_password_required": "Enter the API user's password.",
     "invoice_not_found": "Invoice not found in this month.",
     "not_sendable": "Some invoices can't be sent (not issued, or already in e-Factura).",
-    "not_exportable": "Some invoices can't be marked exported (not issued, or already sent)."
+    "not_exportable": "Some invoices can't be marked exported (not issued, or already sent).",
+    "payment_voided": "The payment is voided.",
+    "payment_unidentified": "The payment has no client yet; identify it first.",
+    "allocation_refused": "Some statements can't take this amount.",
+    "over_allocated": "The amount is more than what is left of the payment.",
+    "already_reversed": "Already taken off.",
+    "received_in_future": "The received date can't be in the future."
   },
   "users": {
     "title": "Users",
@@ -1339,6 +1362,89 @@
       "fakeMode": "Test mode: invoices go to a simulated e-Factura, not to SFS.",
       "notConfigured": "The e-Factura account is not connected. Use the XML export or connect the account.",
       "openSettings": "e-Factura settings"
+    },
+    "payments": {
+      "title": "Payments",
+      "description": "Money received from clients and the statements it pays.",
+      "record": "Record payment",
+      "recordIntro": "By default the payment pays the client's oldest unpaid statements; anything left stays as credit.",
+      "receivedOn": "Received on",
+      "client": "Client",
+      "amount": "Amount",
+      "credit": "Unallocated",
+      "method": "Method",
+      "methods": {
+        "bank_transfer": "Bank transfer",
+        "cash": "Cash",
+        "offset": "Offset",
+        "other": "Other"
+      },
+      "reference": "Reference",
+      "referenceHint": "Payment order number or payment purpose.",
+      "status": "Status",
+      "allocate": "Apply to",
+      "allocateOldest": "Oldest unpaid statements",
+      "allocateNone": "Later",
+      "recorded": "Payment recorded",
+      "empty": "No payments yet",
+      "emptyHint": "Record payments from the bank statement.",
+      "statement": "Statement",
+      "month": "Month",
+      "reversed": "Reversed",
+      "applied": "Applied",
+      "actions": "Actions",
+      "reverse": "Reverse",
+      "paymentTitle": "Payment",
+      "allocateOldestButton": "Apply to oldest",
+      "void": "Void payment",
+      "voidedTitle": "Payment voided",
+      "allocations": "Statements paid",
+      "noAllocations": "The payment isn't applied to any statement",
+      "openHint": "{count, plural, one {The client has # unpaid statement} other {The client has # unpaid statements}}.",
+      "allocateTitle": "Apply the rest of the payment?",
+      "allocateDescription": "The unallocated amount pays the client's statements, earliest due date first.",
+      "allocated": "Payment applied",
+      "voidTitle": "Void this payment?",
+      "voidDescription": "{count, plural, =0 {The payment stays in the history as voided.} one {# statement becomes unpaid again. The payment stays in the history as voided.} other {# statements become unpaid again. The payment stays in the history as voided.}}",
+      "voidedDone": "Payment voided",
+      "reverseTitle": "Take the payment off this statement?",
+      "reverseDescription": "The amount returns to the payment as unallocated and can pay another statement.",
+      "reversedDone": "Payment taken off"
+    },
+    "receivables": {
+      "title": "Receivables",
+      "description": "What each client owes on {date}.",
+      "export": "Download XLSX",
+      "client": "Client",
+      "status": "Status",
+      "outstanding": "Outstanding",
+      "overdue": "Overdue",
+      "oldestOverdue": "Oldest overdue since",
+      "statements": "Unpaid statements",
+      "credit": "Credit",
+      "totalOutstanding": "Total outstanding",
+      "totalOverdue": "Total overdue",
+      "search": "Search clients",
+      "statuses": {
+        "overdue": "Overdue",
+        "open": "Open",
+        "credit": "Credit"
+      },
+      "empty": "Nothing to collect",
+      "noMatch": "No client matches"
+    },
+    "account": {
+      "description": "The client's approved statements and the payments received.",
+      "statement": "Statement",
+      "month": "Month",
+      "dueDate": "Due date",
+      "total": "Total",
+      "paid": "Paid",
+      "status": "Status",
+      "statements": "Statements",
+      "payments": "Payments",
+      "noStatements": "No approved statements",
+      "noPayments": "No payments"
     }
   },
   "notifications": {
@@ -1355,6 +1461,10 @@
       "billingEfacturaProblem": {
         "title": "e-Factura problems",
         "body": "{count, plural, one {# invoice for {month} was refused or not uploaded} other {# invoices for {month} were refused or not uploaded}}"
+      },
+      "billingPaymentsMismatch": {
+        "title": "Paid totals out of line",
+        "body": "{count, plural, one {# statement has} other {# statements have}} a paid total that differs from its allocated payments. Check the logs."
       }
     }
   }

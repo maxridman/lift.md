@@ -78,3 +78,21 @@ export {
   EFACTURA_TEST_ENDPOINT,
   isEFacturaEndpoint,
 } from "./efactura/endpoint";
+export {
+  allocatePayment,
+  type AllocationPlan,
+  checkPaidTotals,
+  exportReceivablesXlsx,
+  getClientAccount,
+  getPayment,
+  listBilledClientIds,
+  listPayments,
+  listReceivables,
+  type PaymentView,
+  planOldestFirst,
+  type ReceivableView,
+  recordPayment,
+  reverseAllocation,
+  voidPayment,
+} from "./service/payments";
+export { PAYMENT_METHODS, type PaymentMethod } from "./db/schema";

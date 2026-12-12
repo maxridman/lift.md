@@ -4,6 +4,7 @@ import { z } from "zod";
 import {
   type AffectedKey,
   billingMonthSchema,
+  checkPaidTotals,
   type EFacturaGatewayFactory,
   generatePeriod,
   processEFacturaUploads,
@@ -13,6 +14,7 @@ import {
 } from "@/modules/billing";
 import type { ObjectStorage, PdfRenderer } from "@/modules/documents";
 import { actorOnBehalfOf } from "@/modules/identity";
+import { notifyPermissionHolders } from "@/modules/notifications";
 import { systemActor } from "@/platform/actor";
 import type { SecretBox } from "@/platform/crypto";
 import type { Db } from "@/platform/db/transaction";
@@ -182,4 +184,23 @@ export function efacturaRunner(db: Db, deps: EFacturaDeps) {
       await running?.catch(() => undefined);
     },
   };
+}
+
+/**
+ * Nightly payments check (M2 phase 11, ADR-055): statements whose
+ * `paid_bani` differs from their active allocations notify `admin.jobs.read`
+ * holders. The trigger keeps them equal, so a hit means a write around it.
+ */
+export async function paidTotalsCheck(db: Db, requestId: string): Promise<{ mismatched: number }> {
+  const ctx = systemActor("worker:billing.check", ["billing.read", "admin.jobs.read"], {
+    requestId,
+  });
+  const { mismatched } = await checkPaidTotals(db, ctx);
+  if (mismatched.length > 0) {
+    await notifyPermissionHolders(db, ctx, {
+      template: "billing.payments.mismatch",
+      data: { count: mismatched.length },
+    });
+  }
+  return { mismatched: mismatched.length };
 }
