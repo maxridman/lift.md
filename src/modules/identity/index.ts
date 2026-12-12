@@ -38,4 +38,5 @@ export {
 } from "./service/preferences";
 export * from "./schemas";
 export { runAction } from "./auth/run-action";
+export { apiRoute } from "./auth/api-route";
 export { linkDeps } from "./auth/server";

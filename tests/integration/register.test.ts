@@ -20,6 +20,7 @@ import {
   getElevator,
   listClients,
   listElevators,
+  searchRegister,
   setBuildingType,
   setMonthlyFee,
   setPrimaryBankAccount,
@@ -667,6 +668,20 @@ describeWithDb("register", () => {
         idleFeePolicy: "waive_if_idle_at_least",
       });
       expect(await audits("register.contract.update", contractId)).toHaveLength(1);
+    });
+  });
+
+  it("finds clients and elevators for the global search", async () => {
+    const { clientId, buildingId } = await chain();
+    const name = `Căutare ${newId().slice(-6)}`;
+    await updateClient(db, admin, { clientId, legalName: name, legalAddress: "x" });
+    await updateBuilding(db, admin, { buildingId, addressLine: `str. ${name}` });
+    const hits = await searchRegister(db, reader, { q: name });
+    expect(hits.map((h) => h.kind)).toEqual(["client", "elevator"]);
+    expect(hits[1]!.hint).toBe(name);
+    expect(await searchRegister(db, reader, { q: "a" })).toEqual([]);
+    await expect(searchRegister(db, actor(reader.userId, []), { q: name })).rejects.toMatchObject({
+      code: "forbidden",
     });
   });
 

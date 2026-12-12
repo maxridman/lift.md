@@ -42,3 +42,5 @@ export {
 } from "./service/queries";
 export * from "./schemas";
 export { checkIdno, isValidIban, normalizeIban, normalizeIdno } from "./engine/identifiers";
+export { type RegisterHit, searchRegister } from "./service/search";
+export { canSeeFees } from "./service/common";

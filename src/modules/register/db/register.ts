@@ -211,9 +211,10 @@ export async function selectClientBuildings(db: DbExecutor, clientId: string) {
     name: string | null;
     address_line: string;
     locality: string;
+    district: string | null;
     elevator_count: number;
   }>(sql`
-    SELECT b.id, b.type, b.name, b.address_line, b.locality,
+    SELECT b.id, b.type, b.name, b.address_line, b.locality, b.district,
            (SELECT count(*)::int FROM register.elevator e WHERE e.building_id = b.id AND e.archived_at IS NULL) AS elevator_count
       FROM register.building b
      WHERE b.client_id = ${clientId} AND b.archived_at IS NULL
@@ -224,6 +225,7 @@ export async function selectClientBuildings(db: DbExecutor, clientId: string) {
     name: r.name,
     addressLine: r.address_line,
     locality: r.locality,
+    district: r.district,
     elevatorCount: r.elevator_count,
   }));
 }

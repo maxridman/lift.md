@@ -114,3 +114,19 @@ export async function signOut(page: Page, menuName: RegExp, label: string): Prom
   await page.getByRole("button", { name: menuName }).click();
   await page.getByRole("menuitem", { name: label }).click();
 }
+
+/**
+ * Grants permissions beyond the user's role directly in the database (the
+ * admin screen's grant flow has its own spec), e.g. so one admin can enter
+ * the whole register chain.
+ */
+export async function grantPermissions(email: string, codes: readonly string[]): Promise<void> {
+  await withDb(async (db) => {
+    for (const code of codes) {
+      await db.execute(sql`
+        INSERT INTO identity.user_permission_override (user_id, permission_code, effect, reason, created_by)
+        SELECT id, ${code}, 'grant', 'e2e register chain', id FROM identity."user" WHERE email = ${email}
+        ON CONFLICT DO NOTHING`);
+    }
+  });
+}

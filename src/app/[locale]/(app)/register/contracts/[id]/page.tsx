@@ -1,0 +1,36 @@
+import { getContract, listElevators } from "@/modules/register";
+import { ContractDetailScreen } from "@/modules/register/ui/contract-detail-screen";
+import { todayInChisinau } from "@/platform/dates";
+import { getDb } from "@/platform/db";
+
+import { orNotFound, registerReader } from "../../_lib";
+
+export const dynamic = "force-dynamic";
+
+/** Register: one contract, its covered elevators and fee periods. */
+export default async function ContractPage({
+  params,
+}: {
+  params: Promise<{ locale: string; id: string }>;
+}) {
+  const { locale, id } = await params;
+  const actor = await registerReader(locale);
+  const contract = await orNotFound(getContract(getDb(), actor, id));
+  const elevators = await listElevators(getDb(), actor, {
+    clientId: contract.clientId,
+    status: "active",
+    limit: 200,
+  });
+  return (
+    <ContractDetailScreen
+      contract={contract}
+      candidates={elevators.items.map((e) => ({
+        id: e.id,
+        value: e.id,
+        label: e.internalCode,
+        hint: `${e.addressLine}${e.entrance ? `, ${e.entrance}` : ""}`,
+      }))}
+      today={todayInChisinau(new Date())}
+    />
+  );
+}

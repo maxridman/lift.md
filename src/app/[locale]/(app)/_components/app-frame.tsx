@@ -1,12 +1,13 @@
 "use client";
 
-import { LayoutDashboard, Users } from "lucide-react";
+import { Building2, ArrowUpDown, LayoutDashboard, Users } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useMemo, type ReactNode } from "react";
+import { useCallback, useMemo, type ReactNode } from "react";
 
 import { usePreferencesSync } from "@/modules/identity/ui/use-preferences-sync";
+import { searchRegisterAction } from "@/modules/register/ui/search";
 import type { ShellPrefs, UserPreferences } from "@/platform/prefs";
-import { AppShell, type NavGroup } from "@/ui";
+import { AppShell, type NavGroup, type SearchResult } from "@/ui";
 
 /** The signed-in shell: navigation by permission (cosmetic; every page checks again). */
 export function AppFrame({
@@ -34,6 +35,26 @@ export function AppFrame({
         items: [{ id: "home", label: t("home"), href: "/", icon: LayoutDashboard }],
       },
       {
+        id: "register",
+        label: t("groupRegister"),
+        items: [
+          {
+            id: "clients",
+            label: t("clients"),
+            href: "/register/clients",
+            icon: Building2,
+            permission: "register.read",
+          },
+          {
+            id: "elevators",
+            label: t("elevators"),
+            href: "/register/elevators",
+            icon: ArrowUpDown,
+            permission: "register.read",
+          },
+        ],
+      },
+      {
         id: "admin",
         label: t("groupAdmin"),
         items: [
@@ -49,6 +70,21 @@ export function AppFrame({
     ],
     [t],
   );
+  const canSearch = permissions.includes("register.read");
+  const onSearch = useCallback(
+    async (q: string): Promise<SearchResult[]> => {
+      const result = await searchRegisterAction({ q });
+      if (!result.ok) return [];
+      return result.data.map((h) => ({
+        id: `${h.kind}:${h.id}`,
+        label: h.label,
+        hint: h.hint || undefined,
+        group: t(h.kind === "client" ? "clients" : "elevators"),
+        href: `/register/${h.kind === "client" ? "clients" : "elevators"}/${h.id}`,
+      }));
+    },
+    [t],
+  );
   return (
     <AppShell
       nav={nav}
@@ -56,6 +92,7 @@ export function AppFrame({
       permissions={permissions}
       initialPrefs={prefs}
       preferences={preferences}
+      onSearch={canSearch ? onSearch : undefined}
       onSignOut={async () => {
         await fetch("/api/auth/sign-out", { method: "POST", credentials: "same-origin" }).catch(
           () => undefined,

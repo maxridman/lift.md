@@ -14,6 +14,7 @@ import {
   DateText,
   Dialog,
   Drawer,
+  FormDrawer,
   EmptyState,
   ErrorState,
   Field,
@@ -74,6 +75,7 @@ export function ShowcaseScreen() {
   const toast = useToast();
   const [dialog, setDialog] = useState(false);
   const [drawer, setDrawer] = useState(false);
+  const [formDrawer, setFormDrawer] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [date, setDate] = useState<IsoDate | null>("2026-12-11" as IsoDate);
   const [fee, setFee] = useState<bigint | null>(125000n);
@@ -251,6 +253,9 @@ export function ShowcaseScreen() {
           <Button variant="secondary" onClick={() => setDrawer(true)}>
             Drawer
           </Button>
+          <Button variant="secondary" onClick={() => setFormDrawer(true)}>
+            FormDrawer
+          </Button>
           <Button variant="danger" onClick={() => setConfirm(true)}>
             ConfirmDialog
           </Button>
@@ -272,6 +277,25 @@ export function ShowcaseScreen() {
         >
           <Skeleton rows={6} />
         </Drawer>
+        <FormDrawer
+          open={formDrawer}
+          onOpenChange={setFormDrawer}
+          title="FormDrawer"
+          formId="showcase-form-drawer"
+          submitting={false}
+          dirty={false}
+        >
+          <form
+            id="showcase-form-drawer"
+            className="flex flex-col gap-field"
+            onSubmit={(e) => {
+              e.preventDefault();
+              setFormDrawer(false);
+            }}
+          >
+            <Input aria-label="Name" placeholder="Name" />
+          </form>
+        </FormDrawer>
         <ConfirmDialog
           open={confirm}
           onOpenChange={setConfirm}

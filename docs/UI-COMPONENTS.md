@@ -64,7 +64,7 @@ One table system for every module, built on TanStack Table v9 with TailAdmin's t
   columns={columns}                       // DataTableColumn<Row>[]: id, header, cell, sortable, align, nowrap, hideable, defaultHidden, card
   page={page}                             // Page<Row> from the module query: { items, nextCursor } (docs/API.md)
   getRowId={(r) => r.id}
-  state={state} onStateChange={setState}  // useTableUrlState(def): q, sort (multi), filters, cursor in the URL
+  state={state} onStateChange={setState}  // useTableUrlState(def): q, sort (multi), filters, cursor in the URL; its third value `pending` is true while a server page loads the new URL
   status={status} error={problem} onRetry={refetch}
   bulkActions={[{ id: "qr", label: t("printQr"), permission: "register.qr.manage", onRun }]}
   rowHref={(r) => `/register/elevators/${r.id}`}
@@ -112,6 +112,8 @@ One table system for every module, built on TanStack Table v9 with TailAdmin's t
 | `MoneyInput` | edits MDL, emits integer bani; parses `1 234,56` to `123456`; never uses floats | Phase 2 | built (M0) |
 | `ConfirmDialog` | `title`, `description`, `confirmLabel`, `tone`, `requireReason`; required for destructive and money-changing actions | Phase 2 | built (M0) |
 | `UnsavedChangesGuard` | `when: boolean`; warns on route change and tab close | Phase 2 | built (M0) |
+| `FormDrawer` | `open`, `onOpenChange`, `title`, `formId`, `submitLabel`, `submitting`, `dirty`; a `Drawer` holding one form with Cancel and submit in the footer, the unsaved-changes guard, and a confirm before closing a dirty form (Cancel, Esc or overlay) | M1 phase 9 | built (register forms) |
+| `useProblem` | returns `report(problem, setError?)`: field errors on the form when the problem names fields, otherwise a toast with `problems.<code>` (moved from `modules/identity/ui` in M1 phase 9) | M1 phase 6 | built |
 | `ReasonField` | required reason for sensitive actions and corrections (at least 5 characters) | M1 | planned |
 | `FileUploader` | presigned direct upload, progress, retry, IndexedDB queue for weak signal, camera capture; `accept` and `maxBytes` from [SECURITY.md](SECURITY.md); built on `react-dropzone` from TailAdmin | M2 (the M1 import uses a plain file input) | planned |
 | `FileList`, `MediaGallery`, `DocumentPreview` | thumbnails; PDF and image preview in a drawer; downloads via `/api/v1/files/{id}` | M2 | planned |

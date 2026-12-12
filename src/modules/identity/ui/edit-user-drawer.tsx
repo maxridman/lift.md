@@ -15,13 +15,13 @@ import {
   Input,
   Select,
   UnsavedChangesGuard,
+  useProblem,
   useToast,
   zodErrorMap,
 } from "@/ui";
 
 import { updateUserAction } from "../actions";
 import { LOCALES, updateUserSchema } from "../schemas";
-import { useProblem } from "./use-problem";
 
 type Values = z.input<typeof updateUserSchema>;
 

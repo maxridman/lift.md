@@ -35,19 +35,23 @@ describe("IBAN (ISO 13616 mod-97, Moldova 24 characters)", () => {
     }
   });
 
-  it("property: every generated IBAN is valid; changing one character breaks it", () => {
+  it("property: every generated IBAN is valid; changing one character for another of its kind breaks it", () => {
+    // Mod-97 catches every single substitution within digits or within letters
+    // (the difference is below 97 and 97 is prime). A digit swapped for a letter
+    // changes the length of the numeric form, so it is not always caught
+    // (counterexample found by fast-check: "24V4YVD7HT5A0AAAA000", position 10, "X").
+    const DIGITS = "0123456789";
+    const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
     fc.assert(
-      fc.property(
-        bbanArb,
-        fc.nat(19),
-        fc.constantFrom(..."0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"),
-        (bban, pos, ch) => {
-          const iban = makeIban(bban);
-          expect(isValidIban(iban)).toBe(true);
-          const changed = iban.slice(0, 4 + pos) + ch + iban.slice(5 + pos);
-          if (changed !== iban) expect(isValidIban(changed)).toBe(false);
-        },
-      ),
+      fc.property(bbanArb, fc.nat(19), fc.nat(25), (bban, pos, pick) => {
+        const iban = makeIban(bban);
+        expect(isValidIban(iban)).toBe(true);
+        const original = iban[4 + pos]!;
+        const pool = DIGITS.includes(original) ? DIGITS : LETTERS;
+        const ch = pool[pick % pool.length]!;
+        const changed = iban.slice(0, 4 + pos) + ch + iban.slice(5 + pos);
+        if (changed !== iban) expect(isValidIban(changed)).toBe(false);
+      }),
     );
   });
 

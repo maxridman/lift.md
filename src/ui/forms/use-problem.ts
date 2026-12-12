@@ -4,7 +4,8 @@ import { useTranslations } from "next-intl";
 import type { UseFormSetError, FieldValues, Path } from "react-hook-form";
 
 import type { Problem } from "@/platform/problem";
-import { encodeMessage, useToast } from "@/ui";
+import { useToast } from "../primitives/toast";
+import { encodeMessage } from "./zod-messages";
 
 /**
  * Shows a failed action: field errors on the form when the problem names

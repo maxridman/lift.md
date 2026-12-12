@@ -1,0 +1,162 @@
+"use client";
+
+import { Pencil } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { useState } from "react";
+
+import { Link } from "@/i18n/navigation";
+import {
+  Badge,
+  Button,
+  Card,
+  DateText,
+  DescriptionList,
+  MoneyText,
+  PageHeader,
+  PermissionGate,
+  StatusBadge,
+  usePermissions,
+} from "@/ui";
+
+import { updateElevatorAction } from "../actions";
+import { updateElevatorSchema } from "../schemas";
+import type { ElevatorDetail } from "../service/queries";
+import { elevatorDefaults, elevatorFields } from "./client-fields";
+import { RegisterForm } from "./register-form";
+
+const linkClass = "text-text underline underline-offset-4 hover:text-primary";
+
+/** One elevator: its equipment data, building, client, contract and (when visible) fee. */
+export function ElevatorDetailScreen({
+  elevator: e,
+  feesVisible,
+}: {
+  elevator: ElevatorDetail;
+  feesVisible: boolean;
+}) {
+  const t = useTranslations("register");
+  const tn = useTranslations("nav");
+  const permissions = usePermissions();
+  const [editing, setEditing] = useState(false);
+  const dash = (v: string | number | null) => (v === null || v === "" ? "—" : v);
+
+  return (
+    <>
+      <PageHeader
+        title={e.internalCode}
+        status={<StatusBadge domain="elevator" status={e.status} size="md" />}
+        breadcrumbs={[
+          { label: tn("groupRegister") },
+          { label: t("elevators.title"), href: "/register/elevators" },
+          { label: e.internalCode },
+        ]}
+        meta={
+          e.building ? (
+            <span>
+              {e.building.addressLine}
+              {e.entrance ? `, ${e.entrance}` : ""}, {e.building.locality}
+            </span>
+          ) : undefined
+        }
+        actions={
+          <PermissionGate permissions={permissions} permission="register.elevator.write">
+            <Button variant="secondary" iconLeft={<Pencil />} onClick={() => setEditing(true)}>
+              {t("form.edit")}
+            </Button>
+          </PermissionGate>
+        }
+      />
+      <div className="grid gap-4 xl:grid-cols-3">
+        <Card title={t("elevator.equipment")} className="xl:col-span-2">
+          <DescriptionList
+            columns={2}
+            items={[
+              { label: t("elevator.kind"), value: t(`elevator.kinds.${e.kind}`) },
+              { label: t("elevator.entrance"), value: dash(e.entrance) },
+              { label: t("elevator.registrationNo"), value: dash(e.registrationNo) },
+              { label: t("elevator.serialNo"), value: dash(e.serialNo) },
+              { label: t("elevator.manufacturer"), value: dash(e.manufacturer) },
+              { label: t("elevator.model"), value: dash(e.model) },
+              { label: t("elevator.capacityKg"), value: dash(e.capacityKg) },
+              { label: t("elevator.stops"), value: dash(e.stops) },
+              {
+                label: t("elevator.commissionedOn"),
+                value: e.commissionedOn ? <DateText value={e.commissionedOn} /> : "—",
+              },
+            ]}
+          />
+        </Card>
+        <Card title={t("elevator.service")}>
+          <DescriptionList
+            items={[
+              {
+                label: t("elevator.client"),
+                value: e.clientId ? (
+                  <Link href={`/register/clients/${e.clientId}`} className={linkClass}>
+                    {e.clientName}
+                  </Link>
+                ) : (
+                  "—"
+                ),
+              },
+              {
+                label: t("building.type"),
+                value: e.building ? (
+                  <Badge tone={e.building.type === "commercial" ? "warning" : "neutral"}>
+                    {t(`building.types.${e.building.type}`)}
+                  </Badge>
+                ) : (
+                  "—"
+                ),
+              },
+              {
+                label: t("elevator.contract"),
+                value: e.contractId ? (
+                  <Link href={`/register/contracts/${e.contractId}`} className={linkClass}>
+                    {t("contract.titleNumber", { number: e.contractNumber ?? "" })}
+                  </Link>
+                ) : (
+                  t("elevator.noContract")
+                ),
+              },
+              ...(feesVisible
+                ? [
+                    {
+                      label: t("fee.monthly"),
+                      value:
+                        e.monthlyFeeBani === null ? "—" : <MoneyText bani={e.monthlyFeeBani} />,
+                    },
+                  ]
+                : []),
+            ]}
+          />
+        </Card>
+      </div>
+      {editing ? (
+        <RegisterForm
+          open
+          onOpenChange={setEditing}
+          formId="edit-elevator"
+          title={t("elevator.edit")}
+          schema={updateElevatorSchema}
+          defaults={elevatorDefaults({
+            elevatorId: e.id,
+            status: e.status,
+            kind: e.kind,
+            entrance: e.entrance ?? "",
+            registrationNo: e.registrationNo ?? "",
+            manufacturer: e.manufacturer ?? "",
+            model: e.model ?? "",
+            serialNo: e.serialNo ?? "",
+            capacityKg: e.capacityKg,
+            stops: e.stops,
+            commissionedOn: e.commissionedOn,
+          })}
+          fields={elevatorFields(t, true)}
+          action={updateElevatorAction}
+          success={t("elevator.saved")}
+        />
+      ) : null}
+    </>
+  );
+}

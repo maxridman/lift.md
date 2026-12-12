@@ -149,9 +149,10 @@ export const IDLE_FEE_POLICIES = [
   "waive_if_idle_at_least",
   "no_adjustment",
 ] as const;
-/** Money arrives as integer bani (a number or a digit string from JSON). */
+/** Money arrives as integer bani (a bigint, a number, or a digit string from JSON). */
 export const baniSchema = z
   .union([
+    z.bigint().nonnegative().max(999_999_999_999_999n),
     z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
     z.string().regex(/^[0-9]{1,15}$/),
   ])

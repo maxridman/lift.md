@@ -16,13 +16,13 @@ import {
   Input,
   Select,
   UnsavedChangesGuard,
+  useProblem,
   useToast,
   zodErrorMap,
 } from "@/ui";
 
 import { createUserAction } from "../actions";
 import { createUserSchema, LOCALES } from "../schemas";
-import { useProblem } from "./use-problem";
 
 type Values = z.input<typeof createUserSchema>;
 const EMPTY: Values = { name: "", email: "", phoneNumber: "", role: "technician", locale: "ro" };

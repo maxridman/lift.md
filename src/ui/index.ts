@@ -87,6 +87,8 @@ export { Form, FormField, useFieldError } from "./forms/form";
 export { MoneyInput } from "./forms/money-input";
 export { SearchableSelect, type SearchableOption } from "./forms/searchable-select";
 export { UnsavedChangesGuard } from "./forms/unsaved-changes-guard";
+export { FormDrawer } from "./forms/form-drawer";
+export { useProblem } from "./forms/use-problem";
 export { encodeMessage, zodErrorMap } from "./forms/zod-messages";
 
 // Patterns

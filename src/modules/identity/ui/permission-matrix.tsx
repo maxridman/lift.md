@@ -18,12 +18,12 @@ import {
   type PermissionMatrixAction,
   type PermissionMatrixGroup,
   Textarea,
+  useProblem,
   useToast,
 } from "@/ui";
 
 import { removePermissionOverrideAction, setPermissionOverrideAction } from "../actions";
 import { SENSITIVE_PERMISSIONS } from "../catalog";
-import { useProblem } from "./use-problem";
 import type { UserDetailView } from "./user-detail-screen";
 
 const MIN_REASON = 5;

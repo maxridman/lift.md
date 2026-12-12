@@ -15,6 +15,7 @@ import {
   PageHeader,
   Select,
   StatusBadge,
+  useProblem,
   useToast,
 } from "@/ui";
 
@@ -26,7 +27,6 @@ import {
 } from "../actions";
 import { EditUserDrawer } from "./edit-user-drawer";
 import { PermissionMatrix } from "./permission-matrix";
-import { useProblem } from "./use-problem";
 
 /** Serializable user detail (dates as ISO strings) handed from the server page. */
 export interface UserDetailView {
