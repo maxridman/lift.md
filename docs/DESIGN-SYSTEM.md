@@ -12,7 +12,7 @@ A premium enterprise CRM/ERP interface in the spirit of Apple, Linear and Stripe
 4. **Money and status are never ambiguous.** Amounts are right-aligned with tabular figures and currency; statuses always carry text, never colour alone.
 5. **Consistent dimensions.** Every control, row and panel uses the size tokens in section 2; nothing is sized by hand.
 6. **Light and dark.** Both themes are supported from Phase 2; light is the default; the user's choice is persisted.
-7. **Brand-book look** ([ADR-035](DECISIONS.md#adr-035) v2): black frames, solid yellow for what is active or primary, a warm grey page with white cards, bold Space Grotesk headings. The sidebar, top bar and phone navigation are black in both themes ("dark chrome"); yellow is a solid fill with black on it, or absent, never a pale tint for navigation or identity.
+7. **Grey & Blue** ([ADR-050](DECISIONS.md#adr-050), replacing the yellow and black of [ADR-035](DECISIONS.md#adr-035)): an industrial steel-grey frame, a concrete-grey page with white cards, and one blue for everything you can act on. Dark is industrial grey, not black; only the left navigation bar and the phone's bottom navigation are black. Headings stay bold Space Grotesk (ADR-035 v2).
 8. **Office and field differ.** Desktop-first for office work; phone screens are designed separately for technicians (section 5), not shrunk.
 
 ## 2. Tokens
@@ -21,46 +21,45 @@ All tokens are CSS custom properties defined once in `src/ui/theme/tokens.css` (
 
 ### 2.1 Colour
 
-The lift.md identity ([ADR-035](DECISIONS.md#adr-035), replacing the blue accent of [ADR-031](DECISIONS.md#adr-031)): **Lift Yellow `#FFC20E`**, **Lift Black `#0B0B0C`** and warm greys. Since v2 (2026-12-11, strong contrast) both themes have black chrome and a solid yellow active item; the light content area is a warm grey page with white, clearly outlined cards. Brand values live only in `src/ui/theme/brand.css` (`--brand-yellow`, `--brand-yellow-hover`, `--brand-yellow-bright`, `--brand-ink`, `--brand-graphite`); `primary` tokens point at them.
+The lift.md identity is **Grey & Blue** ([ADR-050](DECISIONS.md#adr-050), 2026-12-12, from Max's [COLOUR-SCHEME-GREY-BLUE.md](COLOUR-SCHEME-GREY-BLUE.md); it replaces the yellow and black of [ADR-035](DECISIONS.md#adr-035), which replaced the blue of [ADR-031](DECISIONS.md#adr-031)). Brand values live only in `src/ui/theme/brand.css` (`--brand-blue`, `--brand-blue-hover`, `--brand-blue-dark`, `--brand-blue-dark-hover`, `--brand-blue-text-dark`, `--brand-steel`, `--brand-ink`, `--brand-black`, `--brand-industrial`); tokens point at them. `tests/tokens/brand-contrast.test.ts` checks the values and the main contrast pairs below from the real token files.
 
 **Colour rules**
 
-1. Yellow is a **fill and highlight**, never text on a light surface (yellow on white is 1.6:1).
-2. Anything on yellow is **Lift Black**, never white (white on yellow is 1.6:1).
-3. Light theme: accent text, links and the focus ring are **black**; yellow is the fill of primary buttons, the active nav item, avatars, the `primary` badge and the active tab bar.
-4. Dark theme: accent text, links and the focus ring are **yellow** on black and graphite surfaces. In both themes the active nav item is black on solid yellow (rule 5).
-5. **Dark chrome.** The sidebar, the mobile sidebar sheet, the top bar (also in the field layout) and the phone bottom navigation carry the `dark` class, so every token inside them takes its dark value with no per-component colours. The active nav item is `bg-primary-solid text-on-primary font-semibold`. Menus and popovers opened from the chrome render in a portal and follow the page theme.
-6. **Solid, not pale.** Avatar, the `primary` badge and the `primary` timeline icon are solid yellow with black content; `primary-subtle` (35% light, 22% dark) is left for selected table rows and the bulk bar.
-7. **Semantic text on the page.** `success`, `warning`, `danger` and `idle` text sits on white cards or its own `-subtle` badge, never directly on the warm page `bg` (about 4.0:1 there).
-8. Links do not rely on colour alone (in light they are the same black as text): inline links are underlined. Any state shown by colour uses `primary` (black in light, yellow in dark), not the yellow fill alone, so it stays above 3:1 against the surface: checked checkboxes, radios and switches carry a `primary` border, dot or ring (the switch thumb turns black), the unread dot and the selected calendar day's outline are `primary`. The active tab bar (v2) is 4 px of solid yellow over a 2 px `primary` underline, so it keeps 3:1 against the surface (the yellow alone is 1.6:1 on white), and the active label is semibold `text`.
+1. **Blue means "you can click this":** buttons, links, the active nav item, avatars, checked controls and focus. Never decoration.
+2. **In dark, text-blue and button-blue differ.** `primary` (links, focus ring, selected outlines, the tab line) is `#8EB0FF`; filled buttons (`primary-solid`) are `#3A68D8`.
+3. **Always white on blue fills**, in both themes (`on-primary` is white).
+4. **Info is teal, not blue**, so an information banner never looks like a button.
+5. **Chrome.** The sidebar, the mobile sidebar sheet, the top bar (also in the field layout) and the phone bottom navigation carry the `dark` class, so every token inside them takes its dark value. Their backgrounds come from `chrome-sidebar` and `chrome-topbar`, which are set only on `:root` and `:root.dark` (never on the nested `.dark`), so they follow the page theme: steel `#2B2F36` for both in light; black sidebar and phone navigation, card-grey `#272A2F` top bar in dark. Only the left navigation bar is black. Menus and popovers opened from the chrome render in a portal and follow the page theme.
+6. **Inline links are underlined**, so they don't rely on colour alone.
+7. **The selected tab** is a 2 px `primary` line under a semibold `text` label.
+8. **Statuses** always carry an icon and a label; colour is never the only signal. Each status text passes 4.5:1 on its own `-subtle` background and on cards.
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| `primary` (text, links, focus ring, state outlines) | `#0B0B0C` | `#FFC20E` | accent on neutral surfaces |
-| `primary-solid` / `primary-solid-hover` / `on-primary` | `#FFC20E` / `#E6AE00` / `#0B0B0C` | `#FFC20E` / `#FFD24D` / `#0B0B0C` | primary button fill and its label |
-| `primary-subtle` | yellow at 35% | yellow at 22% | selected table rows, bulk bar, active filter chips |
-| `emphasis` | `#0B0B0C` | `#F5F4EF` | strong neutral emphasis (renamed from `secondary` in M0; secondary buttons use `surface` + `border-strong`) |
-| `bg` | `#E9E7E0` (warm grey) | `#0B0B0C` | page background behind white cards; chrome background in both themes |
-| `surface` / `surface-raised` / `surface-muted` | `#FFFFFF` / `#FFFFFF` / `#F2F0EA` | `#141518` / `#1C1D21` / `#1C1D21` at 50% | cards, tables / menus, dialogs / table stripes |
-| `surface-hover` | `#F2F0EA` | `#1F2024` | hover |
-| `border` / `border-strong` | `#C9C5B9` / `#8A8B8D` | `#2E3035` / `#6B6C70` | card edges and dividers / inputs, checkboxes, radios, secondary buttons (3.4 and 3.5:1, WCAG 1.4.11); on hover, inputs and secondary buttons darken to `text-subtle` |
-| `text` / `text-muted` / `text-subtle` | `#0B0B0C` / `#4A4B50` / `#5F6065` | `#F5F4EF` / `#B4B2AA` / `#8E8C85` | body / secondary / placeholders |
-| `overlay` | black at 45% | black at 65% | behind dialogs and drawers |
-| `success` | green-700 | green-500 | paid, confirmed, signed |
-| `warning` | amber-700 | amber-400 | due soon, reported (unconfirmed), stale inputs |
-| `danger` | red-700 | red-400 | overdue, rejected, negative amounts (text and icons) |
-| `danger-solid` / `danger-solid-hover` | red-600 / red-700 | red-600 / red-700 | fill of destructive buttons behind white text (4.8:1) |
-| `info` / `info-subtle` | `#3A3D44` / `#EBE9E3` | `#D9D9D6` / same at 14% | neutral steel, no blue: draft, in progress, uploaded |
-| `idle` | orange-700 | orange-400 | elevator idle or stopped; a confirmed idle period uses the same tone with a check icon |
-| `chart-1` to `chart-5` | `#0B0B0C`, `#FFC20E`, `#8A8B8D`, `#8A5A00`, `#D3D0C6` | `#FFC20E`, `#F5F4EF`, `#77756F`, `#B8902A`, `#66686E` | chart series in this fixed order, never cycled (at most 5 series): brand black, yellow, greys and brown only |
-| `chart-stroke` | `#0B0B0C` | `#0B0B0C` | 1 px outline on every bar, donut segment, legend and tooltip swatch, and a 4 px casing under every line, so yellow and light grey keep a 3:1 edge on white |
-| `chart-grid` | `#E4E2DA` | `#2E3035` | recessive grid lines |
+| `primary` | `#1F4FB8` | `#8EB0FF` | links, focus ring, selected outlines, tab line, checked-control borders |
+| `primary-solid` / `primary-solid-hover` / `on-primary` | `#1F4FB8` / `#183F94` / white | `#3A68D8` / `#2F5BC4` / white | buttons, active nav item, avatars, `primary` badge, checked controls |
+| `primary-subtle` | `#E8EEFB` | `#25324F` | selected rows, bulk bar, active filter chips |
+| `chrome-sidebar` / `chrome-topbar` | `#2B2F36` / `#2B2F36` | `#000000` / `#272A2F` | chrome backgrounds (rule 5) |
+| `emphasis` | `#16181B` | `#EDEDEE` | strong neutral emphasis |
+| `bg` | `#ECECEA` concrete grey | `#1E2125` industrial grey | page background |
+| `surface` / `surface-raised` | `#FFFFFF` / `#FFFFFF` | `#272A2F` / `#30343A` | cards, tables, forms / menus, dialogs |
+| `surface-muted` / `surface-hover` | `#F2F2F0` / `#E6E6E3` | `#2E3136` / `#353940` | table header and stripes / row hover |
+| `border` / `border-strong` | `#D3D3CF` / `#83878E` | `#3A3E45` / `#757A82` | dividers, card edges / inputs, checkboxes, secondary buttons (3.6 and 3.3:1) |
+| `text` / `text-muted` / `text-subtle` | `#16181B` / `#53575E` / `#62666D` | `#EDEDEE` / `#B0B3B9` / `#9A9EA5` | body / secondary, labels / hints, placeholders, timestamps |
+| `overlay` | ink at 45% | black at 65% | behind dialogs and drawers |
+| `success` / `-subtle` | `#11764A` / `#E3F4EA` | `#4CC98C` / `#1D3328` | paid, active, done, signed |
+| `warning` / `-subtle` | `#8F5500` / `#FDF1DC` | `#F0B45A` / `#3A2E1A` | due soon, needs attention, reported |
+| `danger` / `-subtle` | `#B81F33` / `#FCE8EA` | `#FF7A86` / `#3D2024` | overdue, errors, rejected |
+| `danger-solid` / `-hover` | `#B81F33` / `#971A2A` | `#C4283C` / `#A82133` | destructive buttons, white text |
+| `info` / `-subtle` | `#0B6683` / `#E1F2F7` | `#5CC3DE` / `#1B333B` | draft, in progress, uploaded (teal) |
+| `idle` / `-subtle` | `#53575E` / `#E6E6E3` | `#9AA3B5` / `#353940` | elevator idle or stopped; a confirmed idle period uses the same tone with a check icon |
+| `chart-1` to `chart-5` | `#1F4FB8`, `#0E8A8A`, `#5E86E3`, `#16181B`, `#83878E` | `#6E95F5`, `#2BB3A8`, `#A3BBF2`, `#EDEDEE`, `#9A9EA5` | series in this fixed order, never cycled, at most five |
+| `chart-stroke` | `#FFFFFF` (= `surface`) | `#272A2F` (= `surface`) | 1 px separator on every fill and swatch, 4 px casing under every line |
+| `chart-grid` | `#E6E6E3` | `#353940` | grid lines |
 
-**Contrast** (computed 2026-12-11, WCAG 2.x): Lift Black on Lift Yellow 12.2:1 (button label, active nav item, avatar, `primary` badge), on `#E6AE00` 9.8:1, on `#FFD24D` 13.7:1; black on light `primary-subtle` (about `#FFEAAB`) 16.5:1; `text`, `text-muted` and `text-subtle` on the page `bg` 15.9, 7.0 and 5.1:1, on white 19.7, 8.7 and 6.3:1; chrome text and muted on `#0B0B0C` 17.9 and 9.3:1; input border `#8A8B8D` on white 3.4:1, dark `#6B6C70` on `#141518` 3.5:1; `info` on `info-subtle` about 9:1; chart black on white 19.7:1, `#8A5A00` on white 5.9:1, `#B8902A` on the dark surface 6.1:1; yellow on the dark surface 11.3:1. White on yellow and yellow on white (1.6:1) are never used.
+**Contrast** (WCAG 2.2, from the spec and re-checked by the token test): text / secondary / hint on white 17.8 / 7.3 / 5.8:1, on the light page 15.0 / 6.1 / 4.9:1; white on `#1F4FB8` 7.3:1, on `#3A68D8` 5.1:1; light link on white / page 7.3 / 6.2:1; dark link `#8EB0FF` on cards 6.7:1; nav text on steel / black 11.5 / 18.0:1; input outline 3.6 (light) / 3.3:1 (dark); white on the danger button 6.4 / 5.7:1. Every status text passes 4.5:1 on its badge background and on cards in both themes. Axe checks every preview screen in both themes in the e2e suite ([TESTING.md](TESTING.md)).
 
-**Chart palette check** (dataviz validator, 2026-12-11, v2): colour-blind separation passes in both themes (worst adjacent pair ΔE 16.2 light, 16.6 dark) and so does the normal-vision floor (17.0 light, 18.0 dark). Dark `chart-3` was moved from `#8E8C85` to `#77756F` because it sat ΔE 11.8 from `chart-4` (below the floor of 15), and dark `chart-5` from `#4A4C52` (2.1:1) to `#66686E` (3.1:1) because the black outline is invisible on dark; black and yellow were not touched. The lightness-band and chroma-floor checks fail by design: the brand palette is black, yellow and greys, so several series are achromatic. In light, yellow and `#D3D0C6` are under 3:1 against white; relief comes from the black `chart-stroke` outline and line casing, the legend with values next to every multi-series chart and the table view. All dark series are 3:1 or better against the dark surface.
-
-Each semantic colour also has a `-subtle` background (50 in light, 15% alpha in dark) for badges and alerts. Every text and background pair meets 4.5:1 (3:1 for large text, icons and borders of controls). The light semantic colours use the 700 shades because the 600 shades miss 4.5:1 on their `-subtle` badge backgrounds. Axe checks every preview screen in both themes in the e2e suite ([TESTING.md](TESTING.md)).
+**Chart palette check** (dataviz validator, from the spec): this order passes the colour-blind check (worst neighbouring pair ΔE 13.2 light, 10.9 dark) and the normal-vision check (15.7 and 16.1). Ink, white and grey fail the lightness and chroma checks by design, as v2 did, so every multi-series chart keeps its legend with values and a table view. Don't make dark `chart-3` lighter: it must stay distinct from `chart-4`.
 
 ### 2.2 Typography
 

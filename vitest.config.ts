@@ -13,7 +13,8 @@ const alias = { "@": path.resolve(import.meta.dirname, "src") };
 const integrationFloors = {
   "src/platform/outbox/**": { lines: 90 },
   "src/platform/idempotency/**": { lines: 90 },
-  "src/modules/audit/**": { lines: 90 },
+  // Service and data access; the history card (ui/) is covered by its component test.
+  "src/modules/audit/{service,db}/**": { lines: 90 },
   "src/modules/notifications/**": { lines: 90 },
   // M1 phase 8 (plan: register services at least 80 %).
   "src/modules/register/service/**": { lines: 85 },
@@ -50,6 +51,7 @@ export default defineConfig({
               "src/modules/identity/engine/**": { lines: 100, branches: 100 },
               // M1 phase 9b: register-file parsing (plan step 2: at least 90 %).
               "src/modules/companydir/engine/**": { lines: 90 },
+              // M1 phase 10: the streaming XLSX reader.
               "src/platform/spreadsheet/**": { lines: 90 },
             },
     },

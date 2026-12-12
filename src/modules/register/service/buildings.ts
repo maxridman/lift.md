@@ -24,6 +24,7 @@ import {
   updateElevatorSchema,
 } from "../schemas";
 import { liveClient } from "./clients";
+import { issueTagInTx } from "./qr";
 import { actingUserId, type Deps, mapConflicts, nowOf } from "./common";
 
 /**
@@ -159,6 +160,8 @@ export async function createElevator(
         entityId: id,
         after: { internalCode, ...data },
       });
+      // Every elevator gets its sticker token at once (docs/ARCHITECTURE.md section 6).
+      await issueTagInTx(tx, ctx, id, by, now);
       return { id, internalCode };
     }),
   );

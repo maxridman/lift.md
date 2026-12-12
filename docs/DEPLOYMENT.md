@@ -53,10 +53,12 @@
 | `ENABLE_UI_PREVIEW` | build-time flag: `1` builds `/ui-preview` into a preview image (never the production image) | M0 |
 | `APP_URL` | the app's public origin, e.g. `https://ops.lift.md`; Better Auth's base URL, trusted origin and the origin of emailed links. `https` turns on `__Secure-` cookies | M1 |
 | `BETTER_AUTH_SECRET` | Better Auth signing secret, at least 32 characters (`openssl rand -base64 32`) | M1 |
-| `S3_ENDPOINT`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_PUBLIC_URL` | object storage | M1 |
+| `S3_ENDPOINT`, `S3_REGION` (default `us-east-1`), `S3_BUCKET` (default `lift-files`, created on first use), `S3_ACCESS_KEY`, `S3_SECRET_KEY` | object storage (path-style; https in production). The app and the worker both need them; the server-action body limit is 11 MB (`next.config.ts`) for the 10 MB import upload | M1 |
 | `GOTENBERG_URL` | PDF rendering | M1 |
 | `SMTP_URL`, `MAIL_FROM` | outgoing email, required by the worker (`smtp://` with STARTTLS required, or `smtps://`; plain `smtp://` only to localhost or `mailpit`). Mailpit locally; provider chosen at hosting, [ADR-037](DECISIONS.md#adr-037) | M1 |
-| `QR_BASE_URL` | host printed on QR stickers, `https://qr.lift.md` ([ADR-037](DECISIONS.md#adr-037)) | M1 |
+| `QR_BASE_URL` | origin printed on QR stickers, `https://qr.lift.md` ([ADR-037](DECISIONS.md#adr-037)); origin only, fixed before the first real print | M1 |
+| `SERVICE_PHONE` | lift.md service phone, printed on stickers and shown to a logged-out scan (optional) | M1 |
+| `GOTENBERG_URL` | internal Gotenberg for QR label sheets (app) and statements (worker, M2); CI auth e2e runs it as a service | M1 |
 | `CREDENTIALS_MASTER_KEY` | AES-256-GCM keys for secrets stored in the database, as `version:base64` pairs (`1:<key>,2:<key>`; the highest version seals, all open, so rotation adds a version first). Each key is 32 random bytes (`openssl rand -base64 32`) | M1 |
 | `ASP_REGISTER_PAGE_URL`, `COMPANYDIR_SYNC_CRON` | company directory ([ADR-046](DECISIONS.md#adr-046)): the ASP open-data page the worker reads (HTTPS on `www.asp.gov.md` only), and the daily check at 06:00 Europe/Chisinau by default; empty turns the scheduled run off. The worker needs outbound HTTPS to `www.asp.gov.md`; it skips days 1 to 3 of the month and downloads only a changed file (up to 200 MB, to the temp folder, deleted after the run) | M1 phase 9b |
 | `INTEGRATIONS_MODE` | `fake` or `real`; selects adapters in the composition root | M1 |
@@ -102,7 +104,7 @@ flowchart LR
 
 ## 9. Network exposure and monitoring
 
-- The edge proxy (Caddy) must **overwrite** `X-Forwarded-For` with the client address, not append to it: the per-IP login limit reads that header (`header_up X-Forwarded-For {remote_host}`). The per-account limit does not depend on it ([SECURITY.md](SECURITY.md#1-authentication)).
+- The edge proxy (Caddy) must **overwrite** `X-Forwarded-For` with the client address, not append to it: the per-IP login limit and the `/e/*` sticker-scan limit read that header (`header_up X-Forwarded-For {remote_host}`). The per-account limit does not depend on it ([SECURITY.md](SECURITY.md#1-authentication)).
 - The first admin: `pnpm admin:create --name "…" --email … [--locale ro]` against the migrated database, with the worker running to send the set-password email.
 - Only ports 80 and 443 are public. Postgres, the object storage console, Gotenberg, the worker and ClamAV listen on the internal Docker network only; SSH is key-only and limited to admin IPs; the host gets unattended security upgrades.
 - Error tracking (Sentry or a self-hosted equivalent, region chosen with the host) for app and worker, tagged with the git SHA.

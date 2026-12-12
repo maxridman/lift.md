@@ -113,6 +113,13 @@ test("the register chain from client to fee is entered in the UI", async ({ page
   await expect(page.getByText("Fee saved").first()).toBeVisible();
   await expect(page.getByText(/1\s234,56\slei/).first()).toBeVisible();
 
+  // The contract's history shows its own changes and its units' (audit.read).
+  await page.reload();
+  const contractHistory = page.getByTestId("entity-history");
+  await expect(contractHistory.getByText("Monthly fee set")).toBeVisible();
+  await expect(contractHistory.getByText("Elevator added to the contract")).toBeVisible();
+  await expect(contractHistory.getByText("Contract created")).toBeVisible();
+
   // The elevators list shows the fee to an admin.
   await page.getByRole("link", { name: "Elevators" }).first().click();
   await page.getByRole("searchbox").first().fill(street);

@@ -28,6 +28,12 @@ const nextConfig: NextConfig = {
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
+  experimental: {
+    // The register import accepts workbooks up to 10 MB (IMPORT_LIMITS); multipart adds a little.
+    // Every other action stays small; the services cap their own inputs.
+    serverActions: { bodySizeLimit: "11mb" },
+    proxyClientMaxBodySize: "11mb",
+  },
   output: "standalone",
   pageExtensions: pageExtensions(process.env),
   poweredByHeader: false,

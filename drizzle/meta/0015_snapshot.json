@@ -1,5 +1,5 @@
 {
-  "id": "ef589d16-2ba4-4eb7-ae4f-e759e25576c5",
+  "id": "0ceb8278-dcd4-467a-9978-6778aec1d2fa",
   "prevId": "4e0afce8-b23e-42c3-becc-eefb82e6c980",
   "version": "7",
   "dialect": "postgresql",
@@ -188,56 +188,9 @@
       },
       "isRLSEnabled": false
     },
-    "companydir.activity_code": {
-      "name": "activity_code",
-      "schema": "companydir",
-      "columns": {
-        "licensed": {
-          "name": "licensed",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "code": {
-          "name": "code",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "version": {
-          "name": "version",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {
-        "activity_code_licensed_version_code_pk": {
-          "name": "activity_code_licensed_version_code_pk",
-          "columns": [
-            "licensed",
-            "version",
-            "code"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "companydir.company": {
-      "name": "company",
-      "schema": "companydir",
+    "documents.file": {
+      "name": "file",
+      "schema": "documents",
       "columns": {
         "id": {
           "name": "id",
@@ -245,662 +198,195 @@
           "primaryKey": true,
           "notNull": true
         },
-        "source_key": {
-          "name": "source_key",
+        "bucket": {
+          "name": "bucket",
           "type": "text",
           "primaryKey": false,
           "notNull": true
         },
-        "idno": {
-          "name": "idno",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "idno_check_ok": {
-          "name": "idno_check_ok",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "legacy_code": {
-          "name": "legacy_code",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "name": {
-          "name": "name",
+        "object_key": {
+          "name": "object_key",
           "type": "text",
           "primaryKey": false,
           "notNull": true
         },
-        "name_norm": {
-          "name": "name_norm",
+        "original_name": {
+          "name": "original_name",
           "type": "text",
           "primaryKey": false,
           "notNull": true
         },
-        "legal_form": {
-          "name": "legal_form",
+        "mime_type": {
+          "name": "mime_type",
           "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "address": {
-          "name": "address",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "cuatm": {
-          "name": "cuatm",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "registered_on": {
-          "name": "registered_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "liquidated_on": {
-          "name": "liquidated_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "status": {
-          "name": "status",
-          "type": "company_status",
-          "typeSchema": "companydir",
           "primaryKey": false,
           "notNull": true
         },
-        "leaders_raw": {
-          "name": "leaders_raw",
+        "size_bytes": {
+          "name": "size_bytes",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sha256": {
+          "name": "sha256",
           "type": "text",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
-        "founders_raw": {
-          "name": "founders_raw",
+        "owner_module": {
+          "name": "owner_module",
           "type": "text",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
-        "warnings": {
-          "name": "warnings",
-          "type": "text[]",
+        "upload_status": {
+          "name": "upload_status",
+          "type": "text",
           "primaryKey": false,
           "notNull": true,
-          "default": "'{}'::text[]"
+          "default": "'pending'"
         },
-        "duplicate_code": {
-          "name": "duplicate_code",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "row_hash": {
-          "name": "row_hash",
+        "scan_status": {
+          "name": "scan_status",
           "type": "text",
           "primaryKey": false,
-          "notNull": true
+          "notNull": true,
+          "default": "'not_scanned'"
         },
-        "first_seen_snapshot": {
-          "name": "first_seen_snapshot",
+        "uploaded_by": {
+          "name": "uploaded_by",
           "type": "uuid",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
-        "last_seen_snapshot": {
-          "name": "last_seen_snapshot",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "updated_at": {
-          "name": "updated_at",
+        "created_at": {
+          "name": "created_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
-        "company_name_trgm": {
-          "name": "company_name_trgm",
+        "file_pending_idx": {
+          "name": "file_pending_idx",
           "columns": [
             {
-              "expression": "\"name_norm\" gin_trgm_ops",
-              "asc": true,
-              "isExpression": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "gin",
-          "with": {}
-        },
-        "company_idno_idx": {
-          "name": "company_idno_idx",
-          "columns": [
-            {
-              "expression": "idno",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last",
-              "opclass": "text_pattern_ops"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "company_legacy_code_idx": {
-          "name": "company_legacy_code_idx",
-          "columns": [
-            {
-              "expression": "legacy_code",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last",
-              "opclass": "text_pattern_ops"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "company_cuatm_idx": {
-          "name": "company_cuatm_idx",
-          "columns": [
-            {
-              "expression": "cuatm",
+              "expression": "created_at",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
             }
           ],
           "isUnique": false,
+          "where": "\"documents\".\"file\".\"upload_status\" = 'pending'",
           "concurrently": false,
           "method": "btree",
           "with": {}
         }
       },
-      "foreignKeys": {
-        "company_first_seen_snapshot_snapshot_id_fk": {
-          "name": "company_first_seen_snapshot_snapshot_id_fk",
-          "tableFrom": "company",
-          "tableTo": "snapshot",
-          "schemaTo": "companydir",
-          "columnsFrom": [
-            "first_seen_snapshot"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "company_last_seen_snapshot_snapshot_id_fk": {
-          "name": "company_last_seen_snapshot_snapshot_id_fk",
-          "tableFrom": "company",
-          "tableTo": "snapshot",
-          "schemaTo": "companydir",
-          "columnsFrom": [
-            "last_seen_snapshot"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
+      "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
-        "company_source_key_unique": {
-          "name": "company_source_key_unique",
+        "file_object_key_unique": {
+          "name": "file_object_key_unique",
           "nullsNotDistinct": false,
           "columns": [
-            "source_key"
+            "object_key"
           ]
         }
       },
       "policies": {},
       "checkConstraints": {
-        "company_idno_ck": {
-          "name": "company_idno_ck",
-          "value": "\"companydir\".\"company\".\"idno\" ~ '^[0-9]{13}$'"
+        "file_size_ck": {
+          "name": "file_size_ck",
+          "value": "\"documents\".\"file\".\"size_bytes\" > 0"
         },
-        "company_row_hash_ck": {
-          "name": "company_row_hash_ck",
-          "value": "\"companydir\".\"company\".\"row_hash\" ~ '^[0-9a-f]{64}$'"
+        "file_sha256_ck": {
+          "name": "file_sha256_ck",
+          "value": "\"documents\".\"file\".\"sha256\" ~ '^[0-9a-f]{64}$'"
+        },
+        "file_upload_status_ck": {
+          "name": "file_upload_status_ck",
+          "value": "\"documents\".\"file\".\"upload_status\" IN ('pending','verified','rejected')"
+        },
+        "file_scan_status_ck": {
+          "name": "file_scan_status_ck",
+          "value": "\"documents\".\"file\".\"scan_status\" IN ('not_scanned','clean','infected','skipped')"
+        },
+        "file_owner_module_ck": {
+          "name": "file_owner_module_ck",
+          "value": "\"documents\".\"file\".\"owner_module\" ~ '^[a-z]{2,32}$'"
+        },
+        "file_original_name_ck": {
+          "name": "file_original_name_ck",
+          "value": "length(\"documents\".\"file\".\"original_name\") BETWEEN 1 AND 255"
         }
       },
       "isRLSEnabled": false
     },
-    "companydir.company_activity": {
-      "name": "company_activity",
-      "schema": "companydir",
+    "documents.file_link": {
+      "name": "file_link",
+      "schema": "documents",
       "columns": {
-        "company_id": {
-          "name": "company_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "code": {
-          "name": "code",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "licensed": {
-          "name": "licensed",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "company_activity_company_id_company_id_fk": {
-          "name": "company_activity_company_id_company_id_fk",
-          "tableFrom": "company_activity",
-          "tableTo": "company",
-          "schemaTo": "companydir",
-          "columnsFrom": [
-            "company_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "company_activity_company_id_licensed_code_pk": {
-          "name": "company_activity_company_id_licensed_code_pk",
-          "columns": [
-            "company_id",
-            "licensed",
-            "code"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "companydir.company_change": {
-      "name": "company_change",
-      "schema": "companydir",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "company_id": {
-          "name": "company_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "snapshot_id": {
-          "name": "snapshot_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "kind": {
-          "name": "kind",
-          "type": "change_kind",
-          "typeSchema": "companydir",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "old_value": {
-          "name": "old_value",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "new_value": {
-          "name": "new_value",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "company_change_snapshot_idx": {
-          "name": "company_change_snapshot_idx",
-          "columns": [
-            {
-              "expression": "snapshot_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "company_change_company_idx": {
-          "name": "company_change_company_idx",
-          "columns": [
-            {
-              "expression": "company_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "company_change_company_id_company_id_fk": {
-          "name": "company_change_company_id_company_id_fk",
-          "tableFrom": "company_change",
-          "tableTo": "company",
-          "schemaTo": "companydir",
-          "columnsFrom": [
-            "company_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "company_change_snapshot_id_snapshot_id_fk": {
-          "name": "company_change_snapshot_id_snapshot_id_fk",
-          "tableFrom": "company_change",
-          "tableTo": "snapshot",
-          "schemaTo": "companydir",
-          "columnsFrom": [
-            "snapshot_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "companydir.company_role": {
-      "name": "company_role",
-      "schema": "companydir",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "company_id": {
-          "name": "company_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "kind": {
-          "name": "kind",
-          "type": "role_kind",
-          "typeSchema": "companydir",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "person_name": {
-          "name": "person_name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "role_text": {
-          "name": "role_text",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "share_bp": {
-          "name": "share_bp",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "valid_from_snapshot": {
-          "name": "valid_from_snapshot",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "valid_to_snapshot": {
-          "name": "valid_to_snapshot",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "company_role_open_uq": {
-          "name": "company_role_open_uq",
-          "columns": [
-            {
-              "expression": "company_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "kind",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "person_name",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "coalesce(\"role_text\", '')",
-              "asc": true,
-              "isExpression": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"companydir\".\"company_role\".\"valid_to_snapshot\" IS NULL",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "company_role_company_id_company_id_fk": {
-          "name": "company_role_company_id_company_id_fk",
-          "tableFrom": "company_role",
-          "tableTo": "company",
-          "schemaTo": "companydir",
-          "columnsFrom": [
-            "company_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "company_role_valid_from_snapshot_snapshot_id_fk": {
-          "name": "company_role_valid_from_snapshot_snapshot_id_fk",
-          "tableFrom": "company_role",
-          "tableTo": "snapshot",
-          "schemaTo": "companydir",
-          "columnsFrom": [
-            "valid_from_snapshot"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "company_role_valid_to_snapshot_snapshot_id_fk": {
-          "name": "company_role_valid_to_snapshot_snapshot_id_fk",
-          "tableFrom": "company_role",
-          "tableTo": "snapshot",
-          "schemaTo": "companydir",
-          "columnsFrom": [
-            "valid_to_snapshot"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "company_role_share_ck": {
-          "name": "company_role_share_ck",
-          "value": "\"companydir\".\"company_role\".\"share_bp\" BETWEEN 0 AND 10000"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "companydir.snapshot": {
-      "name": "snapshot",
-      "schema": "companydir",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "snapshot_date": {
-          "name": "snapshot_date",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "file_sha256": {
-          "name": "file_sha256",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "source": {
-          "name": "source",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
         "file_id": {
           "name": "file_id",
           "type": "uuid",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
-        "outcome": {
-          "name": "outcome",
+        "entity_type": {
+          "name": "entity_type",
           "type": "text",
           "primaryKey": false,
-          "notNull": true,
-          "default": "'running'"
+          "notNull": true
         },
-        "rows_total": {
-          "name": "rows_total",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "rows_new": {
-          "name": "rows_new",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "rows_changed": {
-          "name": "rows_changed",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "rows_removed": {
-          "name": "rows_removed",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "warnings": {
-          "name": "warnings",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::jsonb"
-        },
-        "reject_reason": {
-          "name": "reject_reason",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "started_by": {
-          "name": "started_by",
+        "entity_id": {
+          "name": "entity_id",
           "type": "uuid",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
-        "started_at": {
-          "name": "started_at",
+        "role": {
+          "name": "role",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'attachment'"
+        },
+        "created_at": {
+          "name": "created_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
         },
-        "finished_at": {
-          "name": "finished_at",
-          "type": "timestamp with time zone",
+        "created_by": {
+          "name": "created_by",
+          "type": "uuid",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
         }
       },
       "indexes": {
-        "snapshot_date_idx": {
-          "name": "snapshot_date_idx",
+        "file_link_entity_idx": {
+          "name": "file_link_entity_idx",
           "columns": [
             {
-              "expression": "snapshot_date",
+              "expression": "entity_type",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "entity_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -912,26 +398,38 @@
           "with": {}
         }
       },
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "snapshot_file_sha256_unique": {
-          "name": "snapshot_file_sha256_unique",
-          "nullsNotDistinct": false,
+      "foreignKeys": {
+        "file_link_file_id_file_id_fk": {
+          "name": "file_link_file_id_file_id_fk",
+          "tableFrom": "file_link",
+          "tableTo": "file",
+          "schemaTo": "documents",
+          "columnsFrom": [
+            "file_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "file_link_file_id_entity_type_entity_id_pk": {
+          "name": "file_link_file_id_entity_type_entity_id_pk",
           "columns": [
-            "file_sha256"
+            "file_id",
+            "entity_type",
+            "entity_id"
           ]
         }
       },
+      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
-        "snapshot_outcome_ck": {
-          "name": "snapshot_outcome_ck",
-          "value": "\"companydir\".\"snapshot\".\"outcome\" IN ('running','applied','unchanged','rejected','failed')"
-        },
-        "snapshot_sha_ck": {
-          "name": "snapshot_sha_ck",
-          "value": "\"companydir\".\"snapshot\".\"file_sha256\" ~ '^[0-9a-f]{64}$'"
+        "file_link_entity_type_ck": {
+          "name": "file_link_entity_type_ck",
+          "value": "\"documents\".\"file_link\".\"entity_type\" ~ '^[a-z_]{2,40}$'"
         }
       },
       "isRLSEnabled": false
@@ -3359,42 +2857,6 @@
     }
   },
   "enums": {
-    "companydir.change_kind": {
-      "name": "change_kind",
-      "schema": "companydir",
-      "values": [
-        "new",
-        "name",
-        "address",
-        "status",
-        "leaders",
-        "founders",
-        "removed"
-      ]
-    },
-    "companydir.company_status": {
-      "name": "company_status",
-      "schema": "companydir",
-      "values": [
-        "active",
-        "in_liquidation",
-        "insolvent",
-        "liquidated",
-        "removed"
-      ]
-    },
-    "companydir.role_kind": {
-      "name": "role_kind",
-      "schema": "companydir",
-      "values": [
-        "administrator",
-        "liquidator",
-        "insolvency_administrator",
-        "provisional_administrator",
-        "other",
-        "founder"
-      ]
-    },
     "register.building_type": {
       "name": "building_type",
       "schema": "register",
@@ -3427,7 +2889,6 @@
   },
   "schemas": {
     "audit": "audit",
-    "companydir": "companydir",
     "documents": "documents",
     "identity": "identity",
     "notifications": "notifications",

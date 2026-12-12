@@ -21,3 +21,21 @@ export const elevatorTableDef = defineTableState({
   pageSizes: [25, 50, 100, 200],
   defaultPageSize: 50,
 });
+
+/** Recent imports: one fixed page, newest first. */
+export const importBatchTableDef = defineTableState({
+  sortable: [],
+  defaultSort: [],
+  filters: {},
+  pageSizes: [20],
+  defaultPageSize: 20,
+});
+
+/** Rows of one import: errors only by default (`only=all` shows every row). */
+export const importRowTableDef = defineTableState({
+  sortable: [],
+  defaultSort: [],
+  filters: { only: "single" },
+  pageSizes: [100, 200],
+  defaultPageSize: 100,
+});

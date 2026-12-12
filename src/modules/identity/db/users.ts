@@ -40,3 +40,15 @@ export async function findAdminWithoutPassword(
     );
   return row;
 }
+
+/** Display names for a set of user ids (audit history, "by"). */
+export async function selectUserNames(
+  db: DbExecutor,
+  ids: readonly string[],
+): Promise<{ id: string; name: string }[]> {
+  if (ids.length === 0) return [];
+  return db
+    .select({ id: user.id, name: user.name })
+    .from(user)
+    .where(inArray(user.id, [...ids]));
+}

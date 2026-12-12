@@ -110,8 +110,36 @@
     {
       "idx": 15,
       "version": "7",
-      "when": 1797075326753,
-      "tag": "0015_companydir_core",
+      "when": 1797075805580,
+      "tag": "0015_documents_files",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1797075848523,
+      "tag": "0016_register_import",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797077954504,
+      "tag": "0017_import_indexes_checks",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797081036547,
+      "tag": "0018_qr_stickers",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797089140129,
+      "tag": "0021_companydir_core",
       "breakpoints": true
     }
   ]

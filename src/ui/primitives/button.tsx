@@ -22,7 +22,7 @@ export const buttonVariants = cva(
           "border-border-strong bg-surface text-text hover:border-text-subtle hover:bg-surface-hover",
         ghost: "text-text-muted hover:bg-surface-hover hover:text-text",
         danger: "bg-danger-solid text-white hover:bg-danger-solid-hover",
-        // Underlined: in light the link is the same black as text, so colour alone cannot mark it.
+        // Underlined so the link does not rely on colour alone (DESIGN-SYSTEM 2.1, ADR-050).
         link: "h-auto px-0 text-primary underline underline-offset-4 hover:decoration-2",
       },
       size: {

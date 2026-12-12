@@ -19,6 +19,20 @@ export const QUEUES: readonly QueueSpec[] = [
     deadLetter: DEAD_LETTER,
   },
   {
+    name: "register.import.validate",
+    retryLimit: 2,
+    retryDelay: 10,
+    expireInSeconds: 300,
+    deadLetter: DEAD_LETTER,
+  },
+  {
+    name: "register.import.commit",
+    retryLimit: 2,
+    retryDelay: 10,
+    expireInSeconds: 300,
+    deadLetter: DEAD_LETTER,
+  },
+  {
     // Company directory import (ADR-046): one queued or running at a time,
     // so a manual run while the daily one works is simply dropped.
     name: "companydir.sync",

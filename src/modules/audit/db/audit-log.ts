@@ -1,4 +1,4 @@
-import { and, desc, eq, lt } from "drizzle-orm";
+import { and, desc, eq, inArray, lt, or } from "drizzle-orm";
 
 import type { DbExecutor } from "@/platform/db/transaction";
 
@@ -11,15 +11,30 @@ export async function insertAuditRow(tx: DbExecutor, row: NewAuditRow): Promise<
   await tx.insert(auditLog).values(row);
 }
 
-/** Newest first; `beforeId` continues after the last row of the previous page. */
+/**
+ * Newest first; `beforeId` continues after the last row of the previous page.
+ * `also` adds related entities (a contract's units) to the same feed.
+ */
 export async function selectEntityHistory(
   db: DbExecutor,
-  query: { entityType: string; entityId: string; beforeId?: number; limit: number },
+  query: {
+    entityType: string;
+    entityId: string;
+    also?: readonly { entityType: string; entityIds: readonly string[] }[];
+    beforeId?: number;
+    limit: number;
+  },
 ): Promise<AuditRow[]> {
-  const conditions = [
-    eq(auditLog.entityType, query.entityType),
-    eq(auditLog.entityId, query.entityId),
-  ];
+  const own = and(eq(auditLog.entityType, query.entityType), eq(auditLog.entityId, query.entityId));
+  const related = (query.also ?? [])
+    .filter((group) => group.entityIds.length > 0)
+    .map((group) =>
+      and(
+        eq(auditLog.entityType, group.entityType),
+        inArray(auditLog.entityId, [...group.entityIds]),
+      ),
+    );
+  const conditions = [related.length > 0 ? or(own, ...related)! : own!];
   if (query.beforeId !== undefined) conditions.push(lt(auditLog.id, query.beforeId));
   return db
     .select()

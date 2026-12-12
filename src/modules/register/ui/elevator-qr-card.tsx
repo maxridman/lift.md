@@ -1,0 +1,105 @@
+"use client";
+
+import { QrCode, RefreshCw } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { useState } from "react";
+
+import { Button, Card, ConfirmDialog, DateText, DescriptionList } from "@/ui";
+
+import { rotateQrTagAction } from "../actions";
+import type { ElevatorQr } from "../service/qr";
+import { PrintLabelsButton } from "./qr-sheet-actions";
+import { useRegisterAction } from "./register-form";
+
+/**
+ * The elevator's QR sticker (docs/ARCHITECTURE.md section 6): when it was
+ * issued and printed; managers (`register.qr.manage`) see the encoded URL,
+ * print the label and replace a damaged or copied sticker.
+ */
+export function ElevatorQrCard({
+  elevatorId,
+  qr,
+  canManage,
+  active,
+}: {
+  elevatorId: string;
+  qr: ElevatorQr;
+  canManage: boolean;
+  active: boolean;
+}) {
+  const t = useTranslations("register.qr");
+  const run = useRegisterAction();
+  const [replacing, setReplacing] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  const issue = async () => {
+    setBusy(true);
+    try {
+      await run(() => rotateQrTagAction({ elevatorId, tagId: null, reason: "issue" }), t("issued"));
+    } catch {
+      // The problem was already shown.
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const actions =
+    canManage && active ? (
+      qr ? (
+        <div className="flex flex-wrap gap-2">
+          <PrintLabelsButton fields={{ elevatorId }} size="sm" label={t("print")} />
+          <Button
+            variant="secondary"
+            size="sm"
+            iconLeft={<RefreshCw />}
+            onClick={() => setReplacing(true)}
+          >
+            {t("replace")}
+          </Button>
+        </div>
+      ) : (
+        <Button size="sm" iconLeft={<QrCode />} loading={busy} onClick={() => void issue()}>
+          {t("issue")}
+        </Button>
+      )
+    ) : null;
+
+  return (
+    <Card title={t("title")}>
+      {qr ? (
+        <DescriptionList
+          items={[
+            { label: t("issuedAt"), value: <DateText value={qr.issuedAt} /> },
+            {
+              label: t("printedAt"),
+              value: qr.printedAt ? <DateText value={qr.printedAt} /> : t("notPrinted"),
+            },
+            ...(qr.url
+              ? [{ label: t("url"), value: <span className="font-mono break-all">{qr.url}</span> }]
+              : []),
+          ]}
+        />
+      ) : (
+        <p className="text-body text-text-muted">{t("none")}</p>
+      )}
+      <div className="mt-4 flex flex-wrap gap-2 empty:hidden">{actions}</div>
+      {qr ? (
+        <ConfirmDialog
+          open={replacing}
+          onOpenChange={setReplacing}
+          title={t("replaceTitle")}
+          description={t("replaceBody")}
+          confirmLabel={t("replaceConfirm")}
+          tone="danger"
+          requireReason
+          onConfirm={async (reason) => {
+            await run(
+              () => rotateQrTagAction({ elevatorId, tagId: qr.tagId, reason: reason ?? "" }),
+              t("replaced"),
+            );
+          }}
+        />
+      ) : null}
+    </Card>
+  );
+}

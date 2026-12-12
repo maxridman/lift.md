@@ -76,6 +76,16 @@ export type AuditRecord = Pick<
 const historyQuery = z.object({
   entityType: z.string().min(1),
   entityId: z.string().min(1),
+  /** Related entities shown in the same feed, e.g. a contract's units. */
+  also: z
+    .array(
+      z.object({
+        entityType: z.string().regex(/^[a-z_]+$/),
+        entityIds: z.array(z.string().min(1).max(64)).max(500),
+      }),
+    )
+    .max(4)
+    .optional(),
   limit: z.int().min(1).max(100).default(50),
   cursor: z.string().nullish(),
 });
@@ -92,6 +102,7 @@ export async function history(
   const rows = await selectEntityHistory(db, {
     entityType: query.entityType,
     entityId: query.entityId,
+    also: query.also,
     beforeId: beforeId !== undefined && Number.isSafeInteger(beforeId) ? beforeId : undefined,
     limit: query.limit + 1,
   });

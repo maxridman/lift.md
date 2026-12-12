@@ -2,15 +2,15 @@
 
 *Owner of: current status, completed milestones, pending tasks, blockers, known issues and the delete-zone. Update it in the same change that moves a milestone, closes a blocker or removes something. Milestone definitions are in [ROADMAP.md](ROADMAP.md); decisions in [DECISIONS.md](DECISIONS.md). This file is the single owner of milestone status (the PRD's status column points here).*
 
-**Last updated:** 2026-12-12 · **Phase:** M1 in progress, phase 9 (register UI) done; Max's first interface feedback applied (passwords, language switch, optional reasons, Global Admin, custom roles, label casing); phase 10 (files and XLSX import) next; the company directory (ADR-046) is parked as its own milestone after Phase 5 (branch `claude/m1-company-directory`, draft PR #5)
+**Last updated:** 2026-12-12 · **Phase:** M1 built and verified (phases 1 to 12); every M1 acceptance criterion is ticked in ROADMAP except the two that need Max (merge into `main`, the real-data import check after M8). Next: the M2 plan for Max's quick look. The company directory ([ADR-046](DECISIONS.md#adr-046)) is parked as its own milestone after Phase 5 (branch `claude/m1-company-directory`, draft PR #5)
 
 ## Milestone status
 
 | Milestone | Status | Plan | Notes |
 |---|---|---|---|
 | Docs and project structure | in review | — | This documentation set, updated for Max's final development instructions; awaiting approval |
-| M0 Foundation and UI (Phases 1 to 3) | done | [m0-foundation-ui.plan.md](../.claude/plans/m0-foundation-ui.plan.md), approved by Max 2026-12-11 | Built on branch `claude/project-thread-uvz78f`; brand colours changed to yellow and black, then to the stronger brand-book look (v2: black chrome, solid yellow, Space Grotesk headings) (ADR-035, PR #1 merged); Max approved the nine screens in writing on 2026-12-11 |
-| M1 Access, register, QR | in progress | [m1-access-register-qr.plan.md](../.claude/plans/m1-access-register-qr.plan.md), confirmed by Max 2026-12-11 | Branch `claude/m1-access-register-qr`. Phases 1 to 9 done (database foundation, platform kernel and audit, identity core, worker and auth emails, sign-in, users and permissions admin, preferences in the database, register domain, register UI); phase 10 next. Phases 1 to 4 are in PR #2; phases 5 to 7 are in PR #3 (`claude/m1-auth-flows`); phases 8 and 9 are on `claude/m1-register` (PR #4, stacked on PR #3) |
+| M0 Foundation and UI (Phases 1 to 3) | done | [m0-foundation-ui.plan.md](../.claude/plans/m0-foundation-ui.plan.md), approved by Max 2026-12-11 | Built on branch `claude/project-thread-uvz78f`; brand colours changed to yellow and black, then to the stronger brand-book look (v2: black chrome, solid yellow, Space Grotesk headings) (ADR-035, PR #1 merged); Max approved the nine screens in writing on 2026-12-11; colours changed to Grey & Blue on 2026-12-12 (ADR-050) |
+| M1 Access, register, QR | in review | [m1-access-register-qr.plan.md](../.claude/plans/m1-access-register-qr.plan.md), confirmed by Max 2026-12-11 | All 12 phases built on `claude/project-thread-uvz78f` (PRs #2 to #4, #6, #7 merged; phase 12 on `claude/m1-hardening`). Gates pass (build, types, lint, unit, integration, e2e desktop and phone, security review). Waiting on Max: merging into `main`; the real register Excel (after M8) for the OQ-07 row-count check |
 | M2 Billing + field records | not started | — | |
 | M3 Bank matching | not started | — | File import first |
 | M4 Projects + procurement | not started | — | After M2, M3 (roadmap order confirmed by Max 2026-12-12, ADR-037) |
@@ -23,6 +23,27 @@
 Status values: `not started`, `planning`, `in progress`, `in review`, `done`, `blocked`.
 
 ## Completed
+
+- 2026-12-12: **M1 phase 12, hardening** (branch `claude/m1-hardening`).
+  - The six M1 journeys run in e2e: admin onboarding (`auth.spec.ts`, `admin-users.spec.ts`), grant and revoke (`admin-users.spec.ts`, a revoke beats the role default), the register chain (`register.spec.ts`), an import cycle (`import.spec.ts`), a QR scan and rotation on a phone in Russian (`qr.mobile.spec.ts`), deactivating a user, whose open session ends at once (`admin-users.spec.ts`).
+  - Permission coverage: `src/modules/permission-coverage.test.ts` calls every exported service of every module with an actor without permissions and a database that fails if touched; 70 services refuse first, every other export is listed with the reason. `failImportCommit` and `failImportValidation` now take the worker's actor and authorize (review finding).
+  - History card (`audit.read`) on client (with its buildings, contacts and bank accounts), elevator, contract (with its units) and user pages: newest first, 20 at a time, names resolved through `identity.userNames`; action labels in ro, ru and en (`audit.actions.*`).
+  - `pnpm db:seed`: a deterministic fake register (210 clients, 243 buildings, 628 elevators, `DEMO-` refs) loaded through the real import as the first Global Admin; a second run changes nothing; refused with `NODE_ENV=production`.
+  - M1 security pass: no critical or high findings. Fixed: the worker-only import functions authorize; SECURITY.md's CSRF row corrected (Next compares Origin with the forwarded host; `allowedOrigins` only adds origins). Left for Phase 5: the proxy must overwrite `X-Forwarded-For`; require `APP_URL` and refuse the example S3 key in production.
+
+- 2026-12-12: **M1 phase 11, QR stickers** (merged via PR 7, ADR-048, migration `0018`).
+  - Tags: issued with every new elevator and in bulk for serviced elevators without one; rotation with a reason, atomic (two at once conflict); `/e/{token}` with the `qr` rate limit; scan log `servicing.qr_scan` (append-only).
+  - Phone page `/{locale}/m/elevators/[id]` with register data; "sticker replaced", "unknown" and "no access" pages; the login page shows a sticker hint and the service phone to a logged-out scan.
+  - Elevator page: sticker card (issued, printed, URL for managers, print, replace); elevators list: issue missing stickers, print unprinted. Label sheet: A4, 24 labels of 70 x 37 mm via Gotenberg (`qrcode` 1.5.4, approved in ARCHITECTURE section 2). Screens: `/mnt/project-files/m1-phase11-screens/`.
+  - Checks: unit (token, label HTML), integration `qr.test.ts` (7), e2e `qr.spec.ts` (desktop, PDF through Gotenberg) and `qr.mobile.spec.ts` (phone scan, login, replaced sticker, axe).
+  - Open for Max: sticker size (24, 12 or 8 per A4), the real service phone (`SERVICE_PHONE`), and qr.lift.md as the final domain before the first print.
+
+- 2026-12-12: **M1 phase 10, files and XLSX import** (branch `claude/m1-files-import`, ADR-047).
+  - `documents` module: `storeFile` (type sniffed from bytes, SHA-256, key `{module}/{yyyy}/{mm}/{uuid}`, audit) and `readStoredFile` over an `ObjectStorage` port; S3 adapter tested against RustFS (ADR-038). Migrations `0015`, `0016`, `0017`.
+  - Register import: template with five sheets (Clienti, Cladiri, Ascensoare, Contracte, Unitati), pure parse and plan engine, dry run in the worker, commit on the user's behalf in one transaction (re-planned under a lock; nothing written if the register changed or a permission is missing). Re-importing gives "unchanged"; one changed cell gives one update; files may refer to records already in the register.
+  - Screens `/register/import` and `/register/import/{id}` (summary per sheet, error rows, confirm before commit, live status with back-off). Screens: `/mnt/project-files/m1-phase10-screens/`.
+  - Safety: 10 MB, 5 000 rows a sheet, 60 columns, zip pre-check against zip bombs, 10 uploads a minute per user, `unzipper` pinned past its Zip Slip advisory, committed rows keep no cell values, stuck dry runs end as `validate_failed`.
+  - Checks: typecheck, lint (0 errors), i18n, unit and component, integration (incl. 600 elevators validated and committed in about 2.4 s), e2e `import.spec.ts` with axe. Reviews: security, database and code reviewers; every high finding fixed.
 
 - 2026-12-12: **Max's interface feedback, round 1** (branch `claude/m1-register`, PR #4).
   - Passwords: 8+ printable Latin characters with a capital, a lowercase letter and a digit, enforced in the form and a Better Auth hook; non-Latin characters dropped as typed; language switch on the auth pages (ADR-041).
@@ -122,6 +143,7 @@ Status values: `not started`, `planning`, `in progress`, `in review`, `done`, `b
 
 - 2026-12-11: **Brand colours changed** to Lift Yellow `#FFC20E`, Lift Black `#0B0B0C` and warm greys, with a branded dark theme (ADR-035, superseding the blue of ADR-031). Tokens only; checkboxes, radios, switches and links adjusted for contrast. The M0 screenshots in `docs/screens/m0/` were regenerated.
 - 2026-12-11: **Brand colours v2, strong contrast** (ADR-035 v2, plan `m0-brand-colours-v2.plan.md`, confirmed by Max with the Space Grotesk dependency): black sidebar, top bar and phone navigation in both themes; solid yellow active nav item, avatar, `primary` badge and tab bar; warm grey page with white cards; darker borders and control outlines (3.4:1); neutral `info`; brand-only chart palette with a black outline; Space Grotesk 700 headings (Inter for Russian). Screenshots regenerated.
+- 2026-12-12: **Brand colours v3, Grey & Blue** (ADR-050, Max's `docs/COLOUR-SCHEME-GREY-BLUE.md`): steel-grey chrome, concrete-grey page, one Lift Blue `#1F4FB8` for actions with white on every blue fill; industrial-grey dark theme with only the sidebar and phone navigation black; teal info, grey idle; new chart order (blue, teal, light blue, ink, grey) with card-colour separators; 2 px blue tab line; blue favicon. Token values plus two chrome tokens; no component API changes. New `tests/tokens/brand-contrast.test.ts`; axe passes on every preview screen in both themes. `docs/screens/m0/` regenerated; light and dark review shots in project files `brand-v3-grey-blue/`.
 - 2026-12-11: **Max approved the M0 screens** (v2 brand colours) in writing; PR #1 merged into `claude/project-thread-uvz78f`. M0 is done.
 - 2026-12-11: **No 2FA in the first version** (Max; ADR-036): M1 ships email and password login only; TOTP returns before hosting. The MVP is tested first on Max's Windows PC; the UI preview runs there now through the `preview` Compose profile ([LOCAL-DEMO.md](LOCAL-DEMO.md)).
 - 2026-12-11: **Max answered the open questions** (ADR-037): email or phone login, Excel + Word source data, QR domain `qr.lift.md`, e-Factura via API with a settings form, one invoice per client per month and one statement per elevator, fixed fee unless servicing records a stationary period, salaries in the platform, 1C later, MSign possible, no data-residency constraint, maintained by Claude and a developer. Open: OQ-03, 04, 08, 13, 15, 16, 22, 23.
@@ -139,10 +161,8 @@ Status values: `not started`, `planning`, `in progress`, `in review`, `done`, `b
 
 ## Next tasks
 
-1. M1 phase 10 (files and XLSX import) with a template and test fixtures; Max's real Excel comes after M8 and doesn't block. The company directory waits until after Phase 5 ([plan](../.claude/plans/m1-company-directory.plan.md)).
-1. Max tries the second demo (register screens, LOCAL-DEMO.md "From M1: the real app"); then M1 phase 10 (files and XLSX import) with Max’s Excel list.
+1. Max: sign off M1 and allow the merge of `claude/project-thread-uvz78f` into `main`; pick the sticker size; send the real service phone. Then the M2 plan (billing and field records) for Max's quick look. Max's real register Excel comes after M8 and goes through the phase 10 import (Max, 2026-12-12).
 2. The final logo replaces the text logo when Max sends it (ADR-031).
-3. Max shares the Excel client and elevator list before M1 phase 10.
 4. Ask the accountant to check the statement of works mockup's fields (OQ-22) and the VAT basis (OQ-03; the exemption wording is settled, ADR-037).
 5. Ask FinComBank for sample statement exports in every format they offer (M3).
 6. Collect the existing register data for the import template (OQ-07).
@@ -153,7 +173,7 @@ The per-milestone list is in [ROADMAP.md, blocking questions](ROADMAP.md#blockin
 
 | Question | Needed before | Waiting on |
 |---|---|---|
-| Max's Excel client and elevator list (OQ-07 answered, sample pending) | M1 phase 10 real-data check | Max |
+| Max's Excel client and elevator list (OQ-07 answered) | real-data check of the import, after M8 (Max, 2026-12-12: not blocking) | Max |
 | OQ-13 production object storage | Phase 5 (local uses RustFS, ADR-038) | developer |
 
 ## Known issues
@@ -170,13 +190,16 @@ M0 tech debt (from the reviews and the verification run; none blocks M0):
 - Column visibility does nothing when `localStorage` is unavailable; add an in-memory fallback.
 - `formatNumber` can print "−0" for tiny negatives (not used for money); `DateText` relative labels can differ by a minute between server and client; the `/` search shortcut does not check for an open dialog; the search hint says "Ctrl K" on macOS too.
 - Docker base images are pinned by tag, not digest.
-- The brand chart palette (v2) passes colour-blind separation and the normal-vision floor in both themes; it fails the validator's lightness-band and chroma checks by design (achromatic brand series), with the black outline, legends with values and table views as relief (DESIGN-SYSTEM 2.1).
-- Open for Max (ADR-035 defaults in use): dark `warning` `#FBBF24` is close to Lift Yellow (v2 makes the `primary` badge solid, so the two badges no longer look alike); default theme stays `light`.
+- The Grey & Blue chart palette (ADR-050) passes colour-blind separation and the normal-vision floor in both themes; ink, white and grey fail the validator's lightness and chroma checks by design, with legends with values and table views as relief (DESIGN-SYSTEM 2.1).
+- Default theme stays `light` (ADR-035 default, unchanged by ADR-050). The dark `warning` question is gone with the yellow brand (ADR-050).
 
 - PRD success-metric targets are still TBD (OQ-23).
 - The 80% coverage gates for `src/platform/` and module services were added in this doc set and need Max's agreement.
 - The architecture pushes e-Factura drafts over SOAP, while the PRD says statements are prepared for entry in fisc.md; Max to confirm (OQ-01).
-- ExcelJS has had no release since Dec 2024; it sits behind a `SpreadsheetReader` interface.
+- ExcelJS has had no release since Dec 2024; it sits behind `platform/spreadsheet`. Its streaming reader can't open ExcelJS-written files, so imports load the workbook in memory (ADR-047).
+- Phase 5 go-live items from the M1 security pass: the reverse proxy overwrites `X-Forwarded-For` (rate-limit keys); `APP_URL` required and the `.env.example` S3 key refused when `NODE_ENV=production`; `db:seed` and `tsx` are not in the production image.
+- `pg` warns "client.query() when the client is already executing a query" during an import commit (parallel reads on one transaction in `import-existing.ts`); harmless today, must be serialised before pg 9.
+- Import tech debt (phase 10 reviews): no retention sweep yet for uncommitted import rows and original files; any `register.import` holder can read any batch; the server-action body limit is 11 MB for every action; no reaper for a batch left in `committing` if pg-boss drops the job (the screen stops polling after five minutes and says so); deadlocks in a commit are retried only by pg-boss's job retry.
 
 ## Delete-zone
 

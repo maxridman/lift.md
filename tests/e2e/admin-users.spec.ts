@@ -96,3 +96,43 @@ test("an admin can't change their own role", async ({ page }) => {
       }),
   ).toBeVisible();
 });
+
+test("a revoke beats the role default, and deactivating signs the user out at once", async ({
+  page,
+  browser,
+}) => {
+  // The accountant is signed in on another device.
+  const other = await browser.newContext();
+  const theirs = await other.newPage();
+  await signIn(theirs, accountantEmail);
+  await expect(theirs.getByTestId("signed-in-role")).toHaveAttribute("data-role", "accounting");
+
+  await signIn(page, adminEmail);
+  await page.goto("/en/admin/users");
+  await page
+    .getByRole("link", { name: `Ana ${stamp}` })
+    .first()
+    .click();
+
+  // Revoke a permission the Accounting role gives by default: the revoke wins.
+  const approve = page.locator('tr[data-permission="billing.statement.approve"]');
+  await expect(approve).toHaveAttribute("data-effective", "true");
+  await page.getByRole("button", { name: "Revoke: Approve statements" }).click();
+  const revoke = page.getByRole("dialog", { name: /Revoke “Approve statements”/ });
+  await revoke.getByLabel("Reason").fill("Approvals stay with the chief accountant");
+  await revoke.getByRole("button", { name: "Revoke" }).click();
+  await expect(approve.getByText("Revoked")).toBeVisible();
+  await expect(approve).not.toHaveAttribute("data-effective");
+
+  // Deactivate with a reason: their open session ends on the next request.
+  await page.getByRole("button", { name: "Deactivate" }).click();
+  const dialog = page.getByRole("dialog", { name: `Deactivate Ana ${stamp}?` });
+  await dialog.getByRole("textbox", { name: /Reason/ }).fill("Left the company");
+  await dialog.getByRole("button", { name: "Deactivate" }).click();
+  await expect(page.getByText("User deactivated")).toBeVisible();
+  await expect(page.locator('[data-status="deactivated"]').first()).toBeVisible();
+
+  await theirs.reload();
+  await expect(theirs).toHaveURL(/\/login/);
+  await other.close();
+});

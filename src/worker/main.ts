@@ -7,7 +7,12 @@
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 
-import { mailerFromEnv, registerSourceFromEnv, secretBoxFromEnv } from "@/composition";
+import {
+  mailerFromEnv,
+  registerSourceFromEnv,
+  secretBoxFromEnv,
+  storageFromEnv,
+} from "@/composition";
 import { expireStaleDeliveries } from "@/modules/notifications";
 import { poolConfig } from "@/platform/db";
 import { parseServerEnv } from "@/platform/env";
@@ -17,6 +22,7 @@ import { relayOutbox } from "@/platform/outbox";
 
 import { COMPANYDIR_SYNC, companydirSyncHandler } from "./handlers/companydir";
 import { deliverHandler } from "./handlers/notifications";
+import { commitImportHandler, validateImportHandler } from "./handlers/register-import";
 import { QUEUES } from "./queues";
 import { subscribersOf } from "./subscriptions";
 
@@ -42,6 +48,19 @@ async function main(): Promise<void> {
     log.info({ jobId: job.id, outcome }, "delivery handled");
   });
 
+  const storage = storageFromEnv(env);
+  const validateLimit = QUEUES.find((q) => q.name === "register.import.validate")!.retryLimit;
+  const validateImport = validateImportHandler(db, storage, validateLimit);
+  await boss.work("register.import.validate", async ([job]) => {
+    if (!job) return;
+    log.info({ jobId: job.id, outcome: await validateImport(job) }, "import validated");
+  });
+  const commitLimit = QUEUES.find((q) => q.name === "register.import.commit")!.retryLimit;
+  const commitImport = commitImportHandler(db, commitLimit);
+  await boss.work("register.import.commit", async ([job]) => {
+    if (!job) return;
+    log.info({ jobId: job.id, outcome: await commitImport(job) }, "import commit handled");
+  });
   const syncCompanies = companydirSyncHandler(db, registerSourceFromEnv(env));
   await boss.work(COMPANYDIR_SYNC, async ([job]) => {
     if (!job) return;
@@ -82,6 +101,7 @@ async function main(): Promise<void> {
     await relayLoop;
     await boss.stop({ graceful: true, timeout: 20_000 });
     mailer.close();
+    storage.close();
     await pool.end();
     process.exit(0);
   };

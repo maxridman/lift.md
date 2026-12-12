@@ -41,3 +41,7 @@ export function createRateLimiter(options: {
 export const sessionLimiter = createRateLimiter({ perMinute: 120 });
 /** The global search box: 30 searches a minute per user (it runs two ILIKE scans). */
 export const searchLimiter = createRateLimiter({ perMinute: 30 });
+/** Import uploads: 10 files a minute per user (each is parsed in memory by the worker). */
+export const uploadLimiter = createRateLimiter({ perMinute: 10 });
+/** The `qr` class: 30 sticker scans a minute per client IP (`/e/*`, before any session check). */
+export const qrLimiter = createRateLimiter({ perMinute: 30 });

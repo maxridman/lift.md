@@ -5,7 +5,13 @@ import { join } from "node:path";
 import ExcelJS from "exceljs";
 import { afterAll, describe, expect, it } from "vitest";
 
-import { plainCell, SpreadsheetLimitError, streamWorkbook } from "./stream";
+import {
+  plainCell,
+  readWorkbook,
+  SpreadsheetLimitError,
+  streamWorkbook,
+  writeWorkbook,
+} from "./stream";
 
 const dir = mkdtempSync(join(tmpdir(), "sheet-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
@@ -71,5 +77,34 @@ describe("plainCell", () => {
     expect(plainCell({ error: "#N/A" })).toBeNull();
     expect(plainCell({ formula: "A1", result: { error: "#REF!" } })).toBeNull();
     expect(plainCell(Symbol.iterator)).toBeNull();
+  });
+});
+
+describe("writeWorkbook and readWorkbook", () => {
+  it("round-trips sheets, headers and rows, and enforces the row limit", async () => {
+    const bytes = await writeWorkbook([
+      { name: "Clienti", header: ["external_ref", "legal_name"], rows: [["C-1", "Dacia"]] },
+      { name: "Cladiri", header: ["external_ref"] },
+    ]);
+    const seen: { name: string; rows: unknown[][] }[] = [];
+    for await (const sheet of readWorkbook(bytes, { maxRows: 10, maxColumns: 10 })) {
+      const rows: unknown[][] = [];
+      for await (const row of sheet.rows) rows.push(row.cells);
+      seen.push({ name: sheet.name, rows });
+    }
+    expect(seen).toEqual([
+      {
+        name: "Clienti",
+        rows: [
+          ["external_ref", "legal_name"],
+          ["C-1", "Dacia"],
+        ],
+      },
+      { name: "Cladiri", rows: [["external_ref"]] },
+    ]);
+    const tooMany = async () => {
+      for await (const sheet of readWorkbook(bytes, { maxRows: 1, maxColumns: 10 })) void sheet;
+    };
+    await expect(tooMany()).rejects.toBeInstanceOf(SpreadsheetLimitError);
   });
 });

@@ -87,7 +87,7 @@ function ShellFrame({
         onMobileOpenChange={setMobileOpen}
       />
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="dark sticky top-0 z-30 flex h-topbar shrink-0 items-center gap-3 border-b border-border bg-bg px-page-x xl:px-page-x-desktop">
+        <header className="dark sticky top-0 z-30 flex h-topbar shrink-0 items-center gap-3 border-b border-border bg-chrome-topbar px-page-x xl:px-page-x-desktop">
           <IconButton
             label={t("openMenu")}
             className="xl:hidden"

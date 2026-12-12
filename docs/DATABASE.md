@@ -4,7 +4,7 @@
 
 ## 1. Conventions
 
-- PostgreSQL 17, one schema per module, extensions: `btree_gist`, `citext`, `pg_trgm`, `pgcrypto`. M1 schemas (migration `0001`): `identity`, `register`, `servicing`, `documents`, `notifications`, `audit`, `platform`, plus `companydir` (migration `0015`, [ADR-046](DECISIONS.md#adr-046)); each is declared with `pgSchema()` in its module's `db/schema.ts` (`platform` in `src/platform/db/schema.ts`).
+- PostgreSQL 17, one schema per module, extensions: `btree_gist`, `citext`, `pg_trgm`, `pgcrypto`. M1 schemas (migration `0001`): `identity`, `register`, `servicing`, `documents`, `notifications`, `audit`, `platform`, plus `companydir` (migration `0021`, [ADR-046](DECISIONS.md#adr-046)); each is declared with `pgSchema()` in its module's `db/schema.ts` (`platform` in `src/platform/db/schema.ts`).
 - Primary keys: `uuid` v7 generated in the application (time-ordered, index friendly). Better Auth is configured to generate uuid ids so `user.id` is `uuid` too.
 - **Money: `bigint` bani** (1 MDL = 100 bani), column suffix `_bani`, `CHECK` constraints for sign. No floats anywhere. TypeScript reads and writes money columns as `bigint` (Drizzle `bigint({ mode: 'bigint' })`) everywhere in the domain; a value becomes a JSON `number` only at the HTTP/action edge, through `platform/money` with a `Number.isSafeInteger` guard ([ADR-021](DECISIONS.md#adr-021)). Aggregates (`sum()`) are cast to `bigint` in SQL.
 - **Quantities**: `numeric(12,3)`. **Rates**: integer basis points (`rate_bp`, 2000 = 20%).
@@ -172,6 +172,8 @@ CREATE TABLE register.elevator_qr_tag (
 );
 CREATE UNIQUE INDEX elevator_qr_tag_active_uq ON register.elevator_qr_tag (elevator_id)
   WHERE revoked_at IS NULL;                          -- one live sticker per elevator
+-- Built in M1 phase 11 (migration 0018_qr_stickers.sql): plus revoked_reason 1 to 500 characters and
+-- plain indexes on elevator_id, issued_by and revoked_by. A tag is issued with every new elevator.
 
 CREATE TYPE register.idle_fee_policy AS ENUM
   ('pro_rata_calendar_days','fixed_per_idle_day','waive_if_idle_at_least','no_adjustment');
@@ -339,6 +341,8 @@ CREATE TABLE servicing.qr_scan (
 CREATE INDEX qr_scan_elevator_idx ON servicing.qr_scan (elevator_id, scanned_at DESC);
 CREATE INDEX qr_scan_tag_idx ON servicing.qr_scan (qr_tag_id);
 -- elevator_id is copied from the tag by the service (denormalized for the history query).
+-- Built in M1 phase 11 (0018) without the geo column (location is off, ADR-018; it returns with an
+-- opt-in), plus qr_scan_user_idx; lift_app has no UPDATE on it (append-only).
 ```
 
 The elevator history shown after a scan is a read model, not a table: `servicing.getElevatorHistory` merges service log entries, idle periods, spare-part charges and (with `billing.read`) the statement lines for that elevator, ordered by date, with keyset paging.
@@ -639,6 +643,8 @@ CREATE INDEX audit_time_idx   ON audit.audit_log (occurred_at DESC);
 -- diff stores changed field names only, so erasing personal data never touches the audit log.
 -- Not partitioned (about 20k rows per month).
 
+-- Built in M1 phase 10 (migration 0015_documents_files.sql); owner_module is
+-- CHECKed as ^[a-z]{2,32}$ and original_name as 1 to 255 characters.
 CREATE TABLE documents.file (
   id               uuid PRIMARY KEY,
   bucket           text NOT NULL,
@@ -659,6 +665,7 @@ CREATE TABLE documents.file (
 );
 -- Downloadable only when upload_status = 'verified' AND scan_status IN ('clean','skipped').
 CREATE INDEX file_pending_idx ON documents.file (created_at) WHERE upload_status = 'pending';
+CREATE INDEX file_uploaded_by_idx ON documents.file (uploaded_by);   -- 0017
 
 CREATE TABLE documents.file_link (                 -- generic owner link for files without a module-specific link table
   file_id      uuid NOT NULL REFERENCES documents.file(id),
@@ -669,6 +676,7 @@ CREATE TABLE documents.file_link (                 -- generic owner link for fil
   PRIMARY KEY (file_id, entity_type, entity_id)
 );
 CREATE INDEX file_link_entity_idx ON documents.file_link (entity_type, entity_id);
+CREATE INDEX file_link_created_by_idx ON documents.file_link (created_by);   -- 0017
 
 CREATE TABLE documents.document_template (         -- HTML templates rendered by Gotenberg
   code         text NOT NULL,                       -- 'qr_label_sheet' (M1), 'statement_of_works' (M2)
@@ -776,23 +784,30 @@ The secret is wiped when the email is sent, on the last failed attempt, and by t
 
 ### Register import (M1)
 
+Built in M1 phase 10 (migrations `0016_register_import.sql`, `0017_import_indexes_checks.sql`). `kind` is only `register_full` for now: one workbook with every sheet. Every batch is a dry run first; the commit is a separate step on the same batch, so there is no `dry_run` column. `import_row` is the only register table the app may delete from, because a batch that is validated again replaces its rows.
+
 ```sql
 CREATE TABLE register.import_batch (
   id            uuid PRIMARY KEY,
   file_id       uuid NOT NULL,                      -- FK documents.file
-  kind          text NOT NULL CHECK (kind IN ('register_full','clients','buildings','elevators','contracts','fees')),
-  dry_run       boolean NOT NULL,
-  status        text NOT NULL DEFAULT 'queued' CHECK (status IN ('queued','parsing','validated','committed','failed')),
-  row_count     int, ok_count int, error_count int,
+  kind          text NOT NULL DEFAULT 'register_full' CHECK (kind IN ('register_full')),
+  status        text NOT NULL DEFAULT 'queued' CHECK (status IN ('queued','parsing','validated','committing','committed','failed')),
+  row_count     int, ok_count int, error_count int,  -- CHECK all >= 0 when set
+  summary       jsonb NOT NULL DEFAULT '{}',         -- counts per sheet and outcome
+  failure_code  text,                                -- why a batch failed or a commit was refused (file_unreadable, validate_failed, changed_since_validation, ...)
   created_at timestamptz NOT NULL DEFAULT now(), created_by uuid NOT NULL,
-  finished_at   timestamptz
+  finished_at   timestamptz,
+  committed_at  timestamptz, committed_by uuid,      -- FK identity."user"; committed_by is set when the commit is asked for
+  CHECK (status <> 'committed' OR (committed_at IS NOT NULL AND committed_by IS NOT NULL))
 );
+CREATE INDEX import_batch_created_idx ON register.import_batch (created_at);
+-- Plus plain indexes on file_id, created_by and committed_by (FK columns).
 
 CREATE TABLE register.import_row (
   batch_id      uuid NOT NULL REFERENCES register.import_batch(id),
   sheet         text NOT NULL,
   row_no        int  NOT NULL CHECK (row_no >= 1),
-  raw           jsonb NOT NULL,
+  raw           jsonb NOT NULL,                      -- cell values; emptied to '{}' when the batch commits
   external_ref  text,
   outcome       text NOT NULL CHECK (outcome IN ('create','update','unchanged','error','warning')),
   errors        jsonb NOT NULL DEFAULT '[]'::jsonb,  -- [{field, code}]
@@ -803,9 +818,11 @@ CREATE TABLE register.import_row (
 CREATE INDEX import_row_errors_idx ON register.import_row (batch_id) WHERE outcome = 'error';
 ```
 
+Retention: a committed batch keeps only outcomes and entity ids. Rows of batches that are never committed, and the original file, are kept for now; a retention sweep is listed as tech debt in [PROGRESS.md](PROGRESS.md).
+
 ### Company directory (M1 phase 9b)
 
-Schema `companydir`, migration `0015_companydir_core.sql`, [ADR-046](DECISIONS.md#adr-046). A read-only copy of the ASP state register, replaced by each weekly file. Written only by the import job; nothing is hard-deleted except activity rows and the lookup sheets, which are replaced.
+Schema `companydir`, migration `0021_companydir_core.sql` (renumbered from 0015 when M1 and M2 took 0015 to 0020), [ADR-046](DECISIONS.md#adr-046). A read-only copy of the ASP state register, replaced by each weekly file. Written only by the import job; nothing is hard-deleted except activity rows and the lookup sheets, which are replaced.
 
 | Table | Key columns and rules |
 |---|---|
