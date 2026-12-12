@@ -1,0 +1,2 @@
+DROP INDEX "bank"."bank_import_sha_idx";--> statement-breakpoint
+CREATE UNIQUE INDEX "bank_import_sha_live_uq" ON "bank"."bank_import" USING btree ("file_sha256") WHERE "bank"."bank_import"."status" <> 'failed';

@@ -116,7 +116,10 @@ export const bankImport = bankSchema.table(
       sql`${t.statementFrom} IS NULL OR ${t.statementTo} IS NULL OR ${t.statementFrom} <= ${t.statementTo}`,
     ),
     index("bank_import_created_idx").on(t.createdAt.desc()),
-    index("bank_import_sha_idx").on(t.fileSha256),
+    // The same bytes are imported once (a failed import may be uploaded again), M3 phase 4.
+    uniqueIndex("bank_import_sha_live_uq")
+      .on(t.fileSha256)
+      .where(sql`${t.status} <> 'failed'`),
     index("bank_import_account_idx").on(t.bankAccountId),
     index("bank_import_file_idx").on(t.fileId),
   ],

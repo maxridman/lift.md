@@ -34,7 +34,7 @@ Nothing in this list is rebuilt.
 2. **Transaction shape (phase 1):** `NormalizedBankTransaction` gains document number ("Док. №"), booked timestamp ("Проведено") and counterparty BIC. The document number is needed for de-duplication.
 3. **Dedup key (phase 1):** DATABASE 8's sha256(account, date, amount, counterparty IBAN, purpose) collapses two identical payments on one day. New key adds direction and document number (or an occurrence ordinal when a format has none).
 4. **Payment bridge (phase 6):** ARCHITECTURE 7.2 says auto-match goes "via `billing.recordPayment`", which takes neither `source` nor `bank_transaction_id`. A new billing export, `recordBankPayment`, is added.
-5. **Re-matching after a void (phase 6):** `billing.payment.bank_transaction_id` is `UNIQUE`, so a voided wrong match blocks the bank line for ever. Migration `0031` makes it a partial unique index `WHERE voided_at IS NULL` (ADR-057 amends ADR-055).
+5. **Re-matching after a void (phase 6):** `billing.payment.bank_transaction_id` is `UNIQUE`, so a voided wrong match blocks the bank line for ever. Migration `0032` makes it a partial unique index `WHERE voided_at IS NULL` (ADR-057 amends ADR-055).
 6. **Lock order (phase 6, docs only):** DATABASE section 5 says "statement, then payment"; ADR-055 and the code lock payment first. The DATABASE text is corrected.
 7. **Reference to match (phase 3):** clients quote the **e-Factura number** (for example `EBO1234567`), not `SW-YYYY-NNNNN`. Both are matched; an e-Factura number is compared with its invoice's outstanding amount.
 8. **Text files (only when a 1C/MT940 parser lands):** `documents.AllowedType` has no text type yet.
@@ -43,7 +43,7 @@ Nothing in this list is rebuilt.
 
 None new. The FinComBank XML export is read with `fast-xml-parser` (approved in M2). The `unpdf` proposal is withdrawn (ADR-057).
 
-## Data model (migration `0030_bank_foundation`; billing change in `0031`)
+## Data model (migration `0030_bank_foundation`; billing change in `0032`; `0031` is the bank import partial unique index (phase 4))
 
 Schema `bank`, touched only by `src/modules/bank/db/`.
 
@@ -57,7 +57,7 @@ Schema `bank`, touched only by `src/modules/bank/db/`.
 | `expense_category` | id, code UNIQUE, name ro/ru/en, applies_to `debit \| credit \| both`, archived_at | Seeded: bank fees, salaries, taxes and contributions, suppliers and materials, rent and utilities, transport and fuel, own-account transfer, loans, refunds, other expense, other income. |
 | `expense_rule` | id, category_id, counterparty_iban, counterparty_idno, purpose_contains (plain text), created by/at, archived_at | At least one matcher set. |
 
-`0031_billing_bank_payment` (billing's own `db/`): replace `UNIQUE (bank_transaction_id)` with `payment_bank_tx_active ... WHERE voided_at IS NULL`.
+`0032_billing_bank_payment` (billing's own `db/`): replace `UNIQUE (bank_transaction_id)` with `payment_bank_tx_active ... WHERE voided_at IS NULL`.
 
 ## Permissions
 
@@ -100,7 +100,7 @@ Each phase is test-first, ends green on lint, types, i18n and its tests, audits 
 | 3 | **Matching engine (pure).** References (e-Factura `EBO…`, `SW-YYYY-NNNNN`, "Nr. X", "f/n", contract numbers, IDNOs). Rules: **R1 auto** (one reference, one client, exact outstanding, payer not a different known client); **R2 suggest** (reference, amount differs); **R3 suggest** (payer IBAN/IDNO identifies the client; exact statement, invoice or oldest-first prefix, else credit); **R4 none**. Debit rules IBAN > IDNO > purpose text. | Rule tables from anonymized lines; properties (auto never with two clients or 1 ban off; never over-allocates); engine ≥ 90 % lines. | Mirrors `billing/engine`. |
 | 4 | **Import pipeline.** `startBankImport` (server action), `bank.ingest-file`, commit on the user's behalf under an advisory lock per account. `/bank/imports` and `/bank/imports/[id]`. | Same file twice adds nothing; overlapping statements add only new lines; foreign account and unbalanced file refused; lost permission writes nothing; e2e in `ru`. | Fake extractor. **Acceptance 1.** |
 | 5 | **Dropped.** No PDF text extraction: the XML export replaces it (ADR-057). | | |
-| 6 | **Matching service and billing bridge.** Register client lookup by IBAN/IDNO; billing `findOpenByReferences`, `listOpenStatementsForClients`, `recordBankPayment` (idempotent per bank line) and `0031`; bank `runMatching`, `confirmSuggestion`, `matchManually`, `rejectSuggestion`, `reverseMatch` (voids the payment), `assignCategory`. Lock order bank line → payment → statements. | Confirm twice or retry gives one payment; void then re-match works; concurrent confirm gives `already_matched`; no statement gives credit; audit rows in both modules in one transaction; receivables show the payment. | **Acceptance 2 and 3.** |
+| 6 | **Matching service and billing bridge.** Register client lookup by IBAN/IDNO; billing `findOpenByReferences`, `listOpenStatementsForClients`, `recordBankPayment` (idempotent per bank line) and `0032`; bank `runMatching`, `confirmSuggestion`, `matchManually`, `rejectSuggestion`, `reverseMatch` (voids the payment), `assignCategory`. Lock order bank line → payment → statements. | Confirm twice or retry gives one payment; void then re-match works; concurrent confirm gives `already_matched`; no statement gives credit; audit rows in both modules in one transaction; receivables show the payment. | **Acceptance 2 and 3.** |
 | 7 | **Queue and categories UI.** `/bank/transactions` (tabs To review, Unmatched, Matched, Debits), detail drawer with one-click confirm, match by hand, remember IBAN, category with "remember for this counterparty", reverse with reason, history; `/bank/settings/categories`. | e2e in `ru` and `ro`; hidden buttons still refused server-side; axe light and dark; i18n check. | **Demo checkpoint** (needs phase 5). |
 | 8 | **Hardening and demo data.** Seed: fake own account, synthetic statements matching seeded statements, expense rules. Coverage gate 90 % for `bank/engine` and the parser. Full reviews; docs; PROGRESS. | CI green; demo on crm.lift.md with synthetic files only. | No real bank file reaches Railway. |
 | 9 | **Optional: Salt Edge / Berlin Group sandbox adapter.** | Fake feed: paging, 429, expired consent, dedup by `external_id`. | Only if Max asks. |
@@ -113,7 +113,7 @@ Upload the synthetic statement and read the reconciliation; commit. The exact `E
 
 ## Docs that move with the code
 
-1: DATABASE (bank section), SECURITY (`bank.*`), ARCHITECTURE 4.2 and 7.2, ADR-057. 2–3: TESTING (fixtures, anonymization, 90 % gate), ARCHITECTURE 7.2 rules. 4: API problem codes, FRONTEND routes, ARCHITECTURE jobs. 5: ARCHITECTURE stack, DEPLOYMENT, ADR-058, SECURITY (PDF limits). 6: DATABASE 5 (`0031`, lock order), ARCHITECTURE exports and events. 7: UI-COMPONENTS if a new composite is needed. 8: TESTING journeys, PROGRESS, ROADMAP, LOCAL-DEMO.
+1: DATABASE (bank section), SECURITY (`bank.*`), ARCHITECTURE 4.2 and 7.2, ADR-057. 2–3: TESTING (fixtures, anonymization, 90 % gate), ARCHITECTURE 7.2 rules. 4: API problem codes, FRONTEND routes, ARCHITECTURE jobs. 5: ARCHITECTURE stack, DEPLOYMENT, ADR-058, SECURITY (PDF limits). 6: DATABASE 5 (`0032`, lock order), ARCHITECTURE exports and events. 7: UI-COMPONENTS if a new composite is needed. 8: TESTING journeys, PROGRESS, ROADMAP, LOCAL-DEMO.
 
 ## Verification per acceptance criterion
 

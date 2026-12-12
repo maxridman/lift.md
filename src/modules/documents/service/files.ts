@@ -26,8 +26,10 @@ const MIME: Record<AllowedType, string> = {
   pdf: "application/pdf",
   jpg: "image/jpeg",
   png: "image/png",
+  // Bank statement exports (M3); the bytes must start with an XML declaration.
+  xml: "application/xml",
 };
-export type AllowedType = "xlsx" | "pdf" | "jpg" | "png";
+export type AllowedType = "xlsx" | "pdf" | "jpg" | "png" | "xml";
 
 const ownerModule = z.string().regex(/^[a-z]{2,32}$/);
 

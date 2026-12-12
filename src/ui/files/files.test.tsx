@@ -258,3 +258,39 @@ describe("FileList and MediaGallery", () => {
     expect(formatBytes(150 * 1024 * 1024)).toBe("150 MB");
   });
 });
+
+describe("FilePicker", () => {
+  it("labels the input, shows the chosen name and the caller's error", async () => {
+    const { FilePicker } = await import("./file-picker");
+    const onPick = vi.fn();
+    const { rerender } = renderWithIntl(
+      <FilePicker
+        label="Statement"
+        accept=".xml"
+        file={null}
+        onPick={onPick}
+        chooseLabel="Choose"
+        noFileLabel="No file"
+      />,
+    );
+    const input = screen.getByLabelText(/Statement/);
+    expect(input).toHaveAttribute("accept", ".xml");
+    expect(screen.getByText("No file")).toBeInTheDocument();
+    const file = new File(["<x/>"], "week.xml", { type: "application/xml" });
+    await userEvent.upload(input, file);
+    expect(onPick).toHaveBeenCalledWith(file);
+    rerender(
+      <FilePicker
+        label="Statement"
+        accept=".xml"
+        file={file}
+        onPick={onPick}
+        error="Too large"
+        chooseLabel="Choose"
+        noFileLabel="No file"
+      />,
+    );
+    expect(screen.getByText("week.xml")).toBeInTheDocument();
+    expect(screen.getByText("Too large")).toBeInTheDocument();
+  });
+});

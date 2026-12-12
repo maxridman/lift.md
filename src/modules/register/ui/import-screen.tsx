@@ -10,11 +10,10 @@ import {
   Button,
   buttonVariants,
   Card,
-  cn,
   DataTable,
   type DataTableColumn,
   DateText,
-  Field,
+  FilePicker,
   PageHeader,
   StatusBadge,
   type StatusOf,
@@ -140,34 +139,17 @@ export function ImportScreen({
               void upload();
             }}
           >
-            <Field label={t("fileLabel")} error={fileError ?? undefined} required>
-              {(control) => (
-                <div className="flex flex-wrap items-center gap-3">
-                  <input
-                    {...control}
-                    type="file"
-                    className="peer sr-only"
-                    accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-                    onChange={(e) => pick(e.currentTarget.files?.[0] ?? null)}
-                    disabled={busy}
-                  />
-                  <label
-                    htmlFor={control.id}
-                    aria-hidden="true"
-                    className={cn(
-                      buttonVariants({ variant: "secondary" }),
-                      "cursor-pointer peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary peer-disabled:opacity-50",
-                    )}
-                  >
-                    <FileSpreadsheet aria-hidden="true" />
-                    {t("chooseFile")}
-                  </label>
-                  <span aria-live="polite" className="min-w-0 truncate text-body text-text-muted">
-                    {file ? file.name : t("noFile")}
-                  </span>
-                </div>
-              )}
-            </Field>
+            <FilePicker
+              label={t("fileLabel")}
+              accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+              file={file}
+              onPick={pick}
+              error={fileError}
+              disabled={busy}
+              chooseLabel={t("chooseFile")}
+              noFileLabel={t("noFile")}
+              icon={<FileSpreadsheet aria-hidden="true" />}
+            />
             <div>
               <Button
                 type="submit"

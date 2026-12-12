@@ -25,20 +25,48 @@ function box() {
   return createSecretBox(parseMasterKeys(process.env.CREDENTIALS_MASTER_KEY!));
 }
 
+/**
+ * The link of the newest email to `email` as it arrived in Mailpit. When a
+ * worker runs (CI), it may send the email and clear the sealed secret before
+ * the spec reads it; the mailbox still has it.
+ */
+async function linkFromMailpit(email: string): Promise<string> {
+  const mailpit = process.env.MAILPIT_URL;
+  if (!mailpit)
+    throw new Error(`the email to ${email} was already sent and MAILPIT_URL is not set`);
+  for (let attempt = 0; attempt < 20; attempt++) {
+    const search = await fetch(
+      `${mailpit}/api/v1/search?query=${encodeURIComponent(`to:${email}`)}`,
+    );
+    const found = (await search.json()) as { messages: { ID: string }[] };
+    const id = found.messages[0]?.ID;
+    if (id) {
+      const message = (await (await fetch(`${mailpit}/api/v1/message/${id}`)).json()) as {
+        Text: string;
+      };
+      const link = /https?:\/\/\S+/.exec(message.Text)?.[0];
+      if (link) return link;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+  throw new Error(`no email to ${email} in Mailpit`);
+}
+
 /** The path of the newest set-password or reset link emailed to `email`. */
 export async function linkFor(email: string): Promise<string> {
-  return withDb(async (db) => {
+  const sealed = await withDb(async (db) => {
     const { rows } = await db.execute<{
       id: string;
-      secret_ciphertext: Buffer;
-      secret_nonce: Buffer;
-      secret_key_version: number;
+      secret_ciphertext: Buffer | null;
+      secret_nonce: Buffer | null;
+      secret_key_version: number | null;
     }>(sql`SELECT id, secret_ciphertext, secret_nonce, secret_key_version
              FROM notifications.delivery WHERE recipient = ${email}
             ORDER BY created_at DESC, id DESC LIMIT 1`);
     const row = rows[0];
     if (!row) throw new Error(`no email queued for ${email}`);
-    const { link } = JSON.parse(
+    if (row.secret_key_version === null || !row.secret_ciphertext || !row.secret_nonce) return null;
+    return JSON.parse(
       box().open(
         {
           ciphertext: row.secret_ciphertext,
@@ -48,9 +76,9 @@ export async function linkFor(email: string): Promise<string> {
         `delivery:${row.id}`,
       ),
     ) as { link: string };
-    const url = new URL(link);
-    return url.pathname + url.search;
   });
+  const url = new URL(sealed?.link ?? (await linkFromMailpit(email)));
+  return url.pathname + url.search;
 }
 
 /**

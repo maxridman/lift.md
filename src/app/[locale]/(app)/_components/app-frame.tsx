@@ -5,6 +5,7 @@ import {
   Building,
   Building2,
   CalendarRange,
+  FileText,
   FileUp,
   HandCoins,
   KeyRound,
@@ -153,6 +154,13 @@ export function AppFrame({
         id: "bank",
         label: t("groupBank"),
         items: [
+          {
+            id: "bank-imports",
+            label: t("bankImports"),
+            href: "/bank/imports",
+            icon: FileText,
+            permission: "bank.read",
+          },
           {
             id: "bank-accounts",
             label: t("bankAccounts"),

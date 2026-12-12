@@ -13,8 +13,10 @@ import {
   pdfRendererFromEnv,
   periodLock,
   secretBoxFromEnv,
+  statementParsers,
   storageFromEnv,
 } from "@/composition";
+import { failStaleBankImports } from "@/modules/bank";
 import { type PdfRenderer, sweepStaleUploads } from "@/modules/documents";
 import { expireStaleDeliveries } from "@/modules/notifications";
 import { chisinauHour, todayInChisinau } from "@/platform/dates";
@@ -23,6 +25,8 @@ import { parseServerEnv } from "@/platform/env";
 import { createJobs } from "@/platform/jobs";
 import { createLogger } from "@/platform/logger";
 import { relayOutbox } from "@/platform/outbox";
+import { systemActor } from "@/platform/actor";
+import { newId } from "@/platform/ids";
 
 import {
   efacturaRunner,
@@ -31,6 +35,7 @@ import {
   refreshInputsHandler,
   renderPdfHandler,
 } from "./handlers/billing";
+import { commitBankImportHandler, ingestBankFileHandler } from "./handlers/bank";
 import { verifyUploadHandler } from "./handlers/documents";
 import { alertAdmins, deliverHandler } from "./handlers/notifications";
 import { commitImportHandler, validateImportHandler } from "./handlers/register-import";
@@ -72,6 +77,19 @@ async function main(): Promise<void> {
   await boss.work("register.import.commit", async ([job]) => {
     if (!job) return;
     log.info({ jobId: job.id, outcome: await commitImport(job) }, "import commit handled");
+  });
+  const bankDeps = { storage, parsers: statementParsers };
+  const ingestLimit = QUEUES.find((q) => q.name === "bank.ingest-file")!.retryLimit;
+  const ingestBankFile = ingestBankFileHandler(db, bankDeps, ingestLimit);
+  await boss.work("bank.ingest-file", async ([job]) => {
+    if (!job) return;
+    log.info({ jobId: job.id, outcome: await ingestBankFile(job) }, "bank statement parsed");
+  });
+  const bankCommitLimit = QUEUES.find((q) => q.name === "bank.commit-import")!.retryLimit;
+  const commitBankFile = commitBankImportHandler(db, bankDeps, bankCommitLimit);
+  await boss.work("bank.commit-import", async ([job]) => {
+    if (!job) return;
+    log.info({ jobId: job.id, outcome: await commitBankFile(job) }, "bank import commit handled");
   });
   const verifyLimit = QUEUES.find((q) => q.name === "documents.upload.verify")!.retryLimit;
   const verify = verifyUploadHandler(db, storage, verifyLimit);
@@ -141,6 +159,12 @@ async function main(): Promise<void> {
     sweepStaleUploads(db, storage)
       .then((swept) => swept && log.warn({ swept }, "abandoned uploads rejected"))
       .catch((error: unknown) => log.error({ err: error }, "upload sweep failed"));
+    failStaleBankImports(
+      db,
+      systemActor("worker:bank.import", ["bank.import"], { requestId: newId() }),
+    )
+      .then((failed) => failed && log.warn({ failed }, "stale bank imports failed"))
+      .catch((error: unknown) => log.error({ err: error }, "bank import sweep failed"));
   }, SWEEP_INTERVAL_MS);
 
   // Once a night (from 02:00 Chisinau), checked hourly; one worker runs it.

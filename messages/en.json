@@ -201,6 +201,14 @@
     "paymentRecord": {
       "recorded": "Recorded",
       "voided": "Voided"
+    },
+    "bankImport": {
+      "queued": "Queued",
+      "parsing": "Checking",
+      "parsed": "Checked",
+      "committing": "Importing",
+      "committed": "Imported",
+      "failed": "Failed"
     }
   },
   "errors": {
@@ -315,7 +323,8 @@
     "payments": "Payments",
     "receivables": "Receivables",
     "groupBank": "Bank",
-    "bankAccounts": "Bank Accounts"
+    "bankAccounts": "Bank Accounts",
+    "bankImports": "Statements"
   },
   "problems": {
     "forbidden": "You don't have permission for this.",
@@ -356,7 +365,7 @@
     "role_builtin": "A built-in role can't be deleted.",
     "role_in_use": "Users still have this role. Give them another role first.",
     "unknown_role": "This role does not exist.",
-    "import_not_ready": "This import isn't ready to commit",
+    "import_not_ready": "This import can't be committed now.",
     "import_has_errors": "Fix the errors in the file and upload it again",
     "file_empty": "The file is empty",
     "file_too_large": "The file is larger than 10 MB",
@@ -407,7 +416,8 @@
     "already_reversed": "Already taken off.",
     "received_in_future": "The received date can't be in the future.",
     "line_too_large": "This line comes to more than 10 000 000 lei",
-    "bank_account_exists": "This account is already registered."
+    "bank_account_exists": "This account is already registered.",
+    "duplicate_file": "This file was already uploaded."
   },
   "users": {
     "title": "Users",
@@ -1520,6 +1530,77 @@
       "archiveDescription": "New statements for it will be refused. Its imported lines stay.",
       "archivedDone": "Account archived",
       "actions": "Actions"
+    },
+    "imports": {
+      "title": "Bank Statements",
+      "description": "Upload the XML statement from FinComBank internet banking. Lines already imported are skipped.",
+      "uploadTitle": "Upload a Statement",
+      "fileLabel": "Statement file (XML)",
+      "chooseFile": "Choose File",
+      "noFile": "No file chosen",
+      "upload": "Upload and Check",
+      "uploading": "Uploading…",
+      "howTitle": "How It Works",
+      "how1": "In internet banking, export the account statement as XML for the days you need. Overlapping days are fine.",
+      "how2": "The file is checked first: every line must be valid, otherwise nothing is imported. Compare the totals per day with the bank.",
+      "how3": "Then import: only new lines are added, and they wait in the matching queue.",
+      "recent": "Recent Imports",
+      "empty": "No statements imported yet",
+      "uploadedAt": "Uploaded",
+      "account": "Account",
+      "period": "Period",
+      "credits": "In",
+      "debits": "Out",
+      "newLines": "New",
+      "duplicates": "Already Imported",
+      "detailTitle": "Statement {from} – {to}",
+      "detailPending": "Statement uploaded {date}",
+      "back": "Bank Statements",
+      "working": "Checking the file…",
+      "committingNow": "Importing the new lines…",
+      "slow": "This takes longer than usual. Refresh the page later.",
+      "totalsTitle": "Totals per Day",
+      "totalsHint": "Compare with the totals in internet banking before importing.",
+      "day": "Day",
+      "count": "Lines",
+      "total": "Total",
+      "linesTitle": "Lines",
+      "date": "Date",
+      "direction": "Direction",
+      "amount": "Amount",
+      "counterparty": "Counterparty",
+      "purpose": "Purpose",
+      "docNo": "Doc. No.",
+      "credit": "In",
+      "debit": "Out",
+      "duplicateBadge": "Already Imported",
+      "newBadge": "New",
+      "onlyNew": "New Only",
+      "allLines": "All Lines",
+      "commit": "Import New Lines",
+      "commitTitle": "Import this statement?",
+      "commitBody": "{count, plural, one {# new line will be added} other {# new lines will be added}}. {duplicates, plural, =0 {} other {# already imported are skipped.}}",
+      "commitConfirm": "Import",
+      "commitQueued": "Import started",
+      "committedNote": "Imported {date}: {count, plural, one {# new line} other {# new lines}}.",
+      "nothingNew": "All lines of this file were already imported.",
+      "warnings": "Notes from the check",
+      "failure": {
+        "unknown_bank_account": "The statement is for an account that is not in Bank Accounts. Nothing was imported.",
+        "bank_account_archived": "The account is archived. Nothing was imported.",
+        "unsupported_format": "This is not a FinComBank XML statement. Nothing was imported.",
+        "statement_too_large": "The statement is too large (over 5,000 lines or 5 MB). Export fewer days.",
+        "statement_empty": "The statement has no lines.",
+        "statement_invalid": "A line is not valid (line {row}, field {field}). Nothing was imported.",
+        "statement_mixed_accounts": "The file mixes several accounts (line {row}). Export one account at a time.",
+        "statement_duplicate_line": "The same bank line appears twice (line {row}). Nothing was imported.",
+        "user_inactive": "The person who started the import is no longer active.",
+        "forbidden": "The person who started the import may no longer import statements.",
+        "ingest_failed": "The check failed. Upload the file again.",
+        "commit_failed": "The import failed. Nothing was imported; upload the file again.",
+        "other": "The import failed ({code})."
+      },
+      "status": "Status"
     }
   }
 }

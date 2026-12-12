@@ -33,6 +33,21 @@ export const QUEUES: readonly QueueSpec[] = [
     deadLetter: DEAD_LETTER,
   },
   {
+    // Same bytes, same answer: one retry covers a crash or an expiry; the sweep fails what is left.
+    name: "bank.ingest-file",
+    retryLimit: 1,
+    retryDelay: 10,
+    expireInSeconds: 120,
+    deadLetter: DEAD_LETTER,
+  },
+  {
+    name: "bank.commit-import",
+    retryLimit: 2,
+    retryDelay: 10,
+    expireInSeconds: 300,
+    deadLetter: DEAD_LETTER,
+  },
+  {
     // Reads up to 200 MB from the storage to hash it.
     name: "documents.upload.verify",
     retryLimit: 3,

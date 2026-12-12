@@ -18,6 +18,7 @@ import {
   EmptyState,
   ErrorState,
   Field,
+  FilePicker,
   IconButton,
   Input,
   KpiCard,
@@ -79,6 +80,7 @@ export function ShowcaseScreen() {
   const [confirm, setConfirm] = useState(false);
   const [date, setDate] = useState<IsoDate | null>("2026-12-11" as IsoDate);
   const [fee, setFee] = useState<bigint | null>(125000n);
+  const [picked, setPicked] = useState<File | null>(null);
 
   return (
     <>
@@ -168,6 +170,14 @@ export function ShowcaseScreen() {
             <Field label="Disabled">
               <Input disabled defaultValue="LS-214/2026" />
             </Field>
+            <FilePicker
+              label="FilePicker"
+              accept=".xml"
+              file={picked}
+              onPick={setPicked}
+              chooseLabel={t("choose")}
+              noFileLabel="—"
+            />
             <Field label="Textarea" className="md:col-span-2">
               <Textarea placeholder="…" />
             </Field>
