@@ -22,13 +22,13 @@
 | `Dialog` | TailAdmin (modal) | `open`, `onOpenChange`, `title`, `description`, `size` | Phase 2 | built (M0) |
 | `Drawer` | lift.md on base-ui `Dialog` | `open`, `onOpenChange`, `title`, `side` (`right`, `bottom`), `size` (`sm`, `md`), `footer` | Phase 2 | built (M0) |
 | `DropdownMenu`, `Popover`, `Tooltip` | TailAdmin | base-ui props | Phase 2 | built (M0) |
-| `Tabs` | TailAdmin | `items`, `value`, `onValueChange`; URL-synced variant. Active tab: 4 px solid yellow bar and a semibold label | Phase 2 | built (M0) |
+| `Tabs` | TailAdmin | `items`, `value`, `onValueChange`; URL-synced variant. Active tab: 2 px `primary` line under a semibold label (ADR-050) | Phase 2 | built (M0) |
 | `Card` | TailAdmin | `title`, `actions`, `padding` (`none`, `md`) | Phase 2 | built (M0) |
-| `Badge` | TailAdmin | `tone` (semantic colour; `primary` is solid yellow with black text so it never reads as `warning`), `size` | Phase 2 | built (M0) |
+| `Badge` | TailAdmin | `tone` (semantic colour; `primary` is solid blue with white text so it never reads as a tinted status), `size` | Phase 2 | built (M0) |
 | `Alert` | TailAdmin | `tone`, `title`, `children`, `action` | Phase 2 | built (M0) |
 | `Toast` (`toast()` helper) | lift.md | `tone`, `title`, `description`, `action`; announced via `aria-live` | Phase 2 | built (M0) |
 | `Skeleton` | lift.md | `shape` (`line`, `block`, `circle`), `rows` | Phase 2 | built (M0) |
-| `Avatar` | TailAdmin | `name`, `src`, `size`; initials in black on solid yellow | Phase 2 | built (M0) |
+| `Avatar` | TailAdmin | `name`, `src`, `size`; white initials on solid blue | Phase 2 | built (M0) |
 | `Breadcrumbs` | TailAdmin | `items: {label, href}[]` | Phase 2 | built (M0) |
 | `Pagination` | TailAdmin | `nextCursor`, `onNext`, `onFirst` (keyset: forward and back to first; browser back for previous) | Phase 2 | built (M0) |
 | `Icon` | lift.md over Lucide | `icon` (a Lucide component), `size` (`sm` 16, `md` 20), `label` (omit when decorative) | Phase 2 | built (M0) |
@@ -40,7 +40,7 @@
 |---|---|---|---|---|
 | `BrandLogo` | lift.md, `src/ui/brand/` | `variant` (`full`, `mark`), `size`; temporary text logo "lift.md"; the only place the logo is defined ([ADR-031](DECISIONS.md#adr-031)) | Phase 2 | built (M0) |
 | `AppShell` | TailAdmin layout, adapted | `nav: NavGroup[]`, `user`, `permissions: ReadonlySet<string>`, `onSignOut?` (shows the menu item), `preferences?: PreferencesSync` (signed-in pages: theme, language, shell and table changes are saved per user; enables saved views), `children` | Phase 2 | built (M0; real app from M1 phase 6) |
-| `SidebarNav` | TailAdmin sidebar | `groups: {label, items: {label, href, icon, permission?, badge?}[]}[]`, `collapsed`, `onCollapsedChange`, `variant` (`docked`, or `overlay`: the drawer below `xl` that traps focus and closes on Esc). Dark chrome in both themes (`dark` scope); the active item is solid yellow with a black label | Phase 2 | built (M0) |
+| `SidebarNav` | TailAdmin sidebar | `groups: {label, items: {label, href, icon, permission?, badge?}[]}[]`, `collapsed`, `onCollapsedChange`, `variant` (`docked`, or `overlay`: the drawer below `xl` that traps focus and closes on Esc). Chrome in a `dark` scope with its background from `chrome-sidebar` (steel in light, black in dark, ADR-050); the active item is solid blue with a white label | Phase 2 | built (M0) |
 | `TopBar` | TailAdmin header | `breadcrumbs`, slots for search, notifications and the user menu | Phase 2 | built (M0) |
 | `GlobalSearch` | lift.md | `onSearch(query) => Promise<SearchResult[]>`; shortcuts `/` and `Ctrl/⌘ K`; results grouped by entity | Phase 2 (shell), M1 (real search) | built (M0) |
 | `NotificationBell` | lift.md | `unreadCount`, `items`, `onOpen`, `onMarkRead` | Phase 2 (shell), M2 (real data) | built (M0) |

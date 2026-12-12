@@ -22,7 +22,7 @@ export function Checkbox({ className, label, description, id: idProp, ...props }
       className={cn(
         "peer flex size-4 shrink-0 items-center justify-center rounded-sm border border-border-strong bg-surface",
         "transition-colors duration-(--duration-fast) outline-none",
-        // Border in `primary` (black in light, yellow in dark) keeps the checked state at 3:1+ against the surface.
+        // Border in `primary` (link blue) keeps the checked state at 3:1+ against the surface in both themes.
         "data-checked:border-primary data-checked:bg-primary-solid data-checked:text-on-primary",
         "data-indeterminate:border-primary data-indeterminate:bg-primary-solid data-indeterminate:text-on-primary",
         "aria-invalid:border-danger data-disabled:cursor-not-allowed data-disabled:opacity-50",

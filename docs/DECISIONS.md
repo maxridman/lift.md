@@ -42,7 +42,7 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 | [032](#adr-032) | dnd-kit for every drag-and-drop and sortable interface | Accepted (Max, 2026-12-11; was OQ-28) |
 | [033](#adr-033) | Hosting is selected before the M2 parallel run; development stays local until then | Accepted (Max, 2026-12-11; was OQ-29) |
 | [034](#adr-034) | M0 implementation choices: TanStack Table v9 API, Base UI primitives, preview-only message files, static security headers before the nonce CSP | Proposed (M0 build, 2026-12-11) |
-| [035](#adr-035) | Brand colours: Lift Yellow `#FFC20E`, Lift Black `#0B0B0C`, warm greys; branded dark theme | Accepted (Max, 2026-12-11) |
+| [035](#adr-035) | Brand colours: Lift Yellow `#FFC20E`, Lift Black `#0B0B0C`, warm greys; branded dark theme | Accepted (Max, 2026-12-11); colours superseded by ADR-050, Space Grotesk headings kept |
 | [036](#adr-036) | No 2FA in the first version; TOTP deferred | Accepted (Max, 2026-12-11); amends ADR-011 |
 | [037](#adr-037) | Max's answers to the open questions (logins, data, QR domain, billing, bank, salaries, MSign, maintenance) | Accepted (Max, 2026-12-11) |
 | [038](#adr-038) | RustFS replaces MinIO for local object storage; production storage chosen in Phase 5 | Accepted (developer, 2026-12-11, OQ-13 default) |
@@ -51,6 +51,7 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 | [046](#adr-046) | Company directory from the ASP state register, its own milestone after Phase 5; search in Postgres | Accepted (Max, 2026-12-12); moved out of M1 the same day |
 | [047](#adr-047) | Register import: upload by server action, dry run and commit in the worker, in-memory XLSX read behind a zip pre-check | Accepted (M1 phase 10, within the confirmed M1 plan) |
 | [048](#adr-048) | QR stickers: route handler for `/e/{token}`, scan log in servicing, label sheet 24 per A4 (70 x 37 mm) rendered by Gotenberg in the request | Accepted (M1 phase 11; sticker size open for Max) |
+| [050](#adr-050) | Brand colours v3: Grey & Blue (Lift Blue `#1F4FB8`, steel and concrete greys, industrial-grey dark theme); supersedes ADR-035's colours | Accepted (Max, 2026-12-12) |
 
 ---
 
@@ -222,6 +223,8 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 
 
 ### ADR-035
+*Colours superseded by [ADR-050](#adr-050) on 2026-12-12; the Space Grotesk headings, the `dark` chrome scope and the outlined chart fills stay.*
+
 **Brand colours: yellow and black. Accepted by Max on 2026-12-11; supersedes the accent colour of [ADR-031](#adr-031).** The blue accent `#0466C8` and Tailwind's cool greys are replaced by **Lift Yellow `#FFC20E`**, **Lift Black `#0B0B0C`** and warm greys, in both themes. Light stays calm and mostly neutral: black is the accent for text, links and focus, yellow is the primary button fill and the selected-item highlight. Dark becomes the branded look: yellow accent on black and graphite. Nothing on yellow is white; yellow is never text on a light surface. All values, rules and contrast ratios: [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md#21-colour). The logo stays the temporary text logo until Max picks the final mark.
 - **Why:** match the company's identity; yellow fails as text on white (1.6:1), so it is used as a fill, with black for text.
 - **Chart series:** light starts with graphite `#2A2C31`, dark with Lift Yellow; the freed blue replaces amber, which sat too close to yellow. The palette validator flags graphite (reads as grey), a purple and blue pair for deuteranopia in light, and yellow's lightness in dark. A passing light order (`#0466C8`, `#C27C00`, `#0D9488`, `#7C3AED`, `#DB2777`) is proposed and waits for Max. *(Superseded by v2 below.)*
@@ -331,6 +334,14 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - The label sheet is A4 with 24 labels of 70 x 37 mm (QR about 32 mm, error correction M), rendered by Gotenberg during the request because it is a synchronous download that changes nothing outside; tags are marked printed only after the PDF exists. Max may still pick 12 or 8 per page (decision card of 2026-12-12); the size is one constant (`LABEL_SHEET`).
 - New settings `SERVICE_PHONE` and `GOTENBERG_URL`; `QR_BASE_URL` must be the final domain before the first real print (OQ-21).
 - **Alternatives considered:** a localized page for `/e/{token}` (the sticker URL has no locale, and the proxy would add one); rendering labels in the worker (slower for a single sticker, no benefit at 600 labels); client-side QR rendering (needs scripts in the PDF page).
+
+### ADR-050
+**Brand colours v3: Grey & Blue. Chosen by Max on 2026-12-12 ([COLOUR-SCHEME-GREY-BLUE.md](COLOUR-SCHEME-GREY-BLUE.md), "update color scheme"); supersedes the colours of [ADR-035](#adr-035).** An industrial steel-grey frame (`#2B2F36`), a concrete-grey page (`#ECECEA`) with white cards, and one **Lift Blue `#1F4FB8`** for everything you can act on, with white on every blue fill. The dark theme is industrial grey (`#1E2125` page, `#272A2F` cards), not black; only the left navigation bar and the phone's bottom navigation are black. In dark, links and focus use `#8EB0FF` and filled buttons `#3A68D8`. Info is teal so it never looks like a button; idle is neutral grey. Values, rules and contrast: [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md#21-colour).
+- **How:** token values only (`brand.css`, `tokens.css`), plus two new tokens `chrome-sidebar` and `chrome-topbar` set only on `:root` and `:root.dark`, so the chrome's nested `dark` scope keeps its content dark while its background follows the page theme. The tab indicator becomes a 2 px `primary` line, the chart separator (`chart-stroke`) becomes the card colour, and the favicon a blue square with a white mark. No component API, layout or dependency changes.
+- **Kept from ADR-035:** Space Grotesk 700 headings (Inter 700 in Russian), the `dark` chrome scope, solid fills (not tints) for the active nav item, avatar and `primary` badge.
+- **Inside the chrome** the active nav item uses the dark button blue `#3A68D8` in both themes, because the chrome takes dark tokens (needed so focus rings and links stay readable on steel); white on it is 5.1:1.
+- **Checked by** `tests/tokens/brand-contrast.test.ts` (spec values and every text, control and series pair in both themes, chrome included) and the axe e2e suite in both themes.
+- **Rejected:** keeping yellow as a second accent (the spec has one accent); a black dark theme (Max wants dark industrial grey).
 
 ## Open decisions
 

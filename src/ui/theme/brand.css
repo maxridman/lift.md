@@ -1,9 +1,13 @@
-/* Brand identity (ADR-031, colours updated by ADR-035 on 2026-12-11).
+/* Brand identity (ADR-031; colours: Grey & Blue, ADR-050, 2026-12-12).
    The final logo replaces only this file and src/ui/brand/. */
 :root {
-  --brand-yellow: #ffc20e; /* Lift Yellow: fills, highlights, dark-theme accent */
-  --brand-yellow-hover: #e6ae00; /* light theme: hover/pressed on yellow fills */
-  --brand-yellow-bright: #ffd24d; /* dark theme: hover/pressed on yellow fills */
-  --brand-ink: #0b0b0c; /* Lift Black: text on yellow, light-theme accent text */
-  --brand-graphite: #2a2c31; /* light-theme chart series 1 */
+  --brand-blue: #1f4fb8; /* Lift Blue: buttons, links, focus, active nav (light) */
+  --brand-blue-hover: #183f94; /* light theme: hover/pressed on blue fills */
+  --brand-blue-dark: #3a68d8; /* dark theme: blue fills behind white text (5.1:1) */
+  --brand-blue-dark-hover: #2f5bc4;
+  --brand-blue-text-dark: #8eb0ff; /* dark theme: links, focus ring, selected outlines */
+  --brand-steel: #2b2f36; /* light theme chrome: sidebar, top bar, phone nav */
+  --brand-ink: #16181b; /* light-theme text */
+  --brand-black: #000000; /* dark theme sidebar and phone nav, the only black surface */
+  --brand-industrial: #1e2125; /* dark theme page */
 }

@@ -13,7 +13,7 @@ export function MobileNav({ items, label }: { items: readonly NavItem[]; label: 
   return (
     <nav
       aria-label={label}
-      className="dark fixed inset-x-0 bottom-0 z-30 border-t border-border bg-bg pb-safe md:hidden"
+      className="dark fixed inset-x-0 bottom-0 z-30 border-t border-border bg-chrome-sidebar pb-safe md:hidden"
     >
       <ul className="flex">
         {items.slice(0, 5).map((item) => {

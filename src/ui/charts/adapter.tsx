@@ -3,8 +3,8 @@
  * The only module that imports the chart library (ADR-029, lint-enforced).
  * Recharts styled like TailAdmin's charts through tokens: thin marks, 2px
  * lines, rounded bar ends on the baseline, recessive grid, token colours.
- * Every filled mark and swatch has a 1px --chart-stroke outline and every
- * line a 4px casing (ADR-035 v2).
+ * Every filled mark and swatch has a 1px --chart-stroke outline (the card
+ * colour, so neighbouring fills stay apart) and every line a 4px casing (ADR-050).
  */
 import {
   Area,
@@ -106,8 +106,8 @@ export function LineChartImpl({
           cursor={{ stroke: "var(--border-strong)", strokeDasharray: "3 3" }}
           content={(p) => <ChartTooltip {...(p as object)} format={format} />}
         />
-        {/* A 4px chart-stroke casing under each 2px line keeps yellow and light
-            grey lines at 3:1 against a white surface. */}
+        {/* A 4px chart-stroke (card colour) casing under each 2px line keeps
+            crossing lines apart. */}
         {series.flatMap((s, i) => [
           <Line
             key={`${s.key}-casing`}

@@ -50,7 +50,7 @@ span.flatpickr-weekday {
 .flatpickr-day.endRange,
 .flatpickr-day.selected:hover {
   background: var(--primary-solid);
-  border-color: var(--primary); /* 3:1+ outline around the yellow fill in light (ADR-035) */
+  border-color: var(--primary); /* outline matches the link blue (ADR-050) */
   color: var(--on-primary);
 }
 .flatpickr-day.inRange {
