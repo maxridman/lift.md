@@ -1,6 +1,7 @@
 "use client";
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import { shellPrefsCookie, type Density, type ShellPrefs } from "@/platform/prefs";
+import { usePreferences } from "./preferences-context";
 
 interface ShellContextValue {
   prefs: ShellPrefs;
@@ -11,7 +12,10 @@ interface ShellContextValue {
 
 const ShellContext = createContext<ShellContextValue | null>(null);
 
-/** Shell preferences (cookie, read by the server for the first render) and the permission set. */
+/**
+ * Shell preferences and the permission set. The cookie is the first-paint
+ * cache; signed-in pages also save to the database (PreferencesProvider).
+ */
 export function ShellProvider({
   initialPrefs,
   permissions,
@@ -22,13 +26,15 @@ export function ShellProvider({
   children: ReactNode;
 }) {
   const [prefs, setPrefs] = useState(initialPrefs);
+  const save = usePreferences()?.save;
   const update = useCallback(
     (patch: Partial<ShellPrefs>) => {
       const next = { ...prefs, ...patch };
       document.cookie = shellPrefsCookie(next);
       setPrefs(next);
+      save?.({ kind: "shell", prefs: next });
     },
-    [prefs],
+    [prefs, save],
   );
   const permissionSet = useMemo(() => new Set(permissions), [permissions]);
   const value = useMemo<ShellContextValue>(

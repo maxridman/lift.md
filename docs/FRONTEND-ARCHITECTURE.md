@@ -97,6 +97,12 @@ The server passes the actor's permission set to `AppShell` once per request; `Si
 
 M0 keeps preferences in the browser behind one `PrefsStore` interface; corrupt or outdated values fall back to defaults. M1 adds the database adapter once users exist, with no component changes ([DATABASE.md](DATABASE.md#2-identity)). Preferences never hold business data or secrets.
 
+**Built in M1 phase 7.**
+- The `(app)` layout reads the user's stored preferences (`getPreferences`) on every request and passes them to `AppShell` as `preferences` (built by `usePreferencesSync` in `modules/identity/ui`). Stored shell prefs win over the cookie; the cookie is still written on every change and used for a user who has never changed the shell.
+- `PreferencesProvider` (`src/ui/layout/preferences-context.tsx`) holds table prefs and saved views in state, updates the screen at once and saves in the background (a failed save never blocks the page). `ShellProvider`, the user menu (theme, language) and `useTablePrefs` save through it when present; without it (the `/ui-preview`) table prefs stay in `localStorage` and there is no "Views" menu.
+- Theme: `next-themes` still applies the browser's copy before paint. On a browser with nothing stored, the stored theme replaces it once after mount (one repaint on the first visit only).
+- Language: choosing a language in the user menu saves `user.locale`. After sign-in the login form goes to `/{locale}/start?next=…`, which checks `next` again (`safeNextPath`) and opens it in the user's saved language (`withLocalePrefix`, only for localized paths). The login page's own language is only a first guess.
+
 ## 8. Dev-only surfaces
 
 - **Where it runs:** local development; Max's own PC through the `ui-preview` Compose profile (`docker/preview.Dockerfile`, built locally, bound to `127.0.0.1`, never pushed; guide in [LOCAL-DEMO.md](LOCAL-DEMO.md)); and, from Phase 5, a separate preview image on staging built with the flag. The production image never contains it.

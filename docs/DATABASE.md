@@ -59,8 +59,8 @@ CREATE TABLE identity.user_permission_override (
 
 -- M1: per-user interface preferences and saved table views (docs/FRONTEND-ARCHITECTURE.md section 7).
 -- M0 keeps the same values in the browser behind the same PrefsStore interface.
-CREATE TABLE identity.user_preference (
-  user_id     uuid NOT NULL REFERENCES identity."user"(id),
+CREATE TABLE identity.user_preference (   -- built M1 phase 7 (migration 0009)
+  user_id     uuid NOT NULL REFERENCES identity."user"(id) ON DELETE CASCADE,  -- users are deactivated, not deleted
   scope       text NOT NULL CHECK (scope IN ('ui','table','view')),
   key         text NOT NULL CHECK (length(key) BETWEEN 1 AND 120),  -- 'theme'; DataTable id; '<table id>:<view name>'
   value       jsonb NOT NULL CHECK (pg_column_size(value) <= 16384), -- validated by a Zod schema per scope; never secrets or business data
@@ -69,7 +69,7 @@ CREATE TABLE identity.user_preference (
 );
 ```
 
-Preferences are the user's own settings, not business records: writes go through `identity.setPreference(ctx, ...)` (the actor may change only their own rows) and are not audited ([SECURITY.md](SECURITY.md#8-audit-logging)).
+Preferences are the user's own settings, not business records: writes go through `modules/identity/service/preferences.ts` (the actor changes only their own rows; the user id comes from the session) and are not audited ([SECURITY.md](SECURITY.md#8-audit-logging)). Keys: `ui`/`shell` (sidebar, density), `ui`/`theme`, `table`/`<DataTable id>`, `view`/`<DataTable id>:<view name>`. DataTable ids match `^[a-z][a-z0-9.-]{0,63}$`, so `:` and LIKE wildcards can't appear in them. Writes to one user's table and view rows take a per-user advisory lock (`pg_advisory_xact_lock(hashtext('identity.user_preference'), hashtext(user_id))`) so the limits (20 views per table, 200 table and view rows) hold under concurrent saves. Reads return at most 500 rows and re-validate every value; a corrupt row is ignored.
 
 The permission catalog and role defaults are written from code (`src/modules/identity/catalog.ts`, codes in `src/platform/actor`) by `syncCatalog`, which `scripts/migrate.ts` runs in one transaction after every migration: roles and permissions are upserted and each role's defaults are made to match code exactly. Code is the source of truth for which permissions exist and what each role gets by default; the database (`user_permission_override`) is the source of truth for who has more or less.
 

@@ -18,3 +18,18 @@ export function safeNextPath(value: string | null | undefined, fallback: string)
     return fallback;
   }
 }
+
+const LOCALE_SEGMENT = /^\/(ro|ru|en)(?=$|[/?#])/;
+
+/**
+ * The same page in another language: swaps a leading `/ro`, `/ru` or `/en`
+ * segment. Other paths (not localized) are returned as they are. Expects a
+ * path already checked by safeNextPath.
+ */
+export function withLocalePrefix(path: string, locale: "ro" | "ru" | "en"): string {
+  if (!LOCALE_SEGMENT.test(path)) return path;
+  const rest = path.replace(LOCALE_SEGMENT, "");
+  if (rest === "" || rest === "/") return `/${locale}`;
+  // rest is "/path...", "?query" or "#hash": all follow the prefix directly.
+  return `/${locale}${rest}`;
+}

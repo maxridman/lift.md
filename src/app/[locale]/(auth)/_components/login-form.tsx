@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -27,6 +27,7 @@ type Values = z.input<typeof schema>;
 
 export function LoginForm({ next }: { next: string }) {
   const t = useTranslations("auth.login");
+  const locale = useLocale();
   const [result, setResult] = useState<AuthResult | null>(null);
   const form = useForm<Values, unknown, z.output<typeof schema>>({
     resolver: zodResolver(schema, { error: zodErrorMap }),
@@ -40,8 +41,9 @@ export function LoginForm({ next }: { next: string }) {
       ? await authPost("/sign-in/phone-number", { phoneNumber: phone, password: values.password })
       : await authPost("/sign-in/email", { email: values.identifier, password: values.password });
     if (outcome === "ok") {
-      // A full navigation, so the server reads the new session cookie.
-      window.location.assign(next);
+      // A full navigation, so the server reads the new session cookie; the
+      // start page then opens `next` in the user's saved language.
+      window.location.assign(`/${locale}/start?next=${encodeURIComponent(next)}`);
       return;
     }
     setResult(outcome);

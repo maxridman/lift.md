@@ -6,6 +6,7 @@ import {
   customType,
   index,
   integer,
+  jsonb,
   pgSchema,
   primaryKey,
   text,
@@ -167,5 +168,31 @@ export const userPermissionOverride = identitySchema.table(
     primaryKey({ columns: [t.userId, t.permissionCode] }),
     check("override_effect_ck", sql`${t.effect} IN ('grant','revoke')`),
     check("override_reason_ck", sql`length(trim(${t.reason})) >= 3`),
+  ],
+);
+
+/**
+ * A user's own interface preferences and saved table views (docs/DATABASE.md
+ * section 2). Settings, not business records: not audited. Values are
+ * validated by the Zod schemas in `@/platform/prefs` before they are written.
+ * Rows go when the user goes (ON DELETE CASCADE; users are deactivated, not
+ * deleted, so in practice they stay).
+ */
+export const userPreference = identitySchema.table(
+  "user_preference",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    scope: text().notNull(),
+    key: text().notNull(),
+    value: jsonb().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.scope, t.key] }),
+    check("user_preference_scope_ck", sql`${t.scope} IN ('ui','table','view')`),
+    check("user_preference_key_ck", sql`length(${t.key}) BETWEEN 1 AND 120`),
+    check("user_preference_size_ck", sql`pg_column_size(${t.value}) <= 16384`),
   ],
 );

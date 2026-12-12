@@ -2,7 +2,8 @@ import { cookies, headers } from "next/headers";
 import type { ReactNode } from "react";
 
 import { redirect } from "@/i18n/navigation";
-import { currentActor } from "@/modules/identity";
+import { currentActor, getPreferences } from "@/modules/identity";
+import { getDb } from "@/platform/db";
 import { newId } from "@/platform/ids";
 import { decodeShellPrefs, SHELL_PREFS_COOKIE } from "@/platform/prefs";
 
@@ -22,12 +23,16 @@ export default async function AppLayout({
   const { locale } = await params;
   const actor = await currentActor(await headers(), newId());
   if (!actor || actor.kind !== "user") return redirect({ href: "/login", locale });
-  const prefs = decodeShellPrefs((await cookies()).get(SHELL_PREFS_COOKIE)?.value);
+  // The user's stored preferences win; the cookie is the first-paint cache
+  // for a user who has not changed the shell yet (docs/FRONTEND-ARCHITECTURE.md section 7).
+  const stored = await getPreferences(getDb(), actor);
+  const prefs = stored.shell ?? decodeShellPrefs((await cookies()).get(SHELL_PREFS_COOKIE)?.value);
   return (
     <AppFrame
       user={{ name: actor.name ?? "", email: actor.email, role: actor.role }}
       permissions={[...actor.permissions]}
       prefs={prefs}
+      stored={stored}
     >
       {children}
     </AppFrame>

@@ -22,6 +22,20 @@ export {
   type UserDetail,
   type UserListItem,
 } from "./service/users";
+export {
+  deleteSavedView,
+  deleteViewSchema,
+  getPreferences,
+  localeInputSchema,
+  saveView,
+  saveViewSchema,
+  setOwnLocale,
+  setShellPreferences,
+  setTablePreferences,
+  setThemePreference,
+  tablePrefsInputSchema,
+  themeInputSchema,
+} from "./service/preferences";
 export * from "./schemas";
 export { runAction } from "./auth/run-action";
 export { linkDeps } from "./auth/server";

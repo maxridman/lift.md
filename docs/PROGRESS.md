@@ -2,7 +2,7 @@
 
 *Owner of: current status, completed milestones, pending tasks, blockers, known issues and the delete-zone. Update it in the same change that moves a milestone, closes a blocker or removes something. Milestone definitions are in [ROADMAP.md](ROADMAP.md); decisions in [DECISIONS.md](DECISIONS.md). This file is the single owner of milestone status (the PRD's status column points here).*
 
-**Last updated:** 2026-12-12 · **Phase:** M1 in progress, phase 6 (users and permissions admin) done, first demo checkpoint on Max's PC; phase 7 (preferences in the database) next
+**Last updated:** 2026-12-12 · **Phase:** M1 in progress, phase 7 (preferences in the database) done; phase 8 (register domain) next
 
 ## Milestone status
 
@@ -10,7 +10,7 @@
 |---|---|---|---|
 | Docs and project structure | in review | — | This documentation set, updated for Max's final development instructions; awaiting approval |
 | M0 Foundation and UI (Phases 1 to 3) | done | [m0-foundation-ui.plan.md](../.claude/plans/m0-foundation-ui.plan.md), approved by Max 2026-12-11 | Built on branch `claude/project-thread-uvz78f`; brand colours changed to yellow and black, then to the stronger brand-book look (v2: black chrome, solid yellow, Space Grotesk headings) (ADR-035, PR #1 merged); Max approved the nine screens in writing on 2026-12-11 |
-| M1 Access, register, QR | in progress | [m1-access-register-qr.plan.md](../.claude/plans/m1-access-register-qr.plan.md), confirmed by Max 2026-12-11 | Branch `claude/m1-access-register-qr`. Phases 1 to 6 done (database foundation, platform kernel and audit, identity core, worker and auth emails, sign-in, users and permissions admin); phase 7 next. Phases 1 to 4 are in PR #2; phases 5 and 6 are in PR #3 (`claude/m1-auth-flows`) |
+| M1 Access, register, QR | in progress | [m1-access-register-qr.plan.md](../.claude/plans/m1-access-register-qr.plan.md), confirmed by Max 2026-12-11 | Branch `claude/m1-access-register-qr`. Phases 1 to 6 done (database foundation, platform kernel and audit, identity core, worker and auth emails, sign-in, users and permissions admin, preferences in the database); phase 8 next. Phases 1 to 4 are in PR #2; phases 5 to 7 are in PR #3 (`claude/m1-auth-flows`) |
 | M2 Billing + field records | not started | — | |
 | M3 Bank matching | not started | — | File import first |
 | M4 Projects + procurement | not started | — | After M2, M3 (roadmap order confirmed by Max 2026-12-12, ADR-037) |
@@ -23,6 +23,12 @@
 Status values: `not started`, `planning`, `in progress`, `in review`, `done`, `blocked`.
 
 ## Completed
+
+- 2026-12-12: **M1 phase 7, preferences in the database.**
+  - `identity.user_preference` (migration `0009`) holds each user's shell prefs, theme, table prefs and saved views; `user.locale` holds the language. Services in `identity/service/preferences.ts` behind `identity.self.manage`, own rows only; actions in `identity/preference-actions.ts`.
+  - The signed-in shell saves theme, language, sidebar, density and table columns per user (`PreferencesProvider` in `src/ui`); the `ui-prefs` cookie stays as the first-paint cache. DataTable has a "Views" menu to save, apply and delete named views (20 per table). Sign-in goes through `/{locale}/start`, which opens `next` in the user's saved language.
+  - Security review: no critical or high findings. Fixed: values capped at 12 KB before the 16 KB database check, 200 table and view rows per user, at most 500 rows read, the language change is audited, `/start` leaves non-localized paths alone and checks the locale, control characters refused in view names.
+  - Verified: typecheck, format and i18n clean; lint 0 errors; `pnpm test` 401 passed; integration with coverage floors 84 passed; production build plus auth e2e 7 passed, including a two-browser test where theme, sidebar, density, a hidden column, a saved view and the language follow the user; preview build plus e2e 24 passed.
 
 - 2026-12-12: **M1 phase 6, users and permissions admin.**
   - `/admin/users` (list with search and filters) and `/admin/users/[id]` (profile, role, permission matrix, deactivate, reactivate, re-send the password link) in the real `AppShell` with navigation by permission and sign-out in the user menu. New UI pattern `PermissionMatrix`; the in-memory table query moved from the preview into `src/ui` for short lists.
@@ -108,7 +114,7 @@ Status values: `not started`, `planning`, `in progress`, `in review`, `done`, `b
 
 ## Next tasks
 
-1. Max tries the first demo (LOCAL-DEMO.md, "From M1: the real app"); M1 phase 7: preferences in the database.
+1. Max tries the first demo (LOCAL-DEMO.md, "From M1: the real app"); M1 phase 8: register domain (clients, buildings, elevators, contracts, fees).
 2. The final logo replaces the text logo when Max sends it (ADR-031).
 3. Max shares the Excel client and elevator list before M1 phase 10.
 4. Ask the accountant to check the statement of works mockup's fields (OQ-22) and the VAT basis (OQ-03; the exemption wording is settled, ADR-037).

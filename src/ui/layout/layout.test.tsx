@@ -10,7 +10,8 @@ import {
 import { renderWithIntl } from "../../../tests/utils/render";
 
 vi.mock("@/i18n/navigation", () => navigationMockFactory());
-vi.mock("next-themes", () => ({ useTheme: () => ({ theme: "light", setTheme: vi.fn() }) }));
+const setTheme = vi.hoisted(() => vi.fn());
+vi.mock("next-themes", () => ({ useTheme: () => ({ theme: "light", setTheme }) }));
 
 const { AppShell } = await import("./app-shell");
 const { matchNav, isTypingTarget } = await import("./global-search");
@@ -50,9 +51,13 @@ const nav = [
   },
 ];
 
-function renderShell(permissions: string[] = ["register.read"]) {
+function renderShell(
+  permissions: string[] = ["register.read"],
+  preferences?: import("./preferences-context").PreferencesSync,
+) {
   return renderWithIntl(
     <AppShell
+      preferences={preferences}
       nav={nav}
       user={{ name: "Maria Rusu", roleLabel: "Accountant" }}
       permissions={permissions}
@@ -86,6 +91,25 @@ describe("AppShell", () => {
     renderShell();
     await userEvent.click(screen.getByRole("button", { name: "Collapse sidebar" }));
     expect(screen.getByRole("button", { name: "Expand sidebar" })).toBeInTheDocument();
+    expect(decodeURIComponent(document.cookie)).toContain('"sidebarCollapsed":true');
+  });
+
+  it("saves shell changes per user and applies the stored theme on a new browser", async () => {
+    const save = vi.fn();
+    setTheme.mockReset();
+    renderShell(["register.read"], {
+      initial: { theme: "dark", tables: {}, views: {} },
+      save,
+      saveView: vi.fn(),
+      deleteView: vi.fn(),
+    });
+    expect(setTheme).toHaveBeenCalledWith("dark");
+    await userEvent.click(screen.getByRole("button", { name: "Collapse sidebar" }));
+    expect(save).toHaveBeenCalledWith({
+      kind: "shell",
+      prefs: { v: 1, sidebarCollapsed: true, density: "comfortable" },
+    });
+    // The cookie stays as the first-paint cache.
     expect(decodeURIComponent(document.cookie)).toContain('"sidebarCollapsed":true');
   });
 

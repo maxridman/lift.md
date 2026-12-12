@@ -47,6 +47,13 @@ export { MobileNav } from "./layout/mobile-nav";
 export { filterNav, flattenNav, isActiveHref, type NavGroup, type NavItem } from "./layout/nav/nav";
 export { type NotificationItem } from "./layout/notification-bell";
 export { PageHeader } from "./layout/page-header";
+export {
+  type PreferenceChange,
+  PreferencesProvider,
+  type PreferencesSync,
+  usePreferences,
+  type ViewResult,
+} from "./layout/preferences-context";
 export { ShellProvider, useDensity, usePermissions, useShell } from "./layout/shell-context";
 export { type ShellUser } from "./layout/user-menu";
 

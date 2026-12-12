@@ -80,17 +80,33 @@ export async function setPasswordFromLink(page: Page, path: string): Promise<voi
   await expect(page.getByText("Parola este salvată")).toBeVisible();
 }
 
+/**
+ * Signs in a user whose saved language is `locale`. Sign-in opens the app in
+ * the user's own language (phase 7), so the helper sets it first; the
+ * preferences spec signs in without it to test exactly that.
+ */
 export async function signIn(
   page: Page,
   email: string,
   locale: "ro" | "ru" | "en" = "en",
   labels = { identifier: "Email or phone number", password: "Password", submit: "Sign in" },
 ): Promise<void> {
+  await withDb((db) =>
+    db.execute(sql`UPDATE identity."user" SET locale = ${locale} WHERE email = ${email}`),
+  );
   await page.goto(`/${locale}/login`);
   await page.getByLabel(labels.identifier).fill(email);
   await page.getByRole("textbox", { name: labels.password, exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: labels.submit }).click();
   await expect(page).toHaveURL(new RegExp(`/${locale}$`));
+}
+
+/** Fills and submits the English login form, without touching the user's language. */
+export async function submitLogin(page: Page, email: string): Promise<void> {
+  await page.goto("/en/login");
+  await page.getByLabel("Email or phone number").fill(email);
+  await page.getByRole("textbox", { name: "Password", exact: true }).fill(PASSWORD);
+  await page.getByRole("button", { name: "Sign in" }).click();
 }
 
 /** Signs out through the user menu in the top bar. */

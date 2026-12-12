@@ -14,6 +14,7 @@ import { TooltipProvider } from "../primitives/tooltip";
 import { GlobalSearch, type SearchResult } from "./global-search";
 import { filterNav, flattenNav, type NavGroup } from "./nav/nav";
 import { NotificationBell, type NotificationItem } from "./notification-bell";
+import { PreferencesProvider, type PreferencesSync } from "./preferences-context";
 import { ShellProvider, useShell } from "./shell-context";
 import { SidebarNav } from "./sidebar-nav";
 import { UserMenu, type ShellUser } from "./user-menu";
@@ -24,6 +25,8 @@ export interface AppShellProps {
   /** Server-provided permission codes; filtering here is cosmetic. */
   permissions: readonly string[];
   initialPrefs: ShellPrefs;
+  /** Signed-in pages: save preferences per user (theme, language, shell, tables, views). */
+  preferences?: PreferencesSync;
   notifications?: { items: readonly NotificationItem[]; unreadCount: number };
   onSearch?: (query: string) => Promise<SearchResult[]>;
   /** Signs the user out; the user menu shows the item only when this is set. */
@@ -34,7 +37,7 @@ export interface AppShellProps {
 }
 
 export function AppShell(props: AppShellProps) {
-  return (
+  const shell = (
     <ShellProvider initialPrefs={props.initialPrefs} permissions={props.permissions}>
       <TooltipProvider delay={300}>
         <ToastProvider>
@@ -42,6 +45,11 @@ export function AppShell(props: AppShellProps) {
         </ToastProvider>
       </TooltipProvider>
     </ShellProvider>
+  );
+  return props.preferences ? (
+    <PreferencesProvider sync={props.preferences}>{shell}</PreferencesProvider>
+  ) : (
+    shell
   );
 }
 

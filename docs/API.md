@@ -32,7 +32,7 @@ MVP actions (permission in brackets):
 | Module | Action | Permission |
 |---|---|---|
 | identity | `createUserAction`, `updateUserAction`, `setUserRoleAction`, `setPermissionOverrideAction` (grant or revoke, reason, optional last day), `removePermissionOverrideAction`, `deactivateUserAction`, `reactivateUserAction`, `resendSetPasswordLinkAction` (built M1 phase 6, `modules/identity/actions.ts`; problem codes `email_taken`, `phone_taken`, `last_admin`, `self_change`, `user_deactivated`, `password_already_set`, field `expiry_in_past`); `resetUserTwoFactor` returns with 2FA | `identity.user.manage` |
-| identity | `setPreference`, `saveView`, `deleteView`, `setLocale` (own rows only; M1) | `identity.self.manage` |
+| identity | `setShellPreferencesAction`, `setThemePreferenceAction`, `setTablePreferencesAction`, `saveViewAction`, `deleteViewAction`, `setOwnLocaleAction` (built M1 phase 7, `modules/identity/preference-actions.ts`; the signed-in user's own rows only, no user id in the input; problem codes `too_many_views` (20 per table), `too_many_preferences` (200 table and view rows per user)) | `identity.self.manage` |
 | register | `createClient`, `updateClient`, `archiveClient` | `register.client.write` |
 | register | `createBuilding`, `updateBuilding`, `setBuildingType` | `register.building.write`, `register.building.set_type` |
 | register | `createElevator`, `updateElevator` | `register.elevator.write` |

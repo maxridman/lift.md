@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { freshFirstAdmin, PASSWORD, setPasswordFromLink, signOut } from "./support/auth-db";
+import { freshFirstAdmin, PASSWORD, setPasswordFromLink, signIn, signOut } from "./support/auth-db";
 
 /**
  * Plan row 5 exit check: the first admin sets a password from the emailed
@@ -45,11 +45,9 @@ test("the first admin sets a password and signs in in ro, ru and en", async ({ p
     },
   } as const;
   for (const [locale, l] of Object.entries(labels)) {
-    await page.goto(`/${locale}/login`);
-    await page.getByLabel(l.identifier).fill(email);
-    await page.getByRole("textbox", { name: l.password, exact: true }).fill(PASSWORD);
-    await page.getByRole("button", { name: l.submit }).click();
-    await expect(page).toHaveURL(new RegExp(`/${locale}$`));
+    // The user's saved language is set to the page's language first: sign-in
+    // opens the app in the saved language (preferences.spec.ts).
+    await signIn(page, email, locale as keyof typeof labels, l);
     await expect(page.getByTestId("signed-in-role")).toHaveAttribute("data-role", "admin");
     await expect(page.locator("html")).toHaveAttribute("lang", locale);
     await signOut(page, l.menu, l.out);

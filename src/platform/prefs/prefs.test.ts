@@ -6,9 +6,12 @@ import {
   DEFAULT_SHELL_PREFS,
   DEFAULT_TABLE_PREFS,
   encodeShellPrefs,
+  savedViewSchema,
   SHELL_PREFS_COOKIE,
   shellPrefsCookie,
+  tableIdSchema,
   tablePrefsKey,
+  themeSchema,
 } from "./prefs";
 
 function memoryStorage(): Storage {
@@ -92,5 +95,72 @@ describe("table preferences in localStorage", () => {
     const store = createLocalStorageStore(broken);
     expect(() => store.setTable("t", DEFAULT_TABLE_PREFS)).not.toThrow();
     expect(store.getTable("t")).toEqual(DEFAULT_TABLE_PREFS);
+  });
+});
+
+describe("server-side preference schemas", () => {
+  it("accepts DataTable ids and refuses LIKE wildcards, spaces and long ids", () => {
+    expect(tableIdSchema.safeParse("identity.users").success).toBe(true);
+    expect(tableIdSchema.safeParse("register.elevators-v2").success).toBe(true);
+    for (const bad of ["", "Users", "a b", "a%b", "a_b", "x".repeat(65), "1abc"]) {
+      expect(tableIdSchema.safeParse(bad).success, bad).toBe(false);
+    }
+  });
+
+  it("validates a saved view and trims its name", () => {
+    const view = savedViewSchema.parse({
+      v: 1,
+      name: "  Mine  ",
+      state: {
+        q: "lift",
+        sort: [{ id: "name", desc: false }],
+        filters: { role: ["admin"], active: true, created: { from: "2026-01-01", to: null } },
+      },
+      hiddenColumns: ["phone"],
+    });
+    expect(view.name).toBe("Mine");
+  });
+
+  it("refuses oversized or malformed saved views", () => {
+    const base = { v: 1, name: "x", state: { q: "", sort: [], filters: {} }, hiddenColumns: [] };
+    expect(savedViewSchema.safeParse(base).success).toBe(true);
+    const bad = [
+      { ...base, name: " " },
+      { ...base, name: "x".repeat(51) },
+      { ...base, name: "a\u202Eb" },
+      {
+        ...base,
+        state: {
+          ...base.state,
+          filters: Object.fromEntries(
+            Array.from({ length: 20 }, (_, i) => [
+              `f${i}`,
+              Array.from({ length: 50 }, () => "x".repeat(100)),
+            ]),
+          ),
+        },
+      },
+      { ...base, state: { ...base.state, q: "x".repeat(201) } },
+      {
+        ...base,
+        state: {
+          ...base.state,
+          sort: Array.from({ length: 4 }, (_, i) => ({ id: `c${i}`, desc: false })),
+        },
+      },
+      { ...base, state: { ...base.state, filters: { d: { from: "yesterday", to: null } } } },
+      {
+        ...base,
+        state: {
+          ...base.state,
+          filters: Object.fromEntries(Array.from({ length: 21 }, (_, i) => [`f${i}`, "x"])),
+        },
+      },
+    ];
+    for (const value of bad) expect(savedViewSchema.safeParse(value).success).toBe(false);
+  });
+
+  it("knows the three themes", () => {
+    expect(themeSchema.options).toEqual(["light", "dark", "system"]);
   });
 });

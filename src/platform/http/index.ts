@@ -1,2 +1,2 @@
 export { buildCsp, newNonce } from "./csp";
-export { safeNextPath } from "./safe-next";
+export { safeNextPath, withLocalePrefix } from "./safe-next";

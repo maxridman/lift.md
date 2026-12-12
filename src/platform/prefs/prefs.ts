@@ -2,9 +2,10 @@ import { z } from "zod";
 
 /**
  * User interface preferences (docs/FRONTEND-ARCHITECTURE.md section 7).
- * M0 keeps them in the browser: shell prefs in the `ui-prefs` cookie (read by
- * the server, so the first render has no layout jump), table prefs in
- * localStorage. From M1 a database adapter implements the same PrefsStore.
+ * Signed-in pages keep them per user in `identity.user_preference` (M1); the
+ * `ui-prefs` cookie stays as a first-paint cache for the shell, and the
+ * preview (no users) keeps table prefs in localStorage. The schemas below
+ * validate every value both in the browser and on the server.
  * Preferences never hold business data or secrets.
  */
 export const SHELL_PREFS_COOKIE = "ui-prefs";
@@ -13,20 +14,70 @@ const ONE_YEAR_SECONDS = 31_536_000;
 export const densitySchema = z.enum(["compact", "comfortable"]);
 export type Density = z.infer<typeof densitySchema>;
 
-const shellPrefsSchema = z.object({
+export const shellPrefsSchema = z.object({
   v: z.literal(1),
   sidebarCollapsed: z.boolean(),
   density: densitySchema,
 });
 export type ShellPrefs = z.infer<typeof shellPrefsSchema>;
 
-const tablePrefsSchema = z.object({
+export const tablePrefsSchema = z.object({
   v: z.literal(1),
   hiddenColumns: z.array(z.string().max(64)).max(64),
   density: densitySchema.optional(),
   pageSize: z.union([z.literal(25), z.literal(50), z.literal(100), z.literal(200)]).optional(),
 });
 export type TablePrefs = z.infer<typeof tablePrefsSchema>;
+
+export const themeSchema = z.enum(["light", "dark", "system"]);
+export type Theme = z.infer<typeof themeSchema>;
+
+/** A DataTable id: lowercase, dots and dashes; no LIKE wildcards. */
+export const tableIdSchema = z.string().regex(/^[a-z][a-z0-9.-]{0,63}$/);
+
+const MAX_VALUE_JSON = 12_000;
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const shortText = z.string().max(100);
+const filterValueSchema = z.union([
+  shortText,
+  z.array(shortText).max(50),
+  z.boolean(),
+  z.object({ from: isoDate, to: isoDate.nullable() }),
+]);
+
+/** A named search, sort and filter set plus hidden columns, per user and table. */
+export const savedViewSchema = z
+  .object({
+    v: z.literal(1),
+    name: z
+      .string()
+      .trim()
+      .min(1)
+      .max(50)
+      .refine((n) => !/\p{C}/u.test(n)),
+    state: z.object({
+      q: z.string().max(200),
+      sort: z.array(z.object({ id: z.string().max(64), desc: z.boolean() })).max(3),
+      filters: z
+        .record(z.string().max(64), filterValueSchema)
+        .refine((f) => Object.keys(f).length <= 20),
+    }),
+    hiddenColumns: z.array(z.string().max(64)).max(64),
+  })
+  // Well under the database's 16 KB check on the stored value.
+  .refine((v) => JSON.stringify(v).length <= MAX_VALUE_JSON);
+export type SavedView = z.infer<typeof savedViewSchema>;
+export const MAX_VIEWS_PER_TABLE = 20;
+/** Table and view rows together, per user. */
+export const MAX_STORED_PREFERENCES = 200;
+
+/** Everything stored for one user, as the server hands it to the shell. */
+export interface UserPreferences {
+  shell: ShellPrefs | null;
+  theme: Theme | null;
+  tables: Record<string, TablePrefs>;
+  views: Record<string, SavedView[]>;
+}
 
 export const DEFAULT_SHELL_PREFS: ShellPrefs = {
   v: 1,

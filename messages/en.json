@@ -37,7 +37,26 @@
       "sortHint": "Click to sort; Shift+click adds a column",
       "loading": "Loading…",
       "emptyTitle": "Nothing to show",
-      "emptyDescription": "Change the search or filters."
+      "emptyDescription": "Change the search or filters.",
+      "views": {
+        "views": "Views",
+        "savedViews": "Saved views",
+        "none": "No saved views yet",
+        "save": "Save current view…",
+        "delete": "Delete view “{name}”",
+        "saveTitle": "Save view",
+        "saveDescription": "Saves the search, sort, filters and visible columns under a name. Only you see your views.",
+        "name": "Name",
+        "nameHint": "Up to 50 characters. The same name replaces that view.",
+        "nameRequired": "Enter a name.",
+        "saveButton": "Save",
+        "cancel": "Cancel",
+        "saved": "View “{name}” saved",
+        "deleted": "View “{name}” deleted",
+        "tooMany": "You have 20 views on this table. Delete one first.",
+        "failed": "The view could not be saved. Try again.",
+        "tooManyAll": "You have saved too many table settings. Delete some saved views first."
+      }
     },
     "filters": {
       "filters": "Filters",
@@ -230,7 +249,9 @@
     "expiry_in_past": "The end date can't be in the past.",
     "rate_limited": "Too many requests. Try again in a minute.",
     "internal": "Something went wrong. Try again.",
-    "self_change": "You can't change your own role or grant yourself a permission. Ask another administrator."
+    "self_change": "You can't change your own role or grant yourself a permission. Ask another administrator.",
+    "too_many_views": "You have 20 views on this table. Delete one first.",
+    "too_many_preferences": "You have saved too many table settings. Delete some saved views first."
   },
   "users": {
     "title": "Users",

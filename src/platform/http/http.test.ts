@@ -1,5 +1,5 @@
 import { buildCsp, newNonce } from "./csp";
-import { safeNextPath } from "./safe-next";
+import { safeNextPath, withLocalePrefix } from "./safe-next";
 
 describe("safeNextPath", () => {
   // An encoded backslash stays encoded: browsers don't read it as a separator.
@@ -49,5 +49,19 @@ describe("buildCsp", () => {
 
   it("makes a different nonce each time", () => {
     expect(newNonce()).not.toBe(newNonce());
+  });
+});
+
+describe("withLocalePrefix", () => {
+  it("swaps the leading locale segment and keeps the rest", () => {
+    expect(withLocalePrefix("/ro/admin/users?q=a#x", "ru")).toBe("/ru/admin/users?q=a#x");
+    expect(withLocalePrefix("/en", "ro")).toBe("/ro");
+    expect(withLocalePrefix("/ru?x=1", "en")).toBe("/en?x=1");
+  });
+
+  it("leaves paths without a locale segment, and look-alike segments, as they are", () => {
+    expect(withLocalePrefix("/api/v1/x", "ru")).toBe("/api/v1/x");
+    expect(withLocalePrefix("/romania", "en")).toBe("/romania");
+    expect(withLocalePrefix("/", "ru")).toBe("/");
   });
 });

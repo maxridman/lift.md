@@ -37,7 +37,26 @@
       "sortHint": "Clic pentru sortare; Shift+clic adaugă o coloană",
       "loading": "Se încarcă…",
       "emptyTitle": "Nimic de afișat",
-      "emptyDescription": "Schimbați căutarea sau filtrele."
+      "emptyDescription": "Schimbați căutarea sau filtrele.",
+      "views": {
+        "views": "Vizualizări",
+        "savedViews": "Vizualizări salvate",
+        "none": "Nicio vizualizare salvată",
+        "save": "Salvează vizualizarea curentă…",
+        "delete": "Șterge vizualizarea „{name}”",
+        "saveTitle": "Salvează vizualizarea",
+        "saveDescription": "Salvează căutarea, sortarea, filtrele și coloanele vizibile sub un nume. Doar dvs. vedeți vizualizările dvs.",
+        "name": "Nume",
+        "nameHint": "Până la 50 de caractere. Același nume înlocuiește vizualizarea respectivă.",
+        "nameRequired": "Introduceți un nume.",
+        "saveButton": "Salvează",
+        "cancel": "Anulează",
+        "saved": "Vizualizarea „{name}” a fost salvată",
+        "deleted": "Vizualizarea „{name}” a fost ștearsă",
+        "tooMany": "Aveți 20 de vizualizări pentru acest tabel. Ștergeți una mai întâi.",
+        "failed": "Vizualizarea nu a putut fi salvată. Încercați din nou.",
+        "tooManyAll": "Ați salvat prea multe setări de tabel. Ștergeți mai întâi câteva vizualizări salvate."
+      }
     },
     "filters": {
       "filters": "Filtre",
@@ -230,7 +249,9 @@
     "expiry_in_past": "Data de sfârșit nu poate fi în trecut.",
     "rate_limited": "Prea multe cereri. Încercați peste un minut.",
     "internal": "A apărut o eroare. Încercați din nou.",
-    "self_change": "Nu vă puteți schimba propriul rol și nu vă puteți acorda drepturi. Rugați alt administrator."
+    "self_change": "Nu vă puteți schimba propriul rol și nu vă puteți acorda drepturi. Rugați alt administrator.",
+    "too_many_views": "Aveți 20 de vizualizări pentru acest tabel. Ștergeți una mai întâi.",
+    "too_many_preferences": "Ați salvat prea multe setări de tabel. Ștergeți mai întâi câteva vizualizări salvate."
   },
   "users": {
     "title": "Utilizatori",

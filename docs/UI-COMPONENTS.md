@@ -39,7 +39,7 @@
 | Component | Source | Key props | First needed | Status |
 |---|---|---|---|---|
 | `BrandLogo` | lift.md, `src/ui/brand/` | `variant` (`full`, `mark`), `size`; temporary text logo "lift.md"; the only place the logo is defined ([ADR-031](DECISIONS.md#adr-031)) | Phase 2 | built (M0) |
-| `AppShell` | TailAdmin layout, adapted | `nav: NavGroup[]`, `user`, `permissions: ReadonlySet<string>`, `onSignOut?` (shows the menu item), `children` | Phase 2 | built (M0; real app from M1 phase 6) |
+| `AppShell` | TailAdmin layout, adapted | `nav: NavGroup[]`, `user`, `permissions: ReadonlySet<string>`, `onSignOut?` (shows the menu item), `preferences?: PreferencesSync` (signed-in pages: theme, language, shell and table changes are saved per user; enables saved views), `children` | Phase 2 | built (M0; real app from M1 phase 6) |
 | `SidebarNav` | TailAdmin sidebar | `groups: {label, items: {label, href, icon, permission?, badge?}[]}[]`, `collapsed`, `onCollapsedChange`, `variant` (`docked`, or `overlay`: the drawer below `xl` that traps focus and closes on Esc). Dark chrome in both themes (`dark` scope); the active item is solid yellow with a black label | Phase 2 | built (M0) |
 | `TopBar` | TailAdmin header | `breadcrumbs`, slots for search, notifications and the user menu | Phase 2 | built (M0) |
 | `GlobalSearch` | lift.md | `onSearch(query) => Promise<SearchResult[]>`; shortcuts `/` and `Ctrl/⌘ K`; results grouped by entity | Phase 2 (shell), M1 (real search) | built (M0) |
@@ -82,7 +82,7 @@ One table system for every module, built on TanStack Table v9 with TailAdmin's t
 | Card mode below `md` | Phase 2 | each column says whether it shows in card mode |
 | Persisted user preferences (density, visible columns, widths, order) | Phase 2 (browser), M1 (server) | [FRONTEND-ARCHITECTURE.md](FRONTEND-ARCHITECTURE.md#7-user-preferences) |
 | Column resizing and reordering | when a module needs it | deferred per Max's "progressively" |
-| Saved views (named filter, sort and column sets) | M1 | stored per user |
+| Saved views (named filter, sort and column sets) | M1 | built M1 phase 7: the "Views" menu in the DataTable toolbar (`saved-views-menu.tsx`), shown only inside `PreferencesProvider`; applying a view sets search, sort, filters and hidden columns; the button names the view that matches the screen |
 | Export (CSV, XLSX) of the current filter | M2 | a worker job for large sets; respects permissions |
 | Inline editing of single cells | when a workflow needs it (candidate: M2 spare-part prices) | same Zod schema as the form |
 

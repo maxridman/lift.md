@@ -47,7 +47,7 @@ Permission catalog (MVP, extendable per module):
 | Permission | Meaning | Default roles |
 |---|---|---|
 | `identity.user.manage` (sensitive) | create users, set role, grants/revokes | admin |
-| `identity.self.manage` | change one's own profile, language, theme, table preferences and saved views (own rows only) | all roles |
+| `identity.self.manage` | change one's own profile, language, theme, table preferences and saved views (own rows only: the service takes the user from the session, never from the input; at most 20 views per table and 200 table and view rows per user; values validated by Zod and capped at 12 KB, the database checks 16 KB) | all roles |
 | `audit.read` | view audit history | admin, management, accounting |
 | `register.read` | view register | all staff roles |
 | `register.client.write` | create/edit clients | admin, accounting, servicing, sales |
@@ -158,7 +158,7 @@ The worker runs handlers with a `system` actor per job family (`worker:billing`,
 - **What is written:** every mutating service call writes one `audit.audit_log` row in the same transaction: actor (user, system job or Telegram), `on_behalf_of` for jobs a user triggered, action (permission-style verb), entity type and id, before/after diff, reason, request id, IP and user agent. Logins, failed logins, 2FA changes, permission changes and every export are audited too.
 - **Integrity:** the app role has `INSERT` and `SELECT` only on the audit table; nobody updates or deletes audit rows through the application.
 - **Who reads it:** `audit.read` (admin, management, accounting by default). Each entity page shows its own history; `/admin/audit` searches across entities.
-- **Not audited:** a user's own interface preferences and saved views (`identity.user_preference`); they are settings, not business records.
+- **Not audited:** a user's own interface preferences and saved views (`identity.user_preference`); they are settings, not business records. The user's language (`user.locale`) is audited (`identity.user.locale`), because it also decides the language of their emails.
 - **What is never in it:** passwords, tokens, full IBANs in diffs (tail-masked), voice or transcript content.
 - **Retention:** indefinite for financial entities; 3 years for login events *(to verify with the accountant and lawyer, OQ-10)*.
 - **Schema:** [DATABASE.md](DATABASE.md) section 6.
