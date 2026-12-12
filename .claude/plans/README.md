@@ -6,4 +6,4 @@ One implementation plan per milestone (or large feature), produced with ECC `/pl
 - Each plan lists: scope and non-scope, steps in order, files and modules touched, the docs each step updates, risks, and how each ROADMAP acceptance criterion is verified (test name or manual staging check).
 - When a plan is confirmed, link it in the ROADMAP milestone and in [docs/PROGRESS.md](../../docs/PROGRESS.md). When it is done, mark it `Status: complete` at the top; do not delete it.
 
-Plans: [m0-foundation-ui.plan.md](m0-foundation-ui.plan.md) (complete), the brand colour plans (complete), [m1-access-register-qr.plan.md](m1-access-register-qr.plan.md) (confirmed, in progress), [m1-company-directory.plan.md](m1-company-directory.plan.md) (parked: its own milestone after Phase 5).
+Plans: [m0-foundation-ui.plan.md](m0-foundation-ui.plan.md) (complete), the brand colour plans (complete), [m1-access-register-qr.plan.md](m1-access-register-qr.plan.md) (built, in review with Max), [m2-billing.plan.md](m2-billing.plan.md) (draft for Max), [m1-company-directory.plan.md](m1-company-directory.plan.md) (parked: its own milestone after Phase 5).
