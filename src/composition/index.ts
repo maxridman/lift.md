@@ -7,6 +7,7 @@ import type { Mailer } from "@/modules/notifications";
 import type { PeriodLock } from "@/modules/register";
 import { createSecretBox, parseMasterKeys, type SecretBox } from "@/platform/crypto";
 import { type ServerEnv, serverEnv } from "@/platform/env";
+import { logger } from "@/platform/logger";
 
 /**
  * Wires ports to adapters from the environment (docs/ARCHITECTURE.md
@@ -31,6 +32,8 @@ export function storageFromEnv(env: ServerEnv): ObjectStorage & { close(): void 
     publicEndpoint: env.S3_PUBLIC_ENDPOINT,
     // The browser PUTs and GETs presigned URLs from the app's own pages only.
     corsOrigins: env.APP_URL ? [new URL(env.APP_URL).origin] : [],
+    onCorsError: (err) =>
+      logger().warn({ err }, "object storage refused the CORS rules; browser uploads may fail"),
     region: env.S3_REGION,
     bucket: env.S3_BUCKET,
     accessKeyId: env.S3_ACCESS_KEY,
