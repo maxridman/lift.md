@@ -81,7 +81,7 @@ Every PR and push:
 7. Preview build (`ENABLE_UI_PREVIEW=1`), then the M0 e2e journeys, axe and visual baselines. The production-build check (`tests/e2e/no-preview-in-production.spec.ts`) runs against the production server with `E2E_PRODUCTION=1`.
 
 Locally, if the installed Chromium build differs from the one Playwright expects, set `PW_CHROMIUM_PATH` to the browser binary; CI uses the Playwright container and never sets it.
-8. gitleaks, `pnpm audit --prod`, a licence check (MIT notice for TailAdmin, OFL for Inter, ISC for Lucide present; no new copyleft or commercial-licence dependency without an ADR).
+8. gitleaks (reviewed false positives go in `.gitleaksignore` by fingerprint, with a comment), `pnpm audit --prod`, a licence check (MIT notice for TailAdmin, OFL for Inter, ISC for Lucide present; no new copyleft or commercial-licence dependency without an ADR).
 
 On `main` additionally: the full e2e suite, the image build and Trivy scan. This file owns the gates; [DEPLOYMENT.md](DEPLOYMENT.md#8-build-deploy-and-rollback) owns the build, deploy and rollback steps.
 

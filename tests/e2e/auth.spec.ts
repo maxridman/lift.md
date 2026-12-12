@@ -78,9 +78,11 @@ test("pages carry a nonce CSP", async ({ request }) => {
 test("the set-password page switches language, keeps the link and drops non-Latin characters", async ({
   page,
 }) => {
-  await page.goto("/ro/reset-password?token=abcdefghijklmnop1234");
+  // A well-formed but unknown token: the page only checks its shape.
+  const token = "t".repeat(20);
+  await page.goto(`/ro/reset-password?token=${token}`);
   await page.getByRole("navigation", { name: "Limba" }).getByRole("button", { name: "Русский" }).click();
-  await expect(page).toHaveURL(/\/ru\/reset-password\?token=abcdefghijklmnop1234$/);
+  await expect(page).toHaveURL(new RegExp(`/ru/reset-password\\?token=${token}$`));
   const field = page.getByLabel("Новый пароль");
   await field.pressSequentially("Пароль1Ab");
   await expect(field).toHaveValue("1Ab");

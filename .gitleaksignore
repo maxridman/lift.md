@@ -1,0 +1,2 @@
+# False positive: a made-up test token in an e2e spec (commit e4cce8a); replaced by a generated one later.
+e4cce8a19c90e367d775e6c1f53055347c1eb138:tests/e2e/auth.spec.ts:generic-api-key:81
