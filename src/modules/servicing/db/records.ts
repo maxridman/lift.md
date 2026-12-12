@@ -3,7 +3,7 @@ import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/platform/db/transaction";
 import { NotFound } from "@/platform/problem";
 
-import { idlePeriod, serviceLogEntry, sparePartCharge } from "./schema";
+import { idlePeriod, serviceLogEntry, serviceLogFile, sparePartCharge } from "./schema";
 
 /** Data access for idle periods, spare parts and the service log. Services authorize first. */
 
@@ -100,6 +100,17 @@ export async function insertLogEntry(
   row: typeof serviceLogEntry.$inferInsert,
 ): Promise<void> {
   await db.insert(serviceLogEntry).values(row);
+}
+
+export async function insertLogFiles(
+  db: DbExecutor,
+  entryId: string,
+  fileIds: readonly string[],
+): Promise<void> {
+  if (fileIds.length === 0) return;
+  await db
+    .insert(serviceLogFile)
+    .values(fileIds.map((fileId, position) => ({ entryId, fileId, position })));
 }
 
 /** Confirmed, fee-affecting idle periods overlapping [start, end). */
@@ -231,4 +242,72 @@ export async function selectLinkedElevators(
     out.push(row.elevatorId);
   }
   return out;
+}
+
+/** The elevator's idle period that is still open (no return day), if any. */
+export async function selectOpenIdle(db: DbExecutor, elevatorId: string) {
+  const { rows } = await db.execute<{
+    id: string;
+    from: string;
+    reason: string;
+    status: string;
+    affects_fee: boolean;
+  }>(sql`
+    SELECT id, lower(period)::text AS from, reason, status, affects_fee
+      FROM servicing.idle_period
+     WHERE elevator_id = ${elevatorId} AND upper_inf(period)
+       AND deleted_at IS NULL AND status <> 'rejected'`);
+  return rows[0];
+}
+
+/** Idle periods waiting for the Head of Servicing, oldest report first. */
+export async function selectReportedIdle(db: DbExecutor, limit: number) {
+  const { rows } = await db.execute<{
+    id: string;
+    elevator_id: string;
+    from: string;
+    until: string | null;
+    reason: string;
+    affects_fee: boolean;
+    note: string | null;
+    created_at: string;
+  }>(sql`
+    SELECT id, elevator_id, lower(period)::text AS from, upper(period)::text AS until, reason,
+           affects_fee, note, to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS created_at
+      FROM servicing.idle_period
+     WHERE status = 'reported' AND deleted_at IS NULL
+     ORDER BY created_at, id
+     LIMIT ${limit}`);
+  return rows;
+}
+
+/** Parts waiting for approval, oldest request first. */
+export async function selectRequestedParts(db: DbExecutor, limit: number) {
+  return db
+    .select({
+      id: sparePartCharge.id,
+      elevatorId: sparePartCharge.elevatorId,
+      installedOn: sparePartCharge.installedOn,
+      partName: sparePartCharge.partName,
+      partCode: sparePartCharge.partCode,
+      quantity: sql<string>`trim_scale(${sparePartCharge.quantity})::text`,
+      unit: sparePartCharge.unit,
+      unitPriceBani: sparePartCharge.unitPriceBani,
+      billable: sparePartCharge.billable,
+      createdAt: sparePartCharge.createdAt,
+    })
+    .from(sparePartCharge)
+    .where(and(eq(sparePartCharge.status, "requested"), isNull(sparePartCharge.deletedAt)))
+    .orderBy(sparePartCharge.createdAt, sparePartCharge.id)
+    .limit(limit);
+}
+
+/** The files of the given log entries, in their order. */
+export async function selectLogFiles(db: DbExecutor, entryIds: readonly string[]) {
+  if (entryIds.length === 0) return [];
+  return db
+    .select({ entryId: serviceLogFile.entryId, fileId: serviceLogFile.fileId })
+    .from(serviceLogFile)
+    .where(inArray(serviceLogFile.entryId, [...entryIds]))
+    .orderBy(serviceLogFile.entryId, serviceLogFile.position);
 }

@@ -47,7 +47,7 @@
 | `UserMenu` | TailAdmin dropdown | `user`; profile and settings links, theme and language switch, sign out | Phase 2 | built (M0) |
 | `MobileNav` | lift.md | `items` (at most 5), active route; bottom bar for field layouts | Phase 2 | built (M0) |
 | `PageHeader` | lift.md | `title`, `description`, `breadcrumbs`, `status` (a `StatusBadge`), `actions` (permission-filtered) | Phase 2 | built (M0) |
-| `FieldLayout` | lift.md | `title`, `backHref`, `stickyActions` | Phase 3 | built (M0) |
+| `FieldLayout` | lift.md | `title`, `backHref`, `stickyActions` | Phase 3 | built (M0); since M2 phase 4 it includes the toast and tooltip providers |
 
 Navigation is declared per module in `modules/<m>/ui/nav.ts` with the permission that shows each item; the shell merges the groups. Hiding an item is convenience only: the server checks permissions on every action ([SECURITY.md](SECURITY.md)).
 
@@ -114,11 +114,13 @@ One table system for every module, built on TanStack Table v9 with TailAdmin's t
 | `ConfirmDialog` | `title`, `description`, `confirmLabel`, `tone`, `requireReason` (5+ characters) or `askReason` (optional reason field); required for destructive and money-changing actions | Phase 2 | built (M0) |
 | `UnsavedChangesGuard` | `when: boolean`; warns on route change and tab close | Phase 2 | built (M0) |
 | `FormDrawer` | `open`, `onOpenChange`, `title`, `formId`, `submitLabel`, `submitting`, `dirty`; a `Drawer` holding one form with Cancel and submit in the footer, the unsaved-changes guard, and a confirm before closing a dirty form (Cancel, Esc or overlay) | M1 phase 9 | built (register forms) |
+| `SchemaFormDrawer`, `useActionRunner` | a `FormDrawer` whose fields are data (`FieldSpec`: text, email, tel, textarea, select, search, date, month, money, int, checkbox, `files`), validated with the action's Zod schema; problems land on fields or in a toast; `idempotent` sends a key; a `files` field (`upload: {purpose, accept, camera, maxFiles}`) uses `FileUploader` and holds the submit until uploads finish. `useActionRunner` runs an action from a `ConfirmDialog` | M1 phase 9 as `RegisterForm`, moved to `@/ui` in M2 phase 4 | built |
 | `useProblem` | returns `report(problem, setError?)`: field errors on the form when the problem names fields, otherwise a toast with `problems.<code>` (moved from `modules/identity/ui` in M1 phase 9) | M1 phase 6 | built |
 | `useIdempotencyKey` | returns `withKey(values)` and `renew()`: one key per submission for actions marked idempotent; made on the first submit with `crypto.getRandomValues`, kept after a refusal, renewed after a success (FRONTEND-ARCHITECTURE section 4) | M2 phase 1 | built |
 | `ReasonField` | required reason for sensitive actions and corrections (at least 5 characters) | M1 | planned |
-| `FileUploader` | presigned direct upload, progress, retry, IndexedDB queue for weak signal, camera capture; `accept` and `maxBytes` from [SECURITY.md](SECURITY.md); built on `react-dropzone` from TailAdmin | M2 (the M1 import uses a plain file input) | planned |
-| `FileList`, `MediaGallery`, `DocumentPreview` | thumbnails; PDF and image preview in a drawer; downloads via `/api/v1/files/{id}` | M2 | planned |
+| `FileUploader` | presigned direct upload (ADR-022): a native file input (no `react-dropzone`) and an optional camera button (`capture="environment"`); per file: SHA-256 in the browser, `POST /api/v1/uploads`, PUT with XHR progress, complete, then polls the check; retry and remove (remove cancels); `onChange({fileIds, busy})` gives the form the uploaded ids (a file still being checked counts). Props `purpose`, `accept`, `camera`, `maxFiles`, `hint`, `transport` (tests). Not yet: an IndexedDB queue for weak signal; Web Crypto needs https or localhost | M2 phase 3 (`src/ui/files`) | built |
+| `FileList`, `MediaGallery` | a list with type icon, size and download link; a grid of photo thumbnails, video players (`preload="metadata"`) and named PDF tiles. Every link is `/api/v1/files/{id}` (`fileHref`); `formatBytes` | M2 phase 3 (`src/ui/files`) | built |
+| `DocumentPreview` | PDF and image preview in a drawer | later in M2 | planned |
 
 ## 6. Business patterns (`src/ui/patterns/`)
 
@@ -133,6 +135,7 @@ Compositions that keep CRUD screens the same in every module.
 | `PermissionGate` | renders children only if the server-provided permission set has the code; cosmetic only | Phase 2 | built (M0) |
 | `RoleEditor` (identity module) | a role's names (custom roles), sign-in class and permission checkboxes grouped by module, base permissions ticked and disabled, sensitive badges; read-only for Global Admin and for the editor's own role | M1 (ADR-045) | built (`/admin/roles/[code]`) |
 | `PermissionMatrix` | permissions grouped by module: from role, individual grant or revoke (with reason, last day and author), result, and one action per row (grant, revoke, back to role default). Labels and actions come from the caller; the server decides | M1 phase 6 | built (`/admin/users/[id]`) |
+| Servicing screens (module, not `@/ui`): `ServicingHistory`, `FieldServicingButtons`, `OpenIdleNotice`, `IdleQueueScreen`, `PartsQueueScreen` | `src/modules/servicing/ui`; built from `Timeline`, `MediaGallery`, `StatusBadge`, `SchemaFormDrawer`, `ConfirmDialog` | M2 phase 4 | built |
 | `ChecklistPanel` | blocking checklist items, each linking to its fix (billing period) | M2 | planned |
 | `Comments` | thread with mentions and attachments | M4 | planned |
 | `KanbanBoard` | columns, cards; dnd-kit with mouse, touch and keyboard ([ADR-032](DECISIONS.md#adr-032)) | M4 | planned |

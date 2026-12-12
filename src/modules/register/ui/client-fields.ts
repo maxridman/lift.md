@@ -1,9 +1,8 @@
 import type { FieldValues } from "react-hook-form";
 
-import { sortByLabel } from "@/ui";
+import { sortByLabel, type FieldSpec } from "@/ui";
 
 import { BUILDING_TYPES, EQUIPMENT_KINDS, IDLE_FEE_POLICIES } from "../schemas";
-import type { FieldSpec } from "./register-form";
 
 /*
  * Field lists and empty values for the register forms, shared by the screens

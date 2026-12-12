@@ -148,6 +148,20 @@
       "when": 1797088708613,
       "tag": "0020_servicing_records",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797090330552,
+      "tag": "0021_direct_uploads",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1797091016337,
+      "tag": "0022_servicing_queues",
+      "breakpoints": true
     }
   ]
 }

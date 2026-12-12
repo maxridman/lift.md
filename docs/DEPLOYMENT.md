@@ -54,6 +54,7 @@
 | `APP_URL` | the app's public origin, e.g. `https://ops.lift.md`; Better Auth's base URL, trusted origin and the origin of emailed links. `https` turns on `__Secure-` cookies | M1 |
 | `BETTER_AUTH_SECRET` | Better Auth signing secret, at least 32 characters (`openssl rand -base64 32`) | M1 |
 | `S3_ENDPOINT`, `S3_REGION` (default `us-east-1`), `S3_BUCKET` (default `lift-files`, created on first use), `S3_ACCESS_KEY`, `S3_SECRET_KEY` | object storage (path-style; https in production). The app and the worker both need them; the server-action body limit is 11 MB (`next.config.ts`) for the 10 MB import upload | M1 |
+| `S3_PUBLIC_ENDPOINT` | the storage address the browser uses for direct uploads and downloads (ADR-022); presigned URLs are signed for it and the CSP allows it (`img-src`, `media-src`, `connect-src`). Defaults to `S3_ENDPOINT`. Compose demo: `http://localhost:9000`. Production: https, on a different registrable domain from the app (Phase 5). The bucket CORS rules allow `APP_URL` only, so `APP_URL` must be set | M2 |
 | `GOTENBERG_URL` | PDF rendering | M1 |
 | `SMTP_URL`, `MAIL_FROM` | outgoing email, required by the worker (`smtp://` with STARTTLS required, or `smtps://`; plain `smtp://` only to localhost or `mailpit`). Mailpit locally; provider chosen at hosting, [ADR-037](DECISIONS.md#adr-037) | M1 |
 | `QR_BASE_URL` | origin printed on QR stickers, `https://qr.lift.md` ([ADR-037](DECISIONS.md#adr-037)); origin only, fixed before the first real print | M1 |

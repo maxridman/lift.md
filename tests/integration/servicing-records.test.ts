@@ -1,9 +1,18 @@
+import { createHash } from "node:crypto";
+
 import { sql } from "drizzle-orm";
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 
+import { createFakeStorage } from "../../src/integrations/s3/fake";
 import { isLockedFrom } from "../../src/modules/billing";
-import { createBuilding, createClient, createElevator } from "../../src/modules/register";
+import { beginUpload, completeUpload, verifyUpload } from "../../src/modules/documents";
+import {
+  createBuilding,
+  createClient,
+  createElevator,
+  describeElevators,
+} from "../../src/modules/register";
 import {
   addServiceLogEntry,
   approveSparePart,
@@ -11,11 +20,15 @@ import {
   endIdlePeriod,
   getBillingInputs,
   getElevatorHistory,
+  getOpenIdlePeriod,
+  listReportedIdlePeriods,
+  listRequestedParts,
   recordIdlePeriod,
   recordSparePart,
   rejectIdlePeriod,
   rejectSparePart,
   replaceIdlePeriod,
+  SERVICING_MEDIA,
 } from "../../src/modules/servicing";
 import { PERMISSION_CODES, type PermissionCode, type UserActor } from "../../src/platform/actor";
 import { newId } from "../../src/platform/ids";
@@ -356,5 +369,144 @@ describeWithDb("servicing records", () => {
     await expect(
       getElevatorHistory(db, actor(technician.userId, "technician", []), { elevatorId: id }),
     ).rejects.toMatchObject({ code: "forbidden" });
+  });
+
+  it("attaches the author's own uploads to a visit, in order, and nothing else", async () => {
+    const id = await elevator();
+    const storage = createFakeStorage();
+    const upload = async (who: UserActor, name: string) =>
+      (
+        await beginUpload(
+          db,
+          who,
+          storage,
+          { originalName: name, sizeBytes: 10, sha256: "f".repeat(64) },
+          SERVICING_MEDIA,
+        )
+      ).fileId;
+    const photo = await upload(technician, "cabina.jpg");
+    const video = await upload(technician, "usa.mp4");
+    const { id: entryId } = await addServiceLogEntry(db, technician, {
+      elevatorId: id,
+      kind: "maintenance_visit",
+      occurredAt: "2026-02-01T08:00:00Z",
+      fileIds: [video, photo],
+    });
+    const { rows } = await db.execute<{ file_id: string; position: number }>(sql`
+      SELECT file_id, position FROM servicing.service_log_file
+       WHERE entry_id = ${entryId} ORDER BY position`);
+    expect(rows.map((r) => r.file_id)).toEqual([video, photo]);
+
+    // Someone else's upload, an unknown id, or the same file twice is refused, and nothing is written.
+    const others = await upload(head, "alt.jpg");
+    const before = await db.execute(
+      sql`SELECT count(*)::int AS n FROM servicing.service_log_entry`,
+    );
+    for (const fileIds of [[others], [newId()]]) {
+      await expect(
+        addServiceLogEntry(db, technician, {
+          elevatorId: id,
+          kind: "note",
+          occurredAt: "2026-02-02T08:00:00Z",
+          fileIds,
+        }),
+      ).rejects.toMatchObject({ code: "not_found" });
+    }
+    await expect(
+      addServiceLogEntry(db, technician, {
+        elevatorId: id,
+        kind: "note",
+        occurredAt: "2026-02-02T08:00:00Z",
+        fileIds: [photo, photo],
+      }),
+    ).rejects.toMatchObject({ name: "ZodError" });
+    // A file belongs to one visit only.
+    await expect(
+      addServiceLogEntry(db, technician, {
+        elevatorId: id,
+        kind: "note",
+        occurredAt: "2026-02-02T08:00:00Z",
+        fileIds: [photo],
+      }),
+    ).rejects.toMatchObject({ code: "file_already_attached" });
+    const after = await db.execute(sql`SELECT count(*)::int AS n FROM servicing.service_log_entry`);
+    expect(after.rows).toEqual(before.rows);
+  });
+
+  it("shows a visit's checked files in the history, and the queues and open period", async () => {
+    const id = await elevator();
+    const storage = createFakeStorage();
+    const png = new Uint8Array([
+      0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52, 0, 0, 0,
+      1, 0, 0, 0, 1, 8, 6, 0, 0, 0, 0x1f, 0x15, 0xc4, 0x89,
+    ]);
+    const hash = createHash("sha256").update(png).digest("hex");
+    const start = (name: string) =>
+      beginUpload(
+        db,
+        technician,
+        storage,
+        { originalName: name, sizeBytes: png.byteLength, sha256: hash },
+        SERVICING_MEDIA,
+      );
+    const checked = await start("cabina.png");
+    storage.upload(checked.uploadUrl, png, "image/png");
+    await completeUpload(db, technician, { fileId: checked.fileId }, SERVICING_MEDIA);
+    const { rows } = await db.execute<{ event_id: string }>(sql`
+      SELECT event_id FROM platform.outbox WHERE aggregate_id = ${checked.fileId}`);
+    expect(
+      await verifyUpload(db, storage, { fileId: checked.fileId, eventId: rows[0]!.event_id }),
+    ).toBe("verified");
+    const waiting = await start("usa.png");
+    await addServiceLogEntry(db, technician, {
+      elevatorId: id,
+      kind: "maintenance_visit",
+      occurredAt: "2026-03-01T08:00:00Z",
+      fileIds: [checked.fileId, waiting.fileId],
+    });
+    const history = await getElevatorHistory(db, technician, { elevatorId: id });
+    expect(history.items[0]!.files).toEqual([
+      { id: checked.fileId, name: "cabina.png", mimeType: "image/png", sizeBytes: png.byteLength },
+    ]);
+
+    expect(await getOpenIdlePeriod(db, technician, { elevatorId: id })).toBeNull();
+    const { id: idleId } = await recordIdlePeriod(
+      db,
+      technician,
+      { elevatorId: id, from: "2026-06-10", reason: "breakdown" },
+      deps,
+    );
+    expect(await getOpenIdlePeriod(db, technician, { elevatorId: id })).toMatchObject({
+      id: idleId,
+      from: "2026-06-10",
+      status: "reported",
+    });
+    expect((await listReportedIdlePeriods(db, head)).map((q) => q.id)).toContain(idleId);
+    await confirmIdlePeriod(db, head, { idlePeriodId: idleId }, deps);
+    expect((await listReportedIdlePeriods(db, head)).map((q) => q.id)).not.toContain(idleId);
+
+    const { id: partId } = await recordSparePart(
+      db,
+      head,
+      {
+        elevatorId: id,
+        installedOn: "2026-06-11",
+        partName: "Buton",
+        quantity: "2",
+        unitPriceBani: 15_000n,
+      },
+      deps,
+    );
+    const asHead = (await listRequestedParts(db, head)).find((p) => p.id === partId);
+    expect(asHead).toMatchObject({ quantity: "2", unitPriceBani: 15_000n });
+    const asTech = (await listRequestedParts(db, technician)).find((p) => p.id === partId);
+    expect(asTech?.unitPriceBani).toBeNull();
+
+    const [label] = await describeElevators(
+      db,
+      technician.permissions.has("register.read") ? technician : head,
+      { ids: [id] },
+    );
+    expect(label).toMatchObject({ id, address: expect.stringContaining("str. Ismail 5") });
   });
 });

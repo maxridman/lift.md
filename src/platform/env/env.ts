@@ -37,8 +37,14 @@ const serverEnvSchema = z.object({
     z.string().min(3).max(200).optional(),
   ),
   // Object storage (S3 API): RustFS locally (ADR-038), production storage chosen in Phase 5.
-  // Never public: the app streams downloads after its own permission check.
+  // Private bucket: the browser gets short-lived presigned URLs after the app's own permission check.
   S3_ENDPOINT: z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    z.url({ protocol: /^https?$/ }).optional(),
+  ),
+  // The storage address as the browser sees it (direct uploads and downloads, ADR-022): the
+  // app may reach the storage by an internal name. Defaults to S3_ENDPOINT. Allowed in the CSP.
+  S3_PUBLIC_ENDPOINT: z.preprocess(
     (value) => (value === "" ? undefined : value),
     z.url({ protocol: /^https?$/ }).optional(),
   ),

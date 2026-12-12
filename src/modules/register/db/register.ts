@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull, ne, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 
 import { type DbExecutor, likeEscape } from "@/platform/db/transaction";
 
@@ -431,4 +431,23 @@ export async function updateFeeRow(
   set: Partial<typeof feeVersion.$inferInsert>,
 ) {
   await db.update(feeVersion).set(set).where(eq(feeVersion.id, id));
+}
+
+/** Labels of elevators for lists owned by other modules: code, address, client. */
+export async function selectElevatorLabels(db: DbExecutor, ids: readonly string[]) {
+  if (ids.length === 0) return [];
+  return db
+    .select({
+      id: elevator.id,
+      internalCode: elevator.internalCode,
+      entrance: elevator.entrance,
+      addressLine: building.addressLine,
+      locality: building.locality,
+      buildingType: building.type,
+      clientName: sql<string>`coalesce(${client.shortName}, ${client.legalName})`,
+    })
+    .from(elevator)
+    .innerJoin(building, eq(building.id, elevator.buildingId))
+    .innerJoin(client, eq(client.id, building.clientId))
+    .where(inArray(elevator.id, [...ids]));
 }

@@ -22,6 +22,9 @@ export const LOG_KINDS = [
   "repair",
 ] as const;
 
+/** The most rows an office queue returns; the page says so when it is full. */
+export const QUEUE_LIMIT = 200;
+
 const isoDate = z.iso.date();
 const note = z.string().trim().max(2000).nullish();
 const reason = z.string().trim().min(3).max(500);
@@ -81,6 +84,12 @@ export const addServiceLogEntrySchema = z.object({
   body: z.string().trim().max(5000).nullish(),
   idlePeriodId: z.uuid().nullish(),
   sparePartChargeId: z.uuid().nullish(),
+  /** Photos, videos and PDFs uploaded for this visit (documents beginUpload), in order. */
+  fileIds: z
+    .array(z.uuid())
+    .max(20)
+    .refine((ids) => new Set(ids).size === ids.length, { message: "duplicate" })
+    .default([]),
 });
 
 export const billingInputsSchema = z.object({

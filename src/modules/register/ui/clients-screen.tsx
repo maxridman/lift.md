@@ -17,12 +17,12 @@ import {
   usePermissions,
   useTableUrlState,
   useToast,
+  SchemaFormDrawer,
 } from "@/ui";
 
 import { createClientAction } from "../actions";
 import { createClientSchema } from "../schemas";
 import { clientFields, clientDefaults } from "./client-fields";
-import { RegisterForm } from "./register-form";
 import { clientTableDef } from "./table-defs";
 
 /** Serializable client row handed from the server page. */
@@ -134,7 +134,7 @@ export function ClientsScreen({ page }: { page: Page<ClientRowView> }) {
         }
       />
       {creating ? (
-        <RegisterForm<{ id: string; warnings?: string[] }>
+        <SchemaFormDrawer<{ id: string; warnings?: string[] }>
           open
           onOpenChange={setCreating}
           formId="create-client"

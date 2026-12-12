@@ -1,0 +1,100 @@
+import { z } from "zod";
+
+import { type ActorContext, authorize, can, type PermissionCode } from "@/platform/actor";
+import type { DbExecutor } from "@/platform/db/transaction";
+
+import { QUEUE_LIMIT } from "../schemas";
+import { selectOpenIdle, selectReportedIdle, selectRequestedParts } from "../db/records";
+
+/**
+ * What the phone page and the office queues read (M2 phase 4): the
+ * elevator's open idle period, the idle periods waiting for the Head of
+ * Servicing, and the parts waiting for approval. Elevator labels come from
+ * the register (the page combines them); prices only for those who may see
+ * them, as in the parts service.
+ */
+const READ = "servicing.read" satisfies PermissionCode;
+
+export interface OpenIdle {
+  id: string;
+  from: string;
+  reason: string;
+  status: "reported" | "confirmed";
+  affectsFee: boolean;
+}
+
+export async function getOpenIdlePeriod(
+  db: DbExecutor,
+  ctx: ActorContext,
+  input: { elevatorId: string },
+): Promise<OpenIdle | null> {
+  authorize(ctx, READ);
+  const elevatorId = z.uuid().parse(input.elevatorId);
+  const row = await selectOpenIdle(db, elevatorId);
+  return row
+    ? {
+        id: row.id,
+        from: row.from,
+        reason: row.reason,
+        status: row.status as OpenIdle["status"],
+        affectsFee: row.affects_fee,
+      }
+    : null;
+}
+
+export interface QueuedIdle {
+  id: string;
+  elevatorId: string;
+  from: string;
+  /** Return day (exclusive), null while still idle. */
+  until: string | null;
+  reason: string;
+  affectsFee: boolean;
+  note: string | null;
+  reportedAt: string;
+}
+
+/** Reported idle periods, oldest first (at most 200). */
+export async function listReportedIdlePeriods(
+  db: DbExecutor,
+  ctx: ActorContext,
+): Promise<QueuedIdle[]> {
+  authorize(ctx, READ);
+  const rows = await selectReportedIdle(db, QUEUE_LIMIT);
+  return rows.map((r) => ({
+    id: r.id,
+    elevatorId: r.elevator_id,
+    from: r.from,
+    until: r.until,
+    reason: r.reason,
+    affectsFee: r.affects_fee,
+    note: r.note,
+    reportedAt: r.created_at,
+  }));
+}
+
+export interface QueuedPart {
+  id: string;
+  elevatorId: string;
+  installedOn: string;
+  partName: string;
+  partCode: string | null;
+  quantity: string;
+  unit: string;
+  /** Null when not set, or hidden from this actor. */
+  unitPriceBani: bigint | null;
+  billable: boolean;
+  requestedAt: string;
+}
+
+/** Requested parts, oldest first (at most 200). */
+export async function listRequestedParts(db: DbExecutor, ctx: ActorContext): Promise<QueuedPart[]> {
+  authorize(ctx, READ);
+  const seesPrices = can(ctx, "billing.read") || can(ctx, "servicing.parts.approve");
+  const rows = await selectRequestedParts(db, QUEUE_LIMIT);
+  return rows.map((r) => ({
+    ...r,
+    unitPriceBani: seesPrices ? r.unitPriceBani : null,
+    requestedAt: r.createdAt.toISOString(),
+  }));
+}

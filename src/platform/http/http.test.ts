@@ -43,6 +43,21 @@ describe("buildCsp", () => {
     expect(csp).toContain("connect-src 'self' ws:");
   });
 
+  it("allows the storage origin for uploads, photos and videos, and nothing else", () => {
+    const csp = buildCsp(newNonce(), {
+      dev: false,
+      filesOrigin: "https://files.example.test:9000/some/path",
+    });
+    expect(csp).toContain("img-src 'self' data: blob: https://files.example.test:9000;");
+    expect(csp).toContain("media-src 'self' blob: https://files.example.test:9000;");
+    expect(csp).toContain("connect-src 'self' https://files.example.test:9000;");
+    for (const bad of ["javascript:alert(1)", "not a url", "https://x.test; script-src *"]) {
+      const plain = buildCsp(newNonce(), { dev: false, filesOrigin: bad });
+      expect(plain).toContain("connect-src 'self';");
+      expect(plain).not.toContain("script-src *");
+    }
+  });
+
   it("refuses a nonce that could break out of the header", () => {
     expect(() => buildCsp("abc'; script-src *", { dev: false })).toThrow();
   });

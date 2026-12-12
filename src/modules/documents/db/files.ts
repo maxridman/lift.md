@@ -1,4 +1,4 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull, lt, sql } from "drizzle-orm";
 
 import type { DbExecutor } from "@/platform/db/transaction";
 
@@ -30,4 +30,130 @@ export async function selectVerifiedFile(tx: DbExecutor, id: string, ownerModule
       ),
     );
   return row;
+}
+
+/** A file row by id, whatever its status (the uploader's own view and the verifier). */
+export async function selectFile(tx: DbExecutor, id: string) {
+  const [row] = await tx
+    .select()
+    .from(file)
+    .where(and(eq(file.id, id), isNull(file.deletedAt)));
+  return row;
+}
+
+/** Locks a pending file for the verifier's final decision. */
+export async function lockPendingFile(tx: DbExecutor, id: string) {
+  const [row] = await tx
+    .select()
+    .from(file)
+    .where(and(eq(file.id, id), eq(file.uploadStatus, "pending"), isNull(file.deletedAt)))
+    .for("update");
+  return row;
+}
+
+/** Verified files move to their final key; rejected ones keep the key their bytes were at. */
+export async function finishVerification(
+  tx: DbExecutor,
+  id: string,
+  outcome: { status: "verified"; objectKey: string } | { status: "rejected" },
+): Promise<void> {
+  await tx
+    .update(file)
+    .set(
+      outcome.status === "verified"
+        ? { uploadStatus: "verified", scanStatus: "skipped", objectKey: outcome.objectKey }
+        : { uploadStatus: "rejected" },
+    )
+    .where(eq(file.id, id));
+}
+
+/** Marks the check as asked for; false when it already was (so it is queued once). */
+export async function requestVerification(tx: DbExecutor, id: string, at: Date): Promise<boolean> {
+  const rows = await tx
+    .update(file)
+    .set({ verifyRequestedAt: at })
+    .where(and(eq(file.id, id), eq(file.uploadStatus, "pending"), isNull(file.verifyRequestedAt)))
+    .returning({ id: file.id });
+  return rows.length > 0;
+}
+
+export async function countPendingBy(tx: DbExecutor, userId: string): Promise<number> {
+  const [row] = await tx
+    .select({ n: sql<number>`count(*)::int` })
+    .from(file)
+    .where(and(eq(file.uploadedBy, userId), eq(file.uploadStatus, "pending")));
+  return row?.n ?? 0;
+}
+
+/** Pending files started before the cutoff: abandoned, or their check never finished. */
+export async function lockStalePending(tx: DbExecutor, before: Date, limit: number) {
+  return tx
+    .select({ id: file.id, objectKey: file.objectKey })
+    .from(file)
+    .where(and(eq(file.uploadStatus, "pending"), lt(file.createdAt, before)))
+    .orderBy(file.createdAt)
+    .limit(limit)
+    .for("update", { skipLocked: true });
+}
+
+/** Verified files of one module, readable when the actor holds that module's permission. */
+export async function selectVerifiedIn(tx: DbExecutor, id: string, ownerModules: string[]) {
+  const [row] = await tx
+    .select()
+    .from(file)
+    .where(
+      and(
+        eq(file.id, id),
+        inArray(file.ownerModule, ownerModules),
+        eq(file.uploadStatus, "verified"),
+        isNull(file.deletedAt),
+      ),
+    );
+  return row;
+}
+
+/** The given files of one module that this user uploaded and that were not rejected. */
+export async function selectAttachable(
+  tx: DbExecutor,
+  ids: string[],
+  ownerModule: string,
+  uploadedBy: string,
+) {
+  return tx
+    .select({ id: file.id })
+    .from(file)
+    .where(
+      and(
+        inArray(file.id, ids),
+        eq(file.ownerModule, ownerModule),
+        eq(file.uploadedBy, uploadedBy),
+        inArray(file.uploadStatus, ["pending", "verified"]),
+        isNull(file.deletedAt),
+      ),
+    );
+}
+
+/** Verified files of one module, by id. */
+export async function selectVerifiedMany(
+  tx: DbExecutor,
+  ids: readonly string[],
+  ownerModule: string,
+) {
+  if (ids.length === 0) return [];
+  return tx
+    .select({
+      id: file.id,
+      originalName: file.originalName,
+      mimeType: file.mimeType,
+      sizeBytes: file.sizeBytes,
+    })
+    .from(file)
+    .where(
+      and(
+        inArray(file.id, [...ids]),
+        eq(file.ownerModule, ownerModule),
+        eq(file.uploadStatus, "verified"),
+        isNull(file.deletedAt),
+      ),
+    );
 }

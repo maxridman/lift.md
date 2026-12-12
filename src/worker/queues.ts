@@ -32,4 +32,13 @@ export const QUEUES: readonly QueueSpec[] = [
     expireInSeconds: 300,
     deadLetter: DEAD_LETTER,
   },
+  {
+    // Reads up to 200 MB from the storage to hash it.
+    name: "documents.upload.verify",
+    retryLimit: 3,
+    retryDelay: 30,
+    retryBackoff: true,
+    expireInSeconds: 600,
+    deadLetter: DEAD_LETTER,
+  },
 ];

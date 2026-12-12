@@ -69,7 +69,26 @@
       "active": "Filtre active",
       "remove": "Elimină filtrul {name}"
     },
-    "reasonOptionalHint": "Opțional; se păstrează în jurnalul de audit."
+    "reasonOptionalHint": "Opțional; se păstrează în jurnalul de audit.",
+    "files": {
+      "add": "Adaugă fișiere",
+      "camera": "Cameră",
+      "list": "Fișiere în curs de încărcare",
+      "none": "Niciun fișier",
+      "open": "Deschide {name}",
+      "progress": "Se încarcă {name}",
+      "retry": "Reîncearcă {name}",
+      "remove": "Elimină {name}",
+      "state": {
+        "uploading": "Se încarcă",
+        "checking": "Se verifică",
+        "ready": "Gata",
+        "pending": "Încărcat, încă se verifică",
+        "failed": "Eșuat"
+      },
+      "wait": "Așteptați să se încarce fișierele"
+    },
+    "choose": "Alegeți…"
   },
   "shell": {
     "home": "Pagina principală",
@@ -265,7 +284,10 @@
     "clients": "Clienți",
     "elevators": "Ascensoare",
     "roles": "Roluri",
-    "import": "Import"
+    "import": "Import",
+    "groupServicing": "Deservire",
+    "idlePeriods": "Opriri De Confirmat",
+    "parts": "Piese De Aprobat"
   },
   "problems": {
     "forbidden": "Nu aveți drept pentru această acțiune.",
@@ -323,7 +345,15 @@
     "idle_already_ended": "Această perioadă de staționare are deja data de revenire.",
     "price_required": "Introduceți prețul unitar înainte de aprobare.",
     "part_not_requested": "Piesa a fost deja aprobată sau respinsă.",
-    "link_other_elevator": "Perioada de staționare sau piesa legată aparține altui lift."
+    "link_other_elevator": "Perioada de staționare sau piesa legată aparține altui lift.",
+    "upload_too_large": "Fișierul este prea mare: fotografii și PDF până la 20 MB, video până la 200 MB",
+    "upload_type_not_allowed": "Acest tip de fișier nu poate fi încărcat aici",
+    "upload_rejected": "Fișierul nu a trecut verificarea: poate fi deteriorat sau nu este ceea ce spune numele",
+    "upload_network": "Conexiunea s-a întrerupt. Încercați din nou",
+    "upload_storage_refused": "Stocarea fișierelor a refuzat încărcarea. Încercați din nou",
+    "upload_cancelled": "Încărcare anulată",
+    "file_already_attached": "Acest fișier este deja atașat altei înregistrări",
+    "upload_too_many_pending": "Prea multe fișiere sunt încă în curs de încărcare sau verificare. Așteptați să se termine"
   },
   "users": {
     "title": "Utilizatori",
@@ -899,7 +929,113 @@
       "servicing_part_record": "Piesă de schimb înregistrată",
       "servicing_part_approve": "Piesă de schimb aprobată",
       "servicing_part_reject": "Piesă de schimb respinsă",
-      "servicing_log_add": "Înregistrare în jurnalul de service adăugată"
+      "servicing_log_add": "Înregistrare în jurnalul de service adăugată",
+      "documents_file_upload": "Încărcare de fișier începută",
+      "documents_file_verify": "Fișier verificat",
+      "documents_file_reject": "Fișier respins"
+    }
+  },
+  "servicing": {
+    "logKinds": {
+      "document": "Document",
+      "emergency_call": "Apel De Urgență",
+      "inspection": "Inspecție",
+      "maintenance_visit": "Vizită De Deservire",
+      "note": "Notă",
+      "repair": "Reparație"
+    },
+    "idleReasons": {
+      "awaiting_parts": "Așteptare Piese",
+      "breakdown": "Defecțiune",
+      "client_request": "La Cererea Clientului",
+      "inspection": "Inspecție",
+      "modernisation": "Modernizare",
+      "other": "Altele",
+      "power_outage": "Lipsă Curent"
+    },
+    "history": {
+      "title": "Istoric deservire",
+      "empty": "Nimic înregistrat încă",
+      "emptyHint": "Aici apar vizitele, opririle și piesele.",
+      "more": "Arată mai multe",
+      "stopped": "Oprit: {reason}",
+      "until": "Repus în funcțiune la",
+      "ongoing": "Încă oprit",
+      "part": "Piesă: {name}",
+      "noFee": "Taxa nu se schimbă"
+    },
+    "field": {
+      "addVisit": "Înregistrează vizita",
+      "stopped": "Raportează oprirea",
+      "backInService": "Repus în funcțiune",
+      "requestPart": "Cere piesă",
+      "stoppedSince": "Oprit din",
+      "awaitingConfirmation": "Așteaptă confirmarea șefului de deservire",
+      "readOnly": "Puteți vedea acest lift, dar contul dvs. nu poate înregistra lucrări."
+    },
+    "visit": {
+      "title": "Înregistrează o vizită",
+      "kind": "Tip",
+      "body": "Ce s-a făcut",
+      "files": "Poze, video și PDF",
+      "filesHint": "Poze și PDF până la 20 MB, video până la 200 MB, cel mult 20 de fișiere.",
+      "saved": "Vizita a fost salvată"
+    },
+    "idle": {
+      "title": "Raportează liftul oprit",
+      "intro": "Șeful de deservire confirmă oprirea înainte să schimbe taxa lunară.",
+      "from": "Oprit din",
+      "reason": "Motiv",
+      "affectsFee": "Reduce taxa lunară pentru aceste zile",
+      "note": "Notă",
+      "saved": "Oprirea a fost raportată",
+      "backTitle": "Repus în funcțiune",
+      "returnedOn": "Repus în funcțiune la",
+      "backSaved": "Marcat repus în funcțiune"
+    },
+    "part": {
+      "title": "Cere o piesă",
+      "installedOn": "Instalată la",
+      "partName": "Piesă",
+      "partCode": "Cod piesă",
+      "quantity": "Cantitate",
+      "unit": "Unitate",
+      "unitPrice": "Preț unitar (fără TVA)",
+      "unitPriceHint": "Opțional; dacă lipsește, biroul îl stabilește la aprobare.",
+      "billable": "Se facturează clientului",
+      "saved": "Piesa a fost cerută"
+    },
+    "queues": {
+      "idleTitle": "Opriri de confirmat",
+      "idleDescription": "Opriri raportate de tehnicieni. Doar opririle confirmate schimbă taxa lunară.",
+      "idleEmpty": "Nicio oprire în așteptare",
+      "idleEmptyHint": "Rapoartele noi din teren apar aici.",
+      "partsTitle": "Piese de aprobat",
+      "partsDescription": "Piese cerute de tehnicieni. Piesele aprobate facturabile intră în următorul act al clientului.",
+      "partsEmpty": "Nicio piesă în așteptare",
+      "partsEmptyHint": "Cererile noi din teren apar aici.",
+      "elevator": "Lift",
+      "period": "Perioadă",
+      "reportedAt": "Raportat",
+      "noFeeChange": "Taxa nu se schimbă",
+      "confirm": "Confirmă",
+      "reject": "Respinge",
+      "approve": "Aprobă",
+      "confirmTitle": "Confirmați oprirea liftului {code}?",
+      "confirmDescription": "O oprire confirmată reduce taxa pentru zilele ei în act.",
+      "confirmed": "Oprirea a fost confirmată",
+      "rejectIdleTitle": "Respingeți oprirea liftului {code}?",
+      "rejectPartTitle": "Respingeți piesa pentru {code}?",
+      "rejectDescription": "Raportul tehnicianului rămâne în istoric ca respins.",
+      "rejected": "Respins",
+      "approveTitle": "Aprobă piesa",
+      "approveIntro": "{part}, {qty} pentru {code}",
+      "approved": "Piesa a fost aprobată",
+      "approvedFor": "Piesa a fost aprobată pentru actul din {month}",
+      "quantity": "{qty} {unit}",
+      "notBillable": "Nu se facturează",
+      "noPrice": "Fără preț încă",
+      "truncated": "Se afișează cele mai vechi {n}. Rezolvați-le pentru a le vedea pe celelalte."
     }
   }
 }

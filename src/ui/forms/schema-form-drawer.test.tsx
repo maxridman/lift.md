@@ -2,16 +2,25 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
-import { ToastProvider } from "@/ui";
+import { z } from "zod";
 
-import { renderWithIntl } from "../../../../tests/utils/render";
-import { setMonthlyFeeSchema } from "../schemas";
-import { RegisterForm } from "./register-form";
+import { baniSchema } from "@/platform/money/schema";
+
+import { renderWithIntl } from "../../../tests/utils/render";
+import type { UploadTransport } from "../files/upload-client";
+import { ToastProvider } from "../primitives/toast";
+import { SchemaFormDrawer } from "./schema-form-drawer";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }));
 vi.mock("@/i18n/navigation", async () =>
-  (await import("../../../../tests/utils/navigation-mock")).navigationMockFactory(),
+  (await import("../../../tests/utils/navigation-mock")).navigationMockFactory(),
 );
+
+const setMonthlyFeeSchema = z.object({
+  contractUnitId: z.uuid(),
+  fromMonth: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
+  monthlyFeeBani: baniSchema,
+});
 
 const UNIT = "0193f1c2-0000-7000-8000-000000000001";
 
@@ -19,7 +28,7 @@ function renderFeeForm(action: (v: unknown) => Promise<unknown>, idempotent = fa
   const onOpenChange = vi.fn();
   renderWithIntl(
     <ToastProvider>
-      <RegisterForm
+      <SchemaFormDrawer
         open
         onOpenChange={onOpenChange}
         formId="fee"
@@ -39,7 +48,7 @@ function renderFeeForm(action: (v: unknown) => Promise<unknown>, idempotent = fa
   return { onOpenChange };
 }
 
-describe("RegisterForm", () => {
+describe("SchemaFormDrawer", () => {
   it('sends "1 234,56" as 123456 bani with the hidden id', async () => {
     const action = vi.fn().mockResolvedValue({ ok: true, data: undefined });
     const { onOpenChange } = renderFeeForm(action);
@@ -101,5 +110,65 @@ describe("RegisterForm", () => {
     const keys = action.mock.calls.map(([v]) => (v as { idempotencyKey: string }).idempotencyKey);
     expect(keys[0]).toMatch(/^[0-9a-f]{32}$/);
     expect(keys[1]).toBe(keys[0]);
+  });
+
+  it("sends the ids of uploaded files and waits for uploads still running", async () => {
+    let finish: () => void = () => undefined;
+    const putDone = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    const transport: UploadTransport = {
+      sha256: vi.fn(async () => "a".repeat(64)),
+      begin: vi.fn(async () => ({
+        fileId: "0193f1c2-0000-7000-8000-0000000000f1",
+        uploadUrl: "https://s3.test/u1",
+        headers: {},
+      })),
+      put: vi.fn(async () => putDone),
+      complete: vi.fn(async () => ({ status: "verified" as const })),
+      status: vi.fn(async () => ({ status: "verified" as const })),
+      wait: vi.fn(async () => undefined),
+    };
+    const action = vi.fn().mockResolvedValue({ ok: true, data: null });
+    renderWithIntl(
+      <ToastProvider>
+        <SchemaFormDrawer
+          open
+          onOpenChange={vi.fn()}
+          formId="visit"
+          title="Visit"
+          schema={z.object({ note: z.string(), fileIds: z.array(z.uuid()) })}
+          defaults={{ note: "", fileIds: [] }}
+          fields={[
+            { name: "note", label: "Note" },
+            {
+              name: "fileIds",
+              label: "Photos",
+              kind: "files",
+              upload: { purpose: "servicing.media", accept: "image/*", transport },
+            },
+          ]}
+          action={action}
+          success="Saved"
+        />
+      </ToastProvider>,
+    );
+    const input = await screen.findByTestId("file-uploader-input");
+    await userEvent.upload(
+      input as HTMLInputElement,
+      new File([new Uint8Array(8)], "a.png", { type: "image/png" }),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByText("Wait for the files to finish uploading")).toBeInTheDocument();
+    expect(action).not.toHaveBeenCalled();
+    finish();
+    await waitFor(() => expect(transport.complete).toHaveBeenCalled());
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(action).toHaveBeenCalledWith({
+        note: "",
+        fileIds: ["0193f1c2-0000-7000-8000-0000000000f1"],
+      }),
+    );
   });
 });

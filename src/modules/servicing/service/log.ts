@@ -1,6 +1,12 @@
 import type { z } from "zod";
 
 import { recordAudit } from "@/modules/audit";
+import {
+  assertAttachable,
+  describeFiles,
+  type FileSummary,
+  type UploadPolicy,
+} from "@/modules/documents";
 import { type ActorContext, authorize, type PermissionCode } from "@/platform/actor";
 import type { Db, DbExecutor } from "@/platform/db/transaction";
 import { newId } from "@/platform/ids";
@@ -9,10 +15,12 @@ import { Conflict, ValidationFailed } from "@/platform/problem";
 import {
   type HistoryRow,
   insertLogEntry,
+  insertLogFiles,
   selectBillableIdle,
   selectBillableParts,
   selectHistory,
   selectLinkedElevators,
+  selectLogFiles,
 } from "../db/records";
 import { addServiceLogEntrySchema, billingInputsSchema, elevatorHistorySchema } from "../schemas";
 import { actingUserId, mapConflicts } from "./common";
@@ -20,10 +28,18 @@ import { actingUserId, mapConflicts } from "./common";
 /**
  * The service log, the elevator history read model and the billing inputs
  * (docs/DATABASE.md section 4). Log entries bill nothing, so they need no
- * period lock. Files join entries in phase 3 (uploads).
+ * period lock. A visit carries the photos, videos and PDFs its author
+ * uploaded for it (direct uploads, ADR-022).
  */
 const LOG = "servicing.log.write" satisfies PermissionCode;
 const READ = "servicing.read" satisfies PermissionCode;
+
+/** Files on service log entries: what can be uploaded, and who may (documents). */
+export const SERVICING_MEDIA: UploadPolicy = {
+  ownerModule: "servicing",
+  permission: LOG,
+  allowedTypes: ["jpg", "png", "webp", "heic", "pdf", "mp4", "mov"],
+};
 
 export async function addServiceLogEntry(
   db: Db,
@@ -51,18 +67,27 @@ export async function addServiceLogEntry(
         sparePartChargeId: data.sparePartChargeId ?? null,
         authorId: by,
       });
+      // Only the author's own, not rejected uploads for servicing (NotFound otherwise).
+      await assertAttachable(tx, ctx, { fileIds: data.fileIds }, SERVICING_MEDIA);
+      await insertLogFiles(tx, id, data.fileIds);
       await recordAudit(tx, ctx, {
         action: "servicing.log.add",
         entityType: "service_log_entry",
         entityId: id,
-        after: { elevatorId: data.elevatorId, kind: data.kind, occurredAt: data.occurredAt },
+        after: {
+          elevatorId: data.elevatorId,
+          kind: data.kind,
+          occurredAt: data.occurredAt,
+          fileIds: data.fileIds,
+        },
       });
     }),
   );
   return { id };
 }
 
-export type HistoryItem = HistoryRow;
+/** A history row; a log entry carries its verified files (pending ones show once checked). */
+export type HistoryItem = HistoryRow & { files: FileSummary[] };
 
 const CURSOR_AT = /^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{6}Z$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -87,7 +112,28 @@ export async function getElevatorHistory(
   const data = elevatorHistorySchema.parse(input);
   const after = data.cursor ? decodeCursor(data.cursor) : null;
   const rows = await selectHistory(db, data.elevatorId, data.limit + 1, after);
-  const items = rows.slice(0, data.limit);
+  const page = rows.slice(0, data.limit);
+  const links = await selectLogFiles(
+    db,
+    page.filter((r) => r.kind === "log").map((r) => r.id),
+  );
+  const files = new Map(
+    (
+      await describeFiles(
+        db,
+        ctx,
+        { fileIds: links.map((l) => l.fileId) },
+        { ownerModule: "servicing", permission: READ },
+      )
+    ).map((f) => [f.id, f]),
+  );
+  const items: HistoryItem[] = page.map((row) => ({
+    ...row,
+    files: links.flatMap((l) => {
+      const found = l.entryId === row.id ? files.get(l.fileId) : undefined;
+      return found ? [found] : [];
+    }),
+  }));
   const last = items.at(-1);
   const nextCursor =
     rows.length > data.limit && last

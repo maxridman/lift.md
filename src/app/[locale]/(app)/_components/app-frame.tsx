@@ -1,6 +1,15 @@
 "use client";
 
-import { ArrowUpDown, Building2, FileUp, LayoutDashboard, ShieldCheck, Users } from "lucide-react";
+import {
+  ArrowUpDown,
+  Building2,
+  FileUp,
+  LayoutDashboard,
+  Package,
+  PauseCircle,
+  ShieldCheck,
+  Users,
+} from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useMemo, type ReactNode } from "react";
 
@@ -57,6 +66,26 @@ export function AppFrame({
             href: "/register/import",
             icon: FileUp,
             permission: "register.import",
+          },
+        ],
+      },
+      {
+        id: "servicing",
+        label: t("groupServicing"),
+        items: [
+          {
+            id: "idle-periods",
+            label: t("idlePeriods"),
+            href: "/servicing/idle-periods",
+            icon: PauseCircle,
+            permission: "servicing.read",
+          },
+          {
+            id: "parts",
+            label: t("parts"),
+            href: "/servicing/parts",
+            icon: Package,
+            permission: "servicing.read",
           },
         ],
       },

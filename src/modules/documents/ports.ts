@@ -8,6 +8,26 @@ export interface ObjectStorage {
   put(key: string, body: Uint8Array, contentType: string): Promise<void>;
   /** Refuses an object larger than `maxBytes` before reading it. */
   get(key: string, maxBytes: number): Promise<Uint8Array>;
+  /**
+   * A URL the browser can PUT the object to directly (ADR-022). The type and
+   * the exact length are signed, so the storage refuses any other body.
+   */
+  presignPut(
+    key: string,
+    options: { contentType: string; contentLength: number; expiresInSeconds: number },
+  ): Promise<string>;
+  /** A short-lived URL to read the object, served with this type and disposition. */
+  presignGet(
+    key: string,
+    options: { expiresInSeconds: number; contentType: string; contentDisposition: string },
+  ): Promise<string>;
+  /** The object's size, or null when there is no such object. */
+  head(key: string): Promise<{ sizeBytes: number } | null>;
+  /** The object's bytes as a stream, for files too large to hold in memory. */
+  getStream(key: string): Promise<AsyncIterable<Uint8Array>>;
+  /** A server-side copy: the target holds the source's bytes as they were at that moment. */
+  copy(fromKey: string, toKey: string): Promise<void>;
+  delete(key: string): Promise<void>;
 }
 
 /**

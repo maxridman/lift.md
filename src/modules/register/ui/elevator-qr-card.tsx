@@ -4,12 +4,11 @@ import { QrCode, RefreshCw } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
-import { Button, Card, ConfirmDialog, DateText, DescriptionList } from "@/ui";
+import { Button, Card, ConfirmDialog, DateText, DescriptionList, useActionRunner } from "@/ui";
 
 import { rotateQrTagAction } from "../actions";
 import type { ElevatorQr } from "../service/qr";
 import { PrintLabelsButton } from "./qr-sheet-actions";
-import { useRegisterAction } from "./register-form";
 
 /**
  * The elevator's QR sticker (docs/ARCHITECTURE.md section 6): when it was
@@ -28,7 +27,7 @@ export function ElevatorQrCard({
   active: boolean;
 }) {
   const t = useTranslations("register.qr");
-  const run = useRegisterAction();
+  const run = useActionRunner();
   const [replacing, setReplacing] = useState(false);
   const [busy, setBusy] = useState(false);
 

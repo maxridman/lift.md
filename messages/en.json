@@ -69,7 +69,26 @@
       "active": "Active filters",
       "remove": "Remove filter {name}"
     },
-    "reasonOptionalHint": "Optional; kept in the audit log."
+    "reasonOptionalHint": "Optional; kept in the audit log.",
+    "files": {
+      "add": "Add files",
+      "camera": "Camera",
+      "list": "Files being uploaded",
+      "none": "No files",
+      "open": "Open {name}",
+      "progress": "Uploading {name}",
+      "retry": "Try {name} again",
+      "remove": "Remove {name}",
+      "state": {
+        "uploading": "Uploading",
+        "checking": "Checking",
+        "ready": "Ready",
+        "pending": "Uploaded, still being checked",
+        "failed": "Failed"
+      },
+      "wait": "Wait for the files to finish uploading"
+    },
+    "choose": "Choose…"
   },
   "shell": {
     "home": "Home",
@@ -265,7 +284,10 @@
     "clients": "Clients",
     "elevators": "Elevators",
     "roles": "Roles",
-    "import": "Import"
+    "import": "Import",
+    "groupServicing": "Servicing",
+    "idlePeriods": "Stops To Confirm",
+    "parts": "Parts To Approve"
   },
   "problems": {
     "forbidden": "You don't have permission for this.",
@@ -323,7 +345,15 @@
     "idle_already_ended": "This idle period already has a return date.",
     "price_required": "Enter the unit price before approving.",
     "part_not_requested": "This part was already approved or rejected.",
-    "link_other_elevator": "The linked idle period or part belongs to another elevator."
+    "link_other_elevator": "The linked idle period or part belongs to another elevator.",
+    "upload_too_large": "The file is too large: photos and PDF up to 20 MB, videos up to 200 MB",
+    "upload_type_not_allowed": "This kind of file can't be uploaded here",
+    "upload_rejected": "The file didn't pass the check: it may be damaged or not what its name says",
+    "upload_network": "The connection was lost. Try again",
+    "upload_storage_refused": "The file storage refused the upload. Try again",
+    "upload_cancelled": "Upload cancelled",
+    "file_already_attached": "This file is already attached to another entry",
+    "upload_too_many_pending": "Too many files are still uploading or being checked. Wait for them to finish"
   },
   "users": {
     "title": "Users",
@@ -899,7 +929,113 @@
       "servicing_part_record": "Spare part recorded",
       "servicing_part_approve": "Spare part approved",
       "servicing_part_reject": "Spare part rejected",
-      "servicing_log_add": "Service log entry added"
+      "servicing_log_add": "Service log entry added",
+      "documents_file_upload": "File upload started",
+      "documents_file_verify": "File checked",
+      "documents_file_reject": "File rejected"
+    }
+  },
+  "servicing": {
+    "logKinds": {
+      "document": "Document",
+      "emergency_call": "Emergency Call",
+      "inspection": "Inspection",
+      "maintenance_visit": "Maintenance Visit",
+      "note": "Note",
+      "repair": "Repair"
+    },
+    "idleReasons": {
+      "awaiting_parts": "Awaiting Parts",
+      "breakdown": "Breakdown",
+      "client_request": "Client Request",
+      "inspection": "Inspection",
+      "modernisation": "Modernisation",
+      "other": "Other",
+      "power_outage": "Power Outage"
+    },
+    "history": {
+      "title": "Service history",
+      "empty": "Nothing recorded yet",
+      "emptyHint": "Visits, stops and parts appear here.",
+      "more": "Show more",
+      "stopped": "Stopped: {reason}",
+      "until": "Back in service on",
+      "ongoing": "Still stopped",
+      "part": "Part: {name}",
+      "noFee": "Fee unchanged"
+    },
+    "field": {
+      "addVisit": "Log visit",
+      "stopped": "Report stopped",
+      "backInService": "Back in service",
+      "requestPart": "Request part",
+      "stoppedSince": "Stopped since",
+      "awaitingConfirmation": "Waiting for the Head of Servicing to confirm",
+      "readOnly": "You can view this elevator, but your account can't record work on it."
+    },
+    "visit": {
+      "title": "Log a visit",
+      "kind": "Type",
+      "body": "What was done",
+      "files": "Photos, videos and PDFs",
+      "filesHint": "Photos and PDFs up to 20 MB, videos up to 200 MB, at most 20 files.",
+      "saved": "Visit saved"
+    },
+    "idle": {
+      "title": "Report the elevator stopped",
+      "intro": "The Head of Servicing confirms the stop before it changes the monthly fee.",
+      "from": "Stopped since",
+      "reason": "Reason",
+      "affectsFee": "Reduce the monthly fee for these days",
+      "note": "Note",
+      "saved": "Stop reported",
+      "backTitle": "Back in service",
+      "returnedOn": "Back in service on",
+      "backSaved": "Marked back in service"
+    },
+    "part": {
+      "title": "Request a part",
+      "installedOn": "Installed on",
+      "partName": "Part",
+      "partCode": "Part code",
+      "quantity": "Quantity",
+      "unit": "Unit",
+      "unitPrice": "Unit price (without VAT)",
+      "unitPriceHint": "Optional; the office sets it on approval if empty.",
+      "billable": "Bill to the client",
+      "saved": "Part requested"
+    },
+    "queues": {
+      "idleTitle": "Stops to confirm",
+      "idleDescription": "Stops reported by technicians. Only confirmed stops change the monthly fee.",
+      "idleEmpty": "No stops waiting",
+      "idleEmptyHint": "New reports from the field appear here.",
+      "partsTitle": "Parts to approve",
+      "partsDescription": "Parts requested by technicians. Approved billable parts go on the client's next statement.",
+      "partsEmpty": "No parts waiting",
+      "partsEmptyHint": "New requests from the field appear here.",
+      "elevator": "Elevator",
+      "period": "Period",
+      "reportedAt": "Reported",
+      "noFeeChange": "Fee unchanged",
+      "confirm": "Confirm",
+      "reject": "Reject",
+      "approve": "Approve",
+      "confirmTitle": "Confirm the stop of {code}?",
+      "confirmDescription": "A confirmed stop reduces the fee for its days in the statement.",
+      "confirmed": "Stop confirmed",
+      "rejectIdleTitle": "Reject the stop of {code}?",
+      "rejectPartTitle": "Reject the part for {code}?",
+      "rejectDescription": "The technician's report stays in the history as rejected.",
+      "rejected": "Rejected",
+      "approveTitle": "Approve the part",
+      "approveIntro": "{part}, {qty} for {code}",
+      "approved": "Part approved",
+      "approvedFor": "Part approved for the {month} statement",
+      "quantity": "{qty} {unit}",
+      "notBillable": "Not billed",
+      "noPrice": "No price yet",
+      "truncated": "Showing the oldest {n}. Handle these to see the rest."
     }
   }
 }
