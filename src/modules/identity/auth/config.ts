@@ -9,6 +9,7 @@ import { recordAudit } from "@/modules/audit";
 import { requestAuthEmail } from "@/modules/notifications";
 import type { UserActor } from "@/platform/actor";
 import type { SecretBox } from "@/platform/crypto";
+import type { ClientIpHeader } from "@/platform/http";
 import { newId } from "@/platform/ids";
 
 import { accountLimitKey, countAccountAttempt } from "../db/account-limit";
@@ -62,6 +63,8 @@ export interface AuthDeps {
   /** The app's public origin, e.g. https://ops.lift.md. */
   appUrl: string;
   box: SecretBox;
+  /** The trusted client-address header (CLIENT_IP_HEADER); x-forwarded-for when left out. */
+  ipHeader?: ClientIpHeader;
 }
 
 const CLASSES: ReadonlySet<string> = new Set(SESSION_CLASSES);
@@ -104,7 +107,7 @@ export function createAuth(deps: AuthDeps) {
       cookiePrefix: "lift",
       useSecureCookies: secure,
       defaultCookieAttributes: { httpOnly: true, sameSite: "lax", secure },
-      ipAddress: { ipAddressHeaders: ["x-forwarded-for"] },
+      ipAddress: { ipAddressHeaders: [deps.ipHeader ?? "x-forwarded-for"] },
     },
     disabledPaths: [...DISABLED_AUTH_PATHS],
     emailAndPassword: {

@@ -9,4 +9,4 @@ export {
   parseMoney,
   toDecimalLei,
 } from "./money";
-export { baniSchema } from "./schema";
+export { baniSchema, lineWithinLimit, MAX_LINE_BANI } from "./schema";

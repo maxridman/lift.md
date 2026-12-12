@@ -146,17 +146,17 @@ flowchart LR
 **Deliverables:** idle-period and spare-part screens (office and QR page); service log with photo and video uploads; billing engine with golden and property tests; billing period page with checklist, generation, review diff and bulk approval; statement PDF templates (ro, ru); e-Factura adapter with XSD validation, reconcile-before-retry and XLSX/XML export fallback; payments and receivables screens; month close, reopen and correction flow; the `billing` schema and the rest of `servicing` ([DATABASE.md](DATABASE.md) sections 4 and 5).
 
 **Acceptance criteria:**
-- [ ] From the QR page and the office, staff add visits with photos and videos within the agreed limits, report an elevator stopped and back in service, and request a spare part (price optional until approval). The elevator history shows all of it.
-- [ ] The Head of Servicing confirms or rejects idle periods and approves parts; idle periods never overlap per elevator; nothing from a scan reaches a statement without confirmation.
-- [ ] Generating a month creates one draft statement per active contract in under 30 s; regenerating with unchanged inputs changes nothing.
+- [x] From the QR page and the office, staff add visits with photos and videos within the agreed limits, report an elevator stopped and back in service, and request a spare part (price optional until approval). The elevator history shows all of it.
+- [x] The Head of Servicing confirms or rejects idle periods and approves parts; idle periods never overlap per elevator; nothing from a scan reaches a statement without confirmation.
+- [x] Generating a month creates one draft statement per active contract in under 30 s; regenerating with unchanged inputs changes nothing.
 - [ ] Every golden case in [TESTING.md](TESTING.md) section 3 passes and the accountant has signed off the golden set.
-- [ ] A blocking checklist prevents approval while idle periods are unconfirmed, units lack fees or a VAT rule is missing.
-- [ ] Bulk approval assigns gapless numbers and renders PDFs in ro or ru per client; approved statements can't be edited, only corrected as new versions.
-- [ ] A servicing change after approval marks the statement stale and notifies accounting; after close, edits dated in that month are refused until it is reopened (ADR-025).
-- [ ] Approved statements go to e-Factura as drafts with no duplicates after timeouts, or are exported as XLSX/XML and marked `exported` (scope per OQ-01); the month can be closed either way.
-- [ ] Payments can be recorded and allocated; receivables show paid, partial, unpaid and overdue; servicing sees who has paid without statement detail.
+- [x] A blocking checklist prevents approval while idle periods are unconfirmed, units lack fees or a VAT rule is missing.
+- [x] Bulk approval assigns gapless numbers and renders PDFs in ro or ru per client; approved statements can't be edited, only corrected as new versions.
+- [x] A servicing change after approval marks the statement stale and notifies accounting; after close, edits dated in that month are refused until it is reopened (ADR-025).
+- [ ] Approved statements go to e-Factura as drafts with no duplicates after timeouts, or are exported as XLSX/XML and marked `exported` (scope per OQ-01); the month can be closed either way. *(Built and proved against the fake gateway and XML export, M2 phase 10; open until the e-Factura test server confirms it, OQ-04.)*
+- [x] Payments can be recorded and allocated; receivables show paid, partial, unpaid and overdue; servicing sees who has paid without statement detail.
 - [ ] **Parallel run:** two consecutive months in which platform statements match the manually produced ones, or every difference is explained ([TESTING.md](TESTING.md) section 6).
-- [ ] Baselines for the PRD success metrics are recorded (billing time, manual corrections, idle periods recorded in the platform).
+- [x] Baselines for the PRD success metrics are recorded (billing time, manual corrections, idle periods recorded in the platform). *(PROGRESS, M2 phase 12; targets wait for OQ-23.)*
 
 ## M3. Bank payment matching
 

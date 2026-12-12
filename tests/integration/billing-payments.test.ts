@@ -377,9 +377,16 @@ describeWithDb("billing payments", () => {
     await expect(listReceivables(db, technician, deps)).rejects.toMatchObject({ status: 403 });
 
     const [jul] = await statementsOf(clientId);
+    // Since 0029 the database refuses drift at commit, so the nightly check is a
+    // second line: it still finds drift that got past a disabled trigger.
+    await expect(
+      db.execute(sql`UPDATE billing.statement SET paid_bani = 1 WHERE id = ${jul!.id}`),
+    ).rejects.toMatchObject({ cause: { message: expect.stringMatching(/allocations sum/) } });
+    await db.execute(sql`ALTER TABLE billing.statement DISABLE TRIGGER statement_money_consistent`);
     await db.execute(sql`UPDATE billing.statement SET paid_bani = 1 WHERE id = ${jul!.id}`);
     const worker = systemActor("worker:billing.check", ["billing.read"], { requestId: newId() });
     expect((await checkPaidTotals(db, worker)).mismatched).toEqual([jul!.id]);
     await db.execute(sql`UPDATE billing.statement SET paid_bani = 0 WHERE id = ${jul!.id}`);
+    await db.execute(sql`ALTER TABLE billing.statement ENABLE TRIGGER statement_money_consistent`);
   });
 });

@@ -408,6 +408,17 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - **Receivables:** per client: outstanding, overdue (due date before today in Chisinau), oldest overdue date and credit, with XLSX export (`billing.export`). Servicing sees it through `billing.receivables.read` (who owes, not statement lines or payments); accounting through `billing.read`. A nightly worker check (from 02:00 Chisinau, once a day) compares `paid_bani` with the allocations and notifies `admin.jobs.read` holders of any drift.
 - **Deferred:** payments for clients with no statement yet (not pickable in the form until their first statement), overdue reminders to clients, bank import and matching (M3).
 
+### ADR-056
+**Hardening at the M2 gate (M2 phase 12, within the M2 plan Max confirmed on 2026-12-12).**
+- **Download is not filing:** `billing.export` only downloads (XML, XLSX). Marking invoices as exported says they were filed in e-Factura, which lets the month close, so it now needs `billing.efactura.upload`, like issuing and sending (security review finding: `management` holds `billing.export`). Amends ADR-054.
+- **Line limit:** one priced line (quantity times unit price: manual lines, spare parts) is at most 10,000,000 lei (`MAX_LINE_BANI` in `platform/money`), so a typo can't overflow a statement or block a month's generation.
+- **Client address:** rate limits and session records read the client address only from the header named by `CLIENT_IP_HEADER` (`x-forwarded-for` behind Caddy, `x-real-ip` behind Railway's edge, which does not set X-Forwarded-For; found on crm.lift.md, where every login shared one Better Auth bucket).
+- **Action budget:** every server action spends a token of a per-user bucket (120 a minute, `actionLimiter`) before parsing; a spent budget gives 429 `rate_limited`. In memory, like the other limits (one app instance).
+- **Database guards (migration `0029`):** a statement's `paid_bani` equals its active allocations and its `total_bani` its live version's total (checked at commit); a live version is never removed; document sequences only move forward; a closed month opens only through a reopen (which counts it); a VAT rule only gets its end date. The nightly paid check (ADR-055) stays as a second line.
+- **Lock order:** generation now locks a month's statements in id order, the same order as payments, so the two can't deadlock.
+- **Reproducibility and the parallel run:** `pnpm billing:reproduce [--month]` recomputes every stored statement version from the input it saved and compares hash, totals and lines (exit 1 on a difference); the month page offers the month's lines as XLSX (`billing.export`) for comparing with the hand-made statements. `pnpm db:seed` also gives last month confirmed stops, approved parts and draft statements.
+- **Kept, not deleted:** the M0 preview screens for clients and elevators stay as dev-only fixtures of the preview e2e and visual tests (DataTable, drawer, unsaved-changes guard); the business pages they previewed are real. They never reach a production build (ADR-030).
+
 ## Open decisions
 
 OQ-01 to OQ-18 keep the numbers of the architecture's original open-question list; OQ-19 onward are new; answered questions move into their ADR (OQ-19 is now ADR-019, OQ-09 is ADR-026, OQ-27 is ADR-028, OQ-02 is ADR-006, OQ-18 is ADR-018; OQ-01, 05, 06, 07, 10, 11, 12, 14, 17, 20, 21, 24, 25 and 26 are ADR-037). **Blocks** says which milestone can't finish without an answer. Each default lets work start; changing it later changes data, not structure.

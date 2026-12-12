@@ -290,7 +290,8 @@ describeWithDb("billing approval", () => {
       approveStatements(db, accountant, { month: "2026-03", issueDate: "2026-06-30" }, deps),
     ).rejects.toBeTruthy();
     await db.execute(sql`
-      UPDATE billing.billing_period SET status = 'review', closed_at = NULL, closed_by = NULL
+      UPDATE billing.billing_period SET status = 'review', closed_at = NULL, closed_by = NULL,
+             reopen_count = reopen_count + 1
        WHERE month = '2026-01-01'`);
   });
 

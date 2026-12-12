@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { cleanup, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ToastProvider } from "@/ui";
@@ -80,7 +80,11 @@ const contracts = {
   c2: { number: "SRV-002", clientName: "Beta SA" },
 };
 
-function renderMonth(canGenerate: boolean, over: Partial<MonthChecklist> = {}) {
+function renderMonth(
+  canGenerate: boolean,
+  over: Partial<MonthChecklist> = {},
+  comparisonHref?: string,
+) {
   renderWithIntl(
     <ToastProvider>
       <MonthScreen
@@ -90,6 +94,7 @@ function renderMonth(canGenerate: boolean, over: Partial<MonthChecklist> = {}) {
         canGenerate={canGenerate}
         canSeeServicing
         generate={vi.fn()}
+        comparisonHref={comparisonHref}
       />
     </ToastProvider>,
   );
@@ -138,6 +143,17 @@ describe("MonthScreen", () => {
   it("hides generation in a closed month", () => {
     renderMonth(true, { status: "closed" });
     expect(screen.queryByRole("button", { name: /Generate/ })).toBeNull();
+  });
+
+  it("offers the lines download for the parallel run only with billing.export, closed or not", () => {
+    renderMonth(false);
+    expect(screen.queryByRole("link", { name: /Download lines/ })).toBeNull();
+    cleanup();
+    renderMonth(false, { status: "closed" }, "/api/v1/billing/periods/2026-11/statements.xlsx");
+    expect(screen.getByRole("link", { name: "Download lines (XLSX)" })).toHaveAttribute(
+      "href",
+      "/api/v1/billing/periods/2026-11/statements.xlsx",
+    );
   });
 
   it("names what blocks approval", () => {

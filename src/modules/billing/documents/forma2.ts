@@ -191,7 +191,7 @@ export function forma2Html(doc: Forma2Document): string {
   ];
 
   return `<!doctype html>
-<html lang="${doc.locale}">
+<html lang="${doc.locale === "ru" ? "ru" : "ro"}">
 <head>
 <meta charset="utf-8">
 <title>${e(doc.number)}</title>

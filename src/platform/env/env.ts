@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { parseMasterKeys } from "../crypto/crypto";
+import { CLIENT_IP_HEADERS } from "../http/client-ip";
 
 /**
  * Server-side environment, validated once at startup. Secrets never appear in
@@ -22,6 +23,9 @@ const serverEnvSchema = z
       (value) => (value === "" ? undefined : value),
       z.url({ protocol: /^https?$/ }).optional(),
     ),
+    // The header the reverse proxy puts the client address in: x-forwarded-for (Caddy,
+    // default) or x-real-ip (Railway's edge). Rate limits and session records use it.
+    CLIENT_IP_HEADER: z.enum(CLIENT_IP_HEADERS).default("x-forwarded-for"),
     // Signs session cookies; at least 32 random characters, different per environment.
     BETTER_AUTH_SECRET: z.preprocess(
       (value) => (value === "" ? undefined : value),

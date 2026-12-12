@@ -47,7 +47,7 @@ docker compose -f docker/compose.yml up -d   # PostgreSQL on 127.0.0.1:5432
 pnpm db:migrate
 ```
 
-`docker compose -f docker/compose.yml up -d` also starts object storage (RustFS), Gotenberg and Mailpit. Create the first admin with `pnpm admin:create --name "Max" --email you@example.com`, then `pnpm db:seed` loads a fake register (210 clients, 628 elevators; run it again and nothing changes).
+`docker compose -f docker/compose.yml up -d` also starts object storage (RustFS), Gotenberg and Mailpit. Create the first admin with `pnpm admin:create --name "Max" --email you@example.com`, then `pnpm db:seed` loads a fake register (210 clients, 628 elevators) and gives last month stops, parts and draft statements (run it again and nothing changes). `pnpm billing:reproduce` recomputes stored statements and reports any difference.
 
 ## Local development
 

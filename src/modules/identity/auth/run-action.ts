@@ -1,5 +1,6 @@
 import type { ActionRunner } from "@/platform/action";
 import { getDb } from "@/platform/db";
+import { actionLimiter } from "@/platform/http/rate-limit";
 import { newId } from "@/platform/ids";
 import { logger } from "@/platform/logger";
 
@@ -26,6 +27,7 @@ export const runAction: ActionRunner = async (raw, schema, run, options) => {
       newRequestId: newId,
       revalidate: (path) => revalidatePath(path, "layout"),
       db: getDb,
+      limiter: actionLimiter,
     });
   }
   return runner(raw, schema, run, options);

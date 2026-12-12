@@ -275,7 +275,15 @@ describeWithDb("billing statements", () => {
     await approve(v);
     await db.execute(sql`
       UPDATE billing.statement SET live_version_id = ${v}, number = 'SW-2026-00001',
-             issue_date = '2026-08-31', due_date = '2026-09-15' WHERE id = ${statementId}`);
+             issue_date = '2026-08-31', due_date = '2026-09-15',
+             total_bani = (SELECT total_bani FROM billing.statement_version WHERE id = ${v})
+       WHERE id = ${statementId}`);
+    // Once live, a statement keeps a live version (M2 phase 12, migration 0029).
+    await expect(
+      db.execute(
+        sql`UPDATE billing.statement SET live_version_id = NULL WHERE id = ${statementId}`,
+      ),
+    ).rejects.toMatchObject({ cause: { message: expect.stringMatching(/keeps a live version/) } });
     await expect(
       db.execute(
         sql`UPDATE billing.statement SET number = 'SW-2026-00002' WHERE id = ${statementId}`,

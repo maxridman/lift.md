@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import type { ActorContext } from "../actor/actor";
 import { authorize } from "../actor/actor";
+import { createRateLimiter, type RateLimiter } from "../http/rate-limit";
 import { createLogger } from "../logger/logger";
 import { createActionRunner } from "./action";
 
@@ -15,7 +16,7 @@ const actor: ActorContext = {
   requestId: "set-by-runner",
 };
 
-function setup(options: { signedIn?: boolean } = {}) {
+function setup(options: { signedIn?: boolean; limiter?: RateLimiter } = {}) {
   const logs: Record<string, unknown>[] = [];
   const destination = new Writable({
     write(chunk: Buffer, _encoding, done) {
@@ -34,6 +35,7 @@ function setup(options: { signedIn?: boolean } = {}) {
     revalidate: (path) => {
       revalidated.push(path);
     },
+    limiter: options.limiter,
   });
   return { runAction, logs, revalidated };
 }
@@ -91,6 +93,20 @@ describe("runAction", () => {
       code: "forbidden",
       permission: "identity.user.manage",
     });
+  });
+
+  it("gives 429 once the user's action budget is spent, before running the service", async () => {
+    let now = 0;
+    const limiter = createRateLimiter({ perMinute: 2, now: () => now });
+    const { runAction } = setup({ limiter });
+    const service = vi.fn(async () => "done");
+    expect(await runAction({ name: "x" }, input, service)).toMatchObject({ ok: true });
+    expect(await runAction({ name: "x" }, input, service)).toMatchObject({ ok: true });
+    const third = await runAction({ name: "x" }, input, service);
+    expect(third).toMatchObject({ ok: false, problem: { status: 429, code: "rate_limited" } });
+    expect(service).toHaveBeenCalledTimes(2);
+    now += 30_000;
+    expect(await runAction({ name: "x" }, input, service)).toMatchObject({ ok: true });
   });
 
   it("gives 401 before parsing when nobody is signed in", async () => {

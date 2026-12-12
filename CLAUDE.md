@@ -37,4 +37,4 @@ Requirements come from [.claude/prds/lift-md-operations-platform.prd.md](.claude
 
 ## Commands
 
-See [README.md](README.md). Available now: `pnpm dev`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:e2e`, `pnpm test:visual`, `pnpm i18n:check`, `pnpm db:migrate`. Also `pnpm dev:preview`, `pnpm build:preview`, `pnpm assert-no-preview`, `pnpm test:integration`, `pnpm db:generate`. From M1: `pnpm worker:dev`, `pnpm db:seed`.
+See [README.md](README.md). Available now: `pnpm dev`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:e2e`, `pnpm test:visual`, `pnpm i18n:check`, `pnpm db:migrate`. Also `pnpm dev:preview`, `pnpm build:preview`, `pnpm assert-no-preview`, `pnpm test:integration`, `pnpm db:generate`. From M1: `pnpm worker:dev`, `pnpm db:seed`. From M2: `pnpm billing:reproduce`.

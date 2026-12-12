@@ -102,7 +102,7 @@ export async function selectMonthStatements(
       LEFT JOIN billing.statement_version l ON l.statement_id = s.id
             AND l.status IN ('approved','uploaded','exported','signed','delivered')
      WHERE s.period_month = ${month}::date ${filter}
-     ORDER BY s.contract_id
+     ORDER BY s.id
        FOR NO KEY UPDATE OF s`);
   return rows.map((r) => ({
     id: r.id,
