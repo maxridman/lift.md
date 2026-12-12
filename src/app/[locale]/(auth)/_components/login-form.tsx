@@ -26,7 +26,7 @@ const schema = z.object({
 });
 type Values = z.input<typeof schema>;
 
-export function LoginForm({ next }: { next: string }) {
+export function LoginForm({ next, servicePhone }: { next: string; servicePhone?: string | null }) {
   const t = useTranslations("auth.login");
   const locale = useLocale();
   const [result, setResult] = useState<AuthResult | null>(null);
@@ -60,6 +60,12 @@ export function LoginForm({ next }: { next: string }) {
   return (
     <Card title={t("title")} description={t("intro")}>
       <Form form={form} onSubmit={onSubmit} className="flex flex-col gap-field">
+        {next.startsWith("/e/") ? (
+          // A logged-out sticker scan: lift.md's phone, nothing about the elevator.
+          <Alert tone="info" title={t("stickerHint")}>
+            {servicePhone ? t("stickerPhone", { phone: servicePhone }) : null}
+          </Alert>
+        ) : null}
         {result && result !== "ok" ? <Alert tone="danger" title={message} /> : null}
         <FormField<Values, "identifier">
           name="identifier"

@@ -172,6 +172,8 @@ CREATE TABLE register.elevator_qr_tag (
 );
 CREATE UNIQUE INDEX elevator_qr_tag_active_uq ON register.elevator_qr_tag (elevator_id)
   WHERE revoked_at IS NULL;                          -- one live sticker per elevator
+-- Built in M1 phase 11 (migration 0018_qr_stickers.sql): plus revoked_reason 1 to 500 characters and
+-- plain indexes on elevator_id, issued_by and revoked_by. A tag is issued with every new elevator.
 
 CREATE TYPE register.idle_fee_policy AS ENUM
   ('pro_rata_calendar_days','fixed_per_idle_day','waive_if_idle_at_least','no_adjustment');
@@ -339,6 +341,8 @@ CREATE TABLE servicing.qr_scan (
 CREATE INDEX qr_scan_elevator_idx ON servicing.qr_scan (elevator_id, scanned_at DESC);
 CREATE INDEX qr_scan_tag_idx ON servicing.qr_scan (qr_tag_id);
 -- elevator_id is copied from the tag by the service (denormalized for the history query).
+-- Built in M1 phase 11 (0018) without the geo column (location is off, ADR-018; it returns with an
+-- opt-in), plus qr_scan_user_idx; lift_app has no UPDATE on it (append-only).
 ```
 
 The elevator history shown after a scan is a read model, not a table: `servicing.getElevatorHistory` merges service log entries, idle periods, spare-part charges and (with `billing.read`) the statement lines for that elevator, ordered by date, with keyset paging.

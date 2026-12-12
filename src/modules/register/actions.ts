@@ -29,6 +29,7 @@ import {
   updateContractSchema,
   updateElevatorSchema,
 } from "./schemas";
+import { issueQrTags, rotateQrTag, rotateQrTagSchema } from "./service/qr";
 import { searchRegister } from "./service/search";
 import {
   addBankAccount,
@@ -205,4 +206,18 @@ export async function searchRegisterAction(raw: unknown) {
     },
     { name: "register.search" },
   );
+}
+
+/** QR stickers (docs/ARCHITECTURE.md section 6): replace one sticker, or issue missing ones. */
+export async function rotateQrTagAction(raw: unknown) {
+  return runAction(raw, rotateQrTagSchema, (ctx, i) => rotateQrTag(db(), ctx, i), {
+    ...REGISTER,
+    name: "register.rotateQrTag",
+  });
+}
+export async function issueQrTagsAction() {
+  return runAction({}, z.object({}), (ctx) => issueQrTags(db(), ctx), {
+    ...REGISTER,
+    name: "register.issueQrTags",
+  });
 }

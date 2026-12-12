@@ -16,6 +16,7 @@ import {
   useTableUrlState,
 } from "@/ui";
 
+import { QrSheetActions } from "./qr-sheet-actions";
 import { elevatorTableDef } from "./table-defs";
 
 /** Serializable elevator row handed from the server page (fee null when not visible). */
@@ -119,6 +120,7 @@ export function ElevatorsScreen({
         title={t("elevators.title")}
         description={t("elevators.description")}
         breadcrumbs={[{ label: tn("groupRegister") }, { label: t("elevators.title") }]}
+        actions={<QrSheetActions />}
       />
       <DataTable
         tableId="register-elevators"

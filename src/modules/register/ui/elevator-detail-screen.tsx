@@ -20,8 +20,10 @@ import {
 
 import { updateElevatorAction } from "../actions";
 import { updateElevatorSchema } from "../schemas";
+import type { ElevatorQr } from "../service/qr";
 import type { ElevatorDetail } from "../service/queries";
 import { elevatorDefaults, elevatorFields } from "./client-fields";
+import { ElevatorQrCard } from "./elevator-qr-card";
 import { RegisterForm } from "./register-form";
 
 const linkClass = "text-text underline underline-offset-4 hover:text-primary";
@@ -30,9 +32,11 @@ const linkClass = "text-text underline underline-offset-4 hover:text-primary";
 export function ElevatorDetailScreen({
   elevator: e,
   feesVisible,
+  qr,
 }: {
   elevator: ElevatorDetail;
   feesVisible: boolean;
+  qr: ElevatorQr;
 }) {
   const t = useTranslations("register");
   const tn = useTranslations("nav");
@@ -131,6 +135,14 @@ export function ElevatorDetailScreen({
             ]}
           />
         </Card>
+      </div>
+      <div className="grid gap-4 xl:grid-cols-3">
+        <ElevatorQrCard
+          elevatorId={e.id}
+          qr={qr}
+          canManage={permissions.has("register.qr.manage")}
+          active={e.status === "active" && !e.archived}
+        />
       </div>
       {editing ? (
         <RegisterForm

@@ -177,6 +177,45 @@ export const elevator = registerSchema.table(
   ],
 );
 
+/**
+ * QR sticker per elevator (docs/ARCHITECTURE.md section 6). The token is an
+ * opaque identifier, not a credential; a rotated tag is revoked and its old
+ * sticker shows "sticker replaced". One live tag per elevator.
+ */
+export const elevatorQrTag = registerSchema.table(
+  "elevator_qr_tag",
+  {
+    id: uuid().primaryKey(),
+    elevatorId: uuid("elevator_id")
+      .notNull()
+      .references(() => elevator.id),
+    token: text().notNull().unique(),
+    issuedAt: timestamp("issued_at", { withTimezone: true }).notNull().defaultNow(),
+    issuedBy: uuid("issued_by").notNull(),
+    printedAt: timestamp("printed_at", { withTimezone: true }),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    revokedReason: text("revoked_reason"),
+    revokedBy: uuid("revoked_by"),
+  },
+  (t) => [
+    check("elevator_qr_tag_token_ck", sql`${t.token} ~ '^[a-z2-7]{16}$'`),
+    check(
+      "elevator_qr_tag_revoked_ck",
+      sql`(${t.revokedAt} IS NULL) = (${t.revokedReason} IS NULL) AND (${t.revokedAt} IS NULL) = (${t.revokedBy} IS NULL)`,
+    ),
+    check(
+      "elevator_qr_tag_reason_ck",
+      sql`${t.revokedReason} IS NULL OR length(${t.revokedReason}) BETWEEN 1 AND 500`,
+    ),
+    uniqueIndex("elevator_qr_tag_active_uq")
+      .on(t.elevatorId)
+      .where(sql`${t.revokedAt} IS NULL`),
+    index("elevator_qr_tag_elevator_idx").on(t.elevatorId),
+    index("elevator_qr_tag_issued_by_idx").on(t.issuedBy),
+    index("elevator_qr_tag_revoked_by_idx").on(t.revokedBy),
+  ],
+);
+
 export const contract = registerSchema.table(
   "contract",
   {

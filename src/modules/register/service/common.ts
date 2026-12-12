@@ -36,6 +36,10 @@ export function registerConflict(error: unknown): Conflict | undefined {
     const { code, path } = UNIQUE[pg.constraint]!;
     return new Conflict(code, [{ path, code } satisfies FieldError]);
   }
+  if (pg.code === "23505" && pg.constraint === "elevator_qr_tag_active_uq") {
+    // Two rotations or issues for one elevator at once: the second loses.
+    return new Conflict("qr_tag_changed");
+  }
   if (pg.code === "23505" && pg.constraint === "one_primary_iban") {
     return new Conflict("primary_iban_conflict");
   }

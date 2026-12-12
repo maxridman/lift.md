@@ -50,6 +50,7 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 | [040](#adr-040) | Own session policy (role lifetimes, idle limit, sliding) on top of Better Auth; per-account login limit | Accepted (M1 phase 5, 2026-12-12) |
 | [046](#adr-046) | Company directory from the ASP state register, its own milestone after Phase 5; search in Postgres | Accepted (Max, 2026-12-12); moved out of M1 the same day |
 | [047](#adr-047) | Register import: upload by server action, dry run and commit in the worker, in-memory XLSX read behind a zip pre-check | Accepted (M1 phase 10, within the confirmed M1 plan) |
+| [048](#adr-048) | QR stickers: route handler for `/e/{token}`, scan log in servicing, label sheet 24 per A4 (70 x 37 mm) rendered by Gotenberg in the request | Accepted (M1 phase 11; sticker size open for Max) |
 
 ---
 
@@ -322,6 +323,14 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - One batch is always a dry run first; `commitImportAction` asks the worker to commit it. The commit runs on the user's behalf with their permissions as they are at commit time (`actorOnBehalfOf`), re-plans under an advisory lock in one transaction, and writes nothing if the register changed (`changed_since_validation`) or a row needs a permission the user lacks.
 - ExcelJS's streaming reader can't open files ExcelJS itself writes, so `readWorkbook` loads the workbook in memory. That is safe only because files are capped at 10 MB and `checkZipArchive` first refuses archives that would inflate past 150 MB or a ratio of 300.
 - **Alternatives considered:** a `POST` route with multipart (kept for a later integration client if one appears); the ExcelJS streaming reader (fails on our own template); a separate zip-bomb library (none maintained for in-memory buffers; the check is about 100 lines on `node:zlib`).
+
+### ADR-048
+**QR stickers as built in M1 phase 11 (2026-12-12), within the M1 plan Max confirmed.**
+- `/e/{token}` is a route handler outside `[locale]` and outside `proxy.ts`: it rate-limits by IP, then checks the session, resolves the token in `register`, logs the scan through `servicing.recordQrScan` and redirects. Register does not depend on servicing; the app composes the two calls.
+- Every new elevator gets a tag in the same transaction (`createElevator`, including the import); `issueQrTags` covers elevators from before. Rotation takes the tag id the user saw, so two rotations at once give one new sticker and a `qr_tag_changed` conflict.
+- The label sheet is A4 with 24 labels of 70 x 37 mm (QR about 32 mm, error correction M), rendered by Gotenberg during the request because it is a synchronous download that changes nothing outside; tags are marked printed only after the PDF exists. Max may still pick 12 or 8 per page (decision card of 2026-12-12); the size is one constant (`LABEL_SHEET`).
+- New settings `SERVICE_PHONE` and `GOTENBERG_URL`; `QR_BASE_URL` must be the final domain before the first real print (OQ-21).
+- **Alternatives considered:** a localized page for `/e/{token}` (the sticker URL has no locale, and the proxy would add one); rendering labels in the worker (slower for a single sticker, no benefit at 600 labels); client-side QR rendering (needs scripts in the PDF page).
 
 ## Open decisions
 

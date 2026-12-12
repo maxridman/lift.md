@@ -127,6 +127,13 @@
       "when": 1797077954504,
       "tag": "0017_import_indexes_checks",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797081036547,
+      "tag": "0018_qr_stickers",
+      "breakpoints": true
     }
   ]
 }

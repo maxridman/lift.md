@@ -65,3 +65,15 @@ export {
   VALIDATE_SUBSCRIBER,
 } from "./service/import";
 export { SHEET_ORDER, type SheetKey, TEMPLATE } from "./engine/import-template";
+export {
+  type ElevatorQr,
+  getElevatorQr,
+  issueQrTags,
+  MAX_LABELS,
+  qrLabelsSchema,
+  type QrResolution,
+  renderQrLabels,
+  resolveQrToken,
+  rotateQrTag,
+  rotateQrTagSchema,
+} from "./service/qr";

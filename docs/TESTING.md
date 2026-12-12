@@ -54,7 +54,7 @@ M1 (from the M1 plan): admin onboarding (2FA later, ADR-036); granting and revok
 
 1. Admin creates a user, sets role, grants and revokes a permission; the user logs in (the 2FA check is added when 2FA returns, ADR-036).
 2. Register: create client, building (residential and commercial), elevator, contract, monthly fee; import an XLSX with a dry run.
-3. QR: open `/e/{token}` logged out (login page, no elevator data), log in, land on the elevator page; from M2 add a visit with a photo and report "stopped".
+3. QR: open `/e/{token}` logged out (login page, no elevator data), log in, land on the elevator page; from M2 add a visit with a photo and report "stopped". Built M1 phase 11 as `tests/e2e/qr.mobile.spec.ts` (`pnpm test:e2e:auth:mobile`, ro; replaced sticker included) and `tests/e2e/qr.spec.ts` (label PDF through Gotenberg); services in `tests/integration/qr.test.ts`.
 4. Servicing confirms an idle period and approves a spare part.
 5. Accounting generates a month, reviews warnings, approves, uploads to the fake e-Factura, records a payment; statement shows `paid`.
 6. Correction: reopen a closed month, create a correction, approve; previous version is `superseded`.

@@ -1,6 +1,7 @@
+import { createGotenbergRenderer } from "@/integrations/gotenberg/gotenberg";
 import { createS3Storage } from "@/integrations/s3/s3-storage";
 import { createSmtpMailer } from "@/integrations/smtp/smtp-mailer";
-import type { ObjectStorage } from "@/modules/documents";
+import type { ObjectStorage, PdfRenderer } from "@/modules/documents";
 import type { Mailer } from "@/modules/notifications";
 import { createSecretBox, parseMasterKeys, type SecretBox } from "@/platform/crypto";
 import { type ServerEnv, serverEnv } from "@/platform/env";
@@ -38,4 +39,17 @@ let webStorage: ObjectStorage | undefined;
 export function appStorage(): ObjectStorage {
   webStorage ??= storageFromEnv(serverEnv());
   return webStorage;
+}
+
+export function pdfRendererFromEnv(env: ServerEnv): PdfRenderer {
+  if (!env.GOTENBERG_URL) throw new Error("GOTENBERG_URL is required");
+  return createGotenbergRenderer({ url: env.GOTENBERG_URL });
+}
+
+let webRenderer: PdfRenderer | undefined;
+
+/** The web process's PDF renderer (QR label sheets are a synchronous download). */
+export function appPdfRenderer(): PdfRenderer {
+  webRenderer ??= pdfRendererFromEnv(serverEnv());
+  return webRenderer;
 }
