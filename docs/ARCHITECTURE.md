@@ -463,6 +463,8 @@ export interface StatementResult {
 export function computeStatement(input: StatementInput): StatementResult;   // pure, total, deterministic
 ```
 
+Built in M2 phase 5 (`src/modules/billing/engine`, the code is the exact contract): lines also carry `sourceType`/`sourceId`, `buildingId`, the VAT rule (null with `NO_VAT_RULE`) and a `calculation` breakdown; units not covered in the month get no line. `buildInvoice(period, statements)` makes the client's e-Factura invoice (ADR-049): fee lines with the same unit price and VAT rule become one line with a quantity (description "Deservirea tehnică a ascensoarelor, MM.YYYY"), parts keep a line each, 0-lei lines are left off, and every amount is a sum of statement lines, so the invoice total equals the statements' total. Days are counted as civil day numbers with no `Date`; the inputs hash is sha256 of canonical JSON (keys sorted, arrays of rows sorted by `id`/`contractUnitId`).
+
 The service layer (`billing.generatePeriod`) loads inputs through `register.getBillableUnits(month)` and `servicing.getBillingInputs(month, elevatorIds)`, groups by contract, calls `computeStatement` once per contract, and persists results. The engine throws only on programmer errors; missing VAT rules become a blocking warning that prevents approval.
 
 ### 5.2 Per service-fee line
