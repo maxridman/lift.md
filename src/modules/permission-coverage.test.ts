@@ -4,6 +4,7 @@ import * as billing from "@/modules/billing";
 import * as documents from "@/modules/documents";
 import * as identity from "@/modules/identity";
 import * as notifications from "@/modules/notifications";
+import * as projects from "@/modules/projects";
 import * as register from "@/modules/register";
 import * as servicing from "@/modules/servicing";
 import type { UserActor } from "@/platform/actor";
@@ -22,6 +23,7 @@ const MODULES = {
   documents,
   identity,
   notifications,
+  projects,
   register,
   servicing,
 } as const;
@@ -43,6 +45,9 @@ const NOT_SERVICES: Record<string, string> = {
   "bank.extractReferences": "pure engine",
   "bank.efacturaKey": "pure engine",
   "bank.statementKey": "pure engine",
+  "projects.advance": "pure engine",
+  "projects.stepBack": "pure engine",
+  "projects.changeStatus": "pure engine",
   "billing.isLockedFrom":
     "PeriodLock port for the register; reveals only whether months are closed",
   "billing.closeBlocked": "pure",

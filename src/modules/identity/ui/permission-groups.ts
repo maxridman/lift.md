@@ -10,6 +10,7 @@ export const GROUP_ORDER = [
   "bank",
   "admin",
   "projects",
+  "procurement",
 ] as const;
 
 /** Permissions grouped by module, groups in GROUP_ORDER, codes in catalog order. */

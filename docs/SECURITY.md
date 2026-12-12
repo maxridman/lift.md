@@ -81,7 +81,13 @@ Permission catalog (MVP, extendable per module):
 | `billing.vat_rule.write` (sensitive) | add dated VAT rules (built M2 phase 1: a new rule ends the current one; never in or before a closed month); listing them needs `billing.read` | accounting |
 | `billing.export` | download exports (XLSX, e-Factura XML); marking invoices exported needs `billing.efactura.upload` (ADR-056) | accounting, management |
 | `admin.integrations.manage` (sensitive) | rotate e-Factura/bank credentials | admin |
-| `projects.read` | see the projects area (reserved for M4; navigation uses it from M0) | management, projects |
+| `projects.read` | see projects, boards, tasks, files and the project history (built M4 phase 1, ADR-058) | every built-in role except technician |
+| `projects.task.work` | comment on, attach files to and finish tasks assigned to oneself or one's role (M4 phase 2) | as `projects.read` |
+| `projects.task.write` | create, edit, assign and move any task (M4 phase 2) | projects, installation, management, admin |
+| `projects.manage` | create and edit projects, move a stage forward or back (with a reason), hold, resume, cancel (with a reason) | projects, management, admin |
+| `procurement.read` | see purchase requests and suppliers (M4 phase 5) | procurement, projects, servicing, installation, accounting, management, admin |
+| `procurement.request.create` | create a purchase request, send an approved spare part to procurement (M4 phases 5 and 6) | procurement, projects, servicing, installation, management, admin |
+| `procurement.manage` | order, receive and cancel requests; suppliers (M4 phase 5) | procurement, admin |
 | `bank.read` (sensitive) | view own bank accounts, statement imports, bank lines and their matches; debits show salaries and personal accounts (built M3 phase 1, ADR-057) | accounting, management, admin |
 | `bank.import` | upload and commit bank statement files | accounting, admin |
 | `bank.match` | confirm, reject or reverse a client match, match by hand (recording or voiding the payment also needs `billing.payment.write`; category suggestions also need `bank.expense.assign`). Built M3 phase 6: the `bank.match` job writes suggestions as the worker (`bank.match`, `billing.read`, `register.read`, audited as the worker) and applies rule 1 on the committer's behalf with their current permissions (audited as them); billing refuses to void a bank payment outside `reverseMatch` (`bank_payment`). `register.findClientsByPayer` needs only `register.read` and is called only from bank matching | accounting |

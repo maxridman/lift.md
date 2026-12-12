@@ -232,6 +232,13 @@
       "when": 1797111446443,
       "tag": "0032_billing_bank_payment",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1797114666610,
+      "tag": "0033_projects_foundation",
+      "breakpoints": true
     }
   ]
 }

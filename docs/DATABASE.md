@@ -877,6 +877,21 @@ Schema `bank`, written only by `src/modules/bank/db/`. Privileges as the other m
 
 Matching (M3 phase 6) locks the bank line `FOR UPDATE`, then billing locks the payment and statements; `0032` keeps one live billing payment per line. `0031` (M3 phase 4): partial unique index `bank_import_sha_live_uq` on `bank_import.file_sha256 WHERE status <> 'failed'` (the same bytes are imported once; a failed import may be uploaded again). Also in `0030`: FK `billing.payment.bank_transaction_id → bank.bank_transaction(id)`. FK columns pointing at `identity.user` are not indexed (lookups by user are rare), as in the other modules.
 
+### Projects (M4, built phase 1, migration `0033`, ADR-058)
+
+Schema `projects`, written only by `src/modules/projects/db/`. Privileges as the other module schemas (SELECT, INSERT, UPDATE for `lift_app`; no removal grant).
+
+| Table | Columns | Rules |
+|---|---|---|
+| `project` | `id`, `number` UNIQUE (`PRJ-NNNN` from `project_number_seq`), `title` (1 to 200), `client_id` → register.client, `building_id` → register.building, `manager_id`, `current_stage` (`configuration`, `ordering`, `procurement`, `installation`), `status` (`active`, `on_hold`, `completed`, `cancelled`), `planned_start/end`, `description` (≤ 5000), `status_reason` (≤ 500), `sales_contract_id` (FK added in M6), `version`, `created_*`, `updated_*` | `completed` only at installation; number, client, building and author never change and a cancelled project stays cancelled (trigger); the service checks the building belongs to the client |
+| `project_stage` | `id`, `project_id`, `kind`, `started_at`, `completed_at`, `completed_by`; UNIQUE (`project_id`, `kind`) | four rows made with the project; a stage started again keeps its first start |
+| `task` | `id`, `project_id`, `stage` (its board column), `position` (≥ 0, dense per column), `title` (1 to 200), `description` (≤ 5000), `assignee_id`, `department_role` → identity.role(code), `due_on`, `status` (`open`, `done`, `cancelled`), `done_by/at` (set exactly when done), `version`, `created_*`, `updated_*` | stays on its project (trigger); open-task indexes by assignee and department |
+| `task_comment` | `id`, `task_id`, `author_id`, `body` (1 to 5000), `created_at`, `deleted_at` | never edited; hiding is one-way (trigger) |
+| `project_file` | `file_id` PK → documents.file, `project_id`, `task_id`, `created_*` | one owner per file; never changed (trigger) |
+| `project_event` | `id` identity, `project_id`, `task_id`, `type`, `data` jsonb (ids and short display values), `actor_id`, `actor_label`, `at` | the project history, readable with `projects.read`: UPDATE, removal and TRUNCATE refused (trigger) |
+
+Every change locks the project row `FOR UPDATE`. `0033` also gives `projects.read` once to the built-in office roles that lacked it (admin, accounting, servicing, installation, sales, legal, procurement); `syncCatalog` only adds permissions that are new in code.
+
 ## 7. ER diagram (MVP)
 
 ```mermaid
@@ -922,7 +937,7 @@ erDiagram
 | Schema | Tables (key columns) | Notes |
 |---|---|---|
 | `bank` (M3) | built: see "Bank" at the end of section 6 (migration `0030`) | `bank_consent` (API feed) only if the optional Berlin Group adapter is built |
-| `projects` (M4) | `project(id, client_id, building_id, sales_contract_id, title, stage, status)`, `project_stage(id, project_id, kind, started_at, completed_at)`, `board_column(id, project_id, position, name)`, `task(id, project_id, column_id, position numeric, title, department_role, due_on, status)`, `task_assignee`, `task_comment`, `task_event(id, task_id, type, data, actor_id, at)` | `task_event` doubles as project history |
+| `projects` (M4) | built: see "Projects" at the end of section 6 (migration `0033`) | no `board_column` (the stages are the columns) and one assignee plus a department per task instead of `task_assignee` (ADR-058) |
 | `servicing` additions (M4/M5) | `fault(id, elevator_id, reported_at, description, status, resolved_at)` | specified when M4/M5 is planned |
 | `procurement` (M4/M5) | `supplier`, `purchase_request(id, origin_type, origin_id, status)`, `purchase_request_line`, `purchase_order` | Origin = servicing part, project stage, or Telegram suggestion |
 | `sales` (M6) | `lead`, `opportunity(stage, position)`, `vendor_spec_request`, `offer(version, status)`, `offer_line`, `offer_approval`, `sales_contract(number, registered_on, milestones jsonb)` | Approved offer -> project + contract via events |

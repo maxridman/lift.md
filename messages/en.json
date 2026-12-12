@@ -433,7 +433,15 @@
     "not_a_credit": "Only incoming money can be matched to a client.",
     "category_not_applicable": "This category does not apply to this direction of money.",
     "category_archived": "This category is archived.",
-    "nothing_to_remember": "The counterparty has no IBAN or IDNO to remember."
+    "nothing_to_remember": "The counterparty has no IBAN or IDNO to remember.",
+    "building_not_of_client": "This building belongs to another client.",
+    "manager_no_access": "This person can't see projects.",
+    "stage_changed": "The project's stage has changed meanwhile. Refresh the page.",
+    "project_not_active": "Only an active project can do this.",
+    "no_previous_stage": "This is already the first stage.",
+    "status_unchanged": "The project already has this status.",
+    "status_not_allowed": "This status change isn't allowed.",
+    "stale_project": "Someone else changed this project meanwhile. Refresh the page."
   },
   "users": {
     "title": "Users",
@@ -557,7 +565,13 @@
     "bank_settings_write": "Edit bank settings",
     "admin_jobs_read": "View background jobs",
     "admin_integrations_manage": "Manage integrations",
-    "projects_read": "View projects"
+    "projects_read": "View projects",
+    "projects_task_work": "Work on own tasks",
+    "projects_task_write": "Plan project tasks",
+    "projects_manage": "Manage projects",
+    "procurement_read": "View purchase requests",
+    "procurement_request_create": "Request purchases",
+    "procurement_manage": "Manage purchasing"
   },
   "permissionGroups": {
     "identity": "Users",
@@ -567,7 +581,8 @@
     "billing": "Billing",
     "bank": "Bank",
     "admin": "Administration",
-    "projects": "Projects"
+    "projects": "Projects",
+    "procurement": "Procurement"
   },
   "register": {
     "form": {

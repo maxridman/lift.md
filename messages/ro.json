@@ -433,7 +433,15 @@
     "not_a_credit": "Doar încasările pot fi potrivite cu un client.",
     "category_not_applicable": "Această categorie nu se aplică acestui sens al banilor.",
     "category_archived": "Această categorie este arhivată.",
-    "nothing_to_remember": "Contrapartida nu are IBAN sau IDNO de memorat."
+    "nothing_to_remember": "Contrapartida nu are IBAN sau IDNO de memorat.",
+    "building_not_of_client": "Această clădire aparține altui client.",
+    "manager_no_access": "Această persoană nu poate vedea proiectele.",
+    "stage_changed": "Etapa proiectului s-a schimbat între timp. Reîncărcați pagina.",
+    "project_not_active": "Doar un proiect activ permite acest lucru.",
+    "no_previous_stage": "Aceasta este deja prima etapă.",
+    "status_unchanged": "Proiectul are deja această stare.",
+    "status_not_allowed": "Această schimbare de stare nu este permisă.",
+    "stale_project": "Altcineva a modificat proiectul între timp. Reîncărcați pagina."
   },
   "users": {
     "title": "Utilizatori",
@@ -557,7 +565,13 @@
     "bank_settings_write": "Editarea setărilor bancare",
     "admin_jobs_read": "Vizualizarea sarcinilor de fundal",
     "admin_integrations_manage": "Gestionarea integrărilor",
-    "projects_read": "Vizualizarea proiectelor"
+    "projects_read": "Vizualizarea proiectelor",
+    "projects_task_work": "Lucrul cu sarcinile proprii",
+    "projects_task_write": "Planificarea sarcinilor de proiect",
+    "projects_manage": "Gestionarea proiectelor",
+    "procurement_read": "Vizualizarea cererilor de achiziție",
+    "procurement_request_create": "Solicitarea achizițiilor",
+    "procurement_manage": "Gestionarea achizițiilor"
   },
   "permissionGroups": {
     "identity": "Utilizatori",
@@ -567,7 +581,8 @@
     "billing": "Facturare",
     "bank": "Bancă",
     "admin": "Administrare",
-    "projects": "Proiecte"
+    "projects": "Proiecte",
+    "procurement": "Achiziții"
   },
   "register": {
     "form": {

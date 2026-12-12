@@ -433,6 +433,16 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - **Permissions:** `bank.read` (sensitive: debits show salaries and personal accounts; accounting, management, admin), `bank.import` (accounting, admin), `bank.match`, `bank.expense.assign`, `bank.settings.write` (accounting). Servicing sees payments only through receivables.
 - **Only rule 1 is automatic:** a credit quoting one invoice or statement of one client with exactly its outstanding amount, unless the payer is a different known client. Everything else is a suggestion or the unmatched queue; every decision is audited.
 
+### ADR-058
+**Projects and procurement design (M4, plan `.claude/plans/m4-projects-procurement.plan.md`, built under Max's "Keep going including m4" of 2026-12-12; plan questions use their stated defaults until Max answers).**
+- **Fixed stages are the board:** a project moves through configuration, ordering, procurement and installation, one step at a time; every move names the stage the person saw (`stage_changed` otherwise), so a double click never skips a stage. Stepping back needs a reason; leaving installation completes the project. No `board_column` table.
+- **Tasks:** one assignee and/or one department (a role code, built-in or custom) per task instead of `task_assignee`.
+- **History:** `projects.project_event`, append only, written in the same transaction as the audit row and readable with `projects.read` (the audit log needs `audit.read`, which project staff don't have).
+- **Names for pickers:** `identity.listStaff(permission)` returns active staff holding a permission the caller also holds.
+- **`projects.read` to office roles:** given once by migration `0033` to built-in office roles (not technicians), since `syncCatalog` only adds new permissions.
+- **Procurement (phases 5 and 6):** no `purchase_order` table and no approval step in M4; ordering is a status step on the request. Spare parts go to procurement through an explicit step and event.
+- **Drag and drop:** `@dnd-kit/core`, `@dnd-kit/sortable`, `@dnd-kit/utilities` under ADR-032, with a "Move to…" menu on every card as well.
+
 ## Open decisions
 
 OQ-01 to OQ-18 keep the numbers of the architecture's original open-question list; OQ-19 onward are new; answered questions move into their ADR (OQ-19 is now ADR-019, OQ-09 is ADR-026, OQ-27 is ADR-028, OQ-02 is ADR-006, OQ-18 is ADR-018; OQ-01, 05, 06, 07, 10, 11, 12, 14, 17, 20, 21, 24, 25 and 26 are ADR-037). **Blocks** says which milestone can't finish without an answer. Each default lets work start; changing it later changes data, not structure.

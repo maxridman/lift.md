@@ -40,7 +40,6 @@ interface Row {
 
 const xmlAttr = (v: string) =>
   v
-    // eslint-disable-next-line no-control-regex
     .replace(/[\u0000-\u001f\u007f]/g, " ")
     .replace(/&/g, "&amp;")
     .replace(/"/g, "&quot;")

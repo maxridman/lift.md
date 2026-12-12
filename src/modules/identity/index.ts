@@ -19,7 +19,7 @@ export {
   sessionPolicy,
 } from "./engine/session-policy";
 export { createFirstAdmin } from "./service/first-admin";
-export { listPermissionHolders } from "./service/holders";
+export { listPermissionHolders, listStaff } from "./service/holders";
 export {
   createRole,
   deleteRole,

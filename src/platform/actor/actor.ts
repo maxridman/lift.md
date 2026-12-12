@@ -68,6 +68,12 @@ export const PERMISSION_CODES = [
   "admin.jobs.read",
   "admin.integrations.manage",
   "projects.read",
+  "projects.task.work",
+  "projects.task.write",
+  "projects.manage",
+  "procurement.read",
+  "procurement.request.create",
+  "procurement.manage",
 ] as const;
 export type PermissionCode = (typeof PERMISSION_CODES)[number];
 
