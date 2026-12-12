@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { addDays, lastDayOfMonth } from "@/platform/dates";
+
 /** Input schemas of the billing module, shared by services, actions and forms. */
 
 export const BUILDING_TYPES = ["commercial", "residential"] as const;
@@ -28,3 +30,50 @@ export const createVatRuleSchema = z
 export const billingMonthSchema = z.string().regex(/^[0-9]{4}-(0[1-9]|1[0-2])$/);
 
 export const generatePeriodSchema = z.object({ month: billingMonthSchema });
+
+/**
+ * Bulk approval (M2 phase 8): all ready drafts of the month or the listed
+ * statements. The issue date defaults to the month's last day and may not
+ * fall before the month.
+ */
+export const approveStatementsSchema = z
+  .object({
+    month: billingMonthSchema,
+    statementIds: z.array(z.uuid()).min(1).max(2000).optional(),
+    issueDate: z.iso.date().optional(),
+  })
+  .refine((v) => !v.issueDate || v.issueDate >= `${v.month}-01`, {
+    path: ["issueDate"],
+    message: "errors.issueDateBeforeMonth",
+  })
+  // A far-off date would open a numbering year early: at most 60 days after the month.
+  .refine((v) => !v.issueDate || v.issueDate <= addDays(lastDayOfMonth(v.month), 60), {
+    path: ["issueDate"],
+    message: "errors.issueDateTooLate",
+  });
+
+const optionalText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .transform((v) => (v === "" ? null : v))
+    .nullish();
+
+/** The supplier details printed on documents (ADR-052). */
+export const companyProfileSchema = z.object({
+  legalName: z.string().trim().min(2).max(200),
+  idno: z
+    .string()
+    .trim()
+    .regex(/^[0-9]{13}$/, "errors.idno"),
+  vatCode: optionalText(20),
+  officeAddress: z.string().trim().min(5).max(300),
+  legalAddress: z.string().trim().min(5).max(300),
+  phone: optionalText(60),
+  email: optionalText(200),
+  website: optionalText(200),
+  iban: optionalText(34),
+  bankName: optionalText(200),
+  signerName: z.string().trim().min(2).max(120),
+});

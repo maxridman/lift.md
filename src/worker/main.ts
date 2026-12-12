@@ -7,8 +7,14 @@
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 
-import { mailerFromEnv, periodLock, secretBoxFromEnv, storageFromEnv } from "@/composition";
-import { sweepStaleUploads } from "@/modules/documents";
+import {
+  mailerFromEnv,
+  pdfRendererFromEnv,
+  periodLock,
+  secretBoxFromEnv,
+  storageFromEnv,
+} from "@/composition";
+import { type PdfRenderer, sweepStaleUploads } from "@/modules/documents";
 import { expireStaleDeliveries } from "@/modules/notifications";
 import { poolConfig } from "@/platform/db";
 import { parseServerEnv } from "@/platform/env";
@@ -16,7 +22,7 @@ import { createJobs } from "@/platform/jobs";
 import { createLogger } from "@/platform/logger";
 import { relayOutbox } from "@/platform/outbox";
 
-import { generatePeriodHandler, refreshInputsHandler } from "./handlers/billing";
+import { generatePeriodHandler, refreshInputsHandler, renderPdfHandler } from "./handlers/billing";
 import { verifyUploadHandler } from "./handlers/documents";
 import { deliverHandler } from "./handlers/notifications";
 import { commitImportHandler, validateImportHandler } from "./handlers/register-import";
@@ -74,6 +80,16 @@ async function main(): Promise<void> {
   await boss.work("billing.inputs.refresh", async ([job]) => {
     if (!job) return;
     log.info({ jobId: job.id, outcome: await refresh(job) }, "billing inputs refreshed");
+  });
+  // Created on first use: a worker without GOTENBERG_URL still runs its other queues.
+  let renderer: PdfRenderer | undefined;
+  const lazyRenderer: PdfRenderer = {
+    render: (html, options) => (renderer ??= pdfRendererFromEnv(env)).render(html, options),
+  };
+  const renderPdf = renderPdfHandler(db, { storage, renderer: lazyRenderer });
+  await boss.work("billing.statement.render-pdf", async ([job]) => {
+    if (!job) return;
+    log.info({ jobId: job.id, outcome: await renderPdf(job) }, "statement PDF handled");
   });
 
   let stopping = false;

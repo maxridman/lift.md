@@ -52,6 +52,8 @@ MVP actions (permission in brackets):
 | billing | `recordPayment`, `allocatePayment`, `reverseAllocation`, `voidPayment` | `billing.payment.write` |
 | billing | `closePeriod`, `reopenPeriod` | `billing.period.close`, `billing.period.reopen` |
 | billing | `createVatRule` | `billing.vat_rule.write` |
+| billing | `approveStatementsAction` (month, optional statement ids, optional issue date; idempotent; built M2 phase 8, `app/[locale]/(app)/billing/actions.ts`; returns approved and refused statements with reasons `contract_missing`, `engine_refused`, `correction_required`, `needs_regeneration`, `inputs_changed`, `blocking_warning`; problem codes `company_profile_missing`, `period_not_ready`, `not_draft`, `period_locked`; field errors `issueDateBeforeMonth`, `issueDateTooLate`) | `billing.statement.approve` and `billing.statement.generate` |
+| billing | `saveCompanyProfileAction` (built M2 phase 8; field error `errors.idno`) | `billing.vat_rule.write` |
 
 Example:
 

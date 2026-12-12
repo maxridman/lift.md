@@ -57,4 +57,13 @@ export const QUEUES: readonly QueueSpec[] = [
     expireInSeconds: 300,
     deadLetter: DEAD_LETTER,
   },
+  {
+    // Gotenberg can be busy or restarting: retry with backoff.
+    name: "billing.statement.render-pdf",
+    retryLimit: 6,
+    retryDelay: 15,
+    retryBackoff: true,
+    expireInSeconds: 300,
+    deadLetter: DEAD_LETTER,
+  },
 ];

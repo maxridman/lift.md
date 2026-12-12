@@ -38,6 +38,19 @@ test("the accountant generates a month and reviews a statement", async ({ page }
   await expect(page.getByRole("heading", { name: "Billing months" })).toBeVisible();
   await axe(page);
 
+  await page.goto("/en/billing/settings/company");
+  await expect(page.getByRole("heading", { name: "Company details" })).toBeVisible();
+  await page.getByRole("button", { name: /company details/ }).click();
+  const drawer = page.getByRole("dialog");
+  await drawer.getByRole("textbox", { name: /Legal name/ }).fill("SRL Test Lift");
+  await drawer.getByRole("textbox", { name: /^IDNO/ }).fill("1003600000001");
+  await drawer.getByRole("textbox", { name: /Office address/ }).fill("mun. Chișinău, str. Test 1");
+  await drawer.getByRole("textbox", { name: /Legal address/ }).fill("mun. Chișinău, str. Test 2");
+  await drawer.getByRole("textbox", { name: /Signs statements/ }).fill("Test S.");
+  await drawer.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Company details saved").first()).toBeVisible();
+  await axe(page);
+
   await page.goto(`/en/billing/periods/${MONTH}`);
   await expect(page.getByRole("heading", { name: /Billing November 2026/ })).toBeVisible();
   await expect(page.getByRole("list", { name: "Before approval" })).toBeVisible();
@@ -50,12 +63,19 @@ test("the accountant generates a month and reviews a statement", async ({ page }
   await expect(row.getByText("1 500,00")).toBeVisible();
   await axe(page);
 
+  await page.getByRole("button", { name: /^Approve \d+ drafts?$/ }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Approve" }).click();
+  await expect(page.getByText("Statements approved").first()).toBeVisible();
+  await expect(row.getByText("Approved")).toBeVisible();
+
   await row.getByRole("link", { name: seeded.clientName }).click();
   await expect(
     page.getByRole("heading", { name: new RegExp(seeded.contractNumber) }),
   ).toBeVisible();
   await expect(page.getByText(seeded.internalCode).first()).toBeVisible();
   await expect(page.getByText("30 of 30").first()).toBeVisible();
+  await expect(page.getByText(/SW-2026-\d{5}/).first()).toBeVisible();
+  await expect(page.getByText("PDF is being prepared")).toBeVisible();
   await axe(page);
 
   await page.goto("/en/billing/settings/vat");

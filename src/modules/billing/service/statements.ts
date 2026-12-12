@@ -128,6 +128,7 @@ export async function getStatement(
       warnings: current.warnings as { code: string; ref: string }[],
       issueDate: current.issueDate,
       dueDate: current.dueDate,
+      pdfFileId: current.pdfFileId,
     },
     versions: versions.map((v) => ({
       id: v.id,

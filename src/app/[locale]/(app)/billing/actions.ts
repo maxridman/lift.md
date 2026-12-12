@@ -1,19 +1,25 @@
 "use server";
 
 import {
+  approveStatements,
+  approveStatementsSchema,
+  companyProfileSchema,
   createVatRule,
   createVatRuleSchema,
   generatePeriod,
   generatePeriodSchema,
+  saveCompanyProfile,
 } from "@/modules/billing";
 import { runAction } from "@/modules/identity";
 import { getDb } from "@/platform/db";
 
 /**
- * Billing screens' actions (M2 phase 7). The services authorize, validate,
- * lock and audit. Generation runs in the request: one transaction, well
- * under a second for 214 contracts; the worker job is for automation.
- * Generating twice is harmless (an unchanged hash writes nothing).
+ * Billing screens' actions (M2 phases 7 and 8). The services authorize,
+ * validate, lock and audit. Generation runs in the request: one
+ * transaction, well under a second for 214 contracts; the worker job is for
+ * automation. Generating twice is harmless (an unchanged hash writes
+ * nothing). Approval assigns numbers, so it carries an idempotency key: a
+ * double submit replays the first result instead of approving twice.
  */
 const BILLING = { revalidate: ["/[locale]/billing"] } as const;
 
@@ -26,9 +32,27 @@ export async function generatePeriodAction(raw: unknown) {
   );
 }
 
+export async function approveStatementsAction(raw: unknown) {
+  return runAction(
+    raw,
+    approveStatementsSchema,
+    (ctx, i, tx) => approveStatements(tx ?? getDb(), ctx, i),
+    { ...BILLING, name: "billing.approveStatements", idempotency: { scope: "billing.approve" } },
+  );
+}
+
 export async function createVatRuleAction(raw: unknown) {
   return runAction(raw, createVatRuleSchema, (ctx, i, tx) => createVatRule(tx ?? getDb(), ctx, i), {
     ...BILLING,
     name: "billing.createVatRule",
   });
+}
+
+export async function saveCompanyProfileAction(raw: unknown) {
+  return runAction(
+    raw,
+    companyProfileSchema,
+    (ctx, i, tx) => saveCompanyProfile(tx ?? getDb(), ctx, i),
+    { ...BILLING, name: "billing.saveCompanyProfile" },
+  );
 }

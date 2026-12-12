@@ -575,3 +575,45 @@ export async function selectUncoveredElevators(db: DbExecutor, start: string, en
      ORDER BY e.internal_code LIMIT 500`);
   return result.rows.map((r) => ({ id: r.id, code: r.internal_code }));
 }
+
+// ---------- document parties (billing approval) ----------
+
+/** What a statement of works prints about its contract, client and elevators. */
+export async function selectDocumentParties(db: DbExecutor, contractIds: readonly string[]) {
+  if (contractIds.length === 0) return { contracts: [], elevators: [] };
+  const contracts = await db
+    .select({
+      contractId: contract.id,
+      number: contract.number,
+      signedOn: contract.signedOn,
+      paymentTermsDays: contract.paymentTermsDays,
+      clientId: client.id,
+      legalName: client.legalName,
+      idno: client.idno,
+      vatPayerCode: client.vatPayerCode,
+      legalAddress: client.legalAddress,
+      documentLocale: client.documentLocale,
+    })
+    .from(contract)
+    .innerJoin(client, eq(client.id, contract.clientId))
+    .where(inArray(contract.id, [...contractIds]));
+  const elevators = await db
+    .selectDistinct({
+      contractId: contractUnit.contractId,
+      elevatorId: elevator.id,
+      internalCode: elevator.internalCode,
+      registrationNo: elevator.registrationNo,
+      manufacturer: elevator.manufacturer,
+      model: elevator.model,
+      capacityKg: elevator.capacityKg,
+      stops: elevator.stops,
+      commissionedOn: elevator.commissionedOn,
+      addressLine: building.addressLine,
+      locality: building.locality,
+    })
+    .from(contractUnit)
+    .innerJoin(elevator, eq(elevator.id, contractUnit.elevatorId))
+    .innerJoin(building, eq(building.id, elevator.buildingId))
+    .where(inArray(contractUnit.contractId, [...contractIds]));
+  return { contracts, elevators };
+}

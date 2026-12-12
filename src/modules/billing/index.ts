@@ -21,3 +21,12 @@ export {
 } from "./service/statements";
 export type { AffectedKey } from "./db/statements";
 export * from "./schemas";
+export {
+  type ApprovalResult,
+  approveStatements,
+  type DocumentSnapshot,
+  RENDER_PDF_SUBSCRIBER,
+  STATEMENT_APPROVED,
+} from "./service/approve";
+export { type CompanyProfile, getCompanyProfile, saveCompanyProfile } from "./service/company";
+export { type PdfOutcome, renderStatementPdf } from "./service/pdf";

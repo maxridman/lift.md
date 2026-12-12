@@ -169,6 +169,13 @@
       "when": 1797096883561,
       "tag": "0023_billing_statements",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797098074252,
+      "tag": "0024_billing_approval",
+      "breakpoints": true
     }
   ]
 }

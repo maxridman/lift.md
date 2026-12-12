@@ -6,7 +6,9 @@ import {
   billingMonthSchema,
   generatePeriod,
   refreshAfterChange,
+  renderStatementPdf,
 } from "@/modules/billing";
+import type { ObjectStorage, PdfRenderer } from "@/modules/documents";
 import { actorOnBehalfOf } from "@/modules/identity";
 import { systemActor } from "@/platform/actor";
 import type { Db } from "@/platform/db/transaction";
@@ -107,5 +109,28 @@ export function refreshInputsHandler(db: Db) {
       requestId: message.data.eventId,
     });
     return refreshAfterChange(db, ctx, affectedKey(event.data));
+  };
+}
+
+const renderSchema = z.object({
+  eventId: z.uuid(),
+  payload: z.object({ versionId: z.uuid() }),
+});
+
+/**
+ * `billing.statement.render-pdf`: the Forma 2 PDF of an approved version.
+ * A system actor that may only read billing (and so store billing files).
+ * Rendering or storage failures throw, so pg-boss retries them.
+ */
+export function renderPdfHandler(db: Db, deps: { storage: ObjectStorage; renderer: PdfRenderer }) {
+  const actor = (requestId: string) =>
+    systemActor("worker:billing.render-pdf", ["billing.read"], { requestId });
+  return async (job: JobLike) => {
+    const parsed = renderSchema.safeParse(job.data);
+    if (!parsed.success) return { outcome: "invalid_job" as const };
+    const outcome = await renderStatementPdf(db, actor(parsed.data.eventId), deps, {
+      versionId: parsed.data.payload.versionId,
+    });
+    return { outcome };
   };
 }

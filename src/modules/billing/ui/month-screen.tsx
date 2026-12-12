@@ -6,11 +6,12 @@ import { useMemo, useState } from "react";
 
 import { Link } from "@/i18n/navigation";
 import type { ActionResult } from "@/platform/action";
-import { formatMonth, type UiLocale } from "@/platform/dates";
+import { formatMonth, lastDayOfMonth, type UiLocale } from "@/platform/dates";
 import {
   Alert,
   Badge,
   Button,
+  buttonVariants,
   Card,
   DataTable,
   type DataTableColumn,
@@ -26,6 +27,7 @@ import {
 
 import type { getPeriodChecklist } from "../service/checklist";
 import type { StatementReviewRow } from "../service/statements";
+import { ApproveButton } from "./approve-button";
 import { REVIEW_FILTERS, type ReviewFilter, reviewTableDef } from "./table-defs";
 
 /** What the page tells the screen about each contract (from the register). */
@@ -67,6 +69,9 @@ export function MonthScreen({
   rows,
   contracts,
   canGenerate,
+  canApprove = false,
+  approve,
+  profileMissing = false,
   canSeeServicing = false,
   generate,
 }: {
@@ -74,6 +79,10 @@ export function MonthScreen({
   rows: StatementReviewRow[];
   contracts: Record<string, ContractLabel>;
   canGenerate: boolean;
+  canApprove?: boolean;
+  approve?: Action;
+  /** No company details yet: approval would refuse, so the screen says where to add them. */
+  profileMissing?: boolean;
   /** Links to the servicing queues only with servicing.read (else they 404). */
   canSeeServicing?: boolean;
   generate: Action;
@@ -208,15 +217,46 @@ export function MonthScreen({
           ) : null
         }
         actions={
-          canGenerate && !closed ? (
-            <Button variant="primary" iconLeft={<RefreshCw />} loading={busy} onClick={onGenerate}>
-              {s.statements === 0 ? t("month.generate") : t("month.regenerate")}
-            </Button>
-          ) : null
+          closed ? null : (
+            <>
+              {canGenerate ? (
+                <Button
+                  variant={canApprove && s.drafts > 0 ? "secondary" : "primary"}
+                  iconLeft={<RefreshCw />}
+                  loading={busy}
+                  onClick={onGenerate}
+                >
+                  {s.statements === 0 ? t("month.generate") : t("month.regenerate")}
+                </Button>
+              ) : null}
+              {canApprove && approve && s.drafts > 0 && !profileMissing ? (
+                <ApproveButton
+                  month={checklist.month}
+                  count={s.drafts}
+                  issueDate={lastDayOfMonth(checklist.month)}
+                  approve={approve}
+                />
+              ) : null}
+            </>
+          )
         }
       />
 
       <div className="flex flex-col gap-section">
+        {profileMissing ? (
+          <Alert
+            tone="warning"
+            title={t("month.profileMissing")}
+            action={
+              <Link
+                href="/billing/settings/company"
+                className={buttonVariants({ variant: "secondary", size: "sm" })}
+              >
+                {t("month.profileMissingAction")}
+              </Link>
+            }
+          />
+        ) : null}
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <KpiCard label={t("month.kpiStatements")} value={String(s.statements)} />
           <KpiCard label={t("month.kpiDrafts")} value={String(s.drafts)} />

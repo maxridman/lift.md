@@ -1,10 +1,10 @@
-import { getPeriodChecklist, listMonthStatements } from "@/modules/billing";
+import { getCompanyProfile, getPeriodChecklist, listMonthStatements } from "@/modules/billing";
 import { MonthScreen } from "@/modules/billing/ui/month-screen";
 import { can } from "@/platform/actor";
 import { getDb } from "@/platform/db";
 
 import { billingReader, contractLabels, monthParam } from "../../_lib";
-import { generatePeriodAction } from "../../actions";
+import { approveStatementsAction, generatePeriodAction } from "../../actions";
 
 export const dynamic = "force-dynamic";
 
@@ -18,9 +18,10 @@ export default async function MonthPage({
   const actor = await billingReader(locale);
   const month = monthParam(raw);
   const db = getDb();
-  const [checklist, rows] = await Promise.all([
+  const [checklist, rows, profile] = await Promise.all([
     getPeriodChecklist(db, actor, { month }),
     listMonthStatements(db, actor, { month }),
+    getCompanyProfile(db, actor),
   ]);
   const contracts = await contractLabels(
     actor,
@@ -34,6 +35,11 @@ export default async function MonthPage({
       canGenerate={can(actor, "billing.statement.generate")}
       canSeeServicing={can(actor, "servicing.read")}
       generate={generatePeriodAction}
+      canApprove={
+        can(actor, "billing.statement.approve") && can(actor, "billing.statement.generate")
+      }
+      approve={approveStatementsAction}
+      profileMissing={profile === null}
     />
   );
 }

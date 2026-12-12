@@ -1,0 +1,342 @@
+import type { z } from "zod";
+
+import { recordAudit } from "@/modules/audit";
+import { type DocumentParties, getDocumentParties } from "@/modules/register";
+import { getMonthOpenItems } from "@/modules/servicing";
+import { type ActorContext, authorize } from "@/platform/actor";
+import { addDays, formatMonth, lastDayOfMonth } from "@/platform/dates";
+import type { Db, Tx } from "@/platform/db/transaction";
+import { newId } from "@/platform/ids";
+import { emit } from "@/platform/outbox";
+import { Conflict, PeriodLocked } from "@/platform/problem";
+
+import {
+  approveVersion,
+  type CompanyProfileRow,
+  clearDraftInvoice,
+  insertInvoice,
+  insertInvoiceContent,
+  reserveNumbers,
+  selectApprovalCandidates,
+  selectClientInvoices,
+  selectCompanyProfile,
+  selectInvoiceSources,
+  setNeedsRegeneration,
+  setStatementLive,
+  supersedeVersion,
+  updateInvoiceTotals,
+} from "../db/approval";
+import { lockPeriodsExclusive, selectPeriodStatus } from "../db/statements";
+import { approveStatementsSchema } from "../schemas";
+import { actingUser, computeMonth } from "./generate";
+
+const APPROVE = "billing.statement.approve" as const;
+const GENERATE = "billing.statement.generate" as const;
+
+export const STATEMENT_APPROVED = "billing.statement.approved.v1";
+export const RENDER_PDF_SUBSCRIBER = "billing.statement.render-pdf";
+
+/** Warnings that keep a draft from approval (plan row 7): a missing VAT rule or fee. */
+const BLOCKING_WARNINGS = new Set(["NO_VAT_RULE", "ZERO_FEE"]);
+
+export type RefusalReason =
+  | "inputs_changed"
+  | "needs_regeneration"
+  | "blocking_warning"
+  | "engine_refused"
+  | "contract_missing"
+  | "correction_required";
+
+export interface ApprovalResult {
+  month: string;
+  approved: { statementId: string; number: string; versionId: string }[];
+  refused: { statementId: string; reason: RefusalReason }[];
+  invoices: number;
+}
+
+/** What a printed document needs, frozen into the approved version's snapshot. */
+export interface DocumentSnapshot {
+  locale: "ro" | "ru";
+  supplier: Omit<CompanyProfileRow, "id" | "updatedAt" | "updatedBy">;
+  client: DocumentParties["client"];
+  contract: DocumentParties["contract"];
+  elevators: DocumentParties["elevators"];
+}
+
+/**
+ * Approves the month's ready drafts (docs/ARCHITECTURE.md section 5.6) in
+ * one transaction under the exclusive period lock. Nothing is approved
+ * while servicing still has stops or parts to decide. Per statement the
+ * inputs are recomputed: a changed hash, a flagged draft or a blocking
+ * warning refuses that statement only (and flags it). Approved statements
+ * get gapless `SW-YYYY-NNNNN` numbers in contract-number order, the issue
+ * date (default: the month's last day) and the due date from the contract's
+ * payment terms; any previous live version is superseded; each client's
+ * month invoice draft is rebuilt; a PDF job is queued per version.
+ * Approving recomputes the inputs, so it also needs the generate permission.
+ */
+export async function approveStatements(
+  db: Db,
+  ctx: ActorContext,
+  input: z.input<typeof approveStatementsSchema>,
+  deps: { now?: () => Date } = {},
+): Promise<ApprovalResult> {
+  authorize(ctx, APPROVE);
+  authorize(ctx, GENERATE);
+  const data = approveStatementsSchema.parse(input);
+  const by = actingUser(ctx, APPROVE);
+  const now = (deps.now ?? (() => new Date()))();
+  const { month } = data;
+  const start = `${month}-01`;
+  const issueDate = data.issueDate ?? lastDayOfMonth(month);
+
+  return db.transaction(async (tx) => {
+    await lockPeriodsExclusive(tx);
+    if ((await selectPeriodStatus(tx, start)) === "closed") throw new PeriodLocked();
+    const profile = await selectCompanyProfile(tx);
+    if (!profile) throw new Conflict("company_profile_missing");
+    const open = await getMonthOpenItems(tx, ctx, { month });
+    if (open.reportedIdle > 0 || open.requestedParts > 0) throw new Conflict("period_not_ready");
+
+    const candidates = await selectApprovalCandidates(tx, start, data.statementIds);
+    if (data.statementIds && candidates.length !== new Set(data.statementIds).size) {
+      throw new Conflict("not_draft");
+    }
+    const result: ApprovalResult = { month, approved: [], refused: [], invoices: 0 };
+    if (candidates.length === 0) return result;
+
+    const contractIds = candidates.map((c) => c.contractId);
+    const { computed, failed } = await computeMonth(tx, ctx, month, contractIds);
+    const hashes = new Map(computed.map((c) => [c.contract.id, c.result.inputsHash]));
+    const refusedByEngine = new Set(failed.map((f) => f.contractId));
+    const parties = new Map(
+      (await getDocumentParties(tx, ctx, { contractIds })).map((p) => [p.contractId, p]),
+    );
+
+    const ready: { c: (typeof candidates)[number]; p: DocumentParties }[] = [];
+    const toFlag: string[] = [];
+    for (const c of candidates) {
+      const p = parties.get(c.contractId);
+      const reason: RefusalReason | null = !p
+        ? "contract_missing"
+        : refusedByEngine.has(c.contractId)
+          ? "engine_refused"
+          : c.liveVersionId && c.draft.correctsVersionId !== c.liveVersionId
+            ? "correction_required"
+            : c.needsRegeneration
+              ? "needs_regeneration"
+              : hashes.get(c.contractId) !== c.draft.inputsHash
+                ? "inputs_changed"
+                : c.draft.warnings.some((w) => BLOCKING_WARNINGS.has(w.code))
+                  ? "blocking_warning"
+                  : null;
+      if (reason) {
+        result.refused.push({ statementId: c.statementId, reason });
+        if (reason === "inputs_changed" || reason === "engine_refused") toFlag.push(c.statementId);
+      } else {
+        ready.push({ c, p: p! });
+      }
+    }
+    await setNeedsRegeneration(tx, toFlag, by, now);
+    if (toFlag.length > 0) {
+      await recordAudit(tx, ctx, {
+        action: "billing.statement.flag_inputs_changed",
+        entityType: "billing_period",
+        entityId: start,
+        before: null,
+        after: { statementIds: toFlag, by: "approval" },
+      });
+    }
+
+    // Contract-number order makes the numbering predictable for the accountant.
+    ready.sort((a, b) =>
+      a.p.contract.number.localeCompare(b.p.contract.number, "ro", { numeric: true }),
+    );
+    const year = Number(issueDate.slice(0, 4));
+    const needNumbers = ready.filter((r) => r.c.number === null).length;
+    let next = needNumbers > 0 ? await reserveNumbers(tx, "statement", year, needNumbers) : 0;
+    const supplier: DocumentSnapshot["supplier"] = {
+      legalName: profile.legalName,
+      idno: profile.idno,
+      vatCode: profile.vatCode,
+      officeAddress: profile.officeAddress,
+      legalAddress: profile.legalAddress,
+      phone: profile.phone,
+      email: profile.email,
+      website: profile.website,
+      iban: profile.iban,
+      bankName: profile.bankName,
+      signerName: profile.signerName,
+    };
+
+    for (const { c, p } of ready) {
+      const number = c.number ?? `SW-${year}-${String(next++).padStart(5, "0")}`;
+      const dueDate = addDays(issueDate, p.contract.paymentTermsDays);
+      const document: DocumentSnapshot = {
+        locale: p.client.documentLocale,
+        supplier,
+        client: p.client,
+        contract: p.contract,
+        elevators: p.elevators,
+      };
+      if (c.liveVersionId) await supersedeVersion(tx, c.liveVersionId, by, now);
+      await approveVersion(tx, {
+        id: c.draft.id,
+        issueDate,
+        dueDate,
+        snapshot: { ...c.draft.snapshot, document },
+        by,
+        at: now,
+      });
+      await setStatementLive(tx, {
+        id: c.statementId,
+        number,
+        issueDate,
+        dueDate,
+        liveVersionId: c.draft.id,
+        totalBani: c.draft.totalBani,
+        by,
+        at: now,
+      });
+      await recordAudit(tx, ctx, {
+        action: "billing.statement.approve",
+        entityType: "statement",
+        entityId: c.statementId,
+        before: { liveVersionId: c.liveVersionId },
+        after: {
+          versionId: c.draft.id,
+          number,
+          issueDate,
+          dueDate,
+          totalBani: String(c.draft.totalBani),
+        },
+      });
+      await emit(tx, ctx, {
+        type: STATEMENT_APPROVED,
+        aggregateType: "statement_version",
+        aggregateId: c.draft.id,
+        payload: { versionId: c.draft.id, statementId: c.statementId, userId: by },
+      });
+      result.approved.push({ statementId: c.statementId, number, versionId: c.draft.id });
+    }
+
+    const clients = new Map(ready.map(({ c, p }) => [c.clientId, p.client.documentLocale]));
+    for (const [clientId, locale] of [...clients].sort(([a], [b]) => a.localeCompare(b))) {
+      if (await rebuildInvoice(tx, ctx, { clientId, month, locale, by, now })) {
+        result.invoices += 1;
+      }
+    }
+    return result;
+  });
+}
+
+const INVOICE_TEXT = {
+  ro: {
+    service_fee: (month: string, number: string) =>
+      `Deservirea tehnică a ascensoarelor, ${month}, act ${number}`,
+    spare_part: (_month: string, number: string) => `Piese de schimb, act ${number}`,
+    manual: (_month: string, number: string) => `Lucrări suplimentare, act ${number}`,
+    unit: "serv.",
+  },
+  ru: {
+    service_fee: (month: string, number: string) =>
+      `Техническое обслуживание лифтов, ${month}, акт ${number}`,
+    spare_part: (_month: string, number: string) => `Запасные части, акт ${number}`,
+    manual: (_month: string, number: string) => `Дополнительные работы, акт ${number}`,
+    unit: "усл.",
+  },
+} as const;
+
+/**
+ * One invoice per client and month (ADR-049): the draft is rebuilt from the
+ * client's live statement versions, one line per statement, kind and VAT
+ * rule. A non-draft invoice is kept; when the live versions moved on, a new
+ * draft version supersedes it. Returns whether anything was written.
+ */
+async function rebuildInvoice(
+  tx: Tx,
+  ctx: ActorContext,
+  a: { clientId: string; month: string; locale: "ro" | "ru"; by: string; now: Date },
+): Promise<boolean> {
+  const start = `${a.month}-01`;
+  const sources = await selectInvoiceSources(tx, a.clientId, start);
+  const versionIds = [...new Set(sources.map((s) => s.versionId))].sort();
+  const invoices = await selectClientInvoices(tx, a.clientId, start);
+  const latest = invoices[0];
+  if (latest && LIVE_INVOICE.has(latest.status) && sameList(latest.versions, versionIds)) {
+    return false;
+  }
+
+  const totals = sources.reduce(
+    (t, s) => ({
+      netBani: t.netBani + s.netBani,
+      vatBani: t.vatBani + s.vatBani,
+      totalBani: t.totalBani + s.totalBani,
+    }),
+    { netBani: 0n, vatBani: 0n, totalBani: 0n },
+  );
+  let invoiceId: string;
+  if (latest?.status === "draft") {
+    invoiceId = latest.id;
+    await clearDraftInvoice(tx, invoiceId);
+    await updateInvoiceTotals(tx, invoiceId, { ...totals, by: a.by, at: a.now });
+  } else {
+    invoiceId = newId(a.now);
+    await insertInvoice(tx, {
+      id: invoiceId,
+      clientId: a.clientId,
+      periodMonth: start,
+      versionNo: (latest?.versionNo ?? 0) + 1,
+      status: "draft",
+      supersedesId: latest?.id ?? null,
+      ...totals,
+      createdBy: a.by,
+      updatedBy: a.by,
+      createdAt: a.now,
+      updatedAt: a.now,
+    });
+  }
+  const text = INVOICE_TEXT[a.locale];
+  const monthLabel = formatMonth(a.month, a.locale);
+  await insertInvoiceContent(
+    tx,
+    versionIds.map((statementVersionId) => ({ invoiceId, statementVersionId })),
+    // A line must carry an amount (invoice_line_amounts_ck); a zero group (a free part) is
+    // only on the statement.
+    sources
+      .filter((s) => s.netBani > 0n)
+      .map((s, i) => ({
+        id: newId(a.now),
+        invoiceId,
+        lineNo: i + 1,
+        kind: s.kind,
+        description: (s.kind === "spare_part"
+          ? text.spare_part
+          : s.kind === "manual"
+            ? text.manual
+            : text.service_fee)(monthLabel, s.number),
+        quantity: "1",
+        unit: text.unit,
+        unitPriceBani: s.netBani,
+        netBani: s.netBani,
+        vatRuleId: s.vatRuleId,
+        vatTreatment: s.vatTreatment,
+        vatRateBp: s.vatRateBp,
+        vatBani: s.vatBani,
+        totalBani: s.totalBani,
+      })),
+  );
+  await recordAudit(tx, ctx, {
+    action: "billing.invoice.rebuild",
+    entityType: "invoice",
+    entityId: invoiceId,
+    before: latest ? { id: latest.id, status: latest.status, versions: latest.versions } : null,
+    after: { versions: versionIds, totalBani: String(totals.totalBani) },
+  });
+  return true;
+}
+
+const LIVE_INVOICE = new Set(["approved", "uploaded", "exported", "signed", "delivered"]);
+
+const sameList = (a: readonly string[], b: readonly string[]) =>
+  a.length === b.length && a.every((v, i) => v === b[i]);

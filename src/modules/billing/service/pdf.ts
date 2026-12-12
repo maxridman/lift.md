@@ -1,0 +1,105 @@
+import { z } from "zod";
+
+import { type ObjectStorage, type PdfRenderer, storeFile } from "@/modules/documents";
+import { recordAudit } from "@/modules/audit";
+import { type ActorContext, authorize } from "@/platform/actor";
+import type { Db } from "@/platform/db/transaction";
+import { logger } from "@/platform/logger";
+
+import { attachPdf, selectVersionForPdf } from "../db/approval";
+import { selectVatRules } from "../db/billing";
+import { selectLines } from "../db/statements";
+import { forma2Html } from "../documents/forma2";
+import type { DocumentSnapshot } from "./approve";
+
+const READ = "billing.read" as const;
+const PDF_MAX_BYTES = 10 * 1024 * 1024;
+const LIVE = new Set(["approved", "uploaded", "exported", "signed", "delivered", "superseded"]);
+
+export type PdfOutcome = "rendered" | "already_rendered" | "not_approved" | "not_found";
+
+/**
+ * Renders an approved version's Forma 2 PDF and attaches it (M2 phase 8).
+ * Runs in the worker (`billing.statement.render-pdf`), retried on failure.
+ * Idempotent: a version with a PDF is skipped; if two runs race, the second
+ * attach loses and its file stays unreferenced (harmless).
+ */
+export async function renderStatementPdf(
+  db: Db,
+  ctx: ActorContext,
+  deps: { storage: ObjectStorage; renderer: PdfRenderer },
+  input: { versionId: string },
+): Promise<PdfOutcome> {
+  authorize(ctx, READ);
+  const parsed = z.uuid().safeParse(input.versionId);
+  if (!parsed.success) return "not_found";
+  const v = await selectVersionForPdf(db, parsed.data);
+  if (!v) return "not_found";
+  if (!LIVE.has(v.status) || !v.number || !v.issueDate) return "not_approved";
+  if (v.pdfFileId) return "already_rendered";
+
+  const document = (v.snapshot as { document?: DocumentSnapshot }).document;
+  if (!document) return "not_approved";
+  const lines = await selectLines(db, v.id);
+  const taxed = lines.find((l) => l.vatTreatment === "standard" || l.vatTreatment === "reduced");
+  const exemptRuleId = lines.find(
+    (l) => l.vatTreatment === "exempt" || l.vatTreatment === "zero",
+  )?.vatRuleId;
+  const exemptionText = exemptRuleId
+    ? ((await selectVatRules(db)).find((r) => r.id === exemptRuleId)?.legalBasis ?? null)
+    : null;
+
+  const html = forma2Html({
+    locale: document.locale,
+    month: v.month,
+    number: v.number,
+    versionNo: v.versionNo,
+    issueDate: v.issueDate,
+    supplier: document.supplier,
+    client: document.client,
+    contract: document.contract,
+    elevators: document.elevators,
+    lines: lines.map((l) => {
+      const calc = l.calculation as { billableDays?: number; daysInMonth?: number };
+      return {
+        kind: l.kind,
+        elevatorId: l.elevatorId,
+        description: l.description,
+        quantity: l.quantity,
+        unit: l.unit,
+        netBani: l.netBani,
+        billableDays: calc.billableDays ?? null,
+        daysInMonth: calc.daysInMonth ?? null,
+      };
+    }),
+    netBani: v.netBani,
+    vatBani: v.vatBani,
+    totalBani: v.totalBani,
+    vatRateBp: taxed?.vatRateBp ?? null,
+    exemptionText,
+  });
+  const bytes = await deps.renderer.render(html, { paper: "A4" });
+  const stored = await storeFile(db, ctx, deps.storage, {
+    ownerModule: "billing",
+    permission: READ,
+    originalName: `${v.number}-v${v.versionNo}.pdf`,
+    bytes,
+    allowedTypes: ["pdf"],
+    maxBytes: PDF_MAX_BYTES,
+  });
+  const attached = await db.transaction(async (tx) => {
+    if (!(await attachPdf(tx, v.id, stored.fileId))) return false;
+    await recordAudit(tx, ctx, {
+      action: "billing.statement.attach_pdf",
+      entityType: "statement_version",
+      entityId: v.id,
+      before: null,
+      after: { fileId: stored.fileId, sha256: stored.sha256 },
+    });
+    return true;
+  });
+  // A lost race leaves one unreferenced file; it is only readable with billing.read.
+  if (!attached)
+    logger().warn({ versionId: v.id, fileId: stored.fileId }, "statement PDF rendered twice");
+  return attached ? "rendered" : "already_rendered";
+}

@@ -3,10 +3,13 @@
 import { useLocale, useTranslations } from "next-intl";
 
 import { Link } from "@/i18n/navigation";
-import { formatMonth, type UiLocale } from "@/platform/dates";
+import { Download } from "lucide-react";
+import type { ActionResult } from "@/platform/action";
+import { formatMonth, lastDayOfMonth, type UiLocale } from "@/platform/dates";
 import {
   Alert,
   Badge,
+  buttonVariants,
   Card,
   DataTable,
   type DataTableColumn,
@@ -19,6 +22,7 @@ import {
 } from "@/ui";
 
 import type { StatementDetail, StatementLineView } from "../service/statements";
+import { ApproveButton } from "./approve-button";
 import { plainTableDef } from "./table-defs";
 
 type Version = StatementDetail["versions"][number];
@@ -33,12 +37,15 @@ export function StatementScreen({
   clientName,
   clientHref,
   contractHref,
+  approve,
 }: {
   statement: StatementDetail;
   clientName: string | null;
   clientHref: string | null;
   /** Null without register.read: the contract page would be a 404. */
   contractHref: string | null;
+  /** Present only with approve and generate permissions. */
+  approve?: (values: unknown) => Promise<ActionResult<unknown>>;
 }) {
   const t = useTranslations("billing");
   const tn = useTranslations("nav");
@@ -178,6 +185,30 @@ export function StatementScreen({
           { label: contract },
         ]}
         status={<StatusBadge domain="statementVersion" status={c.status as "draft"} />}
+        actions={
+          <>
+            {c.pdfFileId ? (
+              <a
+                href={`/api/v1/files/${c.pdfFileId}`}
+                className={buttonVariants({ variant: "secondary" })}
+              >
+                <Download aria-hidden />
+                {t("statement.downloadPdf")}
+              </a>
+            ) : c.status !== "draft" && c.status !== "cancelled" ? (
+              <span className="text-secondary text-text-muted">{t("statement.pdfPending")}</span>
+            ) : null}
+            {c.status === "draft" && approve && !statement.needsRegeneration ? (
+              <ApproveButton
+                month={statement.month}
+                statementIds={[statement.id]}
+                count={1}
+                issueDate={lastDayOfMonth(statement.month)}
+                approve={approve}
+              />
+            ) : null}
+          </>
+        }
       />
       <div className="flex flex-col gap-section">
         {statement.needsRegeneration ? (

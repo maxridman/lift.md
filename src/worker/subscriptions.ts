@@ -2,6 +2,8 @@ import {
   GENERATE_SUBSCRIBER,
   PERIOD_GENERATION_REQUESTED,
   REFRESH_SUBSCRIBER,
+  RENDER_PDF_SUBSCRIBER,
+  STATEMENT_APPROVED,
 } from "@/modules/billing";
 import { FILE_UPLOADED, VERIFY_SUBSCRIBER } from "@/modules/documents";
 import { DELIVER_SUBSCRIBER, DELIVERY_REQUESTED } from "@/modules/notifications";
@@ -24,6 +26,7 @@ export const SUBSCRIPTIONS: Readonly<Record<string, readonly string[]>> = {
   [IMPORT_COMMIT_REQUESTED]: [COMMIT_SUBSCRIBER],
   [FILE_UPLOADED]: [VERIFY_SUBSCRIBER],
   [PERIOD_GENERATION_REQUESTED]: [GENERATE_SUBSCRIBER],
+  [STATEMENT_APPROVED]: [RENDER_PDF_SUBSCRIBER],
   ...Object.fromEntries(REFRESH_EVENTS.map((type) => [type, [REFRESH_SUBSCRIBER]])),
 };
 
