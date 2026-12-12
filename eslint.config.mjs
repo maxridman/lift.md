@@ -156,5 +156,36 @@ const config = [
       ],
     },
   },
+  {
+    // The billing engine is pure (ARCHITECTURE section 5, CLAUDE.md): no I/O,
+    // no database, no clock, no randomness. Only its own files and the hash.
+    files: ["src/modules/billing/engine/**/*.ts"],
+    ignores: ["src/modules/billing/engine/**/*.test.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              regex: "^(?!\\.{1,2}/|node:crypto$)",
+              message: "The billing engine is pure: import only its own files (and node:crypto).",
+            },
+          ],
+        },
+      ],
+      "no-restricted-globals": [
+        "error",
+        { name: "Date", message: "The engine has no clock: dates come in the input." },
+        { name: "fetch", message: "The engine does no I/O." },
+        { name: "process", message: "The engine reads no environment." },
+        { name: "setTimeout", message: "The engine is synchronous." },
+        { name: "Intl", message: "Formatting belongs to the UI or the PDF." },
+      ],
+      "no-restricted-properties": [
+        "error",
+        { object: "Math", property: "random", message: "The engine is deterministic." },
+      ],
+    },
+  },
 ];
 export default config;

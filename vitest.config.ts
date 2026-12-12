@@ -51,6 +51,8 @@ export default defineConfig({
               "src/modules/identity/engine/**": { lines: 100, branches: 100 },
               // M1 phase 10: the streaming XLSX reader.
               "src/platform/spreadsheet/**": { lines: 90 },
+              // M2 phase 5: the pure billing engine (plan: at least 90 %).
+              "src/modules/billing/engine/**": { lines: 95, branches: 90 },
             },
     },
     projects: [

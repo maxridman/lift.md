@@ -1,0 +1,13 @@
+/**
+ * The pure billing engine (docs/ARCHITECTURE.md section 5): no I/O, no
+ * database, no clock. Lint enforces it (eslint.config.mjs, billing engine).
+ */
+export { roundDiv } from "./arith";
+export {
+  buildInvoice,
+  type InvoiceDraft,
+  type InvoiceLineDraft,
+  type InvoiceStatement,
+} from "./build-invoice";
+export { computeStatement, inputsHash } from "./compute-statement";
+export * from "./types";

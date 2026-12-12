@@ -1,0 +1,122 @@
+{
+  "description": "Two stops 3-7 and 6-10 March 2027 overlap: 8 idle days counted once; 135000 x 23 / 31 = 100161.29 -> 100161; VAT 20032.2 -> 20032.",
+  "input": {
+    "engineVersion": "billing-engine@1",
+    "period": {
+      "year": 2027,
+      "month": 3
+    },
+    "contract": {
+      "id": "0193f1c2-0000-7000-8000-0000000000c1",
+      "number": "S-1",
+      "validity": {
+        "from": "2026-01-01",
+        "to": null
+      },
+      "idlePolicy": {
+        "kind": "pro_rata_calendar_days"
+      }
+    },
+    "units": [
+      {
+        "contractUnitId": "0193f1c2-0000-7000-8000-0000000000a1",
+        "elevatorId": "0193f1c2-0000-7000-8000-0000000000e1",
+        "elevatorCode": "L-0001",
+        "building": {
+          "id": "0193f1c2-0000-7000-8000-0000000000b1",
+          "type": "commercial",
+          "address": "str. Test L-0001"
+        },
+        "coverage": {
+          "from": "2026-01-01",
+          "to": null
+        },
+        "monthlyFeeBani": "135000",
+        "descriptionRo": "Deservirea tehnică a ascensorului L-0001"
+      }
+    ],
+    "idlePeriods": [
+      {
+        "id": "0193f1c2-0000-7000-8000-0000000001d1",
+        "elevatorId": "0193f1c2-0000-7000-8000-0000000000e1",
+        "range": {
+          "from": "2027-03-03",
+          "to": "2027-03-08"
+        }
+      },
+      {
+        "id": "0193f1c2-0000-7000-8000-0000000001d2",
+        "elevatorId": "0193f1c2-0000-7000-8000-0000000000e1",
+        "range": {
+          "from": "2027-03-06",
+          "to": "2027-03-11"
+        }
+      }
+    ],
+    "spareParts": [],
+    "vatRules": [
+      {
+        "id": "0193f1c2-0000-7000-8000-000000000f01",
+        "buildingType": "commercial",
+        "lineKind": "service_fee",
+        "treatment": "standard",
+        "rateBp": 2000,
+        "effective": {
+          "from": "2020-01-01",
+          "to": null
+        }
+      },
+      {
+        "id": "0193f1c2-0000-7000-8000-000000000f02",
+        "buildingType": "residential",
+        "lineKind": "service_fee",
+        "treatment": "exempt",
+        "rateBp": 0,
+        "effective": {
+          "from": "2020-01-01",
+          "to": null
+        }
+      },
+      {
+        "id": "0193f1c2-0000-7000-8000-000000000f03",
+        "buildingType": "commercial",
+        "lineKind": "spare_part",
+        "treatment": "standard",
+        "rateBp": 2000,
+        "effective": {
+          "from": "2020-01-01",
+          "to": null
+        }
+      },
+      {
+        "id": "0193f1c2-0000-7000-8000-000000000f04",
+        "buildingType": "residential",
+        "lineKind": "spare_part",
+        "treatment": "standard",
+        "rateBp": 2000,
+        "effective": {
+          "from": "2020-01-01",
+          "to": null
+        }
+      }
+    ]
+  },
+  "expected": {
+    "lines": [
+      {
+        "kind": "service_fee",
+        "sourceId": "0193f1c2-0000-7000-8000-0000000000a1",
+        "netBani": "100161",
+        "vatBani": "20032",
+        "totalBani": "120193",
+        "coveredDays": 31,
+        "idleDays": 8,
+        "billableDays": 23
+      }
+    ],
+    "netBani": "100161",
+    "vatBani": "20032",
+    "totalBani": "120193",
+    "warnings": []
+  }
+}

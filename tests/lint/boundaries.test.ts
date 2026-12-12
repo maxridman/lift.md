@@ -85,4 +85,22 @@ describe("layer boundaries (FRONTEND-ARCHITECTURE section 1)", () => {
     );
     expect(adapter).not.toContain("no-restricted-imports");
   });
+
+  it("keeps the billing engine pure: no database, no clock", async () => {
+    const db = await ruleIds(
+      "src/modules/billing/engine/fixture.ts",
+      `import { getDb } from "@/platform/db";\nexport const x = getDb;\n`,
+    );
+    expect(db).toContain("no-restricted-imports");
+    const clock = await ruleIds(
+      "src/modules/billing/engine/fixture.ts",
+      `export const now = () => Date.now();\n`,
+    );
+    expect(clock).toContain("no-restricted-globals");
+    const own = await ruleIds(
+      "src/modules/billing/engine/fixture.ts",
+      `import { roundDiv } from "./arith";\nimport { createHash } from "node:crypto";\nexport const x = [roundDiv, createHash];\n`,
+    );
+    expect(own).not.toContain("no-restricted-imports");
+  });
 });
