@@ -639,6 +639,8 @@ CREATE INDEX audit_time_idx   ON audit.audit_log (occurred_at DESC);
 -- diff stores changed field names only, so erasing personal data never touches the audit log.
 -- Not partitioned (about 20k rows per month).
 
+-- Built in M1 phase 10 (migration 0015_documents_files.sql); owner_module is
+-- CHECKed as ^[a-z]{2,32}$ and original_name as 1 to 255 characters.
 CREATE TABLE documents.file (
   id               uuid PRIMARY KEY,
   bucket           text NOT NULL,
@@ -776,16 +778,21 @@ The secret is wiped when the email is sent, on the last failed attempt, and by t
 
 ### Register import (M1)
 
+Built in M1 phase 10 (migration `0016_register_import.sql`). `kind` is only `register_full` for now: one workbook with every sheet. `import_row` is the only register table the app may delete from, because a batch that is validated again replaces its rows.
+
 ```sql
 CREATE TABLE register.import_batch (
   id            uuid PRIMARY KEY,
   file_id       uuid NOT NULL,                      -- FK documents.file
   kind          text NOT NULL CHECK (kind IN ('register_full','clients','buildings','elevators','contracts','fees')),
   dry_run       boolean NOT NULL,
-  status        text NOT NULL DEFAULT 'queued' CHECK (status IN ('queued','parsing','validated','committed','failed')),
+  status        text NOT NULL DEFAULT 'queued' CHECK (status IN ('queued','parsing','validated','committing','committed','failed')),
   row_count     int, ok_count int, error_count int,
+  summary       jsonb NOT NULL DEFAULT '{}',         -- counts per sheet and outcome
+  failure_code  text,                                -- why a batch failed as a whole (unreadable file, missing sheet)
   created_at timestamptz NOT NULL DEFAULT now(), created_by uuid NOT NULL,
-  finished_at   timestamptz
+  finished_at   timestamptz,
+  committed_at  timestamptz, committed_by uuid       -- FK identity."user"
 );
 
 CREATE TABLE register.import_row (
