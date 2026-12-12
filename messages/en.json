@@ -154,7 +154,8 @@
     "money": "Not a valid amount, e.g. 1 234,56",
     "dateOrder": "The end date must be after the start date",
     "idno": "IDNO has 13 digits",
-    "iban": "Invalid IBAN (MD + 22 characters)"
+    "iban": "Invalid IBAN (MD + 22 characters)",
+    "passwordMismatch": "The passwords don't match"
   },
   "emails": {
     "signature": "lift.md Operations",
@@ -167,5 +168,41 @@
       "subject": "Reset your lift.md Operations password",
       "body": "Someone asked to reset the password of your lift.md Operations account. Open this link to choose a new password:\n\n{link}\n\nThe link works once and expires in {hours, plural, one {# hour} other {# hours}}."
     }
+  },
+  "auth": {
+    "login": {
+      "title": "Sign in",
+      "intro": "Use your work email or phone number.",
+      "identifier": "Email or phone number",
+      "identifierHint": "Phone numbers start with +373",
+      "password": "Password",
+      "submit": "Sign in",
+      "forgot": "Forgot your password?",
+      "invalid": "The email, phone number or password is wrong.",
+      "rateLimited": "Too many attempts. Try again in a few minutes.",
+      "failed": "Sign-in failed. Try again."
+    },
+    "forgot": {
+      "title": "Reset your password",
+      "intro": "Enter your work email. If it belongs to an account, we send a link to choose a new password.",
+      "email": "Work email",
+      "submit": "Send the link",
+      "sent": "If the address belongs to an account, a link is on its way. It works for one hour.",
+      "back": "Back to sign in",
+      "phoneHint": "Signing in with a phone number? Ask an administrator to send you a new link."
+    },
+    "reset": {
+      "title": "Choose a password",
+      "intro": "At least 12 characters. A short sentence is easy to remember.",
+      "password": "New password",
+      "confirm": "Repeat the password",
+      "submit": "Save the password",
+      "done": "Your password is saved. Sign in with it now.",
+      "invalidToken": "This link has expired or was already used. Ask for a new one.",
+      "missingToken": "This page needs the link from your email.",
+      "signIn": "Sign in"
+    },
+    "signOut": "Sign out",
+    "signedInAs": "Signed in, role: {role}"
   }
 }

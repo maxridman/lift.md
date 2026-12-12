@@ -154,7 +154,8 @@
     "money": "Suma nu este validă, de ex. 1 234,56",
     "dateOrder": "Data de sfârșit trebuie să fie după data de început",
     "idno": "IDNO are 13 cifre",
-    "iban": "IBAN nevalid (MD + 22 caractere)"
+    "iban": "IBAN nevalid (MD + 22 caractere)",
+    "passwordMismatch": "Parolele nu coincid"
   },
   "emails": {
     "signature": "lift.md Operations",
@@ -167,5 +168,41 @@
       "subject": "Resetarea parolei lift.md Operations",
       "body": "Cineva a cerut resetarea parolei contului dvs. lift.md Operations. Deschideți acest link pentru a alege o parolă nouă:\n\n{link}\n\nLinkul funcționează o singură dată și expiră în {hours, plural, one {# oră} few {# ore} other {# de ore}}."
     }
+  },
+  "auth": {
+    "login": {
+      "title": "Autentificare",
+      "intro": "Folosiți e-mailul de serviciu sau numărul de telefon.",
+      "identifier": "E-mail sau număr de telefon",
+      "identifierHint": "Numerele de telefon încep cu +373",
+      "password": "Parolă",
+      "submit": "Intrare",
+      "forgot": "Ați uitat parola?",
+      "invalid": "E-mailul, telefonul sau parola sunt greșite.",
+      "rateLimited": "Prea multe încercări. Reîncercați peste câteva minute.",
+      "failed": "Autentificarea a eșuat. Reîncercați."
+    },
+    "forgot": {
+      "title": "Resetarea parolei",
+      "intro": "Introduceți e-mailul de serviciu. Dacă aparține unui cont, trimitem un link pentru a alege o parolă nouă.",
+      "email": "E-mail de serviciu",
+      "submit": "Trimite linkul",
+      "sent": "Dacă adresa aparține unui cont, linkul este pe drum. Este valabil o oră.",
+      "back": "Înapoi la autentificare",
+      "phoneHint": "Vă autentificați cu telefonul? Cereți administratorului un link nou."
+    },
+    "reset": {
+      "title": "Alegeți o parolă",
+      "intro": "Cel puțin 12 caractere. O propoziție scurtă se ține minte ușor.",
+      "password": "Parolă nouă",
+      "confirm": "Repetați parola",
+      "submit": "Salvează parola",
+      "done": "Parola este salvată. Autentificați-vă acum cu ea.",
+      "invalidToken": "Linkul a expirat sau a fost deja folosit. Cereți unul nou.",
+      "missingToken": "Această pagină are nevoie de linkul din e-mail.",
+      "signIn": "Autentificare"
+    },
+    "signOut": "Ieșire",
+    "signedInAs": "Autentificat, rol: {role}"
   }
 }

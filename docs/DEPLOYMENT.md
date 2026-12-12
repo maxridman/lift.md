@@ -50,7 +50,8 @@
 | `DATABASE_MIGRATE_URL` | owner role, used by `migrate` only | M0 |
 | `LOG_LEVEL` | pino level (`info` by default) | M0 |
 | `ENABLE_UI_PREVIEW` | build-time flag: `1` builds `/ui-preview` into a preview image (never the production image) | M0 |
-| `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` | session signing and public base URL | M1 |
+| `APP_URL` | the app's public origin, e.g. `https://ops.lift.md`; Better Auth's base URL, trusted origin and the origin of emailed links. `https` turns on `__Secure-` cookies | M1 |
+| `BETTER_AUTH_SECRET` | Better Auth signing secret, at least 32 characters (`openssl rand -base64 32`) | M1 |
 | `S3_ENDPOINT`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_PUBLIC_URL` | object storage | M1 |
 | `GOTENBERG_URL` | PDF rendering | M1 |
 | `SMTP_URL`, `MAIL_FROM` | outgoing email, required by the worker (`smtp://` with STARTTLS required, or `smtps://`; plain `smtp://` only to localhost or `mailpit`). Mailpit locally; provider chosen at hosting, [ADR-037](DECISIONS.md#adr-037) | M1 |
@@ -99,6 +100,8 @@ flowchart LR
 
 ## 9. Network exposure and monitoring
 
+- The edge proxy (Caddy) must **overwrite** `X-Forwarded-For` with the client address, not append to it: the per-IP login limit reads that header (`header_up X-Forwarded-For {remote_host}`). The per-account limit does not depend on it ([SECURITY.md](SECURITY.md#1-authentication)).
+- The first admin: `pnpm admin:create --name "…" --email … [--locale ro]` against the migrated database, with the worker running to send the set-password email.
 - Only ports 80 and 443 are public. Postgres, the object storage console, Gotenberg, the worker and ClamAV listen on the internal Docker network only; SSH is key-only and limited to admin IPs; the host gets unattended security upgrades.
 - Error tracking (Sentry or a self-hosted equivalent, region chosen with the host) for app and worker, tagged with the git SHA.
 - An external uptime monitor polls `/api/v1/health` every minute; scheduled jobs and backups send heartbeats so a missed run raises an alert.

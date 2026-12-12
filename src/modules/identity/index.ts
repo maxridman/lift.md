@@ -3,3 +3,8 @@ export { PERMISSIONS, roleDefaults, SENSITIVE_PERMISSIONS } from "./catalog";
 export { syncCatalog } from "./db/catalog-seed";
 export { effectivePermissions, type PermissionOverride } from "./engine/effective";
 export { actorForSession, type SessionLookup } from "./service/actor";
+export { type Auth, createAuth, DISABLED_AUTH_PATHS } from "./auth/config";
+export { currentActor, getAuth } from "./auth/server";
+export { issueSetPasswordLink, SET_PASSWORD_LINK_HOURS } from "./auth/set-password";
+export { checkSession, sessionPolicy } from "./engine/session-policy";
+export { createFirstAdmin } from "./service/first-admin";

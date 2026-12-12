@@ -208,6 +208,39 @@ describeWithDb("auth flows", () => {
     expect((await call("/sign-in/email", { email, password: PASSWORD })).status).toBe(429);
   });
 
+  it("limits sign-in per account even when every attempt claims a new IP", async () => {
+    const { email } = await onboard();
+    for (let attempt = 1; attempt <= 10; attempt += 1) {
+      ip = `192.0.2.${attempt}`; // A spoofed X-Forwarded-For per attempt.
+      expect((await call("/sign-in/email", { email, password: "wrong password!!" })).status).toBe(
+        401,
+      );
+    }
+    ip = "192.0.2.200";
+    // Case and spaces don't make a new account key.
+    expect(
+      (await call("/sign-in/email", { email: ` ${email.toUpperCase()}`, password: PASSWORD }))
+        .status,
+    ).toBe(429);
+    // The key is a hash: no address is stored in the limiter table.
+    expect(
+      await count(
+        sql`SELECT count(*) AS n FROM identity.rate_limit WHERE key LIKE ${"%" + email + "%"}`,
+      ),
+    ).toBe(0);
+  });
+
+  it("refuses a set-password link once its user is deactivated, and burns it", async () => {
+    const { userId, token } = await invite();
+    await db.execute(sql`UPDATE identity."user" SET deactivated_at = now() WHERE id = ${userId}`);
+    expect((await call("/reset-password", { token, newPassword: PASSWORD })).status).toBe(400);
+    await db.execute(sql`UPDATE identity."user" SET deactivated_at = NULL WHERE id = ${userId}`);
+    expect((await call("/reset-password", { token, newPassword: PASSWORD })).status).toBe(400);
+    expect(
+      await count(sql`SELECT count(*) AS n FROM identity.account WHERE user_id = ${userId}`),
+    ).toBe(0);
+  });
+
   it("gives a deactivated user no actor and no new session", async () => {
     const { userId, email } = await onboard();
     const cookie = sessionCookie(await call("/sign-in/email", { email, password: PASSWORD }));

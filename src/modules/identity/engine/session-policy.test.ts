@@ -40,7 +40,7 @@ describe("checkSession", () => {
     expect(checkSession("admin", session, now)).toEqual({ kind: "active", refresh: null });
   });
 
-  it("slides the expiry by the role's lifetime after an hour", () => {
+  it("slides the expiry by the role's lifetime after the refresh interval", () => {
     const session = { expiresAt: ahead(HOUR), lastSeenAt: ago(REFRESH_AFTER_MS) };
     expect(checkSession("technician", session, now)).toEqual({
       kind: "active",

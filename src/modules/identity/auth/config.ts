@@ -1,5 +1,6 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { phoneNumber } from "better-auth/plugins";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
@@ -10,6 +11,7 @@ import { ROLE_CODES, type RoleCode, type UserActor } from "@/platform/actor";
 import type { SecretBox } from "@/platform/crypto";
 import { newId } from "@/platform/ids";
 
+import { accountLimitKey, countAccountAttempt } from "../db/account-limit";
 import { authUser, selectAuthFacts } from "../db/auth-tables";
 import { account, rateLimit, session, verification } from "../db/schema";
 import { sessionPolicy } from "../engine/session-policy";
@@ -25,6 +27,12 @@ import { sessionPolicy } from "../engine/session-policy";
 export const RESET_LINK_HOURS = 1;
 
 const PER_15_MIN = 15 * 60;
+/** Sign-in attempts per account (email or phone) per 15 minutes, whatever the IP. */
+export const ACCOUNT_SIGN_IN_LIMIT = 10;
+const ACCOUNT_LIMITED_PATHS: Record<string, "email" | "phoneNumber"> = {
+  "/sign-in/email": "email",
+  "/sign-in/phone-number": "phoneNumber",
+};
 const E164 = /^\+[1-9][0-9]{6,14}$/;
 
 /** Endpoints we never expose: sign-up, self-service account changes, phone OTP (no SMS). */
@@ -156,6 +164,41 @@ export function createAuth(deps: AuthDeps) {
         "/request-password-reset": { window: PER_15_MIN, max: 3 },
         "/reset-password": { window: PER_15_MIN, max: 10 },
       },
+    },
+    hooks: {
+      before: createAuthMiddleware(async (ctx) => {
+        const field = ctx.path ? ACCOUNT_LIMITED_PATHS[ctx.path] : undefined;
+        if (field) {
+          const identifier = (ctx.body as Record<string, unknown> | undefined)?.[field];
+          if (typeof identifier === "string" && identifier.length > 0 && identifier.length <= 320) {
+            const count = await countAccountAttempt(
+              db,
+              accountLimitKey(identifier),
+              PER_15_MIN * 1000,
+              Date.now(),
+            );
+            if (count > ACCOUNT_SIGN_IN_LIMIT) {
+              throw new APIError("TOO_MANY_REQUESTS", { message: "Too many attempts" });
+            }
+          }
+        }
+        if (ctx.path === "/reset-password") {
+          // A link issued before deactivation must not set a password afterwards.
+          const body = ctx.body as Record<string, unknown> | undefined;
+          const token = body?.token ?? ctx.query?.token;
+          if (typeof token === "string" && token.length > 0 && token.length <= 256) {
+            const id = `reset-password:${token}`;
+            const found = await ctx.context.internalAdapter.findVerificationValue(id);
+            if (found && !(await userFacts(db, found.value))) {
+              await ctx.context.internalAdapter.deleteVerificationByIdentifier(id);
+              throw new APIError("BAD_REQUEST", {
+                message: "Invalid token",
+                code: "INVALID_TOKEN",
+              });
+            }
+          }
+        }
+      }),
     },
     databaseHooks: {
       user: {

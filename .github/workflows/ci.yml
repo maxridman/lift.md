@@ -105,6 +105,45 @@ jobs:
           path: playwright-report
           retention-days: 7
 
+  auth-e2e:
+    name: Auth e2e (Postgres 17)
+    runs-on: ubuntu-24.04
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.0-noble
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: lift
+          POSTGRES_PASSWORD: lift
+          POSTGRES_DB: lift
+        options: >-
+          --health-cmd "pg_isready -U lift" --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      DATABASE_URL: postgres://lift:lift@postgres:5432/lift
+      APP_URL: http://localhost:3100
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: "${{ env.PNPM_VERSION }}" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "${{ env.NODE_VERSION }}", cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      # Throwaway secrets for this run only.
+      - run: |
+          echo "BETTER_AUTH_SECRET=$(node -e "console.log(require('crypto').randomBytes(32).toString('base64'))")" >> "$GITHUB_ENV"
+          echo "CREDENTIALS_MASTER_KEY=1:$(node -e "console.log(require('crypto').randomBytes(32).toString('base64'))")" >> "$GITHUB_ENV"
+      - run: pnpm db:migrate
+      - run: pnpm build
+        env: { ENABLE_UI_PREVIEW: "0" }
+      - run: pnpm test:e2e:auth
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-auth
+          path: playwright-report
+          retention-days: 7
+
   security:
     name: Secrets and dependency audit
     runs-on: ubuntu-24.04

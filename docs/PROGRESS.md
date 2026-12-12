@@ -2,7 +2,7 @@
 
 *Owner of: current status, completed milestones, pending tasks, blockers, known issues and the delete-zone. Update it in the same change that moves a milestone, closes a blocker or removes something. Milestone definitions are in [ROADMAP.md](ROADMAP.md); decisions in [DECISIONS.md](DECISIONS.md). This file is the single owner of milestone status (the PRD's status column points here).*
 
-**Last updated:** 2026-12-11 · **Phase:** M0 done (Max approved the screens 2026-12-11); M1 plan next, needs Max's approval before code
+**Last updated:** 2026-12-12 · **Phase:** M1 in progress, phase 5 (sign-in) done, phase 6 (users and permissions admin) next
 
 ## Milestone status
 
@@ -10,7 +10,7 @@
 |---|---|---|---|
 | Docs and project structure | in review | — | This documentation set, updated for Max's final development instructions; awaiting approval |
 | M0 Foundation and UI (Phases 1 to 3) | done | [m0-foundation-ui.plan.md](../.claude/plans/m0-foundation-ui.plan.md), approved by Max 2026-12-11 | Built on branch `claude/project-thread-uvz78f`; brand colours changed to yellow and black, then to the stronger brand-book look (v2: black chrome, solid yellow, Space Grotesk headings) (ADR-035, PR #1 merged); Max approved the nine screens in writing on 2026-12-11 |
-| M1 Access, register, QR | in progress | [m1-access-register-qr.plan.md](../.claude/plans/m1-access-register-qr.plan.md), confirmed by Max 2026-12-11 | Branch `claude/m1-access-register-qr`. Phases 1 to 4 done (database foundation, platform kernel and audit, identity core, worker and auth emails); phase 5 next. Phases 1 to 3 are in PR #2 |
+| M1 Access, register, QR | in progress | [m1-access-register-qr.plan.md](../.claude/plans/m1-access-register-qr.plan.md), confirmed by Max 2026-12-11 | Branch `claude/m1-access-register-qr`. Phases 1 to 5 done (database foundation, platform kernel and audit, identity core, worker and auth emails, sign-in); phase 6 next. Phases 1 to 4 are in PR #2; phase 5 is on `claude/m1-auth-flows` |
 | M2 Billing + field records | not started | — | |
 | M3 Bank matching | not started | — | File import first |
 | M4 Projects + procurement | not started | — | After M2, M3 (roadmap order confirmed by Max 2026-12-12, ADR-037) |
@@ -23,6 +23,12 @@
 Status values: `not started`, `planning`, `in progress`, `in review`, `done`, `blocked`.
 
 ## Completed
+
+- 2026-12-12: **M1 phase 5, sign-in.**
+  - Better Auth 1.7.30 against the identity tables (`identity/auth/config.ts`): email or phone number plus password, no sign-up, no social login, no SMS; user creation refused from Better Auth; set-password and reset links to our own page, tokens stored hashed; sessions with our role lifetimes, 12-hour idle limit and sliding expiry ([ADR-040](DECISIONS.md#adr-040)).
+  - Pages `/{locale}/login`, `/forgot-password`, `/reset-password` (also sets a new user's first password); the `(app)` group requires a session; `proxy.ts` redirects to login and sends a nonce CSP. `pnpm admin:create` creates the first admin and queues the set-password email.
+  - Security review fixes: an open redirect through dot segments in `next`; a per-account sign-in limit next to the per-IP one (X-Forwarded-For can be spoofed); a link is refused and deleted once its user is deactivated; `admin:create` can re-send the link to an admin who never set a password; idle precision 5 minutes.
+  - Verified: format, typecheck and i18n clean; lint 0 errors; `pnpm test` 369 passed; integration with coverage floors 66 passed (Mailpit test skipped without its env); production build plus auth e2e 4 passed in Chromium; preview e2e 24 passed before the review fixes (the proxy did not change after). The auth e2e also runs in CI against Postgres 17.
 
 - 2026-12-12: **M1 phase 4, worker, outbox relay, Mailer and auth emails.**
   - pg-boss 12.41.0 and Nodemailer 10.6.6 (approved stack). `scripts/migrate.ts` installs pg-boss and the queues as the owner and grants `lift_app` only what the worker needs (`src/platform/jobs`).
@@ -95,7 +101,7 @@ Status values: `not started`, `planning`, `in progress`, `in review`, `done`, `b
 
 ## Next tasks
 
-1. M1 phase 5: Better Auth 1.7.30 against the phase 3 tables and wires `actorForSession` into `getActor`.
+1. M1 phase 6: users and permissions admin (create user, role, grants, deactivate), then the first demo checkpoint on Max's PC.
 2. The final logo replaces the text logo when Max sends it (ADR-031).
 3. Max shares the Excel client and elevator list before M1 phase 10.
 4. Ask the accountant to check the statement of works mockup's fields (OQ-22) and the VAT basis (OQ-03; the exemption wording is settled, ADR-037).
@@ -117,7 +123,8 @@ M0 tech debt (from the reviews and the verification run; none blocks M0):
 - Visual regression baselines (36) are not recorded yet; they need the pinned Playwright container in CI. Until they exist, `pnpm test:visual` runs with `--pass-with-no-tests` (remove the flag with the first baseline).
 - Overall line coverage is 74%; the 80% target is met by the gated platform folders, not yet by `src/ui` (charts and some form widgets are covered only by e2e).
 - The i18n check does not yet flag unused keys (FRONTEND-ARCHITECTURE section 5 promises it).
-- Nonce-based script CSP, rate limiting and the cached health probe come with M1 authentication.
+- The app-level rate-limit classes in `proxy.ts` (session, anonymous, qr) and the cached health probe are not built yet; auth routes are limited by Better Auth plus the per-account limit.
+- The offline breached-password check (SECURITY.md section 1) is not built yet; planned before hosting.
 - DataTable card mode (below `md`) has no row selection, so bulk actions are desktop-only.
 - Column visibility does nothing when `localStorage` is unavailable; add an in-memory fallback.
 - `formatNumber` can print "−0" for tiny negatives (not used for money); `DateText` relative labels can differ by a minute between server and client; the `/` search shortcut does not check for an open dialog; the search hint says "Ctrl K" on macOS too.

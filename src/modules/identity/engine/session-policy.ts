@@ -2,14 +2,15 @@ import type { RoleCode } from "@/platform/actor";
 
 /**
  * Session lifetimes per role (docs/SECURITY.md section 1). Pure: callers pass
- * the clock. Sessions slide: each request older than REFRESH_AFTER_MS moves
+ * the clock. Sessions slide: a request more than REFRESH_AFTER_MS after the last recorded one moves
  * the expiry to now + lifetime. Roles with an idle limit lose the session
  * after that long without a request.
  */
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 
-export const REFRESH_AFTER_MS = HOUR;
+/** Activity is written at most this often, so the idle limit is exact to 5 minutes. */
+export const REFRESH_AFTER_MS = 5 * 60_000;
 
 const FIELD_ROLES: ReadonlySet<RoleCode> = new Set(["technician", "installation"]);
 const IDLE_ROLES: ReadonlySet<RoleCode> = new Set(["admin", "accounting", "management"]);

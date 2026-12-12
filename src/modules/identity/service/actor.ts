@@ -21,7 +21,7 @@ import { checkSession } from "../engine/session-policy";
  * section 6). The token is the bare session token; the caller has verified
  * the signed cookie. This also owns sliding expiry and the idle limit per
  * role (engine/session-policy): an idle session is deleted, an active one
- * older than an hour is moved forward. Better Auth's own refresh is off. This is how a request becomes an actor, so it has
+ * older than five minutes is moved forward. Better Auth's own refresh is off. This is how a request becomes an actor, so it has
  * no actor to authorize.
  */
 export interface SessionLookup {

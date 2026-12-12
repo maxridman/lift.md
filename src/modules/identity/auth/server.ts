@@ -2,6 +2,7 @@ import { createSecretBox, parseMasterKeys } from "@/platform/crypto";
 import { getDb } from "@/platform/db";
 import { serverEnv } from "@/platform/env";
 
+import { actorForSession } from "../service/actor";
 import { type Auth, createAuth } from "./config";
 
 let auth: Auth | undefined;
@@ -20,4 +21,26 @@ export function getAuth(): Auth {
     box: createSecretBox(parseMasterKeys(env.CREDENTIALS_MASTER_KEY)),
   });
   return auth;
+}
+
+/**
+ * The actor of the current request, or null (docs/SECURITY.md section 3).
+ * Better Auth verifies the signed cookie; actorForSession then applies
+ * deactivation, the idle limit and sliding expiry, and loads permissions.
+ */
+export async function currentActor(requestHeaders: Headers, requestId: string) {
+  const found = await getAuth().api.getSession({
+    headers: requestHeaders,
+    query: { disableRefresh: true },
+  });
+  if (!found) return null;
+  const forwarded = requestHeaders.get("x-forwarded-for")?.split(",")[0]?.trim();
+  const userAgent = requestHeaders.get("user-agent")?.slice(0, 300);
+  return actorForSession(getDb(), {
+    sessionToken: found.session.token,
+    requestId,
+    now: new Date(),
+    ...(forwarded ? { ip: forwarded } : {}),
+    ...(userAgent ? { userAgent } : {}),
+  });
 }

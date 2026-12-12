@@ -75,7 +75,7 @@ export async function recordIdlePeriod(raw: unknown): Promise<ActionResult<{ id:
 
 ## 2. HTTP route handlers (`/api/v1`)
 
-Conventions: JSON, camelCase, money as integer bani in fields ending `Bani` (plus `currency: "MDL"` on money objects in list views), dates `YYYY-MM-DD`, instants RFC 3339 UTC. Authentication by Better Auth session cookie (same origin) or, for service accounts, `Authorization: Bearer <token>` (API keys, M3+). All mutating endpoints accept `Idempotency-Key`. Versioning: path prefix `/api/v1`; breaking changes go to `/api/v2` with the old version kept for one milestone. `/api/auth/*` belongs to Better Auth and is not versioned; `/api/telegram/webhook` is fixed by Telegram's contract.
+Conventions: JSON, camelCase, money as integer bani in fields ending `Bani` (plus `currency: "MDL"` on money objects in list views), dates `YYYY-MM-DD`, instants RFC 3339 UTC. Authentication by Better Auth session cookie (same origin) or, for service accounts, `Authorization: Bearer <token>` (API keys, M3+). All mutating endpoints accept `Idempotency-Key`. Versioning: path prefix `/api/v1`; breaking changes go to `/api/v2` with the old version kept for one milestone. `/api/auth/*` belongs to Better Auth and is not versioned (route `src/app/api/auth/[...all]/route.ts`). Exposed: `sign-in/email`, `sign-in/phone-number`, `sign-out`, `get-session`, `request-password-reset`, `reset-password`; sign-up, self-service account changes, email verification and the phone OTP routes are disabled (`DISABLED_AUTH_PATHS`) and answer 404; `/api/telegram/webhook` is fixed by Telegram's contract.
 
 | Method | Path | Purpose | Request | Response | Permission |
 |---|---|---|---|---|---|

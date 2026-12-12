@@ -22,10 +22,12 @@
     "test:coverage": "vitest run --coverage",
     "test:integration": "vitest run --project integration",
     "test:e2e": "playwright test --project=e2e-desktop --project=e2e-mobile",
+    "test:e2e:auth": "E2E_AUTH=1 playwright test tests/e2e/auth.spec.ts --project=e2e-desktop",
     "test:visual": "playwright test --project=visual --pass-with-no-tests",
     "i18n:check": "tsx scripts/i18n-check.ts",
     "assert-no-preview": "tsx scripts/assert-no-preview.ts",
     "db:migrate": "tsx scripts/migrate.ts",
+    "admin:create": "tsx --env-file-if-exists=.env scripts/admin-create.ts",
     "db:generate": "drizzle-kit generate",
     "worker:dev": "tsx watch --env-file-if-exists=.env src/worker/main.ts"
   },

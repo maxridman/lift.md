@@ -1,8 +1,8 @@
 import { createTranslator } from "next-intl";
 
-import en from "../../../../messages/en.json";
-import ro from "../../../../messages/ro.json";
-import ru from "../../../../messages/ru.json";
+import en from "../../../../messages/en.json" with { type: "json" };
+import ro from "../../../../messages/ro.json" with { type: "json" };
+import ru from "../../../../messages/ru.json" with { type: "json" };
 
 /**
  * Plain-text auth emails, rendered in the worker from the same next-intl

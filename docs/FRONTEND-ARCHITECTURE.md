@@ -28,8 +28,8 @@ Business logic never imports React, Next.js or `src/ui/`; UI never imports `db/`
 ```
 src/app/
   [locale]/                       # ro (default), ru, en
-    (auth)/login, set-password, reset-password (2fa later, ADR-036)
-    (app)/                        # AppShell; requires a session from M1
+    (auth)/login, forgot-password, reset-password   # public; reset-password also sets a new user's first password (2fa later, ADR-036)
+    (app)/                        # requires a session (server layout calls currentActor, else redirects to login)
       page.tsx                    # operations dashboard
       register/clients, buildings, elevators, contracts, import, qr-labels
       m/elevators/[id]            # field layout, opened from a QR scan
@@ -42,8 +42,10 @@ src/app/
       (field)/screens/field-elevator   # FieldLayout (phone)
   e/[token]                       # QR scan entry, outside [locale]
   api/...                         # route handlers (docs/API.md)
-src/proxy.ts                      # locale, auth redirect, request id, rate limit, dev-route guard
+src/proxy.ts                      # locale, nonce CSP, auth redirect, request id, rate limit, dev-route guard
 ```
+
+Since M1 phase 5 `proxy.ts` sends a page without a session cookie to `/{locale}/login?next=<path>` (public pages: login, forgot-password, reset-password and the dev-only `ui-preview`). After login the form goes to `next` only if `safeNextPath` accepts it. Auth forms post JSON to `/api/auth/*` from client components and map the answer to ok, invalid, rate-limited or failed.
 
 Locale is the first path segment; the proxy redirects `/` to the user's saved locale, else `ro`. Pages are thin: they read params, call a module query with the actor, and render components.
 
