@@ -12,6 +12,8 @@
   --color-primary-solid-hover: var(--primary-solid-hover);
   --color-on-primary: var(--on-primary);
   --color-primary-subtle: var(--primary-subtle);
+  --color-chrome-sidebar: var(--chrome-sidebar);
+  --color-chrome-topbar: var(--chrome-topbar);
   --color-emphasis: var(--emphasis);
   --color-bg: var(--bg);
   --color-surface: var(--surface);
