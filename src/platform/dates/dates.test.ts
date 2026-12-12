@@ -2,6 +2,7 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import {
+  endOfDayInChisinau,
   formatDate,
   formatDateTime,
   formatRelative,
@@ -94,5 +95,26 @@ describe("formatRelative", () => {
 
   it("falls back to the absolute date beyond a week", () => {
     expect(formatRelative("2026-11-01T12:00:00Z", now, "en")).toBe("01.11.2026");
+  });
+});
+
+describe("endOfDayInChisinau", () => {
+  it("is local midnight after the day, in winter (UTC+2) and summer (UTC+3)", () => {
+    expect(endOfDayInChisinau("2026-12-20").toISOString()).toBe("2026-12-20T22:00:00.000Z");
+    expect(endOfDayInChisinau("2026-07-10").toISOString()).toBe("2026-07-10T21:00:00.000Z");
+  });
+  it("handles the daylight saving switch days and month ends", () => {
+    // DST starts 29.03.2026 and ends 25.10.2026 in Moldova.
+    expect(endOfDayInChisinau("2026-03-28").toISOString()).toBe("2026-03-28T22:00:00.000Z");
+    expect(endOfDayInChisinau("2026-03-29").toISOString()).toBe("2026-03-29T21:00:00.000Z");
+    expect(endOfDayInChisinau("2026-10-25").toISOString()).toBe("2026-10-25T22:00:00.000Z");
+    expect(endOfDayInChisinau("2026-12-31").toISOString()).toBe("2026-12-31T22:00:00.000Z");
+    expect(todayInChisinau(new Date(endOfDayInChisinau("2026-12-31").getTime()))).toBe(
+      "2027-01-01",
+    );
+  });
+  it("refuses a date that doesn't exist", () => {
+    expect(() => endOfDayInChisinau("2026-02-30")).toThrow(RangeError);
+    expect(() => endOfDayInChisinau("20.12.2026")).toThrow(RangeError);
   });
 });

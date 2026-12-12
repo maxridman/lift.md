@@ -13,14 +13,21 @@
 ## 1. Authentication
 
 - Better Auth email **or phone number** + password ([ADR-037](DECISIONS.md#adr-037); Better Auth phone-number plugin, no SMS in the first version), public sign-up disabled. Admins create users; the user receives an email link to set the password (link valid 24 h). The email is not sent inside the request: the token is stored encrypted in `notifications.delivery` and the worker sends it through the outbox ([ADR-024](DECISIONS.md#adr-024)). The first admin is created with a CLI command (`pnpm admin:create`), never through the web. Better Auth's own admin-plugin role, ban and impersonation routes are blocked; lift.md uses its own `role_code` and permission tables. Field staff without an email address: OQ-25.
-- Password policy: minimum 12 characters, checked against an offline breached-password list shipped with the image (no call to an external service during login or password change), hashing per Better Auth default (scrypt).
+- Password policy: 12 to 128 characters, hashing per Better Auth default (scrypt). The offline breached-password list (shipped with the image, no external call) is planned and not built yet ([PROGRESS.md](PROGRESS.md#known-issues)).
+- Set-password and reset links point at our own page (`APP_URL/{locale}/reset-password?token=`), never at Better Auth's GET redirect. Tokens are stored hashed (`verification.storeIdentifier: "hashed"`); a set-password link lasts 24 h, a reset link 1 h, each works once, and setting a password ends the user's other sessions. A link whose user is deactivated is refused and deleted. A reset request answers the same for known and unknown addresses (the response time can still differ slightly; accepted, the limiter caps probing).
+- `pnpm admin:create` refuses once an active admin exists, except that run again with the same email before a password is set it sends a fresh link (audited `identity.password_link.reissue`), so a lost email can't lock the company out.
 - **Not in the first version ([ADR-036](DECISIONS.md#adr-036)):** no 2FA in M1; TOTP for the roles below returns before the platform is hosted. Planned design: TOTP 2FA (two-factor plugin) **required** for roles with `requires_2fa = true`: `admin`, `accounting`, `management`; optional for others. Enforced in `proxy.ts` plus server layout: a session without verified 2FA for such roles can only reach the 2FA setup/verify pages. Backup codes issued at setup.
 - Sessions: database sessions, cookie `__Secure-` prefixed, `HttpOnly`, `Secure`, `SameSite=Lax`. Lifetime depends on the role:
   - `admin`, `accounting`, `management` (2FA roles): 7-day expiry with sliding refresh and a 12-hour idle timeout.
   - Other office roles: 7-day expiry with sliding refresh.
   - `technician` and `installation`: 30-day sliding expiry, so a technician scanning a QR sticker in a basement is not asked to log in each time ([ADR-018](DECISIONS.md#adr-018)).
-  - Better Auth cookie cache disabled so deactivation is immediate.
-- Login rate limiting via Better Auth's built-in limiter (database storage): 5 attempts per 15 minutes per account+IP, then exponential delay.
+  - Better Auth cookie cache and its own refresh are disabled. Expiry, sliding and the idle limit are ours (`checkSession` in `identity/engine`, applied by `actorForSession` on every request, which deletes an expired or idle session); activity is written at most every 5 minutes ([ADR-040](DECISIONS.md#adr-040)). A deactivated user or a service account gets no session and no actor.
+  - Cookies are `lift.session_token` (`__Secure-lift.session_token` over HTTPS). `proxy.ts` only checks that the cookie is present to redirect to the login page; the server layout and every service check the session for real.
+- Login rate limiting (database storage, `identity.rate_limit`):
+  - per IP (Better Auth limiter): `/sign-in/email` and `/sign-in/phone-number` 5 per 15 minutes, `/request-password-reset` 3, `/reset-password` 10, other auth routes 100 per minute;
+  - per account, whatever the IP: 10 sign-in attempts per 15 minutes for one email or phone number (key `acct:` + sha256, so no address is stored). A wrong-password flood can lock one account out for 15 minutes; accepted for an internal tool.
+  - The client IP comes from `X-Forwarded-For`, so the edge proxy must overwrite that header ([DEPLOYMENT.md](DEPLOYMENT.md#9-network-exposure-and-monitoring)); the per-account limit holds even if it doesn't.
+- The `next` parameter after login only accepts a path on this site (`platform/http/safeNextPath`, checked again after dot-segment normalization).
 - Admin impersonation is disabled.
 
 ## 2. Authorization model
@@ -40,7 +47,7 @@ Permission catalog (MVP, extendable per module):
 | Permission | Meaning | Default roles |
 |---|---|---|
 | `identity.user.manage` (sensitive) | create users, set role, grants/revokes | admin |
-| `identity.self.manage` | change one's own profile, language, theme, table preferences and saved views (own rows only) | all roles |
+| `identity.self.manage` | change one's own profile, language, theme, table preferences and saved views (own rows only: the service takes the user from the session, never from the input; at most 20 views per table and 200 table and view rows per user; values validated by Zod and capped at 12 KB, the database checks 16 KB) | all roles |
 | `audit.read` | view audit history | admin, management, accounting |
 | `register.read` | view register | all staff roles |
 | `register.client.write` | create/edit clients | admin, accounting, servicing, sales |
@@ -73,6 +80,14 @@ Permission catalog (MVP, extendable per module):
 | `admin.integrations.manage` (sensitive) | rotate e-Factura/bank credentials | admin |
 | `projects.read` | see the projects area (reserved for M4; navigation uses it from M0) | management, projects |
 | later: `bank.*`, `projects.*`, `procurement.*`, `sales.*`, `intake.*`, `reports.*`, `payroll.*` | per module | per module |
+
+User administration rules (M1 phase 6, `identity/service/users.ts`):
+- Every grant or revoke needs a reason (5 to 500 characters, kept on the row and in the audit row, which also marks sensitive permissions). An optional last day is a Chișinău date; it must not be in the past and the override stops at midnight after it.
+- Nobody changes their own role or grants themselves a permission (`self_change`): a second manager does it, and both appear in the audit. Revoking one's own permission and editing one's own name, phone and language are allowed.
+- At least one active user who has set a password must keep `identity.user.manage` for good (from the role or a grant without expiry, and no active revoke). An invited user doesn't count. A role change, revoke, removed grant or deactivation that would leave none is refused with `last_admin`; these changes take one advisory lock, so two at once can't both pass.
+- Deactivation deletes the user's sessions in the same transaction; reactivation does not restore them. A set-password link can be re-sent only while no password is set; it is only queued (outbox), and a link whose user is deactivated meanwhile is refused at use.
+- The audit row of a profile edit records whether a phone number is set and whether it changed, never the number.
+- The admin pages return 404 without `identity.user.manage`; the services check again.
 
 Note the separation of duties: `admin` manages users and integrations but does not approve money documents by default. Max can be given `management` plus a grant of `identity.user.manage`.
 
@@ -113,7 +128,7 @@ The worker runs handlers with a `system` actor per job family (`worker:billing`,
 | Area | Control |
 |---|---|
 | Transport | The edge proxy (Caddy on a plain VPS, or the deployment platform's proxy) terminates TLS (Let's Encrypt), HTTP to HTTPS redirect; the app sends HSTS (`max-age=31536000; includeSubDomains`), TLS 1.2+ |
-| Headers | Set by the app, so they do not depend on the edge proxy. Since M0 `next.config.ts` sends `nosniff`, `Referrer-Policy`, `X-Frame-Options: DENY`, HSTS, `Permissions-Policy` and a CSP with `frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'` on every route. From M1 `proxy.ts` adds the full CSP with nonces (`default-src 'self'`; `img-src 'self' https://files.ops.lift.md data: blob:`; `media-src 'self' https://files.ops.lift.md blob:`; `connect-src 'self' https://files.ops.lift.md` (presigned uploads); `frame-ancestors 'none'`), `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` minimal (camera/microphone allowed for self only if PWA capture is used) |
+| Headers | Set by the app, so they do not depend on the edge proxy. Since M0 `next.config.ts` sends `nosniff`, `Referrer-Policy`, `X-Frame-Options: DENY`, HSTS, `Permissions-Policy` and a CSP with `frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'` on every route. From M1 phase 5 `proxy.ts` sends a per-request nonce CSP (`script-src 'self' 'nonce-…' 'strict-dynamic'`, built by `platform/http/buildCsp`; the nonce reaches next-themes through the `x-nonce` request header). Still to add with uploads (`default-src 'self'`; `img-src 'self' https://files.ops.lift.md data: blob:`; `media-src 'self' https://files.ops.lift.md blob:`; `connect-src 'self' https://files.ops.lift.md` (presigned uploads); `frame-ancestors 'none'`), `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` minimal (camera/microphone allowed for self only if PWA capture is used) |
 | CSRF | Server actions: Next.js Origin/Host check, `serverActions.allowedOrigins` set to the production host only. Better Auth: `trustedOrigins` pinned. Route handlers with cookie auth reject mutating requests whose `Origin` is not the app origin. `SameSite=Lax` cookies |
 | Input validation | Zod at every boundary (actions, route handlers, imports, webhooks, LLM output, bank files). Drizzle parameterized queries only; raw SQL via `sql` template tag, never string concatenation |
 | Output encoding | React escaping; PDF templates rendered server-side from escaped data; no `dangerouslySetInnerHTML` (lint rule) |
@@ -143,7 +158,7 @@ The worker runs handlers with a `system` actor per job family (`worker:billing`,
 - **What is written:** every mutating service call writes one `audit.audit_log` row in the same transaction: actor (user, system job or Telegram), `on_behalf_of` for jobs a user triggered, action (permission-style verb), entity type and id, before/after diff, reason, request id, IP and user agent. Logins, failed logins, 2FA changes, permission changes and every export are audited too.
 - **Integrity:** the app role has `INSERT` and `SELECT` only on the audit table; nobody updates or deletes audit rows through the application.
 - **Who reads it:** `audit.read` (admin, management, accounting by default). Each entity page shows its own history; `/admin/audit` searches across entities.
-- **Not audited:** a user's own interface preferences and saved views (`identity.user_preference`); they are settings, not business records.
+- **Not audited:** a user's own interface preferences and saved views (`identity.user_preference`); they are settings, not business records. The user's language (`user.locale`) is audited (`identity.user.locale`), because it also decides the language of their emails.
 - **What is never in it:** passwords, tokens, full IBANs in diffs (tail-masked), voice or transcript content.
 - **Retention:** indefinite for financial entities; 3 years for login events *(to verify with the accountant and lawyer, OQ-10)*.
 - **Schema:** [DATABASE.md](DATABASE.md) section 6.

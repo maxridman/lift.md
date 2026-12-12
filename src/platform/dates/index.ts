@@ -1,5 +1,6 @@
 export {
   BUSINESS_TIME_ZONE,
+  endOfDayInChisinau,
   formatDate,
   formatDateTime,
   formatRelative,

@@ -1,0 +1,13 @@
+import type { ReactNode } from "react";
+
+import { BrandLogo } from "@/ui";
+
+/** Sign-in, forgot and reset pages: one centred card, no app shell. */
+export default function AuthLayout({ children }: { children: ReactNode }) {
+  return (
+    <main className="flex min-h-dvh flex-col items-center justify-center gap-6 p-page-x">
+      <BrandLogo />
+      <div className="w-full max-w-sm">{children}</div>
+    </main>
+  );
+}

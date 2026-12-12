@@ -1,0 +1,67 @@
+import { buildCsp, newNonce } from "./csp";
+import { safeNextPath, withLocalePrefix } from "./safe-next";
+
+describe("safeNextPath", () => {
+  // An encoded backslash stays encoded: browsers don't read it as a separator.
+  it.each(["/ro", "/ru/admin/users?tab=2", "/en/elevators#top", "/%5Cevil"])("keeps %s", (path) => {
+    expect(safeNextPath(path, "/ro")).toBe(path);
+  });
+
+  it.each([
+    "//evil.example",
+    "/\\evil.example",
+    "https://evil.example/ro",
+    "javascript:alert(1)",
+    "/a/..//evil.example",
+    "/.//evil.example",
+    "/ro/%2e%2e//evil",
+    "/ro/../..//evil.example/x",
+    "ro/admin",
+    "/ro\n/evil",
+    "",
+    null,
+    undefined,
+    "/" + "a".repeat(2001),
+  ])("refuses %s", (value) => {
+    expect(safeNextPath(value, "/ro")).toBe("/ro");
+  });
+});
+
+describe("buildCsp", () => {
+  it("allows scripts only with the nonce", () => {
+    const nonce = newNonce();
+    const csp = buildCsp(nonce, { dev: false });
+    expect(csp).toContain(`script-src 'self' 'nonce-${nonce}' 'strict-dynamic'`);
+    expect(csp).not.toContain("unsafe-eval");
+    expect(csp).toContain("frame-ancestors 'none'");
+    expect(csp).toContain("object-src 'none'");
+  });
+
+  it("adds eval and websockets only in development", () => {
+    const csp = buildCsp(newNonce(), { dev: true });
+    expect(csp).toContain("'unsafe-eval'");
+    expect(csp).toContain("connect-src 'self' ws:");
+  });
+
+  it("refuses a nonce that could break out of the header", () => {
+    expect(() => buildCsp("abc'; script-src *", { dev: false })).toThrow();
+  });
+
+  it("makes a different nonce each time", () => {
+    expect(newNonce()).not.toBe(newNonce());
+  });
+});
+
+describe("withLocalePrefix", () => {
+  it("swaps the leading locale segment and keeps the rest", () => {
+    expect(withLocalePrefix("/ro/admin/users?q=a#x", "ru")).toBe("/ru/admin/users?q=a#x");
+    expect(withLocalePrefix("/en", "ro")).toBe("/ro");
+    expect(withLocalePrefix("/ru?x=1", "en")).toBe("/en?x=1");
+  });
+
+  it("leaves paths without a locale segment, and look-alike segments, as they are", () => {
+    expect(withLocalePrefix("/api/v1/x", "ru")).toBe("/api/v1/x");
+    expect(withLocalePrefix("/romania", "en")).toBe("/romania");
+    expect(withLocalePrefix("/", "ru")).toBe("/");
+  });
+});

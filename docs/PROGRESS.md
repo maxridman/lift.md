@@ -2,7 +2,7 @@
 
 *Owner of: current status, completed milestones, pending tasks, blockers, known issues and the delete-zone. Update it in the same change that moves a milestone, closes a blocker or removes something. Milestone definitions are in [ROADMAP.md](ROADMAP.md); decisions in [DECISIONS.md](DECISIONS.md). This file is the single owner of milestone status (the PRD's status column points here).*
 
-**Last updated:** 2026-12-11 · **Phase:** M0 done (Max approved the screens 2026-12-11); M1 plan next, needs Max's approval before code
+**Last updated:** 2026-12-12 · **Phase:** M1 in progress, phase 7 (preferences in the database) done; phase 8 (register domain) next
 
 ## Milestone status
 
@@ -10,7 +10,7 @@
 |---|---|---|---|
 | Docs and project structure | in review | — | This documentation set, updated for Max's final development instructions; awaiting approval |
 | M0 Foundation and UI (Phases 1 to 3) | done | [m0-foundation-ui.plan.md](../.claude/plans/m0-foundation-ui.plan.md), approved by Max 2026-12-11 | Built on branch `claude/project-thread-uvz78f`; brand colours changed to yellow and black, then to the stronger brand-book look (v2: black chrome, solid yellow, Space Grotesk headings) (ADR-035, PR #1 merged); Max approved the nine screens in writing on 2026-12-11 |
-| M1 Access, register, QR | in progress | [m1-access-register-qr.plan.md](../.claude/plans/m1-access-register-qr.plan.md), confirmed by Max 2026-12-11 | Branch `claude/m1-access-register-qr`. Phases 1 to 4 done (database foundation, platform kernel and audit, identity core, worker and auth emails); phase 5 next. Phases 1 to 3 are in PR #2 |
+| M1 Access, register, QR | in progress | [m1-access-register-qr.plan.md](../.claude/plans/m1-access-register-qr.plan.md), confirmed by Max 2026-12-11 | Branch `claude/m1-access-register-qr`. Phases 1 to 6 done (database foundation, platform kernel and audit, identity core, worker and auth emails, sign-in, users and permissions admin, preferences in the database); phase 8 next. Phases 1 to 4 are in PR #2; phases 5 to 7 are in PR #3 (`claude/m1-auth-flows`) |
 | M2 Billing + field records | not started | — | |
 | M3 Bank matching | not started | — | File import first |
 | M4 Projects + procurement | not started | — | After M2, M3 (roadmap order confirmed by Max 2026-12-12, ADR-037) |
@@ -23,6 +23,25 @@
 Status values: `not started`, `planning`, `in progress`, `in review`, `done`, `blocked`.
 
 ## Completed
+
+- 2026-12-12: **M1 phase 7, preferences in the database.**
+  - `identity.user_preference` (migration `0009`) holds each user's shell prefs, theme, table prefs and saved views; `user.locale` holds the language. Services in `identity/service/preferences.ts` behind `identity.self.manage`, own rows only; actions in `identity/preference-actions.ts`.
+  - The signed-in shell saves theme, language, sidebar, density and table columns per user (`PreferencesProvider` in `src/ui`); the `ui-prefs` cookie stays as the first-paint cache. DataTable has a "Views" menu to save, apply and delete named views (20 per table). Sign-in goes through `/{locale}/start`, which opens `next` in the user's saved language.
+  - Security review: no critical or high findings. Fixed: values capped at 12 KB before the 16 KB database check, 200 table and view rows per user, at most 500 rows read, the language change is audited, `/start` leaves non-localized paths alone and checks the locale, control characters refused in view names.
+  - Verified: typecheck, format and i18n clean; lint 0 errors; `pnpm test` 401 passed; integration with coverage floors 84 passed; production build plus auth e2e 7 passed, including a two-browser test where theme, sidebar, density, a hidden column, a saved view and the language follow the user; preview build plus e2e 24 passed.
+
+- 2026-12-12: **M1 phase 6, users and permissions admin.**
+  - `/admin/users` (list with search and filters) and `/admin/users/[id]` (profile, role, permission matrix, deactivate, reactivate, re-send the password link) in the real `AppShell` with navigation by permission and sign-out in the user menu. New UI pattern `PermissionMatrix`; the in-memory table query moved from the preview into `src/ui` for short lists.
+  - Services in `identity/service/users.ts`, each behind `identity.user.manage`, audited and with outbox events; server actions in `identity/actions.ts` through `runAction`. Rules in SECURITY.md section 2: reason on every grant or revoke, optional last day (not in the past), no self role change or self-grant, at least one active manager with a password, deactivation ends sessions.
+  - Local demo of the real app: `docker compose -f docker/compose.yml --profile demo up --build -d`, then `admin-create` ([LOCAL-DEMO.md](LOCAL-DEMO.md)); tested here end to end (migrate, worker email to Mailpit, sign-in, users).
+  - Security review: no critical or high findings. Fixed: invited users no longer count as managers, self role change and self-grant refused, phone numbers kept out of the audit log; demo warning and Dockerfile note added.
+  - Verified: typecheck, format and i18n clean; lint 0 errors; `pnpm test` 383 passed; integration with coverage floors 77 passed; production build plus auth e2e 6 passed (includes the admin-creates-an-accountant journey); preview build plus e2e 24 passed.
+
+- 2026-12-12: **M1 phase 5, sign-in.**
+  - Better Auth 1.7.30 against the identity tables (`identity/auth/config.ts`): email or phone number plus password, no sign-up, no social login, no SMS; user creation refused from Better Auth; set-password and reset links to our own page, tokens stored hashed; sessions with our role lifetimes, 12-hour idle limit and sliding expiry ([ADR-040](DECISIONS.md#adr-040)).
+  - Pages `/{locale}/login`, `/forgot-password`, `/reset-password` (also sets a new user's first password); the `(app)` group requires a session; `proxy.ts` redirects to login and sends a nonce CSP. `pnpm admin:create` creates the first admin and queues the set-password email.
+  - Security review fixes: an open redirect through dot segments in `next`; a per-account sign-in limit next to the per-IP one (X-Forwarded-For can be spoofed); a link is refused and deleted once its user is deactivated; `admin:create` can re-send the link to an admin who never set a password; idle precision 5 minutes.
+  - Verified: format, typecheck and i18n clean; lint 0 errors; `pnpm test` 369 passed; integration with coverage floors 66 passed (Mailpit test skipped without its env); production build plus auth e2e 4 passed in Chromium; preview e2e 24 passed before the review fixes (the proxy did not change after). The auth e2e also runs in CI against Postgres 17.
 
 - 2026-12-12: **M1 phase 4, worker, outbox relay, Mailer and auth emails.**
   - pg-boss 12.41.0 and Nodemailer 10.6.6 (approved stack). `scripts/migrate.ts` installs pg-boss and the queues as the owner and grants `lift_app` only what the worker needs (`src/platform/jobs`).
@@ -95,7 +114,7 @@ Status values: `not started`, `planning`, `in progress`, `in review`, `done`, `b
 
 ## Next tasks
 
-1. M1 phase 5: Better Auth 1.7.30 against the phase 3 tables and wires `actorForSession` into `getActor`.
+1. Max tries the first demo (LOCAL-DEMO.md, "From M1: the real app"); M1 phase 8: register domain (clients, buildings, elevators, contracts, fees).
 2. The final logo replaces the text logo when Max sends it (ADR-031).
 3. Max shares the Excel client and elevator list before M1 phase 10.
 4. Ask the accountant to check the statement of works mockup's fields (OQ-22) and the VAT basis (OQ-03; the exemption wording is settled, ADR-037).
@@ -117,7 +136,8 @@ M0 tech debt (from the reviews and the verification run; none blocks M0):
 - Visual regression baselines (36) are not recorded yet; they need the pinned Playwright container in CI. Until they exist, `pnpm test:visual` runs with `--pass-with-no-tests` (remove the flag with the first baseline).
 - Overall line coverage is 74%; the 80% target is met by the gated platform folders, not yet by `src/ui` (charts and some form widgets are covered only by e2e).
 - The i18n check does not yet flag unused keys (FRONTEND-ARCHITECTURE section 5 promises it).
-- Nonce-based script CSP, rate limiting and the cached health probe come with M1 authentication.
+- The app-level rate-limit classes in `proxy.ts` (session, anonymous, qr) and the cached health probe are not built yet; auth routes are limited by Better Auth plus the per-account limit.
+- The offline breached-password check (SECURITY.md section 1) is not built yet; planned before hosting.
 - DataTable card mode (below `md`) has no row selection, so bulk actions are desktop-only.
 - Column visibility does nothing when `localStorage` is unavailable; add an in-memory fallback.
 - `formatNumber` can print "−0" for tiny negatives (not used for money); `DateText` relative labels can differ by a minute between server and client; the `/` search shortcut does not check for an open dialog; the search hint says "Ctrl K" on macOS too.

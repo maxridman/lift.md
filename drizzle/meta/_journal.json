@@ -57,6 +57,20 @@
       "when": 1797030138513,
       "tag": "0007_notifications_delivery",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797031012443,
+      "tag": "0008_identity_rate_limit",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797040460218,
+      "tag": "0009_identity_user_preference",
+      "breakpoints": true
     }
   ]
 }

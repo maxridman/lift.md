@@ -31,8 +31,8 @@ MVP actions (permission in brackets):
 
 | Module | Action | Permission |
 |---|---|---|
-| identity | `createUser`, `setUserRole`, `grantPermission`, `revokePermission`, `deactivateUser`, `resetUserTwoFactor` | `identity.user.manage` |
-| identity | `setPreference`, `saveView`, `deleteView`, `setLocale` (own rows only; M1) | `identity.self.manage` |
+| identity | `createUserAction`, `updateUserAction`, `setUserRoleAction`, `setPermissionOverrideAction` (grant or revoke, reason, optional last day), `removePermissionOverrideAction`, `deactivateUserAction`, `reactivateUserAction`, `resendSetPasswordLinkAction` (built M1 phase 6, `modules/identity/actions.ts`; problem codes `email_taken`, `phone_taken`, `last_admin`, `self_change`, `user_deactivated`, `password_already_set`, field `expiry_in_past`); `resetUserTwoFactor` returns with 2FA | `identity.user.manage` |
+| identity | `setShellPreferencesAction`, `setThemePreferenceAction`, `setTablePreferencesAction`, `saveViewAction`, `deleteViewAction`, `setOwnLocaleAction` (built M1 phase 7, `modules/identity/preference-actions.ts`; the signed-in user's own rows only, no user id in the input; problem codes `too_many_views` (20 per table), `too_many_preferences` (200 table and view rows per user)) | `identity.self.manage` |
 | register | `createClient`, `updateClient`, `archiveClient` | `register.client.write` |
 | register | `createBuilding`, `updateBuilding`, `setBuildingType` | `register.building.write`, `register.building.set_type` |
 | register | `createElevator`, `updateElevator` | `register.elevator.write` |
@@ -75,7 +75,7 @@ export async function recordIdlePeriod(raw: unknown): Promise<ActionResult<{ id:
 
 ## 2. HTTP route handlers (`/api/v1`)
 
-Conventions: JSON, camelCase, money as integer bani in fields ending `Bani` (plus `currency: "MDL"` on money objects in list views), dates `YYYY-MM-DD`, instants RFC 3339 UTC. Authentication by Better Auth session cookie (same origin) or, for service accounts, `Authorization: Bearer <token>` (API keys, M3+). All mutating endpoints accept `Idempotency-Key`. Versioning: path prefix `/api/v1`; breaking changes go to `/api/v2` with the old version kept for one milestone. `/api/auth/*` belongs to Better Auth and is not versioned; `/api/telegram/webhook` is fixed by Telegram's contract.
+Conventions: JSON, camelCase, money as integer bani in fields ending `Bani` (plus `currency: "MDL"` on money objects in list views), dates `YYYY-MM-DD`, instants RFC 3339 UTC. Authentication by Better Auth session cookie (same origin) or, for service accounts, `Authorization: Bearer <token>` (API keys, M3+). All mutating endpoints accept `Idempotency-Key`. Versioning: path prefix `/api/v1`; breaking changes go to `/api/v2` with the old version kept for one milestone. `/api/auth/*` belongs to Better Auth and is not versioned (route `src/app/api/auth/[...all]/route.ts`). Exposed: `sign-in/email`, `sign-in/phone-number`, `sign-out`, `get-session`, `request-password-reset`, `reset-password`; sign-up, self-service account changes, email verification and the phone OTP routes are disabled (`DISABLED_AUTH_PATHS`) and answer 404; `/api/telegram/webhook` is fixed by Telegram's contract.
 
 | Method | Path | Purpose | Request | Response | Permission |
 |---|---|---|---|---|---|

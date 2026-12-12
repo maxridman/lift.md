@@ -66,6 +66,93 @@ services:
     ports:
       - "127.0.0.1:3000:3000"
 
+  # Local demo of the real app (docs/LOCAL-DEMO.md), only with the profile:
+  #   docker compose -f docker/compose.yml --profile demo up --build
+  # demo-secrets writes throwaway secrets into a volume once (nothing in Git),
+  # demo-migrate prepares the database, then the app and the worker start.
+  demo-secrets:
+    profiles: ["demo"]
+    image: node:24-bookworm-slim
+    command:
+      - node
+      - -e
+      - >-
+        const fs=require("fs"),c=require("crypto"),f="/secrets/demo.env";
+        if(!fs.existsSync(f)){fs.writeFileSync(f,
+        "BETTER_AUTH_SECRET="+c.randomBytes(32).toString("base64")+"\n"+
+        "CREDENTIALS_MASTER_KEY=1:"+c.randomBytes(32).toString("base64")+"\n",{mode:0o644});
+        console.log("demo secrets created")}else console.log("demo secrets kept")
+    volumes:
+      - demo-secrets:/secrets
+
+  demo-migrate:
+    profiles: ["demo"]
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      target: tools
+    image: lift-ops-tools:local
+    environment: &demo-env
+      DATABASE_URL: postgres://${POSTGRES_USER:-lift}:${POSTGRES_PASSWORD:-lift}@postgres:5432/${POSTGRES_DB:-lift}
+      APP_URL: http://localhost:3000
+      SMTP_URL: smtp://mailpit:1025
+      MAIL_FROM: lift.md <no-reply@lift.local>
+      LOG_LEVEL: info
+    command: ["tsx", "scripts/migrate.ts"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  demo-worker:
+    profiles: ["demo"]
+    image: lift-ops-tools:local
+    environment: *demo-env
+    command: ["sh", "-c", "set -a && . /secrets/demo.env && exec tsx src/worker/main.ts"]
+    volumes:
+      - demo-secrets:/secrets:ro
+    depends_on:
+      demo-secrets:
+        condition: service_completed_successfully
+      demo-migrate:
+        condition: service_completed_successfully
+      mailpit:
+        condition: service_started
+    restart: unless-stopped
+
+  demo-app:
+    profiles: ["demo"]
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      target: runtime
+    image: lift-ops-app:local
+    environment: *demo-env
+    command: ["sh", "-c", "set -a && . /secrets/demo.env && exec node server.js"]
+    volumes:
+      - demo-secrets:/secrets:ro
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      demo-secrets:
+        condition: service_completed_successfully
+      demo-migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  # One-off commands against the demo, for example the first admin:
+  #   docker compose -f docker/compose.yml --profile demo run --rm demo-tools tsx scripts/admin-create.ts --name "Max" --email max@lift.md
+  demo-tools:
+    profiles: ["demo"]
+    image: lift-ops-tools:local
+    environment: *demo-env
+    entrypoint: ["sh", "-c", 'set -a && . /secrets/demo.env && exec "$$@"', "--"]
+    volumes:
+      - demo-secrets:/secrets:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+
 volumes:
+  demo-secrets:
   postgres-data:
   object-data:

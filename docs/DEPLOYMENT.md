@@ -33,6 +33,7 @@
 | `pgbackrest` | pgBackRest sidecar | WAL archive and backups to off-site S3, encrypted (section 7; Phase 5) |
 | `object-storage` | `rustfs/rustfs:1.0.7` locally ([ADR-038](DECISIONS.md#adr-038)); production storage chosen in Phase 5 (OQ-13) | S3 API on 9000, console on 9001 (localhost only); private buckets: `imports`, `labels` (M1); `media`, `statements`, `efactura-raw` (M2); CORS allows PUT from the app origin |
 | `gotenberg` | `gotenberg/gotenberg:8.40.0` | internal only (localhost:3001 in local dev), 1 GB memory limit (M1) |
+| `demo-*` (profile `demo`, local only) | `lift-ops-app:local` and `lift-ops-tools:local`, built from `docker/Dockerfile` (targets `runtime` and `tools`) | Max's local demo ([LOCAL-DEMO.md](LOCAL-DEMO.md)): `demo-secrets` writes throwaway `BETTER_AUTH_SECRET` and `CREDENTIALS_MASTER_KEY` into a volume once (nothing in Git), `demo-migrate` runs `tsx scripts/migrate.ts`, then `demo-app` and `demo-worker` start; `demo-tools` runs one-off commands such as `tsx scripts/admin-create.ts`. Uses the Postgres owner role, which is acceptable only on a local PC |
 | `mailpit` (local only) | `axllent/mailpit:v1.35.0` | catches all local email: SMTP on 1025, inbox at http://localhost:8025 |
 | `telegram-bot-api` (M5) | self-built or community image | internal; shares a volume with the worker for file pickup |
 | `clamav` (M5) | `clamav/clamav` | internal; about 1.5 GB RAM |
@@ -50,7 +51,8 @@
 | `DATABASE_MIGRATE_URL` | owner role, used by `migrate` only | M0 |
 | `LOG_LEVEL` | pino level (`info` by default) | M0 |
 | `ENABLE_UI_PREVIEW` | build-time flag: `1` builds `/ui-preview` into a preview image (never the production image) | M0 |
-| `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` | session signing and public base URL | M1 |
+| `APP_URL` | the app's public origin, e.g. `https://ops.lift.md`; Better Auth's base URL, trusted origin and the origin of emailed links. `https` turns on `__Secure-` cookies | M1 |
+| `BETTER_AUTH_SECRET` | Better Auth signing secret, at least 32 characters (`openssl rand -base64 32`) | M1 |
 | `S3_ENDPOINT`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_PUBLIC_URL` | object storage | M1 |
 | `GOTENBERG_URL` | PDF rendering | M1 |
 | `SMTP_URL`, `MAIL_FROM` | outgoing email, required by the worker (`smtp://` with STARTTLS required, or `smtps://`; plain `smtp://` only to localhost or `mailpit`). Mailpit locally; provider chosen at hosting, [ADR-037](DECISIONS.md#adr-037) | M1 |
@@ -99,6 +101,8 @@ flowchart LR
 
 ## 9. Network exposure and monitoring
 
+- The edge proxy (Caddy) must **overwrite** `X-Forwarded-For` with the client address, not append to it: the per-IP login limit reads that header (`header_up X-Forwarded-For {remote_host}`). The per-account limit does not depend on it ([SECURITY.md](SECURITY.md#1-authentication)).
+- The first admin: `pnpm admin:create --name "…" --email … [--locale ro]` against the migrated database, with the worker running to send the set-password email.
 - Only ports 80 and 443 are public. Postgres, the object storage console, Gotenberg, the worker and ClamAV listen on the internal Docker network only; SSH is key-only and limited to admin IPs; the host gets unattended security upgrades.
 - Error tracking (Sentry or a self-hosted equivalent, region chosen with the host) for app and worker, tagged with the git SHA.
 - An external uptime monitor polls `/api/v1/health` every minute; scheduled jobs and backups send heartbeats so a missed run raises an alert.

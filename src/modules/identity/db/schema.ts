@@ -1,9 +1,12 @@
 import { sql } from "drizzle-orm";
 import {
+  bigint,
   boolean,
   check,
   customType,
   index,
+  integer,
+  jsonb,
   pgSchema,
   primaryKey,
   text,
@@ -63,17 +66,17 @@ export const rolePermission = identitySchema.table(
 export const user = identitySchema.table(
   "user",
   {
-    id: uuid().primaryKey(),
-    name: text().notNull(),
-    email: citext().notNull().unique(),
+    id: uuid("id").primaryKey(),
+    name: text("name").notNull(),
+    email: citext("email").notNull().unique(),
     emailVerified: boolean("email_verified").notNull().default(false),
-    image: text(),
+    image: text("image"),
     phoneNumber: text("phone_number").unique(),
     phoneNumberVerified: boolean("phone_number_verified").notNull().default(false),
     roleCode: text("role_code")
       .notNull()
       .references(() => role.code),
-    locale: text().notNull().default("ro"),
+    locale: text("locale").notNull().default("ro"),
     isServiceAccount: boolean("is_service_account").notNull().default(false),
     deactivatedAt: timestamp("deactivated_at", { withTimezone: true }),
     ...timestamps,
@@ -136,6 +139,14 @@ export const verification = identitySchema.table(
   (t) => [index("verification_identifier_idx").on(t.identifier)],
 );
 
+/** Better Auth's rate limiter, database storage: one row per (ip, path) window. */
+export const rateLimit = identitySchema.table("rate_limit", {
+  id: uuid().primaryKey(),
+  key: text().notNull().unique(),
+  count: integer().notNull(),
+  lastRequest: bigint("last_request", { mode: "number" }).notNull(),
+});
+
 export const userPermissionOverride = identitySchema.table(
   "user_permission_override",
   {
@@ -157,5 +168,31 @@ export const userPermissionOverride = identitySchema.table(
     primaryKey({ columns: [t.userId, t.permissionCode] }),
     check("override_effect_ck", sql`${t.effect} IN ('grant','revoke')`),
     check("override_reason_ck", sql`length(trim(${t.reason})) >= 3`),
+  ],
+);
+
+/**
+ * A user's own interface preferences and saved table views (docs/DATABASE.md
+ * section 2). Settings, not business records: not audited. Values are
+ * validated by the Zod schemas in `@/platform/prefs` before they are written.
+ * Rows go when the user goes (ON DELETE CASCADE; users are deactivated, not
+ * deleted, so in practice they stay).
+ */
+export const userPreference = identitySchema.table(
+  "user_preference",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    scope: text().notNull(),
+    key: text().notNull(),
+    value: jsonb().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.scope, t.key] }),
+    check("user_preference_scope_ck", sql`${t.scope} IN ('ui','table','view')`),
+    check("user_preference_key_ck", sql`length(${t.key}) BETWEEN 1 AND 120`),
+    check("user_preference_size_ck", sql`pg_column_size(${t.value}) <= 16384`),
   ],
 );

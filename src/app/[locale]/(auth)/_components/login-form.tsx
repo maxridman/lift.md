@@ -1,0 +1,89 @@
+"use client";
+
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useLocale, useTranslations } from "next-intl";
+import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
+
+import { Link } from "@/i18n/navigation";
+import { Alert, Button, buttonVariants, Card, Form, FormField, Input, zodErrorMap } from "@/ui";
+
+import { authPost, type AuthResult } from "./auth-api";
+
+const PHONE = /^\+[1-9][0-9]{6,14}$/;
+const schema = z.object({
+  identifier: z
+    .string()
+    .trim()
+    .min(1)
+    .max(320)
+    .refine((v) => PHONE.test(v.replace(/[\s()-]/g, "")) || z.email().safeParse(v).success, {
+      error: "errors.invalid",
+    }),
+  password: z.string().min(1).max(128),
+});
+type Values = z.input<typeof schema>;
+
+export function LoginForm({ next }: { next: string }) {
+  const t = useTranslations("auth.login");
+  const locale = useLocale();
+  const [result, setResult] = useState<AuthResult | null>(null);
+  const form = useForm<Values, unknown, z.output<typeof schema>>({
+    resolver: zodResolver(schema, { error: zodErrorMap }),
+    defaultValues: { identifier: "", password: "" },
+  });
+
+  async function onSubmit(values: z.output<typeof schema>) {
+    setResult(null);
+    const phone = values.identifier.replace(/[\s()-]/g, "");
+    const outcome = PHONE.test(phone)
+      ? await authPost("/sign-in/phone-number", { phoneNumber: phone, password: values.password })
+      : await authPost("/sign-in/email", { email: values.identifier, password: values.password });
+    if (outcome === "ok") {
+      // A full navigation, so the server reads the new session cookie; the
+      // start page then opens `next` in the user's saved language.
+      window.location.assign(`/${locale}/start?next=${encodeURIComponent(next)}`);
+      return;
+    }
+    setResult(outcome);
+  }
+
+  const message =
+    result === "invalid"
+      ? t("invalid")
+      : result === "rate_limited"
+        ? t("rateLimited")
+        : t("failed");
+
+  return (
+    <Card title={t("title")} description={t("intro")}>
+      <Form form={form} onSubmit={onSubmit} className="flex flex-col gap-field">
+        {result && result !== "ok" ? <Alert tone="danger" title={message} /> : null}
+        <FormField<Values, "identifier">
+          name="identifier"
+          label={t("identifier")}
+          hint={t("identifierHint")}
+          required
+          render={({ invalid, ...f }) => (
+            <Input {...f} invalid={invalid} autoComplete="username" autoFocus />
+          )}
+        />
+        <FormField<Values, "password">
+          name="password"
+          label={t("password")}
+          required
+          render={({ invalid, ...f }) => (
+            <Input {...f} invalid={invalid} type="password" autoComplete="current-password" />
+          )}
+        />
+        <Button type="submit" loading={form.formState.isSubmitting}>
+          {t("submit")}
+        </Button>
+        <Link href="/forgot-password" className={buttonVariants({ variant: "link" })}>
+          {t("forgot")}
+        </Link>
+      </Form>
+    </Card>
+  );
+}

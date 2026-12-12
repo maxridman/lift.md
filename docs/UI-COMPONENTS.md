@@ -39,7 +39,7 @@
 | Component | Source | Key props | First needed | Status |
 |---|---|---|---|---|
 | `BrandLogo` | lift.md, `src/ui/brand/` | `variant` (`full`, `mark`), `size`; temporary text logo "lift.md"; the only place the logo is defined ([ADR-031](DECISIONS.md#adr-031)) | Phase 2 | built (M0) |
-| `AppShell` | TailAdmin layout, adapted | `nav: NavGroup[]`, `user`, `permissions: ReadonlySet<string>`, `children` | Phase 2 | built (M0) |
+| `AppShell` | TailAdmin layout, adapted | `nav: NavGroup[]`, `user`, `permissions: ReadonlySet<string>`, `onSignOut?` (shows the menu item), `preferences?: PreferencesSync` (signed-in pages: theme, language, shell and table changes are saved per user; enables saved views), `children` | Phase 2 | built (M0; real app from M1 phase 6) |
 | `SidebarNav` | TailAdmin sidebar | `groups: {label, items: {label, href, icon, permission?, badge?}[]}[]`, `collapsed`, `onCollapsedChange`, `variant` (`docked`, or `overlay`: the drawer below `xl` that traps focus and closes on Esc). Dark chrome in both themes (`dark` scope); the active item is solid yellow with a black label | Phase 2 | built (M0) |
 | `TopBar` | TailAdmin header | `breadcrumbs`, slots for search, notifications and the user menu | Phase 2 | built (M0) |
 | `GlobalSearch` | lift.md | `onSearch(query) => Promise<SearchResult[]>`; shortcuts `/` and `Ctrl/⌘ K`; results grouped by entity | Phase 2 (shell), M1 (real search) | built (M0) |
@@ -55,7 +55,7 @@ Navigation is declared per module in `modules/<m>/ui/nav.ts` with the permission
 
 ### 4.1 `DataTable`
 
-One table system for every module, built on TanStack Table v9 with TailAdmin's table styling. It never loads all rows; filter, sort and page state live in the URL, so views can be shared and bookmarked.
+One table system for every module, built on TanStack Table v9 with TailAdmin's table styling. It never loads all rows; filter, sort and page state live in the URL, so views can be shared and bookmarked. For a short list the server sends whole (staff users, at most a few dozen), `runQuery(rows, state, spec)` applies the same state in memory (keyset paging, multi-sort, diacritic-insensitive search, filters; `src/ui/data/data-table/state/in-memory-query.ts`, also used by the preview screens). Long lists page in SQL.
 
 ```tsx
 <DataTable
@@ -82,7 +82,7 @@ One table system for every module, built on TanStack Table v9 with TailAdmin's t
 | Card mode below `md` | Phase 2 | each column says whether it shows in card mode |
 | Persisted user preferences (density, visible columns, widths, order) | Phase 2 (browser), M1 (server) | [FRONTEND-ARCHITECTURE.md](FRONTEND-ARCHITECTURE.md#7-user-preferences) |
 | Column resizing and reordering | when a module needs it | deferred per Max's "progressively" |
-| Saved views (named filter, sort and column sets) | M1 | stored per user |
+| Saved views (named filter, sort and column sets) | M1 | built M1 phase 7: the "Views" menu in the DataTable toolbar (`saved-views-menu.tsx`), shown only inside `PreferencesProvider`; applying a view sets search, sort, filters and hidden columns; the button names the view that matches the screen |
 | Export (CSV, XLSX) of the current filter | M2 | a worker job for large sets; respects permissions |
 | Inline editing of single cells | when a workflow needs it (candidate: M2 spare-part prices) | same Zod schema as the form |
 
@@ -93,7 +93,7 @@ One table system for every module, built on TanStack Table v9 with TailAdmin's t
 | `FilterBar` | `search` (debounced 300 ms), `filters: FilterDef[]` (text, select, multi-select, date range, boolean), `onReset`; chips for active filters; bottom sheet on phones | Phase 2 | built (M0) |
 | `DescriptionList` | `items: {label, value}[]`, `columns` (1 to 3) | Phase 3 | built (M0) |
 | `KpiCard` | `label`, `value`, `format`, `delta`, `href` (each figure links to its list) | Phase 3 | built (M0) |
-| `StatusBadge` | `domain` (`statementVersion`, `payment`, `idlePeriod`, `sparePart`, `efactura`, `elevator`, `contract`), `status`; one map gives tone, label key and icon | Phase 2 | built (M0) |
+| `StatusBadge` | `domain` (`statementVersion`, `payment`, `idlePeriod`, `sparePart`, `efactura`, `elevator`, `contract`, `user`), `status`; one map gives tone, label key and icon | Phase 2 | built (M0) |
 | `MoneyText` | `bani: bigint`, `currency` (`MDL`), `signDisplay`; `1 234,56 lei`, right-aligned, tabular, negatives in `danger` | Phase 2 | built (M0) |
 | `DateText` | `value`, `format` (`date`, `datetime`, `relative`); timezone `Europe/Chisinau` | Phase 2 | built (M0) |
 | `FinancialSummary` | `rows: {label, bani, emphasis?}[]` (net, VAT, total, paid, outstanding) | Phase 3 | built (M0) |
@@ -127,6 +127,7 @@ Compositions that keep CRUD screens the same in every module.
 | `EditDrawer` | `Drawer` + `Form` + `UnsavedChangesGuard`; quick edits | Phase 3 | planned |
 | `FormPage` | `PageHeader` + `Form` within `w-form-max` + sticky actions; complex entities | Phase 3 | planned |
 | `PermissionGate` | renders children only if the server-provided permission set has the code; cosmetic only | Phase 2 | built (M0) |
+| `PermissionMatrix` | permissions grouped by module: from role, individual grant or revoke (with reason, last day and author), result, and one action per row (grant, revoke, back to role default). Labels and actions come from the caller; the server decides | M1 phase 6 | built (`/admin/users/[id]`) |
 | `ChecklistPanel` | blocking checklist items, each linking to its fix (billing period) | M2 | planned |
 | `Comments` | thread with mentions and attachments | M4 | planned |
 | `KanbanBoard` | columns, cards; dnd-kit with mouse, touch and keyboard ([ADR-032](DECISIONS.md#adr-032)) | M4 | planned |

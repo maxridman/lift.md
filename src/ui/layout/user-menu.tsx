@@ -6,7 +6,7 @@ import { useTheme } from "next-themes";
 import { useTransition } from "react";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { locales, type Locale } from "@/i18n/routing";
-import type { Density } from "@/platform/prefs";
+import type { Density, Theme } from "@/platform/prefs";
 import { Avatar } from "../primitives/avatar";
 import {
   DropdownMenu,
@@ -19,6 +19,7 @@ import {
   DropdownMenuGroup,
   DropdownMenuTrigger,
 } from "../primitives/dropdown-menu";
+import { usePreferences } from "./preferences-context";
 import { useShell } from "./shell-context";
 
 export interface ShellUser {
@@ -38,6 +39,7 @@ export function UserMenu({ user, onSignOut }: { user: ShellUser; onSignOut?: () 
   const pathname = usePathname();
   const [, startTransition] = useTransition();
   const { prefs, setDensity } = useShell();
+  const save = usePreferences()?.save;
 
   return (
     <DropdownMenu>
@@ -73,7 +75,10 @@ export function UserMenu({ user, onSignOut }: { user: ShellUser; onSignOut?: () 
           <DropdownMenuLabel>{t("theme")}</DropdownMenuLabel>
           <DropdownMenuRadioGroup
             value={theme ?? "light"}
-            onValueChange={(v) => setTheme(String(v))}
+            onValueChange={(v) => {
+              setTheme(String(v));
+              save?.({ kind: "theme", theme: String(v) as Theme });
+            }}
           >
             <DropdownMenuRadioItem value="light" closeOnClick={false}>
               <Sun />
@@ -94,7 +99,8 @@ export function UserMenu({ user, onSignOut }: { user: ShellUser; onSignOut?: () 
           <DropdownMenuLabel>{t("language")}</DropdownMenuLabel>
           <DropdownMenuRadioGroup
             value={locale}
-            onValueChange={(v) =>
+            onValueChange={(v) => {
+              save?.({ kind: "locale", locale: v as Locale });
               startTransition(() =>
                 // Keep the query (table sort, filters, tab) so the same view reopens.
                 router.replace(
@@ -104,8 +110,8 @@ export function UserMenu({ user, onSignOut }: { user: ShellUser; onSignOut?: () 
                   },
                   { locale: v as Locale, scroll: false },
                 ),
-              )
-            }
+              );
+            }}
           >
             {locales.map((l) => (
               <DropdownMenuRadioItem key={l} value={l} lang={l}>

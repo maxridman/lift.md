@@ -11,4 +11,5 @@ Code and assets from these projects ship in, or are adapted into, the lift.md Op
 | pino | 10.4.0 | MIT | JSON logger (`src/platform/logger`) | `node_modules/pino/LICENSE` |
 | pg-boss | 12.41.0 | MIT | job queues in Postgres (`src/platform/jobs`, worker) | `node_modules/pg-boss/LICENSE` |
 | Nodemailer | 10.6.6 | MIT-0 | SMTP adapter (`src/integrations/smtp`) | `node_modules/nodemailer/LICENSE` |
+| Better Auth | 1.7.30 | MIT | authentication (`src/modules/identity/auth`) | `node_modules/better-auth/LICENSE.md` |
 | Base UI (`@base-ui/react`) | see package.json | MIT | headless primitives under TailAdmin's components | `node_modules/@base-ui/react/LICENSE` |

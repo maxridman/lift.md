@@ -35,6 +35,7 @@ import { Skeleton } from "../../primitives/skeleton";
 import { Pagination } from "../pagination";
 import { EmptyState, ErrorState } from "../states";
 import { toggleSort, withCursor, type TableState } from "./state/table-state";
+import { SavedViewsMenu } from "./saved-views-menu";
 import { useTablePrefs } from "./use-table-prefs";
 
 export interface DataTableColumn<T> {
@@ -253,6 +254,15 @@ export function DataTable<T extends RowData>({
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2.5">
         <div className="flex min-w-0 flex-1 items-center gap-2">{toolbar}</div>
+        <SavedViewsMenu
+          tableId={tableId}
+          state={state}
+          hiddenColumns={prefs.hiddenColumns}
+          onApply={(view) => {
+            setPrefs({ ...prefs, hiddenColumns: [...view.hiddenColumns] });
+            onStateChange({ ...state, ...view.state, cursor: null });
+          }}
+        />
         <DropdownMenu>
           <DropdownMenuTrigger
             render={

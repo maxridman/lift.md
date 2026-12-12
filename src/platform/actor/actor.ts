@@ -65,6 +65,9 @@ export type UserActor = {
   permissions: ReadonlySet<PermissionCode>;
   requestId: string;
   locale?: "ro" | "ru" | "en";
+  /** For display only (the shell's user menu); never for decisions. */
+  name?: string;
+  email?: string;
   ip?: string;
   userAgent?: string;
 };
@@ -72,7 +75,7 @@ export type UserActor = {
 /** A worker job. It holds only the permissions its job needs, never all of them. */
 export type SystemActor = {
   kind: "system";
-  name: `worker:${string}`;
+  name: `worker:${string}` | `cli:${string}`;
   permissions: ReadonlySet<PermissionCode>;
   requestId: string;
   onBehalfOf?: string;
@@ -81,7 +84,7 @@ export type SystemActor = {
 export type ActorContext = UserActor | SystemActor;
 
 export function systemActor(
-  name: `worker:${string}`,
+  name: SystemActor["name"],
   permissions: readonly PermissionCode[],
   options: { requestId: string; onBehalfOf?: string },
 ): SystemActor {

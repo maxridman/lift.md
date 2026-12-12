@@ -24,11 +24,13 @@ export async function createSession(
   db: DbExecutor,
   userId: string,
   expiresAt: Date,
+  /** Last request on the session (its updated_at); defaults to an hour before expiry. */
+  lastSeenAt: Date = new Date(expiresAt.getTime() - 3_600_000),
 ): Promise<string> {
   const token = randomBytes(24).toString("base64url");
   await db.execute(sql`
-    INSERT INTO identity.session (id, user_id, token, expires_at)
-    VALUES (${newId()}, ${userId}, ${token}, ${expiresAt.toISOString()})
+    INSERT INTO identity.session (id, user_id, token, expires_at, updated_at)
+    VALUES (${newId()}, ${userId}, ${token}, ${expiresAt.toISOString()}, ${lastSeenAt.toISOString()})
   `);
   return token;
 }

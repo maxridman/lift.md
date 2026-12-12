@@ -46,6 +46,8 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 | [036](#adr-036) | No 2FA in the first version; TOTP deferred | Accepted (Max, 2026-12-11); amends ADR-011 |
 | [037](#adr-037) | Max's answers to the open questions (logins, data, QR domain, billing, bank, salaries, MSign, maintenance) | Accepted (Max, 2026-12-11) |
 | [038](#adr-038) | RustFS replaces MinIO for local object storage; production storage chosen in Phase 5 | Accepted (developer, 2026-12-11, OQ-13 default) |
+| [039](#adr-039) | Outbox jobs get deterministic ids; auth email is at least once | Accepted (M1 phase 4, 2026-12-12) |
+| [040](#adr-040) | Own session policy (role lifetimes, idle limit, sliding) on top of Better Auth; per-account login limit | Accepted (M1 phase 5, 2026-12-12) |
 
 ---
 
@@ -265,6 +267,13 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - `notifications.deliver` locks the delivery row and records `processed_event` in the transaction that sends the email. If that commit fails after the SMTP server accepted the message, the retry sends it again. A duplicate password email is harmless; a lost one is not.
 - The sealed link is removed on send, on the final failure, or by a sweep after 6 hours, so a lost job can't leave a usable link in the database.
 - `requestAuthEmail` doesn't call `authorize`, like `recordAudit`: identity calls it after its own check (inviting needs `identity.user.manage`; a reset request is anonymous and rate limited) and writes the business audit row. The worker audits `notifications.delivery.sent` and `.failed`.
+
+### ADR-040
+**Our own session policy on top of Better Auth. Accepted 2026-12-12 (M1 phase 5, within the approved plan and ADR-036).**
+- Better Auth stores sessions and checks passwords; its session refresh and cookie cache are off. Lifetime per role is set when the session is created (30 days for `technician` and `installation`, 7 days for others). On each request `actorForSession` applies `checkSession`: past expiry or, for `admin`, `accounting` and `management`, 12 hours without a request, the session is deleted; otherwise, if the last recorded request is more than 5 minutes old, expiry slides and activity is written. Reason: Better Auth has no idle timeout per role, and one place deciding keeps deactivation and expiry immediate.
+- Better Auth sees `identity."user"` through a narrower Drizzle table (`authUser`), so it can't read or write `role_code`, and its user-create hook refuses: users come only from our service.
+- Login limits are per IP (Better Auth) and per account (our `hooks.before`, keys hashed), because `X-Forwarded-For` is only as trustworthy as the edge proxy.
+- **Alternatives considered:** Better Auth's `updateAge` refresh (no idle limit, refresh on its own schedule); its admin plugin for roles (a second role system next to ours).
 
 ## Open decisions
 

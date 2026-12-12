@@ -28,8 +28,8 @@ Business logic never imports React, Next.js or `src/ui/`; UI never imports `db/`
 ```
 src/app/
   [locale]/                       # ro (default), ru, en
-    (auth)/login, set-password, reset-password (2fa later, ADR-036)
-    (app)/                        # AppShell; requires a session from M1
+    (auth)/login, forgot-password, reset-password   # public; reset-password also sets a new user's first password (2fa later, ADR-036)
+    (app)/                        # requires a session (server layout calls currentActor, else redirects to login)
       page.tsx                    # operations dashboard
       register/clients, buildings, elevators, contracts, import, qr-labels
       m/elevators/[id]            # field layout, opened from a QR scan
@@ -42,8 +42,12 @@ src/app/
       (field)/screens/field-elevator   # FieldLayout (phone)
   e/[token]                       # QR scan entry, outside [locale]
   api/...                         # route handlers (docs/API.md)
-src/proxy.ts                      # locale, auth redirect, request id, rate limit, dev-route guard
+src/proxy.ts                      # locale, nonce CSP, auth redirect, request id, rate limit, dev-route guard
 ```
+
+Since M1 phase 6 the `(app)` layout renders `AppShell` with the real navigation (`(app)/_components/app-frame.tsx`; sign-out from the user menu) and `/admin/users`, `/admin/users/[id]` exist. Module screens live in the module (`modules/identity/ui/`), pages stay thin; server actions return `ActionResult`, and `useProblem` puts field errors on the form or shows a toast with `problems.<code>`. Role and permission names come from next-intl (`roles.<code>`, `permissions.<code with _ for .>`, `permissionGroups.<module>`).
+
+Since M1 phase 5 `proxy.ts` sends a page without a session cookie to `/{locale}/login?next=<path>` (public pages: login, forgot-password, reset-password and the dev-only `ui-preview`). After login the form goes to `next` only if `safeNextPath` accepts it. Auth forms post JSON to `/api/auth/*` from client components and map the answer to ok, invalid, rate-limited or failed.
 
 Locale is the first path segment; the proxy redirects `/` to the user's saved locale, else `ro`. Pages are thin: they read params, call a module query with the actor, and render components.
 
@@ -92,6 +96,12 @@ The server passes the actor's permission set to `AppShell` once per request; `Si
 | Saved views per `DataTable` id | n/a | `identity.user_preference` (`scope = 'view'`) | `DataTable` |
 
 M0 keeps preferences in the browser behind one `PrefsStore` interface; corrupt or outdated values fall back to defaults. M1 adds the database adapter once users exist, with no component changes ([DATABASE.md](DATABASE.md#2-identity)). Preferences never hold business data or secrets.
+
+**Built in M1 phase 7.**
+- The `(app)` layout reads the user's stored preferences (`getPreferences`) on every request and passes them to `AppShell` as `preferences` (built by `usePreferencesSync` in `modules/identity/ui`). Stored shell prefs win over the cookie; the cookie is still written on every change and used for a user who has never changed the shell.
+- `PreferencesProvider` (`src/ui/layout/preferences-context.tsx`) holds table prefs and saved views in state, updates the screen at once and saves in the background (a failed save never blocks the page). `ShellProvider`, the user menu (theme, language) and `useTablePrefs` save through it when present; without it (the `/ui-preview`) table prefs stay in `localStorage` and there is no "Views" menu.
+- Theme: `next-themes` still applies the browser's copy before paint. On a browser with nothing stored, the stored theme replaces it once after mount (one repaint on the first visit only).
+- Language: choosing a language in the user menu saves `user.locale`. After sign-in the login form goes to `/{locale}/start?next=…`, which checks `next` again (`safeNextPath`) and opens it in the user's saved language (`withLocalePrefix`, only for localized paths). The login page's own language is only a first guess.
 
 ## 8. Dev-only surfaces
 
