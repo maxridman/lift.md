@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { check, index, integer, pgSchema, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { check, index, integer, jsonb, pgSchema, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 import { bytea } from "@/platform/db/schema";
 
@@ -42,5 +42,31 @@ export const delivery = notificationsSchema.table(
       sql`(${t.secretCiphertext} IS NULL) = (${t.secretNonce} IS NULL) AND (${t.secretNonce} IS NULL) = (${t.secretKeyVersion} IS NULL)`,
     ),
     check("delivery_secret_wiped_ck", sql`${t.status} = 'queued' OR ${t.secretCiphertext} IS NULL`),
+  ],
+);
+
+/**
+ * In-app notifications (M2 phase 9): one row per recipient. `template` names
+ * a message in `notifications.templates` (next-intl); `data` holds only ids
+ * and display values, never secrets. Read state is the user's own.
+ */
+export const notification = notificationsSchema.table(
+  "notification",
+  {
+    id: uuid().primaryKey(),
+    userId: uuid("user_id").notNull(),
+    template: text().notNull(),
+    data: jsonb()
+      .notNull()
+      .default(sql`'{}'::jsonb`),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    readAt: timestamp("read_at", { withTimezone: true }),
+  },
+  (t) => [
+    check("notification_template_ck", sql`${t.template} ~ '^[a-z_]+(\\.[a-z_]+)+$'`),
+    index("notification_user_idx").on(t.userId, t.createdAt.desc()),
+    index("notification_user_unread_idx")
+      .on(t.userId, t.createdAt.desc())
+      .where(sql`${t.readAt} IS NULL`),
   ],
 );

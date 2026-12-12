@@ -23,6 +23,7 @@ import {
 
 import type { StatementDetail, StatementLineView } from "../service/statements";
 import { ApproveButton } from "./approve-button";
+import { CorrectButton } from "./period-actions";
 import { plainTableDef } from "./table-defs";
 
 type Version = StatementDetail["versions"][number];
@@ -38,6 +39,7 @@ export function StatementScreen({
   clientHref,
   contractHref,
   approve,
+  correct,
 }: {
   statement: StatementDetail;
   clientName: string | null;
@@ -46,6 +48,8 @@ export function StatementScreen({
   contractHref: string | null;
   /** Present only with approve and generate permissions. */
   approve?: (values: unknown) => Promise<ActionResult<unknown>>;
+  /** Present only with correct and generate permissions (M2 phase 9). */
+  correct?: (values: unknown) => Promise<ActionResult<unknown>>;
 }) {
   const t = useTranslations("billing");
   const tn = useTranslations("nav");
@@ -206,6 +210,9 @@ export function StatementScreen({
                 issueDate={lastDayOfMonth(statement.month)}
                 approve={approve}
               />
+            ) : null}
+            {correct && !["draft", "cancelled", "superseded"].includes(c.status) ? (
+              <CorrectButton statementId={statement.id} correct={correct} />
             ) : null}
           </>
         }

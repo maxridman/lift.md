@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 
 import { redirect } from "@/i18n/navigation";
 import { currentActor, getPreferences } from "@/modules/identity";
+import { listMyNotifications } from "@/modules/notifications";
 import { getDb } from "@/platform/db";
 import { newId } from "@/platform/ids";
 import { decodeShellPrefs, SHELL_PREFS_COOKIE } from "@/platform/prefs";
@@ -26,7 +27,10 @@ export default async function AppLayout({
   if (!actor || actor.kind !== "user") return redirect({ href: "/login", locale });
   // The user's stored preferences win; the cookie is the first-paint cache
   // for a user who has not changed the shell yet (docs/FRONTEND-ARCHITECTURE.md section 7).
-  const stored = await getPreferences(getDb(), actor);
+  const [stored, notifications] = await Promise.all([
+    getPreferences(getDb(), actor),
+    listMyNotifications(getDb(), actor, { limit: 20 }),
+  ]);
   const prefs = stored.shell ?? decodeShellPrefs((await cookies()).get(SHELL_PREFS_COOKIE)?.value);
   return (
     <AppFrame
@@ -39,6 +43,7 @@ export default async function AppLayout({
       permissions={[...actor.permissions]}
       prefs={prefs}
       stored={stored}
+      notifications={notifications}
     >
       {children}
     </AppFrame>

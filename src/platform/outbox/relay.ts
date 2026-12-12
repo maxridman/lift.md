@@ -2,7 +2,7 @@ import { and, asc, isNull, lt, sql } from "drizzle-orm";
 import { fromDrizzle, type SendOptions } from "pg-boss";
 
 import { outbox } from "../db/schema";
-import type { Db } from "../db/transaction";
+import type { Db, Tx } from "../db/transaction";
 import { jobId } from "../jobs/jobs";
 import type { Logger } from "../logger/logger";
 
@@ -42,7 +42,16 @@ export async function relayOutbox(
   db: Db,
   sender: JobSender,
   subscribersOf: SubscribersOf,
-  options: { limit?: number; logger?: Logger } = {},
+  options: {
+    limit?: number;
+    logger?: Logger;
+    /**
+     * Called in the relay's transaction when an event reaches the last
+     * attempt, so the worker can alert administrators (M2 phase 9). A
+     * failure here is logged and doesn't stop the relay.
+     */
+    onGiveUp?: (tx: Tx, event: { eventId: string; eventType: string }) => Promise<void>;
+  } = {},
 ): Promise<RelayResult> {
   const limit = options.limit ?? 100;
   return db.transaction(async (tx) => {
@@ -96,6 +105,18 @@ export async function relayOutbox(
           { eventId: row.eventId, eventType: row.eventType, attempts, error: describe(error) },
           gaveUp ? "outbox event gave up" : "outbox send failed",
         );
+        if (gaveUp && options.onGiveUp) {
+          try {
+            await tx.transaction((sp) =>
+              options.onGiveUp!(sp, { eventId: row.eventId, eventType: row.eventType }),
+            );
+          } catch (hookError) {
+            options.logger?.error(
+              { eventId: row.eventId, error: describe(hookError) },
+              "outbox give-up alert failed",
+            );
+          }
+        }
       }
     }
     return result;

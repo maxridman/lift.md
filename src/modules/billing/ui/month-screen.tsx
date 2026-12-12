@@ -25,9 +25,11 @@ import {
   useTableUrlState,
 } from "@/ui";
 
+import { type CloseBlockers, closeBlocked } from "../close-blockers";
 import type { getPeriodChecklist } from "../service/checklist";
 import type { StatementReviewRow } from "../service/statements";
 import { ApproveButton } from "./approve-button";
+import { CloseMonthButton, ReopenMonthButton } from "./period-actions";
 import { REVIEW_FILTERS, type ReviewFilter, reviewTableDef } from "./table-defs";
 
 /** What the page tells the screen about each contract (from the register). */
@@ -74,6 +76,9 @@ export function MonthScreen({
   profileMissing = false,
   canSeeServicing = false,
   generate,
+  closeBlockers,
+  close,
+  reopen,
 }: {
   checklist: MonthChecklist;
   rows: StatementReviewRow[];
@@ -86,6 +91,10 @@ export function MonthScreen({
   /** Links to the servicing queues only with servicing.read (else they 404). */
   canSeeServicing?: boolean;
   generate: Action;
+  /** What still blocks closing (M2 phase 9); with `close` the button shows. */
+  closeBlockers?: CloseBlockers;
+  close?: Action;
+  reopen?: Action;
 }) {
   const t = useTranslations("billing");
   const tn = useTranslations("nav");
@@ -217,7 +226,11 @@ export function MonthScreen({
           ) : null
         }
         actions={
-          closed ? null : (
+          closed ? (
+            reopen ? (
+              <ReopenMonthButton month={checklist.month} reopen={reopen} />
+            ) : null
+          ) : (
             <>
               {canGenerate ? (
                 <Button
@@ -237,12 +250,29 @@ export function MonthScreen({
                   approve={approve}
                 />
               ) : null}
+              {close && closeBlockers && s.statements > 0 ? (
+                <CloseMonthButton month={checklist.month} blockers={closeBlockers} close={close} />
+              ) : null}
             </>
           )
         }
       />
 
       <div className="flex flex-col gap-section">
+        {close &&
+        closeBlockers &&
+        !closed &&
+        s.statements > 0 &&
+        s.drafts === 0 &&
+        closeBlocked(closeBlockers) ? (
+          <Alert tone="info" title={t("close.notReady")}>
+            {t("close.notReadyHint", {
+              flagged: closeBlockers.flagged,
+              notSent:
+                closeBlockers.notSent + closeBlockers.invoicesNotSent + closeBlockers.draftInvoices,
+            })}
+          </Alert>
+        ) : null}
         {profileMissing ? (
           <Alert
             tone="warning"

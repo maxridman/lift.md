@@ -24,7 +24,7 @@ import { relayOutbox } from "@/platform/outbox";
 
 import { generatePeriodHandler, refreshInputsHandler, renderPdfHandler } from "./handlers/billing";
 import { verifyUploadHandler } from "./handlers/documents";
-import { deliverHandler } from "./handlers/notifications";
+import { alertAdmins, deliverHandler } from "./handlers/notifications";
 import { commitImportHandler, validateImportHandler } from "./handlers/register-import";
 import { QUEUES } from "./queues";
 import { subscribersOf } from "./subscriptions";
@@ -96,7 +96,10 @@ async function main(): Promise<void> {
   const relayLoop = (async () => {
     while (!stopping) {
       try {
-        const { published, failed } = await relayOutbox(db, boss, subscribersOf, { logger: log });
+        const { published, failed } = await relayOutbox(db, boss, subscribersOf, {
+          logger: log,
+          onGiveUp: alertAdmins,
+        });
         if (published || failed) log.info({ published, failed }, "outbox relayed");
         if (published === 0) await sleep(RELAY_INTERVAL_MS);
       } catch (error) {

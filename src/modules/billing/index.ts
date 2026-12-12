@@ -30,3 +30,12 @@ export {
 } from "./service/approve";
 export { type CompanyProfile, getCompanyProfile, saveCompanyProfile } from "./service/company";
 export { type PdfOutcome, renderStatementPdf } from "./service/pdf";
+export { type CloseBlockers, closeBlocked } from "./close-blockers";
+export {
+  closePeriod,
+  getCloseBlockers,
+  PERIOD_CLOSED,
+  PERIOD_REOPENED,
+  reopenPeriod,
+} from "./service/period";
+export { createCorrection } from "./service/correct";

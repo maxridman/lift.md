@@ -3,11 +3,17 @@
 import {
   approveStatements,
   approveStatementsSchema,
+  closePeriod,
+  closePeriodSchema,
   companyProfileSchema,
+  createCorrection,
+  createCorrectionSchema,
   createVatRule,
   createVatRuleSchema,
   generatePeriod,
   generatePeriodSchema,
+  reopenPeriod,
+  reopenPeriodSchema,
   saveCompanyProfile,
 } from "@/modules/billing";
 import { runAction } from "@/modules/identity";
@@ -54,5 +60,30 @@ export async function saveCompanyProfileAction(raw: unknown) {
     companyProfileSchema,
     (ctx, i, tx) => saveCompanyProfile(tx ?? getDb(), ctx, i),
     { ...BILLING, name: "billing.saveCompanyProfile" },
+  );
+}
+
+/** Closing again answers `already_closed`, so no idempotency key is needed. */
+export async function closePeriodAction(raw: unknown) {
+  return runAction(raw, closePeriodSchema, (ctx, i, tx) => closePeriod(tx ?? getDb(), ctx, i), {
+    ...BILLING,
+    name: "billing.closePeriod",
+  });
+}
+
+export async function reopenPeriodAction(raw: unknown) {
+  return runAction(raw, reopenPeriodSchema, (ctx, i, tx) => reopenPeriod(tx ?? getDb(), ctx, i), {
+    ...BILLING,
+    name: "billing.reopenPeriod",
+  });
+}
+
+/** A second click finds the draft and answers `draft_exists`. */
+export async function createCorrectionAction(raw: unknown) {
+  return runAction(
+    raw,
+    createCorrectionSchema,
+    (ctx, i, tx) => createCorrection(tx ?? getDb(), ctx, i),
+    { ...BILLING, name: "billing.createCorrection" },
   );
 }

@@ -1,9 +1,10 @@
 import type { Job } from "pg-boss";
 import { z } from "zod";
 
-import { deliver, type Mailer } from "@/modules/notifications";
+import { deliver, type Mailer, notifyPermissionHolders } from "@/modules/notifications";
+import { systemActor } from "@/platform/actor";
 import type { SecretBox } from "@/platform/crypto";
-import type { Db } from "@/platform/db/transaction";
+import type { Db, DbExecutor } from "@/platform/db/transaction";
 
 const messageSchema = z.object({
   eventId: z.uuid(),
@@ -25,4 +26,21 @@ export function deliverHandler(
       retryLimit,
     });
   };
+}
+
+/**
+ * Relay hook: an outbox event that gave up (its jobs were never queued)
+ * notifies everyone who watches jobs (`admin.jobs.read`), M2 phase 9.
+ */
+export async function alertAdmins(
+  tx: DbExecutor,
+  event: { eventId: string; eventType: string },
+): Promise<void> {
+  const ctx = systemActor("worker:outbox.relay", ["admin.jobs.read"], {
+    requestId: event.eventId,
+  });
+  await notifyPermissionHolders(tx, ctx, {
+    template: "platform.outbox.gave_up",
+    data: { eventType: event.eventType.slice(0, 200) },
+  });
 }

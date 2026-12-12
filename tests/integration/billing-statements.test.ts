@@ -227,6 +227,14 @@ describeWithDb("billing statements", () => {
     expect(
       await refreshAfterChange(db, worker, { contractId: a.contractId, fromMonth: "2026-04-01" }),
     ).toEqual({ flagged: 1 });
+    // Accounting hears about it in the app (M2 phase 9).
+    const { rows: notes } = await db.execute<{ user_id: string; data: unknown }>(sql`
+      SELECT user_id, data FROM notifications.notification
+       WHERE template = 'billing.statements.stale'`);
+    expect(notes).toContainEqual({
+      user_id: accountant.userId,
+      data: { month: "2026-04", count: 1 },
+    });
     const result = await generatePeriod(db, accountant, { month: "2026-04" }, deps);
     expect(result.stale).toBe(1);
     const versions = await versionsOf(a.contractId);

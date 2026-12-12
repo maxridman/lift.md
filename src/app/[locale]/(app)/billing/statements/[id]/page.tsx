@@ -5,7 +5,7 @@ import { getDb } from "@/platform/db";
 
 import { orNotFound } from "../../../register/_lib";
 import { billingReader, contractLabels } from "../../_lib";
-import { approveStatementsAction } from "../../actions";
+import { approveStatementsAction, createCorrectionAction } from "../../actions";
 
 export const dynamic = "force-dynamic";
 
@@ -28,6 +28,11 @@ export default async function StatementPage({
       approve={
         can(actor, "billing.statement.approve") && can(actor, "billing.statement.generate")
           ? approveStatementsAction
+          : undefined
+      }
+      correct={
+        can(actor, "billing.statement.correct") && can(actor, "billing.statement.generate")
+          ? createCorrectionAction
           : undefined
       }
     />

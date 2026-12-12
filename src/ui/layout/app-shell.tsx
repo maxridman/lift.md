@@ -27,7 +27,11 @@ export interface AppShellProps {
   initialPrefs: ShellPrefs;
   /** Signed-in pages: save preferences per user (theme, language, shell, tables, views). */
   preferences?: PreferencesSync;
-  notifications?: { items: readonly NotificationItem[]; unreadCount: number };
+  notifications?: {
+    items: readonly NotificationItem[];
+    unreadCount: number;
+    onMarkAllRead?: () => void;
+  };
   onSearch?: (query: string) => Promise<SearchResult[]>;
   /** Signs the user out; the user menu shows the item only when this is set. */
   onSignOut?: () => void;
@@ -101,7 +105,11 @@ function ShellFrame({
           </div>
           {topBarSlot}
           {notifications ? (
-            <NotificationBell items={notifications.items} unreadCount={notifications.unreadCount} />
+            <NotificationBell
+              items={notifications.items}
+              unreadCount={notifications.unreadCount}
+              onMarkAllRead={notifications.onMarkAllRead}
+            />
           ) : null}
           <UserMenu user={user} onSignOut={onSignOut} />
         </header>

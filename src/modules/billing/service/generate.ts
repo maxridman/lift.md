@@ -1,6 +1,7 @@
 import type { z } from "zod";
 
 import { recordAudit } from "@/modules/audit";
+import { notifyPermissionHolders } from "@/modules/notifications";
 import { type BillableContract, getBillableUnits } from "@/modules/register";
 import { getBillingInputs } from "@/modules/servicing";
 import { type ActorContext, authorize, type PermissionCode } from "@/platform/actor";
@@ -184,7 +185,7 @@ export async function computeMonth(
   return { computed, failed };
 }
 
-function versionValues(c: Computed) {
+export function versionValues(c: Computed) {
   return {
     netBani: c.result.netBani,
     vatBani: c.result.vatBani,
@@ -196,7 +197,7 @@ function versionValues(c: Computed) {
   };
 }
 
-function lineValues(versionId: string, c: Computed) {
+export function lineValues(versionId: string, c: Computed) {
   return c.result.lines.map((l) => ({
     id: newId(),
     statementVersionId: versionId,
@@ -448,6 +449,14 @@ export async function refreshAfterChange(
           entityId: monthStart(month),
           before: null,
           after: { needsRegeneration: regen, inputsStale: stale, cause: key },
+        });
+      }
+      // Approved statements that no longer match their inputs need a person
+      // to decide on a correction (ADR-025): tell whoever generates billing.
+      if (stale.length > 0) {
+        await notifyPermissionHolders(tx, ctx, {
+          template: "billing.statements.stale",
+          data: { month, count: stale.length },
         });
       }
     }

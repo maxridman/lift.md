@@ -77,3 +77,18 @@ export const companyProfileSchema = z.object({
   bankName: optionalText(200),
   signerName: z.string().trim().min(2).max(120),
 });
+
+/** A reason the audit log keeps (reopen, correction, manual line). */
+const reasonSchema = z.string().trim().min(5).max(500);
+
+/** Closing a month (M2 phase 9, ADR-025). */
+export const closePeriodSchema = z.object({ month: billingMonthSchema });
+
+/** Reopening a closed month always needs a reason. */
+export const reopenPeriodSchema = z.object({ month: billingMonthSchema, reason: reasonSchema });
+
+/** A new draft version that corrects an approved statement. */
+export const createCorrectionSchema = z.object({
+  statementId: z.uuid(),
+  reason: reasonSchema,
+});

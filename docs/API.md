@@ -53,6 +53,9 @@ MVP actions (permission in brackets):
 | billing | `closePeriod`, `reopenPeriod` | `billing.period.close`, `billing.period.reopen` |
 | billing | `createVatRule` | `billing.vat_rule.write` |
 | billing | `approveStatementsAction` (month, optional statement ids, optional issue date; idempotent; built M2 phase 8, `app/[locale]/(app)/billing/actions.ts`; returns approved and refused statements with reasons `contract_missing`, `engine_refused`, `correction_required`, `needs_regeneration`, `inputs_changed`, `blocking_warning`; problem codes `company_profile_missing`, `period_not_ready`, `not_draft`, `period_locked`; field errors `issueDateBeforeMonth`, `issueDateTooLate`) | `billing.statement.approve` and `billing.statement.generate` |
+| billing | `closePeriodAction` (problem codes `period_not_closable`, `already_closed`, `period_not_generated`, `not_found`), `reopenPeriodAction` (reason 5 to 500 characters; `not_closed`) (built M2 phase 9) | `billing.period.close`, `billing.period.reopen` |
+| billing | `createCorrectionAction` (statement id, reason; `period_locked`, `not_approved`, `draft_exists`, `contract_not_billed`) (built M2 phase 9) | `billing.statement.correct` and `billing.statement.generate` |
+| notifications | `markNotificationsReadAction` (optional ids, at most 50; the user's own rows only) (built M2 phase 9, `modules/notifications/actions.ts`) | `identity.self.manage` |
 | billing | `saveCompanyProfileAction` (built M2 phase 8; field error `errors.idno`) | `billing.vat_rule.write` |
 
 Example:

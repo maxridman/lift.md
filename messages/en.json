@@ -362,7 +362,14 @@
     "upload_too_many_pending": "Too many files are still uploading or being checked. Wait for them to finish",
     "period_not_ready": "Servicing still has stops or parts to decide for this month",
     "company_profile_missing": "Add the company details before approving",
-    "not_draft": "Some statements are no longer drafts. Refresh the page"
+    "not_draft": "Some statements are no longer drafts. Refresh the page",
+    "period_not_closable": "The month can't close yet: every statement must be approved and sent",
+    "already_closed": "This month is already closed",
+    "period_not_generated": "Generate the month before closing it",
+    "not_closed": "This month is not closed",
+    "not_approved": "Only an approved statement can be corrected",
+    "draft_exists": "This statement already has a draft. Approve or regenerate it first",
+    "contract_not_billed": "The contract no longer bills this month, so a correction can't be computed"
   },
   "users": {
     "title": "Users",
@@ -1221,6 +1228,43 @@
         "bankName": "Bank",
         "signerName": "Signs statements (name)"
       }
+    },
+    "close": {
+      "action": "Close month",
+      "blocked": "Some statements are not approved or sent yet",
+      "title": "Close {month}?",
+      "description": "After closing, servicing records, fees and coverage dated in this month can't change, and nothing in it can be approved. Someone with the right to reopen can reopen it with a reason.",
+      "confirm": "Close month",
+      "done": "Month closed",
+      "notReady": "This month can't close yet",
+      "notReadyHint": "Waiting on: {flagged, plural, =0 {} one {# statement with changed inputs, } other {# statements with changed inputs, }}{notSent, plural, =0 {nothing else} one {# document not sent to e-Factura or exported} other {# documents not sent to e-Factura or exported}}."
+    },
+    "reopen": {
+      "action": "Reopen month",
+      "title": "Reopen {month}?",
+      "description": "Reopening lets corrections and late servicing changes in. The reason is kept in the history.",
+      "confirm": "Reopen",
+      "done": "Month reopened"
+    },
+    "correct": {
+      "action": "Correct",
+      "title": "Start a correction?",
+      "description": "A new draft version is computed from today's data. The statement keeps its number and payments; approving the draft replaces the current version.",
+      "confirm": "Start correction",
+      "done": "Correction draft created"
+    }
+  },
+  "notifications": {
+    "templates": {
+      "billingStatementsStale": {
+        "title": "Approved statements need a look",
+        "body": "{count, plural, one {# approved statement} other {# approved statements}} for {month} no longer match their data. Decide whether to correct them."
+      },
+      "outboxGaveUp": {
+        "title": "A background task gave up",
+        "body": "Event {eventType} could not be queued after repeated attempts. Check the worker logs."
+      },
+      "unknown": "New notification"
     }
   }
 }
