@@ -82,7 +82,7 @@ CREATE TABLE "companydir"."snapshot" (
 	"id" uuid PRIMARY KEY NOT NULL,
 	"snapshot_date" date,
 	"file_sha256" text NOT NULL,
-	"source_url" text,
+	"source" jsonb,
 	"file_id" uuid,
 	"outcome" text DEFAULT 'running' NOT NULL,
 	"rows_total" integer,

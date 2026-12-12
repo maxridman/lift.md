@@ -1,5 +1,5 @@
 {
-  "id": "8a665e76-eb8e-486a-89df-0695eea37312",
+  "id": "faf342e7-284d-45b9-a2a7-eb54bf4db55e",
   "prevId": "4e0afce8-b23e-42c3-becc-eefb82e6c980",
   "version": "7",
   "dialect": "postgresql",
@@ -817,9 +817,9 @@
           "primaryKey": false,
           "notNull": true
         },
-        "source_url": {
-          "name": "source_url",
-          "type": "text",
+        "source": {
+          "name": "source",
+          "type": "jsonb",
           "primaryKey": false,
           "notNull": false
         },

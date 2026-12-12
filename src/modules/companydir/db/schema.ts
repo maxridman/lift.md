@@ -55,7 +55,8 @@ export const snapshot = companydirSchema.table(
     id: uuid().primaryKey(),
     snapshotDate: date("snapshot_date", { mode: "string" }),
     fileSha256: text("file_sha256").notNull().unique(),
-    sourceUrl: text("source_url"),
+    /** Where the file came from: {url, etag, lastModified, contentLength}; null for an upload. */
+    source: jsonb(),
     fileId: uuid("file_id"),
     outcome: text().notNull().default("running"),
     rowsTotal: integer("rows_total"),

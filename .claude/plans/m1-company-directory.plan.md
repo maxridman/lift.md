@@ -193,6 +193,12 @@ Reviewed against the PRD, ARCHITECTURE, ROADMAP, DECISIONS, the M1 plan and the 
 
 No other conflicts: it keeps module boundaries (a port in `register`, a schema of its own), uses Postgres only (no search service), makes no external calls inside a request (the fetch runs in the worker), stores no secrets, and adds no new paid infrastructure.
 
+## Build notes
+
+- **Step 4 benchmark (2026-12-12, synthetic file, 305,000 rows, 17 MB, every cell unique):** reading alone takes 5 to 9 s. The first load takes 83 s and a weekly re-run of unchanged rows takes 25 s, both well under the 5 and 2 minute targets. Memory: ExcelJS keeps every shared string in memory (about 350 MB of heap for this file), and the import peaked at about 750 MB RSS with a 640 MB heap cap. That is over step 1's 512 MB target, so step 1 decides on the real file. If the real file needs more, the worker runs the import in a child process with its own heap cap, so other jobs aren't affected. The alternative is a compact shared-strings reader.
+- **No staging table:** rows are compared by `row_hash` in batches of 1,000 against the stored rows, inside one transaction. This replaces `COPY` into `staging_company`: there is no new dependency, and the result is the same because a rejected file still changes nothing.
+- **Original file in object storage:** waits for `documents.storeFile` (phase 10); `snapshot.file_id` stays null until then.
+
 ## Risks
 
 - **ASP changes the file** (columns, sheet names, layout, link): checks in step 4 reject it and keep the current data; the admin gets an alert; the manual upload is the fallback.

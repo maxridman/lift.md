@@ -44,6 +44,8 @@ const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly Permi
     "register.client.write",
     "register.import",
     "register.qr.manage",
+    "companydir.read",
+    "companydir.sync",
     "admin.jobs.read",
     "admin.integrations.manage",
   ],
@@ -54,6 +56,7 @@ const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly Permi
     "billing.export",
     "billing.period.reopen",
     "projects.read",
+    "companydir.read",
   ],
   accounting: [
     "audit.read",
@@ -74,6 +77,7 @@ const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly Permi
     "billing.period.close",
     "billing.vat_rule.write",
     "billing.export",
+    "companydir.read",
   ],
   servicing: [
     "register.client.write",
@@ -87,6 +91,7 @@ const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly Permi
     "servicing.parts.approve",
     "servicing.log.write",
     "billing.receivables.read",
+    "companydir.read",
   ],
   technician: [
     "servicing.read",
@@ -94,11 +99,11 @@ const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly Permi
     "servicing.parts.write",
     "servicing.log.write",
   ],
-  projects: ["projects.read"],
+  projects: ["projects.read", "companydir.read"],
   installation: ["register.elevator.write", "servicing.read", "servicing.log.write"],
-  sales: ["register.client.write"],
-  legal: ["register.contract.write"],
-  procurement: [],
+  sales: ["register.client.write", "companydir.read"],
+  legal: ["register.contract.write", "companydir.read"],
+  procurement: ["companydir.read"],
 };
 
 /** Roles whose users must use 2FA once it exists (ADR-036: false for everyone in the first version). */
