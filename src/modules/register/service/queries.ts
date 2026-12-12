@@ -19,6 +19,7 @@ import {
   selectContract,
   selectContractUnits,
   selectElevator,
+  selectContractLabels,
   selectElevatorLabels,
   selectElevatorPage,
   selectFees,
@@ -278,4 +279,22 @@ export async function describeElevators(
     buildingType: r.buildingType as ElevatorLabel["buildingType"],
     clientName: r.clientName,
   }));
+}
+
+export interface ContractLabel {
+  id: string;
+  number: string;
+  clientId: string;
+  clientName: string;
+}
+
+/** Number and client name of the given contracts (billing lists). Unknown ids are left out. */
+export async function describeContracts(
+  db: Db,
+  ctx: ActorContext,
+  input: { ids: readonly string[] },
+): Promise<ContractLabel[]> {
+  authorize(ctx, READ);
+  const ids = z.array(z.uuid()).max(2000).parse(input.ids);
+  return selectContractLabels(db, [...new Set(ids)]);
 }

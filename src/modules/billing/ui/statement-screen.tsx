@@ -1,0 +1,272 @@
+"use client";
+
+import { useLocale, useTranslations } from "next-intl";
+
+import { Link } from "@/i18n/navigation";
+import { formatMonth, type UiLocale } from "@/platform/dates";
+import {
+  Alert,
+  Badge,
+  Card,
+  DataTable,
+  type DataTableColumn,
+  DateText,
+  DescriptionList,
+  MoneyText,
+  PageHeader,
+  StatusBadge,
+  useTableUrlState,
+} from "@/ui";
+
+import type { StatementDetail, StatementLineView } from "../service/statements";
+import { plainTableDef } from "./table-defs";
+
+type Version = StatementDetail["versions"][number];
+
+/**
+ * One statement of works (M2 phase 7): the current version's lines (a
+ * service fee per elevator, then parts), totals, warnings and the version
+ * history. Read only here; approval and corrections come in phases 8 and 9.
+ */
+export function StatementScreen({
+  statement,
+  clientName,
+  clientHref,
+  contractHref,
+}: {
+  statement: StatementDetail;
+  clientName: string | null;
+  clientHref: string | null;
+  /** Null without register.read: the contract page would be a 404. */
+  contractHref: string | null;
+}) {
+  const t = useTranslations("billing");
+  const tn = useTranslations("nav");
+  const locale = useLocale() as UiLocale;
+  const [lineState, setLineState] = useTableUrlState(plainTableDef, "l");
+  const [versionState, setVersionState] = useTableUrlState(plainTableDef, "v");
+  const month = formatMonth(statement.month, locale);
+  const c = statement.current;
+  const contract = statement.contractNumber ?? "—";
+
+  const lineColumns: DataTableColumn<StatementLineView>[] = [
+    {
+      id: "no",
+      header: "#",
+      align: "end",
+      cell: (l) => <span className="numeric">{l.lineNo}</span>,
+    },
+    {
+      id: "description",
+      header: t("statement.description"),
+      card: "title",
+      hideable: false,
+      cell: (l) => (
+        <span className="flex flex-col">
+          <span className="font-medium">{l.description}</span>
+          {l.elevatorCode ? (
+            <span className="text-secondary text-text-muted numeric">{l.elevatorCode}</span>
+          ) : null}
+        </span>
+      ),
+    },
+    {
+      id: "days",
+      header: t("statement.days"),
+      align: "end",
+      nowrap: true,
+      cell: (l) =>
+        l.billableDays === null ? null : (
+          <span className="numeric">
+            {t("statement.daysOf", { days: l.billableDays, total: l.daysInMonth ?? 0 })}
+            {l.idleDays ? (
+              <Badge tone="idle" className="ms-2">
+                {t("statement.idle", { days: l.idleDays })}
+              </Badge>
+            ) : null}
+          </span>
+        ),
+    },
+    {
+      id: "quantity",
+      header: t("statement.quantity"),
+      align: "end",
+      nowrap: true,
+      cell: (l) => (
+        <span className="numeric">
+          {l.quantity} {l.unit}
+        </span>
+      ),
+    },
+    {
+      id: "price",
+      header: t("statement.unitPrice"),
+      align: "end",
+      cell: (l) => <MoneyText bani={l.unitPriceBani} />,
+    },
+    {
+      id: "net",
+      header: t("statement.net"),
+      align: "end",
+      cell: (l) => <MoneyText bani={l.netBani} />,
+    },
+    {
+      id: "vat",
+      header: t("statement.vat"),
+      align: "end",
+      nowrap: true,
+      cell: (l) =>
+        l.vatTreatment === "exempt" || l.vatTreatment === "zero" ? (
+          <span className="text-text-muted">{t(`treatments.${l.vatTreatment}`)}</span>
+        ) : l.vatTreatment === null ? (
+          <Badge tone="danger">{t("warnings.NO_VAT_RULE")}</Badge>
+        ) : (
+          <MoneyText bani={l.vatBani} />
+        ),
+    },
+    {
+      id: "total",
+      header: t("statement.total"),
+      align: "end",
+      card: "subtitle",
+      cell: (l) => <MoneyText bani={l.totalBani} />,
+    },
+  ];
+
+  const versionColumns: DataTableColumn<Version>[] = [
+    {
+      id: "version",
+      header: t("statement.version"),
+      card: "title",
+      hideable: false,
+      cell: (v) => <span className="numeric">v{v.versionNo}</span>,
+    },
+    {
+      id: "status",
+      header: t("review.status"),
+      card: "badge",
+      cell: (v) => <StatusBadge domain="statementVersion" status={v.status as "draft"} />,
+    },
+    {
+      id: "total",
+      header: t("statement.total"),
+      align: "end",
+      cell: (v) => <MoneyText bani={v.totalBani} />,
+    },
+    {
+      id: "reason",
+      header: t("statement.correctionReason"),
+      cell: (v) => v.correctionReason ?? "",
+    },
+    {
+      id: "updated",
+      header: t("statement.updatedAt"),
+      nowrap: true,
+      cell: (v) => <DateText value={v.approvedAt ?? v.updatedAt} format="datetime" />,
+    },
+  ];
+
+  return (
+    <>
+      <PageHeader
+        title={t("statement.title", { contract, month })}
+        description={clientName ?? undefined}
+        breadcrumbs={[
+          { label: tn("groupBilling") },
+          { label: t("periods.title"), href: "/billing/periods" },
+          { label: month, href: `/billing/periods/${statement.month}` },
+          { label: contract },
+        ]}
+        status={<StatusBadge domain="statementVersion" status={c.status as "draft"} />}
+      />
+      <div className="flex flex-col gap-section">
+        {statement.needsRegeneration ? (
+          <Alert tone="warning" title={t("statement.needsRegeneration")} />
+        ) : null}
+        {statement.inputsStale ? <Alert tone="warning" title={t("statement.inputsStale")} /> : null}
+        {c.warnings.length > 0 ? (
+          <Alert tone="warning" title={t("statement.warningsTitle")}>
+            <ul className="list-disc ps-5">
+              {c.warnings.map((w) => (
+                <li key={`${w.code}:${w.ref}`}>
+                  {t.has(`warnings.${w.code}`) ? t(`warnings.${w.code}` as never) : w.code}
+                  {w.ref ? <span className="text-text-muted numeric"> · {w.ref}</span> : null}
+                </li>
+              ))}
+            </ul>
+          </Alert>
+        ) : null}
+
+        <Card title={t("statement.summary")}>
+          <DescriptionList
+            columns={3}
+            items={[
+              {
+                label: t("review.client"),
+                value:
+                  clientHref && clientName ? (
+                    <Link href={clientHref} className="text-primary hover:underline">
+                      {clientName}
+                    </Link>
+                  ) : (
+                    (clientName ?? "—")
+                  ),
+              },
+              {
+                label: t("review.contract"),
+                value: contractHref ? (
+                  <Link href={contractHref} className="text-primary hover:underline">
+                    {contract}
+                  </Link>
+                ) : (
+                  contract
+                ),
+              },
+              { label: t("statement.number"), value: statement.number ?? t("statement.noNumber") },
+              { label: t("statement.version"), value: `v${c.versionNo}` },
+              { label: t("statement.net"), value: <MoneyText bani={c.netBani} /> },
+              { label: t("statement.vat"), value: <MoneyText bani={c.vatBani} /> },
+              {
+                label: t("statement.total"),
+                value: <MoneyText bani={c.totalBani} className="font-semibold" />,
+              },
+              {
+                label: t("statement.issueDate"),
+                value: c.issueDate ? <DateText value={c.issueDate} /> : "—",
+              },
+              {
+                label: t("statement.dueDate"),
+                value: c.dueDate ? <DateText value={c.dueDate} /> : "—",
+              },
+            ]}
+          />
+        </Card>
+
+        <DataTable
+          tableId="billing-statement-lines"
+          label={t("statement.lines")}
+          columns={lineColumns}
+          page={{ items: statement.lines, nextCursor: null }}
+          getRowId={(l) => l.id}
+          state={lineState}
+          onStateChange={setLineState}
+          status="ready"
+          empty={{ title: t("statement.noLines") }}
+        />
+
+        <Card title={t("statement.versions")} padding="none">
+          <DataTable
+            tableId="billing-statement-versions"
+            label={t("statement.versions")}
+            columns={versionColumns}
+            page={{ items: statement.versions, nextCursor: null }}
+            getRowId={(v) => v.id}
+            state={versionState}
+            onStateChange={setVersionState}
+            status="ready"
+          />
+        </Card>
+      </div>
+    </>
+  );
+}

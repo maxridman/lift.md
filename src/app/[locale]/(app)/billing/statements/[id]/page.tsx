@@ -1,0 +1,28 @@
+import { getStatement } from "@/modules/billing";
+import { StatementScreen } from "@/modules/billing/ui/statement-screen";
+import { getDb } from "@/platform/db";
+
+import { orNotFound } from "../../../register/_lib";
+import { billingReader, contractLabels } from "../../_lib";
+
+export const dynamic = "force-dynamic";
+
+/** Billing: one statement of works with its lines and versions (billing.read). */
+export default async function StatementPage({
+  params,
+}: {
+  params: Promise<{ locale: string; id: string }>;
+}) {
+  const { locale, id } = await params;
+  const actor = await billingReader(locale);
+  const statement = await orNotFound(getStatement(getDb(), actor, { statementId: id }));
+  const label = (await contractLabels(actor, [statement.contractId]))[statement.contractId];
+  return (
+    <StatementScreen
+      statement={statement}
+      clientName={label?.clientName ?? null}
+      clientHref={label ? `/register/clients/${label.clientId}` : null}
+      contractHref={label ? `/register/contracts/${statement.contractId}` : null}
+    />
+  );
+}

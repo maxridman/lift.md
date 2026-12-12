@@ -12,6 +12,7 @@ export {
   addServiceLogEntry,
   getBillingInputs,
   getElevatorHistory,
+  getMonthOpenItems,
   type HistoryItem,
   SERVICING_MEDIA,
 } from "./service/log";

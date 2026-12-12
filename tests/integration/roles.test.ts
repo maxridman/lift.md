@@ -96,6 +96,10 @@ describeWithDb("database roles", () => {
            AND has_table_privilege('lift_app', quote_ident(table_schema) || '.' || quote_ident(table_name), 'DELETE')
          ORDER BY 1`);
       expect(rows.map((r) => r.t)).toEqual([
+        // Draft lines only, by trigger (migration 0023): regeneration replaces them.
+        "billing.invoice_line",
+        "billing.invoice_statement",
+        "billing.statement_line",
         "identity.role",
         "identity.role_permission",
         "identity.session",

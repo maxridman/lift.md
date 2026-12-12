@@ -21,6 +21,7 @@ import {
   selectHistory,
   selectLinkedElevators,
   selectLogFiles,
+  countMonthOpenItems,
 } from "../db/records";
 import { addServiceLogEntrySchema, billingInputsSchema, elevatorHistorySchema } from "../schemas";
 import { actingUserId, mapConflicts } from "./common";
@@ -162,4 +163,18 @@ export async function getBillingInputs(
   const idlePeriods = await selectBillableIdle(db, data.elevatorIds, start, end);
   const parts = await selectBillableParts(db, data.elevatorIds, start, end);
   return { idlePeriods, parts };
+}
+
+/** Counts for billing's month checklist (no prices, no names): `billing.read`. */
+export async function getMonthOpenItems(
+  db: DbExecutor,
+  ctx: ActorContext,
+  input: { month: string },
+): Promise<{ reportedIdle: number; openEndedIdle: number; requestedParts: number }> {
+  authorize(ctx, "billing.read");
+  const { month } = billingInputsSchema.pick({ month: true }).parse(input);
+  const start = `${month}-01`;
+  const next = new Date(`${start}T00:00:00Z`);
+  next.setUTCMonth(next.getUTCMonth() + 1);
+  return countMonthOpenItems(db, start, next.toISOString().slice(0, 10));
 }

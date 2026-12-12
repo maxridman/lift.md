@@ -228,3 +228,10 @@ export const listQuerySchema = z.object({
     .default(50)
     .transform((n) => Math.min(n, 200)),
 });
+
+/** Billing's read of the register for one month (M2 phase 6). */
+export const billableUnitsSchema = z.object({
+  month: z.string().regex(/^[0-9]{4}-(0[1-9]|1[0-2])$/),
+  /** Only these contracts (a refresh after a change); omitted = all. */
+  contractIds: z.array(z.uuid()).max(5000).optional(),
+});

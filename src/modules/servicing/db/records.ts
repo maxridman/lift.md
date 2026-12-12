@@ -311,3 +311,28 @@ export async function selectLogFiles(db: DbExecutor, entryIds: readonly string[]
     .where(inArray(serviceLogFile.entryId, [...entryIds]))
     .orderBy(serviceLogFile.entryId, serviceLogFile.position);
 }
+
+/**
+ * Open servicing work that blocks closing a month (docs/ARCHITECTURE.md
+ * section 5.6, step 1): reported idle periods overlapping [start, end),
+ * requested billable parts installed in it, and confirmed periods still open.
+ */
+export async function countMonthOpenItems(db: DbExecutor, start: string, end: string) {
+  const result = await db.execute<{ reported: number; open_ended: number; parts: number }>(sql`
+    SELECT
+      (SELECT count(*)::int FROM servicing.idle_period
+        WHERE deleted_at IS NULL AND status = 'reported'
+          AND period && daterange(${start}::date, ${end}::date, '[)')) AS reported,
+      (SELECT count(*)::int FROM servicing.idle_period
+        WHERE deleted_at IS NULL AND status = 'confirmed' AND affects_fee AND upper_inf(period)
+          AND lower(period) < ${end}::date) AS open_ended,
+      (SELECT count(*)::int FROM servicing.spare_part_charge
+        WHERE deleted_at IS NULL AND status = 'requested' AND billable
+          AND installed_on >= ${start}::date AND installed_on < ${end}::date) AS parts`);
+  const row = result.rows[0]!;
+  return {
+    reportedIdle: Number(row.reported),
+    openEndedIdle: Number(row.open_ended),
+    requestedParts: Number(row.parts),
+  };
+}

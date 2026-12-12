@@ -131,3 +131,22 @@ export function endOfDayInChisinau(day: IsoDate): Date {
   if (corrected !== instant) instant = corrected;
   return new Date(instant);
 }
+
+/** "YYYY-MM" as "martie 2026" / "март 2026" / "March 2026", first letter upper case. */
+export function formatMonth(month: string, locale: UiLocale): string {
+  const match = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(month);
+  if (!match) throw new RangeError(`Invalid month: ${month}`);
+  const text = new Intl.DateTimeFormat(intlLocale[locale], {
+    timeZone: "UTC",
+    month: "long",
+    year: "numeric",
+  }).format(new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, 1)));
+  const clean = text.replace(/\s*г\.$/, "");
+  return clean.charAt(0).toLocaleUpperCase(intlLocale[locale]) + clean.slice(1);
+}
+
+/** The month before a "YYYY-MM" month. */
+export function previousMonth(month: string): string {
+  const [y, m] = month.split("-").map(Number) as [number, number];
+  return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`;
+}

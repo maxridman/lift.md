@@ -1,0 +1,365 @@
+"use client";
+
+import { RefreshCw } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
+import { useMemo, useState } from "react";
+
+import { Link } from "@/i18n/navigation";
+import type { ActionResult } from "@/platform/action";
+import { formatMonth, type UiLocale } from "@/platform/dates";
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  DataTable,
+  type DataTableColumn,
+  DateText,
+  FilterBar,
+  KpiCard,
+  MoneyText,
+  PageHeader,
+  StatusBadge,
+  useActionRunner,
+  useTableUrlState,
+} from "@/ui";
+
+import type { getPeriodChecklist } from "../service/checklist";
+import type { StatementReviewRow } from "../service/statements";
+import { REVIEW_FILTERS, type ReviewFilter, reviewTableDef } from "./table-defs";
+
+/** What the page tells the screen about each contract (from the register). */
+export interface ContractLabel {
+  number: string;
+  clientName: string;
+}
+
+export type MonthChecklist = Awaited<ReturnType<typeof getPeriodChecklist>>;
+
+type Action = (values: unknown) => Promise<ActionResult<unknown>>;
+
+const hasWarning = (r: StatementReviewRow, code: string) => r.warnings.some((w) => w.code === code);
+
+/** The review filter, applied on the loaded month (a few hundred rows). */
+export function matchesReview(r: StatementReviewRow, show: ReviewFilter | undefined): boolean {
+  switch (show) {
+    case "warnings":
+      return r.warnings.length > 0;
+    case "no_vat_rule":
+      return hasWarning(r, "NO_VAT_RULE");
+    case "flagged":
+      return r.needsRegeneration || r.inputsStale;
+    case "changed":
+      return r.previousTotalBani === null || r.previousTotalBani !== r.totalBani;
+    default:
+      return true;
+  }
+}
+
+/**
+ * One billing month (M2 phase 7): the blocking checklist, the generate
+ * button and every statement with its change against last month. The
+ * accountant reviews here before approval (phase 8). The button shows only
+ * with billing.statement.generate; the service checks again.
+ */
+export function MonthScreen({
+  checklist,
+  rows,
+  contracts,
+  canGenerate,
+  canSeeServicing = false,
+  generate,
+}: {
+  checklist: MonthChecklist;
+  rows: StatementReviewRow[];
+  contracts: Record<string, ContractLabel>;
+  canGenerate: boolean;
+  /** Links to the servicing queues only with servicing.read (else they 404). */
+  canSeeServicing?: boolean;
+  generate: Action;
+}) {
+  const t = useTranslations("billing");
+  const tn = useTranslations("nav");
+  const locale = useLocale() as UiLocale;
+  const run = useActionRunner();
+  const [busy, setBusy] = useState(false);
+  const [state, setState] = useTableUrlState(reviewTableDef);
+  const month = formatMonth(checklist.month, locale);
+  const s = checklist.statements;
+
+  const show = state.filters.show as ReviewFilter | undefined;
+  const q = state.q.trim().toLocaleLowerCase();
+  const visible = useMemo(
+    () =>
+      rows.filter((r) => {
+        if (!matchesReview(r, show)) return false;
+        if (!q) return true;
+        const c = contracts[r.contractId];
+        return [c?.number, c?.clientName, r.number].some((v) => v?.toLocaleLowerCase().includes(q));
+      }),
+    [rows, show, q, contracts],
+  );
+
+  const onGenerate = async () => {
+    setBusy(true);
+    try {
+      await run(() => generate({ month: checklist.month }), t("month.generated"));
+    } catch {
+      // The runner already showed the problem.
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const columns: DataTableColumn<StatementReviewRow>[] = [
+    {
+      id: "client",
+      header: t("review.client"),
+      card: "title",
+      hideable: false,
+      cell: (r) => (
+        <span className="font-medium">{contracts[r.contractId]?.clientName ?? "—"}</span>
+      ),
+    },
+    {
+      id: "contract",
+      header: t("review.contract"),
+      card: "subtitle",
+      nowrap: true,
+      cell: (r) => <span className="numeric">{contracts[r.contractId]?.number ?? "—"}</span>,
+    },
+    {
+      id: "status",
+      header: t("review.status"),
+      card: "badge",
+      cell: (r) => (
+        <span className="flex flex-wrap items-center gap-1">
+          <StatusBadge domain="statementVersion" status={r.status as "draft"} />
+          {r.needsRegeneration ? <Badge tone="warning">{t("review.regenerate")}</Badge> : null}
+          {r.inputsStale ? <Badge tone="warning">{t("review.stale")}</Badge> : null}
+        </span>
+      ),
+    },
+    {
+      id: "elevators",
+      header: t("review.elevators"),
+      align: "end",
+      cell: (r) => <span className="numeric">{r.elevators}</span>,
+    },
+    {
+      id: "idle",
+      header: t("review.idleDays"),
+      align: "end",
+      cell: (r) => <span className="numeric">{r.idleDays}</span>,
+    },
+    {
+      id: "parts",
+      header: t("review.parts"),
+      align: "end",
+      cell: (r) => <span className="numeric">{r.parts}</span>,
+    },
+    {
+      id: "total",
+      header: t("review.total"),
+      align: "end",
+      cell: (r) => <MoneyText bani={r.totalBani} />,
+    },
+    {
+      id: "change",
+      header: t("review.change"),
+      align: "end",
+      nowrap: true,
+      cell: (r) => <Change now={r.totalBani} before={r.previousTotalBani} />,
+    },
+    {
+      id: "warnings",
+      header: t("review.warnings"),
+      cell: (r) =>
+        r.warnings.length === 0 ? null : (
+          <span className="flex flex-wrap gap-1">
+            {[...new Set(r.warnings.map((w) => w.code))].map((code) => (
+              <Badge key={code} tone={code === "NO_VAT_RULE" ? "danger" : "warning"}>
+                {t.has(`warnings.${code}`) ? t(`warnings.${code}` as never) : code}
+              </Badge>
+            ))}
+          </span>
+        ),
+    },
+  ];
+
+  const closed = checklist.status === "closed";
+  return (
+    <>
+      <PageHeader
+        title={t("month.title", { month })}
+        description={t("month.description")}
+        breadcrumbs={[
+          { label: tn("groupBilling") },
+          { label: t("periods.title"), href: "/billing/periods" },
+          { label: month },
+        ]}
+        status={<StatusBadge domain="period" status={checklist.status} />}
+        meta={
+          checklist.generatedAt ? (
+            <span>
+              {t("month.lastGenerated")}{" "}
+              <DateText value={checklist.generatedAt} format="datetime" />
+            </span>
+          ) : null
+        }
+        actions={
+          canGenerate && !closed ? (
+            <Button variant="primary" iconLeft={<RefreshCw />} loading={busy} onClick={onGenerate}>
+              {s.statements === 0 ? t("month.generate") : t("month.regenerate")}
+            </Button>
+          ) : null
+        }
+      />
+
+      <div className="flex flex-col gap-section">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <KpiCard label={t("month.kpiStatements")} value={String(s.statements)} />
+          <KpiCard label={t("month.kpiDrafts")} value={String(s.drafts)} />
+          <KpiCard label={t("month.kpiApproved")} value={String(s.live)} />
+          <KpiCard label={t("month.kpiTotal")} value={<MoneyText bani={s.draftTotalBani} />} />
+        </div>
+
+        <Card title={t("checklist.title")}>
+          <div className="flex flex-col gap-3">
+            {checklist.ready && s.statements > 0 ? (
+              <Alert tone="success" title={t("checklist.ready")} />
+            ) : null}
+            <ul className="flex flex-col gap-2" aria-label={t("checklist.title")}>
+              <CheckItem
+                ok={checklist.servicing.reportedIdle === 0}
+                text={t("checklist.reportedIdle", { count: checklist.servicing.reportedIdle })}
+                href={canSeeServicing ? "/servicing/idle-periods" : undefined}
+              />
+              <CheckItem
+                ok={checklist.servicing.requestedParts === 0}
+                text={t("checklist.requestedParts", { count: checklist.servicing.requestedParts })}
+                href={canSeeServicing ? "/servicing/parts" : undefined}
+              />
+              <CheckItem
+                ok={checklist.servicing.openEndedIdle === 0}
+                soft
+                text={t("checklist.openEndedIdle", { count: checklist.servicing.openEndedIdle })}
+              />
+              <CheckItem
+                ok={checklist.uncoveredElevators.length === 0}
+                soft
+                text={t("checklist.uncovered", { count: checklist.uncoveredElevators.length })}
+                detail={checklist.uncoveredElevators
+                  .slice(0, 20)
+                  .map((e) => e.code)
+                  .join(", ")}
+              />
+              <CheckItem
+                ok={s.needsRegeneration === 0}
+                text={t("checklist.needsRegeneration", { count: s.needsRegeneration })}
+              />
+              <CheckItem
+                ok={s.noVatRule === 0}
+                text={t("checklist.noVatRule", { count: s.noVatRule })}
+                href="/billing/settings/vat"
+              />
+              <CheckItem
+                ok={s.zeroFee === 0}
+                soft
+                text={t("checklist.zeroFee", { count: s.zeroFee })}
+              />
+              <CheckItem
+                ok={s.inputsStale === 0}
+                soft
+                text={t("checklist.inputsStale", { count: s.inputsStale })}
+              />
+            </ul>
+          </div>
+        </Card>
+
+        <DataTable
+          tableId="billing-review"
+          label={t("review.title", { month })}
+          columns={columns}
+          page={{ items: visible, nextCursor: null }}
+          getRowId={(r) => r.id}
+          state={state}
+          onStateChange={setState}
+          status="ready"
+          rowHref={(r) => `/billing/statements/${r.id}`}
+          linkAs={Link}
+          empty={
+            rows.length === 0
+              ? { title: t("review.empty"), description: t("review.emptyHint") }
+              : { title: t("review.noMatch") }
+          }
+          toolbar={
+            <FilterBar
+              state={state}
+              onStateChange={setState}
+              searchPlaceholder={t("review.search")}
+              filters={[
+                {
+                  id: "show",
+                  label: t("review.show"),
+                  kind: "single",
+                  options: REVIEW_FILTERS.map((f) => ({
+                    value: f,
+                    label: t(`review.filters.${f}`),
+                  })),
+                },
+              ]}
+            />
+          }
+        />
+      </div>
+    </>
+  );
+}
+
+function Change({ now, before }: { now: bigint; before: bigint | null }) {
+  const t = useTranslations("billing");
+  if (before === null) return <Badge tone="info">{t("review.new")}</Badge>;
+  const diff = now - before;
+  if (diff === 0n) return <span className="text-text-subtle">—</span>;
+  return (
+    <span className={diff > 0n ? "text-text" : "text-warning"}>
+      {diff > 0n ? "+" : "−"}
+      <MoneyText bani={diff > 0n ? diff : -diff} />
+    </span>
+  );
+}
+
+function CheckItem({
+  ok,
+  soft = false,
+  text,
+  detail,
+  href,
+}: {
+  ok: boolean;
+  /** Worth a look but does not block approval. */
+  soft?: boolean;
+  text: string;
+  detail?: string;
+  href?: string;
+}) {
+  const t = useTranslations("billing");
+  const tone = ok ? "success" : soft ? "warning" : "danger";
+  const label = ok ? t("checklist.ok") : soft ? t("checklist.check") : t("checklist.blocks");
+  return (
+    <li className="flex flex-wrap items-center gap-2">
+      <Badge tone={tone}>{label}</Badge>
+      {href && !ok ? (
+        <Link href={href} className="text-primary underline-offset-2 hover:underline">
+          {text}
+        </Link>
+      ) : (
+        <span className={ok ? "text-text-muted" : "text-text"}>{text}</span>
+      )}
+      {detail && !ok ? (
+        <span className="text-secondary text-text-muted numeric">{detail}</span>
+      ) : null}
+    </li>
+  );
+}

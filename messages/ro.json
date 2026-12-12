@@ -287,7 +287,10 @@
     "import": "Import",
     "groupServicing": "Deservire",
     "idlePeriods": "Opriri De Confirmat",
-    "parts": "Piese De Aprobat"
+    "parts": "Piese De Aprobat",
+    "groupBilling": "Facturare",
+    "billingPeriods": "Luni De Facturare",
+    "vatRules": "Reguli TVA"
   },
   "problems": {
     "forbidden": "Nu aveți drept pentru această acțiune.",
@@ -1036,6 +1039,143 @@
       "notBillable": "Nu se facturează",
       "noPrice": "Fără preț încă",
       "truncated": "Se afișează cele mai vechi {n}. Rezolvați-le pentru a le vedea pe celelalte."
+    }
+  },
+  "billing": {
+    "periods": {
+      "title": "Luni De Facturare",
+      "description": "Actele de lucrări ale fiecărei luni, de la generare la închidere.",
+      "month": "Luna",
+      "status": "Stare",
+      "statements": "Acte",
+      "drafts": "Ciorne",
+      "approved": "Aprobate",
+      "flagged": "Semnalate",
+      "total": "Total",
+      "generatedAt": "Generată",
+      "open": "Deschide {month}",
+      "empty": "Încă nu există luni de facturare",
+      "emptyHint": "Deschide luna care tocmai s-a încheiat și generează actele ei."
+    },
+    "month": {
+      "title": "Facturare {month}",
+      "description": "Verifică punctele deschise, generează actele și revizuiește-le înainte de aprobare.",
+      "generate": "Generează actele",
+      "regenerate": "Generează din nou",
+      "generated": "Actele au fost generate",
+      "lastGenerated": "Generată ultima dată",
+      "kpiStatements": "Acte",
+      "kpiDrafts": "Ciorne",
+      "kpiApproved": "Aprobate",
+      "kpiTotal": "Totalul lunii"
+    },
+    "checklist": {
+      "title": "Înainte de aprobare",
+      "ready": "Nimic nu blochează aprobarea acestei luni.",
+      "ok": "OK",
+      "check": "Verifică",
+      "blocks": "Blochează",
+      "reportedIdle": "{count, plural, =0 {Nicio oprire de confirmat} one {# oprire de confirmat} few {# opriri de confirmat} other {# de opriri de confirmat}}",
+      "requestedParts": "{count, plural, =0 {Nicio piesă de aprobat} one {# piesă de aprobat} few {# piese de aprobat} other {# de piese de aprobat}}",
+      "openEndedIdle": "{count, plural, =0 {Nicio oprire fără dată de sfârșit} one {# oprire fără dată de sfârșit} few {# opriri fără dată de sfârșit} other {# de opriri fără dată de sfârșit}}",
+      "uncovered": "{count, plural, =0 {Fiecare ascensor activ are contract} one {# ascensor activ fără contract în această lună} few {# ascensoare active fără contract în această lună} other {# de ascensoare active fără contract în această lună}}",
+      "needsRegeneration": "{count, plural, =0 {Nicio ciornă de generat din nou} one {# ciornă de generat din nou} few {# ciorne de generat din nou} other {# de ciorne de generat din nou}}",
+      "noVatRule": "{count, plural, =0 {Fiecare rând are regulă TVA} one {# act cu un rând fără regulă TVA} few {# acte cu rânduri fără regulă TVA} other {# de acte cu rânduri fără regulă TVA}}",
+      "zeroFee": "{count, plural, =0 {Niciun ascensor fără tarif} one {# act cu un ascensor fără tarif} few {# acte cu ascensoare fără tarif} other {# de acte cu ascensoare fără tarif}}",
+      "inputsStale": "{count, plural, =0 {Niciun act aprobat nu s-a schimbat după aprobare} one {# act aprobat cu date schimbate} few {# acte aprobate cu date schimbate} other {# de acte aprobate cu date schimbate}}"
+    },
+    "review": {
+      "title": "Actele pentru {month}",
+      "client": "Client",
+      "contract": "Contract",
+      "status": "Stare",
+      "elevators": "Ascensoare",
+      "idleDays": "Zile de oprire",
+      "parts": "Piese",
+      "total": "Total",
+      "change": "Față de luna trecută",
+      "warnings": "Avertismente",
+      "regenerate": "De Generat Din Nou",
+      "stale": "Date Schimbate",
+      "new": "Nou",
+      "search": "Caută client sau contract",
+      "show": "Arată",
+      "filters": {
+        "warnings": "Cu Avertismente",
+        "no_vat_rule": "Fără Regulă TVA",
+        "flagged": "Semnalate",
+        "changed": "Schimbate Față De Luna Trecută"
+      },
+      "empty": "Încă nu există acte",
+      "emptyHint": "Generează actele lunii ca să le revizuiești aici.",
+      "noMatch": "Niciun act nu corespunde"
+    },
+    "statement": {
+      "title": "Act {contract}, {month}",
+      "summary": "Rezumat",
+      "number": "Număr",
+      "noNumber": "Se atribuie la aprobare",
+      "version": "Versiune",
+      "net": "Fără TVA",
+      "vat": "TVA",
+      "total": "Total",
+      "issueDate": "Data emiterii",
+      "dueDate": "Scadența",
+      "lines": "Rânduri",
+      "noLines": "Acest act nu are rânduri",
+      "description": "Descriere",
+      "days": "Zile",
+      "daysOf": "{days} din {total}",
+      "idle": "{days} oprit",
+      "quantity": "Cantitate",
+      "unitPrice": "Preț unitar",
+      "versions": "Versiuni",
+      "correctionReason": "Motivul corecției",
+      "updatedAt": "Actualizat",
+      "needsRegeneration": "Datele s-au schimbat sau nu au putut fi calculate. Generează luna din nou.",
+      "inputsStale": "Datele s-au schimbat după aprobare. Va fi nevoie de o corecție.",
+      "warningsTitle": "Verifică înainte de aprobare"
+    },
+    "vat": {
+      "title": "Reguli TVA",
+      "description": "Regimul și cota TVA pe tip de clădire și tip de rând, de la o dată.",
+      "new": "Regulă TVA nouă",
+      "newIntro": "Regula curentă pentru același tip de clădire și tip de rând se încheie cu o zi înainte de începutul celei noi.",
+      "buildingType": "Tip de clădire",
+      "lineKind": "Tip de rând",
+      "treatment": "Regim",
+      "rate": "Cota",
+      "rateBp": "Cota în puncte de bază",
+      "rateBpHint": "2000 = 20 %. 0 pentru scutit sau cota zero.",
+      "efacturaCode": "Cod TVA e-Factura",
+      "efacturaHint": "Opțional, așa cum îl cere e-Factura.",
+      "legalBasis": "Temei legal",
+      "from": "De la",
+      "until": "Până la",
+      "current": "Curentă",
+      "empty": "Încă nu există reguli TVA",
+      "created": "Regula TVA a fost salvată"
+    },
+    "warnings": {
+      "NO_VAT_RULE": "Fără Regulă TVA",
+      "ZERO_FEE": "Fără Tarif",
+      "FULLY_IDLE": "Oprit Toată Luna",
+      "IDLE_OUTSIDE_COVERAGE": "Oprire În Afara Contractului"
+    },
+    "buildingTypes": {
+      "commercial": "Comercială",
+      "residential": "Locativă"
+    },
+    "lineKinds": {
+      "manual": "Manual",
+      "service_fee": "Tarif De Deservire",
+      "spare_part": "Piesă De Schimb"
+    },
+    "treatments": {
+      "exempt": "Scutit",
+      "reduced": "Redusă",
+      "standard": "Standard",
+      "zero": "Cota Zero"
     }
   }
 }

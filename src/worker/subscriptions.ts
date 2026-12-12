@@ -1,3 +1,8 @@
+import {
+  GENERATE_SUBSCRIBER,
+  PERIOD_GENERATION_REQUESTED,
+  REFRESH_SUBSCRIBER,
+} from "@/modules/billing";
 import { FILE_UPLOADED, VERIFY_SUBSCRIBER } from "@/modules/documents";
 import { DELIVER_SUBSCRIBER, DELIVERY_REQUESTED } from "@/modules/notifications";
 import {
@@ -6,6 +11,8 @@ import {
   IMPORT_REQUESTED,
   VALIDATE_SUBSCRIBER,
 } from "@/modules/register";
+
+import { REFRESH_EVENTS } from "./handlers/billing";
 
 /**
  * Static event registry: event type to subscriber queues
@@ -16,6 +23,8 @@ export const SUBSCRIPTIONS: Readonly<Record<string, readonly string[]>> = {
   [IMPORT_REQUESTED]: [VALIDATE_SUBSCRIBER],
   [IMPORT_COMMIT_REQUESTED]: [COMMIT_SUBSCRIBER],
   [FILE_UPLOADED]: [VERIFY_SUBSCRIBER],
+  [PERIOD_GENERATION_REQUESTED]: [GENERATE_SUBSCRIBER],
+  ...Object.fromEntries(REFRESH_EVENTS.map((type) => [type, [REFRESH_SUBSCRIBER]])),
 };
 
 export function subscribersOf(eventType: string): readonly string[] {

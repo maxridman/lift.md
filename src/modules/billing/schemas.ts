@@ -23,3 +23,8 @@ export const createVatRuleSchema = z
       issue.addIssue({ code: "custom", path: ["rateBp"], message: "errors.vatRate" });
     }
   });
+
+/** A billing month as YYYY-MM (Europe/Chisinau calendar). */
+export const billingMonthSchema = z.string().regex(/^[0-9]{4}-(0[1-9]|1[0-2])$/);
+
+export const generatePeriodSchema = z.object({ month: billingMonthSchema });

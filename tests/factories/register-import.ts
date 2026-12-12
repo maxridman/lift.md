@@ -25,7 +25,10 @@ let seq = 0;
 /** A check-digit-valid 13-digit IDNO. */
 export function testIdno(): string {
   seq += 1;
-  const base = String(200_000_000_000 + seq * 7919 + Math.floor(Math.random() * 1000)).slice(-12);
+  // Wide randomness: e2e databases keep clients from earlier runs.
+  const base = String(
+    200_000_000_000 + ((seq * 7919 + Math.floor(Math.random() * 1e11)) % 100_000_000_000),
+  ).slice(-12);
   const weights = [7, 3, 1];
   let sum = 0;
   for (let i = 0; i < 12; i += 1) sum += Number(base[i]) * weights[i % 3]!;

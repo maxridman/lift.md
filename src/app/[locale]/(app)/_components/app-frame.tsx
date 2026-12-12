@@ -3,10 +3,12 @@
 import {
   ArrowUpDown,
   Building2,
+  CalendarRange,
   FileUp,
   LayoutDashboard,
   Package,
   PauseCircle,
+  Percent,
   ShieldCheck,
   Users,
 } from "lucide-react";
@@ -86,6 +88,26 @@ export function AppFrame({
             href: "/servicing/parts",
             icon: Package,
             permission: "servicing.read",
+          },
+        ],
+      },
+      {
+        id: "billing",
+        label: t("groupBilling"),
+        items: [
+          {
+            id: "billing-periods",
+            label: t("billingPeriods"),
+            href: "/billing/periods",
+            icon: CalendarRange,
+            permission: "billing.read",
+          },
+          {
+            id: "vat-rules",
+            label: t("vatRules"),
+            href: "/billing/settings/vat",
+            icon: Percent,
+            permission: "billing.read",
           },
         ],
       },

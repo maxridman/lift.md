@@ -1,12 +1,21 @@
 import { sql } from "drizzle-orm";
 import {
+  bigint,
+  boolean,
+  char,
   check,
   date,
+  index,
   integer,
+  jsonb,
+  numeric,
   pgSchema,
   primaryKey,
+  smallint,
   text,
   timestamp,
+  unique,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -87,5 +96,302 @@ export const docSequence = billingSchema.table(
   (t) => [
     primaryKey({ columns: [t.name, t.year] }),
     check("doc_sequence_next_ck", sql`${t.nextValue} >= 1`),
+  ],
+);
+
+const audited = {
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  createdBy: uuid("created_by").notNull(),
+  updatedBy: uuid("updated_by").notNull(),
+};
+const bani = (name: string) => bigint(name, { mode: "bigint" });
+
+/** Version states (ARCHITECTURE 5.6); `exported` = sent to e-Factura by hand. */
+export const VERSION_STATUSES = [
+  "draft",
+  "approved",
+  "uploaded",
+  "exported",
+  "signed",
+  "delivered",
+  "rejected",
+  "superseded",
+  "cancelled",
+] as const;
+const LIVE = `('approved','uploaded','exported','signed','delivered')`;
+const statusList = VERSION_STATUSES.map((s) => `'${s}'`).join(",");
+
+/**
+ * The receivable: one statement per contract and month (ADR-049). Its
+ * versions hold the money; the statement keeps the live version's totals
+ * and dates for the receivables screens. FKs to the register and the
+ * deferred live-version FK are in the hand-written part of 0023.
+ */
+export const statement = billingSchema.table(
+  "statement",
+  {
+    id: uuid().primaryKey(),
+    contractId: uuid("contract_id").notNull(),
+    clientId: uuid("client_id").notNull(),
+    periodMonth: date("period_month", { mode: "string" })
+      .notNull()
+      .references(() => billingPeriod.month),
+    number: text().unique(),
+    issueDate: date("issue_date", { mode: "string" }),
+    dueDate: date("due_date", { mode: "string" }),
+    liveVersionId: uuid("live_version_id"),
+    totalBani: bani("total_bani")
+      .notNull()
+      .default(sql`0`),
+    paidBani: bani("paid_bani")
+      .notNull()
+      .default(sql`0`),
+    /** Inputs changed after approval: accounting decides on a correction. */
+    inputsStale: boolean("inputs_stale").notNull().default(false),
+    /** Inputs changed while a draft: the next generation recomputes it. */
+    needsRegeneration: boolean("needs_regeneration").notNull().default(false),
+    ...audited,
+  },
+  (t) => [
+    unique("statement_contract_month_uq").on(t.contractId, t.periodMonth),
+    unique("statement_id_client_uq").on(t.id, t.clientId),
+    check("statement_number_ck", sql`${t.number} ~ '^SW-[0-9]{4}-[0-9]{5,}$'`),
+    check(
+      "statement_dates_ck",
+      sql`(${t.number} IS NULL) = (${t.issueDate} IS NULL) AND (${t.issueDate} IS NULL) = (${t.dueDate} IS NULL)`,
+    ),
+    check("statement_due_ck", sql`${t.dueDate} IS NULL OR ${t.dueDate} >= ${t.issueDate}`),
+    check("statement_money_ck", sql`${t.totalBani} >= 0 AND ${t.paidBani} >= 0`),
+    index("statement_period_idx").on(t.periodMonth),
+    index("statement_client_idx").on(t.clientId, t.periodMonth.desc()),
+    index("statement_live_version_idx")
+      .on(t.liveVersionId)
+      .where(sql`${t.liveVersionId} IS NOT NULL`),
+  ],
+);
+
+export const statementVersion = billingSchema.table(
+  "statement_version",
+  {
+    id: uuid().primaryKey(),
+    statementId: uuid("statement_id")
+      .notNull()
+      .references(() => statement.id),
+    versionNo: integer("version_no").notNull(),
+    status: text().notNull().default("draft"),
+    correctsVersionId: uuid("corrects_version_id"),
+    correctionReason: text("correction_reason"),
+    netBani: bani("net_bani").notNull(),
+    vatBani: bani("vat_bani").notNull(),
+    totalBani: bani("total_bani").notNull(),
+    inputsHash: char("inputs_hash", { length: 64 }).notNull(),
+    engineVersion: text("engine_version").notNull(),
+    /** The engine's warnings; NO_VAT_RULE blocks approval. */
+    warnings: jsonb().notNull().default([]),
+    issueDate: date("issue_date", { mode: "string" }),
+    dueDate: date("due_date", { mode: "string" }),
+    /** The engine input as computed (amounts as strings): reproduces the lines. */
+    snapshot: jsonb().notNull(),
+    pdfFileId: uuid("pdf_file_id"),
+    approvedBy: uuid("approved_by"),
+    approvedAt: timestamp("approved_at", { withTimezone: true }),
+    ...audited,
+  },
+  (t) => [
+    unique("statement_version_no_uq").on(t.statementId, t.versionNo),
+    unique("statement_version_id_statement_uq").on(t.id, t.statementId),
+    check("statement_version_no_ck", sql`${t.versionNo} >= 1`),
+    check("statement_version_status_ck", sql.raw(`status IN (${statusList})`)),
+    check(
+      "statement_version_money_ck",
+      sql`${t.netBani} >= 0 AND ${t.vatBani} >= 0 AND ${t.totalBani} = ${t.netBani} + ${t.vatBani}`,
+    ),
+    check(
+      "statement_version_dates_ck",
+      sql`${t.status} IN ('draft','cancelled') OR (${t.issueDate} IS NOT NULL AND ${t.dueDate} >= ${t.issueDate})`,
+    ),
+    check(
+      "statement_version_correction_ck",
+      sql`${t.correctsVersionId} IS NULL OR ${t.correctionReason} IS NOT NULL`,
+    ),
+    check(
+      "statement_version_approved_ck",
+      sql`${t.status} IN ('draft','cancelled') OR (${t.approvedBy} IS NOT NULL AND ${t.approvedAt} IS NOT NULL)`,
+    ),
+    check("statement_version_not_self_ck", sql`${t.correctsVersionId} <> ${t.id}`),
+    index("statement_version_corrects_idx")
+      .on(t.correctsVersionId)
+      .where(sql`${t.correctsVersionId} IS NOT NULL`),
+    index("statement_version_pdf_idx")
+      .on(t.pdfFileId)
+      .where(sql`${t.pdfFileId} IS NOT NULL`),
+    uniqueIndex("one_draft_per_statement")
+      .on(t.statementId)
+      .where(sql`${t.status} = 'draft'`),
+    uniqueIndex("one_live_per_statement")
+      .on(t.statementId)
+      .where(sql.raw(`status IN ${LIVE}`)),
+  ],
+);
+
+export const statementLine = billingSchema.table(
+  "statement_line",
+  {
+    id: uuid().primaryKey(),
+    statementVersionId: uuid("statement_version_id")
+      .notNull()
+      .references(() => statementVersion.id),
+    lineNo: smallint("line_no").notNull(),
+    kind: text().notNull(),
+    elevatorId: uuid("elevator_id"),
+    buildingId: uuid("building_id"),
+    sourceType: text("source_type"),
+    sourceId: uuid("source_id"),
+    description: text().notNull(),
+    quantity: numeric({ precision: 12, scale: 3 }).notNull(),
+    unit: text().notNull(),
+    unitPriceBani: bani("unit_price_bani").notNull(),
+    netBani: bani("net_bani").notNull(),
+    /** Null only on a draft whose rule is missing (NO_VAT_RULE blocks approval). */
+    vatRuleId: uuid("vat_rule_id").references(() => vatRule.id),
+    vatTreatment: text("vat_treatment"),
+    vatRateBp: integer("vat_rate_bp").notNull(),
+    vatBani: bani("vat_bani").notNull(),
+    totalBani: bani("total_bani").notNull(),
+    calculation: jsonb().notNull(),
+  },
+  (t) => [
+    unique("statement_line_no_uq").on(t.statementVersionId, t.lineNo),
+    check("statement_line_kind_ck", sql`${t.kind} IN ('service_fee','spare_part','manual')`),
+    check(
+      "statement_line_source_ck",
+      sql`(${t.sourceType} IN ('contract_unit','spare_part_charge') AND ${t.sourceId} IS NOT NULL)
+        OR (${t.sourceType} IS NULL AND ${t.sourceId} IS NULL)`,
+    ),
+    check(
+      "statement_line_part_ck",
+      sql`${t.kind} <> 'spare_part' OR ${t.sourceType} = 'spare_part_charge'`,
+    ),
+    check(
+      "statement_line_fee_ck",
+      sql`${t.kind} <> 'service_fee' OR (${t.elevatorId} IS NOT NULL AND ${t.sourceType} = 'contract_unit')`,
+    ),
+    check(
+      "statement_line_amounts_ck",
+      sql`${t.lineNo} >= 1 AND ${t.quantity} > 0 AND ${t.unitPriceBani} >= 0 AND ${t.netBani} >= 0
+        AND ${t.vatBani} >= 0 AND ${t.totalBani} = ${t.netBani} + ${t.vatBani}`,
+    ),
+    check(
+      "statement_line_vat_ck",
+      sql`(${t.vatRuleId} IS NULL) = (${t.vatTreatment} IS NULL)
+        AND (${t.vatTreatment} IS NULL OR ${t.vatTreatment} IN ('standard','reduced','zero','exempt'))
+        AND ${t.vatRateBp} BETWEEN 0 AND 10000`,
+    ),
+    index("statement_line_source_idx").on(t.sourceType, t.sourceId),
+    index("statement_line_elevator_idx")
+      .on(t.elevatorId)
+      .where(sql`${t.elevatorId} IS NOT NULL`),
+    index("statement_line_vat_rule_idx").on(t.vatRuleId),
+    index("statement_line_building_idx")
+      .on(t.buildingId)
+      .where(sql`${t.buildingId} IS NOT NULL`),
+  ],
+);
+
+/**
+ * One e-Factura invoice per client and month (ADR-049), versioned like
+ * statements: it covers live statement versions (invoice_statement) and
+ * holds its grouped lines. Built at approval (M2 phase 8).
+ */
+export const invoice = billingSchema.table(
+  "invoice",
+  {
+    id: uuid().primaryKey(),
+    clientId: uuid("client_id").notNull(),
+    periodMonth: date("period_month", { mode: "string" })
+      .notNull()
+      .references(() => billingPeriod.month),
+    versionNo: integer("version_no").notNull(),
+    status: text().notNull().default("draft"),
+    supersedesId: uuid("supersedes_id"),
+    supplierReference: text("supplier_reference"),
+    netBani: bani("net_bani").notNull(),
+    vatBani: bani("vat_bani").notNull(),
+    totalBani: bani("total_bani").notNull(),
+    ...audited,
+  },
+  (t) => [
+    unique("invoice_client_month_version_uq").on(t.clientId, t.periodMonth, t.versionNo),
+    check("invoice_version_no_ck", sql`${t.versionNo} >= 1`),
+    check("invoice_status_ck", sql.raw(`status IN (${statusList})`)),
+    check(
+      "invoice_money_ck",
+      sql`${t.netBani} >= 0 AND ${t.vatBani} >= 0 AND ${t.totalBani} = ${t.netBani} + ${t.vatBani}`,
+    ),
+    uniqueIndex("one_draft_invoice_per_client_month")
+      .on(t.clientId, t.periodMonth)
+      .where(sql`${t.status} = 'draft'`),
+    index("invoice_supersedes_idx")
+      .on(t.supersedesId)
+      .where(sql`${t.supersedesId} IS NOT NULL`),
+    uniqueIndex("one_live_invoice_per_client_month")
+      .on(t.clientId, t.periodMonth)
+      .where(sql.raw(`status IN ${LIVE}`)),
+    index("invoice_period_idx").on(t.periodMonth),
+  ],
+);
+
+export const invoiceStatement = billingSchema.table(
+  "invoice_statement",
+  {
+    invoiceId: uuid("invoice_id")
+      .notNull()
+      .references(() => invoice.id),
+    statementVersionId: uuid("statement_version_id")
+      .notNull()
+      .references(() => statementVersion.id),
+  },
+  (t) => [
+    primaryKey({ columns: [t.invoiceId, t.statementVersionId] }),
+    index("invoice_statement_version_idx").on(t.statementVersionId),
+  ],
+);
+
+export const invoiceLine = billingSchema.table(
+  "invoice_line",
+  {
+    id: uuid().primaryKey(),
+    invoiceId: uuid("invoice_id")
+      .notNull()
+      .references(() => invoice.id),
+    lineNo: smallint("line_no").notNull(),
+    kind: text().notNull(),
+    description: text().notNull(),
+    quantity: numeric({ precision: 12, scale: 3 }).notNull(),
+    unit: text().notNull(),
+    unitPriceBani: bani("unit_price_bani").notNull(),
+    netBani: bani("net_bani").notNull(),
+    vatRuleId: uuid("vat_rule_id")
+      .notNull()
+      .references(() => vatRule.id),
+    vatTreatment: text("vat_treatment").notNull(),
+    vatRateBp: integer("vat_rate_bp").notNull(),
+    vatBani: bani("vat_bani").notNull(),
+    totalBani: bani("total_bani").notNull(),
+  },
+  (t) => [
+    unique("invoice_line_no_uq").on(t.invoiceId, t.lineNo),
+    check("invoice_line_kind_ck", sql`${t.kind} IN ('service_fee','spare_part','manual')`),
+    check(
+      "invoice_line_vat_ck",
+      sql`${t.vatTreatment} IN ('standard','reduced','zero','exempt') AND ${t.vatRateBp} BETWEEN 0 AND 10000`,
+    ),
+    check(
+      "invoice_line_amounts_ck",
+      sql`${t.lineNo} >= 1 AND ${t.quantity} > 0 AND ${t.netBani} > 0 AND ${t.vatBani} >= 0
+        AND ${t.totalBani} = ${t.netBani} + ${t.vatBani}`,
+    ),
+    index("invoice_line_vat_rule_idx").on(t.vatRuleId),
   ],
 );
