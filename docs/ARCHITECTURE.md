@@ -152,7 +152,7 @@ flowchart TB
 
   subgraph VPS["Production VPS (Docker Compose)"]
     CADDY -->|ops.lift.md| APP[app: Next.js 16<br/>RSC pages, server actions,<br/>route handlers /api/v1, Better Auth]
-    CADDY -->|files.ops.lift.md<br/>presigned GET and PUT only| MINIO[(object-storage: S3)]
+    CADDY -->|files host, chosen in Phase 5<br/>presigned GET and PUT only| MINIO[(object-storage: S3)]
     APP --> PG[(postgres 17<br/>module schemas, pgboss,<br/>outbox, audit)]
     WORKER[worker: same image,<br/>pg-boss consumers, outbox relay,<br/>cron schedules] --> PG
     APP --> MINIO

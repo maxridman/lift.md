@@ -1,0 +1,260 @@
+import { act, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+
+import { renderWithIntl } from "../../../tests/utils/render";
+import { FileList, MediaGallery } from "./file-list";
+import { FileUploader } from "./file-uploader";
+import { formatBytes } from "./format-bytes";
+import { runUpload, UploadError, type UploadTransport } from "./upload-client";
+
+/** A transport whose steps the test controls. */
+function fakeTransport(overrides: Partial<UploadTransport> = {}) {
+  let n = 0;
+  const transport: UploadTransport & { puts: string[] } = {
+    puts: [],
+    sha256: vi.fn(async () => "a".repeat(64)),
+    begin: vi.fn(async () => {
+      n += 1;
+      return {
+        fileId: `file-${n}`,
+        uploadUrl: `https://s3.test/u${n}`,
+        headers: { "Content-Type": "image/png" },
+      };
+    }),
+    async put(url, _file, _headers, onProgress) {
+      transport.puts.push(url);
+      onProgress(0.5);
+      onProgress(1);
+    },
+    complete: vi.fn(async () => ({ status: "pending" as const })),
+    status: vi.fn(async () => ({ status: "verified" as const })),
+    wait: vi.fn(async () => undefined),
+    ...overrides,
+  };
+  return transport;
+}
+
+const photo = (name = "cabina.png", size = 2048) =>
+  new File([new Uint8Array(size)], name, { type: "image/png" });
+
+describe("runUpload", () => {
+  const events = { onBegun: vi.fn(), onProgress: vi.fn(), onChecking: vi.fn() };
+
+  it("hashes, begins, PUTs with the signed headers, completes and polls to verified", async () => {
+    const transport = fakeTransport();
+    const result = await runUpload(
+      transport,
+      photo(),
+      "servicing.media",
+      events,
+      new AbortController().signal,
+    );
+    expect(result).toEqual({ fileId: "file-1", status: "verified" });
+    expect(transport.begin).toHaveBeenCalledWith(
+      {
+        purpose: "servicing.media",
+        originalName: "cabina.png",
+        sizeBytes: 2048,
+        sha256: "a".repeat(64),
+      },
+      expect.any(AbortSignal),
+    );
+    expect(transport.puts).toEqual(["https://s3.test/u1"]);
+    expect(events.onChecking).toHaveBeenCalled();
+  });
+
+  it("reports a rejected check and keeps a slow one as pending", async () => {
+    await expect(
+      runUpload(
+        fakeTransport({ status: vi.fn(async () => ({ status: "rejected" as const })) }),
+        photo(),
+        "servicing.media",
+        events,
+        new AbortController().signal,
+      ),
+    ).rejects.toMatchObject({ problem: { code: "upload_rejected" } });
+    const slow = fakeTransport({ status: vi.fn(async () => ({ status: "pending" as const })) });
+    expect(
+      await runUpload(slow, photo(), "servicing.media", events, new AbortController().signal),
+    ).toEqual({
+      fileId: "file-1",
+      status: "pending",
+    });
+    expect(slow.status).toHaveBeenCalledTimes(60);
+  });
+});
+
+describe("FileUploader", () => {
+  it("uploads picked files and gives the form their ids", async () => {
+    const onChange = vi.fn();
+    renderWithIntl(
+      <FileUploader
+        purpose="servicing.media"
+        accept="image/*"
+        label="Photos"
+        onChange={onChange}
+        transport={fakeTransport()}
+        camera
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Camera" })).toBeInTheDocument();
+    await userEvent.upload(screen.getByTestId("file-uploader-input"), [
+      photo("a.png"),
+      photo("b.png", 3 * 1024 * 1024),
+    ]);
+    await waitFor(() =>
+      expect(onChange).toHaveBeenLastCalledWith({ fileIds: ["file-1", "file-2"], busy: false }),
+    );
+    expect(screen.getByText("3.0 MB · Ready")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Remove a.png" }));
+    await waitFor(() =>
+      expect(onChange).toHaveBeenLastCalledWith({ fileIds: ["file-2"], busy: false }),
+    );
+  });
+
+  it("shows why a file failed, and retries it", async () => {
+    const onChange = vi.fn();
+    let fail = true;
+    const transport = fakeTransport({
+      begin: vi.fn(async () => {
+        if (fail) throw new UploadError({ status: 413, code: "upload_too_large" });
+        return { fileId: "file-9", uploadUrl: "https://s3.test/u9", headers: {} };
+      }),
+    });
+    renderWithIntl(
+      <FileUploader
+        purpose="servicing.media"
+        accept="video/*"
+        label="Video"
+        onChange={onChange}
+        transport={transport}
+      />,
+    );
+    await userEvent.upload(
+      screen.getByTestId("file-uploader-input"),
+      new File([new Uint8Array(10)], "big.mp4", { type: "video/mp4" }),
+    );
+    expect(
+      await screen.findByText(/photos and PDF up to 20 MB, videos up to 200 MB/),
+    ).toBeInTheDocument();
+    expect(onChange).toHaveBeenLastCalledWith({ fileIds: [], busy: false });
+    fail = false;
+    await userEvent.click(screen.getByRole("button", { name: "Try big.mp4 again" }));
+    await waitFor(() =>
+      expect(onChange).toHaveBeenLastCalledWith({ fileIds: ["file-9"], busy: false }),
+    );
+  });
+
+  it("is busy while a file uploads, with a progress bar", async () => {
+    const onChange = vi.fn();
+    let release!: () => void;
+    const transport = fakeTransport({
+      put: (_url, _file, _headers, onProgress) =>
+        new Promise<void>((resolve) => {
+          onProgress(0.4);
+          release = resolve;
+        }),
+    });
+    renderWithIntl(
+      <FileUploader
+        purpose="servicing.media"
+        accept="image/*"
+        label="Photos"
+        onChange={onChange}
+        transport={transport}
+      />,
+    );
+    await userEvent.upload(screen.getByTestId("file-uploader-input"), photo());
+    const bar = await screen.findByRole("progressbar", { name: "Uploading cabina.png" });
+    await waitFor(() => expect(bar).toHaveAttribute("aria-valuenow", "40"));
+    expect(onChange).toHaveBeenLastCalledWith({ fileIds: [], busy: true });
+    await act(async () => release());
+    await waitFor(() =>
+      expect(onChange).toHaveBeenLastCalledWith({ fileIds: ["file-1"], busy: false }),
+    );
+  });
+
+  it("stops a removed upload before it reaches the storage", async () => {
+    let releaseHash!: () => void;
+    const transport = fakeTransport({
+      sha256: () => new Promise<string>((resolve) => (releaseHash = () => resolve("a".repeat(64)))),
+    });
+    const onChange = vi.fn();
+    renderWithIntl(
+      <FileUploader
+        purpose="servicing.media"
+        accept="image/*"
+        label="Photos"
+        onChange={onChange}
+        transport={transport}
+      />,
+    );
+    await userEvent.upload(screen.getByTestId("file-uploader-input"), photo());
+    await userEvent.click(await screen.findByRole("button", { name: "Remove cabina.png" }));
+    await act(async () => releaseHash());
+    expect(transport.begin).not.toHaveBeenCalled();
+    expect(transport.puts).toEqual([]);
+  });
+
+  it("stops at maxFiles", async () => {
+    renderWithIntl(
+      <FileUploader
+        purpose="servicing.media"
+        accept="image/*"
+        label="Photos"
+        onChange={vi.fn()}
+        transport={fakeTransport()}
+        maxFiles={1}
+      />,
+    );
+    await userEvent.upload(screen.getByTestId("file-uploader-input"), [
+      photo("a.png"),
+      photo("b.png"),
+    ]);
+    expect(await screen.findByText("a.png")).toBeInTheDocument();
+    expect(screen.queryByText("b.png")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add files" })).toBeDisabled();
+  });
+});
+
+describe("FileList and MediaGallery", () => {
+  const files = [
+    { id: "f1", name: "cabina.jpg", mimeType: "image/jpeg", sizeBytes: 900_000 },
+    { id: "f2", name: "usa.mp4", mimeType: "video/mp4" },
+    { id: "f3", name: "act.pdf", mimeType: "application/pdf", sizeBytes: 2048 },
+  ];
+
+  it("links every file through the permission-checked download route", () => {
+    renderWithIntl(<FileList files={files} />);
+    expect(screen.getByRole("link", { name: /cabina\.jpg/ })).toHaveAttribute(
+      "href",
+      "/api/v1/files/f1",
+    );
+    expect(screen.getByText("879 KB")).toBeInTheDocument();
+  });
+
+  it("shows photos as images, videos as players and PDFs as named tiles", () => {
+    const { container } = renderWithIntl(<MediaGallery files={files} />);
+    expect(screen.getByRole("img", { name: "cabina.jpg" })).toHaveAttribute(
+      "src",
+      "/api/v1/files/f1",
+    );
+    expect(container.querySelector("video")).toHaveAttribute("src", "/api/v1/files/f2");
+    expect(screen.getByRole("link", { name: "act.pdf" })).toHaveAttribute(
+      "href",
+      "/api/v1/files/f3",
+    );
+  });
+
+  it("says when there are no files", () => {
+    renderWithIntl(<MediaGallery files={[]} />);
+    expect(screen.getByText("No files")).toBeInTheDocument();
+  });
+
+  it("formats sizes", () => {
+    expect(formatBytes(500)).toBe("500 B");
+    expect(formatBytes(150 * 1024 * 1024)).toBe("150 MB");
+  });
+});

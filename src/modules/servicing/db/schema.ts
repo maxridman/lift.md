@@ -196,6 +196,7 @@ export const serviceLogFile = servicingSchema.table(
   },
   (t) => [
     primaryKey({ columns: [t.entryId, t.fileId] }),
-    index("service_log_file_file_idx").on(t.fileId),
+    // A file belongs to one log entry only.
+    uniqueIndex("service_log_file_file_idx").on(t.fileId),
   ],
 );

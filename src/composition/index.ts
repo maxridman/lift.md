@@ -2,7 +2,7 @@ import { createGotenbergRenderer } from "@/integrations/gotenberg/gotenberg";
 import { createS3Storage } from "@/integrations/s3/s3-storage";
 import { createSmtpMailer } from "@/integrations/smtp/smtp-mailer";
 import { isLockedFrom } from "@/modules/billing";
-import type { ObjectStorage, PdfRenderer } from "@/modules/documents";
+import type { FileAccess, ObjectStorage, PdfRenderer } from "@/modules/documents";
 import type { Mailer } from "@/modules/notifications";
 import type { PeriodLock } from "@/modules/register";
 import { createSecretBox, parseMasterKeys, type SecretBox } from "@/platform/crypto";
@@ -28,6 +28,9 @@ export function storageFromEnv(env: ServerEnv): ObjectStorage & { close(): void 
   }
   return createS3Storage({
     endpoint: env.S3_ENDPOINT,
+    publicEndpoint: env.S3_PUBLIC_ENDPOINT,
+    // The browser PUTs and GETs presigned URLs from the app's own pages only.
+    corsOrigins: env.APP_URL ? [new URL(env.APP_URL).origin] : [],
     region: env.S3_REGION,
     bucket: env.S3_BUCKET,
     accessKeyId: env.S3_ACCESS_KEY,
@@ -58,3 +61,12 @@ export function appPdfRenderer(): PdfRenderer {
 
 /** Billing's month lock for the register's fee changes (ADR-025): register may not import billing. */
 export const periodLock: PeriodLock = { isLockedFrom };
+
+/**
+ * Which permission reads each module's files (GET /api/v1/files/{id}).
+ * A module whose files are not listed here can't be downloaded this way.
+ */
+export const fileAccess: FileAccess = {
+  servicing: "servicing.read",
+  register: "register.import",
+};

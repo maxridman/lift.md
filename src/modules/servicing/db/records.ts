@@ -3,7 +3,7 @@ import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/platform/db/transaction";
 import { NotFound } from "@/platform/problem";
 
-import { idlePeriod, serviceLogEntry, sparePartCharge } from "./schema";
+import { idlePeriod, serviceLogEntry, serviceLogFile, sparePartCharge } from "./schema";
 
 /** Data access for idle periods, spare parts and the service log. Services authorize first. */
 
@@ -100,6 +100,17 @@ export async function insertLogEntry(
   row: typeof serviceLogEntry.$inferInsert,
 ): Promise<void> {
   await db.insert(serviceLogEntry).values(row);
+}
+
+export async function insertLogFiles(
+  db: DbExecutor,
+  entryId: string,
+  fileIds: readonly string[],
+): Promise<void> {
+  if (fileIds.length === 0) return;
+  await db
+    .insert(serviceLogFile)
+    .values(fileIds.map((fileId, position) => ({ entryId, fileId, position })));
 }
 
 /** Confirmed, fee-affecting idle periods overlapping [start, end). */

@@ -69,7 +69,24 @@
       "active": "Filtre active",
       "remove": "Elimină filtrul {name}"
     },
-    "reasonOptionalHint": "Opțional; se păstrează în jurnalul de audit."
+    "reasonOptionalHint": "Opțional; se păstrează în jurnalul de audit.",
+    "files": {
+      "add": "Adaugă fișiere",
+      "camera": "Cameră",
+      "list": "Fișiere în curs de încărcare",
+      "none": "Niciun fișier",
+      "open": "Deschide {name}",
+      "progress": "Se încarcă {name}",
+      "retry": "Reîncearcă {name}",
+      "remove": "Elimină {name}",
+      "state": {
+        "uploading": "Se încarcă",
+        "checking": "Se verifică",
+        "ready": "Gata",
+        "pending": "Încărcat, încă se verifică",
+        "failed": "Eșuat"
+      }
+    }
   },
   "shell": {
     "home": "Pagina principală",
@@ -323,7 +340,15 @@
     "idle_already_ended": "Această perioadă de staționare are deja data de revenire.",
     "price_required": "Introduceți prețul unitar înainte de aprobare.",
     "part_not_requested": "Piesa a fost deja aprobată sau respinsă.",
-    "link_other_elevator": "Perioada de staționare sau piesa legată aparține altui lift."
+    "link_other_elevator": "Perioada de staționare sau piesa legată aparține altui lift.",
+    "upload_too_large": "Fișierul este prea mare: fotografii și PDF până la 20 MB, video până la 200 MB",
+    "upload_type_not_allowed": "Acest tip de fișier nu poate fi încărcat aici",
+    "upload_rejected": "Fișierul nu a trecut verificarea: poate fi deteriorat sau nu este ceea ce spune numele",
+    "upload_network": "Conexiunea s-a întrerupt. Încercați din nou",
+    "upload_storage_refused": "Stocarea fișierelor a refuzat încărcarea. Încercați din nou",
+    "upload_cancelled": "Încărcare anulată",
+    "file_already_attached": "Acest fișier este deja atașat altei înregistrări",
+    "upload_too_many_pending": "Prea multe fișiere sunt încă în curs de încărcare sau verificare. Așteptați să se termine"
   },
   "users": {
     "title": "Utilizatori",
@@ -899,7 +924,10 @@
       "servicing_part_record": "Piesă de schimb înregistrată",
       "servicing_part_approve": "Piesă de schimb aprobată",
       "servicing_part_reject": "Piesă de schimb respinsă",
-      "servicing_log_add": "Înregistrare în jurnalul de service adăugată"
+      "servicing_log_add": "Înregistrare în jurnalul de service adăugată",
+      "documents_file_upload": "Încărcare de fișier începută",
+      "documents_file_verify": "Fișier verificat",
+      "documents_file_reject": "Fișier respins"
     }
   }
 }

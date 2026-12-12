@@ -2,7 +2,9 @@ import { sql } from "drizzle-orm";
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 
+import { createFakeStorage } from "../../src/integrations/s3/fake";
 import { isLockedFrom } from "../../src/modules/billing";
+import { beginUpload } from "../../src/modules/documents";
 import { createBuilding, createClient, createElevator } from "../../src/modules/register";
 import {
   addServiceLogEntry,
@@ -16,6 +18,7 @@ import {
   rejectIdlePeriod,
   rejectSparePart,
   replaceIdlePeriod,
+  SERVICING_MEDIA,
 } from "../../src/modules/servicing";
 import { PERMISSION_CODES, type PermissionCode, type UserActor } from "../../src/platform/actor";
 import { newId } from "../../src/platform/ids";
@@ -356,5 +359,67 @@ describeWithDb("servicing records", () => {
     await expect(
       getElevatorHistory(db, actor(technician.userId, "technician", []), { elevatorId: id }),
     ).rejects.toMatchObject({ code: "forbidden" });
+  });
+
+  it("attaches the author's own uploads to a visit, in order, and nothing else", async () => {
+    const id = await elevator();
+    const storage = createFakeStorage();
+    const upload = async (who: UserActor, name: string) =>
+      (
+        await beginUpload(
+          db,
+          who,
+          storage,
+          { originalName: name, sizeBytes: 10, sha256: "f".repeat(64) },
+          SERVICING_MEDIA,
+        )
+      ).fileId;
+    const photo = await upload(technician, "cabina.jpg");
+    const video = await upload(technician, "usa.mp4");
+    const { id: entryId } = await addServiceLogEntry(db, technician, {
+      elevatorId: id,
+      kind: "maintenance_visit",
+      occurredAt: "2026-02-01T08:00:00Z",
+      fileIds: [video, photo],
+    });
+    const { rows } = await db.execute<{ file_id: string; position: number }>(sql`
+      SELECT file_id, position FROM servicing.service_log_file
+       WHERE entry_id = ${entryId} ORDER BY position`);
+    expect(rows.map((r) => r.file_id)).toEqual([video, photo]);
+
+    // Someone else's upload, an unknown id, or the same file twice is refused, and nothing is written.
+    const others = await upload(head, "alt.jpg");
+    const before = await db.execute(
+      sql`SELECT count(*)::int AS n FROM servicing.service_log_entry`,
+    );
+    for (const fileIds of [[others], [newId()]]) {
+      await expect(
+        addServiceLogEntry(db, technician, {
+          elevatorId: id,
+          kind: "note",
+          occurredAt: "2026-02-02T08:00:00Z",
+          fileIds,
+        }),
+      ).rejects.toMatchObject({ code: "not_found" });
+    }
+    await expect(
+      addServiceLogEntry(db, technician, {
+        elevatorId: id,
+        kind: "note",
+        occurredAt: "2026-02-02T08:00:00Z",
+        fileIds: [photo, photo],
+      }),
+    ).rejects.toMatchObject({ name: "ZodError" });
+    // A file belongs to one visit only.
+    await expect(
+      addServiceLogEntry(db, technician, {
+        elevatorId: id,
+        kind: "note",
+        occurredAt: "2026-02-02T08:00:00Z",
+        fileIds: [photo],
+      }),
+    ).rejects.toMatchObject({ code: "file_already_attached" });
+    const after = await db.execute(sql`SELECT count(*)::int AS n FROM servicing.service_log_entry`);
+    expect(after.rows).toEqual(before.rows);
   });
 });

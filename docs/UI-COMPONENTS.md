@@ -117,8 +117,9 @@ One table system for every module, built on TanStack Table v9 with TailAdmin's t
 | `useProblem` | returns `report(problem, setError?)`: field errors on the form when the problem names fields, otherwise a toast with `problems.<code>` (moved from `modules/identity/ui` in M1 phase 9) | M1 phase 6 | built |
 | `useIdempotencyKey` | returns `withKey(values)` and `renew()`: one key per submission for actions marked idempotent; made on the first submit with `crypto.getRandomValues`, kept after a refusal, renewed after a success (FRONTEND-ARCHITECTURE section 4) | M2 phase 1 | built |
 | `ReasonField` | required reason for sensitive actions and corrections (at least 5 characters) | M1 | planned |
-| `FileUploader` | presigned direct upload, progress, retry, IndexedDB queue for weak signal, camera capture; `accept` and `maxBytes` from [SECURITY.md](SECURITY.md); built on `react-dropzone` from TailAdmin | M2 (the M1 import uses a plain file input) | planned |
-| `FileList`, `MediaGallery`, `DocumentPreview` | thumbnails; PDF and image preview in a drawer; downloads via `/api/v1/files/{id}` | M2 | planned |
+| `FileUploader` | presigned direct upload (ADR-022): a native file input (no `react-dropzone`) and an optional camera button (`capture="environment"`); per file: SHA-256 in the browser, `POST /api/v1/uploads`, PUT with XHR progress, complete, then polls the check; retry and remove (remove cancels); `onChange({fileIds, busy})` gives the form the uploaded ids (a file still being checked counts). Props `purpose`, `accept`, `camera`, `maxFiles`, `hint`, `transport` (tests). Not yet: an IndexedDB queue for weak signal; Web Crypto needs https or localhost | M2 phase 3 (`src/ui/files`) | built |
+| `FileList`, `MediaGallery` | a list with type icon, size and download link; a grid of photo thumbnails, video players (`preload="metadata"`) and named PDF tiles. Every link is `/api/v1/files/{id}` (`fileHref`); `formatBytes` | M2 phase 3 (`src/ui/files`) | built |
+| `DocumentPreview` | PDF and image preview in a drawer | later in M2 | planned |
 
 ## 6. Business patterns (`src/ui/patterns/`)
 

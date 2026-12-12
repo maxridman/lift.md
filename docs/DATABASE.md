@@ -326,7 +326,7 @@ CREATE TABLE servicing.service_log_file (
   position      smallint NOT NULL DEFAULT 0,
   PRIMARY KEY (entry_id, file_id)
 );
-CREATE INDEX service_log_file_file_idx ON servicing.service_log_file (file_id);
+CREATE UNIQUE INDEX service_log_file_file_idx ON servicing.service_log_file (file_id);   -- unique since 0021 (M2 phase 3): a file is on one entry
 
 -- Who opened which elevator page by QR and when (proof-of-visit signal, not billing input).
 CREATE TABLE servicing.qr_scan (
@@ -673,6 +673,14 @@ CREATE TABLE documents.file (
 -- Downloadable only when upload_status = 'verified' AND scan_status IN ('clean','skipped').
 CREATE INDEX file_pending_idx ON documents.file (created_at) WHERE upload_status = 'pending';
 CREATE INDEX file_uploaded_by_idx ON documents.file (uploaded_by);   -- 0017
+-- Built in M2 phase 3 (0021_direct_uploads.sql, ADR-022): direct uploads.
+--   verify_requested_at timestamptz   -- the uploader asked for the check; set once, so it is queued once
+--   file_pending_uploader_idx ON (uploaded_by) WHERE upload_status = 'pending'   -- the 30-per-user cap
+--     (count, then insert: approximate under concurrent begins; an abuse guard, not an invariant)
+-- A direct upload's object_key is 'incoming/{module}/{yyyy}/{mm}/{uuid}' while pending and
+-- '{module}/{yyyy}/{mm}/{uuid}' once verified (the worker checks a copy no presigned URL can write);
+-- sha256 and size_bytes are what the browser declared until the check confirms them.
+-- The same migration makes servicing.service_log_file_file_idx UNIQUE: a file is on one entry only.
 
 CREATE TABLE documents.file_link (                 -- generic owner link for files without a module-specific link table
   file_id      uuid NOT NULL REFERENCES documents.file(id),

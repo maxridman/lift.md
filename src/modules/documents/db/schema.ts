@@ -33,6 +33,8 @@ export const file = documentsSchema.table(
     uploadStatus: text("upload_status").notNull().default("pending"),
     scanStatus: text("scan_status").notNull().default("not_scanned"),
     uploadedBy: uuid("uploaded_by"),
+    /** Direct uploads: when the uploader asked for the check (queued once, ADR-022). */
+    verifyRequestedAt: timestamp("verify_requested_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
   },
@@ -47,6 +49,9 @@ export const file = documentsSchema.table(
     check("file_owner_module_ck", sql`${t.ownerModule} ~ '^[a-z]{2,32}$'`),
     check("file_original_name_ck", sql`length(${t.originalName}) BETWEEN 1 AND 255`),
     index("file_uploaded_by_idx").on(t.uploadedBy),
+    index("file_pending_uploader_idx")
+      .on(t.uploadedBy)
+      .where(sql`${t.uploadStatus} = 'pending'`),
     index("file_pending_idx")
       .on(t.createdAt)
       .where(sql`${t.uploadStatus} = 'pending'`),

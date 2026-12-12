@@ -91,6 +91,15 @@ export { UnsavedChangesGuard } from "./forms/unsaved-changes-guard";
 export { FormDrawer } from "./forms/form-drawer";
 export { useProblem } from "./forms/use-problem";
 export { useIdempotencyKey } from "./forms/use-idempotency-key";
+export { FileUploader, type FileUploaderProps } from "./files/file-uploader";
+export { fileHref, FileList, MediaGallery, type StoredFileItem } from "./files/file-list";
+export { formatBytes } from "./files/format-bytes";
+export {
+  browserTransport,
+  runUpload,
+  UploadError,
+  type UploadTransport,
+} from "./files/upload-client";
 export { encodeMessage, zodErrorMap } from "./forms/zod-messages";
 
 // Patterns

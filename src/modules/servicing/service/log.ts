@@ -1,6 +1,7 @@
 import type { z } from "zod";
 
 import { recordAudit } from "@/modules/audit";
+import { assertAttachable, type UploadPolicy } from "@/modules/documents";
 import { type ActorContext, authorize, type PermissionCode } from "@/platform/actor";
 import type { Db, DbExecutor } from "@/platform/db/transaction";
 import { newId } from "@/platform/ids";
@@ -9,6 +10,7 @@ import { Conflict, ValidationFailed } from "@/platform/problem";
 import {
   type HistoryRow,
   insertLogEntry,
+  insertLogFiles,
   selectBillableIdle,
   selectBillableParts,
   selectHistory,
@@ -20,10 +22,18 @@ import { actingUserId, mapConflicts } from "./common";
 /**
  * The service log, the elevator history read model and the billing inputs
  * (docs/DATABASE.md section 4). Log entries bill nothing, so they need no
- * period lock. Files join entries in phase 3 (uploads).
+ * period lock. A visit carries the photos, videos and PDFs its author
+ * uploaded for it (direct uploads, ADR-022).
  */
 const LOG = "servicing.log.write" satisfies PermissionCode;
 const READ = "servicing.read" satisfies PermissionCode;
+
+/** Files on service log entries: what can be uploaded, and who may (documents). */
+export const SERVICING_MEDIA: UploadPolicy = {
+  ownerModule: "servicing",
+  permission: LOG,
+  allowedTypes: ["jpg", "png", "webp", "heic", "pdf", "mp4", "mov"],
+};
 
 export async function addServiceLogEntry(
   db: Db,
@@ -51,11 +61,19 @@ export async function addServiceLogEntry(
         sparePartChargeId: data.sparePartChargeId ?? null,
         authorId: by,
       });
+      // Only the author's own, not rejected uploads for servicing (NotFound otherwise).
+      await assertAttachable(tx, ctx, { fileIds: data.fileIds }, SERVICING_MEDIA);
+      await insertLogFiles(tx, id, data.fileIds);
       await recordAudit(tx, ctx, {
         action: "servicing.log.add",
         entityType: "service_log_entry",
         entityId: id,
-        after: { elevatorId: data.elevatorId, kind: data.kind, occurredAt: data.occurredAt },
+        after: {
+          elevatorId: data.elevatorId,
+          kind: data.kind,
+          occurredAt: data.occurredAt,
+          fileIds: data.fileIds,
+        },
       });
     }),
   );

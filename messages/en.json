@@ -69,7 +69,24 @@
       "active": "Active filters",
       "remove": "Remove filter {name}"
     },
-    "reasonOptionalHint": "Optional; kept in the audit log."
+    "reasonOptionalHint": "Optional; kept in the audit log.",
+    "files": {
+      "add": "Add files",
+      "camera": "Camera",
+      "list": "Files being uploaded",
+      "none": "No files",
+      "open": "Open {name}",
+      "progress": "Uploading {name}",
+      "retry": "Try {name} again",
+      "remove": "Remove {name}",
+      "state": {
+        "uploading": "Uploading",
+        "checking": "Checking",
+        "ready": "Ready",
+        "pending": "Uploaded, still being checked",
+        "failed": "Failed"
+      }
+    }
   },
   "shell": {
     "home": "Home",
@@ -323,7 +340,15 @@
     "idle_already_ended": "This idle period already has a return date.",
     "price_required": "Enter the unit price before approving.",
     "part_not_requested": "This part was already approved or rejected.",
-    "link_other_elevator": "The linked idle period or part belongs to another elevator."
+    "link_other_elevator": "The linked idle period or part belongs to another elevator.",
+    "upload_too_large": "The file is too large: photos and PDF up to 20 MB, videos up to 200 MB",
+    "upload_type_not_allowed": "This kind of file can't be uploaded here",
+    "upload_rejected": "The file didn't pass the check: it may be damaged or not what its name says",
+    "upload_network": "The connection was lost. Try again",
+    "upload_storage_refused": "The file storage refused the upload. Try again",
+    "upload_cancelled": "Upload cancelled",
+    "file_already_attached": "This file is already attached to another entry",
+    "upload_too_many_pending": "Too many files are still uploading or being checked. Wait for them to finish"
   },
   "users": {
     "title": "Users",
@@ -899,7 +924,10 @@
       "servicing_part_record": "Spare part recorded",
       "servicing_part_approve": "Spare part approved",
       "servicing_part_reject": "Spare part rejected",
-      "servicing_log_add": "Service log entry added"
+      "servicing_log_add": "Service log entry added",
+      "documents_file_upload": "File upload started",
+      "documents_file_verify": "File checked",
+      "documents_file_reject": "File rejected"
     }
   }
 }

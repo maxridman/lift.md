@@ -13,6 +13,7 @@ export {
   getBillingInputs,
   getElevatorHistory,
   type HistoryItem,
+  SERVICING_MEDIA,
 } from "./service/log";
 export type { PeriodLock as ServicingPeriodLock } from "./ports";
 export type { Deps as ServicingDeps } from "./service/common";

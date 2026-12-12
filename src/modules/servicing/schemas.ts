@@ -81,6 +81,12 @@ export const addServiceLogEntrySchema = z.object({
   body: z.string().trim().max(5000).nullish(),
   idlePeriodId: z.uuid().nullish(),
   sparePartChargeId: z.uuid().nullish(),
+  /** Photos, videos and PDFs uploaded for this visit (documents beginUpload), in order. */
+  fileIds: z
+    .array(z.uuid())
+    .max(20)
+    .refine((ids) => new Set(ids).size === ids.length, { message: "duplicate" })
+    .default([]),
 });
 
 export const billingInputsSchema = z.object({

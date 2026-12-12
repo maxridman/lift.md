@@ -8,6 +8,7 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 
 import { mailerFromEnv, periodLock, secretBoxFromEnv, storageFromEnv } from "@/composition";
+import { sweepStaleUploads } from "@/modules/documents";
 import { expireStaleDeliveries } from "@/modules/notifications";
 import { poolConfig } from "@/platform/db";
 import { parseServerEnv } from "@/platform/env";
@@ -15,6 +16,7 @@ import { createJobs } from "@/platform/jobs";
 import { createLogger } from "@/platform/logger";
 import { relayOutbox } from "@/platform/outbox";
 
+import { verifyUploadHandler } from "./handlers/documents";
 import { deliverHandler } from "./handlers/notifications";
 import { commitImportHandler, validateImportHandler } from "./handlers/register-import";
 import { QUEUES } from "./queues";
@@ -55,6 +57,12 @@ async function main(): Promise<void> {
     if (!job) return;
     log.info({ jobId: job.id, outcome: await commitImport(job) }, "import commit handled");
   });
+  const verifyLimit = QUEUES.find((q) => q.name === "documents.upload.verify")!.retryLimit;
+  const verify = verifyUploadHandler(db, storage, verifyLimit);
+  await boss.work("documents.upload.verify", async ([job]) => {
+    if (!job) return;
+    log.info({ jobId: job.id, outcome: await verify(job) }, "upload verified");
+  });
 
   let stopping = false;
   const relayLoop = (async () => {
@@ -74,6 +82,9 @@ async function main(): Promise<void> {
     expireStaleDeliveries(db)
       .then((expired) => expired && log.warn({ expired }, "stale deliveries expired"))
       .catch((error: unknown) => log.error({ err: error }, "delivery sweep failed"));
+    sweepStaleUploads(db, storage)
+      .then((swept) => swept && log.warn({ swept }, "abandoned uploads rejected"))
+      .catch((error: unknown) => log.error({ err: error }, "upload sweep failed"));
   }, SWEEP_INTERVAL_MS);
 
   const shutdown = async (signal: string) => {

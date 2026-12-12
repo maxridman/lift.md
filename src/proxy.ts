@@ -22,7 +22,10 @@ function isPublic(rest: string): boolean {
 
 export default function proxy(request: NextRequest): NextResponse {
   const nonce = newNonce();
-  const csp = buildCsp(nonce, { dev: process.env.NODE_ENV === "development" });
+  const csp = buildCsp(nonce, {
+    dev: process.env.NODE_ENV === "development",
+    filesOrigin: process.env.S3_PUBLIC_ENDPOINT || process.env.S3_ENDPOINT,
+  });
   const { pathname, search } = request.nextUrl;
   const [, first, ...restParts] = pathname.split("/");
   const locale = (locales as readonly string[]).includes(first ?? "") ? first : undefined;

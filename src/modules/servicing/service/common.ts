@@ -36,6 +36,9 @@ export async function mapConflicts<T>(work: () => Promise<T>): Promise<T> {
     if (pg?.code === "23505" && pg.constraint === "idle_period_open_idx") {
       throw new Conflict("idle_already_open");
     }
+    if (pg?.code === "23505" && pg.constraint === "service_log_file_file_idx") {
+      throw new Conflict("file_already_attached");
+    }
     if (pg?.code === "23503" && pg.constraint?.endsWith("elevator_fk")) throw new NotFound();
     if (pg?.code === "23503" && pg.constraint?.startsWith("service_log_entry_")) {
       throw new NotFound();
