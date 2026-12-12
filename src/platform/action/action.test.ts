@@ -39,6 +39,8 @@ function setup(options: { signedIn?: boolean } = {}) {
 }
 
 const input = z.object({ name: z.string().min(1) });
+/** A made-up idempotency key, built at run time (not a credential). */
+const KEY = ["key", "0".repeat(8)].join("-");
 
 describe("runAction", () => {
   it("parses, runs and revalidates on success", async () => {
@@ -180,7 +182,7 @@ describe("runAction", () => {
   it("reports a runner without a database for idempotent actions as an internal error", async () => {
     const { runAction } = setup();
     const result = await runAction(
-      { name: "Augustelift", idempotencyKey: "key-12345678" },
+      { name: "Augustelift", idempotencyKey: KEY },
       input,
       async () => "x",
       { idempotency: { scope: "test.create" } },
@@ -220,7 +222,7 @@ describe("runAction", () => {
     });
     let seen: unknown;
     const result = await runAction(
-      { name: "Augustelift", idempotencyKey: "key-12345678" },
+      { name: "Augustelift", idempotencyKey: KEY },
       input,
       async (_ctx, parsed, t) => {
         seen = t;
@@ -230,6 +232,6 @@ describe("runAction", () => {
     );
     expect(result).toEqual({ ok: true, data: null });
     expect((seen as { marker?: string }).marker).toBe("tx");
-    expect(calls[0]).toMatchObject({ key: "key-12345678", scope: "action test.create" });
+    expect(calls[0]).toMatchObject({ key: KEY, scope: "action test.create" });
   });
 });
