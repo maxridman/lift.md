@@ -103,7 +103,7 @@ Old raw files are kept for 12 weeks, then deleted. The `snapshot` rows stay.
 
 Postgres only, with no new service (ARCHITECTURE 1.3 constraints).
 
-- **Extensions:** `pg_trgm` is already in `0000_platform_extensions.sql`; `unaccent` (Postgres contrib, no npm dependency) is added by this feature's migration.
+- **Extensions:** `pg_trgm` only, already in `0000_platform_extensions.sql` (see integration review, item 6).
 - **`name_norm`:**
   - lower case, `unaccent` applied, and both cedilla and comma forms of ș and ț folded (ş/ș, ţ/ț);
   - quotes and punctuation removed;
@@ -184,7 +184,7 @@ Reviewed against the PRD, ARCHITECTURE, ROADMAP, DECISIONS, the M1 plan and the 
 | 3 | **Shared pieces with phase 10.** Steps 2 and 4 need `SpreadsheetReader` (ExcelJS, already pinned in the M1 plan, not yet installed) and `documents.storeFile` (phase 10). | 9b builds the `SpreadsheetReader` port with `readStream` and the minimal `documents.storeFile`; phase 10 reuses both, so nothing is built twice. Installing ExcelJS 4.4.0 is already approved in the M1 plan. |
 | 4 | **The sample file isn't in the project files.** `company.xlsx` (38.8 MB) was shared in another conversation. | Max uploads it once; it goes to `/mnt/project-files/samples/asp/`, never into Git. Step 1 can't run without it. |
 | 5 | **Network.** `www.asp.gov.md` is not reachable from the development sandbox or CI. | Tests use the file fake behind `RegisterSource`. The HTTP adapter is checked by hand on Max's PC (local Docker) and later on the VPS. The adapter allows only `https://www.asp.gov.md` and the file links on that page (SSRF guard), with a size cap and an `.xlsx` type check. |
-| 6 | **Extensions.** `pg_trgm` exists; `unaccent` does not. | The migration adds `unaccent` (contrib, no new dependency). |
+| 6 | **Extensions.** `pg_trgm` exists; `unaccent` does not. | Not needed: step 2 folds names in TypeScript (`engine/normalize.ts`) and transliterates Cyrillic to Latin, and the search runs the same function on the query. So one `name_norm` column with one trigram index replaces `name_norm` plus `name_translit`, and no extension is added. |
 | 7 | **Permissions after ADR-045.** Built-in roles are seeded once, and later catalogue syncs add only codes that are new in code; `global_admin` gets every code automatically. | `companydir.read` and `companydir.sync` are new codes, so the next sync adds them to the default roles. `companydir.read` goes to office roles only, not `technician` or `installation`, whose lists are scoped to assigned lifts. |
 | 8 | **No "administrator" field on the client.** `register.client` has `legal_name`, `legal_form`, `idno` and `legal_address`, but no director. | Auto-fill puts the administrator into a client contact with the role "Administrator" rather than adding a column. |
 | 9 | **Billing-close days.** The 1 to 3 rule is about deploys, not jobs. | Kept for the weekly job anyway (it costs nothing); the manual trigger still works on any day. |
