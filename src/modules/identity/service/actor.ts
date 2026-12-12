@@ -1,4 +1,4 @@
-import type { UserActor } from "@/platform/actor";
+import { PERMISSION_CODES, type PermissionCode, type UserActor } from "@/platform/actor";
 import type { DbExecutor } from "@/platform/db/transaction";
 
 import {
@@ -8,6 +8,7 @@ import {
   selectRolePermissions,
   touchSession,
 } from "../db/actor";
+import { GLOBAL_ADMIN } from "../catalog";
 import { effectivePermissions, type PermissionOverride } from "../engine/effective";
 import { checkSession, SESSION_CLASSES, type SessionClass } from "../engine/session-policy";
 
@@ -55,11 +56,17 @@ export async function actorForSession(
     selectRolePermissions(db, found.roleCode),
     selectOverrides(db, found.id),
   ]);
-  const permissions = effectivePermissions(
-    defaults,
-    overrides.filter((o): o is PermissionOverride => o.effect === "grant" || o.effect === "revoke"),
-    lookup.now,
-  );
+  // A Global Admin holds every permission from code, whatever the tables say (ADR-045).
+  const permissions: ReadonlySet<PermissionCode> =
+    found.roleCode === GLOBAL_ADMIN
+      ? new Set(PERMISSION_CODES)
+      : effectivePermissions(
+          defaults,
+          overrides.filter(
+            (o): o is PermissionOverride => o.effect === "grant" || o.effect === "revoke",
+          ),
+          lookup.now,
+        );
   return {
     kind: "user",
     userId: found.id,

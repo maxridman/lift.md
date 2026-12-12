@@ -9,9 +9,11 @@ import {
   createAuth,
   createRole,
   createUser,
+  deactivateUser,
   deleteRole,
   getRole,
   listRoles,
+  setPermissionOverride,
   setUserRole,
   updateRole,
 } from "../../src/modules/identity";
@@ -184,6 +186,59 @@ describeWithDb("custom roles", () => {
     await expect(setUserRole(db, global, { userId, role: "no_such_role" })).rejects.toMatchObject({
       code: "unknown_role",
     });
+  });
+
+  it("keeps the Global Admin role and role management out of a plain admin's reach", async () => {
+    const { userId } = await createUser(
+      db,
+      auth,
+      global,
+      { name: "Ion", email: `${newId()}@lift.local`, role: "sales" },
+      deps,
+    );
+    const locked = { code: "role_locked" };
+    await expect(setUserRole(db, admin, { userId, role: "global_admin" })).rejects.toMatchObject(
+      locked,
+    );
+    await expect(
+      createUser(
+        db,
+        auth,
+        admin,
+        { name: "Vlad", email: `${newId()}@lift.local`, role: "global_admin" },
+        deps,
+      ),
+    ).rejects.toMatchObject(locked);
+    await expect(
+      setPermissionOverride(db, admin, {
+        userId,
+        permission: "identity.role.manage",
+        effect: "grant",
+      }),
+    ).rejects.toMatchObject(locked);
+    await expect(
+      setUserRole(db, admin, { userId: global.userId, role: "sales" }),
+    ).rejects.toMatchObject(locked);
+    await expect(
+      deactivateUser(db, admin, { userId: global.userId, reason: "testing" }),
+    ).rejects.toMatchObject(locked);
+    await expect(
+      setPermissionOverride(db, global, {
+        userId: global.userId,
+        permission: "billing.read",
+        effect: "revoke",
+      }),
+    ).rejects.toMatchObject(locked);
+    // The Global Admin itself may promote someone.
+    await setUserRole(db, global, { userId, role: "global_admin" });
+    await expect(
+      setPermissionOverride(db, global, { userId, permission: "billing.read", effect: "revoke" }),
+    ).rejects.toMatchObject(locked);
+  });
+
+  it("keeps every permission for a Global Admin whatever the role table says", async () => {
+    const again = await actorFor(global.userId);
+    expect([...again.permissions].sort()).toEqual([...PERMISSION_CODES].sort());
   });
 
   it("deletes a custom role nobody holds", async () => {

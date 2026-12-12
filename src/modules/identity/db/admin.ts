@@ -221,3 +221,13 @@ export async function countUserManagers(db: DbExecutor, now: Date): Promise<numb
                           AND (o.expires_at IS NULL OR o.expires_at > ${now.toISOString()}))`);
   return Number(result.rows[0]?.n ?? 0);
 }
+
+/** Active Global Admins who have set a password (ADR-045): at least one must remain. */
+export async function countGlobalAdmins(db: DbExecutor): Promise<number> {
+  const result = await db.execute<{ n: number }>(sql`
+    SELECT count(*)::int AS n FROM identity."user" u
+     WHERE u.role_code = 'global_admin' AND u.deactivated_at IS NULL AND NOT u.is_service_account
+       AND EXISTS (SELECT 1 FROM identity.account a
+                    WHERE a.user_id = u.id AND a.provider_id = 'credential')`);
+  return Number(result.rows[0]?.n ?? 0);
+}

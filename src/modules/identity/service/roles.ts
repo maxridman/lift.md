@@ -122,6 +122,12 @@ export async function createRole(
         sensitive: permissions.filter((p) => SENSITIVE_PERMISSIONS.includes(p)),
       },
     });
+    await emit(tx, ctx, {
+      type: "identity.role.changed.v1",
+      aggregateType: "role",
+      aggregateId: code,
+      payload: { roleCode: code },
+    });
   });
   return code;
 }
@@ -187,6 +193,7 @@ export async function deleteRole(
   authorize(ctx, MANAGE_ROLES);
   const data = roleRefSchema.parse(input);
   await db.transaction(async (tx) => {
+    await lockUserManagers(tx);
     if (!(await lockRole(tx, data.code))) throw new NotFound();
     const [before] = await selectRoles(tx, data.code);
     if (!before) throw new NotFound();
@@ -201,6 +208,12 @@ export async function deleteRole(
         sessionClass: before.sessionClass,
         permissions: before.permissions,
       },
+    });
+    await emit(tx, ctx, {
+      type: "identity.role.changed.v1",
+      aggregateType: "role",
+      aggregateId: data.code,
+      payload: { roleCode: data.code },
     });
   });
 }

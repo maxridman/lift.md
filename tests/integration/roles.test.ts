@@ -123,6 +123,25 @@ describeWithDb("database roles", () => {
         await sqlState(app, "INSERT INTO identity.permission VALUES ('x.y', 'x', false)"),
       ).toBe(DENIED);
       expect(await sqlState(app, "DELETE FROM identity.permission")).toBe(DENIED);
+      // The Global Admin role and built-in roles are guarded by a trigger.
+      expect(
+        await sqlState(
+          app,
+          "DELETE FROM identity.role_permission WHERE role_code = 'global_admin' AND permission_code = 'billing.read'",
+        ),
+      ).toBe(DENIED);
+      expect(
+        await sqlState(
+          app,
+          "UPDATE identity.role SET session_class = 'field' WHERE code = 'global_admin'",
+        ),
+      ).toBe(DENIED);
+      expect(await sqlState(app, "DELETE FROM identity.role WHERE code = 'sales'")).toBe(DENIED);
+      expect(await sqlState(app, "INSERT INTO identity.role (code) VALUES ('fake_builtin')")).toBe(
+        DENIED,
+      );
+      expect(await sqlState(app, "UPDATE identity.role SET is_builtin = false")).toBe(DENIED);
+      await app.query("UPDATE identity.role SET session_class = 'office' WHERE code = 'sales'");
     });
   });
 
