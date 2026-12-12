@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { Link } from "@/i18n/navigation";
+import type { ActionResult } from "@/platform/action";
 import {
   Button,
   Card,
@@ -18,14 +19,7 @@ import {
   usePermissions,
 } from "@/ui";
 
-import {
-  attachElevatorAction,
-  cancelUnitAction,
-  endCoverageAction,
-  setMonthlyFeeAction,
-  terminateContractAction,
-  updateContractAction,
-} from "../actions";
+import { updateContractAction } from "../actions";
 import {
   attachElevatorSchema,
   endCoverageSchema,
@@ -59,16 +53,28 @@ function idleParams(params: Record<string, unknown>) {
   };
 }
 
+type Action<T> = (values: unknown) => Promise<ActionResult<T>>;
+export interface ContractActions {
+  setMonthlyFee: Action<void>;
+  attachElevator: Action<{ id: string }>;
+  endCoverage: Action<void>;
+  cancelUnit: Action<void>;
+  terminateContract: Action<void>;
+}
+
 /** A contract with its covered elevators and their monthly fee periods. */
 export function ContractDetailScreen({
   contract: k,
   candidates,
   today,
+  actions,
 }: {
   contract: ContractDetail;
   /** The client's elevators, for "add an elevator". */
   candidates: { id: string; value: string; label: string; hint: string }[];
   today: string;
+  /** App-level actions: fee and coverage changes need billing's period lock (ADR-025). */
+  actions: ContractActions;
 }) {
   const t = useTranslations("register");
   const tn = useTranslations("nav");
@@ -291,7 +297,7 @@ export function ContractDetailScreen({
             { name: "lastDay", label: t("contract.lastDay"), kind: "date", required: true },
             { name: "reason", label: t("form.reason"), kind: "textarea", required: true },
           ]}
-          action={terminateContractAction}
+          action={actions.terminateContract}
           success={t("contract.terminated")}
         />
       ) : null}
@@ -330,7 +336,7 @@ export function ContractDetailScreen({
               hint: t("contract.validUntilHint"),
             },
           ]}
-          action={attachElevatorAction}
+          action={actions.attachElevator}
           success={t("contract.attached")}
         />
       ) : null}
@@ -355,7 +361,8 @@ export function ContractDetailScreen({
             { name: "fromMonth", label: t("fee.fromMonth"), kind: "month", required: true },
             { name: "monthlyFeeBani", label: t("fee.monthly"), kind: "money", required: true },
           ]}
-          action={setMonthlyFeeAction}
+          action={actions.setMonthlyFee}
+          idempotent
           success={t("fee.saved")}
         />
       ) : null}
@@ -369,7 +376,7 @@ export function ContractDetailScreen({
           schema={endCoverageSchema}
           defaults={{ contractUnitId: open.unit.id, lastDay: today }}
           fields={[{ name: "lastDay", label: t("contract.lastDay"), kind: "date", required: true }]}
-          action={endCoverageAction}
+          action={actions.endCoverage}
           success={t("contract.coverageEnded")}
         />
       ) : null}
@@ -384,7 +391,7 @@ export function ContractDetailScreen({
         onConfirm={async (reason) => {
           if (open?.kind !== "cancel") return;
           await run(
-            () => cancelUnitAction({ contractUnitId: open.unit.id, reason }),
+            () => actions.cancelUnit({ contractUnitId: open.unit.id, reason }),
             t("contract.unitCancelled"),
           );
         }}

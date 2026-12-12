@@ -1,8 +1,10 @@
 import { createGotenbergRenderer } from "@/integrations/gotenberg/gotenberg";
 import { createS3Storage } from "@/integrations/s3/s3-storage";
 import { createSmtpMailer } from "@/integrations/smtp/smtp-mailer";
+import { isLockedFrom } from "@/modules/billing";
 import type { ObjectStorage, PdfRenderer } from "@/modules/documents";
 import type { Mailer } from "@/modules/notifications";
+import type { PeriodLock } from "@/modules/register";
 import { createSecretBox, parseMasterKeys, type SecretBox } from "@/platform/crypto";
 import { type ServerEnv, serverEnv } from "@/platform/env";
 
@@ -53,3 +55,6 @@ export function appPdfRenderer(): PdfRenderer {
   webRenderer ??= pdfRendererFromEnv(serverEnv());
   return webRenderer;
 }
+
+/** Billing's month lock for the register's fee changes (ADR-025): register may not import billing. */
+export const periodLock: PeriodLock = { isLockedFrom };

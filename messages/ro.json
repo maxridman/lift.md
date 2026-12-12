@@ -192,7 +192,9 @@
     "phone": "Folosiți formatul internațional, de ex. +373 69 123 456",
     "bic": "BIC are 8 sau 11 litere și cifre",
     "until_before_from": "Sfârșitul este înainte de început",
-    "passwordRules": "Cel puțin 8 caractere, cu o literă mare, o literă mică și o cifră (doar latine)"
+    "passwordRules": "Cel puțin 8 caractere, cu o literă mare, o literă mică și o cifră (doar latine)",
+    "vatRate": "Regulile scutite și cu cota zero au cota 0; celelalte au nevoie de o cotă mai mare de 0",
+    "quantity": "O cantitate pozitivă cu cel mult 3 zecimale"
   },
   "emails": {
     "signature": "lift.md Operations",
@@ -311,7 +313,17 @@
     "file_type_not_allowed": "Se pot importa doar registre Excel (.xlsx)",
     "file_archive_unsafe": "Registrul se dezarhivează la o dimensiune neobișnuit de mare și a fost refuzat",
     "qr_tag_changed": "Stickerul a fost schimbat între timp de altcineva. Reîncărcați pagina.",
-    "no_labels": "Nu e nimic de tipărit: niciun lift ales nu are sticker activ."
+    "no_labels": "Nu e nimic de tipărit: niciun lift ales nu are sticker activ.",
+    "period_locked": "Luna este închisă pentru facturare. Modificările pot începe din următoarea lună deschisă.",
+    "vat_rule_overlap": "O regulă TVA poate începe doar după data de început a regulii curente.",
+    "idle_overlap": "Liftul are deja o perioadă de staționare în unele dintre aceste zile.",
+    "idle_already_open": "Liftul staționează deja. Înregistrați mai întâi repunerea în funcțiune.",
+    "idle_not_reported": "Doar o perioadă de staționare raportată poate fi confirmată.",
+    "idle_rejected": "Această perioadă de staționare a fost respinsă.",
+    "idle_already_ended": "Această perioadă de staționare are deja data de revenire.",
+    "price_required": "Introduceți prețul unitar înainte de aprobare.",
+    "part_not_requested": "Piesa a fost deja aprobată sau respinsă.",
+    "link_other_elevator": "Perioada de staționare sau piesa legată aparține altui lift."
   },
   "users": {
     "title": "Utilizatori",
@@ -878,7 +890,16 @@
       "register_import_upload": "Fișier de import încărcat",
       "register_qr_issue": "Sticker QR emis",
       "register_qr_print": "Stickere QR tipărite",
-      "register_qr_revoke": "Sticker QR înlocuit"
+      "register_qr_revoke": "Sticker QR înlocuit",
+      "billing_vat_rule_create": "Regulă TVA adăugată",
+      "servicing_idle_record": "Staționare înregistrată",
+      "servicing_idle_end": "Repunere în funcțiune înregistrată",
+      "servicing_idle_confirm": "Staționare confirmată",
+      "servicing_idle_reject": "Staționare respinsă",
+      "servicing_part_record": "Piesă de schimb înregistrată",
+      "servicing_part_approve": "Piesă de schimb aprobată",
+      "servicing_part_reject": "Piesă de schimb respinsă",
+      "servicing_log_add": "Înregistrare în jurnalul de service adăugată"
     }
   }
 }

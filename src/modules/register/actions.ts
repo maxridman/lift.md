@@ -11,18 +11,13 @@ import {
   addBankAccountSchema,
   addContactSchema,
   archiveSchema,
-  attachElevatorSchema,
   bankAccountIdSchema,
-  cancelUnitSchema,
   contactIdSchema,
   createBuildingSchema,
   createClientSchema,
   createContractSchema,
   createElevatorSchema,
-  endCoverageSchema,
   setBuildingTypeSchema,
-  setMonthlyFeeSchema,
-  terminateContractSchema,
   updateBuildingSchema,
   updateClientSchema,
   updateContactSchema,
@@ -49,15 +44,7 @@ import {
   updateBuilding,
   updateElevator,
 } from "./service/buildings";
-import {
-  attachElevatorToContract,
-  cancelContractUnitEntry,
-  createContract,
-  endCoverage,
-  setMonthlyFee,
-  terminateContract,
-  updateContract,
-} from "./service/contracts";
+import { createContract, updateContract } from "./service/contracts";
 
 /**
  * Server actions for the register (docs/API.md section 1). The services
@@ -163,38 +150,6 @@ export async function updateContractAction(raw: unknown) {
     name: "register.updateContract",
   });
 }
-export async function attachElevatorAction(raw: unknown) {
-  return runAction(raw, attachElevatorSchema, (ctx, i) => attachElevatorToContract(db(), ctx, i), {
-    ...REGISTER,
-    name: "register.attachElevator",
-  });
-}
-export async function endCoverageAction(raw: unknown) {
-  return runAction(raw, endCoverageSchema, (ctx, i) => endCoverage(db(), ctx, i), {
-    ...REGISTER,
-    name: "register.endCoverage",
-  });
-}
-export async function cancelUnitAction(raw: unknown) {
-  return runAction(raw, cancelUnitSchema, (ctx, i) => cancelContractUnitEntry(db(), ctx, i), {
-    ...REGISTER,
-    name: "register.cancelUnit",
-  });
-}
-export async function setMonthlyFeeAction(raw: unknown) {
-  return runAction(raw, setMonthlyFeeSchema, (ctx, i) => setMonthlyFee(db(), ctx, i), {
-    ...REGISTER,
-    name: "register.setMonthlyFee",
-  });
-}
-export async function terminateContractAction(raw: unknown) {
-  return runAction(raw, terminateContractSchema, (ctx, i) => terminateContract(db(), ctx, i), {
-    ...REGISTER,
-    name: "register.terminateContract",
-  });
-}
-
-/** Global search over real records (the shell's search box). */
 export async function searchRegisterAction(raw: unknown) {
   return runAction(
     raw,

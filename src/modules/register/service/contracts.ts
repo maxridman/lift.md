@@ -2,7 +2,7 @@ import type { z } from "zod";
 
 import { recordAudit } from "@/modules/audit";
 import { type ActorContext, authorize, type PermissionCode } from "@/platform/actor";
-import type { Db, DbExecutor } from "@/platform/db/transaction";
+import type { Db, DbExecutor, Tx } from "@/platform/db/transaction";
 import { newId } from "@/platform/ids";
 import { emit } from "@/platform/outbox";
 import { Conflict, NotFound, ValidationFailed } from "@/platform/problem";
@@ -32,7 +32,7 @@ import {
   updateContractSchema,
 } from "../schemas";
 import { liveClient } from "./clients";
-import { actingUserId, type Deps, mapConflicts, nowOf } from "./common";
+import { actingUserId, assertOpenFrom, type Deps, mapConflicts, nowOf } from "./common";
 
 /**
  * Contracts, the elevators they cover and the monthly fees
@@ -176,6 +176,7 @@ export async function attachElevatorToContract(
   db: Db,
   ctx: ActorContext,
   input: z.input<typeof attachElevatorSchema>,
+  deps: Deps = {},
 ): Promise<{ id: string }> {
   authorize(ctx, CONTRACT);
   const data = attachElevatorSchema.parse(input);
@@ -199,6 +200,7 @@ export async function attachElevatorToContract(
       if (validity.to !== null && data.coverageFrom >= validity.to) {
         throw new ValidationFailed([{ path: "coverageFrom", code: "outside_contract" }]);
       }
+      await assertOpenFrom(tx, deps, data.coverageFrom);
       const coverage = formatRange(data.coverageFrom, data.coverageUntil);
       await insertContractUnit(tx, {
         id,
@@ -222,11 +224,12 @@ export async function attachElevatorToContract(
  * the end of that month. Refused if a fee period starts after that month.
  */
 async function endUnit(
-  tx: DbExecutor,
+  tx: Tx,
   ctx: ActorContext,
   unitId: string,
   lastDay: string,
   options: { refuseLater: boolean },
+  deps: Deps,
 ) {
   const unit = await selectContractUnit(tx, unitId, true);
   if (!unit || unit.cancelledAt) throw new NotFound();
@@ -239,6 +242,7 @@ async function endUnit(
     throw new ValidationFailed([{ path: "lastDay", code: "after_end" }]);
   }
   if (coverage.to !== null && end >= coverage.to) return false;
+  await assertOpenFrom(tx, deps, end);
   const feeEnd = monthAfter(lastDay);
   const fees = await selectFees(tx, unitId);
   if (fees.some((f) => parseRange(f.effective).from >= feeEnd))
@@ -265,6 +269,7 @@ export async function endCoverage(
   db: Db,
   ctx: ActorContext,
   input: z.input<typeof endCoverageSchema>,
+  deps: Deps = {},
 ): Promise<void> {
   authorize(ctx, CONTRACT);
   const { contractUnitId, lastDay } = endCoverageSchema.parse(input);
@@ -272,7 +277,7 @@ export async function endCoverage(
     const peek = await selectContractUnit(tx, contractUnitId);
     if (!peek) throw new NotFound();
     await openContract(tx, peek.contractId);
-    await endUnit(tx, ctx, contractUnitId, lastDay, { refuseLater: true });
+    await endUnit(tx, ctx, contractUnitId, lastDay, { refuseLater: true }, deps);
   });
 }
 
@@ -289,20 +294,16 @@ export async function cancelContractUnitEntry(
     const peek = await selectContractUnit(tx, contractUnitId);
     if (!peek || peek.cancelledAt) throw new NotFound();
     await openContract(tx, peek.contractId);
-    await cancelUnit(tx, ctx, contractUnitId, reason, nowOf(deps));
+    await cancelUnit(tx, ctx, contractUnitId, reason, deps);
   });
 }
 
-async function cancelUnit(
-  tx: DbExecutor,
-  ctx: ActorContext,
-  unitId: string,
-  reason: string,
-  at: Date,
-) {
+async function cancelUnit(tx: Tx, ctx: ActorContext, unitId: string, reason: string, deps: Deps) {
   const unit = await selectContractUnit(tx, unitId, true);
   if (!unit || unit.cancelledAt) throw new NotFound();
-  await cancelContractUnit(tx, unitId, at);
+  // The unit stops counting from its first day.
+  await assertOpenFrom(tx, deps, parseRange(unit.coverage).from);
+  await cancelContractUnit(tx, unitId, nowOf(deps));
   await recordAudit(tx, ctx, {
     action: "register.contract_unit.cancel",
     entityType: "contract_unit",
@@ -337,9 +338,9 @@ export async function terminateContract(
     for (const unit of await selectContractUnits(tx, contractId)) {
       const coverage = parseRange(unit.coverage);
       if (coverage.from > lastDay) {
-        await cancelUnit(tx, ctx, unit.id, `contract terminated: ${reason}`, nowOf(deps));
+        await cancelUnit(tx, ctx, unit.id, `contract terminated: ${reason}`, deps);
       } else {
-        await endUnit(tx, ctx, unit.id, lastDay, { refuseLater: false });
+        await endUnit(tx, ctx, unit.id, lastDay, { refuseLater: false }, deps);
       }
     }
     await updateContractRow(tx, contractId, {
@@ -381,6 +382,8 @@ export async function setMonthlyFee(
   const start = `${data.fromMonth}-01`;
   await mapConflicts(() =>
     db.transaction(async (tx) => {
+      // A closed month's fees were billed; changes start in an open month (ADR-025).
+      await assertOpenFrom(tx, deps, start);
       const peek = await selectContractUnit(tx, data.contractUnitId);
       if (!peek) throw new NotFound();
       await openContract(tx, peek.contractId);

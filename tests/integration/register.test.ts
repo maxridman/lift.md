@@ -40,6 +40,7 @@ import {
 } from "../../src/platform/actor";
 import { newId } from "../../src/platform/ids";
 import { createUser } from "../factories/identity";
+import { openPeriods } from "../factories/billing";
 import { createMigratedDatabase, describeWithDb, type TempDatabase } from "./db";
 
 /**
@@ -381,12 +382,17 @@ describeWithDb("register", () => {
   describe("contracts, coverage and fees", () => {
     it("refuses overlapping coverage of one elevator; adjacent and open-ended ranges are fine", async () => {
       const { clientId, elevatorId, contractId } = await chain();
-      const first = await attachElevatorToContract(db, admin, {
-        contractId,
-        elevatorId,
-        coverageFrom: "2026-01-01",
-        coverageUntil: "2026-06-30",
-      });
+      const first = await attachElevatorToContract(
+        db,
+        admin,
+        {
+          contractId,
+          elevatorId,
+          coverageFrom: "2026-01-01",
+          coverageUntil: "2026-06-30",
+        },
+        openPeriods,
+      );
       const other = await createContract(db, admin, {
         clientId,
         number: `SRV-${newId().slice(-8)}`,
@@ -396,20 +402,35 @@ describeWithDb("register", () => {
         idleFeePolicy: "no_adjustment",
       });
       await expect(
-        attachElevatorToContract(db, admin, {
+        attachElevatorToContract(
+          db,
+          admin,
+          {
+            contractId: other.id,
+            elevatorId,
+            coverageFrom: "2026-06-30",
+          },
+          openPeriods,
+        ),
+      ).rejects.toMatchObject({ code: "coverage_overlap" });
+      const adjacent = await attachElevatorToContract(
+        db,
+        admin,
+        {
           contractId: other.id,
           elevatorId,
-          coverageFrom: "2026-06-30",
-        }),
-      ).rejects.toMatchObject({ code: "coverage_overlap" });
-      const adjacent = await attachElevatorToContract(db, admin, {
-        contractId: other.id,
-        elevatorId,
-        coverageFrom: "2026-07-01",
-      });
+          coverageFrom: "2026-07-01",
+        },
+        openPeriods,
+      );
       // Open-ended from July: nothing later can start.
       await expect(
-        attachElevatorToContract(db, admin, { contractId, elevatorId, coverageFrom: "2030-01-01" }),
+        attachElevatorToContract(
+          db,
+          admin,
+          { contractId, elevatorId, coverageFrom: "2030-01-01" },
+          openPeriods,
+        ),
       ).rejects.toMatchObject({ code: "coverage_overlap" });
       expect(first.id).not.toBe(adjacent.id);
       // The database refuses an overlap even without the service.
@@ -422,63 +443,103 @@ describeWithDb("register", () => {
     it("keeps coverage inside the contract's validity", async () => {
       const { elevatorId, contractId } = await chain("2026-12-31");
       await expect(
-        attachElevatorToContract(db, admin, { contractId, elevatorId, coverageFrom: "2025-12-01" }),
+        attachElevatorToContract(
+          db,
+          admin,
+          { contractId, elevatorId, coverageFrom: "2025-12-01" },
+          openPeriods,
+        ),
       ).rejects.toMatchObject({
         code: "validation",
         errors: [{ path: "coverageFrom", code: "outside_contract" }],
       });
       await expect(
-        attachElevatorToContract(db, admin, {
+        attachElevatorToContract(
+          db,
+          admin,
+          {
+            contractId,
+            elevatorId,
+            coverageFrom: "2026-02-01",
+            coverageUntil: null,
+          },
+          openPeriods,
+        ),
+      ).rejects.toMatchObject({ errors: [{ path: "coverageUntil", code: "outside_contract" }] });
+      await attachElevatorToContract(
+        db,
+        admin,
+        {
           contractId,
           elevatorId,
           coverageFrom: "2026-02-01",
-          coverageUntil: null,
-        }),
-      ).rejects.toMatchObject({ errors: [{ path: "coverageUntil", code: "outside_contract" }] });
-      await attachElevatorToContract(db, admin, {
-        contractId,
-        elevatorId,
-        coverageFrom: "2026-02-01",
-        coverageUntil: "2026-12-31",
-      });
+          coverageUntil: "2026-12-31",
+        },
+        openPeriods,
+      );
     });
 
     it("starts fees on the 1st, splits periods on change and never overlaps them", async () => {
       const { elevatorId, contractId } = await chain();
-      const unit = await attachElevatorToContract(db, admin, {
-        contractId,
-        elevatorId,
-        coverageFrom: "2026-01-15",
-      });
-      await setMonthlyFee(db, admin, {
-        contractUnitId: unit.id,
-        fromMonth: "2026-01",
-        monthlyFeeBani: 120_000,
-      });
-      await setMonthlyFee(db, admin, {
-        contractUnitId: unit.id,
-        fromMonth: "2026-07",
-        monthlyFeeBani: "135000",
-      });
+      const unit = await attachElevatorToContract(
+        db,
+        admin,
+        {
+          contractId,
+          elevatorId,
+          coverageFrom: "2026-01-15",
+        },
+        openPeriods,
+      );
+      await setMonthlyFee(
+        db,
+        admin,
+        {
+          contractUnitId: unit.id,
+          fromMonth: "2026-01",
+          monthlyFeeBani: 120_000,
+        },
+        openPeriods,
+      );
+      await setMonthlyFee(
+        db,
+        admin,
+        {
+          contractUnitId: unit.id,
+          fromMonth: "2026-07",
+          monthlyFeeBani: "135000",
+        },
+        openPeriods,
+      );
       let contract = await getContract(db, admin, contractId);
       expect(contract.units[0]!.fees).toEqual([
         { from: "2026-01-01", until: "2026-06-30", monthlyFeeBani: 120_000n },
         { from: "2026-07-01", until: null, monthlyFeeBani: 135_000n },
       ]);
       // A change in a month that already has its own fee replaces that amount.
-      await setMonthlyFee(db, admin, {
-        contractUnitId: unit.id,
-        fromMonth: "2026-07",
-        monthlyFeeBani: 140_000,
-      });
+      await setMonthlyFee(
+        db,
+        admin,
+        {
+          contractUnitId: unit.id,
+          fromMonth: "2026-07",
+          monthlyFeeBani: 140_000,
+        },
+        openPeriods,
+      );
       contract = await getContract(db, admin, contractId);
       expect(contract.units[0]!.fees.map((f) => f.monthlyFeeBani)).toEqual([120_000n, 140_000n]);
       // A change before the last period ends at the next one.
-      await setMonthlyFee(db, admin, {
-        contractUnitId: unit.id,
-        fromMonth: "2026-04",
-        monthlyFeeBani: 125_000,
-      });
+      await setMonthlyFee(
+        db,
+        admin,
+        {
+          contractUnitId: unit.id,
+          fromMonth: "2026-04",
+          monthlyFeeBani: 125_000,
+        },
+        openPeriods,
+      );
       contract = await getContract(db, admin, contractId);
       expect(contract.units[0]!.fees).toEqual([
         { from: "2026-01-01", until: "2026-03-31", monthlyFeeBani: 120_000n },
@@ -489,11 +550,16 @@ describeWithDb("register", () => {
       expect(await events("register.fee.changed.v1", unit.id)).toHaveLength(4);
 
       await expect(
-        setMonthlyFee(db, admin, {
-          contractUnitId: unit.id,
-          fromMonth: "2025-12",
-          monthlyFeeBani: 1,
-        }),
+        setMonthlyFee(
+          db,
+          admin,
+          {
+            contractUnitId: unit.id,
+            fromMonth: "2025-12",
+            monthlyFeeBani: 1,
+          },
+          openPeriods,
+        ),
       ).rejects.toMatchObject({ errors: [{ path: "fromMonth", code: "outside_coverage" }] });
       expect(
         await sqlState(sql`INSERT INTO register.fee_version (id, contract_unit_id, effective, monthly_fee_bani, created_by)
@@ -507,16 +573,26 @@ describeWithDb("register", () => {
 
     it("shows fees only with billing.read or register.fee.write", async () => {
       const { elevatorId, contractId } = await chain();
-      const unit = await attachElevatorToContract(db, admin, {
-        contractId,
-        elevatorId,
-        coverageFrom: "2026-01-01",
-      });
-      await setMonthlyFee(db, admin, {
-        contractUnitId: unit.id,
-        fromMonth: "2026-01",
-        monthlyFeeBani: 99_00,
-      });
+      const unit = await attachElevatorToContract(
+        db,
+        admin,
+        {
+          contractId,
+          elevatorId,
+          coverageFrom: "2026-01-01",
+        },
+        openPeriods,
+      );
+      await setMonthlyFee(
+        db,
+        admin,
+        {
+          contractUnitId: unit.id,
+          fromMonth: "2026-01",
+          monthlyFeeBani: 99_00,
+        },
+        openPeriods,
+      );
       const hidden = await getContract(db, reader, contractId);
       expect(hidden.feesVisible).toBe(false);
       expect(hidden.units[0]!.fees).toEqual([]);
@@ -528,29 +604,54 @@ describeWithDb("register", () => {
 
     it("terminates a contract: validity and coverage end, later fee periods are cut, an event goes out", async () => {
       const { elevatorId, contractId } = await chain();
-      const unit = await attachElevatorToContract(db, admin, {
-        contractId,
-        elevatorId,
-        coverageFrom: "2026-01-01",
-      });
-      await setMonthlyFee(db, admin, {
-        contractUnitId: unit.id,
-        fromMonth: "2026-01",
-        monthlyFeeBani: 100_000,
-      });
-      await setMonthlyFee(db, admin, {
-        contractUnitId: unit.id,
-        fromMonth: "2026-09",
-        monthlyFeeBani: 110_000,
-      });
+      const unit = await attachElevatorToContract(
+        db,
+        admin,
+        {
+          contractId,
+          elevatorId,
+          coverageFrom: "2026-01-01",
+        },
+        openPeriods,
+      );
+      await setMonthlyFee(
+        db,
+        admin,
+        {
+          contractUnitId: unit.id,
+          fromMonth: "2026-01",
+          monthlyFeeBani: 100_000,
+        },
+        openPeriods,
+      );
+      await setMonthlyFee(
+        db,
+        admin,
+        {
+          contractUnitId: unit.id,
+          fromMonth: "2026-09",
+          monthlyFeeBani: 110_000,
+        },
+        openPeriods,
+      );
       await expect(
-        terminateContract(db, admin, { contractId, lastDay: "2026-08-15", reason: "Client moved" }),
+        terminateContract(
+          db,
+          admin,
+          { contractId, lastDay: "2026-08-15", reason: "Client moved" },
+          openPeriods,
+        ),
       ).rejects.toMatchObject({ code: "fees_after_end" });
-      await terminateContract(db, admin, {
-        contractId,
-        lastDay: "2026-09-15",
-        reason: "Client moved away",
-      });
+      await terminateContract(
+        db,
+        admin,
+        {
+          contractId,
+          lastDay: "2026-09-15",
+          reason: "Client moved away",
+        },
+        openPeriods,
+      );
       const contract = await getContract(db, admin, contractId);
       expect(contract.status).toBe("terminated");
       expect(contract.validUntil).toBe("2026-09-15");
@@ -562,11 +663,16 @@ describeWithDb("register", () => {
       });
       expect(await events("register.contract.terminated.v1", contractId)).toHaveLength(1);
       await expect(
-        terminateContract(db, admin, {
-          contractId,
-          lastDay: "2026-10-01",
-          reason: "Twice is too much",
-        }),
+        terminateContract(
+          db,
+          admin,
+          {
+            contractId,
+            lastDay: "2026-10-01",
+            reason: "Twice is too much",
+          },
+          openPeriods,
+        ),
       ).rejects.toMatchObject({ code: "already_terminated" });
       // The elevator is free again from the next day.
       const { id: next } = await createContract(db, admin, {
@@ -577,25 +683,40 @@ describeWithDb("register", () => {
         idleFeePolicy: "fixed_per_idle_day",
         idleFeeParams: { perDayBani: 5_000 },
       });
-      await attachElevatorToContract(db, admin, {
-        contractId: next,
-        elevatorId,
-        coverageFrom: "2026-09-16",
-      });
+      await attachElevatorToContract(
+        db,
+        admin,
+        {
+          contractId: next,
+          elevatorId,
+          coverageFrom: "2026-09-16",
+        },
+        openPeriods,
+      );
     });
 
     it("cancels a unit that would only start after the end, and a unit entered by mistake", async () => {
       const { clientId, elevatorId, contractId } = await chain();
-      const later = await attachElevatorToContract(db, admin, {
-        contractId,
-        elevatorId,
-        coverageFrom: "2027-01-01",
-      });
-      await terminateContract(db, admin, {
-        contractId,
-        lastDay: "2026-06-30",
-        reason: "Ended early by client",
-      });
+      const later = await attachElevatorToContract(
+        db,
+        admin,
+        {
+          contractId,
+          elevatorId,
+          coverageFrom: "2027-01-01",
+        },
+        openPeriods,
+      );
+      await terminateContract(
+        db,
+        admin,
+        {
+          contractId,
+          lastDay: "2026-06-30",
+          reason: "Ended early by client",
+        },
+        openPeriods,
+      );
       expect((await getContract(db, admin, contractId)).units).toEqual([]);
       expect(await audits("register.contract_unit.cancel", later.id)).toHaveLength(1);
       // The cancelled period no longer blocks the elevator.
@@ -606,50 +727,80 @@ describeWithDb("register", () => {
         validFrom: "2027-01-01",
         idleFeePolicy: "no_adjustment",
       });
-      const unit = await attachElevatorToContract(db, admin, {
-        contractId: next,
-        elevatorId,
-        coverageFrom: "2027-01-01",
-      });
-      await cancelContractUnitEntry(db, admin, {
-        contractUnitId: unit.id,
-        reason: "Wrong elevator picked",
-      });
-      await expect(
-        cancelContractUnitEntry(db, admin, {
+      const unit = await attachElevatorToContract(
+        db,
+        admin,
+        {
+          contractId: next,
+          elevatorId,
+          coverageFrom: "2027-01-01",
+        },
+        openPeriods,
+      );
+      await cancelContractUnitEntry(
+        db,
+        admin,
+        {
           contractUnitId: unit.id,
-          reason: "Wrong elevator again",
-        }),
+          reason: "Wrong elevator picked",
+        },
+        openPeriods,
+      );
+      await expect(
+        cancelContractUnitEntry(
+          db,
+          admin,
+          {
+            contractUnitId: unit.id,
+            reason: "Wrong elevator again",
+          },
+          openPeriods,
+        ),
       ).rejects.toMatchObject({ code: "not_found" });
       await expect(
-        setMonthlyFee(db, admin, {
-          contractUnitId: unit.id,
-          fromMonth: "2027-01",
-          monthlyFeeBani: 1,
-        }),
+        setMonthlyFee(
+          db,
+          admin,
+          {
+            contractUnitId: unit.id,
+            fromMonth: "2027-01",
+            monthlyFeeBani: 1,
+          },
+          openPeriods,
+        ),
       ).rejects.toMatchObject({ code: "not_found" });
-      await attachElevatorToContract(db, admin, {
-        contractId: next,
-        elevatorId,
-        coverageFrom: "2027-01-01",
-      });
+      await attachElevatorToContract(
+        db,
+        admin,
+        {
+          contractId: next,
+          elevatorId,
+          coverageFrom: "2027-01-01",
+        },
+        openPeriods,
+      );
     });
 
     it("ends one unit's coverage and updates a contract with an audit row", async () => {
       const { elevatorId, contractId } = await chain();
-      const unit = await attachElevatorToContract(db, admin, {
-        contractId,
-        elevatorId,
-        coverageFrom: "2026-01-01",
-      });
+      const unit = await attachElevatorToContract(
+        db,
+        admin,
+        {
+          contractId,
+          elevatorId,
+          coverageFrom: "2026-01-01",
+        },
+        openPeriods,
+      );
       await expect(
-        endCoverage(db, admin, { contractUnitId: unit.id, lastDay: "2025-12-31" }),
+        endCoverage(db, admin, { contractUnitId: unit.id, lastDay: "2025-12-31" }, openPeriods),
       ).rejects.toMatchObject({
         errors: [{ path: "lastDay", code: "before_start" }],
       });
-      await endCoverage(db, admin, { contractUnitId: unit.id, lastDay: "2026-03-31" });
+      await endCoverage(db, admin, { contractUnitId: unit.id, lastDay: "2026-03-31" }, openPeriods);
       await expect(
-        endCoverage(db, admin, { contractUnitId: unit.id, lastDay: "2026-04-30" }),
+        endCoverage(db, admin, { contractUnitId: unit.id, lastDay: "2026-04-30" }, openPeriods),
       ).rejects.toMatchObject({
         errors: [{ path: "lastDay", code: "after_end" }],
       });
@@ -687,11 +838,16 @@ describeWithDb("register", () => {
 
   it("refuses every mutation to a reader and writes no audit row", async () => {
     const { clientId, buildingId, elevatorId, contractId } = await chain();
-    const unit = await attachElevatorToContract(db, admin, {
-      contractId,
-      elevatorId,
-      coverageFrom: "2026-01-01",
-    });
+    const unit = await attachElevatorToContract(
+      db,
+      admin,
+      {
+        contractId,
+        elevatorId,
+        coverageFrom: "2026-01-01",
+      },
+      openPeriods,
+    );
     const before = await db.execute<{ n: number }>(
       sql`SELECT count(*)::int AS n FROM audit.audit_log`,
     );
@@ -726,11 +882,27 @@ describeWithDb("register", () => {
           idleFeePolicy: "no_adjustment",
         }),
       (c) =>
-        attachElevatorToContract(db, c, { contractId, elevatorId, coverageFrom: "2027-01-01" }),
-      (c) => endCoverage(db, c, { contractUnitId: unit.id, lastDay: "2026-02-28" }),
+        attachElevatorToContract(
+          db,
+          c,
+          { contractId, elevatorId, coverageFrom: "2027-01-01" },
+          openPeriods,
+        ),
+      (c) => endCoverage(db, c, { contractUnitId: unit.id, lastDay: "2026-02-28" }, openPeriods),
       (c) =>
-        setMonthlyFee(db, c, { contractUnitId: unit.id, fromMonth: "2026-01", monthlyFeeBani: 1 }),
-      (c) => terminateContract(db, c, { contractId, lastDay: "2026-02-28", reason: "because" }),
+        setMonthlyFee(
+          db,
+          c,
+          { contractUnitId: unit.id, fromMonth: "2026-01", monthlyFeeBani: 1 },
+          openPeriods,
+        ),
+      (c) =>
+        terminateContract(
+          db,
+          c,
+          { contractId, lastDay: "2026-02-28", reason: "because" },
+          openPeriods,
+        ),
     ];
     for (const call of calls)
       await expect(call(reader)).rejects.toMatchObject({ code: "forbidden" });

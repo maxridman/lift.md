@@ -1,4 +1,5 @@
 import type { ActionRunner } from "@/platform/action";
+import { getDb } from "@/platform/db";
 import { newId } from "@/platform/ids";
 import { logger } from "@/platform/logger";
 
@@ -24,6 +25,7 @@ export const runAction: ActionRunner = async (raw, schema, run, options) => {
       logger: logger(),
       newRequestId: newId,
       revalidate: (path) => revalidatePath(path, "layout"),
+      db: getDb,
     });
   }
   return runner(raw, schema, run, options);

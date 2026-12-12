@@ -22,6 +22,7 @@ import {
 } from "../../src/worker/handlers/register-import";
 import { subscribersOf } from "../../src/worker/subscriptions";
 import { createUser } from "../factories/identity";
+import { openPeriods } from "../factories/billing";
 import { importWorkbook, registerFixture } from "../factories/register-import";
 import {
   adminQuery,
@@ -98,7 +99,7 @@ describeWithDb("register import worker jobs", () => {
     expect(await validate(job)).toBe("skipped");
 
     await requestImportCommit(db, user, { batchId });
-    const commit = commitImportHandler(db, 2);
+    const commit = commitImportHandler(db, 2, openPeriods);
     const commitJob = { data: await lastEvent(IMPORT_COMMIT_REQUESTED, batchId), retryCount: 0 };
     expect(await commit(commitJob)).toBe("committed");
     expect(await commit(commitJob)).toBe("skipped");
@@ -126,6 +127,7 @@ describeWithDb("register import worker jobs", () => {
     const outcome = await commitImportHandler(
       db,
       2,
+      openPeriods,
     )({
       data: await lastEvent(IMPORT_COMMIT_REQUESTED, batchId),
       retryCount: 0,
@@ -157,6 +159,7 @@ describeWithDb("register import worker jobs", () => {
     const outcome = await commitImportHandler(
       db,
       2,
+      openPeriods,
     )({
       data: await lastEvent(IMPORT_COMMIT_REQUESTED, batchId),
       retryCount: 0,

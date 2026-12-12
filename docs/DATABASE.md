@@ -345,6 +345,8 @@ CREATE INDEX qr_scan_tag_idx ON servicing.qr_scan (qr_tag_id);
 -- opt-in), plus qr_scan_user_idx; lift_app has no UPDATE on it (append-only).
 ```
 
+**Built in M2 phase 2 (migration `0020`, differs from the design above):** `idle_period` adds `CHECK`s on note length (2000) and `NOT lower_inf(period)`; its open-period unique index uses `upper_inf(period)`; the exclusion constraint is named `idle_period_no_overlap`. `spare_part_charge` adds `rejected_by`, `rejected_at` (a rejection is a status change with a reason in the audit row) and `CHECK`s on name length and rejection fields; `approved` also requires `approved_at`. Cross-schema FKs (elevator, authors, `documents.file`) are in the hand-written part. Services: `recordIdlePeriod`, `endIdlePeriod`, `confirmIdlePeriod`, `rejectIdlePeriod`, `replaceIdlePeriod`, `recordSparePart`, `approveSparePart`, `rejectSparePart`, `addServiceLogEntry`, `getElevatorHistory`, `getBillingInputs`. Every idle change and every part approval goes through the period lock (section 5); a billable part from a closed month is approved into the current month (`bill_in_month`); non-billable parts take no lock. Status fields are two-way `CHECK`s (confirmed ⇔ confirmed_by/at, rejected ⇔ rejected_by/at). `spare_part_month_idx` is `(elevator_id, installed_on)`, plus `spare_part_bill_month_idx` for late parts. The history read model gives no author ids and no prices; its cursor keeps microseconds and day-only records sit at midnight Europe/Chisinau. `getBillingInputs` needs `billing.statement.generate` (it returns prices). Since the same phase, the register's coverage changes (`attachElevatorToContract`, `endCoverage`, `cancelContractUnitEntry`, `terminateContract`) check the lock too.
+
 The elevator history shown after a scan is a read model, not a table: `servicing.getElevatorHistory` merges service log entries, idle periods, spare-part charges and (with `billing.read`) the statement lines for that elevator, ordered by date, with keyset paging.
 
 Milestones: `qr_scan` ships in M1 (the scan entry point lives in `register`, the log in `servicing`); `idle_period`, `spare_part_charge`, `service_log_entry` and `service_log_file` ship in M2, matching the PRD (service visits are part of M2).
@@ -384,6 +386,11 @@ CREATE TABLE billing.billing_period (
   CHECK ((status = 'closed') = (closed_at IS NOT NULL AND closed_by IS NOT NULL))
 );
 -- Every close and reopen (who, when, reason) is an audit_log row with entity_type 'billing_period'.
+```
+
+**Built in M2 phase 1 (migration `0019`, differs from the design above):** `vat_rule.efactura_vat_code` is nullable until the e-Factura spike settles the codes (OQ-04, `CHECK` length 1..20 when set); `vat_rule.created_by` is nullable for the two seeded rows only (fixed ids, `ON CONFLICT DO NOTHING`); `legal_basis` has `CHECK length 3..300`; `billing_period.reopen_count >= 0`. Author FKs (`created_by`, `closed_by`) to `identity."user"` are unindexed, as in the register. Seeded service-fee rules: commercial `standard 2000` "Cota standard TVA 20% conform art.96 lit.a) CF RM"; residential `exempt 0` "Fără TVA (conform p.16 art.103 din CF RM)", both from 2020-01-01. `doc_sequence(name, year, next_value >= 1)` is created for statement numbers (ADR-049). **Period lock:** a change effective from day D is refused (`409 period_locked`) when the month of D or any later month is closed, because fees, coverage and VAT rules run forward. The check (`billing.isLockedFrom`, the register's `PeriodLock` port) runs inside the change's transaction after `pg_advisory_xact_lock_shared` on one billing-period key; closing, reopening and generating a month take that key exclusively first (phases 6 and 9). It needs READ COMMITTED and refuses other isolation levels.
+
+```sql
 
 CREATE TABLE billing.statement (                           -- the receivable: one per contract per month
   id                 uuid PRIMARY KEY,

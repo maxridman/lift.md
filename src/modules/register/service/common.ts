@@ -1,11 +1,25 @@
 import { type ActorContext, can } from "@/platform/actor";
-import { postgresError } from "@/platform/db/transaction";
-import { Conflict, Forbidden, type FieldError } from "@/platform/problem";
+import { postgresError, type Tx } from "@/platform/db/transaction";
+import { Conflict, Forbidden, type FieldError, PeriodLocked } from "@/platform/problem";
+
+import type { PeriodLock } from "../ports";
 
 export interface Deps {
   now?: () => Date;
+  /** Needed by fee changes; they refuse to run without it (fail closed). */
+  periodLock?: PeriodLock;
 }
 export const nowOf = (deps: Deps) => (deps.now ?? (() => new Date()))();
+
+/**
+ * Refuses a change to coverage or fees effective from `day` when that month
+ * or a later one is closed (ADR-025): those months billed what is there now.
+ * Fails closed when composition did not wire the lock.
+ */
+export async function assertOpenFrom(tx: Tx, deps: Deps, day: string): Promise<void> {
+  if (!deps.periodLock) throw new Error("register needs deps.periodLock (wired by composition)");
+  if (await deps.periodLock.isLockedFrom(tx, day)) throw new PeriodLocked();
+}
 
 /** The person behind a change: a user, or the user a worker acts for. */
 export function actingUserId(ctx: ActorContext, permission: string): string {

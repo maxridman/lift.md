@@ -1,4 +1,21 @@
-import { bigint, index, pgSchema, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import {
+  bigint,
+  boolean,
+  check,
+  date,
+  index,
+  numeric,
+  pgSchema,
+  primaryKey,
+  smallint,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
+
+import { daterange } from "@/platform/db/columns";
 
 /** Postgres schema owned by the servicing module (docs/DATABASE.md). Tables join in their phase. */
 export const servicingSchema = pgSchema("servicing");
@@ -22,5 +39,163 @@ export const qrScan = servicingSchema.table(
     index("qr_scan_elevator_idx").on(t.elevatorId, t.scannedAt.desc()),
     index("qr_scan_tag_idx").on(t.qrTagId),
     index("qr_scan_user_idx").on(t.userId),
+  ],
+);
+
+/**
+ * An elevator out of service: [first idle day, return-to-service day), upper
+ * null while still idle (docs/DATABASE.md section 4). Reported by servicing
+ * or a technician, confirmed or rejected by the head of servicing; only
+ * confirmed periods with affects_fee reach billing. The exclusion constraint
+ * (no overlap among live, non-rejected periods) and the cross-schema FKs are
+ * in the hand-written part of the migration.
+ */
+export const idlePeriod = servicingSchema.table(
+  "idle_period",
+  {
+    id: uuid().primaryKey(),
+    elevatorId: uuid("elevator_id").notNull(),
+    period: daterange().notNull(),
+    reason: text().notNull(),
+    affectsFee: boolean("affects_fee").notNull().default(true),
+    status: text().notNull().default("reported"),
+    note: text(),
+    source: text().notNull().default("web"),
+    sourceRef: uuid("source_ref"),
+    reportedBy: uuid("reported_by").notNull(),
+    confirmedBy: uuid("confirmed_by"),
+    confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
+    rejectedBy: uuid("rejected_by"),
+    rejectedAt: timestamp("rejected_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+  },
+  (t) => [
+    check("idle_period_period_ck", sql`NOT isempty(${t.period}) AND NOT lower_inf(${t.period})`),
+    check(
+      "idle_period_reason_ck",
+      sql`${t.reason} IN ('breakdown','awaiting_parts','client_request','power_outage','modernisation','inspection','other')`,
+    ),
+    check("idle_period_status_ck", sql`${t.status} IN ('reported','confirmed','rejected')`),
+    check("idle_period_source_ck", sql`${t.source} IN ('web','qr','telegram','import')`),
+    check("idle_period_note_ck", sql`${t.note} IS NULL OR char_length(${t.note}) <= 2000`),
+    check(
+      "idle_period_confirmed_ck",
+      sql`(${t.status} = 'confirmed') = (${t.confirmedBy} IS NOT NULL AND ${t.confirmedAt} IS NOT NULL)`,
+    ),
+    check(
+      "idle_period_rejected_ck",
+      sql`(${t.status} = 'rejected') = (${t.rejectedBy} IS NOT NULL AND ${t.rejectedAt} IS NOT NULL)`,
+    ),
+    index("idle_period_elevator_idx")
+      .on(t.elevatorId, sql`lower(${t.period}) DESC`)
+      .where(sql`${t.deletedAt} IS NULL`),
+    uniqueIndex("idle_period_open_idx")
+      .on(t.elevatorId)
+      .where(sql`upper_inf(${t.period}) AND ${t.deletedAt} IS NULL AND ${t.status} <> 'rejected'`),
+  ],
+);
+
+/** A spare part installed on an elevator; approved billable parts are billed in their month. */
+export const sparePartCharge = servicingSchema.table(
+  "spare_part_charge",
+  {
+    id: uuid().primaryKey(),
+    elevatorId: uuid("elevator_id").notNull(),
+    installedOn: date("installed_on", { mode: "string" }).notNull(),
+    partName: text("part_name").notNull(),
+    partCode: text("part_code"),
+    quantity: numeric({ precision: 12, scale: 3 }).notNull(),
+    unit: text().notNull().default("buc"),
+    unitPriceBani: bigint("unit_price_bani", { mode: "bigint" }),
+    billable: boolean().notNull().default(true),
+    status: text().notNull().default("requested"),
+    approvedBy: uuid("approved_by"),
+    approvedAt: timestamp("approved_at", { withTimezone: true }),
+    rejectedBy: uuid("rejected_by"),
+    rejectedAt: timestamp("rejected_at", { withTimezone: true }),
+    billInMonth: date("bill_in_month", { mode: "string" }),
+    procurementRequestId: uuid("procurement_request_id"),
+    createdBy: uuid("created_by").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+  },
+  (t) => [
+    check("spare_part_quantity_ck", sql`${t.quantity} > 0`),
+    check("spare_part_price_ck", sql`${t.unitPriceBani} IS NULL OR ${t.unitPriceBani} >= 0`),
+    check("spare_part_status_ck", sql`${t.status} IN ('requested','approved','rejected')`),
+    check("spare_part_name_ck", sql`char_length(${t.partName}) BETWEEN 1 AND 200`),
+    check(
+      "spare_part_approved_ck",
+      sql`${t.status} <> 'approved' OR (${t.approvedBy} IS NOT NULL AND ${t.approvedAt} IS NOT NULL AND ${t.unitPriceBani} IS NOT NULL)`,
+    ),
+    check(
+      "spare_part_rejected_ck",
+      sql`(${t.status} = 'rejected') = (${t.rejectedBy} IS NOT NULL AND ${t.rejectedAt} IS NOT NULL)`,
+    ),
+    check("spare_part_unit_ck", sql`char_length(${t.unit}) BETWEEN 1 AND 10`),
+    check("spare_part_code_ck", sql`${t.partCode} IS NULL OR char_length(${t.partCode}) <= 60`),
+    check(
+      "spare_part_bill_month_ck",
+      sql`${t.billInMonth} IS NULL OR extract(day FROM ${t.billInMonth}) = 1`,
+    ),
+    // Billing inputs: by elevator and install month, or by the later month a late part bills in.
+    index("spare_part_month_idx")
+      .on(t.elevatorId, t.installedOn)
+      .where(sql`${t.deletedAt} IS NULL AND ${t.status} = 'approved' AND ${t.billable}`),
+    index("spare_part_bill_month_idx")
+      .on(t.billInMonth)
+      .where(sql`${t.billInMonth} IS NOT NULL AND ${t.deletedAt} IS NULL`),
+    index("spare_part_elevator_idx")
+      .on(t.elevatorId, t.installedOn.desc())
+      .where(sql`${t.deletedAt} IS NULL`),
+  ],
+);
+
+/** The elevator's field history: visits, repairs, notes and documents. */
+export const serviceLogEntry = servicingSchema.table(
+  "service_log_entry",
+  {
+    id: uuid().primaryKey(),
+    elevatorId: uuid("elevator_id").notNull(),
+    kind: text().notNull(),
+    occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull(),
+    body: text(),
+    idlePeriodId: uuid("idle_period_id").references(() => idlePeriod.id),
+    sparePartChargeId: uuid("spare_part_charge_id").references(() => sparePartCharge.id),
+    source: text().notNull().default("web"),
+    authorId: uuid("author_id").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+  },
+  (t) => [
+    check(
+      "service_log_kind_ck",
+      sql`${t.kind} IN ('maintenance_visit','repair','inspection','emergency_call','note','document')`,
+    ),
+    check("service_log_body_ck", sql`${t.body} IS NULL OR char_length(${t.body}) <= 5000`),
+    check("service_log_source_ck", sql`${t.source} IN ('web','qr','telegram','import')`),
+    index("service_log_elevator_idx")
+      .on(t.elevatorId, t.occurredAt.desc())
+      .where(sql`${t.deletedAt} IS NULL`),
+  ],
+);
+
+/** Files attached to a log entry (uploads arrive in M2 phase 3). */
+export const serviceLogFile = servicingSchema.table(
+  "service_log_file",
+  {
+    entryId: uuid("entry_id")
+      .notNull()
+      .references(() => serviceLogEntry.id),
+    fileId: uuid("file_id").notNull(),
+    position: smallint().notNull().default(0),
+  },
+  (t) => [
+    primaryKey({ columns: [t.entryId, t.fileId] }),
+    index("service_log_file_file_idx").on(t.fileId),
   ],
 );

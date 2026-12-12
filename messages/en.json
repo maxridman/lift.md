@@ -192,7 +192,9 @@
     "phone": "Use the international format, e.g. +373 69 123 456",
     "bic": "A BIC has 8 or 11 letters and digits",
     "until_before_from": "The end is before the start",
-    "passwordRules": "At least 8 characters, with a capital letter, a lowercase letter and a digit (Latin only)"
+    "passwordRules": "At least 8 characters, with a capital letter, a lowercase letter and a digit (Latin only)",
+    "vatRate": "Exempt and zero-rated rules have rate 0; other rules need a rate above 0",
+    "quantity": "A positive quantity with up to 3 decimals"
   },
   "emails": {
     "signature": "lift.md Operations",
@@ -311,7 +313,17 @@
     "file_type_not_allowed": "Only Excel workbooks (.xlsx) can be imported",
     "file_archive_unsafe": "The workbook unpacks to an unusually large size and was refused",
     "qr_tag_changed": "Someone else changed this sticker meanwhile. Reload the page.",
-    "no_labels": "Nothing to print: none of the chosen elevators has a live sticker."
+    "no_labels": "Nothing to print: none of the chosen elevators has a live sticker.",
+    "period_locked": "That month is closed for billing. Changes can start from the next open month.",
+    "vat_rule_overlap": "A VAT rule can only start after the current rule's start date.",
+    "idle_overlap": "This elevator already has an idle period on some of these days.",
+    "idle_already_open": "This elevator is already idle. Record its return to service first.",
+    "idle_not_reported": "Only a reported idle period can be confirmed.",
+    "idle_rejected": "This idle period was rejected.",
+    "idle_already_ended": "This idle period already has a return date.",
+    "price_required": "Enter the unit price before approving.",
+    "part_not_requested": "This part was already approved or rejected.",
+    "link_other_elevator": "The linked idle period or part belongs to another elevator."
   },
   "users": {
     "title": "Users",
@@ -878,7 +890,16 @@
       "register_import_upload": "Import file uploaded",
       "register_qr_issue": "QR sticker issued",
       "register_qr_print": "QR stickers printed",
-      "register_qr_revoke": "QR sticker replaced"
+      "register_qr_revoke": "QR sticker replaced",
+      "billing_vat_rule_create": "VAT rule added",
+      "servicing_idle_record": "Idle period recorded",
+      "servicing_idle_end": "Return to service recorded",
+      "servicing_idle_confirm": "Idle period confirmed",
+      "servicing_idle_reject": "Idle period rejected",
+      "servicing_part_record": "Spare part recorded",
+      "servicing_part_approve": "Spare part approved",
+      "servicing_part_reject": "Spare part rejected",
+      "servicing_log_add": "Service log entry added"
     }
   }
 }

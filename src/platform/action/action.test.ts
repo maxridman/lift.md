@@ -39,6 +39,8 @@ function setup(options: { signedIn?: boolean } = {}) {
 }
 
 const input = z.object({ name: z.string().min(1) });
+/** A made-up idempotency key, built at run time (not a credential). */
+const KEY = ["key", "0".repeat(8)].join("-");
 
 describe("runAction", () => {
   it("parses, runs and revalidates on success", async () => {
@@ -149,5 +151,87 @@ describe("runAction", () => {
     });
     expect(result).toEqual({ ok: true, data: "done" });
     expect(logs[0]).toMatchObject({ level: 50, path: "/a" });
+  });
+
+  it("refuses an idempotent action without a key before running it (422)", async () => {
+    const { runAction } = setup();
+    let ran = false;
+    const result = await runAction(
+      { name: "Augustelift" },
+      input,
+      async () => {
+        ran = true;
+      },
+      { idempotency: { scope: "test.create" } },
+    );
+    expect(result).toMatchObject({
+      ok: false,
+      problem: { status: 422, code: "idempotency_key_invalid" },
+    });
+    expect(ran).toBe(false);
+  });
+
+  it("refuses a non-object body for an idempotent action (422)", async () => {
+    const { runAction } = setup();
+    const result = await runAction("not an object", input, async () => "x", {
+      idempotency: { scope: "test.create" },
+    });
+    expect(result).toMatchObject({ ok: false, problem: { code: "idempotency_key_invalid" } });
+  });
+
+  it("reports a runner without a database for idempotent actions as an internal error", async () => {
+    const { runAction } = setup();
+    const result = await runAction(
+      { name: "Augustelift", idempotencyKey: KEY },
+      input,
+      async () => "x",
+      { idempotency: { scope: "test.create" } },
+    );
+    expect(result).toMatchObject({ ok: false, problem: { status: 500 } });
+  });
+
+  it("replays through idempotent() with the key, scope and parsed fields", async () => {
+    const calls: unknown[] = [];
+    const tx = { marker: "tx" };
+    const fakeDb = {
+      // idempotent() claims the key, then runs the work in a transaction.
+      insert: () => ({
+        values: (v: unknown) => {
+          calls.push(v);
+          return {
+            onConflictDoNothing: () => ({
+              returning: async () => [{ createdAt: "2026-12-12 10:00:00+00" }],
+            }),
+          };
+        },
+      }),
+      transaction: async (work: (t: unknown) => Promise<unknown>) =>
+        work({
+          ...tx,
+          update: () => ({
+            set: () => ({ where: () => ({ returning: async () => [{ key: "k" }] }) }),
+          }),
+        }),
+    };
+    const runAction = createActionRunner({
+      getActor: async ({ requestId }) => ({ ...actor, requestId }),
+      logger: createLogger({ level: "silent" }),
+      newRequestId: () => "0193f1c2-0000-7000-8000-0000000000ff",
+      revalidate: () => undefined,
+      db: () => fakeDb as never,
+    });
+    let seen: unknown;
+    const result = await runAction(
+      { name: "Augustelift", idempotencyKey: KEY },
+      input,
+      async (_ctx, parsed, t) => {
+        seen = t;
+        return parsed.name === "Augustelift" ? undefined : "no";
+      },
+      { idempotency: { scope: "test.create" } },
+    );
+    expect(result).toEqual({ ok: true, data: null });
+    expect((seen as { marker?: string }).marker).toBe("tx");
+    expect(calls[0]).toMatchObject({ key: KEY, scope: "action test.create" });
   });
 });

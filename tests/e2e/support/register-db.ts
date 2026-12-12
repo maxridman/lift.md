@@ -13,6 +13,7 @@ import {
 import { PERMISSION_CODES, type UserActor } from "../../../src/platform/actor";
 import { newId } from "../../../src/platform/ids";
 import { testIdno } from "../../factories/register-import";
+import { openPeriods } from "../../factories/billing";
 
 /**
  * Register data for the QR e2e specs, written through the register services
@@ -64,11 +65,16 @@ export async function seedServicedElevator(email: string, tag: string) {
       validFrom: "2026-01-01",
       idleFeePolicy: "pro_rata_calendar_days",
     });
-    await attachElevatorToContract(db, actor, {
-      contractId,
-      elevatorId,
-      coverageFrom: "2026-01-01",
-    });
+    await attachElevatorToContract(
+      db,
+      actor,
+      {
+        contractId,
+        elevatorId,
+        coverageFrom: "2026-01-01",
+      },
+      openPeriods,
+    );
     return { elevatorId, internalCode, token: await liveToken(db, elevatorId) };
   });
 }

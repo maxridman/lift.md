@@ -19,6 +19,7 @@ import { recordQrScan } from "../../src/modules/servicing";
 import { PERMISSION_CODES, type PermissionCode, type UserActor } from "../../src/platform/actor";
 import { newId } from "../../src/platform/ids";
 import { createUser } from "../factories/identity";
+import { openPeriods } from "../factories/billing";
 import { testIdno } from "../factories/register-import";
 import { createMigratedDatabase, describeWithDb, type TempDatabase } from "./db";
 
@@ -84,11 +85,16 @@ describeWithDb("QR stickers", () => {
       validFrom: "2026-01-01",
       idleFeePolicy: "pro_rata_calendar_days",
     });
-    await attachElevatorToContract(db, admin, {
-      contractId,
-      elevatorId,
-      coverageFrom: "2026-01-01",
-    });
+    await attachElevatorToContract(
+      db,
+      admin,
+      {
+        contractId,
+        elevatorId,
+        coverageFrom: "2026-01-01",
+      },
+      openPeriods,
+    );
     return { elevatorId, buildingId };
   }
 

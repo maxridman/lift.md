@@ -2,6 +2,9 @@ import { unstable_rethrow } from "next/navigation";
 import type { z } from "zod";
 
 import type { ActorContext } from "../actor/actor";
+import type { Db } from "../db/transaction";
+import { idempotent } from "../idempotency/idempotency";
+import type { JsonValue } from "../json";
 import type { Logger } from "../logger/logger";
 import {
   DomainError,
@@ -24,6 +27,8 @@ export interface ActionRunnerDeps {
   logger: Logger;
   newRequestId(): string;
   revalidate(path: string): void;
+  /** The database for idempotent actions (options.idempotency). */
+  db?(): Db;
 }
 
 export interface ActionOptions {
@@ -31,12 +36,21 @@ export interface ActionOptions {
   revalidate?: readonly string[];
   /** For logs: the action's name. */
   name?: string;
+  /**
+   * Makes the action idempotent (docs/API.md section 2): the form sends an
+   * `idempotencyKey` (useIdempotencyKey in @/ui) next to its fields; the
+   * runner strips it before parsing, runs the service inside the key's
+   * transaction (passed as the third argument) and replays the first result
+   * for a repeated submit. A missing key is refused (422). Results must be
+   * JSON values.
+   */
+  idempotency?: { scope: string };
 }
 
 export type ActionRunner = <Schema extends z.ZodType, T>(
   raw: unknown,
   schema: Schema,
-  run: (ctx: ActorContext, input: z.output<Schema>) => Promise<T>,
+  run: (ctx: ActorContext, input: z.output<Schema>, tx?: Db) => Promise<T>,
   options?: ActionOptions,
 ) => Promise<ActionResult<T>>;
 
@@ -47,8 +61,28 @@ export function createActionRunner(deps: ActionRunnerDeps): ActionRunner {
     try {
       const ctx = await deps.getActor({ requestId });
       if (!ctx) throw new Unauthenticated();
-      const input = schema.parse(raw);
-      const data = await run(ctx, input);
+      let data: Awaited<ReturnType<typeof run>>;
+      if (options.idempotency) {
+        const { idempotencyKey, fields } = splitKey(raw);
+        const input = schema.parse(fields);
+        if (!deps.db) throw new Error("idempotent actions need deps.db");
+        if (ctx.kind !== "user") throw new Unauthenticated();
+        const { response } = await idempotent(
+          deps.db(),
+          {
+            actorId: ctx.userId,
+            key: idempotencyKey,
+            scope: `action ${options.idempotency.scope}`,
+            body: input,
+          },
+          // A transaction handle works where services expect Db: their own
+          // transactions become savepoints, so the work commits with the key.
+          async (tx) => ((await run(ctx, input, tx as unknown as Db)) ?? null) as JsonValue,
+        );
+        data = response as typeof data;
+      } else {
+        data = await run(ctx, schema.parse(raw));
+      }
       // The change is committed: a failed revalidation is logged, not reported as a failure.
       for (const path of options.revalidate ?? []) {
         try {
@@ -71,4 +105,22 @@ export function createActionRunner(deps: ActionRunnerDeps): ActionRunner {
       return { ok: false, problem };
     }
   };
+}
+
+class IdempotencyKeyMissing extends DomainError {
+  constructor() {
+    super({
+      code: "idempotency_key_invalid",
+      status: 422,
+      errors: [{ path: "idempotencyKey", code: "required" }],
+    });
+  }
+}
+
+/** Takes the idempotency key off a form's values; the schema sees only the fields. */
+function splitKey(raw: unknown): { idempotencyKey: string; fields: unknown } {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new IdempotencyKeyMissing();
+  const { idempotencyKey, ...fields } = raw as Record<string, unknown>;
+  if (typeof idempotencyKey !== "string") throw new IdempotencyKeyMissing();
+  return { idempotencyKey, fields };
 }

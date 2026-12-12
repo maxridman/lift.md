@@ -49,8 +49,9 @@ class IdempotencyKeyReused extends DomainError {
   }
 }
 
-/** JSON with object keys sorted, so `{a,b}` and `{b,a}` hash the same. */
+/** JSON with object keys sorted, so `{a,b}` and `{b,a}` hash the same. Bigints (bani) as `"123n"`. */
 function canonical(value: unknown): string {
+  if (typeof value === "bigint") return JSON.stringify(`${value}n`);
   if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
   if (value && typeof value === "object") {
     const entries = Object.entries(value as Record<string, unknown>)

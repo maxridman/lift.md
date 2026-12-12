@@ -70,6 +70,7 @@ Locale is the first path segment; the proxy redirects `/` to the user's saved lo
 - **Quick edits** in an `EditDrawer`; **complex workflows** (billing period, import, onboarding) on dedicated pages.
 - **Unsaved changes:** `UnsavedChangesGuard` warns on navigation and tab close for dirty forms. Long forms (import mapping, field reports on a phone) keep a draft in `sessionStorage` keyed by form and entity, cleared on submit.
 - **Destructive or money-changing actions** require `ConfirmDialog`; sensitive ones require a reason.
+- **Idempotent submits (M2 phase 1):** forms whose action changes money or documents send an `idempotencyKey` from `useIdempotencyKey` (`@/ui`): made on the first submit, kept after a refusal (a retry is the same request), renewed after a success. `RegisterForm` sends it with `idempotent`; the action passes `idempotency: { scope }` to `runAction`, which strips the key, runs the service in the key's transaction (third argument `tx`) and replays the first result (docs/API.md section 2). First user: setting a monthly fee.
 - **Feedback for every action:** success toast or inline result; errors show the translated message, the problem `code` and the request id.
 - **Keyboard:** full keyboard use is required; shortcuts are few and documented in the shell's help menu: `/` or `Ctrl/⌘ K` search, `g` then a letter for navigation, `n` new item on list pages, `Esc` closes drawers and dialogs. Shortcuts never fire inside inputs.
 

@@ -12,7 +12,7 @@ import { parseArgs } from "node:util";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 
-import { storageFromEnv } from "../src/composition";
+import { periodLock, storageFromEnv } from "../src/composition";
 import { actorOnBehalfOf, GLOBAL_ADMIN, listUsers } from "../src/modules/identity";
 import {
   commitRegisterImport,
@@ -83,7 +83,7 @@ async function main(): Promise<void> {
       return;
     }
     await requestImportCommit(db, actor, { batchId });
-    const outcome = await commitRegisterImport(db, actor, { batchId });
+    const outcome = await commitRegisterImport(db, actor, { batchId }, { periodLock });
     if (outcome !== "committed") throw new Error(`commit ended as ${outcome}`);
     console.log(
       `Demo register loaded as ${user.email}: ${register.clients.length} clients, ` +

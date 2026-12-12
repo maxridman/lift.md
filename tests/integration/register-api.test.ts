@@ -17,6 +17,7 @@ import { createApiRoute } from "../../src/platform/http/api";
 import { newId } from "../../src/platform/ids";
 import { createLogger } from "../../src/platform/logger";
 import { createUser } from "../factories/identity";
+import { openPeriods } from "../factories/billing";
 import { createMigratedDatabase, describeWithDb, type TempDatabase } from "./db";
 
 /**
@@ -81,16 +82,26 @@ describeWithDb("register list API", () => {
           validFrom: "2026-01-01",
           idleFeePolicy: "pro_rata_calendar_days",
         });
-        const { id: unitId } = await attachElevatorToContract(db, admin, {
-          contractId,
-          elevatorId,
-          coverageFrom: "2026-01-01",
-        });
-        await setMonthlyFee(db, admin, {
-          contractUnitId: unitId,
-          fromMonth: "2026-01",
-          monthlyFeeBani: 123456,
-        });
+        const { id: unitId } = await attachElevatorToContract(
+          db,
+          admin,
+          {
+            contractId,
+            elevatorId,
+            coverageFrom: "2026-01-01",
+          },
+          openPeriods,
+        );
+        await setMonthlyFee(
+          db,
+          admin,
+          {
+            contractUnitId: unitId,
+            fromMonth: "2026-01",
+            monthlyFeeBani: 123456,
+          },
+          openPeriods,
+        );
       }
     }
   });

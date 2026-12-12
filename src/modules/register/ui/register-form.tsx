@@ -20,6 +20,7 @@ import {
   SearchableSelect,
   Select,
   Textarea,
+  useIdempotencyKey,
   useProblem,
   useToast,
   zodErrorMap,
@@ -73,6 +74,8 @@ export interface RegisterFormProps<T> {
   success: string;
   /** After a success, before the page refreshes (warnings, navigation). */
   onDone?: (value: T) => void;
+  /** Send an idempotency key: for actions marked idempotent (money, documents). */
+  idempotent?: boolean;
 }
 
 export function RegisterForm<T>({
@@ -89,8 +92,10 @@ export function RegisterForm<T>({
   action,
   success,
   onDone,
+  idempotent = false,
 }: RegisterFormProps<T>) {
   const toast = useToast();
+  const submission = useIdempotencyKey();
   const report = useProblem();
   const router = useRouter();
   const form = useForm<FieldValues>({
@@ -116,8 +121,9 @@ export function RegisterForm<T>({
         form={form}
         className="flex flex-col gap-field"
         onSubmit={async (data) => {
-          const result = await action(data);
+          const result = await action(idempotent ? submission.withKey(data) : data);
           if (!result.ok) return report(result.problem, form.setError);
+          submission.renew();
           toast.add({ tone: "success", title: success });
           onOpenChange(false);
           router.refresh();
