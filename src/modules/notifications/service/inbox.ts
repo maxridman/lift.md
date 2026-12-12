@@ -28,6 +28,14 @@ const TEMPLATES = {
       count: z.number().int().min(1),
     }),
   },
+  // e-Factura refused or lost invoices (M2 phase 10): whoever uploads them acts.
+  "billing.efactura.problem": {
+    permission: "billing.efactura.upload",
+    data: z.strictObject({
+      month: z.string().regex(/^[0-9]{4}-(0[1-9]|1[0-2])$/),
+      count: z.number().int().min(1),
+    }),
+  },
   "platform.outbox.gave_up": {
     permission: "admin.jobs.read",
     data: z.strictObject({ eventType: z.string().regex(/^[a-z0-9_.]{3,200}$/) }),

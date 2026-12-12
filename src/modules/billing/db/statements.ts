@@ -21,6 +21,20 @@ export async function lockPeriodsExclusive(tx: Tx): Promise<void> {
   }
 }
 
+/**
+ * Takes the billing-period key shared: status-only moves (e-Factura upload
+ * and sync) wait for a running generation, approval or close, and keep the
+ * lock order (period key, then statements, versions, invoices).
+ */
+export async function lockPeriodsShared(tx: Tx): Promise<void> {
+  const { rows } = await tx.execute<{ iso: string }>(
+    sql`SELECT pg_advisory_xact_lock_shared(${PERIOD_LOCK_SQL}), current_setting('transaction_isolation') AS iso`,
+  );
+  if (rows[0]?.iso !== "read committed") {
+    throw new Error(`the period lock needs READ COMMITTED, not ${rows[0]?.iso}`);
+  }
+}
+
 export async function selectPeriodStatus(
   db: DbExecutor,
   month: string,

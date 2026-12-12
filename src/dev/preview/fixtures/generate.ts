@@ -335,7 +335,7 @@ export const statements: PreviewStatement[] = clients
         payment: notSent ? "unpaid" : latest && ci % 13 === 5 ? "partial" : payment,
         efactura:
           status === "approved"
-            ? "pending"
+            ? "queued"
             : status === "uploaded"
               ? "draft_created"
               : status === "rejected"

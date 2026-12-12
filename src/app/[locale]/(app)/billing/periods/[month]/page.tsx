@@ -2,9 +2,12 @@ import {
   getCloseBlockers,
   getCompanyProfile,
   getPeriodChecklist,
+  listMonthInvoices,
   listMonthStatements,
 } from "@/modules/billing";
+import { InvoicesCard } from "@/modules/billing/ui/invoices-card";
 import { MonthScreen } from "@/modules/billing/ui/month-screen";
+import { efacturaMode } from "@/composition";
 import { can } from "@/platform/actor";
 import { getDb } from "@/platform/db";
 
@@ -13,7 +16,10 @@ import {
   approveStatementsAction,
   closePeriodAction,
   generatePeriodAction,
+  issueInvoicesAction,
+  markInvoicesExportedAction,
   reopenPeriodAction,
+  sendToEFacturaAction,
 } from "../../actions";
 
 export const dynamic = "force-dynamic";
@@ -29,11 +35,13 @@ export default async function MonthPage({
   const month = monthParam(raw);
   const db = getDb();
   const canClose = can(actor, "billing.period.close");
-  const [checklist, rows, profile] = await Promise.all([
+  const [checklist, rows, profile, invoices] = await Promise.all([
     getPeriodChecklist(db, actor, { month }),
     listMonthStatements(db, actor, { month }),
     getCompanyProfile(db, actor),
+    listMonthInvoices(db, actor, { month }, { mode: efacturaMode() }),
   ]);
+  const canExport = can(actor, "billing.export");
   const blockers = canClose ? await getCloseBlockers(db, actor, { month }) : undefined;
   const contracts = await contractLabels(
     actor,
@@ -55,6 +63,20 @@ export default async function MonthPage({
       closeBlockers={blockers}
       close={canClose ? closePeriodAction : undefined}
       reopen={can(actor, "billing.period.reopen") ? reopenPeriodAction : undefined}
+      invoices={
+        <InvoicesCard
+          month={month}
+          data={invoices}
+          closed={checklist.status === "closed"}
+          issue={can(actor, "billing.statement.approve") ? issueInvoicesAction : undefined}
+          send={can(actor, "billing.efactura.upload") ? sendToEFacturaAction : undefined}
+          markExported={canExport ? markInvoicesExportedAction : undefined}
+          exportHref={canExport ? `/api/v1/billing/periods/${month}/efactura.xml` : undefined}
+          settingsHref={
+            can(actor, "admin.integrations.manage") ? "/billing/settings/efactura" : undefined
+          }
+        />
+      }
     />
   );
 }

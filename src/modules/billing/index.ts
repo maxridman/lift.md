@@ -40,3 +40,41 @@ export {
 } from "./service/period";
 export { createCorrection } from "./service/correct";
 export { addManualCharge, removeManualCharge } from "./service/manual";
+export {
+  EFACTURA_POST_SUBSCRIBER,
+  EFACTURA_PROVIDER,
+  EFACTURA_UPLOAD_REQUESTED,
+  exportInvoicesXml,
+  type InvoiceView,
+  type IssueResult,
+  issueInvoices,
+  listMonthInvoices,
+  markInvoicesExported,
+  type MonthInvoices,
+  requestEFacturaUpload,
+  type SendResult,
+} from "./service/invoices";
+export {
+  type EFacturaSettings,
+  getEFacturaSettings,
+  MAX_ATTEMPTS as EFACTURA_MAX_ATTEMPTS,
+  processEFacturaUploads,
+  saveEFacturaSettings,
+  syncEFacturaStatuses,
+  type SyncRun,
+  type UploadRun,
+} from "./service/efactura";
+export {
+  EFACTURA_STATUS,
+  type EFacturaCredentials,
+  type EFacturaGateway,
+  type EFacturaGatewayFactory,
+  type EFacturaRef,
+  type FoundInvoice,
+  type PostResult,
+} from "./efactura/gateway";
+export {
+  EFACTURA_HOSTS_HINT,
+  EFACTURA_TEST_ENDPOINT,
+  isEFacturaEndpoint,
+} from "./efactura/endpoint";

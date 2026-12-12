@@ -36,6 +36,8 @@ export type FieldKind =
   | "text"
   | "email"
   | "tel"
+  /** Write-only secret: never prefilled, not autocompleted. */
+  | "password"
   | "textarea"
   | "select"
   | "search"
@@ -316,10 +318,12 @@ function FieldInput({ spec }: { spec: FieldSpec }) {
                       ? "email"
                       : kind === "tel"
                         ? "tel"
-                        : "text"
+                        : kind === "password"
+                          ? "password"
+                          : "text"
                 }
                 inputMode={kind === "tel" ? "tel" : undefined}
-                autoComplete="off"
+                autoComplete={kind === "password" ? "new-password" : "off"}
                 value={(value as string | null) ?? ""}
                 onChange={onChange}
                 onBlur={onBlur}

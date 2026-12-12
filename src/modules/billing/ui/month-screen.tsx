@@ -2,7 +2,7 @@
 
 import { RefreshCw } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 
 import { Link } from "@/i18n/navigation";
 import type { ActionResult } from "@/platform/action";
@@ -79,6 +79,7 @@ export function MonthScreen({
   closeBlockers,
   close,
   reopen,
+  invoices,
 }: {
   checklist: MonthChecklist;
   rows: StatementReviewRow[];
@@ -95,6 +96,8 @@ export function MonthScreen({
   closeBlockers?: CloseBlockers;
   close?: Action;
   reopen?: Action;
+  /** The month's invoices card (M2 phase 10), shown under the statements. */
+  invoices?: ReactNode;
 }) {
   const t = useTranslations("billing");
   const tn = useTranslations("nav");
@@ -382,6 +385,7 @@ export function MonthScreen({
             />
           }
         />
+        {s.live > 0 || s.statements > 0 ? invoices : null}
       </div>
     </>
   );

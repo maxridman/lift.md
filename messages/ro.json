@@ -157,13 +157,13 @@
       "rejected": "Respins"
     },
     "efactura": {
-      "pending": "În Așteptare",
+      "queued": "În Așteptare",
       "in_flight": "Se Trimite",
       "unknown": "Stare Necunoscută",
       "draft_created": "Ciornă Creată",
       "signed": "Semnat",
       "rejected": "Respins",
-      "failed_permanent": "Eșuat"
+      "failed": "Eșuat"
     },
     "elevator": {
       "active": "În Funcțiune",
@@ -215,7 +215,8 @@
     "vatRate": "Regulile scutite și cu cota zero au cota 0; celelalte au nevoie de o cotă mai mare de 0",
     "quantity": "O cantitate pozitivă cu cel mult 3 zecimale",
     "issueDateBeforeMonth": "Data emiterii nu poate fi înainte de lună",
-    "issueDateTooLate": "Data emiterii poate fi cel mult la 60 de zile după lună"
+    "issueDateTooLate": "Data emiterii poate fi cel mult la 60 de zile după lună",
+    "efacturaEndpoint": "Adresă https pe fisc.md sau sfs.md"
   },
   "emails": {
     "signature": "lift.md Operations",
@@ -293,7 +294,8 @@
     "groupBilling": "Facturare",
     "billingPeriods": "Luni De Facturare",
     "vatRules": "Reguli TVA",
-    "companyDetails": "Datele Companiei"
+    "companyDetails": "Datele Companiei",
+    "efactura": "e-Factura"
   },
   "problems": {
     "forbidden": "Nu aveți drept pentru această acțiune.",
@@ -371,7 +373,13 @@
     "draft_exists": "Actul are deja o ciornă. Aprob-o sau regenereaz-o mai întâi",
     "contract_not_billed": "Contractul nu mai facturează această lună, deci corecția nu poate fi calculată",
     "elevator_not_on_contract": "Acest ascensor nu este pe contractul actului în această lună",
-    "already_removed": "Rândul a fost deja eliminat"
+    "already_removed": "Rândul a fost deja eliminat",
+    "efactura_upload_pending": "Factura anterioară se încarcă încă în e-Factura. Încercați din nou peste câteva minute.",
+    "efactura_not_configured": "Contul e-Factura nu este conectat.",
+    "efactura_password_required": "Introduceți parola utilizatorului API.",
+    "invoice_not_found": "Factura nu a fost găsită în această lună.",
+    "not_sendable": "Unele facturi nu pot fi trimise (nu sunt emise sau sunt deja în e-Factura).",
+    "not_exportable": "Unele facturi nu pot fi marcate exportate (nu sunt emise sau sunt deja trimise)."
   },
   "users": {
     "title": "Utilizatori",
@@ -1271,6 +1279,66 @@
       "removeTitle": "Elimini acest rând manual?",
       "removeDescription": "Rândul iese imediat din ciornă; un act aprobat are nevoie de o corecție.",
       "removed": "Rândul a fost eliminat"
+    },
+    "invoices": {
+      "title": "Facturi",
+      "client": "Client",
+      "status": "Stare",
+      "efactura": "e-Factura",
+      "total": "Total",
+      "problems": "Probleme",
+      "issue": "{count, plural, one {Emite # factură} few {Emite # facturi} other {Emite # de facturi}}",
+      "send": "Trimite în e-Factura ({count})",
+      "download": "Descarcă XML",
+      "markExported": "Marchează exportate",
+      "blocked": "{count, plural, one {# factură nu poate fi trimisă} few {# facturi nu pot fi trimise} other {# de facturi nu pot fi trimise}}",
+      "blockedHint": "Completați datele lipsă (de exemplu IDNO-ul clientului în registru), apoi corectați actul.",
+      "empty": "Nicio factură încă",
+      "emptyHint": "Facturile apar după aprobarea actelor.",
+      "issueTitle": "{count, plural, one {Emiteți # factură?} few {Emiteți # facturi?} other {Emiteți # de facturi?}}",
+      "issueDescription": "Facturile emise nu se mai modifică. O factură emisă anterior pentru același client și lună este înlocuită.",
+      "sendTitle": "Trimiteți {count} în e-Factura?",
+      "sendDescription": "Facturile se încarcă ca ciorne nesemnate; le semnați în e-Factura. Starea se actualizează automat.",
+      "markExportedTitle": "Marcați {count} ca exportate?",
+      "markExportedDescription": "Confirmați că ați importat fișierul XML în e-Factura. Actele lor devin exportate, iar luna poate fi închisă.",
+      "confirm": "Confirm",
+      "issued": "Facturile au fost emise",
+      "sent": "Facturile sunt în coada de trimitere",
+      "exported": "Facturile sunt marcate exportate",
+      "problem": {
+        "buyer_idno": "Lipsește IDNO client",
+        "supplier_idno": "Lipsește IDNO firmă",
+        "delivery_date": "Lipsește data",
+        "supplier_details": "Date firmă incomplete",
+        "buyer_details": "Date client incomplete",
+        "quantity": "Cantitate invalidă",
+        "amounts": "Sume invalide",
+        "no_rows": "Fără rânduri",
+        "tva": "Cod TVA lipsă"
+      },
+      "unconfirmed": "Verificați în e-Factura"
+    },
+    "efactura": {
+      "title": "e-Factura",
+      "description": "Utilizatorul API prin care platforma încarcă facturile în e-Factura (SFS).",
+      "add": "Conectează contul",
+      "edit": "Modifică",
+      "intro": "Utilizatorul API se creează în e-Factura de contabil. Parola se păstrează criptat și nu se mai afișează.",
+      "fields": {
+        "username": "Utilizator API",
+        "password": "Parolă",
+        "endpoint": "Adresa serviciului"
+      },
+      "passwordStored": "Salvată (ascunsă)",
+      "passwordHint": "Lăsați gol pentru a păstra parola salvată.",
+      "endpointHint": "https pe fisc.md sau sfs.md; serverul de test este api-test.fisc.md.",
+      "updatedAt": "Actualizat",
+      "saved": "Setările e-Factura au fost salvate",
+      "empty": "Cont neconectat",
+      "emptyHint": "Până la conectare, facturile se pot exporta ca XML și importa manual în e-Factura.",
+      "fakeMode": "Mod de test: facturile merg într-un e-Factura simulat, nu la SFS.",
+      "notConfigured": "Contul e-Factura nu este conectat. Folosiți exportul XML sau conectați contul.",
+      "openSettings": "Setări e-Factura"
     }
   },
   "notifications": {
@@ -1283,7 +1351,11 @@
         "title": "O sarcină de fundal a renunțat",
         "body": "Evenimentul {eventType} nu a putut fi pus în coadă după încercări repetate. Verifică jurnalele worker-ului."
       },
-      "unknown": "Notificare nouă"
+      "unknown": "Notificare nouă",
+      "billingEfacturaProblem": {
+        "title": "Probleme e-Factura",
+        "body": "{count, plural, one {# factură pentru {month} a fost respinsă sau nu a fost încărcată} few {# facturi pentru {month} au fost respinse sau nu au fost încărcate} other {# de facturi pentru {month} au fost respinse sau nu au fost încărcate}}"
+      }
     }
   }
 }

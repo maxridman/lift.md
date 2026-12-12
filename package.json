@@ -46,6 +46,7 @@
     "clsx": "2.1.1",
     "drizzle-orm": "0.45.4",
     "exceljs": "4.4.0",
+    "fast-xml-parser": "5.12.1",
     "file-type": "22.3.0",
     "flatpickr": "4.6.13",
     "lucide-react": "1.90.0",

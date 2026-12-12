@@ -40,6 +40,15 @@ export function formatAmount(value: bigint | number, options: MoneyFormatOptions
   return `${sign(negative, bani === 0n, options.signDisplay)}${groupThousands(lei.toString())},${cents}`;
 }
 
+/** "1234.56": plain decimal lei for machine formats (e-Factura XML, exports). */
+export function toDecimalLei(value: bigint | number): string {
+  const bani = toBani(value);
+  const negative = bani < 0n;
+  const absolute = negative ? -bani : bani;
+  const cents = (absolute % 100n).toString().padStart(2, "0");
+  return `${negative ? "-" : ""}${absolute / 100n}.${cents}`;
+}
+
 /** "1 234,56 lei". */
 export function formatMoney(value: bigint | number, options: MoneyFormatOptions = {}): string {
   return `${formatAmount(value, options)}${NBSP}${CURRENCY_SUFFIX}`;

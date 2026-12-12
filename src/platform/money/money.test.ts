@@ -1,7 +1,14 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
-import { formatAmount, formatMoney, formatNumber, formatPercentBp, parseMoney } from "./money";
+import {
+  formatAmount,
+  formatMoney,
+  formatNumber,
+  formatPercentBp,
+  parseMoney,
+  toDecimalLei,
+} from "./money";
 
 const NBSP = " ";
 const MINUS = "−";
@@ -86,5 +93,25 @@ describe("formatNumber and formatPercentBp", () => {
     expect(formatPercentBp(2000)).toBe(`20${NBSP}%`);
     expect(formatPercentBp(1250)).toBe(`12,5${NBSP}%`);
     expect(formatPercentBp(0)).toBe(`0${NBSP}%`);
+  });
+});
+
+describe("toDecimalLei (machine formats)", () => {
+  it.each([
+    [0n, "0.00"],
+    [5n, "0.05"],
+    [123456n, "1234.56"],
+    [-1050n, "-10.50"],
+    [100_000_000_00n, "100000000.00"],
+  ])("%s bani is %s", (bani, text) => {
+    expect(toDecimalLei(bani)).toBe(text);
+  });
+
+  it("round-trips through parseMoney", () => {
+    fc.assert(
+      fc.property(fc.bigInt({ min: -(10n ** 12n), max: 10n ** 12n }), (bani) => {
+        return parseMoney(toDecimalLei(bani)) === bani;
+      }),
+    );
   });
 });

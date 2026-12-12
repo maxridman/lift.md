@@ -18,11 +18,16 @@ const MONTH = "2026-11";
 async function axe(page: Page) {
   for (const scheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: scheme });
+    // Colours are measured at rest: a toast fading in or out blends its text
+    // with the page and reads as low contrast.
+    await page.waitForFunction(() =>
+      document.getAnimations().every((a) => a.playState !== "running"),
+    );
     const result = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
       .analyze();
     expect(
-      result.violations.map((v) => v.id),
+      result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`),
       scheme,
     ).toEqual([]);
   }
@@ -99,6 +104,25 @@ test("the accountant generates a month and reviews a statement", async ({ page }
   // The month can't close while a draft is open.
   await page.goto(`/en/billing/periods/${MONTH}`);
   await expect(page.getByRole("button", { name: "Close month" })).toBeDisabled();
+
+  // M2 phase 10: issue the month's invoices; without an API user the XML route is offered.
+  await page.getByRole("button", { name: /^Issue \d+ invoices?$/ }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Confirm" }).click();
+  await expect(page.getByText("Invoices issued").first()).toBeVisible();
+  const invoices = page.getByRole("table", { name: "Invoices" });
+  await expect(invoices.getByText(seeded.clientName)).toBeVisible();
+  await expect(invoices.getByText("Approved").first()).toBeVisible();
+  await axe(page);
+
+  await page.goto("/en/billing/settings/efactura");
+  await expect(page.getByRole("heading", { name: "e-Factura" })).toBeVisible();
+  await page.getByRole("button", { name: /Connect account|Edit/ }).click();
+  const efactura = page.getByRole("dialog");
+  await expect(efactura.getByLabel(/Password/)).toHaveAttribute("type", "password");
+  await efactura.getByRole("textbox", { name: /Service address/ }).fill("https://evil.example/x");
+  await efactura.getByRole("button", { name: "Save" }).click();
+  await expect(efactura.getByText("An https address on fisc.md or sfs.md")).toBeVisible();
+  await axe(page);
 
   await page.goto("/en/billing/settings/vat");
   await expect(page.getByRole("heading", { name: "VAT rules" })).toBeVisible();

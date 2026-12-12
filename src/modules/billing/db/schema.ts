@@ -473,3 +473,73 @@ export const manualCharge = billingSchema.table(
       .where(sql`${t.removedAt} IS NULL`),
   ],
 );
+
+export const EFACTURA_STATES = [
+  "queued",
+  "in_flight",
+  "unknown",
+  "draft_created",
+  "signed",
+  "rejected",
+  "failed",
+] as const;
+export type EFacturaState = (typeof EFACTURA_STATES)[number];
+
+/**
+ * One e-Factura upload per invoice version (M2 phase 10, ADR-054). The
+ * worker claims due rows (`in_flight`), and a row whose attempt ended
+ * without an answer is `unknown`: before it is posted again the worker
+ * searches e-Factura for our invoice id, so a timeout never makes a second
+ * draft. `draft_created` rows are polled until signed or rejected. Series and
+ * number are set once; nothing is deleted.
+ */
+export const efacturaSubmission = billingSchema.table(
+  "efactura_submission",
+  {
+    id: uuid().primaryKey(),
+    invoiceId: uuid("invoice_id")
+      .notNull()
+      .references(() => invoice.id),
+    gateway: text().notNull(),
+    state: text().notNull().default("queued"),
+    attempts: integer().notNull().default(0),
+    claimedAt: timestamp("claimed_at", { withTimezone: true }),
+    /** When a post last left for e-Factura; none is sent again within the grace period. */
+    lastPostAt: timestamp("last_post_at", { withTimezone: true }),
+    /** A post went out without a definite answer: a draft may exist, so no manual export. */
+    postedUnconfirmed: boolean("posted_unconfirmed").notNull().default(false),
+    nextAttemptAt: timestamp("next_attempt_at", { withTimezone: true }).notNull().defaultNow(),
+    seria: text(),
+    number: text(),
+    efacturaStatus: smallint("efactura_status"),
+    lastError: text("last_error"),
+    requestedBy: uuid("requested_by").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique("efactura_submission_invoice_uq").on(t.invoiceId),
+    check("efactura_submission_gateway_ck", sql`${t.gateway} IN ('soap','fake')`),
+    check(
+      "efactura_submission_state_ck",
+      sql.raw(`state IN (${EFACTURA_STATES.map((s) => `'${s}'`).join(",")})`),
+    ),
+    check("efactura_submission_attempts_ck", sql`${t.attempts} >= 0`),
+    check(
+      "efactura_submission_ref_ck",
+      sql`(${t.seria} IS NULL) = (${t.number} IS NULL)
+        AND (${t.seria} IS NULL OR (length(${t.seria}) BETWEEN 1 AND 20 AND length(${t.number}) BETWEEN 1 AND 30))`,
+    ),
+    check(
+      "efactura_submission_found_ck",
+      sql`${t.state} NOT IN ('draft_created','signed','rejected') OR ${t.seria} IS NOT NULL`,
+    ),
+    check(
+      "efactura_submission_error_ck",
+      sql`${t.lastError} IS NULL OR length(${t.lastError}) BETWEEN 1 AND 500`,
+    ),
+    index("efactura_submission_due_idx")
+      .on(t.nextAttemptAt)
+      .where(sql`${t.state} IN ('queued','in_flight','unknown','draft_created')`),
+  ],
+);

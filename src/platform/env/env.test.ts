@@ -15,6 +15,14 @@ describe("parseServerEnv", () => {
     expect(env.LOG_LEVEL).toBe("info");
   });
 
+  it("refuses the fake e-Factura in production unless explicitly allowed", () => {
+    expect(parseServerEnv({ ...valid, EFACTURA_GATEWAY: "fake" }).EFACTURA_GATEWAY).toBe("fake");
+    const prod = { ...valid, NODE_ENV: "production", EFACTURA_GATEWAY: "fake" };
+    expect(() => parseServerEnv(prod)).toThrow(/EFACTURA_GATEWAY/);
+    expect(parseServerEnv({ ...prod, EFACTURA_ALLOW_FAKE: "1" }).EFACTURA_GATEWAY).toBe("fake");
+    expect(parseServerEnv(valid).EFACTURA_GATEWAY).toBe("soap");
+  });
+
   it("rejects a missing DATABASE_URL", () => {
     expect(() => parseServerEnv({ NODE_ENV: "development" })).toThrow(/DATABASE_URL/);
   });

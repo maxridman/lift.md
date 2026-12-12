@@ -31,6 +31,8 @@ jobs:
       - run: pnpm format:check
       - run: pnpm typecheck
       - run: pnpm i18n:check
+      # The e-Factura XML schema test (ADR-054) runs xmllint.
+      - run: command -v xmllint || (sudo apt-get update && sudo apt-get install -y libxml2-utils)
       - run: pnpm vitest run --project unit --project component --coverage
 
   integration:

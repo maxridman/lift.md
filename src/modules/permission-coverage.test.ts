@@ -37,6 +37,7 @@ const NOT_SERVICES: Record<string, string> = {
   "billing.isLockedFrom":
     "PeriodLock port for the register; reveals only whether months are closed",
   "billing.closeBlocked": "pure",
+  "billing.isEFacturaEndpoint": "pure",
   "audit.recordAudit": "the write half: called inside a service after its own authorize",
   "documents.safeOriginalName": "pure",
   "documents.contentDisposition": "pure",

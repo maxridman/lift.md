@@ -7,5 +7,6 @@ export {
   formatPercentBp,
   type MoneyFormatOptions,
   parseMoney,
+  toDecimalLei,
 } from "./money";
 export { baniSchema } from "./schema";
