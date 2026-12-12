@@ -459,7 +459,8 @@ describeWithDb("billing e-Factura", () => {
     await expect(saveEFacturaSettings(db, accountant, settings, { box })).rejects.toMatchObject({
       code: "efactura_password_required",
     });
-    const secret = "S3cret-pass-1234";
+    // Generated per run, so no fixed password sits in the repository.
+    const secret = `Pw${randomBytes(9).toString("base64url")}`;
     await saveEFacturaSettings(db, accountant, { ...settings, password: secret }, { box });
     await saveEFacturaSettings(db, accountant, { ...settings, username: "api-user-2" }, { box });
     await expect(

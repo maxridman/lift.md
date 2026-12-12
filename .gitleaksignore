@@ -4,3 +4,5 @@ e4cce8a19c90e367d775e6c1f53055347c1eb138:tests/e2e/auth.spec.ts:generic-api-key:
 be7ebeea6d7e87d5ebe3824f8613e18ad0f60223:src/platform/action/action.test.ts:generic-api-key:183
 be7ebeea6d7e87d5ebe3824f8613e18ad0f60223:src/platform/action/action.test.ts:generic-api-key:223
 be7ebeea6d7e87d5ebe3824f8613e18ad0f60223:src/platform/action/action.test.ts:generic-api-key:233
+# False positive: a made-up e-Factura test password in an integration test (commit e50119a); replaced by a generated one in the next commit.
+e50119af9bebeb5d907c77040186b9a762a04525:tests/integration/billing-efactura.test.ts:generic-api-key:462
