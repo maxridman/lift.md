@@ -77,6 +77,7 @@ Versions from the research (npm, checked 2026-12-11). Items marked "pin at scaff
 | Language | TypeScript (strict) | 6.0.3 (typescript-eslint 8.75 supports < 6.1; TS 7 has no stable API for lint tools) | One language for UI, services, jobs, bot |
 | Web framework | Next.js App Router, server components, server actions | 16.5.1 | Fast back-office screens, one deployable, works in a webview |
 | UI | Tailwind CSS 4 + TanStack Table + **TailAdmin free (MIT)** as the component base, vendored into `src/ui/` ([ADR-019](DECISIONS.md#adr-019), [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md)); Lucide icons, self-hosted Inter Variable, `next-themes` for light and dark ([ADR-029](DECISIONS.md#adr-029)) | tailwindcss 4.3.5, @tanstack/react-table 9.3.1, lucide-react 1.90.0, @fontsource-variable/inter 5.3.1, next-themes 0.4.6 | Data-dense, sortable, filterable tables we own; components are copied into `src/ui/` either way |
+| Drag and drop | dnd-kit (MIT) behind `KanbanBoard` ([ADR-032](DECISIONS.md#adr-032)) | @dnd-kit/core 6.3.1, @dnd-kit/sortable 10.0.0, @dnd-kit/utilities 3.2.2 (added M4 phase 3) | Project boards with mouse, touch and keyboard, plus a "Move" menu on every card |
 | Charts | Recharts (MIT) behind one `Chart` wrapper ([ADR-029](DECISIONS.md#adr-029)) | pin in M0 Phase 3 | Dashboard and financial overview |
 | Forms | react-hook-form + Zod resolver | react-hook-form 7.93.0, @hookform/resolvers 7.0.13 | Same Zod schema on client and server |
 | Validation | Zod | 4.6.7 | Shared schemas for actions, route handlers, imports, LLM output |

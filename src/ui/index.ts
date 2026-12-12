@@ -78,6 +78,13 @@ export { EmptyState, ErrorState } from "./data/states";
 export { StatusBadge } from "./data/status-badge";
 export { FinancialSummary, type FinancialRow } from "./data/financial-summary";
 export { Timeline, type TimelineItem } from "./data/timeline";
+export {
+  KanbanBoard,
+  type KanbanBoardProps,
+  type KanbanColumn,
+  type KanbanMove,
+  moveInLayout,
+} from "./data/kanban-board";
 export { STATUS_MAP, type StatusDomain, type StatusOf } from "./data/status-map";
 
 // Forms

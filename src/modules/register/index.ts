@@ -28,8 +28,10 @@ export {
   updateContract,
 } from "./service/contracts";
 export {
+  type BuildingLabel,
   type ClientDetail,
   type ClientLabel,
+  describeBuildings,
   describeClients,
   type ContractLabel,
   describeContracts,

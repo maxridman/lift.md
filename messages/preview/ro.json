@@ -395,7 +395,15 @@
       "states": "Stări goale și de eroare",
       "emptyTitle": "Încă nu sunt clienți",
       "emptyBody": "Importați registrul din Excel sau adăugați primul client.",
-      "emptyAction": "Adaugă client"
+      "emptyAction": "Adaugă client",
+      "kanban": "Panou Kanban",
+      "kanbanFailNext": "Eșuează Următoarea Mutare",
+      "kanbanColumns": {
+        "configuration": "Configurare",
+        "ordering": "Comandă",
+        "procurement": "Aprovizionare",
+        "installation": "Instalare"
+      }
     }
   }
 }

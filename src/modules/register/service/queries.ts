@@ -19,6 +19,8 @@ import {
   selectContract,
   selectContractUnits,
   selectElevator,
+  selectBuildingLabels,
+  type BuildingLabelRow,
   selectClientLabels,
   selectContractLabels,
   selectElevatorLabels,
@@ -293,6 +295,22 @@ export interface ClientLabel {
   id: string;
   name: string;
   idno: string | null;
+}
+
+export type BuildingLabel = BuildingLabelRow;
+
+/**
+ * Buildings with their client's name, for pickers and lists in other modules
+ * (projects): every active building, or the given ids. Unknown ids are left out.
+ */
+export async function describeBuildings(
+  db: Db,
+  ctx: ActorContext,
+  input: { ids?: readonly string[] } = {},
+): Promise<BuildingLabel[]> {
+  authorize(ctx, READ);
+  const ids = input.ids ? z.array(z.uuid()).max(2000).parse(input.ids) : undefined;
+  return selectBuildingLabels(db, { ids: ids && [...new Set(ids)], limit: 2000 });
 }
 
 /** Display name and IDNO of the given clients (billing lists). Unknown ids are left out. */

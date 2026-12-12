@@ -180,3 +180,21 @@ export async function seedBillableContract(email: string, tag: string, feeBani: 
     return { clientName: `Asociația ${tag}`, contractNumber: `${tag}/B-1`, internalCode };
   });
 }
+
+/** A client with one building, for a new project's site. */
+export async function seedProjectSite(email: string, tag: string) {
+  return withActor(email, async (db, actor) => {
+    const clientName = `Proiect ${tag} SRL`;
+    const { id: clientId } = await createClient(db, actor, {
+      legalName: clientName,
+      legalAddress: "str. Ismail 1, Chișinău",
+      idno: testIdno(),
+    });
+    await createBuilding(db, actor, {
+      clientId,
+      type: "commercial",
+      addressLine: `bd. Moscova 5 ${tag}`,
+    });
+    return { clientName };
+  });
+}

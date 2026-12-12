@@ -48,6 +48,8 @@ const NOT_SERVICES: Record<string, string> = {
   "projects.advance": "pure engine",
   "projects.stepBack": "pure engine",
   "projects.changeStatus": "pure engine",
+  "projects.canWorkOn": "pure check for screens; services authorize",
+  "projects.projectFromForm": "pure form mapping",
   "billing.isLockedFrom":
     "PeriodLock port for the register; reveals only whether months are closed",
   "billing.closeBlocked": "pure",
