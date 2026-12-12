@@ -36,6 +36,25 @@ const serverEnvSchema = z.object({
     (value) => (value === "" ? undefined : value),
     z.string().min(3).max(200).optional(),
   ),
+  // Object storage (S3 API): RustFS locally (ADR-038), production storage chosen in Phase 5.
+  // Never public: the app streams downloads after its own permission check.
+  S3_ENDPOINT: z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    z.url({ protocol: /^https?$/ }).optional(),
+  ),
+  S3_REGION: z.string().min(1).max(40).default("us-east-1"),
+  S3_BUCKET: z
+    .string()
+    .regex(/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/, { message: "must be a valid bucket name" })
+    .default("lift-files"),
+  S3_ACCESS_KEY: z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    z.string().min(3).optional(),
+  ),
+  S3_SECRET_KEY: z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    z.string().min(8).optional(),
+  ),
   // `1:<base64 32-byte key>[,2:<key>]` (platform/crypto). Required where secrets
   // are stored or sent, from M1 phase 4; checked again by parseMasterKeys.
   CREDENTIALS_MASTER_KEY: z.preprocess(

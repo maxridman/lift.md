@@ -76,3 +76,30 @@ export async function* streamWorkbook(
     yield { name, rows: rows() };
   }
 }
+
+/**
+ * Loads a small workbook (an upload of a few MB) in memory and yields it in
+ * the same shape as streamWorkbook. Unlike the streaming reader, it doesn't
+ * depend on the order of the parts inside the file (files written by
+ * ExcelJS or LibreOffice put the sheets before workbook.xml).
+ */
+export async function* readWorkbook(
+  bytes: Uint8Array,
+  limits: { maxRows: number; maxColumns: number },
+): AsyncGenerator<SheetStream> {
+  const book = new ExcelJS.Workbook();
+  await book.xlsx.load(bytes as unknown as ArrayBuffer);
+  for (const sheet of book.worksheets) {
+    if (sheet.actualRowCount > limits.maxRows) throw new SpreadsheetLimitError("rows");
+    if (sheet.actualColumnCount > limits.maxColumns) throw new SpreadsheetLimitError("columns");
+    const collected: SheetRow[] = [];
+    sheet.eachRow({ includeEmpty: false }, (row) => {
+      const raw = (row.values as unknown[]).slice(1);
+      collected.push({ number: row.number, cells: Array.from(raw, plainCell) });
+    });
+    async function* rows(): AsyncGenerator<SheetRow> {
+      yield* collected;
+    }
+    yield { name: sheet.name, rows: rows() };
+  }
+}

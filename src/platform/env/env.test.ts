@@ -55,4 +55,13 @@ describe("parseServerEnv", () => {
       key,
     );
   });
+
+  it("defaults the bucket and region and refuses a bad endpoint or bucket name", () => {
+    const env = parseServerEnv(valid);
+    expect(env.S3_BUCKET).toBe("lift-files");
+    expect(env.S3_REGION).toBe("us-east-1");
+    expect(env.S3_ENDPOINT).toBeUndefined();
+    expect(() => parseServerEnv({ ...valid, S3_ENDPOINT: "ftp://x" })).toThrow(/S3_ENDPOINT/);
+    expect(() => parseServerEnv({ ...valid, S3_BUCKET: "Bad_Bucket" })).toThrow(/S3_BUCKET/);
+  });
 });

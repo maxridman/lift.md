@@ -97,6 +97,10 @@ services:
       APP_URL: http://localhost:3000
       SMTP_URL: smtp://mailpit:1025
       MAIL_FROM: lift.md <no-reply@lift.local>
+      S3_ENDPOINT: http://object-storage:9000
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-lift-local}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-lift-local-secret}
+      S3_BUCKET: lift-files
       LOG_LEVEL: info
     command: ["tsx", "scripts/migrate.ts"]
     depends_on:
@@ -123,6 +127,8 @@ services:
         condition: service_completed_successfully
       mailpit:
         condition: service_started
+      object-storage:
+        condition: service_started
     restart: unless-stopped
 
   demo-app:
@@ -143,6 +149,8 @@ services:
         condition: service_completed_successfully
       demo-migrate:
         condition: service_completed_successfully
+      object-storage:
+        condition: service_started
     restart: unless-stopped
 
   # One-off commands against the demo, for example the first admin:
