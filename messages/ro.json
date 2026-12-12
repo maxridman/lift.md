@@ -218,7 +218,7 @@
     "iban": "IBAN nevalid (MD + 22 caractere)",
     "passwordMismatch": "Parolele nu coincid",
     "phone": "Folosiți formatul internațional, de ex. +373 69 123 456",
-    "bic": "BIC are 8 sau 11 litere și cifre",
+    "bic": "BIC invalid (8 sau 11 litere și cifre)",
     "until_before_from": "Sfârșitul este înainte de început",
     "passwordRules": "Cel puțin 8 caractere, cu o literă mare, o literă mică și o cifră (doar latine)",
     "vatRate": "Regulile scutite și cu cota zero au cota 0; celelalte au nevoie de o cotă mai mare de 0",
@@ -313,7 +313,9 @@
     "companyDetails": "Datele Companiei",
     "efactura": "e-Factura",
     "payments": "Plăți",
-    "receivables": "Creanțe"
+    "receivables": "Creanțe",
+    "groupBank": "Bancă",
+    "bankAccounts": "Conturi Bancare"
   },
   "problems": {
     "forbidden": "Nu aveți drept pentru această acțiune.",
@@ -404,7 +406,8 @@
     "over_allocated": "Suma depășește ce a rămas nealocat din plată.",
     "already_reversed": "Plata a fost deja retrasă.",
     "received_in_future": "Data primirii nu poate fi în viitor.",
-    "line_too_large": "Rândul depășește 10 000 000 lei"
+    "line_too_large": "Rândul depășește 10 000 000 lei",
+    "bank_account_exists": "Acest cont este deja înregistrat."
   },
   "users": {
     "title": "Utilizatori",
@@ -521,6 +524,11 @@
     "billing_period_reopen": "Redeschiderea lunii închise",
     "billing_vat_rule_write": "Editarea regulilor TVA",
     "billing_export": "Export în Excel",
+    "bank_read": "Vizualizarea extraselor bancare",
+    "bank_import": "Importul extraselor bancare",
+    "bank_match": "Potrivirea plăților bancare",
+    "bank_expense_assign": "Clasificarea plăților bancare",
+    "bank_settings_write": "Editarea setărilor bancare",
     "admin_jobs_read": "Vizualizarea sarcinilor de fundal",
     "admin_integrations_manage": "Gestionarea integrărilor",
     "projects_read": "Vizualizarea proiectelor"
@@ -531,6 +539,7 @@
     "register": "Registru",
     "servicing": "Deservire",
     "billing": "Facturare",
+    "bank": "Bancă",
     "admin": "Administrare",
     "projects": "Proiecte"
   },
@@ -1490,6 +1499,27 @@
         "title": "Sume achitate nepotrivite",
         "body": "{count, plural, one {# act are} few {# acte au} other {# de acte au}} suma achitată diferită de plățile alocate. Verificați jurnalele."
       }
+    }
+  },
+  "bank": {
+    "accounts": {
+      "title": "Conturi Bancare",
+      "description": "Conturile proprii ale companiei. Extrasele se importă doar pentru acestea.",
+      "new": "Adaugă cont",
+      "newIntro": "Extrasele pentru alte conturi sunt refuzate.",
+      "iban": "IBAN",
+      "label": "Denumire",
+      "bic": "BIC bancă",
+      "created": "Cont adăugat",
+      "empty": "Încă nu sunt conturi",
+      "status": "Stare",
+      "active": "Activ",
+      "archived": "Arhivat",
+      "archive": "Arhivează",
+      "archiveTitle": "Arhivați acest cont?",
+      "archiveDescription": "Extrasele noi pentru el vor fi refuzate. Rândurile importate rămân.",
+      "archivedDone": "Cont arhivat",
+      "actions": "Acțiuni"
     }
   }
 }

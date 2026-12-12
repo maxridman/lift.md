@@ -861,6 +861,22 @@ CREATE INDEX import_row_errors_idx ON register.import_row (batch_id) WHERE outco
 
 Retention: a committed batch keeps only outcomes and entity ids. Rows of batches that are never committed, and the original file, are kept for now; a retention sweep is listed as tech debt in [PROGRESS.md](PROGRESS.md).
 
+### Bank (M3, built phase 1, migration `0030`, ADR-057)
+
+Schema `bank`, written only by `src/modules/bank/db/`. Privileges as the other module schemas (SELECT, INSERT, UPDATE for `lift_app`); every table also refuses row removal and TRUNCATE by trigger.
+
+| Table | Columns | Rules |
+|---|---|---|
+| `bank_account` | `id`, `iban` UNIQUE (MD format), `currency` (`MDL`), `label`, `bank_bic`, `created_by`, `created_at`, `archived_at`, `archived_by` | lift.md's own accounts; IBAN and currency never change; archived accounts keep their lines |
+| `bank_import` | `id`, `file_id` (documents.file), `file_sha256`, `format` (`fincombank_xml`, `1c_exchange`, `mt940`), `bank_account_id`, `statement_from/to`, `opening_bani`, `closing_bani` (null when the format has none), credit/debit totals and counts, `new_count`, `duplicate_count`, `status` (`queued → parsing → parsed → committing → committed`, or `failed` with `error_code`), `preview` jsonb, `error_detail`, `created_*`, `committed_*` | status only moves forward; committed and failed are final |
+| `bank_transaction` | `id`, `bank_account_id`, `import_id`, `source` (`file`/`api`), `external_id` (the bank's line id), `document_number`, `booking_date`, `booked_at`, `value_date`, `direction`, `amount_bani` > 0, `currency`, `counterparty_name/iban/bic/idno`, `purpose` (≤ 1000), `raw` jsonb, `dedup_hash` UNIQUE, `status` (`unmatched`, `suggested`, `matched`, `categorized`) | only `status` changes (trigger); `UNIQUE (bank_account_id, external_id)`; dedup key in ADR-057 |
+| `expense_category` | `id`, `code` UNIQUE, `name_ro/ru/en`, `applies_to` (`debit`, `credit`, `both`), `archived_at` | 11 seeded with fixed ids `01940000-0000-7000-8000-0000000000NN`; code never changes |
+| `expense_rule` | `id`, `category_id`, `counterparty_iban`, `counterparty_idno`, `purpose_contains` (3 to 100 chars, plain text), `created_*`, `archived_*` | at least one matcher |
+| `match_suggestion` | `id`, `bank_transaction_id`, `rank`, `rule`, `client_id` or `expense_category_id` (exactly one), `plan` jsonb (statement ids and bani), `engine_version`, `status` (`open`, `accepted`, `rejected`, `superseded`), `decided_*` | decided once; what it proposed never changes |
+| `transaction_match` | `id`, `bank_transaction_id`, `kind` (`client_payment` with `client_id` + `payment_id`, or `category` with `expense_category_id`), `rule`, `auto`, `decided_*`, `reversed_at/by`, `reverse_reason` (5 to 500) | one active decision per line (partial unique index); only reversed, once, with a reason |
+
+Also in `0030`: FK `billing.payment.bank_transaction_id → bank.bank_transaction(id)`. FK columns pointing at `identity.user` are not indexed (lookups by user are rare), as in the other modules.
+
 ## 7. ER diagram (MVP)
 
 ```mermaid
@@ -905,7 +921,7 @@ erDiagram
 
 | Schema | Tables (key columns) | Notes |
 |---|---|---|
-| `bank` (M3) | `bank_account(id, iban, currency, feed_kind)`, `bank_consent(id, provider, consent_id, status, valid_until, frequency_per_day, last_used_at)`, `bank_import(id, file_id, format, period, row_count, status)`, `bank_transaction(id, bank_account_id, source, external_id, booking_date, value_date, amount_bani, direction, counterparty_name, counterparty_iban, counterparty_idno, purpose, raw jsonb, dedup_hash UNIQUE)`, `match_suggestion(id, bank_transaction_id, target_type, target_id, rule, confidence, status)`, `expense_category` | `UNIQUE (bank_account_id, external_id)` for API rows; `dedup_hash` = sha256(account, booking_date, amount, counterparty_iban, purpose) for file rows |
+| `bank` (M3) | built: see "Bank" at the end of section 6 (migration `0030`) | `bank_consent` (API feed) only if the optional Berlin Group adapter is built |
 | `projects` (M4) | `project(id, client_id, building_id, sales_contract_id, title, stage, status)`, `project_stage(id, project_id, kind, started_at, completed_at)`, `board_column(id, project_id, position, name)`, `task(id, project_id, column_id, position numeric, title, department_role, due_on, status)`, `task_assignee`, `task_comment`, `task_event(id, task_id, type, data, actor_id, at)` | `task_event` doubles as project history |
 | `servicing` additions (M4/M5) | `fault(id, elevator_id, reported_at, description, status, resolved_at)` | specified when M4/M5 is planned |
 | `procurement` (M4/M5) | `supplier`, `purchase_request(id, origin_type, origin_id, status)`, `purchase_request_line`, `purchase_order` | Origin = servicing part, project stage, or Telegram suggestion |

@@ -1,4 +1,5 @@
 import * as audit from "@/modules/audit";
+import * as bank from "@/modules/bank";
 import * as billing from "@/modules/billing";
 import * as documents from "@/modules/documents";
 import * as identity from "@/modules/identity";
@@ -16,6 +17,7 @@ import { Forbidden } from "@/platform/problem";
  */
 const MODULES = {
   audit,
+  bank,
   billing,
   documents,
   identity,

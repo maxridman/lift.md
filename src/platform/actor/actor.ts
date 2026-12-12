@@ -60,6 +60,11 @@ export const PERMISSION_CODES = [
   "billing.period.reopen",
   "billing.vat_rule.write",
   "billing.export",
+  "bank.read",
+  "bank.import",
+  "bank.match",
+  "bank.expense.assign",
+  "bank.settings.write",
   "admin.jobs.read",
   "admin.integrations.manage",
   "projects.read",
@@ -106,4 +111,14 @@ export function can(actor: ActorContext | null | undefined, permission: Permissi
 /** Throws Forbidden (403) unless the actor holds the permission. */
 export function authorize(actor: ActorContext, permission: PermissionCode): void {
   if (!actor.permissions.has(permission)) throw new Forbidden(permission);
+}
+
+/**
+ * The user a change is recorded against: the user, or the user a worker acts
+ * for (ADR-047). A system actor acting for nobody may not change business data.
+ */
+export function actingUser(ctx: ActorContext, permission?: PermissionCode): string {
+  if (ctx.kind === "user") return ctx.userId;
+  if (ctx.onBehalfOf) return ctx.onBehalfOf;
+  throw new Forbidden(permission);
 }

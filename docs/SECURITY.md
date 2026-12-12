@@ -82,7 +82,12 @@ Permission catalog (MVP, extendable per module):
 | `billing.export` | download exports (XLSX, e-Factura XML); marking invoices exported needs `billing.efactura.upload` (ADR-056) | accounting, management |
 | `admin.integrations.manage` (sensitive) | rotate e-Factura/bank credentials | admin |
 | `projects.read` | see the projects area (reserved for M4; navigation uses it from M0) | management, projects |
-| later: `bank.*`, `projects.*`, `procurement.*`, `sales.*`, `intake.*`, `reports.*`, `payroll.*` | per module | per module |
+| `bank.read` (sensitive) | view own bank accounts, statement imports, bank lines and their matches; debits show salaries and personal accounts (built M3 phase 1, ADR-057) | accounting, management, admin |
+| `bank.import` | upload and commit bank statement files | accounting, admin |
+| `bank.match` | confirm, reject or reverse a client match, match by hand (recording the payment also needs `billing.payment.write`) | accounting |
+| `bank.expense.assign` | give a bank line an expense category, or clear it | accounting |
+| `bank.settings.write` | own bank accounts, expense categories and counterparty rules | accounting |
+| later: `projects.*`, `procurement.*`, `sales.*`, `intake.*`, `reports.*`, `payroll.*` | per module | per module |
 
 User administration rules (M1 phase 6, `identity/service/users.ts`):
 - A grant, revoke or removal may carry a reason (optional since 2026-12-12, [ADR-042](DECISIONS.md#adr-042); up to 500 characters, kept on the row and in the audit row, which also marks sensitive permissions). Who changed what and when is always audited. An optional last day is a Chișinău date; it must not be in the past and the override stops at midnight after it.

@@ -1,6 +1,6 @@
 # M3 · Bank payment matching
 
-Status: **posted to Max on 2026-12-12 and being built** under his instruction "Keep going including m4" (continue M3 and M4 without waiting; post each plan as it starts). Two things wait for Max: the PDF text-extraction dependency (phase 5) and the questions at the end, which use their defaults until he answers.
+Status: **posted to Max on 2026-12-12 and being built** under his instruction "Keep going including m4" (continue M3 and M4 without waiting; post each plan as it starts). **Update 2026-12-12 22:51:** Max sent FinComBank exports (XML, TXT, XLS for 7 to 11 December). The XML becomes the import format, read with the already-approved `fast-xml-parser`; the PDF parser and the `unpdf` dependency are dropped (ADR-057). Plan questions use their defaults until Max answers.
 
 - **Branch:** `claude/m3-bank` off the M2 head (`claude/project-thread-uvz78f`, M0 to M2 merged). PRs go to that branch, one every 2 to 3 phases.
 - **Sources:**
@@ -39,16 +39,9 @@ Nothing in this list is rebuilt.
 7. **Reference to match (phase 3):** clients quote the **e-Factura number** (for example `EBO1234567`), not `SW-YYYY-NNNNN`. Both are matched; an e-Factura number is compared with its invoice's outstanding amount.
 8. **Text files (only when a 1C/MT940 parser lands):** `documents.AllowedType` has no text type yet.
 
-## New dependency (search-first done; Max's approval needed)
+## Dependencies
 
-| Package | Why | Alternatives |
-|---|---|---|
-| **`unpdf` 3.1.0** (MIT, unjs, wraps Mozilla pdf.js, no native deps). **Proposed.** | Text items with x/y positions from the statement PDF, in the worker only | `pdfjs-dist` 6.5.438 (Apache-2.0) directly: same engine, more set-up. `poppler-utils` `pdftotext -layout` in the worker image: adds an OS binary and a child process. |
-
-- **Containment:** one wrapper, `src/integrations/bankfeed/file/pdf-text.ts`, is the only importer (eslint `no-restricted-imports`). Limits: 5 MB, 30 pages, 10 s, no font or network loading, `isEvalSupported: false`.
-- **Runs before approval:** phases 1, 2, 3, 4, 6 and 7, against a `PdfTextExtractor` port whose fake returns fixture lines.
-- **Waits:** phase 5 (the real extractor), the demo checkpoint and `bank:check-sample`.
-- **New env vars:** none in phases 1 to 8.
+None new. The FinComBank XML export is read with `fast-xml-parser` (approved in M2). The `unpdf` proposal is withdrawn (ADR-057).
 
 ## Data model (migration `0030_bank_foundation`; billing change in `0031`)
 
@@ -103,16 +96,16 @@ Each phase is test-first, ends green on lint, types, i18n and its tests, audits 
 | # | Phase | Proved by (tests first) | Notes |
 |---|---|---|---|
 | 1 | **Bank foundation.** Migration `0030`, `bank.*` permissions, module skeleton and ports, identifiers to `platform/identifiers`, own-account services and `/bank/settings/accounts`, nav entry behind `bank.read`. | Immutable transactions; no delete; one active match; invalid IBAN refused; category seeds idempotent; permission coverage. | No dependency. |
-| 2 | **Statement parsing (pure).** `fincombank-pdf.ts` over text lines: header, summary table, totals, debit/credit registers with labelled fields. `reconcile.ts`, `dedup.ts`, `detect.ts`. Anonymizer script runs locally on the real PDF and writes `tests/fixtures/bank/*.lines.json` (names, IBANs, IDNOs, numbers and amounts replaced, totals kept consistent), reviewed before commit; hand-made variants for edge cases. | Parse equals expected; any mismatch fails with `statement_unbalanced`; identical payments with different doc numbers give two hashes; parser ≥ 90 % lines. | No dependency; extractor faked; strict parser. |
+| 2 | **Statement parsing (pure).** `integrations/bankfeed/file/fincombank-xml.ts`: windows-1251 XML `ROWDATA` (BEGINDATE, ENDDATE) with `ROW` attributes (IBAN_A ours, IBAN_B / CORRACCOUNTNO, CORRFISCALCODE, CORRSNAME, BIC_B, OPERATIONTYPE 0 debit / 1 credit, AMOUNT in bani, DOCUMENTDATE / POSTINGDATE yymmdd, DOCUMENTID, DOCUMENTNO, DETAILSOFPAYMENT). Strict checks (one account, dates in period, whole positive amounts, known direction) and `engine/dedup.ts`. Anonymizer script runs locally on the real XML and writes `tests/fixtures/bank/fincombank-week.xml` (names, IBANs, IDNOs, ids, numbers and amounts replaced), reviewed before commit; hand-made variants for edge cases. | Parse equals expected; any bad line fails the file with a code; re-parse gives the same hashes; parser ≥ 90 % lines. | `fast-xml-parser` (approved). |
 | 3 | **Matching engine (pure).** References (e-Factura `EBO…`, `SW-YYYY-NNNNN`, "Nr. X", "f/n", contract numbers, IDNOs). Rules: **R1 auto** (one reference, one client, exact outstanding, payer not a different known client); **R2 suggest** (reference, amount differs); **R3 suggest** (payer IBAN/IDNO identifies the client; exact statement, invoice or oldest-first prefix, else credit); **R4 none**. Debit rules IBAN > IDNO > purpose text. | Rule tables from anonymized lines; properties (auto never with two clients or 1 ban off; never over-allocates); engine ≥ 90 % lines. | Mirrors `billing/engine`. |
 | 4 | **Import pipeline.** `startBankImport` (server action), `bank.ingest-file`, commit on the user's behalf under an advisory lock per account. `/bank/imports` and `/bank/imports/[id]`. | Same file twice adds nothing; overlapping statements add only new lines; foreign account and unbalanced file refused; lost permission writes nothing; e2e in `ru`. | Fake extractor. **Acceptance 1.** |
-| 5 | **PDF text extraction (waits for `unpdf` approval).** Line grouping by y, ordering by x, limits and timeout; synthetic PDF fixture rendered once via Gotenberg; local `pnpm bank:check-sample <path>` prints counts and totals only. | Round trip equals the lines fixture; malformed, oversized, renamed or encrypted PDFs refused; worker image builds. | Real-PDF fidelity only checked locally by a person. |
+| 5 | **Dropped.** No PDF text extraction: the XML export replaces it (ADR-057). | | |
 | 6 | **Matching service and billing bridge.** Register client lookup by IBAN/IDNO; billing `findOpenByReferences`, `listOpenStatementsForClients`, `recordBankPayment` (idempotent per bank line) and `0031`; bank `runMatching`, `confirmSuggestion`, `matchManually`, `rejectSuggestion`, `reverseMatch` (voids the payment), `assignCategory`. Lock order bank line → payment → statements. | Confirm twice or retry gives one payment; void then re-match works; concurrent confirm gives `already_matched`; no statement gives credit; audit rows in both modules in one transaction; receivables show the payment. | **Acceptance 2 and 3.** |
 | 7 | **Queue and categories UI.** `/bank/transactions` (tabs To review, Unmatched, Matched, Debits), detail drawer with one-click confirm, match by hand, remember IBAN, category with "remember for this counterparty", reverse with reason, history; `/bank/settings/categories`. | e2e in `ru` and `ro`; hidden buttons still refused server-side; axe light and dark; i18n check. | **Demo checkpoint** (needs phase 5). |
 | 8 | **Hardening and demo data.** Seed: fake own account, synthetic statements matching seeded statements, expense rules. Coverage gate 90 % for `bank/engine` and the parser. Full reviews; docs; PROGRESS. | CI green; demo on crm.lift.md with synthetic files only. | No real bank file reaches Railway. |
 | 9 | **Optional: Salt Edge / Berlin Group sandbox adapter.** | Fake feed: paging, 429, expired consent, dedup by `external_id`. | Only if Max asks. |
 
-**PRs:** A = phases 1 to 3; B = 4 and 5 (5 joins after approval); C = 6 and 7; D = 8.
+**PRs:** A = phases 1 to 3; B = 4; C = 6 and 7; D = 8.
 
 ## Demo checkpoint (after phase 7, with 5)
 

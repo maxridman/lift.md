@@ -25,6 +25,7 @@ export const SENSITIVE_PERMISSIONS: readonly PermissionCode[] = [
   "billing.statement.manual_line",
   "billing.period.reopen",
   "billing.vat_rule.write",
+  "bank.read",
   "admin.integrations.manage",
 ];
 
@@ -44,6 +45,8 @@ const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly Permi
     "register.client.write",
     "register.import",
     "register.qr.manage",
+    "bank.read",
+    "bank.import",
     "admin.jobs.read",
     "admin.integrations.manage",
   ],
@@ -53,6 +56,7 @@ const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly Permi
     "billing.read",
     "billing.export",
     "billing.period.reopen",
+    "bank.read",
     "projects.read",
   ],
   accounting: [
@@ -74,6 +78,11 @@ const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly Permi
     "billing.period.close",
     "billing.vat_rule.write",
     "billing.export",
+    "bank.read",
+    "bank.import",
+    "bank.match",
+    "bank.expense.assign",
+    "bank.settings.write",
   ],
   servicing: [
     "register.client.write",

@@ -12,7 +12,7 @@
 | M0 Foundation and UI (Phases 1 to 3) | done | [m0-foundation-ui.plan.md](../.claude/plans/m0-foundation-ui.plan.md), approved by Max 2026-12-11 | Built on branch `claude/project-thread-uvz78f`; brand colours changed to yellow and black, then to the stronger brand-book look (v2: black chrome, solid yellow, Space Grotesk headings) (ADR-035, PR #1 merged); Max approved the nine screens in writing on 2026-12-11; colours changed to Grey & Blue on 2026-12-12 (ADR-050) |
 | M1 Access, register, QR | in review | [m1-access-register-qr.plan.md](../.claude/plans/m1-access-register-qr.plan.md), confirmed by Max 2026-12-11 | All 12 phases built on `claude/project-thread-uvz78f` (PRs #2 to #4, #6, #7 merged; phase 12 on `claude/m1-hardening`). Gates pass (build, types, lint, unit, integration, e2e desktop and phone, security review). Waiting on Max: merging into `main`; the real register Excel (after M8) for the OQ-07 row-count check |
 | M2 Billing + field records | in review | [m2-billing.plan.md](../.claude/plans/m2-billing.plan.md), confirmed by Max 2026-12-12 | All 12 phases built and merged into `claude/project-thread-uvz78f` (PRs #11, #12, #14 to #19, and phase 12 hardening), deployed to crm.lift.md with demo data. Done in the sandbox: every M2 criterion that a test can prove (ROADMAP ticks). Still open before M2 is `done`: the accountant's sign-off of the golden set, the e-Factura test-server spike with the accountant's API user (OQ-04), the two-month parallel run on staging after Phase 5 (ADR-033), and Max's sign-off |
-| M3 Bank matching | not started | — | File import first |
+| M3 Bank matching | in progress | [m3-bank-matching.plan.md](../.claude/plans/m3-bank-matching.plan.md), posted to Max 2026-12-12 (building under "Keep going including m4") | Phase 1 built (bank schema `0030`, `bank.*` permissions, own accounts). Format: FinComBank XML export (ADR-057), no new dependency |
 | M4 Projects + procurement | not started | — | After M2, M3 (roadmap order confirmed by Max 2026-12-12, ADR-037) |
 | M5 Telegram intake | not started | — | |
 | M6 Sales and contracts | not started | — | |
@@ -23,6 +23,13 @@
 Status values: `not started`, `planning`, `in progress`, `in review`, `done`, `blocked`.
 
 ## Completed
+
+- 2026-12-12: **M3 phase 1, bank foundation** (branch `claude/m3-bank`, ADR-057).
+  - Migration `0030`: schema `bank` (`bank_account`, `bank_import`, `bank_transaction`, `expense_category` with 11 seeded categories, `expense_rule`, `match_suggestion`, `transaction_match`), FKs (including `billing.payment.bank_transaction_id`), guard triggers (bank lines change only their status, imports only move forward, decisions only reversed once, nothing removed).
+  - Permissions `bank.read` (sensitive), `bank.import`, `bank.match`, `bank.expense.assign`, `bank.settings.write` with role defaults; `actingUser` moved to `platform/actor`; IBAN helpers moved to `platform/iban` (register re-exports).
+  - Services `listBankAccounts`, `createBankAccount`, `archiveBankAccount`, `listExpenseCategories`; screen `/bank/settings/accounts` (nav group "Bank").
+  - Max sent FinComBank exports for 7 to 11 December (XML, TXT, XLS); the XML matches the PDF totals of 11 December and becomes the import format (no PDF library needed). Samples stay in project files, never in Git.
+  - Tests: integration `bank-foundation.test.ts` (6), component `bank-screens.test.tsx` (3), permission coverage includes `bank`.
 
 - 2026-12-12: **M2 phase 12, hardening and the M2 gate** (branch `claude/m2-hardening`, ADR-056).
   - `pnpm billing:reproduce [--month]` (engine `reviveStatementInput`, service `reproduceStatements`): 340 of 340 stored versions on the e2e database reproduce, in about 1.6 s. Month lines export `GET /api/v1/billing/periods/{month}/statements.xlsx` with a "Download lines (XLSX)" button on the month page, for the parallel run. `pnpm db:seed` gives last month confirmed stops, approved parts and draft statements (`scripts/seed/demo-month.ts`).
@@ -240,7 +247,7 @@ Status values: `not started`, `planning`, `in progress`, `in review`, `done`, `b
 1. Max: sign off M1 and allow the merge of `claude/project-thread-uvz78f` into `main`; pick the sticker size; send the real service phone. M2 is in progress ([m2-billing.plan.md](../.claude/plans/m2-billing.plan.md), confirmed 2026-12-12). Max's real register Excel comes after M8 and goes through the phase 10 import (Max, 2026-12-12).
 2. The final logo replaces the text logo when Max sends it (ADR-031).
 4. Ask the accountant to check the statement of works mockup's fields (OQ-22) and the VAT basis (OQ-03; the exemption wording is settled, ADR-037).
-5. Ask FinComBank for sample statement exports in every format they offer (M3).
+5. M3 continues with phase 2 (FinComBank XML parser on anonymized fixtures) and phase 3 (matching engine).
 6. Collect the existing register data for the import template (OQ-07).
 7. Point the Railway `app` and `worker` services at `claude/project-thread-uvz78f` once this branch is merged into it, so the dev site follows integrated work.
 
