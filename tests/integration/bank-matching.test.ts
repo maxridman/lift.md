@@ -452,6 +452,9 @@ describeWithDb("bank matching", () => {
     expect(await auditOf(ruleId!)).toContain("bank.rule.archive");
     expect((await listExpenseRules(db, reader)).some((r) => r.id === ruleId)).toBe(false);
     await expect(archiveExpenseRule(db, accountant, { id: ruleId! })).rejects.toMatchObject({
+      code: "already_archived",
+    });
+    await expect(archiveExpenseRule(db, accountant, { id: newId() })).rejects.toMatchObject({
       status: 404,
     });
     const third = await importLines([

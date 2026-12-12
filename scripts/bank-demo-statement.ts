@@ -39,7 +39,12 @@ const quotes = values.quote.map((q) => {
   }
   return { number: m[1]!, amountBani: BigInt(m[2]! + m[3]!) };
 });
-const xml = demoStatementXml(demoRegister(Number(values.scale)), {
+const scale = Number(values.scale);
+if (!Number.isInteger(scale) || scale < 1 || scale > 5) {
+  console.error("--scale must be a whole number from 1 to 5");
+  process.exit(2);
+}
+const xml = demoStatementXml(demoRegister(scale), {
   accountIban: account,
   from: values.from,
   forMonth: values.month,

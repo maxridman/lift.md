@@ -39,11 +39,23 @@ interface Row {
 }
 
 const xmlAttr = (v: string) =>
-  v.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  v
+    // eslint-disable-next-line no-control-regex
+    .replace(/[\u0000-\u001f\u007f]/g, " ")
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
 
 function addDays(iso: string, days: number): Date {
   const d = new Date(`${iso}T00:00:00Z`);
-  if (Number.isNaN(d.getTime())) throw new Error(`not a date: ${iso}`);
+  if (
+    !/^\d{4}-\d{2}-\d{2}$/.test(iso) ||
+    Number.isNaN(d.getTime()) ||
+    d.toISOString().slice(0, 10) !== iso
+  ) {
+    throw new Error(`not a date: ${iso}`);
+  }
   d.setUTCDate(d.getUTCDate() + days);
   return d;
 }

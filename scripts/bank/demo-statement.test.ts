@@ -55,6 +55,10 @@ describe("demoStatementXml", () => {
     expect(demoStatementXml(register, opts)).toBe(xml);
   });
 
+  it("refuses an impossible first day", () => {
+    expect(() => demoStatementXml(register, { ...opts, from: "2026-02-31" })).toThrow("not a date");
+  });
+
   it("refuses a register too small for the story", () => {
     expect(() =>
       demoStatementXml({ ...register, clients: register.clients.slice(0, 5) }, opts),

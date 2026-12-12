@@ -1724,7 +1724,8 @@
       "noCategories": "No categories",
       "archiveTitle": "Archive this rule?",
       "archiveDescription": "It stops suggesting its category. Lines already categorized keep it.",
-      "archivedDone": "Rule archived"
+      "archivedDone": "Rule archived",
+      "archiveRule": "Archive the rule for {category}"
     }
   }
 }

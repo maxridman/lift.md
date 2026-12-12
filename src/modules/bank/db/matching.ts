@@ -291,11 +291,22 @@ export async function selectRuleList(db: DbExecutor) {
 }
 
 /** Archives a rule in force; false when it was not (any more). */
-export async function archiveRule(tx: Tx, id: string, by: string, at: Date): Promise<boolean> {
+/** "archived" when this call archived it, "already" when it was archived before, "missing" otherwise. */
+export async function archiveRule(
+  tx: Tx,
+  id: string,
+  by: string,
+  at: Date,
+): Promise<"archived" | "already" | "missing"> {
   const rows = await tx
     .update(expenseRule)
     .set({ archivedAt: at, archivedBy: by })
     .where(and(eq(expenseRule.id, id), isNull(expenseRule.archivedAt)))
     .returning({ id: expenseRule.id });
-  return rows.length === 1;
+  if (rows.length === 1) return "archived";
+  const [old] = await tx
+    .select({ id: expenseRule.id })
+    .from(expenseRule)
+    .where(eq(expenseRule.id, id));
+  return old ? "already" : "missing";
 }

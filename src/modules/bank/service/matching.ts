@@ -675,7 +675,9 @@ export async function archiveExpenseRule(
   const by = actingUser(ctx, SETTINGS);
   const at = clock(deps);
   await db.transaction(async (tx) => {
-    if (!(await archiveRule(tx, id, by, at))) throw new NotFound();
+    const outcome = await archiveRule(tx, id, by, at);
+    if (outcome === "missing") throw new NotFound();
+    if (outcome === "already") throw new Conflict("already_archived");
     await recordAudit(tx, ctx, {
       action: "bank.rule.archive",
       entityType: "expense_rule",

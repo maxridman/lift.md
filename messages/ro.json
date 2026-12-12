@@ -1712,7 +1712,7 @@
       "name": "Denumire",
       "appliesTo": "Se Aplică la",
       "applies": {
-        "debit": "Plăți Ieșite",
+        "debit": "Plăți Efectuate",
         "credit": "Încasări",
         "both": "Ambele"
       },
@@ -1724,7 +1724,8 @@
       "noCategories": "Nicio categorie",
       "archiveTitle": "Arhivați această regulă?",
       "archiveDescription": "Nu va mai sugera categoria. Rândurile deja categorisite o păstrează.",
-      "archivedDone": "Regulă arhivată"
+      "archivedDone": "Regulă arhivată",
+      "archiveRule": "Arhivați regula pentru {category}"
     }
   }
 }

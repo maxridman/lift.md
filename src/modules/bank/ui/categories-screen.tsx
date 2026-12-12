@@ -48,7 +48,13 @@ const rulesDef = defineTableState({
   pageSizes: [1000],
   defaultPageSize: 1000,
 });
-const categoriesDef = rulesDef;
+const categoriesDef = defineTableState({
+  sortable: [],
+  defaultSort: [],
+  filters: {},
+  pageSizes: [1000],
+  defaultPageSize: 1000,
+});
 
 /**
  * Bank categories and the rules that suggest them (M3 phase 8). Rules come
@@ -112,6 +118,7 @@ export function BankCategoriesScreen({
                 size="sm"
                 variant="ghost"
                 iconLeft={<Archive />}
+                aria-label={t("archiveRule", { category: r.category })}
                 onClick={() => setArchiving(r)}
               >
                 {t("archive")}
