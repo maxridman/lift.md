@@ -169,7 +169,13 @@ describeWithDb("auth flows", () => {
 
   it("refuses a password that breaks the policy (ADR-041)", async () => {
     const { token } = await invite();
-    for (const newPassword of ["Short1a", "no capital 1", "NO LOWER 1", "No digit here", "Parolă 12"]) {
+    for (const newPassword of [
+      "Short1a",
+      "no capital 1",
+      "NO LOWER 1",
+      "No digit here",
+      "Parolă 12",
+    ]) {
       expect((await call("/reset-password", { token, newPassword })).status).toBe(400);
     }
     expect((await call("/reset-password", { token, newPassword: "Abcdefg1" })).status).toBe(200);

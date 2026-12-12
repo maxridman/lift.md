@@ -29,7 +29,6 @@ export interface ShellUser {
   email?: string;
 }
 
-
 export function UserMenu({ user, onSignOut }: { user: ShellUser; onSignOut?: () => void }) {
   const t = useTranslations("shell.user");
   const { theme, setTheme } = useTheme();

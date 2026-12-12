@@ -37,7 +37,11 @@ describe("identity catalog", () => {
     const union = new Set(ROLE_CODES.filter((r) => r !== "global_admin").flatMap(roleDefaults));
     expect(new Set(roleDefaults("global_admin"))).toEqual(union);
     expect(roleDefaults("global_admin")).toEqual(
-      expect.arrayContaining(["identity.user.manage", "billing.statement.approve", "register.fee.write"]),
+      expect.arrayContaining([
+        "identity.user.manage",
+        "billing.statement.approve",
+        "register.fee.write",
+      ]),
     );
   });
 

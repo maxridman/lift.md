@@ -93,9 +93,7 @@ export function ConfirmDialog({
           required={requireReason}
           optionalLabel={t("optional")}
           hint={
-            requireReason
-              ? t("reasonHint", { min: MIN_REASON_LENGTH })
-              : t("reasonOptionalHint")
+            requireReason ? t("reasonHint", { min: MIN_REASON_LENGTH }) : t("reasonOptionalHint")
           }
           error={touched && !reasonOk ? t("reasonTooShort", { min: MIN_REASON_LENGTH }) : undefined}
         >

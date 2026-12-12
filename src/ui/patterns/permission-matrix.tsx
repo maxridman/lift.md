@@ -163,7 +163,10 @@ export function PermissionMatrix({
                           ) : null}
                         </span>
                         <span className="text-secondary text-text-muted">
-                          {[row.override.reason, row.override.by ? labels.by(row.override.by) : null]
+                          {[
+                            row.override.reason,
+                            row.override.by ? labels.by(row.override.by) : null,
+                          ]
                             .filter(Boolean)
                             .join(" · ")}
                         </span>

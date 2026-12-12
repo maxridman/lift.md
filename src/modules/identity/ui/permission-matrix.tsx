@@ -211,11 +211,7 @@ function OverrideDialog({
       <div className="flex flex-col gap-field">
         {sensitive ? <Alert tone="warning">{t("sensitiveNote")}</Alert> : null}
         {selfWarning ? <Alert tone="warning">{t("selfWarning")}</Alert> : null}
-        <Field
-          label={t("reason")}
-          hint={t("reasonHint")}
-          optionalLabel={tu("optional")}
-        >
+        <Field label={t("reason")} hint={t("reasonHint")} optionalLabel={tu("optional")}>
           {(p) => (
             <Textarea {...p} rows={3} value={reason} onChange={(e) => setReason(e.target.value)} />
           )}

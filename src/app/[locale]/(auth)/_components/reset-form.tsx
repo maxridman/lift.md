@@ -43,7 +43,11 @@ function PasswordRules({ password }: { password: string }) {
         const met = !broken.has(rule);
         return (
           <li key={rule} className={`flex items-center gap-1.5 ${met ? "text-success" : ""}`}>
-            {met ? <Check aria-hidden className="size-3.5" /> : <Circle aria-hidden className="size-3" />}
+            {met ? (
+              <Check aria-hidden className="size-3.5" />
+            ) : (
+              <Circle aria-hidden className="size-3" />
+            )}
             {t(rule, { min: PASSWORD_MIN })}
             <span className="sr-only">{met ? t("met") : t("notMet")}</span>
           </li>
