@@ -485,7 +485,8 @@
     "nothing_received": "Enter what arrived.",
     "not_ordered": "Goods can be received only on an ordered request.",
     "stale_request": "Someone changed this request meanwhile. Reload and try again.",
-    "request_not_cancellable": "A request can't be cancelled once goods have arrived."
+    "request_not_cancellable": "A request can't be cancelled once goods have arrived.",
+    "part_not_approved": "Only an approved spare part can be sent to procurement."
   },
   "users": {
     "title": "Users",
@@ -1105,7 +1106,11 @@
       "procurement_request_create": "Purchase request created",
       "procurement_request_order": "Purchase request ordered",
       "procurement_request_receive": "Goods received",
-      "procurement_request_cancel": "Purchase request cancelled"
+      "procurement_request_cancel": "Purchase request cancelled",
+      "servicing_part_send_to_procurement": "Spare part sent to procurement",
+      "servicing_part_link_procurement": "Spare part linked to purchase request",
+      "procurement_request_skip": "Purchase request not created",
+      "servicing_part_unlink_procurement": "Spare part unlinked from cancelled request"
     }
   },
   "servicing": {
@@ -1208,7 +1213,8 @@
       "quantity": "{qty} {unit}",
       "notBillable": "Not billed",
       "noPrice": "No price yet",
-      "truncated": "Showing the oldest {n}. Handle these to see the rest."
+      "truncated": "Showing the oldest {n}. Handle these to see the rest.",
+      "orderThroughProcurement": "Order Through Procurement"
     }
   },
   "billing": {
@@ -1913,7 +1919,10 @@
       "commentAdded": "Commented on “{task}”",
       "commentHidden": "Hid a comment on “{task}”",
       "filesAttached": "Added {count, plural, one {# file} other {# files}}",
-      "filesAttachedTask": "Added {count, plural, one {# file} other {# files}} to “{task}”"
+      "filesAttachedTask": "Added {count, plural, one {# file} other {# files}} to “{task}”",
+      "procurementRequested": "Requested materials {number}",
+      "procurementReceived": "Materials {number} received",
+      "procurementPartial": "Materials {number} partly received"
     },
     "myTasks": {
       "description": "Open tasks given to you or your department.",

@@ -86,7 +86,7 @@ Permission catalog (MVP, extendable per module):
 | `projects.task.write` | create, edit, assign, move and cancel any task, hide any comment, attach files to the project itself (built M4 phase 2) | projects, installation, management, admin |
 | `projects.manage` | create and edit projects, move a stage forward or back (with a reason), hold, resume, cancel (with a reason) | projects, management, admin |
 | `procurement.read` | see purchase requests and suppliers (M4 phase 5), including a request's project link, note and supplier contacts (no `projects.read` needed for that) | procurement, projects, servicing, installation, accounting, management, admin |
-| `procurement.request.create` | create a purchase request, send an approved spare part to procurement (M4 phases 5 and 6) | procurement, projects, servicing, installation, management, admin |
+| `procurement.request.create` | create a purchase request, send an approved spare part to procurement together with `servicing.parts.approve`; without it the approval switch "Order Through Procurement" is off (M4 phases 5 and 6) | procurement, projects, servicing, installation, management, admin |
 | `procurement.manage` | order, receive and cancel requests; suppliers (M4 phase 5). A requester may withdraw their own request while it is new; someone else's request answers 404 | procurement, admin |
 | `bank.read` (sensitive) | view own bank accounts, statement imports, bank lines and their matches; debits show salaries and personal accounts (built M3 phase 1, ADR-057) | accounting, management, admin |
 | `bank.import` | upload and commit bank statement files | accounting, admin |

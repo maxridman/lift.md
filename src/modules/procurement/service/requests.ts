@@ -17,6 +17,7 @@ import {
   type RequestListRow,
   type RequestRow,
   selectLines,
+  selectLiveRequestForPart,
   selectRequest,
   selectRequests,
   selectSupplier,
@@ -57,6 +58,7 @@ export const REQUEST_CREATED = "procurement.request.created.v1";
 export const GOODS_RECEIVED = "procurement.goods.received.v1";
 export const REQUEST_CANCELLED = "procurement.request.cancelled.v1";
 export const NOTIFY_CREATED_SUBSCRIBER = "procurement.notify-created";
+export const FROM_SPARE_PART_SUBSCRIBER = "procurement.from-spare-part";
 
 async function lockRequest(tx: Tx, id: string): Promise<RequestRow> {
   const row = await selectRequest(tx, id, { lock: true });
@@ -150,7 +152,15 @@ export async function createRequest(
         type: REQUEST_CREATED,
         aggregateType: "purchase_request",
         aggregateId: id,
-        payload: { requestId: id, number, originType: data.origin, projectId, requestedBy: by },
+        payload: {
+          requestId: id,
+          number,
+          originType: data.origin,
+          originId,
+          projectId,
+          elevatorId: null,
+          requestedBy: by,
+        },
       });
       return number;
     }),
@@ -254,7 +264,13 @@ export async function receiveLines(
       type: GOODS_RECEIVED,
       aggregateType: "purchase_request",
       aggregateId: row.id,
-      payload: { requestId: row.id, number: row.number, projectId: row.projectId, complete },
+      payload: {
+        requestId: row.id,
+        number: row.number,
+        projectId: row.projectId,
+        complete,
+        receivedBy: by,
+      },
     });
     // The requester hears that their goods arrived (not about their own receipt).
     if (row.requestedBy !== by && can(ctx, READ)) {
@@ -307,7 +323,13 @@ export async function cancelRequest(
       type: REQUEST_CANCELLED,
       aggregateType: "purchase_request",
       aggregateId: row.id,
-      payload: { requestId: row.id, number: row.number, projectId: row.projectId },
+      payload: {
+        requestId: row.id,
+        number: row.number,
+        projectId: row.projectId,
+        originType: row.originType,
+        originId: row.originId,
+      },
     });
   });
 }
@@ -371,5 +393,101 @@ export async function notifyRequestCreated(
       data: { requestId: data.requestId, number: data.number },
     });
     return "notified";
+  });
+}
+
+const partPayload = z.object({
+  sparePartId: z.uuid(),
+  elevatorId: z.uuid(),
+  partName: z.string().trim().min(1).max(200),
+  partCode: z.string().trim().max(100).nullish(),
+  quantity: z.string().regex(/^[0-9]{1,9}(\.[0-9]{1,3})?$/),
+  unit: z.string().trim().min(1).max(20),
+  requestedBy: z.uuid(),
+});
+
+/**
+ * Worker side of "order through procurement" (`procurement.from-spare-part`):
+ * makes the request on the sender's behalf, with their permissions as they
+ * are now. Once per event, and one live request per part (approving twice
+ * orders once). `ctx` is null when the sender is gone; then, as when they
+ * lost procurement.request.create, nothing is made and the worker audits why.
+ */
+export async function createRequestFromSparePart(
+  db: Db,
+  worker: ActorContext,
+  sender: ActorContext | null,
+  job: { eventId: string; payload: unknown },
+  deps: Deps = {},
+): Promise<"created" | "duplicate" | "already_requested" | "not_allowed"> {
+  authorize(worker, READ);
+  const part = partPayload.parse(job.payload);
+  const at = clock(deps);
+  return db.transaction(async (tx) => {
+    if (!(await markProcessed(tx, FROM_SPARE_PART_SUBSCRIBER, job.eventId))) return "duplicate";
+    if (!sender || !can(sender, CREATE)) {
+      await recordAudit(tx, worker, {
+        action: "procurement.request.skip",
+        entityType: "spare_part_charge",
+        entityId: part.sparePartId,
+        after: { reason: "sender_not_allowed", requestedBy: part.requestedBy },
+      });
+      return "not_allowed";
+    }
+    if (await selectLiveRequestForPart(tx, part.sparePartId)) return "already_requested";
+    const id = newId();
+    const number = await nextRequestNumber(tx);
+    const by = actingUser(sender, CREATE);
+    await insertRequest(
+      tx,
+      {
+        id,
+        number,
+        originType: "spare_part",
+        originId: part.sparePartId,
+        projectId: null,
+        elevatorId: part.elevatorId,
+        note: null,
+        neededBy: null,
+        status: "new",
+        requestedBy: by,
+        createdAt: at,
+        updatedBy: by,
+        updatedAt: at,
+      },
+      [
+        {
+          id: newId(),
+          requestId: id,
+          position: 1,
+          name: part.partName,
+          code: part.partCode ?? null,
+          quantity: part.quantity,
+          unit: part.unit,
+        },
+      ],
+    );
+    await recordAudit(tx, sender, {
+      action: "procurement.request.create",
+      entityType: "purchase_request",
+      entityId: id,
+      before: null,
+      after: { number, origin: "spare_part", sparePartId: part.sparePartId, lines: 1 },
+    });
+    await emit(tx, sender, {
+      type: REQUEST_CREATED,
+      aggregateType: "purchase_request",
+      aggregateId: id,
+      payload: {
+        requestId: id,
+        number,
+        originType: "spare_part",
+        originId: part.sparePartId,
+        projectId: null,
+        elevatorId: part.elevatorId,
+        requestedBy: by,
+      },
+    });
+    return "created";
   });
 }

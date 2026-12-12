@@ -485,7 +485,8 @@
     "nothing_received": "Introduceți ce a sosit.",
     "not_ordered": "Bunurile se recepționează doar pe o cerere comandată.",
     "stale_request": "Cineva a modificat cererea între timp. Reîncărcați și încercați din nou.",
-    "request_not_cancellable": "Cererea nu poate fi anulată după ce au sosit bunuri."
+    "request_not_cancellable": "Cererea nu poate fi anulată după ce au sosit bunuri.",
+    "part_not_approved": "Doar o piesă de schimb aprobată poate fi trimisă la aprovizionare."
   },
   "users": {
     "title": "Utilizatori",
@@ -1105,7 +1106,11 @@
       "procurement_request_create": "Cerere de achiziție creată",
       "procurement_request_order": "Cerere de achiziție comandată",
       "procurement_request_receive": "Bunuri recepționate",
-      "procurement_request_cancel": "Cerere de achiziție anulată"
+      "procurement_request_cancel": "Cerere de achiziție anulată",
+      "servicing_part_send_to_procurement": "Piesă trimisă la aprovizionare",
+      "servicing_part_link_procurement": "Piesă legată de cererea de achiziție",
+      "procurement_request_skip": "Cerere de achiziție necreată",
+      "servicing_part_unlink_procurement": "Piesă dezlegată de cererea anulată"
     }
   },
   "servicing": {
@@ -1208,7 +1213,8 @@
       "quantity": "{qty} {unit}",
       "notBillable": "Nu se facturează",
       "noPrice": "Fără preț încă",
-      "truncated": "Se afișează cele mai vechi {n}. Rezolvați-le pentru a le vedea pe celelalte."
+      "truncated": "Se afișează cele mai vechi {n}. Rezolvați-le pentru a le vedea pe celelalte.",
+      "orderThroughProcurement": "Comandă Prin Aprovizionare"
     }
   },
   "billing": {
@@ -1913,7 +1919,10 @@
       "commentAdded": "A comentat la „{task}”",
       "commentHidden": "A ascuns un comentariu la „{task}”",
       "filesAttached": "A adăugat {count, plural, one {# fișier} few {# fișiere} other {# de fișiere}}",
-      "filesAttachedTask": "A adăugat {count, plural, one {# fișier} few {# fișiere} other {# de fișiere}} la „{task}”"
+      "filesAttachedTask": "A adăugat {count, plural, one {# fișier} few {# fișiere} other {# de fișiere}} la „{task}”",
+      "procurementRequested": "A cerut materiale {number}",
+      "procurementReceived": "Materialele {number} au fost recepționate",
+      "procurementPartial": "Materialele {number} au fost recepționate parțial"
     },
     "myTasks": {
       "description": "Sarcini deschise atribuite dvs. sau departamentului dvs.",

@@ -42,7 +42,12 @@ import {
 } from "./handlers/bank";
 import { verifyUploadHandler } from "./handlers/documents";
 import { alertAdmins, deliverHandler } from "./handlers/notifications";
-import { notifyRequestCreatedHandler } from "./handlers/procurement";
+import {
+  linkProcurementHandler,
+  notifyRequestCreatedHandler,
+  procurementHistoryHandler,
+  requestFromSparePartHandler,
+} from "./handlers/procurement";
 import { commitImportHandler, validateImportHandler } from "./handlers/register-import";
 import { QUEUES } from "./queues";
 import { subscribersOf } from "./subscriptions";
@@ -105,6 +110,21 @@ async function main(): Promise<void> {
   await boss.work("procurement.notify-created", async ([job]) => {
     if (!job) return;
     log.info({ jobId: job.id, outcome: await notifyRequestCreated(job) }, "request notice sent");
+  });
+  const requestFromPart = requestFromSparePartHandler(db);
+  await boss.work("procurement.from-spare-part", async ([job]) => {
+    if (!job) return;
+    log.info({ jobId: job.id, outcome: await requestFromPart(job) }, "spare part request handled");
+  });
+  const linkProcurement = linkProcurementHandler(db);
+  await boss.work("servicing.link-procurement", async ([job]) => {
+    if (!job) return;
+    log.info({ jobId: job.id, outcome: await linkProcurement(job) }, "spare part linked");
+  });
+  const procurementHistory = procurementHistoryHandler(db);
+  await boss.work("projects.procurement-history", async ([job]) => {
+    if (!job) return;
+    log.info({ jobId: job.id, outcome: await procurementHistory(job) }, "project history noted");
   });
   const verifyLimit = QUEUES.find((q) => q.name === "documents.upload.verify")!.retryLimit;
   const verify = verifyUploadHandler(db, storage, verifyLimit);

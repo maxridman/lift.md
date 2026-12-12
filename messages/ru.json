@@ -485,7 +485,8 @@
     "nothing_received": "Укажите, что поступило.",
     "not_ordered": "Принять товар можно только по заказанной заявке.",
     "stale_request": "Кто-то изменил заявку. Обновите страницу и попробуйте снова.",
-    "request_not_cancellable": "Заявку нельзя отменить после поступления товара."
+    "request_not_cancellable": "Заявку нельзя отменить после поступления товара.",
+    "part_not_approved": "В снабжение можно отправить только утверждённую запчасть."
   },
   "users": {
     "title": "Пользователи",
@@ -1105,7 +1106,11 @@
       "procurement_request_create": "Заявка на закупку создана",
       "procurement_request_order": "Заявка на закупку заказана",
       "procurement_request_receive": "Товар принят",
-      "procurement_request_cancel": "Заявка на закупку отменена"
+      "procurement_request_cancel": "Заявка на закупку отменена",
+      "servicing_part_send_to_procurement": "Запчасть отправлена в снабжение",
+      "servicing_part_link_procurement": "Запчасть связана с заявкой на закупку",
+      "procurement_request_skip": "Заявка на закупку не создана",
+      "servicing_part_unlink_procurement": "Запчасть отвязана от отменённой заявки"
     }
   },
   "servicing": {
@@ -1208,7 +1213,8 @@
       "quantity": "{qty} {unit}",
       "notBillable": "Не выставляется",
       "noPrice": "Цены пока нет",
-      "truncated": "Показаны {n} самых старых. Обработайте их, чтобы увидеть остальные."
+      "truncated": "Показаны {n} самых старых. Обработайте их, чтобы увидеть остальные.",
+      "orderThroughProcurement": "Заказать Через Снабжение"
     }
   },
   "billing": {
@@ -1913,7 +1919,10 @@
       "commentAdded": "Прокомментировал «{task}»",
       "commentHidden": "Скрыл комментарий к «{task}»",
       "filesAttached": "Добавил {count, plural, one {# файл} few {# файла} many {# файлов} other {# файла}}",
-      "filesAttachedTask": "Добавил {count, plural, one {# файл} few {# файла} many {# файлов} other {# файла}} к «{task}»"
+      "filesAttachedTask": "Добавил {count, plural, one {# файл} few {# файла} many {# файлов} other {# файла}} к «{task}»",
+      "procurementRequested": "Запросил материалы {number}",
+      "procurementReceived": "Материалы {number} получены",
+      "procurementPartial": "Материалы {number} получены частично"
     },
     "myTasks": {
       "description": "Открытые задачи, назначенные вам или вашему отделу.",

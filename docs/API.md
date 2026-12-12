@@ -49,6 +49,7 @@ MVP actions (permission in brackets):
 | servicing | `recordIdlePeriod`, `endIdlePeriod`, `deleteIdlePeriod` | `servicing.idle.write` |
 | servicing | `confirmIdlePeriod`, `rejectIdlePeriod` | `servicing.idle.confirm` |
 | servicing | `recordSparePart`, `approveSparePart` | `servicing.parts.write`, `servicing.parts.approve` |
+| servicing | `sendPartToProcurement` (approved part without a request; `part_not_approved`, `part_already_requested`), `linkProcurementRequest`, `unlinkProcurementRequest` (worker) | `sendPartToProcurement` needs both `servicing.parts.approve` and `procurement.request.create`; the worker ones `servicing.parts.approve` |
 | servicing | `getOpenIdlePeriod`, `listReportedIdlePeriods`, `listRequestedParts` (prices only with `billing.read` or `servicing.parts.approve`), `getElevatorHistory` (with verified file summaries) | `servicing.read` |
 | servicing | `addServiceLogEntry`, `editServiceLogEntry` (author, within 24 h), `deleteServiceLogEntry` | `servicing.log.write` |
 | register | `issueQrTagsAction` (every serviced elevator without a live sticker; returns `{issued}`), `rotateQrTagAction` (`{elevatorId, tagId, reason}`: revokes `tagId` and issues a new one; `tagId: null` issues the first; `qr_tag_changed` if another rotation won, `elevator_decommissioned`). Built M1 phase 11 | `register.qr.manage` |

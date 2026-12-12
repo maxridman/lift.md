@@ -14,6 +14,8 @@ export {
 export {
   cancelRequest,
   createRequest,
+  createRequestFromSparePart,
+  FROM_SPARE_PART_SUBSCRIBER,
   getRequest,
   GOODS_RECEIVED,
   listRequests,

@@ -154,11 +154,14 @@ export function PartsQueueScreen({
   items,
   elevators,
   canApprove,
+  canOrder = false,
   actions,
 }: {
   items: QueuedPart[];
   elevators: Labels;
   canApprove: boolean;
+  /** May send the part to procurement (the switch shows only then). */
+  canOrder?: boolean;
   actions: { approve: Action; reject: Action };
 }) {
   const t = useTranslations("servicing");
@@ -246,7 +249,11 @@ export function PartsQueueScreen({
             code: code(approving),
           })}
           schema={approveSparePartSchema}
-          defaults={{ sparePartId: approving.id, unitPriceBani: approving.unitPriceBani }}
+          defaults={{
+            sparePartId: approving.id,
+            unitPriceBani: approving.unitPriceBani,
+            orderThroughProcurement: canOrder,
+          }}
           fields={[
             {
               name: "unitPriceBani",
@@ -254,6 +261,15 @@ export function PartsQueueScreen({
               kind: "money",
               required: approving.billable,
             },
+            ...(canOrder
+              ? [
+                  {
+                    name: "orderThroughProcurement",
+                    label: t("queues.orderThroughProcurement"),
+                    kind: "checkbox" as const,
+                  },
+                ]
+              : []),
           ]}
           action={actions.approve}
           success={t("queues.approved")}

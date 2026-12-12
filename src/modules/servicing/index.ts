@@ -7,7 +7,16 @@ export {
   rejectIdlePeriod,
   replaceIdlePeriod,
 } from "./service/idle";
-export { approveSparePart, recordSparePart, rejectSparePart } from "./service/parts";
+export {
+  approveSparePart,
+  LINK_PROCUREMENT_SUBSCRIBER,
+  linkProcurementRequest,
+  unlinkProcurementRequest,
+  PART_PROCUREMENT_REQUESTED,
+  recordSparePart,
+  rejectSparePart,
+  sendPartToProcurement,
+} from "./service/parts";
 export {
   addServiceLogEntry,
   getBillingInputs,
