@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { Forbidden } from "../problem/problem";
 import {
+  actingUser,
   type ActorContext,
   authorize,
   can,
@@ -70,5 +71,15 @@ describe("catalog", () => {
 
   it("uses dotted lowercase codes only", () => {
     for (const code of PERMISSION_CODES) expect(code).toMatch(/^[a-z_]+(\.[a-z_]+)+$/);
+  });
+});
+
+describe("actingUser", () => {
+  it("is the user, or the user a worker acts for; a bare worker is refused", () => {
+    expect(actingUser(accountant)).toBe(accountant.kind === "user" ? accountant.userId : "");
+    const forUser = systemActor("worker:x", [], { requestId: "r", onBehalfOf: "u-1" });
+    expect(actingUser(forUser)).toBe("u-1");
+    const bare = systemActor("worker:x", [], { requestId: "r" });
+    expect(() => actingUser(bare, "bank.import")).toThrow(Forbidden);
   });
 });

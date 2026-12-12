@@ -1,4 +1,5 @@
 import * as audit from "@/modules/audit";
+import * as bank from "@/modules/bank";
 import * as billing from "@/modules/billing";
 import * as documents from "@/modules/documents";
 import * as identity from "@/modules/identity";
@@ -16,6 +17,7 @@ import { Forbidden } from "@/platform/problem";
  */
 const MODULES = {
   audit,
+  bank,
   billing,
   documents,
   identity,
@@ -34,6 +36,13 @@ const SERVICES: Record<string, number> = {
 
 /** Exports that are not permission-checked services, and why. */
 const NOT_SERVICES: Record<string, string> = {
+  "bank.dedupHash": "pure engine",
+  "bank.summarizeStatement": "pure engine",
+  "bank.suggestCategory": "pure engine",
+  "bank.matchCredit": "pure engine",
+  "bank.extractReferences": "pure engine",
+  "bank.efacturaKey": "pure engine",
+  "bank.statementKey": "pure engine",
   "billing.isLockedFrom":
     "PeriodLock port for the register; reveals only whether months are closed",
   "billing.closeBlocked": "pure",

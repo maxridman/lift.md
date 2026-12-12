@@ -218,7 +218,7 @@
     "iban": "Invalid IBAN (MD + 22 characters)",
     "passwordMismatch": "The passwords don't match",
     "phone": "Use the international format, e.g. +373 69 123 456",
-    "bic": "A BIC has 8 or 11 letters and digits",
+    "bic": "Invalid BIC (8 or 11 letters and digits)",
     "until_before_from": "The end is before the start",
     "passwordRules": "At least 8 characters, with a capital letter, a lowercase letter and a digit (Latin only)",
     "vatRate": "Exempt and zero-rated rules have rate 0; other rules need a rate above 0",
@@ -313,7 +313,9 @@
     "companyDetails": "Company Details",
     "efactura": "e-Factura",
     "payments": "Payments",
-    "receivables": "Receivables"
+    "receivables": "Receivables",
+    "groupBank": "Bank",
+    "bankAccounts": "Bank Accounts"
   },
   "problems": {
     "forbidden": "You don't have permission for this.",
@@ -404,7 +406,8 @@
     "over_allocated": "The amount is more than what is left of the payment.",
     "already_reversed": "Already taken off.",
     "received_in_future": "The received date can't be in the future.",
-    "line_too_large": "This line comes to more than 10 000 000 lei"
+    "line_too_large": "This line comes to more than 10 000 000 lei",
+    "bank_account_exists": "This account is already registered."
   },
   "users": {
     "title": "Users",
@@ -521,6 +524,11 @@
     "billing_period_reopen": "Reopen a closed month",
     "billing_vat_rule_write": "Edit VAT rules",
     "billing_export": "Export to Excel",
+    "bank_read": "View bank statements",
+    "bank_import": "Import bank statements",
+    "bank_match": "Match bank payments",
+    "bank_expense_assign": "Categorize bank payments",
+    "bank_settings_write": "Edit bank settings",
     "admin_jobs_read": "View background jobs",
     "admin_integrations_manage": "Manage integrations",
     "projects_read": "View projects"
@@ -531,6 +539,7 @@
     "register": "Register",
     "servicing": "Servicing",
     "billing": "Billing",
+    "bank": "Bank",
     "admin": "Administration",
     "projects": "Projects"
   },
@@ -1490,6 +1499,27 @@
         "title": "Paid totals out of line",
         "body": "{count, plural, one {# statement has} other {# statements have}} a paid total that differs from its allocated payments. Check the logs."
       }
+    }
+  },
+  "bank": {
+    "accounts": {
+      "title": "Bank Accounts",
+      "description": "The company's own accounts. Statements are imported only for these.",
+      "new": "Add Account",
+      "newIntro": "Statements for any other account are refused.",
+      "iban": "IBAN",
+      "label": "Name",
+      "bic": "Bank BIC",
+      "created": "Account added",
+      "empty": "No accounts yet",
+      "status": "Status",
+      "active": "Active",
+      "archived": "Archived",
+      "archive": "Archive",
+      "archiveTitle": "Archive this account?",
+      "archiveDescription": "New statements for it will be refused. Its imported lines stay.",
+      "archivedDone": "Account archived",
+      "actions": "Actions"
     }
   }
 }

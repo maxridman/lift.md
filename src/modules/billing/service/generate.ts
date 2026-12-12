@@ -4,7 +4,12 @@ import { recordAudit } from "@/modules/audit";
 import { notifyPermissionHolders } from "@/modules/notifications";
 import { type BillableContract, getBillableUnits } from "@/modules/register";
 import { getBillingInputs } from "@/modules/servicing";
-import { type ActorContext, authorize, type PermissionCode } from "@/platform/actor";
+import {
+  actingUser as platformActingUser,
+  type ActorContext,
+  authorize,
+  type PermissionCode,
+} from "@/platform/actor";
 import type { Db, Tx } from "@/platform/db/transaction";
 import { newId } from "@/platform/ids";
 import { logger } from "@/platform/logger";
@@ -243,9 +248,7 @@ export function lineValues(versionId: string, c: Computed) {
 }
 
 export function actingUser(ctx: ActorContext, permission: PermissionCode = GENERATE): string {
-  if (ctx.kind === "user") return ctx.userId;
-  if (ctx.onBehalfOf) return ctx.onBehalfOf;
-  throw new Forbidden(permission);
+  return platformActingUser(ctx, permission);
 }
 
 /**

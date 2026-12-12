@@ -1,5 +1,6 @@
 export {
   type ActorContext,
+  actingUser,
   authorize,
   type BuiltinRole,
   can,

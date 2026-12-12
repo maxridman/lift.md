@@ -8,6 +8,7 @@ import {
   FileUp,
   HandCoins,
   KeyRound,
+  Landmark,
   LayoutDashboard,
   Package,
   PauseCircle,
@@ -145,6 +146,19 @@ export function AppFrame({
             href: "/billing/settings/efactura",
             icon: KeyRound,
             permission: "admin.integrations.manage",
+          },
+        ],
+      },
+      {
+        id: "bank",
+        label: t("groupBank"),
+        items: [
+          {
+            id: "bank-accounts",
+            label: t("bankAccounts"),
+            href: "/bank/settings/accounts",
+            icon: Landmark,
+            permission: "bank.read",
           },
         ],
       },

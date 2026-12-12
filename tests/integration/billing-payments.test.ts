@@ -316,9 +316,17 @@ describeWithDb("billing payments", () => {
     ).rejects.toThrow();
     // A bank line without a known payer (M3) gets its client once.
     const unknownId = newId();
+    const bankAccountId = newId();
+    const bankLineId = newId();
+    await db.execute(sql`
+      INSERT INTO bank.bank_account (id, iban, label, created_by)
+      VALUES (${bankAccountId}, 'MD00FT000000000000000PAY', 'Main', ${accountant.userId})`);
+    await db.execute(sql`
+      INSERT INTO bank.bank_transaction (id, bank_account_id, booking_date, direction, amount_bani, dedup_hash)
+      VALUES (${bankLineId}, ${bankAccountId}, '2026-11-20', 'credit', 5000, ${"0".repeat(63) + "1"})`);
     await db.execute(sql`
       INSERT INTO billing.payment (id, received_on, amount_bani, method, source, bank_transaction_id, recorded_by)
-      VALUES (${unknownId}, '2026-11-20', 5000, 'bank_transfer', 'bank_feed', ${newId()}, ${accountant.userId})`);
+      VALUES (${unknownId}, '2026-11-20', 5000, 'bank_transfer', 'bank_feed', ${bankLineId}, ${accountant.userId})`);
     await expect(
       allocatePayment(db, accountant, { paymentId: unknownId, allocate: "oldest" }),
     ).rejects.toMatchObject({ code: "payment_unidentified" });

@@ -7,6 +7,7 @@ export const GROUP_ORDER = [
   "register",
   "servicing",
   "billing",
+  "bank",
   "admin",
   "projects",
 ] as const;

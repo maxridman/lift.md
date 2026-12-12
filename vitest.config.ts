@@ -54,6 +54,9 @@ export default defineConfig({
               "src/platform/spreadsheet/**": { lines: 90 },
               // M2 phase 5: the pure billing engine (plan: at least 90 %).
               "src/modules/billing/engine/**": { lines: 95, branches: 90 },
+              // M3: the bank engine and the statement parsers (plan: at least 90 %).
+              "src/modules/bank/engine/**": { lines: 90 },
+              "src/integrations/bankfeed/**": { lines: 90 },
             },
     },
     projects: [
