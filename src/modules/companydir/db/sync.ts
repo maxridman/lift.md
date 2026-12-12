@@ -221,7 +221,7 @@ export async function markMissingRemoved(
 
 export async function replaceActivityCodes(
   db: DbExecutor,
-  rows: readonly { licensed: boolean; code: string; version: number | null; name: string }[],
+  rows: readonly { licensed: boolean; code: string; version: number; name: string }[],
 ): Promise<void> {
   await db.delete(activityCode);
   for (let i = 0; i < rows.length; i += 10_000) {

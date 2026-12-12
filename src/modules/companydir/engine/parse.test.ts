@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 
 import {
   COMPANY_HEADERS,
+  lookupColumns,
+  toActivityCode,
   cellText,
   deriveStatus,
   mapHeaders,
@@ -159,6 +161,17 @@ describe("parseFounders", () => {
     });
   });
 
+  it("reads names without shares, the most common form in the real file", () => {
+    expect(parseFounders("CARA VIORICA, ZAVTUR ALEXEI")).toEqual({
+      founders: [
+        { name: "CARA VIORICA", shareBp: null },
+        { name: "ZAVTUR ALEXEI", shareBp: null },
+      ],
+      unparsed: false,
+    });
+    expect(parseFounders("A; B, C").unparsed).toBe(true);
+  });
+
   it("treats empty cells as no founders", () => {
     expect(parseFounders("")).toEqual({ founders: [], unparsed: false });
   });
@@ -217,5 +230,36 @@ describe("activities and status", () => {
     expect(deriveStatus(null, [liq, ins])).toBe("insolvent");
     expect(deriveStatus(null, [prov])).toBe("insolvent");
     expect(deriveStatus("2020-01-01", [ins])).toBe("liquidated");
+  });
+});
+
+describe("lookup sheets", () => {
+  it("finds the columns of both lookup sheets by header", () => {
+    const unlicensed = lookupColumns(
+      ["ID", "Denumire", "Cod CAEM", "Versiunea CAEM\n(1 - CAEM; 2 - CAEM rev.2)"],
+      false,
+    );
+    expect(unlicensed).toEqual({ code: 2, name: 1, version: 3 });
+    expect(toActivityCode([1, "Agricultură", "01", 2], unlicensed!, false)).toEqual({
+      licensed: false,
+      code: "01",
+      version: 2,
+      name: "Agricultură",
+    });
+    const licensed = lookupColumns(["ID", "Denumire"], true);
+    expect(licensed).toEqual({ code: 0, name: 1, version: null });
+    expect(toActivityCode([55, "Audit"], licensed!, true)).toEqual({
+      licensed: true,
+      code: "55",
+      version: 0,
+      name: "Audit",
+    });
+  });
+
+  it("refuses a renamed header and skips incomplete rows", () => {
+    expect(lookupColumns(["Cod", "Nume"], false)).toBeNull();
+    const cols = { code: 2, name: 1, version: 3 };
+    expect(toActivityCode([1, null, "01", 2], cols, false)).toBeNull();
+    expect(toActivityCode([1, "X", "01", "v"], cols, false)?.version).toBe(0);
   });
 });

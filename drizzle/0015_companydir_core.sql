@@ -18,9 +18,9 @@ CREATE TYPE "companydir"."role_kind" AS ENUM('administrator', 'liquidator', 'ins
 CREATE TABLE "companydir"."activity_code" (
 	"licensed" boolean NOT NULL,
 	"code" text NOT NULL,
-	"version" smallint,
+	"version" smallint DEFAULT 0 NOT NULL,
 	"name" text NOT NULL,
-	CONSTRAINT "activity_code_licensed_code_pk" PRIMARY KEY("licensed","code")
+	CONSTRAINT "activity_code_licensed_version_code_pk" PRIMARY KEY("licensed","version","code")
 );
 --> statement-breakpoint
 CREATE TABLE "companydir"."company" (

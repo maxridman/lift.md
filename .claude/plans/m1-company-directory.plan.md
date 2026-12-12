@@ -1,6 +1,6 @@
 # M1 feature · Company directory from the state register (ASP)
 
-Status: **confirmed by Max on 2026-12-12 (build now as M1 phase 9b, [ADR-046](../../docs/DECISIONS.md#adr-046)); in progress.**
+Status: **parked.** Max moved it out of M1 on 2026-12-12 (11:39 Chisinau): it becomes its own milestone after Phase 5 ([ADR-046](../../docs/DECISIONS.md#adr-046)). Steps 1 to 4 are built on branch `claude/m1-company-directory` (draft PR #5) and wait there; step 5 is half done (see Build notes).
 
 - **Date:** 2026-12-12.
 - **Asked by:** Max, 2026-12-12: "sync it with our platform lift.md to build a proper search engine when adding or searching for a company, also to check its [status]".
@@ -198,6 +198,19 @@ No other conflicts: it keeps module boundaries (a port in `register`, a schema o
 - **Step 4 benchmark (2026-12-12, synthetic file, 305,000 rows, 17 MB, every cell unique):** reading alone takes 5 to 9 s. The first load takes 83 s and a weekly re-run of unchanged rows takes 25 s, both well under the 5 and 2 minute targets. Memory: ExcelJS keeps every shared string in memory (about 350 MB of heap for this file), and the import peaked at about 750 MB RSS with a 640 MB heap cap. That is over step 1's 512 MB target, so step 1 decides on the real file. If the real file needs more, the worker runs the import in a child process with its own heap cap, so other jobs aren't affected. The alternative is a compact shared-strings reader.
 - **No staging table:** rows are compared by `row_hash` in batches of 1,000 against the stored rows, inside one transaction. This replaces `COPY` into `staging_company`: there is no new dependency, and the result is the same because a rejected file still changes nothing.
 - **Original file in object storage:** waits for `documents.storeFile` (phase 10); `snapshot.file_id` stays null until then.
+
+- **Step 1 on the real file (2026-12-12, `company.xlsx`, 38.8 MB, snapshot 07.12.2026):** all 11 headers and both lookup sheets were found. 304,930 companies loaded in 108 s at a peak of 742 MB RSS (heap capped at 1 GB). The real layouts changed four things:
+  - founders are mostly names without shares, so they are now parsed as names, and only 604 rows stay unparsed;
+  - the lookup sheets are `ID, Denumire, Cod CAEM, Versiunea` and `ID, Denumire`, so `activity_code` is keyed by `(licensed, version, code)`;
+  - activity codes are 4 or 5 digits without dots;
+  - more legal forms are stripped (`intreprinzator individual`, `societatea comerciala`, the "responsabilitate" spelling, `intreprinderea cu capital strain`, `intreprinderea mixta`).
+
+  The warning counts are: no code 17,227, duplicate codes 39, unparsed leaders 56, one bad check digit. The database is 558 MB.
+- **Step 5, where it stopped:** search and `getCompanyByIdno` work, and AUGUSTELIFT is found by IDNO, by "augustelift", by "Augustelift SRL" and by "августелифт". Latency is not there yet: the median is 36 ms but p95 is 188 ms, driven by short or common words and 2-character queries. The next change, already checked by hand on the real data, is:
+  - replace the GIN trigram index with GiST (`gist_trgm_ops`, so `ORDER BY q <<-> name_norm LIMIT n` is a KNN scan);
+  - add a btree `text_pattern_ops` index on `name_norm` for prefixes;
+  - query in two phases: prefix hits first, then KNN on word similarity, ranked in TypeScript;
+  - for code search, order by `idno` so the prefix uses the index.
 
 ## Risks
 

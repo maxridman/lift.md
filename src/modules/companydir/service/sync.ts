@@ -38,7 +38,14 @@ import {
   updateCompany,
   updateSnapshot,
 } from "../db/sync";
-import { cellText, mapHeaders, parseSnapshotTitle } from "../engine/parse";
+import {
+  type ActivityCodeRow,
+  cellText,
+  lookupColumns,
+  mapHeaders,
+  parseSnapshotTitle,
+  toActivityCode,
+} from "../engine/parse";
 import {
   type CompanyRecord,
   type HeaderIndex,
@@ -206,7 +213,7 @@ async function applyFile(
   };
   const keyCounts = new Map<string, number>();
   const duplicateKeys = new Set<string>();
-  const lookups: { licensed: boolean; code: string; version: number | null; name: string }[] = [];
+  const lookups: ActivityCodeRow[] = [];
   const sheetsSeen = { company: false, unlicensed: false, licensed: false };
   let snapshotDate: string | null = null;
 
@@ -236,17 +243,16 @@ async function applyFile(
         const licensed = isLicensedSheet(name);
         if (licensed) sheetsSeen.licensed = true;
         else sheetsSeen.unlicensed = true;
-        let first = true;
+        let columns: ReturnType<typeof lookupColumns> | undefined;
         for await (const row of sheet.rows) {
-          if (first) {
-            first = false; // header row
+          if (columns === undefined) {
+            columns = lookupColumns(row.cells, licensed);
+            if (columns === null) throw new SyncRejected("missing_headers", name);
             continue;
           }
-          const code = cellText(row.cells[0]);
-          const label = cellText(row.cells[1]);
-          if (code === null || label === null) continue;
-          const version = typeof row.cells[2] === "number" ? row.cells[2] : null;
-          lookups.push({ licensed, code, version, name: label });
+          if (columns === null) continue;
+          const entry = toActivityCode(row.cells, columns, licensed);
+          if (entry) lookups.push(entry);
         }
       } else {
         for await (const row of sheet.rows) void row; // skip unknown sheets

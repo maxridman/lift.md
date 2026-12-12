@@ -15,6 +15,11 @@ describe("normalizeCompanyName", () => {
     ["Gospodăria Ţărănească de fermier Ionescu", "ionescu"],
     ['Общество с ограниченной ответственностью "Августелифт"', "avgustelift"],
     ['ООО "Лифт Сервис"', "lift servis"],
+    ['Societatea cu Responsabilitate Limitată "BETA"', "beta"],
+    ["Societatea Comercială LIFTCOM S.R.L.", "liftcom"],
+    ["Întreprinzător Individual Rusu Ana", "rusu ana"],
+    ["Întreprinderea cu Capital Străin ORANGE MOLDOVA", "orange moldova"],
+    ["Întreprinderea Mixtă Moldo-Română Gamma", "moldo romana gamma"],
   ])("%s -> %s", (raw, expected) => {
     expect(normalizeCompanyName(raw)).toBe(expected);
   });

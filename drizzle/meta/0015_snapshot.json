@@ -1,5 +1,5 @@
 {
-  "id": "faf342e7-284d-45b9-a2a7-eb54bf4db55e",
+  "id": "ef589d16-2ba4-4eb7-ae4f-e759e25576c5",
   "prevId": "4e0afce8-b23e-42c3-becc-eefb82e6c980",
   "version": "7",
   "dialect": "postgresql",
@@ -208,7 +208,8 @@
           "name": "version",
           "type": "smallint",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true,
+          "default": 0
         },
         "name": {
           "name": "name",
@@ -220,10 +221,11 @@
       "indexes": {},
       "foreignKeys": {},
       "compositePrimaryKeys": {
-        "activity_code_licensed_code_pk": {
-          "name": "activity_code_licensed_code_pk",
+        "activity_code_licensed_version_code_pk": {
+          "name": "activity_code_licensed_version_code_pk",
           "columns": [
             "licensed",
+            "version",
             "code"
           ]
         }

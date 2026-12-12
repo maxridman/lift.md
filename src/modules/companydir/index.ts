@@ -10,3 +10,10 @@ export {
   type SyncReport,
   syncFromSource,
 } from "./service/sync";
+export {
+  type CompanyDetail,
+  type CompanyHit,
+  getCompanyByIdno,
+  searchCompanies,
+  searchCompaniesSchema,
+} from "./service/search";

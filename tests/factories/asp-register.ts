@@ -19,7 +19,8 @@ export const AUGUSTELIFT: AspRow = {
   "Lista conducătorilor (cu indicarea rolurilor)": "ZAVTUR ALEXEI [Administrator]",
   "Lista fondatorilor (cu indicarea cotei părţi în capitalul social %)":
     "CARA VIORICA (50,00%), ZAVTUR ALEXEI (50,00%)",
-  "Genuri de activitate nelicentiate": "43.29, 33.12",
+  "Genuri de activitate nelicentiate": "4329, 3312",
+  "Genuri de activitate licentiate": "12",
 };
 
 /** A valid-looking synthetic company n (IDNO check digit computed). */
@@ -67,9 +68,10 @@ export async function writeAspWorkbook(
         ws.addRow(headers.map((h) => (row as Record<string, unknown>)[h] ?? null));
       }
     } else if (sheetName.startsWith("Clasificare nelic")) {
-      ws.addRow(["Cod", "Denumire", "Versiune"]);
-      ws.addRow(["43.29", "Alte lucrări de instalaţii pentru construcţii", 2]);
-      ws.addRow(["33.12", "Repararea maşinilor", 2]);
+      ws.addRow(["ID", "Denumire", "Cod CAEM", "Versiunea CAEM\n(1 - CAEM; 2 - CAEM rev.2)"]);
+      ws.addRow([1, "Alte lucrări de instalaţii pentru construcţii", "4329", 2]);
+      ws.addRow([2, "Repararea maşinilor", "3312", 2]);
+      ws.addRow([3, "Repararea maşinilor (CAEM 1)", "3312", 1]);
     } else {
       ws.addRow(["ID", "Denumire"]);
       ws.addRow(["12", "Activitate licenţiată de test"]);

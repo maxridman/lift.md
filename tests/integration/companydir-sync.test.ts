@@ -104,7 +104,7 @@ describeWithDb("company directory import", () => {
         FROM companydir.company c WHERE c.idno = '1003600044662'`);
     expect(rows).toEqual([{ name_norm: "augustelift", status: "active", roles: "3" }]);
     expect(await count(sql`SELECT count(*) AS n FROM companydir.company_change`)).toBe(0);
-    expect(await count(sql`SELECT count(*) AS n FROM companydir.activity_code`)).toBe(3);
+    expect(await count(sql`SELECT count(*) AS n FROM companydir.activity_code`)).toBe(4);
     expect(
       await count(
         sql`SELECT count(*) AS n FROM audit.audit_log WHERE action = 'companydir.snapshot.apply'`,

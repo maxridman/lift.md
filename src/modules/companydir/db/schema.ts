@@ -174,10 +174,11 @@ export const activityCode = companydirSchema.table(
   {
     licensed: boolean().notNull(),
     code: text().notNull(),
-    version: smallint(),
+    /** CAEM version (1 or 2); 0 for licensed activities. */
+    version: smallint().notNull().default(0),
     name: text().notNull(),
   },
-  (t) => [primaryKey({ columns: [t.licensed, t.code] })],
+  (t) => [primaryKey({ columns: [t.licensed, t.version, t.code] })],
 );
 
 export const companyChange = companydirSchema.table(

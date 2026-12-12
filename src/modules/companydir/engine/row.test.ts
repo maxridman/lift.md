@@ -41,8 +41,9 @@ describe("toCompanyRecord", () => {
       { kind: "founder", personName: "ZAVTUR ALEXEI", roleText: null, shareBp: 5000 },
     ]);
     expect(r.activities).toEqual([
-      { code: "43.29", licensed: false },
-      { code: "33.12", licensed: false },
+      { code: "4329", licensed: false },
+      { code: "3312", licensed: false },
+      { code: "12", licensed: true },
     ]);
     expect(r.rowHash).toMatch(/^[0-9a-f]{64}$/);
   });

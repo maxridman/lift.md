@@ -187,12 +187,24 @@ export function percentToBasisPoints(text: string): number | null {
 }
 
 /**
- * `NAME (50,00%), NAME (50,00%)`. Some cells are long free text (collective
- * associates, nested lists); what doesn't match is reported as unparsed.
+ * `NAME (50,00%), NAME (50,00%)`, or names only (`NAME, NAME`, most rows of
+ * the real file). Some cells are long free text (collective associates,
+ * nested lists); what doesn't match is reported as unparsed.
  */
 export function parseFounders(value: unknown): { founders: Founder[]; unparsed: boolean } {
   const text = cellText(value);
   if (text === null || foldText(text) === MISSING_DATA) return { founders: [], unparsed: false };
+  // Most rows list names only, without shares: "NAME, NAME".
+  if (!/%\s*\)/.test(text)) {
+    const names = text
+      .split(",")
+      .map((n) => n.trim())
+      .filter((n) => n !== "");
+    return {
+      founders: names.map((name) => ({ name, shareBp: null })),
+      unparsed: names.some((n) => /[;:()[\]]/.test(n)),
+    };
+  }
   const founders: Founder[] = [];
   const re = /([^,()]+?)\s*\(\s*(\d{1,3}(?:[.,]\d+)?)\s*%\s*\)/g;
   let rest = text;
@@ -204,6 +216,7 @@ export function parseFounders(value: unknown): { founders: Founder[]; unparsed: 
   const leftover = /[\p{L}\p{N}]/u.test(rest);
   // A ";" or ":" in a name means a nested list swallowed into one entry.
   const suspect = founders.some((f) => f.shareBp === null || /[;:]/.test(f.name));
+  // (A share cell that failed to parse is null here, unlike the names-only form above.)
   return { founders, unparsed: leftover || suspect };
 }
 
@@ -238,4 +251,47 @@ export function deriveStatus(
   }
   if (roles.has("liquidator")) return "in_liquidation";
   return "active";
+}
+
+// ---------- lookup sheets ----------
+
+export interface ActivityCodeRow {
+  licensed: boolean;
+  code: string;
+  /** CAEM version (1 or 2) for unlicensed activities; 0 for licensed ones. */
+  version: number;
+  name: string;
+}
+
+/**
+ * Column positions of a lookup sheet from its header row. Unlicensed:
+ * `ID, Denumire, Cod CAEM, Versiunea CAEM`; licensed: `ID, Denumire`.
+ * Companies cite unlicensed activities by CAEM code, licensed ones by ID.
+ */
+export function lookupColumns(
+  header: readonly unknown[],
+  licensed: boolean,
+): { code: number; name: number; version: number | null } | null {
+  const keys = header.map((h) => (typeof h === "string" ? foldText(h) : ""));
+  const find = (test: (k: string) => boolean) => {
+    const i = keys.findIndex(test);
+    return i === -1 ? null : i;
+  };
+  const name = find((k) => k.startsWith("denumire"));
+  const code = licensed ? find((k) => k === "id") : find((k) => k.startsWith("cod caem"));
+  const version = licensed ? null : find((k) => k.startsWith("versiunea"));
+  if (name === null || code === null) return null;
+  return { code, name, version };
+}
+
+export function toActivityCode(
+  cells: readonly unknown[],
+  columns: { code: number; name: number; version: number | null },
+  licensed: boolean,
+): ActivityCodeRow | null {
+  const code = cellText(cells[columns.code]);
+  const name = cellText(cells[columns.name]);
+  if (code === null || name === null) return null;
+  const v = columns.version === null ? 0 : Number(cells[columns.version]);
+  return { licensed, code, version: Number.isInteger(v) ? v : 0, name };
 }

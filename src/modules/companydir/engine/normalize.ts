@@ -50,7 +50,13 @@ const CYRILLIC_TO_LATIN: Readonly<Record<string, string>> = {
  * diacritics). The source misspells some ("raspundre"), hence loose stems.
  */
 const LEGAL_FORM_PHRASES: readonly RegExp[] = [
-  /\bsocietatea? cu raspun\w* limitat\w*/g,
+  // "raspundere", "raspundre", "respundere", "responsabilitate": all in the file.
+  /\bsocietatea? cu r\w+ limitat\w*/g,
+  /\bsocietatea? comercial\w*/g,
+  /\bsocietatea? in (nume colectiv|comandita)\b/g,
+  /\bintreprinzator(ul)? individual\b/g,
+  /\bintreprinderea? cu capital strain\b/g,
+  /\bintreprinderea? mixta\b/g,
   /\bsocietatea? pe actiuni\b/g,
   /\bintreprinderea? individual\w*/g,
   /\bintreprinderea? de stat\b/g,
