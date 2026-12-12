@@ -21,6 +21,8 @@ import {
   FilePicker,
   IconButton,
   Input,
+  KanbanBoard,
+  type KanbanMove,
   KpiCard,
   MoneyInput,
   MoneyText,
@@ -355,6 +357,10 @@ export function ShowcaseScreen() {
         </div>
       </Section>
 
+      <Section id="kanban" title={t("kanban")}>
+        <KanbanDemo />
+      </Section>
+
       <Section id="tabs" title="Tabs">
         <Tabs
           items={[
@@ -365,5 +371,71 @@ export function ShowcaseScreen() {
         />
       </Section>
     </>
+  );
+}
+
+interface DemoTask {
+  id: string;
+  stage: string;
+  title: string;
+  owner: string;
+}
+
+const DEMO_TASKS: DemoTask[] = [
+  { id: "t1", stage: "configuration", title: "Măsurarea puțului", owner: "Ion R." },
+  { id: "t2", stage: "configuration", title: "Alegerea cabinei", owner: "Instalare" },
+  { id: "t3", stage: "ordering", title: "Comanda motorului", owner: "Ana P." },
+  { id: "t4", stage: "installation", title: "Montarea ghidajelor", owner: "Instalare" },
+];
+
+/** A board that saves nothing: moves land after a short pause; "Fail next" shows the rollback. */
+function KanbanDemo() {
+  const t = useTranslations("preview.showcase");
+  const [tasks, setTasks] = useState(DEMO_TASKS);
+  const [failNext, setFailNext] = useState(false);
+  const columns = [
+    { id: "configuration", title: t("kanbanColumns.configuration") },
+    { id: "ordering", title: t("kanbanColumns.ordering") },
+    { id: "procurement", title: t("kanbanColumns.procurement") },
+    { id: "installation", title: t("kanbanColumns.installation") },
+  ];
+  async function onMove({ id, columnId, index }: KanbanMove) {
+    await new Promise((r) => setTimeout(r, 300));
+    if (failNext) {
+      setFailNext(false);
+      throw new Error("refused");
+    }
+    setTasks((all) => {
+      const moving = all.find((x) => x.id === id)!;
+      const rest = all.filter((x) => x.id !== id);
+      const inColumn = rest.filter((x) => x.stage === columnId);
+      const before = inColumn[index];
+      const at = before ? rest.indexOf(before) : rest.length;
+      return [...rest.slice(0, at), { ...moving, stage: columnId }, ...rest.slice(at)];
+    });
+  }
+  return (
+    <div className="flex flex-col gap-3">
+      <div>
+        <Button variant="secondary" size="sm" onClick={() => setFailNext(true)} disabled={failNext}>
+          {t("kanbanFailNext")}
+        </Button>
+      </div>
+      <KanbanBoard
+        aria-label={t("kanban")}
+        columns={columns}
+        items={tasks}
+        getId={(x) => x.id}
+        getColumn={(x) => x.stage}
+        getLabel={(x) => x.title}
+        onMove={onMove}
+        renderCard={(x) => (
+          <div className="flex flex-col gap-1 py-1">
+            <span className="text-body text-text">{x.title}</span>
+            <span className="text-secondary text-text-muted">{x.owner}</span>
+          </div>
+        )}
+      />
+    </div>
   );
 }

@@ -88,7 +88,22 @@
       },
       "wait": "Wait for the files to finish uploading"
     },
-    "choose": "Choose…"
+    "choose": "Choose…",
+    "kanban": {
+      "instructions": "To move a card, press Space or Enter on its handle, use the arrow keys to move it, then press Space or Enter to drop it, or Escape to cancel. Each card also has a Move menu.",
+      "pickedUp": "Picked up {item}.",
+      "over": "{item} is in {column}, position {position}.",
+      "dropped": "{item} dropped in {column}, position {position}.",
+      "cancelled": "Moving {item} was cancelled.",
+      "moveMenu": "Move {item}",
+      "dragHandle": "Drag {item}",
+      "moveUp": "Move Up",
+      "moveDown": "Move Down",
+      "moveToColumn": "Move to {column}",
+      "empty": "No Cards",
+      "count": "{count, plural, one {# card} other {# cards}}",
+      "moveFailed": "Moving {item} failed; it is back in its place."
+    }
   },
   "shell": {
     "home": "Home",

@@ -395,7 +395,15 @@
       "states": "Пустые состояния и ошибки",
       "emptyTitle": "Клиентов пока нет",
       "emptyBody": "Импортируйте реестр из Excel или добавьте первого клиента.",
-      "emptyAction": "Добавить клиента"
+      "emptyAction": "Добавить клиента",
+      "kanban": "Канбан-Доска",
+      "kanbanFailNext": "Провалить Следующее Перемещение",
+      "kanbanColumns": {
+        "configuration": "Конфигурация",
+        "ordering": "Заказ",
+        "procurement": "Закупка",
+        "installation": "Монтаж"
+      }
     }
   }
 }

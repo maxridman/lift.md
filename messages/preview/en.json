@@ -395,7 +395,15 @@
       "states": "Empty and error states",
       "emptyTitle": "No clients yet",
       "emptyBody": "Import the register from Excel or add the first client.",
-      "emptyAction": "Add client"
+      "emptyAction": "Add client",
+      "kanban": "Kanban Board",
+      "kanbanFailNext": "Fail Next Move",
+      "kanbanColumns": {
+        "configuration": "Configuration",
+        "ordering": "Ordering",
+        "procurement": "Procurement",
+        "installation": "Installation"
+      }
     }
   }
 }

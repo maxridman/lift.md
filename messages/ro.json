@@ -88,7 +88,22 @@
       },
       "wait": "Așteptați să se încarce fișierele"
     },
-    "choose": "Alegeți…"
+    "choose": "Alegeți…",
+    "kanban": {
+      "instructions": "Pentru a muta un card, apăsați Space sau Enter pe mâner, mutați-l cu săgețile, apoi apăsați Space sau Enter pentru a-l lăsa sau Escape pentru a anula. Fiecare card are și un meniu Mutare.",
+      "pickedUp": "Ați preluat {item}.",
+      "over": "{item} este în {column}, poziția {position}.",
+      "dropped": "{item} a fost lăsat în {column}, poziția {position}.",
+      "cancelled": "Mutarea {item} a fost anulată.",
+      "moveMenu": "Mutați {item}",
+      "dragHandle": "Trageți {item}",
+      "moveUp": "Mutați Mai Sus",
+      "moveDown": "Mutați Mai Jos",
+      "moveToColumn": "Mutați în {column}",
+      "empty": "Niciun Card",
+      "count": "{count, plural, one {# card} few {# carduri} other {# de carduri}}",
+      "moveFailed": "Mutarea {item} nu a reușit; cardul a revenit la locul său."
+    }
   },
   "shell": {
     "home": "Pagina principală",
