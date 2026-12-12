@@ -242,7 +242,7 @@ describe("BankLineScreen", () => {
       <ToastProvider>
         <BankLineScreen
           line={line({})}
-          clients={[]}
+          clients={[{ id: "c1", name: "Client Unu SRL", idno: null }]}
           categories={[]}
           can={{ match: true, payments: true, assign: true, remember: true }}
           actions={lineActions}

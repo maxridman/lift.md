@@ -182,7 +182,8 @@ export interface TransactionListRow {
 }
 
 const TAB_FILTER: Record<TransactionTab, ReturnType<typeof sql>> = {
-  review: sql`t.status = 'suggested'`,
+  // Debit suggestions (category rules) wait in Debits, so the tabs never overlap.
+  review: sql`t.status = 'suggested' AND t.direction = 'credit'`,
   unmatched: sql`t.status = 'unmatched' AND t.direction = 'credit'`,
   matched: sql`t.status IN ('matched','categorized')`,
   debits: sql`t.direction = 'debit' AND t.status IN ('unmatched','suggested')`,

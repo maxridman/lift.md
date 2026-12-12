@@ -182,7 +182,9 @@ export function BankQueueScreen({
         linkAs={Link}
         empty={{ title: t(`empty.${tab}`) }}
       />
-      {rows.length >= 200 ? <p className="text-label text-text-muted">{t("limited")}</p> : null}
+      {counts[tab] > rows.length ? (
+        <p className="text-label text-text-muted">{t("limited")}</p>
+      ) : null}
     </>
   );
 }
@@ -265,17 +267,25 @@ export function BankLineScreen({
   const report = useProblem();
   const toast = useToast();
   const [open, setOpen] = useState<null | "byHand" | "category" | "reverse">(null);
+  // One decision at a time: a second click waits for the first answer.
+  const [busy, setBusy] = useState<string | null>(null);
   const decided = line.status === "matched" || line.status === "categorized";
   const active = line.decisions.find((d) => d.reversedAt === null) ?? null;
   const canClient = can.match && can.payments;
-  const run = async (work: () => Promise<ActionResult<unknown>>, done: string) => {
-    const result = await work();
-    if (!result.ok) {
-      report(result.problem);
-      return;
+  const run = async (key: string, work: () => Promise<ActionResult<unknown>>, done: string) => {
+    if (busy) return;
+    setBusy(key);
+    try {
+      const result = await work();
+      if (!result.ok) {
+        report(result.problem);
+        return;
+      }
+      toast.add({ tone: "success", title: done });
+      router.refresh();
+    } finally {
+      setBusy(null);
     }
-    toast.add({ tone: "success", title: done });
-    router.refresh();
   };
   const ruleLabel = (rule: string | null) =>
     rule && RULES.has(rule) ? t(`rules.${rule}` as "rules.R1") : "";
@@ -304,7 +314,7 @@ export function BankLineScreen({
             ) : null
           ) : (
             <>
-              {line.direction === "credit" && canClient ? (
+              {line.direction === "credit" && canClient && clients.length > 0 ? (
                 <Button iconLeft={<UserCheck />} onClick={() => setOpen("byHand")}>
                   {t("matchByHand")}
                 </Button>
@@ -370,8 +380,14 @@ export function BankLineScreen({
                       <Button
                         size="sm"
                         iconLeft={<Check />}
+                        loading={busy === `confirm:${s.id}`}
+                        disabled={busy !== null}
                         onClick={() =>
-                          run(() => actions.confirm({ suggestionId: s.id }), t("confirmed"))
+                          run(
+                            `confirm:${s.id}`,
+                            () => actions.confirm({ suggestionId: s.id }),
+                            t("confirmed"),
+                          )
                         }
                       >
                         {t("confirm")}
@@ -380,8 +396,14 @@ export function BankLineScreen({
                         size="sm"
                         variant="secondary"
                         iconLeft={<X />}
+                        loading={busy === `reject:${s.id}`}
+                        disabled={busy !== null}
                         onClick={() =>
-                          run(() => actions.reject({ suggestionId: s.id }), t("rejected"))
+                          run(
+                            `reject:${s.id}`,
+                            () => actions.reject({ suggestionId: s.id }),
+                            t("rejected"),
+                          )
                         }
                       >
                         {t("reject")}
@@ -504,6 +526,7 @@ export function BankLineScreen({
         requireReason
         onConfirm={async (reason) => {
           await run(
+            "reverse",
             () => actions.reverse({ transactionId: line.id, reason: reason ?? "" }),
             t("reversed"),
           );
