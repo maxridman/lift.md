@@ -1,0 +1,116 @@
+import type { z } from "zod";
+
+import { recordAudit } from "@/modules/audit";
+import { type ActorContext, authorize } from "@/platform/actor";
+import type { Db } from "@/platform/db/transaction";
+import { emit } from "@/platform/outbox";
+import { Conflict, NotFound } from "@/platform/problem";
+
+import { type CloseBlockers, closeBlocked } from "../close-blockers";
+import { closePeriodRow, reopenPeriodRow, selectCloseBlockers } from "../db/period";
+import { lockPeriodsExclusive, selectPeriod, selectPeriodStatus } from "../db/statements";
+import { closePeriodSchema, reopenPeriodSchema } from "../schemas";
+import { actingUser } from "./generate";
+
+const CLOSE = "billing.period.close" as const;
+const REOPEN = "billing.period.reopen" as const;
+
+export const PERIOD_CLOSED = "billing.period.closed.v1";
+export const PERIOD_REOPENED = "billing.period.reopened.v1";
+
+/**
+ * Closes a generated month (ADR-025): from now on servicing and register
+ * changes dated in it, and approvals, are refused with `period_locked`.
+ * Allowed only when no draft or flagged statement is left and every live
+ * statement and invoice was sent (e-Factura upload or manual export).
+ */
+export async function closePeriod(
+  db: Db,
+  ctx: ActorContext,
+  input: z.input<typeof closePeriodSchema>,
+  deps: { now?: () => Date } = {},
+): Promise<{ month: string }> {
+  authorize(ctx, CLOSE);
+  const { month } = closePeriodSchema.parse(input);
+  const by = actingUser(ctx, CLOSE);
+  const now = (deps.now ?? (() => new Date()))();
+  const start = `${month}-01`;
+  return db.transaction(async (tx) => {
+    await lockPeriodsExclusive(tx);
+    const status = await selectPeriodStatus(tx, start);
+    if (status === undefined) throw new NotFound();
+    if (status === "closed") throw new Conflict("already_closed");
+    if (status === "open") throw new Conflict("period_not_generated");
+    const blockers = await selectCloseBlockers(tx, start);
+    if (closeBlocked(blockers)) throw new Conflict("period_not_closable");
+    await closePeriodRow(tx, start, by, now);
+    await recordAudit(tx, ctx, {
+      action: "billing.period.close",
+      entityType: "billing_period",
+      entityId: start,
+      before: { status },
+      after: { status: "closed" },
+    });
+    await emit(tx, ctx, {
+      type: PERIOD_CLOSED,
+      aggregateType: "billing_period",
+      aggregateId: start,
+      payload: { month, userId: by },
+    });
+    return { month };
+  });
+}
+
+/**
+ * Reopens a closed month with a reason, so corrections and late servicing
+ * changes can be made. Later closed months stay closed: changes that run
+ * forward (fees, coverage) are still refused until those reopen too.
+ */
+export async function reopenPeriod(
+  db: Db,
+  ctx: ActorContext,
+  input: z.input<typeof reopenPeriodSchema>,
+): Promise<{ month: string }> {
+  authorize(ctx, REOPEN);
+  const { month, reason } = reopenPeriodSchema.parse(input);
+  const by = actingUser(ctx, REOPEN);
+  const start = `${month}-01`;
+  return db.transaction(async (tx) => {
+    await lockPeriodsExclusive(tx);
+    const status = await selectPeriodStatus(tx, start);
+    if (status === undefined) throw new NotFound();
+    if (status !== "closed") throw new Conflict("not_closed");
+    const previous = await selectPeriod(tx, start);
+    await reopenPeriodRow(tx, start);
+    await recordAudit(tx, ctx, {
+      action: "billing.period.reopen",
+      entityType: "billing_period",
+      entityId: start,
+      before: {
+        status,
+        closedAt: previous?.closedAt?.toISOString() ?? null,
+        closedBy: previous?.closedBy ?? null,
+      },
+      after: { status: "review" },
+      reason,
+    });
+    await emit(tx, ctx, {
+      type: PERIOD_REOPENED,
+      aggregateType: "billing_period",
+      aggregateId: start,
+      payload: { month, userId: by },
+    });
+    return { month };
+  });
+}
+
+/** What still blocks closing the month, for the month page (billing.read). */
+export async function getCloseBlockers(
+  db: Db,
+  ctx: ActorContext,
+  input: z.input<typeof closePeriodSchema>,
+): Promise<CloseBlockers> {
+  authorize(ctx, "billing.read");
+  const { month } = closePeriodSchema.parse(input);
+  return selectCloseBlockers(db, `${month}-01`);
+}

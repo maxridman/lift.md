@@ -11,3 +11,12 @@ export {
   requestAuthEmail,
 } from "./service/delivery";
 export { AUTH_TEMPLATES, type AuthTemplate, renderAuthEmail } from "./service/render";
+export {
+  listMyNotifications,
+  markNotificationsRead,
+  markNotificationsReadSchema,
+  NOTIFICATION_TEMPLATES,
+  type NotificationItem,
+  type NotificationTemplate,
+  notifyPermissionHolders,
+} from "./service/inbox";

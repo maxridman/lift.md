@@ -15,7 +15,7 @@ export interface DateRange {
 }
 
 export type BuildingType = "residential" | "commercial";
-export type LineKind = "service_fee" | "spare_part";
+export type LineKind = "service_fee" | "spare_part" | "manual";
 export type VatTreatment = "standard" | "reduced" | "zero" | "exempt";
 
 export type IdlePolicy =
@@ -53,6 +53,21 @@ export interface StatementPart {
   unitPriceBani: Bani;
 }
 
+/**
+ * A line the accountant added by hand, with a reason (M2 phase 9,
+ * `billing.statement.manual_line`), for work on one of the contract's
+ * elevators. Priced like a part; VAT by the `manual` rule of its building.
+ */
+export interface StatementManualCharge {
+  id: string;
+  elevatorId: string;
+  description: string;
+  /** Up to 3 decimals, as text (never a float). */
+  quantity: string;
+  unit: string;
+  unitPriceBani: Bani;
+}
+
 export interface VatRuleInput {
   id: string;
   buildingType: BuildingType;
@@ -71,6 +86,11 @@ export interface StatementInput {
   idlePeriods: StatementIdlePeriod[];
   /** Approved, billable parts billed in this month. */
   spareParts: StatementPart[];
+  /**
+   * Manual lines of this month. Left out (not empty) when there are none,
+   * so the inputs hash of statements without them never changes.
+   */
+  manualCharges?: StatementManualCharge[];
   vatRules: VatRuleInput[];
 }
 
@@ -88,14 +108,14 @@ export interface FeeCalculation {
 }
 
 export interface PartCalculation {
-  kind: "spare_part";
+  kind: "spare_part" | "manual";
   quantityMilli: string;
 }
 
 export interface StatementLineDraft {
   lineNo: number;
   kind: LineKind;
-  sourceType: "contract_unit" | "spare_part_charge";
+  sourceType: "contract_unit" | "spare_part_charge" | "manual_charge";
   sourceId: string;
   elevatorId: string;
   elevatorCode: string;
@@ -119,7 +139,7 @@ export type WarningCode = "NO_VAT_RULE" | "ZERO_FEE" | "FULLY_IDLE" | "IDLE_OUTS
 
 export interface StatementResult {
   engineVersion: EngineVersion;
-  /** Fees by elevator code, then parts by date. */
+  /** Fees by elevator code, then parts by date, then manual lines. */
   lines: StatementLineDraft[];
   netBani: Bani;
   vatBani: Bani;

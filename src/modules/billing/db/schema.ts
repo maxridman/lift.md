@@ -297,8 +297,12 @@ export const statementLine = billingSchema.table(
     check("statement_line_kind_ck", sql`${t.kind} IN ('service_fee','spare_part','manual')`),
     check(
       "statement_line_source_ck",
-      sql`(${t.sourceType} IN ('contract_unit','spare_part_charge') AND ${t.sourceId} IS NOT NULL)
+      sql`(${t.sourceType} IN ('contract_unit','spare_part_charge','manual_charge') AND ${t.sourceId} IS NOT NULL)
         OR (${t.sourceType} IS NULL AND ${t.sourceId} IS NULL)`,
+    ),
+    check(
+      "statement_line_manual_ck",
+      sql`${t.kind} <> 'manual' OR (${t.elevatorId} IS NOT NULL AND ${t.sourceType} = 'manual_charge')`,
     ),
     check(
       "statement_line_part_ck",
@@ -424,5 +428,48 @@ export const invoiceLine = billingSchema.table(
         AND ${t.totalBani} = ${t.netBani} + ${t.vatBani}`,
     ),
     index("invoice_line_vat_rule_idx").on(t.vatRuleId),
+  ],
+);
+
+/**
+ * A line the accountant adds by hand to one contract's month, with a reason
+ * (M2 phase 9, `billing.statement.manual_line`). An input of the engine like
+ * a part, so regeneration keeps it and the inputs hash covers it. Removed
+ * charges stay, with who removed them and why.
+ */
+export const manualCharge = billingSchema.table(
+  "manual_charge",
+  {
+    id: uuid().primaryKey(),
+    contractId: uuid("contract_id").notNull(),
+    periodMonth: date("period_month", { mode: "string" }).notNull(),
+    elevatorId: uuid("elevator_id").notNull(),
+    description: text().notNull(),
+    quantity: numeric({ precision: 12, scale: 3 }).notNull(),
+    unit: text().notNull(),
+    unitPriceBani: bani("unit_price_bani").notNull(),
+    reason: text().notNull(),
+    createdBy: uuid("created_by").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    removedAt: timestamp("removed_at", { withTimezone: true }),
+    removedBy: uuid("removed_by"),
+    removeReason: text("remove_reason"),
+  },
+  (t) => [
+    check("manual_charge_month_ck", sql`extract(day FROM ${t.periodMonth}) = 1`),
+    check(
+      "manual_charge_text_ck",
+      sql`length(${t.description}) BETWEEN 3 AND 300 AND length(${t.unit}) BETWEEN 1 AND 20
+        AND length(${t.reason}) BETWEEN 5 AND 500`,
+    ),
+    check("manual_charge_amount_ck", sql`${t.quantity} > 0 AND ${t.unitPriceBani} >= 0`),
+    check(
+      "manual_charge_removed_ck",
+      sql`(${t.removedAt} IS NULL) = (${t.removedBy} IS NULL)
+        AND (${t.removedAt} IS NULL) = (${t.removeReason} IS NULL)`,
+    ),
+    index("manual_charge_contract_month_idx")
+      .on(t.contractId, t.periodMonth)
+      .where(sql`${t.removedAt} IS NULL`),
   ],
 );

@@ -78,6 +78,28 @@ test("the accountant generates a month and reviews a statement", async ({ page }
   await expect(page.getByText("PDF is being prepared")).toBeVisible();
   await axe(page);
 
+  // M2 phase 9: a correction starts a new draft version with a reason.
+  await page.getByRole("button", { name: "Correct" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("textbox", { name: /Reason/ }).fill("Fee agreed lower");
+  await dialog.getByRole("button", { name: "Start correction" }).click();
+  await expect(page.getByText("Correction draft created").first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Approve" })).toBeVisible();
+
+  // A manual line on the correction draft, with a reason.
+  await page.getByRole("button", { name: "Add line" }).click();
+  const manual = page.getByRole("dialog");
+  await manual.getByRole("textbox", { name: /Description/ }).fill("Night call-out");
+  await manual.getByRole("textbox", { name: /Unit price/ }).fill("250");
+  await manual.getByRole("textbox", { name: /Reason/ }).fill("Client asked for it");
+  await manual.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Line added").first()).toBeVisible();
+  await expect(page.getByText("Night call-out").first()).toBeVisible();
+
+  // The month can't close while a draft is open.
+  await page.goto(`/en/billing/periods/${MONTH}`);
+  await expect(page.getByRole("button", { name: "Close month" })).toBeDisabled();
+
   await page.goto("/en/billing/settings/vat");
   await expect(page.getByRole("heading", { name: "VAT rules" })).toBeVisible();
   await expect(page.getByText("Residential").first()).toBeVisible();

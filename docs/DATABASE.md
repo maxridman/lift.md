@@ -402,6 +402,8 @@ CREATE TABLE billing.billing_period (
 - **Lock order** for every writer: the period advisory key, then `statement` (`FOR NO KEY UPDATE`), version, lines, invoice. Generation and the input refresh take the period key exclusively.
 - Indexes added: `statement_line_building_idx`, partial indexes on `corrects_version_id`, `pdf_file_id`, `invoice.supersedes_id`, `live_version_id`.
 
+**Built in M2 phase 9 (migration `0026`, [ADR-053](DECISIONS.md#adr-053)):** `billing.manual_charge(id, contract_id, period_month, elevator_id, description, quantity numeric(12,3), unit, unit_price_bani, reason, created_by, created_at, removed_at, removed_by, remove_reason)` with FKs to `register.contract`, `register.elevator`, `identity."user"`; checks on month day 1, text lengths (reason 5 to 500), `quantity > 0`, `unit_price_bani >= 0`, removal columns set together; trigger `guard_manual_charge` (only the removal columns change, once); partial index `(contract_id, period_month) WHERE removed_at IS NULL`. `statement_line` gains `source_type = 'manual_charge'` and `statement_line_manual_ck` (a manual line has an elevator and a manual-charge source).
+
 **Built in M2 phase 8 (migration `0024`, [ADR-052](DECISIONS.md#adr-052)):** `billing.company_profile` is a single row (`id smallint = 1`): `legal_name`, `idno char(13)` (`^[0-9]{13}$`), `vat_code`, `office_address`, `legal_address`, `phone`, `email`, `website`, `iban`, `bank_name`, `signer_name`, `updated_at`, `updated_by` (FK `identity."user"`); `lift_app` has `SELECT, INSERT, UPDATE`, no `DELETE`. Approval reserves statement numbers in batches from `doc_sequence` (`next_value = next_value + n RETURNING next_value - n`), sets the version `approved` with its snapshot, supersedes the old live version, and sets `statement.number` (once), dates, `live_version_id` and `total_bani`. `pdf_file_id` is set once by the worker (`WHERE pdf_file_id IS NULL`).
 
 ```sql
@@ -769,6 +771,8 @@ CREATE TABLE platform.integration_credential (
 ```
 
 ### Notifications (M1: auth emails; in-app notifications from M2)
+
+**Built in M2 phase 9 (migration `0025`, [ADR-053](DECISIONS.md#adr-053)):** `notification` as below plus `notification_template_ck` (same pattern as `delivery`), FK `notification_user_fk` to `identity."user"`, and `notification_user_idx (user_id, created_at DESC)` for the inbox page next to the unread partial index. `notification_preference` is not built yet. `lift_app` has `SELECT, INSERT, UPDATE` (no `DELETE`; a retention job comes with Phase 5). Closing a month sets `billing_period.status = 'closed'` with `closed_at`, `closed_by`; reopening sets `review`, clears both and increments `reopen_count` (both updates guarded by the current status).
 
 ```sql
 CREATE TABLE notifications.notification (

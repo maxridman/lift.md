@@ -18,7 +18,7 @@ import type { Db } from "../../src/platform/db/transaction";
 import { createJobs, jobId } from "../../src/platform/jobs";
 import { newId } from "../../src/platform/ids";
 import { emit, type JobSender, MAX_RELAY_ATTEMPTS, relayOutbox } from "../../src/platform/outbox";
-import { deliverHandler } from "../../src/worker/handlers/notifications";
+import { alertAdmins, deliverHandler } from "../../src/worker/handlers/notifications";
 import { subscribersOf } from "../../src/worker/subscriptions";
 import { createUser } from "../factories/identity";
 import { createFakeMailer } from "../../src/integrations/smtp/fake";
@@ -184,6 +184,38 @@ describeWithDb("worker: outbox relay and auth emails", () => {
       eventId,
     ]);
     expect(await relayOutbox(db, boss, subscribersOf)).toEqual({ published: 0, failed: 0 });
+  });
+
+  it("notifies the job watchers once when an event gives up (M2 phase 9)", async () => {
+    const eventId = await db.transaction((tx) => emit(tx, admin, event()));
+    await owner.query("UPDATE platform.outbox SET attempts = $1 WHERE event_id = $2", [
+      MAX_RELAY_ATTEMPTS - 1,
+      eventId,
+    ]);
+    const broken: JobSender = {
+      send: () => {
+        throw new Error("queue unavailable");
+      },
+    };
+    expect(await relayOutbox(db, broken, subscribersOf, { onGiveUp: alertAdmins })).toEqual({
+      published: 0,
+      failed: 1,
+    });
+    const { rows } = await owner.query<{ user_id: string; template: string; data: unknown }>(
+      "SELECT user_id, template, data FROM notifications.notification",
+    );
+    expect(rows).toEqual([
+      {
+        user_id: admin.kind === "user" ? admin.userId : "",
+        template: "platform.outbox.gave_up",
+        data: { eventType: "notifications.delivery.requested.v1" },
+      },
+    ]);
+    // Given up: the next pass neither retries nor notifies again.
+    expect(await relayOutbox(db, broken, subscribersOf, { onGiveUp: alertAdmins })).toEqual({
+      published: 0,
+      failed: 0,
+    });
   });
 
   describe("auth emails", () => {

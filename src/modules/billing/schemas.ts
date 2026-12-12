@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { addDays, lastDayOfMonth } from "@/platform/dates";
+import { baniSchema } from "@/platform/money";
 
 /** Input schemas of the billing module, shared by services, actions and forms. */
 
@@ -77,3 +78,36 @@ export const companyProfileSchema = z.object({
   bankName: optionalText(200),
   signerName: z.string().trim().min(2).max(120),
 });
+
+/** A reason the audit log keeps (reopen, correction, manual line). */
+const reasonSchema = z.string().trim().min(5).max(500);
+
+/** Closing a month (M2 phase 9, ADR-025). */
+export const closePeriodSchema = z.object({ month: billingMonthSchema });
+
+/** Reopening a closed month always needs a reason. */
+export const reopenPeriodSchema = z.object({ month: billingMonthSchema, reason: reasonSchema });
+
+/** A new draft version that corrects an approved statement. */
+export const createCorrectionSchema = z.object({
+  statementId: z.uuid(),
+  reason: reasonSchema,
+});
+
+/** A manual line on a statement's month (M2 phase 9), with a reason. */
+export const addManualChargeSchema = z.object({
+  statementId: z.uuid(),
+  elevatorId: z.uuid(),
+  description: z.string().trim().min(3).max(300),
+  /** Up to 3 decimals, as text (no floats). */
+  quantity: z
+    .string()
+    .trim()
+    .regex(/^[0-9]{1,9}(\.[0-9]{1,3})?$/, "errors.quantity")
+    .refine((q) => Number(q) > 0, "errors.quantity"),
+  unit: z.string().trim().min(1).max(20),
+  unitPriceBani: baniSchema,
+  reason: reasonSchema,
+});
+
+export const removeManualChargeSchema = z.object({ chargeId: z.uuid(), reason: reasonSchema });

@@ -178,7 +178,38 @@ export function computeStatement(input: StatementInput): StatementResult {
       };
     });
 
-  const lines = [...feeLines, ...partLines].map((line, i) => ({ ...line, lineNo: i + 1 }));
+  const manualLines: Omit<StatementLineDraft, "lineNo">[] = [...(input.manualCharges ?? [])]
+    .sort((a, b) => compare(a.id, b.id))
+    .map((charge) => {
+      const unit = unitsByElevator.get(charge.elevatorId);
+      if (!unit) {
+        throw new RangeError(`manual line ${charge.id} is for an elevator not on this contract`);
+      }
+      if (charge.unitPriceBani < 0n) throw new RangeError("negative manual line price");
+      const milli = quantityMilli(charge.quantity);
+      const net = roundDiv(milli * charge.unitPriceBani, 1000n);
+      const rule = vat(unit.building.type, "manual", charge.id);
+      return {
+        kind: "manual" as const,
+        sourceType: "manual_charge" as const,
+        sourceId: charge.id,
+        elevatorId: unit.elevatorId,
+        elevatorCode: unit.elevatorCode,
+        buildingId: unit.building.id,
+        description: charge.description,
+        quantity: formatMilli(milli),
+        unit: charge.unit,
+        unitPriceBani: charge.unitPriceBani,
+        netBani: net,
+        ...priced(net, rule),
+        calculation: { kind: "manual" as const, quantityMilli: milli.toString() },
+      };
+    });
+
+  const lines = [...feeLines, ...partLines, ...manualLines].map((line, i) => ({
+    ...line,
+    lineNo: i + 1,
+  }));
   const sum = (pick: (l: StatementLineDraft) => Bani) =>
     lines.reduce((acc, l) => acc + pick(l), 0n);
   return {

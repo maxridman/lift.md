@@ -1,0 +1,121 @@
+import { and, eq, ne, sql } from "drizzle-orm";
+
+import type { DbExecutor, Tx } from "@/platform/db/transaction";
+
+import type { CloseBlockers } from "../close-blockers";
+import { billingPeriod } from "./schema";
+
+/**
+ * Data access for closing and reopening a month and for corrections (M2
+ * phase 9, ADR-025). Callers hold the exclusive period key.
+ */
+
+/** Statuses a document may have when its month closes (ARCHITECTURE 5.6 step 6). */
+export const CLOSABLE_STATUSES = ["uploaded", "exported", "signed", "delivered"] as const;
+
+export async function selectCloseBlockers(db: DbExecutor, month: string): Promise<CloseBlockers> {
+  const sent = sql.raw(CLOSABLE_STATUSES.map((s) => `'${s}'`).join(","));
+  const { rows } = await db.execute<{
+    drafts: number;
+    flagged: number;
+    not_sent: number;
+    draft_invoices: number;
+    invoices_not_sent: number;
+  }>(sql`
+    SELECT
+      (SELECT count(*)::int FROM billing.statement_version v
+         JOIN billing.statement s ON s.id = v.statement_id
+        WHERE s.period_month = ${month}::date AND v.status = 'draft') AS drafts,
+      (SELECT count(*)::int FROM billing.statement s
+        WHERE s.period_month = ${month}::date AND (s.needs_regeneration OR s.inputs_stale)) AS flagged,
+      (SELECT count(*)::int FROM billing.statement s
+        WHERE s.period_month = ${month}::date
+          AND (EXISTS (SELECT 1 FROM billing.statement_version v
+                        WHERE v.id = s.live_version_id AND v.status NOT IN (${sent}))
+               -- e-Factura rejected the latest version: it must be corrected first.
+               OR (SELECT v.status FROM billing.statement_version v
+                    WHERE v.statement_id = s.id ORDER BY v.version_no DESC LIMIT 1) = 'rejected')
+      ) AS not_sent,
+      (SELECT count(*)::int FROM billing.invoice i
+        WHERE i.period_month = ${month}::date AND i.status = 'draft') AS draft_invoices,
+      (SELECT count(*)::int FROM billing.invoice i
+        WHERE i.period_month = ${month}::date
+          AND i.status IN ('approved','rejected')) AS invoices_not_sent`);
+  const r = rows[0]!;
+  return {
+    drafts: r.drafts,
+    flagged: r.flagged,
+    notSent: r.not_sent,
+    draftInvoices: r.draft_invoices,
+    invoicesNotSent: r.invoices_not_sent,
+  };
+}
+
+export async function closePeriodRow(db: DbExecutor, month: string, by: string, at: Date) {
+  const rows = await db
+    .update(billingPeriod)
+    .set({ status: "closed", closedAt: at, closedBy: by })
+    .where(and(eq(billingPeriod.month, month), ne(billingPeriod.status, "closed")))
+    .returning({ month: billingPeriod.month });
+  if (rows.length !== 1) throw new Error(`period ${month} was not open to close`);
+}
+
+export async function reopenPeriodRow(db: DbExecutor, month: string) {
+  const rows = await db
+    .update(billingPeriod)
+    .set({
+      status: "review",
+      closedAt: null,
+      closedBy: null,
+      reopenCount: sql`${billingPeriod.reopenCount} + 1`,
+    })
+    .where(and(eq(billingPeriod.month, month), eq(billingPeriod.status, "closed")))
+    .returning({ month: billingPeriod.month });
+  if (rows.length !== 1) throw new Error(`period ${month} was not closed`);
+}
+
+export interface CorrectionTarget {
+  statementId: string;
+  contractId: string;
+  periodMonth: string;
+  number: string | null;
+  liveVersionId: string | null;
+  hasDraft: boolean;
+  maxVersionNo: number;
+}
+
+/** The statement to correct, locked (lock order: period key, then statement). */
+export async function selectCorrectionTarget(
+  tx: Tx,
+  statementId: string,
+): Promise<CorrectionTarget | undefined> {
+  const { rows } = await tx.execute<{
+    id: string;
+    contract_id: string;
+    period_month: string;
+    number: string | null;
+    live_version_id: string | null;
+    has_draft: boolean;
+    max_version_no: number | null;
+  }>(sql`
+    SELECT s.id, s.contract_id, to_char(s.period_month, 'YYYY-MM-DD') AS period_month, s.number,
+           s.live_version_id,
+           EXISTS (SELECT 1 FROM billing.statement_version v
+                    WHERE v.statement_id = s.id AND v.status = 'draft') AS has_draft,
+           (SELECT max(v.version_no) FROM billing.statement_version v
+             WHERE v.statement_id = s.id) AS max_version_no
+      FROM billing.statement s
+     WHERE s.id = ${statementId}::uuid
+       FOR NO KEY UPDATE OF s`);
+  const r = rows[0];
+  if (!r) return undefined;
+  return {
+    statementId: r.id,
+    contractId: r.contract_id,
+    periodMonth: r.period_month,
+    number: r.number,
+    liveVersionId: r.live_version_id,
+    hasDraft: r.has_draft,
+    maxVersionNo: Number(r.max_version_no ?? 0),
+  };
+}

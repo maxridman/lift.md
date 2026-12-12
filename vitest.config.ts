@@ -15,7 +15,8 @@ const integrationFloors = {
   "src/platform/idempotency/**": { lines: 90 },
   // Service and data access; the history card (ui/) is covered by its component test.
   "src/modules/audit/{service,db}/**": { lines: 90 },
-  "src/modules/notifications/**": { lines: 90 },
+  // Service and data access; actions and the bell (ui/) run in the e2e suite.
+  "src/modules/notifications/{service,db}/**": { lines: 90 },
   // M1 phase 8 (plan: register services at least 80 %).
   "src/modules/register/service/**": { lines: 85 },
   "src/modules/identity/service/preferences.ts": { lines: 90 },

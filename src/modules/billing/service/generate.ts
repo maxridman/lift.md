@@ -1,6 +1,7 @@
 import type { z } from "zod";
 
 import { recordAudit } from "@/modules/audit";
+import { notifyPermissionHolders } from "@/modules/notifications";
 import { type BillableContract, getBillableUnits } from "@/modules/register";
 import { getBillingInputs } from "@/modules/servicing";
 import { type ActorContext, authorize, type PermissionCode } from "@/platform/actor";
@@ -11,6 +12,7 @@ import { emit } from "@/platform/outbox";
 import { Forbidden, PeriodLocked } from "@/platform/problem";
 
 import { selectVatRules } from "../db/billing";
+import { selectManualCharges } from "../db/manual";
 import {
   type AffectedKey,
   cancelDraftVersions,
@@ -104,8 +106,8 @@ export async function computeMonth(
   const contracts = await getBillableUnits(tx, ctx, { month, contractIds });
   const elevatorIds = [...new Set(contracts.flatMap((c) => c.units.map((u) => u.elevatorId)))];
   const { idlePeriods, parts } = await getBillingInputs(tx, ctx, { month, elevatorIds });
-  const vatRules: VatRuleInput[] = (await selectVatRules(tx))
-    .filter((r) => r.lineKind === "service_fee" || r.lineKind === "spare_part")
+  const allRules: VatRuleInput[] = (await selectVatRules(tx))
+    .filter((r) => ["service_fee", "spare_part", "manual"].includes(r.lineKind))
     .map((r) => ({
       id: r.id,
       buildingType: r.buildingType as VatRuleInput["buildingType"],
@@ -114,6 +116,14 @@ export async function computeMonth(
       rateBp: r.rateBp,
       effective: { from: r.from, to: r.until === null ? null : nextDay(r.until) },
     }));
+  // Manual rules go only to statements with manual lines, so adding one
+  // never changes the inputs hash of the others.
+  const vatRules = allRules.filter((r) => r.lineKind !== "manual");
+  const manual = await selectManualCharges(
+    tx,
+    `${month}-01`,
+    contracts.map((c) => c.id),
+  );
 
   const covers = (c: BillableContract, elevatorId: string, day: string) =>
     c.units.some(
@@ -168,6 +178,18 @@ export async function computeMonth(
         })),
       vatRules,
     };
+    const charges = manual.filter((m) => m.contractId === contract.id);
+    if (charges.length > 0) {
+      input.manualCharges = charges.map((m) => ({
+        id: m.id,
+        elevatorId: m.elevatorId,
+        description: m.description,
+        quantity: m.quantity,
+        unit: m.unit,
+        unitPriceBani: m.unitPriceBani,
+      }));
+      input.vatRules = allRules;
+    }
     try {
       computed.push({ contract, input, result: computeStatement(input) });
     } catch (error) {
@@ -184,7 +206,7 @@ export async function computeMonth(
   return { computed, failed };
 }
 
-function versionValues(c: Computed) {
+export function versionValues(c: Computed) {
   return {
     netBani: c.result.netBani,
     vatBani: c.result.vatBani,
@@ -196,7 +218,7 @@ function versionValues(c: Computed) {
   };
 }
 
-function lineValues(versionId: string, c: Computed) {
+export function lineValues(versionId: string, c: Computed) {
   return c.result.lines.map((l) => ({
     id: newId(),
     statementVersionId: versionId,
@@ -448,6 +470,14 @@ export async function refreshAfterChange(
           entityId: monthStart(month),
           before: null,
           after: { needsRegeneration: regen, inputsStale: stale, cause: key },
+        });
+      }
+      // Approved statements that no longer match their inputs need a person
+      // to decide on a correction (ADR-025): tell whoever generates billing.
+      if (stale.length > 0) {
+        await notifyPermissionHolders(tx, ctx, {
+          template: "billing.statements.stale",
+          data: { month, count: stale.length },
         });
       }
     }

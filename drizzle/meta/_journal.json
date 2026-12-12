@@ -176,6 +176,20 @@
       "when": 1797098074252,
       "tag": "0024_billing_approval",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797099396171,
+      "tag": "0025_notifications",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797100103612,
+      "tag": "0026_billing_manual_charge",
+      "breakpoints": true
     }
   ]
 }

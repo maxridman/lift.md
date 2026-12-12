@@ -1,0 +1,51 @@
+"use client";
+
+import { useLocale, useTranslations } from "next-intl";
+import { useMemo } from "react";
+
+import { formatMonth, type UiLocale } from "@/platform/dates";
+import { DateText, type NotificationItem as BellItem } from "@/ui";
+
+import type { NotificationItem } from "../service/inbox";
+
+/*
+ * The bell's data for the app frame (docs/FRONTEND-ARCHITECTURE.md): turns
+ * stored notifications into translated rows with a link.
+ */
+export { markNotificationsReadAction } from "../actions";
+
+const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+export function useBellItems(items: readonly NotificationItem[]): BellItem[] {
+  const t = useTranslations("notifications.templates");
+  const locale = useLocale() as UiLocale;
+  return useMemo(
+    () =>
+      items.map((n) => {
+        const time = <DateText value={n.createdAt} format="relative" />;
+        const base = { id: n.id, time, unread: !n.read };
+        if (n.template === "billing.statements.stale") {
+          const month = String(n.data.month ?? "");
+          const valid = MONTH.test(month);
+          return {
+            ...base,
+            title: t("billingStatementsStale.title"),
+            body: t("billingStatementsStale.body", {
+              count: Number(n.data.count ?? 0),
+              month: valid ? formatMonth(month, locale) : "",
+            }),
+            href: valid ? `/billing/periods/${month}` : undefined,
+          };
+        }
+        if (n.template === "platform.outbox.gave_up") {
+          return {
+            ...base,
+            title: t("outboxGaveUp.title"),
+            body: t("outboxGaveUp.body", { eventType: String(n.data.eventType ?? "") }),
+          };
+        }
+        return { ...base, title: t("unknown") };
+      }),
+    [items, t, locale],
+  );
+}

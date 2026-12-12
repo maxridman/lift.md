@@ -1,0 +1,109 @@
+import { z } from "zod";
+
+import { listPermissionHolders } from "@/modules/identity";
+import { type ActorContext, authorize, type PermissionCode } from "@/platform/actor";
+import { Forbidden } from "@/platform/problem";
+import type { Db, DbExecutor } from "@/platform/db/transaction";
+import { newId } from "@/platform/ids";
+
+import { countUnread, insertNotifications, markRead, selectInbox } from "../db/inbox";
+
+/**
+ * In-app notifications (M2 phase 9). Modules notify the holders of a
+ * permission inside their own transaction, so a notice exists exactly when
+ * the change that caused it was committed. Reading and marking read are the
+ * user's own state (like UI preferences, no audit row).
+ */
+
+/**
+ * Templates the bell knows how to show (`notifications.templates.*` in
+ * messages). Each names who receives it and the exact data it may carry, so
+ * a caller can't send an arbitrary message or put anything else in `data`.
+ */
+const TEMPLATES = {
+  "billing.statements.stale": {
+    permission: "billing.statement.generate",
+    data: z.strictObject({
+      month: z.string().regex(/^[0-9]{4}-(0[1-9]|1[0-2])$/),
+      count: z.number().int().min(1),
+    }),
+  },
+  "platform.outbox.gave_up": {
+    permission: "admin.jobs.read",
+    data: z.strictObject({ eventType: z.string().regex(/^[a-z0-9_.]{3,200}$/) }),
+  },
+} as const satisfies Record<string, { permission: PermissionCode; data: z.ZodType }>;
+
+export type NotificationTemplate = keyof typeof TEMPLATES;
+export const NOTIFICATION_TEMPLATES = Object.keys(TEMPLATES) as NotificationTemplate[];
+
+export interface NotificationItem {
+  id: string;
+  template: string;
+  data: Record<string, string | number>;
+  createdAt: string;
+  read: boolean;
+}
+
+/**
+ * Notifies every current holder of the template's permission. The caller
+ * must hold that permission itself (checked again by identity).
+ */
+export async function notifyPermissionHolders<T extends NotificationTemplate>(
+  db: DbExecutor,
+  ctx: ActorContext,
+  input: { template: T; data: z.input<(typeof TEMPLATES)[T]["data"]> },
+): Promise<number> {
+  const spec = Object.hasOwn(TEMPLATES, input.template) ? TEMPLATES[input.template] : undefined;
+  if (!spec) throw new Forbidden();
+  authorize(ctx, spec.permission);
+  const data = spec.data.parse(input.data) as Record<string, string | number>;
+  const users = await listPermissionHolders(db, ctx, { permission: spec.permission });
+  await insertNotifications(
+    db,
+    users.map((userId) => ({ id: newId(), userId, template: input.template, data })),
+  );
+  return users.length;
+}
+
+const SELF = "identity.self.manage" as const;
+
+export async function listMyNotifications(
+  db: Db,
+  ctx: ActorContext,
+  input: { limit?: number } = {},
+): Promise<{ items: NotificationItem[]; unread: number }> {
+  authorize(ctx, SELF);
+  if (ctx.kind !== "user") return { items: [], unread: 0 };
+  const limit = Math.min(Math.max(input.limit ?? 20, 1), 50);
+  const [rows, unread] = await Promise.all([
+    selectInbox(db, ctx.userId, limit),
+    countUnread(db, ctx.userId),
+  ]);
+  return {
+    items: rows.map((r) => ({
+      id: r.id,
+      template: r.template,
+      data: (r.data ?? {}) as Record<string, string | number>,
+      createdAt: r.createdAt.toISOString(),
+      read: r.readAt !== null,
+    })),
+    unread,
+  };
+}
+
+export const markNotificationsReadSchema = z.object({
+  ids: z.array(z.uuid()).min(1).max(50).optional(),
+});
+
+export async function markNotificationsRead(
+  db: Db,
+  ctx: ActorContext,
+  input: z.input<typeof markNotificationsReadSchema>,
+  deps: { now?: () => Date } = {},
+): Promise<{ marked: number }> {
+  authorize(ctx, SELF);
+  const { ids } = markNotificationsReadSchema.parse(input);
+  if (ctx.kind !== "user") return { marked: 0 };
+  return { marked: await markRead(db, ctx.userId, (deps.now ?? (() => new Date()))(), ids) };
+}

@@ -23,6 +23,8 @@ import {
 
 import type { StatementDetail, StatementLineView } from "../service/statements";
 import { ApproveButton } from "./approve-button";
+import { AddManualLineButton, RemoveManualLineButton } from "./manual-line";
+import { CorrectButton } from "./period-actions";
 import { plainTableDef } from "./table-defs";
 
 type Version = StatementDetail["versions"][number];
@@ -38,6 +40,9 @@ export function StatementScreen({
   clientHref,
   contractHref,
   approve,
+  correct,
+  addManual,
+  removeManual,
 }: {
   statement: StatementDetail;
   clientName: string | null;
@@ -46,6 +51,11 @@ export function StatementScreen({
   contractHref: string | null;
   /** Present only with approve and generate permissions. */
   approve?: (values: unknown) => Promise<ActionResult<unknown>>;
+  /** Present only with correct and generate permissions (M2 phase 9). */
+  correct?: (values: unknown) => Promise<ActionResult<unknown>>;
+  /** Present only with manual-line and generate permissions (M2 phase 9). */
+  addManual?: (values: unknown) => Promise<ActionResult<unknown>>;
+  removeManual?: (values: unknown) => Promise<ActionResult<unknown>>;
 }) {
   const t = useTranslations("billing");
   const tn = useTranslations("nav");
@@ -55,6 +65,15 @@ export function StatementScreen({
   const month = formatMonth(statement.month, locale);
   const c = statement.current;
   const contract = statement.contractNumber ?? "—";
+  // Manual lines change the inputs of the current draft or approved version.
+  const editable = !["cancelled", "superseded"].includes(c.status);
+  const elevators = [
+    ...new Map(
+      statement.lines
+        .filter((l) => l.kind === "service_fee" && l.elevatorId)
+        .map((l) => [l.elevatorId!, { id: l.elevatorId!, code: l.elevatorCode ?? l.elevatorId! }]),
+    ).values(),
+  ];
 
   const lineColumns: DataTableColumn<StatementLineView>[] = [
     {
@@ -69,10 +88,22 @@ export function StatementScreen({
       card: "title",
       hideable: false,
       cell: (l) => (
-        <span className="flex flex-col">
-          <span className="font-medium">{l.description}</span>
-          {l.elevatorCode ? (
-            <span className="text-secondary text-text-muted numeric">{l.elevatorCode}</span>
+        <span className="flex items-start gap-2">
+          <span className="flex flex-col">
+            <span className="font-medium">
+              {l.description}
+              {l.kind === "manual" ? (
+                <Badge tone="neutral" className="ms-2">
+                  {t("manual.badge")}
+                </Badge>
+              ) : null}
+            </span>
+            {l.elevatorCode ? (
+              <span className="text-secondary text-text-muted numeric">{l.elevatorCode}</span>
+            ) : null}
+          </span>
+          {l.kind === "manual" && l.sourceId && removeManual && editable ? (
+            <RemoveManualLineButton chargeId={l.sourceId} remove={removeManual} />
           ) : null}
         </span>
       ),
@@ -206,6 +237,16 @@ export function StatementScreen({
                 issueDate={lastDayOfMonth(statement.month)}
                 approve={approve}
               />
+            ) : null}
+            {addManual && editable && elevators.length > 0 ? (
+              <AddManualLineButton
+                statementId={statement.id}
+                elevators={elevators}
+                add={addManual}
+              />
+            ) : null}
+            {correct && !["draft", "cancelled", "superseded"].includes(c.status) ? (
+              <CorrectButton statementId={statement.id} correct={correct} />
             ) : null}
           </>
         }

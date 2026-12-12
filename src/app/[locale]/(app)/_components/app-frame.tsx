@@ -17,6 +17,8 @@ import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useMemo, type ReactNode } from "react";
 
 import { usePreferencesSync } from "@/modules/identity/ui/use-preferences-sync";
+import type { NotificationItem } from "@/modules/notifications";
+import { markNotificationsReadAction, useBellItems } from "@/modules/notifications/ui/bell";
 import { searchRegisterAction } from "@/modules/register/ui/search";
 import type { ShellPrefs, UserPreferences } from "@/platform/prefs";
 import { AppShell, type NavGroup, type SearchResult } from "@/ui";
@@ -27,17 +29,20 @@ export function AppFrame({
   permissions,
   prefs,
   stored,
+  notifications,
   children,
 }: {
   user: { name: string; email?: string; role: string; roleLabel: string };
   permissions: string[];
   prefs: ShellPrefs;
   stored: UserPreferences;
+  notifications: { items: NotificationItem[]; unread: number };
   children: ReactNode;
 }) {
   const t = useTranslations("nav");
   const locale = useLocale();
   const preferences = usePreferencesSync(stored);
+  const bellItems = useBellItems(notifications.items);
   const nav = useMemo<NavGroup[]>(
     () => [
       {
@@ -165,6 +170,11 @@ export function AppFrame({
       initialPrefs={prefs}
       preferences={preferences}
       onSearch={canSearch ? onSearch : undefined}
+      notifications={{
+        items: bellItems,
+        unreadCount: notifications.unread,
+        onMarkAllRead: () => void markNotificationsReadAction({}),
+      }}
       onSignOut={async () => {
         await fetch("/api/auth/sign-out", { method: "POST", credentials: "same-origin" }).catch(
           () => undefined,

@@ -44,6 +44,8 @@ export interface StatementLineView {
   id: string;
   lineNo: number;
   kind: string;
+  /** The manual charge behind a manual line (to remove it). */
+  sourceId: string | null;
   elevatorId: string | null;
   elevatorCode: string | null;
   description: string;
@@ -93,6 +95,7 @@ export async function getStatement(
       id: l.id,
       lineNo: l.lineNo,
       kind: l.kind,
+      sourceId: l.sourceId,
       elevatorId: l.elevatorId,
       elevatorCode: l.elevatorId ? (codes.get(l.elevatorId) ?? null) : null,
       description: l.description,

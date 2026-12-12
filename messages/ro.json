@@ -362,7 +362,16 @@
     "upload_too_many_pending": "Prea multe fișiere sunt încă în curs de încărcare sau verificare. Așteptați să se termine",
     "period_not_ready": "Deservirea mai are opriri sau piese de decis pentru această lună",
     "company_profile_missing": "Adaugă datele companiei înainte de aprobare",
-    "not_draft": "Unele acte nu mai sunt ciorne. Reîncarcă pagina"
+    "not_draft": "Unele acte nu mai sunt ciorne. Reîncarcă pagina",
+    "period_not_closable": "Luna nu se poate închide încă: fiecare act trebuie aprobat și trimis",
+    "already_closed": "Luna este deja închisă",
+    "period_not_generated": "Generează luna înainte de a o închide",
+    "not_closed": "Luna nu este închisă",
+    "not_approved": "Doar un act aprobat poate fi corectat",
+    "draft_exists": "Actul are deja o ciornă. Aprob-o sau regenereaz-o mai întâi",
+    "contract_not_billed": "Contractul nu mai facturează această lună, deci corecția nu poate fi calculată",
+    "elevator_not_on_contract": "Acest ascensor nu este pe contractul actului în această lună",
+    "already_removed": "Rândul a fost deja eliminat"
   },
   "users": {
     "title": "Utilizatori",
@@ -1221,6 +1230,60 @@
         "bankName": "Banca",
         "signerName": "Semnează actele (nume)"
       }
+    },
+    "close": {
+      "action": "Închide luna",
+      "blocked": "Unele acte nu sunt încă aprobate sau trimise",
+      "title": "Închizi {month}?",
+      "description": "După închidere, înregistrările deservirii, tarifele și acoperirea din această lună nu se mai pot schimba și nimic din ea nu mai poate fi aprobat. Cine are dreptul o poate redeschide cu un motiv.",
+      "confirm": "Închide luna",
+      "done": "Luna a fost închisă",
+      "notReady": "Luna nu se poate închide încă",
+      "notReadyHint": "Se așteaptă: {flagged, plural, =0 {} one {# act cu date schimbate, } few {# acte cu date schimbate, } other {# de acte cu date schimbate, }}{notSent, plural, =0 {nimic altceva} one {# document netrimis în e-Factura sau neexportat} few {# documente netrimise în e-Factura sau neexportate} other {# de documente netrimise în e-Factura sau neexportate}}."
+    },
+    "reopen": {
+      "action": "Redeschide luna",
+      "title": "Redeschizi {month}?",
+      "description": "Redeschiderea permite corecții și modificări târzii ale deservirii. Motivul rămâne în istoric.",
+      "confirm": "Redeschide",
+      "done": "Luna a fost redeschisă"
+    },
+    "correct": {
+      "action": "Corectează",
+      "title": "Începi o corecție?",
+      "description": "Se calculează o versiune nouă (ciornă) din datele de azi. Actul își păstrează numărul și plățile; aprobarea ciornei înlocuiește versiunea curentă.",
+      "confirm": "Începe corecția",
+      "done": "Ciorna corecției a fost creată"
+    },
+    "manual": {
+      "badge": "Manual",
+      "add": "Adaugă rând",
+      "title": "Adaugă un rând manual",
+      "intro": "Pentru lucrări pe care platforma nu le poate calcula. Motivul rămâne în istoric. Ciorna se regenerează imediat; un act aprobat are nevoie de o corecție ca să-l includă.",
+      "elevator": "Ascensor",
+      "description": "Descriere",
+      "quantity": "Cantitate",
+      "unit": "Unitate",
+      "unitPrice": "Preț unitar",
+      "reason": "Motiv",
+      "added": "Rândul a fost adăugat",
+      "remove": "Elimină rândul",
+      "removeTitle": "Elimini acest rând manual?",
+      "removeDescription": "Rândul iese imediat din ciornă; un act aprobat are nevoie de o corecție.",
+      "removed": "Rândul a fost eliminat"
+    }
+  },
+  "notifications": {
+    "templates": {
+      "billingStatementsStale": {
+        "title": "Acte aprobate de verificat",
+        "body": "{count, plural, one {# act aprobat} few {# acte aprobate} other {# de acte aprobate}} pentru {month} nu mai corespund datelor. Decide dacă le corectezi."
+      },
+      "outboxGaveUp": {
+        "title": "O sarcină de fundal a renunțat",
+        "body": "Evenimentul {eventType} nu a putut fi pus în coadă după încercări repetate. Verifică jurnalele worker-ului."
+      },
+      "unknown": "Notificare nouă"
     }
   }
 }

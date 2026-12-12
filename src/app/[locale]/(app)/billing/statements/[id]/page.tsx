@@ -5,7 +5,12 @@ import { getDb } from "@/platform/db";
 
 import { orNotFound } from "../../../register/_lib";
 import { billingReader, contractLabels } from "../../_lib";
-import { approveStatementsAction } from "../../actions";
+import {
+  addManualChargeAction,
+  approveStatementsAction,
+  createCorrectionAction,
+  removeManualChargeAction,
+} from "../../actions";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +35,14 @@ export default async function StatementPage({
           ? approveStatementsAction
           : undefined
       }
+      correct={
+        can(actor, "billing.statement.correct") && can(actor, "billing.statement.generate")
+          ? createCorrectionAction
+          : undefined
+      }
+      {...(can(actor, "billing.statement.manual_line") && can(actor, "billing.statement.generate")
+        ? { addManual: addManualChargeAction, removeManual: removeManualChargeAction }
+        : {})}
     />
   );
 }
