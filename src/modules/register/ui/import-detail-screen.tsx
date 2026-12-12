@@ -2,7 +2,7 @@
 
 import { Download, FileUp } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { useRouter } from "@/i18n/navigation";
 import type { ActionResult } from "@/platform/action";
@@ -22,6 +22,7 @@ import {
   type StatusOf,
   useProblem,
   useTableUrlState,
+  useRefreshWhile,
   useToast,
   withFilter,
 } from "@/ui";
@@ -52,7 +53,6 @@ export interface ImportRowView {
 }
 
 const WORKING = new Set(["queued", "parsing", "committing"]);
-const POLL_BUDGET_MS = 5 * 60_000;
 
 const FAILURES = new Set([
   "file_unreadable",
@@ -119,29 +119,7 @@ export function ImportDetailScreen({
   const [confirming, setConfirming] = useState(false);
   const working = WORKING.has(batch.status);
 
-  // The worker moves the batch on; refresh until it settles, slowing down
-  // from 2 s to 10 s and stopping after about five minutes.
-  const [slow, setSlow] = useState(false);
-  useEffect(() => {
-    if (!working) return;
-    let delay = 2_000;
-    let waited = 0;
-    let timer: ReturnType<typeof setTimeout>;
-    const tick = () => {
-      if (waited >= POLL_BUDGET_MS) {
-        setSlow(true);
-        return;
-      }
-      timer = setTimeout(() => {
-        waited += delay;
-        delay = Math.min(delay * 1.5, 10_000);
-        router.refresh();
-        tick();
-      }, delay);
-    };
-    tick();
-    return () => clearTimeout(timer);
-  }, [working, router]);
+  const slow = useRefreshWhile(working);
 
   const total = (o: Outcome) => SHEET_ORDER.reduce((n, s) => n + (batch.summary[s]?.[o] ?? 0), 0);
   const ready = batch.status === "validated" && (batch.errorCount ?? 0) === 0;

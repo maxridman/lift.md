@@ -88,6 +88,14 @@ export const STATUS_MAP = {
     committed: { tone: "success", icon: CircleCheck },
     failed: { tone: "danger", icon: CircleX },
   },
+  bankImport: {
+    queued: { tone: "neutral", icon: Clock },
+    parsing: { tone: "info", icon: CircleDot },
+    parsed: { tone: "primary", icon: FileCheck },
+    committing: { tone: "info", icon: Send },
+    committed: { tone: "success", icon: CircleCheck },
+    failed: { tone: "danger", icon: CircleX },
+  },
   period: {
     open: { tone: "info", icon: CircleDot },
     review: { tone: "warning", icon: Clock },

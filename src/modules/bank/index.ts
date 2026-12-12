@@ -11,6 +11,26 @@ export {
   listBankAccounts,
   listExpenseCategories,
 } from "./service/accounts";
+export {
+  BANK_IMPORT_COMMIT_REQUESTED,
+  BANK_IMPORT_MAX_BYTES,
+  BANK_IMPORT_REQUESTED,
+  BANK_TRANSACTIONS_INGESTED,
+  type BankImportDeps,
+  type BankImportView,
+  COMMIT_IMPORT_SUBSCRIBER,
+  commitBankImport,
+  failBankImport,
+  failStaleBankImports,
+  getBankImport,
+  type ImportFailureCode,
+  type ImportPreview,
+  ingestBankImport,
+  INGEST_SUBSCRIBER,
+  listBankImports,
+  requestBankImportCommit,
+  startBankImport,
+} from "./service/imports";
 export { archiveBankAccountSchema, createBankAccountSchema } from "./schemas";
 export { dedupHash, type StatementSummary, summarizeStatement } from "./engine/dedup";
 export { type ExpenseRuleInput, suggestCategory } from "./engine/expense-rules";

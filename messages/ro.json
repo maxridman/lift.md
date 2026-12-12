@@ -201,6 +201,14 @@
     "paymentRecord": {
       "recorded": "Înregistrată",
       "voided": "Anulată"
+    },
+    "bankImport": {
+      "queued": "În Așteptare",
+      "parsing": "Se Verifică",
+      "parsed": "Verificat",
+      "committing": "Se Importă",
+      "committed": "Importat",
+      "failed": "Eșuat"
     }
   },
   "errors": {
@@ -315,7 +323,8 @@
     "payments": "Plăți",
     "receivables": "Creanțe",
     "groupBank": "Bancă",
-    "bankAccounts": "Conturi Bancare"
+    "bankAccounts": "Conturi Bancare",
+    "bankImports": "Extrase"
   },
   "problems": {
     "forbidden": "Nu aveți drept pentru această acțiune.",
@@ -356,7 +365,7 @@
     "role_builtin": "Un rol de bază nu poate fi șters.",
     "role_in_use": "Unii utilizatori încă au acest rol. Dați-le mai întâi alt rol.",
     "unknown_role": "Acest rol nu există.",
-    "import_not_ready": "Importul nu este gata de confirmare",
+    "import_not_ready": "Acest import nu poate fi confirmat acum.",
     "import_has_errors": "Corectați erorile din fișier și încărcați-l din nou",
     "file_empty": "Fișierul este gol",
     "file_too_large": "Fișierul depășește 10 MB",
@@ -407,7 +416,8 @@
     "already_reversed": "Plata a fost deja retrasă.",
     "received_in_future": "Data primirii nu poate fi în viitor.",
     "line_too_large": "Rândul depășește 10 000 000 lei",
-    "bank_account_exists": "Acest cont este deja înregistrat."
+    "bank_account_exists": "Acest cont este deja înregistrat.",
+    "duplicate_file": "Acest fișier a fost deja încărcat."
   },
   "users": {
     "title": "Utilizatori",
@@ -1520,6 +1530,77 @@
       "archiveDescription": "Extrasele noi pentru el vor fi refuzate. Rândurile importate rămân.",
       "archivedDone": "Cont arhivat",
       "actions": "Acțiuni"
+    },
+    "imports": {
+      "title": "Extrase Bancare",
+      "description": "Încărcați extrasul XML din internet banking FinComBank. Liniile deja importate se omit.",
+      "uploadTitle": "Încărcați un Extras",
+      "fileLabel": "Fișierul extrasului (XML)",
+      "chooseFile": "Alegeți Fișierul",
+      "noFile": "Niciun fișier ales",
+      "upload": "Încărcați și Verificați",
+      "uploading": "Se încarcă…",
+      "howTitle": "Cum Funcționează",
+      "how1": "În internet banking, exportați extrasul de cont în XML pentru zilele necesare. Zilele care se suprapun nu sunt o problemă.",
+      "how2": "Fișierul se verifică mai întâi: fiecare linie trebuie să fie validă, altfel nu se importă nimic. Comparați totalurile pe zile cu banca.",
+      "how3": "Apoi importați: se adaugă doar liniile noi, care așteaptă în coada de potrivire.",
+      "recent": "Importuri Recente",
+      "empty": "Încă nu s-a importat niciun extras",
+      "uploadedAt": "Încărcat",
+      "account": "Cont",
+      "period": "Perioada",
+      "credits": "Intrări",
+      "debits": "Ieșiri",
+      "newLines": "Noi",
+      "duplicates": "Deja Importate",
+      "detailTitle": "Extras {from} – {to}",
+      "detailPending": "Extras încărcat {date}",
+      "back": "Extrase Bancare",
+      "working": "Se verifică fișierul…",
+      "committingNow": "Se importă liniile noi…",
+      "slow": "Durează mai mult decât de obicei. Reîncărcați pagina mai târziu.",
+      "totalsTitle": "Totaluri pe Zile",
+      "totalsHint": "Comparați cu totalurile din internet banking înainte de import.",
+      "day": "Ziua",
+      "count": "Linii",
+      "total": "Total",
+      "linesTitle": "Linii",
+      "date": "Data",
+      "direction": "Sens",
+      "amount": "Suma",
+      "counterparty": "Contragent",
+      "purpose": "Destinația",
+      "docNo": "Nr. doc.",
+      "credit": "Intrare",
+      "debit": "Ieșire",
+      "duplicateBadge": "Deja Importat",
+      "newBadge": "Nou",
+      "onlyNew": "Doar Noi",
+      "allLines": "Toate Liniile",
+      "commit": "Importați Liniile Noi",
+      "commitTitle": "Importați acest extras?",
+      "commitBody": "{count, plural, one {Se va adăuga # linie nouă} few {Se vor adăuga # linii noi} other {Se vor adăuga # de linii noi}}. {duplicates, plural, =0 {} other {# deja importate se omit.}}",
+      "commitConfirm": "Importați",
+      "commitQueued": "Importul a început",
+      "committedNote": "Importat {date}: {count, plural, one {# linie nouă} few {# linii noi} other {# de linii noi}}.",
+      "nothingNew": "Toate liniile acestui fișier au fost deja importate.",
+      "warnings": "Observații la verificare",
+      "failure": {
+        "unknown_bank_account": "Extrasul este pentru un cont care nu e în Conturi Bancare. Nu s-a importat nimic.",
+        "bank_account_archived": "Contul este arhivat. Nu s-a importat nimic.",
+        "unsupported_format": "Acesta nu este un extras XML FinComBank. Nu s-a importat nimic.",
+        "statement_too_large": "Extrasul este prea mare (peste 5.000 de linii sau 5 MB). Exportați mai puține zile.",
+        "statement_empty": "Extrasul nu are linii.",
+        "statement_invalid": "O linie nu este validă (linia {row}, câmpul {field}). Nu s-a importat nimic.",
+        "statement_mixed_accounts": "Fișierul conține mai multe conturi (linia {row}). Exportați câte un cont.",
+        "statement_duplicate_line": "Aceeași linie bancară apare de două ori (linia {row}). Nu s-a importat nimic.",
+        "user_inactive": "Persoana care a pornit importul nu mai este activă.",
+        "forbidden": "Persoana care a pornit importul nu mai poate importa extrase.",
+        "ingest_failed": "Verificarea a eșuat. Încărcați fișierul din nou.",
+        "commit_failed": "Importul a eșuat. Nu s-a importat nimic; încărcați fișierul din nou.",
+        "other": "Importul a eșuat ({code})."
+      },
+      "status": "Stare"
     }
   }
 }

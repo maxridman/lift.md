@@ -99,6 +99,22 @@ describeWithDb("documents files", () => {
     expect(storage.objects.size).toBe(0);
   });
 
+  it("stores an XML file only when XML is allowed and the bytes are XML", async () => {
+    const storage = createFakeStorage();
+    const xml = new TextEncoder().encode('<?xml version="1.0"?><ROWDATA/>');
+    const asXml = { ...input(xml, "extras.xml"), allowedTypes: ["xml"] as const };
+    await expect(storeFile(db, importer, storage, asXml)).resolves.toMatchObject({
+      mimeType: "application/xml",
+    });
+    await expect(storeFile(db, importer, storage, input(xml, "extras.xml"))).rejects.toMatchObject({
+      code: "file_type_not_allowed",
+    });
+    const notXml = new TextEncoder().encode("<ROWDATA/>");
+    await expect(
+      storeFile(db, importer, storage, { ...asXml, bytes: notXml }),
+    ).rejects.toMatchObject({ code: "file_type_not_allowed" });
+  });
+
   it("refuses an empty or oversized file", async () => {
     const storage = createFakeStorage();
     await expect(storeFile(db, importer, storage, input(new Uint8Array()))).rejects.toMatchObject({

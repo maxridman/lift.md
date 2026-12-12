@@ -875,7 +875,7 @@ Schema `bank`, written only by `src/modules/bank/db/`. Privileges as the other m
 | `match_suggestion` | `id`, `bank_transaction_id`, `rank`, `rule`, `client_id` or `expense_category_id` (exactly one), `plan` jsonb (statement ids and bani), `engine_version`, `status` (`open`, `accepted`, `rejected`, `superseded`), `decided_*` | decided once; what it proposed never changes |
 | `transaction_match` | `id`, `bank_transaction_id`, `kind` (`client_payment` with `client_id` + `payment_id`, or `category` with `expense_category_id`), `rule`, `auto`, `decided_*`, `reversed_at/by`, `reverse_reason` (5 to 500) | one active decision per line (partial unique index); only reversed, once, with a reason |
 
-Also in `0030`: FK `billing.payment.bank_transaction_id → bank.bank_transaction(id)`. FK columns pointing at `identity.user` are not indexed (lookups by user are rare), as in the other modules.
+`0031` (M3 phase 4): partial unique index `bank_import_sha_live_uq` on `bank_import.file_sha256 WHERE status <> 'failed'` (the same bytes are imported once; a failed import may be uploaded again). Also in `0030`: FK `billing.payment.bank_transaction_id → bank.bank_transaction(id)`. FK columns pointing at `identity.user` are not indexed (lookups by user are rare), as in the other modules.
 
 ## 7. ER diagram (MVP)
 
