@@ -107,6 +107,7 @@ Conventions: JSON, camelCase, money as integer bani in fields ending `Bani` (plu
 | POST | `/api/v1/uploads/{fileId}/complete` | finish upload | `{}` | `200 {fileId, scanStatus}` after size, hash and magic-byte check | uploader |
 | POST | `/api/v1/qr-labels.pdf` | printable sticker sheet (built M1 phase 11; a form post because it marks tags printed; `Origin` must be the app's) | form fields `elevatorId` (repeatable) or `buildingId` or `unprinted=true`; at most 600 labels | PDF attachment (A4, 24 labels of 70 x 37 mm), sets `printed_at`; `409 no_labels` when nothing matches | `register.qr.manage` |
 | GET | `/api/v1/audit` | entity history | `?entityType&entityId&cursor&limit` | `Page<AuditEntry>` | `audit.read` |
+| action | `loadHistoryAction` (`src/app/[locale]/(app)/_history/actions.ts`, built M1 phase 12) | "Show older" on an entity's history card | `{entityType, entityId, also?, cursor}` (`also`: up to 4 related types, 500 ids each) | `{items: {id, at, by, onBehalfOf, action, reason}[], nextCursor}`, 20 a page, no before/after values | `audit.read` |
 
 Later: `POST /api/v1/bank/imports` (M3), `GET /api/v1/bank/consents/callback` (M3, SCA redirect return, validates `state`), `POST /api/telegram/webhook` (M5), `GET /api/v1/reports/*` (M7).
 

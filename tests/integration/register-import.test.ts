@@ -26,6 +26,7 @@ import {
   type SheetRows,
   testIdno,
 } from "../factories/register-import";
+import { demoRegister } from "../../scripts/seed/demo-register";
 import { createMigratedDatabase, describeWithDb, type TempDatabase } from "./db";
 
 /**
@@ -319,6 +320,22 @@ describeWithDb("register import", () => {
 
     const none = await dryRun({});
     expect(none.batch).toMatchObject({ status: "failed", failureCode: "no_known_sheets" });
+  });
+
+  it("loads the db:seed demo register cleanly, and a second run changes nothing", async () => {
+    const sheets = demoRegister(1) as SheetRows;
+    const first = await dryRun(sheets);
+    expect(first.batch.errorCount).toBe(0);
+    expect(await commit(first.batchId)).toBe("committed");
+    const { rows } = await db.execute<{ n: string }>(sql`
+      SELECT count(*) AS n FROM register.elevator e
+      JOIN register.elevator_qr_tag t ON t.elevator_id = e.id AND t.revoked_at IS NULL
+      WHERE e.external_ref LIKE 'DEMO-%'`);
+    expect(Number(rows[0]!.n)).toBe(sheets.elevators!.length);
+    const again = await dryRun(sheets);
+    for (const sheet of Object.values(again.batch.summary)) {
+      expect(sheet).toMatchObject({ create: 0, update: 0, error: 0 });
+    }
   });
 
   it("validates and commits 600 elevators in under 30 seconds", async () => {

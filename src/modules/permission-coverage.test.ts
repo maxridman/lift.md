@@ -1,0 +1,105 @@
+import * as audit from "@/modules/audit";
+import * as documents from "@/modules/documents";
+import * as identity from "@/modules/identity";
+import * as notifications from "@/modules/notifications";
+import * as register from "@/modules/register";
+import * as servicing from "@/modules/servicing";
+import type { UserActor } from "@/platform/actor";
+import { Forbidden } from "@/platform/problem";
+
+/**
+ * Permission coverage (ROADMAP M1, docs/TESTING.md section 4): every
+ * exported service or query function refuses an actor without permissions
+ * before it touches the database. A new export must be listed in SERVICES
+ * (with where its ActorContext goes) or in NOT_SERVICES with the reason.
+ */
+const MODULES = { audit, documents, identity, notifications, register, servicing } as const;
+
+/** Position of the ActorContext argument; most are (db, ctx, ...). */
+const SERVICES: Record<string, number> = {
+  "audit.history": 0,
+  "identity.createUser": 2,
+  "identity.resendSetPasswordLink": 2,
+  "register.importTemplate": 0,
+};
+
+/** Exports that are not permission-checked services, and why. */
+const NOT_SERVICES: Record<string, string> = {
+  "audit.recordAudit": "the write half: called inside a service after its own authorize",
+  "documents.safeOriginalName": "pure",
+  "identity.effectivePermissions": "pure engine",
+  "identity.roleDefaults": "pure catalog",
+  "identity.syncCatalog": "migration-time seed, no actor",
+  "identity.actorForSession": "builds the actor from a session",
+  "identity.actorOnBehalfOf": "builds the worker actor for a user",
+  "identity.createAuth": "auth wiring",
+  "identity.currentActor": "builds the request actor",
+  "identity.getAuth": "auth wiring",
+  "identity.issueSetPasswordLink": "called by user services after their authorize",
+  "identity.checkSession": "pure session policy",
+  "identity.sessionPolicy": "pure session policy",
+  "identity.createFirstAdmin": "CLI only; refused once an active admin exists",
+  "identity.runAction": "action runner; the service inside authorizes",
+  "identity.apiRoute": "route runner; the service inside authorizes",
+  "identity.linkDeps": "auth wiring",
+  "notifications.deliver": "worker handler for an already-authorized request",
+  "notifications.expireStaleDeliveries": "worker sweep, no actor",
+  "notifications.requestAuthEmail": "called by identity after its own authorize",
+  "notifications.renderAuthEmail": "pure template",
+  "register.checkIdno": "pure",
+  "register.isValidIban": "pure",
+  "register.normalizeIban": "pure",
+  "register.normalizeIdno": "pure",
+  "register.canSeeFees": "pure check on an actor",
+};
+
+const noOne: UserActor = {
+  kind: "user",
+  userId: "00000000-0000-7000-8000-000000000001",
+  role: "technician",
+  permissions: new Set(),
+  requestId: "permission-coverage",
+};
+
+/** Any use of the database fails the test: authorize must come first. */
+const untouchable: unknown = new Proxy(
+  {},
+  {
+    get() {
+      throw new Error("touched the database before authorize");
+    },
+  },
+);
+
+const exported = Object.entries(MODULES).flatMap(([module, api]) =>
+  Object.entries(api)
+    .filter(([, value]) => typeof value === "function" && !/^[A-Z]/.test(value.name))
+    .map(([name, fn]) => ({ id: `${module}.${name}`, fn: fn as (...a: unknown[]) => unknown })),
+);
+
+describe("permission coverage", () => {
+  it("classifies every exported function", () => {
+    const unknown = exported
+      .map((e) => e.id)
+      .filter((id) => !(id in NOT_SERVICES) && !id.endsWith("Schema"));
+    expect(unknown.length).toBeGreaterThan(40);
+    for (const id of Object.keys(NOT_SERVICES)) expect(exported.map((e) => e.id)).toContain(id);
+  });
+
+  const services = exported.filter((e) => !(e.id in NOT_SERVICES));
+  it.each(services.map((s) => [s.id, s.fn] as const))(
+    "%s refuses an actor without permission",
+    async (id, fn) => {
+      const at = SERVICES[id] ?? 1;
+      const args: unknown[] = [untouchable, untouchable, {}, {}, {}];
+      args[at] = noOne;
+      let error: unknown;
+      try {
+        await fn(...args);
+      } catch (caught) {
+        error = caught;
+      }
+      expect(error, id).toBeInstanceOf(Forbidden);
+    },
+  );
+});

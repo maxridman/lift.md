@@ -17,6 +17,7 @@ import {
   setPermissionOverride,
   setUserRole,
   updateUser,
+  userNames,
 } from "../../src/modules/identity";
 import { type Auth } from "../../src/modules/identity/auth/config";
 import { type ActorContext, type UserActor } from "../../src/platform/actor";
@@ -115,6 +116,15 @@ describeWithDb("user administration", () => {
       await count(sql`SELECT count(*) AS n FROM platform.outbox
                        WHERE aggregate_id = ${userId} AND event_type = 'identity.user.created.v1'`),
     ).toBe(1);
+  });
+
+  it("names the people in an audit history, for audit.read only", async () => {
+    const names = await userNames(db, admin, [admin.userId, newId(), "not-a-uuid"]);
+    expect([...names.keys()]).toEqual([admin.userId]);
+    const noAudit: ActorContext = { ...admin, permissions: new Set() };
+    await expect(userNames(db, noAudit, [admin.userId])).rejects.toMatchObject({
+      code: "forbidden",
+    });
   });
 
   it("refuses a taken email or phone number with a field error", async () => {

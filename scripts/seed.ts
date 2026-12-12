@@ -1,0 +1,101 @@
+/**
+ * Loads the fake demo register (docs/TESTING.md section 8):
+ *   pnpm db:seed [--as admin@example.com] [--scale 1..5]
+ * It goes through the real XLSX import (dry run, then commit on the user's
+ * behalf), so every row is validated and audited and every elevator gets a
+ * QR sticker. Running it again changes nothing. Refused when NODE_ENV is
+ * production. Needs a migrated database, object storage and one user with
+ * register.import (by default the first Global Admin, from admin:create).
+ */
+import { parseArgs } from "node:util";
+
+import { drizzle } from "drizzle-orm/node-postgres";
+import { Pool } from "pg";
+
+import { storageFromEnv } from "../src/composition";
+import { actorOnBehalfOf, GLOBAL_ADMIN, listUsers } from "../src/modules/identity";
+import {
+  commitRegisterImport,
+  getImportBatch,
+  listImportRows,
+  requestImportCommit,
+  startRegisterImport,
+  validateRegisterImport,
+} from "../src/modules/register";
+import { systemActor } from "../src/platform/actor";
+import { poolConfig } from "../src/platform/db";
+import { parseServerEnv } from "../src/platform/env/env";
+import { newId } from "../src/platform/ids";
+import { writeWorkbook } from "../src/platform/spreadsheet";
+import { demoRegister, demoSheets } from "./seed/demo-register";
+
+async function main(): Promise<void> {
+  const { values } = parseArgs({
+    options: { as: { type: "string" }, scale: { type: "string", default: "1" } },
+  });
+  const env = parseServerEnv(process.env);
+  if (env.NODE_ENV === "production") throw new Error("db:seed never runs with NODE_ENV=production");
+
+  const pool = new Pool(poolConfig(env.DATABASE_URL));
+  const storage = storageFromEnv(env);
+  try {
+    const db = drizzle(pool);
+    const requestId = newId();
+    const lookup = systemActor("cli:db-seed", ["identity.user.manage"], { requestId });
+    const users = (await listUsers(db, lookup)).filter((u) => u.status !== "deactivated");
+    const user = values.as
+      ? users.find((u) => u.email.toLowerCase() === values.as!.toLowerCase())
+      : users.find((u) => u.role === GLOBAL_ADMIN);
+    if (!user)
+      throw new Error(values.as ? `no active user ${values.as}` : "run admin:create first");
+    const actor = await actorOnBehalfOf(db, {
+      userId: user.id,
+      job: "seed",
+      requestId,
+      now: new Date(),
+    });
+    if (!actor?.permissions.has("register.import")) {
+      throw new Error(`${user.email} lacks register.import`);
+    }
+
+    const register = demoRegister(Number(values.scale));
+    const bytes = await writeWorkbook(demoSheets(register));
+    const { batchId } = await startRegisterImport(db, actor, storage, {
+      originalName: "demo-register.xlsx",
+      bytes,
+    });
+    const worker = systemActor("worker:register.import", ["register.import"], { requestId });
+    await validateRegisterImport(db, worker, storage, { batchId });
+    const batch = await getImportBatch(db, actor, batchId);
+    if (batch.status !== "validated" || (batch.errorCount ?? 0) > 0) {
+      const { items } = await listImportRows(db, actor, { batchId, limit: 10 });
+      for (const row of items) {
+        console.error(`${row.sheet} row ${row.rowNo}: ${row.errors.map((e) => e.code).join(", ")}`);
+      }
+      throw new Error(`dry run ${batch.status} with ${batch.errorCount ?? 0} errors`);
+    }
+    const changes = Object.values(batch.summary).reduce(
+      (n, s) => n + (s?.create ?? 0) + (s?.update ?? 0),
+      0,
+    );
+    if (changes === 0) {
+      console.log("The demo register is already loaded; nothing changed.");
+      return;
+    }
+    await requestImportCommit(db, actor, { batchId });
+    const outcome = await commitRegisterImport(db, actor, { batchId });
+    if (outcome !== "committed") throw new Error(`commit ended as ${outcome}`);
+    console.log(
+      `Demo register loaded as ${user.email}: ${register.clients.length} clients, ` +
+        `${register.buildings.length} buildings, ${register.elevators.length} elevators.`,
+    );
+  } finally {
+    storage.close();
+    await pool.end();
+  }
+}
+
+main().catch((error: unknown) => {
+  console.error(`db:seed failed: ${error instanceof Error ? error.message.split("\n")[0] : error}`);
+  process.exit(1);
+});

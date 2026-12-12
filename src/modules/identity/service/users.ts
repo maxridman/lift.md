@@ -1,4 +1,4 @@
-import type { z } from "zod";
+import { z } from "zod";
 
 import { recordAudit } from "@/modules/audit";
 import {
@@ -34,7 +34,7 @@ import {
   upsertOverride,
   type UserRow,
 } from "../db/admin";
-import { insertUser } from "../db/users";
+import { insertUser, selectUserNames } from "../db/users";
 import { effectivePermissions, type PermissionOverride } from "../engine/effective";
 import {
   createUserSchema,
@@ -510,4 +510,18 @@ export async function resendSetPasswordLink(
     { userId: target.id, email: target.email, locale: target.locale as "ro" | "ru" | "en" },
     { box: deps.box, appUrl: deps.appUrl },
   );
+}
+
+/**
+ * Names of the people in an audit history (`audit.read`: whoever may read the
+ * history may see who did what). Unknown ids are left out.
+ */
+export async function userNames(
+  db: Db,
+  ctx: ActorContext,
+  ids: readonly string[],
+): Promise<Map<string, string>> {
+  authorize(ctx, "audit.read");
+  const valid = [...new Set(ids)].filter((id) => z.uuid().safeParse(id).success).slice(0, 200);
+  return new Map((await selectUserNames(db, valid)).map((u) => [u.id, u.name]));
 }

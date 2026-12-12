@@ -26,15 +26,19 @@ const commitSchema = z.object({
 
 type JobLike = Pick<Job<unknown>, "data" | "retryCount">;
 
+/** The worker's own identity for batch bookkeeping, also when the user's actor is gone. */
+const importWorker = (requestId: string) =>
+  systemActor("worker:register.import", ["register.import"], { requestId });
+
 export function validateImportHandler(db: Db, storage: ObjectStorage, retryLimit: number) {
   return async (job: JobLike) => {
     const { eventId, payload } = validateSchema.parse(job.data);
-    const ctx = systemActor("worker:register.import", ["register.import"], { requestId: eventId });
+    const ctx = importWorker(eventId);
     try {
       return await validateRegisterImport(db, ctx, storage, payload);
     } catch (error) {
       // pg-boss gives up after this attempt: the screen must stop waiting.
-      if (job.retryCount >= retryLimit) await failImportValidation(db, payload.batchId);
+      if (job.retryCount >= retryLimit) await failImportValidation(db, ctx, payload.batchId);
       throw error;
     }
   };
@@ -50,7 +54,7 @@ export function commitImportHandler(db: Db, retryLimit: number) {
       now: new Date(),
     });
     if (!ctx) {
-      await failImportCommit(db, payload.batchId, "user_inactive");
+      await failImportCommit(db, importWorker(eventId), payload.batchId, "user_inactive");
       return "failed" as const;
     }
     try {
@@ -58,11 +62,11 @@ export function commitImportHandler(db: Db, retryLimit: number) {
     } catch (error) {
       // A refusal (permission, conflict) won't change on retry; anything else retries.
       if (error instanceof DomainError) {
-        await failImportCommit(db, payload.batchId, error.code);
+        await failImportCommit(db, importWorker(eventId), payload.batchId, error.code);
         return "failed" as const;
       }
       if (job.retryCount >= retryLimit)
-        await failImportCommit(db, payload.batchId, "commit_failed");
+        await failImportCommit(db, importWorker(eventId), payload.batchId, "commit_failed");
       throw error;
     }
   };

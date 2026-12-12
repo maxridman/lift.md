@@ -273,6 +273,36 @@ describeWithDb("platform kernel on Postgres", () => {
       expect(second.nextCursor).toBeNull();
     });
 
+    it("adds related entities to one feed, and only those asked for", async () => {
+      const contractId = newId();
+      const unitId = newId();
+      await recordAudit(db, accountant, {
+        action: "c.create",
+        entityType: "contract",
+        entityId: contractId,
+      });
+      await recordAudit(db, accountant, {
+        action: "u.fee",
+        entityType: "contract_unit",
+        entityId: unitId,
+      });
+      await recordAudit(db, accountant, {
+        action: "u.other",
+        entityType: "contract_unit",
+        entityId: newId(),
+      });
+      const page = await history(
+        accountant,
+        {
+          entityType: "contract",
+          entityId: contractId,
+          also: [{ entityType: "contract_unit", entityIds: [unitId] }],
+        },
+        db,
+      );
+      expect(page.items.map((row) => row.action)).toEqual(["u.fee", "c.create"]);
+    });
+
     it("needs audit.read to read history", async () => {
       await expect(
         history(outsider, { entityType: "client", entityId: "x" }, db),

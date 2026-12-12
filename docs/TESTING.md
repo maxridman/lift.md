@@ -50,7 +50,7 @@ Code that only Postgres-backed tests reach (`src/platform/outbox`, `src/platform
 
 M0 (preview build): switching language keeps the page and formats; switching theme and collapsing the sidebar survive a reload; the role switcher changes navigation and page actions; DataTable sort, filter and page round-trip through the URL; a quick edit in a drawer warns about unsaved changes; the production build returns 404 for `/ro/ui-preview`.
 
-M1 (from the M1 plan): admin onboarding (2FA later, ADR-036); granting and revoking a permission; entering the register chain client to fee; an import cycle with dry run; QR scan and rotation on a mobile viewport in `ru`; deactivating a user. Full set after M2:
+M1 (from the M1 plan): admin onboarding (2FA later, ADR-036); granting and revoking a permission; entering the register chain client to fee; an import cycle with dry run; QR scan and rotation on a mobile viewport in `ru`; deactivating a user. Built in M1 phase 12: `auth.spec.ts` and `admin-users.spec.ts` (onboarding, grant, a revoke beating the role default, deactivation ending another browser's session), `register.spec.ts` (chain to fee, contract history card), `import.spec.ts`, `qr.mobile.spec.ts` (ru). Permission coverage: `src/modules/permission-coverage.test.ts` (unit) calls every exported function of every module with an actor without permissions and a database that throws if touched; each must throw `Forbidden`, or be listed with its reason as not a service. A new export fails the test until it is classified. Full set after M2:
 
 1. Admin creates a user, sets role, grants and revokes a permission; the user logs in (the 2FA check is added when 2FA returns, ADR-036).
 2. Register: create client, building (residential and commercial), elevator, contract, monthly fee; import an XLSX with a dry run.
@@ -89,4 +89,4 @@ On `main` additionally: the full e2e suite, the image build and Trivy scan. This
 
 - Factories in `tests/factories/` build valid entities with overridable fields; seeded actors exist for every role.
 - No production data in tests or fixtures. Bank and register samples are anonymized before they enter the repository.
-- `pnpm db:seed` loads a fake but realistic dataset (about 3x current volume) used by local development, e2e and the query-plan checks.
+- `pnpm db:seed [--scale 1..5] [--as email]` (`scripts/seed.ts`) loads a fake register from `scripts/seed/demo-register.ts`: deterministic, every ref `DEMO-`, 210 clients, 243 buildings and 628 elevators at scale 1 (about today's volume; `--scale 3` for the query-plan checks). It runs through the real import as the first Global Admin (dry run, commit on their behalf, audit rows, QR stickers), so a second run reports "already loaded". It refuses `NODE_ENV=production`. `tests/integration/register-import.test.ts` proves the demo register imports with no errors and re-imports unchanged.

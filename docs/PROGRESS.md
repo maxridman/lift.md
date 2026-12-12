@@ -2,7 +2,7 @@
 
 *Owner of: current status, completed milestones, pending tasks, blockers, known issues and the delete-zone. Update it in the same change that moves a milestone, closes a blocker or removes something. Milestone definitions are in [ROADMAP.md](ROADMAP.md); decisions in [DECISIONS.md](DECISIONS.md). This file is the single owner of milestone status (the PRD's status column points here).*
 
-**Last updated:** 2026-12-12 · **Phase:** M1 in progress, phase 9 (register UI) done; Max's first interface feedback applied (passwords, language switch, optional reasons, Global Admin, custom roles, label casing); phase 10 (files and XLSX import) done and merged (PR 6); phase 11 (QR stickers) done, in review (branch `claude/m1-qr`); phase 12 (hardening) next; the company directory ([ADR-046](DECISIONS.md#adr-046)) is parked as its own milestone after Phase 5 (branch `claude/m1-company-directory`, draft PR #5)
+**Last updated:** 2026-12-12 · **Phase:** M1 built and verified (phases 1 to 12); every M1 acceptance criterion is ticked in ROADMAP except the two that need Max (merge into `main`, the real-data import check after M8). Next: the M2 plan for Max's quick look. The company directory ([ADR-046](DECISIONS.md#adr-046)) is parked as its own milestone after Phase 5 (branch `claude/m1-company-directory`, draft PR #5)
 
 ## Milestone status
 
@@ -10,7 +10,7 @@
 |---|---|---|---|
 | Docs and project structure | in review | — | This documentation set, updated for Max's final development instructions; awaiting approval |
 | M0 Foundation and UI (Phases 1 to 3) | done | [m0-foundation-ui.plan.md](../.claude/plans/m0-foundation-ui.plan.md), approved by Max 2026-12-11 | Built on branch `claude/project-thread-uvz78f`; brand colours changed to yellow and black, then to the stronger brand-book look (v2: black chrome, solid yellow, Space Grotesk headings) (ADR-035, PR #1 merged); Max approved the nine screens in writing on 2026-12-11 |
-| M1 Access, register, QR | in progress | [m1-access-register-qr.plan.md](../.claude/plans/m1-access-register-qr.plan.md), confirmed by Max 2026-12-11 | Branch `claude/m1-access-register-qr`. Phases 1 to 9 done (database foundation, platform kernel and audit, identity core, worker and auth emails, sign-in, users and permissions admin, preferences in the database, register domain, register UI, files and XLSX import, QR stickers); phase 12 (hardening) next. Phases 1 to 4 are in PR #2; phases 5 to 7 are in PR #3 (`claude/m1-auth-flows`); phases 8 and 9 are on `claude/m1-register` (PR #4, stacked on PR #3); phase 10 merged via PR 6; phase 11 is on `claude/m1-qr` |
+| M1 Access, register, QR | in review | [m1-access-register-qr.plan.md](../.claude/plans/m1-access-register-qr.plan.md), confirmed by Max 2026-12-11 | All 12 phases built on `claude/project-thread-uvz78f` (PRs #2 to #4, #6, #7 merged; phase 12 on `claude/m1-hardening`). Gates pass (build, types, lint, unit, integration, e2e desktop and phone, security review). Waiting on Max: merging into `main`; the real register Excel (after M8) for the OQ-07 row-count check |
 | M2 Billing + field records | not started | — | |
 | M3 Bank matching | not started | — | File import first |
 | M4 Projects + procurement | not started | — | After M2, M3 (roadmap order confirmed by Max 2026-12-12, ADR-037) |
@@ -24,7 +24,14 @@ Status values: `not started`, `planning`, `in progress`, `in review`, `done`, `b
 
 ## Completed
 
-- 2026-12-12: **M1 phase 11, QR stickers** (branch `claude/m1-qr`, ADR-048, migration `0018`).
+- 2026-12-12: **M1 phase 12, hardening** (branch `claude/m1-hardening`).
+  - The six M1 journeys run in e2e: admin onboarding (`auth.spec.ts`, `admin-users.spec.ts`), grant and revoke (`admin-users.spec.ts`, a revoke beats the role default), the register chain (`register.spec.ts`), an import cycle (`import.spec.ts`), a QR scan and rotation on a phone in Russian (`qr.mobile.spec.ts`), deactivating a user, whose open session ends at once (`admin-users.spec.ts`).
+  - Permission coverage: `src/modules/permission-coverage.test.ts` calls every exported service of every module with an actor without permissions and a database that fails if touched; 70 services refuse first, every other export is listed with the reason. `failImportCommit` and `failImportValidation` now take the worker's actor and authorize (review finding).
+  - History card (`audit.read`) on client (with its buildings, contacts and bank accounts), elevator, contract (with its units) and user pages: newest first, 20 at a time, names resolved through `identity.userNames`; action labels in ro, ru and en (`audit.actions.*`).
+  - `pnpm db:seed`: a deterministic fake register (210 clients, 243 buildings, 628 elevators, `DEMO-` refs) loaded through the real import as the first Global Admin; a second run changes nothing; refused with `NODE_ENV=production`.
+  - M1 security pass: no critical or high findings. Fixed: the worker-only import functions authorize; SECURITY.md's CSRF row corrected (Next compares Origin with the forwarded host; `allowedOrigins` only adds origins). Left for Phase 5: the proxy must overwrite `X-Forwarded-For`; require `APP_URL` and refuse the example S3 key in production.
+
+- 2026-12-12: **M1 phase 11, QR stickers** (merged via PR 7, ADR-048, migration `0018`).
   - Tags: issued with every new elevator and in bulk for serviced elevators without one; rotation with a reason, atomic (two at once conflict); `/e/{token}` with the `qr` rate limit; scan log `servicing.qr_scan` (append-only).
   - Phone page `/{locale}/m/elevators/[id]` with register data; "sticker replaced", "unknown" and "no access" pages; the login page shows a sticker hint and the service phone to a logged-out scan.
   - Elevator page: sticker card (issued, printed, URL for managers, print, replace); elevators list: issue missing stickers, print unprinted. Label sheet: A4, 24 labels of 70 x 37 mm via Gotenberg (`qrcode` 1.5.4, approved in ARCHITECTURE section 2). Screens: `/mnt/project-files/m1-phase11-screens/`.
@@ -153,7 +160,7 @@ Status values: `not started`, `planning`, `in progress`, `in review`, `done`, `b
 
 ## Next tasks
 
-1. M1 phase 12 (hardening: six e2e journeys, security review, dev seed, docs), then the M1 milestone gate and the M2 plan. Max's real register Excel comes after M8 and goes through the phase 10 import (Max, 2026-12-12).
+1. Max: sign off M1 and allow the merge of `claude/project-thread-uvz78f` into `main`; pick the sticker size; send the real service phone. Then the M2 plan (billing and field records) for Max's quick look. Max's real register Excel comes after M8 and goes through the phase 10 import (Max, 2026-12-12).
 2. The final logo replaces the text logo when Max sends it (ADR-031).
 4. Ask the accountant to check the statement of works mockup's fields (OQ-22) and the VAT basis (OQ-03; the exemption wording is settled, ADR-037).
 5. Ask FinComBank for sample statement exports in every format they offer (M3).
@@ -189,6 +196,8 @@ M0 tech debt (from the reviews and the verification run; none blocks M0):
 - The 80% coverage gates for `src/platform/` and module services were added in this doc set and need Max's agreement.
 - The architecture pushes e-Factura drafts over SOAP, while the PRD says statements are prepared for entry in fisc.md; Max to confirm (OQ-01).
 - ExcelJS has had no release since Dec 2024; it sits behind `platform/spreadsheet`. Its streaming reader can't open ExcelJS-written files, so imports load the workbook in memory (ADR-047).
+- Phase 5 go-live items from the M1 security pass: the reverse proxy overwrites `X-Forwarded-For` (rate-limit keys); `APP_URL` required and the `.env.example` S3 key refused when `NODE_ENV=production`; `db:seed` and `tsx` are not in the production image.
+- `pg` warns "client.query() when the client is already executing a query" during an import commit (parallel reads on one transaction in `import-existing.ts`); harmless today, must be serialised before pg 9.
 - Import tech debt (phase 10 reviews): no retention sweep yet for uncommitted import rows and original files; any `register.import` holder can read any batch; the server-action body limit is 11 MB for every action; no reaper for a batch left in `committing` if pg-boss drops the job (the screen stops polling after five minutes and says so); deadlocks in a commit are retried only by pg-boss's job retry.
 
 ## Delete-zone
