@@ -10,10 +10,10 @@
 |---|---|---|---|
 | Docs and project structure | in review | — | This documentation set, updated for Max's final development instructions; awaiting approval |
 | M0 Foundation and UI (Phases 1 to 3) | done | [m0-foundation-ui.plan.md](../.claude/plans/m0-foundation-ui.plan.md), approved by Max 2026-12-11 | Built on branch `claude/project-thread-uvz78f`; brand colours changed to yellow and black, then to the stronger brand-book look (v2: black chrome, solid yellow, Space Grotesk headings) (ADR-035, PR #1 merged); Max approved the nine screens in writing on 2026-12-11 |
-| M1 Access, register, QR | planning | [m1-access-register-qr.plan.md](../.claude/plans/m1-access-register-qr.plan.md), rebased onto M0, awaiting Max's confirmation | Needs Max's explicit approval of the plan before code |
+| M1 Access, register, QR | in progress | [m1-access-register-qr.plan.md](../.claude/plans/m1-access-register-qr.plan.md), confirmed by Max 2026-12-11 | Branch `claude/m1-access-register-qr`. Phases 1 to 4 done (database foundation, platform kernel and audit, identity core, worker and auth emails); phase 5 next. Phases 1 to 3 are in PR #2 |
 | M2 Billing + field records | not started | — | |
 | M3 Bank matching | not started | — | File import first |
-| M4 Projects + procurement | not started | — | Sequencing OQ-16 |
+| M4 Projects + procurement | not started | — | After M2, M3 (roadmap order confirmed by Max 2026-12-12, ADR-037) |
 | M5 Telegram intake | not started | — | |
 | M6 Sales and contracts | not started | — | |
 | M7 Management overview | not started | — | |
@@ -23,6 +23,47 @@
 Status values: `not started`, `planning`, `in progress`, `in review`, `done`, `blocked`.
 
 ## Completed
+
+- 2026-12-12: **M1 phase 4, worker, outbox relay, Mailer and auth emails.**
+  - pg-boss 12.41.0 and Nodemailer 10.6.6 (approved stack). `scripts/migrate.ts` installs pg-boss and the queues as the owner and grants `lift_app` only what the worker needs (`src/platform/jobs`).
+  - The outbox relay (`src/platform/outbox/relay.ts`) locks events with SKIP LOCKED, sends jobs in its own transaction with deterministic job ids, and records failures per event (ADR-039).
+  - `notifications.delivery` (migration `0007`): `requestAuthEmail` seals the link and emits an event; the worker's `deliver` sends it once, wipes the secret and audits the result; a sweep fails deliveries still queued after 6 hours. Email templates are plain text in ro, ru and en (`messages/*.json`, `emails`).
+  - `src/worker/main.ts` (`pnpm worker:dev`), the subscription registry, the `Mailer` port with the SMTP adapter (TLS required except to Mailpit, 30 s timeouts) and its fake, `src/composition`. ESLint boundaries now cover integrations, composition and worker.
+  - Verified: lint 0 errors; typecheck clean; unit and component tests pass; integration 7 files and 52 tests on PG16 locally (unit and component 274), including two relays at once (60 events, each enqueued once), re-relay, failure and retry, the attempt limit, sealed link, end to end through pg-boss to the mailer, duplicate job, failure then give-up, the sweep, a pasted secret refused, and `lift_app` blocked from changing queues. One auth email went through the real SMTP adapter to Mailpit (CI now runs a Mailpit service), and the real worker process sent one from a fresh database.
+  - The security review found no critical or high issues. The medium findings were fixed: the secret could outlive a lost job (fixed by the sweep), SMTP had no timeouts or TLS requirement, the pg-boss grants were too broad, and raw errors were logged. Open: events that give up after 20 relay attempts are only logged; an admin alert comes with in-app notifications (M2). Phase 5 restricts auth links to the app's own origin when it builds them.
+- 2026-12-12: **M1 phase 3, identity core.**
+  - Identity tables, migration `0005`: Better Auth core with uuid ids, phone number, role, locale and `deactivated_at`. Cross-schema FKs to users and DELETE grants, migration `0006`.
+  - The catalog and role defaults live in code (`identity/catalog.ts`); `syncCatalog` runs after every migration.
+  - The permission resolver is pure, with a fast-check property, and has 100 % line and branch coverage.
+  - `actorForSession` gives no actor for an expired session (at the exact expiry too), a deactivated user, or an unknown token.
+  - Better Auth itself is installed in phase 5, when login is built; its tables already follow its schema.
+  - Security review: no critical or high findings. Fixed: the app role can't write the catalog tables, service accounts get no session actor, and tokens are capped at 512 characters. Phase 5 owns:
+    - the 12-hour idle timeout;
+    - unsigning the cookie before `actorForSession`;
+    - Better Auth's `generateId` set to uuid v7;
+    - `role_code` set by our own create-user service;
+    - phone numbers validated with Zod before insert.
+  - Applying `0006` to a dev database that already has rows with made-up user ids fails on the new FKs; recreate local dev databases.
+
+- 2026-12-12: **M1 phase 2, platform kernel and audit.**
+  - `src/platform` gains `ids` (uuid v7, no dependency), `clock`, `problem` (RFC 9457 with stable codes; unknown errors become a bare 500), `actor` (`authorize`, system actors), `action` (`createActionRunner`: 401, then 422, then the service), `logger` (pino 10.4.0, redaction), `crypto` (AES-256-GCM with key versions and associated data), `outbox` (`emit`, `markProcessed`) and `idempotency` (`idempotent`).
+  - The `audit` module has `recordAudit` and `history`. Migrations `0003` and `0004` add the tables and make `audit_log` append-only by trigger for every role.
+  - The security review findings are fixed:
+    - error logs drop Drizzle's bound parameters;
+    - idempotent responses and event payloads must be JSON values;
+    - an idempotency claim is fenced by its `created_at`, so a slow original can't complete or release a claim that was taken over;
+    - redirects pass through `runAction`;
+    - AES-GCM requires a context and a 12-byte nonce;
+    - `CREDENTIALS_MASTER_KEY` is checked fully at boot;
+    - explicit uuid v7 times stay exact.
+  - Open: `RateLimited.retryAfterSeconds` reaches the `Retry-After` header with the route helper (phase 5).
+  - Verified: 35 test files and 282 tests pass, lint has 0 errors, typecheck is clean, and the kernel coverage floor is 90 % lines, enforced in `vitest.config.ts`.
+
+- 2026-12-11: **M1 phase 1, database foundation.**
+  - Module schemas (`0001`, from `pgSchema()` in each module's `db/schema.ts`). `pgcrypto`, the group roles `lift_app` and `lift_readonly`, and least-privilege grants (`0002`): no DDL, no `TEMP`, no default `DELETE`, append-only `audit`, `CONNECT` only for our roles. The business time zone is set per connection (`poolConfig`).
+  - Test harness: one migrated template database per run (`tests/integration/global-setup.ts`), with `inTransaction` savepoint semantics.
+  - Local Compose gains object storage (RustFS, because MinIO is no longer distributed, ADR-038), Gotenberg 8.40.0 and Mailpit v1.35.0. `.env.example` gains the S3, Gotenberg, SMTP and QR variables.
+  - Verified: lint 0 errors, typecheck clean, `pnpm test` 28 files with all tests passing, integration 12 tests on PG16 locally (CI runs PG17), and the drift test proven to fail on an unsynced schema. The database-reviewer findings were fixed: database `PUBLIC` privileges, function `EXECUTE`, the template leak on failure, and identifier validation. Two items were deferred to their phases: `pgboss` grants (phase 4) and immutable-table `UPDATE` revokes (M2).
 
 - 2026-12-11: PRD drafted ([.claude/prds/lift-md-operations-platform.prd.md](../.claude/prds/lift-md-operations-platform.prd.md)).
 - 2026-12-11: Stack research; Max chose the TypeScript stack (ADR-001).
@@ -54,23 +95,21 @@ Status values: `not started`, `planning`, `in progress`, `in review`, `done`, `b
 
 ## Next tasks
 
-1. Max reviews the nine M0 screens (screenshots in the project files under `m0-screens/`, or `pnpm dev:preview` and open `/ro/ui-preview`). Collect his changes, then mark M0 done.
+1. M1 phase 5: Better Auth 1.7.30 against the phase 3 tables and wires `actorForSession` into `getActor`.
 2. The final logo replaces the text logo when Max sends it (ADR-031).
-3. Rebase the M1 plan onto M0 and commit it; Max answers the M1 blockers while M0 runs.
-4. Ask the accountant for: a sample statement of works (OQ-22), VAT treatment and codes (OQ-03), fisc.md vs e-Factura (OQ-01).
+3. Max shares the Excel client and elevator list before M1 phase 10.
+4. Ask the accountant to check the statement of works mockup's fields (OQ-22) and the VAT basis (OQ-03; the exemption wording is settled, ADR-037).
 5. Ask FinComBank for sample statement exports in every format they offer (M3).
 6. Collect the existing register data for the import template (OQ-07).
 
 ## Blockers
 
-The per-milestone list is in [ROADMAP.md, blocking questions](ROADMAP.md#blocking-questions-per-milestone); each question is defined in [DECISIONS.md](DECISIONS.md#open-decisions). Nothing blocks M0. The ones that block M1:
+The per-milestone list is in [ROADMAP.md, blocking questions](ROADMAP.md#blocking-questions-per-milestone); each question is defined in [DECISIONS.md](DECISIONS.md#open-decisions). The ones that touch M1:
 
 | Question | Needed before | Waiting on |
 |---|---|---|
-| OQ-25 field staff accounts (count, email or not) | M1 identity | Max + Head of Servicing |
-| OQ-20 email provider | M1 invites | Max |
-| OQ-21 production domain | printing QR stickers | Max |
-| OQ-07 existing register data | M1 real import | Max |
+| Max's Excel client and elevator list (OQ-07 answered, sample pending) | M1 phase 10 real-data check | Max |
+| OQ-13 production object storage | Phase 5 (local uses RustFS, ADR-038) | developer |
 
 ## Known issues
 

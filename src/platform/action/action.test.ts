@@ -1,0 +1,153 @@
+import { Writable } from "node:stream";
+
+import { z } from "zod";
+
+import type { ActorContext } from "../actor/actor";
+import { authorize } from "../actor/actor";
+import { createLogger } from "../logger/logger";
+import { createActionRunner } from "./action";
+
+const actor: ActorContext = {
+  kind: "user",
+  userId: "0193f1c2-0000-7000-8000-000000000001",
+  role: "accounting",
+  permissions: new Set(["register.read"]),
+  requestId: "set-by-runner",
+};
+
+function setup(options: { signedIn?: boolean } = {}) {
+  const logs: Record<string, unknown>[] = [];
+  const destination = new Writable({
+    write(chunk: Buffer, _encoding, done) {
+      for (const line of chunk.toString().split("\n").filter(Boolean)) {
+        logs.push(JSON.parse(line) as Record<string, unknown>);
+      }
+      done();
+    },
+  });
+  const revalidated: string[] = [];
+  const runAction = createActionRunner({
+    getActor: async ({ requestId }) =>
+      options.signedIn === false ? null : { ...actor, requestId },
+    logger: createLogger({ level: "info", destination }),
+    newRequestId: () => "0193f1c2-0000-7000-8000-0000000000ff",
+    revalidate: (path) => {
+      revalidated.push(path);
+    },
+  });
+  return { runAction, logs, revalidated };
+}
+
+const input = z.object({ name: z.string().min(1) });
+
+describe("runAction", () => {
+  it("parses, runs and revalidates on success", async () => {
+    const { runAction, revalidated } = setup();
+    const result = await runAction(
+      { name: "Augustelift" },
+      input,
+      async (ctx, parsed) => {
+        authorize(ctx, "register.read");
+        return { echoed: parsed.name, requestId: ctx.requestId };
+      },
+      { revalidate: ["/ro/clients"] },
+    );
+    expect(result).toEqual({
+      ok: true,
+      data: { echoed: "Augustelift", requestId: "0193f1c2-0000-7000-8000-0000000000ff" },
+    });
+    expect(revalidated).toEqual(["/ro/clients"]);
+  });
+
+  it("gives 422 validation for a Zod failure and never calls the service", async () => {
+    const { runAction, revalidated } = setup();
+    let called = false;
+    const result = await runAction(
+      { name: "" },
+      input,
+      async () => {
+        called = true;
+      },
+      { revalidate: ["/x"] },
+    );
+    expect(called).toBe(false);
+    expect(revalidated).toEqual([]);
+    expect(result).toMatchObject({
+      ok: false,
+      problem: { status: 422, code: "validation", errors: [{ path: "name", code: "too_small" }] },
+    });
+  });
+
+  it("gives 403 forbidden when the service refuses the actor", async () => {
+    const { runAction, logs } = setup();
+    const result = await runAction({ name: "x" }, input, async (ctx) => {
+      authorize(ctx, "identity.user.manage");
+    });
+    expect(result).toMatchObject({ ok: false, problem: { status: 403, code: "forbidden" } });
+    expect(logs[0]).toMatchObject({
+      level: 40,
+      code: "forbidden",
+      permission: "identity.user.manage",
+    });
+  });
+
+  it("gives 401 before parsing when nobody is signed in", async () => {
+    const { runAction } = setup({ signedIn: false });
+    const result = await runAction({ name: "" }, input, async () => undefined);
+    expect(result).toMatchObject({ ok: false, problem: { status: 401, code: "unauthenticated" } });
+  });
+
+  it("gives 500 internal with no detail for an unknown error, and logs it", async () => {
+    const { runAction, logs } = setup();
+    const result = await runAction({ name: "x" }, input, async () => {
+      throw new Error("connect ECONNREFUSED 10.0.0.5:5432");
+    });
+    expect(result).toEqual({
+      ok: false,
+      problem: {
+        type: "https://ops.lift.md/problems/internal",
+        title: "internal",
+        status: 500,
+        code: "internal",
+        requestId: "0193f1c2-0000-7000-8000-0000000000ff",
+      },
+    });
+    expect(logs[0]).toMatchObject({ level: 50, requestId: "0193f1c2-0000-7000-8000-0000000000ff" });
+    expect(JSON.stringify(logs[0])).toContain("ECONNREFUSED");
+  });
+
+  it("lets Next redirects through instead of turning them into a 500", async () => {
+    const { redirect } = await import("next/navigation");
+    const { runAction } = setup();
+    await expect(
+      runAction({ name: "x" }, input, async () => {
+        redirect("/ro/clients");
+      }),
+    ).rejects.toMatchObject({ digest: expect.stringContaining("NEXT_REDIRECT") });
+  });
+
+  it("reports success when only revalidation fails, and logs it", async () => {
+    const logs: Record<string, unknown>[] = [];
+    const { Writable } = await import("node:stream");
+    const runAction = createActionRunner({
+      getActor: async ({ requestId }) => ({ ...actor, requestId }),
+      logger: createLogger({
+        destination: new Writable({
+          write(chunk: Buffer, _encoding, done) {
+            logs.push(JSON.parse(chunk.toString()) as Record<string, unknown>);
+            done();
+          },
+        }),
+      }),
+      newRequestId: () => "r",
+      revalidate: () => {
+        throw new Error("cache down");
+      },
+    });
+    const result = await runAction({ name: "x" }, input, async () => "done", {
+      revalidate: ["/a"],
+    });
+    expect(result).toEqual({ ok: true, data: "done" });
+    expect(logs[0]).toMatchObject({ level: 50, path: "/a" });
+  });
+});

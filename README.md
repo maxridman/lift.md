@@ -47,7 +47,7 @@ docker compose -f docker/compose.yml up -d   # PostgreSQL on 127.0.0.1:5432
 pnpm db:migrate
 ```
 
-`pnpm db:seed`, the worker and MinIO, Gotenberg and Mailpit arrive with M1.
+`pnpm db:seed` and the worker arrive with M1. `docker compose -f docker/compose.yml up -d` also starts object storage (RustFS), Gotenberg and Mailpit.
 
 ## Local development
 

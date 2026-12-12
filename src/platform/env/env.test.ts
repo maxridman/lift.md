@@ -39,4 +39,20 @@ describe("parseServerEnv", () => {
       expect(String(error)).not.toContain(secret);
     }
   });
+
+  it("treats an empty CREDENTIALS_MASTER_KEY as unset and refuses a malformed one", () => {
+    expect(
+      parseServerEnv({ ...valid, CREDENTIALS_MASTER_KEY: "" }).CREDENTIALS_MASTER_KEY,
+    ).toBeUndefined();
+    expect(() => parseServerEnv({ ...valid, CREDENTIALS_MASTER_KEY: "not a key" })).toThrow(
+      /CREDENTIALS_MASTER_KEY/,
+    );
+    expect(() => parseServerEnv({ ...valid, CREDENTIALS_MASTER_KEY: "1:AAAA" })).toThrow(
+      /CREDENTIALS_MASTER_KEY/,
+    );
+    const key = `1:${Buffer.alloc(32, 7).toString("base64")}`;
+    expect(parseServerEnv({ ...valid, CREDENTIALS_MASTER_KEY: key }).CREDENTIALS_MASTER_KEY).toBe(
+      key,
+    );
+  });
 });

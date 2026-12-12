@@ -7,7 +7,7 @@
 1. **Plain Docker.** Everything runs as Docker images under Docker Compose on a standard Linux VPS. The same images run locally, on staging and on production.
 2. **No provider-specific runtime.** No Vercel or Cloudflare Workers features (edge runtime, ISR cache adapters, KV, hosted image optimisation); Next.js runs as a `standalone` Node.js server. Any provider-specific dependency needs Max's approval.
 3. **Separate services:** `app`, `worker` (persistent background processes), `migrate` (one-shot) and `postgres`, plus supporting services. The worker runs long jobs and the e-Factura SOAP client, which is why a serverless platform does not fit.
-4. **S3-compatible storage only,** through the `ObjectStorage` port: MinIO in Compose now; Cloudflare R2 or another S3 provider later by configuration. Large files go directly from the browser to storage with presigned URLs.
+4. **S3-compatible storage only,** through the `ObjectStorage` port: RustFS in local Compose (ADR-038); Cloudflare R2 or another S3 provider later by configuration. Large files go directly from the browser to storage with presigned URLs.
 5. **Deployment-platform neutral.** The Compose files work with plain `docker compose` over SSH from GitHub Actions and with Coolify or a similar Docker platform. When a platform supplies its own reverse proxy, our Caddy service is left out; the app sets its own security headers, so nothing depends on the proxy.
 6. **Cloudflare later, optionally,** for DNS, CDN, TLS and WAF, and R2 for objects. The files host stays DNS-only (not proxied) or points at R2 directly, because proxied uploads are size-limited and field videos are large.
 
@@ -15,7 +15,7 @@
 
 | Env | Where | Data | Integrations |
 |---|---|---|---|
-| local | developer machine: `docker compose -f docker/compose.yml up` (postgres from M0; minio, gotenberg, mailpit from M1) + `pnpm dev` + `pnpm worker:dev`. Max's Windows PC: the `preview` Compose profile now, the full app from M1 ([LOCAL-DEMO.md](LOCAL-DEMO.md)) | seed data (`pnpm db:seed`); `/ui-preview` mock data | fakes for every port |
+| local | developer machine: `docker compose -f docker/compose.yml up` (postgres, object-storage, gotenberg, mailpit) + `pnpm dev` + `pnpm worker:dev`. Max's Windows PC: the `preview` Compose profile now, the full app from M1 ([LOCAL-DEMO.md](LOCAL-DEMO.md)) | seed data (`pnpm db:seed`); `/ui-preview` mock data | fakes for every port |
 | staging | a small VPS (about 2 vCPU, 4 GB) with the same Compose files plus `compose.staging.yml`; created in Phase 5 | anonymised copy of production, refreshed by the monthly restore drill | e-Factura test environment if SFS has one, otherwise fake; real bank sample files; Telegram test bot |
 | production | a VPS of about 4 vCPU, 8 GB RAM, 160 GB NVMe, plus an encrypted data volume for object storage from M2 (field media 5 to 15 GB a month, [ARCHITECTURE.md](ARCHITECTURE.md#8-scalability-and-performance)); static IPv4; location per section 10 | real | real |
 
@@ -25,14 +25,15 @@
 
 | Service | Image | Notes |
 |---|---|---|
-| `caddy` (profile `edge`) | `caddy:2` | only on a plain VPS: ports 80/443; routes the app host to `app:3000` and the files host to `minio:9000` (only GET and PUT carrying a presigned signature) |
+| `caddy` (profile `edge`) | `caddy:2` | only on a plain VPS: ports 80/443; routes the app host to `app:3000` and the files host to `object-storage:9000` (only GET and PUT carrying a presigned signature) |
 | `app` | `ghcr.io/maxridman/lift-ops:<sha>`, `node server.js` (Next standalone) | read-only root FS, non-root user, healthcheck `/api/v1/health` |
 | `worker` | same image, `node dist/worker.js` | pg-boss jobs, outbox relay, SOAP clients; holds integration certificates when needed (M1) |
-| `migrate` | same image, `node dist/migrate.js` | one-shot; `app` and `worker` start only after it completes successfully |
-| `postgres` | `postgres:17` | internal network only; named volume; extensions `btree_gist`, `citext`, `pg_trgm` |
+| `migrate` | same image, `node dist/migrate.js` | one-shot: Drizzle migrations, the permission catalog, then pg-boss and its queues; `app` and `worker` start only after it completes successfully |
+| `postgres` | `postgres:17` | internal network only; named volume; extensions `btree_gist`, `citext`, `pg_trgm`, `pgcrypto`; group roles `lift_app`, `lift_readonly` created by migration `0002` (logins are created by the deployment, [DATABASE.md](DATABASE.md#10-database-roles-and-seed-data)) |
 | `pgbackrest` | pgBackRest sidecar | WAL archive and backups to off-site S3, encrypted (section 7; Phase 5) |
-| `minio` | `minio/minio`, pinned release (OQ-13) | private buckets: `imports`, `labels` (M1); `media`, `statements`, `efactura-raw` (M2); CORS allows PUT from the app origin |
-| `gotenberg` | `gotenberg/gotenberg:8` | internal only, 1 GB memory limit (M1) |
+| `object-storage` | `rustfs/rustfs:1.0.7` locally ([ADR-038](DECISIONS.md#adr-038)); production storage chosen in Phase 5 (OQ-13) | S3 API on 9000, console on 9001 (localhost only); private buckets: `imports`, `labels` (M1); `media`, `statements`, `efactura-raw` (M2); CORS allows PUT from the app origin |
+| `gotenberg` | `gotenberg/gotenberg:8.40.0` | internal only (localhost:3001 in local dev), 1 GB memory limit (M1) |
+| `mailpit` (local only) | `axllent/mailpit:v1.35.0` | catches all local email: SMTP on 1025, inbox at http://localhost:8025 |
 | `telegram-bot-api` (M5) | self-built or community image | internal; shares a volume with the worker for file pickup |
 | `clamav` (M5) | `clamav/clamav` | internal; about 1.5 GB RAM |
 
@@ -52,9 +53,9 @@
 | `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` | session signing and public base URL | M1 |
 | `S3_ENDPOINT`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_PUBLIC_URL` | object storage | M1 |
 | `GOTENBERG_URL` | PDF rendering | M1 |
-| `SMTP_URL`, `MAIL_FROM` | outgoing email (Mailpit locally; provider chosen at hosting, [ADR-037](DECISIONS.md#adr-037)) | M1 |
+| `SMTP_URL`, `MAIL_FROM` | outgoing email, required by the worker (`smtp://` with STARTTLS required, or `smtps://`; plain `smtp://` only to localhost or `mailpit`). Mailpit locally; provider chosen at hosting, [ADR-037](DECISIONS.md#adr-037) | M1 |
 | `QR_BASE_URL` | host printed on QR stickers, `https://qr.lift.md` ([ADR-037](DECISIONS.md#adr-037)) | M1 |
-| `CREDENTIALS_MASTER_KEY` | AES-256-GCM key for integration credentials | M1 |
+| `CREDENTIALS_MASTER_KEY` | AES-256-GCM keys for secrets stored in the database, as `version:base64` pairs (`1:<key>,2:<key>`; the highest version seals, all open, so rotation adds a version first). Each key is 32 random bytes (`openssl rand -base64 32`) | M1 |
 | `INTEGRATIONS_MODE` | `fake` or `real`; selects adapters in the composition root | M1 |
 | `SENTRY_DSN` | error reporting (provider and region chosen in Phase 5) | Phase 5 |
 
@@ -98,7 +99,7 @@ flowchart LR
 
 ## 9. Network exposure and monitoring
 
-- Only ports 80 and 443 are public. Postgres, MinIO's console, Gotenberg, the worker and ClamAV listen on the internal Docker network only; SSH is key-only and limited to admin IPs; the host gets unattended security upgrades.
+- Only ports 80 and 443 are public. Postgres, the object storage console, Gotenberg, the worker and ClamAV listen on the internal Docker network only; SSH is key-only and limited to admin IPs; the host gets unattended security upgrades.
 - Error tracking (Sentry or a self-hosted equivalent, region chosen with the host) for app and worker, tagged with the git SHA.
 - An external uptime monitor polls `/api/v1/health` every minute; scheduled jobs and backups send heartbeats so a missed run raises an alert.
 - Business alerts go to admins through notifications: dead-letter jobs, e-Factura submissions stuck in `unknown` for over 2 hours, backup failure, disk over 80%.

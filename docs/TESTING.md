@@ -14,10 +14,10 @@
 
 | Level | Tool | Location | Scope | Runs |
 |---|---|---|---|---|
-| Unit | Vitest | `src/**/*.test.ts` next to the code | engine, money/date helpers, permission resolution, Zod schemas, mappers (e-Factura XML, bank file parsers) | every push |
+| Unit | Vitest | `src/**/*.test.ts` next to the code | engine, money/date helpers, permission resolution, Zod schemas, mappers (e-Factura XML, bank file parsers); `scripts/db-drift.test.ts` fails when a Drizzle schema file and the SQL migrations disagree | every push |
 | Golden + property | Vitest + fast-check | `tests/golden/billing/`, `*.property.test.ts` | billing engine (section 3); bank file parsers with real anonymized FinComBank samples | every push |
 | Contract | Vitest | `src/integrations/*/*.contract.test.ts` | e-Factura XML validated against the official SFS XSD; Berlin Group adapter against Salt Edge sandbox recordings | every push |
-| Integration | Vitest + Postgres 17 container | `tests/integration/` | services with a real DB: constraints (overlap, immutability), transactions, outbox, idempotency, permission checks, audit rows | every push |
+| Integration | Vitest + Postgres 17 container | `tests/integration/` | services with a real DB: constraints (overlap, immutability), transactions, outbox and its relay (two relays at once, run as a `lift_app` login), pg-boss grants, auth email delivery, idempotency, permission checks, audit rows, database roles. `global-setup.ts` migrates one template database per run; each file copies it with `createMigratedDatabase()` (migration tests use an empty `createTempDatabase()`). `TEST_DATABASE_URL` must be a superuser (the Compose and CI default), because the roles test creates login roles inside the migration's group roles. `mailpit.test.ts` sends one auth email through the real SMTP adapter when `MAILPIT_URL` and `SMTP_URL` are set (CI runs a Mailpit service; locally `docker compose -f docker/compose.yml up mailpit`) | every push |
 | Component | Vitest + Testing Library (jsdom) | `src/ui/**/*.test.tsx` | shared UI behaviour: render, interaction, accessible name, keyboard path, focus return | every push |
 | Accessibility | Playwright + `@axe-core/playwright` | `tests/e2e/a11y.spec.ts`, `tests/e2e/*.mobile.spec.ts` | every `/ui-preview` section and screen and every critical journey, light and dark, against WCAG 2.2 AA; no serious or critical violation | every push (preview build) |
 | Visual regression | Playwright screenshots | `tests/visual/` | M0 screens: 9 screens × light and dark × desktop (1440 px) and phone (390 px) = 36 baselines; later, one baseline per new shared pattern. Run in a pinned Playwright container so fonts render the same; a changed baseline needs a reason in the PR | every push (preview build) |
@@ -43,6 +43,8 @@
 | Permissions | 100% of exported mutating functions reject an actor without permission | "permission coverage" test fails |
 
 Coverage is a floor, not the goal: every bug fix starts with a failing regression test.
+
+Code that only Postgres-backed tests reach (`src/platform/outbox`, `src/platform/idempotency`, `src/modules/audit`, `src/modules/notifications`, 90% lines) is gated in the integration job, which runs with `COVERAGE_SCOPE=integration`; the unit job gates everything else. Both floors live in `vitest.config.ts`.
 
 ## 5. Critical E2E journeys
 
@@ -73,7 +75,7 @@ Every PR and push:
 1. `pnpm lint` (module and layer boundaries, token lint: no raw colours or pixel values outside token files, no `dangerouslySetInnerHTML`), `pnpm format:check`, `pnpm typecheck`.
 2. `pnpm i18n:check`: `ro`, `ru` and `en` have the same keys and placeholders, Russian has all plural forms, no unused keys.
 3. `pnpm test`: unit, golden, property and component tests with the coverage gates in section 4.
-4. Integration tests against Postgres 17: all migrations applied twice to an empty database, `drizzle-kit check`, no drift.
+4. Integration tests against Postgres 17, with the integration coverage floors (`COVERAGE_SCOPE=integration`): all migrations applied twice to an empty database, `drizzle-kit check`, no drift.
 5. Production build, then `assert-no-preview`: the route manifest has no `ui-preview` route and no built file contains the mock-data marker ([ADR-030](DECISIONS.md#adr-030)).
 6. Preview build (`ENABLE_UI_PREVIEW=1`), then the M0 e2e journeys, axe and visual baselines. The production-build check (`tests/e2e/no-preview-in-production.spec.ts`) runs against the production server with `E2E_PRODUCTION=1`.
 

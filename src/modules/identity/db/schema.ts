@@ -1,0 +1,161 @@
+import { sql } from "drizzle-orm";
+import {
+  boolean,
+  check,
+  customType,
+  index,
+  pgSchema,
+  primaryKey,
+  text,
+  timestamp,
+  unique,
+  uuid,
+} from "drizzle-orm/pg-core";
+
+/**
+ * Postgres schema owned by the identity module (docs/DATABASE.md section 2).
+ * `user`, `session`, `account` and `verification` follow Better Auth's core
+ * schema with uuid ids and the phone-number plugin's columns (ADR-037); our
+ * own columns are role_code, locale, is_service_account and deactivated_at.
+ * Better Auth's two_factor table returns with 2FA (ADR-036).
+ */
+export const identitySchema = pgSchema("identity");
+
+const citext = customType<{ data: string }>({ dataType: () => "citext" });
+
+const timestamps = {
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+};
+
+export const role = identitySchema.table(
+  "role",
+  {
+    code: text().primaryKey(),
+    requires2fa: boolean("requires_2fa").notNull().default(false),
+  },
+  (t) => [check("role_code_ck", sql`${t.code} ~ '^[a-z_]+$'`)],
+);
+
+export const permission = identitySchema.table(
+  "permission",
+  {
+    code: text().primaryKey(),
+    module: text().notNull(),
+    sensitive: boolean().notNull().default(false),
+  },
+  (t) => [check("permission_code_ck", sql`${t.code} ~ '^[a-z_]+(\\.[a-z_]+)+$'`)],
+);
+
+export const rolePermission = identitySchema.table(
+  "role_permission",
+  {
+    roleCode: text("role_code")
+      .notNull()
+      .references(() => role.code),
+    permissionCode: text("permission_code")
+      .notNull()
+      .references(() => permission.code),
+  },
+  (t) => [primaryKey({ columns: [t.roleCode, t.permissionCode] })],
+);
+
+export const user = identitySchema.table(
+  "user",
+  {
+    id: uuid().primaryKey(),
+    name: text().notNull(),
+    email: citext().notNull().unique(),
+    emailVerified: boolean("email_verified").notNull().default(false),
+    image: text(),
+    phoneNumber: text("phone_number").unique(),
+    phoneNumberVerified: boolean("phone_number_verified").notNull().default(false),
+    roleCode: text("role_code")
+      .notNull()
+      .references(() => role.code),
+    locale: text().notNull().default("ro"),
+    isServiceAccount: boolean("is_service_account").notNull().default(false),
+    deactivatedAt: timestamp("deactivated_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [
+    check("user_locale_ck", sql`${t.locale} IN ('ro','ru','en')`),
+    check("user_phone_e164_ck", sql`${t.phoneNumber} ~ '^\\+[1-9][0-9]{6,14}$'`),
+  ],
+);
+
+export const session = identitySchema.table(
+  "session",
+  {
+    id: uuid().primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => user.id),
+    token: text().notNull().unique(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    ipAddress: text("ip_address"),
+    userAgent: text("user_agent"),
+    ...timestamps,
+  },
+  (t) => [index("session_user_idx").on(t.userId)],
+);
+
+export const account = identitySchema.table(
+  "account",
+  {
+    id: uuid().primaryKey(),
+    accountId: text("account_id").notNull(),
+    providerId: text("provider_id").notNull(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => user.id),
+    accessToken: text("access_token"),
+    refreshToken: text("refresh_token"),
+    idToken: text("id_token"),
+    accessTokenExpiresAt: timestamp("access_token_expires_at", { withTimezone: true }),
+    refreshTokenExpiresAt: timestamp("refresh_token_expires_at", { withTimezone: true }),
+    scope: text(),
+    password: text(),
+    ...timestamps,
+  },
+  (t) => [
+    unique("account_provider_uq").on(t.providerId, t.accountId),
+    index("account_user_idx").on(t.userId),
+  ],
+);
+
+export const verification = identitySchema.table(
+  "verification",
+  {
+    id: uuid().primaryKey(),
+    identifier: text().notNull(),
+    value: text().notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    ...timestamps,
+  },
+  (t) => [index("verification_identifier_idx").on(t.identifier)],
+);
+
+export const userPermissionOverride = identitySchema.table(
+  "user_permission_override",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => user.id),
+    permissionCode: text("permission_code")
+      .notNull()
+      .references(() => permission.code),
+    effect: text().notNull(),
+    reason: text().notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => user.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.permissionCode] }),
+    check("override_effect_ck", sql`${t.effect} IN ('grant','revoke')`),
+    check("override_reason_ck", sql`length(trim(${t.reason})) >= 3`),
+  ],
+);

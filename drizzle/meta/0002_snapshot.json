@@ -1,0 +1,26 @@
+{
+  "id": "27ec719a-901c-47be-9c12-955ab4bf7834",
+  "prevId": "4c486158-ae9a-45f7-9805-c461470eb7e1",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {},
+  "enums": {},
+  "schemas": {
+    "audit": "audit",
+    "documents": "documents",
+    "identity": "identity",
+    "notifications": "notifications",
+    "register": "register",
+    "servicing": "servicing",
+    "platform": "platform"
+  },
+  "views": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

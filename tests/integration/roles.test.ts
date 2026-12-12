@@ -1,0 +1,170 @@
+import { Client } from "pg";
+
+import { randomUUID } from "node:crypto";
+
+import { runMigrations } from "../../scripts/migrate";
+import { poolConfig } from "../../src/platform/db";
+import {
+  adminQuery,
+  createTempDatabase,
+  describeWithDb,
+  type TempDatabase,
+  uniqueName,
+} from "./db";
+
+/**
+ * docs/DATABASE.md section 10: the app role has DML but no DDL, DELETE only
+ * where granted per table, append-only audit; the readonly role sees no
+ * module tables directly. Roles are cluster-wide, so each run makes its own
+ * login roles as members of the group roles the migration creates.
+ *
+ * The database is migrated from empty here, not copied from the template:
+ * database-level privileges (CONNECT, TEMP) live in pg_database and are not
+ * copied by CREATE DATABASE ... TEMPLATE.
+ */
+const PASSWORD = randomUUID();
+
+function loginUrl(databaseUrl: string, role: string): string {
+  const parsed = new URL(databaseUrl);
+  parsed.username = role;
+  parsed.password = PASSWORD;
+  return parsed.toString();
+}
+
+async function as<T>(url: string, run: (client: Client) => Promise<T>): Promise<T> {
+  const client = new Client({ connectionString: url });
+  await client.connect();
+  try {
+    return await run(client);
+  } finally {
+    await client.end();
+  }
+}
+
+async function sqlState(client: Client, sql: string): Promise<string | undefined> {
+  try {
+    await client.query(sql);
+    return undefined;
+  } catch (error) {
+    return (error as { code?: string }).code;
+  }
+}
+
+const DENIED = "42501";
+
+describeWithDb("database roles", () => {
+  let db: TempDatabase;
+  const appLogin = uniqueName("it_app");
+  const readonlyLogin = uniqueName("it_ro");
+
+  beforeAll(async () => {
+    db = await createTempDatabase();
+    await runMigrations(db.url);
+    await adminQuery(`CREATE ROLE ${appLogin} LOGIN PASSWORD '${PASSWORD}' IN ROLE lift_app`);
+    await adminQuery(
+      `CREATE ROLE ${readonlyLogin} LOGIN PASSWORD '${PASSWORD}' IN ROLE lift_readonly`,
+    );
+    // Tables created by the migrating role pick up the default privileges.
+    await as(db.url, async (owner) => {
+      await owner.query("CREATE TABLE identity.probe (id int PRIMARY KEY, label text)");
+      await owner.query("CREATE TABLE audit.probe (id int PRIMARY KEY, label text)");
+    });
+  });
+
+  afterAll(async () => {
+    await db?.drop();
+    await adminQuery(`DROP ROLE IF EXISTS ${appLogin}`);
+    await adminQuery(`DROP ROLE IF EXISTS ${readonlyLogin}`);
+  });
+
+  it("lets the app role read and write module tables, but not delete by default", async () => {
+    await as(loginUrl(db.url, appLogin), async (app) => {
+      await app.query("INSERT INTO identity.probe VALUES (1, 'a')");
+      await app.query("UPDATE identity.probe SET label = 'b' WHERE id = 1");
+      const { rows } = await app.query<{ label: string }>("SELECT label FROM identity.probe");
+      expect(rows).toEqual([{ label: "b" }]);
+      expect(await sqlState(app, "DELETE FROM identity.probe")).toBe(DENIED);
+      expect(await sqlState(app, "TRUNCATE identity.probe")).toBe(DENIED);
+    });
+  });
+
+  it("lets the app role read the permission catalog but never change it", async () => {
+    await as(loginUrl(db.url, appLogin), async (app) => {
+      const { rowCount } = await app.query("SELECT 1 FROM identity.role_permission LIMIT 1");
+      expect(rowCount).toBe(1);
+      expect(
+        await sqlState(
+          app,
+          "INSERT INTO identity.role_permission VALUES ('sales', 'billing.read')",
+        ),
+      ).toBe(DENIED);
+      expect(await sqlState(app, "UPDATE identity.role SET requires_2fa = false")).toBe(DENIED);
+      expect(await sqlState(app, "DELETE FROM identity.permission")).toBe(DENIED);
+    });
+  });
+
+  it("keeps the audit schema append-only for the app role", async () => {
+    await as(loginUrl(db.url, appLogin), async (app) => {
+      await app.query("INSERT INTO audit.probe VALUES (1, 'a')");
+      const { rowCount } = await app.query("SELECT 1 FROM audit.probe");
+      expect(rowCount).toBe(1);
+      expect(await sqlState(app, "UPDATE audit.probe SET label = 'x'")).toBe(DENIED);
+      expect(await sqlState(app, "DELETE FROM audit.probe")).toBe(DENIED);
+    });
+  });
+
+  it("refuses DDL to the app role", async () => {
+    await as(loginUrl(db.url, appLogin), async (app) => {
+      expect(await sqlState(app, "CREATE TABLE identity.evil (id int)")).toBe(DENIED);
+      expect(await sqlState(app, "CREATE TABLE public.evil (id int)")).toBe(DENIED);
+      expect(await sqlState(app, "CREATE SCHEMA evil")).toBe(DENIED);
+      expect(await sqlState(app, "ALTER TABLE identity.probe ADD COLUMN x int")).toBe(DENIED);
+      expect(await sqlState(app, "DROP TABLE identity.probe")).toBe(DENIED);
+    });
+  });
+
+  it("connects the app in the business time zone", async () => {
+    const client = new Client(poolConfig(loginUrl(db.url, appLogin)));
+    await client.connect();
+    try {
+      const { rows } = await client.query<{ TimeZone: string }>("SHOW TimeZone");
+      expect(rows[0]?.TimeZone).toBe("Europe/Chisinau");
+    } finally {
+      await client.end();
+    }
+  });
+
+  it("refuses temporary tables to both roles", async () => {
+    for (const login of [appLogin, readonlyLogin]) {
+      await as(loginUrl(db.url, login), async (client) => {
+        expect(await sqlState(client, "CREATE TEMP TABLE scratch (id int)")).toBe(DENIED);
+      });
+    }
+  });
+
+  it("lets only our roles connect", async () => {
+    const outsider = uniqueName("it_out");
+    await adminQuery(`CREATE ROLE ${outsider} LOGIN PASSWORD '${PASSWORD}'`);
+    try {
+      await expect(as(loginUrl(db.url, outsider), async () => undefined)).rejects.toMatchObject({
+        code: DENIED,
+      });
+    } finally {
+      await adminQuery(`DROP ROLE IF EXISTS ${outsider}`);
+    }
+  });
+
+  it("gives the readonly role no direct access to module tables", async () => {
+    await as(loginUrl(db.url, readonlyLogin), async (readonly) => {
+      expect(await sqlState(readonly, "SELECT * FROM identity.probe")).toBe(DENIED);
+      expect(await sqlState(readonly, "INSERT INTO identity.probe VALUES (2, 'x')")).toBe(DENIED);
+      expect(await sqlState(readonly, "CREATE TABLE public.evil (id int)")).toBe(DENIED);
+      const { rows } = await readonly.query<{ schema: string }>(
+        `SELECT nspname AS schema FROM pg_namespace
+          WHERE nspname = ANY($1) AND has_schema_privilege(nspname, 'USAGE')`,
+        [["audit", "documents", "identity", "notifications", "platform", "register", "servicing"]],
+      );
+      expect(rows).toEqual([]);
+    });
+  });
+});

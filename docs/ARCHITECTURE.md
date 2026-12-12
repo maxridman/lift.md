@@ -87,8 +87,8 @@ Versions from the research (npm, checked 2026-12-11). Items marked "pin at scaff
 | i18n | next-intl, locales `ro` (default), `ru`, `en` | 4.17.2 | Standard for App Router |
 | Telegram (M5) | grammY via webhook | 1.48.0 | TypeScript-first, maintained |
 | Large Telegram files (M5) | self-hosted `telegram-bot-api` server | pin at M5 | Cloud Bot API caps bot downloads at 20 MB |
-| File storage | S3-compatible: MinIO in Compose | pin exact release | Photos, videos, PDFs, raw XML; private buckets, presigned URLs |
-| PDF | Gotenberg (HTML to PDF via Chromium) | 8.x (pin at scaffold) | Reproduce accountants' existing statement layout in HTML/CSS; Noto Sans for Romanian diacritics and Cyrillic. Chosen over @react-pdf/renderer for layout fidelity |
+| File storage | S3-compatible: RustFS in local Compose ([ADR-038](DECISIONS.md#adr-038)); production storage chosen in Phase 5 | `rustfs/rustfs:1.0.7` | Photos, videos, PDFs, raw XML; private buckets, presigned URLs |
+| PDF | Gotenberg (HTML to PDF via Chromium) | 8.40.0 | Reproduce accountants' existing statement layout in HTML/CSS; Noto Sans for Romanian diacritics and Cyrillic. Chosen over @react-pdf/renderer for layout fidelity |
 | Spreadsheets | ExcelJS behind a `SpreadsheetReader` interface | 4.4.0 (last release Dec 2024: maintenance risk, hence the interface) | Register import, bank statement XLS, accountant exports; parsed in the worker with row and column caps |
 | QR codes | `qrcode` | 1.5.4 | Sticker label sheets, error correction level M |
 | Media processing (M2) | sharp (resize, EXIF strip), `heif-convert` from libheif for HEIC, ffmpeg for video posters, all in the worker image | pin at M2 | Field photos and videos from the QR page |
@@ -152,7 +152,7 @@ flowchart TB
 
   subgraph VPS["Production VPS (Docker Compose)"]
     CADDY -->|ops.lift.md| APP[app: Next.js 16<br/>RSC pages, server actions,<br/>route handlers /api/v1, Better Auth]
-    CADDY -->|files.ops.lift.md<br/>presigned GET and PUT only| MINIO[(minio: S3 object storage)]
+    CADDY -->|files.ops.lift.md<br/>presigned GET and PUT only| MINIO[(object-storage: S3)]
     APP --> PG[(postgres 17<br/>module schemas, pgboss,<br/>outbox, audit)]
     WORKER[worker: same image,<br/>pg-boss consumers, outbox relay,<br/>cron schedules] --> PG
     APP --> MINIO
@@ -259,7 +259,7 @@ All jobs run in the `worker` container using pg-boss 12 with explicitly created 
 | `efactura.post` | user action | on demand, concurrency 1, batches of 20 | reconcile then retry, 8 attempts over ~6 h | 2 |
 | `efactura.sync-status` | cron + on demand | every 30 min 08:00 to 20:00 working days | 3 | 2 |
 | `billing.overdue-scan` | cron | daily 07:00 | 3 | 2 |
-| `notifications.deliver` | events | on event | 5 | 1 (auth emails), 2 (in-app and other emails) |
+| `notifications.deliver` | `notifications.delivery.requested.v1` | on event; a sweep every 10 min fails deliveries still queued after 6 h | 5, backoff from 30 s, dead letter | 1 (auth emails), 2 (in-app and other emails) |
 | `identity.cleanup` | cron | daily 03:30 (expired sessions, idempotency keys > 48 h) | 1 | 1 |
 | `bank.ingest-file` | user upload | on demand | 0 | 3 |
 | `bank.pull-api` | cron | 4 times a day (Berlin Group `frequencyPerDay` limit) | 429-aware backoff | 3 (optional) |
@@ -279,7 +279,7 @@ Rule: **services never enqueue jobs or call external systems directly.** They wr
 
 Tables `platform.outbox` and `platform.processed_event`: [DATABASE.md](DATABASE.md) section 6.
 
-The relay selects unpublished rows `FOR UPDATE SKIP LOCKED LIMIT 100`, looks up subscribers in a static registry (`worker/subscriptions.ts`), sends one pg-boss job per subscriber with `singletonKey = subscriber + ':' + event_id`, then sets `published_at`. Consumers insert into `processed_event` inside their own transaction and skip if the row exists. Published outbox rows are kept 90 days, then pruned (the audit log is the permanent record).
+The relay selects unpublished rows `FOR UPDATE SKIP LOCKED LIMIT 100`, looks up subscribers in a static registry (`worker/subscriptions.ts`), sends one pg-boss job per subscriber in the same transaction (the pg-boss `db` option), with a job id derived from `subscriber:event_id` so a second send of the same pair is ignored ([ADR-039](DECISIONS.md#adr-039)), then sets `published_at`. A failed send records `attempts` and `last_error` and is retried on the next pass, up to 20 attempts; each event has its own savepoint, so one failure doesn't hold back the batch (`src/platform/outbox/relay.ts`). Consumers insert into `processed_event` inside their own transaction and skip if the row exists. Published outbox rows are kept 90 days, then pruned (the audit log is the permanent record).
 
 ### 3.7 Integration adapters (ports and adapters)
 
@@ -288,7 +288,7 @@ The relay selects unpublished rows `FOR UPDATE SKIP LOCKED LIMIT 100`, looks up 
 | `EFacturaGateway` (billing) | `integrations/efactura/soap` (node-soap, XSD validation before send) | in-memory gateway with scripted failures | XLSX/XML export for manual upload | 2 |
 | `TaxpayerLookup` (register) | same SOAP adapter, `GetTaxpayersInfo` | static map | manual entry | 2 |
 | `PdfRenderer` (documents) | Gotenberg HTTP | returns fixed PDF | none needed | 1 (QR labels, called by the app), 2 (statements, called by the worker) |
-| `ObjectStorage` (documents) | S3 client to MinIO | local temp dir | n/a | 1 |
+| `ObjectStorage` (documents) | S3 client (RustFS locally, ADR-038) | local temp dir | n/a | 1 |
 | `Mailer` (notifications) | SMTP (nodemailer) | captured outbox; Mailpit locally | in-app only | 1 (auth emails) |
 | `BankFeed` (bank) | `file` (XLS/CSV/1C exchange), `berlin-group` (Salt Edge Priora `fincombank_retail` or licensed aggregator) | fixture feed | file import is the default | 3 |
 | `TelegramGateway` (telegram-intake) | grammY (cloud Bot API, then local bot-api server) | fake updates | n/a | 5 |
@@ -311,13 +311,13 @@ Adapters live in `src/integrations/*` and are only imported by `src/composition/
 3. Foreign keys across schemas are allowed for referential integrity (for example `billing.statement.contract_id -> register.contract.id`), but SQL joins across schemas are not, with one exception: `reporting` reads SQL views that each module explicitly publishes in its schema with a `v_public_` prefix.
 4. `billing/engine` is pure: it may import only `platform/money`, `platform/dates` and its own types. No DB, no I/O, no `Date.now()`.
 5. Every service function signature is `fn(ctx: ActorContext, input: T, tx?: Tx)`. Callers in another module may pass their transaction so that multi-module writes commit atomically.
-6. Enforcement: `eslint-plugin-boundaries` (element types: `app`, `module-public`, `module-private`, `platform`, `integration`, `composition`, `worker`) runs in CI and editors; a CI script also greps generated SQL migrations for cross-schema `JOIN`s outside views.
+6. Enforcement: `eslint-plugin-boundaries` (element types: `app`, `module-public`, `module-private`, `platform`, `integration`, `composition`, `worker`) runs in CI and editors (today in `eslint.config.mjs`: integrations import only platform, only composition imports integrations, the worker imports modules, composition and platform); a CI script also greps generated SQL migrations for cross-schema `JOIN`s outside views.
 
 ### 4.2 Module catalogue
 
 | Module | Schema / tables owned | Public service API (examples) | Emits | Consumes | Milestone |
 |---|---|---|---|---|---|
-| **identity** | `identity`: Better Auth tables (`user`, `session`, `account`, `verification`, `two_factor`), `role`, `permission`, `role_permission`, `user_permission_override`, `telegram_link` (M5) | `getActor(session)`, `can(ctx, perm)`, `authorize(ctx, perm)`, `createUser`, `setUserRole`, `grantPermission`, `revokePermission`, `deactivateUser`, `linkTelegram` | `identity.user.created.v1`, `identity.permissions.changed.v1` | none | 1 |
+| **identity** | `identity`: Better Auth tables (`user`, `session`, `account`, `verification`; `two_factor` with 2FA later), `role`, `permission`, `role_permission`, `user_permission_override`, `telegram_link` (M5) | `getActor(session)`, `can(ctx, perm)`, `authorize(ctx, perm)`, `createUser`, `setUserRole`, `grantPermission`, `revokePermission`, `deactivateUser`, `linkTelegram` | `identity.user.created.v1`, `identity.permissions.changed.v1` | none | 1 |
 | **register** | `register`: `client`, `client_bank_account`, `client_contact`, `building`, `elevator`, `elevator_qr_tag`, `contract`, `contract_unit`, `fee_version`, `import_batch`, `import_row` | `resolveQrToken(token)`, `issueQrTags`, `rotateQrTag`, `findClients`, `getClient`, `createClient`, `createBuilding`, `setBuildingType`, `createElevator`, `createContract`, `attachElevatorToContract`, `setMonthlyFee`, `getBillableUnits(month)`, `resolveClientByIban/Idno` | `register.client.created.v1`, `register.building.type_changed.v1`, `register.fee.changed.v1`, `register.contract.terminated.v1` | `sales.contract.signed.v1` (M6) | 1 |
 | **servicing** | `servicing`: `idle_period`, `spare_part_charge`, `service_log_entry`, `service_log_file`, `qr_scan` (M4/M5: `fault`) | `recordQrScan` (M1); `getElevatorHistory(elevatorId)`, `addServiceLogEntry`, `recordIdlePeriod`, `confirmIdlePeriod`, `endIdlePeriod`, `recordSparePart`, `approveSparePart`, `getBillingInputs(month, elevatorIds)` | `servicing.idle_period.confirmed.v1`, `servicing.idle_period.changed.v1`, `servicing.spare_part.approved.v1` | `telegram.suggestion.confirmed.v1` (M5) | 1 (`qr_scan`), 2 (rest) |
 | **billing** | `billing`: `vat_rule`, `billing_period`, `statement`, `statement_version`, `statement_line`, `efactura_submission`, `payment`, `payment_allocation`, `doc_sequence` | `generatePeriod`, `approveVersions`, `createCorrection`, `requestEfacturaUpload`, `syncEfacturaStatus`, `recordPayment`, `allocatePayment`, `closePeriod`, `reopenPeriod`, `getReceivables`, `isPeriodLocked` (implements servicing's `PeriodLockPolicy`) | `billing.period.generated.v1`, `billing.statement.approved.v1`, `billing.statement.uploaded.v1`, `billing.statement.signed.v1`, `billing.statement.overdue.v1`, `billing.payment.recorded.v1`, `billing.period.closed.v1` | `servicing.*` (marks drafts stale), `register.fee.changed.v1` (stale), `bank.transaction.matched.v1` (M3) | 2 |
@@ -328,7 +328,7 @@ Adapters live in `src/integrations/*` and are only imported by `src/composition/
 | **telegram-intake** | `telegram`: `chat`, `inbound_update`, `message`, `media`, `transcript`, `suggestion` | `ingestUpdate`, `confirmSuggestion`, `rejectSuggestion`, `reassignMessage` | `telegram.message.received.v1`, `telegram.transcript.ready.v1`, `telegram.suggestion.confirmed.v1` | none | 5 |
 | **documents** | `documents`: `file`, `file_link`, `document_template` | `storeFile`, `getDownloadUrl`, `renderPdf`, `linkFile`, `softDeleteFile` | `documents.file.stored.v1` | `billing.statement.approved.v1` (render) | 1 (files, QR label PDF), 2 (statement PDF) |
 | **audit** | `audit`: `audit_log` | `record(tx, entry)`, `history(entityType, entityId)` | none | none | 1 |
-| **notifications** | `notifications`: `notification`, `notification_preference`, `delivery` | `notify(userIds, template, data)`, `listForUser`, `markRead` | none | most `*.v1` events per subscription table | 1 (auth emails), 2 |
+| **notifications** | `notifications`: `notification`, `notification_preference`, `delivery` | M1: `requestAuthEmail` (in the caller's transaction), `deliver` (worker), `expireStaleDeliveries`, port `Mailer`; M2: `notify(userIds, template, data)`, `listForUser`, `markRead` | emits `notifications.delivery.requested.v1` | its own `delivery.requested`; M2: most `*.v1` events per subscription table | 1 (auth emails), 2 |
 | **reporting** | `reporting`: materialized views refreshed by job; reads `v_public_*` views | `debtorsReport`, `servicingSummary`, `projectPipeline`, `cashForecast` | none | `billing.period.closed.v1` (refresh) | 7 (basic receivables screen in 2) |
 | **platform** (shared kernel, not a domain) | `platform`: `outbox`, `processed_event`, `idempotency_key`, `integration_credential` | `withTx`, `emit(tx, event)`, `money`, `dates`, `problem`, `logger`, `idempotent()` | n/a | n/a | 1 |
 
@@ -366,7 +366,7 @@ lift.md/                                # repository root
       servicing/  { ..., ports.ts }
       billing/    { ..., engine/ (pure), efactura/mapper.ts (domain -> XML DTO), ports.ts }
       bank/ projects/ procurement/ sales/ telegram-intake/ documents/ audit/ notifications/ reporting/
-    platform/     { prefs.ts, db.ts, tx.ts, outbox.ts, actor.ts, action.ts, http.ts, money.ts, dates.ts, problem.ts, idempotency.ts, logger.ts, crypto.ts, env.ts }
+    platform/     { one folder per concern, each with index.ts: action/, actor/, clock/, crypto/, dates/, db/ (pool, tx, platform schema), env/, health/, idempotency/, ids/ (uuid v7), json/ (JsonValue: what may be stored in jsonb), logger/, money/, outbox/, pagination/, prefs/, problem/, jobs/ (pg-boss install, queues, job ids); http/ arrives with the first route handler }
     integrations/ { efactura/, bankfeed/file/, bankfeed/berlin-group/, gotenberg/, s3/, smtp/, telegram/, stt/, llm/, clamav/, msign/, onec/ }
     composition/  { index.ts (wires ports to adapters by env) }
     worker/       { main.ts, queues.ts, subscriptions.ts, schedules.ts, handlers/ }
@@ -543,7 +543,7 @@ sequenceDiagram
   participant P as Phone camera / browser
   participant A as app (Next.js)
   participant DB as Postgres
-  participant S as MinIO
+  participant S as Object storage (S3)
   P->>A: GET /e/{token}
   A->>DB: resolve token -> elevator (live tag?)
   alt no session
@@ -575,7 +575,7 @@ sequenceDiagram
 
 Nothing recorded from a scan goes into a statement without the existing confirmation steps, so a mistaken tap can't change a bill.
 
-**Uploads (M2).** Sent from the browser straight to MinIO with a presigned PUT ([ADR-022](DECISIONS.md#adr-022)), so large videos never pass through the app; accepted types and size limits are in [SECURITY.md](SECURITY.md) section 7. On `complete`, the app checks size and SHA-256 against what was declared and sniffs magic bytes, setting `upload_status`; a file is downloadable once verified, and from M5 also once ClamAV reports it clean ([ADR-023](DECISIONS.md#adr-023)). HEIC is converted to JPEG and videos get a poster image in the worker. Object keys are `servicing/{yyyy}/{mm}/{uuid}`; downloads go through `/api/v1/files/{id}` like every other file. The mobile form keeps unsent files in IndexedDB and retries when signal returns; full offline mode is out of scope *(guess)*.
+**Uploads (M2).** Sent from the browser straight to object storage with a presigned PUT ([ADR-022](DECISIONS.md#adr-022)), so large videos never pass through the app; accepted types and size limits are in [SECURITY.md](SECURITY.md) section 7. On `complete`, the app checks size and SHA-256 against what was declared and sniffs magic bytes, setting `upload_status`; a file is downloadable once verified, and from M5 also once ClamAV reports it clean ([ADR-023](DECISIONS.md#adr-023)). HEIC is converted to JPEG and videos get a poster image in the worker. Object keys are `servicing/{yyyy}/{mm}/{uuid}`; downloads go through `/api/v1/files/{id}` like every other file. The mobile form keeps unsent files in IndexedDB and retries when signal returns; full offline mode is out of scope *(guess)*.
 
 **Issuing stickers.** `issueQrTags` creates tags for every elevator covered by an active servicing contract that has no live tag (about 600 at go-live), and a tag is issued automatically when an elevator is created. The printed URL can never change, so the production domain (OQ-21) must be fixed before the first print. `/api/v1/qr-labels.pdf` renders A4 label sheets (24 per page) through Gotenberg, called directly by the app because it is a synchronous download, with the `qrcode` npm package (error correction level M), and sets `printed_at`. `rotateQrTag` revokes the live tag with a reason and issues a new one.
 
@@ -702,7 +702,7 @@ Database size after 5 years excluding media: well under 10 GB.
 | app | single container, Node handles this load trivially | add a second app instance behind Caddy only if CPU > 70% sustained (then move rate limiter to Postgres) |
 | worker | separate container from day one (same image, `node dist/worker.js`); per-queue concurrency limits | split STT/media queues into a second worker container at M5 if they starve billing jobs |
 | Postgres | one instance, tuned (`shared_buffers` 25% RAM, `work_mem` 16 MB) | read replica not foreseen; reporting via materialized views |
-| Object storage | MinIO on a dedicated attached volume | when media > 70% of volume or > 500 GB, move buckets to a managed S3-compatible service such as R2 (config change only) and add lifecycle rules (videos to cold tier after 12 months) |
+| Object storage | S3-compatible storage (self-hosted on a dedicated volume or managed, chosen in Phase 5) | when media > 70% of volume or > 500 GB, move buckets to a managed S3-compatible service such as R2 (config change only) and add lifecycle rules (videos to cold tier after 12 months) |
 | Telegram | cloud Bot API (20 MB file limit) | add local `telegram-bot-api` server when videos > 20 MB are routinely sent (likely at M5 start) |
 | PDF | Gotenberg container, 1 GB RAM limit | none expected |
 | Splitting services | none planned | only an external integration with very different availability needs (for example a public client portal, out of scope) would justify a split |

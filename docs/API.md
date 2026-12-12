@@ -112,7 +112,7 @@ Pagination: keyset cursors. `limit` default 50, max 200. Response shape:
 type Page<T> = { items: T[]; nextCursor: string | null };  // cursor = base64url(JSON of last sort key + id)
 ```
 
-Idempotency: for `POST` with `Idempotency-Key`, the handler inserts `(actor_id, key)` with `in_progress`; a concurrent duplicate gets `409 idempotency_in_progress`; a completed duplicate with the same `request_hash` replays the stored response; a different body with the same key gets `422 idempotency_key_reused`. Keys expire after 48 hours. Server actions use the same helper with a key generated on form mount.
+Idempotency: for `POST` with `Idempotency-Key`, the handler inserts `(actor_id, key)` with `in_progress`; a concurrent duplicate gets `409 idempotency_in_progress`; a completed duplicate with the same `request_hash` replays the stored response; a different body with the same key gets `422 idempotency_key_reused`. A key shorter than 8 or longer than 128 characters gets `422 idempotency_key_invalid`. The key is claimed in its own short transaction; the work and the stored response commit together, and a failed run releases the key so the client can retry. A claim left `in_progress` by a crashed process is taken over after 10 minutes. Keys expire after 48 hours. Server actions use the same helper (`idempotent()` in `src/platform/idempotency`) with a key generated on form mount.
 
 ## 3. Error format (RFC 9457)
 
@@ -131,7 +131,7 @@ Idempotency: for `POST` with `Idempotency-Key`, the handler inserts `(actor_id, 
 }
 ```
 
-Problem `code` values are stable and translated client-side through next-intl (`problems.period_locked`). Standard codes: `validation` (422), `unauthenticated` (401), `forbidden` (403), `not_found` (404), `conflict` / `period_locked` / `overlapping_idle_period` / `invalid_transition` (409), `idempotency_in_progress` (409), `idempotency_key_reused` (422), `rate_limited` (429, `Retry-After`), `integration_unavailable` (503), `internal` (500, no details).
+Problem `code` values are stable and translated client-side through next-intl (`problems.period_locked`). Standard codes: `validation` (422), `unauthenticated` (401), `forbidden` (403), `not_found` (404), `conflict` / `period_locked` / `overlapping_idle_period` / `invalid_transition` (409), `idempotency_in_progress` (409), `idempotency_key_reused` (422), `idempotency_key_invalid` (422), `rate_limited` (429, `Retry-After`), `integration_unavailable` (503), `internal` (500, no details).
 
 ## 4. Webhooks
 

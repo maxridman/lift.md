@@ -8,6 +8,55 @@
       "when": 1797010000000,
       "tag": "0000_platform_extensions",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797027819000,
+      "tag": "0001_module_schemas",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797027823350,
+      "tag": "0002_platform_roles_grants",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797028698690,
+      "tag": "0003_platform_kernel_audit",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797028714123,
+      "tag": "0004_audit_append_only",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797029372180,
+      "tag": "0005_identity_core",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797029382033,
+      "tag": "0006_identity_cross_schema",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797030138513,
+      "tag": "0007_notifications_delivery",
+      "breakpoints": true
     }
   ]
 }

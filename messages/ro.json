@@ -155,5 +155,17 @@
     "dateOrder": "Data de sfârșit trebuie să fie după data de început",
     "idno": "IDNO are 13 cifre",
     "iban": "IBAN nevalid (MD + 22 caractere)"
+  },
+  "emails": {
+    "signature": "lift.md Operations",
+    "ignore": "Dacă nu așteptați acest e-mail, ignorați-l: nimic nu se schimbă până nu este folosit linkul.",
+    "setPassword": {
+      "subject": "Contul dvs. lift.md Operations",
+      "body": "A fost creat un cont pentru dvs. în lift.md Operations. Deschideți acest link pentru a vă seta parola:\n\n{link}\n\nLinkul funcționează o singură dată și expiră în {hours, plural, one {# oră} few {# ore} other {# de ore}}."
+    },
+    "resetPassword": {
+      "subject": "Resetarea parolei lift.md Operations",
+      "body": "Cineva a cerut resetarea parolei contului dvs. lift.md Operations. Deschideți acest link pentru a alege o parolă nouă:\n\n{link}\n\nLinkul funcționează o singură dată și expiră în {hours, plural, one {# oră} few {# ore} other {# de ore}}."
+    }
   }
 }

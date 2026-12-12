@@ -1,8 +1,10 @@
+import { Forbidden } from "../problem/problem";
+
 /**
- * Actor and permission check (docs/SECURITY.md section 2). M0 ships a stub
- * with the real signature; M1 builds ActorContext from the session and loads
- * effective permissions from the database. Hiding UI is never security: every
- * server action and query authorizes on its own.
+ * Actor and permission check (docs/SECURITY.md section 2). Phase 3 builds
+ * ActorContext from the session and loads effective permissions from the
+ * database. Hiding UI is never security: every exported service and query
+ * calls `authorize` before anything else.
  */
 export const ROLE_CODES = [
   "admin",
@@ -56,13 +58,41 @@ export const PERMISSION_CODES = [
 ] as const;
 export type PermissionCode = (typeof PERMISSION_CODES)[number];
 
-export type ActorContext = {
+export type UserActor = {
   kind: "user";
   userId: string;
   role: RoleCode;
   permissions: ReadonlySet<PermissionCode>;
+  requestId: string;
+  locale?: "ro" | "ru" | "en";
+  ip?: string;
+  userAgent?: string;
 };
+
+/** A worker job. It holds only the permissions its job needs, never all of them. */
+export type SystemActor = {
+  kind: "system";
+  name: `worker:${string}`;
+  permissions: ReadonlySet<PermissionCode>;
+  requestId: string;
+  onBehalfOf?: string;
+};
+
+export type ActorContext = UserActor | SystemActor;
+
+export function systemActor(
+  name: `worker:${string}`,
+  permissions: readonly PermissionCode[],
+  options: { requestId: string; onBehalfOf?: string },
+): SystemActor {
+  return { kind: "system", name, permissions: new Set(permissions), ...options };
+}
 
 export function can(actor: ActorContext | null | undefined, permission: PermissionCode): boolean {
   return actor?.permissions.has(permission) ?? false;
+}
+
+/** Throws Forbidden (403) unless the actor holds the permission. */
+export function authorize(actor: ActorContext, permission: PermissionCode): void {
+  if (!actor.permissions.has(permission)) throw new Forbidden(permission);
 }

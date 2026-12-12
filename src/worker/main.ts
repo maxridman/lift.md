@@ -1,0 +1,85 @@
+/**
+ * Worker process (docs/ARCHITECTURE.md section 3.5): the outbox relay loop
+ * and the pg-boss consumers. Same image as the app, started as
+ * `node dist/worker.js` (`pnpm worker:dev` locally). Connects as lift_app;
+ * the migrate container has installed pg-boss and the queues.
+ */
+import { drizzle } from "drizzle-orm/node-postgres";
+import { Pool } from "pg";
+
+import { mailerFromEnv, secretBoxFromEnv } from "@/composition";
+import { expireStaleDeliveries } from "@/modules/notifications";
+import { poolConfig } from "@/platform/db";
+import { parseServerEnv } from "@/platform/env";
+import { createJobs } from "@/platform/jobs";
+import { createLogger } from "@/platform/logger";
+import { relayOutbox } from "@/platform/outbox";
+
+import { deliverHandler } from "./handlers/notifications";
+import { QUEUES } from "./queues";
+import { subscribersOf } from "./subscriptions";
+
+const RELAY_INTERVAL_MS = 1_000;
+const SWEEP_INTERVAL_MS = 10 * 60_000;
+
+async function main(): Promise<void> {
+  const env = parseServerEnv(process.env);
+  const log = createLogger({ level: env.LOG_LEVEL }).child({ process: "worker" });
+  const pool = new Pool(poolConfig(env.DATABASE_URL));
+  const db = drizzle(pool);
+  const boss = createJobs(env.DATABASE_URL, { supervise: true, schedule: true });
+  boss.on("error", (error) => log.error({ err: error }, "pg-boss error"));
+  await boss.start();
+
+  const mailer = mailerFromEnv(env);
+  const box = secretBoxFromEnv(env);
+  const retryLimit = QUEUES.find((q) => q.name === "notifications.deliver")!.retryLimit;
+  const handle = deliverHandler(db, { mailer, box }, retryLimit);
+  await boss.work("notifications.deliver", async ([job]) => {
+    if (!job) return;
+    const outcome = await handle(job);
+    log.info({ jobId: job.id, outcome }, "delivery handled");
+  });
+
+  let stopping = false;
+  const relayLoop = (async () => {
+    while (!stopping) {
+      try {
+        const { published, failed } = await relayOutbox(db, boss, subscribersOf, { logger: log });
+        if (published || failed) log.info({ published, failed }, "outbox relayed");
+        if (published === 0) await sleep(RELAY_INTERVAL_MS);
+      } catch (error) {
+        log.error({ err: error }, "outbox relay failed");
+        await sleep(RELAY_INTERVAL_MS * 5);
+      }
+    }
+  })();
+
+  const sweep = setInterval(() => {
+    expireStaleDeliveries(db)
+      .then((expired) => expired && log.warn({ expired }, "stale deliveries expired"))
+      .catch((error: unknown) => log.error({ err: error }, "delivery sweep failed"));
+  }, SWEEP_INTERVAL_MS);
+
+  const shutdown = async (signal: string) => {
+    if (stopping) return;
+    stopping = true;
+    clearInterval(sweep);
+    log.info({ signal }, "worker stopping");
+    await relayLoop;
+    await boss.stop({ graceful: true, timeout: 20_000 });
+    mailer.close();
+    await pool.end();
+    process.exit(0);
+  };
+  process.on("SIGTERM", () => void shutdown("SIGTERM"));
+  process.on("SIGINT", () => void shutdown("SIGINT"));
+  log.info({ queues: QUEUES.map((q) => q.name) }, "worker started");
+}
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+main().catch((error: unknown) => {
+  console.error("worker failed to start:", error instanceof Error ? error.message : error);
+  process.exit(1);
+});
