@@ -11,7 +11,7 @@
 | Docs and project structure | in review | — | This documentation set, updated for Max's final development instructions; awaiting approval |
 | M0 Foundation and UI (Phases 1 to 3) | done | [m0-foundation-ui.plan.md](../.claude/plans/m0-foundation-ui.plan.md), approved by Max 2026-12-11 | Built on branch `claude/project-thread-uvz78f`; brand colours changed to yellow and black, then to the stronger brand-book look (v2: black chrome, solid yellow, Space Grotesk headings) (ADR-035, PR #1 merged); Max approved the nine screens in writing on 2026-12-11 |
 | M1 Access, register, QR | in review | [m1-access-register-qr.plan.md](../.claude/plans/m1-access-register-qr.plan.md), confirmed by Max 2026-12-11 | All 12 phases built on `claude/project-thread-uvz78f` (PRs #2 to #4, #6, #7 merged; phase 12 on `claude/m1-hardening`). Gates pass (build, types, lint, unit, integration, e2e desktop and phone, security review). Waiting on Max: merging into `main`; the real register Excel (after M8) for the OQ-07 row-count check |
-| M2 Billing + field records | not started | — | |
+| M2 Billing + field records | planning | [m2-billing.plan.md](../.claude/plans/m2-billing.plan.md), draft for Max | 12 phases, 3 demo checkpoints; waits for Max's confirmation |
 | M3 Bank matching | not started | — | File import first |
 | M4 Projects + procurement | not started | — | After M2, M3 (roadmap order confirmed by Max 2026-12-12, ADR-037) |
 | M5 Telegram intake | not started | — | |
@@ -160,7 +160,7 @@ Status values: `not started`, `planning`, `in progress`, `in review`, `done`, `b
 
 ## Next tasks
 
-1. Max: sign off M1 and allow the merge of `claude/project-thread-uvz78f` into `main`; pick the sticker size; send the real service phone. Then the M2 plan (billing and field records) for Max's quick look. Max's real register Excel comes after M8 and goes through the phase 10 import (Max, 2026-12-12).
+1. Max: sign off M1 and allow the merge of `claude/project-thread-uvz78f` into `main`; pick the sticker size; send the real service phone. The M2 plan (billing and field records) is drafted and waits for Max's quick look ([m2-billing.plan.md](../.claude/plans/m2-billing.plan.md)). Max's real register Excel comes after M8 and goes through the phase 10 import (Max, 2026-12-12).
 2. The final logo replaces the text logo when Max sends it (ADR-031).
 4. Ask the accountant to check the statement of works mockup's fields (OQ-22) and the VAT basis (OQ-03; the exemption wording is settled, ADR-037).
 5. Ask FinComBank for sample statement exports in every format they offer (M3).
