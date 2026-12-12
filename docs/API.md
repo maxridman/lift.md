@@ -31,7 +31,7 @@ MVP actions (permission in brackets):
 
 | Module | Action | Permission |
 |---|---|---|
-| identity | `createUser`, `setUserRole`, `grantPermission`, `revokePermission`, `deactivateUser`, `resetUserTwoFactor` | `identity.user.manage` |
+| identity | `createUserAction`, `updateUserAction`, `setUserRoleAction`, `setPermissionOverrideAction` (grant or revoke, reason, optional last day), `removePermissionOverrideAction`, `deactivateUserAction`, `reactivateUserAction`, `resendSetPasswordLinkAction` (built M1 phase 6, `modules/identity/actions.ts`; problem codes `email_taken`, `phone_taken`, `last_admin`, `self_change`, `user_deactivated`, `password_already_set`, field `expiry_in_past`); `resetUserTwoFactor` returns with 2FA | `identity.user.manage` |
 | identity | `setPreference`, `saveView`, `deleteView`, `setLocale` (own rows only; M1) | `identity.self.manage` |
 | register | `createClient`, `updateClient`, `archiveClient` | `register.client.write` |
 | register | `createBuilding`, `updateBuilding`, `setBuildingType` | `register.building.write`, `register.building.set_type` |

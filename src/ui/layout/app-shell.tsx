@@ -26,6 +26,8 @@ export interface AppShellProps {
   initialPrefs: ShellPrefs;
   notifications?: { items: readonly NotificationItem[]; unreadCount: number };
   onSearch?: (query: string) => Promise<SearchResult[]>;
+  /** Signs the user out; the user menu shows the item only when this is set. */
+  onSignOut?: () => void;
   /** Extra top-bar content (e.g. the dev role switcher in /ui-preview). */
   topBarSlot?: ReactNode;
   children: ReactNode;
@@ -43,7 +45,15 @@ export function AppShell(props: AppShellProps) {
   );
 }
 
-function ShellFrame({ nav, user, notifications, onSearch, topBarSlot, children }: AppShellProps) {
+function ShellFrame({
+  nav,
+  user,
+  notifications,
+  onSearch,
+  onSignOut,
+  topBarSlot,
+  children,
+}: AppShellProps) {
   const t = useTranslations("shell");
   const { prefs, setSidebarCollapsed, permissions } = useShell();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -85,7 +95,7 @@ function ShellFrame({ nav, user, notifications, onSearch, topBarSlot, children }
           {notifications ? (
             <NotificationBell items={notifications.items} unreadCount={notifications.unreadCount} />
           ) : null}
-          <UserMenu user={user} />
+          <UserMenu user={user} onSignOut={onSignOut} />
         </header>
         <main
           id="main"

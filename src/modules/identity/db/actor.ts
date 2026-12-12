@@ -6,6 +6,8 @@ import { rolePermission, session, user, userPermissionOverride } from "./schema"
 
 export interface ActiveUserRow {
   id: string;
+  name: string;
+  email: string;
   roleCode: string;
   locale: string;
   sessionId: string;
@@ -22,6 +24,8 @@ export async function selectActiveSessionUser(
   const [row] = await db
     .select({
       id: user.id,
+      name: user.name,
+      email: user.email,
       roleCode: user.roleCode,
       locale: user.locale,
       sessionId: session.id,

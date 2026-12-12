@@ -45,6 +45,8 @@ src/app/
 src/proxy.ts                      # locale, nonce CSP, auth redirect, request id, rate limit, dev-route guard
 ```
 
+Since M1 phase 6 the `(app)` layout renders `AppShell` with the real navigation (`(app)/_components/app-frame.tsx`; sign-out from the user menu) and `/admin/users`, `/admin/users/[id]` exist. Module screens live in the module (`modules/identity/ui/`), pages stay thin; server actions return `ActionResult`, and `useProblem` puts field errors on the form or shows a toast with `problems.<code>`. Role and permission names come from next-intl (`roles.<code>`, `permissions.<code with _ for .>`, `permissionGroups.<module>`).
+
 Since M1 phase 5 `proxy.ts` sends a page without a session cookie to `/{locale}/login?next=<path>` (public pages: login, forgot-password, reset-password and the dev-only `ui-preview`). After login the form goes to `next` only if `safeNextPath` accepts it. Auth forms post JSON to `/api/auth/*` from client components and map the answer to ok, invalid, rate-limited or failed.
 
 Locale is the first path segment; the proxy redirects `/` to the user's saved locale, else `ro`. Pages are thin: they read params, call a module query with the actor, and render components.

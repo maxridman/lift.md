@@ -8,3 +8,20 @@ export { currentActor, getAuth } from "./auth/server";
 export { issueSetPasswordLink, SET_PASSWORD_LINK_HOURS } from "./auth/set-password";
 export { checkSession, sessionPolicy } from "./engine/session-policy";
 export { createFirstAdmin } from "./service/first-admin";
+export {
+  createUser,
+  deactivateUser,
+  getUser,
+  listUsers,
+  reactivateUser,
+  removePermissionOverride,
+  resendSetPasswordLink,
+  setPermissionOverride,
+  setUserRole,
+  updateUser,
+  type UserDetail,
+  type UserListItem,
+} from "./service/users";
+export * from "./schemas";
+export { runAction } from "./auth/run-action";
+export { linkDeps } from "./auth/server";

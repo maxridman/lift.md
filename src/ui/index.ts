@@ -53,6 +53,12 @@ export { type ShellUser } from "./layout/user-menu";
 // Data display
 export { DataTable, type BulkAction, type DataTableColumn } from "./data/data-table/data-table";
 export * from "./data/data-table/state/table-state";
+export {
+  countQuery,
+  inList,
+  runQuery,
+  type QuerySpec,
+} from "./data/data-table/state/in-memory-query";
 export { useTableUrlState } from "./data/data-table/use-table-url-state";
 export { DateText } from "./data/date-text";
 export { DescriptionList, type DescriptionItem } from "./data/description-list";
@@ -74,10 +80,17 @@ export { Form, FormField, useFieldError } from "./forms/form";
 export { MoneyInput } from "./forms/money-input";
 export { SearchableSelect, type SearchableOption } from "./forms/searchable-select";
 export { UnsavedChangesGuard } from "./forms/unsaved-changes-guard";
-export { zodErrorMap } from "./forms/zod-messages";
+export { encodeMessage, zodErrorMap } from "./forms/zod-messages";
 
 // Patterns
 export { PermissionGate } from "./patterns/permission-gate";
+export {
+  PermissionMatrix,
+  type PermissionMatrixAction,
+  type PermissionMatrixGroup,
+  type PermissionMatrixLabels,
+  type PermissionMatrixRow,
+} from "./patterns/permission-matrix";
 
 // Charts
 export { BarChart, ChartLegend, DonutChart, LineChart, Sparkline } from "./charts/chart";

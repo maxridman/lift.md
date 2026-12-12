@@ -1,0 +1,98 @@
+import { expect, test } from "@playwright/test";
+
+import { freshFirstAdmin, linkFor, setPasswordFromLink, signIn, signOut } from "./support/auth-db";
+
+/**
+ * Plan row 6 exit check: an admin creates an accountant, who completes
+ * onboarding; the admin grants a single permission with a reason. Needs the
+ * auth environment (E2E_AUTH=1; CI job "Auth e2e").
+ */
+test.skip(!process.env.E2E_AUTH, "needs a migrated database and the auth environment");
+test.describe.configure({ mode: "serial" });
+
+const stamp = Date.now();
+const adminEmail = `admin-users-${stamp}@lift.local`;
+const accountantEmail = `ana-${stamp}@lift.local`;
+
+test("an admin creates an accountant, who sets a password and signs in", async ({ page }) => {
+  await setPasswordFromLink(page, await freshFirstAdmin(adminEmail, `Admin ${stamp}`));
+  await signIn(page, adminEmail);
+
+  await page.getByRole("link", { name: "Users" }).first().click();
+  await expect(page).toHaveURL(/\/en\/admin\/users$/);
+  await expect(page.getByRole("heading", { name: "Users", level: 1 })).toBeVisible();
+
+  await page.getByRole("button", { name: "New user" }).click();
+  const drawer = page.getByRole("dialog", { name: "New user" });
+  await drawer.getByLabel("Name").fill(`Ana ${stamp}`);
+  await drawer.getByLabel("Work email").fill(accountantEmail);
+  await drawer.getByLabel("Phone").fill("069 12");
+  await drawer.getByRole("button", { name: "Create and send link" }).click();
+  await expect(drawer.getByText("Use the international format")).toBeVisible();
+  await drawer.getByLabel("Phone").fill(`+373 69 ${String(stamp).slice(-6)}`);
+  await drawer.getByRole("combobox", { name: "Role" }).click();
+  await page.getByRole("option", { name: "Accounting" }).click();
+  await drawer.getByRole("button", { name: "Create and send link" }).click();
+  await expect(page.getByText("User created.")).toBeVisible();
+  await expect(drawer).toBeHidden();
+
+  // A second user with the same email is refused on the field.
+  await page.getByRole("button", { name: "New user" }).click();
+  await drawer.getByLabel("Name").fill("Ana Again");
+  await drawer.getByLabel("Work email").fill(accountantEmail.toUpperCase());
+  await drawer.getByRole("button", { name: "Create and send link" }).click();
+  await expect(drawer.getByText("A user with this email already exists.")).toBeVisible();
+  await drawer.getByRole("button", { name: "Cancel" }).click();
+  page.once("dialog", (d) => void d.accept());
+
+  await page
+    .getByRole("link", { name: `Ana ${stamp}` })
+    .first()
+    .click();
+  await expect(page.getByRole("heading", { name: `Ana ${stamp}`, level: 1 })).toBeVisible();
+  await expect(page.locator('[data-status="invited"]').first()).toBeVisible();
+  const approve = page.locator('tr[data-permission="billing.statement.approve"]');
+  await expect(approve).toHaveAttribute("data-effective", "true");
+
+  // Grant one permission with a reason; the matrix shows it.
+  await page.getByRole("button", { name: "Grant: View background jobs" }).click();
+  const grant = page.getByRole("dialog", { name: /Grant “View background jobs”/ });
+  await grant.getByRole("button", { name: "Grant" }).click();
+  await expect(grant.getByText("Write a reason of at least 5 characters.")).toBeVisible();
+  await grant.getByLabel("Reason").fill("Watches the month-end import");
+  await grant.getByRole("button", { name: "Grant" }).click();
+  await expect(page.getByText("Permission updated")).toBeVisible();
+  const jobs = page.locator('tr[data-permission="admin.jobs.read"]');
+  await expect(jobs).toHaveAttribute("data-effective", "true");
+  await expect(jobs.getByText("Watches the month-end import")).toBeVisible();
+
+  await signOut(page, /user menu/, "Sign out");
+  await expect(page).toHaveURL(/\/en\/login/);
+
+  // The accountant follows the emailed link, signs in and has no user admin.
+  await setPasswordFromLink(page, await linkFor(accountantEmail));
+  await signIn(page, accountantEmail);
+  await expect(page.getByTestId("signed-in-role")).toHaveAttribute("data-role", "accounting");
+  await expect(page.getByRole("link", { name: "Users" })).toHaveCount(0);
+  const response = await page.goto("/en/admin/users");
+  expect(response?.status()).toBe(404);
+});
+
+test("an admin can't change their own role", async ({ page }) => {
+  await signIn(page, adminEmail);
+  await page.goto("/en/admin/users");
+  await page
+    .getByRole("link", { name: `Admin ${stamp}` })
+    .first()
+    .click();
+  await page.getByRole("combobox", { name: "Change role" }).click();
+  await page.getByRole("option", { name: "Sales" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Change role" }).click();
+  await expect(
+    page
+      .getByRole("region", { name: "Notifications" })
+      .getByText("You can't change your own role or grant yourself a permission.", {
+        exact: false,
+      }),
+  ).toBeVisible();
+});

@@ -67,6 +67,8 @@ export async function actorForSession(
     permissions,
     requestId: lookup.requestId,
     locale: LOCALES.has(found.locale) ? (found.locale as UserActor["locale"]) : "ro",
+    name: found.name,
+    email: found.email,
     ...(lookup.ip ? { ip: lookup.ip } : {}),
     ...(lookup.userAgent ? { userAgent: lookup.userAgent } : {}),
   };

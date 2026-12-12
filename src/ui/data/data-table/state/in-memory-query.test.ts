@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { TableState } from "@/ui";
-import { countQuery, inList, runQuery, type QuerySpec } from "./data-source";
+import { countQuery, inList, runQuery, type QuerySpec } from "./in-memory-query";
+import type { TableState } from "./table-state";
 
 type R = { id: string; name: string; n: number; city: string };
 const rows: R[] = [
@@ -23,7 +23,7 @@ const base: TableState = {
   pageSize: 2,
 };
 
-describe("preview data source", () => {
+describe("in-memory table query", () => {
   it("pages through all rows with keyset cursors in sort order", () => {
     const p1 = runQuery(rows, base, spec);
     expect(p1.items.map((r) => r.id)).toEqual(["1", "3"]);

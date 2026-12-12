@@ -1,5 +1,9 @@
-# Multi-stage build for the Next.js app (standalone output). The worker and
-# migrate images reuse this build from M1 (docs/DEPLOYMENT.md section 3).
+# Multi-stage build for the Next.js app (standalone output). Targets:
+#   runtime  the web app (default)
+#   tools    migrate, worker and admin:create: the source with all its
+#            dependencies (dev ones too), run through tsx. For the local demo
+#            only; production gets built worker and migrate bundles in Phase 5
+#            (docs/DEPLOYMENT.md section 3)
 FROM node:24-bookworm-slim AS deps
 WORKDIR /app
 RUN corepack enable && corepack prepare pnpm@12.29.0 --activate
@@ -12,6 +16,12 @@ ENV NEXT_TELEMETRY_DISABLED=1
 # Production images never contain the dev-only preview (ADR-030).
 ENV ENABLE_UI_PREVIEW=0
 RUN pnpm build && pnpm assert-no-preview
+
+FROM build AS tools
+# tsx straight from node_modules: no package-manager download at run time.
+ENV NODE_ENV=production PATH=/app/node_modules/.bin:$PATH
+USER node
+CMD ["tsx", "scripts/migrate.ts"]
 
 FROM node:24-bookworm-slim AS runtime
 WORKDIR /app

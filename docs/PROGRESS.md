@@ -2,7 +2,7 @@
 
 *Owner of: current status, completed milestones, pending tasks, blockers, known issues and the delete-zone. Update it in the same change that moves a milestone, closes a blocker or removes something. Milestone definitions are in [ROADMAP.md](ROADMAP.md); decisions in [DECISIONS.md](DECISIONS.md). This file is the single owner of milestone status (the PRD's status column points here).*
 
-**Last updated:** 2026-12-12 · **Phase:** M1 in progress, phase 5 (sign-in) done, phase 6 (users and permissions admin) next
+**Last updated:** 2026-12-12 · **Phase:** M1 in progress, phase 6 (users and permissions admin) done, first demo checkpoint on Max's PC; phase 7 (preferences in the database) next
 
 ## Milestone status
 
@@ -10,7 +10,7 @@
 |---|---|---|---|
 | Docs and project structure | in review | — | This documentation set, updated for Max's final development instructions; awaiting approval |
 | M0 Foundation and UI (Phases 1 to 3) | done | [m0-foundation-ui.plan.md](../.claude/plans/m0-foundation-ui.plan.md), approved by Max 2026-12-11 | Built on branch `claude/project-thread-uvz78f`; brand colours changed to yellow and black, then to the stronger brand-book look (v2: black chrome, solid yellow, Space Grotesk headings) (ADR-035, PR #1 merged); Max approved the nine screens in writing on 2026-12-11 |
-| M1 Access, register, QR | in progress | [m1-access-register-qr.plan.md](../.claude/plans/m1-access-register-qr.plan.md), confirmed by Max 2026-12-11 | Branch `claude/m1-access-register-qr`. Phases 1 to 5 done (database foundation, platform kernel and audit, identity core, worker and auth emails, sign-in); phase 6 next. Phases 1 to 4 are in PR #2; phase 5 is on `claude/m1-auth-flows` |
+| M1 Access, register, QR | in progress | [m1-access-register-qr.plan.md](../.claude/plans/m1-access-register-qr.plan.md), confirmed by Max 2026-12-11 | Branch `claude/m1-access-register-qr`. Phases 1 to 6 done (database foundation, platform kernel and audit, identity core, worker and auth emails, sign-in, users and permissions admin); phase 7 next. Phases 1 to 4 are in PR #2; phases 5 and 6 are in PR #3 (`claude/m1-auth-flows`) |
 | M2 Billing + field records | not started | — | |
 | M3 Bank matching | not started | — | File import first |
 | M4 Projects + procurement | not started | — | After M2, M3 (roadmap order confirmed by Max 2026-12-12, ADR-037) |
@@ -23,6 +23,13 @@
 Status values: `not started`, `planning`, `in progress`, `in review`, `done`, `blocked`.
 
 ## Completed
+
+- 2026-12-12: **M1 phase 6, users and permissions admin.**
+  - `/admin/users` (list with search and filters) and `/admin/users/[id]` (profile, role, permission matrix, deactivate, reactivate, re-send the password link) in the real `AppShell` with navigation by permission and sign-out in the user menu. New UI pattern `PermissionMatrix`; the in-memory table query moved from the preview into `src/ui` for short lists.
+  - Services in `identity/service/users.ts`, each behind `identity.user.manage`, audited and with outbox events; server actions in `identity/actions.ts` through `runAction`. Rules in SECURITY.md section 2: reason on every grant or revoke, optional last day (not in the past), no self role change or self-grant, at least one active manager with a password, deactivation ends sessions.
+  - Local demo of the real app: `docker compose -f docker/compose.yml --profile demo up --build -d`, then `admin-create` ([LOCAL-DEMO.md](LOCAL-DEMO.md)); tested here end to end (migrate, worker email to Mailpit, sign-in, users).
+  - Security review: no critical or high findings. Fixed: invited users no longer count as managers, self role change and self-grant refused, phone numbers kept out of the audit log; demo warning and Dockerfile note added.
+  - Verified: typecheck, format and i18n clean; lint 0 errors; `pnpm test` 383 passed; integration with coverage floors 77 passed; production build plus auth e2e 6 passed (includes the admin-creates-an-accountant journey); preview build plus e2e 24 passed.
 
 - 2026-12-12: **M1 phase 5, sign-in.**
   - Better Auth 1.7.30 against the identity tables (`identity/auth/config.ts`): email or phone number plus password, no sign-up, no social login, no SMS; user creation refused from Better Auth; set-password and reset links to our own page, tokens stored hashed; sessions with our role lifetimes, 12-hour idle limit and sliding expiry ([ADR-040](DECISIONS.md#adr-040)).
@@ -101,7 +108,7 @@ Status values: `not started`, `planning`, `in progress`, `in review`, `done`, `b
 
 ## Next tasks
 
-1. M1 phase 6: users and permissions admin (create user, role, grants, deactivate), then the first demo checkpoint on Max's PC.
+1. Max tries the first demo (LOCAL-DEMO.md, "From M1: the real app"); M1 phase 7: preferences in the database.
 2. The final logo replaces the text logo when Max sends it (ADR-031).
 3. Max shares the Excel client and elevator list before M1 phase 10.
 4. Ask the accountant to check the statement of works mockup's fields (OQ-22) and the VAT basis (OQ-03; the exemption wording is settled, ADR-037).

@@ -1,0 +1,189 @@
+"use client";
+
+import { MailPlus, Pencil, UserCheck, UserX } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+
+import { ROLE_CODES, type PermissionCode, type RoleCode } from "@/platform/actor";
+import {
+  Button,
+  Card,
+  ConfirmDialog,
+  DateText,
+  DescriptionList,
+  PageHeader,
+  Select,
+  StatusBadge,
+  useToast,
+} from "@/ui";
+
+import {
+  deactivateUserAction,
+  reactivateUserAction,
+  resendSetPasswordLinkAction,
+  setUserRoleAction,
+} from "../actions";
+import { EditUserDrawer } from "./edit-user-drawer";
+import { PermissionMatrix } from "./permission-matrix";
+import { useProblem } from "./use-problem";
+
+/** Serializable user detail (dates as ISO strings) handed from the server page. */
+export interface UserDetailView {
+  id: string;
+  name: string;
+  email: string;
+  phoneNumber: string | null;
+  role: RoleCode;
+  locale: "ro" | "ru" | "en";
+  status: "active" | "invited" | "deactivated";
+  createdAt: string;
+  roleDefaults: PermissionCode[];
+  effective: PermissionCode[];
+  overrides: {
+    permission: PermissionCode;
+    effect: "grant" | "revoke";
+    reason: string;
+    lastDay: string | null;
+    active: boolean;
+    createdByName: string | null;
+  }[];
+}
+
+export function UserDetailScreen({ user, isSelf }: { user: UserDetailView; isSelf: boolean }) {
+  const t = useTranslations("users");
+  const tr = useTranslations("roles");
+  const tn = useTranslations("nav");
+  const toast = useToast();
+  const report = useProblem();
+  const router = useRouter();
+  const [editing, setEditing] = useState(false);
+  const [pendingRole, setPendingRole] = useState<RoleCode | null>(null);
+  const [confirm, setConfirm] = useState<"deactivate" | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function run(
+    action: () => Promise<{ ok: true } | { ok: false; problem: Parameters<typeof report>[0] }>,
+    success: string,
+  ) {
+    setBusy(true);
+    try {
+      const result = await action();
+      if (!result.ok) {
+        report(result.problem);
+        throw new Error(result.problem.code);
+      }
+      toast.add({ tone: "success", title: success });
+      router.refresh();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <PageHeader
+        title={user.name}
+        status={<StatusBadge domain="user" status={user.status} />}
+        breadcrumbs={[
+          { label: tn("groupAdmin") },
+          { label: t("title"), href: "/admin/users" },
+          { label: user.name },
+        ]}
+        actions={
+          <>
+            {user.status === "invited" ? (
+              <Button
+                variant="secondary"
+                iconLeft={<MailPlus />}
+                loading={busy}
+                onClick={() =>
+                  run(() => resendSetPasswordLinkAction({ userId: user.id }), t("resent")).catch(
+                    () => undefined,
+                  )
+                }
+              >
+                {t("resend")}
+              </Button>
+            ) : null}
+            {user.status === "deactivated" ? (
+              <Button
+                variant="secondary"
+                iconLeft={<UserCheck />}
+                loading={busy}
+                onClick={() =>
+                  run(() => reactivateUserAction({ userId: user.id }), t("reactivated")).catch(
+                    () => undefined,
+                  )
+                }
+              >
+                {t("reactivate")}
+              </Button>
+            ) : (
+              <Button
+                variant="secondary"
+                iconLeft={<UserX />}
+                onClick={() => setConfirm("deactivate")}
+              >
+                {t("deactivate")}
+              </Button>
+            )}
+            <Button variant="secondary" iconLeft={<Pencil />} onClick={() => setEditing(true)}>
+              {t("edit")}
+            </Button>
+          </>
+        }
+      />
+      <Card title={t("profile")}>
+        <DescriptionList
+          items={[
+            { label: t("email"), value: user.email },
+            {
+              label: t("phone"),
+              value: user.phoneNumber ? <span className="numeric">{user.phoneNumber}</span> : "—",
+            },
+            { label: t("language"), value: t(`languages.${user.locale}`) },
+            { label: t("created_at"), value: <DateText value={user.createdAt} /> },
+            {
+              label: t("role"),
+              value: (
+                <Select
+                  aria-label={t("changeRole")}
+                  className="w-64 max-w-full"
+                  value={user.role}
+                  disabled={user.status === "deactivated"}
+                  options={ROLE_CODES.map((r) => ({ value: r, label: tr(r) }))}
+                  onChange={(v) => v && v !== user.role && setPendingRole(v)}
+                />
+              ),
+            },
+          ]}
+        />
+      </Card>
+      <PermissionMatrix user={user} isSelf={isSelf} />
+      <EditUserDrawer open={editing} onOpenChange={setEditing} user={user} />
+      <ConfirmDialog
+        open={pendingRole !== null}
+        onOpenChange={(open) => !open && setPendingRole(null)}
+        title={pendingRole ? t("changeRoleTitle", { role: tr(pendingRole) }) : ""}
+        description={t("changeRoleBody")}
+        confirmLabel={t("changeRole")}
+        onConfirm={() =>
+          run(() => setUserRoleAction({ userId: user.id, role: pendingRole }), t("roleChanged"))
+        }
+      />
+      <ConfirmDialog
+        open={confirm === "deactivate"}
+        onOpenChange={(open) => !open && setConfirm(null)}
+        title={t("deactivateTitle", { name: user.name })}
+        description={t("deactivateBody")}
+        confirmLabel={t("deactivate")}
+        tone="danger"
+        requireReason
+        onConfirm={(reason) =>
+          run(() => deactivateUserAction({ userId: user.id, reason }), t("deactivated"))
+        }
+      />
+    </>
+  );
+}

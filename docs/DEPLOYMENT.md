@@ -33,6 +33,7 @@
 | `pgbackrest` | pgBackRest sidecar | WAL archive and backups to off-site S3, encrypted (section 7; Phase 5) |
 | `object-storage` | `rustfs/rustfs:1.0.7` locally ([ADR-038](DECISIONS.md#adr-038)); production storage chosen in Phase 5 (OQ-13) | S3 API on 9000, console on 9001 (localhost only); private buckets: `imports`, `labels` (M1); `media`, `statements`, `efactura-raw` (M2); CORS allows PUT from the app origin |
 | `gotenberg` | `gotenberg/gotenberg:8.40.0` | internal only (localhost:3001 in local dev), 1 GB memory limit (M1) |
+| `demo-*` (profile `demo`, local only) | `lift-ops-app:local` and `lift-ops-tools:local`, built from `docker/Dockerfile` (targets `runtime` and `tools`) | Max's local demo ([LOCAL-DEMO.md](LOCAL-DEMO.md)): `demo-secrets` writes throwaway `BETTER_AUTH_SECRET` and `CREDENTIALS_MASTER_KEY` into a volume once (nothing in Git), `demo-migrate` runs `tsx scripts/migrate.ts`, then `demo-app` and `demo-worker` start; `demo-tools` runs one-off commands such as `tsx scripts/admin-create.ts`. Uses the Postgres owner role, which is acceptable only on a local PC |
 | `mailpit` (local only) | `axllent/mailpit:v1.35.0` | catches all local email: SMTP on 1025, inbox at http://localhost:8025 |
 | `telegram-bot-api` (M5) | self-built or community image | internal; shares a volume with the worker for file pickup |
 | `clamav` (M5) | `clamav/clamav` | internal; about 1.5 GB RAM |

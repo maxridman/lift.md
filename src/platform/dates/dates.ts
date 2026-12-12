@@ -108,3 +108,26 @@ export function formatRelative(value: Date | string, now: Date, locale: UiLocale
   }
   return formatDate(instant);
 }
+
+function chisinauOffsetMs(instant: number): number {
+  const p = chisinauParts(new Date(instant));
+  const asUtc = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute);
+  return asUtc - Math.floor(instant / 60_000) * 60_000;
+}
+
+/**
+ * The instant a business day ends in Chișinău (midnight that starts the next
+ * day), so something "valid through 20.12.2026" stops at 21.12.2026 00:00
+ * local time, across daylight saving changes.
+ */
+export function endOfDayInChisinau(day: IsoDate): Date {
+  const match = ISO_DATE.exec(day);
+  if (!match || !isValidCalendarDate(+match[1]!, +match[2]!, +match[3]!)) {
+    throw new RangeError(`Invalid date: ${day}`);
+  }
+  const midnightUtc = Date.UTC(+match[1]!, +match[2]! - 1, +match[3]! + 1);
+  let instant = midnightUtc - chisinauOffsetMs(midnightUtc);
+  const corrected = midnightUtc - chisinauOffsetMs(instant);
+  if (corrected !== instant) instant = corrected;
+  return new Date(instant);
+}

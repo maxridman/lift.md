@@ -1,0 +1,474 @@
+import type { z } from "zod";
+
+import { recordAudit } from "@/modules/audit";
+import {
+  type ActorContext,
+  authorize,
+  PERMISSION_CODES,
+  type PermissionCode,
+  type RoleCode,
+} from "@/platform/actor";
+import type { SecretBox } from "@/platform/crypto";
+import type { Db } from "@/platform/db/transaction";
+import { newId } from "@/platform/ids";
+import { endOfDayInChisinau, todayInChisinau } from "@/platform/dates";
+import { emit } from "@/platform/outbox";
+import { Conflict, Forbidden, NotFound, ValidationFailed } from "@/platform/problem";
+
+import type { Auth } from "../auth/config";
+import { issueSetPasswordLink } from "../auth/set-password";
+import { SENSITIVE_PERMISSIONS } from "../catalog";
+import { selectRolePermissions } from "../db/actor";
+import {
+  countUserManagers,
+  deleteOverride,
+  deleteUserSessions,
+  lockUserManagers,
+  selectOverride,
+  selectOverrideDetails,
+  selectStaffUser,
+  selectStaffUsers,
+  updateUserFields,
+  upsertOverride,
+  type UserRow,
+} from "../db/admin";
+import { insertUser } from "../db/users";
+import { effectivePermissions, type PermissionOverride } from "../engine/effective";
+import {
+  createUserSchema,
+  deactivateSchema,
+  overrideSchema,
+  removeOverrideSchema,
+  setRoleSchema,
+  updateUserSchema,
+  userIdSchema,
+} from "../schemas";
+
+/**
+ * User administration (docs/SECURITY.md sections 1 and 2; M1 phase 6). Every
+ * function needs `identity.user.manage`. Rules:
+ * - a new user gets a set-password email (24 h link), never a password;
+ * - at least one active user must keep `identity.user.manage` for good
+ *   (role default or a grant without expiry): a role change, revoke,
+ *   removed grant or deactivation that would leave none is refused with
+ *   `last_admin`;
+ * - nobody changes their own role or grants themselves a permission (a
+ *   second manager does it); revoking one's own permission is allowed;
+ * - every grant or revoke needs a reason (kept on the row and in the audit);
+ *   an expiry must be in the future;
+ * - deactivation ends the user's sessions at once.
+ */
+const MANAGE = "identity.user.manage" satisfies PermissionCode;
+
+export interface UserListItem {
+  id: string;
+  name: string;
+  email: string;
+  phoneNumber: string | null;
+  role: RoleCode;
+  locale: "ro" | "ru" | "en";
+  status: "active" | "invited" | "deactivated";
+  createdAt: Date;
+}
+
+export interface UserDetail extends UserListItem {
+  roleDefaults: PermissionCode[];
+  overrides: {
+    permission: PermissionCode;
+    effect: "grant" | "revoke";
+    reason: string;
+    expiresAt: Date | null;
+    /** The last Chișinău day it applies ("YYYY-MM-DD"), for display. */
+    lastDay: string | null;
+    active: boolean;
+    createdAt: Date;
+    createdByName: string | null;
+  }[];
+  effective: PermissionCode[];
+}
+
+interface Deps {
+  now?: () => Date;
+}
+interface LinkDeps extends Deps {
+  box: SecretBox;
+  appUrl: string;
+}
+
+const KNOWN = new Set<string>(PERMISSION_CODES);
+
+function toItem(row: UserRow): UserListItem {
+  return {
+    id: row.id,
+    name: row.name,
+    email: row.email,
+    phoneNumber: row.phoneNumber,
+    role: row.role as RoleCode,
+    locale: row.locale as UserListItem["locale"],
+    status: row.deactivatedAt ? "deactivated" : row.hasPassword ? "active" : "invited",
+    createdAt: row.createdAt,
+  };
+}
+
+/** Grants and revokes are written by a person: the row records who. */
+function actingUserId(ctx: ActorContext): string {
+  if (ctx.kind === "user") return ctx.userId;
+  if (ctx.onBehalfOf) return ctx.onBehalfOf;
+  throw new Forbidden(MANAGE);
+}
+
+function uniqueConflict(error: unknown): Conflict | undefined {
+  let cause: unknown = error;
+  for (let depth = 0; depth < 4 && cause && typeof cause === "object"; depth += 1) {
+    const { code, constraint } = cause as { code?: string; constraint?: string };
+    if (code === "23505") {
+      if (constraint === "user_email_unique") {
+        return new Conflict("email_taken", [{ path: "email", code: "email_taken" }]);
+      }
+      if (constraint === "user_phone_number_unique") {
+        return new Conflict("phone_taken", [{ path: "phoneNumber", code: "phone_taken" }]);
+      }
+    }
+    cause = (cause as { cause?: unknown }).cause;
+  }
+  return undefined;
+}
+
+function refuseSelf(ctx: ActorContext, userId: string): void {
+  if (ctx.kind === "user" && ctx.userId === userId) throw new Conflict("self_change");
+}
+
+async function assertManagersRemain(tx: Db, now: Date): Promise<void> {
+  if ((await countUserManagers(tx, now)) === 0) throw new Conflict("last_admin");
+}
+
+export async function listUsers(db: Db, ctx: ActorContext): Promise<UserListItem[]> {
+  authorize(ctx, MANAGE);
+  return (await selectStaffUsers(db)).map(toItem);
+}
+
+export async function getUser(
+  db: Db,
+  ctx: ActorContext,
+  userId: string,
+  deps: Deps = {},
+): Promise<UserDetail> {
+  authorize(ctx, MANAGE);
+  const { userId: id } = userIdSchema.parse({ userId });
+  const row = await selectStaffUser(db, id);
+  if (!row) throw new NotFound();
+  const now = deps.now?.() ?? new Date();
+  const [defaults, overrides] = await Promise.all([
+    selectRolePermissions(db, row.role),
+    selectOverrideDetails(db, id),
+  ]);
+  const known = overrides.filter(
+    (o) => KNOWN.has(o.permission) && (o.effect === "grant" || o.effect === "revoke"),
+  );
+  return {
+    ...toItem(row),
+    roleDefaults: defaults.filter((c) => KNOWN.has(c)) as PermissionCode[],
+    overrides: known.map((o) => ({
+      permission: o.permission as PermissionCode,
+      effect: o.effect as "grant" | "revoke",
+      reason: o.reason,
+      expiresAt: o.expiresAt,
+      lastDay: o.expiresAt ? todayInChisinau(new Date(o.expiresAt.getTime() - 1)) : null,
+      active: o.expiresAt === null || o.expiresAt > now,
+      createdAt: o.createdAt,
+      createdByName: o.createdByName,
+    })),
+    effective: [
+      ...effectivePermissions(
+        defaults,
+        known.map((o): PermissionOverride => ({
+          permission: o.permission as PermissionCode,
+          effect: o.effect as "grant" | "revoke",
+          expiresAt: o.expiresAt,
+        })),
+        now,
+      ),
+    ].sort(),
+  };
+}
+
+export async function createUser(
+  db: Db,
+  auth: Auth,
+  ctx: ActorContext,
+  input: z.input<typeof createUserSchema>,
+  deps: LinkDeps,
+): Promise<{ userId: string }> {
+  authorize(ctx, MANAGE);
+  const data = createUserSchema.parse(input);
+  const id = newId();
+  try {
+    await db.transaction(async (tx) => {
+      await insertUser(tx, {
+        id,
+        name: data.name,
+        email: data.email,
+        roleCode: data.role,
+        locale: data.locale,
+      });
+      if (data.phoneNumber) await updateUserFields(tx, id, { phoneNumber: data.phoneNumber });
+      await recordAudit(tx, ctx, {
+        action: "identity.user.create",
+        entityType: "user",
+        entityId: id,
+        after: { role: data.role, locale: data.locale, phone: Boolean(data.phoneNumber) },
+      });
+      await emit(tx, ctx, {
+        type: "identity.user.created.v1",
+        aggregateType: "user",
+        aggregateId: id,
+        payload: { userId: id, role: data.role },
+      });
+    });
+  } catch (error) {
+    throw uniqueConflict(error) ?? error;
+  }
+  await issueSetPasswordLink(
+    auth,
+    db,
+    ctx,
+    { userId: id, email: data.email, locale: data.locale },
+    { box: deps.box, appUrl: deps.appUrl },
+  );
+  return { userId: id };
+}
+
+export async function updateUser(
+  db: Db,
+  ctx: ActorContext,
+  input: z.input<typeof updateUserSchema>,
+): Promise<void> {
+  authorize(ctx, MANAGE);
+  const data = updateUserSchema.parse(input);
+  try {
+    await db.transaction(async (tx) => {
+      const before = await selectStaffUser(tx, data.userId, true);
+      if (!before) throw new NotFound();
+      await updateUserFields(tx, data.userId, {
+        name: data.name,
+        phoneNumber: data.phoneNumber,
+        locale: data.locale,
+      });
+      await recordAudit(tx, ctx, {
+        action: "identity.user.update",
+        entityType: "user",
+        entityId: data.userId,
+        // The phone number itself stays out of the permanent audit log.
+        before: { name: before.name, phone: Boolean(before.phoneNumber), locale: before.locale },
+        after: {
+          name: data.name,
+          phone: Boolean(data.phoneNumber),
+          phoneChanged: before.phoneNumber !== data.phoneNumber,
+          locale: data.locale,
+        },
+      });
+    });
+  } catch (error) {
+    throw uniqueConflict(error) ?? error;
+  }
+}
+
+export async function setUserRole(
+  db: Db,
+  ctx: ActorContext,
+  input: z.input<typeof setRoleSchema>,
+  deps: Deps = {},
+): Promise<void> {
+  authorize(ctx, MANAGE);
+  const data = setRoleSchema.parse(input);
+  refuseSelf(ctx, data.userId);
+  const now = deps.now?.() ?? new Date();
+  await db.transaction(async (tx) => {
+    await lockUserManagers(tx);
+    const before = await selectStaffUser(tx, data.userId, true);
+    if (!before) throw new NotFound();
+    if (before.role === data.role) return;
+    await updateUserFields(tx, data.userId, { roleCode: data.role });
+    await assertManagersRemain(tx, now);
+    await recordAudit(tx, ctx, {
+      action: "identity.user.set_role",
+      entityType: "user",
+      entityId: data.userId,
+      before: { role: before.role },
+      after: { role: data.role },
+    });
+    await emit(tx, ctx, {
+      type: "identity.permissions.changed.v1",
+      aggregateType: "user",
+      aggregateId: data.userId,
+      payload: { userId: data.userId },
+    });
+  });
+}
+
+export async function setPermissionOverride(
+  db: Db,
+  ctx: ActorContext,
+  input: z.input<typeof overrideSchema>,
+  deps: Deps = {},
+): Promise<void> {
+  authorize(ctx, MANAGE);
+  const data = overrideSchema.parse(input);
+  if (data.effect === "grant") refuseSelf(ctx, data.userId);
+  const now = deps.now?.() ?? new Date();
+  if (data.expiresOn && data.expiresOn < todayInChisinau(now)) {
+    throw new ValidationFailed([{ path: "expiresOn", code: "expiry_in_past" }]);
+  }
+  const expiresAt = data.expiresOn ? endOfDayInChisinau(data.expiresOn) : null;
+  const createdBy = actingUserId(ctx);
+  await db.transaction(async (tx) => {
+    await lockUserManagers(tx);
+    const target = await selectStaffUser(tx, data.userId, true);
+    if (!target) throw new NotFound();
+    const before = await selectOverride(tx, data.userId, data.permission);
+    await upsertOverride(tx, {
+      userId: data.userId,
+      permission: data.permission,
+      effect: data.effect,
+      reason: data.reason,
+      expiresAt,
+      createdBy,
+      now,
+    });
+    await assertManagersRemain(tx, now);
+    await recordAudit(tx, ctx, {
+      action: `identity.permission.${data.effect}`,
+      entityType: "user",
+      entityId: data.userId,
+      reason: data.reason,
+      before: before
+        ? { effect: before.effect, expiresAt: before.expiresAt?.toISOString() ?? null }
+        : null,
+      after: {
+        permission: data.permission,
+        effect: data.effect,
+        expiresAt: expiresAt?.toISOString() ?? null,
+        sensitive: SENSITIVE_PERMISSIONS.includes(data.permission),
+      },
+    });
+    await emit(tx, ctx, {
+      type: "identity.permissions.changed.v1",
+      aggregateType: "user",
+      aggregateId: data.userId,
+      payload: { userId: data.userId },
+    });
+  });
+}
+
+export async function removePermissionOverride(
+  db: Db,
+  ctx: ActorContext,
+  input: z.input<typeof removeOverrideSchema>,
+  deps: Deps = {},
+): Promise<void> {
+  authorize(ctx, MANAGE);
+  const data = removeOverrideSchema.parse(input);
+  const now = deps.now?.() ?? new Date();
+  await db.transaction(async (tx) => {
+    await lockUserManagers(tx);
+    const before = await selectOverride(tx, data.userId, data.permission);
+    if (!before) throw new NotFound();
+    await deleteOverride(tx, data.userId, data.permission);
+    await assertManagersRemain(tx, now);
+    await recordAudit(tx, ctx, {
+      action: "identity.permission.remove",
+      entityType: "user",
+      entityId: data.userId,
+      reason: data.reason,
+      before: {
+        permission: data.permission,
+        effect: before.effect,
+        expiresAt: before.expiresAt?.toISOString() ?? null,
+      },
+    });
+    await emit(tx, ctx, {
+      type: "identity.permissions.changed.v1",
+      aggregateType: "user",
+      aggregateId: data.userId,
+      payload: { userId: data.userId },
+    });
+  });
+}
+
+export async function deactivateUser(
+  db: Db,
+  ctx: ActorContext,
+  input: z.input<typeof deactivateSchema>,
+  deps: Deps = {},
+): Promise<void> {
+  authorize(ctx, MANAGE);
+  const data = deactivateSchema.parse(input);
+  const now = deps.now?.() ?? new Date();
+  await db.transaction(async (tx) => {
+    await lockUserManagers(tx);
+    const before = await selectStaffUser(tx, data.userId, true);
+    if (!before) throw new NotFound();
+    if (before.deactivatedAt) return;
+    await updateUserFields(tx, data.userId, { deactivatedAt: now });
+    await assertManagersRemain(tx, now);
+    const sessions = await deleteUserSessions(tx, data.userId);
+    await recordAudit(tx, ctx, {
+      action: "identity.user.deactivate",
+      entityType: "user",
+      entityId: data.userId,
+      reason: data.reason,
+      after: { sessionsEnded: sessions },
+    });
+  });
+}
+
+export async function reactivateUser(
+  db: Db,
+  ctx: ActorContext,
+  input: z.input<typeof userIdSchema>,
+): Promise<void> {
+  authorize(ctx, MANAGE);
+  const data = userIdSchema.parse(input);
+  await db.transaction(async (tx) => {
+    const before = await selectStaffUser(tx, data.userId, true);
+    if (!before) throw new NotFound();
+    if (!before.deactivatedAt) return;
+    await updateUserFields(tx, data.userId, { deactivatedAt: null });
+    await recordAudit(tx, ctx, {
+      action: "identity.user.reactivate",
+      entityType: "user",
+      entityId: data.userId,
+    });
+  });
+}
+
+/** A fresh set-password link for a user who hasn't set a password yet. */
+export async function resendSetPasswordLink(
+  db: Db,
+  auth: Auth,
+  ctx: ActorContext,
+  input: z.input<typeof userIdSchema>,
+  deps: LinkDeps,
+): Promise<void> {
+  authorize(ctx, MANAGE);
+  const data = userIdSchema.parse(input);
+  const target = await db.transaction(async (tx) => {
+    const row = await selectStaffUser(tx, data.userId, true);
+    if (!row) throw new NotFound();
+    if (row.deactivatedAt) throw new Conflict("user_deactivated");
+    if (row.hasPassword) throw new Conflict("password_already_set");
+    await recordAudit(tx, ctx, {
+      action: "identity.password_link.reissue",
+      entityType: "user",
+      entityId: row.id,
+    });
+    return row;
+  });
+  await issueSetPasswordLink(
+    auth,
+    db,
+    ctx,
+    { userId: target.id, email: target.email, locale: target.locale as "ro" | "ru" | "en" },
+    { box: deps.box, appUrl: deps.appUrl },
+  );
+}

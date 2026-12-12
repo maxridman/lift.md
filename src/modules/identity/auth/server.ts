@@ -44,3 +44,15 @@ export async function currentActor(requestHeaders: Headers, requestId: string) {
     ...(userAgent ? { userAgent } : {}),
   });
 }
+
+/** What issuing a set-password link needs, from the environment. Server-only. */
+export function linkDeps() {
+  const env = serverEnv();
+  if (!env.APP_URL || !env.CREDENTIALS_MASTER_KEY) {
+    throw new Error("APP_URL and CREDENTIALS_MASTER_KEY are required");
+  }
+  return {
+    appUrl: env.APP_URL,
+    box: createSecretBox(parseMasterKeys(env.CREDENTIALS_MASTER_KEY)),
+  };
+}

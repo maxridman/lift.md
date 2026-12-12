@@ -36,4 +36,24 @@ If port 3000 is busy, close the other program using it, or change `"127.0.0.1:30
 
 ## From M1: the real app
 
-Added in M1 ([plan](../.claude/plans/m1-access-register-qr.plan.md#local-demo-on-maxs-computer-added-2026-12-11)): one command that starts the app with its database, file storage, an email inbox and the PDF service, a first admin account, demo data, a reset command, and printing and scanning QR stickers from your phone over Wi-Fi.
+Available since M1 phase 6: sign-in, users and permissions. Demo data, a reset command and QR stickers over Wi-Fi come with later phases ([plan](../.claude/plans/m1-access-register-qr.plan.md#local-demo-on-maxs-computer-added-2026-12-11)).
+
+1. Get the code as above, from the branch named in the latest message (for now **`claude/m1-auth-flows`**).
+2. Start everything (the first build takes 10 to 15 minutes):
+
+   ```powershell
+   docker compose -f docker/compose.yml --profile demo up --build -d
+   ```
+
+3. Create your admin account (use your own email; it doesn't have to be real, every email lands in the local inbox):
+
+   ```powershell
+   docker compose -f docker/compose.yml --profile demo run --rm demo-tools tsx scripts/admin-create.ts --name "Max" --email max@lift.md
+   ```
+
+4. Open the inbox at <http://localhost:8025>, open the email "Contul dvs. lift.md Operations" and click the link. Choose a password of at least 12 characters.
+5. Sign in at <http://localhost:3000>. Under **Administrare → Utilizatori** you can create users, change roles, grant or revoke single permissions and deactivate users. Each new user's set-password email also appears in the inbox, so you can sign in as them in a private window.
+
+Keep the demo on your PC only: it uses a simple database password and the inbox shows every password link. Don't change the `127.0.0.1` port bindings or put it behind a router port forward.
+
+Stop with `docker compose -f docker/compose.yml --profile demo down`. Your data stays for the next start. To wipe everything, add `-v`; that deletes the demo database and its secrets.

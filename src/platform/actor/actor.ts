@@ -65,6 +65,9 @@ export type UserActor = {
   permissions: ReadonlySet<PermissionCode>;
   requestId: string;
   locale?: "ro" | "ru" | "en";
+  /** For display only (the shell's user menu); never for decisions. */
+  name?: string;
+  email?: string;
   ip?: string;
   userAgent?: string;
 };

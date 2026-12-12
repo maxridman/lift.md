@@ -81,6 +81,14 @@ Permission catalog (MVP, extendable per module):
 | `projects.read` | see the projects area (reserved for M4; navigation uses it from M0) | management, projects |
 | later: `bank.*`, `projects.*`, `procurement.*`, `sales.*`, `intake.*`, `reports.*`, `payroll.*` | per module | per module |
 
+User administration rules (M1 phase 6, `identity/service/users.ts`):
+- Every grant or revoke needs a reason (5 to 500 characters, kept on the row and in the audit row, which also marks sensitive permissions). An optional last day is a Chișinău date; it must not be in the past and the override stops at midnight after it.
+- Nobody changes their own role or grants themselves a permission (`self_change`): a second manager does it, and both appear in the audit. Revoking one's own permission and editing one's own name, phone and language are allowed.
+- At least one active user who has set a password must keep `identity.user.manage` for good (from the role or a grant without expiry, and no active revoke). An invited user doesn't count. A role change, revoke, removed grant or deactivation that would leave none is refused with `last_admin`; these changes take one advisory lock, so two at once can't both pass.
+- Deactivation deletes the user's sessions in the same transaction; reactivation does not restore them. A set-password link can be re-sent only while no password is set; it is only queued (outbox), and a link whose user is deactivated meanwhile is refused at use.
+- The audit row of a profile edit records whether a phone number is set and whether it changed, never the number.
+- The admin pages return 404 without `identity.user.manage`; the services check again.
+
 Note the separation of duties: `admin` manages users and integrations but does not approve money documents by default. Max can be given `management` plus a grant of `identity.user.manage`.
 
 ## 3. Enforcement

@@ -66,6 +66,11 @@ export const STATUS_MAP = {
     active: { tone: "success", icon: CircleCheck },
     terminated: { tone: "neutral", icon: Ban },
   },
+  user: {
+    active: { tone: "success", icon: CircleCheck },
+    invited: { tone: "warning", icon: Clock },
+    deactivated: { tone: "neutral", icon: Ban },
+  },
   period: {
     open: { tone: "info", icon: CircleDot },
     review: { tone: "warning", icon: Clock },
