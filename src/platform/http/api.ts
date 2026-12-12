@@ -24,6 +24,7 @@ export interface ApiDeps {
   limiter?: RateLimiter;
 }
 
+/** Returns JSON-serializable data, or a Response for a file download. */
 export type ApiHandler = (request: Request, ctx: ActorContext) => Promise<unknown>;
 
 const json = (value: unknown) =>
@@ -39,6 +40,11 @@ export function createApiRoute(deps: ApiDeps) {
       const wait = deps.limiter?.take(ctx.kind === "user" ? ctx.userId : `system:${ctx.name}`) ?? 0;
       if (wait > 0) throw new RateLimited(wait);
       const data = await handler(request, ctx);
+      // A file download: the handler built the response; it is never cached either.
+      if (data instanceof Response) {
+        data.headers.set("Cache-Control", "no-store");
+        return data;
+      }
       return new Response(json(data), {
         status: 200,
         headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },

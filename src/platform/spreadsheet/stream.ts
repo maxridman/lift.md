@@ -103,3 +103,19 @@ export async function* readWorkbook(
     yield { name: sheet.name, rows: rows() };
   }
 }
+
+/** Writes a simple workbook: one bold, frozen header row per sheet, then the rows. */
+export async function writeWorkbook(
+  sheets: readonly { name: string; header: readonly string[]; rows?: readonly CellValue[][] }[],
+): Promise<Uint8Array> {
+  const book = new ExcelJS.Workbook();
+  for (const spec of sheets) {
+    const sheet = book.addWorksheet(spec.name, { views: [{ state: "frozen", ySplit: 1 }] });
+    sheet.addRow([...spec.header]).font = { bold: true };
+    for (const row of spec.rows ?? []) sheet.addRow([...row]);
+    sheet.columns.forEach((column, i) => {
+      column.width = Math.max(14, (spec.header[i]?.length ?? 0) + 4);
+    });
+  }
+  return new Uint8Array(await book.xlsx.writeBuffer());
+}

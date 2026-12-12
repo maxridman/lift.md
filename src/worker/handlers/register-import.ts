@@ -1,0 +1,58 @@
+import type { Job } from "pg-boss";
+import { z } from "zod";
+
+import type { ObjectStorage } from "@/modules/documents";
+import { actorOnBehalfOf } from "@/modules/identity";
+import { commitRegisterImport, failImportCommit, validateRegisterImport } from "@/modules/register";
+import { systemActor } from "@/platform/actor";
+import type { Db } from "@/platform/db/transaction";
+import { DomainError } from "@/platform/problem";
+
+/**
+ * Register import jobs (docs/ARCHITECTURE.md section 3.5). The dry run runs
+ * as the worker with only `register.import`; the commit runs on the
+ * requesting user's behalf with their permissions as they are now.
+ */
+const validateSchema = z.object({ eventId: z.uuid(), payload: z.object({ batchId: z.uuid() }) });
+const commitSchema = z.object({
+  eventId: z.uuid(),
+  payload: z.object({ batchId: z.uuid(), userId: z.uuid() }),
+});
+
+type JobLike = Pick<Job<unknown>, "data" | "retryCount">;
+
+export function validateImportHandler(db: Db, storage: ObjectStorage) {
+  return async (job: JobLike) => {
+    const { eventId, payload } = validateSchema.parse(job.data);
+    const ctx = systemActor("worker:register.import", ["register.import"], { requestId: eventId });
+    return validateRegisterImport(db, ctx, storage, payload);
+  };
+}
+
+export function commitImportHandler(db: Db, retryLimit: number) {
+  return async (job: JobLike) => {
+    const { eventId, payload } = commitSchema.parse(job.data);
+    const ctx = await actorOnBehalfOf(db, {
+      userId: payload.userId,
+      job: "register.import",
+      requestId: eventId,
+      now: new Date(),
+    });
+    if (!ctx) {
+      await failImportCommit(db, payload.batchId, "user_inactive");
+      return "failed" as const;
+    }
+    try {
+      return await commitRegisterImport(db, ctx, payload);
+    } catch (error) {
+      // A refusal (permission, conflict) won't change on retry; anything else retries.
+      if (error instanceof DomainError) {
+        await failImportCommit(db, payload.batchId, error.code);
+        return "failed" as const;
+      }
+      if (job.retryCount >= retryLimit)
+        await failImportCommit(db, payload.batchId, "commit_failed");
+      throw error;
+    }
+  };
+}

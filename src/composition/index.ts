@@ -3,7 +3,7 @@ import { createSmtpMailer } from "@/integrations/smtp/smtp-mailer";
 import type { ObjectStorage } from "@/modules/documents";
 import type { Mailer } from "@/modules/notifications";
 import { createSecretBox, parseMasterKeys, type SecretBox } from "@/platform/crypto";
-import type { ServerEnv } from "@/platform/env";
+import { type ServerEnv, serverEnv } from "@/platform/env";
 
 /**
  * Wires ports to adapters from the environment (docs/ARCHITECTURE.md
@@ -30,4 +30,12 @@ export function storageFromEnv(env: ServerEnv): ObjectStorage & { close(): void 
     accessKeyId: env.S3_ACCESS_KEY,
     secretAccessKey: env.S3_SECRET_KEY,
   });
+}
+
+let webStorage: ObjectStorage | undefined;
+
+/** The web process's storage client, created on first use and kept for the process. */
+export function appStorage(): ObjectStorage {
+  webStorage ??= storageFromEnv(serverEnv());
+  return webStorage;
 }

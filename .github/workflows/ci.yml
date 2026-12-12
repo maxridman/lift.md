@@ -50,10 +50,20 @@ jobs:
         # Catches the end-to-end auth email (tests/integration/mailpit.test.ts).
         image: axllent/mailpit:v1.35.0
         ports: ["1025:1025", "8025:8025"]
+      object-storage:
+        # The S3 adapter against a real S3 API (tests/integration/s3-storage.test.ts, ADR-038).
+        image: rustfs/rustfs:1.0.7
+        env:
+          RUSTFS_ACCESS_KEY: lift-ci
+          RUSTFS_SECRET_KEY: lift-ci-secret
+        ports: ["9000:9000"]
     env:
       TEST_DATABASE_URL: postgres://lift:lift@localhost:5432/lift
       SMTP_URL: smtp://localhost:1025
       MAILPIT_URL: http://localhost:8025
+      S3_TEST_ENDPOINT: http://localhost:9000
+      S3_TEST_ACCESS_KEY: lift-ci
+      S3_TEST_SECRET_KEY: lift-ci-secret
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -119,9 +129,22 @@ jobs:
           POSTGRES_DB: lift
         options: >-
           --health-cmd "pg_isready -U lift" --health-interval 5s --health-timeout 3s --health-retries 10
+      # The worker runs the import dry run and commit (tests/e2e/import.spec.ts).
+      mailpit:
+        image: axllent/mailpit:v1.35.0
+      object-storage:
+        image: rustfs/rustfs:1.0.7
+        env:
+          RUSTFS_ACCESS_KEY: lift-ci
+          RUSTFS_SECRET_KEY: lift-ci-secret
     env:
       DATABASE_URL: postgres://lift:lift@postgres:5432/lift
       APP_URL: http://localhost:3100
+      SMTP_URL: smtp://mailpit:1025
+      MAIL_FROM: lift.md <no-reply@lift.local>
+      S3_ENDPOINT: http://object-storage:9000
+      S3_ACCESS_KEY: lift-ci
+      S3_SECRET_KEY: lift-ci-secret
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -136,7 +159,11 @@ jobs:
       - run: pnpm db:migrate
       - run: pnpm build
         env: { ENABLE_UI_PREVIEW: "0" }
+      - name: Start the worker
+        run: nohup pnpm exec tsx src/worker/main.ts > worker.log 2>&1 &
       - run: pnpm test:e2e:auth
+      - if: failure()
+        run: cat worker.log || true
       - if: failure()
         uses: actions/upload-artifact@v4
         with:

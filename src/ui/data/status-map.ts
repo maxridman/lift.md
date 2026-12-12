@@ -71,6 +71,14 @@ export const STATUS_MAP = {
     invited: { tone: "warning", icon: Clock },
     deactivated: { tone: "neutral", icon: Ban },
   },
+  importBatch: {
+    queued: { tone: "neutral", icon: Clock },
+    parsing: { tone: "info", icon: CircleDot },
+    validated: { tone: "primary", icon: FileCheck },
+    committing: { tone: "info", icon: Send },
+    committed: { tone: "success", icon: CircleCheck },
+    failed: { tone: "danger", icon: CircleX },
+  },
   period: {
     open: { tone: "info", icon: CircleDot },
     review: { tone: "warning", icon: Clock },

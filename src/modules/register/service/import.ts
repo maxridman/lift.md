@@ -7,7 +7,7 @@ import type { Db, DbExecutor } from "@/platform/db/transaction";
 import { newId } from "@/platform/ids";
 import { emit } from "@/platform/outbox";
 import { Conflict, NotFound } from "@/platform/problem";
-import { readWorkbook, SpreadsheetLimitError } from "@/platform/spreadsheet";
+import { readWorkbook, SpreadsheetLimitError, writeWorkbook } from "@/platform/spreadsheet";
 
 import {
   insertBatch,
@@ -33,6 +33,7 @@ import {
   type RowError,
   rowRecord,
   SHEET_ORDER,
+  TEMPLATE,
   type SheetKey,
 } from "../engine/import-template";
 import {
@@ -296,7 +297,7 @@ export async function requestImportCommit(
       type: IMPORT_COMMIT_REQUESTED,
       aggregateType: "import_batch",
       aggregateId: batchId,
-      payload: { batchId },
+      payload: { batchId, userId: by },
     });
   });
   void deps;
@@ -517,11 +518,19 @@ export async function commitRegisterImport(
   }
 }
 
-/** Worker: the last retry of a commit failed for another reason; the batch can be retried. */
-export async function failImportCommit(db: DbExecutor, batchId: string): Promise<void> {
+/**
+ * Worker: a commit that can't succeed (the user lost a permission or was
+ * deactivated, or the last retry failed) goes back to `validated` with the
+ * reason, so it can be committed again once fixed. Nothing was written.
+ */
+export async function failImportCommit(
+  db: DbExecutor,
+  batchId: string,
+  failureCode: string,
+): Promise<void> {
   await transitionBatch(db, batchId, "committing", {
     status: "validated",
-    failureCode: "commit_failed",
+    failureCode: failureCode.slice(0, 60),
   });
 }
 
@@ -625,4 +634,15 @@ export async function downloadImportFile(
     permission: IMPORT,
     maxBytes: IMPORT_LIMITS.maxBytes,
   });
+}
+
+/** The empty template: one sheet per register level, header row only. */
+export async function importTemplate(ctx: ActorContext): Promise<Uint8Array> {
+  authorize(ctx, IMPORT);
+  return writeWorkbook(
+    SHEET_ORDER.map((key) => ({
+      name: TEMPLATE[key].sheetName,
+      header: TEMPLATE[key].columns.map((c) => c.key),
+    })),
+  );
 }

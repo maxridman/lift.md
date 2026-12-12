@@ -7,7 +7,7 @@
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 
-import { mailerFromEnv, secretBoxFromEnv } from "@/composition";
+import { mailerFromEnv, secretBoxFromEnv, storageFromEnv } from "@/composition";
 import { expireStaleDeliveries } from "@/modules/notifications";
 import { poolConfig } from "@/platform/db";
 import { parseServerEnv } from "@/platform/env";
@@ -16,6 +16,7 @@ import { createLogger } from "@/platform/logger";
 import { relayOutbox } from "@/platform/outbox";
 
 import { deliverHandler } from "./handlers/notifications";
+import { commitImportHandler, validateImportHandler } from "./handlers/register-import";
 import { QUEUES } from "./queues";
 import { subscribersOf } from "./subscriptions";
 
@@ -39,6 +40,19 @@ async function main(): Promise<void> {
     if (!job) return;
     const outcome = await handle(job);
     log.info({ jobId: job.id, outcome }, "delivery handled");
+  });
+
+  const storage = storageFromEnv(env);
+  const validateImport = validateImportHandler(db, storage);
+  await boss.work("register.import.validate", async ([job]) => {
+    if (!job) return;
+    log.info({ jobId: job.id, outcome: await validateImport(job) }, "import validated");
+  });
+  const commitLimit = QUEUES.find((q) => q.name === "register.import.commit")!.retryLimit;
+  const commitImport = commitImportHandler(db, commitLimit);
+  await boss.work("register.import.commit", async ([job]) => {
+    if (!job) return;
+    log.info({ jobId: job.id, outcome: await commitImport(job) }, "import commit handled");
   });
 
   let stopping = false;
@@ -69,6 +83,7 @@ async function main(): Promise<void> {
     await relayLoop;
     await boss.stop({ graceful: true, timeout: 20_000 });
     mailer.close();
+    storage.close();
     await pool.end();
     process.exit(0);
   };

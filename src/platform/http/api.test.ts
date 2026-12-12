@@ -90,4 +90,17 @@ describe("createApiRoute", () => {
     expect(limited.headers.get("Retry-After")).toBe("60");
     expect(await limited.json()).toMatchObject({ code: "rate_limited" });
   });
+
+  it("passes a file response through, uncached", async () => {
+    const res = await setup().route(
+      request,
+      async () =>
+        new Response(new Uint8Array([1, 2, 3]), {
+          headers: { "Content-Type": "application/octet-stream" },
+        }),
+    );
+    expect(res.headers.get("Content-Type")).toBe("application/octet-stream");
+    expect(res.headers.get("Cache-Control")).toBe("no-store");
+    expect(new Uint8Array(await res.arrayBuffer())).toEqual(new Uint8Array([1, 2, 3]));
+  });
 });

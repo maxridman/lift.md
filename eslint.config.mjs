@@ -96,7 +96,16 @@ const config = [
             },
             {
               from: { element: { type: "app" } },
-              allow: ui(["app", "ui-index", "ui-theme", "platform", "modules", "i18n"]),
+              // The web process's composition root, as the worker is for its own.
+              allow: ui([
+                "app",
+                "ui-index",
+                "ui-theme",
+                "platform",
+                "modules",
+                "i18n",
+                "composition",
+              ]),
             },
             {
               from: { element: { type: "app-preview" } },
