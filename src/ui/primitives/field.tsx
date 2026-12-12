@@ -85,7 +85,6 @@ export function Field({
 
 export function Label({ className, ...props }: React.ComponentProps<"label">) {
   return (
-    // eslint-disable-next-line jsx-a11y/label-has-associated-control -- htmlFor is passed by callers
     <label
       data-slot="label"
       className={cn("inline-flex items-center gap-1 text-label text-text", className)}

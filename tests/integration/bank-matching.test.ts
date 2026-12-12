@@ -5,6 +5,8 @@ import { Pool } from "pg";
 import {
   assignCategory,
   confirmSuggestion,
+  getBankTransaction,
+  listBankTransactions,
   matchManually,
   rejectSuggestion,
   reverseMatch,
@@ -436,6 +438,34 @@ describeWithDb("bank matching", () => {
     expect(await lineOf(second.ids[0]!)).toBe("categorized");
     await reverseMatch(db, accountant, { transactionId: second.ids[0]!, reason: "Not a fee" });
     expect(await lineOf(second.ids[0]!)).toBe("unmatched");
+  });
+
+  it("the queue lists lines per tab and one line shows its suggestions and decisions", async () => {
+    const f = await billedClient("2026-04");
+    await approveMonth("2026-04");
+    const { importId, ids } = await importLines([
+      { amountBani: 100_000, purpose: "Servicii", iban: f.clientIban },
+    ]);
+    await runMatching(db, worker(), { importId });
+    const reader = actor(accountant.userId, "accounting", ["bank.read"]);
+    const review = await listBankTransactions(db, reader, { tab: "review" });
+    expect(review.rows.find((r) => r.id === ids[0])).toMatchObject({
+      status: "suggested",
+      rule: "R3",
+      clientId: f.clientId,
+    });
+    expect(review.counts.review).toBeGreaterThan(0);
+    const one = await getBankTransaction(db, reader, { id: ids[0]! });
+    expect(one.line).not.toHaveProperty("raw");
+    expect(one.suggestions).toMatchObject([{ rule: "R3", clientId: f.clientId }]);
+    await confirmSuggestion(db, accountant, { suggestionId: one.suggestions[0]!.id });
+    const matched = await listBankTransactions(db, reader, { tab: "matched" });
+    expect(matched.rows.find((r) => r.id === ids[0])).toMatchObject({ rule: "R3" });
+    expect((await getBankTransaction(db, reader, { id: ids[0]! })).matches).toHaveLength(1);
+    await expect(getBankTransaction(db, reader, { id: newId() })).rejects.toMatchObject({
+      status: 404,
+    });
+    await expect(listBankTransactions(db, servicing, {})).rejects.toBeInstanceOf(Forbidden);
   });
 
   it("people without bank rights are refused, whatever the input", async () => {

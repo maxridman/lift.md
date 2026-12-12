@@ -296,9 +296,12 @@ export function PaymentScreen({
                   {t("allocateOldestButton")}
                 </Button>
               ) : null}
-              <Button variant="secondary" iconLeft={<Ban />} onClick={() => setConfirm("void")}>
-                {t("void")}
-              </Button>
+              {/* A bank payment is voided by reversing its bank match (bank_payment). */}
+              {p.bankTransactionId === null ? (
+                <Button variant="secondary" iconLeft={<Ban />} onClick={() => setConfirm("void")}>
+                  {t("void")}
+                </Button>
+              ) : null}
             </>
           ) : null
         }

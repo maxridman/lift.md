@@ -82,4 +82,31 @@ test("a FinComBank statement is checked, imported once and refused the second ti
   await expect(page.getByRole("heading", { name: "Банковские Выписки", level: 1 })).toBeVisible();
   await expect(page.getByText(`E2E ${stamp}`).first()).toBeVisible();
   await axe(page);
+
+  // The worker matched the new lines: nobody in this database pays, so credits wait unmatched.
+  await page.goto("/ru/bank/transactions?tab=unmatched");
+  await expect(page.getByRole("heading", { name: "На Проверку", level: 1 })).toBeVisible();
+  await expect(page.getByRole("tab", { name: /Не Сопоставлены/ })).toBeVisible();
+  await axe(page);
+  await page.getByRole("row").nth(1).getByRole("link").first().click();
+  await expect(page).toHaveURL(/\/ru\/bank\/transactions\/[0-9a-f-]{36}$/);
+  await page.getByRole("button", { name: "Назначить Категорию" }).click();
+  const categorize = page.getByRole("dialog");
+  await categorize.getByRole("combobox", { name: /Категория/ }).click();
+  await page.getByRole("option", { name: "Прочие поступления" }).click();
+  await categorize
+    .getByRole("button", { name: /Сохранить|Назначить/ })
+    .last()
+    .click();
+  await expect(page.getByText("Категория назначена.").first()).toBeVisible();
+  await expect(page.getByText("Действует")).toBeVisible();
+  await axe(page);
+
+  // A wrong decision is reversed with a reason; the line is open again.
+  await page.getByRole("button", { name: "Отменить" }).click();
+  const reverse = page.getByRole("dialog");
+  await reverse.getByRole("textbox").fill("Ошибочная категория");
+  await reverse.getByRole("button", { name: "Отменить" }).click();
+  await expect(page.getByText("Решение отменено.").first()).toBeVisible();
+  await expect(page.getByText("Отменено", { exact: true })).toBeVisible();
 });

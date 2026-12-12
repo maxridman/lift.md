@@ -7,6 +7,7 @@ import { renderWithIntl } from "../../../../tests/utils/render";
 import { BankAccountsScreen, type BankAccountView, groupIban } from "./accounts-screen";
 import { BankImportDetailScreen, type BankImportDetailView } from "./import-detail-screen";
 import { BankImportsScreen } from "./imports-screen";
+import { BankLineScreen, BankQueueScreen, type LineView } from "./transactions-screen";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }),
@@ -164,5 +165,143 @@ describe("bank import screens", () => {
     );
     expect(screen.getByText(/line 3, field AMOUNT/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Import New Lines" })).toBeNull();
+  });
+});
+
+const line = (over: Partial<LineView>): LineView => ({
+  id: "0194f1c2-0000-7000-8000-0000000000aa",
+  bookingDate: "2026-12-10",
+  direction: "credit",
+  amountBani: "100000",
+  status: "suggested",
+  counterpartyName: "Asociația Test",
+  counterpartyIban: "MD24FT000000000000000009",
+  counterpartyIdno: null,
+  purpose: "Plata EBO123456",
+  documentNumber: "12",
+  account: "FinComBank MDL",
+  suggestions: [
+    {
+      id: "s1",
+      rule: "R3",
+      kind: "client",
+      target: "Client Unu SRL",
+      planCount: 1,
+      planBani: "100000",
+    },
+  ],
+  decisions: [],
+  ...over,
+});
+
+const noop = vi.fn(async () => ({ ok: true as const, data: undefined }));
+const lineActions = {
+  confirm: noop,
+  reject: noop,
+  reverse: noop,
+  matchByHand: noop,
+  categorize: noop,
+};
+
+describe("BankQueueScreen", () => {
+  beforeEach(cleanup);
+
+  it("shows the tab counts, the rows and the suggested client", () => {
+    renderWithIntl(
+      <BankQueueScreen
+        tab="review"
+        counts={{ review: 1, unmatched: 3, matched: 0, debits: 2 }}
+        rows={[
+          {
+            id: "r1",
+            bookingDate: "2026-12-10",
+            direction: "credit",
+            amountBani: "100000",
+            counterpartyName: "Asociația Test",
+            counterpartyIban: null,
+            purpose: "Plata",
+            status: "suggested",
+            rule: "R3",
+            target: "Client Unu SRL",
+          },
+        ]}
+      />,
+    );
+    expect(screen.getByRole("heading", { name: "Review Queue", level: 1 })).toBeTruthy();
+    expect(screen.getAllByText("Client Unu SRL").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Known Payer").length).toBeGreaterThan(0);
+    expect(screen.getByRole("tab", { name: /Unmatched/ })).toBeTruthy();
+  });
+});
+
+describe("BankLineScreen", () => {
+  beforeEach(cleanup);
+
+  it("offers confirm, match by hand and category with the permissions", () => {
+    renderWithIntl(
+      <ToastProvider>
+        <BankLineScreen
+          line={line({})}
+          clients={[{ id: "c1", name: "Client Unu SRL", idno: null }]}
+          categories={[]}
+          can={{ match: true, payments: true, assign: true, remember: true }}
+          actions={lineActions}
+        />
+      </ToastProvider>,
+    );
+    expect(screen.getByRole("button", { name: "Confirm" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Match to a Client" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Give a Category" })).toBeTruthy();
+    expect(screen.getByText(/Pays 1 statement/)).toBeTruthy();
+  });
+
+  it("is read-only without the decision permissions", () => {
+    renderWithIntl(
+      <ToastProvider>
+        <BankLineScreen
+          line={line({})}
+          clients={[]}
+          categories={[]}
+          can={{ match: true, payments: false, assign: false, remember: false }}
+          actions={lineActions}
+        />
+      </ToastProvider>,
+    );
+    expect(screen.queryByRole("button", { name: "Confirm" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Match to a Client" })).toBeNull();
+    expect(screen.getByText("You can see this line but not decide on it.")).toBeTruthy();
+  });
+
+  it("shows the decision and offers reverse on a matched line", () => {
+    renderWithIntl(
+      <ToastProvider>
+        <BankLineScreen
+          line={line({
+            status: "matched",
+            suggestions: [],
+            decisions: [
+              {
+                id: "m1",
+                kind: "client_payment",
+                target: "Client Unu SRL",
+                rule: "R1",
+                auto: true,
+                paymentId: "p1",
+                decidedAt: "2026-12-10T10:00:00Z",
+                reversedAt: null,
+                reverseReason: null,
+              },
+            ],
+          })}
+          clients={[]}
+          categories={[]}
+          can={{ match: true, payments: true, assign: true, remember: true }}
+          actions={lineActions}
+        />
+      </ToastProvider>,
+    );
+    expect(screen.getByRole("button", { name: "Reverse" })).toBeTruthy();
+    expect(screen.getByText("Active")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Confirm" })).toBeNull();
   });
 });

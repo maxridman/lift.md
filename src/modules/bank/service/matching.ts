@@ -23,8 +23,15 @@ import {
   lockTransaction,
   markMatchReversed,
   selectActiveMatch,
+  selectAccountLabel,
   selectActiveRules,
   selectCategory,
+  selectMatches,
+  selectTabCounts,
+  selectTransaction,
+  selectTransactionList,
+  type TransactionListRow,
+  type TransactionTab,
   selectOpenSuggestions,
   selectSuggestion,
   selectSuggestions,
@@ -37,10 +44,12 @@ import { ENGINE_VERSION, matchCredit, type OpenStatement } from "../engine/match
 import { extractReferences } from "../engine/references";
 import {
   assignCategorySchema,
+  listTransactionsSchema,
   matchManuallySchema,
   reverseMatchSchema,
   runMatchingSchema,
   suggestionDecisionSchema,
+  transactionIdSchema,
 } from "../schemas";
 
 /*
@@ -570,4 +579,77 @@ export async function reverseMatch(
       reason: data.reason,
     });
   });
+}
+
+const LIST_LIMIT = 200;
+
+/** A review queue tab (newest first, at most 200 lines) and the size of every tab. */
+export async function listBankTransactions(
+  db: Db,
+  ctx: ActorContext,
+  input: z.input<typeof listTransactionsSchema> = {},
+): Promise<{
+  tab: TransactionTab;
+  rows: TransactionListRow[];
+  counts: Record<TransactionTab, number>;
+}> {
+  authorize(ctx, "bank.read");
+  const { tab } = listTransactionsSchema.parse(input);
+  const [rows, counts] = [
+    await selectTransactionList(db, tab, LIST_LIMIT),
+    await selectTabCounts(db),
+  ];
+  return { tab, rows, counts };
+}
+
+export interface SuggestionView {
+  id: string;
+  rank: number;
+  rule: string;
+  clientId: string | null;
+  categoryId: string | null;
+  plan: { statementId: string; amountBani: bigint }[];
+}
+
+/** One bank line with its open suggestions and every decision it had. */
+export async function getBankTransaction(
+  db: Db,
+  ctx: ActorContext,
+  input: z.input<typeof transactionIdSchema>,
+) {
+  authorize(ctx, "bank.read");
+  const { id } = transactionIdSchema.parse(input);
+  const line = await selectTransaction(db, id);
+  if (!line) throw new NotFound();
+  const account = await selectAccountLabel(db, line.bankAccountId);
+  const suggestions: SuggestionView[] = (await selectOpenSuggestions(db, id)).map((s) => ({
+    id: s.id,
+    rank: s.rank,
+    rule: s.rule,
+    clientId: s.clientId,
+    categoryId: s.expenseCategoryId,
+    plan: (s.plan as { statementId: string; amountBani: string }[]).map((a) => ({
+      statementId: a.statementId,
+      amountBani: BigInt(a.amountBani),
+    })),
+  }));
+  const matches = (await selectMatches(db, id)).map((m) => ({
+    id: m.id,
+    kind: m.kind,
+    clientId: m.clientId,
+    paymentId: m.paymentId,
+    categoryId: m.expenseCategoryId,
+    rule: m.rule,
+    auto: m.auto,
+    decidedAt: m.decidedAt,
+    reversedAt: m.reversedAt,
+    reverseReason: m.reverseReason,
+  }));
+  // The raw bank row and the dedup hash stay on the server.
+  const facts: Omit<typeof line, "raw" | "dedupHash"> & { raw?: unknown; dedupHash?: unknown } = {
+    ...line,
+  };
+  delete facts.raw;
+  delete facts.dedupHash;
+  return { line: facts, account: account ?? null, suggestions, matches };
 }

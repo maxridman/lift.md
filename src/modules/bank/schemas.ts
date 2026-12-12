@@ -44,3 +44,8 @@ export const assignCategorySchema = z.object({
   /** Also suggest this category for the counterparty's later lines (an expense rule). */
   remember: z.boolean().default(false),
 });
+
+export const listTransactionsSchema = z.object({
+  tab: z.enum(["review", "unmatched", "matched", "debits"]).default("review"),
+});
+export const transactionIdSchema = z.object({ id: z.uuid() });

@@ -17,6 +17,7 @@ import {
   ShieldCheck,
   Users,
   Wallet,
+  ArrowLeftRight,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useMemo, type ReactNode } from "react";
@@ -154,6 +155,13 @@ export function AppFrame({
         id: "bank",
         label: t("groupBank"),
         items: [
+          {
+            id: "bank-queue",
+            label: t("bankQueue"),
+            href: "/bank/transactions",
+            icon: ArrowLeftRight,
+            permission: "bank.read",
+          },
           {
             id: "bank-imports",
             label: t("bankImports"),
