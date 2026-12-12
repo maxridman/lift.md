@@ -10,5 +10,14 @@ export {
   requestPeriodGeneration,
 } from "./service/generate";
 export { getPeriodChecklist } from "./service/checklist";
+export {
+  getStatement,
+  listMonthStatements,
+  listPeriods,
+  type PeriodSummary,
+  type StatementDetail,
+  type StatementLineView,
+  type StatementReviewRow,
+} from "./service/statements";
 export type { AffectedKey } from "./db/statements";
 export * from "./schemas";

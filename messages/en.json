@@ -287,7 +287,10 @@
     "import": "Import",
     "groupServicing": "Servicing",
     "idlePeriods": "Stops To Confirm",
-    "parts": "Parts To Approve"
+    "parts": "Parts To Approve",
+    "groupBilling": "Billing",
+    "billingPeriods": "Billing Months",
+    "vatRules": "VAT Rules"
   },
   "problems": {
     "forbidden": "You don't have permission for this.",
@@ -1036,6 +1039,143 @@
       "notBillable": "Not billed",
       "noPrice": "No price yet",
       "truncated": "Showing the oldest {n}. Handle these to see the rest."
+    }
+  },
+  "billing": {
+    "periods": {
+      "title": "Billing Months",
+      "description": "Each month's statements of works, from generation to close.",
+      "month": "Month",
+      "status": "Status",
+      "statements": "Statements",
+      "drafts": "Drafts",
+      "approved": "Approved",
+      "flagged": "Flagged",
+      "total": "Total",
+      "generatedAt": "Generated",
+      "open": "Open {month}",
+      "empty": "No billing months yet",
+      "emptyHint": "Open the month that just ended and generate its statements."
+    },
+    "month": {
+      "title": "Billing {month}",
+      "description": "Check the open items, generate the statements and review them before approval.",
+      "generate": "Generate statements",
+      "regenerate": "Generate again",
+      "generated": "Statements generated",
+      "lastGenerated": "Last generated",
+      "kpiStatements": "Statements",
+      "kpiDrafts": "Drafts",
+      "kpiApproved": "Approved",
+      "kpiTotal": "Month total"
+    },
+    "checklist": {
+      "title": "Before approval",
+      "ready": "Nothing blocks approval of this month.",
+      "ok": "OK",
+      "check": "Check",
+      "blocks": "Blocks",
+      "reportedIdle": "{count, plural, =0 {No stops waiting for confirmation} one {# stop waiting for confirmation} other {# stops waiting for confirmation}}",
+      "requestedParts": "{count, plural, =0 {No parts waiting for approval} one {# part waiting for approval} other {# parts waiting for approval}}",
+      "openEndedIdle": "{count, plural, =0 {No stops without an end date} one {# stop without an end date} other {# stops without an end date}}",
+      "uncovered": "{count, plural, =0 {Every active elevator has a contract} one {# active elevator without a contract this month} other {# active elevators without a contract this month}}",
+      "needsRegeneration": "{count, plural, =0 {No drafts to generate again} one {# draft to generate again} other {# drafts to generate again}}",
+      "noVatRule": "{count, plural, =0 {Every line has a VAT rule} one {# statement with a line without a VAT rule} other {# statements with a line without a VAT rule}}",
+      "zeroFee": "{count, plural, =0 {No elevators without a fee} one {# statement with an elevator without a fee} other {# statements with an elevator without a fee}}",
+      "inputsStale": "{count, plural, =0 {No approved statements changed since approval} one {# approved statement whose inputs changed} other {# approved statements whose inputs changed}}"
+    },
+    "review": {
+      "title": "Statements for {month}",
+      "client": "Client",
+      "contract": "Contract",
+      "status": "Status",
+      "elevators": "Elevators",
+      "idleDays": "Idle days",
+      "parts": "Parts",
+      "total": "Total",
+      "change": "Vs last month",
+      "warnings": "Warnings",
+      "regenerate": "Generate Again",
+      "stale": "Inputs Changed",
+      "new": "New",
+      "search": "Search client or contract",
+      "show": "Show",
+      "filters": {
+        "warnings": "With Warnings",
+        "no_vat_rule": "Without VAT Rule",
+        "flagged": "Flagged",
+        "changed": "Changed Vs Last Month"
+      },
+      "empty": "No statements yet",
+      "emptyHint": "Generate the month's statements to review them here.",
+      "noMatch": "No statements match"
+    },
+    "statement": {
+      "title": "Statement {contract}, {month}",
+      "summary": "Summary",
+      "number": "Number",
+      "noNumber": "Given on approval",
+      "version": "Version",
+      "net": "Net",
+      "vat": "VAT",
+      "total": "Total",
+      "issueDate": "Issue date",
+      "dueDate": "Due date",
+      "lines": "Lines",
+      "noLines": "This statement has no lines",
+      "description": "Description",
+      "days": "Days",
+      "daysOf": "{days} of {total}",
+      "idle": "{days} idle",
+      "quantity": "Quantity",
+      "unitPrice": "Unit price",
+      "versions": "Versions",
+      "correctionReason": "Correction reason",
+      "updatedAt": "Updated",
+      "needsRegeneration": "The inputs changed or could not be computed. Generate the month again.",
+      "inputsStale": "The inputs changed after approval. A correction will be needed.",
+      "warningsTitle": "Check before approval"
+    },
+    "vat": {
+      "title": "VAT Rules",
+      "description": "VAT treatment and rate by building type and line kind, from a date.",
+      "new": "New VAT rule",
+      "newIntro": "The current rule for the same building type and line kind ends the day before the new one starts.",
+      "buildingType": "Building type",
+      "lineKind": "Line kind",
+      "treatment": "Treatment",
+      "rate": "Rate",
+      "rateBp": "Rate in basis points",
+      "rateBpHint": "2000 = 20 %. Use 0 for exempt or zero rated.",
+      "efacturaCode": "e-Factura VAT code",
+      "efacturaHint": "Optional, as e-Factura expects it.",
+      "legalBasis": "Legal basis",
+      "from": "From",
+      "until": "Until",
+      "current": "Current",
+      "empty": "No VAT rules yet",
+      "created": "VAT rule saved"
+    },
+    "warnings": {
+      "NO_VAT_RULE": "No VAT Rule",
+      "ZERO_FEE": "No Fee",
+      "FULLY_IDLE": "Idle All Month",
+      "IDLE_OUTSIDE_COVERAGE": "Stop Outside Contract"
+    },
+    "buildingTypes": {
+      "commercial": "Commercial",
+      "residential": "Residential"
+    },
+    "lineKinds": {
+      "manual": "Manual",
+      "service_fee": "Service Fee",
+      "spare_part": "Spare Part"
+    },
+    "treatments": {
+      "exempt": "Exempt",
+      "reduced": "Reduced",
+      "standard": "Standard",
+      "zero": "Zero Rated"
     }
   }
 }

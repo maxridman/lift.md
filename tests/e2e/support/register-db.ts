@@ -9,6 +9,7 @@ import {
   createContract,
   createElevator,
   rotateQrTag,
+  setMonthlyFee,
 } from "../../../src/modules/register";
 import { isLockedFrom } from "../../../src/modules/billing";
 import { recordIdlePeriod, recordSparePart } from "../../../src/modules/servicing";
@@ -137,5 +138,45 @@ export async function seedFieldReports(email: string, elevatorId: string) {
       deps,
     );
     return { idleId: idle.id, partId: part.id };
+  });
+}
+
+/** A residential client with one elevator under contract and a monthly fee, to bill. */
+export async function seedBillableContract(email: string, tag: string, feeBani: number) {
+  return withActor(email, async (db, actor) => {
+    const { id: clientId } = await createClient(db, actor, {
+      legalName: `Asociația ${tag}`,
+      legalAddress: "str. Ismail 12, Chișinău",
+      idno: testIdno(),
+    });
+    const { id: buildingId } = await createBuilding(db, actor, {
+      clientId,
+      type: "residential",
+      addressLine: `str. Ismail 12 ${tag}`,
+    });
+    const { id: elevatorId, internalCode } = await createElevator(db, actor, {
+      buildingId,
+      entrance: "1",
+    });
+    const { id: contractId } = await createContract(db, actor, {
+      clientId,
+      number: `${tag}/B-1`,
+      signedOn: "2026-01-10",
+      validFrom: "2026-01-01",
+      idleFeePolicy: "pro_rata_calendar_days",
+    });
+    const unit = await attachElevatorToContract(
+      db,
+      actor,
+      { contractId, elevatorId, coverageFrom: "2026-01-01" },
+      openPeriods,
+    );
+    await setMonthlyFee(
+      db,
+      actor,
+      { contractUnitId: unit.id, fromMonth: "2026-01", monthlyFeeBani: feeBani },
+      openPeriods,
+    );
+    return { clientName: `Asociația ${tag}`, contractNumber: `${tag}/B-1`, internalCode };
   });
 }

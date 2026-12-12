@@ -5,7 +5,10 @@ import { Pool } from "pg";
 import {
   generatePeriod,
   getPeriodChecklist,
+  getStatement,
   isLockedFrom,
+  listMonthStatements,
+  listPeriods,
   refreshAfterChange,
   requestPeriodGeneration,
 } from "../../src/modules/billing";
@@ -15,6 +18,7 @@ import {
   createClient,
   createContract,
   createElevator,
+  describeContracts,
   setMonthlyFee,
 } from "../../src/modules/register";
 import { confirmIdlePeriod, recordIdlePeriod } from "../../src/modules/servicing";
@@ -388,6 +392,69 @@ describeWithDb("billing statements", () => {
       ready: false,
     });
     expect(list.statements.drafts).toBeGreaterThan(0);
+  });
+
+  it("reads months, the review rows with last month's total, and one statement", async () => {
+    const a = await contractWith(2, 120_000);
+    await generatePeriod(db, accountant, { month: "2026-06" }, deps);
+    await setMonthlyFee(
+      db,
+      accountant,
+      {
+        contractUnitId: (
+          await db.execute<{ id: string }>(sql`
+            SELECT id FROM register.contract_unit WHERE elevator_id = ${a.elevators[0]!}`)
+        ).rows[0]!.id,
+        fromMonth: "2026-07",
+        monthlyFeeBani: 150_000,
+      },
+      deps,
+    );
+    await generatePeriod(db, accountant, { month: "2026-07" }, deps);
+
+    const periods = await listPeriods(db, accountant);
+    const july = periods.find((p) => p.month === "2026-07");
+    expect(july).toMatchObject({ status: "review", live: 0, flagged: 0 });
+    expect(july!.drafts).toBeGreaterThan(0);
+    expect(new Date(july!.generatedAt!).toString()).not.toBe("Invalid Date");
+    expect(periods.map((p) => p.month)).toEqual([...periods.map((p) => p.month)].sort().reverse());
+
+    const rows = await listMonthStatements(db, accountant, { month: "2026-07" });
+    const mine = rows.find((r) => r.contractId === a.contractId)!;
+    expect(mine).toMatchObject({
+      status: "draft",
+      versionNo: 1,
+      elevators: 2,
+      totalBani: 270_000n,
+      previousTotalBani: 240_000n,
+      warnings: [],
+    });
+
+    const detail = await getStatement(db, accountant, { statementId: mine.id });
+    expect(detail).toMatchObject({ month: "2026-07", current: { totalBani: 270_000n } });
+    expect(detail.lines).toHaveLength(2);
+    expect(detail.lines[0]).toMatchObject({
+      kind: "service_fee",
+      idleDays: 0,
+      billableDays: 31,
+      daysInMonth: 31,
+    });
+    expect(detail.lines.every((l) => l.elevatorCode)).toBe(true);
+
+    const labels = await describeContracts(db, accountant, { ids: [a.contractId] });
+    expect(labels).toEqual([expect.objectContaining({ id: a.contractId, clientId: a.clientId })]);
+
+    await expect(getStatement(db, accountant, { statementId: "nope" })).rejects.toMatchObject({
+      code: "not_found",
+    });
+    await expect(getStatement(db, accountant, { statementId: newId() })).rejects.toMatchObject({
+      code: "not_found",
+    });
+    const outsider = actor(accountant.userId, "technician", ["register.read"]);
+    await expect(listPeriods(db, outsider)).rejects.toMatchObject({ code: "forbidden" });
+    await expect(listMonthStatements(db, outsider, { month: "2026-07" })).rejects.toMatchObject({
+      code: "forbidden",
+    });
   });
 
   it("generates 214 contracts with 630 elevators in under 30 seconds", async () => {

@@ -250,3 +250,170 @@ export async function selectPeriod(db: DbExecutor, month: string) {
   const [row] = await db.select().from(billingPeriod).where(eq(billingPeriod.month, month));
   return row;
 }
+
+/** Recent months with their statement counts, newest first. */
+export async function selectPeriodSummaries(db: DbExecutor, limit: number) {
+  const { rows } = await db.execute<{
+    month: string;
+    status: string;
+    generated_at: string | null;
+    closed_at: string | null;
+    statements: number;
+    drafts: number;
+    live: number;
+    flagged: number;
+    total_bani: string;
+  }>(sql`
+    SELECT to_char(p.month, 'YYYY-MM') AS month, p.status,
+           to_json(p.generated_at) #>> '{}' AS generated_at, to_json(p.closed_at) #>> '{}' AS closed_at,
+           count(DISTINCT s.id) FILTER (WHERE v.id IS NOT NULL)::int AS statements,
+           count(v.id) FILTER (WHERE v.status = 'draft')::int AS drafts,
+           count(v.id) FILTER (WHERE v.status IN ('approved','uploaded','exported','signed','delivered'))::int AS live,
+           count(DISTINCT s.id) FILTER (WHERE v.id IS NOT NULL AND (s.needs_regeneration OR s.inputs_stale))::int AS flagged,
+           coalesce(sum(v.total_bani) FILTER (WHERE v.status = 'draft'
+             OR (v.status <> 'draft' AND NOT EXISTS (SELECT 1 FROM billing.statement_version d
+                  WHERE d.statement_id = s.id AND d.status = 'draft'))), 0)::text AS total_bani
+      FROM billing.billing_period p
+      LEFT JOIN billing.statement s ON s.period_month = p.month
+      LEFT JOIN billing.statement_version v ON v.statement_id = s.id
+            AND v.status NOT IN ('superseded','cancelled')
+     GROUP BY p.month ORDER BY p.month DESC LIMIT ${limit}`);
+  return rows.map((r) => ({
+    month: r.month,
+    status: r.status as "open" | "review" | "closed",
+    generatedAt: r.generated_at,
+    closedAt: r.closed_at,
+    statements: Number(r.statements),
+    drafts: Number(r.drafts),
+    live: Number(r.live),
+    flagged: Number(r.flagged),
+    totalBani: BigInt(r.total_bani),
+  }));
+}
+
+export interface StatementReviewRow {
+  id: string;
+  contractId: string;
+  clientId: string;
+  number: string | null;
+  versionId: string;
+  versionNo: number;
+  status: string;
+  netBani: bigint;
+  vatBani: bigint;
+  totalBani: bigint;
+  warnings: { code: string; ref: string }[];
+  needsRegeneration: boolean;
+  inputsStale: boolean;
+  elevators: number;
+  idleDays: number;
+  parts: number;
+  previousTotalBani: bigint | null;
+}
+
+/**
+ * The month's statements for review: each with its current version (the
+ * draft if there is one, else the live one), line facts and the previous
+ * month's total for the same contract.
+ */
+export async function selectReviewRows(
+  db: DbExecutor,
+  month: string,
+): Promise<StatementReviewRow[]> {
+  const { rows } = await db.execute<{
+    id: string;
+    contract_id: string;
+    client_id: string;
+    number: string | null;
+    version_id: string;
+    version_no: number;
+    status: string;
+    net_bani: string;
+    vat_bani: string;
+    total_bani: string;
+    warnings: { code: string; ref: string }[];
+    needs_regeneration: boolean;
+    inputs_stale: boolean;
+    elevators: number;
+    idle_days: number;
+    parts: number;
+    previous_total: string | null;
+  }>(sql`
+    WITH cur AS (
+      SELECT DISTINCT ON (v.statement_id) v.*
+        FROM billing.statement_version v JOIN billing.statement s ON s.id = v.statement_id
+       WHERE s.period_month = ${month}::date AND v.status NOT IN ('superseded','cancelled')
+       ORDER BY v.statement_id, (v.status = 'draft') DESC, v.version_no DESC)
+    SELECT s.id, s.contract_id, s.client_id, s.number, c.id AS version_id, c.version_no, c.status,
+           c.net_bani::text, c.vat_bani::text, c.total_bani::text, c.warnings,
+           s.needs_regeneration, s.inputs_stale,
+           (SELECT count(*)::int FROM billing.statement_line l
+             WHERE l.statement_version_id = c.id AND l.kind = 'service_fee') AS elevators,
+           (SELECT coalesce(sum((l.calculation->>'idleDays')::int), 0)::int FROM billing.statement_line l
+             WHERE l.statement_version_id = c.id AND l.kind = 'service_fee') AS idle_days,
+           (SELECT count(*)::int FROM billing.statement_line l
+             WHERE l.statement_version_id = c.id AND l.kind = 'spare_part') AS parts,
+           (SELECT pv.total_bani::text FROM billing.statement ps
+              JOIN billing.statement_version pv ON pv.statement_id = ps.id
+             WHERE ps.contract_id = s.contract_id
+               AND ps.period_month = (${month}::date - interval '1 month')::date
+               AND pv.status NOT IN ('superseded','cancelled')
+             ORDER BY (pv.status = 'draft') ASC, pv.version_no DESC LIMIT 1) AS previous_total
+      FROM billing.statement s JOIN cur c ON c.statement_id = s.id
+     WHERE s.period_month = ${month}::date
+     ORDER BY s.client_id, s.contract_id`);
+  return rows.map((r) => ({
+    id: r.id,
+    contractId: r.contract_id,
+    clientId: r.client_id,
+    number: r.number,
+    versionId: r.version_id,
+    versionNo: Number(r.version_no),
+    status: r.status,
+    netBani: BigInt(r.net_bani),
+    vatBani: BigInt(r.vat_bani),
+    totalBani: BigInt(r.total_bani),
+    warnings: r.warnings,
+    needsRegeneration: r.needs_regeneration,
+    inputsStale: r.inputs_stale,
+    elevators: Number(r.elevators),
+    idleDays: Number(r.idle_days),
+    parts: Number(r.parts),
+    previousTotalBani: r.previous_total === null ? null : BigInt(r.previous_total),
+  }));
+}
+
+export async function selectStatement(db: DbExecutor, id: string) {
+  const [row] = await db.select().from(statement).where(eq(statement.id, id));
+  return row;
+}
+
+export async function selectVersions(db: DbExecutor, statementId: string) {
+  return db
+    .select({
+      id: statementVersion.id,
+      versionNo: statementVersion.versionNo,
+      status: statementVersion.status,
+      netBani: statementVersion.netBani,
+      vatBani: statementVersion.vatBani,
+      totalBani: statementVersion.totalBani,
+      warnings: statementVersion.warnings,
+      issueDate: statementVersion.issueDate,
+      dueDate: statementVersion.dueDate,
+      correctionReason: statementVersion.correctionReason,
+      approvedAt: statementVersion.approvedAt,
+      updatedAt: statementVersion.updatedAt,
+      snapshot: statementVersion.snapshot,
+    })
+    .from(statementVersion)
+    .where(eq(statementVersion.statementId, statementId))
+    .orderBy(sql`${statementVersion.versionNo} DESC`);
+}
+
+export async function selectLines(db: DbExecutor, versionId: string) {
+  return db
+    .select()
+    .from(statementLine)
+    .where(eq(statementLine.statementVersionId, versionId))
+    .orderBy(statementLine.lineNo);
+}

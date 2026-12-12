@@ -452,6 +452,21 @@ export async function selectElevatorLabels(db: DbExecutor, ids: readonly string[
     .where(inArray(elevator.id, [...ids]));
 }
 
+/** Number and client of contracts, for lists another module owns (billing review). */
+export async function selectContractLabels(db: DbExecutor, ids: readonly string[]) {
+  if (ids.length === 0) return [];
+  return db
+    .select({
+      id: contract.id,
+      number: contract.number,
+      clientId: client.id,
+      clientName: sql<string>`coalesce(${client.shortName}, ${client.legalName})`,
+    })
+    .from(contract)
+    .innerJoin(client, eq(client.id, contract.clientId))
+    .where(inArray(contract.id, [...ids]));
+}
+
 // ---------- billing inputs ----------
 
 export interface BillableUnitRow {

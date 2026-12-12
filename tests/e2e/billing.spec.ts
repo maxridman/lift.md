@@ -1,0 +1,66 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, type Page, test } from "@playwright/test";
+
+import { freshFirstAdmin, setPasswordFromLink, signIn } from "./support/auth-db";
+import { seedBillableContract } from "./support/register-db";
+
+/**
+ * M2 plan row 7: the accountant opens a month, generates the statements,
+ * finds a client's statement in the review table and opens its lines; the
+ * VAT rules page lists the seeded rules. Axe in light and dark.
+ */
+test.skip(!process.env.E2E_AUTH, "needs a migrated database and the auth environment");
+
+const stamp = Date.now();
+const email = `billing-${stamp}@lift.local`;
+const MONTH = "2026-11";
+
+async function axe(page: Page) {
+  for (const scheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
+    const result = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+      .analyze();
+    expect(
+      result.violations.map((v) => v.id),
+      scheme,
+    ).toEqual([]);
+  }
+}
+
+test("the accountant generates a month and reviews a statement", async ({ page }) => {
+  await setPasswordFromLink(page, await freshFirstAdmin(email, `Billing ${stamp}`));
+  const tag = `BL${String(stamp).slice(-6)}`;
+  const seeded = await seedBillableContract(email, tag, 150_000);
+  await signIn(page, email);
+
+  await page.goto("/en/billing/periods");
+  await expect(page.getByRole("heading", { name: "Billing months" })).toBeVisible();
+  await axe(page);
+
+  await page.goto(`/en/billing/periods/${MONTH}`);
+  await expect(page.getByRole("heading", { name: /Billing November 2026/ })).toBeVisible();
+  await expect(page.getByRole("list", { name: "Before approval" })).toBeVisible();
+  await page.getByRole("button", { name: /^Generate/ }).click();
+  await expect(page.getByText("Statements generated").first()).toBeVisible();
+
+  await page.getByRole("searchbox").fill(tag);
+  const row = page.getByRole("row").filter({ hasText: seeded.clientName });
+  await expect(row).toBeVisible();
+  await expect(row.getByText("1 500,00")).toBeVisible();
+  await axe(page);
+
+  await row.getByRole("link", { name: seeded.clientName }).click();
+  await expect(
+    page.getByRole("heading", { name: new RegExp(seeded.contractNumber) }),
+  ).toBeVisible();
+  await expect(page.getByText(seeded.internalCode).first()).toBeVisible();
+  await expect(page.getByText("30 of 30").first()).toBeVisible();
+  await axe(page);
+
+  await page.goto("/en/billing/settings/vat");
+  await expect(page.getByRole("heading", { name: "VAT rules" })).toBeVisible();
+  await expect(page.getByText("Residential").first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "New VAT rule" })).toBeVisible();
+  await axe(page);
+});

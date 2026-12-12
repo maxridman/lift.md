@@ -5,8 +5,10 @@ import {
   endOfDayInChisinau,
   formatDate,
   formatDateTime,
+  formatMonth,
   formatRelative,
   parseDisplayDate,
+  previousMonth,
   todayInChisinau,
 } from "./dates";
 
@@ -116,5 +118,19 @@ describe("endOfDayInChisinau", () => {
   it("refuses a date that doesn't exist", () => {
     expect(() => endOfDayInChisinau("2026-02-30")).toThrow(RangeError);
     expect(() => endOfDayInChisinau("20.12.2026")).toThrow(RangeError);
+  });
+});
+
+describe("formatMonth and previousMonth", () => {
+  it("names a month in each UI language, first letter upper case", () => {
+    expect(formatMonth("2026-03", "ro")).toBe("Martie 2026");
+    expect(formatMonth("2026-03", "ru")).toMatch(/^Март 2026$/);
+    expect(formatMonth("2026-12", "en")).toBe("December 2026");
+    expect(() => formatMonth("2026-13", "en")).toThrow(RangeError);
+  });
+
+  it("steps back across a year", () => {
+    expect(previousMonth("2026-01")).toBe("2025-12");
+    expect(previousMonth("2026-10")).toBe("2026-09");
   });
 });
