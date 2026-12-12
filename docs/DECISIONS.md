@@ -35,12 +35,12 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 | [025](#adr-025) | Billing period locks at close, not at approval | Proposed |
 | [026](#adr-026) | Interface languages `ro` (default), `ru`, `en`; Moldovan formats in all three | Accepted (Max, 2026-12-11) |
 | [027](#adr-027) | M0 Foundation and UI (Phases 1 to 3, ending with Max's visual approval) before any business milestone | Accepted (Max, 2026-12-11) |
-| [028](#adr-028) | Provider-neutral Docker deployment; hosting chosen in Phase 5 after the data-residency check | Accepted (Max, 2026-12-11) |
+| [028](#adr-028) | Provider-neutral Docker deployment; hosting chosen in Phase 5 after the data-residency check | Accepted (Max, 2026-12-11); amended by ADR-051 (Railway dev environment) |
 | [029](#adr-029) | Libraries around TailAdmin: Lucide, self-hosted Inter Variable, next-themes, flatpickr, Recharts behind one chart wrapper | Accepted (Max, 2026-12-11; charts were OQ-31) |
 | [030](#adr-030) | Dev-only `/ui-preview` with mock data, kept out of production builds | Proposed |
 | [031](#adr-031) | Branding: neutral palette, accent `#0466C8`, temporary text logo, all identity settings centralized | Accepted (Max, 2026-12-11; was OQ-30); colours superseded by ADR-035 |
 | [032](#adr-032) | dnd-kit for every drag-and-drop and sortable interface | Accepted (Max, 2026-12-11; was OQ-28) |
-| [033](#adr-033) | Hosting is selected before the M2 parallel run; development stays local until then | Accepted (Max, 2026-12-11; was OQ-29) |
+| [033](#adr-033) | Hosting is selected before the M2 parallel run; development stays local until then | Accepted (Max, 2026-12-11; was OQ-29); amended by ADR-051 |
 | [034](#adr-034) | M0 implementation choices: TanStack Table v9 API, Base UI primitives, preview-only message files, static security headers before the nonce CSP | Proposed (M0 build, 2026-12-11) |
 | [035](#adr-035) | Brand colours: Lift Yellow `#FFC20E`, Lift Black `#0B0B0C`, warm greys; branded dark theme | Accepted (Max, 2026-12-11); colours superseded by ADR-050, Space Grotesk headings kept |
 | [036](#adr-036) | No 2FA in the first version; TOTP deferred | Accepted (Max, 2026-12-11); amends ADR-011 |
@@ -53,6 +53,7 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 | [048](#adr-048) | QR stickers: route handler for `/e/{token}`, scan log in servicing, label sheet 24 per A4 (70 x 37 mm) rendered by Gotenberg in the request | Accepted (M1 phase 11; sticker size open for Max) |
 | [049](#adr-049) | One e-Factura invoice per client and month over its contracts' statements (`billing.invoice`); M2 plan defaults confirmed | Accepted (Max, 2026-12-12) |
 | [050](#adr-050) | Brand colours v3: Grey & Blue (Lift Blue `#1F4FB8`, steel and concrete greys, industrial-grey dark theme); supersedes ADR-035's colours | Accepted (Max, 2026-12-12) |
+| [051](#adr-051) | Railway hosts the dev/demo environment at `crm.lift.md` (EU West, Amsterdam), demo data only; production hosting still follows the data-residency check | Accepted (Max, 2026-12-12); amends ADR-028 and ADR-033 |
 
 ---
 
@@ -212,6 +213,7 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 
 ### ADR-033
 **Hosting timing. Accepted by Max on 2026-12-11 (was OQ-29); extends [ADR-028](#adr-028).** Development continues locally with Docker Compose, and the application is prepared for automated deployment. The VPS provider is selected before the M2 parallel run, leaving time to deploy and verify staging; nothing is selected or bought before then, and nothing waits for it.
+- **Amended by [ADR-051](#adr-051) (2026-12-12):** at Max's request a dev/demo environment runs on Railway at `crm.lift.md` before the VPS choice; production hosting is still chosen as described here.
 
 
 ### ADR-034
@@ -350,6 +352,15 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - **Inside the chrome** the active nav item uses the dark button blue `#3A68D8` in both themes, because the chrome takes dark tokens (needed so focus rings and links stay readable on steel); white on it is 5.1:1.
 - **Checked by** `tests/tokens/brand-contrast.test.ts` (spec values and every text, control and series pair in both themes, chrome included) and the axe e2e suite in both themes.
 - **Rejected:** keeping yellow as a second accent (the spec has one accent); a black dark theme (Max wants dark industrial grey).
+
+### ADR-051
+**Railway for the dev/demo environment. Chosen by Max on 2026-12-12 ("I got railway account … u can deploy on crm.lift.md"); amends [ADR-028](#adr-028) and [ADR-033](#adr-033).** A hosted **dev** environment runs on Railway (Pro plan, Max's workspace, project `lift-md-platform`, environment `dev`) at `https://crm.lift.md`, so Max can follow development in a browser. It holds **demo data only** until 2FA returns ([ADR-036](#adr-036)) and the data-residency question (OQ-10) is answered. Details: [DEPLOYMENT.md](DEPLOYMENT.md#11-railway-dev-environment).
+- **Region:** every service and the database volume in `europe-west4` (Amsterdam); the bucket in `ams`. Railway has no Moldovan region, so production with real client and staff data still needs the OQ-10 legal answer (EU transfer allowed or not) before it moves here.
+- **Services:** `app` and `worker` built by Railway from `docker/Dockerfile` (same image stages as Compose; the new `FINAL_STAGE` build argument picks `runtime` or `tools`, because Railway cannot pass `--target`); migrations run as the worker's pre-deploy command; `Postgres` from Railway's `postgres-ssl:17` image with a volume (private network only); a Railway Storage Bucket for objects (S3 API, private); `gotenberg` (private); `mailpit` as a catch-all test mailbox whose web inbox is behind basic auth, so no email leaves the environment.
+- **Secrets** (`BETTER_AUTH_SECRET`, `CREDENTIALS_MASTER_KEY`, the Mailpit password) are generated by Railway as shared variables and referenced by the services; database and bucket credentials are Railway references. Nothing is in Git.
+- **Still portable:** no Railway runtime feature is used in code; the same images run under Compose. Leaving Railway means rebuilding the variables on another host and restoring a `pg_dump`.
+- **Not decided here:** production hosting, the production domain, off-site backups (pgBackRest), uptime monitoring and the SMTP provider; those stay in Phase 5.
+- **Rejected for this step:** waiting for the VPS choice (Max wants to see progress now); deploying the `/ui-preview` build (production images never contain it, ADR-030).
 
 ## Open decisions
 
