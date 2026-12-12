@@ -1,6 +1,6 @@
 # M4 · Project management workspace (+ procurement requests)
 
-Status: **posted to Max on 2026-12-13 and being built** under his instruction "Keep going including m4" (continue without waiting; post each plan as it starts). Plan questions use their defaults until Max answers. The one item that needs his approval is the `@dnd-kit` packages (see Dependencies). Building does not wait for it: phase 3 ships a keyboard and mouse "Move to…" menu first.
+Status: **posted to Max on 2026-12-13 and being built** under his instruction "Keep going including m4" (continue without waiting; post each plan as it starts). Plan questions use their defaults until Max answers. The `@dnd-kit` packages are covered by Max's approval of dnd-kit for Kanban boards (ADR-032, 2026-12-11); phase 3 still ships a keyboard and mouse "Move to…" menu on every card.
 
 - **Branch:** `claude/m4-projects` off `claude/project-thread-uvz78f` (M0 to M3 merged). PRs go to that branch, one every 2 to 3 phases.
 - **Sources:**
@@ -47,7 +47,7 @@ Status: **posted to Max on 2026-12-13 and being built** under his instruction "K
 
 ## Dependencies
 
-`@dnd-kit/core` 6.3.1, `@dnd-kit/sortable` 10.0.0, `@dnd-kit/utilities` 3.2.2 (MIT; checked on npm 2026-12-13: latest stable, peer `react >=16.8`, so React 19.3 is fine). **Max's approval is needed to add them**; ADR-032 already chose dnd-kit. The newer `@dnd-kit/react` is still 0.x and is not used. Until approval, the board works through the "Move to…" menu.
+`@dnd-kit/core` 6.3.1, `@dnd-kit/sortable` 10.0.0, `@dnd-kit/utilities` 3.2.2 (MIT; checked on npm 2026-12-13: latest stable, peer `react >=16.8`, so React 19.3 is fine). Covered by ADR-032 (Max accepted dnd-kit for Kanban boards on 2026-12-11). The newer `@dnd-kit/react` is still 0.x and is not used. Until approval, the board works through the "Move to…" menu.
 
 ## Data model (migrations `0033_projects`, `0034_procurement`, `0035_notifications_m4_templates`)
 
@@ -136,7 +136,6 @@ Fixed four stages as columns; dnd-kit (ADR-032); direct uploads (ADR-022, ADR-04
 
 ## Questions for Max (default in brackets)
 
-1. May the three dnd-kit packages be added? (Yes; until then moves go through the "Move to…" menu.)
 2. Fixed four stages, or own columns per project? (Fixed four.)
 3. One person per task, or several? (One person and/or one department.)
 4. Does every approved spare part go to procurement? (A switch on approval, on by default; untick parts in stock.)
