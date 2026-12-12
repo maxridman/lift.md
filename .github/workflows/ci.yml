@@ -137,9 +137,14 @@ jobs:
         env:
           RUSTFS_ACCESS_KEY: lift-ci
           RUSTFS_SECRET_KEY: lift-ci-secret
+      # QR label sheets (tests/e2e/qr.spec.ts).
+      gotenberg:
+        image: gotenberg/gotenberg:8.40.0
     env:
       DATABASE_URL: postgres://lift:lift@postgres:5432/lift
       APP_URL: http://localhost:3100
+      GOTENBERG_URL: http://gotenberg:3000
+      SERVICE_PHONE: "+373 22 000 000"
       SMTP_URL: smtp://mailpit:1025
       MAIL_FROM: lift.md <no-reply@lift.local>
       S3_ENDPOINT: http://object-storage:9000
@@ -162,6 +167,7 @@ jobs:
       - name: Start the worker
         run: nohup pnpm exec tsx src/worker/main.ts > worker.log 2>&1 &
       - run: pnpm test:e2e:auth
+      - run: pnpm test:e2e:auth:mobile
       - if: failure()
         run: cat worker.log || true
       - if: failure()

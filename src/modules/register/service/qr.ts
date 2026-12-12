@@ -1,0 +1,231 @@
+import { randomBytes } from "node:crypto";
+
+import QRCode from "qrcode";
+import { z } from "zod";
+
+import { recordAudit } from "@/modules/audit";
+import type { PdfRenderer } from "@/modules/documents";
+import { type ActorContext, authorize, can, type PermissionCode } from "@/platform/actor";
+import type { Db, DbExecutor } from "@/platform/db/transaction";
+import { todayInChisinau } from "@/platform/dates";
+import { newId } from "@/platform/ids";
+import { Conflict, NotFound } from "@/platform/problem";
+
+import {
+  elevatorsWithoutTag,
+  insertTag,
+  markPrinted,
+  revokeTag,
+  selectLabelRows,
+  selectLiveTag,
+  selectTag,
+  selectTagByToken,
+} from "../db/qr";
+import { selectElevator } from "../db/register";
+import {
+  labelSheetHtml,
+  LABELS_PER_PAGE,
+  QR_TOKEN_BYTES,
+  QR_TOKEN_PATTERN,
+  qrToken,
+  qrUrl,
+} from "../engine/qr";
+import { actingUserId, type Deps, mapConflicts, nowOf } from "./common";
+
+/**
+ * QR stickers (docs/ARCHITECTURE.md section 6). A token is an opaque
+ * identifier, never a credential: resolving it needs a session with
+ * `register.read`. Issuing, printing and rotating need `register.qr.manage`.
+ */
+const READ = "register.read" satisfies PermissionCode;
+const MANAGE = "register.qr.manage" satisfies PermissionCode;
+/** One sheet download holds at most this many labels (25 pages). */
+export const MAX_LABELS = LABELS_PER_PAGE * 25;
+
+export interface QrDeps extends Deps {
+  random?: (size: number) => Uint8Array;
+}
+const tokenOf = (deps: QrDeps) => qrToken((deps.random ?? randomBytes)(QR_TOKEN_BYTES));
+
+/**
+ * Inside the caller's transaction: gives an elevator its first live tag.
+ * Used by createElevator (permission checked there) and issueQrTags.
+ */
+export async function issueTagInTx(
+  tx: DbExecutor,
+  ctx: ActorContext,
+  elevatorId: string,
+  by: string,
+  now: Date,
+  deps: QrDeps = {},
+): Promise<string> {
+  const id = newId();
+  await insertTag(tx, { id, elevatorId, token: tokenOf(deps), issuedAt: now, issuedBy: by });
+  await recordAudit(tx, ctx, {
+    action: "register.qr.issue",
+    entityType: "elevator",
+    entityId: elevatorId,
+    after: { tagId: id },
+  });
+  return id;
+}
+
+/** Issues tags for every serviced elevator that has none (about 600 at go-live). */
+export async function issueQrTags(
+  db: Db,
+  ctx: ActorContext,
+  deps: QrDeps = {},
+): Promise<{ issued: number }> {
+  authorize(ctx, MANAGE);
+  const by = actingUserId(ctx, MANAGE);
+  const now = nowOf(deps);
+  return mapConflicts(() =>
+    db.transaction(async (tx) => {
+      const ids = await elevatorsWithoutTag(tx, todayInChisinau(now));
+      for (const elevatorId of ids) await issueTagInTx(tx, ctx, elevatorId, by, now, deps);
+      return { issued: ids.length };
+    }),
+  );
+}
+
+export const rotateQrTagSchema = z.object({
+  elevatorId: z.uuid(),
+  /** The live tag the user saw; a rotation of another tag in between is a conflict. */
+  tagId: z.uuid().nullable(),
+  reason: z.string().trim().min(3).max(500),
+});
+
+/**
+ * Revokes the live tag (if any) and issues a new one in one transaction. Two
+ * rotations at once: the second finds the tag already revoked and gets
+ * `qr_tag_changed`, so only one new sticker exists.
+ */
+export async function rotateQrTag(
+  db: Db,
+  ctx: ActorContext,
+  input: z.input<typeof rotateQrTagSchema>,
+  deps: QrDeps = {},
+): Promise<{ tagId: string }> {
+  authorize(ctx, MANAGE);
+  const { elevatorId, tagId, reason } = rotateQrTagSchema.parse(input);
+  const by = actingUserId(ctx, MANAGE);
+  const now = nowOf(deps);
+  return mapConflicts(() =>
+    db.transaction(async (tx) => {
+      const target = await selectElevator(tx, elevatorId);
+      if (!target || target.archivedAt) throw new NotFound();
+      if (target.status !== "active") throw new Conflict("elevator_decommissioned");
+      if (tagId) {
+        const old = await selectTag(tx, tagId, true);
+        if (!old || old.elevatorId !== elevatorId) throw new NotFound();
+        if (!(await revokeTag(tx, tagId, { revokedAt: now, revokedReason: reason, revokedBy: by })))
+          throw new Conflict("qr_tag_changed");
+        await recordAudit(tx, ctx, {
+          action: "register.qr.revoke",
+          entityType: "elevator",
+          entityId: elevatorId,
+          before: { tagId },
+          reason,
+        });
+      } else if (await selectLiveTag(tx, elevatorId)) {
+        throw new Conflict("qr_tag_changed");
+      }
+      return { tagId: await issueTagInTx(tx, ctx, elevatorId, by, now, deps) };
+    }),
+  );
+}
+
+export type QrResolution =
+  { kind: "live"; elevatorId: string; tagId: string } | { kind: "revoked" };
+
+/** The scan entry: which elevator a sticker opens. Unknown or malformed tokens are 404. */
+export async function resolveQrToken(
+  db: Db,
+  ctx: ActorContext,
+  token: string,
+): Promise<QrResolution> {
+  authorize(ctx, READ);
+  if (!QR_TOKEN_PATTERN.test(token)) throw new NotFound();
+  const tag = await selectTagByToken(db, token);
+  if (!tag) throw new NotFound();
+  if (tag.revokedAt) return { kind: "revoked" };
+  return { kind: "live", elevatorId: tag.elevatorId, tagId: tag.id };
+}
+
+/** The live sticker of one elevator; the token and URL only for `register.qr.manage`. */
+export async function getElevatorQr(db: Db, ctx: ActorContext, elevatorId: string, origin: string) {
+  authorize(ctx, READ);
+  const id = z.uuid().parse(elevatorId);
+  const tag = await selectLiveTag(db, id);
+  if (!tag) return null;
+  const manager = can(ctx, MANAGE);
+  return {
+    tagId: tag.id,
+    issuedAt: tag.issuedAt.toISOString(),
+    printedAt: tag.printedAt?.toISOString() ?? null,
+    url: manager ? qrUrl(origin, tag.token) : null,
+  };
+}
+export type ElevatorQr = Awaited<ReturnType<typeof getElevatorQr>>;
+
+export const qrLabelsSchema = z
+  .object({
+    elevatorIds: z.array(z.uuid()).min(1).max(MAX_LABELS).optional(),
+    buildingId: z.uuid().optional(),
+    unprinted: z.boolean().optional(),
+  })
+  .refine((f) => Boolean(f.elevatorIds) || Boolean(f.buildingId) || f.unprinted === true, {
+    message: "choose elevators, a building or unprinted",
+  });
+
+/**
+ * Renders an A4 label sheet and marks the tags printed once the PDF exists.
+ * Gotenberg is called during the request because the sheet is a
+ * synchronous download (docs/ARCHITECTURE.md section 6); it changes nothing
+ * outside, so no outbox is needed.
+ */
+export async function renderQrLabels(
+  db: Db,
+  ctx: ActorContext,
+  renderer: PdfRenderer,
+  input: z.input<typeof qrLabelsSchema>,
+  settings: { origin: string; phone: string | null; entranceLabel: string },
+  deps: QrDeps = {},
+): Promise<{ pdf: Uint8Array; count: number }> {
+  authorize(ctx, MANAGE);
+  const filter = qrLabelsSchema.parse(input);
+  const by = actingUserId(ctx, MANAGE);
+  const rows = await selectLabelRows(db, { ...filter, limit: MAX_LABELS });
+  if (rows.length === 0) throw new Conflict("no_labels");
+  const labels = await Promise.all(
+    rows.map(async (r) => ({
+      internalCode: r.internalCode,
+      address: `${r.addressLine}, ${r.locality}`,
+      entrance: r.entrance,
+      qrSvg: await QRCode.toString(qrUrl(settings.origin, r.token), {
+        type: "svg",
+        errorCorrectionLevel: "M",
+        margin: 0,
+      }),
+    })),
+  );
+  const pdf = await renderer.render(
+    labelSheetHtml(labels, { entrance: settings.entranceLabel, phone: settings.phone, lang: "ro" }),
+    { paper: "A4" },
+  );
+  const now = nowOf(deps);
+  await db.transaction(async (tx) => {
+    await markPrinted(
+      tx,
+      rows.map((r) => r.tagId),
+      now,
+    );
+    await recordAudit(tx, ctx, {
+      action: "register.qr.print",
+      entityType: "qr_label_sheet",
+      entityId: newId(),
+      after: { count: rows.length, tagIds: rows.map((r) => r.tagId), by },
+    });
+  });
+  return { pdf, count: rows.length };
+}

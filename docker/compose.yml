@@ -101,6 +101,10 @@ services:
       S3_ACCESS_KEY: ${S3_ACCESS_KEY:-lift-local}
       S3_SECRET_KEY: ${S3_SECRET_KEY:-lift-local-secret}
       S3_BUCKET: lift-files
+      GOTENBERG_URL: http://gotenberg:3000
+      # Stickers printed from the demo point at this machine (scan from a phone on the same network).
+      QR_BASE_URL: ${QR_BASE_URL:-http://localhost:3000}
+      SERVICE_PHONE: ${SERVICE_PHONE:-}
       LOG_LEVEL: info
     command: ["tsx", "scripts/migrate.ts"]
     depends_on:
@@ -150,6 +154,8 @@ services:
       demo-migrate:
         condition: service_completed_successfully
       object-storage:
+        condition: service_started
+      gotenberg:
         condition: service_started
     restart: unless-stopped
 

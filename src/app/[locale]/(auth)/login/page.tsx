@@ -1,5 +1,6 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
+import { serverEnv } from "@/platform/env";
 import { safeNextPath } from "@/platform/http";
 
 import { LoginForm } from "../_components/login-form";
@@ -21,5 +22,5 @@ export default async function LoginPage({
   setRequestLocale(locale);
   const { next } = await searchParams;
   const target = safeNextPath(typeof next === "string" ? next : undefined, `/${locale}`);
-  return <LoginForm next={target} />;
+  return <LoginForm next={target} servicePhone={serverEnv().SERVICE_PHONE ?? null} />;
 }

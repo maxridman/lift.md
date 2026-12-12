@@ -9,3 +9,11 @@ export interface ObjectStorage {
   /** Refuses an object larger than `maxBytes` before reading it. */
   get(key: string, maxBytes: number): Promise<Uint8Array>;
 }
+
+/**
+ * HTML to PDF (Gotenberg, docs/ARCHITECTURE.md section 3.7). The HTML must be
+ * self-contained: no network requests are allowed while rendering.
+ */
+export interface PdfRenderer {
+  render(html: string, options: { paper: "A4" }): Promise<Uint8Array>;
+}

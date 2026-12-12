@@ -217,7 +217,9 @@
       "forgot": "Ați uitat parola?",
       "invalid": "E-mailul, telefonul sau parola sunt greșite.",
       "rateLimited": "Prea multe încercări. Reîncercați peste câteva minute.",
-      "failed": "Autentificarea a eșuat. Reîncercați."
+      "failed": "Autentificarea a eșuat. Reîncercați.",
+      "stickerHint": "Ați scanat un sticker lift.md. Conectați-vă pentru a deschide liftul.",
+      "stickerPhone": "Serviciu lift.md: {phone}"
     },
     "forgot": {
       "title": "Resetarea parolei",
@@ -307,7 +309,9 @@
     "file_empty": "Fișierul este gol",
     "file_too_large": "Fișierul depășește 10 MB",
     "file_type_not_allowed": "Se pot importa doar registre Excel (.xlsx)",
-    "file_archive_unsafe": "Registrul se dezarhivează la o dimensiune neobișnuit de mare și a fost refuzat"
+    "file_archive_unsafe": "Registrul se dezarhivează la o dimensiune neobișnuit de mare și a fost refuzat",
+    "qr_tag_changed": "Stickerul a fost schimbat între timp de altcineva. Reîncărcați pagina.",
+    "no_labels": "Nu e nimic de tipărit: niciun lift ales nu are sticker activ."
   },
   "users": {
     "title": "Utilizatori",
@@ -746,6 +750,28 @@
       },
       "commitHint": "Apăsați „Importă în registru” pentru a scrie modificările.",
       "slow": "Durează mai mult decât de obicei. Pagina nu se mai actualizează singură; reîncărcați-o peste un minut."
+    },
+    "qr": {
+      "title": "Sticker QR",
+      "entrance": "Scara",
+      "issuedAt": "Emis",
+      "printedAt": "Tipărit",
+      "notPrinted": "Netipărit încă",
+      "none": "Liftul nu are încă sticker.",
+      "url": "Adresa din cod",
+      "print": "Tipărește stickerul",
+      "replace": "Înlocuiește stickerul",
+      "issue": "Emite sticker",
+      "replaceTitle": "Înlocuiți stickerul?",
+      "replaceBody": "Stickerul vechi nu va mai deschide liftul: cine îl scanează vede „Sticker înlocuit”. Tipăriți și lipiți apoi stickerul nou.",
+      "reason": "Motiv",
+      "reasonHint": "De exemplu: sticker deteriorat sau copiat.",
+      "replaceConfirm": "Înlocuiește",
+      "replaced": "Stickerul a fost înlocuit. Tipăriți-l pe cel nou.",
+      "issued": "Stickerul a fost emis.",
+      "bulkIssue": "Emite stickerele lipsă",
+      "bulkIssued": "{count, plural, =0 {Toate liftele deservite au deja sticker.} one {# sticker nou emis.} few {# stickere noi emise.} other {# de stickere noi emise.}}",
+      "printUnprinted": "Tipărește stickerele netipărite"
     }
   },
   "roleAdmin": {
@@ -789,5 +815,17 @@
     "deleted": "Rolul a fost șters.",
     "usersCount": "{count, plural, one {# utilizator} few {# utilizatori} other {# de utilizatori}}",
     "sensitive": "Sensibil"
+  },
+  "field": {
+    "openInRegister": "Deschide în registru",
+    "scanned": "Deschis prin sticker",
+    "replacedTitle": "Sticker înlocuit",
+    "replacedBody": "Acest sticker a fost înlocuit și nu mai deschide liftul. Căutați stickerul nou sau anunțați biroul.",
+    "unknownTitle": "Sticker necunoscut",
+    "unknownBody": "Acest cod nu aparține niciunui lift lift.md. Verificați stickerul sau anunțați biroul.",
+    "forbiddenTitle": "Fără acces",
+    "forbiddenBody": "Contul dvs. nu poate vedea registrul liftelor. Cereți acces unui administrator.",
+    "home": "Pagina principală",
+    "callOffice": "Sunați la birou"
   }
 }

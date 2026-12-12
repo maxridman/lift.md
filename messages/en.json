@@ -217,7 +217,9 @@
       "forgot": "Forgot your password?",
       "invalid": "The email, phone number or password is wrong.",
       "rateLimited": "Too many attempts. Try again in a few minutes.",
-      "failed": "Sign-in failed. Try again."
+      "failed": "Sign-in failed. Try again.",
+      "stickerHint": "You scanned a lift.md sticker. Sign in to open the elevator.",
+      "stickerPhone": "lift.md service: {phone}"
     },
     "forgot": {
       "title": "Reset your password",
@@ -307,7 +309,9 @@
     "file_empty": "The file is empty",
     "file_too_large": "The file is larger than 10 MB",
     "file_type_not_allowed": "Only Excel workbooks (.xlsx) can be imported",
-    "file_archive_unsafe": "The workbook unpacks to an unusually large size and was refused"
+    "file_archive_unsafe": "The workbook unpacks to an unusually large size and was refused",
+    "qr_tag_changed": "Someone else changed this sticker meanwhile. Reload the page.",
+    "no_labels": "Nothing to print: none of the chosen elevators has a live sticker."
   },
   "users": {
     "title": "Users",
@@ -746,6 +750,28 @@
       },
       "commitHint": "Press “Import into the register” to write the changes.",
       "slow": "This is taking longer than usual. The page has stopped refreshing itself; reload it in a minute."
+    },
+    "qr": {
+      "title": "QR sticker",
+      "entrance": "Entrance",
+      "issuedAt": "Issued",
+      "printedAt": "Printed",
+      "notPrinted": "Not printed yet",
+      "none": "This elevator has no sticker yet.",
+      "url": "Address in the code",
+      "print": "Print sticker",
+      "replace": "Replace sticker",
+      "issue": "Issue sticker",
+      "replaceTitle": "Replace the sticker?",
+      "replaceBody": "The old sticker will no longer open the elevator: scanning it shows \"Sticker replaced\". Then print and put up the new one.",
+      "reason": "Reason",
+      "reasonHint": "For example: sticker damaged or copied.",
+      "replaceConfirm": "Replace",
+      "replaced": "Sticker replaced. Print the new one.",
+      "issued": "Sticker issued.",
+      "bulkIssue": "Issue missing stickers",
+      "bulkIssued": "{count, plural, =0 {Every serviced elevator already has a sticker.} one {# new sticker issued.} other {# new stickers issued.}}",
+      "printUnprinted": "Print unprinted stickers"
     }
   },
   "roleAdmin": {
@@ -789,5 +815,17 @@
     "deleted": "Role deleted.",
     "usersCount": "{count, plural, one {# user} other {# users}}",
     "sensitive": "Sensitive"
+  },
+  "field": {
+    "openInRegister": "Open in the register",
+    "scanned": "Opened from a sticker",
+    "replacedTitle": "Sticker replaced",
+    "replacedBody": "This sticker was replaced and no longer opens the elevator. Look for the new sticker or tell the office.",
+    "unknownTitle": "Unknown sticker",
+    "unknownBody": "This code doesn't belong to any lift.md elevator. Check the sticker or tell the office.",
+    "forbiddenTitle": "No access",
+    "forbiddenBody": "Your account can't see the elevator register. Ask an administrator for access.",
+    "home": "Home",
+    "callOffice": "Call the office"
   }
 }

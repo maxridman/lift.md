@@ -46,6 +46,6 @@ export default function proxy(request: NextRequest): NextResponse {
 }
 
 export const config = {
-  // Locale handling for pages; API routes, Next internals and files are skipped.
-  matcher: ["/((?!api/|_next|.*\\..*).*)"],
+  // Locale handling for pages; API routes, the QR entry /e/*, Next internals and files are skipped.
+  matcher: ["/((?!api/|e/|_next|.*\\..*).*)"],
 };

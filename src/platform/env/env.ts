@@ -55,6 +55,25 @@ const serverEnvSchema = z.object({
     (value) => (value === "" ? undefined : value),
     z.string().min(8).optional(),
   ),
+  // HTML to PDF (QR label sheets from M1 phase 11, statements in M2). Internal only.
+  GOTENBERG_URL: z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    z.url({ protocol: /^https?$/ }).optional(),
+  ),
+  // Origin printed in QR stickers (ADR-037). A printed sticker can't change, so this is
+  // fixed before the first real print; https only, no path.
+  QR_BASE_URL: z
+    .url({ protocol: /^https?$/ })
+    .refine((value) => new URL(value).pathname === "/", { message: "origin only, no path" })
+    .default("https://qr.lift.md"),
+  // lift.md's service phone, printed on stickers and shown to a logged-out scan.
+  SERVICE_PHONE: z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    z
+      .string()
+      .regex(/^\+?[0-9 ()-]{6,20}$/, { message: "a phone number" })
+      .optional(),
+  ),
   // `1:<base64 32-byte key>[,2:<key>]` (platform/crypto). Required where secrets
   // are stored or sent, from M1 phase 4; checked again by parseMasterKeys.
   CREDENTIALS_MASTER_KEY: z.preprocess(

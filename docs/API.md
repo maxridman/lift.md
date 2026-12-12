@@ -43,7 +43,7 @@ MVP actions (permission in brackets):
 | servicing | `confirmIdlePeriod`, `rejectIdlePeriod` | `servicing.idle.confirm` |
 | servicing | `recordSparePart`, `approveSparePart` | `servicing.parts.write`, `servicing.parts.approve` |
 | servicing | `addServiceLogEntry`, `editServiceLogEntry` (author, within 24 h), `deleteServiceLogEntry` | `servicing.log.write` |
-| register | `issueQrTags`, `rotateQrTag` | `register.qr.manage` |
+| register | `issueQrTagsAction` (every serviced elevator without a live sticker; returns `{issued}`), `rotateQrTagAction` (`{elevatorId, tagId, reason}`: revokes `tagId` and issues a new one; `tagId: null` issues the first; `qr_tag_changed` if another rotation won, `elevator_decommissioned`). Built M1 phase 11 | `register.qr.manage` |
 | register | `searchRegisterAction` (the shell global search: up to five clients by name, short name or IDNO and five elevators by code, address, client or serial number; fewer than two characters find nothing) | `register.read` |
 | billing | `generatePeriod`, `approveVersions`, `discardDraft` | `billing.statement.generate`, `billing.statement.approve` |
 | billing | `createCorrection`, `addManualLine` | `billing.statement.correct`, `billing.statement.manual_line` |
@@ -100,12 +100,12 @@ Conventions: JSON, camelCase, money as integer bani in fields ending `Bani` (plu
 | GET | `/api/v1/imports/{id}/file` | the uploaded file | | XLSX attachment (RFC 6266 file name) | `register.import` |
 | GET | `/api/v1/jobs/{id}` | job progress | | `{state, progress, result?, problem?}` | owner or `admin.jobs.read` |
 | GET | `/api/v1/files/{id}` | file download | | `302` presigned URL | per owning module rule |
-| GET | `/e/{token}` (page, not JSON) | QR scan entry | | `302` to `/{locale}/m/elevators/{id}`; login redirect if no session; "sticker replaced" page if revoked | `register.read` (page); `servicing.read` for history (M2) |
+| GET | `/e/{token}` (route handler, not JSON; built M1 phase 11) | QR scan entry | | `302` to `/{locale}/m/elevators/{id}` and a `servicing.qr_scan` row; no session: `302 /{locale}/login?next=/e/{token}`; revoked: `/{locale}/m/scan/replaced`; unknown: `/{locale}/m/scan/unknown`; no `register.read`: `/{locale}/m/scan/forbidden`; `qr` class, 429 with `Retry-After` | `register.read` (page); `servicing.read` for history (M2) |
 | GET | `/api/v1/elevators/{id}/history` | elevator timeline | `?kinds&cursor&limit` | `Page<HistoryItem>` (`kind`, `occurredAt`, `summary`, `files[]`, `author`) | `servicing.read` |
 | POST | `/api/v1/elevators/{id}/log-entries` | add visit/note with files | `{kind, occurredAt, body?, fileIds[], idlePeriodId?, sparePartChargeId?}` + `Idempotency-Key` | `201 ServiceLogEntry` | `servicing.log.write` |
 | POST | `/api/v1/uploads` | start upload | `{fileName, mimeType, sizeBytes, sha256, ownerModule:'servicing'}` | `201 {fileId, uploadUrl (presigned PUT, 15 min), maxBytes}` | `servicing.log.write` |
 | POST | `/api/v1/uploads/{fileId}/complete` | finish upload | `{}` | `200 {fileId, scanStatus}` after size, hash and magic-byte check | uploader |
-| GET | `/api/v1/qr-labels.pdf` | printable sticker sheet | `?elevatorIds[]` or `?buildingId` or `?unprinted=true` | PDF stream (A4, 24 labels) | `register.qr.manage` |
+| POST | `/api/v1/qr-labels.pdf` | printable sticker sheet (built M1 phase 11; a form post because it marks tags printed; `Origin` must be the app's) | form fields `elevatorId` (repeatable) or `buildingId` or `unprinted=true`; at most 600 labels | PDF attachment (A4, 24 labels of 70 x 37 mm), sets `printed_at`; `409 no_labels` when nothing matches | `register.qr.manage` |
 | GET | `/api/v1/audit` | entity history | `?entityType&entityId&cursor&limit` | `Page<AuditEntry>` | `audit.read` |
 
 Later: `POST /api/v1/bank/imports` (M3), `GET /api/v1/bank/consents/callback` (M3, SCA redirect return, validates `state`), `POST /api/telegram/webhook` (M5), `GET /api/v1/reports/*` (M7).

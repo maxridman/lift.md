@@ -36,9 +36,9 @@ If port 3000 is busy, close the other program using it, or change `"127.0.0.1:30
 
 ## From M1: the real app
 
-Available since M1 phase 6: sign-in, users and permissions; since phase 9 the register (clients, buildings, elevators, contracts, fees) and the search box. Demo data, a reset command and QR stickers over Wi-Fi come with later phases ([plan](../.claude/plans/m1-access-register-qr.plan.md#local-demo-on-maxs-computer-added-2026-12-11)).
+Available since M1 phase 6: sign-in, users and permissions; since phase 9 the register (clients, buildings, elevators, contracts, fees) and the search box; since phase 10 the Excel import; since phase 11 QR stickers. Demo data, a reset command and phone scans over Wi-Fi (local HTTPS) come with phase 12 ([plan](../.claude/plans/m1-access-register-qr.plan.md#local-demo-on-maxs-computer-added-2026-12-11)).
 
-1. Get the code as above, from the branch named in the latest message (for now **`claude/m1-register`**).
+1. Get the code as above, from the branch named in the latest message (for now **`claude/m1-qr`**).
 2. Start everything (the first build takes 10 to 15 minutes):
 
    ```powershell
@@ -56,6 +56,10 @@ Available since M1 phase 6: sign-in, users and permissions; since phase 9 the re
 5. Sign in at <http://localhost:3000>. Under **Administrare → Utilizatori** you can create users, change roles, grant or revoke single permissions and deactivate users. Each new user's set-password email also appears in the inbox, so you can sign in as them in a private window.
 
 6. To try the register: the admin role edits clients only. Buildings, elevators, contracts and fees belong to accounting and servicing (SECURITY.md section 2). Create a user with the role **Contabilitate** (accounting) and grant them **Editarea ascensoarelor** (edit elevators) on their page. Sign in as them in a private window, then under **Registru → Clienți**: new client, add a building, add an elevator, a new contract, add the elevator to it, and set the monthly fee (for example `1 234,56`). Press `Ctrl K` to search for the client or the elevator code.
+
+7. Import from Excel: **Registru → Import**, download the template, fill it in, upload it, read the check, then press **Importă în registru**.
+
+8. QR stickers (a Global Admin, or anyone with "Gestionarea etichetelor QR"): open an elevator; the **Sticker QR** card shows when it was issued and its address. **Tipărește stickerul** downloads an A4 PDF (24 stickers of 70 x 37 mm). On **Registru → Ascensoare**, **Emite stickerele lipsă** gives a sticker to every serviced elevator without one, and **Tipărește stickerele netipărite** prints them all. To try a scan on the PC, open the address from the card (it starts with `http://localhost:3000/e/`) in a private window: you see the login page, then the phone page of the elevator after signing in. Printed demo stickers point at `localhost`, so a phone can't open them yet. To put your service phone on stickers, start with `SERVICE_PHONE="+373 ..."` in a `.env` file next to `docker/compose.yml`.
 
 Keep the demo on your PC only: it uses a simple database password and the inbox shows every password link. Don't change the `127.0.0.1` port bindings or put it behind a router port forward.
 
