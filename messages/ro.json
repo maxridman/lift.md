@@ -441,7 +441,10 @@
     "no_previous_stage": "Aceasta este deja prima etapă.",
     "status_unchanged": "Proiectul are deja această stare.",
     "status_not_allowed": "Această schimbare de stare nu este permisă.",
-    "stale_project": "Altcineva a modificat proiectul între timp. Reîncărcați pagina."
+    "stale_project": "Altcineva a modificat proiectul între timp. Reîncărcați pagina.",
+    "stale_task": "Altcineva a modificat această sarcină. Reîncărcați și încercați din nou.",
+    "assignee_no_access": "Această persoană nu poate lucra la sarcinile proiectelor.",
+    "already_hidden": "Acest comentariu este deja ascuns."
   },
   "users": {
     "title": "Utilizatori",
@@ -1041,7 +1044,20 @@
       "bank_match_categorize": "Categorie atribuită",
       "bank_match_reverse": "Potrivire anulată",
       "bank_rule_create": "Regulă de categorie adăugată",
-      "bank_rule_archive": "Regulă de categorie arhivată"
+      "bank_rule_archive": "Regulă de categorie arhivată",
+      "projects_comment_add": "Comentariu adăugat",
+      "projects_comment_hide": "Comentariu ascuns",
+      "projects_file_attach": "Fișiere atașate",
+      "projects_project_create": "Proiect creat",
+      "projects_project_stage_advance": "Etapă finalizată",
+      "projects_project_stage_back": "Etapă redeschisă",
+      "projects_project_status": "Starea proiectului schimbată",
+      "projects_project_update": "Proiect modificat",
+      "projects_task_assign": "Sarcină atribuită",
+      "projects_task_create": "Sarcină adăugată",
+      "projects_task_move": "Sarcină mutată",
+      "projects_task_status": "Starea sarcinii schimbată",
+      "projects_task_update": "Sarcină modificată"
     }
   },
   "servicing": {
@@ -1547,6 +1563,14 @@
       "billingPaymentsMismatch": {
         "title": "Sume achitate nepotrivite",
         "body": "{count, plural, one {# act are} few {# acte au} other {# de acte au}} suma achitată diferită de plățile alocate. Verificați jurnalele."
+      },
+      "taskAssigned": {
+        "title": "O Sarcină pentru Dvs.",
+        "body": "{number}: {title}"
+      },
+      "taskDepartment": {
+        "title": "O Sarcină pentru Departamentul Dvs.",
+        "body": "{number}: {title}"
       }
     }
   },

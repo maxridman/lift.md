@@ -19,4 +19,5 @@ export {
   type NotificationItem,
   type NotificationTemplate,
   notifyPermissionHolders,
+  notifyUsers,
 } from "./service/inbox";

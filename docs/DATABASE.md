@@ -780,7 +780,7 @@ CREATE TABLE platform.integration_credential (
 
 ### Notifications (M1: auth emails; in-app notifications from M2)
 
-**Built in M2 phase 9 (migration `0025`, [ADR-053](DECISIONS.md#adr-053)):** `notification` as below plus `notification_template_ck` (same pattern as `delivery`), FK `notification_user_fk` to `identity."user"`, and `notification_user_idx (user_id, created_at DESC)` for the inbox page next to the unread partial index. `notification_preference` is not built yet. `lift_app` has `SELECT, INSERT, UPDATE` (no `DELETE`; a retention job comes with Phase 5). Closing a month sets `billing_period.status = 'closed'` with `closed_at`, `closed_by`; reopening sets `review`, clears both and increments `reopen_count` (both updates guarded by the current status).
+**Built in M2 phase 9 (migration `0025`, [ADR-053](DECISIONS.md#adr-053)):** `notification` as below plus `notification_template_ck` (same pattern as `delivery`), FK `notification_user_fk` to `identity."user"`, and `notification_user_idx (user_id, created_at DESC)` for the inbox page next to the unread partial index. `notification_preference` is not built yet. Templates are validated in code (`notifications/service/inbox.ts`); M4 phase 2 added `projects.task.assigned` and `projects.task.department` without a migration (the check is a pattern). `lift_app` has `SELECT, INSERT, UPDATE` (no `DELETE`; a retention job comes with Phase 5). Closing a month sets `billing_period.status = 'closed'` with `closed_at`, `closed_by`; reopening sets `review`, clears both and increments `reopen_count` (both updates guarded by the current status).
 
 ```sql
 CREATE TABLE notifications.notification (

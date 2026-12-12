@@ -15,6 +15,7 @@ import type { NotificationItem } from "../service/inbox";
 export { markNotificationsReadAction } from "../actions";
 
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function useBellItems(items: readonly NotificationItem[]): BellItem[] {
   const t = useTranslations("notifications.templates");
@@ -55,6 +56,23 @@ export function useBellItems(items: readonly NotificationItem[]): BellItem[] {
             ...base,
             title: t("billingPaymentsMismatch.title"),
             body: t("billingPaymentsMismatch.body", { count: Number(n.data.count ?? 0) }),
+          };
+        }
+        if (n.template === "projects.task.assigned" || n.template === "projects.task.department") {
+          const projectId = String(n.data.projectId ?? "");
+          const taskId = String(n.data.taskId ?? "");
+          const key = n.template === "projects.task.assigned" ? "taskAssigned" : "taskDepartment";
+          return {
+            ...base,
+            title: t(`${key}.title`),
+            body: t(`${key}.body`, {
+              number: String(n.data.number ?? ""),
+              title: String(n.data.title ?? ""),
+            }),
+            href:
+              UUID.test(projectId) && UUID.test(taskId)
+                ? `/projects/${projectId}?task=${taskId}`
+                : undefined,
           };
         }
         if (n.template === "platform.outbox.gave_up") {

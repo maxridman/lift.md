@@ -74,3 +74,59 @@ export const projectHistorySchema = z.object({
   before: z.number().int().positive().optional(),
   limit: z.number().int().min(1).max(200).default(100),
 });
+
+/* Board tasks, comments and files (M4 phase 2). */
+
+const roleCode = z.string().regex(/^[a-z][a-z0-9_]{1,39}$/);
+
+export const createTaskSchema = z.object({
+  projectId: z.uuid(),
+  stage: stageSchema,
+  title: z.string().trim().min(1).max(200),
+  description: optText(5000),
+  assigneeId: z.uuid().nullish(),
+  departmentRole: roleCode.nullish(),
+  dueOn: isoDate.nullish(),
+});
+
+export const updateTaskSchema = z.object({
+  id: z.uuid(),
+  version: z.number().int().min(1),
+  title: z.string().trim().min(1).max(200),
+  description: optText(5000),
+  dueOn: isoDate.nullish(),
+});
+
+export const assignTaskSchema = z.object({
+  id: z.uuid(),
+  version: z.number().int().min(1),
+  assigneeId: z.uuid().nullish(),
+  departmentRole: roleCode.nullish(),
+});
+
+/** `position` past the end of the column puts the task last. */
+export const moveTaskSchema = z.object({
+  id: z.uuid(),
+  stage: stageSchema,
+  position: z.number().int().min(0).max(10_000),
+});
+
+export const setTaskStatusSchema = z.object({
+  id: z.uuid(),
+  status: z.enum(["open", "done", "cancelled"]),
+});
+
+export const taskIdSchema = z.object({ id: z.uuid() });
+export const commentTaskSchema = z.object({
+  taskId: z.uuid(),
+  body: z.string().trim().min(1).max(5000),
+});
+export const commentIdSchema = z.object({ id: z.uuid() });
+export const attachProjectFilesSchema = z.object({
+  projectId: z.uuid(),
+  taskId: z.uuid().nullish(),
+  fileIds: z.array(z.uuid()).min(1).max(20),
+});
+export const listMyTasksSchema = z.object({
+  limit: z.number().int().min(1).max(200).default(100),
+});

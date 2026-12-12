@@ -15,6 +15,26 @@ export {
   stepBackStage,
   updateProject,
 } from "./service/projects";
+export {
+  assignTask,
+  attachProjectFiles,
+  commentTask,
+  createTask,
+  getBoard,
+  getTask,
+  hideTaskComment,
+  listMyTasks,
+  listProjectFiles,
+  type MyTask,
+  moveTask,
+  PROJECT_FILES,
+  type ProjectFile,
+  setTaskStatus,
+  type Task,
+  type TaskComment,
+  type TaskDetail,
+  updateTask,
+} from "./service/tasks";
 export * from "./schemas";
 export {
   advance,
