@@ -12,6 +12,7 @@ import { emit } from "@/platform/outbox";
 import { Forbidden, PeriodLocked } from "@/platform/problem";
 
 import { selectVatRules } from "../db/billing";
+import { selectManualCharges } from "../db/manual";
 import {
   type AffectedKey,
   cancelDraftVersions,
@@ -105,8 +106,8 @@ export async function computeMonth(
   const contracts = await getBillableUnits(tx, ctx, { month, contractIds });
   const elevatorIds = [...new Set(contracts.flatMap((c) => c.units.map((u) => u.elevatorId)))];
   const { idlePeriods, parts } = await getBillingInputs(tx, ctx, { month, elevatorIds });
-  const vatRules: VatRuleInput[] = (await selectVatRules(tx))
-    .filter((r) => r.lineKind === "service_fee" || r.lineKind === "spare_part")
+  const allRules: VatRuleInput[] = (await selectVatRules(tx))
+    .filter((r) => ["service_fee", "spare_part", "manual"].includes(r.lineKind))
     .map((r) => ({
       id: r.id,
       buildingType: r.buildingType as VatRuleInput["buildingType"],
@@ -115,6 +116,14 @@ export async function computeMonth(
       rateBp: r.rateBp,
       effective: { from: r.from, to: r.until === null ? null : nextDay(r.until) },
     }));
+  // Manual rules go only to statements with manual lines, so adding one
+  // never changes the inputs hash of the others.
+  const vatRules = allRules.filter((r) => r.lineKind !== "manual");
+  const manual = await selectManualCharges(
+    tx,
+    `${month}-01`,
+    contracts.map((c) => c.id),
+  );
 
   const covers = (c: BillableContract, elevatorId: string, day: string) =>
     c.units.some(
@@ -169,6 +178,18 @@ export async function computeMonth(
         })),
       vatRules,
     };
+    const charges = manual.filter((m) => m.contractId === contract.id);
+    if (charges.length > 0) {
+      input.manualCharges = charges.map((m) => ({
+        id: m.id,
+        elevatorId: m.elevatorId,
+        description: m.description,
+        quantity: m.quantity,
+        unit: m.unit,
+        unitPriceBani: m.unitPriceBani,
+      }));
+      input.vatRules = allRules;
+    }
     try {
       computed.push({ contract, input, result: computeStatement(input) });
     } catch (error) {

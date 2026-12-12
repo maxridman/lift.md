@@ -39,3 +39,4 @@ export {
   reopenPeriod,
 } from "./service/period";
 export { createCorrection } from "./service/correct";
+export { addManualCharge, removeManualCharge } from "./service/manual";

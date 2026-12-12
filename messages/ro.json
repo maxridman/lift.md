@@ -369,7 +369,9 @@
     "not_closed": "Luna nu este închisă",
     "not_approved": "Doar un act aprobat poate fi corectat",
     "draft_exists": "Actul are deja o ciornă. Aprob-o sau regenereaz-o mai întâi",
-    "contract_not_billed": "Contractul nu mai facturează această lună, deci corecția nu poate fi calculată"
+    "contract_not_billed": "Contractul nu mai facturează această lună, deci corecția nu poate fi calculată",
+    "elevator_not_on_contract": "Acest ascensor nu este pe contractul actului în această lună",
+    "already_removed": "Rândul a fost deja eliminat"
   },
   "users": {
     "title": "Utilizatori",
@@ -1252,6 +1254,23 @@
       "description": "Se calculează o versiune nouă (ciornă) din datele de azi. Actul își păstrează numărul și plățile; aprobarea ciornei înlocuiește versiunea curentă.",
       "confirm": "Începe corecția",
       "done": "Ciorna corecției a fost creată"
+    },
+    "manual": {
+      "badge": "Manual",
+      "add": "Adaugă rând",
+      "title": "Adaugă un rând manual",
+      "intro": "Pentru lucrări pe care platforma nu le poate calcula. Motivul rămâne în istoric. Ciorna se regenerează imediat; un act aprobat are nevoie de o corecție ca să-l includă.",
+      "elevator": "Ascensor",
+      "description": "Descriere",
+      "quantity": "Cantitate",
+      "unit": "Unitate",
+      "unitPrice": "Preț unitar",
+      "reason": "Motiv",
+      "added": "Rândul a fost adăugat",
+      "remove": "Elimină rândul",
+      "removeTitle": "Elimini acest rând manual?",
+      "removeDescription": "Rândul iese imediat din ciornă; un act aprobat are nevoie de o corecție.",
+      "removed": "Rândul a fost eliminat"
     }
   },
   "notifications": {

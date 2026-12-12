@@ -1,6 +1,8 @@
 "use server";
 
 import {
+  addManualCharge,
+  addManualChargeSchema,
   approveStatements,
   approveStatementsSchema,
   closePeriod,
@@ -13,6 +15,8 @@ import {
   generatePeriod,
   generatePeriodSchema,
   reopenPeriod,
+  removeManualCharge,
+  removeManualChargeSchema,
   reopenPeriodSchema,
   saveCompanyProfile,
 } from "@/modules/billing";
@@ -85,5 +89,35 @@ export async function createCorrectionAction(raw: unknown) {
     createCorrectionSchema,
     (ctx, i, tx) => createCorrection(tx ?? getDb(), ctx, i),
     { ...BILLING, name: "billing.createCorrection" },
+  );
+}
+
+/**
+ * A manual line, then the month's generation so a draft shows it at once
+ * (generation is harmless to repeat; an approved statement only turns stale).
+ */
+export async function addManualChargeAction(raw: unknown) {
+  return runAction(
+    raw,
+    addManualChargeSchema,
+    async (ctx, i) => {
+      const added = await addManualCharge(getDb(), ctx, i);
+      await generatePeriod(getDb(), ctx, { month: added.month });
+      return { chargeId: added.chargeId };
+    },
+    { ...BILLING, name: "billing.addManualCharge" },
+  );
+}
+
+export async function removeManualChargeAction(raw: unknown) {
+  return runAction(
+    raw,
+    removeManualChargeSchema,
+    async (ctx, i) => {
+      const removed = await removeManualCharge(getDb(), ctx, i);
+      await generatePeriod(getDb(), ctx, { month: removed.month });
+      return { chargeId: removed.chargeId };
+    },
+    { ...BILLING, name: "billing.removeManualCharge" },
   );
 }

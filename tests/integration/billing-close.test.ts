@@ -4,8 +4,11 @@ import { Pool } from "pg";
 
 import {
   approveStatements,
+  addManualCharge,
   closePeriod,
   createCorrection,
+  createVatRule,
+  removeManualCharge,
   generatePeriod,
   getCloseBlockers,
   isLockedFrom,
@@ -334,5 +337,91 @@ describeWithDb("billing close, reopen and corrections", () => {
     await expect(closePeriod(db, accountant, { month: "2026-05" })).rejects.toMatchObject({
       code: "not_found",
     });
+  });
+
+  it("adds and removes manual lines as engine inputs, with a reason and a VAT rule", async () => {
+    const m = await contractWith([100_000], { type: "commercial" });
+    const other = await contractWith([50_000]);
+    await generatePeriod(db, accountant, { month: "2026-06" }, deps);
+    const s = await statementOf(m.contractId, "2026-06");
+    const line = {
+      statementId: s.id,
+      elevatorId: m.elevators[0]!,
+      description: "Night call-out",
+      quantity: "2",
+      unit: "h",
+      unitPriceBani: 25_000,
+      reason: "client asked for it",
+    };
+
+    const noManual = actor(accountant.userId, "accounting", ["billing.statement.generate"]);
+    await expect(addManualCharge(db, noManual, line)).rejects.toMatchObject({
+      code: "forbidden",
+    });
+    await expect(
+      addManualCharge(db, accountant, { ...line, elevatorId: other.elevators[0]! }),
+    ).rejects.toMatchObject({ code: "elevator_not_on_contract" });
+    await expect(addManualCharge(db, accountant, { ...line, reason: "x" })).rejects.toBeTruthy();
+
+    const { chargeId } = await addManualCharge(db, accountant, line, deps);
+    const { rows: flags } = await db.execute<{ needs_regeneration: boolean }>(sql`
+      SELECT needs_regeneration FROM billing.statement WHERE id = ${s.id}`);
+    expect(flags[0]!.needs_regeneration).toBe(true);
+
+    // Without a VAT rule for manual lines the draft can't be approved.
+    await generatePeriod(db, accountant, { month: "2026-06" }, deps);
+    const first = await approveStatements(
+      db,
+      accountant,
+      { month: "2026-06", statementIds: [s.id] },
+      deps,
+    );
+    expect(first.refused).toEqual([{ statementId: s.id, reason: "blocking_warning" }]);
+
+    await createVatRule(db, accountant, {
+      buildingType: "commercial",
+      lineKind: "manual",
+      treatment: "standard",
+      rateBp: 2000,
+      legalBasis: "Cota standard TVA 20% conform art.96 lit.a) CF RM",
+      effectiveFrom: "2026-01-01",
+    });
+    // Other statements keep their hash: a manual rule reaches only statements with manual lines.
+    const before = await generatePeriod(db, accountant, { month: "2026-06" }, deps);
+    expect(before.regenerated).toBe(1);
+    const second = await approveStatements(
+      db,
+      accountant,
+      { month: "2026-06", statementIds: [s.id] },
+      deps,
+    );
+    expect(second.refused).toEqual([]);
+    // 1000.00 + 20 % VAT on the fee, plus 2 h x 250.00 + 20 % VAT.
+    expect((await statementOf(m.contractId, "2026-06")).total_bani).toBe("180000");
+    const { rows: lines } = await db.execute<{ kind: string; source_id: string; net: string }>(sql`
+      SELECT li.kind, li.source_id, li.net_bani::text AS net FROM billing.statement_line li
+        JOIN billing.statement s ON s.live_version_id = li.statement_version_id
+       WHERE s.id = ${s.id} ORDER BY li.line_no`);
+    expect(lines.at(-1)).toEqual({ kind: "manual", source_id: chargeId, net: "50000" });
+
+    // Removing it after approval marks the statement stale; a correction drops it.
+    await removeManualCharge(db, accountant, { chargeId, reason: "billed by mistake" }, deps);
+    await expect(
+      removeManualCharge(db, accountant, { chargeId, reason: "billed by mistake" }),
+    ).rejects.toMatchObject({ code: "already_removed" });
+    expect((await statementOf(m.contractId, "2026-06")).inputs_stale).toBe(true);
+    await createCorrection(db, accountant, { statementId: s.id, reason: "manual line removed" });
+    await approveStatements(db, accountant, { month: "2026-06", statementIds: [s.id] }, deps);
+    expect(await statementOf(m.contractId, "2026-06")).toMatchObject({
+      total_bani: "120000",
+      inputs_stale: false,
+    });
+    const { rows: audit } = await db.execute<{ action: string; reason: string }>(sql`
+      SELECT action, reason FROM audit.audit_log
+       WHERE action LIKE 'billing.manual_charge.%' ORDER BY occurred_at`);
+    expect(audit).toEqual([
+      { action: "billing.manual_charge.add", reason: "client asked for it" },
+      { action: "billing.manual_charge.remove", reason: "billed by mistake" },
+    ]);
   });
 });

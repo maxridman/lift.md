@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { addDays, lastDayOfMonth } from "@/platform/dates";
+import { baniSchema } from "@/platform/money";
 
 /** Input schemas of the billing module, shared by services, actions and forms. */
 
@@ -92,3 +93,21 @@ export const createCorrectionSchema = z.object({
   statementId: z.uuid(),
   reason: reasonSchema,
 });
+
+/** A manual line on a statement's month (M2 phase 9), with a reason. */
+export const addManualChargeSchema = z.object({
+  statementId: z.uuid(),
+  elevatorId: z.uuid(),
+  description: z.string().trim().min(3).max(300),
+  /** Up to 3 decimals, as text (no floats). */
+  quantity: z
+    .string()
+    .trim()
+    .regex(/^[0-9]{1,9}(\.[0-9]{1,3})?$/, "errors.quantity")
+    .refine((q) => Number(q) > 0, "errors.quantity"),
+  unit: z.string().trim().min(1).max(20),
+  unitPriceBani: baniSchema,
+  reason: reasonSchema,
+});
+
+export const removeManualChargeSchema = z.object({ chargeId: z.uuid(), reason: reasonSchema });

@@ -369,7 +369,9 @@
     "not_closed": "This month is not closed",
     "not_approved": "Only an approved statement can be corrected",
     "draft_exists": "This statement already has a draft. Approve or regenerate it first",
-    "contract_not_billed": "The contract no longer bills this month, so a correction can't be computed"
+    "contract_not_billed": "The contract no longer bills this month, so a correction can't be computed",
+    "elevator_not_on_contract": "This elevator is not on the statement's contract this month",
+    "already_removed": "This line was already removed"
   },
   "users": {
     "title": "Users",
@@ -1252,6 +1254,23 @@
       "description": "A new draft version is computed from today's data. The statement keeps its number and payments; approving the draft replaces the current version.",
       "confirm": "Start correction",
       "done": "Correction draft created"
+    },
+    "manual": {
+      "badge": "Manual",
+      "add": "Add line",
+      "title": "Add a manual line",
+      "intro": "For work the platform can't compute. The reason is kept in the history. A draft is regenerated at once; an approved statement needs a correction to include it.",
+      "elevator": "Elevator",
+      "description": "Description",
+      "quantity": "Quantity",
+      "unit": "Unit",
+      "unitPrice": "Unit price",
+      "reason": "Reason",
+      "added": "Line added",
+      "remove": "Remove line",
+      "removeTitle": "Remove this manual line?",
+      "removeDescription": "The line leaves the draft at once; an approved statement needs a correction.",
+      "removed": "Line removed"
     }
   },
   "notifications": {

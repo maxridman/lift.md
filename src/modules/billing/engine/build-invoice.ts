@@ -87,7 +87,7 @@ export function buildInvoice(
         }
       } else {
         parts.push({
-          kind: "spare_part",
+          kind: line.kind,
           description: line.description,
           quantity: line.quantity,
           unit: line.unit,

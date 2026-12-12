@@ -282,6 +282,84 @@ describe("billing engine edges", () => {
     );
   });
 
+  it("adds manual lines after parts, priced exactly, with the building's manual VAT rule", () => {
+    const manualRule = {
+      id: uuid(905),
+      buildingType: "commercial" as const,
+      lineKind: "manual" as const,
+      treatment: "standard" as const,
+      rateBp: 2000,
+      effective: { from: "2020-01-01", to: null },
+    };
+    const r = computeStatement(
+      input({
+        vatRules: [...RULES, manualRule],
+        manualCharges: [
+          {
+            id: uuid(701),
+            elevatorId: uuid(201),
+            description: "Extra night call",
+            quantity: "2.5",
+            unit: "h",
+            unitPriceBani: 33333n,
+          },
+        ],
+      }),
+    );
+    const manual = r.lines.at(-1)!;
+    expect(manual).toMatchObject({
+      lineNo: 2,
+      kind: "manual",
+      sourceType: "manual_charge",
+      sourceId: uuid(701),
+      quantity: "2.500",
+      netBani: 83333n, // 2.5 x 333.33 = 833.325, half away from zero
+      vatRuleId: uuid(905),
+      vatBani: 16667n,
+      totalBani: 100000n,
+    });
+    expect(r.totalBani).toBe(r.lines.reduce((a, l) => a + l.totalBani, 0n));
+  });
+
+  it("warns NO_VAT_RULE for a manual line without a manual rule and refuses other elevators", () => {
+    const charge = {
+      id: uuid(702),
+      elevatorId: uuid(201),
+      description: "x",
+      quantity: "1",
+      unit: "buc",
+      unitPriceBani: 100n,
+    };
+    const r = computeStatement(input({ manualCharges: [charge] }));
+    expect(r.warnings).toContainEqual({ code: "NO_VAT_RULE", ref: uuid(702) });
+    expect(() =>
+      computeStatement(input({ manualCharges: [{ ...charge, elevatorId: uuid(299) }] })),
+    ).toThrow(/not on this contract/);
+    expect(() =>
+      computeStatement(input({ manualCharges: [{ ...charge, unitPriceBani: -1n }] })),
+    ).toThrow(/negative/);
+  });
+
+  it("keeps the hash of a statement without manual lines when the field is left out", () => {
+    expect(inputsHash(input({ manualCharges: undefined }))).toBe(inputsHash(input()));
+    expect(
+      inputsHash(
+        input({
+          manualCharges: [
+            {
+              id: uuid(703),
+              elevatorId: uuid(201),
+              description: "x",
+              quantity: "1",
+              unit: "buc",
+              unitPriceBani: 1n,
+            },
+          ],
+        }),
+      ),
+    ).not.toBe(inputsHash(input()));
+  });
+
   it("leaves out a unit not covered in the month", () => {
     const u = { ...unit(1, "commercial", 1000n), coverage: { from: "2027-04-01", to: null } };
     expect(computeStatement(input({ units: [u] })).lines).toEqual([]);
