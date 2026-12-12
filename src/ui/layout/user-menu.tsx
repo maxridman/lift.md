@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useTheme } from "next-themes";
 import { useTransition } from "react";
 import { usePathname, useRouter } from "@/i18n/navigation";
-import { locales, type Locale } from "@/i18n/routing";
+import { localeNames, locales, type Locale } from "@/i18n/routing";
 import type { Density, Theme } from "@/platform/prefs";
 import { Avatar } from "../primitives/avatar";
 import {
@@ -28,8 +28,6 @@ export interface ShellUser {
   roleLabel: string;
   email?: string;
 }
-
-const LANGUAGE_NAMES: Record<Locale, string> = { ro: "Română", ru: "Русский", en: "English" };
 
 export function UserMenu({ user, onSignOut }: { user: ShellUser; onSignOut?: () => void }) {
   const t = useTranslations("shell.user");
@@ -116,7 +114,7 @@ export function UserMenu({ user, onSignOut }: { user: ShellUser; onSignOut?: () 
             {locales.map((l) => (
               <DropdownMenuRadioItem key={l} value={l} lang={l}>
                 <Languages />
-                {LANGUAGE_NAMES[l]}
+                {localeNames[l]}
               </DropdownMenuRadioItem>
             ))}
           </DropdownMenuRadioGroup>

@@ -1,13 +1,33 @@
 /** The identity module's public API (docs/ARCHITECTURE.md section 4.2). */
-export { PERMISSIONS, roleDefaults, SENSITIVE_PERMISSIONS } from "./catalog";
+export {
+  BASE_PERMISSIONS,
+  GLOBAL_ADMIN,
+  PERMISSIONS,
+  roleDefaults,
+  SENSITIVE_PERMISSIONS,
+} from "./catalog";
 export { syncCatalog } from "./db/catalog-seed";
 export { effectivePermissions, type PermissionOverride } from "./engine/effective";
 export { actorForSession, type SessionLookup } from "./service/actor";
 export { type Auth, createAuth, DISABLED_AUTH_PATHS } from "./auth/config";
 export { currentActor, getAuth } from "./auth/server";
 export { issueSetPasswordLink, SET_PASSWORD_LINK_HOURS } from "./auth/set-password";
-export { checkSession, sessionPolicy } from "./engine/session-policy";
+export {
+  checkSession,
+  SESSION_CLASSES,
+  type SessionClass,
+  sessionPolicy,
+} from "./engine/session-policy";
 export { createFirstAdmin } from "./service/first-admin";
+export {
+  createRole,
+  deleteRole,
+  getOwnRole,
+  getRole,
+  listRoles,
+  type RoleSummary,
+  updateRole,
+} from "./service/roles";
 export {
   createUser,
   deactivateUser,
@@ -38,4 +58,5 @@ export {
 } from "./service/preferences";
 export * from "./schemas";
 export { runAction } from "./auth/run-action";
+export { apiRoute } from "./auth/api-route";
 export { linkDeps } from "./auth/server";

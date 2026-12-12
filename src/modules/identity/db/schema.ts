@@ -31,13 +31,30 @@ const timestamps = {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 };
 
+/**
+ * Built-in roles come from code (catalog.ts); custom roles are created by the
+ * Global Admin in the app and carry their own names (ADR-045).
+ */
 export const role = identitySchema.table(
   "role",
   {
     code: text().primaryKey(),
     requires2fa: boolean("requires_2fa").notNull().default(false),
+    isBuiltin: boolean("is_builtin").notNull().default(true),
+    sessionClass: text("session_class").notNull().default("office"),
+    nameRo: text("name_ro"),
+    nameRu: text("name_ru"),
+    nameEn: text("name_en"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [check("role_code_ck", sql`${t.code} ~ '^[a-z_]+$'`)],
+  (t) => [
+    check("role_code_ck", sql`${t.code} ~ '^[a-z_]+$'`),
+    check("role_session_class_ck", sql`${t.sessionClass} IN ('office_idle','office','field')`),
+    check(
+      "role_custom_names_ck",
+      sql`${t.isBuiltin} OR (length(trim(${t.nameRo})) BETWEEN 1 AND 80 AND length(trim(${t.nameRu})) BETWEEN 1 AND 80 AND length(trim(${t.nameEn})) BETWEEN 1 AND 80)`,
+    ),
+  ],
 );
 
 export const permission = identitySchema.table(
@@ -157,7 +174,8 @@ export const userPermissionOverride = identitySchema.table(
       .notNull()
       .references(() => permission.code),
     effect: text().notNull(),
-    reason: text().notNull(),
+    /** Optional since 2026-12-12 (Max); null when none was given. */
+    reason: text(),
     expiresAt: timestamp("expires_at", { withTimezone: true }),
     createdBy: uuid("created_by")
       .notNull()
@@ -167,7 +185,7 @@ export const userPermissionOverride = identitySchema.table(
   (t) => [
     primaryKey({ columns: [t.userId, t.permissionCode] }),
     check("override_effect_ck", sql`${t.effect} IN ('grant','revoke')`),
-    check("override_reason_ck", sql`length(trim(${t.reason})) >= 3`),
+    check("override_reason_ck", sql`${t.reason} IS NULL OR length(trim(${t.reason})) >= 1`),
   ],
 );
 
@@ -175,15 +193,15 @@ export const userPermissionOverride = identitySchema.table(
  * A user's own interface preferences and saved table views (docs/DATABASE.md
  * section 2). Settings, not business records: not audited. Values are
  * validated by the Zod schemas in `@/platform/prefs` before they are written.
- * Rows go when the user goes (ON DELETE CASCADE; users are deactivated, not
- * deleted, so in practice they stay).
+ * Users are deactivated, never deleted, so the FK is NO ACTION like every
+ * other (docs/DATABASE.md section 1).
  */
 export const userPreference = identitySchema.table(
   "user_preference",
   {
     userId: uuid("user_id")
       .notNull()
-      .references(() => user.id, { onDelete: "cascade" }),
+      .references(() => user.id),
     scope: text().notNull(),
     key: text().notNull(),
     value: jsonb().notNull(),

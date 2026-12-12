@@ -64,7 +64,7 @@ One table system for every module, built on TanStack Table v9 with TailAdmin's t
   columns={columns}                       // DataTableColumn<Row>[]: id, header, cell, sortable, align, nowrap, hideable, defaultHidden, card
   page={page}                             // Page<Row> from the module query: { items, nextCursor } (docs/API.md)
   getRowId={(r) => r.id}
-  state={state} onStateChange={setState}  // useTableUrlState(def): q, sort (multi), filters, cursor in the URL
+  state={state} onStateChange={setState}  // useTableUrlState(def): q, sort (multi), filters, cursor in the URL; its third value `pending` is true while a server page loads the new URL
   status={status} error={problem} onRetry={refetch}
   bulkActions={[{ id: "qr", label: t("printQr"), permission: "register.qr.manage", onRun }]}
   rowHref={(r) => `/register/elevators/${r.id}`}
@@ -110,8 +110,11 @@ One table system for every module, built on TanStack Table v9 with TailAdmin's t
 | `MultiSelect` | as `SearchableSelect`, with `value: string[]` and chips | Phase 2 | planned |
 | `DateInput`, `DateRangePicker` | TailAdmin's flatpickr picker with ro and ru locales (the native date input ignores `dd.MM.yyyy`); ranges are `[from, to)` with a "still ongoing" option and the exclusive end labelled "back in service on" | Phase 2 | built (M0) |
 | `MoneyInput` | edits MDL, emits integer bani; parses `1 234,56` to `123456`; never uses floats | Phase 2 | built (M0) |
-| `ConfirmDialog` | `title`, `description`, `confirmLabel`, `tone`, `requireReason`; required for destructive and money-changing actions | Phase 2 | built (M0) |
+| `sortByLabel` | sorts `{ label }` options alphabetically in any language (roles, types, statuses; ADR-044) | M1 | built (`ui/lib/sort-options.ts`) |
+| `ConfirmDialog` | `title`, `description`, `confirmLabel`, `tone`, `requireReason` (5+ characters) or `askReason` (optional reason field); required for destructive and money-changing actions | Phase 2 | built (M0) |
 | `UnsavedChangesGuard` | `when: boolean`; warns on route change and tab close | Phase 2 | built (M0) |
+| `FormDrawer` | `open`, `onOpenChange`, `title`, `formId`, `submitLabel`, `submitting`, `dirty`; a `Drawer` holding one form with Cancel and submit in the footer, the unsaved-changes guard, and a confirm before closing a dirty form (Cancel, Esc or overlay) | M1 phase 9 | built (register forms) |
+| `useProblem` | returns `report(problem, setError?)`: field errors on the form when the problem names fields, otherwise a toast with `problems.<code>` (moved from `modules/identity/ui` in M1 phase 9) | M1 phase 6 | built |
 | `ReasonField` | required reason for sensitive actions and corrections (at least 5 characters) | M1 | planned |
 | `FileUploader` | presigned direct upload, progress, retry, IndexedDB queue for weak signal, camera capture; `accept` and `maxBytes` from [SECURITY.md](SECURITY.md); built on `react-dropzone` from TailAdmin | M2 (the M1 import uses a plain file input) | planned |
 | `FileList`, `MediaGallery`, `DocumentPreview` | thumbnails; PDF and image preview in a drawer; downloads via `/api/v1/files/{id}` | M2 | planned |
@@ -127,6 +130,7 @@ Compositions that keep CRUD screens the same in every module.
 | `EditDrawer` | `Drawer` + `Form` + `UnsavedChangesGuard`; quick edits | Phase 3 | planned |
 | `FormPage` | `PageHeader` + `Form` within `w-form-max` + sticky actions; complex entities | Phase 3 | planned |
 | `PermissionGate` | renders children only if the server-provided permission set has the code; cosmetic only | Phase 2 | built (M0) |
+| `RoleEditor` (identity module) | a role's names (custom roles), sign-in class and permission checkboxes grouped by module, base permissions ticked and disabled, sensitive badges; read-only for Global Admin and for the editor's own role | M1 (ADR-045) | built (`/admin/roles/[code]`) |
 | `PermissionMatrix` | permissions grouped by module: from role, individual grant or revoke (with reason, last day and author), result, and one action per row (grant, revoke, back to role default). Labels and actions come from the caller; the server decides | M1 phase 6 | built (`/admin/users/[id]`) |
 | `ChecklistPanel` | blocking checklist items, each linking to its fix (billing period) | M2 | planned |
 | `Comments` | thread with mentions and attachments | M4 | planned |

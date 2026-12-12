@@ -8,6 +8,7 @@ import { renderWithIntl } from "../../../tests/utils/render";
 import { Button } from "../primitives/button";
 import { Input } from "../primitives/input";
 import { ConfirmDialog } from "./confirm-dialog";
+import { FormDrawer } from "./form-drawer";
 import { isValidRange } from "./date-range-picker";
 import { toIsoDate } from "./date-input";
 import { Form, FormField } from "./form";
@@ -176,6 +177,23 @@ describe("ConfirmDialog", () => {
     expect(dialog).toBeTruthy();
   });
 
+  it("asks for an optional reason and confirms without one", async () => {
+    const onConfirm = vi.fn().mockResolvedValue(undefined);
+    renderWithIntl(
+      <ConfirmDialog
+        open
+        onOpenChange={vi.fn()}
+        title="Remove override"
+        confirmLabel="Remove"
+        askReason
+        onConfirm={onConfirm}
+      />,
+    );
+    expect(await screen.findByRole("textbox", { name: /Reason/ })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Remove" }));
+    await waitFor(() => expect(onConfirm).toHaveBeenCalledWith(undefined));
+  });
+
   it("stays open when onConfirm rejects", async () => {
     const onOpenChange = vi.fn();
     renderWithIntl(
@@ -216,5 +234,35 @@ describe("shouldInterceptClick", () => {
     const same = document.createElement("a");
     same.href = window.location.pathname;
     expect(shouldInterceptClick(click(same), window.location.origin)).toBe(false);
+  });
+});
+
+describe("FormDrawer", () => {
+  it("submits the form it holds and asks before closing while dirty", async () => {
+    const onSubmit = vi.fn((e: { preventDefault(): void }) => e.preventDefault());
+    const onOpenChange = vi.fn();
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    renderWithIntl(
+      <FormDrawer
+        open
+        onOpenChange={onOpenChange}
+        title="Add building"
+        formId="b"
+        submitting={false}
+        dirty
+      >
+        <form id="b" onSubmit={onSubmit}>
+          <Input aria-label="Street" />
+        </form>
+      </FormDrawer>,
+    );
+    const dialog = await screen.findByRole("dialog", { name: "Add building" });
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    await userEvent.keyboard("{Escape}");
+    expect(confirm).toHaveBeenCalled();
+    expect(onOpenChange).not.toHaveBeenCalledWith(false);
+    expect(dialog).toBeTruthy();
+    confirm.mockRestore();
   });
 });

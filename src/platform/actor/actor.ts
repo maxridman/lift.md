@@ -7,6 +7,7 @@ import { Forbidden } from "../problem/problem";
  * calls `authorize` before anything else.
  */
 export const ROLE_CODES = [
+  "global_admin",
   "admin",
   "management",
   "accounting",
@@ -18,11 +19,18 @@ export const ROLE_CODES = [
   "legal",
   "procurement",
 ] as const;
-export type RoleCode = (typeof ROLE_CODES)[number];
+/** A built-in role, defined in code (docs/SECURITY.md section 2). */
+export type BuiltinRole = (typeof ROLE_CODES)[number];
+/**
+ * A role's code: a built-in role or one the Global Admin created in the app
+ * (ADR-045). Which codes exist is in identity.role.
+ */
+export type RoleCode = string;
 
 /** MVP catalog from SECURITY.md; `projects.read` reserves the M4 name used by navigation. */
 export const PERMISSION_CODES = [
   "identity.user.manage",
+  "identity.role.manage",
   "identity.self.manage",
   "audit.read",
   "register.read",

@@ -4,6 +4,7 @@ import { recordAudit } from "@/modules/audit";
 import {
   type ActorContext,
   authorize,
+  can,
   PERMISSION_CODES,
   type PermissionCode,
   type RoleCode,
@@ -17,9 +18,10 @@ import { Conflict, Forbidden, NotFound, ValidationFailed } from "@/platform/prob
 
 import type { Auth } from "../auth/config";
 import { issueSetPasswordLink } from "../auth/set-password";
-import { SENSITIVE_PERMISSIONS } from "../catalog";
+import { GLOBAL_ADMIN, SENSITIVE_PERMISSIONS } from "../catalog";
 import { selectRolePermissions } from "../db/actor";
 import {
+  countGlobalAdmins,
   countUserManagers,
   deleteOverride,
   deleteUserSessions,
@@ -54,7 +56,8 @@ import {
  *   `last_admin`;
  * - nobody changes their own role or grants themselves a permission (a
  *   second manager does it); revoking one's own permission is allowed;
- * - every grant or revoke needs a reason (kept on the row and in the audit);
+ * - a grant or revoke may carry a reason (optional, Max 2026-12-12; kept on
+ *   the row and in the audit);
  *   an expiry must be in the future;
  * - deactivation ends the user's sessions at once.
  */
@@ -76,7 +79,7 @@ export interface UserDetail extends UserListItem {
   overrides: {
     permission: PermissionCode;
     effect: "grant" | "revoke";
-    reason: string;
+    reason: string | null;
     expiresAt: Date | null;
     /** The last Chișinău day it applies ("YYYY-MM-DD"), for display. */
     lastDay: string | null;
@@ -121,6 +124,9 @@ function uniqueConflict(error: unknown): Conflict | undefined {
   let cause: unknown = error;
   for (let depth = 0; depth < 4 && cause && typeof cause === "object"; depth += 1) {
     const { code, constraint } = cause as { code?: string; constraint?: string };
+    if (code === "23503" && constraint === "user_role_code_role_code_fk") {
+      return new Conflict("unknown_role", [{ path: "role", code: "unknown_role" }]);
+    }
     if (code === "23505") {
       if (constraint === "user_email_unique") {
         return new Conflict("email_taken", [{ path: "email", code: "email_taken" }]);
@@ -136,6 +142,21 @@ function uniqueConflict(error: unknown): Conflict | undefined {
 
 function refuseSelf(ctx: ActorContext, userId: string): void {
   if (ctx.kind === "user" && ctx.userId === userId) throw new Conflict("self_change");
+}
+
+const MANAGE_ROLES = "identity.role.manage" satisfies PermissionCode;
+
+/**
+ * The Global Admin role and role management are only for those who manage
+ * roles (ADR-045): a plain user manager can't give, take, deactivate,
+ * reactivate or override a Global Admin, nor grant `identity.role.manage`.
+ */
+function guardGlobalAdmin(ctx: ActorContext, ...roles: (string | undefined)[]): void {
+  if (roles.includes(GLOBAL_ADMIN) && !can(ctx, MANAGE_ROLES)) throw new Conflict("role_locked");
+}
+
+async function assertGlobalAdminRemains(tx: Db): Promise<void> {
+  if ((await countGlobalAdmins(tx)) === 0) throw new Conflict("last_admin");
 }
 
 async function assertManagersRemain(tx: Db, now: Date): Promise<void> {
@@ -201,6 +222,7 @@ export async function createUser(
 ): Promise<{ userId: string }> {
   authorize(ctx, MANAGE);
   const data = createUserSchema.parse(input);
+  guardGlobalAdmin(ctx, data.role);
   const id = newId();
   try {
     await db.transaction(async (tx) => {
@@ -288,8 +310,14 @@ export async function setUserRole(
     const before = await selectStaffUser(tx, data.userId, true);
     if (!before) throw new NotFound();
     if (before.role === data.role) return;
-    await updateUserFields(tx, data.userId, { roleCode: data.role });
+    guardGlobalAdmin(ctx, before.role, data.role);
+    try {
+      await tx.transaction((sp) => updateUserFields(sp, data.userId, { roleCode: data.role }));
+    } catch (error) {
+      throw uniqueConflict(error) ?? error;
+    }
     await assertManagersRemain(tx, now);
+    if (before.role === GLOBAL_ADMIN) await assertGlobalAdminRemains(tx);
     await recordAudit(tx, ctx, {
       action: "identity.user.set_role",
       entityType: "user",
@@ -315,6 +343,9 @@ export async function setPermissionOverride(
   authorize(ctx, MANAGE);
   const data = overrideSchema.parse(input);
   if (data.effect === "grant") refuseSelf(ctx, data.userId);
+  if (data.permission === MANAGE_ROLES && !can(ctx, MANAGE_ROLES)) {
+    throw new Conflict("role_locked");
+  }
   const now = deps.now?.() ?? new Date();
   if (data.expiresOn && data.expiresOn < todayInChisinau(now)) {
     throw new ValidationFailed([{ path: "expiresOn", code: "expiry_in_past" }]);
@@ -325,6 +356,8 @@ export async function setPermissionOverride(
     await lockUserManagers(tx);
     const target = await selectStaffUser(tx, data.userId, true);
     if (!target) throw new NotFound();
+    // A Global Admin always holds every permission: overrides don't apply (ADR-045).
+    if (target.role === GLOBAL_ADMIN) throw new Conflict("role_locked");
     const before = await selectOverride(tx, data.userId, data.permission);
     await upsertOverride(tx, {
       userId: data.userId,
@@ -340,7 +373,7 @@ export async function setPermissionOverride(
       action: `identity.permission.${data.effect}`,
       entityType: "user",
       entityId: data.userId,
-      reason: data.reason,
+      reason: data.reason ?? undefined,
       before: before
         ? { effect: before.effect, expiresAt: before.expiresAt?.toISOString() ?? null }
         : null,
@@ -368,6 +401,9 @@ export async function removePermissionOverride(
 ): Promise<void> {
   authorize(ctx, MANAGE);
   const data = removeOverrideSchema.parse(input);
+  if (data.permission === MANAGE_ROLES && !can(ctx, MANAGE_ROLES)) {
+    throw new Conflict("role_locked");
+  }
   const now = deps.now?.() ?? new Date();
   await db.transaction(async (tx) => {
     await lockUserManagers(tx);
@@ -379,7 +415,7 @@ export async function removePermissionOverride(
       action: "identity.permission.remove",
       entityType: "user",
       entityId: data.userId,
-      reason: data.reason,
+      reason: data.reason ?? undefined,
       before: {
         permission: data.permission,
         effect: before.effect,
@@ -409,8 +445,10 @@ export async function deactivateUser(
     const before = await selectStaffUser(tx, data.userId, true);
     if (!before) throw new NotFound();
     if (before.deactivatedAt) return;
+    guardGlobalAdmin(ctx, before.role);
     await updateUserFields(tx, data.userId, { deactivatedAt: now });
     await assertManagersRemain(tx, now);
+    if (before.role === GLOBAL_ADMIN) await assertGlobalAdminRemains(tx);
     const sessions = await deleteUserSessions(tx, data.userId);
     await recordAudit(tx, ctx, {
       action: "identity.user.deactivate",
@@ -433,6 +471,7 @@ export async function reactivateUser(
     const before = await selectStaffUser(tx, data.userId, true);
     if (!before) throw new NotFound();
     if (!before.deactivatedAt) return;
+    guardGlobalAdmin(ctx, before.role);
     await updateUserFields(tx, data.userId, { deactivatedAt: null });
     await recordAudit(tx, ctx, {
       action: "identity.user.reactivate",

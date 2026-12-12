@@ -123,6 +123,9 @@ Defined once as `--text-*` tokens with their line height, weight and tracking (M
 
 Skeletons pulse gently; no other looping animation. All durations become 0 under `prefers-reduced-motion`.
 
+### 2.7 Names of roles, types and statuses
+Role names, types, kinds, statuses and permission groups are written with a capital letter at the start of every word, in all three languages ("Global Admin", "Head Of Servicing", "Șef Deservire", "Частично Оплачено"). Choice lists of them (selects, filters) are in alphabetical order of the translated label (`sortByLabel` from `@/ui`). Sentences, hints, permission names and options that read as phrases (e.g. idle-fee policies) keep sentence case and their given order. Decided by Max 2026-12-12 ([ADR-044](DECISIONS.md#adr-044)).
+
 ## 3. Themes
 
 - `next-themes` replaces TailAdmin's theme context and toggles the `dark` class on `<html>` with no flash of the wrong theme; options are light, dark and system. The choice is a user preference ([FRONTEND-ARCHITECTURE.md](FRONTEND-ARCHITECTURE.md#7-user-preferences)).

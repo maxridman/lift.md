@@ -11,7 +11,7 @@
 | Telegram (M5) | `X-Telegram-Bot-Api-Secret-Token` header | Webhook only, see section 4 |
 | Anonymous | none | Only `/api/v1/health` (no details), `/e/{token}` (redirects to login), `/api/auth/*` |
 
-Rate-limit classes (defined in [SECURITY.md](SECURITY.md) section 7): `session` for everything authenticated, `anonymous` for `/api/v1/health` and `/api/auth/*`, `qr` for `/e/*`, `webhook` for `/api/telegram/webhook`.
+Rate-limit classes (defined in [SECURITY.md](SECURITY.md) section 7): `session` for everything authenticated, `anonymous` for `/api/v1/health` and `/api/auth/*`, `qr` for `/e/*`, `webhook` for `/api/telegram/webhook`. Built in M1 phase 9: `session` for every `/api/v1` route (one in-memory bucket per user in `createApiRoute`, 429 `rate_limited` with `Retry-After`), plus a `search` bucket of 30 a minute per user for `searchRegisterAction`; other server actions are not limited yet (phase 12).
 
 **Mutations through `/api/v1`** ([ADR-016](DECISIONS.md#adr-016)): the UI mutates through server actions. The few `POST` routes below exist for clients that need plain HTTP: direct uploads (`/uploads`), the mobile page's offline retry queue (`/log-entries`), file imports, and future integration clients (`/payments`). They call the same service functions as the actions.
 
@@ -31,18 +31,20 @@ MVP actions (permission in brackets):
 
 | Module | Action | Permission |
 |---|---|---|
-| identity | `createUserAction`, `updateUserAction`, `setUserRoleAction`, `setPermissionOverrideAction` (grant or revoke, reason, optional last day), `removePermissionOverrideAction`, `deactivateUserAction`, `reactivateUserAction`, `resendSetPasswordLinkAction` (built M1 phase 6, `modules/identity/actions.ts`; problem codes `email_taken`, `phone_taken`, `last_admin`, `self_change`, `user_deactivated`, `password_already_set`, field `expiry_in_past`); `resetUserTwoFactor` returns with 2FA | `identity.user.manage` |
+| identity | `createUserAction`, `updateUserAction`, `setUserRoleAction`, `setPermissionOverrideAction` (grant or revoke, optional reason, optional last day), `removePermissionOverrideAction`, `deactivateUserAction`, `reactivateUserAction`, `resendSetPasswordLinkAction` (built M1 phase 6, `modules/identity/actions.ts`; problem codes `email_taken`, `phone_taken`, `last_admin`, `self_change`, `user_deactivated`, `password_already_set`, field `expiry_in_past`); `resetUserTwoFactor` returns with 2FA | `identity.user.manage` |
+| identity | `createRoleAction` (names ro/ru/en, sign-in class, permissions; returns the new code), `updateRoleAction` (names for custom roles only), `deleteRoleAction` (built M1, ADR-045, `modules/identity/actions.ts`; problem codes `role_locked`, `role_builtin`, `role_in_use`, `self_change`, `last_admin`). `createUserAction` and `setUserRoleAction` take any role code and answer `unknown_role` on the `role` field for one that does not exist | `identity.role.manage` |
 | identity | `setShellPreferencesAction`, `setThemePreferenceAction`, `setTablePreferencesAction`, `saveViewAction`, `deleteViewAction`, `setOwnLocaleAction` (built M1 phase 7, `modules/identity/preference-actions.ts`; the signed-in user's own rows only, no user id in the input; problem codes `too_many_views` (20 per table), `too_many_preferences` (200 table and view rows per user)) | `identity.self.manage` |
-| register | `createClient`, `updateClient`, `archiveClient` | `register.client.write` |
-| register | `createBuilding`, `updateBuilding`, `setBuildingType` | `register.building.write`, `register.building.set_type` |
-| register | `createElevator`, `updateElevator` | `register.elevator.write` |
-| register | `createContract`, `attachElevatorToContract`, `endCoverage`, `setMonthlyFee`, `setIdlePolicy` | `register.contract.write`, `register.fee.write` |
+| register | `createClient` and `updateClient` (return `warnings: ["idno_check_digit"]` when the IDNO check digit doesn't match, OQ-07), `archiveClient` (reason; refused with `has_active_contracts`), `addBankAccount`, `setPrimaryBankAccount`, `archiveBankAccount`, `addContact`, `updateContact`, `archiveContact` (services built M1 phase 8; server actions with the UI in phase 9; problem codes `idno_taken`, `iban_taken`, `external_ref_taken`, `already_archived`, `client_archived`, `primary_iban_conflict`, field errors `errors.idno`, `errors.iban`, `errors.bic`) | `register.client.write` |
+| register | `createBuilding`, `updateBuilding`, `setBuildingType` (reason; `unchanged`) | `register.building.write`, `register.building.set_type` |
+| register | `createElevator` (returns the `L-000123` code), `updateElevator` | `register.elevator.write` |
+| register | `createContract`, `updateContract` (number, signing date, payment terms, idle policy), `attachElevatorToContract`, `endCoverage`, `cancelContractUnitEntry`, `terminateContract`; `setMonthlyFee` (from a month, integer bani) needs `register.fee.write`. Problem codes `number_taken`, `coverage_overlap`, `contract_terminated`, `already_terminated`, `elevator_decommissioned`, `fees_after_end`, `fee_overlap`; field errors `outside_contract`, `outside_coverage`, `before_start`, `after_end` | `register.contract.write`, `register.fee.write` |
 | register | `startImport`, `commitImport` | `register.import` |
 | servicing | `recordIdlePeriod`, `endIdlePeriod`, `deleteIdlePeriod` | `servicing.idle.write` |
 | servicing | `confirmIdlePeriod`, `rejectIdlePeriod` | `servicing.idle.confirm` |
 | servicing | `recordSparePart`, `approveSparePart` | `servicing.parts.write`, `servicing.parts.approve` |
 | servicing | `addServiceLogEntry`, `editServiceLogEntry` (author, within 24 h), `deleteServiceLogEntry` | `servicing.log.write` |
 | register | `issueQrTags`, `rotateQrTag` | `register.qr.manage` |
+| register | `searchRegisterAction` (the shell global search: up to five clients by name, short name or IDNO and five elevators by code, address, client or serial number; fewer than two characters find nothing) | `register.read` |
 | billing | `generatePeriod`, `approveVersions`, `discardDraft` | `billing.statement.generate`, `billing.statement.approve` |
 | billing | `createCorrection`, `addManualLine` | `billing.statement.correct`, `billing.statement.manual_line` |
 | billing | `requestEfacturaUpload`, `syncEfacturaStatus` | `billing.efactura.upload` |
@@ -80,9 +82,9 @@ Conventions: JSON, camelCase, money as integer bani in fields ending `Bani` (plu
 | Method | Path | Purpose | Request | Response | Permission |
 |---|---|---|---|---|---|
 | GET | `/api/v1/health` | liveness + DB, storage, queue lag | none | `{status, db, storage, queueLagSeconds, version}` | public (no details unless authenticated) |
-| GET | `/api/v1/clients` | search clients | `?q&archived&cursor&limit` | `Page<ClientSummary>` | `register.read` |
-| GET | `/api/v1/clients/{id}` | client detail | | `ClientDetail` (buildings, contracts) | `register.read` |
-| GET | `/api/v1/elevators` | elevator list | `?q&buildingId&clientId&status&idleOn&cursor&limit` | `Page<ElevatorSummary>` | `register.read` |
+| GET | `/api/v1/clients` | search clients (built in M1 phase 9; keyset by legal name) | `?q&archived&cursor&limit` | `Page<ClientSummary>` (`id, legalName, shortName, idno, archived, buildingCount, elevatorCount`) | `register.read` |
+| GET | `/api/v1/clients/{id}` | client detail (not built: the pages read `getClient` directly; added when a non-browser client needs it) | | `ClientDetail` (buildings, contracts) | `register.read` |
+| GET | `/api/v1/elevators` | elevator list (built in M1 phase 9; keyset by internal code; `idleOn` from M2) | `?q&buildingId&clientId&status&idleOn&cursor&limit` | `Page<ElevatorSummary>` with the current contract and fee; `monthlyFeeBani` (a digit string) is null without `billing.read` or `register.fee.write` | `register.read` |
 | GET | `/api/v1/idle-periods` | idle periods | `?from&to&elevatorId&status&cursor&limit` | `Page<IdlePeriod>` | `servicing.read` |
 | GET | `/api/v1/billing/periods/{month}` | period status + checklist | `month=YYYY-MM` | `{month, status, checklist:{unconfirmedIdle, unitsWithoutFee, missingVatRule}, counts}` | `billing.read` |
 | POST | `/api/v1/billing/periods/{month}/generate` | start generation | `{}` + `Idempotency-Key` | `202 {jobId}` | `billing.statement.generate` |
@@ -106,7 +108,7 @@ Conventions: JSON, camelCase, money as integer bani in fields ending `Bani` (plu
 
 Later: `POST /api/v1/bank/imports` (M3), `GET /api/v1/bank/consents/callback` (M3, SCA redirect return, validates `state`), `POST /api/telegram/webhook` (M5), `GET /api/v1/reports/*` (M7).
 
-Pagination: keyset cursors. `limit` default 50, max 200. Response shape:
+Pagination: keyset cursors. `limit` default 50, max 200 (a larger value is clamped; a non-number or a tampered cursor is a 422). Route handlers are built with `createApiRoute` (`src/platform/http/api.ts`): the actor from the session first (401), then the handler, whose service authorizes (403) and validates (422); bigint values are sent as digit strings and every response is `Cache-Control: no-store`. The register handlers live in `src/app/api/v1/register-lists.ts` so the integration tests run them with a stubbed session. Response shape:
 
 ```ts
 type Page<T> = { items: T[]; nextCursor: string | null };  // cursor = base64url(JSON of last sort key + id)

@@ -57,8 +57,8 @@ test("an admin creates an accountant, who sets a password and signs in", async (
   // Grant one permission with a reason; the matrix shows it.
   await page.getByRole("button", { name: "Grant: View background jobs" }).click();
   const grant = page.getByRole("dialog", { name: /Grant “View background jobs”/ });
-  await grant.getByRole("button", { name: "Grant" }).click();
-  await expect(grant.getByText("Write a reason of at least 5 characters.")).toBeVisible();
+  // The reason is optional (Max 2026-12-12); this one has one, so the matrix shows it.
+  await expect(grant.getByText("(optional)").first()).toBeVisible();
   await grant.getByLabel("Reason").fill("Watches the month-end import");
   await grant.getByRole("button", { name: "Grant" }).click();
   await expect(page.getByText("Permission updated")).toBeVisible();

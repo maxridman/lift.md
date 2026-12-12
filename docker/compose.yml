@@ -105,6 +105,12 @@ services:
 
   demo-worker:
     profiles: ["demo"]
+    # Same build as demo-migrate: without it, Compose tries to pull this
+    # local-only tag from Docker Hub before the build has produced it.
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      target: tools
     image: lift-ops-tools:local
     environment: *demo-env
     command: ["sh", "-c", "set -a && . /secrets/demo.env && exec tsx src/worker/main.ts"]
@@ -143,6 +149,10 @@ services:
   #   docker compose -f docker/compose.yml --profile demo run --rm demo-tools tsx scripts/admin-create.ts --name "Max" --email max@lift.md
   demo-tools:
     profiles: ["demo"]
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      target: tools
     image: lift-ops-tools:local
     environment: *demo-env
     entrypoint: ["sh", "-c", 'set -a && . /secrets/demo.env && exec "$$@"', "--"]

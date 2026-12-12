@@ -45,7 +45,7 @@ describeWithDb("identity core", () => {
       expect(tech.map((r) => r.permission_code)).toEqual([...roleDefaults("technician")].sort());
     });
 
-    it("is idempotent and restores the defaults that drifted", async () => {
+    it("is idempotent and keeps role edits made in the app (ADR-045)", async () => {
       await db.execute(
         sql`INSERT INTO identity.role_permission VALUES ('technician', 'billing.read')`,
       );
@@ -57,10 +57,42 @@ describeWithDb("identity core", () => {
       const tech = await rows(
         sql`SELECT permission_code FROM identity.role_permission WHERE role_code = 'technician' ORDER BY 1`,
       );
-      expect(tech.map((r) => r.permission_code)).toEqual([...roleDefaults("technician")].sort());
-      const total = await rows(sql`SELECT count(*)::int AS n FROM identity.role_permission`);
-      const expected = ROLE_CODES.reduce((sum, code) => sum + roleDefaults(code).length, 0);
-      expect(total[0]?.n).toBe(expected);
+      const edited = [...roleDefaults("technician"), "billing.read"]
+        .filter((c) => c !== "servicing.read")
+        .sort();
+      expect(tech.map((r) => r.permission_code)).toEqual(edited);
+      // Put the defaults back for the tests below.
+      await db.execute(
+        sql`DELETE FROM identity.role_permission WHERE role_code = 'technician' AND permission_code = 'billing.read'`,
+      );
+      await db.execute(
+        sql`INSERT INTO identity.role_permission VALUES ('technician', 'servicing.read')`,
+      );
+    });
+
+    it("gives a permission that is new in code to the roles whose defaults have it", async () => {
+      await db.execute(
+        sql`DELETE FROM identity.role_permission WHERE permission_code = 'servicing.log.write'`,
+      );
+      await db.execute(sql`DELETE FROM identity.permission WHERE code = 'servicing.log.write'`);
+      await syncCatalog(db);
+      const holders = await rows(
+        sql`SELECT role_code FROM identity.role_permission WHERE permission_code = 'servicing.log.write' ORDER BY 1`,
+      );
+      expect(holders.map((r) => r.role_code)).toEqual(
+        ROLE_CODES.filter((r) => roleDefaults(r).includes("servicing.log.write")).sort(),
+      );
+    });
+
+    it("always gives the Global Admin every permission", async () => {
+      await db.execute(
+        sql`DELETE FROM identity.role_permission WHERE role_code = 'global_admin' AND permission_code = 'billing.read'`,
+      );
+      await syncCatalog(db);
+      const all = await rows(
+        sql`SELECT permission_code FROM identity.role_permission WHERE role_code = 'global_admin' ORDER BY 1`,
+      );
+      expect(all.map((r) => r.permission_code)).toEqual([...PERMISSION_CODES].sort());
     });
   });
 

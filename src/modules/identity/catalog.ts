@@ -1,4 +1,11 @@
-import { PERMISSION_CODES, type PermissionCode, ROLE_CODES, type RoleCode } from "@/platform/actor";
+import {
+  type BuiltinRole,
+  PERMISSION_CODES,
+  type PermissionCode,
+  ROLE_CODES,
+} from "@/platform/actor";
+
+import type { SessionClass } from "./engine/session-policy";
 
 /**
  * The permission catalog and role defaults (docs/SECURITY.md section 2).
@@ -10,6 +17,7 @@ import { PERMISSION_CODES, type PermissionCode, ROLE_CODES, type RoleCode } from
  */
 export const SENSITIVE_PERMISSIONS: readonly PermissionCode[] = [
   "identity.user.manage",
+  "identity.role.manage",
   "register.building.set_type",
   "register.fee.write",
   "billing.statement.approve",
@@ -23,7 +31,13 @@ export const SENSITIVE_PERMISSIONS: readonly PermissionCode[] = [
 /** Every staff role gets these. */
 const EVERYONE: readonly PermissionCode[] = ["identity.self.manage", "register.read"];
 
-const ROLE_SPECIFIC: Record<RoleCode, readonly PermissionCode[]> = {
+/**
+ * Starting permissions of every built-in role but the Global Admin, which
+ * always holds every permission (ADR-043, ADR-045). Once written, the Global
+ * Admin can change them in the app; `syncCatalog` then only adds permissions
+ * that are new in code.
+ */
+const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly PermissionCode[]> = {
   admin: [
     "identity.user.manage",
     "audit.read",
@@ -88,11 +102,33 @@ const ROLE_SPECIFIC: Record<RoleCode, readonly PermissionCode[]> = {
 };
 
 /** Roles whose users must use 2FA once it exists (ADR-036: false for everyone in the first version). */
-export const REQUIRES_2FA: ReadonlySet<RoleCode> = new Set();
+export const REQUIRES_2FA: ReadonlySet<BuiltinRole> = new Set();
 
-export function roleDefaults(role: RoleCode): readonly PermissionCode[] {
+/** The role that always holds every permission and can't be edited (ADR-045). */
+export const GLOBAL_ADMIN = "global_admin" satisfies BuiltinRole;
+
+/** Every role, built-in or custom, gets these; they can't be taken from a role. */
+export const BASE_PERMISSIONS: readonly PermissionCode[] = EVERYONE;
+
+export function roleDefaults(role: BuiltinRole): readonly PermissionCode[] {
+  if (role === GLOBAL_ADMIN) return [...PERMISSION_CODES];
   return [...EVERYONE, ...ROLE_SPECIFIC[role]];
 }
+
+/** How a built-in role signs in (docs/SECURITY.md section 1); custom roles choose. */
+export const BUILTIN_SESSION_CLASS: Record<BuiltinRole, SessionClass> = {
+  global_admin: "office_idle",
+  admin: "office_idle",
+  accounting: "office_idle",
+  management: "office_idle",
+  technician: "field",
+  installation: "field",
+  servicing: "office",
+  projects: "office",
+  sales: "office",
+  legal: "office",
+  procurement: "office",
+};
 
 export interface CatalogPermission {
   code: PermissionCode;
@@ -106,4 +142,4 @@ export const PERMISSIONS: readonly CatalogPermission[] = PERMISSION_CODES.map((c
   sensitive: SENSITIVE_PERMISSIONS.includes(code),
 }));
 
-export const ROLES: readonly RoleCode[] = ROLE_CODES;
+export const ROLES: readonly BuiltinRole[] = ROLE_CODES;

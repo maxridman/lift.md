@@ -1,0 +1,451 @@
+import type { z } from "zod";
+
+import { recordAudit } from "@/modules/audit";
+import { type ActorContext, authorize, type PermissionCode } from "@/platform/actor";
+import type { Db, DbExecutor } from "@/platform/db/transaction";
+import { newId } from "@/platform/ids";
+import { emit } from "@/platform/outbox";
+import { Conflict, NotFound, ValidationFailed } from "@/platform/problem";
+
+import {
+  cancelContractUnit,
+  insertContract,
+  insertContractUnit,
+  insertFee,
+  selectContract,
+  selectContractUnit,
+  selectContractUnits,
+  selectElevator,
+  selectFees,
+  setCoverage,
+  updateContractRow,
+  updateFeeRow,
+} from "../db/register";
+import { addDays, firstOfMonth, formatRange, parseRange, rangeText } from "../engine/periods";
+import {
+  attachElevatorSchema,
+  cancelUnitSchema,
+  createContractSchema,
+  endCoverageSchema,
+  setMonthlyFeeSchema,
+  terminateContractSchema,
+  updateContractSchema,
+} from "../schemas";
+import { liveClient } from "./clients";
+import { actingUserId, type Deps, mapConflicts, nowOf } from "./common";
+
+/**
+ * Contracts, the elevators they cover and the monthly fees
+ * (docs/DATABASE.md section 3). Rules:
+ * - an elevator is covered by one contract at a time (database exclusion
+ *   constraint; adjacent and open-ended periods are fine);
+ * - coverage lies inside the contract's validity, fees inside coverage;
+ * - a fee applies from the 1st of a month, net of VAT (OQ-03), until the
+ *   next fee or the end of coverage; at most one fee per unit per day;
+ * - terminating a contract ends its validity and its units' coverage on the
+ *   last day, and cuts fee periods at the end of that month; units that would
+ *   only start later are cancelled (kept, marked cancelled_at, never in force);
+ * - fee periods are whole months, so the last one may run past a mid-month
+ *   coverage end; billing pro-rates by coverage;
+ * - locks are always taken contract first, then unit, then elevator.
+ * Contracts and units need `register.contract.write`, fees `register.fee.write`.
+ */
+const CONTRACT = "register.contract.write" satisfies PermissionCode;
+const FEE = "register.fee.write" satisfies PermissionCode;
+
+/** The 1st of the month after `day` (the exclusive end of a fee period covering `day`). */
+function monthAfter(day: string): string {
+  return firstOfMonth(addDays(firstOfMonth(day), 32));
+}
+
+type IdleInput = z.output<typeof createContractSchema>;
+function idleParams(data: IdleInput | z.output<typeof updateContractSchema>) {
+  if (data.idleFeePolicy === "fixed_per_idle_day") {
+    return { perDayBani: data.idleFeeParams.perDayBani.toString() };
+  }
+  if (data.idleFeePolicy === "waive_if_idle_at_least") {
+    return { thresholdDays: data.idleFeeParams.thresholdDays };
+  }
+  return {};
+}
+
+export async function createContract(
+  db: Db,
+  ctx: ActorContext,
+  input: z.input<typeof createContractSchema>,
+  deps: Deps = {},
+): Promise<{ id: string }> {
+  authorize(ctx, CONTRACT);
+  const data = createContractSchema.parse(input);
+  const by = actingUserId(ctx, CONTRACT);
+  const id = newId();
+  const now = nowOf(deps);
+  const validity = formatRange(data.validFrom, data.validUntil);
+  const params = idleParams(data);
+  await mapConflicts(() =>
+    db.transaction(async (tx) => {
+      await liveClient(tx, data.clientId);
+      await insertContract(tx, {
+        id,
+        clientId: data.clientId,
+        kind: data.kind,
+        number: data.number,
+        signedOn: data.signedOn,
+        validity,
+        paymentTermsDays: data.paymentTermsDays,
+        idleFeePolicy: data.idleFeePolicy,
+        idleFeeParams: params,
+        createdAt: now,
+        updatedAt: now,
+        createdBy: by,
+        updatedBy: by,
+      });
+      await recordAudit(tx, ctx, {
+        action: "register.contract.create",
+        entityType: "contract",
+        entityId: id,
+        after: {
+          clientId: data.clientId,
+          kind: data.kind,
+          number: data.number,
+          signedOn: data.signedOn,
+          validity,
+          paymentTermsDays: data.paymentTermsDays,
+          idleFeePolicy: data.idleFeePolicy,
+          idleFeeParams: params,
+        },
+      });
+    }),
+  );
+  return { id };
+}
+
+async function openContract(tx: DbExecutor, id: string) {
+  const row = await selectContract(tx, id, true);
+  if (!row) throw new NotFound();
+  if (row.status === "terminated") throw new Conflict("contract_terminated");
+  return row;
+}
+
+export async function updateContract(
+  db: Db,
+  ctx: ActorContext,
+  input: z.input<typeof updateContractSchema>,
+  deps: Deps = {},
+): Promise<void> {
+  authorize(ctx, CONTRACT);
+  const data = updateContractSchema.parse(input);
+  const by = actingUserId(ctx, CONTRACT);
+  const params = idleParams(data);
+  await mapConflicts(() =>
+    db.transaction(async (tx) => {
+      const before = await openContract(tx, data.contractId);
+      await updateContractRow(tx, data.contractId, {
+        number: data.number,
+        signedOn: data.signedOn,
+        paymentTermsDays: data.paymentTermsDays,
+        idleFeePolicy: data.idleFeePolicy,
+        idleFeeParams: params,
+        updatedAt: nowOf(deps),
+        updatedBy: by,
+      });
+      await recordAudit(tx, ctx, {
+        action: "register.contract.update",
+        entityType: "contract",
+        entityId: data.contractId,
+        before: {
+          number: before.number,
+          signedOn: before.signedOn,
+          paymentTermsDays: before.paymentTermsDays,
+          idleFeePolicy: before.idleFeePolicy,
+          idleFeeParams: before.idleFeeParams as Record<string, string | number>,
+        },
+        after: {
+          number: data.number,
+          signedOn: data.signedOn,
+          paymentTermsDays: data.paymentTermsDays,
+          idleFeePolicy: data.idleFeePolicy,
+          idleFeeParams: params,
+        },
+      });
+    }),
+  );
+}
+
+export async function attachElevatorToContract(
+  db: Db,
+  ctx: ActorContext,
+  input: z.input<typeof attachElevatorSchema>,
+): Promise<{ id: string }> {
+  authorize(ctx, CONTRACT);
+  const data = attachElevatorSchema.parse(input);
+  const id = newId();
+  await mapConflicts(() =>
+    db.transaction(async (tx) => {
+      const contract = await openContract(tx, data.contractId);
+      const elevator = await selectElevator(tx, data.elevatorId, true);
+      if (!elevator || elevator.archivedAt) throw new NotFound();
+      if (elevator.status !== "active") throw new Conflict("elevator_decommissioned");
+      const validity = parseRange(contract.validity);
+      if (data.coverageFrom < validity.from) {
+        throw new ValidationFailed([{ path: "coverageFrom", code: "outside_contract" }]);
+      }
+      if (
+        validity.to !== null &&
+        (data.coverageUntil === null || data.coverageUntil >= validity.to)
+      ) {
+        throw new ValidationFailed([{ path: "coverageUntil", code: "outside_contract" }]);
+      }
+      if (validity.to !== null && data.coverageFrom >= validity.to) {
+        throw new ValidationFailed([{ path: "coverageFrom", code: "outside_contract" }]);
+      }
+      const coverage = formatRange(data.coverageFrom, data.coverageUntil);
+      await insertContractUnit(tx, {
+        id,
+        contractId: data.contractId,
+        elevatorId: data.elevatorId,
+        coverage,
+      });
+      await recordAudit(tx, ctx, {
+        action: "register.contract_unit.attach",
+        entityType: "contract_unit",
+        entityId: id,
+        after: { contractId: data.contractId, elevatorId: data.elevatorId, coverage },
+      });
+    }),
+  );
+  return { id };
+}
+
+/**
+ * Ends a unit's coverage on `lastDay` (inclusive) and cuts its fee periods at
+ * the end of that month. Refused if a fee period starts after that month.
+ */
+async function endUnit(
+  tx: DbExecutor,
+  ctx: ActorContext,
+  unitId: string,
+  lastDay: string,
+  options: { refuseLater: boolean },
+) {
+  const unit = await selectContractUnit(tx, unitId, true);
+  if (!unit || unit.cancelledAt) throw new NotFound();
+  const coverage = parseRange(unit.coverage);
+  if (lastDay < coverage.from) {
+    throw new ValidationFailed([{ path: "lastDay", code: "before_start" }]);
+  }
+  const end = addDays(lastDay, 1);
+  if (coverage.to !== null && end > coverage.to && options.refuseLater) {
+    throw new ValidationFailed([{ path: "lastDay", code: "after_end" }]);
+  }
+  if (coverage.to !== null && end >= coverage.to) return false;
+  const feeEnd = monthAfter(lastDay);
+  const fees = await selectFees(tx, unitId);
+  if (fees.some((f) => parseRange(f.effective).from >= feeEnd))
+    throw new Conflict("fees_after_end");
+  for (const fee of fees) {
+    const range = parseRange(fee.effective);
+    if (range.to === null || range.to > feeEnd) {
+      await updateFeeRow(tx, fee.id, { effective: rangeText({ from: range.from, to: feeEnd }) });
+    }
+  }
+  const next = rangeText({ from: coverage.from, to: end });
+  await setCoverage(tx, unitId, next);
+  await recordAudit(tx, ctx, {
+    action: "register.contract_unit.end_coverage",
+    entityType: "contract_unit",
+    entityId: unitId,
+    before: { coverage: unit.coverage },
+    after: { coverage: next },
+  });
+  return true;
+}
+
+export async function endCoverage(
+  db: Db,
+  ctx: ActorContext,
+  input: z.input<typeof endCoverageSchema>,
+): Promise<void> {
+  authorize(ctx, CONTRACT);
+  const { contractUnitId, lastDay } = endCoverageSchema.parse(input);
+  await db.transaction(async (tx) => {
+    const peek = await selectContractUnit(tx, contractUnitId);
+    if (!peek) throw new NotFound();
+    await openContract(tx, peek.contractId);
+    await endUnit(tx, ctx, contractUnitId, lastDay, { refuseLater: true });
+  });
+}
+
+/** Cancels a unit entered by mistake: it stops counting anywhere (coverage, fees), kept for the record. */
+export async function cancelContractUnitEntry(
+  db: Db,
+  ctx: ActorContext,
+  input: z.input<typeof cancelUnitSchema>,
+  deps: Deps = {},
+): Promise<void> {
+  authorize(ctx, CONTRACT);
+  const { contractUnitId, reason } = cancelUnitSchema.parse(input);
+  await db.transaction(async (tx) => {
+    const peek = await selectContractUnit(tx, contractUnitId);
+    if (!peek || peek.cancelledAt) throw new NotFound();
+    await openContract(tx, peek.contractId);
+    await cancelUnit(tx, ctx, contractUnitId, reason, nowOf(deps));
+  });
+}
+
+async function cancelUnit(
+  tx: DbExecutor,
+  ctx: ActorContext,
+  unitId: string,
+  reason: string,
+  at: Date,
+) {
+  const unit = await selectContractUnit(tx, unitId, true);
+  if (!unit || unit.cancelledAt) throw new NotFound();
+  await cancelContractUnit(tx, unitId, at);
+  await recordAudit(tx, ctx, {
+    action: "register.contract_unit.cancel",
+    entityType: "contract_unit",
+    entityId: unitId,
+    before: { coverage: unit.coverage },
+    after: { cancelled: true, reason },
+  });
+}
+
+/** Ends the contract on `lastDay`: validity, coverage and fee periods. Audited, with an event. */
+export async function terminateContract(
+  db: Db,
+  ctx: ActorContext,
+  input: z.input<typeof terminateContractSchema>,
+  deps: Deps = {},
+): Promise<void> {
+  authorize(ctx, CONTRACT);
+  const { contractId, lastDay, reason } = terminateContractSchema.parse(input);
+  const by = actingUserId(ctx, CONTRACT);
+  await db.transaction(async (tx) => {
+    const contract = await selectContract(tx, contractId, true);
+    if (!contract) throw new NotFound();
+    if (contract.status === "terminated") throw new Conflict("already_terminated");
+    const validity = parseRange(contract.validity);
+    if (lastDay < validity.from)
+      throw new ValidationFailed([{ path: "lastDay", code: "before_start" }]);
+    const end = addDays(lastDay, 1);
+    const nextValidity = rangeText({
+      from: validity.from,
+      to: validity.to !== null && validity.to < end ? validity.to : end,
+    });
+    for (const unit of await selectContractUnits(tx, contractId)) {
+      const coverage = parseRange(unit.coverage);
+      if (coverage.from > lastDay) {
+        await cancelUnit(tx, ctx, unit.id, `contract terminated: ${reason}`, nowOf(deps));
+      } else {
+        await endUnit(tx, ctx, unit.id, lastDay, { refuseLater: false });
+      }
+    }
+    await updateContractRow(tx, contractId, {
+      status: "terminated",
+      validity: nextValidity,
+      updatedAt: nowOf(deps),
+      updatedBy: by,
+    });
+    await recordAudit(tx, ctx, {
+      action: "register.contract.terminate",
+      entityType: "contract",
+      entityId: contractId,
+      before: { status: contract.status, validity: contract.validity },
+      after: { status: "terminated", validity: nextValidity, reason },
+    });
+    await emit(tx, ctx, {
+      type: "register.contract.terminated.v1",
+      aggregateType: "contract",
+      aggregateId: contractId,
+      payload: { contractId, clientId: contract.clientId, lastDay },
+    });
+  });
+}
+
+/**
+ * Sets the monthly fee from `fromMonth` on: the period in force then is cut
+ * at that month, and the new fee runs until the next later fee or the end of
+ * coverage. A month that already starts a period gets its amount replaced.
+ */
+export async function setMonthlyFee(
+  db: Db,
+  ctx: ActorContext,
+  input: z.input<typeof setMonthlyFeeSchema>,
+  deps: Deps = {},
+): Promise<void> {
+  authorize(ctx, FEE);
+  const data = setMonthlyFeeSchema.parse(input);
+  const by = actingUserId(ctx, FEE);
+  const start = `${data.fromMonth}-01`;
+  await mapConflicts(() =>
+    db.transaction(async (tx) => {
+      const peek = await selectContractUnit(tx, data.contractUnitId);
+      if (!peek) throw new NotFound();
+      await openContract(tx, peek.contractId);
+      const unit = await selectContractUnit(tx, data.contractUnitId, true);
+      if (!unit || unit.cancelledAt) throw new NotFound();
+      const coverage = parseRange(unit.coverage);
+      if (start < firstOfMonth(coverage.from) || (coverage.to !== null && start >= coverage.to)) {
+        throw new ValidationFailed([{ path: "fromMonth", code: "outside_coverage" }]);
+      }
+      const coverageFeeEnd = coverage.to === null ? null : monthAfter(addDays(coverage.to, -1));
+      const fees = (await selectFees(tx, unit.id)).map((f) => ({
+        ...f,
+        range: parseRange(f.effective),
+      }));
+      const same = fees.find((f) => f.range.from === start);
+      const current = fees.find(
+        (f) => f.range.from < start && (f.range.to === null || f.range.to > start),
+      );
+      const before = same ?? current;
+      if (same) {
+        if (same.monthlyFeeBani === data.monthlyFeeBani) return;
+        await updateFeeRow(tx, same.id, { monthlyFeeBani: data.monthlyFeeBani });
+      } else {
+        let end: string | null;
+        if (current) {
+          end = current.range.to;
+          await updateFeeRow(tx, current.id, {
+            effective: rangeText({ from: current.range.from, to: start }),
+          });
+        } else {
+          const later = fees
+            .filter((f) => f.range.from > start)
+            .map((f) => f.range.from)
+            .sort()[0];
+          end = later ?? coverageFeeEnd;
+        }
+        await insertFee(tx, {
+          id: newId(),
+          contractUnitId: unit.id,
+          effective: rangeText({ from: start, to: end }),
+          monthlyFeeBani: data.monthlyFeeBani,
+          createdAt: nowOf(deps),
+          createdBy: by,
+        });
+      }
+      await recordAudit(tx, ctx, {
+        action: "register.fee.set",
+        entityType: "contract_unit",
+        entityId: unit.id,
+        before: before
+          ? { from: before.range.from, monthlyFeeBani: before.monthlyFeeBani.toString() }
+          : null,
+        after: { from: start, monthlyFeeBani: data.monthlyFeeBani.toString() },
+      });
+      await emit(tx, ctx, {
+        type: "register.fee.changed.v1",
+        aggregateType: "contract_unit",
+        aggregateId: unit.id,
+        payload: {
+          contractUnitId: unit.id,
+          contractId: unit.contractId,
+          fromMonth: data.fromMonth,
+          monthlyFeeBani: data.monthlyFeeBani.toString(),
+        },
+      });
+    }),
+  );
+}

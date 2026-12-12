@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { ROLE_CODES, type PermissionCode, type RoleCode } from "@/platform/actor";
+import type { PermissionCode, RoleCode } from "@/platform/actor";
 import {
   Button,
   Card,
@@ -15,6 +15,7 @@ import {
   PageHeader,
   Select,
   StatusBadge,
+  useProblem,
   useToast,
 } from "@/ui";
 
@@ -26,7 +27,7 @@ import {
 } from "../actions";
 import { EditUserDrawer } from "./edit-user-drawer";
 import { PermissionMatrix } from "./permission-matrix";
-import { useProblem } from "./use-problem";
+import type { RoleOption } from "./role-option";
 
 /** Serializable user detail (dates as ISO strings) handed from the server page. */
 export interface UserDetailView {
@@ -43,16 +44,24 @@ export interface UserDetailView {
   overrides: {
     permission: PermissionCode;
     effect: "grant" | "revoke";
-    reason: string;
+    reason: string | null;
     lastDay: string | null;
     active: boolean;
     createdByName: string | null;
   }[];
 }
 
-export function UserDetailScreen({ user, isSelf }: { user: UserDetailView; isSelf: boolean }) {
+export function UserDetailScreen({
+  user,
+  isSelf,
+  roles,
+}: {
+  user: UserDetailView;
+  isSelf: boolean;
+  roles: RoleOption[];
+}) {
   const t = useTranslations("users");
-  const tr = useTranslations("roles");
+  const roleName = (code: string) => roles.find((r) => r.value === code)?.label ?? code;
   const tn = useTranslations("nav");
   const toast = useToast();
   const report = useProblem();
@@ -152,7 +161,7 @@ export function UserDetailScreen({ user, isSelf }: { user: UserDetailView; isSel
                   className="w-64 max-w-full"
                   value={user.role}
                   disabled={user.status === "deactivated"}
-                  options={ROLE_CODES.map((r) => ({ value: r, label: tr(r) }))}
+                  options={roles}
                   onChange={(v) => v && v !== user.role && setPendingRole(v)}
                 />
               ),
@@ -165,7 +174,7 @@ export function UserDetailScreen({ user, isSelf }: { user: UserDetailView; isSel
       <ConfirmDialog
         open={pendingRole !== null}
         onOpenChange={(open) => !open && setPendingRole(null)}
-        title={pendingRole ? t("changeRoleTitle", { role: tr(pendingRole) }) : ""}
+        title={pendingRole ? t("changeRoleTitle", { role: roleName(pendingRole) }) : ""}
         description={t("changeRoleBody")}
         confirmLabel={t("changeRole")}
         onConfirm={() =>

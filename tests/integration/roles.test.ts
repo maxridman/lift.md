@@ -88,18 +88,60 @@ describeWithDb("database roles", () => {
     });
   });
 
-  it("lets the app role read the permission catalog but never change it", async () => {
+  it("grants DELETE only on the tables where rows are not kept (docs/DATABASE.md section 10)", async () => {
+    await as(db.url, async (owner) => {
+      const { rows } = await owner.query<{ t: string }>(`
+        SELECT table_schema || '.' || table_name AS t FROM information_schema.tables
+         WHERE table_schema NOT IN ('pg_catalog', 'information_schema', 'pgboss')
+           AND has_table_privilege('lift_app', quote_ident(table_schema) || '.' || quote_ident(table_name), 'DELETE')
+         ORDER BY 1`);
+      expect(rows.map((r) => r.t)).toEqual([
+        "identity.role",
+        "identity.role_permission",
+        "identity.session",
+        "identity.user_permission_override",
+        "identity.user_preference",
+        "identity.verification",
+        "platform.idempotency_key",
+        "platform.outbox",
+      ]);
+    });
+  });
+
+  it("lets the app role edit roles and their permissions (ADR-045), but never the permission list", async () => {
     await as(loginUrl(db.url, appLogin), async (app) => {
       const { rowCount } = await app.query("SELECT 1 FROM identity.role_permission LIMIT 1");
       expect(rowCount).toBe(1);
+      await app.query("INSERT INTO identity.role_permission VALUES ('sales', 'billing.read')");
+      await app.query(
+        "DELETE FROM identity.role_permission WHERE role_code = 'sales' AND permission_code = 'billing.read'",
+      );
+      expect(
+        await sqlState(app, "UPDATE identity.role_permission SET permission_code = 'billing.read'"),
+      ).toBe(DENIED);
+      expect(
+        await sqlState(app, "INSERT INTO identity.permission VALUES ('x.y', 'x', false)"),
+      ).toBe(DENIED);
+      expect(await sqlState(app, "DELETE FROM identity.permission")).toBe(DENIED);
+      // The Global Admin role and built-in roles are guarded by a trigger.
       expect(
         await sqlState(
           app,
-          "INSERT INTO identity.role_permission VALUES ('sales', 'billing.read')",
+          "DELETE FROM identity.role_permission WHERE role_code = 'global_admin' AND permission_code = 'billing.read'",
         ),
       ).toBe(DENIED);
-      expect(await sqlState(app, "UPDATE identity.role SET requires_2fa = false")).toBe(DENIED);
-      expect(await sqlState(app, "DELETE FROM identity.permission")).toBe(DENIED);
+      expect(
+        await sqlState(
+          app,
+          "UPDATE identity.role SET session_class = 'field' WHERE code = 'global_admin'",
+        ),
+      ).toBe(DENIED);
+      expect(await sqlState(app, "DELETE FROM identity.role WHERE code = 'sales'")).toBe(DENIED);
+      expect(await sqlState(app, "INSERT INTO identity.role (code) VALUES ('fake_builtin')")).toBe(
+        DENIED,
+      );
+      expect(await sqlState(app, "UPDATE identity.role SET is_builtin = false")).toBe(DENIED);
+      await app.query("UPDATE identity.role SET session_class = 'office' WHERE code = 'sales'");
     });
   });
 

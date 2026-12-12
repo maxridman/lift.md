@@ -12,13 +12,13 @@
 
 ## 1. Authentication
 
-- Better Auth email **or phone number** + password ([ADR-037](DECISIONS.md#adr-037); Better Auth phone-number plugin, no SMS in the first version), public sign-up disabled. Admins create users; the user receives an email link to set the password (link valid 24 h). The email is not sent inside the request: the token is stored encrypted in `notifications.delivery` and the worker sends it through the outbox ([ADR-024](DECISIONS.md#adr-024)). The first admin is created with a CLI command (`pnpm admin:create`), never through the web. Better Auth's own admin-plugin role, ban and impersonation routes are blocked; lift.md uses its own `role_code` and permission tables. Field staff without an email address: OQ-25.
-- Password policy: 12 to 128 characters, hashing per Better Auth default (scrypt). The offline breached-password list (shipped with the image, no external call) is planned and not built yet ([PROGRESS.md](PROGRESS.md#known-issues)).
+- Better Auth email **or phone number** + password ([ADR-037](DECISIONS.md#adr-037); Better Auth phone-number plugin, no SMS in the first version), public sign-up disabled. Admins create users; the user receives an email link to set the password (link valid 24 h). The email is not sent inside the request: the token is stored encrypted in `notifications.delivery` and the worker sends it through the outbox ([ADR-024](DECISIONS.md#adr-024)). The first admin (a `global_admin`, ADR-043) is created with a CLI command (`pnpm admin:create`), never through the web. Better Auth's own admin-plugin role, ban and impersonation routes are blocked; lift.md uses its own `role_code` and permission tables. Field staff without an email address: OQ-25.
+- Password policy ([ADR-041](DECISIONS.md#adr-041)): 8 to 128 printable Latin characters with at least one capital, one lowercase letter and one digit, checked in the form and again on the server (Better Auth hook); hashing per Better Auth default (scrypt). The offline breached-password list (shipped with the image, no external call) is planned and not built yet ([PROGRESS.md](PROGRESS.md#known-issues)).
 - Set-password and reset links point at our own page (`APP_URL/{locale}/reset-password?token=`), never at Better Auth's GET redirect. Tokens are stored hashed (`verification.storeIdentifier: "hashed"`); a set-password link lasts 24 h, a reset link 1 h, each works once, and setting a password ends the user's other sessions. A link whose user is deactivated is refused and deleted. A reset request answers the same for known and unknown addresses (the response time can still differ slightly; accepted, the limiter caps probing).
 - `pnpm admin:create` refuses once an active admin exists, except that run again with the same email before a password is set it sends a fresh link (audited `identity.password_link.reissue`), so a lost email can't lock the company out.
 - **Not in the first version ([ADR-036](DECISIONS.md#adr-036)):** no 2FA in M1; TOTP for the roles below returns before the platform is hosted. Planned design: TOTP 2FA (two-factor plugin) **required** for roles with `requires_2fa = true`: `admin`, `accounting`, `management`; optional for others. Enforced in `proxy.ts` plus server layout: a session without verified 2FA for such roles can only reach the 2FA setup/verify pages. Backup codes issued at setup.
 - Sessions: database sessions, cookie `__Secure-` prefixed, `HttpOnly`, `Secure`, `SameSite=Lax`. Lifetime depends on the role:
-  - `admin`, `accounting`, `management` (2FA roles): 7-day expiry with sliding refresh and a 12-hour idle timeout.
+  - `global_admin`, `admin`, `accounting`, `management` (2FA roles): 7-day expiry with sliding refresh and a 12-hour idle timeout.
   - Other office roles: 7-day expiry with sliding refresh.
   - `technician` and `installation`: 30-day sliding expiry, so a technician scanning a QR sticker in a basement is not asked to log in each time ([ADR-018](DECISIONS.md#adr-018)).
   - Better Auth cookie cache and its own refresh are disabled. Expiry, sliding and the idle limit are ours (`checkSession` in `identity/engine`, applied by `actorForSession` on every request, which deletes an expired or idle session); activity is written at most every 5 minutes ([ADR-040](DECISIONS.md#adr-040)). A deactivated user or a service account gets no session and no actor.
@@ -32,7 +32,9 @@
 
 ## 2. Authorization model
 
-Role = department (one per user): `admin`, `management`, `accounting`, `servicing`, `technician`, `projects`, `installation`, `sales`, `legal`, `procurement`.
+Role = department (one per user). Built-in roles: `global_admin`, `admin`, `management`, `accounting`, `servicing`, `technician`, `projects`, `installation`, `sales`, `legal`, `procurement`.
+
+Custom roles ([ADR-045](DECISIONS.md#adr-045), `identity/service/roles.ts`): a user with `identity.role.manage` (sensitive; only `global_admin` by default) creates roles with names in ro, ru and en and a sign-in class, and edits any role's permissions and sign-in class at `/admin/roles`. Rules: `global_admin` always holds every permission and can't be edited (`role_locked`); nobody edits the role they hold (`self_change`); every role keeps `identity.self.manage` and `register.read`; a change that leaves nobody able to manage users is refused (`last_admin`); a built-in role can't be deleted (`role_builtin`) and a custom role only when no user, deactivated ones included, holds it (`role_in_use`). Every change writes an audit row (`identity.role.create|update|delete`, with added, removed and sensitive permissions) and emits `identity.role.changed.v1`; holders get the new permissions on their next request. A plain user manager (`identity.user.manage` without `identity.role.manage`) can't give, take, deactivate or reactivate the Global Admin role, nor grant or remove `identity.role.manage` (`role_locked`); overrides never apply to a Global Admin, whose actor gets every permission from code; at least one active Global Admin with a password must remain (`last_admin`). In the database, `lift_app` may update only a role's sign-in class and names, and a trigger (`identity.guard_role_write`) stops it creating or deleting built-in roles and touching the Global Admin role or its permissions. Sign-in classes: `office_idle` (7 days, 12 h idle limit), `office` (7 days), `field` (30 days).
 
 Effective permissions:
 
@@ -47,6 +49,7 @@ Permission catalog (MVP, extendable per module):
 | Permission | Meaning | Default roles |
 |---|---|---|
 | `identity.user.manage` (sensitive) | create users, set role, grants/revokes | admin |
+| `identity.role.manage` (sensitive) | create roles, edit any role's permissions and sign-in class (ADR-045) | (Global Admin only) |
 | `identity.self.manage` | change one's own profile, language, theme, table preferences and saved views (own rows only: the service takes the user from the session, never from the input; at most 20 views per table and 200 table and view rows per user; values validated by Zod and capped at 12 KB, the database checks 16 KB) | all roles |
 | `audit.read` | view audit history | admin, management, accounting |
 | `register.read` | view register | all staff roles |
@@ -82,14 +85,14 @@ Permission catalog (MVP, extendable per module):
 | later: `bank.*`, `projects.*`, `procurement.*`, `sales.*`, `intake.*`, `reports.*`, `payroll.*` | per module | per module |
 
 User administration rules (M1 phase 6, `identity/service/users.ts`):
-- Every grant or revoke needs a reason (5 to 500 characters, kept on the row and in the audit row, which also marks sensitive permissions). An optional last day is a Chișinău date; it must not be in the past and the override stops at midnight after it.
+- A grant, revoke or removal may carry a reason (optional since 2026-12-12, [ADR-042](DECISIONS.md#adr-042); up to 500 characters, kept on the row and in the audit row, which also marks sensitive permissions). Who changed what and when is always audited. An optional last day is a Chișinău date; it must not be in the past and the override stops at midnight after it.
 - Nobody changes their own role or grants themselves a permission (`self_change`): a second manager does it, and both appear in the audit. Revoking one's own permission and editing one's own name, phone and language are allowed.
 - At least one active user who has set a password must keep `identity.user.manage` for good (from the role or a grant without expiry, and no active revoke). An invited user doesn't count. A role change, revoke, removed grant or deactivation that would leave none is refused with `last_admin`; these changes take one advisory lock, so two at once can't both pass.
 - Deactivation deletes the user's sessions in the same transaction; reactivation does not restore them. A set-password link can be re-sent only while no password is set; it is only queued (outbox), and a link whose user is deactivated meanwhile is refused at use.
 - The audit row of a profile edit records whether a phone number is set and whether it changed, never the number.
 - The admin pages return 404 without `identity.user.manage`; the services check again.
 
-Note the separation of duties: `admin` manages users and integrations but does not approve money documents by default. Max can be given `management` plus a grant of `identity.user.manage`.
+`global_admin` ([ADR-043](DECISIONS.md#adr-043)) holds the union of every other role's defaults, computed in `roleDefaults`, so it is not listed in the table above and follows any change to it; the first admin created by `pnpm admin:create` is a global admin. Note the separation of duties: `admin` manages users and integrations but does not approve money documents by default. Max can be given `management` plus a grant of `identity.user.manage`.
 
 ## 3. Enforcement
 
@@ -111,7 +114,7 @@ export function authorize(ctx: ActorContext, permission: PermissionCode): void; 
 
 ## 4. Admin UI
 
-`/admin/users`: list, create, deactivate, set role, reset 2FA; per-user permission matrix showing role default, override (grant/revoke), reason and expiry, with the effective result. Sensitive grants require a reason (the 2FA-within-15-minutes step-up returns with 2FA, [ADR-036](DECISIONS.md#adr-036)). Resetting 2FA appears only once 2FA exists. All changes emit `identity.permissions.changed.v1` and audit rows.
+`/admin/users`: list, create, deactivate, set role, reset 2FA; per-user permission matrix showing role default, override (grant/revoke), reason and expiry, with the effective result. Sensitive grants are marked in the audit row (the 2FA-within-15-minutes step-up returns with 2FA, [ADR-036](DECISIONS.md#adr-036)). Resetting 2FA appears only once 2FA exists. All changes emit `identity.permissions.changed.v1` and audit rows.
 
 ## 5. Telegram user linking (M5)
 
@@ -133,7 +136,7 @@ The worker runs handlers with a `system` actor per job family (`worker:billing`,
 | Input validation | Zod at every boundary (actions, route handlers, imports, webhooks, LLM output, bank files). Drizzle parameterized queries only; raw SQL via `sql` template tag, never string concatenation |
 | Output encoding | React escaping; PDF templates rendered server-side from escaped data; no `dangerouslySetInnerHTML` (lint rule) |
 | AuthN/AuthZ | Sections 1 to 3; deny by default; 403 problems never reveal whether a resource exists for unauthorized callers (404 for foreign ids) |
-| Rate limiting | Better Auth limiter for auth; app-level token bucket in `proxy.ts` (in-memory is acceptable with one app instance). Classes: `session` 120 req/min per session; `anonymous` 20 req/min per IP; `qr` 30 req/min per IP for `/e/*` (higher than anonymous because a technician may scan several stickers in a row before logging in); `webhook` 60 req/s. Each route's class is listed in [API.md](API.md) |
+| Rate limiting | Better Auth limiter for auth; app-level token bucket in `proxy.ts` (in-memory is acceptable with one app instance). Built in M1 phase 9 for `/api/v1` and the global search (`src/platform/http/rate-limit.ts`; the per-session class keys on the user, `searchRegisterAction` has its own 30 req/min bucket); `proxy.ts` and the other server actions follow in phase 12. Classes: `session` 120 req/min per session; `anonymous` 20 req/min per IP; `qr` 30 req/min per IP for `/e/*` (higher than anonymous because a technician may scan several stickers in a row before logging in); `webhook` 60 req/s. Each route's class is listed in [API.md](API.md) |
 | Secrets | `.env` never committed; only `.env.example` is in Git. Production secrets as Docker secrets files (`/run/secrets/*`, mode 0400) or the deployment platform's secret store, loaded by `platform/env.ts` with Zod validation at startup. Repository secret scanning (gitleaks in CI). Secrets are never pasted into issues, PRs or AI sessions. Deploy credentials are least-privilege ([DEPLOYMENT.md](DEPLOYMENT.md#8-build-deploy-and-rollback)) |
 | Integration credentials | e-Factura API user password, Salt Edge/aggregator credentials, ElevenLabs and Anthropic keys stored in `platform.integration_credential`, encrypted with AES-256-GCM using a master key from a Docker secret (`key_version` enables rotation). Admin rotates them in the UI without redeploy (SFS has already force-rotated API accounts once) |
 | TPP / client certificates | If a direct Berlin Group connection is ever used, the QSealC/TPP private key and certificate are mounted as Docker secrets into the worker only, never stored in the database or object storage, never readable by the app container. Same for MSign client certificates (M8) |

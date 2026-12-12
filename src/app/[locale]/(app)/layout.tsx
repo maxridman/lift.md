@@ -8,6 +8,7 @@ import { newId } from "@/platform/ids";
 import { decodeShellPrefs, SHELL_PREFS_COOKIE } from "@/platform/prefs";
 
 import { AppFrame } from "./_components/app-frame";
+import { ownRoleLabel } from "./_lib/role-labels";
 
 /**
  * Every signed-in page. The actor is resolved on the server; without one the
@@ -29,7 +30,12 @@ export default async function AppLayout({
   const prefs = stored.shell ?? decodeShellPrefs((await cookies()).get(SHELL_PREFS_COOKIE)?.value);
   return (
     <AppFrame
-      user={{ name: actor.name ?? "", email: actor.email, role: actor.role }}
+      user={{
+        name: actor.name ?? "",
+        email: actor.email,
+        role: actor.role,
+        roleLabel: await ownRoleLabel(actor, locale),
+      }}
       permissions={[...actor.permissions]}
       prefs={prefs}
       stored={stored}

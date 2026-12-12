@@ -10,7 +10,7 @@ import { createSecretBox, parseMasterKeys } from "../../../src/platform/crypto";
  * Database helpers for the auth e2e specs (E2E_AUTH=1): they stand in for the
  * worker and the mailbox by opening the sealed link of a queued email.
  */
-export const PASSWORD = "a long enough e2e password";
+export const PASSWORD = "Long enough e2e password 1";
 
 async function withDb<T>(work: (db: NodePgDatabase) => Promise<T>): Promise<T> {
   const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 2 });
@@ -61,7 +61,7 @@ export async function freshFirstAdmin(email: string, name = "E2E Admin"): Promis
   await withDb(async (db) => {
     const env = process.env;
     await db.execute(
-      sql`UPDATE identity."user" SET deactivated_at = now() WHERE role_code = 'admin'`,
+      sql`UPDATE identity."user" SET deactivated_at = now() WHERE role_code IN ('admin', 'global_admin')`,
     );
     await db.execute(sql`DELETE FROM identity.rate_limit`);
     const appUrl = env.APP_URL!;
@@ -113,4 +113,20 @@ export async function submitLogin(page: Page, email: string): Promise<void> {
 export async function signOut(page: Page, menuName: RegExp, label: string): Promise<void> {
   await page.getByRole("button", { name: menuName }).click();
   await page.getByRole("menuitem", { name: label }).click();
+}
+
+/**
+ * Grants permissions beyond the user's role directly in the database (the
+ * admin screen's grant flow has its own spec), e.g. so one admin can enter
+ * the whole register chain.
+ */
+export async function grantPermissions(email: string, codes: readonly string[]): Promise<void> {
+  await withDb(async (db) => {
+    for (const code of codes) {
+      await db.execute(sql`
+        INSERT INTO identity.user_permission_override (user_id, permission_code, effect, reason, created_by)
+        SELECT id, ${code}, 'grant', 'e2e register chain', id FROM identity."user" WHERE email = ${email}
+        ON CONFLICT DO NOTHING`);
+    }
+  });
 }

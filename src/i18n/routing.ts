@@ -18,3 +18,6 @@ export const intlLocale: Record<Locale, string> = {
   ru: "ru-MD",
   en: "en-MD",
 };
+
+/** Each language's own name, for language pickers. */
+export const localeNames: Record<Locale, string> = { ro: "Română", ru: "Русский", en: "English" };

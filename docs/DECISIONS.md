@@ -275,6 +275,37 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - Login limits are per IP (Better Auth) and per account (our `hooks.before`, keys hashed), because `X-Forwarded-For` is only as trustworthy as the edge proxy.
 - **Alternatives considered:** Better Auth's `updateAge` refresh (no idle limit, refresh on its own schedule); its admin plugin for roles (a second role system next to ours).
 
+### ADR-041
+**Password rules: 8 characters with a capital, a lowercase letter and a digit, Latin only. Decided by Max 2026-12-12.**
+- 8 to 128 characters, at least one capital (A-Z), one lowercase letter (a-z) and one digit; only printable Latin ASCII (letters, digits, space, punctuation). Replaces the 12-character minimum of phase 5.
+- One pure rule set (`identity/engine/password-policy.ts`) serves the set-password form (live checklist) and the Better Auth `hooks.before` on `/reset-password`, which refuses anything else with 400 `PASSWORD_POLICY`. Both password fields on the auth pages drop non-Latin characters as they are typed (e.g. a Cyrillic keyboard layout) and say so.
+- **Alternatives considered:** keep 12 characters without composition rules (NIST SP 800-63B's advice; Max chose the shorter composed rule); reject rather than drop non-Latin characters.
+
+### ADR-042
+**A permission grant, revoke or removal takes an optional reason. Decided by Max 2026-12-12.**
+- The reason field stays in the dialog, marked optional; an empty reason is stored as NULL on `identity.user_permission_override` (migration `0013`) and in the audit row. The audit row still records who, when, which permission, the effect, the last day and whether it is sensitive. Deactivating a user and other register actions keep their required reasons.
+- Changes ADR-036's "reason + audit only" for sensitive grants to "audit only" until 2FA returns.
+- **Alternatives considered:** keep a reason required for sensitive permissions only.
+
+### ADR-043
+**A `global_admin` role with every right of every role. Decided by Max 2026-12-12.** (Amended by [ADR-045](#adr-045): it now holds every permission, not the union of role defaults, because role permissions became editable.)
+- Its defaults are the union of all other roles' defaults, computed in `identity/catalog.ts` (`roleDefaults`), so a permission added to any role reaches it without a separate list. It has the 12-hour idle limit of the office roles and, once 2FA returns, needs 2FA.
+- `pnpm admin:create` now creates the first admin as `global_admin`; `admin` and `global_admin` both count as an existing administrator for that command.
+- This role deliberately has no separation of duties (it can manage users and approve money documents). `admin` keeps its narrow defaults; the audit log records every action either way.
+- **Alternatives considered:** grant every permission to an `admin` user one by one (long, and misses permissions added later); give the role all permission codes rather than the union (would include codes no role uses yet).
+
+### ADR-044
+**Capitalised names and alphabetical choice lists for roles, types and statuses. Decided by Max 2026-12-12.**
+- Every word of a role, type, kind, status or permission-group name starts with a capital letter, in ro, ru and en; their selects and filters are sorted by the translated label. Rule and scope: [DESIGN-SYSTEM.md section 2.7](DESIGN-SYSTEM.md#27-names-of-roles-types-and-statuses). The global admin's English name is "Global Admin".
+- **Alternatives considered:** title case in English only (Romanian and Russian normally use sentence case; Max asked for every label).
+
+### ADR-045
+**Roles are data: the Global Admin creates roles and edits every role's permissions. Decided by Max 2026-12-12 (option "new roles and built-in roles").**
+- `identity.role` gains `is_builtin`, `session_class` and ro/ru/en names; the app role may write `identity.role` and `identity.role_permission` (migration `0014`). Code still defines the permissions and the built-in roles with their starting permissions; `syncCatalog` no longer resets role permissions, it only seeds a built-in role once and adds permissions that are new in code.
+- New sensitive permission `identity.role.manage`, held by `global_admin`, which always has every permission and can't be edited. Session lifetime and idle limit follow the role's sign-in class (`office_idle`, `office`, `field`), so `RoleCode` is now any role code and `checkSession` takes the class.
+- Rules, audit and screens: [SECURITY.md section 2](SECURITY.md#2-authorization-model), `/admin/roles`.
+- **Alternatives considered:** custom roles only, built-in roles fixed in code (Max chose editable built-in roles); per-user grants only (no reusable role).
+
 ## Open decisions
 
 OQ-01 to OQ-18 keep the numbers of the architecture's original open-question list; OQ-19 onward are new; answered questions move into their ADR (OQ-19 is now ADR-019, OQ-09 is ADR-026, OQ-27 is ADR-028, OQ-02 is ADR-006, OQ-18 is ADR-018; OQ-01, 05, 06, 07, 10, 11, 12, 14, 17, 20, 21, 24, 25 and 26 are ADR-037). **Blocks** says which milestone can't finish without an answer. Each default lets work start; changing it later changes data, not structure.

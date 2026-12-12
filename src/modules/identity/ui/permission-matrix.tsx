@@ -18,16 +18,14 @@ import {
   type PermissionMatrixAction,
   type PermissionMatrixGroup,
   Textarea,
+  useProblem,
   useToast,
 } from "@/ui";
 
 import { removePermissionOverrideAction, setPermissionOverrideAction } from "../actions";
 import { SENSITIVE_PERMISSIONS } from "../catalog";
-import { useProblem } from "./use-problem";
 import type { UserDetailView } from "./user-detail-screen";
-
-const MIN_REASON = 5;
-const GROUP_ORDER = ["identity", "audit", "register", "servicing", "billing", "admin", "projects"];
+import { GROUP_ORDER } from "./permission-groups";
 
 export function PermissionMatrix({ user, isSelf }: { user: UserDetailView; isSelf: boolean }) {
   const t = useTranslations("users");
@@ -139,7 +137,7 @@ export function PermissionMatrix({ user, isSelf }: { user: UserDetailView; isSel
         title={pending ? t("removeTitle", { permission: label(pending.code) }) : ""}
         description={t("removeBody")}
         confirmLabel={t("removeOverride")}
-        requireReason
+        askReason
         onConfirm={(reason) =>
           pending
             ? save(() =>
@@ -171,21 +169,17 @@ function OverrideDialog({
   selfWarning: boolean;
   today: string;
   onClose: () => void;
-  onSubmit: (reason: string, expiresOn: string | null) => Promise<void>;
+  onSubmit: (reason: string | null, expiresOn: string | null) => Promise<void>;
 }) {
   const t = useTranslations("users");
   const tu = useTranslations("ui");
   const [reason, setReason] = useState("");
   const [expiresOn, setExpiresOn] = useState<string | null>(null);
-  const [touched, setTouched] = useState(false);
   const [busy, setBusy] = useState(false);
-  const reasonOk = reason.trim().length >= MIN_REASON;
   const submit = async () => {
-    setTouched(true);
-    if (!reasonOk) return;
     setBusy(true);
     try {
-      await onSubmit(reason.trim(), expiresOn);
+      await onSubmit(reason.trim() || null, expiresOn);
     } catch {
       // stays open; the error was shown
     } finally {
@@ -216,21 +210,9 @@ function OverrideDialog({
       <div className="flex flex-col gap-field">
         {sensitive ? <Alert tone="warning">{t("sensitiveNote")}</Alert> : null}
         {selfWarning ? <Alert tone="warning">{t("selfWarning")}</Alert> : null}
-        <Field
-          label={t("reason")}
-          hint={t("reasonHint")}
-          required
-          optionalLabel={tu("optional")}
-          error={touched && !reasonOk ? tu("reasonTooShort", { min: MIN_REASON }) : undefined}
-        >
+        <Field label={t("reason")} hint={t("reasonHint")} optionalLabel={tu("optional")}>
           {(p) => (
-            <Textarea
-              {...p}
-              rows={3}
-              value={reason}
-              invalid={touched && !reasonOk}
-              onChange={(e) => setReason(e.target.value)}
-            />
+            <Textarea {...p} rows={3} value={reason} onChange={(e) => setReason(e.target.value)} />
           )}
         </Field>
         <Field label={t("expiresOn")} hint={t("expiresHint")} optionalLabel={tu("optional")}>

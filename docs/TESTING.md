@@ -44,7 +44,7 @@
 
 Coverage is a floor, not the goal: every bug fix starts with a failing regression test.
 
-Code that only Postgres-backed tests reach (`src/platform/outbox`, `src/platform/idempotency`, `src/modules/audit`, `src/modules/notifications`, 90% lines) is gated in the integration job, which runs with `COVERAGE_SCOPE=integration`; the unit job gates everything else. Both floors live in `vitest.config.ts`.
+Code that only Postgres-backed tests reach (`src/platform/outbox`, `src/platform/idempotency`, `src/modules/audit`, `src/modules/notifications` and `identity/service/preferences.ts` at 90% lines; `src/modules/register/service` at 85%) is gated in the integration job, which runs with `COVERAGE_SCOPE=integration`; the unit job gates everything else. Both floors live in `vitest.config.ts`.
 
 ## 5. Critical E2E journeys
 
@@ -77,11 +77,11 @@ Every PR and push:
 3. `pnpm test`: unit, golden, property and component tests with the coverage gates in section 4.
 4. Integration tests against Postgres 17, with the integration coverage floors (`COVERAGE_SCOPE=integration`): all migrations applied twice to an empty database, `drizzle-kit check`, no drift.
 5. Production build, then `assert-no-preview`: the route manifest has no `ui-preview` route and no built file contains the mock-data marker ([ADR-030](DECISIONS.md#adr-030)).
-6. Auth e2e (M1 phase 5, job "Auth e2e"): Postgres 17 service, throwaway secrets, `pnpm db:migrate`, production build, then `pnpm test:e2e:auth` (`tests/e2e/auth.spec.ts`, `tests/e2e/admin-users.spec.ts` and `tests/e2e/preferences.spec.ts`, one worker: login redirect, first admin sets a password from the link and signs in and out in ro, ru and en, a wrong password and a hostile `next`, the nonce CSP header; an admin creates an accountant with a field error for a taken email, grants one permission with a reason, the accountant sets a password and signs in without user admin (404); the last admin can't demote themselves; theme, sidebar, density, a hidden column, a saved view and the language set in one browser context appear in a second one, and sign-in there opens the saved language).
+6. Auth e2e (M1 phase 5, job "Auth e2e"): Postgres 17 service, throwaway secrets, `pnpm db:migrate`, production build, then `pnpm test:e2e:auth` (`tests/e2e/auth.spec.ts`, `tests/e2e/admin-users.spec.ts`, `tests/e2e/preferences.spec.ts` and `tests/e2e/register.spec.ts`, one worker: login redirect, first admin sets a password from the link and signs in and out in ro, ru and en, a wrong password and a hostile `next`, the nonce CSP header; an admin creates an accountant with a field error for a taken email, grants one permission with a reason, the accountant sets a password and signs in without user admin (404); the last admin can't demote themselves; theme, sidebar, density, a hidden column, a saved view and the language set in one browser context appear in a second one, and sign-in there opens the saved language; since M1 phase 9 the register chain from client to building, elevator, contract, coverage and a "1 234,56" fee entered in the UI, the global search finding the client and its elevator, and axe in light and dark on the four register screens). The list API itself is covered by `tests/integration/register-api.test.ts` (401, 403, cursor round-trip over JSON, the 200 clamp, fee visibility).
 7. Preview build (`ENABLE_UI_PREVIEW=1`), then the M0 e2e journeys, axe and visual baselines. The production-build check (`tests/e2e/no-preview-in-production.spec.ts`) runs against the production server with `E2E_PRODUCTION=1`.
 
 Locally, if the installed Chromium build differs from the one Playwright expects, set `PW_CHROMIUM_PATH` to the browser binary; CI uses the Playwright container and never sets it.
-8. gitleaks, `pnpm audit --prod`, a licence check (MIT notice for TailAdmin, OFL for Inter, ISC for Lucide present; no new copyleft or commercial-licence dependency without an ADR).
+8. gitleaks (reviewed false positives go in `.gitleaksignore` by fingerprint, with a comment), `pnpm audit --prod`, a licence check (MIT notice for TailAdmin, OFL for Inter, ISC for Lucide present; no new copyleft or commercial-licence dependency without an ADR).
 
 On `main` additionally: the full e2e suite, the image build and Trivy scan. This file owns the gates; [DEPLOYMENT.md](DEPLOYMENT.md#8-build-deploy-and-rollback) owns the build, deploy and rollback steps.
 

@@ -48,7 +48,7 @@ test("the first admin sets a password and signs in in ro, ru and en", async ({ p
     // The user's saved language is set to the page's language first: sign-in
     // opens the app in the saved language (preferences.spec.ts).
     await signIn(page, email, locale as keyof typeof labels, l);
-    await expect(page.getByTestId("signed-in-role")).toHaveAttribute("data-role", "admin");
+    await expect(page.getByTestId("signed-in-role")).toHaveAttribute("data-role", "global_admin");
     await expect(page.locator("html")).toHaveAttribute("lang", locale);
     await signOut(page, l.menu, l.out);
     await expect(page).toHaveURL(new RegExp(`/${locale}/login`));
@@ -73,4 +73,25 @@ test("pages carry a nonce CSP", async ({ request }) => {
   const response = await request.get("/en/login");
   const csp = response.headers()["content-security-policy"] ?? "";
   expect(csp).toMatch(/script-src 'self' 'nonce-[A-Za-z0-9+/=]+' 'strict-dynamic'/);
+});
+
+test("the set-password page switches language, keeps the link and drops non-Latin characters", async ({
+  page,
+}) => {
+  // A well-formed but unknown token: the page only checks its shape.
+  const token = "t".repeat(20);
+  await page.goto(`/ro/reset-password?token=${token}`);
+  await page
+    .getByRole("navigation", { name: "Limba" })
+    .getByRole("button", { name: "Русский" })
+    .click();
+  await expect(page).toHaveURL(new RegExp(`/ru/reset-password\\?token=${token}$`));
+  const field = page.getByLabel("Новый пароль");
+  await field.pressSequentially("Пароль1Ab");
+  await expect(field).toHaveValue("1Ab");
+  await expect(page.getByText("Разрешены только латинские буквы", { exact: false })).toBeVisible();
+  await field.fill("Abcdefg1");
+  await expect(page.getByRole("listitem").filter({ hasText: "Не меньше 8 символов" })).toHaveClass(
+    /text-success/,
+  );
 });

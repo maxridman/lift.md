@@ -1,0 +1,43 @@
+/**
+ * In-memory token bucket per key (docs/SECURITY.md section 7, "Rate
+ * limiting": acceptable while there is one app instance). `take` spends one
+ * token and answers 0, or the whole seconds until the next token. The oldest
+ * key is dropped when `maxKeys` is reached, so memory stays bounded.
+ */
+export interface RateLimiter {
+  take(key: string): number;
+  size(): number;
+}
+
+export function createRateLimiter(options: {
+  perMinute: number;
+  now?: () => number;
+  maxKeys?: number;
+}): RateLimiter {
+  const capacity = options.perMinute;
+  const msPerToken = 60_000 / capacity;
+  const now = options.now ?? Date.now;
+  const maxKeys = options.maxKeys ?? 10_000;
+  const buckets = new Map<string, { tokens: number; at: number }>();
+  return {
+    take(key) {
+      const t = now();
+      const bucket = buckets.get(key) ?? { tokens: capacity, at: t };
+      buckets.delete(key);
+      const tokens = Math.min(capacity, bucket.tokens + (t - bucket.at) / msPerToken);
+      if (buckets.size >= maxKeys) buckets.delete(buckets.keys().next().value!);
+      if (tokens >= 1) {
+        buckets.set(key, { tokens: tokens - 1, at: t });
+        return 0;
+      }
+      buckets.set(key, { tokens, at: t });
+      return Math.ceil(((1 - tokens) * msPerToken) / 1000);
+    },
+    size: () => buckets.size,
+  };
+}
+
+/** The `session` class: 120 requests a minute per signed-in user (API routes). */
+export const sessionLimiter = createRateLimiter({ perMinute: 120 });
+/** The global search box: 30 searches a minute per user (it runs two ILIKE scans). */
+export const searchLimiter = createRateLimiter({ perMinute: 30 });

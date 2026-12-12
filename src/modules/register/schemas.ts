@@ -1,0 +1,235 @@
+import { z } from "zod";
+
+import { isValidIban, normalizeIban, normalizeIdno } from "./engine/identifiers";
+
+/**
+ * Input schemas for the register (docs/DATABASE.md section 3), shared by the
+ * services (the boundary) and the forms. Pure Zod: safe in client code.
+ * Custom messages are next-intl keys (`errors.*`). Empty strings from forms
+ * become null. An IDNO check-digit mismatch is a warning (OQ-07), so it is
+ * reported by the service, not refused here.
+ */
+const isoDate = z.iso.date();
+const empty = z.literal("").transform(() => null);
+const optionalText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .nullable()
+    .optional()
+    .or(empty)
+    .transform((v) => v || null);
+
+const phone = z
+  .string()
+  .trim()
+  .transform((v) => v.replace(/[\s()-]/g, ""))
+  .pipe(z.string().regex(/^\+?[0-9]{6,15}$/, "errors.phone"));
+const optionalPhone = phone
+  .nullable()
+  .optional()
+  .or(empty)
+  .transform((v) => v ?? null);
+const optionalEmail = z
+  .email("errors.email")
+  .trim()
+  .max(320)
+  .nullable()
+  .optional()
+  .or(empty)
+  .transform((v) => v ?? null);
+
+export const idnoSchema = z
+  .string()
+  .transform(normalizeIdno)
+  .pipe(z.string().regex(/^[0-9]{13}$/, "errors.idno"));
+export const ibanSchema = z.string().transform(normalizeIban).refine(isValidIban, "errors.iban");
+
+const clientFields = {
+  legalName: z.string().trim().min(1).max(300),
+  shortName: optionalText(120),
+  legalForm: optionalText(20),
+  idno: idnoSchema
+    .nullable()
+    .optional()
+    .or(empty)
+    .transform((v) => v ?? null),
+  vatPayerCode: optionalText(20),
+  legalAddress: z.string().trim().min(1).max(500),
+  email: optionalEmail,
+  phone: optionalPhone,
+  documentLocale: z.enum(["ro", "ru"]).default("ro"),
+  externalRef: optionalText(64),
+  notes: optionalText(2000),
+};
+export const createClientSchema = z.object(clientFields);
+export const updateClientSchema = z.object({ clientId: z.uuid(), ...clientFields });
+export const archiveSchema = z.object({ id: z.uuid(), reason: z.string().trim().min(5).max(500) });
+
+export const addBankAccountSchema = z.object({
+  clientId: z.uuid(),
+  iban: ibanSchema,
+  bankBic: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z0-9]{8}([A-Z0-9]{3})?$/, "errors.bic")
+    .nullable()
+    .optional()
+    .or(empty)
+    .transform((v) => v ?? null),
+  isPrimary: z.boolean().default(false),
+});
+export const bankAccountIdSchema = z.object({ bankAccountId: z.uuid() });
+
+const contactFields = {
+  fullName: z.string().trim().min(2).max(200),
+  position: optionalText(120),
+  phone: optionalPhone,
+  email: optionalEmail,
+  receivesDocuments: z.boolean().default(false),
+};
+export const addContactSchema = z.object({ clientId: z.uuid(), ...contactFields });
+export const updateContactSchema = z.object({ contactId: z.uuid(), ...contactFields });
+export const contactIdSchema = z.object({ contactId: z.uuid() });
+
+export const BUILDING_TYPES = ["residential", "commercial"] as const;
+const buildingFields = {
+  name: optionalText(200),
+  addressLine: z.string().trim().min(1).max(300),
+  locality: z.string().trim().min(1).max(120).default("Chișinău"),
+  district: optionalText(120),
+};
+export const createBuildingSchema = z.object({
+  clientId: z.uuid(),
+  type: z.enum(BUILDING_TYPES),
+  externalRef: optionalText(64),
+  ...buildingFields,
+});
+export const updateBuildingSchema = z.object({ buildingId: z.uuid(), ...buildingFields });
+export const setBuildingTypeSchema = z.object({
+  buildingId: z.uuid(),
+  type: z.enum(BUILDING_TYPES),
+  reason: z.string().trim().min(5).max(500),
+});
+
+export const EQUIPMENT_KINDS = [
+  "passenger_elevator",
+  "freight_elevator",
+  "escalator",
+  "lifting_platform",
+  "other",
+] as const;
+const elevatorFields = {
+  kind: z.enum(EQUIPMENT_KINDS).default("passenger_elevator"),
+  entrance: optionalText(60),
+  registrationNo: optionalText(60),
+  manufacturer: optionalText(120),
+  model: optionalText(120),
+  serialNo: optionalText(120),
+  capacityKg: z.number().int().positive().max(100_000).nullable().default(null),
+  stops: z.number().int().positive().max(200).nullable().default(null),
+  commissionedOn: isoDate.nullable().default(null),
+};
+export const createElevatorSchema = z.object({
+  buildingId: z.uuid(),
+  externalRef: optionalText(64),
+  ...elevatorFields,
+});
+export const updateElevatorSchema = z.object({
+  elevatorId: z.uuid(),
+  status: z.enum(["active", "decommissioned"]),
+  ...elevatorFields,
+});
+
+export const IDLE_FEE_POLICIES = [
+  "pro_rata_calendar_days",
+  "fixed_per_idle_day",
+  "waive_if_idle_at_least",
+  "no_adjustment",
+] as const;
+/** Money arrives as integer bani (a bigint, a number, or a digit string from JSON). */
+export const baniSchema = z
+  .union([
+    z.bigint().nonnegative().max(999_999_999_999_999n),
+    z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
+    z.string().regex(/^[0-9]{1,15}$/),
+  ])
+  .transform((v) => BigInt(v));
+
+const idlePolicySchema = z.discriminatedUnion("idleFeePolicy", [
+  z.object({ idleFeePolicy: z.literal("pro_rata_calendar_days") }),
+  z.object({ idleFeePolicy: z.literal("no_adjustment") }),
+  z.object({
+    idleFeePolicy: z.literal("fixed_per_idle_day"),
+    idleFeeParams: z.object({ perDayBani: baniSchema }),
+  }),
+  z.object({
+    idleFeePolicy: z.literal("waive_if_idle_at_least"),
+    idleFeeParams: z.object({ thresholdDays: z.number().int().min(1).max(31) }),
+  }),
+]);
+
+const contractFields = z.object({
+  number: z.string().trim().min(1).max(60),
+  signedOn: isoDate,
+  paymentTermsDays: z.number().int().min(0).max(180).default(15),
+});
+export const createContractSchema = z
+  .object({
+    clientId: z.uuid(),
+    kind: z.enum(["servicing", "installation", "supply"]).default("servicing"),
+    validFrom: isoDate,
+    /** Last valid day, inclusive; null = open-ended. */
+    validUntil: isoDate.nullable().default(null),
+  })
+  .extend(contractFields.shape)
+  .and(idlePolicySchema)
+  .refine((c) => c.validUntil === null || c.validUntil >= c.validFrom, {
+    path: ["validUntil"],
+    message: "errors.until_before_from",
+  });
+export const updateContractSchema = z
+  .object({ contractId: z.uuid() })
+  .extend(contractFields.shape)
+  .and(idlePolicySchema);
+
+export const attachElevatorSchema = z
+  .object({
+    contractId: z.uuid(),
+    elevatorId: z.uuid(),
+    coverageFrom: isoDate,
+    coverageUntil: isoDate.nullable().default(null),
+  })
+  .refine((c) => c.coverageUntil === null || c.coverageUntil >= c.coverageFrom, {
+    path: ["coverageUntil"],
+    message: "errors.until_before_from",
+  });
+export const cancelUnitSchema = z.object({
+  contractUnitId: z.uuid(),
+  reason: z.string().trim().min(5).max(500),
+});
+export const endCoverageSchema = z.object({ contractUnitId: z.uuid(), lastDay: isoDate });
+export const setMonthlyFeeSchema = z.object({
+  contractUnitId: z.uuid(),
+  /** First month the fee applies, "YYYY-MM". */
+  fromMonth: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
+  monthlyFeeBani: baniSchema,
+});
+export const terminateContractSchema = z.object({
+  contractId: z.uuid(),
+  lastDay: isoDate,
+  reason: z.string().trim().min(5).max(500),
+});
+
+export const listQuerySchema = z.object({
+  q: z.string().trim().max(200).default(""),
+  cursor: z.string().max(500).nullable().default(null),
+  limit: z
+    .number()
+    .int()
+    .min(1)
+    .default(50)
+    .transform((n) => Math.min(n, 200)),
+});

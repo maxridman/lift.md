@@ -5,23 +5,24 @@ import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 
 import { Link } from "@/i18n/navigation";
-import { ROLE_CODES } from "@/platform/actor";
 import {
   Badge,
   Button,
   DataTable,
-  type DataTableColumn,
   defineTableState,
   FilterBar,
   inList,
   PageHeader,
-  type QuerySpec,
   runQuery,
+  sortByLabel,
   StatusBadge,
+  type DataTableColumn,
+  type QuerySpec,
   useTableUrlState,
 } from "@/ui";
 
 import { CreateUserDrawer } from "./create-user-drawer";
+import type { RoleOption } from "./role-option";
 
 /** Serializable list row (dates as ISO strings) handed from the server page. */
 export interface UserRowView {
@@ -58,9 +59,9 @@ const spec: QuerySpec<UserRowView> = {
   },
 };
 
-export function UsersScreen({ users }: { users: UserRowView[] }) {
+export function UsersScreen({ users, roles }: { users: UserRowView[]; roles: RoleOption[] }) {
   const t = useTranslations("users");
-  const tr = useTranslations("roles");
+  const roleName = new Map(roles.map((r) => [r.value, r.label]));
   const ts = useTranslations("status.user");
   const tn = useTranslations("nav");
   const [state, setState] = useTableUrlState(tableDef);
@@ -83,7 +84,12 @@ export function UsersScreen({ users }: { users: UserRowView[] }) {
       nowrap: true,
       cell: (u) => (u.phoneNumber ? <span className="numeric">{u.phoneNumber}</span> : "—"),
     },
-    { id: "role", header: t("role"), sortable: true, cell: (u) => <Badge>{tr(u.role)}</Badge> },
+    {
+      id: "role",
+      header: t("role"),
+      sortable: true,
+      cell: (u) => <Badge>{roleName.get(u.role) ?? u.role}</Badge>,
+    },
     {
       id: "status",
       header: t("status"),
@@ -127,22 +133,24 @@ export function UsersScreen({ users }: { users: UserRowView[] }) {
                 id: "role",
                 label: t("role"),
                 kind: "multi",
-                options: ROLE_CODES.map((r) => ({ value: r, label: tr(r) })),
+                options: roles,
               },
               {
                 id: "status",
                 label: t("status"),
                 kind: "multi",
-                options: (["active", "invited", "deactivated"] as const).map((s) => ({
-                  value: s,
-                  label: ts(s),
-                })),
+                options: sortByLabel(
+                  (["active", "invited", "deactivated"] as const).map((s) => ({
+                    value: s,
+                    label: ts(s),
+                  })),
+                ),
               },
             ]}
           />
         }
       />
-      <CreateUserDrawer open={creating} onOpenChange={setCreating} />
+      <CreateUserDrawer open={creating} onOpenChange={setCreating} roles={roles} />
     </>
   );
 }

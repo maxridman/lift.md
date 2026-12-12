@@ -1,6 +1,7 @@
 export {
   type ActorContext,
   authorize,
+  type BuiltinRole,
   can,
   PERMISSION_CODES,
   type PermissionCode,

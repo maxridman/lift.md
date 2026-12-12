@@ -42,7 +42,7 @@ describeWithDb("first admin from the command line", () => {
     const { rows } = await db.execute<{ role_code: string; locale: string }>(
       sql`SELECT role_code, locale FROM identity."user" WHERE id = ${id}`,
     );
-    expect(rows[0]).toEqual({ role_code: "admin", locale: "ru" });
+    expect(rows[0]).toEqual({ role_code: "global_admin", locale: "ru" });
     const audit = await db.execute<{ actor_label: string }>(
       sql`SELECT actor_label FROM audit.audit_log WHERE entity_id = ${id} AND action = 'identity.user.create'`,
     );

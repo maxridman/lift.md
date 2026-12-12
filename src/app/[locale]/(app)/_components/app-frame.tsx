@@ -1,12 +1,13 @@
 "use client";
 
-import { LayoutDashboard, Users } from "lucide-react";
+import { ArrowUpDown, Building2, LayoutDashboard, ShieldCheck, Users } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useMemo, type ReactNode } from "react";
+import { useCallback, useMemo, type ReactNode } from "react";
 
 import { usePreferencesSync } from "@/modules/identity/ui/use-preferences-sync";
+import { searchRegisterAction } from "@/modules/register/ui/search";
 import type { ShellPrefs, UserPreferences } from "@/platform/prefs";
-import { AppShell, type NavGroup } from "@/ui";
+import { AppShell, type NavGroup, type SearchResult } from "@/ui";
 
 /** The signed-in shell: navigation by permission (cosmetic; every page checks again). */
 export function AppFrame({
@@ -16,14 +17,13 @@ export function AppFrame({
   stored,
   children,
 }: {
-  user: { name: string; email?: string; role: string };
+  user: { name: string; email?: string; role: string; roleLabel: string };
   permissions: string[];
   prefs: ShellPrefs;
   stored: UserPreferences;
   children: ReactNode;
 }) {
   const t = useTranslations("nav");
-  const tr = useTranslations("roles");
   const locale = useLocale();
   const preferences = usePreferencesSync(stored);
   const nav = useMemo<NavGroup[]>(
@@ -32,6 +32,26 @@ export function AppFrame({
         id: "overview",
         label: t("groupOverview"),
         items: [{ id: "home", label: t("home"), href: "/", icon: LayoutDashboard }],
+      },
+      {
+        id: "register",
+        label: t("groupRegister"),
+        items: [
+          {
+            id: "clients",
+            label: t("clients"),
+            href: "/register/clients",
+            icon: Building2,
+            permission: "register.read",
+          },
+          {
+            id: "elevators",
+            label: t("elevators"),
+            href: "/register/elevators",
+            icon: ArrowUpDown,
+            permission: "register.read",
+          },
+        ],
       },
       {
         id: "admin",
@@ -44,18 +64,41 @@ export function AppFrame({
             icon: Users,
             permission: "identity.user.manage",
           },
+          {
+            id: "roles",
+            label: t("roles"),
+            href: "/admin/roles",
+            icon: ShieldCheck,
+            permission: "identity.role.manage",
+          },
         ],
       },
     ],
     [t],
   );
+  const canSearch = permissions.includes("register.read");
+  const onSearch = useCallback(
+    async (q: string): Promise<SearchResult[]> => {
+      const result = await searchRegisterAction({ q });
+      if (!result.ok) return [];
+      return result.data.map((h) => ({
+        id: `${h.kind}:${h.id}`,
+        label: h.label,
+        hint: h.hint || undefined,
+        group: t(h.kind === "client" ? "clients" : "elevators"),
+        href: `/register/${h.kind === "client" ? "clients" : "elevators"}/${h.id}`,
+      }));
+    },
+    [t],
+  );
   return (
     <AppShell
       nav={nav}
-      user={{ name: user.name, email: user.email, roleLabel: tr(user.role) }}
+      user={{ name: user.name, email: user.email, roleLabel: user.roleLabel }}
       permissions={permissions}
       initialPrefs={prefs}
       preferences={preferences}
+      onSearch={canSearch ? onSearch : undefined}
       onSignOut={async () => {
         await fetch("/api/auth/sign-out", { method: "POST", credentials: "same-origin" }).catch(
           () => undefined,

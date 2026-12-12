@@ -3,6 +3,7 @@
  * only (lint-enforced); registry and statuses in docs/UI-COMPONENTS.md.
  */
 export { cn } from "./lib/cn";
+export { sortByLabel } from "./lib/sort-options";
 export { BrandLogo, brand } from "./brand";
 
 // Primitives (TailAdmin-based)
@@ -87,6 +88,8 @@ export { Form, FormField, useFieldError } from "./forms/form";
 export { MoneyInput } from "./forms/money-input";
 export { SearchableSelect, type SearchableOption } from "./forms/searchable-select";
 export { UnsavedChangesGuard } from "./forms/unsaved-changes-guard";
+export { FormDrawer } from "./forms/form-drawer";
+export { useProblem } from "./forms/use-problem";
 export { encodeMessage, zodErrorMap } from "./forms/zod-messages";
 
 // Patterns

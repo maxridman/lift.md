@@ -1,4 +1,265 @@
-import { pgSchema } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import {
+  bigint,
+  boolean,
+  char,
+  check,
+  customType,
+  date,
+  index,
+  integer,
+  jsonb,
+  numeric,
+  pgSchema,
+  smallint,
+  text,
+  timestamp,
+  unique,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
 
-/** Postgres schema owned by the register module (docs/DATABASE.md). Tables join in their phase. */
+/**
+ * Postgres schema owned by the register module (docs/DATABASE.md section 3).
+ * Built in M1 phase 8: clients, bank accounts, contacts, buildings, elevators,
+ * contracts, contract units and fee versions. QR tags join in phase 11 and
+ * the import tables in phase 10. The exclusion constraints (no overlapping
+ * coverage or fee periods) and the cross-schema FKs are in the hand-written
+ * migration 0011, since Drizzle can't express them.
+ */
 export const registerSchema = pgSchema("register");
+
+const citext = customType<{ data: string }>({ dataType: () => "citext" });
+/** A Postgres daterange as its text form, e.g. "[2026-01-01,)". */
+export const daterange = customType<{ data: string }>({ dataType: () => "daterange" });
+
+const audited = {
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  createdBy: uuid("created_by").notNull(),
+  updatedBy: uuid("updated_by").notNull(),
+};
+
+export const buildingType = registerSchema.enum("building_type", ["residential", "commercial"]);
+export const equipmentKind = registerSchema.enum("equipment_kind", [
+  "passenger_elevator",
+  "freight_elevator",
+  "escalator",
+  "lifting_platform",
+  "other",
+]);
+export const idleFeePolicy = registerSchema.enum("idle_fee_policy", [
+  "pro_rata_calendar_days",
+  "fixed_per_idle_day",
+  "waive_if_idle_at_least",
+  "no_adjustment",
+]);
+
+export const elevatorCodeSeq = registerSchema.sequence("elevator_code_seq", { startWith: 1 });
+
+export const client = registerSchema.table(
+  "client",
+  {
+    id: uuid().primaryKey(),
+    legalName: text("legal_name").notNull(),
+    shortName: text("short_name"),
+    legalForm: text("legal_form"),
+    idno: char({ length: 13 }).unique(),
+    vatPayerCode: text("vat_payer_code"),
+    legalAddress: text("legal_address").notNull(),
+    email: citext(),
+    phone: text(),
+    documentLocale: text("document_locale").notNull().default("ro"),
+    externalRef: text("external_ref").unique(),
+    notes: text(),
+    ...audited,
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
+  },
+  (t) => [
+    check("client_idno_ck", sql`${t.idno} ~ '^[0-9]{13}$'`),
+    check("client_document_locale_ck", sql`${t.documentLocale} IN ('ro','ru')`),
+    check("client_legal_name_ck", sql`length(trim(${t.legalName})) BETWEEN 1 AND 300`),
+    index("client_name_trgm").using("gin", sql`${t.legalName} gin_trgm_ops`),
+  ],
+);
+
+export const clientBankAccount = registerSchema.table(
+  "client_bank_account",
+  {
+    id: uuid().primaryKey(),
+    clientId: uuid("client_id")
+      .notNull()
+      .references(() => client.id),
+    iban: text().notNull().unique(),
+    bankBic: text("bank_bic"),
+    isPrimary: boolean("is_primary").notNull().default(false),
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
+  },
+  (t) => [
+    check("client_bank_account_iban_ck", sql`${t.iban} ~ '^MD[0-9]{2}[A-Z0-9]{20}$'`),
+    uniqueIndex("one_primary_iban")
+      .on(t.clientId)
+      .where(sql`${t.isPrimary} AND ${t.archivedAt} IS NULL`),
+    index("client_bank_account_client_idx").on(t.clientId),
+  ],
+);
+
+export const clientContact = registerSchema.table(
+  "client_contact",
+  {
+    id: uuid().primaryKey(),
+    clientId: uuid("client_id")
+      .notNull()
+      .references(() => client.id),
+    fullName: text("full_name").notNull(),
+    position: text(),
+    phone: text(),
+    email: citext(),
+    receivesDocuments: boolean("receives_documents").notNull().default(false),
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
+  },
+  (t) => [index("client_contact_client_idx").on(t.clientId)],
+);
+
+export const building = registerSchema.table(
+  "building",
+  {
+    id: uuid().primaryKey(),
+    clientId: uuid("client_id")
+      .notNull()
+      .references(() => client.id),
+    type: buildingType().notNull(),
+    name: text(),
+    addressLine: text("address_line").notNull(),
+    locality: text().notNull().default("Chișinău"),
+    district: text(),
+    lat: numeric({ precision: 9, scale: 6 }),
+    lon: numeric({ precision: 9, scale: 6 }),
+    externalRef: text("external_ref").unique(),
+    ...audited,
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
+  },
+  (t) => [
+    index("building_client_idx").on(t.clientId),
+    index("building_address_trgm").using("gin", sql`${t.addressLine} gin_trgm_ops`),
+  ],
+);
+
+export const elevator = registerSchema.table(
+  "elevator",
+  {
+    id: uuid().primaryKey(),
+    buildingId: uuid("building_id")
+      .notNull()
+      .references(() => building.id),
+    kind: equipmentKind().notNull().default("passenger_elevator"),
+    internalCode: text("internal_code").notNull().unique(),
+    entrance: text(),
+    registrationNo: text("registration_no"),
+    manufacturer: text(),
+    model: text(),
+    serialNo: text("serial_no"),
+    capacityKg: integer("capacity_kg"),
+    stops: smallint(),
+    commissionedOn: date("commissioned_on", { mode: "string" }),
+    status: text().notNull().default("active"),
+    externalRef: text("external_ref").unique(),
+    ...audited,
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
+  },
+  (t) => [
+    check("elevator_capacity_ck", sql`${t.capacityKg} > 0`),
+    check("elevator_stops_ck", sql`${t.stops} > 0`),
+    check("elevator_status_ck", sql`${t.status} IN ('active','decommissioned')`),
+    check("elevator_code_ck", sql`${t.internalCode} ~ '^L-[0-9]{6,}$'`),
+    index("elevator_building_idx").on(t.buildingId),
+  ],
+);
+
+export const contract = registerSchema.table(
+  "contract",
+  {
+    id: uuid().primaryKey(),
+    clientId: uuid("client_id")
+      .notNull()
+      .references(() => client.id),
+    kind: text().notNull().default("servicing"),
+    number: text().notNull().unique(),
+    signedOn: date("signed_on", { mode: "string" }).notNull(),
+    validity: daterange().notNull(),
+    paymentTermsDays: smallint("payment_terms_days").notNull().default(15),
+    idleFeePolicy: idleFeePolicy("idle_fee_policy").notNull().default("pro_rata_calendar_days"),
+    idleFeeParams: jsonb("idle_fee_params").notNull().default({}),
+    status: text().notNull().default("active"),
+    scanFileId: uuid("scan_file_id"),
+    ...audited,
+  },
+  (t) => [
+    unique("contract_id_client_uq").on(t.id, t.clientId),
+    check("contract_kind_ck", sql`${t.kind} IN ('servicing','installation','supply')`),
+    check("contract_validity_ck", sql`NOT isempty(${t.validity}) AND NOT lower_inf(${t.validity})`),
+    check("contract_payment_terms_ck", sql`${t.paymentTermsDays} BETWEEN 0 AND 180`),
+    check("contract_status_ck", sql`${t.status} IN ('draft','active','terminated')`),
+    check(
+      "contract_idle_params_ck",
+      sql`(${t.idleFeePolicy} = 'fixed_per_idle_day' AND ${t.idleFeeParams} ? 'perDayBani')
+        OR (${t.idleFeePolicy} = 'waive_if_idle_at_least' AND ${t.idleFeeParams} ? 'thresholdDays')
+        OR ${t.idleFeePolicy} IN ('pro_rata_calendar_days','no_adjustment')`,
+    ),
+    index("contract_client_idx").on(t.clientId),
+  ],
+);
+
+export const contractUnit = registerSchema.table(
+  "contract_unit",
+  {
+    id: uuid().primaryKey(),
+    contractId: uuid("contract_id")
+      .notNull()
+      .references(() => contract.id),
+    elevatorId: uuid("elevator_id")
+      .notNull()
+      .references(() => elevator.id),
+    coverage: daterange().notNull(),
+    lineDescriptionRo: text("line_description_ro")
+      .notNull()
+      .default("Deservirea tehnică a ascensorului"),
+    lineDescriptionRu: text("line_description_ru")
+      .notNull()
+      .default("Техническое обслуживание лифта"),
+    /** Entered by mistake and never in force: ignored everywhere, kept for the record. */
+    cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
+  },
+  (t) => [
+    check(
+      "contract_unit_coverage_ck",
+      sql`NOT isempty(${t.coverage}) AND NOT lower_inf(${t.coverage})`,
+    ),
+    index("contract_unit_contract_idx").on(t.contractId),
+    index("contract_unit_elevator_idx").on(t.elevatorId),
+  ],
+);
+
+export const feeVersion = registerSchema.table(
+  "fee_version",
+  {
+    id: uuid().primaryKey(),
+    contractUnitId: uuid("contract_unit_id")
+      .notNull()
+      .references(() => contractUnit.id),
+    effective: daterange().notNull(),
+    monthlyFeeBani: bigint("monthly_fee_bani", { mode: "bigint" }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    createdBy: uuid("created_by").notNull(),
+  },
+  (t) => [
+    check("fee_version_amount_ck", sql`${t.monthlyFeeBani} >= 0`),
+    check(
+      "fee_version_effective_ck",
+      sql`NOT isempty(${t.effective}) AND NOT lower_inf(${t.effective})
+        AND extract(day FROM lower(${t.effective})) = 1
+        AND (upper_inf(${t.effective}) OR extract(day FROM upper(${t.effective})) = 1)`,
+    ),
+    index("fee_version_unit_idx").on(t.contractUnitId),
+  ],
+);

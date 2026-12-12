@@ -195,7 +195,30 @@ describeWithDb("user administration", () => {
     expect(later.overrides[0]?.active).toBe(false);
   });
 
-  it("refuses a grant without a reason or with an expiry in the past", async () => {
+  it("grants and removes without a reason (optional, Max 2026-12-12), audited", async () => {
+    const { userId } = await createUser(
+      db,
+      auth,
+      admin,
+      { name: "Lia", email: email(), role: "sales" },
+      deps,
+    );
+    await setPermissionOverride(db, admin, {
+      userId,
+      permission: "register.import",
+      effect: "grant",
+      reason: "  ",
+    });
+    const detail = await getUser(db, admin, userId);
+    expect(detail.overrides[0]).toMatchObject({ permission: "register.import", reason: null });
+    await removePermissionOverride(db, admin, { userId, permission: "register.import" });
+    const { rows } = await db.execute<{ action: string; reason: string | null }>(sql`
+      SELECT action, reason FROM audit.audit_log WHERE entity_id = ${userId} AND action LIKE 'identity.permission.%'
+      ORDER BY occurred_at`);
+    expect(rows.map((r) => r.reason)).toEqual([null, null]);
+  });
+
+  it("refuses a grant with an expiry in the past", async () => {
     const { userId } = await createUser(
       db,
       auth,
@@ -203,14 +226,6 @@ describeWithDb("user administration", () => {
       { name: "Pat", email: email(), role: "sales" },
       deps,
     );
-    await expect(
-      setPermissionOverride(db, admin, {
-        userId,
-        permission: "register.import",
-        effect: "grant",
-        reason: "  ",
-      }),
-    ).rejects.toThrow();
     await expect(
       setPermissionOverride(db, admin, {
         userId,

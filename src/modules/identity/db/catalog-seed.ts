@@ -1,23 +1,57 @@
-import { and, eq, notInArray } from "drizzle-orm";
+import { inArray, notInArray } from "drizzle-orm";
 
 import type { DbExecutor } from "@/platform/db/transaction";
 
-import { PERMISSIONS, REQUIRES_2FA, ROLES, roleDefaults } from "../catalog";
+import {
+  BUILTIN_SESSION_CLASS,
+  GLOBAL_ADMIN,
+  PERMISSIONS,
+  REQUIRES_2FA,
+  ROLES,
+  roleDefaults,
+} from "../catalog";
 import { permission, role, rolePermission } from "./schema";
 
 /**
  * Writes the code catalog into the database (docs/DATABASE.md section 10).
- * Idempotent: roles and permissions are upserted, each role's defaults are
- * made to match code exactly. Permissions dropped from code stay as rows
- * (overrides may still point at them) but lose every role default, and the
- * resolver ignores unknown codes. Runs after every migration, as the owner.
+ * Runs after every migration, as the owner, and is idempotent:
+ * - permissions are upserted; codes dropped from code lose every role link;
+ * - a built-in role seen for the first time gets its code defaults;
+ * - after that the Global Admin owns role permissions (ADR-045): a later run
+ *   only adds a permission that is new in code to the built-in roles whose
+ *   code defaults include it, and never undoes an edit;
+ * - the Global Admin role always holds every permission.
+ * Custom roles are never touched, except that unknown codes are removed.
  */
 export async function syncCatalog(tx: DbExecutor): Promise<void> {
+  const known = PERMISSIONS.map((entry) => entry.code);
+  const before = new Set(
+    (await tx.select({ code: permission.code }).from(permission)).map((r) => r.code),
+  );
+  const newCodes = new Set(known.filter((code) => !before.has(code)));
+  const existingRoles = new Set(
+    (
+      await tx
+        .select({ code: role.code })
+        .from(role)
+        .where(inArray(role.code, [...ROLES]))
+    ).map((r) => r.code),
+  );
+
   for (const code of ROLES) {
+    const values = {
+      requires2fa: REQUIRES_2FA.has(code),
+      isBuiltin: true,
+      sessionClass: BUILTIN_SESSION_CLASS[code],
+    };
+    // A built-in role's session class stays as code says only when first written.
     await tx
       .insert(role)
-      .values({ code, requires2fa: REQUIRES_2FA.has(code) })
-      .onConflictDoUpdate({ target: role.code, set: { requires2fa: REQUIRES_2FA.has(code) } });
+      .values({ code, ...values })
+      .onConflictDoUpdate({
+        target: role.code,
+        set: { requires2fa: values.requires2fa, isBuiltin: true },
+      });
   }
   for (const entry of PERMISSIONS) {
     await tx
@@ -28,18 +62,18 @@ export async function syncCatalog(tx: DbExecutor): Promise<void> {
         set: { module: entry.module, sensitive: entry.sensitive },
       });
   }
-  const known = PERMISSIONS.map((entry) => entry.code);
   await tx.delete(rolePermission).where(notInArray(rolePermission.permissionCode, known));
+
   for (const code of ROLES) {
-    const defaults = [...roleDefaults(code)];
-    await tx
-      .delete(rolePermission)
-      .where(
-        and(eq(rolePermission.roleCode, code), notInArray(rolePermission.permissionCode, defaults)),
-      );
+    const defaults = roleDefaults(code);
+    const seed =
+      code === GLOBAL_ADMIN || !existingRoles.has(code)
+        ? defaults
+        : defaults.filter((p) => newCodes.has(p));
+    if (seed.length === 0) continue;
     await tx
       .insert(rolePermission)
-      .values(defaults.map((permissionCode) => ({ roleCode: code, permissionCode })))
+      .values(seed.map((permissionCode) => ({ roleCode: code, permissionCode })))
       .onConflictDoNothing();
   }
 }

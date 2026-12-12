@@ -18,3 +18,16 @@ export type DbExecutor = Db | Tx;
 export function inTransaction<T>(executor: DbExecutor, work: (tx: Tx) => Promise<T>): Promise<T> {
   return executor.transaction(work);
 }
+
+/** The SQLSTATE and constraint of a Postgres error, also when wrapped by Drizzle. */
+export function postgresError(error: unknown): { code: string; constraint?: string } | undefined {
+  let cause: unknown = error;
+  for (let depth = 0; depth < 5 && cause && typeof cause === "object"; depth += 1) {
+    const { code, constraint } = cause as { code?: unknown; constraint?: unknown };
+    if (typeof code === "string" && /^[0-9A-Z]{5}$/.test(code)) {
+      return { code, constraint: typeof constraint === "string" ? constraint : undefined };
+    }
+    cause = (cause as { cause?: unknown }).cause;
+  }
+  return undefined;
+}
