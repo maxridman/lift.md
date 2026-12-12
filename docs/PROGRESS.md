@@ -2,7 +2,7 @@
 
 *Owner of: current status, completed milestones, pending tasks, blockers, known issues and the delete-zone. Update it in the same change that moves a milestone, closes a blocker or removes something. Milestone definitions are in [ROADMAP.md](ROADMAP.md); decisions in [DECISIONS.md](DECISIONS.md). This file is the single owner of milestone status (the PRD's status column points here).*
 
-**Last updated:** 2026-12-12 · **Phase:** M1 in progress, phase 9 (register UI) done; Max's first interface feedback applied (passwords, language switch, optional reasons, Global Admin, custom roles, label casing); phase 10 (files and XLSX import) next
+**Last updated:** 2026-12-12 · **Phase:** M1 in progress, phase 9 (register UI) done; Max's first interface feedback applied (passwords, language switch, optional reasons, Global Admin, custom roles, label casing); phase 10 (files and XLSX import) in progress; the company directory ([ADR-046](DECISIONS.md#adr-046)) is parked as its own milestone after Phase 5 (branch `claude/m1-company-directory`, draft PR #5)
 
 ## Milestone status
 
@@ -139,9 +139,8 @@ Status values: `not started`, `planning`, `in progress`, `in review`, `done`, `b
 
 ## Next tasks
 
-1. Max tries the second demo (register screens, LOCAL-DEMO.md "From M1: the real app"); then M1 phase 10 (files and XLSX import) with Max’s Excel list.
+1. M1 phase 10 (files and XLSX import) against a template and test fixtures. Max's real Excel comes after M8 and doesn't block (Max, 2026-12-12).
 2. The final logo replaces the text logo when Max sends it (ADR-031).
-3. Max shares the Excel client and elevator list before M1 phase 10.
 4. Ask the accountant to check the statement of works mockup's fields (OQ-22) and the VAT basis (OQ-03; the exemption wording is settled, ADR-037).
 5. Ask FinComBank for sample statement exports in every format they offer (M3).
 6. Collect the existing register data for the import template (OQ-07).
@@ -152,7 +151,7 @@ The per-milestone list is in [ROADMAP.md, blocking questions](ROADMAP.md#blockin
 
 | Question | Needed before | Waiting on |
 |---|---|---|
-| Max's Excel client and elevator list (OQ-07 answered, sample pending) | M1 phase 10 real-data check | Max |
+| Max's Excel client and elevator list (OQ-07 answered) | real-data check of the import, after M8 (Max, 2026-12-12: not blocking) | Max |
 | OQ-13 production object storage | Phase 5 (local uses RustFS, ADR-038) | developer |
 
 ## Known issues

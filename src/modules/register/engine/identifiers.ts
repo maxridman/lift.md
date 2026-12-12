@@ -40,18 +40,5 @@ export function isValidIban(raw: string): boolean {
   return mod97(toDigits(iban.slice(4) + iban.slice(0, 4))) === 1;
 }
 
-export function normalizeIdno(raw: string): string {
-  return raw.replace(/\s+/g, "");
-}
-
-export type IdnoCheck = "ok" | "check_digit_mismatch" | "invalid";
-
-const IDNO_WEIGHTS = [7, 3, 1] as const;
-
-export function checkIdno(raw: string): IdnoCheck {
-  const idno = normalizeIdno(raw);
-  if (!/^[0-9]{13}$/.test(idno)) return "invalid";
-  let sum = 0;
-  for (let i = 0; i < 12; i += 1) sum += Number(idno[i]) * IDNO_WEIGHTS[i % 3]!;
-  return sum % 10 === Number(idno[12]) ? "ok" : "check_digit_mismatch";
-}
+// The IDNO rule is shared with the company directory, so it lives in platform.
+export { checkIdno, normalizeIdno, type IdnoCheck } from "@/platform/idno";
