@@ -2,8 +2,12 @@ import { type ActorContext, can } from "@/platform/actor";
 import { postgresError } from "@/platform/db/transaction";
 import { Conflict, Forbidden, type FieldError } from "@/platform/problem";
 
+import type { PeriodLock } from "../ports";
+
 export interface Deps {
   now?: () => Date;
+  /** Needed by fee changes; they refuse to run without it (fail closed). */
+  periodLock?: PeriodLock;
 }
 export const nowOf = (deps: Deps) => (deps.now ?? (() => new Date()))();
 

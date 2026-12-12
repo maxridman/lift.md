@@ -15,7 +15,7 @@ vi.mock("@/i18n/navigation", async () =>
 
 const UNIT = "0193f1c2-0000-7000-8000-000000000001";
 
-function renderFeeForm(action: (v: unknown) => Promise<unknown>) {
+function renderFeeForm(action: (v: unknown) => Promise<unknown>, idempotent = false) {
   const onOpenChange = vi.fn();
   renderWithIntl(
     <ToastProvider>
@@ -32,6 +32,7 @@ function renderFeeForm(action: (v: unknown) => Promise<unknown>) {
         ]}
         action={action as never}
         success="Fee saved"
+        idempotent={idempotent}
       />
     </ToastProvider>,
   );
@@ -80,5 +81,25 @@ describe("RegisterForm", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Save" }));
     await screen.findAllByRole("alert").catch(() => undefined);
     expect(action).not.toHaveBeenCalled();
+  });
+
+  it("sends one idempotency key per submission: kept for a retry after a refusal", async () => {
+    const refusal = {
+      ok: false,
+      problem: { type: "about:blank", title: "Conflict", status: 409, code: "fee_overlap" },
+    };
+    const action = vi
+      .fn()
+      .mockResolvedValueOnce(refusal)
+      .mockResolvedValueOnce({ ok: true, data: null });
+    renderFeeForm(action, true);
+    await userEvent.type(await screen.findByRole("textbox", { name: /Monthly fee/ }), "100");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(action).toHaveBeenCalledTimes(1));
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(action).toHaveBeenCalledTimes(2));
+    const keys = action.mock.calls.map(([v]) => (v as { idempotencyKey: string }).idempotencyKey);
+    expect(keys[0]).toMatch(/^[0-9a-f]{32}$/);
+    expect(keys[1]).toBe(keys[0]);
   });
 });

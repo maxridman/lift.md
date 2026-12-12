@@ -384,6 +384,11 @@ CREATE TABLE billing.billing_period (
   CHECK ((status = 'closed') = (closed_at IS NOT NULL AND closed_by IS NOT NULL))
 );
 -- Every close and reopen (who, when, reason) is an audit_log row with entity_type 'billing_period'.
+```
+
+**Built in M2 phase 1 (migration `0019`, differs from the design above):** `vat_rule.efactura_vat_code` is nullable until the e-Factura spike settles the codes (OQ-04, `CHECK` length 1..20 when set); `vat_rule.created_by` is nullable for the two seeded rows only (fixed ids, `ON CONFLICT DO NOTHING`); `legal_basis` has `CHECK length 3..300`; `billing_period.reopen_count >= 0`. Author FKs (`created_by`, `closed_by`) to `identity."user"` are unindexed, as in the register. Seeded service-fee rules: commercial `standard 2000` "Cota standard TVA 20% conform art.96 lit.a) CF RM"; residential `exempt 0` "Fără TVA (conform p.16 art.103 din CF RM)", both from 2020-01-01. `doc_sequence(name, year, next_value >= 1)` is created for statement numbers (ADR-049). **Period lock:** a change effective from day D is refused (`409 period_locked`) when the month of D or any later month is closed, because fees, coverage and VAT rules run forward. The check (`billing.isLockedFrom`, the register's `PeriodLock` port) runs inside the change's transaction after `pg_advisory_xact_lock_shared` on one billing-period key; closing, reopening and generating a month take that key exclusively first (phases 6 and 9). It needs READ COMMITTED and refuses other isolation levels.
+
+```sql
 
 CREATE TABLE billing.statement (                           -- the receivable: one per contract per month
   id                 uuid PRIMARY KEY,

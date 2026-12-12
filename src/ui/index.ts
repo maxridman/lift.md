@@ -90,6 +90,7 @@ export { SearchableSelect, type SearchableOption } from "./forms/searchable-sele
 export { UnsavedChangesGuard } from "./forms/unsaved-changes-guard";
 export { FormDrawer } from "./forms/form-drawer";
 export { useProblem } from "./forms/use-problem";
+export { useIdempotencyKey } from "./forms/use-idempotency-key";
 export { encodeMessage, zodErrorMap } from "./forms/zod-messages";
 
 // Patterns

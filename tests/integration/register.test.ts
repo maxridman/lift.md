@@ -40,6 +40,7 @@ import {
 } from "../../src/platform/actor";
 import { newId } from "../../src/platform/ids";
 import { createUser } from "../factories/identity";
+import { openPeriods } from "../factories/billing";
 import { createMigratedDatabase, describeWithDb, type TempDatabase } from "./db";
 
 /**
@@ -450,35 +451,55 @@ describeWithDb("register", () => {
         elevatorId,
         coverageFrom: "2026-01-15",
       });
-      await setMonthlyFee(db, admin, {
-        contractUnitId: unit.id,
-        fromMonth: "2026-01",
-        monthlyFeeBani: 120_000,
-      });
-      await setMonthlyFee(db, admin, {
-        contractUnitId: unit.id,
-        fromMonth: "2026-07",
-        monthlyFeeBani: "135000",
-      });
+      await setMonthlyFee(
+        db,
+        admin,
+        {
+          contractUnitId: unit.id,
+          fromMonth: "2026-01",
+          monthlyFeeBani: 120_000,
+        },
+        openPeriods,
+      );
+      await setMonthlyFee(
+        db,
+        admin,
+        {
+          contractUnitId: unit.id,
+          fromMonth: "2026-07",
+          monthlyFeeBani: "135000",
+        },
+        openPeriods,
+      );
       let contract = await getContract(db, admin, contractId);
       expect(contract.units[0]!.fees).toEqual([
         { from: "2026-01-01", until: "2026-06-30", monthlyFeeBani: 120_000n },
         { from: "2026-07-01", until: null, monthlyFeeBani: 135_000n },
       ]);
       // A change in a month that already has its own fee replaces that amount.
-      await setMonthlyFee(db, admin, {
-        contractUnitId: unit.id,
-        fromMonth: "2026-07",
-        monthlyFeeBani: 140_000,
-      });
+      await setMonthlyFee(
+        db,
+        admin,
+        {
+          contractUnitId: unit.id,
+          fromMonth: "2026-07",
+          monthlyFeeBani: 140_000,
+        },
+        openPeriods,
+      );
       contract = await getContract(db, admin, contractId);
       expect(contract.units[0]!.fees.map((f) => f.monthlyFeeBani)).toEqual([120_000n, 140_000n]);
       // A change before the last period ends at the next one.
-      await setMonthlyFee(db, admin, {
-        contractUnitId: unit.id,
-        fromMonth: "2026-04",
-        monthlyFeeBani: 125_000,
-      });
+      await setMonthlyFee(
+        db,
+        admin,
+        {
+          contractUnitId: unit.id,
+          fromMonth: "2026-04",
+          monthlyFeeBani: 125_000,
+        },
+        openPeriods,
+      );
       contract = await getContract(db, admin, contractId);
       expect(contract.units[0]!.fees).toEqual([
         { from: "2026-01-01", until: "2026-03-31", monthlyFeeBani: 120_000n },
@@ -489,11 +510,16 @@ describeWithDb("register", () => {
       expect(await events("register.fee.changed.v1", unit.id)).toHaveLength(4);
 
       await expect(
-        setMonthlyFee(db, admin, {
-          contractUnitId: unit.id,
-          fromMonth: "2025-12",
-          monthlyFeeBani: 1,
-        }),
+        setMonthlyFee(
+          db,
+          admin,
+          {
+            contractUnitId: unit.id,
+            fromMonth: "2025-12",
+            monthlyFeeBani: 1,
+          },
+          openPeriods,
+        ),
       ).rejects.toMatchObject({ errors: [{ path: "fromMonth", code: "outside_coverage" }] });
       expect(
         await sqlState(sql`INSERT INTO register.fee_version (id, contract_unit_id, effective, monthly_fee_bani, created_by)
@@ -512,11 +538,16 @@ describeWithDb("register", () => {
         elevatorId,
         coverageFrom: "2026-01-01",
       });
-      await setMonthlyFee(db, admin, {
-        contractUnitId: unit.id,
-        fromMonth: "2026-01",
-        monthlyFeeBani: 99_00,
-      });
+      await setMonthlyFee(
+        db,
+        admin,
+        {
+          contractUnitId: unit.id,
+          fromMonth: "2026-01",
+          monthlyFeeBani: 99_00,
+        },
+        openPeriods,
+      );
       const hidden = await getContract(db, reader, contractId);
       expect(hidden.feesVisible).toBe(false);
       expect(hidden.units[0]!.fees).toEqual([]);
@@ -533,16 +564,26 @@ describeWithDb("register", () => {
         elevatorId,
         coverageFrom: "2026-01-01",
       });
-      await setMonthlyFee(db, admin, {
-        contractUnitId: unit.id,
-        fromMonth: "2026-01",
-        monthlyFeeBani: 100_000,
-      });
-      await setMonthlyFee(db, admin, {
-        contractUnitId: unit.id,
-        fromMonth: "2026-09",
-        monthlyFeeBani: 110_000,
-      });
+      await setMonthlyFee(
+        db,
+        admin,
+        {
+          contractUnitId: unit.id,
+          fromMonth: "2026-01",
+          monthlyFeeBani: 100_000,
+        },
+        openPeriods,
+      );
+      await setMonthlyFee(
+        db,
+        admin,
+        {
+          contractUnitId: unit.id,
+          fromMonth: "2026-09",
+          monthlyFeeBani: 110_000,
+        },
+        openPeriods,
+      );
       await expect(
         terminateContract(db, admin, { contractId, lastDay: "2026-08-15", reason: "Client moved" }),
       ).rejects.toMatchObject({ code: "fees_after_end" });
@@ -622,11 +663,16 @@ describeWithDb("register", () => {
         }),
       ).rejects.toMatchObject({ code: "not_found" });
       await expect(
-        setMonthlyFee(db, admin, {
-          contractUnitId: unit.id,
-          fromMonth: "2027-01",
-          monthlyFeeBani: 1,
-        }),
+        setMonthlyFee(
+          db,
+          admin,
+          {
+            contractUnitId: unit.id,
+            fromMonth: "2027-01",
+            monthlyFeeBani: 1,
+          },
+          openPeriods,
+        ),
       ).rejects.toMatchObject({ code: "not_found" });
       await attachElevatorToContract(db, admin, {
         contractId: next,
@@ -729,7 +775,12 @@ describeWithDb("register", () => {
         attachElevatorToContract(db, c, { contractId, elevatorId, coverageFrom: "2027-01-01" }),
       (c) => endCoverage(db, c, { contractUnitId: unit.id, lastDay: "2026-02-28" }),
       (c) =>
-        setMonthlyFee(db, c, { contractUnitId: unit.id, fromMonth: "2026-01", monthlyFeeBani: 1 }),
+        setMonthlyFee(
+          db,
+          c,
+          { contractUnitId: unit.id, fromMonth: "2026-01", monthlyFeeBani: 1 },
+          openPeriods,
+        ),
       (c) => terminateContract(db, c, { contractId, lastDay: "2026-02-28", reason: "because" }),
     ];
     for (const call of calls)

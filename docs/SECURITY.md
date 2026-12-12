@@ -78,7 +78,7 @@ Permission catalog (MVP, extendable per module):
 | `billing.payment.write` | record/allocate payments | accounting |
 | `billing.period.close` | close month | accounting |
 | `billing.period.reopen` (sensitive) | reopen a closed month | accounting (chief) via grant, management |
-| `billing.vat_rule.write` (sensitive) | edit VAT rules | accounting |
+| `billing.vat_rule.write` (sensitive) | add dated VAT rules (built M2 phase 1: a new rule ends the current one; never in or before a closed month); listing them needs `billing.read` | accounting |
 | `billing.export` | XLSX exports | accounting, management |
 | `admin.integrations.manage` (sensitive) | rotate e-Factura/bank credentials | admin |
 | `projects.read` | see the projects area (reserved for M4; navigation uses it from M0) | management, projects |

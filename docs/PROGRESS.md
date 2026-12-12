@@ -11,7 +11,7 @@
 | Docs and project structure | in review | — | This documentation set, updated for Max's final development instructions; awaiting approval |
 | M0 Foundation and UI (Phases 1 to 3) | done | [m0-foundation-ui.plan.md](../.claude/plans/m0-foundation-ui.plan.md), approved by Max 2026-12-11 | Built on branch `claude/project-thread-uvz78f`; brand colours changed to yellow and black, then to the stronger brand-book look (v2: black chrome, solid yellow, Space Grotesk headings) (ADR-035, PR #1 merged); Max approved the nine screens in writing on 2026-12-11 |
 | M1 Access, register, QR | in review | [m1-access-register-qr.plan.md](../.claude/plans/m1-access-register-qr.plan.md), confirmed by Max 2026-12-11 | All 12 phases built on `claude/project-thread-uvz78f` (PRs #2 to #4, #6, #7 merged; phase 12 on `claude/m1-hardening`). Gates pass (build, types, lint, unit, integration, e2e desktop and phone, security review). Waiting on Max: merging into `main`; the real register Excel (after M8) for the OQ-07 row-count check |
-| M2 Billing + field records | in progress | [m2-billing.plan.md](../.claude/plans/m2-billing.plan.md), confirmed by Max 2026-12-12 | Branch `claude/m2-billing`; 12 phases, 3 demo checkpoints; phase 1 (billing foundation, period lock, idempotency keys) in progress |
+| M2 Billing + field records | in progress | [m2-billing.plan.md](../.claude/plans/m2-billing.plan.md), confirmed by Max 2026-12-12 | Branch `claude/m2-billing`; 12 phases, 3 demo checkpoints; phase 1 (billing foundation, period lock, idempotency keys) built; phase 2 (servicing records) next |
 | M3 Bank matching | not started | — | File import first |
 | M4 Projects + procurement | not started | — | After M2, M3 (roadmap order confirmed by Max 2026-12-12, ADR-037) |
 | M5 Telegram intake | not started | — | |
@@ -24,6 +24,12 @@ Status values: `not started`, `planning`, `in progress`, `in review`, `done`, `b
 
 ## Completed
 
+- 2026-12-12: **M2 phase 1, billing foundation and the period lock** (branch `claude/m2-billing`).
+  - Migration `0019`: `billing.vat_rule` (dated, one per building type and line kind, seeded service-fee rules), `billing_period`, `doc_sequence` (DATABASE.md section 5).
+  - Billing services `createVatRule` (`billing.vat_rule.write`, ends the current rule, audited), `listVatRules` (`billing.read`), and `isLockedFrom`, wired into the register as its `PeriodLock` port by `src/composition`. `setMonthlyFee` is refused with `period_locked` when that month or a later one is closed, and refuses to run without the port; its action moved to the app layer.
+  - Idempotent server actions: `runAction(..., { idempotency: { scope } })` and `useIdempotencyKey` in `@/ui`; the fee form is the first user.
+  - Checks: typecheck clean, lint 0 errors, unit and component 461 pass, integration 161 pass (4 skipped), new `billing-foundation.test.ts` (seeds, overlap, rights, closed months, replay); permission coverage now includes billing.
+  - Reviews: database and security reviewers, no critical findings. Fixed: the lock now covers every later closed month (a change runs forward), one shared advisory key with a READ COMMITTED check and a `Tx`-typed port, fixed-id seed rows with `ON CONFLICT DO NOTHING`, a legal-basis typo, idempotency keys made with `getRandomValues` on first submit. Accepted and documented: an idempotent replay does not re-check permissions (API.md section 2).
 - 2026-12-12: **M1 phase 12, hardening** (branch `claude/m1-hardening`).
   - The six M1 journeys run in e2e: admin onboarding (`auth.spec.ts`, `admin-users.spec.ts`), grant and revoke (`admin-users.spec.ts`, a revoke beats the role default), the register chain (`register.spec.ts`), an import cycle (`import.spec.ts`), a QR scan and rotation on a phone in Russian (`qr.mobile.spec.ts`), deactivating a user, whose open session ends at once (`admin-users.spec.ts`).
   - Permission coverage: `src/modules/permission-coverage.test.ts` calls every exported service of every module with an actor without permissions and a database that fails if touched; 70 services refuse first, every other export is listed with the reason. `failImportCommit` and `failImportValidation` now take the worker's actor and authorize (review finding).
@@ -181,9 +187,9 @@ M0 tech debt (from the reviews and the verification run; none blocks M0):
 - Visual regression baselines (36) are not recorded yet; they need the pinned Playwright container in CI. Until they exist, `pnpm test:visual` runs with `--pass-with-no-tests` (remove the flag with the first baseline).
 - Overall line coverage is 74%; the 80% target is met by the gated platform folders, not yet by `src/ui` (charts and some form widgets are covered only by e2e).
 - The i18n check does not yet flag unused keys (FRONTEND-ARCHITECTURE section 5 promises it).
-- M1 lets a fee be set or changed for a past month (nothing is billed yet). M2's period lock (ADR-025) must refuse changes to closed months.
+- The period lock (M2 phase 1) covers fee changes and VAT rules. `endCoverage`, `terminateContract` and `cancelContractUnitEntry` also cut fee ranges and do not check it yet; they get the same fail-closed check in M2 phase 2, before any month can be closed (phase 9).
 - The app-level rate-limit classes in `proxy.ts` (anonymous, qr) and for server actions other than search, and the cached health probe, are not built yet; auth routes are limited by Better Auth plus the per-account limit; `/api/v1` and search are limited since phase 9.
-- Forms send no idempotency key yet (FRONTEND-ARCHITECTURE section 3 says they should). The register has no money-moving writes: unique constraints refuse duplicate clients, IBANs and contract numbers, and a repeated fee for the same month replaces the amount. Add keys before M2’s payments and statements.
+- Idempotency keys (M2 phase 1) are used by the fee form only; statement, payment and upload forms adopt them in their phases.
 - The offline breached-password check (SECURITY.md section 1) is not built yet; planned before hosting.
 - DataTable card mode (below `md`) has no row selection, so bulk actions are desktop-only.
 - Column visibility does nothing when `localStorage` is unavailable; add an in-memory fallback.

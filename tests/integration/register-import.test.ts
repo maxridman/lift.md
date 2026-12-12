@@ -20,6 +20,7 @@ import {
 } from "../../src/platform/actor";
 import { newId } from "../../src/platform/ids";
 import { createUser } from "../factories/identity";
+import { openPeriods } from "../factories/billing";
 import {
   importWorkbook,
   registerFixture,
@@ -82,7 +83,7 @@ describeWithDb("register import", () => {
       requestId: newId(),
       onBehalfOf: by.userId,
     });
-    return commitRegisterImport(db, onBehalf, { batchId });
+    return commitRegisterImport(db, onBehalf, { batchId }, openPeriods);
   }
 
   async function count(table: string, refPrefix: string, column = "external_ref") {

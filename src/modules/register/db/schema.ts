@@ -20,6 +20,8 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
+import { daterange } from "@/platform/db/columns";
+
 /**
  * Postgres schema owned by the register module (docs/DATABASE.md section 3).
  * Built in M1 phase 8: clients, bank accounts, contacts, buildings, elevators,
@@ -31,8 +33,7 @@ import {
 export const registerSchema = pgSchema("register");
 
 const citext = customType<{ data: string }>({ dataType: () => "citext" });
-/** A Postgres daterange as its text form, e.g. "[2026-01-01,)". */
-export const daterange = customType<{ data: string }>({ dataType: () => "daterange" });
+export { daterange };
 
 const audited = {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

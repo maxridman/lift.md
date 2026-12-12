@@ -192,7 +192,8 @@
     "phone": "Use the international format, e.g. +373 69 123 456",
     "bic": "A BIC has 8 or 11 letters and digits",
     "until_before_from": "The end is before the start",
-    "passwordRules": "At least 8 characters, with a capital letter, a lowercase letter and a digit (Latin only)"
+    "passwordRules": "At least 8 characters, with a capital letter, a lowercase letter and a digit (Latin only)",
+    "vatRate": "Exempt and zero-rated rules have rate 0; other rules need a rate above 0"
   },
   "emails": {
     "signature": "lift.md Operations",
@@ -311,7 +312,9 @@
     "file_type_not_allowed": "Only Excel workbooks (.xlsx) can be imported",
     "file_archive_unsafe": "The workbook unpacks to an unusually large size and was refused",
     "qr_tag_changed": "Someone else changed this sticker meanwhile. Reload the page.",
-    "no_labels": "Nothing to print: none of the chosen elevators has a live sticker."
+    "no_labels": "Nothing to print: none of the chosen elevators has a live sticker.",
+    "period_locked": "That month is closed for billing. Changes can start from the next open month.",
+    "vat_rule_overlap": "A VAT rule can only start after the current rule's start date."
   },
   "users": {
     "title": "Users",
@@ -878,7 +881,8 @@
       "register_import_upload": "Import file uploaded",
       "register_qr_issue": "QR sticker issued",
       "register_qr_print": "QR stickers printed",
-      "register_qr_revoke": "QR sticker replaced"
+      "register_qr_revoke": "QR sticker replaced",
+      "billing_vat_rule_create": "VAT rule added"
     }
   }
 }

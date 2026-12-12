@@ -41,6 +41,8 @@ export {
   listElevatorsSchema,
 } from "./service/queries";
 export * from "./schemas";
+export type { PeriodLock } from "./ports";
+export type { Deps as RegisterDeps } from "./service/common";
 export { checkIdno, isValidIban, normalizeIban, normalizeIdno } from "./engine/identifiers";
 export { type RegisterHit, searchRegister } from "./service/search";
 export { canSeeFees } from "./service/common";

@@ -21,7 +21,6 @@ import {
   createElevatorSchema,
   endCoverageSchema,
   setBuildingTypeSchema,
-  setMonthlyFeeSchema,
   terminateContractSchema,
   updateBuildingSchema,
   updateClientSchema,
@@ -54,7 +53,6 @@ import {
   cancelContractUnitEntry,
   createContract,
   endCoverage,
-  setMonthlyFee,
   terminateContract,
   updateContract,
 } from "./service/contracts";
@@ -179,12 +177,6 @@ export async function cancelUnitAction(raw: unknown) {
   return runAction(raw, cancelUnitSchema, (ctx, i) => cancelContractUnitEntry(db(), ctx, i), {
     ...REGISTER,
     name: "register.cancelUnit",
-  });
-}
-export async function setMonthlyFeeAction(raw: unknown) {
-  return runAction(raw, setMonthlyFeeSchema, (ctx, i) => setMonthlyFee(db(), ctx, i), {
-    ...REGISTER,
-    name: "register.setMonthlyFee",
   });
 }
 export async function terminateContractAction(raw: unknown) {

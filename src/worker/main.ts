@@ -7,7 +7,7 @@
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 
-import { mailerFromEnv, secretBoxFromEnv, storageFromEnv } from "@/composition";
+import { mailerFromEnv, periodLock, secretBoxFromEnv, storageFromEnv } from "@/composition";
 import { expireStaleDeliveries } from "@/modules/notifications";
 import { poolConfig } from "@/platform/db";
 import { parseServerEnv } from "@/platform/env";
@@ -50,7 +50,7 @@ async function main(): Promise<void> {
     log.info({ jobId: job.id, outcome: await validateImport(job) }, "import validated");
   });
   const commitLimit = QUEUES.find((q) => q.name === "register.import.commit")!.retryLimit;
-  const commitImport = commitImportHandler(db, commitLimit);
+  const commitImport = commitImportHandler(db, commitLimit, { periodLock });
   await boss.work("register.import.commit", async ([job]) => {
     if (!job) return;
     log.info({ jobId: job.id, outcome: await commitImport(job) }, "import commit handled");

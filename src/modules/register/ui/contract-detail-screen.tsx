@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { Link } from "@/i18n/navigation";
+import type { ActionResult } from "@/platform/action";
 import {
   Button,
   Card,
@@ -22,7 +23,6 @@ import {
   attachElevatorAction,
   cancelUnitAction,
   endCoverageAction,
-  setMonthlyFeeAction,
   terminateContractAction,
   updateContractAction,
 } from "../actions";
@@ -64,11 +64,14 @@ export function ContractDetailScreen({
   contract: k,
   candidates,
   today,
+  setMonthlyFeeAction,
 }: {
   contract: ContractDetail;
   /** The client's elevators, for "add an elevator". */
   candidates: { id: string; value: string; label: string; hint: string }[];
   today: string;
+  /** App-level action: the fee change needs billing's month lock (ADR-025). */
+  setMonthlyFeeAction: (values: unknown) => Promise<ActionResult<void>>;
 }) {
   const t = useTranslations("register");
   const tn = useTranslations("nav");
@@ -356,6 +359,7 @@ export function ContractDetailScreen({
             { name: "monthlyFeeBani", label: t("fee.monthly"), kind: "money", required: true },
           ]}
           action={setMonthlyFeeAction}
+          idempotent
           success={t("fee.saved")}
         />
       ) : null}

@@ -150,4 +150,22 @@ describe("runAction", () => {
     expect(result).toEqual({ ok: true, data: "done" });
     expect(logs[0]).toMatchObject({ level: 50, path: "/a" });
   });
+
+  it("refuses an idempotent action without a key before running it (422)", async () => {
+    const { runAction } = setup();
+    let ran = false;
+    const result = await runAction(
+      { name: "Augustelift" },
+      input,
+      async () => {
+        ran = true;
+      },
+      { idempotency: { scope: "test.create" } },
+    );
+    expect(result).toMatchObject({
+      ok: false,
+      problem: { status: 422, code: "idempotency_key_invalid" },
+    });
+    expect(ran).toBe(false);
+  });
 });

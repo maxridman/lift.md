@@ -17,6 +17,7 @@ import { createApiRoute } from "../../src/platform/http/api";
 import { newId } from "../../src/platform/ids";
 import { createLogger } from "../../src/platform/logger";
 import { createUser } from "../factories/identity";
+import { openPeriods } from "../factories/billing";
 import { createMigratedDatabase, describeWithDb, type TempDatabase } from "./db";
 
 /**
@@ -86,11 +87,16 @@ describeWithDb("register list API", () => {
           elevatorId,
           coverageFrom: "2026-01-01",
         });
-        await setMonthlyFee(db, admin, {
-          contractUnitId: unitId,
-          fromMonth: "2026-01",
-          monthlyFeeBani: 123456,
-        });
+        await setMonthlyFee(
+          db,
+          admin,
+          {
+            contractUnitId: unitId,
+            fromMonth: "2026-01",
+            monthlyFeeBani: 123456,
+          },
+          openPeriods,
+        );
       }
     }
   });

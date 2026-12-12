@@ -115,6 +115,7 @@ One table system for every module, built on TanStack Table v9 with TailAdmin's t
 | `UnsavedChangesGuard` | `when: boolean`; warns on route change and tab close | Phase 2 | built (M0) |
 | `FormDrawer` | `open`, `onOpenChange`, `title`, `formId`, `submitLabel`, `submitting`, `dirty`; a `Drawer` holding one form with Cancel and submit in the footer, the unsaved-changes guard, and a confirm before closing a dirty form (Cancel, Esc or overlay) | M1 phase 9 | built (register forms) |
 | `useProblem` | returns `report(problem, setError?)`: field errors on the form when the problem names fields, otherwise a toast with `problems.<code>` (moved from `modules/identity/ui` in M1 phase 9) | M1 phase 6 | built |
+| `useIdempotencyKey` | returns `withKey(values)` and `renew()`: one key per submission for actions marked idempotent; made on the first submit with `crypto.getRandomValues`, kept after a refusal, renewed after a success (FRONTEND-ARCHITECTURE section 4) | M2 phase 1 | built |
 | `ReasonField` | required reason for sensitive actions and corrections (at least 5 characters) | M1 | planned |
 | `FileUploader` | presigned direct upload, progress, retry, IndexedDB queue for weak signal, camera capture; `accept` and `maxBytes` from [SECURITY.md](SECURITY.md); built on `react-dropzone` from TailAdmin | M2 (the M1 import uses a plain file input) | planned |
 | `FileList`, `MediaGallery`, `DocumentPreview` | thumbnails; PDF and image preview in a drawer; downloads via `/api/v1/files/{id}` | M2 | planned |

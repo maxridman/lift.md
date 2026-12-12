@@ -1,4 +1,5 @@
 import * as audit from "@/modules/audit";
+import * as billing from "@/modules/billing";
 import * as documents from "@/modules/documents";
 import * as identity from "@/modules/identity";
 import * as notifications from "@/modules/notifications";
@@ -13,7 +14,15 @@ import { Forbidden } from "@/platform/problem";
  * before it touches the database. A new export must be listed in SERVICES
  * (with where its ActorContext goes) or in NOT_SERVICES with the reason.
  */
-const MODULES = { audit, documents, identity, notifications, register, servicing } as const;
+const MODULES = {
+  audit,
+  billing,
+  documents,
+  identity,
+  notifications,
+  register,
+  servicing,
+} as const;
 
 /** Position of the ActorContext argument; most are (db, ctx, ...). */
 const SERVICES: Record<string, number> = {
@@ -25,6 +34,8 @@ const SERVICES: Record<string, number> = {
 
 /** Exports that are not permission-checked services, and why. */
 const NOT_SERVICES: Record<string, string> = {
+  "billing.isLockedFrom":
+    "PeriodLock port for the register; reveals only whether months are closed",
   "audit.recordAudit": "the write half: called inside a service after its own authorize",
   "documents.safeOriginalName": "pure",
   "identity.effectivePermissions": "pure engine",

@@ -4,6 +4,7 @@ export {
   type FieldError,
   Forbidden,
   NotFound,
+  PeriodLocked,
   type Problem,
   problemFromError,
   RateLimited,

@@ -72,6 +72,13 @@ export class Conflict extends DomainError {
   }
 }
 
+/** The billing month is closed (ADR-025): reopen it before changing what it billed. */
+export class PeriodLocked extends DomainError {
+  constructor() {
+    super({ code: "period_locked", status: 409 });
+  }
+}
+
 /** Validation a Zod schema can't express (checksums, cross-row rules). */
 export class ValidationFailed extends DomainError {
   constructor(errors: FieldError[]) {

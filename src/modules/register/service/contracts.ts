@@ -5,7 +5,7 @@ import { type ActorContext, authorize, type PermissionCode } from "@/platform/ac
 import type { Db, DbExecutor } from "@/platform/db/transaction";
 import { newId } from "@/platform/ids";
 import { emit } from "@/platform/outbox";
-import { Conflict, NotFound, ValidationFailed } from "@/platform/problem";
+import { Conflict, NotFound, PeriodLocked, ValidationFailed } from "@/platform/problem";
 
 import {
   cancelContractUnit,
@@ -379,8 +379,12 @@ export async function setMonthlyFee(
   const data = setMonthlyFeeSchema.parse(input);
   const by = actingUserId(ctx, FEE);
   const start = `${data.fromMonth}-01`;
+  const lock = deps.periodLock;
+  if (!lock) throw new Error("setMonthlyFee needs deps.periodLock (wired by composition)");
   await mapConflicts(() =>
     db.transaction(async (tx) => {
+      // A closed month's fees were billed; changes start in an open month (ADR-025).
+      if (await lock.isLockedFrom(tx, start)) throw new PeriodLocked();
       const peek = await selectContractUnit(tx, data.contractUnitId);
       if (!peek) throw new NotFound();
       await openContract(tx, peek.contractId);

@@ -192,7 +192,8 @@
     "phone": "Folosiți formatul internațional, de ex. +373 69 123 456",
     "bic": "BIC are 8 sau 11 litere și cifre",
     "until_before_from": "Sfârșitul este înainte de început",
-    "passwordRules": "Cel puțin 8 caractere, cu o literă mare, o literă mică și o cifră (doar latine)"
+    "passwordRules": "Cel puțin 8 caractere, cu o literă mare, o literă mică și o cifră (doar latine)",
+    "vatRate": "Regulile scutite și cu cota zero au cota 0; celelalte au nevoie de o cotă mai mare de 0"
   },
   "emails": {
     "signature": "lift.md Operations",
@@ -311,7 +312,9 @@
     "file_type_not_allowed": "Se pot importa doar registre Excel (.xlsx)",
     "file_archive_unsafe": "Registrul se dezarhivează la o dimensiune neobișnuit de mare și a fost refuzat",
     "qr_tag_changed": "Stickerul a fost schimbat între timp de altcineva. Reîncărcați pagina.",
-    "no_labels": "Nu e nimic de tipărit: niciun lift ales nu are sticker activ."
+    "no_labels": "Nu e nimic de tipărit: niciun lift ales nu are sticker activ.",
+    "period_locked": "Luna este închisă pentru facturare. Modificările pot începe din următoarea lună deschisă.",
+    "vat_rule_overlap": "O regulă TVA poate începe doar după data de început a regulii curente."
   },
   "users": {
     "title": "Utilizatori",
@@ -878,7 +881,8 @@
       "register_import_upload": "Fișier de import încărcat",
       "register_qr_issue": "Sticker QR emis",
       "register_qr_print": "Stickere QR tipărite",
-      "register_qr_revoke": "Sticker QR înlocuit"
+      "register_qr_revoke": "Sticker QR înlocuit",
+      "billing_vat_rule_create": "Regulă TVA adăugată"
     }
   }
 }

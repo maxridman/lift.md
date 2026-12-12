@@ -7,6 +7,7 @@ import {
   commitRegisterImport,
   failImportCommit,
   failImportValidation,
+  type RegisterDeps,
   validateRegisterImport,
 } from "@/modules/register";
 import { systemActor } from "@/platform/actor";
@@ -44,7 +45,7 @@ export function validateImportHandler(db: Db, storage: ObjectStorage, retryLimit
   };
 }
 
-export function commitImportHandler(db: Db, retryLimit: number) {
+export function commitImportHandler(db: Db, retryLimit: number, deps: RegisterDeps) {
   return async (job: JobLike) => {
     const { eventId, payload } = commitSchema.parse(job.data);
     const ctx = await actorOnBehalfOf(db, {
@@ -58,7 +59,7 @@ export function commitImportHandler(db: Db, retryLimit: number) {
       return "failed" as const;
     }
     try {
-      return await commitRegisterImport(db, ctx, payload);
+      return await commitRegisterImport(db, ctx, payload, deps);
     } catch (error) {
       // A refusal (permission, conflict) won't change on retry; anything else retries.
       if (error instanceof DomainError) {
