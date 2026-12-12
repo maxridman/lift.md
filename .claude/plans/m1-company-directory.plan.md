@@ -1,6 +1,6 @@
 # M1 feature · Company directory from the state register (ASP)
 
-Status: **draft, awaiting Max's confirmation.** No code is written before confirmation (CLAUDE.md workflow, step 1).
+Status: **confirmed by Max on 2026-12-12 (build now as M1 phase 9b, [ADR-046](../../docs/DECISIONS.md#adr-046)); in progress.**
 
 - **Date:** 2026-12-12.
 - **Asked by:** Max, 2026-12-12: "sync it with our platform lift.md to build a proper search engine when adding or searching for a company, also to check its [status]".
