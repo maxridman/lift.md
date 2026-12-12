@@ -6,6 +6,8 @@ import { ZodError } from "zod";
 import { createVatRule, isLockedFrom, listVatRules } from "../../src/modules/billing";
 import {
   attachElevatorToContract,
+  cancelContractUnitEntry,
+  endCoverage,
   createBuilding,
   createClient,
   createContract,
@@ -177,35 +179,57 @@ describeWithDb("billing foundation", () => {
     const { id: contractId } = await createContract(db, accountant, {
       clientId,
       number: `LOCK-${newId().slice(-8)}`,
-      signedOn: "2025-09-10",
-      validFrom: "2025-09-01",
+      signedOn: "2025-12-10",
+      validFrom: "2025-12-01",
       idleFeePolicy: "pro_rata_calendar_days",
     });
-    const unit = await attachElevatorToContract(db, accountant, {
-      contractId,
-      elevatorId,
-      coverageFrom: "2025-09-01",
-    });
-    await closeMonth("2025-10-01");
+    const unit = await attachElevatorToContract(
+      db,
+      accountant,
+      {
+        contractId,
+        elevatorId,
+        coverageFrom: "2025-12-01",
+      },
+      { periodLock },
+    );
+    await closeMonth("2026-01-01");
     await expect(
       setMonthlyFee(
         db,
         accountant,
-        { contractUnitId: unit.id, fromMonth: "2025-10", monthlyFeeBani: 100_000 },
+        { contractUnitId: unit.id, fromMonth: "2026-01", monthlyFeeBani: 100_000 },
         { periodLock },
       ),
     ).rejects.toMatchObject({ code: "period_locked" });
     await setMonthlyFee(
       db,
       accountant,
-      { contractUnitId: unit.id, fromMonth: "2025-12", monthlyFeeBani: 100_000 },
+      { contractUnitId: unit.id, fromMonth: "2026-03", monthlyFeeBani: 100_000 },
       { periodLock },
     );
+    // Ending coverage inside or before a closed month would rewrite what it billed.
+    await expect(
+      endCoverage(
+        db,
+        accountant,
+        { contractUnitId: unit.id, lastDay: "2026-01-20" },
+        { periodLock },
+      ),
+    ).rejects.toMatchObject({ code: "period_locked" });
+    await expect(
+      cancelContractUnitEntry(
+        db,
+        accountant,
+        { contractUnitId: unit.id, reason: "Entered by mistake" },
+        { periodLock },
+      ),
+    ).rejects.toMatchObject({ code: "period_locked" });
     // Without the port wired the service refuses to guess.
     await expect(
       setMonthlyFee(db, accountant, {
         contractUnitId: unit.id,
-        fromMonth: "2026-01",
+        fromMonth: "2026-04",
         monthlyFeeBani: 110_000,
       }),
     ).rejects.toThrow(/periodLock/);
@@ -225,15 +249,20 @@ describeWithDb("billing foundation", () => {
     const { id: contractId } = await createContract(db, accountant, {
       clientId,
       number: `RPL-${newId().slice(-8)}`,
-      signedOn: "2026-01-10",
-      validFrom: "2026-01-01",
+      signedOn: "2027-01-10",
+      validFrom: "2027-01-01",
       idleFeePolicy: "pro_rata_calendar_days",
     });
-    const unit = await attachElevatorToContract(db, accountant, {
-      contractId,
-      elevatorId,
-      coverageFrom: "2026-01-01",
-    });
+    const unit = await attachElevatorToContract(
+      db,
+      accountant,
+      {
+        contractId,
+        elevatorId,
+        coverageFrom: "2027-01-01",
+      },
+      { periodLock },
+    );
     const runAction = createActionRunner({
       getActor: async ({ requestId }) => ({ ...accountant, requestId }),
       logger: createLogger({ level: "silent" }),
@@ -244,7 +273,7 @@ describeWithDb("billing foundation", () => {
     let runs = 0;
     const submit = (fee: number, key: string) =>
       runAction(
-        { contractUnitId: unit.id, fromMonth: "2026-02", monthlyFeeBani: fee, idempotencyKey: key },
+        { contractUnitId: unit.id, fromMonth: "2027-02", monthlyFeeBani: fee, idempotencyKey: key },
         setMonthlyFeeSchema,
         async (ctx, input, tx) => {
           runs += 1;

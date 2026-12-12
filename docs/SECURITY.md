@@ -62,8 +62,8 @@ Permission catalog (MVP, extendable per module):
 | `register.import` | bulk import | admin, accounting |
 | `servicing.read` | view idle periods, parts and elevator history | servicing, accounting, management, technician, installation |
 | `servicing.idle.write` | record idle periods | servicing, technician |
-| `servicing.idle.confirm` | confirm/reject idle periods | servicing |
-| `servicing.parts.write` | record spare parts | servicing, technician |
+| `servicing.idle.confirm` | confirm/reject idle periods; also needed to end, reject or replace a confirmed period (built M2 phase 2) | servicing |
+| `servicing.parts.write` | record spare parts (a price is kept only from someone with `billing.read` or `servicing.parts.approve`) | servicing, technician |
 | `servicing.parts.approve` | approve parts for billing | servicing |
 | `servicing.log.write` | add service visits, notes and files to an elevator's history | servicing, technician, installation |
 | `register.qr.manage` | issue, print and rotate elevator QR stickers | admin, servicing |

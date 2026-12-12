@@ -1,0 +1,360 @@
+import { sql } from "drizzle-orm";
+import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
+import { Pool } from "pg";
+
+import { isLockedFrom } from "../../src/modules/billing";
+import { createBuilding, createClient, createElevator } from "../../src/modules/register";
+import {
+  addServiceLogEntry,
+  approveSparePart,
+  confirmIdlePeriod,
+  endIdlePeriod,
+  getBillingInputs,
+  getElevatorHistory,
+  recordIdlePeriod,
+  recordSparePart,
+  rejectIdlePeriod,
+  rejectSparePart,
+  replaceIdlePeriod,
+} from "../../src/modules/servicing";
+import { PERMISSION_CODES, type PermissionCode, type UserActor } from "../../src/platform/actor";
+import { newId } from "../../src/platform/ids";
+import { createUser } from "../factories/identity";
+import { createMigratedDatabase, describeWithDb, type TempDatabase } from "./db";
+
+/**
+ * M2 phase 2 (plan row 2): idle periods, spare parts and the service log.
+ * No overlapping idle periods and one open period per elevator; confirming
+ * needs its own permission; approval needs a price; closed months refuse
+ * changes; only confirmed fee-affecting periods and approved billable parts
+ * reach billing; the history merges and pages.
+ */
+describeWithDb("servicing records", () => {
+  let database: TempDatabase;
+  let pool: Pool;
+  let db: NodePgDatabase;
+  let head: UserActor;
+  let technician: UserActor;
+  const deps = { periodLock: { isLockedFrom }, now: () => new Date("2026-06-15T09:00:00Z") };
+
+  function actor(userId: string, role: string, permissions: readonly PermissionCode[]): UserActor {
+    return { kind: "user", userId, role, permissions: new Set(permissions), requestId: newId() };
+  }
+
+  async function elevator(): Promise<string> {
+    const { id: clientId } = await createClient(db, head, {
+      legalName: `Asociația ${newId().slice(-6)}`,
+      legalAddress: "str. Ismail 5, Chișinău",
+    });
+    const { id: buildingId } = await createBuilding(db, head, {
+      clientId,
+      type: "residential",
+      addressLine: "str. Ismail 5",
+    });
+    return (await createElevator(db, head, { buildingId })).id;
+  }
+
+  beforeAll(async () => {
+    database = await createMigratedDatabase();
+    pool = new Pool({ connectionString: database.url, max: 4 });
+    db = drizzle(pool);
+    head = actor(await createUser(db, { role: "servicing" }), "servicing", PERMISSION_CODES);
+    technician = actor(await createUser(db, { role: "technician" }), "technician", [
+      "servicing.read",
+      "servicing.idle.write",
+      "servicing.parts.write",
+      "servicing.log.write",
+    ]);
+    // A closed month far in the past: everything up to 2024-03 is locked.
+    await db.execute(sql`
+      INSERT INTO billing.billing_period (month, status, closed_at, closed_by)
+      VALUES ('2024-03-01', 'closed', now(), ${head.userId})`);
+  });
+
+  afterAll(async () => {
+    await pool?.end();
+    await database?.drop();
+  });
+
+  it("refuses overlapping idle periods and a second open one; ending frees the elevator", async () => {
+    const id = await elevator();
+    const { id: first } = await recordIdlePeriod(
+      db,
+      technician,
+      { elevatorId: id, from: "2026-05-03", reason: "breakdown", note: "Ușa nu se închide" },
+      deps,
+    );
+    await expect(
+      recordIdlePeriod(
+        db,
+        technician,
+        { elevatorId: id, from: "2026-05-10", reason: "other" },
+        deps,
+      ),
+    ).rejects.toMatchObject({ code: "idle_already_open" });
+    await expect(
+      endIdlePeriod(db, technician, { idlePeriodId: first, returnedOn: "2026-05-03" }, deps),
+    ).rejects.toMatchObject({ code: "validation" });
+    await endIdlePeriod(db, technician, { idlePeriodId: first, returnedOn: "2026-05-08" }, deps);
+    await expect(
+      recordIdlePeriod(
+        db,
+        technician,
+        { elevatorId: id, from: "2026-05-05", until: "2026-05-06", reason: "other" },
+        deps,
+      ),
+    ).rejects.toMatchObject({ code: "idle_overlap" });
+    // Adjacent is fine: [05-03, 05-08) and [05-08, 05-09).
+    await recordIdlePeriod(
+      db,
+      technician,
+      { elevatorId: id, from: "2026-05-08", until: "2026-05-09", reason: "inspection" },
+      deps,
+    );
+    const { rows } = await db.execute<{ n: string }>(
+      sql`SELECT count(*) AS n FROM audit.audit_log WHERE entity_id = ${first}`,
+    );
+    expect(Number(rows[0]!.n)).toBe(2);
+  });
+
+  it("confirms only with servicing.idle.confirm; rejecting or replacing frees the dates", async () => {
+    const id = await elevator();
+    const { id: wrong } = await recordIdlePeriod(
+      db,
+      technician,
+      { elevatorId: id, from: "2026-04-01", until: "2026-04-11", reason: "breakdown" },
+      deps,
+    );
+    await expect(
+      confirmIdlePeriod(db, technician, { idlePeriodId: wrong }, deps),
+    ).rejects.toMatchObject({ code: "forbidden" });
+    const { id: right } = await replaceIdlePeriod(
+      db,
+      head,
+      {
+        idlePeriodId: wrong,
+        reason: "Wrong dates",
+        replacement: { from: "2026-04-02", until: "2026-04-12", reason: "awaiting_parts" },
+      },
+      deps,
+    );
+    await confirmIdlePeriod(db, head, { idlePeriodId: right }, deps);
+    await expect(
+      endIdlePeriod(db, technician, { idlePeriodId: right, returnedOn: "2026-04-10" }, deps),
+    ).rejects.toMatchObject({ code: "forbidden" });
+    await expect(confirmIdlePeriod(db, head, { idlePeriodId: right }, deps)).rejects.toMatchObject({
+      code: "idle_not_reported",
+    });
+    const { id: other } = await recordIdlePeriod(
+      db,
+      technician,
+      { elevatorId: id, from: "2026-04-20", until: "2026-04-21", reason: "other" },
+      deps,
+    );
+    await rejectIdlePeriod(db, head, { idlePeriodId: other, reason: "Not idle" }, deps);
+    await recordIdlePeriod(
+      db,
+      technician,
+      { elevatorId: id, from: "2026-04-20", until: "2026-04-22", reason: "other" },
+      deps,
+    );
+  });
+
+  it("refuses idle changes in a closed month and fails closed without the lock", async () => {
+    const id = await elevator();
+    await expect(
+      recordIdlePeriod(
+        db,
+        technician,
+        { elevatorId: id, from: "2024-03-20", reason: "other" },
+        deps,
+      ),
+    ).rejects.toMatchObject({ code: "period_locked" });
+    await expect(
+      recordIdlePeriod(db, technician, { elevatorId: id, from: "2026-03-20", reason: "other" }),
+    ).rejects.toThrow(/periodLock/);
+    await expect(
+      recordIdlePeriod(
+        db,
+        technician,
+        { elevatorId: newId(), from: "2026-03-20", reason: "other" },
+        deps,
+      ),
+    ).rejects.toMatchObject({ code: "not_found" });
+  });
+
+  it("approves a part only with a price; a part from a closed month bills in the current month", async () => {
+    const id = await elevator();
+    const { id: part } = await recordSparePart(
+      db,
+      technician,
+      { elevatorId: id, installedOn: "2026-06-03", partName: "Contactor", quantity: "1" },
+      deps,
+    );
+    await expect(approveSparePart(db, head, { sparePartId: part }, deps)).rejects.toMatchObject({
+      code: "price_required",
+    });
+    await expect(
+      approveSparePart(db, technician, { sparePartId: part, unitPriceBani: 45_000 }, deps),
+    ).rejects.toMatchObject({ code: "forbidden" });
+    expect(
+      await approveSparePart(db, head, { sparePartId: part, unitPriceBani: 45_000 }, deps),
+    ).toEqual({ billInMonth: null });
+    const { id: late } = await recordSparePart(
+      db,
+      technician,
+      {
+        elevatorId: id,
+        installedOn: "2024-03-10",
+        partName: "Buton",
+        quantity: "2",
+        unitPriceBani: 1_000,
+      },
+      deps,
+    );
+    // The technician's price was dropped: prices come from someone who may see them.
+    await expect(approveSparePart(db, head, { sparePartId: late }, deps)).rejects.toMatchObject({
+      code: "price_required",
+    });
+    expect(
+      await approveSparePart(db, head, { sparePartId: late, unitPriceBani: 1_000 }, deps),
+    ).toEqual({
+      billInMonth: "2026-06-01",
+    });
+    const { id: refused } = await recordSparePart(
+      db,
+      technician,
+      { elevatorId: id, installedOn: "2026-06-04", partName: "Rolă", quantity: "0.5", unit: "m" },
+      deps,
+    );
+    await rejectSparePart(db, head, { sparePartId: refused, reason: "Under warranty" }, deps);
+    const { rows } = await db.execute<{ n: string }>(
+      sql`SELECT count(*) AS n FROM platform.outbox WHERE event_type = 'servicing.spare_part.approved.v1'`,
+    );
+    expect(Number(rows[0]!.n)).toBe(2);
+  });
+
+  it("gives billing only confirmed fee-affecting periods and approved billable parts of the month", async () => {
+    const id = await elevator();
+    const reported = await recordIdlePeriod(
+      db,
+      technician,
+      { elevatorId: id, from: "2026-07-01", until: "2026-07-03", reason: "other" },
+      deps,
+    );
+    const confirmed = await recordIdlePeriod(
+      db,
+      technician,
+      { elevatorId: id, from: "2026-07-05", until: "2026-08-04", reason: "breakdown" },
+      deps,
+    );
+    await confirmIdlePeriod(db, head, { idlePeriodId: confirmed.id }, deps);
+    const free = await recordIdlePeriod(
+      db,
+      technician,
+      {
+        elevatorId: id,
+        from: "2026-07-20",
+        until: "2026-07-21",
+        reason: "client_request",
+        affectsFee: false,
+      },
+      deps,
+    ).catch(() => null);
+    expect(free).toBeNull(); // overlaps the confirmed one
+    const warranty = await recordSparePart(
+      db,
+      technician,
+      {
+        elevatorId: id,
+        installedOn: "2026-07-09",
+        partName: "Senzor",
+        quantity: "1",
+        billable: false,
+        unitPriceBani: 5,
+      },
+      deps,
+    );
+    await approveSparePart(db, head, { sparePartId: warranty.id, unitPriceBani: 5 }, deps);
+    const billed = await recordSparePart(
+      db,
+      technician,
+      {
+        elevatorId: id,
+        installedOn: "2026-07-09",
+        partName: "Cablu",
+        quantity: "3",
+        unit: "m",
+        unitPriceBani: 2_000,
+      },
+      deps,
+    );
+    await approveSparePart(db, head, { sparePartId: billed.id, unitPriceBani: 2_000 }, deps);
+    await expect(
+      getBillingInputs(db, technician, { month: "2026-07", elevatorIds: [id] }),
+    ).rejects.toMatchObject({ code: "forbidden" });
+    const inputs = await getBillingInputs(db, head, { month: "2026-07", elevatorIds: [id] });
+    expect(inputs.idlePeriods).toEqual([
+      expect.objectContaining({
+        id: confirmed.id,
+        elevatorId: id,
+        from: "2026-07-05",
+        until: "2026-08-04",
+        reason: "breakdown",
+      }),
+    ]);
+    expect(inputs.parts).toEqual([
+      expect.objectContaining({
+        id: billed.id,
+        quantity: "3.000",
+        unit: "m",
+        unitPriceBani: 2_000n,
+      }),
+    ]);
+    expect(reported.id).not.toBe(confirmed.id);
+    const august = await getBillingInputs(db, head, { month: "2026-08", elevatorIds: [id] });
+    expect(august.idlePeriods.map((p) => p.id)).toEqual([confirmed.id]);
+    expect(august.parts).toEqual([]);
+  });
+
+  it("merges log entries, idle periods and parts into one history, newest first, in pages", async () => {
+    const id = await elevator();
+    await addServiceLogEntry(db, technician, {
+      elevatorId: id,
+      kind: "maintenance_visit",
+      occurredAt: "2026-02-01T08:00:00Z",
+      body: "Revizie lunară",
+    });
+    await recordIdlePeriod(
+      db,
+      technician,
+      { elevatorId: id, from: "2026-02-03", until: "2026-02-04", reason: "power_outage" },
+      deps,
+    );
+    await recordSparePart(
+      db,
+      technician,
+      { elevatorId: id, installedOn: "2026-02-05", partName: "Siguranță", quantity: "1" },
+      deps,
+    );
+    await addServiceLogEntry(db, technician, {
+      elevatorId: id,
+      kind: "note",
+      occurredAt: "2026-02-06T10:00:00Z",
+      body: "Client sunat",
+    });
+    const first = await getElevatorHistory(db, technician, { elevatorId: id, limit: 3 });
+    expect(first.items.map((i) => i.kind)).toEqual(["log", "part", "idle"]);
+    expect(first.nextCursor).not.toBeNull();
+    const second = await getElevatorHistory(db, technician, {
+      elevatorId: id,
+      limit: 3,
+      cursor: first.nextCursor!,
+    });
+    expect(second.items.map((i) => i.kind)).toEqual(["log"]);
+    expect(second.nextCursor).toBeNull();
+    await expect(
+      getElevatorHistory(db, actor(technician.userId, "technician", []), { elevatorId: id }),
+    ).rejects.toMatchObject({ code: "forbidden" });
+  });
+});

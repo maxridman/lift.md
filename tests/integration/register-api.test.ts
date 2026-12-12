@@ -82,11 +82,16 @@ describeWithDb("register list API", () => {
           validFrom: "2026-01-01",
           idleFeePolicy: "pro_rata_calendar_days",
         });
-        const { id: unitId } = await attachElevatorToContract(db, admin, {
-          contractId,
-          elevatorId,
-          coverageFrom: "2026-01-01",
-        });
+        const { id: unitId } = await attachElevatorToContract(
+          db,
+          admin,
+          {
+            contractId,
+            elevatorId,
+            coverageFrom: "2026-01-01",
+          },
+          openPeriods,
+        );
         await setMonthlyFee(
           db,
           admin,

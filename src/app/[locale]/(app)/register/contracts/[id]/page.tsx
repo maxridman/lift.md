@@ -5,7 +5,13 @@ import { getDb } from "@/platform/db";
 
 import { EntityHistoryCard } from "../../../_history/entity-history-card";
 import { orNotFound, registerReader } from "../../_lib";
-import { setMonthlyFeeAction } from "./actions";
+import {
+  attachElevatorAction,
+  cancelUnitAction,
+  endCoverageAction,
+  setMonthlyFeeAction,
+  terminateContractAction,
+} from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -34,7 +40,13 @@ export default async function ContractPage({
           hint: `${e.addressLine}${e.entrance ? `, ${e.entrance}` : ""}`,
         }))}
         today={todayInChisinau(new Date())}
-        setMonthlyFeeAction={setMonthlyFeeAction}
+        actions={{
+          setMonthlyFee: setMonthlyFeeAction,
+          attachElevator: attachElevatorAction,
+          endCoverage: endCoverageAction,
+          cancelUnit: cancelUnitAction,
+          terminateContract: terminateContractAction,
+        }}
       />
       <EntityHistoryCard
         actor={actor}

@@ -1,0 +1,95 @@
+import { z } from "zod";
+
+import { baniSchema } from "@/platform/money/schema";
+
+/** Input schemas of the servicing module, shared by services, actions and forms. */
+
+export const IDLE_REASONS = [
+  "awaiting_parts",
+  "breakdown",
+  "client_request",
+  "inspection",
+  "modernisation",
+  "other",
+  "power_outage",
+] as const;
+export const LOG_KINDS = [
+  "document",
+  "emergency_call",
+  "inspection",
+  "maintenance_visit",
+  "note",
+  "repair",
+] as const;
+
+const isoDate = z.iso.date();
+const note = z.string().trim().max(2000).nullish();
+const reason = z.string().trim().min(3).max(500);
+const bani = baniSchema;
+
+const idleFields = z.object({
+  from: isoDate,
+  /** Return-to-service day (exclusive); null while still idle. */
+  until: isoDate.nullish(),
+  reason: z.enum(IDLE_REASONS),
+  affectsFee: z.boolean().default(true),
+  note,
+});
+const untilAfterFrom = (v: { from: string; until?: string | null }) => !v.until || v.until > v.from;
+
+export const recordIdlePeriodSchema = idleFields
+  .extend({ elevatorId: z.uuid() })
+  .refine(untilAfterFrom, { path: ["until"], message: "errors.until_before_from" });
+
+export const endIdlePeriodSchema = z.object({ idlePeriodId: z.uuid(), returnedOn: isoDate });
+export const confirmIdlePeriodSchema = z.object({ idlePeriodId: z.uuid() });
+export const rejectIdlePeriodSchema = z.object({ idlePeriodId: z.uuid(), reason });
+export const replaceIdlePeriodSchema = z.object({
+  idlePeriodId: z.uuid(),
+  reason,
+  replacement: idleFields.refine(untilAfterFrom, {
+    path: ["until"],
+    message: "errors.until_before_from",
+  }),
+});
+
+export const recordSparePartSchema = z.object({
+  elevatorId: z.uuid(),
+  installedOn: isoDate,
+  partName: z.string().trim().min(1).max(200),
+  partCode: z.string().trim().max(60).nullish(),
+  /** Up to 3 decimals, as text (no floats). */
+  quantity: z
+    .string()
+    .regex(/^[0-9]{1,9}(\.[0-9]{1,3})?$/, "errors.quantity")
+    .refine((q) => Number(q) > 0, "errors.quantity"),
+  unit: z.string().trim().min(1).max(10).default("buc"),
+  unitPriceBani: bani.nullish(),
+  billable: z.boolean().default(true),
+});
+export const approveSparePartSchema = z.object({
+  sparePartId: z.uuid(),
+  /** Sets or corrects the price on approval. */
+  unitPriceBani: bani.nullish(),
+});
+export const rejectSparePartSchema = z.object({ sparePartId: z.uuid(), reason });
+
+export const addServiceLogEntrySchema = z.object({
+  elevatorId: z.uuid(),
+  kind: z.enum(LOG_KINDS),
+  occurredAt: z.iso.datetime({ offset: true }),
+  body: z.string().trim().max(5000).nullish(),
+  idlePeriodId: z.uuid().nullish(),
+  sparePartChargeId: z.uuid().nullish(),
+});
+
+export const billingInputsSchema = z.object({
+  month: z.string().regex(/^[0-9]{4}-(0[1-9]|1[0-2])$/),
+  elevatorIds: z.array(z.uuid()).max(5000),
+});
+
+export const elevatorHistorySchema = z.object({
+  elevatorId: z.uuid(),
+  cursor: z.string().max(200).nullish(),
+  limit: z.number().int().min(1).max(100).default(20),
+});

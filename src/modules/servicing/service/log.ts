@@ -1,0 +1,119 @@
+import type { z } from "zod";
+
+import { recordAudit } from "@/modules/audit";
+import { type ActorContext, authorize, type PermissionCode } from "@/platform/actor";
+import type { Db, DbExecutor } from "@/platform/db/transaction";
+import { newId } from "@/platform/ids";
+import { Conflict, ValidationFailed } from "@/platform/problem";
+
+import {
+  type HistoryRow,
+  insertLogEntry,
+  selectBillableIdle,
+  selectBillableParts,
+  selectHistory,
+  selectLinkedElevators,
+} from "../db/records";
+import { addServiceLogEntrySchema, billingInputsSchema, elevatorHistorySchema } from "../schemas";
+import { actingUserId, mapConflicts } from "./common";
+
+/**
+ * The service log, the elevator history read model and the billing inputs
+ * (docs/DATABASE.md section 4). Log entries bill nothing, so they need no
+ * period lock. Files join entries in phase 3 (uploads).
+ */
+const LOG = "servicing.log.write" satisfies PermissionCode;
+const READ = "servicing.read" satisfies PermissionCode;
+
+export async function addServiceLogEntry(
+  db: Db,
+  ctx: ActorContext,
+  input: z.input<typeof addServiceLogEntrySchema>,
+): Promise<{ id: string }> {
+  authorize(ctx, LOG);
+  const data = addServiceLogEntrySchema.parse(input);
+  const by = actingUserId(ctx, LOG);
+  const id = newId();
+  await mapConflicts(() =>
+    db.transaction(async (tx) => {
+      // A linked idle period or part must belong to the same elevator.
+      const linked = await selectLinkedElevators(tx, data.idlePeriodId, data.sparePartChargeId);
+      if (linked.some((elevatorId) => elevatorId !== data.elevatorId)) {
+        throw new Conflict("link_other_elevator");
+      }
+      await insertLogEntry(tx, {
+        id,
+        elevatorId: data.elevatorId,
+        kind: data.kind,
+        occurredAt: new Date(data.occurredAt),
+        body: data.body ?? null,
+        idlePeriodId: data.idlePeriodId ?? null,
+        sparePartChargeId: data.sparePartChargeId ?? null,
+        authorId: by,
+      });
+      await recordAudit(tx, ctx, {
+        action: "servicing.log.add",
+        entityType: "service_log_entry",
+        entityId: id,
+        after: { elevatorId: data.elevatorId, kind: data.kind, occurredAt: data.occurredAt },
+      });
+    }),
+  );
+  return { id };
+}
+
+export type HistoryItem = HistoryRow;
+
+const CURSOR_AT = /^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{6}Z$/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** The cursor keeps `at` exactly as Postgres printed it (microseconds), so no row is skipped. */
+function decodeCursor(cursor: string): { at: string; id: string } {
+  const parts = Buffer.from(cursor, "base64url").toString("utf8").split("|");
+  const [at, id] = parts;
+  if (parts.length !== 2 || !at || !id || !CURSOR_AT.test(at) || !UUID.test(id)) {
+    throw new ValidationFailed([{ path: "cursor", code: "invalid" }]);
+  }
+  return { at, id };
+}
+
+/** One elevator's history, newest first: log entries, idle periods and parts. */
+export async function getElevatorHistory(
+  db: DbExecutor,
+  ctx: ActorContext,
+  input: z.input<typeof elevatorHistorySchema>,
+): Promise<{ items: HistoryItem[]; nextCursor: string | null }> {
+  authorize(ctx, READ);
+  const data = elevatorHistorySchema.parse(input);
+  const after = data.cursor ? decodeCursor(data.cursor) : null;
+  const rows = await selectHistory(db, data.elevatorId, data.limit + 1, after);
+  const items = rows.slice(0, data.limit);
+  const last = items.at(-1);
+  const nextCursor =
+    rows.length > data.limit && last
+      ? Buffer.from(`${last.at}|${last.id}`, "utf8").toString("base64url")
+      : null;
+  return { items, nextCursor };
+}
+
+/**
+ * What billing needs for one month (phase 6): confirmed, fee-affecting idle
+ * periods overlapping it and approved billable parts billed in it, with
+ * their prices, so it needs billing's generate permission. Pass a
+ * transaction for one consistent snapshot of both.
+ */
+export async function getBillingInputs(
+  db: DbExecutor,
+  ctx: ActorContext,
+  input: z.input<typeof billingInputsSchema>,
+) {
+  authorize(ctx, "billing.statement.generate");
+  const data = billingInputsSchema.parse(input);
+  const start = `${data.month}-01`;
+  const next = new Date(`${start}T00:00:00Z`);
+  next.setUTCMonth(next.getUTCMonth() + 1);
+  const end = next.toISOString().slice(0, 10);
+  const idlePeriods = await selectBillableIdle(db, data.elevatorIds, start, end);
+  const parts = await selectBillableParts(db, data.elevatorIds, start, end);
+  return { idlePeriods, parts };
+}

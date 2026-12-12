@@ -1,2 +1,19 @@
-/** The servicing module's public API (docs/ARCHITECTURE.md section 4.2). M1: the QR scan log. */
+/** The servicing module's public API (docs/ARCHITECTURE.md section 4.2). */
 export { recordQrScan } from "./service/scans";
+export {
+  confirmIdlePeriod,
+  endIdlePeriod,
+  recordIdlePeriod,
+  rejectIdlePeriod,
+  replaceIdlePeriod,
+} from "./service/idle";
+export { approveSparePart, recordSparePart, rejectSparePart } from "./service/parts";
+export {
+  addServiceLogEntry,
+  getBillingInputs,
+  getElevatorHistory,
+  type HistoryItem,
+} from "./service/log";
+export type { PeriodLock as ServicingPeriodLock } from "./ports";
+export type { Deps as ServicingDeps } from "./service/common";
+export * from "./schemas";

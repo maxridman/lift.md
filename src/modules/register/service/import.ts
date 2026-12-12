@@ -452,12 +452,17 @@ async function apply(
         let unitId: string;
         if (action.op === "create") {
           unitId = (
-            await attachElevatorToContract(tx, ctx, {
-              contractId: idOf("contracts", v.contractNumber),
-              elevatorId: idOf("elevators", v.elevatorRef),
-              coverageFrom: v.coverageFrom,
-              coverageUntil: v.coverageUntil,
-            })
+            await attachElevatorToContract(
+              tx,
+              ctx,
+              {
+                contractId: idOf("contracts", v.contractNumber),
+                elevatorId: idOf("elevators", v.elevatorRef),
+                coverageFrom: v.coverageFrom,
+                coverageUntil: v.coverageUntil,
+              },
+              deps,
+            )
           ).id;
           id = unitId;
         } else unitId = action.id;
