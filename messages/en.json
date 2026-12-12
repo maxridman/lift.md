@@ -213,7 +213,9 @@
     "until_before_from": "The end is before the start",
     "passwordRules": "At least 8 characters, with a capital letter, a lowercase letter and a digit (Latin only)",
     "vatRate": "Exempt and zero-rated rules have rate 0; other rules need a rate above 0",
-    "quantity": "A positive quantity with up to 3 decimals"
+    "quantity": "A positive quantity with up to 3 decimals",
+    "issueDateBeforeMonth": "The issue date can't be before the month",
+    "issueDateTooLate": "The issue date can be at most 60 days after the month"
   },
   "emails": {
     "signature": "lift.md Operations",
@@ -290,7 +292,8 @@
     "parts": "Parts To Approve",
     "groupBilling": "Billing",
     "billingPeriods": "Billing Months",
-    "vatRules": "VAT Rules"
+    "vatRules": "VAT Rules",
+    "companyDetails": "Company Details"
   },
   "problems": {
     "forbidden": "You don't have permission for this.",
@@ -356,7 +359,10 @@
     "upload_storage_refused": "The file storage refused the upload. Try again",
     "upload_cancelled": "Upload cancelled",
     "file_already_attached": "This file is already attached to another entry",
-    "upload_too_many_pending": "Too many files are still uploading or being checked. Wait for them to finish"
+    "upload_too_many_pending": "Too many files are still uploading or being checked. Wait for them to finish",
+    "period_not_ready": "Servicing still has stops or parts to decide for this month",
+    "company_profile_missing": "Add the company details before approving",
+    "not_draft": "Some statements are no longer drafts. Refresh the page"
   },
   "users": {
     "title": "Users",
@@ -1067,7 +1073,9 @@
       "kpiStatements": "Statements",
       "kpiDrafts": "Drafts",
       "kpiApproved": "Approved",
-      "kpiTotal": "Month total"
+      "kpiTotal": "Month total",
+      "profileMissing": "Add the company details before the first approval: they are printed on every statement.",
+      "profileMissingAction": "Add company details"
     },
     "checklist": {
       "title": "Before approval",
@@ -1134,7 +1142,9 @@
       "updatedAt": "Updated",
       "needsRegeneration": "The inputs changed or could not be computed. Generate the month again.",
       "inputsStale": "The inputs changed after approval. A correction will be needed.",
-      "warningsTitle": "Check before approval"
+      "warningsTitle": "Check before approval",
+      "downloadPdf": "Download PDF",
+      "pdfPending": "PDF is being prepared"
     },
     "vat": {
       "title": "VAT Rules",
@@ -1176,6 +1186,41 @@
       "reduced": "Reduced",
       "standard": "Standard",
       "zero": "Zero Rated"
+    },
+    "approve": {
+      "all": "Approve {count, plural, one {# draft} other {# drafts}}",
+      "one": "Approve",
+      "allTitle": "Approve the drafts of {month}?",
+      "oneTitle": "Approve this statement?",
+      "description": "Ready drafts get numbers and the issue date {date}. Approved statements can't change; a correction becomes a new version. Drafts with changed inputs or blocking warnings are skipped.",
+      "confirm": "Approve",
+      "done": "Statements approved",
+      "refused": "{count, plural, one {# statement was not approved} other {# statements were not approved}}",
+      "refusedHint": "Generate the month again or fix the warnings, then approve them."
+    },
+    "company": {
+      "title": "Company Details",
+      "description": "Printed on statements of works and invoices.",
+      "add": "Add company details",
+      "edit": "Edit company details",
+      "intro": "Statements approved from now on print these details. Approved statements keep the details they were approved with.",
+      "empty": "No company details yet",
+      "emptyHint": "Approval needs them: they are printed on every statement.",
+      "updatedAt": "Last changed",
+      "saved": "Company details saved",
+      "fields": {
+        "legalName": "Legal name",
+        "idno": "IDNO",
+        "vatCode": "VAT code",
+        "officeAddress": "Office address",
+        "legalAddress": "Legal address",
+        "phone": "Phone",
+        "email": "Email",
+        "website": "Website",
+        "iban": "IBAN",
+        "bankName": "Bank",
+        "signerName": "Signs statements (name)"
+      }
     }
   }
 }

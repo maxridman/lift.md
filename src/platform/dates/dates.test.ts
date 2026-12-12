@@ -2,6 +2,8 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import {
+  addDays,
+  lastDayOfMonth,
   endOfDayInChisinau,
   formatDate,
   formatDateTime,
@@ -132,5 +134,21 @@ describe("formatMonth and previousMonth", () => {
   it("steps back across a year", () => {
     expect(previousMonth("2026-01")).toBe("2025-12");
     expect(previousMonth("2026-10")).toBe("2026-09");
+  });
+});
+
+describe("lastDayOfMonth and addDays", () => {
+  it("knows month lengths, leap years included", () => {
+    expect(lastDayOfMonth("2026-11")).toBe("2026-11-30");
+    expect(lastDayOfMonth("2026-12")).toBe("2026-12-31");
+    expect(lastDayOfMonth("2028-02")).toBe("2028-02-29");
+    expect(lastDayOfMonth("2026-02")).toBe("2026-02-28");
+  });
+
+  it("adds days across months and years", () => {
+    expect(addDays("2026-11-30", 15)).toBe("2026-12-15");
+    expect(addDays("2026-12-31", 1)).toBe("2027-01-01");
+    expect(addDays("2026-03-01", -1)).toBe("2026-02-28");
+    expect(addDays("2026-03-29", 0)).toBe("2026-03-29");
   });
 });

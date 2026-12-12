@@ -1,9 +1,11 @@
 import { getStatement } from "@/modules/billing";
 import { StatementScreen } from "@/modules/billing/ui/statement-screen";
+import { can } from "@/platform/actor";
 import { getDb } from "@/platform/db";
 
 import { orNotFound } from "../../../register/_lib";
 import { billingReader, contractLabels } from "../../_lib";
+import { approveStatementsAction } from "../../actions";
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +25,11 @@ export default async function StatementPage({
       clientName={label?.clientName ?? null}
       clientHref={label ? `/register/clients/${label.clientId}` : null}
       contractHref={label ? `/register/contracts/${statement.contractId}` : null}
+      approve={
+        can(actor, "billing.statement.approve") && can(actor, "billing.statement.generate")
+          ? approveStatementsAction
+          : undefined
+      }
     />
   );
 }

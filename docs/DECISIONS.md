@@ -54,6 +54,7 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 | [049](#adr-049) | One e-Factura invoice per client and month over its contracts' statements (`billing.invoice`); M2 plan defaults confirmed | Accepted (Max, 2026-12-12) |
 | [050](#adr-050) | Brand colours v3: Grey & Blue (Lift Blue `#1F4FB8`, steel and concrete greys, industrial-grey dark theme); supersedes ADR-035's colours | Accepted (Max, 2026-12-12) |
 | [051](#adr-051) | Railway hosts the dev/demo environment at `crm.lift.md` (EU West, Amsterdam), demo data only; production hosting still follows the data-residency check | Accepted (Max, 2026-12-12); amends ADR-028 and ADR-033 |
+| [052](#adr-052) | Statement approval, gapless numbering, invoice rebuild and Forma 2 PDFs; company details in the database | Accepted (within the M2 plan, Max 2026-12-12) |
 
 ---
 
@@ -363,6 +364,16 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - **Still portable:** no Railway runtime feature is used in code; the same images run under Compose. Leaving Railway means rebuilding the variables on another host and restoring a `pg_dump`.
 - **Not decided here:** production hosting, the production domain, off-site backups (pgBackRest), uptime monitoring and the SMTP provider; those stay in Phase 5.
 - **Rejected for this step:** waiting for the VPS choice (Max wants to see progress now); deploying the `/ui-preview` build (production images never contain it, ADR-030).
+
+### ADR-052
+**Statement approval, numbering, invoices and Forma 2 PDFs (M2 phase 8, within the M2 plan Max confirmed on 2026-12-12).**
+- **Company details live in the database:** one row `billing.company_profile` (legal name, IDNO, VAT code, addresses, phone, email, website, IBAN, bank, signer) edited at `/billing/settings/company` by users with `billing.vat_rule.write` (the billing settings permission), audited. Not env vars: the accountant changes them without a deploy, and every approved statement copies them into its snapshot so later edits never change issued documents. Approval is refused (`409 company_profile_missing`) until the row exists.
+- **Approval** (`billing.approveStatements`) needs both `billing.statement.approve` and `billing.statement.generate`, because it recomputes each draft before approving it. It runs in one transaction under the exclusive period lock and refuses the whole run with `period_not_ready` while idle periods or part requests of the month are still open, or `period_locked` for a closed month. Each draft is recomputed; it is skipped with a reason, not approved, when its contract is gone, the engine refuses it, its inputs hash changed (`inputs_changed`, the draft is flagged for regeneration), it is flagged, a blocking warning remains (`NO_VAT_RULE`, `ZERO_FEE`), or it does not correct the current live version (`correction_required`). The rest are approved.
+- **Numbers** `SW-YYYY-NNNNN` are gapless per year of the issue date: one `doc_sequence` row is reserved for the whole batch with `INSERT ... ON CONFLICT DO UPDATE ... RETURNING`, whose row lock serializes concurrent approvals; numbers follow contract number order. Issue date defaults to the last day of the month (allowed from the month's first day to 60 days after its end); due date = issue date + the contract's `payment_terms_days`.
+- **Snapshot:** the approved version keeps the engine input plus `document` (locale, supplier, client, contract, elevators) so the PDF and the e-Factura invoice are rebuilt from the version alone.
+- **Invoice per client and month** (ADR-049) is rebuilt as a draft after each approval: an existing draft is cleared and refilled, a live invoice whose statements changed gets a new draft version that supersedes it, an unchanged live invoice is left alone. Zero-net groups are left off.
+- **PDF:** approval emits `billing.statement.approved.v1`; the worker job `billing.statement.render-pdf` renders the Forma 2 act (ro or ru by the client's document language, Cyrillic via Gotenberg's fonts) from the snapshot, stores it in `documents` (owner `billing`, download needs `billing.read`) and sets `pdf_file_id` once. Retries 6 times with backoff; a lost race leaves an unused file that is only logged.
+- **Rejected:** company details in env vars (needs a deploy to change, not snapshotted); a Postgres sequence for numbers (gaps on rollback); rendering the PDF inside the request (external call in a request, ADR-010).
 
 ## Open decisions
 

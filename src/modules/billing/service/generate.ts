@@ -3,7 +3,7 @@ import type { z } from "zod";
 import { recordAudit } from "@/modules/audit";
 import { type BillableContract, getBillableUnits } from "@/modules/register";
 import { getBillingInputs } from "@/modules/servicing";
-import { type ActorContext, authorize } from "@/platform/actor";
+import { type ActorContext, authorize, type PermissionCode } from "@/platform/actor";
 import type { Db, Tx } from "@/platform/db/transaction";
 import { newId } from "@/platform/ids";
 import { logger } from "@/platform/logger";
@@ -82,7 +82,7 @@ function idlePolicyOf(contract: BillableContract): IdlePolicy {
   }
 }
 
-interface Computed {
+export interface Computed {
   contract: BillableContract;
   input: StatementInput;
   result: StatementResult;
@@ -94,7 +94,7 @@ interface Computed {
  * install day (else the first contract covering the elevator), so an
  * elevator moved between contracts is never billed twice for one part.
  */
-async function computeMonth(
+export async function computeMonth(
   tx: Tx,
   ctx: ActorContext,
   month: string,
@@ -220,10 +220,10 @@ function lineValues(versionId: string, c: Computed) {
   }));
 }
 
-function actingUser(ctx: ActorContext): string {
+export function actingUser(ctx: ActorContext, permission: PermissionCode = GENERATE): string {
   if (ctx.kind === "user") return ctx.userId;
   if (ctx.onBehalfOf) return ctx.onBehalfOf;
-  throw new Forbidden(GENERATE);
+  throw new Forbidden(permission);
 }
 
 /**

@@ -2,6 +2,7 @@
 
 import {
   ArrowUpDown,
+  Building,
   Building2,
   CalendarRange,
   FileUp,
@@ -107,6 +108,13 @@ export function AppFrame({
             label: t("vatRules"),
             href: "/billing/settings/vat",
             icon: Percent,
+            permission: "billing.read",
+          },
+          {
+            id: "company",
+            label: t("companyDetails"),
+            href: "/billing/settings/company",
+            icon: Building,
             permission: "billing.read",
           },
         ],

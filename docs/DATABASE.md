@@ -402,6 +402,8 @@ CREATE TABLE billing.billing_period (
 - **Lock order** for every writer: the period advisory key, then `statement` (`FOR NO KEY UPDATE`), version, lines, invoice. Generation and the input refresh take the period key exclusively.
 - Indexes added: `statement_line_building_idx`, partial indexes on `corrects_version_id`, `pdf_file_id`, `invoice.supersedes_id`, `live_version_id`.
 
+**Built in M2 phase 8 (migration `0024`, [ADR-052](DECISIONS.md#adr-052)):** `billing.company_profile` is a single row (`id smallint = 1`): `legal_name`, `idno char(13)` (`^[0-9]{13}$`), `vat_code`, `office_address`, `legal_address`, `phone`, `email`, `website`, `iban`, `bank_name`, `signer_name`, `updated_at`, `updated_by` (FK `identity."user"`); `lift_app` has `SELECT, INSERT, UPDATE`, no `DELETE`. Approval reserves statement numbers in batches from `doc_sequence` (`next_value = next_value + n RETURNING next_value - n`), sets the version `approved` with its snapshot, supersedes the old live version, and sets `statement.number` (once), dates, `live_version_id` and `total_bani`. `pdf_file_id` is set once by the worker (`WHERE pdf_file_id IS NULL`).
+
 ```sql
 
 CREATE TABLE billing.statement (                           -- the receivable: one per contract per month

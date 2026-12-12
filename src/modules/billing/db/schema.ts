@@ -85,6 +85,37 @@ export const billingPeriod = billingSchema.table(
   ],
 );
 
+/**
+ * The supplier's details printed on statements and invoices (one row, M2
+ * phase 8, ADR-052). Kept in the database, not in code or env: the
+ * accountant edits them under billing settings, and approval copies them
+ * into each version's snapshot so a printed document never changes.
+ */
+export const companyProfile = billingSchema.table(
+  "company_profile",
+  {
+    id: smallint().primaryKey().default(1),
+    legalName: text("legal_name").notNull(),
+    idno: char({ length: 13 }).notNull(),
+    vatCode: text("vat_code"),
+    officeAddress: text("office_address").notNull(),
+    legalAddress: text("legal_address").notNull(),
+    phone: text(),
+    email: text(),
+    website: text(),
+    iban: text(),
+    bankName: text("bank_name"),
+    /** Printed under "ANTREPRENOR" on the statement of works. */
+    signerName: text("signer_name").notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedBy: uuid("updated_by").notNull(),
+  },
+  (t) => [
+    check("company_profile_single_ck", sql`${t.id} = 1`),
+    check("company_profile_idno_ck", sql`${t.idno} ~ '^[0-9]{13}$'`),
+  ],
+);
+
 /** Gapless numbering per name and year of the issue date (statements: `SW-YYYY-NNNNN`, ADR-049). */
 export const docSequence = billingSchema.table(
   "doc_sequence",

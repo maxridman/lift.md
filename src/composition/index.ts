@@ -72,4 +72,6 @@ export const periodLock: PeriodLock = { isLockedFrom };
 export const fileAccess: FileAccess = {
   servicing: "servicing.read",
   register: "register.import",
+  // Statement PDFs (M2 phase 8).
+  billing: "billing.read",
 };

@@ -54,7 +54,7 @@ export interface MonthStatementRow {
   live: { id: string; inputsHash: string } | null;
 }
 
-const inList = (ids: readonly string[]) =>
+export const inList = (ids: readonly string[]) =>
   sql.join(
     ids.map((id) => sql`${id}::uuid`),
     sql`, `,
@@ -403,6 +403,7 @@ export async function selectVersions(db: DbExecutor, statementId: string) {
       correctionReason: statementVersion.correctionReason,
       approvedAt: statementVersion.approvedAt,
       updatedAt: statementVersion.updatedAt,
+      pdfFileId: statementVersion.pdfFileId,
       snapshot: statementVersion.snapshot,
     })
     .from(statementVersion)

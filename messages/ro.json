@@ -213,7 +213,9 @@
     "until_before_from": "Sfârșitul este înainte de început",
     "passwordRules": "Cel puțin 8 caractere, cu o literă mare, o literă mică și o cifră (doar latine)",
     "vatRate": "Regulile scutite și cu cota zero au cota 0; celelalte au nevoie de o cotă mai mare de 0",
-    "quantity": "O cantitate pozitivă cu cel mult 3 zecimale"
+    "quantity": "O cantitate pozitivă cu cel mult 3 zecimale",
+    "issueDateBeforeMonth": "Data emiterii nu poate fi înainte de lună",
+    "issueDateTooLate": "Data emiterii poate fi cel mult la 60 de zile după lună"
   },
   "emails": {
     "signature": "lift.md Operations",
@@ -290,7 +292,8 @@
     "parts": "Piese De Aprobat",
     "groupBilling": "Facturare",
     "billingPeriods": "Luni De Facturare",
-    "vatRules": "Reguli TVA"
+    "vatRules": "Reguli TVA",
+    "companyDetails": "Datele Companiei"
   },
   "problems": {
     "forbidden": "Nu aveți drept pentru această acțiune.",
@@ -356,7 +359,10 @@
     "upload_storage_refused": "Stocarea fișierelor a refuzat încărcarea. Încercați din nou",
     "upload_cancelled": "Încărcare anulată",
     "file_already_attached": "Acest fișier este deja atașat altei înregistrări",
-    "upload_too_many_pending": "Prea multe fișiere sunt încă în curs de încărcare sau verificare. Așteptați să se termine"
+    "upload_too_many_pending": "Prea multe fișiere sunt încă în curs de încărcare sau verificare. Așteptați să se termine",
+    "period_not_ready": "Deservirea mai are opriri sau piese de decis pentru această lună",
+    "company_profile_missing": "Adaugă datele companiei înainte de aprobare",
+    "not_draft": "Unele acte nu mai sunt ciorne. Reîncarcă pagina"
   },
   "users": {
     "title": "Utilizatori",
@@ -1067,7 +1073,9 @@
       "kpiStatements": "Acte",
       "kpiDrafts": "Ciorne",
       "kpiApproved": "Aprobate",
-      "kpiTotal": "Totalul lunii"
+      "kpiTotal": "Totalul lunii",
+      "profileMissing": "Adaugă datele companiei înainte de prima aprobare: ele se tipăresc pe fiecare act.",
+      "profileMissingAction": "Adaugă datele companiei"
     },
     "checklist": {
       "title": "Înainte de aprobare",
@@ -1134,7 +1142,9 @@
       "updatedAt": "Actualizat",
       "needsRegeneration": "Datele s-au schimbat sau nu au putut fi calculate. Generează luna din nou.",
       "inputsStale": "Datele s-au schimbat după aprobare. Va fi nevoie de o corecție.",
-      "warningsTitle": "Verifică înainte de aprobare"
+      "warningsTitle": "Verifică înainte de aprobare",
+      "downloadPdf": "Descarcă PDF",
+      "pdfPending": "PDF-ul se pregătește"
     },
     "vat": {
       "title": "Reguli TVA",
@@ -1176,6 +1186,41 @@
       "reduced": "Redusă",
       "standard": "Standard",
       "zero": "Cota Zero"
+    },
+    "approve": {
+      "all": "Aprobă {count, plural, one {# ciornă} few {# ciorne} other {# de ciorne}}",
+      "one": "Aprobă",
+      "allTitle": "Aprobi ciornele din {month}?",
+      "oneTitle": "Aprobi acest act?",
+      "description": "Ciornele gata primesc numere și data emiterii {date}. Actele aprobate nu se mai schimbă; o corecție devine o versiune nouă. Ciornele cu date schimbate sau avertismente care blochează sunt sărite.",
+      "confirm": "Aprobă",
+      "done": "Actele au fost aprobate",
+      "refused": "{count, plural, one {# act nu a fost aprobat} few {# acte nu au fost aprobate} other {# de acte nu au fost aprobate}}",
+      "refusedHint": "Generează luna din nou sau rezolvă avertismentele, apoi aprobă-le."
+    },
+    "company": {
+      "title": "Datele Companiei",
+      "description": "Se tipăresc pe actele de lucrări și pe facturi.",
+      "add": "Adaugă datele companiei",
+      "edit": "Modifică datele companiei",
+      "intro": "Actele aprobate de acum înainte tipăresc aceste date. Actele deja aprobate păstrează datele cu care au fost aprobate.",
+      "empty": "Încă nu există datele companiei",
+      "emptyHint": "Aprobarea are nevoie de ele: se tipăresc pe fiecare act.",
+      "updatedAt": "Modificat ultima dată",
+      "saved": "Datele companiei au fost salvate",
+      "fields": {
+        "legalName": "Denumirea juridică",
+        "idno": "IDNO",
+        "vatCode": "Cod TVA",
+        "officeAddress": "Adresa oficiului",
+        "legalAddress": "Adresa juridică",
+        "phone": "Telefon",
+        "email": "Email",
+        "website": "Site",
+        "iban": "IBAN",
+        "bankName": "Banca",
+        "signerName": "Semnează actele (nume)"
+      }
     }
   }
 }
