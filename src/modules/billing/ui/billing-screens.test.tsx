@@ -318,6 +318,7 @@ const payment = (over: Partial<PaymentView> = {}): PaymentView => ({
   reference: "OP 123",
   voidedAt: null,
   voidReason: null,
+  bankTransactionId: null,
   allocatedBani: 100000n,
   createdAt: new Date("2026-11-20T10:00:00Z"),
   creditBani: 50000n,

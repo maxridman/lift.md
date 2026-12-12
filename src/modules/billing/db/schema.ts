@@ -572,7 +572,7 @@ export const payment = billingSchema.table(
     method: text().notNull(),
     reference: text(),
     source: text().notNull().default("manual"),
-    bankTransactionId: uuid("bank_transaction_id").unique(),
+    bankTransactionId: uuid("bank_transaction_id"),
     recordedBy: uuid("recorded_by").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     voidedAt: timestamp("voided_at", { withTimezone: true }),
@@ -601,6 +601,10 @@ export const payment = billingSchema.table(
     ),
     index("payment_client_idx").on(t.clientId, t.receivedOn.desc()),
     index("payment_received_idx").on(t.receivedOn.desc()),
+    // One live payment per bank line; a voided wrong match frees the line (0032, ADR-057).
+    uniqueIndex("payment_bank_tx_active_uq")
+      .on(t.bankTransactionId)
+      .where(sql`${t.voidedAt} IS NULL`),
     index("payment_unidentified_idx")
       .on(t.receivedOn)
       .where(sql`${t.clientId} IS NULL AND ${t.voidedAt} IS NULL`),

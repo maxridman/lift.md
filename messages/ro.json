@@ -417,7 +417,15 @@
     "received_in_future": "Data primirii nu poate fi în viitor.",
     "line_too_large": "Rândul depășește 10 000 000 lei",
     "bank_account_exists": "Acest cont este deja înregistrat.",
-    "duplicate_file": "Acest fișier a fost deja încărcat."
+    "duplicate_file": "Acest fișier a fost deja încărcat.",
+    "bank_payment": "Această plată provine dintr-o linie bancară: anulați potrivirea bancară.",
+    "already_matched": "Această linie bancară este deja potrivită.",
+    "suggestion_closed": "Această sugestie nu mai este deschisă.",
+    "not_matched": "Această linie bancară nu are o potrivire de anulat.",
+    "not_a_credit": "Doar încasările pot fi potrivite cu un client.",
+    "category_not_applicable": "Această categorie nu se aplică acestui sens al banilor.",
+    "category_archived": "Această categorie este arhivată.",
+    "nothing_to_remember": "Contrapartida nu are IBAN sau IDNO de memorat."
   },
   "users": {
     "title": "Utilizatori",

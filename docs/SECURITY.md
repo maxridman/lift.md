@@ -84,7 +84,7 @@ Permission catalog (MVP, extendable per module):
 | `projects.read` | see the projects area (reserved for M4; navigation uses it from M0) | management, projects |
 | `bank.read` (sensitive) | view own bank accounts, statement imports, bank lines and their matches; debits show salaries and personal accounts (built M3 phase 1, ADR-057) | accounting, management, admin |
 | `bank.import` | upload and commit bank statement files | accounting, admin |
-| `bank.match` | confirm, reject or reverse a client match, match by hand (recording the payment also needs `billing.payment.write`) | accounting |
+| `bank.match` | confirm, reject or reverse a client match, match by hand (recording or voiding the payment also needs `billing.payment.write`; category suggestions also need `bank.expense.assign`). Built M3 phase 6: the `bank.match` job writes suggestions as the worker (`bank.match`, `billing.read`, `register.read`, audited as the worker) and applies rule 1 on the committer's behalf with their current permissions (audited as them); billing refuses to void a bank payment outside `reverseMatch` (`bank_payment`). `register.findClientsByPayer` needs only `register.read` and is called only from bank matching | accounting |
 | `bank.expense.assign` | give a bank line an expense category, or clear it | accounting |
 | `bank.settings.write` | own bank accounts, expense categories and counterparty rules | accounting |
 | later: `projects.*`, `procurement.*`, `sales.*`, `intake.*`, `reports.*`, `payroll.*` | per module | per module |
