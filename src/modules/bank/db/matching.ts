@@ -272,3 +272,30 @@ export async function selectAccountLabel(db: DbExecutor, accountId: string) {
   );
   return res.rows[0];
 }
+
+/** Rules in force with their category, newest first (settings page). */
+export async function selectRuleList(db: DbExecutor) {
+  return db
+    .select({
+      id: expenseRule.id,
+      categoryId: expenseRule.categoryId,
+      counterpartyIban: expenseRule.counterpartyIban,
+      counterpartyIdno: expenseRule.counterpartyIdno,
+      purposeContains: expenseRule.purposeContains,
+      createdAt: expenseRule.createdAt,
+    })
+    .from(expenseRule)
+    .where(isNull(expenseRule.archivedAt))
+    .orderBy(sql`${expenseRule.createdAt} DESC`, asc(expenseRule.id))
+    .limit(1000);
+}
+
+/** Archives a rule in force; false when it was not (any more). */
+export async function archiveRule(tx: Tx, id: string, by: string, at: Date): Promise<boolean> {
+  const rows = await tx
+    .update(expenseRule)
+    .set({ archivedAt: at, archivedBy: by })
+    .where(and(eq(expenseRule.id, id), isNull(expenseRule.archivedAt)))
+    .returning({ id: expenseRule.id });
+  return rows.length === 1;
+}

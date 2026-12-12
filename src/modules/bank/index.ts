@@ -33,6 +33,7 @@ export {
 } from "./service/imports";
 export {
   archiveBankAccountSchema,
+  archiveExpenseRuleSchema,
   assignCategorySchema,
   createBankAccountSchema,
   listTransactionsSchema,
@@ -42,11 +43,13 @@ export {
   suggestionDecisionSchema,
 } from "./schemas";
 export {
+  archiveExpenseRule,
   assignCategory,
   BANK_TRANSACTION_MATCHED,
   confirmSuggestion,
   getBankTransaction,
   listBankTransactions,
+  listExpenseRules,
   matchManually,
   type SuggestionView,
   MATCH_SUBSCRIBER,

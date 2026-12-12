@@ -331,7 +331,8 @@
     "groupBank": "Bancă",
     "bankAccounts": "Conturi Bancare",
     "bankImports": "Extrase",
-    "bankQueue": "De Verificat"
+    "bankQueue": "De Verificat",
+    "bankCategories": "Categorii și Reguli"
   },
   "problems": {
     "forbidden": "Nu aveți drept pentru această acțiune.",
@@ -1024,7 +1025,8 @@
       "bank_match_reject": "Sugestie respinsă",
       "bank_match_categorize": "Categorie atribuită",
       "bank_match_reverse": "Potrivire anulată",
-      "bank_rule_create": "Regulă de categorie adăugată"
+      "bank_rule_create": "Regulă de categorie adăugată",
+      "bank_rule_archive": "Regulă de categorie arhivată"
     }
   },
   "servicing": {
@@ -1693,6 +1695,36 @@
       "reversePayment": "Plata clientului se anulează și actele sale redevin deschise. Linia poate fi potrivită din nou.",
       "reverseCategory": "Categoria se elimină. Linia poate fi decisă din nou.",
       "reversed": "Decizie anulată."
+    },
+    "categories": {
+      "title": "Categorii și Reguli",
+      "description": "Categoriile pentru rândurile bancare și regulile care le sugerează.",
+      "rulesTitle": "Reguli Memorate",
+      "rulesHint": "Create bifând „Sugerează această categorie pentru această contrapartidă data viitoare” pe un rând. O regulă doar sugerează; cineva tot confirmă.",
+      "categoriesTitle": "Categorii",
+      "category": "Categorie",
+      "matcher": "Potrivește",
+      "byIdno": "Cod fiscal {idno}",
+      "byText": "Destinația conține „{text}”",
+      "created": "Adăugată",
+      "actions": "Acțiuni",
+      "archive": "Arhivează",
+      "name": "Denumire",
+      "appliesTo": "Se Aplică la",
+      "applies": {
+        "debit": "Plăți Ieșite",
+        "credit": "Încasări",
+        "both": "Ambele"
+      },
+      "status": "Stare",
+      "active": "Activă",
+      "archived": "Arhivată",
+      "noRules": "Nicio regulă încă",
+      "noRulesHint": "Atribuiți o categorie unui rând cu această opțiune bifată pentru a adăuga una.",
+      "noCategories": "Nicio categorie",
+      "archiveTitle": "Arhivați această regulă?",
+      "archiveDescription": "Nu va mai sugera categoria. Rândurile deja categorisite o păstrează.",
+      "archivedDone": "Regulă arhivată"
     }
   }
 }

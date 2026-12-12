@@ -331,7 +331,8 @@
     "groupBank": "Bank",
     "bankAccounts": "Bank Accounts",
     "bankImports": "Statements",
-    "bankQueue": "Review Queue"
+    "bankQueue": "Review Queue",
+    "bankCategories": "Categories and Rules"
   },
   "problems": {
     "forbidden": "You don't have permission for this.",
@@ -1024,7 +1025,8 @@
       "bank_match_reject": "Suggestion rejected",
       "bank_match_categorize": "Category given",
       "bank_match_reverse": "Match reversed",
-      "bank_rule_create": "Category rule added"
+      "bank_rule_create": "Category rule added",
+      "bank_rule_archive": "Category rule archived"
     }
   },
   "servicing": {
@@ -1693,6 +1695,36 @@
       "reversePayment": "The client's payment is voided and its statements are open again. The line can be matched again.",
       "reverseCategory": "The category is removed. The line can be decided again.",
       "reversed": "Decision reversed."
+    },
+    "categories": {
+      "title": "Categories and Rules",
+      "description": "Categories for bank lines and the rules that suggest them.",
+      "rulesTitle": "Remembered Rules",
+      "rulesHint": "Made with \"Suggest this category for this counterparty next time\" on a line. A rule only suggests; someone still confirms.",
+      "categoriesTitle": "Categories",
+      "category": "Category",
+      "matcher": "Matches",
+      "byIdno": "Fiscal code {idno}",
+      "byText": "Purpose contains \"{text}\"",
+      "created": "Added",
+      "actions": "Actions",
+      "archive": "Archive",
+      "name": "Name",
+      "appliesTo": "Applies To",
+      "applies": {
+        "debit": "Payments Out",
+        "credit": "Payments In",
+        "both": "Both"
+      },
+      "status": "Status",
+      "active": "Active",
+      "archived": "Archived",
+      "noRules": "No rules yet",
+      "noRulesHint": "Give a line a category with that box ticked to add one.",
+      "noCategories": "No categories",
+      "archiveTitle": "Archive this rule?",
+      "archiveDescription": "It stops suggesting its category. Lines already categorized keep it.",
+      "archivedDone": "Rule archived"
     }
   }
 }

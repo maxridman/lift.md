@@ -49,3 +49,5 @@ export const listTransactionsSchema = z.object({
   tab: z.enum(["review", "unmatched", "matched", "debits"]).default("review"),
 });
 export const transactionIdSchema = z.object({ id: z.uuid() });
+
+export const archiveExpenseRuleSchema = z.object({ id: z.uuid() });

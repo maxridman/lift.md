@@ -1,10 +1,12 @@
-import { cleanup, screen } from "@testing-library/react";
+import { cleanup, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ToastProvider } from "@/ui";
 
 import { renderWithIntl } from "../../../../tests/utils/render";
 import { BankAccountsScreen, type BankAccountView, groupIban } from "./accounts-screen";
+import { BankCategoriesScreen, type RuleView } from "./categories-screen";
 import { BankImportDetailScreen, type BankImportDetailView } from "./import-detail-screen";
 import { BankImportsScreen } from "./imports-screen";
 import { BankLineScreen, BankQueueScreen, type LineView } from "./transactions-screen";
@@ -303,5 +305,72 @@ describe("BankLineScreen", () => {
     expect(screen.getByRole("button", { name: "Reverse" })).toBeTruthy();
     expect(screen.getByText("Active")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Confirm" })).toBeNull();
+  });
+});
+
+describe("BankCategoriesScreen", () => {
+  beforeEach(cleanup);
+
+  const rules: RuleView[] = [
+    {
+      id: "r1",
+      category: "Bank Fees",
+      counterpartyIban: "MD24FT000000000000000001",
+      counterpartyIdno: null,
+      purposeContains: null,
+      createdAt: "2026-12-12T09:00:00Z",
+    },
+    {
+      id: "r2",
+      category: "Rent",
+      counterpartyIban: null,
+      counterpartyIdno: "1003600000001",
+      purposeContains: null,
+      createdAt: "2026-12-12T09:00:00Z",
+    },
+  ];
+  const categories = [
+    { id: "c1", name: "Bank Fees", appliesTo: "debit" as const, archived: false },
+    { id: "c2", name: "Other Income", appliesTo: "credit" as const, archived: true },
+  ];
+
+  it("shows rules and categories read-only without the settings right", () => {
+    renderWithIntl(
+      <ToastProvider>
+        <BankCategoriesScreen
+          categories={categories}
+          rules={rules}
+          canWrite={false}
+          archive={vi.fn()}
+        />
+      </ToastProvider>,
+    );
+    expect(screen.getAllByText("MD24 FT00 0000 0000 0000 0001").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Fiscal code 1003600000001").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Payments In").length).toBeGreaterThan(0);
+    expect(screen.queryByRole("button", { name: "Archive" })).toBeNull();
+  });
+
+  it("archives a rule after confirmation", async () => {
+    const archive = vi.fn().mockResolvedValue({ ok: true, data: null });
+    const user = userEvent.setup();
+    renderWithIntl(
+      <ToastProvider>
+        <BankCategoriesScreen categories={categories} rules={rules} canWrite archive={archive} />
+      </ToastProvider>,
+    );
+    await user.click(screen.getAllByRole("button", { name: "Archive" })[0]!);
+    const dialog = await screen.findByRole("dialog", { name: "Archive this rule?" });
+    await user.click(within(dialog).getByRole("button", { name: "Archive" }));
+    expect(archive).toHaveBeenCalledWith({ id: "r1" });
+  });
+
+  it("explains how rules are made when there are none", () => {
+    renderWithIntl(
+      <ToastProvider>
+        <BankCategoriesScreen categories={categories} rules={[]} canWrite archive={vi.fn()} />
+      </ToastProvider>,
+    );
+    expect(screen.getByText("No rules yet")).toBeDefined();
   });
 });

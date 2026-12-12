@@ -3,10 +3,12 @@ import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 
 import {
+  archiveExpenseRule,
   assignCategory,
   confirmSuggestion,
   getBankTransaction,
   listBankTransactions,
+  listExpenseRules,
   matchManually,
   rejectSuggestion,
   reverseMatch,
@@ -438,6 +440,26 @@ describeWithDb("bank matching", () => {
     expect(await lineOf(second.ids[0]!)).toBe("categorized");
     await reverseMatch(db, accountant, { transactionId: second.ids[0]!, reason: "Not a fee" });
     expect(await lineOf(second.ids[0]!)).toBe("unmatched");
+
+    // The settings page lists the rule; archiving it stops the suggestion.
+    const reader = actor(accountant.userId, "accounting", ["bank.read"]);
+    expect((await listExpenseRules(db, reader)).find((r) => r.id === ruleId)).toMatchObject({
+      categoryId: BANK_FEES,
+      counterpartyIban: supplier,
+    });
+    await expect(archiveExpenseRule(db, reader, { id: ruleId! })).rejects.toBeInstanceOf(Forbidden);
+    await archiveExpenseRule(db, accountant, { id: ruleId! });
+    expect(await auditOf(ruleId!)).toContain("bank.rule.archive");
+    expect((await listExpenseRules(db, reader)).some((r) => r.id === ruleId)).toBe(false);
+    await expect(archiveExpenseRule(db, accountant, { id: ruleId! })).rejects.toMatchObject({
+      status: 404,
+    });
+    const third = await importLines([
+      { direction: "debit", amountBani: 1_900, purpose: "Comision ian", iban: supplier },
+    ]);
+    await runMatching(db, worker(), { importId: third.importId });
+    expect(await suggestionsOf(third.ids[0]!)).toEqual([]);
+    expect(await lineOf(third.ids[0]!)).toBe("unmatched");
   });
 
   it("the queue lists lines per tab and one line shows its suggestions and decisions", async () => {
@@ -466,6 +488,7 @@ describeWithDb("bank matching", () => {
       status: 404,
     });
     await expect(listBankTransactions(db, servicing, {})).rejects.toBeInstanceOf(Forbidden);
+    await expect(listExpenseRules(db, servicing)).rejects.toBeInstanceOf(Forbidden);
   });
 
   it("people without bank rights are refused, whatever the input", async () => {
