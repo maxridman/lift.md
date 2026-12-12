@@ -1,11 +1,18 @@
+import { createHash } from "node:crypto";
+
 import { sql } from "drizzle-orm";
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 
 import { createFakeStorage } from "../../src/integrations/s3/fake";
 import { isLockedFrom } from "../../src/modules/billing";
-import { beginUpload } from "../../src/modules/documents";
-import { createBuilding, createClient, createElevator } from "../../src/modules/register";
+import { beginUpload, completeUpload, verifyUpload } from "../../src/modules/documents";
+import {
+  createBuilding,
+  createClient,
+  createElevator,
+  describeElevators,
+} from "../../src/modules/register";
 import {
   addServiceLogEntry,
   approveSparePart,
@@ -13,6 +20,9 @@ import {
   endIdlePeriod,
   getBillingInputs,
   getElevatorHistory,
+  getOpenIdlePeriod,
+  listReportedIdlePeriods,
+  listRequestedParts,
   recordIdlePeriod,
   recordSparePart,
   rejectIdlePeriod,
@@ -421,5 +431,82 @@ describeWithDb("servicing records", () => {
     ).rejects.toMatchObject({ code: "file_already_attached" });
     const after = await db.execute(sql`SELECT count(*)::int AS n FROM servicing.service_log_entry`);
     expect(after.rows).toEqual(before.rows);
+  });
+
+  it("shows a visit's checked files in the history, and the queues and open period", async () => {
+    const id = await elevator();
+    const storage = createFakeStorage();
+    const png = new Uint8Array([
+      0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52, 0, 0, 0,
+      1, 0, 0, 0, 1, 8, 6, 0, 0, 0, 0x1f, 0x15, 0xc4, 0x89,
+    ]);
+    const hash = createHash("sha256").update(png).digest("hex");
+    const start = (name: string) =>
+      beginUpload(
+        db,
+        technician,
+        storage,
+        { originalName: name, sizeBytes: png.byteLength, sha256: hash },
+        SERVICING_MEDIA,
+      );
+    const checked = await start("cabina.png");
+    storage.upload(checked.uploadUrl, png, "image/png");
+    await completeUpload(db, technician, { fileId: checked.fileId }, SERVICING_MEDIA);
+    const { rows } = await db.execute<{ event_id: string }>(sql`
+      SELECT event_id FROM platform.outbox WHERE aggregate_id = ${checked.fileId}`);
+    expect(
+      await verifyUpload(db, storage, { fileId: checked.fileId, eventId: rows[0]!.event_id }),
+    ).toBe("verified");
+    const waiting = await start("usa.png");
+    await addServiceLogEntry(db, technician, {
+      elevatorId: id,
+      kind: "maintenance_visit",
+      occurredAt: "2026-03-01T08:00:00Z",
+      fileIds: [checked.fileId, waiting.fileId],
+    });
+    const history = await getElevatorHistory(db, technician, { elevatorId: id });
+    expect(history.items[0]!.files).toEqual([
+      { id: checked.fileId, name: "cabina.png", mimeType: "image/png", sizeBytes: png.byteLength },
+    ]);
+
+    expect(await getOpenIdlePeriod(db, technician, { elevatorId: id })).toBeNull();
+    const { id: idleId } = await recordIdlePeriod(
+      db,
+      technician,
+      { elevatorId: id, from: "2026-06-10", reason: "breakdown" },
+      deps,
+    );
+    expect(await getOpenIdlePeriod(db, technician, { elevatorId: id })).toMatchObject({
+      id: idleId,
+      from: "2026-06-10",
+      status: "reported",
+    });
+    expect((await listReportedIdlePeriods(db, head)).map((q) => q.id)).toContain(idleId);
+    await confirmIdlePeriod(db, head, { idlePeriodId: idleId }, deps);
+    expect((await listReportedIdlePeriods(db, head)).map((q) => q.id)).not.toContain(idleId);
+
+    const { id: partId } = await recordSparePart(
+      db,
+      head,
+      {
+        elevatorId: id,
+        installedOn: "2026-06-11",
+        partName: "Buton",
+        quantity: "2",
+        unitPriceBani: 15_000n,
+      },
+      deps,
+    );
+    const asHead = (await listRequestedParts(db, head)).find((p) => p.id === partId);
+    expect(asHead).toMatchObject({ quantity: "2", unitPriceBani: 15_000n });
+    const asTech = (await listRequestedParts(db, technician)).find((p) => p.id === partId);
+    expect(asTech?.unitPriceBani).toBeNull();
+
+    const [label] = await describeElevators(
+      db,
+      technician.permissions.has("register.read") ? technician : head,
+      { ids: [id] },
+    );
+    expect(label).toMatchObject({ id, address: expect.stringContaining("str. Ismail 5") });
   });
 });

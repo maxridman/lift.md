@@ -10,6 +10,8 @@ import {
   createElevator,
   rotateQrTag,
 } from "../../../src/modules/register";
+import { isLockedFrom } from "../../../src/modules/billing";
+import { recordIdlePeriod, recordSparePart } from "../../../src/modules/servicing";
 import { PERMISSION_CODES, type UserActor } from "../../../src/platform/actor";
 import { newId } from "../../../src/platform/ids";
 import { testIdno } from "../../factories/register-import";
@@ -105,4 +107,35 @@ export async function scanCount(elevatorId: string): Promise<number> {
   } finally {
     await pool.end();
   }
+}
+
+const deps = { periodLock: { isLockedFrom } };
+
+/** A reported stop and a requested part, as a technician's phone would leave them. */
+export async function seedFieldReports(email: string, elevatorId: string) {
+  return withActor(email, async (db, actor) => {
+    const idle = await recordIdlePeriod(
+      db,
+      actor,
+      {
+        elevatorId,
+        from: new Date().toISOString().slice(0, 10),
+        reason: "breakdown",
+        note: "Ușa nu se închide",
+      },
+      deps,
+    );
+    const part = await recordSparePart(
+      db,
+      actor,
+      {
+        elevatorId,
+        installedOn: new Date().toISOString().slice(0, 10),
+        partName: "Contactor ușă",
+        quantity: "2",
+      },
+      deps,
+    );
+    return { idleId: idle.id, partId: part.id };
+  });
 }

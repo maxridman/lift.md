@@ -3,31 +3,30 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import type { ReactNode } from "react";
-import { type FieldValues, useForm } from "react-hook-form";
+import { type ReactNode, useEffect, useRef } from "react";
+import { type FieldValues, useController, useForm } from "react-hook-form";
 import type { z } from "zod";
 
 import type { ActionResult } from "@/platform/action";
-import {
-  Alert,
-  Checkbox,
-  DateInput,
-  Form,
-  FormDrawer,
-  FormField,
-  Input,
-  MoneyInput,
-  SearchableSelect,
-  Select,
-  Textarea,
-  useIdempotencyKey,
-  useProblem,
-  useToast,
-  zodErrorMap,
-} from "@/ui";
+
+import { FileUploader } from "../files/file-uploader";
+import type { UploadTransport } from "../files/upload-client";
+import { Alert } from "../primitives/alert";
+import { Checkbox } from "../primitives/checkbox";
+import { Input, Textarea } from "../primitives/input";
+import { Select } from "../primitives/select";
+import { useToast } from "../primitives/toast";
+import { DateInput } from "./date-input";
+import { Form, FormField, useFieldError } from "./form";
+import { FormDrawer } from "./form-drawer";
+import { MoneyInput } from "./money-input";
+import { SearchableSelect } from "./searchable-select";
+import { useIdempotencyKey } from "./use-idempotency-key";
+import { useProblem } from "./use-problem";
+import { zodErrorMap } from "./zod-messages";
 
 /**
- * One drawer form for every register mutation: the fields are described as
+ * One drawer form for every module mutation: the fields are described as
  * data, validated with the same Zod schema the service uses, and the server
  * action's problem lands on the fields it names (or in a toast). Hidden
  * values such as ids travel in `defaults`, read once on mount: callers mount
@@ -44,7 +43,9 @@ export type FieldKind =
   | "month"
   | "money"
   | "int"
-  | "checkbox";
+  | "checkbox"
+  /** Direct uploads (FileUploader); the value is the list of file ids. */
+  | "files";
 
 export interface FieldSpec {
   name: string;
@@ -53,13 +54,20 @@ export interface FieldSpec {
   required?: boolean;
   hint?: string;
   options?: readonly { value: string; label: string; hint?: string }[];
+  /** For "files": the upload purpose, picker filter, camera button and cap. */
+  upload?: {
+    purpose: string;
+    accept: string;
+    camera?: boolean;
+    maxFiles?: number;
+    /** Tests only: a fake transport. */
+    transport?: UploadTransport;
+  };
   /** Shown only when this returns true for the current values. */
   when?: (values: FieldValues) => boolean;
 }
 
-export type ActionOutcome<T> = ActionResult<T>;
-
-export interface RegisterFormProps<T> {
+export interface SchemaFormDrawerProps<T> {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   formId: string;
@@ -70,7 +78,7 @@ export interface RegisterFormProps<T> {
   schema: z.ZodType;
   defaults: FieldValues;
   fields: readonly FieldSpec[];
-  action: (values: unknown) => Promise<ActionOutcome<T>>;
+  action: (values: unknown) => Promise<ActionResult<T>>;
   success: string;
   /** After a success, before the page refreshes (warnings, navigation). */
   onDone?: (value: T) => void;
@@ -78,7 +86,7 @@ export interface RegisterFormProps<T> {
   idempotent?: boolean;
 }
 
-export function RegisterForm<T>({
+export function SchemaFormDrawer<T>({
   open,
   onOpenChange,
   formId,
@@ -93,7 +101,7 @@ export function RegisterForm<T>({
   success,
   onDone,
   idempotent = false,
-}: RegisterFormProps<T>) {
+}: SchemaFormDrawerProps<T>) {
   const toast = useToast();
   const submission = useIdempotencyKey();
   const report = useProblem();
@@ -104,6 +112,9 @@ export function RegisterForm<T>({
     defaultValues: defaults,
   });
   const values = form.watch();
+  // Uploads still running: the submit waits for them (their ids aren't final yet).
+  const uploading = useRef(new Set<string>());
+  const tUi = useTranslations("ui");
 
   return (
     <FormDrawer
@@ -121,6 +132,12 @@ export function RegisterForm<T>({
         form={form}
         className="flex flex-col gap-field"
         onSubmit={async (data) => {
+          if (uploading.current.size > 0) {
+            for (const name of uploading.current) {
+              form.setError(name, { message: tUi("files.wait") });
+            }
+            return;
+          }
           const result = await action(idempotent ? submission.withKey(data) : data);
           if (!result.ok) return report(result.problem, form.setError);
           submission.renew();
@@ -133,16 +150,64 @@ export function RegisterForm<T>({
         {intro ? <Alert tone="info">{intro}</Alert> : null}
         {fields
           .filter((f) => !f.when || f.when(values))
-          .map((f) => (
-            <FieldInput key={f.name} spec={f} />
-          ))}
+          .map((f) =>
+            f.kind === "files" ? (
+              <FilesInput
+                key={f.name}
+                spec={f}
+                onBusy={(busy) => {
+                  if (busy) uploading.current.add(f.name);
+                  else uploading.current.delete(f.name);
+                }}
+              />
+            ) : (
+              <FieldInput key={f.name} spec={f} />
+            ),
+          )}
       </Form>
     </FormDrawer>
   );
 }
 
+/** Uploads straight to the storage; the form value is the ids of the files that arrived. */
+function FilesInput({ spec, onBusy }: { spec: FieldSpec; onBusy: (busy: boolean) => void }) {
+  const { field, fieldState } = useController({ name: spec.name });
+  const error = useFieldError(fieldState.error?.message);
+  const upload = spec.upload;
+  if (!upload) throw new Error(`files field "${spec.name}" needs an upload spec`);
+  const onChange = field.onChange;
+  // Unmounted mid-upload (the field hidden by `when`): its uploads are aborted, so not busy.
+  const onBusyRef = useRef(onBusy);
+  useEffect(() => {
+    onBusyRef.current = onBusy;
+  });
+  useEffect(() => () => onBusyRef.current(false), []);
+  return (
+    <div className="flex flex-col gap-1">
+      <FileUploader
+        label={spec.label}
+        hint={spec.hint}
+        purpose={upload.purpose}
+        accept={upload.accept}
+        camera={upload.camera}
+        maxFiles={upload.maxFiles}
+        transport={upload.transport}
+        onChange={({ fileIds, busy }) => {
+          onBusy(busy);
+          onChange(fileIds);
+        }}
+      />
+      {error ? (
+        <p role="alert" className="text-secondary text-danger">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 function FieldInput({ spec }: { spec: FieldSpec }) {
-  const t = useTranslations("register");
+  const t = useTranslations("ui");
   const kind = spec.kind ?? "text";
   return (
     <FormField<FieldValues, string>
@@ -182,7 +247,7 @@ function FieldInput({ spec }: { spec: FieldSpec }) {
                 invalid={invalid}
                 value={(value as string | null) ?? null}
                 onChange={onChange}
-                placeholder={t("form.choose")}
+                placeholder={t("choose")}
                 options={spec.options ?? []}
               />
             );
@@ -270,11 +335,11 @@ function FieldInput({ spec }: { spec: FieldSpec }) {
  * Runs an action from a ConfirmDialog: a toast on success and a page refresh;
  * on failure the problem is shown and the dialog stays open (it throws).
  */
-export function useRegisterAction() {
+export function useActionRunner() {
   const toast = useToast();
   const report = useProblem();
   const router = useRouter();
-  return async function run<T>(call: () => Promise<ActionOutcome<T>>, success: string) {
+  return async function run<T>(call: () => Promise<ActionResult<T>>, success: string) {
     const result = await call();
     if (!result.ok) {
       report(result.problem);

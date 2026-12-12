@@ -16,6 +16,8 @@ export {
   type BegunUpload,
   completeUpload,
   contentDisposition,
+  describeFiles,
+  type FileSummary,
   FILE_UPLOADED,
   type FileAccess,
   fileDownloadUrl,

@@ -1,7 +1,12 @@
 import type { z } from "zod";
 
 import { recordAudit } from "@/modules/audit";
-import { assertAttachable, type UploadPolicy } from "@/modules/documents";
+import {
+  assertAttachable,
+  describeFiles,
+  type FileSummary,
+  type UploadPolicy,
+} from "@/modules/documents";
 import { type ActorContext, authorize, type PermissionCode } from "@/platform/actor";
 import type { Db, DbExecutor } from "@/platform/db/transaction";
 import { newId } from "@/platform/ids";
@@ -15,6 +20,7 @@ import {
   selectBillableParts,
   selectHistory,
   selectLinkedElevators,
+  selectLogFiles,
 } from "../db/records";
 import { addServiceLogEntrySchema, billingInputsSchema, elevatorHistorySchema } from "../schemas";
 import { actingUserId, mapConflicts } from "./common";
@@ -80,7 +86,8 @@ export async function addServiceLogEntry(
   return { id };
 }
 
-export type HistoryItem = HistoryRow;
+/** A history row; a log entry carries its verified files (pending ones show once checked). */
+export type HistoryItem = HistoryRow & { files: FileSummary[] };
 
 const CURSOR_AT = /^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{6}Z$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -105,7 +112,28 @@ export async function getElevatorHistory(
   const data = elevatorHistorySchema.parse(input);
   const after = data.cursor ? decodeCursor(data.cursor) : null;
   const rows = await selectHistory(db, data.elevatorId, data.limit + 1, after);
-  const items = rows.slice(0, data.limit);
+  const page = rows.slice(0, data.limit);
+  const links = await selectLogFiles(
+    db,
+    page.filter((r) => r.kind === "log").map((r) => r.id),
+  );
+  const files = new Map(
+    (
+      await describeFiles(
+        db,
+        ctx,
+        { fileIds: links.map((l) => l.fileId) },
+        { ownerModule: "servicing", permission: READ },
+      )
+    ).map((f) => [f.id, f]),
+  );
+  const items: HistoryItem[] = page.map((row) => ({
+    ...row,
+    files: links.flatMap((l) => {
+      const found = l.entryId === row.id ? files.get(l.fileId) : undefined;
+      return found ? [found] : [];
+    }),
+  }));
   const last = items.at(-1);
   const nextCursor =
     rows.length > data.limit && last

@@ -19,6 +19,7 @@ import {
   selectContract,
   selectContractUnits,
   selectElevator,
+  selectElevatorLabels,
   selectElevatorPage,
   selectFees,
 } from "../db/register";
@@ -248,3 +249,33 @@ export async function getContract(db: Db, ctx: ActorContext, contractId: string)
   };
 }
 export type ContractDetail = Awaited<ReturnType<typeof getContract>>;
+
+export interface ElevatorLabel {
+  id: string;
+  internalCode: string;
+  /** "str. Ismail 5, sc. 2, Chișinău" */
+  address: string;
+  buildingType: "residential" | "commercial";
+  clientName: string;
+}
+
+/**
+ * Code, address and client of the given elevators, for lists another module
+ * owns (the servicing queues). Unknown ids are left out.
+ */
+export async function describeElevators(
+  db: Db,
+  ctx: ActorContext,
+  input: { ids: readonly string[] },
+): Promise<ElevatorLabel[]> {
+  authorize(ctx, READ);
+  const ids = z.array(z.uuid()).max(500).parse(input.ids);
+  const rows = await selectElevatorLabels(db, [...new Set(ids)]);
+  return rows.map((r) => ({
+    id: r.id,
+    internalCode: r.internalCode,
+    address: [r.addressLine, r.entrance, r.locality].filter(Boolean).join(", "),
+    buildingType: r.buildingType as ElevatorLabel["buildingType"],
+    clientName: r.clientName,
+  }));
+}

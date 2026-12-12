@@ -16,6 +16,7 @@ import {
   PermissionGate,
   StatusBadge,
   usePermissions,
+  SchemaFormDrawer,
 } from "@/ui";
 
 import { updateElevatorAction } from "../actions";
@@ -24,7 +25,6 @@ import type { ElevatorQr } from "../service/qr";
 import type { ElevatorDetail } from "../service/queries";
 import { elevatorDefaults, elevatorFields } from "./client-fields";
 import { ElevatorQrCard } from "./elevator-qr-card";
-import { RegisterForm } from "./register-form";
 
 const linkClass = "text-text underline underline-offset-4 hover:text-primary";
 
@@ -145,7 +145,7 @@ export function ElevatorDetailScreen({
         />
       </div>
       {editing ? (
-        <RegisterForm
+        <SchemaFormDrawer
           open
           onOpenChange={setEditing}
           formId="edit-elevator"

@@ -20,6 +20,7 @@ import {
   selectAttachable,
   selectFile,
   selectVerifiedIn,
+  selectVerifiedMany,
 } from "../db/files";
 import type { ObjectStorage } from "../ports";
 import { safeOriginalName } from "./files";
@@ -480,4 +481,37 @@ export async function assertAttachable(
   if (ctx.kind !== "user") throw new Forbidden(policy.permission);
   const found = await selectAttachable(tx, [...new Set(ids)], policy.ownerModule, ctx.userId);
   if (found.length !== new Set(ids).size) throw new NotFound();
+}
+
+export interface FileSummary {
+  id: string;
+  name: string;
+  mimeType: string;
+  sizeBytes: number;
+}
+
+/**
+ * Names, types and sizes of a module's verified files, for its own lists
+ * (a pending or rejected file is left out). The caller passes its module's
+ * read permission.
+ */
+export async function describeFiles(
+  db: DbExecutor,
+  ctx: ActorContext,
+  input: { fileIds: readonly string[] },
+  owner: { ownerModule: string; permission: PermissionCode },
+): Promise<FileSummary[]> {
+  authorize(ctx, owner.permission);
+  const ids = z.array(z.uuid()).max(500).parse(input.fileIds);
+  const rows = await selectVerifiedMany(
+    db,
+    [...new Set(ids)],
+    ownerModuleSchema.parse(owner.ownerModule),
+  );
+  return rows.map((r) => ({
+    id: r.id,
+    name: r.originalName,
+    mimeType: r.mimeType,
+    sizeBytes: r.sizeBytes,
+  }));
 }

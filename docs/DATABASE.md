@@ -271,6 +271,7 @@ CREATE INDEX idle_period_range_idx ON servicing.idle_period USING gist (period)
   WHERE deleted_at IS NULL;
 CREATE INDEX idle_period_elevator_idx ON servicing.idle_period (elevator_id, lower(period) DESC)
   WHERE deleted_at IS NULL;
+CREATE INDEX idle_period_reported_idx ON servicing.idle_period (created_at) WHERE status = 'reported' AND deleted_at IS NULL;  -- 0022: the confirm queue
 CREATE UNIQUE INDEX idle_period_open_idx ON servicing.idle_period (elevator_id)
   WHERE upper(period) IS NULL AND deleted_at IS NULL AND status <> 'rejected';
 
@@ -295,6 +296,7 @@ CREATE TABLE servicing.spare_part_charge (
   created_by uuid NOT NULL,
   deleted_at       timestamptz
 );
+CREATE INDEX spare_part_requested_idx ON servicing.spare_part_charge (created_at) WHERE status = 'requested' AND deleted_at IS NULL;  -- 0022: the approval queue
 CREATE INDEX spare_part_month_idx ON servicing.spare_part_charge (installed_on, elevator_id)
   WHERE deleted_at IS NULL AND status = 'approved' AND billable;
 CREATE INDEX spare_part_elevator_idx ON servicing.spare_part_charge (elevator_id, installed_on DESC)

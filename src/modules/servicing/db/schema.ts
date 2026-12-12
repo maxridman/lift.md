@@ -88,6 +88,10 @@ export const idlePeriod = servicingSchema.table(
       "idle_period_rejected_ck",
       sql`(${t.status} = 'rejected') = (${t.rejectedBy} IS NOT NULL AND ${t.rejectedAt} IS NOT NULL)`,
     ),
+    // The Head of Servicing's queue (M2 phase 4).
+    index("idle_period_reported_idx")
+      .on(t.createdAt)
+      .where(sql`${t.status} = 'reported' AND ${t.deletedAt} IS NULL`),
     index("idle_period_elevator_idx")
       .on(t.elevatorId, sql`lower(${t.period}) DESC`)
       .where(sql`${t.deletedAt} IS NULL`),
@@ -148,6 +152,9 @@ export const sparePartCharge = servicingSchema.table(
     index("spare_part_bill_month_idx")
       .on(t.billInMonth)
       .where(sql`${t.billInMonth} IS NOT NULL AND ${t.deletedAt} IS NULL`),
+    index("spare_part_requested_idx")
+      .on(t.createdAt)
+      .where(sql`${t.status} = 'requested' AND ${t.deletedAt} IS NULL`),
     index("spare_part_elevator_idx")
       .on(t.elevatorId, t.installedOn.desc())
       .where(sql`${t.deletedAt} IS NULL`),

@@ -115,3 +115,10 @@ export {
 // Charts
 export { BarChart, ChartLegend, DonutChart, LineChart, Sparkline } from "./charts/chart";
 export type { ChartDatum, ChartFormat, ChartSeries } from "./charts/types";
+export {
+  SchemaFormDrawer,
+  useActionRunner,
+  type FieldKind,
+  type FieldSpec,
+  type SchemaFormDrawerProps,
+} from "./forms/schema-form-drawer";

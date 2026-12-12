@@ -29,6 +29,8 @@ export {
 } from "./service/contracts";
 export {
   type ClientDetail,
+  describeElevators,
+  type ElevatorLabel,
   type ContractDetail,
   type ElevatorDetail,
   type ElevatorListItem,

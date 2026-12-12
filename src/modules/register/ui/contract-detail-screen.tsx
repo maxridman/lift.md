@@ -17,6 +17,8 @@ import {
   PageHeader,
   StatusBadge,
   usePermissions,
+  SchemaFormDrawer,
+  useActionRunner,
 } from "@/ui";
 
 import { updateContractAction } from "../actions";
@@ -29,7 +31,6 @@ import {
 } from "../schemas";
 import type { ContractDetail } from "../service/queries";
 import { contractFields } from "./client-fields";
-import { RegisterForm, useRegisterAction } from "./register-form";
 
 type Unit = ContractDetail["units"][number];
 type Open =
@@ -79,7 +80,7 @@ export function ContractDetailScreen({
   const t = useTranslations("register");
   const tn = useTranslations("nav");
   const permissions = usePermissions();
-  const run = useRegisterAction();
+  const run = useActionRunner();
   const [open, setOpen] = useState<Open>(null);
   const close = (next: boolean) => (next ? undefined : setOpen(null));
   const live = k.status !== "terminated";
@@ -264,7 +265,7 @@ export function ContractDetailScreen({
       </Card>
 
       {open?.kind === "edit" ? (
-        <RegisterForm
+        <SchemaFormDrawer
           open
           onOpenChange={close}
           formId="edit-contract"
@@ -284,7 +285,7 @@ export function ContractDetailScreen({
         />
       ) : null}
       {open?.kind === "terminate" ? (
-        <RegisterForm
+        <SchemaFormDrawer
           open
           onOpenChange={close}
           formId="terminate-contract"
@@ -302,7 +303,7 @@ export function ContractDetailScreen({
         />
       ) : null}
       {open?.kind === "attach" ? (
-        <RegisterForm
+        <SchemaFormDrawer
           open
           onOpenChange={close}
           formId="attach-elevator"
@@ -341,7 +342,7 @@ export function ContractDetailScreen({
         />
       ) : null}
       {open?.kind === "fee" ? (
-        <RegisterForm
+        <SchemaFormDrawer
           open
           onOpenChange={close}
           formId="set-fee"
@@ -367,7 +368,7 @@ export function ContractDetailScreen({
         />
       ) : null}
       {open?.kind === "end" ? (
-        <RegisterForm
+        <SchemaFormDrawer
           open
           onOpenChange={close}
           formId="end-coverage"

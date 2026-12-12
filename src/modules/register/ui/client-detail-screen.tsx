@@ -19,6 +19,8 @@ import {
   Tabs,
   usePermissions,
   useToast,
+  SchemaFormDrawer,
+  useActionRunner,
 } from "@/ui";
 
 import {
@@ -59,7 +61,6 @@ import {
   elevatorFields,
 } from "./client-fields";
 import type { ElevatorRowView } from "./elevators-screen";
-import { RegisterForm, useRegisterAction } from "./register-form";
 
 type Building = ClientDetail["buildings"][number];
 type Contact = ClientDetail["contacts"][number];
@@ -93,7 +94,7 @@ export function ClientDetailScreen({
   const permissions = usePermissions();
   const toast = useToast();
   const router = useRouter();
-  const run = useRegisterAction();
+  const run = useActionRunner();
   const [open, setOpen] = useState<Open>(null);
   const close = (next: boolean) => (next ? undefined : setOpen(null));
   const canWrite = permissions.has("register.client.write") && !client.archived;
@@ -474,7 +475,7 @@ export function ClientDetailScreen({
       />
 
       {open?.kind === "editClient" ? (
-        <RegisterForm<{ warnings?: string[] }>
+        <SchemaFormDrawer<{ warnings?: string[] }>
           open
           onOpenChange={close}
           formId="edit-client"
@@ -514,7 +515,7 @@ export function ClientDetailScreen({
         }}
       />
       {open?.kind === "addBuilding" ? (
-        <RegisterForm
+        <SchemaFormDrawer
           open
           onOpenChange={close}
           formId="add-building"
@@ -534,7 +535,7 @@ export function ClientDetailScreen({
         />
       ) : null}
       {open?.kind === "editBuilding" ? (
-        <RegisterForm
+        <SchemaFormDrawer
           open
           onOpenChange={close}
           formId="edit-building"
@@ -553,7 +554,7 @@ export function ClientDetailScreen({
         />
       ) : null}
       {open?.kind === "setType" ? (
-        <RegisterForm
+        <SchemaFormDrawer
           open
           onOpenChange={close}
           formId="set-building-type"
@@ -574,7 +575,7 @@ export function ClientDetailScreen({
         />
       ) : null}
       {open?.kind === "addElevator" ? (
-        <RegisterForm
+        <SchemaFormDrawer
           open
           onOpenChange={close}
           formId="add-elevator"
@@ -589,7 +590,7 @@ export function ClientDetailScreen({
         />
       ) : null}
       {open?.kind === "addContract" ? (
-        <RegisterForm<{ id: string }>
+        <SchemaFormDrawer<{ id: string }>
           open
           onOpenChange={close}
           formId="add-contract"
@@ -612,7 +613,7 @@ export function ClientDetailScreen({
         />
       ) : null}
       {open?.kind === "addBank" ? (
-        <RegisterForm
+        <SchemaFormDrawer
           open
           onOpenChange={close}
           formId="add-bank"
@@ -640,7 +641,7 @@ export function ClientDetailScreen({
         }}
       />
       {open?.kind === "addContact" || open?.kind === "editContact" ? (
-        <RegisterForm<unknown>
+        <SchemaFormDrawer<unknown>
           open
           onOpenChange={close}
           formId="contact"

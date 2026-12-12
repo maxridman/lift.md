@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import type { ReactNode } from "react";
 
 import { Link } from "@/i18n/navigation";
 import {
@@ -16,28 +17,37 @@ import {
 import type { ElevatorDetail } from "../service/queries";
 
 /**
- * The phone page a sticker scan opens (docs/ARCHITECTURE.md section 6). M1
- * shows register data only; history, visits and reports join in M2.
+ * The phone page a sticker scan opens (docs/ARCHITECTURE.md section 6): the
+ * register data, with slots the page fills from servicing (M2 phase 4): the
+ * work buttons (`actions`), the open stop (`notice`) and the history
+ * (`children`). The register may not import servicing, so the page composes.
  */
-export function FieldElevatorScreen({ elevator: e }: { elevator: ElevatorDetail }) {
+export function FieldElevatorScreen({
+  elevator: e,
+  actions,
+  notice,
+  children,
+}: {
+  elevator: ElevatorDetail;
+  actions?: ReactNode;
+  notice?: ReactNode;
+  children?: ReactNode;
+}) {
   const t = useTranslations("register");
   const tf = useTranslations("field");
   const address = e.building
     ? `${e.building.addressLine}${e.entrance ? `, ${e.entrance}` : ""}, ${e.building.locality}`
     : undefined;
-  return (
-    <FieldLayout
-      title={e.internalCode}
-      subtitle={address}
-      stickyActions={
-        <Link
-          href={`/register/elevators/${e.id}`}
-          className={buttonVariants({ variant: "secondary", size: "lg" })}
-        >
-          {tf("openInRegister")}
-        </Link>
-      }
+  const registerLink = (
+    <Link
+      href={`/register/elevators/${e.id}`}
+      className={buttonVariants({ variant: actions ? "ghost" : "secondary", size: "lg" })}
     >
+      {tf("openInRegister")}
+    </Link>
+  );
+  return (
+    <FieldLayout title={e.internalCode} subtitle={address} stickyActions={actions ?? registerLink}>
       <div className="flex items-center gap-2">
         <StatusBadge domain="elevator" status={e.status} size="md" />
         {e.building ? (
@@ -46,6 +56,7 @@ export function FieldElevatorScreen({ elevator: e }: { elevator: ElevatorDetail 
           </Badge>
         ) : null}
       </div>
+      {notice}
       <Card title={t("elevator.service")}>
         <DescriptionList
           items={[
@@ -74,6 +85,8 @@ export function FieldElevatorScreen({ elevator: e }: { elevator: ElevatorDetail 
           ]}
         />
       </Card>
+      {children}
+      {actions ? registerLink : null}
     </FieldLayout>
   );
 }

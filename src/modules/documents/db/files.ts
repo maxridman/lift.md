@@ -132,3 +132,28 @@ export async function selectAttachable(
       ),
     );
 }
+
+/** Verified files of one module, by id. */
+export async function selectVerifiedMany(
+  tx: DbExecutor,
+  ids: readonly string[],
+  ownerModule: string,
+) {
+  if (ids.length === 0) return [];
+  return tx
+    .select({
+      id: file.id,
+      originalName: file.originalName,
+      mimeType: file.mimeType,
+      sizeBytes: file.sizeBytes,
+    })
+    .from(file)
+    .where(
+      and(
+        inArray(file.id, [...ids]),
+        eq(file.ownerModule, ownerModule),
+        eq(file.uploadStatus, "verified"),
+        isNull(file.deletedAt),
+      ),
+    );
+}

@@ -12,8 +12,6 @@ import {
   FieldLayout,
   StatusBadge,
   Timeline,
-  ToastProvider,
-  TooltipProvider,
   ShellProvider,
 } from "@/ui";
 import { clients, elevators, idlePeriods, visits } from "../fixtures";
@@ -30,11 +28,7 @@ export function FieldElevatorScreen({ permissions }: { permissions: string[] }) 
       initialPrefs={{ v: 1, sidebarCollapsed: false, density: "comfortable" }}
       permissions={permissions}
     >
-      <TooltipProvider>
-        <ToastProvider>
-          <FieldElevator permissions={permissions} />
-        </ToastProvider>
-      </TooltipProvider>
+      <FieldElevator permissions={permissions} />
     </ShellProvider>
   );
 }

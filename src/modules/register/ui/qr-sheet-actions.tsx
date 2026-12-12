@@ -4,16 +4,15 @@ import { Printer, QrCode } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
-import { Button, buttonVariants, usePermissions, useToast } from "@/ui";
+import { Button, buttonVariants, usePermissions, useToast, useActionRunner } from "@/ui";
 
 import { issueQrTagsAction } from "../actions";
-import { useRegisterAction } from "./register-form";
 
 /** Elevators page: issue missing stickers and print the unprinted ones (register.qr.manage). */
 export function QrSheetActions() {
   const t = useTranslations("register.qr");
   const permissions = usePermissions();
-  const run = useRegisterAction();
+  const run = useActionRunner();
   const toast = useToast();
   const tp = useTranslations("problems");
   const [busy, setBusy] = useState(false);
