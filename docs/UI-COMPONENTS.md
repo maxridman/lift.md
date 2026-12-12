@@ -26,7 +26,7 @@
 | `Card` | TailAdmin | `title`, `actions`, `padding` (`none`, `md`) | Phase 2 | built (M0) |
 | `Badge` | TailAdmin | `tone` (semantic colour; `primary` is solid blue with white text so it never reads as a tinted status), `size` | Phase 2 | built (M0) |
 | `Alert` | TailAdmin | `tone`, `title`, `children`, `action` | Phase 2 | built (M0) |
-| `Toast` (`toast()` helper) | lift.md | `tone`, `title`, `description`, `action`; announced via `aria-live` | Phase 2 | built (M0) |
+| `Toast` (`toast()` helper) | lift.md | `tone`, `title`, `description`, `action`; announced via `aria-live`; the close button is a plain button (Base UI's `Toast.Close` is `aria-hidden` while focusable, an axe failure; fixed M2 phase 10) | Phase 2 | built (M0) |
 | `Skeleton` | lift.md | `shape` (`line`, `block`, `circle`), `rows` | Phase 2 | built (M0) |
 | `Avatar` | TailAdmin | `name`, `src`, `size`; white initials on solid blue | Phase 2 | built (M0) |
 | `Breadcrumbs` | TailAdmin | `items: {label, href}[]` | Phase 2 | built (M0) |

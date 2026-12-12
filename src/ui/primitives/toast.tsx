@@ -41,7 +41,7 @@ export function useToast() {
 }
 
 function ToastList() {
-  const { toasts } = ToastPrimitive.useToastManager();
+  const { toasts, close } = ToastPrimitive.useToastManager();
   const t = useTranslations("ui");
   return toasts.map((toast) => (
     <ToastPrimitive.Root
@@ -59,12 +59,17 @@ function ToastList() {
         <ToastPrimitive.Title className="text-body font-medium text-text" />
         <ToastPrimitive.Description className="text-secondary text-text-muted" />
       </div>
-      <ToastPrimitive.Close
+      {/* A plain button: Base UI's Toast.Close is aria-hidden until the
+          viewport is hovered or focused while staying focusable, which axe
+          reports as aria-hidden-focus. */}
+      <button
+        type="button"
         aria-label={t("close")}
+        onClick={() => close(toast.id)}
         className="rounded-sm p-1 text-text-subtle hover:text-text"
       >
-        <X className="size-4" />
-      </ToastPrimitive.Close>
+        <X className="size-4" aria-hidden />
+      </button>
     </ToastPrimitive.Root>
   ));
 }
