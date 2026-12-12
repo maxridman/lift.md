@@ -83,7 +83,7 @@ export async function deleteUserSessions(db: DbExecutor, userId: string): Promis
 export interface OverrideRow {
   permission: string;
   effect: string;
-  reason: string;
+  reason: string | null;
   expiresAt: Date | null;
   createdAt: Date;
   createdByName: string | null;
@@ -96,7 +96,7 @@ export async function selectOverrideDetails(
   const rows = await db.execute<{
     permission: string;
     effect: string;
-    reason: string;
+    reason: string | null;
     expires_at: Date | null;
     created_at: Date;
     created_by_name: string | null;
@@ -121,7 +121,7 @@ export async function selectOverride(
   db: DbExecutor,
   userId: string,
   permission: string,
-): Promise<{ effect: string; reason: string; expiresAt: Date | null } | undefined> {
+): Promise<{ effect: string; reason: string | null; expiresAt: Date | null } | undefined> {
   const [row] = await db
     .select({
       effect: userPermissionOverride.effect,
@@ -145,7 +145,7 @@ export async function upsertOverride(
     userId: string;
     permission: string;
     effect: "grant" | "revoke";
-    reason: string;
+    reason: string | null;
     expiresAt: Date | null;
     createdBy: string;
     now: Date;

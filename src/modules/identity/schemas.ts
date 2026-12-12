@@ -32,11 +32,19 @@ export const updateUserSchema = z.object({
 
 export const setRoleSchema = z.object({ userId: z.uuid(), role: z.enum(ROLE_CODES) });
 
+/** Grant, revoke and remove take an optional reason (Max 2026-12-12); empty becomes null. */
+const optionalReason = z
+  .string()
+  .trim()
+  .max(500)
+  .nullish()
+  .transform((v) => (v ? v : null));
+
 export const overrideSchema = z.object({
   userId: z.uuid(),
   permission: z.enum(PERMISSION_CODES),
   effect: z.enum(["grant", "revoke"]),
-  reason: z.string().trim().min(5).max(500),
+  reason: optionalReason,
   /** Valid through this Chișinău day (inclusive); null = until removed. */
   expiresOn: z.iso.date().nullable().default(null),
 });
@@ -44,7 +52,7 @@ export const overrideSchema = z.object({
 export const removeOverrideSchema = z.object({
   userId: z.uuid(),
   permission: z.enum(PERMISSION_CODES),
-  reason: z.string().trim().min(5).max(500),
+  reason: optionalReason,
 });
 
 export const userIdSchema = z.object({ userId: z.uuid() });

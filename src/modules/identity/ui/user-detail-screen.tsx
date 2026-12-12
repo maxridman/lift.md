@@ -43,7 +43,7 @@ export interface UserDetailView {
   overrides: {
     permission: PermissionCode;
     effect: "grant" | "revoke";
-    reason: string;
+    reason: string | null;
     lastDay: string | null;
     active: boolean;
     createdByName: string | null;

@@ -26,7 +26,7 @@
 
 Better Auth manages `identity.user`, `session`, `account`, `verification` (its core schema with uuid ids, written as Drizzle in `src/modules/identity/db/schema.ts`, migration `0005`); `two_factor` returns with 2FA ([ADR-036](DECISIONS.md#adr-036)). `user` also has the phone-number plugin's `phone_number text UNIQUE CHECK (~ '^\+[1-9][0-9]{6,14}$')` (E.164) and `phone_number_verified` ([ADR-037](DECISIONS.md#adr-037)), and our own fields: `role_code text NOT NULL REFERENCES identity.role(code)`, `locale text NOT NULL DEFAULT 'ro' CHECK (locale IN ('ro','ru','en'))` ([ADR-026](DECISIONS.md#adr-026)), `is_service_account boolean NOT NULL DEFAULT false`, `deactivated_at timestamptz` (a deactivated user has no actor, even with a live session). `email` is `citext UNIQUE`. `lift_app` may `DELETE` sessions, verifications and overrides (migration `0006`) and the user's own preference rows (migration `0012`; a test checks the full list of tables with DELETE). `identity.rate_limit (id uuid PK, key text UNIQUE, count int, last_request bigint)` is Better Auth's limiter table (migration `0008`); per-account sign-in keys (`acct:` + sha256 of the identifier) share it. Better Auth reads and writes `user` through `authUser` (`identity/db/auth-tables.ts`), a second Drizzle table over the same `identity."user"` with only its own columns, so it never sees `role_code`. Every column of both user tables names itself explicitly: Drizzle caches implicit column names per table name, and two tables called `user` collide.
 
-**Built in M1 phase 3 (differs from the first design):** `role` and `permission` hold no display names or descriptions; those are user-facing strings and come from next-intl (`roles.<code>`, `permissions.<code>`), per CLAUDE.md. `user_permission_override` adds `CHECK (length(trim(reason)) >= 3)`. Cross-schema FKs to `identity."user"` (audit actor and on-behalf-of, outbox actor, idempotency actor, integration credential rotated_by) are in migration `0006`.
+**Built in M1 phase 3 (differs from the first design):** `role` and `permission` hold no display names or descriptions; those are user-facing strings and come from next-intl (`roles.<code>`, `permissions.<code>`), per CLAUDE.md. `user_permission_override.reason` is nullable since migration `0013` (optional reason, ADR-042) with `CHECK (reason IS NULL OR length(trim(reason)) >= 1)`. Cross-schema FKs to `identity."user"` (audit actor and on-behalf-of, outbox actor, idempotency actor, integration credential rotated_by) are in migration `0006`.
 
 ```sql
 CREATE TABLE identity.role (
@@ -37,7 +37,7 @@ CREATE TABLE identity.role (
 CREATE TABLE identity.permission (
   code          text PRIMARY KEY CHECK (code ~ '^[a-z_]+(\.[a-z_]+)+$'),
   module        text NOT NULL,
-  sensitive     boolean NOT NULL DEFAULT false   -- grants require a reason (and 2FA on the granter once 2FA exists)
+  sensitive     boolean NOT NULL DEFAULT false   -- marked in the audit row (and 2FA on the granter once 2FA exists)
 );
 
 CREATE TABLE identity.role_permission (

@@ -23,7 +23,7 @@ export interface PermissionMatrixRow {
     active: boolean;
     /** The last day it applies, "YYYY-MM-DD" or an instant; null = until removed. */
     until: string | null;
-    reason: string;
+    reason: string | null;
     by: string | null;
   } | null;
   effective: boolean;
@@ -163,8 +163,9 @@ export function PermissionMatrix({
                           ) : null}
                         </span>
                         <span className="text-secondary text-text-muted">
-                          {row.override.reason}
-                          {row.override.by ? ` · ${labels.by(row.override.by)}` : ""}
+                          {[row.override.reason, row.override.by ? labels.by(row.override.by) : null]
+                            .filter(Boolean)
+                            .join(" · ")}
                         </span>
                       </span>
                     ) : (

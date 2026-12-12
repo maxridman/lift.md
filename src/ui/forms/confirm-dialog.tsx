@@ -17,6 +17,8 @@ export interface ConfirmDialogProps {
   confirmLabel: ReactNode;
   tone?: "primary" | "danger";
   requireReason?: boolean;
+  /** Shows the reason field as optional (ignored when requireReason is set). */
+  askReason?: boolean;
   /** Resolve to close; reject or throw to keep it open (the caller shows the error). */
   onConfirm: (reason: string | undefined) => Promise<void> | void;
 }
@@ -29,6 +31,7 @@ export function ConfirmDialog({
   confirmLabel,
   tone = "primary",
   requireReason = false,
+  askReason = false,
   onConfirm,
 }: ConfirmDialogProps) {
   const t = useTranslations("ui");
@@ -51,7 +54,7 @@ export function ConfirmDialog({
     if (!reasonOk) return;
     setBusy(true);
     try {
-      await onConfirm(requireReason ? reason.trim() : undefined);
+      await onConfirm(requireReason || askReason ? reason.trim() || undefined : undefined);
       setReason("");
       setTouched(false);
       onOpenChange(false);
@@ -84,11 +87,16 @@ export function ConfirmDialog({
         </>
       }
     >
-      {requireReason ? (
+      {requireReason || askReason ? (
         <Field
           label={t("reason")}
-          required
-          hint={t("reasonHint", { min: MIN_REASON_LENGTH })}
+          required={requireReason}
+          optionalLabel={t("optional")}
+          hint={
+            requireReason
+              ? t("reasonHint", { min: MIN_REASON_LENGTH })
+              : t("reasonOptionalHint")
+          }
           error={touched && !reasonOk ? t("reasonTooShort", { min: MIN_REASON_LENGTH }) : undefined}
         >
           <Textarea rows={3} value={reason} onChange={(e) => setReason(e.target.value)} />

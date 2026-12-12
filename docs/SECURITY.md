@@ -82,7 +82,7 @@ Permission catalog (MVP, extendable per module):
 | later: `bank.*`, `projects.*`, `procurement.*`, `sales.*`, `intake.*`, `reports.*`, `payroll.*` | per module | per module |
 
 User administration rules (M1 phase 6, `identity/service/users.ts`):
-- Every grant or revoke needs a reason (5 to 500 characters, kept on the row and in the audit row, which also marks sensitive permissions). An optional last day is a Chișinău date; it must not be in the past and the override stops at midnight after it.
+- A grant, revoke or removal may carry a reason (optional since 2026-12-12, [ADR-042](DECISIONS.md#adr-042); up to 500 characters, kept on the row and in the audit row, which also marks sensitive permissions). Who changed what and when is always audited. An optional last day is a Chișinău date; it must not be in the past and the override stops at midnight after it.
 - Nobody changes their own role or grants themselves a permission (`self_change`): a second manager does it, and both appear in the audit. Revoking one's own permission and editing one's own name, phone and language are allowed.
 - At least one active user who has set a password must keep `identity.user.manage` for good (from the role or a grant without expiry, and no active revoke). An invited user doesn't count. A role change, revoke, removed grant or deactivation that would leave none is refused with `last_admin`; these changes take one advisory lock, so two at once can't both pass.
 - Deactivation deletes the user's sessions in the same transaction; reactivation does not restore them. A set-password link can be re-sent only while no password is set; it is only queued (outbox), and a link whose user is deactivated meanwhile is refused at use.
@@ -111,7 +111,7 @@ export function authorize(ctx: ActorContext, permission: PermissionCode): void; 
 
 ## 4. Admin UI
 
-`/admin/users`: list, create, deactivate, set role, reset 2FA; per-user permission matrix showing role default, override (grant/revoke), reason and expiry, with the effective result. Sensitive grants require a reason (the 2FA-within-15-minutes step-up returns with 2FA, [ADR-036](DECISIONS.md#adr-036)). Resetting 2FA appears only once 2FA exists. All changes emit `identity.permissions.changed.v1` and audit rows.
+`/admin/users`: list, create, deactivate, set role, reset 2FA; per-user permission matrix showing role default, override (grant/revoke), reason and expiry, with the effective result. Sensitive grants are marked in the audit row (the 2FA-within-15-minutes step-up returns with 2FA, [ADR-036](DECISIONS.md#adr-036)). Resetting 2FA appears only once 2FA exists. All changes emit `identity.permissions.changed.v1` and audit rows.
 
 ## 5. Telegram user linking (M5)
 

@@ -177,6 +177,23 @@ describe("ConfirmDialog", () => {
     expect(dialog).toBeTruthy();
   });
 
+  it("asks for an optional reason and confirms without one", async () => {
+    const onConfirm = vi.fn().mockResolvedValue(undefined);
+    renderWithIntl(
+      <ConfirmDialog
+        open
+        onOpenChange={vi.fn()}
+        title="Remove override"
+        confirmLabel="Remove"
+        askReason
+        onConfirm={onConfirm}
+      />,
+    );
+    expect(await screen.findByRole("textbox", { name: /Reason/ })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Remove" }));
+    await waitFor(() => expect(onConfirm).toHaveBeenCalledWith(undefined));
+  });
+
   it("stays open when onConfirm rejects", async () => {
     const onOpenChange = vi.fn();
     renderWithIntl(

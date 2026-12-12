@@ -157,7 +157,8 @@ export const userPermissionOverride = identitySchema.table(
       .notNull()
       .references(() => permission.code),
     effect: text().notNull(),
-    reason: text().notNull(),
+    /** Optional since 2026-12-12 (Max); null when none was given. */
+    reason: text(),
     expiresAt: timestamp("expires_at", { withTimezone: true }),
     createdBy: uuid("created_by")
       .notNull()
@@ -167,7 +168,7 @@ export const userPermissionOverride = identitySchema.table(
   (t) => [
     primaryKey({ columns: [t.userId, t.permissionCode] }),
     check("override_effect_ck", sql`${t.effect} IN ('grant','revoke')`),
-    check("override_reason_ck", sql`length(trim(${t.reason})) >= 3`),
+    check("override_reason_ck", sql`${t.reason} IS NULL OR length(trim(${t.reason})) >= 1`),
   ],
 );
 

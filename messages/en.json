@@ -68,7 +68,8 @@
       "to": "Until (exclusive)",
       "active": "Active filters",
       "remove": "Remove filter {name}"
-    }
+    },
+    "reasonOptionalHint": "Optional; kept in the audit log."
   },
   "shell": {
     "home": "Home",
@@ -349,7 +350,7 @@
     "removeTitle": "Remove the individual setting for “{permission}”?",
     "removeBody": "The permission then follows the role again.",
     "reason": "Reason",
-    "reasonHint": "Kept in the history. At least 5 characters.",
+    "reasonHint": "Optional; kept in the history.",
     "expiresOn": "Valid through",
     "expiresHint": "Optional: the last day it applies, e.g. holiday cover.",
     "sensitiveNote": "This permission affects money or access. It is marked in the history.",

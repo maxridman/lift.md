@@ -54,7 +54,8 @@ import {
  *   `last_admin`;
  * - nobody changes their own role or grants themselves a permission (a
  *   second manager does it); revoking one's own permission is allowed;
- * - every grant or revoke needs a reason (kept on the row and in the audit);
+ * - a grant or revoke may carry a reason (optional, Max 2026-12-12; kept on
+ *   the row and in the audit);
  *   an expiry must be in the future;
  * - deactivation ends the user's sessions at once.
  */
@@ -76,7 +77,7 @@ export interface UserDetail extends UserListItem {
   overrides: {
     permission: PermissionCode;
     effect: "grant" | "revoke";
-    reason: string;
+    reason: string | null;
     expiresAt: Date | null;
     /** The last Chișinău day it applies ("YYYY-MM-DD"), for display. */
     lastDay: string | null;
@@ -340,7 +341,7 @@ export async function setPermissionOverride(
       action: `identity.permission.${data.effect}`,
       entityType: "user",
       entityId: data.userId,
-      reason: data.reason,
+      reason: data.reason ?? undefined,
       before: before
         ? { effect: before.effect, expiresAt: before.expiresAt?.toISOString() ?? null }
         : null,
@@ -379,7 +380,7 @@ export async function removePermissionOverride(
       action: "identity.permission.remove",
       entityType: "user",
       entityId: data.userId,
-      reason: data.reason,
+      reason: data.reason ?? undefined,
       before: {
         permission: data.permission,
         effect: before.effect,

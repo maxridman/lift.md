@@ -68,7 +68,8 @@
       "to": "Până la (exclusiv)",
       "active": "Filtre active",
       "remove": "Elimină filtrul {name}"
-    }
+    },
+    "reasonOptionalHint": "Opțional; se păstrează în jurnalul de audit."
   },
   "shell": {
     "home": "Pagina principală",
@@ -349,7 +350,7 @@
     "removeTitle": "Eliminați setarea individuală pentru „{permission}”?",
     "removeBody": "Dreptul va urma din nou rolul.",
     "reason": "Motiv",
-    "reasonHint": "Se păstrează în istoric. Cel puțin 5 caractere.",
+    "reasonHint": "Opțional; se păstrează în istoric.",
     "expiresOn": "Valabil până la",
     "expiresHint": "Opțional: ultima zi de valabilitate, de ex. pentru concediu.",
     "sensitiveNote": "Acest drept afectează bani sau acces. Este marcat în istoric.",
