@@ -671,12 +671,15 @@ export interface ConsentManagedBankFeed extends BankFeed {
 
 The Berlin Group adapter calls `POST /v1/consents`, `GET /v1/consents/{id}/status`, `GET /v1/accounts`, `GET /v1/accounts/{id}/balances`, `GET /v1/accounts/{id}/transactions?dateFrom&dateTo&bookingStatus=booked`, sending `X-Request-ID`, `Consent-ID`, `Digest`, `Signature` and `TPP-Signature-Certificate` headers when calling directly, or the aggregator's own auth when going through a licensed aggregator. It respects `frequencyPerDay` (unattended pulls limited to 4/day), honours `429` with `Retry-After` and exponential backoff, maps `CONSENT_EXPIRED`/`CONSENT_INVALID` to a `bank.consent.expiring.v1` notification asking an authorised user to redo SCA, and pages through `_links.next`.
 
-Matching (in `bank`, feed-agnostic, operating only on `bank.bank_transaction` rows):
+Matching (in `bank`, feed-agnostic, operating only on `bank.bank_transaction` rows; pure engine `modules/bank/engine/match.ts`, version `bank-match-1`, built M3 phase 3, ADR-057):
 
-1. Credit with a statement number or e-Factura series/number in `purpose` and amount equal to that statement's outstanding: **auto-match** (creates `billing.payment` + allocation via `billing.recordPayment`).
-2. Counterparty IBAN in `register.client_bank_account` or IDNO in purpose: client identified; if amount equals one open statement or the sum of the oldest open statements, **suggest** allocation; otherwise suggest unallocated payment (client credit).
-3. Debits: suggest `expense_category` by counterparty rules.
-4. Everything else: unmatched queue. Only rule 1 auto-applies; all other matches need a human click. Every decision is audited.
+References come from the purpose (`engine/references.ts`): e-Factura numbers (`EBO478701672`, `Nr.EBO 472403310`, kept as `SERIA:digits`), our statement numbers (`SW-YYYY-NNNNN`), contract numbers and "f/n". The service passes the open statements those references name, and the clients the payer's IBAN (`register.client_bank_account`), IDNO or a quoted contract point at.
+
+1. **R1, automatic:** every quoted invoice or statement belongs to one client, together they owe exactly the amount, and the payer is not a different known client (an unknown payer, such as a building's administrator, is fine). Creates the billing payment and its allocations.
+2. **R2, suggested:** something is quoted but R1 does not hold (another amount, two clients, or a different known payer): per quoted client, its quoted statements first, then its oldest.
+3. **R3, suggested:** the payer is known by IBAN, IDNO or contract: the amount pays one open statement or the oldest ones exactly, otherwise it is suggested as the client's credit. IBAN and IDNO naming different clients give a suggestion for each.
+4. **Debits:** `engine/expense-rules.ts` suggests a category from counterparty rules (IBAN, then IDNO, then a word of the purpose).
+5. **R4:** everything else waits in the unmatched queue. Only R1 applies itself; every decision is audited.
 
 ---
 

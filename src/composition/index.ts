@@ -1,8 +1,10 @@
+import { fincombankXml } from "@/integrations/bankfeed/file/fincombank-xml";
 import { createFakeEFactura } from "@/integrations/efactura/fake";
 import { createSoapEFactura } from "@/integrations/efactura/soap";
 import { createGotenbergRenderer } from "@/integrations/gotenberg/gotenberg";
 import { createS3Storage } from "@/integrations/s3/s3-storage";
 import { createSmtpMailer } from "@/integrations/smtp/smtp-mailer";
+import type { StatementFileParser } from "@/modules/bank";
 import { type EFacturaGatewayFactory, isLockedFrom } from "@/modules/billing";
 import type { FileAccess, ObjectStorage, PdfRenderer } from "@/modules/documents";
 import type { Mailer } from "@/modules/notifications";
@@ -74,6 +76,9 @@ export function appPdfRenderer(): PdfRenderer {
 
 /** Billing's month lock for the register's fee changes (ADR-025): register may not import billing. */
 export const periodLock: PeriodLock = { isLockedFrom };
+
+/** Bank statement formats the import understands, tried in order (ADR-057). */
+export const statementParsers: readonly StatementFileParser[] = [fincombankXml];
 
 /**
  * Which permission reads each module's files (GET /api/v1/files/{id}).
