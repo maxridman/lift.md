@@ -36,9 +36,9 @@ If port 3000 is busy, close the other program using it, or change `"127.0.0.1:30
 
 ## From M1: the real app
 
-Available since M1 phase 6: sign-in, users and permissions. Demo data, a reset command and QR stickers over Wi-Fi come with later phases ([plan](../.claude/plans/m1-access-register-qr.plan.md#local-demo-on-maxs-computer-added-2026-12-11)).
+Available since M1 phase 6: sign-in, users and permissions; since phase 9 the register (clients, buildings, elevators, contracts, fees) and the search box. Demo data, a reset command and QR stickers over Wi-Fi come with later phases ([plan](../.claude/plans/m1-access-register-qr.plan.md#local-demo-on-maxs-computer-added-2026-12-11)).
 
-1. Get the code as above, from the branch named in the latest message (for now **`claude/m1-auth-flows`**).
+1. Get the code as above, from the branch named in the latest message (for now **`claude/m1-register`**).
 2. Start everything (the first build takes 10 to 15 minutes):
 
    ```powershell
@@ -53,6 +53,8 @@ Available since M1 phase 6: sign-in, users and permissions. Demo data, a reset c
 
 4. Open the inbox at <http://localhost:8025>, open the email "Contul dvs. lift.md Operations" and click the link. Choose a password of at least 12 characters.
 5. Sign in at <http://localhost:3000>. Under **Administrare → Utilizatori** you can create users, change roles, grant or revoke single permissions and deactivate users. Each new user's set-password email also appears in the inbox, so you can sign in as them in a private window.
+
+6. To try the register: the admin role edits clients only. Buildings, elevators, contracts and fees belong to accounting and servicing (SECURITY.md section 2). Create a user with the role **Contabilitate** (accounting) and grant them **Editare ascensoare** (edit elevators) on their page. Sign in as them in a private window, then under **Registru → Clienți**: new client, add a building, add an elevator, a new contract, add the elevator to it, and set the monthly fee (for example `1 234,56`). Press `Ctrl K` to search for the client or the elevator code.
 
 Keep the demo on your PC only: it uses a simple database password and the inbox shows every password link. Don't change the `127.0.0.1` port bindings or put it behind a router port forward.
 
