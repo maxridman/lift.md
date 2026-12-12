@@ -35,7 +35,11 @@ import {
   refreshInputsHandler,
   renderPdfHandler,
 } from "./handlers/billing";
-import { commitBankImportHandler, ingestBankFileHandler } from "./handlers/bank";
+import {
+  commitBankImportHandler,
+  ingestBankFileHandler,
+  matchBankLinesHandler,
+} from "./handlers/bank";
 import { verifyUploadHandler } from "./handlers/documents";
 import { alertAdmins, deliverHandler } from "./handlers/notifications";
 import { commitImportHandler, validateImportHandler } from "./handlers/register-import";
@@ -90,6 +94,11 @@ async function main(): Promise<void> {
   await boss.work("bank.commit-import", async ([job]) => {
     if (!job) return;
     log.info({ jobId: job.id, outcome: await commitBankFile(job) }, "bank import commit handled");
+  });
+  const matchBankLines = matchBankLinesHandler(db);
+  await boss.work("bank.match", async ([job]) => {
+    if (!job) return;
+    log.info({ jobId: job.id, outcome: await matchBankLines(job) }, "bank lines matched");
   });
   const verifyLimit = QUEUES.find((q) => q.name === "documents.upload.verify")!.retryLimit;
   const verify = verifyUploadHandler(db, storage, verifyLimit);

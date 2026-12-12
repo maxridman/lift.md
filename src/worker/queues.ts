@@ -48,6 +48,14 @@ export const QUEUES: readonly QueueSpec[] = [
     deadLetter: DEAD_LETTER,
   },
   {
+    // One transaction per line; a rerun skips decided lines and replaces open suggestions.
+    name: "bank.match",
+    retryLimit: 2,
+    retryDelay: 30,
+    expireInSeconds: 600,
+    deadLetter: DEAD_LETTER,
+  },
+  {
     // Reads up to 200 MB from the storage to hash it.
     name: "documents.upload.verify",
     retryLimit: 3,

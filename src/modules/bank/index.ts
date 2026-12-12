@@ -31,7 +31,26 @@ export {
   requestBankImportCommit,
   startBankImport,
 } from "./service/imports";
-export { archiveBankAccountSchema, createBankAccountSchema } from "./schemas";
+export {
+  archiveBankAccountSchema,
+  assignCategorySchema,
+  createBankAccountSchema,
+  matchManuallySchema,
+  reverseMatchSchema,
+  runMatchingSchema,
+  suggestionDecisionSchema,
+} from "./schemas";
+export {
+  assignCategory,
+  BANK_TRANSACTION_MATCHED,
+  confirmSuggestion,
+  matchManually,
+  MATCH_SUBSCRIBER,
+  type MatchOutcome,
+  rejectSuggestion,
+  reverseMatch,
+  runMatching,
+} from "./service/matching";
 export { dedupHash, type StatementSummary, summarizeStatement } from "./engine/dedup";
 export { type ExpenseRuleInput, suggestCategory } from "./engine/expense-rules";
 export {

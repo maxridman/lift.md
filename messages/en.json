@@ -417,7 +417,15 @@
     "received_in_future": "The received date can't be in the future.",
     "line_too_large": "This line comes to more than 10 000 000 lei",
     "bank_account_exists": "This account is already registered.",
-    "duplicate_file": "This file was already uploaded."
+    "duplicate_file": "This file was already uploaded.",
+    "bank_payment": "This payment came from a bank line: reverse the bank match instead.",
+    "already_matched": "This bank line is already matched.",
+    "suggestion_closed": "This suggestion is no longer open.",
+    "not_matched": "This bank line has no match to reverse.",
+    "not_a_credit": "Only incoming money can be matched to a client.",
+    "category_not_applicable": "This category does not apply to this direction of money.",
+    "category_archived": "This category is archived.",
+    "nothing_to_remember": "The counterparty has no IBAN or IDNO to remember."
   },
   "users": {
     "title": "Users",

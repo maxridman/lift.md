@@ -629,3 +629,44 @@ export async function selectDocumentParties(db: DbExecutor, contractIds: readonl
     .where(inArray(contractUnit.contractId, [...contractIds]));
   return { contracts, elevators };
 }
+
+// ---------- payers (bank matching, M3) ----------
+
+/**
+ * Clients a bank line's payer points at: by a bank account's IBAN (archived
+ * accounts too: an old account still identifies its owner), the client's
+ * IDNO, or a contract number (upper case). Each list is matched exactly.
+ */
+export async function selectPayerClients(
+  db: DbExecutor,
+  keys: { ibans: readonly string[]; idnos: readonly string[]; contracts: readonly string[] },
+) {
+  // One after another: `db` may be a transaction (one connection).
+  const byIban =
+    keys.ibans.length === 0
+      ? []
+      : await db
+          .select({ key: clientBankAccount.iban, clientId: clientBankAccount.clientId })
+          .from(clientBankAccount)
+          .where(inArray(clientBankAccount.iban, [...keys.ibans]));
+  const byIdno =
+    keys.idnos.length === 0
+      ? []
+      : await db
+          .select({ key: sql<string>`${client.idno}::text`, clientId: client.id })
+          .from(client)
+          .where(inArray(client.idno, [...keys.idnos]));
+  const byContract =
+    keys.contracts.length === 0
+      ? []
+      : await db
+          .select({ key: sql<string>`upper(${contract.number})`, clientId: contract.clientId })
+          .from(contract)
+          .where(
+            sql`upper(${contract.number}) IN (${sql.join(
+              keys.contracts.map((c) => sql`${c}`),
+              sql`, `,
+            )})`,
+          );
+  return { byIban, byIdno, byContract };
+}

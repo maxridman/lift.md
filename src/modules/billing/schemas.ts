@@ -181,6 +181,27 @@ export const recordPaymentSchema = z.object({
   allocate: allocationRequestSchema.default("oldest"),
 });
 
+/** Bank matching (M3): statements quoted in a payment purpose, and open ones of known payers. */
+export const matchableStatementsSchema = z.object({
+  numbers: z.array(z.string().min(1).max(40)).max(500).default([]),
+  /** e-Factura numbers as `SERIA:digits` (bank `efacturaKey`). */
+  efactura: z
+    .array(z.string().regex(/^[A-Z]{1,20}:\d{1,30}$/))
+    .max(500)
+    .default([]),
+  clientIds: z.array(z.uuid()).max(500).default([]),
+});
+
+/** A payment from a matched bank line (M3, ADR-057): one active payment per line. */
+export const recordBankPaymentSchema = z.object({
+  bankTransactionId: z.uuid(),
+  clientId: z.uuid(),
+  receivedOn: isoDateSchema.refine((d) => d >= "2020-01-01", "errors.receivedTooOld"),
+  amountBani: positiveBani,
+  reference: optionalText(300),
+  allocate: allocationRequestSchema.default("oldest"),
+});
+
 export const allocatePaymentSchema = z.object({
   paymentId: z.uuid(),
   allocate: z.union([z.literal("oldest"), allocationListSchema]),
@@ -192,6 +213,10 @@ export const reverseAllocationSchema = z.object({
 });
 
 export const voidPaymentSchema = z.object({ paymentId: z.uuid(), reason: reasonSchema });
+export const voidBankPaymentSchema = z.object({
+  bankTransactionId: z.uuid(),
+  reason: reasonSchema,
+});
 
 export const listPaymentsSchema = z.object({
   clientId: z.uuid().optional(),

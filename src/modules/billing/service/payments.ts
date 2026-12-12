@@ -14,14 +14,17 @@ import {
   insertPayment,
   lockStatements,
   markPaymentVoided,
+  type MatchableStatement,
   type OpenStatement,
   type PaymentRow,
   type ReceivableRow,
   reverseAllocations,
   selectAllocatedStatementIds,
+  selectActiveBankPayment,
   selectAllocation,
   selectBilledClientIds,
   selectClientStatements,
+  selectMatchableStatements,
   selectOpenStatements,
   selectPaidMismatches,
   selectPayment,
@@ -33,8 +36,11 @@ import {
   allocatePaymentSchema,
   clientAccountSchema,
   listPaymentsSchema,
+  matchableStatementsSchema,
+  recordBankPaymentSchema,
   recordPaymentSchema,
   reverseAllocationSchema,
+  voidBankPaymentSchema,
   voidPaymentSchema,
 } from "../schemas";
 import { actingUser } from "./generate";
@@ -204,6 +210,95 @@ export async function recordPayment(
     });
 }
 
+/**
+ * Records the payment a matched bank line brings (M3, ADR-057): source
+ * `bank_feed`, method bank transfer, applied as asked. Idempotent per line:
+ * while the line's payment is not voided, a repeat returns it unchanged (and
+ * a different client is `already_matched`). Run it inside the bank's
+ * transaction, which holds the bank line's lock (lock order: bank line,
+ * payment, statements).
+ */
+export async function recordBankPayment(
+  db: Db | Tx,
+  ctx: ActorContext,
+  input: z.input<typeof recordBankPaymentSchema>,
+  deps: Deps = {},
+): Promise<{ paymentId: string; allocated: AllocationPlan[]; created: boolean }> {
+  authorize(ctx, WRITE);
+  const data = recordBankPaymentSchema.parse(input);
+  const by = actingUser(ctx, WRITE);
+  const at = clock(deps);
+  return db
+    .transaction(async (tx) => {
+      const existing = await selectActiveBankPayment(tx, data.bankTransactionId);
+      if (existing) {
+        if (existing.clientId !== data.clientId) throw new Conflict("already_matched");
+        return { paymentId: existing.id, allocated: [], created: false };
+      }
+      const paymentId = newId();
+      await insertPayment(tx, {
+        id: paymentId,
+        clientId: data.clientId,
+        receivedOn: data.receivedOn,
+        amountBani: data.amountBani,
+        method: "bank_transfer",
+        reference: data.reference ?? null,
+        source: "bank_feed",
+        bankTransactionId: data.bankTransactionId,
+        recordedBy: by,
+        createdAt: at,
+      });
+      await recordAudit(tx, ctx, {
+        action: "billing.payment.record",
+        entityType: "payment",
+        entityId: paymentId,
+        before: null,
+        after: {
+          clientId: data.clientId,
+          receivedOn: data.receivedOn,
+          amountBani: String(data.amountBani),
+          method: "bank_transfer",
+          source: "bank_feed",
+          bankTransactionId: data.bankTransactionId,
+        },
+      });
+      const allocated =
+        data.allocate === "none"
+          ? []
+          : await applyAllocations(
+              tx,
+              ctx,
+              { id: paymentId, clientId: data.clientId },
+              data.allocate,
+              by,
+              at,
+            );
+      return { paymentId, allocated, created: true };
+    })
+    .catch((error: unknown) => {
+      const pg = postgresError(error);
+      if (pg?.code === "23503" && pg.constraint === "payment_client_fk") throw new NotFound();
+      if (pg?.code === "23505" && pg.constraint === "payment_bank_tx_active_uq") {
+        throw new Conflict("already_matched");
+      }
+      throw error;
+    });
+}
+
+/**
+ * Statements bank matching looks at (M3): quoted by number or e-Factura
+ * number (paid ones included) and the open ones of the listed clients.
+ */
+export async function findStatementsForMatching(
+  db: Db | Tx,
+  ctx: ActorContext,
+  input: z.input<typeof matchableStatementsSchema>,
+): Promise<MatchableStatement[]> {
+  authorize(ctx, READ);
+  const data = matchableStatementsSchema.parse(input);
+  return selectMatchableStatements(db, data);
+}
+
 /** Applies what is left of a payment, oldest first or to the listed statements. */
 export async function allocatePayment(
   db: Db,
@@ -263,9 +358,37 @@ export async function reverseAllocation(
   });
 }
 
-/** Voids a payment recorded by mistake, with a reason; its allocations are reversed. */
+/** Voids a locked payment and reverses its allocations, audited with the reason. */
+async function voidLocked(
+  tx: Tx,
+  ctx: ActorContext,
+  p: { id: string; amountBani: bigint; allocatedBani: bigint },
+  reason: string,
+  by: string,
+  at: Date,
+): Promise<number> {
+  // Read after the payment lock: no allocation can be added to it any more.
+  await lockStatements(tx, await selectAllocatedStatementIds(tx, p.id));
+  const reversed = await reverseAllocations(tx, { paymentId: p.id }, by, at);
+  await markPaymentVoided(tx, p.id, by, at, reason);
+  await recordAudit(tx, ctx, {
+    action: "billing.payment.void",
+    entityType: "payment",
+    entityId: p.id,
+    before: { amountBani: String(p.amountBani), allocatedBani: String(p.allocatedBani) },
+    after: { voided: true, reversedAllocations: reversed },
+    reason,
+  });
+  return reversed;
+}
+
+/**
+ * Voids a payment recorded by mistake, with a reason; its allocations are
+ * reversed. A payment from a bank line is voided only by reversing the bank
+ * match (`bank_payment`), so the line is free to be matched again.
+ */
 export async function voidPayment(
-  db: Db,
+  db: Db | Tx,
   ctx: ActorContext,
   input: z.input<typeof voidPaymentSchema>,
   deps: Deps = {},
@@ -278,19 +401,31 @@ export async function voidPayment(
     const p = await selectPayment(tx, data.paymentId, true);
     if (!p) throw new NotFound();
     if (p.voidedAt) throw new Conflict("payment_voided");
-    // Read after the payment lock: no allocation can be added to it any more.
-    await lockStatements(tx, await selectAllocatedStatementIds(tx, p.id));
-    const reversed = await reverseAllocations(tx, { paymentId: p.id }, by, at);
-    await markPaymentVoided(tx, p.id, by, at, data.reason);
-    await recordAudit(tx, ctx, {
-      action: "billing.payment.void",
-      entityType: "payment",
-      entityId: p.id,
-      before: { amountBani: String(p.amountBani), allocatedBani: String(p.allocatedBani) },
-      after: { voided: true, reversedAllocations: reversed },
-      reason: data.reason,
-    });
-    return { reversed };
+    if (p.bankTransactionId) throw new Conflict("bank_payment");
+    return { reversed: await voidLocked(tx, ctx, p, data.reason, by, at) };
+  });
+}
+
+/**
+ * Voids the live payment a bank line produced (bank `reverseMatch`, inside
+ * its transaction holding the line's lock). None live: `payment_voided`.
+ */
+export async function voidBankPayment(
+  db: Db | Tx,
+  ctx: ActorContext,
+  input: z.input<typeof voidBankPaymentSchema>,
+  deps: Deps = {},
+): Promise<{ paymentId: string; reversed: number }> {
+  authorize(ctx, WRITE);
+  const data = voidBankPaymentSchema.parse(input);
+  const by = actingUser(ctx, WRITE);
+  const at = clock(deps);
+  return db.transaction(async (tx) => {
+    const live = await selectActiveBankPayment(tx, data.bankTransactionId);
+    if (!live) throw new Conflict("payment_voided");
+    const p = await selectPayment(tx, live.id, true);
+    if (!p || p.voidedAt) throw new Conflict("payment_voided");
+    return { paymentId: p.id, reversed: await voidLocked(tx, ctx, p, data.reason, by, at) };
   });
 }
 

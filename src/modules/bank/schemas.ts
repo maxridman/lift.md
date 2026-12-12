@@ -18,3 +18,29 @@ export const createBankAccountSchema = z.object({
 });
 
 export const archiveBankAccountSchema = z.object({ id: z.uuid() });
+
+/** Matching decisions (M3 phase 6). Billing re-checks the allocation list. */
+const reasonSchema = z.string().trim().min(5).max(500);
+const allocateSchema = z.union([
+  z.literal("oldest"),
+  z.literal("none"),
+  z
+    .array(z.object({ statementId: z.uuid(), amountBani: z.bigint().positive() }))
+    .min(1)
+    .max(200),
+]);
+
+export const runMatchingSchema = z.object({ importId: z.uuid() });
+export const suggestionDecisionSchema = z.object({ suggestionId: z.uuid() });
+export const matchManuallySchema = z.object({
+  transactionId: z.uuid(),
+  clientId: z.uuid(),
+  allocate: allocateSchema.default("oldest"),
+});
+export const reverseMatchSchema = z.object({ transactionId: z.uuid(), reason: reasonSchema });
+export const assignCategorySchema = z.object({
+  transactionId: z.uuid(),
+  categoryId: z.uuid(),
+  /** Also suggest this category for the counterparty's later lines (an expense rule). */
+  remember: z.boolean().default(false),
+});

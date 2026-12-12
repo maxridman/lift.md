@@ -28,12 +28,13 @@ export interface PaymentRow {
   reference: string | null;
   voidedAt: Date | null;
   voidReason: string | null;
+  bankTransactionId: string | null;
   allocatedBani: bigint;
   createdAt: Date;
 }
 
 const paymentColumns = sql`p.id, p.client_id, p.received_on::text AS received_on, p.amount_bani::text AS amount_bani,
-  p.method, p.reference, p.voided_at, p.void_reason, p.created_at,
+  p.method, p.reference, p.voided_at, p.void_reason, p.bank_transaction_id, p.created_at,
   (SELECT coalesce(sum(a.amount_bani), 0) FROM billing.payment_allocation a
     WHERE a.payment_id = p.id AND a.reversed_at IS NULL)::text AS allocated_bani`;
 
@@ -46,6 +47,7 @@ type RawPayment = {
   reference: string | null;
   voided_at: Date | string | null;
   void_reason: string | null;
+  bank_transaction_id: string | null;
   created_at: Date | string;
   allocated_bani: string;
 };
@@ -59,6 +61,7 @@ const toPayment = (r: RawPayment): PaymentRow => ({
   reference: r.reference,
   voidedAt: r.voided_at ? new Date(r.voided_at) : null,
   voidReason: r.void_reason,
+  bankTransactionId: r.bank_transaction_id,
   allocatedBani: BigInt(r.allocated_bani),
   createdAt: new Date(r.created_at),
 });
@@ -380,4 +383,85 @@ export async function selectBilledClientIds(db: DbExecutor): Promise<string[]> {
   const res = await db.execute<{ client_id: string }>(sql`
     SELECT DISTINCT client_id FROM billing.statement WHERE live_version_id IS NOT NULL`);
   return res.rows.map((r) => r.client_id);
+}
+
+const MATCHABLE_LIMIT = 5000;
+
+export interface MatchableStatement {
+  id: string;
+  clientId: string;
+  number: string | null;
+  /** e-Factura numbers of invoices covering the live version, as `SERIA:digits`. */
+  efacturaKeys: string[];
+  periodMonth: string;
+  outstandingBani: bigint;
+}
+
+/**
+ * Approved statements for bank matching (M3): those quoted by number or by
+ * an e-Factura number of an invoice covering their live version (paid ones
+ * too: a quoted paid statement stops an automatic match), and the open ones
+ * of the listed clients. Keys are compared as `SERIA:digits`, leading zeros
+ * dropped (bank engine `efacturaKey`).
+ */
+export async function selectMatchableStatements(
+  db: DbExecutor,
+  keys: { numbers: readonly string[]; efactura: readonly string[]; clientIds: readonly string[] },
+): Promise<MatchableStatement[]> {
+  const conds = [];
+  if (keys.numbers.length > 0)
+    conds.push(
+      sql`s.number IN (${sql.join(
+        keys.numbers.map((n) => sql`${n}`),
+        sql`, `,
+      )})`,
+    );
+  if (keys.efactura.length > 0)
+    conds.push(sql`EXISTS (SELECT 1 FROM billing.invoice_statement x
+        JOIN billing.efactura_submission e ON e.invoice_id = x.invoice_id
+       WHERE x.statement_version_id = s.live_version_id AND e.seria IS NOT NULL
+         AND upper(e.seria) || ':' || regexp_replace(e.number, '^0+(?=[0-9])', '')
+             IN (${sql.join(
+               keys.efactura.map((k) => sql`${k}`),
+               sql`, `,
+             )}))`);
+  if (keys.clientIds.length > 0)
+    conds.push(sql`(s.client_id IN (${idList(keys.clientIds)}) AND s.payment_status <> 'paid')`);
+  if (conds.length === 0) return [];
+  const res = await db.execute<{
+    id: string;
+    client_id: string;
+    number: string | null;
+    period_month: string;
+    outstanding_bani: string;
+    efactura_keys: string[] | null;
+  }>(sql`
+    SELECT s.id, s.client_id, s.number, s.period_month::text AS period_month,
+           (s.total_bani - s.paid_bani)::text AS outstanding_bani,
+           (SELECT array_agg(DISTINCT upper(e.seria) || ':' || regexp_replace(e.number, '^0+(?=[0-9])', ''))
+              FROM billing.invoice_statement x
+              JOIN billing.efactura_submission e ON e.invoice_id = x.invoice_id
+             WHERE x.statement_version_id = s.live_version_id AND e.seria IS NOT NULL) AS efactura_keys
+      FROM billing.statement s
+     WHERE s.live_version_id IS NOT NULL AND (${sql.join(conds, sql` OR `)})
+     ORDER BY s.period_month, s.id
+     LIMIT ${MATCHABLE_LIMIT + 1}`);
+  // Never decide on a cut list: far beyond today's volume, so fail loudly.
+  if (res.rows.length > MATCHABLE_LIMIT) throw new Error("too many statements to match against");
+  return res.rows.map((r) => ({
+    id: r.id,
+    clientId: r.client_id,
+    number: r.number,
+    efacturaKeys: r.efactura_keys ?? [],
+    periodMonth: r.period_month,
+    outstandingBani: BigInt(r.outstanding_bani),
+  }));
+}
+
+/** The payment a bank line produced and that is not voided (0032 keeps it to one). */
+export async function selectActiveBankPayment(db: DbExecutor, bankTransactionId: string) {
+  const res = await db.execute<{ id: string; client_id: string | null }>(sql`
+    SELECT id, client_id FROM billing.payment
+     WHERE bank_transaction_id = ${bankTransactionId} AND voided_at IS NULL`);
+  return res.rows[0] ? { id: res.rows[0].id, clientId: res.rows[0].client_id } : undefined;
 }

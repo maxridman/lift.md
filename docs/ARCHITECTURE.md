@@ -267,7 +267,7 @@ All jobs run in the `worker` container using pg-boss 12 with explicitly created 
 | `identity.cleanup` | cron | daily 03:30 (expired sessions, idempotency keys > 48 h) | 1 | 1 |
 | `bank.ingest-file` | user upload | on demand | 0 | 3 |
 | `bank.pull-api` | cron | 4 times a day (Berlin Group `frequencyPerDay` limit) | 429-aware backoff | 3 (optional) |
-| `bank.match` | `bank.transaction.ingested` | on event | 3 | 3 |
+| `bank.match` | `bank.transaction.ingested.v1` (after a commit) | on event; one transaction per undecided line of the import, as the worker with `bank.match`, `billing.read`, `register.read`; rule 1 on the committer's behalf when they hold `bank.match` and `billing.payment.write`, else it stays a suggestion; a rerun keeps unchanged suggestions and never repeats a rejected one; emits `bank.transaction.matched.v1` per decision | 2 | 3 |
 | `bank.consent-expiry` | cron | daily 08:00, alert 14 days before expiry | 1 | 3 |
 | `telegram.process-update` | webhook inbox | on event | 5 | 5 |
 | `telegram.fetch-media` | per media item | on event, concurrency 2 | 5 | 5 |
@@ -682,6 +682,8 @@ References come from the purpose (`engine/references.ts`): e-Factura numbers (`E
 3. **R3, suggested:** the payer is known by IBAN, IDNO or contract: the amount pays one open statement or the oldest ones exactly, otherwise it is suggested as the client's credit. IBAN and IDNO naming different clients give a suggestion for each.
 4. **Debits:** `engine/expense-rules.ts` suggests a category from counterparty rules (IBAN, then IDNO, then a word of the purpose).
 5. **R4:** everything else waits in the unmatched queue. Only R1 applies itself; every decision is audited.
+
+Service (built M3 phase 6, `bank/service/matching.ts`): `runMatching` (the job), `confirmSuggestion`, `rejectSuggestion`, `matchManually`, `assignCategory` (optionally remembering the counterparty as an expense rule), `reverseMatch`. A client decision goes through billing's `recordBankPayment` (source `bank_feed`, idempotent per bank line) inside the bank's transaction; reversing it calls `voidBankPayment`. Billing's own `voidPayment` refuses a bank payment (`bank_payment`), so the bank line and its payment never disagree. Payers come from register `findClientsByPayer` (IBAN, IDNO, contract number); statements from billing `findStatementsForMatching` (quoted by number or by the e-Factura number of an invoice covering the live version, and the open ones of known payers).
 
 ---
 

@@ -5,6 +5,7 @@ import {
   commitBankImport,
   failBankImport,
   ingestBankImport,
+  runMatching,
   type StatementFileParser,
 } from "@/modules/bank";
 import type { ObjectStorage } from "@/modules/documents";
@@ -76,5 +77,29 @@ export function commitBankImportHandler(db: Db, deps: BankJobDeps, retryLimit: n
         await failBankImport(db, importWorker(eventId), payload.importId, "commit_failed");
       throw error;
     }
+  };
+}
+
+const matchSchema = commitSchema;
+
+/**
+ * Matches a committed import's new lines (`bank.match`). Suggestions are
+ * written as the worker (it reads payers and statements only); rule 1 is
+ * applied on the committer's behalf, with their permissions as they are now,
+ * or left as a suggestion when they are gone or may not record payments.
+ */
+export function matchBankLinesHandler(db: Db) {
+  return async (job: JobLike) => {
+    const { eventId, payload } = matchSchema.parse(job.data);
+    const ctx = systemActor("worker:bank.match", ["bank.match", "billing.read", "register.read"], {
+      requestId: eventId,
+    });
+    const auto = await actorOnBehalfOf(db, {
+      userId: payload.userId,
+      job: "bank.match",
+      requestId: eventId,
+      now: new Date(),
+    });
+    return runMatching(db, ctx, { importId: payload.importId }, { auto });
   };
 }

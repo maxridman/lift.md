@@ -83,6 +83,7 @@ export {
   type AllocationPlan,
   checkPaidTotals,
   exportReceivablesXlsx,
+  findStatementsForMatching,
   getClientAccount,
   getPayment,
   listBilledClientIds,
@@ -91,10 +92,13 @@ export {
   type PaymentView,
   planOldestFirst,
   type ReceivableView,
+  recordBankPayment,
   recordPayment,
   reverseAllocation,
+  voidBankPayment,
   voidPayment,
 } from "./service/payments";
+export type { MatchableStatement } from "./db/payments";
 export {
   exportPeriodComparisonXlsx,
   type ReproduceMismatch,
