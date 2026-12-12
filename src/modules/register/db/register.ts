@@ -1,0 +1,437 @@
+import { and, asc, eq, isNull, ne, sql } from "drizzle-orm";
+
+import type { DbExecutor } from "@/platform/db/transaction";
+
+import {
+  building,
+  client,
+  clientBankAccount,
+  clientContact,
+  contract,
+  contractUnit,
+  elevator,
+  feeVersion,
+} from "./schema";
+
+/**
+ * Data access for the register (service/*.ts). Register tables only; no
+ * other module's schema is read here. Rows are archived, never deleted.
+ */
+export type ClientRow = typeof client.$inferSelect;
+export type BuildingRow = typeof building.$inferSelect;
+export type ElevatorRow = typeof elevator.$inferSelect;
+export type ContractRow = typeof contract.$inferSelect;
+export type ContractUnitRow = typeof contractUnit.$inferSelect;
+export type FeeRow = typeof feeVersion.$inferSelect;
+
+// ---------- clients ----------
+
+export async function insertClient(db: DbExecutor, row: typeof client.$inferInsert) {
+  await db.insert(client).values(row);
+}
+
+export async function selectClient(db: DbExecutor, id: string, lock = false) {
+  const query = db.select().from(client).where(eq(client.id, id)).limit(1);
+  const [row] = lock ? await query.for("update") : await query;
+  return row;
+}
+
+export async function updateClientRow(
+  db: DbExecutor,
+  id: string,
+  set: Partial<typeof client.$inferInsert>,
+) {
+  await db.update(client).set(set).where(eq(client.id, id));
+}
+
+export async function countActiveContracts(db: DbExecutor, clientId: string): Promise<number> {
+  const rows = await db
+    .select({ id: contract.id })
+    .from(contract)
+    .where(and(eq(contract.clientId, clientId), ne(contract.status, "terminated")));
+  return rows.length;
+}
+
+/** Escapes LIKE wildcards in user input. */
+function likeEscape(value: string): string {
+  return value.replace(/[\\%_]/g, (c) => `\\${c}`);
+}
+
+export interface ClientListRow {
+  id: string;
+  legalName: string;
+  shortName: string | null;
+  idno: string | null;
+  archived: boolean;
+  buildingCount: number;
+  elevatorCount: number;
+}
+
+export async function selectClientPage(
+  db: DbExecutor,
+  options: {
+    q: string;
+    archived: boolean;
+    after: { name: string; id: string } | null;
+    limit: number;
+  },
+): Promise<ClientListRow[]> {
+  const q = options.q;
+  const search =
+    q === ""
+      ? sql`true`
+      : /^[0-9]{4,13}$/.test(q)
+        ? q.length === 13
+          ? sql`c.idno = ${q}`
+          : sql`c.idno LIKE ${likeEscape(q) + "%"}`
+        : sql`(c.legal_name ILIKE ${"%" + likeEscape(q) + "%"} OR c.short_name ILIKE ${"%" + likeEscape(q) + "%"})`;
+  const after = options.after
+    ? sql`(c.legal_name, c.id) > (${options.after.name}, ${options.after.id})`
+    : sql`true`;
+  const result = await db.execute<{
+    id: string;
+    legal_name: string;
+    short_name: string | null;
+    idno: string | null;
+    archived: boolean;
+    building_count: number;
+    elevator_count: number;
+  }>(sql`
+    SELECT c.id, c.legal_name, c.short_name, c.idno, c.archived_at IS NOT NULL AS archived,
+           (SELECT count(*)::int FROM register.building b WHERE b.client_id = c.id AND b.archived_at IS NULL) AS building_count,
+           (SELECT count(*)::int FROM register.elevator e JOIN register.building b ON b.id = e.building_id
+             WHERE b.client_id = c.id AND e.archived_at IS NULL) AS elevator_count
+      FROM register.client c
+     WHERE (c.archived_at IS NOT NULL) = ${options.archived} AND ${search} AND ${after}
+     ORDER BY c.legal_name, c.id
+     LIMIT ${options.limit}`);
+  return result.rows.map((r) => ({
+    id: r.id,
+    legalName: r.legal_name,
+    shortName: r.short_name,
+    idno: r.idno,
+    archived: r.archived,
+    buildingCount: r.building_count,
+    elevatorCount: r.elevator_count,
+  }));
+}
+
+// ---------- bank accounts and contacts ----------
+
+export async function insertBankAccount(
+  db: DbExecutor,
+  row: typeof clientBankAccount.$inferInsert,
+) {
+  await db.insert(clientBankAccount).values(row);
+}
+
+export async function selectBankAccount(db: DbExecutor, id: string, lock = true) {
+  const query = db.select().from(clientBankAccount).where(eq(clientBankAccount.id, id)).limit(1);
+  const [row] = lock ? await query.for("update") : await query;
+  return row;
+}
+
+export async function selectBankAccounts(db: DbExecutor, clientId: string) {
+  return db
+    .select()
+    .from(clientBankAccount)
+    .where(and(eq(clientBankAccount.clientId, clientId), isNull(clientBankAccount.archivedAt)))
+    .orderBy(asc(clientBankAccount.iban));
+}
+
+export async function clearPrimary(db: DbExecutor, clientId: string) {
+  await db
+    .update(clientBankAccount)
+    .set({ isPrimary: false })
+    .where(and(eq(clientBankAccount.clientId, clientId), eq(clientBankAccount.isPrimary, true)));
+}
+
+export async function updateBankAccountRow(
+  db: DbExecutor,
+  id: string,
+  set: Partial<typeof clientBankAccount.$inferInsert>,
+) {
+  await db.update(clientBankAccount).set(set).where(eq(clientBankAccount.id, id));
+}
+
+export async function insertContact(db: DbExecutor, row: typeof clientContact.$inferInsert) {
+  await db.insert(clientContact).values(row);
+}
+
+export async function selectContact(db: DbExecutor, id: string) {
+  const [row] = await db
+    .select()
+    .from(clientContact)
+    .where(eq(clientContact.id, id))
+    .limit(1)
+    .for("update");
+  return row;
+}
+
+export async function selectContacts(db: DbExecutor, clientId: string) {
+  return db
+    .select()
+    .from(clientContact)
+    .where(and(eq(clientContact.clientId, clientId), isNull(clientContact.archivedAt)))
+    .orderBy(asc(clientContact.fullName), asc(clientContact.id));
+}
+
+export async function updateContactRow(
+  db: DbExecutor,
+  id: string,
+  set: Partial<typeof clientContact.$inferInsert>,
+) {
+  await db.update(clientContact).set(set).where(eq(clientContact.id, id));
+}
+
+// ---------- buildings and elevators ----------
+
+export async function insertBuilding(db: DbExecutor, row: typeof building.$inferInsert) {
+  await db.insert(building).values(row);
+}
+
+export async function selectBuilding(db: DbExecutor, id: string, lock = false) {
+  const query = db.select().from(building).where(eq(building.id, id)).limit(1);
+  const [row] = lock ? await query.for("update") : await query;
+  return row;
+}
+
+export async function updateBuildingRow(
+  db: DbExecutor,
+  id: string,
+  set: Partial<typeof building.$inferInsert>,
+) {
+  await db.update(building).set(set).where(eq(building.id, id));
+}
+
+export async function selectClientBuildings(db: DbExecutor, clientId: string) {
+  const result = await db.execute<{
+    id: string;
+    type: "residential" | "commercial";
+    name: string | null;
+    address_line: string;
+    locality: string;
+    elevator_count: number;
+  }>(sql`
+    SELECT b.id, b.type, b.name, b.address_line, b.locality,
+           (SELECT count(*)::int FROM register.elevator e WHERE e.building_id = b.id AND e.archived_at IS NULL) AS elevator_count
+      FROM register.building b
+     WHERE b.client_id = ${clientId} AND b.archived_at IS NULL
+     ORDER BY b.locality, b.address_line, b.id`);
+  return result.rows.map((r) => ({
+    id: r.id,
+    type: r.type,
+    name: r.name,
+    addressLine: r.address_line,
+    locality: r.locality,
+    elevatorCount: r.elevator_count,
+  }));
+}
+
+export async function nextElevatorCode(db: DbExecutor): Promise<string> {
+  const result = await db.execute<{ code: string }>(
+    sql`SELECT 'L-' || lpad(nextval('register.elevator_code_seq')::text, 6, '0') AS code`,
+  );
+  return result.rows[0]!.code;
+}
+
+export async function insertElevator(db: DbExecutor, row: typeof elevator.$inferInsert) {
+  await db.insert(elevator).values(row);
+}
+
+export async function selectElevator(db: DbExecutor, id: string, lock = false) {
+  const query = db.select().from(elevator).where(eq(elevator.id, id)).limit(1);
+  const [row] = lock ? await query.for("update") : await query;
+  return row;
+}
+
+export async function updateElevatorRow(
+  db: DbExecutor,
+  id: string,
+  set: Partial<typeof elevator.$inferInsert>,
+) {
+  await db.update(elevator).set(set).where(eq(elevator.id, id));
+}
+
+export interface ElevatorListRow {
+  id: string;
+  internalCode: string;
+  kind: string;
+  status: string;
+  entrance: string | null;
+  buildingId: string;
+  addressLine: string;
+  locality: string;
+  buildingType: "residential" | "commercial";
+  clientId: string;
+  clientName: string;
+  contractUnitId: string | null;
+  contractId: string | null;
+  contractNumber: string | null;
+  monthlyFeeBani: bigint | null;
+}
+
+/** Elevators with their building, client and the contract and fee in force on `day`. */
+export async function selectElevatorPage(
+  db: DbExecutor,
+  options: {
+    q: string;
+    clientId?: string;
+    buildingId?: string;
+    status?: "active" | "decommissioned";
+    elevatorId?: string;
+    day: string;
+    after: { code: string; id: string } | null;
+    limit: number;
+  },
+): Promise<ElevatorListRow[]> {
+  const q = likeEscape(options.q);
+  const result = await db.execute<{
+    id: string;
+    internal_code: string;
+    kind: string;
+    status: string;
+    entrance: string | null;
+    building_id: string;
+    address_line: string;
+    locality: string;
+    building_type: "residential" | "commercial";
+    client_id: string;
+    client_name: string;
+    contract_unit_id: string | null;
+    contract_id: string | null;
+    contract_number: string | null;
+    monthly_fee_bani: string | null;
+  }>(sql`
+    SELECT e.id, e.internal_code, e.kind, e.status, e.entrance, b.id AS building_id, b.address_line,
+           b.locality, b.type AS building_type, c.id AS client_id, c.legal_name AS client_name,
+           u.id AS contract_unit_id, k.id AS contract_id, k.number AS contract_number,
+           f.monthly_fee_bani::text AS monthly_fee_bani
+      FROM register.elevator e
+      JOIN register.building b ON b.id = e.building_id
+      JOIN register.client c ON c.id = b.client_id
+      LEFT JOIN register.contract_unit u ON u.elevator_id = e.id AND u.cancelled_at IS NULL
+                                        AND u.coverage @> ${options.day}::date
+      LEFT JOIN register.contract k ON k.id = u.contract_id
+      LEFT JOIN register.fee_version f ON f.contract_unit_id = u.id AND f.effective @> ${options.day}::date
+     WHERE e.archived_at IS NULL
+       AND ${options.clientId ? sql`c.id = ${options.clientId}` : sql`true`}
+       AND ${options.buildingId ? sql`b.id = ${options.buildingId}` : sql`true`}
+       AND ${options.elevatorId ? sql`e.id = ${options.elevatorId}` : sql`true`}
+       AND ${options.status ? sql`e.status = ${options.status}` : sql`true`}
+       AND ${
+         options.q === ""
+           ? sql`true`
+           : sql`(e.internal_code ILIKE ${"%" + q + "%"} OR b.address_line ILIKE ${"%" + q + "%"}
+                  OR c.legal_name ILIKE ${"%" + q + "%"} OR e.serial_no ILIKE ${"%" + q + "%"})`
+       }
+       AND ${options.after ? sql`(e.internal_code, e.id) > (${options.after.code}, ${options.after.id})` : sql`true`}
+     ORDER BY e.internal_code, e.id
+     LIMIT ${options.limit}`);
+  return result.rows.map((r) => ({
+    id: r.id,
+    internalCode: r.internal_code,
+    kind: r.kind,
+    status: r.status,
+    entrance: r.entrance,
+    buildingId: r.building_id,
+    addressLine: r.address_line,
+    locality: r.locality,
+    buildingType: r.building_type,
+    clientId: r.client_id,
+    clientName: r.client_name,
+    contractUnitId: r.contract_unit_id,
+    contractId: r.contract_id,
+    contractNumber: r.contract_number,
+    monthlyFeeBani: r.monthly_fee_bani === null ? null : BigInt(r.monthly_fee_bani),
+  }));
+}
+
+// ---------- contracts, units and fees ----------
+
+export async function insertContract(db: DbExecutor, row: typeof contract.$inferInsert) {
+  await db.insert(contract).values(row);
+}
+
+export async function selectContract(db: DbExecutor, id: string, lock = false) {
+  const query = db.select().from(contract).where(eq(contract.id, id)).limit(1);
+  const [row] = lock ? await query.for("update") : await query;
+  return row;
+}
+
+export async function updateContractRow(
+  db: DbExecutor,
+  id: string,
+  set: Partial<typeof contract.$inferInsert>,
+) {
+  await db.update(contract).set(set).where(eq(contract.id, id));
+}
+
+export async function selectClientContracts(db: DbExecutor, clientId: string) {
+  return db
+    .select()
+    .from(contract)
+    .where(eq(contract.clientId, clientId))
+    .orderBy(asc(contract.signedOn), asc(contract.number));
+}
+
+export async function insertContractUnit(db: DbExecutor, row: typeof contractUnit.$inferInsert) {
+  await db.insert(contractUnit).values(row);
+}
+
+export async function selectContractUnit(db: DbExecutor, id: string, lock = false) {
+  const query = db.select().from(contractUnit).where(eq(contractUnit.id, id)).limit(1);
+  const [row] = lock ? await query.for("update") : await query;
+  return row;
+}
+
+export async function selectContractUnits(db: DbExecutor, contractId: string) {
+  const result = await db.execute<{
+    id: string;
+    elevator_id: string;
+    internal_code: string;
+    coverage: string;
+  }>(sql`
+    SELECT u.id, u.elevator_id, e.internal_code, u.coverage::text AS coverage
+      FROM register.contract_unit u JOIN register.elevator e ON e.id = u.elevator_id
+     WHERE u.contract_id = ${contractId} AND u.cancelled_at IS NULL
+     ORDER BY e.internal_code, lower(u.coverage), u.id`);
+  return result.rows.map((r) => ({
+    id: r.id,
+    elevatorId: r.elevator_id,
+    internalCode: r.internal_code,
+    coverage: r.coverage,
+  }));
+}
+
+export async function cancelContractUnit(db: DbExecutor, unitId: string, at: Date) {
+  await db.update(contractUnit).set({ cancelledAt: at }).where(eq(contractUnit.id, unitId));
+}
+
+export async function setCoverage(db: DbExecutor, unitId: string, coverage: string) {
+  await db.update(contractUnit).set({ coverage }).where(eq(contractUnit.id, unitId));
+}
+
+export async function selectFees(db: DbExecutor, unitId: string) {
+  const result = await db.execute<{ id: string; effective: string; monthly_fee_bani: string }>(sql`
+    SELECT id, effective::text AS effective, monthly_fee_bani::text AS monthly_fee_bani
+      FROM register.fee_version WHERE contract_unit_id = ${unitId}
+     ORDER BY lower(effective)`);
+  return result.rows.map((r) => ({
+    id: r.id,
+    effective: r.effective,
+    monthlyFeeBani: BigInt(r.monthly_fee_bani),
+  }));
+}
+
+export async function insertFee(db: DbExecutor, row: typeof feeVersion.$inferInsert) {
+  await db.insert(feeVersion).values(row);
+}
+
+export async function updateFeeRow(
+  db: DbExecutor,
+  id: string,
+  set: Partial<typeof feeVersion.$inferInsert>,
+) {
+  await db.update(feeVersion).set(set).where(eq(feeVersion.id, id));
+}

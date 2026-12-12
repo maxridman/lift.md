@@ -44,7 +44,7 @@
 
 Coverage is a floor, not the goal: every bug fix starts with a failing regression test.
 
-Code that only Postgres-backed tests reach (`src/platform/outbox`, `src/platform/idempotency`, `src/modules/audit`, `src/modules/notifications`, 90% lines) is gated in the integration job, which runs with `COVERAGE_SCOPE=integration`; the unit job gates everything else. Both floors live in `vitest.config.ts`.
+Code that only Postgres-backed tests reach (`src/platform/outbox`, `src/platform/idempotency`, `src/modules/audit`, `src/modules/notifications` and `identity/service/preferences.ts` at 90% lines; `src/modules/register/service` at 85%) is gated in the integration job, which runs with `COVERAGE_SCOPE=integration`; the unit job gates everything else. Both floors live in `vitest.config.ts`.
 
 ## 5. Critical E2E journeys
 

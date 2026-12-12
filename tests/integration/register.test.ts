@@ -1,0 +1,738 @@
+import { sql } from "drizzle-orm";
+import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
+import { Pool } from "pg";
+
+import {
+  addBankAccount,
+  addContact,
+  archiveBankAccount,
+  archiveClient,
+  archiveContact,
+  attachElevatorToContract,
+  cancelContractUnitEntry,
+  createBuilding,
+  createClient,
+  createContract,
+  createElevator,
+  endCoverage,
+  getClient,
+  getContract,
+  getElevator,
+  listClients,
+  listElevators,
+  setBuildingType,
+  setMonthlyFee,
+  setPrimaryBankAccount,
+  terminateContract,
+  updateBuilding,
+  updateClient,
+  updateContact,
+  updateContract,
+  updateElevator,
+} from "../../src/modules/register";
+import { ibanCheckDigits } from "../../src/modules/register/engine/identifiers";
+import {
+  type ActorContext,
+  PERMISSION_CODES,
+  type PermissionCode,
+  type UserActor,
+} from "../../src/platform/actor";
+import { newId } from "../../src/platform/ids";
+import { createUser } from "../factories/identity";
+import { createMigratedDatabase, describeWithDb, type TempDatabase } from "./db";
+
+/**
+ * M1 phase 8 (plan row 8): the register domain. IBAN and IDNO checks, no
+ * overlapping coverage or fee periods (adjacent and open-ended allowed), fees
+ * start on the 1st, one primary IBAN per client, changing a building's type
+ * needs its own permission, every change is audited.
+ */
+const iban = (account: string) => `MD${ibanCheckDigits("MD", account)}${account}`;
+let counter = 0;
+const uniqueIdno = () => {
+  counter += 1;
+  const base = String(100_000_000_000 + counter).slice(-12);
+  const weights = [7, 3, 1];
+  let sum = 0;
+  for (let i = 0; i < 12; i += 1) sum += Number(base[i]) * weights[i % 3]!;
+  return base + String(sum % 10);
+};
+
+describeWithDb("register", () => {
+  let database: TempDatabase;
+  let pool: Pool;
+  let db: NodePgDatabase;
+  let admin: UserActor;
+  let reader: UserActor;
+
+  function actor(userId: string, permissions: readonly PermissionCode[]): UserActor {
+    return {
+      kind: "user",
+      userId,
+      role: "admin",
+      permissions: new Set(permissions),
+      requestId: newId(),
+    };
+  }
+
+  beforeAll(async () => {
+    database = await createMigratedDatabase();
+    pool = new Pool({ connectionString: database.url, max: 6 });
+    db = drizzle(pool);
+    admin = actor(await createUser(db, { role: "admin" }), PERMISSION_CODES);
+    reader = actor(await createUser(db, { role: "technician" }), ["register.read"]);
+  });
+
+  afterAll(async () => {
+    await pool?.end();
+    await database?.drop();
+  });
+
+  async function audits(action: string, entityId: string) {
+    const { rows } = await db.execute<{ before: unknown; after: unknown }>(sql`
+      SELECT before, after FROM audit.audit_log WHERE action = ${action} AND entity_id = ${entityId}
+      ORDER BY occurred_at, id`);
+    return rows;
+  }
+  async function events(type: string, aggregateId: string) {
+    const { rows } = await db.execute<{ payload: Record<string, unknown> }>(sql`
+      SELECT payload FROM platform.outbox WHERE event_type = ${type} AND aggregate_id = ${aggregateId}`);
+    return rows;
+  }
+  async function sqlState(query: ReturnType<typeof sql>): Promise<string | undefined> {
+    try {
+      await db.execute(query);
+      return undefined;
+    } catch (error) {
+      return (
+        (error as { cause?: { code?: string }; code?: string }).cause?.code ??
+        (error as { code?: string }).code
+      );
+    }
+  }
+  async function newClient(name = "Asociația Dacia 23") {
+    return (
+      await createClient(db, admin, {
+        legalName: name,
+        legalAddress: "str. Dacia 23, Chișinău",
+        idno: uniqueIdno(),
+      })
+    ).id;
+  }
+  async function chain(validUntil: string | null = null) {
+    const clientId = await newClient();
+    const { id: buildingId } = await createBuilding(db, admin, {
+      clientId,
+      type: "residential",
+      addressLine: "str. Dacia 23",
+    });
+    const { id: elevatorId } = await createElevator(db, admin, { buildingId, entrance: "scara 1" });
+    const { id: contractId } = await createContract(db, admin, {
+      clientId,
+      number: `SRV-${newId().slice(-8)}`,
+      signedOn: "2026-01-10",
+      validFrom: "2026-01-01",
+      validUntil,
+      idleFeePolicy: "pro_rata_calendar_days",
+    });
+    return { clientId, buildingId, elevatorId, contractId };
+  }
+
+  describe("clients", () => {
+    it("creates a client with an audit row and an event, and warns on an IDNO check digit", async () => {
+      const created = await createClient(db, admin, {
+        legalName: "  SRL Ascensor Nord ",
+        legalAddress: "bd. Ștefan cel Mare 1",
+        idno: "1003 6000 1234 0",
+        email: "",
+        phone: "022 123 456",
+      });
+      expect(created.warnings).toEqual(created.idnoCheck === "ok" ? [] : ["idno_check_digit"]);
+      const detail = await getClient(db, reader, created.id);
+      expect(detail.legalName).toBe("SRL Ascensor Nord");
+      expect(detail.idno).toBe("1003600012340");
+      expect(detail.phone).toBe("022123456");
+      expect(await audits("register.client.create", created.id)).toHaveLength(1);
+      expect(await events("register.client.created.v1", created.id)).toHaveLength(1);
+
+      const good = await createClient(db, admin, {
+        legalName: "Good IDNO",
+        legalAddress: "x",
+        idno: uniqueIdno(),
+      });
+      expect(good.warnings).toEqual([]);
+    });
+
+    it("refuses a second client with the same IDNO on the field", async () => {
+      const idno = uniqueIdno();
+      await createClient(db, admin, { legalName: "One", legalAddress: "x", idno });
+      await expect(
+        createClient(db, admin, { legalName: "Two", legalAddress: "y", idno }),
+      ).rejects.toMatchObject({
+        code: "idno_taken",
+        errors: [{ path: "idno", code: "idno_taken" }],
+      });
+    });
+
+    it("updates and archives with audit rows; archived clients leave the default list", async () => {
+      const id = await newClient("Archive Me SRL");
+      await updateClient(db, admin, {
+        clientId: id,
+        legalName: "Archive Me SRL (old)",
+        legalAddress: "str. Nouă 2",
+        documentLocale: "ru",
+      });
+      const [update] = await audits("register.client.update", id);
+      expect(update).toMatchObject({
+        before: { legalName: "Archive Me SRL" },
+        after: { legalName: "Archive Me SRL (old)", documentLocale: "ru" },
+      });
+      await archiveClient(db, admin, { id, reason: "Contract ended in 2025" });
+      expect(await audits("register.client.archive", id)).toHaveLength(1);
+      const active = await listClients(db, reader, { q: "Archive Me" });
+      expect(active.items).toHaveLength(0);
+      const archived = await listClients(db, reader, { q: "Archive Me", archived: true });
+      expect(archived.items.map((c) => c.id)).toEqual([id]);
+      await expect(archiveClient(db, admin, { id, reason: "again please" })).rejects.toMatchObject({
+        code: "already_archived",
+      });
+    });
+
+    it("pages clients with a keyset cursor, searches by name and IDNO, and clamps the limit", async () => {
+      const prefix = `Paging ${newId().slice(-6)}`;
+      const ids: string[] = [];
+      for (const n of ["C", "A", "B", "E", "D"]) ids.push(await newClient(`${prefix} ${n}`));
+      const first = await listClients(db, reader, { q: prefix, limit: 2 });
+      expect(first.items.map((c) => c.legalName)).toEqual([`${prefix} A`, `${prefix} B`]);
+      const second = await listClients(db, reader, {
+        q: prefix,
+        limit: 2,
+        cursor: first.nextCursor,
+      });
+      expect(second.items.map((c) => c.legalName)).toEqual([`${prefix} C`, `${prefix} D`]);
+      const third = await listClients(db, reader, {
+        q: prefix,
+        limit: 2,
+        cursor: second.nextCursor,
+      });
+      expect(third.items.map((c) => c.legalName)).toEqual([`${prefix} E`]);
+      expect(third.nextCursor).toBeNull();
+
+      const one = await getClient(db, reader, ids[0]!);
+      const byIdno = await listClients(db, reader, { q: one.idno!.slice(0, 13) });
+      expect(byIdno.items.map((c) => c.id)).toEqual([ids[0]]);
+      const clamped = await listClients(db, reader, { q: "", limit: 10_000 });
+      expect(clamped.items.length).toBeLessThanOrEqual(200);
+      await expect(listClients(db, reader, { q: "", cursor: "garbage" })).rejects.toMatchObject({
+        code: "validation",
+      });
+      const forged = Buffer.from(JSON.stringify({ k: ["A"], id: "not-a-uuid" })).toString(
+        "base64url",
+      );
+      await expect(listClients(db, reader, { q: "", cursor: forged })).rejects.toMatchObject({
+        code: "validation",
+      });
+    });
+  });
+
+  describe("bank accounts and contacts", () => {
+    it("refuses an IBAN with a bad check digit and a duplicate IBAN", async () => {
+      const clientId = await newClient();
+      const good = iban("AG000225100013104168");
+      await expect(
+        addBankAccount(db, admin, { clientId, iban: good.replace(/^MD../, "MD00") }),
+      ).rejects.toThrow();
+      await addBankAccount(db, admin, {
+        clientId,
+        iban: good.toLowerCase().replace(/(.{4})/g, "$1 "),
+      });
+      const other = await newClient();
+      await expect(
+        addBankAccount(db, admin, { clientId: other, iban: good }),
+      ).rejects.toMatchObject({
+        code: "iban_taken",
+      });
+    });
+
+    it("keeps one primary IBAN per client: the service switches, the database refuses two", async () => {
+      const clientId = await newClient();
+      const a = await addBankAccount(db, admin, {
+        clientId,
+        iban: iban("AG000000000000000001"),
+        isPrimary: true,
+      });
+      const b = await addBankAccount(db, admin, {
+        clientId,
+        iban: iban("AG000000000000000002"),
+        isPrimary: true,
+      });
+      let detail = await getClient(db, reader, clientId);
+      expect(detail.bankAccounts.filter((x) => x.isPrimary).map((x) => x.id)).toEqual([b.id]);
+      await setPrimaryBankAccount(db, admin, { bankAccountId: a.id });
+      detail = await getClient(db, reader, clientId);
+      expect(detail.bankAccounts.filter((x) => x.isPrimary).map((x) => x.id)).toEqual([a.id]);
+      expect(
+        await sqlState(
+          sql`UPDATE register.client_bank_account SET is_primary = true WHERE client_id = ${clientId}`,
+        ),
+      ).toBe("23505");
+      await archiveBankAccount(db, admin, { bankAccountId: a.id });
+      detail = await getClient(db, reader, clientId);
+      expect(detail.bankAccounts.map((x) => x.id)).toEqual([b.id]);
+      expect(await audits("register.bank_account.archive", a.id)).toHaveLength(1);
+    });
+
+    it("audits contact changes without their phone number or email", async () => {
+      const clientId = await newClient();
+      const { id } = await addContact(db, admin, {
+        clientId,
+        fullName: "Ion Popescu",
+        phone: "+373 69 123 456",
+        email: "ion@example.md",
+        receivesDocuments: true,
+      });
+      await updateContact(db, admin, {
+        contactId: id,
+        fullName: "Ion Popescu",
+        phone: "+37369000000",
+        email: null,
+      });
+      await archiveContact(db, admin, { contactId: id });
+      const rows = JSON.stringify([
+        ...(await audits("register.contact.add", id)),
+        ...(await audits("register.contact.update", id)),
+        ...(await audits("register.contact.archive", id)),
+      ]);
+      expect(rows).not.toContain("69123456");
+      expect(rows).not.toContain("ion@example.md");
+      expect(rows).toContain("phoneChanged");
+      expect((await getClient(db, reader, clientId)).contacts).toEqual([]);
+    });
+  });
+
+  describe("buildings and elevators", () => {
+    it("changes a building's type only through setBuildingType with its own permission", async () => {
+      const clientId = await newClient();
+      const { id } = await createBuilding(db, admin, {
+        clientId,
+        type: "residential",
+        addressLine: "str. A 1",
+      });
+      const writer = actor(admin.userId, ["register.read", "register.building.write"]);
+      await updateBuilding(db, writer, {
+        buildingId: id,
+        addressLine: "str. A 1/2",
+        locality: "Bălți",
+      });
+      await expect(
+        setBuildingType(db, writer, {
+          buildingId: id,
+          type: "commercial",
+          reason: "Shop on the ground floor",
+        }),
+      ).rejects.toMatchObject({ code: "forbidden" });
+      await setBuildingType(db, admin, {
+        buildingId: id,
+        type: "commercial",
+        reason: "Shop on the ground floor",
+      });
+      expect(await audits("register.building.set_type", id)).toEqual([
+        {
+          before: { type: "residential" },
+          after: { type: "commercial", reason: "Shop on the ground floor" },
+        },
+      ]);
+      expect(await events("register.building.type_changed.v1", id)).toHaveLength(1);
+      await expect(
+        setBuildingType(db, admin, {
+          buildingId: id,
+          type: "commercial",
+          reason: "No change at all",
+        }),
+      ).rejects.toMatchObject({ code: "unchanged" });
+    });
+
+    it("numbers elevators L-000001 upwards and lists them with their building and client", async () => {
+      const { elevatorId, buildingId, clientId } = await chain();
+      const second = await createElevator(db, admin, {
+        buildingId,
+        entrance: "scara 2",
+        capacityKg: 400,
+        stops: 9,
+      });
+      const first = await getElevator(db, reader, elevatorId);
+      expect(first.internalCode).toMatch(/^L-\d{6}$/);
+      expect(Number(second.internalCode.slice(2))).toBe(Number(first.internalCode.slice(2)) + 1);
+      await updateElevator(db, admin, {
+        elevatorId: second.id,
+        status: "decommissioned",
+        stops: 10,
+      });
+      const listed = await listElevators(db, reader, { clientId });
+      expect(listed.items.map((e) => [e.internalCode, e.status, e.clientId])).toEqual([
+        [first.internalCode, "active", clientId],
+        [second.internalCode, "decommissioned", clientId],
+      ]);
+      expect(await audits("register.elevator.update", second.id)).toHaveLength(1);
+    });
+  });
+
+  describe("contracts, coverage and fees", () => {
+    it("refuses overlapping coverage of one elevator; adjacent and open-ended ranges are fine", async () => {
+      const { clientId, elevatorId, contractId } = await chain();
+      const first = await attachElevatorToContract(db, admin, {
+        contractId,
+        elevatorId,
+        coverageFrom: "2026-01-01",
+        coverageUntil: "2026-06-30",
+      });
+      const other = await createContract(db, admin, {
+        clientId,
+        number: `SRV-${newId().slice(-8)}`,
+        signedOn: "2026-06-20",
+        validFrom: "2026-01-01",
+        validUntil: null,
+        idleFeePolicy: "no_adjustment",
+      });
+      await expect(
+        attachElevatorToContract(db, admin, {
+          contractId: other.id,
+          elevatorId,
+          coverageFrom: "2026-06-30",
+        }),
+      ).rejects.toMatchObject({ code: "coverage_overlap" });
+      const adjacent = await attachElevatorToContract(db, admin, {
+        contractId: other.id,
+        elevatorId,
+        coverageFrom: "2026-07-01",
+      });
+      // Open-ended from July: nothing later can start.
+      await expect(
+        attachElevatorToContract(db, admin, { contractId, elevatorId, coverageFrom: "2030-01-01" }),
+      ).rejects.toMatchObject({ code: "coverage_overlap" });
+      expect(first.id).not.toBe(adjacent.id);
+      // The database refuses an overlap even without the service.
+      expect(
+        await sqlState(sql`INSERT INTO register.contract_unit (id, contract_id, elevator_id, coverage)
+          VALUES (${newId()}, ${contractId}, ${elevatorId}, '[2026-03-01,2026-04-01)')`),
+      ).toBe("23P01");
+    });
+
+    it("keeps coverage inside the contract's validity", async () => {
+      const { elevatorId, contractId } = await chain("2026-12-31");
+      await expect(
+        attachElevatorToContract(db, admin, { contractId, elevatorId, coverageFrom: "2025-12-01" }),
+      ).rejects.toMatchObject({
+        code: "validation",
+        errors: [{ path: "coverageFrom", code: "outside_contract" }],
+      });
+      await expect(
+        attachElevatorToContract(db, admin, {
+          contractId,
+          elevatorId,
+          coverageFrom: "2026-02-01",
+          coverageUntil: null,
+        }),
+      ).rejects.toMatchObject({ errors: [{ path: "coverageUntil", code: "outside_contract" }] });
+      await attachElevatorToContract(db, admin, {
+        contractId,
+        elevatorId,
+        coverageFrom: "2026-02-01",
+        coverageUntil: "2026-12-31",
+      });
+    });
+
+    it("starts fees on the 1st, splits periods on change and never overlaps them", async () => {
+      const { elevatorId, contractId } = await chain();
+      const unit = await attachElevatorToContract(db, admin, {
+        contractId,
+        elevatorId,
+        coverageFrom: "2026-01-15",
+      });
+      await setMonthlyFee(db, admin, {
+        contractUnitId: unit.id,
+        fromMonth: "2026-01",
+        monthlyFeeBani: 120_000,
+      });
+      await setMonthlyFee(db, admin, {
+        contractUnitId: unit.id,
+        fromMonth: "2026-07",
+        monthlyFeeBani: "135000",
+      });
+      let contract = await getContract(db, admin, contractId);
+      expect(contract.units[0]!.fees).toEqual([
+        { from: "2026-01-01", until: "2026-06-30", monthlyFeeBani: 120_000n },
+        { from: "2026-07-01", until: null, monthlyFeeBani: 135_000n },
+      ]);
+      // A change in a month that already has its own fee replaces that amount.
+      await setMonthlyFee(db, admin, {
+        contractUnitId: unit.id,
+        fromMonth: "2026-07",
+        monthlyFeeBani: 140_000,
+      });
+      contract = await getContract(db, admin, contractId);
+      expect(contract.units[0]!.fees.map((f) => f.monthlyFeeBani)).toEqual([120_000n, 140_000n]);
+      // A change before the last period ends at the next one.
+      await setMonthlyFee(db, admin, {
+        contractUnitId: unit.id,
+        fromMonth: "2026-04",
+        monthlyFeeBani: 125_000,
+      });
+      contract = await getContract(db, admin, contractId);
+      expect(contract.units[0]!.fees).toEqual([
+        { from: "2026-01-01", until: "2026-03-31", monthlyFeeBani: 120_000n },
+        { from: "2026-04-01", until: "2026-06-30", monthlyFeeBani: 125_000n },
+        { from: "2026-07-01", until: null, monthlyFeeBani: 140_000n },
+      ]);
+      expect(await audits("register.fee.set", unit.id)).toHaveLength(4);
+      expect(await events("register.fee.changed.v1", unit.id)).toHaveLength(4);
+
+      await expect(
+        setMonthlyFee(db, admin, {
+          contractUnitId: unit.id,
+          fromMonth: "2025-12",
+          monthlyFeeBani: 1,
+        }),
+      ).rejects.toMatchObject({ errors: [{ path: "fromMonth", code: "outside_coverage" }] });
+      expect(
+        await sqlState(sql`INSERT INTO register.fee_version (id, contract_unit_id, effective, monthly_fee_bani, created_by)
+          VALUES (${newId()}, ${unit.id}, '[2027-01-02,)', 1, ${admin.userId})`),
+      ).toBe("23514");
+      expect(
+        await sqlState(sql`INSERT INTO register.fee_version (id, contract_unit_id, effective, monthly_fee_bani, created_by)
+          VALUES (${newId()}, ${unit.id}, '[2026-05-01,2026-06-01)', 1, ${admin.userId})`),
+      ).toBe("23P01");
+    });
+
+    it("shows fees only with billing.read or register.fee.write", async () => {
+      const { elevatorId, contractId } = await chain();
+      const unit = await attachElevatorToContract(db, admin, {
+        contractId,
+        elevatorId,
+        coverageFrom: "2026-01-01",
+      });
+      await setMonthlyFee(db, admin, {
+        contractUnitId: unit.id,
+        fromMonth: "2026-01",
+        monthlyFeeBani: 99_00,
+      });
+      const hidden = await getContract(db, reader, contractId);
+      expect(hidden.feesVisible).toBe(false);
+      expect(hidden.units[0]!.fees).toEqual([]);
+      const billing = actor(reader.userId, ["register.read", "billing.read"]);
+      expect((await getContract(db, billing, contractId)).units[0]!.fees).toHaveLength(1);
+      const list = await listElevators(db, reader, { q: "" });
+      expect(list.items.every((e) => e.monthlyFeeBani === null)).toBe(true);
+    });
+
+    it("terminates a contract: validity and coverage end, later fee periods are cut, an event goes out", async () => {
+      const { elevatorId, contractId } = await chain();
+      const unit = await attachElevatorToContract(db, admin, {
+        contractId,
+        elevatorId,
+        coverageFrom: "2026-01-01",
+      });
+      await setMonthlyFee(db, admin, {
+        contractUnitId: unit.id,
+        fromMonth: "2026-01",
+        monthlyFeeBani: 100_000,
+      });
+      await setMonthlyFee(db, admin, {
+        contractUnitId: unit.id,
+        fromMonth: "2026-09",
+        monthlyFeeBani: 110_000,
+      });
+      await expect(
+        terminateContract(db, admin, { contractId, lastDay: "2026-08-15", reason: "Client moved" }),
+      ).rejects.toMatchObject({ code: "fees_after_end" });
+      await terminateContract(db, admin, {
+        contractId,
+        lastDay: "2026-09-15",
+        reason: "Client moved away",
+      });
+      const contract = await getContract(db, admin, contractId);
+      expect(contract.status).toBe("terminated");
+      expect(contract.validUntil).toBe("2026-09-15");
+      expect(contract.units[0]).toMatchObject({ coverageUntil: "2026-09-15" });
+      expect(contract.units[0]!.fees.at(-1)).toEqual({
+        from: "2026-09-01",
+        until: "2026-09-30",
+        monthlyFeeBani: 110_000n,
+      });
+      expect(await events("register.contract.terminated.v1", contractId)).toHaveLength(1);
+      await expect(
+        terminateContract(db, admin, {
+          contractId,
+          lastDay: "2026-10-01",
+          reason: "Twice is too much",
+        }),
+      ).rejects.toMatchObject({ code: "already_terminated" });
+      // The elevator is free again from the next day.
+      const { id: next } = await createContract(db, admin, {
+        clientId: contract.clientId,
+        number: `SRV-${newId().slice(-8)}`,
+        signedOn: "2026-09-10",
+        validFrom: "2026-09-16",
+        idleFeePolicy: "fixed_per_idle_day",
+        idleFeeParams: { perDayBani: 5_000 },
+      });
+      await attachElevatorToContract(db, admin, {
+        contractId: next,
+        elevatorId,
+        coverageFrom: "2026-09-16",
+      });
+    });
+
+    it("cancels a unit that would only start after the end, and a unit entered by mistake", async () => {
+      const { clientId, elevatorId, contractId } = await chain();
+      const later = await attachElevatorToContract(db, admin, {
+        contractId,
+        elevatorId,
+        coverageFrom: "2027-01-01",
+      });
+      await terminateContract(db, admin, {
+        contractId,
+        lastDay: "2026-06-30",
+        reason: "Ended early by client",
+      });
+      expect((await getContract(db, admin, contractId)).units).toEqual([]);
+      expect(await audits("register.contract_unit.cancel", later.id)).toHaveLength(1);
+      // The cancelled period no longer blocks the elevator.
+      const { id: next } = await createContract(db, admin, {
+        clientId,
+        number: `SRV-${newId().slice(-8)}`,
+        signedOn: "2026-12-01",
+        validFrom: "2027-01-01",
+        idleFeePolicy: "no_adjustment",
+      });
+      const unit = await attachElevatorToContract(db, admin, {
+        contractId: next,
+        elevatorId,
+        coverageFrom: "2027-01-01",
+      });
+      await cancelContractUnitEntry(db, admin, {
+        contractUnitId: unit.id,
+        reason: "Wrong elevator picked",
+      });
+      await expect(
+        cancelContractUnitEntry(db, admin, {
+          contractUnitId: unit.id,
+          reason: "Wrong elevator again",
+        }),
+      ).rejects.toMatchObject({ code: "not_found" });
+      await expect(
+        setMonthlyFee(db, admin, {
+          contractUnitId: unit.id,
+          fromMonth: "2027-01",
+          monthlyFeeBani: 1,
+        }),
+      ).rejects.toMatchObject({ code: "not_found" });
+      await attachElevatorToContract(db, admin, {
+        contractId: next,
+        elevatorId,
+        coverageFrom: "2027-01-01",
+      });
+    });
+
+    it("ends one unit's coverage and updates a contract with an audit row", async () => {
+      const { elevatorId, contractId } = await chain();
+      const unit = await attachElevatorToContract(db, admin, {
+        contractId,
+        elevatorId,
+        coverageFrom: "2026-01-01",
+      });
+      await expect(
+        endCoverage(db, admin, { contractUnitId: unit.id, lastDay: "2025-12-31" }),
+      ).rejects.toMatchObject({
+        errors: [{ path: "lastDay", code: "before_start" }],
+      });
+      await endCoverage(db, admin, { contractUnitId: unit.id, lastDay: "2026-03-31" });
+      await expect(
+        endCoverage(db, admin, { contractUnitId: unit.id, lastDay: "2026-04-30" }),
+      ).rejects.toMatchObject({
+        errors: [{ path: "lastDay", code: "after_end" }],
+      });
+      expect((await getContract(db, admin, contractId)).units[0]!.coverageUntil).toBe("2026-03-31");
+      await updateContract(db, admin, {
+        contractId,
+        number: `SRV-${newId().slice(-8)}`,
+        signedOn: "2026-01-11",
+        paymentTermsDays: 30,
+        idleFeePolicy: "waive_if_idle_at_least",
+        idleFeeParams: { thresholdDays: 10 },
+      });
+      const updated = await getContract(db, admin, contractId);
+      expect(updated).toMatchObject({
+        paymentTermsDays: 30,
+        idleFeePolicy: "waive_if_idle_at_least",
+      });
+      expect(await audits("register.contract.update", contractId)).toHaveLength(1);
+    });
+  });
+
+  it("refuses every mutation to a reader and writes no audit row", async () => {
+    const { clientId, buildingId, elevatorId, contractId } = await chain();
+    const unit = await attachElevatorToContract(db, admin, {
+      contractId,
+      elevatorId,
+      coverageFrom: "2026-01-01",
+    });
+    const before = await db.execute<{ n: number }>(
+      sql`SELECT count(*)::int AS n FROM audit.audit_log`,
+    );
+    const calls: ((c: ActorContext) => Promise<unknown>)[] = [
+      (c) => createClient(db, c, { legalName: "x", legalAddress: "y" }),
+      (c) => updateClient(db, c, { clientId, legalName: "x", legalAddress: "y" }),
+      (c) => archiveClient(db, c, { id: clientId, reason: "no reason" }),
+      (c) => addBankAccount(db, c, { clientId, iban: iban("AG000000000000000099") }),
+      (c) => setPrimaryBankAccount(db, c, { bankAccountId: newId() }),
+      (c) => archiveBankAccount(db, c, { bankAccountId: newId() }),
+      (c) => addContact(db, c, { clientId, fullName: "Ana Rusu" }),
+      (c) => updateContact(db, c, { contactId: newId(), fullName: "Ana Rusu" }),
+      (c) => archiveContact(db, c, { contactId: newId() }),
+      (c) => createBuilding(db, c, { clientId, type: "residential", addressLine: "x" }),
+      (c) => updateBuilding(db, c, { buildingId, addressLine: "x" }),
+      (c) => setBuildingType(db, c, { buildingId, type: "commercial", reason: "because" }),
+      (c) => createElevator(db, c, { buildingId }),
+      (c) => updateElevator(db, c, { elevatorId, status: "active" }),
+      (c) =>
+        createContract(db, c, {
+          clientId,
+          number: "X",
+          signedOn: "2026-01-01",
+          validFrom: "2026-01-01",
+          idleFeePolicy: "no_adjustment",
+        }),
+      (c) =>
+        updateContract(db, c, {
+          contractId,
+          number: "X",
+          signedOn: "2026-01-01",
+          idleFeePolicy: "no_adjustment",
+        }),
+      (c) =>
+        attachElevatorToContract(db, c, { contractId, elevatorId, coverageFrom: "2027-01-01" }),
+      (c) => endCoverage(db, c, { contractUnitId: unit.id, lastDay: "2026-02-28" }),
+      (c) =>
+        setMonthlyFee(db, c, { contractUnitId: unit.id, fromMonth: "2026-01", monthlyFeeBani: 1 }),
+      (c) => terminateContract(db, c, { contractId, lastDay: "2026-02-28", reason: "because" }),
+    ];
+    for (const call of calls)
+      await expect(call(reader)).rejects.toMatchObject({ code: "forbidden" });
+    const nobody = actor(reader.userId, []);
+    for (const read of [
+      () => listClients(db, nobody, {}),
+      () => getClient(db, nobody, clientId),
+      () => listElevators(db, nobody, {}),
+      () => getElevator(db, nobody, elevatorId),
+      () => getContract(db, nobody, contractId),
+    ]) {
+      await expect(read()).rejects.toMatchObject({ code: "forbidden" });
+    }
+    const after = await db.execute<{ n: number }>(
+      sql`SELECT count(*)::int AS n FROM audit.audit_log`,
+    );
+    expect(after.rows[0]?.n).toBe(before.rows[0]?.n);
+    await expect(getClient(db, reader, newId())).rejects.toMatchObject({ code: "not_found" });
+  });
+});

@@ -15,6 +15,9 @@ const integrationFloors = {
   "src/platform/idempotency/**": { lines: 90 },
   "src/modules/audit/**": { lines: 90 },
   "src/modules/notifications/**": { lines: 90 },
+  // M1 phase 8 (plan: register services at least 80 %).
+  "src/modules/register/service/**": { lines: 85 },
+  "src/modules/identity/service/preferences.ts": { lines: 90 },
 };
 
 export default defineConfig({

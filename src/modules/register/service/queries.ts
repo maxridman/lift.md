@@ -1,0 +1,250 @@
+import { z } from "zod";
+
+import { type ActorContext, authorize, type PermissionCode } from "@/platform/actor";
+import { todayInChisinau } from "@/platform/dates";
+import type { Db } from "@/platform/db/transaction";
+import { decodeCursor, encodeCursor, type Page } from "@/platform/pagination";
+import { NotFound, ValidationFailed } from "@/platform/problem";
+
+import {
+  type ClientListRow,
+  type ElevatorListRow,
+  selectBankAccounts,
+  selectBuilding,
+  selectClient,
+  selectClientBuildings,
+  selectClientContracts,
+  selectClientPage,
+  selectContacts,
+  selectContract,
+  selectContractUnits,
+  selectElevator,
+  selectElevatorPage,
+  selectFees,
+} from "../db/register";
+import { parseRange, toInclusive } from "../engine/periods";
+import { listQuerySchema } from "../schemas";
+import { canSeeFees, type Deps, nowOf } from "./common";
+
+/**
+ * Register reads (docs/API.md section 2). Every function needs
+ * `register.read`; fees appear only with `billing.read` or
+ * `register.fee.write` and are null (or empty) otherwise. Lists use keyset
+ * cursors and a limit clamped to 200.
+ */
+const READ = "register.read" satisfies PermissionCode;
+
+function cursorAfter(raw: string | null): { k: string; id: string } | null {
+  if (raw === null) return null;
+  const cursor = decodeCursor(raw);
+  if (!cursor || typeof cursor.k[0] !== "string" || !z.uuid().safeParse(cursor.id).success) {
+    throw new ValidationFailed([{ path: "cursor", code: "invalid" }]);
+  }
+  return { k: cursor.k[0], id: cursor.id };
+}
+
+export const listClientsSchema = listQuerySchema.extend({ archived: z.boolean().default(false) });
+
+export async function listClients(
+  db: Db,
+  ctx: ActorContext,
+  input: z.input<typeof listClientsSchema>,
+): Promise<Page<ClientListRow>> {
+  authorize(ctx, READ);
+  const data = listClientsSchema.parse(input);
+  const after = cursorAfter(data.cursor);
+  const rows = await selectClientPage(db, {
+    q: data.q,
+    archived: data.archived,
+    after: after && { name: after.k, id: after.id },
+    limit: data.limit + 1,
+  });
+  const items = rows.slice(0, data.limit);
+  const last = items.at(-1);
+  return {
+    items,
+    nextCursor:
+      rows.length > data.limit && last ? encodeCursor({ k: [last.legalName], id: last.id }) : null,
+  };
+}
+
+export async function getClient(db: Db, ctx: ActorContext, clientId: string) {
+  authorize(ctx, READ);
+  const id = z.uuid().parse(clientId);
+  const row = await selectClient(db, id);
+  if (!row) throw new NotFound();
+  const [bankAccounts, contacts, buildings, contracts] = await Promise.all([
+    selectBankAccounts(db, id),
+    selectContacts(db, id),
+    selectClientBuildings(db, id),
+    selectClientContracts(db, id),
+  ]);
+  return {
+    id: row.id,
+    legalName: row.legalName,
+    shortName: row.shortName,
+    legalForm: row.legalForm,
+    idno: row.idno,
+    vatPayerCode: row.vatPayerCode,
+    legalAddress: row.legalAddress,
+    email: row.email,
+    phone: row.phone,
+    documentLocale: row.documentLocale as "ro" | "ru",
+    externalRef: row.externalRef,
+    notes: row.notes,
+    archived: row.archivedAt !== null,
+    bankAccounts: bankAccounts.map((a) => ({
+      id: a.id,
+      iban: a.iban,
+      bankBic: a.bankBic,
+      isPrimary: a.isPrimary,
+    })),
+    contacts: contacts.map((c) => ({
+      id: c.id,
+      fullName: c.fullName,
+      position: c.position,
+      phone: c.phone,
+      email: c.email,
+      receivesDocuments: c.receivesDocuments,
+    })),
+    buildings,
+    contracts: contracts.map((k) => {
+      const v = toInclusive(parseRange(k.validity));
+      return {
+        id: k.id,
+        number: k.number,
+        kind: k.kind,
+        status: k.status,
+        validFrom: v.from,
+        validUntil: v.until,
+      };
+    }),
+  };
+}
+export type ClientDetail = Awaited<ReturnType<typeof getClient>>;
+
+export const listElevatorsSchema = listQuerySchema.extend({
+  clientId: z.uuid().optional(),
+  buildingId: z.uuid().optional(),
+  status: z.enum(["active", "decommissioned"]).optional(),
+});
+
+export type ElevatorListItem = ElevatorListRow;
+
+export async function listElevators(
+  db: Db,
+  ctx: ActorContext,
+  input: z.input<typeof listElevatorsSchema>,
+  deps: Deps = {},
+): Promise<Page<ElevatorListItem>> {
+  authorize(ctx, READ);
+  const data = listElevatorsSchema.parse(input);
+  const after = cursorAfter(data.cursor);
+  const rows = await selectElevatorPage(db, {
+    q: data.q,
+    clientId: data.clientId,
+    buildingId: data.buildingId,
+    status: data.status,
+    day: todayInChisinau(nowOf(deps)),
+    after: after && { code: after.k, id: after.id },
+    limit: data.limit + 1,
+  });
+  const fees = canSeeFees(ctx);
+  const items = rows.slice(0, data.limit).map((r) => (fees ? r : { ...r, monthlyFeeBani: null }));
+  const last = items.at(-1);
+  return {
+    items,
+    nextCursor:
+      rows.length > data.limit && last
+        ? encodeCursor({ k: [last.internalCode], id: last.id })
+        : null,
+  };
+}
+
+export async function getElevator(db: Db, ctx: ActorContext, elevatorId: string, deps: Deps = {}) {
+  authorize(ctx, READ);
+  const id = z.uuid().parse(elevatorId);
+  const row = await selectElevator(db, id);
+  if (!row) throw new NotFound();
+  const [summary] = await selectElevatorPage(db, {
+    q: "",
+    elevatorId: id,
+    day: todayInChisinau(nowOf(deps)),
+    after: null,
+    limit: 1,
+  });
+  const parent = await selectBuilding(db, row.buildingId);
+  return {
+    id: row.id,
+    internalCode: row.internalCode,
+    kind: row.kind,
+    status: row.status as "active" | "decommissioned",
+    entrance: row.entrance,
+    registrationNo: row.registrationNo,
+    manufacturer: row.manufacturer,
+    model: row.model,
+    serialNo: row.serialNo,
+    capacityKg: row.capacityKg,
+    stops: row.stops,
+    commissionedOn: row.commissionedOn,
+    archived: row.archivedAt !== null,
+    building: parent
+      ? {
+          id: parent.id,
+          type: parent.type,
+          addressLine: parent.addressLine,
+          locality: parent.locality,
+        }
+      : null,
+    clientId: summary?.clientId ?? null,
+    clientName: summary?.clientName ?? null,
+    contractId: summary?.contractId ?? null,
+    contractNumber: summary?.contractNumber ?? null,
+    monthlyFeeBani: canSeeFees(ctx) ? (summary?.monthlyFeeBani ?? null) : null,
+  };
+}
+export type ElevatorDetail = Awaited<ReturnType<typeof getElevator>>;
+
+export async function getContract(db: Db, ctx: ActorContext, contractId: string) {
+  authorize(ctx, READ);
+  const id = z.uuid().parse(contractId);
+  const row = await selectContract(db, id);
+  if (!row) throw new NotFound();
+  const feesVisible = canSeeFees(ctx);
+  const client = await selectClient(db, row.clientId);
+  const units = await selectContractUnits(db, id);
+  const validity = toInclusive(parseRange(row.validity));
+  return {
+    id: row.id,
+    clientId: row.clientId,
+    clientName: client?.legalName ?? "",
+    number: row.number,
+    kind: row.kind as "servicing" | "installation" | "supply",
+    status: row.status as "draft" | "active" | "terminated",
+    signedOn: row.signedOn,
+    validFrom: validity.from,
+    validUntil: validity.until,
+    paymentTermsDays: row.paymentTermsDays,
+    idleFeePolicy: row.idleFeePolicy,
+    idleFeeParams: row.idleFeeParams as Record<string, string | number>,
+    feesVisible,
+    units: await Promise.all(
+      units.map(async (u) => {
+        const coverage = toInclusive(parseRange(u.coverage));
+        const fees = feesVisible ? await selectFees(db, u.id) : [];
+        return {
+          id: u.id,
+          elevatorId: u.elevatorId,
+          internalCode: u.internalCode,
+          coverageFrom: coverage.from,
+          coverageUntil: coverage.until,
+          fees: fees.map((f) => {
+            const r = toInclusive(parseRange(f.effective));
+            return { from: r.from, until: r.until, monthlyFeeBani: f.monthlyFeeBani };
+          }),
+        };
+      }),
+    ),
+  };
+}
+export type ContractDetail = Awaited<ReturnType<typeof getContract>>;

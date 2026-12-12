@@ -24,7 +24,7 @@
 
 ## 2. Identity
 
-Better Auth manages `identity.user`, `session`, `account`, `verification` (its core schema with uuid ids, written as Drizzle in `src/modules/identity/db/schema.ts`, migration `0005`); `two_factor` returns with 2FA ([ADR-036](DECISIONS.md#adr-036)). `user` also has the phone-number plugin's `phone_number text UNIQUE CHECK (~ '^\+[1-9][0-9]{6,14}$')` (E.164) and `phone_number_verified` ([ADR-037](DECISIONS.md#adr-037)), and our own fields: `role_code text NOT NULL REFERENCES identity.role(code)`, `locale text NOT NULL DEFAULT 'ro' CHECK (locale IN ('ro','ru','en'))` ([ADR-026](DECISIONS.md#adr-026)), `is_service_account boolean NOT NULL DEFAULT false`, `deactivated_at timestamptz` (a deactivated user has no actor, even with a live session). `email` is `citext UNIQUE`. `lift_app` may `DELETE` sessions, verifications and overrides (migration `0006`). `identity.rate_limit (id uuid PK, key text UNIQUE, count int, last_request bigint)` is Better Auth's limiter table (migration `0008`); per-account sign-in keys (`acct:` + sha256 of the identifier) share it. Better Auth reads and writes `user` through `authUser` (`identity/db/auth-tables.ts`), a second Drizzle table over the same `identity."user"` with only its own columns, so it never sees `role_code`. Every column of both user tables names itself explicitly: Drizzle caches implicit column names per table name, and two tables called `user` collide.
+Better Auth manages `identity.user`, `session`, `account`, `verification` (its core schema with uuid ids, written as Drizzle in `src/modules/identity/db/schema.ts`, migration `0005`); `two_factor` returns with 2FA ([ADR-036](DECISIONS.md#adr-036)). `user` also has the phone-number plugin's `phone_number text UNIQUE CHECK (~ '^\+[1-9][0-9]{6,14}$')` (E.164) and `phone_number_verified` ([ADR-037](DECISIONS.md#adr-037)), and our own fields: `role_code text NOT NULL REFERENCES identity.role(code)`, `locale text NOT NULL DEFAULT 'ro' CHECK (locale IN ('ro','ru','en'))` ([ADR-026](DECISIONS.md#adr-026)), `is_service_account boolean NOT NULL DEFAULT false`, `deactivated_at timestamptz` (a deactivated user has no actor, even with a live session). `email` is `citext UNIQUE`. `lift_app` may `DELETE` sessions, verifications and overrides (migration `0006`) and the user's own preference rows (migration `0012`; a test checks the full list of tables with DELETE). `identity.rate_limit (id uuid PK, key text UNIQUE, count int, last_request bigint)` is Better Auth's limiter table (migration `0008`); per-account sign-in keys (`acct:` + sha256 of the identifier) share it. Better Auth reads and writes `user` through `authUser` (`identity/db/auth-tables.ts`), a second Drizzle table over the same `identity."user"` with only its own columns, so it never sees `role_code`. Every column of both user tables names itself explicitly: Drizzle caches implicit column names per table name, and two tables called `user` collide.
 
 **Built in M1 phase 3 (differs from the first design):** `role` and `permission` hold no display names or descriptions; those are user-facing strings and come from next-intl (`roles.<code>`, `permissions.<code>`), per CLAUDE.md. `user_permission_override` adds `CHECK (length(trim(reason)) >= 3)`. Cross-schema FKs to `identity."user"` (audit actor and on-behalf-of, outbox actor, idempotency actor, integration credential rotated_by) are in migration `0006`.
 
@@ -59,8 +59,8 @@ CREATE TABLE identity.user_permission_override (
 
 -- M1: per-user interface preferences and saved table views (docs/FRONTEND-ARCHITECTURE.md section 7).
 -- M0 keeps the same values in the browser behind the same PrefsStore interface.
-CREATE TABLE identity.user_preference (   -- built M1 phase 7 (migration 0009)
-  user_id     uuid NOT NULL REFERENCES identity."user"(id) ON DELETE CASCADE,  -- users are deactivated, not deleted
+CREATE TABLE identity.user_preference (   -- built M1 phase 7 (migration 0009; 0012 grants DELETE and drops 0009's ON DELETE CASCADE)
+  user_id     uuid NOT NULL REFERENCES identity."user"(id),
   scope       text NOT NULL CHECK (scope IN ('ui','table','view')),
   key         text NOT NULL CHECK (length(key) BETWEEN 1 AND 120),  -- 'theme'; DataTable id; '<table id>:<view name>'
   value       jsonb NOT NULL CHECK (pg_column_size(value) <= 16384), -- validated by a Zod schema per scope; never secrets or business data
@@ -205,7 +205,8 @@ CREATE TABLE register.contract_unit (                       -- an elevator cover
   coverage         daterange NOT NULL CHECK (NOT isempty(coverage)),
   line_description_ro text NOT NULL DEFAULT 'Deservirea tehnică a ascensorului',
   line_description_ru text NOT NULL DEFAULT 'Техническое обслуживание лифта',
-  EXCLUDE USING gist (elevator_id WITH =, coverage WITH &&)  -- one contract per elevator at a time
+  cancelled_at     timestamptz,                             -- entered by mistake; never in force (M1 phase 8)
+  EXCLUDE USING gist (elevator_id WITH =, coverage WITH &&) WHERE (cancelled_at IS NULL)  -- one contract per elevator at a time
 );
 CREATE INDEX contract_unit_contract_idx ON register.contract_unit (contract_id);
 
@@ -223,6 +224,17 @@ CREATE TABLE register.fee_version (
 ```
 
 Design decisions: `register.contract` also has `UNIQUE (id, client_id)` so billing can reference both with one composite FK. Contracts are never archived; they end with `status = 'terminated'`, and terminating a contract ends its units' `coverage` on the same day, which frees the elevator for a new contract. Fee periods must lie inside unit coverage and coverage inside contract validity: the service enforces this, and month generation shows a blocking checklist item for a covered month without a fee. Fees are visible to users with `register.fee.write` or `billing.read` (`billing.read` is seeded in M1). Fee changes take effect on the first day of a month (so at most one fee applies per unit per month); fees are stored net of VAT (to be confirmed, OQ-03 in [DECISIONS.md](DECISIONS.md#open-decisions)); coverage may start or end mid-month and is pro-rated by the engine.
+
+**Built in M1 phase 8** (migrations `0010` generated, `0011` hand-written: exclusion constraints and the `created_by`/`updated_by` FKs to `identity."user"`, which have no indexes since nothing looks rows up by author). Additions to the DDL above:
+- `contract.validity` and `contract_unit.coverage` also refuse an open lower bound (`NOT lower_inf`); `contract` has `contract_kind_ck`, `contract_status_ck` and `UNIQUE (id, client_id)` (`contract_id_client_uq`).
+- `elevator.internal_code` comes from the sequence `register.elevator_code_seq` as `'L-' || lpad(n, 6, '0')` (`elevator_code_ck`: `^L-[0-9]{6,}$`); `client.legal_name` is 1 to 300 characters (`client_legal_name_ck`).
+- Indexes on every FK column (`client_bank_account_client_idx`, `client_contact_client_idx`, `contract_unit_elevator_idx`, `fee_version_unit_idx`).
+- `contract.idle_fee_params` keeps `perDayBani` as a digit string (JSON can't hold a bigint).
+- IBANs are unique across archived rows too: an IBAN once recorded stays with its client.
+- Archiving a client's primary IBAN leaves the client without one until another is chosen.
+- A unit cancelled as a mistake (`cancelled_at`) is ignored by the exclusion constraint, lists and billing; terminating a contract cancels units that would only start after its last day. Rows are never deleted (`lift_app` has no DELETE on register tables).
+- Fee periods are whole months, so the last one may run past a mid-month end of coverage; the billing engine clips fees to coverage. Changing the fee of a past month is allowed in M1 (no statements exist yet); from M2 the period lock (ADR-025) refuses changes to closed months.
+- Services lock in the order client, bank account, and contract, unit, elevator. List search uses `ILIKE` on name, short name, address, internal code and serial number: only `client.legal_name` and `building.address_line` have trigram indexes, which is enough for hundreds of rows; a full 13-digit IDNO is matched with `=`.
 
 Register import (`import_batch`, `import_row`) stores each uploaded XLSX row with its parse result and target entity id, so imports are dry-runnable, re-runnable and idempotent by `external_ref`.
 

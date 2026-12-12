@@ -88,6 +88,24 @@ describeWithDb("database roles", () => {
     });
   });
 
+  it("grants DELETE only on the tables where rows are not kept (docs/DATABASE.md section 10)", async () => {
+    await as(db.url, async (owner) => {
+      const { rows } = await owner.query<{ t: string }>(`
+        SELECT table_schema || '.' || table_name AS t FROM information_schema.tables
+         WHERE table_schema NOT IN ('pg_catalog', 'information_schema', 'pgboss')
+           AND has_table_privilege('lift_app', quote_ident(table_schema) || '.' || quote_ident(table_name), 'DELETE')
+         ORDER BY 1`);
+      expect(rows.map((r) => r.t)).toEqual([
+        "identity.session",
+        "identity.user_permission_override",
+        "identity.user_preference",
+        "identity.verification",
+        "platform.idempotency_key",
+        "platform.outbox",
+      ]);
+    });
+  });
+
   it("lets the app role read the permission catalog but never change it", async () => {
     await as(loginUrl(db.url, appLogin), async (app) => {
       const { rowCount } = await app.query("SELECT 1 FROM identity.role_permission LIMIT 1");

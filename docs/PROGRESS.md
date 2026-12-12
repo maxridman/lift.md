@@ -2,7 +2,7 @@
 
 *Owner of: current status, completed milestones, pending tasks, blockers, known issues and the delete-zone. Update it in the same change that moves a milestone, closes a blocker or removes something. Milestone definitions are in [ROADMAP.md](ROADMAP.md); decisions in [DECISIONS.md](DECISIONS.md). This file is the single owner of milestone status (the PRD's status column points here).*
 
-**Last updated:** 2026-12-12 · **Phase:** M1 in progress, phase 7 (preferences in the database) done; phase 8 (register domain) next
+**Last updated:** 2026-12-12 · **Phase:** M1 in progress, phase 8 (register domain) done; phase 9 (register UI, demo checkpoint) next
 
 ## Milestone status
 
@@ -10,7 +10,7 @@
 |---|---|---|---|
 | Docs and project structure | in review | — | This documentation set, updated for Max's final development instructions; awaiting approval |
 | M0 Foundation and UI (Phases 1 to 3) | done | [m0-foundation-ui.plan.md](../.claude/plans/m0-foundation-ui.plan.md), approved by Max 2026-12-11 | Built on branch `claude/project-thread-uvz78f`; brand colours changed to yellow and black, then to the stronger brand-book look (v2: black chrome, solid yellow, Space Grotesk headings) (ADR-035, PR #1 merged); Max approved the nine screens in writing on 2026-12-11 |
-| M1 Access, register, QR | in progress | [m1-access-register-qr.plan.md](../.claude/plans/m1-access-register-qr.plan.md), confirmed by Max 2026-12-11 | Branch `claude/m1-access-register-qr`. Phases 1 to 6 done (database foundation, platform kernel and audit, identity core, worker and auth emails, sign-in, users and permissions admin, preferences in the database); phase 8 next. Phases 1 to 4 are in PR #2; phases 5 to 7 are in PR #3 (`claude/m1-auth-flows`) |
+| M1 Access, register, QR | in progress | [m1-access-register-qr.plan.md](../.claude/plans/m1-access-register-qr.plan.md), confirmed by Max 2026-12-11 | Branch `claude/m1-access-register-qr`. Phases 1 to 6 done (database foundation, platform kernel and audit, identity core, worker and auth emails, sign-in, users and permissions admin, preferences in the database, register domain); phase 9 next. Phases 1 to 4 are in PR #2; phases 5 to 7 are in PR #3 (`claude/m1-auth-flows`); phase 8 is on `claude/m1-register` (PR #4, stacked on PR #3) |
 | M2 Billing + field records | not started | — | |
 | M3 Bank matching | not started | — | File import first |
 | M4 Projects + procurement | not started | — | After M2, M3 (roadmap order confirmed by Max 2026-12-12, ADR-037) |
@@ -23,6 +23,14 @@
 Status values: `not started`, `planning`, `in progress`, `in review`, `done`, `blocked`.
 
 ## Completed
+
+- 2026-12-12: **M1 phase 8, register domain.**
+  - Tables in `register` (migrations `0010`, `0011`): clients, bank accounts, contacts, buildings with a type, elevators numbered `L-000001` upwards, contracts, contract units and monthly fee versions. Exclusion constraints refuse overlapping coverage of an elevator and overlapping fee periods; fee periods start on the 1st.
+  - Pure checks in `register/engine`: IBAN mod-97 (an error) and the IDNO check digit (a warning until OQ-07 confirms the rule), with fast-check properties; date periods as `[from, to)`.
+  - Services in `register/service`, each behind its permission and audited in the same transaction, with events `register.client.created.v1`, `register.building.type_changed.v1`, `register.fee.changed.v1`, `register.contract.terminated.v1`. Reads with keyset cursors and a limit clamped to 200; fees only with `billing.read` or `register.fee.write`. Server actions and pages come with phase 9.
+  - Phase 7 fix found by a new test: `lift_app` lacked DELETE on `identity.user_preference` (deleting a saved view would fail under the app role); migration `0012` grants it and drops 0009's ON DELETE CASCADE.
+  - Database review: no critical findings. Fixed: a unit entered by mistake can be cancelled and termination cancels units that would start later; lock order client then account, contract then unit then elevator; the primary-IBAN race maps to a 409; cursor ids validated. Accepted for M1 and documented: past fee months can change until M2's period lock, IBANs stay unique after archiving, search on a few columns without trigram indexes.
+  - Verified: typecheck, format and i18n clean; lint 0 errors; `pnpm test` 433 passed; integration with coverage floors 102 passed (register services at least 85% lines); migrations applied to the e2e database; production build plus auth e2e 7 passed.
 
 - 2026-12-12: **M1 phase 7, preferences in the database.**
   - `identity.user_preference` (migration `0009`) holds each user's shell prefs, theme, table prefs and saved views; `user.locale` holds the language. Services in `identity/service/preferences.ts` behind `identity.self.manage`, own rows only; actions in `identity/preference-actions.ts`.
@@ -114,7 +122,7 @@ Status values: `not started`, `planning`, `in progress`, `in review`, `done`, `b
 
 ## Next tasks
 
-1. Max tries the first demo (LOCAL-DEMO.md, "From M1: the real app"); M1 phase 8: register domain (clients, buildings, elevators, contracts, fees).
+1. Max tries the first demo (LOCAL-DEMO.md, "From M1: the real app"); M1 phase 9: register UI (clients, elevators, buildings and contracts pages, list API, global search); second demo checkpoint.
 2. The final logo replaces the text logo when Max sends it (ADR-031).
 3. Max shares the Excel client and elevator list before M1 phase 10.
 4. Ask the accountant to check the statement of works mockup's fields (OQ-22) and the VAT basis (OQ-03; the exemption wording is settled, ADR-037).
@@ -136,6 +144,7 @@ M0 tech debt (from the reviews and the verification run; none blocks M0):
 - Visual regression baselines (36) are not recorded yet; they need the pinned Playwright container in CI. Until they exist, `pnpm test:visual` runs with `--pass-with-no-tests` (remove the flag with the first baseline).
 - Overall line coverage is 74%; the 80% target is met by the gated platform folders, not yet by `src/ui` (charts and some form widgets are covered only by e2e).
 - The i18n check does not yet flag unused keys (FRONTEND-ARCHITECTURE section 5 promises it).
+- M1 lets a fee be set or changed for a past month (nothing is billed yet). M2's period lock (ADR-025) must refuse changes to closed months.
 - The app-level rate-limit classes in `proxy.ts` (session, anonymous, qr) and the cached health probe are not built yet; auth routes are limited by Better Auth plus the per-account limit.
 - The offline breached-password check (SECURITY.md section 1) is not built yet; planned before hosting.
 - DataTable card mode (below `md`) has no row selection, so bulk actions are desktop-only.

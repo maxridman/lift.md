@@ -1,0 +1,199 @@
+import type { z } from "zod";
+
+import { recordAudit } from "@/modules/audit";
+import { type ActorContext, authorize, type PermissionCode } from "@/platform/actor";
+import type { Db } from "@/platform/db/transaction";
+import { newId } from "@/platform/ids";
+import { emit } from "@/platform/outbox";
+import { Conflict, NotFound } from "@/platform/problem";
+
+import {
+  insertBuilding,
+  insertElevator,
+  nextElevatorCode,
+  selectBuilding,
+  selectElevator,
+  updateBuildingRow,
+  updateElevatorRow,
+} from "../db/register";
+import {
+  createBuildingSchema,
+  createElevatorSchema,
+  setBuildingTypeSchema,
+  updateBuildingSchema,
+  updateElevatorSchema,
+} from "../schemas";
+import { liveClient } from "./clients";
+import { actingUserId, type Deps, mapConflicts, nowOf } from "./common";
+
+/**
+ * Buildings and elevators (docs/DATABASE.md section 3). A building's type
+ * (residential or commercial) decides VAT, so it is set at creation and then
+ * changed only by setBuildingType, which needs `register.building.set_type`
+ * and a reason. Elevators are numbered L-000001 upwards from a sequence.
+ */
+const BUILDING = "register.building.write" satisfies PermissionCode;
+const SET_TYPE = "register.building.set_type" satisfies PermissionCode;
+const ELEVATOR = "register.elevator.write" satisfies PermissionCode;
+
+export async function createBuilding(
+  db: Db,
+  ctx: ActorContext,
+  input: z.input<typeof createBuildingSchema>,
+  deps: Deps = {},
+): Promise<{ id: string }> {
+  authorize(ctx, BUILDING);
+  const data = createBuildingSchema.parse(input);
+  const by = actingUserId(ctx, BUILDING);
+  const id = newId();
+  const now = nowOf(deps);
+  await mapConflicts(() =>
+    db.transaction(async (tx) => {
+      await liveClient(tx, data.clientId);
+      await insertBuilding(tx, {
+        id,
+        ...data,
+        createdAt: now,
+        updatedAt: now,
+        createdBy: by,
+        updatedBy: by,
+      });
+      await recordAudit(tx, ctx, {
+        action: "register.building.create",
+        entityType: "building",
+        entityId: id,
+        after: { ...data },
+      });
+    }),
+  );
+  return { id };
+}
+
+export async function updateBuilding(
+  db: Db,
+  ctx: ActorContext,
+  input: z.input<typeof updateBuildingSchema>,
+  deps: Deps = {},
+): Promise<void> {
+  authorize(ctx, BUILDING);
+  const { buildingId, ...data } = updateBuildingSchema.parse(input);
+  const by = actingUserId(ctx, BUILDING);
+  await db.transaction(async (tx) => {
+    const before = await selectBuilding(tx, buildingId, true);
+    if (!before || before.archivedAt) throw new NotFound();
+    await updateBuildingRow(tx, buildingId, { ...data, updatedAt: nowOf(deps), updatedBy: by });
+    await recordAudit(tx, ctx, {
+      action: "register.building.update",
+      entityType: "building",
+      entityId: buildingId,
+      before: {
+        name: before.name,
+        addressLine: before.addressLine,
+        locality: before.locality,
+        district: before.district,
+      },
+      after: { ...data },
+    });
+  });
+}
+
+/** Residential or commercial; decides VAT on the building's fees, so it needs its own permission. */
+export async function setBuildingType(
+  db: Db,
+  ctx: ActorContext,
+  input: z.input<typeof setBuildingTypeSchema>,
+  deps: Deps = {},
+): Promise<void> {
+  authorize(ctx, SET_TYPE);
+  const { buildingId, type, reason } = setBuildingTypeSchema.parse(input);
+  const by = actingUserId(ctx, SET_TYPE);
+  await db.transaction(async (tx) => {
+    const before = await selectBuilding(tx, buildingId, true);
+    if (!before || before.archivedAt) throw new NotFound();
+    if (before.type === type) throw new Conflict("unchanged");
+    await updateBuildingRow(tx, buildingId, { type, updatedAt: nowOf(deps), updatedBy: by });
+    await recordAudit(tx, ctx, {
+      action: "register.building.set_type",
+      entityType: "building",
+      entityId: buildingId,
+      before: { type: before.type },
+      after: { type, reason },
+    });
+    await emit(tx, ctx, {
+      type: "register.building.type_changed.v1",
+      aggregateType: "building",
+      aggregateId: buildingId,
+      payload: { buildingId, from: before.type, to: type },
+    });
+  });
+}
+
+export async function createElevator(
+  db: Db,
+  ctx: ActorContext,
+  input: z.input<typeof createElevatorSchema>,
+  deps: Deps = {},
+): Promise<{ id: string; internalCode: string }> {
+  authorize(ctx, ELEVATOR);
+  const data = createElevatorSchema.parse(input);
+  const by = actingUserId(ctx, ELEVATOR);
+  const id = newId();
+  const now = nowOf(deps);
+  return mapConflicts(() =>
+    db.transaction(async (tx) => {
+      const parent = await selectBuilding(tx, data.buildingId, true);
+      if (!parent || parent.archivedAt) throw new NotFound();
+      const internalCode = await nextElevatorCode(tx);
+      await insertElevator(tx, {
+        id,
+        internalCode,
+        ...data,
+        createdAt: now,
+        updatedAt: now,
+        createdBy: by,
+        updatedBy: by,
+      });
+      await recordAudit(tx, ctx, {
+        action: "register.elevator.create",
+        entityType: "elevator",
+        entityId: id,
+        after: { internalCode, ...data },
+      });
+      return { id, internalCode };
+    }),
+  );
+}
+
+export async function updateElevator(
+  db: Db,
+  ctx: ActorContext,
+  input: z.input<typeof updateElevatorSchema>,
+  deps: Deps = {},
+): Promise<void> {
+  authorize(ctx, ELEVATOR);
+  const { elevatorId, ...data } = updateElevatorSchema.parse(input);
+  const by = actingUserId(ctx, ELEVATOR);
+  await db.transaction(async (tx) => {
+    const before = await selectElevator(tx, elevatorId, true);
+    if (!before || before.archivedAt) throw new NotFound();
+    await updateElevatorRow(tx, elevatorId, { ...data, updatedAt: nowOf(deps), updatedBy: by });
+    await recordAudit(tx, ctx, {
+      action: "register.elevator.update",
+      entityType: "elevator",
+      entityId: elevatorId,
+      before: {
+        kind: before.kind,
+        status: before.status,
+        entrance: before.entrance,
+        registrationNo: before.registrationNo,
+        manufacturer: before.manufacturer,
+        model: before.model,
+        serialNo: before.serialNo,
+        capacityKg: before.capacityKg,
+        stops: before.stops,
+        commissionedOn: before.commissionedOn,
+      },
+      after: { ...data },
+    });
+  });
+}
