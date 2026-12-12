@@ -130,3 +130,24 @@ export const attachProjectFilesSchema = z.object({
 export const listMyTasksSchema = z.object({
   limit: z.number().int().min(1).max(200).default(100),
 });
+
+/**
+ * The "New Project" form: the site is one choice, `clientId:buildingId`
+ * (the service still checks that the building is the client's).
+ */
+export const createProjectFormSchema = z
+  .object({
+    title: z.string().trim().min(1).max(200),
+    site: z.string().regex(/^[0-9a-f-]{36}:[0-9a-f-]{36}$/i, "errors.required"),
+    managerId: z.uuid().nullish(),
+    plannedStart: isoDate.nullish(),
+    plannedEnd: isoDate.nullish(),
+    description: optText(5000),
+  })
+  .refine(datesOrdered, { path: ["plannedEnd"], message: "errors.dateOrder" });
+
+export function projectFromForm(form: z.output<typeof createProjectFormSchema>) {
+  const [clientId, buildingId] = form.site.split(":") as [string, string];
+  const { title, managerId, plannedStart, plannedEnd, description } = form;
+  return { title, managerId, plannedStart, plannedEnd, description, clientId, buildingId };
+}

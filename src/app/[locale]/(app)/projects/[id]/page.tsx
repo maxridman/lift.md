@@ -1,0 +1,256 @@
+import { getTranslations } from "next-intl/server";
+
+import { listStaff } from "@/modules/identity";
+import {
+  canWorkOn,
+  getBoard,
+  getProject,
+  getTask,
+  listProjectFiles,
+  listProjectHistory,
+  type ProjectEvent,
+  type Stage,
+} from "@/modules/projects";
+import { type ProjectTab, ProjectScreen } from "@/modules/projects/ui/project-screen";
+import type { TaskDetailView } from "@/modules/projects/ui/task-drawer";
+import { type ActorContext, can } from "@/platform/actor";
+import { getDb } from "@/platform/db";
+import { DomainError } from "@/platform/problem";
+import { sortByLabel } from "@/ui";
+
+import { orNotFound } from "../../register/_lib";
+import {
+  advanceStageAction,
+  assignTaskAction,
+  attachProjectFilesAction,
+  commentTaskAction,
+  createTaskAction,
+  hideTaskCommentAction,
+  moveTaskAction,
+  setProjectStatusAction,
+  setTaskStatusAction,
+  stepBackStageAction,
+  updateProjectAction,
+  updateTaskAction,
+} from "../actions";
+import { departmentLabeller, projectsReader, projectStaff, siteLabels } from "../_lib";
+
+export const dynamic = "force-dynamic";
+
+const TABS = new Set<ProjectTab>(["board", "history", "details"]);
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const iso = (d: Date | null) => d?.toISOString() ?? null;
+
+/** One project: board, history and details; `?task=` opens a task (projects.read). */
+export default async function ProjectPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ locale: string; id: string }>;
+  searchParams: Promise<{ tab?: string; task?: string }>;
+}) {
+  const { locale, id } = await params;
+  const query = await searchParams;
+  const actor = await projectsReader(locale);
+  const db = getDb();
+  const { project, stages } = await orNotFound(getProject(db, actor, { id }));
+  const tab: ProjectTab = TABS.has(query.tab as ProjectTab) ? (query.tab as ProjectTab) : "board";
+  // History and files load only for the tab that shows them.
+  const [board, events, files, staff] = await Promise.all([
+    getBoard(db, actor, { id }),
+    tab === "history" ? listProjectHistory(db, actor, { id, limit: 200 }) : [],
+    tab === "details" ? listProjectFiles(db, actor, { id }) : [],
+    projectStaff(actor),
+  ]);
+  const canWrite = can(actor, "projects.task.write");
+  // Assignees must be able to work on tasks; departments are the roles they hold.
+  const workers = canWrite ? await listStaff(db, actor, { permission: "projects.task.work" }) : [];
+  const department = await departmentLabeller(locale);
+  const names = new Map(staff.map((s) => [s.id, s.name]));
+  const nameOf = (userId: string | null) => (userId ? (names.get(userId) ?? "—") : null);
+  const titles = new Map(board.map((task) => [task.id, task.title]));
+  const site = (await siteLabels(actor, [project.buildingId])).get(project.buildingId) ?? "—";
+  const summary = await summarizer(locale, titles);
+
+  // A stale or foreign `?task=` simply opens nothing.
+  let openTask: TaskDetailView | null = null;
+  if (query.task && UUID.test(query.task)) {
+    try {
+      openTask = await taskView(actor, query.task, nameOf, department);
+    } catch (error) {
+      if (!(error instanceof DomainError)) throw error;
+    }
+    if (openTask && openTask.projectId !== project.id) openTask = null;
+  }
+
+  return (
+    <ProjectScreen
+      project={{
+        id: project.id,
+        number: project.number,
+        title: project.title,
+        site,
+        stage: project.currentStage as Stage,
+        status: project.status as never,
+        statusReason: project.statusReason,
+        managerId: project.managerId,
+        manager: nameOf(project.managerId),
+        plannedStart: project.plannedStart,
+        plannedEnd: project.plannedEnd,
+        description: project.description,
+        version: project.version,
+        stages: stages.map((s) => ({
+          kind: s.kind as Stage,
+          startedAt: iso(s.startedAt),
+          completedAt: iso(s.completedAt),
+        })),
+      }}
+      tab={tab}
+      tasks={board.map((task) => ({
+        id: task.id,
+        stage: task.stage as Stage,
+        title: task.title,
+        status: task.status as never,
+        owner:
+          nameOf(task.assigneeId) ?? (task.departmentRole ? department(task.departmentRole) : null),
+        dueOn: task.dueOn,
+        canMove: canWorkOn(actor, task),
+      }))}
+      history={events.map((e) => ({
+        id: e.id,
+        at: e.at.toISOString(),
+        actor: nameOf(e.actorId) ?? e.actorLabel,
+        summary: summary(e),
+      }))}
+      files={files.map((f) => ({
+        id: f.id,
+        name: f.name,
+        mimeType: f.mimeType,
+        sizeBytes: f.sizeBytes,
+        task: f.taskId ? (titles.get(f.taskId) ?? null) : null,
+      }))}
+      openTask={openTask}
+      staff={sortByLabel(staff.map((s) => ({ value: s.id, label: s.name })))}
+      assignees={sortByLabel(workers.map((s) => ({ value: s.id, label: s.name })))}
+      departments={sortByLabel(
+        [...new Set(workers.map((s) => s.roleCode))].map((code) => ({
+          value: code,
+          label: department(code),
+        })),
+      )}
+      can={{
+        manage: can(actor, "projects.manage"),
+        write: canWrite,
+        work: can(actor, "projects.task.work"),
+      }}
+      actions={{
+        updateProject: updateProjectAction,
+        advance: advanceStageAction,
+        stepBack: stepBackStageAction,
+        setProjectStatus: setProjectStatusAction,
+        createTask: createTaskAction,
+        move: moveTaskAction,
+        update: updateTaskAction,
+        assign: assignTaskAction,
+        setStatus: setTaskStatusAction,
+        comment: commentTaskAction,
+        hideComment: hideTaskCommentAction,
+        attach: attachProjectFilesAction,
+      }}
+    />
+  );
+}
+
+async function taskView(
+  actor: ActorContext,
+  id: string,
+  nameOf: (userId: string | null) => string | null,
+  department: (code: string) => string,
+): Promise<TaskDetailView> {
+  const detail = await getTask(getDb(), actor, { id });
+  const { task } = detail;
+  const me = actor.kind === "user" ? actor.userId : null;
+  return {
+    id: task.id,
+    projectId: task.projectId,
+    version: task.version,
+    stage: task.stage as Stage,
+    title: task.title,
+    description: task.description,
+    status: task.status as never,
+    assigneeId: task.assigneeId,
+    assignee: nameOf(task.assigneeId),
+    departmentRole: task.departmentRole,
+    department: task.departmentRole ? department(task.departmentRole) : null,
+    dueOn: task.dueOn,
+    doneBy: nameOf(task.doneBy),
+    doneAt: iso(task.doneAt),
+    comments: detail.comments.map((c) => ({
+      id: c.id,
+      author: nameOf(c.authorId) ?? "—",
+      mine: c.authorId === me,
+      body: c.body,
+      createdAt: c.createdAt.toISOString(),
+    })),
+    files: detail.files,
+    canWork: detail.canWork,
+  };
+}
+
+/** One line of history in the page's language. */
+async function summarizer(locale: string, titles: Map<string, string>) {
+  const t = await getTranslations({ locale, namespace: "projects" });
+  const label = (group: "stages" | "statuses" | "taskStatuses", value: unknown) => {
+    const key = `${group}.${String(value)}`;
+    return typeof value === "string" && t.has(key) ? t(key as "stages.ordering") : "";
+  };
+  return (e: ProjectEvent): string => {
+    const d = (e.data ?? {}) as Record<string, unknown>;
+    const task = (e.taskId ? titles.get(e.taskId) : undefined) ?? String(d.title ?? "");
+    switch (e.type) {
+      case "project.created":
+        return t("events.projectCreated", { number: String(d.number ?? "") });
+      case "project.updated":
+        return t("events.projectUpdated");
+      case "stage.advanced":
+        return t("events.stageAdvanced", {
+          from: label("stages", d.from),
+          to: label("stages", d.to),
+        });
+      case "project.completed":
+        return t("events.projectCompleted");
+      case "stage.reopened":
+        return t("events.stageReopened", {
+          to: label("stages", d.to),
+          reason: String(d.reason ?? ""),
+        });
+      case "project.status_changed":
+        return d.reason
+          ? t("events.statusChangedReason", {
+              to: label("statuses", d.to),
+              reason: String(d.reason),
+            })
+          : t("events.statusChanged", { to: label("statuses", d.to) });
+      case "task.created":
+        return t("events.taskCreated", { task });
+      case "task.updated":
+        return t("events.taskUpdated", { task });
+      case "task.assigned":
+        return t("events.taskAssigned", { task });
+      case "task.moved":
+        return t("events.taskMoved", { task, to: label("stages", d.to) });
+      case "task.status_changed":
+        return t("events.taskStatus", { task, to: label("taskStatuses", d.to) });
+      case "comment.added":
+        return t("events.commentAdded", { task });
+      case "comment.hidden":
+        return t("events.commentHidden", { task });
+      case "files.attached":
+        return task
+          ? t("events.filesAttachedTask", { count: Number(d.count ?? 0), task })
+          : t("events.filesAttached", { count: Number(d.count ?? 0) });
+      default:
+        return e.type;
+    }
+  };
+}

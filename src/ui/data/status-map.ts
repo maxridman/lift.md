@@ -88,6 +88,17 @@ export const STATUS_MAP = {
     committed: { tone: "success", icon: CircleCheck },
     failed: { tone: "danger", icon: CircleX },
   },
+  project: {
+    active: { tone: "primary", icon: CircleDot },
+    on_hold: { tone: "warning", icon: PauseCircle },
+    completed: { tone: "success", icon: CircleCheck },
+    cancelled: { tone: "neutral", icon: Ban },
+  },
+  task: {
+    open: { tone: "info", icon: CircleDashed },
+    done: { tone: "success", icon: CircleCheck },
+    cancelled: { tone: "neutral", icon: Ban },
+  },
   bankLine: {
     unmatched: { tone: "warning", icon: CircleDashed },
     suggested: { tone: "info", icon: CircleDot },

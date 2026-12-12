@@ -18,6 +18,7 @@ export {
 export {
   assignTask,
   attachProjectFiles,
+  canWorkOn,
   commentTask,
   createTask,
   getBoard,

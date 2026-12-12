@@ -82,10 +82,18 @@ export const PROJECT_FILES: UploadPolicy = {
 };
 
 /** A task given to this person, or to their department with no one named. */
-function isMine(ctx: ActorContext, t: TaskRow): boolean {
+function isMine(ctx: ActorContext, t: Pick<TaskRow, "assigneeId" | "departmentRole">): boolean {
   if (ctx.kind !== "user") return false;
   if (t.assigneeId) return t.assigneeId === ctx.userId;
   return t.departmentRole !== null && t.departmentRole === ctx.role;
+}
+
+/** Whether the reader may move, finish and attach files to a task (for screens; services check again). */
+export function canWorkOn(
+  ctx: ActorContext,
+  t: Pick<TaskRow, "assigneeId" | "departmentRole">,
+): boolean {
+  return can(ctx, WRITE) || (can(ctx, WORK) && isMine(ctx, t));
 }
 
 function assertCanWork(ctx: ActorContext, t: TaskRow): void {
@@ -623,7 +631,7 @@ export async function getTask(
       hidden: c.deletedAt !== null,
     })),
     files,
-    canWork: can(ctx, WRITE) || (can(ctx, WORK) && isMine(ctx, t)),
+    canWork: canWorkOn(ctx, t),
   };
 }
 

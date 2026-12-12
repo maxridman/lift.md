@@ -93,7 +93,7 @@ One table system for every module, built on TanStack Table v9 with TailAdmin's t
 | `FilterBar` | `search` (debounced 300 ms), `filters: FilterDef[]` (text, select, multi-select, date range, boolean), `onReset`; chips for active filters; bottom sheet on phones | Phase 2 | built (M0) |
 | `DescriptionList` | `items: {label, value}[]`, `columns` (1 to 3) | Phase 3 | built (M0) |
 | `KpiCard` | `label`, `value`, `format`, `delta`, `href` (each figure links to its list) | Phase 3 | built (M0) |
-| `StatusBadge` | `domain` (`statementVersion`, `payment`, `idlePeriod`, `sparePart`, `efactura`, `elevator`, `contract`, `user`), `status`; one map gives tone, label key and icon | Phase 2 | built (M0) |
+| `StatusBadge` | `domain` (`statementVersion`, `payment`, `idlePeriod`, `sparePart`, `efactura`, `elevator`, `contract`, `user`, `project`, `task`), `status`; one map gives tone, label key and icon | Phase 2 | built (M0) |
 | `MoneyText` | `bani: bigint`, `currency` (`MDL`), `signDisplay`; `1 234,56 lei`, right-aligned, tabular, negatives in `danger` | Phase 2 | built (M0) |
 | `DateText` | `value`, `format` (`date`, `datetime`, `relative`); timezone `Europe/Chisinau` | Phase 2 | built (M0) |
 | `FinancialSummary` | `rows: {label, bani, emphasis?}[]` (net, VAT, total, paid, outstanding) | Phase 3 | built (M0) |
@@ -140,6 +140,7 @@ Compositions that keep CRUD screens the same in every module.
 | `PermissionMatrix` | permissions grouped by module: from role, individual grant or revoke (with reason, last day and author), result, and one action per row (grant, revoke, back to role default). Labels and actions come from the caller; the server decides | M1 phase 6 | built (`/admin/users/[id]`) |
 | Billing invoices and e-Factura (module, not `@/ui`): `InvoicesCard`, `EFacturaSettingsScreen` | `src/modules/billing/ui`; built from `DataTable`, `StatusBadge`, `Alert`, `ConfirmDialog`, `SchemaFormDrawer` | M2 phase 10 | built |
 | Billing payments (module, not `@/ui`): `PaymentsScreen`, `PaymentScreen`, `ReceivablesScreen`, `ClientAccountScreen` | `src/modules/billing/ui/payments-screens.tsx`; built from `DataTable`, `FilterBar`, `StatusBadge` (new domains `receivable`, `paymentRecord`), `MoneyText`, `SchemaFormDrawer`, `ConfirmDialog`. Nav items accept a list of permissions (any of) | M2 phase 11 | built |
+| Projects screens (module, not `@/ui`): `ProjectsScreen`, `ProjectScreen`, `TaskDrawer`, `MyTasksScreen` | `src/modules/projects/ui`; built from `KanbanBoard`, `DataTable`, `Tabs`, `Timeline`, `DescriptionList`, `SchemaFormDrawer`, `ConfirmDialog`, `Drawer` | M4 phase 4 | built |
 | Servicing screens (module, not `@/ui`): `ServicingHistory`, `FieldServicingButtons`, `OpenIdleNotice`, `IdleQueueScreen`, `PartsQueueScreen` | `src/modules/servicing/ui`; built from `Timeline`, `MediaGallery`, `StatusBadge`, `SchemaFormDrawer`, `ConfirmDialog` | M2 phase 4 | built |
 | `ChecklistPanel` | blocking checklist items, each linking to its fix (billing period) | M2 | planned |
 | `Comments` | thread with mentions and attachments | M4 | planned |

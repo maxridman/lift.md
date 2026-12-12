@@ -479,6 +479,39 @@ export async function selectClientLabels(db: DbExecutor, ids: readonly string[])
     .where(inArray(client.id, [...ids]));
 }
 
+export interface BuildingLabelRow {
+  id: string;
+  clientId: string;
+  clientName: string;
+  addressLine: string;
+  locality: string;
+}
+
+/** Buildings with their client's display name: active ones, or the given ids (archived too). */
+export async function selectBuildingLabels(
+  db: DbExecutor,
+  opts: { ids?: readonly string[]; limit: number },
+): Promise<BuildingLabelRow[]> {
+  if (opts.ids && opts.ids.length === 0) return [];
+  return db
+    .select({
+      id: building.id,
+      clientId: building.clientId,
+      clientName: sql<string>`coalesce(${client.shortName}, ${client.legalName})`,
+      addressLine: building.addressLine,
+      locality: building.locality,
+    })
+    .from(building)
+    .innerJoin(client, eq(client.id, building.clientId))
+    .where(
+      opts.ids
+        ? inArray(building.id, [...opts.ids])
+        : and(isNull(building.archivedAt), isNull(client.archivedAt)),
+    )
+    .orderBy(sql`coalesce(${client.shortName}, ${client.legalName})`, building.addressLine)
+    .limit(opts.limit);
+}
+
 // ---------- billing inputs ----------
 
 export interface BillableUnitRow {
