@@ -13,7 +13,8 @@ const alias = { "@": path.resolve(import.meta.dirname, "src") };
 const integrationFloors = {
   "src/platform/outbox/**": { lines: 90 },
   "src/platform/idempotency/**": { lines: 90 },
-  "src/modules/audit/**": { lines: 90 },
+  // Service and data access; the history card (ui/) is covered by its component test.
+  "src/modules/audit/{service,db}/**": { lines: 90 },
   "src/modules/notifications/**": { lines: 90 },
   // M1 phase 8 (plan: register services at least 80 %).
   "src/modules/register/service/**": { lines: 85 },
