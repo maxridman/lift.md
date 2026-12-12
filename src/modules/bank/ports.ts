@@ -46,11 +46,27 @@ export interface ParsedStatement {
   warnings: string[];
 }
 
-/** Reads one statement file format; pure, no I/O. Throws `StatementRejected` on any bad line. */
+/** Why a file was refused; `row` (1-based) and `field` point at the first bad line. */
+export interface StatementFileError {
+  code:
+    | "unsupported_format"
+    | "statement_too_large"
+    | "statement_empty"
+    | "statement_invalid"
+    | "statement_mixed_accounts"
+    | "statement_duplicate_line";
+  row?: number;
+  field?: string;
+}
+
+export type StatementParseResult =
+  { ok: true; statement: ParsedStatement } | { ok: false; error: StatementFileError };
+
+/** Reads one statement file format; pure, no I/O. One bad line refuses the whole file. */
 export interface StatementFileParser {
   format: StatementFormat;
   detect(bytes: Uint8Array): boolean;
-  parse(bytes: Uint8Array): ParsedStatement;
+  parse(bytes: Uint8Array): StatementParseResult;
 }
 
 /** Optional API feed (phase 9, ADR-010). */

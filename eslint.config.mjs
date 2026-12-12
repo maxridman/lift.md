@@ -157,10 +157,10 @@ const config = [
     },
   },
   {
-    // The billing engine is pure (ARCHITECTURE section 5, CLAUDE.md): no I/O,
-    // no database, no clock, no randomness. Only its own files and the hash.
-    files: ["src/modules/billing/engine/**/*.ts"],
-    ignores: ["src/modules/billing/engine/**/*.test.ts"],
+    // The billing and bank engines are pure (ARCHITECTURE section 5, ADR-057):
+    // no I/O, no database, no clock, no randomness. Only module files and the hash.
+    files: ["src/modules/billing/engine/**/*.ts", "src/modules/bank/engine/**/*.ts"],
+    ignores: ["src/modules/billing/engine/**/*.test.ts", "src/modules/bank/engine/**/*.test.ts"],
     rules: {
       "no-restricted-imports": [
         "error",
@@ -168,7 +168,7 @@ const config = [
           patterns: [
             {
               regex: "^(?!\\.{1,2}/|node:crypto$)",
-              message: "The billing engine is pure: import only its own files (and node:crypto).",
+              message: "The engines are pure: import only module files (and node:crypto).",
             },
           ],
         },

@@ -35,7 +35,7 @@
 | Area | Target (lines) | Gate |
 |---|---|---|
 | `src/modules/billing/engine/` | 90% | CI fails below |
-| `src/modules/bank/` matching rules | 90% | CI fails below |
+| `src/modules/bank/engine/` (matching rules, dedup) and `src/integrations/bankfeed/` (statement parsers) | 90% | CI fails below (since M3 phase 2) |
 | `src/platform/` (money, dates, actor, idempotency, outbox) | 80% *(proposed in this doc set)* | CI fails below |
 | M0 logic: formatters, `PrefsStore`, permission stub, DataTable URL state | 90% | CI fails below |
 | Module services (`src/modules/*/service/`) | 80% *(proposed in this doc set)* | reported, not gated until M2 |
@@ -90,5 +90,5 @@ On `main` additionally: the full e2e suite, the image build and Trivy scan. This
 ## 8. Test data
 
 - Factories in `tests/factories/` build valid entities with overridable fields; seeded actors exist for every role.
-- No production data in tests or fixtures. Bank and register samples are anonymized before they enter the repository.
+- No production data in tests or fixtures. Bank and register samples are anonymized before they enter the repository. Bank statements (M3, ADR-057): `pnpm bank:anonymize <real.xml> <fixture.xml>` (`scripts/bank/anonymize.ts`) runs locally on a real FinComBank XML export and writes a fixture with every IBAN, IDNO, name, bank line id, document number and amount replaced consistently, purposes reduced to common payment words, dates and e-Factura series with fake numbers; a leak check refuses output still holding a real identifier, and a person reviews the file before commit. `tests/fixtures/bank/fincombank-week.xml` (88 lines, 7 to 11 December 2026) came from it; parser edge cases are built inline in `fincombank-xml.test.ts`.
 - `pnpm db:seed [--scale 1..5] [--as email]` (`scripts/seed.ts`) loads a fake register from `scripts/seed/demo-register.ts`: deterministic, every ref `DEMO-`, 210 clients, 243 buildings and 628 elevators at scale 1 (about today's volume; `--scale 3` for the query-plan checks). It runs through the real import as the first Global Admin (dry run, commit on their behalf, audit rows, QR stickers), so a second run reports "already loaded". It refuses `NODE_ENV=production`. `tests/integration/register-import.test.ts` proves the demo register imports with no errors and re-imports unchanged. Since M2 phase 12 it then gives last month (by the Chisinau date) confirmed stops on about one elevator in nine, approved spare parts on about one in thirteen, and generates the draft statements (`scripts/seed/demo-month.ts`), once: a month with statements is left alone.

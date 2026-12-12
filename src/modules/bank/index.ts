@@ -16,6 +16,8 @@ export type {
   BankFeed,
   NormalizedBankTransaction,
   ParsedStatement,
+  StatementFileError,
   StatementFileParser,
   StatementFormat,
+  StatementParseResult,
 } from "./ports";
