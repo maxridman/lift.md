@@ -110,6 +110,7 @@ One table system for every module, built on TanStack Table v9 with TailAdmin's t
 | `MultiSelect` | as `SearchableSelect`, with `value: string[]` and chips | Phase 2 | planned |
 | `DateInput`, `DateRangePicker` | TailAdmin's flatpickr picker with ro and ru locales (the native date input ignores `dd.MM.yyyy`); ranges are `[from, to)` with a "still ongoing" option and the exclusive end labelled "back in service on" | Phase 2 | built (M0) |
 | `MoneyInput` | edits MDL, emits integer bani; parses `1 234,56` to `123456`; never uses floats | Phase 2 | built (M0) |
+| `sortByLabel` | sorts `{ label }` options alphabetically in any language (roles, types, statuses; ADR-044) | M1 | built (`ui/lib/sort-options.ts`) |
 | `ConfirmDialog` | `title`, `description`, `confirmLabel`, `tone`, `requireReason` (5+ characters) or `askReason` (optional reason field); required for destructive and money-changing actions | Phase 2 | built (M0) |
 | `UnsavedChangesGuard` | `when: boolean`; warns on route change and tab close | Phase 2 | built (M0) |
 | `FormDrawer` | `open`, `onOpenChange`, `title`, `formId`, `submitLabel`, `submitting`, `dirty`; a `Drawer` holding one form with Cancel and submit in the footer, the unsaved-changes guard, and a confirm before closing a dirty form (Cancel, Esc or overlay) | M1 phase 9 | built (register forms) |

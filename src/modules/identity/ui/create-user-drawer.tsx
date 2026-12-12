@@ -15,6 +15,7 @@ import {
   FormField,
   Input,
   Select,
+  sortByLabel,
   UnsavedChangesGuard,
   useProblem,
   useToast,
@@ -115,7 +116,7 @@ export function CreateUserDrawer({
                 invalid={invalid}
                 value={value}
                 onChange={(v) => v && onChange(v)}
-                options={ROLE_CODES.map((r) => ({ value: r, label: tr(r) }))}
+                options={sortByLabel(ROLE_CODES.map((r) => ({ value: r, label: tr(r) })))}
               />
             )}
           />

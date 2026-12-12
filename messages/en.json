@@ -113,7 +113,7 @@
     "statementVersion": {
       "draft": "Draft",
       "approved": "Approved",
-      "uploaded": "Uploaded to e-Factura",
+      "uploaded": "Uploaded To E-Factura",
       "exported": "Exported",
       "signed": "Signed",
       "delivered": "Delivered",
@@ -123,7 +123,7 @@
     },
     "payment": {
       "unpaid": "Unpaid",
-      "partial": "Partly paid",
+      "partial": "Partly Paid",
       "paid": "Paid",
       "overdue": "Overdue"
     },
@@ -140,14 +140,14 @@
     "efactura": {
       "pending": "Pending",
       "in_flight": "Sending",
-      "unknown": "Status unknown",
-      "draft_created": "Draft created",
+      "unknown": "Status Unknown",
+      "draft_created": "Draft Created",
       "signed": "Signed",
       "rejected": "Rejected",
       "failed_permanent": "Failed"
     },
     "elevator": {
-      "active": "In service",
+      "active": "In Service",
       "idle": "Idle",
       "decommissioned": "Decommissioned"
     },
@@ -158,7 +158,7 @@
     },
     "period": {
       "open": "Open",
-      "review": "In review",
+      "review": "In Review",
       "closed": "Closed"
     },
     "user": {
@@ -360,13 +360,13 @@
     "selfWarning": "You are changing your own access to user management."
   },
   "roles": {
-    "global_admin": "Global administrator",
+    "global_admin": "Global Admin",
     "admin": "Administrator",
     "management": "Management",
     "accounting": "Accounting",
-    "servicing": "Head of servicing",
+    "servicing": "Head Of Servicing",
     "technician": "Technician",
-    "projects": "Project manager",
+    "projects": "Project Manager",
     "installation": "Installation",
     "sales": "Sales",
     "legal": "Legal",
@@ -532,15 +532,15 @@
       "noContract": "No contract",
       "kind": "Equipment",
       "kinds": {
-        "passenger_elevator": "Passenger elevator",
-        "freight_elevator": "Freight elevator",
+        "passenger_elevator": "Passenger Elevator",
+        "freight_elevator": "Freight Elevator",
         "escalator": "Escalator",
-        "lifting_platform": "Lifting platform",
+        "lifting_platform": "Lifting Platform",
         "other": "Other"
       },
       "status": "Status",
       "statuses": {
-        "active": "In service",
+        "active": "In Service",
         "decommissioned": "Decommissioned"
       },
       "entrance": "Entrance",

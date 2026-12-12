@@ -294,6 +294,11 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - This role deliberately has no separation of duties (it can manage users and approve money documents). `admin` keeps its narrow defaults; the audit log records every action either way.
 - **Alternatives considered:** grant every permission to an `admin` user one by one (long, and misses permissions added later); give the role all permission codes rather than the union (would include codes no role uses yet).
 
+### ADR-044
+**Capitalised names and alphabetical choice lists for roles, types and statuses. Decided by Max 2026-12-12.**
+- Every word of a role, type, kind, status or permission-group name starts with a capital letter, in ro, ru and en; their selects and filters are sorted by the translated label. Rule and scope: [DESIGN-SYSTEM.md section 2.7](DESIGN-SYSTEM.md#27-names-of-roles-types-and-statuses). The global admin's English name is "Global Admin".
+- **Alternatives considered:** title case in English only (Romanian and Russian normally use sentence case; Max asked for every label).
+
 ## Open decisions
 
 OQ-01 to OQ-18 keep the numbers of the architecture's original open-question list; OQ-19 onward are new; answered questions move into their ADR (OQ-19 is now ADR-019, OQ-09 is ADR-026, OQ-27 is ADR-028, OQ-02 is ADR-006, OQ-18 is ADR-018; OQ-01, 05, 06, 07, 10, 11, 12, 14, 17, 20, 21, 24, 25 and 26 are ADR-037). **Blocks** says which milestone can't finish without an answer. Each default lets work start; changing it later changes data, not structure.

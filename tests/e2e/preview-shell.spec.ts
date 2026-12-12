@@ -48,7 +48,7 @@ test.describe("preview shell (M0 journeys, TESTING.md section 5)", () => {
     await expect(page.getByRole("button", { name: "Edit" })).toHaveCount(0);
 
     await page.getByRole("combobox", { name: "View as role" }).click();
-    await page.getByRole("option", { name: "Head of servicing" }).click();
+    await page.getByRole("option", { name: "Head Of Servicing" }).click();
     await expect(nav.getByRole("link", { name: "Finance" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Edit" })).toBeVisible();
   });

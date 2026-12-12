@@ -1,5 +1,7 @@
 import type { FieldValues } from "react-hook-form";
 
+import { sortByLabel } from "@/ui";
+
 import { BUILDING_TYPES, EQUIPMENT_KINDS, IDLE_FEE_POLICIES } from "../schemas";
 import type { FieldSpec } from "./register-form";
 
@@ -79,7 +81,9 @@ export function buildingFields(t: T, withType: boolean): FieldSpec[] {
             kind: "select" as const,
             required: true,
             hint: t("building.typeHint"),
-            options: BUILDING_TYPES.map((v) => ({ value: v, label: t(`building.types.${v}`) })),
+            options: sortByLabel(
+              BUILDING_TYPES.map((v) => ({ value: v, label: t(`building.types.${v}`) })),
+            ),
           },
         ]
       : []),
@@ -99,10 +103,12 @@ export function elevatorFields(t: T, withStatus: boolean): FieldSpec[] {
             label: t("elevator.status"),
             kind: "select" as const,
             required: true,
-            options: (["active", "decommissioned"] as const).map((v) => ({
-              value: v,
-              label: t(`elevator.statuses.${v}`),
-            })),
+            options: sortByLabel(
+              (["active", "decommissioned"] as const).map((v) => ({
+                value: v,
+                label: t(`elevator.statuses.${v}`),
+              })),
+            ),
           },
         ]
       : []),
@@ -111,7 +117,9 @@ export function elevatorFields(t: T, withStatus: boolean): FieldSpec[] {
       label: t("elevator.kind"),
       kind: "select",
       required: true,
-      options: EQUIPMENT_KINDS.map((v) => ({ value: v, label: t(`elevator.kinds.${v}`) })),
+      options: sortByLabel(
+        EQUIPMENT_KINDS.map((v) => ({ value: v, label: t(`elevator.kinds.${v}`) })),
+      ),
     },
     { name: "entrance", label: t("elevator.entrance") },
     { name: "registrationNo", label: t("elevator.registrationNo") },
@@ -150,10 +158,12 @@ export function contractFields(t: T, withPeriod: boolean): FieldSpec[] {
             label: t("contract.kind"),
             kind: "select" as const,
             required: true,
-            options: (["servicing", "installation", "supply"] as const).map((v) => ({
-              value: v,
-              label: t(`contract.kinds.${v}`),
-            })),
+            options: sortByLabel(
+              (["servicing", "installation", "supply"] as const).map((v) => ({
+                value: v,
+                label: t(`contract.kinds.${v}`),
+              })),
+            ),
           },
           {
             name: "validFrom",

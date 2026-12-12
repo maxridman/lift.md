@@ -11,6 +11,7 @@ import {
   FilterBar,
   MoneyText,
   PageHeader,
+  sortByLabel,
   StatusBadge,
   useTableUrlState,
 } from "@/ui";
@@ -141,10 +142,12 @@ export function ElevatorsScreen({
                 id: "status",
                 label: t("elevator.status"),
                 kind: "single",
-                options: (["active", "decommissioned"] as const).map((s) => ({
-                  value: s,
-                  label: t(`elevator.statuses.${s}`),
-                })),
+                options: sortByLabel(
+                  (["active", "decommissioned"] as const).map((s) => ({
+                    value: s,
+                    label: t(`elevator.statuses.${s}`),
+                  })),
+                ),
               },
             ]}
           />

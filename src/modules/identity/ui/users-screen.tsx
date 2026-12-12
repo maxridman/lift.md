@@ -10,14 +10,15 @@ import {
   Badge,
   Button,
   DataTable,
-  type DataTableColumn,
   defineTableState,
   FilterBar,
   inList,
   PageHeader,
-  type QuerySpec,
   runQuery,
+  sortByLabel,
   StatusBadge,
+  type DataTableColumn,
+  type QuerySpec,
   useTableUrlState,
 } from "@/ui";
 
@@ -127,16 +128,18 @@ export function UsersScreen({ users }: { users: UserRowView[] }) {
                 id: "role",
                 label: t("role"),
                 kind: "multi",
-                options: ROLE_CODES.map((r) => ({ value: r, label: tr(r) })),
+                options: sortByLabel(ROLE_CODES.map((r) => ({ value: r, label: tr(r) }))),
               },
               {
                 id: "status",
                 label: t("status"),
                 kind: "multi",
-                options: (["active", "invited", "deactivated"] as const).map((s) => ({
-                  value: s,
-                  label: ts(s),
-                })),
+                options: sortByLabel(
+                  (["active", "invited", "deactivated"] as const).map((s) => ({
+                    value: s,
+                    label: ts(s),
+                  })),
+                ),
               },
             ]}
           />

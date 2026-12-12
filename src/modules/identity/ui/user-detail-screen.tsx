@@ -14,6 +14,7 @@ import {
   DescriptionList,
   PageHeader,
   Select,
+  sortByLabel,
   StatusBadge,
   useProblem,
   useToast,
@@ -152,7 +153,7 @@ export function UserDetailScreen({ user, isSelf }: { user: UserDetailView; isSel
                   className="w-64 max-w-full"
                   value={user.role}
                   disabled={user.status === "deactivated"}
-                  options={ROLE_CODES.map((r) => ({ value: r, label: tr(r) }))}
+                  options={sortByLabel(ROLE_CODES.map((r) => ({ value: r, label: tr(r) })))}
                   onChange={(v) => v && v !== user.role && setPendingRole(v)}
                 />
               ),

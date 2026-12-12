@@ -113,7 +113,7 @@
     "statementVersion": {
       "draft": "Черновик",
       "approved": "Утверждён",
-      "uploaded": "Загружен в e-Factura",
+      "uploaded": "Загружен В E-Factura",
       "exported": "Экспортирован",
       "signed": "Подписан",
       "delivered": "Доставлен",
@@ -122,8 +122,8 @@
       "cancelled": "Аннулирован"
     },
     "payment": {
-      "unpaid": "Не оплачен",
-      "partial": "Оплачен частично",
+      "unpaid": "Не Оплачен",
+      "partial": "Оплачен Частично",
       "paid": "Оплачен",
       "overdue": "Просрочен"
     },
@@ -138,10 +138,10 @@
       "rejected": "Отклонена"
     },
     "efactura": {
-      "pending": "В очереди",
+      "pending": "В Очереди",
       "in_flight": "Отправляется",
-      "unknown": "Статус неизвестен",
-      "draft_created": "Черновик создан",
+      "unknown": "Статус Неизвестен",
+      "draft_created": "Черновик Создан",
       "signed": "Подписан",
       "rejected": "Отклонён",
       "failed_permanent": "Ошибка"
@@ -149,7 +149,7 @@
     "elevator": {
       "active": "Работает",
       "idle": "Простой",
-      "decommissioned": "Выведен из эксплуатации"
+      "decommissioned": "Выведен Из Эксплуатации"
     },
     "contract": {
       "draft": "Черновик",
@@ -158,7 +158,7 @@
     },
     "period": {
       "open": "Открыт",
-      "review": "На проверке",
+      "review": "На Проверке",
       "closed": "Закрыт"
     },
     "user": {
@@ -360,13 +360,13 @@
     "selfWarning": "Вы меняете собственный доступ к управлению пользователями."
   },
   "roles": {
-    "global_admin": "Главный администратор",
+    "global_admin": "Главный Администратор",
     "admin": "Администратор",
     "management": "Руководство",
     "accounting": "Бухгалтерия",
-    "servicing": "Руководитель обслуживания",
+    "servicing": "Руководитель Обслуживания",
     "technician": "Техник",
-    "projects": "Руководитель проектов",
+    "projects": "Руководитель Проектов",
     "installation": "Монтаж",
     "sales": "Продажи",
     "legal": "Юрист",
@@ -532,16 +532,16 @@
       "noContract": "Без договора",
       "kind": "Оборудование",
       "kinds": {
-        "passenger_elevator": "Пассажирский лифт",
-        "freight_elevator": "Грузовой лифт",
+        "passenger_elevator": "Пассажирский Лифт",
+        "freight_elevator": "Грузовой Лифт",
         "escalator": "Эскалатор",
-        "lifting_platform": "Подъёмная платформа",
+        "lifting_platform": "Подъёмная Платформа",
         "other": "Другое"
       },
       "status": "Состояние",
       "statuses": {
-        "active": "В работе",
-        "decommissioned": "Выведен из эксплуатации"
+        "active": "В Работе",
+        "decommissioned": "Выведен Из Эксплуатации"
       },
       "entrance": "Подъезд",
       "registrationNo": "Регистрационный номер",

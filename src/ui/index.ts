@@ -3,6 +3,7 @@
  * only (lint-enforced); registry and statuses in docs/UI-COMPONENTS.md.
  */
 export { cn } from "./lib/cn";
+export { sortByLabel } from "./lib/sort-options";
 export { BrandLogo, brand } from "./brand";
 
 // Primitives (TailAdmin-based)
