@@ -7,7 +7,7 @@ import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 
 import { recordAudit } from "@/modules/audit";
 import { requestAuthEmail } from "@/modules/notifications";
-import { ROLE_CODES, type RoleCode, type UserActor } from "@/platform/actor";
+import type { UserActor } from "@/platform/actor";
 import type { SecretBox } from "@/platform/crypto";
 import { newId } from "@/platform/ids";
 
@@ -15,7 +15,7 @@ import { accountLimitKey, countAccountAttempt } from "../db/account-limit";
 import { authUser, selectAuthFacts } from "../db/auth-tables";
 import { account, rateLimit, session, verification } from "../db/schema";
 import { checkPassword, PASSWORD_MAX, PASSWORD_MIN } from "../engine/password-policy";
-import { sessionPolicy } from "../engine/session-policy";
+import { SESSION_CLASSES, type SessionClass, sessionPolicy } from "../engine/session-policy";
 
 /**
  * Better Auth for lift.md (docs/SECURITY.md section 1, ADR-036/037). Email or
@@ -64,13 +64,17 @@ export interface AuthDeps {
   box: SecretBox;
 }
 
-const ROLES: ReadonlySet<string> = new Set(ROLE_CODES);
+const CLASSES: ReadonlySet<string> = new Set(SESSION_CLASSES);
 
 async function userFacts(db: NodePgDatabase, userId: string) {
   const [row] = await selectAuthFacts(db, userId);
   // A deactivated user or a service account gets no session and no password email.
-  return row && ROLES.has(row.role) && !row.deactivatedAt && !row.isServiceAccount
-    ? { role: row.role as RoleCode, locale: row.locale as "ro" | "ru" | "en" }
+  return row && CLASSES.has(row.sessionClass) && !row.deactivatedAt && !row.isServiceAccount
+    ? {
+        role: row.role,
+        sessionClass: row.sessionClass as SessionClass,
+        locale: row.locale as "ro" | "ru" | "en",
+      }
     : undefined;
 }
 
@@ -218,7 +222,7 @@ export function createAuth(deps: AuthDeps) {
           before: async (data) => {
             const facts = await userFacts(db, data.userId);
             if (!facts) return false;
-            const { lifetimeMs } = sessionPolicy(facts.role);
+            const { lifetimeMs } = sessionPolicy(facts.sessionClass);
             return { data: { ...data, expiresAt: new Date(Date.now() + lifetimeMs) } };
           },
         },

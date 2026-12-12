@@ -130,6 +130,7 @@ Compositions that keep CRUD screens the same in every module.
 | `EditDrawer` | `Drawer` + `Form` + `UnsavedChangesGuard`; quick edits | Phase 3 | planned |
 | `FormPage` | `PageHeader` + `Form` within `w-form-max` + sticky actions; complex entities | Phase 3 | planned |
 | `PermissionGate` | renders children only if the server-provided permission set has the code; cosmetic only | Phase 2 | built (M0) |
+| `RoleEditor` (identity module) | a role's names (custom roles), sign-in class and permission checkboxes grouped by module, base permissions ticked and disabled, sensitive badges; read-only for Global Admin and for the editor's own role | M1 (ADR-045) | built (`/admin/roles/[code]`) |
 | `PermissionMatrix` | permissions grouped by module: from role, individual grant or revoke (with reason, last day and author), result, and one action per row (grant, revoke, back to role default). Labels and actions come from the caller; the server decides | M1 phase 6 | built (`/admin/users/[id]`) |
 | `ChecklistPanel` | blocking checklist items, each linking to its fix (billing period) | M2 | planned |
 | `Comments` | thread with mentions and attachments | M4 | planned |

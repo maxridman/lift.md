@@ -251,7 +251,8 @@
     "users": "Users",
     "groupRegister": "Register",
     "clients": "Clients",
-    "elevators": "Elevators"
+    "elevators": "Elevators",
+    "roles": "Roles"
   },
   "problems": {
     "forbidden": "You don't have permission for this.",
@@ -287,7 +288,11 @@
     "elevator_decommissioned": "The elevator is decommissioned.",
     "after_end": "The day is after the current end.",
     "before_start": "The day is before the start.",
-    "fees_after_end": "Fees are set after that day. Change them first."
+    "fees_after_end": "Fees are set after that day. Change them first.",
+    "role_locked": "The Global Admin role always has every permission and can't be changed.",
+    "role_builtin": "A built-in role can't be deleted.",
+    "role_in_use": "Users still have this role. Give them another role first.",
+    "unknown_role": "This role does not exist."
   },
   "users": {
     "title": "Users",
@@ -374,6 +379,7 @@
   },
   "permissions": {
     "identity_user_manage": "Manage users and permissions",
+    "identity_role_manage": "Manage roles and their permissions",
     "identity_self_manage": "Own profile and preferences",
     "audit_read": "View change history",
     "register_read": "View the register",
@@ -621,5 +627,47 @@
       "periods": "Fee periods of {code}",
       "hidden": "Fees are visible to accounting and to whoever sets them."
     }
+  },
+  "roleAdmin": {
+    "title": "Roles",
+    "description": "{count, plural, one {# role} other {# roles}}",
+    "new": "New role",
+    "search": "Search roles",
+    "name": "Name",
+    "type": "Type",
+    "builtin": "Built-In",
+    "custom": "Custom",
+    "signIn": "Sign-In",
+    "permissions": "Permissions",
+    "users": "Users",
+    "empty": "No roles",
+    "newTitle": "New role",
+    "editTitle": "Edit role",
+    "namesTitle": "Name in each language",
+    "nameRo": "Name in Romanian",
+    "nameRu": "Name in Russian",
+    "nameEn": "Name in English",
+    "builtinName": "A built-in role keeps its name in every language.",
+    "sessionClass": "How users of this role sign in",
+    "sessionClasses": {
+      "office_idle": "Office: 7 days, signed out after 12 h without activity",
+      "office": "Office: 7 days",
+      "field": "Field staff: 30 days"
+    },
+    "permissionsTitle": "Permissions",
+    "permissionsIntro": "What every user with this role can do. Single users can still be given or refused a permission on their own page.",
+    "base": "Every role has this",
+    "locked": "The Global Admin role always has every permission. It can't be changed or deleted.",
+    "selfNote": "This is your own role: another person with role management must change it.",
+    "save": "Save",
+    "create": "Create role",
+    "saved": "Role saved.",
+    "created": "Role created.",
+    "delete": "Delete role",
+    "deleteTitle": "Delete “{name}”?",
+    "deleteBody": "Only a role that no user has (deactivated users included) can be deleted.",
+    "deleted": "Role deleted.",
+    "usersCount": "{count, plural, one {# user} other {# users}}",
+    "sensitive": "Sensitive"
   }
 }

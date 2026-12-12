@@ -1,5 +1,3 @@
-import type { RoleCode } from "@/platform/actor";
-
 /**
  * Session lifetimes per role (docs/SECURITY.md section 1). Pure: callers pass
  * the clock. Sessions slide: a request more than REFRESH_AFTER_MS after the last recorded one moves
@@ -12,23 +10,23 @@ const DAY = 24 * HOUR;
 /** Activity is written at most this often, so the idle limit is exact to 5 minutes. */
 export const REFRESH_AFTER_MS = 5 * 60_000;
 
-const FIELD_ROLES: ReadonlySet<RoleCode> = new Set(["technician", "installation"]);
-const IDLE_ROLES: ReadonlySet<RoleCode> = new Set([
-  "global_admin",
-  "admin",
-  "accounting",
-  "management",
-]);
+/**
+ * How a role signs in (ADR-045): office staff 7 days; office staff with money
+ * or user rights also lose the session after 12 h without a request; field
+ * staff 30 days. Each role row in identity.role carries one.
+ */
+export const SESSION_CLASSES = ["office_idle", "office", "field"] as const;
+export type SessionClass = (typeof SESSION_CLASSES)[number];
 
 export interface SessionPolicy {
   lifetimeMs: number;
   idleMs: number | null;
 }
 
-export function sessionPolicy(role: RoleCode): SessionPolicy {
+export function sessionPolicy(sessionClass: SessionClass): SessionPolicy {
   return {
-    lifetimeMs: FIELD_ROLES.has(role) ? 30 * DAY : 7 * DAY,
-    idleMs: IDLE_ROLES.has(role) ? 12 * HOUR : null,
+    lifetimeMs: sessionClass === "field" ? 30 * DAY : 7 * DAY,
+    idleMs: sessionClass === "office_idle" ? 12 * HOUR : null,
   };
 }
 
@@ -37,12 +35,12 @@ export type SessionCheck =
 
 /** Decides whether a session still holds at `now`, and whether to slide it. */
 export function checkSession(
-  role: RoleCode,
+  sessionClass: SessionClass,
   session: { expiresAt: Date; lastSeenAt: Date },
   now: Date,
 ): SessionCheck {
   if (session.expiresAt.getTime() <= now.getTime()) return { kind: "expired" };
-  const { lifetimeMs, idleMs } = sessionPolicy(role);
+  const { lifetimeMs, idleMs } = sessionPolicy(sessionClass);
   const quiet = now.getTime() - session.lastSeenAt.getTime();
   if (idleMs !== null && quiet >= idleMs) return { kind: "idle" };
   return {

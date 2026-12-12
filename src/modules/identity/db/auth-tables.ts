@@ -33,11 +33,13 @@ export const authUser = identitySchema.table("user", {
 export async function selectAuthFacts(db: NodePgDatabase, userId: string) {
   const { rows } = await db.execute<{
     role: string;
+    sessionClass: string;
     locale: string;
     deactivatedAt: string | null;
     isServiceAccount: boolean;
-  }>(sql`SELECT role_code AS role, locale, deactivated_at AS "deactivatedAt",
-                is_service_account AS "isServiceAccount"
-           FROM identity."user" WHERE id = ${userId}`);
+  }>(sql`SELECT u.role_code AS role, r.session_class AS "sessionClass", u.locale,
+                u.deactivated_at AS "deactivatedAt", u.is_service_account AS "isServiceAccount"
+           FROM identity."user" u JOIN identity.role r ON r.code = u.role_code
+          WHERE u.id = ${userId}`);
   return rows;
 }

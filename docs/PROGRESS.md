@@ -2,7 +2,7 @@
 
 *Owner of: current status, completed milestones, pending tasks, blockers, known issues and the delete-zone. Update it in the same change that moves a milestone, closes a blocker or removes something. Milestone definitions are in [ROADMAP.md](ROADMAP.md); decisions in [DECISIONS.md](DECISIONS.md). This file is the single owner of milestone status (the PRD's status column points here).*
 
-**Last updated:** 2026-12-12 · **Phase:** M1 in progress, phase 9 (register UI) done; second demo checkpoint with Max; phase 10 (files and XLSX import) next
+**Last updated:** 2026-12-12 · **Phase:** M1 in progress, phase 9 (register UI) done; Max's first interface feedback applied (passwords, language switch, optional reasons, Global Admin, custom roles, label casing); phase 10 (files and XLSX import) next
 
 ## Milestone status
 
@@ -24,6 +24,13 @@ Status values: `not started`, `planning`, `in progress`, `in review`, `done`, `b
 
 ## Completed
 
+- 2026-12-12: **Max's interface feedback, round 1** (branch `claude/m1-register`, PR #4).
+  - Passwords: 8+ printable Latin characters with a capital, a lowercase letter and a digit, enforced in the form and a Better Auth hook; non-Latin characters dropped as typed; language switch on the auth pages (ADR-041).
+  - Permission grant, revoke and removal reasons optional (ADR-042, migration `0013`).
+  - `global_admin` role, every permission; `pnpm admin:create` makes one (ADR-043).
+  - Title Case for role, type, kind, status and permission-group names in ro/ru/en, alphabetical choice lists (ADR-044, `sortByLabel`).
+  - Custom roles: `identity.role.manage`, `/admin/roles` with the role editor; built-in roles editable except Global Admin; session lifetime by the role's sign-in class; catalog sync seeds and adds, never resets (ADR-045, migration `0014`).
+  - Verification: typecheck, lint, format, i18n pass; `pnpm test` 470 passed; integration 118 passed with coverage floors; auth e2e 13 passed (new `roles.spec.ts` with axe light and dark); preview e2e 24 passed.
 - 2026-12-12: **M1 phase 9, register UI.**
   - Pages `/register/clients`, `/register/clients/[id]` (company details; tabs for buildings with type changes, elevators, contracts, bank accounts and contacts), `/register/elevators`, `/register/elevators/[id]` and `/register/contracts/[id]` (covered elevators, fee periods; add an elevator, set a fee, end coverage, remove an entry made by mistake, terminate), built from the approved M0 screens. Lists are keyset-paged on the server from the URL. Every write goes through one schema-driven drawer (`RegisterForm`) with the service's own Zod schema; archive, remove and cancel use `ConfirmDialog`.
   - `GET /api/v1/clients` and `/api/v1/elevators` (`createApiRoute`: 401, then the service's 403 and 422, no-store, bigint as strings). The shell search box finds real clients and elevators (`searchRegisterAction`). Navigation gains the Register group. Fees show only with `billing.read` or `register.fee.write`.

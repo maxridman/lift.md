@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
 
-import { ROLE_CODES } from "@/platform/actor";
 import {
   Alert,
   Button,
@@ -15,7 +14,6 @@ import {
   FormField,
   Input,
   Select,
-  sortByLabel,
   UnsavedChangesGuard,
   useProblem,
   useToast,
@@ -24,6 +22,7 @@ import {
 
 import { createUserAction } from "../actions";
 import { createUserSchema, LOCALES } from "../schemas";
+import type { RoleOption } from "./role-option";
 
 type Values = z.input<typeof createUserSchema>;
 const EMPTY: Values = { name: "", email: "", phoneNumber: "", role: "technician", locale: "ro" };
@@ -31,13 +30,14 @@ const EMPTY: Values = { name: "", email: "", phoneNumber: "", role: "technician"
 export function CreateUserDrawer({
   open,
   onOpenChange,
+  roles,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  roles: RoleOption[];
 }) {
   const t = useTranslations("users");
   const tu = useTranslations("ui");
-  const tr = useTranslations("roles");
   const toast = useToast();
   const report = useProblem();
   const router = useRouter();
@@ -116,7 +116,7 @@ export function CreateUserDrawer({
                 invalid={invalid}
                 value={value}
                 onChange={(v) => v && onChange(v)}
-                options={sortByLabel(ROLE_CODES.map((r) => ({ value: r, label: tr(r) })))}
+                options={roles}
               />
             )}
           />

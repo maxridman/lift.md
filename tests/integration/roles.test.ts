@@ -96,6 +96,8 @@ describeWithDb("database roles", () => {
            AND has_table_privilege('lift_app', quote_ident(table_schema) || '.' || quote_ident(table_name), 'DELETE')
          ORDER BY 1`);
       expect(rows.map((r) => r.t)).toEqual([
+        "identity.role",
+        "identity.role_permission",
         "identity.session",
         "identity.user_permission_override",
         "identity.user_preference",
@@ -106,17 +108,20 @@ describeWithDb("database roles", () => {
     });
   });
 
-  it("lets the app role read the permission catalog but never change it", async () => {
+  it("lets the app role edit roles and their permissions (ADR-045), but never the permission list", async () => {
     await as(loginUrl(db.url, appLogin), async (app) => {
       const { rowCount } = await app.query("SELECT 1 FROM identity.role_permission LIMIT 1");
       expect(rowCount).toBe(1);
+      await app.query("INSERT INTO identity.role_permission VALUES ('sales', 'billing.read')");
+      await app.query(
+        "DELETE FROM identity.role_permission WHERE role_code = 'sales' AND permission_code = 'billing.read'",
+      );
       expect(
-        await sqlState(
-          app,
-          "INSERT INTO identity.role_permission VALUES ('sales', 'billing.read')",
-        ),
+        await sqlState(app, "UPDATE identity.role_permission SET permission_code = 'billing.read'"),
       ).toBe(DENIED);
-      expect(await sqlState(app, "UPDATE identity.role SET requires_2fa = false")).toBe(DENIED);
+      expect(
+        await sqlState(app, "INSERT INTO identity.permission VALUES ('x.y', 'x', false)"),
+      ).toBe(DENIED);
       expect(await sqlState(app, "DELETE FROM identity.permission")).toBe(DENIED);
     });
   });

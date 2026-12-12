@@ -251,7 +251,8 @@
     "users": "Utilizatori",
     "groupRegister": "Registru",
     "clients": "Clienți",
-    "elevators": "Ascensoare"
+    "elevators": "Ascensoare",
+    "roles": "Roluri"
   },
   "problems": {
     "forbidden": "Nu aveți drept pentru această acțiune.",
@@ -287,7 +288,11 @@
     "elevator_decommissioned": "Ascensorul este scos din uz.",
     "after_end": "Ziua este după sfârșitul actual.",
     "before_start": "Ziua este înainte de început.",
-    "fees_after_end": "Există plăți după această zi. Schimbați-le mai întâi."
+    "fees_after_end": "Există plăți după această zi. Schimbați-le mai întâi.",
+    "role_locked": "Rolul Administrator Global are mereu toate permisiunile și nu poate fi modificat.",
+    "role_builtin": "Un rol de bază nu poate fi șters.",
+    "role_in_use": "Unii utilizatori încă au acest rol. Dați-le mai întâi alt rol.",
+    "unknown_role": "Acest rol nu există."
   },
   "users": {
     "title": "Utilizatori",
@@ -374,6 +379,7 @@
   },
   "permissions": {
     "identity_user_manage": "Gestionarea utilizatorilor și drepturilor",
+    "identity_role_manage": "Gestionarea rolurilor și a permisiunilor lor",
     "identity_self_manage": "Profilul și preferințele proprii",
     "audit_read": "Vizualizarea istoricului modificărilor",
     "register_read": "Vizualizarea registrului",
@@ -621,5 +627,47 @@
       "periods": "Perioadele de plată pentru {code}",
       "hidden": "Plățile sunt vizibile contabilității și celor care le stabilesc."
     }
+  },
+  "roleAdmin": {
+    "title": "Roluri",
+    "description": "{count, plural, one {# rol} few {# roluri} other {# de roluri}}",
+    "new": "Rol nou",
+    "search": "Căutați roluri",
+    "name": "Denumire",
+    "type": "Tip",
+    "builtin": "De Bază",
+    "custom": "Personalizat",
+    "signIn": "Autentificare",
+    "permissions": "Permisiuni",
+    "users": "Utilizatori",
+    "empty": "Niciun rol",
+    "newTitle": "Rol nou",
+    "editTitle": "Editarea rolului",
+    "namesTitle": "Denumirea în fiecare limbă",
+    "nameRo": "Denumirea în română",
+    "nameRu": "Denumirea în rusă",
+    "nameEn": "Denumirea în engleză",
+    "builtinName": "Un rol de bază își păstrează denumirea în toate limbile.",
+    "sessionClass": "Cum se autentifică utilizatorii acestui rol",
+    "sessionClasses": {
+      "office_idle": "Birou: 7 zile, deconectare după 12 h de inactivitate",
+      "office": "Birou: 7 zile",
+      "field": "Teren: 30 de zile"
+    },
+    "permissionsTitle": "Permisiuni",
+    "permissionsIntro": "Ce poate face fiecare utilizator cu acest rol. Unui utilizator i se poate acorda sau retrage o permisiune pe pagina sa.",
+    "base": "Orice rol are această permisiune",
+    "locked": "Rolul Administrator Global are mereu toate permisiunile. Nu poate fi modificat sau șters.",
+    "selfNote": "Acesta este rolul dvs.: îl poate modifica doar altă persoană care gestionează rolurile.",
+    "save": "Salvează",
+    "create": "Creează rolul",
+    "saved": "Rolul a fost salvat.",
+    "created": "Rolul a fost creat.",
+    "delete": "Șterge rolul",
+    "deleteTitle": "Ștergeți „{name}”?",
+    "deleteBody": "Se poate șterge doar un rol pe care nu îl are niciun utilizator (inclusiv cei dezactivați).",
+    "deleted": "Rolul a fost șters.",
+    "usersCount": "{count, plural, one {# utilizator} few {# utilizatori} other {# de utilizatori}}",
+    "sensitive": "Sensibil"
   }
 }

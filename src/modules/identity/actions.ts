@@ -5,14 +5,18 @@ import { getDb } from "@/platform/db";
 import { getAuth, linkDeps } from "./auth/server";
 import { runAction } from "./auth/run-action";
 import {
+  createRoleSchema,
   createUserSchema,
   deactivateSchema,
   overrideSchema,
   removeOverrideSchema,
+  roleRefSchema,
   setRoleSchema,
+  updateRoleSchema,
   updateUserSchema,
   userIdSchema,
 } from "./schemas";
+import { createRole, deleteRole, updateRole } from "./service/roles";
 import {
   createUser,
   deactivateUser,
@@ -89,4 +93,28 @@ export async function resendSetPasswordLinkAction(raw: unknown) {
     (ctx, input) => resendSetPasswordLink(getDb(), getAuth(), ctx, input, linkDeps()),
     { ...USERS, name: "identity.resendSetPasswordLink" },
   );
+}
+
+/** Role administration (ADR-045). Each needs identity.role.manage. */
+const ROLES = { revalidate: ["/[locale]/admin/roles", "/[locale]/admin/users"] } as const;
+
+export async function createRoleAction(raw: unknown) {
+  return runAction(raw, createRoleSchema, (ctx, input) => createRole(getDb(), ctx, input), {
+    ...ROLES,
+    name: "identity.createRole",
+  });
+}
+
+export async function updateRoleAction(raw: unknown) {
+  return runAction(raw, updateRoleSchema, (ctx, input) => updateRole(getDb(), ctx, input), {
+    ...ROLES,
+    name: "identity.updateRole",
+  });
+}
+
+export async function deleteRoleAction(raw: unknown) {
+  return runAction(raw, roleRefSchema, (ctx, input) => deleteRole(getDb(), ctx, input), {
+    ...ROLES,
+    name: "identity.deleteRole",
+  });
 }

@@ -25,8 +25,7 @@ import {
 import { removePermissionOverrideAction, setPermissionOverrideAction } from "../actions";
 import { SENSITIVE_PERMISSIONS } from "../catalog";
 import type { UserDetailView } from "./user-detail-screen";
-
-const GROUP_ORDER = ["identity", "audit", "register", "servicing", "billing", "admin", "projects"];
+import { GROUP_ORDER } from "./permission-groups";
 
 export function PermissionMatrix({ user, isSelf }: { user: UserDetailView; isSelf: boolean }) {
   const t = useTranslations("users");

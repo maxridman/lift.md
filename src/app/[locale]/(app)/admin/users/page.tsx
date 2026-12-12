@@ -8,6 +8,8 @@ import { can } from "@/platform/actor";
 import { getDb } from "@/platform/db";
 import { newId } from "@/platform/ids";
 
+import { roleOptions } from "../../_lib/role-labels";
+
 export const dynamic = "force-dynamic";
 
 /** Admin: staff users (identity.user.manage). Without the permission the page does not exist. */
@@ -19,6 +21,7 @@ export default async function UsersPage({ params }: { params: Promise<{ locale: 
   const users = await listUsers(getDb(), actor);
   return (
     <UsersScreen
+      roles={await roleOptions(actor, locale)}
       users={users.map((u) => ({
         id: u.id,
         name: u.name,

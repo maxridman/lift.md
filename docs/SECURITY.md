@@ -32,7 +32,9 @@
 
 ## 2. Authorization model
 
-Role = department (one per user): `global_admin`, `admin`, `management`, `accounting`, `servicing`, `technician`, `projects`, `installation`, `sales`, `legal`, `procurement`.
+Role = department (one per user). Built-in roles: `global_admin`, `admin`, `management`, `accounting`, `servicing`, `technician`, `projects`, `installation`, `sales`, `legal`, `procurement`.
+
+Custom roles ([ADR-045](DECISIONS.md#adr-045), `identity/service/roles.ts`): a user with `identity.role.manage` (sensitive; only `global_admin` by default) creates roles with names in ro, ru and en and a sign-in class, and edits any role's permissions and sign-in class at `/admin/roles`. Rules: `global_admin` always holds every permission and can't be edited (`role_locked`); nobody edits the role they hold (`self_change`); every role keeps `identity.self.manage` and `register.read`; a change that leaves nobody able to manage users is refused (`last_admin`); a built-in role can't be deleted (`role_builtin`) and a custom role only when no user, deactivated ones included, holds it (`role_in_use`). Every change writes an audit row (`identity.role.create|update|delete`, with added, removed and sensitive permissions) and emits `identity.role.changed.v1`; holders get the new permissions on their next request. Sign-in classes: `office_idle` (7 days, 12 h idle limit), `office` (7 days), `field` (30 days).
 
 Effective permissions:
 
@@ -47,6 +49,7 @@ Permission catalog (MVP, extendable per module):
 | Permission | Meaning | Default roles |
 |---|---|---|
 | `identity.user.manage` (sensitive) | create users, set role, grants/revokes | admin |
+| `identity.role.manage` (sensitive) | create roles, edit any role's permissions and sign-in class (ADR-045) | (Global Admin only) |
 | `identity.self.manage` | change one's own profile, language, theme, table preferences and saved views (own rows only: the service takes the user from the session, never from the input; at most 20 views per table and 200 table and view rows per user; values validated by Zod and capped at 12 KB, the database checks 16 KB) | all roles |
 | `audit.read` | view audit history | admin, management, accounting |
 | `register.read` | view register | all staff roles |

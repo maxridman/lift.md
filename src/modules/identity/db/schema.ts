@@ -31,13 +31,30 @@ const timestamps = {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 };
 
+/**
+ * Built-in roles come from code (catalog.ts); custom roles are created by the
+ * Global Admin in the app and carry their own names (ADR-045).
+ */
 export const role = identitySchema.table(
   "role",
   {
     code: text().primaryKey(),
     requires2fa: boolean("requires_2fa").notNull().default(false),
+    isBuiltin: boolean("is_builtin").notNull().default(true),
+    sessionClass: text("session_class").notNull().default("office"),
+    nameRo: text("name_ro"),
+    nameRu: text("name_ru"),
+    nameEn: text("name_en"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [check("role_code_ck", sql`${t.code} ~ '^[a-z_]+$'`)],
+  (t) => [
+    check("role_code_ck", sql`${t.code} ~ '^[a-z_]+$'`),
+    check("role_session_class_ck", sql`${t.sessionClass} IN ('office_idle','office','field')`),
+    check(
+      "role_custom_names_ck",
+      sql`${t.isBuiltin} OR (length(trim(${t.nameRo})) BETWEEN 1 AND 80 AND length(trim(${t.nameRu})) BETWEEN 1 AND 80 AND length(trim(${t.nameEn})) BETWEEN 1 AND 80)`,
+    ),
+  ],
 );
 
 export const permission = identitySchema.table(

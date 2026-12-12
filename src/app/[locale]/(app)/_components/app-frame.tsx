@@ -1,6 +1,6 @@
 "use client";
 
-import { Building2, ArrowUpDown, LayoutDashboard, Users } from "lucide-react";
+import { ArrowUpDown, Building2, LayoutDashboard, ShieldCheck, Users } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useMemo, type ReactNode } from "react";
 
@@ -17,14 +17,13 @@ export function AppFrame({
   stored,
   children,
 }: {
-  user: { name: string; email?: string; role: string };
+  user: { name: string; email?: string; role: string; roleLabel: string };
   permissions: string[];
   prefs: ShellPrefs;
   stored: UserPreferences;
   children: ReactNode;
 }) {
   const t = useTranslations("nav");
-  const tr = useTranslations("roles");
   const locale = useLocale();
   const preferences = usePreferencesSync(stored);
   const nav = useMemo<NavGroup[]>(
@@ -65,6 +64,13 @@ export function AppFrame({
             icon: Users,
             permission: "identity.user.manage",
           },
+          {
+            id: "roles",
+            label: t("roles"),
+            href: "/admin/roles",
+            icon: ShieldCheck,
+            permission: "identity.role.manage",
+          },
         ],
       },
     ],
@@ -88,7 +94,7 @@ export function AppFrame({
   return (
     <AppShell
       nav={nav}
-      user={{ name: user.name, email: user.email, roleLabel: tr(user.role) }}
+      user={{ name: user.name, email: user.email, roleLabel: user.roleLabel }}
       permissions={permissions}
       initialPrefs={prefs}
       preferences={preferences}

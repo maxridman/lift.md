@@ -9,6 +9,8 @@ import { getDb } from "@/platform/db";
 import { newId } from "@/platform/ids";
 import { DomainError } from "@/platform/problem";
 
+import { roleOptions } from "../../../_lib/role-labels";
+
 export const dynamic = "force-dynamic";
 
 /** Admin: one user, their role and the permission matrix (identity.user.manage). */
@@ -30,6 +32,7 @@ export default async function UserPage({
   });
   return (
     <UserDetailScreen
+      roles={await roleOptions(actor, locale)}
       isSelf={actor.kind === "user" && actor.userId === user.id}
       user={{
         id: user.id,

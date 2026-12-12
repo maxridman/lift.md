@@ -33,16 +33,14 @@ describe("identity catalog", () => {
     expect(admin).toContain("identity.user.manage");
   });
 
-  it("gives the global admin every right of every role, and only those (ADR-043)", () => {
-    const union = new Set(ROLE_CODES.filter((r) => r !== "global_admin").flatMap(roleDefaults));
-    expect(new Set(roleDefaults("global_admin"))).toEqual(union);
-    expect(roleDefaults("global_admin")).toEqual(
-      expect.arrayContaining([
-        "identity.user.manage",
-        "billing.statement.approve",
-        "register.fee.write",
-      ]),
-    );
+  it("gives the Global Admin every permission (ADR-045)", () => {
+    expect([...roleDefaults("global_admin")].sort()).toEqual([...PERMISSION_CODES].sort());
+  });
+
+  it("gives role management to the Global Admin only", () => {
+    for (const role of ROLE_CODES.filter((r) => r !== "global_admin")) {
+      expect(roleDefaults(role)).not.toContain("identity.role.manage");
+    }
   });
 
   it("marks the sensitive permissions of docs/SECURITY.md", () => {

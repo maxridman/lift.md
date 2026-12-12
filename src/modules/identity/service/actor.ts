@@ -1,4 +1,4 @@
-import { ROLE_CODES, type RoleCode, type UserActor } from "@/platform/actor";
+import type { UserActor } from "@/platform/actor";
 import type { DbExecutor } from "@/platform/db/transaction";
 
 import {
@@ -9,7 +9,7 @@ import {
   touchSession,
 } from "../db/actor";
 import { effectivePermissions, type PermissionOverride } from "../engine/effective";
-import { checkSession } from "../engine/session-policy";
+import { checkSession, SESSION_CLASSES, type SessionClass } from "../engine/session-policy";
 
 /**
  * Builds the ActorContext for a request from a session token (docs/SECURITY.md
@@ -32,7 +32,7 @@ export interface SessionLookup {
   userAgent?: string;
 }
 
-const ROLES: ReadonlySet<string> = new Set(ROLE_CODES);
+const CLASSES: ReadonlySet<string> = new Set(SESSION_CLASSES);
 const LOCALES = new Set(["ro", "ru", "en"]);
 
 export async function actorForSession(
@@ -42,8 +42,8 @@ export async function actorForSession(
   const token = lookup.sessionToken;
   if (token.length === 0 || token.length > 512) return null;
   const found = await selectActiveSessionUser(db, token, lookup.now);
-  if (!found || !ROLES.has(found.roleCode)) return null;
-  const check = checkSession(found.roleCode as RoleCode, found, lookup.now);
+  if (!found || !CLASSES.has(found.sessionClass)) return null;
+  const check = checkSession(found.sessionClass as SessionClass, found, lookup.now);
   if (check.kind !== "active") {
     await deleteSession(db, found.sessionId);
     return null;
@@ -63,7 +63,7 @@ export async function actorForSession(
   return {
     kind: "user",
     userId: found.id,
-    role: found.roleCode as RoleCode,
+    role: found.roleCode,
     permissions,
     requestId: lookup.requestId,
     locale: LOCALES.has(found.locale) ? (found.locale as UserActor["locale"]) : "ro",

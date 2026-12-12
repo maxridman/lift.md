@@ -1,0 +1,28 @@
+import { PERMISSION_CODES, type PermissionCode } from "@/platform/actor";
+
+/** Order of permission groups on the user and role screens (by module). */
+export const GROUP_ORDER = [
+  "identity",
+  "audit",
+  "register",
+  "servicing",
+  "billing",
+  "admin",
+  "projects",
+] as const;
+
+/** Permissions grouped by module, groups in GROUP_ORDER, codes in catalog order. */
+export function permissionsByGroup(): { group: string; codes: PermissionCode[] }[] {
+  const byGroup = new Map<string, PermissionCode[]>();
+  for (const code of PERMISSION_CODES) {
+    const group = code.split(".")[0] ?? code;
+    byGroup.set(group, [...(byGroup.get(group) ?? []), code]);
+  }
+  return GROUP_ORDER.filter((g) => byGroup.has(g)).map((g) => ({
+    group: g,
+    codes: byGroup.get(g) ?? [],
+  }));
+}
+
+/** The i18n key of a permission's name under `permissions.*`. */
+export const permissionKey = (code: string) => code.replaceAll(".", "_");

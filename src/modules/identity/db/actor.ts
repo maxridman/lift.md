@@ -2,13 +2,14 @@ import { and, eq, gt, isNull } from "drizzle-orm";
 
 import type { DbExecutor } from "@/platform/db/transaction";
 
-import { rolePermission, session, user, userPermissionOverride } from "./schema";
+import { role, rolePermission, session, user, userPermissionOverride } from "./schema";
 
 export interface ActiveUserRow {
   id: string;
   name: string;
   email: string;
   roleCode: string;
+  sessionClass: string;
   locale: string;
   sessionId: string;
   expiresAt: Date;
@@ -27,6 +28,7 @@ export async function selectActiveSessionUser(
       name: user.name,
       email: user.email,
       roleCode: user.roleCode,
+      sessionClass: role.sessionClass,
       locale: user.locale,
       sessionId: session.id,
       expiresAt: session.expiresAt,
@@ -34,6 +36,7 @@ export async function selectActiveSessionUser(
     })
     .from(session)
     .innerJoin(user, eq(user.id, session.userId))
+    .innerJoin(role, eq(role.code, user.roleCode))
     .where(
       and(
         eq(session.token, token),

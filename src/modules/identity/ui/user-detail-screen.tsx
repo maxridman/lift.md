@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { ROLE_CODES, type PermissionCode, type RoleCode } from "@/platform/actor";
+import type { PermissionCode, RoleCode } from "@/platform/actor";
 import {
   Button,
   Card,
@@ -14,7 +14,6 @@ import {
   DescriptionList,
   PageHeader,
   Select,
-  sortByLabel,
   StatusBadge,
   useProblem,
   useToast,
@@ -28,6 +27,7 @@ import {
 } from "../actions";
 import { EditUserDrawer } from "./edit-user-drawer";
 import { PermissionMatrix } from "./permission-matrix";
+import type { RoleOption } from "./role-option";
 
 /** Serializable user detail (dates as ISO strings) handed from the server page. */
 export interface UserDetailView {
@@ -51,9 +51,17 @@ export interface UserDetailView {
   }[];
 }
 
-export function UserDetailScreen({ user, isSelf }: { user: UserDetailView; isSelf: boolean }) {
+export function UserDetailScreen({
+  user,
+  isSelf,
+  roles,
+}: {
+  user: UserDetailView;
+  isSelf: boolean;
+  roles: RoleOption[];
+}) {
   const t = useTranslations("users");
-  const tr = useTranslations("roles");
+  const roleName = (code: string) => roles.find((r) => r.value === code)?.label ?? code;
   const tn = useTranslations("nav");
   const toast = useToast();
   const report = useProblem();
@@ -153,7 +161,7 @@ export function UserDetailScreen({ user, isSelf }: { user: UserDetailView; isSel
                   className="w-64 max-w-full"
                   value={user.role}
                   disabled={user.status === "deactivated"}
-                  options={sortByLabel(ROLE_CODES.map((r) => ({ value: r, label: tr(r) })))}
+                  options={roles}
                   onChange={(v) => v && v !== user.role && setPendingRole(v)}
                 />
               ),
@@ -166,7 +174,7 @@ export function UserDetailScreen({ user, isSelf }: { user: UserDetailView; isSel
       <ConfirmDialog
         open={pendingRole !== null}
         onOpenChange={(open) => !open && setPendingRole(null)}
-        title={pendingRole ? t("changeRoleTitle", { role: tr(pendingRole) }) : ""}
+        title={pendingRole ? t("changeRoleTitle", { role: roleName(pendingRole) }) : ""}
         description={t("changeRoleBody")}
         confirmLabel={t("changeRole")}
         onConfirm={() =>

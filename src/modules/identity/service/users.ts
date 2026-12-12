@@ -122,6 +122,9 @@ function uniqueConflict(error: unknown): Conflict | undefined {
   let cause: unknown = error;
   for (let depth = 0; depth < 4 && cause && typeof cause === "object"; depth += 1) {
     const { code, constraint } = cause as { code?: string; constraint?: string };
+    if (code === "23503" && constraint === "user_role_code_role_code_fk") {
+      return new Conflict("unknown_role", [{ path: "role", code: "unknown_role" }]);
+    }
     if (code === "23505") {
       if (constraint === "user_email_unique") {
         return new Conflict("email_taken", [{ path: "email", code: "email_taken" }]);
@@ -289,7 +292,11 @@ export async function setUserRole(
     const before = await selectStaffUser(tx, data.userId, true);
     if (!before) throw new NotFound();
     if (before.role === data.role) return;
-    await updateUserFields(tx, data.userId, { roleCode: data.role });
+    try {
+      await tx.transaction((sp) => updateUserFields(sp, data.userId, { roleCode: data.role }));
+    } catch (error) {
+      throw uniqueConflict(error) ?? error;
+    }
     await assertManagersRemain(tx, now);
     await recordAudit(tx, ctx, {
       action: "identity.user.set_role",
