@@ -22,7 +22,7 @@
     "test:coverage": "vitest run --coverage",
     "test:integration": "vitest run --project integration",
     "test:e2e": "playwright test --project=e2e-desktop --project=e2e-mobile",
-    "test:e2e:auth": "E2E_AUTH=1 playwright test tests/e2e/auth.spec.ts tests/e2e/admin-users.spec.ts tests/e2e/preferences.spec.ts tests/e2e/register.spec.ts tests/e2e/roles.spec.ts --project=e2e-desktop --workers=1",
+    "test:e2e:auth": "E2E_AUTH=1 playwright test tests/e2e/auth.spec.ts tests/e2e/admin-users.spec.ts tests/e2e/preferences.spec.ts tests/e2e/register.spec.ts tests/e2e/roles.spec.ts tests/e2e/import.spec.ts --project=e2e-desktop --workers=1",
     "test:visual": "playwright test --project=visual --pass-with-no-tests",
     "i18n:check": "tsx scripts/i18n-check.ts",
     "assert-no-preview": "tsx scripts/assert-no-preview.ts",
@@ -32,6 +32,7 @@
     "worker:dev": "tsx watch --env-file-if-exists=.env src/worker/main.ts"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "3.1189.0",
     "@base-ui/react": "1.9.0",
     "@fontsource-variable/inter": "5.3.1",
     "@fontsource/space-grotesk": "5.3.1",
@@ -41,6 +42,8 @@
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
     "drizzle-orm": "0.45.4",
+    "exceljs": "4.4.0",
+    "file-type": "22.3.0",
     "flatpickr": "4.6.13",
     "lucide-react": "1.90.0",
     "next": "16.5.1",

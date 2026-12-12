@@ -11,3 +11,8 @@ minimumReleaseAgeExclude:
   - jsdom@31.2.0
   - playwright-core@1.66.0
   - playwright@1.66.0
+
+# exceljs pins unzipper ^0.10; 0.12.5 fixes a Zip Slip advisory (exceljs reads
+# zips as streams, not to disk, but the audit gate is high).
+overrides:
+  unzipper: 0.12.5

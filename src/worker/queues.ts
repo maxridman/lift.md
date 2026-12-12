@@ -18,4 +18,18 @@ export const QUEUES: readonly QueueSpec[] = [
     expireInSeconds: 120,
     deadLetter: DEAD_LETTER,
   },
+  {
+    name: "register.import.validate",
+    retryLimit: 2,
+    retryDelay: 10,
+    expireInSeconds: 300,
+    deadLetter: DEAD_LETTER,
+  },
+  {
+    name: "register.import.commit",
+    retryLimit: 2,
+    retryDelay: 10,
+    expireInSeconds: 300,
+    deadLetter: DEAD_LETTER,
+  },
 ];

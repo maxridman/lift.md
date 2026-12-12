@@ -31,3 +31,8 @@ export function postgresError(error: unknown): { code: string; constraint?: stri
   }
   return undefined;
 }
+
+/** Escapes LIKE wildcards in user input (use with the default backslash escape). */
+export function likeEscape(value: string): string {
+  return value.replace(/[\\%_]/g, (c) => `\\${c}`);
+}

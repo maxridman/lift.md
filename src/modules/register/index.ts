@@ -44,3 +44,24 @@ export * from "./schemas";
 export { checkIdno, isValidIban, normalizeIban, normalizeIdno } from "./engine/identifiers";
 export { type RegisterHit, searchRegister } from "./service/search";
 export { canSeeFees } from "./service/common";
+export {
+  commitRegisterImport,
+  COMMIT_SUBSCRIBER,
+  downloadImportFile,
+  failImportCommit,
+  failImportValidation,
+  getImportBatch,
+  IMPORT_COMMIT_REQUESTED,
+  IMPORT_LIMITS,
+  IMPORT_REQUESTED,
+  importTemplate,
+  type ImportBatchView,
+  listImportBatches,
+  listImportRows,
+  listImportRowsSchema,
+  requestImportCommit,
+  startRegisterImport,
+  validateRegisterImport,
+  VALIDATE_SUBSCRIBER,
+} from "./service/import";
+export { SHEET_ORDER, type SheetKey, TEMPLATE } from "./engine/import-template";

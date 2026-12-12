@@ -48,6 +48,8 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 | [038](#adr-038) | RustFS replaces MinIO for local object storage; production storage chosen in Phase 5 | Accepted (developer, 2026-12-11, OQ-13 default) |
 | [039](#adr-039) | Outbox jobs get deterministic ids; auth email is at least once | Accepted (M1 phase 4, 2026-12-12) |
 | [040](#adr-040) | Own session policy (role lifetimes, idle limit, sliding) on top of Better Auth; per-account login limit | Accepted (M1 phase 5, 2026-12-12) |
+| [046](#adr-046) | Company directory from the ASP state register, its own milestone after Phase 5; search in Postgres | Accepted (Max, 2026-12-12); moved out of M1 the same day |
+| [047](#adr-047) | Register import: upload by server action, dry run and commit in the worker, in-memory XLSX read behind a zip pre-check | Accepted (M1 phase 10, within the confirmed M1 plan) |
 
 ---
 
@@ -305,6 +307,21 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - New sensitive permission `identity.role.manage`, held by `global_admin`, which always has every permission and can't be edited. Session lifetime and idle limit follow the role's sign-in class (`office_idle`, `office`, `field`), so `RoleCode` is now any role code and `checkSession` takes the class.
 - Rules, audit and screens: [SECURITY.md section 2](SECURITY.md#2-authorization-model), `/admin/roles`.
 - **Alternatives considered:** custom roles only, built-in roles fixed in code (Max chose editable built-in roles); per-user grants only (no reusable role).
+
+### ADR-046
+**Company directory from the ASP state register. Max first chose to build it in M1 as phase 9b (2026-12-12, 09:44 UTC), then the same day (11:39 Chisinau) moved it to a separate milestone after Phase 5. The work done so far stays on branch `claude/m1-company-directory` (draft PR #5).**
+- New module `companydir` with its own schema. It holds a read-only copy of the weekly open-data file from ASP (about 305k companies). A worker job downloads, checks, compares and applies the file, and an admin can also upload it by hand.
+- Search runs in Postgres (`pg_trgm` plus `unaccent`, with Latin and Cyrillic name forms), not in a separate search service. The register uses it through a `CompanyLookup` port to fill in a new client, warn about duplicates and liquidated firms, and list status changes for lift.md's own clients.
+- New permissions `companydir.read` (office roles) and `companydir.sync` (admin). Leader and founder names are public register data but still personal data, so only staff see them and nothing is matched across people.
+- Plan and integration review: [m1-company-directory.plan.md](../.claude/plans/m1-company-directory.plan.md).
+- **Alternatives considered:** build it after QR at the end of M1, or as a milestone after M8 (Max chose now); an external search engine (not needed at this size); live lookups against ASP (it has no API, and that would be an external call inside a request).
+
+### ADR-047
+**Register import runs as upload (server action), dry run and commit (worker jobs), with the workbook read in memory after a zip pre-check. M1 phase 10, 2026-12-12, within the M1 plan Max confirmed.**
+- The upload is `uploadImportAction`, not `POST /api/v1/imports/register`: the UI mutates through server actions (ADR-016) and no plain-HTTP client needs it yet. To reach the storage adapter the app may import `@/composition` (eslint updated); modules still can't.
+- One batch is always a dry run first; `commitImportAction` asks the worker to commit it. The commit runs on the user's behalf with their permissions as they are at commit time (`actorOnBehalfOf`), re-plans under an advisory lock in one transaction, and writes nothing if the register changed (`changed_since_validation`) or a row needs a permission the user lacks.
+- ExcelJS's streaming reader can't open files ExcelJS itself writes, so `readWorkbook` loads the workbook in memory. That is safe only because files are capped at 10 MB and `checkZipArchive` first refuses archives that would inflate past 150 MB or a ratio of 300.
+- **Alternatives considered:** a `POST` route with multipart (kept for a later integration client if one appears); the ExcelJS streaming reader (fails on our own template); a separate zip-bomb library (none maintained for in-memory buffers; the check is about 100 lines on `node:zlib`).
 
 ## Open decisions
 

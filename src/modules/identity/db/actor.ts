@@ -49,6 +49,19 @@ export async function selectActiveSessionUser(
   return row;
 }
 
+/** An active (not deactivated) staff user, for work the worker does on their behalf. */
+export async function selectActiveUser(
+  db: DbExecutor,
+  userId: string,
+): Promise<{ id: string; roleCode: string } | undefined> {
+  const [row] = await db
+    .select({ id: user.id, roleCode: user.roleCode })
+    .from(user)
+    .where(and(eq(user.id, userId), isNull(user.deactivatedAt), eq(user.isServiceAccount, false)))
+    .limit(1);
+  return row;
+}
+
 export async function selectRolePermissions(db: DbExecutor, roleCode: string): Promise<string[]> {
   const rows = await db
     .select({ code: rolePermission.permissionCode })

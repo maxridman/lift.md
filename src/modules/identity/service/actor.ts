@@ -1,9 +1,16 @@
-import { PERMISSION_CODES, type PermissionCode, type UserActor } from "@/platform/actor";
+import {
+  PERMISSION_CODES,
+  type PermissionCode,
+  type SystemActor,
+  systemActor,
+  type UserActor,
+} from "@/platform/actor";
 import type { DbExecutor } from "@/platform/db/transaction";
 
 import {
   deleteSession,
   selectActiveSessionUser,
+  selectActiveUser,
   selectOverrides,
   selectRolePermissions,
   touchSession,
@@ -52,21 +59,7 @@ export async function actorForSession(
   if (check.refresh) {
     await touchSession(db, found.sessionId, lookup.now, check.refresh.expiresAt);
   }
-  const [defaults, overrides] = await Promise.all([
-    selectRolePermissions(db, found.roleCode),
-    selectOverrides(db, found.id),
-  ]);
-  // A Global Admin holds every permission from code, whatever the tables say (ADR-045).
-  const permissions: ReadonlySet<PermissionCode> =
-    found.roleCode === GLOBAL_ADMIN
-      ? new Set(PERMISSION_CODES)
-      : effectivePermissions(
-          defaults,
-          overrides.filter(
-            (o): o is PermissionOverride => o.effect === "grant" || o.effect === "revoke",
-          ),
-          lookup.now,
-        );
+  const permissions = await loadPermissions(db, found.id, found.roleCode, lookup.now);
   return {
     kind: "user",
     userId: found.id,
@@ -79,4 +72,42 @@ export async function actorForSession(
     ...(lookup.ip ? { ip: lookup.ip } : {}),
     ...(lookup.userAgent ? { userAgent: lookup.userAgent } : {}),
   };
+}
+
+async function loadPermissions(
+  db: DbExecutor,
+  userId: string,
+  roleCode: string,
+  now: Date,
+): Promise<ReadonlySet<PermissionCode>> {
+  // A Global Admin holds every permission from code, whatever the tables say (ADR-045).
+  if (roleCode === GLOBAL_ADMIN) return new Set(PERMISSION_CODES);
+  const [defaults, overrides] = await Promise.all([
+    selectRolePermissions(db, roleCode),
+    selectOverrides(db, userId),
+  ]);
+  return effectivePermissions(
+    defaults,
+    overrides.filter((o): o is PermissionOverride => o.effect === "grant" || o.effect === "revoke"),
+    now,
+  );
+}
+
+/**
+ * The actor for a job the worker runs on a user's behalf, such as an import
+ * commit: the user's permissions as they are now, loaded fresh, so a revoked
+ * permission or a deactivated user stops the job. Null for an inactive user.
+ * Like actorForSession, this builds an actor and so has none to authorize.
+ */
+export async function actorOnBehalfOf(
+  db: DbExecutor,
+  options: { userId: string; job: string; requestId: string; now: Date },
+): Promise<SystemActor | null> {
+  const found = await selectActiveUser(db, options.userId);
+  if (!found) return null;
+  const permissions = await loadPermissions(db, found.id, found.roleCode, options.now);
+  return systemActor(`worker:${options.job}`, [...permissions], {
+    requestId: options.requestId,
+    onBehalfOf: found.id,
+  });
 }

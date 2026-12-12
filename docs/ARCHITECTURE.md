@@ -253,7 +253,8 @@ All jobs run in the `worker` container using pg-boss 12 with explicitly created 
 | Queue | Trigger | Schedule (Europe/Chisinau) | Retry policy | Milestone |
 |---|---|---|---|---|
 | `outbox.relay` | loop | every 1 s (poll, `SKIP LOCKED`) | n/a | 1 |
-| `register.import` | user upload | on demand | 0 (user re-runs after fixing file) | 1 |
+| `register.import.validate` | `register.import.requested.v1` (upload) | on demand, expire 300 s | 2; the last failure marks the batch `validate_failed` | 1 |
+| `register.import.commit` | `register.import.commit_requested.v1` (user confirms) | on demand, runs on the user's behalf with their current permissions ([ADR-047](DECISIONS.md#adr-047)) | 2; a domain refusal returns the batch to `validated` with its code, the last failure gives `commit_failed` | 1 |
 | `billing.generate-period` | user action | on demand, singleton per month | 3, backoff | 2 |
 | `billing.render-pdf` | `statement.approved` | on event, concurrency 4 | 5, exponential | 2 |
 | `efactura.post` | user action | on demand, concurrency 1, batches of 20 | reconcile then retry, 8 attempts over ~6 h | 2 |
@@ -311,7 +312,7 @@ Adapters live in `src/integrations/*` and are only imported by `src/composition/
 3. Foreign keys across schemas are allowed for referential integrity (for example `billing.statement.contract_id -> register.contract.id`), but SQL joins across schemas are not, with one exception: `reporting` reads SQL views that each module explicitly publishes in its schema with a `v_public_` prefix.
 4. `billing/engine` is pure: it may import only `platform/money`, `platform/dates` and its own types. No DB, no I/O, no `Date.now()`.
 5. Every service function signature is `fn(ctx: ActorContext, input: T, tx?: Tx)`. Callers in another module may pass their transaction so that multi-module writes commit atomically.
-6. Enforcement: `eslint-plugin-boundaries` (element types: `app`, `module-public`, `module-private`, `platform`, `integration`, `composition`, `worker`) runs in CI and editors (today in `eslint.config.mjs`: integrations import only platform, only composition imports integrations, the worker imports modules, composition and platform); a CI script also greps generated SQL migrations for cross-schema `JOIN`s outside views.
+6. Enforcement: `eslint-plugin-boundaries` (element types: `app`, `module-public`, `module-private`, `platform`, `integration`, `composition`, `worker`) runs in CI and editors (today in `eslint.config.mjs`: integrations import only platform, only composition imports integrations, the worker imports modules, composition and platform, and the app may import composition for adapters such as object storage, ADR-047); a CI script also greps generated SQL migrations for cross-schema `JOIN`s outside views.
 
 ### 4.2 Module catalogue
 

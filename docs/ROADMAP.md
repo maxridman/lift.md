@@ -249,6 +249,14 @@ flowchart LR
 
 ---
 
+## Company directory (after Phase 5)
+
+**Outcome:** staff find any Moldovan company by name or IDNO from the ASP state register, new clients are filled in from it with duplicate and status warnings, and accounting sees when a client goes into liquidation or insolvency.
+
+**Plan:** [m1-company-directory.plan.md](../.claude/plans/m1-company-directory.plan.md) ([ADR-046](DECISIONS.md#adr-046)). Max moved it out of M1 on 2026-12-12 and scheduled it after Phase 5. Steps 1 to 4 (parsers, schema, import, download job) are built on branch `claude/m1-company-directory` (draft PR #5), checked against the real file of 07.12.2026. Step 5 (search speed) and the UI steps remain.
+
+**Acceptance criteria:** the ASP file imports in under 5 minutes; a re-run of the same file reports "unchanged"; a file with missing columns or a large row drop is rejected and changes nothing; searching by IDNO, by a Latin or Cyrillic name, or by a name with its legal form finds the company in under 50 ms (95th percentile); a client can be created from the register with a duplicate-IDNO warning.
+
 ## Phase 5: Infrastructure and production
 
 **Outcome (Max's Phase 5):** staging and production run on infrastructure Max has approved, with automated deploys, monitoring and tested backups.

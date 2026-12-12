@@ -48,6 +48,8 @@ export default defineConfig({
               "src/platform/action/**": { lines: 90 },
               // M1 phase 3: the permission resolver is fully covered.
               "src/modules/identity/engine/**": { lines: 100, branches: 100 },
+              // M1 phase 10: the streaming XLSX reader.
+              "src/platform/spreadsheet/**": { lines: 90 },
             },
     },
     projects: [

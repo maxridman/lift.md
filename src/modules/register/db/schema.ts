@@ -11,6 +11,7 @@ import {
   jsonb,
   numeric,
   pgSchema,
+  primaryKey,
   smallint,
   text,
   timestamp,
@@ -261,5 +262,79 @@ export const feeVersion = registerSchema.table(
         AND (upper_inf(${t.effective}) OR extract(day FROM upper(${t.effective})) = 1)`,
     ),
     index("fee_version_unit_idx").on(t.contractUnitId),
+  ],
+);
+
+/**
+ * XLSX imports (M1 phase 10, docs/DATABASE.md section 6 "Register import").
+ * A batch is validated by the worker (dry run, nothing written to the
+ * register), then committed on request; each row keeps its outcome.
+ */
+export const importBatch = registerSchema.table(
+  "import_batch",
+  {
+    id: uuid().primaryKey(),
+    fileId: uuid("file_id").notNull(),
+    kind: text().notNull().default("register_full"),
+    status: text().notNull().default("queued"),
+    rowCount: integer("row_count"),
+    okCount: integer("ok_count"),
+    errorCount: integer("error_count"),
+    /** Counts per sheet and outcome, e.g. {"clients": {"create": 3}}. */
+    summary: jsonb().notNull().default({}),
+    failureCode: text("failure_code"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    createdBy: uuid("created_by").notNull(),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+    committedAt: timestamp("committed_at", { withTimezone: true }),
+    committedBy: uuid("committed_by"),
+  },
+  (t) => [
+    check("import_batch_kind_ck", sql`${t.kind} IN ('register_full')`),
+    check(
+      "import_batch_status_ck",
+      sql`${t.status} IN ('queued','parsing','validated','committing','committed','failed')`,
+    ),
+    check(
+      "import_batch_counts_ck",
+      sql`coalesce(${t.rowCount}, 0) >= 0 AND coalesce(${t.okCount}, 0) >= 0 AND coalesce(${t.errorCount}, 0) >= 0`,
+    ),
+    check(
+      "import_batch_committed_ck",
+      sql`${t.status} <> 'committed' OR (${t.committedAt} IS NOT NULL AND ${t.committedBy} IS NOT NULL)`,
+    ),
+    index("import_batch_created_idx").on(t.createdAt),
+    index("import_batch_file_idx").on(t.fileId),
+    index("import_batch_created_by_idx").on(t.createdBy),
+    index("import_batch_committed_by_idx").on(t.committedBy),
+  ],
+);
+
+export const importRow = registerSchema.table(
+  "import_row",
+  {
+    batchId: uuid("batch_id")
+      .notNull()
+      .references(() => importBatch.id),
+    sheet: text().notNull(),
+    rowNo: integer("row_no").notNull(),
+    raw: jsonb().notNull(),
+    externalRef: text("external_ref"),
+    outcome: text().notNull(),
+    /** [{field, code}] */
+    errors: jsonb().notNull().default([]),
+    entityType: text("entity_type"),
+    entityId: uuid("entity_id"),
+  },
+  (t) => [
+    primaryKey({ columns: [t.batchId, t.sheet, t.rowNo] }),
+    check("import_row_no_ck", sql`${t.rowNo} >= 1`),
+    check(
+      "import_row_outcome_ck",
+      sql`${t.outcome} IN ('create','update','unchanged','error','warning')`,
+    ),
+    index("import_row_errors_idx")
+      .on(t.batchId)
+      .where(sql`${t.outcome} = 'error'`),
   ],
 );

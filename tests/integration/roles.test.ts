@@ -104,6 +104,7 @@ describeWithDb("database roles", () => {
         "identity.verification",
         "platform.idempotency_key",
         "platform.outbox",
+        "register.import_row",
       ]);
     });
   });

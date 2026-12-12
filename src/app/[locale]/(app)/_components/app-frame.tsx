@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpDown, Building2, LayoutDashboard, ShieldCheck, Users } from "lucide-react";
+import { ArrowUpDown, Building2, FileUp, LayoutDashboard, ShieldCheck, Users } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useMemo, type ReactNode } from "react";
 
@@ -50,6 +50,13 @@ export function AppFrame({
             href: "/register/elevators",
             icon: ArrowUpDown,
             permission: "register.read",
+          },
+          {
+            id: "import",
+            label: t("import"),
+            href: "/register/import",
+            icon: FileUp,
+            permission: "register.import",
           },
         ],
       },

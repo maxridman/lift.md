@@ -1,0 +1,158 @@
+import { createHash } from "node:crypto";
+
+import { fileTypeFromBuffer } from "file-type";
+import { z } from "zod";
+
+import { recordAudit } from "@/modules/audit";
+import { type ActorContext, authorize, type PermissionCode } from "@/platform/actor";
+import type { Db } from "@/platform/db/transaction";
+import { newId } from "@/platform/ids";
+import { DomainError, NotFound } from "@/platform/problem";
+import { checkZipArchive, WORKBOOK_ZIP_LIMITS } from "@/platform/spreadsheet";
+
+import { insertFile, selectVerifiedFile, setUploadStatus } from "../db/files";
+import type { ObjectStorage } from "../ports";
+
+/**
+ * Stored files (docs/SECURITY.md section 7, file handling). The owning module
+ * names the permission and the allowed types; documents checks them, sniffs
+ * the type from the bytes (never the name or the client's header), hashes the
+ * content and writes the object under '{module}/{yyyy}/{mm}/{uuid}'. The row
+ * is written as pending first, so a failed write leaves a rejected row and no
+ * verified file without its object.
+ */
+const MIME: Record<AllowedType, string> = {
+  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  pdf: "application/pdf",
+  jpg: "image/jpeg",
+  png: "image/png",
+};
+export type AllowedType = "xlsx" | "pdf" | "jpg" | "png";
+
+const ownerModule = z.string().regex(/^[a-z]{2,32}$/);
+
+export interface StoreFileInput {
+  ownerModule: string;
+  /** The owning module's permission for this kind of file. */
+  permission: PermissionCode;
+  originalName: string;
+  bytes: Uint8Array;
+  allowedTypes: readonly AllowedType[];
+  maxBytes: number;
+}
+
+export interface StoredFile {
+  fileId: string;
+  mimeType: string;
+  sizeBytes: number;
+  sha256: string;
+}
+
+type RefusalCode =
+  "file_empty" | "file_too_large" | "file_type_not_allowed" | "file_archive_unsafe";
+const STATUS: Record<RefusalCode, number> = {
+  file_empty: 422,
+  file_too_large: 413,
+  file_type_not_allowed: 415,
+  file_archive_unsafe: 422,
+};
+
+class FileRefused extends DomainError {
+  constructor(code: RefusalCode) {
+    super({ code, status: STATUS[code] });
+  }
+}
+
+/** Keeps the last path segment, drops control characters, caps the length. */
+export function safeOriginalName(name: string): string {
+  const base = name.split(/[\\/]/).pop() ?? "";
+  const clean = base.replace(/[\u0000-\u001f\u007f]/g, "").trim();
+  return (clean || "file").slice(0, 255);
+}
+
+export async function storeFile(
+  db: Db,
+  ctx: ActorContext,
+  storage: ObjectStorage,
+  input: StoreFileInput,
+  deps: { now?: () => Date } = {},
+): Promise<StoredFile> {
+  authorize(ctx, input.permission);
+  const owner = ownerModule.parse(input.ownerModule);
+  const { bytes } = input;
+  if (bytes.byteLength === 0) throw new FileRefused("file_empty");
+  if (bytes.byteLength > input.maxBytes) throw new FileRefused("file_too_large");
+  const sniffed = await fileTypeFromBuffer(bytes);
+  const type = input.allowedTypes.find((t) => sniffed?.ext === t && sniffed.mime === MIME[t]);
+  if (!type) throw new FileRefused("file_type_not_allowed");
+  // An xlsx is a zip: refuse one that would inflate beyond sane sizes (a zip bomb).
+  if (type === "xlsx" && !checkZipArchive(bytes, WORKBOOK_ZIP_LIMITS).ok) {
+    throw new FileRefused("file_archive_unsafe");
+  }
+
+  const now = (deps.now ?? (() => new Date()))();
+  const id = newId(now);
+  const yyyy = String(now.getUTCFullYear());
+  const mm = String(now.getUTCMonth() + 1).padStart(2, "0");
+  const row = {
+    id,
+    bucket: storage.bucket,
+    objectKey: `${owner}/${yyyy}/${mm}/${id}`,
+    originalName: safeOriginalName(input.originalName),
+    mimeType: MIME[type],
+    sizeBytes: bytes.byteLength,
+    sha256: createHash("sha256").update(bytes).digest("hex"),
+    ownerModule: owner,
+    uploadStatus: "pending",
+    uploadedBy: ctx.kind === "user" ? ctx.userId : (ctx.onBehalfOf ?? null),
+    createdAt: now,
+  };
+  await insertFile(db, row);
+  try {
+    await storage.put(row.objectKey, bytes, row.mimeType);
+  } catch (error) {
+    await setUploadStatus(db, id, "rejected");
+    throw error;
+  }
+  await db.transaction(async (tx) => {
+    await setUploadStatus(tx, id, "verified");
+    await recordAudit(tx, ctx, {
+      action: "documents.file.store",
+      entityType: "file",
+      entityId: id,
+      after: {
+        ownerModule: owner,
+        originalName: row.originalName,
+        mimeType: row.mimeType,
+        sizeBytes: row.sizeBytes,
+        sha256: row.sha256,
+      },
+    });
+  });
+  return { fileId: id, mimeType: row.mimeType, sizeBytes: row.sizeBytes, sha256: row.sha256 };
+}
+
+export interface ReadFileInput {
+  fileId: string;
+  ownerModule: string;
+  permission: PermissionCode;
+  maxBytes: number;
+}
+
+/** A verified file of the given module, or NotFound (never reveals another module's file). */
+export async function readStoredFile(
+  db: Db,
+  ctx: ActorContext,
+  storage: ObjectStorage,
+  input: ReadFileInput,
+): Promise<{ bytes: Uint8Array; originalName: string; mimeType: string; sha256: string }> {
+  authorize(ctx, input.permission);
+  if (!z.uuid().safeParse(input.fileId).success) throw new NotFound();
+  const row = await selectVerifiedFile(db, input.fileId, ownerModule.parse(input.ownerModule));
+  if (!row) throw new NotFound();
+  const bytes = await storage.get(row.objectKey, input.maxBytes);
+  if (createHash("sha256").update(bytes).digest("hex") !== row.sha256) {
+    throw new Error("stored file does not match its hash");
+  }
+  return { bytes, originalName: row.originalName, mimeType: row.mimeType, sha256: row.sha256 };
+}
