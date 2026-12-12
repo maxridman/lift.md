@@ -29,6 +29,8 @@ export interface S3StorageOptions {
   publicEndpoint?: string;
   /** Origins allowed to PUT and GET with presigned URLs (the app's own origin). */
   corsOrigins?: readonly string[];
+  /** Called when the bucket refuses the CORS rules; storage keeps working. */
+  onCorsError?: (error: unknown) => void;
   region: string;
   bucket: string;
   accessKeyId: string;
@@ -72,21 +74,25 @@ export function createS3Storage(options: S3StorageOptions) {
         await client.send(new CreateBucketCommand({ Bucket }));
       }
       if (options.corsOrigins?.length) {
-        await client.send(
-          new PutBucketCorsCommand({
-            Bucket,
-            CORSConfiguration: {
-              CORSRules: [
-                {
-                  AllowedOrigins: [...options.corsOrigins],
-                  AllowedMethods: ["PUT", "GET"],
-                  AllowedHeaders: ["content-type"],
-                  MaxAgeSeconds: 600,
-                },
-              ],
-            },
-          }),
-        );
+        // Best effort: a provider without PutBucketCors (or managed CORS)
+        // must not take every storage call down; only browser uploads need it.
+        await client
+          .send(
+            new PutBucketCorsCommand({
+              Bucket,
+              CORSConfiguration: {
+                CORSRules: [
+                  {
+                    AllowedOrigins: [...options.corsOrigins],
+                    AllowedMethods: ["PUT", "GET"],
+                    AllowedHeaders: ["content-type"],
+                    MaxAgeSeconds: 600,
+                  },
+                ],
+              },
+            }),
+          )
+          .catch((error: unknown) => options.onCorsError?.(error));
       }
     })().catch((error: unknown) => {
       ready = undefined;
