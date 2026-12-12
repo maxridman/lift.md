@@ -48,13 +48,13 @@ export const STATUS_MAP = {
     rejected: { tone: "danger", icon: CircleX },
   },
   efactura: {
-    pending: { tone: "neutral", icon: Clock },
+    queued: { tone: "neutral", icon: Clock },
     in_flight: { tone: "info", icon: Send },
     unknown: { tone: "warning", icon: CircleDashed },
     draft_created: { tone: "info", icon: FileClock },
     signed: { tone: "success", icon: CircleCheck },
     rejected: { tone: "danger", icon: FileX },
-    failed_permanent: { tone: "danger", icon: CircleX },
+    failed: { tone: "danger", icon: CircleX },
   },
   elevator: {
     active: { tone: "success", icon: CircleCheck },

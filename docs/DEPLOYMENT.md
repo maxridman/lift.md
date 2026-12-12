@@ -61,7 +61,8 @@
 | `SERVICE_PHONE` | lift.md service phone, printed on stickers and shown to a logged-out scan (optional) | M1 |
 | `GOTENBERG_URL` | internal Gotenberg for QR label sheets (app) and statement PDFs (worker, since M2 phase 8; read lazily, so the worker starts without it and only the PDF job fails); CI auth e2e runs it as a service | M1 |
 | `CREDENTIALS_MASTER_KEY` | AES-256-GCM keys for secrets stored in the database, as `version:base64` pairs (`1:<key>,2:<key>`; the highest version seals, all open, so rotation adds a version first). Each key is 32 random bytes (`openssl rand -base64 32`) | M1 |
-| `INTEGRATIONS_MODE` | `fake` or `real`; selects adapters in the composition root | M1 |
+| `EFACTURA_GATEWAY` | `soap` (default) or `fake`: the e-Factura adapter ([ADR-054](DECISIONS.md#adr-054)). `soap` uses the API user saved under Billing, e-Factura settings (endpoint https on `*.fisc.md` or `*.sfs.md`; the password is sealed with `CREDENTIALS_MASTER_KEY`); `fake` keeps drafts in the worker's memory for demos and says so on every billing screen. Read by the app (which route to show) and the worker. The planned `INTEGRATIONS_MODE` switch was never built; each adapter has its own setting | M2 |
+| `EFACTURA_ALLOW_FAKE` | `0` (default) or `1`. With `NODE_ENV=production` the app and worker refuse to start on `EFACTURA_GATEWAY=fake` unless this is `1`; the Railway demo sets both so demo invoices never reach SFS | M2 |
 | `SENTRY_DSN` | error reporting (provider and region chosen in Phase 5) | Phase 5 |
 
 ## 5. Health checks

@@ -324,7 +324,13 @@ export function DataTable<T extends RowData>({
 
       {body ?? (
         <>
-          <div className="max-h-table overflow-auto max-md:hidden">
+          {/* Focusable so keyboard users can scroll a wide table without links in it (WCAG 2.1.1). */}
+          <div
+            className="max-h-table overflow-auto max-md:hidden"
+            tabIndex={0}
+            role="region"
+            aria-label={label}
+          >
             <table aria-label={label} className="w-full border-collapse text-table">
               <thead className="sticky top-0 z-10 bg-surface-muted shadow-sticky">
                 {table.getHeaderGroups().map((hg) => (

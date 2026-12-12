@@ -3,6 +3,8 @@ import { z } from "zod";
 import { addDays, lastDayOfMonth } from "@/platform/dates";
 import { baniSchema } from "@/platform/money";
 
+import { isEFacturaEndpoint } from "./efactura/endpoint";
+
 /** Input schemas of the billing module, shared by services, actions and forms. */
 
 export const BUILDING_TYPES = ["commercial", "residential"] as const;
@@ -111,3 +113,36 @@ export const addManualChargeSchema = z.object({
 });
 
 export const removeManualChargeSchema = z.object({ chargeId: z.uuid(), reason: reasonSchema });
+
+const invoiceIdsSchema = z.array(z.uuid()).min(1).max(500);
+
+/** Issuing turns the month's draft invoices into approved ones (M2 phase 10). */
+export const issueInvoicesSchema = z.object({ month: billingMonthSchema });
+
+/** Queues approved invoices (all of the month's, or the listed ones) for e-Factura. */
+export const sendToEFacturaSchema = z.object({
+  month: billingMonthSchema,
+  invoiceIds: invoiceIdsSchema.optional(),
+});
+
+/** The accountant uploaded these approved invoices by hand (the XML export). */
+export const markInvoicesExportedSchema = z.object({
+  month: billingMonthSchema,
+  invoiceIds: invoiceIdsSchema,
+});
+
+/**
+ * The e-Factura API user (ADR-054). The password is write-only: left empty
+ * it keeps the stored one. The endpoint must be https on an SFS domain.
+ */
+export const efacturaSettingsSchema = z.object({
+  username: z.string().trim().min(3).max(100),
+  password: z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    z.string().min(6).max(200).optional(),
+  ),
+  endpoint: z
+    .string()
+    .trim()
+    .refine((value) => isEFacturaEndpoint(value), { message: "errors.efacturaEndpoint" }),
+});

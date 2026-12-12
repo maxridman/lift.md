@@ -619,6 +619,8 @@ export interface EFacturaGateway {
 }
 ```
 
+**As built (M2 phase 10, [ADR-054](DECISIONS.md#adr-054)):** the port is `EFacturaGateway { post(xml, requestId); findByExternalIds(ids); getStatuses(refs) }` in `modules/billing/efactura/gateway.ts`, with adapters `integrations/efactura/soap.ts` (own WS-Security SOAP client on `fast-xml-parser`, no `node-soap`) and `integrations/efactura/fake.ts`, chosen by `EFACTURA_GATEWAY` in the composition root. Submissions are per invoice version; the XML is validated in tests (not at run time) against our stand-in `invoice.xsd`; the attachment variant and `getTaxpayerInfo` are not built. The protocol below is the design; the built one adds claim fencing and a 30-minute post grace (ADR-054).
+
 Reliability protocol for `efactura.post`:
 
 1. Lock the submission row (`FOR UPDATE`), set `in_flight`, increment `attempts`, commit.

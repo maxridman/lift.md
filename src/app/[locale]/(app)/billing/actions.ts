@@ -12,6 +12,14 @@ import {
   createCorrectionSchema,
   createVatRule,
   createVatRuleSchema,
+  efacturaSettingsSchema,
+  issueInvoices,
+  issueInvoicesSchema,
+  markInvoicesExported,
+  markInvoicesExportedSchema,
+  requestEFacturaUpload,
+  saveEFacturaSettings,
+  sendToEFacturaSchema,
   generatePeriod,
   generatePeriodSchema,
   reopenPeriod,
@@ -20,6 +28,7 @@ import {
   reopenPeriodSchema,
   saveCompanyProfile,
 } from "@/modules/billing";
+import { appSecretBox, efacturaMode } from "@/composition";
 import { runAction } from "@/modules/identity";
 import { getDb } from "@/platform/db";
 
@@ -119,5 +128,41 @@ export async function removeManualChargeAction(raw: unknown) {
       return { chargeId: removed.chargeId };
     },
     { ...BILLING, name: "billing.removeManualCharge" },
+  );
+}
+
+/** Issuing twice is harmless: the second run finds no drafts. */
+export async function issueInvoicesAction(raw: unknown) {
+  return runAction(raw, issueInvoicesSchema, (ctx, i) => issueInvoices(getDb(), ctx, i), {
+    ...BILLING,
+    name: "billing.issueInvoices",
+  });
+}
+
+/** Only queues the upload: the worker talks to e-Factura (ADR-054). */
+export async function sendToEFacturaAction(raw: unknown) {
+  return runAction(
+    raw,
+    sendToEFacturaSchema,
+    (ctx, i) => requestEFacturaUpload(getDb(), ctx, i, { mode: efacturaMode() }),
+    { ...BILLING, name: "billing.sendToEFactura" },
+  );
+}
+
+export async function markInvoicesExportedAction(raw: unknown) {
+  return runAction(
+    raw,
+    markInvoicesExportedSchema,
+    (ctx, i) => markInvoicesExported(getDb(), ctx, i),
+    { ...BILLING, name: "billing.markInvoicesExported" },
+  );
+}
+
+export async function saveEFacturaSettingsAction(raw: unknown) {
+  return runAction(
+    raw,
+    efacturaSettingsSchema,
+    (ctx, i) => saveEFacturaSettings(getDb(), ctx, i, { box: appSecretBox() }),
+    { ...BILLING, name: "billing.saveEFacturaSettings" },
   );
 }

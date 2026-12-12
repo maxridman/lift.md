@@ -1,7 +1,9 @@
+import { createFakeEFactura } from "@/integrations/efactura/fake";
+import { createSoapEFactura } from "@/integrations/efactura/soap";
 import { createGotenbergRenderer } from "@/integrations/gotenberg/gotenberg";
 import { createS3Storage } from "@/integrations/s3/s3-storage";
 import { createSmtpMailer } from "@/integrations/smtp/smtp-mailer";
-import { isLockedFrom } from "@/modules/billing";
+import { type EFacturaGatewayFactory, isLockedFrom } from "@/modules/billing";
 import type { FileAccess, ObjectStorage, PdfRenderer } from "@/modules/documents";
 import type { Mailer } from "@/modules/notifications";
 import type { PeriodLock } from "@/modules/register";
@@ -21,6 +23,14 @@ export function mailerFromEnv(env: ServerEnv): Mailer & { close(): void } {
 export function secretBoxFromEnv(env: ServerEnv): SecretBox {
   if (!env.CREDENTIALS_MASTER_KEY) throw new Error("CREDENTIALS_MASTER_KEY is required");
   return createSecretBox(parseMasterKeys(env.CREDENTIALS_MASTER_KEY));
+}
+
+let webBox: SecretBox | undefined;
+
+/** The web process's secret box (integration settings), created on first use. */
+export function appSecretBox(): SecretBox {
+  webBox ??= secretBoxFromEnv(serverEnv());
+  return webBox;
 }
 
 export function storageFromEnv(env: ServerEnv): ObjectStorage & { close(): void } {
@@ -75,3 +85,23 @@ export const fileAccess: FileAccess = {
   // Statement PDFs (M2 phase 8).
   billing: "billing.read",
 };
+
+/**
+ * The e-Factura adapter for the worker (ADR-054). The fake keeps its drafts
+ * for the life of the process; SOAP is built per run from the saved API user.
+ */
+export function efacturaFactoryFromEnv(env: ServerEnv): EFacturaGatewayFactory {
+  if (env.EFACTURA_GATEWAY === "fake") {
+    const fake = createFakeEFactura({ signAfterChecks: 2 });
+    return { mode: "fake", create: () => fake };
+  }
+  return {
+    mode: "soap",
+    create: (credentials) => (credentials ? createSoapEFactura(credentials) : null),
+  };
+}
+
+/** Which e-Factura route the app shows (no adapter is built in a request). */
+export function efacturaMode(): "soap" | "fake" {
+  return serverEnv().EFACTURA_GATEWAY;
+}

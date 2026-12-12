@@ -157,13 +157,13 @@
       "rejected": "Rejected"
     },
     "efactura": {
-      "pending": "Pending",
+      "queued": "Pending",
       "in_flight": "Sending",
       "unknown": "Status Unknown",
       "draft_created": "Draft Created",
       "signed": "Signed",
       "rejected": "Rejected",
-      "failed_permanent": "Failed"
+      "failed": "Failed"
     },
     "elevator": {
       "active": "In Service",
@@ -215,7 +215,8 @@
     "vatRate": "Exempt and zero-rated rules have rate 0; other rules need a rate above 0",
     "quantity": "A positive quantity with up to 3 decimals",
     "issueDateBeforeMonth": "The issue date can't be before the month",
-    "issueDateTooLate": "The issue date can be at most 60 days after the month"
+    "issueDateTooLate": "The issue date can be at most 60 days after the month",
+    "efacturaEndpoint": "An https address on fisc.md or sfs.md"
   },
   "emails": {
     "signature": "lift.md Operations",
@@ -293,7 +294,8 @@
     "groupBilling": "Billing",
     "billingPeriods": "Billing Months",
     "vatRules": "VAT Rules",
-    "companyDetails": "Company Details"
+    "companyDetails": "Company Details",
+    "efactura": "e-Factura"
   },
   "problems": {
     "forbidden": "You don't have permission for this.",
@@ -371,7 +373,13 @@
     "draft_exists": "This statement already has a draft. Approve or regenerate it first",
     "contract_not_billed": "The contract no longer bills this month, so a correction can't be computed",
     "elevator_not_on_contract": "This elevator is not on the statement's contract this month",
-    "already_removed": "This line was already removed"
+    "already_removed": "This line was already removed",
+    "efactura_upload_pending": "The previous invoice is still being uploaded to e-Factura. Try again in a few minutes.",
+    "efactura_not_configured": "The e-Factura account is not connected.",
+    "efactura_password_required": "Enter the API user's password.",
+    "invoice_not_found": "Invoice not found in this month.",
+    "not_sendable": "Some invoices can't be sent (not issued, or already in e-Factura).",
+    "not_exportable": "Some invoices can't be marked exported (not issued, or already sent)."
   },
   "users": {
     "title": "Users",
@@ -1271,6 +1279,66 @@
       "removeTitle": "Remove this manual line?",
       "removeDescription": "The line leaves the draft at once; an approved statement needs a correction.",
       "removed": "Line removed"
+    },
+    "invoices": {
+      "title": "Invoices",
+      "client": "Client",
+      "status": "Status",
+      "efactura": "e-Factura",
+      "total": "Total",
+      "problems": "Problems",
+      "issue": "{count, plural, one {Issue # invoice} other {Issue # invoices}}",
+      "send": "Send to e-Factura ({count})",
+      "download": "Download XML",
+      "markExported": "Mark exported",
+      "blocked": "{count, plural, one {# invoice can't be sent} other {# invoices can't be sent}}",
+      "blockedHint": "Fill in the missing details (for example the client's IDNO in the register), then correct the statement.",
+      "empty": "No invoices yet",
+      "emptyHint": "Invoices appear once statements are approved.",
+      "issueTitle": "{count, plural, one {Issue # invoice?} other {Issue # invoices?}}",
+      "issueDescription": "Issued invoices no longer change. An earlier invoice for the same client and month is replaced.",
+      "sendTitle": "Send {count} to e-Factura?",
+      "sendDescription": "Invoices are uploaded as unsigned drafts; you sign them in e-Factura. Their status updates automatically.",
+      "markExportedTitle": "Mark {count} as exported?",
+      "markExportedDescription": "Confirm that you imported the XML file into e-Factura. Their statements become exported and the month can close.",
+      "confirm": "Confirm",
+      "issued": "Invoices issued",
+      "sent": "Invoices queued for upload",
+      "exported": "Invoices marked exported",
+      "problem": {
+        "buyer_idno": "Client IDNO missing",
+        "supplier_idno": "Company IDNO missing",
+        "delivery_date": "Date missing",
+        "supplier_details": "Company details incomplete",
+        "buyer_details": "Client details incomplete",
+        "quantity": "Invalid quantity",
+        "amounts": "Invalid amounts",
+        "no_rows": "No lines",
+        "tva": "VAT code missing"
+      },
+      "unconfirmed": "Check e-Factura first"
+    },
+    "efactura": {
+      "title": "e-Factura",
+      "description": "The API user the platform uploads invoices to e-Factura (SFS) with.",
+      "add": "Connect account",
+      "edit": "Edit",
+      "intro": "The accountant creates the API user in e-Factura. The password is stored encrypted and never shown again.",
+      "fields": {
+        "username": "API user",
+        "password": "Password",
+        "endpoint": "Service address"
+      },
+      "passwordStored": "Saved (hidden)",
+      "passwordHint": "Leave empty to keep the saved password.",
+      "endpointHint": "https on fisc.md or sfs.md; the test server is api-test.fisc.md.",
+      "updatedAt": "Updated",
+      "saved": "e-Factura settings saved",
+      "empty": "Account not connected",
+      "emptyHint": "Until it is connected, invoices can be exported as XML and imported into e-Factura by hand.",
+      "fakeMode": "Test mode: invoices go to a simulated e-Factura, not to SFS.",
+      "notConfigured": "The e-Factura account is not connected. Use the XML export or connect the account.",
+      "openSettings": "e-Factura settings"
     }
   },
   "notifications": {
@@ -1283,7 +1351,11 @@
         "title": "A background task gave up",
         "body": "Event {eventType} could not be queued after repeated attempts. Check the worker logs."
       },
-      "unknown": "New notification"
+      "unknown": "New notification",
+      "billingEfacturaProblem": {
+        "title": "e-Factura problems",
+        "body": "{count, plural, one {# invoice for {month} was refused or not uploaded} other {# invoices for {month} were refused or not uploaded}}"
+      }
     }
   }
 }

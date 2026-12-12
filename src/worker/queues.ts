@@ -66,4 +66,12 @@ export const QUEUES: readonly QueueSpec[] = [
     expireInSeconds: 300,
     deadLetter: DEAD_LETTER,
   },
+  {
+    // The submission rows are the real queue (ADR-054); a failed run is picked up by the tick.
+    name: "billing.efactura.post",
+    retryLimit: 2,
+    retryDelay: 60,
+    expireInSeconds: 900,
+    deadLetter: DEAD_LETTER,
+  },
 ];

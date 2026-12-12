@@ -8,6 +8,7 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 
 import {
+  efacturaFactoryFromEnv,
   mailerFromEnv,
   pdfRendererFromEnv,
   periodLock,
@@ -22,7 +23,12 @@ import { createJobs } from "@/platform/jobs";
 import { createLogger } from "@/platform/logger";
 import { relayOutbox } from "@/platform/outbox";
 
-import { generatePeriodHandler, refreshInputsHandler, renderPdfHandler } from "./handlers/billing";
+import {
+  efacturaRunner,
+  generatePeriodHandler,
+  refreshInputsHandler,
+  renderPdfHandler,
+} from "./handlers/billing";
 import { verifyUploadHandler } from "./handlers/documents";
 import { alertAdmins, deliverHandler } from "./handlers/notifications";
 import { commitImportHandler, validateImportHandler } from "./handlers/register-import";
@@ -31,6 +37,7 @@ import { subscribersOf } from "./subscriptions";
 
 const RELAY_INTERVAL_MS = 1_000;
 const SWEEP_INTERVAL_MS = 10 * 60_000;
+const EFACTURA_TICK_MS = 2 * 60_000;
 
 async function main(): Promise<void> {
   const env = parseServerEnv(process.env);
@@ -92,6 +99,22 @@ async function main(): Promise<void> {
     log.info({ jobId: job.id, outcome: await renderPdf(job) }, "statement PDF handled");
   });
 
+  const efactura = efacturaRunner(db, { factory: efacturaFactoryFromEnv(env), box });
+  await boss.work("billing.efactura.post", async ([job]) => {
+    if (!job) return;
+    log.info({ jobId: job.id, run: await efactura.post(job) }, "e-Factura uploads handled");
+  });
+  const efacturaTimer = setInterval(() => {
+    efactura
+      .tick(crypto.randomUUID())
+      .then((run) => {
+        if ("uploads" in run && (run.uploads.posted || run.sync.checked)) {
+          log.info(run, "e-Factura tick");
+        }
+      })
+      .catch((error: unknown) => log.error({ err: error }, "e-Factura tick failed"));
+  }, EFACTURA_TICK_MS);
+
   let stopping = false;
   const relayLoop = (async () => {
     while (!stopping) {
@@ -122,6 +145,8 @@ async function main(): Promise<void> {
     if (stopping) return;
     stopping = true;
     clearInterval(sweep);
+    clearInterval(efacturaTimer);
+    await efactura.idle();
     log.info({ signal }, "worker stopping");
     await relayLoop;
     await boss.stop({ graceful: true, timeout: 20_000 });

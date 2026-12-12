@@ -100,6 +100,6 @@ export interface PreviewStatement {
   paidBani: number;
   status: "draft" | "approved" | "uploaded" | "signed" | "delivered" | "rejected";
   payment: "unpaid" | "partial" | "paid" | "overdue";
-  efactura: "pending" | "in_flight" | "draft_created" | "signed" | "rejected";
+  efactura: "queued" | "in_flight" | "draft_created" | "signed" | "rejected";
   version: number;
 }

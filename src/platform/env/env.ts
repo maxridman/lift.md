@@ -6,100 +6,115 @@ import { parseMasterKeys } from "../crypto/crypto";
  * Server-side environment, validated once at startup. Secrets never appear in
  * error messages: only the names of invalid variables are reported.
  */
-const serverEnvSchema = z.object({
-  NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
-  DATABASE_URL: z.string().regex(/^postgres(ql)?:\/\/.+/, { message: "must be a postgres:// URL" }),
-  ENABLE_UI_PREVIEW: z
-    .string()
-    .optional()
-    .transform((value) => value === "1"),
-  LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace"]).default("info"),
-  // Public origin of the app (links in emails, Better Auth base URL, origin checks).
-  APP_URL: z.preprocess(
-    (value) => (value === "" ? undefined : value),
-    z.url({ protocol: /^https?$/ }).optional(),
-  ),
-  // Signs session cookies; at least 32 random characters, different per environment.
-  BETTER_AUTH_SECRET: z.preprocess(
-    (value) => (value === "" ? undefined : value),
-    z.string().min(32).optional(),
-  ),
-  // Outgoing mail (worker only): Mailpit locally, production SMTP chosen in Phase 5.
-  SMTP_URL: z.preprocess(
-    (value) => (value === "" ? undefined : value),
-    z
+const serverEnvSchema = z
+  .object({
+    NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+    DATABASE_URL: z
       .string()
-      .regex(/^smtps?:\/\/.+/, { message: "must be an smtp:// or smtps:// URL" })
-      .optional(),
-  ),
-  MAIL_FROM: z.preprocess(
-    (value) => (value === "" ? undefined : value),
-    z.string().min(3).max(200).optional(),
-  ),
-  // Object storage (S3 API): RustFS locally (ADR-038), production storage chosen in Phase 5.
-  // Private bucket: the browser gets short-lived presigned URLs after the app's own permission check.
-  S3_ENDPOINT: z.preprocess(
-    (value) => (value === "" ? undefined : value),
-    z.url({ protocol: /^https?$/ }).optional(),
-  ),
-  // The storage address as the browser sees it (direct uploads and downloads, ADR-022): the
-  // app may reach the storage by an internal name. Defaults to S3_ENDPOINT. Allowed in the CSP.
-  S3_PUBLIC_ENDPOINT: z.preprocess(
-    (value) => (value === "" ? undefined : value),
-    z.url({ protocol: /^https?$/ }).optional(),
-  ),
-  S3_REGION: z.string().min(1).max(40).default("us-east-1"),
-  S3_BUCKET: z
-    .string()
-    .regex(/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/, { message: "must be a valid bucket name" })
-    .default("lift-files"),
-  S3_ACCESS_KEY: z.preprocess(
-    (value) => (value === "" ? undefined : value),
-    z.string().min(3).optional(),
-  ),
-  S3_SECRET_KEY: z.preprocess(
-    (value) => (value === "" ? undefined : value),
-    z.string().min(8).optional(),
-  ),
-  // HTML to PDF (QR label sheets from M1 phase 11, statements in M2). Internal only.
-  GOTENBERG_URL: z.preprocess(
-    (value) => (value === "" ? undefined : value),
-    z.url({ protocol: /^https?$/ }).optional(),
-  ),
-  // Origin printed in QR stickers (ADR-037). A printed sticker can't change, so this is
-  // fixed before the first real print; https only, no path.
-  QR_BASE_URL: z
-    .url({ protocol: /^https?$/ })
-    .refine((value) => new URL(value).pathname === "/", { message: "origin only, no path" })
-    .default("https://qr.lift.md"),
-  // lift.md's service phone, printed on stickers and shown to a logged-out scan.
-  SERVICE_PHONE: z.preprocess(
-    (value) => (value === "" ? undefined : value),
-    z
+      .regex(/^postgres(ql)?:\/\/.+/, { message: "must be a postgres:// URL" }),
+    ENABLE_UI_PREVIEW: z
       .string()
-      .regex(/^\+?[0-9 ()-]{6,20}$/, { message: "a phone number" })
-      .optional(),
-  ),
-  // `1:<base64 32-byte key>[,2:<key>]` (platform/crypto). Required where secrets
-  // are stored or sent, from M1 phase 4; checked again by parseMasterKeys.
-  CREDENTIALS_MASTER_KEY: z.preprocess(
-    (value) => (value === "" ? undefined : value),
-    z
+      .optional()
+      .transform((value) => value === "1"),
+    LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace"]).default("info"),
+    // Public origin of the app (links in emails, Better Auth base URL, origin checks).
+    APP_URL: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z.url({ protocol: /^https?$/ }).optional(),
+    ),
+    // Signs session cookies; at least 32 random characters, different per environment.
+    BETTER_AUTH_SECRET: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z.string().min(32).optional(),
+    ),
+    // Outgoing mail (worker only): Mailpit locally, production SMTP chosen in Phase 5.
+    SMTP_URL: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z
+        .string()
+        .regex(/^smtps?:\/\/.+/, { message: "must be an smtp:// or smtps:// URL" })
+        .optional(),
+    ),
+    MAIL_FROM: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z.string().min(3).max(200).optional(),
+    ),
+    // Object storage (S3 API): RustFS locally (ADR-038), production storage chosen in Phase 5.
+    // Private bucket: the browser gets short-lived presigned URLs after the app's own permission check.
+    S3_ENDPOINT: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z.url({ protocol: /^https?$/ }).optional(),
+    ),
+    // The storage address as the browser sees it (direct uploads and downloads, ADR-022): the
+    // app may reach the storage by an internal name. Defaults to S3_ENDPOINT. Allowed in the CSP.
+    S3_PUBLIC_ENDPOINT: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z.url({ protocol: /^https?$/ }).optional(),
+    ),
+    S3_REGION: z.string().min(1).max(40).default("us-east-1"),
+    S3_BUCKET: z
       .string()
-      .refine(
-        (value) => {
-          try {
-            parseMasterKeys(value);
-            return true;
-          } catch {
-            return false;
-          }
-        },
-        { message: "version:base64 pairs of 32-byte keys" },
-      )
-      .optional(),
-  ),
-});
+      .regex(/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/, { message: "must be a valid bucket name" })
+      .default("lift-files"),
+    S3_ACCESS_KEY: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z.string().min(3).optional(),
+    ),
+    S3_SECRET_KEY: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z.string().min(8).optional(),
+    ),
+    // HTML to PDF (QR label sheets from M1 phase 11, statements in M2). Internal only.
+    GOTENBERG_URL: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z.url({ protocol: /^https?$/ }).optional(),
+    ),
+    // Origin printed in QR stickers (ADR-037). A printed sticker can't change, so this is
+    // fixed before the first real print; https only, no path.
+    QR_BASE_URL: z
+      .url({ protocol: /^https?$/ })
+      .refine((value) => new URL(value).pathname === "/", { message: "origin only, no path" })
+      .default("https://qr.lift.md"),
+    // lift.md's service phone, printed on stickers and shown to a logged-out scan.
+    SERVICE_PHONE: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z
+        .string()
+        .regex(/^\+?[0-9 ()-]{6,20}$/, { message: "a phone number" })
+        .optional(),
+    ),
+    // e-Factura (ADR-054): `soap` talks to SFS with the API user saved in the app;
+    // `fake` is an in-memory stand-in for local demos and tests, shown as such in the UI.
+    EFACTURA_GATEWAY: z.enum(["soap", "fake"]).default("soap"),
+    // `1` lets a production build run the fake (the Railway demo); refused otherwise.
+    EFACTURA_ALLOW_FAKE: z.enum(["0", "1"]).default("0"),
+    // `1:<base64 32-byte key>[,2:<key>]` (platform/crypto). Required where secrets
+    // are stored or sent, from M1 phase 4; checked again by parseMasterKeys.
+    CREDENTIALS_MASTER_KEY: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z
+        .string()
+        .refine(
+          (value) => {
+            try {
+              parseMasterKeys(value);
+              return true;
+            } catch {
+              return false;
+            }
+          },
+          { message: "version:base64 pairs of 32-byte keys" },
+        )
+        .optional(),
+    ),
+  })
+  .refine(
+    (env) =>
+      env.EFACTURA_GATEWAY !== "fake" ||
+      env.NODE_ENV !== "production" ||
+      env.EFACTURA_ALLOW_FAKE === "1",
+    { path: ["EFACTURA_GATEWAY"], message: "fake in production needs EFACTURA_ALLOW_FAKE=1" },
+  );
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
 

@@ -100,6 +100,25 @@ test("the accountant generates a month and reviews a statement", async ({ page }
   await page.goto(`/en/billing/periods/${MONTH}`);
   await expect(page.getByRole("button", { name: "Close month" })).toBeDisabled();
 
+  // M2 phase 10: issue the month's invoices; without an API user the XML route is offered.
+  await page.getByRole("button", { name: /^Issue \d+ invoices?$/ }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Confirm" }).click();
+  await expect(page.getByText("Invoices issued").first()).toBeVisible();
+  const invoices = page.getByRole("table", { name: "Invoices" });
+  await expect(invoices.getByText(seeded.clientName)).toBeVisible();
+  await expect(invoices.getByText("Approved").first()).toBeVisible();
+  await axe(page);
+
+  await page.goto("/en/billing/settings/efactura");
+  await expect(page.getByRole("heading", { name: "e-Factura" })).toBeVisible();
+  await page.getByRole("button", { name: /Connect account|Edit/ }).click();
+  const efactura = page.getByRole("dialog");
+  await expect(efactura.getByLabel(/Password/)).toHaveAttribute("type", "password");
+  await efactura.getByRole("textbox", { name: /Service address/ }).fill("https://evil.example/x");
+  await efactura.getByRole("button", { name: "Save" }).click();
+  await expect(efactura.getByText("An https address on fisc.md or sfs.md")).toBeVisible();
+  await axe(page);
+
   await page.goto("/en/billing/settings/vat");
   await expect(page.getByRole("heading", { name: "VAT rules" })).toBeVisible();
   await expect(page.getByText("Residential").first()).toBeVisible();

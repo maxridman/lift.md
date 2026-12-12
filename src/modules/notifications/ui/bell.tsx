@@ -37,6 +37,19 @@ export function useBellItems(items: readonly NotificationItem[]): BellItem[] {
             href: valid ? `/billing/periods/${month}` : undefined,
           };
         }
+        if (n.template === "billing.efactura.problem") {
+          const month = String(n.data.month ?? "");
+          const valid = MONTH.test(month);
+          return {
+            ...base,
+            title: t("billingEfacturaProblem.title"),
+            body: t("billingEfacturaProblem.body", {
+              count: Number(n.data.count ?? 0),
+              month: valid ? formatMonth(month, locale) : "",
+            }),
+            href: valid ? `/billing/periods/${month}` : undefined,
+          };
+        }
         if (n.template === "platform.outbox.gave_up") {
           return {
             ...base,
