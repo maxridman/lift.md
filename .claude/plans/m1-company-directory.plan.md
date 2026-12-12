@@ -1,0 +1,192 @@
+# M1 feature · Company directory from the state register (ASP)
+
+Status: **draft, awaiting Max's confirmation.** No code is written before confirmation (CLAUDE.md workflow, step 1).
+
+- **Date:** 2026-12-12.
+- **Asked by:** Max, 2026-12-12: "sync it with our platform lift.md to build a proper search engine when adding or searching for a company, also to check its [status]".
+- **Fits into:** [M1](m1-access-register-qr.plan.md) phases 8 to 10 (register domain, register UI, import). It is not in the PRD yet; confirming this plan adds it to ROADMAP M1 as an extension (see "Docs that move with the code").
+- **Sources:**
+  - the ASP open-data page `https://www.asp.gov.md/ro/date-deschise/date-statistice/company`, which publishes an updated file every week;
+  - the sample file `company.xlsx` that Max shared on 2026-12-12 (snapshot "starea pînă la 07.12.2026", 38.8 MB), profiled below;
+  - ARCHITECTURE sections 2 and 4.2, the module-boundary, database and security rules, ADR-028 (no extra hosted services), ADR-033.
+
+## Why
+
+- **Adding a client** today means typing the name, IDNO and address by hand. The state register already has them.
+- **Duplicates and typos** in IDNO break e-Factura and bank matching (`resolveClientByIban/Idno`). Picking the company from the register avoids both.
+- **Checking a client:** a client that gets a liquidator, goes insolvent or is liquidated is a billing and debt risk. Today nobody notices until payments stop.
+
+## What the sample file contains
+
+Profiled on 2026-12-12 with a streaming reader (about 20 s for the whole file).
+
+| Item | Finding | Consequence |
+|---|---|---|
+| Sheets | `Company` (data), `Clasificare nelicenţiate` (2,128 CAEM codes, versions 1 and 2), `Clasificare licenţiate` (110 licensed activities) | Import all three; the two lookup sheets name the activity codes |
+| Layout of `Company` | Row 1 is a title that holds the snapshot date ("starea pînă la 07.12.2026"); row 2 is the header; data starts on row 3 | The snapshot date is read from row 1; the header is checked by name |
+| Columns | `IDNO/ Cod fiscal`, `Data înregistrării`, `Denumirea completă`, `Forma org./jurid.`, `Adresa`, `Codul unităţii administrativ-teritoriale (CUATM)`, `Lista conducătorilor (cu indicarea rolurilor)`, `Lista fondatorilor (cu indicarea cotei părţi în capitalul social %)`, `Genuri de activitate nelicentiate`, `Genuri de activitate licentiate`, `Data lichidării` | 11 columns; the import fails if any is missing or renamed |
+| Rows | 304,930 companies | Small for Postgres; no separate search service |
+| Liquidated | 134,647 rows have `Data lichidării` | Kept and shown as liquidated (former clients may be among them) |
+| IDNO | 268,260 valid 13-digit numbers; 17,227 rows have an empty or short legacy code (3 to 10 digits), and 14,087 of those are not liquidated | IDNO is the main key; other rows get a surrogate key (below) |
+| Duplicates | 33 IDNO or legacy codes appear on more than one row | The import keeps every row and flags the duplicates; it never fails on them |
+| IDNO cell type | Mostly numbers, some text | Normalised to a digit string before any check |
+| Leaders | `NAME [Role]`, comma-separated, up to 16 per company. Roles: Administrator (296k), Lichidator (15k), Administrator al procesului de insolvabilitate (1k), Direcţie de conducere, Administrator provizoriu, Comisia, Comitet, Administrator fiduciar, Administrator din oficiu, Administrator al procedurii planului, `Datele lipsesc`; 3 rows have a broken bracket | Parsed into person and role; a row that does not parse keeps its raw text and is counted in the report |
+| Founders | `NAME (50,00%), NAME (50,00%)`; some entries are long free text (collective associates, nested lists, `;` inside names) | Parsed where the pattern matches; raw text always kept |
+| Activities | Comma-separated CAEM codes; licensed activities are IDs from the second lookup sheet | Stored as code lists joined to the lookup tables |
+| Scripts | About 2,200 rows contain Cyrillic; some addresses have stray characters (`Ђ`) | Search needs a Latin and Cyrillic form of each name |
+| Example | `1003600044662`, `Societatea cu Răspundere Limitată "AUGUSTELIFT"`, ZAVTUR ALEXEI [Administrator], CARA VIORICA (50,00%), ZAVTUR ALEXEI (50,00%) | Used as a fixture in the parser tests |
+
+## Scope
+
+**In scope:**
+- a new module `companydir` that holds a read-only copy of the register, with its own schema;
+- a weekly import in the worker: fetch, check, read, compare, apply, report;
+- company search by name or IDNO in Postgres, with an API endpoint;
+- auto-fill and duplicate warning in the new-client form;
+- a "State register" panel on the client page;
+- a weekly check of lift.md's clients, with an in-app list of status changes (email notifications wait for the M2 `notify`).
+
+**Out of scope:**
+- MTender contracts, financial statements and the connection graph (possible later work);
+- matching people across companies by name;
+- editing register data (it is reference data, always replaced by the next file);
+- e-Factura `GetTaxpayersInfo` lookups (stays in M2, the e-Factura adapter);
+- any hosted environment (ADR-028, ADR-033).
+
+## Design
+
+### Module `companydir`
+
+Schema `companydir`, touched only by `modules/companydir/db/` (module-boundary rule).
+
+| Table | Content |
+|---|---|
+| `company` | `id` (uuid v7), `idno` (13 digits, nullable), `legacy_code` (short code, nullable), `source_key` (unique: the IDNO, else `legacy:<code>`, else a hash of name + registration date + CUATM), `name`, `name_norm`, `name_translit`, `legal_form`, `address`, `cuatm`, `registered_on`, `liquidated_on`, `status`, raw leader and founder text, `row_hash`, `first_seen_snapshot`, `last_seen_snapshot`, `duplicate_flag` |
+| `company_role` | `company_id`, `person_name`, `person_name_norm`, `role` (administrator, liquidator, insolvency administrator, provisional administrator, founder, other), `share_bp` (founder share in basis points, integer, no floats), `valid_from_snapshot`, `valid_to_snapshot` |
+| `company_activity` | `company_id`, `code`, `licensed` |
+| `caem_code`, `licensed_activity` | lookup sheets |
+| `snapshot` | file date, checksum, source URL, object-storage key, row counts, counts of new, changed and removed rows, parse warnings, outcome |
+| `company_change` | `company_id`, `snapshot_id`, `kind` (new, name, address, status, leader, founder, removed), old and new value |
+| `staging_company` | unlogged table for the load, truncated after each run |
+
+`status` is derived during the import, in this order:
+1. `liquidated` if `Data lichidării` is set;
+2. `insolvent` if a leader has an insolvency or provisional-administrator role;
+3. `in_liquidation` if a leader has the `Lichidator` role;
+4. otherwise `active`.
+
+### Weekly import
+
+A pg-boss cron job in the worker, `companydir.sync`, with a singleton key so two runs never overlap. It runs weekly and never on days 1 to 3 of the month (billing close). An admin can also start it by hand or upload a file.
+
+1. **Fetch.** Read the ASP page and find the link to the newest `.xlsx`. Send `HEAD` and compare `ETag`, `Last-Modified` and `Content-Length` with the last snapshot. Download only if something changed. The link is never hard-coded. The adapter sits behind a `RegisterSource` port with a fake that reads a local file.
+2. **Store the original** in object storage (`documents.storeFile`, private bucket) with its SHA-256. A checksum already seen ends the run as "unchanged".
+3. **Check the file** before writing anything:
+   - all three sheets and all 11 header names are present;
+   - the snapshot date in row 1 is newer than the last snapshot;
+   - the row count is within ±5 % of the last snapshot (configurable).
+
+   A failed check ends the run as `rejected` and alerts the admin; the current data stays.
+4. **Read row by row** with the ExcelJS streaming `WorkbookReader` behind `SpreadsheetReader`. A new `readStream` method is added; the M1 phase 10 import keeps the in-memory reader with its caps. Each row is normalised and its `row_hash` computed, then written to `staging_company` in batches with `COPY`.
+5. **Compare in SQL** by `source_key`: new rows, rows whose `row_hash` changed, and rows missing from the new file.
+6. **Apply in one transaction:**
+   - upsert companies, roles and activities;
+   - close roles that disappeared (`valid_to_snapshot`) instead of deleting them;
+   - mark missing companies `removed` instead of deleting them;
+   - write `company_change` rows and one audit row for the snapshot.
+7. **Report:** the counts and warnings on `snapshot`, shown on an admin page.
+8. **Client check:** emit `companydir.snapshot.applied.v1`. The register module consumes it and lists changes for lift.md's own clients (see "In the app").
+
+Old raw files are kept for 12 weeks, then deleted. The `snapshot` rows stay.
+
+### Search
+
+Postgres only, with no new service (ARCHITECTURE 1.3 constraints).
+
+- **Extensions:** `unaccent` and `pg_trgm`. Check whether migration `0000_platform_extensions.sql` already has them.
+- **`name_norm`:**
+  - lower case, `unaccent` applied, and both cedilla and comma forms of ș and ț folded (ş/ș, ţ/ț);
+  - quotes and punctuation removed;
+  - the legal form removed wherever it appears, in full or short form: SRL, SA, ÎI, II, GȚ, ÎS, ÎM, `societatea cu raspundere limitata`, `intreprinderea individuala`, `firma` and the others in the sample;
+  - so `SOCIETATEA CU RASPUNDRE LIMITATA "CONSCORD"` and `Societatea cu Răspundere Limitată "CONSCORD"` both become `conscord`. The misspelling "RASPUNDRE" is in the source and is handled by the list.
+- **`name_translit`:** a Latin form of Cyrillic names and a Cyrillic form of Latin ones, both normalised the same way, so `августелифт` finds AUGUSTELIFT.
+- **Indexes:**
+  - GIN trigram on `name_norm` and `name_translit`;
+  - B-tree on `idno`, `legacy_code` and `cuatm`.
+- **Query `searchCompanies(ctx, { q, status?, cuatm?, limit })`:**
+  - if `q` is digits only, look up the IDNO or legacy code, with a prefix match from 4 digits;
+  - otherwise rank by: exact `name_norm`, then starts with, then trigram similarity;
+  - active companies rank before liquidated ones;
+  - the limit is clamped to 20 for autocomplete.
+- **Endpoint:** `GET /api/v1/companydir/search?q=` and a matching server action. Both check `companydir.read`, validate with Zod and return problem+json errors.
+- **Target:** under 50 ms at the 95th percentile on the full 305k rows, measured in an integration test against the sample file.
+
+### In the app
+
+- **New client form** (register UI, phase 9):
+  - one search field for a name or IDNO with autocomplete;
+  - choosing a company fills name, IDNO, legal form, legal address and administrator, and the user can still edit them;
+  - a warning if the company is liquidated, insolvent or in liquidation;
+  - a warning, with a link, if a client with that IDNO already exists;
+  - a company that is not in the register can still be entered by hand and is marked "not in register".
+- **Client page:** a "State register" panel that shows:
+  - status, leaders and roles, founders and shares, activities, registration date and the snapshot date;
+  - a "differs from register" note when the client's name or address differs from the register;
+  - an "Update from register" button for users with `register.client.write`.
+- **Client watch:** after each applied snapshot, a list for accounting and the Head of Servicing of clients whose status, leader or founders changed. It is an in-app list in M1. Email and in-app notifications are added in M2 through `notify`.
+- **Module boundaries:** register never reads `companydir` tables. It calls `@/modules/companydir` (`searchCompanies`, `getCompanyByIdno`, `changesForIdnos`) through a port `CompanyLookup` defined in `register/ports.ts` and wired in `src/composition/`, with a fake for tests. If the directory is empty or the import is broken, client entry still works by hand.
+
+### Permissions
+
+These are added to the catalogue in SECURITY.md:
+
+| Permission | Who by default | What it allows |
+|---|---|---|
+| `companydir.read` | all staff roles | search and view companies |
+| `companydir.sync` | admin | start an import, upload a file, read import reports |
+
+## Steps
+
+| # | Step | Tests | Done when |
+|---|---|---|---|
+| 1 | **Parser spike.** Run `SpreadsheetReader.readStream` (ExcelJS streaming) over `company.xlsx`: memory, time, the 11 headers, the snapshot date from row 1. If ExcelJS cannot stream the file within the limits, stop and propose an alternative (a CSV conversion step in the worker image) | memory and time measured on the sample file | the whole file streams in under 2 minutes with less than 512 MB of memory |
+| 2 | **Normalisers and parsers.** IDNO (digit string; 13-digit check with the IDNO rule from M1 phase 8), names, legal-form list, transliteration, leaders `NAME [Role]`, founders `NAME (x,yy%)`, activity lists, status derivation | unit tests from real rows, including AUGUSTELIFT, the broken-bracket rows, the long founder texts, Cyrillic rows; fast-check properties (normalising is idempotent; share parsing never produces floats) | every parser at least 90 % covered; the 3 broken rows end up as warnings, not errors |
+| 3 | **Schema and migration.** `companydir` schema, tables, indexes, extensions, least-privilege grants for the module's role | `db-drift` test; `database-reviewer` | the migration applies and rolls forward on a clean database |
+| 4 | **Import job.** `RegisterSource` port with an HTTP adapter and a file fake, the checks, staging `COPY`, comparison, apply, report, the `companydir.sync` cron and the manual trigger | integration tests: first load of the sample file; a second load of the same file reports "unchanged"; a copy with one changed leader gives exactly one `company_change` and closes one role; a removed row is marked `removed`; a missing header is rejected and changes nothing; a 10 % drop in rows is rejected | a full first load of the sample finishes in under 5 minutes; a weekly re-run in under 2 minutes |
+| 5 | **Search.** `searchCompanies`, `getCompanyByIdno`, `changesForIdnos`, the endpoint and the server action | integration tests on the sample: `1003600044662` finds AUGUSTELIFT; "augustelift", "Augustelift SRL" and "августелифт" find it first; a liquidated namesake ranks below an active one; 401 and 403; limit clamped | 95th percentile under 50 ms on the sample |
+| 6 | **Client form and client page.** `CompanyLookup` port, auto-fill, warnings, the "State register" panel, "Update from register", "not in register" | component tests; e2e: create a client from search; duplicate IDNO warning; axe in both themes; ro, ru and en strings | a client can be created from the register in under 30 seconds |
+| 7 | **Client watch and admin page.** The changes list for lift.md's clients; the import report page under `/admin` | integration test: a snapshot that liquidates a client's company shows it in the list | the list shows the change after an import |
+| 8 | **Hardening and docs.** `security-reviewer` (outbound fetch, file size and type limits, personal data), docs below, PROGRESS | all of the above green in CI | the docs list below is updated |
+
+**Order:** 1 comes first, since it decides the reader. Then 2, then 3. 4 and 5 can run in parallel after 3. 6 needs 5 and M1 phase 9. 7 needs 4 and 6. 8 comes last.
+
+The sample file is test data, not code: it is never committed to Git. Tests that need the full file read it from a path in an env variable and are skipped when it is missing; small fixtures of real rows are committed.
+
+## Docs that move with the code
+
+| Step | Docs |
+|---|---|
+| on confirmation | ROADMAP M1 (this feature and its acceptance criteria), PROGRESS (plan linked), plans README, DECISIONS (a new ADR: "Company directory from the ASP register, Postgres search") |
+| 3 | DATABASE (schema `companydir`, tables, indexes, extensions) |
+| 4 | ARCHITECTURE 4.2 (module, events, port `RegisterSource`), DEPLOYMENT (outbound host `www.asp.gov.md`, cron schedule, storage retention) |
+| 5 | API (endpoint, problem codes) |
+| 6 | ARCHITECTURE 4.2 (port `CompanyLookup`), UI-COMPONENTS (company search combobox if it is new), messages in ro, ru and en |
+| 8 | SECURITY (permissions, personal data note), TESTING |
+
+## Risks
+
+- **ASP changes the file** (columns, sheet names, layout, link): checks in step 4 reject it and keep the current data; the admin gets an alert; the manual upload is the fallback.
+- **The ASP page is not reachable** from the chosen VPS, or blocks automated downloads: the manual upload keeps the data current; the host decision (ADR-033) includes allowing `www.asp.gov.md`.
+- **ExcelJS streaming** is unproven on a file this size (and ExcelJS has had no release since Dec 2024): step 1 tests it before anything else is built.
+- **Personal data.** Leader and founder names are public register data, but storing them is still processing personal data (Moldovan Law 133/2011). Only what the register publishes is stored, nothing is matched across people, it is visible only to staff with `companydir.read`, and SECURITY records the legal basis. This is linked to the data-residency check (OQ-10).
+- **Licence of the open data:** the reuse terms of the ASP data are not yet checked. Assumed allowed for internal use; to be confirmed before go-live.
+- **Database size:** about 305k companies and around 900k role rows, roughly 0.5 to 1 GB with indexes. Fine on one VPS; counted in the backup plan.
+
+## Still open
+
+| # | Question | Default used | Blocks |
+|---|---|---|---|
+| 1 | Does Max confirm adding this to M1 now, rather than as a later milestone? | build after M1 phase 8, before phase 9 finishes | steps 6 and 7 |
+| 2 | Who sees the client watch list? | accounting and the Head of Servicing | step 7 |
+| 3 | Should "Update from register" overwrite the client's name and address, or only show the difference? | show the difference; a user with `register.client.write` applies it | step 6 |
+| 4 | Which day does ASP publish the weekly file? | check daily at 06:00 Europe/Chisinau and download only when the file changed | step 4 schedule |
