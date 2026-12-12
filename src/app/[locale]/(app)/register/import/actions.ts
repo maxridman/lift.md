@@ -6,7 +6,8 @@ import { appStorage } from "@/composition";
 import { runAction } from "@/modules/identity";
 import { IMPORT_LIMITS, requestImportCommit, startRegisterImport } from "@/modules/register";
 import { getDb } from "@/platform/db";
-import { DomainError } from "@/platform/problem";
+import { uploadLimiter } from "@/platform/http/rate-limit";
+import { DomainError, RateLimited } from "@/platform/problem";
 
 /**
  * Server actions for the register import (docs/API.md section 1). They live
@@ -28,6 +29,8 @@ export async function uploadImportAction(form: FormData) {
     { file: form.get("file") },
     uploadSchema,
     async (ctx, { file }) => {
+      const wait = uploadLimiter.take(ctx.kind === "user" ? ctx.userId : ctx.name);
+      if (wait > 0) throw new RateLimited(wait);
       // Refuse before reading the bytes into memory.
       if (file.size > IMPORT_LIMITS.maxBytes) throw new TooLarge();
       const bytes = new Uint8Array(await file.arrayBuffer());

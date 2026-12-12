@@ -3,7 +3,12 @@ import { z } from "zod";
 
 import type { ObjectStorage } from "@/modules/documents";
 import { actorOnBehalfOf } from "@/modules/identity";
-import { commitRegisterImport, failImportCommit, validateRegisterImport } from "@/modules/register";
+import {
+  commitRegisterImport,
+  failImportCommit,
+  failImportValidation,
+  validateRegisterImport,
+} from "@/modules/register";
 import { systemActor } from "@/platform/actor";
 import type { Db } from "@/platform/db/transaction";
 import { DomainError } from "@/platform/problem";
@@ -21,11 +26,17 @@ const commitSchema = z.object({
 
 type JobLike = Pick<Job<unknown>, "data" | "retryCount">;
 
-export function validateImportHandler(db: Db, storage: ObjectStorage) {
+export function validateImportHandler(db: Db, storage: ObjectStorage, retryLimit: number) {
   return async (job: JobLike) => {
     const { eventId, payload } = validateSchema.parse(job.data);
     const ctx = systemActor("worker:register.import", ["register.import"], { requestId: eventId });
-    return validateRegisterImport(db, ctx, storage, payload);
+    try {
+      return await validateRegisterImport(db, ctx, storage, payload);
+    } catch (error) {
+      // pg-boss gives up after this attempt: the screen must stop waiting.
+      if (job.retryCount >= retryLimit) await failImportValidation(db, payload.batchId);
+      throw error;
+    }
   };
 }
 

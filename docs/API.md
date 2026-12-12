@@ -38,7 +38,7 @@ MVP actions (permission in brackets):
 | register | `createBuilding`, `updateBuilding`, `setBuildingType` (reason; `unchanged`) | `register.building.write`, `register.building.set_type` |
 | register | `createElevator` (returns the `L-000123` code), `updateElevator` | `register.elevator.write` |
 | register | `createContract`, `updateContract` (number, signing date, payment terms, idle policy), `attachElevatorToContract`, `endCoverage`, `cancelContractUnitEntry`, `terminateContract`; `setMonthlyFee` (from a month, integer bani) needs `register.fee.write`. Problem codes `number_taken`, `coverage_overlap`, `contract_terminated`, `already_terminated`, `elevator_decommissioned`, `fees_after_end`, `fee_overlap`; field errors `outside_contract`, `outside_coverage`, `before_start`, `after_end` | `register.contract.write`, `register.fee.write` |
-| register | `startImport`, `commitImport` | `register.import` |
+| register | `uploadImportAction` (FormData `file`, XLSX up to 10 MB, 10 uploads a minute per user; stores the file, creates a `queued` batch and emits `register.import.requested.v1` for the worker's dry run) and `commitImportAction` (`{batchId}`; refused with `import_not_ready` or `import_has_errors`; the worker commits on the user's behalf). Built M1 phase 10 in `app/[locale]/(app)/register/import/actions.ts` (the upload needs the storage adapter from the composition root). Problem codes `file_too_large` (413), `file_type_not_allowed` (415), `file_empty`, `file_archive_unsafe` (422), `rate_limited` (429) | `register.import` |
 | servicing | `recordIdlePeriod`, `endIdlePeriod`, `deleteIdlePeriod` | `servicing.idle.write` |
 | servicing | `confirmIdlePeriod`, `rejectIdlePeriod` | `servicing.idle.confirm` |
 | servicing | `recordSparePart`, `approveSparePart` | `servicing.parts.write`, `servicing.parts.approve` |
@@ -94,8 +94,10 @@ Conventions: JSON, camelCase, money as integer bani in fields ending `Bani` (plu
 | GET | `/api/v1/receivables` | unpaid/overdue | `?clientId&overdueOnly&cursor&limit` | `Page<Receivable>` | `billing.read` or `billing.receivables.read` (amounts and status only) |
 | POST | `/api/v1/payments` | record payment | `{clientId, receivedOn, amountBani, method, reference, allocations:[{statementId, amountBani}]}` + `Idempotency-Key` | `201 Payment` | `billing.payment.write` |
 | GET | `/api/v1/exports/statements.xlsx` | accountant export | `?month` | XLSX stream | `billing.export` |
-| POST | `/api/v1/imports/register` | upload register XLSX | multipart `file`, `dryRun` | `202 {importId}`; poll `GET /api/v1/imports/{id}` (the job is enqueued by the outbox after commit, so no job id exists at request time) | `register.import` |
-| GET | `/api/v1/imports/{id}` | import report | | `{status, rows:{ok, errors:[{row, field, code}]}}` | `register.import` |
+| GET | `/api/v1/imports/register/template` | blank import template (Clienti, Cladiri, Ascensoare, Contracte, Unitati) | | XLSX attachment | `register.import` |
+| GET | `/api/v1/imports/{id}` | batch status and summary (built M1 phase 10; the upload itself is the `uploadImportAction` server action, not a `POST` route, ADR-047) | | `{id, status, rowCount, okCount, errorCount, summary, failureCode, ...}` | `register.import` |
+| GET | `/api/v1/imports/{id}/rows` | rows of a batch | `?onlyErrors&cursor&limit` (cursor `sheet:rowNo`, limit up to 200) | `Page<{sheet, rowNo, outcome, errors:[{field, code}], entityId}>`; 404 for an unknown batch | `register.import` |
+| GET | `/api/v1/imports/{id}/file` | the uploaded file | | XLSX attachment (RFC 6266 file name) | `register.import` |
 | GET | `/api/v1/jobs/{id}` | job progress | | `{state, progress, result?, problem?}` | owner or `admin.jobs.read` |
 | GET | `/api/v1/files/{id}` | file download | | `302` presigned URL | per owning module rule |
 | GET | `/e/{token}` (page, not JSON) | QR scan entry | | `302` to `/{locale}/m/elevators/{id}`; login redirect if no session; "sticker replaced" page if revoked | `register.read` (page); `servicing.read` for history (M2) |

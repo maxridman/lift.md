@@ -52,8 +52,11 @@ export interface ImportRowView {
 }
 
 const WORKING = new Set(["queued", "parsing", "committing"]);
+const POLL_BUDGET_MS = 5 * 60_000;
+
 const FAILURES = new Set([
   "file_unreadable",
+  "validate_failed",
   "too_many_rows",
   "no_known_sheets",
   "changed_since_validation",
@@ -116,11 +119,28 @@ export function ImportDetailScreen({
   const [confirming, setConfirming] = useState(false);
   const working = WORKING.has(batch.status);
 
-  // The worker moves the batch on; refresh until it settles.
+  // The worker moves the batch on; refresh until it settles, slowing down
+  // from 2 s to 10 s and stopping after about five minutes.
+  const [slow, setSlow] = useState(false);
   useEffect(() => {
     if (!working) return;
-    const timer = setInterval(() => router.refresh(), 2_000);
-    return () => clearInterval(timer);
+    let delay = 2_000;
+    let waited = 0;
+    let timer: ReturnType<typeof setTimeout>;
+    const tick = () => {
+      if (waited >= POLL_BUDGET_MS) {
+        setSlow(true);
+        return;
+      }
+      timer = setTimeout(() => {
+        waited += delay;
+        delay = Math.min(delay * 1.5, 10_000);
+        router.refresh();
+        tick();
+      }, delay);
+    };
+    tick();
+    return () => clearTimeout(timer);
   }, [working, router]);
 
   const total = (o: Outcome) => SHEET_ORDER.reduce((n, s) => n + (batch.summary[s]?.[o] ?? 0), 0);
@@ -227,7 +247,8 @@ export function ImportDetailScreen({
           </>
         }
       />
-      {working ? (
+      {working && slow ? <Alert tone="warning" title={t("slow")} /> : null}
+      {working && !slow ? (
         <Alert
           tone="info"
           title={batch.status === "committing" ? t("committingNow") : t("working")}

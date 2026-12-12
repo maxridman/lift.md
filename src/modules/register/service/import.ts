@@ -1,13 +1,20 @@
 import { z } from "zod";
 
 import { recordAudit } from "@/modules/audit";
+import { updateContractSchema } from "../schemas";
 import { type ObjectStorage, readStoredFile, storeFile } from "@/modules/documents";
 import { type ActorContext, authorize, type PermissionCode } from "@/platform/actor";
 import type { Db, DbExecutor } from "@/platform/db/transaction";
 import { newId } from "@/platform/ids";
 import { emit } from "@/platform/outbox";
 import { Conflict, NotFound } from "@/platform/problem";
-import { readWorkbook, SpreadsheetLimitError, writeWorkbook } from "@/platform/spreadsheet";
+import {
+  checkZipArchive,
+  readWorkbook,
+  SpreadsheetLimitError,
+  WORKBOOK_ZIP_LIMITS,
+  writeWorkbook,
+} from "@/platform/spreadsheet";
 
 import {
   insertBatch,
@@ -22,6 +29,7 @@ import {
 } from "../db/import";
 import {
   type Action,
+  type Existing,
   type InputRow,
   planImport,
   type PlannedRow,
@@ -133,6 +141,9 @@ async function readRows(bytes: Uint8Array): Promise<ReadResult> {
   const rows: InputRow[] = [];
   const headerErrors: (InputRow & { errors: RowError[] })[] = [];
   const found = new Set<SheetKey>();
+  // Checked at upload too; checked again here because this loads the whole workbook in memory.
+  if (!checkZipArchive(bytes, WORKBOOK_ZIP_LIMITS).ok)
+    return { ok: false, failureCode: "file_unreadable" };
   try {
     for await (const stream of readWorkbook(bytes, {
       maxRows: IMPORT_LIMITS.maxRows + 1,
@@ -178,8 +189,10 @@ function rowsToStore(
   batchId: string,
   planned: readonly PlannedRow[],
   headerErrors: readonly (InputRow & { errors: RowError[] })[] = [],
-  created: ReadonlyMap<PlannedRow, string> = new Map(),
+  created: ReadonlyMap<PlannedRow, string> | null = null,
 ) {
+  // Once committed the cell values live in the register; the row keeps only its outcome.
+  const committed = created !== null;
   return [
     ...headerErrors.map((h) => ({
       batchId,
@@ -193,12 +206,12 @@ function rowsToStore(
       entityId: null,
     })),
     ...planned.map((p) => {
-      const entityId = created.get(p) ?? p.entityId;
+      const entityId = created?.get(p) ?? p.entityId;
       return {
         batchId,
         sheet: p.sheet,
         rowNo: p.rowNo,
-        raw: p.raw,
+        raw: committed ? {} : p.raw,
         externalRef: p.key?.slice(0, 200) ?? null,
         outcome: p.outcome,
         errors: p.errors,
@@ -209,12 +222,13 @@ function rowsToStore(
   ];
 }
 
+/** rowCount counts data rows only; errorCount also counts header rows with errors. */
 function counts(planned: readonly PlannedRow[], headerErrors: number) {
-  const errors = planned.filter((p) => p.outcome === "error").length + headerErrors;
+  const rowErrors = planned.filter((p) => p.outcome === "error").length;
   return {
     rowCount: planned.length,
-    okCount: planned.length - errors + headerErrors,
-    errorCount: errors,
+    okCount: planned.length - rowErrors,
+    errorCount: rowErrors + headerErrors,
   };
 }
 
@@ -234,7 +248,8 @@ export async function validateRegisterImport(
   const batch = await selectBatch(db, batchId);
   if (!batch) throw new NotFound();
   if (batch.status !== "queued" && batch.status !== "parsing") return "skipped";
-  await transitionBatch(db, batchId, batch.status, { status: "parsing" });
+  // A retry finds it in parsing; another worker that got here first wins.
+  if (!(await transitionBatch(db, batchId, batch.status, { status: "parsing" }))) return "skipped";
 
   const file = await readStoredFile(db, ctx, storage, {
     fileId: batch.fileId,
@@ -272,7 +287,6 @@ export async function requestImportCommit(
   db: Db,
   ctx: ActorContext,
   input: z.input<typeof batchIdSchema>,
-  deps: Deps = {},
 ): Promise<void> {
   authorize(ctx, IMPORT);
   const { batchId } = batchIdSchema.parse(input);
@@ -300,7 +314,6 @@ export async function requestImportCommit(
       payload: { batchId, userId: by },
     });
   });
-  void deps;
 }
 
 class PlanChanged extends Error {
@@ -311,12 +324,22 @@ class PlanChanged extends Error {
 
 const IMPORT_REASON = "Import din Excel";
 
-async function apply(tx: Db, ctx: ActorContext, plan: PlannedRow[], batchId: string, deps: Deps) {
+async function apply(
+  tx: Db,
+  ctx: ActorContext,
+  plan: PlannedRow[],
+  existing: Existing,
+  batchId: string,
+  deps: Deps,
+) {
+  // Parents may live only in the register (a file of buildings for existing clients).
+  const fromRegister = (m: Map<string, { id: string }>) =>
+    new Map([...m].map(([ref, row]) => [ref, row.id]));
   const ids = {
-    clients: new Map<string, string>(),
-    buildings: new Map<string, string>(),
-    elevators: new Map<string, string>(),
-    contracts: new Map<string, string>(),
+    clients: fromRegister(existing.clients),
+    buildings: fromRegister(existing.buildings),
+    elevators: fromRegister(existing.elevators),
+    contracts: fromRegister(existing.contracts),
   };
   const created = new Map<PlannedRow, string>();
   for (const row of plan) {
@@ -407,24 +430,20 @@ async function apply(tx: Db, ctx: ActorContext, plan: PlannedRow[], batchId: str
             )
           ).id;
         } else {
-          const policy = action.keepPolicy
-            ? ({
-                idleFeePolicy: action.keepPolicy.policy,
-                idleFeeParams: action.keepPolicy.params,
-              } as { idleFeePolicy: "pro_rata_calendar_days" })
-            : { idleFeePolicy: v.idleFeePolicy ?? "pro_rata_calendar_days" };
-          await updateContract(
-            tx,
-            ctx,
-            {
-              contractId: action.id,
-              number: v.number,
-              signedOn: v.signedOn,
-              paymentTermsDays: v.paymentTermsDays,
-              ...policy,
-            },
-            deps,
-          );
+          // The stored policy and its parameters go back through updateContract's own schema.
+          const input = {
+            contractId: action.id,
+            number: v.number,
+            signedOn: v.signedOn,
+            paymentTermsDays: v.paymentTermsDays,
+            ...(action.keepPolicy
+              ? {
+                  idleFeePolicy: action.keepPolicy.policy,
+                  idleFeeParams: action.keepPolicy.params,
+                }
+              : { idleFeePolicy: v.idleFeePolicy ?? "pro_rata_calendar_days" }),
+          } as z.input<typeof updateContractSchema>;
+          await updateContract(tx, ctx, input, deps);
         }
         break;
       }
@@ -487,10 +506,11 @@ export async function commitRegisterImport(
         rowNo: r.rowNo,
         raw: r.raw as Record<string, string>,
       }));
-      const planned = planImport(rows, await loadExisting(tx, rows));
+      const existing = await loadExisting(tx, rows);
+      const planned = planImport(rows, existing);
       if (planned.some((p) => p.outcome === "error")) throw new PlanChanged(planned);
       // Services take a Db; inside this transaction each opens a savepoint.
-      const created = await apply(tx as unknown as Db, ctx, planned, batchId, deps);
+      const created = await apply(tx as unknown as Db, ctx, planned, existing, batchId, deps);
       await replaceRows(tx, batchId, rowsToStore(batchId, planned, [], created));
       const summary = summarize(planned);
       const now = nowOf(deps);
@@ -532,6 +552,13 @@ export async function failImportCommit(
     status: "validated",
     failureCode: failureCode.slice(0, 60),
   });
+}
+
+/** Worker: the last retry of a dry run failed; the batch stops polling as failed. */
+export async function failImportValidation(db: DbExecutor, batchId: string): Promise<void> {
+  for (const from of ["queued", "parsing"]) {
+    await transitionBatch(db, batchId, from, { status: "failed", failureCode: "validate_failed" });
+  }
 }
 
 // ---------- queries ----------
@@ -597,6 +624,7 @@ export async function listImportRows(
 ) {
   authorize(ctx, IMPORT);
   const q = listImportRowsSchema.parse(input);
+  if (!(await selectBatch(db, q.batchId))) throw new NotFound();
   const after = q.cursor
     ? { rank: Number(q.cursor.split(":")[0]), rowNo: Number(q.cursor.split(":")[1]) }
     : null;
@@ -626,10 +654,12 @@ export async function downloadImportFile(
   storage: ObjectStorage,
   batchId: string,
 ) {
-  const batch = await getImportBatch(db, ctx, batchId);
-  const row = await selectBatch(db, batch.id);
+  authorize(ctx, IMPORT);
+  if (!z.uuid().safeParse(batchId).success) throw new NotFound();
+  const batch = await selectBatch(db, batchId);
+  if (!batch) throw new NotFound();
   return readStoredFile(db, ctx, storage, {
-    fileId: row!.fileId,
+    fileId: batch.fileId,
     ownerModule: "register",
     permission: IMPORT,
     maxBytes: IMPORT_LIMITS.maxBytes,

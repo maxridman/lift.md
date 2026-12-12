@@ -295,7 +295,18 @@ export const importBatch = registerSchema.table(
       "import_batch_status_ck",
       sql`${t.status} IN ('queued','parsing','validated','committing','committed','failed')`,
     ),
+    check(
+      "import_batch_counts_ck",
+      sql`coalesce(${t.rowCount}, 0) >= 0 AND coalesce(${t.okCount}, 0) >= 0 AND coalesce(${t.errorCount}, 0) >= 0`,
+    ),
+    check(
+      "import_batch_committed_ck",
+      sql`${t.status} <> 'committed' OR (${t.committedAt} IS NOT NULL AND ${t.committedBy} IS NOT NULL)`,
+    ),
     index("import_batch_created_idx").on(t.createdAt),
+    index("import_batch_file_idx").on(t.fileId),
+    index("import_batch_created_by_idx").on(t.createdBy),
+    index("import_batch_committed_by_idx").on(t.committedBy),
   ],
 );
 

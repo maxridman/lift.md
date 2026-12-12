@@ -8,6 +8,7 @@ import { type ActorContext, authorize, type PermissionCode } from "@/platform/ac
 import type { Db } from "@/platform/db/transaction";
 import { newId } from "@/platform/ids";
 import { DomainError, NotFound } from "@/platform/problem";
+import { checkZipArchive, WORKBOOK_ZIP_LIMITS } from "@/platform/spreadsheet";
 
 import { insertFile, selectVerifiedFile, setUploadStatus } from "../db/files";
 import type { ObjectStorage } from "../ports";
@@ -47,9 +48,18 @@ export interface StoredFile {
   sha256: string;
 }
 
+type RefusalCode =
+  "file_empty" | "file_too_large" | "file_type_not_allowed" | "file_archive_unsafe";
+const STATUS: Record<RefusalCode, number> = {
+  file_empty: 422,
+  file_too_large: 413,
+  file_type_not_allowed: 415,
+  file_archive_unsafe: 422,
+};
+
 class FileRefused extends DomainError {
-  constructor(code: "file_empty" | "file_too_large" | "file_type_not_allowed") {
-    super({ code, status: code === "file_too_large" ? 413 : 415 });
+  constructor(code: RefusalCode) {
+    super({ code, status: STATUS[code] });
   }
 }
 
@@ -75,6 +85,10 @@ export async function storeFile(
   const sniffed = await fileTypeFromBuffer(bytes);
   const type = input.allowedTypes.find((t) => sniffed?.ext === t && sniffed.mime === MIME[t]);
   if (!type) throw new FileRefused("file_type_not_allowed");
+  // An xlsx is a zip: refuse one that would inflate beyond sane sizes (a zip bomb).
+  if (type === "xlsx" && !checkZipArchive(bytes, WORKBOOK_ZIP_LIMITS).ok) {
+    throw new FileRefused("file_archive_unsafe");
+  }
 
   const now = (deps.now ?? (() => new Date()))();
   const id = newId(now);

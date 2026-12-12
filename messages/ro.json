@@ -306,7 +306,8 @@
     "import_has_errors": "Corectați erorile din fișier și încărcați-l din nou",
     "file_empty": "Fișierul este gol",
     "file_too_large": "Fișierul depășește 10 MB",
-    "file_type_not_allowed": "Se pot importa doar registre Excel (.xlsx)"
+    "file_type_not_allowed": "Se pot importa doar registre Excel (.xlsx)",
+    "file_archive_unsafe": "Registrul se dezarhivează la o dimensiune neobișnuit de mare și a fost refuzat"
   },
   "users": {
     "title": "Utilizatori",
@@ -698,6 +699,7 @@
         "forbidden": "Rolului dvs. îi lipsește o permisiune de care au nevoie unele rânduri (de exemplu contracte sau tarife), așa că nu s-a importat nimic.",
         "user_inactive": "Persoana care a pornit importul nu mai este activă, așa că nu s-a importat nimic.",
         "commit_failed": "Importul a eșuat și nu s-a scris nimic. Încercați din nou; dacă eșuează iar, anunțați un administrator.",
+        "validate_failed": "Verificarea fișierului a eșuat de mai multe ori. Încărcați-l din nou; dacă eșuează iar, anunțați un administrator.",
         "other": "Nu s-a importat nimic ({code})."
       },
       "sheets": {
@@ -742,7 +744,8 @@
         "unchanged": "Neschimbat",
         "error": "Eroare"
       },
-      "commitHint": "Apăsați „Importă în registru” pentru a scrie modificările."
+      "commitHint": "Apăsați „Importă în registru” pentru a scrie modificările.",
+      "slow": "Durează mai mult decât de obicei. Pagina nu se mai actualizează singură; reîncărcați-o peste un minut."
     }
   },
   "roleAdmin": {

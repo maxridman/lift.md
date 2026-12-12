@@ -49,6 +49,7 @@ export {
   COMMIT_SUBSCRIBER,
   downloadImportFile,
   failImportCommit,
+  failImportValidation,
   getImportBatch,
   IMPORT_COMMIT_REQUESTED,
   IMPORT_LIMITS,

@@ -2,7 +2,7 @@
 
 *Owner of: current status, completed milestones, pending tasks, blockers, known issues and the delete-zone. Update it in the same change that moves a milestone, closes a blocker or removes something. Milestone definitions are in [ROADMAP.md](ROADMAP.md); decisions in [DECISIONS.md](DECISIONS.md). This file is the single owner of milestone status (the PRD's status column points here).*
 
-**Last updated:** 2026-12-12 · **Phase:** M1 in progress, phase 9 (register UI) done; Max's first interface feedback applied (passwords, language switch, optional reasons, Global Admin, custom roles, label casing); phase 10 (files and XLSX import) in progress; the company directory ([ADR-046](DECISIONS.md#adr-046)) is parked as its own milestone after Phase 5 (branch `claude/m1-company-directory`, draft PR #5)
+**Last updated:** 2026-12-12 · **Phase:** M1 in progress, phase 9 (register UI) done; Max's first interface feedback applied (passwords, language switch, optional reasons, Global Admin, custom roles, label casing); phase 10 (files and XLSX import) done, in review (PR from `claude/m1-files-import`), phase 11 (QR) next; the company directory ([ADR-046](DECISIONS.md#adr-046)) is parked as its own milestone after Phase 5 (branch `claude/m1-company-directory`, draft PR #5)
 
 ## Milestone status
 
@@ -10,7 +10,7 @@
 |---|---|---|---|
 | Docs and project structure | in review | — | This documentation set, updated for Max's final development instructions; awaiting approval |
 | M0 Foundation and UI (Phases 1 to 3) | done | [m0-foundation-ui.plan.md](../.claude/plans/m0-foundation-ui.plan.md), approved by Max 2026-12-11 | Built on branch `claude/project-thread-uvz78f`; brand colours changed to yellow and black, then to the stronger brand-book look (v2: black chrome, solid yellow, Space Grotesk headings) (ADR-035, PR #1 merged); Max approved the nine screens in writing on 2026-12-11 |
-| M1 Access, register, QR | in progress | [m1-access-register-qr.plan.md](../.claude/plans/m1-access-register-qr.plan.md), confirmed by Max 2026-12-11 | Branch `claude/m1-access-register-qr`. Phases 1 to 9 done (database foundation, platform kernel and audit, identity core, worker and auth emails, sign-in, users and permissions admin, preferences in the database, register domain, register UI); phase 10 next. Phases 1 to 4 are in PR #2; phases 5 to 7 are in PR #3 (`claude/m1-auth-flows`); phases 8 and 9 are on `claude/m1-register` (PR #4, stacked on PR #3) |
+| M1 Access, register, QR | in progress | [m1-access-register-qr.plan.md](../.claude/plans/m1-access-register-qr.plan.md), confirmed by Max 2026-12-11 | Branch `claude/m1-access-register-qr`. Phases 1 to 9 done (database foundation, platform kernel and audit, identity core, worker and auth emails, sign-in, users and permissions admin, preferences in the database, register domain, register UI, files and XLSX import); phase 11 (QR stickers) next. Phases 1 to 4 are in PR #2; phases 5 to 7 are in PR #3 (`claude/m1-auth-flows`); phases 8 and 9 are on `claude/m1-register` (PR #4, stacked on PR #3); phase 10 is on `claude/m1-files-import` |
 | M2 Billing + field records | not started | — | |
 | M3 Bank matching | not started | — | File import first |
 | M4 Projects + procurement | not started | — | After M2, M3 (roadmap order confirmed by Max 2026-12-12, ADR-037) |
@@ -23,6 +23,13 @@
 Status values: `not started`, `planning`, `in progress`, `in review`, `done`, `blocked`.
 
 ## Completed
+
+- 2026-12-12: **M1 phase 10, files and XLSX import** (branch `claude/m1-files-import`, ADR-047).
+  - `documents` module: `storeFile` (type sniffed from bytes, SHA-256, key `{module}/{yyyy}/{mm}/{uuid}`, audit) and `readStoredFile` over an `ObjectStorage` port; S3 adapter tested against RustFS (ADR-038). Migrations `0015`, `0016`, `0017`.
+  - Register import: template with five sheets (Clienti, Cladiri, Ascensoare, Contracte, Unitati), pure parse and plan engine, dry run in the worker, commit on the user's behalf in one transaction (re-planned under a lock; nothing written if the register changed or a permission is missing). Re-importing gives "unchanged"; one changed cell gives one update; files may refer to records already in the register.
+  - Screens `/register/import` and `/register/import/{id}` (summary per sheet, error rows, confirm before commit, live status with back-off). Screens: `/mnt/project-files/m1-phase10-screens/`.
+  - Safety: 10 MB, 5 000 rows a sheet, 60 columns, zip pre-check against zip bombs, 10 uploads a minute per user, `unzipper` pinned past its Zip Slip advisory, committed rows keep no cell values, stuck dry runs end as `validate_failed`.
+  - Checks: typecheck, lint (0 errors), i18n, unit and component, integration (incl. 600 elevators validated and committed in about 2.4 s), e2e `import.spec.ts` with axe. Reviews: security, database and code reviewers; every high finding fixed.
 
 - 2026-12-12: **Max's interface feedback, round 1** (branch `claude/m1-register`, PR #4).
   - Passwords: 8+ printable Latin characters with a capital, a lowercase letter and a digit, enforced in the form and a Better Auth hook; non-Latin characters dropped as typed; language switch on the auth pages (ADR-041).
@@ -139,7 +146,7 @@ Status values: `not started`, `planning`, `in progress`, `in review`, `done`, `b
 
 ## Next tasks
 
-1. M1 phase 10 (files and XLSX import) against a template and test fixtures. Max's real Excel comes after M8 and doesn't block (Max, 2026-12-12).
+1. M1 phase 11 (QR stickers and label sheets), then phase 12 (hardening). Max's real register Excel comes after M8 and goes through the phase 10 import (Max, 2026-12-12).
 2. The final logo replaces the text logo when Max sends it (ADR-031).
 4. Ask the accountant to check the statement of works mockup's fields (OQ-22) and the VAT basis (OQ-03; the exemption wording is settled, ADR-037).
 5. Ask FinComBank for sample statement exports in every format they offer (M3).
@@ -174,7 +181,8 @@ M0 tech debt (from the reviews and the verification run; none blocks M0):
 - PRD success-metric targets are still TBD (OQ-23).
 - The 80% coverage gates for `src/platform/` and module services were added in this doc set and need Max's agreement.
 - The architecture pushes e-Factura drafts over SOAP, while the PRD says statements are prepared for entry in fisc.md; Max to confirm (OQ-01).
-- ExcelJS has had no release since Dec 2024; it sits behind a `SpreadsheetReader` interface.
+- ExcelJS has had no release since Dec 2024; it sits behind `platform/spreadsheet`. Its streaming reader can't open ExcelJS-written files, so imports load the workbook in memory (ADR-047).
+- Import tech debt (phase 10 reviews): no retention sweep yet for uncommitted import rows and original files; any `register.import` holder can read any batch; the server-action body limit is 11 MB for every action; no reaper for a batch left in `committing` if pg-boss drops the job (the screen stops polling after five minutes and says so); deadlocks in a commit are retried only by pg-boss's job retry.
 
 ## Delete-zone
 

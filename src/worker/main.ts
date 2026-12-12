@@ -43,7 +43,8 @@ async function main(): Promise<void> {
   });
 
   const storage = storageFromEnv(env);
-  const validateImport = validateImportHandler(db, storage);
+  const validateLimit = QUEUES.find((q) => q.name === "register.import.validate")!.retryLimit;
+  const validateImport = validateImportHandler(db, storage, validateLimit);
   await boss.work("register.import.validate", async ([job]) => {
     if (!job) return;
     log.info({ jobId: job.id, outcome: await validateImport(job) }, "import validated");

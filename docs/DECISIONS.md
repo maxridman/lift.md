@@ -49,6 +49,7 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 | [039](#adr-039) | Outbox jobs get deterministic ids; auth email is at least once | Accepted (M1 phase 4, 2026-12-12) |
 | [040](#adr-040) | Own session policy (role lifetimes, idle limit, sliding) on top of Better Auth; per-account login limit | Accepted (M1 phase 5, 2026-12-12) |
 | [046](#adr-046) | Company directory from the ASP state register, its own milestone after Phase 5; search in Postgres | Accepted (Max, 2026-12-12); moved out of M1 the same day |
+| [047](#adr-047) | Register import: upload by server action, dry run and commit in the worker, in-memory XLSX read behind a zip pre-check | Accepted (M1 phase 10, within the confirmed M1 plan) |
 
 ---
 
@@ -314,6 +315,13 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - New permissions `companydir.read` (office roles) and `companydir.sync` (admin). Leader and founder names are public register data but still personal data, so only staff see them and nothing is matched across people.
 - Plan and integration review: [m1-company-directory.plan.md](../.claude/plans/m1-company-directory.plan.md).
 - **Alternatives considered:** build it after QR at the end of M1, or as a milestone after M8 (Max chose now); an external search engine (not needed at this size); live lookups against ASP (it has no API, and that would be an external call inside a request).
+
+### ADR-047
+**Register import runs as upload (server action), dry run and commit (worker jobs), with the workbook read in memory after a zip pre-check. M1 phase 10, 2026-12-12, within the M1 plan Max confirmed.**
+- The upload is `uploadImportAction`, not `POST /api/v1/imports/register`: the UI mutates through server actions (ADR-016) and no plain-HTTP client needs it yet. To reach the storage adapter the app may import `@/composition` (eslint updated); modules still can't.
+- One batch is always a dry run first; `commitImportAction` asks the worker to commit it. The commit runs on the user's behalf with their permissions as they are at commit time (`actorOnBehalfOf`), re-plans under an advisory lock in one transaction, and writes nothing if the register changed (`changed_since_validation`) or a row needs a permission the user lacks.
+- ExcelJS's streaming reader can't open files ExcelJS itself writes, so `readWorkbook` loads the workbook in memory. That is safe only because files are capped at 10 MB and `checkZipArchive` first refuses archives that would inflate past 150 MB or a ratio of 300.
+- **Alternatives considered:** a `POST` route with multipart (kept for a later integration client if one appears); the ExcelJS streaming reader (fails on our own template); a separate zip-bomb library (none maintained for in-memory buffers; the check is about 100 lines on `node:zlib`).
 
 ## Open decisions
 

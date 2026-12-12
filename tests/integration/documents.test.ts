@@ -110,6 +110,18 @@ describeWithDb("documents files", () => {
     ).rejects.toMatchObject({ code: "file_too_large" });
   });
 
+  it("refuses a workbook that would inflate far beyond its size (zip bomb)", async () => {
+    const storage = createFakeStorage();
+    const book = new ExcelJS.Workbook();
+    book.addWorksheet("Clienti").addRow(["a".repeat(3_000_000)]);
+    const bomb = new Uint8Array(await book.xlsx.writeBuffer());
+    expect(bomb.byteLength).toBeLessThan(50_000);
+    await expect(storeFile(db, importer, storage, input(bomb))).rejects.toMatchObject({
+      code: "file_archive_unsafe",
+    });
+    expect(storage.objects.size).toBe(0);
+  });
+
   it("needs the permission the owning module names", async () => {
     const storage = createFakeStorage();
     await expect(storeFile(db, reader, storage, input(await xlsxBytes()))).rejects.toMatchObject({

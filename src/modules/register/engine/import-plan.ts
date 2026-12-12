@@ -106,9 +106,17 @@ const KEY_COLUMN: Record<SheetKey, string> = {
 /** A parent as the plan sees it: in the file (with its row's fate) or in the register. */
 type Parent = { ok: true; id: string | null } | { ok: false };
 
+/** Email is citext in the register: compared without case, like the database does. */
+const same = (field: string, a: unknown, b: unknown) =>
+  field === "email" && typeof a === "string" && typeof b === "string"
+    ? a.toLowerCase() === b.toLowerCase()
+    : a === b;
+
 function changedFields<T extends object>(want: T, have: object, fields: readonly (keyof T)[]) {
   const h = have as Record<string, unknown>;
-  return fields.filter((f) => (want[f] ?? null) !== (h[f as string] ?? null)).map(String);
+  return fields
+    .filter((f) => !same(String(f), want[f] ?? null, h[f as string] ?? null))
+    .map(String);
 }
 
 const CLIENT_FIELDS = [
@@ -323,7 +331,13 @@ export function planImport(rows: readonly InputRow[], existing: Existing): Plann
               "paymentTermsDays",
               "idleFeePolicy",
             ]);
-            if (changed.length && have.status === "terminated") {
+            const hasParams = !["pro_rata_calendar_days", "no_adjustment"].includes(
+              have.idleFeePolicy,
+            );
+            if (value.idleFeePolicy !== null && hasParams && changed.includes("idleFeePolicy")) {
+              // Its per-day amount or threshold would be lost: set the policy in the app.
+              fail(row, "idle_fee_policy", "change_in_app");
+            } else if (changed.length && have.status === "terminated") {
               fail(row, "number", "contract_terminated");
             } else if (changed.length) {
               row.outcome = "update";

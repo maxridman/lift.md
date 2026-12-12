@@ -92,7 +92,7 @@ describeWithDb("register import worker jobs", () => {
       originalName: "r.xlsx",
       bytes,
     });
-    const validate = validateImportHandler(db, storage);
+    const validate = validateImportHandler(db, storage, 2);
     const job = { data: await lastEvent(IMPORT_REQUESTED, batchId), retryCount: 0 };
     expect(await validate(job)).toBe("validated");
     expect(await validate(job)).toBe("skipped");
@@ -114,6 +114,7 @@ describeWithDb("register import worker jobs", () => {
     await validateImportHandler(
       db,
       storage,
+      2,
     )({
       data: await lastEvent(IMPORT_REQUESTED, batchId),
       retryCount: 0,
@@ -145,6 +146,7 @@ describeWithDb("register import worker jobs", () => {
     await validateImportHandler(
       db,
       storage,
+      2,
     )({
       data: await lastEvent(IMPORT_REQUESTED, batchId),
       retryCount: 0,
@@ -168,5 +170,22 @@ describeWithDb("register import worker jobs", () => {
       `SELECT count(*)::int AS n FROM register.client WHERE external_ref LIKE 'W3-%'`,
     );
     expect(rows[0].n).toBe(0);
+  });
+
+  it("marks a dry run failed when its last retry fails, so the screen stops waiting", async () => {
+    const bytes = await importWorkbook(registerFixture("W4", 1, 1));
+    const { batchId } = await startRegisterImport(db, user, storage, {
+      originalName: "r.xlsx",
+      bytes,
+    });
+    const broken = { ...storage, get: () => Promise.reject(new Error("storage down")) };
+    const data = await lastEvent(IMPORT_REQUESTED, batchId);
+    await expect(validateImportHandler(db, broken, 2)({ data, retryCount: 0 })).rejects.toThrow();
+    expect((await getImportBatch(db, user, batchId)).status).toBe("parsing");
+    await expect(validateImportHandler(db, broken, 2)({ data, retryCount: 2 })).rejects.toThrow();
+    expect(await getImportBatch(db, user, batchId)).toMatchObject({
+      status: "failed",
+      failureCode: "validate_failed",
+    });
   });
 });

@@ -72,15 +72,18 @@ export function ImportScreen({
   const upload = async () => {
     if (!file || fileError) return;
     setBusy(true);
-    const form = new FormData();
-    form.set("file", file);
-    const result = await uploadAction(form);
-    setBusy(false);
-    if (!result.ok) {
-      report(result.problem);
-      return;
+    try {
+      const form = new FormData();
+      form.set("file", file);
+      const result = await uploadAction(form);
+      if (!result.ok) {
+        report(result.problem);
+        return;
+      }
+      router.push(`/register/import/${result.data.batchId}`);
+    } finally {
+      setBusy(false);
     }
-    router.push(`/register/import/${result.data.batchId}`);
   };
 
   const columns: DataTableColumn<ImportBatchRowView>[] = [
@@ -159,7 +162,7 @@ export function ImportScreen({
                     <FileSpreadsheet aria-hidden="true" />
                     {t("chooseFile")}
                   </label>
-                  <span className="min-w-0 truncate text-body text-text-muted">
+                  <span aria-live="polite" className="min-w-0 truncate text-body text-text-muted">
                     {file ? file.name : t("noFile")}
                   </span>
                 </div>

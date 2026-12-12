@@ -46,6 +46,7 @@ export const file = documentsSchema.table(
     ),
     check("file_owner_module_ck", sql`${t.ownerModule} ~ '^[a-z]{2,32}$'`),
     check("file_original_name_ck", sql`length(${t.originalName}) BETWEEN 1 AND 255`),
+    index("file_uploaded_by_idx").on(t.uploadedBy),
     index("file_pending_idx")
       .on(t.createdAt)
       .where(sql`${t.uploadStatus} = 'pending'`),
@@ -67,6 +68,7 @@ export const fileLink = documentsSchema.table(
   (t) => [
     primaryKey({ columns: [t.fileId, t.entityType, t.entityId] }),
     index("file_link_entity_idx").on(t.entityType, t.entityId),
+    index("file_link_created_by_idx").on(t.createdBy),
     check("file_link_entity_type_ck", sql`${t.entityType} ~ '^[a-z_]{2,40}$'`),
   ],
 );

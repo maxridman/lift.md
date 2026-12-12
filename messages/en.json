@@ -306,7 +306,8 @@
     "import_has_errors": "Fix the errors in the file and upload it again",
     "file_empty": "The file is empty",
     "file_too_large": "The file is larger than 10 MB",
-    "file_type_not_allowed": "Only Excel workbooks (.xlsx) can be imported"
+    "file_type_not_allowed": "Only Excel workbooks (.xlsx) can be imported",
+    "file_archive_unsafe": "The workbook unpacks to an unusually large size and was refused"
   },
   "users": {
     "title": "Users",
@@ -698,6 +699,7 @@
         "forbidden": "Your role lacks a permission some rows need (for example contracts or fees), so nothing was imported.",
         "user_inactive": "The person who started the import is no longer active, so nothing was imported.",
         "commit_failed": "The import failed and nothing was written. Try again; if it fails again, tell an administrator.",
+        "validate_failed": "Checking the file failed several times. Upload it again; if it fails again, tell an administrator.",
         "other": "Nothing was imported ({code})."
       },
       "sheets": {
@@ -742,7 +744,8 @@
         "unchanged": "Unchanged",
         "error": "Error"
       },
-      "commitHint": "Press “Import into the register” to write the changes."
+      "commitHint": "Press “Import into the register” to write the changes.",
+      "slow": "This is taking longer than usual. The page has stopped refreshing itself; reload it in a minute."
     }
   },
   "roleAdmin": {

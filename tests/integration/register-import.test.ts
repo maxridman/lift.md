@@ -146,6 +146,56 @@ describeWithDb("register import", () => {
     ]);
   });
 
+  it("adds buildings and elevators to a client that is only in the register", async () => {
+    const base = registerFixture("T8", 1, 1);
+    await commit((await dryRun(base)).batchId);
+    const { batchId, batch } = await dryRun({
+      buildings: [
+        {
+          external_ref: "T8-C1-B2",
+          client_ref: "T8-C1",
+          type: "residential",
+          address_line: "str. Nouă 2",
+        },
+      ],
+      elevators: [{ external_ref: "T8-C1-E9", building_ref: "T8-C1-B2", stops: 5 }],
+    });
+    const errors = await listImportRows(db, importer, { batchId, onlyErrors: true });
+    expect(errors.items.flatMap((r) => r.errors)).toEqual([]);
+    expect(batch.summary.buildings).toMatchObject({ create: 1 });
+    expect(await commit(batchId)).toBe("committed");
+    expect(await count("building", "T8-C1-B2")).toBe(1);
+    expect(await count("elevator", "T8-C1-E9")).toBe(1);
+  });
+
+  it("updates one fee from a units-only file for a contract and elevator in the register", async () => {
+    const base = registerFixture("T9", 1, 1);
+    await commit((await dryRun(base)).batchId);
+    const unit = { ...base.units![0]!, monthly_fee: "1400", fee_from_month: "2026-04" };
+    const { batchId, batch } = await dryRun({ units: [unit] });
+    expect(batch.errorCount).toBe(0);
+    expect(batch.summary.units).toMatchObject({ update: 1 });
+    expect(await commit(batchId)).toBe("committed");
+    const { rows } = await db.execute<{ monthly_fee_bani: string }>(sql`
+      SELECT f.monthly_fee_bani FROM register.fee_version f
+      JOIN register.contract_unit u ON u.id = f.contract_unit_id
+      JOIN register.elevator e ON e.id = u.elevator_id
+      WHERE e.external_ref = 'T9-C1-E1' AND upper_inf(f.effective)`);
+    expect(rows).toEqual([{ monthly_fee_bani: "140000" }]);
+    const { rows: raw } = await db.execute<{ n: string }>(sql`
+      SELECT count(*) AS n FROM register.import_row WHERE batch_id = ${batchId} AND raw <> '{}'::jsonb`);
+    expect(Number(raw[0]!.n)).toBe(0);
+  });
+
+  it("compares emails without case and keeps a policy with parameters set in the app", async () => {
+    const base = registerFixture("TA", 1, 1);
+    base.clients![0]!.email = "Office@Example.md";
+    await commit((await dryRun(base)).batchId);
+    base.clients![0]!.email = "office@example.md";
+    const { batch } = await dryRun({ clients: base.clients! });
+    expect(batch.summary.clients).toMatchObject({ unchanged: 1, update: 0 });
+  });
+
   it("names sheet, row, field and code for each error and refuses the commit", async () => {
     const sheets = registerFixture("T3", 2, 1);
     sheets.clients![0]!.idno = "123";
