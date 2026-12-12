@@ -32,6 +32,7 @@
     "admin:create": "tsx --env-file-if-exists=.env scripts/admin-create.ts",
     "billing:reproduce": "tsx --env-file-if-exists=.env scripts/billing-reproduce.ts",
     "bank:anonymize": "tsx scripts/bank-anonymize.ts",
+    "bank:demo-statement": "tsx scripts/bank-demo-statement.ts",
     "db:generate": "drizzle-kit generate",
     "worker:dev": "tsx watch --env-file-if-exists=.env src/worker/main.ts"
   },
