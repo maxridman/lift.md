@@ -38,7 +38,7 @@ If port 3000 is busy, close the other program using it, or change `"127.0.0.1:30
 
 Available since M1 phase 6: sign-in, users and permissions; since phase 9 the register (clients, buildings, elevators, contracts, fees) and the search box. Demo data, a reset command and QR stickers over Wi-Fi come with later phases ([plan](../.claude/plans/m1-access-register-qr.plan.md#local-demo-on-maxs-computer-added-2026-12-11)).
 
-1. Get the code as above, from the branch named in the latest message (for now **`claude/m1-register`**).
+1. Get the code as above, from the branch named in the latest message (for now **`claude/project-thread-uvz78f`**).
 2. Start everything (the first build takes 10 to 15 minutes):
 
    ```powershell
@@ -50,7 +50,7 @@ Available since M1 phase 6: sign-in, users and permissions; since phase 9 the re
    ```powershell
    docker compose -f docker/compose.yml --profile demo run --rm demo-tools tsx scripts/admin-create.ts --name "Max" --email max@lift.md
    ```
-   This first user is a **Global administrator** (every right of every role). An administrator created before 2026-12-12 keeps the narrower "Administrator" role: create a second user with the "Administrator global" role from it, since nobody can change their own role.
+   This first user is an **Administrator Global** (Global Admin: every right of every role, plus the Roles page). An administrator created before 2026-12-12 keeps the narrower "Administrator" role and can't give anyone the Global Admin role; to get one, wipe the demo data with `down -v` (see the end of this section) and create the admin again.
 
 4. Open the inbox at <http://localhost:8025>, open the email "Contul dvs. lift.md Operations" and click the link. Choose a password of at least 8 characters with a capital letter, a lowercase letter and a digit. The language buttons under the form switch between Romanian, Russian and English.
 5. Sign in at <http://localhost:3000>. Under **Administrare → Utilizatori** you can create users, change roles, grant or revoke single permissions and deactivate users. Each new user's set-password email also appears in the inbox, so you can sign in as them in a private window.

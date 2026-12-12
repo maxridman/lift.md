@@ -48,6 +48,9 @@ export default defineConfig({
               "src/platform/action/**": { lines: 90 },
               // M1 phase 3: the permission resolver is fully covered.
               "src/modules/identity/engine/**": { lines: 100, branches: 100 },
+              // M1 phase 9b: register-file parsing (plan step 2: at least 90 %).
+              "src/modules/companydir/engine/**": { lines: 90 },
+              "src/platform/spreadsheet/**": { lines: 90 },
             },
     },
     projects: [

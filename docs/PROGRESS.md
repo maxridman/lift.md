@@ -2,7 +2,7 @@
 
 *Owner of: current status, completed milestones, pending tasks, blockers, known issues and the delete-zone. Update it in the same change that moves a milestone, closes a blocker or removes something. Milestone definitions are in [ROADMAP.md](ROADMAP.md); decisions in [DECISIONS.md](DECISIONS.md). This file is the single owner of milestone status (the PRD's status column points here).*
 
-**Last updated:** 2026-12-12 · **Phase:** M1 in progress, phase 9 (register UI) done; Max's first interface feedback applied (passwords, language switch, optional reasons, Global Admin, custom roles, label casing); phase 10 (files and XLSX import) next
+**Last updated:** 2026-12-12 · **Phase:** M1 in progress, phase 9 (register UI) done; Max's first interface feedback applied (passwords, language switch, optional reasons, Global Admin, custom roles, label casing); phase 10 (files and XLSX import) next; the company directory (ADR-046) is parked as its own milestone after Phase 5 (branch `claude/m1-company-directory`, draft PR #5)
 
 ## Milestone status
 
@@ -139,6 +139,7 @@ Status values: `not started`, `planning`, `in progress`, `in review`, `done`, `b
 
 ## Next tasks
 
+1. M1 phase 10 (files and XLSX import) with a template and test fixtures; Max's real Excel comes after M8 and doesn't block. The company directory waits until after Phase 5 ([plan](../.claude/plans/m1-company-directory.plan.md)).
 1. Max tries the second demo (register screens, LOCAL-DEMO.md "From M1: the real app"); then M1 phase 10 (files and XLSX import) with Max’s Excel list.
 2. The final logo replaces the text logo when Max sends it (ADR-031).
 3. Max shares the Excel client and elevator list before M1 phase 10.

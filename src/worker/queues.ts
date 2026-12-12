@@ -18,4 +18,14 @@ export const QUEUES: readonly QueueSpec[] = [
     expireInSeconds: 120,
     deadLetter: DEAD_LETTER,
   },
+  {
+    // Company directory import (ADR-046): one queued or running at a time,
+    // so a manual run while the daily one works is simply dropped.
+    name: "companydir.sync",
+    policy: "exclusive",
+    retryLimit: 2,
+    retryDelay: 900,
+    expireInSeconds: 3600,
+    deadLetter: DEAD_LETTER,
+  },
 ];

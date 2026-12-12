@@ -1,6 +1,6 @@
 import { and, asc, eq, isNull, ne, sql } from "drizzle-orm";
 
-import type { DbExecutor } from "@/platform/db/transaction";
+import { type DbExecutor, likeEscape } from "@/platform/db/transaction";
 
 import {
   building,
@@ -50,11 +50,6 @@ export async function countActiveContracts(db: DbExecutor, clientId: string): Pr
     .from(contract)
     .where(and(eq(contract.clientId, clientId), ne(contract.status, "terminated")));
   return rows.length;
-}
-
-/** Escapes LIKE wildcards in user input. */
-function likeEscape(value: string): string {
-  return value.replace(/[\\%_]/g, (c) => `\\${c}`);
 }
 
 export interface ClientListRow {

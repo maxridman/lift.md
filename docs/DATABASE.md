@@ -4,7 +4,7 @@
 
 ## 1. Conventions
 
-- PostgreSQL 17, one schema per module, extensions: `btree_gist`, `citext`, `pg_trgm`, `pgcrypto`. M1 schemas (migration `0001`): `identity`, `register`, `servicing`, `documents`, `notifications`, `audit`, `platform`; each is declared with `pgSchema()` in its module's `db/schema.ts` (`platform` in `src/platform/db/schema.ts`).
+- PostgreSQL 17, one schema per module, extensions: `btree_gist`, `citext`, `pg_trgm`, `pgcrypto`. M1 schemas (migration `0001`): `identity`, `register`, `servicing`, `documents`, `notifications`, `audit`, `platform`, plus `companydir` (migration `0015`, [ADR-046](DECISIONS.md#adr-046)); each is declared with `pgSchema()` in its module's `db/schema.ts` (`platform` in `src/platform/db/schema.ts`).
 - Primary keys: `uuid` v7 generated in the application (time-ordered, index friendly). Better Auth is configured to generate uuid ids so `user.id` is `uuid` too.
 - **Money: `bigint` bani** (1 MDL = 100 bani), column suffix `_bani`, `CHECK` constraints for sign. No floats anywhere. TypeScript reads and writes money columns as `bigint` (Drizzle `bigint({ mode: 'bigint' })`) everywhere in the domain; a value becomes a JSON `number` only at the HTTP/action edge, through `platform/money` with a `Number.isSafeInteger` guard ([ADR-021](DECISIONS.md#adr-021)). Aggregates (`sum()`) are cast to `bigint` in SQL.
 - **Quantities**: `numeric(12,3)`. **Rates**: integer basis points (`rate_bp`, 2000 = 20%).
@@ -803,6 +803,21 @@ CREATE TABLE register.import_row (
 CREATE INDEX import_row_errors_idx ON register.import_row (batch_id) WHERE outcome = 'error';
 ```
 
+### Company directory (M1 phase 9b)
+
+Schema `companydir`, migration `0015_companydir_core.sql`, [ADR-046](DECISIONS.md#adr-046). A read-only copy of the ASP state register, replaced by each weekly file. Written only by the import job; nothing is hard-deleted except activity rows and the lookup sheets, which are replaced.
+
+| Table | Key columns and rules |
+|---|---|
+| `snapshot` | one row per imported file: `snapshot_date` (from the title row), `file_sha256` (unique, so a file already seen ends as `unchanged`), `source` jsonb (URL, ETag, Last-Modified and length of the download, so an unchanged file isn't downloaded again; null for an upload), `file_id` (FK to `documents.file` added when that table arrives in phase 10), `outcome` (`running`, `applied`, `unchanged`, `rejected`, `failed`), row counts, `warnings` jsonb counts, `reject_reason`, `started_by` (FK `identity."user"`, null for the scheduled run) |
+| `company` | `source_key` unique (the IDNO, else `legacy:<code>`, else `hash:<sha256>`; duplicates get a suffix and `duplicate_code`), `idno` text with a 13-digit CHECK and `idno_check_ok`, `legacy_code`, `name`, `name_norm` (Latin search form from `companydir/engine/normalize.ts`), `legal_form`, `address`, `cuatm`, `registered_on`, `liquidated_on`, `status` enum (`active`, `in_liquidation`, `insolvent`, `liquidated`, `removed`), raw leader and founder text, `warnings text[]`, `row_hash`, `first_seen_snapshot`, `last_seen_snapshot`; `fillfactor = 85` so the weekly `last_seen_snapshot` update stays HOT |
+| `company_role` | leaders and founders: `kind` enum, `person_name`, `role_text` as written, `share_bp` (0 to 10000), `valid_from_snapshot`, `valid_to_snapshot` (closed, never deleted); partial unique index on open rows `(company_id, kind, person_name, coalesce(role_text,''))` |
+| `company_activity` | `(company_id, licensed, code)` primary key; replaced per company (DELETE granted) |
+| `activity_code` | lookup sheets, `(licensed, code)` primary key, `version`, `name`; replaced per file (DELETE granted) |
+| `company_change` | per snapshot and company: `kind` enum (`new`, `name`, `address`, `status`, `leaders`, `founders`, `removed`), `old_value` and `new_value` jsonb; indexed by snapshot and by company |
+
+Indexes for search: GIN trigram on `name_norm`; btree `text_pattern_ops` on `idno` and `legacy_code` (equality and prefix in any collation); btree on `cuatm`.
+
 ## 7. ER diagram (MVP)
 
 ```mermaid
@@ -883,7 +898,7 @@ erDiagram
 | Role | Used by | Rights |
 |---|---|---|
 | `lift_owner` | `migrate` container only (the plan's "migrator") | owns all schemas, DDL |
-| `lift_app` | `app` and `worker` | `SELECT, INSERT, UPDATE` on module schemas; `DELETE` only where soft delete isn't the rule (drafts, sessions, idempotency keys, published outbox rows); no `DELETE` or `TRUNCATE` on `statement_version`, `statement_line`, `payment`, `payment_allocation`, `efactura_submission`; `INSERT, SELECT` only on `audit.audit_log`; DML on the `pgboss` job tables (no queue or version changes, section 10 note); no DDL; business time zone set per connection (section 1) |
+| `lift_app` | `app` and `worker` | `SELECT, INSERT, UPDATE` on module schemas; `DELETE` only where soft delete isn't the rule (drafts, sessions, idempotency keys, published outbox rows, company-directory activity rows); no `DELETE` or `TRUNCATE` on `statement_version`, `statement_line`, `payment`, `payment_allocation`, `efactura_submission`; `INSERT, SELECT` only on `audit.audit_log`; DML on the `pgboss` job tables (no queue or version changes, section 10 note); no DDL; business time zone set per connection (section 1) |
 | `lift_readonly` | reporting, ad-hoc analysis | `SELECT` on `v_public_*` views and `reporting` |
 | `lift_backup` | pgBackRest | replication and backup |
 
