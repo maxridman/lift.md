@@ -1,0 +1,132 @@
+import { z } from "zod";
+
+import { PROJECT_STATUSES, STAGES } from "./engine/stages";
+
+/** Zod schemas for the projects module's inputs (docs/API.md, ADR-058). */
+
+const isoDate = z.iso.date();
+/** Optional text: empty means none. */
+const optText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .nullish()
+    .transform((v) => (v ? v : null));
+const reason = z.string().trim().min(3).max(500);
+
+export const stageSchema = z.enum(STAGES);
+export const projectStatusSchema = z.enum(PROJECT_STATUSES);
+
+const datesOrdered = (v: { plannedStart?: string | null; plannedEnd?: string | null }) =>
+  !v.plannedStart || !v.plannedEnd || v.plannedStart <= v.plannedEnd;
+
+export const createProjectSchema = z
+  .object({
+    title: z.string().trim().min(1).max(200),
+    clientId: z.uuid(),
+    buildingId: z.uuid(),
+    managerId: z.uuid().nullish(),
+    plannedStart: isoDate.nullish(),
+    plannedEnd: isoDate.nullish(),
+    description: optText(5000),
+  })
+  .refine(datesOrdered, { path: ["plannedEnd"], message: "errors.dateOrder" });
+
+export const updateProjectSchema = z
+  .object({
+    id: z.uuid(),
+    version: z.number().int().min(1),
+    title: z.string().trim().min(1).max(200),
+    managerId: z.uuid().nullish(),
+    plannedStart: isoDate.nullish(),
+    plannedEnd: isoDate.nullish(),
+    description: optText(5000),
+  })
+  .refine(datesOrdered, { path: ["plannedEnd"], message: "errors.dateOrder" });
+
+export const advanceStageSchema = z.object({ id: z.uuid(), from: stageSchema });
+export const stepBackStageSchema = z.object({ id: z.uuid(), from: stageSchema, reason });
+export const setProjectStatusSchema = z
+  .object({
+    id: z.uuid(),
+    status: z.enum(["active", "on_hold", "cancelled"]),
+    reason: optText(500),
+  })
+  .refine((v) => v.status !== "cancelled" || (v.reason?.length ?? 0) >= 3, {
+    path: ["reason"],
+    message: "errors.required",
+  });
+
+export const listProjectsSchema = z.object({
+  status: projectStatusSchema.optional(),
+  stage: stageSchema.optional(),
+  clientId: z.uuid().optional(),
+  managerId: z.uuid().optional(),
+  q: z.string().trim().max(100).optional(),
+  open: z.boolean().optional(),
+  limit: z.number().int().min(1).max(500).default(200),
+});
+
+export const projectIdSchema = z.object({ id: z.uuid() });
+export const projectHistorySchema = z.object({
+  id: z.uuid(),
+  before: z.number().int().positive().optional(),
+  limit: z.number().int().min(1).max(200).default(100),
+});
+
+/* Board tasks, comments and files (M4 phase 2). */
+
+const roleCode = z.string().regex(/^[a-z][a-z0-9_]{1,39}$/);
+
+export const createTaskSchema = z.object({
+  projectId: z.uuid(),
+  stage: stageSchema,
+  title: z.string().trim().min(1).max(200),
+  description: optText(5000),
+  assigneeId: z.uuid().nullish(),
+  departmentRole: roleCode.nullish(),
+  dueOn: isoDate.nullish(),
+});
+
+export const updateTaskSchema = z.object({
+  id: z.uuid(),
+  version: z.number().int().min(1),
+  title: z.string().trim().min(1).max(200),
+  description: optText(5000),
+  dueOn: isoDate.nullish(),
+});
+
+export const assignTaskSchema = z.object({
+  id: z.uuid(),
+  version: z.number().int().min(1),
+  assigneeId: z.uuid().nullish(),
+  departmentRole: roleCode.nullish(),
+});
+
+/** `position` past the end of the column puts the task last. */
+export const moveTaskSchema = z.object({
+  id: z.uuid(),
+  stage: stageSchema,
+  position: z.number().int().min(0).max(10_000),
+});
+
+export const setTaskStatusSchema = z.object({
+  id: z.uuid(),
+  status: z.enum(["open", "done", "cancelled"]),
+});
+
+export const taskIdSchema = z.object({ id: z.uuid() });
+export const commentTaskSchema = z.object({
+  taskId: z.uuid(),
+  body: z.string().trim().min(1).max(5000),
+});
+export const commentIdSchema = z.object({ id: z.uuid() });
+export const attachProjectFilesSchema = z.object({
+  projectId: z.uuid(),
+  taskId: z.uuid().nullish(),
+  fileIds: z.array(z.uuid()).min(1).max(20),
+});
+export const listMyTasksSchema = z.object({
+  limit: z.number().int().min(1).max(200).default(100),
+});

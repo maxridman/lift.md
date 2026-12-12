@@ -1,0 +1,368 @@
+import type { z } from "zod";
+
+import { recordAudit } from "@/modules/audit";
+import { listStaff } from "@/modules/identity";
+import { getClient } from "@/modules/register";
+import { actingUser, type ActorContext, authorize } from "@/platform/actor";
+import type { Db, DbExecutor } from "@/platform/db/transaction";
+import { newId } from "@/platform/ids";
+import { emit } from "@/platform/outbox";
+import { Conflict, DomainError, NotFound } from "@/platform/problem";
+
+import {
+  completeStage,
+  insertProject,
+  nextProjectNumber,
+  type ProjectEventRow,
+  type ProjectRow,
+  type ProjectStageRow,
+  reopenStage,
+  selectProject,
+  selectProjectEvents,
+  selectProjects,
+  selectStages,
+  startStage,
+  updateProjectRow,
+} from "../db/projects";
+import { advance, changeStatus, type Stage, type StageState, stepBack } from "../engine/stages";
+import {
+  advanceStageSchema,
+  createProjectSchema,
+  listProjectsSchema,
+  projectHistorySchema,
+  projectIdSchema,
+  setProjectStatusSchema,
+  stepBackStageSchema,
+  updateProjectSchema,
+} from "../schemas";
+import { recordProjectEvent } from "./history";
+
+/**
+ * Projects (M4 phase 1, ADR-058): an installation project for one client and
+ * building, moving through four fixed stages. Every change writes an audit
+ * row and a project history row in the same transaction.
+ */
+export type Project = ProjectRow;
+export type ProjectStage = ProjectStageRow;
+export type ProjectEvent = ProjectEventRow;
+
+export interface Deps {
+  now?: () => Date;
+}
+const clock = (deps: Deps) => (deps.now ?? (() => new Date()))();
+
+const READ = "projects.read" as const;
+const MANAGE = "projects.manage" as const;
+
+class StageRefused extends DomainError {
+  constructor(code: string) {
+    super({ code, status: 409 });
+  }
+}
+
+/** The building must belong to the client (register.read; every staff role has it). */
+async function assertBuildingOfClient(
+  db: Db,
+  ctx: ActorContext,
+  clientId: string,
+  buildingId: string,
+) {
+  const client = await getClient(db, ctx, clientId);
+  if (client.archived) throw new Conflict("client_archived");
+  if (!client.buildings.some((b) => b.id === buildingId)) {
+    throw new Conflict("building_not_of_client", [
+      { path: "buildingId", code: "building_not_of_client" },
+    ]);
+  }
+}
+
+/** A manager must be someone who can see projects. */
+async function assertManager(db: Db, ctx: ActorContext, managerId: string | null | undefined) {
+  if (!managerId) return;
+  const staff = await listStaff(db, ctx, { permission: READ });
+  if (!staff.some((s) => s.id === managerId)) {
+    throw new Conflict("manager_no_access", [{ path: "managerId", code: "manager_no_access" }]);
+  }
+}
+
+export async function createProject(
+  db: Db,
+  ctx: ActorContext,
+  input: z.input<typeof createProjectSchema>,
+  deps: Deps = {},
+): Promise<{ id: string; number: string }> {
+  authorize(ctx, MANAGE);
+  const data = createProjectSchema.parse(input);
+  const by = actingUser(ctx, MANAGE);
+  await assertBuildingOfClient(db, ctx, data.clientId, data.buildingId);
+  await assertManager(db, ctx, data.managerId);
+  const id = newId();
+  const at = clock(deps);
+  const number = await db.transaction(async (tx) => {
+    const number = await nextProjectNumber(tx);
+    const row = {
+      id,
+      number,
+      title: data.title,
+      clientId: data.clientId,
+      buildingId: data.buildingId,
+      managerId: data.managerId ?? null,
+      currentStage: "configuration" as const,
+      status: "active" as const,
+      plannedStart: data.plannedStart ?? null,
+      plannedEnd: data.plannedEnd ?? null,
+      description: data.description,
+      createdBy: by,
+      createdAt: at,
+      updatedBy: by,
+      updatedAt: at,
+    };
+    await insertProject(tx, row, [newId(), newId(), newId(), newId()], at);
+    await recordAudit(tx, ctx, {
+      action: "projects.project.create",
+      entityType: "project",
+      entityId: id,
+      before: null,
+      after: {
+        number,
+        title: row.title,
+        clientId: row.clientId,
+        buildingId: row.buildingId,
+        managerId: row.managerId,
+      },
+    });
+    await recordProjectEvent(tx, ctx, {
+      projectId: id,
+      type: "project.created",
+      data: { number, title: row.title },
+      at,
+    });
+    await emit(tx, ctx, {
+      type: "projects.project.created.v1",
+      aggregateType: "project",
+      aggregateId: id,
+      payload: { projectId: id, clientId: row.clientId, buildingId: row.buildingId },
+    });
+    return number;
+  });
+  return { id, number };
+}
+
+/** Locks the project and checks the version the person edited. */
+async function lockForChange(tx: Parameters<Parameters<Db["transaction"]>[0]>[0], id: string) {
+  const row = await selectProject(tx, id, { lock: true });
+  if (!row) throw new NotFound();
+  return row;
+}
+
+export async function updateProject(
+  db: Db,
+  ctx: ActorContext,
+  input: z.input<typeof updateProjectSchema>,
+  deps: Deps = {},
+): Promise<void> {
+  authorize(ctx, MANAGE);
+  const data = updateProjectSchema.parse(input);
+  const by = actingUser(ctx, MANAGE);
+  await assertManager(db, ctx, data.managerId);
+  const at = clock(deps);
+  await db.transaction(async (tx) => {
+    const old = await lockForChange(tx, data.id);
+    if (old.version !== data.version) throw new Conflict("stale_project");
+    if (old.status === "cancelled" || old.status === "completed") {
+      throw new StageRefused("project_not_active");
+    }
+    const after = {
+      title: data.title,
+      managerId: data.managerId ?? null,
+      plannedStart: data.plannedStart ?? null,
+      plannedEnd: data.plannedEnd ?? null,
+      description: data.description,
+    };
+    const before = {
+      title: old.title,
+      managerId: old.managerId,
+      plannedStart: old.plannedStart,
+      plannedEnd: old.plannedEnd,
+      description: old.description,
+    };
+    const changed = (Object.keys(after) as (keyof typeof after)[]).filter(
+      (k) => after[k] !== before[k],
+    );
+    if (changed.length === 0) return;
+    await updateProjectRow(tx, old.id, after, by, at);
+    await recordAudit(tx, ctx, {
+      action: "projects.project.update",
+      entityType: "project",
+      entityId: old.id,
+      before: Object.fromEntries(changed.map((k) => [k, before[k]])),
+      after: Object.fromEntries(changed.map((k) => [k, after[k]])),
+    });
+    await recordProjectEvent(tx, ctx, {
+      projectId: old.id,
+      type: "project.updated",
+      data: { fields: changed },
+      at,
+    });
+  });
+}
+
+function stateOf(row: ProjectRow): StageState {
+  return { stage: row.currentStage as Stage, status: row.status as StageState["status"] };
+}
+
+export async function advanceStage(
+  db: Db,
+  ctx: ActorContext,
+  input: z.input<typeof advanceStageSchema>,
+  deps: Deps = {},
+): Promise<{ stage: Stage; status: string }> {
+  authorize(ctx, MANAGE);
+  const data = advanceStageSchema.parse(input);
+  const by = actingUser(ctx, MANAGE);
+  const at = clock(deps);
+  return db.transaction(async (tx) => {
+    const old = await lockForChange(tx, data.id);
+    const move = advance(stateOf(old), data.from);
+    if (!move.ok) throw new StageRefused(move.code);
+    await updateProjectRow(
+      tx,
+      old.id,
+      { currentStage: move.state.stage, status: move.state.status, statusReason: null },
+      by,
+      at,
+    );
+    if (move.completed) await completeStage(tx, old.id, move.completed, by, at);
+    if (move.started) await startStage(tx, old.id, move.started, at);
+    await recordAudit(tx, ctx, {
+      action: "projects.project.stage_advance",
+      entityType: "project",
+      entityId: old.id,
+      before: { stage: old.currentStage, status: old.status },
+      after: { stage: move.state.stage, status: move.state.status },
+    });
+    await recordProjectEvent(tx, ctx, {
+      projectId: old.id,
+      type: move.state.status === "completed" ? "project.completed" : "stage.advanced",
+      data: { from: old.currentStage, to: move.state.stage },
+      at,
+    });
+    if (move.completed) {
+      await emit(tx, ctx, {
+        type: "projects.stage.completed.v1",
+        aggregateType: "project",
+        aggregateId: old.id,
+        payload: {
+          projectId: old.id,
+          stage: move.completed,
+          projectCompleted: move.state.status === "completed",
+        },
+      });
+    }
+    return { stage: move.state.stage, status: move.state.status };
+  });
+}
+
+export async function stepBackStage(
+  db: Db,
+  ctx: ActorContext,
+  input: z.input<typeof stepBackStageSchema>,
+  deps: Deps = {},
+): Promise<{ stage: Stage; status: string }> {
+  authorize(ctx, MANAGE);
+  const data = stepBackStageSchema.parse(input);
+  const by = actingUser(ctx, MANAGE);
+  const at = clock(deps);
+  return db.transaction(async (tx) => {
+    const old = await lockForChange(tx, data.id);
+    const move = stepBack(stateOf(old), data.from);
+    if (!move.ok) throw new StageRefused(move.code);
+    await updateProjectRow(
+      tx,
+      old.id,
+      { currentStage: move.state.stage, status: move.state.status, statusReason: null },
+      by,
+      at,
+    );
+    if (move.reopened) await reopenStage(tx, old.id, move.reopened);
+    await recordAudit(tx, ctx, {
+      action: "projects.project.stage_back",
+      entityType: "project",
+      entityId: old.id,
+      before: { stage: old.currentStage, status: old.status },
+      after: { stage: move.state.stage, status: move.state.status },
+      reason: data.reason,
+    });
+    await recordProjectEvent(tx, ctx, {
+      projectId: old.id,
+      type: "stage.reopened",
+      data: { from: old.currentStage, to: move.state.stage, reason: data.reason },
+      at,
+    });
+    return { stage: move.state.stage, status: move.state.status };
+  });
+}
+
+export async function setProjectStatus(
+  db: Db,
+  ctx: ActorContext,
+  input: z.input<typeof setProjectStatusSchema>,
+  deps: Deps = {},
+): Promise<void> {
+  authorize(ctx, MANAGE);
+  const data = setProjectStatusSchema.parse(input);
+  const by = actingUser(ctx, MANAGE);
+  const at = clock(deps);
+  await db.transaction(async (tx) => {
+    const old = await lockForChange(tx, data.id);
+    const check = changeStatus(old.status as StageState["status"], data.status);
+    if (!check.ok) throw new StageRefused(check.code);
+    await updateProjectRow(tx, old.id, { status: data.status, statusReason: data.reason }, by, at);
+    await recordAudit(tx, ctx, {
+      action: "projects.project.status",
+      entityType: "project",
+      entityId: old.id,
+      before: { status: old.status },
+      after: { status: data.status },
+      reason: data.reason ?? undefined,
+    });
+    await recordProjectEvent(tx, ctx, {
+      projectId: old.id,
+      type: "project.status_changed",
+      data: { from: old.status, to: data.status, reason: data.reason },
+      at,
+    });
+  });
+}
+
+export async function listProjects(
+  db: DbExecutor,
+  ctx: ActorContext,
+  input: z.input<typeof listProjectsSchema> = {},
+): Promise<Project[]> {
+  authorize(ctx, READ);
+  return selectProjects(db, listProjectsSchema.parse(input));
+}
+
+export async function getProject(
+  db: DbExecutor,
+  ctx: ActorContext,
+  input: z.input<typeof projectIdSchema>,
+): Promise<{ project: Project; stages: ProjectStage[] }> {
+  authorize(ctx, READ);
+  const { id } = projectIdSchema.parse(input);
+  const row = await selectProject(db, id);
+  if (!row) throw new NotFound();
+  return { project: row, stages: await selectStages(db, id) };
+}
+
+export async function listProjectHistory(
+  db: DbExecutor,
+  ctx: ActorContext,
+  input: z.input<typeof projectHistorySchema>,
+): Promise<ProjectEvent[]> {
+  authorize(ctx, READ);
+  const data = projectHistorySchema.parse(input);
+  if (!(await selectProject(db, data.id))) throw new NotFound();
+  return selectProjectEvents(db, data.id, { before: data.before, limit: data.limit });
+}

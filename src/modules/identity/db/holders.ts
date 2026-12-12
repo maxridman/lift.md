@@ -14,9 +14,18 @@ export async function selectPermissionHolders(
   permission: string,
   now: Date,
 ): Promise<string[]> {
+  return (await selectStaff(db, permission, now)).map((u) => u.id).sort();
+}
+
+/** The same people with their name and role, by name (for pickers and history). */
+export async function selectStaff(
+  db: DbExecutor,
+  permission: string,
+  now: Date,
+): Promise<{ id: string; name: string; roleCode: string }[]> {
   const at = now.toISOString();
-  const { rows } = await db.execute<{ id: string }>(sql`
-    SELECT u.id FROM identity."user" u
+  const { rows } = await db.execute<{ id: string; name: string; role_code: string }>(sql`
+    SELECT u.id, u.name, u.role_code FROM identity."user" u
      WHERE u.deactivated_at IS NULL AND NOT u.is_service_account
        AND (u.role_code = ${GLOBAL_ADMIN}
             OR ((EXISTS (SELECT 1 FROM identity.role_permission rp
@@ -28,6 +37,6 @@ export async function selectPermissionHolders(
                                  WHERE o.user_id = u.id AND o.permission_code = ${permission}
                                    AND o.effect = 'revoke'
                                    AND (o.expires_at IS NULL OR o.expires_at > ${at}))))
-     ORDER BY u.id`);
-  return rows.map((r) => r.id);
+     ORDER BY u.name, u.id`);
+  return rows.map((r) => ({ id: r.id, name: r.name, roleCode: r.role_code }));
 }

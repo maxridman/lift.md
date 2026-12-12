@@ -433,7 +433,18 @@
     "not_a_credit": "Only incoming money can be matched to a client.",
     "category_not_applicable": "This category does not apply to this direction of money.",
     "category_archived": "This category is archived.",
-    "nothing_to_remember": "The counterparty has no IBAN or IDNO to remember."
+    "nothing_to_remember": "The counterparty has no IBAN or IDNO to remember.",
+    "building_not_of_client": "This building belongs to another client.",
+    "manager_no_access": "This person can't see projects.",
+    "stage_changed": "The project's stage has changed meanwhile. Refresh the page.",
+    "project_not_active": "Only an active project can do this.",
+    "no_previous_stage": "This is already the first stage.",
+    "status_unchanged": "The project already has this status.",
+    "status_not_allowed": "This status change isn't allowed.",
+    "stale_project": "Someone else changed this project meanwhile. Refresh the page.",
+    "stale_task": "Someone else changed this task. Reload it and try again.",
+    "assignee_no_access": "This person can't work on project tasks.",
+    "already_hidden": "This comment is already hidden."
   },
   "users": {
     "title": "Users",
@@ -557,7 +568,13 @@
     "bank_settings_write": "Edit bank settings",
     "admin_jobs_read": "View background jobs",
     "admin_integrations_manage": "Manage integrations",
-    "projects_read": "View projects"
+    "projects_read": "View projects",
+    "projects_task_work": "Work on own tasks",
+    "projects_task_write": "Plan project tasks",
+    "projects_manage": "Manage projects",
+    "procurement_read": "View purchase requests",
+    "procurement_request_create": "Request purchases",
+    "procurement_manage": "Manage purchasing"
   },
   "permissionGroups": {
     "identity": "Users",
@@ -567,7 +584,8 @@
     "billing": "Billing",
     "bank": "Bank",
     "admin": "Administration",
-    "projects": "Projects"
+    "projects": "Projects",
+    "procurement": "Procurement"
   },
   "register": {
     "form": {
@@ -1026,7 +1044,20 @@
       "bank_match_categorize": "Category given",
       "bank_match_reverse": "Match reversed",
       "bank_rule_create": "Category rule added",
-      "bank_rule_archive": "Category rule archived"
+      "bank_rule_archive": "Category rule archived",
+      "projects_comment_add": "Comment added",
+      "projects_comment_hide": "Comment hidden",
+      "projects_file_attach": "Files attached",
+      "projects_project_create": "Project created",
+      "projects_project_stage_advance": "Stage completed",
+      "projects_project_stage_back": "Stage reopened",
+      "projects_project_status": "Project status changed",
+      "projects_project_update": "Project edited",
+      "projects_task_assign": "Task assigned",
+      "projects_task_create": "Task added",
+      "projects_task_move": "Task moved",
+      "projects_task_status": "Task status changed",
+      "projects_task_update": "Task edited"
     }
   },
   "servicing": {
@@ -1532,6 +1563,14 @@
       "billingPaymentsMismatch": {
         "title": "Paid totals out of line",
         "body": "{count, plural, one {# statement has} other {# statements have}} a paid total that differs from its allocated payments. Check the logs."
+      },
+      "taskAssigned": {
+        "title": "A Task for You",
+        "body": "{number}: {title}"
+      },
+      "taskDepartment": {
+        "title": "A Task for Your Department",
+        "body": "{number}: {title}"
       }
     }
   },

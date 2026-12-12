@@ -433,7 +433,18 @@
     "not_a_credit": "С клиентом можно сопоставить только поступления.",
     "category_not_applicable": "Эта категория не подходит для этого направления платежа.",
     "category_archived": "Эта категория в архиве.",
-    "nothing_to_remember": "У контрагента нет IBAN или IDNO для запоминания."
+    "nothing_to_remember": "У контрагента нет IBAN или IDNO для запоминания.",
+    "building_not_of_client": "Это здание принадлежит другому клиенту.",
+    "manager_no_access": "Этот сотрудник не может видеть проекты.",
+    "stage_changed": "Этап проекта уже изменился. Обновите страницу.",
+    "project_not_active": "Это возможно только для активного проекта.",
+    "no_previous_stage": "Это уже первый этап.",
+    "status_unchanged": "У проекта уже этот статус.",
+    "status_not_allowed": "Такая смена статуса не допускается.",
+    "stale_project": "Кто-то уже изменил проект. Обновите страницу.",
+    "stale_task": "Кто-то другой изменил эту задачу. Обновите страницу и попробуйте снова.",
+    "assignee_no_access": "Этот сотрудник не может работать с задачами проектов.",
+    "already_hidden": "Этот комментарий уже скрыт."
   },
   "users": {
     "title": "Пользователи",
@@ -557,7 +568,13 @@
     "bank_settings_write": "Изменение банковских настроек",
     "admin_jobs_read": "Просмотр фоновых задач",
     "admin_integrations_manage": "Управление интеграциями",
-    "projects_read": "Просмотр проектов"
+    "projects_read": "Просмотр проектов",
+    "projects_task_work": "Работа со своими задачами",
+    "projects_task_write": "Планирование задач проекта",
+    "projects_manage": "Управление проектами",
+    "procurement_read": "Просмотр заявок на закупку",
+    "procurement_request_create": "Создание заявок на закупку",
+    "procurement_manage": "Управление закупками"
   },
   "permissionGroups": {
     "identity": "Пользователи",
@@ -567,7 +584,8 @@
     "billing": "Счета",
     "bank": "Банк",
     "admin": "Администрирование",
-    "projects": "Проекты"
+    "projects": "Проекты",
+    "procurement": "Закупки"
   },
   "register": {
     "form": {
@@ -1026,7 +1044,20 @@
       "bank_match_categorize": "Назначена категория",
       "bank_match_reverse": "Сопоставление отменено",
       "bank_rule_create": "Добавлено правило категории",
-      "bank_rule_archive": "Правило категории архивировано"
+      "bank_rule_archive": "Правило категории архивировано",
+      "projects_comment_add": "Комментарий добавлен",
+      "projects_comment_hide": "Комментарий скрыт",
+      "projects_file_attach": "Файлы прикреплены",
+      "projects_project_create": "Проект создан",
+      "projects_project_stage_advance": "Этап завершён",
+      "projects_project_stage_back": "Этап открыт заново",
+      "projects_project_status": "Статус проекта изменён",
+      "projects_project_update": "Проект изменён",
+      "projects_task_assign": "Задача назначена",
+      "projects_task_create": "Задача добавлена",
+      "projects_task_move": "Задача перемещена",
+      "projects_task_status": "Статус задачи изменён",
+      "projects_task_update": "Задача изменена"
     }
   },
   "servicing": {
@@ -1532,6 +1563,14 @@
       "billingPaymentsMismatch": {
         "title": "Расхождение оплат",
         "body": "{count, plural, one {У # акта} few {У # актов} many {У # актов} other {У # акта}} сумма оплаты не совпадает с распределёнными платежами. Проверьте журналы."
+      },
+      "taskAssigned": {
+        "title": "Новая Задача для Вас",
+        "body": "{number}: {title}"
+      },
+      "taskDepartment": {
+        "title": "Новая Задача для Вашего Отдела",
+        "body": "{number}: {title}"
       }
     }
   },

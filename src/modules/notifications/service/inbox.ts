@@ -20,6 +20,13 @@ import { countUnread, insertNotifications, markRead, selectInbox } from "../db/i
  * messages). Each names who receives it and the exact data it may carry, so
  * a caller can't send an arbitrary message or put anything else in `data`.
  */
+const TASK_DATA = z.strictObject({
+  projectId: z.uuid(),
+  taskId: z.uuid(),
+  number: z.string().regex(/^PRJ-[0-9]{4,}$/),
+  title: z.string().min(1).max(200),
+});
+
 const TEMPLATES = {
   "billing.statements.stale": {
     permission: "billing.statement.generate",
@@ -41,6 +48,9 @@ const TEMPLATES = {
     permission: "admin.jobs.read",
     data: z.strictObject({ count: z.number().int().min(1) }),
   },
+  // A board task given to a person or a department (M4 phase 2): sent to named users.
+  "projects.task.assigned": { permission: "projects.read", data: TASK_DATA },
+  "projects.task.department": { permission: "projects.read", data: TASK_DATA },
   "platform.outbox.gave_up": {
     permission: "admin.jobs.read",
     data: z.strictObject({ eventType: z.string().regex(/^[a-z0-9_.]{3,200}$/) }),
@@ -72,6 +82,31 @@ export async function notifyPermissionHolders<T extends NotificationTemplate>(
   authorize(ctx, spec.permission);
   const data = spec.data.parse(input.data) as Record<string, string | number>;
   const users = await listPermissionHolders(db, ctx, { permission: spec.permission });
+  await insertNotifications(
+    db,
+    users.map((userId) => ({ id: newId(), userId, template: input.template, data })),
+  );
+  return users.length;
+}
+
+/**
+ * Notifies the named users who hold the template's permission (anyone else
+ * is skipped, so a notice never points at something its reader can't open).
+ * The caller must hold that permission itself.
+ */
+export async function notifyUsers<T extends NotificationTemplate>(
+  db: DbExecutor,
+  ctx: ActorContext,
+  input: { template: T; userIds: readonly string[]; data: z.input<(typeof TEMPLATES)[T]["data"]> },
+): Promise<number> {
+  const spec = Object.hasOwn(TEMPLATES, input.template) ? TEMPLATES[input.template] : undefined;
+  if (!spec) throw new Forbidden();
+  authorize(ctx, spec.permission);
+  const data = spec.data.parse(input.data) as Record<string, string | number>;
+  const wanted = new Set(z.array(z.uuid()).max(500).parse(input.userIds));
+  if (wanted.size === 0) return 0;
+  const holders = await listPermissionHolders(db, ctx, { permission: spec.permission });
+  const users = holders.filter((id) => wanted.has(id));
   await insertNotifications(
     db,
     users.map((userId) => ({ id: newId(), userId, template: input.template, data })),

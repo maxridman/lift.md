@@ -10,6 +10,7 @@ import {
   type ObjectStorage,
   type UploadPolicy,
 } from "@/modules/documents";
+import { PROJECT_FILES } from "@/modules/projects";
 import { SERVICING_MEDIA } from "@/modules/servicing";
 import type { ActorContext } from "@/platform/actor";
 import type { Db } from "@/platform/db/transaction";
@@ -26,6 +27,7 @@ import { Forbidden, ValidationFailed } from "@/platform/problem";
 /** What can be uploaded, by purpose: each owning module names its own policy. */
 export const UPLOAD_PURPOSES: Readonly<Record<string, UploadPolicy>> = {
   "servicing.media": SERVICING_MEDIA,
+  "projects.files": PROJECT_FILES,
 };
 
 const purposeSchema = z.object({ purpose: z.string().max(40) }).loose();

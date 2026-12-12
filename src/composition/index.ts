@@ -89,6 +89,8 @@ export const fileAccess: FileAccess = {
   register: "register.import",
   // Statement PDFs (M2 phase 8).
   billing: "billing.read",
+  // Project and task files (M4 phase 2).
+  projects: "projects.read",
 };
 
 /**
