@@ -42,6 +42,7 @@ import {
 } from "./handlers/bank";
 import { verifyUploadHandler } from "./handlers/documents";
 import { alertAdmins, deliverHandler } from "./handlers/notifications";
+import { notifyRequestCreatedHandler } from "./handlers/procurement";
 import { commitImportHandler, validateImportHandler } from "./handlers/register-import";
 import { QUEUES } from "./queues";
 import { subscribersOf } from "./subscriptions";
@@ -99,6 +100,11 @@ async function main(): Promise<void> {
   await boss.work("bank.match", async ([job]) => {
     if (!job) return;
     log.info({ jobId: job.id, outcome: await matchBankLines(job) }, "bank lines matched");
+  });
+  const notifyRequestCreated = notifyRequestCreatedHandler(db);
+  await boss.work("procurement.notify-created", async ([job]) => {
+    if (!job) return;
+    log.info({ jobId: job.id, outcome: await notifyRequestCreated(job) }, "request notice sent");
   });
   const verifyLimit = QUEUES.find((q) => q.name === "documents.upload.verify")!.retryLimit;
   const verify = verifyUploadHandler(db, storage, verifyLimit);

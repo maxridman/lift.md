@@ -473,7 +473,19 @@
     "stale_project": "Кто-то уже изменил проект. Обновите страницу.",
     "stale_task": "Кто-то другой изменил эту задачу. Обновите страницу и попробуйте снова.",
     "assignee_no_access": "Этот сотрудник не может работать с задачами проектов.",
-    "already_hidden": "Этот комментарий уже скрыт."
+    "already_hidden": "Этот комментарий уже скрыт.",
+    "stale_supplier": "Кто-то изменил поставщика. Обновите страницу и попробуйте снова.",
+    "supplier_archived": "Этот поставщик в архиве.",
+    "supplier_idno_taken": "У другого поставщика уже есть этот IDNO.",
+    "part_already_requested": "На эту запчасть уже есть заявка на закупку.",
+    "request_not_new": "Отметить заказанной можно только новую заявку.",
+    "unknown_supplier": "Такого поставщика нет.",
+    "over_receipt": "Это больше, чем заказано.",
+    "unknown_line": "Этой строки нет в заявке.",
+    "nothing_received": "Укажите, что поступило.",
+    "not_ordered": "Принять товар можно только по заказанной заявке.",
+    "stale_request": "Кто-то изменил заявку. Обновите страницу и попробуйте снова.",
+    "request_not_cancellable": "Заявку нельзя отменить после поступления товара."
   },
   "users": {
     "title": "Пользователи",
@@ -1086,7 +1098,14 @@
       "projects_task_create": "Задача добавлена",
       "projects_task_move": "Задача перемещена",
       "projects_task_status": "Статус задачи изменён",
-      "projects_task_update": "Задача изменена"
+      "projects_task_update": "Задача изменена",
+      "procurement_supplier_create": "Поставщик добавлен",
+      "procurement_supplier_update": "Поставщик изменён",
+      "procurement_supplier_archive": "Поставщик в архиве",
+      "procurement_request_create": "Заявка на закупку создана",
+      "procurement_request_order": "Заявка на закупку заказана",
+      "procurement_request_receive": "Товар принят",
+      "procurement_request_cancel": "Заявка на закупку отменена"
     }
   },
   "servicing": {
@@ -1600,6 +1619,18 @@
       "taskDepartment": {
         "title": "Новая Задача для Вашего Отдела",
         "body": "{number}: {title}"
+      },
+      "requestCreated": {
+        "title": "Новая Заявка на Закупку",
+        "body": "{number} ждёт заказа."
+      },
+      "goodsPartial": {
+        "title": "Часть Заказа Поступила",
+        "body": "Поступила часть товаров по {number}."
+      },
+      "goodsReceived": {
+        "title": "Ваш Заказ Поступил",
+        "body": "Все товары по {number} поступили."
       }
     }
   },

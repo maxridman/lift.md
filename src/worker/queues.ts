@@ -56,6 +56,14 @@ export const QUEUES: readonly QueueSpec[] = [
     deadLetter: DEAD_LETTER,
   },
   {
+    // One transaction; a rerun of the same event is skipped (processed_event).
+    name: "procurement.notify-created",
+    retryLimit: 3,
+    retryDelay: 30,
+    expireInSeconds: 60,
+    deadLetter: DEAD_LETTER,
+  },
+  {
     // Reads up to 200 MB from the storage to hash it.
     name: "documents.upload.verify",
     retryLimit: 3,

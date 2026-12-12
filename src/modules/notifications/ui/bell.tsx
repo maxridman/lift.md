@@ -75,6 +75,25 @@ export function useBellItems(items: readonly NotificationItem[]): BellItem[] {
                 : undefined,
           };
         }
+        if (
+          n.template === "procurement.request.created" ||
+          n.template === "procurement.goods.partial" ||
+          n.template === "procurement.goods.received"
+        ) {
+          const requestId = String(n.data.requestId ?? "");
+          const key =
+            n.template === "procurement.request.created"
+              ? "requestCreated"
+              : n.template === "procurement.goods.partial"
+                ? "goodsPartial"
+                : "goodsReceived";
+          return {
+            ...base,
+            title: t(`${key}.title`),
+            body: t(`${key}.body`, { number: String(n.data.number ?? "") }),
+            href: UUID.test(requestId) ? `/procurement/requests/${requestId}` : undefined,
+          };
+        }
         if (n.template === "platform.outbox.gave_up") {
           return {
             ...base,

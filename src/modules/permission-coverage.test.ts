@@ -4,6 +4,7 @@ import * as billing from "@/modules/billing";
 import * as documents from "@/modules/documents";
 import * as identity from "@/modules/identity";
 import * as notifications from "@/modules/notifications";
+import * as procurement from "@/modules/procurement";
 import * as projects from "@/modules/projects";
 import * as register from "@/modules/register";
 import * as servicing from "@/modules/servicing";
@@ -23,6 +24,7 @@ const MODULES = {
   documents,
   identity,
   notifications,
+  procurement,
   projects,
   register,
   servicing,
@@ -48,6 +50,11 @@ const NOT_SERVICES: Record<string, string> = {
   "projects.advance": "pure engine",
   "projects.stepBack": "pure engine",
   "projects.changeStatus": "pure engine",
+  "procurement.canCancel": "pure engine",
+  "procurement.fromMilli": "pure engine",
+  "procurement.receive": "pure engine",
+  "procurement.statusOfLines": "pure engine",
+  "procurement.toMilli": "pure engine",
   "projects.canWorkOn": "pure check for screens; services authorize",
   "projects.projectFromForm": "pure form mapping",
   "billing.isLockedFrom":

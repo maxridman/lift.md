@@ -1,0 +1,42 @@
+/**
+ * Public interface of the procurement module (docs/ARCHITECTURE.md section
+ * 4.2, ADR-058): suppliers and purchase requests, from a project stage, an
+ * approved spare part or by hand, tracked until the goods arrive.
+ */
+export {
+  archiveSupplier,
+  createSupplier,
+  getSupplier,
+  listSuppliers,
+  type Supplier,
+  updateSupplier,
+} from "./service/suppliers";
+export {
+  cancelRequest,
+  createRequest,
+  getRequest,
+  GOODS_RECEIVED,
+  listRequests,
+  markOrdered,
+  NOTIFY_CREATED_SUBSCRIBER,
+  notifyRequestCreated,
+  type PurchaseRequest,
+  type PurchaseRequestDetail,
+  type PurchaseRequestLine,
+  type PurchaseRequestListItem,
+  receiveLines,
+  REQUEST_CANCELLED,
+  REQUEST_CREATED,
+} from "./service/requests";
+export * from "./schemas";
+export {
+  canCancel,
+  fromMilli,
+  ORIGIN_TYPES,
+  type OriginType,
+  receive,
+  REQUEST_STATUSES,
+  type RequestStatus,
+  statusOfLines,
+  toMilli,
+} from "./engine/receipt";

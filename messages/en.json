@@ -473,7 +473,19 @@
     "stale_project": "Someone else changed this project meanwhile. Refresh the page.",
     "stale_task": "Someone else changed this task. Reload it and try again.",
     "assignee_no_access": "This person can't work on project tasks.",
-    "already_hidden": "This comment is already hidden."
+    "already_hidden": "This comment is already hidden.",
+    "stale_supplier": "Someone changed this supplier meanwhile. Reload and try again.",
+    "supplier_archived": "This supplier is archived.",
+    "supplier_idno_taken": "Another supplier already has this IDNO.",
+    "part_already_requested": "This spare part already has a purchase request.",
+    "request_not_new": "Only a new request can be marked ordered.",
+    "unknown_supplier": "This supplier doesn't exist.",
+    "over_receipt": "That is more than was ordered.",
+    "unknown_line": "This line is not on the request.",
+    "nothing_received": "Enter what arrived.",
+    "not_ordered": "Goods can be received only on an ordered request.",
+    "stale_request": "Someone changed this request meanwhile. Reload and try again.",
+    "request_not_cancellable": "A request can't be cancelled once goods have arrived."
   },
   "users": {
     "title": "Users",
@@ -1086,7 +1098,14 @@
       "projects_task_create": "Task added",
       "projects_task_move": "Task moved",
       "projects_task_status": "Task status changed",
-      "projects_task_update": "Task edited"
+      "projects_task_update": "Task edited",
+      "procurement_supplier_create": "Supplier added",
+      "procurement_supplier_update": "Supplier changed",
+      "procurement_supplier_archive": "Supplier archived",
+      "procurement_request_create": "Purchase request created",
+      "procurement_request_order": "Purchase request ordered",
+      "procurement_request_receive": "Goods received",
+      "procurement_request_cancel": "Purchase request cancelled"
     }
   },
   "servicing": {
@@ -1600,6 +1619,18 @@
       "taskDepartment": {
         "title": "A Task for Your Department",
         "body": "{number}: {title}"
+      },
+      "requestCreated": {
+        "title": "New Purchase Request",
+        "body": "{number} is waiting to be ordered."
+      },
+      "goodsPartial": {
+        "title": "Part of Your Order Arrived",
+        "body": "Some goods for {number} have arrived."
+      },
+      "goodsReceived": {
+        "title": "Your Order Arrived",
+        "body": "All goods for {number} have arrived."
       }
     }
   },

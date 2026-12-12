@@ -27,6 +27,11 @@ const TASK_DATA = z.strictObject({
   title: z.string().min(1).max(200),
 });
 
+const REQUEST_DATA = z.strictObject({
+  requestId: z.uuid(),
+  number: z.string().regex(/^CA-[0-9]{4,}$/),
+});
+
 const TEMPLATES = {
   "billing.statements.stale": {
     permission: "billing.statement.generate",
@@ -51,6 +56,10 @@ const TEMPLATES = {
   // A board task given to a person or a department (M4 phase 2): sent to named users.
   "projects.task.assigned": { permission: "projects.read", data: TASK_DATA },
   "projects.task.department": { permission: "projects.read", data: TASK_DATA },
+  // Purchase requests (M4 phase 5): new ones to whoever orders, arrivals to the requester.
+  "procurement.request.created": { permission: "procurement.manage", data: REQUEST_DATA },
+  "procurement.goods.partial": { permission: "procurement.read", data: REQUEST_DATA },
+  "procurement.goods.received": { permission: "procurement.read", data: REQUEST_DATA },
   "platform.outbox.gave_up": {
     permission: "admin.jobs.read",
     data: z.strictObject({ eventType: z.string().regex(/^[a-z0-9_.]{3,200}$/) }),
