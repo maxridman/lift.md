@@ -7,6 +7,7 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 
 import { Link } from "@/i18n/navigation";
+import { latinOnly } from "@/modules/identity/engine/password-policy";
 import { Alert, Button, buttonVariants, Card, Form, FormField, Input, zodErrorMap } from "@/ui";
 
 import { authPost, type AuthResult } from "./auth-api";
@@ -73,8 +74,15 @@ export function LoginForm({ next }: { next: string }) {
           name="password"
           label={t("password")}
           required
-          render={({ invalid, ...f }) => (
-            <Input {...f} invalid={invalid} type="password" autoComplete="current-password" />
+          render={({ invalid, onChange, ...f }) => (
+            <Input
+              {...f}
+              // Passwords are Latin only (ADR-041): drop text typed on another keyboard layout.
+              onChange={(event) => onChange(latinOnly(event.target.value))}
+              invalid={invalid}
+              type="password"
+              autoComplete="current-password"
+            />
           )}
         />
         <Button type="submit" loading={form.formState.isSubmitting}>

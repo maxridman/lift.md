@@ -14,6 +14,7 @@ import { newId } from "@/platform/ids";
 import { accountLimitKey, countAccountAttempt } from "../db/account-limit";
 import { authUser, selectAuthFacts } from "../db/auth-tables";
 import { account, rateLimit, session, verification } from "../db/schema";
+import { checkPassword, PASSWORD_MAX, PASSWORD_MIN } from "../engine/password-policy";
 import { sessionPolicy } from "../engine/session-policy";
 
 /**
@@ -105,8 +106,8 @@ export function createAuth(deps: AuthDeps) {
     emailAndPassword: {
       enabled: true,
       disableSignUp: true,
-      minPasswordLength: 12,
-      maxPasswordLength: 128,
+      minPasswordLength: PASSWORD_MIN,
+      maxPasswordLength: PASSWORD_MAX,
       resetPasswordTokenExpiresIn: RESET_LINK_HOURS * 3600,
       revokeSessionsOnPasswordReset: true,
       // The link is sealed into a delivery and sent by the worker (ADR-039).
@@ -183,8 +184,15 @@ export function createAuth(deps: AuthDeps) {
           }
         }
         if (ctx.path === "/reset-password") {
-          // A link issued before deactivation must not set a password afterwards.
           const body = ctx.body as Record<string, unknown> | undefined;
+          // Better Auth checks only the length; the rest of ADR-041 is enforced here.
+          if (typeof body?.newPassword === "string" && checkPassword(body.newPassword).length > 0) {
+            throw new APIError("BAD_REQUEST", {
+              message: "Password does not meet the policy",
+              code: "PASSWORD_POLICY",
+            });
+          }
+          // A link issued before deactivation must not set a password afterwards.
           const token = body?.token ?? ctx.query?.token;
           if (typeof token === "string" && token.length > 0 && token.length <= 256) {
             const id = `reset-password:${token}`;

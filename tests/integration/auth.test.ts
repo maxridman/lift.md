@@ -20,7 +20,7 @@ import { createMigratedDatabase, describeWithDb, type TempDatabase } from "./db"
  */
 const APP_URL = "http://localhost:3000";
 const box = createSecretBox(new Map([[1, randomBytes(32)]]));
-const PASSWORD = "correct horse battery staple";
+const PASSWORD = "Correct horse battery 7";
 
 describeWithDb("auth flows", () => {
   let database: TempDatabase;
@@ -167,9 +167,12 @@ describeWithDb("auth flows", () => {
     ).toBe(0);
   });
 
-  it("refuses a password shorter than 12 characters", async () => {
+  it("refuses a password that breaks the policy (ADR-041)", async () => {
     const { token } = await invite();
-    expect((await call("/reset-password", { token, newPassword: "short-pass" })).status).toBe(400);
+    for (const newPassword of ["Short1a", "no capital 1", "NO LOWER 1", "No digit here", "Parolă 12"]) {
+      expect((await call("/reset-password", { token, newPassword })).status).toBe(400);
+    }
+    expect((await call("/reset-password", { token, newPassword: "Abcdefg1" })).status).toBe(200);
   });
 
   it("signs in with a phone number and password", async () => {

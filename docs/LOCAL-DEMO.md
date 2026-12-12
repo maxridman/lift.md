@@ -51,7 +51,7 @@ Available since M1 phase 6: sign-in, users and permissions; since phase 9 the re
    docker compose -f docker/compose.yml --profile demo run --rm demo-tools tsx scripts/admin-create.ts --name "Max" --email max@lift.md
    ```
 
-4. Open the inbox at <http://localhost:8025>, open the email "Contul dvs. lift.md Operations" and click the link. Choose a password of at least 12 characters.
+4. Open the inbox at <http://localhost:8025>, open the email "Contul dvs. lift.md Operations" and click the link. Choose a password of at least 8 characters with a capital letter, a lowercase letter and a digit. The language buttons under the form switch between Romanian, Russian and English.
 5. Sign in at <http://localhost:3000>. Under **Administrare → Utilizatori** you can create users, change roles, grant or revoke single permissions and deactivate users. Each new user's set-password email also appears in the inbox, so you can sign in as them in a private window.
 
 6. To try the register: the admin role edits clients only. Buildings, elevators, contracts and fees belong to accounting and servicing (SECURITY.md section 2). Create a user with the role **Contabilitate** (accounting) and grant them **Editarea ascensoarelor** (edit elevators) on their page. Sign in as them in a private window, then under **Registru → Clienți**: new client, add a building, add an elevator, a new contract, add the elevator to it, and set the monthly fee (for example `1 234,56`). Press `Ctrl K` to search for the client or the elevator code.

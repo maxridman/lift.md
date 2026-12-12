@@ -275,6 +275,12 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - Login limits are per IP (Better Auth) and per account (our `hooks.before`, keys hashed), because `X-Forwarded-For` is only as trustworthy as the edge proxy.
 - **Alternatives considered:** Better Auth's `updateAge` refresh (no idle limit, refresh on its own schedule); its admin plugin for roles (a second role system next to ours).
 
+### ADR-041
+**Password rules: 8 characters with a capital, a lowercase letter and a digit, Latin only. Decided by Max 2026-12-12.**
+- 8 to 128 characters, at least one capital (A-Z), one lowercase letter (a-z) and one digit; only printable Latin ASCII (letters, digits, space, punctuation). Replaces the 12-character minimum of phase 5.
+- One pure rule set (`identity/engine/password-policy.ts`) serves the set-password form (live checklist) and the Better Auth `hooks.before` on `/reset-password`, which refuses anything else with 400 `PASSWORD_POLICY`. Both password fields on the auth pages drop non-Latin characters as they are typed (e.g. a Cyrillic keyboard layout) and say so.
+- **Alternatives considered:** keep 12 characters without composition rules (NIST SP 800-63B's advice; Max chose the shorter composed rule); reject rather than drop non-Latin characters.
+
 ## Open decisions
 
 OQ-01 to OQ-18 keep the numbers of the architecture's original open-question list; OQ-19 onward are new; answered questions move into their ADR (OQ-19 is now ADR-019, OQ-09 is ADR-026, OQ-27 is ADR-028, OQ-02 is ADR-006, OQ-18 is ADR-018; OQ-01, 05, 06, 07, 10, 11, 12, 14, 17, 20, 21, 24, 25 and 26 are ADR-037). **Blocks** says which milestone can't finish without an answer. Each default lets work start; changing it later changes data, not structure.

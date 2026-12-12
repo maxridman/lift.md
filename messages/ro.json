@@ -182,7 +182,8 @@
     "passwordMismatch": "Parolele nu coincid",
     "phone": "Folosiți formatul internațional, de ex. +373 69 123 456",
     "bic": "BIC are 8 sau 11 litere și cifre",
-    "until_before_from": "Sfârșitul este înainte de început"
+    "until_before_from": "Sfârșitul este înainte de început",
+    "passwordRules": "Cel puțin 8 caractere, cu o literă mare, o literă mică și o cifră (doar latine)"
   },
   "emails": {
     "signature": "lift.md Operations",
@@ -220,17 +221,27 @@
     },
     "reset": {
       "title": "Alegeți o parolă",
-      "intro": "Cel puțin 12 caractere. O propoziție scurtă se ține minte ușor.",
+      "intro": "Cel puțin 8 caractere, cu o literă mare, o literă mică și o cifră. Doar litere latine.",
       "password": "Parolă nouă",
       "confirm": "Repetați parola",
       "submit": "Salvează parola",
       "done": "Parola este salvată. Autentificați-vă acum cu ea.",
       "invalidToken": "Linkul a expirat sau a fost deja folosit. Cereți unul nou.",
       "missingToken": "Această pagină are nevoie de linkul din e-mail.",
-      "signIn": "Autentificare"
+      "signIn": "Autentificare",
+      "latinOnly": "Sunt permise doar litere latine: comutați tastatura pe engleză. Celelalte caractere au fost șterse.",
+      "rules": {
+        "tooShort": "Cel puțin {min} caractere",
+        "upper": "O literă mare (A-Z)",
+        "lower": "O literă mică (a-z)",
+        "digit": "O cifră (0-9)",
+        "met": "îndeplinit",
+        "notMet": "lipsește"
+      }
     },
     "signOut": "Ieșire",
-    "signedInAs": "Autentificat, rol: {role}"
+    "signedInAs": "Autentificat, rol: {role}",
+    "language": "Limba"
   },
   "nav": {
     "groupOverview": "Prezentare",

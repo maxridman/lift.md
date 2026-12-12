@@ -182,7 +182,8 @@
     "passwordMismatch": "The passwords don't match",
     "phone": "Use the international format, e.g. +373 69 123 456",
     "bic": "A BIC has 8 or 11 letters and digits",
-    "until_before_from": "The end is before the start"
+    "until_before_from": "The end is before the start",
+    "passwordRules": "At least 8 characters, with a capital letter, a lowercase letter and a digit (Latin only)"
   },
   "emails": {
     "signature": "lift.md Operations",
@@ -220,17 +221,27 @@
     },
     "reset": {
       "title": "Choose a password",
-      "intro": "At least 12 characters. A short sentence is easy to remember.",
+      "intro": "At least 8 characters, with a capital letter, a lowercase letter and a digit. Latin letters only.",
       "password": "New password",
       "confirm": "Repeat the password",
       "submit": "Save the password",
       "done": "Your password is saved. Sign in with it now.",
       "invalidToken": "This link has expired or was already used. Ask for a new one.",
       "missingToken": "This page needs the link from your email.",
-      "signIn": "Sign in"
+      "signIn": "Sign in",
+      "latinOnly": "Only Latin letters are allowed: switch the keyboard to English. Other characters were removed.",
+      "rules": {
+        "tooShort": "At least {min} characters",
+        "upper": "A capital letter (A-Z)",
+        "lower": "A lowercase letter (a-z)",
+        "digit": "A digit (0-9)",
+        "met": "done",
+        "notMet": "missing"
+      }
     },
     "signOut": "Sign out",
-    "signedInAs": "Signed in, role: {role}"
+    "signedInAs": "Signed in, role: {role}",
+    "language": "Language"
   },
   "nav": {
     "groupOverview": "Overview",

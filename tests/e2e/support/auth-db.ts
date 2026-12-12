@@ -10,7 +10,7 @@ import { createSecretBox, parseMasterKeys } from "../../../src/platform/crypto";
  * Database helpers for the auth e2e specs (E2E_AUTH=1): they stand in for the
  * worker and the mailbox by opening the sealed link of a queued email.
  */
-export const PASSWORD = "a long enough e2e password";
+export const PASSWORD = "Long enough e2e password 1";
 
 async function withDb<T>(work: (db: NodePgDatabase) => Promise<T>): Promise<T> {
   const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 2 });

@@ -74,3 +74,17 @@ test("pages carry a nonce CSP", async ({ request }) => {
   const csp = response.headers()["content-security-policy"] ?? "";
   expect(csp).toMatch(/script-src 'self' 'nonce-[A-Za-z0-9+/=]+' 'strict-dynamic'/);
 });
+
+test("the set-password page switches language, keeps the link and drops non-Latin characters", async ({
+  page,
+}) => {
+  await page.goto("/ro/reset-password?token=abcdefghijklmnop1234");
+  await page.getByRole("navigation", { name: "Limba" }).getByRole("button", { name: "Русский" }).click();
+  await expect(page).toHaveURL(/\/ru\/reset-password\?token=abcdefghijklmnop1234$/);
+  const field = page.getByLabel("Новый пароль");
+  await field.pressSequentially("Пароль1Ab");
+  await expect(field).toHaveValue("1Ab");
+  await expect(page.getByText("Разрешены только латинские буквы", { exact: false })).toBeVisible();
+  await field.fill("Abcdefg1");
+  await expect(page.getByRole("listitem").filter({ hasText: "Не меньше 8 символов" })).toHaveClass(/text-success/);
+});
