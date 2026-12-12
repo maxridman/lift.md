@@ -451,3 +451,112 @@ export async function selectElevatorLabels(db: DbExecutor, ids: readonly string[
     .innerJoin(client, eq(client.id, building.clientId))
     .where(inArray(elevator.id, [...ids]));
 }
+
+// ---------- billing inputs ----------
+
+export interface BillableUnitRow {
+  contractId: string;
+  clientId: string;
+  contractNumber: string;
+  validity: string;
+  paymentTermsDays: number;
+  idleFeePolicy: string;
+  idleFeeParams: Record<string, unknown>;
+  unitId: string;
+  elevatorId: string;
+  elevatorCode: string;
+  buildingId: string;
+  buildingType: "residential" | "commercial";
+  address: string;
+  coverage: string;
+  descriptionRo: string;
+  /** The fee version in force on the month's first day, or null when none. */
+  monthlyFeeBani: bigint | null;
+}
+
+/**
+ * Units of non-draft contracts whose validity and coverage overlap
+ * [start, end), with the fee in force on `start` (fees start on a month's
+ * first day). Ordered by contract, then elevator code.
+ */
+export async function selectBillableUnits(
+  db: DbExecutor,
+  start: string,
+  end: string,
+  contractIds?: readonly string[],
+): Promise<BillableUnitRow[]> {
+  if (contractIds !== undefined && contractIds.length === 0) return [];
+  const filter =
+    contractIds === undefined
+      ? sql``
+      : sql`AND c.id IN (${sql.join(
+          contractIds.map((id) => sql`${id}::uuid`),
+          sql`, `,
+        )})`;
+  const month = sql`daterange(${start}::date, ${end}::date, '[)')`;
+  const result = await db.execute<{
+    contract_id: string;
+    client_id: string;
+    number: string;
+    validity: string;
+    payment_terms_days: number;
+    idle_fee_policy: string;
+    idle_fee_params: Record<string, unknown>;
+    unit_id: string;
+    elevator_id: string;
+    internal_code: string;
+    building_id: string;
+    building_type: "residential" | "commercial";
+    address: string;
+    coverage: string;
+    line_description_ro: string;
+    monthly_fee_bani: string | null;
+  }>(sql`
+    SELECT c.id AS contract_id, c.client_id, c.number, c.validity::text AS validity,
+           c.payment_terms_days, c.idle_fee_policy::text AS idle_fee_policy, c.idle_fee_params,
+           u.id AS unit_id, u.elevator_id, e.internal_code, b.id AS building_id,
+           b.type::text AS building_type, concat_ws(', ', b.address_line, b.locality) AS address,
+           u.coverage::text AS coverage, u.line_description_ro,
+           (SELECT f.monthly_fee_bani::text FROM register.fee_version f
+             WHERE f.contract_unit_id = u.id AND f.effective @> ${start}::date) AS monthly_fee_bani
+      FROM register.contract c
+      JOIN register.contract_unit u ON u.contract_id = c.id
+      JOIN register.elevator e ON e.id = u.elevator_id
+      JOIN register.building b ON b.id = e.building_id
+     WHERE c.status <> 'draft' AND u.cancelled_at IS NULL
+       AND c.validity && ${month} AND u.coverage && ${month}
+       ${filter}
+     ORDER BY c.id, e.internal_code, lower(u.coverage), u.id`);
+  return result.rows.map((r) => ({
+    contractId: r.contract_id,
+    clientId: r.client_id,
+    contractNumber: r.number,
+    validity: r.validity,
+    paymentTermsDays: Number(r.payment_terms_days),
+    idleFeePolicy: r.idle_fee_policy,
+    idleFeeParams: r.idle_fee_params,
+    unitId: r.unit_id,
+    elevatorId: r.elevator_id,
+    elevatorCode: r.internal_code,
+    buildingId: r.building_id,
+    buildingType: r.building_type,
+    address: r.address,
+    coverage: r.coverage,
+    descriptionRo: r.line_description_ro,
+    monthlyFeeBani: r.monthly_fee_bani === null ? null : BigInt(r.monthly_fee_bani),
+  }));
+}
+
+/** Active elevators with no non-cancelled unit of a non-draft contract in [start, end). */
+export async function selectUncoveredElevators(db: DbExecutor, start: string, end: string) {
+  const result = await db.execute<{ id: string; internal_code: string }>(sql`
+    SELECT e.id, e.internal_code FROM register.elevator e
+     WHERE e.status = 'active' AND e.archived_at IS NULL
+       AND NOT EXISTS (
+         SELECT 1 FROM register.contract_unit u JOIN register.contract c ON c.id = u.contract_id
+          WHERE u.elevator_id = e.id AND u.cancelled_at IS NULL AND c.status <> 'draft'
+            AND u.coverage && daterange(${start}::date, ${end}::date, '[)')
+            AND c.validity && daterange(${start}::date, ${end}::date, '[)'))
+     ORDER BY e.internal_code LIMIT 500`);
+  return result.rows.map((r) => ({ id: r.id, code: r.internal_code }));
+}

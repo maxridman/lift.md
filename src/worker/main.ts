@@ -16,6 +16,7 @@ import { createJobs } from "@/platform/jobs";
 import { createLogger } from "@/platform/logger";
 import { relayOutbox } from "@/platform/outbox";
 
+import { generatePeriodHandler, refreshInputsHandler } from "./handlers/billing";
 import { verifyUploadHandler } from "./handlers/documents";
 import { deliverHandler } from "./handlers/notifications";
 import { commitImportHandler, validateImportHandler } from "./handlers/register-import";
@@ -62,6 +63,17 @@ async function main(): Promise<void> {
   await boss.work("documents.upload.verify", async ([job]) => {
     if (!job) return;
     log.info({ jobId: job.id, outcome: await verify(job) }, "upload verified");
+  });
+
+  const generate = generatePeriodHandler(db);
+  await boss.work("billing.period.generate", async ([job]) => {
+    if (!job) return;
+    log.info({ jobId: job.id, outcome: await generate(job) }, "billing month generated");
+  });
+  const refresh = refreshInputsHandler(db);
+  await boss.work("billing.inputs.refresh", async ([job]) => {
+    if (!job) return;
+    log.info({ jobId: job.id, outcome: await refresh(job) }, "billing inputs refreshed");
   });
 
   let stopping = false;

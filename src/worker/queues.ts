@@ -41,4 +41,20 @@ export const QUEUES: readonly QueueSpec[] = [
     expireInSeconds: 600,
     deadLetter: DEAD_LETTER,
   },
+  {
+    // One transaction per month; 214 contracts take well under a minute.
+    name: "billing.period.generate",
+    retryLimit: 2,
+    retryDelay: 30,
+    expireInSeconds: 600,
+    deadLetter: DEAD_LETTER,
+  },
+  {
+    name: "billing.inputs.refresh",
+    retryLimit: 5,
+    retryDelay: 10,
+    retryBackoff: true,
+    expireInSeconds: 300,
+    deadLetter: DEAD_LETTER,
+  },
 ];

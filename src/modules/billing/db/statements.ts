@@ -1,0 +1,252 @@
+import { and, eq, inArray, sql } from "drizzle-orm";
+
+import type { DbExecutor, Tx } from "@/platform/db/transaction";
+
+import { PERIOD_LOCK_SQL } from "./billing";
+import { billingPeriod, statement, statementLine, statementVersion } from "./schema";
+
+/**
+ * Data access for statements and their versions (docs/DATABASE.md section
+ * 5). Triggers in 0023 keep non-draft versions and their lines immutable;
+ * services authorize first and hold the period lock while generating.
+ */
+
+/** Takes the billing-period key exclusively (generation, close, reopen). */
+export async function lockPeriodsExclusive(tx: Tx): Promise<void> {
+  const { rows } = await tx.execute<{ iso: string }>(
+    sql`SELECT pg_advisory_xact_lock(${PERIOD_LOCK_SQL}), current_setting('transaction_isolation') AS iso`,
+  );
+  if (rows[0]?.iso !== "read committed") {
+    throw new Error(`the period lock needs READ COMMITTED, not ${rows[0]?.iso}`);
+  }
+}
+
+export async function selectPeriodStatus(
+  db: DbExecutor,
+  month: string,
+): Promise<"open" | "review" | "closed" | undefined> {
+  const [row] = await db
+    .select({ status: billingPeriod.status })
+    .from(billingPeriod)
+    .where(eq(billingPeriod.month, month));
+  return row?.status as "open" | "review" | "closed" | undefined;
+}
+
+/** Opens the month if new and moves it to review; never touches a closed month. */
+export async function markPeriodGenerated(db: DbExecutor, month: string, at: Date): Promise<void> {
+  await db
+    .insert(billingPeriod)
+    .values({ month, status: "review", generatedAt: at })
+    .onConflictDoUpdate({
+      target: billingPeriod.month,
+      set: { status: "review", generatedAt: at },
+      setWhere: sql`${billingPeriod.status} <> 'closed'`,
+    });
+}
+
+export interface MonthStatementRow {
+  id: string;
+  contractId: string;
+  needsRegeneration: boolean;
+  inputsStale: boolean;
+  maxVersionNo: number;
+  draft: { id: string; inputsHash: string } | null;
+  live: { id: string; inputsHash: string } | null;
+}
+
+const inList = (ids: readonly string[]) =>
+  sql.join(
+    ids.map((id) => sql`${id}::uuid`),
+    sql`, `,
+  );
+
+/** The month's statements with their draft and live versions, locked for update. */
+export async function selectMonthStatements(
+  tx: Tx,
+  month: string,
+  contractIds?: readonly string[],
+): Promise<MonthStatementRow[]> {
+  if (contractIds !== undefined && contractIds.length === 0) return [];
+  const filter =
+    contractIds === undefined ? sql`` : sql`AND s.contract_id IN (${inList(contractIds)})`;
+  const { rows } = await tx.execute<{
+    id: string;
+    contract_id: string;
+    needs_regeneration: boolean;
+    inputs_stale: boolean;
+    max_version_no: number | null;
+    draft_id: string | null;
+    draft_hash: string | null;
+    live_id: string | null;
+    live_hash: string | null;
+  }>(sql`
+    SELECT s.id, s.contract_id, s.needs_regeneration, s.inputs_stale,
+           (SELECT max(v.version_no) FROM billing.statement_version v WHERE v.statement_id = s.id) AS max_version_no,
+           d.id AS draft_id, d.inputs_hash AS draft_hash, l.id AS live_id, l.inputs_hash AS live_hash
+      FROM billing.statement s
+      LEFT JOIN billing.statement_version d ON d.statement_id = s.id AND d.status = 'draft'
+      LEFT JOIN billing.statement_version l ON l.statement_id = s.id
+            AND l.status IN ('approved','uploaded','exported','signed','delivered')
+     WHERE s.period_month = ${month}::date ${filter}
+     ORDER BY s.contract_id
+       FOR NO KEY UPDATE OF s`);
+  return rows.map((r) => ({
+    id: r.id,
+    contractId: r.contract_id,
+    needsRegeneration: r.needs_regeneration,
+    inputsStale: r.inputs_stale,
+    maxVersionNo: Number(r.max_version_no ?? 0),
+    draft: r.draft_id && r.draft_hash ? { id: r.draft_id, inputsHash: r.draft_hash } : null,
+    live: r.live_id && r.live_hash ? { id: r.live_id, inputsHash: r.live_hash } : null,
+  }));
+}
+
+export async function insertStatements(
+  db: DbExecutor,
+  rows: (typeof statement.$inferInsert)[],
+): Promise<void> {
+  if (rows.length > 0) await db.insert(statement).values(rows);
+}
+
+export async function insertVersions(
+  db: DbExecutor,
+  rows: (typeof statementVersion.$inferInsert)[],
+): Promise<void> {
+  if (rows.length > 0) await db.insert(statementVersion).values(rows);
+}
+
+export async function insertLines(
+  db: DbExecutor,
+  rows: (typeof statementLine.$inferInsert)[],
+): Promise<void> {
+  // Postgres takes at most 65535 parameters per statement: about 20 a row.
+  for (let i = 0; i < rows.length; i += 1000) {
+    await db.insert(statementLine).values(rows.slice(i, i + 1000));
+  }
+}
+
+export async function deleteDraftLines(db: DbExecutor, versionIds: readonly string[]) {
+  if (versionIds.length === 0) return;
+  await db.delete(statementLine).where(inArray(statementLine.statementVersionId, versionIds));
+}
+
+export async function updateDraftVersion(
+  db: DbExecutor,
+  id: string,
+  set: Pick<
+    typeof statementVersion.$inferInsert,
+    | "netBani"
+    | "vatBani"
+    | "totalBani"
+    | "inputsHash"
+    | "engineVersion"
+    | "warnings"
+    | "snapshot"
+    | "updatedAt"
+    | "updatedBy"
+  >,
+): Promise<void> {
+  await db
+    .update(statementVersion)
+    .set(set)
+    .where(and(eq(statementVersion.id, id), eq(statementVersion.status, "draft")));
+}
+
+export async function cancelDraftVersions(
+  db: DbExecutor,
+  ids: readonly string[],
+  at: Date,
+  by: string,
+): Promise<void> {
+  if (ids.length === 0) return;
+  await db
+    .update(statementVersion)
+    .set({ status: "cancelled", updatedAt: at, updatedBy: by })
+    .where(and(inArray(statementVersion.id, ids), eq(statementVersion.status, "draft")));
+}
+
+/** Sets the regeneration flags: bookkeeping, not a change of the statement (no updated_*). */
+export async function setStatementFlags(
+  db: DbExecutor,
+  ids: readonly string[],
+  flags: { needsRegeneration?: boolean; inputsStale?: boolean },
+): Promise<void> {
+  if (ids.length === 0) return;
+  await db.update(statement).set(flags).where(inArray(statement.id, ids));
+}
+
+export type AffectedKey =
+  | { contractId: string; fromMonth: string }
+  | { elevatorId: string; fromMonth: string }
+  | { buildingId: string; fromMonth: string };
+
+/**
+ * Statements of open months from `fromMonth` on that may depend on a changed
+ * input: by contract, or by an elevator or building on their draft or live
+ * version's lines. Returns (month as YYYY-MM, contract) pairs.
+ */
+export async function selectAffectedStatements(
+  db: DbExecutor,
+  key: AffectedKey,
+): Promise<{ month: string; contractId: string }[]> {
+  const onLines = (column: ReturnType<typeof sql>) => sql`EXISTS (
+      SELECT 1 FROM billing.statement_line li
+        JOIN billing.statement_version v ON v.id = li.statement_version_id
+       WHERE v.statement_id = s.id AND v.status NOT IN ('superseded','cancelled') AND ${column})`;
+  const match =
+    "elevatorId" in key
+      ? onLines(sql`li.elevator_id = ${key.elevatorId}::uuid`)
+      : "buildingId" in key
+        ? onLines(sql`li.building_id = ${key.buildingId}::uuid`)
+        : sql`s.contract_id = ${key.contractId}::uuid`;
+  const { rows } = await db.execute<{ month: string; contract_id: string }>(sql`
+    SELECT to_char(s.period_month, 'YYYY-MM') AS month, s.contract_id
+      FROM billing.statement s JOIN billing.billing_period p ON p.month = s.period_month
+     WHERE p.status <> 'closed'
+       AND s.period_month >= date_trunc('month', ${key.fromMonth}::date)::date
+       AND ${match}
+     ORDER BY 1, 2`);
+  return rows.map((r) => ({ month: r.month, contractId: r.contract_id }));
+}
+
+/** Counts for the month checklist (docs/ARCHITECTURE.md section 5.6). */
+export async function countMonthStatements(db: DbExecutor, month: string) {
+  const { rows } = await db.execute<{
+    statements: number;
+    drafts: number;
+    live: number;
+    needs_regeneration: number;
+    inputs_stale: number;
+    no_vat_rule: number;
+    zero_fee: number;
+    total_bani: string;
+  }>(sql`
+    SELECT count(DISTINCT s.id)::int AS statements,
+           count(*) FILTER (WHERE v.status = 'draft')::int AS drafts,
+           count(*) FILTER (WHERE v.status IN ('approved','uploaded','exported','signed','delivered'))::int AS live,
+           count(DISTINCT s.id) FILTER (WHERE s.needs_regeneration)::int AS needs_regeneration,
+           count(DISTINCT s.id) FILTER (WHERE s.inputs_stale)::int AS inputs_stale,
+           count(*) FILTER (WHERE v.status = 'draft' AND v.warnings @> '[{"code":"NO_VAT_RULE"}]')::int AS no_vat_rule,
+           count(*) FILTER (WHERE v.status = 'draft' AND v.warnings @> '[{"code":"ZERO_FEE"}]')::int AS zero_fee,
+           coalesce(sum(v.total_bani) FILTER (WHERE v.status = 'draft'), 0)::text AS total_bani
+      FROM billing.statement s
+      LEFT JOIN billing.statement_version v ON v.statement_id = s.id
+            AND v.status NOT IN ('superseded','cancelled')
+     WHERE s.period_month = ${month}::date`);
+  const r = rows[0]!;
+  return {
+    statements: Number(r.statements),
+    drafts: Number(r.drafts),
+    live: Number(r.live),
+    needsRegeneration: Number(r.needs_regeneration),
+    inputsStale: Number(r.inputs_stale),
+    noVatRule: Number(r.no_vat_rule),
+    zeroFee: Number(r.zero_fee),
+    draftTotalBani: BigInt(r.total_bani),
+  };
+}
+
+export async function selectPeriod(db: DbExecutor, month: string) {
+  const [row] = await db.select().from(billingPeriod).where(eq(billingPeriod.month, month));
+  return row;
+}

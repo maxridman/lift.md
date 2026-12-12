@@ -42,6 +42,12 @@ export {
   listElevators,
   listElevatorsSchema,
 } from "./service/queries";
+export {
+  type BillableContract,
+  type BillableUnit,
+  getBillableUnits,
+  listUncoveredElevators,
+} from "./service/billing";
 export * from "./schemas";
 export type { PeriodLock } from "./ports";
 export type { Deps as RegisterDeps } from "./service/common";
