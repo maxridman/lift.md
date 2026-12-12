@@ -161,3 +161,113 @@ export async function selectCategory(db: DbExecutor, id: string) {
 export async function insertRule(tx: Tx, row: typeof expenseRule.$inferInsert) {
   await tx.insert(expenseRule).values(row);
 }
+
+export const TRANSACTION_TABS = ["review", "unmatched", "matched", "debits"] as const;
+export type TransactionTab = (typeof TRANSACTION_TABS)[number];
+
+export interface TransactionListRow {
+  id: string;
+  bookingDate: string;
+  direction: string;
+  amountBani: bigint;
+  counterpartyName: string | null;
+  counterpartyIban: string | null;
+  purpose: string | null;
+  status: string;
+  accountLabel: string | null;
+  /** The best open suggestion, or the active decision. */
+  rule: string | null;
+  clientId: string | null;
+  categoryId: string | null;
+}
+
+const TAB_FILTER: Record<TransactionTab, ReturnType<typeof sql>> = {
+  review: sql`t.status = 'suggested'`,
+  unmatched: sql`t.status = 'unmatched' AND t.direction = 'credit'`,
+  matched: sql`t.status IN ('matched','categorized')`,
+  debits: sql`t.direction = 'debit' AND t.status IN ('unmatched','suggested')`,
+};
+
+/** A queue tab, newest booking first (at most `limit` lines). */
+export async function selectTransactionList(
+  db: DbExecutor,
+  tab: TransactionTab,
+  limit: number,
+): Promise<TransactionListRow[]> {
+  const res = await db.execute<{
+    id: string;
+    booking_date: string;
+    direction: string;
+    amount_bani: string;
+    counterparty_name: string | null;
+    counterparty_iban: string | null;
+    purpose: string | null;
+    status: string;
+    account_label: string | null;
+    rule: string | null;
+    client_id: string | null;
+    category_id: string | null;
+  }>(sql`
+    SELECT t.id, t.booking_date::text AS booking_date, t.direction, t.amount_bani::text AS amount_bani,
+           t.counterparty_name, t.counterparty_iban, t.purpose, t.status, a.label AS account_label,
+           coalesce(m.rule, s.rule) AS rule,
+           coalesce(m.client_id, s.client_id) AS client_id,
+           coalesce(m.expense_category_id, s.expense_category_id) AS category_id
+      FROM bank.bank_transaction t
+      LEFT JOIN bank.bank_account a ON a.id = t.bank_account_id
+      LEFT JOIN bank.transaction_match m ON m.bank_transaction_id = t.id AND m.reversed_at IS NULL
+      LEFT JOIN LATERAL (
+        SELECT x.rule, x.client_id, x.expense_category_id FROM bank.match_suggestion x
+         WHERE x.bank_transaction_id = t.id AND x.status = 'open'
+         ORDER BY x.rank LIMIT 1) s ON true
+     WHERE ${TAB_FILTER[tab]}
+     ORDER BY t.booking_date DESC, t.id DESC
+     LIMIT ${limit}`);
+  return res.rows.map((r) => ({
+    id: r.id,
+    bookingDate: r.booking_date,
+    direction: r.direction,
+    amountBani: BigInt(r.amount_bani),
+    counterpartyName: r.counterparty_name,
+    counterpartyIban: r.counterparty_iban,
+    purpose: r.purpose,
+    status: r.status,
+    accountLabel: r.account_label,
+    rule: r.rule,
+    clientId: r.client_id,
+    categoryId: r.category_id,
+  }));
+}
+
+/** Lines per tab (the tab labels show them). */
+export async function selectTabCounts(db: DbExecutor): Promise<Record<TransactionTab, number>> {
+  const res = await db.execute<Record<TransactionTab, string>>(sql`
+    SELECT count(*) FILTER (WHERE ${TAB_FILTER.review}) AS review,
+           count(*) FILTER (WHERE ${TAB_FILTER.unmatched}) AS unmatched,
+           count(*) FILTER (WHERE ${TAB_FILTER.matched}) AS matched,
+           count(*) FILTER (WHERE ${TAB_FILTER.debits}) AS debits
+      FROM bank.bank_transaction t`);
+  const r = res.rows[0]!;
+  return {
+    review: Number(r.review),
+    unmatched: Number(r.unmatched),
+    matched: Number(r.matched),
+    debits: Number(r.debits),
+  };
+}
+
+/** Every decision a line has had, newest first. */
+export async function selectMatches(db: DbExecutor, transactionId: string) {
+  return db
+    .select()
+    .from(transactionMatch)
+    .where(eq(transactionMatch.bankTransactionId, transactionId))
+    .orderBy(sql`${transactionMatch.decidedAt} DESC`);
+}
+
+export async function selectAccountLabel(db: DbExecutor, accountId: string) {
+  const res = await db.execute<{ label: string; iban: string }>(
+    sql`SELECT label, iban FROM bank.bank_account WHERE id = ${accountId}`,
+  );
+  return res.rows[0];
+}

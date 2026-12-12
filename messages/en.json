@@ -209,6 +209,12 @@
       "committing": "Importing",
       "committed": "Imported",
       "failed": "Failed"
+    },
+    "bankLine": {
+      "unmatched": "Unmatched",
+      "suggested": "To Review",
+      "matched": "Matched",
+      "categorized": "Categorized"
     }
   },
   "errors": {
@@ -324,7 +330,8 @@
     "receivables": "Receivables",
     "groupBank": "Bank",
     "bankAccounts": "Bank Accounts",
-    "bankImports": "Statements"
+    "bankImports": "Statements",
+    "bankQueue": "Review Queue"
   },
   "problems": {
     "forbidden": "You don't have permission for this.",
@@ -1010,7 +1017,14 @@
       "servicing_log_add": "Service log entry added",
       "documents_file_upload": "File upload started",
       "documents_file_verify": "File checked",
-      "documents_file_reject": "File rejected"
+      "documents_file_reject": "File rejected",
+      "bank_match_suggest": "Suggestions updated",
+      "bank_match_auto": "Matched automatically",
+      "bank_match_confirm": "Matched",
+      "bank_match_reject": "Suggestion rejected",
+      "bank_match_categorize": "Category given",
+      "bank_match_reverse": "Match reversed",
+      "bank_rule_create": "Category rule added"
     }
   },
   "servicing": {
@@ -1609,6 +1623,76 @@
         "other": "The import failed ({code})."
       },
       "status": "Status"
+    },
+    "queue": {
+      "title": "Review Queue",
+      "intro": "Incoming and outgoing money from imported statements, waiting for a decision.",
+      "tabs": {
+        "review": "To Review",
+        "unmatched": "Unmatched",
+        "matched": "Decided",
+        "debits": "Debits"
+      },
+      "empty": {
+        "review": "Nothing to review.",
+        "unmatched": "No unmatched incoming money.",
+        "matched": "No decided lines yet.",
+        "debits": "No debits waiting for a category."
+      },
+      "limited": "Only the newest 200 lines are shown.",
+      "date": "Date",
+      "counterparty": "Counterparty",
+      "purpose": "Purpose",
+      "amount": "Amount",
+      "target": "Client or Category",
+      "status": "Status",
+      "credit": "Incoming",
+      "debit": "Outgoing",
+      "unknownPayer": "Unknown Counterparty",
+      "rules": {
+        "R1": "Exact Invoice Number and Amount",
+        "R2": "Invoice Quoted, Other Amount",
+        "R3": "Known Payer",
+        "E1": "Category Rule",
+        "manual": "By Hand"
+      },
+      "facts": "Bank Line",
+      "iban": "IBAN",
+      "idno": "IDNO",
+      "document": "Document no.",
+      "account": "Our Account",
+      "suggestions": "Suggestions",
+      "suggestionsHint": "Confirm the right one, or match by hand.",
+      "noSuggestions": "No suggestion. Match it by hand or give it a category.",
+      "planCategory": "Category",
+      "planCredit": "As the client's credit",
+      "planStatements": "{count, plural, one {Pays # statement} other {Pays # statements}}",
+      "confirm": "Confirm",
+      "reject": "Reject",
+      "confirmed": "Matched.",
+      "rejected": "Suggestion rejected.",
+      "decisions": "Decisions",
+      "noDecisions": "No decision yet.",
+      "auto": "Automatic",
+      "reversedOn": "Reversed {date}: {reason}",
+      "reversedBadge": "Reversed",
+      "activeBadge": "Active",
+      "readOnly": "You can see this line but not decide on it.",
+      "matchByHand": "Match to a Client",
+      "matchByHandIntro": "The money is recorded as the client's payment.",
+      "client": "Client",
+      "allocate": "Apply to",
+      "allocateOldest": "Oldest open statements first",
+      "allocateNone": "Keep as credit",
+      "categorize": "Give a Category",
+      "category": "Category",
+      "remember": "Suggest this category for this counterparty next time",
+      "categorized": "Category given.",
+      "reverse": "Reverse",
+      "reverseTitle": "Reverse this decision?",
+      "reversePayment": "The client's payment is voided and its statements are open again. The line can be matched again.",
+      "reverseCategory": "The category is removed. The line can be decided again.",
+      "reversed": "Decision reversed."
     }
   }
 }

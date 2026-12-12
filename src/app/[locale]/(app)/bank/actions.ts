@@ -6,7 +6,16 @@ import { appStorage } from "@/composition";
 import {
   archiveBankAccount,
   archiveBankAccountSchema,
+  assignCategory,
+  assignCategorySchema,
   BANK_IMPORT_MAX_BYTES,
+  confirmSuggestion,
+  matchManually,
+  matchManuallySchema,
+  rejectSuggestion,
+  reverseMatch,
+  reverseMatchSchema,
+  suggestionDecisionSchema,
   createBankAccount,
   createBankAccountSchema,
   requestBankImportCommit,
@@ -67,5 +76,43 @@ export async function commitBankImportAction(raw: unknown) {
   return runAction(raw, commitSchema, (ctx, i) => requestBankImportCommit(getDb(), ctx, i), {
     ...BANK,
     name: "bank.commitImport",
+  });
+}
+
+// Matching decisions (M3 phase 7). The services authorize (bank.match,
+// billing.payment.write, bank.expense.assign) and audit; they run their own
+// transaction because the bank line is locked first.
+export async function confirmSuggestionAction(raw: unknown) {
+  return runAction(raw, suggestionDecisionSchema, (ctx, i) => confirmSuggestion(getDb(), ctx, i), {
+    ...BANK,
+    name: "bank.confirmSuggestion",
+  });
+}
+
+export async function rejectSuggestionAction(raw: unknown) {
+  return runAction(raw, suggestionDecisionSchema, (ctx, i) => rejectSuggestion(getDb(), ctx, i), {
+    ...BANK,
+    name: "bank.rejectSuggestion",
+  });
+}
+
+export async function matchManuallyAction(raw: unknown) {
+  return runAction(raw, matchManuallySchema, (ctx, i) => matchManually(getDb(), ctx, i), {
+    ...BANK,
+    name: "bank.matchManually",
+  });
+}
+
+export async function assignCategoryAction(raw: unknown) {
+  return runAction(raw, assignCategorySchema, (ctx, i) => assignCategory(getDb(), ctx, i), {
+    ...BANK,
+    name: "bank.assignCategory",
+  });
+}
+
+export async function reverseMatchAction(raw: unknown) {
+  return runAction(raw, reverseMatchSchema, (ctx, i) => reverseMatch(getDb(), ctx, i), {
+    ...BANK,
+    name: "bank.reverseMatch",
   });
 }

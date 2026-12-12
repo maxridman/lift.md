@@ -35,6 +35,7 @@ export {
   archiveBankAccountSchema,
   assignCategorySchema,
   createBankAccountSchema,
+  listTransactionsSchema,
   matchManuallySchema,
   reverseMatchSchema,
   runMatchingSchema,
@@ -44,7 +45,10 @@ export {
   assignCategory,
   BANK_TRANSACTION_MATCHED,
   confirmSuggestion,
+  getBankTransaction,
+  listBankTransactions,
   matchManually,
+  type SuggestionView,
   MATCH_SUBSCRIBER,
   type MatchOutcome,
   rejectSuggestion,
@@ -72,3 +76,4 @@ export type {
   StatementFormat,
   StatementParseResult,
 } from "./ports";
+export { TRANSACTION_TABS, type TransactionListRow, type TransactionTab } from "./db/matching";

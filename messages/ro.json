@@ -209,6 +209,12 @@
       "committing": "Se Importă",
       "committed": "Importat",
       "failed": "Eșuat"
+    },
+    "bankLine": {
+      "unmatched": "Nepotrivit",
+      "suggested": "De Verificat",
+      "matched": "Potrivit",
+      "categorized": "Categorizat"
     }
   },
   "errors": {
@@ -324,7 +330,8 @@
     "receivables": "Creanțe",
     "groupBank": "Bancă",
     "bankAccounts": "Conturi Bancare",
-    "bankImports": "Extrase"
+    "bankImports": "Extrase",
+    "bankQueue": "De Verificat"
   },
   "problems": {
     "forbidden": "Nu aveți drept pentru această acțiune.",
@@ -1010,7 +1017,14 @@
       "servicing_log_add": "Înregistrare în jurnalul de service adăugată",
       "documents_file_upload": "Încărcare de fișier începută",
       "documents_file_verify": "Fișier verificat",
-      "documents_file_reject": "Fișier respins"
+      "documents_file_reject": "Fișier respins",
+      "bank_match_suggest": "Sugestii actualizate",
+      "bank_match_auto": "Potrivit automat",
+      "bank_match_confirm": "Potrivit",
+      "bank_match_reject": "Sugestie respinsă",
+      "bank_match_categorize": "Categorie atribuită",
+      "bank_match_reverse": "Potrivire anulată",
+      "bank_rule_create": "Regulă de categorie adăugată"
     }
   },
   "servicing": {
@@ -1609,6 +1623,76 @@
         "other": "Importul a eșuat ({code})."
       },
       "status": "Stare"
+    },
+    "queue": {
+      "title": "De Verificat",
+      "intro": "Încasări și plăți din extrasele importate care așteaptă o decizie.",
+      "tabs": {
+        "review": "De Verificat",
+        "unmatched": "Nepotrivite",
+        "matched": "Decise",
+        "debits": "Plăți"
+      },
+      "empty": {
+        "review": "Nimic de verificat.",
+        "unmatched": "Nu sunt încasări nepotrivite.",
+        "matched": "Încă nu sunt linii decise.",
+        "debits": "Nu sunt plăți fără categorie."
+      },
+      "limited": "Sunt afișate doar cele mai noi 200 de linii.",
+      "date": "Data",
+      "counterparty": "Contrapartidă",
+      "purpose": "Destinația",
+      "amount": "Suma",
+      "target": "Client sau Categorie",
+      "status": "Stare",
+      "credit": "Încasare",
+      "debit": "Plată",
+      "unknownPayer": "Contrapartidă Necunoscută",
+      "rules": {
+        "R1": "Număr de Factură și Sumă Exacte",
+        "R2": "Factură Indicată, Altă Sumă",
+        "R3": "Plătitor Cunoscut",
+        "E1": "Regulă de Categorie",
+        "manual": "Manual"
+      },
+      "facts": "Linie Bancară",
+      "iban": "IBAN",
+      "idno": "IDNO",
+      "document": "Nr. Document",
+      "account": "Contul Nostru",
+      "suggestions": "Sugestii",
+      "suggestionsHint": "Confirmați sugestia corectă sau potriviți manual.",
+      "noSuggestions": "Nicio sugestie. Potriviți manual sau atribuiți o categorie.",
+      "planCategory": "Categorie",
+      "planCredit": "Ca avans al clientului",
+      "planStatements": "{count, plural, one {Achită # act} few {Achită # acte} other {Achită # de acte}}",
+      "confirm": "Confirmă",
+      "reject": "Respinge",
+      "confirmed": "Potrivit.",
+      "rejected": "Sugestie respinsă.",
+      "decisions": "Decizii",
+      "noDecisions": "Încă nicio decizie.",
+      "auto": "Automat",
+      "reversedOn": "Anulat {date}: {reason}",
+      "reversedBadge": "Anulat",
+      "activeBadge": "Activ",
+      "readOnly": "Puteți vedea această linie, dar nu puteți decide.",
+      "matchByHand": "Potrivește cu un Client",
+      "matchByHandIntro": "Suma se înregistrează ca plată a clientului.",
+      "client": "Client",
+      "allocate": "Aplică la",
+      "allocateOldest": "Cele mai vechi acte deschise întâi",
+      "allocateNone": "Păstrează ca avans",
+      "categorize": "Atribuie o Categorie",
+      "category": "Categorie",
+      "remember": "Sugerează această categorie pentru această contrapartidă data viitoare",
+      "categorized": "Categorie atribuită.",
+      "reverse": "Anulează",
+      "reverseTitle": "Anulați această decizie?",
+      "reversePayment": "Plata clientului se anulează și actele sale redevin deschise. Linia poate fi potrivită din nou.",
+      "reverseCategory": "Categoria se elimină. Linia poate fi decisă din nou.",
+      "reversed": "Decizie anulată."
     }
   }
 }
