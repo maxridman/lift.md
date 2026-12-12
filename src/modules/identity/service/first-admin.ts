@@ -12,7 +12,7 @@ import { issueSetPasswordLink } from "../auth/set-password";
 import { countActiveAdmins, findAdminWithoutPassword, insertUser } from "../db/users";
 
 /**
- * The first administrator, from the command line only (`pnpm admin:create`,
+ * The first administrator, a global admin (ADR-043), from the command line only (`pnpm admin:create`,
  * docs/SECURITY.md section 1), never through the web. Refused once an active
  * admin exists; later users are created by admins in the app (phase 6).
  * The new admin gets a set-password email through the worker. Run again with
@@ -47,12 +47,12 @@ export async function createFirstAdmin(
       return { userId: pending.id, email, locale: pending.locale as typeof locale };
     }
     const id = newId();
-    await insertUser(tx, { id, name, email, roleCode: "admin", locale });
+    await insertUser(tx, { id, name, email, roleCode: "global_admin", locale });
     await recordAudit(tx, actor, {
       action: "identity.user.create",
       entityType: "user",
       entityId: id,
-      after: { role: "admin", locale },
+      after: { role: "global_admin", locale },
     });
     return { userId: id, email, locale };
   });

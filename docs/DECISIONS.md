@@ -287,6 +287,13 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - Changes ADR-036's "reason + audit only" for sensitive grants to "audit only" until 2FA returns.
 - **Alternatives considered:** keep a reason required for sensitive permissions only.
 
+### ADR-043
+**A `global_admin` role with every right of every role. Decided by Max 2026-12-12.**
+- Its defaults are the union of all other roles' defaults, computed in `identity/catalog.ts` (`roleDefaults`), so a permission added to any role reaches it without a separate list. It has the 12-hour idle limit of the office roles and, once 2FA returns, needs 2FA.
+- `pnpm admin:create` now creates the first admin as `global_admin`; `admin` and `global_admin` both count as an existing administrator for that command.
+- This role deliberately has no separation of duties (it can manage users and approve money documents). `admin` keeps its narrow defaults; the audit log records every action either way.
+- **Alternatives considered:** grant every permission to an `admin` user one by one (long, and misses permissions added later); give the role all permission codes rather than the union (would include codes no role uses yet).
+
 ## Open decisions
 
 OQ-01 to OQ-18 keep the numbers of the architecture's original open-question list; OQ-19 onward are new; answered questions move into their ADR (OQ-19 is now ADR-019, OQ-09 is ADR-026, OQ-27 is ADR-028, OQ-02 is ADR-006, OQ-18 is ADR-018; OQ-01, 05, 06, 07, 10, 11, 12, 14, 17, 20, 21, 24, 25 and 26 are ADR-037). **Blocks** says which milestone can't finish without an answer. Each default lets work start; changing it later changes data, not structure.

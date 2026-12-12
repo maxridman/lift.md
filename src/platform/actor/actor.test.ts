@@ -62,9 +62,10 @@ describe("can (M0 stub with the M1 signature)", () => {
 });
 
 describe("catalog", () => {
-  it("lists the ten department roles from SECURITY.md", () => {
-    expect(ROLE_CODES).toHaveLength(10);
+  it("lists the ten department roles and the global admin from SECURITY.md", () => {
+    expect(ROLE_CODES).toHaveLength(11);
     expect(ROLE_CODES).toContain("technician");
+    expect(ROLE_CODES).toContain("global_admin");
   });
 
   it("uses dotted lowercase codes only", () => {

@@ -1,4 +1,4 @@
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 
 import type { DbExecutor } from "@/platform/db/transaction";
 
@@ -11,11 +11,14 @@ export async function insertUser(
   await tx.insert(user).values(row);
 }
 
+/** Roles that count as an administrator for the first-admin bootstrap. */
+const ADMIN_ROLES = ["admin", "global_admin"];
+
 export async function countActiveAdmins(tx: DbExecutor): Promise<number> {
   const [row] = await tx
     .select({ n: sql<number>`count(*)::int` })
     .from(user)
-    .where(and(eq(user.roleCode, "admin"), isNull(user.deactivatedAt)));
+    .where(and(inArray(user.roleCode, ADMIN_ROLES), isNull(user.deactivatedAt)));
   return row?.n ?? 0;
 }
 
@@ -29,7 +32,7 @@ export async function findAdminWithoutPassword(
     .from(user)
     .where(
       and(
-        eq(user.roleCode, "admin"),
+        inArray(user.roleCode, ADMIN_ROLES),
         isNull(user.deactivatedAt),
         sql`lower(${user.email}) = lower(${email})`,
         sql`NOT EXISTS (SELECT 1 FROM ${account} WHERE ${account.userId} = ${user.id} AND ${account.providerId} = 'credential')`,

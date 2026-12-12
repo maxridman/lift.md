@@ -360,6 +360,7 @@
     "selfWarning": "Vă schimbați propriul acces la gestionarea utilizatorilor."
   },
   "roles": {
+    "global_admin": "Administrator global",
     "admin": "Administrator",
     "management": "Conducere",
     "accounting": "Contabilitate",

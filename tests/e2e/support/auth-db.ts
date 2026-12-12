@@ -61,7 +61,7 @@ export async function freshFirstAdmin(email: string, name = "E2E Admin"): Promis
   await withDb(async (db) => {
     const env = process.env;
     await db.execute(
-      sql`UPDATE identity."user" SET deactivated_at = now() WHERE role_code = 'admin'`,
+      sql`UPDATE identity."user" SET deactivated_at = now() WHERE role_code IN ('admin', 'global_admin')`,
     );
     await db.execute(sql`DELETE FROM identity.rate_limit`);
     const appUrl = env.APP_URL!;

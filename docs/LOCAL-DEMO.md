@@ -50,6 +50,7 @@ Available since M1 phase 6: sign-in, users and permissions; since phase 9 the re
    ```powershell
    docker compose -f docker/compose.yml --profile demo run --rm demo-tools tsx scripts/admin-create.ts --name "Max" --email max@lift.md
    ```
+   This first user is a **Global administrator** (every right of every role). An administrator created before 2026-12-12 keeps the narrower "Administrator" role: create a second user with the "Administrator global" role from it, since nobody can change their own role.
 
 4. Open the inbox at <http://localhost:8025>, open the email "Contul dvs. lift.md Operations" and click the link. Choose a password of at least 8 characters with a capital letter, a lowercase letter and a digit. The language buttons under the form switch between Romanian, Russian and English.
 5. Sign in at <http://localhost:3000>. Under **Administrare → Utilizatori** you can create users, change roles, grant or revoke single permissions and deactivate users. Each new user's set-password email also appears in the inbox, so you can sign in as them in a private window.

@@ -48,7 +48,7 @@ test("the first admin sets a password and signs in in ro, ru and en", async ({ p
     // The user's saved language is set to the page's language first: sign-in
     // opens the app in the saved language (preferences.spec.ts).
     await signIn(page, email, locale as keyof typeof labels, l);
-    await expect(page.getByTestId("signed-in-role")).toHaveAttribute("data-role", "admin");
+    await expect(page.getByTestId("signed-in-role")).toHaveAttribute("data-role", "global_admin");
     await expect(page.locator("html")).toHaveAttribute("lang", locale);
     await signOut(page, l.menu, l.out);
     await expect(page).toHaveURL(new RegExp(`/${locale}/login`));

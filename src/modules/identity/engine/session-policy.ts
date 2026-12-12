@@ -13,7 +13,12 @@ const DAY = 24 * HOUR;
 export const REFRESH_AFTER_MS = 5 * 60_000;
 
 const FIELD_ROLES: ReadonlySet<RoleCode> = new Set(["technician", "installation"]);
-const IDLE_ROLES: ReadonlySet<RoleCode> = new Set(["admin", "accounting", "management"]);
+const IDLE_ROLES: ReadonlySet<RoleCode> = new Set([
+  "global_admin",
+  "admin",
+  "accounting",
+  "management",
+]);
 
 export interface SessionPolicy {
   lifetimeMs: number;

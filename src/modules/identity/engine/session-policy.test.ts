@@ -11,8 +11,8 @@ describe("sessionPolicy", () => {
     expect(sessionPolicy("installation").lifetimeMs).toBe(30 * 24 * HOUR);
   });
 
-  it("gives admin, accounting and management 7 days with a 12 h idle limit", () => {
-    for (const role of ["admin", "accounting", "management"] as const) {
+  it("gives both admins, accounting and management 7 days with a 12 h idle limit", () => {
+    for (const role of ["global_admin", "admin", "accounting", "management"] as const) {
       expect(sessionPolicy(role)).toEqual({ lifetimeMs: 7 * 24 * HOUR, idleMs: 12 * HOUR });
     }
   });

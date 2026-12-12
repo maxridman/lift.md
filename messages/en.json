@@ -360,6 +360,7 @@
     "selfWarning": "You are changing your own access to user management."
   },
   "roles": {
+    "global_admin": "Global administrator",
     "admin": "Administrator",
     "management": "Management",
     "accounting": "Accounting",

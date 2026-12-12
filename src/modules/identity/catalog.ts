@@ -23,7 +23,8 @@ export const SENSITIVE_PERMISSIONS: readonly PermissionCode[] = [
 /** Every staff role gets these. */
 const EVERYONE: readonly PermissionCode[] = ["identity.self.manage", "register.read"];
 
-const ROLE_SPECIFIC: Record<RoleCode, readonly PermissionCode[]> = {
+/** Every role but the global admin, whose defaults are the union of all of these (ADR-043). */
+const ROLE_SPECIFIC: Record<Exclude<RoleCode, "global_admin">, readonly PermissionCode[]> = {
   admin: [
     "identity.user.manage",
     "audit.read",
@@ -91,6 +92,9 @@ const ROLE_SPECIFIC: Record<RoleCode, readonly PermissionCode[]> = {
 export const REQUIRES_2FA: ReadonlySet<RoleCode> = new Set();
 
 export function roleDefaults(role: RoleCode): readonly PermissionCode[] {
+  if (role === "global_admin") {
+    return [...new Set([...EVERYONE, ...Object.values(ROLE_SPECIFIC).flat()])];
+  }
   return [...EVERYONE, ...ROLE_SPECIFIC[role]];
 }
 

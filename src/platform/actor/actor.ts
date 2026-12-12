@@ -7,6 +7,7 @@ import { Forbidden } from "../problem/problem";
  * calls `authorize` before anything else.
  */
 export const ROLE_CODES = [
+  "global_admin",
   "admin",
   "management",
   "accounting",
