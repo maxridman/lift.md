@@ -1,0 +1,383 @@
+import { and, eq, isNull, sql } from "drizzle-orm";
+
+import type { DbExecutor, Tx } from "@/platform/db/transaction";
+
+import { payment, paymentAllocation } from "./schema";
+
+/**
+ * Data access for payments and allocations (M2 phase 11, ADR-055). Lock
+ * order for every writer: statements (id order), then the payment.
+ */
+
+const idList = (ids: readonly string[]) =>
+  sql.join(
+    ids.map((id) => sql`${id}::uuid`),
+    sql`, `,
+  );
+
+export async function insertPayment(db: DbExecutor, row: typeof payment.$inferInsert) {
+  await db.insert(payment).values(row);
+}
+
+export interface PaymentRow {
+  id: string;
+  clientId: string | null;
+  receivedOn: string;
+  amountBani: bigint;
+  method: string;
+  reference: string | null;
+  voidedAt: Date | null;
+  voidReason: string | null;
+  allocatedBani: bigint;
+  createdAt: Date;
+}
+
+const paymentColumns = sql`p.id, p.client_id, p.received_on::text AS received_on, p.amount_bani::text AS amount_bani,
+  p.method, p.reference, p.voided_at, p.void_reason, p.created_at,
+  (SELECT coalesce(sum(a.amount_bani), 0) FROM billing.payment_allocation a
+    WHERE a.payment_id = p.id AND a.reversed_at IS NULL)::text AS allocated_bani`;
+
+type RawPayment = {
+  id: string;
+  client_id: string | null;
+  received_on: string;
+  amount_bani: string;
+  method: string;
+  reference: string | null;
+  voided_at: Date | string | null;
+  void_reason: string | null;
+  created_at: Date | string;
+  allocated_bani: string;
+};
+
+const toPayment = (r: RawPayment): PaymentRow => ({
+  id: r.id,
+  clientId: r.client_id,
+  receivedOn: r.received_on,
+  amountBani: BigInt(r.amount_bani),
+  method: r.method,
+  reference: r.reference,
+  voidedAt: r.voided_at ? new Date(r.voided_at) : null,
+  voidReason: r.void_reason,
+  allocatedBani: BigInt(r.allocated_bani),
+  createdAt: new Date(r.created_at),
+});
+
+/**
+ * The payment. With `lock` it is first locked in a statement of its own, so
+ * the read that follows sees allocations committed while it waited (ADR-055:
+ * writers lock the payment before its statements).
+ */
+export async function selectPayment(
+  db: DbExecutor,
+  id: string,
+  lock = false,
+): Promise<PaymentRow | undefined> {
+  if (lock) await db.execute(sql`SELECT 1 FROM billing.payment WHERE id = ${id} FOR UPDATE`);
+  const res = await db.execute<RawPayment>(
+    sql`SELECT ${paymentColumns} FROM billing.payment p WHERE p.id = ${id}`,
+  );
+  return res.rows[0] ? toPayment(res.rows[0]) : undefined;
+}
+
+export async function selectPayments(
+  db: DbExecutor,
+  f: { clientId?: string; from?: string; to?: string; limit: number },
+): Promise<PaymentRow[]> {
+  const res = await db.execute<RawPayment>(sql`
+    SELECT ${paymentColumns} FROM billing.payment p
+     WHERE true
+       ${f.clientId ? sql`AND p.client_id = ${f.clientId}` : sql``}
+       ${f.from ? sql`AND p.received_on >= ${f.from}::date` : sql``}
+       ${f.to ? sql`AND p.received_on <= ${f.to}::date` : sql``}
+     ORDER BY p.received_on DESC, p.id DESC
+     LIMIT ${f.limit}`);
+  return res.rows.map(toPayment);
+}
+
+export interface OpenStatement {
+  id: string;
+  number: string | null;
+  periodMonth: string;
+  dueDate: string | null;
+  totalBani: bigint;
+  paidBani: bigint;
+}
+
+/**
+ * A client's approved statements with something left to pay, oldest due
+ * first; `lock` takes them FOR UPDATE in id order, after the payment
+ * (corrections lock one statement at a time and never a payment).
+ */
+export async function selectOpenStatements(
+  tx: DbExecutor,
+  clientId: string,
+  opts: { ids?: readonly string[]; lock?: boolean } = {},
+): Promise<OpenStatement[]> {
+  if (opts.lock) {
+    await tx.execute(sql`
+      SELECT s.id FROM billing.statement s
+       WHERE s.client_id = ${clientId} AND s.live_version_id IS NOT NULL
+         ${opts.ids ? sql`AND s.id IN (${idList(opts.ids)})` : sql`AND s.payment_status <> 'paid'`}
+       ORDER BY s.id FOR UPDATE`);
+  }
+  const res = await tx.execute<{
+    id: string;
+    number: string | null;
+    period_month: string;
+    due_date: string | null;
+    total_bani: string;
+    paid_bani: string;
+  }>(sql`
+    SELECT s.id, s.number, s.period_month::text AS period_month, s.due_date::text AS due_date,
+           s.total_bani::text AS total_bani, s.paid_bani::text AS paid_bani
+      FROM billing.statement s
+     WHERE s.client_id = ${clientId} AND s.live_version_id IS NOT NULL
+       ${opts.ids ? sql`AND s.id IN (${idList(opts.ids)})` : sql`AND s.payment_status <> 'paid'`}
+     ORDER BY s.due_date NULLS LAST, s.period_month, s.number`);
+  return res.rows.map((r) => ({
+    id: r.id,
+    number: r.number,
+    periodMonth: r.period_month,
+    dueDate: r.due_date,
+    totalBani: BigInt(r.total_bani),
+    paidBani: BigInt(r.paid_bani),
+  }));
+}
+
+export async function selectStatementClient(
+  db: DbExecutor,
+  statementIds: readonly string[],
+): Promise<Map<string, string>> {
+  if (statementIds.length === 0) return new Map();
+  const res = await db.execute<{ id: string; client_id: string }>(sql`
+    SELECT id, client_id FROM billing.statement
+     WHERE id IN (${idList(statementIds)})`);
+  return new Map(res.rows.map((r) => [r.id, r.client_id]));
+}
+
+export async function insertAllocations(
+  tx: Tx,
+  rows: (typeof paymentAllocation.$inferInsert)[],
+): Promise<void> {
+  if (rows.length > 0) await tx.insert(paymentAllocation).values(rows);
+}
+
+export interface AllocationRow {
+  id: string;
+  paymentId: string;
+  statementId: string;
+  clientId: string;
+  amountBani: bigint;
+  reversedAt: Date | null;
+  createdAt: Date;
+}
+
+export async function selectAllocation(tx: Tx, id: string): Promise<AllocationRow | undefined> {
+  const [row] = await tx
+    .select({
+      id: paymentAllocation.id,
+      paymentId: paymentAllocation.paymentId,
+      statementId: paymentAllocation.statementId,
+      clientId: paymentAllocation.clientId,
+      amountBani: paymentAllocation.amountBani,
+      reversedAt: paymentAllocation.reversedAt,
+      createdAt: paymentAllocation.createdAt,
+    })
+    .from(paymentAllocation)
+    .where(eq(paymentAllocation.id, id));
+  return row;
+}
+
+/** Active allocations of a payment, or all of them with statement numbers for display. */
+export async function selectPaymentAllocations(db: DbExecutor, paymentId: string) {
+  const res = await db.execute<{
+    id: string;
+    statement_id: string;
+    number: string | null;
+    period_month: string;
+    amount_bani: string;
+    created_at: Date | string;
+    reversed_at: Date | string | null;
+  }>(sql`
+    SELECT a.id, a.statement_id, s.number, s.period_month::text AS period_month,
+           a.amount_bani::text AS amount_bani, a.created_at, a.reversed_at
+      FROM billing.payment_allocation a
+      JOIN billing.statement s ON s.id = a.statement_id
+     WHERE a.payment_id = ${paymentId}
+     ORDER BY a.created_at, a.id`);
+  return res.rows.map((r) => ({
+    id: r.id,
+    statementId: r.statement_id,
+    number: r.number,
+    periodMonth: r.period_month,
+    amountBani: BigInt(r.amount_bani),
+    createdAt: new Date(r.created_at),
+    reversedAt: r.reversed_at ? new Date(r.reversed_at) : null,
+  }));
+}
+
+export async function reverseAllocations(
+  tx: Tx,
+  where: { id?: string; paymentId?: string },
+  by: string,
+  at: Date,
+): Promise<number> {
+  const conds = [isNull(paymentAllocation.reversedAt)];
+  if (where.id) conds.push(eq(paymentAllocation.id, where.id));
+  if (where.paymentId) conds.push(eq(paymentAllocation.paymentId, where.paymentId));
+  const rows = await tx
+    .update(paymentAllocation)
+    .set({ reversedAt: at, reversedBy: by })
+    .where(and(...conds))
+    .returning({ id: paymentAllocation.id });
+  return rows.length;
+}
+
+/** Statements touched by a payment's active allocations, for locking before a void. */
+export async function selectAllocatedStatementIds(tx: Tx, paymentId: string): Promise<string[]> {
+  const res = await tx.execute<{ statement_id: string }>(sql`
+    SELECT DISTINCT statement_id FROM billing.payment_allocation
+     WHERE payment_id = ${paymentId} AND reversed_at IS NULL ORDER BY statement_id`);
+  return res.rows.map((r) => r.statement_id);
+}
+
+export async function lockStatements(tx: Tx, ids: readonly string[]): Promise<void> {
+  if (ids.length === 0) return;
+  await tx.execute(sql`
+    SELECT id FROM billing.statement
+     WHERE id IN (${idList(ids)}) ORDER BY id FOR UPDATE`);
+}
+
+export async function markPaymentVoided(
+  tx: Tx,
+  id: string,
+  by: string,
+  at: Date,
+  reason: string,
+): Promise<boolean> {
+  const rows = await tx
+    .update(payment)
+    .set({ voidedAt: at, voidedBy: by, voidReason: reason })
+    .where(and(eq(payment.id, id), isNull(payment.voidedAt)))
+    .returning({ id: payment.id });
+  return rows.length === 1;
+}
+
+export interface ReceivableRow {
+  clientId: string;
+  clientName: string | null;
+  statements: number;
+  outstandingBani: bigint;
+  overdueBani: bigint;
+  oldestOverdue: string | null;
+  creditBani: bigint;
+}
+
+/**
+ * Per client: what is still owed on approved statements, how much of it is
+ * past due on `today`, and the credit (unallocated payments plus
+ * overpayments after a downward correction).
+ */
+export async function selectReceivables(db: DbExecutor, today: string): Promise<ReceivableRow[]> {
+  const res = await db.execute<{
+    client_id: string;
+    client_name: string | null;
+    statements: number;
+    outstanding_bani: string;
+    overdue_bani: string;
+    oldest_overdue: string | null;
+    credit_bani: string;
+  }>(sql`
+    WITH s AS (
+      SELECT s.client_id, s.id, s.due_date, s.total_bani, s.paid_bani, s.live_version_id
+        FROM billing.statement s WHERE s.live_version_id IS NOT NULL
+    ), owed AS (
+      SELECT client_id,
+             count(*) FILTER (WHERE paid_bani < total_bani)::int AS statements,
+             sum(greatest(total_bani - paid_bani, 0)) AS outstanding,
+             sum(greatest(total_bani - paid_bani, 0)) FILTER (WHERE due_date < ${today}::date) AS overdue,
+             min(due_date) FILTER (WHERE paid_bani < total_bani AND due_date < ${today}::date) AS oldest,
+             sum(greatest(paid_bani - total_bani, 0)) AS overpaid
+        FROM s GROUP BY client_id
+    ), unallocated AS (
+      SELECT p.client_id, sum(p.amount_bani - coalesce(a.allocated, 0)) AS credit
+        FROM billing.payment p
+        LEFT JOIN (SELECT payment_id, sum(amount_bani) AS allocated FROM billing.payment_allocation
+                    WHERE reversed_at IS NULL GROUP BY payment_id) a ON a.payment_id = p.id
+       WHERE p.voided_at IS NULL AND p.client_id IS NOT NULL
+       GROUP BY p.client_id
+    ), names AS (
+      SELECT DISTINCT ON (st.client_id) st.client_id, v.snapshot->'document'->'client'->>'legalName' AS name
+        FROM billing.statement st JOIN billing.statement_version v ON v.id = st.live_version_id
+       ORDER BY st.client_id, st.period_month DESC
+    )
+    SELECT c.client_id, n.name AS client_name, coalesce(o.statements, 0) AS statements,
+           coalesce(o.outstanding, 0)::text AS outstanding_bani,
+           coalesce(o.overdue, 0)::text AS overdue_bani,
+           o.oldest::text AS oldest_overdue,
+           (coalesce(o.overpaid, 0) + coalesce(u.credit, 0))::text AS credit_bani
+      FROM (SELECT client_id FROM owed UNION SELECT client_id FROM unallocated) c
+      LEFT JOIN owed o ON o.client_id = c.client_id
+      LEFT JOIN unallocated u ON u.client_id = c.client_id
+      LEFT JOIN names n ON n.client_id = c.client_id
+     WHERE coalesce(o.outstanding, 0) > 0 OR coalesce(o.overpaid, 0) + coalesce(u.credit, 0) > 0
+     ORDER BY coalesce(o.overdue, 0) DESC, coalesce(o.outstanding, 0) DESC, n.name`);
+  return res.rows.map((r) => ({
+    clientId: r.client_id,
+    clientName: r.client_name,
+    statements: r.statements,
+    outstandingBani: BigInt(r.outstanding_bani),
+    overdueBani: BigInt(r.overdue_bani),
+    oldestOverdue: r.oldest_overdue,
+    creditBani: BigInt(r.credit_bani),
+  }));
+}
+
+/** A client's approved statements with their payment state, newest first. */
+export async function selectClientStatements(db: DbExecutor, clientId: string, limit: number) {
+  const res = await db.execute<{
+    id: string;
+    number: string | null;
+    period_month: string;
+    issue_date: string | null;
+    due_date: string | null;
+    total_bani: string;
+    paid_bani: string;
+    payment_status: string;
+  }>(sql`
+    SELECT s.id, s.number, s.period_month::text AS period_month, s.issue_date::text AS issue_date,
+           s.due_date::text AS due_date, s.total_bani::text AS total_bani,
+           s.paid_bani::text AS paid_bani, s.payment_status
+      FROM billing.statement s
+     WHERE s.client_id = ${clientId} AND s.live_version_id IS NOT NULL
+     ORDER BY s.period_month DESC, s.number DESC
+     LIMIT ${limit}`);
+  return res.rows.map((r) => ({
+    id: r.id,
+    number: r.number,
+    periodMonth: r.period_month,
+    issueDate: r.issue_date,
+    dueDate: r.due_date,
+    totalBani: BigInt(r.total_bani),
+    paidBani: BigInt(r.paid_bani),
+    paymentStatus: r.payment_status,
+  }));
+}
+
+/** Statements whose `paid_bani` differs from their active allocations (nightly check). */
+export async function selectPaidMismatches(db: DbExecutor): Promise<string[]> {
+  const res = await db.execute<{ id: string }>(sql`
+    SELECT s.id FROM billing.statement s
+      LEFT JOIN (SELECT statement_id, sum(amount_bani) AS paid FROM billing.payment_allocation
+                  WHERE reversed_at IS NULL GROUP BY statement_id) a ON a.statement_id = s.id
+     WHERE s.paid_bani <> coalesce(a.paid, 0)`);
+  return res.rows.map((r) => r.id);
+}
+
+/** Clients with at least one approved statement (who can pay). */
+export async function selectBilledClientIds(db: DbExecutor): Promise<string[]> {
+  const res = await db.execute<{ client_id: string }>(sql`
+    SELECT DISTINCT client_id FROM billing.statement WHERE live_version_id IS NOT NULL`);
+  return res.rows.map((r) => r.client_id);
+}

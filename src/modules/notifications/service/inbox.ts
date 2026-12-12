@@ -36,6 +36,11 @@ const TEMPLATES = {
       count: z.number().int().min(1),
     }),
   },
+  // Statements whose paid total drifted from their allocations (M2 phase 11, nightly check).
+  "billing.payments.mismatch": {
+    permission: "admin.jobs.read",
+    data: z.strictObject({ count: z.number().int().min(1) }),
+  },
   "platform.outbox.gave_up": {
     permission: "admin.jobs.read",
     data: z.strictObject({ eventType: z.string().regex(/^[a-z0-9_.]{3,200}$/) }),

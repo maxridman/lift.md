@@ -32,3 +32,21 @@ export const plainTableDef = defineTableState({
   pageSizes: [1000],
   defaultPageSize: 1000,
 });
+
+/** Payments (M2 phase 11): the latest 200, newest first. */
+export const paymentTableDef = defineTableState({
+  sortable: [],
+  defaultSort: [],
+  filters: {},
+  pageSizes: [200],
+  defaultPageSize: 200,
+});
+
+/** Receivables: one row per client, filtered by status on the page. */
+export const receivableTableDef = defineTableState({
+  sortable: [],
+  defaultSort: [],
+  filters: { status: "single" },
+  pageSizes: [1000],
+  defaultPageSize: 1000,
+});

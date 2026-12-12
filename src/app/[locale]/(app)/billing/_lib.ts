@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { setRequestLocale } from "next-intl/server";
 
 import { currentActor } from "@/modules/identity";
-import { describeContracts } from "@/modules/register";
+import { describeClients, describeContracts } from "@/modules/register";
 import { type ActorContext, can } from "@/platform/actor";
 import { getDb } from "@/platform/db";
 import { newId } from "@/platform/ids";
@@ -32,4 +32,22 @@ export async function contractLabels(
   return Object.fromEntries(
     labels.map((l) => [l.id, { number: l.number, clientName: l.clientName, clientId: l.clientId }]),
   );
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** A uuid route segment or 404. */
+export function idParam(value: string): string {
+  if (!UUID.test(value)) notFound();
+  return value;
+}
+
+/** Client display names by id; without register.read, none. */
+export async function clientNames(
+  actor: ActorContext,
+  ids: readonly (string | null)[],
+): Promise<{ id: string; name: string; idno: string | null }[]> {
+  const wanted = [...new Set(ids.filter((id): id is string => id !== null))];
+  if (wanted.length === 0 || !can(actor, "register.read")) return [];
+  return describeClients(getDb(), actor, { ids: wanted });
 }

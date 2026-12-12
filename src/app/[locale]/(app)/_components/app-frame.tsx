@@ -6,6 +6,7 @@ import {
   Building2,
   CalendarRange,
   FileUp,
+  HandCoins,
   KeyRound,
   LayoutDashboard,
   Package,
@@ -13,6 +14,7 @@ import {
   Percent,
   ShieldCheck,
   Users,
+  Wallet,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useMemo, type ReactNode } from "react";
@@ -108,6 +110,20 @@ export function AppFrame({
             href: "/billing/periods",
             icon: CalendarRange,
             permission: "billing.read",
+          },
+          {
+            id: "billing-payments",
+            label: t("payments"),
+            href: "/billing/payments",
+            icon: HandCoins,
+            permission: "billing.read",
+          },
+          {
+            id: "billing-receivables",
+            label: t("receivables"),
+            href: "/billing/receivables",
+            icon: Wallet,
+            permission: ["billing.read", "billing.receivables.read"],
           },
           {
             id: "vat-rules",

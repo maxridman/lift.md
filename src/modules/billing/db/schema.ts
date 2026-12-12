@@ -178,6 +178,12 @@ export const statement = billingSchema.table(
     paidBani: bani("paid_bani")
       .notNull()
       .default(sql`0`),
+    /** Derived from the totals (M2 phase 11); overdue is computed against the business date. */
+    paymentStatus: text("payment_status")
+      .notNull()
+      .generatedAlwaysAs(
+        sql`CASE WHEN live_version_id IS NULL THEN 'unpaid' WHEN paid_bani >= total_bani THEN 'paid' WHEN paid_bani > 0 THEN 'partial' ELSE 'unpaid' END`,
+      ),
     /** Inputs changed after approval: accounting decides on a correction. */
     inputsStale: boolean("inputs_stale").notNull().default(false),
     /** Inputs changed while a draft: the next generation recomputes it. */
@@ -199,6 +205,9 @@ export const statement = billingSchema.table(
     index("statement_live_version_idx")
       .on(t.liveVersionId)
       .where(sql`${t.liveVersionId} IS NOT NULL`),
+    index("statement_receivable_idx")
+      .on(t.clientId, t.dueDate)
+      .where(sql`${t.paymentStatus} <> 'paid' AND ${t.liveVersionId} IS NOT NULL`),
   ],
 );
 
@@ -541,5 +550,90 @@ export const efacturaSubmission = billingSchema.table(
     index("efactura_submission_due_idx")
       .on(t.nextAttemptAt)
       .where(sql`${t.state} IN ('queued','in_flight','unknown','draft_created')`),
+  ],
+);
+
+export const PAYMENT_METHODS = ["bank_transfer", "cash", "offset", "other"] as const;
+export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
+
+/**
+ * Money received from a client (M2 phase 11, ADR-055). Never deleted or
+ * edited: a mistake is voided with a reason, which reverses its allocations.
+ * `client_id` null and `bank_transaction_id` are for bank import (M3).
+ */
+export const payment = billingSchema.table(
+  "payment",
+  {
+    id: uuid().primaryKey(),
+    clientId: uuid("client_id"),
+    receivedOn: date("received_on", { mode: "string" }).notNull(),
+    amountBani: bani("amount_bani").notNull(),
+    currency: char({ length: 3 }).notNull().default("MDL"),
+    method: text().notNull(),
+    reference: text(),
+    source: text().notNull().default("manual"),
+    bankTransactionId: uuid("bank_transaction_id").unique(),
+    recordedBy: uuid("recorded_by").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    voidedAt: timestamp("voided_at", { withTimezone: true }),
+    voidedBy: uuid("voided_by"),
+    voidReason: text("void_reason"),
+  },
+  (t) => [
+    unique("payment_id_client_uq").on(t.id, t.clientId),
+    check("payment_amount_ck", sql`${t.amountBani} > 0`),
+    check("payment_currency_ck", sql`${t.currency} = 'MDL'`),
+    check(
+      "payment_method_ck",
+      sql.raw(`method IN (${PAYMENT_METHODS.map((m) => `'${m}'`).join(",")})`),
+    ),
+    check("payment_source_ck", sql`${t.source} IN ('manual','bank_feed')`),
+    check("payment_bank_ck", sql`${t.source} <> 'bank_feed' OR ${t.bankTransactionId} IS NOT NULL`),
+    check(
+      "payment_reference_ck",
+      sql`${t.reference} IS NULL OR length(${t.reference}) BETWEEN 1 AND 300`,
+    ),
+    check(
+      "payment_void_ck",
+      sql`(${t.voidedAt} IS NULL) = (${t.voidedBy} IS NULL)
+        AND (${t.voidedAt} IS NULL) = (${t.voidReason} IS NULL)
+        AND (${t.voidReason} IS NULL OR length(${t.voidReason}) BETWEEN 5 AND 500)`,
+    ),
+    index("payment_client_idx").on(t.clientId, t.receivedOn.desc()),
+    index("payment_received_idx").on(t.receivedOn.desc()),
+    index("payment_unidentified_idx")
+      .on(t.receivedOn)
+      .where(sql`${t.clientId} IS NULL AND ${t.voidedAt} IS NULL`),
+  ],
+);
+
+/**
+ * Part of a payment applied to a statement of the same client (composite
+ * FKs in the hand-written part of 0028). Reversed, never deleted; the
+ * statement's `paid_bani` is kept by a trigger.
+ */
+export const paymentAllocation = billingSchema.table(
+  "payment_allocation",
+  {
+    id: uuid().primaryKey(),
+    paymentId: uuid("payment_id").notNull(),
+    statementId: uuid("statement_id").notNull(),
+    clientId: uuid("client_id").notNull(),
+    amountBani: bani("amount_bani").notNull(),
+    allocatedBy: uuid("allocated_by").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    reversedAt: timestamp("reversed_at", { withTimezone: true }),
+    reversedBy: uuid("reversed_by"),
+  },
+  (t) => [
+    check("payment_allocation_amount_ck", sql`${t.amountBani} > 0`),
+    check(
+      "payment_allocation_reversed_ck",
+      sql`(${t.reversedAt} IS NULL) = (${t.reversedBy} IS NULL)`,
+    ),
+    index("allocation_statement_idx")
+      .on(t.statementId)
+      .where(sql`${t.reversedAt} IS NULL`),
+    index("allocation_payment_idx").on(t.paymentId),
   ],
 );

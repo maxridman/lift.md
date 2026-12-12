@@ -2,6 +2,14 @@
 
 import {
   addManualCharge,
+  allocatePayment,
+  allocatePaymentSchema,
+  recordPayment,
+  recordPaymentSchema,
+  reverseAllocation,
+  reverseAllocationSchema,
+  voidPayment,
+  voidPaymentSchema,
   addManualChargeSchema,
   approveStatements,
   approveStatementsSchema,
@@ -165,4 +173,51 @@ export async function saveEFacturaSettingsAction(raw: unknown) {
     (ctx, i) => saveEFacturaSettings(getDb(), ctx, i, { box: appSecretBox() }),
     { ...BILLING, name: "billing.saveEFacturaSettings" },
   );
+}
+
+/**
+ * Payments (M2 phase 11, ADR-055). Recording and allocating carry an
+ * idempotency key: a double submit replays the first result instead of
+ * recording the money twice. Reversing and voiding answer
+ * `already_reversed` / `payment_voided` when repeated.
+ */
+const plain = (list: readonly { statementId: string; amountBani: bigint }[]) =>
+  list.map((a) => ({ statementId: a.statementId, amountBani: a.amountBani.toString() }));
+
+export async function recordPaymentAction(raw: unknown) {
+  return runAction(
+    raw,
+    recordPaymentSchema,
+    // The stored replay is JSON: amounts leave as text.
+    async (ctx, i, tx) => {
+      const r = await recordPayment(tx ?? getDb(), ctx, i);
+      return { paymentId: r.paymentId, allocated: plain(r.allocated) };
+    },
+    { ...BILLING, name: "billing.recordPayment", idempotency: { scope: "billing.payment" } },
+  );
+}
+
+export async function allocatePaymentAction(raw: unknown) {
+  return runAction(
+    raw,
+    allocatePaymentSchema,
+    async (ctx, i, tx) => ({
+      allocated: plain((await allocatePayment(tx ?? getDb(), ctx, i)).allocated),
+    }),
+    { ...BILLING, name: "billing.allocatePayment", idempotency: { scope: "billing.allocate" } },
+  );
+}
+
+export async function reverseAllocationAction(raw: unknown) {
+  return runAction(raw, reverseAllocationSchema, (ctx, i) => reverseAllocation(getDb(), ctx, i), {
+    ...BILLING,
+    name: "billing.reverseAllocation",
+  });
+}
+
+export async function voidPaymentAction(raw: unknown) {
+  return runAction(raw, voidPaymentSchema, (ctx, i) => voidPayment(getDb(), ctx, i), {
+    ...BILLING,
+    name: "billing.voidPayment",
+  });
 }

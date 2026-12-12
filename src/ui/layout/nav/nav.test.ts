@@ -51,6 +51,27 @@ describe("filterNav", () => {
     expect(filterNav(groups, has()).map((g) => g.id)).toEqual(["main"]);
   });
 
+  it("shows an item with a list of permissions to holders of any of them", () => {
+    const any: NavGroup[] = [
+      {
+        id: "billing",
+        label: "Billing",
+        items: [
+          {
+            id: "receivables",
+            label: "Receivables",
+            href: "/receivables",
+            icon: Icon,
+            permission: ["billing.read", "billing.receivables.read"],
+          },
+        ],
+      },
+    ];
+    expect(filterNav(any, has("billing.receivables.read"))).toHaveLength(1);
+    expect(filterNav(any, has("billing.read"))).toHaveLength(1);
+    expect(filterNav(any, has("servicing.read"))).toHaveLength(0);
+  });
+
   it("does not mutate the input", () => {
     filterNav(groups, has());
     expect(groups[1]?.items).toHaveLength(2);

@@ -19,6 +19,7 @@ import {
   selectContract,
   selectContractUnits,
   selectElevator,
+  selectClientLabels,
   selectContractLabels,
   selectElevatorLabels,
   selectElevatorPage,
@@ -286,6 +287,23 @@ export interface ContractLabel {
   number: string;
   clientId: string;
   clientName: string;
+}
+
+export interface ClientLabel {
+  id: string;
+  name: string;
+  idno: string | null;
+}
+
+/** Display name and IDNO of the given clients (billing lists). Unknown ids are left out. */
+export async function describeClients(
+  db: Db,
+  ctx: ActorContext,
+  input: { ids: readonly string[] },
+): Promise<ClientLabel[]> {
+  authorize(ctx, READ);
+  const ids = z.array(z.uuid()).max(2000).parse(input.ids);
+  return selectClientLabels(db, [...new Set(ids)]);
 }
 
 /** Number and client name of the given contracts (billing lists). Unknown ids are left out. */

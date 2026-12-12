@@ -34,6 +34,7 @@ async function axe(page: Page) {
 }
 
 test("the accountant generates a month and reviews a statement", async ({ page }) => {
+  test.setTimeout(90_000);
   await setPasswordFromLink(page, await freshFirstAdmin(email, `Billing ${stamp}`));
   const tag = `BL${String(stamp).slice(-6)}`;
   const seeded = await seedBillableContract(email, tag, 150_000);
@@ -122,6 +123,43 @@ test("the accountant generates a month and reviews a statement", async ({ page }
   await efactura.getByRole("textbox", { name: /Service address/ }).fill("https://evil.example/x");
   await efactura.getByRole("button", { name: "Save" }).click();
   await expect(efactura.getByText("An https address on fisc.md or sfs.md")).toBeVisible();
+  await axe(page);
+
+  // M2 phase 11 (journey 5): record a partial payment, applied to the oldest statement.
+  await page.goto("/en/billing/payments");
+  await expect(page.getByRole("heading", { name: "Payments" })).toBeVisible();
+  await page.getByRole("button", { name: "Record payment" }).click();
+  const pay = page.getByRole("dialog", { name: "Record payment" });
+  await pay.getByRole("combobox", { name: /Client/ }).click();
+  await pay.getByRole("combobox", { name: /Client/ }).fill(seeded.clientName);
+  await page
+    .getByRole("option", { name: new RegExp(seeded.clientName) })
+    .first()
+    .click();
+  await pay.getByRole("textbox", { name: /Amount/ }).fill("500,00");
+  await pay.getByRole("textbox", { name: /Reference/ }).fill(`OP ${tag}`);
+  await pay.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Payment recorded").first()).toBeVisible();
+  await expect(page.getByText(`OP ${tag}`).first()).toBeVisible();
+  await axe(page);
+
+  await page.getByRole("link", { name: seeded.clientName }).first().click();
+  await expect(page.getByRole("heading", { level: 1, name: "Payment" })).toBeVisible();
+  await expect(page.getByText(/500,00\slei/).first()).toBeVisible();
+  await axe(page);
+
+  await page.goto("/en/billing/receivables");
+  await page.getByRole("searchbox").first().fill(seeded.clientName);
+  await expect(page.getByText(seeded.clientName).first()).toBeVisible();
+  await axe(page);
+  await page.getByRole("link", { name: seeded.clientName }).first().click();
+  await expect(page.getByRole("heading", { name: seeded.clientName })).toBeVisible();
+  await expect(page.getByText(/Partly Paid|Overdue/).first()).toBeVisible();
+  await axe(page);
+
+  // Journey 8 in Russian: the receivables page reads in ru.
+  await page.goto("/ru/billing/receivables");
+  await expect(page.getByRole("heading", { name: "Задолженность" })).toBeVisible();
   await axe(page);
 
   await page.goto("/en/billing/settings/vat");

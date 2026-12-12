@@ -9,6 +9,8 @@ import type { InvoiceView, MonthInvoices } from "../service/invoices";
 import { EFacturaSettingsScreen } from "./efactura-settings-screen";
 import { InvoicesCard } from "./invoices-card";
 import { matchesReview, type MonthChecklist, MonthScreen } from "./month-screen";
+import type { PaymentView, ReceivableView } from "../service/payments";
+import { PaymentScreen, PaymentsScreen, ReceivablesScreen } from "./payments-screens";
 import { formatRate, VatRulesScreen } from "./vat-rules-screen";
 
 const search = { current: new URLSearchParams() };
@@ -288,5 +290,177 @@ describe("EFacturaSettingsScreen", () => {
     expect(screen.getByText("api-user")).toBeTruthy();
     expect(screen.getByText("Saved (hidden)")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Edit" })).toBeTruthy();
+  });
+});
+
+const payment = (over: Partial<PaymentView> = {}): PaymentView => ({
+  id: "0193f1c2-0000-7000-8000-0000000000p1",
+  clientId: "k1",
+  receivedOn: "2026-11-20",
+  amountBani: 150000n,
+  method: "bank_transfer",
+  reference: "OP 123",
+  voidedAt: null,
+  voidReason: null,
+  allocatedBani: 100000n,
+  createdAt: new Date("2026-11-20T10:00:00Z"),
+  creditBani: 50000n,
+  ...over,
+});
+
+describe("PaymentsScreen", () => {
+  it("lists payments with client names and offers recording only to writers", () => {
+    const { unmount } = renderWithIntl(
+      <ToastProvider>
+        <PaymentsScreen
+          payments={[payment(), payment({ id: "p2", voidedAt: new Date(), creditBani: 0n })]}
+          clients={[{ id: "k1", name: "Ascensor SRL", idno: null }]}
+          pickable={[{ id: "k1", name: "Ascensor SRL", idno: null }]}
+          canWrite
+          record={vi.fn()}
+          today="2026-12-02"
+        />
+      </ToastProvider>,
+    );
+    // Table and cards both render each row.
+    expect(screen.getAllByText("Ascensor SRL")).toHaveLength(4);
+    expect(screen.getAllByText("Voided").length).toBeGreaterThan(0);
+    expect(screen.getByRole("button", { name: "Record payment" })).toBeTruthy();
+    unmount();
+    renderWithIntl(
+      <ToastProvider>
+        <PaymentsScreen
+          payments={[]}
+          clients={[]}
+          pickable={[]}
+          canWrite={false}
+          record={vi.fn()}
+          today="2026-12-02"
+        />
+      </ToastProvider>,
+    );
+    expect(screen.queryByRole("button", { name: "Record payment" })).toBeNull();
+    expect(screen.getByText("No payments yet")).toBeTruthy();
+  });
+});
+
+describe("PaymentScreen", () => {
+  const view = (over: Partial<PaymentView> = {}) => ({
+    payment: payment(over),
+    allocations: [
+      {
+        id: "a1",
+        statementId: "s1",
+        number: "SW-2026-00001",
+        periodMonth: "2026-10-01",
+        amountBani: 100000n,
+        createdAt: new Date(),
+        reversedAt: null,
+      },
+    ],
+    open: [
+      {
+        id: "s2",
+        number: "SW-2026-00002",
+        periodMonth: "2026-11-01",
+        dueDate: "2026-12-15",
+        totalBani: 100000n,
+        paidBani: 0n,
+      },
+    ],
+  });
+
+  it("offers applying the rest, reversing and voiding while the payment is live", () => {
+    renderWithIntl(
+      <ToastProvider>
+        <PaymentScreen
+          view={view()}
+          clientName="Ascensor SRL"
+          canWrite
+          allocate={vi.fn()}
+          reverse={vi.fn()}
+          voidIt={vi.fn()}
+        />
+      </ToastProvider>,
+    );
+    expect(screen.getAllByText("SW-2026-00001").length).toBeGreaterThan(0);
+    expect(screen.getByRole("button", { name: "Apply to oldest" })).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: "Reverse" }).length).toBeGreaterThan(0);
+    expect(screen.getByRole("button", { name: "Void payment" })).toBeTruthy();
+  });
+
+  it("shows a voided payment read-only, with its reason", () => {
+    renderWithIntl(
+      <ToastProvider>
+        <PaymentScreen
+          view={view({ voidedAt: new Date(), voidReason: "recorded twice", creditBani: 0n })}
+          clientName="Ascensor SRL"
+          canWrite
+          allocate={vi.fn()}
+          reverse={vi.fn()}
+          voidIt={vi.fn()}
+        />
+      </ToastProvider>,
+    );
+    expect(screen.getByText("recorded twice")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Void payment" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Reverse" })).toBeNull();
+  });
+});
+
+describe("ReceivablesScreen", () => {
+  const rec = (over: Partial<ReceivableView>): ReceivableView => ({
+    clientId: "k1",
+    clientName: "Ascensor SRL",
+    statements: 2,
+    outstandingBani: 200000n,
+    overdueBani: 100000n,
+    oldestOverdue: "2026-10-15",
+    creditBani: 0n,
+    status: "overdue",
+    ...over,
+  });
+
+  it("totals what is owed and links accounts only for billing readers", () => {
+    search.current = new URLSearchParams();
+    renderWithIntl(
+      <ToastProvider>
+        <ReceivablesScreen
+          rows={[
+            rec({}),
+            rec({
+              clientId: "k2",
+              clientName: "Lift Plus",
+              overdueBani: 0n,
+              status: "open",
+              oldestOverdue: null,
+            }),
+          ]}
+          today="2026-12-02"
+          canOpenAccounts={false}
+          exportHref={null}
+        />
+      </ToastProvider>,
+    );
+    expect(screen.getAllByText("Lift Plus").length).toBeGreaterThan(0);
+    expect(screen.queryByRole("link", { name: "Ascensor SRL" })).toBeNull();
+    expect(screen.queryByText("Download XLSX")).toBeNull();
+  });
+
+  it("filters by status from the URL", () => {
+    search.current = new URLSearchParams("f.status=open");
+    renderWithIntl(
+      <ToastProvider>
+        <ReceivablesScreen
+          rows={[rec({}), rec({ clientId: "k2", clientName: "Lift Plus", status: "open" })]}
+          today="2026-12-02"
+          canOpenAccounts
+          exportHref="/api/v1/billing/receivables.xlsx?locale=en"
+        />
+      </ToastProvider>,
+    );
+    expect(screen.queryByText("Ascensor SRL")).toBeNull();
+    expect(screen.getByText("Download XLSX")).toBeTruthy();
+    search.current = new URLSearchParams();
   });
 });

@@ -70,6 +70,11 @@ export function formatDateTime(value: Date | string): string {
 }
 
 /** The Chișinău calendar date of an instant, as "YYYY-MM-DD". */
+/** The hour (0 to 23) in Chisinau at `now`, for nightly jobs. */
+export function chisinauHour(now: Date): number {
+  return Number(chisinauParts(now).hour);
+}
+
 export function todayInChisinau(now: Date): IsoDate {
   const { year, month, day } = chisinauParts(now);
   return `${year}-${month}-${day}`;

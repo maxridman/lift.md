@@ -17,6 +17,7 @@ import {
 } from "@/composition";
 import { type PdfRenderer, sweepStaleUploads } from "@/modules/documents";
 import { expireStaleDeliveries } from "@/modules/notifications";
+import { chisinauHour, todayInChisinau } from "@/platform/dates";
 import { poolConfig } from "@/platform/db";
 import { parseServerEnv } from "@/platform/env";
 import { createJobs } from "@/platform/jobs";
@@ -25,6 +26,7 @@ import { relayOutbox } from "@/platform/outbox";
 
 import {
   efacturaRunner,
+  paidTotalsCheck,
   generatePeriodHandler,
   refreshInputsHandler,
   renderPdfHandler,
@@ -141,11 +143,24 @@ async function main(): Promise<void> {
       .catch((error: unknown) => log.error({ err: error }, "upload sweep failed"));
   }, SWEEP_INTERVAL_MS);
 
+  // Once a night (from 02:00 Chisinau), checked hourly; one worker runs it.
+  let checkedOn = "";
+  const nightly = setInterval(() => {
+    const now = new Date();
+    const today = todayInChisinau(now);
+    if (checkedOn === today || chisinauHour(now) < 2) return;
+    checkedOn = today;
+    paidTotalsCheck(db, crypto.randomUUID())
+      .then((r) => (r.mismatched ? log.warn(r, "paid totals drifted") : undefined))
+      .catch((error: unknown) => log.error({ err: error }, "paid totals check failed"));
+  }, 60 * 60_000);
+
   const shutdown = async (signal: string) => {
     if (stopping) return;
     stopping = true;
     clearInterval(sweep);
     clearInterval(efacturaTimer);
+    clearInterval(nightly);
     await efactura.idle();
     log.info({ signal }, "worker stopping");
     await relayLoop;
