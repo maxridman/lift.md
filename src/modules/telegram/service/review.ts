@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { recordAudit } from "@/modules/audit";
+import { transferFiles } from "@/modules/documents";
 import { createRequest } from "@/modules/procurement";
 import { getProject, recordFieldReport, type Stage } from "@/modules/projects";
 import { matchElevators } from "@/modules/register";
@@ -221,6 +222,8 @@ export async function confirmSuggestion(
     const source = { kind: "telegram" as const, ref: row.message.id };
     const servicing = { ...deps.servicing, source };
     let appliedRef: string | null = null;
+    // Photos and videos taken into the history, and those left behind.
+    let media: { moved: number; left: number } | null = null;
     if (
       (s.targetKind === "elevator" && !s.elevatorId) ||
       (s.targetKind === "project" && !s.projectId)
@@ -274,6 +277,9 @@ export async function confirmSuggestion(
         case "visit":
         case "other":
         case "media": {
+          const taken = await takeReportMedia(tx, ctx, row.message, "servicing");
+          media = { moved: taken.moved.length, left: taken.left };
+          const transferredFileIds = taken.moved;
           const { id } = await addServiceLogEntry(
             tx,
             ctx,
@@ -283,7 +289,7 @@ export async function confirmSuggestion(
               occurredAt: at.toISOString(),
               body: text,
             },
-            { source },
+            { source, transferredFileIds },
           );
           appliedRef = `servicing.service_log_entry:${id}`;
           break;
@@ -317,11 +323,15 @@ export async function confirmSuggestion(
         case "progress":
         case "other":
         case "media": {
+          const taken = await takeReportMedia(tx, ctx, row.message, "projects");
+          media = { moved: taken.moved.length, left: taken.left };
+          const fileIds = taken.moved;
           await recordFieldReport(tx, ctx, {
             projectId,
             text: text ?? "—",
             at,
             reportRef: row.message.id,
+            fileIds,
           });
           appliedRef = `projects.project_event:${projectId}`;
           break;
@@ -347,6 +357,7 @@ export async function confirmSuggestion(
       after: {
         status: "confirmed",
         appliedRef,
+        ...(media && (media.moved > 0 || media.left > 0) ? { media } : {}),
         // What the reviewer changed from the suggestion (empty: taken as it was).
         corrected: Object.fromEntries(
           Object.entries({
@@ -369,6 +380,42 @@ export async function confirmSuggestion(
     await tellSender(tx, ctx, row, "confirmed", null);
     return { outcome: "confirmed", appliedRef };
   });
+}
+
+/** Most photos and videos one confirm carries into the lift's or project's history. */
+const MAX_HISTORY_MEDIA = 50;
+
+/**
+ * Hands the report's stored photos and videos (its own and the rest of its
+ * burst) over to the module whose history keeps them (M5 criterion 4). The
+ * first confirmed history entry of a burst takes them; a later one finds
+ * none left under telegram and takes nothing.
+ */
+async function takeReportMedia(
+  tx: DbExecutor,
+  ctx: ActorContext,
+  message: { id: string; burstRootId: string | null },
+  to: "servicing" | "projects",
+): Promise<{ moved: string[]; left: number }> {
+  const media = await selectBurstMedia(tx, [message.burstRootId ?? message.id]);
+  const visual = media.filter(
+    (m) => (m.kind === "photo" || m.kind === "video") && m.status !== "too_large",
+  );
+  const fileIds = visual
+    .filter((m) => m.status === "stored")
+    .map((m) => m.fileId)
+    .filter((f): f is string => f !== null)
+    .slice(0, MAX_HISTORY_MEDIA);
+  if (fileIds.length === 0) return { moved: [], left: visual.length };
+  const section = to === "servicing" ? "maintenance" : "installation";
+  const moved = await transferFiles(
+    tx,
+    ctx,
+    { fileIds, from: "telegram", to },
+    PERMISSION[section],
+  );
+  // Still downloading or scanning, failed, infected, or already in a history.
+  return { moved, left: visual.length - moved.length };
 }
 
 /** Rejects a suggestion with a reason; nothing is applied and the sender is told why. */

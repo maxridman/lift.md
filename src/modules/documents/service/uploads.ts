@@ -4,11 +4,17 @@ import { fileTypeFromBuffer } from "file-type";
 import { z } from "zod";
 
 import { recordAudit } from "@/modules/audit";
-import { type ActorContext, authorize, type PermissionCode, systemActor } from "@/platform/actor";
+import {
+  type ActorContext,
+  actingUser,
+  authorize,
+  type PermissionCode,
+  systemActor,
+} from "@/platform/actor";
 import type { Db, DbExecutor } from "@/platform/db/transaction";
 import { newId } from "@/platform/ids";
 import { emit, markProcessed } from "@/platform/outbox";
-import { DomainError, Forbidden, NotFound } from "@/platform/problem";
+import { Conflict, DomainError, Forbidden, NotFound } from "@/platform/problem";
 
 import {
   countPendingBy,
@@ -21,6 +27,7 @@ import {
   selectFile,
   selectVerifiedIn,
   selectVerifiedMany,
+  transferOwner,
 } from "../db/files";
 import type { ObjectStorage } from "../ports";
 import { safeOriginalName } from "./files";
@@ -541,4 +548,47 @@ export async function describeFiles(
     mimeType: r.mimeType,
     sizeBytes: r.sizeBytes,
   }));
+}
+
+/** The hand-overs between modules that `transferFiles` allows (from -> to). */
+const TRANSFERS: Readonly<Record<string, readonly string[]>> = {
+  telegram: ["servicing", "projects"],
+};
+
+export const transferFilesSchema = z.object({
+  fileIds: z.array(z.uuid()).max(50),
+  from: ownerModuleSchema,
+  to: ownerModuleSchema,
+});
+
+/**
+ * Hands a module's files to another module (M5: a confirmed Telegram
+ * report's photos go to the lift's or project's history, ADR-063), inside
+ * the caller's transaction. Only verified, servable files still owned by
+ * `from` move; the ids moved are returned, so a second call moves nothing.
+ * Readers then need the new module's read permission. `permission` is the
+ * caller's right over the files in `from`. Audited.
+ */
+export async function transferFiles(
+  tx: DbExecutor,
+  ctx: ActorContext,
+  input: z.input<typeof transferFilesSchema>,
+  permission: PermissionCode,
+): Promise<string[]> {
+  authorize(ctx, permission);
+  const data = transferFilesSchema.parse(input);
+  // Only the hand-overs documents knows about, and only for a person's decision.
+  if (!TRANSFERS[data.from]?.includes(data.to)) throw new Conflict("transfer_not_allowed");
+  actingUser(ctx, permission);
+  const moved = await transferOwner(tx, [...new Set(data.fileIds)], data.from, data.to);
+  for (const fileId of moved) {
+    await recordAudit(tx, ctx, {
+      action: "documents.file.transfer",
+      entityType: "file",
+      entityId: fileId,
+      before: { ownerModule: data.from },
+      after: { ownerModule: data.to },
+    });
+  }
+  return moved;
 }

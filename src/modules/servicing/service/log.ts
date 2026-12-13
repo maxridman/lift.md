@@ -10,7 +10,7 @@ import {
 import { type ActorContext, authorize, type PermissionCode } from "@/platform/actor";
 import type { DbExecutor } from "@/platform/db/transaction";
 import { newId } from "@/platform/ids";
-import { Conflict, ValidationFailed } from "@/platform/problem";
+import { Conflict, NotFound, ValidationFailed } from "@/platform/problem";
 
 import {
   type HistoryRow,
@@ -20,6 +20,7 @@ import {
   selectBillableParts,
   selectHistory,
   selectLinkedElevators,
+  selectLinkedLogFiles,
   selectLogFiles,
   countMonthOpenItems,
 } from "../db/records";
@@ -46,7 +47,14 @@ export async function addServiceLogEntry(
   db: DbExecutor,
   ctx: ActorContext,
   input: z.input<typeof addServiceLogEntrySchema>,
-  deps: Pick<Deps, "source"> = {},
+  deps: Pick<Deps, "source"> & {
+    /**
+     * Files the caller already handed to servicing in this transaction (a
+     * confirmed Telegram report's photos, documents `transferFiles`): they
+     * need not be the caller's own uploads, but must be servicing's verified files.
+     */
+    transferredFileIds?: readonly string[];
+  } = {},
 ): Promise<{ id: string }> {
   authorize(ctx, LOG);
   const data = addServiceLogEntrySchema.parse(input);
@@ -72,7 +80,20 @@ export async function addServiceLogEntry(
       });
       // Only the author's own, not rejected uploads for servicing (NotFound otherwise).
       await assertAttachable(tx, ctx, { fileIds: data.fileIds }, SERVICING_MEDIA);
-      await insertLogFiles(tx, id, data.fileIds);
+      const transferred = [...new Set(deps.transferredFileIds ?? [])].filter(
+        (f) => !data.fileIds.includes(f),
+      );
+      const owned = await describeFiles(
+        tx,
+        ctx,
+        { fileIds: transferred },
+        { ownerModule: "servicing", permission: LOG },
+      );
+      if (owned.length !== transferred.length) throw new NotFound();
+      if ((await selectLinkedLogFiles(tx, transferred)).length > 0) {
+        throw new Conflict("file_already_linked");
+      }
+      await insertLogFiles(tx, id, [...data.fileIds, ...transferred]);
       await recordAudit(tx, ctx, {
         action: "servicing.log.add",
         entityType: "service_log_entry",
@@ -82,6 +103,7 @@ export async function addServiceLogEntry(
           kind: data.kind,
           occurredAt: data.occurredAt,
           fileIds: data.fileIds,
+          ...(transferred.length > 0 ? { transferredFileIds: transferred } : {}),
         },
       });
     }),

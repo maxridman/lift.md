@@ -6,7 +6,7 @@ import { createFakeStructurer } from "../../src/integrations/anthropic/fake";
 import { createFakeTranscriber } from "../../src/integrations/elevenlabs/fake";
 import { createFakeStorage } from "../../src/integrations/s3/fake";
 import { isLockedFrom } from "../../src/modules/billing";
-import { scanFile } from "../../src/modules/documents";
+import { scanFile, transferFiles } from "../../src/modules/documents";
 import { createFakeTelegram } from "../../src/integrations/telegram/fake";
 import { createProject, createTask, listMyTasks } from "../../src/modules/projects";
 import { createBuilding, createClient, createElevator } from "../../src/modules/register";
@@ -1646,6 +1646,121 @@ describeWithDb("telegram lift picker", () => {
         SELECT count(*)::int AS n FROM procurement.purchase_request
          WHERE project_id = ${row.project_id}`);
       expect(requests.rows[0]!.n).toBeGreaterThanOrEqual(1);
+    });
+
+    it("puts a confirmed report's photos into the lift's and the project's history", async () => {
+      const storage = createFakeStorage();
+      const jpeg = Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46, 0x49, 0x46, 0, 1]);
+      /** Fetches and scans the photo of a report message, as the worker does. */
+      async function storePhoto(chatId: number, tgId: number, n: number) {
+        fake.files.set(`f${n}`, jpeg);
+        const row = (await message(chatId, tgId))!;
+        const { rows } = await db.execute<{ id: string }>(
+          sql`SELECT id FROM telegram.media WHERE message_id = ${row.id}`,
+        );
+        const mediaId = rows[0]!.id;
+        const outbox = async (type: string, id: string) =>
+          (
+            await db.execute<{ event_id: string }>(sql`
+              SELECT event_id FROM platform.outbox
+               WHERE event_type = ${type} AND aggregate_id = ${id} ORDER BY id DESC LIMIT 1`)
+          ).rows[0]!.event_id;
+        expect(
+          await fetchMedia(
+            db,
+            { gateway: fake, storage, maxDownloadBytes: CLOUD_FILE_LIMIT, now: () => at(1340) },
+            { mediaId, eventId: await outbox("telegram.media.received.v1", mediaId) },
+          ),
+        ).toEqual({ outcome: "stored" });
+        const { rows: media } = await db.execute<{ file_id: string }>(
+          sql`SELECT file_id FROM telegram.media WHERE id = ${mediaId}`,
+        );
+        const fileId = media[0]!.file_id;
+        await scanFile(
+          db,
+          { storage },
+          { fileId, eventId: await outbox("documents.file.stored.v1", fileId) },
+        );
+        return fileId;
+      }
+      const ownerOf = async (fileId: string) =>
+        (
+          await db.execute<{ owner_module: string }>(
+            sql`SELECT owner_module FROM documents.file WHERE id = ${fileId}`,
+          )
+        ).rows[0]!.owner_module;
+
+      // A lift: words with the code and a photo, confirmed as a visit.
+      const lift = send(tech, maint, at(1340), { text: `${ismail.code} revizie`, photo: 1340 });
+      await lift.outcome;
+      const liftFile = await storePhoto(MAINT, lift.id, 1340);
+      await flush(at(1340));
+      const confirmation = lastSent(MAINT);
+      const visitButton = confirmation.keyboard!.flat()[0]!.data;
+      await press(tech, MAINT, confirmation.messageId, visitButton, at(1341));
+      const liftRow = (await message(MAINT, lift.id))!;
+      const visit = (await pendingOf(liftRow.id)).find((p) => p.kind === "visit")!;
+      const done = await confirmSuggestion(
+        db,
+        admin,
+        { id: visit.id, version: visit.version },
+        deps,
+      );
+      const entryId = done.appliedRef!.split(":")[1]!;
+      const logFiles = await db.execute<{ file_id: string }>(sql`
+        SELECT file_id FROM servicing.service_log_file WHERE entry_id = ${entryId}`);
+      expect(logFiles.rows.map((r) => r.file_id)).toEqual([liftFile]);
+      expect(await ownerOf(liftFile)).toBe("servicing");
+      // Documents allows only the hand-overs it knows (telegram to servicing or projects).
+      await expect(
+        db.transaction((tx) =>
+          transferFiles(
+            tx,
+            admin,
+            { fileIds: [liftFile], from: "servicing", to: "telegram" },
+            "telegram.review.maintenance",
+          ),
+        ),
+      ).rejects.toMatchObject({ code: "transfer_not_allowed" });
+      const audit = await db.execute<{ after: { media?: unknown } }>(sql`
+        SELECT after FROM audit.audit_log
+         WHERE action = 'telegram.suggestion.confirm' AND entity_id = ${visit.id}`);
+      expect(audit.rows[0]!.after.media).toEqual({ moved: 1, left: 0 });
+
+      // A project: a photo picked onto the project, confirmed as progress.
+      const site = send(installer, install, at(1345), { photo: 1345 });
+      await site.outcome;
+      const siteFile = await storePhoto(INSTALL, site.id, 1345);
+      await flush(at(1345));
+      await press(installer, INSTALL, lastSent(INSTALL).messageId, "t:0", at(1346));
+      await flush(at(1346));
+      const actions = lastSent(INSTALL);
+      await press(
+        installer,
+        INSTALL,
+        actions.messageId,
+        actions.keyboard!.flat()[0]!.data,
+        at(1347),
+      );
+      await send(installer, install, at(1348), { text: "cabina montată" }).outcome;
+      const siteRow = (await message(INSTALL, site.id))!;
+      const progress = (await pendingOf(siteRow.id)).find((p) => p.kind === "progress")!;
+      await confirmSuggestion(db, admin, { id: progress.id, version: progress.version }, deps);
+      const projectFiles = await db.execute<{ file_id: string }>(sql`
+        SELECT file_id FROM projects.project_file WHERE project_id = ${siteRow.project_id}`);
+      expect(projectFiles.rows.map((r) => r.file_id)).toContain(siteFile);
+      expect(await ownerOf(siteFile)).toBe("projects");
+
+      // The photos moved once: another confirmed item of that report takes none.
+      const other = (await pendingOf(siteRow.id)).find(
+        (p) => p.kind === "media" || p.kind === "other",
+      );
+      if (other) {
+        await confirmSuggestion(db, admin, { id: other.id, version: other.version }, deps);
+        const again = await db.execute<{ n: number }>(sql`
+          SELECT count(*)::int AS n FROM projects.project_file WHERE file_id = ${siteFile}`);
+        expect(again.rows[0]!.n).toBe(1);
+      }
     });
   });
   describe("reminders for open stops (phase 9)", () => {
