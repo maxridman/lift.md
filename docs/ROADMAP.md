@@ -289,17 +289,17 @@ flowchart LR
 
 **Outcome:** each employee works their own corporate Gmail inside the platform (read, reply, mark read, archive, label, trash, kept in step with Gmail); client correspondence shows on the client's page; the shared addresses become work queues that turn emails into idle reports, purchase requests or project tasks; attachments can be saved to Private or Shared corporate storage in a new Files area.
 
-**Plan:** [m9-email-inbox.plan.md](../.claude/plans/m9-email-inbox.plan.md) (proposed [ADR-065](DECISIONS.md#adr-065), awaiting Max). Max wants it in the **first production version** (2026-12-13), so it is a go-live item next to Phase 5; revision 2 (same day) made the personal mailbox the employee's full corporate inbox with the `gmail.modify` scope and added Files. It reverses M8's "no mailbox reading" ([ADR-061](DECISIONS.md#adr-061)).
+**Plan:** [m9-email-inbox.plan.md](../.claude/plans/m9-email-inbox.plan.md) ([ADR-065](DECISIONS.md#adr-065); plan confirmed by Max 2026-12-13 13:05 Chisinau with his answers to the plan questions). Max wants it in the **first production version** (2026-12-13), so it is a go-live item next to Phase 5; revision 2 (same day) made the personal mailbox the employee's full corporate inbox with the `gmail.modify` scope and added Files; revision 3 applied his answers (owner-only personal mail, domain matching, attachments and signatures in replies, per-folder rights). It reverses M8's "no mailbox reading" ([ADR-061](DECISIONS.md#adr-061)).
 
 **Depends on:** M1 (register addresses), M2 (idle reports), M4 (purchase requests, project tasks), `documents` storage; Phase 5 production for real mailboxes; Max's Google Workspace setup (Internal OAuth app); the lawyer's staff and client notice (Law 195/2024).
 
 **Acceptance criteria:**
 - [ ] A staff user connects their own corporate Gmail and sees it Active within 1 minute; only their own address can be connected as personal; the refresh token is stored only sealed; disconnecting revokes it.
 - [ ] A new email shows in the platform inbox within 2 minutes, and read, archive, label and trash done in the platform show in Gmail within 2 minutes (production check, test mailbox, 10 emails each).
-- [ ] A personal inbox, its Private threads and private files are invisible to every other user, the Global Admin included; client-linked threads that aren't Private show on the client page for `mail.client.read` holders.
+- [ ] A personal inbox and private files are invisible to every other user, the Global Admin included, also on client pages; a client page shows shared-inbox threads to members by exact and domain match, domain matches badged, public providers never matched.
 - [ ] An email in a shared inbox becomes an idle report, a purchase request or a project task in one action, linked both ways (e2e `mail-inbox.spec.ts`); non-members get 404.
-- [ ] A reply lands in the same Gmail thread and in Sent (production check); a retried send job sends once (integration test).
-- [ ] An attachment is saved to My Files or a Shared folder in one action and downloads with the same sha256 (e2e `files.spec.ts`).
+- [ ] A reply with an attachment, a photo, a link and the user's signature lands in the same Gmail thread and in Sent (production check); a retried send job sends once (integration test); the Global Admin edits the signature template and any user's signature.
+- [ ] An attachment is saved to My Files or a Shared folder in one action and downloads with the same sha256; shared folder rights set by the creator are enforced and the Global Admin can change them (e2e `files.spec.ts`).
 - [ ] No subject, body, address, file name or token in logs or audit rows; no external call inside a request; `lift_readonly` can't read `mail` or `files`.
 - [ ] Purge, erase by address, bin purge and leaver hand-over work as the plan defines (integration tests).
 - [ ] The Google OAuth app is Internal (Max's sign-off), and the lawyer approved the notice before the first real mailbox connects.
