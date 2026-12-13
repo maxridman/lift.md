@@ -101,6 +101,19 @@ export const STATUS_MAP = {
     received: { tone: "success", icon: CircleCheck },
     cancelled: { tone: "neutral", icon: Ban },
   },
+  opportunity: {
+    lead: { tone: "neutral", icon: CircleDashed },
+    qualified: { tone: "info", icon: CircleDot },
+    specification: { tone: "info", icon: FileClock },
+    offer: { tone: "primary", icon: Send },
+    won: { tone: "success", icon: CircleCheck },
+    lost: { tone: "neutral", icon: CircleX },
+  },
+  specRequest: {
+    requested: { tone: "info", icon: Clock },
+    received: { tone: "success", icon: CircleCheck },
+    cancelled: { tone: "neutral", icon: Ban },
+  },
   task: {
     open: { tone: "info", icon: CircleDashed },
     done: { tone: "success", icon: CircleCheck },

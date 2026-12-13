@@ -43,6 +43,8 @@ import {
 export interface KanbanColumn {
   id: string;
   title: string;
+  /** Cards can't be moved here by hand: the menu leaves it out and a drop is cancelled. */
+  locked?: boolean;
 }
 
 export interface KanbanMove {
@@ -64,7 +66,10 @@ export interface KanbanBoardProps<T> {
   renderCard: (item: T) => ReactNode;
   /** Cards the reader may not move show no handle and no menu. */
   canMove?: (item: T) => boolean;
-  /** Saves a move; a rejection rolls the board back. Show the reason yourself (a toast). */
+  /**
+   * Saves a move; a rejection rolls the board back. Show the reason yourself (a toast).
+   * Resolve to `false` to put the card back without a failure message (a step that asks first).
+   */
   onMove: (move: KanbanMove) => Promise<unknown>;
   "aria-label": string;
   className?: string;
@@ -200,7 +205,7 @@ export function KanbanBoard<T>({
     setOptimistic({ layout: next, base: fromProps });
     setInFlight((n) => n + 1);
     try {
-      await onMove(move);
+      if ((await onMove(move)) === false) setOptimistic(null);
     } catch {
       setOptimistic(null);
       setFailed(id);
@@ -246,6 +251,7 @@ export function KanbanBoard<T>({
     endDrag();
     if (!start || !drop || busy) return;
     if (drop.columnId === start.columnId && drop.index === start.index) return;
+    if (columns.find((c) => c.id === drop.columnId)?.locked) return;
     const id = String(active.id);
     void commit(id, { id, columnId: drop.columnId, index: drop.index }, drop.layout);
   }
@@ -331,7 +337,7 @@ export function KanbanBoard<T>({
                               </DropdownMenuItem>
                               {columns.length > 1 && <DropdownMenuSeparator />}
                               {columns.map((target, ti) =>
-                                ti === ci ? null : (
+                                ti === ci || target.locked ? null : (
                                   <DropdownMenuItem
                                     key={target.id}
                                     disabled={busy}
