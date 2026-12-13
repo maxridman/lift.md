@@ -144,8 +144,10 @@ function uniqueConflict(error: unknown): Conflict | undefined {
   return undefined;
 }
 
+/** Nobody changes their own access, in person or through a job on their behalf. */
 function refuseSelf(ctx: ActorContext, userId: string): void {
-  if (ctx.kind === "user" && ctx.userId === userId) throw new Conflict("self_change");
+  const self = ctx.kind === "user" ? ctx.userId : ctx.onBehalfOf;
+  if (self === userId) throw new Conflict("self_change");
 }
 
 const MANAGE_ROLES = "identity.role.manage" satisfies PermissionCode;

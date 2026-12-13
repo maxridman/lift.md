@@ -79,7 +79,7 @@ export type AuditRecord = Pick<
 >;
 
 const historyQuery = z.object({
-  entityType: z.string().min(1),
+  entityType: z.string().regex(/^[a-z_]+$/),
   entityId: z.string().min(1),
   /** Related entities shown in the same feed, e.g. a contract's units. */
   also: z
@@ -95,7 +95,7 @@ const historyQuery = z.object({
   cursor: z.string().nullish(),
 });
 
-const isPayroll = (entityType: string) => entityType.startsWith("payroll_");
+const isPayroll = (entityType: string) => /^payroll(_|$)/.test(entityType);
 
 export async function history(
   ctx: ActorContext,

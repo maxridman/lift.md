@@ -180,8 +180,11 @@ describeWithDb("explicit-only permissions", () => {
   it("keeps payroll history from audit readers without payroll.read", async () => {
     const accountant = await actorFor(accountantId);
     expect(accountant.permissions.has("audit.read")).toBe(true);
-    const query = { entityType: "payroll_month", entityId: "2027-01" };
-    await expect(history(accountant, query, db)).rejects.toMatchObject({ code: "forbidden" });
+    for (const entityType of ["payroll_month", "payroll"]) {
+      await expect(
+        history(accountant, { entityType, entityId: "2027-01" }, db),
+      ).rejects.toMatchObject({ code: "forbidden" });
+    }
     await expect(
       history(
         accountant,
