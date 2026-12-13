@@ -731,7 +731,11 @@
     "stale_mailbox": "Someone changed this mailbox meanwhile. Refresh and try again.",
     "wrong_status": "This mailbox cannot do that in its current state.",
     "folder_exists": "A folder with this name already exists here",
-    "file_already_added": "This file is already in the folder"
+    "file_already_added": "This file is already in the folder",
+    "folder_required": "Open a folder first: files in Shared Files go into a folder",
+    "folder_too_deep": "Folders can be nested at most 20 levels deep",
+    "last_manager": "A shared folder needs at least one person who can manage it",
+    "not_files_user": "This person cannot use Shared Files"
   },
   "users": {
     "title": "Users",

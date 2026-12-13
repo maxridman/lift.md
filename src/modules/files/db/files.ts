@@ -212,3 +212,40 @@ export async function selectFilesWithEntries(db: DbExecutor, fileIds: string[]):
     .where(and(inArray(entry.fileId, fileIds), isNull(entry.deletedAt)));
   return rows.map((r) => r.fileId);
 }
+
+/**
+ * Locks a live folder against binning while something is put into it
+ * (FOR SHARE conflicts with the bin's UPDATE). False when it is gone.
+ */
+export async function lockLiveFolder(db: DbExecutor, id: string): Promise<boolean> {
+  const { rows } = await db.execute<{ id: string }>(sql`
+    SELECT id FROM files.folder WHERE id = ${id} AND deleted_at IS NULL FOR SHARE`);
+  return rows.length > 0;
+}
+
+/**
+ * Locks a folder and its live subfolders before binning them, in its own
+ * statement: a create that locked one of them first has committed by the
+ * time this returns, so the bin's next statement sees what it added.
+ */
+export async function lockTree(db: DbExecutor, id: string): Promise<void> {
+  await db.execute(sql`
+    WITH RECURSIVE down AS (
+      SELECT id FROM files.folder WHERE id = ${id} AND deleted_at IS NULL
+      UNION ALL
+      SELECT f.id FROM files.folder f JOIN down ON f.parent_id = down.id
+       WHERE f.deleted_at IS NULL
+    )
+    SELECT f.id FROM files.folder f WHERE f.id IN (SELECT id FROM down) FOR UPDATE`);
+}
+
+/** Locks the rights of a top folder for a change, and returns them. */
+export async function lockGrants(
+  db: DbExecutor,
+  folderId: string,
+): Promise<{ userId: string; level: Level }[]> {
+  const { rows } = await db.execute<{ user_id: string; level: Level }>(sql`
+    SELECT user_id, level FROM files.folder_access WHERE folder_id = ${folderId}
+     ORDER BY user_id FOR UPDATE`);
+  return rows.map((r) => ({ userId: r.user_id, level: r.level }));
+}

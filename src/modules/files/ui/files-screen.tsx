@@ -100,6 +100,11 @@ export function FilesScreen({
     busy: false,
   });
   const [viewing, setViewing] = useState<number | null>(null);
+  // The last item asked about, kept so the dialog's title stays while it closes.
+  const [doomed, setDoomed] = useState<Extract<
+    Dialogs,
+    { kind: "deleteFolder" | "deleteFile" }
+  > | null>(null);
 
   const space: Space = view.space;
   const folderId = view.folder?.id ?? null;
@@ -193,9 +198,11 @@ export function FilesScreen({
                         </DropdownMenuItem>
                         <DropdownMenuItem
                           tone="danger"
-                          onClick={() =>
-                            setDialog({ kind: "deleteFolder", id: f.id, name: f.name })
-                          }
+                          onClick={() => {
+                            const d = { kind: "deleteFolder", id: f.id, name: f.name } as const;
+                            setDoomed(d);
+                            setDialog(d);
+                          }}
                         >
                           {t("delete")}
                         </DropdownMenuItem>
@@ -231,7 +238,7 @@ export function FilesScreen({
                         {file.name}
                       </button>
                     ) : (
-                      <a href={entryHref(e.id)} className="truncate hover:underline">
+                      <a href={entryHref(e.id)} download className="truncate hover:underline">
                         {file.name}
                       </a>
                     )
@@ -241,15 +248,17 @@ export function FilesScreen({
                   menu={
                     file ? (
                       <RowMenu label={t("fileActions", { name: file.name })}>
-                        <DropdownMenuItem render={<a href={entryHref(e.id)} />}>
+                        <DropdownMenuItem render={<a href={entryHref(e.id)} download />}>
                           {t("download")}
                         </DropdownMenuItem>
                         {canWrite ? (
                           <DropdownMenuItem
                             tone="danger"
-                            onClick={() =>
-                              setDialog({ kind: "deleteFile", id: e.id, name: file.name })
-                            }
+                            onClick={() => {
+                              const d = { kind: "deleteFile", id: e.id, name: file.name } as const;
+                              setDoomed(d);
+                              setDialog(d);
+                            }}
                           >
                             {t("delete")}
                           </DropdownMenuItem>
@@ -323,21 +332,21 @@ export function FilesScreen({
         onOpenChange={(open) => !open && close()}
         tone="danger"
         title={
-          dialog?.kind === "deleteFolder"
-            ? t("deleteFolderTitle", { name: dialog.name })
-            : dialog?.kind === "deleteFile"
-              ? t("deleteFileTitle", { name: dialog.name })
+          doomed?.kind === "deleteFolder"
+            ? t("deleteFolderTitle", { name: doomed.name })
+            : doomed
+              ? t("deleteFileTitle", { name: doomed.name })
               : ""
         }
-        description={dialog?.kind === "deleteFolder" ? t("deleteFolderHint") : undefined}
+        description={doomed?.kind === "deleteFolder" ? t("deleteFolderHint") : undefined}
         confirmLabel={t("delete")}
         onConfirm={async () => {
-          if (dialog?.kind === "deleteFolder") {
-            await run(actions.deleteFolder, { space, folderId: dialog.id });
-          } else if (dialog?.kind === "deleteFile") {
-            await run(actions.deleteEntry, { entryId: dialog.id });
-          }
-          close();
+          if (!doomed) return;
+          const ok =
+            doomed.kind === "deleteFolder"
+              ? await run(actions.deleteFolder, { space, folderId: doomed.id })
+              : await run(actions.deleteEntry, { entryId: doomed.id });
+          if (ok) close();
         }}
       />
 
@@ -433,7 +442,7 @@ function RightsDialog({
                 {nameOf.get(r.userId) ?? t("formerUser")}
               </span>
               <Select
-                aria-label={t("levelFor", { name: nameOf.get(r.userId) ?? "" })}
+                aria-label={t("levelFor", { name: nameOf.get(r.userId) ?? t("formerUser") })}
                 options={levels}
                 value={r.level}
                 disabled={busy}

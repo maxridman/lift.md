@@ -229,6 +229,57 @@ describeWithDb("files", () => {
     expect(top.entries.find((e) => e.fileId === pending)?.file).toBeNull();
   });
 
+  it("keeps a manager on every shared folder and grants only to Shared Files users", async () => {
+    const { id: top } = await createFolder(db, ana, { space: "shared", name: "Tenders" });
+    await expect(removeRight(db, ana, { folderId: top, userId: ana.userId })).rejects.toThrow(
+      Conflict,
+    );
+    await expect(
+      setRight(db, ana, { folderId: top, userId: ana.userId, level: "write" }),
+    ).rejects.toThrow(Conflict);
+    const tech = await createUser(db, { role: "technician" });
+    await expect(setRight(db, ana, { folderId: top, userId: tech, level: "read" })).rejects.toThrow(
+      Conflict,
+    );
+    // With a second manager the first may step down; files.manage may leave none.
+    await setRight(db, ana, { folderId: top, userId: ion.userId, level: "manage" });
+    await setRight(db, ana, { folderId: top, userId: ana.userId, level: "read" });
+    await removeRight(db, admin, { folderId: top, userId: ion.userId });
+    expect(await listRights(db, admin, { folderId: top })).toEqual([
+      { userId: ana.userId, level: "read" },
+    ]);
+  });
+
+  it("adds a file once even when two adds race, and refuses spoofing names", async () => {
+    const fileId = await upload(ana);
+    const results = await Promise.allSettled([
+      addFiles(db, ana, { space: "private", fileIds: [fileId] }),
+      addFiles(db, ana, { space: "private", fileIds: [fileId] }),
+    ]);
+    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    const failed = results.find((r) => r.status === "rejected");
+    expect(failed?.status === "rejected" && failed.reason).toBeInstanceOf(Conflict);
+    for (const name of ["..", "a\u202Efdp.exe", "x/y"]) {
+      await expect(createFolder(db, ana, { space: "private", name })).rejects.toThrow();
+    }
+  });
+
+  it("names shared top folders per creator, so a taken name reveals nothing", async () => {
+    await createFolder(db, ana, { space: "shared", name: "Hidden plans" });
+    await createFolder(db, dan, { space: "shared", name: "hidden plans" });
+    await expect(createFolder(db, dan, { space: "shared", name: "Hidden Plans" })).rejects.toThrow(
+      Conflict,
+    );
+  });
+
+  it("refuses a shared top folder that is not its own root", async () => {
+    const { id: top } = await createFolder(db, ana, { space: "shared", name: "Root check" });
+    await expect(
+      db.execute(sql`INSERT INTO files.folder (id, space, root_id, name, created_by)
+        VALUES (${newId()}, 'shared', ${top}, 'x', ${ana.userId})`),
+    ).rejects.toMatchObject({ cause: { constraint: "folder_top_root_ck" } });
+  });
+
   it("gives nothing to a user without Files permissions", async () => {
     const outsider = actor(await createUser(db, { role: "technician" }), []);
     await expect(listFolder(db, outsider, { space: "private" })).rejects.toThrow(Forbidden);

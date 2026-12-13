@@ -731,7 +731,11 @@
     "stale_mailbox": "Între timp cineva a modificat această cutie poștală. Reîmprospătați pagina și încercați din nou.",
     "wrong_status": "Această cutie poștală nu poate face asta în starea actuală.",
     "folder_exists": "Aici există deja un dosar cu acest nume",
-    "file_already_added": "Acest fișier este deja în dosar"
+    "file_already_added": "Acest fișier este deja în dosar",
+    "folder_required": "Deschideți mai întâi un dosar: fișierele comune se pun într-un dosar",
+    "folder_too_deep": "Dosarele pot fi incluse unul în altul pe cel mult 20 de niveluri",
+    "last_manager": "Un dosar comun trebuie să aibă cel puțin o persoană care îl gestionează",
+    "not_files_user": "Această persoană nu poate folosi Fișierele Comune"
   },
   "users": {
     "title": "Utilizatori",

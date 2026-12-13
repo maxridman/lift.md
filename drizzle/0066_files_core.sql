@@ -64,12 +64,29 @@ CREATE INDEX "folder_root_idx" ON "files"."folder" USING btree ("root_id");--> s
 CREATE INDEX "folder_access_user_idx" ON "files"."folder_access" USING btree ("user_id");
 --> statement-breakpoint
 -- Names are unique among the live folders of one place (case-insensitive).
+-- Shared top folders are unique per creator, so a taken name does not reveal
+-- a top folder the creator cannot see.
 CREATE UNIQUE INDEX "folder_live_name_uq" ON "files"."folder" (
   "space",
-  COALESCE("owner_id", '00000000-0000-0000-0000-000000000000'::uuid),
+  COALESCE(
+    "owner_id",
+    CASE WHEN "parent_id" IS NULL THEN "created_by" END,
+    '00000000-0000-0000-0000-000000000000'::uuid
+  ),
   COALESCE("parent_id", '00000000-0000-0000-0000-000000000000'::uuid),
   lower("name")
 ) WHERE deleted_at IS NULL;
+--> statement-breakpoint
+-- A document is in one live place at a time (concurrent adds hit this).
+CREATE UNIQUE INDEX "entry_file_live_uq" ON "files"."entry" ("file_id") WHERE deleted_at IS NULL;
+--> statement-breakpoint
+-- The top of My Files: the owner's live entries outside any folder.
+CREATE INDEX "entry_private_top_idx" ON "files"."entry" ("owner_id", "created_at")
+  WHERE folder_id IS NULL AND deleted_at IS NULL;
+--> statement-breakpoint
+-- A shared top folder is its own root; rights are read from the root only.
+ALTER TABLE "files"."folder"
+  ADD CONSTRAINT "folder_top_root_ck" CHECK ("space" = 'private' OR "parent_id" IS NOT NULL OR "root_id" = "id");
 --> statement-breakpoint
 ALTER TABLE "files"."folder"
   ADD CONSTRAINT "folder_owner_fk" FOREIGN KEY ("owner_id") REFERENCES "identity"."user"("id"),

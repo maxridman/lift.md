@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { recordAudit } from "@/modules/audit";
+import { listPermissionHolders } from "@/modules/identity";
 import {
   assertAttachable,
   describeFiles,
@@ -68,7 +69,13 @@ const nameSchema = z
   .trim()
   .min(1)
   .max(200)
-  .refine((v) => !/[\\/\p{Cc}]/u.test(v), { message: "invalid_name" });
+  // No slashes, control or format characters (bidi overrides spoof names), no "." or "..".
+  .refine((v) => !/[\\/\p{Cc}\p{Cf}]/u.test(v) && v !== "." && v !== "..", {
+    message: "invalid_name",
+  });
+
+/** Folders nest at most this deep (the breadcrumb and the bin walk the tree). */
+const MAX_DEPTH = 20;
 
 function userOf(ctx: ActorContext): string {
   if (ctx.kind !== "user") throw new Forbidden();
@@ -253,6 +260,12 @@ export async function createFolder(
       const r = await resolve(tx, ctx, userId, data.space, data.parentId);
       if (sharedTop && !can(ctx, "files.shared")) throw new Forbidden("files.shared");
       if (!sharedTop) need(r, "write");
+      if (data.parentId) {
+        if (!(await q.lockLiveFolder(tx, data.parentId))) throw new NotFound();
+        if ((await q.selectPath(tx, data.parentId)).length >= MAX_DEPTH) {
+          throw new Conflict("folder_too_deep");
+        }
+      }
       await q.insertFolder(tx, {
         id,
         space: data.space,
@@ -323,6 +336,7 @@ export async function deleteFolder(
   await db.transaction(async (tx) => {
     const r = await resolve(tx, ctx, userId, data.space, data.folderId);
     need(r, isSharedTop(r) ? "manage" : "write");
+    await q.lockTree(tx, data.folderId);
     const binned = await q.binFolder(tx, data.folderId, userId, now);
     if (binned === 0) throw new NotFound();
     await recordAudit(tx, ctx, {
@@ -351,39 +365,46 @@ export async function addFiles(
   const userId = userOf(ctx);
   const data = addFilesSchema.parse(input);
   const fileIds = [...new Set(data.fileIds)];
-  return db.transaction(async (tx) => {
-    const r = await resolve(tx, ctx, userId, data.space, data.folderId);
-    if (data.space === "shared" && data.folderId === null) throw new Conflict("folder_required");
-    need(r, "write");
-    await assertAttachable(
-      tx,
-      ctx,
-      { fileIds },
-      data.space === "private" ? PRIVATE_FILES : SHARED_FILES,
-    );
-    if ((await q.selectFilesWithEntries(tx, fileIds)).length > 0) {
-      throw new Conflict("file_already_added");
-    }
-    const rows = fileIds.map((fileId) => ({
-      id: newId(),
-      space: data.space,
-      ownerId: data.space === "private" ? r.ownerId : null,
-      folderId: data.folderId,
-      fileId,
-      createdBy: userId,
-    }));
-    await q.insertEntries(tx, rows);
-    for (const row of rows) {
-      await recordAudit(tx, ctx, {
-        action: "files.entry.add",
-        entityType: ENTRY,
-        entityId: row.id,
-        before: null,
-        after: { space: row.space, folderId: row.folderId, fileId: row.fileId },
-      });
-    }
-    return { ids: rows.map((x) => x.id) };
-  });
+  return db
+    .transaction(async (tx) => {
+      const r = await resolve(tx, ctx, userId, data.space, data.folderId);
+      if (data.space === "shared" && data.folderId === null) throw new Conflict("folder_required");
+      need(r, "write");
+      if (data.folderId && !(await q.lockLiveFolder(tx, data.folderId))) throw new NotFound();
+      await assertAttachable(
+        tx,
+        ctx,
+        { fileIds },
+        data.space === "private" ? PRIVATE_FILES : SHARED_FILES,
+      );
+      if ((await q.selectFilesWithEntries(tx, fileIds)).length > 0) {
+        throw new Conflict("file_already_added");
+      }
+      const rows = fileIds.map((fileId) => ({
+        id: newId(),
+        space: data.space,
+        ownerId: data.space === "private" ? r.ownerId : null,
+        folderId: data.folderId,
+        fileId,
+        createdBy: userId,
+      }));
+      await q.insertEntries(tx, rows);
+      for (const row of rows) {
+        await recordAudit(tx, ctx, {
+          action: "files.entry.add",
+          entityType: ENTRY,
+          entityId: row.id,
+          before: null,
+          after: { space: row.space, folderId: row.folderId, fileId: row.fileId },
+        });
+      }
+      return { ids: rows.map((x) => x.id) };
+    })
+    .catch((error: unknown) => {
+      // Two adds of one file at once: the live-entry unique index decides.
+      if (postgresError(error)?.code === "23505") throw new Conflict("file_already_added");
+      throw error;
+    });
 }
 
 export const entrySchema = z.object({ entryId: z.uuid() });
@@ -457,6 +478,37 @@ export async function listRights(
   return q.selectGrants(db, folderId);
 }
 
+/**
+ * Rights go only to people who may use Shared Files (a grant to anyone else
+ * would wake up silently if they got the permission later).
+ */
+async function assertGrantee(tx: DbExecutor, ctx: ActorContext, userId: string): Promise<void> {
+  // A files.manage holder without files.shared cannot list holders; the
+  // grant still needs files.shared to take effect (engine/access.ts).
+  if (!can(ctx, "files.shared")) return;
+  const holders = await listPermissionHolders(tx, ctx, { permission: "files.shared" });
+  if (!holders.includes(userId)) {
+    throw new Conflict("not_files_user");
+  }
+}
+
+/**
+ * A shared top folder keeps at least one manager, unless a files.manage
+ * holder (the Global Admin) makes the change: they can manage it anyway.
+ */
+function keepAManager(
+  ctx: ActorContext,
+  grants: { userId: string; level: Level }[],
+  userId: string,
+  next: Level | null,
+): void {
+  if (can(ctx, "files.manage")) return;
+  const managers = grants.filter((g) =>
+    g.userId === userId ? next === "manage" : g.level === "manage",
+  );
+  if (managers.length === 0) throw new Conflict("last_manager");
+}
+
 export const setRightSchema = z.object({
   folderId: z.uuid(),
   userId: z.uuid(),
@@ -474,7 +526,10 @@ export async function setRight(
   const data = setRightSchema.parse(input);
   await db.transaction(async (tx) => {
     await resolveTop(tx, ctx, me, data.folderId);
-    const before = await q.selectGrant(tx, data.folderId, data.userId);
+    await assertGrantee(tx, ctx, data.userId);
+    const grants = await q.lockGrants(tx, data.folderId);
+    const before = grants.find((g) => g.userId === data.userId)?.level ?? null;
+    keepAManager(ctx, grants, data.userId, data.level);
     await q.upsertGrant(tx, {
       folderId: data.folderId,
       userId: data.userId,
@@ -504,8 +559,10 @@ export async function removeRight(
   const data = removeRightSchema.parse(input);
   await db.transaction(async (tx) => {
     await resolveTop(tx, ctx, me, data.folderId);
-    const before = await q.selectGrant(tx, data.folderId, data.userId);
+    const grants = await q.lockGrants(tx, data.folderId);
+    const before = grants.find((g) => g.userId === data.userId)?.level ?? null;
     if (!before) throw new NotFound();
+    keepAManager(ctx, grants, data.userId, null);
     await q.deleteGrant(tx, data.folderId, data.userId);
     await recordAudit(tx, ctx, {
       action: "files.right.remove",

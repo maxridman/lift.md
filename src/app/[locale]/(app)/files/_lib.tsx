@@ -40,7 +40,8 @@ export async function FilesPage({ space, folder }: { space: Space; folder?: stri
       : actor && (can(actor, "files.shared") || can(actor, "files.manage"));
   if (!actor || !allowed) notFound();
   const db = getDb();
-  const folderId = z.uuid().safeParse(folder).success ? (folder as string) : null;
+  const parsed = z.uuid().safeParse(folder);
+  const folderId = parsed.success ? parsed.data : null;
   const view = await listFolder(db, actor, { space, folderId }).catch((e: unknown) => {
     if (e instanceof NotFound) notFound();
     throw e;
@@ -49,6 +50,8 @@ export async function FilesPage({ space, folder }: { space: Space; folder?: stri
   const [rights, staff] = manages
     ? await Promise.all([
         listRights(db, actor, { folderId: view.folder!.id }),
+        // Who can be given a right: Shared Files users (a files.manage-only
+        // actor cannot list them, and manages every folder anyway).
         listStaff(db, actor, {
           permission: can(actor, "files.shared") ? "files.shared" : "files.manage",
         }),
