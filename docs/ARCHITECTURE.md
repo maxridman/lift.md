@@ -93,7 +93,7 @@ Versions from the research (npm, checked 2026-12-11). Items marked "pin at scaff
 | Spreadsheets | ExcelJS behind a `SpreadsheetReader` interface | 4.4.0 (last release Dec 2024: maintenance risk, hence the interface) | Register import, bank statement XLS, accountant exports; parsed in the worker with row and column caps |
 | QR codes | `qrcode` | 1.5.4 | Sticker label sheets, error correction level M |
 | Media processing (M2) | sharp (resize, EXIF strip), `heif-convert` from libheif for HEIC, ffmpeg for video posters, all in the worker image | pin at M2 | Field photos and videos from the QR page |
-| SOAP | node-soap (`soap`) | pin at scaffold | e-Factura now, MSign later |
+| SOAP | node-soap (`soap`) | pin at scaffold | e-Factura now; MSign later, not planned (deferred, ADR-061) |
 | STT (M5) | ElevenLabs Scribe behind `Transcriber` port | API | Best measured RU accuracy; bake-off on real voice notes first |
 | LLM (M5) | Claude API with Zod-validated structured output, behind `FieldReportStructurer` port | API | Turns transcripts into draft records for human confirmation |
 | Logging | pino (JSON to stdout) | pin at scaffold | Structured logs, request ids |
@@ -309,7 +309,7 @@ The relay selects unpublished rows `FOR UPDATE SKIP LOCKED LIMIT 100`, looks up 
 | `Transcriber` (telegram-intake) | ElevenLabs Scribe; Whisper as alternate | canned transcripts | human listens and types | 5 |
 | `FieldReportStructurer` (telegram-intake) | Claude API, Zod output schema | rule-based stub | manual record creation | 5 |
 | `MalwareScanner` (documents) | clamd | always clean | quarantine pending | 5 |
-| `SignatureGateway` (documents) | MSign SOAP | fake | sign outside platform | 8 |
+| `SignatureGateway` (documents) | MSign SOAP | fake | sign outside platform | later, not planned (deferred in M8, ADR-061) |
 | `AccountingExport` (billing) | 1C exchange file writer | snapshot | XLSX | later |
 
 Adapters live in `src/integrations/*` and are only imported by `src/composition/*`. Module code depends on port interfaces only.
