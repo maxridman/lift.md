@@ -501,6 +501,13 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - Defaults for the plan's smaller questions, until Max says otherwise: no QR decoding library (`jsqr`), no web push (the bot notifies field staff), online only, and every linked user without a 2FA role may sign in through Telegram.
 - **Alternatives considered:** installable web app only (iPhone keeps separate Safari and home-screen logins, and has no in-app scanner without a library); native store apps with Capacitor 9 (Apple $99 a year, Google $25, a Mac for iPhone builds, Apple guideline 4.2 risk for website wrappers, Firebase for push against portable infrastructure); a Play Store wrapper (Android only, Play testing rules).
 
+### ADR-067
+**Left menu: Overview without a heading, collapse button at the top, sections as flyouts when docked to icons. Requested by Max 2026-12-13** ("Overview is duplicating now - no sense / folding button from down move up / folded nav bar now is not splitted into sections. fix it").
+- The section that can't fold (`foldable: false`, Overview) shows its items as top-level links with no section heading, so "OVERVIEW" no longer repeats above the "Overview" link. The group can hold more links later (Mail and Files are planned there, M9).
+- The collapse/expand button moves from the bottom bar to the header, beside the logo (below the mark when docked).
+- Docked to icons, each foldable section is one icon with a flyout menu (opens on hover, click or Enter; not modal; section name, subgroup headings, items; the current page marked). This replaces the earlier rule from PR #48 that every item shows as an icon with dividers, which gave one long scrolling list (its dividers also never rendered). Permissions, URLs and the saved fold state (`navSections`) are unchanged; the flyouts don't change the fold state.
+- **Alternatives considered:** keep every item icon and fix the dividers (still 30+ icons that scroll, and the sections are unnamed); section icons that unfold in place (a 72 px rail can't show labels).
+
 ## Open decisions
 
 OQ-01 to OQ-18 keep the numbers of the architecture's original open-question list; OQ-19 onward are new; answered questions move into their ADR (OQ-19 is now ADR-019, OQ-09 is ADR-026, OQ-27 is ADR-028, OQ-02 is ADR-006, OQ-18 is ADR-018; OQ-01, 05, 06, 07, 10, 11, 12, 14, 17, 20, 21, 24, 25 and 26 are ADR-037). **Blocks** says which milestone can't finish without an answer. Each default lets work start; changing it later changes data, not structure.
