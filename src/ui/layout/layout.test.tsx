@@ -274,7 +274,20 @@ describe("foldable navigation sections", () => {
     expect(nav.getByRole("button", { name: "Register" })).toHaveAttribute("aria-expanded", "false");
   });
 
-  it("shows every item as an icon when the sidebar is docked to icons", () => {
+  it("shows the section that can't fold as plain links, without a heading", () => {
+    const nav = renderSections([]);
+    expect(nav.getByRole("link", { name: "Home" })).toBeVisible();
+    expect(nav.queryByText("Overview")).not.toBeInTheDocument();
+  });
+
+  it("puts the collapse button at the top, before the menu", () => {
+    renderSections([]);
+    const toggle = screen.getByRole("button", { name: "Collapse sidebar" });
+    const navEl = screen.getAllByRole("navigation", { name: "Main navigation" })[0]!;
+    expect(toggle.compareDocumentPosition(navEl) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("docked to icons, shows one icon per section with its items in a flyout", async () => {
     renderWithIntl(
       <AppShell
         nav={sections}
@@ -291,8 +304,23 @@ describe("foldable navigation sections", () => {
       </AppShell>,
     );
     const nav = within(screen.getAllByRole("navigation", { name: "Main navigation" })[0]!);
-    expect(nav.getByRole("link", { name: "Users" })).toBeInTheDocument();
-    expect(nav.queryByRole("button", { name: "Administration" })).not.toBeInTheDocument();
+    // The section that can't fold keeps its own icon links.
+    expect(nav.getByRole("link", { name: "Home" })).toBeInTheDocument();
+    // Each foldable section is one button; its items wait in the flyout.
+    expect(nav.getByRole("button", { name: "Register" })).toHaveAttribute("data-active", "true");
+    expect(nav.getByRole("button", { name: "Finance" })).not.toHaveAttribute("data-active");
+    expect(nav.queryByRole("link", { name: "Users" })).not.toBeInTheDocument();
+    expect(nav.queryByRole("link", { name: "Billing Months" })).not.toBeInTheDocument();
+
+    await userEvent.click(nav.getByRole("button", { name: "Finance" }));
+    const menu = await screen.findByRole("menu");
+    expect(within(menu).getByText("Finance")).toBeInTheDocument();
+    expect(within(menu).getByText("Billing")).toBeInTheDocument();
+    expect(within(menu).getByText("Bank")).toBeInTheDocument();
+    expect(within(menu).getByRole("menuitem", { name: "Billing Months" })).toHaveAttribute(
+      "href",
+      "/billing",
+    );
   });
 });
 

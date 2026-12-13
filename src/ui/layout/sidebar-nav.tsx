@@ -4,12 +4,21 @@
  * Docked at xl and up (expanded or collapsed to icons), overlay drawer below xl.
  */
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
-import { ChevronDown, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { ChevronDown, LayoutGrid, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { BrandLogo, brand } from "../brand";
 import { Link, usePathname } from "@/i18n/navigation";
 import { cn } from "../lib/cn";
 import { IconButton } from "../primitives/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuLabel,
+  DropdownMenuLinkItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "../primitives/dropdown-menu";
 import { Tooltip } from "../primitives/tooltip";
 import {
   activeNavHref,
@@ -31,6 +40,14 @@ interface SidebarNavProps {
   onMobileOpenChange: (open: boolean) => void;
 }
 
+const navRowCls = cn(
+  "group flex h-control-md items-center gap-3 rounded-md px-3 text-nav text-text-muted outline-none",
+  "transition-colors duration-(--duration-fast) hover:bg-surface-hover hover:text-text max-xl:h-touch",
+);
+// Solid blue with white label and icon (ADR-050).
+const navActiveCls =
+  "bg-primary-solid font-semibold text-on-primary hover:bg-primary-solid hover:text-on-primary";
+
 function NavLink({
   item,
   active,
@@ -49,14 +66,7 @@ function NavLink({
       onClick={onNavigate}
       aria-current={active ? "page" : undefined}
       aria-label={collapsed ? item.label : undefined}
-      className={cn(
-        "group flex h-control-md items-center gap-3 rounded-md px-3 text-nav text-text-muted outline-none",
-        "transition-colors duration-(--duration-fast) hover:bg-surface-hover hover:text-text max-xl:h-touch",
-        // Solid blue with white label and icon (ADR-050).
-        active &&
-          "bg-primary-solid font-semibold text-on-primary hover:bg-primary-solid hover:text-on-primary",
-        collapsed && "justify-center px-0",
-      )}
+      className={cn(navRowCls, active && navActiveCls, collapsed && "justify-center px-0")}
     >
       <Glyph aria-hidden className="size-4.5 shrink-0" />
       {collapsed ? null : <span className="min-w-0 flex-1 truncate">{item.label}</span>}
@@ -76,6 +86,77 @@ function NavLink({
       ) : (
         link
       )}
+    </li>
+  );
+}
+
+/**
+ * Docked to icons, a foldable section is one icon; its items open beside it on
+ * hover, click or Enter, with the same subgroup headings as the full menu.
+ */
+function SectionFlyout({
+  group,
+  current,
+  holdsActive,
+}: {
+  group: NavGroup;
+  current: string | undefined;
+  holdsActive: boolean;
+}) {
+  const Glyph = group.icon ?? LayoutGrid;
+  const runs = subgroupRuns(group.items);
+  return (
+    <li data-section={group.id}>
+      {/* Not modal: moving to the next section icon or the page just works. */}
+      <DropdownMenu modal={false}>
+        <DropdownMenuTrigger
+          openOnHover
+          delay={80}
+          closeDelay={120}
+          aria-label={group.label}
+          data-active={holdsActive || undefined}
+          className={cn(
+            navRowCls,
+            "w-full justify-center px-0 data-popup-open:bg-surface-hover data-popup-open:text-text",
+            holdsActive && navActiveCls,
+          )}
+        >
+          <Glyph aria-hidden className="size-4.5 shrink-0" />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent side="right" align="start" sideOffset={10} className="min-w-56">
+          <DropdownMenuGroup>
+            <DropdownMenuLabel className="font-medium tracking-wide text-text-muted uppercase">
+              {group.label}
+            </DropdownMenuLabel>
+            {runs.map((run, index) => (
+              <DropdownMenuGroup key={run.subgroup ?? `run-${index}`}>
+                {run.subgroup ? (
+                  <>
+                    {index > 0 ? <DropdownMenuSeparator /> : null}
+                    <DropdownMenuLabel>{run.subgroup}</DropdownMenuLabel>
+                  </>
+                ) : null}
+                {run.items.map((item) => {
+                  const active = item.href === current;
+                  const ItemGlyph = item.icon;
+                  return (
+                    <DropdownMenuLinkItem
+                      key={item.id}
+                      closeOnClick
+                      aria-current={active ? "page" : undefined}
+                      className={cn(active && "font-semibold text-primary [&_svg]:text-primary")}
+                      render={<Link href={item.href} />}
+                    >
+                      <ItemGlyph aria-hidden />
+                      <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                    </DropdownMenuLinkItem>
+                  );
+                })}
+              </DropdownMenuGroup>
+            ))}
+          </DropdownMenuGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </li>
   );
 }
@@ -102,27 +183,37 @@ function NavList({
   );
   const activeSection = activeSectionId(groups, current);
 
-  // Docked to icons: every item stays reachable, sections only draw a divider.
+  // Docked to icons: sections that can't fold keep their item icons; every
+  // other section is one icon with a flyout, so the grouping stays visible.
   if (collapsed) {
     return (
-      <div className="flex flex-col gap-5">
-        {groups.map((group) => (
-          <div key={group.id} className="flex flex-col gap-0.5">
-            <div aria-hidden="true" className="mx-3 mb-1 h-px bg-border first:hidden" />
-            <ul className="flex flex-col gap-0.5">
-              {group.items.map((item) => (
-                <NavLink
-                  key={item.id}
-                  item={item}
-                  active={item.href === current}
-                  collapsed
-                  onNavigate={onNavigate}
-                />
-              ))}
-            </ul>
-          </div>
-        ))}
-      </div>
+      <ul className="flex flex-col gap-1">
+        {groups.map((group) =>
+          group.foldable === false ? (
+            <li key={group.id} data-section={group.id}>
+              <ul role="group" aria-label={group.label} className="flex flex-col gap-0.5">
+                {group.items.map((item) => (
+                  <NavLink
+                    key={item.id}
+                    item={item}
+                    active={item.href === current}
+                    collapsed
+                    onNavigate={onNavigate}
+                  />
+                ))}
+              </ul>
+              <div aria-hidden="true" className="mx-3 mt-2 mb-1 h-px bg-border" />
+            </li>
+          ) : (
+            <SectionFlyout
+              key={group.id}
+              group={group}
+              current={current}
+              holdsActive={group.id === activeSection}
+            />
+          ),
+        )}
+      </ul>
     );
   }
 
@@ -138,7 +229,12 @@ function NavList({
         const listId = `${idPrefix}-nav-${group.id}`;
         const holdsActive = group.id === activeSection;
         return (
-          <div key={group.id} data-section={group.id} className="flex flex-col gap-0.5">
+          <div
+            key={group.id}
+            data-section={group.id}
+            // A section that can't fold is top-level links with no heading (Overview).
+            className={cn("flex flex-col gap-0.5", !foldable && "border-b border-border pb-3")}
+          >
             {foldable ? (
               <button
                 type="button"
@@ -163,12 +259,7 @@ function NavList({
                   )}
                 />
               </button>
-            ) : (
-              <p className="flex items-center gap-2 px-3 pb-1 text-secondary font-medium tracking-wide text-text-subtle uppercase">
-                {group.icon ? <group.icon aria-hidden className="size-4 shrink-0" /> : null}
-                <span className="min-w-0 truncate">{group.label}</span>
-              </p>
-            )}
+            ) : null}
             <div
               id={listId}
               role="group"
@@ -228,13 +319,20 @@ export function SidebarNav({
       >
         <div
           className={cn(
-            "flex h-topbar shrink-0 items-center px-4",
-            collapsed ? "justify-center" : "justify-between",
+            "flex shrink-0 items-center",
+            collapsed ? "flex-col gap-2 px-3 pt-4 pb-1" : "h-topbar justify-between gap-2 px-4",
           )}
         >
           <Link href="/" aria-label={`${brand.appName}, ${t("home")}`} className="rounded-md">
             <BrandLogo variant={collapsed ? "mark" : "full"} />
           </Link>
+          <IconButton
+            label={collapsed ? t("expandSidebar") : t("collapseSidebar")}
+            aria-expanded={!collapsed}
+            onClick={() => onCollapsedChange(!collapsed)}
+          >
+            {collapsed ? <PanelLeftOpen /> : <PanelLeftClose />}
+          </IconButton>
         </div>
         <nav aria-label={t("mainNav")} className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
           <NavList
@@ -244,20 +342,6 @@ export function SidebarNav({
             idPrefix="docked"
           />
         </nav>
-        <div
-          className={cn(
-            "flex shrink-0 border-t border-border p-3",
-            collapsed ? "justify-center" : "justify-end",
-          )}
-        >
-          <IconButton
-            label={collapsed ? t("expandSidebar") : t("collapseSidebar")}
-            aria-expanded={!collapsed}
-            onClick={() => onCollapsedChange(!collapsed)}
-          >
-            {collapsed ? <PanelLeftOpen /> : <PanelLeftClose />}
-          </IconButton>
-        </div>
       </aside>
 
       <DialogPrimitive.Root open={mobileOpen} onOpenChange={onMobileOpenChange}>
