@@ -15,7 +15,7 @@ import { parseArgs } from "node:util";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 
-import { periodLock, storageFromEnv } from "../src/composition";
+import { periodLock, storageFromEnv, vatPolicy } from "../src/composition";
 import { actorOnBehalfOf, GLOBAL_ADMIN, listUsers } from "../src/modules/identity";
 import {
   commitRegisterImport,
@@ -32,6 +32,7 @@ import { newId } from "../src/platform/ids";
 import { writeWorkbook } from "../src/platform/spreadsheet";
 import { seedDemoMonth } from "./seed/demo-month";
 import { seedDemoProjects } from "./seed/demo-projects";
+import { seedDemoSales } from "./seed/demo-sales";
 import { demoRegister, demoSheets } from "./seed/demo-register";
 
 async function main(): Promise<void> {
@@ -107,6 +108,12 @@ async function main(): Promise<void> {
         ? "Demo projects already exist; left as they are."
         : `Demo projects: ${projects.projects} projects, ${projects.tasks} tasks, ` +
             `${projects.suppliers} suppliers, ${projects.requests} purchase requests.`,
+    );
+    const sales = await seedDemoSales(db, actor, { storage, vat: vatPolicy });
+    console.log(
+      sales.skipped
+        ? "Demo sales already exist; left as they are."
+        : `Demo sales: ${sales.opportunities} opportunities, ${sales.offers} offers (one approved).`,
     );
   } finally {
     storage.close();
