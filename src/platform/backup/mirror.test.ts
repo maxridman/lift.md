@@ -6,7 +6,7 @@ import { mirrorPlan } from "./mirror";
 describe("mirrorPlan", () => {
   const at = (iso: string) => new Date(iso);
 
-  it("copies what the mirror lacks or holds an older copy of, under files/", () => {
+  it("copies only what the mirror lacks, under files/ (objects are write-once)", () => {
     const source = [
       { key: "a.pdf", lastModified: at("2026-12-01T10:00:00Z") },
       { key: "b/c.jpg", lastModified: at("2026-12-02T10:00:00Z") },
@@ -19,7 +19,6 @@ describe("mirrorPlan", () => {
     ];
     expect(mirrorPlan(source, mirror)).toEqual([
       { source: "b/c.jpg", target: "files/b/c.jpg.sealed" },
-      { source: "d.xlsx", target: "files/d.xlsx.sealed" },
     ]);
   });
 });

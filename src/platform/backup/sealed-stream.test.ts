@@ -21,8 +21,8 @@ function chunked(data: Buffer, size: number): Readable {
 }
 
 async function roundTrip(data: Buffer, size: number): Promise<{ sealed: Buffer; opened: Buffer }> {
-  const sealed = await collect(chunked(data, size).pipe(sealStream(keys, 3)));
-  const opened = await collect(chunked(sealed, size).pipe(openStream(keys)));
+  const sealed = await collect(chunked(data, size).pipe(sealStream(keys, 3, "ctx")));
+  const opened = await collect(chunked(sealed, size).pipe(openStream(keys, "ctx")));
   return { sealed, opened };
 }
 
@@ -42,22 +42,29 @@ describe("sealed backup stream", () => {
 
     const flipped = Buffer.from(sealed);
     flipped[100] = flipped[100]! ^ 1;
-    await expect(collect(chunked(flipped, 333).pipe(openStream(keys)))).rejects.toThrow();
+    await expect(collect(chunked(flipped, 333).pipe(openStream(keys, "ctx")))).rejects.toThrow();
 
     const cut = sealed.subarray(0, sealed.length - 1);
-    await expect(collect(chunked(cut, 333).pipe(openStream(keys)))).rejects.toThrow();
+    await expect(collect(chunked(cut, 333).pipe(openStream(keys, "ctx")))).rejects.toThrow();
 
     const other = new Map([[4, randomBytes(32)]]);
     await expect(
-      pipeline(chunked(sealed, 333), openStream(other), async function* (source) {
+      pipeline(chunked(sealed, 333), openStream(other, "ctx"), async function* (source) {
         for await (const _ of source) yield _;
       }),
     ).rejects.toThrow(/key version 3/);
   });
 
+  it("refuses a sealed object opened under another key name (moved or swapped)", async () => {
+    const { sealed } = await roundTrip(randomBytes(2000), 500);
+    await expect(collect(chunked(sealed, 333).pipe(openStream(keys, "other")))).rejects.toThrow();
+  });
+
   it("refuses something that is not a sealed backup", async () => {
     await expect(
-      collect(chunked(Buffer.from("PGDMP not sealed at all, just text"), 5).pipe(openStream(keys))),
+      collect(
+        chunked(Buffer.from("PGDMP not sealed at all, just text"), 5).pipe(openStream(keys, "ctx")),
+      ),
     ).rejects.toThrow(/not a lift.md backup/);
   });
 });

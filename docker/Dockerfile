@@ -32,12 +32,16 @@ FROM deps AS backup
 # The nightly off-site backup (scripts/backup.ts, Railway cron service with
 # FINAL_STAGE=backup). Source and dependencies only: no Next build. pg_dump
 # must match the server's major version (17), so the client comes from the
-# PostgreSQL apt repository, not Debian's (15).
+# PostgreSQL apt repository, not Debian's (15). The repository key is checked
+# against its published fingerprint before apt trusts it.
+ARG PGDG_KEY_FPR=B97B0AFCAA1A47F044F244A07FCC7D46ACCC4CF8
 RUN apt-get update \
   && apt-get install -y --no-install-recommends ca-certificates curl gnupg \
   && install -d /usr/share/postgresql-common/pgdg \
   && curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc \
      -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc \
+  && gpg --show-keys --with-colons /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc \
+     | grep -q "^fpr:::::::::${PGDG_KEY_FPR}:" \
   && echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt bookworm-pgdg main" \
      > /etc/apt/sources.list.d/pgdg.list \
   && apt-get update \

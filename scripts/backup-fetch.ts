@@ -7,18 +7,28 @@
  *   pnpm backup:fetch files                copy mirrored files back into the
  *                                          files bucket (S3_*), skipping existing ones
  *
- * A dump is checked as it is decrypted; a wrong key, a changed byte or a cut
- * file stops it, and the half-written output file is deleted.
+ * A dump is written to `<file>.part` and moved to `<file>` (which must not
+ * exist yet) only once the whole file has
+ * decrypted and its tag checked; a wrong key, a changed byte, a cut file or an
+ * object moved from another key stops it and deletes the `.part` file.
  */
 import { createWriteStream } from "node:fs";
-import { rm } from "node:fs/promises";
+import { link, rm } from "node:fs/promises";
 import { PassThrough } from "node:stream";
 import { pipeline } from "node:stream/promises";
 
 import { backupFromEnv, parseBackupEnv } from "../src/composition/backup";
-import { MIRROR_PREFIX, openStream } from "../src/platform/backup";
+import { MIRROR_PREFIX, openStream, SEALED_SUFFIX } from "../src/platform/backup";
 
-const SEALED_SUFFIX = ".sealed";
+/** A file's key in the live bucket, from its mirror key; refuses odd names. */
+function targetKey(mirrorObjectKey: string, root: string): string | null {
+  if (!mirrorObjectKey.startsWith(root) || !mirrorObjectKey.endsWith(SEALED_SUFFIX)) return null;
+  const target = mirrorObjectKey.slice(root.length, -SEALED_SUFFIX.length);
+  if (!target || target.startsWith("/") || target.split("/").some((p) => p === ".." || p === "")) {
+    return null;
+  }
+  return target;
+}
 
 async function main(args: string[]): Promise<void> {
   const wiring = backupFromEnv(parseBackupEnv(process.env));
@@ -36,34 +46,54 @@ async function main(args: string[]): Promise<void> {
     if (!key.startsWith(`${wiring.prefix}/db/`)) {
       throw new Error(`the key must start with ${wiring.prefix}/db/`);
     }
+    const part = `${file}.part`;
+    // wx: never overwrite an existing file; only a .part this run created is removed.
+    const out = createWriteStream(part, { flags: "wx", mode: 0o600 });
+    await new Promise<void>((resolve, reject) => {
+      out.once("open", () => resolve());
+      out.once("error", reject);
+    });
     try {
-      await pipeline(
-        await wiring.offsite.get(key),
-        openStream(wiring.keys),
-        createWriteStream(file, { flags: "wx", mode: 0o600 }),
-      );
-    } catch (error) {
-      await rm(file, { force: true });
-      throw error;
+      await pipeline(await wiring.offsite.get(key), openStream(wiring.keys, key), out);
+      // link fails if <file> exists: an existing file is never replaced.
+      await link(part, file);
+    } finally {
+      await rm(part, { force: true });
     }
     console.log(`decrypted ${key} to ${file}`);
     return;
   }
 
   if (command === "files") {
-    if (!wiring.files) throw new Error("set S3_ENDPOINT, S3_ACCESS_KEY and S3_SECRET_KEY");
+    const files = wiring.files;
+    if (!files) throw new Error("set S3_ENDPOINT, S3_ACCESS_KEY and S3_SECRET_KEY");
     const root = `${wiring.prefix}/${MIRROR_PREFIX}`;
-    const present = new Set((await wiring.files.list("")).map((o) => o.key));
+    const present = new Set((await files.list("")).map((o) => o.key));
     let copied = 0;
     for (const object of await wiring.offsite.list(root)) {
-      if (!object.key.endsWith(SEALED_SUFFIX)) continue;
-      const target = object.key.slice(root.length, -SEALED_SUFFIX.length);
+      const target = targetKey(object.key, root);
+      if (!target) {
+        console.warn(`skipped ${object.key}: not a mirrored file name`);
+        continue;
+      }
       if (present.has(target)) continue;
       const body = new PassThrough();
-      await Promise.all([
-        pipeline(await wiring.offsite.get(object.key), openStream(wiring.keys), body),
-        wiring.files.put(target, body),
-      ]);
+      const upload = files.put(target, body);
+      const copy = (async () => {
+        try {
+          await pipeline(
+            await wiring.offsite.get(object.key),
+            openStream(wiring.keys, object.key),
+            body,
+          );
+        } catch (error) {
+          body.destroy(error as Error);
+          throw error;
+        }
+      })();
+      const [opened, stored] = await Promise.allSettled([copy, upload]);
+      if (stored.status === "rejected") throw stored.reason;
+      if (opened.status === "rejected") throw opened.reason;
       copied += 1;
     }
     console.log(`restored ${copied} files`);

@@ -9,8 +9,7 @@
  * failed night raises an alert either way.
  */
 import { backupFromEnv, parseBackupEnv } from "../src/composition/backup";
-import { runBackup } from "../src/platform/backup";
-import { pgDumpStream } from "../src/platform/backup/pg-dump";
+import { pgDumpStream, runBackup } from "../src/platform/backup";
 import { logger as getLogger } from "../src/platform/logger";
 
 const logger = getLogger();
@@ -20,7 +19,11 @@ async function ping(url: string | undefined): Promise<void> {
   try {
     await fetch(url, { signal: AbortSignal.timeout(10_000) });
   } catch (error) {
-    logger.warn({ err: error }, "backup heartbeat ping failed");
+    // The URL is a secret token: log the error's kind only.
+    logger.warn(
+      { error: error instanceof Error ? error.name : "unknown" },
+      "backup heartbeat ping failed",
+    );
   }
 }
 

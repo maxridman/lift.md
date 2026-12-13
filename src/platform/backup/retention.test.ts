@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { dumpsToDelete } from "./retention";
+import { dumpsToDelete as byKey } from "./retention";
+
+/** The date-only view used by the first tests: one dump per date, key = date. */
+const dumpsToDelete = (dates: readonly string[]) =>
+  byKey(dates.map((date) => ({ key: date, date })));
 
 /** Phase 5 plan scope 5: off-site dumps keep 30 daily and 12 monthly. */
 describe("dumpsToDelete", () => {
@@ -39,8 +43,18 @@ describe("dumpsToDelete", () => {
     ]);
   });
 
-  it("takes a month's earliest dump when the 1st is missing, and ignores duplicates", () => {
-    const all = ["2026-01-03", "2026-01-09", ...days("2026-02-01", 30), "2026-02-01"];
+  it("takes a month's earliest dump when the 1st is missing", () => {
+    const all = ["2026-01-03", "2026-01-09", ...days("2026-02-01", 30)];
     expect(dumpsToDelete(all)).toEqual(["2026-01-09"]);
+  });
+
+  it("keeps one monthly dump on a day with a rerun, and every rerun inside the 30 days", () => {
+    const dumps = [
+      { key: "p/db/2026-01-01/lift-2026-01-01-233000.dump.sealed", date: "2026-01-01" },
+      { key: "p/db/2026-01-01/lift-2026-01-01-235900.dump.sealed", date: "2026-01-01" },
+      ...days("2026-02-01", 30).map((date) => ({ key: `p/db/${date}/a`, date })),
+      { key: "p/db/2026-03-02/b", date: "2026-03-02" },
+    ];
+    expect(byKey(dumps)).toEqual(["p/db/2026-01-01/lift-2026-01-01-235900.dump.sealed"]);
   });
 });

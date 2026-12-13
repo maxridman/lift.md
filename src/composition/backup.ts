@@ -8,14 +8,26 @@ import { parseMasterKeys } from "@/platform/crypto";
  * Settings of the nightly backup job (docs/DEPLOYMENT.md section 7). Separate
  * from serverEnv: the backup cron needs no auth, mail or e-Factura settings.
  * The off-site bucket (Cloudflare R2) has its own keys, so a leaked app key
- * can neither read nor delete the backups.
+ * can neither read nor delete the backups. The backup's own key can delete
+ * (retention needs it); the bucket lock rule in DEPLOYMENT.md section 7 keeps
+ * the newest 30 days of dumps and every mirrored file from being deleted early.
  */
+/** https, except to this machine or a service name on a private network (tests, local RustFS). */
+const LOCAL_HOST = /^(localhost|127\.0\.0\.1|\[::1\]|[a-z0-9-]+)$/;
+const endpoint = z
+  .string()
+  .url()
+  .refine((value) => {
+    const url = new URL(value);
+    return url.protocol === "https:" || (url.protocol === "http:" && LOCAL_HOST.test(url.hostname));
+  }, "must be https (http only to localhost or an internal service name)");
+
 const backupEnvSchema = z
   .object({
     BACKUP_DATABASE_URL: z.string().url().optional(),
     DATABASE_MIGRATE_URL: z.string().url().optional(),
     DATABASE_URL: z.string().url().optional(),
-    BACKUP_S3_ENDPOINT: z.string().url(),
+    BACKUP_S3_ENDPOINT: endpoint,
     BACKUP_S3_REGION: z.string().min(1).max(40).default("auto"),
     BACKUP_S3_BUCKET: z.string().min(3).max(63),
     BACKUP_S3_ACCESS_KEY: z.string().min(3),
@@ -27,11 +39,11 @@ const backupEnvSchema = z
       .string()
       .regex(/^[a-z][a-z0-9-]{1,30}$/, "lower-case letters, digits and dashes"),
     /** Better Stack heartbeat; `/fail` is appended on failure. */
-    BACKUP_HEARTBEAT_URL: z.string().url().optional(),
+    BACKUP_HEARTBEAT_URL: endpoint.optional(),
     /** Directory of the pg_dump matching the server's major version. */
     BACKUP_PG_BIN: z.string().min(1).optional(),
     /** The live files bucket to mirror (the app's own settings). */
-    S3_ENDPOINT: z.string().url().optional(),
+    S3_ENDPOINT: endpoint.optional(),
     S3_REGION: z.string().min(1).max(40).default("us-east-1"),
     S3_BUCKET: z.string().min(3).default("lift-files"),
     S3_ACCESS_KEY: z.string().optional(),
@@ -83,6 +95,8 @@ export interface BackupWiring {
 }
 
 export function backupFromEnv(env: BackupEnv): BackupWiring {
+  const databaseUrl = env.BACKUP_DATABASE_URL ?? env.DATABASE_MIGRATE_URL ?? env.DATABASE_URL;
+  if (!databaseUrl) throw new Error("invalid backup settings: BACKUP_DATABASE_URL is not set");
   const keys = parseMasterKeys(env.BACKUP_ENCRYPTION_KEY);
   const files =
     env.S3_ENDPOINT && env.S3_ACCESS_KEY && env.S3_SECRET_KEY
@@ -95,7 +109,7 @@ export function backupFromEnv(env: BackupEnv): BackupWiring {
         })
       : null;
   return {
-    databaseUrl: (env.BACKUP_DATABASE_URL ?? env.DATABASE_MIGRATE_URL ?? env.DATABASE_URL)!,
+    databaseUrl,
     pgBin: env.BACKUP_PG_BIN,
     keys,
     keyVersion: Math.max(...keys.keys()),

@@ -8,7 +8,7 @@ import {
   S3Client,
   UploadPartCommand,
 } from "@aws-sdk/client-s3";
-import type { Readable } from "node:stream";
+import { Readable } from "node:stream";
 
 /** Matches the backup job's BlobStore port (src/platform/backup/run.ts). */
 export interface S3BlobStore {
@@ -29,6 +29,9 @@ export interface BlobStoreOptions {
 }
 
 const DEFAULT_PART_BYTES = 16 * 1024 * 1024;
+const MIN_PART_BYTES = 5 * 1024 * 1024;
+/** S3 and R2 allow 10,000 parts: 160 GB at 16 MiB, far above this database. */
+const MAX_PARTS = 10_000;
 
 /**
  * A plain object store for backups: list, stream down, stream up, delete.
@@ -37,6 +40,8 @@ const DEFAULT_PART_BYTES = 16 * 1024 * 1024;
  * so no half object is left behind and billed.
  */
 export function createS3BlobStore(options: BlobStoreOptions): S3BlobStore {
+  const partBytes = options.partBytes ?? DEFAULT_PART_BYTES;
+  if (partBytes < MIN_PART_BYTES) throw new Error("partBytes must be at least 5 MiB");
   const client = new S3Client({
     endpoint: options.endpoint,
     region: options.region,
@@ -44,9 +49,12 @@ export function createS3BlobStore(options: BlobStoreOptions): S3BlobStore {
     credentials: { accessKeyId: options.accessKeyId, secretAccessKey: options.secretAccessKey },
     requestHandler: { requestTimeout: 120_000, connectionTimeout: 10_000 },
     maxAttempts: 4,
+    // Checksums only where the API requires them: the SDK's default extra
+    // checksums are not supported by every S3-compatible store.
+    requestChecksumCalculation: "WHEN_REQUIRED",
+    responseChecksumValidation: "WHEN_REQUIRED",
   });
   const Bucket = options.bucket;
-  const partBytes = options.partBytes ?? DEFAULT_PART_BYTES;
 
   return {
     async list(prefix) {
@@ -66,18 +74,16 @@ export function createS3BlobStore(options: BlobStoreOptions): S3BlobStore {
 
     async get(key) {
       const result = await client.send(new GetObjectCommand({ Bucket, Key: key }));
-      if (!result.Body) throw new Error(`empty object body for ${key}`);
-      return result.Body as Readable;
+      if (!(result.Body instanceof Readable)) throw new Error(`no readable body for ${key}`);
+      return result.Body;
     },
 
     async put(key, body) {
-      const { UploadId } = await client.send(
-        new CreateMultipartUploadCommand({ Bucket, Key: key }),
-      );
-      if (!UploadId) throw new Error("no multipart upload id");
+      let UploadId: string | undefined;
       const parts: { ETag: string; PartNumber: number }[] = [];
       const send = async (chunk: Buffer) => {
         const PartNumber = parts.length + 1;
+        if (PartNumber > MAX_PARTS) throw new Error(`more than ${MAX_PARTS} parts`);
         const { ETag } = await client.send(
           new UploadPartCommand({ Bucket, Key: key, UploadId, PartNumber, Body: chunk }),
         );
@@ -85,6 +91,8 @@ export function createS3BlobStore(options: BlobStoreOptions): S3BlobStore {
         parts.push({ ETag, PartNumber });
       };
       try {
+        ({ UploadId } = await client.send(new CreateMultipartUploadCommand({ Bucket, Key: key })));
+        if (!UploadId) throw new Error("no multipart upload id");
         let buffered: Buffer[] = [];
         let size = 0;
         for await (const chunk of body as AsyncIterable<Buffer>) {
@@ -109,10 +117,13 @@ export function createS3BlobStore(options: BlobStoreOptions): S3BlobStore {
           }),
         );
       } catch (error) {
-        body.destroy();
-        await client
-          .send(new AbortMultipartUploadCommand({ Bucket, Key: key, UploadId }))
-          .catch(() => undefined);
+        // Stop the producer (pg_dump, a download) and drop the uploaded parts.
+        body.destroy(error as Error);
+        if (UploadId) {
+          await client
+            .send(new AbortMultipartUploadCommand({ Bucket, Key: key, UploadId }))
+            .catch(() => undefined);
+        }
         throw error;
       }
     },

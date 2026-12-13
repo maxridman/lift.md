@@ -29,7 +29,7 @@ pnpm backup:fetch list
 pnpm backup:fetch dump production/db/2026-12-13/lift-2026-12-13-233000.dump.sealed ./restore.dump
 ```
 
-The dump is checked while it is decrypted. `Unsupported state or unable to authenticate data` means the key is wrong or the file was changed; `backup file is cut short` means an incomplete upload: take the day before. On any error the half-written file is deleted. The decrypted dump holds personal data: keep it on an encrypted disk and delete it at the end (step 6).
+The dump is decrypted into `./restore.dump.part` and moved to `./restore.dump` only after its tag is checked at the very end; the command refuses to replace an existing file. `Unsupported state or unable to authenticate data` means the key is wrong, the file was changed, or the object was moved from another name; `backup file is cut short` means an incomplete upload: take the day before. On any error the `.part` file is deleted. Never pipe a decrypt straight into `pg_restore`: the bytes are only trustworthy once the command has finished without an error. The decrypted dump holds personal data: keep it on an encrypted disk and delete it at the end (step 6).
 
 ## 3. Restore the database
 
@@ -50,7 +50,7 @@ This applies migrations newer than the dump, rewrites the permission catalog, an
 
 ## 4. Restore files (when needed)
 
-`files` copies every mirrored file that is **missing** from the files bucket named by `S3_*`; it never overwrites a file that exists.
+`files` copies every mirrored file that is **missing** from the files bucket named by `S3_*`; it never overwrites a file that exists, skips mirror objects with odd names, and stops at the first file that fails to decrypt (the bucket's upload for it is aborted, so no unchecked file is stored).
 
 ```sh
 pnpm backup:fetch files
@@ -74,4 +74,4 @@ To bring back an older version of a file that still exists, delete it in the buc
 
 | Date | Where | Result |
 |---|---|---|
-| 2026-12-13 | local (Postgres 16, RustFS), before the first production run | backup job ran; dump decrypted and restored into an empty database with the same permission count (65); a mirrored file restored into an empty bucket; a wrong key refused and no partial file left |
+| 2026-12-13 | local (Postgres 16, RustFS), before the first production run | backup job ran; dump decrypted and restored into an empty database with the same permission count (65); a mirrored file restored into an empty bucket; a wrong key refused and no partial file left; after the review fixes (key-bound encryption, pg_dump stopped on a failed upload), repeated: restore same count, an existing output file kept, files restored once and skipped on the second run |

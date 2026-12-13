@@ -7,8 +7,9 @@ import { Readable } from "node:stream";
 import { buffer } from "node:stream/consumers";
 
 import { createS3BlobStore } from "../../src/integrations/s3/blob-store";
-import { type BlobStore, openStream, runBackup } from "../../src/platform/backup";
-import { pgDumpStream } from "../../src/platform/backup/pg-dump";
+import { type BlobStore, openStream, pgDumpStream, runBackup } from "../../src/platform/backup";
+import { Client } from "pg";
+
 import { createMigratedDatabase, describeWithDb, type TempDatabase } from "./db";
 
 /**
@@ -43,7 +44,8 @@ function memoryStore(): BlobStore & { objects: Map<string, { body: Buffer; at: D
 const keys = new Map([[1, randomBytes(32)]]);
 const pgBin = process.env.BACKUP_PG_BIN;
 const silent = { info: () => undefined };
-const open = async (sealed: Buffer) => buffer(Readable.from([sealed]).pipe(openStream(keys)));
+const open = async (sealed: Buffer, key: string) =>
+  buffer(Readable.from([sealed]).pipe(openStream(keys, key)));
 
 describeWithDb("off-site backup job", () => {
   let database: TempDatabase;
@@ -82,7 +84,7 @@ describeWithDb("off-site backup job", () => {
     expect(sealed.includes(Buffer.from("PGDMP"))).toBe(false);
 
     const dump = join(dir, "restore.dump");
-    writeFileSync(dump, await open(sealed));
+    writeFileSync(dump, await open(sealed, result.dumpKey));
     const listing = execFileSync(
       pgBin ? join(pgBin, "pg_restore") : "pg_restore",
       ["--list", dump],
@@ -93,8 +95,11 @@ describeWithDb("off-site backup job", () => {
     expect(listing).toMatch(/TABLE identity user /);
     expect(listing).toMatch(/TABLE billing /);
 
-    const mirrored = offsite.objects.get("test/files/documents/2026/12/a.sealed")!.body;
-    expect((await open(mirrored)).toString("utf8")).toBe("act ✓");
+    const mirrorKey = "test/files/documents/2026/12/a.sealed";
+    const mirrored = offsite.objects.get(mirrorKey)!.body;
+    expect((await open(mirrored, mirrorKey)).toString("utf8")).toBe("act ✓");
+    // Bound to its key: the same bytes under another name do not open.
+    await expect(open(mirrored, "test/files/documents/2026/12/b.sealed")).rejects.toThrow();
   });
 
   it("fails the run, and uploads no dump, when pg_dump fails", async () => {
@@ -114,6 +119,59 @@ describeWithDb("off-site backup job", () => {
       }),
     ).rejects.toThrow(/pg_dump failed/);
     expect([...offsite.objects.keys()].filter((k) => k.includes("/db/"))).toEqual([]);
+  });
+});
+
+describeWithDb("off-site backup job, failing upload", () => {
+  let database: TempDatabase;
+  beforeAll(async () => {
+    database = await createMigratedDatabase();
+  });
+  afterAll(async () => {
+    await database?.drop();
+  });
+
+  it("stops pg_dump and leaves nothing behind when the upload fails", async () => {
+    const offsite = memoryStore();
+    offsite.put = async (_key, body) => {
+      // Read a little, then fail like a lost connection mid-upload.
+      await new Promise((resolve) => body.once("data", resolve));
+      body.destroy(new Error("upload refused"));
+      throw new Error("upload refused");
+    };
+    await expect(
+      runBackup({
+        dumpDatabase: () => pgDumpStream(database.url, pgBin),
+        files: null,
+        offsite,
+        keys,
+        keyVersion: 1,
+        prefix: "test",
+        now: new Date("2026-12-13T01:30:00Z"),
+        log: silent,
+      }),
+    ).rejects.toThrow(/upload refused/);
+
+    // pg_dump's session on this database ends (it was killed, not left blocked).
+    const name = new URL(database.url).pathname.slice(1);
+    const deadline = Date.now() + 5000;
+    let sessions = 1;
+    const admin = new Client({ connectionString: database.url });
+    await admin.connect();
+    try {
+      while (Date.now() < deadline) {
+        const { rows } = await admin.query<{ n: string }>(
+          "SELECT count(*) AS n FROM pg_stat_activity WHERE datname = $1 AND application_name = 'pg_dump'",
+          [name],
+        );
+        sessions = Number(rows[0]!.n);
+        if (sessions === 0) break;
+        await new Promise((r) => setTimeout(r, 100));
+      }
+    } finally {
+      await admin.end();
+    }
+    expect(sessions).toBe(0);
   });
 });
 

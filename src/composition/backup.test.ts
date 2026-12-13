@@ -68,4 +68,17 @@ describe("backup settings", () => {
     );
     expect(() => parseBackupEnv({ ...base, BACKUP_PREFIX: "../prod" })).toThrow(/BACKUP_PREFIX/);
   });
+
+  it("refuses plain http to a public host", () => {
+    expect(() =>
+      parseBackupEnv({ ...base, BACKUP_S3_ENDPOINT: "http://example.r2.cloudflarestorage.com" }),
+    ).toThrow(/BACKUP_S3_ENDPOINT/);
+    expect(() =>
+      parseBackupEnv({
+        ...base,
+        BACKUP_HEARTBEAT_URL: "http://uptime.example.com/api/v1/heartbeat/x",
+      }),
+    ).toThrow(/BACKUP_HEARTBEAT_URL/);
+    expect(() => parseBackupEnv({ ...base, S3_ENDPOINT: "http://bucket:9000" })).not.toThrow();
+  });
 });
