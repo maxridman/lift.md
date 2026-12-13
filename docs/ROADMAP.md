@@ -245,7 +245,16 @@ flowchart LR
 
 **Depends on:** M2, M6; OQ-06, OQ-14, OQ-20.
 
-**Deliverables and acceptance criteria:** defined when the milestone is planned. Fixed now: payroll data is restricted to explicit grants and marked sensitive.
+**Plan:** [m8-extended-accounting.plan.md](../.claude/plans/m8-extended-accounting.plan.md) ([ADR-061](DECISIONS.md#adr-061)), posted to Max 2026-12-13; built under "Skip m5 and move up to m8 incl" with the plan's defaults for OQ-06, OQ-14 and OQ-20.
+
+**Acceptance criteria:**
+- [x] A due milestone of a registered contract becomes one approved statement with a PDF act and one e-Factura invoice, however many times "Issue" is pressed; VAT follows the building type and net + VAT equals the milestone amount (phase 2, `tests/integration/billing-milestones.test.ts`).
+- [x] Milestone statements are paid, allocated, bank-matched and shown in receivables like monthly ones; monthly generation, approval and close are unchanged for servicing statements (phases 1-2, `billing-milestone-month.test.ts`, `billing-milestones.test.ts`).
+- [x] Milestones can be changed with a reason by `sales.milestone.write` holders until one is due or invoiced; then they are fixed (phase 2).
+- [ ] Accounting sends each client its approved statements (PDF) and invoice reference by email in the client's language; every send, resend and failure is logged; no email leaves inside a request.
+- [ ] A payroll month is generated from base salaries and credited installations, gets leave, additions, deductions and withholdings, is approved, exported to XLSX (1C and bank sheets) and marked paid; approved and paid months can't change.
+- [ ] Only users with an explicit `payroll.*` grant see payroll data: not roles, not the Global Admin by default, not the audit log, not `lift_readonly`.
+- [ ] MSign recorded as deferred (ADR-061); no open critical or high security finding; ro, ru, en; axe clean in light, dark and on a phone.
 
 ---
 

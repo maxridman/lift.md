@@ -5,6 +5,8 @@ import { runAction } from "@/modules/identity";
 import {
   registerContract,
   registerContractSchema,
+  updateMilestones,
+  updateMilestonesSchema,
   approveOffer,
   approveOfferSchema,
   draftOffer,
@@ -179,6 +181,19 @@ export async function registerContractAction(raw: unknown) {
       revalidate: ["/[locale]/sales", "/[locale]/billing", "/[locale]/projects"],
       name: "sales.registerContract",
       idempotency: { scope: "sales.registerContract" },
+    },
+  );
+}
+
+/** Changes payment milestones not yet due or invoiced (M8, sales.milestone.write). */
+export async function updateMilestonesAction(raw: unknown) {
+  return runAction(
+    raw,
+    updateMilestonesSchema,
+    (ctx, i, tx) => updateMilestones(tx ?? getDb(), ctx, i),
+    {
+      revalidate: ["/[locale]/sales", "/[locale]/billing"],
+      name: "sales.updateMilestones",
     },
   );
 }

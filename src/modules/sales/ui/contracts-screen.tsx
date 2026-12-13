@@ -1,6 +1,6 @@
 "use client";
 
-import { Stamp } from "lucide-react";
+import { CalendarCog, Stamp } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
@@ -20,7 +20,7 @@ import {
   useTableUrlState,
 } from "@/ui";
 
-import { registerContractSchema, REGISTERED_KINDS } from "../schemas";
+import { registerContractSchema, REGISTERED_KINDS, updateMilestonesSchema } from "../schemas";
 import { CONTRACT_TABS, type ContractTab } from "./view";
 
 type Action = (values: unknown) => Promise<ActionResult<unknown>>;
@@ -39,6 +39,19 @@ export interface ContractRowView {
   registerNumber: string | null;
   projectId: string | null;
   createdAt: string;
+  /** Milestones not yet due or invoiced, and the sum of the fixed ones (with sales.milestone.write). */
+  editableMilestones?: EditableMilestone[];
+  fixedMilestonesBani?: bigint;
+}
+
+/** A milestone management may still change (M8 phase 2). */
+export interface EditableMilestone {
+  id: string;
+  version: number;
+  label: string;
+  amountBani: bigint;
+  dueKind: "signing" | "stage" | "date";
+  dueOn: string | null;
 }
 
 const tableDef = defineTableState({
@@ -59,12 +72,15 @@ export function ContractsScreen({
   canRegister,
   canSeeProjects,
   register,
+  updateMilestones,
 }: {
   tab: ContractTab;
   rows: ContractRowView[];
   canRegister: boolean;
   canSeeProjects: boolean;
   register: Action;
+  /** With sales.milestone.write: change milestones not yet due (M8). */
+  updateMilestones?: Action;
 }) {
   const t = useTranslations("sales.contracts");
   const tn = useTranslations("nav");
@@ -72,6 +88,9 @@ export function ContractsScreen({
   const pathname = usePathname();
   const [state, setState] = useTableUrlState(tableDef);
   const [registering, setRegistering] = useState<ContractRowView | null>(null);
+  const [editing, setEditing] = useState<ContractRowView | null>(null);
+  const editable = (c: ContractRowView) =>
+    updateMilestones !== undefined && c.status !== "cancelled" && !!c.editableMilestones?.length;
   const start = state.cursor ? Number(state.cursor) : 0;
   const page = {
     items: rows.slice(start, start + state.pageSize),
@@ -142,21 +161,35 @@ export function ContractsScreen({
       card: "badge",
       cell: (c) => <StatusBadge domain="salesContract" status={c.status} />,
     },
-    ...(canRegister && tab === "awaiting_registration"
+    ...((canRegister && tab === "awaiting_registration") || rows.some(editable)
       ? [
           {
             id: "actions",
             header: t("actions"),
             align: "end" as const,
             cell: (c: ContractRowView) => (
-              <Button
-                size="sm"
-                variant="secondary"
-                iconLeft={<Stamp />}
-                onClick={() => setRegistering(c)}
-              >
-                {t("register")}
-              </Button>
+              <div className="flex flex-wrap justify-end gap-2">
+                {canRegister && tab === "awaiting_registration" ? (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    iconLeft={<Stamp />}
+                    onClick={() => setRegistering(c)}
+                  >
+                    {t("register")}
+                  </Button>
+                ) : null}
+                {editable(c) ? (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    iconLeft={<CalendarCog />}
+                    onClick={() => setEditing(c)}
+                  >
+                    {t("editMilestones")}
+                  </Button>
+                ) : null}
+              </div>
             ),
           },
         ]
@@ -214,6 +247,101 @@ export function ContractsScreen({
           idempotent
         />
       ) : null}
+      {editing && updateMilestones && editing.editableMilestones ? (
+        <EditMilestonesDrawer
+          contract={editing}
+          milestones={editing.editableMilestones}
+          onClose={() => setEditing(null)}
+          action={updateMilestones}
+        />
+      ) : null}
     </>
+  );
+}
+
+/**
+ * Changes the milestones not yet due or invoiced (M8 phase 2): label,
+ * amount and a dated milestone's date, with a reason. The amounts still add
+ * up to the contract total; the due kind and stage stay as offered.
+ */
+function EditMilestonesDrawer({
+  contract,
+  milestones,
+  onClose,
+  action,
+}: {
+  contract: ContractRowView;
+  milestones: EditableMilestone[];
+  onClose: () => void;
+  action: Action;
+}) {
+  const t = useTranslations("sales.contracts");
+  const to = useTranslations("sales.offers");
+  const available = contract.totalGrossBani - (contract.fixedMilestonesBani ?? 0n);
+  return (
+    <SchemaFormDrawer
+      open
+      onOpenChange={(o) => !o && onClose()}
+      formId="edit-milestones"
+      title={t("editMilestonesTitle", { number: contract.offerNumber })}
+      description={contract.client}
+      intro={t("editMilestonesIntro")}
+      schema={updateMilestonesSchema}
+      defaults={{
+        contractId: contract.id,
+        reason: "",
+        milestones: milestones.map((m) => ({
+          id: m.id,
+          version: m.version,
+          label: m.label,
+          amountBani: m.amountBani,
+          dueOn: m.dueOn,
+        })),
+      }}
+      fields={[
+        {
+          name: "milestones",
+          label: to("milestones"),
+          kind: "rows",
+          rows: {
+            legend: (i) =>
+              `${to("milestone", { index: i + 1 })} · ${to(`dueKinds.${milestones[i]?.dueKind ?? "signing"}`)}`,
+            fields: [
+              { name: "label", label: to("milestoneLabel"), required: true },
+              { name: "amountBani", label: to("amount"), kind: "money", required: true },
+              { name: "dueOn", label: to("dueOnLabel"), kind: "date", hint: t("dueOnEditHint") },
+            ],
+          },
+        },
+        { name: "reason", label: t("reason"), kind: "textarea", required: true },
+      ]}
+      summary={(values) => {
+        const rows = Array.isArray(values.milestones) ? values.milestones : [];
+        const planned = rows.reduce(
+          (sum: bigint, m: Record<string, unknown>) =>
+            sum + (typeof m.amountBani === "bigint" ? m.amountBani : 0n),
+          0n,
+        );
+        return (
+          <dl className="flex flex-col gap-1 text-secondary">
+            <div className="flex justify-between gap-4">
+              <dt className="text-text-muted">{t("editable")}</dt>
+              <dd className="text-right">
+                <MoneyText bani={available} />
+              </dd>
+            </div>
+            <div className="flex justify-between gap-4">
+              <dt className="font-medium">{to("leftToPlan")}</dt>
+              <dd className="text-right font-medium">
+                <MoneyText bani={available - planned} />
+              </dd>
+            </div>
+          </dl>
+        );
+      }}
+      action={action}
+      success={t("milestonesChanged")}
+      submitLabel={t("saveMilestones")}
+    />
   );
 }

@@ -9,7 +9,8 @@ export async function selectVersionsPage(
   db: DbExecutor,
   f: { month?: string; after?: string; limit: number },
 ) {
-  const where: SQL[] = [];
+  // Milestone statements (M8) have their own engine, billing-milestone@1.
+  const where: SQL[] = [eq(statement.source, "period")];
   if (f.month) where.push(eq(statement.periodMonth, `${f.month}-01`));
   if (f.after) where.push(gt(statementVersion.id, f.after));
   return db
@@ -94,7 +95,7 @@ export async function selectComparisonRows(
         SELECT e AS unit FROM jsonb_array_elements(v.snapshot->'units') e
          WHERE e->>'elevatorId' = li.elevator_id::text LIMIT 1
       ) u ON true
-     WHERE s.period_month = ${`${month}-01`}::date
+     WHERE s.period_month = ${`${month}-01`}::date AND s.source = 'period'
      ORDER BY s.client_id, contract_number, s.id, li.line_no`);
   const big = (v: unknown) => (v === null || v === undefined ? null : BigInt(String(v)));
   const num = (v: unknown) => (v === null || v === undefined ? null : Number(v));

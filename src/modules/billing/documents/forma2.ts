@@ -35,6 +35,14 @@ export interface Forma2Line {
 }
 
 export interface Forma2Document {
+  /**
+   * `servicing` (default): the monthly act, a row per elevator. `milestone`
+   * (M8, ADR-061): the act for a sales-contract payment milestone, one row of
+   * installation work at the building's address.
+   */
+  variant?: "servicing" | "milestone";
+  /** The building's address, printed for a milestone act. */
+  siteAddress?: string;
   locale: "ro" | "ru";
   /** "YYYY-MM". */
   month: string;
@@ -88,6 +96,9 @@ const TEXT = {
       "Suma, lei",
     ],
     parts: "Piese de schimb",
+    milestoneWorks: "Lucrări de instalare a ascensoarelor",
+    milestoneCols: ["Denumirea lucrărilor", "Cantitatea", "Suma, lei"],
+    totalMilestone: "TOTAL",
     net: "TOTAL fără TVA",
     vat: (rate: string) => `TVA ${rate}`,
     total: "TOTAL pe lună",
@@ -120,6 +131,9 @@ const TEXT = {
       "Сумма, лей",
     ],
     parts: "Запасные части",
+    milestoneWorks: "Монтаж лифтов",
+    milestoneCols: ["Наименование работ", "Количество", "Сумма, лей"],
+    totalMilestone: "ИТОГО",
     net: "ИТОГО без НДС",
     vat: (rate: string) => `НДС ${rate}`,
     total: "ИТОГО за месяц",
@@ -137,20 +151,28 @@ const e = (v: string | number | null | undefined) =>
 
 export function forma2Html(doc: Forma2Document): string {
   const t = TEXT[doc.locale];
+  const milestone = doc.variant === "milestone";
   const elevators = new Map(doc.elevators.map((x) => [x.id, x]));
-  const sites = [
-    ...new Set(
-      doc.lines
-        .map((l) => (l.elevatorId ? elevators.get(l.elevatorId)?.address : undefined))
-        .filter(Boolean),
-    ),
-  ];
+  const sites = milestone
+    ? [doc.siteAddress ?? ""]
+    : [
+        ...new Set(
+          doc.lines
+            .map((l) => (l.elevatorId ? elevators.get(l.elevatorId)?.address : undefined))
+            .filter(Boolean),
+        ),
+      ];
   const month = formatMonth(doc.month, doc.locale).toLocaleUpperCase(
     doc.locale === "ru" ? "ru" : "ro",
   );
 
   const rows = doc.lines
     .map((l) => {
+      if (milestone) {
+        return `<tr>
+  <td>${e(l.description)}</td><td class="c">${e(`${l.quantity} ${l.unit}`)}</td><td class="r">${formatAmount(l.netBani)}</td>
+</tr>`;
+      }
       const el = l.elevatorId ? elevators.get(l.elevatorId) : undefined;
       if (l.kind === "service_fee" && el) {
         const days =
@@ -172,10 +194,12 @@ export function forma2Html(doc: Forma2Document): string {
     })
     .join("\n");
 
+  const span = milestone ? 2 : 7;
+  const cols = milestone ? t.milestoneCols : t.cols;
   const vatRow =
     doc.vatRateBp !== null && doc.vatBani > 0n
-      ? `<tr class="sum"><td colspan="7" class="r">${t.vat(formatPercentBp(doc.vatRateBp))}</td><td class="r">${formatAmount(doc.vatBani)}</td></tr>`
-      : `<tr class="sum"><td colspan="7" class="r">${e(doc.exemptionText)}</td><td class="r">—</td></tr>`;
+      ? `<tr class="sum"><td colspan="${span}" class="r">${t.vat(formatPercentBp(doc.vatRateBp))}</td><td class="r">${formatAmount(doc.vatBani)}</td></tr>`
+      : `<tr class="sum"><td colspan="${span}" class="r">${e(doc.exemptionText)}</td><td class="r">—</td></tr>`;
 
   const s = doc.supplier;
   const footer = [
@@ -218,17 +242,17 @@ footer { position: fixed; bottom: -12mm; left: 0; right: 0; font-size: 7pt; text
   <div><b>${t.client}:</b> ${e(doc.client.legalName)}</div>
   <div><b>${t.site}:</b> ${sites.map((x) => e(x)).join("; ")}</div>
   <div><b>${t.contractLabel}:</b> ${e(t.contract(doc.contract.number, formatDate(doc.contract.signedOn)))}</div>
-  <div><b>${t.works}:</b> ${t.worksValue}</div>
+  <div><b>${t.works}:</b> ${milestone ? t.milestoneWorks : t.worksValue}</div>
 </div>
 <h1>${t.title}</h1>
-<div class="month">${e(t.inMonth(month))}</div>
+${milestone ? "" : `<div class="month">${e(t.inMonth(month))}</div>`}
 <table>
-<thead><tr>${t.cols.map((c) => `<th>${c}</th>`).join("")}</tr></thead>
+<thead><tr>${cols.map((c) => `<th>${c}</th>`).join("")}</tr></thead>
 <tbody>
 ${rows}
-<tr class="sum"><td colspan="7" class="r">${t.net}</td><td class="r">${formatAmount(doc.netBani)}</td></tr>
+<tr class="sum"><td colspan="${span}" class="r">${t.net}</td><td class="r">${formatAmount(doc.netBani)}</td></tr>
 ${vatRow}
-<tr class="sum"><td colspan="7" class="r">${t.total}</td><td class="r">${formatAmount(doc.totalBani)}</td></tr>
+<tr class="sum"><td colspan="${span}" class="r">${milestone ? t.totalMilestone : t.total}</td><td class="r">${formatAmount(doc.totalBani)}</td></tr>
 </tbody>
 </table>
 <div class="sign">

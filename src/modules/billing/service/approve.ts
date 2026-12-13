@@ -63,6 +63,23 @@ export interface DocumentSnapshot {
   elevators: DocumentParties["elevators"];
 }
 
+/** The supplier block printed on a statement, from the company details. */
+export function supplierSnapshot(profile: CompanyProfileRow): DocumentSnapshot["supplier"] {
+  return {
+    legalName: profile.legalName,
+    idno: profile.idno,
+    vatCode: profile.vatCode,
+    officeAddress: profile.officeAddress,
+    legalAddress: profile.legalAddress,
+    phone: profile.phone,
+    email: profile.email,
+    website: profile.website,
+    iban: profile.iban,
+    bankName: profile.bankName,
+    signerName: profile.signerName,
+  };
+}
+
 /**
  * Approves the month's ready drafts (docs/ARCHITECTURE.md section 5.6) in
  * one transaction under the exclusive period lock. Nothing is approved
@@ -155,19 +172,7 @@ export async function approveStatements(
     const year = Number(issueDate.slice(0, 4));
     const needNumbers = ready.filter((r) => r.c.number === null).length;
     let next = needNumbers > 0 ? await reserveNumbers(tx, "statement", year, needNumbers) : 0;
-    const supplier: DocumentSnapshot["supplier"] = {
-      legalName: profile.legalName,
-      idno: profile.idno,
-      vatCode: profile.vatCode,
-      officeAddress: profile.officeAddress,
-      legalAddress: profile.legalAddress,
-      phone: profile.phone,
-      email: profile.email,
-      website: profile.website,
-      iban: profile.iban,
-      bankName: profile.bankName,
-      signerName: profile.signerName,
-    };
+    const supplier = supplierSnapshot(profile);
 
     for (const { c, p } of ready) {
       const number = c.number ?? `SW-${year}-${String(next++).padStart(5, "0")}`;

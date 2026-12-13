@@ -555,7 +555,21 @@
     "milestone_due": "Fiecare etapă are nevoie de scadență: la semnare, o etapă a proiectului sau o dată.",
     "milestones_total": "Etapele trebuie să totalizeze suma ofertei.",
     "contract_not_awaiting": "Acest contract nu mai așteaptă înregistrarea.",
-    "contract_not_servicing": "Doar un contract de deservire acoperă ascensoare; contractele de instalare și livrare se plătesc pe etape."
+    "contract_not_servicing": "Doar un contract de deservire acoperă ascensoare; contractele de instalare și livrare se plătesc pe etape.",
+    "contract_not_registered": "Contractul nu este încă înregistrat; emiteți actul după ce Juridicul îl înregistrează.",
+    "milestone_not_due": "Această etapă nu este încă scadentă.",
+    "vat_changed_since_offer": "Regula TVA pentru lucrările de instalare s-a schimbat după aprobarea ofertei. Stabiliți suma cu conducerea înainte de emitere.",
+    "issue_date_in_future": "Data emiterii nu poate fi în viitor.",
+    "building_missing": "Clădirea contractului este arhivată sau nu mai aparține clientului.",
+    "no_vat_rule": "Nicio regulă TVA pentru lucrări de instalare nu acoperă această dată. Adăugați una în Regulile TVA.",
+    "contract_cancelled": "Contractul este anulat.",
+    "milestone_already_billed": "Etapa are deja actul său.",
+    "milestone_statement": "Actul unei etape facturează o sumă fixă din contract: nu poate fi corectat și nu primește taxe suplimentare.",
+    "milestone_fixed": "O etapă scadentă sau facturată nu mai poate fi modificată.",
+    "milestone_not_dated": "Doar o etapă cu scadență la dată are o dată de modificat.",
+    "milestone_date_past": "Data etapei trebuie să fie după ziua de azi.",
+    "stale_milestone": "Etapa s-a schimbat între timp. Reîncărcați și încercați din nou.",
+    "issue_date_too_old": "Data emiterii poate fi cel mult în luna precedentă."
   },
   "users": {
     "title": "Utilizatori",
@@ -2300,7 +2314,9 @@
       "offerReturned": "A returnat oferta {number} v{version}: {note}",
       "contractProjectLinked": "Proiect creat pentru contract",
       "contractRegistered": "A înregistrat contractul {number}",
-      "milestoneDue": "{count, plural, one {# etapă de plată a devenit scadentă} few {# etape de plată au devenit scadente} other {# de etape de plată au devenit scadente}}"
+      "milestoneDue": "{count, plural, one {# etapă de plată a devenit scadentă} few {# etape de plată au devenit scadente} other {# de etape de plată au devenit scadente}}",
+      "milestoneBilled": "Etapa de plată „{label}” facturată, act {number}",
+      "milestoneChanged": "{count, plural, one {A modificat # etapă de plată} few {A modificat # etape de plată} other {A modificat # de etape de plată}}: {reason}"
     },
     "offers": {
       "new": "Ofertă Nouă",
@@ -2413,20 +2429,30 @@
       "number": "Număr contract",
       "signedOn": "Semnat la",
       "paymentTermsDays": "Termen de plată (zile)",
-      "registered": "Contractul a fost înregistrat"
+      "registered": "Contractul a fost înregistrat",
+      "editMilestones": "Editează etapele",
+      "editMilestonesTitle": "Etapele de plată ale {number}",
+      "editMilestonesIntro": "Se pot modifica doar etapele care nu sunt încă scadente sau facturate. Sumele lor trebuie să totalizeze în continuare suma contractului.",
+      "dueOnEditHint": "Doar pentru o etapă cu scadență la dată; o dată după ziua de azi.",
+      "reason": "Motiv",
+      "editable": "Disponibil pentru modificare",
+      "milestonesChanged": "Etapele au fost modificate",
+      "saveMilestones": "Salvează etapele"
     },
     "milestonesPage": {
       "title": "Etape de Plată",
-      "description": "Ce datorează clienții pe contractele de instalare: la semnare, după o etapă a proiectului sau la o dată. Deocamdată se facturează manual.",
+      "description": "Ce datorează clienții pe contractele de instalare, la semnare, după o etapă a proiectului sau la o dată. Contabilitatea emite un act de recepție și o factură pentru fiecare etapă scadentă.",
       "tabs": {
         "due": "Scadente",
         "upcoming": "Urmează",
-        "all": "Toate"
+        "all": "Toate",
+        "invoiced": "Facturate"
       },
       "empty": {
         "due": "Nimic scadent",
         "upcoming": "Nimic nu urmează",
-        "all": "Încă nu sunt etape de plată"
+        "all": "Încă nu sunt etape de plată",
+        "invoiced": "Nicio etapă facturată încă"
       },
       "milestone": "Etapă",
       "client": "Client",
@@ -2434,7 +2460,14 @@
       "when": "Scadență",
       "dueSince": "Scadent din",
       "amount": "Sumă",
-      "status": "Stare"
+      "status": "Stare",
+      "statement": "Act",
+      "issue": "Emite Actul",
+      "issueTitle": "Emiteți actul pentru „{label}”?",
+      "issueDescription": "Se creează azi un act de recepție aprobat și o factură e-Factura pentru {amount}, numerotate și blocate. TVA se extrage din sumă după tipul clădirii.",
+      "issueConfirm": "Emite",
+      "issued": "Actul a fost emis",
+      "notRegistered": "Așteaptă înregistrarea contractului de către Juridic"
     },
     "search": "Caută număr, titlu sau client",
     "created": "Creată"

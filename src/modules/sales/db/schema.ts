@@ -333,7 +333,8 @@ export const contractMilestone = salesSchema.table(
     dueStage: text("due_stage"),
     dueOn: date("due_on", { mode: "string" }),
     dueAt: timestamp("due_at", { withTimezone: true }),
-    statementId: uuid("statement_id"),
+    /** The billing statement of this milestone (M8; FK in the hand-written part of 0048). */
+    statementId: uuid("statement_id").unique("milestone_statement_uq"),
     version: integer().notNull().default(1),
     createdBy: uuid("created_by").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

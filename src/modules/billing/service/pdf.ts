@@ -38,7 +38,9 @@ export async function renderStatementPdf(
   if (!LIVE.has(v.status) || !v.number || !v.issueDate) return "not_approved";
   if (v.pdfFileId) return "already_rendered";
 
-  const document = (v.snapshot as { document?: DocumentSnapshot }).document;
+  const document = (
+    v.snapshot as { document?: DocumentSnapshot & { building?: { address: string } } }
+  ).document;
   if (!document) return "not_approved";
   const lines = await selectLines(db, v.id);
   const taxed = lines.find((l) => l.vatTreatment === "standard" || l.vatTreatment === "reduced");
@@ -50,6 +52,8 @@ export async function renderStatementPdf(
     : null;
 
   const html = forma2Html({
+    variant: v.source === "milestone" ? "milestone" : "servicing",
+    siteAddress: document.building?.address,
     locale: document.locale,
     month: v.month,
     number: v.number,

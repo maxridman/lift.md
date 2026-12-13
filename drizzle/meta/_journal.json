@@ -330,6 +330,20 @@
       "when": 1797131338763,
       "tag": "0046_reporting_foundation",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1797135256748,
+      "tag": "0047_billing_milestone_documents",
+      "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1797135590764,
+      "tag": "0048_sales_milestone_link",
+      "breakpoints": true
     }
   ]
 }

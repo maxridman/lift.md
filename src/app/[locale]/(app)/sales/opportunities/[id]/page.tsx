@@ -265,6 +265,16 @@ async function summarizer(locale: string) {
         return t("events.milestoneDue", { count: Number(d.count ?? 0) });
       case "contract.project_linked":
         return t("events.contractProjectLinked");
+      case "milestone.billed":
+        return t("events.milestoneBilled", {
+          label: String(d.label ?? ""),
+          number: String(d.number ?? ""),
+        });
+      case "milestone.changed":
+        return t("events.milestoneChanged", {
+          count: Number(d.count ?? 0),
+          reason: String(d.reason ?? ""),
+        });
       case "files.attached":
         return t("events.filesAttached", { count: Number(d.count ?? 0) });
       default:

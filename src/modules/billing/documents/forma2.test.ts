@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { formatAmount } from "@/platform/money";
+
 import { type Forma2Document, forma2Html } from "./forma2";
 
 const doc = (over: Partial<Forma2Document> = {}): Forma2Document => ({
@@ -92,5 +94,38 @@ describe("forma2Html", () => {
     const line = doc().lines[0]!;
     const html = forma2Html(doc({ lines: [{ ...line, billableDays: 28 }] }));
     expect(html).toContain("28/31");
+  });
+
+  it("prints a milestone act: installation work at the building, no month or elevator columns", () => {
+    const html = forma2Html(
+      doc({
+        variant: "milestone",
+        siteAddress: "str. Ismail 5, Chișinău",
+        elevators: [],
+        lines: [
+          {
+            kind: "project_work",
+            elevatorId: null,
+            description: "Avans, contract INST-1 (OF-0003)",
+            quantity: "1",
+            unit: "serv.",
+            netBani: 1_000_000n,
+            billableDays: null,
+            daysInMonth: null,
+          },
+        ],
+        netBani: 1_000_000n,
+        vatBani: 200_000n,
+        totalBani: 1_200_000n,
+      }),
+    );
+    expect(html).toContain("Lucrări de instalare a ascensoarelor");
+    expect(html).toContain("str. Ismail 5, Chișinău");
+    expect(html).toContain("Avans, contract INST-1 (OF-0003)");
+    expect(html).toContain("Denumirea lucrărilor");
+    expect(html).not.toContain("În luna");
+    expect(html).not.toContain("Nr. stații");
+    expect(html).toContain("TVA 20");
+    expect(html).toContain(formatAmount(1_200_000n));
   });
 });

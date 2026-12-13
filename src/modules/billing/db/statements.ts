@@ -101,7 +101,7 @@ export async function selectMonthStatements(
       LEFT JOIN billing.statement_version d ON d.statement_id = s.id AND d.status = 'draft'
       LEFT JOIN billing.statement_version l ON l.statement_id = s.id
             AND l.status IN ('approved','uploaded','exported','signed','delivered')
-     WHERE s.period_month = ${month}::date ${filter}
+     WHERE s.period_month = ${month}::date AND s.source = 'period' ${filter}
      ORDER BY s.id
        FOR NO KEY UPDATE OF s`);
   return rows.map((r) => ({
@@ -216,7 +216,7 @@ export async function selectAffectedStatements(
   const { rows } = await db.execute<{ month: string; contract_id: string }>(sql`
     SELECT to_char(s.period_month, 'YYYY-MM') AS month, s.contract_id
       FROM billing.statement s JOIN billing.billing_period p ON p.month = s.period_month
-     WHERE p.status <> 'closed'
+     WHERE p.status <> 'closed' AND s.source = 'period'
        AND s.period_month >= date_trunc('month', ${key.fromMonth}::date)::date
        AND ${match}
      ORDER BY 1, 2`);
@@ -246,7 +246,7 @@ export async function countMonthStatements(db: DbExecutor, month: string) {
       FROM billing.statement s
       LEFT JOIN billing.statement_version v ON v.statement_id = s.id
             AND v.status NOT IN ('superseded','cancelled')
-     WHERE s.period_month = ${month}::date`);
+     WHERE s.period_month = ${month}::date AND s.source = 'period'`);
   const r = rows[0]!;
   return {
     statements: Number(r.statements),
@@ -288,7 +288,7 @@ export async function selectPeriodSummaries(db: DbExecutor, limit: number) {
              OR (v.status <> 'draft' AND NOT EXISTS (SELECT 1 FROM billing.statement_version d
                   WHERE d.statement_id = s.id AND d.status = 'draft'))), 0)::text AS total_bani
       FROM billing.billing_period p
-      LEFT JOIN billing.statement s ON s.period_month = p.month
+      LEFT JOIN billing.statement s ON s.period_month = p.month AND s.source = 'period'
       LEFT JOIN billing.statement_version v ON v.statement_id = s.id
             AND v.status NOT IN ('superseded','cancelled')
      GROUP BY p.month ORDER BY p.month DESC LIMIT ${limit}`);
@@ -356,7 +356,8 @@ export async function selectReviewRows(
     WITH cur AS (
       SELECT DISTINCT ON (v.statement_id) v.*
         FROM billing.statement_version v JOIN billing.statement s ON s.id = v.statement_id
-       WHERE s.period_month = ${month}::date AND v.status NOT IN ('superseded','cancelled')
+       WHERE s.period_month = ${month}::date AND s.source = 'period'
+         AND v.status NOT IN ('superseded','cancelled')
        ORDER BY v.statement_id, (v.status = 'draft') DESC, v.version_no DESC)
     SELECT s.id, s.contract_id, s.client_id, s.number, c.id AS version_id, c.version_no, c.status,
            c.net_bani::text, c.vat_bani::text, c.total_bani::text, c.warnings,
@@ -371,10 +372,11 @@ export async function selectReviewRows(
               JOIN billing.statement_version pv ON pv.statement_id = ps.id
              WHERE ps.contract_id = s.contract_id
                AND ps.period_month = (${month}::date - interval '1 month')::date
+               AND ps.source = 'period'
                AND pv.status NOT IN ('superseded','cancelled')
              ORDER BY (pv.status = 'draft') ASC, pv.version_no DESC LIMIT 1) AS previous_total
       FROM billing.statement s JOIN cur c ON c.statement_id = s.id
-     WHERE s.period_month = ${month}::date
+     WHERE s.period_month = ${month}::date AND s.source = 'period'
      ORDER BY s.client_id, s.contract_id`);
   return rows.map((r) => ({
     id: r.id,
@@ -431,4 +433,25 @@ export async function selectLines(db: DbExecutor, versionId: string) {
     .from(statementLine)
     .where(eq(statementLine.statementVersionId, versionId))
     .orderBy(statementLine.lineNo);
+}
+
+/** Opens a month for a document issued in it (a milestone statement) if it isn't there yet. */
+export async function ensurePeriod(tx: Tx, month: string): Promise<void> {
+  await tx.execute(sql`
+    INSERT INTO billing.billing_period (month) VALUES (${month}::date) ON CONFLICT DO NOTHING`);
+}
+
+/** Number, total and payment status of the given statements (M8 milestone lists). */
+export async function selectStatementSummaries(db: DbExecutor, ids: readonly string[]) {
+  if (ids.length === 0) return [];
+  return db
+    .select({
+      id: statement.id,
+      number: statement.number,
+      totalBani: statement.totalBani,
+      paidBani: statement.paidBani,
+      paymentStatus: statement.paymentStatus,
+    })
+    .from(statement)
+    .where(inArray(statement.id, [...ids]));
 }

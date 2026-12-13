@@ -29,5 +29,5 @@ export const CONTRACT_TABS: readonly ContractTab[] = [
 ];
 
 /** Tabs of the milestones page: due now, still to come, all. */
-export type MilestoneTab = "due" | "upcoming" | "all";
-export const MILESTONE_TABS: readonly MilestoneTab[] = ["due", "upcoming", "all"];
+export type MilestoneTab = "due" | "upcoming" | "invoiced" | "all";
+export const MILESTONE_TABS: readonly MilestoneTab[] = ["due", "upcoming", "invoiced", "all"];

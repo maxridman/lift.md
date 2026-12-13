@@ -427,15 +427,27 @@ CREATE TABLE billing.statement (                           -- the receivable: on
                             WHEN paid_bani > 0 THEN 'partial'
                             ELSE 'unpaid' END) STORED,
   inputs_stale       boolean NOT NULL DEFAULT false,         -- inputs changed after approval
+  source             text NOT NULL DEFAULT 'period' CHECK (source IN ('period','milestone')),  -- M8, 0047
+  milestone_id       uuid UNIQUE REFERENCES sales.contract_milestone(id),  -- M8: set iff source = 'milestone' (0048 FK)
   created_at timestamptz NOT NULL DEFAULT now(), created_by uuid NOT NULL,
   updated_at timestamptz NOT NULL DEFAULT now(), updated_by uuid NOT NULL,
-  UNIQUE (contract_id, period_month),
+  -- UNIQUE (contract_id, period_month) WHERE source = 'period' (partial unique index since M8):
+  -- a milestone statement (ADR-061) sits beside the contract's monthly statement.
   UNIQUE (id, client_id),
   FOREIGN KEY (contract_id, client_id) REFERENCES register.contract (id, client_id),
   CHECK ((number IS NULL) = (issue_date IS NULL) AND (issue_date IS NULL) = (due_date IS NULL)),
   CHECK (due_date IS NULL OR due_date >= issue_date)
 );
 -- paid_bani may exceed total_bani after a downward correction; the excess is shown as client credit.
+-- M8 (0047, ADR-061): `source` and `milestone_id` never change (trigger `statement_source_kept`); month
+-- generation, approval, the review table, the month list and reproduction read `source = 'period'` only;
+-- the close checklist counts every statement of the month. `billing.invoice` gets the same pair: its
+-- client-month uniques (version, one draft, one live) become partial on `source = 'period'`, and a
+-- milestone invoice is unique per (milestone_id, version_no) with one draft and one live per milestone.
+-- Line kinds of `statement_line` and `invoice_line` gain `project_work` (source type `contract_milestone`).
+-- `invoice.milestone_id` references `sales.contract_milestone` (0048); `invoice_statement` links a monthly
+-- invoice only to monthly statements and a milestone invoice only to its milestone's statement.
+-- `reporting.mv_billing_month` counts milestone statements in their month's billed and collected totals.
 CREATE INDEX statement_receivable_idx ON billing.statement (client_id, due_date)
   WHERE payment_status <> 'paid' AND live_version_id IS NOT NULL;   -- verify (generated column in predicate) in the first migration test
 CREATE INDEX statement_period_idx ON billing.statement (period_month);
@@ -905,7 +917,7 @@ Schema `sales`, written only by `src/modules/sales/db/`. Privileges as the other
 | `offer` | `id`, `opportunity_id`, `number` (`OF-NNNN` from `offer_number_seq`, shared by its versions), `version`, `status` (`draft`, `submitted`, `approved`, `returned`, `superseded`), `building_type`, `document_locale` (`ro`, `ru`), `valid_until`, `notes` (≤ 5000), `draft_lines` jsonb, `vat_rule_id` → billing.vat_rule, `net/vat/gross_bani`, `submitted_*`, `decided_*`, `decision_note` (3 to 1000), `pdf_file_id` → documents.file, `revision`, `created_*`, `updated_*`; UNIQUE (`opportunity_id`, `version`) and (`number`, `version`) | one live (draft or submitted) per opportunity (partial UNIQUE); starts as an unpriced draft (trigger); totals and `vat_rule_id` exactly when submitted, gross = net + VAT; on submit the totals equal its `offer_line` rows, one per draft line (trigger); a submitted version is frozen: only submitted → approved or returned, returned → superseded, and the PDF set once (trigger); no removal (trigger) |
 | `offer_line` | PK (`offer_id`, `position`), `description` (1 to 500), `quantity` numeric(12,3) > 0, `unit`, `unit_price_bani`, `net_bani`, `vat_treatment`, `vat_rate_bp`, `vat_bani` | written once, only while its offer is a draft (in the submitting transaction, `FOR SHARE` on the offer); never changed (trigger) |
 | `sales_contract` | `id`, `offer_id` UNIQUE, `opportunity_id`, `client_id`, `building_id`, `status` (`awaiting_registration`, `registered`, `cancelled`), `total_gross_bani`, `register_contract_id` → register.contract, `project_id` → projects.project (FK and partial UNIQUE in `0037`; set once, only to the project made for this contract, trigger), `registered_*`, `created_*` | only from its approved offer, with that offer's opportunity, site and total, starting unregistered (trigger); terms fixed; registration and project set once (trigger); at commit its milestones add up to the total (deferred trigger); no removal |
-| `contract_milestone` | `id`, `contract_id`, `position` (UNIQUE per contract), `label` (1 to 200), `amount_bani` > 0, `due_kind` (`signing`, `stage`, `date`) with `due_stage` (project stage) or `due_on`, `due_at`, `statement_id` (M8), `version`, `created_*`, `updated_*` | the contract's milestones add up to its total at commit (deferred constraint trigger); stays on its contract; fixed once billed (`statement_id` set); no removal |
+| `contract_milestone` | `id`, `contract_id`, `position` (UNIQUE per contract), `label` (1 to 200), `amount_bani` > 0, `due_kind` (`signing`, `stage`, `date`) with `due_stage` (project stage) or `due_on`, `due_at`, `statement_id` (M8: FK `billing.statement`, unique, `0048`), `version`, `created_*`, `updated_*` | the contract's milestones add up to its total at commit (deferred constraint trigger); stays on its contract; fixed once billed (`statement_id` set once, and only when due: `due_at` set or `due_on` reached, Chisinau date by `clock_timestamp()`; the statement must bill this milestone, checked at commit); once due its amount, label and due terms are fixed, a date is never moved to today or earlier, and a new milestone is neither billed nor already due (M8, `0048`); no removal |
 
 Every change to a column's order takes the advisory lock `sales.board` and then the opportunity row `FOR UPDATE`; offer changes lock the opportunity and then the offer. `0035` also gives `register.building.write` once to the built-in Sales role (ADR-059). `0038` (phase 7) makes `due_at` of a milestone set once, and in `register` only a servicing contract covers elevators (trigger on `contract_unit`, reading the contract `FOR SHARE`) while a contract with units keeps its kind, so installation and supply contracts are never billed monthly. `0037` links projects and sales contracts both ways (each side's trigger reads the other schema on purpose: the link is an invariant of both tables, as `register.building` is read by projects); the link job locks the contract `FOR NO KEY UPDATE`. `0036` adds VAT line kind `project_work` to `billing.vat_rule` and seeds it from 2026-01-01: residential exempt, commercial 20 % (editable data; the accountant reviews it).
 

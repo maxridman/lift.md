@@ -23,6 +23,8 @@ import {
   efacturaSettingsSchema,
   issueInvoices,
   issueInvoicesSchema,
+  issueMilestoneSchema,
+  issueMilestoneStatement,
   markInvoicesExported,
   markInvoicesExportedSchema,
   requestEFacturaUpload,
@@ -220,4 +222,14 @@ export async function voidPaymentAction(raw: unknown) {
     ...BILLING,
     name: "billing.voidPayment",
   });
+}
+
+/** M8: issue a due sales milestone's statement and invoice (idempotent per milestone). */
+export async function issueMilestoneAction(raw: unknown) {
+  return runAction(
+    raw,
+    issueMilestoneSchema,
+    (ctx, i, tx) => issueMilestoneStatement(tx ?? getDb(), ctx, i),
+    { revalidate: ["/[locale]/billing"], name: "billing.issueMilestone" },
+  );
 }

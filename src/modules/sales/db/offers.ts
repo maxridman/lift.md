@@ -149,12 +149,49 @@ export async function insertMilestones(tx: Tx, rows: (typeof contractMilestone.$
 export async function selectMilestones(
   db: DbExecutor,
   contractId: string,
+  opts: { lock?: boolean } = {},
 ): Promise<MilestoneRow[]> {
-  return db
+  const query = db
     .select()
     .from(contractMilestone)
     .where(and(eq(contractMilestone.contractId, contractId)))
     .orderBy(asc(contractMilestone.position));
+  return opts.lock ? query.for("update") : query;
+}
+
+/** Changes a not-yet-due milestone's label, amount and date (optimistic on version). */
+export async function updateMilestoneTerms(
+  tx: Tx,
+  m: {
+    id: string;
+    version: number;
+    label: string;
+    amountBani: bigint;
+    dueOn: string | null;
+    by: string;
+    at: Date;
+  },
+): Promise<boolean> {
+  const rows = await tx
+    .update(contractMilestone)
+    .set({
+      label: m.label,
+      amountBani: m.amountBani,
+      dueOn: m.dueOn,
+      version: m.version + 1,
+      updatedBy: m.by,
+      updatedAt: m.at,
+    })
+    .where(
+      and(
+        eq(contractMilestone.id, m.id),
+        eq(contractMilestone.version, m.version),
+        isNull(contractMilestone.statementId),
+        isNull(contractMilestone.dueAt),
+      ),
+    )
+    .returning({ id: contractMilestone.id });
+  return rows.length === 1;
 }
 
 /** Sets a version's PDF once; false when another run set it first. */
@@ -300,7 +337,10 @@ export interface MilestoneListRow extends MilestoneRow {
 }
 
 /** Milestones of live contracts for accounting (at most 1000), due ones first. */
-export async function selectAllMilestones(db: DbExecutor): Promise<MilestoneListRow[]> {
+export async function selectAllMilestones(
+  db: DbExecutor,
+  f: { contractIds?: readonly string[] } = {},
+): Promise<MilestoneListRow[]> {
   const rows = await db
     .select({
       m: contractMilestone,
@@ -313,7 +353,12 @@ export async function selectAllMilestones(db: DbExecutor): Promise<MilestoneList
     .from(contractMilestone)
     .innerJoin(salesContract, eq(salesContract.id, contractMilestone.contractId))
     .innerJoin(offer, eq(offer.id, salesContract.offerId))
-    .where(sql`${salesContract.status} <> 'cancelled'`)
+    .where(
+      and(
+        sql`${salesContract.status} <> 'cancelled'`,
+        f.contractIds ? inArray(contractMilestone.contractId, [...f.contractIds]) : undefined,
+      ),
+    )
     .orderBy(
       sql`${contractMilestone.dueAt} DESC NULLS LAST`,
       desc(salesContract.createdAt),
@@ -328,4 +373,113 @@ export async function selectAllMilestones(db: DbExecutor): Promise<MilestoneList
     registerContractId: r.registerContractId,
     contractStatus: r.contractStatus,
   }));
+}
+
+export interface MilestoneForBilling {
+  id: string;
+  label: string;
+  amountBani: bigint;
+  dueKind: string;
+  dueOn: string | null;
+  dueAt: Date | null;
+  statementId: string | null;
+  version: number;
+  contractId: string;
+  contractStatus: string;
+  registerContractId: string | null;
+  clientId: string;
+  buildingId: string;
+  opportunityId: string;
+  offerNumber: string;
+  /** The VAT the approved offer priced with (all its lines share one rule). */
+  offerVat: { treatment: string; rateBp: number } | null;
+}
+
+/** A milestone with its contract and offer, the milestone row locked (M8 issuing). */
+export async function selectMilestoneForBilling(
+  tx: Tx,
+  id: string,
+): Promise<MilestoneForBilling | undefined> {
+  // Same lock order as updateMilestones: the contract (shared, so registration or a
+  // cancellation waits), then the milestone. Separate queries: FOR UPDATE OF can't
+  // name a schema-qualified table.
+  const [ref] = await tx
+    .select({ contractId: contractMilestone.contractId })
+    .from(contractMilestone)
+    .where(eq(contractMilestone.id, id));
+  if (!ref) return undefined;
+  await tx
+    .select({ id: salesContract.id })
+    .from(salesContract)
+    .where(eq(salesContract.id, ref.contractId))
+    .for("share");
+  const [locked] = await tx
+    .select({ id: contractMilestone.id })
+    .from(contractMilestone)
+    .where(eq(contractMilestone.id, id))
+    .for("update");
+  if (!locked) return undefined;
+  const [row] = await tx
+    .select({
+      m: contractMilestone,
+      contractStatus: salesContract.status,
+      registerContractId: salesContract.registerContractId,
+      clientId: salesContract.clientId,
+      buildingId: salesContract.buildingId,
+      opportunityId: salesContract.opportunityId,
+      offerId: offer.id,
+      offerNumber: offer.number,
+    })
+    .from(contractMilestone)
+    .innerJoin(salesContract, eq(salesContract.id, contractMilestone.contractId))
+    .innerJoin(offer, eq(offer.id, salesContract.offerId))
+    .where(eq(contractMilestone.id, id));
+  if (!row) return undefined;
+  const [line] = await tx
+    .select({ treatment: offerLine.vatTreatment, rateBp: offerLine.vatRateBp })
+    .from(offerLine)
+    .where(eq(offerLine.offerId, row.offerId))
+    .limit(1);
+  return {
+    id: row.m.id,
+    label: row.m.label,
+    amountBani: row.m.amountBani,
+    dueKind: row.m.dueKind,
+    dueOn: row.m.dueOn,
+    dueAt: row.m.dueAt,
+    statementId: row.m.statementId,
+    version: row.m.version,
+    contractId: row.m.contractId,
+    contractStatus: row.contractStatus,
+    registerContractId: row.registerContractId,
+    clientId: row.clientId,
+    buildingId: row.buildingId,
+    opportunityId: row.opportunityId,
+    offerNumber: row.offerNumber,
+    offerVat: line ?? null,
+  };
+}
+
+/** Sets the billing statement once, with the version bump in the same UPDATE (the guard allows only that). */
+export async function setMilestoneStatement(
+  tx: Tx,
+  m: { id: string; version: number; statementId: string; by: string; at: Date },
+): Promise<boolean> {
+  const rows = await tx
+    .update(contractMilestone)
+    .set({
+      statementId: m.statementId,
+      version: m.version + 1,
+      updatedBy: m.by,
+      updatedAt: m.at,
+    })
+    .where(
+      and(
+        eq(contractMilestone.id, m.id),
+        eq(contractMilestone.version, m.version),
+        isNull(contractMilestone.statementId),
+      ),
+    )
+    .returning({ id: contractMilestone.id });
+  return rows.length === 1;
 }

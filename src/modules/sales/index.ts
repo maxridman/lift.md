@@ -47,6 +47,7 @@ export {
   updateOfferDraft,
 } from "./service/offers";
 export type { SupplierDetails, VatPolicy } from "./ports";
+export type { MilestoneForBilling } from "./db/offers";
 export {
   type OfferPdfOutcome,
   RENDER_OFFER_PDF_SUBSCRIBER,
@@ -71,6 +72,8 @@ export {
   type ContractForProject,
   describeSalesContracts,
   getContractForProject,
+  getMilestoneForBilling,
+  linkMilestoneStatement,
   listMilestones,
   listSalesContracts,
   markMilestonesDueFor,
@@ -81,4 +84,5 @@ export {
   LINK_PROJECT_SUBSCRIBER,
   linkContractProject,
   type SalesContractLink,
+  updateMilestones,
 } from "./service/contracts";

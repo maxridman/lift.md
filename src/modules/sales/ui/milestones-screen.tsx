@@ -1,9 +1,14 @@
 "use client";
 
+import { FileCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { useState } from "react";
 
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
+import type { ActionResult } from "@/platform/action";
 import {
+  Button,
+  ConfirmDialog,
   DataTable,
   type DataTableColumn,
   DateText,
@@ -12,8 +17,12 @@ import {
   PageHeader,
   StatusBadge,
   Tabs,
+  useActionRunner,
+  useIdempotencyKey,
   useTableUrlState,
 } from "@/ui";
+
+import { formatAmount } from "@/platform/money";
 
 import { useDueLabel } from "./offers-panel";
 import { MILESTONE_TABS, type MilestoneTab } from "./view";
@@ -33,7 +42,15 @@ export interface MilestoneRowView {
   offerNumber: string;
   opportunityId: string | null;
   registerNumber: string | null;
+  /** The statement billing issued for it (M8), when the reader may see billing. */
+  statement: {
+    id: string;
+    number: string | null;
+    paymentStatus: "unpaid" | "partial" | "paid";
+  } | null;
 }
+
+type Issue = (values: unknown) => Promise<ActionResult<unknown>>;
 
 const tableDef = defineTableState({
   sortable: [],
@@ -44,10 +61,50 @@ const tableDef = defineTableState({
 });
 
 /**
- * Payment milestones of installation contracts (M6 phase 7, ADR-059), for
- * accounting to invoice by hand until M8: due ones first.
+ * Issues one milestone's statement and invoice (M8, ADR-061) after a
+ * confirmation; the idempotency key makes a double click issue once, and the
+ * service issues once per milestone anyway.
  */
-export function MilestonesScreen({ tab, rows }: { tab: MilestoneTab; rows: MilestoneRowView[] }) {
+function IssueButton({ row, issue }: { row: MilestoneRowView; issue: Issue }) {
+  const t = useTranslations("sales.milestonesPage");
+  const run = useActionRunner();
+  const key = useIdempotencyKey();
+  const [open, setOpen] = useState(false);
+  const onConfirm = async () => {
+    await run(() => issue(key.withKey({ milestoneId: row.id })), t("issued"));
+    key.renew();
+  };
+  return (
+    <>
+      <Button size="sm" variant="secondary" iconLeft={<FileCheck />} onClick={() => setOpen(true)}>
+        {t("issue")}
+      </Button>
+      <ConfirmDialog
+        open={open}
+        onOpenChange={setOpen}
+        title={t("issueTitle", { label: row.label })}
+        description={t("issueDescription", { amount: formatAmount(row.amountBani) })}
+        confirmLabel={t("issueConfirm")}
+        onConfirm={onConfirm}
+      />
+    </>
+  );
+}
+
+/**
+ * Payment milestones of installation contracts (M6 phase 7, ADR-059): due
+ * ones first. With `issue` (M8, billing.statement.approve) a due milestone of
+ * a registered contract gets "Issue Statement".
+ */
+export function MilestonesScreen({
+  tab,
+  rows,
+  issue,
+}: {
+  tab: MilestoneTab;
+  rows: MilestoneRowView[];
+  issue?: Issue;
+}) {
   const t = useTranslations("sales.milestonesPage");
   const when = useDueLabel();
   const tn = useTranslations("nav");
@@ -111,7 +168,32 @@ export function MilestonesScreen({ tab, rows }: { tab: MilestoneTab; rows: Miles
       id: "status",
       header: t("status"),
       card: "badge",
-      cell: (m) => <StatusBadge domain="milestone" status={m.due ? "due" : "upcoming"} />,
+      cell: (m) =>
+        m.statement ? (
+          <StatusBadge domain="payment" status={m.statement.paymentStatus} />
+        ) : (
+          <StatusBadge domain="milestone" status={m.due ? "due" : "upcoming"} />
+        ),
+    },
+    {
+      id: "statement",
+      header: t("statement"),
+      nowrap: true,
+      cell: (m) =>
+        m.statement ? (
+          <Link
+            href={`/billing/statements/${m.statement.id}`}
+            className="text-primary hover:underline"
+          >
+            {m.statement.number ?? "—"}
+          </Link>
+        ) : issue && m.due && m.registerNumber ? (
+          <IssueButton row={m} issue={issue} />
+        ) : m.due && !m.registerNumber ? (
+          <span className="text-sm text-text-muted">{t("notRegistered")}</span>
+        ) : (
+          "—"
+        ),
     },
   ];
   return (

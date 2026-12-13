@@ -71,7 +71,7 @@ Permission catalog (MVP, extendable per module):
 | `billing.receivables.read` | view which clients have paid, partial or overdue amounts, without statement detail | servicing |
 | `admin.jobs.read` | view any background job's progress | admin |
 | `billing.statement.generate` | generate drafts | accounting |
-| `billing.statement.approve` (sensitive) | approve statements | accounting |
+| `billing.statement.approve` (sensitive) | approve statements; with `billing.statement.generate` and `sales.contract.read` also issue a due milestone's statement and invoice (M8 phase 2, `/billing/milestones`) | accounting |
 | `billing.statement.correct` (sensitive) | create corrections | accounting |
 | `billing.statement.manual_line` (sensitive) | add manual lines | accounting |
 | `billing.efactura.upload` | push drafts to e-Factura | accounting |
@@ -98,7 +98,7 @@ Permission catalog (MVP, extendable per module):
 | `sales.offer.approve` (sensitive) | approve or return an offer and set payment milestones (built M6 phase 4). The holder may approve an offer they submitted themselves (one manager approves at this size; `submitted_by` and `decided_by` are both kept and audited; ADR-059) | management |
 | `sales.contract.read` | see sales contracts (`/sales/contracts`) and payment milestones (`/billing/milestones`) (built M6 phase 7). Without `sales.read` the list shows the offer number instead of the opportunity title (titles often name the client); client names need `register.read`, project links `projects.read` | sales, legal, accounting, management, admin |
 | `sales.contract.register` | register a sales contract (also needs `register.contract.write`; built M6 phase 7, idempotent action, a taken number is 409) | legal |
-| `sales.milestone.write` (sensitive) | change payment milestones before they are due, with a reason (M6 phase 7) | management |
+| `sales.milestone.write` (sensitive) | change payment milestones (label, amount, a dated milestone's future date) before they are due or invoiced, with a reason; amounts keep adding up to the contract total (built M8 phase 2, `/sales/contracts` "Edit Milestones") | management |
 | `reporting.overview.read` (sensitive) | the management overview (M7); each card also needs its source module's read permission, each open-problem count the permission of the list it links to (parts: `servicing.parts.approve`, offers: `sales.offer.approve`), the forecast `billing.read`, `bank.read` and `sales.contract.read` together | management (Admin lacks most source permissions; the Global Admin can grant it) |
 | `reporting.refresh` | refresh the overview's data on request (M7); audited; not queued within a minute of the last run or request (advisory lock), and the job runs once for a burst | management |
 | later: `intake.*`, `reports.*`, `payroll.*` | per module | per module |

@@ -229,3 +229,9 @@ export const clientAccountSchema = z.object({ clientId: z.uuid() });
 
 /** `billing:reproduce`: every version, or one month's (M2 phase 12). */
 export const reproduceSchema = z.object({ month: billingMonthSchema.optional() });
+
+/** M8 (ADR-061): issue a due sales milestone's statement and invoice; the issue date defaults to today. */
+export const issueMilestoneSchema = z.object({
+  milestoneId: z.uuid(),
+  issueDate: z.iso.date().optional(),
+});

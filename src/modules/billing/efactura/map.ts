@@ -11,6 +11,8 @@ const ROW_CODE: Record<string, string> = {
   service_fee: "DT",
   spare_part: "PS",
   manual: "LS",
+  // Installation work billed from a sales-contract milestone (M8); confirmed with the OQ-04 spike.
+  project_work: "LM",
 };
 
 export function vatAttribute(line: {

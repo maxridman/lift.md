@@ -1,4 +1,4 @@
-import { cleanup, screen, within } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -48,6 +48,7 @@ const milestone = (over: Partial<MilestoneRowView> = {}): MilestoneRowView => ({
   offerNumber: "OF-0007",
   opportunityId: OPP,
   registerNumber: "INST-2026-001",
+  statement: null,
   ...over,
 });
 
@@ -105,6 +106,78 @@ describe("ContractsScreen", () => {
   });
 });
 
+describe("ContractsScreen milestones", () => {
+  beforeEach(cleanup);
+
+  it("lets management change milestones not yet due, with a reason", async () => {
+    const update = vi.fn(async () => ({ ok: true as const, data: undefined }));
+    renderWithIntl(
+      <ToastProvider>
+        <ContractsScreen
+          tab="registered"
+          rows={[
+            contract({
+              status: "registered",
+              fixedMilestonesBani: 27_000_000n,
+              editableMilestones: [
+                {
+                  id: OPP,
+                  version: 2,
+                  label: "Final",
+                  amountBani: 27_000_000n,
+                  dueKind: "date",
+                  dueOn: "2027-06-30",
+                },
+              ],
+            }),
+          ]}
+          canRegister={false}
+          canSeeProjects={false}
+          register={vi.fn()}
+          updateMilestones={update}
+        />
+      </ToastProvider>,
+    );
+    await userEvent.click(screen.getAllByRole("button", { name: "Edit Milestones" })[0]!);
+    const drawer = screen.getByRole("dialog", { name: "Payment Milestones of OF-0007" });
+    const label = within(drawer).getByLabelText(/^Name/);
+    await userEvent.clear(label);
+    await userEvent.type(label, "Final payment");
+    await userEvent.type(within(drawer).getByLabelText(/Reason/), "Client asked");
+    await userEvent.click(within(drawer).getByRole("button", { name: "Save Milestones" }));
+    await waitFor(() =>
+      expect(update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          contractId: ID,
+          reason: "Client asked",
+          milestones: [
+            expect.objectContaining({
+              id: OPP,
+              version: 2,
+              label: "Final payment",
+              amountBani: 27_000_000n,
+            }),
+          ],
+        }),
+      ),
+    );
+  });
+
+  it("offers no edit without the right or when nothing can change", () => {
+    renderWithIntl(
+      <ContractsScreen
+        tab="registered"
+        rows={[contract({ status: "registered", editableMilestones: [] })]}
+        canRegister={false}
+        canSeeProjects={false}
+        register={vi.fn()}
+        updateMilestones={vi.fn()}
+      />,
+    );
+    expect(screen.queryByRole("button", { name: "Edit Milestones" })).toBeNull();
+  });
+});
+
 describe("MilestonesScreen", () => {
   beforeEach(cleanup);
 
@@ -130,5 +203,47 @@ describe("MilestonesScreen", () => {
     expect(screen.getAllByText("INST-2026-001 · OF-0007").length).toBeGreaterThanOrEqual(2);
     expect(screen.getAllByText("Due").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Upcoming").length).toBeGreaterThan(0);
+  });
+
+  it("issues a due milestone after a confirmation and links issued ones", async () => {
+    const user = userEvent.setup();
+    const issue = vi.fn(async () => ({ ok: true as const, data: undefined }));
+    renderWithIntl(
+      <ToastProvider>
+        <MilestonesScreen
+          tab="all"
+          issue={issue}
+          rows={[
+            milestone(),
+            milestone({ id: PROJECT, label: "Unregistered", registerNumber: null }),
+            milestone({
+              id: OPP,
+              label: "Billed",
+              statement: { id: PROJECT, number: "SW-0042", paymentStatus: "partial" },
+            }),
+          ]}
+        />
+      </ToastProvider>,
+    );
+    expect(screen.getAllByText("Waits for Legal to register the contract").length).toBeGreaterThan(
+      0,
+    );
+    expect(screen.getAllByRole("link", { name: "SW-0042" })[0]).toHaveAttribute(
+      "href",
+      expect.stringContaining(`/billing/statements/${PROJECT}`),
+    );
+    const buttons = screen.getAllByRole("button", { name: "Issue Statement" });
+    await user.click(buttons[0]!);
+    const dialog = await screen.findByRole("dialog", {
+      name: 'Issue the statement for "Advance"?',
+    });
+    await user.click(within(dialog).getByRole("button", { name: "Issue" }));
+    await waitFor(() => expect(issue).toHaveBeenCalledTimes(1));
+    expect(issue).toHaveBeenCalledWith(expect.objectContaining({ milestoneId: ID }));
+  });
+
+  it("offers no issue button without the permission", () => {
+    renderWithIntl(<MilestonesScreen tab="due" rows={[milestone()]} />);
+    expect(screen.queryByRole("button", { name: "Issue Statement" })).toBeNull();
   });
 });

@@ -233,6 +233,28 @@ export const registerContractSchema = z.object({
   signedOn: z.iso.date(),
   paymentTermsDays: z.coerce.number().int().min(0).max(180).default(15),
 });
+// Changing payment milestones (M8 phase 2, sales.milestone.write): label, amount and,
+// for a dated milestone, its date; only milestones not yet due or invoiced, with a reason.
+// The due kind and stage stay as offered: a changed trigger could skip one already passed.
+export const updateMilestonesSchema = z.object({
+  contractId: z.uuid(),
+  reason: z.string().trim().min(3).max(500),
+  milestones: z
+    .array(
+      z.object({
+        id: z.uuid(),
+        version: z.coerce.number().int().min(1),
+        label: z.string().trim().min(1).max(200),
+        amountBani: positiveBani,
+        dueOn: z.iso.date().nullish().or(empty),
+      }),
+    )
+    .min(1)
+    .max(MAX_MILESTONES)
+    .refine((ms) => new Set(ms.map((m) => m.id)).size === ms.length, {
+      message: "duplicate milestone",
+    }),
+});
 export const listContractsSchema = z.object({
   status: z.enum(["awaiting_registration", "registered", "cancelled"]).optional(),
 });
