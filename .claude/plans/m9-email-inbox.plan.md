@@ -138,7 +138,7 @@ PRs: A = 1–2, B = 3–4, C = 5–6, D = 7–8. Test-first. Database review on 
 
 - Production on Railway (Amsterdam), origin from `APP_URL` (crm.lift.md by default, demo moves to staging.lift.md): the OAuth redirect URIs follow it.
 - Outbound traffic open; no static IP needed for Google.
-- Backups (about 4 weeks point-in-time plus nightly encrypted dumps to R2) hold mail too; retention deletes reach them when they expire. Encryption at rest is confirmed in the hosting ADR (ADR-064).
+- Backups (about 4 weeks point-in-time plus nightly encrypted dumps to R2) hold mail too; retention deletes reach them when they expire. Railway encrypts all stored data at rest with AES-256 (volumes, backups, point-in-time archives, buckets, variables; ADR-064 on PR #57); the R2 copies are encrypted before upload.
 - Platform notifications use the Workspace SMTP relay; replies use the Gmail API, so the two don't depend on each other.
 - Go-live checklist items from M9: Google setup done, env vars set, lawyer's notice approved, test mailbox checks passed, then shared inboxes, then personal mailboxes by opt-in.
 
