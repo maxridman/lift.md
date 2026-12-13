@@ -350,6 +350,12 @@ Status values: `not started`, `planning`, `in progress`, `in review`, `done`, `b
 - **Deferred:** the speech-to-text bake-off script waits for Max's sample voice notes (none in project files yet); Scribe stays the default (decided before phase 6).
 - **Tests:** integration `telegram-picker.test.ts` phase 9 (1 journey: not before a day, once a day, someone else's press refused, one suggestion per press, no reminder while it waits, three at most, confirming ends the stop, a stale button refused); permission coverage lists `sendIdleReminders` as a worker job.
 
+### M5 answers to "which lift?" (2026-12-13, after Max's first live test)
+
+- **Problem (Max's test):** with the question open, a typed address was only searched after pressing "Other", a voice note was never used to find the lift, "voda" did not match "Vodă", 1-digit house numbers were dropped, and the office's confirmation said only "raport".
+- **Fixed:** text or a voice note sent while "which lift?" is open joins the question's report and is searched right away (the matches as buttons, else "not found" quoting the words); a voice note once transcribed (`answerFromTranscript`, in the transcript's transaction). Register matching folds Romanian diacritics on both sides (`foldRo`, SQL `translate`), keeps a 1-digit number next to a word, matches numbers whole (house number, lift code, entrance). The office's reply names the lift and quotes the report's summary.
+- **Tests:** unit `match-words.test.ts` (diacritics, 1-digit numbers); integration `telegram-picker.test.ts` (typed address answer and "not found"; voice note answers once heard).
+
 ## Next tasks
 
 1. Max: sign off M1 and allow the merge of `claude/project-thread-uvz78f` into `main`; pick the sticker size; send the real service phone. M2 is in progress ([m2-billing.plan.md](../.claude/plans/m2-billing.plan.md), confirmed 2026-12-12). Max's real register Excel comes after M8 and goes through the phase 10 import (Max, 2026-12-12).

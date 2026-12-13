@@ -8,8 +8,8 @@ import { newId } from "@/platform/ids";
 import { emit } from "@/platform/outbox";
 import { NotFound } from "@/platform/problem";
 
-import type { ChatRow } from "../db/chats";
-import type { LinkRow } from "../db/links";
+import { type ChatRow, selectChatById } from "../db/chats";
+import { type LinkRow, selectLiveLinkByTg } from "../db/links";
 import {
   closeConversation,
   countMessagesSince,
@@ -79,6 +79,8 @@ export type IntakeOutcome =
 
 type Callback = NonNullable<TgUpdate["callback_query"]>;
 
+const SPOKEN = new Set<string>(["voice", "audio"]);
+
 /** A message from a linked sender in a private chat or an approved group. */
 export async function intakeReport(
   step: IntakeStep,
@@ -127,8 +129,12 @@ export async function intakeReport(
     return "searched";
   }
 
-  let burstRootId: string | null = null;
-  if (!target) {
+  // Text or a voice note while "which lift?" is open answers it (F2): it joins the question's
+  // report, and its words are searched in the register right away (a voice note's once heard).
+  const answering =
+    live?.step === "pick" && !target && !stickerReplaced && (kind === "text" || SPOKEN.has(kind));
+  let burstRootId: string | null = answering && live ? live.rootMessageId : null;
+  if (!target && !burstRootId) {
     const previous = await selectLastMessage(tx, chat.id, from.id);
     const rootId = burstRoot({ mediaGroupId: message.media_group_id ?? null, sentAt }, previous);
     const root = rootId ? await selectMessage(tx, rootId) : undefined;
@@ -212,6 +218,14 @@ export async function intakeReport(
       ...keyboardFor(sender, target, id),
     });
   }
+  if (answering && live && kind === "text") {
+    await answerWithWords(step, chat, sender, live, {
+      cause: ["ask", message.chat.id, message.message_id],
+      words: text,
+      replyTo: message.message_id,
+      heard: false,
+    });
+  }
   if (options) {
     await ask(step, chat, sender, {
       cause: ["ask", message.chat.id, message.message_id],
@@ -223,6 +237,80 @@ export async function intakeReport(
     });
   }
   return "accepted";
+}
+
+/**
+ * A voice note's transcript answers its sender's open "which lift?" question
+ * when the note was sent to it (F2): the matches as buttons, or "not found".
+ * Runs in the transcript's transaction; anything else is left alone.
+ */
+export async function answerFromTranscript(
+  step: IntakeStep,
+  messageId: string,
+  transcript: string,
+): Promise<"asked" | "skipped"> {
+  const { tx } = step;
+  const row = await selectMessage(tx, messageId);
+  if (!row || row.status !== "awaiting_target" || !SPOKEN.has(row.kind) || !row.userId) {
+    return "skipped";
+  }
+  const open = await lockConversation(tx, row.chatId, row.tgUserId);
+  if (
+    !open ||
+    open.step !== "pick" ||
+    open.expiresAt <= step.now ||
+    open.rootMessageId !== (row.burstRootId ?? row.id)
+  ) {
+    return "skipped";
+  }
+  const chat = await selectChatById(tx, row.chatId);
+  const link = await selectLiveLinkByTg(tx, row.tgUserId);
+  if (chat?.status !== "approved" || !link || link.userId !== row.userId) return "skipped";
+  const sender = await senderOf(step, link, {});
+  if (!sender || !transcript.trim()) return "skipped";
+  await answerWithWords(step, chat, sender, open, {
+    cause: ["heard", row.id],
+    words: transcript,
+    replyTo: row.tgMessageId,
+    heard: true,
+  });
+  return "asked";
+}
+
+/** The register matches for words sent to an open question, asked again; else "not found". */
+async function answerWithWords(
+  step: IntakeStep,
+  chat: ChatRow,
+  sender: Sender,
+  open: ConversationRow,
+  answer: { cause: readonly (string | number)[]; words: string; replyTo: number; heard: boolean },
+): Promise<void> {
+  const parsed = pickerOptionsSchema.safeParse(open.options);
+  const list = parsed.success ? parsed.data.list : "elevators";
+  const options = await matchOptions(step, sender.actor, list, answer.words);
+  const quote = quoteOf(answer.words);
+  if (options.items.length > 0) {
+    await ask(step, chat, sender, {
+      cause: answer.cause,
+      rootMessageId: open.rootMessageId,
+      options,
+      replyTo: answer.replyTo,
+      lead: answer.heard ? sender.t("heard", { words: quote }) : null,
+      replaces: open,
+    });
+    return;
+  }
+  await queueMessage(step.tx, {
+    cause: answer.cause,
+    tgChatId: chat.tgChatId,
+    replyTo: answer.replyTo,
+    text: sender.t(list === "projects" ? "notFoundProject" : "notFoundLift", { words: quote }),
+  });
+}
+
+function quoteOf(words: string): string {
+  const flat = words.replace(/\s+/g, " ").trim();
+  return flat.length > 60 ? `${flat.slice(0, 59)}…` : flat;
 }
 
 /** A button press on one of the bot's questions. */
@@ -401,6 +489,36 @@ async function pickerOptions(
 }
 
 const MAX_OPTIONS = 5;
+
+/** Only what the words match (no fallback list): lifts, or open projects. */
+async function matchOptions(
+  step: IntakeStep,
+  actor: ActorContext,
+  list: PickerOptions["list"],
+  words: string,
+): Promise<PickerOptions> {
+  const q = words.trim().slice(0, 1000);
+  if (!q) return { list, items: [] };
+  if (list === "projects") {
+    if (!can(actor, "projects.read")) return { list, items: [] };
+    const projects = await listProjects(step.tx, actor, {
+      open: true,
+      q: q.slice(0, 100),
+      limit: MAX_OPTIONS,
+    });
+    return {
+      list,
+      items: projects.map((p) => ({ id: p.id, label: `${p.number} · ${p.title}`.slice(0, 200) })),
+    };
+  }
+  if (!can(actor, "register.read")) return { list, items: [] };
+  const matches = await matchElevators(step.tx, actor, { q, limit: MAX_OPTIONS });
+  return { list, items: matches.map((m) => ({ id: m.id, label: liftLabel(m) })) };
+}
+
+function liftLabel(m: { internalCode: string; label: string }): string {
+  return [m.internalCode, m.label].filter(Boolean).join(" · ").slice(0, 200);
+}
 
 async function listOptions(
   step: IntakeStep,

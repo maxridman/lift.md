@@ -25,7 +25,7 @@ export interface Sender {
 export async function senderOf(
   step: IntakeStep,
   link: LinkRow,
-  from: TgUser,
+  from: Pick<TgUser, "language_code">,
 ): Promise<Sender | null> {
   // The sender's own permissions, as they are now: the bot sees only what the sender may see.
   const actor = await actorOnBehalfOf(step.tx, {

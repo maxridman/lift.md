@@ -1,7 +1,8 @@
-import { and, asc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, ne, type SQL, sql } from "drizzle-orm";
 
 import { type DbExecutor, likeEscape } from "@/platform/db/transaction";
 
+import { FOLD_FROM, FOLD_TO } from "../engine/match-words";
 import {
   building,
   client,
@@ -798,6 +799,11 @@ export async function selectClientEmails(
  * the code, address or client name adds to the score; `prefer` ranks a
  * person's own lifts first among equals, and alone (no words) lists them.
  */
+/** Lower case without Romanian diacritics, as `matchWords` folds the words. */
+function folded(column: SQL) {
+  return sql`translate(lower(${column}), ${FOLD_FROM}, ${FOLD_TO})`;
+}
+
 export async function selectElevatorMatches(
   db: DbExecutor,
   options: { words: readonly string[]; prefer: readonly string[]; limit: number },
@@ -822,10 +828,18 @@ export async function selectElevatorMatches(
       ? sql`0`
       : sql.join(
           options.words.map((w) => {
+            if (/^\d+$/.test(w)) {
+              // A house or entrance number counts whole: "1" is not "15".
+              const whole = `(^|[^0-9])${w}([^0-9]|$)`;
+              return sql`(CASE WHEN e.internal_code ~ ${`^L-0*${w}$`} THEN 3 ELSE 0 END
+                        + CASE WHEN b.address_line ~ ${whole} THEN 2 ELSE 0 END
+                        + CASE WHEN e.entrance = ${w} THEN 1 ELSE 0 END)`;
+            }
             const like = `%${likeEscape(w)}%`;
             return sql`(CASE WHEN e.internal_code ILIKE ${like} THEN 3 ELSE 0 END
-                      + CASE WHEN b.address_line ILIKE ${like} THEN 2 ELSE 0 END
-                      + CASE WHEN c.legal_name ILIKE ${like} OR coalesce(c.short_name, '') ILIKE ${like} THEN 1 ELSE 0 END)`;
+                      + CASE WHEN ${folded(sql`b.address_line`)} LIKE ${like} THEN 2 ELSE 0 END
+                      + CASE WHEN ${folded(sql`c.legal_name`)} LIKE ${like}
+                               OR ${folded(sql`coalesce(c.short_name, '')`)} LIKE ${like} THEN 1 ELSE 0 END)`;
           }),
           sql` + `,
         );

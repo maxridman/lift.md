@@ -433,6 +433,33 @@ describeWithDb("telegram lift picker", () => {
     expect(rows[0]!.closed).toBe(true);
   });
 
+  it("takes a typed address as the answer: matches without pressing Other, or says not found", async () => {
+    const cuza = await lift("Asociația Cuza", "bd. Cuza Vodă 1");
+    await lift("Asociația Cuza 15", "bd. Cuza Vodă 15");
+    const report = send(tech, maint, at(520), { photo: 520 });
+    await report.outcome;
+    await flush(at(520));
+    // Five minutes later (past the burst window), no diacritics, a 1-digit house number.
+    const typed = send(tech, maint, at(525), { text: "Cuza voda 1 scara 1 stationeaza" });
+    expect(await typed.outcome).toBe("accepted");
+    await flush(at(525));
+    const offer = lastSent(MAINT);
+    expect(offer.replyTo).toBe(typed.id);
+    expect(offer.keyboard![0]![0]!.text).toContain(cuza.code);
+    const root = (await message(MAINT, report.id))!;
+    expect((await message(MAINT, typed.id))!.burst_root_id).toBe(root.id);
+
+    const unknown = send(tech, maint, at(526), { text: "strada Inexistentă 9" });
+    expect(await unknown.outcome).toBe("accepted");
+    await flush(at(526));
+    expect(lastSent(MAINT).text).toContain("Nu am găsit niciun lift pentru „strada Inexistentă 9”");
+
+    expect(await press(tech, MAINT, offer.messageId, "t:0", at(527))).toBe("button");
+    for (const id of [report.id, typed.id, unknown.id]) {
+      expect(await message(MAINT, id)).toMatchObject({ elevator_id: cuza.id });
+    }
+  });
+
   it("treats a photo captioned with a code as a new report, not as the answer", async () => {
     const report = send(tech, maint, at(550), { photo: 550 });
     await report.outcome;
@@ -812,6 +839,66 @@ describeWithDb("telegram lift picker", () => {
         kind: "part",
         proposal: { name: "Контактор" },
       });
+    });
+
+    it("takes a voice note sent to an open question as its answer, once heard", async () => {
+      const cuza = await lift("Asociația Cuza Vodă 7", "bd. Cuza Vodă 7");
+      const report = send(tech, maint, at(1035), { photo: 1035 });
+      await report.outcome;
+      await flush(at(1035));
+      fake.files.set("voice2", ogg);
+      const id = ++messageId;
+      await deliver(
+        {
+          message: {
+            message_id: id,
+            date: Math.floor(at(1037).getTime() / 1000),
+            chat: maint,
+            from: tech,
+            voice: {
+              file_id: "voice2",
+              file_unique_id: "uvoice2",
+              duration: 2,
+              mime_type: "audio/ogg",
+              file_size: ogg.byteLength,
+            },
+          },
+        },
+        at(1037),
+      );
+      const msg = (await message(MAINT, id))!;
+      expect(msg.burst_root_id).toBe((await message(MAINT, report.id))!.id);
+      const { rows } = await db.execute<{ id: string }>(
+        sql`SELECT id FROM telegram.media WHERE message_id = ${msg.id}`,
+      );
+      const received = await eventOf("telegram.media.received.v1", rows[0]!.id);
+      await fetchMedia(
+        db,
+        { gateway: fake, storage, maxDownloadBytes: CLOUD_FILE_LIMIT, now: () => at(1038) },
+        { mediaId: rows[0]!.id, eventId: received!.event_id },
+      );
+      const { rows: files } = await db.execute<{ file_id: string }>(
+        sql`SELECT file_id FROM telegram.media WHERE id = ${rows[0]!.id}`,
+      );
+      const fileId = files[0]!.file_id;
+      const stored = await eventOf("documents.file.stored.v1", fileId);
+      await scanFile(db, { storage }, { fileId, eventId: stored!.event_id });
+      const scanned = await eventOf("documents.file.scanned.v1", fileId);
+      stt.answer("Cuza Vodă 7, liftul stă", "ro", 0.9);
+      expect(
+        await transcribeVoice(
+          db,
+          { storage, transcriber: stt, now: () => at(1039) },
+          { fileId, ownerModule: "telegram", eventId: scanned!.event_id },
+        ),
+      ).toEqual({ outcome: "transcribed" });
+      await flush(at(1039));
+      const offer = lastSent(MAINT);
+      expect(offer.text).toContain("Am auzit: „Cuza Vodă 7, liftul stă”");
+      expect(offer.replyTo).toBe(id);
+      expect(offer.keyboard![0]![0]!.text).toContain(cuza.code);
+      expect(await press(tech, MAINT, offer.messageId, "t:0", at(1040))).toBe("button");
+      expect(await message(MAINT, report.id)).toMatchObject({ elevator_id: cuza.id });
     });
 
     it("ignores other modules' files and photos without words", async () => {
