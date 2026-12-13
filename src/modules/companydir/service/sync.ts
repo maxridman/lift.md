@@ -14,6 +14,7 @@ import type { Db, Tx } from "@/platform/db/transaction";
 import { newId } from "@/platform/ids";
 import { emit } from "@/platform/outbox";
 import {
+  isLostWorkbookPart,
   type SheetRow,
   SpreadsheetLimitError,
   SpreadsheetZipError,
@@ -150,6 +151,15 @@ export interface SyncReport {
   rejectDetail?: string;
 }
 
+const READ_ATTEMPTS = 3;
+
+/** The reader lost the workbook part mid-file; becomes `unreadable` after the last read. */
+class LostWorkbookPart extends SyncRejected {
+  constructor(cause: Error) {
+    super("unreadable", cause.message.slice(0, 200));
+  }
+}
+
 export interface SyncOptions {
   /** Largest allowed change in the row count against the last applied file, in percent. */
   maxRowChangePct?: number;
@@ -205,8 +215,18 @@ export async function importRegisterFile(
   options.progress?.phase("reading");
 
   try {
-    const report = await db.transaction((tx) => applyFile(tx, ctx, file, snapshotId, options));
-    return report;
+    // ExcelJS's streaming reader now and then loses xl/workbook.xml after a
+    // sheet was already handed out (seen in CI on a 10 KB upload), too late
+    // for the reader's own retry. The transaction rolled back, so read the
+    // whole file again in a fresh one (at most READ_ATTEMPTS reads).
+    for (let attempt = 1; ; attempt += 1) {
+      try {
+        return await db.transaction((tx) => applyFile(tx, ctx, file, snapshotId, options));
+      } catch (error) {
+        if (!(error instanceof LostWorkbookPart) || attempt >= READ_ATTEMPTS) throw error;
+        options.progress?.rows(0, 0);
+      }
+    }
   } catch (error) {
     const rejected = error instanceof SyncRejected;
     await updateSnapshot(db, snapshotId, {
@@ -365,6 +385,7 @@ async function applyFile(
       throw new SyncRejected("too_large", `zip ${error.reason}`);
     }
     if (error instanceof SpreadsheetLimitError) throw new SyncRejected("too_large", error.limit);
+    if (isLostWorkbookPart(error)) throw new LostWorkbookPart(error as Error);
     throw new SyncRejected(
       "unreadable",
       error instanceof Error ? error.message.slice(0, 200) : undefined,

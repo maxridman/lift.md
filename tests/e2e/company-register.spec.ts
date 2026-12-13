@@ -67,7 +67,11 @@ async function importFile(file: readonly AspRow[]) {
       { path, sha256: sha256File(readFileSync(path)), source: null },
       { maxRowChangePct: 100 },
     );
-    expect(report).toMatchObject({ outcome: "applied" });
+    // The reason shows in the failure message when a file is refused.
+    expect({ outcome: report.outcome, reason: report.rejectReason }).toEqual({
+      outcome: "applied",
+      reason: undefined,
+    });
   } finally {
     await pool.end();
   }
