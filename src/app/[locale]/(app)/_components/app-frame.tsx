@@ -44,6 +44,8 @@ import { searchRegisterAction } from "@/modules/register/ui/search";
 import type { ShellPrefs, UserPreferences } from "@/platform/prefs";
 import { AppShell, type NavGroup, type SearchResult } from "@/ui";
 
+import { defaultNavSections } from "../_lib/nav-sections";
+
 /** The signed-in shell: navigation by permission (cosmetic; every page checks again). */
 export function AppFrame({
   user,
@@ -64,11 +66,17 @@ export function AppFrame({
   const locale = useLocale();
   const preferences = usePreferencesSync(stored);
   const bellItems = useBellItems(notifications.items);
-  const nav = useMemo<NavGroup[]>(
-    () => [
+  const nav = useMemo<NavGroup[]>(() => {
+    const billing = t("groupBilling");
+    const bank = t("groupBank");
+    const payroll = t("groupPayroll");
+    const procurement = t("groupProcurement");
+    const settings = t("groupSettings");
+    return [
       {
         id: "overview",
         label: t("groupOverview"),
+        foldable: false,
         items: [
           { id: "home", label: t("home"), href: "/", icon: LayoutDashboard },
           {
@@ -142,8 +150,8 @@ export function AppFrame({
         ],
       },
       {
-        id: "billing",
-        label: t("groupBilling"),
+        id: "finance",
+        label: t("groupFinance"),
         items: [
           {
             id: "billing-periods",
@@ -151,6 +159,7 @@ export function AppFrame({
             href: "/billing/periods",
             icon: CalendarRange,
             permission: "billing.read",
+            subgroup: billing,
           },
           {
             id: "billing-payments",
@@ -158,6 +167,7 @@ export function AppFrame({
             href: "/billing/payments",
             icon: HandCoins,
             permission: "billing.read",
+            subgroup: billing,
           },
           {
             id: "billing-receivables",
@@ -165,6 +175,7 @@ export function AppFrame({
             href: "/billing/receivables",
             icon: Wallet,
             permission: ["billing.read", "billing.receivables.read"],
+            subgroup: billing,
           },
           {
             id: "billing-milestones",
@@ -172,40 +183,15 @@ export function AppFrame({
             href: "/billing/milestones",
             icon: Milestone,
             permission: "sales.contract.read",
+            subgroup: billing,
           },
-          {
-            id: "vat-rules",
-            label: t("vatRules"),
-            href: "/billing/settings/vat",
-            icon: Percent,
-            permission: "billing.read",
-          },
-          {
-            id: "company",
-            label: t("companyDetails"),
-            href: "/billing/settings/company",
-            icon: Building,
-            permission: "billing.read",
-          },
-          {
-            id: "efactura",
-            label: t("efactura"),
-            href: "/billing/settings/efactura",
-            icon: KeyRound,
-            permission: "admin.integrations.manage",
-          },
-        ],
-      },
-      {
-        id: "bank",
-        label: t("groupBank"),
-        items: [
           {
             id: "bank-queue",
             label: t("bankQueue"),
             href: "/bank/transactions",
             icon: ArrowLeftRight,
             permission: "bank.read",
+            subgroup: bank,
           },
           {
             id: "bank-imports",
@@ -213,33 +199,15 @@ export function AppFrame({
             href: "/bank/imports",
             icon: FileText,
             permission: "bank.read",
+            subgroup: bank,
           },
-          {
-            id: "bank-accounts",
-            label: t("bankAccounts"),
-            href: "/bank/settings/accounts",
-            icon: Landmark,
-            permission: "bank.read",
-          },
-          {
-            id: "bank-categories",
-            label: t("bankCategories"),
-            href: "/bank/settings/categories",
-            icon: Tags,
-            permission: "bank.read",
-          },
-        ],
-      },
-      {
-        id: "payroll",
-        label: t("groupPayroll"),
-        items: [
           {
             id: "payroll-months",
             label: t("payrollMonths"),
             href: "/payroll",
             icon: BadgeDollarSign,
             permission: "payroll.read",
+            subgroup: payroll,
           },
           {
             id: "payroll-employees",
@@ -247,13 +215,7 @@ export function AppFrame({
             href: "/payroll/employees",
             icon: IdCard,
             permission: "payroll.read",
-          },
-          {
-            id: "payroll-settings",
-            label: t("payrollSettings"),
-            href: "/payroll/settings",
-            icon: SlidersHorizontal,
-            permission: "payroll.read",
+            subgroup: payroll,
           },
         ],
       },
@@ -302,18 +264,13 @@ export function AppFrame({
             icon: ListChecks,
             permission: "projects.task.work",
           },
-        ],
-      },
-      {
-        id: "procurement",
-        label: t("groupProcurement"),
-        items: [
           {
             id: "purchase-requests",
             label: t("purchaseRequests"),
             href: "/procurement/requests",
             icon: PackageSearch,
             permission: "procurement.read",
+            subgroup: procurement,
           },
           {
             id: "suppliers",
@@ -321,6 +278,7 @@ export function AppFrame({
             href: "/procurement/suppliers",
             icon: Truck,
             permission: "procurement.read",
+            subgroup: procurement,
           },
         ],
       },
@@ -349,11 +307,59 @@ export function AppFrame({
             icon: DatabaseZap,
             permission: "companydir.sync",
           },
+          {
+            id: "vat-rules",
+            label: t("vatRules"),
+            href: "/billing/settings/vat",
+            icon: Percent,
+            permission: "billing.read",
+            subgroup: settings,
+          },
+          {
+            id: "company",
+            label: t("companyDetails"),
+            href: "/billing/settings/company",
+            icon: Building,
+            permission: "billing.read",
+            subgroup: settings,
+          },
+          {
+            id: "efactura",
+            label: t("efactura"),
+            href: "/billing/settings/efactura",
+            icon: KeyRound,
+            permission: "admin.integrations.manage",
+            subgroup: settings,
+          },
+          {
+            id: "bank-accounts",
+            label: t("bankAccounts"),
+            href: "/bank/settings/accounts",
+            icon: Landmark,
+            permission: "bank.read",
+            subgroup: settings,
+          },
+          {
+            id: "bank-categories",
+            label: t("bankRules"),
+            href: "/bank/settings/categories",
+            icon: Tags,
+            permission: "bank.read",
+            subgroup: settings,
+          },
+          {
+            id: "payroll-settings",
+            label: t("payrollBonus"),
+            href: "/payroll/settings",
+            icon: SlidersHorizontal,
+            permission: "payroll.read",
+            subgroup: settings,
+          },
         ],
       },
-    ],
-    [t],
-  );
+    ];
+  }, [t]);
+  const defaultSections = useMemo(() => defaultNavSections(user.role), [user.role]);
   const canSearch = permissions.includes("register.read");
   const onSearch = useCallback(
     async (q: string): Promise<SearchResult[]> => {
@@ -372,6 +378,7 @@ export function AppFrame({
   return (
     <AppShell
       nav={nav}
+      defaultOpenSections={defaultSections}
       user={{ name: user.name, email: user.email, roleLabel: user.roleLabel }}
       permissions={permissions}
       initialPrefs={prefs}

@@ -455,7 +455,11 @@
     "payrollSettings": "Бонус за Монтаж",
     "registerChanges": "Изменения В Реестре",
     "companyRegister": "Госреестр",
-    "companySearch": "Поиск Компаний"
+    "companySearch": "Поиск Компаний",
+    "groupFinance": "Финансы",
+    "groupSettings": "Настройки",
+    "bankRules": "Банковские Категории",
+    "payrollBonus": "Бонус за Монтаж"
   },
   "problems": {
     "forbidden": "У вас нет права на это действие.",
