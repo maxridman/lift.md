@@ -466,7 +466,11 @@
     "payrollSettings": "Bonus Rate",
     "registerChanges": "Register Changes",
     "companyRegister": "State Register",
-    "companySearch": "Company Search"
+    "companySearch": "Company Search",
+    "groupFinance": "Finance",
+    "groupSettings": "Settings",
+    "bankRules": "Bank Categories",
+    "payrollBonus": "Installation Bonus"
   },
   "problems": {
     "forbidden": "You don't have permission for this.",

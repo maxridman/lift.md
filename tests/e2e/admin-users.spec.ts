@@ -18,6 +18,8 @@ test("an admin creates an accountant, who sets a password and signs in", async (
   await setPasswordFromLink(page, await freshFirstAdmin(adminEmail, `Admin ${stamp}`));
   await signIn(page, adminEmail);
 
+  // Sections other than the current page's start folded for a Global Admin.
+  await page.getByRole("button", { name: "Administration", exact: true }).click();
   await page.getByRole("link", { name: "Users" }).first().click();
   await expect(page).toHaveURL(/\/en\/admin\/users$/);
   await expect(page.getByRole("heading", { name: "Users", level: 1 })).toBeVisible();

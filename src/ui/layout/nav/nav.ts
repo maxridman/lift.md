@@ -11,12 +11,20 @@ export type NavItem = {
   /** Shown only to users holding it (any of a list); cosmetic, the server authorizes again. */
   permission?: PermissionCode | readonly PermissionCode[];
   badge?: string;
+  /** Hidden from users holding this permission (e.g. Home for those who land on the overview). */
+  hiddenWith?: PermissionCode;
+  /** Already translated; consecutive items with the same subgroup share a small heading. */
+  subgroup?: string;
 };
 
 export type NavGroup = {
   id: string;
   label: string;
   items: NavItem[];
+  /** Shown before the section label. */
+  icon?: ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
+  /** Defaults to true; a section that can't fold is always open (e.g. Overview). */
+  foldable?: boolean;
 };
 
 export type PermissionCheck = (permission: PermissionCode) => boolean;
@@ -26,6 +34,7 @@ export function filterNav(groups: readonly NavGroup[], allowed: PermissionCheck)
     .map((group) => ({
       ...group,
       items: group.items.filter((item) => {
+        if (item.hiddenWith && allowed(item.hiddenWith)) return false;
         if (!item.permission) return true;
         const any = typeof item.permission === "string" ? [item.permission] : item.permission;
         return any.some((p) => allowed(p));
@@ -54,4 +63,44 @@ export function activeNavHref(hrefs: readonly string[], pathname: string): strin
       best = href;
   }
   return best;
+}
+
+/** The id of the section holding the active item, if any. */
+export function activeSectionId(
+  groups: readonly NavGroup[],
+  activeHref: string | undefined,
+): string | undefined {
+  if (activeHref === undefined) return undefined;
+  return groups.find((g) => g.items.some((i) => i.href === activeHref))?.id;
+}
+
+/**
+ * Whether a section shows its items. What the user chose wins; otherwise the
+ * role's own sections and the section of the current page start open.
+ */
+export function isSectionOpen(
+  group: NavGroup,
+  state: {
+    stored?: Readonly<Record<string, boolean>>;
+    defaults: readonly string[];
+    activeSection?: string;
+  },
+): boolean {
+  if (group.foldable === false) return true;
+  const chosen = state.stored?.[group.id];
+  if (chosen !== undefined) return chosen;
+  return state.defaults.includes(group.id) || state.activeSection === group.id;
+}
+
+export type NavRun = { subgroup?: string; items: NavItem[] };
+
+/** Splits a section's items into runs that share a subgroup heading, keeping the order. */
+export function subgroupRuns(items: readonly NavItem[]): NavRun[] {
+  const runs: NavRun[] = [];
+  for (const item of items) {
+    const last = runs.at(-1);
+    if (last && last.subgroup === item.subgroup) last.items.push(item);
+    else runs.push({ subgroup: item.subgroup, items: [item] });
+  }
+  return runs;
 }

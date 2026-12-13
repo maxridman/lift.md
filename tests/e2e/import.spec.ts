@@ -42,6 +42,8 @@ test("an Excel file is checked, its errors shown, then imported", async ({ page 
   await setPasswordFromLink(page, await freshFirstAdmin(email, `Import ${stamp}`));
   await signIn(page, email);
 
+  // Sections other than the current page's start folded for a Global Admin.
+  await page.getByRole("button", { name: "Register", exact: true }).click();
   await page.getByRole("link", { name: "Import" }).first().click();
   await expect(page.getByRole("heading", { name: "Import from Excel", level: 1 })).toBeVisible();
   const template = await page.request.get("/api/v1/imports/register/template");

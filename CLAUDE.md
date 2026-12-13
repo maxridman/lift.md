@@ -34,6 +34,7 @@ Requirements come from [.claude/prds/lift-md-operations-platform.prd.md](.claude
 3. Before committing: `typescript-reviewer` or `/code-review`; `database-reviewer` for migrations; `security-reviewer` for auth, money, files or integrations.
 4. Run verification after each milestone phase; never mark something done unless it is implemented and verified. Update [docs/PROGRESS.md](docs/PROGRESS.md) and the owning docs, then commit with Conventional Commits (`feat(billing): ...`, `docs: ...`).
 5. Never push to `main` directly; open a PR. Production deploys need Max's approval and avoid days 1 to 3 of each month (billing close).
+6. **Mandatory quality gates** before starting and before completing every milestone, plus an ECC compliance audit after each milestone and after significant architecture changes: [.claude/rules/quality-gates.md](.claude/rules/quality-gates.md). A milestone is never `done` while a mandatory check fails.
 
 ## Commands
 

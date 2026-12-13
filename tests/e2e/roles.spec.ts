@@ -26,6 +26,8 @@ test("the Global Admin creates and edits a custom role, then offers it to users"
   await setPasswordFromLink(page, await freshFirstAdmin(email, `Global ${stamp}`));
   await signIn(page, email);
 
+  // Sections other than the current page's start folded for a Global Admin.
+  await page.getByRole("button", { name: "Administration", exact: true }).click();
   await page.getByRole("link", { name: "Roles" }).first().click();
   await expect(page.getByRole("heading", { name: "Roles", level: 1 })).toBeVisible();
   await page.getByRole("link", { name: "Global Admin", exact: true }).click();

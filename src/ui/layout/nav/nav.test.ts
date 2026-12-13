@@ -2,7 +2,16 @@ import { describe, expect, it } from "vitest";
 
 import type { PermissionCode } from "@/platform/actor";
 
-import { activeNavHref, filterNav, flattenNav, isActiveHref, type NavGroup } from "./nav";
+import {
+  activeNavHref,
+  activeSectionId,
+  filterNav,
+  flattenNav,
+  isActiveHref,
+  isSectionOpen,
+  subgroupRuns,
+  type NavGroup,
+} from "./nav";
 
 const Icon = () => null;
 
@@ -45,6 +54,35 @@ describe("filterNav", () => {
     const result = filterNav(groups, has("register.read"));
     expect(result.map((g) => g.id)).toEqual(["main", "register"]);
     expect(result[1]?.items.map((i) => i.id)).toEqual(["clients"]);
+  });
+
+  it("hides an item from holders of its hiddenWith permission", () => {
+    const home: NavGroup[] = [
+      {
+        id: "overview",
+        label: "Overview",
+        items: [
+          {
+            id: "home",
+            label: "Home",
+            href: "/",
+            icon: Icon,
+            hiddenWith: "reporting.overview.read",
+          },
+          {
+            id: "overview",
+            label: "Overview",
+            href: "/overview",
+            icon: Icon,
+            permission: "reporting.overview.read",
+          },
+        ],
+      },
+    ];
+    expect(filterNav(home, has())[0]?.items.map((i) => i.id)).toEqual(["home"]);
+    expect(filterNav(home, has("reporting.overview.read"))[0]?.items.map((i) => i.id)).toEqual([
+      "overview",
+    ]);
   });
 
   it("drops groups that end up empty", () => {
@@ -104,5 +142,67 @@ describe("activeNavHref", () => {
     );
     expect(activeNavHref(hrefs, "/ui-preview")).toBe("/ui-preview");
     expect(activeNavHref(hrefs, "/other")).toBeUndefined();
+  });
+});
+
+describe("isSectionOpen", () => {
+  const section = (id: string, foldable?: boolean): NavGroup => ({
+    id,
+    label: id,
+    items: [],
+    foldable,
+  });
+
+  it("keeps a section that can't fold open whatever was stored", () => {
+    expect(
+      isSectionOpen(section("overview", false), { stored: { overview: false }, defaults: [] }),
+    ).toBe(true);
+  });
+
+  it("opens default and current-page sections until the user chooses", () => {
+    expect(isSectionOpen(section("finance"), { defaults: ["finance"] })).toBe(true);
+    expect(isSectionOpen(section("sales"), { defaults: [], activeSection: "sales" })).toBe(true);
+    expect(isSectionOpen(section("admin"), { defaults: ["finance"], activeSection: "sales" })).toBe(
+      false,
+    );
+  });
+
+  it("lets the stored choice win both ways", () => {
+    expect(
+      isSectionOpen(section("finance"), { stored: { finance: false }, defaults: ["finance"] }),
+    ).toBe(false);
+    expect(isSectionOpen(section("admin"), { stored: { admin: true }, defaults: [] })).toBe(true);
+  });
+});
+
+describe("activeSectionId", () => {
+  it("finds the section of the active href", () => {
+    expect(activeSectionId(groups, "/clients")).toBe("register");
+    expect(activeSectionId(groups, "/nowhere")).toBeUndefined();
+    expect(activeSectionId(groups, undefined)).toBeUndefined();
+  });
+});
+
+describe("subgroupRuns", () => {
+  it("groups consecutive items by subgroup and keeps the order", () => {
+    const item = (id: string, subgroup?: string) => ({
+      id,
+      label: id,
+      href: `/${id}`,
+      icon: Icon,
+      subgroup,
+    });
+    const runs = subgroupRuns([
+      item("a"),
+      item("b"),
+      item("c", "Bank"),
+      item("d", "Bank"),
+      item("e", "Payroll"),
+    ]);
+    expect(runs.map((r) => [r.subgroup, r.items.map((i) => i.id)])).toEqual([
+      [undefined, ["a", "b"]],
+      ["Bank", ["c", "d"]],
+      ["Payroll", ["e"]],
+    ]);
   });
 });
