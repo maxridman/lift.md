@@ -58,14 +58,20 @@ export function loadTelegram(): Promise<TelegramWebApp | null> {
     const script = document.createElement("script");
     script.src = SCRIPT;
     script.async = true;
-    const timer = window.setTimeout(() => resolve(null), 5000);
+    const fail = () => {
+      // Let a later call try again (a slow network, a retry button).
+      loading = undefined;
+      script.remove();
+      resolve(null);
+    };
+    const timer = window.setTimeout(fail, 5000);
     script.onload = () => {
       window.clearTimeout(timer);
       resolve(window.Telegram?.WebApp ?? null);
     };
     script.onerror = () => {
       window.clearTimeout(timer);
-      resolve(null);
+      fail();
     };
     document.head.appendChild(script);
   });

@@ -73,10 +73,13 @@ export async function telegramSignIn(
   if (Number(request.headers.get("content-length") ?? "0") > MAX_BODY) {
     return problem(413, "payload_too_large", requestId);
   }
+  // A chunked body has no length header: measure what arrived before parsing it.
+  const raw = await request.text();
+  if (raw.length > MAX_BODY) return problem(413, "payload_too_large", requestId);
 
   let parsed: z.infer<typeof bodySchema>;
   try {
-    parsed = bodySchema.parse(await request.json());
+    parsed = bodySchema.parse(JSON.parse(raw));
   } catch {
     return problem(422, "validation", requestId);
   }

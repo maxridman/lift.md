@@ -175,6 +175,12 @@ describeWithDb("Telegram Mini App sign-in", () => {
     const inactive = await post(signLaunch(gone.tgUserId, new Date()));
     expect(inactive.status).toBe(403);
     expect((await inactive.json()).code).toBe("telegram_sign_in_refused");
+    expect(await audits(gone.userId)).toEqual([
+      expect.objectContaining({
+        action: "identity.telegram_sign_in.refused",
+        after: { reason: "inactive", tgUserId: gone.tgUserId },
+      }),
+    ]);
 
     const stranger = await post(signLaunch(999_999_001, new Date()));
     expect(stranger.status).toBe(403);

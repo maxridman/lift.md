@@ -15,6 +15,7 @@ const FAILURE_BY_CODE: Record<string, Failure> = {
   telegram_sign_in_refused: "refused",
   telegram_launch_stale: "expired",
   telegram_launch_invalid: "expired",
+  telegram_launch_used: "expired",
 };
 
 const MESSAGE: Record<Failure, string> = {
@@ -48,12 +49,7 @@ async function attempt(): Promise<Failure | null> {
       window.location.replace(body.redirect);
       return null;
     }
-    // Launch data is single use: a reload after signing in already has the session.
-    if (body?.code === "telegram_launch_used") {
-      markTelegram();
-      window.location.replace("/m");
-      return null;
-    }
+    // Launch data is single use: reopening the app from the bot brings fresh data.
     return FAILURE_BY_CODE[body?.code ?? ""] ?? "error";
   } catch {
     return "error";

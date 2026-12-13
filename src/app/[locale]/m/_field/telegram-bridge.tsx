@@ -25,10 +25,8 @@ export function TelegramBridge() {
       app.ready();
       app.expand();
       app.setHeaderColor?.(brand.chromeHex);
-      if (pathname === "/m") {
-        app.BackButton.hide();
-        return;
-      }
+      app.BackButton.hide();
+      if (pathname === "/m") return;
       back = () => {
         if (window.history.length > 1) router.back();
         else router.push("/m");

@@ -39,8 +39,20 @@ export function telegramSessionPlugin(db: NodePgDatabase) {
           const { userId, tgUserId } = ctx.body;
           const [facts] = await selectAuthFacts(db, userId);
           if (!facts || facts.deactivatedAt || facts.isServiceAccount) {
+            if (facts) {
+              await db.transaction((tx) =>
+                recordAudit(tx, actorFor(userId, facts.role), {
+                  action: "identity.telegram_sign_in.refused",
+                  entityType: "user",
+                  entityId: userId,
+                  after: { reason: "inactive", tgUserId },
+                }),
+              );
+            }
             return { status: "refused", reason: "inactive" };
           }
+          // `two_factor_enabled` is the role's `requires_2fa`: a trigger keeps them equal on
+          // every user insert and update (ADR-068, migration 0059), so this is the role check.
           if (facts.twoFactorEnabled) {
             await db.transaction((tx) =>
               recordAudit(tx, actorFor(userId, facts.role), {
@@ -52,6 +64,15 @@ export function telegramSessionPlugin(db: NodePgDatabase) {
             );
             return { status: "refused", reason: "two_factor_role" };
           }
+          // Audit first: if it can't be written, no session is opened (fail closed).
+          await db.transaction((tx) =>
+            recordAudit(tx, actorFor(userId, facts.role), {
+              action: "identity.telegram_sign_in.succeeded",
+              entityType: "user",
+              entityId: userId,
+              after: { tgUserId },
+            }),
+          );
           // overrideAll: Better Auth would otherwise put the field's default back over `origin`.
           const created = await ctx.context.internalAdapter.createSession(
             userId,
@@ -63,14 +84,6 @@ export function telegramSessionPlugin(db: NodePgDatabase) {
           const found = await ctx.context.internalAdapter.findUserById(userId);
           if (!found) throw new Error("user disappeared");
           await setSessionCookie(ctx, { session: created, user: found });
-          await db.transaction((tx) =>
-            recordAudit(tx, actorFor(userId, facts.role), {
-              action: "identity.telegram_sign_in.succeeded",
-              entityType: "user",
-              entityId: userId,
-              after: { tgUserId },
-            }),
-          );
           const locale = facts.locale === "ru" || facts.locale === "en" ? facts.locale : "ro";
           return { status: "signed_in", locale };
         },

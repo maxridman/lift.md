@@ -113,6 +113,8 @@ function CameraScanner({
     let timer: number | undefined;
     let stopped = false;
     let last = "";
+    let lastAt = 0;
+    let busy = false;
     void navigator.mediaDevices
       .getUserMedia({ video: { facingMode: "environment" }, audio: false })
       .then(async (media) => {
@@ -120,16 +122,25 @@ function CameraScanner({
         if (stopped || !video.current) return;
         video.current.srcObject = media;
         await video.current.play();
+        if (stopped) return;
         timer = window.setInterval(() => {
-          if (!video.current) return;
-          void detector.detect(video.current).then((codes) => {
-            const text = codes[0]?.rawValue;
-            // The same wrong code is reported once, not every 300 ms.
-            if (text && text !== last) {
-              last = text;
-              handlers.current.onText(text);
-            }
-          });
+          if (!video.current || busy) return;
+          busy = true;
+          detector
+            .detect(video.current)
+            .then((codes) => {
+              const text = codes[0]?.rawValue;
+              // The same wrong code is reported once every 3 seconds, not every 300 ms.
+              if (text && (text !== last || Date.now() - lastAt > 3000)) {
+                last = text;
+                lastAt = Date.now();
+                handlers.current.onText(text);
+              }
+            })
+            .catch(() => undefined)
+            .finally(() => {
+              busy = false;
+            });
         }, 300);
       })
       .catch(() => handlers.current.onDenied());
@@ -144,6 +155,7 @@ function CameraScanner({
     <Dialog open onOpenChange={(open) => (open ? undefined : onClose())} title={t("scanTitle")}>
       <video
         ref={video}
+        aria-label={t("scanTitle")}
         className="aspect-square w-full rounded-md bg-chrome-topbar object-cover"
         muted
         playsInline

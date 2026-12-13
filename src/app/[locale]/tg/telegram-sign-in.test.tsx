@@ -68,9 +68,24 @@ describe("TelegramSignIn (ADR-066)", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(text);
   });
 
-  it("goes to the field home when the launch was already used", async () => {
+  it("asks to reopen the app when the launch was already used", async () => {
     answer(409, { code: "telegram_launch_used" });
     renderWithIntl(<TelegramSignIn />);
-    await waitFor(() => expect(replace).toHaveBeenCalledWith("/m"));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/expired/i);
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it("offers a retry after a network error", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        throw new Error("offline");
+      }),
+    );
+    renderWithIntl(<TelegramSignIn />);
+    const retry = await screen.findByRole("button", { name: /try again/i });
+    answer(200, { redirect: "/ro/m" });
+    retry.click();
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/ro/m"));
   });
 });

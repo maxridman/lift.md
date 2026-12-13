@@ -12,4 +12,5 @@ CREATE TABLE "telegram"."launch_use" (
 ALTER TABLE "identity"."session" ADD COLUMN "origin" text DEFAULT 'password' NOT NULL;--> statement-breakpoint
 CREATE INDEX "launch_use_used_at_idx" ON "telegram"."launch_use" USING btree ("used_at");--> statement-breakpoint
 ALTER TABLE "identity"."session" ADD CONSTRAINT "session_origin_ck" CHECK ("identity"."session"."origin" IN ('password', 'telegram'));--> statement-breakpoint
-GRANT DELETE ON "telegram"."launch_use" TO lift_app;
+GRANT DELETE ON "telegram"."launch_use" TO lift_app;--> statement-breakpoint
+REVOKE UPDATE ON "telegram"."launch_use" FROM lift_app;
