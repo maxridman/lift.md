@@ -267,4 +267,49 @@ export const QUEUES: readonly QueueSpec[] = [
     expireInSeconds: 3600,
     deadLetter: DEAD_LETTER,
   },
+  {
+    // The code is taken once and Google's codes are single-use: a failure is
+    // recorded on the mailbox, not retried (the user connects again).
+    name: "mail.connect",
+    retryLimit: 0,
+    expireInSeconds: 120,
+    deadLetter: DEAD_LETTER,
+  },
+  {
+    // Every minute: enqueues one mail.sync per active mailbox. One round at a time.
+    name: "mail.sync-round",
+    policy: "exclusive",
+    retryLimit: 0,
+    expireInSeconds: 60,
+    deadLetter: DEAD_LETTER,
+  },
+  {
+    // One queued or running sync per mailbox (singletonKey = mailbox id); a sync
+    // that fails on Google's side simply waits for the next round.
+    name: "mail.sync",
+    policy: "exclusive",
+    retryLimit: 0,
+    expireInSeconds: 600,
+    deadLetter: DEAD_LETTER,
+  },
+  {
+    // Read, archive and trash done here, applied in Gmail; applying twice is harmless.
+    name: "mail.modify",
+    retryLimit: 5,
+    retryDelay: 30,
+    retryBackoff: true,
+    retryDelayMax: 1800,
+    expireInSeconds: 120,
+    deadLetter: DEAD_LETTER,
+  },
+  {
+    // Revoking twice is harmless (an invalid token counts as revoked).
+    name: "mail.revoke",
+    retryLimit: 5,
+    retryDelay: 60,
+    retryBackoff: true,
+    retryDelayMax: 3600,
+    expireInSeconds: 120,
+    deadLetter: DEAD_LETTER,
+  },
 ];

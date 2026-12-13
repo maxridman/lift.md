@@ -318,6 +318,13 @@
       "unchanged": "Unchanged",
       "failed": "Failed",
       "rejected": "Rejected"
+    },
+    "mailbox": {
+      "connecting": "Connecting",
+      "active": "Active",
+      "paused": "Paused",
+      "error": "Needs Attention",
+      "disconnected": "Disconnected"
     }
   },
   "errors": {
@@ -494,6 +501,8 @@
     "payrollBonus": "Installation Bonus",
     "telegramGroups": "Telegram Groups",
     "telegramUsers": "Telegram Users",
+    "mail": "Mail",
+    "sharedInboxes": "Shared Inboxes",
     "maintenanceQueries": "Maintenance Queries",
     "installationQueries": "Installation Queries"
   },
@@ -691,7 +700,14 @@
     "stale_client": "Someone changed this client meanwhile. Reload and try again.",
     "register_changed": "The state register was updated meanwhile. Reload to see its new data and try again.",
     "sync_running": "An import is already queued or running. Wait for it to finish.",
-    "upload_pending": "The file is still being checked. Try again in a minute."
+    "upload_pending": "The file is still being checked. Try again in a minute.",
+    "mail_off": "Mail is not set up on this platform yet.",
+    "no_email": "Your account has no email address.",
+    "mailbox_connected": "This mailbox is already connected.",
+    "not_connecting": "This mailbox is not waiting for Google any more. Start connecting again.",
+    "already_authorized": "Google already answered for this mailbox. Wait a moment, then refresh.",
+    "stale_mailbox": "Someone changed this mailbox meanwhile. Refresh and try again.",
+    "wrong_status": "This mailbox cannot do that in its current state."
   },
   "users": {
     "title": "Users",
@@ -846,7 +862,17 @@
     "telegram_chats_manage": "Manage Telegram groups",
     "telegram_users_read": "See Telegram users",
     "telegram_review_maintenance": "Review Maintenance Queries",
-    "telegram_review_installation": "Review Installation Queries"
+    "telegram_review_installation": "Review Installation Queries",
+    "mail_connect": "Connect own mailbox",
+    "mail_client_read": "See client emails from shared inboxes",
+    "mail_inbox_read": "Read shared inboxes they belong to",
+    "mail_inbox_work": "Answer and assign shared inbox emails",
+    "mail_inbox_manage": "Manage shared inboxes and members",
+    "mail_signature_manage": "Edit email signatures of all users",
+    "mail_erase": "Erase a person's emails",
+    "files_private": "Use My Files",
+    "files_shared": "Use Shared Files",
+    "files_manage": "Manage all folders and rights"
   },
   "permissionGroups": {
     "identity": "Users",
@@ -862,7 +888,9 @@
     "sales": "Sales",
     "reporting": "Overview",
     "payroll": "Payroll",
-    "telegram": "Telegram"
+    "telegram": "Telegram",
+    "mail": "Mail",
+    "files": "Files"
   },
   "register": {
     "form": {
@@ -3334,6 +3362,130 @@
         "quantity": "Quantity",
         "unit": "Unit"
       }
+    }
+  },
+  "mail": {
+    "accounts": {
+      "title": "Mail Accounts",
+      "description": "Connect your lift.md mailbox to read and answer mail here. Only you can see your mailbox.",
+      "off": "Mail is not set up yet. An administrator turns it on.",
+      "fakeMode": "Demo mode: mailboxes are simulated and no real mail is read or sent.",
+      "myMailbox": "My Mailbox",
+      "empty": "Your mailbox is not connected",
+      "emptyHint": "Google asks you to sign in with your lift.md account and to allow access to Gmail.",
+      "connect": "Connect My Gmail",
+      "reconnect": "Connect Again",
+      "pause": "Pause Sync",
+      "resume": "Resume Sync",
+      "disconnect": "Disconnect",
+      "disconnectTitle": "Disconnect this mailbox?",
+      "disconnectBody": "The platform stops reading it and gives up its access at Google. Your mail stays in Gmail.",
+      "connectingHint": "Connecting: this takes a few seconds after Google sends you back. Refresh the page to see the result.",
+      "address": "Address",
+      "status": "Status",
+      "name": "Name",
+      "lastSync": "Last Synced",
+      "never": "Not yet",
+      "sharedTitle": "Shared Inboxes",
+      "sharedEmpty": "You are not a member of any shared inbox",
+      "sharedEmptyHint": "An administrator adds people to shared inboxes such as office@lift.md.",
+      "results": {
+        "connecting": "Google gave access. The mailbox is being connected.",
+        "consent_denied": "Access was not given on Google's screen, so the mailbox was not connected."
+      },
+      "errors": {
+        "address_mismatch": "You signed in to Google with a different account. Connect again and choose this address.",
+        "consent_denied": "Access was not given on Google's screen.",
+        "code_expired": "Google's answer came too late. Connect again.",
+        "invalid_grant": "Google no longer accepts this connection. Connect again.",
+        "refused": "Google refused the connection, or the Gmail permission was not ticked. Connect again and allow Gmail.",
+        "unavailable": "Google could not be reached. Try again in a few minutes.",
+        "rate_limited": "Google asked us to slow down. Try again in a few minutes.",
+        "bad_response": "Google sent an unexpected answer. Try again; if it repeats, tell an administrator.",
+        "not_found": "Gmail could not find this mailbox.",
+        "unknown": "Something went wrong with this mailbox. Connect again."
+      }
+    },
+    "inboxes": {
+      "title": "Shared Inboxes",
+      "description": "Company mailboxes such as office@lift.md, read by the people you choose. Only members see their mail.",
+      "off": "Mail is not set up yet. Set MAIL_GATEWAY and the Google client first.",
+      "fakeMode": "Demo mode: mailboxes are simulated and no real mail is read or sent.",
+      "connect": "Connect Shared Inbox",
+      "connectIntro": "Google opens next. Sign in as the shared mailbox itself (for example office@lift.md) and allow access to Gmail.",
+      "continueToGoogle": "Continue to Google",
+      "address": "Mailbox Address",
+      "addressHint": "A real Workspace mailbox, for example office@lift.md.",
+      "name": "Name",
+      "redirecting": "Opening Google…",
+      "empty": "No shared inboxes yet",
+      "emptyHint": "Connect a company mailbox, then add its members.",
+      "members": "Members",
+      "noMembers": "No members yet. Only members see this inbox.",
+      "addMember": "Add Member",
+      "removeMember": "Remove Member",
+      "pickPerson": "Choose a person",
+      "formerUser": "Former user"
+    },
+    "inbox": {
+      "description": "Your lift.md mailbox and the shared inboxes you belong to.",
+      "accounts": "Mail Accounts",
+      "noMailboxes": "No mailbox connected yet",
+      "noMailboxesHint": "Connect your lift.md Gmail to read and answer mail here.",
+      "connect": "Connect My Gmail",
+      "mailboxes": "Mailboxes",
+      "myMailbox": "My Mailbox",
+      "unreadCount": "{count, plural, one {# unread conversation} other {# unread conversations}}",
+      "folders": {
+        "inbox": "Inbox",
+        "sent": "Sent",
+        "archive": "Archive",
+        "trash": "Trash"
+      },
+      "search": "Search",
+      "searchHint": "Sender, address or subject",
+      "noResults": "No conversations match your search",
+      "empty": {
+        "inbox": "Your inbox is empty",
+        "sent": "No sent mail",
+        "archive": "Nothing archived",
+        "trash": "Trash is empty"
+      },
+      "unknownSender": "Unknown sender",
+      "unread": "Unread:",
+      "noSubject": "(no subject)",
+      "domainMatch": "{name} (same domain)",
+      "hasAttachments": "Has attachments",
+      "older": "Older",
+      "client": "Client"
+    },
+    "thread": {
+      "noSubject": "(no subject)",
+      "back": "Back to mail",
+      "clients": "Clients",
+      "domainMatch": "{name} (same domain, check)",
+      "markUnread": "Mark Unread",
+      "archive": "Archive",
+      "moveToInbox": "Move to Inbox",
+      "trash": "Move to Trash",
+      "restore": "Restore",
+      "unknownSender": "Unknown sender",
+      "to": "To: {list}",
+      "cc": "Cc: {list}",
+      "sent": "Sent",
+      "inTrash": "In Trash",
+      "imagesBlocked": "Images from the internet are hidden, so the sender cannot see that you opened this.",
+      "showImages": "Show Images",
+      "attachments": "Attachments",
+      "blocked": "Blocked: program file",
+      "tooLarge": "Too large"
+    },
+    "clientCard": {
+      "title": "Email",
+      "empty": "No email with this client in your mailboxes",
+      "emptyHint": "Mail you or your shared inboxes exchange with this client appears here.",
+      "noSubject": "(no subject)",
+      "domainMatch": "Same domain"
     }
   }
 }
