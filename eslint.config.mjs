@@ -146,13 +146,31 @@ const config = [
     rules: { "boundaries/dependencies": "off" },
   },
   {
-    // Only the chart adapter may import the chart library (UI-COMPONENTS 2).
+    // Only the chart adapter may import the chart library (UI-COMPONENTS 2). Icons come from
+    // Lucide only (ADR-029): screens may import Lucide glyphs to pass to Icon or Button, but no
+    // other icon set.
     files: ["src/**/*.{ts,tsx}"],
     ignores: ["src/ui/charts/adapter.tsx"],
     rules: {
       "no-restricted-imports": [
         "error",
-        { paths: [{ name: "recharts", message: "Import charts from @/ui (Chart wrapper)." }] },
+        {
+          paths: [{ name: "recharts", message: "Import charts from @/ui (Chart wrapper)." }],
+          patterns: [
+            {
+              group: [
+                "react-icons",
+                "react-icons/*",
+                "@heroicons/*",
+                "@tabler/icons*",
+                "@phosphor-icons/*",
+                "@radix-ui/react-icons",
+                "@fortawesome/*",
+              ],
+              message: "Icons come from Lucide only (ADR-029), rendered through Icon from @/ui.",
+            },
+          ],
+        },
       ],
     },
   },

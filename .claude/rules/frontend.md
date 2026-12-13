@@ -9,8 +9,8 @@ paths:
 # Frontend
 
 - Before building UI, check docs/UI-COMPONENTS.md and `/ui-preview`; extend an existing component before adding one. A new component goes in `src/ui/`, gets a registry row, a `/ui-preview` section and a component test in the same change.
-- Layers and imports follow docs/FRONTEND-ARCHITECTURE.md section 1. Feature code imports UI only from `@/ui`, never from TailAdmin files, `@base-ui/react`, `lucide-react` or the chart library directly.
-- Style only with tokens (docs/DESIGN-SYSTEM.md section 2): no hex colours, arbitrary pixel values or inline colour/spacing styles. Icons only through `Icon` (Lucide).
+- Layers and imports follow docs/FRONTEND-ARCHITECTURE.md section 1. Feature code imports UI only from `@/ui`, never from TailAdmin files, `@base-ui/react` or the chart library directly. The one exception is Lucide glyphs: screens import them from `lucide-react` to pass to `Icon` or a Button's `iconLeft`/`iconRight` (ECC audit 2026-12-13).
+- Style only with tokens (docs/DESIGN-SYSTEM.md section 2): no hex colours, arbitrary pixel values or inline colour/spacing styles. Icons only Lucide, rendered through `Icon` from `@/ui`; lint blocks other icon sets.
 - Server Components by default; `'use client'` only on leaves. Server Components call module queries, never `fetch` our own API. Filter, sort, page and tab state live in the URL.
 - Money with `MoneyText` / `MoneyInput`, dates with `DateText` / `DateInput` / `DateRangePicker`, statuses with `StatusBadge`, tables with `DataTable` only.
 - Forms: react-hook-form + the same Zod schema the server action uses; idempotency key; `ConfirmDialog` for destructive actions; `UnsavedChangesGuard` on editable forms.
