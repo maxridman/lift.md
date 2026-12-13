@@ -280,6 +280,17 @@ describe("foldable navigation sections", () => {
     expect(nav.queryByText("Overview")).not.toBeInTheDocument();
   });
 
+  it("shows a section's pages with their icons, on a line under the section", () => {
+    const nav = renderSections(["finance"]);
+    const billing = nav.getByRole("link", { name: "Billing Months" });
+    expect(billing.querySelector("svg")).not.toBeNull();
+    expect(billing.closest("[data-slot='nav-tree']")).not.toBeNull();
+    // Top-level links keep their icon and sit outside the line.
+    const home = nav.getByRole("link", { name: "Home" });
+    expect(home.querySelector("svg")).not.toBeNull();
+    expect(home.closest("[data-slot='nav-tree']")).toBeNull();
+  });
+
   it("puts the collapse button at the top, before the menu", () => {
     renderSections([]);
     const toggle = screen.getByRole("button", { name: "Collapse sidebar" });
@@ -304,6 +315,10 @@ describe("foldable navigation sections", () => {
       </AppShell>,
     );
     const nav = within(screen.getAllByRole("navigation", { name: "Main navigation" })[0]!);
+    // The expand button stays in the logo's row and takes its place.
+    const docked = screen.getAllByRole("complementary")[0] ?? document.body;
+    expect(within(docked).getByRole("button", { name: "Expand sidebar" })).toBeInTheDocument();
+    expect(within(docked).queryByRole("link", { name: /, Home$/ })).not.toBeInTheDocument();
     // The section that can't fold keeps its own icon links.
     expect(nav.getByRole("link", { name: "Home" })).toBeInTheDocument();
     // Each foldable section is one button; its items wait in the flyout.
