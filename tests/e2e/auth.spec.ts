@@ -48,7 +48,8 @@ test("the first admin sets a password and signs in in ro, ru and en", async ({ p
     // The user's saved language is set to the page's language first: sign-in
     // opens the app in the saved language (preferences.spec.ts).
     await signIn(page, email, locale as keyof typeof labels, l);
-    await expect(page.getByTestId("signed-in-role")).toHaveAttribute("data-role", "global_admin");
+    // The Global Admin holds the overview permission, so home opens the overview (M7).
+    await expect(page).toHaveURL(new RegExp(`/${locale}/overview$`));
     await expect(page.locator("html")).toHaveAttribute("lang", locale);
     await signOut(page, l.menu, l.out);
     await expect(page).toHaveURL(new RegExp(`/${locale}/login`));
@@ -66,7 +67,7 @@ test("a wrong password shows an error and an outside next is ignored", async ({ 
 
   await page.getByRole("textbox", { name: "Password", exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/\/en$/);
+  await expect(page).toHaveURL(/\/en(\/overview)?$/);
 });
 
 test("pages carry a nonce CSP", async ({ request }) => {

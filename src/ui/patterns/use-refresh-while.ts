@@ -34,5 +34,6 @@ export function useRefreshWhile(working: boolean): boolean {
     tick();
     return () => clearTimeout(timer);
   }, [working, router]);
-  return slow;
+  // A "slow" notice left from an earlier wait never shows once it ended.
+  return slow && working;
 }

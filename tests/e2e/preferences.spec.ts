@@ -50,7 +50,7 @@ test("preferences and saved views follow the user to a second browser", async ({
   const second = await browser.newContext();
   const other = await second.newPage();
   await submitLogin(other, email);
-  await expect(other).toHaveURL(/\/ru$/);
+  await expect(other).toHaveURL(/\/ru(\/overview)?$/);
   await expect(other.locator("html")).toHaveClass(/dark/);
   await expect(other.locator('[data-collapsed="true"]')).toBeVisible();
   await expect(other.locator('[data-density="compact"]')).toBeVisible();

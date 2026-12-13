@@ -126,7 +126,8 @@ export async function signIn(
   await page.getByLabel(labels.identifier).fill(email);
   await page.getByRole("textbox", { name: labels.password, exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: labels.submit }).click();
-  await expect(page).toHaveURL(new RegExp(`/${locale}$`));
+  // Home, or the overview for those who hold its permission (M7).
+  await expect(page).toHaveURL(new RegExp(`/${locale}(/overview)?$`));
 }
 
 /** Fills and submits the English login form, without touching the user's language. */

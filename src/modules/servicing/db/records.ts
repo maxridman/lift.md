@@ -281,6 +281,29 @@ export async function selectReportedIdle(db: DbExecutor, limit: number) {
   return rows;
 }
 
+/** Confirmed stops that have begun and not ended on `today`, longest first. */
+export async function selectOngoingIdle(db: DbExecutor, today: string, limit: number) {
+  const { rows } = await db.execute<{
+    id: string;
+    elevator_id: string;
+    from: string;
+    until: string | null;
+    reason: string;
+    affects_fee: boolean;
+    note: string | null;
+    created_at: string;
+  }>(sql`
+    SELECT id, elevator_id, lower(period)::text AS from, upper(period)::text AS until, reason,
+           affects_fee, note, to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS created_at
+      FROM servicing.idle_period
+     WHERE status = 'confirmed' AND deleted_at IS NULL
+       AND lower(period) <= ${today}::date
+       AND (upper(period) IS NULL OR upper(period) > ${today}::date)
+     ORDER BY lower(period), id
+     LIMIT ${limit}`);
+  return rows;
+}
+
 /** Parts waiting for approval, oldest request first. */
 export async function selectRequestedParts(db: DbExecutor, limit: number) {
   return db

@@ -405,7 +405,8 @@
     "salesBoard": "Tabla Vânzărilor",
     "salesApprovals": "Aprobări Oferte",
     "salesContracts": "Contracte",
-    "milestones": "Etape de Plată"
+    "milestones": "Etape de Plată",
+    "managementOverview": "Prezentare Generală"
   },
   "problems": {
     "forbidden": "Nu aveți drept pentru această acțiune.",
@@ -1291,7 +1292,11 @@
       "notBillable": "Nu se facturează",
       "noPrice": "Fără preț încă",
       "truncated": "Se afișează cele mai vechi {n}. Rezolvați-le pentru a le vedea pe celelalte.",
-      "orderThroughProcurement": "Comandă Prin Aprovizionare"
+      "orderThroughProcurement": "Comandă Prin Aprovizionare",
+      "tabReported": "De Confirmat",
+      "tabOpen": "Oprite Acum",
+      "openEmpty": "Niciun lift nu este oprit",
+      "openEmptyHint": "Aici apar opririle confirmate care au început și nu s-au încheiat."
     }
   },
   "billing": {
@@ -1905,7 +1910,9 @@
       "reverseTitle": "Anulați această decizie?",
       "reversePayment": "Plata clientului se anulează și actele sale redevin deschise. Linia poate fi potrivită din nou.",
       "reverseCategory": "Categoria se elimină. Linia poate fi decisă din nou.",
-      "reversed": "Decizie anulată."
+      "reversed": "Decizie anulată.",
+      "narrowed": "Sunt afișate doar unele rânduri",
+      "showAll": "Arată tot"
     },
     "categories": {
       "title": "Categorii și Reguli",
@@ -2080,7 +2087,11 @@
       "hiddenOk": "Comentariul a fost ascuns."
     },
     "openRequests": "{count, plural, one {# cerere deschisă} few {# cereri deschise} other {# de cereri deschise}}",
-    "salesOffer": "Ofertă de vânzare"
+    "salesOffer": "Ofertă de vânzare",
+    "search": "Caută număr, titlu sau obiect",
+    "overdueFilter": "Sarcini Întârziate",
+    "overdueYes": "Cu sarcini întârziate",
+    "overdueNo": "Fără sarcini întârziate"
   },
   "procurement": {
     "requests": {
@@ -2113,7 +2124,9 @@
         "manual": "Oficiu",
         "project_stage": "Proiect {number}",
         "spare_part": "Deservire, {elevator}"
-      }
+      },
+      "lateOnly": "Doar comenzile așteptate înainte de azi",
+      "showAll": "Arată tot"
     },
     "request": {
       "lines": "Poziții",
@@ -2422,6 +2435,118 @@
       "dueSince": "Scadent din",
       "amount": "Sumă",
       "status": "Stare"
+    },
+    "search": "Caută număr, titlu sau client",
+    "created": "Creată"
+  },
+  "overview": {
+    "title": "Prezentare Generală",
+    "asOf": "Cifre la",
+    "neverRefreshed": "Cifrele nu au fost calculate încă.",
+    "refresh": "Actualizează Acum",
+    "refreshQueued": "Actualizarea a început. Pagina se reîncarcă când e gata.",
+    "refreshSlow": "Actualizarea durează mai mult decât de obicei. Pagina se reîncarcă când e gata.",
+    "staleTitle": "Cifrele pot fi depășite",
+    "staleBody": "Au fost calculate ultima dată acum mai mult de o zi.",
+    "staleFailed": "Ultima actualizare a eșuat, așa că cifrele sunt mai vechi. Administratorii au fost anunțați.",
+    "nothing": "Nimic de afișat încă",
+    "nothingHint": "Rolul tău nu include niciuna dintre listele rezumate aici.",
+    "problems": {
+      "title": "Necesită Atenție",
+      "hint": "Numărate în timp real. Fiecare rând deschide lista din spate.",
+      "none": "Nimic nu necesită atenție acum.",
+      "efacturaFailed": "Încărcări e-Factura eșuate sau respinse",
+      "statementsStale": "Acte de regenerat sau verificat",
+      "milestonesDue": "Etape de plată scadente, nefacturate",
+      "bankToReview": "Plăți bancare de verificat",
+      "idleToConfirm": "Opriri raportate, în așteptarea confirmării",
+      "partsToApprove": "Piese de schimb în așteptarea aprobării",
+      "ordersLate": "Comenzi la furnizori depășite",
+      "tasksOverdue": "Sarcini de proiect depășite",
+      "offersAwaitingApproval": "Oferte în așteptarea aprobării"
+    },
+    "kpi": {
+      "overdue": "Creanțe Restante",
+      "overdueHint": "{n, plural, one {# client} few {# clienți} other {# de clienți}}",
+      "credits": "Datorate Clienților",
+      "creditsHint": "Supraplăți și plăți nealocate",
+      "stopped": "Lifturi Oprite Acum",
+      "stoppedHint": "{fee} afectează abonamentul · {days} zile în total",
+      "leads": "Lead-uri Noi",
+      "leadsHint": "Create în ultimele 30 de zile"
+    },
+    "aging": {
+      "current": "Nescadente",
+      "d1_30": "1–30 zile",
+      "d31_60": "31–60 zile",
+      "d61_90": "61–90 zile",
+      "d90_plus": "Peste 90 de zile"
+    },
+    "debtors": {
+      "title": "Debitori",
+      "hint": "Acte aprobate neachitate, după zilele de întârziere.",
+      "top": "Cei mai mari debitori restanți",
+      "client": "Client",
+      "overdue": "Restant",
+      "since": "Cea mai veche scadență",
+      "none": "Niciun client nu are restanțe."
+    },
+    "forecast": {
+      "title": "Prognoza Numerarului",
+      "hint": "Luna curentă și următoarele două. Abonamentele sunt fără TVA, facturate luna după serviciu.",
+      "fees": "Abonamente de deservire",
+      "receivables": "Creanțe ce devin scadente",
+      "milestones": "Etape de plată",
+      "outflow": "Cheltuieli medii",
+      "net": "Net",
+      "atRisk": "Restante, cu risc:",
+      "unscheduled": "Etape fără dată încă:",
+      "uncategorized": "Cheltuieli necategorisite (în afara prognozei):",
+      "row": "Indicator"
+    },
+    "accounting": {
+      "title": "Contabilitate",
+      "hint": "Lunile de facturare și ce s-a încasat.",
+      "lastClosed": "Ultima lună închisă",
+      "notStarted": "Neîncepută",
+      "nextVat": "Următoarea schimbare TVA",
+      "noVatChange": "Niciuna programată",
+      "chart": "Facturat și încasat pe lună",
+      "billed": "Facturat",
+      "collected": "Încasat"
+    },
+    "idle": {
+      "title": "Zile de Oprire",
+      "hint": "Zile de oprire confirmate pe lună, ultimele 12 luni.",
+      "days": "Zile de oprire"
+    },
+    "projects": {
+      "title": "Proiecte pe Etape",
+      "hint": "Proiecte active și suspendate.",
+      "none": "Niciun proiect deschis."
+    },
+    "sales": {
+      "title": "Pâlnia de Vânzări",
+      "hint": "Oportunități deschise și valoarea lor estimată.",
+      "pipeline": "Oportunități deschise pe etape",
+      "bySource": "Lead-uri noi după sursă:",
+      "noSource": "Fără sursă"
+    },
+    "creditors": {
+      "title": "Ce Datorăm",
+      "hint": "Credite către clienți, comenzi deschise la furnizori și cheltuielile lunii trecute. Sumele furnizorilor vin cu M8.",
+      "credits": "Credite către clienți",
+      "noCredits": "Niciun credit.",
+      "orders": "Comenzi deschise la furnizori",
+      "noOrders": "Nicio comandă deschisă.",
+      "noSupplier": "Fără furnizor încă",
+      "ordersLate": "{n} ({late} întârziate)",
+      "spending": "Cheltuieli",
+      "noSpending": "Nicio plată efectuată."
+    },
+    "categories": {
+      "none": "Necategorisite",
+      "client_payment": "Plăți de la clienți"
     }
   }
 }

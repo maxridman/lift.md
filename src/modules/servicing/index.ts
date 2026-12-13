@@ -27,6 +27,7 @@ export {
 } from "./service/log";
 export {
   getOpenIdlePeriod,
+  listOngoingIdlePeriods,
   listReportedIdlePeriods,
   listRequestedParts,
   type OpenIdle,

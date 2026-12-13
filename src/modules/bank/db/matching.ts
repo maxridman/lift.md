@@ -194,7 +194,9 @@ export async function selectTransactionList(
   db: DbExecutor,
   tab: TransactionTab,
   limit: number,
+  f: { categoryCode?: string; month?: string } = {},
 ): Promise<TransactionListRow[]> {
+  const month = f.month ? `${f.month}-01` : null;
   const res = await db.execute<{
     id: string;
     booking_date: string;
@@ -222,6 +224,18 @@ export async function selectTransactionList(
          WHERE x.bank_transaction_id = t.id AND x.status = 'open'
          ORDER BY x.rank LIMIT 1) s ON true
      WHERE ${TAB_FILTER[tab]}
+       ${
+         f.categoryCode
+           ? sql`AND EXISTS (SELECT 1 FROM bank.expense_category c
+                  WHERE c.id = m.expense_category_id AND c.code = ${f.categoryCode})`
+           : sql``
+       }
+       ${
+         month
+           ? sql`AND t.booking_date >= ${month}::date
+                 AND t.booking_date < (${month}::date + interval '1 month')::date`
+           : sql``
+       }
      ORDER BY t.booking_date DESC, t.id DESC
      LIMIT ${limit}`);
   return res.rows.map((r) => ({

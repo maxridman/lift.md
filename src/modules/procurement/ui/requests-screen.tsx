@@ -7,6 +7,7 @@ import { useState } from "react";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import type { ActionResult } from "@/platform/action";
 import {
+  Alert,
   Button,
   DataTable,
   type DataTableColumn,
@@ -52,12 +53,15 @@ const tableDef = defineTableState({
  */
 export function RequestsScreen({
   tab,
+  late = false,
   rows,
   limit,
   canCreate,
   create,
 }: {
   tab: RequestTab;
+  /** Only late orders (expected before today), from the overview's link. */
+  late?: boolean;
   rows: RequestRowView[];
   limit: number;
   canCreate: boolean;
@@ -120,6 +124,17 @@ export function RequestsScreen({
         onValueChange={(v) => router.push(`${pathname}?tab=${v}`)}
         items={REQUEST_TABS.map((v) => ({ value: v, label: t(`tabs.${v}`), content: null }))}
       />
+      {late ? (
+        <Alert
+          tone="info"
+          title={t("lateOnly")}
+          action={
+            <Link href="/procurement/requests?tab=ordered" className="text-primary hover:underline">
+              {t("showAll")}
+            </Link>
+          }
+        />
+      ) : null}
       <DataTable
         tableId={`procurement-requests-${tab}`}
         label={t(`tabs.${tab}`)}

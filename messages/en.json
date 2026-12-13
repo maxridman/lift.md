@@ -405,7 +405,8 @@
     "salesBoard": "Sales Board",
     "salesApprovals": "Offer Approvals",
     "salesContracts": "Contracts",
-    "milestones": "Payment Milestones"
+    "milestones": "Payment Milestones",
+    "managementOverview": "Overview"
   },
   "problems": {
     "forbidden": "You don't have permission for this.",
@@ -1291,7 +1292,11 @@
       "notBillable": "Not billed",
       "noPrice": "No price yet",
       "truncated": "Showing the oldest {n}. Handle these to see the rest.",
-      "orderThroughProcurement": "Order Through Procurement"
+      "orderThroughProcurement": "Order Through Procurement",
+      "tabReported": "To Confirm",
+      "tabOpen": "Stopped Now",
+      "openEmpty": "No elevator is stopped",
+      "openEmptyHint": "Confirmed stops that have begun and not ended show here."
     }
   },
   "billing": {
@@ -1905,7 +1910,9 @@
       "reverseTitle": "Reverse this decision?",
       "reversePayment": "The client's payment is voided and its statements are open again. The line can be matched again.",
       "reverseCategory": "The category is removed. The line can be decided again.",
-      "reversed": "Decision reversed."
+      "reversed": "Decision reversed.",
+      "narrowed": "Showing only some lines",
+      "showAll": "Show all"
     },
     "categories": {
       "title": "Categories and Rules",
@@ -2080,7 +2087,11 @@
       "hiddenOk": "Comment hidden."
     },
     "openRequests": "{count, plural, one {# open request} other {# open requests}}",
-    "salesOffer": "Sales Offer"
+    "salesOffer": "Sales Offer",
+    "search": "Search number, title or site",
+    "overdueFilter": "Overdue Tasks",
+    "overdueYes": "With overdue tasks",
+    "overdueNo": "Without overdue tasks"
   },
   "procurement": {
     "requests": {
@@ -2113,7 +2124,9 @@
         "manual": "Office",
         "project_stage": "Project {number}",
         "spare_part": "Servicing, {elevator}"
-      }
+      },
+      "lateOnly": "Only orders expected before today",
+      "showAll": "Show all"
     },
     "request": {
       "lines": "Items",
@@ -2422,6 +2435,118 @@
       "dueSince": "Due Since",
       "amount": "Amount",
       "status": "Status"
+    },
+    "search": "Search number, title or client",
+    "created": "Created"
+  },
+  "overview": {
+    "title": "Overview",
+    "asOf": "Figures as of",
+    "neverRefreshed": "The figures have not been computed yet.",
+    "refresh": "Refresh Now",
+    "refreshQueued": "Refresh started. The page updates when it is done.",
+    "refreshSlow": "The refresh is taking longer than usual. The page updates when it is done.",
+    "staleTitle": "The figures may be out of date",
+    "staleBody": "They were last computed more than a day ago.",
+    "staleFailed": "The last refresh failed, so the figures are older. Administrators have been told.",
+    "nothing": "Nothing to show yet",
+    "nothingHint": "Your role does not include any of the lists this overview summarizes.",
+    "problems": {
+      "title": "Needs Attention",
+      "hint": "Counted live. Each line opens the list behind it.",
+      "none": "Nothing needs attention right now.",
+      "efacturaFailed": "e-Factura uploads failed or rejected",
+      "statementsStale": "Statements to regenerate or check",
+      "milestonesDue": "Payment milestones due, not billed",
+      "bankToReview": "Bank payments to review",
+      "idleToConfirm": "Stops reported, waiting for confirmation",
+      "partsToApprove": "Spare parts waiting for approval",
+      "ordersLate": "Supplier orders past their expected date",
+      "tasksOverdue": "Project tasks past their due date",
+      "offersAwaitingApproval": "Offers waiting for approval"
+    },
+    "kpi": {
+      "overdue": "Overdue Receivables",
+      "overdueHint": "{n, plural, one {# client} other {# clients}}",
+      "credits": "Owed to Clients",
+      "creditsHint": "Overpayments and unallocated payments",
+      "stopped": "Elevators Stopped Now",
+      "stoppedHint": "{fee} affect the fee · {days} days in total",
+      "leads": "New Leads",
+      "leadsHint": "Created in the last 30 days"
+    },
+    "aging": {
+      "current": "Not due",
+      "d1_30": "1–30 days",
+      "d31_60": "31–60 days",
+      "d61_90": "61–90 days",
+      "d90_plus": "Over 90 days"
+    },
+    "debtors": {
+      "title": "Debtors",
+      "hint": "Unpaid approved statements by days past due.",
+      "top": "Largest overdue debtors",
+      "client": "Client",
+      "overdue": "Overdue",
+      "since": "Oldest due date",
+      "none": "No client is overdue."
+    },
+    "forecast": {
+      "title": "Cash Forecast",
+      "hint": "This month and the next two. Fees are net, billed the month after service.",
+      "fees": "Servicing fees",
+      "receivables": "Receivables falling due",
+      "milestones": "Payment milestones",
+      "outflow": "Average spending",
+      "net": "Net",
+      "atRisk": "Overdue, at risk:",
+      "unscheduled": "Milestones with no date yet:",
+      "uncategorized": "Uncategorized spending (not in the forecast):",
+      "row": "Figure"
+    },
+    "accounting": {
+      "title": "Accounting",
+      "hint": "Billing months and what was collected.",
+      "lastClosed": "Last closed month",
+      "notStarted": "Not started",
+      "nextVat": "Next VAT change",
+      "noVatChange": "None scheduled",
+      "chart": "Billed and collected per month",
+      "billed": "Billed",
+      "collected": "Collected"
+    },
+    "idle": {
+      "title": "Idle Days",
+      "hint": "Confirmed stop days per month, last 12 months.",
+      "days": "Idle days"
+    },
+    "projects": {
+      "title": "Projects by Stage",
+      "hint": "Active and on-hold projects.",
+      "none": "No open projects."
+    },
+    "sales": {
+      "title": "Sales Pipeline",
+      "hint": "Open opportunities and their estimated value.",
+      "pipeline": "Open opportunities by stage",
+      "bySource": "New leads by source:",
+      "noSource": "No source"
+    },
+    "creditors": {
+      "title": "What We Owe",
+      "hint": "Credits to clients, open supplier orders and last month's spending. Supplier amounts arrive with M8.",
+      "credits": "Credits to clients",
+      "noCredits": "No credits.",
+      "orders": "Open supplier orders",
+      "noOrders": "No open orders.",
+      "noSupplier": "No supplier yet",
+      "ordersLate": "{n} ({late} late)",
+      "spending": "Spending",
+      "noSpending": "No outgoing payments."
+    },
+    "categories": {
+      "none": "Uncategorized",
+      "client_payment": "Client payments"
     }
   }
 }

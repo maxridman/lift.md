@@ -3,7 +3,7 @@
 import { Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import type { ActionResult } from "@/platform/action";
@@ -13,11 +13,17 @@ import {
   DataTable,
   type DataTableColumn,
   defineTableState,
+  type FilterValue,
+  FilterBar,
+  inList,
   KanbanBoard,
   type KanbanMove,
   MoneyText,
   PageHeader,
+  type QuerySpec,
+  runQuery,
   SchemaFormDrawer,
+  sortByLabel,
   StatusBadge,
   Tabs,
   useActionRunner,
@@ -45,6 +51,9 @@ export interface OpportunityCardView {
   who: string;
   owner: string | null;
   estimatedBani: bigint | null;
+  source: string | null;
+  /** The day it was created (Chisinau). */
+  createdOn: string;
 }
 
 export interface SalesActions {
@@ -56,10 +65,28 @@ export interface SalesActions {
 const tableDef = defineTableState({
   sortable: [],
   defaultSort: [],
-  filters: {},
+  // Links from the overview (M7) land here filtered: f.stage, f.source, f.created.
+  filters: { stage: "multi", source: "multi", created: "dateRange" },
   pageSizes: [50, 200],
   defaultPageSize: 50,
 });
+
+/** Inclusive on both ends; an open end has no limit. */
+function inDays(value: FilterValue, day: string): boolean {
+  if (typeof value !== "object" || Array.isArray(value)) return true;
+  return day >= value.from && (value.to === null || day <= value.to);
+}
+
+const spec: QuerySpec<OpportunityCardView> = {
+  id: (o) => o.id,
+  search: (o) => `${o.number} ${o.title} ${o.who}`,
+  sort: {},
+  filter: {
+    stage: (o, v) => inList(v, o.stage),
+    source: (o, v) => (o.source === null ? false : inList(v, o.source)),
+    created: (o, v) => inDays(v, o.createdOn),
+  },
+};
 
 const cardId = (o: OpportunityCardView) => o.id;
 const cardStage = (o: OpportunityCardView) => o.stage;
@@ -88,6 +115,7 @@ export function SalesScreen({
   const run = useActionRunner();
   const [state, setState] = useTableUrlState(tableDef);
   const [creating, setCreating] = useState(false);
+  const page = useMemo(() => runQuery(opportunities, state, spec), [opportunities, state]);
   const [losing, setLosing] = useState<OpportunityCardView | null>(null);
   const stageLabel = useCallback((s: OpportunityStage) => t(`stages.${s}`), [t]);
   // Won comes only from an approved offer, so no card is moved there by hand.
@@ -218,12 +246,39 @@ export function SalesScreen({
                 tableId="sales"
                 label={t("title")}
                 columns={tableColumns}
-                page={{ items: opportunities, nextCursor: null }}
+                page={page}
                 getRowId={cardId}
                 state={state}
                 onStateChange={setState}
                 status="ready"
                 empty={{ title: t("none"), description: canWrite ? t("noneHint") : undefined }}
+                toolbar={
+                  <FilterBar
+                    state={state}
+                    onStateChange={setState}
+                    searchPlaceholder={t("search")}
+                    filters={[
+                      {
+                        id: "stage",
+                        label: t("stage"),
+                        kind: "multi",
+                        options: OPPORTUNITY_STAGES.map((s) => ({
+                          value: s,
+                          label: t(`stages.${s}`),
+                        })),
+                      },
+                      {
+                        id: "source",
+                        label: t("source"),
+                        kind: "multi",
+                        options: sortByLabel(
+                          OPPORTUNITY_SOURCES.map((s) => ({ value: s, label: t(`sources.${s}`) })),
+                        ),
+                      },
+                      { id: "created", label: t("created"), kind: "dateRange" },
+                    ]}
+                  />
+                }
               />
             ),
           },

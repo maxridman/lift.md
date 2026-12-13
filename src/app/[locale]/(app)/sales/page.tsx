@@ -2,6 +2,7 @@ import { getBoard, type OpportunityStage } from "@/modules/sales";
 import { SalesScreen } from "@/modules/sales/ui/sales-screen";
 import { type SalesView, whoLabel } from "@/modules/sales/ui/view";
 import { can } from "@/platform/actor";
+import { todayInChisinau } from "@/platform/dates";
 import { getDb } from "@/platform/db";
 
 import { createLeadAction, markLostAction, moveOpportunityAction } from "./actions";
@@ -42,6 +43,8 @@ export default async function SalesPage({
         who: whoLabel(o.buildingId ? labels.get(o.buildingId)?.clientName : null, o.prospectName),
         owner: names.get(o.ownerId) ?? null,
         estimatedBani: o.estimatedBani,
+        source: o.source,
+        createdOn: todayInChisinau(o.createdAt),
       }))}
       sites={sites}
       owners={owners}

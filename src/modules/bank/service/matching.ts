@@ -597,9 +597,9 @@ export async function listBankTransactions(
   counts: Record<TransactionTab, number>;
 }> {
   authorize(ctx, "bank.read");
-  const { tab } = listTransactionsSchema.parse(input);
+  const { tab, category, month } = listTransactionsSchema.parse(input);
   const [rows, counts] = [
-    await selectTransactionList(db, tab, LIST_LIMIT),
+    await selectTransactionList(db, tab, LIST_LIMIT, { categoryCode: category, month }),
     await selectTabCounts(db),
   ];
   return { tab, rows, counts };

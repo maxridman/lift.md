@@ -71,10 +71,13 @@ export function BankQueueScreen({
   tab,
   rows,
   counts,
+  narrowed = null,
 }: {
   tab: QueueTab;
   rows: QueueRow[];
   counts: Record<QueueTab, number>;
+  /** Set when the list is narrowed by a link (the overview's spending): what to say. */
+  narrowed?: { category: string | null; month: string | null } | null;
 }) {
   const t = useTranslations("bank.queue");
   const tn = useTranslations("nav");
@@ -169,6 +172,19 @@ export function BankQueueScreen({
           content: null,
         }))}
       />
+      {narrowed ? (
+        <Alert
+          tone="info"
+          title={t("narrowed")}
+          action={
+            <Link href={`/bank/transactions?tab=${tab}`} className="text-primary hover:underline">
+              {t("showAll")}
+            </Link>
+          }
+        >
+          {[narrowed.category, narrowed.month].filter(Boolean).join(" · ")}
+        </Alert>
+      ) : null}
       <DataTable
         tableId={`bank-queue-${tab}`}
         label={t(`tabs.${tab}`)}

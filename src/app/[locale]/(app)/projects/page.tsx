@@ -2,6 +2,7 @@ import { listProjects, type Stage } from "@/modules/projects";
 import { ProjectsScreen, type ProjectsView } from "@/modules/projects/ui/projects-screen";
 import { describeBuildings } from "@/modules/register";
 import { can } from "@/platform/actor";
+import { todayInChisinau } from "@/platform/dates";
 import { getDb } from "@/platform/db";
 import { sortByLabel } from "@/ui";
 
@@ -23,10 +24,13 @@ export default async function ProjectsPage({
   const actor = await projectsReader(locale);
   const db = getDb();
   const canManage = can(actor, "projects.manage");
-  const [projects, staff] = await Promise.all([
+  const today = todayInChisinau(new Date());
+  const [projects, overdue, staff] = await Promise.all([
     listProjects(db, actor, { limit: 500 }),
+    listProjects(db, actor, { overdueOn: today, limit: 500 }),
     projectStaff(actor),
   ]);
+  const overdueIds = new Set(overdue.map((p) => p.id));
   const sites = await siteLabels(
     actor,
     projects.map((p) => p.buildingId),
@@ -47,6 +51,7 @@ export default async function ProjectsPage({
         status: p.status as never,
         manager: p.managerId ? (names.get(p.managerId) ?? "—") : null,
         plannedEnd: p.plannedEnd,
+        overdue: overdueIds.has(p.id),
       }))}
       sites={pickable.map((b) => ({
         value: `${b.clientId}:${b.id}`,

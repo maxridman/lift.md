@@ -425,6 +425,18 @@ describeWithDb("bank matching", () => {
     });
     expect(ruleId).not.toBeNull();
     expect(await lineOf(first.ids[0]!)).toBe("categorized");
+    // The overview's spending links narrow the list by category code and month.
+    const narrowed = async (input: { category?: string; month?: string }) =>
+      (await listBankTransactions(db, accountant, { tab: "matched", ...input })).rows.map(
+        (r) => r.id,
+      );
+    const { rows: booked } = await db.execute<{ m: string }>(
+      sql`SELECT to_char(booking_date, 'YYYY-MM') AS m FROM bank.bank_transaction WHERE id = ${first.ids[0]!}`,
+    );
+    const month = booked[0]!.m;
+    expect(await narrowed({ category: "bank_fees", month })).toContain(first.ids[0]);
+    expect(await narrowed({ category: "salaries" })).not.toContain(first.ids[0]);
+    expect(await narrowed({ month: month === "2001-01" ? "2001-02" : "2001-01" })).toEqual([]);
 
     const second = await importLines([
       { direction: "debit", amountBani: 1_700, purpose: "Comision dec", iban: supplier },

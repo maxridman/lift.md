@@ -11,6 +11,7 @@ import {
   HandCoins,
   KeyRound,
   Landmark,
+  Gauge,
   LayoutDashboard,
   ListChecks,
   Package,
@@ -63,7 +64,16 @@ export function AppFrame({
       {
         id: "overview",
         label: t("groupOverview"),
-        items: [{ id: "home", label: t("home"), href: "/", icon: LayoutDashboard }],
+        items: [
+          { id: "home", label: t("home"), href: "/", icon: LayoutDashboard },
+          {
+            id: "management-overview",
+            label: t("managementOverview"),
+            href: "/overview",
+            icon: Gauge,
+            permission: "reporting.overview.read",
+          },
+        ],
       },
       {
         id: "register",

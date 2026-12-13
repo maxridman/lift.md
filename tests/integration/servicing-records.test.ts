@@ -21,6 +21,7 @@ import {
   getBillingInputs,
   getElevatorHistory,
   getOpenIdlePeriod,
+  listOngoingIdlePeriods,
   listReportedIdlePeriods,
   listRequestedParts,
   recordIdlePeriod,
@@ -488,6 +489,11 @@ describeWithDb("servicing records", () => {
     expect((await listReportedIdlePeriods(db, head)).map((q) => q.id)).toContain(idleId);
     await confirmIdlePeriod(db, head, { idlePeriodId: idleId }, deps);
     expect((await listReportedIdlePeriods(db, head)).map((q) => q.id)).not.toContain(idleId);
+    // Stopped now from its first day on, while it lasts (the overview's link).
+    const ongoing = async (today: string) =>
+      (await listOngoingIdlePeriods(db, head, { today })).map((q) => q.id);
+    expect(await ongoing("2026-06-09")).not.toContain(idleId);
+    expect(await ongoing("2026-06-10")).toContain(idleId);
 
     const { id: partId } = await recordSparePart(
       db,
