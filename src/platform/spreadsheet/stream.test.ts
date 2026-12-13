@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import ExcelJS from "exceljs";
-import { afterAll, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   isLostWorkbookPart,
@@ -29,9 +29,12 @@ async function write(name: string, fill: (wb: ExcelJS.Workbook) => void): Promis
   return path;
 }
 
+/** Set per mode below: 0 streams every file, undefined uses the default (small files whole). */
+let inMemoryMaxBytes: number | undefined;
+
 async function collect(path: string, limits: StreamLimits = { maxRows: 100, maxColumns: 20 }) {
   const out: { name: string; rows: unknown[][] }[] = [];
-  for await (const sheet of streamWorkbook(path, limits)) {
+  for await (const sheet of streamWorkbook(path, { inMemoryMaxBytes, ...limits })) {
     const rows: unknown[][] = [];
     for await (const row of sheet.rows) rows.push(row.cells);
     out.push({ name: sheet.name, rows });
@@ -39,7 +42,17 @@ async function collect(path: string, limits: StreamLimits = { maxRows: 100, maxC
   return out;
 }
 
-describe("streamWorkbook", () => {
+describe.each([
+  ["streaming", 0],
+  ["small file in memory", undefined],
+])("streamWorkbook (%s)", (_mode, maxBytes) => {
+  beforeEach(() => {
+    inMemoryMaxBytes = maxBytes;
+  });
+  afterEach(() => {
+    inMemoryMaxBytes = undefined;
+  });
+
   it("yields every sheet in order with plain cell values", async () => {
     const path = await write("a.xlsx", (wb) => {
       const a = wb.addWorksheet("Company");

@@ -67,6 +67,8 @@ export interface StreamLimits {
   maxCellChars?: number;
   /** The zip pre-scan; default STREAM_ZIP_LIMITS. */
   zip?: ZipFileLimits;
+  /** Files up to this size are read whole, not streamed; default STREAM_IN_MEMORY_MAX_BYTES. */
+  inMemoryMaxBytes?: number;
 }
 
 const DEFAULT_MAX_SHEETS = 50;
@@ -86,7 +88,7 @@ export async function* streamWorkbook(
   // A small file is read whole: ExcelJS's streaming reader can lose the
   // workbook part of a small ExcelJS-written file on every read (CI,
   // 2026-12-13, a 10 KB uploaded register file). The zip is checked above.
-  if ((await stat(path)).size <= STREAM_IN_MEMORY_MAX_BYTES) {
+  if ((await stat(path)).size <= (limits.inMemoryMaxBytes ?? STREAM_IN_MEMORY_MAX_BYTES)) {
     yield* withCellLimit(
       readWorkbook(await readFile(path), limits),
       limits.maxCellChars ?? DEFAULT_MAX_CELL_CHARS,
