@@ -192,6 +192,25 @@
   }
 }
 
+/* Fold panel (sidebar sections, Max 2026-12-13): the grid row animates between
+   0fr and 1fr so the height follows the content. Its child sets min-height: 0
+   and overflow: hidden. Focus rings sit inside, so the clip can't cut them. */
+.fold-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows var(--duration-slow) ease-out,
+    opacity var(--duration-slow) ease-out;
+}
+.fold-panel[data-state="open"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.fold-panel :focus-visible {
+  outline-offset: -2px;
+}
+
 /* Overlay sizing utilities (raw values allowed only in theme files). */
 @utility w-overlay {
   width: calc(100vw - 2rem);

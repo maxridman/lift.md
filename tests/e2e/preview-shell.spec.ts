@@ -44,6 +44,8 @@ test.describe("preview shell (M0 journeys, TESTING.md section 5)", () => {
     await asRole(context, "accounting", baseURL!);
     await page.goto("/en/ui-preview/screens/elevators/el-0004");
     const nav = page.getByRole("navigation", { name: "Main navigation" });
+    // Only one section is open at a time: the page's own (Register) at first.
+    await nav.getByRole("button", { name: "Operations", exact: true }).click();
     await expect(nav.getByRole("link", { name: "Finance" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Edit" })).toHaveCount(0);
 

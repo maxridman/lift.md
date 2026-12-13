@@ -23,7 +23,7 @@ import { Tooltip } from "../primitives/tooltip";
 import {
   activeNavHref,
   activeSectionId,
-  isSectionOpen,
+  openSectionId,
   subgroupRuns,
   type NavGroup,
   type NavItem,
@@ -225,15 +225,17 @@ function NavList({
     );
   }
 
+  const openSection = openSectionId(groups, {
+    stored: prefs.navSections,
+    defaults: defaultOpenSections,
+    activeSection,
+  });
+
   return (
     <div className="flex flex-col gap-0.5">
       {groups.map((group) => {
         const foldable = group.foldable !== false;
-        const open = isSectionOpen(group, {
-          stored: prefs.navSections,
-          defaults: defaultOpenSections,
-          activeSection,
-        });
+        const open = !foldable || group.id === openSection;
         const listId = `${idPrefix}-nav-${group.id}`;
         const holdsActive = group.id === activeSection;
         return (
@@ -272,35 +274,45 @@ function NavList({
               role="group"
               aria-labelledby={foldable ? `${listId}-label` : undefined}
               aria-label={foldable ? undefined : group.label}
-              hidden={!open}
+              // Folded pages stay mounted so the fold can animate, but out of
+              // reach for the keyboard and screen readers.
+              aria-hidden={open ? undefined : true}
+              inert={!open}
               data-slot={foldable ? "nav-tree" : undefined}
-              className={cn(
-                "flex flex-col gap-0.5",
-                // The section's pages hang on a line under its icon.
-                foldable && "ms-5 mt-0.5 mb-1.5 border-s border-border ps-2",
-              )}
+              data-state={open ? "open" : "closed"}
+              className="fold-panel"
             >
-              {subgroupRuns(group.items).map((run, index) => (
-                <div key={run.subgroup ?? `run-${index}`} className="flex flex-col gap-0.5">
-                  {run.subgroup ? (
-                    <p className="px-2.5 pt-2 pb-0.5 text-secondary text-text-subtle">
-                      {run.subgroup}
-                    </p>
-                  ) : null}
-                  <ul className="flex flex-col gap-0.5">
-                    {run.items.map((item) => (
-                      <NavLink
-                        key={item.id}
-                        item={item}
-                        active={item.href === current}
-                        collapsed={false}
-                        nested={foldable}
-                        onNavigate={onNavigate}
-                      />
-                    ))}
-                  </ul>
-                </div>
-              ))}
+              <div
+                className={cn(
+                  "flex min-h-0 flex-col gap-0.5 overflow-hidden",
+                  // The section's pages hang on a line under its icon.
+                  foldable && "ms-5 border-s border-border ps-2",
+                  foldable && open && "mt-0.5 mb-1.5",
+                  foldable && "transition-[margin] duration-(--duration-slow) ease-out",
+                )}
+              >
+                {subgroupRuns(group.items).map((run, index) => (
+                  <div key={run.subgroup ?? `run-${index}`} className="flex flex-col gap-0.5">
+                    {run.subgroup ? (
+                      <p className="px-2.5 pt-2 pb-0.5 text-secondary text-text-subtle">
+                        {run.subgroup}
+                      </p>
+                    ) : null}
+                    <ul className="flex flex-col gap-0.5">
+                      {run.items.map((item) => (
+                        <NavLink
+                          key={item.id}
+                          item={item}
+                          active={item.href === current}
+                          collapsed={false}
+                          nested={foldable}
+                          onNavigate={onNavigate}
+                        />
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         );

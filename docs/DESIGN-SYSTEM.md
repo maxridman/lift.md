@@ -118,7 +118,7 @@ Defined once as `--text-*` tokens with their line height, weight and tracking (M
 |---|---|---|
 | `duration-fast` | 120 ms | hover, focus, toggles |
 | `duration-base` | 180 ms | menus, popovers, tabs, sidebar collapse |
-| `duration-slow` | 240 ms | dialogs and drawers |
+| `duration-slow` | 240 ms | dialogs, drawers and folding sidebar sections (`.fold-panel`: grid rows 0fr to 1fr with a fade, focus ring drawn inside) |
 | `ease-standard` | `cubic-bezier(0.2, 0, 0, 1)` | all of the above |
 
 Skeletons pulse gently; no other looping animation. All durations become 0 under `prefers-reduced-motion`.
