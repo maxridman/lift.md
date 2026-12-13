@@ -127,6 +127,14 @@ export function useBellItems(items: readonly NotificationItem[]): BellItem[] {
             href: UUID.test(opportunityId) ? `/sales/opportunities/${opportunityId}` : undefined,
           };
         }
+        if (n.template === "sales.milestone.due") {
+          return {
+            ...base,
+            title: t("milestoneDue.title"),
+            body: t("milestoneDue.body", { count: Number(n.data.count ?? 0) }),
+            href: "/billing/milestones",
+          };
+        }
         if (n.template === "platform.outbox.gave_up") {
           return {
             ...base,

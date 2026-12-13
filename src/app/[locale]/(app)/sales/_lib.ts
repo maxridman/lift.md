@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { setRequestLocale } from "next-intl/server";
 
 import { currentActor, listStaff } from "@/modules/identity";
-import { describeBuildings } from "@/modules/register";
+import { describeBuildings, describeClients, describeContracts } from "@/modules/register";
 import { type ActorContext, can } from "@/platform/actor";
 import { getDb } from "@/platform/db";
 import { newId } from "@/platform/ids";
@@ -61,4 +61,32 @@ export async function siteOptions(actor: ActorContext) {
     label: `${b.clientName} · ${b.addressLine}`,
     hint: b.locality,
   }));
+}
+
+/** The signed-in actor with sales.contract.read (contracts and milestones pages, M6 phase 7). */
+export async function contractsReader(locale: string): Promise<ActorContext> {
+  setRequestLocale(locale);
+  const actor = await currentActor(await headers(), newId());
+  if (!actor || !can(actor, "sales.contract.read")) notFound();
+  return actor;
+}
+
+/** Client names and register contract numbers for contract lists (register.read; else empty). */
+export async function contractLabels(
+  actor: ActorContext,
+  clientIds: readonly string[],
+  registerContractIds: readonly string[],
+): Promise<{ clients: Map<string, string>; numbers: Map<string, string> }> {
+  if (!can(actor, "register.read")) return { clients: new Map(), numbers: new Map() };
+  const db = getDb();
+  const [clients, contracts] = await Promise.all([
+    clientIds.length ? describeClients(db, actor, { ids: [...new Set(clientIds)] }) : [],
+    registerContractIds.length
+      ? describeContracts(db, actor, { ids: [...new Set(registerContractIds)] })
+      : [],
+  ]);
+  return {
+    clients: new Map(clients.map((c) => [c.id, c.name])),
+    numbers: new Map(contracts.map((c) => [c.id, c.number])),
+  };
 }

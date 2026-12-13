@@ -3,10 +3,11 @@ import { z } from "zod";
 
 import type { ObjectStorage, PdfRenderer } from "@/modules/documents";
 import { actorOnBehalfOf } from "@/modules/identity";
-import { createProjectFromOffer } from "@/modules/projects";
+import { createProjectFromOffer, recordContractRegistered } from "@/modules/projects";
 import {
   getContractForProject,
   linkContractProject,
+  markMilestonesDueFor,
   notifyOfferSubmitted,
   renderOfferPdf,
   type SupplierDetails,
@@ -97,6 +98,39 @@ export function linkProjectHandler(db: Db) {
     const ctx = systemActor("worker:sales.link-project", ["sales.write"], { requestId: eventId });
     return linkContractProject(db, ctx, {
       eventId,
+      payload,
+      at: occurredAt ? new Date(occurredAt) : new Date(),
+    });
+  };
+}
+
+/** `projects.contract-registered`: the project's history and its Legal task learn of the registration. */
+export function contractRegisteredHandler(db: Db) {
+  return async (job: JobLike) => {
+    const { eventId, payload, occurredAt } = messageSchema.parse(job.data);
+    const ctx = systemActor("worker:projects.contract-registered", ["projects.read"], {
+      requestId: eventId,
+    });
+    return recordContractRegistered(db, ctx, {
+      eventId,
+      payload,
+      at: occurredAt ? new Date(occurredAt) : new Date(),
+    });
+  };
+}
+
+/** `sales.milestones-due`: registration and completed stages make milestones due. */
+export function milestonesDueHandler(db: Db) {
+  return async (job: JobLike) => {
+    const { eventId, type, payload, occurredAt } = messageSchema.parse(job.data);
+    const ctx = systemActor(
+      "worker:sales.milestones-due",
+      ["sales.contract.read", "billing.read"],
+      { requestId: eventId },
+    );
+    return markMilestonesDueFor(db, ctx, {
+      eventId,
+      type: type ?? "",
       payload,
       at: occurredAt ? new Date(occurredAt) : new Date(),
     });

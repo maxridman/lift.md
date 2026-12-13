@@ -223,3 +223,16 @@ export const returnOfferSchema = z.object({
 });
 export const offerIdSchema = z.object({ id: z.uuid() });
 export const opportunityOffersSchema = z.object({ opportunityId: z.uuid() });
+
+// Contracts (M6 phase 7): Legal registers an approved offer's contract.
+export const REGISTERED_KINDS = ["installation", "supply"] as const;
+export const registerContractSchema = z.object({
+  id: z.uuid(),
+  kind: z.enum(REGISTERED_KINDS).default("installation"),
+  number: z.string().trim().min(1).max(60),
+  signedOn: z.iso.date(),
+  paymentTermsDays: z.coerce.number().int().min(0).max(180).default(15),
+});
+export const listContractsSchema = z.object({
+  status: z.enum(["awaiting_registration", "registered", "cancelled"]).optional(),
+});

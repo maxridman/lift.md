@@ -80,6 +80,22 @@ export const QUEUES: readonly QueueSpec[] = [
     deadLetter: DEAD_LETTER,
   },
   {
+    // Once per event; the Legal task is closed only while still open.
+    name: "projects.contract-registered",
+    retryLimit: 3,
+    retryDelay: 30,
+    expireInSeconds: 60,
+    deadLetter: DEAD_LETTER,
+  },
+  {
+    // Once per event; a milestone becomes due once (trigger).
+    name: "sales.milestones-due",
+    retryLimit: 3,
+    retryDelay: 30,
+    expireInSeconds: 60,
+    deadLetter: DEAD_LETTER,
+  },
+  {
     // Set once; a project made by hand carries no contract and is ignored.
     name: "sales.link-project",
     retryLimit: 3,

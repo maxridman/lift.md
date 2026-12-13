@@ -83,6 +83,18 @@ export interface OfferView {
   } | null;
 }
 
+/** "on signing", "after Installation", "on 1 March 2027": when a milestone is due. */
+export function useDueLabel() {
+  const t = useTranslations("sales.offers");
+  const tp = useTranslations("projects");
+  return (m: Pick<MilestoneView, "dueKind" | "dueStage" | "dueOn">) =>
+    m.dueKind === "stage" && m.dueStage
+      ? t("dueAtStage", { stage: tp(`stages.${m.dueStage as "installation"}`) })
+      : m.dueKind === "date" && m.dueOn
+        ? t("dueOn", { date: formatDate(m.dueOn) })
+        : t("dueOnSigning");
+}
+
 export interface OfferActions {
   draft: Action;
   update: Action;
@@ -152,12 +164,7 @@ export function OffersPanel({
   const [drafting, setDrafting] = useState(false);
   const approveTotal = live?.grossBani ?? null;
 
-  const dueLabel = (m: MilestoneView) =>
-    m.dueKind === "stage" && m.dueStage
-      ? t("dueAtStage", { stage: tp(`stages.${m.dueStage as "installation"}`) })
-      : m.dueKind === "date" && m.dueOn
-        ? t("dueOn", { date: formatDate(m.dueOn) })
-        : t("dueOnSigning");
+  const dueLabel = useDueLabel();
 
   return (
     <div className="flex flex-col gap-6">

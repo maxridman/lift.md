@@ -1,5 +1,6 @@
 import {
   Ban,
+  CalendarClock,
   CircleCheck,
   CircleDashed,
   CircleDot,
@@ -121,6 +122,10 @@ export const STATUS_MAP = {
     awaiting_registration: { tone: "warning", icon: Clock },
     registered: { tone: "success", icon: FileCheck },
     cancelled: { tone: "neutral", icon: Ban },
+  },
+  milestone: {
+    due: { tone: "warning", icon: Clock },
+    upcoming: { tone: "neutral", icon: CalendarClock },
   },
   specRequest: {
     requested: { tone: "info", icon: Clock },

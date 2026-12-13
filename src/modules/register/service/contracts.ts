@@ -184,6 +184,8 @@ export async function attachElevatorToContract(
   await mapConflicts(() =>
     db.transaction(async (tx) => {
       const contract = await openContract(tx, data.contractId);
+      // Installation and supply contracts are paid by milestones, never monthly (ADR-059).
+      if (contract.kind !== "servicing") throw new Conflict("contract_not_servicing");
       const elevator = await selectElevator(tx, data.elevatorId, true);
       if (!elevator || elevator.archivedAt) throw new NotFound();
       if (elevator.status !== "active") throw new Conflict("elevator_decommissioned");

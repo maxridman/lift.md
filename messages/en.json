@@ -273,6 +273,10 @@
       "awaiting_registration": "Awaiting Registration",
       "registered": "Registered",
       "cancelled": "Cancelled"
+    },
+    "milestone": {
+      "due": "Due",
+      "upcoming": "Upcoming"
     }
   },
   "errors": {
@@ -399,7 +403,9 @@
     "suppliers": "Suppliers",
     "groupSales": "Sales",
     "salesBoard": "Sales Board",
-    "salesApprovals": "Offer Approvals"
+    "salesApprovals": "Offer Approvals",
+    "salesContracts": "Contracts",
+    "milestones": "Payment Milestones"
   },
   "problems": {
     "forbidden": "You don't have permission for this.",
@@ -546,7 +552,9 @@
     "milestones_required": "Add at least one payment milestone.",
     "milestone_amount": "Each milestone needs an amount above 0.",
     "milestone_due": "Each milestone needs when it is due: on signing, a project stage or a date.",
-    "milestones_total": "The milestones must add up to the offer total."
+    "milestones_total": "The milestones must add up to the offer total.",
+    "contract_not_awaiting": "This contract is no longer waiting for registration.",
+    "contract_not_servicing": "Only a servicing contract covers elevators; installation and supply contracts are paid by milestones."
   },
   "users": {
     "title": "Users",
@@ -1725,6 +1733,10 @@
       "offerNoProject": {
         "title": "Project Not Created",
         "body": "Offer {number} was approved, but you cannot manage projects. Ask a project manager to create it."
+      },
+      "milestoneDue": {
+        "title": "Payment Milestones Due",
+        "body": "{count, plural, one {# payment milestone is} other {# payment milestones are}} now due."
       }
     }
   },
@@ -2010,7 +2022,8 @@
       "filesAttachedTask": "Added {count, plural, one {# file} other {# files}} to “{task}”",
       "procurementRequested": "Requested materials {number}",
       "procurementReceived": "Materials {number} received",
-      "procurementPartial": "Materials {number} partly received"
+      "procurementPartial": "Materials {number} partly received",
+      "contractRegistered": "Contract {number} registered"
     },
     "myTasks": {
       "description": "Open tasks given to you or your department.",
@@ -2266,7 +2279,9 @@
       "offerSubmitted": "Sent offer {number} v{version} for approval",
       "offerApproved": "Approved offer {number} v{version}",
       "offerReturned": "Returned offer {number} v{version}: {note}",
-      "contractProjectLinked": "Project created for the contract"
+      "contractProjectLinked": "Project created for the contract",
+      "contractRegistered": "Registered contract {number}",
+      "milestoneDue": "{count, plural, one {# payment milestone} other {# payment milestones}} became due"
     },
     "offers": {
       "new": "New Offer",
@@ -2344,6 +2359,63 @@
       "emptyHint": "Submitted offers appear here.",
       "offer": "Offer {number} · v{version}"
     },
-    "tabOffers": "Offers"
+    "tabOffers": "Offers",
+    "contracts": {
+      "title": "Sales Contracts",
+      "description": "Contracts from approved offers. Legal registers each one as an installation or supply contract.",
+      "tabs": {
+        "awaiting_registration": "To Register",
+        "registered": "Registered",
+        "cancelled": "Cancelled"
+      },
+      "empty": {
+        "awaiting_registration": "No contracts wait for registration",
+        "registered": "No registered contracts yet",
+        "cancelled": "No cancelled contracts"
+      },
+      "offer": "Offer",
+      "subject": "Subject",
+      "client": "Client",
+      "total": "Total",
+      "registerNumber": "Contract Number",
+      "project": "Project",
+      "openProject": "Open Project",
+      "approvedOn": "Approved",
+      "status": "Status",
+      "actions": "Actions",
+      "register": "Register",
+      "registerTitle": "Register Contract for {number}",
+      "kind": "Contract Type",
+      "kindHint": "Installation and supply contracts are paid by milestones and never billed monthly.",
+      "kinds": {
+        "installation": "Installation",
+        "supply": "Supply"
+      },
+      "number": "Contract Number",
+      "signedOn": "Signed On",
+      "paymentTermsDays": "Payment Terms (Days)",
+      "registered": "Contract registered"
+    },
+    "milestonesPage": {
+      "title": "Payment Milestones",
+      "description": "What clients owe on installation contracts, due on signing, after a project stage or on a date. Invoice them by hand for now.",
+      "tabs": {
+        "due": "Due",
+        "upcoming": "Upcoming",
+        "all": "All"
+      },
+      "empty": {
+        "due": "Nothing is due",
+        "upcoming": "Nothing is coming up",
+        "all": "No payment milestones yet"
+      },
+      "milestone": "Milestone",
+      "client": "Client",
+      "contract": "Contract",
+      "when": "Due",
+      "dueSince": "Due Since",
+      "amount": "Amount",
+      "status": "Status"
+    }
   }
 }

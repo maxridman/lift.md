@@ -273,6 +273,10 @@
       "awaiting_registration": "De Înregistrat",
       "registered": "Înregistrat",
       "cancelled": "Anulat"
+    },
+    "milestone": {
+      "due": "Scadentă",
+      "upcoming": "Urmează"
     }
   },
   "errors": {
@@ -399,7 +403,9 @@
     "suppliers": "Furnizori",
     "groupSales": "Vânzări",
     "salesBoard": "Tabla Vânzărilor",
-    "salesApprovals": "Aprobări Oferte"
+    "salesApprovals": "Aprobări Oferte",
+    "salesContracts": "Contracte",
+    "milestones": "Etape de Plată"
   },
   "problems": {
     "forbidden": "Nu aveți drept pentru această acțiune.",
@@ -546,7 +552,9 @@
     "milestones_required": "Adăugați cel puțin o etapă de plată.",
     "milestone_amount": "Fiecare etapă are nevoie de o sumă mai mare de 0.",
     "milestone_due": "Fiecare etapă are nevoie de scadență: la semnare, o etapă a proiectului sau o dată.",
-    "milestones_total": "Etapele trebuie să totalizeze suma ofertei."
+    "milestones_total": "Etapele trebuie să totalizeze suma ofertei.",
+    "contract_not_awaiting": "Acest contract nu mai așteaptă înregistrarea.",
+    "contract_not_servicing": "Doar un contract de deservire acoperă ascensoare; contractele de instalare și livrare se plătesc pe etape."
   },
   "users": {
     "title": "Utilizatori",
@@ -1725,6 +1733,10 @@
       "offerNoProject": {
         "title": "Proiectul nu a fost creat",
         "body": "Oferta {number} a fost aprobată, dar nu puteți gestiona proiecte. Rugați un manager de proiect să-l creeze."
+      },
+      "milestoneDue": {
+        "title": "Etape de plată scadente",
+        "body": "{count, plural, one {# etapă de plată este} few {# etape de plată sunt} other {# de etape de plată sunt}} acum scadente."
       }
     }
   },
@@ -2010,7 +2022,8 @@
       "filesAttachedTask": "A adăugat {count, plural, one {# fișier} few {# fișiere} other {# de fișiere}} la „{task}”",
       "procurementRequested": "A cerut materiale {number}",
       "procurementReceived": "Materialele {number} au fost recepționate",
-      "procurementPartial": "Materialele {number} au fost recepționate parțial"
+      "procurementPartial": "Materialele {number} au fost recepționate parțial",
+      "contractRegistered": "Contractul {number} a fost înregistrat"
     },
     "myTasks": {
       "description": "Sarcini deschise atribuite dvs. sau departamentului dvs.",
@@ -2266,7 +2279,9 @@
       "offerSubmitted": "A trimis oferta {number} v{version} spre aprobare",
       "offerApproved": "A aprobat oferta {number} v{version}",
       "offerReturned": "A returnat oferta {number} v{version}: {note}",
-      "contractProjectLinked": "Proiect creat pentru contract"
+      "contractProjectLinked": "Proiect creat pentru contract",
+      "contractRegistered": "A înregistrat contractul {number}",
+      "milestoneDue": "{count, plural, one {# etapă de plată a devenit scadentă} few {# etape de plată au devenit scadente} other {# de etape de plată au devenit scadente}}"
     },
     "offers": {
       "new": "Ofertă Nouă",
@@ -2344,6 +2359,63 @@
       "emptyHint": "Ofertele trimise apar aici.",
       "offer": "Oferta {number} · v{version}"
     },
-    "tabOffers": "Oferte"
+    "tabOffers": "Oferte",
+    "contracts": {
+      "title": "Contracte de Vânzare",
+      "description": "Contracte din oferte aprobate. Juristul înregistrează fiecare ca contract de instalare sau de livrare.",
+      "tabs": {
+        "awaiting_registration": "De Înregistrat",
+        "registered": "Înregistrate",
+        "cancelled": "Anulate"
+      },
+      "empty": {
+        "awaiting_registration": "Niciun contract nu așteaptă înregistrarea",
+        "registered": "Încă nu sunt contracte înregistrate",
+        "cancelled": "Niciun contract anulat"
+      },
+      "offer": "Ofertă",
+      "subject": "Obiect",
+      "client": "Client",
+      "total": "Total",
+      "registerNumber": "Număr contract",
+      "project": "Proiect",
+      "openProject": "Deschide proiectul",
+      "approvedOn": "Aprobat",
+      "status": "Stare",
+      "actions": "Acțiuni",
+      "register": "Înregistrează",
+      "registerTitle": "Înregistrează Contractul pentru {number}",
+      "kind": "Tip contract",
+      "kindHint": "Contractele de instalare și livrare se plătesc pe etape și nu se facturează lunar.",
+      "kinds": {
+        "installation": "Instalare",
+        "supply": "Livrare"
+      },
+      "number": "Număr contract",
+      "signedOn": "Semnat la",
+      "paymentTermsDays": "Termen de plată (zile)",
+      "registered": "Contractul a fost înregistrat"
+    },
+    "milestonesPage": {
+      "title": "Etape de Plată",
+      "description": "Ce datorează clienții pe contractele de instalare: la semnare, după o etapă a proiectului sau la o dată. Deocamdată se facturează manual.",
+      "tabs": {
+        "due": "Scadente",
+        "upcoming": "Urmează",
+        "all": "Toate"
+      },
+      "empty": {
+        "due": "Nimic scadent",
+        "upcoming": "Nimic nu urmează",
+        "all": "Încă nu sunt etape de plată"
+      },
+      "milestone": "Etapă",
+      "client": "Client",
+      "contract": "Contract",
+      "when": "Scadență",
+      "dueSince": "Scadent din",
+      "amount": "Sumă",
+      "status": "Stare"
+    }
   }
 }

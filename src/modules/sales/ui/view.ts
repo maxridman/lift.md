@@ -19,3 +19,15 @@ export const MOVABLE_TO: ReadonlySet<OpportunityStage> = new Set([
   "specification",
   "offer",
 ]);
+
+/** Tabs of the contracts page (M6 phase 7). */
+export type ContractTab = "awaiting_registration" | "registered" | "cancelled";
+export const CONTRACT_TABS: readonly ContractTab[] = [
+  "awaiting_registration",
+  "registered",
+  "cancelled",
+];
+
+/** Tabs of the milestones page: due now, still to come, all. */
+export type MilestoneTab = "due" | "upcoming" | "all";
+export const MILESTONE_TABS: readonly MilestoneTab[] = ["due", "upcoming", "all"];

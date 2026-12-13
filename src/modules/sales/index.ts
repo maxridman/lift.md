@@ -67,9 +67,17 @@ export {
   type OpportunityStage,
 } from "./engine/pipeline";
 export {
+  CONTRACT_REGISTERED,
   type ContractForProject,
   describeSalesContracts,
   getContractForProject,
+  listMilestones,
+  listSalesContracts,
+  markMilestonesDueFor,
+  type MilestoneSummary,
+  MILESTONES_DUE_SUBSCRIBER,
+  registerContract,
+  type SalesContractSummary,
   LINK_PROJECT_SUBSCRIBER,
   linkContractProject,
   type SalesContractLink,
