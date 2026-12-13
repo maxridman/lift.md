@@ -78,13 +78,9 @@ test("payroll is granted explicitly, prepared, approved, exported and paid", asy
     .first()
     .click();
   await expect(page.getByRole("heading", { name: `Admin ${stamp}`, level: 1 })).toBeVisible();
-  const refused = await grant(page, "View payroll");
-  await expect(
-    page.getByText("You can't change your own role or grant yourself a permission.", {
-      exact: false,
-    }),
-  ).toBeVisible();
-  await refused.getByRole("button", { name: "Cancel" }).click();
+  // Their own payroll rows are listed as grant-only, with no Grant action.
+  await expect(page.getByRole("rowheader", { name: /View payroll/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Grant: View payroll" })).toHaveCount(0);
 
   // An accountant gets the three payroll rights from the admin.
   await page.goto("/en/admin/users");
@@ -95,6 +91,9 @@ test("payroll is granted explicitly, prepared, approved, exported and paid", asy
   await pick(page, create, /^Role/, "Accounting");
   await create.getByRole("button", { name: "Create and send link" }).click();
   await expect(page.getByText("User created.")).toBeVisible();
+  await expect(create).toBeHidden();
+  // The list is paged: find the new user by search.
+  await page.getByRole("searchbox", { name: "Search name, email or phone" }).fill(accountantEmail);
   await page.getByRole("link", { name: accountantName }).first().click();
   await expect(page.getByRole("heading", { name: accountantName, level: 1 })).toBeVisible();
   for (const label of ["View payroll", "Prepare payroll", "Approve and pay payroll"]) {
@@ -108,6 +107,7 @@ test("payroll is granted explicitly, prepared, approved, exported and paid", asy
     );
   }
   await signOut(page, /user menu/, "Sign out");
+  await expect(page).toHaveURL(/\/en\/login/);
 
   const month = await nextPayrollMonth(adminEmail);
   await setPasswordFromLink(page, await linkFor(accountantEmail));
@@ -130,6 +130,7 @@ test("payroll is granted explicitly, prepared, approved, exported and paid", asy
   const rate = page.getByRole("dialog", { name: "Stabilește Bonusul" });
   await rate.getByRole("textbox", { name: /^Suma pe montare/ }).fill("500");
   await rate.getByLabel(/^Începe la/).fill(firstDay);
+  await rate.getByLabel(/^Începe la/).press("Tab");
   await rate.getByRole("button", { name: "Salvează" }).click();
   await toast(page, "Bonusul este salvat");
   await axe(page);
@@ -147,6 +148,7 @@ test("payroll is granted explicitly, prepared, approved, exported and paid", asy
     await drawer.getByRole("textbox", { name: /^IBAN/ }).fill(iban);
     if (login) await pick(page, drawer, /^Cont/, login);
     await drawer.getByLabel(/^Angajat de la/).fill("01.01.2025");
+    await drawer.getByLabel(/^Angajat de la/).press("Tab");
     await drawer.getByRole("button", { name: "Salvează" }).click();
     await toast(page, "Angajatul este adăugat");
     await expect(drawer).toBeHidden();
@@ -162,6 +164,7 @@ test("payroll is granted explicitly, prepared, approved, exported and paid", asy
     const drawer = page.getByRole("dialog", { name: `Salariul pentru ${name}` });
     await drawer.getByRole("textbox", { name: /^Brut lunar/ }).fill(salary);
     await drawer.getByLabel(/^De la/).fill(firstDay);
+    await drawer.getByLabel(/^De la/).press("Tab");
     await drawer.getByRole("button", { name: "Salvează" }).click();
     await toast(page, "Salariul este salvat");
     await expect(drawer).toBeHidden();
@@ -257,6 +260,6 @@ test("payroll is granted explicitly, prepared, approved, exported and paid", asy
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/ro/payroll");
   await expect(page.getByRole("heading", { level: 1, name: "Luni de Salarizare" })).toBeVisible();
-  await expect(page.getByText("Plătită").first()).toBeVisible();
+  await expect(page.locator('[data-status="paid"]:visible').first()).toBeVisible();
   await axe(page);
 });
