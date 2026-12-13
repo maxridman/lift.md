@@ -58,7 +58,12 @@ test("the overview refreshes on request and its figures open the lists behind th
     await refresh.click();
     await expect(page.getByText(/Actualizarea a început|Prea multe cereri/).first()).toBeVisible();
     // A refresh within the last minute is refused: wait it out and try once more.
-    if (await page.getByText(/Prea multe cereri/).first().isVisible()) {
+    if (
+      await page
+        .getByText(/Prea multe cereri/)
+        .first()
+        .isVisible()
+    ) {
       await page.waitForTimeout(61_000);
       await refresh.click();
     }
