@@ -1,4 +1,4 @@
-import { act, screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
@@ -241,11 +241,47 @@ describe("FileList and MediaGallery", () => {
       "src",
       "/api/v1/files/f1",
     );
+    // The video tile is a still preview; it plays in the viewer.
     expect(container.querySelector("video")).toHaveAttribute("src", "/api/v1/files/f2");
     expect(screen.getByRole("link", { name: "act.pdf" })).toHaveAttribute(
       "href",
       "/api/v1/files/f3",
     );
+  });
+
+  it("opens photos and videos in an in-page viewer, not a new tab", async () => {
+    const user = userEvent.setup();
+    renderWithIntl(<MediaGallery files={files} />);
+    expect(document.querySelector("a[target='_blank'][href='/api/v1/files/f1']")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "View cabina.jpg" }));
+    const viewer = await screen.findByRole("dialog", { name: "cabina.jpg" });
+    expect(within(viewer).getByRole("img", { name: "cabina.jpg" })).toHaveAttribute(
+      "src",
+      "/api/v1/files/f1",
+    );
+    expect(within(viewer).getByText("1 of 2")).toBeInTheDocument();
+    // Next goes to the video, which plays inside the viewer.
+    await user.click(within(viewer).getByRole("button", { name: "Next" }));
+    const video = await screen.findByRole("dialog", { name: "usa.mp4" });
+    expect(video.querySelector("video")).toHaveAttribute("src", "/api/v1/files/f2");
+    expect(within(video).getByText("2 of 2")).toBeInTheDocument();
+    // Arrow keys move too, and wrap around.
+    await user.keyboard("{ArrowRight}");
+    expect(await screen.findByRole("dialog", { name: "cabina.jpg" })).toBeInTheDocument();
+    await user.keyboard("{ArrowLeft}");
+    expect(await screen.findByRole("dialog", { name: "usa.mp4" })).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("dialog")).getByRole("link", { name: "Open original" }),
+    ).toHaveAttribute("href", "/api/v1/files/f2");
+  });
+
+  it("shows small thumbnails in compact size", () => {
+    const { container } = renderWithIntl(<MediaGallery files={files} size="sm" />);
+    expect(container.querySelector("[data-slot='media-gallery']")).toHaveAttribute(
+      "data-size",
+      "sm",
+    );
+    expect(screen.getByRole("button", { name: "View usa.mp4" })).toBeInTheDocument();
   });
 
   it("says when there are no files", () => {

@@ -218,6 +218,10 @@
 @utility max-h-overlay {
   max-height: calc(100dvh - 2rem);
 }
+/* A photo or video in the media viewer: the screen less the dialog's header and footer. */
+@utility max-h-media {
+  max-height: calc(100dvh - 12rem);
+}
 @utility max-h-sheet {
   max-height: 90dvh;
 }

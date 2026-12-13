@@ -86,7 +86,14 @@
         "pending": "Uploaded, still being checked",
         "failed": "Failed"
       },
-      "wait": "Wait for the files to finish uploading"
+      "wait": "Wait for the files to finish uploading",
+      "view": "View {name}",
+      "viewer": {
+        "previous": "Previous",
+        "next": "Next",
+        "position": "{n} of {total}",
+        "original": "Open original"
+      }
     },
     "choose": "Choose…",
     "kanban": {

@@ -15,8 +15,11 @@ import {
   DateText,
   EmptyState,
   type FieldSpec,
+  fileHref,
+  MediaGallery,
   PageHeader,
   SchemaFormDrawer,
+  type StoredFileItem,
   useActionRunner,
 } from "@/ui";
 
@@ -186,8 +189,25 @@ function ReportHead({ report: r, labels }: { report: QueryReport; labels: Querie
   const target = r.target;
   const elevator = target.kind === "elevator" ? labels.elevators[target.elevatorId] : undefined;
   const project = target.kind === "project" ? labels.projects[target.projectId] : undefined;
-  const files = r.media.filter((m) => m.status === "stored" && m.fileId);
+  const files = r.media.flatMap((m) =>
+    m.status === "stored" && m.fileId ? [{ ...m, fileId: m.fileId }] : [],
+  );
   const held = r.media.length - files.length;
+  // Photos and videos sit on the card as thumbnails and open in place
+  // (Max, 2026-12-13); Telegram sends JPEG photos and MP4 videos.
+  const count = { photo: 0, video: 0 };
+  const visual: StoredFileItem[] = files.flatMap((m) => {
+    if (m.kind !== "photo" && m.kind !== "video") return [];
+    count[m.kind] += 1;
+    return [
+      {
+        id: m.fileId,
+        name: `${t(`files.${m.kind}`)} ${count[m.kind]}`,
+        mimeType: m.kind === "photo" ? "image/jpeg" : "video/mp4",
+      },
+    ];
+  });
+  const other = files.filter((m) => m.kind !== "photo" && m.kind !== "video");
   const link = "font-medium text-text numeric hover:text-primary hover:underline";
   return (
     <div className="flex flex-col gap-1.5 px-card py-3">
@@ -218,26 +238,27 @@ function ReportHead({ report: r, labels }: { report: QueryReport; labels: Querie
           {r.transcript}
         </p>
       ) : null}
-      {files.length > 0 ? (
+      {visual.length > 0 ? <MediaGallery files={visual} size="sm" /> : null}
+      {other.length > 0 ? (
         <div className="flex flex-wrap items-center gap-3">
-          {files.map((m) =>
+          {other.map((m) =>
             m.kind === "voice" || m.kind === "audio" ? (
               <audio
                 key={m.id}
                 controls
                 preload="none"
-                src={`/api/v1/files/${m.fileId}`}
+                src={fileHref(m.fileId)}
                 aria-label={t("voice")}
               />
             ) : (
               <a
                 key={m.id}
-                href={`/api/v1/files/${m.fileId}`}
+                href={fileHref(m.fileId)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-secondary text-primary hover:underline"
               >
-                {t(`files.${m.kind === "photo" || m.kind === "video" ? m.kind : "document"}`)}
+                {t("files.document")}
               </a>
             ),
           )}
