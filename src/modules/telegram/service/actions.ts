@@ -210,7 +210,7 @@ export async function answerDetail(
  * service while the first still waits for review is the same news, so it is
  * not added again; a report takes ten button suggestions at most.
  */
-async function addSuggestion(
+export async function addSuggestion(
   step: IntakeStep,
   sender: Sender,
   root: MessageRow,

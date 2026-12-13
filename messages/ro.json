@@ -3234,7 +3234,11 @@
     "kindMedia": "poze sau fișiere",
     "kindOther": "raport",
     "replyConfirmed": "✅ Biroul a confirmat: {what}.",
-    "replyRejected": "❌ Biroul nu a acceptat ({what}). Motiv: {reason}"
+    "replyRejected": "❌ Biroul nu a acceptat ({what}). Motiv: {reason}",
+    "reminderText": "⏰ {lift} este oprit din {from}. Funcționează din nou? Apăsați butonul și biroul va verifica.",
+    "reminderYourLift": "Ascensorul dvs.",
+    "reminderStale": "Această oprire este deja închisă.",
+    "reminderReport": "Repus în funcțiune (răspuns la memento)"
   },
   "telegram": {
     "groups": {

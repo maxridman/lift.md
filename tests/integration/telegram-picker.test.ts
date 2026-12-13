@@ -10,7 +10,7 @@ import { scanFile } from "../../src/modules/documents";
 import { createFakeTelegram } from "../../src/integrations/telegram/fake";
 import { createProject, createTask, listMyTasks } from "../../src/modules/projects";
 import { createBuilding, createClient, createElevator } from "../../src/modules/register";
-import { assignElevators } from "../../src/modules/servicing";
+import { assignElevators, confirmIdlePeriod, recordIdlePeriod } from "../../src/modules/servicing";
 import {
   approveTelegramGroup,
   CLOUD_FILE_LIMIT,
@@ -23,6 +23,7 @@ import {
   listTelegramGroups,
   processUpdate,
   rejectSuggestion,
+  sendIdleReminders,
   sendOutbound,
   structureMessage,
   sweepUnstructuredReports,
@@ -1325,6 +1326,86 @@ describeWithDb("telegram lift picker", () => {
         SELECT count(*)::int AS n FROM procurement.purchase_request
          WHERE project_id = ${row.project_id}`);
       expect(requests.rows[0]!.n).toBeGreaterThanOrEqual(1);
+    });
+  });
+  describe("reminders for open stops (phase 9)", () => {
+    const morning = (day: number) => new Date(Date.UTC(2026, 11, day, 7, 0)); // 09:00 Chisinau
+    const deps = { servicing: { periodLock: { isLockedFrom } } };
+    const pendingReturns = async () => {
+      const { rows } = await db.execute<{ id: string; version: number }>(sql`
+        SELECT id, version FROM telegram.suggestion
+         WHERE elevator_id = ${dacia.id} AND kind = 'idle_end' AND status = 'pending'`);
+      return rows;
+    };
+
+    it("reminds the assigned technician once a day, three times at most, and the button goes to review", async () => {
+      const { id: stopId } = await recordIdlePeriod(
+        db,
+        admin,
+        { elevatorId: dacia.id, from: "2026-12-20", reason: "breakdown" },
+        deps.servicing,
+      );
+      await confirmIdlePeriod(db, admin, { idlePeriodId: stopId }, deps.servicing);
+
+      // Not yet a day old: nothing.
+      expect(await sendIdleReminders(db, { now: () => morning(20) })).toBe(0);
+      expect(await sendIdleReminders(db, { now: () => morning(21) })).toBe(1);
+      // A second run the same morning sends nothing more.
+      expect(await sendIdleReminders(db, { now: () => morning(21) })).toBe(0);
+      await flush(morning(21));
+      const reminder = lastSent(tech.id);
+      expect(reminder.text).toContain(dacia.code);
+      expect(reminder.text).toContain("20.12.2026");
+      expect(reminder.text).not.toContain("Asociația Dacia");
+      const data = reminder.keyboard!.flat()[0]!.data;
+      expect(data).toMatch(/^r:/);
+
+      // Someone else's press changes nothing.
+      expect(await press(tech2, tech.id, reminder.messageId, data, morning(21))).toBe(
+        "button_refused",
+      );
+      expect(await pendingReturns()).toEqual([]);
+
+      // The technician's press is a "back in service" suggestion for the office, once.
+      expect(await press(tech, tech.id, reminder.messageId, data, morning(21))).toBe("action");
+      expect(await press(tech, tech.id, reminder.messageId, data, morning(21))).toBe(
+        "button_refused",
+      );
+      const pending = await pendingReturns();
+      expect(pending).toHaveLength(1);
+      const queries = await listQueries(db, admin, { section: "maintenance" });
+      const report = queries.reports.find((r) =>
+        r.suggestions.some((x) => x.id === pending[0]!.id),
+      )!;
+      expect(report.target).toEqual({ kind: "elevator", elevatorId: dacia.id });
+      expect(report.privateChat).toBe(true);
+
+      // While it waits for review, no reminder.
+      expect(await sendIdleReminders(db, { now: () => morning(22) })).toBe(0);
+      await rejectSuggestion(db, admin, { ...pending[0]!, reason: "Încă nu merge" });
+      expect(await sendIdleReminders(db, { now: () => morning(23) })).toBe(1);
+      expect(await sendIdleReminders(db, { now: () => morning(24) })).toBe(1);
+      // Three in all.
+      expect(await sendIdleReminders(db, { now: () => morning(25) })).toBe(0);
+      const audited = await db.execute<{ n: number }>(sql`
+        SELECT count(*)::int AS n FROM audit.audit_log WHERE action = 'telegram.reminder.send'`);
+      expect(audited.rows[0]!.n).toBe(3);
+
+      // Confirming the return ends the stop; an old reminder's button is then stale.
+      await flush(morning(24));
+      const last = lastSent(tech.id);
+      expect(
+        await press(tech, tech.id, last.messageId, last.keyboard!.flat()[0]!.data, morning(25)),
+      ).toBe("action");
+      const [back] = await pendingReturns();
+      await confirmSuggestion(db, admin, { ...back!, day: "2026-12-25" }, deps);
+      const { rows } = await db.execute<{ until: string | null }>(
+        sql`SELECT upper(period)::text AS until FROM servicing.idle_period WHERE id = ${stopId}`,
+      );
+      expect(rows[0]!.until).toBe("2026-12-25");
+      expect(await press(tech, tech.id, reminder.messageId, data, morning(26))).toBe(
+        "button_refused",
+      );
     });
   });
 });

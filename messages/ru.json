@@ -3234,7 +3234,11 @@
     "kindMedia": "фото или файлы",
     "kindOther": "отчёт",
     "replyConfirmed": "✅ Офис подтвердил: {what}.",
-    "replyRejected": "❌ Офис не принял ({what}). Причина: {reason}"
+    "replyRejected": "❌ Офис не принял ({what}). Причина: {reason}",
+    "reminderText": "⏰ {lift} стоит с {from}. Он снова работает? Нажмите кнопку, и офис проверит.",
+    "reminderYourLift": "Ваш лифт",
+    "reminderStale": "Эта остановка уже закрыта.",
+    "reminderReport": "Снова работает (ответ на напоминание)"
   },
   "telegram": {
     "groups": {

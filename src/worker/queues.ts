@@ -188,6 +188,16 @@ export const QUEUES: readonly QueueSpec[] = [
     deadLetter: DEAD_LETTER,
   },
   {
+    // Morning reminders for stops left open (M5 phase 9, F8); one run at a time, and
+    // a repeat the same day sends nothing (one reminder a day per stop).
+    name: "telegram.idle-reminder",
+    policy: "exclusive",
+    retryLimit: 2,
+    retryDelay: 300,
+    expireInSeconds: 600,
+    deadLetter: DEAD_LETTER,
+  },
+  {
     // ClamAV scan of one stored file (ADR-063); a 200 MB video takes about a minute.
     name: "documents.scan-file",
     retryLimit: 5,

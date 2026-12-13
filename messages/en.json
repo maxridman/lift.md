@@ -3234,7 +3234,11 @@
     "kindMedia": "photos or files",
     "kindOther": "report",
     "replyConfirmed": "✅ The office confirmed this: {what}.",
-    "replyRejected": "❌ The office did not accept this ({what}). Reason: {reason}"
+    "replyRejected": "❌ The office did not accept this ({what}). Reason: {reason}",
+    "reminderText": "⏰ {lift} has been stopped since {from}. Is it working again? Press the button and the office will check.",
+    "reminderYourLift": "Your lift",
+    "reminderStale": "This stop is already closed.",
+    "reminderReport": "Back in service (answer to the bot's reminder)"
   },
   "telegram": {
     "groups": {
