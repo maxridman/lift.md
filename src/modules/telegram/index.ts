@@ -1,5 +1,14 @@
 /** The telegram-intake module's public API (docs/ARCHITECTURE.md section 4.2, ADR-063). */
-export { chatDecisionSchema, chatIdSchema, noInputSchema, userIdSchema } from "./schemas";
+export {
+  chatDecisionSchema,
+  chatIdSchema,
+  noInputSchema,
+  QUERIES_LIMIT,
+  rejectSuggestionSchema,
+  reviewFormSchema,
+  sectionSchema,
+  userIdSchema,
+} from "./schemas";
 export type {
   FieldReportStructurer,
   InlineKeyboard,
@@ -62,3 +71,15 @@ export {
   SUGGESTION_CREATED,
   sweepUnstructuredReports,
 } from "./service/structure";
+export {
+  confirmSuggestion,
+  confirmSuggestionSchema,
+  countQueries,
+  type Decided,
+  listQueries,
+  type QueryItem,
+  type QueryReport,
+  rejectSuggestion,
+  type ReviewDeps,
+  SUGGESTION_DECIDED,
+} from "./service/review";

@@ -506,7 +506,9 @@
     "telegramUsers": "Utilizatori Telegram",
     "sms": "SMS",
     "mail": "E-mail",
-    "sharedInboxes": "Cutii Poștale Comune"
+    "sharedInboxes": "Cutii Poștale Comune",
+    "maintenanceQueries": "Cereri Mentenanță",
+    "installationQueries": "Cereri Instalare"
   },
   "problems": {
     "forbidden": "Nu aveți drept pentru această acțiune.",
@@ -2363,7 +2365,8 @@
       "procurementRequested": "A cerut materiale {number}",
       "procurementReceived": "Materialele {number} au fost recepționate",
       "procurementPartial": "Materialele {number} au fost recepționate parțial",
-      "contractRegistered": "Contractul {number} a fost înregistrat"
+      "contractRegistered": "Contractul {number} a fost înregistrat",
+      "fieldReport": "Raport de pe teren prin Telegram: {text}"
     },
     "myTasks": {
       "description": "Sarcini deschise atribuite dvs. sau departamentului dvs.",
@@ -3235,7 +3238,16 @@
     "due": "termen {date}",
     "listMore": "…și altele în CRM.",
     "alreadyNoted": "Deja notat: {action}. Așteaptă verificarea biroului.",
-    "sentPrivately": "V-am trimis lista în mesaj privat."
+    "sentPrivately": "V-am trimis lista în mesaj privat.",
+    "kindIdleStart": "lift oprit",
+    "kindIdleEnd": "lift repus în funcțiune",
+    "kindPart": "piesă necesară",
+    "kindVisit": "vizită",
+    "kindProgress": "raport de progres",
+    "kindMedia": "poze sau fișiere",
+    "kindOther": "raport",
+    "replyConfirmed": "✅ Biroul a confirmat: {what}.",
+    "replyRejected": "❌ Biroul nu a acceptat ({what}). Motiv: {reason}"
   },
   "telegram": {
     "groups": {
@@ -3312,6 +3324,57 @@
       "unlinkTitle": "Deconectezi contul Telegram?",
       "unlinkDescription": "Botul nu mai primește rapoartele tale până te legi din nou.",
       "unlinked": "Telegram deconectat"
+    },
+    "queries": {
+      "maintenanceTitle": "Cereri Mentenanță",
+      "maintenanceDescription": "Rapoarte trimise botului Telegram despre ascensoare. Confirmați fiecare sugestie pentru a o înregistra în istoricul ascensorului sau respingeți-o cu un motiv. Expeditorul este anunțat în ambele cazuri.",
+      "installationTitle": "Cereri Instalare",
+      "installationDescription": "Rapoarte trimise botului Telegram despre proiecte. Confirmați fiecare sugestie pentru a o înregistra la proiect sau respingeți-o cu un motiv. Expeditorul este anunțat în ambele cazuri.",
+      "empty": "Nimic de verificat",
+      "emptyHint": "Rapoartele noi din Telegram apar aici după ce botul le-a citit.",
+      "truncated": "Se afișează cele mai vechi {n} sugestii. Verificați-le pentru a le vedea pe celelalte.",
+      "lift": "Ascensor",
+      "project": "Proiect",
+      "notALift": "Nu e un ascensor",
+      "transcript": "Mesaj vocal:",
+      "voice": "Mesaj vocal",
+      "files": {
+        "photo": "Foto",
+        "video": "Video",
+        "document": "Fișier"
+      },
+      "filesHeld": "{n, plural, one {# fișier încă indisponibil (în verificare sau refuzat)} few {# fișiere încă indisponibile (în verificare sau refuzate)} other {# de fișiere încă indisponibile (în verificare sau refuzate)}}",
+      "unknownSender": "Expeditor necunoscut",
+      "privateChat": "Chat privat",
+      "group": "Grup",
+      "fromButton": "Buton",
+      "kinds": {
+        "idle_start": "Ascensor oprit",
+        "idle_end": "Repus în funcțiune",
+        "part": "Piesă necesară",
+        "visit": "Vizită",
+        "progress": "Progres",
+        "media": "Foto sau fișier",
+        "other": "Notă"
+      },
+      "confirm": "Confirmă",
+      "reject": "Respinge",
+      "confirmTitle": "Confirmă: {what}",
+      "confirmIntro": "Corectați ce este greșit. Câmpurile goale păstrează ce a înțeles botul.",
+      "acknowledgeDescription": "Raportul nu numește niciun ascensor sau proiect, deci nu se înregistrează nimic. Expeditorul află că a fost văzut.",
+      "confirmed": "Confirmat; expeditorul a fost anunțat",
+      "rejectTitle": "Respinge: {what}",
+      "rejectDescription": "Nu se înregistrează nimic. Botul răspunde cu motivul în chatul unde a fost trimis raportul, deci îl vede tot grupul.",
+      "rejected": "Respins; expeditorul a fost anunțat",
+      "fields": {
+        "day": "Ziua",
+        "dayHint": "Gol: ziua în care a fost trimis raportul.",
+        "idleReason": "Motiv",
+        "text": "Notă",
+        "partName": "Piesă",
+        "quantity": "Cantitate",
+        "unit": "Unitate"
+      }
     }
   },
   "sms": {

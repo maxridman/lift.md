@@ -1,0 +1,468 @@
+import { z } from "zod";
+
+import { recordAudit } from "@/modules/audit";
+import { createRequest } from "@/modules/procurement";
+import { getProject, recordFieldReport, type Stage } from "@/modules/projects";
+import {
+  addServiceLogEntry,
+  confirmIdlePeriod,
+  endIdlePeriod,
+  getOpenIdlePeriod,
+  IDLE_REASONS,
+  recordIdlePeriod,
+  recordSparePart,
+  type ServicingDeps,
+} from "@/modules/servicing";
+import { type ActorContext, authorize, can, type PermissionCode } from "@/platform/actor";
+import { todayInChisinau } from "@/platform/dates";
+import type { DbExecutor } from "@/platform/db/transaction";
+import { emit } from "@/platform/outbox";
+import { Conflict, NotFound } from "@/platform/problem";
+
+import { selectLiveLinkByTg } from "../db/links";
+import { targetOf } from "../db/messages";
+import {
+  countPendingInSection,
+  lockSuggestion,
+  type Section,
+  sectionOf,
+  selectMediaOf,
+  selectPendingInSection,
+  selectSenderNames,
+  selectTranscripts,
+  updateSuggestion,
+} from "../db/review";
+import { botLocale, botText } from "../engine/texts";
+import { QUERIES_LIMIT, rejectSuggestionSchema, reviewFormSchema, sectionSchema } from "../schemas";
+import { queueMessage } from "./outbound";
+
+/**
+ * Maintenance Queries and Installation Queries (M5 phase 8, ADR-063, F7,
+ * F13): the office confirms or rejects each suggestion from the field.
+ * Confirming applies it through the owning module's own service, as the
+ * reviewer, in the same transaction as the decision; the target module
+ * checks its own permission (a reviewer without it is refused) and its own
+ * rules (an overlapping stop is refused with its reason). The sender gets
+ * a reply either way.
+ */
+export const SUGGESTION_DECIDED = "telegram.suggestion.decided.v1";
+
+const PERMISSION: Record<Section, PermissionCode> = {
+  maintenance: "telegram.review.maintenance",
+  installation: "telegram.review.installation",
+};
+
+export interface QueryItem {
+  id: string;
+  version: number;
+  /** What confirming applies to (the suggestion's own target, which the report may since have changed). */
+  targetKind: "elevator" | "project" | "none";
+  kind: string;
+  origin: string;
+  proposal: Record<string, unknown>;
+}
+
+export interface QueryReport {
+  messageId: string;
+  sentAt: Date;
+  kind: string;
+  text: string | null;
+  transcript: string | null;
+  chatTitle: string | null;
+  privateChat: boolean;
+  senderName: string | null;
+  target:
+    | { kind: "elevator"; elevatorId: string }
+    | { kind: "project"; projectId: string }
+    | { kind: "none" };
+  media: { id: string; kind: string; fileId: string | null; status: string }[];
+  suggestions: QueryItem[];
+}
+
+/**
+ * Refuses an actor holding neither review permission before any input or
+ * database work; the section's own permission is checked once it is known.
+ */
+function authorizeReviewer(ctx: ActorContext): void {
+  if (!can(ctx, PERMISSION.maintenance) && !can(ctx, PERMISSION.installation)) {
+    authorize(ctx, PERMISSION.maintenance);
+  }
+}
+
+/** The pending suggestions of one section, grouped by report, oldest report first. */
+export async function listQueries(
+  db: DbExecutor,
+  ctx: ActorContext,
+  input: z.input<typeof sectionSchema>,
+): Promise<{ reports: QueryReport[]; full: boolean }> {
+  authorizeReviewer(ctx);
+  const { section } = sectionSchema.parse(input);
+  authorize(ctx, PERMISSION[section]);
+  const rows = await selectPendingInSection(db, section, QUERIES_LIMIT);
+  const messageIds = [...new Set(rows.map((r) => r.message.id))];
+  const [transcripts, files, names] = await Promise.all([
+    selectTranscripts(db, messageIds),
+    selectMediaOf(db, messageIds),
+    selectSenderNames(db, [...new Set(rows.map((r) => r.message.tgUserId))]),
+  ]);
+  const nameOf = new Map(names.map((n) => [n.tgUserId, n.name]));
+  const reports = new Map<string, QueryReport>();
+  for (const { suggestion: s, message: m, chatTitle, chatKind } of rows) {
+    let report = reports.get(m.id);
+    if (!report) {
+      report = {
+        messageId: m.id,
+        sentAt: m.sentAt,
+        kind: m.kind,
+        text: m.text,
+        transcript: transcripts.find((t) => t.messageId === m.id)?.text ?? null,
+        chatTitle,
+        privateChat: chatKind === "private",
+        senderName: nameOf.get(m.tgUserId) ?? null,
+        target: targetOf(m) ?? { kind: "none" },
+        media: files
+          .filter((f) => f.messageId === m.id)
+          .map(({ id, kind, fileId, status }) => ({ id, kind, fileId, status })),
+        suggestions: [],
+      };
+      reports.set(m.id, report);
+    }
+    report.suggestions.push({
+      id: s.id,
+      version: s.version,
+      targetKind: s.targetKind as QueryItem["targetKind"],
+      kind: s.kind,
+      origin: s.origin,
+      proposal: (s.proposal ?? {}) as Record<string, unknown>,
+    });
+  }
+  return { reports: [...reports.values()], full: rows.length >= QUERIES_LIMIT };
+}
+
+/** The number of pending suggestions in a section (the menu badge). */
+export async function countQueries(
+  db: DbExecutor,
+  ctx: ActorContext,
+  input: z.input<typeof sectionSchema>,
+): Promise<number> {
+  authorizeReviewer(ctx);
+  const { section } = sectionSchema.parse(input);
+  authorize(ctx, PERMISSION[section]);
+  return countPendingInSection(db, section);
+}
+
+/** The confirm input; the stop reason is checked against servicing's list here. */
+export const confirmSuggestionSchema = reviewFormSchema.extend({
+  idleReason: z.preprocess(
+    (v) => (typeof v === "string" && v.trim() === "" ? null : v),
+    z.enum(IDLE_REASONS).nullish(),
+  ),
+});
+
+export interface ReviewDeps {
+  now?: () => Date;
+  /** Servicing's dependencies (the closed-month lock), wired by composition. */
+  servicing: ServicingDeps;
+}
+
+/** The proposal is model output: a field of the wrong shape is dropped, never fatal. */
+const proposalSchema = z
+  .object({
+    summary: z.string().nullish().catch(null),
+    reason: z.string().nullish().catch(null),
+    at: z.string().nullish().catch(null),
+    part_name: z.string().nullish().catch(null),
+    quantity: z.number().nullish().catch(null),
+    unit: z.string().nullish().catch(null),
+  })
+  .loose()
+  .catch({});
+
+/** How far back a model-read time may place what happened (else the report's own time). */
+const MAX_BACKDATE_MS = 14 * 24 * 60 * 60 * 1000;
+const MAX_UNIT = 10;
+
+export interface Decided {
+  outcome: "confirmed" | "already";
+  appliedRef: string | null;
+}
+
+/** Confirms a suggestion: applies it, records the decision and tells the sender. */
+export async function confirmSuggestion(
+  db: DbExecutor,
+  ctx: ActorContext,
+  input: z.input<typeof confirmSuggestionSchema>,
+  deps: ReviewDeps,
+): Promise<Decided> {
+  authorizeReviewer(ctx);
+  const data = confirmSuggestionSchema.parse(input);
+  const now = (deps.now ?? (() => new Date()))();
+  return db.transaction(async (tx): Promise<Decided> => {
+    const row = await lockSuggestion(tx, data.id);
+    if (!row) throw new NotFound();
+    authorize(ctx, PERMISSION[sectionOf(row.suggestion.targetKind, row.chat.context)]);
+    const s = row.suggestion;
+    // A second confirm (a double click, a retry) changes nothing.
+    if (s.status === "confirmed") return { outcome: "already", appliedRef: s.appliedRef };
+    if (s.status !== "pending") throw new Conflict("suggestion_decided");
+    if (s.version !== data.version) throw new Conflict("stale_version");
+    const proposal = proposalSchema.parse(s.proposal ?? {});
+    const at = boundedAt(proposal.at, row.message.sentAt);
+    const day = data.day ?? todayInChisinau(at);
+    const suggested = proposal.summary?.trim() || row.message.text?.trim() || null;
+    const text = data.text ?? suggested?.slice(0, 2000) ?? null;
+    const source = { kind: "telegram" as const, ref: row.message.id };
+    const servicing = { ...deps.servicing, source };
+    let appliedRef: string | null = null;
+    if (
+      (s.targetKind === "elevator" && !s.elevatorId) ||
+      (s.targetKind === "project" && !s.projectId)
+    ) {
+      throw new Conflict("target_missing");
+    }
+
+    if (s.targetKind === "elevator" && s.elevatorId) {
+      const elevatorId = s.elevatorId;
+      switch (s.kind) {
+        case "idle_start": {
+          const reason = data.idleReason ?? "breakdown";
+          const { id } = await recordIdlePeriod(
+            tx,
+            ctx,
+            { elevatorId, from: day, reason, note: text },
+            servicing,
+          );
+          // The Head of Servicing's confirmation goes with it when the reviewer may give it.
+          if (can(ctx, "servicing.idle.confirm")) {
+            await confirmIdlePeriod(tx, ctx, { idlePeriodId: id }, servicing);
+          }
+          appliedRef = `servicing.idle_period:${id}`;
+          break;
+        }
+        case "idle_end": {
+          const open = await getOpenIdlePeriod(tx, ctx, { elevatorId });
+          if (!open) throw new Conflict("no_open_stop");
+          await endIdlePeriod(tx, ctx, { idlePeriodId: open.id, returnedOn: day }, servicing);
+          appliedRef = `servicing.idle_period:${open.id}`;
+          break;
+        }
+        case "part": {
+          const partName = data.partName ?? proposal.part_name ?? text;
+          if (!partName) throw new Conflict("part_name_required");
+          const { id } = await recordSparePart(
+            tx,
+            ctx,
+            {
+              elevatorId,
+              installedOn: day,
+              partName: partName.slice(0, 200),
+              quantity: data.quantity ?? quantityOf(proposal.quantity),
+              unit: data.unit ?? proposal.unit?.trim().slice(0, MAX_UNIT) ?? "buc",
+            },
+            servicing,
+          );
+          appliedRef = `servicing.spare_part_charge:${id}`;
+          break;
+        }
+        case "visit":
+        case "other":
+        case "media": {
+          const { id } = await addServiceLogEntry(
+            tx,
+            ctx,
+            {
+              elevatorId,
+              kind: s.kind === "visit" ? "maintenance_visit" : "note",
+              occurredAt: at.toISOString(),
+              body: text,
+            },
+            { source },
+          );
+          appliedRef = `servicing.service_log_entry:${id}`;
+          break;
+        }
+        default:
+          throw new Conflict("kind_not_for_target");
+      }
+    } else if (s.targetKind === "project" && s.projectId) {
+      const projectId = s.projectId;
+      switch (s.kind) {
+        case "part": {
+          const name = data.partName ?? proposal.part_name ?? text;
+          if (!name) throw new Conflict("part_name_required");
+          const { project } = await getProject(tx, ctx, { id: projectId });
+          const { id } = await createRequest(tx, ctx, {
+            origin: "project_stage",
+            projectId,
+            stage: project.currentStage as Stage,
+            note: text,
+            lines: [
+              {
+                name: name.slice(0, 200),
+                quantity: data.quantity ?? quantityOf(proposal.quantity),
+                unit: data.unit ?? proposal.unit?.trim().slice(0, MAX_UNIT) ?? "buc",
+              },
+            ],
+          });
+          appliedRef = `procurement.purchase_request:${id}`;
+          break;
+        }
+        case "progress":
+        case "other":
+        case "media": {
+          await recordFieldReport(tx, ctx, {
+            projectId,
+            text: text ?? "—",
+            at,
+            reportRef: row.message.id,
+          });
+          appliedRef = `projects.project_event:${projectId}`;
+          break;
+        }
+        default:
+          throw new Conflict("kind_not_for_target");
+      }
+    }
+    // A report with no lift or project is only acknowledged (nothing to apply).
+
+    await updateSuggestion(tx, s.id, {
+      status: "confirmed",
+      decidedBy: deciderOf(ctx),
+      decidedAt: now,
+      appliedRef,
+      version: s.version + 1,
+    });
+    await recordAudit(tx, ctx, {
+      action: "telegram.suggestion.confirm",
+      entityType: "telegram_suggestion",
+      entityId: s.id,
+      before: { status: "pending" },
+      after: {
+        status: "confirmed",
+        appliedRef,
+        // What the reviewer changed from the suggestion (empty: taken as it was).
+        corrected: Object.fromEntries(
+          Object.entries({
+            day: data.day,
+            idleReason: data.idleReason,
+            text: data.text,
+            partName: data.partName,
+            quantity: data.quantity,
+            unit: data.unit,
+          }).filter(([, v]) => v !== null && v !== undefined),
+        ),
+      },
+    });
+    await emit(tx, ctx, {
+      type: SUGGESTION_DECIDED,
+      aggregateType: "telegram_suggestion",
+      aggregateId: s.id,
+      payload: { suggestionId: s.id, messageId: s.messageId, status: "confirmed", appliedRef },
+    });
+    await tellSender(tx, row, "confirmed", null);
+    return { outcome: "confirmed", appliedRef };
+  });
+}
+
+/** Rejects a suggestion with a reason; nothing is applied and the sender is told why. */
+export async function rejectSuggestion(
+  db: DbExecutor,
+  ctx: ActorContext,
+  input: z.input<typeof rejectSuggestionSchema>,
+  deps: Pick<ReviewDeps, "now"> = {},
+): Promise<void> {
+  authorizeReviewer(ctx);
+  const data = rejectSuggestionSchema.parse(input);
+  const now = (deps.now ?? (() => new Date()))();
+  await db.transaction(async (tx) => {
+    const row = await lockSuggestion(tx, data.id);
+    if (!row) throw new NotFound();
+    authorize(ctx, PERMISSION[sectionOf(row.suggestion.targetKind, row.chat.context)]);
+    const s = row.suggestion;
+    if (s.status !== "pending") throw new Conflict("suggestion_decided");
+    if (s.version !== data.version) throw new Conflict("stale_version");
+    await updateSuggestion(tx, s.id, {
+      status: "rejected",
+      decidedBy: deciderOf(ctx),
+      decidedAt: now,
+      rejectReason: data.reason,
+      version: s.version + 1,
+    });
+    await recordAudit(tx, ctx, {
+      action: "telegram.suggestion.reject",
+      entityType: "telegram_suggestion",
+      entityId: s.id,
+      before: { status: "pending" },
+      after: { status: "rejected" },
+      reason: data.reason,
+    });
+    await emit(tx, ctx, {
+      type: SUGGESTION_DECIDED,
+      aggregateType: "telegram_suggestion",
+      aggregateId: s.id,
+      payload: { suggestionId: s.id, messageId: s.messageId, status: "rejected", appliedRef: null },
+    });
+    await tellSender(tx, row, "rejected", data.reason);
+  });
+}
+
+function deciderOf(ctx: ActorContext): string | null {
+  return ctx.kind === "user" ? ctx.userId : (ctx.onBehalfOf ?? null);
+}
+
+type Locked = NonNullable<Awaited<ReturnType<typeof lockSuggestion>>>;
+
+const KIND_KEY = {
+  idle_start: "kindIdleStart",
+  idle_end: "kindIdleEnd",
+  part: "kindPart",
+  visit: "kindVisit",
+  progress: "kindProgress",
+  media: "kindMedia",
+  other: "kindOther",
+} as const;
+
+/** F7: one reply under the report in its chat, in the sender's language. */
+async function tellSender(
+  tx: DbExecutor,
+  row: Locked,
+  outcome: "confirmed" | "rejected",
+  reason: string | null,
+): Promise<void> {
+  if (row.chat.status !== "approved") return;
+  const link = await selectLiveLinkByTg(tx, row.message.tgUserId);
+  const t = botText(botLocale(null, link?.languageCode));
+  const key = KIND_KEY[row.suggestion.kind as keyof typeof KIND_KEY] ?? "kindOther";
+  const what = t(key);
+  await queueMessage(tx, {
+    cause: ["decided", row.suggestion.id],
+    tgChatId: row.chat.tgChatId,
+    replyTo: row.message.tgMessageId,
+    text:
+      outcome === "confirmed"
+        ? t("replyConfirmed", { what })
+        : t("replyRejected", { what, reason: reason ?? "" }),
+  });
+}
+
+/**
+ * The time the model read from the report, only with an explicit offset and
+ * between two weeks before the report and the report itself; else the
+ * report's own time.
+ */
+function boundedAt(value: string | null | undefined, sentAt: Date): Date {
+  if (!value || !/(Z|[+-]\d{2}:?\d{2})$/.test(value)) return sentAt;
+  const at = new Date(value);
+  const t = at.getTime();
+  if (Number.isNaN(t) || t > sentAt.getTime() || t < sentAt.getTime() - MAX_BACKDATE_MS) {
+    return sentAt;
+  }
+  return at;
+}
+
+/** A proposal's quantity as servicing and procurement take it (text, up to 3 decimals). */
+function quantityOf(value: number | null | undefined): string {
+  if (!value || !(value > 0) || value > 999_999_999) return "1";
+  const rounded = Math.round(value * 1000) / 1000;
+  return rounded > 0 ? rounded.toFixed(3).replace(/\.?0+$/, "") : "1";
+}

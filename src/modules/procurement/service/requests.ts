@@ -83,7 +83,7 @@ async function mapRequestConflicts<T>(work: () => Promise<T>): Promise<T> {
 }
 
 export async function createRequest(
-  db: Db,
+  db: DbExecutor,
   ctx: ActorContext,
   input: z.input<typeof createRequestSchema>,
   deps: Deps = {},
