@@ -23,6 +23,26 @@ import type { MalwareScanner, ObjectStorage } from "../ports";
 export const FILE_STORED = "documents.file.stored.v1";
 export const SCAN_SUBSCRIBER = "documents.scan-file";
 export const RESCAN_QUEUE = "documents.rescan";
+/**
+ * A file became servable (`clean`, or `skipped` without a scanner): its
+ * owner module may now send its bytes on (M5 phase 6: voice notes to
+ * speech-to-text). Payload `{ fileId, ownerModule }`.
+ */
+export const FILE_SCANNED = "documents.file.scanned.v1";
+
+async function announceServable(
+  tx: DbExecutor,
+  ctx: ActorContext,
+  fileId: string,
+  ownerModule: string,
+): Promise<void> {
+  await emit(tx, ctx, {
+    type: FILE_SCANNED,
+    aggregateType: "file",
+    aggregateId: fileId,
+    payload: { fileId, ownerModule },
+  });
+}
 
 /** Queues the scan of a stored file, in the caller's transaction. */
 export async function queueScan(tx: DbExecutor, ctx: ActorContext, fileId: string): Promise<void> {
@@ -78,10 +98,17 @@ async function scanOne(
     const locked = await lockFileForScan(tx, fileId);
     if (!locked || !options.only.includes(locked.scanStatus)) return { outcome: "gone" };
     if (!verdict) {
-      if (locked.scanStatus === "not_scanned") await setScanStatus(tx, fileId, "skipped");
+      if (locked.scanStatus === "not_scanned") {
+        await setScanStatus(tx, fileId, "skipped");
+        await announceServable(tx, actor, fileId, locked.ownerModule);
+      }
       return { outcome: "skipped" };
     }
     await setScanStatus(tx, fileId, verdict.status);
+    // A legacy `skipped` file was already servable; only a file that just became so is announced.
+    if (verdict.status === "clean" && locked.scanStatus === "not_scanned") {
+      await announceServable(tx, actor, fileId, locked.ownerModule);
+    }
     await recordAudit(tx, actor, {
       action: verdict.status === "clean" ? "documents.file.scan" : "documents.file.infected",
       entityType: "file",

@@ -23,6 +23,7 @@ import {
   touchLink,
   type LinkRow,
 } from "../db/links";
+import { isActionData } from "../engine/actions";
 import { command, hashCode, startCode, tgDisplayName, utcDay } from "../engine/ids";
 import { botLocale, botText } from "../engine/texts";
 import {
@@ -32,6 +33,8 @@ import {
   type TgUser,
   webhookEnvelopeSchema,
 } from "../schemas";
+import { answerQuickAction } from "./actions";
+import { answerListCommand } from "./commands";
 import { answerButton, intakeReport, type IntakeOutcome } from "./intake";
 import { botActor, queueMessage } from "./outbound";
 
@@ -77,6 +80,8 @@ export type ProcessOutcome =
   | "link_invalid"
   | "link_taken"
   | "help"
+  | "mylifts"
+  | "mytasks"
   | "group_migrated"
   | IntakeOutcome;
 
@@ -272,6 +277,7 @@ async function pressedButton(
   if (!chat || chat.status !== "approved") return "chat_not_approved";
   const link = await activeLink(step, callback.from.id);
   if (!link) return "unlinked_sender";
+  if (isActionData(callback.data)) return answerQuickAction(step, chat, callback, link);
   return answerButton(step, chat, callback, link);
 }
 
@@ -292,7 +298,10 @@ async function replyToCommand(
     });
     return "help";
   }
-  if (cmd) return "ignored"; // Other commands (/mylifts, /mytasks) come in phase 7.
+  if (cmd === "mylifts" || cmd === "mytasks") {
+    return answerListCommand(step, message, from, link, cmd);
+  }
+  if (cmd) return "ignored";
   return intakeReport(step, chat, message, from, link);
 }
 

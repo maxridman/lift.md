@@ -2,7 +2,16 @@ import type { Job } from "pg-boss";
 import { z } from "zod";
 
 import type { ObjectStorage } from "@/modules/documents";
-import { fetchMedia, processUpdate, sendOutbound, type TelegramGateway } from "@/modules/telegram";
+import {
+  type FieldReportStructurer,
+  fetchMedia,
+  processUpdate,
+  sendOutbound,
+  structureMessage,
+  type TelegramGateway,
+  type Transcriber,
+  transcribeVoice,
+} from "@/modules/telegram";
 import type { Db } from "@/platform/db/transaction";
 
 const updateMessage = z.object({
@@ -37,6 +46,38 @@ export function fetchMediaHandler(
   return async (job: Pick<Job<unknown>, "data">) => {
     const { eventId, payload } = mediaMessage.parse(job.data);
     return fetchMedia(db, deps, { mediaId: payload.mediaId, eventId });
+  };
+}
+
+const transcribeMessage = z.object({
+  eventId: z.uuid(),
+  payload: z.union([
+    z.object({ fileId: z.uuid(), ownerModule: z.string().min(1).max(40) }),
+    z.object({ mediaId: z.uuid() }),
+  ]),
+});
+
+/**
+ * `telegram.transcribe`: a servable file (`documents.file.scanned.v1`) or a
+ * report's stored voice note (`telegram.voice.stored.v1`) to speech-to-text.
+ */
+export function transcribeHandler(
+  db: Db,
+  deps: { storage: ObjectStorage; transcriber?: Transcriber },
+) {
+  return async (job: Pick<Job<unknown>, "data">) => {
+    const { eventId, payload } = transcribeMessage.parse(job.data);
+    return transcribeVoice(db, deps, { ...payload, eventId });
+  };
+}
+
+const readyMessage = z.object({ eventId: z.uuid(), payload: z.object({ messageId: z.uuid() }) });
+
+/** `telegram.structure`: a report with its target (and transcript) to suggestions. */
+export function structureHandler(db: Db, deps: { structurer?: FieldReportStructurer }) {
+  return async (job: Pick<Job<unknown>, "data">) => {
+    const { eventId, payload } = readyMessage.parse(job.data);
+    return structureMessage(db, deps, { messageId: payload.messageId, eventId });
   };
 }
 

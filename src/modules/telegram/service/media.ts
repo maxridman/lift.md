@@ -1,6 +1,7 @@
 import { recordAudit } from "@/modules/audit";
 import { type AllowedType, type ObjectStorage, storeFile } from "@/modules/documents";
 import type { Db } from "@/platform/db/transaction";
+import { emit } from "@/platform/outbox";
 import { DomainError } from "@/platform/problem";
 
 import { selectChatById } from "../db/chats";
@@ -9,6 +10,7 @@ import { lockMedia, selectMediaForFetch, setMediaStatus } from "../db/messages";
 import { botLocale, botText } from "../engine/texts";
 import type { TelegramGateway } from "../ports";
 import { botActor, queueMessage } from "./outbound";
+import { VOICE_STORED } from "./voice";
 
 /**
  * Downloads a report's file from Telegram into storage (M5 phase 5,
@@ -91,7 +93,7 @@ export async function fetchMedia(
     if (error instanceof DomainError) return finish(db, job, "failed", null, error.code);
     throw error;
   }
-  return finish(db, job, "stored", fileId, null);
+  return finish(db, job, "stored", fileId, null, media.kind);
 }
 
 async function finish(
@@ -100,11 +102,21 @@ async function finish(
   status: "stored" | "too_large" | "failed",
   fileId: string | null,
   reason: string | null,
+  kind?: string,
 ): Promise<{ outcome: FetchOutcome }> {
   return db.transaction(async (tx) => {
     const locked = await lockMedia(tx, job.mediaId);
     if (!locked || locked.status !== "pending") return { outcome: "done" as const };
     await setMediaStatus(tx, job.mediaId, status, fileId);
+    if (status === "stored" && (kind === "voice" || kind === "audio")) {
+      // The scan may have finished before this commit; this event covers that order.
+      await emit(tx, botActor(job.eventId), {
+        type: VOICE_STORED,
+        aggregateType: "telegram_media",
+        aggregateId: job.mediaId,
+        payload: { mediaId: job.mediaId },
+      });
+    }
     await recordAudit(tx, botActor(job.eventId), {
       action: "telegram.media.fetch",
       entityType: "telegram_media",

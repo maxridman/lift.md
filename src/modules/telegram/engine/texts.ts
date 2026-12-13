@@ -15,10 +15,15 @@ const MESSAGES = { ro, ru, en } as const;
 export function botLocale(
   userLocale: string | null | undefined,
   languageCode?: string | null,
+  /** The language a voice note was spoken in (F10: after the user's and Telegram's). */
+  spokenLanguage?: string | null,
 ): BotLocale {
   if (userLocale === "ro" || userLocale === "ru" || userLocale === "en") return userLocale;
-  const code = (languageCode ?? "").toLowerCase().slice(0, 2);
-  if (code === "ru" || code === "uk" || code === "be") return "ru";
+  for (const candidate of [languageCode, spokenLanguage]) {
+    const code = (candidate ?? "").toLowerCase().slice(0, 2);
+    if (code === "ru" || code === "uk" || code === "be") return "ru";
+    if (code === "ro" || code === "mo") return "ro";
+  }
   return "ro";
 }
 

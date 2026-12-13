@@ -3146,7 +3146,7 @@
     }
   },
   "telegramBot": {
-    "notLinked": "Contul tău Telegram nu este legat de lift.md. Deschide profilul tău în CRM și apasă „Leagă Telegram”.",
+    "notLinked": "Contul tău Telegram nu este legat de lift.md. În CRM deschide meniul din dreapta sus > Profil și apasă „Leagă Telegram”.",
     "linked": "Gata, {name}. Contul tău Telegram este legat de lift.md.",
     "linkInvalid": "Codul de legare este greșit sau a expirat. Creează unul nou pe pagina profilului.",
     "linkTaken": "Acest cont Telegram este deja legat de alt utilizator. Codul nu mai este valabil; creează unul nou după ce contul este deconectat.",
@@ -3170,7 +3170,31 @@
     "stickerReplaced": "Acest autocolant a fost înlocuit și nu mai este valabil.",
     "notYours": "Această întrebare este pentru altcineva.",
     "expired": "Întrebarea a expirat, o repet.",
-    "tooLarge": "Fișierul este prea mare pentru bot (peste {mb} MB). Încărcați-l din pagina liftului în CRM (scanați autocolantul)."
+    "tooLarge": "Fișierul este prea mare pentru bot (peste {mb} MB). Încărcați-l din pagina liftului în CRM (scanați autocolantul).",
+    "actionVisit": "✅ Vizită efectuată",
+    "actionStopped": "⛔ Lift oprit",
+    "actionBack": "🟢 Repus în funcțiune",
+    "actionPart": "🔧 Necesită piesă",
+    "actionProgress": "🏗 Progres etapă",
+    "actionMaterials": "📦 Necesită materiale",
+    "askStopped": "De ce s-a oprit liftul? Scrieți motivul într-un singur mesaj.",
+    "askPart": "Ce piesă și câte bucăți? De exemplu: contact ușă 2 buc.",
+    "askProgress": "Ce s-a făcut? Scrieți într-un singur mesaj.",
+    "askMaterials": "Ce materiale și cât? De exemplu: buloane de ancorare 40 buc.",
+    "noted": "Notat: {action}. Biroul va verifica.",
+    "actionStale": "Acest raport a fost mutat la alt lift sau proiect; trimiteți acțiunea din nou de la noua confirmare.",
+    "actionNotAllowed": "Nu puteți înregistra această acțiune.",
+    "actionLimit": "Acest raport are deja zece acțiuni. Trimiteți un mesaj nou pentru altele.",
+    "answerFirst": "Mai întâi răspundeți la întrebarea mea despre liftul sau proiectul vizat.",
+    "listNoAccess": "Nu aveți acces la această listă.",
+    "myLiftsTitle": "Lifturile dvs.:",
+    "myLiftsNone": "Nu aveți lifturi atribuite. Șeful serviciului le atribuie în CRM.",
+    "myTasksTitle": "Sarcinile dvs. deschise:",
+    "myTasksNone": "Nu aveți sarcini deschise.",
+    "due": "termen {date}",
+    "listMore": "…și altele în CRM.",
+    "alreadyNoted": "Deja notat: {action}. Așteaptă verificarea biroului.",
+    "sentPrivately": "V-am trimis lista în mesaj privat."
   },
   "telegram": {
     "groups": {
@@ -3211,7 +3235,7 @@
     },
     "users": {
       "title": "Utilizatori Telegram",
-      "description": "Angajații care și-au legat contul Telegram, pe echipe.",
+      "description": "Angajații care și-au legat contul Telegram, pe echipe. Fiecare își leagă singur contul: meniul din dreapta sus > Profil > „Leagă Telegram”.",
       "name": "Nume",
       "role": "Rol",
       "telegram": "Telegram",

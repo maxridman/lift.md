@@ -177,6 +177,24 @@ const serverEnvSchema = z
       (value) => (value === "" ? undefined : value),
       z.url({ protocol: /^https?$/ }).optional(),
     ),
+    // Speech to text and structuring of field reports (M5 phase 6, ADR-063), worker only.
+    // Unset key: voice notes are not transcribed / reports are not sorted (the office reads them).
+    ELEVENLABS_API_KEY: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z.string().min(16).max(200).optional(),
+    ),
+    ELEVENLABS_STT_MODEL: z
+      .string()
+      .regex(/^[a-z0-9_]{3,40}$/)
+      .default("scribe_v2"),
+    ANTHROPIC_API_KEY: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z.string().min(16).max(300).optional(),
+    ),
+    ANTHROPIC_MODEL: z
+      .string()
+      .regex(/^claude-[a-z0-9-]{3,60}$/)
+      .default("claude-sonnet-5-5"),
     // Origin printed in QR stickers (ADR-037). A printed sticker can't change, so this is
     // fixed before the first real print; https only, no path.
     QR_BASE_URL: z

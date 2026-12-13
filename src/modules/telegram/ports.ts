@@ -28,3 +28,44 @@ export interface TelegramGateway {
   /** The bytes of a file `getFile` located, as a stream. */
   downloadFile(path: string): Promise<AsyncIterable<Uint8Array>>;
 }
+
+/** Speech to text for voice notes (M5 phase 6; ElevenLabs Scribe, ADR-063). */
+export interface Transcriber {
+  readonly provider: string;
+  readonly model: string;
+  /** Errors are thrown (the job retries); an empty result is `text: ""`. */
+  transcribe(audio: {
+    bytes: Uint8Array;
+    name: string;
+    mimeType: string;
+  }): Promise<{ text: string; language: string | null; confidence: number | null }>;
+}
+
+/** What a report asks for, as the model proposed it (validated by the module, never trusted). */
+export type StructurerResult =
+  | { status: "ok"; output: unknown }
+  /** Refused, cut off or not JSON: the report goes to the office as "please review". */
+  | { status: "unusable"; reason: string };
+
+/**
+ * Turns a field report's words into proposals (M5 phase 6; Claude, ADR-063).
+ * It gets the text and what kind of target it is about, nothing else (no
+ * names, addresses or contacts). The output is data for a person to check.
+ */
+export interface FieldReportStructurer {
+  readonly model: string;
+  structure(input: {
+    system: string;
+    report: string;
+    schema: Record<string, unknown>;
+  }): Promise<StructurerResult>;
+}
+
+/**
+ * An adapter error the same request won't get past on a retry (a 400, 413,
+ * 415 or 422: the input itself). Auth and quota errors are not permanent:
+ * they are retried and, if they last, end in the dead-letter queue.
+ */
+export function isPermanentError(error: unknown): boolean {
+  return error instanceof Error && "permanent" in error && error.permanent === true;
+}
