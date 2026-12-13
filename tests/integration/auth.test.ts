@@ -133,7 +133,7 @@ describeWithDb("auth flows", () => {
 
   /**
    * Signs in as a user does: the password, then the emailed code when the
-   * role requires 2FA (ADR-067; tests/integration/two-factor.test.ts covers
+   * role requires 2FA (ADR-068; tests/integration/two-factor.test.ts covers
    * the code step itself). Returns the response that carries the session.
    */
   async function signIn(email: string): Promise<Response> {

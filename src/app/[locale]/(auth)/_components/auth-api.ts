@@ -16,7 +16,7 @@ export async function authPost(
       credentials: "same-origin",
     });
     if (response.ok) {
-      // A role with 2FA (ADR-067): no session yet, the emailed code comes next.
+      // A role with 2FA (ADR-068): no session yet, the emailed code comes next.
       const data = (await response.json().catch(() => null)) as {
         twoFactorRedirect?: boolean;
       } | null;
@@ -31,7 +31,7 @@ export async function authPost(
 }
 
 /**
- * The sign-in code step (ADR-067). A wrong code is "invalid" (401); an
+ * The sign-in code step (ADR-068). A wrong code is "invalid" (401); an
  * expired code, one tried 5 times or a sign-in older than 10 minutes is
  * "expired" (400), and the user asks for a new code or starts again.
  */

@@ -21,7 +21,7 @@ type Values = z.input<typeof schema>;
 type SendState = "sending" | "sent" | "rate_limited" | "failed";
 
 /**
- * Second sign-in step for roles with 2FA (ADR-067): a 6-digit code sent to
+ * Second sign-in step for roles with 2FA (ADR-068): a 6-digit code sent to
  * the work email, valid 5 minutes. "Trust this computer" skips the code here
  * for 30 days. Sends the first code itself; the user can ask for another.
  */

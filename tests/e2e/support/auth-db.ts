@@ -53,7 +53,7 @@ async function linkFromMailpit(email: string): Promise<string> {
 }
 
 /**
- * The sign-in code (ADR-067) from the first code email to `email` queued at
+ * The sign-in code (ADR-068) from the first code email to `email` queued at
  * or after `since`: from the sealed delivery, or from Mailpit once a worker
  * has sent it and cleared the secret.
  */
@@ -118,7 +118,7 @@ async function codeFromMailpit(email: string, since: Date): Promise<string> {
 }
 
 /**
- * After the password: when the role requires 2FA (ADR-067) the code step
+ * After the password: when the role requires 2FA (ADR-068) the code step
  * appears; enter the emailed code. Does nothing for roles without 2FA.
  */
 export async function passCodeIfAsked(page: Page, email: string, since: Date): Promise<void> {

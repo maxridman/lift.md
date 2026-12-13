@@ -23,7 +23,10 @@ export type NavGroup = {
   items: NavItem[];
   /** Shown before the section label. */
   icon?: ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
-  /** Defaults to true; a section that can't fold is always open (e.g. Overview). */
+  /**
+   * Defaults to true. A section that can't fold is always open and shows its
+   * items as top-level links with no heading (e.g. Overview).
+   */
   foldable?: boolean;
 };
 

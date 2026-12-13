@@ -28,7 +28,7 @@ import { SESSION_CLASSES, type SessionClass, sessionPolicy } from "../engine/ses
 /**
  * Better Auth for lift.md (docs/SECURITY.md section 1, ADR-036/037). Email or
  * phone number plus password; no sign-up, no social login. Roles that
- * require 2FA (REQUIRES_2FA, ADR-067) get no session from the password alone:
+ * require 2FA (REQUIRES_2FA, ADR-068) get no session from the password alone:
  * a 6-digit code goes to the work email through the outbox, and a device can
  * be trusted for 30 days. Users are created by our own identity service, never by
  * Better Auth (the user-create hook refuses). Sessions live in the database;
@@ -36,9 +36,9 @@ import { SESSION_CLASSES, type SessionClass, sessionPolicy } from "../engine/ses
  * Better Auth's refresh and cookie cache are off.
  */
 export const RESET_LINK_HOURS = 1;
-/** How long an emailed sign-in code works (ADR-067). */
+/** How long an emailed sign-in code works (ADR-068). */
 export const TWO_FACTOR_CODE_MINUTES = 5;
-/** A trusted device skips the code for this long (ADR-067). */
+/** A trusted device skips the code for this long (ADR-068). */
 export const TRUST_DEVICE_DAYS = 30;
 /** Wrong codes across all of a user's codes before a 15-minute lockout. */
 const TWO_FACTOR_LOCKOUT_FAILURES = 10;

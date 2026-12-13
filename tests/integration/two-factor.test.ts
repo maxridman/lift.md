@@ -15,7 +15,7 @@ import { createUser } from "../factories/identity";
 import { createMigratedDatabase, describeWithDb, type TempDatabase } from "./db";
 
 /**
- * Phase 5 (ADR-067): 2FA by a code sent to the work email. Global Admin,
+ * Phase 5 (ADR-068): 2FA by a code sent to the work email. Global Admin,
  * Admin, Accounting and Management get no session from a password alone; the
  * code arrives sealed through the outbox, works once, expires, stops after 5
  * wrong tries; a trusted device skips the code for 30 days until an admin
