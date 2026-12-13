@@ -116,7 +116,8 @@ export interface UploadPolicy {
 }
 
 /** Each module's permission to read its own files, for downloads (src/composition). */
-export type FileAccess = Readonly<Record<string, PermissionCode>>;
+/** Which permission reads each module's files; any one of a list is enough. */
+export type FileAccess = Readonly<Record<string, PermissionCode | readonly PermissionCode[]>>;
 
 export const FILE_UPLOADED = "documents.file.uploaded.v1";
 export const VERIFY_SUBSCRIBER = "documents.upload.verify";
@@ -455,7 +456,11 @@ export async function fileDownloadUrl(
   access: FileAccess,
 ): Promise<{ url: string; mimeType: string; originalName: string }> {
   const readable = Object.entries(access)
-    .filter(([, permission]) => ctx.permissions.has(permission))
+    .filter(([, permission]) =>
+      (typeof permission === "string" ? [permission] : permission).some((p) =>
+        ctx.permissions.has(p),
+      ),
+    )
     .map(([module]) => module);
   if (readable.length === 0) throw new Forbidden();
   const { fileId } = fileIdSchema.parse(input);

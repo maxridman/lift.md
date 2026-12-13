@@ -90,3 +90,45 @@ export const pickerOptionsSchema = z.strictObject({
   items: z.array(z.strictObject({ id: z.uuid(), label: z.string().min(1).max(200) })).max(10),
 });
 export type PickerOptions = z.infer<typeof pickerOptionsSchema>;
+
+/** The most suggestions a Queries page shows; the page says so when it is full. */
+export const QUERIES_LIMIT = 200;
+
+export const sectionSchema = z.object({ section: z.enum(["maintenance", "installation"]) });
+
+/** A field the office left empty (a cleared input sends ""): take the suggestion's value. */
+function blankIsNone<T extends z.ZodType>(inner: T) {
+  return z.preprocess(
+    (v) => (typeof v === "string" && v.trim() === "" ? null : v),
+    inner.nullish(),
+  );
+}
+
+const quantityText = z
+  .string()
+  .trim()
+  .regex(/^[0-9]{1,9}([.,][0-9]{1,3})?$/)
+  .transform((q) => q.replace(",", "."));
+
+/**
+ * What the office may correct before confirming a suggestion (M5 phase 8);
+ * empty fields take the suggestion as it is. The service narrows the stop
+ * reason to servicing's list.
+ */
+export const reviewFormSchema = z.object({
+  id: z.uuid(),
+  version: z.number().int().min(1),
+  /** The day it happened (stop start, return, part installed); default the report's time. */
+  day: blankIsNone(z.iso.date()),
+  idleReason: blankIsNone(z.string().trim().min(1).max(40)),
+  text: blankIsNone(z.string().trim().min(1).max(2000)),
+  partName: blankIsNone(z.string().trim().min(1).max(200)),
+  quantity: blankIsNone(quantityText),
+  unit: blankIsNone(z.string().trim().min(1).max(10)),
+});
+
+export const rejectSuggestionSchema = z.object({
+  id: z.uuid(),
+  version: z.number().int().min(1),
+  reason: z.string().trim().min(3).max(500),
+});

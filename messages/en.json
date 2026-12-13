@@ -502,7 +502,9 @@
     "telegramGroups": "Telegram Groups",
     "telegramUsers": "Telegram Users",
     "mail": "Mail",
-    "sharedInboxes": "Shared Inboxes"
+    "sharedInboxes": "Shared Inboxes",
+    "maintenanceQueries": "Maintenance Queries",
+    "installationQueries": "Installation Queries"
   },
   "problems": {
     "forbidden": "You don't have permission for this.",
@@ -2350,7 +2352,8 @@
       "procurementRequested": "Requested materials {number}",
       "procurementReceived": "Materials {number} received",
       "procurementPartial": "Materials {number} partly received",
-      "contractRegistered": "Contract {number} registered"
+      "contractRegistered": "Contract {number} registered",
+      "fieldReport": "Field report via Telegram: {text}"
     },
     "myTasks": {
       "description": "Open tasks given to you or your department.",
@@ -3222,7 +3225,16 @@
     "due": "due {date}",
     "listMore": "…and more in the CRM.",
     "alreadyNoted": "Already noted: {action}. It waits for the office.",
-    "sentPrivately": "I sent you the list in a private message."
+    "sentPrivately": "I sent you the list in a private message.",
+    "kindIdleStart": "lift stopped",
+    "kindIdleEnd": "lift back in service",
+    "kindPart": "part needed",
+    "kindVisit": "visit",
+    "kindProgress": "progress report",
+    "kindMedia": "photos or files",
+    "kindOther": "report",
+    "replyConfirmed": "✅ The office confirmed this: {what}.",
+    "replyRejected": "❌ The office did not accept this ({what}). Reason: {reason}"
   },
   "telegram": {
     "groups": {
@@ -3299,6 +3311,57 @@
       "unlinkTitle": "Unlink your Telegram account?",
       "unlinkDescription": "The bot stops accepting your reports until you link again.",
       "unlinked": "Telegram unlinked"
+    },
+    "queries": {
+      "maintenanceTitle": "Maintenance Queries",
+      "maintenanceDescription": "Reports sent to the Telegram bot about lifts. Confirm each suggestion to record it in the lift's history, or reject it with a reason. The sender is told either way.",
+      "installationTitle": "Installation Queries",
+      "installationDescription": "Reports sent to the Telegram bot about projects. Confirm each suggestion to record it on the project, or reject it with a reason. The sender is told either way.",
+      "empty": "Nothing to review",
+      "emptyHint": "New reports from Telegram appear here once the bot has read them.",
+      "truncated": "Showing the oldest {n} suggestions. Review these to see the rest.",
+      "lift": "Lift",
+      "project": "Project",
+      "notALift": "Not a lift",
+      "transcript": "Voice note:",
+      "voice": "Voice note",
+      "files": {
+        "photo": "Photo",
+        "video": "Video",
+        "document": "File"
+      },
+      "filesHeld": "{n, plural, one {# file not available yet (being checked or refused)} other {# files not available yet (being checked or refused)}}",
+      "unknownSender": "Unknown sender",
+      "privateChat": "Private chat",
+      "group": "Group",
+      "fromButton": "Button",
+      "kinds": {
+        "idle_start": "Lift stopped",
+        "idle_end": "Back in service",
+        "part": "Part needed",
+        "visit": "Visit",
+        "progress": "Progress",
+        "media": "Photo or file",
+        "other": "Note"
+      },
+      "confirm": "Confirm",
+      "reject": "Reject",
+      "confirmTitle": "Confirm: {what}",
+      "confirmIntro": "Correct anything that is wrong. Empty fields keep what the bot understood.",
+      "acknowledgeDescription": "This report names no lift or project, so nothing is recorded. The sender is told it was seen.",
+      "confirmed": "Confirmed; the sender was told",
+      "rejectTitle": "Reject: {what}",
+      "rejectDescription": "Nothing is recorded. The bot replies with your reason in the chat where it was sent, so everyone in that group sees it.",
+      "rejected": "Rejected; the sender was told",
+      "fields": {
+        "day": "Day",
+        "dayHint": "Empty: the day the report was sent.",
+        "idleReason": "Reason",
+        "text": "Note",
+        "partName": "Part",
+        "quantity": "Quantity",
+        "unit": "Unit"
+      }
     }
   },
   "mail": {

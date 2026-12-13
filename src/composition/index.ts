@@ -145,6 +145,8 @@ export const fileAccess: FileAccess = {
   projects: "projects.read",
   // Opportunity files and vendor specifications (M6 phase 2).
   sales: "sales.read",
+  // Telegram report media, for the two review queues (M5 phase 8).
+  telegram: ["telegram.review.maintenance", "telegram.review.installation"],
 };
 
 /**
