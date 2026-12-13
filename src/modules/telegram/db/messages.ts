@@ -124,7 +124,7 @@ export async function setBurstTarget(
   rootId: string,
   target: Target,
   via: TargetVia,
-): Promise<number> {
+): Promise<string[]> {
   const set = { ...targetColumns(target), status: "ready" };
   const root = await tx
     .update(message)
@@ -136,7 +136,7 @@ export async function setBurstTarget(
     .set({ ...set, targetVia: "burst" })
     .where(and(eq(message.burstRootId, rootId), eq(message.status, "awaiting_target")))
     .returning({ id: message.id });
-  return root.length + members.length;
+  return [...root, ...members].map((r) => r.id);
 }
 
 export async function lockConversation(

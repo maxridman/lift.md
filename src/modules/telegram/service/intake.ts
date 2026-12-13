@@ -54,6 +54,7 @@ import {
 import type { InlineKeyboard } from "../ports";
 import { MEDIA_RECEIVED } from "./media";
 import { queueMessage } from "./outbound";
+import { MESSAGE_READY } from "./structure";
 
 /**
  * Field reports and the "which lift?" dialog (M5 phase 4, ADR-063, F2 to
@@ -180,6 +181,7 @@ export async function intakeReport(
     via,
   });
   if (!inserted) return "ignored";
+  if (target) await announceReady(tx, [id]);
   await recordAudit(tx, sender.actor, {
     action: "telegram.message.receive",
     entityType: "telegram_message",
@@ -562,7 +564,9 @@ async function answerQuestion(
   press: { callbackId: string; clearMessageId: number; label: string | null } | null,
 ): Promise<void> {
   const { tx } = step;
-  const count = await setBurstTarget(tx, conversation.rootMessageId, target, via);
+  const ready = await setBurstTarget(tx, conversation.rootMessageId, target, via);
+  const count = ready.length;
+  await announceReady(tx, ready);
   await closeConversation(tx, chat.id, conversation.tgUserId, step.now);
   await recordAudit(tx, sender.actor, {
     action: "telegram.message.target",
@@ -587,4 +591,16 @@ async function answerQuestion(
     ...(press ? { callbackId: press.callbackId } : {}),
     ...(clearMessageId ? { clearMessageId } : {}),
   });
+}
+
+/** Messages that now have a target go to the structurer (phase 6). */
+async function announceReady(tx: DbExecutor, messageIds: readonly string[]): Promise<void> {
+  for (const messageId of messageIds) {
+    await emit(tx, null, {
+      type: MESSAGE_READY,
+      aggregateType: "telegram_message",
+      aggregateId: messageId,
+      payload: { messageId },
+    });
+  }
 }

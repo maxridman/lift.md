@@ -414,6 +414,13 @@
       "when": 1797159780829,
       "tag": "0058_telegram_messages",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1797164115140,
+      "tag": "0059_telegram_suggestions",
+      "breakpoints": true
     }
   ]
 }

@@ -3121,7 +3121,7 @@
     }
   },
   "telegramBot": {
-    "notLinked": "Contul tău Telegram nu este legat de lift.md. Deschide profilul tău în CRM și apasă „Leagă Telegram”.",
+    "notLinked": "Contul tău Telegram nu este legat de lift.md. În CRM deschide meniul din dreapta sus > Profil și apasă „Leagă Telegram”.",
     "linked": "Gata, {name}. Contul tău Telegram este legat de lift.md.",
     "linkInvalid": "Codul de legare este greșit sau a expirat. Creează unul nou pe pagina profilului.",
     "linkTaken": "Acest cont Telegram este deja legat de alt utilizator. Codul nu mai este valabil; creează unul nou după ce contul este deconectat.",
@@ -3186,7 +3186,7 @@
     },
     "users": {
       "title": "Utilizatori Telegram",
-      "description": "Angajații care și-au legat contul Telegram, pe echipe.",
+      "description": "Angajații care și-au legat contul Telegram, pe echipe. Fiecare își leagă singur contul: meniul din dreapta sus > Profil > „Leagă Telegram”.",
       "name": "Nume",
       "role": "Rol",
       "telegram": "Telegram",

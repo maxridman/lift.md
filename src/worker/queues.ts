@@ -157,6 +157,27 @@ export const QUEUES: readonly QueueSpec[] = [
     deadLetter: DEAD_LETTER,
   },
   {
+    // One voice note to speech-to-text (M5 phase 6): a minute of audio takes seconds; 429 and
+    // 5xx are retried with backoff.
+    name: "telegram.transcribe",
+    retryLimit: 5,
+    retryDelay: 30,
+    retryBackoff: true,
+    retryDelayMax: 1800,
+    expireInSeconds: 600,
+    deadLetter: DEAD_LETTER,
+  },
+  {
+    // One report to suggestions through the LLM (M5 phase 6); retried like the transcription.
+    name: "telegram.structure",
+    retryLimit: 5,
+    retryDelay: 30,
+    retryBackoff: true,
+    retryDelayMax: 1800,
+    expireInSeconds: 300,
+    deadLetter: DEAD_LETTER,
+  },
+  {
     // One bot message; network errors and 429 are retried with backoff.
     name: "telegram.send",
     retryLimit: 5,

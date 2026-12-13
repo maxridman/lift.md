@@ -1,6 +1,13 @@
 /** The telegram-intake module's public API (docs/ARCHITECTURE.md section 4.2, ADR-063). */
 export { chatDecisionSchema, chatIdSchema, noInputSchema, userIdSchema } from "./schemas";
-export type { InlineKeyboard, SendOptions, TelegramGateway } from "./ports";
+export type {
+  FieldReportStructurer,
+  InlineKeyboard,
+  SendOptions,
+  StructurerResult,
+  TelegramGateway,
+  Transcriber,
+} from "./ports";
 export {
   approveTelegramGroup,
   blockTelegramGroup,
@@ -37,3 +44,18 @@ export {
   type FetchOutcome,
   MEDIA_RECEIVED,
 } from "./service/media";
+export {
+  TRANSCRIBE_SUBSCRIBER,
+  TRANSCRIPT_READY,
+  type TranscribeDeps,
+  type TranscribeOutcome,
+  transcribeVoice,
+} from "./service/voice";
+export {
+  MESSAGE_READY,
+  STRUCTURE_SUBSCRIBER,
+  type StructureDeps,
+  structureMessage,
+  type StructureOutcome,
+  SUGGESTION_CREATED,
+} from "./service/structure";

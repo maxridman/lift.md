@@ -20,6 +20,8 @@ import {
   telegramDownloadLimit,
   supplierDetails,
   telegramFromEnv,
+  structurerFromEnv,
+  transcriberFromEnv,
   vatPolicy,
 } from "@/composition";
 import { failStaleBankImports } from "@/modules/bank";
@@ -68,6 +70,8 @@ import {
 import { NIGHTLY, refreshReportsHandler } from "./handlers/reporting";
 import {
   fetchMediaHandler,
+  structureHandler,
+  transcribeHandler,
   processUpdateHandler,
   registerBot,
   sendHandler,
@@ -206,6 +210,17 @@ async function main(): Promise<void> {
   await boss.work("telegram.process-update", async ([job]) => {
     if (!job) return;
     log.info({ jobId: job.id, ...(await processTelegram(job)) }, "telegram update processed");
+  });
+  // Voice notes and report sorting (M5 phase 6): without keys, reports reach the office unsorted.
+  const transcribe = transcribeHandler(db, { storage, transcriber: transcriberFromEnv(env) });
+  await boss.work("telegram.transcribe", { localConcurrency: 2 }, async ([job]) => {
+    if (!job) return;
+    log.info({ jobId: job.id, ...(await transcribe(job)) }, "telegram voice handled");
+  });
+  const structure = structureHandler(db, { structurer: structurerFromEnv(env) });
+  await boss.work("telegram.structure", { localConcurrency: 2 }, async ([job]) => {
+    if (!job) return;
+    log.info({ jobId: job.id, ...(await structure(job)) }, "telegram report sorted");
   });
   const telegram = telegramFromEnv(env);
   if (telegram) {
