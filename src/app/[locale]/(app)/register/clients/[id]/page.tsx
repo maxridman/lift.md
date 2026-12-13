@@ -1,4 +1,6 @@
 import { companyLookup } from "@/composition";
+import { listClientThreads } from "@/modules/mail";
+import { ClientEmailCard } from "@/modules/mail/ui/client-email-card";
 import { getClient, getClientRegisterInfo, listElevators } from "@/modules/register";
 import { ClientDetailScreen } from "@/modules/register/ui/client-detail-screen";
 import { StateRegisterPanel } from "@/modules/register/ui/state-register-panel";
@@ -6,6 +8,7 @@ import { can } from "@/platform/actor";
 import { getDb } from "@/platform/db";
 
 import { EntityHistoryCard } from "../../../_history/entity-history-card";
+import { threadItem } from "../../../mail/_lib";
 import { orNotFound, registerReader } from "../../_lib";
 import { updateClientFromRegisterAction } from "../actions";
 
@@ -29,6 +32,10 @@ export default async function ClientPage({
     ? await getClientRegisterInfo(getDb(), actor, { clientId: client.id }, { companyLookup })
     : null;
   const canUpdate = can(actor, "register.client.write") && !client.archived;
+  // Only threads from mailboxes the viewer already reads (their own, their shared inboxes).
+  const mailThreads = can(actor, "mail.client.read")
+    ? await listClientThreads(getDb(), actor, { clientId: client.id, limit: 10 })
+    : null;
   return (
     <>
       <ClientDetailScreen
@@ -47,6 +54,11 @@ export default async function ClientPage({
           ) : undefined
         }
       />
+      {mailThreads ? (
+        <ClientEmailCard
+          threads={mailThreads.map((t) => threadItem(t, new Map([[client.id, client.legalName]])))}
+        />
+      ) : null}
       <EntityHistoryCard
         actor={actor}
         query={{

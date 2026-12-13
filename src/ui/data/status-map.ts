@@ -190,6 +190,14 @@ export const STATUS_MAP = {
     review: { tone: "warning", icon: Clock },
     closed: { tone: "neutral", icon: CircleCheck },
   },
+  /** A connected Gmail mailbox (mail, ADR-065). */
+  mailbox: {
+    connecting: { tone: "info", icon: CircleDot },
+    active: { tone: "success", icon: CircleCheck },
+    paused: { tone: "neutral", icon: PauseCircle },
+    error: { tone: "danger", icon: CircleX },
+    disconnected: { tone: "neutral", icon: Ban },
+  },
   payrollMonth: {
     draft: { tone: "neutral", icon: FileClock },
     approved: { tone: "primary", icon: FileCheck },

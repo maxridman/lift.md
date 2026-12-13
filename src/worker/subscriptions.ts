@@ -19,6 +19,14 @@ import {
 } from "@/modules/billing";
 import { SYNC_REQUESTED as COMPANYDIR_SYNC_REQUESTED } from "@/modules/companydir";
 import {
+  CONNECT_SUBSCRIBER as MAIL_CONNECT_SUBSCRIBER,
+  MAILBOX_AUTHORIZED,
+  MAILBOX_DISCONNECTED,
+  MODIFY_SUBSCRIBER as MAIL_MODIFY_SUBSCRIBER,
+  REVOKE_SUBSCRIBER as MAIL_REVOKE_SUBSCRIBER,
+  THREAD_MODIFIED,
+} from "@/modules/mail";
+import {
   FILE_UPLOADED,
   FILE_SCANNED,
   FILE_STORED,
@@ -114,6 +122,9 @@ export const SUBSCRIPTIONS: Readonly<Record<string, readonly string[]>> = {
   [REFRESH_REQUESTED]: [REPORTS_SUBSCRIBER],
   // "Run import now" (ADR-062): the queue name is the job's own.
   [COMPANYDIR_SYNC_REQUESTED]: ["companydir.sync"],
+  [MAILBOX_AUTHORIZED]: [MAIL_CONNECT_SUBSCRIBER],
+  [MAILBOX_DISCONNECTED]: [MAIL_REVOKE_SUBSCRIBER],
+  [THREAD_MODIFIED]: [MAIL_MODIFY_SUBSCRIBER],
   ...Object.fromEntries(REFRESH_EVENTS.map((type) => [type, [REFRESH_SUBSCRIBER]])),
 };
 

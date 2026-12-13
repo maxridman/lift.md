@@ -61,6 +61,35 @@ describe("identity catalog", () => {
     });
   });
 
+  it("gives office roles mail and Files, admin their management, Global Admin the signatures (ADR-065)", () => {
+    const office = [
+      "mail.connect",
+      "mail.client.read",
+      "mail.inbox.read",
+      "mail.inbox.work",
+      "files.shared",
+    ];
+    for (const role of ROLE_CODES) {
+      expect(roleDefaults(role)).toContain("files.private");
+      if (role === "technician" || role === "installation") {
+        for (const code of office) expect(roleDefaults(role)).not.toContain(code);
+      } else {
+        expect(roleDefaults(role)).toEqual(expect.arrayContaining(office));
+      }
+    }
+    for (const code of ["mail.inbox.manage", "mail.erase", "files.manage"] as const) {
+      expect(SENSITIVE_PERMISSIONS).toContain(code);
+      expect(ROLE_CODES.filter((r) => roleDefaults(r).includes(code)).sort()).toEqual([
+        "admin",
+        "global_admin",
+      ]);
+    }
+    expect(SENSITIVE_PERMISSIONS).toContain("mail.signature.manage");
+    expect(ROLE_CODES.filter((r) => roleDefaults(r).includes("mail.signature.manage"))).toEqual([
+      "global_admin",
+    ]);
+  });
+
   it("gives role management to the Global Admin only", () => {
     for (const role of ROLE_CODES.filter((r) => r !== "global_admin")) {
       expect(roleDefaults(role)).not.toContain("identity.role.manage");

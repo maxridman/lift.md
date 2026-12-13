@@ -8,8 +8,10 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 
 import {
+  clientAddressBook,
   efacturaFactoryFromEnv,
   mailerFromEnv,
+  mailGatewayFromEnv,
   pdfRendererFromEnv,
   periodLock,
   registerSourceFromEnv,
@@ -26,6 +28,7 @@ import {
   vatPolicy,
 } from "@/composition";
 import { failStaleBankImports } from "@/modules/bank";
+import { sweepExpiredOauthCodes } from "@/modules/mail";
 import { type PdfRenderer, RESCAN_QUEUE, sweepStaleUploads } from "@/modules/documents";
 import { expireStaleDeliveries } from "@/modules/notifications";
 import { sweepTelegramInbox, sweepUnstructuredReports } from "@/modules/telegram";
@@ -51,6 +54,13 @@ import {
   matchBankLinesHandler,
 } from "./handlers/bank";
 import { COMPANYDIR_SYNC, companydirSyncHandler } from "./handlers/companydir";
+import {
+  connectMailboxHandler,
+  modifyMailHandler,
+  revokeMailboxHandler,
+  syncMailboxHandler,
+  syncRoundHandler,
+} from "./handlers/mail";
 import { rescanHandler, scanFileHandler, verifyUploadHandler } from "./handlers/documents";
 import { alertAdmins, deliverHandler } from "./handlers/notifications";
 import {
@@ -295,6 +305,54 @@ async function main(): Promise<void> {
   // Nightly at 02:30 Chisinau; pg-boss keeps one schedule per name (re-registering updates it).
   await boss.schedule("reporting.refresh", "30 2 * * *", NIGHTLY, { tz: "Europe/Chisinau" });
 
+  // Mail (ADR-065): only when a gateway is configured (MAIL_GATEWAY != off).
+  const mailGateway = mailGatewayFromEnv(env);
+  if (mailGateway) {
+    const mailDeps = { box, gateway: mailGateway };
+    const connectMailbox = connectMailboxHandler(db, mailDeps);
+    await boss.work("mail.connect", async ([job]) => {
+      if (!job) return;
+      log.info({ jobId: job.id, outcome: await connectMailbox(job) }, "mailbox connect handled");
+    });
+    const revokeMailbox = revokeMailboxHandler(db, mailDeps);
+    await boss.work("mail.revoke", async ([job]) => {
+      if (!job) return;
+      log.info({ jobId: job.id, outcome: await revokeMailbox(job) }, "mailbox token revoked");
+    });
+    const modifyMail = modifyMailHandler(db, mailDeps);
+    await boss.work("mail.modify", async ([job]) => {
+      if (!job) return;
+      log.info({ jobId: job.id, outcome: await modifyMail(job) }, "mail change applied in Gmail");
+    });
+    const syncRound = syncRoundHandler(
+      db,
+      (mailboxId) => boss.send("mail.sync", { mailboxId }, { singletonKey: mailboxId }),
+      newId,
+    );
+    await boss.work("mail.sync-round", async ([job]) => {
+      if (!job) return;
+      log.debug({ jobId: job.id, ...(await syncRound()) }, "mail sync round");
+    });
+    const syncMailbox = syncMailboxHandler(
+      db,
+      { ...mailDeps, addressBook: clientAddressBook },
+      newId,
+    );
+    await boss.work("mail.sync", async ([job]) => {
+      if (!job) return;
+      // Counts and codes only: no addresses, subjects or bodies in the log.
+      const result = await syncMailbox(job);
+      const quiet =
+        result.outcome === "skipped" ||
+        (result.outcome === "synced" &&
+          result.imported + result.updated + result.removed + result.skipped === 0);
+      log[quiet ? "debug" : "info"]({ jobId: job.id, ...result }, "mailbox synced");
+    });
+    await boss.schedule("mail.sync-round", "* * * * *", null);
+  } else {
+    await boss.unschedule("mail.sync-round").catch(() => undefined);
+  }
+
   const syncLog = log.child({ queue: COMPANYDIR_SYNC });
   const syncCompanies = companydirSyncHandler(db, {
     source: registerSourceFromEnv(env),
@@ -373,6 +431,9 @@ async function main(): Promise<void> {
     )
       .then((failed) => failed && log.warn({ failed }, "stale bank imports failed"))
       .catch((error: unknown) => log.error({ err: error }, "bank import sweep failed"));
+    sweepExpiredOauthCodes(db)
+      .then((swept) => swept && log.info({ swept }, "expired mail codes deleted"))
+      .catch((error: unknown) => log.error({ err: error }, "mail code sweep failed"));
     sweepTelegramInbox(db)
       .then((cleared) => cleared && log.info({ cleared }, "old telegram payloads cleared"))
       .catch((error: unknown) => log.error({ err: error }, "telegram inbox sweep failed"));

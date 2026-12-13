@@ -233,6 +233,25 @@ const serverEnvSchema = z
     EFACTURA_GATEWAY: z.enum(["soap", "fake"]).default("soap"),
     // `1` lets a production build run the fake (the Railway demo); refused otherwise.
     EFACTURA_ALLOW_FAKE: z.enum(["0", "1"]).default("0"),
+    // Mail inboxes (ADR-065): `gmail` uses the Google OAuth client below; `fake`
+    // is an in-memory Gmail for local demos and tests (shown as such); `off`
+    // hides connecting. The client id and secret are set only in Railway.
+    MAIL_GATEWAY: z.enum(["off", "gmail", "fake"]).default("off"),
+    // `1` lets a production build run the fake mail gateway (the Railway demo).
+    MAIL_ALLOW_FAKE: z.enum(["0", "1"]).default("0"),
+    GOOGLE_OAUTH_CLIENT_ID: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z
+        .string()
+        .regex(/^[0-9a-z-]+\.apps\.googleusercontent\.com$/, {
+          message: "a Google OAuth web client id",
+        })
+        .optional(),
+    ),
+    GOOGLE_OAUTH_CLIENT_SECRET: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z.string().min(10).max(200).optional(),
+    ),
     // `1:<base64 32-byte key>[,2:<key>]` (platform/crypto). Required where secrets
     // are stored or sent, from M1 phase 4; checked again by parseMasterKeys.
     CREDENTIALS_MASTER_KEY: z.preprocess(
@@ -259,6 +278,23 @@ const serverEnvSchema = z
       env.NODE_ENV !== "production" ||
       env.EFACTURA_ALLOW_FAKE === "1",
     { path: ["EFACTURA_GATEWAY"], message: "fake in production needs EFACTURA_ALLOW_FAKE=1" },
+  )
+  .refine(
+    (env) =>
+      env.MAIL_GATEWAY !== "fake" || env.NODE_ENV !== "production" || env.MAIL_ALLOW_FAKE === "1",
+    { path: ["MAIL_GATEWAY"], message: "fake in production needs MAIL_ALLOW_FAKE=1" },
+  )
+  .refine(
+    (env) =>
+      env.MAIL_GATEWAY !== "gmail" ||
+      (env.GOOGLE_OAUTH_CLIENT_ID !== undefined &&
+        env.GOOGLE_OAUTH_CLIENT_SECRET !== undefined &&
+        env.CREDENTIALS_MASTER_KEY !== undefined),
+    {
+      path: ["MAIL_GATEWAY"],
+      message:
+        "gmail needs GOOGLE_OAUTH_CLIENT_ID, GOOGLE_OAUTH_CLIENT_SECRET and CREDENTIALS_MASTER_KEY",
+    },
   )
   .superRefine((env, ctx) => {
     if (env.APP_ENV !== "production") return;
