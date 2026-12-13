@@ -98,6 +98,8 @@ export async function getClient(db: Db, ctx: ActorContext, clientId: string) {
     externalRef: row.externalRef,
     notes: row.notes,
     archived: row.archivedAt !== null,
+    /** For optimistic edits (`expectedUpdatedAt`). */
+    updatedAt: row.updatedAt.toISOString(),
     bankAccounts: bankAccounts.map((a) => ({
       id: a.id,
       iban: a.iban,

@@ -103,6 +103,12 @@
       "empty": "Niciun Card",
       "count": "{count, plural, one {# card} few {# carduri} other {# de carduri}}",
       "moveFailed": "Mutarea {item} nu a reușit; cardul a revenit la locul său."
+    },
+    "searchCombobox": {
+      "loading": "Se caută…",
+      "failed": "Căutarea a eșuat. Încercați din nou.",
+      "empty": "Nimic găsit",
+      "minLength": "Tastați cel puțin {count, plural, one {# caracter} few {# caractere} other {# de caractere}}"
     }
   },
   "shell": {
@@ -287,6 +293,20 @@
       "draft": "Ciornă",
       "approved": "Aprobată",
       "paid": "Plătită"
+    },
+    "company": {
+      "active": "Activă",
+      "in_liquidation": "În Lichidare",
+      "insolvent": "Insolvabilă",
+      "liquidated": "Lichidată",
+      "removed": "Lipsă Din Registru"
+    },
+    "registerImport": {
+      "running": "În Curs",
+      "applied": "Aplicat",
+      "unchanged": "Neschimbat",
+      "rejected": "Respins",
+      "failed": "Eșuat"
     }
   },
   "errors": {
@@ -432,7 +452,10 @@
     "groupPayroll": "Salarii",
     "payrollMonths": "Luni de Salarizare",
     "payrollEmployees": "Angajați",
-    "payrollSettings": "Bonus pe Montare"
+    "payrollSettings": "Bonus pe Montare",
+    "registerChanges": "Schimbări În Registru",
+    "companyRegister": "Registrul De Stat",
+    "companySearch": "Căutare Companii"
   },
   "problems": {
     "forbidden": "Nu aveți drept pentru această acțiune.",
@@ -624,7 +647,9 @@
     "stale_employee": "Angajatul s-a schimbat de când l-ați deschis. Reîncărcați pagina.",
     "employee_archived": "Acest angajat este arhivat.",
     "missing_iban": "Cineva plătit în această lună nu are IBAN. Adăugați-l înainte de aprobare.",
-    "employee_not_employed": "Acest angajat nu era angajat în luna respectivă."
+    "employee_not_employed": "Acest angajat nu era angajat în luna respectivă.",
+    "stale_client": "Altcineva a modificat clientul între timp. Reîncărcați și încercați din nou.",
+    "register_changed": "Registrul de stat a fost actualizat între timp. Reîncărcați pentru a vedea datele noi și încercați din nou."
   },
   "users": {
     "title": "Utilizatori",
@@ -724,6 +749,8 @@
     "register_fee_write": "Stabilirea tarifelor lunare",
     "register_import": "Import din Excel",
     "register_qr_manage": "Gestionarea etichetelor QR",
+    "companydir_read": "Căutarea în registrul de stat",
+    "companydir_sync": "Actualizarea registrului de stat",
     "servicing_read": "Vizualizarea deservirii",
     "servicing_idle_write": "Înregistrarea perioadelor de oprire",
     "servicing_idle_confirm": "Confirmarea perioadelor de oprire",
@@ -767,12 +794,14 @@
     "billing_email_send": "Trimitere documente clienților",
     "payroll_read": "Vizualizare salarii",
     "payroll_write": "Pregătire salarii",
-    "payroll_approve": "Aprobare și plată salarii"
+    "payroll_approve": "Aprobare și plată salarii",
+    "companydir_watch": "Urmărirea clienților în registrul de stat"
   },
   "permissionGroups": {
     "identity": "Utilizatori",
     "audit": "Istoric",
     "register": "Registru",
+    "companydir": "Registrul De Stat",
     "servicing": "Deservire",
     "billing": "Facturare",
     "bank": "Bancă",
@@ -832,7 +861,9 @@
       "archive": "Arhivează",
       "archiveTitle": "Arhivați acest client?",
       "archiveBody": "Un client arhivat dispare din liste și nu mai poate fi modificat. Un client cu contract activ nu poate fi arhivat.",
-      "archivedDone": "Client arhivat"
+      "archivedDone": "Client arhivat",
+      "administrator": "Administrator",
+      "administratorHint": "Se salvează ca persoană de contact cu funcția Administrator"
     },
     "bank": {
       "iban": "IBAN",
@@ -1114,6 +1145,85 @@
       "bulkIssue": "Emite stickerele lipsă",
       "bulkIssued": "{count, plural, =0 {Toate liftele deservite au deja sticker.} one {# sticker nou emis.} few {# stickere noi emise.} other {# de stickere noi emise.}}",
       "printUnprinted": "Tipărește stickerele netipărite"
+    },
+    "companyLookup": {
+      "label": "Căutați în Registrul de stat",
+      "placeholder": "Denumirea companiei sau IDNO",
+      "hint": "Alegerea unei companii completează câmpurile de mai jos; le puteți modifica. Nu este în registru? Introduceți datele manual.",
+      "status": {
+        "in_liquidation": "În lichidare",
+        "insolvent": "Procedură de insolvabilitate",
+        "liquidated": "Lichidată",
+        "removed": "Nu mai figurează în registru"
+      },
+      "perRegister": "Conform registrului de stat, {date}.",
+      "liquidatedOn": "Lichidată la {date}.",
+      "leaders": "Conducători: {roles}.",
+      "duplicateTitle": "Există deja un client cu acest IDNO",
+      "duplicateLink": "Deschideți {name}"
+    },
+    "stateRegister": {
+      "title": "Registrul De Stat",
+      "perRegister": "Conform registrului de stat, {date}",
+      "notInRegister": "Nu figurează în registrul de stat",
+      "noIdno": "Clientul nu are IDNO, deci nu poate fi găsit în registrul de stat.",
+      "notFound": "Nicio companie cu IDNO {idno} în copia registrului de stat.",
+      "update": "Actualizează Din Registru",
+      "differs": "Diferă de registru",
+      "status": "Stare",
+      "name": "Denumirea în registru",
+      "liquidatedOn": "lichidată la {date}",
+      "registeredOn": "Înregistrată la",
+      "snapshotDate": "Registrul la data",
+      "leaders": "Conducători și roluri",
+      "founders": "Fondatori și cote",
+      "activities": "Genuri de activitate",
+      "licensed": "Licențiată",
+      "updateTitle": "Actualizează Din Registru",
+      "updateBody": "Alegeți ce se copiază din registrul de stat în datele clientului.",
+      "cancel": "Anulează",
+      "apply": "Aplică",
+      "now": "Acum",
+      "register": "Registru",
+      "updated": "Client actualizat din registru",
+      "rawRoles": "Rol în registru: {roles}"
+    },
+    "changes": {
+      "title": "Schimbări În Registru",
+      "description": "Clienții noștri ale căror companii și-au schimbat starea, conducătorii sau fondatorii în fișierele recente ale registrului de stat.",
+      "snapshotDate": "Registrul Din",
+      "client": "Client",
+      "idno": "IDNO",
+      "kind": "Schimbare",
+      "kinds": {
+        "status": "Stare",
+        "removed": "A ieșit din registru",
+        "leaders": "Conducători",
+        "founders": "Fondatori"
+      },
+      "before": "Înainte",
+      "after": "După",
+      "statusNow": "Starea Acum",
+      "empty": "Nicio schimbare pentru clienții noștri",
+      "emptyHint": "Schimbările apar aici după fiecare import al registrului de stat.",
+      "search": "Căutați după client, companie sau IDNO"
+    },
+    "companySearch": {
+      "title": "Căutare Companii",
+      "description": "Orice companie din registrul de stat după denumire sau IDNO: datele ei, conducătorii și fondatorii, și dacă este deja clientul nostru.",
+      "placeholder": "Denumirea companiei sau IDNO",
+      "name": "Denumire",
+      "status": "Stare",
+      "client": "Clientul Nostru",
+      "alreadyClient": "Deja Client",
+      "openClient": "Deschideți {name}",
+      "addAsClient": "Adaugă Ca Client",
+      "empty": "Nu s-a găsit nicio companie",
+      "emptyHint": "Verificați scrierea sau căutați după IDNO (cel puțin 4 cifre).",
+      "start": "Căutați în registrul de stat",
+      "startHint": "Introduceți cel puțin 2 litere din denumire sau 4 cifre din IDNO.",
+      "limited": "Prea multe căutări",
+      "limitedHint": "Încercați din nou peste un minut."
     }
   },
   "roleAdmin": {
@@ -1264,7 +1374,9 @@
       "servicing_part_send_to_procurement": "Piesă trimisă la aprovizionare",
       "servicing_part_link_procurement": "Piesă legată de cererea de achiziție",
       "procurement_request_skip": "Cerere de achiziție necreată",
-      "servicing_part_unlink_procurement": "Piesă dezlegată de cererea anulată"
+      "servicing_part_unlink_procurement": "Piesă dezlegată de cererea anulată",
+      "companydir_sync_request": "Import din registrul de stat cerut",
+      "companydir_snapshot_apply": "Registrul de stat importat"
     }
   },
   "servicing": {
@@ -2905,6 +3017,27 @@
         "otherWithholdings": "Alte rețineri",
         "net": "Net"
       }
+    }
+  },
+  "companydir": {
+    "imports": {
+      "title": "Registrul De Stat",
+      "description": "Importurile registrului de companii ASP: data, rezultatul, numărul de rânduri și avertismentele.",
+      "startedAt": "Pornit",
+      "snapshotDate": "Registrul Din",
+      "outcome": "Rezultat",
+      "trigger": "Pornit De",
+      "manual": "Manual",
+      "scheduled": "Program",
+      "rowsTotal": "Rânduri",
+      "rowsNew": "Noi",
+      "rowsChanged": "Modificate",
+      "rowsRemoved": "Eliminate",
+      "warnings": "Avertismente",
+      "runNow": "Pornește Importul Acum",
+      "runNowHint": "Importul rulează în fundal și descarcă fișierul doar dacă ASP a publicat unul nou. Reîncărcați pagina peste câteva minute.",
+      "queued": "Import cerut",
+      "empty": "Niciun import încă"
     }
   }
 }

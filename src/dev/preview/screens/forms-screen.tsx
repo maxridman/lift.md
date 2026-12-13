@@ -14,6 +14,8 @@ import {
   PageHeader,
   RadioGroup,
   SearchableSelect,
+  SearchCombobox,
+  Field,
   Select,
   Switch,
   Textarea,
@@ -52,6 +54,24 @@ const schema = z.object({
   notes: z.string().max(1000),
 });
 type Values = z.input<typeof schema>;
+
+/** Fake state-register hits for the SearchCombobox demo (synthetic). */
+const REGISTER = [
+  { idno: "1003600044662", name: 'SRL "AUGUSTELIFT"', address: "mun. Chişinău, str. Test 1" },
+  {
+    idno: "1003600000013",
+    name: 'SRL "TEST COMPANIA 1"',
+    address: "mun. Chişinău, str. Exemplu 1",
+  },
+  { idno: "1003600000020", name: 'SRL "TEST COMPANIA 2"', address: "mun. Bălți, str. Exemplu 2" },
+];
+type RegisterHit = (typeof REGISTER)[number];
+
+async function searchRegister(q: string): Promise<RegisterHit[]> {
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  const needle = q.toLowerCase();
+  return REGISTER.filter((c) => c.name.toLowerCase().includes(needle) || c.idno.startsWith(q));
+}
 
 const BANKS = [
   "MAIB",
@@ -134,6 +154,20 @@ export function FormsScreen() {
         }}
       >
         <Section title={t("sectionCompany")} description={t("sectionCompanyHint")}>
+          <Field label={t("registerSearch")} hint={t("registerSearchHint")}>
+            {(p) => (
+              <SearchCombobox<RegisterHit>
+                {...p}
+                load={searchRegister}
+                toOption={(c) => ({ key: c.idno, label: c.name, hint: c.idno, detail: c.address })}
+                onSelect={(c) => {
+                  form.setValue("name", c.name, { shouldDirty: true });
+                  form.setValue("idno", c.idno, { shouldDirty: true });
+                  form.setValue("address", c.address, { shouldDirty: true });
+                }}
+              />
+            )}
+          </Field>
           <FormField<Values, "kind">
             name="kind"
             label={tl("kind")}

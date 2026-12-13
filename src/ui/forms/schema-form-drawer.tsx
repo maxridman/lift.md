@@ -106,6 +106,16 @@ export interface SchemaFormDrawerProps<T> {
   idempotent?: boolean;
   /** Live read-out under the fields (e.g. document totals), from the current values. */
   summary?: (values: FieldValues) => ReactNode;
+  /**
+   * Content above the fields that can fill them in (e.g. a company search):
+   * `setValues` sets the given fields as if typed; the user can still edit them.
+   */
+  lead?: (form: FormFiller) => ReactNode;
+}
+
+export interface FormFiller {
+  values: FieldValues;
+  setValues: (values: FieldValues) => void;
 }
 
 export function SchemaFormDrawer<T>({
@@ -124,6 +134,7 @@ export function SchemaFormDrawer<T>({
   onDone,
   idempotent = false,
   summary,
+  lead,
 }: SchemaFormDrawerProps<T>) {
   const toast = useToast();
   const submission = useIdempotencyKey();
@@ -170,6 +181,17 @@ export function SchemaFormDrawer<T>({
           onDone?.(result.data);
         }}
       >
+        {lead
+          ? lead({
+              values,
+              setValues: (next) => {
+                for (const [name, value] of Object.entries(next)) {
+                  form.setValue(name, value, { shouldDirty: true, shouldValidate: false });
+                }
+                form.clearErrors(Object.keys(next));
+              },
+            })
+          : null}
         {intro ? <Alert tone="info">{intro}</Alert> : null}
         {fields
           .filter((f) => !f.when || f.when(values))

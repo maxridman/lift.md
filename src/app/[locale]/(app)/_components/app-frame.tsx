@@ -2,6 +2,7 @@
 
 import {
   ArrowUpDown,
+  DatabaseZap,
   Building,
   Building2,
   CalendarRange,
@@ -31,6 +32,7 @@ import {
   BadgeDollarSign,
   IdCard,
   SlidersHorizontal,
+  SearchCheck,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useMemo, type ReactNode } from "react";
@@ -90,6 +92,13 @@ export function AppFrame({
             permission: "register.read",
           },
           {
+            id: "company-search",
+            label: t("companySearch"),
+            href: "/register/companies",
+            icon: SearchCheck,
+            permission: "companydir.read",
+          },
+          {
             id: "elevators",
             label: t("elevators"),
             href: "/register/elevators",
@@ -102,6 +111,13 @@ export function AppFrame({
             href: "/register/import",
             icon: FileUp,
             permission: "register.import",
+          },
+          {
+            id: "register-changes",
+            label: t("registerChanges"),
+            href: "/register/changes",
+            icon: Landmark,
+            permission: "companydir.watch",
           },
         ],
       },
@@ -325,6 +341,13 @@ export function AppFrame({
             href: "/admin/roles",
             icon: ShieldCheck,
             permission: "identity.role.manage",
+          },
+          {
+            id: "company-register",
+            label: t("companyRegister"),
+            href: "/admin/company-register",
+            icon: DatabaseZap,
+            permission: "companydir.sync",
           },
         ],
       },

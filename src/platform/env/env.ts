@@ -3,6 +3,43 @@ import { z } from "zod";
 import { parseMasterKeys } from "../crypto/crypto";
 import { CLIENT_IP_HEADERS } from "../http/client-ip";
 
+/** Field ranges of a five-field cron expression: minute, hour, day of month, month, day of week (0 and 7 are Sunday). */
+const CRON_FIELDS = [
+  { name: "minute", min: 0, max: 59 },
+  { name: "hour", min: 0, max: 23 },
+  { name: "day of month", min: 1, max: 31 },
+  { name: "month", min: 1, max: 12 },
+  { name: "day of week", min: 0, max: 7 },
+] as const;
+
+const CRON_ITEM = /^(\*|(\d{1,2})(?:-(\d{1,2}))?)(?:\/(\d{1,2}))?$/;
+
+/**
+ * Checks a five-field cron expression (numbers, `*`, ranges `a-b`, steps
+ * `/n` and lists `a,b`; no names) and that it runs at most hourly: the
+ * minute field must be one number. Answers null when it is fine, else what
+ * is wrong (never the value itself).
+ */
+export function cronProblem(expression: string): string | null {
+  const fields = expression.trim().split(/\s+/);
+  if (fields.length !== 5) return "a five-field cron expression, or empty";
+  for (const [i, field] of fields.entries()) {
+    const { name, min, max } = CRON_FIELDS[i]!;
+    for (const item of field.split(",")) {
+      const m = CRON_ITEM.exec(item);
+      if (!m) return `the ${name} field is not a number, *, range, step or list`;
+      const from = m[2] === undefined ? min : Number(m[2]);
+      const to = m[3] === undefined ? (m[2] === undefined ? max : from) : Number(m[3]);
+      if (from < min || to > max || from > to) return `the ${name} field is outside ${min}-${max}`;
+      if (m[4] !== undefined && (Number(m[4]) < 1 || Number(m[4]) > max))
+        return `the ${name} field has a step outside 1-${max}`;
+    }
+  }
+  if (!/^\d{1,2}$/.test(fields[0]!))
+    return "runs more often than hourly: give the minute as one number";
+  return null;
+}
+
 /**
  * Server-side environment, validated once at startup. Secrets never appear in
  * error messages: only the names of invalid variables are reported.
@@ -87,6 +124,25 @@ const serverEnvSchema = z
         .regex(/^\+?[0-9 ()-]{6,20}$/, { message: "a phone number" })
         .optional(),
     ),
+    // Company directory (ADR-046, ADR-062): the ASP open-data page and the worker's
+    // schedule (cron in Europe/Chisinau). An empty schedule turns the run off.
+    ASP_REGISTER_PAGE_URL: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z
+        .url({ protocol: /^https$/ })
+        // Pinned (SSRF guard): the worker fetches only this host; see registerSourceFromEnv.
+        .refine((value) => new URL(value).hostname === "www.asp.gov.md", {
+          message: "must be on www.asp.gov.md",
+        })
+        .default("https://www.asp.gov.md/ro/date-deschise/date-statistice/company"),
+    ),
+    COMPANYDIR_SYNC_CRON: z
+      .string()
+      .superRefine((value, ctx) => {
+        const problem = value === "" ? null : cronProblem(value);
+        if (problem) ctx.addIssue({ code: "custom", message: problem });
+      })
+      .default("0 6 * * *"),
     // e-Factura (ADR-054): `soap` talks to SFS with the API user saved in the app;
     // `fake` is an in-memory stand-in for local demos and tests, shown as such in the UI.
     EFACTURA_GATEWAY: z.enum(["soap", "fake"]).default("soap"),

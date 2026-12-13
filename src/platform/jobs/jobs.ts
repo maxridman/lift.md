@@ -18,6 +18,8 @@ export interface QueueSpec {
   retryDelayMax?: number;
   expireInSeconds?: number;
   deadLetter?: string;
+  /** pg-boss queue policy, set when the queue is created (it can't change later). */
+  policy?: "standard" | "singleton" | "exclusive";
 }
 
 /**
@@ -75,9 +77,9 @@ export async function installJobs(
     const existing = new Set((await boss.getQueues()).map((queue) => queue.name));
     // Dead-letter targets first: createQueue requires them to exist.
     const ordered = [...queues].sort((a, b) => Number(!!a.deadLetter) - Number(!!b.deadLetter));
-    for (const { name, ...options } of ordered) {
+    for (const { name, policy, ...options } of ordered) {
       if (existing.has(name)) await boss.updateQueue(name, options);
-      else await boss.createQueue(name, options);
+      else await boss.createQueue(name, { ...options, ...(policy ? { policy } : {}) });
     }
     await boss.getDb().executeSql(GRANTS);
   } finally {

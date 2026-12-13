@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { parseServerEnv } from "./env";
+import { cronProblem, parseServerEnv } from "./env";
 
 const valid = {
   NODE_ENV: "development",
@@ -71,5 +71,73 @@ describe("parseServerEnv", () => {
     expect(env.S3_ENDPOINT).toBeUndefined();
     expect(() => parseServerEnv({ ...valid, S3_ENDPOINT: "ftp://x" })).toThrow(/S3_ENDPOINT/);
     expect(() => parseServerEnv({ ...valid, S3_BUCKET: "Bad_Bucket" })).toThrow(/S3_BUCKET/);
+  });
+
+  it("pins the register page to www.asp.gov.md over HTTPS", () => {
+    expect(parseServerEnv(valid).ASP_REGISTER_PAGE_URL).toBe(
+      "https://www.asp.gov.md/ro/date-deschise/date-statistice/company",
+    );
+    expect(
+      parseServerEnv({ ...valid, ASP_REGISTER_PAGE_URL: "https://www.asp.gov.md/ro/other" })
+        .ASP_REGISTER_PAGE_URL,
+    ).toBe("https://www.asp.gov.md/ro/other");
+    for (const url of [
+      "https://evil.example/company",
+      "https://asp.gov.md/company",
+      "https://www.asp.gov.md.evil.example/company",
+      "http://www.asp.gov.md/company",
+    ]) {
+      expect(() => parseServerEnv({ ...valid, ASP_REGISTER_PAGE_URL: url })).toThrow(
+        /ASP_REGISTER_PAGE_URL/,
+      );
+    }
+  });
+});
+
+describe("COMPANYDIR_SYNC_CRON", () => {
+  it("accepts the default, an empty value and at most hourly schedules", () => {
+    expect(parseServerEnv(valid).COMPANYDIR_SYNC_CRON).toBe("0 6 * * *");
+    expect(parseServerEnv({ ...valid, COMPANYDIR_SYNC_CRON: "" }).COMPANYDIR_SYNC_CRON).toBe("");
+    for (const cron of [
+      "0 * * * *",
+      "15 6 * * 1",
+      "30 2,14 1-28 * 1-5",
+      "0 */6 * * *",
+      "0 6 */2 1-12/3 0,7",
+      "59 23 31 12 7",
+    ]) {
+      expect(cronProblem(cron), cron).toBeNull();
+    }
+  });
+
+  it("refuses malformed fields and values out of range", () => {
+    for (const cron of [
+      "0 6 * *",
+      "0 6 * * * *",
+      "60 6 * * *",
+      "0 24 * * *",
+      "0 6 0 * *",
+      "0 6 32 * *",
+      "0 6 * 13 *",
+      "0 6 * 0 *",
+      "0 6 * * 8",
+      "0 6-3 * * *",
+      "0 */0 * * *",
+      "0 6 * * MON",
+      "0 6,, * * *",
+      "0 6 1--2 * *",
+      "x y z w v",
+    ]) {
+      expect(cronProblem(cron), cron).not.toBeNull();
+    }
+    expect(() => parseServerEnv({ ...valid, COMPANYDIR_SYNC_CRON: "0 25 * * *" })).toThrow(
+      /COMPANYDIR_SYNC_CRON/,
+    );
+  });
+
+  it("refuses a schedule more often than hourly (a minute field that is not one number)", () => {
+    for (const cron of ["* * * * *", "*/5 * * * *", "0,30 * * * *", "0-5 6 * * *"]) {
+      expect(cronProblem(cron), cron).toMatch(/hourly/);
+    }
   });
 });

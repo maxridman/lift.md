@@ -94,6 +94,11 @@ export { DateRangePicker, isValidRange, type DateRange } from "./forms/date-rang
 export { Form, FormField, useFieldError } from "./forms/form";
 export { MoneyInput } from "./forms/money-input";
 export { SearchableSelect, type SearchableOption } from "./forms/searchable-select";
+export {
+  SearchCombobox,
+  type SearchComboboxOption,
+  type SearchComboboxProps,
+} from "./forms/search-combobox";
 export { UnsavedChangesGuard } from "./forms/unsaved-changes-guard";
 export { FormDrawer } from "./forms/form-drawer";
 export { useProblem } from "./forms/use-problem";
@@ -129,5 +134,6 @@ export {
   useActionRunner,
   type FieldKind,
   type FieldSpec,
+  type FormFiller,
   type SchemaFormDrawerProps,
 } from "./forms/schema-form-drawer";

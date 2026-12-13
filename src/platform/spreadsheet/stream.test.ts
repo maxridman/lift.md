@@ -6,9 +6,13 @@ import ExcelJS from "exceljs";
 import { afterAll, describe, expect, it } from "vitest";
 
 import {
+  isLostWorkbookPart,
   plainCell,
   readWorkbook,
+  retryBeforeFirstSheet,
   SpreadsheetLimitError,
+  SpreadsheetZipError,
+  type StreamLimits,
   streamWorkbook,
   writeWorkbook,
 } from "./stream";
@@ -24,7 +28,7 @@ async function write(name: string, fill: (wb: ExcelJS.Workbook) => void): Promis
   return path;
 }
 
-async function collect(path: string, limits = { maxRows: 100, maxColumns: 20 }) {
+async function collect(path: string, limits: StreamLimits = { maxRows: 100, maxColumns: 20 }) {
   const out: { name: string; rows: unknown[][] }[] = [];
   for await (const sheet of streamWorkbook(path, limits)) {
     const rows: unknown[][] = [];
@@ -68,6 +72,41 @@ describe("streamWorkbook", () => {
     );
     await expect(collect(path, { maxRows: 100, maxColumns: 2 })).rejects.toThrow(/columns/);
   });
+
+  it("stops at the sheet count and cell length limits", async () => {
+    const path = await write("c.xlsx", (wb) => {
+      wb.addWorksheet("A").addRow(["x".repeat(50)]);
+      wb.addWorksheet("B").addRow(["y"]);
+      wb.addWorksheet("C").addRow(["z"]);
+    });
+    await expect(collect(path, { maxRows: 10, maxColumns: 5, maxSheets: 2 })).rejects.toThrow(
+      /sheets/,
+    );
+    await expect(collect(path, { maxRows: 10, maxColumns: 5, maxCellChars: 49 })).rejects.toThrow(
+      /cell/,
+    );
+    expect(
+      await collect(path, { maxRows: 10, maxColumns: 5, maxSheets: 3, maxCellChars: 50 }),
+    ).toHaveLength(3);
+  });
+
+  it("checks the zip before parsing and refuses a bomb", async () => {
+    const path = await write("d.xlsx", (wb) => {
+      const s = wb.addWorksheet("S");
+      for (let i = 0; i < 2_000; i += 1) s.addRow(["same text in every row", 1, 2, 3]);
+    });
+    const tight = { maxEntries: 100, maxTotalBytes: 10_000_000, maxRatio: 2, ratioFloor: 0 };
+    const error = await collect(path, { maxRows: 5_000, maxColumns: 5, zip: tight }).catch(
+      (e: unknown) => e,
+    );
+    expect(error).toBeInstanceOf(SpreadsheetZipError);
+    expect((error as SpreadsheetZipError).reason).toBe("ratio");
+    await expect(
+      collect(path, { maxRows: 5_000, maxColumns: 5, zip: { ...tight, maxTotalBytes: 1_000 } }),
+    ).rejects.toThrow(/total_size/);
+    // The default limits let an ordinary workbook through.
+    expect(await collect(path, { maxRows: 5_000, maxColumns: 5 })).toHaveLength(1);
+  });
 });
 
 describe("plainCell", () => {
@@ -106,5 +145,59 @@ describe("writeWorkbook and readWorkbook", () => {
       for await (const sheet of readWorkbook(bytes, { maxRows: 1, maxColumns: 10 })) void sheet;
     };
     await expect(tooMany()).rejects.toBeInstanceOf(SpreadsheetLimitError);
+  });
+});
+
+describe("retryBeforeFirstSheet", () => {
+  const lost = () => new TypeError("Cannot read properties of undefined (reading 'sheets')");
+  async function drain<T>(it: AsyncIterable<T>): Promise<T[]> {
+    const out: T[] = [];
+    for await (const item of it) out.push(item);
+    return out;
+  }
+
+  it("reads again when the workbook part was lost before the first sheet", async () => {
+    let reads = 0;
+    const read = async function* () {
+      reads += 1;
+      if (reads < 3) throw lost();
+      yield "Company";
+    };
+    expect(await drain(retryBeforeFirstSheet(read, isLostWorkbookPart))).toEqual(["Company"]);
+    expect(reads).toBe(3);
+  });
+
+  it("gives up after the last attempt and passes other errors on at once", async () => {
+    let reads = 0;
+    const always = async function* () {
+      reads += 1;
+      yield* [];
+      throw lost();
+    };
+    await expect(drain(retryBeforeFirstSheet(always, isLostWorkbookPart, 2))).rejects.toThrow(
+      "reading 'sheets'",
+    );
+    expect(reads).toBe(2);
+    const other = async function* () {
+      reads += 1;
+      yield* [];
+      throw new Error("bad zip");
+    };
+    reads = 0;
+    await expect(drain(retryBeforeFirstSheet(other, isLostWorkbookPart))).rejects.toThrow(
+      "bad zip",
+    );
+    expect(reads).toBe(1);
+  });
+
+  it("never reads again once a sheet was yielded", async () => {
+    let reads = 0;
+    const read = async function* () {
+      reads += 1;
+      yield "Company";
+      throw lost();
+    };
+    await expect(drain(retryBeforeFirstSheet(read, isLostWorkbookPart))).rejects.toThrow(TypeError);
+    expect(reads).toBe(1);
   });
 });

@@ -1,4 +1,5 @@
-import type { Tx } from "@/platform/db/transaction";
+import type { ActorContext } from "@/platform/actor";
+import type { Db, Tx } from "@/platform/db/transaction";
 
 /**
  * Ports the register needs from modules that depend on it (it may not import
@@ -11,4 +12,50 @@ export interface PeriodLock {
    * transaction that makes the change; the answer holds until it ends.
    */
   isLockedFrom(tx: Tx, day: string): Promise<boolean>;
+}
+
+/** A company in the state register, as the client form shows it. */
+export interface RegisterCompany {
+  idno: string | null;
+  name: string;
+  legalForm: string | null;
+  address: string | null;
+  /** active, in_liquidation, insolvent, liquidated or removed (derived from the register). */
+  status: string;
+  registeredOn: string | null;
+  liquidatedOn: string | null;
+}
+
+/** One company with its current leaders, founders and activities. */
+export interface RegisterCompanyDetail extends RegisterCompany {
+  snapshotDate: string | null;
+  roles: { kind: string; personName: string; roleText: string | null; shareBp: number | null }[];
+  activities: { code: string; licensed: boolean; name: string | null }[];
+}
+
+/** A status, leader or founder change of a company in a recent snapshot. */
+export interface RegisterCompanyChange {
+  idno: string;
+  companyName: string;
+  status: string;
+  kind: "status" | "removed" | "leaders" | "founders";
+  oldValue: string | null;
+  newValue: string | null;
+  snapshotDate: string | null;
+}
+
+/**
+ * The state register (companydir, ADR-062) as the register sees it: it never
+ * reads companydir tables. Each call authorizes `companydir.read` itself.
+ * Composition wires `@/modules/companydir`; tests use the in-memory fake.
+ */
+export interface CompanyLookup {
+  /** By name or IDNO; `limit` defaults to 10 (autocomplete) and is clamped to 20. */
+  search(db: Db, ctx: ActorContext, q: string, limit?: number): Promise<RegisterCompany[]>;
+  byIdno(db: Db, ctx: ActorContext, idno: string): Promise<RegisterCompanyDetail | null>;
+  changesForIdnos(
+    db: Db,
+    ctx: ActorContext,
+    idnos: readonly string[],
+  ): Promise<RegisterCompanyChange[]>;
 }

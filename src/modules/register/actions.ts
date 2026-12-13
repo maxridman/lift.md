@@ -4,7 +4,7 @@ import { z } from "zod";
 
 import { runAction } from "@/modules/identity";
 import { getDb } from "@/platform/db";
-import { searchLimiter } from "@/platform/http/rate-limit";
+import { takeSearch } from "@/platform/http/rate-limit";
 import { RateLimited } from "@/platform/problem";
 
 import {
@@ -14,7 +14,7 @@ import {
   bankAccountIdSchema,
   contactIdSchema,
   createBuildingSchema,
-  createClientSchema,
+  createClientFormSchema,
   createContractSchema,
   createElevatorSchema,
   setBuildingTypeSchema,
@@ -55,7 +55,7 @@ const REGISTER = { revalidate: ["/[locale]/register"] } as const;
 const db = () => getDb();
 
 export async function createClientAction(raw: unknown) {
-  return runAction(raw, createClientSchema, (ctx, i) => createClient(db(), ctx, i), {
+  return runAction(raw, createClientFormSchema, (ctx, i) => createClient(db(), ctx, i), {
     ...REGISTER,
     name: "register.createClient",
   });
@@ -155,7 +155,7 @@ export async function searchRegisterAction(raw: unknown) {
     raw,
     z.object({ q: z.string().max(200) }),
     (ctx, i) => {
-      const wait = searchLimiter.take(ctx.kind === "user" ? ctx.userId : ctx.name);
+      const wait = takeSearch(ctx);
       if (wait > 0) throw new RateLimited(wait);
       return searchRegister(db(), ctx, i);
     },

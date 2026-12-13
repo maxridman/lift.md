@@ -1,3 +1,4 @@
+import { createAspRegisterSource } from "@/integrations/asp/asp-register-source";
 import { fincombankXml } from "@/integrations/bankfeed/file/fincombank-xml";
 import { createFakeEFactura } from "@/integrations/efactura/fake";
 import { createSoapEFactura } from "@/integrations/efactura/soap";
@@ -12,9 +13,15 @@ import {
   projectWorkVatRule,
   vatRuleBasis,
 } from "@/modules/billing";
+import {
+  changesForIdnos,
+  getCompanyByIdno,
+  type RegisterSource,
+  searchCompanies,
+} from "@/modules/companydir";
 import type { FileAccess, ObjectStorage, PdfRenderer } from "@/modules/documents";
 import type { Mailer } from "@/modules/notifications";
-import type { PeriodLock } from "@/modules/register";
+import type { CompanyLookup, PeriodLock } from "@/modules/register";
 import type { SupplierDetails, VatPolicy } from "@/modules/sales";
 import { createSecretBox, parseMasterKeys, type SecretBox } from "@/platform/crypto";
 import { type ServerEnv, serverEnv } from "@/platform/env";
@@ -84,6 +91,16 @@ export function appPdfRenderer(): PdfRenderer {
 /** Billing's month lock for the register's fee changes (ADR-025): register may not import billing. */
 export const periodLock: PeriodLock = { isLockedFrom };
 
+/**
+ * The state register for the client screens (ADR-062): register may not read
+ * companydir tables. Each call authorizes `companydir.read` in companydir.
+ */
+export const companyLookup: CompanyLookup = {
+  search: (db, ctx, q, limit = 10) => searchCompanies(db, ctx, { q, limit }),
+  byIdno: (db, ctx, idno) => getCompanyByIdno(db, ctx, { idno }),
+  changesForIdnos: (db, ctx, idnos) => changesForIdnos(db, ctx, { idnos: [...idnos] }),
+};
+
 /** Installation-work VAT for sales offers (ADR-059): sales may not import billing. */
 export const vatPolicy: VatPolicy = {
   projectWorkRule: projectWorkVatRule,
@@ -129,4 +146,19 @@ export function efacturaFactoryFromEnv(env: ServerEnv): EFacturaGatewayFactory {
 /** Which e-Factura route the app shows (no adapter is built in a request). */
 export function efacturaMode(): "soap" | "fake" {
   return serverEnv().EFACTURA_GATEWAY;
+}
+
+/**
+ * The ASP open-data page (ADR-046). The allowed host is pinned here, not
+ * taken from the env URL (which env.ts also pins), so a changed variable
+ * can't widen what the worker fetches. Tests use the adapter's own
+ * `allowedHosts`.
+ */
+const ASP_ALLOWED_HOSTS = ["www.asp.gov.md"] as const;
+
+export function registerSourceFromEnv(env: ServerEnv): RegisterSource {
+  return createAspRegisterSource({
+    pageUrl: env.ASP_REGISTER_PAGE_URL,
+    allowedHosts: ASP_ALLOWED_HOSTS,
+  });
 }

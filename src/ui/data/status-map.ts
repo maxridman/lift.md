@@ -22,6 +22,22 @@ import type { BadgeTone } from "../primitives/badge";
  * `elevator.idle` is a display status derived from an open idle period.
  */
 export const STATUS_MAP = {
+  /** A company in the state register (companydir, ADR-062), derived from the register. */
+  company: {
+    active: { tone: "success", icon: CircleCheck },
+    in_liquidation: { tone: "warning", icon: Clock },
+    insolvent: { tone: "danger", icon: CircleX },
+    liquidated: { tone: "neutral", icon: Ban },
+    removed: { tone: "neutral", icon: CircleDashed },
+  },
+  /** One run of the state-register import (companydir.snapshot.outcome). */
+  registerImport: {
+    running: { tone: "info", icon: Clock },
+    applied: { tone: "success", icon: CircleCheck },
+    unchanged: { tone: "neutral", icon: CircleDashed },
+    rejected: { tone: "warning", icon: FileX },
+    failed: { tone: "danger", icon: CircleX },
+  },
   statementVersion: {
     draft: { tone: "neutral", icon: FileClock },
     approved: { tone: "primary", icon: FileCheck },

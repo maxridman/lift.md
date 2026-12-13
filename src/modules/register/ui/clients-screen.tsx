@@ -4,7 +4,7 @@ import { Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
-import { Link, useRouter } from "@/i18n/navigation";
+import { Link } from "@/i18n/navigation";
 import type { Page } from "@/platform/pagination";
 import {
   Badge,
@@ -16,13 +16,10 @@ import {
   PermissionGate,
   usePermissions,
   useTableUrlState,
-  useToast,
-  SchemaFormDrawer,
 } from "@/ui";
 
-import { createClientAction } from "../actions";
-import { createClientSchema } from "../schemas";
-import { clientFields, clientDefaults } from "./client-fields";
+import { type CompanyDetails, CompanyPicker, type SearchCompanies } from "./company-picker";
+import { NewClientDrawer } from "./new-client-drawer";
 import { clientTableDef } from "./table-defs";
 
 /** Serializable client row handed from the server page. */
@@ -36,12 +33,17 @@ export interface ClientRowView {
   elevatorCount: number;
 }
 
-export function ClientsScreen({ page }: { page: Page<ClientRowView> }) {
+export function ClientsScreen({
+  page,
+  companyLookup,
+}: {
+  page: Page<ClientRowView>;
+  /** The state-register search for the New Client form; absent without companydir.read. */
+  companyLookup?: { search: SearchCompanies; details: CompanyDetails };
+}) {
   const t = useTranslations("register");
   const tn = useTranslations("nav");
   const permissions = usePermissions();
-  const router = useRouter();
-  const toast = useToast();
   const [state, setState, pending] = useTableUrlState(clientTableDef);
   const [creating, setCreating] = useState(false);
 
@@ -134,22 +136,19 @@ export function ClientsScreen({ page }: { page: Page<ClientRowView> }) {
         }
       />
       {creating ? (
-        <SchemaFormDrawer<{ id: string; warnings?: string[] }>
-          open
+        <NewClientDrawer
           onOpenChange={setCreating}
-          formId="create-client"
-          title={t("clients.new")}
-          schema={createClientSchema}
-          defaults={clientDefaults()}
-          fields={clientFields(t)}
-          action={createClientAction}
-          success={t("client.created")}
-          onDone={(v) => {
-            if (v.warnings?.includes("idno_check_digit")) {
-              toast.add({ tone: "warning", title: t("client.idnoWarning") });
-            }
-            router.push(`/register/clients/${v.id}`);
-          }}
+          lead={
+            companyLookup
+              ? (filler) => (
+                  <CompanyPicker
+                    filler={filler}
+                    search={companyLookup.search}
+                    details={companyLookup.details}
+                  />
+                )
+              : undefined
+          }
         />
       ) : null}
     </>

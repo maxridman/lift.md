@@ -12,6 +12,7 @@ import {
   mailerFromEnv,
   pdfRendererFromEnv,
   periodLock,
+  registerSourceFromEnv,
   secretBoxFromEnv,
   statementParsers,
   storageFromEnv,
@@ -42,6 +43,7 @@ import {
   ingestBankFileHandler,
   matchBankLinesHandler,
 } from "./handlers/bank";
+import { COMPANYDIR_SYNC, companydirSyncHandler } from "./handlers/companydir";
 import { verifyUploadHandler } from "./handlers/documents";
 import { alertAdmins, deliverHandler } from "./handlers/notifications";
 import {
@@ -212,6 +214,26 @@ async function main(): Promise<void> {
   });
   // Nightly at 02:30 Chisinau; pg-boss keeps one schedule per name (re-registering updates it).
   await boss.schedule("reporting.refresh", "30 2 * * *", NIGHTLY, { tz: "Europe/Chisinau" });
+
+  const syncCompanies = companydirSyncHandler(db, registerSourceFromEnv(env));
+  await boss.work(COMPANYDIR_SYNC, async ([job]) => {
+    if (!job) return;
+    const report = await syncCompanies(job);
+    log.info({ jobId: job.id, ...report }, "company register sync");
+  });
+  // env.ts validates the cron (five fields, at most hourly); a schedule pg-boss still
+  // refuses is logged, and the worker keeps running without the weekly check.
+  try {
+    if (env.COMPANYDIR_SYNC_CRON) {
+      await boss.schedule(COMPANYDIR_SYNC, env.COMPANYDIR_SYNC_CRON, null, {
+        tz: "Europe/Chisinau",
+      });
+    } else {
+      await boss.unschedule(COMPANYDIR_SYNC);
+    }
+  } catch (error) {
+    log.error({ err: error }, "company register sync schedule not set");
+  }
 
   await boss.work("billing.efactura.post", async ([job]) => {
     if (!job) return;

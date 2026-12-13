@@ -103,6 +103,12 @@
       "empty": "No Cards",
       "count": "{count, plural, one {# card} other {# cards}}",
       "moveFailed": "Moving {item} failed; it is back in its place."
+    },
+    "searchCombobox": {
+      "loading": "Searching…",
+      "failed": "The search failed. Try again.",
+      "empty": "Nothing found",
+      "minLength": "Type at least {count, plural, one {# character} other {# characters}}"
     }
   },
   "shell": {
@@ -287,6 +293,20 @@
       "draft": "Draft",
       "approved": "Approved",
       "paid": "Paid"
+    },
+    "company": {
+      "active": "Active",
+      "in_liquidation": "In Liquidation",
+      "insolvent": "Insolvent",
+      "liquidated": "Liquidated",
+      "removed": "Not In Register"
+    },
+    "registerImport": {
+      "running": "Running",
+      "applied": "Applied",
+      "unchanged": "Unchanged",
+      "rejected": "Rejected",
+      "failed": "Failed"
     }
   },
   "errors": {
@@ -432,7 +452,10 @@
     "groupPayroll": "Payroll",
     "payrollMonths": "Payroll Months",
     "payrollEmployees": "Employees",
-    "payrollSettings": "Bonus Rate"
+    "payrollSettings": "Bonus Rate",
+    "registerChanges": "Register Changes",
+    "companyRegister": "State Register",
+    "companySearch": "Company Search"
   },
   "problems": {
     "forbidden": "You don't have permission for this.",
@@ -624,7 +647,9 @@
     "stale_employee": "The employee changed since you opened it. Reload the page.",
     "employee_archived": "This employee is archived.",
     "missing_iban": "Someone paid in this month has no IBAN. Add it before approving.",
-    "employee_not_employed": "This employee was not employed in that month."
+    "employee_not_employed": "This employee was not employed in that month.",
+    "stale_client": "Someone changed this client meanwhile. Reload and try again.",
+    "register_changed": "The state register was updated meanwhile. Reload to see its new data and try again."
   },
   "users": {
     "title": "Users",
@@ -724,6 +749,8 @@
     "register_fee_write": "Set monthly fees",
     "register_import": "Import from Excel",
     "register_qr_manage": "Manage QR stickers",
+    "companydir_read": "Search the state register",
+    "companydir_sync": "Update the state register",
     "servicing_read": "View servicing",
     "servicing_idle_write": "Record stopped periods",
     "servicing_idle_confirm": "Confirm stopped periods",
@@ -767,12 +794,14 @@
     "billing_email_send": "Send documents to clients",
     "payroll_read": "View payroll",
     "payroll_write": "Prepare payroll",
-    "payroll_approve": "Approve and pay payroll"
+    "payroll_approve": "Approve and pay payroll",
+    "companydir_watch": "Watch our clients in the state register"
   },
   "permissionGroups": {
     "identity": "Users",
     "audit": "History",
     "register": "Register",
+    "companydir": "State Register",
     "servicing": "Servicing",
     "billing": "Billing",
     "bank": "Bank",
@@ -832,7 +861,9 @@
       "archive": "Archive",
       "archiveTitle": "Archive this client?",
       "archiveBody": "An archived client leaves the lists and can no longer be changed. A client with an active contract cannot be archived.",
-      "archivedDone": "Client archived"
+      "archivedDone": "Client archived",
+      "administrator": "Administrator",
+      "administratorHint": "Saved as a contact with the position Administrator"
     },
     "bank": {
       "iban": "IBAN",
@@ -1114,6 +1145,85 @@
       "bulkIssue": "Issue missing stickers",
       "bulkIssued": "{count, plural, =0 {Every serviced elevator already has a sticker.} one {# new sticker issued.} other {# new stickers issued.}}",
       "printUnprinted": "Print unprinted stickers"
+    },
+    "companyLookup": {
+      "label": "Find in the State Register",
+      "placeholder": "Company name or IDNO",
+      "hint": "Picking a company fills in the fields below; you can still change them. Not in the register? Type the details by hand.",
+      "status": {
+        "in_liquidation": "In liquidation",
+        "insolvent": "Insolvency proceedings",
+        "liquidated": "Liquidated",
+        "removed": "No longer in the register"
+      },
+      "perRegister": "Per the state register, {date}.",
+      "liquidatedOn": "Liquidated on {date}.",
+      "leaders": "Leaders: {roles}.",
+      "duplicateTitle": "A client with this IDNO already exists",
+      "duplicateLink": "Open {name}"
+    },
+    "stateRegister": {
+      "title": "State Register",
+      "perRegister": "Per the state register, {date}",
+      "notInRegister": "Not in the state register",
+      "noIdno": "The client has no IDNO, so it can't be found in the state register.",
+      "notFound": "No company with IDNO {idno} in the state register copy.",
+      "update": "Update From Register",
+      "differs": "Differs from the register",
+      "status": "Status",
+      "name": "Name in the register",
+      "liquidatedOn": "liquidated on {date}",
+      "registeredOn": "Registered on",
+      "snapshotDate": "Register as of",
+      "leaders": "Leaders and roles",
+      "founders": "Founders and shares",
+      "activities": "Activities",
+      "licensed": "Licensed",
+      "updateTitle": "Update From Register",
+      "updateBody": "Choose what to copy from the state register into the client.",
+      "cancel": "Cancel",
+      "apply": "Apply",
+      "now": "Now",
+      "register": "Register",
+      "updated": "Client updated from the register",
+      "rawRoles": "Register role: {roles}"
+    },
+    "changes": {
+      "title": "Register Changes",
+      "description": "Our clients whose company status, leaders or founders changed in the recent state register files.",
+      "snapshotDate": "Register Of",
+      "client": "Client",
+      "idno": "IDNO",
+      "kind": "Change",
+      "kinds": {
+        "status": "Status",
+        "removed": "Left the register",
+        "leaders": "Leaders",
+        "founders": "Founders"
+      },
+      "before": "Before",
+      "after": "After",
+      "statusNow": "Status Now",
+      "empty": "No changes for our clients",
+      "emptyHint": "Changes appear here after each state register import.",
+      "search": "Search by client, company or IDNO"
+    },
+    "companySearch": {
+      "title": "Company Search",
+      "description": "Any company in the state register by name or IDNO: its details, leaders and founders, and whether it is already our client.",
+      "placeholder": "Company name or IDNO",
+      "name": "Name",
+      "status": "Status",
+      "client": "Our Client",
+      "alreadyClient": "Already a Client",
+      "openClient": "Open {name}",
+      "addAsClient": "Add as Client",
+      "empty": "No companies found",
+      "emptyHint": "Check the spelling, or search by IDNO (at least 4 digits).",
+      "start": "Search the state register",
+      "startHint": "Type at least 2 letters of a name or 4 digits of an IDNO.",
+      "limited": "Too many searches",
+      "limitedHint": "Try again in a minute."
     }
   },
   "roleAdmin": {
@@ -1264,7 +1374,9 @@
       "servicing_part_send_to_procurement": "Spare part sent to procurement",
       "servicing_part_link_procurement": "Spare part linked to purchase request",
       "procurement_request_skip": "Purchase request not created",
-      "servicing_part_unlink_procurement": "Spare part unlinked from cancelled request"
+      "servicing_part_unlink_procurement": "Spare part unlinked from cancelled request",
+      "companydir_sync_request": "State register import requested",
+      "companydir_snapshot_apply": "State register imported"
     }
   },
   "servicing": {
@@ -2905,6 +3017,27 @@
         "otherWithholdings": "Other withholdings",
         "net": "Net"
       }
+    }
+  },
+  "companydir": {
+    "imports": {
+      "title": "State Register",
+      "description": "Imports of the ASP company register: date, outcome, counts and warnings.",
+      "startedAt": "Started",
+      "snapshotDate": "Register Of",
+      "outcome": "Outcome",
+      "trigger": "Started By",
+      "manual": "By hand",
+      "scheduled": "Schedule",
+      "rowsTotal": "Rows",
+      "rowsNew": "New",
+      "rowsChanged": "Changed",
+      "rowsRemoved": "Removed",
+      "warnings": "Warnings",
+      "runNow": "Run Import Now",
+      "runNowHint": "The import runs in the background and downloads the file only when ASP published a new one. Reload the page in a few minutes.",
+      "queued": "Import requested",
+      "empty": "No imports yet"
     }
   }
 }

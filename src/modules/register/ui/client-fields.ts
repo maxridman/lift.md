@@ -35,6 +35,48 @@ export function clientFields(t: T): FieldSpec[] {
   ];
 }
 
+/**
+ * The New Client form: the client fields plus its administrator, filled from
+ * the state register and saved as a contact ("Administrator").
+ */
+export function newClientFields(t: T): FieldSpec[] {
+  const fields = clientFields(t);
+  const at = fields.findIndex((f) => f.name === "legalAddress") + 1;
+  return [
+    ...fields.slice(0, at),
+    {
+      name: "administrator",
+      label: t("client.administrator"),
+      hint: t("client.administratorHint"),
+    },
+    ...fields.slice(at),
+  ];
+}
+
+/**
+ * The New Client fields a state-register company fills in (ADR-062): name,
+ * IDNO, short legal form, legal address and the administrator (saved as a
+ * contact). Shared by the form's "Find in the State Register" picker and the
+ * Company Search page's "Add as Client", so both prefill the same way.
+ */
+export function companyPrefill(
+  company: {
+    name: string;
+    idno: string | null;
+    legalFormShort: string | null;
+    address: string | null;
+  },
+  administrator: string | null,
+): FieldValues {
+  return {
+    legalName: company.name,
+    idno: company.idno ?? "",
+    legalForm: company.legalFormShort ?? "",
+    legalAddress: company.address ?? "",
+    administrator: administrator ?? "",
+  };
+}
+
 export function clientDefaults(values: FieldValues = {}): FieldValues {
   return {
     legalName: "",

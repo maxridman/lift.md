@@ -1,3 +1,5 @@
+import type { ActorContext } from "@/platform/actor";
+
 /**
  * In-memory token bucket per key (docs/SECURITY.md section 7, "Rate
  * limiting": acceptable while there is one app instance). `take` spends one
@@ -43,6 +45,15 @@ export const sessionLimiter = createRateLimiter({ perMinute: 120 });
 export const actionLimiter = createRateLimiter({ perMinute: 120 });
 /** The global search box: 30 searches a minute per user (it runs two ILIKE scans). */
 export const searchLimiter = createRateLimiter({ perMinute: 30 });
+/**
+ * Spends one of the actor's searches (searchLimiter, keyed by user, or by
+ * name for a system actor). Answers 0, or the seconds to wait. Shared by
+ * every company-register search: the Company Search page, the New Client
+ * form's search and the global search.
+ */
+export function takeSearch(ctx: ActorContext): number {
+  return searchLimiter.take(ctx.kind === "user" ? ctx.userId : ctx.name);
+}
 /** Import uploads: 10 files a minute per user (each is parsed in memory by the worker). */
 export const uploadLimiter = createRateLimiter({ perMinute: 10 });
 /** The `qr` class: 30 sticker scans a minute per client IP (`/e/*`, before any session check). */

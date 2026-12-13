@@ -68,6 +68,8 @@ const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly Permi
     "register.client.write",
     "register.import",
     "register.qr.manage",
+    "companydir.read",
+    "companydir.sync",
     "bank.read",
     "bank.import",
     "admin.jobs.read",
@@ -103,6 +105,7 @@ const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly Permi
     "sales.milestone.write",
     "reporting.overview.read",
     "reporting.refresh",
+    "companydir.read",
   ],
   accounting: [
     "audit.read",
@@ -133,6 +136,8 @@ const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly Permi
     "projects.task.work",
     "procurement.read",
     "sales.contract.read",
+    "companydir.read",
+    "companydir.watch",
   ],
   servicing: [
     "register.client.write",
@@ -150,6 +155,8 @@ const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly Permi
     "projects.task.work",
     "procurement.read",
     "procurement.request.create",
+    "companydir.read",
+    "companydir.watch",
   ],
   technician: [
     "servicing.read",
@@ -164,6 +171,7 @@ const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly Permi
     "projects.manage",
     "procurement.read",
     "procurement.request.create",
+    "companydir.read",
   ],
   installation: [
     "register.elevator.write",
@@ -183,6 +191,7 @@ const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly Permi
     "sales.read",
     "sales.write",
     "sales.contract.read",
+    "companydir.read",
   ],
   legal: [
     "register.contract.write",
@@ -191,6 +200,7 @@ const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly Permi
     "sales.read",
     "sales.contract.read",
     "sales.contract.register",
+    "companydir.read",
   ],
   procurement: [
     "projects.read",
@@ -198,6 +208,7 @@ const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly Permi
     "procurement.read",
     "procurement.request.create",
     "procurement.manage",
+    "companydir.read",
   ],
 };
 

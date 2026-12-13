@@ -39,3 +39,12 @@ export const importRowTableDef = defineTableState({
   pageSizes: [100, 200],
   defaultPageSize: 100,
 });
+
+/** Company Search: the server's ranked hits for `q`, one page of up to 20. */
+export const companySearchTableDef = defineTableState({
+  sortable: [],
+  defaultSort: [],
+  filters: {},
+  pageSizes: [20],
+  defaultPageSize: 20,
+});

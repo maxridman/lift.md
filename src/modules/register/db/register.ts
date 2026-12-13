@@ -44,6 +44,24 @@ export async function updateClientRow(
   await db.update(client).set(set).where(eq(client.id, id));
 }
 
+/** Clients (archived too) with one of these IDNOs: the duplicate warning of the client form. */
+export async function selectClientsByIdno(db: DbExecutor, idnos: readonly string[]) {
+  if (idnos.length === 0) return [];
+  return db
+    .select({ id: client.id, legalName: client.legalName, idno: client.idno })
+    .from(client)
+    .where(inArray(client.idno, [...idnos]));
+}
+
+/** Current (not archived) clients that have an IDNO: the client watch. */
+export async function selectClientsWithIdno(db: DbExecutor) {
+  return db
+    .select({ id: client.id, legalName: client.legalName, idno: client.idno })
+    .from(client)
+    .where(and(isNull(client.archivedAt), sql`${client.idno} IS NOT NULL`))
+    .orderBy(asc(client.legalName));
+}
+
 export async function countActiveContracts(db: DbExecutor, clientId: string): Promise<number> {
   const rows = await db
     .select({ id: contract.id })
