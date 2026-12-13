@@ -120,3 +120,12 @@ export {
   reproduceStatements,
 } from "./service/reproduce";
 export { PAYMENT_METHODS, type PaymentMethod } from "./db/schema";
+export {
+  type DocumentEmail,
+  type DocumentSendRow,
+  listDocumentEmails,
+  previewDocumentSend,
+  sendDocuments,
+  sendStatementDocuments,
+  type SkipReason,
+} from "./service/send";

@@ -1,4 +1,4 @@
-import { eq, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 
 import type { DbExecutor } from "@/platform/db/transaction";
 
@@ -69,4 +69,23 @@ export async function expireQueued(tx: DbExecutor, hours: number): Promise<strin
     )
     .returning({ id: delivery.id });
   return rows.map((row) => row.id);
+}
+
+/** Document deliveries about some objects, newest first (at most 1000). */
+export async function selectDeliveries(
+  db: DbExecutor,
+  f: { templates: readonly string[]; relatedType: string; relatedIds: readonly string[] },
+): Promise<DeliveryRow[]> {
+  return db
+    .select()
+    .from(delivery)
+    .where(
+      and(
+        inArray(delivery.template, [...f.templates]),
+        eq(delivery.relatedType, f.relatedType),
+        inArray(delivery.relatedId, [...f.relatedIds]),
+      ),
+    )
+    .orderBy(desc(delivery.createdAt))
+    .limit(1000);
 }

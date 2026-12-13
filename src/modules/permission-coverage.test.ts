@@ -107,6 +107,7 @@ const NOT_SERVICES: Record<string, string> = {
   "notifications.expireStaleDeliveries": "worker sweep, no actor",
   "notifications.requestAuthEmail": "called by identity after its own authorize",
   "notifications.renderAuthEmail": "pure template",
+  "notifications.renderDocumentEmail": "pure template",
   "register.checkIdno": "pure",
   "register.isValidIban": "pure",
   "register.normalizeIban": "pure",

@@ -135,6 +135,15 @@ export function useBellItems(items: readonly NotificationItem[]): BellItem[] {
             href: "/billing/milestones",
           };
         }
+        if (n.template === "billing.email.failed") {
+          const statementId = String(n.data.statementId ?? "");
+          return {
+            ...base,
+            title: t("billingEmailFailed.title"),
+            body: t("billingEmailFailed.body", { reference: String(n.data.reference ?? "") }),
+            href: UUID.test(statementId) ? `/billing/statements/${statementId}` : undefined,
+          };
+        }
         if (n.template === "reporting.refresh.failed") {
           return {
             ...base,

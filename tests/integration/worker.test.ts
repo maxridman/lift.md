@@ -1,3 +1,4 @@
+import { createFakeStorage } from "../../src/integrations/s3/fake";
 import { randomBytes, randomUUID } from "node:crypto";
 
 import { sql } from "drizzle-orm";
@@ -271,7 +272,7 @@ describeWithDb("worker: outbox relay and auth emails", () => {
 
     it("goes from the outbox through pg-boss to the mailer, once", async () => {
       const mailer = createFakeMailer();
-      const handle = deliverHandler(db, { mailer, box }, 5);
+      const handle = deliverHandler(db, { mailer, box, storage: createFakeStorage() }, 5);
       const id = await requestEmail("maria@lift.md", "ru");
       await drain();
       const job = await nextJob();

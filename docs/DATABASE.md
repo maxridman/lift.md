@@ -835,6 +835,8 @@ CREATE INDEX delivery_queued_idx ON notifications.delivery (created_at) WHERE st
 
 The secret is wiped when the email is sent, on the last failed attempt, and by the worker's sweep for a delivery still queued after 6 hours (a job that expired or was dead-lettered).
 
+**Document emails (M8 phase 3, migration `0049`, [ADR-061](DECISIONS.md#adr-061)):** `data jsonb` (the values the text shows, validated per template in `notifications/service/documents.ts`; no secrets), `attachments jsonb` (`[{fileId}]`, 1 to 10, files of the template's owner module; `delivery_attachments_ck` also forbids a sealed secret beside them), `related_type` and `related_id` (both or neither, e.g. `billing.statement`; partial index `delivery_related_idx` for the sent-mail log), `requested_by` (the user who asked). `last_error` never keeps an email address (replaced by `<address>`). Document deliveries are not swept after 6 hours: they fail after their last retry and ring `billing.email.failed`.
+
 ### Register import (M1)
 
 Built in M1 phase 10 (migrations `0016_register_import.sql`, `0017_import_indexes_checks.sql`). `kind` is only `register_full` for now: one workbook with every sheet. Every batch is a dry run first; the commit is a separate step on the same batch, so there is no `dry_run` column. `import_row` is the only register table the app may delete from, because a batch that is validated again replaces its rows.

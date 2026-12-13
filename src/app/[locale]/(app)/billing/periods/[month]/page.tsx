@@ -2,9 +2,12 @@ import {
   getCloseBlockers,
   getCompanyProfile,
   getPeriodChecklist,
+  listDocumentEmails,
   listMonthInvoices,
   listMonthStatements,
+  previewDocumentSend,
 } from "@/modules/billing";
+import { DocumentEmailsCard } from "@/modules/billing/ui/document-emails-card";
 import { InvoicesCard } from "@/modules/billing/ui/invoices-card";
 import { MonthScreen } from "@/modules/billing/ui/month-screen";
 import { efacturaMode } from "@/composition";
@@ -19,6 +22,7 @@ import {
   issueInvoicesAction,
   markInvoicesExportedAction,
   reopenPeriodAction,
+  sendDocumentsAction,
   sendToEFacturaAction,
 } from "../../actions";
 
@@ -42,6 +46,11 @@ export default async function MonthPage({
     listMonthInvoices(db, actor, { month }, { mode: efacturaMode() }),
   ]);
   const canExport = can(actor, "billing.export");
+  const canEmail = can(actor, "billing.email.send");
+  const [emails, preview] = await Promise.all([
+    listDocumentEmails(db, actor, { month }),
+    canEmail ? previewDocumentSend(db, actor, { month }) : Promise.resolve(undefined),
+  ]);
   const blockers = canClose ? await getCloseBlockers(db, actor, { month }) : undefined;
   const contracts = await contractLabels(
     actor,
@@ -67,20 +76,28 @@ export default async function MonthPage({
         canExport ? `/api/v1/billing/periods/${month}/statements.xlsx?locale=${locale}` : undefined
       }
       invoices={
-        <InvoicesCard
-          month={month}
-          data={invoices}
-          closed={checklist.status === "closed"}
-          issue={can(actor, "billing.statement.approve") ? issueInvoicesAction : undefined}
-          send={can(actor, "billing.efactura.upload") ? sendToEFacturaAction : undefined}
-          markExported={
-            can(actor, "billing.efactura.upload") ? markInvoicesExportedAction : undefined
-          }
-          exportHref={canExport ? `/api/v1/billing/periods/${month}/efactura.xml` : undefined}
-          settingsHref={
-            can(actor, "admin.integrations.manage") ? "/billing/settings/efactura" : undefined
-          }
-        />
+        <>
+          <InvoicesCard
+            month={month}
+            data={invoices}
+            closed={checklist.status === "closed"}
+            issue={can(actor, "billing.statement.approve") ? issueInvoicesAction : undefined}
+            send={can(actor, "billing.efactura.upload") ? sendToEFacturaAction : undefined}
+            markExported={
+              can(actor, "billing.efactura.upload") ? markInvoicesExportedAction : undefined
+            }
+            exportHref={canExport ? `/api/v1/billing/periods/${month}/efactura.xml` : undefined}
+            settingsHref={
+              can(actor, "admin.integrations.manage") ? "/billing/settings/efactura" : undefined
+            }
+          />
+          <DocumentEmailsCard
+            emails={emails}
+            target={{ month }}
+            preview={preview}
+            send={canEmail ? sendDocumentsAction : undefined}
+          />
+        </>
       }
     />
   );

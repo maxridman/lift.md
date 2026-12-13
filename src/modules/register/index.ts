@@ -52,7 +52,9 @@ export {
   type BillableContract,
   type BillableUnit,
   type DocumentParties,
+  type DocumentRecipients,
   getDocumentParties,
+  getDocumentRecipients,
   getBillableUnits,
   listUncoveredElevators,
 } from "./service/billing";

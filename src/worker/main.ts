@@ -79,14 +79,14 @@ async function main(): Promise<void> {
   const mailer = mailerFromEnv(env);
   const box = secretBoxFromEnv(env);
   const retryLimit = QUEUES.find((q) => q.name === "notifications.deliver")!.retryLimit;
-  const handle = deliverHandler(db, { mailer, box }, retryLimit);
+  const storage = storageFromEnv(env);
+  const handle = deliverHandler(db, { mailer, box, storage }, retryLimit);
   await boss.work("notifications.deliver", async ([job]) => {
     if (!job) return;
     const outcome = await handle(job);
     log.info({ jobId: job.id, outcome }, "delivery handled");
   });
 
-  const storage = storageFromEnv(env);
   const validateLimit = QUEUES.find((q) => q.name === "register.import.validate")!.retryLimit;
   const validateImport = validateImportHandler(db, storage, validateLimit);
   await boss.work("register.import.validate", async ([job]) => {

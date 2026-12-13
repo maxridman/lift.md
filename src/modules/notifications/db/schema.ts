@@ -27,8 +27,28 @@ export const delivery = notificationsSchema.table(
     lastError: text("last_error"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     sentAt: timestamp("sent_at", { withTimezone: true }),
+    /** Document emails (M8, ADR-061): what the text shows (ids and display values, no secrets). */
+    data: jsonb().$type<Record<string, unknown>>(),
+    /** Document emails: `[{fileId}]` of the template's owner module, read by the worker. */
+    attachments: jsonb().$type<{ fileId: string }[]>(),
+    /** What the email is about (e.g. `billing.statement` and its id), for the sent-mail log. */
+    relatedType: text("related_type"),
+    relatedId: uuid("related_id"),
+    requestedBy: uuid("requested_by"),
   },
   (t) => [
+    index("delivery_related_idx")
+      .on(t.relatedType, t.relatedId)
+      .where(sql`${t.relatedType} IS NOT NULL`),
+    check(
+      "delivery_related_ck",
+      sql`(${t.relatedType} IS NULL) = (${t.relatedId} IS NULL) AND (${t.relatedType} IS NULL OR ${t.relatedType} ~ '^[a-z_]+\\.[a-z_]+$')`,
+    ),
+    check(
+      "delivery_attachments_ck",
+      sql`${t.attachments} IS NULL OR (jsonb_typeof(${t.attachments}) = 'array' AND jsonb_array_length(${t.attachments}) BETWEEN 1 AND 10 AND ${t.secretCiphertext} IS NULL)`,
+    ),
+    check("delivery_data_ck", sql`${t.data} IS NULL OR jsonb_typeof(${t.data}) = 'object'`),
     index("delivery_queued_idx")
       .on(t.createdAt)
       .where(sql`${t.status} = 'queued'`),

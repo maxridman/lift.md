@@ -1,4 +1,15 @@
-export type { MailMessage, Mailer } from "./ports";
+export type { MailAttachment, MailMessage, Mailer } from "./ports";
+export {
+  type DocumentDelivery,
+  type DocumentEmailRequest,
+  type DocumentLocale,
+  DOCUMENT_TEMPLATES,
+  type DocumentTemplate,
+  listDocumentDeliveries,
+  MAX_ATTACHMENT_BYTES,
+  renderDocumentEmail,
+  requestDocumentEmail,
+} from "./service/documents";
 export {
   type AuthEmailRequest,
   deliver,

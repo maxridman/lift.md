@@ -9,6 +9,8 @@ export interface SmtpMessage {
   to: string;
   subject: string;
   text: string;
+  replyTo?: string;
+  attachments?: readonly { filename: string; content: Uint8Array; contentType: string }[];
 }
 
 export function createSmtpMailer(options: { url: string; from: string }): {
@@ -39,6 +41,16 @@ export function createSmtpMailer(options: { url: string; from: string }): {
         to: message.to,
         subject: message.subject,
         text: message.text,
+        ...(message.replyTo ? { replyTo: message.replyTo } : {}),
+        ...(message.attachments?.length
+          ? {
+              attachments: message.attachments.map((a) => ({
+                filename: a.filename,
+                content: Buffer.from(a.content),
+                contentType: a.contentType,
+              })),
+            }
+          : {}),
       });
       if (info.rejected.length > 0) throw new Error("smtp rejected the recipient");
     },

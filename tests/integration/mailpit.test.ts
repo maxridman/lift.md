@@ -1,3 +1,4 @@
+import { createFakeStorage } from "../../src/integrations/s3/fake";
 import { randomBytes } from "node:crypto";
 
 import { drizzle } from "drizzle-orm/node-postgres";
@@ -60,7 +61,9 @@ describeWithMailpit("auth email end to end to Mailpit", () => {
       );
       expect(await relayOutbox(db, boss, subscribersOf)).toEqual({ published: 1, failed: 0 });
       const [job] = await boss.fetch("notifications.deliver");
-      expect(await deliverHandler(db, { mailer, box }, 5)(job!)).toBe("sent");
+      expect(await deliverHandler(db, { mailer, box, storage: createFakeStorage() }, 5)(job!)).toBe(
+        "sent",
+      );
 
       const search = await fetch(
         `${mailpit}/api/v1/search?query=${encodeURIComponent(`to:${recipient}`)}`,
