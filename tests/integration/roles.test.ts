@@ -106,6 +106,9 @@ describeWithDb("database roles", () => {
         "identity.user_permission_override",
         "identity.user_preference",
         "identity.verification",
+        // Computed lines of a draft month and its credits only, by trigger (0051).
+        "payroll.installation_credit",
+        "payroll.payroll_line",
         "platform.idempotency_key",
         "platform.outbox",
         "register.import_row",
@@ -209,9 +212,11 @@ describeWithDb("database roles", () => {
       const { rows } = await readonly.query<{ schema: string }>(
         `SELECT nspname AS schema FROM pg_namespace
           WHERE nspname = ANY($1) AND has_schema_privilege(nspname, 'USAGE')`,
-        [["audit", "documents", "identity", "notifications", "platform"]],
+        [["audit", "documents", "identity", "notifications", "platform", "payroll"]],
       );
       expect(rows).toEqual([]);
+      // Salaries (ADR-061): no schema access and no published view at all.
+      expect(await sqlState(readonly, "SELECT * FROM payroll.payroll_line")).toBe(DENIED);
       // Modules that publish v_public_* views (ADR-060) let it into the schema,
       // but only the views can be read.
       const { rows: tables } = await readonly.query<{ name: string }>(

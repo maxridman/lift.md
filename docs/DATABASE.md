@@ -988,7 +988,22 @@ erDiagram
 | `sales` (M6) | built phases 1-4: see "Sales" in section 6 (`0035`, `0036`): opportunities, specifications, files, `offer`, `offer_line`, `sales_contract`, `contract_milestone` | no `lead` table (a lead is the first column) and no `offer_approval` (the decision lives on the frozen offer version); milestones are a table, not jsonb (ADR-059) |
 | `telegram` (M5) | `chat(id, tg_chat_id, kind)`, `inbound_update(update_id PK, payload jsonb, received_at, processed_at)`, `message`, `media(file_id, tg_file_unique_id UNIQUE)`, `transcript(provider, language, text, confidence)`, `suggestion(id, message_ids[], proposal jsonb, status, decided_by)` | `update_id` PK gives webhook idempotency |
 | `reporting` (M7) | built phases 1-2: see "Reporting" below (`0039` to `0046`) | refreshed after a month is closed or reopened, nightly and on request (ADR-060) |
-| `payroll` (M8, if in scope) | `salary_period`, `salary_line` | separate schema, `payroll.*` permissions marked sensitive |
+| `payroll` (M8) | built phase 5: see "Payroll" below (`0051`) | replaces the old `salary_period`/`salary_line` outline (ADR-061) |
+
+### Payroll (M8, ADR-061)
+
+Migration `0051`. Salaries are personal data: only `lift_app` has the schema (`lift_readonly` gets nothing; no `v_public_*` view), and every service needs an explicit-only `payroll.*` grant (`0050`). All `*_by` columns reference `identity.user`.
+
+| Table | Key columns | Rules |
+|---|---|---|
+| `employee` | id, user_id (unique, optional staff login), name, position, iban (Moldovan format), employed_from, employed_to (inclusive), archived_at, version | archived, never deleted |
+| `base_salary` | employee_id, amount_bani (> 0), effective `daterange` `[from, to)` | `EXCLUDE` no overlap per employee |
+| `bonus_rate` | amount_bani (>= 0) per credited installation, effective | company-wide, `EXCLUDE` no overlap |
+| `payroll_month` | month (first day, PK), status `draft`/`approved`/`paid`, inputs_hash, generated_*, approved_*, paid_*, reopen_count, version | trigger `payroll_month_guard`: draft → approved → paid; approved → draft only with reopen_count + 1; approved needs a generation; an approved month is frozen; paid is final |
+| `installation_credit` | month, project_id (FK `projects.project`), employee_id | unique (project, employee); trigger: added or removed only while the month is a draft, never changed |
+| `payroll_line` | month, employee_id, kind (`base`, `bonus`, `leave`, `addition`, `deduction`, `withholding`), subkind (withholdings: `income_tax`, `health_insurance`, `social_insurance`, `other`), amount_bani (> 0), days (leave, for the record), quantity (bonus), note, computed (exactly base and bonus), voided_by/at/reason | trigger `payroll_line_guard`: lines change only in a draft month; a manual line is only voided, once; a computed line is deleted on regeneration, never voided. `lift_app` has DELETE on this table and `installation_credit` only |
+
+Net = gross (base + bonus + leave + additions − deductions) − withholdings, computed by the engine (phase 6); no tax rates are stored.
 
 
 ### Reporting (M7, ADR-060)
