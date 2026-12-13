@@ -1,9 +1,11 @@
+import { randomBytes } from "node:crypto";
+
 import { describe, expect, it } from "vitest";
 
 import { createSmsMdSender, SMSMD_ENDPOINT, SmsMdError } from "./sms-md";
 
 /** The sms.md adapter against a recorded fetch: request shape, answers, errors without secrets. */
-const credentials = { token: "tok_1234567890abcdef", sender: "LIFTMD" };
+const credentials = { token: randomBytes(16).toString("hex"), sender: "LIFTMD" };
 const message = { to: "+37369123456", text: "lift.md sign-in code: 123456." };
 
 function fakeFetch(status: number, body: unknown) {

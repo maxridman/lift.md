@@ -11,3 +11,5 @@ e50119af9bebeb5d907c77040186b9a762a04525:tests/integration/billing-efactura.test
 # False positives: made-up QR sticker tokens in the lift picker integration test, M5 phase 4.
 11f5f3419e794fa1a306aed233a9bccdfe0de837:tests/integration/telegram-picker.test.ts:generic-api-key:30
 11f5f3419e794fa1a306aed233a9bccdfe0de837:tests/integration/telegram-picker.test.ts:generic-api-key:31
+# False positive: a made-up sms.md token in the adapter unit test (commit 0287df3); replaced by a generated one in the next commit.
+0287df34106d04d9a0ed0c2f9e66814d222a4919:src/integrations/smsmd/sms-md.test.ts:generic-api-key:6
