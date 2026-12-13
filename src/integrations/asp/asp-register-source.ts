@@ -6,7 +6,9 @@
  */
 import { createHash } from "node:crypto";
 import { createWriteStream } from "node:fs";
-import { once } from "node:events";
+import { Readable, Transform } from "node:stream";
+import { pipeline } from "node:stream/promises";
+import type { ReadableStream as NodeReadableStream } from "node:stream/web";
 
 import type { RegisterFileInfo, RegisterSource } from "./types";
 
@@ -21,6 +23,16 @@ export interface AspSourceConfig {
 
 const MAX_REDIRECTS = 3;
 const ZIP_MAGIC = Buffer.from([0x50, 0x4b, 0x03, 0x04]);
+/** What the file may be served as; anything else (an HTML error page) is refused. */
+const FILE_TYPES = new Set([
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "application/octet-stream",
+]);
+
+/** Frees the connection of a response whose body is not read. */
+async function discard(response: Response): Promise<void> {
+  await response.body?.cancel().catch(() => undefined);
+}
 
 export class AspSourceError extends Error {}
 
@@ -78,14 +90,17 @@ export function createAspRegisterSource(config: AspSourceConfig): RegisterSource
         headers: { "user-agent": "lift-platform/1.0 (register sync)" },
       });
       if (response.status >= 300 && response.status < 400) {
+        await discard(response);
         const location = response.headers.get("location");
         if (!location)
           throw new AspSourceError(`redirect without location from ${current.hostname}`);
         current = checkUrl(location, current.href, config.allowedHosts);
         continue;
       }
-      if (!response.ok)
+      if (!response.ok) {
+        await discard(response);
         throw new AspSourceError(`${method} ${current.pathname} returned ${response.status}`);
+      }
       return response;
     }
     throw new AspSourceError("too many redirects");
@@ -116,6 +131,7 @@ export function createAspRegisterSource(config: AspSourceConfig): RegisterSource
       const html = (await readCapped(page, maxPage)).toString("utf8");
       const link = pickCompanyLink(findXlsxLinks(html, pageUrl.href, config.allowedHosts));
       const head = await request(link, "HEAD");
+      await discard(head);
       const length = Number(head.headers.get("content-length"));
       return {
         url: link.href,
@@ -130,29 +146,33 @@ export function createAspRegisterSource(config: AspSourceConfig): RegisterSource
       if (info.contentLength !== null && info.contentLength > maxFile)
         throw new AspSourceError("file too large");
       const response = await request(url, "GET");
-      const reader = response.body?.getReader();
-      if (!reader) throw new AspSourceError("empty download");
+      const type = (response.headers.get("content-type") ?? "").split(";")[0]!.trim().toLowerCase();
+      if (!FILE_TYPES.has(type)) {
+        await discard(response);
+        throw new AspSourceError(`unexpected content type: ${type || "none"}`);
+      }
+      if (!response.body) throw new AspSourceError("empty download");
       const hash = createHash("sha256");
-      const out = createWriteStream(toPath, { flags: "wx", mode: 0o600 });
       let bytes = 0;
       let magic = Buffer.alloc(0);
-      try {
-        for (;;) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          bytes += value.byteLength;
+      const check = new Transform({
+        transform(chunk: Buffer, _encoding, done) {
+          bytes += chunk.byteLength;
           if (bytes > maxFile) {
-            await reader.cancel();
-            throw new AspSourceError("file too large");
+            done(new AspSourceError("file too large"));
+            return;
           }
-          if (magic.length < 4) magic = Buffer.concat([magic, value]).subarray(0, 4);
-          hash.update(value);
-          if (!out.write(value)) await once(out, "drain");
-        }
-      } finally {
-        out.end();
-        await once(out, "close");
-      }
+          if (magic.length < 4) magic = Buffer.concat([magic, chunk]).subarray(0, 4);
+          hash.update(chunk);
+          done(null, chunk);
+        },
+      });
+      // pipeline cancels the download and rejects on any error, a write error included.
+      await pipeline(
+        Readable.fromWeb(response.body as NodeReadableStream<Uint8Array>),
+        check,
+        createWriteStream(toPath, { flags: "wx", mode: 0o600 }),
+      );
       // Every .xlsx is a zip: refuse anything else before it is parsed.
       if (!magic.equals(ZIP_MAGIC)) throw new AspSourceError("download is not an xlsx file");
       return { sha256: hash.digest("hex"), bytes };

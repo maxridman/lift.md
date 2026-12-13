@@ -12,6 +12,7 @@ const HOSTS = ["www.asp.gov.md"];
 const dir = mkdtempSync(join(tmpdir(), "asp-src-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
+const XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 const ZIP = Buffer.concat([Buffer.from([0x50, 0x4b, 0x03, 0x04]), Buffer.from("rest of the file")]);
 
 type Route = { status?: number; body?: Buffer | string; headers?: Record<string, string> };
@@ -125,7 +126,7 @@ describe("createAspRegisterSource", () => {
   });
 
   it("downloads to disk with its sha256", async () => {
-    const { fn } = fakeFetch({ [file]: { body: ZIP } });
+    const { fn } = fakeFetch({ [file]: { body: ZIP, headers: { "content-type": XLSX_TYPE } } });
     const source = createAspRegisterSource({ pageUrl: PAGE, allowedHosts: HOSTS, fetch: fn });
     const to = join(dir, "ok.xlsx");
     const result = await source.download(
@@ -140,7 +141,12 @@ describe("createAspRegisterSource", () => {
   });
 
   it("refuses a file that is not a zip, one over the cap, and a URL on another host", async () => {
-    const { fn } = fakeFetch({ [file]: { body: "<html>error</html>" } });
+    const { fn } = fakeFetch({
+      [file]: {
+        body: "<html>error</html>",
+        headers: { "content-type": "application/octet-stream" },
+      },
+    });
     const source = createAspRegisterSource({
       pageUrl: PAGE,
       allowedHosts: HOSTS,
@@ -158,5 +164,68 @@ describe("createAspRegisterSource", () => {
       source.download({ ...info, url: "https://evil.example/company.xlsx" }, join(dir, "e.xlsx")),
     ).rejects.toThrow(/host not allowed/);
     expect(existsSync(join(dir, "e.xlsx"))).toBe(false);
+  });
+
+  it("refuses a download whose Content-Type is not xlsx or octet-stream", async () => {
+    for (const type of ["text/html; charset=utf-8", undefined]) {
+      const { fn } = fakeFetch({
+        [file]: { body: ZIP, headers: type ? { "content-type": type } : {} },
+      });
+      const source = createAspRegisterSource({ pageUrl: PAGE, allowedHosts: HOSTS, fetch: fn });
+      await expect(
+        source.download(
+          { url: file, etag: null, lastModified: null, contentLength: null },
+          join(dir, `type-${type ? "html" : "none"}.xlsx`),
+        ),
+      ).rejects.toThrow(/content type/);
+    }
+    const octet = fakeFetch({
+      [file]: { body: ZIP, headers: { "content-type": "application/octet-stream" } },
+    });
+    const source = createAspRegisterSource({ pageUrl: PAGE, allowedHosts: HOSTS, fetch: octet.fn });
+    await expect(
+      source.download(
+        { url: file, etag: null, lastModified: null, contentLength: null },
+        join(dir, "octet.xlsx"),
+      ),
+    ).resolves.toMatchObject({ bytes: ZIP.length });
+  });
+
+  it("cancels the bodies of redirect and HEAD responses", async () => {
+    const cancelled: string[] = [];
+    const tracked = (label: string) =>
+      new ReadableStream({
+        pull(controller) {
+          controller.enqueue(new TextEncoder().encode("x"));
+        },
+        cancel() {
+          cancelled.push(label);
+        },
+      });
+    const fn = (async (input: URL | RequestInfo, init?: RequestInit) => {
+      const url = String(input);
+      if (url === PAGE)
+        return new Response(tracked("redirect"), {
+          status: 302,
+          headers: { location: "/ro/new-page" },
+        });
+      if (url.endsWith("/ro/new-page")) return new Response(`<a href="/files/company.xlsx">x</a>`);
+      if (init?.method === "HEAD") return new Response(tracked("head"), { status: 200 });
+      return new Response("not found", { status: 404 });
+    }) as typeof fetch;
+    const source = createAspRegisterSource({ pageUrl: PAGE, allowedHosts: HOSTS, fetch: fn });
+    expect((await source.latest()).url).toBe(file);
+    expect(cancelled).toEqual(["redirect", "head"]);
+  });
+
+  it("rejects when the file can't be written", async () => {
+    const { fn } = fakeFetch({ [file]: { body: ZIP, headers: { "content-type": XLSX_TYPE } } });
+    const source = createAspRegisterSource({ pageUrl: PAGE, allowedHosts: HOSTS, fetch: fn });
+    await expect(
+      source.download(
+        { url: file, etag: null, lastModified: null, contentLength: null },
+        join(dir, "no-such-dir", "x.xlsx"),
+      ),
+    ).rejects.toThrow(/ENOENT/);
   });
 });
