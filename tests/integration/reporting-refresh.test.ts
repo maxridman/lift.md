@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import { Client, Pool } from "pg";
-import { afterAll, beforeAll, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { syncCatalog } from "../../src/modules/identity";
 import { getRefreshStatus, refreshReports } from "../../src/modules/reporting";
@@ -9,6 +9,7 @@ import { createLead } from "../../src/modules/sales";
 import { PERMISSION_CODES, systemActor, type UserActor } from "../../src/platform/actor";
 import { Forbidden } from "../../src/platform/problem";
 import { newId } from "../../src/platform/ids";
+import { refreshReportsHandler } from "../../src/worker/handlers/reporting";
 import { createUser } from "../factories/identity";
 import { createMigratedDatabase, describeWithDb, type TempDatabase } from "./db";
 
@@ -97,5 +98,81 @@ describeWithDb("reporting refresh", () => {
     await expect(
       getRefreshStatus(db, systemActor("worker:none", [], { requestId: newId() })),
     ).rejects.toBeInstanceOf(Forbidden);
+  });
+
+  describe("the worker job", () => {
+    const runs = async () =>
+      (
+        await db.execute<{ trigger: string; status: string; error_code: string | null }>(
+          sql`SELECT trigger, status, error_code FROM reporting.refresh_run ORDER BY started_at`,
+        )
+      ).rows;
+    const event = (type: string, occurredAt: Date) => ({
+      data: { eventId: newId(), type, occurredAt: occurredAt.toISOString(), payload: {} },
+      retryCount: 0,
+    });
+
+    it("runs once for a burst of events: a refresh begun after an event covers it", async () => {
+      // Earlier tests logged runs at fixed (future) times; move them into the past.
+      await db.execute(sql`
+        UPDATE reporting.refresh_run SET started_at = now() - interval '1 hour'
+         WHERE started_at > now() - interval '1 hour'`);
+      const before = (await runs()).length;
+      const handle = refreshReportsHandler(db, 2);
+      const at = new Date();
+      expect(await handle(event("billing.period.closed.v1", at))).toEqual({
+        outcome: "ok",
+        trigger: "period_closed",
+      });
+      expect(await handle(event("reporting.refresh_requested.v1", at))).toEqual({
+        outcome: "skipped",
+        trigger: "manual",
+      });
+      expect(await handle(event("billing.period.reopened.v1", at))).toMatchObject({
+        outcome: "skipped",
+      });
+      expect(await handle({ data: { trigger: "nightly" }, retryCount: 0 })).toEqual({
+        outcome: "ok",
+        trigger: "nightly",
+      });
+      expect((await runs()).slice(before).map((r) => r.trigger)).toEqual([
+        "period_closed",
+        "nightly",
+      ]);
+      expect(await handle({ data: { what: 1 }, retryCount: 0 })).toEqual({
+        outcome: "invalid_job",
+      });
+    });
+
+    it("logs a failure, keeps the old data readable, and tells the admins on the last retry", async () => {
+      const handle = refreshReportsHandler(db, 2);
+      const other = new Client({ connectionString: database.url });
+      await other.connect();
+      try {
+        // A view held by another refresh: this one gives up after its lock timeout.
+        await other.query("BEGIN");
+        await other.query("REFRESH MATERIALIZED VIEW reporting.mv_sales_pipeline");
+        const job = { data: { trigger: "nightly" }, retryCount: 2 };
+        const outcome = await handle(job).then(
+          (r) => r,
+          (e: unknown) => e,
+        );
+        expect(outcome).toBeInstanceOf(Error);
+        await other.query("ROLLBACK");
+      } finally {
+        await other.end();
+      }
+      expect((await runs()).at(-1)).toEqual({
+        trigger: "nightly",
+        status: "failed",
+        error_code: "55P03",
+      });
+      expect(await pipeline()).toEqual([{ stage: "lead", n: 1 }]);
+      const alerts = await db.execute<{ data: { errorCode: string } }>(sql`
+        SELECT data FROM notifications.notification
+         WHERE template = 'reporting.refresh.failed' AND user_id = ${admin.userId}`);
+      expect(alerts.rows.map((r) => r.data)).toEqual([{ errorCode: "55P03" }]);
+      expect(await getRefreshStatus(db, admin)).toMatchObject({ lastFailedAt: expect.any(Date) });
+    }, 20_000);
   });
 });

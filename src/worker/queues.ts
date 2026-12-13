@@ -178,4 +178,12 @@ export const QUEUES: readonly QueueSpec[] = [
     expireInSeconds: 900,
     deadLetter: DEAD_LETTER,
   },
+  {
+    // Refreshes every reporting view; a run begun after the event covers it (ADR-060).
+    name: "reporting.refresh",
+    retryLimit: 2,
+    retryDelay: 60,
+    expireInSeconds: 300,
+    deadLetter: DEAD_LETTER,
+  },
 ];

@@ -6,7 +6,12 @@ import { isUuid } from "@/platform/ids";
 import type { JsonValue } from "@/platform/json";
 import { decodeCursor, encodeCursor, type Page } from "@/platform/pagination";
 
-import { type AuditRow, insertAuditRow, selectEntityHistory } from "../db/audit-log";
+import {
+  type AuditRow,
+  insertAuditRow,
+  selectEntityHistory,
+  selectLastActionAt,
+} from "../db/audit-log";
 
 /**
  * The audit trail (docs/SECURITY.md section 6). Every business mutation calls
@@ -123,4 +128,17 @@ export async function history(
   const nextCursor =
     rows.length > query.limit && last ? encodeCursor({ k: [], id: String(last.id) }) : null;
   return { items, nextCursor };
+}
+
+/**
+ * When `action` was last recorded on one entity, for a caller's own
+ * cool-down (for example "Refresh now"). Like recordAudit it doesn't
+ * authorize: the caller has already, and it returns a time only.
+ */
+export async function lastActionAt(
+  tx: DbExecutor,
+  entry: Pick<AuditEntry, "action" | "entityType" | "entityId">,
+): Promise<Date | null> {
+  entrySchema.pick({ action: true, entityType: true, entityId: true }).parse(entry);
+  return selectLastActionAt(tx, entry.entityType, entry.entityId, entry.action);
 }

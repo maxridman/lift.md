@@ -59,6 +59,7 @@ import {
   projectFromOfferHandler,
   renderOfferPdfHandler,
 } from "./handlers/sales";
+import { NIGHTLY, refreshReportsHandler } from "./handlers/reporting";
 import { QUEUES } from "./queues";
 import { subscribersOf } from "./subscriptions";
 
@@ -203,6 +204,15 @@ async function main(): Promise<void> {
   });
 
   const efactura = efacturaRunner(db, { factory: efacturaFactoryFromEnv(env), box });
+  const refreshLimit = QUEUES.find((q) => q.name === "reporting.refresh")!.retryLimit;
+  const refreshViews = refreshReportsHandler(db, refreshLimit);
+  await boss.work("reporting.refresh", async ([job]) => {
+    if (!job) return;
+    log.info({ jobId: job.id, ...(await refreshViews(job)) }, "reporting refresh handled");
+  });
+  // Nightly at 02:30 Chisinau; pg-boss keeps one schedule per name (re-registering updates it).
+  await boss.schedule("reporting.refresh", "30 2 * * *", NIGHTLY, { tz: "Europe/Chisinau" });
+
   await boss.work("billing.efactura.post", async ([job]) => {
     if (!job) return;
     log.info({ jobId: job.id, run: await efactura.post(job) }, "e-Factura uploads handled");

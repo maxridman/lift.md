@@ -1683,6 +1683,10 @@
         "title": "Acte aprobate de verificat",
         "body": "{count, plural, one {# act aprobat} few {# acte aprobate} other {# de acte aprobate}} pentru {month} nu mai corespund datelor. Decide dacă le corectezi."
       },
+      "reportingRefreshFailed": {
+        "title": "Prezentarea generală nu a putut fi actualizată",
+        "body": "Prezentarea generală pentru conducere arată încă cifre mai vechi (eroare {code}). Worker-ul va încerca din nou la noapte; verifică jurnalele lui."
+      },
       "outboxGaveUp": {
         "title": "O sarcină de fundal a renunțat",
         "body": "Evenimentul {eventType} nu a putut fi pus în coadă după încercări repetate. Verifică jurnalele worker-ului."

@@ -135,6 +135,14 @@ export function useBellItems(items: readonly NotificationItem[]): BellItem[] {
             href: "/billing/milestones",
           };
         }
+        if (n.template === "reporting.refresh.failed") {
+          return {
+            ...base,
+            title: t("reportingRefreshFailed.title"),
+            body: t("reportingRefreshFailed.body", { code: String(n.data.errorCode ?? "") }),
+            href: "/overview",
+          };
+        }
         if (n.template === "platform.outbox.gave_up") {
           return {
             ...base,
