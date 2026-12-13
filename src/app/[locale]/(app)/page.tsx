@@ -1,15 +1,17 @@
 import { headers } from "next/headers";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
+import { redirect } from "@/i18n/navigation";
 import { currentActor } from "@/modules/identity";
+import { can } from "@/platform/actor";
 import { newId } from "@/platform/ids";
 import { EmptyState, PageHeader } from "@/ui";
 
 import { ownRoleLabel } from "./_lib/role-labels";
 
 /**
- * Placeholder home until the operations dashboard (later M1 phases and M2).
- * Shows who is signed in; no business data.
+ * Home: management goes to the overview (M7); everyone else sees who is
+ * signed in until their own dashboards come.
  */
 export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -17,6 +19,8 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const t = await getTranslations("app");
   const ta = await getTranslations("auth");
   const actor = await currentActor(await headers(), newId());
+  // Management lands on the overview (M7, plan question 4 default).
+  if (actor && can(actor, "reporting.overview.read")) redirect({ href: "/overview", locale });
   return (
     <>
       <PageHeader title={t("productName")} description={t("comingSoon")} />
