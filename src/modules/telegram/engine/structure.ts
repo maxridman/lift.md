@@ -12,7 +12,8 @@ export type TargetKind = "elevator" | "project" | "none";
 export type SuggestionKind = "idle_start" | "idle_end" | "part" | "visit" | "progress" | "other";
 
 export interface Proposal {
-  kind: SuggestionKind;
+  /** "media": photos or a video without words (never from the model). */
+  kind: SuggestionKind | "media";
   proposal: Record<string, unknown>;
 }
 

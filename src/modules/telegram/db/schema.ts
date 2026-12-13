@@ -461,3 +461,24 @@ export const reminder = telegramSchema.table(
     index("reminder_elevator_idx").on(t.elevatorId),
   ],
 );
+
+/**
+ * Paid provider calls a sender started on one Chisinau day (M5 phase 10):
+ * `stt` (speech-to-text) and `llm` (the model). `tg_user_id` 0 counts every
+ * sender together, the daily total. A call is spent before it is made and
+ * refused once the day's limit is reached (engine/limits.ts).
+ */
+export const paidCall = telegramSchema.table(
+  "paid_call",
+  {
+    tgUserId: bigint("tg_user_id", { mode: "number" }).notNull(),
+    day: date({ mode: "string" }).notNull(),
+    kind: text().notNull(),
+    calls: integer().notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.tgUserId, t.day, t.kind] }),
+    check("paid_call_kind_ck", sql`${t.kind} IN ('stt','llm')`),
+    check("paid_call_calls_ck", sql`${t.calls} >= 1`),
+  ],
+);
