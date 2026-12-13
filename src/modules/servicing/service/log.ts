@@ -8,7 +8,7 @@ import {
   type UploadPolicy,
 } from "@/modules/documents";
 import { type ActorContext, authorize, type PermissionCode } from "@/platform/actor";
-import type { Db, DbExecutor } from "@/platform/db/transaction";
+import type { DbExecutor } from "@/platform/db/transaction";
 import { newId } from "@/platform/ids";
 import { Conflict, ValidationFailed } from "@/platform/problem";
 
@@ -24,7 +24,7 @@ import {
   countMonthOpenItems,
 } from "../db/records";
 import { addServiceLogEntrySchema, billingInputsSchema, elevatorHistorySchema } from "../schemas";
-import { actingUserId, mapConflicts } from "./common";
+import { actingUserId, type Deps, mapConflicts } from "./common";
 
 /**
  * The service log, the elevator history read model and the billing inputs
@@ -43,9 +43,10 @@ export const SERVICING_MEDIA: UploadPolicy = {
 };
 
 export async function addServiceLogEntry(
-  db: Db,
+  db: DbExecutor,
   ctx: ActorContext,
   input: z.input<typeof addServiceLogEntrySchema>,
+  deps: Pick<Deps, "source"> = {},
 ): Promise<{ id: string }> {
   authorize(ctx, LOG);
   const data = addServiceLogEntrySchema.parse(input);
@@ -67,6 +68,7 @@ export async function addServiceLogEntry(
         idlePeriodId: data.idlePeriodId ?? null,
         sparePartChargeId: data.sparePartChargeId ?? null,
         authorId: by,
+        ...(deps.source ? { source: deps.source.kind } : {}),
       });
       // Only the author's own, not rejected uploads for servicing (NotFound otherwise).
       await assertAttachable(tx, ctx, { fileIds: data.fileIds }, SERVICING_MEDIA);

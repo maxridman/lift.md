@@ -5,6 +5,7 @@ import { Pool } from "pg";
 import { createFakeStructurer } from "../../src/integrations/anthropic/fake";
 import { createFakeTranscriber } from "../../src/integrations/elevenlabs/fake";
 import { createFakeStorage } from "../../src/integrations/s3/fake";
+import { isLockedFrom } from "../../src/modules/billing";
 import { scanFile } from "../../src/modules/documents";
 import { createFakeTelegram } from "../../src/integrations/telegram/fake";
 import { createProject, createTask, listMyTasks } from "../../src/modules/projects";
@@ -13,11 +14,15 @@ import { assignElevators } from "../../src/modules/servicing";
 import {
   approveTelegramGroup,
   CLOUD_FILE_LIMIT,
+  confirmSuggestion,
+  countQueries,
   createLinkCode,
   fetchMedia,
   handleWebhook,
+  listQueries,
   listTelegramGroups,
   processUpdate,
+  rejectSuggestion,
   sendOutbound,
   structureMessage,
   sweepUnstructuredReports,
@@ -1114,6 +1119,212 @@ describeWithDb("telegram lift picker", () => {
       // A worker acting for nobody has no list of its own.
       const worker = systemActor("worker:test", ["projects.task.work"], { requestId: newId() });
       expect(await listMyTasks(db, worker)).toEqual([]);
+    });
+  });
+
+  describe("Maintenance and Installation Queries (phase 8)", () => {
+    const deps = { servicing: { periodLock: { isLockedFrom } }, now: () => at(1400) };
+    const pendingOf = async (messageId: string) => {
+      const { rows } = await db.execute<{ id: string; version: number; kind: string }>(sql`
+        SELECT id, version, kind FROM telegram.suggestion
+         WHERE message_id = ${messageId} AND status = 'pending' ORDER BY origin, position`);
+      return rows;
+    };
+
+    /** A lift report with one button suggestion (and its follow-up text). */
+    async function buttonReport(minute: number, button: number, detail?: string) {
+      const sent = send(tech, maint, at(minute), { text: `${ismail.code} raport` });
+      await sent.outcome;
+      await flush(at(minute));
+      const confirmation = lastSent(MAINT);
+      const data = confirmation.keyboard!.flat()[button]!.data;
+      expect(await press(tech, MAINT, confirmation.messageId, data, at(minute + 1))).toBe("action");
+      if (detail) {
+        expect(await send(tech, maint, at(minute + 2), { text: detail }).outcome).toBe("detailed");
+      }
+      const row = (await message(MAINT, sent.id))!;
+      return { id: row.id, tgId: sent.id, suggestion: (await pendingOf(row.id))[0]! };
+    }
+
+    async function idleOf(elevatorId: string) {
+      const { rows } = await db.execute<{
+        id: string;
+        status: string;
+        source: string;
+        source_ref: string | null;
+        until: string | null;
+      }>(sql`
+        SELECT id, status, source, source_ref, upper(period)::text AS until
+          FROM servicing.idle_period WHERE elevator_id = ${elevatorId} ORDER BY created_at`);
+      return rows;
+    }
+
+    it("confirms a suggestion whose model proposal is malformed, at the report's time", async () => {
+      const report = await buttonReport(1500, 0);
+      expect(report.suggestion.kind).toBe("visit");
+      // Model output of the wrong shape, and a time far before the report.
+      await db.execute(sql`
+        UPDATE telegram.suggestion
+           SET proposal = '{"quantity":"2","summary":5,"at":"2020-01-01T00:00:00Z"}'::jsonb
+         WHERE id = ${report.suggestion.id}`);
+      const done = await confirmSuggestion(
+        db,
+        admin,
+        { id: report.suggestion.id, version: report.suggestion.version, text: "Revizie" },
+        deps,
+      );
+      expect(done.outcome).toBe("confirmed");
+      const { rows } = await db.execute<{ occurred_at: Date; body: string; source: string }>(sql`
+        SELECT occurred_at, body, source FROM servicing.service_log_entry
+         WHERE id = ${done.appliedRef!.split(":")[1]!}`);
+      expect(rows[0]).toMatchObject({ body: "Revizie", source: "telegram" });
+      expect(new Date(rows[0]!.occurred_at).toISOString()).toBe(at(1500).toISOString());
+    });
+
+    it("lists a lift's suggestion only under Maintenance and confirms it once", async () => {
+      const report = await buttonReport(1300, 1, "motor ars");
+      const maintenance = await listQueries(db, admin, { section: "maintenance" });
+      const item = maintenance.reports.find((r) => r.messageId === report.id)!;
+      expect(item.target).toEqual({ kind: "elevator", elevatorId: ismail.id });
+      expect(item.suggestions.map((s) => s.kind)).toEqual(["idle_start"]);
+      const installation = await listQueries(db, admin, { section: "installation" });
+      expect(installation.reports.some((r) => r.messageId === report.id)).toBe(false);
+      expect(await countQueries(db, admin, { section: "maintenance" })).toBeGreaterThan(0);
+
+      // Nothing changes before the office confirms.
+      expect(await idleOf(ismail.id)).toEqual([]);
+      const input = { id: report.suggestion.id, version: report.suggestion.version };
+      const first = await confirmSuggestion(db, admin, input, deps);
+      expect(first.outcome).toBe("confirmed");
+      expect(await confirmSuggestion(db, admin, input, deps)).toEqual({
+        outcome: "already",
+        appliedRef: first.appliedRef,
+      });
+      const stops = await idleOf(ismail.id);
+      expect(stops).toEqual([
+        expect.objectContaining({
+          status: "confirmed",
+          source: "telegram",
+          source_ref: report.id,
+          until: null,
+        }),
+      ]);
+      expect(first.appliedRef).toBe(`servicing.idle_period:${stops[0]!.id}`);
+      await flush(at(1400));
+      expect(lastSent(MAINT)).toMatchObject({ replyTo: report.tgId });
+      expect(lastSent(MAINT).text).toContain("Biroul a confirmat");
+    });
+
+    it("refuses a second stop on a stopped lift and keeps the suggestion", async () => {
+      const report = await buttonReport(1310, 1, "iar oprit");
+      await expect(
+        confirmSuggestion(
+          db,
+          admin,
+          { id: report.suggestion.id, version: report.suggestion.version },
+          deps,
+        ),
+      ).rejects.toMatchObject({ code: expect.stringMatching(/idle_(already_open|overlap)/) });
+      expect(await pendingOf(report.id)).toHaveLength(1);
+      expect(await idleOf(ismail.id)).toHaveLength(1);
+    });
+
+    it("refuses a reviewer without the servicing right", async () => {
+      const report = await buttonReport(1315, 2);
+      const reviewer = actor(admin.userId, "admin", ["telegram.review.maintenance"]);
+      await expect(
+        confirmSuggestion(
+          db,
+          reviewer,
+          { id: report.suggestion.id, version: report.suggestion.version },
+          deps,
+        ),
+      ).rejects.toMatchObject({ status: 403 });
+      const installer = actor(admin.userId, "projects", ["telegram.review.installation"]);
+      await expect(
+        rejectSuggestion(db, installer, {
+          id: report.suggestion.id,
+          version: report.suggestion.version,
+          reason: "not mine",
+        }),
+      ).rejects.toMatchObject({ status: 403 });
+      expect(await pendingOf(report.id)).toHaveLength(1);
+
+      // Back in service, confirmed by the office, ends the open stop.
+      await confirmSuggestion(
+        db,
+        admin,
+        { id: report.suggestion.id, version: report.suggestion.version, day: "2026-12-16" },
+        deps,
+      );
+      expect((await idleOf(ismail.id))[0]!.until).toBe("2026-12-16");
+    });
+
+    it("turns a needed part into a requested part, and rejects with the reason told", async () => {
+      const report = await buttonReport(1320, 3, "contact ușă 2 buc");
+      const { appliedRef } = await confirmSuggestion(
+        db,
+        admin,
+        { id: report.suggestion.id, version: report.suggestion.version },
+        deps,
+      );
+      const partId = appliedRef!.split(":")[1]!;
+      const { rows } = await db.execute<{ part_name: string; quantity: string; status: string }>(
+        sql`SELECT part_name, quantity::text, status FROM servicing.spare_part_charge
+             WHERE id = ${partId}`,
+      );
+      expect(rows[0]).toMatchObject({ part_name: "contact ușă", status: "requested" });
+      expect(Number(rows[0]!.quantity)).toBe(2);
+
+      const visit = await buttonReport(1325, 0);
+      await rejectSuggestion(db, admin, {
+        id: visit.suggestion.id,
+        version: visit.suggestion.version,
+        reason: "Vizita a fost ieri",
+      });
+      await expect(
+        confirmSuggestion(
+          db,
+          admin,
+          { id: visit.suggestion.id, version: visit.suggestion.version + 1 },
+          deps,
+        ),
+      ).rejects.toMatchObject({ code: "suggestion_decided" });
+      await flush(at(1400));
+      expect(lastSent(MAINT).text).toContain("Vizita a fost ieri");
+    });
+
+    it("applies project reports and materials under Installation Queries", async () => {
+      const sent = send(installer, install, at(1330), { photo: 1330 });
+      await sent.outcome;
+      await flush(at(1330));
+      expect(await press(installer, INSTALL, lastSent(INSTALL).messageId, "t:0", at(1331))).toBe(
+        "button",
+      );
+      await flush(at(1331));
+      const confirmation = lastSent(INSTALL);
+      const [progress, materials] = confirmation.keyboard!.flat().map((b) => b.data);
+      await press(installer, INSTALL, confirmation.messageId, progress!, at(1332));
+      await send(installer, install, at(1333), { text: "uși montate la etajele 1-5" }).outcome;
+      await press(installer, INSTALL, confirmation.messageId, materials!, at(1334));
+      await send(installer, install, at(1335), { text: "buloane 40 buc" }).outcome;
+      const row = (await message(INSTALL, sent.id))!;
+      const items = (await listQueries(db, admin, { section: "installation" })).reports.find(
+        (r) => r.messageId === row.id,
+      )!;
+      const buttons = items.suggestions.filter((s) => s.origin === "button");
+      expect(buttons.map((s) => s.kind)).toEqual(["progress", "part"]);
+      for (const s of buttons) {
+        await confirmSuggestion(db, admin, { id: s.id, version: s.version }, deps);
+      }
+      const events = await db.execute<{ type: string; data: { text?: string } }>(sql`
+        SELECT type, data FROM projects.project_event
+         WHERE project_id = ${row.project_id} AND type = 'telegram.report'`);
+      expect(events.rows.at(-1)!.data.text).toBe("uși montate la etajele 1-5");
+      const requests = await db.execute<{ n: number }>(sql`
+        SELECT count(*)::int AS n FROM procurement.purchase_request
+         WHERE project_id = ${row.project_id}`);
+      expect(requests.rows[0]!.n).toBeGreaterThanOrEqual(1);
     });
   });
 });

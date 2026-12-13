@@ -269,6 +269,8 @@ async function summarizer(locale: string, titles: Map<string, string>) {
         return t("events.contractRegistered", { number: String(d.number ?? "") });
       case "procurement.requested":
         return t("events.procurementRequested", { number: String(d.number ?? "") });
+      case "telegram.report":
+        return t("events.fieldReport", { text: String(d.text ?? "") });
       case "procurement.received":
         return d.complete
           ? t("events.procurementReceived", { number: String(d.number ?? "") })

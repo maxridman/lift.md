@@ -3,7 +3,7 @@ import type { z } from "zod";
 import { recordAudit } from "@/modules/audit";
 import { type ActorContext, authorize, can, type PermissionCode } from "@/platform/actor";
 import { todayInChisinau } from "@/platform/dates";
-import type { Db, Tx } from "@/platform/db/transaction";
+import type { Db, DbExecutor, Tx } from "@/platform/db/transaction";
 import { newId } from "@/platform/ids";
 import { lineWithinLimit } from "@/platform/money";
 import { emit } from "@/platform/outbox";
@@ -37,7 +37,7 @@ const APPROVE = "servicing.parts.approve" satisfies PermissionCode;
 const monthOf = (day: string) => `${day.slice(0, 7)}-01`;
 
 export async function recordSparePart(
-  db: Db,
+  db: DbExecutor,
   ctx: ActorContext,
   input: z.input<typeof recordSparePartSchema>,
   deps: Deps = {},

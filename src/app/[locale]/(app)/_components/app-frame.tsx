@@ -40,6 +40,7 @@ import {
   SlidersHorizontal,
   SearchCheck,
   MessagesSquare,
+  MessageSquareText,
   UserCheck,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -165,6 +166,13 @@ export function AppFrame({
             icon: Package,
             permission: "servicing.read",
           },
+          {
+            id: "maintenance-queries",
+            label: t("maintenanceQueries"),
+            href: "/servicing/queries",
+            icon: MessageSquareText,
+            permission: "telegram.review.maintenance",
+          },
         ],
       },
       {
@@ -284,6 +292,13 @@ export function AppFrame({
             href: "/projects/tasks",
             icon: ListChecks,
             permission: "projects.task.work",
+          },
+          {
+            id: "installation-queries",
+            label: t("installationQueries"),
+            href: "/projects/queries",
+            icon: MessageSquareText,
+            permission: "telegram.review.installation",
           },
           {
             id: "purchase-requests",

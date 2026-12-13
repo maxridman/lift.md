@@ -40,7 +40,12 @@ export {
   type TaskDetail,
   updateTask,
 } from "./service/tasks";
-export { PROCUREMENT_HISTORY_SUBSCRIBER, recordProcurementHistory } from "./service/history";
+export {
+  fieldReportSchema,
+  PROCUREMENT_HISTORY_SUBSCRIBER,
+  recordFieldReport,
+  recordProcurementHistory,
+} from "./service/history";
 export {
   CONTRACT_REGISTERED_SUBSCRIBER,
   createProjectFromOffer,

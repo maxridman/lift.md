@@ -1,13 +1,18 @@
 "use server";
 
+import { periodLock } from "@/composition";
 import { runAction } from "@/modules/identity";
 import {
   approveTelegramGroup,
   blockTelegramGroup,
   chatDecisionSchema,
   chatIdSchema,
+  confirmSuggestion,
+  confirmSuggestionSchema,
   createLinkCode,
   noInputSchema,
+  rejectSuggestion,
+  rejectSuggestionSchema,
   unlinkMyTelegram,
   unlinkTelegramUser,
   userIdSchema,
@@ -17,6 +22,21 @@ import { serverEnv } from "@/platform/env";
 
 const ADMIN = { revalidate: ["/[locale]/admin/telegram"] } as const;
 const PROFILE = { revalidate: ["/[locale]/profile"] } as const;
+/**
+ * Maintenance and Installation Queries (M5 phase 8). Confirming applies the
+ * suggestion through servicing, projects or procurement, which need the
+ * closed-month lock only composition wires (ADR-025). No idempotency key:
+ * the service locks the suggestion and checks its version, so a repeat is
+ * answered "already" or refused, never applied twice.
+ */
+const QUERIES = {
+  revalidate: [
+    "/[locale]/servicing/queries",
+    "/[locale]/projects/queries",
+    "/[locale]/servicing",
+    "/[locale]/projects",
+  ],
+} as const;
 
 export async function approveTelegramGroupAction(raw: unknown) {
   return runAction(raw, chatDecisionSchema, (ctx, i) => approveTelegramGroup(getDb(), ctx, i), {
@@ -52,5 +72,21 @@ export async function unlinkMyTelegramAction(raw: unknown) {
   return runAction(raw, noInputSchema, (ctx) => unlinkMyTelegram(getDb(), ctx), {
     ...PROFILE,
     name: "telegram.unlinkMyTelegram",
+  });
+}
+
+export async function confirmQueryAction(raw: unknown) {
+  return runAction(
+    raw,
+    confirmSuggestionSchema,
+    (ctx, i) => confirmSuggestion(getDb(), ctx, i, { servicing: { periodLock } }),
+    { ...QUERIES, name: "telegram.confirmSuggestion" },
+  );
+}
+
+export async function rejectQueryAction(raw: unknown) {
+  return runAction(raw, rejectSuggestionSchema, (ctx, i) => rejectSuggestion(getDb(), ctx, i), {
+    ...QUERIES,
+    name: "telegram.rejectSuggestion",
   });
 }
