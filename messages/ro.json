@@ -241,6 +241,13 @@
       "open": "Deschisă",
       "done": "Finalizată",
       "cancelled": "Anulată"
+    },
+    "purchaseRequest": {
+      "new": "Nouă",
+      "ordered": "Comandată",
+      "partially_received": "Recepționată Parțial",
+      "received": "Recepționată",
+      "cancelled": "Anulată"
     }
   },
   "errors": {
@@ -361,7 +368,10 @@
     "bankCategories": "Categorii și Reguli",
     "groupProjects": "Proiecte",
     "projects": "Proiecte",
-    "myTasks": "Sarcinile Mele"
+    "myTasks": "Sarcinile Mele",
+    "groupProcurement": "Aprovizionare",
+    "purchaseRequests": "Cereri De Achiziție",
+    "suppliers": "Furnizori"
   },
   "problems": {
     "forbidden": "Nu aveți drept pentru această acțiune.",
@@ -1971,6 +1981,108 @@
       "hideTitle": "Ascundeți acest comentariu?",
       "hideDescription": "Comentariul se ascunde pentru toți. Istoricul păstrează o notă.",
       "hiddenOk": "Comentariul a fost ascuns."
+    },
+    "openRequests": "{count, plural, one {# cerere deschisă} few {# cereri deschise} other {# de cereri deschise}}"
+  },
+  "procurement": {
+    "requests": {
+      "title": "Cereri De Achiziție",
+      "description": "Materiale și piese de comandat, din proiecte, deservire și oficiu.",
+      "new": "Cerere Nouă",
+      "newIntro": "Aprovizionarea primește cererea și vă anunță când sosesc bunurile.",
+      "created": "Cererea a fost creată.",
+      "number": "Număr",
+      "items": "Poziții",
+      "origin": "Pentru",
+      "requester": "Solicitat De",
+      "supplier": "Furnizor",
+      "neededBy": "Necesar Până La",
+      "status": "Stare",
+      "tabs": {
+        "new": "Noi",
+        "ordered": "Comandate",
+        "received": "Recepționate",
+        "cancelled": "Anulate"
+      },
+      "empty": {
+        "new": "Nu sunt cereri noi.",
+        "ordered": "Nimic nu este comandat.",
+        "received": "Încă nu s-au recepționat bunuri.",
+        "cancelled": "Nu sunt cereri anulate."
+      },
+      "limited": "Se afișează ultimele {count}.",
+      "origins": {
+        "manual": "Oficiu",
+        "project_stage": "Proiect {number}",
+        "spare_part": "Deservire, {elevator}"
+      }
+    },
+    "request": {
+      "lines": "Poziții",
+      "name": "Denumire",
+      "code": "Cod",
+      "quantity": "Cantitate",
+      "unit": "Unitate",
+      "received": "Recepționat",
+      "note": "Notă",
+      "neededBy": "Necesar Până La",
+      "requestedAt": "Solicitat Pe",
+      "requester": "Solicitat De",
+      "supplier": "Furnizor",
+      "orderReference": "Referința Comenzii",
+      "orderedAt": "Comandat Pe",
+      "expectedOn": "Așteptat Pe",
+      "receivedAt": "Recepționat Pe",
+      "cancelReason": "Motivul Anulării",
+      "origin": "Pentru",
+      "details": "Detalii",
+      "markOrdered": "Marchează Comandat",
+      "orderTitle": "Marcați {number} ca fiind comandată",
+      "orderIntro": "După aceasta pozițiile nu se mai pot schimba.",
+      "ordered": "Marcată ca fiind comandată.",
+      "noSupplier": "Neales",
+      "receive": "Recepționează Bunuri",
+      "receiveTitle": "Recepție bunuri pentru {number}",
+      "receiveIntro": "Introduceți ce a sosit acum. Lăsați 0 pentru pozițiile care nu au venit.",
+      "receivedDone": "Bunurile au fost recepționate.",
+      "remaining": "Mai urmează {quantity} {unit}",
+      "cancel": "Anulează Cererea",
+      "cancelTitle": "Anulare {number}",
+      "cancelIntro": "Cel care a cerut vede motivul.",
+      "reason": "Motiv",
+      "cancelledDone": "Cererea a fost anulată.",
+      "addLine": "Adaugă Poziție",
+      "removeLine": "Elimină Poziția",
+      "line": "Poziția {index}"
+    },
+    "suppliers": {
+      "title": "Furnizori",
+      "description": "De la cine comandă aprovizionarea.",
+      "new": "Furnizor Nou",
+      "edit": "Editează",
+      "editTitle": "Editare {name}",
+      "name": "Denumire",
+      "idno": "IDNO",
+      "phone": "Telefon",
+      "email": "Email",
+      "note": "Notă",
+      "status": "Stare",
+      "active": "Activ",
+      "archived": "Arhivat",
+      "archive": "Arhivează",
+      "archiveTitle": "Arhivați acest furnizor?",
+      "archiveDescription": "Rămâne pe cererile trecute, dar nu mai poate fi ales pentru comenzi noi.",
+      "archivedDone": "Furnizorul a fost arhivat.",
+      "created": "Furnizorul a fost adăugat.",
+      "saved": "Furnizorul a fost salvat.",
+      "empty": "Încă nu sunt furnizori.",
+      "actions": "Acțiuni"
+    },
+    "materials": {
+      "request": "Cere Materiale",
+      "stage": "Etapă",
+      "card": "Cereri De Achiziție",
+      "none": "Încă nu sunt cereri de achiziție."
     }
   }
 }

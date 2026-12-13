@@ -160,6 +160,8 @@ export interface RequestListRow {
   request: RequestRow;
   supplierName: string | null;
   lineCount: number;
+  /** The first item's name, for a short summary. */
+  firstItem: string;
 }
 
 export async function selectRequests(
@@ -182,6 +184,7 @@ export async function selectRequests(
       request: purchaseRequest,
       supplierName: supplier.name,
       lineCount: sql<number>`(SELECT count(*)::int FROM ${purchaseRequestLine} l WHERE l.request_id = ${purchaseRequest.id})`,
+      firstItem: sql<string>`(SELECT l.name FROM ${purchaseRequestLine} l WHERE l.request_id = ${purchaseRequest.id} ORDER BY l.position LIMIT 1)`,
     })
     .from(purchaseRequest)
     .leftJoin(supplier, eq(supplier.id, purchaseRequest.supplierId))

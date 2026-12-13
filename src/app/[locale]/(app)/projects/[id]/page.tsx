@@ -1,6 +1,10 @@
 import { getTranslations } from "next-intl/server";
 
 import { listStaff } from "@/modules/identity";
+import { listRequests, type RequestStatus } from "@/modules/procurement";
+import { RequestMaterialsButton } from "@/modules/procurement/ui/request-drawer";
+import { RequestsCard } from "@/modules/procurement/ui/requests-card";
+import { itemsSummary } from "@/modules/procurement/ui/view";
 import {
   canWorkOn,
   getBoard,
@@ -18,6 +22,7 @@ import { getDb } from "@/platform/db";
 import { DomainError } from "@/platform/problem";
 import { sortByLabel } from "@/ui";
 
+import { createRequestAction } from "../../procurement/actions";
 import { orNotFound } from "../../register/_lib";
 import {
   advanceStageAction,
@@ -71,6 +76,7 @@ export default async function ProjectPage({
   const titles = new Map(board.map((task) => [task.id, task.title]));
   const site = (await siteLabels(actor, [project.buildingId])).get(project.buildingId) ?? "—";
   const summary = await summarizer(locale, titles);
+  const materials = await materialsFor(actor, locale, project, stages);
 
   // A stale or foreign `?task=` simply opens nothing.
   let openTask: TaskDetailView | null = null;
@@ -103,6 +109,7 @@ export default async function ProjectPage({
           kind: s.kind as Stage,
           startedAt: iso(s.startedAt),
           completedAt: iso(s.completedAt),
+          openRequests: materials.openByStage.get(s.id) ?? 0,
         })),
       }}
       tab={tab}
@@ -143,6 +150,7 @@ export default async function ProjectPage({
         write: canWrite,
         work: can(actor, "projects.task.work"),
       }}
+      materials={materials.node}
       actions={{
         updateProject: updateProjectAction,
         advance: advanceStageAction,
@@ -259,4 +267,56 @@ async function summarizer(locale: string, titles: Map<string, string>) {
         return e.type;
     }
   };
+}
+
+const WAITING: ReadonlySet<string> = new Set(["new", "ordered", "partially_received"]);
+
+/**
+ * The project's purchase requests (procurement.read) and "Request Materials"
+ * (procurement.request.create, open projects only), with open counts per stage.
+ */
+async function materialsFor(
+  actor: ActorContext,
+  locale: string,
+  project: { id: string; status: string; currentStage: string },
+  stages: readonly { id: string; kind: string }[],
+) {
+  const requests = can(actor, "procurement.read")
+    ? await listRequests(getDb(), actor, { projectId: project.id, limit: 200 })
+    : null;
+  const openByStage = new Map<string, number>();
+  for (const { request } of requests ?? []) {
+    if (request.originId && WAITING.has(request.status)) {
+      openByStage.set(request.originId, (openByStage.get(request.originId) ?? 0) + 1);
+    }
+  }
+  const canRequest =
+    can(actor, "procurement.request.create") &&
+    (project.status === "active" || project.status === "on_hold");
+  const t = await getTranslations({ locale, namespace: "projects.stages" });
+  const button = canRequest ? (
+    <RequestMaterialsButton
+      action={createRequestAction}
+      project={{
+        id: project.id,
+        stage: project.currentStage,
+        stages: stages.map((s) => ({ value: s.kind, label: t(s.kind as Stage) })),
+      }}
+    />
+  ) : null;
+  const node = requests ? (
+    <RequestsCard
+      linked
+      actions={button}
+      requests={requests.map(({ request: r, firstItem, lineCount }) => ({
+        id: r.id,
+        number: r.number,
+        status: r.status as RequestStatus,
+        summary: itemsSummary(firstItem, lineCount),
+      }))}
+    />
+  ) : button ? (
+    <div>{button}</div>
+  ) : null;
+  return { node, openByStage };
 }

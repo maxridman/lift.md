@@ -21,6 +21,8 @@ import {
   Wallet,
   ArrowLeftRight,
   Tags,
+  PackageSearch,
+  Truck,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useMemo, type ReactNode } from "react";
@@ -205,6 +207,26 @@ export function AppFrame({
             href: "/projects/tasks",
             icon: ListChecks,
             permission: "projects.task.work",
+          },
+        ],
+      },
+      {
+        id: "procurement",
+        label: t("groupProcurement"),
+        items: [
+          {
+            id: "purchase-requests",
+            label: t("purchaseRequests"),
+            href: "/procurement/requests",
+            icon: PackageSearch,
+            permission: "procurement.read",
+          },
+          {
+            id: "suppliers",
+            label: t("suppliers"),
+            href: "/procurement/suppliers",
+            icon: Truck,
+            permission: "procurement.read",
           },
         ],
       },

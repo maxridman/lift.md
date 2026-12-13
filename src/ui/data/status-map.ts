@@ -94,6 +94,13 @@ export const STATUS_MAP = {
     completed: { tone: "success", icon: CircleCheck },
     cancelled: { tone: "neutral", icon: Ban },
   },
+  purchaseRequest: {
+    new: { tone: "info", icon: CircleDashed },
+    ordered: { tone: "primary", icon: Send },
+    partially_received: { tone: "warning", icon: Clock },
+    received: { tone: "success", icon: CircleCheck },
+    cancelled: { tone: "neutral", icon: Ban },
+  },
   task: {
     open: { tone: "info", icon: CircleDashed },
     done: { tone: "success", icon: CircleCheck },

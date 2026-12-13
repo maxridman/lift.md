@@ -2,11 +2,12 @@
 
 import { ChevronDown, ChevronRight, Paperclip, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useCallback, useState } from "react";
+import { type ReactNode, useCallback, useState } from "react";
 
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import type { ActionResult } from "@/platform/action";
 import {
+  Badge,
   Button,
   Card,
   ConfirmDialog,
@@ -56,7 +57,13 @@ export interface ProjectView {
   plannedEnd: string | null;
   description: string | null;
   version: number;
-  stages: { kind: Stage; startedAt: string | null; completedAt: string | null }[];
+  stages: {
+    kind: Stage;
+    startedAt: string | null;
+    completedAt: string | null;
+    /** Purchase requests of the stage still waiting for goods (procurement.read only). */
+    openRequests?: number;
+  }[];
 }
 
 export interface TaskCardView {
@@ -104,6 +111,7 @@ export function ProjectScreen({
   departments,
   can,
   actions,
+  materials,
 }: {
   project: ProjectView;
   tab: ProjectTab;
@@ -116,6 +124,8 @@ export function ProjectScreen({
   departments: { value: string; label: string }[];
   can: { manage: boolean; write: boolean; work: boolean };
   actions: ProjectActions;
+  /** The project's purchase requests and "Request Materials" (from procurement). */
+  materials?: ReactNode;
 }) {
   const t = useTranslations("projects");
   const tn = useTranslations("nav");
@@ -233,6 +243,11 @@ export function ProjectScreen({
                   {t("stageDone")} <DateText value={s.completedAt} />
                 </span>
               ) : null}
+              {s.openRequests ? (
+                <Badge tone="warning" size="sm" className="ml-2">
+                  {t("openRequests", { count: s.openRequests })}
+                </Badge>
+              ) : null}
             </li>
           );
         })}
@@ -288,6 +303,7 @@ export function ProjectScreen({
                     </div>
                   )}
                 />
+                {materials}
               </div>
             ),
           },
