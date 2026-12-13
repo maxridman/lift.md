@@ -317,6 +317,12 @@ Status values: `not started`, `planning`, `in progress`, `in review`, `done`, `b
 - **Known gaps:** an unanswered report whose question was replaced by a newer one stays `awaiting_target` for the phase 8 review queue; report texts are kept with no retention period yet (to settle with phase 10); a replaced-sticker note is not sent when the message joins a burst; a press the bot ignores (unlinked, group not approved) leaves Telegram's spinner to time out.
 - **Tests:** unit `engine/target.test.ts` (6, incl. a property), `register/engine/match-words.test.ts` (2); integration `telegram-picker.test.ts` (9); `telegram-intake.test.ts`, `servicing-assignments.test.ts`, `migrations.test.ts` still pass.
 
+### M5 phase 5 (2026-12-13)
+
+- **Built:** event `telegram.media.received.v1` for each kept report file and job `telegram.fetch-media` (two at a time): download capped per kind and per gateway, `documents.storeFile` (now also webp, heic, mp4, mov, ogg, mp3, m4a, sniffed by MIME), scanned by the phase 1 job; too large tells the sender to upload from the lift's page. `docker/telegram-bot-api` (TDLib's Bot API 10.5 server at commit 5df614c plus nginx file endpoint with the token check, media deleted after a day), Compose profile `telegram`, CI workflow `telegram-bot-api-image.yml`, env `TELEGRAM_API_ROOT` and `TELEGRAM_FILE_ROOT` (DEPLOYMENT.md has the switch procedure).
+- **Not verified here:** the image was not built in this sandbox (Alpine's package mirror is not reachable); the CI workflow builds it, and the Railway service is created after this PR merges. Files are read into memory before storing (at most 200 MB each, two jobs at a time, so up to about 800 MB peak on the worker; streaming to a temp file is the fix if the worker runs short). Security review: no critical or high; fixed the token in nginx logs, the endpoint serving the whole data folder, root processes, URL encoding of file paths; accepted the bot token as the endpoint's secret (private network) and tags rather than digests for the base images.
+- **Tests:** integration `telegram-picker.test.ts` media cases (3).
+
 ## Next tasks
 
 1. Max: sign off M1 and allow the merge of `claude/project-thread-uvz78f` into `main`; pick the sticker size; send the real service phone. M2 is in progress ([m2-billing.plan.md](../.claude/plans/m2-billing.plan.md), confirmed 2026-12-12). Max's real register Excel comes after M8 and goes through the phase 10 import (Max, 2026-12-12).

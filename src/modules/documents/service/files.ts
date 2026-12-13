@@ -32,8 +32,32 @@ const MIME: Record<AllowedType, string> = {
   png: "image/png",
   // Bank statement exports (M3); the bytes must start with an XML declaration.
   xml: "application/xml",
+  // Telegram media (M5 phase 5): photos, videos, voice notes and audio.
+  webp: "image/webp",
+  heic: "image/heic",
+  mp4: "video/mp4",
+  mov: "video/quicktime",
+  ogg: "audio/ogg",
+  mp3: "audio/mpeg",
+  m4a: "audio/mp4",
 };
-export type AllowedType = "xlsx" | "pdf" | "jpg" | "png" | "xml";
+/** What file-type may answer for each type (a voice note is Opus in Ogg). */
+const SNIFFED: Record<AllowedType, readonly string[]> = {
+  xlsx: [MIME.xlsx],
+  pdf: [MIME.pdf],
+  jpg: [MIME.jpg],
+  png: [MIME.png],
+  xml: [MIME.xml],
+  webp: [MIME.webp],
+  heic: ["image/heic", "image/heif", "image/heic-sequence", "image/heif-sequence"],
+  mp4: ["video/mp4", "video/x-m4v"],
+  mov: ["video/quicktime"],
+  ogg: ["audio/ogg", "audio/ogg; codecs=opus", "audio/opus"],
+  mp3: ["audio/mpeg"],
+  m4a: ["audio/x-m4a", "audio/mp4"],
+};
+export type AllowedType =
+  "xlsx" | "pdf" | "jpg" | "png" | "xml" | "webp" | "heic" | "mp4" | "mov" | "ogg" | "mp3" | "m4a";
 
 const ownerModule = z.string().regex(/^[a-z]{2,32}$/);
 
@@ -99,7 +123,9 @@ export async function storeFile(
   if (bytes.byteLength === 0) throw new FileRefused("file_empty");
   if (bytes.byteLength > input.maxBytes) throw new FileRefused("file_too_large");
   const sniffed = await fileTypeFromBuffer(bytes);
-  const type = input.allowedTypes.find((t) => sniffed?.ext === t && sniffed.mime === MIME[t]);
+  const type = sniffed
+    ? input.allowedTypes.find((t) => SNIFFED[t].includes(sniffed.mime))
+    : undefined;
   if (!type) throw new FileRefused("file_type_not_allowed");
   // An xlsx is a zip: refuse one that would inflate beyond sane sizes (a zip bomb).
   if (type === "xlsx" && !checkZipArchive(bytes, WORKBOOK_ZIP_LIMITS).ok) {

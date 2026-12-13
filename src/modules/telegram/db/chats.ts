@@ -7,6 +7,11 @@ import { chat, chatMember } from "./schema";
 export type ChatRow = typeof chat.$inferSelect;
 
 /** Data access for telegram.chat and chat_member; only the telegram services call it. */
+export async function selectChatById(tx: DbExecutor, id: string): Promise<ChatRow | undefined> {
+  const [row] = await tx.select().from(chat).where(eq(chat.id, id));
+  return row;
+}
+
 export async function selectChatByTgId(
   tx: DbExecutor,
   tgChatId: number,

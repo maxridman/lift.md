@@ -191,3 +191,35 @@ export async function closeConversation(
     .set({ closedAt: at, updatedAt: at })
     .where(and(eq(conversation.chatId, chatId), eq(conversation.tgUserId, tgUserId)));
 }
+
+export type MediaRow = typeof media.$inferSelect;
+
+/** A file with its message's chat, sender and Telegram ids (the fetch job). */
+export async function selectMediaForFetch(
+  tx: DbExecutor,
+  mediaId: string,
+): Promise<{ media: MediaRow; message: MessageRow } | undefined> {
+  const [row] = await tx
+    .select({ media, message })
+    .from(media)
+    .innerJoin(message, eq(message.id, media.messageId))
+    .where(eq(media.id, mediaId));
+  return row;
+}
+
+export async function lockMedia(tx: DbExecutor, mediaId: string): Promise<MediaRow | undefined> {
+  const [row] = await tx.select().from(media).where(eq(media.id, mediaId)).for("update");
+  return row;
+}
+
+export async function setMediaStatus(
+  tx: DbExecutor,
+  mediaId: string,
+  status: "stored" | "too_large" | "failed",
+  fileId: string | null = null,
+): Promise<void> {
+  await tx
+    .update(media)
+    .set({ status, ...(fileId ? { fileId } : {}) })
+    .where(eq(media.id, mediaId));
+}

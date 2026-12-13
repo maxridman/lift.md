@@ -3144,7 +3144,8 @@
     "savedGeneral": "Salvat fără lift sau proiect. Oficiul va verifica.",
     "stickerReplaced": "Acest autocolant a fost înlocuit și nu mai este valabil.",
     "notYours": "Această întrebare este pentru altcineva.",
-    "expired": "Întrebarea a expirat, o repet."
+    "expired": "Întrebarea a expirat, o repet.",
+    "tooLarge": "Fișierul este prea mare pentru bot (peste {mb} MB). Încărcați-l din pagina liftului în CRM (scanați autocolantul)."
   },
   "telegram": {
     "groups": {

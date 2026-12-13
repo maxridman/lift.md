@@ -18,6 +18,9 @@ export interface BotApiOptions {
   timeoutMs?: number;
 }
 
+/** Each segment escaped on its own, so `?` or `#` in a name can't cut the URL short. */
+const encodePath = (path: string) => path.split("/").map(encodeURIComponent).join("/");
+
 const markup = (keyboard?: InlineKeyboard) =>
   keyboard
     ? {
@@ -97,8 +100,8 @@ export function createBotApiGateway(options: BotApiOptions) {
     async downloadFile(path: string): Promise<AsyncIterable<Uint8Array>> {
       // Local mode answers an absolute path inside its data folder; the sidecar serves it.
       const url = options.fileRoot
-        ? `${options.fileRoot.replace(/\/$/, "")}/${encodeURI(path.replace(/^\/+/, ""))}`
-        : `${apiRoot}/file/bot${options.token}/${encodeURI(path)}`;
+        ? `${options.fileRoot.replace(/\/$/, "")}/${encodePath(path.replace(/^\/+/, ""))}`
+        : `${apiRoot}/file/bot${options.token}/${encodePath(path)}`;
       const response = await fetch(url, {
         headers: options.fileRoot ? { "X-Bot-Token": options.token } : {},
         signal: AbortSignal.timeout(timeoutMs),

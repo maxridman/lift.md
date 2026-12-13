@@ -2,13 +2,16 @@ import { sql } from "drizzle-orm";
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 
+import { createFakeStorage } from "../../src/integrations/s3/fake";
 import { createFakeTelegram } from "../../src/integrations/telegram/fake";
 import { createProject } from "../../src/modules/projects";
 import { createBuilding, createClient, createElevator } from "../../src/modules/register";
 import { assignElevators } from "../../src/modules/servicing";
 import {
   approveTelegramGroup,
+  CLOUD_FILE_LIMIT,
   createLinkCode,
+  fetchMedia,
   handleWebhook,
   listTelegramGroups,
   processUpdate,
@@ -22,7 +25,8 @@ import { createMigratedDatabase, describeWithDb, type TempDatabase } from "./db"
 /**
  * M5 phase 4 (ADR-063, F2 to F5, F7): a report names its lift by code or
  * sticker, inherits it within a burst, or the bot asks with the closest
- * register matches as buttons; only the person asked can answer.
+ * register matches as buttons; only the person asked can answer. Phase 5:
+ * the report's files are fetched into storage, within the size limits.
  */
 const SECRET = "s".repeat(40);
 const MAINT = -100_500;
@@ -451,6 +455,93 @@ describeWithDb("telegram lift picker", () => {
     expect(await message(INSTALL, general.id)).toMatchObject({
       status: "ready",
       target_kind: "none",
+    });
+  });
+  describe("media (phase 5)", () => {
+    const storage = createFakeStorage();
+    const jpeg = Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46, 0x49, 0x46, 0, 1]);
+    const mp4 = (size: number) => {
+      const bytes = new Uint8Array(size);
+      bytes.set([
+        0,
+        0,
+        0,
+        0x18,
+        ...Buffer.from("ftypisom"),
+        0,
+        0,
+        2,
+        0,
+        ...Buffer.from("isomiso2"),
+      ]);
+      return bytes;
+    };
+
+    async function mediaOf(tgFileId: string) {
+      const { rows } = await db.execute<{ id: string; status: string; file_id: string | null }>(
+        sql`SELECT id, status, file_id FROM telegram.media WHERE tg_file_id = ${tgFileId}`,
+      );
+      const media = rows[0]!;
+      const events = await db.execute<{ event_id: string }>(sql`
+        SELECT event_id FROM platform.outbox
+         WHERE event_type = 'telegram.media.received.v1' AND aggregate_id = ${media.id}`);
+      return { ...media, eventId: events.rows[0]!.event_id };
+    }
+
+    const fetch = (mediaId: string, eventId: string, maxDownloadBytes = CLOUD_FILE_LIMIT) =>
+      fetchMedia(
+        db,
+        { gateway: fake, storage, maxDownloadBytes, now: () => at(900) },
+        {
+          mediaId,
+          eventId,
+        },
+      );
+
+    it("stores a report's photo once, to be scanned before anyone sees it", async () => {
+      fake.files.set("f900", jpeg);
+      await send(tech, maint, at(900), { photo: 900, text: dacia.code }).outcome;
+      const media = await mediaOf("f900");
+      expect(await fetch(media.id, media.eventId)).toEqual({ outcome: "stored" });
+      expect(await fetch(media.id, media.eventId)).toEqual({ outcome: "done" });
+      const stored = await mediaOf("f900");
+      expect(stored.status).toBe("stored");
+      const { rows } = await db.execute<{ scan_status: string; owner_module: string }>(sql`
+        SELECT scan_status, owner_module FROM documents.file WHERE id = ${stored.file_id}`);
+      expect(rows[0]).toEqual({ scan_status: "not_scanned", owner_module: "telegram" });
+    });
+
+    it("takes a 25 MB video through our own server and refuses it on the cloud API", async () => {
+      const video = (n: number) => ({
+        message: {
+          message_id: ++messageId,
+          date: Math.floor(at(910 + n).getTime() / 1000),
+          chat: maint,
+          from: tech,
+          caption: dacia.code,
+          video: { file_id: `v${n}`, file_unique_id: `uv${n}`, file_size: 25 * 1024 * 1024 },
+        },
+      });
+      fake.files.set("v1", mp4(25 * 1024 * 1024));
+      fake.files.set("v2", mp4(25 * 1024 * 1024));
+      await deliver(video(1), at(911));
+      await deliver(video(2), at(912));
+      const local = await mediaOf("v1");
+      expect(await fetch(local.id, local.eventId, 200 * 1024 * 1024)).toEqual({
+        outcome: "stored",
+      });
+      const cloud = await mediaOf("v2");
+      expect(await fetch(cloud.id, cloud.eventId)).toEqual({ outcome: "too_large" });
+      await flush(at(913));
+      expect(lastSent(MAINT).text).toContain("prea mare");
+    });
+
+    it("marks a file whose bytes are not what Telegram said as failed", async () => {
+      fake.files.set("f950", new TextEncoder().encode("not a picture at all"));
+      await send(tech, maint, at(950), { photo: 950, text: dacia.code }).outcome;
+      const media = await mediaOf("f950");
+      expect(await fetch(media.id, media.eventId)).toEqual({ outcome: "failed" });
+      expect((await mediaOf("f950")).file_id).toBeNull();
     });
   });
 });

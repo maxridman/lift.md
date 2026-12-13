@@ -144,6 +144,17 @@ const serverEnvSchema = z
         .regex(/^[A-Za-z0-9_]{5,32}$/, { message: "the bot's username without @" })
         .optional(),
     ),
+    // Our own telegram-bot-api server (M5 phase 5, docker/telegram-bot-api) on the private
+    // network, and its file endpoint: files up to 200 MB instead of the cloud's 20 MB. Both
+    // unset means the cloud API. Before switching, the bot must log out of the cloud once.
+    TELEGRAM_API_ROOT: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z.url({ protocol: /^https?$/ }).optional(),
+    ),
+    TELEGRAM_FILE_ROOT: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z.url({ protocol: /^https?$/ }).optional(),
+    ),
     // Origin printed in QR stickers (ADR-037). A printed sticker can't change, so this is
     // fixed before the first real print; https only, no path.
     QR_BASE_URL: z

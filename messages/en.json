@@ -3144,7 +3144,8 @@
     "savedGeneral": "Saved without a lift or project. The office will review it.",
     "stickerReplaced": "This sticker was replaced and no longer works.",
     "notYours": "This question is for someone else.",
-    "expired": "That question expired, here it is again."
+    "expired": "That question expired, here it is again.",
+    "tooLarge": "This file is too big for the bot (over {mb} MB). Please upload it from the lift's page in the CRM (scan the sticker)."
   },
   "telegram": {
     "groups": {

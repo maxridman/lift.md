@@ -6,6 +6,7 @@ import { listMyElevatorIds } from "@/modules/servicing";
 import { type ActorContext, can } from "@/platform/actor";
 import type { DbExecutor } from "@/platform/db/transaction";
 import { newId } from "@/platform/ids";
+import { emit } from "@/platform/outbox";
 import { NotFound } from "@/platform/problem";
 
 import type { ChatRow } from "../db/chats";
@@ -51,6 +52,7 @@ import {
   type TgUser,
 } from "../schemas";
 import type { InlineKeyboard } from "../ports";
+import { MEDIA_RECEIVED } from "./media";
 import { queueMessage } from "./outbound";
 
 /**
@@ -185,15 +187,24 @@ export async function intakeReport(
     after: { chatId: chat.id, kind, ...(target ? { target, via } : {}), burstRootId },
   });
   const file = mediaOf(message);
+  const mediaId = newId(step.now);
   if (file) {
-    await insertMedia(tx, {
-      id: newId(step.now),
+    const stored = await insertMedia(tx, {
+      id: mediaId,
       messageId: id,
       tgFileId: file.fileId,
       tgFileUniqueId: file.fileUniqueId,
       kind: file.kind,
       sizeBytes: file.sizeBytes,
     });
+    if (stored) {
+      await emit(tx, null, {
+        type: MEDIA_RECEIVED,
+        aggregateType: "telegram_media",
+        aggregateId: mediaId,
+        payload: { mediaId },
+      });
+    }
   }
 
   if (target && (via === "code" || via === "qr") && !live) {

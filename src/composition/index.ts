@@ -24,7 +24,7 @@ import {
 import type { FileAccess, MalwareScanner, ObjectStorage, PdfRenderer } from "@/modules/documents";
 import type { Mailer } from "@/modules/notifications";
 import type { CompanyLookup, PeriodLock } from "@/modules/register";
-import type { TelegramGateway } from "@/modules/telegram";
+import { CLOUD_FILE_LIMIT, type TelegramGateway } from "@/modules/telegram";
 import type { SupplierDetails, VatPolicy } from "@/modules/sales";
 import { createSecretBox, parseMasterKeys, type SecretBox } from "@/platform/crypto";
 import { type ServerEnv, serverEnv } from "@/platform/env";
@@ -172,7 +172,16 @@ export function registerSourceFromEnv(env: ServerEnv): RegisterSource {
 }
 
 /** The Telegram Bot API (ADR-063), or undefined when TELEGRAM_BOT_TOKEN is unset (the bot is off). */
+/** Our own bot-api server serves files up to the ADR-018 limits; the cloud API up to 20 MB. */
+export function telegramDownloadLimit(env: ServerEnv): number {
+  return env.TELEGRAM_API_ROOT && env.TELEGRAM_FILE_ROOT ? 200 * 1024 * 1024 : CLOUD_FILE_LIMIT;
+}
+
 export function telegramFromEnv(env: ServerEnv): TelegramGateway | undefined {
   if (!env.TELEGRAM_BOT_TOKEN) return undefined;
-  return createBotApiGateway({ token: env.TELEGRAM_BOT_TOKEN });
+  return createBotApiGateway({
+    token: env.TELEGRAM_BOT_TOKEN,
+    ...(env.TELEGRAM_API_ROOT ? { apiRoot: env.TELEGRAM_API_ROOT } : {}),
+    ...(env.TELEGRAM_FILE_ROOT ? { fileRoot: env.TELEGRAM_FILE_ROOT } : {}),
+  });
 }

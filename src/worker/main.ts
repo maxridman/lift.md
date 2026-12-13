@@ -17,6 +17,7 @@ import {
   secretBoxFromEnv,
   statementParsers,
   storageFromEnv,
+  telegramDownloadLimit,
   supplierDetails,
   telegramFromEnv,
   vatPolicy,
@@ -65,7 +66,12 @@ import {
   renderOfferPdfHandler,
 } from "./handlers/sales";
 import { NIGHTLY, refreshReportsHandler } from "./handlers/reporting";
-import { processUpdateHandler, registerBot, sendHandler } from "./handlers/telegram";
+import {
+  fetchMediaHandler,
+  processUpdateHandler,
+  registerBot,
+  sendHandler,
+} from "./handlers/telegram";
 import { QUEUES } from "./queues";
 import { subscribersOf } from "./subscriptions";
 
@@ -207,6 +213,15 @@ async function main(): Promise<void> {
     await boss.work("telegram.send", async ([job]) => {
       if (!job) return;
       log.info({ jobId: job.id, ...(await send(job)) }, "telegram message handled");
+    });
+    const fetchFile = fetchMediaHandler(db, {
+      gateway: telegram,
+      storage,
+      maxDownloadBytes: telegramDownloadLimit(env),
+    });
+    await boss.work("telegram.fetch-media", { localConcurrency: 2 }, async ([job]) => {
+      if (!job) return;
+      log.info({ jobId: job.id, ...(await fetchFile(job)) }, "telegram media handled");
     });
     if (env.APP_URL?.startsWith("https://") && env.TELEGRAM_WEBHOOK_SECRET) {
       registerBot(telegram, { appUrl: env.APP_URL, secret: env.TELEGRAM_WEBHOOK_SECRET })

@@ -103,6 +103,7 @@ const NOT_SERVICES: Record<string, string> = {
   "telegram.processUpdate": "worker handler for a stored update; acts as the bot's system actor",
   "telegram.sweepTelegramInbox": "worker sweep, no actor",
   "telegram.sendOutbound": "worker handler for a message an authorized change queued",
+  "telegram.fetchMedia": "worker handler for a file of a kept report; stores it as the bot acting for the sender",
   "identity.effectivePermissions": "pure engine",
   "identity.roleDefaults": "pure catalog",
   "identity.syncCatalog": "migration-time seed, no actor",

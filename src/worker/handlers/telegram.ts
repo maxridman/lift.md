@@ -1,7 +1,8 @@
 import type { Job } from "pg-boss";
 import { z } from "zod";
 
-import { processUpdate, sendOutbound, type TelegramGateway } from "@/modules/telegram";
+import type { ObjectStorage } from "@/modules/documents";
+import { fetchMedia, processUpdate, sendOutbound, type TelegramGateway } from "@/modules/telegram";
 import type { Db } from "@/platform/db/transaction";
 
 const updateMessage = z.object({
@@ -23,6 +24,19 @@ export function sendHandler(db: Db, gateway: TelegramGateway) {
   return async (job: Pick<Job<unknown>, "data">) => {
     const { payload } = sendMessage.parse(job.data);
     return sendOutbound(db, { gateway }, { outboundId: payload.outboundId });
+  };
+}
+
+const mediaMessage = z.object({ eventId: z.uuid(), payload: z.object({ mediaId: z.uuid() }) });
+
+/** `telegram.fetch-media`: one report file from Telegram into storage (then scanned). */
+export function fetchMediaHandler(
+  db: Db,
+  deps: { gateway: TelegramGateway; storage: ObjectStorage; maxDownloadBytes: number },
+) {
+  return async (job: Pick<Job<unknown>, "data">) => {
+    const { eventId, payload } = mediaMessage.parse(job.data);
+    return fetchMedia(db, deps, { mediaId: payload.mediaId, eventId });
   };
 }
 

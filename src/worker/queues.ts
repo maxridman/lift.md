@@ -146,6 +146,17 @@ export const QUEUES: readonly QueueSpec[] = [
     deadLetter: DEAD_LETTER,
   },
   {
+    // One report file from Telegram (up to 200 MB through our bot-api server): retried on
+    // network errors; two at a time keeps the worker's memory bounded.
+    name: "telegram.fetch-media",
+    retryLimit: 5,
+    retryDelay: 30,
+    retryBackoff: true,
+    retryDelayMax: 900,
+    expireInSeconds: 900,
+    deadLetter: DEAD_LETTER,
+  },
+  {
     // One bot message; network errors and 429 are retried with backoff.
     name: "telegram.send",
     retryLimit: 5,
