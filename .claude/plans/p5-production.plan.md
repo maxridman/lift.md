@@ -1,6 +1,6 @@
 # Phase 5 · Infrastructure and production
 
-Status: **posted to Max 2026-12-13. Decided by Max: hosting option A (Railway Amsterdam, ADR-064); 2FA by email codes first, SMS through sms.md; inbox (M9) in go-live scope. The rest waits for his confirmation.** Nothing is built, bought or moved before he confirms (CLAUDE.md workflow step 1, [quality gates](../rules/quality-gates.md)).
+Status: **confirmed by Max 2026-12-13 12:51 Chisinau; building.** Decided by Max: hosting option A (Railway Amsterdam, ADR-064); 2FA by email codes first, SMS through sms.md; inbox (M9) in go-live scope; plan questions answered: production `crm.lift.md`, staging `staging.lift.md`, stickers `qr.lift.md`; no Sentry for now; Workspace SMTP relay from `no-reply@lift.md`; repo private with GitHub Pro; accounts held by Max for now.
 
 - **Branch:** `claude/project-thread-uvyi2u` from `main` (1a1d3bb). PRs into `main`, about one per step group.
 - **Sources:** [ROADMAP Phase 5](../../docs/ROADMAP.md#phase-5-infrastructure-and-production); [DEPLOYMENT.md](../../docs/DEPLOYMENT.md) sections 7 to 11; [SECURITY.md](../../docs/SECURITY.md) section 1; ADR-011, ADR-028, ADR-033, ADR-036, ADR-037 (OQ-10 "don't pay attention to that", OQ-20 Gmail), ADR-051; PRD; the ECC audit ([docs/audits/ECC-COMPLIANCE.md](../../docs/audits/ECC-COMPLIANCE.md)). Next free ADR: check DECISIONS.md at the first commit (ADR-063 or later).
