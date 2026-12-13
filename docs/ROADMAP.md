@@ -185,10 +185,10 @@ flowchart LR
 **Deliverables:** project list and board; task dialogs with assignment, due dates, comments and files; project history; notifications on assignment; procurement request list and form; `projects` and `procurement` schema migrations.
 
 **Acceptance criteria:**
-- [ ] A project links to a client and building and moves through the four stages.
-- [ ] Tasks can be created, assigned to a user or a department, moved on the board by mouse and keyboard, commented on and given files; assignees are notified.
-- [ ] Every change appears in the project history.
-- [ ] Procurement receives requests from project stages and from approved servicing spare parts, and tracks them to "goods received".
+- [x] A project links to a client and building and moves through the four stages.
+- [x] Tasks can be created, assigned to a user or a department, moved on the board by mouse and keyboard, commented on and given files; assignees are notified.
+- [x] Every change appears in the project history.
+- [x] Procurement receives requests from project stages and from approved servicing spare parts, and tracks them to "goods received".
 
 ## M5. Telegram field reporting
 
