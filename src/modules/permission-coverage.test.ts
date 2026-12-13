@@ -81,6 +81,8 @@ const NOT_SERVICES: Record<string, string> = {
   "billing.isEFacturaEndpoint": "pure",
   "billing.planOldestFirst": "pure",
   "audit.recordAudit": "the write half: called inside a service after its own authorize",
+  "audit.lastActionAt":
+    "the read half of a caller's cool-down: called after its own authorize, returns a time only",
   "documents.safeOriginalName": "pure",
   "documents.contentDisposition": "pure",
   "documents.verifyUpload": "worker handler for an upload authorized when it began",
