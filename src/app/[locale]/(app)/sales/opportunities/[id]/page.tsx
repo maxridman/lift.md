@@ -259,6 +259,10 @@ async function summarizer(locale: string) {
           version: Number(d.version ?? 1),
           note: String(d.note ?? ""),
         });
+      case "contract.registered":
+        return t("events.contractRegistered", { number: String(d.number ?? "") });
+      case "milestone.due":
+        return t("events.milestoneDue", { count: Number(d.count ?? 0) });
       case "contract.project_linked":
         return t("events.contractProjectLinked");
       case "files.attached":

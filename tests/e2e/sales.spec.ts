@@ -170,5 +170,26 @@ test("an offer goes draft, return, version 2, approval", async ({ page }) => {
   await openProject.click();
   await expect(page.getByText(/^Înregistrați contractul \(OF-\d+\)$/)).toBeVisible();
   await page.getByRole("tab", { name: "Detalii" }).click();
-  await expect(page.getByRole("link", { name: /^OF-\d+$/ })).toBeVisible();
+  const offerLink = page.getByRole("link", { name: /^OF-\d+$/ });
+  await expect(offerLink).toBeVisible();
+  const offerNumber = (await offerLink.textContent())!.trim();
+
+  // Legal registers the contract; its advance becomes due for accounting.
+  await page.goto("/ro/sales/contracts");
+  const row = page.getByRole("row", { name: new RegExp(offerNumber) });
+  await row.getByRole("button", { name: "Înregistrează" }).click();
+  const reg = page.getByRole("dialog", { name: `Înregistrează Contractul pentru ${offerNumber}` });
+  const contractNumber = `INST-${Date.now()}`;
+  await reg.getByLabel(/Număr contract/).fill(contractNumber);
+  await reg.getByLabel(/Semnat la/).fill("14.12.2026");
+  await reg.getByRole("button", { name: "Înregistrează" }).click();
+  await expect(page.getByText("Contractul a fost înregistrat").first()).toBeVisible();
+  await axe(page);
+  await page.goto("/ro/billing/milestones");
+  const advance = page.getByRole("row", { name: new RegExp(contractNumber) });
+  await expect(async () => {
+    await page.reload();
+    await expect(advance.getByText("Scadentă")).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 30_000 });
+  await axe(page);
 });

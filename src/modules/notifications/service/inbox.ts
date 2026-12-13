@@ -93,6 +93,11 @@ const TEMPLATES = {
       number: z.string().regex(/^OF-[0-9]{4,}$/),
     }),
   },
+  // Payment milestones became due (M6 phase 7): to accounting, who see contracts.
+  "sales.milestone.due": {
+    permission: "sales.contract.read",
+    data: z.strictObject({ count: z.number().int().min(1).max(100) }),
+  },
   "platform.outbox.gave_up": {
     permission: "admin.jobs.read",
     data: z.strictObject({ eventType: z.string().regex(/^[a-z0-9_.]{3,200}$/) }),

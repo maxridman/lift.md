@@ -265,6 +265,8 @@ async function summarizer(locale: string, titles: Map<string, string>) {
         return task
           ? t("events.filesAttachedTask", { count: Number(d.count ?? 0), task })
           : t("events.filesAttached", { count: Number(d.count ?? 0) });
+      case "contract.registered":
+        return t("events.contractRegistered", { number: String(d.number ?? "") });
       case "procurement.requested":
         return t("events.procurementRequested", { number: String(d.number ?? "") });
       case "procurement.received":

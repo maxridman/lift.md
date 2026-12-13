@@ -25,6 +25,8 @@ import {
   Truck,
   Handshake,
   Stamp,
+  FileSignature,
+  Milestone,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useMemo, type ReactNode } from "react";
@@ -136,6 +138,13 @@ export function AppFrame({
             permission: ["billing.read", "billing.receivables.read"],
           },
           {
+            id: "billing-milestones",
+            label: t("milestones"),
+            href: "/billing/milestones",
+            icon: Milestone,
+            permission: "sales.contract.read",
+          },
+          {
             id: "vat-rules",
             label: t("vatRules"),
             href: "/billing/settings/vat",
@@ -209,6 +218,13 @@ export function AppFrame({
             href: "/sales/approvals",
             icon: Stamp,
             permission: "sales.offer.approve",
+          },
+          {
+            id: "sales-contracts",
+            label: t("salesContracts"),
+            href: "/sales/contracts",
+            icon: FileSignature,
+            permission: "sales.contract.read",
           },
         ],
       },

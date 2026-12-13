@@ -3,8 +3,6 @@ import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import { afterAll, beforeAll, expect, it } from "vitest";
 
-import { demoIdno } from "../../scripts/seed/demo-register";
-import { vatPolicy } from "../../src/composition";
 import { syncCatalog } from "../../src/modules/identity";
 import { listMyNotifications } from "../../src/modules/notifications";
 import {
@@ -14,21 +12,12 @@ import {
   getProject,
   listProjectHistory,
 } from "../../src/modules/projects";
-import { createBuilding, createClient } from "../../src/modules/register";
 import {
-  approveOffer,
-  createLead,
   describeSalesContracts,
-  draftOffer,
   getContractForProject,
   linkContractProject,
   listOffers,
   listOpportunityHistory,
-  qualifyOpportunity,
-  receiveSpec,
-  requestSpec,
-  submitOffer,
-  updateOfferDraft,
 } from "../../src/modules/sales";
 import {
   PERMISSION_CODES,
@@ -40,6 +29,7 @@ import { newId } from "../../src/platform/ids";
 import { Forbidden } from "../../src/platform/problem";
 import { linkProjectHandler, projectFromOfferHandler } from "../../src/worker/handlers/sales";
 import { createUser } from "../factories/identity";
+import { approvedOffer } from "../factories/sales";
 import { createMigratedDatabase, describeWithDb, type TempDatabase } from "./db";
 
 /*
@@ -59,7 +49,6 @@ describeWithDb("sales hand-off to projects", () => {
   let lawyerId: string;
   let n = 0;
   const t0 = new Date("2026-12-13T09:00:00Z");
-  const deps = { now: () => t0, vat: vatPolicy };
   const SALES: PermissionCode[] = ["register.read", "sales.read", "sales.write"];
   const APPROVER: PermissionCode[] = [...SALES, "sales.offer.approve", "identity.self.manage"];
 
@@ -87,63 +76,9 @@ describeWithDb("sales hand-off to projects", () => {
       },
     }));
 
-  /** A submitted offer on a fresh client's commercial building, approved by `by`. */
-  async function approved(by: UserActor) {
-    n += 1;
-    const { id: clientId } = await createClient(db, admin, {
-      legalName: `Handoff Client ${n} SRL`,
-      legalAddress: "str. Test 2, Chișinău",
-      idno: demoIdno(7800 + n),
-    });
-    const { id: buildingId } = await createBuilding(db, admin, {
-      clientId,
-      type: "commercial",
-      addressLine: `str. Predare ${n}`,
-    });
-    const { id: opportunityId } = await createLead(
-      db,
-      seller,
-      { title: `Lift ${n}`, prospectName: "P" },
-      deps,
-    );
-    await qualifyOpportunity(
-      db,
-      seller,
-      { id: opportunityId, version: 1, clientId, buildingId },
-      deps,
-    );
-    const spec = await requestSpec(
-      db,
-      seller,
-      { opportunityId, vendorName: "Vendor", requirements: "630 kg" },
-      deps,
-    );
-    const fileId = newId();
-    await db.execute(sql`
-      INSERT INTO documents.file (id, bucket, object_key, original_name, mime_type, size_bytes, sha256, owner_module, uploaded_by, upload_status)
-      VALUES (${fileId}, 'files', ${`sales/${fileId}`}, 'spec.pdf', 'application/pdf', 10, ${"d".repeat(64)}, 'sales', ${seller.userId}, 'verified')`);
-    await receiveSpec(db, seller, { id: spec.id, fileIds: [fileId] }, deps);
-    const { id } = await draftOffer(db, seller, { opportunityId }, deps);
-    await updateOfferDraft(
-      db,
-      seller,
-      {
-        id,
-        revision: 1,
-        lines: [{ description: "Elevator", quantity: "1", unit: "pcs", unitPriceBani: 1_000_000n }],
-      },
-      deps,
-    );
-    const { grossBani } = await submitOffer(db, seller, { id, revision: 2 }, deps);
-    await approveOffer(
-      db,
-      by,
-      { id, milestones: [{ label: "Advance", amountBani: grossBani, dueKind: "signing" }] },
-      deps,
-    );
-    const [offer] = await listOffers(db, seller, { opportunityId });
-    return { opportunityId, offerId: id, contractId: offer!.contract!.id, clientId, buildingId };
-  }
+  /** An approved offer on a fresh client's commercial building, approved by `by`. */
+  const approved = (by: UserActor) =>
+    approvedOffer(db, { admin, seller, approver: by }, { n: ++n, now: t0 });
 
   beforeAll(async () => {
     database = await createMigratedDatabase();

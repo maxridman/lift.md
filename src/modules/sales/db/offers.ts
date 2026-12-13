@@ -224,3 +224,108 @@ export async function selectContractForProject(db: DbExecutor, id: string) {
     .where(eq(salesContract.id, id));
   return row;
 }
+
+/** Registration (M6 phase 7): set once, the trigger holds it. */
+export async function markContractRegistered(
+  tx: Tx,
+  id: string,
+  reg: { registerContractId: string; registeredBy: string; registeredAt: Date },
+): Promise<void> {
+  await tx
+    .update(salesContract)
+    .set({ status: "registered", ...reg })
+    .where(eq(salesContract.id, id));
+}
+
+export async function selectContractOfProject(
+  db: DbExecutor,
+  projectId: string,
+): Promise<SalesContractRow | undefined> {
+  const [row] = await db
+    .select()
+    .from(salesContract)
+    .where(eq(salesContract.projectId, projectId))
+    .limit(1);
+  return row;
+}
+
+/** Marks the not yet due milestones of one kind (and stage) due; returns those it marked. */
+export async function markMilestonesDue(
+  tx: Tx,
+  contractId: string,
+  due: { kind: "signing" } | { kind: "stage"; stage: string },
+  at: Date,
+): Promise<MilestoneRow[]> {
+  return tx
+    .update(contractMilestone)
+    .set({ dueAt: at, updatedAt: at, version: sql`${contractMilestone.version} + 1` })
+    .where(
+      and(
+        eq(contractMilestone.contractId, contractId),
+        eq(contractMilestone.dueKind, due.kind),
+        isNull(contractMilestone.dueAt),
+        due.kind === "stage" ? eq(contractMilestone.dueStage, due.stage) : undefined,
+      ),
+    )
+    .returning();
+}
+
+export interface ContractListRow extends SalesContractRow {
+  offerNumber: string;
+  title: string;
+}
+
+/** Sales contracts, newest first (at most 500), with their offer number and title. */
+export async function selectContracts(
+  db: DbExecutor,
+  f: { status?: string },
+): Promise<ContractListRow[]> {
+  const rows = await db
+    .select({ c: salesContract, offerNumber: offer.number, title: opportunity.title })
+    .from(salesContract)
+    .innerJoin(offer, eq(offer.id, salesContract.offerId))
+    .innerJoin(opportunity, eq(opportunity.id, salesContract.opportunityId))
+    .where(f.status ? eq(salesContract.status, f.status) : undefined)
+    .orderBy(desc(salesContract.createdAt))
+    .limit(500);
+  return rows.map((r) => ({ ...r.c, offerNumber: r.offerNumber, title: r.title }));
+}
+
+export interface MilestoneListRow extends MilestoneRow {
+  clientId: string;
+  opportunityId: string;
+  offerNumber: string;
+  registerContractId: string | null;
+  contractStatus: string;
+}
+
+/** Milestones of live contracts for accounting (at most 1000), due ones first. */
+export async function selectAllMilestones(db: DbExecutor): Promise<MilestoneListRow[]> {
+  const rows = await db
+    .select({
+      m: contractMilestone,
+      clientId: salesContract.clientId,
+      opportunityId: salesContract.opportunityId,
+      offerNumber: offer.number,
+      registerContractId: salesContract.registerContractId,
+      contractStatus: salesContract.status,
+    })
+    .from(contractMilestone)
+    .innerJoin(salesContract, eq(salesContract.id, contractMilestone.contractId))
+    .innerJoin(offer, eq(offer.id, salesContract.offerId))
+    .where(sql`${salesContract.status} <> 'cancelled'`)
+    .orderBy(
+      sql`${contractMilestone.dueAt} DESC NULLS LAST`,
+      desc(salesContract.createdAt),
+      asc(contractMilestone.position),
+    )
+    .limit(1000);
+  return rows.map((r) => ({
+    ...r.m,
+    clientId: r.clientId,
+    opportunityId: r.opportunityId,
+    offerNumber: r.offerNumber,
+    registerContractId: r.registerContractId,
+    contractStatus: r.contractStatus,
+  }));
+}

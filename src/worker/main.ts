@@ -52,7 +52,9 @@ import {
 } from "./handlers/procurement";
 import { commitImportHandler, validateImportHandler } from "./handlers/register-import";
 import {
+  contractRegisteredHandler,
   linkProjectHandler,
+  milestonesDueHandler,
   notifyOfferSubmittedHandler,
   projectFromOfferHandler,
   renderOfferPdfHandler,
@@ -133,6 +135,19 @@ async function main(): Promise<void> {
   await boss.work("sales.link-project", async ([job]) => {
     if (!job) return;
     log.info({ jobId: job.id, outcome: await linkProject(job) }, "contract project linked");
+  });
+  const contractRegistered = contractRegisteredHandler(db);
+  await boss.work("projects.contract-registered", async ([job]) => {
+    if (!job) return;
+    log.info(
+      { jobId: job.id, outcome: await contractRegistered(job) },
+      "contract registration recorded",
+    );
+  });
+  const milestonesDue = milestonesDueHandler(db);
+  await boss.work("sales.milestones-due", async ([job]) => {
+    if (!job) return;
+    log.info({ jobId: job.id, outcome: await milestonesDue(job) }, "milestones checked");
   });
   const requestFromPart = requestFromSparePartHandler(db);
   await boss.work("procurement.from-spare-part", async ([job]) => {

@@ -86,6 +86,7 @@ async function assertManager(db: Db, ctx: ActorContext, managerId: string | null
 }
 
 export const PROJECT_CREATED = "projects.project.created.v1";
+export const STAGE_COMPLETED = "projects.stage.completed.v1";
 
 interface NewProject {
   title: string;
@@ -282,7 +283,7 @@ export async function advanceStage(
     });
     if (move.completed) {
       await emit(tx, ctx, {
-        type: "projects.stage.completed.v1",
+        type: STAGE_COMPLETED,
         aggregateType: "project",
         aggregateId: old.id,
         payload: {

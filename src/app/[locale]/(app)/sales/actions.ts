@@ -3,6 +3,8 @@
 import { vatPolicy } from "@/composition";
 import { runAction } from "@/modules/identity";
 import {
+  registerContract,
+  registerContractSchema,
   approveOffer,
   approveOfferSchema,
   draftOffer,
@@ -166,4 +168,17 @@ export async function returnOfferAction(raw: unknown) {
     ...SALES,
     name: "sales.returnOffer",
   });
+}
+
+export async function registerContractAction(raw: unknown) {
+  return runAction(
+    raw,
+    registerContractSchema,
+    (ctx, i, tx) => registerContract(tx ?? getDb(), ctx, i),
+    {
+      revalidate: ["/[locale]/sales", "/[locale]/billing", "/[locale]/projects"],
+      name: "sales.registerContract",
+      idempotency: { scope: "sales.registerContract" },
+    },
+  );
 }

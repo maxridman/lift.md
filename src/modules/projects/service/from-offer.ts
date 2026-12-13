@@ -7,10 +7,17 @@ import type { Db } from "@/platform/db/transaction";
 import { markProcessed } from "@/platform/outbox";
 
 import { selectProject, selectProjectOfSalesContract } from "../db/projects";
+import { selectBoard, updateTaskRow } from "../db/tasks";
+import { recordProjectEvent } from "./history";
 import { insertNewProject } from "./projects";
 import { insertNewTask } from "./tasks";
 
 export const FROM_OFFER_SUBSCRIBER = "projects.from-offer";
+export const CONTRACT_REGISTERED_SUBSCRIBER = "projects.contract-registered";
+
+/** The Legal task's title, stored in the default document language (ro). */
+export const registerTaskTitle = (offerNumber: string) =>
+  `Înregistrați contractul (${offerNumber})`;
 
 const READ = "projects.read" as const;
 const MANAGE = "projects.manage" as const;
@@ -110,11 +117,77 @@ export async function createProjectFromOffer(
       p,
       {
         stage: "configuration",
-        title: `Înregistrați contractul (${data.number})`,
+        title: registerTaskTitle(data.number),
         departmentRole: LEGAL,
       },
       at,
     );
     return "created";
+  });
+}
+
+const registeredPayload = z
+  .object({
+    projectId: z.uuid().nullish(),
+    number: z.string().trim().min(1).max(60),
+    offerNumber: z.string().regex(/^OF-[0-9]{4,}$/),
+    registeredBy: z.uuid(),
+  })
+  .loose();
+
+/**
+ * `projects.contract-registered`: the registration shows in the project's
+ * history and the "Register Contract" task made for it is marked done
+ * (by whoever registered). Once per event.
+ */
+export async function recordContractRegistered(
+  db: Db,
+  ctx: ActorContext,
+  job: { eventId: string; payload: unknown; at: Date },
+): Promise<"recorded" | "duplicate" | "no_project"> {
+  authorize(ctx, READ);
+  const data = registeredPayload.parse(job.payload);
+  const projectId = data.projectId;
+  if (!projectId) return "no_project";
+  return db.transaction(async (tx) => {
+    if (!(await markProcessed(tx, CONTRACT_REGISTERED_SUBSCRIBER, job.eventId))) {
+      return "duplicate";
+    }
+    const p = await selectProject(tx, projectId, { lock: true });
+    if (!p) return "no_project";
+    await recordProjectEvent(tx, ctx, {
+      projectId: p.id,
+      type: "contract.registered",
+      data: { number: data.number },
+      at: job.at,
+    });
+    const title = registerTaskTitle(data.offerNumber);
+    const open = (await selectBoard(tx, p.id)).filter(
+      (t) => t.status === "open" && t.departmentRole === LEGAL && t.title === title,
+    );
+    for (const t of open) {
+      await updateTaskRow(
+        tx,
+        t.id,
+        { status: "done", doneBy: data.registeredBy, doneAt: job.at },
+        data.registeredBy,
+        job.at,
+      );
+      await recordAudit(tx, ctx, {
+        action: "projects.task.status",
+        entityType: "project_task",
+        entityId: t.id,
+        before: { status: "open" },
+        after: { status: "done", reason: "contract_registered", registeredBy: data.registeredBy },
+      });
+      await recordProjectEvent(tx, ctx, {
+        projectId: p.id,
+        taskId: t.id,
+        type: "task.status_changed",
+        data: { from: "open", to: "done" },
+        at: job.at,
+      });
+    }
+    return "recorded";
   });
 }
