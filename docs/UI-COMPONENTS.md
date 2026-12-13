@@ -91,7 +91,7 @@ One table system for every module, built on TanStack Table v9 with TailAdmin's t
 
 | Component | Key props | First needed | Status |
 |---|---|---|---|
-| `FilterBar` | `search` (debounced 300 ms), `filters: FilterDef[]` (text, select, multi-select, date range, boolean), `onReset`; chips for active filters; bottom sheet on phones | Phase 2 | built (M0) |
+| `FilterBar` | `search` (debounced 300 ms; text typed while a slow search loads is kept, only a query changed from outside such as back or reset replaces it), `filters: FilterDef[]` (text, select, multi-select, date range, boolean), `onReset`; chips for active filters; bottom sheet on phones | Phase 2 | built (M0) |
 | `DescriptionList` | `items: {label, value}[]`, `columns` (1 to 3) | Phase 3 | built (M0) |
 | `KpiCard` | `label`, `value`, `format`, `delta`, `href` (each figure links to its list) | Phase 3 | built (M0) |
 | `StatusBadge` | `domain` (`statementVersion`, `payment`, `idlePeriod`, `sparePart`, `efactura`, `elevator`, `contract`, `user`, `project`, `task`, `purchaseRequest`, `opportunity`, `specRequest`, `payrollMonth`, `company` (state-register status), `registerImport` (snapshot outcome), `registerSync` (import run phase), ...), `status`; one map gives tone, label key and icon | Phase 2 | built (M0) |

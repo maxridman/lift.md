@@ -37,16 +37,25 @@ const ourName = `TEST COMPANIA ${n}`;
 const rows: AspRow[] = [ours, ...Array.from({ length: 40 }, (_, i) => syntheticCompany(i + 1))];
 const dir = mkdtempSync(join(tmpdir(), "e2e-asp-"));
 
-/** Register snapshot dates must grow between runs: four days per minute from 2027. */
-function snapshotDate(offsetDays: number): string {
-  const minutes = Math.floor((stamp - Date.UTC(2026, 11, 13)) / 60_000);
-  const day = new Date(Date.UTC(2027, 0, 1) + (minutes * 4 + offsetDays) * 86_400_000);
-  const dd = String(day.getUTCDate()).padStart(2, "0");
-  const mm = String(day.getUTCMonth() + 1).padStart(2, "0");
-  return `${dd}.${mm}.${day.getUTCFullYear()}`;
+/**
+ * The day after the newest applied snapshot, so retries, reruns and other
+ * runs on the same database never meet an older-or-equal date (the import
+ * refuses those as not_newer).
+ */
+async function nextSnapshotDate(): Promise<string> {
+  const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 1 });
+  try {
+    const { rows: latest } = await pool.query<{ d: string | null }>(
+      "SELECT to_char(max(snapshot_date) + 1, 'DD.MM.YYYY') AS d FROM companydir.snapshot WHERE outcome = 'applied'",
+    );
+    return latest[0]?.d ?? "01.01.2027";
+  } finally {
+    await pool.end();
+  }
 }
 
-async function importFile(file: readonly AspRow[], date: string) {
+async function importFile(file: readonly AspRow[]) {
+  const date = await nextSnapshotDate();
   const path = join(dir, `${date}.xlsx`);
   await writeAspWorkbook(path, { rows: file, snapshotDate: date });
   const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 2 });
@@ -58,7 +67,7 @@ async function importFile(file: readonly AspRow[], date: string) {
       { path, sha256: sha256File(readFileSync(path)), source: null },
       { maxRowChangePct: 100 },
     );
-    expect(report.outcome).toBe("applied");
+    expect(report).toMatchObject({ outcome: "applied" });
   } finally {
     await pool.end();
   }
@@ -75,7 +84,7 @@ async function axe(page: Page) {
 test.afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 test("a client is created from the state register and watched", async ({ page }) => {
-  await importFile(rows, snapshotDate(0));
+  await importFile(rows);
   await setPasswordFromLink(page, await freshFirstAdmin(adminEmail, `Companydir ${stamp}`));
   await grantPermissions(adminEmail, ["companydir.watch"]);
   await signIn(page, adminEmail);
@@ -116,10 +125,7 @@ test("a client is created from the state register and watched", async ({ page })
   await page.keyboard.press("Escape");
 
   // The next register file liquidates the company: Register Changes lists our client.
-  await importFile(
-    rows.map((r) => (r === ours ? { ...r, "Data lichidării": "01.12.2026" } : r)),
-    snapshotDate(1),
-  );
+  await importFile(rows.map((r) => (r === ours ? { ...r, "Data lichidării": "01.12.2026" } : r)));
   await page.goto("/en/register/changes");
   await expect(page.getByRole("heading", { name: "Register Changes", level: 1 })).toBeVisible();
   await page.getByPlaceholder("Search by client, company or IDNO").fill(ourName);
@@ -156,7 +162,7 @@ test("Company Search finds a company, shows its founders and adds it as a client
   });
   const freeName = `TEST COMPANIA ${n + 1}`;
   const freeIdno = String(free["IDNO/ Cod fiscal"]);
-  await importFile([...rows, free], snapshotDate(2));
+  await importFile([...rows, free]);
   await signIn(page, adminEmail);
 
   await page.goto("/en/register/clients");
@@ -205,7 +211,7 @@ test("Company Search finds a company, shows its founders and adds it as a client
 
 test("an uploaded register file is imported, with its progress shown", async ({ page }) => {
   const path = join(dir, "upload.xlsx");
-  await writeAspWorkbook(path, { rows, snapshotDate: snapshotDate(3) });
+  await writeAspWorkbook(path, { rows, snapshotDate: await nextSnapshotDate() });
   await signIn(page, adminEmail);
   await page.goto("/en/admin/company-register");
   await expect(page.getByRole("button", { name: "Upload Register File" })).toBeEnabled({

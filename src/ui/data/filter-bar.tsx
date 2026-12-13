@@ -142,20 +142,35 @@ export function FilterBar({
   const t = useTranslations("ui.filters");
   const [q, setQ] = useState(state.q);
   const [syncedQ, setSyncedQ] = useState(state.q);
+  // Queries this box sent that may still be on their way back through the
+  // URL. A slow search can return an older query after the user typed more;
+  // adopting it would erase those letters.
+  const [sent, setSent] = useState<readonly string[]>([]);
   const [sheetOpen, setSheetOpen] = useState(false);
   const latest = useRef(state);
   useEffect(() => {
     latest.current = state;
   });
-  // The URL changed the query (back/forward, reset): adopt it.
   if (state.q !== syncedQ) {
     setSyncedQ(state.q);
-    setQ(state.q);
+    const i = sent.indexOf(state.q);
+    if (i >= 0) {
+      // Our own query came back: keep what the user has typed since.
+      setSent(sent.slice(i + 1));
+    } else {
+      // Changed from outside (back/forward, reset): adopt it.
+      setSent([]);
+      setQ(state.q);
+    }
   }
 
   useEffect(() => {
     if (q.trim() === latest.current.q) return;
-    const id = setTimeout(() => onStateChange(withQuery(latest.current, q)), 300);
+    const id = setTimeout(() => {
+      const next = withQuery(latest.current, q);
+      setSent((s) => [...s.slice(-9), next.q]);
+      onStateChange(next);
+    }, 300);
     return () => clearTimeout(id);
   }, [q, onStateChange]);
 
