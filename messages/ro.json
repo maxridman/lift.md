@@ -515,7 +515,9 @@
     "mail": "E-mail",
     "sharedInboxes": "Cutii Poștale Comune",
     "maintenanceQueries": "Cereri Mentenanță",
-    "installationQueries": "Cereri Instalare"
+    "installationQueries": "Cereri Instalare",
+    "myFiles": "Fișierele Mele",
+    "sharedFiles": "Fișiere Comune"
   },
   "problems": {
     "forbidden": "Nu aveți drept pentru această acțiune.",
@@ -727,7 +729,13 @@
     "not_connecting": "Această cutie poștală nu mai așteaptă răspunsul Google. Începeți conectarea din nou.",
     "already_authorized": "Google a răspuns deja pentru această cutie poștală. Așteptați puțin, apoi reîmprospătați pagina.",
     "stale_mailbox": "Între timp cineva a modificat această cutie poștală. Reîmprospătați pagina și încercați din nou.",
-    "wrong_status": "Această cutie poștală nu poate face asta în starea actuală."
+    "wrong_status": "Această cutie poștală nu poate face asta în starea actuală.",
+    "folder_exists": "Aici există deja un dosar cu acest nume",
+    "file_already_added": "Acest fișier este deja în dosar",
+    "folder_required": "Deschideți mai întâi un dosar: fișierele comune se pun într-un dosar",
+    "folder_too_deep": "Dosarele pot fi incluse unul în altul pe cel mult 20 de niveluri",
+    "last_manager": "Un dosar comun trebuie să aibă cel puțin o persoană care îl gestionează",
+    "not_files_user": "Această persoană nu poate folosi Fișierele Comune"
   },
   "users": {
     "title": "Utilizatori",
@@ -3572,6 +3580,53 @@
       "emptyHint": "Aici apar e-mailurile pe care dvs. sau cutiile comune le schimbați cu acest client.",
       "noSubject": "(fără subiect)",
       "domainMatch": "Același domeniu"
+    }
+  },
+  "files": {
+    "private": {
+      "description": "Dosarele și fișierele dvs. Nimeni altcineva nu le vede, nici administratorii."
+    },
+    "shared": {
+      "description": "Dosare comune ale echipei. Cine creează un dosar decide cine îl poate vedea sau modifica.",
+      "empty": "Încă nu există dosare comune",
+      "emptyHint": "Creați un dosar, apoi partajați-l cu colegii."
+    },
+    "empty": "Acest dosar este gol",
+    "emptyHint": "Încărcați fișiere sau creați un dosar.",
+    "contents": "Dosare și fișiere",
+    "folder": "Dosar",
+    "newFolder": "Dosar Nou",
+    "upload": "Încarcă",
+    "share": "Partajează",
+    "rename": "Redenumește",
+    "delete": "Șterge",
+    "download": "Descarcă",
+    "create": "Creează",
+    "save": "Salvează",
+    "created": "Dosar creat",
+    "renamed": "Dosar redenumit",
+    "folderName": "Numele dosarului",
+    "addToFolder": "Adaugă în dosar",
+    "pickFiles": "Alegeți fișiere",
+    "uploadHint": "PDF, fotografii, video, fișiere Excel, Word și PowerPoint.",
+    "checking": "Se verifică fișierul…",
+    "folderActions": "Acțiuni pentru {name}",
+    "fileActions": "Acțiuni pentru {name}",
+    "deleteFolderTitle": "Ștergeți dosarul {name}?",
+    "deleteFolderHint": "Tot ce conține va fi șters de asemenea.",
+    "deleteFileTitle": "Ștergeți {name}?",
+    "shareHint": "Persoanele primesc același acces la toate dosarele și fișierele din interior.",
+    "people": "Persoane cu acces",
+    "formerUser": "Fost utilizator",
+    "levelFor": "Acces pentru {name}",
+    "levelNew": "Acces",
+    "addPerson": "Adaugă persoană",
+    "removePerson": "Elimină accesul",
+    "pickPerson": "Alegeți o persoană",
+    "level": {
+      "read": "Poate vedea",
+      "write": "Poate edita",
+      "manage": "Poate gestiona"
     }
   }
 }

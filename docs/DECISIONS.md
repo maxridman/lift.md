@@ -64,6 +64,7 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 | [066](#adr-066) | Mobile access for field staff: Telegram Mini App plus an installable web app; no native store apps | Accepted (Max, 2026-12-13); build after M5 linking |
 | [068](#adr-068) | 2FA by a code emailed to the work address for Global Admin, Admin, Accounting and Management; trusted device 30 days; admin "Sign out everywhere"; SMS via sms.md later as an optional channel; amends ADR-036 | Accepted (Max, 2026-12-13) |
 | [069](#adr-069) | Sign-in codes by SMS through sms.md as an optional per-user channel after the user confirms their phone with a code; email stays default and fallback ("send by email instead"); token sealed under Admin, SMS; amends ADR-068 | Accepted (Max, 2026-12-13) |
+| [070](#adr-070) | Files: My Files seen only by their owner (no admin, Global Admin included); Shared Files rights per top folder (read, write, manage), set by its creator or managers, `files.manage` edits any; delete moves to a 30-day bin; own download route | Accepted (Max, 2026-12-13) |
 
 ---
 
@@ -572,6 +573,17 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - **Delivery:** like an emailed code: sealed in `notifications.delivery` (channel `sms`), sent by the worker through the outbox; a code older than its validity is never sent. Texts fit one billed segment (Romanian without diacritics stays in the GSM 7-bit set). The provider's message id goes into the audit row. Delivery reports (`GET /v3/messages/{id}`) are not polled yet; a failed send is retried by the job and recorded on the delivery.
 - **Max's part:** the sms.md contract, legal name and personal-data processing agreement (Law 195/2024), the first deposit (500 MDL) and the sender name (suggested `LIFTMD`); then a test SMS to an Orange, a Moldcell and a Unite number before staff rely on it (Phase 5 acceptance criterion 5).
 - **Rejected:** Better Auth's phone-number plugin endpoints for the check (they also change numbers and reset passwords by phone, all kept disabled); SMS as the default (needs every phone entered and verified; email works for everyone today).
+
+### ADR-070
+
+**Files: private and shared storage with per-folder rights. Decided by Max on 2026-12-13 (M9 plan answers: "Whoever creates a folder can assign read/write permissions for other user. Global admin can edit any rules for any folders"; "Shared and private storage also in overview"; then "And file storage" and the card "File storage first"); part of [ADR-065](#adr-065)'s M9.**
+
+- **Spaces:** My Files (`files.private`) belong to one person and nobody else sees them, the Global Admin included; another user's private folder or file answers 404. Shared Files (`files.shared`) hold top folders that anyone with the permission may create.
+- **Rights:** set on a shared top folder and cover everything inside: `read` (list, download), `write` (upload, subfolders, rename and delete inside), `manage` (also rename or delete the top folder and change its rights). The creator gets `manage`. `files.manage` (admin roles) manages every shared folder but never opens My Files. Rights go only to holders of `files.shared`; a top folder always keeps one manager unless a `files.manage` holder changes it. Rights are data (`files.folder_access`), checked in the pure `files/engine/access.ts`.
+- **Storage:** the bytes are ordinary `documents` uploads (purposes `files.private`, `files.shared`; PDF, photos, video, Excel, Word, PowerPoint), verified and scanned like every file. Files are served only through `GET /api/v1/files/entries/{id}`, which checks the folder rights; the `files` module is deliberately not in the generic `/api/v1/files/{id}` access map.
+- **Bin:** delete moves a folder with everything in it, or a file, to the bin (`deleted_at`); the purge after 30 days, restore, "Save to Files" from mail and handing a leaver's files to Shared come in M9 phase 8.
+- **Audit:** every change is audited without folder or file names (ids, space, level only).
+- **Accepted for now:** Word and PowerPoint files that the sniffer sees only as a zip are accepted like Excel already is (served as attachments, malware-scanned); a check of the zip contents is recorded as tech debt. No per-user storage quota yet.
 
 ## Open decisions
 

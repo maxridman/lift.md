@@ -1,0 +1,27 @@
+/** The files module's public API (docs/ARCHITECTURE.md section 4.2, ADR-070). */
+export { allows, effectiveLevel, type Level, LEVELS, type Space, SPACES } from "./engine/access";
+export {
+  addFiles,
+  addFilesSchema,
+  createFolder,
+  createFolderSchema,
+  deleteEntry,
+  deleteFolder,
+  deleteFolderSchema,
+  entryDownload,
+  type EntryItem,
+  entrySchema,
+  type FolderItem,
+  type FolderView,
+  listFolder,
+  listRights,
+  PRIVATE_FILES,
+  removeRight,
+  removeRightSchema,
+  renameFolder,
+  renameFolderSchema,
+  rightsFolderSchema,
+  setRight,
+  setRightSchema,
+  SHARED_FILES,
+} from "./service/files";

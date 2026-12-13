@@ -1057,6 +1057,18 @@ Exception to "`ON DELETE NO ACTION` everywhere" (section 1): a thread's messages
 
 Read indexes (M9 phase 4, part of `0062_mail_core`): `thread_mailbox_last_idx` is `(mailbox_id, last_message_at DESC, id DESC)` for keyset paging, and `message_unread_idx` on `(mailbox_id) WHERE unread AND NOT trashed` serves unread counts. `mailbox.history_id` holds `backfill:<history id>` while the 90-day backfill runs (the start it will follow history from), then the plain Gmail history id.
 
+### Files (M9, ADR-070)
+
+Migration `0067_files_core`. My Files and Shared Files keep their bytes in `documents.file` (owner module `files`); these tables hold the folders, the places of files and the rights. Only `lift_app` has the schema (`lift_readonly` gets nothing). All `*_by`, `owner_id` and `user_id` columns reference `identity.user`; `entry.file_id` references `documents.file`.
+
+| Table | Key columns | Rules |
+|---|---|---|
+| `folder` | id, space (`private`, `shared`), owner_id (private only), parent_id, root_id (shared only; a top folder is its own root, `folder_top_root_ck`), name (1-200), created_by/at, deleted_at/by | never moved (parent, root, owner and space are not UPDATE-granted, so no cycles); unique live name per place, case-insensitive (`folder_live_name_uq`); shared top folders are unique per creator, so a taken name reveals nothing; `lift_app` may update only name and the bin columns |
+| `folder_access` | (folder_id, user_id), level (`read`, `write`, `manage`), granted_by/at | rights live on shared top folders only and cover everything inside; removed by delete |
+| `entry` | id, space, owner_id, folder_id (null only at the top of My Files), file_id, created_by/at, deleted_at/by | a document is in one live place (`entry_file_live_uq`); `entry_private_top_idx` serves the top of My Files; only folder_id and the bin columns are UPDATE-granted |
+
+Delete moves a folder, its subfolders and their entries to the bin with one timestamp (`binFolder`); the bin locks the tree first and a create locks its parent `FOR SHARE`, so nothing lands live under a binned folder. Folders nest at most 20 deep. `lift_app` may `DELETE` on all three tables (removed rights now, the bin purge after 30 days in phase 8); a folder's rights, subfolders and entries cascade.
+
 ### Reporting (M7, ADR-060)
 
 **Published views (`0039` to `0045`).** Each module publishes read-only views in its own schema; they are a column contract (pinned by `tests/integration/public-views.test.ts`; changes follow expand/contract) and carry no IDNO, IBAN, contacts, bank counterparties or purposes. Day ranges are `from_day` inclusive, `until_day` exclusive (null = open).
@@ -1110,7 +1122,7 @@ Read indexes (M9 phase 4, part of `0062_mail_core`): `thread_mailbox_last_idx` i
 | Role | Used by | Rights |
 |---|---|---|
 | `lift_owner` | `migrate` container only (the plan's "migrator") | owns all schemas, DDL |
-| `lift_app` | `app` and `worker` | `SELECT, INSERT, UPDATE` on module schemas; `DELETE` only where soft delete isn't the rule (drafts, sessions, idempotency keys, published outbox rows, company-directory activity rows and lookup sheets); no `DELETE` or `TRUNCATE` on `statement`, `statement_version`, `invoice`, `payment`, and `DELETE` on `statement_line`, `invoice_line`, `invoice_statement` only for drafts (triggers, migration 0023), `payment_allocation`, `efactura_submission`; `INSERT, SELECT` only on `audit.audit_log`; DML on the `pgboss` job tables (no queue or version changes, section 10 note); no DDL; business time zone set per connection (section 1) |
+| `lift_app` | `app` and `worker` | `SELECT, INSERT, UPDATE` on module schemas; `DELETE` only where soft delete isn't the rule (drafts, sessions, idempotency keys, published outbox rows, company-directory activity rows and lookup sheets, Files rights, folders and entries for the bin purge, ADR-070); no `DELETE` or `TRUNCATE` on `statement`, `statement_version`, `invoice`, `payment`, and `DELETE` on `statement_line`, `invoice_line`, `invoice_statement` only for drafts (triggers, migration 0023), `payment_allocation`, `efactura_submission`; `INSERT, SELECT` only on `audit.audit_log`; DML on the `pgboss` job tables (no queue or version changes, section 10 note); no DDL; business time zone set per connection (section 1) |
 | `lift_readonly` | reporting, ad-hoc analysis | `SELECT` on `v_public_*` views and `reporting` |
 | `lift_backup` | pgBackRest | replication and backup |
 

@@ -515,7 +515,9 @@
     "mail": "Mail",
     "sharedInboxes": "Shared Inboxes",
     "maintenanceQueries": "Maintenance Queries",
-    "installationQueries": "Installation Queries"
+    "installationQueries": "Installation Queries",
+    "myFiles": "My Files",
+    "sharedFiles": "Shared Files"
   },
   "problems": {
     "forbidden": "You don't have permission for this.",
@@ -727,7 +729,13 @@
     "not_connecting": "This mailbox is not waiting for Google any more. Start connecting again.",
     "already_authorized": "Google already answered for this mailbox. Wait a moment, then refresh.",
     "stale_mailbox": "Someone changed this mailbox meanwhile. Refresh and try again.",
-    "wrong_status": "This mailbox cannot do that in its current state."
+    "wrong_status": "This mailbox cannot do that in its current state.",
+    "folder_exists": "A folder with this name already exists here",
+    "file_already_added": "This file is already in the folder",
+    "folder_required": "Open a folder first: files in Shared Files go into a folder",
+    "folder_too_deep": "Folders can be nested at most 20 levels deep",
+    "last_manager": "A shared folder needs at least one person who can manage it",
+    "not_files_user": "This person cannot use Shared Files"
   },
   "users": {
     "title": "Users",
@@ -3572,6 +3580,53 @@
       "emptyHint": "Mail you or your shared inboxes exchange with this client appears here.",
       "noSubject": "(no subject)",
       "domainMatch": "Same domain"
+    }
+  },
+  "files": {
+    "private": {
+      "description": "Your own folders and files. No one else sees them, not even administrators."
+    },
+    "shared": {
+      "description": "Folders shared with the team. Whoever creates a folder decides who can read or change it.",
+      "empty": "No shared folders yet",
+      "emptyHint": "Create a folder, then share it with your colleagues."
+    },
+    "empty": "This folder is empty",
+    "emptyHint": "Upload files or create a folder.",
+    "contents": "Folders and files",
+    "folder": "Folder",
+    "newFolder": "New Folder",
+    "upload": "Upload",
+    "share": "Share",
+    "rename": "Rename",
+    "delete": "Delete",
+    "download": "Download",
+    "create": "Create",
+    "save": "Save",
+    "created": "Folder created",
+    "renamed": "Folder renamed",
+    "folderName": "Folder name",
+    "addToFolder": "Add to folder",
+    "pickFiles": "Choose files",
+    "uploadHint": "PDF, photos, videos, Excel, Word and PowerPoint files.",
+    "checking": "Checking the file…",
+    "folderActions": "Actions for {name}",
+    "fileActions": "Actions for {name}",
+    "deleteFolderTitle": "Delete the folder {name}?",
+    "deleteFolderHint": "Everything inside it is deleted too.",
+    "deleteFileTitle": "Delete {name}?",
+    "shareHint": "People get the same access to every folder and file inside.",
+    "people": "People with access",
+    "formerUser": "Former user",
+    "levelFor": "Access for {name}",
+    "levelNew": "Access",
+    "addPerson": "Add person",
+    "removePerson": "Remove access",
+    "pickPerson": "Choose a person",
+    "level": {
+      "read": "Can view",
+      "write": "Can edit",
+      "manage": "Can manage"
     }
   }
 }
