@@ -1,14 +1,14 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
 import { Alert, Button, Card, Checkbox, Form, FormField, Input, zodErrorMap } from "@/ui";
 
-import { authPost, type CodeResult, verifyCode } from "./auth-api";
+import { authRequest, type CodeResult, verifyCode } from "./auth-api";
 
 const schema = z.object({
   code: z
@@ -23,14 +23,19 @@ type SendState = "sending" | "sent" | "rate_limited" | "failed";
 /**
  * Second sign-in step for roles with 2FA (ADR-068): a 6-digit code sent to
  * the work email, or by SMS when the user chose it on their profile (ADR-069),
- * valid 5 minutes. "Send it by email instead" covers a phone without signal. "Trust this computer" skips the code here
- * for 30 days. Sends the first code itself; the user can ask for another.
+ * valid 5 minutes. "Send it by email instead" covers a phone without signal.
+ * "Trust this computer" skips the code here for 30 days. Sends the first code
+ * itself; the user can ask for another. Past the request limit it says from
+ * what time the next try works.
  */
 export function CodeForm({ onDone, onRestart }: { onDone: () => void; onRestart: () => void }) {
   const t = useTranslations("auth.code");
   const [send, setSend] = useState<SendState>("sending");
   const [result, setResult] = useState<CodeResult | null>(null);
   const [trust, setTrust] = useState(false);
+  /** When a rate-limited request may be tried again, if the server said. */
+  const [retryAt, setRetryAt] = useState<Date | null>(null);
+  const format = useFormatter();
   const started = useRef(false);
   const form = useForm<Values, unknown, z.output<typeof schema>>({
     resolver: zodResolver(schema, { error: zodErrorMap }),
@@ -40,7 +45,11 @@ export function CodeForm({ onDone, onRestart }: { onDone: () => void; onRestart:
   async function sendCode(byEmail = false) {
     setSend("sending");
     setResult(null);
-    const outcome = await authPost(`/two-factor/send-otp${byEmail ? "?via=email" : ""}`, {});
+    const { result: outcome, retryAfter } = await authRequest(
+      `/two-factor/send-otp${byEmail ? "?via=email" : ""}`,
+      {},
+    );
+    setRetryAt(retryAfter ? new Date(Date.now() + retryAfter * 1000) : null);
     setSend(outcome === "ok" ? "sent" : outcome === "rate_limited" ? "rate_limited" : "failed");
   }
 
@@ -53,7 +62,8 @@ export function CodeForm({ onDone, onRestart }: { onDone: () => void; onRestart:
 
   async function onSubmit(values: z.output<typeof schema>) {
     setResult(null);
-    const outcome = await verifyCode(values.code, trust);
+    const { result: outcome, retryAfter } = await verifyCode(values.code, trust);
+    if (retryAfter) setRetryAt(new Date(Date.now() + retryAfter * 1000));
     if (outcome === "ok") {
       onDone();
       return;
@@ -68,7 +78,11 @@ export function CodeForm({ onDone, onRestart }: { onDone: () => void; onRestart:
       : result === "expired"
         ? t("expired")
         : result === "rate_limited" || send === "rate_limited"
-          ? t("rateLimited")
+          ? retryAt
+            ? t("rateLimitedUntil", {
+                time: format.dateTime(retryAt, { hour: "2-digit", minute: "2-digit" }),
+              })
+            : t("rateLimited")
           : result === "failed" || send === "failed"
             ? t("failed")
             : null;

@@ -417,6 +417,7 @@
       "invalid": "The code is wrong. Check the latest email or SMS and try again.",
       "expired": "This code has expired or was tried too many times. Send a new code.",
       "rateLimited": "Too many attempts. Try again in a few minutes.",
+      "rateLimitedUntil": "Too many codes asked for in a short time. Try again at {time}; until then, use the last code that arrived.",
       "failed": "Something went wrong. Try again.",
       "byEmail": "No SMS? Send the code by email"
     },

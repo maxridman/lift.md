@@ -417,6 +417,7 @@
       "invalid": "Codul este greșit. Verificați ultimul e-mail sau SMS și încercați din nou.",
       "expired": "Codul a expirat sau a fost încercat de prea multe ori. Trimiteți un cod nou.",
       "rateLimited": "Prea multe încercări. Încercați din nou peste câteva minute.",
+      "rateLimitedUntil": "Prea multe coduri cerute într-un timp scurt. Încercați din nou la {time}; până atunci folosiți ultimul cod primit.",
       "failed": "Ceva nu a mers. Încercați din nou.",
       "byEmail": "Nu a venit SMS-ul? Trimiteți codul pe e-mail"
     },
