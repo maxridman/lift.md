@@ -20,7 +20,12 @@ import {
   globalAdminPermissions,
   type PermissionOverride,
 } from "../engine/effective";
-import { checkSession, SESSION_CLASSES, type SessionClass } from "../engine/session-policy";
+import {
+  checkSession,
+  SESSION_CLASSES,
+  type SessionClass,
+  type SessionOrigin,
+} from "../engine/session-policy";
 
 /**
  * Builds the ActorContext for a request from a session token (docs/SECURITY.md
@@ -54,7 +59,8 @@ export async function actorForSession(
   if (token.length === 0 || token.length > 512) return null;
   const found = await selectActiveSessionUser(db, token, lookup.now);
   if (!found || !CLASSES.has(found.sessionClass)) return null;
-  const check = checkSession(found.sessionClass as SessionClass, found, lookup.now);
+  const origin: SessionOrigin = found.sessionOrigin === "telegram" ? "telegram" : "password";
+  const check = checkSession(found.sessionClass as SessionClass, found, lookup.now, origin);
   if (check.kind !== "active") {
     await deleteSession(db, found.sessionId);
     return null;

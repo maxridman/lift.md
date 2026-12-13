@@ -23,6 +23,8 @@ export interface TelegramGateway {
     commands: readonly { command: string; description: string }[],
     languageCode?: string,
   ): Promise<void>;
+  /** The chat menu button that opens the Mini App (ADR-066) in every private chat. */
+  setMenuButton(text: string, url: string): Promise<void>;
   /** Where a file is (cloud: up to 20 MB; the local server: up to 2 GB). */
   getFile(fileId: string): Promise<{ path: string; sizeBytes: number | null }>;
   /** The bytes of a file `getFile` located, as a stream. */

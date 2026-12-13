@@ -19,6 +19,7 @@ export function createFakeTelegram() {
   const files = new Map<string, Uint8Array>();
   const webhooks: { url: string; secretToken: string }[] = [];
   const commands: { languageCode?: string; commands: { command: string }[] }[] = [];
+  const menuButtons: { text: string; url: string }[] = [];
   let nextId = 1000;
   let failNext: "transient" | "permanent" | false = false;
   return {
@@ -28,6 +29,7 @@ export function createFakeTelegram() {
     files,
     webhooks,
     commands,
+    menuButtons,
     /** The next send fails: "transient" (retry) or "permanent" (the bot was blocked). */
     failNextSend(kind: "transient" | "permanent" = "transient") {
       failNext = kind;
@@ -63,6 +65,9 @@ export function createFakeTelegram() {
       languageCode?: string,
     ) {
       commands.push({ ...(languageCode ? { languageCode } : {}), commands: [...list] });
+    },
+    async setMenuButton(text: string, url: string) {
+      menuButtons.push({ text, url });
     },
     async getFile(fileId: string) {
       const bytes = files.get(fileId);

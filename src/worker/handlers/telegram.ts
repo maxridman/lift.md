@@ -98,15 +98,20 @@ export const BOT_COMMANDS = {
   ],
 } as const;
 
-/** Points Telegram at our webhook and sets the command menu (each worker start; idempotent). */
+/**
+ * Points Telegram at our webhook, sets the command menu and the "lift.md"
+ * button that opens the Mini App at /tg (ADR-066). Each worker start; idempotent.
+ */
 export async function registerBot(
   gateway: TelegramGateway,
   options: { appUrl: string; secret: string },
 ): Promise<string> {
-  const url = `${options.appUrl.replace(/\/$/, "")}/api/v1/telegram/webhook`;
+  const base = options.appUrl.replace(/\/$/, "");
+  const url = `${base}/api/v1/telegram/webhook`;
   await gateway.setWebhook(url, options.secret);
   await gateway.setCommands(BOT_COMMANDS.ro);
   await gateway.setCommands(BOT_COMMANDS.ru, "ru");
+  await gateway.setMenuButton("lift.md", `${base}/tg`);
   return url;
 }
 

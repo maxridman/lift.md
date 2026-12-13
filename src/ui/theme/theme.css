@@ -225,6 +225,11 @@
 @utility max-h-sheet {
   max-height: 90dvh;
 }
+/* The phone's status bar or notch in a full-screen home-screen app (ADR-066). */
+@utility pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
 @utility pb-safe {
   padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
 }

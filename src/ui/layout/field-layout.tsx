@@ -30,7 +30,7 @@ export function FieldLayout({
     <TooltipProvider delay={300}>
       <ToastProvider>
         <div className="flex min-h-dvh flex-col bg-bg">
-          <header className="dark sticky top-0 z-30 flex h-topbar items-center gap-2 border-b border-border bg-chrome-topbar px-2">
+          <header className="dark sticky top-0 z-30 box-content flex h-topbar items-center gap-2 border-b border-border bg-chrome-topbar px-2 pt-safe">
             {backHref ? (
               <Link
                 href={backHref}

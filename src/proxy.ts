@@ -13,7 +13,7 @@ import { locales, routing } from "./i18n/routing";
 const intl = createMiddleware(routing);
 
 /** Pages that work without a session (after the locale segment). */
-const PUBLIC_PAGES = ["/login", "/forgot-password", "/reset-password", "/ui-preview"];
+const PUBLIC_PAGES = ["/login", "/forgot-password", "/reset-password", "/tg", "/ui-preview"];
 const SESSION_COOKIES = ["lift.session_token", "__Secure-lift.session_token"];
 
 function isPublic(rest: string): boolean {

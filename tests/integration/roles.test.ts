@@ -130,6 +130,8 @@ describeWithDb("database roles", () => {
         "platform.idempotency_key",
         "platform.outbox",
         "register.import_row",
+        // Used Mini App launches, forgotten after an hour (0068, ADR-066).
+        "telegram.launch_use",
       ]);
       // Salaries are history (0051): only a range's end may be set, by trigger rules.
       const { rows: cols } = await owner.query<{ amount: boolean; effective: boolean }>(`

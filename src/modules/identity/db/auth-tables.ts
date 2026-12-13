@@ -40,8 +40,10 @@ export async function selectAuthFacts(db: NodePgDatabase, userId: string) {
     deactivatedAt: string | null;
     isServiceAccount: boolean;
     smsPhone: string | null;
+    twoFactorEnabled: boolean;
   }>(sql`SELECT u.role_code AS role, r.session_class AS "sessionClass", u.locale,
                 u.deactivated_at AS "deactivatedAt", u.is_service_account AS "isServiceAccount",
+                u.two_factor_enabled AS "twoFactorEnabled",
                 CASE WHEN u.two_factor_channel = 'sms' AND u.phone_number_verified
                      THEN u.phone_number END AS "smsPhone"
            FROM identity."user" u JOIN identity.role r ON r.code = u.role_code

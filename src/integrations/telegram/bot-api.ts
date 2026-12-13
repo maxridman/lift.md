@@ -92,6 +92,9 @@ export function createBotApiGateway(options: BotApiOptions) {
         languageCode ? { language_code: languageCode as "ro" } : {},
       );
     },
+    async setMenuButton(text: string, url: string) {
+      await api.setChatMenuButton({ menu_button: { type: "web_app", text, web_app: { url } } });
+    },
     async getFile(fileId: string) {
       const file = await api.getFile(fileId);
       if (!file.file_path) throw new Error("Telegram returned no file path");

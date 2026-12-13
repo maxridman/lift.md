@@ -72,4 +72,9 @@ export {
 export * from "./schemas";
 export { runAction } from "./auth/run-action";
 export { apiRoute } from "./auth/api-route";
+export {
+  type TelegramLaunchOutcome,
+  telegramSignIn,
+  type TelegramSignInDeps,
+} from "./auth/telegram-route";
 export { linkDeps } from "./auth/server";

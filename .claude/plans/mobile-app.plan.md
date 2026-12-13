@@ -1,6 +1,6 @@
 # Mobile app for field staff (post-M8 candidate)
 
-Status: **confirmed by Max 2026-12-13 (option B + A, "Telegram Mini App + web app icon"); recorded as ADR-066. Questions 2 to 5 run on their defaults. Building starts after M5 (phase 3 linking is a prerequisite), one milestone at a time.** Branch `claude/project-thread-kra46y`. ADR-066 (063 to 065 are taken by M5, Phase 5 hosting and the Gmail inbox plan).
+Status: **confirmed by Max 2026-12-13 (option B + A, "Telegram Mini App + web app icon"); recorded as ADR-066. Questions 2 to 5 run on their defaults. Built 2026-12-13 after M5 on branch `claude/mobile-app`; ADR-066 lists what differs from this plan.** Plan branch `claude/project-thread-kra46y`. ADR-066 (063 to 065 are taken by M5, Phase 5 hosting and the Gmail inbox plan).
 
 ## Why and for whom
 
@@ -11,7 +11,7 @@ Goal: one tap from the phone home screen (or from Telegram) to the field pages, 
 ## Gate check before planning (quality-gates.md, "before starting")
 
 1. **ECC:** the agents this work needs are present in the session: `ecc:planner`, `ecc:architect`, `ecc:tdd-guide`, `ecc:typescript-reviewer`, `ecc:security-reviewer`, `ecc:database-reviewer`, `ecc:e2e-runner`, and the `ecc:search-first`, `ecc:tdd-workflow` and `ecc:verification-loop` skills. Nothing is missing.
-2. **PRD and architecture reviewed:** the PRD non-goal "native mobile app"; ARCHITECTURE section 1 ("mobile is responsive web/PWA opened in a webview"); ADR-018 (QR, uploads, 30-day technician sessions); ADR-022 (direct uploads); ADR-036 (2FA roles); SECURITY section 1 (sessions); the M5 plan (`identity.telegram_link`, bot reminders, F4 QR links).
+2. **PRD and architecture reviewed:** the PRD non-goal "native mobile app"; ARCHITECTURE section 1 ("mobile is responsive web/PWA opened in a webview"); ADR-018 (QR, uploads, 30-day technician sessions); ADR-022 (direct uploads); ADR-036 (2FA roles); SECURITY section 1 (sessions); the M5 plan (`telegram.user_link`, bot reminders, F4 QR links).
 3. **Search first** (sources at the end). npm checked 2026-12-13: `@tma.js/sdk` 3.3.0, `@telegram-apps/sdk-react` 3.3.9, `web-push` 4.0.0, `@serwist/next` 9.6.0, `@capacitor/core` 9.2.0, `@capacitor-mlkit/barcode-scanning` 8.2.2, `jsqr` 1.4.0. **The recommended option adds no npm dependency**: Telegram's own `telegram-web-app.js` is loaded on one route, and the launch-data check uses `node:crypto`.
 4. **Acceptance criteria:** listed below and copied into ROADMAP ("Mobile app for field staff").
 
@@ -21,7 +21,7 @@ Goal: one tap from the phone home screen (or from Telegram) to the field pages, 
 - Technician and installer sessions last 30 days (sliding).
 - No web app manifest, no service worker, no offline queue (API.md mentions a "mobile offline retry queue" for `/log-entries`; it isn't built), no push.
 - `X-Frame-Options: DENY` and `frame-ancestors 'none'` on every page.
-- M5 (in progress, PR #54) adds `identity.telegram_link` (one Telegram account per user), bot replies, F8 reminders for open stops, `/mylifts`, and lift assignments.
+- M5 (in progress, PR #54) adds `telegram.user_link` (one Telegram account per user), bot replies, F8 reminders for open stops, `/mylifts`, and lift assignments.
 
 ## Options compared
 
@@ -55,9 +55,9 @@ In:
 - **A:** `app/manifest.ts` (name "lift.md", `display: standalone`, `start_url` `/ro/m`, theme colour from tokens), 192, 512 and maskable icons plus `apple-touch-icon` generated from the central brand logo, safe-area padding, an in-app back button in standalone mode, a one-time "Add to home screen" hint on field pages (iPhone instructions, Android `beforeinstallprompt`). No service worker in this plan.
 - **In-app scan in A:** `BarcodeDetector` where the browser has it (Android Chrome); elsewhere "Enter lift code" plus the system camera. No decoding library (question 2).
 - **B:** route `/[locale]/tg` that loads Telegram's official `telegram-web-app.js` (CSP widened for this route only), posts the signed `initData` to `POST /api/v1/auth/telegram`, and lands on the field home or on the lift named by `startapp`. Telegram BackButton and header colour wired to `FieldLayout`; "Scan sticker" uses `showScanQrPopup` and accepts only our own `/e/{token}` links or lift codes.
-- **Telegram login (security-sensitive):** the server checks the `initData` HMAC-SHA256 (key derived from the bot token with `WebAppData`), rejects data older than 5 minutes and replays (hash stored once), resolves the Telegram user through `identity.telegram_link` to an active user, and opens a normal database session marked `source = telegram` with a 24-hour lifetime (re-issued silently on each open). Users with a 2FA role (Global Admin, admin, accounting, management) are refused here and sent to the browser (question 3). Every sign-in and refusal is audited; rate class `anonymous`.
+- **Telegram login (security-sensitive):** the server checks the `initData` HMAC-SHA256 (key derived from the bot token with `WebAppData`), rejects data older than 5 minutes and replays (hash stored once), resolves the Telegram user through `telegram.user_link` to an active user, and opens a normal database session marked `origin = telegram` with a 24-hour lifetime (re-issued silently on each open). Users with a 2FA role (Global Admin, admin, accounting, management) are refused here and sent to the browser (question 3). Every sign-in and refusal is audited; rate class `anonymous`.
 - **Bot entry points:** private-chat menu button "Open lift.md"; links `t.me/<bot>/<app>?startapp=lift_<code>` in bot replies, which also work in groups (keyboard `web_app` buttons are private-chat only).
-- **Max's one-time setup:** create the Mini App in BotFather (`/newapp`, URL `https://crm.lift.md/ro/tg`, a short name). No new secret: it uses `TELEGRAM_BOT_TOKEN`, already on the app service.
+- **Max's one-time setup:** create the Mini App in BotFather (`/newapp`, URL `https://crm.lift.md/tg` with no locale, short name `app`). Done by Max 2026-12-13 for `@liftmd_service_bot`; `/tg` picks the user's locale. No new secret: it uses `TELEGRAM_BOT_TOKEN`, already on the app service.
 
 Out: web push (question 4), service worker and offline queue (question 5), native store apps, Telegram Web in a desktop browser, tuning office pages for the Mini App, Telegram payments.
 
@@ -77,7 +77,7 @@ Out: web push (question 4), service worker and offline queue (question 5), nativ
 
 1. Lighthouse "installable" passes for `https://crm.lift.md/ro/m` on Android Chrome; the installed app opens full screen on the field home (manual check with screenshots, Android and iPhone).
 2. Unit and property tests for `telegram-init-data`: a valid sample passes; a changed field, a wrong bot token, data older than 5 minutes or a reused hash is refused (`telegram-init-data.test.ts`, 100% branch coverage of the engine file).
-3. Integration test: a linked technician gets a session with `source = telegram` and a 24-hour expiry; an unlinked Telegram user, a deactivated user and a user with a 2FA role get `403` and no session; each case writes an audit row (`auth-telegram.test.ts`).
+3. Integration test: a linked technician gets a session with `origin = telegram` and a 24-hour expiry; an unlinked Telegram user, a deactivated user and a user with a 2FA role get `403` and no session; each case writes an audit row (`auth-telegram.test.ts`).
 4. Inside Telegram on Android and iPhone, the bot's menu button signs a linked technician in with no password and shows the field home in under 3 seconds on 4G (manual, timed, recorded in PROGRESS).
 5. Scanning a sticker with the Telegram scanner opens that lift's page and writes one scan-log row; a foreign QR code shows "not a lift.md sticker" and navigates nowhere (manual, plus e2e with the scanner stubbed).
 6. A `startapp=lift_<code>` link from a group message opens that lift's page (e2e with a signed test `initData`).

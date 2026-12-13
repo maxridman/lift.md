@@ -45,6 +45,8 @@ export {
   unlinkTelegramUser,
 } from "./service/links";
 export { handleWebhook, WEBHOOK_MAX_BYTES } from "./service/webhook";
+export { checkTelegramLaunch, type TelegramLaunch } from "./service/launch";
+export { INIT_DATA_MAX_AGE_SECONDS } from "./engine/init-data";
 export { OUTBOUND_QUEUED, SEND_SUBSCRIBER, sendOutbound } from "./service/outbound";
 export {
   CLOUD_FILE_LIMIT,

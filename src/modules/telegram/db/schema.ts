@@ -482,3 +482,21 @@ export const paidCall = telegramSchema.table(
     check("paid_call_calls_ck", sql`${t.calls} >= 1`),
   ],
 );
+
+/**
+ * Mini App launches already used to sign in (ADR-066): each signed launch
+ * opens at most one session. Kept an hour, well past the 5-minute window in
+ * which a launch is accepted, then deleted by the next sign-in.
+ */
+export const launchUse = telegramSchema.table(
+  "launch_use",
+  {
+    hash: text("hash").primaryKey(),
+    tgUserId: bigint("tg_user_id", { mode: "number" }).notNull(),
+    usedAt: timestamp("used_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("launch_use_used_at_idx").on(t.usedAt),
+    check("launch_use_hash_ck", sql`${t.hash} ~ '^[0-9a-f]{64}$'`),
+  ],
+);

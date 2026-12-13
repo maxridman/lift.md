@@ -26,12 +26,18 @@ export async function generateMetadata({
     title: { default: brand.productName, template: `%s · ${brand.appName}` },
     description: t("description"),
     robots: { index: false, follow: false },
+    // Home-screen install (ADR-066): app/manifest.ts for Android, these for iPhone.
+    icons: { apple: "/icons/apple-touch-icon.png" },
+    appleWebApp: { capable: true, title: brand.appName, statusBarStyle: "black" },
   };
 }
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  // Full screen on phones with a notch; the field layout pads the safe areas.
+  viewportFit: "cover",
+  themeColor: brand.chromeHex,
 };
 
 export default async function LocaleLayout({
