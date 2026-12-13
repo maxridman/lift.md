@@ -3247,7 +3247,11 @@
     "kindMedia": "poze sau fișiere",
     "kindOther": "raport",
     "replyConfirmed": "✅ Biroul a confirmat: {what}.",
-    "replyRejected": "❌ Biroul nu a acceptat ({what}). Motiv: {reason}"
+    "replyRejected": "❌ Biroul nu a acceptat ({what}). Motiv: {reason}",
+    "reminderText": "⏰ {lift} este oprit din {from}. Funcționează din nou? Apăsați butonul și biroul va verifica.",
+    "reminderYourLift": "Ascensorul dvs.",
+    "reminderStale": "Această oprire este deja închisă.",
+    "reminderReport": "Repus în funcțiune (răspuns la memento)"
   },
   "telegram": {
     "groups": {
@@ -3512,7 +3516,10 @@
       "domainMatch": "{name} (același domeniu)",
       "hasAttachments": "Are atașamente",
       "older": "Mai vechi",
-      "client": "Client"
+      "client": "Client",
+      "newer": "Mai noi",
+      "folderNav": "Dosare",
+      "menu": "Dosare și căsuțe poștale"
     },
     "thread": {
       "noSubject": "(fără subiect)",
@@ -3533,7 +3540,8 @@
       "showImages": "Arată Imaginile",
       "attachments": "Atașamente",
       "blocked": "Blocat: fișier program",
-      "tooLarge": "Prea mare"
+      "tooLarge": "Prea mare",
+      "actions": "Acțiuni conversație"
     },
     "clientCard": {
       "title": "E-mail",

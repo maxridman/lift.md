@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import {
   bigint,
   boolean,
+  date,
   check,
   index,
   integer,
@@ -268,7 +269,7 @@ export const message = telegramSchema.table(
     ),
     check(
       "message_via_ck",
-      sql`${t.targetVia} IS NULL OR ${t.targetVia} IN ('code','qr','picked','burst','reviewer')`,
+      sql`${t.targetVia} IS NULL OR ${t.targetVia} IN ('code','qr','picked','burst','reviewer','reminder')`,
     ),
     check(
       "message_media_group_ck",
@@ -432,5 +433,28 @@ export const suggestion = telegramSchema.table(
         AND (${t.rejectReason} IS NULL OR length(${t.rejectReason}) BETWEEN 1 AND 500)`,
     ),
     check("suggestion_version_ck", sql`${t.version} >= 1`),
+  ],
+);
+
+/**
+ * A reminder about a stop that is still open (M5 phase 9, F8): at most one
+ * a day per stop, three in all. The idle period and the user are other
+ * modules' ids (FKs added by hand in the migration). The "Back in service"
+ * button under it carries this row's id; only `user_id` may press it.
+ */
+export const reminder = telegramSchema.table(
+  "reminder",
+  {
+    id: uuid().primaryKey(),
+    idlePeriodId: uuid("idle_period_id").notNull(),
+    day: date({ mode: "string" }).notNull(),
+    elevatorId: uuid("elevator_id").notNull(),
+    userId: uuid("user_id").notNull(),
+    sentAt: timestamp("sent_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [
+    uniqueIndex("reminder_stop_day_uq").on(t.idlePeriodId, t.day),
+    index("reminder_user_idx").on(t.userId),
+    index("reminder_elevator_idx").on(t.elevatorId),
   ],
 );

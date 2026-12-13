@@ -1,5 +1,5 @@
 {
-  "id": "c9acde7a-d2b7-4803-ab76-dfd3fc32937e",
+  "id": "76841d7f-f610-41bc-bd73-c503590c9936",
   "prevId": "29d09281-b4c0-48ee-9861-3132ebc200bc",
   "version": "7",
   "dialect": "postgresql",
@@ -5585,13 +5585,6 @@
           "notNull": true,
           "default": false
         },
-        "two_factor_channel": {
-          "name": "two_factor_channel",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'email'"
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -5646,14 +5639,6 @@
         "user_locale_ck": {
           "name": "user_locale_ck",
           "value": "\"identity\".\"user\".\"locale\" IN ('ro','ru','en')"
-        },
-        "user_two_factor_channel_ck": {
-          "name": "user_two_factor_channel_ck",
-          "value": "\"identity\".\"user\".\"two_factor_channel\" IN ('email','sms')"
-        },
-        "user_two_factor_sms_phone_ck": {
-          "name": "user_two_factor_sms_phone_ck",
-          "value": "\"identity\".\"user\".\"two_factor_channel\" = 'email' OR (\"identity\".\"user\".\"phone_number\" IS NOT NULL AND \"identity\".\"user\".\"phone_number_verified\")"
         },
         "user_phone_e164_ck": {
           "name": "user_phone_e164_ck",
@@ -7434,7 +7419,7 @@
         },
         "delivery_channel_ck": {
           "name": "delivery_channel_ck",
-          "value": "\"notifications\".\"delivery\".\"channel\" IN ('email','telegram','sms')"
+          "value": "\"notifications\".\"delivery\".\"channel\" IN ('email','telegram')"
         },
         "delivery_locale_ck": {
           "name": "delivery_locale_ck",
@@ -14368,7 +14353,7 @@
         },
         "message_via_ck": {
           "name": "message_via_ck",
-          "value": "\"telegram\".\"message\".\"target_via\" IS NULL OR \"telegram\".\"message\".\"target_via\" IN ('code','qr','picked','burst','reviewer')"
+          "value": "\"telegram\".\"message\".\"target_via\" IS NULL OR \"telegram\".\"message\".\"target_via\" IN ('code','qr','picked','burst','reviewer','reminder')"
         },
         "message_media_group_ck": {
           "name": "message_media_group_ck",
@@ -14496,6 +14481,107 @@
           "value": "\"telegram\".\"outbound\".\"sent_at\" IS NULL OR \"telegram\".\"outbound\".\"failed_at\" IS NULL"
         }
       },
+      "isRLSEnabled": false
+    },
+    "telegram.reminder": {
+      "name": "reminder",
+      "schema": "telegram",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "idle_period_id": {
+          "name": "idle_period_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "day": {
+          "name": "day",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "elevator_id": {
+          "name": "elevator_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sent_at": {
+          "name": "sent_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "reminder_stop_day_uq": {
+          "name": "reminder_stop_day_uq",
+          "columns": [
+            {
+              "expression": "idle_period_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "day",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "reminder_user_idx": {
+          "name": "reminder_user_idx",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "reminder_elevator_idx": {
+          "name": "reminder_elevator_idx",
+          "columns": [
+            {
+              "expression": "elevator_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "telegram.suggestion": {

@@ -133,6 +133,17 @@ describe("Dialog and Drawer", () => {
     expect(onOpenChange).not.toHaveBeenCalled();
     expect(screen.getByRole("dialog", { name: "Edit elevator" })).toBeInTheDocument();
   });
+
+  it("slides a navigation panel in from the left", async () => {
+    renderWithIntl(
+      <Drawer open side="left" title="Folders" onOpenChange={() => {}}>
+        body
+      </Drawer>,
+    );
+    const panel = await screen.findByRole("dialog", { name: "Folders" });
+    expect(panel.getAttribute("data-side")).toBe("left");
+    expect(panel.className).toContain("start-0");
+  });
 });
 
 describe("display primitives", () => {

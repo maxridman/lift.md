@@ -97,6 +97,30 @@ const RELATIVE_UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
   ["minute", 60],
   ["second", 1],
 ];
+const dayMonthFormatters = new Map<UiLocale, Intl.DateTimeFormat>();
+
+/**
+ * Mail lists, like Gmail: the time (HH:mm) for today, "12 Dec" earlier this
+ * year, dd.MM.yyyy before that. Days and years are Chișinău calendar days.
+ */
+export function formatListDate(value: Date | string, now: Date, locale: UiLocale): string {
+  const instant = toInstant(value);
+  const at = chisinauParts(instant);
+  const today = chisinauParts(now);
+  if (at.year !== today.year) return `${at.day}.${at.month}.${at.year}`;
+  if (at.month === today.month && at.day === today.day) return `${at.hour}:${at.minute}`;
+  let formatter = dayMonthFormatters.get(locale);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(intlLocale[locale], {
+      timeZone: BUSINESS_TIME_ZONE,
+      day: "numeric",
+      month: "short",
+    });
+    dayMonthFormatters.set(locale, formatter);
+  }
+  return formatter.format(instant);
+}
+
 const RELATIVE_LIMIT_SECONDS = 7 * 86_400;
 
 /** "acum 3 ore" / "вчера" / "now"; older than a week falls back to dd.MM.yyyy. */

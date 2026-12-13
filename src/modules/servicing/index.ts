@@ -36,9 +36,11 @@ export {
 export {
   getOpenIdlePeriod,
   listOngoingIdlePeriods,
+  listOpenStops,
   listReportedIdlePeriods,
   listRequestedParts,
   type OpenIdle,
+  type OpenStop,
   type QueuedIdle,
   type QueuedPart,
 } from "./service/queues";

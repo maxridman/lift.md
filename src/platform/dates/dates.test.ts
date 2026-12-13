@@ -8,6 +8,7 @@ import {
   formatDate,
   formatDateTime,
   formatMonth,
+  formatListDate,
   formatRelative,
   parseDisplayDate,
   previousMonth,
@@ -158,5 +159,21 @@ describe("chisinauHour", () => {
   it("reads the local hour, summer and winter", () => {
     expect(chisinauHour(new Date("2026-06-30T23:30:00Z"))).toBe(2); // UTC+3
     expect(chisinauHour(new Date("2026-12-12T00:10:00Z"))).toBe(2); // UTC+2
+  });
+});
+
+describe("formatListDate (mail lists, Gmail style, in Chisinau time)", () => {
+  const now = new Date("2026-12-13T14:00:00Z"); // 16:00 in Chișinău
+  it("shows only the time for today", () => {
+    expect(formatListDate("2026-12-13T07:05:00Z", now, "en")).toBe("09:05");
+    // 22:30 UTC on 12 Dec is already 13 Dec 00:30 in Chișinău.
+    expect(formatListDate("2026-12-12T22:30:00Z", now, "ro")).toBe("00:30");
+  });
+  it("shows day and short month earlier this year", () => {
+    expect(formatListDate("2026-12-12T10:00:00Z", now, "en")).toMatch(/^(12 Dec|Dec 12)/);
+    expect(formatListDate("2026-03-02T10:00:00Z", now, "ro")).toMatch(/^2 mar/);
+  });
+  it("shows dd.MM.yyyy for earlier years", () => {
+    expect(formatListDate("2025-12-20T10:00:00Z", now, "ru")).toBe("20.12.2025");
   });
 });
