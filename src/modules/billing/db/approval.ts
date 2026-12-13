@@ -64,7 +64,7 @@ export async function selectApprovalCandidates(
            d.corrects_version_id, d.id AS draft_id, d.inputs_hash, d.warnings, d.snapshot, d.total_bani::text AS total_bani
       FROM billing.statement s
       JOIN billing.statement_version d ON d.statement_id = s.id AND d.status = 'draft'
-     WHERE s.period_month = ${month}::date ${filter}
+     WHERE s.period_month = ${month}::date AND s.source = 'period' ${filter}
      ORDER BY s.id
        FOR NO KEY UPDATE OF s`);
   return rows.map((r) => ({
@@ -196,7 +196,7 @@ export async function selectInvoiceSources(tx: Tx, clientId: string, month: stri
       FROM billing.statement s
       JOIN billing.statement_version v ON v.statement_id = s.id AND v.status IN ${LIVE}
       JOIN billing.statement_line l ON l.statement_version_id = v.id
-     WHERE s.client_id = ${clientId} AND s.period_month = ${month}::date
+     WHERE s.client_id = ${clientId} AND s.period_month = ${month}::date AND s.source = 'period'
      GROUP BY v.id, s.number, l.kind, l.vat_rule_id, l.vat_treatment, l.vat_rate_bp
      ORDER BY s.number, l.kind, l.vat_rate_bp`);
   return rows.map((r) => ({
@@ -224,7 +224,7 @@ export async function selectClientInvoices(tx: Tx, clientId: string, month: stri
            (SELECT array_agg(statement_version_id ORDER BY statement_version_id)
               FROM billing.invoice_statement x WHERE x.invoice_id = i.id) AS versions
       FROM billing.invoice i
-     WHERE i.client_id = ${clientId} AND i.period_month = ${month}::date
+     WHERE i.client_id = ${clientId} AND i.period_month = ${month}::date AND i.source = 'period'
      ORDER BY i.version_no DESC
        FOR NO KEY UPDATE`);
   return rows.map((r) => ({

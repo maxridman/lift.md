@@ -191,10 +191,24 @@ export const statement = billingSchema.table(
     inputsStale: boolean("inputs_stale").notNull().default(false),
     /** Inputs changed while a draft: the next generation recomputes it. */
     needsRegeneration: boolean("needs_regeneration").notNull().default(false),
+    /**
+     * `period`: the monthly servicing statement of a contract; `milestone`:
+     * a sales-contract payment milestone (M8, ADR-061), outside month generation.
+     */
+    source: text().notNull().default("period"),
+    /** The sales milestone this statement bills (FK in the hand-written part of 0048). */
+    milestoneId: uuid("milestone_id").unique("statement_milestone_uq"),
     ...audited,
   },
   (t) => [
-    unique("statement_contract_month_uq").on(t.contractId, t.periodMonth),
+    uniqueIndex("statement_contract_month_uq")
+      .on(t.contractId, t.periodMonth)
+      .where(sql`${t.source} = 'period'`),
+    check("statement_source_ck", sql`${t.source} IN ('period','milestone')`),
+    check(
+      "statement_milestone_ck",
+      sql`(${t.source} = 'milestone') = (${t.milestoneId} IS NOT NULL)`,
+    ),
     unique("statement_id_client_uq").on(t.id, t.clientId),
     check("statement_number_ck", sql`${t.number} ~ '^SW-[0-9]{4}-[0-9]{5,}$'`),
     check(
@@ -306,10 +320,13 @@ export const statementLine = billingSchema.table(
   },
   (t) => [
     unique("statement_line_no_uq").on(t.statementVersionId, t.lineNo),
-    check("statement_line_kind_ck", sql`${t.kind} IN ('service_fee','spare_part','manual')`),
+    check(
+      "statement_line_kind_ck",
+      sql`${t.kind} IN ('service_fee','spare_part','manual','project_work')`,
+    ),
     check(
       "statement_line_source_ck",
-      sql`(${t.sourceType} IN ('contract_unit','spare_part_charge','manual_charge') AND ${t.sourceId} IS NOT NULL)
+      sql`(${t.sourceType} IN ('contract_unit','spare_part_charge','manual_charge','contract_milestone') AND ${t.sourceId} IS NOT NULL)
         OR (${t.sourceType} IS NULL AND ${t.sourceId} IS NULL)`,
     ),
     check(
@@ -319,6 +336,10 @@ export const statementLine = billingSchema.table(
     check(
       "statement_line_part_ck",
       sql`${t.kind} <> 'spare_part' OR ${t.sourceType} = 'spare_part_charge'`,
+    ),
+    check(
+      "statement_line_project_work_ck",
+      sql`${t.kind} <> 'project_work' OR ${t.sourceType} = 'contract_milestone'`,
     ),
     check(
       "statement_line_fee_ck",
@@ -366,10 +387,29 @@ export const invoice = billingSchema.table(
     netBani: bani("net_bani").notNull(),
     vatBani: bani("vat_bani").notNull(),
     totalBani: bani("total_bani").notNull(),
+    /** As on statement (M8): a milestone invoice stands alone, outside the client's month invoice. */
+    source: text().notNull().default("period"),
+    milestoneId: uuid("milestone_id"),
     ...audited,
   },
   (t) => [
-    unique("invoice_client_month_version_uq").on(t.clientId, t.periodMonth, t.versionNo),
+    uniqueIndex("invoice_client_month_version_uq")
+      .on(t.clientId, t.periodMonth, t.versionNo)
+      .where(sql`${t.source} = 'period'`),
+    uniqueIndex("invoice_milestone_version_uq")
+      .on(t.milestoneId, t.versionNo)
+      .where(sql`${t.source} = 'milestone'`),
+    check("invoice_source_ck", sql`${t.source} IN ('period','milestone')`),
+    check(
+      "invoice_milestone_ck",
+      sql`(${t.source} = 'milestone') = (${t.milestoneId} IS NOT NULL)`,
+    ),
+    uniqueIndex("one_draft_invoice_per_milestone")
+      .on(t.milestoneId)
+      .where(sql`${t.source} = 'milestone' AND ${t.status} = 'draft'`),
+    uniqueIndex("one_live_invoice_per_milestone")
+      .on(t.milestoneId)
+      .where(sql.raw(`source = 'milestone' AND status IN ${LIVE}`)),
     check("invoice_version_no_ck", sql`${t.versionNo} >= 1`),
     check("invoice_status_ck", sql.raw(`status IN (${statusList})`)),
     check(
@@ -378,13 +418,13 @@ export const invoice = billingSchema.table(
     ),
     uniqueIndex("one_draft_invoice_per_client_month")
       .on(t.clientId, t.periodMonth)
-      .where(sql`${t.status} = 'draft'`),
+      .where(sql`${t.source} = 'period' AND ${t.status} = 'draft'`),
     index("invoice_supersedes_idx")
       .on(t.supersedesId)
       .where(sql`${t.supersedesId} IS NOT NULL`),
     uniqueIndex("one_live_invoice_per_client_month")
       .on(t.clientId, t.periodMonth)
-      .where(sql.raw(`status IN ${LIVE}`)),
+      .where(sql.raw(`source = 'period' AND status IN ${LIVE}`)),
     index("invoice_period_idx").on(t.periodMonth),
   ],
 );
@@ -429,7 +469,10 @@ export const invoiceLine = billingSchema.table(
   },
   (t) => [
     unique("invoice_line_no_uq").on(t.invoiceId, t.lineNo),
-    check("invoice_line_kind_ck", sql`${t.kind} IN ('service_fee','spare_part','manual')`),
+    check(
+      "invoice_line_kind_ck",
+      sql`${t.kind} IN ('service_fee','spare_part','manual','project_work')`,
+    ),
     check(
       "invoice_line_vat_ck",
       sql`${t.vatTreatment} IN ('standard','reduced','zero','exempt') AND ${t.vatRateBp} BETWEEN 0 AND 10000`,
