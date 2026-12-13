@@ -3396,7 +3396,8 @@
       "older": "Older",
       "client": "Client",
       "newer": "Newer",
-      "folderNav": "Folders"
+      "folderNav": "Folders",
+      "menu": "Folders and mailboxes"
     },
     "thread": {
       "noSubject": "(no subject)",

@@ -1,4 +1,4 @@
-import { cleanup, screen } from "@testing-library/react";
+import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -197,6 +197,32 @@ describe("MailInboxScreen", () => {
     expect(screen.getByRole("link", { name: "Sent" }).getAttribute("aria-current")).toBe("page");
   });
 
+  it("opens folders and mailboxes in a left panel from the menu button (phones)", async () => {
+    renderWithIntl(
+      <MailInboxScreen
+        mailboxes={[
+          {
+            id: "m1",
+            kind: "personal",
+            address: "ana@lift.md",
+            displayName: null,
+            status: "active",
+            unread: 0,
+          },
+        ]}
+        mailboxId="m1"
+        folder="inbox"
+        q=""
+        threads={[]}
+        nextCursor={null}
+      />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Folders and mailboxes" }));
+    const panel = await screen.findByRole("dialog", { name: "Mail" });
+    expect(panel.getAttribute("data-side")).toBe("left");
+    expect(within(panel).getByRole("link", { name: "Trash" })).toBeTruthy();
+  });
+
   it("offers to connect when the user has no mailbox", () => {
     renderWithIntl(
       <MailInboxScreen
@@ -253,6 +279,10 @@ describe("MailInboxScreen", () => {
       "folder=sent",
     );
     expect(screen.getByRole("heading", { level: 1, name: "Mail" })).toBeTruthy();
+    // Gmail: settings (Mail Accounts) is the gear at the top right, beside search.
+    expect(screen.getByRole("link", { name: "Mail Accounts" }).getAttribute("href")).toContain(
+      "/mail/accounts",
+    );
     expect(screen.getAllByRole("link", { name: /Lift oprit/ })[0]!.getAttribute("href")).toContain(
       "/mail/threads/",
     );

@@ -3396,7 +3396,8 @@
       "older": "Раньше",
       "client": "Клиент",
       "newer": "Новее",
-      "folderNav": "Папки"
+      "folderNav": "Папки",
+      "menu": "Папки и почтовые ящики"
     },
     "thread": {
       "noSubject": "(без темы)",

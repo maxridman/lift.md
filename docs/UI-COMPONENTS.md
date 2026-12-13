@@ -20,7 +20,7 @@
 | `Checkbox`, `Switch`, `RadioGroup` | TailAdmin | `checked`, `onCheckedChange`, `label`, `description` | Phase 2 | built (M0) |
 | `Field` | lift.md | `label`, `hint`, `error`, `required`, `children` (wires `id` and `aria-describedby`) | Phase 2 | built (M0) |
 | `Dialog` | TailAdmin (modal) | `open`, `onOpenChange`, `title`, `description`, `size` | Phase 2 | built (M0) |
-| `Drawer` | lift.md on base-ui `Dialog` | `open`, `onOpenChange`, `title`, `side` (`right`, `bottom`), `size` (`sm`, `md`), `footer` | Phase 2 | built (M0) |
+| `Drawer` | lift.md on base-ui `Dialog` | `open`, `onOpenChange`, `title`, `side` (`right`, `left` for a navigation panel on phones, `bottom`), `size` (`sm`, `md`), `footer` | Phase 2 | built (M0) |
 | `DropdownMenu` (with `DropdownMenuLinkItem` for entries that navigate, the app `Link` passed through `render`), `Popover`, `Tooltip` | TailAdmin | base-ui props | Phase 2 | built (M0) |
 | `Tabs` | TailAdmin | `items`, `value`, `onValueChange`; URL-synced variant. Active tab: 2 px `primary` line under a semibold label (ADR-050) | Phase 2 | built (M0) |
 | `Card` | TailAdmin | `title`, `actions`, `padding` (`none`, `md`) | Phase 2 | built (M0) |
