@@ -59,6 +59,7 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 | [054](#adr-054) | Issuing invoices and sending them to e-Factura (own SOAP client, one upload per invoice version, search before any retry) or exporting XML | Accepted (within the M2 plan, Max 2026-12-12); SFS details still verified at the spike (OQ-04) |
 | [062](#adr-062) | Company directory built now on the platform (amends ADR-046's "after Phase 5"); search by index-bounded prefix and GiST KNN scans, ranked in TypeScript | Accepted (Max, 2026-12-13, "Company directory finalize") |
 | [064](#adr-064) | Production on Railway (Amsterdam), new `production` environment next to `dev`/staging; closes OQ-10 (no Moldovan storage rule in Law 195/2024) and OQ-13 (Railway Storage Bucket) | Accepted (Max, 2026-12-13, decision card) |
+| [066](#adr-066) | 2FA by a code emailed to the work address for Global Admin, Admin, Accounting and Management; trusted device 30 days; admin "Sign out everywhere"; SMS via sms.md later as an optional channel; amends ADR-036 | Accepted (Max, 2026-12-13) |
 
 ---
 
@@ -503,6 +504,17 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - **Still portable:** the same Docker images; leaving means rebuilding the variables elsewhere and restoring a `pg_dump` (ADR-028).
 - **Rejected:** a VPS in Chisinau (about EUR 30 to 45 a month and we would run the server, proxy, updates and backups ourselves, with no legal need for Moldovan storage); a VPS in the EU (cheaper, same operations burden).
 - **Plan answers (Max, 2026-12-13):** production at `crm.lift.md`, staging at `staging.lift.md`, stickers `qr.lift.md`; no error-tracking service for now (logs, uptime and in-app alerts; revisit after a month of real use); platform mail through the Google Workspace SMTP relay from `no-reply@lift.md`; repo private with GitHub Pro for branch protection; Max holds the accounts and the backup key.
+
+### ADR-066
+**2FA by emailed code. Decided by Max on 2026-12-13 ("2FA will start with emails"; staff are "old school", so no authenticator app; "dont forget about sms.md - we will add it as optional 2FA"); amends [ADR-036](#adr-036) and [ADR-011](#adr-011).**
+- **Who:** the built-in roles in `REQUIRES_2FA` (`identity/catalog.ts`): Global Admin, Admin, Accounting and Management. The catalogue sync writes `identity.role.requires_2fa`; a trigger keeps `identity.user.two_factor_enabled` equal to the role's flag on every insert and update (migration `0057`), so neither Better Auth nor the app can switch it off for a user. Head of Servicing, technicians and installers sign in with the password alone (plan default; Max may add roles).
+- **How:** Better Auth's `twoFactor` plugin, OTP method only. After a correct password the sign-in gets no session, only a signed `two_factor` cookie (10 minutes). The code page asks for a 6-digit code; `sendOTP` seals it into a `notifications.delivery` (template `identity.two_factor_code`) that the worker sends (ADR-039), so no email is sent inside the request. A code works 5 minutes, once, is stored hashed, and allows 5 tries; the worker drops a code email still unsent after its minutes. 10 wrong codes across codes lock the user's code step for 15 minutes. Rate limits per IP: 5 code emails and 15 code checks per 15 minutes.
+- **Trusted device:** "Trust this computer for 30 days" sets a signed `trust_device` cookie backed by a verification row; the next sign-in on that browser skips the code and renews it.
+- **Admin reset:** "Sign out everywhere" on the user page (`forgetTrustedDevices`, `identity.user.manage`, reason required, Global Admin targets need `identity.role.manage`) ends sessions, removes every verification row of the user (trusted devices, a sign-in waiting for its code and unused password links), lifts a code lockout, and writes `identity.two_factor.devices_forgotten`.
+- **Audit:** `identity.two_factor.code_sent` and `identity.two_factor.passed`. A wrong code is not audited (Better Auth gives no hook on the failure path); the lockout and rate limits bound it.
+- **Closed routes:** `/two-factor/enable`, `/disable`, TOTP and backup-code routes are disabled; the `two_factor` table holds no secret, only the lockout counters.
+- **Later:** SMS codes through sms.md as an optional channel per user (plan step 3b); TOTP if a role ever needs it. The step-up for sensitive grants (ADR-036) stays reason plus audit for now: an emailed code per grant was judged more friction than protection while Global Admin and Admin already pass 2FA at sign-in.
+- **Rejected:** authenticator apps first (Max: too complicated for the staff); SMS first (needs the sms.md contract and a Moldovan sender name; added later); our own OTP code instead of the plugin (Better Auth already handles the pending sign-in, cookies and attempts).
 
 ## Open decisions
 

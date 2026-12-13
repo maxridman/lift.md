@@ -212,8 +212,17 @@ const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly Permi
   ],
 };
 
-/** Roles whose users must use 2FA once it exists (ADR-036: false for everyone in the first version). */
-export const REQUIRES_2FA: ReadonlySet<BuiltinRole> = new Set();
+/**
+ * Roles whose users must pass a second factor at sign-in (Phase 5, ADR-066:
+ * a code by email first, SMS later). The catalogue sync writes it to
+ * role.requires_2fa; a trigger keeps each user's two_factor_enabled in step.
+ */
+export const REQUIRES_2FA: ReadonlySet<BuiltinRole> = new Set([
+  "global_admin",
+  "admin",
+  "accounting",
+  "management",
+]);
 
 /** The role that always holds every permission and can't be edited (ADR-045). */
 export const GLOBAL_ADMIN = "global_admin" satisfies BuiltinRole;

@@ -106,6 +106,49 @@ describeWithDb("auth flows", () => {
     return invited;
   }
 
+  /** The code from the newest delivery, as the worker would open it. */
+  async function lastCode(): Promise<string> {
+    const { rows } = await db.execute<{
+      id: string;
+      secret_ciphertext: Buffer;
+      secret_nonce: Buffer;
+      secret_key_version: number;
+    }>(sql`SELECT id, secret_ciphertext, secret_nonce, secret_key_version
+             FROM notifications.delivery WHERE template = 'identity.two_factor_code'
+            ORDER BY created_at DESC, id DESC LIMIT 1`);
+    const row = rows[0]!;
+    return (
+      JSON.parse(
+        box.open(
+          {
+            ciphertext: row.secret_ciphertext,
+            nonce: row.secret_nonce,
+            keyVersion: row.secret_key_version,
+          },
+          `delivery:${row.id}`,
+        ),
+      ) as { code: string }
+    ).code;
+  }
+
+  /**
+   * Signs in as a user does: the password, then the emailed code when the
+   * role requires 2FA (ADR-066; tests/integration/two-factor.test.ts covers
+   * the code step itself). Returns the response that carries the session.
+   */
+  async function signIn(email: string): Promise<Response> {
+    const first = await call("/sign-in/email", { email, password: PASSWORD });
+    if (first.status !== 200) return first;
+    const body = (await first.clone().json()) as { twoFactorRedirect?: boolean };
+    if (!body.twoFactorRedirect) return first;
+    const pending = first.headers
+      .getSetCookie()
+      .find((c) => c.startsWith("lift.two_factor="))!
+      .split(";")[0]!;
+    expect((await call("/two-factor/send-otp", {}, pending)).status).toBe(200);
+    return call("/two-factor/verify-otp", { code: await lastCode() }, pending);
+  }
+
   function sessionCookie(response: Response): string {
     const cookies = response.headers.getSetCookie();
     const found = cookies.find((c) => c.startsWith("lift.session_token="));
@@ -133,9 +176,9 @@ describeWithDb("auth flows", () => {
 
   it("sets a password from the emailed link, signs in, and gets an actor", async () => {
     const { userId, email, token } = await onboard({ role: "accounting" });
-    const signIn = await call("/sign-in/email", { email, password: PASSWORD });
-    expect(signIn.status).toBe(200);
-    const cookie = sessionCookie(signIn);
+    const signedIn = await signIn(email);
+    expect(signedIn.status).toBe(200);
+    const cookie = sessionCookie(signedIn);
 
     const session = (await (await call("/get-session", undefined, cookie)).json()) as {
       session: { token: string };
@@ -196,9 +239,7 @@ describeWithDb("auth flows", () => {
       [tech, 30],
       [admin, 7],
     ] as const) {
-      expect((await call("/sign-in/email", { email: who.email, password: PASSWORD })).status).toBe(
-        200,
-      );
+      expect((await signIn(who.email)).status).toBe(200);
       const { rows } = await db.execute<{ days: number }>(
         sql`SELECT round(extract(epoch FROM expires_at - now()) / 86400)::int AS days
               FROM identity.session WHERE user_id = ${who.userId}`,
@@ -252,7 +293,7 @@ describeWithDb("auth flows", () => {
 
   it("gives a deactivated user no actor and no new session", async () => {
     const { userId, email } = await onboard();
-    const cookie = sessionCookie(await call("/sign-in/email", { email, password: PASSWORD }));
+    const cookie = sessionCookie(await signIn(email));
     const before = (await (await call("/get-session", undefined, cookie)).json()) as {
       session: { token: string };
     };
@@ -273,7 +314,7 @@ describeWithDb("auth flows", () => {
 
   it("ends an admin session idle for 12 hours and slides an active one", async () => {
     const { email, userId } = await onboard({ role: "admin" });
-    expect((await call("/sign-in/email", { email, password: PASSWORD })).status).toBe(200);
+    expect((await signIn(email)).status).toBe(200);
     const { rows } = await db.execute<{ token: string }>(
       sql`SELECT token FROM identity.session WHERE user_id = ${userId}`,
     );
