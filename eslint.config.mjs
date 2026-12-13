@@ -157,18 +157,20 @@ const config = [
     },
   },
   {
-    // The billing, bank and sales engines are pure (ARCHITECTURE section 5, ADR-057, ADR-059):
+    // The billing, bank, sales and reporting engines are pure (ARCHITECTURE section 5, ADR-057, ADR-059, ADR-060):
     // no I/O, no database, no clock, no randomness. Only module files, the hash and the
     // shared exact arithmetic of platform/money/arith (itself pure).
     files: [
       "src/modules/billing/engine/**/*.ts",
       "src/modules/bank/engine/**/*.ts",
       "src/modules/sales/engine/**/*.ts",
+      "src/modules/reporting/engine/**/*.ts",
     ],
     ignores: [
       "src/modules/billing/engine/**/*.test.ts",
       "src/modules/bank/engine/**/*.test.ts",
       "src/modules/sales/engine/**/*.test.ts",
+      "src/modules/reporting/engine/**/*.test.ts",
     ],
     rules: {
       "no-restricted-imports": [

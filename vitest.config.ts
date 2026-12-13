@@ -62,6 +62,8 @@ export default defineConfig({
               "src/modules/procurement/engine/**": { lines: 90 },
               // M6: the pipeline, offer pricing and milestone rules (plan: at least 90 %).
               "src/modules/sales/engine/**": { lines: 90 },
+              // M7: aging, forecast and problem ranking (plan: at least 90 %).
+              "src/modules/reporting/engine/**": { lines: 90 },
             },
     },
     projects: [
