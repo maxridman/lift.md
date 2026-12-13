@@ -3162,12 +3162,14 @@
     "actionLimit": "Acest raport are deja zece acțiuni. Trimiteți un mesaj nou pentru altele.",
     "answerFirst": "Mai întâi răspundeți la întrebarea mea despre liftul sau proiectul vizat.",
     "listNoAccess": "Nu aveți acces la această listă.",
-    "myLiftsTitle": "Lifturile dvs. ({count}):",
+    "myLiftsTitle": "Lifturile dvs.:",
     "myLiftsNone": "Nu aveți lifturi atribuite. Șeful serviciului le atribuie în CRM.",
     "myTasksTitle": "Sarcinile dvs. deschise:",
     "myTasksNone": "Nu aveți sarcini deschise.",
     "due": "termen {date}",
-    "listMore": "…și altele în CRM."
+    "listMore": "…și altele în CRM.",
+    "alreadyNoted": "Deja notat: {action}. Așteaptă verificarea biroului.",
+    "sentPrivately": "V-am trimis lista în mesaj privat."
   },
   "telegram": {
     "groups": {

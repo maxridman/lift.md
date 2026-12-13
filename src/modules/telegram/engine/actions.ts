@@ -77,7 +77,7 @@ const KIND: Record<QuickAction, SuggestionKind> = {
 
 /** Longest detail kept from the follow-up message. */
 export const MAX_DETAIL = 500;
-/** Button suggestions per report (the position column allows 0 to 9). */
+/** Button suggestions ever made on one report (the position column allows 0 to 9). */
 export const MAX_BUTTON_SUGGESTIONS = 10;
 
 export interface PartRequest {
@@ -92,7 +92,7 @@ const UNITS = "buc|bucăți|bucati|pcs|pc|шт|штук|m|м|kg|кг|l|л|set|se
 export function parsePart(text: string): PartRequest {
   const clean = text.trim().replace(/\s+/g, " ");
   const match = new RegExp(
-    `^(.*?)[\\s,;:-]+(?:x\\s*)?(\\d{1,4}(?:[.,]\\d{1,2})?)\\s*(${UNITS})?\\.?$`,
+    `^(.*?)[\\s,;:]+(?:x\\s*)?(\\d{1,4}(?:[.,]\\d{1,2})?)\\s*(${UNITS})?\\.?$`,
     "iu",
   ).exec(clean);
   if (!match || !match[1]!.trim()) return { part_name: clean, quantity: null, unit: null };

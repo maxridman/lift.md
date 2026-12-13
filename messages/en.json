@@ -3162,12 +3162,14 @@
     "actionLimit": "This report already has ten actions. Send a new message for more.",
     "answerFirst": "First answer my open question about which lift or project this is.",
     "listNoAccess": "You don't have access to this list.",
-    "myLiftsTitle": "Your lifts ({count}):",
+    "myLiftsTitle": "Your lifts:",
     "myLiftsNone": "No lifts are assigned to you. The Head of Servicing assigns them in the CRM.",
     "myTasksTitle": "Your open tasks:",
     "myTasksNone": "You have no open tasks.",
     "due": "due {date}",
-    "listMore": "…and more in the CRM."
+    "listMore": "…and more in the CRM.",
+    "alreadyNoted": "Already noted: {action}. It waits for the office.",
+    "sentPrivately": "I sent you the list in a private message."
   },
   "telegram": {
     "groups": {

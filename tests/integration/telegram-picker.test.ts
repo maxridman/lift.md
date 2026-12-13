@@ -7,7 +7,7 @@ import { createFakeTranscriber } from "../../src/integrations/elevenlabs/fake";
 import { createFakeStorage } from "../../src/integrations/s3/fake";
 import { scanFile } from "../../src/modules/documents";
 import { createFakeTelegram } from "../../src/integrations/telegram/fake";
-import { createProject, createTask } from "../../src/modules/projects";
+import { createProject, createTask, listMyTasks } from "../../src/modules/projects";
 import { createBuilding, createClient, createElevator } from "../../src/modules/register";
 import { assignElevators } from "../../src/modules/servicing";
 import {
@@ -23,7 +23,12 @@ import {
   sweepUnstructuredReports,
   transcribeVoice,
 } from "../../src/modules/telegram";
-import { PERMISSION_CODES, type PermissionCode, type UserActor } from "../../src/platform/actor";
+import {
+  PERMISSION_CODES,
+  type PermissionCode,
+  systemActor,
+  type UserActor,
+} from "../../src/platform/actor";
 import { newId } from "../../src/platform/ids";
 import { createUser } from "../factories/identity";
 import { createMigratedDatabase, describeWithDb, type TempDatabase } from "./db";
@@ -971,6 +976,29 @@ describeWithDb("telegram lift picker", () => {
         SELECT count(*)::int AS n FROM platform.outbox
          WHERE event_type = 'telegram.suggestion.created.v1' AND aggregate_id = ${row.id}`);
       expect(rows[0]!.n).toBe(1);
+
+      // A second press while the first waits for review adds nothing.
+      expect(await press(tech, MAINT, confirmation.messageId, visit, at(1202))).toBe(
+        "button_refused",
+      );
+      await flush(at(1202));
+      expect(fake.answered.at(-1)!.text).toContain("Deja notat");
+      expect(await buttonSuggestions(row.id)).toHaveLength(1);
+    });
+
+    it("a new report naming a lift while a reason is asked stays a report", async () => {
+      const { confirmation, row } = await confirmed(1205);
+      const stopped = confirmation.keyboard![0]![1]!.data;
+      expect(await press(tech, MAINT, confirmation.messageId, stopped, at(1206))).toBe("action");
+      const other = send(tech, maint, at(1207), { text: `${ismail.code} ușa nu se închide` });
+      expect(await other.outcome).toBe("accepted");
+      expect(await message(MAINT, other.id)).toMatchObject({ elevator_id: ismail.id });
+      expect(await buttonSuggestions(row.id)).toEqual([]);
+      // The question was dropped: the next text joins the new report, it is not the reason.
+      const after = send(tech, maint, at(1208), { text: "motor ars" });
+      expect(await after.outcome).toBe("accepted");
+      expect(await message(MAINT, after.id)).toMatchObject({ elevator_id: ismail.id });
+      expect(await buttonSuggestions(row.id)).toEqual([]);
     });
 
     it("Lift stopped asks the reason; the answer completes it and is not a new report", async () => {
@@ -1057,6 +1085,14 @@ describeWithDb("telegram lift picker", () => {
       expect(reply.text).toContain(dacia.code);
       expect(reply.text).not.toContain(ismail.code);
       expect(lastSent(tech2.id).text).toContain("не закреплены");
+
+      // Asked in a group, the list goes to the private chat; the group only hears that.
+      const inGroup = send(tech, maint, at(1241), { text: "/mylifts" });
+      expect(await inGroup.outcome).toBe("mylifts");
+      await flush(at(1241));
+      expect(lastSent(MAINT).text).toContain("mesaj privat");
+      expect(lastSent(MAINT).text).not.toContain(dacia.code);
+      expect(lastSent(tech.id).text).toContain(dacia.code);
     });
 
     it("/mytasks lists the sender's open tasks, and refuses those without project work", async () => {
@@ -1075,6 +1111,9 @@ describeWithDb("telegram lift picker", () => {
       expect(lastSent(installer.id).text).toContain("Montare uși de palier");
       expect(lastSent(installer.id).text).toContain("2026-12-20");
       expect(lastSent(tech.id).text).toContain("Nu aveți acces");
+      // A worker acting for nobody has no list of its own.
+      const worker = systemActor("worker:test", ["projects.task.work"], { requestId: newId() });
+      expect(await listMyTasks(db, worker)).toEqual([]);
     });
   });
 });

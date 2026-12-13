@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 import { recordAudit } from "@/modules/audit";
 import { can } from "@/platform/actor";
 import { newId } from "@/platform/ids";
@@ -30,8 +32,7 @@ import { causeId } from "../engine/ids";
 import { cleanText } from "../engine/structure";
 import { QUESTION_MS } from "../engine/target";
 import type { InlineKeyboard } from "../ports";
-import { type TgMessage, type TgUpdate } from "../schemas";
-import { z } from "zod";
+import type { TgMessage, TgUpdate } from "../schemas";
 import { queueMessage } from "./outbound";
 import { type IntakeStep, type Sender, senderOf, type Translate } from "./sender";
 import { SUGGESTION_CREATED } from "./structure";
@@ -59,6 +60,12 @@ const ASK: Partial<Record<QuickAction, Parameters<Translate>[0]>> = {
   progress: "askProgress",
   materials: "askMaterials",
 };
+
+const ADDED_TEXT = {
+  added: "noted",
+  duplicate: "alreadyNoted",
+  full: "actionLimit",
+} as const satisfies Record<string, Parameters<Translate>[0]>;
 
 /** What a 'detail' conversation keeps: the action and when its button was pressed. */
 const detailSchema = z.strictObject({
@@ -106,8 +113,12 @@ export async function answerQuickAction(
   // Same lock order as a report: the sender's conversation, then the message.
   const open = await lockConversation(tx, chat.id, callback.from.id);
   const root = decoded ? await lockMessage(tx, decoded.messageId) : undefined;
+  if (!decoded) {
+    await toast(sender.t("actionStale"));
+    return "button_refused";
+  }
   // Only the report's own sender, in its own chat, acts on it.
-  if (!decoded || !root || root.chatId !== chat.id || root.tgUserId !== callback.from.id) {
+  if (!root || root.chatId !== chat.id || root.tgUserId !== callback.from.id) {
     await toast(sender.t("notYours"));
     return "button_refused";
   }
@@ -124,8 +135,8 @@ export async function answerQuickAction(
   const label = sender.t(LABEL[decoded.action]);
   if (!needsDetail(decoded.action)) {
     const added = await addSuggestion(step, sender, root, target, decoded.action, null, step.now);
-    await toast(added ? sender.t("noted", { action: label }) : sender.t("actionLimit"));
-    return added ? "action" : "button_refused";
+    await toast(sender.t(ADDED_TEXT[added], { action: label }));
+    return added === "added" ? "action" : "button_refused";
   }
   if (open && open.expiresAt > step.now && open.step !== "detail") {
     // A "which lift?" question is still open: answering it comes first.
@@ -191,11 +202,14 @@ export async function answerDetail(
   const { action, at } = parsed.data;
   const detail = cleanText(text, 1000);
   const added = await addSuggestion(step, sender, root, target, action, detail, new Date(at));
-  if (added) await reply("noted", { action: sender.t(LABEL[action]) });
-  else await reply("actionLimit");
+  await reply(ADDED_TEXT[added], { action: sender.t(LABEL[action]) });
 }
 
-/** One button suggestion on a locked report; false when the report has its ten already. */
+/**
+ * One button suggestion on a locked report. A second Visit done or Back in
+ * service while the first still waits for review is the same news, so it is
+ * not added again; a report takes ten button suggestions at most.
+ */
 async function addSuggestion(
   step: IntakeStep,
   sender: Sender,
@@ -204,12 +218,18 @@ async function addSuggestion(
   action: QuickAction,
   detail: string | null,
   at: Date,
-): Promise<boolean> {
+): Promise<keyof typeof ADDED_TEXT> {
   const { tx } = step;
-  const taken = (await selectSuggestionsOfMessage(tx, root.id)).filter(
+  const buttons = (await selectSuggestionsOfMessage(tx, root.id)).filter(
     (s) => s.origin === "button",
-  ).length;
-  if (taken >= MAX_BUTTON_SUGGESTIONS) return false;
+  );
+  const pendingSame = buttons.some(
+    (s) => s.status === "pending" && (s.proposal as { button?: unknown } | null)?.button === action,
+  );
+  if (!needsDetail(action) && pendingSame) return "duplicate";
+  // The unique (message, origin, position) index keeps decided rows too: positions only grow.
+  const taken = buttons.reduce((max, s) => Math.max(max, s.position + 1), 0);
+  if (taken >= MAX_BUTTON_SUGGESTIONS) return "full";
   const { kind, proposal } = proposalFor(action, { detail, at });
   const id = newId(step.now);
   await insertSuggestions(tx, [
@@ -229,7 +249,7 @@ async function addSuggestion(
     action: "telegram.suggestion.create",
     entityType: "telegram_message",
     entityId: root.id,
-    after: { kinds: [kind], button: action },
+    after: { kinds: [kind], origin: "button", button: action, suggestionIds: [id] },
   });
   await emit(tx, sender.actor, {
     type: SUGGESTION_CREATED,
@@ -237,5 +257,5 @@ async function addSuggestion(
     aggregateId: root.id,
     payload: { messageId: root.id, suggestionIds: [id] },
   });
-  return true;
+  return "added";
 }

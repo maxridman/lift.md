@@ -107,10 +107,14 @@ export async function intakeReport(
     via = named.via;
   }
 
-  if (live?.step === "detail" && kind === "text" && text.trim()) {
-    // The answer to a quick action's question is part of that action, not a new report.
-    await answerDetail(step, chat, live, sender, message, text);
-    return "detailed";
+  if (live?.step === "detail") {
+    // The answer to a quick action's question is part of that action, not a new report;
+    // anything else (a file, a text naming a lift) is a new report and drops the question.
+    if (kind === "text" && text.trim() && !target && !stickerReplaced) {
+      await answerDetail(step, chat, live, sender, message, text);
+      return "detailed";
+    }
+    await closeConversation(tx, chat.id, from.id, step.now);
   }
   const typedAnswer = kind === "text" && text.trim().length <= MAX_TYPED_ANSWER;
   if (live && live.step !== "detail" && target && via && typedAnswer) {
@@ -199,7 +203,7 @@ export async function intakeReport(
     }
   }
 
-  if (target && (via === "code" || via === "qr") && !live) {
+  if (target && (via === "code" || via === "qr") && (!live || live.step === "detail")) {
     await queueMessage(tx, {
       cause: ["saved", message.chat.id, message.message_id],
       tgChatId: message.chat.id,

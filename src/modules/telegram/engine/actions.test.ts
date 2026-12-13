@@ -57,6 +57,7 @@ describe("parsePart", () => {
     ["rulment", { part_name: "rulment", quantity: null, unit: null }],
     ["  ulei   hidraulic  ", { part_name: "ulei hidraulic", quantity: null, unit: null }],
     ["5 buc", { part_name: "5 buc", quantity: null, unit: null }],
+    ["placă KM-12", { part_name: "placă KM-12", quantity: null, unit: null }],
   ])("%s", (text, expected) => {
     expect(parsePart(text)).toEqual(expected);
   });

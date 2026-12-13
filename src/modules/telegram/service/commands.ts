@@ -10,8 +10,8 @@ import { type IntakeStep, type Sender, senderOf } from "./sender";
 
 /**
  * `/mylifts` and `/mytasks` (M5 phase 7, ADR-063, F9): each person sees only
- * what is theirs, read with their own permissions, as a reply in the chat
- * where they asked.
+ * what is theirs, read with their own permissions, always in their private
+ * chat with the bot (asked in a group, the group only hears "sent privately").
  */
 const SHOWN = 10;
 
@@ -25,11 +25,23 @@ export async function answerListCommand(
   const sender = await senderOf(step, link, from);
   if (!sender) return "ignored";
   const text = cmd === "mylifts" ? await myLifts(step, sender) : await myTasks(step, sender);
+  const cause = [cmd, message.chat.id, message.message_id];
+  if (message.chat.type === "private") {
+    await queueMessage(step.tx, {
+      cause,
+      tgChatId: message.chat.id,
+      replyTo: message.message_id,
+      text,
+    });
+    return cmd;
+  }
+  // A list names addresses and assignments: it goes to the sender's private chat, never the group.
+  await queueMessage(step.tx, { cause: [...cause, "dm"], tgChatId: from.id, text });
   await queueMessage(step.tx, {
-    cause: [cmd, message.chat.id, message.message_id],
+    cause,
     tgChatId: message.chat.id,
     replyTo: message.message_id,
-    text,
+    text: sender.t("sentPrivately"),
   });
   return cmd;
 }
@@ -37,15 +49,14 @@ export async function answerListCommand(
 async function myLifts(step: IntakeStep, { actor, t }: Sender): Promise<string> {
   if (!can(actor, "servicing.read") || !can(actor, "register.read")) return t("listNoAccess");
   const ids = await listMyElevatorIds(step.tx, actor);
-  if (ids.length === 0) return t("myLiftsNone");
-  // With no words, the preferred lifts alone are the answer, in the register's order.
-  const lifts = await matchElevators(step.tx, actor, {
-    q: "",
-    preferIds: ids.slice(0, 500),
-    limit: SHOWN,
-  });
+  // With no words, the preferred lifts alone are the answer (active ones only).
+  const lifts = ids.length
+    ? await matchElevators(step.tx, actor, { q: "", preferIds: ids.slice(0, 500), limit: SHOWN })
+    : [];
+  if (lifts.length === 0) return t("myLiftsNone");
   const lines = lifts.map((l) => `• ${[l.internalCode, l.label].filter(Boolean).join(" · ")}`);
-  return listText(t("myLiftsTitle", { count: ids.length }), lines, ids.length, t);
+  // More assigned than shown: the full list is in the CRM (archived ones may be among them).
+  return listText(t("myLiftsTitle"), lines, ids.length, t);
 }
 
 async function myTasks(step: IntakeStep, { actor, t }: Sender): Promise<string> {
