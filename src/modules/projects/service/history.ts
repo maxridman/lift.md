@@ -1,13 +1,15 @@
 import { z } from "zod";
 
 import { recordAudit } from "@/modules/audit";
-import { type ActorContext, authorize } from "@/platform/actor";
+import { describeFiles } from "@/modules/documents";
+import { type ActorContext, actingUser, authorize } from "@/platform/actor";
 import type { Db, DbExecutor } from "@/platform/db/transaction";
 import type { JsonObject } from "@/platform/json";
 import { markProcessed } from "@/platform/outbox";
 import { Conflict, NotFound } from "@/platform/problem";
 
 import { insertProjectEvent, selectProject } from "../db/projects";
+import { insertProjectFiles, selectLinkedProjectFiles } from "../db/tasks";
 
 /**
  * Writes one row of project history (ADR-058) in the caller's transaction,
@@ -36,6 +38,8 @@ export const fieldReportSchema = z.object({
   at: z.date(),
   /** The Telegram report it came from (M5 phase 8). */
   reportRef: z.uuid(),
+  /** The report's photos, already handed to projects (documents `transferFiles`). */
+  fileIds: z.array(z.uuid()).max(50).default([]),
 });
 
 /**
@@ -56,17 +60,41 @@ export async function recordFieldReport(
     if (project.status !== "active" && project.status !== "on_hold") {
       throw new Conflict("project_not_active");
     }
+    const fileIds = [...new Set(data.fileIds)];
+    if (fileIds.length > 0) {
+      const owned = await describeFiles(
+        tx,
+        ctx,
+        { fileIds },
+        { ownerModule: "projects", permission: "projects.task.work" },
+      );
+      if (owned.length !== fileIds.length) throw new NotFound();
+      if ((await selectLinkedProjectFiles(tx, fileIds)).length > 0) {
+        throw new Conflict("file_already_linked");
+      }
+      const createdBy = actingUser(ctx, "projects.task.work");
+      await insertProjectFiles(
+        tx,
+        fileIds.map((fileId) => ({
+          fileId,
+          projectId: project.id,
+          taskId: null,
+          createdBy,
+          createdAt: data.at,
+        })),
+      );
+    }
     await recordProjectEvent(tx, ctx, {
       projectId: project.id,
       type: "telegram.report",
-      data: { text: data.text.slice(0, 500), reportRef: data.reportRef },
+      data: { text: data.text.slice(0, 500), reportRef: data.reportRef, files: fileIds.length },
       at: data.at,
     });
     await recordAudit(tx, ctx, {
       action: "projects.field_report",
       entityType: "project",
       entityId: project.id,
-      after: { reportRef: data.reportRef },
+      after: { reportRef: data.reportRef, ...(fileIds.length > 0 ? { fileIds } : {}) },
     });
   });
 }

@@ -325,6 +325,16 @@ export async function selectRequestedParts(db: DbExecutor, limit: number) {
     .limit(limit);
 }
 
+/** Which of these files some log entry already holds. */
+export async function selectLinkedLogFiles(db: DbExecutor, fileIds: readonly string[]) {
+  if (fileIds.length === 0) return [];
+  const rows = await db
+    .select({ fileId: serviceLogFile.fileId })
+    .from(serviceLogFile)
+    .where(inArray(serviceLogFile.fileId, [...fileIds]));
+  return rows.map((r) => r.fileId);
+}
+
 /** The files of the given log entries, in their order. */
 export async function selectLogFiles(db: DbExecutor, entryIds: readonly string[]) {
   if (entryIds.length === 0) return [];

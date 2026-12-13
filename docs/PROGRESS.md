@@ -385,6 +385,12 @@ Status values: `not started`, `planning`, `in progress`, `in review`, `done`, `b
 - **Built:** `scripts/seed/demo-telegram.ts` in `pnpm db:seed` (TESTING.md section 8): two linked made-up staff, two approved `Demo:` groups, five reports through the bot's own services, one confirmed and one rejected. The telegram module now exports `findReportId` (a report's id by its Telegram ids, `telegram.chats.manage`) and `causeId`.
 - **Tests:** integration `demo-telegram.test.ts` (states, groups, links, second run skipped).
 
+### M5 phase 10, part 5: confirmed photos into the lift's and project's history (2026-12-13, ROADMAP M5 criterion 4)
+
+- **Built:** `confirmSuggestion` hands a report's stored photos and videos (its burst included) to servicing or projects when it writes a service log entry or a project report (`documents.transferFiles`, ADR-063 amendment). `addServiceLogEntry` takes `transferredFileIds` from its caller; `recordFieldReport` takes `fileIds`, checked under `projects.task.work`. No migration.
+- **Tests:** integration "puts a confirmed report's photos into the lift's and the project's history" (log entry and project files hold the photo, owner moved, a second item takes none); telegram, servicing, projects and documents suites pass.
+- **Known:** a report confirmed before this change keeps its photos under telegram (visible only on the queues); parts and stops don't carry photos (their records have no files).
+
 ## Next tasks
 
 1. Max: sign off M1 and allow the merge of `claude/project-thread-uvz78f` into `main`; pick the sticker size; send the real service phone. M2 is in progress ([m2-billing.plan.md](../.claude/plans/m2-billing.plan.md), confirmed 2026-12-12). Max's real register Excel comes after M8 and goes through the phase 10 import (Max, 2026-12-12).

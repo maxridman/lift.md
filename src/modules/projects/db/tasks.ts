@@ -155,6 +155,16 @@ export async function insertProjectFiles(
   if (rows.length > 0) await tx.insert(projectFile).values(rows);
 }
 
+/** Which of these files a project already holds. */
+export async function selectLinkedProjectFiles(db: DbExecutor, fileIds: readonly string[]) {
+  if (fileIds.length === 0) return [];
+  const rows = await db
+    .select({ fileId: projectFile.fileId })
+    .from(projectFile)
+    .where(inArray(projectFile.fileId, [...fileIds]));
+  return rows.map((r) => r.fileId);
+}
+
 /** Files of a project (task ids say which task each belongs to), newest first. */
 export async function selectProjectFiles(
   db: DbExecutor,

@@ -211,3 +211,30 @@ export async function selectUnscanned(
     .orderBy(file.id)
     .limit(options.limit);
 }
+
+/**
+ * Moves verified, servable files of one module to another; answers the ids
+ * moved (a file already moved, or not servable, is left out).
+ */
+export async function transferOwner(
+  tx: DbExecutor,
+  ids: readonly string[],
+  from: string,
+  to: string,
+): Promise<string[]> {
+  if (ids.length === 0) return [];
+  const rows = await tx
+    .update(file)
+    .set({ ownerModule: to })
+    .where(
+      and(
+        inArray(file.id, [...ids]),
+        eq(file.ownerModule, from),
+        eq(file.uploadStatus, "verified"),
+        inArray(file.scanStatus, SERVABLE),
+        isNull(file.deletedAt),
+      ),
+    )
+    .returning({ id: file.id });
+  return rows.map((r) => r.id);
+}

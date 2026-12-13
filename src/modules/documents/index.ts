@@ -35,6 +35,8 @@ export {
   fileIdSchema,
   getUpload,
   sweepStaleUploads,
+  transferFiles,
+  transferFilesSchema,
   UPLOAD_LIMITS,
   type UploadPolicy,
   type UploadState,

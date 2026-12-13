@@ -698,7 +698,8 @@ CREATE TABLE documents.file (
   mime_type        text NOT NULL,                   -- sniffed, not trusted from client
   size_bytes       bigint NOT NULL CHECK (size_bytes > 0),
   sha256           char(64) NOT NULL,
-  owner_module     text NOT NULL,
+  owner_module     text NOT NULL,                   -- M5: documents.transferFiles may hand a file to
+                                                    -- another module (telegram -> servicing/projects), audited
   upload_status    text NOT NULL DEFAULT 'pending'
                    CHECK (upload_status IN ('pending','verified','rejected')),  -- size, sha256, magic bytes
   scan_status      text NOT NULL DEFAULT 'not_scanned'
