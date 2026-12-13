@@ -92,7 +92,8 @@ describeWithDb("bank matching", () => {
       type: "residential",
       addressLine: "str. Ismail 5",
     });
-    const contractNumber = `C-${newId().slice(-8)}`;
+    // Always with a digit: the purpose parser ignores words without one (8 random hex letters can have none).
+    const contractNumber = `C-7${newId().slice(-8)}`;
     const { id: contractId } = await createContract(
       db,
       accountant,
