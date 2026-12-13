@@ -93,8 +93,8 @@ describeWithDb("project tasks", () => {
   async function upload(owner: UserActor, ownerModule = "projects") {
     const id = newId();
     await db.execute(sql`
-      INSERT INTO documents.file (id, bucket, object_key, original_name, mime_type, size_bytes, sha256, owner_module, uploaded_by, upload_status)
-      VALUES (${id}, 'files', ${`${ownerModule}/${id}`}, 'photo.jpg', 'image/jpeg', 10, ${"b".repeat(64)}, ${ownerModule}, ${owner.userId}, 'verified')`);
+      INSERT INTO documents.file (id, bucket, object_key, original_name, mime_type, size_bytes, sha256, owner_module, uploaded_by, upload_status, scan_status)
+      VALUES (${id}, 'files', ${`${ownerModule}/${id}`}, 'photo.jpg', 'image/jpeg', 10, ${"b".repeat(64)}, ${ownerModule}, ${owner.userId}, 'verified', 'clean')`);
     return id;
   }
 

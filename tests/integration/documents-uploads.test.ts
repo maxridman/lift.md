@@ -18,6 +18,7 @@ import {
   completeUpload,
   fileDownloadUrl,
   getUpload,
+  scanFile,
   sweepStaleUploads,
   type UploadPolicy,
   verifyUpload,
@@ -101,6 +102,15 @@ describeWithDb("documents direct uploads", () => {
     return rows[0]!.event_id;
   }
 
+  /** The scan job that follows a verification (no scanner here: `skipped`, as before M5). */
+  async function scan(storage: ReturnType<typeof createFakeStorage>, fileId: string) {
+    const { rows } = await db.execute<{ event_id: string }>(sql`
+      SELECT event_id FROM platform.outbox
+       WHERE event_type = 'documents.file.stored.v1' AND aggregate_id = ${fileId}
+       ORDER BY id DESC LIMIT 1`);
+    return (await scanFile(db, { storage }, { fileId, eventId: rows[0]!.event_id })).outcome;
+  }
+
   async function status(fileId: string) {
     const { rows } = await db.execute<{ upload_status: string; scan_status: string }>(
       sql`SELECT upload_status, scan_status FROM documents.file WHERE id = ${fileId}`,
@@ -132,6 +142,7 @@ describeWithDb("documents direct uploads", () => {
       fileId: begun.fileId,
       eventId: await lastEvent(begun.fileId),
     });
+    if (outcome === "verified") await scan(storage, begun.fileId);
     return { ...begun, outcome };
   }
 
@@ -171,6 +182,17 @@ describeWithDb("documents direct uploads", () => {
     const eventId = await lastEvent(begun.fileId);
     expect(await verifyUpload(db, storage, { fileId: begun.fileId, eventId })).toBe("verified");
     expect(await verifyUpload(db, storage, { fileId: begun.fileId, eventId })).toBe("skipped");
+    expect(await status(begun.fileId)).toEqual({
+      upload_status: "verified",
+      scan_status: "not_scanned",
+    });
+    // Checked but not yet scanned: still pending to the uploader and served to nobody (ADR-063).
+    expect((await getUpload(db, tech, { fileId: begun.fileId }, POLICY)).status).toBe("pending");
+    await expect(
+      fileDownloadUrl(db, office, storage, { fileId: begun.fileId }, ACCESS),
+    ).rejects.toMatchObject({ code: "not_found" });
+    expect(await scan(storage, begun.fileId)).toBe("skipped");
+    expect(await scan(storage, begun.fileId)).toBe("gone");
     expect(await status(begun.fileId)).toEqual({
       upload_status: "verified",
       scan_status: "skipped",
@@ -361,6 +383,7 @@ describeWithDb("documents direct uploads", () => {
     expect(await verifyUpload(db, storage, { fileId: begun.fileId, eventId: second })).toBe(
       "skipped",
     );
+    await scan(storage, begun.fileId);
     expect((await completeUpload(db, tech, { fileId: begun.fileId }, POLICY)).status).toBe(
       "verified",
     );
@@ -464,6 +487,7 @@ describeWithDb("documents direct uploads", () => {
       );
       expect(await done.json()).toMatchObject({ fileId, status: "pending" });
       await verifyUpload(db, storage, { fileId, eventId: await lastEvent(fileId) });
+      await scan(storage, fileId);
       const polled = await route(
         new Request(`${APP}/api/v1/uploads/${fileId}?purpose=servicing.media`),
         uploadStatus(db, fileId),

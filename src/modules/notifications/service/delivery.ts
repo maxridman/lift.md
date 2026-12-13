@@ -209,6 +209,8 @@ async function documentMessage(
       ownerModule: spec.ownerModule,
       permission: spec.read,
       maxBytes: left,
+      // Leaves the platform: scanned files only (ADR-063).
+      servable: true,
     });
     left -= file.bytes.byteLength;
     attachments.push({

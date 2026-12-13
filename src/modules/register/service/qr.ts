@@ -140,7 +140,7 @@ export type QrResolution =
 
 /** The scan entry: which elevator a sticker opens. Unknown or malformed tokens are 404. */
 export async function resolveQrToken(
-  db: Db,
+  db: DbExecutor,
   ctx: ActorContext,
   token: string,
 ): Promise<QrResolution> {

@@ -15,6 +15,7 @@ import { checkZipArchive, WORKBOOK_ZIP_LIMITS } from "@/platform/spreadsheet";
 
 import { insertFile, selectVerifiedFile, setUploadStatus } from "../db/files";
 import type { ObjectStorage } from "../ports";
+import { queueScan } from "./scan";
 
 /**
  * Stored files (docs/SECURITY.md section 7, file handling). The owning module
@@ -31,8 +32,32 @@ const MIME: Record<AllowedType, string> = {
   png: "image/png",
   // Bank statement exports (M3); the bytes must start with an XML declaration.
   xml: "application/xml",
+  // Telegram media (M5 phase 5): photos, videos, voice notes and audio.
+  webp: "image/webp",
+  heic: "image/heic",
+  mp4: "video/mp4",
+  mov: "video/quicktime",
+  ogg: "audio/ogg",
+  mp3: "audio/mpeg",
+  m4a: "audio/mp4",
 };
-export type AllowedType = "xlsx" | "pdf" | "jpg" | "png" | "xml";
+/** What file-type may answer for each type (a voice note is Opus in Ogg). */
+const SNIFFED: Record<AllowedType, readonly string[]> = {
+  xlsx: [MIME.xlsx],
+  pdf: [MIME.pdf],
+  jpg: [MIME.jpg],
+  png: [MIME.png],
+  xml: [MIME.xml],
+  webp: [MIME.webp],
+  heic: ["image/heic", "image/heif", "image/heic-sequence", "image/heif-sequence"],
+  mp4: ["video/mp4", "video/x-m4v"],
+  mov: ["video/quicktime"],
+  ogg: ["audio/ogg", "audio/ogg; codecs=opus", "audio/opus"],
+  mp3: ["audio/mpeg"],
+  m4a: ["audio/x-m4a", "audio/mp4"],
+};
+export type AllowedType =
+  "xlsx" | "pdf" | "jpg" | "png" | "xml" | "webp" | "heic" | "mp4" | "mov" | "ogg" | "mp3" | "m4a";
 
 const ownerModule = z.string().regex(/^[a-z]{2,32}$/);
 
@@ -44,6 +69,12 @@ export interface StoreFileInput {
   bytes: Uint8Array;
   allowedTypes: readonly AllowedType[];
   maxBytes: number;
+  /**
+   * The platform rendered these bytes itself (statement and offer PDFs): no
+   * malware scan before serving. Anything a person or another system sent is
+   * scanned first (ADR-063).
+   */
+  generated?: boolean;
 }
 
 export interface StoredFile {
@@ -84,11 +115,17 @@ export async function storeFile(
 ): Promise<StoredFile> {
   authorize(ctx, input.permission);
   const owner = ownerModule.parse(input.ownerModule);
+  // Only rendered PDFs skip the scan; anything else claiming to be generated is a bug.
+  if (input.generated && (input.allowedTypes.length !== 1 || input.allowedTypes[0] !== "pdf")) {
+    throw new Error("only rendered PDFs may skip the malware scan");
+  }
   const { bytes } = input;
   if (bytes.byteLength === 0) throw new FileRefused("file_empty");
   if (bytes.byteLength > input.maxBytes) throw new FileRefused("file_too_large");
   const sniffed = await fileTypeFromBuffer(bytes);
-  const type = input.allowedTypes.find((t) => sniffed?.ext === t && sniffed.mime === MIME[t]);
+  const type = sniffed
+    ? input.allowedTypes.find((t) => SNIFFED[t].includes(sniffed.mime))
+    : undefined;
   if (!type) throw new FileRefused("file_type_not_allowed");
   // An xlsx is a zip: refuse one that would inflate beyond sane sizes (a zip bomb).
   if (type === "xlsx" && !checkZipArchive(bytes, WORKBOOK_ZIP_LIMITS).ok) {
@@ -109,6 +146,7 @@ export async function storeFile(
     sha256: createHash("sha256").update(bytes).digest("hex"),
     ownerModule: owner,
     uploadStatus: "pending",
+    scanStatus: input.generated ? "skipped" : "not_scanned",
     uploadedBy: ctx.kind === "user" ? ctx.userId : (ctx.onBehalfOf ?? null),
     createdAt: now,
   };
@@ -133,6 +171,7 @@ export async function storeFile(
         sha256: row.sha256,
       },
     });
+    if (!input.generated) await queueScan(tx, ctx, id);
   });
   return { fileId: id, mimeType: row.mimeType, sizeBytes: row.sizeBytes, sha256: row.sha256 };
 }
@@ -142,9 +181,19 @@ export interface ReadFileInput {
   ownerModule: string;
   permission: PermissionCode;
   maxBytes: number;
+  /**
+   * The bytes leave the platform (an email attachment): only a scanned file
+   * (`clean`, or `skipped`) is returned. Parsing an import needs no scan yet.
+   */
+  servable?: boolean;
 }
 
-/** A verified file of the given module, or NotFound (never reveals another module's file). */
+/**
+ * A verified file of the given module for the platform's own processing
+ * (imports, email attachments), or NotFound (never reveals another module's
+ * file). A file found infected is never returned; one still waiting for its
+ * scan is, because parsing is not serving it to a person.
+ */
 export async function readStoredFile(
   db: Db,
   ctx: ActorContext,
@@ -153,7 +202,9 @@ export async function readStoredFile(
 ): Promise<{ bytes: Uint8Array; originalName: string; mimeType: string; sha256: string }> {
   authorize(ctx, input.permission);
   if (!z.uuid().safeParse(input.fileId).success) throw new NotFound();
-  const row = await selectVerifiedFile(db, input.fileId, ownerModule.parse(input.ownerModule));
+  const row = await selectVerifiedFile(db, input.fileId, ownerModule.parse(input.ownerModule), {
+    servable: input.servable,
+  });
   if (!row) throw new NotFound();
   const bytes = await storage.get(row.objectKey, input.maxBytes);
   if (createHash("sha256").update(bytes).digest("hex") !== row.sha256) {

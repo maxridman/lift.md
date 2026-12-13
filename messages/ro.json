@@ -470,7 +470,9 @@
     "groupFinance": "Finanțe",
     "groupSettings": "Setări",
     "bankRules": "Categorii Bancare",
-    "payrollBonus": "Bonus pe Montare"
+    "payrollBonus": "Bonus pe Montare",
+    "telegramGroups": "Grupuri Telegram",
+    "telegramUsers": "Utilizatori Telegram"
   },
   "problems": {
     "forbidden": "Nu aveți drept pentru această acțiune.",
@@ -812,7 +814,12 @@
     "payroll_read": "Vizualizare salarii",
     "payroll_write": "Pregătire salarii",
     "payroll_approve": "Aprobare și plată salarii",
-    "companydir_watch": "Urmărirea clienților în registrul de stat"
+    "companydir_watch": "Urmărirea clienților în registrul de stat",
+    "servicing_assignment_write": "Atribuirea tehnicienilor la lifturi",
+    "telegram_chats_manage": "Administrarea grupurilor Telegram",
+    "telegram_users_read": "Vizualizarea utilizatorilor Telegram",
+    "telegram_review_maintenance": "Verificarea cererilor de mentenanță",
+    "telegram_review_installation": "Verificarea cererilor de montaj"
   },
   "permissionGroups": {
     "identity": "Utilizatori",
@@ -827,7 +834,8 @@
     "procurement": "Achiziții",
     "sales": "Vânzări",
     "reporting": "Privire Generală",
-    "payroll": "Salarii"
+    "payroll": "Salarii",
+    "telegram": "Telegram"
   },
   "register": {
     "form": {
@@ -1502,6 +1510,17 @@
       "tabOpen": "Oprite Acum",
       "openEmpty": "Niciun lift nu este oprit",
       "openEmptyHint": "Aici apar opririle confirmate care au început și nu s-au încheiat."
+    },
+    "assignees": {
+      "title": "Tehnicieni",
+      "none": "Nimeni nu este repartizat la acest lift.",
+      "add": "Repartizează",
+      "addIntro": "Lifturile lor apar primele în botul Telegram și în /mylifts.",
+      "person": "Persoană",
+      "since": "din",
+      "remove": "Scoate pe {name}",
+      "removed": "Repartizare scoasă",
+      "added": "Repartizat"
     }
   },
   "billing": {
@@ -1982,6 +2001,14 @@
       "billingEmailFailed": {
         "title": "Documentele nu au putut fi trimise",
         "body": "E-mailul cu documentele pentru {reference} nu a plecat după toate reîncercările. Verificați adresa și trimiteți din nou."
+      },
+      "fileInfected": {
+        "title": "Fișier infectat blocat",
+        "body": "Scanarea antivirus a găsit {signature} într-un fișier din modulul {module}. Fișierul nu mai poate fi descărcat și a fost șters."
+      },
+      "telegramChatPending": {
+        "title": "Grup Telegram nou",
+        "body": "Botul a fost adăugat în grupul „{title}”. Aprobă-l cu un context sau blochează-l."
       }
     }
   },
@@ -3091,6 +3118,110 @@
       "uploadStart": "Pornește Importul",
       "uploadQueued": "Importul fișierului a fost solicitat",
       "history": "Importuri"
+    }
+  },
+  "telegramBot": {
+    "notLinked": "Contul tău Telegram nu este legat de lift.md. Deschide profilul tău în CRM și apasă „Leagă Telegram”.",
+    "linked": "Gata, {name}. Contul tău Telegram este legat de lift.md.",
+    "linkInvalid": "Codul de legare este greșit sau a expirat. Creează unul nou pe pagina profilului.",
+    "linkTaken": "Acest cont Telegram este deja legat de alt utilizator. Codul nu mai este valabil; creează unul nou după ce contul este deconectat.",
+    "groupPending": "Bună! Un administrator trebuie să aprobe acest grup în lift.md înainte să salvez ceva de aici.",
+    "groupApproved": "Grupul este aprobat ({context}). De acum salvez rapoartele trimise aici.",
+    "contextMaintenance": "mentenanță",
+    "contextInstallation": "montaj",
+    "unlinked": "Contul tău Telegram a fost deconectat de la lift.md.",
+    "help": "Trimite poze, video, mesaje vocale sau text despre un lift sau un proiect. Comenzi: /mylifts, /mytasks, /help.",
+    "askLift": "Despre ce lift este vorba? Alegeți unul sau apăsați Altul.",
+    "askLiftNoMatch": "Despre ce lift este vorba? Apăsați Altul și scrieți adresa sau codul liftului.",
+    "askProject": "Despre ce proiect este vorba?",
+    "askSearch": "Scrieți adresa, clientul sau codul liftului (de exemplu L-000123).",
+    "searchNone": "Nu am găsit niciun lift. Încercați altă adresă sau codul liftului.",
+    "buttonOther": "Altul…",
+    "buttonNotLift": "Nu e un lift",
+    "buttonLift": "E un lift",
+    "buttonGeneral": "General",
+    "saved": "Salvat pentru {target}. Oficiul va verifica.",
+    "savedGeneral": "Salvat fără lift sau proiect. Oficiul va verifica.",
+    "stickerReplaced": "Acest autocolant a fost înlocuit și nu mai este valabil.",
+    "notYours": "Această întrebare este pentru altcineva.",
+    "expired": "Întrebarea a expirat, o repet.",
+    "tooLarge": "Fișierul este prea mare pentru bot (peste {mb} MB). Încărcați-l din pagina liftului în CRM (scanați autocolantul)."
+  },
+  "telegram": {
+    "groups": {
+      "title": "Grupuri Telegram",
+      "description": "Grupurile în care a fost adăugat botul. Nimic dintr-un grup nu se păstrează până nu îl aprobi cu un context.",
+      "group": "Grup",
+      "untitled": "Grup fără nume",
+      "status": "Stare",
+      "context": "Context",
+      "bot": "Bot",
+      "botLeft": "Scos",
+      "added": "Adăugat",
+      "actions": "Acțiuni",
+      "approve": "Aprobă",
+      "changeContext": "Schimbă contextul",
+      "block": "Blochează",
+      "statuses": {
+        "pending": "În așteptare",
+        "approved": "Aprobat",
+        "blocked": "Blocat"
+      },
+      "contexts": {
+        "maintenance": "Mentenanță",
+        "installation": "Montaj"
+      },
+      "contextHints": {
+        "maintenance": "Rapoartele sunt despre lifturi și ajung în Interogări Mentenanță.",
+        "installation": "Rapoartele sunt despre proiecte și ajung în Interogări Montaj."
+      },
+      "approveTitle": "Aprobă „{title}”",
+      "approveIntro": "De acum botul păstrează rapoartele trimise în acest grup și anunță grupul.",
+      "approved": "Grup aprobat",
+      "blockTitle": "Blochezi acest grup?",
+      "blockDescription": "Botul rămâne în grup, dar nu păstrează nimic trimis acolo. Îl poți aproba din nou mai târziu.",
+      "blocked": "Grup blocat",
+      "empty": "Încă nu sunt grupuri",
+      "emptyHint": "Adaugă botul într-un grup Telegram; apare aici pentru aprobare."
+    },
+    "users": {
+      "title": "Utilizatori Telegram",
+      "description": "Angajații care și-au legat contul Telegram, pe echipe.",
+      "name": "Nume",
+      "role": "Rol",
+      "telegram": "Telegram",
+      "groups": "Grupuri",
+      "linked": "Legat",
+      "lastSeen": "Ultimul mesaj",
+      "actions": "Acțiuni",
+      "unlink": "Deconectează",
+      "teams": {
+        "maintenance": "Mentenanță",
+        "installation": "Montaj",
+        "other": "Alții"
+      },
+      "unlinkTitle": "Deconectezi contul lui {name}?",
+      "unlinkDescription": "Următorul său mesaj Telegram este tratat ca al unui străin până se leagă din nou.",
+      "unlinked": "Cont deconectat",
+      "empty": "Încă nu s-a legat nimeni",
+      "emptyHint": "Fiecare își leagă contul din profilul său."
+    },
+    "link": {
+      "title": "Telegram",
+      "description": "Leagă-ți contul Telegram ca botul să știe cine trimite rapoartele de pe teren.",
+      "notLinked": "Contul tău Telegram nu este legat.",
+      "link": "Leagă Telegram",
+      "codeCreated": "Cod de legare creat",
+      "codeTitle": "Trimite asta botului",
+      "codeHelp": "Deschide botul și trimite rândul de mai jos. Codul merge o singură dată, {minutes} minute.",
+      "code": "Cod de legare",
+      "openBot": "Deschide botul",
+      "done": "Gata",
+      "linkedAs": "Legat ca <b>{name}</b> {username}",
+      "unlink": "Deconectează",
+      "unlinkTitle": "Deconectezi contul Telegram?",
+      "unlinkDescription": "Botul nu mai primește rapoartele tale până te legi din nou.",
+      "unlinked": "Telegram deconectat"
     }
   }
 }

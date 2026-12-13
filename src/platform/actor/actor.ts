@@ -51,6 +51,7 @@ export const PERMISSION_CODES = [
   "servicing.parts.write",
   "servicing.parts.approve",
   "servicing.log.write",
+  "servicing.assignment.write",
   "billing.read",
   "billing.receivables.read",
   "billing.statement.generate",
@@ -89,6 +90,10 @@ export const PERMISSION_CODES = [
   "payroll.read",
   "payroll.write",
   "payroll.approve",
+  "telegram.chats.manage",
+  "telegram.users.read",
+  "telegram.review.maintenance",
+  "telegram.review.installation",
 ] as const;
 export type PermissionCode = (typeof PERMISSION_CODES)[number];
 

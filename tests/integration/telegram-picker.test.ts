@@ -1,0 +1,547 @@
+import { sql } from "drizzle-orm";
+import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
+import { Pool } from "pg";
+
+import { createFakeStorage } from "../../src/integrations/s3/fake";
+import { createFakeTelegram } from "../../src/integrations/telegram/fake";
+import { createProject } from "../../src/modules/projects";
+import { createBuilding, createClient, createElevator } from "../../src/modules/register";
+import { assignElevators } from "../../src/modules/servicing";
+import {
+  approveTelegramGroup,
+  CLOUD_FILE_LIMIT,
+  createLinkCode,
+  fetchMedia,
+  handleWebhook,
+  listTelegramGroups,
+  processUpdate,
+  sendOutbound,
+} from "../../src/modules/telegram";
+import { PERMISSION_CODES, type PermissionCode, type UserActor } from "../../src/platform/actor";
+import { newId } from "../../src/platform/ids";
+import { createUser } from "../factories/identity";
+import { createMigratedDatabase, describeWithDb, type TempDatabase } from "./db";
+
+/**
+ * M5 phase 4 (ADR-063, F2 to F5, F7): a report names its lift by code or
+ * sticker, inherits it within a burst, or the bot asks with the closest
+ * register matches as buttons; only the person asked can answer. Phase 5:
+ * the report's files are fetched into storage, within the size limits.
+ */
+const SECRET = "s".repeat(40);
+const MAINT = -100_500;
+const INSTALL = -100_600;
+const TOKEN = "abcdefghijkl2345";
+const OLD_TOKEN = "zyxwvutsrqpo7654";
+
+describeWithDb("telegram lift picker", () => {
+  let database: TempDatabase;
+  let pool: Pool;
+  let db: NodePgDatabase;
+  let admin: UserActor;
+  const fake = createFakeTelegram();
+  let updateId = 5_000;
+  let messageId = 1;
+  let callbackId = 1;
+  const t0 = new Date("2026-12-14T08:00:00Z");
+  let ismail: { id: string; code: string };
+  let dacia: { id: string; code: string };
+  let project: string;
+
+  const tech = { id: 701, is_bot: false, first_name: "Ion", language_code: "ro" };
+  const tech2 = { id: 702, is_bot: false, first_name: "Vasile", language_code: "ru" };
+  const installer = { id: 703, is_bot: false, first_name: "Petru", language_code: "ro" };
+  const maint = { id: MAINT, type: "supergroup", title: "Mentenanță" };
+  const install = { id: INSTALL, type: "supergroup", title: "Montaj" };
+
+  const actor = (userId: string, role: string, perms: readonly PermissionCode[]): UserActor => ({
+    kind: "user",
+    userId,
+    role,
+    permissions: new Set(perms),
+    requestId: newId(),
+  });
+
+  const post = (body: unknown) =>
+    handleWebhook(
+      new Request("http://localhost/api/v1/telegram/webhook", {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-telegram-bot-api-secret-token": SECRET },
+        body: JSON.stringify(body),
+      }),
+      { db: () => db, secret: SECRET },
+    );
+
+  async function deliver(update: Record<string, unknown>, at: Date) {
+    const id = ++updateId;
+    expect((await post({ update_id: id, ...update })).status).toBe(200);
+    const { rows } = await db.execute<{ event_id: string }>(sql`
+      SELECT event_id FROM platform.outbox
+       WHERE event_type = 'telegram.update.received.v1' AND aggregate_id = ${String(id)}`);
+    return (
+      await processUpdate(db, { now: () => at }, { updateId: id, eventId: rows[0]!.event_id })
+    ).outcome;
+  }
+
+  const photo = (n: number) => [
+    { file_id: `f${n}`, file_unique_id: `u${n}`, file_size: 1000, width: 1280, height: 960 },
+  ];
+  /** A message sent at `at` (Telegram's date), with text and/or a photo. */
+  function send(
+    from: typeof tech,
+    chat: Record<string, unknown>,
+    at: Date,
+    body: { text?: string; photo?: number; album?: string },
+  ) {
+    const id = ++messageId;
+    return {
+      id,
+      outcome: deliver(
+        {
+          message: {
+            message_id: id,
+            date: Math.floor(at.getTime() / 1000),
+            chat,
+            from,
+            ...(body.text ? (body.photo ? { caption: body.text } : { text: body.text }) : {}),
+            ...(body.photo ? { photo: photo(body.photo) } : {}),
+            ...(body.album ? { media_group_id: body.album } : {}),
+          },
+        },
+        at,
+      ),
+    };
+  }
+
+  function press(from: typeof tech, chatId: number, promptId: number, data: string, at: Date) {
+    return deliver(
+      {
+        callback_query: {
+          id: `cb${++callbackId}`,
+          from,
+          data,
+          message: { message_id: promptId, chat: { id: chatId, type: "supergroup" } },
+        },
+      },
+      at,
+    );
+  }
+
+  /** Sends every queued row through the fake, as the worker would. */
+  async function flush(at: Date) {
+    const { rows } = await db.execute<{ id: string }>(sql`
+      SELECT id FROM telegram.outbound WHERE sent_at IS NULL AND failed_at IS NULL
+       ORDER BY created_at, id`);
+    for (const r of rows)
+      await sendOutbound(db, { gateway: fake, now: () => at }, { outboundId: r.id });
+  }
+
+  const lastSent = (chatId: number) => fake.sent.filter((m) => m.chatId === chatId).at(-1)!;
+
+  async function message(chatId: number, tgMessageId: number) {
+    const { rows } = await db.execute<{
+      status: string;
+      target_kind: string | null;
+      elevator_id: string | null;
+      project_id: string | null;
+      target_via: string | null;
+      burst_root_id: string | null;
+      id: string;
+    }>(sql`
+      SELECT m.* FROM telegram.message m JOIN telegram.chat c ON c.id = m.chat_id
+       WHERE c.tg_chat_id = ${chatId} AND m.tg_message_id = ${tgMessageId}`);
+    return rows[0];
+  }
+
+  async function link(user: UserActor, tg: typeof tech) {
+    const { code } = await createLinkCode(db, user, { now: () => t0 });
+    const at = t0;
+    expect(
+      await deliver(
+        {
+          message: {
+            message_id: ++messageId,
+            date: Math.floor(at.getTime() / 1000),
+            chat: { id: tg.id, type: "private" },
+            from: tg,
+            text: `/start ${code}`,
+          },
+        },
+        at,
+      ),
+    ).toBe("linked");
+  }
+
+  async function lift(clientName: string, address: string) {
+    const { id: clientId } = await createClient(db, admin, {
+      legalName: clientName,
+      legalAddress: `${address}, Chișinău`,
+    });
+    const { id: buildingId } = await createBuilding(db, admin, {
+      clientId,
+      type: "residential",
+      addressLine: address,
+    });
+    const { id } = await createElevator(db, admin, { buildingId });
+    const { rows } = await db.execute<{ internal_code: string }>(
+      sql`SELECT internal_code FROM register.elevator WHERE id = ${id}`,
+    );
+    return { id, code: rows[0]!.internal_code, clientId, buildingId };
+  }
+
+  beforeAll(async () => {
+    database = await createMigratedDatabase();
+    pool = new Pool({ connectionString: database.url, max: 4 });
+    db = drizzle(pool);
+    admin = actor(await createUser(db, { role: "global_admin" }), "global_admin", PERMISSION_CODES);
+    const techUser = actor(await createUser(db, { role: "technician" }), "technician", [
+      "identity.self.manage",
+    ]);
+    const tech2User = actor(await createUser(db, { role: "technician" }), "technician", [
+      "identity.self.manage",
+    ]);
+    const installerUser = actor(await createUser(db, { role: "installation" }), "installation", [
+      "identity.self.manage",
+    ]);
+    const a = await lift("Asociația Ismail", "str. Ismail 15");
+    const b = await lift("Asociația Dacia", "bd. Dacia 40");
+    ismail = a;
+    dacia = b;
+    await lift("Asociația Grenoble", "str. Grenoble 101");
+    await assignElevators(
+      db,
+      admin,
+      { userId: techUser.userId, elevatorIds: [dacia.id] },
+      {
+        now: () => t0,
+      },
+    );
+    project = (
+      await createProject(db, admin, {
+        title: "Montaj bloc Botanica",
+        clientId: a.clientId,
+        buildingId: a.buildingId,
+      })
+    ).id;
+    // createElevator issues a sticker: give them known tokens, and replace Dacia's.
+    await db.execute(
+      sql`UPDATE register.elevator_qr_tag SET token = ${TOKEN} WHERE elevator_id = ${ismail.id}`,
+    );
+    await db.execute(sql`
+      UPDATE register.elevator_qr_tag SET token = ${OLD_TOKEN}, revoked_at = ${t0}, revoked_reason = 'damaged', revoked_by = ${admin.userId}
+       WHERE elevator_id = ${dacia.id}`);
+    await link(techUser, tech);
+    await link(tech2User, tech2);
+    await link(installerUser, installer);
+    for (const [chat, context] of [
+      [maint, "maintenance"],
+      [install, "installation"],
+    ] as const) {
+      await deliver(
+        {
+          my_chat_member: {
+            chat,
+            from: tech,
+            new_chat_member: { status: "member" },
+          },
+        },
+        t0,
+      );
+      const group = (await listTelegramGroups(db, admin)).find((g) => g.title === chat.title)!;
+      await approveTelegramGroup(db, admin, { chatId: group.id, context });
+    }
+    await flush(t0);
+  });
+
+  afterAll(async () => {
+    await pool?.end();
+    await database?.drop();
+  });
+
+  const at = (minutes: number) => new Date(t0.getTime() + minutes * 60_000);
+
+  it("asks about a photo with the sender's own lifts first, and a burst shares the question", async () => {
+    const first = send(tech, maint, at(10), { photo: 1 });
+    expect(await first.outcome).toBe("accepted");
+    const second = send(tech, maint, at(11), { photo: 2 });
+    expect(await second.outcome).toBe("accepted");
+    await flush(at(11));
+    const prompts = fake.sent.filter((m) => m.chatId === MAINT && m.keyboard);
+    expect(prompts).toHaveLength(1);
+    const prompt = prompts[0]!;
+    expect(prompt.replyTo).toBe(first.id);
+    expect(prompt.keyboard![0]![0]!.text).toContain(dacia.code);
+    expect(prompt.keyboard!.at(-1)!.map((b) => b.data)).toEqual(["t:o", "t:n"]);
+    expect((await message(MAINT, first.id))!.status).toBe("awaiting_target");
+    const member = (await message(MAINT, second.id))!;
+    expect(member.burst_root_id).toBe((await message(MAINT, first.id))!.id);
+
+    // Someone else's press is refused with a toast and changes nothing.
+    expect(await press(tech2, MAINT, prompt.messageId, "t:0", at(12))).toBe("button_refused");
+    await flush(at(12));
+    expect(fake.answered.at(-1)!.text).toContain("для другого");
+    expect((await message(MAINT, first.id))!.status).toBe("awaiting_target");
+
+    // The sender's press sets the whole burst, confirms and clears the buttons.
+    expect(await press(tech, MAINT, prompt.messageId, "t:0", at(13))).toBe("button");
+    await flush(at(13));
+    expect(await message(MAINT, first.id)).toMatchObject({
+      status: "ready",
+      target_kind: "elevator",
+      elevator_id: dacia.id,
+      target_via: "picked",
+    });
+    expect(await message(MAINT, second.id)).toMatchObject({
+      elevator_id: dacia.id,
+      target_via: "burst",
+    });
+    expect(lastSent(MAINT).text).toContain(dacia.code);
+    expect(fake.cleared).toContainEqual({ chatId: MAINT, messageId: prompt.messageId });
+    const { rows } = await db.execute<{ n: number }>(sql`
+      SELECT count(*)::int AS n FROM audit.audit_log WHERE action = 'telegram.message.target'`);
+    expect(rows[0]!.n).toBe(1);
+
+    // A later press on the answered question does nothing.
+    expect(await press(tech, MAINT, prompt.messageId, "t:1", at(14))).toBe("button_refused");
+
+    // A follow-up within two minutes inherits the lift without a question.
+    const third = send(tech, maint, at(12.5), { photo: 3 });
+    expect(await third.outcome).toBe("accepted");
+    expect(await message(MAINT, third.id)).toMatchObject({
+      elevator_id: dacia.id,
+      target_via: "burst",
+    });
+  });
+
+  it("never joins a burst across senders or chats", async () => {
+    const mine = send(tech, maint, at(30), { photo: 30 });
+    await mine.outcome;
+    const theirs = send(tech2, maint, at(30), { photo: 31 });
+    await theirs.outcome;
+    const elsewhere = send(tech, { id: tech.id, type: "private" }, at(30), { photo: 32 });
+    await elsewhere.outcome;
+    expect((await message(MAINT, theirs.id))!.burst_root_id).toBeNull();
+    expect((await message(tech.id, elsewhere.id))!.burst_root_id).toBeNull();
+    await flush(at(30));
+    expect(
+      fake.sent
+        .filter((m) => m.keyboard && m.chatId === MAINT)
+        .slice(-2)
+        .map((m) => m.replyTo),
+    ).toEqual([mine.id, theirs.id]);
+    expect(lastSent(MAINT).text).toContain("О каком лифте");
+  });
+
+  it("takes a lift code or a sticker link without asking, and confirms", async () => {
+    const byCode = send(tech, maint, at(60), { text: `usa nu se inchide ${dacia.code}` });
+    expect(await byCode.outcome).toBe("accepted");
+    expect(await message(MAINT, byCode.id)).toMatchObject({
+      elevator_id: dacia.id,
+      target_via: "code",
+      burst_root_id: null,
+    });
+    const bySticker = send(tech2, maint, at(61), { text: `https://qr.lift.md/e/${TOKEN}` });
+    expect(await bySticker.outcome).toBe("accepted");
+    expect(await message(MAINT, bySticker.id)).toMatchObject({
+      elevator_id: ismail.id,
+      target_via: "qr",
+    });
+    await flush(at(61));
+    expect(lastSent(MAINT).text).toContain(ismail.code);
+    expect(lastSent(MAINT).keyboard).toBeUndefined();
+  });
+
+  it("says a replaced sticker no longer works and asks", async () => {
+    const old = send(tech2, maint, at(90), { text: `https://qr.lift.md/e/${OLD_TOKEN}` });
+    expect(await old.outcome).toBe("accepted");
+    expect((await message(MAINT, old.id))!.status).toBe("awaiting_target");
+    await flush(at(90));
+    expect(lastSent(MAINT).text).toContain("заменена");
+    expect(lastSent(MAINT).keyboard).toBeDefined();
+  });
+
+  it("does not ask about short chatter", async () => {
+    const chatter = send(tech, maint, at(120), { text: "ok, mersi" });
+    expect(await chatter.outcome).toBe("chatter");
+    expect(await message(MAINT, chatter.id)).toBeUndefined();
+    const named = send(tech, maint, at(125), { text: "Grenoble?" });
+    expect(await named.outcome).toBe("accepted");
+  });
+
+  it("searches after Other and asks again once a question expired", async () => {
+    const report = send(tech, maint, at(200), { photo: 200 });
+    await report.outcome;
+    await flush(at(200));
+    const prompt = lastSent(MAINT);
+    expect(await press(tech, MAINT, prompt.messageId, "t:o", at(201))).toBe("button");
+    await flush(at(201));
+    expect(lastSent(MAINT).text).toContain("codul liftului");
+    const nothing = send(tech, maint, at(202), { text: "strada inexistenta" });
+    expect(await nothing.outcome).toBe("searched");
+    await flush(at(202));
+    expect(lastSent(MAINT).text).toContain("Nu am găsit");
+    expect(await send(tech, maint, at(203), { text: "Ismail" }).outcome).toBe("searched");
+    await flush(at(203));
+    const results = lastSent(MAINT);
+    expect(results.keyboard![0]![0]!.text).toContain(ismail.code);
+    // Three hours later the question has expired: the press asks again.
+    expect(await press(tech, MAINT, results.messageId, "t:0", at(400))).toBe("button_expired");
+    await flush(at(400));
+    const again = lastSent(MAINT);
+    expect(again.text).toContain("a expirat");
+    expect(await press(tech, MAINT, again.messageId, "t:0", at(401))).toBe("button");
+    expect(await message(MAINT, report.id)).toMatchObject({ elevator_id: ismail.id });
+  });
+
+  it("answers the question with a typed lift code", async () => {
+    const report = send(tech, maint, at(500), { photo: 500 });
+    await report.outcome;
+    await flush(at(500));
+    const typed = send(tech, maint, at(505), { text: ismail.code });
+    expect(await typed.outcome).toBe("accepted");
+    expect(await message(MAINT, report.id)).toMatchObject({
+      elevator_id: ismail.id,
+      target_via: "code",
+    });
+    const { rows } = await db.execute<{ closed: boolean }>(sql`
+      SELECT closed_at IS NOT NULL AS closed FROM telegram.conversation
+       WHERE tg_user_id = ${tech.id} AND chat_id = (SELECT id FROM telegram.chat WHERE tg_chat_id = ${MAINT})`);
+    expect(rows[0]!.closed).toBe(true);
+  });
+
+  it("treats a photo captioned with a code as a new report, not as the answer", async () => {
+    const report = send(tech, maint, at(550), { photo: 550 });
+    await report.outcome;
+    await flush(at(550));
+    const captioned = send(tech, maint, at(560), { photo: 560, text: `usa blocata ${dacia.code}` });
+    expect(await captioned.outcome).toBe("accepted");
+    expect((await message(MAINT, report.id))!.status).toBe("awaiting_target");
+    expect(await message(MAINT, captioned.id)).toMatchObject({
+      elevator_id: dacia.id,
+      target_via: "code",
+    });
+    const { rows } = await db.execute<{ n: number }>(sql`
+      SELECT count(*)::int AS n FROM audit.audit_log WHERE action = 'telegram.message.receive'`);
+    expect(rows[0]!.n).toBeGreaterThan(10);
+  });
+
+  it("offers open projects first in the installation group", async () => {
+    const report = send(installer, install, at(600), { photo: 600 });
+    expect(await report.outcome).toBe("accepted");
+    await flush(at(600));
+    const prompt = lastSent(INSTALL);
+    expect(prompt.keyboard![0]![0]!.text).toContain("Montaj bloc Botanica");
+    expect(prompt.keyboard!.at(-1)!.map((b) => b.data)).toEqual(["t:l", "t:g"]);
+    expect(await press(installer, INSTALL, prompt.messageId, "t:0", at(601))).toBe("button");
+    expect(await message(INSTALL, report.id)).toMatchObject({
+      target_kind: "project",
+      project_id: project,
+    });
+
+    const general = send(installer, install, at(700), { photo: 700 });
+    await general.outcome;
+    await flush(at(700));
+    expect(await press(installer, INSTALL, lastSent(INSTALL).messageId, "t:l", at(701))).toBe(
+      "button",
+    );
+    await flush(at(701));
+    const lifts = lastSent(INSTALL);
+    expect(lifts.keyboard!.at(-1)!.map((b) => b.data)).toEqual(["t:o", "t:n"]);
+    expect(await press(installer, INSTALL, lifts.messageId, "t:n", at(702))).toBe("button");
+    await flush(at(702));
+    expect(await press(installer, INSTALL, lastSent(INSTALL).messageId, "t:g", at(703))).toBe(
+      "button",
+    );
+    expect(await message(INSTALL, general.id)).toMatchObject({
+      status: "ready",
+      target_kind: "none",
+    });
+  });
+  describe("media (phase 5)", () => {
+    const storage = createFakeStorage();
+    const jpeg = Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46, 0x49, 0x46, 0, 1]);
+    const mp4 = (size: number) => {
+      const bytes = new Uint8Array(size);
+      bytes.set([
+        0,
+        0,
+        0,
+        0x18,
+        ...Buffer.from("ftypisom"),
+        0,
+        0,
+        2,
+        0,
+        ...Buffer.from("isomiso2"),
+      ]);
+      return bytes;
+    };
+
+    async function mediaOf(tgFileId: string) {
+      const { rows } = await db.execute<{ id: string; status: string; file_id: string | null }>(
+        sql`SELECT id, status, file_id FROM telegram.media WHERE tg_file_id = ${tgFileId}`,
+      );
+      const media = rows[0]!;
+      const events = await db.execute<{ event_id: string }>(sql`
+        SELECT event_id FROM platform.outbox
+         WHERE event_type = 'telegram.media.received.v1' AND aggregate_id = ${media.id}`);
+      return { ...media, eventId: events.rows[0]!.event_id };
+    }
+
+    const fetch = (mediaId: string, eventId: string, maxDownloadBytes = CLOUD_FILE_LIMIT) =>
+      fetchMedia(
+        db,
+        { gateway: fake, storage, maxDownloadBytes, now: () => at(900) },
+        {
+          mediaId,
+          eventId,
+        },
+      );
+
+    it("stores a report's photo once, to be scanned before anyone sees it", async () => {
+      fake.files.set("f900", jpeg);
+      await send(tech, maint, at(900), { photo: 900, text: dacia.code }).outcome;
+      const media = await mediaOf("f900");
+      expect(await fetch(media.id, media.eventId)).toEqual({ outcome: "stored" });
+      expect(await fetch(media.id, media.eventId)).toEqual({ outcome: "done" });
+      const stored = await mediaOf("f900");
+      expect(stored.status).toBe("stored");
+      const { rows } = await db.execute<{ scan_status: string; owner_module: string }>(sql`
+        SELECT scan_status, owner_module FROM documents.file WHERE id = ${stored.file_id}`);
+      expect(rows[0]).toEqual({ scan_status: "not_scanned", owner_module: "telegram" });
+    });
+
+    it("takes a 25 MB video through our own server and refuses it on the cloud API", async () => {
+      const video = (n: number) => ({
+        message: {
+          message_id: ++messageId,
+          date: Math.floor(at(910 + n).getTime() / 1000),
+          chat: maint,
+          from: tech,
+          caption: dacia.code,
+          video: { file_id: `v${n}`, file_unique_id: `uv${n}`, file_size: 25 * 1024 * 1024 },
+        },
+      });
+      fake.files.set("v1", mp4(25 * 1024 * 1024));
+      fake.files.set("v2", mp4(25 * 1024 * 1024));
+      await deliver(video(1), at(911));
+      await deliver(video(2), at(912));
+      const local = await mediaOf("v1");
+      expect(await fetch(local.id, local.eventId, 200 * 1024 * 1024)).toEqual({
+        outcome: "stored",
+      });
+      const cloud = await mediaOf("v2");
+      expect(await fetch(cloud.id, cloud.eventId)).toEqual({ outcome: "too_large" });
+      await flush(at(913));
+      expect(lastSent(MAINT).text).toContain("prea mare");
+    });
+
+    it("marks a file whose bytes are not what Telegram said as failed", async () => {
+      fake.files.set("f950", new TextEncoder().encode("not a picture at all"));
+      await send(tech, maint, at(950), { photo: 950, text: dacia.code }).outcome;
+      const media = await mediaOf("f950");
+      expect(await fetch(media.id, media.eventId)).toEqual({ outcome: "failed" });
+      expect((await mediaOf("f950")).file_id).toBeNull();
+    });
+  });
+});

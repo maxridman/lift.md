@@ -17,6 +17,7 @@ export const GROUP_ORDER = [
   "sales",
   "reporting",
   "payroll",
+  "telegram",
 ] as const;
 
 /**

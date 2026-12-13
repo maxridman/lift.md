@@ -47,6 +47,45 @@ services:
         limits:
           memory: 1g
 
+  # Our own Telegram Bot API server (M5 phase 5): files up to 2 GB. Started only
+  # with `--profile telegram`; needs TELEGRAM_API_ID, TELEGRAM_API_HASH and
+  # TELEGRAM_BOT_TOKEN. Point the worker at it with
+  # TELEGRAM_API_ROOT=http://localhost:8081 and TELEGRAM_FILE_ROOT=http://localhost:8082.
+  telegram-bot-api:
+    profiles: ["telegram"]
+    build: ./telegram-bot-api
+    environment:
+      TELEGRAM_API_ID: ${TELEGRAM_API_ID:-}
+      TELEGRAM_API_HASH: ${TELEGRAM_API_HASH:-}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+    ports:
+      - "127.0.0.1:8081:8081"
+      - "127.0.0.1:8082:8082"
+    volumes:
+      - telegram-bot-api-data:/var/lib/telegram-bot-api
+
+  # Malware scanner (M5, ADR-063): clamd on 3310; the worker's CLAMD_URL points here.
+  # Signatures update through freshclam inside the container. Stream limits are raised for
+  # 200 MB videos in docker/clamav/clamd.conf.
+  clamav:
+    image: clamav/clamav:1.5.5
+    environment:
+      CLAMAV_NO_MILTERD: "true"
+    ports:
+      - "127.0.0.1:3310:3310"
+    volumes:
+      - ./clamav/clamd.conf:/etc/clamav/clamd.conf:ro
+      - clamav-db:/var/lib/clamav
+    healthcheck:
+      test: ["CMD", "clamdcheck.sh"]
+      interval: 15s
+      timeout: 10s
+      retries: 20
+    deploy:
+      resources:
+        limits:
+          memory: 3g
+
   # Catches every email sent locally; nothing leaves the machine.
   mailpit:
     image: axllent/mailpit:v1.35.0
@@ -104,6 +143,7 @@ services:
       # The browser uploads and downloads files here directly (ADR-022).
       S3_PUBLIC_ENDPOINT: http://localhost:9000
       GOTENBERG_URL: http://gotenberg:3000
+      CLAMD_URL: tcp://clamav:3310
       # Stickers printed from the demo point at this machine (scan from a phone on the same network).
       QR_BASE_URL: ${QR_BASE_URL:-http://localhost:3000}
       SERVICE_PHONE: ${SERVICE_PHONE:-}
@@ -179,6 +219,8 @@ services:
         condition: service_healthy
 
 volumes:
+  clamav-db:
   demo-secrets:
   postgres-data:
   object-data:
+  telegram-bot-api-data:
