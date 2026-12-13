@@ -42,12 +42,20 @@ export type SyncOutcome =
       imported: number;
       updated: number;
       removed: number;
+      /** Messages that could not be read or stored (left in Gmail, not retried). */
+      skipped: number;
     };
 
 /** Google no longer accepts the token: the owner has to connect again. */
 const FATAL = new Set(["invalid_grant", "refused"]);
 const BACKFILL_QUERY = `newer_than:${BACKFILL_DAYS}d`;
 const ENTITY = "mail_mailbox";
+/**
+ * While the backfill runs, the stored cursor is `backfill:<historyId>`, the
+ * history id taken when it started. Once it is complete, history is followed
+ * from that id, so changes made in Gmail during the backfill are replayed.
+ */
+const BACKFILL_PREFIX = "backfill:";
 
 interface Run {
   db: Db;
@@ -56,7 +64,7 @@ interface Run {
   mailbox: mq.MailboxRow;
   client: MailboxClient;
   publicDomains: Set<string>;
-  counts: { imported: number; updated: number; removed: number };
+  counts: { imported: number; updated: number; removed: number; skipped: number };
 }
 
 /** Syncs one mailbox. Transient Google failures are reported, not thrown; the next run retries. */
@@ -79,11 +87,21 @@ export async function runSync(
     mailbox: m,
     client,
     publicDomains: await q.selectPublicDomains(db),
-    counts: { imported: 0, updated: 0, removed: 0 },
+    counts: { imported: 0, updated: 0, removed: 0, skipped: 0 },
   };
 
   try {
-    const result = m.historyId === null ? await backfill(run) : await follow(run, m.historyId);
+    let result;
+    if (m.historyId === null) {
+      const start = (await client.profile()).historyId;
+      // Kept before importing anything, so a run cut short resumes from the same start.
+      await q.recordSync(db, m.id, { historyId: `${BACKFILL_PREFIX}${start}` });
+      result = await backfill(run, start);
+    } else if (m.historyId.startsWith(BACKFILL_PREFIX)) {
+      result = await backfill(run, m.historyId.slice(BACKFILL_PREFIX.length));
+    } else {
+      result = await follow(run, m.historyId);
+    }
     await finish(run, result.cursor);
     return { outcome: result.done ? "synced" : "backfilling", ...run.counts };
   } catch (error) {
@@ -107,13 +125,15 @@ export async function runSync(
 
 /**
  * One backfill step: imports up to a batch of the 90 days' messages it doesn't
- * hold yet, newest first. When a pass finds nothing new, the cursor taken
- * before that pass becomes the history cursor, so nothing that arrived
- * meanwhile is missed.
+ * hold yet, newest first. When a pass finds nothing new, history is followed
+ * from where the backfill started (`start`), which replays every change made
+ * in Gmail meanwhile; replaying is harmless.
  */
-async function backfill(run: Run): Promise<{ cursor: string | null | undefined; done: boolean }> {
+async function backfill(
+  run: Run,
+  start: string,
+): Promise<{ cursor: string | null | undefined; done: boolean }> {
   const limit = run.deps.batch ?? 100;
-  const startedAt = (await run.client.profile()).historyId;
   let pageToken: string | undefined;
   do {
     const page = await run.client.listMessages(BACKFILL_QUERY, pageToken);
@@ -130,7 +150,7 @@ async function backfill(run: Run): Promise<{ cursor: string | null | undefined; 
     pageToken = page.nextPageToken ?? undefined;
   } while (pageToken);
   return run.counts.imported === 0
-    ? { cursor: startedAt, done: true }
+    ? { cursor: start, done: true }
     : { cursor: undefined, done: false };
 }
 
@@ -163,13 +183,13 @@ async function follow(
   // The last change of each message decides; additions keep their order.
   const last = new Map<string, HistoryChange>();
   for (const c of changes) last.set(c.messageId, c);
+  const known = await q.selectKnownGmailIds(run.db, run.mailbox.id, [...last.keys()]);
   for (const c of last.values()) {
     if (c.kind === "deleted") {
       if (await q.removeMessage(run.db, run.mailbox.id, c.messageId)) run.counts.removed += 1;
       continue;
     }
-    const known = (await q.selectKnownGmailIds(run.db, run.mailbox.id, [c.messageId])).size > 0;
-    if (known) {
+    if (known.has(c.messageId)) {
       if (c.kind === "labels") await relabel(run, c.messageId, c.labelIds);
       continue;
     }
@@ -194,8 +214,22 @@ async function relabel(run: Run, gmailId: string, labelIds: string[]) {
   if (changed) run.counts.updated += 1;
 }
 
-/** Fetches, parses and stores one message with its thread, people, attachments and client links. */
+/**
+ * Imports one message. A message that can't be parsed or stored (malformed
+ * MIME, a value the database refuses) is skipped and counted, so one bad
+ * email never stops the mailbox's sync; Google's own failures still throw.
+ */
 async function importMessage(run: Run, gmailId: string): Promise<void> {
+  try {
+    await storeMessage(run, gmailId);
+  } catch (error) {
+    if (gatewayErrorCode(error) !== null) throw error;
+    run.counts.skipped += 1;
+  }
+}
+
+/** Fetches, parses and stores one message with its thread, people, attachments and client links. */
+async function storeMessage(run: Run, gmailId: string): Promise<void> {
   let raw;
   try {
     raw = await run.client.getRaw(gmailId);
@@ -271,17 +305,18 @@ async function importMessage(run: Run, gmailId: string): Promise<void> {
 /** Stores the cursor and sync time, with one audit row for a run that changed anything. */
 async function finish(run: Run, cursor: string | null | undefined) {
   const at = (run.deps.now ?? (() => new Date()))();
-  const { imported, updated, removed } = run.counts;
+  const { imported, updated, removed, skipped } = run.counts;
   await run.db.transaction(async (tx) => {
     const set = cursor === undefined ? { lastSyncAt: at } : { lastSyncAt: at, historyId: cursor };
-    if (!(await q.recordSync(tx, run.mailbox.id, set))) return;
-    if (imported + updated + removed === 0) return;
+    // A pause or disconnect meanwhile keeps its state; what was copied is still audited.
+    await q.recordSync(tx, run.mailbox.id, set);
+    if (imported + updated + removed + skipped === 0) return;
     await recordAudit(tx, run.ctx, {
       action: "mail.mailbox.synced",
       entityType: ENTITY,
       entityId: run.mailbox.id,
       before: null,
-      after: { imported, updated, removed },
+      after: { imported, updated, removed, skipped },
     });
   });
 }

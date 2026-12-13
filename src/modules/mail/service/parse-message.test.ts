@@ -143,4 +143,23 @@ describe("parseMessage", () => {
     expect(m.attachments[0]).toMatchObject({ filename: "big.zip", state: "too_large" });
     expect(m.attachments[0]!.sizeBytes).toBe(30 * 1024 * 1024);
   }, 30_000);
+
+  it("strips NUL bytes and direction overrides, keeps only absolute links", async () => {
+    const raw = Buffer.from(
+      "From: =?UTF-8?Q?Ion_=E2=80=AEtxt.exe?= <a@b.md>\r\nSubject: Pay\u202Efdp.exe\r\n" +
+        'MIME-Version: 1.0\r\nContent-Type: text/html; charset=UTF-8\r\n\r\n<p>a\u0000b</p><a href="/admin/users">in-app</a><a href="https://ok.md">ok</a>\r\n',
+    );
+    const m = await parseMessage({
+      raw,
+      labelIds: [],
+      internalDate: RECEIVED,
+      mailboxAddress: "x@lift.md",
+    });
+    expect(m.bodyHtml).not.toContain("\u0000");
+    expect(m.bodyText).not.toContain("\u0000");
+    expect(m.subject).not.toContain("\u202E");
+    expect(m.fromName).not.toContain("\u202E");
+    expect(m.bodyHtml).not.toContain('href="/admin');
+    expect(m.bodyHtml).toContain('href="https://ok.md"');
+  });
 });

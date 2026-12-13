@@ -210,6 +210,41 @@ describeWithDb("mail: syncing Gmail", () => {
     expect(await count("message")).toBe(before);
   });
 
+  it("replays changes made in Gmail during the backfill, once it completes", async () => {
+    gmail.addMailbox("late@lift.md");
+    const late = actor(await createUser(db, { email: "late@lift.md" }), [
+      "identity.self.manage",
+      "mail.connect",
+    ]);
+    const a = gmail.deliver("late@lift.md", { raw: plain("p@q.md", "One") });
+    gmail.deliver("late@lift.md", { raw: plain("p@q.md", "Two") });
+    const box2 = await connect(late, { kind: "personal" });
+    expect(await runSync(db, worker, deps({ batch: 1 }), { mailboxId: box2 })).toMatchObject({
+      outcome: "backfilling",
+      imported: 1,
+    });
+    // Read in Gmail while the backfill is still running.
+    gmail.relabel("late@lift.md", a.id, [], ["UNREAD"]);
+    await runSync(db, worker, deps({ batch: 1 }), { mailboxId: box2 });
+    expect(await runSync(db, worker, deps({ batch: 1 }), { mailboxId: box2 })).toMatchObject({
+      outcome: "synced",
+    });
+    await runSync(db, worker, deps(), { mailboxId: box2 });
+    expect(await count("message", sql`gmail_id = ${a.id} AND NOT unread`)).toBe(1);
+  });
+
+  it("skips a message that can't be stored and keeps syncing the rest", async () => {
+    const bad = gmail.deliver("office@lift.md", {
+      raw: `From: a@b.md\r\nSubject: x\r\nMessage-ID: <${"m".repeat(2000)}@x>\r\n\r\nhi\r\n`,
+    });
+    const good = gmail.deliver("office@lift.md", { raw: plain("c@d.md", "Good") });
+    const res = await runSync(db, worker, deps(), { mailboxId });
+    expect(res).toMatchObject({ outcome: "synced" });
+    expect(await count("message", sql`gmail_id = ${good.id}`)).toBe(1);
+    // An over-long Message-ID is simply dropped, so this one is stored too.
+    expect(await count("message", sql`gmail_id = ${bad.id} AND rfc_message_id IS NULL`)).toBe(1);
+  });
+
   it("re-imports after an expired cursor without storing anything twice", async () => {
     const before = await count("message");
     gmail.expireHistory("office@lift.md");

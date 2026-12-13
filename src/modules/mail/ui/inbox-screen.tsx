@@ -104,8 +104,9 @@ export function MailInboxScreen({
                     <span className="text-xs truncate text-text-muted">{m.address}</span>
                   </span>
                   {m.unread > 0 ? (
-                    <Badge tone="primary" aria-label={t("unreadCount", { count: m.unread })}>
-                      {m.unread}
+                    <Badge tone="primary">
+                      <span aria-hidden>{m.unread}</span>
+                      <span className="sr-only">{t("unreadCount", { count: m.unread })}</span>
                     </Badge>
                   ) : null}
                 </Link>
@@ -122,6 +123,7 @@ export function MailInboxScreen({
             items={FOLDER_TABS.map((v) => ({ value: v, label: t(`folders.${v}`), content: null }))}
           />
           <form
+            key={`${mailboxId}:${q}`}
             role="search"
             className="flex gap-2"
             onSubmit={(e) => {
@@ -182,7 +184,11 @@ export function MailInboxScreen({
                       </span>
                       <span className="text-xs flex shrink-0 items-center gap-2 text-text-muted">
                         {th.hasAttachments ? (
-                          <Paperclip aria-label={t("hasAttachments")} className="size-4" />
+                          <Paperclip
+                            role="img"
+                            aria-label={t("hasAttachments")}
+                            className="size-4"
+                          />
                         ) : null}
                         <DateText value={th.lastMessageAt} format="datetime" />
                       </span>

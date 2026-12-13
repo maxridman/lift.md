@@ -48,7 +48,7 @@ export function MailThreadScreen({
   const t = useTranslations("mail.thread");
   const tn = useTranslations("nav");
   const { busy, run } = useMailAction();
-  const opened = useRef(false);
+  const opened = useRef<string | null>(null);
 
   const live = thread.messages.filter((m) => !m.trashed);
   const trashed = live.length === 0;
@@ -58,8 +58,8 @@ export function MailThreadScreen({
 
   useEffect(() => {
     // Like Gmail: opening a thread marks it read (once, and only for those who may change it).
-    if (opened.current || !thread.canWork || !unread) return;
-    opened.current = true;
+    if (opened.current === thread.id || !thread.canWork || !unread) return;
+    opened.current = thread.id;
     void run(change, { threadId: thread.id, action: "read" });
   }, [change, run, thread.canWork, thread.id, unread]);
 
@@ -137,7 +137,7 @@ export function MailThreadScreen({
           {t("back")}
         </Link>
         {thread.clients.length > 0 ? (
-          <div className="flex flex-wrap items-center gap-2" aria-label={t("clients")}>
+          <div role="group" className="flex flex-wrap items-center gap-2" aria-label={t("clients")}>
             {thread.clients.map((c) => {
               const label = c.match === "domain" ? t("domainMatch", { name: c.name }) : c.name;
               const badge = <Badge tone={c.match === "domain" ? "warning" : "info"}>{label}</Badge>;
@@ -173,7 +173,10 @@ function MessageCard({ message: m, subject }: { message: MessageItem; subject: s
 
   return (
     <Card>
-      <div className="flex flex-col gap-3">
+      <article
+        className="flex flex-col gap-3"
+        aria-label={from ? (from.name ?? from.address) : undefined}
+      >
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="text-sm flex min-w-0 flex-col">
             <span className="font-medium">
@@ -229,7 +232,7 @@ function MessageCard({ message: m, subject }: { message: MessageItem; subject: s
             ))}
           </ul>
         ) : null}
-      </div>
+      </article>
     </Card>
   );
 }

@@ -1048,6 +1048,8 @@ Migration `0057` (built M9 phase 1). Mail is personal data: only `lift_app` has 
 
 Exception to "`ON DELETE NO ACTION` everywhere" (section 1): a thread's messages, participants, attachments, client matches, links and replies, and a mailbox's secret, codes, members and labels, cascade. Retention and erase delete whole threads; mailboxes are never deleted. `lift_app` may `DELETE` on `thread`, `message`, `oauth_code`, `mailbox_secret`, `inbox_member`, `label`, `thread_client`, `thread_link` and `public_domain`. A deleted thread's stored attachment files (`attachment.file_id`, `outgoing.attachment_file_ids`) are not removed by the cascade: the purge and erase jobs (phase 8) collect them first and delete them in `documents` unless a Files entry keeps them. `message`, `attachment`, `mailbox` and `outgoing` use column-level UPDATE grants, so a column added later needs its own `GRANT UPDATE (column)`.
 
+`0058_mail_read_indexes` (M9 phase 4): `thread_mailbox_last_idx` is `(mailbox_id, last_message_at DESC, id DESC)` for keyset paging, and `message_unread_idx` on `(mailbox_id) WHERE unread AND NOT trashed` serves unread counts. `mailbox.history_id` holds `backfill:<history id>` while the 90-day backfill runs (the start it will follow history from), then the plain Gmail history id.
+
 ### Reporting (M7, ADR-060)
 
 **Published views (`0039` to `0045`).** Each module publishes read-only views in its own schema; they are a column contract (pinned by `tests/integration/public-views.test.ts`; changes follow expand/contract) and carry no IDNO, IBAN, contacts, bank counterparties or purposes. Day ranges are `from_day` inclusive, `until_day` exclusive (null = open).

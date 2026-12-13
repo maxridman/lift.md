@@ -50,12 +50,17 @@ export function normalizeAddress(value: string | null | undefined): string | nul
   return a.length >= 3 && a.length <= 320 && ADDRESS.test(a) ? a : null;
 }
 
+/** Control and bidirectional-override characters, which can spoof what a name or subject shows. */
+export const UNSAFE_CHARS = /[\u0000-\u001f\u007f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g;
+
+/** Text safe to store (Postgres refuses NUL) and to show: no NUL, no bidi overrides. */
+export function storable(value: string): string {
+  return value.replace(/[\u0000\u202a-\u202e\u2066-\u2069]/g, "");
+}
+
 function cleanName(value: string | null | undefined): string | null {
   // Control characters out, whitespace collapsed, at most 500 characters.
-  const n = (value ?? "")
-    .replace(/[\u0000-\u001f\u007f]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
+  const n = (value ?? "").replace(UNSAFE_CHARS, " ").replace(/\s+/g, " ").trim();
   return n === "" ? null : n.slice(0, 500);
 }
 
@@ -136,7 +141,8 @@ export function safeFilename(name: string | null | undefined, fallback: string):
   const base = (name ?? "")
     .split(/[\\/]/)
     .pop()!
-    .replace(/[\u0000-\u001f\u007f<>:"|?*]/g, "_")
+    .replace(UNSAFE_CHARS, "_")
+    .replace(/[<>:"|?*]/g, "_")
     .trim()
     .replace(/^\.+/, "");
   const n = base === "" ? fallback : base;

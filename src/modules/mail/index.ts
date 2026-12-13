@@ -61,6 +61,7 @@ export {
 export { listMailboxesToSync, runSync, type SyncDeps, type SyncOutcome } from "./service/sync";
 export {
   changeThread,
+  changeThreadSchema,
   FOLDERS,
   type Folder,
   getThread,

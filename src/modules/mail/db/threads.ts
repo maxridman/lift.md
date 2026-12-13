@@ -81,9 +81,14 @@ export async function selectThreads(
            lm.snippet, lm.from_name, lm.from_address,
            COALESCE((SELECT array_agg(c.client_id ORDER BY c.client_id) FROM mail.thread_client c
                       WHERE c.thread_id = t.id), '{}') AS client_ids,
-           (EXISTS (SELECT 1 FROM mail.thread_client c WHERE c.thread_id = t.id)
-             AND NOT EXISTS (SELECT 1 FROM mail.thread_client c
-                              WHERE c.thread_id = t.id AND c.match = 'exact')) AS domain_only,
+           ${
+             input.clientId
+               ? sql`EXISTS (SELECT 1 FROM mail.thread_client c WHERE c.thread_id = t.id
+                              AND c.client_id = ${input.clientId} AND c.match = 'domain')`
+               : sql`(EXISTS (SELECT 1 FROM mail.thread_client c WHERE c.thread_id = t.id)
+                      AND NOT EXISTS (SELECT 1 FROM mail.thread_client c
+                                       WHERE c.thread_id = t.id AND c.match = 'exact'))`
+           } AS domain_only,
            EXISTS (SELECT 1 FROM mail.message m JOIN mail.attachment a ON a.message_id = m.id
                     WHERE m.thread_id = t.id AND a.content_id IS NULL) AS has_attachments
       FROM mail.thread t
@@ -107,15 +112,16 @@ export async function selectUnreadCounts(
   mailboxIds: readonly string[],
 ): Promise<Map<string, number>> {
   if (mailboxIds.length === 0) return new Map();
+  // Reads only unread live messages (partial index message_unread_idx).
   const { rows } = await db.execute<{ mailbox_id: string; n: number }>(sql`
-    SELECT t.mailbox_id, count(DISTINCT t.id)::int AS n
-      FROM mail.thread t JOIN mail.message m ON m.thread_id = t.id
-     WHERE t.mailbox_id IN (${sql.join(
+    SELECT m.mailbox_id, count(DISTINCT m.thread_id)::int AS n
+      FROM mail.message m
+     WHERE m.mailbox_id IN (${sql.join(
        mailboxIds.map((id) => sql`${id}::uuid`),
        sql`, `,
      )})
        AND m.unread AND NOT m.trashed AND 'INBOX' = ANY(m.label_ids)
-     GROUP BY t.mailbox_id`);
+     GROUP BY m.mailbox_id`);
   return new Map(rows.map((r) => [r.mailbox_id, r.n]));
 }
 
@@ -168,7 +174,7 @@ export async function relabelThread(
   threadId: string,
   add: readonly string[],
   remove: readonly string[],
-  onlyLive: boolean,
+  scope: "live" | "trashed",
 ): Promise<string[]> {
   const addArr = sql`ARRAY[${sql.join(
     add.map((l) => sql`${l}`),
@@ -184,7 +190,8 @@ export async function relabelThread(
              ARRAY(SELECT DISTINCT l FROM unnest(m.label_ids || ${addArr}) l
                     WHERE l <> ALL(${removeArr}) ORDER BY l) AS labels
         FROM mail.message m
-       WHERE m.thread_id = ${threadId} ${onlyLive ? sql`AND NOT m.trashed` : sql``})
+       WHERE m.thread_id = ${threadId} AND ${scope === "live" ? sql`NOT m.trashed` : sql`m.trashed`}
+       FOR UPDATE OF m)
     UPDATE mail.message m
        SET label_ids = next.labels,
            unread = 'UNREAD' = ANY(next.labels),

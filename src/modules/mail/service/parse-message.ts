@@ -18,10 +18,16 @@ import {
   type PersonIn,
   safeFilename,
   snippetOf,
+  storable,
+  UNSAFE_CHARS,
 } from "../engine/rules";
 import { htmlToText, sanitizeEmailHtml } from "./html";
 
 const BODY_CAP = 1024 * 1024;
+/** HTML beyond this is not sanitized (a message's text is never that long). */
+const HTML_INPUT_CAP = 4 * 1024 * 1024;
+/** Attachments listed per message; the rest are left in Gmail. */
+export const MAX_ATTACHMENTS = 200;
 
 export interface ParsedAttachment {
   /** The part's position among the message's attachments (fetching finds it again by this). */
@@ -70,11 +76,7 @@ function sizeOf(content: ArrayBuffer | Uint8Array | string): number {
 }
 
 function cleanSubject(value: string | undefined): string {
-  return (value ?? "")
-    .replace(/[\u0000-\u001f\u007f]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, 1000);
+  return (value ?? "").replace(UNSAFE_CHARS, " ").replace(/\s+/g, " ").trim().slice(0, 1000);
 }
 
 export async function parseMessage(input: ParseInput): Promise<ParsedMessage> {
@@ -98,26 +100,31 @@ export async function parseMessage(input: ParseInput): Promise<ParsedMessage> {
     Number.isFinite(dated) && dated <= input.internalDate + 86_400_000 ? dated : input.internalDate,
   );
 
-  const bodyHtml = email.html ? capBytes(sanitizeEmailHtml(email.html), BODY_CAP) : null;
-  const text = email.text?.trim() ? email.text : email.html ? htmlToText(email.html) : "";
-  const bodyText = capBytes(text, BODY_CAP);
+  const html = email.html ? storable(email.html.slice(0, HTML_INPUT_CAP)) : null;
+  const bodyHtml = html ? fitHtml(sanitizeEmailHtml(html)) : null;
+  const text = email.text?.trim() ? email.text : html ? htmlToText(html) : "";
+  const bodyText = capBytes(storable(text), BODY_CAP);
 
-  const attachments = email.attachments.map((a, i): ParsedAttachment => {
+  const attachments = email.attachments.slice(0, MAX_ATTACHMENTS).map((a, i): ParsedAttachment => {
     const filename = safeFilename(a.filename, `attachment-${i + 1}`);
-    const mimeType = (a.mimeType || "application/octet-stream").toLowerCase().slice(0, 255);
+    const mimeType = storable(a.mimeType || "application/octet-stream")
+      .toLowerCase()
+      .slice(0, 255);
     const sizeBytes = sizeOf(a.content);
     return {
       part: i,
       filename,
       mimeType,
       sizeBytes,
-      contentId: a.contentId ? a.contentId.replace(/^<|>$/g, "").slice(0, 998) : null,
+      contentId: a.contentId
+        ? storable(a.contentId.replace(/^<|>$/g, "")).slice(0, 998) || null
+        : null,
       state: attachmentState(filename, mimeType, sizeBytes),
     };
   });
 
   return {
-    rfcMessageId: messageIdOf(email.messageId),
+    rfcMessageId: messageIdOf(storable(email.messageId ?? "")),
     subject: cleanSubject(email.subject),
     sentAt,
     direction: directionOf(input.labelIds, from?.address ?? null, input.mailboxAddress),
@@ -129,6 +136,14 @@ export async function parseMessage(input: ParseInput): Promise<ParsedMessage> {
     participants,
     attachments,
   };
+}
+
+/** Sanitized HTML within 1 MB, cut at a tag boundary and cleaned again so no tag is left open. */
+function fitHtml(html: string): string {
+  if (Buffer.byteLength(html, "utf8") <= BODY_CAP) return html;
+  const cut = capBytes(html, BODY_CAP);
+  const end = cut.lastIndexOf(">");
+  return capBytes(sanitizeEmailHtml(end > 0 ? cut.slice(0, end + 1) : ""), BODY_CAP);
 }
 
 /** The bytes of one attachment, found again by its position (`ParsedAttachment.part`). */

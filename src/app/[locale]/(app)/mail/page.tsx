@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { setRequestLocale } from "next-intl/server";
+import { z } from "zod";
 
 import { currentActor } from "@/modules/identity";
 import { FOLDERS, type Folder, listInboxMailboxes, listThreads } from "@/modules/mail";
@@ -13,8 +14,9 @@ import { clientNames, threadItem } from "./_lib";
 
 export const dynamic = "force-dynamic";
 
-const CURSOR = /^\d{13}_[0-9a-f-]{36}$/;
-const UUID = /^[0-9a-f-]{36}$/;
+const isUuid = (v: string | undefined) => z.uuid().safeParse(v).success;
+const isCursor = (v: string | undefined) =>
+  !!v && /^-?\d{1,15}_/.test(v) && isUuid(v.slice(v.indexOf("_") + 1));
 
 /** Mail (M9 phase 4, ADR-065): the user's mailbox and shared inboxes, by folder. */
 export default async function MailPage({
@@ -32,9 +34,7 @@ export default async function MailPage({
   const db = getDb();
   const mailboxes = await listInboxMailboxes(db, actor);
   const chosen =
-    mailboxes.find((m) => sp.mailbox && UUID.test(sp.mailbox) && m.id === sp.mailbox) ??
-    mailboxes[0] ??
-    null;
+    mailboxes.find((m) => isUuid(sp.mailbox) && m.id === sp.mailbox) ?? mailboxes[0] ?? null;
   const folder: Folder = (FOLDERS as readonly string[]).includes(sp.folder ?? "")
     ? (sp.folder as Folder)
     : "inbox";
@@ -44,15 +44,13 @@ export default async function MailPage({
         mailboxId: chosen.id,
         folder,
         q: q || undefined,
-        cursor: sp.cursor && CURSOR.test(sp.cursor) ? sp.cursor : undefined,
+        cursor: isCursor(sp.cursor) ? sp.cursor : undefined,
       })
     : { items: [], nextCursor: null };
-  const t = await getTranslations("mail.inbox");
   const names = await clientNames(
     db,
     actor,
     page.items.flatMap((i) => i.clientIds),
-    t("client"),
   );
   return (
     <MailInboxScreen

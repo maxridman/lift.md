@@ -7,7 +7,7 @@
  */
 import sanitizeHtml from "sanitize-html";
 
-const SAFE_STYLE = /^(?!.*(?:url|expression|image-set|var|attr)\s*\()(?!.*[<>\\])[^;]*$/i;
+const SAFE_STYLE = /^(?!.*(?:url|expression|image-set|var|attr)\s*\()(?!.*[<>\\])[^;]*$/is;
 const STYLE_PROPS = [
   "color",
   "background-color",
@@ -85,7 +85,10 @@ const OPTIONS: sanitizeHtml.IOptions = {
     a: (tagName, attribs) => ({
       tagName,
       attribs: {
-        ...(attribs.href ? { href: attribs.href } : {}),
+        // Absolute links only: a relative one would point into this app.
+        ...(attribs.href && /^(https?:|mailto:|tel:)/i.test(attribs.href.trim())
+          ? { href: attribs.href.trim() }
+          : {}),
         target: "_blank",
         rel: "noopener noreferrer nofollow",
       },

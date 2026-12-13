@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { z } from "zod";
 
 import { currentActor } from "@/modules/identity";
 import { getThread } from "@/modules/mail";
@@ -25,7 +26,7 @@ export default async function MailThreadPage({
   setRequestLocale(locale);
   const actor = await currentActor(await headers(), newId());
   if (!actor || !(can(actor, "mail.connect") || can(actor, "mail.inbox.read"))) notFound();
-  if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
+  if (!z.uuid().safeParse(id).success) notFound();
   const db = getDb();
   const view = await getThread(db, actor, { threadId: id }).catch((error: unknown) => {
     if (error instanceof NotFound) notFound();
@@ -36,7 +37,6 @@ export default async function MailThreadPage({
     db,
     actor,
     view.clients.map((c) => c.clientId),
-    t("client"),
   );
   return (
     <MailThreadScreen
@@ -51,11 +51,11 @@ export default async function MailThreadPage({
               ? t("myMailbox")
               : (view.mailbox.displayName ?? view.mailbox.address),
         },
-        clients: view.clients.map((c) => ({
-          id: c.clientId,
-          name: names.get(c.clientId) ?? t("client"),
-          match: c.match,
-        })),
+        // Without register.read no client is named or linked.
+        clients: view.clients.flatMap((c) => {
+          const name = names.get(c.clientId);
+          return name ? [{ id: c.clientId, name, match: c.match }] : [];
+        }),
         canWork: view.canWork,
         messages: view.messages.map((m) => ({
           id: m.id,

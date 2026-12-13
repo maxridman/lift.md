@@ -261,7 +261,12 @@ async function main(): Promise<void> {
     await boss.work("mail.sync", async ([job]) => {
       if (!job) return;
       // Counts and codes only: no addresses, subjects or bodies in the log.
-      log.info({ jobId: job.id, ...(await syncMailbox(job)) }, "mailbox synced");
+      const result = await syncMailbox(job);
+      const quiet =
+        result.outcome === "skipped" ||
+        (result.outcome === "synced" &&
+          result.imported + result.updated + result.removed + result.skipped === 0);
+      log[quiet ? "debug" : "info"]({ jobId: job.id, ...result }, "mailbox synced");
     });
     await boss.schedule("mail.sync-round", "* * * * *", null);
   } else {

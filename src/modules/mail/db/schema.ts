@@ -147,7 +147,8 @@ export const thread = mailSchema.table(
     check("thread_status_ck", sql.raw(`status IS NULL OR status IN (${list(THREAD_STATUSES)})`)),
     check("thread_subject_ck", sql`length(${t.subject}) <= 1000`),
     check("thread_version_ck", sql`${t.version} >= 1`),
-    index("thread_mailbox_last_idx").on(t.mailboxId, t.lastMessageAt.desc()),
+    // Keyset paging of a mailbox's threads: (last_message_at, id) < cursor.
+    index("thread_mailbox_last_idx").on(t.mailboxId, t.lastMessageAt.desc(), t.id.desc()),
     // Retention purge across mailboxes.
     index("thread_last_message_idx").on(t.lastMessageAt),
     // The shared-inbox queue.
@@ -210,6 +211,10 @@ export const message = mailSchema.table(
     check("message_snippet_ck", sql`length(${t.snippet}) <= 1000`),
     check("message_from_name_ck", sql`${t.fromName} IS NULL OR length(${t.fromName}) <= 500`),
     index("message_thread_idx").on(t.threadId, t.sentAt),
+    // Unread counts per mailbox (menu and picker).
+    index("message_unread_idx")
+      .on(t.mailboxId)
+      .where(sql`${t.unread} AND NOT ${t.trashed}`),
   ],
 );
 

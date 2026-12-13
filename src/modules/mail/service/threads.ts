@@ -45,11 +45,10 @@ async function readableMailbox(db: DbExecutor, ctx: ActorContext, mailboxId: str
 async function readableMailboxes(db: DbExecutor, ctx: ActorContext) {
   if (ctx.kind !== "user") return [];
   const rows = await mq.selectMailboxesOf(db, ctx.userId);
-  return rows.filter((m) =>
-    m.kind === "personal"
-      ? m.ownerId === ctx.userId && can(ctx, "mail.connect")
-      : can(ctx, "mail.inbox.read"),
-  );
+  const out: mq.MailboxRow[] = [];
+  // The same rule as canRead, so the list and the single-mailbox check never drift.
+  for (const m of rows) if (await canRead(db, ctx, m)) out.push(m);
+  return out;
 }
 
 export interface InboxMailbox {
@@ -120,10 +119,15 @@ const summary = (r: q.ThreadListRow): ThreadSummary => ({
 
 const cursorShape = z
   .string()
-  .regex(/^\d{13}_[0-9a-f-]{36}$/)
-  .transform((c) => {
+  .max(60)
+  .transform((c, ctx) => {
     const [ms, id] = c.split("_");
-    return { at: new Date(Number(ms)), id: id! };
+    const at = Number(ms);
+    if (!/^-?\d{1,15}$/.test(ms ?? "") || !z.uuid().safeParse(id).success) {
+      ctx.addIssue({ code: "custom", message: "invalid cursor" });
+      return z.NEVER;
+    }
+    return { at: new Date(at), id: id! };
   });
 
 const encodeCursor = (t: ThreadSummary) => `${t.lastMessageAt.getTime()}_${t.id}`;
@@ -275,13 +279,15 @@ function canWork(ctx: ActorContext, m: mq.MailboxRow): boolean {
 export const THREAD_ACTIONS = ["read", "unread", "archive", "inbox", "trash", "untrash"] as const;
 export type ThreadAction = (typeof THREAD_ACTIONS)[number];
 
-const LABELS: Record<ThreadAction, { add: string[]; remove: string[]; onlyLive: boolean }> = {
-  read: { add: [], remove: ["UNREAD"], onlyLive: true },
-  unread: { add: ["UNREAD"], remove: [], onlyLive: true },
-  archive: { add: [], remove: ["INBOX"], onlyLive: true },
-  inbox: { add: ["INBOX"], remove: [], onlyLive: true },
-  trash: { add: ["TRASH"], remove: ["INBOX"], onlyLive: true },
-  untrash: { add: ["INBOX"], remove: ["TRASH"], onlyLive: false },
+type Scope = "live" | "trashed";
+const LABELS: Record<ThreadAction, { add: string[]; remove: string[]; scope: Scope }> = {
+  read: { add: [], remove: ["UNREAD"], scope: "live" },
+  unread: { add: ["UNREAD"], remove: [], scope: "live" },
+  archive: { add: [], remove: ["INBOX"], scope: "live" },
+  inbox: { add: ["INBOX"], remove: [], scope: "live" },
+  trash: { add: ["TRASH"], remove: ["INBOX"], scope: "live" },
+  // Only the trashed messages come back, to the inbox (trash took them out of it).
+  untrash: { add: ["INBOX"], remove: ["TRASH"], scope: "trashed" },
 };
 
 export const changeThreadSchema = z.object({
@@ -302,8 +308,8 @@ export async function changeThread(
     if (!t) throw new NotFound();
     const m = await readableMailbox(tx, ctx, t.mailboxId);
     if (!canWork(ctx, m)) throw new Forbidden("mail.inbox.work");
-    const { add, remove, onlyLive } = LABELS[data.action];
-    const gmailIds = await q.relabelThread(tx, t.id, add, remove, onlyLive);
+    const { add, remove, scope } = LABELS[data.action];
+    const gmailIds = await q.relabelThread(tx, t.id, add, remove, scope);
     if (gmailIds.length === 0) return { changed: 0 };
     await recordAudit(tx, ctx, {
       action: `mail.thread.${data.action}`,

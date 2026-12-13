@@ -407,6 +407,13 @@
       "when": 1797161704993,
       "tag": "0057_mail_core",
       "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1797168315543,
+      "tag": "0058_mail_read_indexes",
+      "breakpoints": true
     }
   ]
 }

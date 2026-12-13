@@ -1,6 +1,6 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
 
-import type { DbExecutor } from "@/platform/db/transaction";
+import type { Db, DbExecutor } from "@/platform/db/transaction";
 
 import {
   attachment,
@@ -135,7 +135,11 @@ export async function updateMessageLabels(
 }
 
 /** Removes a message Gmail deleted, and its thread once empty. */
-export async function removeMessage(
+export async function removeMessage(db: Db, mailboxId: string, gmailId: string): Promise<boolean> {
+  return db.transaction(async (tx) => removeMessageIn(tx, mailboxId, gmailId));
+}
+
+async function removeMessageIn(
   db: DbExecutor,
   mailboxId: string,
   gmailId: string,
@@ -163,7 +167,7 @@ export async function removeMessage(
 export async function recordSync(
   db: DbExecutor,
   id: string,
-  set: { lastSyncAt: Date; historyId?: string | null },
+  set: { lastSyncAt?: Date; historyId?: string | null },
 ): Promise<boolean> {
   const rows = await db
     .update(mailbox)

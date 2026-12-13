@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 
 import { useRouter } from "@/i18n/navigation";
 import type { ActionResult } from "@/platform/action";
@@ -30,20 +30,23 @@ export function useMailAction() {
   const report = useProblem();
   const [busy, setBusy] = useState(false);
 
-  const run = async (action: MailAction, values: unknown): Promise<boolean> => {
-    setBusy(true);
-    try {
-      const r = await action(values);
-      if (r.ok || r.problem.status === 409) router.refresh();
-      if (!r.ok) report(r.problem);
-      return r.ok;
-    } catch {
-      report(UNREACHABLE);
-      return false;
-    } finally {
-      setBusy(false);
-    }
-  };
+  const run = useCallback(
+    async (action: MailAction, values: unknown): Promise<boolean> => {
+      setBusy(true);
+      try {
+        const r = await action(values);
+        if (r.ok || r.problem.status === 409) router.refresh();
+        if (!r.ok) report(r.problem);
+        return r.ok;
+      } catch {
+        report(UNREACHABLE);
+        return false;
+      } finally {
+        setBusy(false);
+      }
+    },
+    [router, report],
+  );
 
   /** Resolves true when the browser is on its way to Google. */
   const connectAndGo = async (

@@ -213,7 +213,7 @@ describe("MailInboxScreen", () => {
       />,
     );
     expect(screen.getByText("My Mailbox")).toBeTruthy();
-    expect(screen.getByLabelText("3 unread conversations")).toBeTruthy();
+    expect(screen.getByText("3 unread conversations")).toBeTruthy();
     expect(screen.getByText("Lift oprit")).toBeTruthy();
     expect(screen.getByText("Dacia 23")).toBeTruthy();
     expect(screen.getByText("Dacia 23 (same domain)")).toBeTruthy();

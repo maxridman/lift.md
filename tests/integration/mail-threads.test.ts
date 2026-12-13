@@ -252,6 +252,13 @@ describeWithDb("mail: reading threads", () => {
     expect([await inFolder("archive"), await inFolder("trash")]).toEqual([false, true]);
     await changeThread(db, ana, { threadId: id, action: "untrash" });
     expect([await inFolder("inbox"), await inFolder("trash")]).toEqual([true, false]);
+    // A tampered cursor is refused as invalid input, not a database error.
+    await expect(
+      listThreads(db, ana, { mailboxId: personal, cursor: `1_${"-".repeat(36)}` }),
+    ).rejects.toThrow();
+    expect((await listThreads(db, ana, { mailboxId: personal, cursor: `-5_${id}` })).items).toEqual(
+      [],
+    );
   });
 
   it("lets shared-inbox members read, and only those with mail.inbox.work change", async () => {

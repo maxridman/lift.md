@@ -58,8 +58,9 @@ export function syncRoundHandler(
 ) {
   return async () => {
     const ids = await listMailboxesToSync(db, syncActor(requestId()));
-    for (const id of ids) await send(id);
-    return { mailboxes: ids.length };
+    // One failed send must not keep the other mailboxes from syncing.
+    const sent = await Promise.allSettled(ids.map((id) => send(id)));
+    return { mailboxes: ids.length, failed: sent.filter((r) => r.status === "rejected").length };
   };
 }
 
