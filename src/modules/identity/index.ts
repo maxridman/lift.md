@@ -19,6 +19,7 @@ export {
   sessionPolicy,
 } from "./engine/session-policy";
 export { createFirstAdmin } from "./service/first-admin";
+export { forgetTrustedDevices } from "./service/two-factor";
 export { listPermissionHolders, listStaff } from "./service/holders";
 export {
   createRole,
@@ -41,6 +42,7 @@ export {
   setUserRole,
   updateUser,
   type UserDetail,
+  getOwnEmail,
   userNames,
   type UserListItem,
 } from "./service/users";

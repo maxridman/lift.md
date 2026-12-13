@@ -207,3 +207,39 @@ export const serviceLogFile = servicingSchema.table(
     uniqueIndex("service_log_file_file_idx").on(t.fileId),
   ],
 );
+
+/**
+ * Which technicians service which elevator (M5, ADR-063; OQ-26: technicians
+ * see their assigned lifts first). Ending an assignment sets unassigned_at;
+ * at most one live assignment per elevator and user.
+ */
+export const elevatorAssignment = servicingSchema.table(
+  "elevator_assignment",
+  {
+    id: uuid().primaryKey(),
+    elevatorId: uuid("elevator_id").notNull(),
+    userId: uuid("user_id").notNull(),
+    assignedBy: uuid("assigned_by").notNull(),
+    assignedAt: timestamp("assigned_at", { withTimezone: true }).notNull().defaultNow(),
+    unassignedBy: uuid("unassigned_by"),
+    unassignedAt: timestamp("unassigned_at", { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex("elevator_assignment_live_uq")
+      .on(t.elevatorId, t.userId)
+      .where(sql`${t.unassignedAt} IS NULL`),
+    index("elevator_assignment_assigned_by_idx").on(t.assignedBy),
+    index("elevator_assignment_unassigned_by_idx").on(t.unassignedBy),
+    check(
+      "elevator_assignment_order_ck",
+      sql`${t.unassignedAt} IS NULL OR ${t.unassignedAt} >= ${t.assignedAt}`,
+    ),
+    index("elevator_assignment_user_idx")
+      .on(t.userId)
+      .where(sql`${t.unassignedAt} IS NULL`),
+    check(
+      "elevator_assignment_end_ck",
+      sql`(${t.unassignedAt} IS NULL) = (${t.unassignedBy} IS NULL)`,
+    ),
+  ],
+);

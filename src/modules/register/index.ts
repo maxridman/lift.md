@@ -86,8 +86,15 @@ export {
 } from "./service/company";
 export type { Deps as RegisterDeps } from "./service/common";
 export { checkIdno, isValidIban, normalizeIban, normalizeIdno } from "./engine/identifiers";
-export { type RegisterHit, searchRegister } from "./service/search";
+export {
+  type ElevatorMatch,
+  findElevatorByCode,
+  matchElevators,
+  type RegisterHit,
+  searchRegister,
+} from "./service/search";
 export { findClientsByPayer, findPayersSchema, type PayerClients } from "./service/payers";
+export { type ClientAddressMatch, matchClientsByAddress } from "./service/mail-match";
 export { canSeeFees } from "./service/common";
 export {
   commitRegisterImport,

@@ -24,6 +24,7 @@ import {
 } from "../db/files";
 import type { ObjectStorage } from "../ports";
 import { safeOriginalName } from "./files";
+import { queueScan } from "./scan";
 
 /**
  * Direct uploads (ADR-022, docs/SECURITY.md section 7). The browser sends
@@ -40,11 +41,13 @@ import { safeOriginalName } from "./files";
  *    its final key, which no presigned URL can write (so the bytes can't be
  *    swapped after the check), then the size, SHA-256 and magic bytes must
  *    match, or the file is rejected and its objects deleted. Only then is it
- *    `verified` (scan `skipped` until ClamAV in M5, ADR-023).
+ *    `verified`, and its malware scan is queued (`not_scanned` until
+ *    `documents.scan-file` says `clean`, ADR-023 and ADR-063).
  * 5. `sweepStaleUploads` (worker): pending files older than an hour are
  *    rejected and their bytes deleted.
- * 4. `fileDownloadUrl`: a verified file only, with the owning module's read
- *    permission; a short-lived presigned GET.
+ * 4. `fileDownloadUrl`: a verified and scanned (`clean`, or legacy
+ *    `skipped`) file only, with the owning module's read permission; a
+ *    short-lived presigned GET.
  */
 export type UploadType = "jpg" | "png" | "webp" | "heic" | "pdf" | "mp4" | "mov" | "xlsx";
 
@@ -113,7 +116,8 @@ export interface UploadPolicy {
 }
 
 /** Each module's permission to read its own files, for downloads (src/composition). */
-export type FileAccess = Readonly<Record<string, PermissionCode>>;
+/** Which permission reads each module's files; any one of a list is enough. */
+export type FileAccess = Readonly<Record<string, PermissionCode | readonly PermissionCode[]>>;
 
 export const FILE_UPLOADED = "documents.file.uploaded.v1";
 export const VERIFY_SUBSCRIBER = "documents.upload.verify";
@@ -245,9 +249,16 @@ async function ownUpload(db: DbExecutor, ctx: ActorContext, fileId: string, owne
   return row;
 }
 
+/** To the uploader a file is verified once it is servable: checked and scanned (ADR-063). */
+function statusOf(row: { uploadStatus: string; scanStatus: string }): UploadState["status"] {
+  if (row.uploadStatus !== "verified") return row.uploadStatus as UploadState["status"];
+  if (row.scanStatus === "infected") return "rejected";
+  return row.scanStatus === "not_scanned" ? "pending" : "verified";
+}
+
 const stateOf = (row: NonNullable<Awaited<ReturnType<typeof selectFile>>>): UploadState => ({
   fileId: row.id,
-  status: row.uploadStatus as UploadState["status"],
+  status: statusOf(row),
   originalName: row.originalName,
   mimeType: row.mimeType,
   sizeBytes: row.sizeBytes,
@@ -380,6 +391,7 @@ export async function verifyUpload(
       entityId: job.fileId,
       after: reason ? { reason, ...actual } : { sha256: row.sha256, sizeBytes: row.sizeBytes },
     });
+    if (!reason) await queueScan(tx, actor, job.fileId);
     return reason ? "rejected" : "verified";
   });
   // Best effort: a rejected file is never served, and the sweeper retries nothing here.
@@ -444,7 +456,11 @@ export async function fileDownloadUrl(
   access: FileAccess,
 ): Promise<{ url: string; mimeType: string; originalName: string }> {
   const readable = Object.entries(access)
-    .filter(([, permission]) => ctx.permissions.has(permission))
+    .filter(([, permission]) =>
+      (typeof permission === "string" ? [permission] : permission).some((p) =>
+        ctx.permissions.has(p),
+      ),
+    )
     .map(([module]) => module);
   if (readable.length === 0) throw new Forbidden();
   const { fileId } = fileIdSchema.parse(input);

@@ -2,7 +2,7 @@ import type { z } from "zod";
 
 import { recordAudit } from "@/modules/audit";
 import { type ActorContext, authorize, type PermissionCode } from "@/platform/actor";
-import type { Db, Tx } from "@/platform/db/transaction";
+import type { Db, DbExecutor, Tx } from "@/platform/db/transaction";
 import { newId } from "@/platform/ids";
 import { emit } from "@/platform/outbox";
 import { Conflict, NotFound, ValidationFailed } from "@/platform/problem";
@@ -41,6 +41,7 @@ async function insertReported(tx: Tx, ctx: ActorContext, data: Fields, deps: Dep
     affectsFee: data.affectsFee,
     note: data.note ?? null,
     reportedBy: by,
+    ...(deps.source ? { source: deps.source.kind, sourceRef: deps.source.ref } : {}),
     createdAt: nowOf(deps),
     updatedAt: nowOf(deps),
   });
@@ -54,7 +55,7 @@ async function insertReported(tx: Tx, ctx: ActorContext, data: Fields, deps: Dep
 }
 
 export async function recordIdlePeriod(
-  db: Db,
+  db: DbExecutor,
   ctx: ActorContext,
   input: z.input<typeof recordIdlePeriodSchema>,
   deps: Deps = {},
@@ -76,7 +77,7 @@ async function live(tx: Tx, id: string): Promise<IdleRow> {
 
 /** Records the return to service of an open period. */
 export async function endIdlePeriod(
-  db: Db,
+  db: DbExecutor,
   ctx: ActorContext,
   input: z.input<typeof endIdlePeriodSchema>,
   deps: Deps = {},
@@ -108,7 +109,7 @@ export async function endIdlePeriod(
 }
 
 export async function confirmIdlePeriod(
-  db: Db,
+  db: DbExecutor,
   ctx: ActorContext,
   input: z.input<typeof confirmIdlePeriodSchema>,
   deps: Deps = {},

@@ -318,6 +318,13 @@
       "unchanged": "Neschimbat",
       "failed": "Eșuat",
       "rejected": "Respins"
+    },
+    "mailbox": {
+      "connecting": "Se conectează",
+      "active": "Activă",
+      "paused": "Pe pauză",
+      "error": "Necesită atenție",
+      "disconnected": "Deconectată"
     }
   },
   "errors": {
@@ -354,6 +361,7 @@
   "emails": {
     "signature": "lift.md Operations",
     "ignore": "Dacă nu așteptați acest e-mail, ignorați-l: nimic nu se schimbă până nu este folosit linkul.",
+    "ignoreCode": "Dacă nu ați încercat să vă autentificați, ignorați acest email și anunțați administratorul: cineva ar putea să vă cunoască parola. Nu comunicați nimănui acest cod.",
     "setPassword": {
       "subject": "Contul dvs. lift.md Operations",
       "body": "A fost creat un cont pentru dvs. în lift.md Operations. Deschideți acest link pentru a vă seta parola:\n\n{link}\n\nLinkul funcționează o singură dată și expiră în {hours, plural, one {# oră} few {# ore} other {# de ore}}."
@@ -361,6 +369,10 @@
     "resetPassword": {
       "subject": "Resetarea parolei lift.md Operations",
       "body": "Cineva a cerut resetarea parolei contului dvs. lift.md Operations. Deschideți acest link pentru a alege o parolă nouă:\n\n{link}\n\nLinkul funcționează o singură dată și expiră în {hours, plural, one {# oră} few {# ore} other {# de ore}}."
+    },
+    "twoFactorCode": {
+      "subject": "Codul dvs. de autentificare lift.md Operations",
+      "body": "Codul dvs. de autentificare este:\n\n{code}\n\nIntroduceți-l pe pagina de autentificare. Funcționează o singură dată și expiră în {minutes, plural, one {# minut} few {# minute} other {# de minute}}."
     },
     "billingDocuments": {
       "subject": "Acte de lucrări, {period} — {company}",
@@ -389,6 +401,22 @@
       "failed": "Autentificarea a eșuat. Reîncercați.",
       "stickerHint": "Ați scanat un sticker lift.md. Conectați-vă pentru a deschide liftul.",
       "stickerPhone": "Serviciu lift.md: {phone}"
+    },
+    "code": {
+      "title": "Introduceți codul",
+      "intro": "Pentru siguranța contului, am trimis un cod din 6 cifre pe e-mailul de serviciu.",
+      "sent": "Codul a fost trimis. Este valabil 5 minute.",
+      "code": "Codul din e-mail",
+      "codeHint": "6 cifre",
+      "trust": "Ține minte acest calculator 30 de zile",
+      "trustHint": "Nu bifați pe un calculator comun sau public.",
+      "submit": "Confirmă",
+      "resend": "Trimite un cod nou",
+      "restart": "Înapoi la autentificare",
+      "invalid": "Codul este greșit. Verificați ultimul e-mail și încercați din nou.",
+      "expired": "Codul a expirat sau a fost încercat de prea multe ori. Trimiteți un cod nou.",
+      "rateLimited": "Prea multe încercări. Încercați din nou peste câteva minute.",
+      "failed": "Ceva nu a mers. Încercați din nou."
     },
     "forgot": {
       "title": "Resetarea parolei",
@@ -470,7 +498,13 @@
     "groupFinance": "Finanțe",
     "groupSettings": "Setări",
     "bankRules": "Categorii Bancare",
-    "payrollBonus": "Bonus pe Montare"
+    "payrollBonus": "Bonus pe Montare",
+    "telegramGroups": "Grupuri Telegram",
+    "telegramUsers": "Utilizatori Telegram",
+    "mail": "E-mail",
+    "sharedInboxes": "Cutii Poștale Comune",
+    "maintenanceQueries": "Cereri Mentenanță",
+    "installationQueries": "Cereri Instalare"
   },
   "problems": {
     "forbidden": "Nu aveți drept pentru această acțiune.",
@@ -666,7 +700,14 @@
     "stale_client": "Altcineva a modificat clientul între timp. Reîncărcați și încercați din nou.",
     "register_changed": "Registrul de stat a fost actualizat între timp. Reîncărcați pentru a vedea datele noi și încercați din nou.",
     "sync_running": "Un import este deja în așteptare sau în curs. Așteptați să se termine.",
-    "upload_pending": "Fișierul încă este verificat. Încercați din nou peste un minut."
+    "upload_pending": "Fișierul încă este verificat. Încercați din nou peste un minut.",
+    "mail_off": "E-mailul nu este încă configurat pe platformă.",
+    "no_email": "Contul dvs. nu are o adresă de e-mail.",
+    "mailbox_connected": "Această cutie poștală este deja conectată.",
+    "not_connecting": "Această cutie poștală nu mai așteaptă răspunsul Google. Începeți conectarea din nou.",
+    "already_authorized": "Google a răspuns deja pentru această cutie poștală. Așteptați puțin, apoi reîmprospătați pagina.",
+    "stale_mailbox": "Între timp cineva a modificat această cutie poștală. Reîmprospătați pagina și încercați din nou.",
+    "wrong_status": "Această cutie poștală nu poate face asta în starea actuală."
   },
   "users": {
     "title": "Utilizatori",
@@ -706,6 +747,10 @@
     "deactivateTitle": "Dezactivați pe {name}?",
     "deactivateBody": "Va fi deconectat imediat de pe toate dispozitivele și nu va putea intra. Istoricul rămâne.",
     "deactivated": "Utilizator dezactivat",
+    "forgetDevices": "Deconectează peste tot",
+    "forgetDevicesTitle": "Deconectați {name} de pe toate dispozitivele?",
+    "forgetDevicesBody": "Încheie toate sesiunile și uită calculatoarele de încredere. La următoarea autentificare se cere din nou codul din e-mail, iar blocarea pentru coduri greșite este ridicată. Folosiți pentru un laptop pierdut sau un utilizator blocat.",
+    "devicesForgotten": "Deconectat peste tot",
     "reactivate": "Reactivează",
     "reactivated": "Utilizator reactivat",
     "permissionsTitle": "Drepturi",
@@ -812,7 +857,22 @@
     "payroll_read": "Vizualizare salarii",
     "payroll_write": "Pregătire salarii",
     "payroll_approve": "Aprobare și plată salarii",
-    "companydir_watch": "Urmărirea clienților în registrul de stat"
+    "companydir_watch": "Urmărirea clienților în registrul de stat",
+    "servicing_assignment_write": "Atribuirea tehnicienilor la lifturi",
+    "telegram_chats_manage": "Administrarea grupurilor Telegram",
+    "telegram_users_read": "Vizualizarea utilizatorilor Telegram",
+    "telegram_review_maintenance": "Verificarea cererilor de mentenanță",
+    "telegram_review_installation": "Verificarea cererilor de montaj",
+    "mail_connect": "Conectare cutie poștală proprie",
+    "mail_client_read": "Vizualizare e-mailuri ale clienților din cutiile comune",
+    "mail_inbox_read": "Citire cutii poștale comune din care face parte",
+    "mail_inbox_work": "Răspuns și atribuire e-mailuri din cutiile comune",
+    "mail_inbox_manage": "Gestionare cutii poștale comune și membri",
+    "mail_signature_manage": "Editare semnături e-mail ale tuturor utilizatorilor",
+    "mail_erase": "Ștergere e-mailuri ale unei persoane",
+    "files_private": "Utilizare Fișierele mele",
+    "files_shared": "Utilizare Fișiere comune",
+    "files_manage": "Gestionare toate dosarele și drepturile"
   },
   "permissionGroups": {
     "identity": "Utilizatori",
@@ -827,7 +887,10 @@
     "procurement": "Achiziții",
     "sales": "Vânzări",
     "reporting": "Privire Generală",
-    "payroll": "Salarii"
+    "payroll": "Salarii",
+    "telegram": "Telegram",
+    "mail": "E-mail",
+    "files": "Fișiere"
   },
   "register": {
     "form": {
@@ -1502,6 +1565,17 @@
       "tabOpen": "Oprite Acum",
       "openEmpty": "Niciun lift nu este oprit",
       "openEmptyHint": "Aici apar opririle confirmate care au început și nu s-au încheiat."
+    },
+    "assignees": {
+      "title": "Tehnicieni",
+      "none": "Nimeni nu este repartizat la acest lift.",
+      "add": "Repartizează",
+      "addIntro": "Lifturile lor apar primele în botul Telegram și în /mylifts.",
+      "person": "Persoană",
+      "since": "din",
+      "remove": "Scoate pe {name}",
+      "removed": "Repartizare scoasă",
+      "added": "Repartizat"
     }
   },
   "billing": {
@@ -1982,6 +2056,14 @@
       "billingEmailFailed": {
         "title": "Documentele nu au putut fi trimise",
         "body": "E-mailul cu documentele pentru {reference} nu a plecat după toate reîncercările. Verificați adresa și trimiteți din nou."
+      },
+      "fileInfected": {
+        "title": "Fișier infectat blocat",
+        "body": "Scanarea antivirus a găsit {signature} într-un fișier din modulul {module}. Fișierul nu mai poate fi descărcat și a fost șters."
+      },
+      "telegramChatPending": {
+        "title": "Grup Telegram nou",
+        "body": "Botul a fost adăugat în grupul „{title}”. Aprobă-l cu un context sau blochează-l."
       }
     }
   },
@@ -2270,7 +2352,8 @@
       "procurementRequested": "A cerut materiale {number}",
       "procurementReceived": "Materialele {number} au fost recepționate",
       "procurementPartial": "Materialele {number} au fost recepționate parțial",
-      "contractRegistered": "Contractul {number} a fost înregistrat"
+      "contractRegistered": "Contractul {number} a fost înregistrat",
+      "fieldReport": "Raport de pe teren prin Telegram: {text}"
     },
     "myTasks": {
       "description": "Sarcini deschise atribuite dvs. sau departamentului dvs.",
@@ -3091,6 +3174,326 @@
       "uploadStart": "Pornește Importul",
       "uploadQueued": "Importul fișierului a fost solicitat",
       "history": "Importuri"
+    }
+  },
+  "telegramBot": {
+    "notLinked": "Contul tău Telegram nu este legat de lift.md. În CRM deschide meniul din dreapta sus > Profil și apasă „Leagă Telegram”.",
+    "linked": "Gata, {name}. Contul tău Telegram este legat de lift.md.",
+    "linkInvalid": "Codul de legare este greșit sau a expirat. Creează unul nou pe pagina profilului.",
+    "linkTaken": "Acest cont Telegram este deja legat de alt utilizator. Codul nu mai este valabil; creează unul nou după ce contul este deconectat.",
+    "groupPending": "Bună! Un administrator trebuie să aprobe acest grup în lift.md înainte să salvez ceva de aici.",
+    "groupApproved": "Grupul este aprobat ({context}). De acum salvez rapoartele trimise aici.",
+    "contextMaintenance": "mentenanță",
+    "contextInstallation": "montaj",
+    "unlinked": "Contul tău Telegram a fost deconectat de la lift.md.",
+    "help": "Trimite poze, video, mesaje vocale sau text despre un lift sau un proiect. Comenzi: /mylifts, /mytasks, /help.",
+    "askLift": "Despre ce lift este vorba? Alegeți unul sau apăsați Altul.",
+    "askLiftNoMatch": "Despre ce lift este vorba? Apăsați Altul și scrieți adresa sau codul liftului.",
+    "askProject": "Despre ce proiect este vorba?",
+    "askSearch": "Scrieți adresa, clientul sau codul liftului (de exemplu L-000123).",
+    "searchNone": "Nu am găsit niciun lift. Încercați altă adresă sau codul liftului.",
+    "buttonOther": "Altul…",
+    "buttonNotLift": "Nu e un lift",
+    "buttonLift": "E un lift",
+    "buttonGeneral": "General",
+    "saved": "Salvat pentru {target}. Oficiul va verifica.",
+    "savedGeneral": "Salvat fără lift sau proiect. Oficiul va verifica.",
+    "stickerReplaced": "Acest autocolant a fost înlocuit și nu mai este valabil.",
+    "notYours": "Această întrebare este pentru altcineva.",
+    "expired": "Întrebarea a expirat, o repet.",
+    "tooLarge": "Fișierul este prea mare pentru bot (peste {mb} MB). Încărcați-l din pagina liftului în CRM (scanați autocolantul).",
+    "actionVisit": "✅ Vizită efectuată",
+    "actionStopped": "⛔ Lift oprit",
+    "actionBack": "🟢 Repus în funcțiune",
+    "actionPart": "🔧 Necesită piesă",
+    "actionProgress": "🏗 Progres etapă",
+    "actionMaterials": "📦 Necesită materiale",
+    "askStopped": "De ce s-a oprit liftul? Scrieți motivul într-un singur mesaj.",
+    "askPart": "Ce piesă și câte bucăți? De exemplu: contact ușă 2 buc.",
+    "askProgress": "Ce s-a făcut? Scrieți într-un singur mesaj.",
+    "askMaterials": "Ce materiale și cât? De exemplu: buloane de ancorare 40 buc.",
+    "noted": "Notat: {action}. Biroul va verifica.",
+    "actionStale": "Acest raport a fost mutat la alt lift sau proiect; trimiteți acțiunea din nou de la noua confirmare.",
+    "actionNotAllowed": "Nu puteți înregistra această acțiune.",
+    "actionLimit": "Acest raport are deja zece acțiuni. Trimiteți un mesaj nou pentru altele.",
+    "answerFirst": "Mai întâi răspundeți la întrebarea mea despre liftul sau proiectul vizat.",
+    "listNoAccess": "Nu aveți acces la această listă.",
+    "myLiftsTitle": "Lifturile dvs.:",
+    "myLiftsNone": "Nu aveți lifturi atribuite. Șeful serviciului le atribuie în CRM.",
+    "myTasksTitle": "Sarcinile dvs. deschise:",
+    "myTasksNone": "Nu aveți sarcini deschise.",
+    "due": "termen {date}",
+    "listMore": "…și altele în CRM.",
+    "alreadyNoted": "Deja notat: {action}. Așteaptă verificarea biroului.",
+    "sentPrivately": "V-am trimis lista în mesaj privat.",
+    "kindIdleStart": "lift oprit",
+    "kindIdleEnd": "lift repus în funcțiune",
+    "kindPart": "piesă necesară",
+    "kindVisit": "vizită",
+    "kindProgress": "raport de progres",
+    "kindMedia": "poze sau fișiere",
+    "kindOther": "raport",
+    "replyConfirmed": "✅ Biroul a confirmat: {what}.",
+    "replyRejected": "❌ Biroul nu a acceptat ({what}). Motiv: {reason}",
+    "reminderText": "⏰ {lift} este oprit din {from}. Funcționează din nou? Apăsați butonul și biroul va verifica.",
+    "reminderYourLift": "Ascensorul dvs.",
+    "reminderStale": "Această oprire este deja închisă.",
+    "reminderReport": "Repus în funcțiune (răspuns la memento)"
+  },
+  "telegram": {
+    "groups": {
+      "title": "Grupuri Telegram",
+      "description": "Grupurile în care a fost adăugat botul. Nimic dintr-un grup nu se păstrează până nu îl aprobi cu un context.",
+      "group": "Grup",
+      "untitled": "Grup fără nume",
+      "status": "Stare",
+      "context": "Context",
+      "bot": "Bot",
+      "botLeft": "Scos",
+      "added": "Adăugat",
+      "actions": "Acțiuni",
+      "approve": "Aprobă",
+      "changeContext": "Schimbă contextul",
+      "block": "Blochează",
+      "statuses": {
+        "pending": "În așteptare",
+        "approved": "Aprobat",
+        "blocked": "Blocat"
+      },
+      "contexts": {
+        "maintenance": "Mentenanță",
+        "installation": "Montaj"
+      },
+      "contextHints": {
+        "maintenance": "Rapoartele sunt despre lifturi și ajung în Interogări Mentenanță.",
+        "installation": "Rapoartele sunt despre proiecte și ajung în Interogări Montaj."
+      },
+      "approveTitle": "Aprobă „{title}”",
+      "approveIntro": "De acum botul păstrează rapoartele trimise în acest grup și anunță grupul.",
+      "approved": "Grup aprobat",
+      "blockTitle": "Blochezi acest grup?",
+      "blockDescription": "Botul rămâne în grup, dar nu păstrează nimic trimis acolo. Îl poți aproba din nou mai târziu.",
+      "blocked": "Grup blocat",
+      "empty": "Încă nu sunt grupuri",
+      "emptyHint": "Adaugă botul într-un grup Telegram; apare aici pentru aprobare."
+    },
+    "users": {
+      "title": "Utilizatori Telegram",
+      "description": "Angajații care și-au legat contul Telegram, pe echipe. Fiecare își leagă singur contul: meniul din dreapta sus > Profil > „Leagă Telegram”.",
+      "name": "Nume",
+      "role": "Rol",
+      "telegram": "Telegram",
+      "groups": "Grupuri",
+      "linked": "Legat",
+      "lastSeen": "Ultimul mesaj",
+      "actions": "Acțiuni",
+      "unlink": "Deconectează",
+      "teams": {
+        "maintenance": "Mentenanță",
+        "installation": "Montaj",
+        "other": "Alții"
+      },
+      "unlinkTitle": "Deconectezi contul lui {name}?",
+      "unlinkDescription": "Următorul său mesaj Telegram este tratat ca al unui străin până se leagă din nou.",
+      "unlinked": "Cont deconectat",
+      "empty": "Încă nu s-a legat nimeni",
+      "emptyHint": "Fiecare își leagă contul din profilul său."
+    },
+    "link": {
+      "title": "Telegram",
+      "description": "Leagă-ți contul Telegram ca botul să știe cine trimite rapoartele de pe teren.",
+      "notLinked": "Contul tău Telegram nu este legat.",
+      "link": "Leagă Telegram",
+      "codeCreated": "Cod de legare creat",
+      "codeTitle": "Trimite asta botului",
+      "codeHelp": "Deschide botul și trimite rândul de mai jos. Codul merge o singură dată, {minutes} minute.",
+      "code": "Cod de legare",
+      "openBot": "Deschide botul",
+      "done": "Gata",
+      "linkedAs": "Legat ca <b>{name}</b> {username}",
+      "unlink": "Deconectează",
+      "unlinkTitle": "Deconectezi contul Telegram?",
+      "unlinkDescription": "Botul nu mai primește rapoartele tale până te legi din nou.",
+      "unlinked": "Telegram deconectat"
+    },
+    "queries": {
+      "maintenanceTitle": "Cereri Mentenanță",
+      "maintenanceDescription": "Rapoarte trimise botului Telegram despre ascensoare. Confirmați fiecare sugestie pentru a o înregistra în istoricul ascensorului sau respingeți-o cu un motiv. Expeditorul este anunțat în ambele cazuri.",
+      "installationTitle": "Cereri Instalare",
+      "installationDescription": "Rapoarte trimise botului Telegram despre proiecte. Confirmați fiecare sugestie pentru a o înregistra la proiect sau respingeți-o cu un motiv. Expeditorul este anunțat în ambele cazuri.",
+      "empty": "Nimic de verificat",
+      "emptyHint": "Rapoartele noi din Telegram apar aici după ce botul le-a citit.",
+      "truncated": "Se afișează cele mai vechi {n} sugestii. Verificați-le pentru a le vedea pe celelalte.",
+      "lift": "Ascensor",
+      "project": "Proiect",
+      "notALift": "Nu e un ascensor",
+      "transcript": "Mesaj vocal:",
+      "voice": "Mesaj vocal",
+      "files": {
+        "photo": "Foto",
+        "video": "Video",
+        "document": "Fișier"
+      },
+      "filesHeld": "{n, plural, one {# fișier încă indisponibil (în verificare sau refuzat)} few {# fișiere încă indisponibile (în verificare sau refuzate)} other {# de fișiere încă indisponibile (în verificare sau refuzate)}}",
+      "unknownSender": "Expeditor necunoscut",
+      "privateChat": "Chat privat",
+      "group": "Grup",
+      "fromButton": "Buton",
+      "kinds": {
+        "idle_start": "Ascensor oprit",
+        "idle_end": "Repus în funcțiune",
+        "part": "Piesă necesară",
+        "visit": "Vizită",
+        "progress": "Progres",
+        "media": "Foto sau fișier",
+        "other": "Notă"
+      },
+      "confirm": "Confirmă",
+      "reject": "Respinge",
+      "confirmTitle": "Confirmă: {what}",
+      "confirmIntro": "Corectați ce este greșit. Câmpurile goale păstrează ce a înțeles botul.",
+      "acknowledgeDescription": "Raportul nu numește niciun ascensor sau proiect, deci nu se înregistrează nimic. Expeditorul află că a fost văzut.",
+      "confirmed": "Confirmat; expeditorul a fost anunțat",
+      "rejectTitle": "Respinge: {what}",
+      "rejectDescription": "Nu se înregistrează nimic. Botul răspunde cu motivul în chatul unde a fost trimis raportul, deci îl vede tot grupul.",
+      "rejected": "Respins; expeditorul a fost anunțat",
+      "fields": {
+        "day": "Ziua",
+        "dayHint": "Gol: ziua în care a fost trimis raportul.",
+        "idleReason": "Motiv",
+        "text": "Notă",
+        "partName": "Piesă",
+        "quantity": "Cantitate",
+        "unit": "Unitate"
+      }
+    }
+  },
+  "mail": {
+    "accounts": {
+      "title": "Conturi de E-mail",
+      "description": "Conectați cutia poștală lift.md pentru a citi și a răspunde la e-mailuri aici. Doar dvs. vedeți cutia poștală.",
+      "off": "E-mailul nu este încă configurat. Un administrator îl activează.",
+      "fakeMode": "Mod demo: cutiile poștale sunt simulate, nu se citește și nu se trimite e-mail real.",
+      "myMailbox": "Cutia Mea Poștală",
+      "empty": "Cutia poștală nu este conectată",
+      "emptyHint": "Google vă cere să vă autentificați cu contul lift.md și să permiteți accesul la Gmail.",
+      "connect": "Conectează Gmail",
+      "reconnect": "Conectează din Nou",
+      "pause": "Pauză Sincronizare",
+      "resume": "Reia Sincronizarea",
+      "disconnect": "Deconectează",
+      "disconnectTitle": "Deconectați această cutie poștală?",
+      "disconnectBody": "Platforma nu o mai citește și renunță la acces la Google. E-mailurile rămân în Gmail.",
+      "connectingHint": "Se conectează: durează câteva secunde după ce Google vă trimite înapoi. Reîmprospătați pagina pentru rezultat.",
+      "address": "Adresă",
+      "status": "Stare",
+      "name": "Nume",
+      "lastSync": "Ultima Sincronizare",
+      "never": "Încă nu",
+      "sharedTitle": "Cutii Poștale Comune",
+      "sharedEmpty": "Nu sunteți membru al niciunei cutii poștale comune",
+      "sharedEmptyHint": "Un administrator adaugă persoane în cutiile comune, de exemplu office@lift.md.",
+      "results": {
+        "connecting": "Google a dat acces. Cutia poștală se conectează.",
+        "consent_denied": "Accesul nu a fost dat pe ecranul Google, cutia poștală nu a fost conectată."
+      },
+      "errors": {
+        "address_mismatch": "V-ați autentificat la Google cu alt cont. Conectați din nou și alegeți această adresă.",
+        "consent_denied": "Accesul nu a fost dat pe ecranul Google.",
+        "code_expired": "Răspunsul Google a venit prea târziu. Conectați din nou.",
+        "invalid_grant": "Google nu mai acceptă această conexiune. Conectați din nou.",
+        "refused": "Google a refuzat conexiunea sau permisiunea Gmail nu a fost bifată. Conectați din nou și permiteți Gmail.",
+        "unavailable": "Google nu a putut fi contactat. Încercați din nou peste câteva minute.",
+        "rate_limited": "Google ne-a cerut să încetinim. Încercați din nou peste câteva minute.",
+        "bad_response": "Google a trimis un răspuns neașteptat. Încercați din nou; dacă se repetă, anunțați un administrator.",
+        "not_found": "Gmail nu a găsit această cutie poștală.",
+        "unknown": "Ceva nu a funcționat cu această cutie poștală. Conectați din nou."
+      }
+    },
+    "inboxes": {
+      "title": "Cutii Poștale Comune",
+      "description": "Cutii poștale ale companiei, de exemplu office@lift.md, citite de persoanele alese. Doar membrii văd e-mailurile.",
+      "off": "E-mailul nu este încă configurat. Setați întâi MAIL_GATEWAY și clientul Google.",
+      "fakeMode": "Mod demo: cutiile poștale sunt simulate, nu se citește și nu se trimite e-mail real.",
+      "connect": "Conectează Cutie Comună",
+      "connectIntro": "Urmează Google. Autentificați-vă chiar cu cutia comună (de exemplu office@lift.md) și permiteți accesul la Gmail.",
+      "continueToGoogle": "Continuă la Google",
+      "address": "Adresa Cutiei Poștale",
+      "addressHint": "O cutie poștală Workspace reală, de exemplu office@lift.md.",
+      "name": "Nume",
+      "redirecting": "Se deschide Google…",
+      "empty": "Încă nu există cutii poștale comune",
+      "emptyHint": "Conectați o cutie poștală a companiei, apoi adăugați membrii.",
+      "members": "Membri",
+      "noMembers": "Încă nu are membri. Doar membrii văd această cutie.",
+      "addMember": "Adaugă Membru",
+      "removeMember": "Elimină Membrul",
+      "pickPerson": "Alegeți o persoană",
+      "formerUser": "Fost utilizator"
+    },
+    "inbox": {
+      "description": "Cutia dvs. poștală lift.md și cutiile comune din care faceți parte.",
+      "accounts": "Conturi de E-mail",
+      "noMailboxes": "Încă nu ați conectat nicio cutie poștală",
+      "noMailboxesHint": "Conectați Gmail-ul lift.md pentru a citi și a răspunde la e-mailuri aici.",
+      "connect": "Conectează Gmail",
+      "mailboxes": "Cutii poștale",
+      "myMailbox": "Cutia Mea Poștală",
+      "unreadCount": "{count, plural, one {# conversație necitită} few {# conversații necitite} other {# de conversații necitite}}",
+      "folders": {
+        "inbox": "Primite",
+        "sent": "Trimise",
+        "archive": "Arhivă",
+        "trash": "Coș"
+      },
+      "search": "Caută",
+      "searchHint": "Expeditor, adresă sau subiect",
+      "noResults": "Nicio conversație nu corespunde căutării",
+      "empty": {
+        "inbox": "Nu aveți e-mailuri primite",
+        "sent": "Nu există e-mailuri trimise",
+        "archive": "Nimic arhivat",
+        "trash": "Coșul este gol"
+      },
+      "unknownSender": "Expeditor necunoscut",
+      "unread": "Necitit:",
+      "noSubject": "(fără subiect)",
+      "domainMatch": "{name} (același domeniu)",
+      "hasAttachments": "Are atașamente",
+      "older": "Mai vechi",
+      "client": "Client",
+      "newer": "Mai noi",
+      "folderNav": "Dosare",
+      "menu": "Dosare și căsuțe poștale"
+    },
+    "thread": {
+      "noSubject": "(fără subiect)",
+      "back": "Înapoi la e-mail",
+      "clients": "Clienți",
+      "domainMatch": "{name} (același domeniu, verificați)",
+      "markUnread": "Marchează Necitit",
+      "archive": "Arhivează",
+      "moveToInbox": "Mută în Primite",
+      "trash": "Mută în Coș",
+      "restore": "Restabilește",
+      "unknownSender": "Expeditor necunoscut",
+      "to": "Către: {list}",
+      "cc": "Cc: {list}",
+      "sent": "Trimis",
+      "inTrash": "În Coș",
+      "imagesBlocked": "Imaginile de pe internet sunt ascunse, ca expeditorul să nu vadă că ați deschis mesajul.",
+      "showImages": "Arată Imaginile",
+      "attachments": "Atașamente",
+      "blocked": "Blocat: fișier program",
+      "tooLarge": "Prea mare",
+      "actions": "Acțiuni conversație"
+    },
+    "clientCard": {
+      "title": "E-mail",
+      "empty": "Nu există e-mailuri cu acest client în cutiile dvs.",
+      "emptyHint": "Aici apar e-mailurile pe care dvs. sau cutiile comune le schimbați cu acest client.",
+      "noSubject": "(fără subiect)",
+      "domainMatch": "Același domeniu"
     }
   }
 }

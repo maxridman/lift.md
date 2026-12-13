@@ -137,6 +137,87 @@ export const QUEUES: readonly QueueSpec[] = [
     deadLetter: DEAD_LETTER,
   },
   {
+    // One Telegram update (ADR-063): small and quick; a crash or expiry is retried.
+    name: "telegram.process-update",
+    retryLimit: 3,
+    retryDelay: 5,
+    retryBackoff: true,
+    expireInSeconds: 120,
+    deadLetter: DEAD_LETTER,
+  },
+  {
+    // One report file from Telegram (up to 200 MB through our bot-api server): retried on
+    // network errors; two at a time keeps the worker's memory bounded.
+    name: "telegram.fetch-media",
+    retryLimit: 5,
+    retryDelay: 30,
+    retryBackoff: true,
+    retryDelayMax: 900,
+    expireInSeconds: 900,
+    deadLetter: DEAD_LETTER,
+  },
+  {
+    // One voice note to speech-to-text (M5 phase 6): a minute of audio takes seconds; 429 and
+    // 5xx are retried with backoff.
+    name: "telegram.transcribe",
+    retryLimit: 5,
+    retryDelay: 30,
+    retryBackoff: true,
+    retryDelayMax: 1800,
+    expireInSeconds: 600,
+    deadLetter: DEAD_LETTER,
+  },
+  {
+    // One report to suggestions through the LLM (M5 phase 6); retried like the transcription.
+    name: "telegram.structure",
+    retryLimit: 5,
+    retryDelay: 30,
+    retryBackoff: true,
+    retryDelayMax: 1800,
+    expireInSeconds: 300,
+    deadLetter: DEAD_LETTER,
+  },
+  {
+    // One bot message; network errors and 429 are retried with backoff.
+    name: "telegram.send",
+    retryLimit: 5,
+    retryDelay: 5,
+    retryBackoff: true,
+    retryDelayMax: 600,
+    expireInSeconds: 60,
+    deadLetter: DEAD_LETTER,
+  },
+  {
+    // Morning reminders for stops left open (M5 phase 9, F8); one run at a time, and
+    // a repeat the same day sends nothing (one reminder a day per stop).
+    name: "telegram.idle-reminder",
+    policy: "exclusive",
+    retryLimit: 2,
+    retryDelay: 300,
+    expireInSeconds: 600,
+    deadLetter: DEAD_LETTER,
+  },
+  {
+    // ClamAV scan of one stored file (ADR-063); a 200 MB video takes about a minute.
+    name: "documents.scan-file",
+    retryLimit: 5,
+    retryDelay: 60,
+    retryBackoff: true,
+    retryDelayMax: 3600,
+    expireInSeconds: 900,
+    deadLetter: DEAD_LETTER,
+  },
+  {
+    // Batches of 50 older files; each batch queues the next one. Singleton: one batch at a
+    // time, so a worker restart can't start a second chain scanning the same files.
+    name: "documents.rescan",
+    policy: "singleton",
+    retryLimit: 3,
+    retryDelay: 300,
+    expireInSeconds: 3600,
+    deadLetter: DEAD_LETTER,
+  },
+  {
     // One transaction per month; 214 contracts take well under a minute.
     name: "billing.period.generate",
     retryLimit: 2,
@@ -194,6 +275,51 @@ export const QUEUES: readonly QueueSpec[] = [
     retryLimit: 2,
     retryDelay: 900,
     expireInSeconds: 3600,
+    deadLetter: DEAD_LETTER,
+  },
+  {
+    // The code is taken once and Google's codes are single-use: a failure is
+    // recorded on the mailbox, not retried (the user connects again).
+    name: "mail.connect",
+    retryLimit: 0,
+    expireInSeconds: 120,
+    deadLetter: DEAD_LETTER,
+  },
+  {
+    // Every minute: enqueues one mail.sync per active mailbox. One round at a time.
+    name: "mail.sync-round",
+    policy: "exclusive",
+    retryLimit: 0,
+    expireInSeconds: 60,
+    deadLetter: DEAD_LETTER,
+  },
+  {
+    // One queued or running sync per mailbox (singletonKey = mailbox id); a sync
+    // that fails on Google's side simply waits for the next round.
+    name: "mail.sync",
+    policy: "exclusive",
+    retryLimit: 0,
+    expireInSeconds: 600,
+    deadLetter: DEAD_LETTER,
+  },
+  {
+    // Read, archive and trash done here, applied in Gmail; applying twice is harmless.
+    name: "mail.modify",
+    retryLimit: 5,
+    retryDelay: 30,
+    retryBackoff: true,
+    retryDelayMax: 1800,
+    expireInSeconds: 120,
+    deadLetter: DEAD_LETTER,
+  },
+  {
+    // Revoking twice is harmless (an invalid token counts as revoked).
+    name: "mail.revoke",
+    retryLimit: 5,
+    retryDelay: 60,
+    retryBackoff: true,
+    retryDelayMax: 3600,
+    expireInSeconds: 120,
     deadLetter: DEAD_LETTER,
   },
 ];

@@ -36,7 +36,7 @@
 | `demo-*` (profile `demo`, local only) | `lift-ops-app:local` and `lift-ops-tools:local`, built from `docker/Dockerfile` (targets `runtime` and `tools`) | Max's local demo ([LOCAL-DEMO.md](LOCAL-DEMO.md)): `demo-secrets` writes throwaway `BETTER_AUTH_SECRET` and `CREDENTIALS_MASTER_KEY` into a volume once (nothing in Git), `demo-migrate` runs `tsx scripts/migrate.ts`, then `demo-app` and `demo-worker` start; `demo-tools` runs one-off commands such as `tsx scripts/admin-create.ts`. Uses the Postgres owner role, which is acceptable only on a local PC |
 | `mailpit` (local only) | `axllent/mailpit:v1.35.0` | catches all local email: SMTP on 1025, inbox at http://localhost:8025 |
 | `telegram-bot-api` (M5) | self-built or community image | internal; shares a volume with the worker for file pickup |
-| `clamav` (M5) | `clamav/clamav` | internal; about 1.5 GB RAM |
+| `clamav` (M5, built) | `clamav/clamav:1.5.5`, config `docker/clamav/clamd.conf` (stream limit 250 MB) | internal port 3310 only; about 1.5 to 3 GB RAM; signatures kept on a volume and updated by freshclam inside; the worker's `CLAMD_URL=tcp://clamav:3310` |
 
 ## 4. Configuration and secrets
 
@@ -47,8 +47,10 @@
 
 | Variable | Purpose | From |
 |---|---|---|
+| `APP_ENV` | `local` (default), `staging` or `production`. `NODE_ENV=production` is also the staging build, so only `APP_ENV=production` switches on the production rules: app (at server start, `src/instrumentation.ts`) and worker refuse to start, naming the variable but never its value, unless `APP_URL` and `QR_BASE_URL` are https, `BETTER_AUTH_SECRET`, `CREDENTIALS_MASTER_KEY`, `MAIL_FROM`, `S3_ENDPOINT` and `GOTENBERG_URL` are set, `SMTP_URL` is not Mailpit or localhost, `EFACTURA_GATEWAY=soap`, the S3 keys are not the example ones, `ENABLE_UI_PREVIEW` is off, and `DATABASE_URL` connects as `DATABASE_APP_LOGIN` | Phase 5 |
 | `DATABASE_URL` | Postgres connection for the app role (`lift_app`) | M0 |
-| `DATABASE_MIGRATE_URL` | owner role, used by `migrate` only | M0 |
+| `DATABASE_MIGRATE_URL` | owner role, used by `migrate` only (`scripts/migrate.ts`; unset locally, where migrate uses `DATABASE_URL`) | M0, read since Phase 5 |
+| `DATABASE_APP_LOGIN`, `DATABASE_APP_PASSWORD` | migrate only: with the password set (at least 24 characters), migrate creates the app login (default `lift_app_login`, member of `lift_app`) or sets its password on every run ([DATABASE.md](DATABASE.md#10-database-roles-and-seed-data)); `DATABASE_URL` of app and worker uses that login | Phase 5 |
 | `LOG_LEVEL` | pino level (`info` by default) | M0 |
 | `ENABLE_UI_PREVIEW` | build-time flag: `1` builds `/ui-preview` into a preview image (never the production image) | M0 |
 | `CLIENT_IP_HEADER` | `x-forwarded-for` (default; Caddy, first entry) or `x-real-ip` (Railway's edge, which does not set X-Forwarded-For). The only header trusted for the client address: login and QR rate limits and session records use it. Set it to what the proxy in front of the app overwrites, never to a header a client can send through | M2 |
@@ -60,11 +62,23 @@
 | `SMTP_URL`, `MAIL_FROM` | outgoing email, required by the worker (`smtp://` with STARTTLS required, or `smtps://`; plain `smtp://` only to localhost or `mailpit`). Mailpit locally; provider chosen at hosting, [ADR-037](DECISIONS.md#adr-037) | M1 |
 | `QR_BASE_URL` | origin printed on QR stickers, `https://qr.lift.md` ([ADR-037](DECISIONS.md#adr-037)); origin only, fixed before the first real print | M1 |
 | `SERVICE_PHONE` | lift.md service phone, printed on stickers and shown to a logged-out scan (optional) | M1 |
+| `CLAMD_URL` | worker only: clamd as `tcp://host:3310` (M5, ADR-063); unset means files are served without a malware scan (`skipped`) and the worker logs a warning | M5 |
+| `TELEGRAM_BOT_TOKEN` | app and worker: the bot's token from BotFather (M5, ADR-063); unset means the bot is off (updates are still stored, nothing is sent) | M5 |
+| `TELEGRAM_WEBHOOK_SECRET` | app and worker: 32 to 256 of `A-Z a-z 0-9 _ -`, the webhook's secret header; unset means the webhook answers 404 and the worker does not register it. Generate with `openssl rand -hex 32` | M5 |
+| `TELEGRAM_BOT_USERNAME` | app: the bot's username without `@`, for the profile's "Open the bot" deep link; unset shows only the `/start <code>` line | M5 |
+| `TELEGRAM_API_ROOT`, `TELEGRAM_FILE_ROOT` | worker: our own `telegram-bot-api` service (Bot API on 8081, file endpoint on 8082, private network, e.g. `http://telegram-bot-api.railway.internal:8081` and `:8082`). Both set raises the report file limit from the cloud's 20 MB to 200 MB (video, ADR-018). Unset means the cloud API | M5 phase 5 |
+| `ELEVENLABS_API_KEY`, `ELEVENLABS_STT_MODEL` | worker: ElevenLabs Scribe speech-to-text for voice notes (M5 phase 6; model default `scribe_v2`). Unset key: voice notes are not transcribed. Set on Railway `worker` by Max (2026-12-13) | M5 |
+| `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | worker: Claude sorts reports into suggestions (M5 phase 6; model default `claude-sonnet-5-5`). Unset key: each report becomes one "other" suggestion for the office. Set on Railway `worker` by Max (2026-12-13) | M5 |
+
+**Telegram bot-api service (M5 phase 5).** Built from `docker/telegram-bot-api` (TDLib's server at a pinned commit plus nginx serving the downloaded files to callers holding the bot token; CI workflow `telegram-bot-api-image.yml` builds it when it changes). Variables: `TELEGRAM_API_ID` and `TELEGRAM_API_HASH` (my.telegram.org), `TELEGRAM_BOT_TOKEN`; a volume on `/var/lib/telegram-bot-api` (the server's state; downloaded media is deleted after a day); no public domain. About 0.5 GB RAM. Switching the bot to it, once: (1) deploy the service; (2) call `logOut` on the cloud API once (`https://api.telegram.org/bot<token>/logOut`), after which the cloud refuses the token for 10 minutes; (3) set `TELEGRAM_API_ROOT` and `TELEGRAM_FILE_ROOT` on the worker and redeploy it, which registers the webhook on the new server. Going back to the cloud: `logOut` on our server, then unset both variables.
 | `GOTENBERG_URL` | internal Gotenberg for QR label sheets (app) and statement PDFs (worker, since M2 phase 8; read lazily, so the worker starts without it and only the PDF job fails); CI auth e2e runs it as a service | M1 |
 | `CREDENTIALS_MASTER_KEY` | AES-256-GCM keys for secrets stored in the database, as `version:base64` pairs (`1:<key>,2:<key>`; the highest version seals, all open, so rotation adds a version first). Each key is 32 random bytes (`openssl rand -base64 32`) | M1 |
 | `ASP_REGISTER_PAGE_URL`, `COMPANYDIR_SYNC_CRON` | company directory ([ADR-046](DECISIONS.md#adr-046), [ADR-062](DECISIONS.md#adr-062)): the ASP open-data page the worker reads (HTTPS on `www.asp.gov.md` only: startup refuses another host, and the worker's allowlist is pinned in code), and the daily check at 06:00 Europe/Chisinau by default; empty turns the scheduled run off. The cron is checked at startup: five fields (minute 0-59, hour 0-23, day 1-31, month 1-12, weekday 0-7) of numbers, `*`, ranges, steps and lists, no names, and at most hourly (the minute must be one number). If pg-boss still refuses the schedule, the worker logs the error and runs without it. The worker needs outbound HTTPS to `www.asp.gov.md`; it skips days 1 to 3 of the month and downloads only a changed file (up to 200 MB, to the temp folder, deleted after the run) | company directory |
 | `EFACTURA_GATEWAY` | `soap` (default) or `fake`: the e-Factura adapter ([ADR-054](DECISIONS.md#adr-054)). `soap` uses the API user saved under Billing, e-Factura settings (endpoint https on `*.fisc.md` or `*.sfs.md`; the password is sealed with `CREDENTIALS_MASTER_KEY`); `fake` keeps drafts in the worker's memory for demos and says so on every billing screen. Read by the app (which route to show) and the worker. The planned `INTEGRATIONS_MODE` switch was never built; each adapter has its own setting | M2 |
 | `EFACTURA_ALLOW_FAKE` | `0` (default) or `1`. With `NODE_ENV=production` the app and worker refuse to start on `EFACTURA_GATEWAY=fake` unless this is `1`; the Railway demo sets both so demo invoices never reach SFS | M2 |
+| `MAIL_GATEWAY` | `off` (default), `gmail` or `fake`: the mail inbox adapter ([ADR-065](DECISIONS.md#adr-065)). `gmail` needs the two Google variables and `CREDENTIALS_MASTER_KEY` or the app and worker refuse to start; `fake` is an in-memory Gmail for local demos and e2e | M9 |
+| `MAIL_ALLOW_FAKE` | `0` (default) or `1`. With `NODE_ENV=production` the app and worker refuse to start on `MAIL_GATEWAY=fake` unless this is `1` (the Railway demo) | M9 |
+| `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` | the Internal OAuth web client from Max's Google Cloud project (M9 plan, "Google setup"); set only in Railway, never in chat or Git. The id must end in `.apps.googleusercontent.com` | M9 |
 | `SENTRY_DSN` | error reporting (provider and region chosen in Phase 5) | Phase 5 |
 
 ## 5. Health checks
@@ -102,6 +116,7 @@ flowchart LR
 
 - **CI** (`ci.yml`) runs on every PR and push; its gates are in [TESTING.md](TESTING.md#7-ci-gates). On `main` it builds one multi-stage image (Next standalone and the worker bundle), tags it with the git SHA, scans it and pushes it to GHCR. Image builds start in M0; nothing is deployed until Phase 5.
 - **Deploy** (`deploy.yml`): pull the image, run `migrate`, start `app` and `worker`, wait for `healthy`. Staging deploys automatically from `main`; production uses `workflow_dispatch` with a GitHub environment that requires Max's approval ([OQ-24](DECISIONS.md#open-decisions)). Deploys avoid days 1 to 3 of each month (billing close).
+- **Production releases on Railway (Phase 5, [ADR-064](DECISIONS.md#adr-064)), replacing the `deploy.yml` design above while production runs on Railway:** the `production` environment's app and worker track the `production` branch, with Railway's "Wait for CI" on. A release is a PR from `main` into `production` that Max merges (merging is the approval; GitHub's required reviewers for environments are not available on private repos below Enterprise). `.github/workflows/release.yml` checks that the PR comes from `main` and fails on days 1 to 3 of the month, Chisinau time, both on the PR and on the push, unless the PR title carries `[billing-close-override]` (`releaseWindowProblem` in `platform/dates`, unit-tested with fixed clocks). The full CI runs on the release PR too. Staging (the `dev` environment) keeps deploying from `main`.
 - **Rollback:** redeploy the previous image tag. Migrations follow expand/contract so the previous image still works with the newer schema ([DATABASE.md](DATABASE.md#9-migration-strategy)); a destructive "contract" step ships only after the release that stopped using the old shape.
 - **Evidence:** each deploy records the image SHA, the migrations applied, the health result and the approver in the GitHub Actions run.
 - **Least privilege:** the server pulls with a read-only registry token; CI deploys over SSH as a non-root `deploy` user allowed only to run Compose for this project; the database owner credential is available to `migrate` only; production secrets live in the GitHub `production` environment or the platform's secret store, never in secrets that PR builds can read.
@@ -116,6 +131,8 @@ flowchart LR
 - Business alerts go to admins through notifications: dead-letter jobs, e-Factura submissions stuck in `unknown` for over 2 hours, backup failure, disk over 80%.
 
 ## 10. Hosting selection (Phase 5)
+
+**Decided 2026-12-13 ([ADR-064](DECISIONS.md#adr-064)):** production runs on Railway in Amsterdam, as a `production` environment next to the `dev`/staging environment of section 11; OQ-10 closed (Law 195/2024 has no Moldovan storage rule). The criteria below were the inputs.
 
 Chosen together with the deployment platform and any MCP integration, then recorded as an ADR. Inputs and checks:
 

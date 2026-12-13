@@ -20,7 +20,10 @@ import {
  * `user`, `session`, `account` and `verification` follow Better Auth's core
  * schema with uuid ids and the phone-number plugin's columns (ADR-037); our
  * own columns are role_code, locale, is_service_account and deactivated_at.
- * Better Auth's two_factor table returns with 2FA (ADR-036).
+ * 2FA (Phase 5, ADR-068): Better Auth's two_factor_enabled column, kept equal
+ * to the role's requires_2fa by a trigger (migration 0059), and its
+ * two_factor table (authenticator-app secrets; empty while only email codes
+ * are used, but the plugin reads it at every challenge).
  */
 export const identitySchema = pgSchema("identity");
 
@@ -97,6 +100,7 @@ export const user = identitySchema.table(
     locale: text("locale").notNull().default("ro"),
     isServiceAccount: boolean("is_service_account").notNull().default(false),
     deactivatedAt: timestamp("deactivated_at", { withTimezone: true }),
+    twoFactorEnabled: boolean("two_factor_enabled").notNull().default(false),
     ...timestamps,
   },
   (t) => [
@@ -155,6 +159,23 @@ export const verification = identitySchema.table(
     ...timestamps,
   },
   (t) => [index("verification_identifier_idx").on(t.identifier)],
+);
+
+/** Better Auth's two-factor plugin table (authenticator-app secret and backup codes, both encrypted by Better Auth). */
+export const twoFactor = identitySchema.table(
+  "two_factor",
+  {
+    id: uuid().primaryKey(),
+    secret: text().notNull(),
+    backupCodes: text("backup_codes").notNull(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => user.id),
+    verified: boolean().notNull().default(true),
+    failedVerificationCount: integer("failed_verification_count").notNull().default(0),
+    lockedUntil: timestamp("locked_until", { withTimezone: true }),
+  },
+  (t) => [unique("two_factor_user_uq").on(t.userId)],
 );
 
 /** Better Auth's rate limiter, database storage: one row per (ip, path) window. */

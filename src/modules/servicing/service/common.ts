@@ -8,6 +8,8 @@ export interface Deps {
   now?: () => Date;
   /** Needed by every change that reaches billing; they refuse to run without it (fail closed). */
   periodLock?: PeriodLock;
+  /** Where a record came from, when not the web form: a confirmed Telegram report (M5 phase 8). */
+  source?: { kind: "telegram"; ref: string };
 }
 export const nowOf = (deps: Deps) => (deps.now ?? (() => new Date()))();
 

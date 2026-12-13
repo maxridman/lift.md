@@ -1,0 +1,9 @@
+From: attacker@evil.example
+To: office@lift.md
+Subject: =?UTF-8?Q?Hello=0D=0AX-Injected:_yes?=
+Date: Fri, 04 Dec 2026 12:00:00 +0000
+Message-ID: <xss-1@evil.example>
+MIME-Version: 1.0
+Content-Type: text/html; charset=UTF-8
+
+<script>alert(1)</script><img src=x onerror=alert(2)><a href="javascript:alert(3)">click</a><a href="JaVaScRiPt:alert(4)">2</a><a href="data:text/html,<script>alert(5)</script>">3</a><iframe src="https://evil.example"></iframe><form action="https://evil.example"><input name=p></form><svg onload=alert(6)><circle/></svg><object data=x></object><embed src=x><div style="background:url(javascript:alert(7))">bg</div><p style="width:expression(alert(8))">ie</p><meta http-equiv="refresh" content="0;url=https://evil.example"><base href="https://evil.example/"><link rel=stylesheet href=https://evil.example/x.css><math><mi xlink:href="javascript:alert(9)">m</mi></math><p onclick="alert(10)" style="color:red">safe text</p>

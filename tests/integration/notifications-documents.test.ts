@@ -54,6 +54,8 @@ describeWithDb("document emails", () => {
       bytes: pdf(size),
       allowedTypes: ["pdf"],
       maxBytes: 20 * 1024 * 1024,
+      // A statement PDF the platform rendered (scanned files are covered in documents-scan).
+      generated: true,
     });
   }
 

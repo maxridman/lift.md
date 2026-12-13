@@ -168,6 +168,7 @@ const config = [
       "src/modules/bank/engine/**/*.ts",
       "src/modules/sales/engine/**/*.ts",
       "src/modules/reporting/engine/**/*.ts",
+      "src/modules/mail/engine/**/*.ts",
     ],
     ignores: [
       "src/platform/calc/**/*.test.ts",
@@ -176,6 +177,7 @@ const config = [
       "src/modules/bank/engine/**/*.test.ts",
       "src/modules/sales/engine/**/*.test.ts",
       "src/modules/reporting/engine/**/*.test.ts",
+      "src/modules/mail/engine/**/*.test.ts",
     ],
     rules: {
       "no-restricted-imports": [

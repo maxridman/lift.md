@@ -6,7 +6,7 @@ import { Pool } from "pg";
 
 import { createFakeStorage } from "../../src/integrations/s3/fake";
 import { isLockedFrom } from "../../src/modules/billing";
-import { beginUpload, completeUpload, verifyUpload } from "../../src/modules/documents";
+import { beginUpload, completeUpload, scanFile, verifyUpload } from "../../src/modules/documents";
 import {
   createBuilding,
   createClient,
@@ -458,10 +458,16 @@ describeWithDb("servicing records", () => {
     storage.upload(checked.uploadUrl, png, "image/png");
     await completeUpload(db, technician, { fileId: checked.fileId }, SERVICING_MEDIA);
     const { rows } = await db.execute<{ event_id: string }>(sql`
-      SELECT event_id FROM platform.outbox WHERE aggregate_id = ${checked.fileId}`);
+      SELECT event_id FROM platform.outbox
+       WHERE event_type = 'documents.file.uploaded.v1' AND aggregate_id = ${checked.fileId}`);
     expect(
       await verifyUpload(db, storage, { fileId: checked.fileId, eventId: rows[0]!.event_id }),
     ).toBe("verified");
+    // The scan that follows (no scanner here, so `skipped`); unscanned files are not listed.
+    const { rows: stored } = await db.execute<{ event_id: string }>(sql`
+      SELECT event_id FROM platform.outbox
+       WHERE event_type = 'documents.file.stored.v1' AND aggregate_id = ${checked.fileId}`);
+    await scanFile(db, { storage }, { fileId: checked.fileId, eventId: stored[0]!.event_id });
     const waiting = await start("usa.png");
     await addServiceLogEntry(db, technician, {
       elevatorId: id,

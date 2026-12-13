@@ -1,6 +1,14 @@
 /** The servicing module's public API (docs/ARCHITECTURE.md section 4.2). */
 export { recordQrScan } from "./service/scans";
 export {
+  type Assignee,
+  assignElevators,
+  listAssignableStaff,
+  listElevatorAssignees,
+  listMyElevatorIds,
+  unassignElevators,
+} from "./service/assignments";
+export {
   confirmIdlePeriod,
   endIdlePeriod,
   recordIdlePeriod,
@@ -28,9 +36,11 @@ export {
 export {
   getOpenIdlePeriod,
   listOngoingIdlePeriods,
+  listOpenStops,
   listReportedIdlePeriods,
   listRequestedParts,
   type OpenIdle,
+  type OpenStop,
   type QueuedIdle,
   type QueuedPart,
 } from "./service/queues";

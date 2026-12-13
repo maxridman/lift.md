@@ -4,7 +4,13 @@ import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 
-import { freshFirstAdmin, PASSWORD, setPasswordFromLink } from "./support/auth-db";
+import {
+  dbNow,
+  freshFirstAdmin,
+  passCodeIfAsked,
+  PASSWORD,
+  setPasswordFromLink,
+} from "./support/auth-db";
 import { rotateSticker, scanCount, seedServicedElevator } from "./support/register-db";
 
 /**
@@ -38,7 +44,10 @@ test("a sticker scan in Russian opens the elevator page; a replaced sticker says
   // Sign in on that page: the scan continues to the elevator, in the user's language.
   await page.getByRole("textbox").first().fill(email);
   await page.locator('input[type="password"]').fill(PASSWORD);
+  const since = await dbNow();
   await page.locator('button[type="submit"]').click();
+  // A Global Admin gets the emailed code step (ADR-068) before the scan continues.
+  await passCodeIfAsked(page, email, since);
   await expect(page).toHaveURL(new RegExp(`/ru/m/elevators/${elevatorId}$`));
   await expect(page.getByRole("heading", { name: internalCode })).toBeVisible();
   expect(await scanCount(elevatorId)).toBe(1);

@@ -1,0 +1,28 @@
+# Builds our telegram-bot-api image (M5 phase 5) when its files change, and
+# checks the file endpoint's nginx config. The build compiles TDLib (about 20
+# minutes), so it runs only for changes under docker/telegram-bot-api.
+name: telegram-bot-api image
+
+on:
+  pull_request:
+    paths: ["docker/telegram-bot-api/**", ".github/workflows/telegram-bot-api-image.yml"]
+  push:
+    branches: [main]
+    paths: ["docker/telegram-bot-api/**", ".github/workflows/telegram-bot-api-image.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: docker build -t lift-telegram-bot-api docker/telegram-bot-api
+      - name: Check the binary and the file endpoint config
+        run: |
+          docker run --rm lift-telegram-bot-api telegram-bot-api --version
+          docker run --rm -e TELEGRAM_BOT_TOKEN=123456:test-token-not-real-aaaaaaaaaaaaaaaaaaaaa \
+            lift-telegram-bot-api /docker-entrypoint.sh nginx -t

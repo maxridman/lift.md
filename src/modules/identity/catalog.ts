@@ -33,6 +33,10 @@ export const SENSITIVE_PERMISSIONS: readonly PermissionCode[] = [
   "payroll.read",
   "payroll.write",
   "payroll.approve",
+  "mail.inbox.manage",
+  "mail.signature.manage",
+  "mail.erase",
+  "files.manage",
 ];
 
 /**
@@ -54,6 +58,23 @@ export function isExplicitOnly(code: string): boolean {
 
 /** Every staff role gets these. */
 const EVERYONE: readonly PermissionCode[] = ["identity.self.manage", "register.read"];
+
+/**
+ * Mail and Files (ADR-065). Office roles may connect their own corporate
+ * mailbox, work in the shared inboxes they belong to and use Shared Files;
+ * every staff role keeps private files. What a user sees is still decided by
+ * ownership, inbox membership and folder rights, not by these alone. Field
+ * roles (technician, installation) start without mail.
+ */
+const OFFICE_TOOLS: readonly PermissionCode[] = [
+  "mail.connect",
+  "mail.client.read",
+  "mail.inbox.read",
+  "mail.inbox.work",
+  "files.shared",
+];
+const FIELD_ROLES: readonly BuiltinRole[] = ["technician", "installation"];
+const STAFF_TOOLS: readonly PermissionCode[] = ["files.private"];
 
 /**
  * Starting permissions of every built-in role but the Global Admin, which
@@ -84,6 +105,13 @@ const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly Permi
     "sales.read",
     "sales.write",
     "sales.contract.read",
+    "mail.inbox.manage",
+    "mail.erase",
+    "files.manage",
+    "telegram.chats.manage",
+    "telegram.users.read",
+    "telegram.review.maintenance",
+    "telegram.review.installation",
   ],
   management: [
     "audit.read",
@@ -106,6 +134,9 @@ const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly Permi
     "reporting.overview.read",
     "reporting.refresh",
     "companydir.read",
+    "telegram.users.read",
+    "telegram.review.maintenance",
+    "telegram.review.installation",
   ],
   accounting: [
     "audit.read",
@@ -157,6 +188,9 @@ const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly Permi
     "procurement.request.create",
     "companydir.read",
     "companydir.watch",
+    "servicing.assignment.write",
+    "telegram.users.read",
+    "telegram.review.maintenance",
   ],
   technician: [
     "servicing.read",
@@ -172,6 +206,8 @@ const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly Permi
     "procurement.read",
     "procurement.request.create",
     "companydir.read",
+    "telegram.users.read",
+    "telegram.review.installation",
   ],
   installation: [
     "register.elevator.write",
@@ -182,6 +218,7 @@ const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly Permi
     "projects.task.write",
     "procurement.read",
     "procurement.request.create",
+    "telegram.review.installation",
   ],
   sales: [
     "register.client.write",
@@ -212,8 +249,17 @@ const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly Permi
   ],
 };
 
-/** Roles whose users must use 2FA once it exists (ADR-036: false for everyone in the first version). */
-export const REQUIRES_2FA: ReadonlySet<BuiltinRole> = new Set();
+/**
+ * Roles whose users must pass a second factor at sign-in (Phase 5, ADR-068:
+ * a code by email first, SMS later). The catalogue sync writes it to
+ * role.requires_2fa; a trigger keeps each user's two_factor_enabled in step.
+ */
+export const REQUIRES_2FA: ReadonlySet<BuiltinRole> = new Set([
+  "global_admin",
+  "admin",
+  "accounting",
+  "management",
+]);
 
 /** The role that always holds every permission and can't be edited (ADR-045). */
 export const GLOBAL_ADMIN = "global_admin" satisfies BuiltinRole;
@@ -223,7 +269,8 @@ export const BASE_PERMISSIONS: readonly PermissionCode[] = EVERYONE;
 
 export function roleDefaults(role: BuiltinRole): readonly PermissionCode[] {
   if (role === GLOBAL_ADMIN) return PERMISSION_CODES.filter((code) => !isExplicitOnly(code));
-  return [...EVERYONE, ...ROLE_SPECIFIC[role]];
+  const office = FIELD_ROLES.includes(role) ? [] : OFFICE_TOOLS;
+  return [...EVERYONE, ...STAFF_TOOLS, ...office, ...ROLE_SPECIFIC[role]];
 }
 
 /** How a built-in role signs in (docs/SECURITY.md section 1); custom roles choose. */

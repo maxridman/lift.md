@@ -1,9 +1,11 @@
 import { z } from "zod";
 
+import { recordAudit } from "@/modules/audit";
 import { type ActorContext, authorize } from "@/platform/actor";
 import type { Db, DbExecutor } from "@/platform/db/transaction";
 import type { JsonObject } from "@/platform/json";
 import { markProcessed } from "@/platform/outbox";
+import { Conflict, NotFound } from "@/platform/problem";
 
 import { insertProjectEvent, selectProject } from "../db/projects";
 
@@ -25,6 +27,47 @@ export async function recordProjectEvent(
     actorId,
     actorLabel: ctx.kind === "user" ? `user:${ctx.userId}` : ctx.name,
     at: event.at,
+  });
+}
+
+export const fieldReportSchema = z.object({
+  projectId: z.uuid(),
+  text: z.string().trim().min(1).max(2000),
+  at: z.date(),
+  /** The Telegram report it came from (M5 phase 8). */
+  reportRef: z.uuid(),
+});
+
+/**
+ * A field report the office confirmed (Installation Queries, M5 phase 8):
+ * one `telegram.report` row in the project's history, with its text cut to
+ * 500 characters. Only on an active or paused project.
+ */
+export async function recordFieldReport(
+  db: DbExecutor,
+  ctx: ActorContext,
+  input: z.input<typeof fieldReportSchema>,
+): Promise<void> {
+  authorize(ctx, "projects.task.work");
+  const data = fieldReportSchema.parse(input);
+  await db.transaction(async (tx) => {
+    const project = await selectProject(tx, data.projectId);
+    if (!project) throw new NotFound();
+    if (project.status !== "active" && project.status !== "on_hold") {
+      throw new Conflict("project_not_active");
+    }
+    await recordProjectEvent(tx, ctx, {
+      projectId: project.id,
+      type: "telegram.report",
+      data: { text: data.text.slice(0, 500), reportRef: data.reportRef },
+      at: data.at,
+    });
+    await recordAudit(tx, ctx, {
+      action: "projects.field_report",
+      entityType: "project",
+      entityId: project.id,
+      after: { reportRef: data.reportRef },
+    });
   });
 }
 

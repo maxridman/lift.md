@@ -109,6 +109,17 @@ describeWithDb("database roles", () => {
         "identity.user_permission_override",
         "identity.user_preference",
         "identity.verification",
+        // Mail (0062, ADR-065): retention and erase delete whole threads; Gmail
+        // deletions, used OAuth codes, disconnected tokens and edited lists go too.
+        "mail.inbox_member",
+        "mail.label",
+        "mail.mailbox_secret",
+        "mail.message",
+        "mail.oauth_code",
+        "mail.public_domain",
+        "mail.thread",
+        "mail.thread_client",
+        "mail.thread_link",
         // Computed lines of a draft month and its credits only, by trigger (0051).
         "payroll.installation_credit",
         "payroll.payroll_line",
@@ -250,7 +261,18 @@ describeWithDb("database roles", () => {
       const { rows } = await readonly.query<{ schema: string }>(
         `SELECT nspname AS schema FROM pg_namespace
           WHERE nspname = ANY($1) AND has_schema_privilege(nspname, 'USAGE')`,
-        [["audit", "companydir", "documents", "identity", "notifications", "platform", "payroll"]],
+        [
+          [
+            "audit",
+            "companydir",
+            "documents",
+            "identity",
+            "mail",
+            "notifications",
+            "platform",
+            "payroll",
+          ],
+        ],
       );
       expect(rows).toEqual([]);
       // Salaries (ADR-061): no schema access and no published view at all.

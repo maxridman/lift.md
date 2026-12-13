@@ -21,6 +21,7 @@ export {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuLinkItem,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
@@ -75,6 +76,7 @@ export { FilterBar, type FilterDef } from "./data/filter-bar";
 export { KpiCard } from "./data/kpi-card";
 export { MoneyText } from "./data/money-text";
 export { Pagination } from "./data/pagination";
+export { hasRemoteImages, SafeHtmlFrame, type SafeHtmlFrameProps } from "./data/safe-html-frame";
 export { EmptyState, ErrorState } from "./data/states";
 export { StatusBadge } from "./data/status-badge";
 export { FinancialSummary, type FinancialRow } from "./data/financial-summary";

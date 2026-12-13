@@ -53,7 +53,11 @@ export default defineConfig({
         timeout: 120_000,
         env: {
           ENABLE_UI_PREVIEW: "1",
-          DATABASE_URL: process.env.DATABASE_URL ?? "postgres://lift:lift@localhost:5432/lift",
+          // CI runs the app as the least-privilege app login (Phase 5); specs keep DATABASE_URL.
+          DATABASE_URL:
+            process.env.E2E_APP_DATABASE_URL ??
+            process.env.DATABASE_URL ??
+            "postgres://lift:lift@localhost:5432/lift",
         },
       },
 });

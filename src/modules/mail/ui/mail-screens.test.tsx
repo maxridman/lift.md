@@ -1,0 +1,378 @@
+import { cleanup, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { ToastProvider } from "@/ui";
+
+import { renderWithIntl } from "../../../../tests/utils/render";
+import { MailAccountsScreen } from "./accounts-screen";
+import { MailInboxScreen } from "./inbox-screen";
+import { SharedInboxesScreen } from "./shared-inboxes-screen";
+import { MailThreadScreen } from "./thread-screen";
+import type { MailboxItem, SharedInboxItem, ThreadDetail, ThreadItem } from "./types";
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }),
+  usePathname: () => "/en/mail/accounts",
+  useSearchParams: () => new URLSearchParams(),
+}));
+vi.mock("@/i18n/navigation", async () =>
+  (await import("../../../../tests/utils/navigation-mock")).navigationMockFactory(),
+);
+
+const box = (over: Partial<MailboxItem> = {}): MailboxItem => ({
+  id: "0194f1c2-0000-7000-8000-0000000000a1",
+  kind: "personal",
+  address: "ion@lift.md",
+  displayName: null,
+  status: "active",
+  errorCode: null,
+  lastSyncAt: null,
+  version: 1,
+  ...over,
+});
+
+const ok = () =>
+  vi.fn().mockResolvedValue({ ok: true, data: { url: "https://accounts.google.com/x" } });
+
+describe("MailAccountsScreen", () => {
+  beforeEach(cleanup);
+
+  it("tells the user when mail is off and disables connect", () => {
+    renderWithIntl(
+      <ToastProvider>
+        <MailAccountsScreen
+          mode="off"
+          mailboxes={[]}
+          canConnect
+          result={null}
+          connect={ok()}
+          pause={ok()}
+          disconnect={ok()}
+        />
+      </ToastProvider>,
+    );
+    expect(screen.getByText(/Mail is not set up yet/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Connect My Gmail" }).hasAttribute("disabled")).toBe(
+      true,
+    );
+  });
+
+  it("offers connect when no personal mailbox exists", async () => {
+    const connect = ok();
+    renderWithIntl(
+      <ToastProvider>
+        <MailAccountsScreen
+          mode="fake"
+          mailboxes={[]}
+          canConnect
+          result={null}
+          connect={connect}
+          pause={ok()}
+          disconnect={ok()}
+        />
+      </ToastProvider>,
+    );
+    expect(screen.getByText("Your mailbox is not connected")).toBeTruthy();
+    const assign = vi.fn();
+    vi.stubGlobal("location", { ...window.location, assign });
+    await userEvent.click(screen.getByRole("button", { name: "Connect My Gmail" }));
+    expect(connect).toHaveBeenCalledWith({ kind: "personal" });
+    vi.unstubAllGlobals();
+  });
+
+  it("shows the mailbox, its error and the shared inboxes", () => {
+    renderWithIntl(
+      <ToastProvider>
+        <MailAccountsScreen
+          mode="gmail"
+          mailboxes={[
+            box({ status: "error", errorCode: "address_mismatch" }),
+            box({ id: "b2", kind: "shared", address: "office@lift.md" }),
+          ]}
+          canConnect
+          result="connecting"
+          connect={ok()}
+          pause={ok()}
+          disconnect={ok()}
+        />
+      </ToastProvider>,
+    );
+    expect(screen.getByText("ion@lift.md")).toBeTruthy();
+    expect(screen.getByText(/Google gave access/)).toBeTruthy();
+    expect(screen.getAllByText("office@lift.md").length).toBeGreaterThan(0);
+    expect(screen.getByText(/different account/)).toBeTruthy();
+  });
+});
+
+describe("SharedInboxesScreen", () => {
+  beforeEach(cleanup);
+
+  it("lists inboxes with members and marks former users", () => {
+    const inbox: SharedInboxItem = {
+      ...box({ kind: "shared", address: "office@lift.md" }),
+      memberIds: ["u1", "gone"],
+    };
+    renderWithIntl(
+      <ToastProvider>
+        <SharedInboxesScreen
+          mode="gmail"
+          inboxes={[inbox]}
+          staff={[{ id: "u1", name: "Ana Rusu" }]}
+          connect={ok()}
+          pause={ok()}
+          disconnect={ok()}
+          addMember={ok()}
+          removeMember={ok()}
+        />
+      </ToastProvider>,
+    );
+    expect(screen.getAllByText("office@lift.md").length).toBeGreaterThan(0);
+    expect(screen.getByText("Ana Rusu")).toBeTruthy();
+    expect(screen.getByText("Former user")).toBeTruthy();
+  });
+
+  it("shows the empty state", () => {
+    renderWithIntl(
+      <ToastProvider>
+        <SharedInboxesScreen
+          mode="fake"
+          inboxes={[]}
+          staff={[]}
+          connect={ok()}
+          pause={ok()}
+          disconnect={ok()}
+          addMember={ok()}
+          removeMember={ok()}
+        />
+      </ToastProvider>,
+    );
+    expect(screen.getByText("No shared inboxes yet")).toBeTruthy();
+  });
+});
+
+const thread = (over: Partial<ThreadItem> = {}): ThreadItem => ({
+  id: "0194f1c2-0000-7000-8000-0000000000b1",
+  subject: "Lift oprit",
+  lastMessageAt: "2026-12-01T08:00:00.000Z",
+  status: null,
+  unread: 1,
+  messages: 2,
+  snippet: "Bună ziua",
+  fromName: "Ion Rusu",
+  fromAddress: "ion@client.md",
+  clients: [{ id: "c1", name: "Dacia 23" }],
+  domainOnly: false,
+  hasAttachments: true,
+  ...over,
+});
+
+describe("MailInboxScreen", () => {
+  beforeEach(cleanup);
+
+  it("links back to the newest page when paged", () => {
+    renderWithIntl(
+      <MailInboxScreen
+        mailboxes={[
+          {
+            id: "m1",
+            kind: "personal",
+            address: "ana@lift.md",
+            displayName: null,
+            status: "active",
+            unread: 0,
+          },
+        ]}
+        mailboxId="m1"
+        folder="sent"
+        q=""
+        paged
+        threads={[thread({ unread: 0 })]}
+        nextCursor={null}
+      />,
+    );
+    expect(screen.getByRole("link", { name: "Newer" }).getAttribute("href")).not.toContain(
+      "cursor",
+    );
+    expect(screen.getByRole("link", { name: "Sent" }).getAttribute("aria-current")).toBe("page");
+  });
+
+  it("opens folders and mailboxes in a left panel from the menu button (phones)", async () => {
+    renderWithIntl(
+      <MailInboxScreen
+        mailboxes={[
+          {
+            id: "m1",
+            kind: "personal",
+            address: "ana@lift.md",
+            displayName: null,
+            status: "active",
+            unread: 0,
+          },
+        ]}
+        mailboxId="m1"
+        folder="inbox"
+        q=""
+        threads={[]}
+        nextCursor={null}
+      />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Folders and mailboxes" }));
+    const panel = await screen.findByRole("dialog", { name: "Mail" });
+    expect(panel.getAttribute("data-side")).toBe("left");
+    expect(within(panel).getByRole("link", { name: "Trash" })).toBeTruthy();
+  });
+
+  it("offers to connect when the user has no mailbox", () => {
+    renderWithIntl(
+      <MailInboxScreen
+        mailboxes={[]}
+        mailboxId={null}
+        folder="inbox"
+        q=""
+        threads={[]}
+        nextCursor={null}
+      />,
+    );
+    expect(screen.getByText("No mailbox connected yet")).toBeTruthy();
+  });
+
+  it("lists threads with unread marks, client badges and a domain highlight", () => {
+    renderWithIntl(
+      <MailInboxScreen
+        mailboxes={[
+          {
+            id: "m1",
+            kind: "personal",
+            address: "ana@lift.md",
+            displayName: null,
+            status: "active",
+            unread: 3,
+          },
+          {
+            id: "m2",
+            kind: "shared",
+            address: "office@lift.md",
+            displayName: "Office",
+            status: "active",
+            unread: 0,
+          },
+        ]}
+        mailboxId="m1"
+        folder="inbox"
+        q=""
+        threads={[thread(), thread({ id: "t2", subject: "Other", unread: 0, domainOnly: true })]}
+        nextCursor="1764576000000_0194f1c2-0000-7000-8000-0000000000b1"
+      />,
+    );
+    expect(screen.getAllByText("My Mailbox").length).toBeGreaterThan(0);
+    // One dropdown chooses the mailbox (Max, 2026-12-13).
+    expect(screen.getByRole("combobox", { name: "Mailboxes" }).textContent).toContain(
+      "My Mailbox (3)",
+    );
+    expect(screen.getByText("3 unread conversations")).toBeTruthy();
+    expect(screen.getByText("Lift oprit")).toBeTruthy();
+    expect(screen.getByText("Dacia 23")).toBeTruthy();
+    expect(screen.getByText("Dacia 23 (same domain)")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Older" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Newer" })).toBeNull();
+    // Gmail layout: folders are links in the left rail, the open one marked.
+    const inbox = screen.getByRole("link", { name: /^Inbox/ });
+    expect(inbox.getAttribute("aria-current")).toBe("page");
+    expect(screen.getByRole("link", { name: "Sent" }).getAttribute("href")).toContain(
+      "folder=sent",
+    );
+    expect(screen.getByRole("heading", { level: 1, name: "Mail" })).toBeTruthy();
+    // Gmail: settings (Mail Accounts) is the gear at the top right, beside search.
+    expect(screen.getByRole("link", { name: "Mail Accounts" }).getAttribute("href")).toContain(
+      "/mail/accounts",
+    );
+    expect(screen.getAllByRole("link", { name: /Lift oprit/ })[0]!.getAttribute("href")).toContain(
+      "/mail/threads/",
+    );
+  });
+});
+
+describe("MailThreadScreen", () => {
+  beforeEach(cleanup);
+
+  const detail = (over: Partial<ThreadDetail> = {}): ThreadDetail => ({
+    id: "0194f1c2-0000-7000-8000-0000000000c1",
+    subject: "Lift oprit",
+    mailbox: { id: "m1", kind: "personal", label: "My Mailbox" },
+    clients: [{ id: "c1", name: "Dacia 23", match: "domain" }],
+    canWork: true,
+    messages: [
+      {
+        id: "x1",
+        direction: "in",
+        sentAt: "2026-12-01T08:00:00.000Z",
+        fromName: "Ion",
+        bodyText: "",
+        bodyHtml: '<p>Hi</p><img data-remote-src="https://t.example/p.gif" />',
+        unread: true,
+        trashed: false,
+        inInbox: true,
+        participants: [{ role: "from", address: "ion@client.md", name: "Ion" }],
+        attachments: [
+          {
+            id: "a1",
+            filename: "act.pdf",
+            mimeType: "application/pdf",
+            sizeBytes: 2048,
+            inline: false,
+            state: "remote",
+          },
+          {
+            id: "a2",
+            filename: "run.exe",
+            mimeType: "application/x-msdownload",
+            sizeBytes: 10,
+            inline: false,
+            state: "blocked",
+          },
+        ],
+      },
+    ],
+    ...over,
+  });
+
+  it("marks an unread thread read on opening, and shows images only on request", async () => {
+    const change = ok();
+    renderWithIntl(
+      <ToastProvider>
+        <MailThreadScreen thread={detail()} change={change} showClientLinks />
+      </ToastProvider>,
+    );
+    await vi.waitFor(() =>
+      expect(change).toHaveBeenCalledWith({ threadId: detail().id, action: "read" }),
+    );
+    expect(screen.getByText("Dacia 23 (same domain, check)")).toBeTruthy();
+    expect(screen.getByText("act.pdf")).toBeTruthy();
+    expect(screen.getByText("Blocked: program file")).toBeTruthy();
+    const frame = document.querySelector("iframe")!;
+    expect(frame.getAttribute("srcdoc")).not.toContain(' src="https://t.example');
+    await userEvent.click(screen.getByRole("button", { name: "Show Images" }));
+    expect(document.querySelector("iframe")!.getAttribute("srcdoc")).toContain(
+      ' src="https://t.example/p.gif"',
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Archive" }));
+    expect(change).toHaveBeenLastCalledWith({ threadId: detail().id, action: "archive" });
+  });
+
+  it("offers no changes to a member without mail.inbox.work", () => {
+    const change = ok();
+    renderWithIntl(
+      <ToastProvider>
+        <MailThreadScreen
+          thread={detail({ canWork: false })}
+          change={change}
+          showClientLinks={false}
+        />
+      </ToastProvider>,
+    );
+    expect(screen.queryByRole("button", { name: "Archive" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Move to Trash" })).toBeNull();
+    expect(change).not.toHaveBeenCalled();
+  });
+});

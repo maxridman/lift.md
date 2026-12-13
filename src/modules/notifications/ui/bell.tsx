@@ -152,6 +152,24 @@ export function useBellItems(items: readonly NotificationItem[]): BellItem[] {
             href: "/overview",
           };
         }
+        if (n.template === "documents.file.infected") {
+          return {
+            ...base,
+            title: t("fileInfected.title"),
+            body: t("fileInfected.body", {
+              module: String(n.data.ownerModule ?? ""),
+              signature: String(n.data.signature ?? ""),
+            }),
+          };
+        }
+        if (n.template === "telegram.chat.pending") {
+          return {
+            ...base,
+            title: t("telegramChatPending.title"),
+            body: t("telegramChatPending.body", { title: String(n.data.title ?? "") }),
+            href: "/admin/telegram",
+          };
+        }
         if (n.template === "platform.outbox.gave_up") {
           return {
             ...base,

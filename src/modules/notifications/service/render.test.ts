@@ -28,4 +28,19 @@ describe("renderAuthEmail", () => {
     expect(mail.text).toContain("https://ops.lift.md/x?<b>");
     expect(mail.text).toContain("1 hour.");
   });
+
+  it.each(["ro", "ru", "en"] as const)(
+    "renders the sign-in code email in %s with the code and its lifetime",
+    (locale) => {
+      const mail = renderAuthEmail("identity.two_factor_code", locale, {
+        code: "042517",
+        minutes: 5,
+      });
+      expect(mail.subject.length).toBeGreaterThan(5);
+      expect(mail.subject).not.toContain("042517");
+      expect(mail.text).toContain("042517");
+      expect(mail.text).toContain("5");
+      expect(mail.text).not.toContain("http");
+    },
+  );
 });

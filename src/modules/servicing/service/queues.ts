@@ -7,6 +7,7 @@ import { QUEUE_LIMIT } from "../schemas";
 import {
   selectOngoingIdle,
   selectOpenIdle,
+  selectOpenStopsSince,
   selectReportedIdle,
   selectRequestedParts,
 } from "../db/records";
@@ -99,6 +100,42 @@ export async function listOngoingIdlePeriods(
     affectsFee: r.affects_fee,
     note: r.note,
     reportedAt: r.created_at,
+  }));
+}
+
+export interface OpenStop {
+  id: string;
+  elevatorId: string;
+  from: string;
+  reportedBy: string;
+  /** Users assigned to the lift now, earliest first. */
+  assigneeIds: string[];
+}
+
+const openStopsSchema = z.object({
+  upTo: z.iso.date(),
+  /** The last stop of the previous page (keyset): pass it to read the next page. */
+  after: z.object({ from: z.iso.date(), id: z.uuid() }).nullish(),
+});
+
+/**
+ * Confirmed stops with no return day that began on or before `upTo` (the
+ * Telegram reminders, M5 phase 9), oldest first, 200 a page.
+ */
+export async function listOpenStops(
+  db: DbExecutor,
+  ctx: ActorContext,
+  input: z.input<typeof openStopsSchema>,
+): Promise<OpenStop[]> {
+  authorize(ctx, READ);
+  const { upTo, after } = openStopsSchema.parse(input);
+  const rows = await selectOpenStopsSince(db, upTo, QUEUE_LIMIT, after ?? null);
+  return rows.map((r) => ({
+    id: r.id,
+    elevatorId: r.elevator_id,
+    from: r.from,
+    reportedBy: r.reported_by,
+    assigneeIds: r.assignees,
   }));
 }
 

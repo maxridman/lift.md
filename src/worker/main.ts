@@ -8,20 +8,33 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 
 import {
+  clientAddressBook,
   efacturaFactoryFromEnv,
   mailerFromEnv,
+  mailGatewayFromEnv,
   pdfRendererFromEnv,
   periodLock,
   registerSourceFromEnv,
+  scannerFromEnv,
   secretBoxFromEnv,
   statementParsers,
   storageFromEnv,
+  telegramDownloadLimit,
   supplierDetails,
+  telegramFromEnv,
+  structurerFromEnv,
+  transcriberFromEnv,
   vatPolicy,
 } from "@/composition";
 import { failStaleBankImports } from "@/modules/bank";
-import { type PdfRenderer, sweepStaleUploads } from "@/modules/documents";
+import { sweepExpiredOauthCodes } from "@/modules/mail";
+import { type PdfRenderer, RESCAN_QUEUE, sweepStaleUploads } from "@/modules/documents";
 import { expireStaleDeliveries } from "@/modules/notifications";
+import {
+  sendIdleReminders,
+  sweepTelegramInbox,
+  sweepUnstructuredReports,
+} from "@/modules/telegram";
 import { chisinauHour, todayInChisinau } from "@/platform/dates";
 import { poolConfig } from "@/platform/db";
 import { parseServerEnv } from "@/platform/env";
@@ -44,7 +57,14 @@ import {
   matchBankLinesHandler,
 } from "./handlers/bank";
 import { COMPANYDIR_SYNC, companydirSyncHandler } from "./handlers/companydir";
-import { verifyUploadHandler } from "./handlers/documents";
+import {
+  connectMailboxHandler,
+  modifyMailHandler,
+  revokeMailboxHandler,
+  syncMailboxHandler,
+  syncRoundHandler,
+} from "./handlers/mail";
+import { rescanHandler, scanFileHandler, verifyUploadHandler } from "./handlers/documents";
 import { alertAdmins, deliverHandler } from "./handlers/notifications";
 import {
   linkProcurementHandler,
@@ -62,6 +82,14 @@ import {
   renderOfferPdfHandler,
 } from "./handlers/sales";
 import { NIGHTLY, refreshReportsHandler } from "./handlers/reporting";
+import {
+  fetchMediaHandler,
+  structureHandler,
+  transcribeHandler,
+  processUpdateHandler,
+  registerBot,
+  sendHandler,
+} from "./handlers/telegram";
 import { QUEUES } from "./queues";
 import { subscribersOf } from "./subscriptions";
 
@@ -173,6 +201,77 @@ async function main(): Promise<void> {
     if (!job) return;
     log.info({ jobId: job.id, outcome: await verify(job) }, "upload verified");
   });
+  const scanner = scannerFromEnv(env);
+  if (!scanner) log.warn("CLAMD_URL is not set: files are served without a malware scan");
+  const scanDeps = { storage, scanner };
+  const scan = scanFileHandler(db, scanDeps);
+  await boss.work("documents.scan-file", async ([job]) => {
+    if (!job) return;
+    log.info({ jobId: job.id, outcome: await scan(job) }, "file scanned");
+  });
+  const rescan = rescanHandler(db, scanDeps);
+  await boss.work(RESCAN_QUEUE, async ([job]) => {
+    if (!job) return;
+    const run = await rescan(job);
+    log.info({ jobId: job.id, ...run }, "older files scanned");
+    if (run.next) await boss.send(RESCAN_QUEUE, { after: run.next });
+  });
+  // Files stored before ClamAV (or whose scan job was lost) are scanned once a scanner exists.
+  if (scanner) await boss.send(RESCAN_QUEUE, {}, { singletonKey: "rescan" });
+
+  // Telegram bot (M5, ADR-063). Updates are stored either way; without a token nothing is sent.
+  const processTelegram = processUpdateHandler(db);
+  await boss.work("telegram.process-update", async ([job]) => {
+    if (!job) return;
+    log.info({ jobId: job.id, ...(await processTelegram(job)) }, "telegram update processed");
+  });
+  // Voice notes and report sorting (M5 phase 6): without keys, reports reach the office unsorted.
+  const transcribe = transcribeHandler(db, { storage, transcriber: transcriberFromEnv(env) });
+  await boss.work("telegram.transcribe", { localConcurrency: 2 }, async ([job]) => {
+    if (!job) return;
+    log.info({ jobId: job.id, ...(await transcribe(job)) }, "telegram voice handled");
+  });
+  const structure = structureHandler(db, { structurer: structurerFromEnv(env) });
+  await boss.work("telegram.structure", { localConcurrency: 2 }, async ([job]) => {
+    if (!job) return;
+    log.info({ jobId: job.id, ...(await structure(job)) }, "telegram report sorted");
+  });
+  await boss.work("telegram.idle-reminder", async ([job]) => {
+    if (!job) return;
+    log.info({ jobId: job.id, sent: await sendIdleReminders(db) }, "telegram reminders queued");
+  });
+  // Every morning at 09:00 Chisinau (F8); the messages wait in the outbox without a bot token.
+  await boss.schedule("telegram.idle-reminder", "0 9 * * *", null, { tz: "Europe/Chisinau" });
+  const telegram = telegramFromEnv(env);
+  if (telegram) {
+    const send = sendHandler(db, telegram);
+    await boss.work("telegram.send", async ([job]) => {
+      if (!job) return;
+      log.info({ jobId: job.id, ...(await send(job)) }, "telegram message handled");
+    });
+    const fetchFile = fetchMediaHandler(db, {
+      gateway: telegram,
+      storage,
+      maxDownloadBytes: telegramDownloadLimit(env),
+    });
+    await boss.work("telegram.fetch-media", { localConcurrency: 2 }, async ([job]) => {
+      if (!job) return;
+      log.info({ jobId: job.id, ...(await fetchFile(job)) }, "telegram media handled");
+    });
+    if (env.APP_URL?.startsWith("https://") && env.TELEGRAM_WEBHOOK_SECRET) {
+      registerBot(telegram, { appUrl: env.APP_URL, secret: env.TELEGRAM_WEBHOOK_SECRET })
+        .then((url) => log.info({ url }, "telegram webhook registered"))
+        .catch((error: unknown) =>
+          log.error({ err: error }, "telegram webhook registration failed"),
+        );
+    } else {
+      log.warn(
+        "APP_URL (https) or TELEGRAM_WEBHOOK_SECRET missing: the telegram webhook is not registered",
+      );
+    }
+  } else {
+    log.warn("TELEGRAM_BOT_TOKEN is not set: the bot sends nothing");
+  }
 
   const generate = generatePeriodHandler(db);
   await boss.work("billing.period.generate", async ([job]) => {
@@ -214,6 +313,54 @@ async function main(): Promise<void> {
   });
   // Nightly at 02:30 Chisinau; pg-boss keeps one schedule per name (re-registering updates it).
   await boss.schedule("reporting.refresh", "30 2 * * *", NIGHTLY, { tz: "Europe/Chisinau" });
+
+  // Mail (ADR-065): only when a gateway is configured (MAIL_GATEWAY != off).
+  const mailGateway = mailGatewayFromEnv(env);
+  if (mailGateway) {
+    const mailDeps = { box, gateway: mailGateway };
+    const connectMailbox = connectMailboxHandler(db, mailDeps);
+    await boss.work("mail.connect", async ([job]) => {
+      if (!job) return;
+      log.info({ jobId: job.id, outcome: await connectMailbox(job) }, "mailbox connect handled");
+    });
+    const revokeMailbox = revokeMailboxHandler(db, mailDeps);
+    await boss.work("mail.revoke", async ([job]) => {
+      if (!job) return;
+      log.info({ jobId: job.id, outcome: await revokeMailbox(job) }, "mailbox token revoked");
+    });
+    const modifyMail = modifyMailHandler(db, mailDeps);
+    await boss.work("mail.modify", async ([job]) => {
+      if (!job) return;
+      log.info({ jobId: job.id, outcome: await modifyMail(job) }, "mail change applied in Gmail");
+    });
+    const syncRound = syncRoundHandler(
+      db,
+      (mailboxId) => boss.send("mail.sync", { mailboxId }, { singletonKey: mailboxId }),
+      newId,
+    );
+    await boss.work("mail.sync-round", async ([job]) => {
+      if (!job) return;
+      log.debug({ jobId: job.id, ...(await syncRound()) }, "mail sync round");
+    });
+    const syncMailbox = syncMailboxHandler(
+      db,
+      { ...mailDeps, addressBook: clientAddressBook },
+      newId,
+    );
+    await boss.work("mail.sync", async ([job]) => {
+      if (!job) return;
+      // Counts and codes only: no addresses, subjects or bodies in the log.
+      const result = await syncMailbox(job);
+      const quiet =
+        result.outcome === "skipped" ||
+        (result.outcome === "synced" &&
+          result.imported + result.updated + result.removed + result.skipped === 0);
+      log[quiet ? "debug" : "info"]({ jobId: job.id, ...result }, "mailbox synced");
+    });
+    await boss.schedule("mail.sync-round", "* * * * *", null);
+  } else {
+    await boss.unschedule("mail.sync-round").catch(() => undefined);
+  }
 
   const syncLog = log.child({ queue: COMPANYDIR_SYNC });
   const syncCompanies = companydirSyncHandler(db, {
@@ -293,6 +440,15 @@ async function main(): Promise<void> {
     )
       .then((failed) => failed && log.warn({ failed }, "stale bank imports failed"))
       .catch((error: unknown) => log.error({ err: error }, "bank import sweep failed"));
+    sweepExpiredOauthCodes(db)
+      .then((swept) => swept && log.info({ swept }, "expired mail codes deleted"))
+      .catch((error: unknown) => log.error({ err: error }, "mail code sweep failed"));
+    sweepTelegramInbox(db)
+      .then((cleared) => cleared && log.info({ cleared }, "old telegram payloads cleared"))
+      .catch((error: unknown) => log.error({ err: error }, "telegram inbox sweep failed"));
+    sweepUnstructuredReports(db)
+      .then((handed) => handed && log.warn({ handed }, "unsorted telegram reports sent to review"))
+      .catch((error: unknown) => log.error({ err: error }, "telegram report sweep failed"));
   }, SWEEP_INTERVAL_MS);
 
   // Once a night (from 02:00 Chisinau), checked hourly; one worker runs it.

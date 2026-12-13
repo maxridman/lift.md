@@ -60,8 +60,19 @@ jobs:
           RUSTFS_ACCESS_KEY: lift-ci
           RUSTFS_SECRET_KEY: lift-ci-secret
         ports: ["9000:9000"]
+      clamav:
+        # Real clamd for the EICAR test (tests/integration/documents-scan.test.ts, ADR-063).
+        # The image carries its signature database; no download in CI.
+        image: clamav/clamav:1.5.5
+        env:
+          CLAMAV_NO_FRESHCLAMD: "true"
+          CLAMAV_NO_MILTERD: "true"
+        ports: ["3310:3310"]
+        options: >-
+          --health-cmd "clamdcheck.sh" --health-interval 10s --health-timeout 10s --health-retries 30
     env:
       TEST_DATABASE_URL: postgres://lift:lift@localhost:5432/lift
+      CLAMD_TEST_URL: tcp://localhost:3310
       SMTP_URL: smtp://localhost:1025
       MAILPIT_URL: http://localhost:8025
       S3_TEST_ENDPOINT: http://localhost:9000
@@ -166,11 +177,16 @@ jobs:
       - run: |
           echo "BETTER_AUTH_SECRET=$(node -e "console.log(require('crypto').randomBytes(32).toString('base64'))")" >> "$GITHUB_ENV"
           echo "CREDENTIALS_MASTER_KEY=1:$(node -e "console.log(require('crypto').randomBytes(32).toString('base64'))")" >> "$GITHUB_ENV"
+          echo "DATABASE_APP_PASSWORD=$(node -e "console.log(require('crypto').randomBytes(24).toString('hex'))")" >> "$GITHUB_ENV"
+      # Migrate as the owner and create the app login (Phase 5); app and worker then run as
+      # lift_app_login, as in production, so every e2e journey proves the grants. Specs keep
+      # the owner URL in DATABASE_URL for their own setup.
       - run: pnpm db:migrate
+      - run: echo "E2E_APP_DATABASE_URL=postgres://lift_app_login:${DATABASE_APP_PASSWORD}@postgres:5432/lift" >> "$GITHUB_ENV"
       - run: pnpm build
         env: { ENABLE_UI_PREVIEW: "0" }
       - name: Start the worker
-        run: nohup pnpm exec tsx src/worker/main.ts > worker.log 2>&1 &
+        run: DATABASE_URL="$E2E_APP_DATABASE_URL" nohup pnpm exec tsx src/worker/main.ts > worker.log 2>&1 &
       - run: pnpm test:e2e:auth
       - run: pnpm test:e2e:auth:mobile
       - if: failure()
@@ -221,7 +237,9 @@ jobs:
           file: docker/Dockerfile
           load: true
           tags: ghcr.io/${{ github.repository_owner }}/lift-ops:${{ github.sha }}
-      - uses: aquasecurity/trivy-action@0.28.0
+      # Pinned to the v0.35.0 commit: the 0.28.0 tag was removed after the March 2026
+      # trivy-action tag compromise (CVE-2026-33634); never use a movable tag here.
+      - uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # v0.35.0
         with:
           image-ref: ghcr.io/${{ github.repository_owner }}/lift-ops:${{ github.sha }}
           severity: CRITICAL,HIGH

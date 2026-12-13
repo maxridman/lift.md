@@ -37,3 +37,15 @@ export interface ObjectStorage {
 export interface PdfRenderer {
   render(html: string, options: { paper: "A4" }): Promise<Uint8Array>;
 }
+
+/** What a malware scan of one file found (ADR-023, ADR-063). */
+export type ScanVerdict = { status: "clean" } | { status: "infected"; signature: string };
+
+/**
+ * Malware scanner (ClamAV's clamd in M5, ADR-063). Reads the bytes once.
+ * Throws when it cannot give a verdict (scanner down, a size or scan limit
+ * hit, a timeout): a file it could not scan is never treated as clean.
+ */
+export interface MalwareScanner {
+  scan(bytes: AsyncIterable<Uint8Array>): Promise<ScanVerdict>;
+}

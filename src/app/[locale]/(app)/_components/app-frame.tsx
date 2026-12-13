@@ -6,7 +6,6 @@ import {
   BookOpen,
   BriefcaseBusiness,
   HardHat,
-  Compass,
   Settings,
   Wrench,
   DatabaseZap,
@@ -20,6 +19,8 @@ import {
   KeyRound,
   Landmark,
   Gauge,
+  Inbox,
+  Mail,
   LayoutDashboard,
   ListChecks,
   Package,
@@ -40,6 +41,9 @@ import {
   IdCard,
   SlidersHorizontal,
   SearchCheck,
+  MessagesSquare,
+  MessageSquareText,
+  UserCheck,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useMemo, type ReactNode } from "react";
@@ -83,7 +87,7 @@ export function AppFrame({
       {
         id: "overview",
         label: t("groupOverview"),
-        icon: Compass,
+        // Top-level links with no heading, above the foldable sections.
         foldable: false,
         items: [
           {
@@ -100,6 +104,13 @@ export function AppFrame({
             href: "/overview",
             icon: Gauge,
             permission: "reporting.overview.read",
+          },
+          {
+            id: "mail",
+            label: t("mail"),
+            href: "/mail",
+            icon: Mail,
+            permission: ["mail.connect", "mail.inbox.read"],
           },
         ],
       },
@@ -163,6 +174,13 @@ export function AppFrame({
             href: "/servicing/parts",
             icon: Package,
             permission: "servicing.read",
+          },
+          {
+            id: "maintenance-queries",
+            label: t("maintenanceQueries"),
+            href: "/servicing/queries",
+            icon: MessageSquareText,
+            permission: "telegram.review.maintenance",
           },
         ],
       },
@@ -285,6 +303,13 @@ export function AppFrame({
             permission: "projects.task.work",
           },
           {
+            id: "installation-queries",
+            label: t("installationQueries"),
+            href: "/projects/queries",
+            icon: MessageSquareText,
+            permission: "telegram.review.installation",
+          },
+          {
             id: "purchase-requests",
             label: t("purchaseRequests"),
             href: "/procurement/requests",
@@ -322,11 +347,32 @@ export function AppFrame({
             permission: "identity.role.manage",
           },
           {
+            id: "shared-inboxes",
+            label: t("sharedInboxes"),
+            href: "/admin/mail",
+            icon: Inbox,
+            permission: "mail.inbox.manage",
+          },
+          {
             id: "company-register",
             label: t("companyRegister"),
             href: "/admin/company-register",
             icon: DatabaseZap,
             permission: "companydir.sync",
+          },
+          {
+            id: "telegram-groups",
+            label: t("telegramGroups"),
+            href: "/admin/telegram",
+            icon: MessagesSquare,
+            permission: "telegram.chats.manage",
+          },
+          {
+            id: "telegram-users",
+            label: t("telegramUsers"),
+            href: "/admin/telegram/users",
+            icon: UserCheck,
+            permission: "telegram.users.read",
           },
           {
             id: "vat-rules",

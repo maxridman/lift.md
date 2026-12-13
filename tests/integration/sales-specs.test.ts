@@ -52,8 +52,8 @@ describeWithDb("sales vendor specifications", () => {
   async function upload(by: UserActor, ownerModule = "sales", status = "verified") {
     const id = newId();
     await db.execute(sql`
-      INSERT INTO documents.file (id, bucket, object_key, original_name, mime_type, size_bytes, sha256, owner_module, uploaded_by, upload_status)
-      VALUES (${id}, 'files', ${`${ownerModule}/${id}`}, 'spec.pdf', 'application/pdf', 10, ${"c".repeat(64)}, ${ownerModule}, ${by.userId}, ${status})`);
+      INSERT INTO documents.file (id, bucket, object_key, original_name, mime_type, size_bytes, sha256, owner_module, uploaded_by, upload_status, scan_status)
+      VALUES (${id}, 'files', ${`${ownerModule}/${id}`}, 'spec.pdf', 'application/pdf', 10, ${"c".repeat(64)}, ${ownerModule}, ${by.userId}, ${status}, 'clean')`);
     return id;
   }
   const lead = async (title: string) =>

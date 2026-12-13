@@ -19,7 +19,7 @@ import {
 } from "../../src/modules/companydir";
 import { createRunProgress } from "../../src/modules/companydir/service/runs";
 import { importRegisterFile, sha256File } from "../../src/modules/companydir/service/sync";
-import { beginUpload, completeUpload, verifyUpload } from "../../src/modules/documents";
+import { beginUpload, completeUpload, scanFile, verifyUpload } from "../../src/modules/documents";
 import { type ActorContext, systemActor, type UserActor } from "../../src/platform/actor";
 import { newId } from "../../src/platform/ids";
 import { Forbidden } from "../../src/platform/problem";
@@ -257,7 +257,14 @@ describeWithDb("company directory import runs", () => {
       const { rows } = await db.execute<{ event_id: string }>(sql`
         SELECT event_id FROM platform.outbox
          WHERE event_type = 'documents.file.uploaded.v1' AND aggregate_id = ${fileId}`);
-      return verifyUpload(db, storage, { fileId, eventId: rows[0]!.event_id });
+      const verified = await verifyUpload(db, storage, { fileId, eventId: rows[0]!.event_id });
+      // Every stored file is scanned before it is used (M5, ADR-063); no scanner here: skipped.
+      const stored = await db.execute<{ event_id: string }>(sql`
+        SELECT event_id FROM platform.outbox
+         WHERE event_type = 'documents.file.stored.v1' AND aggregate_id = ${fileId}`);
+      if (stored.rows[0])
+        await scanFile(db, { storage }, { fileId, eventId: stored.rows[0].event_id });
+      return verified;
     }
 
     it("goes from upload to applied snapshot, audited", async () => {

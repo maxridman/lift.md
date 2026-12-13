@@ -7,6 +7,8 @@ import {
   addServiceLogEntrySchema,
   approveSparePart,
   approveSparePartSchema,
+  assignElevators,
+  assignmentChangeSchema,
   confirmIdlePeriod,
   confirmIdlePeriodSchema,
   elevatorHistorySchema,
@@ -21,6 +23,7 @@ import {
   rejectIdlePeriodSchema,
   rejectSparePart,
   rejectSparePartSchema,
+  unassignElevators,
 } from "@/modules/servicing";
 import { getDb } from "@/platform/db";
 
@@ -131,5 +134,20 @@ export async function rejectPartAction(raw: unknown) {
 export async function loadServicingHistoryAction(raw: unknown) {
   return runAction(raw, elevatorHistorySchema, (ctx, i) => getElevatorHistory(getDb(), ctx, i), {
     name: "servicing.history",
+  });
+}
+
+/** Technicians of an elevator (M5, servicing.assignment.write). */
+export async function assignElevatorsAction(raw: unknown) {
+  return runAction(raw, assignmentChangeSchema, (ctx, i) => assignElevators(getDb(), ctx, i), {
+    ...SERVICING,
+    name: "servicing.assignElevators",
+  });
+}
+
+export async function unassignElevatorsAction(raw: unknown) {
+  return runAction(raw, assignmentChangeSchema, (ctx, i) => unassignElevators(getDb(), ctx, i), {
+    ...SERVICING,
+    name: "servicing.unassignElevators",
   });
 }

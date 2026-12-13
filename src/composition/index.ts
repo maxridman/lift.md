@@ -2,6 +2,12 @@ import { createAspRegisterSource } from "@/integrations/asp/asp-register-source"
 import { fincombankXml } from "@/integrations/bankfeed/file/fincombank-xml";
 import { createFakeEFactura } from "@/integrations/efactura/fake";
 import { createSoapEFactura } from "@/integrations/efactura/soap";
+import { createFakeGmail } from "@/integrations/gmail/fake";
+import { createGmailGateway } from "@/integrations/gmail/gmail";
+import { createClamdScanner, parseClamdUrl } from "@/integrations/clamav/clamd";
+import { createClaudeStructurer } from "@/integrations/anthropic/structurer";
+import { createScribeTranscriber } from "@/integrations/elevenlabs/scribe";
+import { createBotApiGateway } from "@/integrations/telegram/bot-api";
 import { createGotenbergRenderer } from "@/integrations/gotenberg/gotenberg";
 import { createS3Storage } from "@/integrations/s3/s3-storage";
 import { createSmtpMailer } from "@/integrations/smtp/smtp-mailer";
@@ -19,9 +25,17 @@ import {
   type RegisterSource,
   searchCompanies,
 } from "@/modules/companydir";
-import type { FileAccess, ObjectStorage, PdfRenderer } from "@/modules/documents";
+import type { FileAccess, MalwareScanner, ObjectStorage, PdfRenderer } from "@/modules/documents";
+import { getOwnEmail } from "@/modules/identity";
+import type { ClientAddressBook, ConnectDeps, MailboxGateway } from "@/modules/mail";
 import type { Mailer } from "@/modules/notifications";
-import type { CompanyLookup, PeriodLock } from "@/modules/register";
+import { type CompanyLookup, matchClientsByAddress, type PeriodLock } from "@/modules/register";
+import {
+  CLOUD_FILE_LIMIT,
+  type FieldReportStructurer,
+  type TelegramGateway,
+  type Transcriber,
+} from "@/modules/telegram";
 import type { SupplierDetails, VatPolicy } from "@/modules/sales";
 import { createSecretBox, parseMasterKeys, type SecretBox } from "@/platform/crypto";
 import { type ServerEnv, serverEnv } from "@/platform/env";
@@ -80,6 +94,11 @@ export function pdfRendererFromEnv(env: ServerEnv): PdfRenderer {
   return createGotenbergRenderer({ url: env.GOTENBERG_URL });
 }
 
+/** The worker's malware scanner, or undefined when `CLAMD_URL` is unset (no scanning, ADR-063). */
+export function scannerFromEnv(env: ServerEnv): MalwareScanner | undefined {
+  return env.CLAMD_URL ? createClamdScanner(parseClamdUrl(env.CLAMD_URL)) : undefined;
+}
+
 let webRenderer: PdfRenderer | undefined;
 
 /** The web process's PDF renderer (QR label sheets are a synchronous download). */
@@ -126,6 +145,8 @@ export const fileAccess: FileAccess = {
   projects: "projects.read",
   // Opportunity files and vendor specifications (M6 phase 2).
   sales: "sales.read",
+  // Telegram report media, for the two review queues (M5 phase 8).
+  telegram: ["telegram.review.maintenance", "telegram.review.installation"],
 };
 
 /**
@@ -161,4 +182,77 @@ export function registerSourceFromEnv(env: ServerEnv): RegisterSource {
     pageUrl: env.ASP_REGISTER_PAGE_URL,
     allowedHosts: ASP_ALLOWED_HOSTS,
   });
+}
+
+/**
+ * The mail gateway (ADR-065), or null when mail is off. The fake keeps its
+ * mailboxes for the life of the process (local demos, e2e); Gmail talks only
+ * to Google's fixed hosts with the OAuth client from the environment.
+ */
+export function mailGatewayFromEnv(env: ServerEnv): MailboxGateway | null {
+  if (env.MAIL_GATEWAY === "off") return null;
+  if (env.MAIL_GATEWAY === "fake") return createFakeGmail();
+  if (!env.GOOGLE_OAUTH_CLIENT_ID || !env.GOOGLE_OAUTH_CLIENT_SECRET) return null;
+  return createGmailGateway({
+    clientId: env.GOOGLE_OAUTH_CLIENT_ID,
+    clientSecret: env.GOOGLE_OAUTH_CLIENT_SECRET,
+  });
+}
+
+/** Which mail route the app shows (no adapter is built in a request). */
+export function mailMode(): "off" | "gmail" | "fake" {
+  return serverEnv().MAIL_GATEWAY;
+}
+
+/** Register client addresses for mail matching (ADR-065): mail may not read register tables. */
+export const clientAddressBook: ClientAddressBook = {
+  match: (db, ctx, addresses, publicDomains) =>
+    matchClientsByAddress(db, ctx, { addresses, publicDomains }),
+};
+
+/** The signed-in user's own address for personal mailboxes (ADR-065). */
+export const staffDirectory: ConnectDeps["staff"] = { ownEmail: getOwnEmail };
+
+/**
+ * What a request needs to connect a mailbox: the sealing box, the consent-URL
+ * builder (pure, no network) and the public origin for Google's redirect.
+ */
+export function appMailConnectDeps(): ConnectDeps {
+  const env = serverEnv();
+  return {
+    box: appSecretBox(),
+    gateway: mailGatewayFromEnv(env),
+    appUrl: env.APP_URL ?? "http://localhost:3000",
+    staff: staffDirectory,
+  };
+}
+
+/** The Telegram Bot API (ADR-063), or undefined when TELEGRAM_BOT_TOKEN is unset (the bot is off). */
+/** Our own bot-api server serves files up to the ADR-018 limits; the cloud API up to 20 MB. */
+export function telegramDownloadLimit(env: ServerEnv): number {
+  return env.TELEGRAM_API_ROOT && env.TELEGRAM_FILE_ROOT ? 200 * 1024 * 1024 : CLOUD_FILE_LIMIT;
+}
+
+export function telegramFromEnv(env: ServerEnv): TelegramGateway | undefined {
+  if (!env.TELEGRAM_BOT_TOKEN) return undefined;
+  return createBotApiGateway({
+    token: env.TELEGRAM_BOT_TOKEN,
+    ...(env.TELEGRAM_API_ROOT ? { apiRoot: env.TELEGRAM_API_ROOT } : {}),
+    ...(env.TELEGRAM_FILE_ROOT ? { fileRoot: env.TELEGRAM_FILE_ROOT } : {}),
+  });
+}
+
+/** ElevenLabs Scribe for voice notes (M5 phase 6), or undefined without ELEVENLABS_API_KEY. */
+export function transcriberFromEnv(env: ServerEnv): Transcriber | undefined {
+  if (!env.ELEVENLABS_API_KEY) return undefined;
+  return createScribeTranscriber({
+    apiKey: env.ELEVENLABS_API_KEY,
+    model: env.ELEVENLABS_STT_MODEL,
+  });
+}
+
+/** Claude for sorting field reports (M5 phase 6), or undefined without ANTHROPIC_API_KEY. */
+export function structurerFromEnv(env: ServerEnv): FieldReportStructurer | undefined {
+  if (!env.ANTHROPIC_API_KEY) return undefined;
+  return createClaudeStructurer({ apiKey: env.ANTHROPIC_API_KEY, model: env.ANTHROPIC_MODEL });
 }
