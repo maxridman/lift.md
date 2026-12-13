@@ -48,7 +48,7 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 | [038](#adr-038) | RustFS replaces MinIO for local object storage; production storage chosen in Phase 5 | Accepted (developer, 2026-12-11, OQ-13 default) |
 | [039](#adr-039) | Outbox jobs get deterministic ids; auth email is at least once | Accepted (M1 phase 4, 2026-12-12) |
 | [040](#adr-040) | Own session policy (role lifetimes, idle limit, sliding) on top of Better Auth; per-account login limit | Accepted (M1 phase 5, 2026-12-12) |
-| [046](#adr-046) | Company directory from the ASP state register, its own milestone after Phase 5; search in Postgres | Accepted (Max, 2026-12-12); moved out of M1 the same day |
+| [046](#adr-046) | Company directory from the ASP state register, its own milestone after Phase 5; search in Postgres | Accepted (Max, 2026-12-12); moved out of M1 the same day; amended by ADR-062 (built now) |
 | [047](#adr-047) | Register import: upload by server action, dry run and commit in the worker, in-memory XLSX read behind a zip pre-check | Accepted (M1 phase 10, within the confirmed M1 plan) |
 | [048](#adr-048) | QR stickers: route handler for `/e/{token}`, scan log in servicing, label sheet 24 per A4 (70 x 37 mm) rendered by Gotenberg in the request | Accepted (M1 phase 11; sticker size open for Max) |
 | [049](#adr-049) | One e-Factura invoice per client and month over its contracts' statements (`billing.invoice`); M2 plan defaults confirmed | Accepted (Max, 2026-12-12) |
@@ -57,6 +57,7 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 | [052](#adr-052) | Statement approval, gapless numbering, invoice rebuild and Forma 2 PDFs; company details in the database | Accepted (within the M2 plan, Max 2026-12-12) |
 | [053](#adr-053) | Closing, reopening and correcting a month; in-app notifications by template and permission | Accepted (within the M2 plan, Max 2026-12-12) |
 | [054](#adr-054) | Issuing invoices and sending them to e-Factura (own SOAP client, one upload per invoice version, search before any retry) or exporting XML | Accepted (within the M2 plan, Max 2026-12-12); SFS details still verified at the spike (OQ-04) |
+| [062](#adr-062) | Company directory built now on the platform (amends ADR-046's "after Phase 5"); search by index-bounded prefix and GiST KNN scans, ranked in TypeScript | Accepted (Max, 2026-12-13, "Company directory finalize") |
 
 ---
 
@@ -320,7 +321,7 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - **Alternatives considered:** custom roles only, built-in roles fixed in code (Max chose editable built-in roles); per-user grants only (no reusable role).
 
 ### ADR-046
-**Company directory from the ASP state register. Max first chose to build it in M1 as phase 9b (2026-12-12, 09:44 UTC), then the same day (11:39 Chisinau) moved it to a separate milestone after Phase 5. The work done so far stays on branch `claude/m1-company-directory` (draft PR #5).**
+**Company directory from the ASP state register. Max first chose to build it in M1 as phase 9b (2026-12-12, 09:44 UTC), then the same day (11:39 Chisinau) moved it to a separate milestone after Phase 5. The work done so far stays on branch `claude/m1-company-directory` (draft PR #5).** (Amended by [ADR-062](#adr-062): Max decided on 2026-12-13 to build it now rather than after Phase 5; the search design changed too.)
 - New module `companydir` with its own schema. It holds a read-only copy of the weekly open-data file from ASP (about 305k companies). A worker job downloads, checks, compares and applies the file, and an admin can also upload it by hand.
 - Search runs in Postgres (`pg_trgm` plus `unaccent`, with Latin and Cyrillic name forms), not in a separate search service. The register uses it through a `CompanyLookup` port to fill in a new client, warn about duplicates and liquidated firms, and list status changes for lift.md's own clients.
 - New permissions `companydir.read` (office roles) and `companydir.sync` (admin). Leader and founder names are public register data but still personal data, so only staff see them and nothing is matched across people.
@@ -478,6 +479,15 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - **MSign (OQ-14 default, phase 8):** deferred. No `SignatureGateway` adapter or MSign SOAP client is built in M8; acts and contracts are signed outside the platform (on paper or in MSign directly) as today. OQ-14 only said MSign is possible (ADR-037); it comes back as its own plan if Max asks for it.
 - **Demo data (phase 8):** `db:seed` adds `Demo:` document contacts, a due milestone of the registered demo contract, five `Demo:` employees and a draft payroll month (`scripts/seed/demo-accounting.ts`). The seed's actor holds the payroll codes in code only; no user gets a payroll grant from it.
 - **Documents:** the PDF is a Forma 2 act variant ("Lucrări de instalare a ascensoarelor" / "Монтаж лифтов") with the site address; the e-Factura row code for `project_work` is "LM" until the OQ-04 spike confirms it.
+
+### ADR-062
+**Company directory finalize: build it now. Decided by Max 2026-12-13 ("Company directory finalize").** Amends [ADR-046](#adr-046), whose "after Phase 5" it supersedes; the rest of ADR-046 stands.
+- The parked work from branch `claude/m1-company-directory` (draft PR #5) is ported onto the platform, not merged (it forked from an old M1 base): module `companydir`, the ASP adapter and fake, the `companydir.sync` worker job and queue, env `ASP_REGISTER_PAGE_URL` and `COMPANYDIR_SYNC_CRON`. Its migration `0021` is regenerated as `0053_companydir_core.sql` with the same hand-written grants, cross-schema FK and fillfactor.
+- Permissions: `companydir.read` (office roles, not technician or installation) and `companydir.sync` (admin) are new codes, so the catalogue sync adds them to the existing built-in roles once (ADR-045); the Global Admin gets both. Neither is sensitive or explicit-only.
+- **Search (plan step 5).** The parked design (one GIN trigram index, `LIKE '%q%' OR name_norm % q` sorted by rank) had p95 188 ms on the real file, driven by short and common words, because every match was sorted. Now every query reads a bounded number of index rows: IDNO and legacy-code prefixes and name prefixes come from btree `text_pattern_ops` indexes in index order (`ORDER BY ... USING ~<~ LIMIT n`); when prefix hits don't fill the limit, a GiST trigram index (`gist_trgm_ops(siglen = 1024)`) gives the nearest names by word similarity (`ORDER BY q <<-> name_norm LIMIT n`), filtered to names that contain something like one of the two longest query words (`word <% name_norm`); the two scans run at the same time. Ranking is pure TypeScript (`companydir/engine/rank.ts`): same name, prefix, a word starting with the query, similar names (word similarity at least 0.4); then active, in liquidation or insolvent, liquidated, removed. Endpoint `GET /api/v1/companydir/search` (limit clamped to 20).
+- Measured on 305,000 synthetic names (`tests/integration/companydir-search.test.ts`, opt-in with `COMPANYDIR_BENCH_ROWS`): p50 under 1 ms and p95 about 25 ms (names only about 26 ms) over a mix of 2-character, common-word, person, full-name, typo, Cyrillic and IDNO queries; Max checks the real file with `COMPANYDIR_SAMPLE_FILE`.
+- The streaming XLSX reader reads the file again when ExcelJS loses the workbook part before yielding a sheet (about 1 read in 75 of ExcelJS-written files; `platform/spreadsheet`).
+- **Alternatives considered:** keep GIN and tune the threshold (still sorts every match of a common word); a KNN scan on the whole query (on long or rare names it reads most of the index, 40 to 70 ms); a separate words table (another table to keep in step for a gain the two-phase query already gives); an external search engine (ADR-046).
 
 ## Open decisions
 
