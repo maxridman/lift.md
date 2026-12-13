@@ -165,6 +165,14 @@ export async function linkFor(email: string): Promise<string> {
 }
 
 /**
+ * Forgets sign-in attempts (per IP and per account), so a spec that signs in
+ * many times from one machine doesn't hit the 5-per-15-minutes limit.
+ */
+export async function forgetLoginAttempts(): Promise<void> {
+  await withDb((db) => db.execute(sql`DELETE FROM identity.rate_limit`));
+}
+
+/**
  * A fresh first admin, re-runnable on one database: earlier admins are
  * retired and login attempts forgotten. Returns the set-password link path.
  */

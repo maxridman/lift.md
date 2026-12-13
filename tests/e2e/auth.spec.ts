@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import {
   dbNow,
+  forgetLoginAttempts,
   freshFirstAdmin,
   passCodeIfAsked,
   PASSWORD,
@@ -83,6 +84,8 @@ test("a wrong password shows an error and an outside next is ignored", async ({ 
 test("an admin needs the emailed code: a wrong one is refused, the right one gets in", async ({
   page,
 }) => {
+  // The tests above already used this machine's 5 sign-ins per 15 minutes.
+  await forgetLoginAttempts();
   await page.goto("/en/login");
   await page.getByLabel("Email or phone number").fill(email);
   await page.getByRole("textbox", { name: "Password", exact: true }).fill(PASSWORD);
