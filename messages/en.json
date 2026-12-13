@@ -812,7 +812,17 @@
     "payroll_read": "View payroll",
     "payroll_write": "Prepare payroll",
     "payroll_approve": "Approve and pay payroll",
-    "companydir_watch": "Watch our clients in the state register"
+    "companydir_watch": "Watch our clients in the state register",
+    "mail_connect": "Connect own mailbox",
+    "mail_client_read": "See client emails from shared inboxes",
+    "mail_inbox_read": "Read shared inboxes they belong to",
+    "mail_inbox_work": "Answer and assign shared inbox emails",
+    "mail_inbox_manage": "Manage shared inboxes and members",
+    "mail_signature_manage": "Edit email signatures of all users",
+    "mail_erase": "Erase a person's emails",
+    "files_private": "Use My Files",
+    "files_shared": "Use Shared Files",
+    "files_manage": "Manage all folders and rights"
   },
   "permissionGroups": {
     "identity": "Users",
@@ -827,7 +837,9 @@
     "procurement": "Procurement",
     "sales": "Sales",
     "reporting": "Overview",
-    "payroll": "Payroll"
+    "payroll": "Payroll",
+    "mail": "Mail",
+    "files": "Files"
   },
   "register": {
     "form": {

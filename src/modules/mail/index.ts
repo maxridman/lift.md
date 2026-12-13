@@ -1,0 +1,32 @@
+/**
+ * Public interface of the mail module (docs/ARCHITECTURE.md section 4.2,
+ * ADR-065): Gmail inboxes, personal (owner-only) and shared (members only),
+ * client matching, replies and signatures. Built in phases (M9 plan).
+ */
+export {
+  type AuthUrlParams,
+  type ClientAddressBook,
+  type ClientAddressMatch,
+  gatewayErrorCode,
+  type GmailLabel,
+  type GrantedTokens,
+  type HistoryChange,
+  type HistoryPage,
+  type MailboxClient,
+  type MailboxGateway,
+  type MailboxProfile,
+  type MailGatewayErrorCode,
+  type MessageListPage,
+  type MessageMeta,
+  type MessageRef,
+  type RawMessage,
+  type SentMessage,
+} from "./ports";
+export {
+  BACKFILL_DAYS,
+  MAILBOX_KINDS,
+  MAILBOX_STATUSES,
+  type MailboxKind,
+  type MailboxStatus,
+  MAX_MESSAGE_BYTES,
+} from "./engine/model";

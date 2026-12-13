@@ -1005,6 +1005,8 @@ erDiagram
 | `telegram` (M5) | `chat(id, tg_chat_id, kind)`, `inbound_update(update_id PK, payload jsonb, received_at, processed_at)`, `message`, `media(file_id, tg_file_unique_id UNIQUE)`, `transcript(provider, language, text, confidence)`, `suggestion(id, message_ids[], proposal jsonb, status, decided_by)` | `update_id` PK gives webhook idempotency |
 | `reporting` (M7) | built phases 1-2: see "Reporting" below (`0039` to `0046`) | refreshed after a month is closed or reopened, nightly and on request (ADR-060) |
 | `payroll` (M8) | built phases 5-6: see "Payroll" below (`0051`, `0052`) | replaces the old `salary_period`/`salary_line` outline (ADR-061) |
+| `mail` (M9) | built phase 1: see "Mail" below (`0057`) | Gmail inboxes, personal and shared (ADR-065) |
+| `files` (M9) | planned phase 7: `folder`, `folder_access`, `entry` | My Files and Shared Files on the documents bucket (ADR-065) |
 
 ### Payroll (M8, ADR-061)
 
@@ -1021,6 +1023,30 @@ Migration `0051`. Salaries are personal data: only `lift_app` has the schema (`l
 
 Net = gross (base + bonus + leave + additions − deductions) − withholdings, computed by the engine (phase 6); no tax rates are stored.
 
+
+### Mail (M9, ADR-065)
+
+Migration `0057` (built M9 phase 1). Mail is personal data: only `lift_app` has the schema (`lift_readonly` gets nothing; no `v_public_*` view). A personal mailbox is read only by its owner and a shared one only by its members; services enforce that. All `*_by`, `owner_id`, `user_id` and `assignee_id` columns reference `identity.user`; `thread_client.client_id` references `register.client`; `attachment.file_id` references `documents.file`.
+
+| Table | Key columns | Rules |
+|---|---|---|
+| `mailbox` | id, kind (`personal`, `shared`), address (citext), owner_id (personal only), display_name, status (`connecting`, `active`, `paused`, `error`, `disconnected`), history_id, last_sync_at, error_code, connected_by/at, disconnected_at, version | never deleted; partial unique: one live (not disconnected) row per address and one live personal mailbox per owner; `lift_app` may update only status, cursor, sync and display columns |
+| `mailbox_secret` | mailbox_id (PK), ciphertext, nonce, key_version, scope | the refresh token sealed with `CREDENTIALS_MASTER_KEY` (context `mail:mailbox:<id>`); deleted on disconnect |
+| `oauth_code` | id, mailbox_id, user_id, sealed code, expires_at | deleted once the worker exchanged it or it expired |
+| `inbox_member` | (mailbox_id, user_id), added_by/at | shared mailboxes; removed by delete |
+| `label` | (mailbox_id, gmail_id), name, system | Gmail labels, replaced on sync |
+| `thread` | id, mailbox_id, gmail_thread_id (unique per mailbox), subject, last_message_at, status (`open`, `assigned`, `done`; shared only), assignee_id, version | unique `(id, mailbox_id)` so children prove their mailbox; indexes for the inbox list `(mailbox_id, last_message_at desc)`, the retention purge `(last_message_at)` and the shared queue `(mailbox_id, status)` where status is set |
+| `thread_client` | (thread_id, client_id), match (`exact`, `domain`) | no updates; re-matching deletes and inserts; index `(client_id, thread_id)` for the client page |
+| `message` | id, (thread_id, mailbox_id) FK to the thread, gmail_id (unique per mailbox), rfc_message_id, direction, sent_at, from_name, subject, snippet, body_text and sanitized body_html (1 MB each), size_bytes, label_ids, unread, trashed | header values are bounded (rfc_message_id 3-998, subject and snippet 1000, from_name 500 characters) so a crafted message can't break an index; the importer truncates before insert. A copy of Gmail: `lift_app` may update only label_ids, unread and trashed |
+| `participant` | (message_id, role, position), address (citext, 3-320 characters, indexed), name (500) | role `from`, `to`, `cc`, `bcc`, `reply_to`; never updated |
+| `attachment` | id, message_id, gmail_attachment_id, content_id, filename, mime_type, size_bytes, file_id, state (`remote`, `stored`, `too_large`, `blocked`, `pending_scan`) | `stored` exactly when file_id is set; only file_id and state change |
+| `thread_link` | (thread_id, entity_type, entity_id), created_by/at | entity type `idle_period`, `purchase_request`, `project_task` (no FK: three schemas) |
+| `outgoing` | id, (thread_id, mailbox_id) FK to the thread, requested_by, to/cc arrays (1-50, 0-50), body (256 KB), with_signature, attachment_file_ids (up to 20), status, gmail_id, error_code, requested_at, sent_at | trigger `outgoing_guard`: inserted as queued; queued → sent or failed, failed → queued; sent is final; only the status columns change |
+| `signature_template` | id = 1, html (32 KB), updated_by/at | the company template |
+| `signature` | user_id (PK), html (32 KB), updated_by/at | per user; others' only with `mail.signature.manage` |
+| `public_domain` | domain (citext PK), added_by/at | public mail providers never used for domain matching; seeded with common providers |
+
+Exception to "`ON DELETE NO ACTION` everywhere" (section 1): a thread's messages, participants, attachments, client matches, links and replies, and a mailbox's secret, codes, members and labels, cascade. Retention and erase delete whole threads; mailboxes are never deleted. `lift_app` may `DELETE` on `thread`, `message`, `oauth_code`, `mailbox_secret`, `inbox_member`, `label`, `thread_client`, `thread_link` and `public_domain`. A deleted thread's stored attachment files (`attachment.file_id`, `outgoing.attachment_file_ids`) are not removed by the cascade: the purge and erase jobs (phase 8) collect them first and delete them in `documents` unless a Files entry keeps them. `message`, `attachment`, `mailbox` and `outgoing` use column-level UPDATE grants, so a column added later needs its own `GRANT UPDATE (column)`.
 
 ### Reporting (M7, ADR-060)
 

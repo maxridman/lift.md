@@ -2,6 +2,8 @@ import { createAspRegisterSource } from "@/integrations/asp/asp-register-source"
 import { fincombankXml } from "@/integrations/bankfeed/file/fincombank-xml";
 import { createFakeEFactura } from "@/integrations/efactura/fake";
 import { createSoapEFactura } from "@/integrations/efactura/soap";
+import { createFakeGmail } from "@/integrations/gmail/fake";
+import { createGmailGateway } from "@/integrations/gmail/gmail";
 import { createGotenbergRenderer } from "@/integrations/gotenberg/gotenberg";
 import { createS3Storage } from "@/integrations/s3/s3-storage";
 import { createSmtpMailer } from "@/integrations/smtp/smtp-mailer";
@@ -20,8 +22,9 @@ import {
   searchCompanies,
 } from "@/modules/companydir";
 import type { FileAccess, ObjectStorage, PdfRenderer } from "@/modules/documents";
+import type { ClientAddressBook, MailboxGateway } from "@/modules/mail";
 import type { Mailer } from "@/modules/notifications";
-import type { CompanyLookup, PeriodLock } from "@/modules/register";
+import { type CompanyLookup, matchClientsByAddress, type PeriodLock } from "@/modules/register";
 import type { SupplierDetails, VatPolicy } from "@/modules/sales";
 import { createSecretBox, parseMasterKeys, type SecretBox } from "@/platform/crypto";
 import { type ServerEnv, serverEnv } from "@/platform/env";
@@ -162,3 +165,29 @@ export function registerSourceFromEnv(env: ServerEnv): RegisterSource {
     allowedHosts: ASP_ALLOWED_HOSTS,
   });
 }
+
+/**
+ * The mail gateway (ADR-065), or null when mail is off. The fake keeps its
+ * mailboxes for the life of the process (local demos, e2e); Gmail talks only
+ * to Google's fixed hosts with the OAuth client from the environment.
+ */
+export function mailGatewayFromEnv(env: ServerEnv): MailboxGateway | null {
+  if (env.MAIL_GATEWAY === "off") return null;
+  if (env.MAIL_GATEWAY === "fake") return createFakeGmail();
+  if (!env.GOOGLE_OAUTH_CLIENT_ID || !env.GOOGLE_OAUTH_CLIENT_SECRET) return null;
+  return createGmailGateway({
+    clientId: env.GOOGLE_OAUTH_CLIENT_ID,
+    clientSecret: env.GOOGLE_OAUTH_CLIENT_SECRET,
+  });
+}
+
+/** Which mail route the app shows (no adapter is built in a request). */
+export function mailMode(): "off" | "gmail" | "fake" {
+  return serverEnv().MAIL_GATEWAY;
+}
+
+/** Register client addresses for mail matching (ADR-065): mail may not read register tables. */
+export const clientAddressBook: ClientAddressBook = {
+  match: (db, ctx, addresses, publicDomains) =>
+    matchClientsByAddress(db, ctx, { addresses, publicDomains }),
+};

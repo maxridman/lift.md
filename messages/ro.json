@@ -812,7 +812,17 @@
     "payroll_read": "Vizualizare salarii",
     "payroll_write": "Pregătire salarii",
     "payroll_approve": "Aprobare și plată salarii",
-    "companydir_watch": "Urmărirea clienților în registrul de stat"
+    "companydir_watch": "Urmărirea clienților în registrul de stat",
+    "mail_connect": "Conectare cutie poștală proprie",
+    "mail_client_read": "Vizualizare e-mailuri ale clienților din cutiile comune",
+    "mail_inbox_read": "Citire cutii poștale comune din care face parte",
+    "mail_inbox_work": "Răspuns și atribuire e-mailuri din cutiile comune",
+    "mail_inbox_manage": "Gestionare cutii poștale comune și membri",
+    "mail_signature_manage": "Editare semnături e-mail ale tuturor utilizatorilor",
+    "mail_erase": "Ștergere e-mailuri ale unei persoane",
+    "files_private": "Utilizare Fișierele mele",
+    "files_shared": "Utilizare Fișiere comune",
+    "files_manage": "Gestionare toate dosarele și drepturile"
   },
   "permissionGroups": {
     "identity": "Utilizatori",
@@ -827,7 +837,9 @@
     "procurement": "Achiziții",
     "sales": "Vânzări",
     "reporting": "Privire Generală",
-    "payroll": "Salarii"
+    "payroll": "Salarii",
+    "mail": "E-mail",
+    "files": "Fișiere"
   },
   "register": {
     "form": {

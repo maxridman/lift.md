@@ -108,6 +108,16 @@ Permission catalog (MVP, extendable per module):
 | `payroll.read` (sensitive, explicit only) | payroll pages, employees, export (M8) | none: granted per person by a role manager ([ADR-061](DECISIONS.md#adr-061)) |
 | `payroll.write` (sensitive, explicit only) | employees, salaries, bonus rate, installation credits, lines, generate a month | none: granted per person |
 | `payroll.approve` (sensitive, explicit only) | approve a payroll month, reopen it with a reason, mark it paid | none: granted per person |
+| `mail.connect` | connect, pause and disconnect one's own corporate mailbox and use it in the platform (M9, [ADR-065](DECISIONS.md#adr-065)); a personal mailbox is visible to its owner only, never to a Global Admin and never on client pages | office roles (not technician or installation) |
+| `mail.client.read` | the Email card on client pages: only shared-inbox threads the viewer may already read | office roles |
+| `mail.inbox.read` | read the shared inboxes one is a member of (membership is data, not a permission) | office roles |
+| `mail.inbox.work` | assign, close, reopen, link, create items and reply in those inboxes | office roles |
+| `mail.inbox.manage` (sensitive) | connect shared mailboxes, manage members and public domains | admin |
+| `mail.signature.manage` (sensitive) | the company signature template and every user's signature | Global Admin only |
+| `mail.erase` (sensitive) | erase stored correspondence with an address | admin |
+| `files.private` | own private files (My Files) | every staff role |
+| `files.shared` | Shared Files: create folders and work in folders one has rights to (folder rights are data) | office roles |
+| `files.manage` (sensitive) | change any shared folder's rights, the bin, move a leaver's files to Shared; never opens another user's private files | admin |
 | later: `intake.*`, `reports.*` | per module | per module |
 
 Explicit-only permissions ([ADR-061](DECISIONS.md#adr-061), amending ADR-045): never part of a role (service `explicit_only_in_role`, database trigger), not in the Global Admin's automatic set, held only through an active grant, which applies to a Global Admin too. Only a holder of `identity.role.manage` grants one, never to themselves, and it is never revoked: the grant is removed (`explicit_only`). Holder lists (notifications, pickers) count grants only. Audit history of a `payroll_*` entity also needs `payroll.read`. Payroll audit rows carry ids, kinds, dates and counts, never amounts, names or IBANs; the XLSX export is audited (`payroll.month.export`). An approved month's payees (name, IBAN) are frozen at approval so an employee edit can't redirect a payment file. The user screen marks these rows "Grant Only"; a Global Admin's other rows have no action.

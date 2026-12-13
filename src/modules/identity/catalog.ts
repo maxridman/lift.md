@@ -33,6 +33,10 @@ export const SENSITIVE_PERMISSIONS: readonly PermissionCode[] = [
   "payroll.read",
   "payroll.write",
   "payroll.approve",
+  "mail.inbox.manage",
+  "mail.signature.manage",
+  "mail.erase",
+  "files.manage",
 ];
 
 /**
@@ -54,6 +58,23 @@ export function isExplicitOnly(code: string): boolean {
 
 /** Every staff role gets these. */
 const EVERYONE: readonly PermissionCode[] = ["identity.self.manage", "register.read"];
+
+/**
+ * Mail and Files (ADR-065). Office roles may connect their own corporate
+ * mailbox, work in the shared inboxes they belong to and use Shared Files;
+ * every staff role keeps private files. What a user sees is still decided by
+ * ownership, inbox membership and folder rights, not by these alone. Field
+ * roles (technician, installation) start without mail.
+ */
+const OFFICE_TOOLS: readonly PermissionCode[] = [
+  "mail.connect",
+  "mail.client.read",
+  "mail.inbox.read",
+  "mail.inbox.work",
+  "files.shared",
+];
+const FIELD_ROLES: readonly BuiltinRole[] = ["technician", "installation"];
+const STAFF_TOOLS: readonly PermissionCode[] = ["files.private"];
 
 /**
  * Starting permissions of every built-in role but the Global Admin, which
@@ -84,6 +105,9 @@ const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly Permi
     "sales.read",
     "sales.write",
     "sales.contract.read",
+    "mail.inbox.manage",
+    "mail.erase",
+    "files.manage",
   ],
   management: [
     "audit.read",
@@ -223,7 +247,8 @@ export const BASE_PERMISSIONS: readonly PermissionCode[] = EVERYONE;
 
 export function roleDefaults(role: BuiltinRole): readonly PermissionCode[] {
   if (role === GLOBAL_ADMIN) return PERMISSION_CODES.filter((code) => !isExplicitOnly(code));
-  return [...EVERYONE, ...ROLE_SPECIFIC[role]];
+  const office = FIELD_ROLES.includes(role) ? [] : OFFICE_TOOLS;
+  return [...EVERYONE, ...STAFF_TOOLS, ...office, ...ROLE_SPECIFIC[role]];
 }
 
 /** How a built-in role signs in (docs/SECURITY.md section 1); custom roles choose. */

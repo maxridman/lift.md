@@ -4,6 +4,7 @@ import * as billing from "@/modules/billing";
 import * as companydir from "@/modules/companydir";
 import * as documents from "@/modules/documents";
 import * as identity from "@/modules/identity";
+import * as mail from "@/modules/mail";
 import * as notifications from "@/modules/notifications";
 import * as payroll from "@/modules/payroll";
 import * as procurement from "@/modules/procurement";
@@ -28,6 +29,7 @@ const MODULES = {
   companydir,
   documents,
   identity,
+  mail,
   notifications,
   payroll,
   procurement,
@@ -48,6 +50,7 @@ const SERVICES: Record<string, number> = {
 
 /** Exports that are not permission-checked services, and why. */
 const NOT_SERVICES: Record<string, string> = {
+  "mail.gatewayErrorCode": "pure helper (reads an error's code)",
   "bank.dedupHash": "pure engine",
   "bank.summarizeStatement": "pure engine",
   "bank.suggestCategory": "pure engine",

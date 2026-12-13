@@ -748,3 +748,47 @@ export async function selectDocumentRecipients(db: DbExecutor, clientIds: readon
     .orderBy(asc(clientContact.fullName));
   return { clients, contacts };
 }
+
+/**
+ * Emails of active clients and active contacts whose address is one of
+ * `addresses` or whose domain is one of `domains` (all lowercased).
+ */
+export async function selectClientEmails(
+  db: DbExecutor,
+  keys: { addresses: readonly string[]; domains: readonly string[] },
+): Promise<{ clientId: string; email: string }[]> {
+  if (!keys.addresses.length && !keys.domains.length) return [];
+  const list = (values: readonly string[]) =>
+    values.length
+      ? sql`ARRAY[${sql.join(
+          values.map((v) => sql`${v}`),
+          sql`, `,
+        )}]::text[]`
+      : sql`'{}'::text[]`;
+  const wanted = (email: ReturnType<typeof sql>) =>
+    sql`(lower(${email}) = ANY(${list(keys.addresses)})
+        OR lower(split_part(${email}, '@', 2)) = ANY(${list(keys.domains)}))`;
+  const clients = await db
+    .select({ clientId: client.id, email: sql<string>`lower(${client.email})` })
+    .from(client)
+    .where(
+      and(
+        isNull(client.archivedAt),
+        sql`${client.email} IS NOT NULL`,
+        wanted(sql`${client.email}`),
+      ),
+    );
+  const contacts = await db
+    .select({ clientId: clientContact.clientId, email: sql<string>`lower(${clientContact.email})` })
+    .from(clientContact)
+    .innerJoin(client, eq(client.id, clientContact.clientId))
+    .where(
+      and(
+        isNull(clientContact.archivedAt),
+        isNull(client.archivedAt),
+        sql`${clientContact.email} IS NOT NULL`,
+        wanted(sql`${clientContact.email}`),
+      ),
+    );
+  return [...clients, ...contacts];
+}

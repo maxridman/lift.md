@@ -16,6 +16,8 @@ export const GROUP_ORDER = [
   "procurement",
   "sales",
   "reporting",
+  "mail",
+  "files",
   "payroll",
 ] as const;
 

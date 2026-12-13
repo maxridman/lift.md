@@ -89,6 +89,16 @@ export const PERMISSION_CODES = [
   "payroll.read",
   "payroll.write",
   "payroll.approve",
+  "mail.connect",
+  "mail.client.read",
+  "mail.inbox.read",
+  "mail.inbox.work",
+  "mail.inbox.manage",
+  "mail.signature.manage",
+  "mail.erase",
+  "files.private",
+  "files.shared",
+  "files.manage",
 ] as const;
 export type PermissionCode = (typeof PERMISSION_CODES)[number];
 
