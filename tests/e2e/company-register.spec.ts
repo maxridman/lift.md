@@ -18,6 +18,8 @@ import { freshFirstAdmin, grantPermissions, setPasswordFromLink, signIn } from "
  * the state register, the duplicate IDNO is flagged, the client page shows
  * the register's view, a snapshot that liquidates the company shows it in
  * Register Changes, and the admin's import report runs an import on demand.
+ * Company Search (Max 2026-12-13): a company is found, its details show the
+ * founders, "Add as Client" creates the client, then it is "Already a Client".
  * Synthetic register files only. Needs the auth environment (E2E_AUTH=1).
  */
 test.skip(!process.env.E2E_AUTH, "needs a migrated database and the auth environment");
@@ -32,10 +34,10 @@ const ourName = `TEST COMPANIA ${n}`;
 const rows: AspRow[] = [ours, ...Array.from({ length: 40 }, (_, i) => syntheticCompany(i + 1))];
 const dir = mkdtempSync(join(tmpdir(), "e2e-asp-"));
 
-/** Register snapshot dates must grow between runs: a day per minute from 2027. */
+/** Register snapshot dates must grow between runs: three days per minute from 2027. */
 function snapshotDate(offsetDays: number): string {
   const minutes = Math.floor((stamp - Date.UTC(2026, 11, 13)) / 60_000);
-  const day = new Date(Date.UTC(2027, 0, 1) + (minutes * 2 + offsetDays) * 86_400_000);
+  const day = new Date(Date.UTC(2027, 0, 1) + (minutes * 3 + offsetDays) * 86_400_000);
   const dd = String(day.getUTCDate()).padStart(2, "0");
   const mm = String(day.getUTCMonth() + 1).padStart(2, "0");
   return `${dd}.${mm}.${day.getUTCFullYear()}`;
@@ -128,5 +130,61 @@ test("a client is created from the state register and watched", async ({ page })
   await expect(page.getByText("Applied").first()).toBeVisible();
   await page.getByRole("button", { name: "Run Import Now" }).click();
   await expect(page.getByText("Import requested").first()).toBeVisible();
+  await axe(page);
+});
+
+test("Company Search finds a company, shows its founders and adds it as a client", async ({
+  page,
+}) => {
+  // A company of its own, so the first test's client doesn't claim it.
+  const free = syntheticCompany(n + 1, {
+    "Lista fondatorilor (cu indicarea cotei părţi în capitalul social %)": `POPESCU ION ${n} (60,00%), IONESCU ANA ${n} (40,00%)`,
+  });
+  const freeName = `TEST COMPANIA ${n + 1}`;
+  const freeIdno = String(free["IDNO/ Cod fiscal"]);
+  await importFile([...rows, free], snapshotDate(2));
+  await signIn(page, adminEmail);
+
+  await page.goto("/en/register/clients");
+  await page.getByRole("link", { name: "Company Search" }).first().click();
+  await expect(page.getByRole("heading", { name: "Company Search", level: 1 })).toBeVisible();
+  await page.getByPlaceholder("Company name or IDNO").fill(freeIdno);
+  const result = page.getByRole("link", { name: new RegExp(freeName) }).first();
+  await expect(result).toBeVisible();
+  await axe(page);
+  await result.click();
+
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(freeName);
+  await expect(page.getByText(`IONESCU ANA ${n}`)).toBeVisible();
+  await expect(page.getByText(/40,00 %/)).toBeVisible();
+  await expect(page.getByText(/Per the state register/).first()).toBeVisible();
+  await axe(page);
+
+  await page.getByRole("button", { name: "Add as Client" }).click();
+  const dialog = page.getByRole("dialog", { name: "New client" });
+  await expect(dialog.getByLabel("Legal name")).toHaveValue(
+    `Societatea cu Răspundere Limitată "${freeName}"`,
+  );
+  await expect(dialog.getByLabel("IDNO")).toHaveValue(freeIdno);
+  await expect(dialog.getByLabel("Administrator")).toHaveValue(`POPESCU ION ${n + 1}`);
+  await dialog.getByRole("button", { name: "Save" }).click();
+  // The company page has the same name: wait for the client page.
+  await page.waitForURL(/\/register\/clients\/[0-9a-f-]{36}$/);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(freeName);
+  const clientId = page.url().split("/").pop()!;
+
+  // Back on the company: it is ours now, and the search says so too.
+  await page.goto(`/en/register/companies/${freeIdno}`);
+  await expect(page.getByText("Already a Client")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add as Client" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: new RegExp(`Open .*${freeName}`) })).toHaveAttribute(
+    "href",
+    new RegExp(clientId),
+  );
+  await page.goto(`/en/register/companies?q=${freeIdno}`);
+  await expect(page.getByRole("link", { name: /Already a Client/ }).first()).toHaveAttribute(
+    "href",
+    new RegExp(clientId),
+  );
   await axe(page);
 });
