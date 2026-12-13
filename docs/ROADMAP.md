@@ -266,6 +266,23 @@ flowchart LR
 
 **Acceptance criteria:** the ASP file imports in under 5 minutes; a re-run of the same file reports "unchanged"; a file with missing columns or a large row drop is rejected and changes nothing; searching by IDNO, by a Latin or Cyrillic name, or by a name with its legal form finds the company in under 50 ms (95th percentile); a client can be created from the register with a duplicate-IDNO warning.
 
+## Mobile app for field staff (post-M8 candidate, plan awaiting Max)
+
+**Outcome:** technicians and installers reach the field pages in one tap from Telegram or the phone home screen, scan stickers in-app and are not asked to log in again, with no second codebase.
+
+**Plan:** [mobile-app.plan.md](../.claude/plans/mobile-app.plan.md). Recommended: a Telegram Mini App plus an installable web app, no new dependency; native store apps (Capacitor) compared and not recommended. Depends on M5 Telegram linking. Max decides before any code.
+
+**Acceptance criteria (if the recommendation is chosen):**
+- [ ] Lighthouse "installable" passes for `/ro/m` on Android Chrome; the installed app opens full screen on the field home (Android and iPhone screenshots).
+- [ ] `telegram-init-data.test.ts`: a valid launch payload passes; a changed field, a wrong bot token, data older than 5 minutes or a reused hash is refused; 100% branch coverage of the engine file.
+- [ ] `auth-telegram.test.ts`: a linked technician gets a `source = telegram` session lasting 24 hours; unlinked, deactivated and 2FA-role users get `403` and no session; every case is audited.
+- [ ] In Telegram on Android and iPhone, the bot's menu button opens the field home signed in, with no password, in under 3 seconds on 4G (timed, recorded in PROGRESS).
+- [ ] The Telegram scanner opens a scanned sticker's lift page and logs one scan; a foreign QR code navigates nowhere.
+- [ ] A `startapp=lift_<code>` link from a group message opens that lift (e2e).
+- [ ] A photo and a 100 MB video uploaded from the Mini App reach `verified` on Android and iPhone.
+- [ ] Only `/tg` allows `telegram.org` in its CSP; every route keeps `frame-ancestors 'none'` (unit test).
+- [ ] No new npm dependency; all quality gates pass; no axe violations on `/m` and `/tg` (light, dark, phone).
+
 ## Phase 5: Infrastructure and production
 
 **Outcome (Max's Phase 5):** staging and production run on infrastructure Max has approved, with automated deploys, monitoring and tested backups.
