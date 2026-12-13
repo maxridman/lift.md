@@ -25,6 +25,10 @@ import {
   issueInvoicesSchema,
   issueMilestoneSchema,
   issueMilestoneStatement,
+  sendDocuments,
+  sendDocumentsSchema,
+  sendStatementDocuments,
+  sendStatementDocumentsSchema,
   markInvoicesExported,
   markInvoicesExportedSchema,
   requestEFacturaUpload,
@@ -231,5 +235,37 @@ export async function issueMilestoneAction(raw: unknown) {
     issueMilestoneSchema,
     (ctx, i, tx) => issueMilestoneStatement(tx ?? getDb(), ctx, i),
     { revalidate: ["/[locale]/billing"], name: "billing.issueMilestone" },
+  );
+}
+
+/** Emails a month's documents to clients (M8 phase 4, billing.email.send). */
+export async function sendDocumentsAction(raw: unknown) {
+  // A stored idempotent result is plain JSON: counts only.
+  return runAction(
+    raw,
+    sendDocumentsSchema,
+    async (ctx, i, tx) => {
+      const r = await sendDocuments(tx ?? getDb(), ctx, i);
+      return { queued: r.queued, skipped: r.skipped.length };
+    },
+    {
+      revalidate: ["/[locale]/billing"],
+      name: "billing.sendDocuments",
+      idempotency: { scope: "billing.sendDocuments" },
+    },
+  );
+}
+
+/** Emails one statement's documents to its client (M8 phase 4, billing.email.send). */
+export async function sendStatementDocumentsAction(raw: unknown) {
+  return runAction(
+    raw,
+    sendStatementDocumentsSchema,
+    (ctx, i, tx) => sendStatementDocuments(tx ?? getDb(), ctx, i),
+    {
+      revalidate: ["/[locale]/billing"],
+      name: "billing.sendStatementDocuments",
+      idempotency: { scope: "billing.sendStatementDocuments" },
+    },
   );
 }

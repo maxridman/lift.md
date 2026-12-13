@@ -277,6 +277,11 @@
     "milestone": {
       "due": "Due",
       "upcoming": "Upcoming"
+    },
+    "delivery": {
+      "queued": "Queued",
+      "sent": "Sent",
+      "failed": "Failed"
     }
   },
   "errors": {
@@ -583,7 +588,13 @@
     "stale_milestone": "The milestone changed meanwhile. Reload and try again.",
     "issue_date_too_old": "The issue date can be at most in the previous month.",
     "attachment_missing": "A document to attach is missing or not ready.",
-    "attachments_too_large": "The attachments are larger than 10 MB together."
+    "attachments_too_large": "The attachments are larger than 10 MB together.",
+    "invoice_not_sent": "The invoice isn’t in e-Factura yet (sent or exported): the client can’t get the documents before it.",
+    "pdf_pending": "The statement PDF is still being prepared. Try again in a minute.",
+    "no_address": "The client has no email address: mark a contact \"receives documents\" or add the client’s email.",
+    "invoice_not_issued": "This statement has no invoice yet.",
+    "too_many_emails": "One send can queue at most 1000 emails. Send fewer clients at a time.",
+    "already_sent": "already emailed"
   },
   "users": {
     "title": "Users",
@@ -1709,6 +1720,31 @@
       "vatRate": "VAT, %",
       "vat": "VAT, lei",
       "total": "Total, lei"
+    },
+    "documentEmails": {
+      "title": "Sent Mail",
+      "empty": "No documents emailed yet",
+      "sentAt": "Sent",
+      "to": "To",
+      "reference": "Documents",
+      "status": "Status",
+      "attempts": "Attempts",
+      "sendMonth": "Send to Clients",
+      "sendOne": "Send to Client",
+      "sendMonthTitle": "Email this month’s documents?",
+      "sendOneTitle": "Email this statement to the client?",
+      "sendMonthDescription": "{ready, plural, =0 {Nothing can go yet.} one {# invoice goes} other {# invoices go}} to {emails, plural, one {# address} other {# addresses}}, with the statement PDFs attached. Each send is logged; sending again sends again.",
+      "sendOneDescription": "The statement PDF and the e-Factura reference go to the client’s document contacts. Sending again sends again.",
+      "skippedTitle": "{count, plural, one {# invoice waits} other {# invoices wait}}",
+      "send": "Send",
+      "reasons": {
+        "invoice_not_sent": "invoice not in e-Factura yet",
+        "pdf_pending": "PDF being prepared",
+        "no_address": "no email address",
+        "already_sent": "already emailed"
+      },
+      "done": "Emails queued",
+      "recipientsList": "To: {addresses}"
     }
   },
   "notifications": {

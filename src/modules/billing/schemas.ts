@@ -235,3 +235,14 @@ export const issueMilestoneSchema = z.object({
   milestoneId: z.uuid(),
   issueDate: z.iso.date().optional(),
 });
+
+// Document emails (M8 phase 4): a month's documents (optionally some clients), or one statement's.
+export const sendDocumentsSchema = z.object({
+  month: billingMonthSchema,
+  clientIds: z.array(z.uuid()).max(5000).optional(),
+});
+export const sendStatementDocumentsSchema = z.object({ statementId: z.uuid() });
+export const documentEmailsSchema = z.union([
+  z.object({ month: billingMonthSchema }),
+  z.object({ statementId: z.uuid() }),
+]);

@@ -251,7 +251,7 @@ flowchart LR
 - [x] A due milestone of a registered contract becomes one approved statement with a PDF act and one e-Factura invoice, however many times "Issue" is pressed; VAT follows the building type and net + VAT equals the milestone amount (phase 2, `tests/integration/billing-milestones.test.ts`).
 - [x] Milestone statements are paid, allocated, bank-matched and shown in receivables like monthly ones; monthly generation, approval and close are unchanged for servicing statements (phases 1-2, `billing-milestone-month.test.ts`, `billing-milestones.test.ts`).
 - [x] Milestones can be changed with a reason by `sales.milestone.write` holders until one is due or invoiced; then they are fixed (phase 2).
-- [ ] Accounting sends each client its approved statements (PDF) and invoice reference by email in the client's language; every send, resend and failure is logged; no email leaves inside a request.
+- [x] Accounting sends each client its approved statements (PDF) and invoice reference by email in the client's language; every send, resend and failure is logged; no email leaves inside a request (phases 3-4, `notifications-documents.test.ts`, `billing-send.test.ts`).
 - [ ] A payroll month is generated from base salaries and credited installations, gets leave, additions, deductions and withholdings, is approved, exported to XLSX (1C and bank sheets) and marked paid; approved and paid months can't change.
 - [ ] Only users with an explicit `payroll.*` grant see payroll data: not roles, not the Global Admin by default, not the audit log, not `lift_readonly`.
 - [ ] MSign recorded as deferred (ADR-061); no open critical or high security finding; ro, ru, en; axe clean in light, dark and on a phone.

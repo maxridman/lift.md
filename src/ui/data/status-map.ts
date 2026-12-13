@@ -123,6 +123,12 @@ export const STATUS_MAP = {
     registered: { tone: "success", icon: FileCheck },
     cancelled: { tone: "neutral", icon: Ban },
   },
+  // Document emails (M8 phase 4).
+  delivery: {
+    queued: { tone: "info", icon: Clock },
+    sent: { tone: "success", icon: Send },
+    failed: { tone: "danger", icon: CircleX },
+  },
   milestone: {
     due: { tone: "warning", icon: Clock },
     upcoming: { tone: "neutral", icon: CalendarClock },

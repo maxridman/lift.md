@@ -703,3 +703,30 @@ export async function selectPayerClients(
           );
   return { byIban, byIdno, byContract };
 }
+
+/** Who receives a client's documents: active contacts marked for it, and the client's own address. */
+export async function selectDocumentRecipients(db: DbExecutor, clientIds: readonly string[]) {
+  if (!clientIds.length) return { clients: [], contacts: [] };
+  const clients = await db
+    .select({
+      id: client.id,
+      legalName: client.legalName,
+      email: client.email,
+      documentLocale: client.documentLocale,
+    })
+    .from(client)
+    .where(inArray(client.id, [...clientIds]));
+  const contacts = await db
+    .select({ clientId: clientContact.clientId, email: clientContact.email })
+    .from(clientContact)
+    .where(
+      and(
+        inArray(clientContact.clientId, [...clientIds]),
+        eq(clientContact.receivesDocuments, true),
+        isNull(clientContact.archivedAt),
+        sql`${clientContact.email} IS NOT NULL`,
+      ),
+    )
+    .orderBy(asc(clientContact.fullName));
+  return { clients, contacts };
+}

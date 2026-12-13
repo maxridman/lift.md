@@ -1,4 +1,5 @@
-import { getStatement } from "@/modules/billing";
+import { getStatement, listDocumentEmails } from "@/modules/billing";
+import { DocumentEmailsCard } from "@/modules/billing/ui/document-emails-card";
 import { StatementScreen } from "@/modules/billing/ui/statement-screen";
 import { can } from "@/platform/actor";
 import { getDb } from "@/platform/db";
@@ -10,6 +11,7 @@ import {
   approveStatementsAction,
   createCorrectionAction,
   removeManualChargeAction,
+  sendStatementDocumentsAction,
 } from "../../actions";
 
 export const dynamic = "force-dynamic";
@@ -24,25 +26,35 @@ export default async function StatementPage({
   const actor = await billingReader(locale);
   const statement = await orNotFound(getStatement(getDb(), actor, { statementId: id }));
   const label = (await contractLabels(actor, [statement.contractId]))[statement.contractId];
+  const emails = await listDocumentEmails(getDb(), actor, { statementId: id });
   return (
-    <StatementScreen
-      statement={statement}
-      clientName={label?.clientName ?? null}
-      clientHref={label ? `/register/clients/${label.clientId}` : null}
-      contractHref={label ? `/register/contracts/${statement.contractId}` : null}
-      approve={
-        can(actor, "billing.statement.approve") && can(actor, "billing.statement.generate")
-          ? approveStatementsAction
-          : undefined
-      }
-      correct={
-        can(actor, "billing.statement.correct") && can(actor, "billing.statement.generate")
-          ? createCorrectionAction
-          : undefined
-      }
-      {...(can(actor, "billing.statement.manual_line") && can(actor, "billing.statement.generate")
-        ? { addManual: addManualChargeAction, removeManual: removeManualChargeAction }
-        : {})}
-    />
+    <>
+      <StatementScreen
+        statement={statement}
+        clientName={label?.clientName ?? null}
+        clientHref={label ? `/register/clients/${label.clientId}` : null}
+        contractHref={label ? `/register/contracts/${statement.contractId}` : null}
+        approve={
+          can(actor, "billing.statement.approve") && can(actor, "billing.statement.generate")
+            ? approveStatementsAction
+            : undefined
+        }
+        correct={
+          can(actor, "billing.statement.correct") && can(actor, "billing.statement.generate")
+            ? createCorrectionAction
+            : undefined
+        }
+        {...(can(actor, "billing.statement.manual_line") && can(actor, "billing.statement.generate")
+          ? { addManual: addManualChargeAction, removeManual: removeManualChargeAction }
+          : {})}
+      />
+      {statement.current?.status === "approved" ? (
+        <DocumentEmailsCard
+          emails={emails}
+          target={{ statementId: id }}
+          send={can(actor, "billing.email.send") ? sendStatementDocumentsAction : undefined}
+        />
+      ) : null}
+    </>
   );
 }

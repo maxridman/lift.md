@@ -6,6 +6,7 @@ import type { DbExecutor } from "@/platform/db/transaction";
 import {
   selectBillableUnits,
   selectDocumentParties,
+  selectDocumentRecipients,
   selectUncoveredElevators,
 } from "../db/register";
 import { parseRange, type Range } from "../engine/periods";
@@ -156,4 +157,46 @@ export async function getDocumentParties(
         address: `${e.addressLine}, ${e.locality}`,
       })),
   }));
+}
+
+export interface DocumentRecipients {
+  clientId: string;
+  legalName: string;
+  locale: "ro" | "ru";
+  /** Contacts that receive documents; else the client's own address; empty when none. */
+  emails: string[];
+}
+
+/**
+ * Where a client's statements go by email (M8 phase 4, ADR-061): the
+ * active contacts marked "receives documents" with an address, else the
+ * client's email. Only for those who may send documents.
+ */
+export async function getDocumentRecipients(
+  db: DbExecutor,
+  ctx: ActorContext,
+  input: { clientIds: readonly string[] },
+): Promise<DocumentRecipients[]> {
+  authorize(ctx, "billing.email.send");
+  const ids = z.array(z.uuid()).max(5000).parse(input.clientIds);
+  const { clients, contacts } = await selectDocumentRecipients(db, [...new Set(ids)]);
+  return clients.map((c) => {
+    // An address that isn't one (old imported data) is left out rather than failing the send.
+    const valid = (e: string | null): e is string => !!e && z.email().safeParse(e).success;
+    const marked = [
+      ...new Set(
+        contacts
+          .filter((k) => k.clientId === c.id)
+          .map((k) => k.email)
+          .filter(valid)
+          .map((e) => e.toLowerCase()),
+      ),
+    ];
+    return {
+      clientId: c.id,
+      legalName: c.legalName,
+      locale: c.documentLocale === "ru" ? "ru" : "ro",
+      emails: marked.length ? marked : valid(c.email) ? [c.email.toLowerCase()] : [],
+    };
+  });
 }
