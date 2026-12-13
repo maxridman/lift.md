@@ -10,10 +10,11 @@ import { type ProjectActions, ProjectScreen, type ProjectView } from "./project-
 import { type ProjectRowView, ProjectsScreen } from "./projects-screen";
 import { type TaskDetailView, TaskDrawer } from "./task-drawer";
 
+const search = { current: new URLSearchParams() };
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }),
   usePathname: () => "/en/projects",
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => search.current,
 }));
 vi.mock("@/i18n/navigation", async () =>
   (await import("../../../../tests/utils/navigation-mock")).navigationMockFactory(),
@@ -44,6 +45,7 @@ const row = (over: Partial<ProjectRowView> = {}): ProjectRowView => ({
   status: "active",
   manager: "Ana Manager",
   plannedEnd: "2027-03-01",
+  overdue: false,
   ...over,
 });
 
@@ -142,7 +144,41 @@ function renderProject(over: {
 }
 
 describe("ProjectsScreen", () => {
-  beforeEach(cleanup);
+  beforeEach(() => {
+    cleanup();
+    search.current = new URLSearchParams();
+  });
+
+  it("opens filtered by the overview's link: stage, status and overdue tasks", () => {
+    search.current = new URLSearchParams("f.stage=ordering&f.status=active&f.overdue=1");
+    renderWithIntl(
+      <ToastProvider>
+        <ProjectsScreen
+          view="list"
+          projects={[
+            row({ stage: "ordering", overdue: true }),
+            row({ id: "p2", number: "PR-2026-0002", stage: "ordering" }),
+            row({ id: "p3", number: "PR-2026-0003", overdue: true }),
+            row({
+              id: "p4",
+              number: "PR-2026-0004",
+              stage: "ordering",
+              overdue: true,
+              status: "on_hold",
+            }),
+          ]}
+          sites={[]}
+          managers={[]}
+          canManage={false}
+          create={ok()}
+        />
+      </ToastProvider>,
+    );
+    expect(screen.getAllByRole("link", { name: "PR-2026-0001" }).length).toBeGreaterThan(0);
+    for (const n of ["PR-2026-0002", "PR-2026-0003", "PR-2026-0004"]) {
+      expect(screen.queryByRole("link", { name: n })).toBeNull();
+    }
+  });
 
   it("lists projects with links and hides New Project without projects.manage", () => {
     renderWithIntl(

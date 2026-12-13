@@ -255,6 +255,13 @@ describeWithDb("procurement", () => {
       code: "request_not_new",
     });
     await expect(markOrdered(db, installer, { id, version: 2 })).rejects.toBeInstanceOf(Forbidden);
+    // Late once its expected day has passed (the overview's link).
+    const late = async (expectedBefore: string) =>
+      (await listRequests(db, buyer, { statuses: ["ordered"], expectedBefore })).map(
+        (r) => r.request.id,
+      );
+    expect(await late("2026-12-20")).not.toContain(id);
+    expect(await late("2026-12-21")).toContain(id);
 
     // Frozen once ordered: the database refuses a change of what was ordered.
     await expect(

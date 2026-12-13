@@ -1291,7 +1291,11 @@
       "notBillable": "Not billed",
       "noPrice": "No price yet",
       "truncated": "Showing the oldest {n}. Handle these to see the rest.",
-      "orderThroughProcurement": "Order Through Procurement"
+      "orderThroughProcurement": "Order Through Procurement",
+      "tabReported": "To Confirm",
+      "tabOpen": "Stopped Now",
+      "openEmpty": "No elevator is stopped",
+      "openEmptyHint": "Confirmed stops that have begun and not ended show here."
     }
   },
   "billing": {
@@ -1905,7 +1909,9 @@
       "reverseTitle": "Reverse this decision?",
       "reversePayment": "The client's payment is voided and its statements are open again. The line can be matched again.",
       "reverseCategory": "The category is removed. The line can be decided again.",
-      "reversed": "Decision reversed."
+      "reversed": "Decision reversed.",
+      "narrowed": "Showing only some lines",
+      "showAll": "Show all"
     },
     "categories": {
       "title": "Categories and Rules",
@@ -2080,7 +2086,11 @@
       "hiddenOk": "Comment hidden."
     },
     "openRequests": "{count, plural, one {# open request} other {# open requests}}",
-    "salesOffer": "Sales Offer"
+    "salesOffer": "Sales Offer",
+    "search": "Search number, title or site",
+    "overdueFilter": "Overdue Tasks",
+    "overdueYes": "With overdue tasks",
+    "overdueNo": "Without overdue tasks"
   },
   "procurement": {
     "requests": {
@@ -2113,7 +2123,9 @@
         "manual": "Office",
         "project_stage": "Project {number}",
         "spare_part": "Servicing, {elevator}"
-      }
+      },
+      "lateOnly": "Only orders expected before today",
+      "showAll": "Show all"
     },
     "request": {
       "lines": "Items",
@@ -2422,6 +2434,8 @@
       "dueSince": "Due Since",
       "amount": "Amount",
       "status": "Status"
-    }
+    },
+    "search": "Search number, title or client",
+    "created": "Created"
   }
 }

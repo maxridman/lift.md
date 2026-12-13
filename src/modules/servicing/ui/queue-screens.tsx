@@ -4,7 +4,9 @@ import { Check, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useState } from "react";
 
-import { Link } from "@/i18n/navigation";
+import { useSearchParams } from "next/navigation";
+
+import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import type { ActionResult } from "@/platform/action";
 import {
   Alert,
@@ -17,6 +19,7 @@ import {
   MoneyText,
   PageHeader,
   SchemaFormDrawer,
+  Tabs,
   useActionRunner,
 } from "@/ui";
 
@@ -40,84 +43,133 @@ type Labels = Record<string, QueueElevator>;
  * price) or reject. Nothing reaches billing before this. The buttons show
  * only with the permission; the services check again.
  */
+export type IdleTab = "reported" | "open";
+
 export function IdleQueueScreen({
+  tab = "reported",
   items,
+  ongoing = [],
   elevators,
   canConfirm,
   actions,
 }: {
+  tab?: IdleTab;
   items: QueuedIdle[];
+  /** Elevators stopped now (confirmed, begun, not ended): the "Stopped Now" tab. */
+  ongoing?: QueuedIdle[];
   elevators: Labels;
   canConfirm: boolean;
   actions: { confirm: Action; reject: Action };
 }) {
   const t = useTranslations("servicing");
   const run = useActionRunner();
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const [confirming, setConfirming] = useState<QueuedIdle | null>(null);
   const [rejecting, setRejecting] = useState<QueuedIdle | null>(null);
   const code = (p: QueuedIdle | null) => (p ? (elevators[p.elevatorId]?.internalCode ?? "") : "");
   const reason = (r: string) => (t.has(`idleReasons.${r}`) ? t(`idleReasons.${r}` as never) : r);
 
+  const row = (p: QueuedIdle, buttons: ReactNode) => (
+    <QueueRow
+      key={p.id}
+      elevatorId={p.elevatorId}
+      elevator={elevators[p.elevatorId]}
+      main={
+        <>
+          <span className="font-medium text-text">{reason(p.reason)}</span>
+          <span className="text-text-muted">
+            {" · "}
+            <DateText value={p.from} /> –{" "}
+            {p.until ? (
+              <DateText value={p.until} />
+            ) : (
+              <span className="text-warning">{t("history.ongoing")}</span>
+            )}
+          </span>
+          {!p.affectsFee ? (
+            <Badge tone="neutral" className="ms-2">
+              {t("queues.noFeeChange")}
+            </Badge>
+          ) : null}
+        </>
+      }
+      note={p.note}
+      reportedAt={p.reportedAt}
+      buttons={buttons}
+    />
+  );
+
   return (
     <>
       <PageHeader title={t("queues.idleTitle")} description={t("queues.idleDescription")} />
-      <QueueList
-        count={items.length}
-        emptyTitle={t("queues.idleEmpty")}
-        emptyHint={t("queues.idleEmptyHint")}
-        label={t("queues.idleTitle")}
-      >
-        {items.map((p) => (
-          <QueueRow
-            key={p.id}
-            elevatorId={p.elevatorId}
-            elevator={elevators[p.elevatorId]}
-            main={
-              <>
-                <span className="font-medium text-text">{reason(p.reason)}</span>
-                <span className="text-text-muted">
-                  {" · "}
-                  <DateText value={p.from} /> –{" "}
-                  {p.until ? (
-                    <DateText value={p.until} />
-                  ) : (
-                    <span className="text-warning">{t("history.ongoing")}</span>
-                  )}
-                </span>
-                {!p.affectsFee ? (
-                  <Badge tone="neutral" className="ms-2">
-                    {t("queues.noFeeChange")}
-                  </Badge>
-                ) : null}
-              </>
-            }
-            note={p.note}
-            reportedAt={p.reportedAt}
-            buttons={
-              canConfirm ? (
-                <>
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    iconLeft={<Check />}
-                    onClick={() => setConfirming(p)}
-                  >
-                    {t("queues.confirm")}
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    iconLeft={<X />}
-                    onClick={() => setRejecting(p)}
-                  >
-                    {t("queues.reject")}
-                  </Button>
-                </>
-              ) : null
-            }
-          />
-        ))}
-      </QueueList>
+      <Tabs<IdleTab>
+        value={tab}
+        onValueChange={(v) => {
+          const params = new URLSearchParams(searchParams.toString());
+          if (v === "reported") params.delete("tab");
+          else params.set("tab", v);
+          const query = params.toString();
+          router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+        }}
+        items={[
+          {
+            value: "reported",
+            label: t("queues.tabReported"),
+            count: items.length,
+            content: (
+              <QueueList
+                count={items.length}
+                emptyTitle={t("queues.idleEmpty")}
+                emptyHint={t("queues.idleEmptyHint")}
+                label={t("queues.idleTitle")}
+              >
+                {items.map((p) =>
+                  row(
+                    p,
+                    canConfirm ? (
+                      <>
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          iconLeft={<Check />}
+                          onClick={() => setConfirming(p)}
+                        >
+                          {t("queues.confirm")}
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          iconLeft={<X />}
+                          onClick={() => setRejecting(p)}
+                        >
+                          {t("queues.reject")}
+                        </Button>
+                      </>
+                    ) : null,
+                  ),
+                )}
+              </QueueList>
+            ),
+          },
+          {
+            value: "open",
+            label: t("queues.tabOpen"),
+            count: ongoing.length,
+            content: (
+              <QueueList
+                count={ongoing.length}
+                emptyTitle={t("queues.openEmpty")}
+                emptyHint={t("queues.openEmptyHint")}
+                label={t("queues.tabOpen")}
+              >
+                {ongoing.map((p) => row(p, null))}
+              </QueueList>
+            ),
+          },
+        ]}
+      />
 
       <ConfirmDialog
         open={confirming !== null}

@@ -1291,7 +1291,11 @@
       "notBillable": "Nu se facturează",
       "noPrice": "Fără preț încă",
       "truncated": "Se afișează cele mai vechi {n}. Rezolvați-le pentru a le vedea pe celelalte.",
-      "orderThroughProcurement": "Comandă Prin Aprovizionare"
+      "orderThroughProcurement": "Comandă Prin Aprovizionare",
+      "tabReported": "De Confirmat",
+      "tabOpen": "Oprite Acum",
+      "openEmpty": "Niciun lift nu este oprit",
+      "openEmptyHint": "Aici apar opririle confirmate care au început și nu s-au încheiat."
     }
   },
   "billing": {
@@ -1905,7 +1909,9 @@
       "reverseTitle": "Anulați această decizie?",
       "reversePayment": "Plata clientului se anulează și actele sale redevin deschise. Linia poate fi potrivită din nou.",
       "reverseCategory": "Categoria se elimină. Linia poate fi decisă din nou.",
-      "reversed": "Decizie anulată."
+      "reversed": "Decizie anulată.",
+      "narrowed": "Sunt afișate doar unele rânduri",
+      "showAll": "Arată tot"
     },
     "categories": {
       "title": "Categorii și Reguli",
@@ -2080,7 +2086,11 @@
       "hiddenOk": "Comentariul a fost ascuns."
     },
     "openRequests": "{count, plural, one {# cerere deschisă} few {# cereri deschise} other {# de cereri deschise}}",
-    "salesOffer": "Ofertă de vânzare"
+    "salesOffer": "Ofertă de vânzare",
+    "search": "Caută număr, titlu sau obiect",
+    "overdueFilter": "Sarcini Întârziate",
+    "overdueYes": "Cu sarcini întârziate",
+    "overdueNo": "Fără sarcini întârziate"
   },
   "procurement": {
     "requests": {
@@ -2113,7 +2123,9 @@
         "manual": "Oficiu",
         "project_stage": "Proiect {number}",
         "spare_part": "Deservire, {elevator}"
-      }
+      },
+      "lateOnly": "Doar comenzile așteptate înainte de azi",
+      "showAll": "Arată tot"
     },
     "request": {
       "lines": "Poziții",
@@ -2422,6 +2434,8 @@
       "dueSince": "Scadent din",
       "amount": "Sumă",
       "status": "Stare"
-    }
+    },
+    "search": "Caută număr, titlu sau client",
+    "created": "Creată"
   }
 }

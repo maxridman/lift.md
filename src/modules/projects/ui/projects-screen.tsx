@@ -3,7 +3,7 @@
 import { Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import type { ActionResult } from "@/platform/action";
@@ -13,9 +13,14 @@ import {
   type DataTableColumn,
   DateText,
   defineTableState,
+  FilterBar,
+  inList,
   KanbanBoard,
   PageHeader,
+  type QuerySpec,
+  runQuery,
   SchemaFormDrawer,
+  sortByLabel,
   StatusBadge,
   type StatusOf,
   Tabs,
@@ -23,7 +28,7 @@ import {
 } from "@/ui";
 
 import { createProjectFormSchema } from "../schemas";
-import { STAGES, type Stage } from "../engine/stages";
+import { PROJECT_STATUSES, STAGES, type Stage } from "../engine/stages";
 
 /*
  * Projects (M4 phase 4): every project as a list, or the open ones on a
@@ -42,6 +47,8 @@ export interface ProjectRowView {
   status: StatusOf<"project">;
   manager: string | null;
   plannedEnd: string | null;
+  /** Has an open task past its due day. */
+  overdue: boolean;
 }
 
 export type ProjectsView = "list" | "board";
@@ -49,10 +56,22 @@ export type ProjectsView = "list" | "board";
 const tableDef = defineTableState({
   sortable: [],
   defaultSort: [],
-  filters: {},
+  // Links from the overview (M7) land here filtered: f.stage, f.status, f.overdue.
+  filters: { stage: "multi", status: "multi", overdue: "boolean" },
   pageSizes: [50, 200],
   defaultPageSize: 50,
 });
+
+const spec: QuerySpec<ProjectRowView> = {
+  id: (p) => p.id,
+  search: (p) => `${p.number} ${p.title} ${p.site}`,
+  sort: {},
+  filter: {
+    stage: (p, v) => inList(v, p.stage),
+    status: (p, v) => inList(v, p.status),
+    overdue: (p, v) => p.overdue === v,
+  },
+};
 
 const projectId = (p: ProjectRowView) => p.id;
 const projectStage = (p: ProjectRowView) => p.stage;
@@ -76,6 +95,7 @@ export function ProjectsScreen({
 }) {
   const t = useTranslations("projects");
   const tn = useTranslations("nav");
+  const ts = useTranslations("status.project");
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -115,6 +135,7 @@ export function ProjectsScreen({
     },
   ];
 
+  const page = useMemo(() => runQuery(projects, state, spec), [projects, state]);
   const open = projects.filter((p) => p.status === "active" || p.status === "on_hold");
 
   return (
@@ -150,12 +171,42 @@ export function ProjectsScreen({
                 tableId="projects"
                 label={t("title")}
                 columns={tableColumns}
-                page={{ items: projects, nextCursor: null }}
+                page={page}
                 getRowId={projectId}
                 state={state}
                 onStateChange={setState}
                 status="ready"
                 empty={{ title: t("none"), description: canManage ? t("noneHint") : undefined }}
+                toolbar={
+                  <FilterBar
+                    state={state}
+                    onStateChange={setState}
+                    searchPlaceholder={t("search")}
+                    filters={[
+                      {
+                        id: "stage",
+                        label: t("stage"),
+                        kind: "multi",
+                        options: STAGES.map((s) => ({ value: s, label: stageLabel(s) })),
+                      },
+                      {
+                        id: "status",
+                        label: t("status"),
+                        kind: "multi",
+                        options: sortByLabel(
+                          PROJECT_STATUSES.map((s) => ({ value: s, label: ts(s) })),
+                        ),
+                      },
+                      {
+                        id: "overdue",
+                        label: t("overdueFilter"),
+                        kind: "boolean",
+                        trueLabel: t("overdueYes"),
+                        falseLabel: t("overdueNo"),
+                      },
+                    ]}
+                  />
+                }
               />
             ),
           },

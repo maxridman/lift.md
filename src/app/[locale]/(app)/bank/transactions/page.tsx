@@ -1,9 +1,10 @@
 import { listBankTransactions, listTransactionsSchema } from "@/modules/bank";
 import { BankQueueScreen } from "@/modules/bank/ui/transactions-screen";
+import { formatMonth, type UiLocale } from "@/platform/dates";
 import { getDb } from "@/platform/db";
 
 import { bankReader } from "../_lib";
-import { categoryLabels, clientLabels } from "./_names";
+import { categoryLabels, categoryName, clientLabels } from "./_names";
 
 export const dynamic = "force-dynamic";
 
@@ -13,25 +14,42 @@ export default async function BankQueuePage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ tab?: string }>;
+  searchParams: Promise<{ tab?: string; category?: string; month?: string }>;
 }) {
   const { locale } = await params;
   const actor = await bankReader(locale);
-  const parsed = listTransactionsSchema.safeParse({ tab: (await searchParams).tab });
-  const { tab, rows, counts } = await listBankTransactions(
-    getDb(),
-    actor,
-    parsed.success ? parsed.data : {},
-  );
+  const query = await searchParams;
+  const parsed = listTransactionsSchema.safeParse({
+    tab: query.tab,
+    category: query.category,
+    month: query.month,
+  });
+  const filter = parsed.success
+    ? parsed.data
+    : { tab: undefined, category: undefined, month: undefined };
+  const { tab, rows, counts } = await listBankTransactions(getDb(), actor, filter);
   const clients = await clientLabels(
     actor,
     rows.map((r) => r.clientId),
   );
-  const { names: categories } = await categoryLabels(actor, locale);
+  const { all, names: categories } = await categoryLabels(actor, locale);
+  const byCode = all.find((c) => c.code === filter.category);
   return (
     <BankQueueScreen
       tab={tab}
       counts={counts}
+      narrowed={
+        filter.category || filter.month
+          ? {
+              category: filter.category
+                ? byCode
+                  ? categoryName(byCode, locale)
+                  : filter.category
+                : null,
+              month: filter.month ? formatMonth(filter.month, locale as UiLocale) : null,
+            }
+          : null
+      }
       rows={rows.map((r) => ({
         id: r.id,
         bookingDate: r.bookingDate,

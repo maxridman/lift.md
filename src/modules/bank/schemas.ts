@@ -47,6 +47,16 @@ export const assignCategorySchema = z.object({
 
 export const listTransactionsSchema = z.object({
   tab: z.enum(["review", "unmatched", "matched", "debits"]).default("review"),
+  /** Lines given this expense category (its code), as the overview links them. */
+  category: z
+    .string()
+    .regex(/^[a-z][a-z0-9_]{0,39}$/)
+    .optional(),
+  /** Lines booked in this month (`YYYY-MM`). */
+  month: z
+    .string()
+    .regex(/^\d{4}-(0[1-9]|1[0-2])$/)
+    .optional(),
 });
 export const transactionIdSchema = z.object({ id: z.uuid() });
 

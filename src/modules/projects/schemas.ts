@@ -65,6 +65,7 @@ export const listProjectsSchema = z.object({
   managerId: z.uuid().optional(),
   q: z.string().trim().max(100).optional(),
   open: z.boolean().optional(),
+  overdueOn: isoDate.optional(),
   limit: z.number().int().min(1).max(500).default(200),
 });
 

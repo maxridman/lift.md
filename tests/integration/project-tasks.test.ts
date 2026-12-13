@@ -12,6 +12,7 @@ import {
   createProject,
   createTask,
   getBoard,
+  listProjects,
   getTask,
   hideTaskComment,
   listMyTasks,
@@ -298,6 +299,14 @@ describeWithDb("project tasks", () => {
       "projects.task.assign",
       "projects.task.assign",
     ]);
+  });
+
+  it("finds projects with an open task past its due day (the overview's link)", async () => {
+    const ids = async (overdueOn: string) =>
+      (await listProjects(db, pm, { overdueOn })).map((p) => p.id);
+    // "Order the motor" is due 2027-01-15.
+    expect(await ids("2027-01-15")).not.toContain(projectId);
+    expect(await ids("2027-01-16")).toContain(projectId);
   });
 
   it("keeps comments, which only their author or a planner can hide", async () => {

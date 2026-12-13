@@ -13,10 +13,11 @@ import {
 } from "./opportunity-screen";
 import { type OpportunityCardView, type SalesActions, SalesScreen } from "./sales-screen";
 
+const search = { current: new URLSearchParams() };
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }),
   usePathname: () => "/en/sales",
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => search.current,
 }));
 vi.mock("@/i18n/navigation", async () =>
   (await import("../../../../tests/utils/navigation-mock")).navigationMockFactory(),
@@ -37,6 +38,8 @@ const card = (over: Partial<OpportunityCardView> = {}): OpportunityCardView => (
   who: "Dacia 12 Association",
   owner: "Ana Sales",
   estimatedBani: 45_000_000n,
+  source: "phone",
+  createdOn: "2026-12-01",
   ...over,
 });
 
@@ -73,12 +76,12 @@ const spec = (over: Partial<SpecView> = {}): SpecView => ({
   ...over,
 });
 
-function renderBoard(canWrite: boolean, cards = [card()]) {
+function renderBoard(canWrite: boolean, cards = [card()], view: "board" | "list" = "board") {
   const acts: SalesActions = { createLead: ok(), move: ok(), markLost: ok() };
   renderWithIntl(
     <ToastProvider>
       <SalesScreen
-        view="board"
+        view={view}
         opportunities={cards}
         sites={[]}
         owners={[]}
@@ -124,7 +127,31 @@ function renderOpportunity(
 }
 
 describe("SalesScreen", () => {
-  beforeEach(cleanup);
+  beforeEach(() => {
+    cleanup();
+    search.current = new URLSearchParams();
+  });
+
+  it("opens the list filtered by the overview's link: stage, source and created since", () => {
+    search.current = new URLSearchParams(
+      "f.stage=lead,qualified&f.source=phone&f.created=2026-11-14..",
+    );
+    renderBoard(
+      false,
+      [
+        card(),
+        card({ id: "c2", number: "OP-0002", stage: "offer" }),
+        card({ id: "c3", number: "OP-0003", source: "tender" }),
+        card({ id: "c4", number: "OP-0004", createdOn: "2026-11-13" }),
+        card({ id: "c5", number: "OP-0005", source: null }),
+      ],
+      "list",
+    );
+    expect(screen.getAllByText("OP-0001").length).toBeGreaterThan(0);
+    for (const n of ["OP-0002", "OP-0003", "OP-0004", "OP-0005"]) {
+      expect(screen.queryByText(n)).toBeNull();
+    }
+  });
 
   it("shows cards in their columns and New Lead only to writers", () => {
     renderBoard(false, [card(), card({ id: "c2", number: "OP-0002", stage: "lost" })]);

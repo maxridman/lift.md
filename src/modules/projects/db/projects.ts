@@ -3,7 +3,7 @@ import { and, asc, desc, eq, ilike, lt, or, sql, type SQL } from "drizzle-orm";
 import { type DbExecutor, likeEscape, type Tx } from "@/platform/db/transaction";
 
 import type { ProjectStatus, Stage } from "../engine/stages";
-import { project, projectEvent, projectStage, STAGES } from "./schema";
+import { project, projectEvent, projectStage, STAGES, task } from "./schema";
 
 /** Data access for projects, their stages and history (M4 phase 1). */
 
@@ -124,6 +124,8 @@ export interface ProjectFilter {
   q?: string;
   /** Open projects only (active or on hold). */
   open?: boolean;
+  /** Open projects with an open task due before this day (the overview's "tasks overdue"). */
+  overdueOn?: string;
   limit: number;
 }
 
@@ -132,6 +134,11 @@ export async function selectProjects(db: DbExecutor, f: ProjectFilter): Promise<
   if (f.status) where.push(eq(project.status, f.status));
   if (f.open) where.push(sql`${project.status} IN ('active', 'on_hold')`);
   if (f.stage) where.push(eq(project.currentStage, f.stage));
+  if (f.overdueOn) {
+    where.push(sql`${project.status} IN ('active', 'on_hold')`);
+    where.push(sql`EXISTS (SELECT 1 FROM ${task} t WHERE t.project_id = ${project.id}
+      AND t.status = 'open' AND t.due_on < ${f.overdueOn}::date)`);
+  }
   if (f.clientId) where.push(eq(project.clientId, f.clientId));
   if (f.managerId) where.push(eq(project.managerId, f.managerId));
   if (f.q) {

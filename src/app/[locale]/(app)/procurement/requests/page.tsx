@@ -2,6 +2,7 @@ import { listRequests, type RequestStatus } from "@/modules/procurement";
 import { RequestsScreen } from "@/modules/procurement/ui/requests-screen";
 import { itemsSummary, REQUEST_TABS, type RequestTab } from "@/modules/procurement/ui/view";
 import { can } from "@/platform/actor";
+import { todayInChisinau } from "@/platform/dates";
 import { getDb } from "@/platform/db";
 
 import { originLabels, procurementReader, procurementStaffNames } from "../_lib";
@@ -23,15 +24,22 @@ export default async function RequestsPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ tab?: string }>;
+  searchParams: Promise<{ tab?: string; late?: string }>;
 }) {
   const { locale } = await params;
   const actor = await procurementReader(locale);
-  const asked = (await searchParams).tab;
+  const query = await searchParams;
+  const asked = query.tab;
   const tab: RequestTab = REQUEST_TABS.includes(asked as RequestTab)
     ? (asked as RequestTab)
     : "new";
-  const rows = await listRequests(getDb(), actor, { statuses: STATUSES[tab], limit: LIMIT });
+  // `late=1` on the ordered tab (the overview's link): expected before today.
+  const late = tab === "ordered" && query.late === "1";
+  const rows = await listRequests(getDb(), actor, {
+    statuses: STATUSES[tab],
+    expectedBefore: late ? todayInChisinau(new Date()) : undefined,
+    limit: LIMIT,
+  });
   const [origins, names] = await Promise.all([
     originLabels(
       actor,
@@ -43,6 +51,7 @@ export default async function RequestsPage({
   return (
     <RequestsScreen
       tab={tab}
+      late={late}
       limit={LIMIT}
       rows={rows.map(({ request: r, supplierName, lineCount, firstItem }) => ({
         id: r.id,

@@ -4,7 +4,12 @@ import { type ActorContext, authorize, can, type PermissionCode } from "@/platfo
 import type { DbExecutor } from "@/platform/db/transaction";
 
 import { QUEUE_LIMIT } from "../schemas";
-import { selectOpenIdle, selectReportedIdle, selectRequestedParts } from "../db/records";
+import {
+  selectOngoingIdle,
+  selectOpenIdle,
+  selectReportedIdle,
+  selectRequestedParts,
+} from "../db/records";
 
 /**
  * What the phone page and the office queues read (M2 phase 4): the
@@ -61,6 +66,30 @@ export async function listReportedIdlePeriods(
 ): Promise<QueuedIdle[]> {
   authorize(ctx, READ);
   const rows = await selectReportedIdle(db, QUEUE_LIMIT);
+  return rows.map((r) => ({
+    id: r.id,
+    elevatorId: r.elevator_id,
+    from: r.from,
+    until: r.until,
+    reason: r.reason,
+    affectsFee: r.affects_fee,
+    note: r.note,
+    reportedAt: r.created_at,
+  }));
+}
+
+/**
+ * Elevators stopped now: confirmed idle periods that have begun and not
+ * ended on `today`, longest first (at most 200). The overview links here.
+ */
+export async function listOngoingIdlePeriods(
+  db: DbExecutor,
+  ctx: ActorContext,
+  input: { today: string },
+): Promise<QueuedIdle[]> {
+  authorize(ctx, READ);
+  const today = z.iso.date().parse(input.today);
+  const rows = await selectOngoingIdle(db, today, QUEUE_LIMIT);
   return rows.map((r) => ({
     id: r.id,
     elevatorId: r.elevator_id,

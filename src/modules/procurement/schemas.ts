@@ -110,5 +110,7 @@ export const listRequestsSchema = z.object({
   statuses: z.array(requestStatusSchema).max(5).optional(),
   projectId: z.uuid().optional(),
   elevatorId: z.uuid().optional(),
+  /** Only orders expected before this day (late; the overview's link). */
+  expectedBefore: isoDate.optional(),
   limit: z.number().int().min(1).max(500).default(200),
 });
