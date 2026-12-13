@@ -1,0 +1,50 @@
+name: Release
+
+# Production deploys from the `production` branch (ADR-064). A release is a PR
+# from main into production that Max merges. This guard fails on days 1 to 3
+# of the month, Chisinau time (billing close), unless the PR title carries
+# [billing-close-override]. It runs on the PR and again on the push, so a PR
+# opened on the 30th and merged on the 2nd still fails, and Railway, set to
+# wait for CI, does not deploy that commit.
+
+on:
+  pull_request:
+    branches: [production]
+    types: [opened, edited, reopened, synchronize]
+  push:
+    branches: [production]
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: "24"
+  PNPM_VERSION: "12.29.0"
+
+jobs:
+  release-window:
+    name: Release window (no deploys on days 1 to 3)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: "${{ env.PNPM_VERSION }}" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "${{ env.NODE_VERSION }}", cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec tsx scripts/release-window.ts
+        env:
+          RELEASE_TEXT: ${{ github.event.pull_request.title || github.event.head_commit.message }}
+  release-source:
+    name: Release comes from main
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Only main is released
+        env:
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: |
+          if [ "$HEAD_REF" != "main" ]; then
+            echo "Releases into production come from main (got $HEAD_REF)."
+            exit 1
+          fi
