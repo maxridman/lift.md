@@ -23,6 +23,7 @@ import {
   Tags,
   PackageSearch,
   Truck,
+  Handshake,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useMemo, type ReactNode } from "react";
@@ -187,6 +188,19 @@ export function AppFrame({
             href: "/bank/settings/categories",
             icon: Tags,
             permission: "bank.read",
+          },
+        ],
+      },
+      {
+        id: "sales",
+        label: t("groupSales"),
+        items: [
+          {
+            id: "sales-board",
+            label: t("salesBoard"),
+            href: "/sales",
+            icon: Handshake,
+            permission: "sales.read",
           },
         ],
       },

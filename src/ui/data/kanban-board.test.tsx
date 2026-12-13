@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { renderWithIntl } from "../../../tests/utils/render";
-import { KanbanBoard, moveInLayout } from "./kanban-board";
+import { KanbanBoard, type KanbanColumn, moveInLayout } from "./kanban-board";
 
 interface Card {
   id: string;
@@ -12,7 +12,7 @@ interface Card {
   locked?: boolean;
 }
 
-const columns = [
+const columns: KanbanColumn[] = [
   { id: "todo", title: "To Do" },
   { id: "doing", title: "Doing" },
   { id: "done", title: "Done" },
@@ -23,11 +23,11 @@ const cards: Card[] = [
   { id: "c", stage: "doing", title: "Charlie", locked: true },
 ];
 
-function board(onMove: (m: unknown) => Promise<unknown>) {
+function board(onMove: (m: unknown) => Promise<unknown>, cols = columns) {
   return renderWithIntl(
     <KanbanBoard
       aria-label="Board"
-      columns={columns}
+      columns={cols}
       items={cards}
       getId={(c) => c.id}
       getColumn={(c) => c.stage}
@@ -100,6 +100,23 @@ describe("KanbanBoard", () => {
     expect(titlesIn("doing")).toEqual(["Charlie"]);
     expect(titlesIn("todo")).toEqual(["Alpha", "Bravo"]);
     expect(screen.getByText(/^Moving Alpha failed/)).toHaveAttribute("role", "status");
+  });
+
+  it("puts a card back quietly when the move resolves to false", async () => {
+    board(vi.fn().mockResolvedValue(false));
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Move Alpha" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Move to Doing" }));
+    await waitFor(() => expect(titlesIn("todo")).toEqual(["Alpha", "Bravo"]));
+    expect(screen.queryByText(/^Moving Alpha failed/)).toBeNull();
+  });
+
+  it("leaves a locked column out of the move menu", async () => {
+    board(vi.fn(), [...columns.slice(0, 2), { id: "done", title: "Done", locked: true }]);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Move Alpha" }));
+    expect(await screen.findByRole("menuitem", { name: "Move to Doing" })).toBeTruthy();
+    expect(screen.queryByRole("menuitem", { name: "Move to Done" })).toBeNull();
   });
 
   it("gives focus back to the card's menu after moving it to another column", async () => {

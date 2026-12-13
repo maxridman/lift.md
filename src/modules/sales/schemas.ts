@@ -120,3 +120,54 @@ export const requestSpecSchema = z.object({
 export const cancelSpecSchema = z.object({ id: z.uuid(), reason });
 export const receiveSpecSchema = z.object({ id: z.uuid(), fileIds });
 export const attachSalesFilesSchema = z.object({ opportunityId: z.uuid(), fileIds });
+
+/* Forms (M6 phase 3): a site is "clientId:buildingId" from the building picker. */
+
+const site = z.string().regex(/^[0-9a-f-]{36}:[0-9a-f-]{36}$/i, "errors.required");
+const optSite = site.nullish().or(empty);
+
+const leadFormFields = {
+  title: leadFields.title,
+  site: optSite,
+  prospectName: leadFields.prospectName,
+  prospectPhone: leadFields.prospectPhone,
+  prospectEmail: leadFields.prospectEmail,
+  source: leadFields.source,
+  ownerId: leadFields.ownerId,
+  estimatedBani: leadFields.estimatedBani,
+  notes: leadFields.notes,
+};
+const someoneOrSite = (v: { site?: string | null; prospectName?: string | null }) =>
+  Boolean(v.site || v.prospectName);
+
+export const createLeadFormSchema = z
+  .object(leadFormFields)
+  .refine(someoneOrSite, { path: ["prospectName"], message: "errors.required" });
+
+export const updateOpportunityFormSchema = z
+  .object({ id: z.uuid(), version: z.number().int().min(1), ...leadFormFields })
+  .refine(someoneOrSite, { path: ["prospectName"], message: "errors.required" });
+
+export const qualifyOpportunityFormSchema = z.object({
+  id: z.uuid(),
+  version: z.number().int().min(1),
+  site,
+});
+
+/** Splits the picker's "clientId:buildingId" (or nothing) into the service's two ids. */
+export function siteIds(value: string | null | undefined): {
+  clientId: string | null;
+  buildingId: string | null;
+} {
+  if (!value) return { clientId: null, buildingId: null };
+  const [clientId, buildingId] = value.split(":") as [string, string];
+  return { clientId, buildingId };
+}
+
+/** A form's values without its `site`, with the client and building it names. */
+export function fromSiteForm<T extends { site?: string | null }>(
+  form: T,
+): Omit<T, "site"> & { clientId: string | null; buildingId: string | null } {
+  const { site: value, ...rest } = form;
+  return { ...rest, ...siteIds(value) };
+}
