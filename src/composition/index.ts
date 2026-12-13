@@ -5,11 +5,17 @@ import { createGotenbergRenderer } from "@/integrations/gotenberg/gotenberg";
 import { createS3Storage } from "@/integrations/s3/s3-storage";
 import { createSmtpMailer } from "@/integrations/smtp/smtp-mailer";
 import type { StatementFileParser } from "@/modules/bank";
-import { type EFacturaGatewayFactory, isLockedFrom, projectWorkVatRule } from "@/modules/billing";
+import {
+  documentSupplier,
+  type EFacturaGatewayFactory,
+  isLockedFrom,
+  projectWorkVatRule,
+  vatRuleBasis,
+} from "@/modules/billing";
 import type { FileAccess, ObjectStorage, PdfRenderer } from "@/modules/documents";
 import type { Mailer } from "@/modules/notifications";
 import type { PeriodLock } from "@/modules/register";
-import type { VatPolicy } from "@/modules/sales";
+import type { SupplierDetails, VatPolicy } from "@/modules/sales";
 import { createSecretBox, parseMasterKeys, type SecretBox } from "@/platform/crypto";
 import { type ServerEnv, serverEnv } from "@/platform/env";
 import { logger } from "@/platform/logger";
@@ -79,7 +85,13 @@ export function appPdfRenderer(): PdfRenderer {
 export const periodLock: PeriodLock = { isLockedFrom };
 
 /** Installation-work VAT for sales offers (ADR-059): sales may not import billing. */
-export const vatPolicy: VatPolicy = { projectWorkRule: projectWorkVatRule };
+export const vatPolicy: VatPolicy = {
+  projectWorkRule: projectWorkVatRule,
+  legalBasis: vatRuleBasis,
+};
+
+/** The company's printed details for offer PDFs (ADR-059). */
+export const supplierDetails: SupplierDetails = { supplier: documentSupplier };
 
 /** Bank statement formats the import understands, tried in order (ADR-057). */
 export const statementParsers: readonly StatementFileParser[] = [fincombankXml];

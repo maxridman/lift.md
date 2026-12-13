@@ -1,7 +1,13 @@
 import type { Job } from "pg-boss";
 import { z } from "zod";
 
-import { notifyOfferSubmitted } from "@/modules/sales";
+import type { ObjectStorage, PdfRenderer } from "@/modules/documents";
+import {
+  notifyOfferSubmitted,
+  renderOfferPdf,
+  type SupplierDetails,
+  type VatPolicy,
+} from "@/modules/sales";
 import { systemActor } from "@/platform/actor";
 import type { Db } from "@/platform/db/transaction";
 
@@ -22,5 +28,36 @@ export function notifyOfferSubmittedHandler(db: Db) {
       requestId: eventId,
     });
     return notifyOfferSubmitted(db, ctx, { eventId, payload });
+  };
+}
+
+const renderSchema = z.object({
+  eventId: z.uuid(),
+  payload: z.object({ offerId: z.uuid() }).loose(),
+});
+
+/**
+ * `sales.offer.render-pdf`: the PDF of a submitted offer version. Reads sales
+ * and the client (register) and stores a sales file; rendering or storage
+ * failures throw, so pg-boss retries them.
+ */
+export function renderOfferPdfHandler(
+  db: Db,
+  deps: {
+    storage: ObjectStorage;
+    renderer: PdfRenderer;
+    vat: VatPolicy;
+    supplier: SupplierDetails;
+  },
+) {
+  return async (job: JobLike) => {
+    const parsed = renderSchema.safeParse(job.data);
+    if (!parsed.success) return { outcome: "invalid_job" as const };
+    const ctx = systemActor("worker:sales.offer.render-pdf", ["sales.read", "register.read"], {
+      requestId: parsed.data.eventId,
+    });
+    return {
+      outcome: await renderOfferPdf(db, ctx, deps, { offerId: parsed.data.payload.offerId }),
+    };
   };
 }

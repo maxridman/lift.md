@@ -15,6 +15,8 @@ import {
   secretBoxFromEnv,
   statementParsers,
   storageFromEnv,
+  supplierDetails,
+  vatPolicy,
 } from "@/composition";
 import { failStaleBankImports } from "@/modules/bank";
 import { type PdfRenderer, sweepStaleUploads } from "@/modules/documents";
@@ -49,7 +51,7 @@ import {
   requestFromSparePartHandler,
 } from "./handlers/procurement";
 import { commitImportHandler, validateImportHandler } from "./handlers/register-import";
-import { notifyOfferSubmittedHandler } from "./handlers/sales";
+import { notifyOfferSubmittedHandler, renderOfferPdfHandler } from "./handlers/sales";
 import { QUEUES } from "./queues";
 import { subscribersOf } from "./subscriptions";
 
@@ -158,6 +160,16 @@ async function main(): Promise<void> {
   await boss.work("billing.statement.render-pdf", async ([job]) => {
     if (!job) return;
     log.info({ jobId: job.id, outcome: await renderPdf(job) }, "statement PDF handled");
+  });
+  const renderOffer = renderOfferPdfHandler(db, {
+    storage,
+    renderer: lazyRenderer,
+    vat: vatPolicy,
+    supplier: supplierDetails,
+  });
+  await boss.work("sales.offer.render-pdf", async ([job]) => {
+    if (!job) return;
+    log.info({ jobId: job.id, ...(await renderOffer(job)) }, "offer PDF handled");
   });
 
   const efactura = efacturaRunner(db, { factory: efacturaFactoryFromEnv(env), box });

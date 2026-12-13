@@ -38,6 +38,31 @@ export async function getCompanyProfile(
   };
 }
 
+/**
+ * The supplier details for another module's documents (sales offers,
+ * ADR-059), without an actor: reached only through the sales
+ * SupplierDetails port wired in src/composition. They are printed on every
+ * document the company sends, so nothing here is confidential.
+ */
+export async function documentSupplier(db: DbExecutor): Promise<DocumentSupplier | null> {
+  const row = await selectCompanyProfile(db);
+  if (!row) return null;
+  return {
+    legalName: row.legalName,
+    idno: row.idno,
+    vatCode: row.vatCode,
+    officeAddress: row.officeAddress,
+    legalAddress: row.legalAddress,
+    phone: row.phone,
+    email: row.email,
+    website: row.website,
+    iban: row.iban,
+    bankName: row.bankName,
+    signerName: row.signerName,
+  };
+}
+export type DocumentSupplier = Omit<CompanyProfile, "updatedAt" | "updatedBy">;
+
 /** Saves the supplier details; documents approved earlier keep their own copy. */
 export async function saveCompanyProfile(
   db: Db,

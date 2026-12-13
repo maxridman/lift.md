@@ -1,27 +1,36 @@
 import { getTranslations } from "next-intl/server";
 
+import { vatPolicy } from "@/composition";
 import {
   getOpportunity,
+  listOffers,
   listOpportunityHistory,
   listSalesFiles,
   listSpecRequests,
   type OpportunityEvent,
   type OpportunityStage,
 } from "@/modules/sales";
+import { type OfferView, OffersPanel } from "@/modules/sales/ui/offers-panel";
 import { OpportunityScreen, type SpecView } from "@/modules/sales/ui/opportunity-screen";
 import { OPPORTUNITY_TABS, type OpportunityTab } from "@/modules/sales/ui/view";
 import { can } from "@/platform/actor";
+import { todayInChisinau } from "@/platform/dates";
 import { getDb } from "@/platform/db";
 
 import { orNotFound } from "../../../register/_lib";
 import {
+  approveOfferAction,
   attachSalesFilesAction,
   cancelSpecAction,
+  draftOfferAction,
   markLostAction,
   qualifyOpportunityAction,
   receiveSpecAction,
   reopenOpportunityAction,
   requestSpecAction,
+  returnOfferAction,
+  submitOfferAction,
+  updateOfferDraftAction,
   updateOpportunityAction,
 } from "../../actions";
 import { ownerOptions, salesNames, salesReader, siteLabels, siteOptions } from "../../_lib";
@@ -45,7 +54,7 @@ export default async function OpportunityPage({
     ? (query.tab as OpportunityTab)
     : "overview";
   const canWrite = can(actor, "sales.write");
-  const [specs, files, events, names, owners, sites, labels] = await Promise.all([
+  const [specs, files, events, names, owners, sites, labels, offers] = await Promise.all([
     tab === "overview" ? listSpecRequests(db, actor, { id }) : [],
     tab === "overview" ? listSalesFiles(db, actor, { id }) : [],
     tab === "history" ? listOpportunityHistory(db, actor, { id, limit: 200 }) : [],
@@ -53,7 +62,19 @@ export default async function OpportunityPage({
     canWrite ? ownerOptions(actor) : [],
     canWrite ? siteOptions(actor) : [],
     siteLabels(actor, o.buildingId ? [o.buildingId] : []),
+    tab === "offers" ? listOffers(db, actor, { opportunityId: id }) : [],
   ]);
+  const draft = offers.find((x) => x.status === "draft");
+  // Today's installation-work VAT for the draft's building, for its live totals.
+  const vat = draft
+    ? await db.transaction((tx) =>
+        vatPolicy.projectWorkRule(
+          tx,
+          draft.buildingType as "residential" | "commercial",
+          todayInChisinau(new Date()),
+        ),
+      )
+    : undefined;
   const nameOf = (userId: string | null) => (userId ? (names.get(userId) ?? null) : null);
   const summary = await summarizer(locale);
   const fileView = (f: { id: string; name: string; mimeType: string; sizeBytes: number }) => ({
@@ -105,6 +126,72 @@ export default async function OpportunityPage({
       sites={sites}
       owners={owners}
       canWrite={canWrite}
+      offers={
+        tab === "offers" ? (
+          <OffersPanel
+            opportunityId={o.id}
+            offers={offers.map((x): OfferView => ({
+              id: x.id,
+              number: x.number,
+              version: x.version,
+              status: x.status as OfferView["status"],
+              revision: x.revision,
+              validUntil: x.validUntil,
+              notes: x.notes,
+              lines:
+                x.status === "draft"
+                  ? x.draftLines.map((l) => ({
+                      description: l.description,
+                      quantity: l.quantity,
+                      unit: l.unit,
+                      unitPriceBani: BigInt(l.unitPriceBani),
+                      netBani: 0n,
+                      vatBani: 0n,
+                    }))
+                  : x.lines.map((l) => ({
+                      description: l.description,
+                      quantity: l.quantity,
+                      unit: l.unit,
+                      unitPriceBani: l.unitPriceBani,
+                      netBani: l.netBani,
+                      vatBani: l.vatBani,
+                    })),
+              netBani: x.netBani,
+              vatBani: x.vatBani,
+              grossBani: x.grossBani,
+              submittedAt: x.submittedAt?.toISOString() ?? null,
+              submittedBy: nameOf(x.submittedBy),
+              decidedAt: x.decidedAt?.toISOString() ?? null,
+              decidedBy: nameOf(x.decidedBy),
+              decisionNote: x.decisionNote,
+              pdf: x.pdf ? fileView(x.pdf) : null,
+              contract: x.contract
+                ? {
+                    status: x.contract.status as NonNullable<OfferView["contract"]>["status"],
+                    milestones: x.contract.milestones.map((m) => ({
+                      label: m.label,
+                      amountBani: m.amountBani,
+                      dueKind: m.dueKind,
+                      dueStage: m.dueStage,
+                      dueOn: m.dueOn,
+                    })),
+                  }
+                : null,
+            }))}
+            vat={vat ? { ruleId: vat.id, treatment: vat.treatment, rateBp: vat.rateBp } : null}
+            canDraft={canWrite && !!o.clientId && o.stage !== "won" && o.stage !== "lost"}
+            canWrite={canWrite && o.stage !== "won" && o.stage !== "lost"}
+            canApprove={can(actor, "sales.offer.approve")}
+            actions={{
+              draft: draftOfferAction,
+              update: updateOfferDraftAction,
+              submit: submitOfferAction,
+              approve: approveOfferAction,
+              return: returnOfferAction,
+            }}
+          />
+        ) : null
+      }
       actions={{
         update: updateOpportunityAction,
         qualify: qualifyOpportunityAction,
@@ -149,6 +236,27 @@ async function summarizer(locale: string) {
         return t("events.specCancelled", {
           vendor: String(d.vendorName ?? ""),
           reason: String(d.reason ?? ""),
+        });
+      case "offer.drafted":
+        return t("events.offerDrafted", {
+          number: String(d.number ?? ""),
+          version: Number(d.version ?? 1),
+        });
+      case "offer.submitted":
+        return t("events.offerSubmitted", {
+          number: String(d.number ?? ""),
+          version: Number(d.version ?? 1),
+        });
+      case "offer.approved":
+        return t("events.offerApproved", {
+          number: String(d.number ?? ""),
+          version: Number(d.version ?? 1),
+        });
+      case "offer.returned":
+        return t("events.offerReturned", {
+          number: String(d.number ?? ""),
+          version: Number(d.version ?? 1),
+          note: String(d.note ?? ""),
         });
       case "files.attached":
         return t("events.filesAttached", { count: Number(d.count ?? 0) });

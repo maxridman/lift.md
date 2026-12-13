@@ -261,6 +261,18 @@
       "requested": "Cerută",
       "received": "Primită",
       "cancelled": "Anulată"
+    },
+    "offer": {
+      "draft": "Ciornă",
+      "submitted": "În Aprobare",
+      "approved": "Aprobată",
+      "returned": "Returnată",
+      "superseded": "Înlocuită"
+    },
+    "salesContract": {
+      "awaiting_registration": "De Înregistrat",
+      "registered": "Înregistrat",
+      "cancelled": "Anulat"
     }
   },
   "errors": {
@@ -386,7 +398,8 @@
     "purchaseRequests": "Cereri De Achiziție",
     "suppliers": "Furnizori",
     "groupSales": "Vânzări",
-    "salesBoard": "Tabla Vânzărilor"
+    "salesBoard": "Tabla Vânzărilor",
+    "salesApprovals": "Aprobări Oferte"
   },
   "problems": {
     "forbidden": "Nu aveți drept pentru această acțiune.",
@@ -2243,7 +2256,87 @@
       "specReceived": "Specificația de la {vendor} a fost primită",
       "specCancelled": "A anulat cererea către {vendor}: {reason}",
       "filesAttached": "A adăugat {count, plural, one {# fișier} few {# fișiere} other {# de fișiere}}",
-      "other": "A modificat oportunitatea"
-    }
+      "other": "A modificat oportunitatea",
+      "offerDrafted": "A început oferta {number} v{version}",
+      "offerSubmitted": "A trimis oferta {number} v{version} spre aprobare",
+      "offerApproved": "A aprobat oferta {number} v{version}",
+      "offerReturned": "A returnat oferta {number} v{version}: {note}"
+    },
+    "offers": {
+      "new": "Ofertă Nouă",
+      "nextVersion": "Versiunea Următoare",
+      "drafted": "Oferta a fost începută",
+      "nextDrafted": "Versiunea următoare a pornit de la cea returnată",
+      "none": "Nu există oferte. Începeți una după ce oportunitatea are client și clădire.",
+      "versionTitle": "Oferta {number} · v{version}",
+      "validUntil": "Valabilă până la {date}",
+      "lines": "Linii",
+      "line": "Linia {index}",
+      "noLines": "Nicio linie încă.",
+      "description": "Denumire",
+      "quantity": "Cantitate",
+      "unit": "U.m.",
+      "unitPrice": "Preț Unitar",
+      "net": "Suma",
+      "totalNet": "Total fără TVA",
+      "totalVat": "TVA",
+      "vatUnknown": "TVA (nu există încă o regulă pentru acest tip de clădire)",
+      "totalGross": "Total",
+      "draftHint": "Ciornă: TVA depinde de tipul clădirii și se fixează la trimitere.",
+      "submitted": "Trimisă",
+      "approvedAt": "Aprobată",
+      "returnedAt": "Returnată",
+      "pdfPending": "PDF-ul se pregătește; reîncărcați pagina peste un minut.",
+      "contract": "Contract de Vânzare",
+      "milestones": "Etape de Plată",
+      "milestone": "Etapa {index}",
+      "edit": "Editează",
+      "submit": "Trimite spre Aprobare",
+      "approve": "Aprobă",
+      "return": "Returnează",
+      "editTitle": "Oferta {number} · v{version}",
+      "editIntro": "Prețurile sunt fără TVA. TVA se adaugă pe fiecare linie după tipul clădirii la trimitere.",
+      "addLine": "Adaugă Linie",
+      "removeLine": "Elimină",
+      "validUntilLabel": "Valabilă Până la",
+      "notes": "Mențiuni",
+      "notesHint": "Apare pe ofertă.",
+      "saved": "Oferta a fost salvată",
+      "approveTitle": "Aprobă Oferta {number} · v{version}",
+      "approveIntro": "Împărțiți totalul în etape de plată; ele trebuie să dea totalul.",
+      "advance": "Avans",
+      "addMilestone": "Adaugă Etapă",
+      "removeMilestone": "Elimină",
+      "milestoneLabel": "Denumire",
+      "amount": "Suma",
+      "due": "Scadență",
+      "dueKinds": {
+        "signing": "La Semnare",
+        "stage": "La o Etapă a Proiectului",
+        "date": "La o Dată"
+      },
+      "dueStage": "Etapa Proiectului",
+      "dueStageHint": "Doar pentru „La o Etapă a Proiectului”.",
+      "dueOnLabel": "Data",
+      "dueOnHint": "Doar pentru „La o Dată”.",
+      "dueOnSigning": "la semnare",
+      "dueAtStage": "după {stage}",
+      "dueOn": "la {date}",
+      "approveNote": "Notă (opțional)",
+      "leftToPlan": "Rămas de planificat",
+      "approved": "Oferta a fost aprobată: s-a creat un contract de vânzare",
+      "submitDescription": "Oferta este calculată și înghețată, iar cine aprobă ofertele este anunțat. Versiunea nu mai poate fi modificată.",
+      "submittedDone": "Oferta a fost trimisă spre aprobare",
+      "returnDescription": "Spuneți vânzărilor ce trebuie schimbat. Ei încep versiunea următoare de la aceasta.",
+      "returned": "Oferta a fost returnată"
+    },
+    "approvals": {
+      "title": "Aprobări Oferte",
+      "description": "Oferte care așteaptă decizia dvs., cele mai vechi primele.",
+      "empty": "Nimic de aprobat",
+      "emptyHint": "Ofertele trimise apar aici.",
+      "offer": "Oferta {number} · v{version}"
+    },
+    "tabOffers": "Oferte"
   }
 }

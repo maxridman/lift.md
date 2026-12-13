@@ -192,6 +192,7 @@ export const offerLineSchema = z
     message: "errors.lineTooLarge",
   });
 export const MAX_OFFER_LINES = 100;
+export const MAX_MILESTONES = 12;
 
 export const draftOfferSchema = z.object({ opportunityId: z.uuid() });
 export const updateOfferDraftSchema = z.object({
@@ -213,7 +214,7 @@ export const milestoneSchema = z.object({
 });
 export const approveOfferSchema = z.object({
   id: z.uuid(),
-  milestones: z.array(milestoneSchema).min(1).max(12),
+  milestones: z.array(milestoneSchema).min(1).max(MAX_MILESTONES),
   note: optText(1000),
 });
 export const returnOfferSchema = z.object({

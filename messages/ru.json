@@ -261,6 +261,18 @@
       "requested": "Запрошена",
       "received": "Получена",
       "cancelled": "Отменена"
+    },
+    "offer": {
+      "draft": "Черновик",
+      "submitted": "На Утверждении",
+      "approved": "Утверждено",
+      "returned": "Возвращено",
+      "superseded": "Заменено"
+    },
+    "salesContract": {
+      "awaiting_registration": "Ждёт Регистрации",
+      "registered": "Зарегистрирован",
+      "cancelled": "Отменён"
     }
   },
   "errors": {
@@ -386,7 +398,8 @@
     "purchaseRequests": "Заявки На Закупку",
     "suppliers": "Поставщики",
     "groupSales": "Продажи",
-    "salesBoard": "Доска Продаж"
+    "salesBoard": "Доска Продаж",
+    "salesApprovals": "Утверждение Предложений"
   },
   "problems": {
     "forbidden": "У вас нет права на это действие.",
@@ -2243,7 +2256,87 @@
       "specReceived": "Спецификация от {vendor} получена",
       "specCancelled": "Отменил(а) запрос к {vendor}: {reason}",
       "filesAttached": "Добавил(а) {count, plural, one {# файл} few {# файла} many {# файлов} other {# файла}}",
-      "other": "Изменил(а) сделку"
-    }
+      "other": "Изменил(а) сделку",
+      "offerDrafted": "Начато предложение {number} v{version}",
+      "offerSubmitted": "Предложение {number} v{version} отправлено на утверждение",
+      "offerApproved": "Утверждено предложение {number} v{version}",
+      "offerReturned": "Возвращено предложение {number} v{version}: {note}"
+    },
+    "offers": {
+      "new": "Новое Предложение",
+      "nextVersion": "Следующая Версия",
+      "drafted": "Предложение начато",
+      "nextDrafted": "Следующая версия начата с возвращённой",
+      "none": "Предложений пока нет. Начните, когда у сделки есть клиент и здание.",
+      "versionTitle": "Предложение {number} · v{version}",
+      "validUntil": "Действительно до {date}",
+      "lines": "Строки",
+      "line": "Строка {index}",
+      "noLines": "Строк пока нет.",
+      "description": "Наименование",
+      "quantity": "Количество",
+      "unit": "Ед.",
+      "unitPrice": "Цена",
+      "net": "Сумма",
+      "totalNet": "Итого без НДС",
+      "totalVat": "НДС",
+      "vatUnknown": "НДС (для этого типа здания правила ещё нет)",
+      "totalGross": "Итого",
+      "draftHint": "Черновик: НДС зависит от типа здания и фиксируется при отправке.",
+      "submitted": "Отправлено",
+      "approvedAt": "Утверждено",
+      "returnedAt": "Возвращено",
+      "pdfPending": "PDF готовится; обновите страницу через минуту.",
+      "contract": "Договор Продажи",
+      "milestones": "Этапы Оплаты",
+      "milestone": "Этап {index}",
+      "edit": "Изменить",
+      "submit": "Отправить на Утверждение",
+      "approve": "Утвердить",
+      "return": "Вернуть",
+      "editTitle": "Предложение {number} · v{version}",
+      "editIntro": "Цены без НДС. НДС добавляется к каждой строке по типу здания при отправке.",
+      "addLine": "Добавить Строку",
+      "removeLine": "Удалить",
+      "validUntilLabel": "Действительно До",
+      "notes": "Примечания",
+      "notesHint": "Печатается в предложении.",
+      "saved": "Предложение сохранено",
+      "approveTitle": "Утвердить Предложение {number} · v{version}",
+      "approveIntro": "Разбейте сумму на этапы оплаты; вместе они должны дать итог.",
+      "advance": "Аванс",
+      "addMilestone": "Добавить Этап",
+      "removeMilestone": "Удалить",
+      "milestoneLabel": "Название",
+      "amount": "Сумма",
+      "due": "Срок",
+      "dueKinds": {
+        "signing": "При Подписании",
+        "stage": "На Этапе Проекта",
+        "date": "В Дату"
+      },
+      "dueStage": "Этап Проекта",
+      "dueStageHint": "Только для «На Этапе Проекта».",
+      "dueOnLabel": "Дата",
+      "dueOnHint": "Только для «В Дату».",
+      "dueOnSigning": "при подписании",
+      "dueAtStage": "после этапа {stage}",
+      "dueOn": "{date}",
+      "approveNote": "Комментарий (необязательно)",
+      "leftToPlan": "Осталось распределить",
+      "approved": "Предложение утверждено: создан договор продажи",
+      "submitDescription": "Предложение рассчитывается и фиксируется, утверждающие получают уведомление. Эту версию потом изменить нельзя.",
+      "submittedDone": "Предложение отправлено на утверждение",
+      "returnDescription": "Напишите отделу продаж, что изменить. Следующая версия начнётся с этой.",
+      "returned": "Предложение возвращено"
+    },
+    "approvals": {
+      "title": "Утверждение Предложений",
+      "description": "Предложения, ожидающие вашего решения, сначала старые.",
+      "empty": "Нечего утверждать",
+      "emptyHint": "Здесь появляются отправленные предложения.",
+      "offer": "Предложение {number} · v{version}"
+    },
+    "tabOffers": "Предложения"
   }
 }

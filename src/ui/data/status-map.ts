@@ -10,6 +10,7 @@ import {
   FileX,
   PauseCircle,
   Send,
+  Undo2,
   type LucideIcon,
 } from "lucide-react";
 import type { BadgeTone } from "../primitives/badge";
@@ -108,6 +109,18 @@ export const STATUS_MAP = {
     offer: { tone: "primary", icon: Send },
     won: { tone: "success", icon: CircleCheck },
     lost: { tone: "neutral", icon: CircleX },
+  },
+  offer: {
+    draft: { tone: "neutral", icon: CircleDashed },
+    submitted: { tone: "info", icon: Send },
+    approved: { tone: "success", icon: CircleCheck },
+    returned: { tone: "warning", icon: Undo2 },
+    superseded: { tone: "neutral", icon: Ban },
+  },
+  salesContract: {
+    awaiting_registration: { tone: "warning", icon: Clock },
+    registered: { tone: "success", icon: FileCheck },
+    cancelled: { tone: "neutral", icon: Ban },
   },
   specRequest: {
     requested: { tone: "info", icon: Clock },

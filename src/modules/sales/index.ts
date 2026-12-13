@@ -46,7 +46,12 @@ export {
   submitOffer,
   updateOfferDraft,
 } from "./service/offers";
-export type { VatPolicy } from "./ports";
+export type { SupplierDetails, VatPolicy } from "./ports";
+export {
+  type OfferPdfOutcome,
+  RENDER_OFFER_PDF_SUBSCRIBER,
+  renderOfferPdf,
+} from "./service/offer-pdf";
 export * from "./schemas";
 export { checkMilestones, DUE_KINDS, DUE_STAGES, splitByPercent } from "./engine/milestones";
 export { priceOffer, VAT_TREATMENTS } from "./engine/offer";

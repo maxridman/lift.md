@@ -2,7 +2,7 @@
 
 import { ChevronDown, FileCheck, Paperclip, Plus, RotateCcw, UserCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { usePathname, useRouter } from "@/i18n/navigation";
 import type { ActionResult } from "@/platform/action";
@@ -119,6 +119,7 @@ export function OpportunityScreen({
   owners,
   canWrite,
   actions,
+  offers,
 }: {
   opportunity: OpportunityView;
   tab: OpportunityTab;
@@ -130,6 +131,8 @@ export function OpportunityScreen({
   owners: { value: string; label: string }[];
   canWrite: boolean;
   actions: OpportunityActions;
+  /** The offers tab (rendered by the page with its own data and actions). */
+  offers?: ReactNode;
 }) {
   const t = useTranslations("sales");
   const tn = useTranslations("nav");
@@ -324,6 +327,11 @@ export function OpportunityScreen({
                 </Card>
               </div>
             ),
+          },
+          {
+            value: "offers",
+            label: t("tabOffers"),
+            content: offers ?? null,
           },
           {
             value: "history",

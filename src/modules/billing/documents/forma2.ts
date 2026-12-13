@@ -1,4 +1,5 @@
 import { formatDate, formatMonth } from "@/platform/dates";
+import { escapeHtml } from "@/platform/html";
 import { formatAmount, formatPercentBp } from "@/platform/money";
 
 /*
@@ -130,12 +131,6 @@ const TEXT = {
     tel: "Тел.",
   },
 } as const;
-
-export const escapeHtml = (text: string) =>
-  text.replace(
-    /[&<>"']/g,
-    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!,
-  );
 
 const e = (v: string | number | null | undefined) =>
   v === null || v === undefined || v === "" ? "" : escapeHtml(String(v));
