@@ -1,3 +1,6 @@
+import { writeFileSync } from "node:fs";
+import { deflateRawSync } from "node:zlib";
+
 import ExcelJS from "exceljs";
 
 import { COMPANY_HEADERS } from "../../src/modules/companydir/engine/parse";
@@ -78,6 +81,36 @@ export async function writeAspWorkbook(
     }
   }
   await wb.xlsx.writeFile(path);
+}
+
+/**
+ * A zip bomb named like the register: one entry of `megabytes` MB of zeros,
+ * deflated about 1,000 to 1. The import must refuse it from its central
+ * directory, before ExcelJS inflates anything.
+ */
+export function writeZipBomb(path: string, megabytes = 20): void {
+  const data = Buffer.alloc(megabytes * 1024 * 1024);
+  const body = deflateRawSync(data);
+  const name = Buffer.from("xl/sharedStrings.xml");
+  const local = Buffer.alloc(30);
+  local.writeUInt32LE(0x04034b50, 0);
+  local.writeUInt16LE(8, 8);
+  local.writeUInt32LE(body.length, 18);
+  local.writeUInt32LE(data.length, 22);
+  local.writeUInt16LE(name.length, 26);
+  const central = Buffer.alloc(46);
+  central.writeUInt32LE(0x02014b50, 0);
+  central.writeUInt16LE(8, 10);
+  central.writeUInt32LE(body.length, 20);
+  central.writeUInt32LE(data.length, 24);
+  central.writeUInt16LE(name.length, 28);
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0);
+  end.writeUInt16LE(1, 8);
+  end.writeUInt16LE(1, 10);
+  end.writeUInt32LE(46 + name.length, 12);
+  end.writeUInt32LE(30 + name.length + body.length, 16);
+  writeFileSync(path, Buffer.concat([local, name, body, central, name, end]));
 }
 
 /*

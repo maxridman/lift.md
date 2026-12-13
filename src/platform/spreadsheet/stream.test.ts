@@ -11,6 +11,8 @@ import {
   readWorkbook,
   retryBeforeFirstSheet,
   SpreadsheetLimitError,
+  SpreadsheetZipError,
+  type StreamLimits,
   streamWorkbook,
   writeWorkbook,
 } from "./stream";
@@ -26,7 +28,7 @@ async function write(name: string, fill: (wb: ExcelJS.Workbook) => void): Promis
   return path;
 }
 
-async function collect(path: string, limits = { maxRows: 100, maxColumns: 20 }) {
+async function collect(path: string, limits: StreamLimits = { maxRows: 100, maxColumns: 20 }) {
   const out: { name: string; rows: unknown[][] }[] = [];
   for await (const sheet of streamWorkbook(path, limits)) {
     const rows: unknown[][] = [];
@@ -69,6 +71,41 @@ describe("streamWorkbook", () => {
       SpreadsheetLimitError,
     );
     await expect(collect(path, { maxRows: 100, maxColumns: 2 })).rejects.toThrow(/columns/);
+  });
+
+  it("stops at the sheet count and cell length limits", async () => {
+    const path = await write("c.xlsx", (wb) => {
+      wb.addWorksheet("A").addRow(["x".repeat(50)]);
+      wb.addWorksheet("B").addRow(["y"]);
+      wb.addWorksheet("C").addRow(["z"]);
+    });
+    await expect(collect(path, { maxRows: 10, maxColumns: 5, maxSheets: 2 })).rejects.toThrow(
+      /sheets/,
+    );
+    await expect(collect(path, { maxRows: 10, maxColumns: 5, maxCellChars: 49 })).rejects.toThrow(
+      /cell/,
+    );
+    expect(
+      await collect(path, { maxRows: 10, maxColumns: 5, maxSheets: 3, maxCellChars: 50 }),
+    ).toHaveLength(3);
+  });
+
+  it("checks the zip before parsing and refuses a bomb", async () => {
+    const path = await write("d.xlsx", (wb) => {
+      const s = wb.addWorksheet("S");
+      for (let i = 0; i < 2_000; i += 1) s.addRow(["same text in every row", 1, 2, 3]);
+    });
+    const tight = { maxEntries: 100, maxTotalBytes: 10_000_000, maxRatio: 2, ratioFloor: 0 };
+    const error = await collect(path, { maxRows: 5_000, maxColumns: 5, zip: tight }).catch(
+      (e: unknown) => e,
+    );
+    expect(error).toBeInstanceOf(SpreadsheetZipError);
+    expect((error as SpreadsheetZipError).reason).toBe("ratio");
+    await expect(
+      collect(path, { maxRows: 5_000, maxColumns: 5, zip: { ...tight, maxTotalBytes: 1_000 } }),
+    ).rejects.toThrow(/total_size/);
+    // The default limits let an ordinary workbook through.
+    expect(await collect(path, { maxRows: 5_000, maxColumns: 5 })).toHaveLength(1);
   });
 });
 

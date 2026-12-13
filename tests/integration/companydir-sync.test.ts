@@ -20,6 +20,7 @@ import {
   AUGUSTELIFT,
   syntheticCompany,
   writeAspWorkbook,
+  writeZipBomb,
 } from "../factories/asp-register";
 import { createUser } from "../factories/identity";
 import { createMigratedDatabase, describeWithDb, type TempDatabase } from "./db";
@@ -213,6 +214,24 @@ describeWithDb("company directory import", () => {
       );
       expect(report).toMatchObject({ outcome: "rejected", rejectReason: reason });
       expect(await snapshotState()).toEqual(before);
+    });
+
+    it("a zip bomb, from its central directory", async () => {
+      const before = await snapshotState();
+      fileNo += 1;
+      const path = join(dir, `f${fileNo}.xlsx`);
+      writeZipBomb(path);
+      const report = await importRegisterFile(db, admin, {
+        path,
+        sha256: sha256File(readFileSync(path)),
+        source: null,
+      });
+      expect(report).toMatchObject({ outcome: "rejected", rejectReason: "too_large" });
+      expect(await snapshotState()).toEqual(before);
+      const { rows } = await db.execute<{ reject_reason: string }>(
+        sql`SELECT reject_reason FROM companydir.snapshot WHERE id = ${report.snapshotId}`,
+      );
+      expect(rows[0]!.reject_reason).toBe("too_large: zip ratio");
     });
 
     it("a drop of more than 5 % of rows", async () => {

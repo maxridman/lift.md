@@ -6,6 +6,8 @@
  */
 import ExcelJS from "exceljs";
 
+import { checkZipFile, STREAM_ZIP_LIMITS, type ZipCheck, type ZipFileLimits } from "./archive";
+
 export type CellValue = string | number | boolean | Date | null;
 
 export interface SheetRow {
@@ -42,20 +44,44 @@ export function plainCell(value: unknown): CellValue {
 }
 
 export class SpreadsheetLimitError extends Error {
-  constructor(readonly limit: "rows" | "columns") {
+  constructor(readonly limit: "rows" | "columns" | "sheets" | "cell") {
     super(`spreadsheet exceeds the ${limit} limit`);
   }
 }
+
+/** The file's zip structure failed the pre-scan (checkZipFile): nothing was parsed. */
+export class SpreadsheetZipError extends Error {
+  constructor(readonly reason: Exclude<ZipCheck, { ok: true }>["reason"]) {
+    super(`spreadsheet zip refused: ${reason}`);
+  }
+}
+
+export interface StreamLimits {
+  maxRows: number;
+  maxColumns: number;
+  /** Default 50. */
+  maxSheets?: number;
+  /** Longest text in one cell; default 32,767 (Excel's own cell limit). */
+  maxCellChars?: number;
+  /** The zip pre-scan; default STREAM_ZIP_LIMITS. */
+  zip?: ZipFileLimits;
+}
+
+const DEFAULT_MAX_SHEETS = 50;
+const DEFAULT_MAX_CELL_CHARS = 32_767;
 
 /**
  * Yields each sheet in file order with its rows. Read a sheet's rows before
  * moving to the next sheet: the file is read once, front to back.
  */
-export function streamWorkbook(
+export async function* streamWorkbook(
   path: string,
-  limits: { maxRows: number; maxColumns: number },
+  limits: StreamLimits,
 ): AsyncGenerator<SheetStream> {
-  return retryBeforeFirstSheet(() => readSheets(path, limits), isLostWorkbookPart);
+  // Read the zip's central directory first: a small file can inflate to gigabytes.
+  const zip = await checkZipFile(path, limits.zip ?? STREAM_ZIP_LIMITS);
+  if (!zip.ok) throw new SpreadsheetZipError(zip.reason);
+  yield* retryBeforeFirstSheet(() => readSheets(path, limits), isLostWorkbookPart);
 }
 
 /**
@@ -92,10 +118,10 @@ export async function* retryBeforeFirstSheet<T>(
   }
 }
 
-async function* readSheets(
-  path: string,
-  limits: { maxRows: number; maxColumns: number },
-): AsyncGenerator<SheetStream> {
+async function* readSheets(path: string, limits: StreamLimits): AsyncGenerator<SheetStream> {
+  const maxSheets = limits.maxSheets ?? DEFAULT_MAX_SHEETS;
+  const maxCellChars = limits.maxCellChars ?? DEFAULT_MAX_CELL_CHARS;
+  let sheets = 0;
   const reader = new ExcelJS.stream.xlsx.WorkbookReader(path, {
     sharedStrings: "cache",
     styles: "cache",
@@ -103,6 +129,8 @@ async function* readSheets(
     worksheets: "emit",
   });
   for await (const sheet of reader) {
+    sheets += 1;
+    if (sheets > maxSheets) throw new SpreadsheetLimitError("sheets");
     const name = String((sheet as unknown as { name?: unknown }).name ?? "");
     async function* rows(): AsyncGenerator<SheetRow> {
       let count = 0;
@@ -111,7 +139,12 @@ async function* readSheets(
         if (count > limits.maxRows) throw new SpreadsheetLimitError("rows");
         const raw = (row.values as unknown[]).slice(1);
         if (raw.length > limits.maxColumns) throw new SpreadsheetLimitError("columns");
-        yield { number: row.number, cells: Array.from(raw, plainCell) };
+        const cells = Array.from(raw, plainCell);
+        for (const cell of cells) {
+          if (typeof cell === "string" && cell.length > maxCellChars)
+            throw new SpreadsheetLimitError("cell");
+        }
+        yield { number: row.number, cells };
       }
     }
     yield { name, rows: rows() };

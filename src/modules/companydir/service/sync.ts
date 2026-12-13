@@ -13,7 +13,13 @@ import { type ActorContext, authorize } from "@/platform/actor";
 import type { Db, Tx } from "@/platform/db/transaction";
 import { newId } from "@/platform/ids";
 import { emit } from "@/platform/outbox";
-import { type SheetRow, streamWorkbook } from "@/platform/spreadsheet";
+import {
+  type SheetRow,
+  SpreadsheetLimitError,
+  SpreadsheetZipError,
+  type StreamLimits,
+  streamWorkbook,
+} from "@/platform/spreadsheet";
 
 import {
   type ChangeInsert,
@@ -58,7 +64,24 @@ export const SNAPSHOT_APPLIED = "companydir.snapshot.applied.v1";
 
 const PERMISSION = "companydir.sync";
 const BATCH = 1_000;
-const LIMITS = { maxRows: 600_000, maxColumns: 40 };
+/**
+ * The register file is ~39 MB zipped and well under 1 GB unzipped; its zip
+ * is checked against these before anything is parsed (docs/SECURITY.md).
+ */
+const LIMITS: StreamLimits = {
+  maxRows: 600_000,
+  maxColumns: 40,
+  maxSheets: 10,
+  maxCellChars: 32_767,
+  zip: {
+    maxEntries: 1_000,
+    maxTotalBytes: 1.5 * 1024 * 1024 * 1024,
+    maxRatio: 100,
+    ratioFloor: 1024 * 1024,
+  },
+};
+/** The two activity lookup sheets hold a few thousand codes. */
+const MAX_LOOKUPS = 50_000;
 
 export type RejectReason =
   | "missing_sheet"
@@ -252,7 +275,10 @@ async function applyFile(
           }
           if (columns === null) continue;
           const entry = toActivityCode(row.cells, columns, licensed);
-          if (entry) lookups.push(entry);
+          if (entry) {
+            if (lookups.length >= MAX_LOOKUPS) throw new SyncRejected("too_large", "lookups");
+            lookups.push(entry);
+          }
         }
       } else {
         for await (const row of sheet.rows) void row; // skip unknown sheets
@@ -260,8 +286,11 @@ async function applyFile(
     }
   } catch (error) {
     if (error instanceof SyncRejected) throw error;
-    if (error instanceof Error && /exceeds the/.test(error.message))
-      throw new SyncRejected("too_large");
+    if (error instanceof SpreadsheetZipError) {
+      if (error.reason === "not_zip") throw new SyncRejected("unreadable", "not a zip");
+      throw new SyncRejected("too_large", `zip ${error.reason}`);
+    }
+    if (error instanceof SpreadsheetLimitError) throw new SyncRejected("too_large", error.limit);
     throw new SyncRejected(
       "unreadable",
       error instanceof Error ? error.message.slice(0, 200) : undefined,
