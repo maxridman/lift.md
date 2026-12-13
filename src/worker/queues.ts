@@ -130,6 +130,15 @@ export const QUEUES: readonly QueueSpec[] = [
     deadLetter: DEAD_LETTER,
   },
   {
+    // Gotenberg can be busy or restarting: retry with backoff; the PDF is set once.
+    name: "sales.offer.render-pdf",
+    retryLimit: 6,
+    retryDelay: 15,
+    retryBackoff: true,
+    expireInSeconds: 300,
+    deadLetter: DEAD_LETTER,
+  },
+  {
     // The submission rows are the real queue (ADR-054); a failed run is picked up by the tick.
     name: "billing.efactura.post",
     retryLimit: 2,

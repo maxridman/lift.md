@@ -2,10 +2,11 @@ import { z } from "zod";
 
 import { recordAudit } from "@/modules/audit";
 import { listPermissionHolders } from "@/modules/identity";
+import { describeFiles, type FileSummary } from "@/modules/documents";
 import { notifyUsers } from "@/modules/notifications";
 import { getClient } from "@/modules/register";
 import { actingUser, type ActorContext, authorize, can } from "@/platform/actor";
-import { todayInChisinau } from "@/platform/dates";
+import { addDays, todayInChisinau } from "@/platform/dates";
 import type { Db, Tx } from "@/platform/db/transaction";
 import { newId } from "@/platform/ids";
 import { emit, markProcessed } from "@/platform/outbox";
@@ -59,6 +60,8 @@ import { lockOpportunity, toColumnEnd } from "./opportunities";
  */
 export type Offer = Omit<OfferRow, "draftLines"> & {
   draftLines: DraftLine[];
+  /** The version's PDF once rendered (a verified sales file). */
+  pdf: FileSummary | null;
   lines: OfferLineRow[];
   contract: (SalesContractRow & { milestones: MilestoneRow[] }) | null;
 };
@@ -191,7 +194,8 @@ export async function draftOffer(
       status: "draft",
       buildingType: site.buildingType,
       documentLocale: site.documentLocale,
-      validUntil: latest?.validUntil ?? null,
+      // A first version is valid 30 days by default (plan question 8); editable while a draft.
+      validUntil: latest ? latest.validUntil : addDays(todayInChisinau(at), 30),
       notes: latest?.notes ?? null,
       draftLines,
       createdBy: by,
@@ -549,11 +553,15 @@ export async function returnOffer(
   });
 }
 
-async function withDetails(db: Db, rows: OfferRow[]): Promise<Offer[]> {
+async function withDetails(db: Db, ctx: ActorContext, rows: OfferRow[]): Promise<Offer[]> {
   const ids = rows.map((r) => r.id);
-  const [lines, contracts] = await Promise.all([
+  const pdfIds = rows.flatMap((r) => (r.pdfFileId ? [r.pdfFileId] : []));
+  const [lines, contracts, pdfs] = await Promise.all([
     selectOfferLines(db, ids),
     selectContractsOfOffers(db, ids),
+    pdfIds.length
+      ? describeFiles(db, ctx, { fileIds: pdfIds }, { ownerModule: "sales", permission: READ })
+      : [],
   ]);
   const milestones = new Map(
     await Promise.all(
@@ -565,6 +573,7 @@ async function withDetails(db: Db, rows: OfferRow[]): Promise<Offer[]> {
     return {
       ...r,
       draftLines: toDraftLines(r.draftLines),
+      pdf: pdfs.find((f) => f.id === r.pdfFileId) ?? null,
       lines: lines.filter((l) => l.offerId === r.id),
       contract: contract ? { ...contract, milestones: milestones.get(contract.id) ?? [] } : null,
     };
@@ -579,7 +588,7 @@ export async function listOffers(
 ): Promise<Offer[]> {
   authorize(ctx, READ);
   const { opportunityId } = opportunityOffersSchema.parse(input);
-  return withDetails(db, await selectOpportunityOffers(db, opportunityId));
+  return withDetails(db, ctx, await selectOpportunityOffers(db, opportunityId));
 }
 
 export async function getOffer(
@@ -591,7 +600,7 @@ export async function getOffer(
   const { id } = offerIdSchema.parse(input);
   const row = await selectOffer(db, id);
   if (!row) throw new NotFound();
-  return (await withDetails(db, [row]))[0]!;
+  return (await withDetails(db, ctx, [row]))[0]!;
 }
 
 /** Submitted offers waiting for a decision (the approver's queue). */

@@ -3,9 +3,9 @@ import type { OpportunityStage } from "../engine/pipeline";
 /** Plain helpers for the sales pages (server pages can't import constants from "use client" files). */
 
 export type SalesView = "board" | "list";
-export type OpportunityTab = "overview" | "history";
+export type OpportunityTab = "overview" | "offers" | "history";
 
-export const OPPORTUNITY_TABS: readonly OpportunityTab[] = ["overview", "history"];
+export const OPPORTUNITY_TABS: readonly OpportunityTab[] = ["overview", "offers", "history"];
 
 /** Whom an opportunity is for: the client's name, else the prospect's. */
 export function whoLabel(clientName: string | null | undefined, prospectName: string | null) {

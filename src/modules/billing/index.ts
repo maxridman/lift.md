@@ -5,6 +5,7 @@ export {
   listVatRules,
   projectWorkVatRule,
   type VatRule,
+  vatRuleBasis,
 } from "./service/vat-rules";
 export {
   GENERATE_SUBSCRIBER,
@@ -34,7 +35,13 @@ export {
   RENDER_PDF_SUBSCRIBER,
   STATEMENT_APPROVED,
 } from "./service/approve";
-export { type CompanyProfile, getCompanyProfile, saveCompanyProfile } from "./service/company";
+export {
+  type CompanyProfile,
+  documentSupplier,
+  type DocumentSupplier,
+  getCompanyProfile,
+  saveCompanyProfile,
+} from "./service/company";
 export { type PdfOutcome, renderStatementPdf } from "./service/pdf";
 export { type CloseBlockers, closeBlocked } from "./close-blockers";
 export {

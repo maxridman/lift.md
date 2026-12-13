@@ -261,6 +261,18 @@
       "requested": "Requested",
       "received": "Received",
       "cancelled": "Cancelled"
+    },
+    "offer": {
+      "draft": "Draft",
+      "submitted": "Awaiting Approval",
+      "approved": "Approved",
+      "returned": "Returned",
+      "superseded": "Superseded"
+    },
+    "salesContract": {
+      "awaiting_registration": "Awaiting Registration",
+      "registered": "Registered",
+      "cancelled": "Cancelled"
     }
   },
   "errors": {
@@ -386,7 +398,8 @@
     "purchaseRequests": "Purchase Requests",
     "suppliers": "Suppliers",
     "groupSales": "Sales",
-    "salesBoard": "Sales Board"
+    "salesBoard": "Sales Board",
+    "salesApprovals": "Offer Approvals"
   },
   "problems": {
     "forbidden": "You don't have permission for this.",
@@ -2243,7 +2256,87 @@
       "specReceived": "Specification from {vendor} received",
       "specCancelled": "Cancelled the request to {vendor}: {reason}",
       "filesAttached": "Added {count, plural, one {# file} other {# files}}",
-      "other": "Changed the opportunity"
-    }
+      "other": "Changed the opportunity",
+      "offerDrafted": "Started offer {number} v{version}",
+      "offerSubmitted": "Sent offer {number} v{version} for approval",
+      "offerApproved": "Approved offer {number} v{version}",
+      "offerReturned": "Returned offer {number} v{version}: {note}"
+    },
+    "offers": {
+      "new": "New Offer",
+      "nextVersion": "Next Version",
+      "drafted": "Offer started",
+      "nextDrafted": "Next version started from the returned one",
+      "none": "No offers yet. Start one once the opportunity has a client and building.",
+      "versionTitle": "Offer {number} · v{version}",
+      "validUntil": "Valid until {date}",
+      "lines": "Lines",
+      "line": "Line {index}",
+      "noLines": "No lines yet.",
+      "description": "Description",
+      "quantity": "Quantity",
+      "unit": "Unit",
+      "unitPrice": "Unit Price",
+      "net": "Amount",
+      "totalNet": "Total without VAT",
+      "totalVat": "VAT",
+      "vatUnknown": "VAT (no rule for this building type yet)",
+      "totalGross": "Total",
+      "draftHint": "A draft: VAT follows the building type and is fixed when the offer is submitted.",
+      "submitted": "Submitted",
+      "approvedAt": "Approved",
+      "returnedAt": "Returned",
+      "pdfPending": "The PDF is being prepared; reload the page in a minute.",
+      "contract": "Sales Contract",
+      "milestones": "Payment Milestones",
+      "milestone": "Milestone {index}",
+      "edit": "Edit",
+      "submit": "Submit for Approval",
+      "approve": "Approve",
+      "return": "Return",
+      "editTitle": "Offer {number} · v{version}",
+      "editIntro": "Prices are without VAT. VAT is added per line from the building type when you submit.",
+      "addLine": "Add Line",
+      "removeLine": "Remove",
+      "validUntilLabel": "Valid Until",
+      "notes": "Notes",
+      "notesHint": "Printed on the offer.",
+      "saved": "Offer saved",
+      "approveTitle": "Approve Offer {number} · v{version}",
+      "approveIntro": "Split the total into payment milestones; they must add up to the total.",
+      "advance": "Advance",
+      "addMilestone": "Add Milestone",
+      "removeMilestone": "Remove",
+      "milestoneLabel": "Name",
+      "amount": "Amount",
+      "due": "Due",
+      "dueKinds": {
+        "signing": "On Signing",
+        "stage": "At a Project Stage",
+        "date": "On a Date"
+      },
+      "dueStage": "Project Stage",
+      "dueStageHint": "Only for \"At a Project Stage\".",
+      "dueOnLabel": "Date",
+      "dueOnHint": "Only for \"On a Date\".",
+      "dueOnSigning": "on signing",
+      "dueAtStage": "after {stage}",
+      "dueOn": "on {date}",
+      "approveNote": "Note (optional)",
+      "leftToPlan": "Left to plan",
+      "approved": "Offer approved: a sales contract was created",
+      "submitDescription": "The offer is priced and frozen, and whoever approves offers is told. You can't change this version afterwards.",
+      "submittedDone": "Offer sent for approval",
+      "returnDescription": "Tell sales what to change. They start the next version from this one.",
+      "returned": "Offer returned"
+    },
+    "approvals": {
+      "title": "Offer Approvals",
+      "description": "Offers waiting for your decision, oldest first.",
+      "empty": "Nothing to approve",
+      "emptyHint": "Submitted offers appear here.",
+      "offer": "Offer {number} · v{version}"
+    },
+    "tabOffers": "Offers"
   }
 }

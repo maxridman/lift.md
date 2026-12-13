@@ -104,6 +104,8 @@ export interface SchemaFormDrawerProps<T> {
   onDone?: (value: T) => void;
   /** Send an idempotency key: for actions marked idempotent (money, documents). */
   idempotent?: boolean;
+  /** Live read-out under the fields (e.g. document totals), from the current values. */
+  summary?: (values: FieldValues) => ReactNode;
 }
 
 export function SchemaFormDrawer<T>({
@@ -121,6 +123,7 @@ export function SchemaFormDrawer<T>({
   success,
   onDone,
   idempotent = false,
+  summary,
 }: SchemaFormDrawerProps<T>) {
   const toast = useToast();
   const submission = useIdempotencyKey();
@@ -186,6 +189,11 @@ export function SchemaFormDrawer<T>({
               <FieldInput key={f.name} spec={f} />
             ),
           )}
+        {summary ? (
+          <div role="status" aria-atomic="true" className="rounded-md bg-surface-muted p-3">
+            {summary(values)}
+          </div>
+        ) : null}
       </Form>
     </FormDrawer>
   );
@@ -329,7 +337,8 @@ function FieldInput({ spec }: { spec: FieldSpec }) {
                 name={name}
                 invalid={invalid}
                 value={(value as string | null) ?? undefined}
-                onChange={(v) => v && onChange(v)}
+                // "" is a real option ("none"); only a cleared selection (null) is ignored.
+                onChange={(v) => v !== null && onChange(v)}
                 options={spec.options ?? []}
               />
             );

@@ -24,6 +24,7 @@ import {
   PackageSearch,
   Truck,
   Handshake,
+  Stamp,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useMemo, type ReactNode } from "react";
@@ -201,6 +202,13 @@ export function AppFrame({
             href: "/sales",
             icon: Handshake,
             permission: "sales.read",
+          },
+          {
+            id: "sales-approvals",
+            label: t("salesApprovals"),
+            href: "/sales/approvals",
+            icon: Stamp,
+            permission: "sales.offer.approve",
           },
         ],
       },

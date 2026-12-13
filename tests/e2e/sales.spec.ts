@@ -18,6 +18,7 @@ const stamp = Date.now();
 const email = `sales-${stamp}@lift.local`;
 const name = `Vânzări ${stamp}`;
 const title = `Bloc Dacia ${stamp}`;
+let opportunityUrl = "";
 
 // A real 1x1 PNG: the worker checks the magic bytes.
 const PNG = Buffer.from(
@@ -49,6 +50,7 @@ test("a lead becomes a qualified opportunity with a vendor specification", async
   await expect(page).toHaveURL(/\/ro\/sales\/opportunities\/[0-9a-f-]{36}$/);
   await expect(page.getByRole("heading", { level: 1, name: new RegExp(title) })).toBeVisible();
   const url = page.url();
+  opportunityUrl = url;
 
   // Qualify with the client's building.
   await page.getByRole("button", { name: "Califică" }).click();
@@ -99,5 +101,63 @@ test("a lead becomes a qualified opportunity with a vendor specification", async
   await expect(page.getByText("A cerut specificație de la Furnizor A")).toBeVisible();
   await expect(page.getByText("Specificația de la Furnizor A a fost primită")).toBeVisible();
   await expect(page.getByText("A mutat-o din Calificată în Specificație")).toBeVisible();
+  await axe(page);
+});
+
+/**
+ * M6 phase 5 exit check: an offer is drafted with a line, submitted, returned
+ * with a note, redrafted as version 2, submitted again and approved with the
+ * default milestone; the opportunity is won and its contract waits for Legal.
+ * The admin holds both sales.write and sales.offer.approve.
+ */
+test("an offer goes draft, return, version 2, approval", async ({ page }) => {
+  test.skip(!opportunityUrl, "needs the first test's opportunity");
+  await signIn(page, email);
+  await page.goto(`${opportunityUrl}?tab=offers`);
+  await page.getByRole("button", { name: "Ofertă Nouă" }).click();
+  await expect(page.getByText("Oferta a fost începută").first()).toBeVisible();
+
+  await page.getByRole("button", { name: "Editează" }).click();
+  const edit = page.getByRole("dialog", { name: /^Oferta OF-\d+ · v1/ });
+  await edit.getByRole("textbox", { name: /^Denumire/ }).fill("Ascensor 630 kg, 9 opriri");
+  await edit.getByRole("textbox", { name: /^Preț Unitar/ }).fill("450000");
+  await edit.getByRole("textbox", { name: /^Preț Unitar/ }).press("Tab");
+  await expect(edit.getByText(/450\s000,00/).first()).toBeVisible();
+  await edit.getByRole("button", { name: "Salvează" }).click();
+  await expect(page.getByText("Oferta a fost salvată").first()).toBeVisible();
+  await axe(page);
+
+  const submit = async () => {
+    await page.getByRole("button", { name: "Trimite spre Aprobare" }).click();
+    const confirm = page.getByRole("dialog", { name: "Trimite spre Aprobare" });
+    await confirm.getByRole("button", { name: "Trimite spre Aprobare" }).click();
+    await expect(page.getByText("Oferta a fost trimisă spre aprobare").first()).toBeVisible();
+  };
+  await submit();
+
+  // The approvals page lists it; the approver returns it with a note.
+  await page.goto("/ro/sales/approvals");
+  await expect(page.getByRole("heading", { level: 1, name: "Aprobări Oferte" })).toBeVisible();
+  await axe(page);
+  await page.getByRole("link", { name: new RegExp(title) }).click();
+  await page.getByRole("button", { name: "Returnează" }).click();
+  const back = page.getByRole("dialog", { name: "Returnează" });
+  await back.getByRole("textbox").fill("Reduceți prețul");
+  await back.getByRole("button", { name: "Returnează" }).click();
+  await expect(page.getByText("Oferta a fost returnată").first()).toBeVisible();
+
+  await page.getByRole("button", { name: "Versiunea Următoare" }).click();
+  await expect(page.getByText(/Versiunea următoare/).first()).toBeVisible();
+  await expect(page.getByText(/OF-\d+ · v2/).first()).toBeVisible();
+  await submit();
+
+  await page.getByRole("button", { name: "Aprobă" }).click();
+  const approve = page.getByRole("dialog", { name: /^Aprobă Oferta OF-\d+ · v2/ });
+  await approve.getByRole("button", { name: "Salvează" }).click();
+  await expect(page.getByText(/Oferta a fost aprobată/).first()).toBeVisible();
+  await expect(page.getByText("De Înregistrat")).toBeVisible();
+  await expect(
+    page.getByRole("list", { name: "Etape de Plată" }).getByText(/Avans · la semnare/),
+  ).toBeVisible();
   await axe(page);
 });

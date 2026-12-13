@@ -72,6 +72,9 @@ const NOT_SERVICES: Record<string, string> = {
     "PeriodLock port for the register; reveals only whether months are closed",
   "billing.projectWorkVatRule":
     "VatPolicy port for sales offers; reveals only the installation-work VAT rule",
+  "billing.vatRuleBasis": "VatPolicy port for sales offers; a rule's printed legal wording",
+  "billing.documentSupplier":
+    "SupplierDetails port for sales offers; the company's own printed details",
   "billing.closeBlocked": "pure",
   "billing.isEFacturaEndpoint": "pure",
   "billing.planOldestFirst": "pure",

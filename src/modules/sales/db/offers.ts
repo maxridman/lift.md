@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 
 import type { DbExecutor, Tx } from "@/platform/db/transaction";
 
@@ -155,4 +155,14 @@ export async function selectMilestones(
     .from(contractMilestone)
     .where(and(eq(contractMilestone.contractId, contractId)))
     .orderBy(asc(contractMilestone.position));
+}
+
+/** Sets a version's PDF once; false when another run set it first. */
+export async function attachOfferPdf(tx: Tx, id: string, fileId: string): Promise<boolean> {
+  const rows = await tx
+    .update(offer)
+    .set({ pdfFileId: fileId })
+    .where(and(eq(offer.id, id), isNull(offer.pdfFileId)))
+    .returning({ id: offer.id });
+  return rows.length === 1;
 }

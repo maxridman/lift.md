@@ -1,7 +1,18 @@
 "use server";
 
+import { vatPolicy } from "@/composition";
 import { runAction } from "@/modules/identity";
 import {
+  approveOffer,
+  approveOfferSchema,
+  draftOffer,
+  draftOfferSchema,
+  returnOffer,
+  returnOfferSchema,
+  submitOffer,
+  submitOfferSchema,
+  updateOfferDraft,
+  updateOfferDraftSchema,
   attachSalesFiles,
   attachSalesFilesSchema,
   cancelSpec,
@@ -112,5 +123,47 @@ export async function attachSalesFilesAction(raw: unknown) {
   return runAction(raw, attachSalesFilesSchema, (ctx, i) => attachSalesFiles(getDb(), ctx, i), {
     ...SALES,
     name: "sales.attachSalesFiles",
+  });
+}
+
+/* Offers (M6 phase 5). */
+
+export async function draftOfferAction(raw: unknown) {
+  return runAction(raw, draftOfferSchema, (ctx, i) => draftOffer(getDb(), ctx, i), {
+    ...SALES,
+    name: "sales.draftOffer",
+  });
+}
+
+export async function updateOfferDraftAction(raw: unknown) {
+  return runAction(raw, updateOfferDraftSchema, (ctx, i) => updateOfferDraft(getDb(), ctx, i), {
+    ...SALES,
+    name: "sales.updateOfferDraft",
+  });
+}
+
+export async function submitOfferAction(raw: unknown) {
+  return runAction(
+    raw,
+    submitOfferSchema,
+    async (ctx, i) => {
+      await submitOffer(getDb(), ctx, i, { vat: vatPolicy });
+    },
+    { ...SALES, name: "sales.submitOffer" },
+  );
+}
+
+export async function approveOfferAction(raw: unknown) {
+  return runAction(raw, approveOfferSchema, (ctx, i, tx) => approveOffer(tx ?? getDb(), ctx, i), {
+    ...SALES,
+    name: "sales.approveOffer",
+    idempotency: { scope: "sales.approveOffer" },
+  });
+}
+
+export async function returnOfferAction(raw: unknown) {
+  return runAction(raw, returnOfferSchema, (ctx, i) => returnOffer(getDb(), ctx, i), {
+    ...SALES,
+    name: "sales.returnOffer",
   });
 }

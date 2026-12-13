@@ -4,7 +4,10 @@ import { Pool } from "pg";
 import { afterAll, beforeAll, expect, it } from "vitest";
 
 import { demoIdno } from "../../scripts/seed/demo-register";
-import { vatPolicy } from "../../src/composition";
+import { supplierDetails, vatPolicy } from "../../src/composition";
+import { createFakePdfRenderer } from "../../src/integrations/gotenberg/fake";
+import { createFakeStorage } from "../../src/integrations/s3/fake";
+import { saveCompanyProfile } from "../../src/modules/billing";
 import { syncCatalog } from "../../src/modules/identity";
 import { listMyNotifications } from "../../src/modules/notifications";
 import { createBuilding, createClient } from "../../src/modules/register";
@@ -18,6 +21,7 @@ import {
   notifyOfferSubmitted,
   qualifyOpportunity,
   receiveSpec,
+  renderOfferPdf,
   requestSpec,
   returnOffer,
   submitOffer,
@@ -361,6 +365,40 @@ describeWithDb("sales offers and approval", () => {
       expect.arrayContaining([
         expect.objectContaining({ data: expect.objectContaining({ opportunityId }) }),
       ]),
+    );
+  });
+
+  it("renders a submitted version's PDF once, in the client's language", async () => {
+    const { opportunityId, id } = await submitted("residential");
+    const storage = createFakeStorage();
+    const renderer = createFakePdfRenderer();
+    const worker = systemActor("worker:sales.offer.render-pdf", ["sales.read", "register.read"], {
+      requestId: newId(),
+    });
+    const pdfDeps = { storage, renderer, vat: vatPolicy, supplier: supplierDetails };
+    // No company details yet: nothing to print.
+    expect(await renderOfferPdf(db, worker, pdfDeps, { offerId: id })).toBe("no_supplier");
+    await saveCompanyProfile(db, admin, {
+      legalName: "SRL „Test Lift”",
+      idno: "1003600000001",
+      officeAddress: "mun. Chișinău, str. Test 1",
+      legalAddress: "mun. Chișinău, str. Test 2",
+      signerName: "Test S.",
+    });
+    expect(await renderOfferPdf(db, worker, pdfDeps, { offerId: id })).toBe("rendered");
+    expect(await renderOfferPdf(db, worker, pdfDeps, { offerId: id })).toBe("already_rendered");
+    const html = renderer.rendered[0]!;
+    expect(html).toContain("КОММЕРЧЕСКОЕ ПРЕДЛОЖЕНИЕ");
+    expect(html).toContain("Fără TVA");
+    const [offer] = await listOffers(db, seller, { opportunityId });
+    expect(offer!.pdfFileId).toEqual(expect.any(String));
+    // A draft has no PDF.
+    const other = await opportunity("commercial");
+    const draft = await draftOffer(db, seller, { opportunityId: other }, deps);
+    expect(await renderOfferPdf(db, worker, pdfDeps, { offerId: draft.id })).toBe("not_submitted");
+    // A first version is valid for 30 days by default.
+    expect((await listOffers(db, seller, { opportunityId: other }))[0]!.validUntil).toBe(
+      "2027-01-12",
     );
   });
 });

@@ -56,6 +56,11 @@ export async function projectWorkVatRule(
   return row && { id: row.id, treatment: row.treatment as VatTreatment, rateBp: row.rateBp };
 }
 
+/** The legal wording of a VAT rule (printed for exempt offers), for the same port. */
+export async function vatRuleBasis(db: DbExecutor, ruleId: string): Promise<string | null> {
+  return (await selectVatRules(db)).find((r) => r.id === ruleId)?.legalBasis ?? null;
+}
+
 export async function listVatRules(db: DbExecutor, ctx: ActorContext): Promise<VatRule[]> {
   authorize(ctx, "billing.read");
   return selectVatRules(db);
