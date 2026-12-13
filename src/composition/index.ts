@@ -4,6 +4,10 @@ import { createFakeEFactura } from "@/integrations/efactura/fake";
 import { createSoapEFactura } from "@/integrations/efactura/soap";
 import { createFakeGmail } from "@/integrations/gmail/fake";
 import { createGmailGateway } from "@/integrations/gmail/gmail";
+import { createClamdScanner, parseClamdUrl } from "@/integrations/clamav/clamd";
+import { createClaudeStructurer } from "@/integrations/anthropic/structurer";
+import { createScribeTranscriber } from "@/integrations/elevenlabs/scribe";
+import { createBotApiGateway } from "@/integrations/telegram/bot-api";
 import { createGotenbergRenderer } from "@/integrations/gotenberg/gotenberg";
 import { createS3Storage } from "@/integrations/s3/s3-storage";
 import { createSmtpMailer } from "@/integrations/smtp/smtp-mailer";
@@ -21,11 +25,17 @@ import {
   type RegisterSource,
   searchCompanies,
 } from "@/modules/companydir";
-import type { FileAccess, ObjectStorage, PdfRenderer } from "@/modules/documents";
+import type { FileAccess, MalwareScanner, ObjectStorage, PdfRenderer } from "@/modules/documents";
 import { getOwnEmail } from "@/modules/identity";
 import type { ClientAddressBook, ConnectDeps, MailboxGateway } from "@/modules/mail";
 import type { Mailer } from "@/modules/notifications";
 import { type CompanyLookup, matchClientsByAddress, type PeriodLock } from "@/modules/register";
+import {
+  CLOUD_FILE_LIMIT,
+  type FieldReportStructurer,
+  type TelegramGateway,
+  type Transcriber,
+} from "@/modules/telegram";
 import type { SupplierDetails, VatPolicy } from "@/modules/sales";
 import { createSecretBox, parseMasterKeys, type SecretBox } from "@/platform/crypto";
 import { type ServerEnv, serverEnv } from "@/platform/env";
@@ -82,6 +92,11 @@ export function appStorage(): ObjectStorage {
 export function pdfRendererFromEnv(env: ServerEnv): PdfRenderer {
   if (!env.GOTENBERG_URL) throw new Error("GOTENBERG_URL is required");
   return createGotenbergRenderer({ url: env.GOTENBERG_URL });
+}
+
+/** The worker's malware scanner, or undefined when `CLAMD_URL` is unset (no scanning, ADR-063). */
+export function scannerFromEnv(env: ServerEnv): MalwareScanner | undefined {
+  return env.CLAMD_URL ? createClamdScanner(parseClamdUrl(env.CLAMD_URL)) : undefined;
 }
 
 let webRenderer: PdfRenderer | undefined;
@@ -208,4 +223,34 @@ export function appMailConnectDeps(): ConnectDeps {
     appUrl: env.APP_URL ?? "http://localhost:3000",
     staff: staffDirectory,
   };
+}
+
+/** The Telegram Bot API (ADR-063), or undefined when TELEGRAM_BOT_TOKEN is unset (the bot is off). */
+/** Our own bot-api server serves files up to the ADR-018 limits; the cloud API up to 20 MB. */
+export function telegramDownloadLimit(env: ServerEnv): number {
+  return env.TELEGRAM_API_ROOT && env.TELEGRAM_FILE_ROOT ? 200 * 1024 * 1024 : CLOUD_FILE_LIMIT;
+}
+
+export function telegramFromEnv(env: ServerEnv): TelegramGateway | undefined {
+  if (!env.TELEGRAM_BOT_TOKEN) return undefined;
+  return createBotApiGateway({
+    token: env.TELEGRAM_BOT_TOKEN,
+    ...(env.TELEGRAM_API_ROOT ? { apiRoot: env.TELEGRAM_API_ROOT } : {}),
+    ...(env.TELEGRAM_FILE_ROOT ? { fileRoot: env.TELEGRAM_FILE_ROOT } : {}),
+  });
+}
+
+/** ElevenLabs Scribe for voice notes (M5 phase 6), or undefined without ELEVENLABS_API_KEY. */
+export function transcriberFromEnv(env: ServerEnv): Transcriber | undefined {
+  if (!env.ELEVENLABS_API_KEY) return undefined;
+  return createScribeTranscriber({
+    apiKey: env.ELEVENLABS_API_KEY,
+    model: env.ELEVENLABS_STT_MODEL,
+  });
+}
+
+/** Claude for sorting field reports (M5 phase 6), or undefined without ANTHROPIC_API_KEY. */
+export function structurerFromEnv(env: ServerEnv): FieldReportStructurer | undefined {
+  if (!env.ANTHROPIC_API_KEY) return undefined;
+  return createClaudeStructurer({ apiKey: env.ANTHROPIC_API_KEY, model: env.ANTHROPIC_MODEL });
 }

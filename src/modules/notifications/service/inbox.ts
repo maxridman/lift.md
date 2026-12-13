@@ -111,6 +111,19 @@ const TEMPLATES = {
     permission: "admin.jobs.read",
     data: z.strictObject({ errorCode: z.string().regex(/^[a-z0-9_]{1,40}$/i) }),
   },
+  // The malware scan found a file infected (M5, ADR-063); its bytes are already deleted.
+  "documents.file.infected": {
+    permission: "admin.jobs.read",
+    data: z.strictObject({
+      ownerModule: z.string().regex(/^[a-z]{2,32}$/),
+      signature: z.string().min(1).max(200),
+    }),
+  },
+  // The bot was added to a Telegram group (M5, ADR-063): an admin approves it with a context.
+  "telegram.chat.pending": {
+    permission: "telegram.chats.manage",
+    data: z.strictObject({ title: z.string().min(1).max(255) }),
+  },
   "platform.outbox.gave_up": {
     permission: "admin.jobs.read",
     data: z.strictObject({ eventType: z.string().regex(/^[a-z0-9_.]{3,200}$/) }),

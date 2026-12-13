@@ -1,6 +1,6 @@
 {
-  "id": "4948e3fc-1a33-4254-ba3d-ab5310fa9eab",
-  "prevId": "e57a140a-0a4c-4196-a2c4-6a962dbb6d57",
+  "id": "f200dc1c-37e2-4c51-9dcd-9038db90de51",
+  "prevId": "2424f7b7-37ac-406a-9bee-4b4985dedea4",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -5824,1335 +5824,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "mail.attachment": {
-      "name": "attachment",
-      "schema": "mail",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "message_id": {
-          "name": "message_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "gmail_attachment_id": {
-          "name": "gmail_attachment_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "content_id": {
-          "name": "content_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "filename": {
-          "name": "filename",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "mime_type": {
-          "name": "mime_type",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "size_bytes": {
-          "name": "size_bytes",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "file_id": {
-          "name": "file_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "state": {
-          "name": "state",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {
-        "attachment_message_idx": {
-          "name": "attachment_message_idx",
-          "columns": [
-            {
-              "expression": "message_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "attachment_state_ck": {
-          "name": "attachment_state_ck",
-          "value": "state IN ('remote','stored','too_large','blocked','pending_scan')"
-        },
-        "attachment_name_ck": {
-          "name": "attachment_name_ck",
-          "value": "length(\"mail\".\"attachment\".\"filename\") BETWEEN 1 AND 255"
-        },
-        "attachment_size_ck": {
-          "name": "attachment_size_ck",
-          "value": "\"mail\".\"attachment\".\"size_bytes\" >= 0"
-        },
-        "attachment_stored_ck": {
-          "name": "attachment_stored_ck",
-          "value": "(\"mail\".\"attachment\".\"state\" = 'stored') = (\"mail\".\"attachment\".\"file_id\" IS NOT NULL)"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "mail.inbox_member": {
-      "name": "inbox_member",
-      "schema": "mail",
-      "columns": {
-        "mailbox_id": {
-          "name": "mailbox_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "added_by": {
-          "name": "added_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "added_at": {
-          "name": "added_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "inbox_member_user_idx": {
-          "name": "inbox_member_user_idx",
-          "columns": [
-            {
-              "expression": "user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {},
-      "compositePrimaryKeys": {
-        "inbox_member_mailbox_id_user_id_pk": {
-          "name": "inbox_member_mailbox_id_user_id_pk",
-          "columns": [
-            "mailbox_id",
-            "user_id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "mail.label": {
-      "name": "label",
-      "schema": "mail",
-      "columns": {
-        "mailbox_id": {
-          "name": "mailbox_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "gmail_id": {
-          "name": "gmail_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "system": {
-          "name": "system",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {
-        "label_mailbox_id_gmail_id_pk": {
-          "name": "label_mailbox_id_gmail_id_pk",
-          "columns": [
-            "mailbox_id",
-            "gmail_id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "mail.mailbox": {
-      "name": "mailbox",
-      "schema": "mail",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "kind": {
-          "name": "kind",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "address": {
-          "name": "address",
-          "type": "citext",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "owner_id": {
-          "name": "owner_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "display_name": {
-          "name": "display_name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "status": {
-          "name": "status",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'connecting'"
-        },
-        "history_id": {
-          "name": "history_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "last_sync_at": {
-          "name": "last_sync_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "error_code": {
-          "name": "error_code",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "connected_by": {
-          "name": "connected_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "connected_at": {
-          "name": "connected_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "disconnected_at": {
-          "name": "disconnected_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version": {
-          "name": "version",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1
-        }
-      },
-      "indexes": {
-        "mailbox_owner_idx": {
-          "name": "mailbox_owner_idx",
-          "columns": [
-            {
-              "expression": "owner_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "mailbox_kind_ck": {
-          "name": "mailbox_kind_ck",
-          "value": "kind IN ('personal','shared')"
-        },
-        "mailbox_status_ck": {
-          "name": "mailbox_status_ck",
-          "value": "status IN ('connecting','active','paused','error','disconnected')"
-        },
-        "mailbox_owner_ck": {
-          "name": "mailbox_owner_ck",
-          "value": "(\"mail\".\"mailbox\".\"kind\" = 'personal') = (\"mail\".\"mailbox\".\"owner_id\" IS NOT NULL)"
-        },
-        "mailbox_address_ck": {
-          "name": "mailbox_address_ck",
-          "value": "\"mail\".\"mailbox\".\"address\" ~ '^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$'"
-        },
-        "mailbox_disconnected_ck": {
-          "name": "mailbox_disconnected_ck",
-          "value": "(\"mail\".\"mailbox\".\"status\" = 'disconnected') = (\"mail\".\"mailbox\".\"disconnected_at\" IS NOT NULL)"
-        },
-        "mailbox_error_ck": {
-          "name": "mailbox_error_ck",
-          "value": "\"mail\".\"mailbox\".\"error_code\" IS NULL OR \"mail\".\"mailbox\".\"error_code\" ~ '^[a-z_]{1,40}$'"
-        },
-        "mailbox_name_ck": {
-          "name": "mailbox_name_ck",
-          "value": "\"mail\".\"mailbox\".\"display_name\" IS NULL OR length(\"mail\".\"mailbox\".\"display_name\") <= 120"
-        },
-        "mailbox_version_ck": {
-          "name": "mailbox_version_ck",
-          "value": "\"mail\".\"mailbox\".\"version\" >= 1"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "mail.mailbox_secret": {
-      "name": "mailbox_secret",
-      "schema": "mail",
-      "columns": {
-        "mailbox_id": {
-          "name": "mailbox_id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "ciphertext": {
-          "name": "ciphertext",
-          "type": "bytea",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "nonce": {
-          "name": "nonce",
-          "type": "bytea",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "key_version": {
-          "name": "key_version",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "scope": {
-          "name": "scope",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "rotated_at": {
-          "name": "rotated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "mail.message": {
-      "name": "message",
-      "schema": "mail",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "thread_id": {
-          "name": "thread_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "mailbox_id": {
-          "name": "mailbox_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "gmail_id": {
-          "name": "gmail_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "rfc_message_id": {
-          "name": "rfc_message_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "direction": {
-          "name": "direction",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "sent_at": {
-          "name": "sent_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "from_name": {
-          "name": "from_name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "subject": {
-          "name": "subject",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "''"
-        },
-        "snippet": {
-          "name": "snippet",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "''"
-        },
-        "body_text": {
-          "name": "body_text",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "''"
-        },
-        "body_html": {
-          "name": "body_html",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "size_bytes": {
-          "name": "size_bytes",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "label_ids": {
-          "name": "label_ids",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::text[]"
-        },
-        "unread": {
-          "name": "unread",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "trashed": {
-          "name": "trashed",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "imported_at": {
-          "name": "imported_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "message_thread_idx": {
-          "name": "message_thread_idx",
-          "columns": [
-            {
-              "expression": "thread_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "sent_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "message_unread_idx": {
-          "name": "message_unread_idx",
-          "columns": [
-            {
-              "expression": "mailbox_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"mail\".\"message\".\"unread\" AND NOT \"mail\".\"message\".\"trashed\"",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "message_gmail_unique": {
-          "name": "message_gmail_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "mailbox_id",
-            "gmail_id"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "message_direction_ck": {
-          "name": "message_direction_ck",
-          "value": "direction IN ('in','out')"
-        },
-        "message_text_ck": {
-          "name": "message_text_ck",
-          "value": "octet_length(\"mail\".\"message\".\"body_text\") <= 1048576"
-        },
-        "message_html_ck": {
-          "name": "message_html_ck",
-          "value": "\"mail\".\"message\".\"body_html\" IS NULL OR octet_length(\"mail\".\"message\".\"body_html\") <= 1048576"
-        },
-        "message_size_ck": {
-          "name": "message_size_ck",
-          "value": "\"mail\".\"message\".\"size_bytes\" >= 0"
-        },
-        "message_rfc_id_ck": {
-          "name": "message_rfc_id_ck",
-          "value": "\"mail\".\"message\".\"rfc_message_id\" IS NULL OR length(\"mail\".\"message\".\"rfc_message_id\") BETWEEN 3 AND 998"
-        },
-        "message_subject_ck": {
-          "name": "message_subject_ck",
-          "value": "length(\"mail\".\"message\".\"subject\") <= 1000"
-        },
-        "message_snippet_ck": {
-          "name": "message_snippet_ck",
-          "value": "length(\"mail\".\"message\".\"snippet\") <= 1000"
-        },
-        "message_from_name_ck": {
-          "name": "message_from_name_ck",
-          "value": "\"mail\".\"message\".\"from_name\" IS NULL OR length(\"mail\".\"message\".\"from_name\") <= 500"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "mail.oauth_code": {
-      "name": "oauth_code",
-      "schema": "mail",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "mailbox_id": {
-          "name": "mailbox_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "ciphertext": {
-          "name": "ciphertext",
-          "type": "bytea",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "nonce": {
-          "name": "nonce",
-          "type": "bytea",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "key_version": {
-          "name": "key_version",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "expires_at": {
-          "name": "expires_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "oauth_code_mailbox_idx": {
-          "name": "oauth_code_mailbox_idx",
-          "columns": [
-            {
-              "expression": "mailbox_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "mail.outgoing": {
-      "name": "outgoing",
-      "schema": "mail",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "thread_id": {
-          "name": "thread_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "mailbox_id": {
-          "name": "mailbox_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "requested_by": {
-          "name": "requested_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "to_addresses": {
-          "name": "to_addresses",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "cc_addresses": {
-          "name": "cc_addresses",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::text[]"
-        },
-        "body": {
-          "name": "body",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "with_signature": {
-          "name": "with_signature",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "attachment_file_ids": {
-          "name": "attachment_file_ids",
-          "type": "uuid[]",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::uuid[]"
-        },
-        "status": {
-          "name": "status",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'queued'"
-        },
-        "gmail_id": {
-          "name": "gmail_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "error_code": {
-          "name": "error_code",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "requested_at": {
-          "name": "requested_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "sent_at": {
-          "name": "sent_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "outgoing_thread_idx": {
-          "name": "outgoing_thread_idx",
-          "columns": [
-            {
-              "expression": "thread_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "outgoing_status_ck": {
-          "name": "outgoing_status_ck",
-          "value": "status IN ('queued','sent','failed')"
-        },
-        "outgoing_body_ck": {
-          "name": "outgoing_body_ck",
-          "value": "octet_length(\"mail\".\"outgoing\".\"body\") <= 262144"
-        },
-        "outgoing_to_ck": {
-          "name": "outgoing_to_ck",
-          "value": "cardinality(\"mail\".\"outgoing\".\"to_addresses\") BETWEEN 1 AND 50 AND cardinality(\"mail\".\"outgoing\".\"cc_addresses\") <= 50"
-        },
-        "outgoing_files_ck": {
-          "name": "outgoing_files_ck",
-          "value": "cardinality(\"mail\".\"outgoing\".\"attachment_file_ids\") <= 20"
-        },
-        "outgoing_sent_ck": {
-          "name": "outgoing_sent_ck",
-          "value": "(\"mail\".\"outgoing\".\"status\" = 'sent') = (\"mail\".\"outgoing\".\"sent_at\" IS NOT NULL)"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "mail.participant": {
-      "name": "participant",
-      "schema": "mail",
-      "columns": {
-        "message_id": {
-          "name": "message_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "role": {
-          "name": "role",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "position": {
-          "name": "position",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "address": {
-          "name": "address",
-          "type": "citext",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "participant_address_idx": {
-          "name": "participant_address_idx",
-          "columns": [
-            {
-              "expression": "address",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {},
-      "compositePrimaryKeys": {
-        "participant_message_id_role_position_pk": {
-          "name": "participant_message_id_role_position_pk",
-          "columns": [
-            "message_id",
-            "role",
-            "position"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "participant_role_ck": {
-          "name": "participant_role_ck",
-          "value": "role IN ('from','to','cc','bcc','reply_to')"
-        },
-        "participant_address_ck": {
-          "name": "participant_address_ck",
-          "value": "length(\"mail\".\"participant\".\"address\") BETWEEN 3 AND 320"
-        },
-        "participant_name_ck": {
-          "name": "participant_name_ck",
-          "value": "\"mail\".\"participant\".\"name\" IS NULL OR length(\"mail\".\"participant\".\"name\") <= 500"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "mail.public_domain": {
-      "name": "public_domain",
-      "schema": "mail",
-      "columns": {
-        "domain": {
-          "name": "domain",
-          "type": "citext",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "added_by": {
-          "name": "added_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "added_at": {
-          "name": "added_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "public_domain_ck": {
-          "name": "public_domain_ck",
-          "value": "\"mail\".\"public_domain\".\"domain\" ~ '^([a-z0-9-]+\\.)+([a-z]{2,}|xn--[a-z0-9-]+)$'"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "mail.signature": {
-      "name": "signature",
-      "schema": "mail",
-      "columns": {
-        "user_id": {
-          "name": "user_id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "html": {
-          "name": "html",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "updated_by": {
-          "name": "updated_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "signature_size_ck": {
-          "name": "signature_size_ck",
-          "value": "octet_length(\"mail\".\"signature\".\"html\") <= 32768"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "mail.signature_template": {
-      "name": "signature_template",
-      "schema": "mail",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "integer",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "html": {
-          "name": "html",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "updated_by": {
-          "name": "updated_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "signature_template_one_ck": {
-          "name": "signature_template_one_ck",
-          "value": "\"mail\".\"signature_template\".\"id\" = 1"
-        },
-        "signature_template_size_ck": {
-          "name": "signature_template_size_ck",
-          "value": "octet_length(\"mail\".\"signature_template\".\"html\") <= 32768"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "mail.thread": {
-      "name": "thread",
-      "schema": "mail",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "mailbox_id": {
-          "name": "mailbox_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "gmail_thread_id": {
-          "name": "gmail_thread_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "subject": {
-          "name": "subject",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "''"
-        },
-        "last_message_at": {
-          "name": "last_message_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "status": {
-          "name": "status",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "assignee_id": {
-          "name": "assignee_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version": {
-          "name": "version",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "thread_mailbox_last_idx": {
-          "name": "thread_mailbox_last_idx",
-          "columns": [
-            {
-              "expression": "mailbox_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "last_message_at",
-              "isExpression": false,
-              "asc": false,
-              "nulls": "last"
-            },
-            {
-              "expression": "id",
-              "isExpression": false,
-              "asc": false,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "thread_last_message_idx": {
-          "name": "thread_last_message_idx",
-          "columns": [
-            {
-              "expression": "last_message_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "thread_queue_idx": {
-          "name": "thread_queue_idx",
-          "columns": [
-            {
-              "expression": "mailbox_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "status",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"mail\".\"thread\".\"status\" IS NOT NULL",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "thread_gmail_unique": {
-          "name": "thread_gmail_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "mailbox_id",
-            "gmail_thread_id"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "thread_status_ck": {
-          "name": "thread_status_ck",
-          "value": "status IS NULL OR status IN ('open','assigned','done')"
-        },
-        "thread_subject_ck": {
-          "name": "thread_subject_ck",
-          "value": "length(\"mail\".\"thread\".\"subject\") <= 1000"
-        },
-        "thread_version_ck": {
-          "name": "thread_version_ck",
-          "value": "\"mail\".\"thread\".\"version\" >= 1"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "mail.thread_client": {
-      "name": "thread_client",
-      "schema": "mail",
-      "columns": {
-        "thread_id": {
-          "name": "thread_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "client_id": {
-          "name": "client_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "match": {
-          "name": "match",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {
-        "thread_client_client_idx": {
-          "name": "thread_client_client_idx",
-          "columns": [
-            {
-              "expression": "client_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "thread_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {},
-      "compositePrimaryKeys": {
-        "thread_client_thread_id_client_id_pk": {
-          "name": "thread_client_thread_id_client_id_pk",
-          "columns": [
-            "thread_id",
-            "client_id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "thread_client_match_ck": {
-          "name": "thread_client_match_ck",
-          "value": "match IN ('exact','domain')"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "mail.thread_link": {
-      "name": "thread_link",
-      "schema": "mail",
-      "columns": {
-        "thread_id": {
-          "name": "thread_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "entity_type": {
-          "name": "entity_type",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "entity_id": {
-          "name": "entity_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_by": {
-          "name": "created_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "thread_link_entity_idx": {
-          "name": "thread_link_entity_idx",
-          "columns": [
-            {
-              "expression": "entity_type",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "entity_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {},
-      "compositePrimaryKeys": {
-        "thread_link_thread_id_entity_type_entity_id_pk": {
-          "name": "thread_link_thread_id_entity_type_entity_id_pk",
-          "columns": [
-            "thread_id",
-            "entity_type",
-            "entity_id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "thread_link_type_ck": {
-          "name": "thread_link_type_ck",
-          "value": "entity_type IN ('idle_period','purchase_request','project_task')"
-        }
-      },
-      "isRLSEnabled": false
-    },
     "notifications.delivery": {
       "name": "delivery",
       "schema": "notifications",
@@ -12401,6 +11072,140 @@
       },
       "isRLSEnabled": false
     },
+    "servicing.elevator_assignment": {
+      "name": "elevator_assignment",
+      "schema": "servicing",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "elevator_id": {
+          "name": "elevator_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "assigned_by": {
+          "name": "assigned_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "assigned_at": {
+          "name": "assigned_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "unassigned_by": {
+          "name": "unassigned_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "unassigned_at": {
+          "name": "unassigned_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "elevator_assignment_live_uq": {
+          "name": "elevator_assignment_live_uq",
+          "columns": [
+            {
+              "expression": "elevator_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"servicing\".\"elevator_assignment\".\"unassigned_at\" IS NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "elevator_assignment_assigned_by_idx": {
+          "name": "elevator_assignment_assigned_by_idx",
+          "columns": [
+            {
+              "expression": "assigned_by",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "elevator_assignment_unassigned_by_idx": {
+          "name": "elevator_assignment_unassigned_by_idx",
+          "columns": [
+            {
+              "expression": "unassigned_by",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "elevator_assignment_user_idx": {
+          "name": "elevator_assignment_user_idx",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"servicing\".\"elevator_assignment\".\"unassigned_at\" IS NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "elevator_assignment_order_ck": {
+          "name": "elevator_assignment_order_ck",
+          "value": "\"servicing\".\"elevator_assignment\".\"unassigned_at\" IS NULL OR \"servicing\".\"elevator_assignment\".\"unassigned_at\" >= \"servicing\".\"elevator_assignment\".\"assigned_at\""
+        },
+        "elevator_assignment_end_ck": {
+          "name": "elevator_assignment_end_ck",
+          "value": "(\"servicing\".\"elevator_assignment\".\"unassigned_at\" IS NULL) = (\"servicing\".\"elevator_assignment\".\"unassigned_by\" IS NULL)"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "servicing.idle_period": {
       "name": "idle_period",
       "schema": "servicing",
@@ -13194,6 +11999,1194 @@
       },
       "isRLSEnabled": false
     },
+    "telegram.chat": {
+      "name": "chat",
+      "schema": "telegram",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "tg_chat_id": {
+          "name": "tg_chat_id",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'pending'"
+        },
+        "context": {
+          "name": "context",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "decided_by": {
+          "name": "decided_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "decided_at": {
+          "name": "decided_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "bot_member": {
+          "name": "bot_member",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'member'"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "chat_decided_by_idx": {
+          "name": "chat_decided_by_idx",
+          "columns": [
+            {
+              "expression": "decided_by",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "chat_tg_chat_id_unique": {
+          "name": "chat_tg_chat_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "tg_chat_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "chat_kind_ck": {
+          "name": "chat_kind_ck",
+          "value": "\"telegram\".\"chat\".\"kind\" IN ('private','group','supergroup')"
+        },
+        "chat_status_ck": {
+          "name": "chat_status_ck",
+          "value": "\"telegram\".\"chat\".\"status\" IN ('pending','approved','blocked')"
+        },
+        "chat_context_ck": {
+          "name": "chat_context_ck",
+          "value": "\"telegram\".\"chat\".\"context\" IS NULL OR \"telegram\".\"chat\".\"context\" IN ('maintenance','installation')"
+        },
+        "chat_private_ck": {
+          "name": "chat_private_ck",
+          "value": "\"telegram\".\"chat\".\"kind\" <> 'private' OR (\"telegram\".\"chat\".\"status\" = 'approved' AND \"telegram\".\"chat\".\"context\" IS NULL)"
+        },
+        "chat_approved_ck": {
+          "name": "chat_approved_ck",
+          "value": "\"telegram\".\"chat\".\"kind\" = 'private' OR \"telegram\".\"chat\".\"status\" <> 'approved' OR \"telegram\".\"chat\".\"context\" IS NOT NULL"
+        },
+        "chat_decided_ck": {
+          "name": "chat_decided_ck",
+          "value": "(\"telegram\".\"chat\".\"decided_at\" IS NULL) = (\"telegram\".\"chat\".\"decided_by\" IS NULL)"
+        },
+        "chat_title_ck": {
+          "name": "chat_title_ck",
+          "value": "\"telegram\".\"chat\".\"title\" IS NULL OR length(\"telegram\".\"chat\".\"title\") <= 255"
+        },
+        "chat_member_ck": {
+          "name": "chat_member_ck",
+          "value": "\"telegram\".\"chat\".\"bot_member\" IN ('member','left')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "telegram.chat_member": {
+      "name": "chat_member",
+      "schema": "telegram",
+      "columns": {
+        "chat_id": {
+          "name": "chat_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tg_user_id": {
+          "name": "tg_user_id",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "last_seen_at": {
+          "name": "last_seen_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "chat_member_tg_idx": {
+          "name": "chat_member_tg_idx",
+          "columns": [
+            {
+              "expression": "tg_user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "chat_member_chat_id_chat_id_fk": {
+          "name": "chat_member_chat_id_chat_id_fk",
+          "tableFrom": "chat_member",
+          "tableTo": "chat",
+          "schemaTo": "telegram",
+          "columnsFrom": [
+            "chat_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "chat_member_chat_id_tg_user_id_pk": {
+          "name": "chat_member_chat_id_tg_user_id_pk",
+          "columns": [
+            "chat_id",
+            "tg_user_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "telegram.conversation": {
+      "name": "conversation",
+      "schema": "telegram",
+      "columns": {
+        "chat_id": {
+          "name": "chat_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tg_user_id": {
+          "name": "tg_user_id",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "step": {
+          "name": "step",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "root_message_id": {
+          "name": "root_message_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "options": {
+          "name": "options",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "prompt_outbound_id": {
+          "name": "prompt_outbound_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "closed_at": {
+          "name": "closed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "conversation_root_idx": {
+          "name": "conversation_root_idx",
+          "columns": [
+            {
+              "expression": "root_message_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "conversation_chat_id_chat_id_fk": {
+          "name": "conversation_chat_id_chat_id_fk",
+          "tableFrom": "conversation",
+          "tableTo": "chat",
+          "schemaTo": "telegram",
+          "columnsFrom": [
+            "chat_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "conversation_root_message_id_message_id_fk": {
+          "name": "conversation_root_message_id_message_id_fk",
+          "tableFrom": "conversation",
+          "tableTo": "message",
+          "schemaTo": "telegram",
+          "columnsFrom": [
+            "root_message_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "conversation_chat_id_tg_user_id_pk": {
+          "name": "conversation_chat_id_tg_user_id_pk",
+          "columns": [
+            "chat_id",
+            "tg_user_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "conversation_step_ck": {
+          "name": "conversation_step_ck",
+          "value": "\"telegram\".\"conversation\".\"step\" IN ('pick','search')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "telegram.inbound_update": {
+      "name": "inbound_update",
+      "schema": "telegram",
+      "columns": {
+        "update_id": {
+          "name": "update_id",
+          "type": "bigint",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "payload": {
+          "name": "payload",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "received_at": {
+          "name": "received_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "processed_at": {
+          "name": "processed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "outcome": {
+          "name": "outcome",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "inbound_update_payload_idx": {
+          "name": "inbound_update_payload_idx",
+          "columns": [
+            {
+              "expression": "processed_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"telegram\".\"inbound_update\".\"payload\" IS NOT NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "inbound_update_unprocessed_idx": {
+          "name": "inbound_update_unprocessed_idx",
+          "columns": [
+            {
+              "expression": "received_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"telegram\".\"inbound_update\".\"processed_at\" IS NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "inbound_update_outcome_ck": {
+          "name": "inbound_update_outcome_ck",
+          "value": "\"telegram\".\"inbound_update\".\"outcome\" IS NULL OR length(\"telegram\".\"inbound_update\".\"outcome\") <= 40"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "telegram.link_code": {
+      "name": "link_code",
+      "schema": "telegram",
+      "columns": {
+        "code_hash": {
+          "name": "code_hash",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "used_at": {
+          "name": "used_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "link_code_user_idx": {
+          "name": "link_code_user_idx",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "link_code_hash_ck": {
+          "name": "link_code_hash_ck",
+          "value": "\"telegram\".\"link_code\".\"code_hash\" ~ '^[0-9a-f]{64}$'"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "telegram.media": {
+      "name": "media",
+      "schema": "telegram",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "message_id": {
+          "name": "message_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tg_file_id": {
+          "name": "tg_file_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tg_file_unique_id": {
+          "name": "tg_file_unique_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "size_bytes": {
+          "name": "size_bytes",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "file_id": {
+          "name": "file_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'pending'"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "media_message_file_uq": {
+          "name": "media_message_file_uq",
+          "columns": [
+            {
+              "expression": "message_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "tg_file_unique_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "media_file_idx": {
+          "name": "media_file_idx",
+          "columns": [
+            {
+              "expression": "file_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"telegram\".\"media\".\"file_id\" IS NOT NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "media_message_id_message_id_fk": {
+          "name": "media_message_id_message_id_fk",
+          "tableFrom": "media",
+          "tableTo": "message",
+          "schemaTo": "telegram",
+          "columnsFrom": [
+            "message_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "media_kind_ck": {
+          "name": "media_kind_ck",
+          "value": "\"telegram\".\"media\".\"kind\" IN ('photo','video','voice','audio','document')"
+        },
+        "media_status_ck": {
+          "name": "media_status_ck",
+          "value": "\"telegram\".\"media\".\"status\" IN ('pending','stored','too_large','infected','failed')"
+        },
+        "media_ids_ck": {
+          "name": "media_ids_ck",
+          "value": "length(\"telegram\".\"media\".\"tg_file_id\") <= 256 AND length(\"telegram\".\"media\".\"tg_file_unique_id\") <= 128"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "telegram.message": {
+      "name": "message",
+      "schema": "telegram",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "chat_id": {
+          "name": "chat_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tg_message_id": {
+          "name": "tg_message_id",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tg_user_id": {
+          "name": "tg_user_id",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "media_group_id": {
+          "name": "media_group_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "text": {
+          "name": "text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "sent_at": {
+          "name": "sent_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "target_kind": {
+          "name": "target_kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "elevator_id": {
+          "name": "elevator_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "project_id": {
+          "name": "project_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "target_via": {
+          "name": "target_via",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "burst_root_id": {
+          "name": "burst_root_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "message_chat_tg_uq": {
+          "name": "message_chat_tg_uq",
+          "columns": [
+            {
+              "expression": "chat_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "tg_message_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "message_sender_idx": {
+          "name": "message_sender_idx",
+          "columns": [
+            {
+              "expression": "chat_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "tg_user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "sent_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "message_media_group_idx": {
+          "name": "message_media_group_idx",
+          "columns": [
+            {
+              "expression": "chat_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "media_group_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"telegram\".\"message\".\"media_group_id\" IS NOT NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "message_burst_idx": {
+          "name": "message_burst_idx",
+          "columns": [
+            {
+              "expression": "burst_root_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"telegram\".\"message\".\"burst_root_id\" IS NOT NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "message_user_idx": {
+          "name": "message_user_idx",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "message_elevator_idx": {
+          "name": "message_elevator_idx",
+          "columns": [
+            {
+              "expression": "elevator_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"telegram\".\"message\".\"elevator_id\" IS NOT NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "message_project_idx": {
+          "name": "message_project_idx",
+          "columns": [
+            {
+              "expression": "project_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"telegram\".\"message\".\"project_id\" IS NOT NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "message_chat_id_chat_id_fk": {
+          "name": "message_chat_id_chat_id_fk",
+          "tableFrom": "message",
+          "tableTo": "chat",
+          "schemaTo": "telegram",
+          "columnsFrom": [
+            "chat_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "message_kind_ck": {
+          "name": "message_kind_ck",
+          "value": "\"telegram\".\"message\".\"kind\" IN ('text','photo','video','voice','audio','document')"
+        },
+        "message_text_ck": {
+          "name": "message_text_ck",
+          "value": "\"telegram\".\"message\".\"text\" IS NULL OR length(\"telegram\".\"message\".\"text\") <= 4096"
+        },
+        "message_status_ck": {
+          "name": "message_status_ck",
+          "value": "\"telegram\".\"message\".\"status\" IN ('awaiting_target','ready')"
+        },
+        "message_target_ck": {
+          "name": "message_target_ck",
+          "value": "(\"telegram\".\"message\".\"target_kind\" IS NULL AND \"telegram\".\"message\".\"elevator_id\" IS NULL AND \"telegram\".\"message\".\"project_id\" IS NULL)\n        OR (\"telegram\".\"message\".\"target_kind\" = 'elevator' AND \"telegram\".\"message\".\"elevator_id\" IS NOT NULL AND \"telegram\".\"message\".\"project_id\" IS NULL)\n        OR (\"telegram\".\"message\".\"target_kind\" = 'project' AND \"telegram\".\"message\".\"project_id\" IS NOT NULL AND \"telegram\".\"message\".\"elevator_id\" IS NULL)\n        OR (\"telegram\".\"message\".\"target_kind\" = 'none' AND \"telegram\".\"message\".\"elevator_id\" IS NULL AND \"telegram\".\"message\".\"project_id\" IS NULL)"
+        },
+        "message_ready_ck": {
+          "name": "message_ready_ck",
+          "value": "(\"telegram\".\"message\".\"status\" = 'ready') = (\"telegram\".\"message\".\"target_kind\" IS NOT NULL)\n        AND (\"telegram\".\"message\".\"target_kind\" IS NULL) = (\"telegram\".\"message\".\"target_via\" IS NULL)"
+        },
+        "message_via_ck": {
+          "name": "message_via_ck",
+          "value": "\"telegram\".\"message\".\"target_via\" IS NULL OR \"telegram\".\"message\".\"target_via\" IN ('code','qr','picked','burst','reviewer')"
+        },
+        "message_media_group_ck": {
+          "name": "message_media_group_ck",
+          "value": "\"telegram\".\"message\".\"media_group_id\" IS NULL OR length(\"telegram\".\"message\".\"media_group_id\") <= 64"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "telegram.outbound": {
+      "name": "outbound",
+      "schema": "telegram",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "tg_chat_id": {
+          "name": "tg_chat_id",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "reply_to": {
+          "name": "reply_to",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "text": {
+          "name": "text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "keyboard": {
+          "name": "keyboard",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "sent_at": {
+          "name": "sent_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tg_message_id": {
+          "name": "tg_message_id",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "failed_at": {
+          "name": "failed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "callback_id": {
+          "name": "callback_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "clear_message_id": {
+          "name": "clear_message_id",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "toast": {
+          "name": "toast",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        }
+      },
+      "indexes": {
+        "outbound_unsent_idx": {
+          "name": "outbound_unsent_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"telegram\".\"outbound\".\"sent_at\" IS NULL AND \"telegram\".\"outbound\".\"failed_at\" IS NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "outbound_text_ck": {
+          "name": "outbound_text_ck",
+          "value": "length(\"telegram\".\"outbound\".\"text\") BETWEEN 1 AND 4096"
+        },
+        "outbound_sent_ck": {
+          "name": "outbound_sent_ck",
+          "value": "\"telegram\".\"outbound\".\"toast\" OR (\"telegram\".\"outbound\".\"sent_at\" IS NULL) = (\"telegram\".\"outbound\".\"tg_message_id\" IS NULL)"
+        },
+        "outbound_toast_ck": {
+          "name": "outbound_toast_ck",
+          "value": "NOT \"telegram\".\"outbound\".\"toast\" OR (\"telegram\".\"outbound\".\"callback_id\" IS NOT NULL AND \"telegram\".\"outbound\".\"tg_message_id\" IS NULL)"
+        },
+        "outbound_state_ck": {
+          "name": "outbound_state_ck",
+          "value": "\"telegram\".\"outbound\".\"sent_at\" IS NULL OR \"telegram\".\"outbound\".\"failed_at\" IS NULL"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "telegram.user_link": {
+      "name": "user_link",
+      "schema": "telegram",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tg_user_id": {
+          "name": "tg_user_id",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tg_username": {
+          "name": "tg_username",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tg_name": {
+          "name": "tg_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "language_code": {
+          "name": "language_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "linked_at": {
+          "name": "linked_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "unlinked_at": {
+          "name": "unlinked_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "unlinked_by": {
+          "name": "unlinked_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "last_seen_at": {
+          "name": "last_seen_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "user_link_user_live_uq": {
+          "name": "user_link_user_live_uq",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"telegram\".\"user_link\".\"unlinked_at\" IS NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "user_link_tg_live_uq": {
+          "name": "user_link_tg_live_uq",
+          "columns": [
+            {
+              "expression": "tg_user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"telegram\".\"user_link\".\"unlinked_at\" IS NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "user_link_user_idx": {
+          "name": "user_link_user_idx",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "user_link_unlinked_by_idx": {
+          "name": "user_link_unlinked_by_idx",
+          "columns": [
+            {
+              "expression": "unlinked_by",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "user_link_unlinked_ck": {
+          "name": "user_link_unlinked_ck",
+          "value": "(\"telegram\".\"user_link\".\"unlinked_at\" IS NULL) = (\"telegram\".\"user_link\".\"unlinked_by\" IS NULL)"
+        },
+        "user_link_username_ck": {
+          "name": "user_link_username_ck",
+          "value": "\"telegram\".\"user_link\".\"tg_username\" IS NULL OR length(\"telegram\".\"user_link\".\"tg_username\") <= 64"
+        },
+        "user_link_name_ck": {
+          "name": "user_link_name_ck",
+          "value": "\"telegram\".\"user_link\".\"tg_name\" IS NULL OR length(\"telegram\".\"user_link\".\"tg_name\") <= 200"
+        },
+        "user_link_lang_ck": {
+          "name": "user_link_lang_ck",
+          "value": "\"telegram\".\"user_link\".\"language_code\" IS NULL OR length(\"telegram\".\"user_link\".\"language_code\") <= 16"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "platform.idempotency_key": {
       "name": "idempotency_key",
       "schema": "platform",
@@ -13581,7 +13574,6 @@
     "companydir": "companydir",
     "documents": "documents",
     "identity": "identity",
-    "mail": "mail",
     "notifications": "notifications",
     "payroll": "payroll",
     "procurement": "procurement",
@@ -13590,6 +13582,7 @@
     "reporting": "reporting",
     "sales": "sales",
     "servicing": "servicing",
+    "telegram": "telegram",
     "platform": "platform"
   },
   "sequences": {

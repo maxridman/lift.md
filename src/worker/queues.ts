@@ -137,6 +137,77 @@ export const QUEUES: readonly QueueSpec[] = [
     deadLetter: DEAD_LETTER,
   },
   {
+    // One Telegram update (ADR-063): small and quick; a crash or expiry is retried.
+    name: "telegram.process-update",
+    retryLimit: 3,
+    retryDelay: 5,
+    retryBackoff: true,
+    expireInSeconds: 120,
+    deadLetter: DEAD_LETTER,
+  },
+  {
+    // One report file from Telegram (up to 200 MB through our bot-api server): retried on
+    // network errors; two at a time keeps the worker's memory bounded.
+    name: "telegram.fetch-media",
+    retryLimit: 5,
+    retryDelay: 30,
+    retryBackoff: true,
+    retryDelayMax: 900,
+    expireInSeconds: 900,
+    deadLetter: DEAD_LETTER,
+  },
+  {
+    // One voice note to speech-to-text (M5 phase 6): a minute of audio takes seconds; 429 and
+    // 5xx are retried with backoff.
+    name: "telegram.transcribe",
+    retryLimit: 5,
+    retryDelay: 30,
+    retryBackoff: true,
+    retryDelayMax: 1800,
+    expireInSeconds: 600,
+    deadLetter: DEAD_LETTER,
+  },
+  {
+    // One report to suggestions through the LLM (M5 phase 6); retried like the transcription.
+    name: "telegram.structure",
+    retryLimit: 5,
+    retryDelay: 30,
+    retryBackoff: true,
+    retryDelayMax: 1800,
+    expireInSeconds: 300,
+    deadLetter: DEAD_LETTER,
+  },
+  {
+    // One bot message; network errors and 429 are retried with backoff.
+    name: "telegram.send",
+    retryLimit: 5,
+    retryDelay: 5,
+    retryBackoff: true,
+    retryDelayMax: 600,
+    expireInSeconds: 60,
+    deadLetter: DEAD_LETTER,
+  },
+  {
+    // ClamAV scan of one stored file (ADR-063); a 200 MB video takes about a minute.
+    name: "documents.scan-file",
+    retryLimit: 5,
+    retryDelay: 60,
+    retryBackoff: true,
+    retryDelayMax: 3600,
+    expireInSeconds: 900,
+    deadLetter: DEAD_LETTER,
+  },
+  {
+    // Batches of 50 older files; each batch queues the next one. Singleton: one batch at a
+    // time, so a worker restart can't start a second chain scanning the same files.
+    name: "documents.rescan",
+    policy: "singleton",
+    retryLimit: 3,
+    retryDelay: 300,
+    expireInSeconds: 3600,
+    deadLetter: DEAD_LETTER,
+  },
+  {
     // One transaction per month; 214 contracts take well under a minute.
     name: "billing.period.generate",
     retryLimit: 2,

@@ -109,7 +109,7 @@ describeWithDb("database roles", () => {
         "identity.user_permission_override",
         "identity.user_preference",
         "identity.verification",
-        // Mail (0057, ADR-065): retention and erase delete whole threads; Gmail
+        // Mail (0062, ADR-065): retention and erase delete whole threads; Gmail
         // deletions, used OAuth codes, disconnected tokens and edited lists go too.
         "mail.inbox_member",
         "mail.label",

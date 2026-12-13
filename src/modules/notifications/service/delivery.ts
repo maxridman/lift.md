@@ -10,6 +10,7 @@ import { emit, markProcessed } from "@/platform/outbox";
 
 import {
   type DeliveryRow,
+  expireDelivery,
   expireQueued,
   insertDelivery,
   lockDelivery,
@@ -25,7 +26,7 @@ import {
   renderDocumentEmail,
 } from "./documents";
 import { notifyPermissionHolders } from "./inbox";
-import { AUTH_TEMPLATES, type AuthTemplate, renderAuthEmail } from "./render";
+import { type AuthEmailValues, type AuthTemplate, CODE_TEMPLATES, renderAuthEmail } from "./render";
 
 /**
  * Auth emails (docs/ARCHITECTURE.md section 3.5, `notifications.deliver`).
@@ -35,10 +36,11 @@ import { AUTH_TEMPLATES, type AuthTemplate, renderAuthEmail } from "./render";
 export const DELIVERY_REQUESTED = "notifications.delivery.requested.v1";
 export const DELIVER_SUBSCRIBER = "notifications.deliver";
 
-const requestSchema = z.object({
-  template: z.enum(Object.keys(AUTH_TEMPLATES) as [AuthTemplate, ...AuthTemplate[]]),
+const recipientFields = {
   recipient: z.email().max(320),
   locale: z.enum(["ro", "ru", "en"]),
+};
+const linkSecret = z.object({
   link: z.url({ protocol: /^https?$/ }).max(2000),
   hours: z
     .number()
@@ -46,6 +48,20 @@ const requestSchema = z.object({
     .min(1)
     .max(24 * 30),
 });
+/** A one-time sign-in code (2FA by email, Phase 5): six digits, valid for minutes, never logged. */
+const codeSecret = z.object({
+  code: z.string().regex(/^[0-9]{6}$/),
+  minutes: z.number().int().min(1).max(30),
+});
+const linkTemplates = ["identity.set_password", "identity.reset_password"] as const;
+const requestSchema = z.discriminatedUnion("template", [
+  z.object({ template: z.enum(linkTemplates), ...recipientFields, ...linkSecret.shape }),
+  z.object({
+    template: z.literal("identity.two_factor_code"),
+    ...recipientFields,
+    ...codeSecret.shape,
+  }),
+]);
 export type AuthEmailRequest = z.input<typeof requestSchema>;
 
 /**
@@ -62,10 +78,11 @@ export async function requestAuthEmail(
 ): Promise<string> {
   const request = requestSchema.parse(input);
   const id = newId();
-  const sealed = box.seal(
-    JSON.stringify({ link: request.link, hours: request.hours }),
-    `delivery:${id}`,
-  );
+  const secret =
+    request.template === "identity.two_factor_code"
+      ? { code: request.code, minutes: request.minutes }
+      : { link: request.link, hours: request.hours };
+  const sealed = box.seal(JSON.stringify(secret), `delivery:${id}`);
   await insertDelivery(tx, {
     id,
     template: request.template,
@@ -95,10 +112,9 @@ export interface DeliverJob {
 
 export type DeliverOutcome = "sent" | "duplicate" | "skipped";
 
-const secretSchema = requestSchema.pick({ link: true, hours: true });
-
-/** Opens and checks the sealed link; any failure has one fixed message, so no fragment leaks into last_error. */
-function openSecret(box: SecretBox, row: DeliveryRow): z.infer<typeof secretSchema> {
+/** Opens and checks the sealed link or code; any failure has one fixed message, so no fragment leaks into last_error. */
+function openSecret(box: SecretBox, row: DeliveryRow): AuthEmailValues {
+  const secretSchema = CODE_TEMPLATES.has(row.template as AuthTemplate) ? codeSecret : linkSecret;
   try {
     return secretSchema.parse(
       JSON.parse(
@@ -141,6 +157,11 @@ export async function deliver(
         message = await documentMessage(db, deps, row, job.eventId);
       } else if (row.secretCiphertext) {
         const secret = openSecret(deps.box, row);
+        // A sign-in code the user no longer waits for is never sent (the worker was slow or down).
+        if ("minutes" in secret && Date.now() - row.createdAt.getTime() > secret.minutes * 60_000) {
+          await expireDelivery(tx, row.id);
+          return "skipped";
+        }
         const mail = renderAuthEmail(
           row.template as AuthTemplate,
           row.locale as "ro" | "ru" | "en",
@@ -209,6 +230,8 @@ async function documentMessage(
       ownerModule: spec.ownerModule,
       permission: spec.read,
       maxBytes: left,
+      // Leaves the platform: scanned files only (ADR-063).
+      servable: true,
     });
     left -= file.bytes.byteLength;
     attachments.push({

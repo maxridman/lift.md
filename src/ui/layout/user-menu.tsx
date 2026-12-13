@@ -60,7 +60,7 @@ export function UserMenu({ user, onSignOut }: { user: ShellUser; onSignOut?: () 
           ) : null}
         </div>
         <DropdownMenuSeparator />
-        <DropdownMenuItem disabled>
+        <DropdownMenuItem onClick={() => router.push("/profile")}>
           <User />
           {t("profile")}
         </DropdownMenuItem>

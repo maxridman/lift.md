@@ -7,7 +7,7 @@ import { createUser as createUserRow } from "../factories/identity";
 import { createMigratedDatabase, describeWithDb, type TempDatabase } from "./db";
 
 /**
- * Migration 0057 (ADR-065): the mail schema's own guards. One live connection
+ * Migration 0062 (ADR-065): the mail schema's own guards. One live connection
  * per address and per owner, messages belong to their thread's mailbox, imported
  * mail only changes its Gmail flags, a sent reply is final, and threads delete
  * with everything under them.

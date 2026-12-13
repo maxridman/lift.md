@@ -52,11 +52,14 @@ function NavLink({
   item,
   active,
   collapsed,
+  nested = false,
   onNavigate,
 }: {
   item: NavItem;
   active: boolean;
   collapsed: boolean;
+  /** A page inside a section: a compact row on the section's line. */
+  nested?: boolean;
   onNavigate?: () => void;
 }) {
   const Glyph = item.icon;
@@ -66,9 +69,14 @@ function NavLink({
       onClick={onNavigate}
       aria-current={active ? "page" : undefined}
       aria-label={collapsed ? item.label : undefined}
-      className={cn(navRowCls, active && navActiveCls, collapsed && "justify-center px-0")}
+      className={cn(
+        navRowCls,
+        active && navActiveCls,
+        collapsed && "justify-center px-0",
+        nested && "h-control-sm px-2.5",
+      )}
     >
-      <Glyph aria-hidden className="size-4.5 shrink-0" />
+      <Glyph aria-hidden className={cn("shrink-0", nested ? "size-4" : "size-4.5")} />
       {collapsed ? null : <span className="min-w-0 flex-1 truncate">{item.label}</span>}
       {!collapsed && item.badge ? (
         <span className="rounded-full bg-surface-muted px-1.5 text-secondary text-text-muted numeric">
@@ -218,7 +226,7 @@ function NavList({
   }
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-0.5">
       {groups.map((group) => {
         const foldable = group.foldable !== false;
         const open = isSectionOpen(group, {
@@ -233,7 +241,7 @@ function NavList({
             key={group.id}
             data-section={group.id}
             // A section that can't fold is top-level links with no heading (Overview).
-            className={cn("flex flex-col gap-0.5", !foldable && "border-b border-border pb-3")}
+            className={cn("flex flex-col gap-0.5", !foldable && "mb-2 border-b border-border pb-2")}
           >
             {foldable ? (
               <button
@@ -243,13 +251,12 @@ function NavList({
                 aria-controls={listId}
                 onClick={() => setNavSectionOpen(group.id, !open)}
                 className={cn(
-                  "flex h-control-sm items-center gap-2 rounded-md px-3 text-start text-secondary font-medium tracking-wide uppercase",
-                  "text-text-subtle transition-colors duration-(--duration-fast) hover:bg-surface-hover hover:text-text",
-                  "max-xl:h-touch",
-                  !open && holdsActive && "text-text",
+                  navRowCls,
+                  "w-full text-start",
+                  holdsActive && "font-medium text-text",
                 )}
               >
-                {group.icon ? <group.icon aria-hidden className="size-4 shrink-0" /> : null}
+                {group.icon ? <group.icon aria-hidden className="size-4.5 shrink-0" /> : null}
                 <span className="min-w-0 flex-1 truncate">{group.label}</span>
                 <ChevronDown
                   aria-hidden
@@ -266,12 +273,17 @@ function NavList({
               aria-labelledby={foldable ? `${listId}-label` : undefined}
               aria-label={foldable ? undefined : group.label}
               hidden={!open}
-              className="flex flex-col gap-0.5"
+              data-slot={foldable ? "nav-tree" : undefined}
+              className={cn(
+                "flex flex-col gap-0.5",
+                // The section's pages hang on a line under its icon.
+                foldable && "ms-5 mt-0.5 mb-1.5 border-s border-border ps-2",
+              )}
             >
               {subgroupRuns(group.items).map((run, index) => (
                 <div key={run.subgroup ?? `run-${index}`} className="flex flex-col gap-0.5">
                   {run.subgroup ? (
-                    <p className="px-3 pt-2 pb-0.5 text-secondary text-text-subtle">
+                    <p className="px-2.5 pt-2 pb-0.5 text-secondary text-text-subtle">
                       {run.subgroup}
                     </p>
                   ) : null}
@@ -282,6 +294,7 @@ function NavList({
                         item={item}
                         active={item.href === current}
                         collapsed={false}
+                        nested={foldable}
                         onNavigate={onNavigate}
                       />
                     ))}
@@ -317,15 +330,18 @@ export function SidebarNav({
           collapsed ? "w-sidebar-collapsed" : "w-sidebar",
         )}
       >
+        {/* The toggle keeps its row: docked to icons, it takes the logo's place. */}
         <div
           className={cn(
-            "flex shrink-0 items-center",
-            collapsed ? "flex-col gap-2 px-3 pt-4 pb-1" : "h-topbar justify-between gap-2 px-4",
+            "flex h-topbar shrink-0 items-center gap-2 px-4",
+            collapsed ? "justify-center" : "justify-between",
           )}
         >
-          <Link href="/" aria-label={`${brand.appName}, ${t("home")}`} className="rounded-md">
-            <BrandLogo variant={collapsed ? "mark" : "full"} />
-          </Link>
+          {collapsed ? null : (
+            <Link href="/" aria-label={`${brand.appName}, ${t("home")}`} className="rounded-md">
+              <BrandLogo />
+            </Link>
+          )}
           <IconButton
             label={collapsed ? t("expandSidebar") : t("collapseSidebar")}
             aria-expanded={!collapsed}

@@ -90,6 +90,8 @@ export async function renderOfferPdf(
     bytes,
     allowedTypes: ["pdf"],
     maxBytes: PDF_MAX_BYTES,
+    // Rendered by Gotenberg from our own HTML: served without a malware scan (ADR-063).
+    generated: true,
   });
   const attached = await db.transaction(async (tx) => {
     if (!(await attachOfferPdf(tx, offer.id, stored.fileId))) return false;

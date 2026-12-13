@@ -1,0 +1,225 @@
+import { and, count, desc, eq, gte, isNull } from "drizzle-orm";
+
+import type { DbExecutor } from "@/platform/db/transaction";
+
+import { conversation, media, message } from "./schema";
+
+export type MessageRow = typeof message.$inferSelect;
+export type ConversationRow = typeof conversation.$inferSelect;
+
+/** A message's target: a lift, a project, or knowingly none ("general"). */
+export type Target =
+  | { kind: "elevator"; elevatorId: string }
+  | { kind: "project"; projectId: string }
+  | { kind: "none" };
+export type TargetVia = "code" | "qr" | "picked" | "burst" | "reviewer";
+
+function targetColumns(target: Target) {
+  return {
+    targetKind: target.kind,
+    elevatorId: target.kind === "elevator" ? target.elevatorId : null,
+    projectId: target.kind === "project" ? target.projectId : null,
+  };
+}
+
+export function targetOf(row: MessageRow): Target | null {
+  if (row.targetKind === "elevator" && row.elevatorId) {
+    return { kind: "elevator", elevatorId: row.elevatorId };
+  }
+  if (row.targetKind === "project" && row.projectId) {
+    return { kind: "project", projectId: row.projectId };
+  }
+  return row.targetKind === "none" ? { kind: "none" } : null;
+}
+
+/** Data access for telegram.message, media and conversation; only the telegram services call it. */
+export async function selectLastMessage(
+  tx: DbExecutor,
+  chatId: string,
+  tgUserId: number,
+): Promise<MessageRow | undefined> {
+  const [row] = await tx
+    .select()
+    .from(message)
+    .where(and(eq(message.chatId, chatId), eq(message.tgUserId, tgUserId)))
+    .orderBy(desc(message.sentAt), desc(message.tgMessageId))
+    .limit(1);
+  return row;
+}
+
+/** How many messages one sender wrote in one chat since a time (the bot's question limit). */
+export async function countMessagesSince(
+  tx: DbExecutor,
+  chatId: string,
+  tgUserId: number,
+  since: Date,
+): Promise<number> {
+  const [row] = await tx
+    .select({ n: count() })
+    .from(message)
+    .where(
+      and(eq(message.chatId, chatId), eq(message.tgUserId, tgUserId), gte(message.sentAt, since)),
+    );
+  return row?.n ?? 0;
+}
+
+export async function selectMessage(tx: DbExecutor, id: string): Promise<MessageRow | undefined> {
+  const [row] = await tx.select().from(message).where(eq(message.id, id));
+  return row;
+}
+
+export async function insertMessage(
+  tx: DbExecutor,
+  row: {
+    id: string;
+    chatId: string;
+    tgMessageId: number;
+    tgUserId: number;
+    userId: string;
+    mediaGroupId: string | null;
+    kind: string;
+    text: string | null;
+    sentAt: Date;
+    burstRootId: string | null;
+    target: Target | null;
+    via: TargetVia | null;
+  },
+): Promise<boolean> {
+  const { target, via, ...rest } = row;
+  const rows = await tx
+    .insert(message)
+    .values({
+      ...rest,
+      ...(target ? targetColumns(target) : {}),
+      targetVia: target ? via : null,
+      status: target ? "ready" : "awaiting_target",
+    })
+    .onConflictDoNothing()
+    .returning({ id: message.id });
+  return rows.length === 1;
+}
+
+/** A file of a message; the same Telegram file sent again is kept once. */
+export async function insertMedia(
+  tx: DbExecutor,
+  row: {
+    id: string;
+    messageId: string;
+    tgFileId: string;
+    tgFileUniqueId: string;
+    kind: string;
+    sizeBytes: number | null;
+  },
+): Promise<boolean> {
+  const rows = await tx.insert(media).values(row).onConflictDoNothing().returning({ id: media.id });
+  return rows.length === 1;
+}
+
+/**
+ * Sets the target of a burst still waiting for one: its root (by `via`) and
+ * its members (by "burst"). Answers how many messages it set.
+ */
+export async function setBurstTarget(
+  tx: DbExecutor,
+  rootId: string,
+  target: Target,
+  via: TargetVia,
+): Promise<string[]> {
+  const set = { ...targetColumns(target), status: "ready" };
+  const root = await tx
+    .update(message)
+    .set({ ...set, targetVia: via })
+    .where(and(eq(message.id, rootId), eq(message.status, "awaiting_target")))
+    .returning({ id: message.id });
+  const members = await tx
+    .update(message)
+    .set({ ...set, targetVia: "burst" })
+    .where(and(eq(message.burstRootId, rootId), eq(message.status, "awaiting_target")))
+    .returning({ id: message.id });
+  return [...root, ...members].map((r) => r.id);
+}
+
+export async function lockConversation(
+  tx: DbExecutor,
+  chatId: string,
+  tgUserId: number,
+): Promise<ConversationRow | undefined> {
+  const [row] = await tx
+    .select()
+    .from(conversation)
+    .where(
+      and(
+        eq(conversation.chatId, chatId),
+        eq(conversation.tgUserId, tgUserId),
+        isNull(conversation.closedAt),
+      ),
+    )
+    .for("update");
+  return row;
+}
+
+/** Opens (or replaces) the open question to one sender in one chat. */
+export async function saveConversation(
+  tx: DbExecutor,
+  row: {
+    chatId: string;
+    tgUserId: number;
+    step: "pick" | "search" | "detail";
+    rootMessageId: string;
+    options: unknown;
+    promptOutboundId: string;
+    expiresAt: Date;
+    at: Date;
+  },
+): Promise<void> {
+  const { at, ...values } = row;
+  const set = { ...values, closedAt: null, updatedAt: at };
+  await tx
+    .insert(conversation)
+    .values(set)
+    .onConflictDoUpdate({ target: [conversation.chatId, conversation.tgUserId], set });
+}
+
+export async function closeConversation(
+  tx: DbExecutor,
+  chatId: string,
+  tgUserId: number,
+  at: Date,
+): Promise<void> {
+  await tx
+    .update(conversation)
+    .set({ closedAt: at, updatedAt: at })
+    .where(and(eq(conversation.chatId, chatId), eq(conversation.tgUserId, tgUserId)));
+}
+
+export type MediaRow = typeof media.$inferSelect;
+
+/** A file with its message's chat, sender and Telegram ids (the fetch job). */
+export async function selectMediaForFetch(
+  tx: DbExecutor,
+  mediaId: string,
+): Promise<{ media: MediaRow; message: MessageRow } | undefined> {
+  const [row] = await tx
+    .select({ media, message })
+    .from(media)
+    .innerJoin(message, eq(message.id, media.messageId))
+    .where(eq(media.id, mediaId));
+  return row;
+}
+
+export async function lockMedia(tx: DbExecutor, mediaId: string): Promise<MediaRow | undefined> {
+  const [row] = await tx.select().from(media).where(eq(media.id, mediaId)).for("update");
+  return row;
+}
+
+export async function setMediaStatus(
+  tx: DbExecutor,
+  mediaId: string,
+  status: "stored" | "too_large" | "failed",
+  fileId: string | null = null,
+): Promise<void> {
+  await tx
+    .update(media)
+    .set({ status, ...(fileId ? { fileId } : {}) })
+    .where(eq(media.id, mediaId));
+}

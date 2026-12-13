@@ -13,6 +13,7 @@ import * as register from "@/modules/register";
 import * as reporting from "@/modules/reporting";
 import * as sales from "@/modules/sales";
 import * as servicing from "@/modules/servicing";
+import * as telegram from "@/modules/telegram";
 import type { UserActor } from "@/platform/actor";
 import { Forbidden } from "@/platform/problem";
 
@@ -38,6 +39,7 @@ const MODULES = {
   reporting,
   sales,
   servicing,
+  telegram,
 } as const;
 
 /** Position of the ActorContext argument; most are (db, ctx, ...). */
@@ -98,6 +100,21 @@ const NOT_SERVICES: Record<string, string> = {
   "documents.contentDisposition": "pure",
   "documents.verifyUpload": "worker handler for an upload authorized when it began",
   "documents.sweepStaleUploads": "worker sweep, no actor",
+  "documents.scanFile": "worker handler for a file authorized when it was stored",
+  "documents.rescanFiles": "worker batch, no actor",
+  "telegram.receiveUpdate": "webhook: authenticated by Telegram's secret header, stores only",
+  "telegram.handleWebhook": "route handler: checks the secret header, then receiveUpdate",
+  "telegram.processUpdate": "worker handler for a stored update; acts as the bot's system actor",
+  "telegram.sweepTelegramInbox": "worker sweep, no actor",
+  "telegram.sendOutbound": "worker handler for a message an authorized change queued",
+  "telegram.fetchMedia":
+    "worker handler for a file of a kept report; stores it as the bot acting for the sender",
+  "telegram.transcribeVoice":
+    "worker handler for a scanned voice note of a kept report; reads it as the bot",
+  "telegram.sweepUnstructuredReports":
+    "worker sweep, no actor; hands stale reports to review without the model",
+  "telegram.structureMessage":
+    "worker handler for a kept report; writes suggestions that change nothing until reviewed",
   "identity.effectivePermissions": "pure engine",
   "identity.roleDefaults": "pure catalog",
   "identity.syncCatalog": "migration-time seed, no actor",

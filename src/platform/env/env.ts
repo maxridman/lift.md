@@ -47,9 +47,31 @@ export function cronProblem(expression: string): string | null {
 const serverEnvSchema = z
   .object({
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+    // Which deployment this is (Phase 5). NODE_ENV=production is also the staging build,
+    // so only APP_ENV=production switches on the production rules below.
+    APP_ENV: z.enum(["local", "staging", "production"]).default("local"),
     DATABASE_URL: z
       .string()
       .regex(/^postgres(ql)?:\/\/.+/, { message: "must be a postgres:// URL" }),
+    // Migrate only (Phase 5, DATABASE.md section 10): the owner's URL, so app and worker can
+    // connect as the app login in DATABASE_URL. Unset: migrate uses DATABASE_URL (local dev).
+    DATABASE_MIGRATE_URL: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z
+        .string()
+        .regex(/^postgres(ql)?:\/\/.+/, { message: "must be a postgres:// URL" })
+        .optional(),
+    ),
+    // Migrate only: when the password is set, migrate creates the app login (a member of
+    // lift_app, no other powers) or sets its password, on every run (platform/db/app-login).
+    DATABASE_APP_LOGIN: z
+      .string()
+      .regex(/^[a-z][a-z0-9_]{2,62}$/, { message: "lowercase letters, digits or _" })
+      .default("lift_app_login"),
+    DATABASE_APP_PASSWORD: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z.string().min(24).optional(),
+    ),
     ENABLE_UI_PREVIEW: z
       .string()
       .optional()
@@ -110,6 +132,69 @@ const serverEnvSchema = z
       (value) => (value === "" ? undefined : value),
       z.url({ protocol: /^https?$/ }).optional(),
     ),
+    // ClamAV clamd (M5, ADR-063), worker only, private network: tcp://host:3310. Unset means
+    // no scanning: new files are marked `skipped` as before M5.
+    CLAMD_URL: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z
+        .string()
+        .regex(/^tcp:\/\/[^/\s]+:\d{1,5}$/, { message: "must be tcp://host:port" })
+        .optional(),
+    ),
+    // Telegram bot (M5, ADR-063). The token is for app and worker; unset means the bot is off.
+    // The webhook secret (Telegram's secret_token) is checked on every webhook call; without
+    // it the webhook answers 404.
+    TELEGRAM_BOT_TOKEN: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z
+        .string()
+        .regex(/^[0-9]{5,16}:[A-Za-z0-9_-]{30,64}$/, { message: "must be a bot token" })
+        .optional(),
+    ),
+    TELEGRAM_WEBHOOK_SECRET: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z
+        .string()
+        .regex(/^[A-Za-z0-9_-]{32,256}$/, { message: "32-256 of A-Z a-z 0-9 _ -" })
+        .optional(),
+    ),
+    // The bot's @username without the @, for the profile's deep link (t.me/<bot>?start=<code>).
+    TELEGRAM_BOT_USERNAME: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z
+        .string()
+        .regex(/^[A-Za-z0-9_]{5,32}$/, { message: "the bot's username without @" })
+        .optional(),
+    ),
+    // Our own telegram-bot-api server (M5 phase 5, docker/telegram-bot-api) on the private
+    // network, and its file endpoint: files up to 200 MB instead of the cloud's 20 MB. Both
+    // unset means the cloud API. Before switching, the bot must log out of the cloud once.
+    TELEGRAM_API_ROOT: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z.url({ protocol: /^https?$/ }).optional(),
+    ),
+    TELEGRAM_FILE_ROOT: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z.url({ protocol: /^https?$/ }).optional(),
+    ),
+    // Speech to text and structuring of field reports (M5 phase 6, ADR-063), worker only.
+    // Unset key: voice notes are not transcribed / reports are not sorted (the office reads them).
+    ELEVENLABS_API_KEY: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z.string().min(16).max(200).optional(),
+    ),
+    ELEVENLABS_STT_MODEL: z
+      .string()
+      .regex(/^[a-z0-9_]{3,40}$/)
+      .default("scribe_v2"),
+    ANTHROPIC_API_KEY: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z.string().min(16).max(300).optional(),
+    ),
+    ANTHROPIC_MODEL: z
+      .string()
+      .regex(/^claude-[a-z0-9-]{3,60}$/)
+      .default("claude-sonnet-5-5"),
     // Origin printed in QR stickers (ADR-037). A printed sticker can't change, so this is
     // fixed before the first real print; https only, no path.
     QR_BASE_URL: z
@@ -210,7 +295,71 @@ const serverEnvSchema = z
       message:
         "gmail needs GOOGLE_OAUTH_CLIENT_ID, GOOGLE_OAUTH_CLIENT_SECRET and CREDENTIALS_MASTER_KEY",
     },
+  )
+  .superRefine((env, ctx) => {
+    if (env.APP_ENV !== "production") return;
+    for (const [name, problem] of productionProblems(env)) {
+      ctx.addIssue({ code: "custom", path: [name], message: problem });
+    }
+  });
+
+/** Values that belong to a laptop or the demo: .env.example and docker/compose.yml. */
+const EXAMPLE_VALUES = new Set(["lift-local", "lift-local-secret", "minioadmin", "rustfsadmin"]);
+const LOCAL_MAIL_HOSTS = new Set(["mailpit", "localhost", "127.0.0.1", "::1"]);
+
+function isHttps(url: string | undefined): boolean {
+  return !!url && new URL(url).protocol === "https:";
+}
+
+function userOf(url: string): string {
+  try {
+    return decodeURIComponent(new URL(url).username);
+  } catch {
+    return "";
+  }
+}
+
+/**
+ * APP_ENV=production refuses to start on anything that belongs to a demo or
+ * a laptop (Phase 5 plan, scope 4). Messages never carry a value.
+ */
+function productionProblems(env: ServerEnv): [string, string][] {
+  const problems: [string, string][] = [];
+  const need = (ok: boolean, name: string, message: string) => {
+    if (!ok) problems.push([name, message]);
+  };
+  need(isHttps(env.APP_URL), "APP_URL", "https origin required in production");
+  need(isHttps(env.QR_BASE_URL), "QR_BASE_URL", "https required in production");
+  need(!!env.BETTER_AUTH_SECRET, "BETTER_AUTH_SECRET", "required in production");
+  need(!!env.CREDENTIALS_MASTER_KEY, "CREDENTIALS_MASTER_KEY", "required in production");
+  need(!!env.MAIL_FROM, "MAIL_FROM", "required in production");
+  need(
+    !!env.SMTP_URL && !LOCAL_MAIL_HOSTS.has(new URL(env.SMTP_URL).hostname),
+    "SMTP_URL",
+    "a real mail relay, not Mailpit, in production",
   );
+  need(env.EFACTURA_GATEWAY === "soap", "EFACTURA_GATEWAY", "the fake is refused in production");
+  need(!!env.S3_ENDPOINT, "S3_ENDPOINT", "required in production");
+  need(
+    !!env.S3_ACCESS_KEY && !EXAMPLE_VALUES.has(env.S3_ACCESS_KEY),
+    "S3_ACCESS_KEY",
+    "a real key, not the example, in production",
+  );
+  need(
+    !!env.S3_SECRET_KEY && !EXAMPLE_VALUES.has(env.S3_SECRET_KEY),
+    "S3_SECRET_KEY",
+    "a real key, not the example, in production",
+  );
+  need(!!env.GOTENBERG_URL, "GOTENBERG_URL", "required in production");
+  need(!env.ENABLE_UI_PREVIEW, "ENABLE_UI_PREVIEW", "the UI preview is off in production");
+  // App and worker connect as the app login (DATABASE.md section 10); the owner only migrates.
+  need(
+    userOf(env.DATABASE_URL) === env.DATABASE_APP_LOGIN,
+    "DATABASE_URL",
+    "must connect as DATABASE_APP_LOGIN in production",
+  );
+  return problems;
+}
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
 

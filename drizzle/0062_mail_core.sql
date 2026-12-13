@@ -2,6 +2,7 @@
 -- drizzle-kit; the grants, FKs, partial unique indexes, column grants, guard
 -- trigger and the public-domain seed were added by hand. Mail is personal data:
 -- lift_readonly gets nothing in this schema and there is no v_public_* view.
+-- Also holds the phase 4 read indexes (keyset paging of threads, unread counts).
 CREATE SCHEMA "mail";
 --> statement-breakpoint
 GRANT USAGE ON SCHEMA mail TO lift_app;
@@ -217,7 +218,8 @@ CREATE INDEX "message_thread_idx" ON "mail"."message" USING btree ("thread_id","
 CREATE INDEX "oauth_code_mailbox_idx" ON "mail"."oauth_code" USING btree ("mailbox_id");--> statement-breakpoint
 CREATE INDEX "outgoing_thread_idx" ON "mail"."outgoing" USING btree ("thread_id");--> statement-breakpoint
 CREATE INDEX "participant_address_idx" ON "mail"."participant" USING btree ("address");--> statement-breakpoint
-CREATE INDEX "thread_mailbox_last_idx" ON "mail"."thread" USING btree ("mailbox_id","last_message_at" DESC NULLS LAST);--> statement-breakpoint
+CREATE INDEX "message_unread_idx" ON "mail"."message" USING btree ("mailbox_id") WHERE "mail"."message"."unread" AND NOT "mail"."message"."trashed";--> statement-breakpoint
+CREATE INDEX "thread_mailbox_last_idx" ON "mail"."thread" USING btree ("mailbox_id","last_message_at" DESC NULLS LAST,"id" DESC NULLS LAST);--> statement-breakpoint
 CREATE INDEX "thread_last_message_idx" ON "mail"."thread" USING btree ("last_message_at");--> statement-breakpoint
 CREATE INDEX "thread_queue_idx" ON "mail"."thread" USING btree ("mailbox_id","status") WHERE "mail"."thread"."status" IS NOT NULL;--> statement-breakpoint
 CREATE INDEX "thread_client_client_idx" ON "mail"."thread_client" USING btree ("client_id","thread_id");--> statement-breakpoint

@@ -2,7 +2,7 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
-import { phoneNumber } from "better-auth/plugins";
+import { phoneNumber, twoFactor } from "better-auth/plugins";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 
 import { recordAudit } from "@/modules/audit";
@@ -14,19 +14,34 @@ import { newId } from "@/platform/ids";
 
 import { accountLimitKey, countAccountAttempt } from "../db/account-limit";
 import { authUser, selectAuthFacts } from "../db/auth-tables";
-import { account, rateLimit, session, verification } from "../db/schema";
+import {
+  account,
+  rateLimit,
+  session,
+  twoFactor as twoFactorTable,
+  verification,
+} from "../db/schema";
+import { ensureTwoFactorRow } from "../db/two-factor";
 import { checkPassword, PASSWORD_MAX, PASSWORD_MIN } from "../engine/password-policy";
 import { SESSION_CLASSES, type SessionClass, sessionPolicy } from "../engine/session-policy";
 
 /**
  * Better Auth for lift.md (docs/SECURITY.md section 1, ADR-036/037). Email or
- * phone number plus password; no sign-up, no social login, no 2FA in the
- * first version. Users are created by our own identity service, never by
+ * phone number plus password; no sign-up, no social login. Roles that
+ * require 2FA (REQUIRES_2FA, ADR-068) get no session from the password alone:
+ * a 6-digit code goes to the work email through the outbox, and a device can
+ * be trusted for 30 days. Users are created by our own identity service, never by
  * Better Auth (the user-create hook refuses). Sessions live in the database;
  * sliding expiry and the idle limit per role are ours (actorForSession), so
  * Better Auth's refresh and cookie cache are off.
  */
 export const RESET_LINK_HOURS = 1;
+/** How long an emailed sign-in code works (ADR-068). */
+export const TWO_FACTOR_CODE_MINUTES = 5;
+/** A trusted device skips the code for this long (ADR-068). */
+export const TRUST_DEVICE_DAYS = 30;
+/** Wrong codes across all of a user's codes before a 15-minute lockout. */
+const TWO_FACTOR_LOCKOUT_FAILURES = 10;
 
 const PER_15_MIN = 15 * 60;
 /** Sign-in attempts per account (email or phone) per 15 minutes, whatever the IP. */
@@ -55,6 +70,14 @@ export const DISABLED_AUTH_PATHS = [
   "/phone-number/request-password-reset",
   "/phone-number/reset-password",
   "/phone-number/update",
+  // 2FA is switched by the role (a database trigger), never by the user, and
+  // only email codes exist for now: no authenticator app, no backup codes.
+  "/two-factor/enable",
+  "/two-factor/disable",
+  "/two-factor/get-totp-uri",
+  "/two-factor/verify-totp",
+  "/two-factor/generate-backup-codes",
+  "/two-factor/verify-backup-code",
 ] as const;
 
 export interface AuthDeps {
@@ -68,6 +91,10 @@ export interface AuthDeps {
 }
 
 const CLASSES: ReadonlySet<string> = new Set(SESSION_CLASSES);
+
+function actorFor(userId: string, role: string): UserActor {
+  return { kind: "user", userId, role, permissions: new Set(), requestId: newId() };
+}
 
 async function userFacts(db: NodePgDatabase, userId: string) {
   const [row] = await selectAuthFacts(db, userId);
@@ -100,7 +127,14 @@ export function createAuth(deps: AuthDeps) {
     telemetry: { enabled: false },
     database: drizzleAdapter(db, {
       provider: "pg",
-      schema: { user: authUser, session, account, verification, rateLimit },
+      schema: {
+        user: authUser,
+        session,
+        account,
+        verification,
+        rateLimit,
+        twoFactor: twoFactorTable,
+      },
     }),
     advanced: {
       database: { generateId: () => newId() },
@@ -139,15 +173,8 @@ export function createAuth(deps: AuthDeps) {
       onPasswordReset: async ({ user: target }) => {
         const facts = await userFacts(db, target.id);
         if (!facts) return;
-        const actor: UserActor = {
-          kind: "user",
-          userId: target.id,
-          role: facts.role,
-          permissions: new Set(),
-          requestId: newId(),
-        };
         await db.transaction((tx) =>
-          recordAudit(tx, actor, {
+          recordAudit(tx, actorFor(target.id, facts.role), {
             action: "identity.password.set",
             entityType: "user",
             entityId: target.id,
@@ -171,6 +198,8 @@ export function createAuth(deps: AuthDeps) {
         "/sign-in/phone-number": { window: PER_15_MIN, max: 5 },
         "/request-password-reset": { window: PER_15_MIN, max: 3 },
         "/reset-password": { window: PER_15_MIN, max: 10 },
+        "/two-factor/send-otp": { window: PER_15_MIN, max: 5 },
+        "/two-factor/verify-otp": { window: PER_15_MIN, max: 15 },
       },
     },
     hooks: {
@@ -214,6 +243,20 @@ export function createAuth(deps: AuthDeps) {
           }
         }
       }),
+      after: createAuthMiddleware(async (ctx) => {
+        if (ctx.path !== "/two-factor/verify-otp") return;
+        const userId = ctx.context.newSession?.user.id;
+        if (!userId) return;
+        const facts = await userFacts(db, userId);
+        if (!facts) return;
+        await db.transaction((tx) =>
+          recordAudit(tx, actorFor(userId, facts.role), {
+            action: "identity.two_factor.passed",
+            entityType: "user",
+            entityId: userId,
+          }),
+        );
+      }),
     },
     databaseHooks: {
       user: {
@@ -237,6 +280,43 @@ export function createAuth(deps: AuthDeps) {
         phoneNumberValidator: (value) => E164.test(value),
         sendOTP: () => {
           throw new Error("SMS is not available");
+        },
+      }),
+      twoFactor({
+        // The sign-in waits up to 10 minutes for its code.
+        twoFactorCookieMaxAge: 600,
+        trustDeviceMaxAge: TRUST_DEVICE_DAYS * 24 * 3600,
+        accountLockout: { maxFailedAttempts: TWO_FACTOR_LOCKOUT_FAILURES, durationSeconds: 900 },
+        totpOptions: { disable: true },
+        otpOptions: {
+          period: TWO_FACTOR_CODE_MINUTES,
+          storeOTP: "hashed",
+          allowedAttempts: 5,
+          // Sealed into a delivery and sent by the worker (ADR-039); never sent in the request.
+          sendOTP: async ({ user: target, otp }) => {
+            const facts = await userFacts(db, target.id);
+            if (!facts) return;
+            await db.transaction(async (tx) => {
+              await ensureTwoFactorRow(tx, target.id);
+              await requestAuthEmail(
+                tx,
+                null,
+                {
+                  template: "identity.two_factor_code",
+                  recipient: target.email,
+                  locale: facts.locale,
+                  code: otp,
+                  minutes: TWO_FACTOR_CODE_MINUTES,
+                },
+                deps.box,
+              );
+              await recordAudit(tx, actorFor(target.id, facts.role), {
+                action: "identity.two_factor.code_sent",
+                entityType: "user",
+                entityId: target.id,
+              });
+            });
+          },
         },
       }),
       nextCookies(),

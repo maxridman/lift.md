@@ -51,6 +51,7 @@ export const PERMISSION_CODES = [
   "servicing.parts.write",
   "servicing.parts.approve",
   "servicing.log.write",
+  "servicing.assignment.write",
   "billing.read",
   "billing.receivables.read",
   "billing.statement.generate",
@@ -99,6 +100,10 @@ export const PERMISSION_CODES = [
   "files.private",
   "files.shared",
   "files.manage",
+  "telegram.chats.manage",
+  "telegram.users.read",
+  "telegram.review.maintenance",
+  "telegram.review.installation",
 ] as const;
 export type PermissionCode = (typeof PERMISSION_CODES)[number];
 
@@ -123,6 +128,8 @@ export type SystemActor = {
   permissions: ReadonlySet<PermissionCode>;
   requestId: string;
   onBehalfOf?: string;
+  /** The role of the user the job acts for (department lists such as "my tasks"). */
+  onBehalfOfRole?: string;
 };
 
 export type ActorContext = UserActor | SystemActor;
@@ -130,7 +137,7 @@ export type ActorContext = UserActor | SystemActor;
 export function systemActor(
   name: SystemActor["name"],
   permissions: readonly PermissionCode[],
-  options: { requestId: string; onBehalfOf?: string },
+  options: { requestId: string; onBehalfOf?: string; onBehalfOfRole?: string },
 ): SystemActor {
   return { kind: "system", name, permissions: new Set(permissions), ...options };
 }

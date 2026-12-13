@@ -1,6 +1,15 @@
 import { expect, test } from "@playwright/test";
 
-import { freshFirstAdmin, PASSWORD, setPasswordFromLink, signIn, signOut } from "./support/auth-db";
+import {
+  dbNow,
+  forgetLoginAttempts,
+  freshFirstAdmin,
+  passCodeIfAsked,
+  PASSWORD,
+  setPasswordFromLink,
+  signIn,
+  signOut,
+} from "./support/auth-db";
 
 /**
  * Plan row 5 exit check: the first admin sets a password from the emailed
@@ -66,7 +75,34 @@ test("a wrong password shows an error and an outside next is ignored", async ({ 
   await expect(page.getByText("The email, phone number or password is wrong.")).toBeVisible();
 
   await page.getByRole("textbox", { name: "Password", exact: true }).fill(PASSWORD);
+  const since = await dbNow();
   await page.getByRole("button", { name: "Sign in" }).click();
+  await passCodeIfAsked(page, email, since);
+  await expect(page).toHaveURL(/\/en(\/overview)?$/);
+});
+
+test("an admin needs the emailed code: a wrong one is refused, the right one gets in", async ({
+  page,
+}) => {
+  // The tests above already used this machine's 5 sign-ins per 15 minutes.
+  await forgetLoginAttempts();
+  await page.goto("/en/login");
+  await page.getByLabel("Email or phone number").fill(email);
+  await page.getByRole("textbox", { name: "Password", exact: true }).fill(PASSWORD);
+  const since = await dbNow();
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByText("Enter the code")).toBeVisible();
+  await expect(page.getByText("The code is on its way. It works for 5 minutes.")).toBeVisible();
+  // No session yet: the app still sends a visitor to the sign-in page.
+  const other = await page.context().newPage();
+  await other.goto("/en");
+  await expect(other).toHaveURL(/\/en\/login/);
+  await other.close();
+
+  await page.getByLabel("Code from the email").fill("000000");
+  await page.getByRole("button", { name: "Confirm" }).click();
+  await expect(page.getByText("The code is wrong.", { exact: false })).toBeVisible();
+  await passCodeIfAsked(page, email, since);
   await expect(page).toHaveURL(/\/en(\/overview)?$/);
 });
 

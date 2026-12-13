@@ -114,3 +114,9 @@ export const elevatorHistorySchema = z.object({
   cursor: z.string().max(200).nullish(),
   limit: z.number().int().min(1).max(100).default(20),
 });
+
+/** Assign or unassign one person on up to 200 elevators (M5, servicing.assignment.write). */
+export const assignmentChangeSchema = z.strictObject({
+  userId: z.uuid(),
+  elevatorIds: z.array(z.uuid()).min(1).max(200),
+});
