@@ -3394,7 +3394,9 @@
       "domainMatch": "{name} (тот же домен)",
       "hasAttachments": "Есть вложения",
       "older": "Раньше",
-      "client": "Клиент"
+      "client": "Клиент",
+      "newer": "Новее",
+      "folderNav": "Папки"
     },
     "thread": {
       "noSubject": "(без темы)",
@@ -3415,7 +3417,8 @@
       "showImages": "Показать Картинки",
       "attachments": "Вложения",
       "blocked": "Заблокировано: программа",
-      "tooLarge": "Слишком большой"
+      "tooLarge": "Слишком большой",
+      "actions": "Действия с перепиской"
     },
     "clientCard": {
       "title": "Почта",

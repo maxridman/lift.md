@@ -3394,7 +3394,9 @@
       "domainMatch": "{name} (same domain)",
       "hasAttachments": "Has attachments",
       "older": "Older",
-      "client": "Client"
+      "client": "Client",
+      "newer": "Newer",
+      "folderNav": "Folders"
     },
     "thread": {
       "noSubject": "(no subject)",
@@ -3415,7 +3417,8 @@
       "showImages": "Show Images",
       "attachments": "Attachments",
       "blocked": "Blocked: program file",
-      "tooLarge": "Too large"
+      "tooLarge": "Too large",
+      "actions": "Conversation actions"
     },
     "clientCard": {
       "title": "Email",

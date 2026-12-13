@@ -170,6 +170,33 @@ const thread = (over: Partial<ThreadItem> = {}): ThreadItem => ({
 describe("MailInboxScreen", () => {
   beforeEach(cleanup);
 
+  it("links back to the newest page when paged", () => {
+    renderWithIntl(
+      <MailInboxScreen
+        mailboxes={[
+          {
+            id: "m1",
+            kind: "personal",
+            address: "ana@lift.md",
+            displayName: null,
+            status: "active",
+            unread: 0,
+          },
+        ]}
+        mailboxId="m1"
+        folder="sent"
+        q=""
+        paged
+        threads={[thread({ unread: 0 })]}
+        nextCursor={null}
+      />,
+    );
+    expect(screen.getByRole("link", { name: "Newer" }).getAttribute("href")).not.toContain(
+      "cursor",
+    );
+    expect(screen.getByRole("link", { name: "Sent" }).getAttribute("aria-current")).toBe("page");
+  });
+
   it("offers to connect when the user has no mailbox", () => {
     renderWithIntl(
       <MailInboxScreen
@@ -212,12 +239,20 @@ describe("MailInboxScreen", () => {
         nextCursor="1764576000000_0194f1c2-0000-7000-8000-0000000000b1"
       />,
     );
-    expect(screen.getByText("My Mailbox")).toBeTruthy();
+    expect(screen.getAllByText("My Mailbox").length).toBeGreaterThan(0);
     expect(screen.getByText("3 unread conversations")).toBeTruthy();
     expect(screen.getByText("Lift oprit")).toBeTruthy();
     expect(screen.getByText("Dacia 23")).toBeTruthy();
     expect(screen.getByText("Dacia 23 (same domain)")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Older" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Newer" })).toBeNull();
+    // Gmail layout: folders are links in the left rail, the open one marked.
+    const inbox = screen.getByRole("link", { name: /^Inbox/ });
+    expect(inbox.getAttribute("aria-current")).toBe("page");
+    expect(screen.getByRole("link", { name: "Sent" }).getAttribute("href")).toContain(
+      "folder=sent",
+    );
+    expect(screen.getByRole("heading", { level: 1, name: "Mail" })).toBeTruthy();
     expect(screen.getAllByRole("link", { name: /Lift oprit/ })[0]!.getAttribute("href")).toContain(
       "/mail/threads/",
     );
