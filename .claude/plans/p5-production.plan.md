@@ -49,6 +49,9 @@ In:
 9. **Branch protection and CI budget.** If the repo goes private: GitHub Pro ($4 a month) for protected branches. Rules on `main` and `production`: PR required, CI checks required, no force-push or deletion. CI trimmed so a private repo fits the minutes (long e2e on PRs into `main` and on `main`, not on every push to feature branches).
 10. **Gates and audit.** verification-loop, security review (auth, secrets), database review (role grants), docs (DEPLOYMENT, SECURITY, DATABASE, DECISIONS ADR, ROADMAP, PROGRESS, CLAUDE.md status line), ECC compliance audit under `docs/audits/`.
 
+11. **Go-live with the M9 inbox (Max, 2026-12-13: private and shared Google Workspace inboxes in the first production version).** Phase 5 supplies: production origin from `APP_URL`; secrets `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` (and optional `MAIL_COMPANY_DOMAINS`) in the production environment only; mail data in backups and records of processing; storage sized for 10 to 30 GB of attachments a year (R2 off-site then costs about $0.20 to $0.50 a month beyond the free 10 GB). Max's Google steps (Internal OAuth app, Gmail API, redirect URI, Trusted app) and the lawyer-approved staff and client notice come from the M9 plan (PR #58) and join the go-live checklist.
+12. **Railway DPA:** Max signs Railway's self-service data-processing agreement; Railway encrypts all stored data at rest (ADR-064).
+
 Out: moving any real data (Max imports after M8); MSign and the static IP add-on (when MSign starts); a log stack (Loki/Grafana); HA or multi-region Postgres; the public website.
 
 ## 4. Steps
