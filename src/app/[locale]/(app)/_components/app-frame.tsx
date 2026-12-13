@@ -43,7 +43,6 @@ import {
   SearchCheck,
   MessageSquareText,
   MessagesSquare,
-  MessageSquareText,
   UserCheck,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
