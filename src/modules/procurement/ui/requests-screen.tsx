@@ -1,0 +1,142 @@
+"use client";
+
+import { Plus } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { useState } from "react";
+
+import { Link, usePathname, useRouter } from "@/i18n/navigation";
+import type { ActionResult } from "@/platform/action";
+import {
+  Button,
+  DataTable,
+  type DataTableColumn,
+  DateText,
+  defineTableState,
+  PageHeader,
+  StatusBadge,
+  type StatusOf,
+  Tabs,
+  useTableUrlState,
+} from "@/ui";
+
+import { RequestDrawer } from "./request-drawer";
+import { REQUEST_TABS, type RequestTab } from "./view";
+
+type Action = (values: unknown) => Promise<ActionResult<unknown>>;
+
+/** One purchase request in the list (serializable, names already resolved). */
+export interface RequestRowView {
+  id: string;
+  number: string;
+  status: StatusOf<"purchaseRequest">;
+  origin: string;
+  /** "Contactor +2". */
+  items: string;
+  supplier: string | null;
+  requester: string;
+  neededBy: string | null;
+  createdAt: string;
+}
+
+const tableDef = defineTableState({
+  sortable: [],
+  defaultSort: [],
+  filters: {},
+  pageSizes: [50, 200],
+  defaultPageSize: 50,
+});
+
+/**
+ * Purchase requests by status (M4 phase 7, ADR-058). "New Request" shows with
+ * procurement.request.create; the service checks again.
+ */
+export function RequestsScreen({
+  tab,
+  rows,
+  limit,
+  canCreate,
+  create,
+}: {
+  tab: RequestTab;
+  rows: RequestRowView[];
+  limit: number;
+  canCreate: boolean;
+  create: Action;
+}) {
+  const t = useTranslations("procurement.requests");
+  const tn = useTranslations("nav");
+  const router = useRouter();
+  const pathname = usePathname();
+  const [state, setState] = useTableUrlState(tableDef);
+  const [creating, setCreating] = useState(false);
+  const start = state.cursor ? Number(state.cursor) : 0;
+  const page = {
+    items: rows.slice(start, start + state.pageSize),
+    nextCursor: start + state.pageSize < rows.length ? String(start + state.pageSize) : null,
+  };
+  const columns: DataTableColumn<RequestRowView>[] = [
+    {
+      id: "number",
+      header: t("number"),
+      card: "title",
+      hideable: false,
+      nowrap: true,
+      cell: (r) => <span className="font-medium numeric">{r.number}</span>,
+    },
+    { id: "origin", header: t("origin"), card: "subtitle", cell: (r) => r.origin },
+    { id: "items", header: t("items"), cell: (r) => r.items },
+    { id: "supplier", header: t("supplier"), cell: (r) => r.supplier ?? "—" },
+    { id: "requester", header: t("requester"), cell: (r) => r.requester || "—" },
+    {
+      id: "neededBy",
+      header: t("neededBy"),
+      nowrap: true,
+      cell: (r) => (r.neededBy ? <DateText value={r.neededBy} /> : "—"),
+    },
+    {
+      id: "status",
+      header: t("status"),
+      card: "badge",
+      cell: (r) => <StatusBadge domain="purchaseRequest" status={r.status} />,
+    },
+  ];
+  return (
+    <>
+      <PageHeader
+        title={t("title")}
+        description={t("description")}
+        breadcrumbs={[{ label: tn("groupProcurement") }, { label: t("title") }]}
+        actions={
+          canCreate ? (
+            <Button variant="primary" iconLeft={<Plus />} onClick={() => setCreating(true)}>
+              {t("new")}
+            </Button>
+          ) : null
+        }
+      />
+      <Tabs
+        panels={false}
+        value={tab}
+        onValueChange={(v) => router.push(`${pathname}?tab=${v}`)}
+        items={REQUEST_TABS.map((v) => ({ value: v, label: t(`tabs.${v}`), content: null }))}
+      />
+      <DataTable
+        tableId={`procurement-requests-${tab}`}
+        label={t(`tabs.${tab}`)}
+        columns={columns}
+        page={page}
+        getRowId={(r) => r.id}
+        state={state}
+        onStateChange={setState}
+        status="ready"
+        rowHref={(r) => `/procurement/requests/${r.id}`}
+        linkAs={Link}
+        empty={{ title: t(`empty.${tab}`) }}
+      />
+      {rows.length >= limit ? (
+        <p className="text-label text-text-muted">{t("limited", { count: limit })}</p>
+      ) : null}
+      {creating ? <RequestDrawer onOpenChange={setCreating} action={create} /> : null}
+    </>
+  );
+}

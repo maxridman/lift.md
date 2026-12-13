@@ -40,7 +40,7 @@ export async function createProjectAction(raw: unknown) {
   return runAction(
     raw,
     createProjectFormSchema,
-    (ctx, i) => createProject(getDb(), ctx, projectFromForm(i)),
+    (ctx, i, tx) => createProject(tx ?? getDb(), ctx, projectFromForm(i)),
     {
       ...PROJECTS,
       name: "projects.createProject",
@@ -78,7 +78,7 @@ export async function setProjectStatusAction(raw: unknown) {
 }
 
 export async function createTaskAction(raw: unknown) {
-  return runAction(raw, createTaskSchema, (ctx, i) => createTask(getDb(), ctx, i), {
+  return runAction(raw, createTaskSchema, (ctx, i, tx) => createTask(tx ?? getDb(), ctx, i), {
     ...PROJECTS,
     name: "projects.createTask",
     idempotency: { scope: "projects.createTask" },

@@ -241,6 +241,13 @@
       "open": "Open",
       "done": "Done",
       "cancelled": "Cancelled"
+    },
+    "purchaseRequest": {
+      "new": "New",
+      "ordered": "Ordered",
+      "partially_received": "Partly Received",
+      "received": "Received",
+      "cancelled": "Cancelled"
     }
   },
   "errors": {
@@ -361,7 +368,10 @@
     "bankCategories": "Categories and Rules",
     "groupProjects": "Projects",
     "projects": "Projects",
-    "myTasks": "My Tasks"
+    "myTasks": "My Tasks",
+    "groupProcurement": "Procurement",
+    "purchaseRequests": "Purchase Requests",
+    "suppliers": "Suppliers"
   },
   "problems": {
     "forbidden": "You don't have permission for this.",
@@ -1971,6 +1981,108 @@
       "hideTitle": "Hide this comment?",
       "hideDescription": "The comment is hidden from everyone. History keeps a note.",
       "hiddenOk": "Comment hidden."
+    },
+    "openRequests": "{count, plural, one {# open request} other {# open requests}}"
+  },
+  "procurement": {
+    "requests": {
+      "title": "Purchase Requests",
+      "description": "Materials and spare parts to order, from projects, servicing and the office.",
+      "new": "New Request",
+      "newIntro": "Procurement gets the request and tells you when the goods arrive.",
+      "created": "Request created.",
+      "number": "Number",
+      "items": "Items",
+      "origin": "For",
+      "requester": "Requested By",
+      "supplier": "Supplier",
+      "neededBy": "Needed By",
+      "status": "Status",
+      "tabs": {
+        "new": "New",
+        "ordered": "Ordered",
+        "received": "Received",
+        "cancelled": "Cancelled"
+      },
+      "empty": {
+        "new": "No new requests.",
+        "ordered": "Nothing is on order.",
+        "received": "No goods received yet.",
+        "cancelled": "No cancelled requests."
+      },
+      "limited": "Showing the latest {count}.",
+      "origins": {
+        "manual": "Office",
+        "project_stage": "Project {number}",
+        "spare_part": "Servicing, {elevator}"
+      }
+    },
+    "request": {
+      "lines": "Items",
+      "name": "Item",
+      "code": "Code",
+      "quantity": "Quantity",
+      "unit": "Unit",
+      "received": "Received",
+      "note": "Note",
+      "neededBy": "Needed By",
+      "requestedAt": "Requested On",
+      "requester": "Requested By",
+      "supplier": "Supplier",
+      "orderReference": "Order Reference",
+      "orderedAt": "Ordered On",
+      "expectedOn": "Expected On",
+      "receivedAt": "Received On",
+      "cancelReason": "Cancel Reason",
+      "origin": "For",
+      "details": "Details",
+      "markOrdered": "Mark Ordered",
+      "orderTitle": "Mark {number} as ordered",
+      "orderIntro": "After this the items can't change.",
+      "ordered": "Marked as ordered.",
+      "noSupplier": "Not chosen",
+      "receive": "Receive Goods",
+      "receiveTitle": "Receive goods for {number}",
+      "receiveIntro": "Enter what arrived now. Leave 0 for items that did not come.",
+      "receivedDone": "Goods received.",
+      "remaining": "{quantity} {unit} still to come",
+      "cancel": "Cancel Request",
+      "cancelTitle": "Cancel {number}",
+      "cancelIntro": "Whoever asked for it sees the reason.",
+      "reason": "Reason",
+      "cancelledDone": "Request cancelled.",
+      "addLine": "Add Item",
+      "removeLine": "Remove Item",
+      "line": "Item {index}"
+    },
+    "suppliers": {
+      "title": "Suppliers",
+      "description": "Who procurement orders from.",
+      "new": "New Supplier",
+      "edit": "Edit",
+      "editTitle": "Edit {name}",
+      "name": "Name",
+      "idno": "IDNO",
+      "phone": "Phone",
+      "email": "Email",
+      "note": "Note",
+      "status": "Status",
+      "active": "Active",
+      "archived": "Archived",
+      "archive": "Archive",
+      "archiveTitle": "Archive this supplier?",
+      "archiveDescription": "It stays on past requests but can't be chosen for new orders.",
+      "archivedDone": "Supplier archived.",
+      "created": "Supplier added.",
+      "saved": "Supplier saved.",
+      "empty": "No suppliers yet.",
+      "actions": "Actions"
+    },
+    "materials": {
+      "request": "Request Materials",
+      "stage": "Stage",
+      "card": "Purchase Requests",
+      "none": "No purchase requests yet."
     }
   }
 }

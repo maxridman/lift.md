@@ -241,6 +241,13 @@
       "open": "Открыта",
       "done": "Выполнена",
       "cancelled": "Отменена"
+    },
+    "purchaseRequest": {
+      "new": "Новая",
+      "ordered": "Заказана",
+      "partially_received": "Получена Частично",
+      "received": "Получена",
+      "cancelled": "Отменена"
     }
   },
   "errors": {
@@ -361,7 +368,10 @@
     "bankCategories": "Категории и Правила",
     "groupProjects": "Проекты",
     "projects": "Проекты",
-    "myTasks": "Мои Задачи"
+    "myTasks": "Мои Задачи",
+    "groupProcurement": "Снабжение",
+    "purchaseRequests": "Заявки На Закупку",
+    "suppliers": "Поставщики"
   },
   "problems": {
     "forbidden": "У вас нет права на это действие.",
@@ -1971,6 +1981,108 @@
       "hideTitle": "Скрыть этот комментарий?",
       "hideDescription": "Комментарий скрывается для всех. В истории остаётся отметка.",
       "hiddenOk": "Комментарий скрыт."
+    },
+    "openRequests": "{count, plural, one {# открытая заявка} few {# открытые заявки} many {# открытых заявок} other {# открытой заявки}}"
+  },
+  "procurement": {
+    "requests": {
+      "title": "Заявки На Закупку",
+      "description": "Материалы и запчасти к заказу: из проектов, сервиса и офиса.",
+      "new": "Новая Заявка",
+      "newIntro": "Снабжение получит заявку и сообщит, когда товар придёт.",
+      "created": "Заявка создана.",
+      "number": "Номер",
+      "items": "Позиции",
+      "origin": "Для",
+      "requester": "Запросил",
+      "supplier": "Поставщик",
+      "neededBy": "Нужно К",
+      "status": "Статус",
+      "tabs": {
+        "new": "Новые",
+        "ordered": "Заказанные",
+        "received": "Полученные",
+        "cancelled": "Отменённые"
+      },
+      "empty": {
+        "new": "Новых заявок нет.",
+        "ordered": "Ничего не заказано.",
+        "received": "Товар ещё не получен.",
+        "cancelled": "Отменённых заявок нет."
+      },
+      "limited": "Показаны последние {count}.",
+      "origins": {
+        "manual": "Офис",
+        "project_stage": "Проект {number}",
+        "spare_part": "Сервис, {elevator}"
+      }
+    },
+    "request": {
+      "lines": "Позиции",
+      "name": "Наименование",
+      "code": "Код",
+      "quantity": "Количество",
+      "unit": "Ед.",
+      "received": "Получено",
+      "note": "Примечание",
+      "neededBy": "Нужно К",
+      "requestedAt": "Запрошено",
+      "requester": "Запросил",
+      "supplier": "Поставщик",
+      "orderReference": "Номер Заказа",
+      "orderedAt": "Заказано",
+      "expectedOn": "Ожидается",
+      "receivedAt": "Получено",
+      "cancelReason": "Причина Отмены",
+      "origin": "Для",
+      "details": "Подробности",
+      "markOrdered": "Отметить Заказанной",
+      "orderTitle": "Отметить {number} как заказанную",
+      "orderIntro": "После этого позиции изменить нельзя.",
+      "ordered": "Отмечена как заказанная.",
+      "noSupplier": "Не выбран",
+      "receive": "Принять Товар",
+      "receiveTitle": "Приёмка товара по {number}",
+      "receiveIntro": "Введите, что пришло сейчас. Оставьте 0 для позиций, которые не пришли.",
+      "receivedDone": "Товар принят.",
+      "remaining": "Ещё ожидается {quantity} {unit}",
+      "cancel": "Отменить Заявку",
+      "cancelTitle": "Отмена {number}",
+      "cancelIntro": "Тот, кто запросил, увидит причину.",
+      "reason": "Причина",
+      "cancelledDone": "Заявка отменена.",
+      "addLine": "Добавить Позицию",
+      "removeLine": "Убрать Позицию",
+      "line": "Позиция {index}"
+    },
+    "suppliers": {
+      "title": "Поставщики",
+      "description": "У кого заказывает снабжение.",
+      "new": "Новый Поставщик",
+      "edit": "Изменить",
+      "editTitle": "Изменить {name}",
+      "name": "Название",
+      "idno": "IDNO",
+      "phone": "Телефон",
+      "email": "Email",
+      "note": "Примечание",
+      "status": "Статус",
+      "active": "Активен",
+      "archived": "В Архиве",
+      "archive": "В Архив",
+      "archiveTitle": "Отправить поставщика в архив?",
+      "archiveDescription": "Он останется в прошлых заявках, но его нельзя выбрать для новых заказов.",
+      "archivedDone": "Поставщик в архиве.",
+      "created": "Поставщик добавлен.",
+      "saved": "Поставщик сохранён.",
+      "empty": "Поставщиков пока нет.",
+      "actions": "Действия"
+    },
+    "materials": {
+      "request": "Запросить Материалы",
+      "stage": "Этап",
+      "card": "Заявки На Закупку",
+      "none": "Заявок на закупку пока нет."
     }
   }
 }

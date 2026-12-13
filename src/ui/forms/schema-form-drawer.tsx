@@ -3,8 +3,16 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
+import { Plus, Trash2 } from "lucide-react";
 import { type ReactNode, useEffect, useRef } from "react";
-import { type FieldValues, useController, useForm } from "react-hook-form";
+import {
+  type FieldValues,
+  useController,
+  useFieldArray,
+  useForm,
+  useFormState,
+  useWatch,
+} from "react-hook-form";
 import type { z } from "zod";
 
 import type { ActionResult } from "@/platform/action";
@@ -12,6 +20,7 @@ import type { ActionResult } from "@/platform/action";
 import { FileUploader } from "../files/file-uploader";
 import type { UploadTransport } from "../files/upload-client";
 import { Alert } from "../primitives/alert";
+import { Button } from "../primitives/button";
 import { Checkbox } from "../primitives/checkbox";
 import { Input, Textarea } from "../primitives/input";
 import { Select } from "../primitives/select";
@@ -47,7 +56,9 @@ export type FieldKind =
   | "int"
   | "checkbox"
   /** Direct uploads (FileUploader); the value is the list of file ids. */
-  | "files";
+  | "files"
+  /** A list of rows, each with the fields in `rows.fields` (document lines). */
+  | "rows";
 
 export interface FieldSpec {
   name: string;
@@ -67,6 +78,13 @@ export interface FieldSpec {
   };
   /** Shown only when this returns true for the current values. */
   when?: (values: FieldValues) => boolean;
+  /** For "rows": the fields of one row, its legend, and adding or removing rows. */
+  rows?: {
+    fields: readonly FieldSpec[];
+    legend: (index: number, row: FieldValues) => string;
+    /** Rows can be added up to `max` (starting as `row`) and removed down to one. */
+    add?: { label: string; removeLabel: string; row: FieldValues; max: number };
+  };
 }
 
 export interface SchemaFormDrawerProps<T> {
@@ -153,7 +171,9 @@ export function SchemaFormDrawer<T>({
         {fields
           .filter((f) => !f.when || f.when(values))
           .map((f) =>
-            f.kind === "files" ? (
+            f.kind === "rows" ? (
+              <RowsInput key={f.name} spec={f} />
+            ) : f.kind === "files" ? (
               <FilesInput
                 key={f.name}
                 spec={f}
@@ -203,6 +223,77 @@ function FilesInput({ spec, onBusy }: { spec: FieldSpec; onBusy: (busy: boolean)
         <p role="alert" className="text-secondary text-danger">
           {error}
         </p>
+      ) : null}
+    </div>
+  );
+}
+
+/** Repeating rows (lines of a document): a fieldset per row, named `<name>.<i>.<field>`. */
+function RowsInput({ spec }: { spec: FieldSpec }) {
+  const { fields, append, remove } = useFieldArray({ name: spec.name });
+  const values = (useWatch({ name: spec.name }) ?? []) as FieldValues[];
+  const { errors } = useFormState({ name: spec.name });
+  const addRef = useRef<HTMLButtonElement>(null);
+  const rows = spec.rows;
+  if (!rows) throw new Error(`rows field "${spec.name}" needs a rows spec`);
+  // A problem with the list itself (too few, too many), not with one field.
+  const listError = errors[spec.name] as
+    { message?: string; root?: { message?: string } } | undefined;
+  const error = useFieldError(listError?.message ?? listError?.root?.message);
+  const add = rows.add;
+  const labelId = `${spec.name}-rows-label`;
+  return (
+    <div role="group" aria-labelledby={labelId} className="flex flex-col gap-field">
+      <p id={labelId} className="text-label font-medium text-text">
+        {spec.label}
+      </p>
+      {fields.map((row, i) => {
+        const legend = rows.legend(i, values[i] ?? {});
+        return (
+          <fieldset
+            key={row.id}
+            className="flex flex-col gap-field rounded-md border border-border p-3"
+          >
+            <legend className="px-1 text-label text-text">{legend}</legend>
+            {rows.fields.map((f) => (
+              <FieldInput key={f.name} spec={{ ...f, name: `${spec.name}.${i}.${f.name}` }} />
+            ))}
+            {add && fields.length > 1 ? (
+              <div className="flex justify-end">
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  iconLeft={<Trash2 />}
+                  aria-label={`${add.removeLabel}: ${legend}`}
+                  onClick={() => {
+                    remove(i);
+                    addRef.current?.focus();
+                  }}
+                >
+                  {add.removeLabel}
+                </Button>
+              </div>
+            ) : null}
+          </fieldset>
+        );
+      })}
+      {error ? (
+        <p role="alert" className="text-secondary text-danger">
+          {error}
+        </p>
+      ) : null}
+      {add ? (
+        <div>
+          <Button
+            ref={addRef}
+            variant="secondary"
+            iconLeft={<Plus />}
+            disabled={fields.length >= add.max}
+            onClick={() => append({ ...add.row })}
+          >
+            {add.label}
+          </Button>
+        </div>
       ) : null}
     </div>
   );

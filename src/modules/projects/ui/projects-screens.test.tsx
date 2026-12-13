@@ -103,7 +103,12 @@ const task = (over: Partial<TaskDetailView> = {}): TaskDetailView => ({
   ...over,
 });
 
-function renderProject(over: { can?: Partial<ProjectView>; manage?: boolean; write?: boolean }) {
+function renderProject(over: {
+  can?: Partial<ProjectView>;
+  manage?: boolean;
+  write?: boolean;
+  materials?: React.ReactNode;
+}) {
   const acts = actions();
   renderWithIntl(
     <ToastProvider>
@@ -129,6 +134,7 @@ function renderProject(over: { can?: Partial<ProjectView>; manage?: boolean; wri
         departments={[]}
         can={{ manage: over.manage ?? false, write: over.write ?? false, work: true }}
         actions={acts}
+        materials={over.materials}
       />
     </ToastProvider>,
   );
@@ -196,6 +202,15 @@ describe("ProjectScreen", () => {
     expect(acts.advance).toHaveBeenCalledWith(
       expect.objectContaining({ id: project().id, from: "ordering" }),
     );
+  });
+
+  it("shows open purchase requests on their stage and the materials slot on the board", () => {
+    const stages = project({}).stages.map((x) =>
+      x.kind === "ordering" ? { ...x, openRequests: 2 } : x,
+    );
+    renderProject({ can: { stages }, materials: <p>Materials here</p> });
+    expect(screen.getByText("2 open requests")).toBeTruthy();
+    expect(screen.getByText("Materials here")).toBeTruthy();
   });
 
   it("explains a hold", () => {

@@ -1,0 +1,262 @@
+"use client";
+
+import { Ban, PackageCheck, Send } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { useState } from "react";
+
+import type { ActionResult } from "@/platform/action";
+import {
+  Button,
+  Card,
+  DataTable,
+  type DataTableColumn,
+  DateText,
+  DescriptionList,
+  defineTableState,
+  PageHeader,
+  SchemaFormDrawer,
+  StatusBadge,
+  type StatusOf,
+  useTableUrlState,
+} from "@/ui";
+
+import { cancelRequestSchema, markOrderedSchema, receiveLinesSchema } from "../schemas";
+
+type Action = (values: unknown) => Promise<ActionResult<unknown>>;
+
+/** One purchase request with its lines (serializable, names already resolved). */
+export interface RequestDetailView {
+  id: string;
+  number: string;
+  status: StatusOf<"purchaseRequest">;
+  version: number;
+  origin: string;
+  requester: string;
+  createdAt: string;
+  neededBy: string | null;
+  note: string | null;
+  supplier: string | null;
+  orderReference: string | null;
+  orderedAt: string | null;
+  expectedOn: string | null;
+  receivedAt: string | null;
+  cancelReason: string | null;
+  lines: {
+    id: string;
+    name: string;
+    code: string | null;
+    quantity: string;
+    unit: string;
+    received: string;
+  }[];
+}
+
+const tableDef = defineTableState({
+  sortable: [],
+  defaultSort: [],
+  filters: {},
+  pageSizes: [50],
+  defaultPageSize: 50,
+});
+
+/** Quantities in whole thousandths, as the engine counts them. */
+const milli = (q: string) => Math.round(Number(q) * 1000);
+const fromMilli = (n: number) => String(n / 1000);
+const remaining = (l: RequestDetailView["lines"][number]) =>
+  fromMilli(Math.max(milli(l.quantity) - milli(l.received), 0));
+
+/**
+ * One purchase request (M4 phase 7, ADR-058): ordering, receiving and
+ * cancelling show only to who may do them; the services check again.
+ */
+export function RequestScreen({
+  request,
+  suppliers,
+  can,
+  actions,
+}: {
+  request: RequestDetailView;
+  suppliers: { value: string; label: string }[];
+  can: { manage: boolean; cancel: boolean };
+  actions: { order: Action; receive: Action; cancel: Action };
+}) {
+  const t = useTranslations("procurement.request");
+  const tr = useTranslations("procurement.requests");
+  const tn = useTranslations("nav");
+  const [state, setState] = useTableUrlState(tableDef);
+  const [dialog, setDialog] = useState<null | "order" | "receive" | "cancel">(null);
+  const close = (o: boolean) => !o && setDialog(null);
+  const s = request.status;
+  const receivable = s === "ordered" || s === "partially_received";
+  const open = request.lines.filter((l) => milli(remaining(l)) > 0);
+
+  const columns: DataTableColumn<RequestDetailView["lines"][number]>[] = [
+    {
+      id: "name",
+      header: t("name"),
+      card: "title",
+      hideable: false,
+      cell: (l) => <span className="font-medium">{l.name}</span>,
+    },
+    { id: "code", header: t("code"), card: "subtitle", cell: (l) => l.code ?? "—" },
+    {
+      id: "quantity",
+      header: t("quantity"),
+      align: "end",
+      nowrap: true,
+      cell: (l) => (
+        <span className="numeric">
+          {l.quantity} {l.unit}
+        </span>
+      ),
+    },
+    {
+      id: "received",
+      header: t("received"),
+      align: "end",
+      nowrap: true,
+      cell: (l) => (
+        <span className="numeric">
+          {l.received} {l.unit}
+        </span>
+      ),
+    },
+  ];
+
+  const at = (v: string | null) => (v ? <DateText value={v} /> : "—");
+  return (
+    <>
+      <PageHeader
+        title={request.number}
+        status={<StatusBadge domain="purchaseRequest" status={s} />}
+        meta={<span>{request.origin}</span>}
+        breadcrumbs={[
+          { label: tn("groupProcurement") },
+          { label: tr("title"), href: "/procurement/requests" },
+          { label: request.number },
+        ]}
+        actions={
+          <>
+            {can.cancel && (s === "new" || s === "ordered") ? (
+              <Button variant="secondary" iconLeft={<Ban />} onClick={() => setDialog("cancel")}>
+                {t("cancel")}
+              </Button>
+            ) : null}
+            {can.manage && s === "new" ? (
+              <Button iconLeft={<Send />} onClick={() => setDialog("order")}>
+                {t("markOrdered")}
+              </Button>
+            ) : null}
+            {can.manage && receivable ? (
+              <Button iconLeft={<PackageCheck />} onClick={() => setDialog("receive")}>
+                {t("receive")}
+              </Button>
+            ) : null}
+          </>
+        }
+      />
+      <div className="flex flex-col gap-6">
+        <Card title={t("details")}>
+          <DescriptionList
+            items={[
+              { label: t("origin"), value: request.origin },
+              { label: t("requester"), value: request.requester || "—" },
+              { label: t("requestedAt"), value: at(request.createdAt) },
+              { label: t("neededBy"), value: at(request.neededBy) },
+              { label: t("supplier"), value: request.supplier ?? "—" },
+              { label: t("orderReference"), value: request.orderReference ?? "—" },
+              { label: t("orderedAt"), value: at(request.orderedAt) },
+              { label: t("expectedOn"), value: at(request.expectedOn) },
+              ...(request.receivedAt
+                ? [{ label: t("receivedAt"), value: at(request.receivedAt) }]
+                : []),
+              ...(request.cancelReason
+                ? [{ label: t("cancelReason"), value: request.cancelReason, wide: true }]
+                : []),
+              ...(request.note ? [{ label: t("note"), value: request.note, wide: true }] : []),
+            ]}
+          />
+        </Card>
+        <DataTable
+          tableId="procurement-request-lines"
+          label={t("lines")}
+          columns={columns}
+          page={{ items: request.lines, nextCursor: null }}
+          getRowId={(l) => l.id}
+          state={state}
+          onStateChange={setState}
+          status="ready"
+          empty={{ title: t("lines") }}
+        />
+      </div>
+      {dialog === "order" ? (
+        <SchemaFormDrawer
+          open
+          onOpenChange={close}
+          formId="request-order"
+          title={t("orderTitle", { number: request.number })}
+          intro={t("orderIntro")}
+          submitLabel={t("markOrdered")}
+          schema={markOrderedSchema}
+          defaults={{ id: request.id, version: request.version }}
+          fields={[
+            { name: "supplierId", label: t("supplier"), kind: "search", options: suppliers },
+            { name: "orderReference", label: t("orderReference") },
+            { name: "expectedOn", label: t("expectedOn"), kind: "date" },
+          ]}
+          action={actions.order}
+          success={t("ordered")}
+        />
+      ) : null}
+      {dialog === "receive" ? (
+        <SchemaFormDrawer
+          open
+          onOpenChange={close}
+          formId="request-receive"
+          title={t("receiveTitle", { number: request.number })}
+          intro={t("receiveIntro")}
+          submitLabel={t("receive")}
+          schema={receiveLinesSchema}
+          defaults={{
+            id: request.id,
+            version: request.version,
+            lines: open.map((l) => ({ lineId: l.id, quantity: remaining(l) })),
+          }}
+          fields={[
+            {
+              name: "lines",
+              label: t("lines"),
+              kind: "rows",
+              rows: {
+                legend: (i) => {
+                  const l = open[i];
+                  return l
+                    ? `${l.name} · ${t("remaining", { quantity: remaining(l), unit: l.unit })}`
+                    : "";
+                },
+                fields: [{ name: "quantity", label: t("quantity"), required: true }],
+              },
+            },
+          ]}
+          action={actions.receive}
+          success={t("receivedDone")}
+        />
+      ) : null}
+      {dialog === "cancel" ? (
+        <SchemaFormDrawer
+          open
+          onOpenChange={close}
+          formId="request-cancel"
+          title={t("cancelTitle", { number: request.number })}
+          intro={t("cancelIntro")}
+          submitLabel={t("cancel")}
+          schema={cancelRequestSchema}
+          defaults={{ id: request.id, version: request.version }}
+          fields={[{ name: "reason", label: t("reason"), kind: "textarea", required: true }]}
+          action={actions.cancel}
+          success={t("cancelledDone")}
+        />
+      ) : null}
+    </>
+  );
+}
