@@ -103,6 +103,8 @@ export const userLink = telegramSchema.table(
     tgUsername: text("tg_username"),
     tgName: text("tg_name"),
     languageCode: text("language_code"),
+    /** The reply language the person chose with /language (else Telegram's language_code). */
+    botLocale: text("bot_locale"),
     linkedAt: timestamp("linked_at", { withTimezone: true }).notNull().defaultNow(),
     unlinkedAt: timestamp("unlinked_at", { withTimezone: true }),
     unlinkedBy: uuid("unlinked_by"),
@@ -121,6 +123,7 @@ export const userLink = telegramSchema.table(
     check("user_link_username_ck", sql`${t.tgUsername} IS NULL OR length(${t.tgUsername}) <= 64`),
     check("user_link_name_ck", sql`${t.tgName} IS NULL OR length(${t.tgName}) <= 200`),
     check("user_link_lang_ck", sql`${t.languageCode} IS NULL OR length(${t.languageCode}) <= 16`),
+    check("user_link_bot_locale_ck", sql`${t.botLocale} IS NULL OR ${t.botLocale} IN ('ro', 'ru')`),
   ],
 );
 

@@ -27,6 +27,14 @@ export function botLocale(
   return "ro";
 }
 
+/** A linked person's reply language: their /language choice, else Telegram's language_code. */
+export function linkLocale(
+  link: { botLocale?: string | null; languageCode?: string | null } | null | undefined,
+  languageCode?: string | null,
+): BotLocale {
+  return botLocale(link?.botLocale ?? null, link?.languageCode ?? languageCode);
+}
+
 export function botText(locale: BotLocale) {
   return createTranslator({ locale, messages: MESSAGES[locale], namespace: "telegramBot" });
 }

@@ -363,6 +363,11 @@ Status values: `not started`, `planning`, `in progress`, `in review`, `done`, `b
 - **Security review (2026-12-13):** no critical or high. Fixed all six medium: model fields keep only plain words (no links, domains, /commands, #tags, mentions; a value with a domain or scheme is dropped); the model is called only for words the bot will answer (eligibility checked before the call, the flood limit applies to voice too); a slower job never replaces a newer report's question; the house-number filter uses only the first number in the address (not block, code or entrance) and a missing house is said as "not in the register"; replies to one sender are serialized by an advisory lock; a captioned voice note is read once (after its transcript).
 - **Open:** each report without a lift is one more paid model call (per-sender daily cap comes with phase 10).
 
+### M5 phase 10, part 1: /language (2026-12-13)
+
+- **Built:** `/language` (also `/limba`, `/lang`) answers with Română and Русский buttons; the press saves `user_link.bot_locale` (migration `0065_telegram_bot_locale`), which wins over Telegram's language for every bot reply (`linkLocale`). In the bot's command menu. A personal preference, not audited (like UI preferences). Max reported the language could not be changed.
+- **Tests:** integration `telegram-picker.test.ts` (choose Romanian over Telegram's Russian, then back).
+
 ## Next tasks
 
 1. Max: sign off M1 and allow the merge of `claude/project-thread-uvz78f` into `main`; pick the sticker size; send the real service phone. M2 is in progress ([m2-billing.plan.md](../.claude/plans/m2-billing.plan.md), confirmed 2026-12-12). Max's real register Excel comes after M8 and goes through the phase 10 import (Max, 2026-12-12).

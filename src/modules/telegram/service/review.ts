@@ -39,7 +39,7 @@ import {
   selectTranscripts,
   updateSuggestion,
 } from "../db/review";
-import { botLocale, botText } from "../engine/texts";
+import { linkLocale, botText } from "../engine/texts";
 import { QUERIES_LIMIT, rejectSuggestionSchema, reviewFormSchema, sectionSchema } from "../schemas";
 import { queueMessage } from "./outbound";
 
@@ -439,7 +439,7 @@ async function tellSender(
 ): Promise<void> {
   if (row.chat.status !== "approved") return;
   const link = await selectLiveLinkByTg(tx, row.message.tgUserId);
-  const t = botText(botLocale(null, link?.languageCode));
+  const t = botText(linkLocale(link));
   const key = KIND_KEY[row.suggestion.kind as keyof typeof KIND_KEY] ?? "kindOther";
   const what = t(key);
   const lift = await liftOf(tx, ctx.requestId, row.suggestion.elevatorId);

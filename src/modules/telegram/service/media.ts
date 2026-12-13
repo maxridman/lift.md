@@ -7,7 +7,7 @@ import { DomainError } from "@/platform/problem";
 import { selectChatById } from "../db/chats";
 import { selectLiveLinkByUser } from "../db/links";
 import { lockMedia, selectMediaForFetch, setMediaStatus } from "../db/messages";
-import { botLocale, botText } from "../engine/texts";
+import { linkLocale, botText } from "../engine/texts";
 import type { TelegramGateway } from "../ports";
 import { botActor, queueMessage } from "./outbound";
 import { VOICE_STORED } from "./voice";
@@ -144,7 +144,7 @@ async function tooLarge(
       cause: ["too-large", job.mediaId],
       tgChatId: chat.tgChatId,
       replyTo: message.tgMessageId,
-      text: botText(botLocale(null, link?.languageCode))("tooLarge", {
+      text: botText(linkLocale(link))("tooLarge", {
         mb: Math.floor(limit / MB),
       }),
     });

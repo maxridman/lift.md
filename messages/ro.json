@@ -3199,7 +3199,7 @@
     "contextMaintenance": "mentenanță",
     "contextInstallation": "montaj",
     "unlinked": "Contul tău Telegram a fost deconectat de la lift.md.",
-    "help": "Trimite poze, video, mesaje vocale sau text despre un lift sau un proiect. Comenzi: /mylifts, /mytasks, /help.",
+    "help": "Trimite poze, video, mesaje vocale sau text despre un lift sau un proiect. Comenzi: /mylifts, /mytasks, /language (limba), /help.",
     "askLift": "Despre ce lift este vorba? Alegeți unul, sau scrieți ori spuneți adresa sau codul liftului.",
     "askLiftNoMatch": "Despre ce lift este vorba? Scrieți ori spuneți adresa sau codul liftului (de exemplu L-000123).",
     "askProject": "Despre ce proiect este vorba?",
@@ -3265,7 +3265,9 @@
     "confirmOne": "Este acesta liftul?",
     "pickOne": "Care dintre aceste lifturi?",
     "blockShort": "bl.",
-    "entranceShort": "sc."
+    "entranceShort": "sc.",
+    "languageAsk": "În ce limbă să vă răspund?",
+    "languageSet": "Bine, de acum vă răspund în română."
   },
   "telegram": {
     "groups": {

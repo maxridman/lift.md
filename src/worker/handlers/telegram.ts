@@ -87,11 +87,13 @@ export const BOT_COMMANDS = {
   ro: [
     { command: "mylifts", description: "Lifturile mele" },
     { command: "mytasks", description: "Sarcinile mele" },
+    { command: "language", description: "Limba / Язык" },
     { command: "help", description: "Ajutor" },
   ],
   ru: [
     { command: "mylifts", description: "Мои лифты" },
     { command: "mytasks", description: "Мои задачи" },
+    { command: "language", description: "Язык / Limba" },
     { command: "help", description: "Помощь" },
   ],
 } as const;

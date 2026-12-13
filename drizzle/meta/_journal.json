@@ -456,6 +456,13 @@
       "when": 1797174933374,
       "tag": "0064_sms_two_factor",
       "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
+      "when": 1797181775693,
+      "tag": "0065_telegram_bot_locale",
+      "breakpoints": true
     }
   ]
 }

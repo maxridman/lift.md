@@ -3199,7 +3199,7 @@
     "contextMaintenance": "maintenance",
     "contextInstallation": "installation",
     "unlinked": "Your Telegram account was unlinked from lift.md.",
-    "help": "Send photos, videos, voice notes or text about a lift or a project. Commands: /mylifts, /mytasks, /help.",
+    "help": "Send photos, videos, voice notes or text about a lift or a project. Commands: /mylifts, /mytasks, /language, /help.",
     "askLift": "Which lift is this about? Pick one, or write or say the address or the lift code.",
     "askLiftNoMatch": "Which lift is this about? Write or say the address or the lift code (for example L-000123).",
     "askProject": "Which project is this about?",
@@ -3265,7 +3265,9 @@
     "confirmOne": "Is this the lift?",
     "pickOne": "Which of these lifts?",
     "blockShort": "bl.",
-    "entranceShort": "ent."
+    "entranceShort": "ent.",
+    "languageAsk": "Which language should I reply in?",
+    "languageSet": "OK, I'll reply in that language from now on."
   },
   "telegram": {
     "groups": {
