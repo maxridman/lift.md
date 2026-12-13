@@ -795,7 +795,12 @@
     "payroll_read": "Просмотр зарплат",
     "payroll_write": "Подготовка зарплат",
     "payroll_approve": "Утверждение и выплата зарплат",
-    "companydir_watch": "Отслеживание клиентов в госреестре"
+    "companydir_watch": "Отслеживание клиентов в госреестре",
+    "servicing_assignment_write": "Назначение техников на лифты",
+    "telegram_chats_manage": "Управление группами Telegram",
+    "telegram_users_read": "Просмотр пользователей Telegram",
+    "telegram_review_maintenance": "Проверка запросов обслуживания",
+    "telegram_review_installation": "Проверка запросов монтажа"
   },
   "permissionGroups": {
     "identity": "Пользователи",
@@ -810,7 +815,8 @@
     "procurement": "Закупки",
     "sales": "Продажи",
     "reporting": "Обзор",
-    "payroll": "Зарплата"
+    "payroll": "Зарплата",
+    "telegram": "Telegram"
   },
   "register": {
     "form": {
@@ -1969,6 +1975,10 @@
       "fileInfected": {
         "title": "Заражённый файл заблокирован",
         "body": "Антивирус нашёл {signature} в файле модуля {module}. Файл больше нельзя скачать, он удалён."
+      },
+      "telegramChatPending": {
+        "title": "Новая группа Telegram",
+        "body": "Бот добавлен в группу «{title}». Одобрите её с контекстом или заблокируйте."
       }
     }
   },
@@ -3043,5 +3053,17 @@
       "queued": "Импорт запрошен",
       "empty": "Импортов ещё не было"
     }
+  },
+  "telegramBot": {
+    "notLinked": "Ваш Telegram не привязан к lift.md. Откройте свой профиль в CRM и нажмите «Привязать Telegram».",
+    "linked": "Готово, {name}. Ваш Telegram привязан к lift.md.",
+    "linkInvalid": "Код привязки неверный или устарел. Создайте новый на странице профиля.",
+    "linkTaken": "Этот аккаунт Telegram уже привязан к другому пользователю.",
+    "groupPending": "Здравствуйте! Администратор должен одобрить эту группу в lift.md, прежде чем я начну что-то сохранять.",
+    "groupApproved": "Группа одобрена ({context}). Теперь я сохраняю отчёты, отправленные сюда.",
+    "contextMaintenance": "обслуживание",
+    "contextInstallation": "монтаж",
+    "unlinked": "Ваш Telegram отвязан от lift.md.",
+    "help": "Отправляйте фото, видео, голосовые или текст о лифте или проекте. Команды: /mylifts, /mytasks, /help."
   }
 }

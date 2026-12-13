@@ -795,7 +795,12 @@
     "payroll_read": "Vizualizare salarii",
     "payroll_write": "Pregătire salarii",
     "payroll_approve": "Aprobare și plată salarii",
-    "companydir_watch": "Urmărirea clienților în registrul de stat"
+    "companydir_watch": "Urmărirea clienților în registrul de stat",
+    "servicing_assignment_write": "Atribuirea tehnicienilor la lifturi",
+    "telegram_chats_manage": "Administrarea grupurilor Telegram",
+    "telegram_users_read": "Vizualizarea utilizatorilor Telegram",
+    "telegram_review_maintenance": "Verificarea cererilor de mentenanță",
+    "telegram_review_installation": "Verificarea cererilor de montaj"
   },
   "permissionGroups": {
     "identity": "Utilizatori",
@@ -810,7 +815,8 @@
     "procurement": "Achiziții",
     "sales": "Vânzări",
     "reporting": "Privire Generală",
-    "payroll": "Salarii"
+    "payroll": "Salarii",
+    "telegram": "Telegram"
   },
   "register": {
     "form": {
@@ -1969,6 +1975,10 @@
       "fileInfected": {
         "title": "Fișier infectat blocat",
         "body": "Scanarea antivirus a găsit {signature} într-un fișier din modulul {module}. Fișierul nu mai poate fi descărcat și a fost șters."
+      },
+      "telegramChatPending": {
+        "title": "Grup Telegram nou",
+        "body": "Botul a fost adăugat în grupul „{title}”. Aprobă-l cu un context sau blochează-l."
       }
     }
   },
@@ -3043,5 +3053,17 @@
       "queued": "Import cerut",
       "empty": "Niciun import încă"
     }
+  },
+  "telegramBot": {
+    "notLinked": "Contul tău Telegram nu este legat de lift.md. Deschide profilul tău în CRM și apasă „Leagă Telegram”.",
+    "linked": "Gata, {name}. Contul tău Telegram este legat de lift.md.",
+    "linkInvalid": "Codul de legare este greșit sau a expirat. Creează unul nou pe pagina profilului.",
+    "linkTaken": "Acest cont Telegram este deja legat de alt utilizator.",
+    "groupPending": "Bună! Un administrator trebuie să aprobe acest grup în lift.md înainte să salvez ceva de aici.",
+    "groupApproved": "Grupul este aprobat ({context}). De acum salvez rapoartele trimise aici.",
+    "contextMaintenance": "mentenanță",
+    "contextInstallation": "montaj",
+    "unlinked": "Contul tău Telegram a fost deconectat de la lift.md.",
+    "help": "Trimite poze, video, mesaje vocale sau text despre un lift sau un proiect. Comenzi: /mylifts, /mytasks, /help."
   }
 }

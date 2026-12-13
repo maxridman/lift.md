@@ -18,6 +18,7 @@ import {
   statementParsers,
   storageFromEnv,
   supplierDetails,
+  telegramFromEnv,
   vatPolicy,
 } from "@/composition";
 import { failStaleBankImports } from "@/modules/bank";
@@ -63,6 +64,7 @@ import {
   renderOfferPdfHandler,
 } from "./handlers/sales";
 import { NIGHTLY, refreshReportsHandler } from "./handlers/reporting";
+import { processUpdateHandler, registerBot, sendHandler } from "./handlers/telegram";
 import { QUEUES } from "./queues";
 import { subscribersOf } from "./subscriptions";
 
@@ -191,6 +193,34 @@ async function main(): Promise<void> {
   });
   // Files stored before ClamAV (or whose scan job was lost) are scanned once a scanner exists.
   if (scanner) await boss.send(RESCAN_QUEUE, {}, { singletonKey: "rescan" });
+
+  // Telegram bot (M5, ADR-063). Updates are stored either way; without a token nothing is sent.
+  const processTelegram = processUpdateHandler(db);
+  await boss.work("telegram.process-update", async ([job]) => {
+    if (!job) return;
+    log.info({ jobId: job.id, ...(await processTelegram(job)) }, "telegram update processed");
+  });
+  const telegram = telegramFromEnv(env);
+  if (telegram) {
+    const send = sendHandler(db, telegram);
+    await boss.work("telegram.send", async ([job]) => {
+      if (!job) return;
+      log.info({ jobId: job.id, ...(await send(job)) }, "telegram message handled");
+    });
+    if (env.APP_URL?.startsWith("https://") && env.TELEGRAM_WEBHOOK_SECRET) {
+      registerBot(telegram, { appUrl: env.APP_URL, secret: env.TELEGRAM_WEBHOOK_SECRET })
+        .then((url) => log.info({ url }, "telegram webhook registered"))
+        .catch((error: unknown) =>
+          log.error({ err: error }, "telegram webhook registration failed"),
+        );
+    } else {
+      log.warn(
+        "APP_URL (https) or TELEGRAM_WEBHOOK_SECRET missing: the telegram webhook is not registered",
+      );
+    }
+  } else {
+    log.warn("TELEGRAM_BOT_TOKEN is not set: the bot sends nothing");
+  }
 
   const generate = generatePeriodHandler(db);
   await boss.work("billing.period.generate", async ([job]) => {

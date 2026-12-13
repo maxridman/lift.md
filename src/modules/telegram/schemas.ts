@@ -1,0 +1,79 @@
+import { z } from "zod";
+
+/**
+ * The subset of Telegram's Update (Bot API 9.x) the bot reads. Unknown
+ * fields are kept as they come (the raw payload is stored); a field the bot
+ * reads is validated here before use (docs/SECURITY.md: webhooks).
+ */
+const tgId = z.number().int().safe();
+
+export const tgUserSchema = z.looseObject({
+  id: tgId,
+  is_bot: z.boolean(),
+  first_name: z.string().max(256),
+  last_name: z.string().max(256).optional(),
+  username: z.string().max(64).optional(),
+  language_code: z.string().max(16).optional(),
+});
+export type TgUser = z.infer<typeof tgUserSchema>;
+
+export const tgChatSchema = z.looseObject({
+  id: tgId,
+  type: z.enum(["private", "group", "supergroup", "channel"]),
+  title: z.string().max(255).optional(),
+});
+
+const fileRef = z.looseObject({
+  file_id: z.string().min(1).max(256),
+  file_unique_id: z.string().min(1).max(128),
+  file_size: z.number().int().nonnegative().optional(),
+});
+
+export const tgMessageSchema = z.looseObject({
+  message_id: tgId,
+  date: z.number().int(),
+  chat: tgChatSchema,
+  from: tgUserSchema.optional(),
+  text: z.string().max(4096).optional(),
+  caption: z.string().max(1024).optional(),
+  media_group_id: z.string().max(64).optional(),
+  photo: z.array(fileRef.extend({ width: z.number().int(), height: z.number().int() })).optional(),
+  video: fileRef.optional(),
+  voice: fileRef.optional(),
+  audio: fileRef.optional(),
+  document: fileRef.optional(),
+});
+export type TgMessage = z.infer<typeof tgMessageSchema>;
+
+export const tgUpdateSchema = z.looseObject({
+  update_id: tgId,
+  message: tgMessageSchema.optional(),
+  callback_query: z
+    .looseObject({
+      id: z.string().min(1).max(64),
+      from: tgUserSchema,
+      data: z.string().max(64).optional(),
+      message: z.looseObject({ message_id: tgId, chat: tgChatSchema }).optional(),
+    })
+    .optional(),
+  my_chat_member: z
+    .looseObject({
+      chat: tgChatSchema,
+      from: tgUserSchema,
+      new_chat_member: z.looseObject({
+        status: z.enum(["creator", "administrator", "member", "restricted", "left", "kicked"]),
+      }),
+    })
+    .optional(),
+});
+export type TgUpdate = z.infer<typeof tgUpdateSchema>;
+
+/** What the webhook needs to store an update: its id (the rest is checked by the worker). */
+export const webhookEnvelopeSchema = z.looseObject({ update_id: tgId.nonnegative() });
+
+export const chatDecisionSchema = z.strictObject({
+  chatId: z.uuid(),
+  context: z.enum(["maintenance", "installation"]),
+});
+export const chatIdSchema = z.strictObject({ chatId: z.uuid() });
+export const userIdSchema = z.strictObject({ userId: z.uuid() });

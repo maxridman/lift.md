@@ -386,6 +386,13 @@
       "when": 1797151568453,
       "tag": "0054_companydir_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1797157349255,
+      "tag": "0055_telegram_core",
+      "breakpoints": true
     }
   ]
 }

@@ -137,6 +137,25 @@ export const QUEUES: readonly QueueSpec[] = [
     deadLetter: DEAD_LETTER,
   },
   {
+    // One Telegram update (ADR-063): small and quick; a crash or expiry is retried.
+    name: "telegram.process-update",
+    retryLimit: 3,
+    retryDelay: 5,
+    retryBackoff: true,
+    expireInSeconds: 120,
+    deadLetter: DEAD_LETTER,
+  },
+  {
+    // One bot message; network errors and 429 are retried with backoff.
+    name: "telegram.send",
+    retryLimit: 5,
+    retryDelay: 5,
+    retryBackoff: true,
+    retryDelayMax: 600,
+    expireInSeconds: 60,
+    deadLetter: DEAD_LETTER,
+  },
+  {
     // ClamAV scan of one stored file (ADR-063); a 200 MB video takes about a minute.
     name: "documents.scan-file",
     retryLimit: 5,

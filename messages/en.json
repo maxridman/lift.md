@@ -795,7 +795,12 @@
     "payroll_read": "View payroll",
     "payroll_write": "Prepare payroll",
     "payroll_approve": "Approve and pay payroll",
-    "companydir_watch": "Watch our clients in the state register"
+    "companydir_watch": "Watch our clients in the state register",
+    "servicing_assignment_write": "Assign technicians to lifts",
+    "telegram_chats_manage": "Manage Telegram groups",
+    "telegram_users_read": "See Telegram users",
+    "telegram_review_maintenance": "Review Maintenance Queries",
+    "telegram_review_installation": "Review Installation Queries"
   },
   "permissionGroups": {
     "identity": "Users",
@@ -810,7 +815,8 @@
     "procurement": "Procurement",
     "sales": "Sales",
     "reporting": "Overview",
-    "payroll": "Payroll"
+    "payroll": "Payroll",
+    "telegram": "Telegram"
   },
   "register": {
     "form": {
@@ -1969,6 +1975,10 @@
       "fileInfected": {
         "title": "Infected file blocked",
         "body": "The malware scan found {signature} in a file of the {module} module. The file can no longer be downloaded and was deleted."
+      },
+      "telegramChatPending": {
+        "title": "New Telegram group",
+        "body": "The bot was added to the group \"{title}\". Approve it with a context or block it."
       }
     }
   },
@@ -3043,5 +3053,17 @@
       "queued": "Import requested",
       "empty": "No imports yet"
     }
+  },
+  "telegramBot": {
+    "notLinked": "Your Telegram account is not linked to lift.md. Open your profile in the CRM and press Link Telegram.",
+    "linked": "Done, {name}. Your Telegram account is linked to lift.md.",
+    "linkInvalid": "This link code is wrong or has expired. Create a new one on your profile page.",
+    "linkTaken": "This Telegram account is already linked to another user.",
+    "groupPending": "Hello! An administrator must approve this group in lift.md before I save anything from it.",
+    "groupApproved": "This group is approved ({context}). From now on I save the reports sent here.",
+    "contextMaintenance": "maintenance",
+    "contextInstallation": "installation",
+    "unlinked": "Your Telegram account was unlinked from lift.md.",
+    "help": "Send photos, videos, voice notes or text about a lift or a project. Commands: /mylifts, /mytasks, /help."
   }
 }

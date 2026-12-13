@@ -119,6 +119,31 @@ const serverEnvSchema = z
         .regex(/^tcp:\/\/[^/\s]+:\d{1,5}$/, { message: "must be tcp://host:port" })
         .optional(),
     ),
+    // Telegram bot (M5, ADR-063). The token is for app and worker; unset means the bot is off.
+    // The webhook secret (Telegram's secret_token) is checked on every webhook call; without
+    // it the webhook answers 404.
+    TELEGRAM_BOT_TOKEN: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z
+        .string()
+        .regex(/^[0-9]{5,16}:[A-Za-z0-9_-]{30,64}$/, { message: "must be a bot token" })
+        .optional(),
+    ),
+    TELEGRAM_WEBHOOK_SECRET: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z
+        .string()
+        .regex(/^[A-Za-z0-9_-]{32,256}$/, { message: "32-256 of A-Z a-z 0-9 _ -" })
+        .optional(),
+    ),
+    // The bot's @username without the @, for the profile's deep link (t.me/<bot>?start=<code>).
+    TELEGRAM_BOT_USERNAME: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z
+        .string()
+        .regex(/^[A-Za-z0-9_]{5,32}$/, { message: "the bot's username without @" })
+        .optional(),
+    ),
     // Origin printed in QR stickers (ADR-037). A printed sticker can't change, so this is
     // fixed before the first real print; https only, no path.
     QR_BASE_URL: z

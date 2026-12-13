@@ -162,6 +162,14 @@ export function useBellItems(items: readonly NotificationItem[]): BellItem[] {
             }),
           };
         }
+        if (n.template === "telegram.chat.pending") {
+          return {
+            ...base,
+            title: t("telegramChatPending.title"),
+            body: t("telegramChatPending.body", { title: String(n.data.title ?? "") }),
+            href: "/admin/telegram",
+          };
+        }
         if (n.template === "platform.outbox.gave_up") {
           return {
             ...base,

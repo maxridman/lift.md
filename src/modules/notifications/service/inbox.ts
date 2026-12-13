@@ -119,6 +119,11 @@ const TEMPLATES = {
       signature: z.string().min(1).max(200),
     }),
   },
+  // The bot was added to a Telegram group (M5, ADR-063): an admin approves it with a context.
+  "telegram.chat.pending": {
+    permission: "telegram.chats.manage",
+    data: z.strictObject({ title: z.string().min(1).max(255) }),
+  },
   "platform.outbox.gave_up": {
     permission: "admin.jobs.read",
     data: z.strictObject({ eventType: z.string().regex(/^[a-z0-9_.]{3,200}$/) }),

@@ -3,6 +3,7 @@ import { fincombankXml } from "@/integrations/bankfeed/file/fincombank-xml";
 import { createFakeEFactura } from "@/integrations/efactura/fake";
 import { createSoapEFactura } from "@/integrations/efactura/soap";
 import { createClamdScanner, parseClamdUrl } from "@/integrations/clamav/clamd";
+import { createBotApiGateway } from "@/integrations/telegram/bot-api";
 import { createGotenbergRenderer } from "@/integrations/gotenberg/gotenberg";
 import { createS3Storage } from "@/integrations/s3/s3-storage";
 import { createSmtpMailer } from "@/integrations/smtp/smtp-mailer";
@@ -23,6 +24,7 @@ import {
 import type { FileAccess, MalwareScanner, ObjectStorage, PdfRenderer } from "@/modules/documents";
 import type { Mailer } from "@/modules/notifications";
 import type { CompanyLookup, PeriodLock } from "@/modules/register";
+import type { TelegramGateway } from "@/modules/telegram";
 import type { SupplierDetails, VatPolicy } from "@/modules/sales";
 import { createSecretBox, parseMasterKeys, type SecretBox } from "@/platform/crypto";
 import { type ServerEnv, serverEnv } from "@/platform/env";
@@ -167,4 +169,10 @@ export function registerSourceFromEnv(env: ServerEnv): RegisterSource {
     pageUrl: env.ASP_REGISTER_PAGE_URL,
     allowedHosts: ASP_ALLOWED_HOSTS,
   });
+}
+
+/** The Telegram Bot API (ADR-063), or undefined when TELEGRAM_BOT_TOKEN is unset (the bot is off). */
+export function telegramFromEnv(env: ServerEnv): TelegramGateway | undefined {
+  if (!env.TELEGRAM_BOT_TOKEN) return undefined;
+  return createBotApiGateway({ token: env.TELEGRAM_BOT_TOKEN });
 }
