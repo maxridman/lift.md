@@ -23,6 +23,35 @@ describe("parseServerEnv", () => {
     expect(parseServerEnv(valid).EFACTURA_GATEWAY).toBe("soap");
   });
 
+  it("reads the migrate-only owner URL and app login, and checks them", () => {
+    const env = parseServerEnv(valid);
+    expect(env.DATABASE_MIGRATE_URL).toBeUndefined();
+    expect(env.DATABASE_APP_LOGIN).toBe("lift_app_login");
+    expect(env.DATABASE_APP_PASSWORD).toBeUndefined();
+
+    const set = parseServerEnv({
+      ...valid,
+      DATABASE_MIGRATE_URL: "postgres://owner:x@db:5432/lift",
+      DATABASE_APP_PASSWORD: "a".repeat(32),
+      DATABASE_APP_LOGIN: "lift_app_prod",
+    });
+    expect(set.DATABASE_MIGRATE_URL).toBe("postgres://owner:x@db:5432/lift");
+    expect(set.DATABASE_APP_LOGIN).toBe("lift_app_prod");
+
+    expect(() => parseServerEnv({ ...valid, DATABASE_MIGRATE_URL: "http://x" })).toThrow(
+      /DATABASE_MIGRATE_URL/,
+    );
+    expect(() => parseServerEnv({ ...valid, DATABASE_APP_PASSWORD: "short" })).toThrow(
+      /DATABASE_APP_PASSWORD/,
+    );
+    expect(() => parseServerEnv({ ...valid, DATABASE_APP_LOGIN: "Bad Name" })).toThrow(
+      /DATABASE_APP_LOGIN/,
+    );
+    expect(parseServerEnv({ ...valid, DATABASE_MIGRATE_URL: "" }).DATABASE_MIGRATE_URL).toBe(
+      undefined,
+    );
+  });
+
   it("rejects a missing DATABASE_URL", () => {
     expect(() => parseServerEnv({ NODE_ENV: "development" })).toThrow(/DATABASE_URL/);
   });

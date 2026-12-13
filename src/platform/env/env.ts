@@ -50,6 +50,25 @@ const serverEnvSchema = z
     DATABASE_URL: z
       .string()
       .regex(/^postgres(ql)?:\/\/.+/, { message: "must be a postgres:// URL" }),
+    // Migrate only (Phase 5, DATABASE.md section 10): the owner's URL, so app and worker can
+    // connect as the app login in DATABASE_URL. Unset: migrate uses DATABASE_URL (local dev).
+    DATABASE_MIGRATE_URL: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z
+        .string()
+        .regex(/^postgres(ql)?:\/\/.+/, { message: "must be a postgres:// URL" })
+        .optional(),
+    ),
+    // Migrate only: when the password is set, migrate creates the app login (a member of
+    // lift_app, no other powers) or sets its password, on every run (platform/db/app-login).
+    DATABASE_APP_LOGIN: z
+      .string()
+      .regex(/^[a-z][a-z0-9_]{2,62}$/, { message: "lowercase letters, digits or _" })
+      .default("lift_app_login"),
+    DATABASE_APP_PASSWORD: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z.string().min(24).optional(),
+    ),
     ENABLE_UI_PREVIEW: z
       .string()
       .optional()

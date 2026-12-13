@@ -48,7 +48,8 @@
 | Variable | Purpose | From |
 |---|---|---|
 | `DATABASE_URL` | Postgres connection for the app role (`lift_app`) | M0 |
-| `DATABASE_MIGRATE_URL` | owner role, used by `migrate` only | M0 |
+| `DATABASE_MIGRATE_URL` | owner role, used by `migrate` only (`scripts/migrate.ts`; unset locally, where migrate uses `DATABASE_URL`) | M0, read since Phase 5 |
+| `DATABASE_APP_LOGIN`, `DATABASE_APP_PASSWORD` | migrate only: with the password set (at least 24 characters), migrate creates the app login (default `lift_app_login`, member of `lift_app`) or sets its password on every run ([DATABASE.md](DATABASE.md#10-database-roles-and-seed-data)); `DATABASE_URL` of app and worker uses that login | Phase 5 |
 | `LOG_LEVEL` | pino level (`info` by default) | M0 |
 | `ENABLE_UI_PREVIEW` | build-time flag: `1` builds `/ui-preview` into a preview image (never the production image) | M0 |
 | `CLIENT_IP_HEADER` | `x-forwarded-for` (default; Caddy, first entry) or `x-real-ip` (Railway's edge, which does not set X-Forwarded-For). The only header trusted for the client address: login and QR rate limits and session records use it. Set it to what the proxy in front of the app overwrites, never to a header a client can send through | M2 |
