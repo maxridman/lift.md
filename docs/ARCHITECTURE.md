@@ -387,7 +387,7 @@ lift.md/                                # repository root
       servicing/  { ..., ports.ts }
       billing/    { ..., engine/ (pure), efactura/mapper.ts (domain -> XML DTO), ports.ts }
       bank/ projects/ procurement/ sales/ telegram-intake/ documents/ audit/ notifications/ reporting/
-    platform/     { one folder per concern, each with index.ts: action/, actor/, clock/, crypto/, dates/, db/ (pool, tx, platform schema), env/, health/, idempotency/, ids/ (uuid v7), json/ (JsonValue: what may be stored in jsonb), logger/, money/, outbox/, pagination/, prefs/, problem/, jobs/ (pg-boss install, queues, job ids), http/ (nonce CSP, `safeNextPath`; route helpers join with the first `/api/v1` handler) }
+    platform/     { one folder per concern, each with index.ts: action/, actor/, backup/ (Phase 5: sealed streams, retention, mirror plan, `runBackup` over a `BlobStore` port; S3 adapter `src/integrations/s3/blob-store.ts`, wired in `src/composition/backup.ts`, run by `scripts/backup.ts`), clock/, crypto/, dates/, db/ (pool, tx, platform schema), env/, health/, idempotency/, ids/ (uuid v7), json/ (JsonValue: what may be stored in jsonb), logger/, money/, outbox/, pagination/, prefs/, problem/, jobs/ (pg-boss install, queues, job ids), http/ (nonce CSP, `safeNextPath`; route helpers join with the first `/api/v1` handler) }
     integrations/ { efactura/, bankfeed/file/, bankfeed/berlin-group/, gotenberg/, s3/, smtp/, telegram/, stt/, llm/, clamav/, msign/, onec/ }
     composition/  { index.ts (wires ports to adapters by env) }
     worker/       { main.ts, queues.ts, subscriptions.ts, schedules.ts, handlers/ }

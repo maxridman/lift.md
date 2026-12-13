@@ -31,6 +31,8 @@
     "db:migrate": "tsx scripts/migrate.ts",
     "db:seed": "tsx --env-file-if-exists=.env scripts/seed.ts",
     "admin:create": "tsx --env-file-if-exists=.env scripts/admin-create.ts",
+    "backup": "tsx --env-file-if-exists=.env scripts/backup.ts",
+    "backup:fetch": "tsx --env-file-if-exists=.env scripts/backup-fetch.ts",
     "billing:reproduce": "tsx --env-file-if-exists=.env scripts/billing-reproduce.ts",
     "bank:anonymize": "tsx scripts/bank-anonymize.ts",
     "bank:demo-statement": "tsx scripts/bank-demo-statement.ts",
