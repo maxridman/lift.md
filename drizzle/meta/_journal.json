@@ -274,6 +274,55 @@
       "when": 1797128401543,
       "tag": "0038_sales_registration",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1797131100443,
+      "tag": "0039_billing_public_views",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1797131101068,
+      "tag": "0040_servicing_public_views",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1797131101672,
+      "tag": "0041_register_public_views",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1797131102276,
+      "tag": "0042_bank_public_views",
+      "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1797131102902,
+      "tag": "0043_projects_public_views",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1797131103545,
+      "tag": "0044_procurement_public_views",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1797131104219,
+      "tag": "0045_sales_public_views",
+      "breakpoints": true
     }
   ]
 }
