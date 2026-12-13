@@ -98,6 +98,11 @@ const TEMPLATES = {
     permission: "sales.contract.read",
     data: z.strictObject({ count: z.number().int().min(1).max(100) }),
   },
+  // The reporting views could not be refreshed after every retry (M7 phase 5).
+  "reporting.refresh.failed": {
+    permission: "admin.jobs.read",
+    data: z.strictObject({ errorCode: z.string().regex(/^[a-z0-9_]{1,40}$/i) }),
+  },
   "platform.outbox.gave_up": {
     permission: "admin.jobs.read",
     data: z.strictObject({ eventType: z.string().regex(/^[a-z0-9_.]{3,200}$/) }),

@@ -7,6 +7,7 @@ import { emit } from "@/platform/outbox";
 
 import * as q from "../db/overview";
 import { selectLatestRuns } from "../db/runs";
+import { REFRESH_REQUESTED } from "./refresh";
 import { type Aging, ageReceivables } from "../engine/aging";
 import { addMonths, monthOf } from "../engine/calendar";
 import { type Forecast, forecast } from "../engine/forecast";
@@ -297,7 +298,7 @@ export async function requestRefresh(
       after: { requestedAt: at.toISOString() },
     });
     await emit(tx, ctx, {
-      type: "reporting.refresh_requested.v1",
+      type: REFRESH_REQUESTED,
       aggregateType: "reporting",
       aggregateId: "overview",
       payload: { trigger: "manual" },

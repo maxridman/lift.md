@@ -7,6 +7,9 @@ export { REFRESH_TRIGGERS, type RefreshTrigger } from "./db/schema";
 export {
   getRefreshStatus,
   type RefreshOutcome,
+  REFRESH_REQUESTED,
+  REFRESH_SUBSCRIBER,
+  refreshErrorCode,
   refreshReports,
   type RefreshStatus,
 } from "./service/refresh";

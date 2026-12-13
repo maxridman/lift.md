@@ -1683,6 +1683,10 @@
         "title": "Approved statements need a look",
         "body": "{count, plural, one {# approved statement} other {# approved statements}} for {month} no longer match their data. Decide whether to correct them."
       },
+      "reportingRefreshFailed": {
+        "title": "The overview could not be refreshed",
+        "body": "The management overview still shows older figures (error {code}). The worker will try again tonight; check its logs."
+      },
       "outboxGaveUp": {
         "title": "A background task gave up",
         "body": "Event {eventType} could not be queued after repeated attempts. Check the worker logs."
