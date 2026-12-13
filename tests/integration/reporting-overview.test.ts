@@ -171,7 +171,7 @@ describeWithDb("management overview", () => {
     });
   });
 
-  it("queues a manual refresh, audited, but not within a minute of the last run", async () => {
+  it("queues a manual refresh, audited, but not within a minute of the last run or request", async () => {
     const outbox = async () =>
       (
         await db.execute<{ n: number }>(sql`
@@ -183,24 +183,21 @@ describeWithDb("management overview", () => {
         await db.execute<{ n: number }>(sql`
           SELECT count(*)::int AS n FROM audit.audit_log WHERE action = 'reporting.refresh.request'`)
       ).rows[0]!.n;
-    const ranAt = new Date("2026-12-13T09:00:00Z");
-    await refreshReports(db, worker, { trigger: "manual" }, { now: () => ranAt });
+    await refreshReports(db, worker, { trigger: "manual" });
     const manager = reader(["reporting.overview.read", "reporting.refresh"]);
 
-    expect(
-      await requestRefresh(db, manager, { now: () => new Date(ranAt.getTime() + 30_000) }),
-    ).toEqual({
-      status: "recent",
-      retryAfterSeconds: 30,
-    });
-    expect(await outbox()).toBe(0);
+    // Just refreshed: nothing queued.
+    expect(await requestRefresh(db, manager)).toMatchObject({ status: "recent" });
+    expect([await outbox(), await audits()]).toEqual([0, 0]);
 
-    expect(
-      await requestRefresh(db, manager, { now: () => new Date(ranAt.getTime() + 61_000) }),
-    ).toEqual({
-      status: "queued",
-    });
-    expect(await outbox()).toBe(1);
-    expect(await audits()).toBe(1);
+    // Two minutes later: queued once; a second click right after is not.
+    await db.execute(
+      sql`UPDATE reporting.refresh_run SET started_at = started_at - interval '2 minutes'`,
+    );
+    expect(await requestRefresh(db, manager)).toEqual({ status: "queued" });
+    const again = await requestRefresh(db, manager);
+    expect(again).toMatchObject({ status: "recent" });
+    expect(again.status === "recent" && again.retryAfterSeconds).toBeGreaterThan(50);
+    expect([await outbox(), await audits()]).toEqual([1, 1]);
   });
 });

@@ -1,4 +1,5 @@
-import { recordAudit } from "@/modules/audit";
+import { lastActionAt, recordAudit } from "@/modules/audit";
+import { sql } from "drizzle-orm";
 import { type ActorContext, authorize, can, type PermissionCode } from "@/platform/actor";
 import { addDays, todayInChisinau } from "@/platform/dates";
 import type { Db } from "@/platform/db/transaction";
@@ -253,6 +254,12 @@ export async function getOverview(db: Db, ctx: ActorContext, deps: Deps = {}): P
   };
 }
 
+const REQUEST_ENTRY = {
+  action: "reporting.refresh.request",
+  entityType: "reporting",
+  entityId: "overview",
+} as const;
+
 export type RefreshRequest = { status: "queued" } | { status: "recent"; retryAfterSeconds: number };
 
 /**
@@ -268,8 +275,16 @@ export async function requestRefresh(
   authorize(ctx, REFRESH);
   const at = clock(deps);
   return db.transaction(async (tx) => {
-    const { last } = await selectLatestRuns(tx);
-    const since = last ? at.getTime() - last.startedAt.getTime() : Infinity;
+    // One request at a time, so two quick clicks can't both pass the check.
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext('reporting.refresh_request'))`);
+    const [{ last }, requested] = [
+      await selectLatestRuns(tx),
+      await lastActionAt(tx, REQUEST_ENTRY),
+    ];
+    // Within a minute of the last run or the last request (queued or not yet
+    // run: a worker that is down must not pile up requests), nothing is queued.
+    const latest = Math.max(last?.startedAt.getTime() ?? 0, requested?.getTime() ?? 0);
+    const since = at.getTime() - latest;
     if (since < REFRESH_COOL_DOWN_MS) {
       return {
         status: "recent",
@@ -277,9 +292,7 @@ export async function requestRefresh(
       };
     }
     await recordAudit(tx, ctx, {
-      action: "reporting.refresh.request",
-      entityType: "reporting",
-      entityId: "overview",
+      ...REQUEST_ENTRY,
       before: null,
       after: { requestedAt: at.toISOString() },
     });

@@ -43,3 +43,25 @@ export async function selectEntityHistory(
     .orderBy(desc(auditLog.id))
     .limit(query.limit);
 }
+
+/** The time of the latest `action` on one entity (uses audit_entity_idx). */
+export async function selectLastActionAt(
+  db: DbExecutor,
+  entityType: string,
+  entityId: string,
+  action: string,
+): Promise<Date | null> {
+  const [row] = await db
+    .select({ at: auditLog.occurredAt })
+    .from(auditLog)
+    .where(
+      and(
+        eq(auditLog.entityType, entityType),
+        eq(auditLog.entityId, entityId),
+        eq(auditLog.action, action),
+      ),
+    )
+    .orderBy(desc(auditLog.occurredAt))
+    .limit(1);
+  return row?.at ?? null;
+}
