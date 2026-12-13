@@ -1,10 +1,12 @@
 "use client";
 
-import { Download, FileText, Film, Image as ImageIcon } from "lucide-react";
+import { Download, FileText, Film, Image as ImageIcon, Play } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { useState } from "react";
 
 import { cn } from "../lib/cn";
 import { formatBytes } from "./format-bytes";
+import { MediaViewer } from "./media-viewer";
 
 /**
  * Stored files: a list with downloads, and a gallery of photo and video
@@ -57,59 +59,94 @@ export function FileList({ files, className }: { files: StoredFileItem[]; classN
 }
 
 /** Photos and videos as tiles; other files (PDF) as named tiles that open them. */
+const isViewable = (file: StoredFileItem) =>
+  file.mimeType.startsWith("image/") || file.mimeType.startsWith("video/");
+
+/**
+ * Photo and video thumbnails that open in the in-page `MediaViewer`; other
+ * files are named tiles that download. `sm` is a row of small thumbnails for
+ * cards (Telegram queries); `md` a square grid.
+ */
 export function MediaGallery({
   files,
+  size = "md",
   className,
 }: {
   files: StoredFileItem[];
+  size?: "sm" | "md";
   className?: string;
 }) {
   const t = useTranslations("ui.files");
+  const [open, setOpen] = useState<number | null>(null);
+  const viewable = files.filter(isViewable);
   if (files.length === 0) return <p className="text-secondary text-text-muted">{t("none")}</p>;
+  const tile = cn(
+    "overflow-hidden rounded-md border border-border bg-surface-muted",
+    size === "sm" ? "size-20 shrink-0" : "aspect-square",
+  );
   return (
-    <ul
-      className={cn("grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4", className)}
-      data-slot="media-gallery"
-    >
-      {files.map((file) => (
-        <li
-          key={file.id}
-          className="aspect-square overflow-hidden rounded-md border border-border bg-surface-muted"
-        >
-          {file.mimeType.startsWith("video/") ? (
-            <video
-              controls
-              preload="metadata"
-              src={fileHref(file.id)}
-              aria-label={file.name}
-              className="size-full object-cover"
-            />
-          ) : (
-            <a
-              href={fileHref(file.id)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex size-full flex-col items-center justify-center gap-2 p-2 text-center hover:bg-surface-hover"
-            >
-              {file.mimeType.startsWith("image/") ? (
-                // A redirect to a short-lived storage URL: next/image can't optimize it.
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={fileHref(file.id)}
-                  alt={file.name}
-                  loading="lazy"
-                  className="size-full object-cover"
-                />
-              ) : (
-                <>
-                  <FileText aria-hidden className="size-8 text-text-muted" />
-                  <span className="line-clamp-2 text-secondary text-text">{file.name}</span>
-                </>
-              )}
-            </a>
-          )}
-        </li>
-      ))}
-    </ul>
+    <>
+      <ul
+        className={cn(
+          size === "sm"
+            ? "flex flex-wrap gap-2"
+            : "grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4",
+          className,
+        )}
+        data-slot="media-gallery"
+        data-size={size}
+      >
+        {files.map((file) => (
+          <li key={file.id} className={tile}>
+            {isViewable(file) ? (
+              <button
+                type="button"
+                aria-label={t("view", { name: file.name })}
+                onClick={() => setOpen(viewable.indexOf(file))}
+                className="group relative block size-full cursor-zoom-in hover:opacity-90"
+              >
+                {file.mimeType.startsWith("video/") ? (
+                  <>
+                    <video
+                      muted
+                      preload="metadata"
+                      src={fileHref(file.id)}
+                      aria-hidden
+                      tabIndex={-1}
+                      className="pointer-events-none size-full object-cover"
+                    />
+                    <span className="absolute inset-0 flex items-center justify-center">
+                      <span className="flex size-8 items-center justify-center rounded-full bg-overlay text-on-primary">
+                        <Play aria-hidden className="size-4" />
+                      </span>
+                    </span>
+                  </>
+                ) : (
+                  // A redirect to a short-lived storage URL: next/image can't optimize it.
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={fileHref(file.id)}
+                    alt={file.name}
+                    loading="lazy"
+                    className="size-full object-cover"
+                  />
+                )}
+              </button>
+            ) : (
+              <a
+                href={fileHref(file.id)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex size-full flex-col items-center justify-center gap-2 p-2 text-center hover:bg-surface-hover"
+              >
+                <FileText aria-hidden className="size-8 text-text-muted" />
+                <span className="line-clamp-2 text-secondary text-text">{file.name}</span>
+              </a>
+            )}
+          </li>
+        ))}
+      </ul>
+      <MediaViewer files={viewable} index={open} onIndexChange={setOpen} />
+    </>
   );
 }

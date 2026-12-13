@@ -110,6 +110,7 @@ export { FileUploader, type FileUploaderProps } from "./files/file-uploader";
 export { FilePicker } from "./files/file-picker";
 export { useRefreshWhile } from "./patterns/use-refresh-while";
 export { fileHref, FileList, MediaGallery, type StoredFileItem } from "./files/file-list";
+export { MediaViewer } from "./files/media-viewer";
 export { formatBytes } from "./files/format-bytes";
 export {
   browserTransport,
