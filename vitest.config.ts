@@ -60,6 +60,8 @@ export default defineConfig({
               // M4: the stage machine and the receipt rules (plan: at least 90 %).
               "src/modules/projects/engine/**": { lines: 90 },
               "src/modules/procurement/engine/**": { lines: 90 },
+              // M6: the pipeline, offer pricing and milestone rules (plan: at least 90 %).
+              "src/modules/sales/engine/**": { lines: 90 },
             },
     },
     projects: [

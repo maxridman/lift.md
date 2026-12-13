@@ -218,10 +218,10 @@ flowchart LR
 **Deliverables:** sales board; vendor specification request form; offer editor with versions; approval flow for administration; contract registration for legal; milestone payment schedule visible to accounting; `sales` schema migrations.
 
 **Acceptance criteria:**
-- [ ] Leads and opportunities move on a sales board.
-- [ ] A vendor specification can be requested and attached before an offer is drafted.
-- [ ] An offer approved by administration creates a project and a contract registration task for legal.
-- [ ] A registered contract appears in the register, and its milestone payments are visible to accounting.
+- [x] Leads and opportunities move on a sales board.
+- [x] A vendor specification can be requested and attached before an offer is drafted.
+- [x] An offer approved by administration creates a project and a contract registration task for legal.
+- [x] A registered contract appears in the register, and its milestone payments are visible to accounting.
 
 ## M7. Management overview
 
