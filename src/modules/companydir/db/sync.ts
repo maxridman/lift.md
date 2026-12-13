@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull, ne, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, lt, ne, or, sql } from "drizzle-orm";
 
 import type { DbExecutor } from "@/platform/db/transaction";
 
@@ -23,6 +23,45 @@ export type ChangeInsert = typeof companyChange.$inferInsert;
 export async function findSnapshotBySha(db: DbExecutor, sha: string): Promise<SnapshotRow | null> {
   const [row] = await db.select().from(snapshot).where(eq(snapshot.fileSha256, sha)).limit(1);
   return row ?? null;
+}
+
+/**
+ * Takes a snapshot row over for a new attempt: only a `failed` row, or one
+ * still `running` that started before `staleBefore` (its worker died). The
+ * condition is in the UPDATE itself, so two workers can't both take it.
+ * Returns false when the row is no longer retryable.
+ */
+export async function claimSnapshotForRetry(
+  db: DbExecutor,
+  id: string,
+  staleBefore: Date,
+  patch: Pick<typeof snapshot.$inferInsert, "source" | "startedBy" | "startedAt">,
+): Promise<boolean> {
+  const rows = await db
+    .update(snapshot)
+    .set({
+      ...patch,
+      outcome: "running",
+      snapshotDate: null,
+      rowsTotal: null,
+      rowsNew: null,
+      rowsChanged: null,
+      rowsRemoved: null,
+      warnings: {},
+      rejectReason: null,
+      finishedAt: null,
+    })
+    .where(
+      and(
+        eq(snapshot.id, id),
+        or(
+          eq(snapshot.outcome, "failed"),
+          and(eq(snapshot.outcome, "running"), lt(snapshot.startedAt, staleBefore)),
+        ),
+      ),
+    )
+    .returning({ id: snapshot.id });
+  return rows.length > 0;
 }
 
 export async function lastAppliedSnapshot(db: DbExecutor): Promise<SnapshotRow | null> {
@@ -232,12 +271,25 @@ export async function replaceActivityCodes(
   }
 }
 
-/** The newest snapshot that came from a download (any outcome). */
-export async function lastDownloadedSnapshot(db: DbExecutor): Promise<SnapshotRow | null> {
+/**
+ * The newest snapshot that came from a download and counts as seen: not a
+ * `failed` one, nor a `running` one older than `staleBefore`. Those are
+ * downloaded and imported again.
+ */
+export async function lastDownloadedSnapshot(
+  db: DbExecutor,
+  staleBefore: Date,
+): Promise<SnapshotRow | null> {
   const [row] = await db
     .select()
     .from(snapshot)
-    .where(sql`${snapshot.source} IS NOT NULL`)
+    .where(
+      and(
+        sql`${snapshot.source} IS NOT NULL`,
+        ne(snapshot.outcome, "failed"),
+        or(ne(snapshot.outcome, "running"), sql`${snapshot.startedAt} >= ${staleBefore}`),
+      ),
+    )
     .orderBy(sql`${snapshot.startedAt} DESC`)
     .limit(1);
   return row ?? null;

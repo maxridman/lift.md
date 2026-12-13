@@ -23,6 +23,7 @@ import {
 
 import {
   type ChangeInsert,
+  claimSnapshotForRetry,
   type CompanyInsert,
   closeRoles,
   companiesByKeys,
@@ -92,6 +93,9 @@ export type RejectReason =
   | "too_large"
   | "unreadable";
 
+/** A `running` snapshot older than this is taken to have died with its worker. */
+export const STALE_RUN_MS = 30 * 60 * 1000;
+
 /** A file the import refuses; nothing was written but the snapshot row. */
 export class SyncRejected extends Error {
   constructor(
@@ -135,7 +139,12 @@ const isLookupSheet = (name: string) =>
   cellText(name)?.toLowerCase().startsWith("clasificare") ?? false;
 const isLicensedSheet = (name: string) => /^clasificare\s+licen/i.test(name.trim());
 
-/** Imports one register file. Re-importing a file already seen reports "unchanged". */
+/**
+ * Imports one register file. A file already applied, unchanged or rejected
+ * (or being imported right now) reports "unchanged". A file whose import
+ * failed, or stopped `running` over STALE_RUN_MS ago, is imported again in
+ * the same snapshot row (its sha256 is unique).
+ */
 export async function importRegisterFile(
   db: Db,
   ctx: ActorContext,
@@ -144,17 +153,22 @@ export async function importRegisterFile(
 ): Promise<SyncReport> {
   authorize(ctx, PERMISSION);
   const now = options.now ?? (() => new Date());
-  const seen = await findSnapshotBySha(db, file.sha256);
-  if (seen) return { snapshotId: seen.id, outcome: "unchanged" };
-
-  const snapshotId = newId();
-  await insertSnapshot(db, {
-    id: snapshotId,
-    fileSha256: file.sha256,
+  const start = {
     source: file.source,
     startedBy: ctx.kind === "user" ? ctx.userId : (ctx.onBehalfOf ?? null),
     startedAt: now(),
-  });
+  };
+  const seen = await findSnapshotBySha(db, file.sha256);
+  let snapshotId: string;
+  if (seen) {
+    const staleBefore = new Date(start.startedAt.getTime() - STALE_RUN_MS);
+    const retry = await claimSnapshotForRetry(db, seen.id, staleBefore, start);
+    if (!retry) return { snapshotId: seen.id, outcome: "unchanged" };
+    snapshotId = seen.id;
+  } else {
+    snapshotId = newId();
+    await insertSnapshot(db, { id: snapshotId, fileSha256: file.sha256, ...start });
+  }
 
   try {
     const report = await db.transaction((tx) => applyFile(tx, ctx, file, snapshotId, options));
@@ -198,7 +212,8 @@ export async function syncFromSource(
 ): Promise<SyncReport> {
   authorize(ctx, PERMISSION);
   const info = await source.latest();
-  const last = await lastDownloadedSnapshot(db);
+  const now = deps.now ?? (() => new Date());
+  const last = await lastDownloadedSnapshot(db, new Date(now().getTime() - STALE_RUN_MS));
   if (last && sameFile(info, last.source)) return { snapshotId: last.id, outcome: "unchanged" };
   const path = join(deps.tmpDir, `asp-register-${newId()}.xlsx`);
   try {

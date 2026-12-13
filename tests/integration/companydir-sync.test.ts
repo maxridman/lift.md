@@ -299,4 +299,58 @@ describeWithDb("company directory import", () => {
     expect(readdirSync(tmpDir)).toEqual([]);
     rmSync(tmpDir, { recursive: true, force: true });
   });
+
+  describe("retries a file whose import did not finish", () => {
+    const worker = () =>
+      systemActor("worker:companydir", ["companydir.sync"], { requestId: newId() });
+    const rows = [...base, syntheticCompany(1, { "Denumirea completă": "SRL Alt Nume" })];
+
+    async function seedSnapshot(sha: string, outcome: string, startedAt: Date, source?: unknown) {
+      const id = newId();
+      await db.execute(sql`
+        INSERT INTO companydir.snapshot (id, file_sha256, outcome, reject_reason, started_at, finished_at, source)
+        VALUES (${id}, ${sha}, ${outcome}, ${outcome === "failed" ? "internal_error" : null},
+                ${startedAt.toISOString()}, ${outcome === "failed" ? startedAt.toISOString() : null},
+                ${source === undefined ? null : JSON.stringify(source)}::jsonb)`);
+      return id;
+    }
+
+    it("imports a failed file again, in the same snapshot row", async () => {
+      const f = await file(rows, { date: "26.01.2027" });
+      const id = await seedSnapshot(f.sha256, "failed", new Date(Date.now() - 60_000));
+      const report = await importRegisterFile(db, worker(), f);
+      expect(report).toMatchObject({ snapshotId: id, outcome: "applied" });
+      const { rows: snap } = await db.execute<{ outcome: string; reject_reason: string | null }>(
+        sql`SELECT outcome, reject_reason FROM companydir.snapshot WHERE id = ${id}`,
+      );
+      expect(snap).toEqual([{ outcome: "applied", reject_reason: null }]);
+      // Applied now: the same file is seen.
+      expect((await importRegisterFile(db, worker(), f)).outcome).toBe("unchanged");
+    });
+
+    it("takes over a run that has been running for over 30 minutes, not a recent one", async () => {
+      const recent = await file(rows, { date: "02.02.2027" });
+      await seedSnapshot(recent.sha256, "running", new Date(Date.now() - 60_000));
+      expect((await importRegisterFile(db, worker(), recent)).outcome).toBe("unchanged");
+
+      const stale = await file(rows, { date: "03.02.2027" });
+      const id = await seedSnapshot(stale.sha256, "running", new Date(Date.now() - 31 * 60_000));
+      expect(await importRegisterFile(db, worker(), stale)).toMatchObject({
+        snapshotId: id,
+        outcome: "applied",
+      });
+    });
+
+    it("downloads again when the last download failed", async () => {
+      const tmpDir = mkdtempSync(join(tmpdir(), "asp-dl-"));
+      const f = await file(rows, { date: "09.02.2027" });
+      const source = createFakeRegisterSource({ path: f.path, info: { etag: '"v9"' } });
+      const info = await source.latest();
+      await seedSnapshot(f.sha256, "failed", new Date(), info);
+      const report = await syncFromSource(db, worker(), source, { tmpDir });
+      expect(report.outcome).toBe("applied");
+      expect(source.downloads).toBe(1);
+      rmSync(tmpDir, { recursive: true, force: true });
+    });
+  });
 });
