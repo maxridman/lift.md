@@ -103,6 +103,21 @@ export function useBellItems(items: readonly NotificationItem[]): BellItem[] {
             href: UUID.test(opportunityId) ? `/sales/opportunities/${opportunityId}` : undefined,
           };
         }
+        if (n.template === "sales.offer.submitted" || n.template === "sales.offer.decided") {
+          const opportunityId = String(n.data.opportunityId ?? "");
+          const key =
+            n.template === "sales.offer.submitted"
+              ? "offerSubmitted"
+              : n.data.decision === "approved"
+                ? "offerApproved"
+                : "offerReturned";
+          return {
+            ...base,
+            title: t(`${key}.title`),
+            body: t(`${key}.body`, { number: String(n.data.number ?? "") }),
+            href: UUID.test(opportunityId) ? `/sales/opportunities/${opportunityId}` : undefined,
+          };
+        }
         if (n.template === "platform.outbox.gave_up") {
           return {
             ...base,

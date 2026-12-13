@@ -95,7 +95,7 @@ Permission catalog (MVP, extendable per module):
 | `bank.settings.write` | own bank accounts, expense categories and counterparty rules | accounting |
 | `sales.read` | see the sales board, opportunities (with prospect contacts, estimates and lost reasons), vendor specification requests, sales files and the opportunity history (built M6 phase 1, ADR-059) | sales, legal, management, admin |
 | `sales.write` | create leads, edit, qualify, move, lose and reopen any opportunity, reassign its owner (to a holder of `sales.write`), request, receive and cancel vendor specifications and attach files (upload purpose `sales.files`). The sales team shares the board, so this is not limited to one's own opportunities; every change is audited | sales, management, admin |
-| `sales.offer.approve` (sensitive) | approve or return an offer and set payment milestones (M6 phase 4) | management |
+| `sales.offer.approve` (sensitive) | approve or return an offer and set payment milestones (built M6 phase 4). The holder may approve an offer they submitted themselves (one manager approves at this size; `submitted_by` and `decided_by` are both kept and audited; ADR-059) | management |
 | `sales.contract.read` | see sales contracts and milestones (M6 phase 7) | sales, legal, accounting, management, admin |
 | `sales.contract.register` | register a sales contract (also needs `register.contract.write`, M6 phase 7) | legal |
 | `sales.milestone.write` (sensitive) | change payment milestones before they are due, with a reason (M6 phase 7) | management |

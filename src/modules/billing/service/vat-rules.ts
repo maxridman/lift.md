@@ -11,10 +11,13 @@ import {
   insertVatRule,
   selectClosedFrom,
   selectOpenVatRule,
+  selectVatRuleOn,
   selectVatRules,
   type VatRuleRow,
 } from "../db/billing";
-import { createVatRuleSchema } from "../schemas";
+import { createVatRuleSchema, type VAT_TREATMENTS } from "../schemas";
+
+type VatTreatment = (typeof VAT_TREATMENTS)[number];
 
 /**
  * VAT rules as dated data (ADR-004, docs/DATABASE.md section 5). A new rule
@@ -38,6 +41,19 @@ const monthOf = (day: string) => `${day.slice(0, 7)}-01`;
  */
 export async function isLockedFrom(tx: Tx, day: string): Promise<boolean> {
   return selectClosedFrom(tx, monthOf(day));
+}
+
+/**
+ * Installation-work VAT for sales offers (ADR-059), without an actor: sales
+ * reaches it only through its VatPolicy port, wired in src/composition.
+ */
+export async function projectWorkVatRule(
+  tx: Tx,
+  buildingType: "residential" | "commercial",
+  day: string,
+): Promise<{ id: string; treatment: VatTreatment; rateBp: number } | undefined> {
+  const row = await selectVatRuleOn(tx, buildingType, "project_work", day);
+  return row && { id: row.id, treatment: row.treatment as VatTreatment, rateBp: row.rateBp };
 }
 
 export async function listVatRules(db: DbExecutor, ctx: ActorContext): Promise<VatRule[]> {

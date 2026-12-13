@@ -157,17 +157,26 @@ const config = [
     },
   },
   {
-    // The billing and bank engines are pure (ARCHITECTURE section 5, ADR-057):
-    // no I/O, no database, no clock, no randomness. Only module files and the hash.
-    files: ["src/modules/billing/engine/**/*.ts", "src/modules/bank/engine/**/*.ts"],
-    ignores: ["src/modules/billing/engine/**/*.test.ts", "src/modules/bank/engine/**/*.test.ts"],
+    // The billing, bank and sales engines are pure (ARCHITECTURE section 5, ADR-057, ADR-059):
+    // no I/O, no database, no clock, no randomness. Only module files, the hash and the
+    // shared exact arithmetic of platform/money/arith (itself pure).
+    files: [
+      "src/modules/billing/engine/**/*.ts",
+      "src/modules/bank/engine/**/*.ts",
+      "src/modules/sales/engine/**/*.ts",
+    ],
+    ignores: [
+      "src/modules/billing/engine/**/*.test.ts",
+      "src/modules/bank/engine/**/*.test.ts",
+      "src/modules/sales/engine/**/*.test.ts",
+    ],
     rules: {
       "no-restricted-imports": [
         "error",
         {
           patterns: [
             {
-              regex: "^(?!\\.{1,2}/|node:crypto$)",
+              regex: "^(?!\\.{1,2}/|node:crypto$|@/platform/money/arith$)",
               message: "The engines are pure: import only module files (and node:crypto).",
             },
           ],

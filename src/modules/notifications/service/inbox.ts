@@ -68,6 +68,23 @@ const TEMPLATES = {
       number: z.string().regex(/^OP-[0-9]{4,}$/),
     }),
   },
+  // An offer waits for a decision (M6 phase 4): to whoever approves offers.
+  "sales.offer.submitted": {
+    permission: "sales.offer.approve",
+    data: z.strictObject({
+      opportunityId: z.uuid(),
+      number: z.string().regex(/^OF-[0-9]{4,}$/),
+    }),
+  },
+  // An offer was approved or returned: to the opportunity's owner and the submitter.
+  "sales.offer.decided": {
+    permission: "sales.read",
+    data: z.strictObject({
+      opportunityId: z.uuid(),
+      number: z.string().regex(/^OF-[0-9]{4,}$/),
+      decision: z.enum(["approved", "returned"]),
+    }),
+  },
   "platform.outbox.gave_up": {
     permission: "admin.jobs.read",
     data: z.strictObject({ eventType: z.string().regex(/^[a-z0-9_.]{3,200}$/) }),

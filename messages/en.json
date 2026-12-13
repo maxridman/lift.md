@@ -520,7 +520,20 @@
     "not_a_lead": "Only a lead can be qualified.",
     "owner_no_access": "This person doesn't work on sales.",
     "stale_opportunity": "Someone else changed this opportunity meanwhile. Refresh the page.",
-    "spec_final": "This request is already closed."
+    "spec_final": "This request is already closed.",
+    "offer_live": "This opportunity already has an offer in progress.",
+    "offer_not_draft": "This offer version was already submitted and can no longer change.",
+    "offer_not_submitted": "This offer is not waiting for approval.",
+    "stale_offer": "Someone else changed this offer meanwhile. Refresh the page.",
+    "offer_empty": "Add at least one line to the offer.",
+    "offer_zero_total": "The offer comes to 0 lei.",
+    "offer_too_large": "The offer comes to more than 100 000 000 lei.",
+    "spec_required": "Record a received vendor specification before submitting the offer.",
+    "vat_rule_missing": "No VAT rule for installation work is set for this building type. Ask accounting to add one.",
+    "milestones_required": "Add at least one payment milestone.",
+    "milestone_amount": "Each milestone needs an amount above 0.",
+    "milestone_due": "Each milestone needs when it is due: on signing, a project stage or a date.",
+    "milestones_total": "The milestones must add up to the offer total."
   },
   "users": {
     "title": "Users",
@@ -1390,7 +1403,8 @@
     "lineKinds": {
       "manual": "Manual",
       "service_fee": "Service Fee",
-      "spare_part": "Spare Part"
+      "spare_part": "Spare Part",
+      "project_work": "Installation Work"
     },
     "treatments": {
       "exempt": "Exempt",
@@ -1682,6 +1696,18 @@
       "specReceived": {
         "title": "Specification Received",
         "body": "The vendor's specification for {number} has arrived."
+      },
+      "offerSubmitted": {
+        "title": "Offer Awaits Approval",
+        "body": "Offer {number} was sent for approval."
+      },
+      "offerApproved": {
+        "title": "Offer Approved",
+        "body": "Offer {number} was approved."
+      },
+      "offerReturned": {
+        "title": "Offer Returned",
+        "body": "Offer {number} was returned with a note."
       }
     }
   },

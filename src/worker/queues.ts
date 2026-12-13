@@ -64,6 +64,14 @@ export const QUEUES: readonly QueueSpec[] = [
     deadLetter: DEAD_LETTER,
   },
   {
+    // One transaction; a rerun of the same event is skipped (processed_event).
+    name: "sales.notify-offer-submitted",
+    retryLimit: 3,
+    retryDelay: 30,
+    expireInSeconds: 60,
+    deadLetter: DEAD_LETTER,
+  },
+  {
     // On the sender's behalf; once per event and one live request per part.
     name: "procurement.from-spare-part",
     retryLimit: 3,

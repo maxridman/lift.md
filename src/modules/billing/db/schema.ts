@@ -47,7 +47,10 @@ export const vatRule = billingSchema.table(
   },
   (t) => [
     check("vat_rule_building_type_ck", sql`${t.buildingType} IN ('residential','commercial')`),
-    check("vat_rule_line_kind_ck", sql`${t.lineKind} IN ('service_fee','spare_part','manual')`),
+    check(
+      "vat_rule_line_kind_ck",
+      sql`${t.lineKind} IN ('service_fee','spare_part','manual','project_work')`,
+    ),
     check("vat_rule_treatment_ck", sql`${t.treatment} IN ('standard','reduced','zero','exempt')`),
     check("vat_rule_rate_ck", sql`${t.rateBp} BETWEEN 0 AND 10000`),
     check("vat_rule_zero_rate_ck", sql`(${t.treatment} IN ('zero','exempt')) = (${t.rateBp} = 0)`),
