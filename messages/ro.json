@@ -3457,7 +3457,10 @@
       "domainMatch": "{name} (același domeniu)",
       "hasAttachments": "Are atașamente",
       "older": "Mai vechi",
-      "client": "Client"
+      "client": "Client",
+      "newer": "Mai noi",
+      "folderNav": "Dosare",
+      "menu": "Dosare și căsuțe poștale"
     },
     "thread": {
       "noSubject": "(fără subiect)",
@@ -3478,7 +3481,8 @@
       "showImages": "Arată Imaginile",
       "attachments": "Atașamente",
       "blocked": "Blocat: fișier program",
-      "tooLarge": "Prea mare"
+      "tooLarge": "Prea mare",
+      "actions": "Acțiuni conversație"
     },
     "clientCard": {
       "title": "E-mail",

@@ -58,6 +58,7 @@ export default async function MailPage({
       mailboxId={chosen?.id ?? null}
       folder={folder}
       q={q}
+      paged={isCursor(sp.cursor)}
       threads={page.items.map((i) => threadItem(i, names))}
       nextCursor={page.nextCursor}
     />

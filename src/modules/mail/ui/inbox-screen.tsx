@@ -1,6 +1,19 @@
 "use client";
 
-import { Mail, Paperclip, Search, Settings } from "lucide-react";
+import {
+  Archive,
+  ChevronLeft,
+  ChevronRight,
+  Inbox,
+  type LucideIcon,
+  Mail,
+  Menu,
+  Paperclip,
+  Search,
+  Send,
+  Settings,
+  Trash2,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
@@ -11,24 +24,34 @@ import {
   Card,
   cn,
   DateText,
+  Drawer,
   EmptyState,
+  IconButton,
   Input,
   PageHeader,
-  Tabs,
 } from "@/ui";
 
 import { FOLDER_TABS, type FolderTab, type InboxMailboxItem, type ThreadItem } from "./types";
 
+const FOLDER_ICONS: Record<FolderTab, LucideIcon> = {
+  inbox: Inbox,
+  sent: Send,
+  archive: Archive,
+  trash: Trash2,
+};
+
 /**
- * Mail (M9 phase 4, ADR-065): the user's own mailbox and the shared inboxes
- * they belong to, one at a time, by folder, newest first. Selection, folder,
- * search and paging live in the URL.
+ * Mail (M9, ADR-065), laid out like Gmail because staff already know it:
+ * folders and mailboxes in a narrow left rail, search on top, and one dense
+ * row per conversation (sender, subject and snippet, date). Selection,
+ * folder, search and paging live in the URL.
  */
 export function MailInboxScreen({
   mailboxes,
   mailboxId,
   folder,
   q,
+  paged = false,
   threads,
   nextCursor,
 }: {
@@ -36,6 +59,8 @@ export function MailInboxScreen({
   mailboxId: string | null;
   folder: FolderTab;
   q: string;
+  /** True past the first page, to offer "Newer". */
+  paged?: boolean;
   threads: ThreadItem[];
   nextCursor: string | null;
 }) {
@@ -44,6 +69,7 @@ export function MailInboxScreen({
   const router = useRouter();
   const pathname = usePathname();
   const [search, setSearch] = useState(q);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const href = (over: Record<string, string | null>) => {
     const p = new URLSearchParams();
@@ -52,17 +78,19 @@ export function MailInboxScreen({
     return `${pathname}?${p.toString()}`;
   };
 
-  const accounts = (
-    <Link href="/mail/accounts" className={buttonVariants({ variant: "secondary" })}>
-      <Settings aria-hidden className="size-4" />
-      {t("accounts")}
-    </Link>
-  );
-
   if (mailboxes.length === 0) {
     return (
       <>
-        <PageHeader title={tn("mail")} description={t("description")} actions={accounts} />
+        <PageHeader
+          title={tn("mail")}
+          description={t("description")}
+          actions={
+            <Link href="/mail/accounts" className={buttonVariants({ variant: "secondary" })}>
+              <Settings aria-hidden className="size-4" />
+              {t("accounts")}
+            </Link>
+          }
+        />
         <Card>
           <EmptyState
             icon={Mail}
@@ -79,137 +107,261 @@ export function MailInboxScreen({
     );
   }
 
+  const current = mailboxes.find((m) => m.id === mailboxId) ?? mailboxes[0]!;
+  const label = (m: InboxMailboxItem) =>
+    m.kind === "personal" ? t("myMailbox") : (m.displayName ?? m.address);
+  const railProps = { folder, current, mailboxes, href, label };
+
   return (
-    <>
-      <PageHeader title={tn("mail")} description={t("description")} actions={accounts} />
-      <div className="flex flex-col gap-section lg:flex-row">
-        <nav aria-label={t("mailboxes")} className="lg:w-64 lg:shrink-0">
-          <ul className="flex flex-row flex-wrap gap-2 lg:flex-col">
-            {mailboxes.map((m) => (
-              <li key={m.id}>
-                <Link
-                  href={href({ mailbox: m.id, folder: "inbox", q: null, cursor: null })}
-                  aria-current={m.id === mailboxId ? "page" : undefined}
-                  className={cn(
-                    "text-sm flex items-center justify-between gap-2 rounded-md px-3 py-2",
-                    m.id === mailboxId
-                      ? "bg-primary-subtle font-medium text-primary"
-                      : "hover:bg-surface-muted",
-                  )}
-                >
-                  <span className="flex min-w-0 flex-col">
-                    <span className="truncate">
-                      {m.kind === "personal" ? t("myMailbox") : (m.displayName ?? m.address)}
-                    </span>
-                    <span className="text-xs truncate text-text-muted">{m.address}</span>
-                  </span>
-                  {m.unread > 0 ? (
-                    <Badge tone="primary">
-                      <span aria-hidden>{m.unread}</span>
-                      <span className="sr-only">{t("unreadCount", { count: m.unread })}</span>
-                    </Badge>
-                  ) : null}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
+    <div className="flex flex-col gap-3">
+      <h1 className="sr-only">{tn("mail")}</h1>
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-start">
+        <aside className="hidden lg:flex lg:w-56 lg:shrink-0">
+          <MailRail {...railProps} />
+        </aside>
 
-        <div className="flex min-w-0 flex-1 flex-col gap-4">
-          <Tabs
-            panels={false}
-            value={folder}
-            onValueChange={(v) => router.push(href({ folder: v, cursor: null }))}
-            items={FOLDER_TABS.map((v) => ({ value: v, label: t(`folders.${v}`), content: null }))}
-          />
-          <form
-            key={`${mailboxId}:${q}`}
-            role="search"
-            className="flex gap-2"
-            onSubmit={(e) => {
-              e.preventDefault();
-              router.push(href({ q: search.trim() || null, cursor: null }));
-            }}
-          >
-            <Input
-              aria-label={t("search")}
-              placeholder={t("searchHint")}
-              value={search}
-              maxLength={200}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-            <button type="submit" className={buttonVariants({ variant: "secondary" })}>
-              <Search aria-hidden className="size-4" />
-              {t("search")}
-            </button>
-          </form>
+        <div className="flex min-w-0 flex-1 flex-col gap-3">
+          <div className="flex items-center gap-2">
+            <IconButton
+              label={t("menu")}
+              className="lg:hidden"
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpen(true)}
+            >
+              <Menu />
+            </IconButton>
+            <Drawer
+              open={menuOpen}
+              onOpenChange={setMenuOpen}
+              side="left"
+              title={tn("mail")}
+              className="lg:hidden"
+            >
+              <MailRail {...railProps} onNavigate={() => setMenuOpen(false)} />
+            </Drawer>
+            <form
+              key={`${current.id}:${q}`}
+              role="search"
+              className="relative flex-1"
+              onSubmit={(e) => {
+                e.preventDefault();
+                router.push(href({ q: search.trim() || null, cursor: null }));
+              }}
+            >
+              <button
+                type="submit"
+                aria-label={t("search")}
+                title={t("search")}
+                className="absolute top-1/2 left-3 z-10 -translate-y-1/2 text-text-muted hover:text-text"
+              >
+                <Search aria-hidden className="size-4" />
+              </button>
+              <Input
+                aria-label={t("searchHint")}
+                placeholder={`${t("search")}: ${t("searchHint")}`}
+                value={search}
+                maxLength={200}
+                className="pl-10"
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </form>
+            <Link
+              href="/mail/accounts"
+              aria-label={t("accounts")}
+              title={t("accounts")}
+              className={buttonVariants({ variant: "ghost", size: "icon" })}
+            >
+              <Settings aria-hidden className="size-5" />
+            </Link>
+          </div>
 
-          <Card>
+          <Card padding="none">
+            <div className="flex h-10 items-center justify-between gap-2 border-b border-border px-4">
+              <span className="text-sm min-w-0 truncate">
+                <span className="font-semibold">{label(current)}</span>
+                <span className="ml-2 text-text-muted">{current.address}</span>
+              </span>
+              <span className="flex shrink-0 items-center gap-1">
+                {paged ? (
+                  <Link
+                    href={href({ cursor: null })}
+                    aria-label={t("newer")}
+                    title={t("newer")}
+                    className={buttonVariants({ variant: "ghost", size: "icon-sm" })}
+                  >
+                    <ChevronLeft aria-hidden className="size-4" />
+                  </Link>
+                ) : null}
+                {nextCursor ? (
+                  <Link
+                    href={href({ cursor: nextCursor })}
+                    aria-label={t("older")}
+                    title={t("older")}
+                    className={buttonVariants({ variant: "ghost", size: "icon-sm" })}
+                  >
+                    <ChevronRight aria-hidden className="size-4" />
+                  </Link>
+                ) : null}
+              </span>
+            </div>
+
             {threads.length === 0 ? (
               <EmptyState title={q ? t("noResults") : t(`empty.${folder}`)} />
             ) : (
               <ul className="flex flex-col divide-y divide-border">
                 {threads.map((th) => (
-                  <li key={th.id}>
-                    <Link
-                      href={`/mail/threads/${th.id}`}
-                      className="flex flex-col gap-1 px-2 py-3 hover:bg-surface-muted sm:flex-row sm:items-start sm:gap-4"
-                    >
-                      <span
-                        className={cn(
-                          "text-sm w-48 shrink-0 truncate",
-                          th.unread > 0 && "font-semibold",
-                        )}
-                      >
-                        {th.fromName ?? th.fromAddress ?? t("unknownSender")}
-                        {th.messages > 1 ? (
-                          <span className="ml-1 text-text-muted">({th.messages})</span>
-                        ) : null}
-                      </span>
-                      <span className="flex min-w-0 flex-1 flex-col">
-                        <span className={cn("text-sm truncate", th.unread > 0 && "font-semibold")}>
-                          {th.unread > 0 ? <span className="sr-only">{t("unread")} </span> : null}
-                          {th.subject || t("noSubject")}
-                        </span>
-                        <span className="text-xs truncate text-text-muted">{th.snippet}</span>
-                        {th.clients.length > 0 ? (
-                          <span className="mt-1 flex flex-wrap gap-1">
-                            {th.clients.map((c) => (
-                              <Badge key={c.id} tone={th.domainOnly ? "warning" : "info"}>
-                                {th.domainOnly ? t("domainMatch", { name: c.name }) : c.name}
-                              </Badge>
-                            ))}
-                          </span>
-                        ) : null}
-                      </span>
-                      <span className="text-xs flex shrink-0 items-center gap-2 text-text-muted">
-                        {th.hasAttachments ? (
-                          <Paperclip
-                            role="img"
-                            aria-label={t("hasAttachments")}
-                            className="size-4"
-                          />
-                        ) : null}
-                        <DateText value={th.lastMessageAt} format="datetime" />
-                      </span>
-                    </Link>
-                  </li>
+                  <ThreadRow key={th.id} thread={th} />
                 ))}
               </ul>
             )}
           </Card>
-          {nextCursor ? (
-            <div className="flex justify-end">
-              <Link
-                href={href({ cursor: nextCursor })}
-                className={buttonVariants({ variant: "secondary" })}
-              >
-                {t("older")}
-              </Link>
-            </div>
-          ) : null}
         </div>
       </div>
-    </>
+    </div>
+  );
+}
+
+/** Folders and mailboxes: the left rail, or the phone menu panel. */
+function MailRail({
+  folder,
+  current,
+  mailboxes,
+  href,
+  label,
+  onNavigate,
+}: {
+  folder: FolderTab;
+  current: InboxMailboxItem;
+  mailboxes: InboxMailboxItem[];
+  href: (over: Record<string, string | null>) => string;
+  label: (m: InboxMailboxItem) => string;
+  onNavigate?: () => void;
+}) {
+  const t = useTranslations("mail.inbox");
+  const railItem = (active: boolean) =>
+    cn(
+      "text-sm flex h-8 items-center gap-3 rounded-r-full pr-3 pl-4",
+      active ? "bg-primary-subtle font-semibold text-primary" : "text-text hover:bg-surface-hover",
+    );
+  return (
+    <div className="flex w-full flex-col gap-3">
+      <nav aria-label={t("folderNav")}>
+        <ul className="flex flex-col">
+          {FOLDER_TABS.map((f) => {
+            const Icon = FOLDER_ICONS[f];
+            const active = f === folder;
+            return (
+              <li key={f}>
+                <Link
+                  href={href({ folder: f, q: null, cursor: null })}
+                  aria-current={active ? "page" : undefined}
+                  className={railItem(active)}
+                  onClick={onNavigate}
+                >
+                  <Icon aria-hidden className="size-4 shrink-0" />
+                  <span className="flex-1">{t(`folders.${f}`)}</span>
+                  {f === "inbox" && current.unread > 0 ? (
+                    <span className="text-xs font-semibold">
+                      <span aria-hidden>{current.unread}</span>
+                      <span className="sr-only">{t("unreadCount", { count: current.unread })}</span>
+                    </span>
+                  ) : null}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+
+      <nav aria-label={t("mailboxes")} className="flex flex-col gap-1">
+        <h2 className="text-xs px-4 font-semibold tracking-wide text-text-muted uppercase">
+          {t("mailboxes")}
+        </h2>
+        <ul className="flex flex-col">
+          {mailboxes.map((m) => {
+            const active = m.id === current.id;
+            return (
+              <li key={m.id}>
+                <Link
+                  href={href({ mailbox: m.id, folder: "inbox", q: null, cursor: null })}
+                  aria-current={active ? "true" : undefined}
+                  title={m.address}
+                  className={railItem(active)}
+                  onClick={onNavigate}
+                >
+                  <Mail aria-hidden className="size-4 shrink-0" />
+                  <span className="flex-1 truncate">{label(m)}</span>
+                  {m.unread > 0 && !active ? (
+                    <span className="text-xs font-semibold">
+                      <span aria-hidden>{m.unread}</span>
+                      <span className="sr-only">{t("unreadCount", { count: m.unread })}</span>
+                    </span>
+                  ) : null}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+    </div>
+  );
+}
+
+/** One conversation, one line on wide screens (Gmail's list row). */
+function ThreadRow({ thread: th }: { thread: ThreadItem }) {
+  const t = useTranslations("mail.inbox");
+  const unread = th.unread > 0;
+  return (
+    <li>
+      <Link
+        href={`/mail/threads/${th.id}`}
+        className={cn(
+          "text-sm flex flex-col gap-0.5 px-4 py-2 hover:bg-surface-hover md:h-10 md:flex-row md:items-center md:gap-4 md:py-0",
+          unread ? "bg-surface text-text" : "bg-surface-muted text-text-muted",
+        )}
+      >
+        <span className="flex items-center justify-between gap-2 md:w-48 md:shrink-0">
+          <span className={cn("truncate", unread && "font-semibold text-text")}>
+            {th.fromName ?? th.fromAddress ?? t("unknownSender")}
+            {th.messages > 1 ? (
+              <span className="text-xs ml-1 font-normal text-text-muted">{th.messages}</span>
+            ) : null}
+          </span>
+          <DateText
+            value={th.lastMessageAt}
+            format="list"
+            className={cn("text-xs md:hidden", unread && "font-semibold text-text")}
+          />
+        </span>
+        <span className="flex min-w-0 flex-1 items-center gap-2">
+          {th.clients.slice(0, 2).map((c) => (
+            <Badge key={c.id} tone={th.domainOnly ? "warning" : "info"} className="shrink-0">
+              {th.domainOnly ? t("domainMatch", { name: c.name }) : c.name}
+            </Badge>
+          ))}
+          <span className="min-w-0 truncate">
+            {unread ? <span className="sr-only">{t("unread")} </span> : null}
+            <span className={cn(unread && "font-semibold text-text")}>
+              {th.subject || t("noSubject")}
+            </span>
+            {th.snippet ? <span className="text-text-muted"> - {th.snippet}</span> : null}
+          </span>
+        </span>
+        <span className="hidden shrink-0 items-center gap-3 md:flex">
+          {th.hasAttachments ? (
+            <Paperclip
+              role="img"
+              aria-label={t("hasAttachments")}
+              className="size-4 text-text-muted"
+            />
+          ) : null}
+          <DateText
+            value={th.lastMessageAt}
+            format="list"
+            className={cn("text-xs w-14 text-right", unread && "font-semibold text-text")}
+          />
+        </span>
+      </Link>
+    </li>
   );
 }

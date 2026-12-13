@@ -20,7 +20,7 @@
 | `Checkbox`, `Switch`, `RadioGroup` | TailAdmin | `checked`, `onCheckedChange`, `label`, `description` | Phase 2 | built (M0) |
 | `Field` | lift.md | `label`, `hint`, `error`, `required`, `children` (wires `id` and `aria-describedby`) | Phase 2 | built (M0) |
 | `Dialog` | TailAdmin (modal) | `open`, `onOpenChange`, `title`, `description`, `size` | Phase 2 | built (M0) |
-| `Drawer` | lift.md on base-ui `Dialog` | `open`, `onOpenChange`, `title`, `side` (`right`, `bottom`), `size` (`sm`, `md`), `footer` | Phase 2 | built (M0) |
+| `Drawer` | lift.md on base-ui `Dialog` | `open`, `onOpenChange`, `title`, `side` (`right`, `left` for a navigation panel on phones, `bottom`), `size` (`sm`, `md`), `footer` | Phase 2 | built (M0) |
 | `DropdownMenu` (with `DropdownMenuLinkItem` for entries that navigate, the app `Link` passed through `render`), `Popover`, `Tooltip` | TailAdmin | base-ui props | Phase 2 | built (M0) |
 | `Tabs` | TailAdmin | `items`, `value`, `onValueChange`; URL-synced variant. Active tab: 2 px `primary` line under a semibold label (ADR-050) | Phase 2 | built (M0) |
 | `Card` | TailAdmin | `title`, `actions`, `padding` (`none`, `md`) | Phase 2 | built (M0) |
@@ -96,7 +96,7 @@ One table system for every module, built on TanStack Table v9 with TailAdmin's t
 | `KpiCard` | `label`, `value`, `format`, `delta`, `href` (each figure links to its list) | Phase 3 | built (M0) |
 | `StatusBadge` | `domain` (`statementVersion`, `payment`, `idlePeriod`, `sparePart`, `efactura`, `elevator`, `contract`, `user`, `project`, `task`, `purchaseRequest`, `opportunity`, `specRequest`, `payrollMonth`, `company` (state-register status), `registerImport` (snapshot outcome), `registerSync` (import run phase), ...), `status`; one map gives tone, label key and icon | Phase 2 | built (M0) |
 | `MoneyText` | `bani: bigint`, `currency` (`MDL`), `signDisplay`; `1 234,56 lei`, right-aligned, tabular, negatives in `danger` | Phase 2 | built (M0) |
-| `DateText` | `value`, `format` (`date`, `datetime`, `relative`); timezone `Europe/Chisinau` | Phase 2 | built (M0) |
+| `DateText` | `value`, `format` (`date`, `datetime`, `relative`, `list`: time today, "12 Dec" this year, else date); timezone `Europe/Chisinau` | Phase 2 | built (M0) |
 | `FinancialSummary` | `rows: {label, bani, emphasis?}[]` (net, VAT, total, paid, outstanding) | Phase 3 | built (M0) |
 | `Timeline` | `items: {at, actor, kind, summary, href?}[]`, keyset `loadMore`; elevator history and activity feeds | Phase 3 | built (M0) |
 | `SafeHtmlFrame` | `html` (sanitized on the server), `title`, `showImages`; also `hasRemoteImages(html)`. Email HTML in a sandboxed iframe (no `allow-scripts`, CSP `default-src 'none'`, remote images only after "Show Images", links in a new tab), sized to its content ([ADR-065](DECISIONS.md#adr-065)) | M9 phase 4 | built (M9) |

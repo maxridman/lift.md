@@ -111,7 +111,7 @@ export function Dialog({
 export const DialogClose = DialogPrimitive.Close;
 
 export interface DrawerProps extends OverlayBaseProps {
-  side?: "right" | "bottom";
+  side?: "right" | "left" | "bottom";
   size?: "sm" | "md";
 }
 
@@ -148,7 +148,9 @@ export function Drawer({
                   "inset-y-0 end-0 w-full border-s border-border data-closed:animate-out data-closed:slide-out-to-right data-open:animate-in data-open:slide-in-from-right",
                   size === "sm" ? "sm:max-w-drawer-sm" : "sm:max-w-drawer-md",
                 )
-              : "inset-x-0 bottom-0 max-h-sheet rounded-t-lg border-t border-border data-closed:animate-out data-closed:slide-out-to-bottom data-open:animate-in data-open:slide-in-from-bottom",
+              : side === "left"
+                ? "inset-y-0 start-0 w-4/5 max-w-drawer-sm border-e border-border data-closed:animate-out data-closed:slide-out-to-left data-open:animate-in data-open:slide-in-from-left"
+                : "inset-x-0 bottom-0 max-h-sheet rounded-t-lg border-t border-border data-closed:animate-out data-closed:slide-out-to-bottom data-open:animate-in data-open:slide-in-from-bottom",
             className,
           )}
         >

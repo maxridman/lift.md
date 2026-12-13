@@ -3,25 +3,27 @@
 import {
   Archive,
   ArchiveRestore,
+  ArrowLeft,
   Image as ImageIcon,
   Inbox,
   MailOpen,
   Paperclip,
   Trash2,
-  Undo2,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 
 import { Link } from "@/i18n/navigation";
 import {
+  Avatar,
   Badge,
   Button,
+  buttonVariants,
   Card,
   DateText,
   formatBytes,
   hasRemoteImages,
-  PageHeader,
+  IconButton,
   SafeHtmlFrame,
 } from "@/ui";
 
@@ -46,7 +48,6 @@ export function MailThreadScreen({
   showClientLinks: boolean;
 }) {
   const t = useTranslations("mail.thread");
-  const tn = useTranslations("nav");
   const { busy, run } = useMailAction();
   const opened = useRef<string | null>(null);
 
@@ -63,81 +64,89 @@ export function MailThreadScreen({
     void run(change, { threadId: thread.id, action: "read" });
   }, [change, run, thread.canWork, thread.id, unread]);
 
-  const actions = thread.canWork ? (
-    <div className="flex flex-wrap gap-2">
-      {!trashed && !unread ? (
-        <Button
-          variant="secondary"
-          iconLeft={<MailOpen />}
-          disabled={busy}
-          onClick={() => void act("unread")}
-        >
-          {t("markUnread")}
-        </Button>
-      ) : null}
-      {!trashed && inInbox ? (
-        <Button
-          variant="secondary"
-          iconLeft={<Archive />}
-          disabled={busy}
-          onClick={() => void act("archive")}
-        >
-          {t("archive")}
-        </Button>
-      ) : null}
-      {!trashed && !inInbox ? (
-        <Button
-          variant="secondary"
-          iconLeft={<Inbox />}
-          disabled={busy}
-          onClick={() => void act("inbox")}
-        >
-          {t("moveToInbox")}
-        </Button>
-      ) : null}
-      {trashed ? (
-        <Button
-          variant="secondary"
-          iconLeft={<ArchiveRestore />}
-          disabled={busy}
-          onClick={() => void act("untrash")}
-        >
-          {t("restore")}
-        </Button>
-      ) : (
-        <Button
-          variant="danger"
-          iconLeft={<Trash2 />}
-          disabled={busy}
-          onClick={() => void act("trash")}
-        >
-          {t("trash")}
-        </Button>
-      )}
-    </div>
-  ) : null;
+  const back = `/mail?mailbox=${thread.mailbox.id}`;
 
   return (
-    <>
-      <PageHeader
-        title={thread.subject || t("noSubject")}
-        description={thread.mailbox.label}
-        breadcrumbs={[
-          { label: tn("mail"), href: `/mail?mailbox=${thread.mailbox.id}` },
-          { label: thread.subject || t("noSubject") },
-        ]}
-        actions={actions}
-      />
-      <div className="flex flex-col gap-section">
+    <div className="flex flex-col gap-3">
+      <div
+        role="toolbar"
+        aria-label={t("actions")}
+        className="flex h-10 items-center gap-1 border-b border-border"
+      >
         <Link
-          href={`/mail?mailbox=${thread.mailbox.id}`}
-          className="text-sm inline-flex items-center gap-1 text-primary hover:underline"
+          href={back}
+          aria-label={t("back")}
+          title={t("back")}
+          className={buttonVariants({ variant: "ghost", size: "icon-sm" })}
         >
-          <Undo2 aria-hidden className="size-4" />
-          {t("back")}
+          <ArrowLeft aria-hidden className="size-4" />
         </Link>
+        {thread.canWork ? (
+          <>
+            {!trashed && inInbox ? (
+              <IconButton
+                size="sm"
+                label={t("archive")}
+                disabled={busy}
+                onClick={() => void act("archive")}
+              >
+                <Archive />
+              </IconButton>
+            ) : null}
+            {!trashed && !inInbox ? (
+              <IconButton
+                size="sm"
+                label={t("moveToInbox")}
+                disabled={busy}
+                onClick={() => void act("inbox")}
+              >
+                <Inbox />
+              </IconButton>
+            ) : null}
+            {trashed ? (
+              <IconButton
+                size="sm"
+                label={t("restore")}
+                disabled={busy}
+                onClick={() => void act("untrash")}
+              >
+                <ArchiveRestore />
+              </IconButton>
+            ) : (
+              <IconButton
+                size="sm"
+                label={t("trash")}
+                disabled={busy}
+                onClick={() => void act("trash")}
+              >
+                <Trash2 />
+              </IconButton>
+            )}
+            {!trashed && !unread ? (
+              <IconButton
+                size="sm"
+                label={t("markUnread")}
+                disabled={busy}
+                onClick={() => void act("unread")}
+              >
+                <MailOpen />
+              </IconButton>
+            ) : null}
+          </>
+        ) : null}
+        <span className="text-xs ml-auto truncate text-text-muted">{thread.mailbox.label}</span>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2 px-1">
+        <h1 className="text-section-title break-words text-text">
+          {thread.subject || t("noSubject")}
+        </h1>
         {thread.clients.length > 0 ? (
-          <div role="group" className="flex flex-wrap items-center gap-2" aria-label={t("clients")}>
+          <span
+            role="group"
+            className="flex flex-wrap items-center gap-1"
+            aria-label={t("clients")}
+          >
             {thread.clients.map((c) => {
               const label = c.match === "domain" ? t("domainMatch", { name: c.name }) : c.name;
               const badge = <Badge tone={c.match === "domain" ? "warning" : "info"}>{label}</Badge>;
@@ -149,13 +158,20 @@ export function MailThreadScreen({
                 <span key={c.id}>{badge}</span>
               );
             })}
-          </div>
+          </span>
         ) : null}
-        {thread.messages.map((m) => (
-          <MessageCard key={m.id} message={m} subject={thread.subject} />
-        ))}
       </div>
-    </>
+
+      <Card padding="none">
+        <ul className="flex flex-col divide-y divide-border">
+          {thread.messages.map((m) => (
+            <li key={m.id}>
+              <MessageCard message={m} subject={thread.subject} />
+            </li>
+          ))}
+        </ul>
+      </Card>
+    </div>
   );
 }
 
@@ -172,12 +188,13 @@ function MessageCard({ message: m, subject }: { message: MessageItem; subject: s
   const remote = m.bodyHtml !== null && hasRemoteImages(m.bodyHtml);
 
   return (
-    <Card>
-      <article
-        className="flex flex-col gap-3"
-        aria-label={from ? (from.name ?? from.address) : undefined}
-      >
-        <div className="flex flex-wrap items-start justify-between gap-2">
+    <article
+      className="flex flex-col gap-3 p-4"
+      aria-label={from ? (from.name ?? from.address) : undefined}
+    >
+      <div className="flex items-start gap-3">
+        <Avatar name={from ? (from.name ?? from.address) : "?"} size="sm" />
+        <div className="flex min-w-0 flex-1 flex-wrap items-start justify-between gap-2">
           <div className="text-sm flex min-w-0 flex-col">
             <span className="font-medium">
               {from ? (from.name ?? from.address) : t("unknownSender")}
@@ -195,44 +212,44 @@ function MessageCard({ message: m, subject }: { message: MessageItem; subject: s
           <span className="text-xs flex items-center gap-2 text-text-muted">
             {m.direction === "out" ? <Badge>{t("sent")}</Badge> : null}
             {m.trashed ? <Badge tone="danger">{t("inTrash")}</Badge> : null}
-            <DateText value={m.sentAt} format="datetime" />
+            <DateText value={m.sentAt} format="list" />
           </span>
         </div>
-        {remote && !images ? (
-          <div className="text-sm flex flex-wrap items-center gap-2 rounded-md bg-surface-muted px-3 py-2">
-            <span>{t("imagesBlocked")}</span>
-            <Button
-              size="sm"
-              variant="secondary"
-              iconLeft={<ImageIcon />}
-              onClick={() => setImages(true)}
+      </div>
+      {remote && !images ? (
+        <div className="text-sm flex flex-wrap items-center gap-2 rounded-md bg-surface-muted px-3 py-2">
+          <span>{t("imagesBlocked")}</span>
+          <Button
+            size="sm"
+            variant="secondary"
+            iconLeft={<ImageIcon />}
+            onClick={() => setImages(true)}
+          >
+            {t("showImages")}
+          </Button>
+        </div>
+      ) : null}
+      {m.bodyHtml ? (
+        <SafeHtmlFrame html={m.bodyHtml} title={subject || t("noSubject")} showImages={images} />
+      ) : (
+        <p className="text-sm break-words whitespace-pre-wrap">{m.bodyText}</p>
+      )}
+      {files.length > 0 ? (
+        <ul className="flex flex-wrap gap-2" aria-label={t("attachments")}>
+          {files.map((a) => (
+            <li
+              key={a.id}
+              className="text-sm flex items-center gap-2 rounded-md border border-border px-3 py-1.5"
             >
-              {t("showImages")}
-            </Button>
-          </div>
-        ) : null}
-        {m.bodyHtml ? (
-          <SafeHtmlFrame html={m.bodyHtml} title={subject || t("noSubject")} showImages={images} />
-        ) : (
-          <p className="text-sm break-words whitespace-pre-wrap">{m.bodyText}</p>
-        )}
-        {files.length > 0 ? (
-          <ul className="flex flex-wrap gap-2" aria-label={t("attachments")}>
-            {files.map((a) => (
-              <li
-                key={a.id}
-                className="text-sm flex items-center gap-2 rounded-md border border-border px-3 py-1.5"
-              >
-                <Paperclip aria-hidden className="size-4 text-text-muted" />
-                <span className="max-w-60 truncate">{a.filename}</span>
-                <span className="text-xs text-text-muted">{formatBytes(a.sizeBytes)}</span>
-                {a.state === "blocked" ? <Badge tone="danger">{t("blocked")}</Badge> : null}
-                {a.state === "too_large" ? <Badge tone="warning">{t("tooLarge")}</Badge> : null}
-              </li>
-            ))}
-          </ul>
-        ) : null}
-      </article>
-    </Card>
+              <Paperclip aria-hidden className="size-4 text-text-muted" />
+              <span className="max-w-60 truncate">{a.filename}</span>
+              <span className="text-xs text-text-muted">{formatBytes(a.sizeBytes)}</span>
+              {a.state === "blocked" ? <Badge tone="danger">{t("blocked")}</Badge> : null}
+              {a.state === "too_large" ? <Badge tone="warning">{t("tooLarge")}</Badge> : null}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </article>
   );
 }
