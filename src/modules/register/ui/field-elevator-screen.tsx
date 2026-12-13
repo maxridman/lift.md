@@ -47,7 +47,12 @@ export function FieldElevatorScreen({
     </Link>
   );
   return (
-    <FieldLayout title={e.internalCode} subtitle={address} stickyActions={actions ?? registerLink}>
+    <FieldLayout
+      title={e.internalCode}
+      subtitle={address}
+      backHref="/m"
+      stickyActions={actions ?? registerLink}
+    >
       <div className="flex items-center gap-2">
         <StatusBadge domain="elevator" status={e.status} size="md" />
         {e.building ? (
