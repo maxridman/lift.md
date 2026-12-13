@@ -17,9 +17,16 @@ import { getPayrollMonth } from "./months";
  * only). Amounts in lei. Titles come from the caller's locale. The export is
  * audited (who took salaries out of the platform, and when).
  */
+/** Excel refuses these characters in a sheet name. */
+const sheetName = z
+  .string()
+  .min(1)
+  .max(31)
+  .regex(/^[^[\]:*?/\\]+$/);
+
 const exportSchema = z.object({
   month: z.string().regex(/^[0-9]{4}-(0[1-9]|1[0-2])-01$/),
-  sheets: z.object({ salaries: z.string().min(1).max(31), bank: z.string().min(1).max(31) }),
+  sheets: z.object({ salaries: sheetName, bank: sheetName }),
   headers: z.object({
     salaries: z.array(z.string().max(60)).length(13),
     bank: z.array(z.string().max(60)).length(3),
@@ -33,7 +40,11 @@ export async function exportPayrollXlsx(
 ): Promise<Uint8Array> {
   authorize(ctx, READ);
   const data = exportSchema.parse(input);
-  const view = await getPayrollMonth(db, ctx, { month: data.month });
+  // One snapshot: a reopen committed meanwhile can't mix into the file.
+  const view = await db.transaction((tx) => getPayrollMonth(tx, ctx, { month: data.month }), {
+    isolationLevel: "repeatable read",
+    accessMode: "read only",
+  });
   if (!view.record) throw new NotFound();
   if (view.record.status === "draft") throw new Conflict("payroll_not_approved");
   const lei = (v: bigint) => Number(toDecimalLei(v));

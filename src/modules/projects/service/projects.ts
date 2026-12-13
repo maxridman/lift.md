@@ -412,7 +412,7 @@ export interface CompletedInstallation {
 }
 
 const completedInstallationsSchema = z.object({
-  month: z.string().regex(/^[0-9]{4}-[0-9]{2}-01$/),
+  month: z.string().regex(/^[0-9]{4}-(0[1-9]|1[0-2])-01$/),
   projectIds: z.array(z.uuid()).max(500).optional(),
 });
 

@@ -613,7 +613,9 @@
     "employee_user_taken": "Acest cont este deja legat de alt angajat.",
     "unknown_user": "Acest utilizator nu există.",
     "stale_employee": "Angajatul s-a schimbat de când l-ați deschis. Reîncărcați pagina.",
-    "employee_archived": "Acest angajat este arhivat."
+    "employee_archived": "Acest angajat este arhivat.",
+    "missing_iban": "Cineva plătit în această lună nu are IBAN. Adăugați-l înainte de aprobare.",
+    "employee_not_employed": "Acest angajat nu era angajat în luna respectivă."
   },
   "users": {
     "title": "Utilizatori",

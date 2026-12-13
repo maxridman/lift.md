@@ -26,3 +26,10 @@ export const WITHHOLDING_SUBKINDS = [
   "other",
 ] as const;
 export type WithholdingSubkind = (typeof WITHHOLDING_SUBKINDS)[number];
+
+/** An employee as paid in an approved month (frozen at approval). */
+export interface Payee {
+  employeeId: string;
+  name: string;
+  iban: string | null;
+}

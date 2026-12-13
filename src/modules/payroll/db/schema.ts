@@ -6,6 +6,7 @@ import {
   date,
   index,
   integer,
+  jsonb,
   numeric,
   pgSchema,
   text,
@@ -16,7 +17,7 @@ import {
 
 import { daterange } from "@/platform/db/columns";
 
-import { LINE_KINDS, MONTH_STATUSES, WITHHOLDING_SUBKINDS } from "../engine/model";
+import { LINE_KINDS, MONTH_STATUSES, type Payee, WITHHOLDING_SUBKINDS } from "../engine/model";
 
 /**
  * Postgres schema owned by the payroll module (docs/DATABASE.md section 8,
@@ -117,6 +118,12 @@ export const payrollMonth = payrollSchema.table(
     approvedAt: timestamp("approved_at", { withTimezone: true }),
     paidBy: uuid("paid_by"),
     paidAt: timestamp("paid_at", { withTimezone: true }),
+    /**
+     * Who is paid, as approved: name and IBAN per employee, frozen at approval
+     * so a later edit of an employee can't redirect an approved month's export.
+     * Null while the month is a draft.
+     */
+    payees: jsonb().$type<Payee[]>(),
     reopenCount: integer("reopen_count").notNull().default(0),
     version: integer().notNull().default(1),
     createdBy: uuid("created_by").notNull(),
@@ -137,6 +144,7 @@ export const payrollMonth = payrollSchema.table(
       "payroll_month_paid_ck",
       sql`(${t.status} = 'paid') = (${t.paidAt} IS NOT NULL AND ${t.paidBy} IS NOT NULL)`,
     ),
+    check("payroll_month_payees_ck", sql`(${t.status} = 'draft') = (${t.payees} IS NULL)`),
     check("payroll_month_counts_ck", sql`${t.reopenCount} >= 0 AND ${t.version} >= 1`),
   ],
 );

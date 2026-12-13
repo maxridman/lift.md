@@ -101,6 +101,7 @@ export async function createEmployee(
   const at = clock(deps);
   await db
     .transaction(async (tx) => {
+      await lockPayrollInputs(tx);
       await insertEmployee(tx, {
         id,
         ...data,
@@ -138,6 +139,7 @@ export async function updateEmployee(
   const at = clock(deps);
   await db
     .transaction(async (tx) => {
+      await lockPayrollInputs(tx);
       const old = await selectEmployee(tx, id, { lock: true });
       if (!old) throw new NotFound();
       if (old.version !== version) throw new Conflict("stale_employee");
@@ -167,6 +169,7 @@ export async function archiveEmployee(
   const by = actingUser(ctx, WRITE);
   const at = clock(deps);
   await db.transaction(async (tx) => {
+    await lockPayrollInputs(tx);
     const old = await selectEmployee(tx, id, { lock: true });
     if (!old) throw new NotFound();
     if (old.archivedAt) throw new Conflict("already_archived");

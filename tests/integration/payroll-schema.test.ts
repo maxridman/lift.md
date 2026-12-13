@@ -130,27 +130,36 @@ describeWithDb("payroll schema guards", () => {
     // Approve (needs a generation), then nothing changes.
     expect(
       await state(sql`UPDATE payroll.payroll_month
-        SET status = 'approved', approved_at = now(), approved_by = ${userId} WHERE month = ${month}`),
+        SET status = 'approved', approved_at = now(), approved_by = ${userId}, payees = '[]' WHERE month = ${month}`),
     ).toBe("23514");
     await db.execute(sql`UPDATE payroll.payroll_month
       SET inputs_hash = 'h', generated_at = now(), generated_by = ${userId} WHERE month = ${month}`);
+    // Approval freezes who is paid (payees); it can't approve without them.
+    expect(
+      await state(sql`UPDATE payroll.payroll_month
+        SET status = 'approved', approved_at = now(), approved_by = ${userId} WHERE month = ${month}`),
+    ).toBe("23514");
     await db.execute(sql`UPDATE payroll.payroll_month
-      SET status = 'approved', approved_at = now(), approved_by = ${userId} WHERE month = ${month}`);
+      SET status = 'approved', approved_at = now(), approved_by = ${userId}, payees = '[]' WHERE month = ${month}`);
     expect(await state(line(month, "deduction", false))).toBe("23514");
     expect(
       await state(sql`UPDATE payroll.payroll_month SET inputs_hash = 'x' WHERE month = ${month}`),
+    ).toBe("23514");
+    expect(
+      await state(sql`UPDATE payroll.payroll_month
+        SET payees = '[{"employeeId":"x","name":"y","iban":null}]' WHERE month = ${month}`),
     ).toBe("23514");
 
     // A reopen counts; then approve again and pay; paid is final.
     expect(
       await state(sql`UPDATE payroll.payroll_month
-        SET status = 'draft', approved_at = NULL, approved_by = NULL WHERE month = ${month}`),
+        SET status = 'draft', approved_at = NULL, approved_by = NULL, payees = NULL WHERE month = ${month}`),
     ).toBe("23514");
     await db.execute(sql`UPDATE payroll.payroll_month
-      SET status = 'draft', approved_at = NULL, approved_by = NULL, reopen_count = 1
+      SET status = 'draft', approved_at = NULL, approved_by = NULL, payees = NULL, reopen_count = 1
       WHERE month = ${month}`);
     await db.execute(sql`UPDATE payroll.payroll_month
-      SET status = 'approved', approved_at = now(), approved_by = ${userId} WHERE month = ${month}`);
+      SET status = 'approved', approved_at = now(), approved_by = ${userId}, payees = '[]' WHERE month = ${month}`);
     await db.execute(sql`UPDATE payroll.payroll_month
       SET status = 'paid', paid_at = now(), paid_by = ${userId} WHERE month = ${month}`);
     expect(
@@ -174,7 +183,7 @@ describeWithDb("payroll schema guards", () => {
     try {
       await approver.query("BEGIN");
       await approver.query(
-        `UPDATE payroll.payroll_month SET status = 'approved', approved_at = now(), approved_by = $1
+        `UPDATE payroll.payroll_month SET status = 'approved', approved_at = now(), approved_by = $1, payees = '[]'
           WHERE month = $2`,
         [userId, month],
       );

@@ -37,6 +37,7 @@ import { createMigratedDatabase, describeWithDb, type TempDatabase } from "./db"
  */
 const MONTH = "2026-12-01";
 const IBAN = "MD24AG000225100013104168";
+const ANA_IBAN = "MD11AG000000000000000222";
 
 describeWithDb("payroll", () => {
   let database: TempDatabase;
@@ -154,6 +155,13 @@ describeWithDb("payroll", () => {
     await expect(
       creditInstallation(db, accountant, { month: "2026-11-01", projectId, employeeId: ion }),
     ).rejects.toMatchObject({ code: "installation_not_completed" });
+    const { id: later } = await createEmployee(db, accountant, {
+      name: "Demo: Starts Later",
+      employedFrom: "2027-02-01",
+    });
+    await expect(
+      creditInstallation(db, accountant, { month: MONTH, projectId, employeeId: later }),
+    ).rejects.toMatchObject({ code: "employee_not_employed" });
 
     expect(await generatePayroll(db, accountant, { month: MONTH }, deps)).toMatchObject({
       lines: 3,
@@ -206,6 +214,19 @@ describeWithDb("payroll", () => {
     await expect(
       approvePayroll(db, accountant, { month: MONTH, version: view.record!.version }),
     ).rejects.toMatchObject({ code: "payroll_stale" });
+    await generatePayroll(db, accountant, { month: MONTH }, deps);
+    view = await getPayrollMonth(db, accountant, { month: MONTH });
+    // Ana is paid but has no IBAN: the bank sheet would be incomplete.
+    await expect(
+      approvePayroll(db, accountant, { month: MONTH, version: view.record!.version }),
+    ).rejects.toMatchObject({ code: "missing_iban" });
+    await updateEmployee(db, accountant, {
+      id: ana,
+      version: 1,
+      name: "Demo: Ana Mid-Month",
+      employedFrom: "2026-12-16",
+      iban: ANA_IBAN,
+    });
     await generatePayroll(db, accountant, { month: MONTH }, deps);
     view = await getPayrollMonth(db, accountant, { month: MONTH });
 
@@ -277,7 +298,38 @@ describeWithDb("payroll", () => {
       16000,
     ]);
 
-    // Reopen with a reason, approve again, pay; paid is final.
+    // An IBAN edited after approval doesn't redirect the approved month.
+    await updateEmployee(db, accountant, {
+      id: ion,
+      version: 1,
+      name: "Demo: Ion Renamed",
+      position: "Montator",
+      userId: installerUserId,
+      employedFrom: "2025-01-01",
+      iban: "MD99AG000000000000000999",
+    });
+    view = await getPayrollMonth(db, accountant, { month: MONTH });
+    expect(view.employees.find((e) => e.employeeId === ion)).toMatchObject({
+      name: "Demo: Ion Installer",
+      iban: IBAN,
+    });
+    const again = new ExcelJS.Workbook();
+    await again.xlsx.load(
+      Buffer.from(
+        await exportPayrollXlsx(db, accountant, {
+          month: MONTH,
+          sheets: { salaries: "Salarii", bank: "Bancă" },
+          headers: { salaries: Array(13).fill("h"), bank: ["n", "i", "s"] },
+        }),
+      ) as unknown as ArrayBuffer,
+    );
+    expect((again.getWorksheet("Bancă")!.getRow(3).values as unknown[]).slice(1)).toEqual([
+      "Demo: Ion Installer",
+      IBAN,
+      16000,
+    ]);
+
+    // Reopen with a reason, regenerate (the IBAN changed), approve again, pay; paid is final.
     view = await getPayrollMonth(db, accountant, { month: MONTH });
     await reopenPayroll(db, accountant, {
       month: MONTH,
@@ -286,6 +338,9 @@ describeWithDb("payroll", () => {
     });
     view = await getPayrollMonth(db, accountant, { month: MONTH });
     expect(view.record).toMatchObject({ status: "draft", reopenCount: 1 });
+    expect(view.employees.find((e) => e.employeeId === ion)?.name).toBe("Demo: Ion Renamed");
+    await generatePayroll(db, accountant, { month: MONTH }, deps);
+    view = await getPayrollMonth(db, accountant, { month: MONTH });
     await approvePayroll(db, accountant, { month: MONTH, version: view.record!.version }, deps);
     view = await getPayrollMonth(db, accountant, { month: MONTH });
     await markPayrollPaid(db, accountant, { month: MONTH, version: view.record!.version }, deps);
@@ -304,7 +359,7 @@ describeWithDb("payroll", () => {
 
     // No amounts, names or IBANs in any payroll audit row.
     for (const row of await auditAfter()) {
-      expect(row).not.toMatch(/Demo:|MD24|1550000|15500|1600000|200000/);
+      expect(row).not.toMatch(/Demo:|MD24|MD11|MD99|1550000|15500|1600000|200000/);
     }
   });
 
@@ -328,6 +383,22 @@ describeWithDb("payroll", () => {
     await expect(
       approvePayroll(db, accountant, { month, version: view.record!.version }),
     ).rejects.toMatchObject({ code: "negative_net" });
+  });
+
+  it("refuses an approval made against a month changed since it was seen", async () => {
+    const month = "2027-02-01";
+    const [person] = await listEmployees(db, accountant);
+    await generatePayroll(db, accountant, { month }, deps);
+    const seen = await getPayrollMonth(db, accountant, { month });
+    await addPayrollLine(db, accountant, {
+      month,
+      employeeId: person!.id,
+      kind: "addition",
+      amountBani: 1_000n,
+    });
+    await expect(
+      approvePayroll(db, accountant, { month, version: seen.record!.version }),
+    ).rejects.toMatchObject({ code: "stale_payroll_month" });
   });
 
   it("keeps employee edits optimistic and their audit free of names", async () => {

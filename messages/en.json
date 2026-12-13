@@ -613,7 +613,9 @@
     "employee_user_taken": "That login is already linked to another employee.",
     "unknown_user": "That user doesn't exist.",
     "stale_employee": "The employee changed since you opened it. Reload the page.",
-    "employee_archived": "This employee is archived."
+    "employee_archived": "This employee is archived.",
+    "missing_iban": "Someone paid in this month has no IBAN. Add it before approving.",
+    "employee_not_employed": "This employee was not employed in that month."
   },
   "users": {
     "title": "Users",

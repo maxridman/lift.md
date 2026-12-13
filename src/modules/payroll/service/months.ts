@@ -40,7 +40,7 @@ import {
   payrollInputsHash,
   summarize,
 } from "../engine/compute";
-import type { LineKind, WithholdingSubkind } from "../engine/model";
+import type { LineKind, Payee, WithholdingSubkind } from "../engine/model";
 import {
   addLineSchema,
   creditIdSchema,
@@ -158,9 +158,13 @@ export async function getPayrollMonth(
   ]);
   const live = liveLines(lines);
   const ids = new Set(live.map((l) => l.employeeId));
-  const involved = people.filter((p) => ids.has(p.id));
+  // An approved or paid month shows who was paid as approved, not as edited since.
+  const frozen = new Map((record?.payees ?? []).map((p) => [p.employeeId, p]));
+  const involved = people
+    .filter((p) => ids.has(p.id))
+    .map((p) => frozen.get(p.id) ?? { employeeId: p.id, name: p.name, iban: p.iban });
   const employees = summarize(
-    involved.map((p) => ({ id: p.id, iban: p.iban })),
+    involved.map((p) => ({ id: p.employeeId, iban: p.iban })),
     live,
   ).map((e, i) => ({ ...e, name: involved[i]!.name, iban: involved[i]!.iban }));
   const sum = (key: "grossBani" | "withholdingsBani" | "netBani") =>
@@ -179,6 +183,15 @@ export async function getPayrollMonth(
     stale: record?.inputsHash != null && record.inputsHash !== payrollInputsHash(inputs),
     blocking: employees.some((e) => e.netBani < 0n),
   };
+}
+
+/** Employed for at least one day of the month. */
+function employedIn(
+  person: { employedFrom: string; employedTo: string | null },
+  month: string,
+): boolean {
+  const last = lastDayOfMonth(month.slice(0, 7));
+  return person.employedFrom <= last && (person.employedTo === null || person.employedTo >= month);
 }
 
 /** Locks the month row and checks it is a draft (creating it as one if missing). */
@@ -270,6 +283,8 @@ export async function addPayrollLine(
         createdAt: clock(deps),
       },
     ]);
+    // A new version: an approval made against what the approver saw is refused.
+    await updateMonthRow(tx, data.month, {});
     await recordAudit(tx, ctx, {
       action: "payroll.line.add",
       entityType: "payroll_month",
@@ -295,12 +310,16 @@ export async function voidPayrollLine(
   const data = voidLineSchema.parse(input);
   const by = actingUser(ctx, WRITE);
   await db.transaction(async (tx) => {
-    const line = await selectLine(tx, data.id);
+    // The month row first, then the line: the order generation uses.
+    const found = await selectLine(tx, data.id);
+    if (!found) throw new NotFound();
+    await draftMonth(tx, found.month, by);
+    const line = await selectLine(tx, data.id, { lock: true });
     if (!line) throw new NotFound();
-    await draftMonth(tx, line.month, by);
     if (line.computed) throw new Conflict("computed_line");
     if (line.voidedAt) throw new Conflict("already_voided");
     await voidLineRow(tx, line.id, by, data.reason);
+    await updateMonthRow(tx, line.month, {});
     await recordAudit(tx, ctx, {
       action: "payroll.line.void",
       entityType: "payroll_month",
@@ -372,7 +391,9 @@ export async function creditInstallation(
       await draftMonth(tx, data.month, by);
       const person = await selectEmployee(tx, data.employeeId);
       if (!person) throw new NotFound();
+      if (!employedIn(person, data.month)) throw new Conflict("employee_not_employed");
       await insertCredit(tx, { id, ...data, createdBy: by, createdAt: clock(deps) });
+      await updateMonthRow(tx, data.month, {});
       await recordAudit(tx, ctx, {
         action: "payroll.credit.add",
         entityType: "payroll_month",
@@ -400,10 +421,13 @@ export async function removeCredit(
   const { id } = creditIdSchema.parse(input);
   const by = actingUser(ctx, WRITE);
   await db.transaction(async (tx) => {
-    const credit = await selectCredit(tx, id);
+    const found = await selectCredit(tx, id);
+    if (!found) throw new NotFound();
+    await draftMonth(tx, found.month, by);
+    const credit = await selectCredit(tx, id, { lock: true });
     if (!credit) throw new NotFound();
-    await draftMonth(tx, credit.month, by);
     await deleteCredit(tx, id);
+    await updateMonthRow(tx, credit.month, {});
     await recordAudit(tx, ctx, {
       action: "payroll.credit.remove",
       entityType: "payroll_month",
@@ -438,18 +462,27 @@ export async function approvePayroll(
     if (!row.inputsHash) throw new Conflict("payroll_not_generated");
     const inputs = await loadInputs(tx, data.month);
     if (payrollInputsHash(inputs) !== row.inputsHash) throw new Conflict("payroll_stale");
-    const lines = await selectLines(tx, data.month);
+    const [lines, everyone] = await Promise.all([
+      selectLines(tx, data.month),
+      selectEmployees(tx, { includeArchived: true }),
+    ]);
     const live = liveLines(lines);
-    const people = [...new Set(live.map((l) => l.employeeId))].map((id) => ({
-      id,
-      iban: inputs.employees.find((e) => e.id === id)?.iban ?? null,
-    }));
-    const totals = summarize(people, live);
+    const ids = new Set(live.map((l) => l.employeeId));
+    const payees: Payee[] = everyone
+      .filter((p) => ids.has(p.id))
+      .map((p) => ({ employeeId: p.id, name: p.name, iban: p.iban }));
+    const totals = summarize(
+      payees.map((p) => ({ id: p.employeeId, iban: p.iban })),
+      live,
+    );
     if (totals.some((e) => e.netBani < 0n)) throw new Conflict("negative_net");
+    // The bank sheet needs an account for everyone paid.
+    if (totals.some((e) => e.warnings.includes("NO_IBAN"))) throw new Conflict("missing_iban");
     await updateMonthRow(tx, data.month, {
       status: "approved",
       approvedBy: by,
       approvedAt: clock(deps),
+      payees,
     });
     await recordAudit(tx, ctx, {
       action: "payroll.month.approve",
@@ -475,6 +508,7 @@ export async function reopenPayroll(
       status: "draft",
       approvedBy: null,
       approvedAt: null,
+      payees: null,
       reopenCount: row.reopenCount + 1,
     });
     await recordAudit(tx, ctx, {

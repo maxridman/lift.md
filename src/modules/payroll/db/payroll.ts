@@ -200,8 +200,14 @@ export async function selectLines(db: DbExecutor, month: string): Promise<Payrol
     .orderBy(asc(payrollLine.employeeId), asc(payrollLine.createdAt), asc(payrollLine.id));
 }
 
-export async function selectLine(tx: Tx, id: string): Promise<PayrollLineRow | undefined> {
-  const [row] = await tx.select().from(payrollLine).where(eq(payrollLine.id, id)).for("update");
+/** Lock only after the month row: generation locks the month, then its lines. */
+export async function selectLine(
+  tx: Tx,
+  id: string,
+  options: { lock?: boolean } = {},
+): Promise<PayrollLineRow | undefined> {
+  const query = tx.select().from(payrollLine).where(eq(payrollLine.id, id));
+  const [row] = options.lock ? await query.for("update") : await query;
   return row;
 }
 
@@ -238,12 +244,14 @@ export async function selectCredits(db: DbExecutor, month: string): Promise<Cred
     .orderBy(asc(installationCredit.createdAt), asc(installationCredit.id));
 }
 
-export async function selectCredit(tx: Tx, id: string): Promise<CreditRow | undefined> {
-  const [row] = await tx
-    .select()
-    .from(installationCredit)
-    .where(eq(installationCredit.id, id))
-    .for("update");
+/** Lock only after the month row (same order as generation). */
+export async function selectCredit(
+  tx: Tx,
+  id: string,
+  options: { lock?: boolean } = {},
+): Promise<CreditRow | undefined> {
+  const query = tx.select().from(installationCredit).where(eq(installationCredit.id, id));
+  const [row] = options.lock ? await query.for("update") : await query;
   return row;
 }
 
