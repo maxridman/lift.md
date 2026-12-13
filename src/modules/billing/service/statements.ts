@@ -11,6 +11,7 @@ import {
   selectStatement,
   selectVersions,
   type StatementReviewRow,
+  selectStatementSummaries,
 } from "../db/statements";
 import { generatePeriodSchema } from "../schemas";
 
@@ -147,3 +148,14 @@ export async function getStatement(
 }
 
 export type StatementDetail = Awaited<ReturnType<typeof getStatement>>;
+
+/** Number, total and payment status of the given statements, for other modules' lists (M8). */
+export async function describeStatements(
+  db: DbExecutor,
+  ctx: ActorContext,
+  input: { ids: readonly string[] },
+) {
+  authorize(ctx, READ);
+  const ids = z.array(z.uuid()).max(2000).parse(input.ids);
+  return selectStatementSummaries(db, [...new Set(ids)]);
+}

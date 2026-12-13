@@ -82,6 +82,8 @@ export interface CorrectionTarget {
   liveVersionId: string | null;
   hasDraft: boolean;
   maxVersionNo: number;
+  /** 'period' (servicing month) or 'milestone' (M8, fixed amount; not recomputed). */
+  source: "period" | "milestone";
 }
 
 /** The statement to correct, locked (lock order: period key, then statement). */
@@ -97,8 +99,9 @@ export async function selectCorrectionTarget(
     live_version_id: string | null;
     has_draft: boolean;
     max_version_no: number | null;
+    source: "period" | "milestone";
   }>(sql`
-    SELECT s.id, s.contract_id, to_char(s.period_month, 'YYYY-MM-DD') AS period_month, s.number,
+    SELECT s.id, s.contract_id, s.source, to_char(s.period_month, 'YYYY-MM-DD') AS period_month, s.number,
            s.live_version_id,
            EXISTS (SELECT 1 FROM billing.statement_version v
                     WHERE v.statement_id = s.id AND v.status = 'draft') AS has_draft,
@@ -117,5 +120,6 @@ export async function selectCorrectionTarget(
     liveVersionId: r.live_version_id,
     hasDraft: r.has_draft,
     maxVersionNo: Number(r.max_version_no ?? 0),
+    source: r.source,
   };
 }

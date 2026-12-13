@@ -555,7 +555,21 @@
     "milestone_due": "Each milestone needs when it is due: on signing, a project stage or a date.",
     "milestones_total": "The milestones must add up to the offer total.",
     "contract_not_awaiting": "This contract is no longer waiting for registration.",
-    "contract_not_servicing": "Only a servicing contract covers elevators; installation and supply contracts are paid by milestones."
+    "contract_not_servicing": "Only a servicing contract covers elevators; installation and supply contracts are paid by milestones.",
+    "contract_not_registered": "The contract is not registered yet; issue the statement once Legal registers it.",
+    "milestone_not_due": "This milestone is not due yet.",
+    "vat_changed_since_offer": "The VAT rule for installation work changed since the offer was approved. Agree the amount with management before issuing.",
+    "issue_date_in_future": "The issue date can’t be in the future.",
+    "building_missing": "The building of this contract is archived or no longer belongs to the client.",
+    "no_vat_rule": "No VAT rule for installation work covers this date. Add one in VAT Rules.",
+    "contract_cancelled": "The contract is cancelled.",
+    "milestone_already_billed": "This milestone already has its statement.",
+    "milestone_statement": "A milestone statement bills a fixed contract amount: it can't be corrected or take extra charges.",
+    "milestone_fixed": "A due or invoiced milestone can't be changed.",
+    "milestone_not_dated": "Only a milestone due on a date has a date to change.",
+    "milestone_date_past": "The milestone date must be after today.",
+    "stale_milestone": "The milestone changed meanwhile. Reload and try again.",
+    "issue_date_too_old": "The issue date can be at most in the previous month."
   },
   "users": {
     "title": "Users",
@@ -2300,7 +2314,9 @@
       "offerReturned": "Returned offer {number} v{version}: {note}",
       "contractProjectLinked": "Project created for the contract",
       "contractRegistered": "Registered contract {number}",
-      "milestoneDue": "{count, plural, one {# payment milestone} other {# payment milestones}} became due"
+      "milestoneDue": "{count, plural, one {# payment milestone} other {# payment milestones}} became due",
+      "milestoneBilled": "Payment milestone \"{label}\" invoiced, statement {number}",
+      "milestoneChanged": "Changed {count, plural, one {# payment milestone} other {# payment milestones}}: {reason}"
     },
     "offers": {
       "new": "New Offer",
@@ -2413,20 +2429,30 @@
       "number": "Contract Number",
       "signedOn": "Signed On",
       "paymentTermsDays": "Payment Terms (Days)",
-      "registered": "Contract registered"
+      "registered": "Contract registered",
+      "editMilestones": "Edit Milestones",
+      "editMilestonesTitle": "Payment Milestones of {number}",
+      "editMilestonesIntro": "Only milestones not yet due or invoiced can change. Their amounts must still add up to the contract total.",
+      "dueOnEditHint": "Only for a milestone due on a date; a date after today.",
+      "reason": "Reason",
+      "editable": "Open to change",
+      "milestonesChanged": "Milestones changed",
+      "saveMilestones": "Save Milestones"
     },
     "milestonesPage": {
       "title": "Payment Milestones",
-      "description": "What clients owe on installation contracts, due on signing, after a project stage or on a date. Invoice them by hand for now.",
+      "description": "What clients owe on installation contracts, due on signing, after a project stage or on a date. Accounting issues a statement of works and an invoice for each one that is due.",
       "tabs": {
         "due": "Due",
         "upcoming": "Upcoming",
-        "all": "All"
+        "all": "All",
+        "invoiced": "Invoiced"
       },
       "empty": {
         "due": "Nothing is due",
         "upcoming": "Nothing is coming up",
-        "all": "No payment milestones yet"
+        "all": "No payment milestones yet",
+        "invoiced": "No milestone invoiced yet"
       },
       "milestone": "Milestone",
       "client": "Client",
@@ -2434,7 +2460,14 @@
       "when": "Due",
       "dueSince": "Due Since",
       "amount": "Amount",
-      "status": "Status"
+      "status": "Status",
+      "statement": "Statement",
+      "issue": "Issue Statement",
+      "issueTitle": "Issue the statement for \"{label}\"?",
+      "issueDescription": "An approved statement of works and an e-Factura invoice for {amount} are made today, numbered and frozen. VAT is split out of the amount by the building type.",
+      "issueConfirm": "Issue",
+      "issued": "Statement issued",
+      "notRegistered": "Waits for Legal to register the contract"
     },
     "search": "Search number, title or client",
     "created": "Created"

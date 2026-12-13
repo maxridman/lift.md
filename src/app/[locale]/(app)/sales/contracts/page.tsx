@@ -1,11 +1,12 @@
-import { listSalesContracts } from "@/modules/sales";
+import { listMilestones, listSalesContracts, type MilestoneSummary } from "@/modules/sales";
 import { ContractsScreen } from "@/modules/sales/ui/contracts-screen";
 import { CONTRACT_TABS, type ContractTab } from "@/modules/sales/ui/view";
 import { can } from "@/platform/actor";
+import { todayInChisinau } from "@/platform/dates";
 import { getDb } from "@/platform/db";
 
 import { contractLabels, contractsReader } from "../_lib";
-import { registerContractAction } from "../actions";
+import { registerContractAction, updateMilestonesAction } from "../actions";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +31,19 @@ export default async function ContractsPage({
     rows.flatMap((c) => (c.registerContractId ? [c.registerContractId] : [])),
   );
   const seesSales = can(actor, "sales.read");
+  // Management changes milestones not yet due or invoiced (M8); the service checks again.
+  const canEditMilestones = tab !== "cancelled" && can(actor, "sales.milestone.write");
+  const byContract = new Map<string, MilestoneSummary[]>();
+  if (canEditMilestones) {
+    const all = await listMilestones(getDb(), actor, {
+      today: todayInChisinau(new Date()),
+      contractIds: rows.slice(0, 500).map((c) => c.id),
+    });
+    for (const m of all) {
+      byContract.set(m.contractId, [...(byContract.get(m.contractId) ?? []), m]);
+    }
+  }
+  const open = (m: MilestoneSummary) => !m.due && m.statementId === null;
   return (
     <ContractsScreen
       tab={tab}
@@ -47,10 +61,26 @@ export default async function ContractsPage({
           : null,
         projectId: can(actor, "projects.read") ? c.projectId : null,
         createdAt: c.createdAt.toISOString(),
+        ...(canEditMilestones
+          ? {
+              editableMilestones: (byContract.get(c.id) ?? []).filter(open).map((m) => ({
+                id: m.id,
+                version: m.version,
+                label: m.label,
+                amountBani: m.amountBani,
+                dueKind: m.dueKind as "signing" | "stage" | "date",
+                dueOn: m.dueOn,
+              })),
+              fixedMilestonesBani: (byContract.get(c.id) ?? [])
+                .filter((m) => !open(m))
+                .reduce((sum, m) => sum + m.amountBani, 0n),
+            }
+          : {}),
       }))}
       canRegister={can(actor, "sales.contract.register") && can(actor, "register.contract.write")}
       canSeeProjects={can(actor, "projects.read")}
       register={registerContractAction}
+      updateMilestones={canEditMilestones ? updateMilestonesAction : undefined}
     />
   );
 }

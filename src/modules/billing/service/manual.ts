@@ -48,6 +48,9 @@ export async function addManualCharge(
     await lockPeriodsExclusive(tx);
     const target = await selectCorrectionTarget(tx, data.statementId);
     if (!target) throw new NotFound();
+    // A milestone statement bills a fixed contract amount (M8, ADR-061): it is
+    // not recomputed and takes no extra charges.
+    if (target.source === "milestone") throw new Conflict("milestone_statement");
     if ((await selectPeriodStatus(tx, target.periodMonth)) === "closed") throw new PeriodLocked();
     const month = target.periodMonth.slice(0, 7);
     const [contract] = await getBillableUnits(tx, ctx, {

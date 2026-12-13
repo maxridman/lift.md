@@ -48,6 +48,14 @@ describe("toEFacturaInvoice", () => {
     expect(mappingProblems(invoice)).toEqual([]);
   });
 
+  it("codes installation work from a milestone (M8)", () => {
+    const base = source();
+    const invoice = toEFacturaInvoice(
+      source({ lines: base.lines.map((l) => ({ ...l, kind: "project_work" })) }),
+    );
+    expect(invoice.rows[0]).toMatchObject({ code: "LM" });
+  });
+
   it("names what is missing instead of writing a bad document", () => {
     const invoice = toEFacturaInvoice(
       source({ issueDate: null, document: { client: { legalName: "X", idno: null } } }),

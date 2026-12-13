@@ -434,3 +434,24 @@ export async function selectLines(db: DbExecutor, versionId: string) {
     .where(eq(statementLine.statementVersionId, versionId))
     .orderBy(statementLine.lineNo);
 }
+
+/** Opens a month for a document issued in it (a milestone statement) if it isn't there yet. */
+export async function ensurePeriod(tx: Tx, month: string): Promise<void> {
+  await tx.execute(sql`
+    INSERT INTO billing.billing_period (month) VALUES (${month}::date) ON CONFLICT DO NOTHING`);
+}
+
+/** Number, total and payment status of the given statements (M8 milestone lists). */
+export async function selectStatementSummaries(db: DbExecutor, ids: readonly string[]) {
+  if (ids.length === 0) return [];
+  return db
+    .select({
+      id: statement.id,
+      number: statement.number,
+      totalBani: statement.totalBani,
+      paidBani: statement.paidBani,
+      paymentStatus: statement.paymentStatus,
+    })
+    .from(statement)
+    .where(inArray(statement.id, [...ids]));
+}

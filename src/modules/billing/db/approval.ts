@@ -302,10 +302,11 @@ export async function selectVersionForPdf(db: DbExecutor, versionId: string) {
     total_bani: string;
     number: string | null;
     period_month: string;
+    source: string;
   }>(sql`
     SELECT v.id, v.status, v.version_no, v.pdf_file_id, v.snapshot, v.issue_date::text AS issue_date,
            v.net_bani::text AS net_bani, v.vat_bani::text AS vat_bani, v.total_bani::text AS total_bani,
-           s.number, to_char(s.period_month, 'YYYY-MM') AS period_month
+           s.number, to_char(s.period_month, 'YYYY-MM') AS period_month, s.source
       FROM billing.statement_version v JOIN billing.statement s ON s.id = v.statement_id
      WHERE v.id = ${versionId}`);
   const r = rows[0];
@@ -322,6 +323,7 @@ export async function selectVersionForPdf(db: DbExecutor, versionId: string) {
     totalBani: BigInt(r.total_bani),
     number: r.number,
     month: r.period_month,
+    source: r.source,
   };
 }
 
@@ -331,4 +333,19 @@ export async function attachPdf(db: DbExecutor, versionId: string, fileId: strin
     UPDATE billing.statement_version SET pdf_file_id = ${fileId}
      WHERE id = ${versionId} AND pdf_file_id IS NULL RETURNING id`);
   return rows.length === 1;
+}
+
+/** An issued milestone statement's number, live version and latest invoice (M8). */
+export async function selectIssuedMilestone(tx: Tx, statementId: string) {
+  const { rows } = await tx.execute<{
+    number: string;
+    live_version_id: string;
+    invoice_id: string | null;
+  }>(sql`
+    SELECT s.number, s.live_version_id,
+           (SELECT i.id FROM billing.invoice i WHERE i.milestone_id = s.milestone_id
+             ORDER BY i.version_no DESC LIMIT 1) AS invoice_id
+      FROM billing.statement s WHERE s.id = ${statementId}::uuid`);
+  const r = rows[0]!;
+  return { number: r.number, versionId: r.live_version_id, invoiceId: r.invoice_id };
 }

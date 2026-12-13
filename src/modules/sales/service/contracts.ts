@@ -5,7 +5,8 @@ import { listPermissionHolders } from "@/modules/identity";
 import { notifyUsers } from "@/modules/notifications";
 import { createContract } from "@/modules/register";
 import { actingUser, type ActorContext, authorize } from "@/platform/actor";
-import type { Db, DbExecutor } from "@/platform/db/transaction";
+import { todayInChisinau } from "@/platform/dates";
+import type { Db, DbExecutor, Tx } from "@/platform/db/transaction";
 import { emit, markProcessed } from "@/platform/outbox";
 import { Conflict, NotFound } from "@/platform/problem";
 
@@ -19,10 +20,15 @@ import {
   selectContractOfProject,
   selectContracts,
   selectContractLinks,
+  type MilestoneForBilling,
+  selectMilestoneForBilling,
+  selectMilestones,
   selectSalesContract,
+  setMilestoneStatement,
   setContractProject,
+  updateMilestoneTerms,
 } from "../db/offers";
-import { listContractsSchema, registerContractSchema } from "../schemas";
+import { listContractsSchema, registerContractSchema, updateMilestonesSchema } from "../schemas";
 import { recordOpportunityEvent } from "./history";
 
 /**
@@ -221,11 +227,13 @@ export type MilestoneSummary = MilestoneListRow & { due: boolean };
 export async function listMilestones(
   db: DbExecutor,
   ctx: ActorContext,
-  input: { today: string },
+  input: { today: string; contractIds?: readonly string[] },
 ): Promise<MilestoneSummary[]> {
   authorize(ctx, CONTRACT_READ);
   const today = z.iso.date().parse(input.today);
-  const rows = await selectAllMilestones(db);
+  const contractIds = z.array(z.uuid()).max(500).optional().parse(input.contractIds);
+  if (contractIds?.length === 0) return [];
+  const rows = await selectAllMilestones(db, { contractIds });
   return rows.map((m) => ({
     ...m,
     due: m.dueAt !== null || (m.dueKind === "date" && m.dueOn !== null && m.dueOn <= today),
@@ -292,5 +300,161 @@ export async function markMilestonesDueFor(
       data: { count: marked.length },
     });
     return "marked";
+  });
+}
+
+/**
+ * A milestone for billing to issue its statement (M8, ADR-061), with the
+ * milestone row locked until the caller's transaction ends. Billing calls it
+ * inside its issuing transaction, so the milestone can't change meanwhile.
+ */
+export async function getMilestoneForBilling(
+  tx: Tx,
+  ctx: ActorContext,
+  input: { milestoneId: string },
+): Promise<MilestoneForBilling> {
+  authorize(ctx, CONTRACT_READ);
+  const id = z.uuid().parse(input.milestoneId);
+  const m = await selectMilestoneForBilling(tx, id);
+  if (!m) throw new NotFound();
+  return m;
+}
+
+/**
+ * Records that billing issued the milestone's statement (once; same
+ * transaction as the statement, whose `milestone_id` points back: the
+ * database checks both links agree at commit).
+ */
+export async function linkMilestoneStatement(
+  tx: Tx,
+  ctx: ActorContext,
+  input: { milestoneId: string; statementId: string; number: string },
+  deps: { now?: () => Date } = {},
+): Promise<void> {
+  authorize(ctx, CONTRACT_READ);
+  const data = z
+    .object({ milestoneId: z.uuid(), statementId: z.uuid(), number: z.string().min(1).max(40) })
+    .parse(input);
+  const by = actingUser(ctx, CONTRACT_READ);
+  const at = (deps.now ?? (() => new Date()))();
+  const m = await selectMilestoneForBilling(tx, data.milestoneId);
+  if (!m) throw new NotFound();
+  if (m.statementId !== null) throw new Conflict("milestone_already_billed");
+  if (!(await setMilestoneStatement(tx, { ...m, statementId: data.statementId, by, at }))) {
+    throw new Conflict("stale_milestone");
+  }
+  await recordAudit(tx, ctx, {
+    action: "sales.milestone.billed",
+    entityType: "contract_milestone",
+    entityId: m.id,
+    before: { statementId: null },
+    after: { statementId: data.statementId, number: data.number },
+  });
+  await recordOpportunityEvent(tx, ctx, {
+    opportunityId: m.opportunityId,
+    type: "milestone.billed",
+    data: { label: m.label, number: data.number },
+    at,
+  });
+}
+
+// ---- Changing milestones (M8 phase 2, ADR-061) ----
+
+const MILESTONE_WRITE = "sales.milestone.write" as const;
+
+/**
+ * Management changes payment milestones with a reason before they are due
+ * or invoiced: label, amount and a dated milestone's (future) date. The due
+ * kind and stage stay as offered. The amounts still add up to the contract
+ * total (checked here for a clear error, and by the database at commit).
+ * A due or invoiced milestone is fixed (milestone_fixed).
+ */
+export async function updateMilestones(
+  db: Db,
+  ctx: ActorContext,
+  input: z.input<typeof updateMilestonesSchema>,
+  deps: Deps = {},
+): Promise<{ changed: number }> {
+  authorize(ctx, MILESTONE_WRITE);
+  authorize(ctx, CONTRACT_READ);
+  const data = updateMilestonesSchema.parse(input);
+  const by = actingUser(ctx, MILESTONE_WRITE);
+  const at = (deps.now ?? (() => new Date()))();
+  const today = todayInChisinau(at);
+  return db.transaction(async (tx) => {
+    // Contract, then its milestones (billing's issue locks only the one milestone row).
+    const c = await selectSalesContract(tx, data.contractId, { lock: true });
+    if (!c) throw new NotFound();
+    if (c.status === "cancelled") throw new Conflict("contract_cancelled");
+    const current = await selectMilestones(tx, c.id, { lock: true });
+    const byId = new Map(current.map((m) => [m.id, m]));
+    const changes = [];
+    for (const [i, edit] of data.milestones.entries()) {
+      const m = byId.get(edit.id);
+      if (!m) throw new NotFound();
+      if (m.version !== edit.version) throw new Conflict("stale_milestone");
+      const due =
+        m.dueAt !== null || (m.dueKind === "date" && m.dueOn !== null && m.dueOn <= today);
+      const dueOn = m.dueKind === "date" ? (edit.dueOn ?? m.dueOn) : null;
+      const same = m.label === edit.label && m.amountBani === edit.amountBani && m.dueOn === dueOn;
+      if (same) continue;
+      if (m.statementId !== null || due) throw new Conflict("milestone_fixed");
+      if (m.dueKind !== "date" && edit.dueOn) {
+        throw new Conflict("milestone_not_dated", [
+          { path: `milestones.${i}.dueOn`, code: "milestone_not_dated" },
+        ]);
+      }
+      if (dueOn !== null && dueOn <= today) {
+        throw new Conflict("milestone_date_past", [
+          { path: `milestones.${i}.dueOn`, code: "milestone_date_past" },
+        ]);
+      }
+      changes.push({ before: m, label: edit.label, amountBani: edit.amountBani, dueOn });
+    }
+    if (!changes.length) return { changed: 0 };
+    const after = new Map(changes.map((ch) => [ch.before.id, ch.amountBani]));
+    const total = current.reduce((sum, m) => sum + (after.get(m.id) ?? m.amountBani), 0n);
+    if (total !== c.totalGrossBani) throw new Conflict("milestones_total");
+    for (const ch of changes) {
+      const ok = await updateMilestoneTerms(tx, {
+        id: ch.before.id,
+        version: ch.before.version,
+        label: ch.label,
+        amountBani: ch.amountBani,
+        dueOn: ch.dueOn,
+        by,
+        at,
+      });
+      if (!ok) throw new Conflict("stale_milestone");
+    }
+    await recordAudit(tx, ctx, {
+      action: "sales.milestone.update",
+      entityType: "sales_contract",
+      entityId: c.id,
+      before: {
+        milestones: changes.map(({ before: m }) => ({
+          id: m.id,
+          label: m.label,
+          amountBani: String(m.amountBani),
+          dueOn: m.dueOn,
+        })),
+      },
+      after: {
+        milestones: changes.map((ch) => ({
+          id: ch.before.id,
+          label: ch.label,
+          amountBani: String(ch.amountBani),
+          dueOn: ch.dueOn,
+        })),
+      },
+      reason: data.reason,
+    });
+    await recordOpportunityEvent(tx, ctx, {
+      opportunityId: c.opportunityId,
+      type: "milestone.changed",
+      data: { count: changes.length, reason: data.reason },
+      at,
+    });
+    return { changed: changes.length };
   });
 }

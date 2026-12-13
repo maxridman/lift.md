@@ -41,6 +41,9 @@ export async function createCorrection(
     await lockPeriodsExclusive(tx);
     const target = await selectCorrectionTarget(tx, statementId);
     if (!target) throw new NotFound();
+    // A milestone statement bills a fixed contract amount (M8, ADR-061): it is
+    // not recomputed and takes no extra charges.
+    if (target.source === "milestone") throw new Conflict("milestone_statement");
     if ((await selectPeriodStatus(tx, target.periodMonth)) === "closed") throw new PeriodLocked();
     if (!target.liveVersionId) throw new Conflict("not_approved");
     if (target.hasDraft) throw new Conflict("draft_exists");
