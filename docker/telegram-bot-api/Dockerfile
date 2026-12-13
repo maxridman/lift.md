@@ -28,7 +28,8 @@ COPY run.sh /usr/local/bin/run-bot-api
 RUN chmod 0755 /usr/local/bin/run-bot-api
 # Only the token is substituted into the nginx config.
 ENV NGINX_ENVSUBST_FILTER=^TELEGRAM_BOT_TOKEN$
-VOLUME /var/lib/telegram-bot-api
+# State lives in /var/lib/telegram-bot-api: a named volume in Compose, a Railway
+# volume on Railway. No VOLUME instruction: Railway refuses Dockerfiles that have one.
 # 8081: Bot API (the worker's TELEGRAM_API_ROOT); 8082: files (TELEGRAM_FILE_ROOT).
 EXPOSE 8081 8082
 CMD ["/usr/local/bin/run-bot-api"]
