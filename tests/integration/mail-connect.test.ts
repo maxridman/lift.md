@@ -135,6 +135,20 @@ describeWithDb("mail: connecting mailboxes", () => {
     });
   });
 
+  it("lets a user start again when a code was left behind by a lost job", async () => {
+    const dan = actor(await createUser(db, { email: "dan@lift.md" }), OFFICE);
+    const first = await connect(dan, { kind: "personal" });
+    expect(first.done.status).toBe("connecting");
+    // The worker never ran; a fresh consent must not be refused.
+    const second = await connect(dan, { kind: "personal" });
+    expect(second.mailboxId).toBe(first.mailboxId);
+    expect(second.done).toEqual({ mailboxId: first.mailboxId, status: "connecting" });
+    const { rows } = await db.execute<{ n: number }>(
+      sql`SELECT count(*)::int AS n FROM mail.oauth_code WHERE mailbox_id = ${first.mailboxId}`,
+    );
+    expect(rows[0]!.n).toBe(1);
+  });
+
   it("refuses a Google account that isn't the mailbox's address and revokes its token", async () => {
     const { url } = await startConnect(db, ion, deps, { kind: "personal" });
     const state = new URL(url).searchParams.get("state")!;

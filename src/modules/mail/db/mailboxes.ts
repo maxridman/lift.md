@@ -162,6 +162,11 @@ export async function hasPendingCode(db: DbExecutor, mailboxId: string): Promise
 }
 
 /** Takes a code once: the row is deleted in the same statement. */
+/** Drops a mailbox's leftover codes, so a fresh consent is not refused. */
+export async function deleteOauthCodesFor(db: DbExecutor, mailboxId: string): Promise<void> {
+  await db.delete(oauthCode).where(eq(oauthCode.mailboxId, mailboxId));
+}
+
 export async function takeOauthCode(db: DbExecutor, id: string) {
   const [row] = await db.delete(oauthCode).where(eq(oauthCode.id, id)).returning();
   return row ?? null;

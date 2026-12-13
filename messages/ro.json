@@ -318,6 +318,13 @@
       "unchanged": "Neschimbat",
       "failed": "Eșuat",
       "rejected": "Respins"
+    },
+    "mailbox": {
+      "connecting": "Se conectează",
+      "active": "Activă",
+      "paused": "Pe pauză",
+      "error": "Necesită atenție",
+      "disconnected": "Deconectată"
     }
   },
   "errors": {
@@ -470,7 +477,9 @@
     "groupFinance": "Finanțe",
     "groupSettings": "Setări",
     "bankRules": "Categorii Bancare",
-    "payrollBonus": "Bonus pe Montare"
+    "payrollBonus": "Bonus pe Montare",
+    "mail": "E-mail",
+    "sharedInboxes": "Cutii Poștale Comune"
   },
   "problems": {
     "forbidden": "Nu aveți drept pentru această acțiune.",
@@ -666,7 +675,14 @@
     "stale_client": "Altcineva a modificat clientul între timp. Reîncărcați și încercați din nou.",
     "register_changed": "Registrul de stat a fost actualizat între timp. Reîncărcați pentru a vedea datele noi și încercați din nou.",
     "sync_running": "Un import este deja în așteptare sau în curs. Așteptați să se termine.",
-    "upload_pending": "Fișierul încă este verificat. Încercați din nou peste un minut."
+    "upload_pending": "Fișierul încă este verificat. Încercați din nou peste un minut.",
+    "mail_off": "E-mailul nu este încă configurat pe platformă.",
+    "no_email": "Contul dvs. nu are o adresă de e-mail.",
+    "mailbox_connected": "Această cutie poștală este deja conectată.",
+    "not_connecting": "Această cutie poștală nu mai așteaptă răspunsul Google. Începeți conectarea din nou.",
+    "already_authorized": "Google a răspuns deja pentru această cutie poștală. Așteptați puțin, apoi reîmprospătați pagina.",
+    "stale_mailbox": "Între timp cineva a modificat această cutie poștală. Reîmprospătați pagina și încercați din nou.",
+    "wrong_status": "Această cutie poștală nu poate face asta în starea actuală."
   },
   "users": {
     "title": "Utilizatori",
@@ -3103,6 +3119,70 @@
       "uploadStart": "Pornește Importul",
       "uploadQueued": "Importul fișierului a fost solicitat",
       "history": "Importuri"
+    }
+  },
+  "mail": {
+    "accounts": {
+      "title": "Conturi de E-mail",
+      "description": "Conectați cutia poștală lift.md pentru a citi și a răspunde la e-mailuri aici. Doar dvs. vedeți cutia poștală.",
+      "off": "E-mailul nu este încă configurat. Un administrator îl activează.",
+      "fakeMode": "Mod demo: cutiile poștale sunt simulate, nu se citește și nu se trimite e-mail real.",
+      "myMailbox": "Cutia Mea Poștală",
+      "empty": "Cutia poștală nu este conectată",
+      "emptyHint": "Google vă cere să vă autentificați cu contul lift.md și să permiteți accesul la Gmail.",
+      "connect": "Conectează Gmail",
+      "reconnect": "Conectează din Nou",
+      "pause": "Pauză Sincronizare",
+      "resume": "Reia Sincronizarea",
+      "disconnect": "Deconectează",
+      "disconnectTitle": "Deconectați această cutie poștală?",
+      "disconnectBody": "Platforma nu o mai citește și renunță la acces la Google. E-mailurile rămân în Gmail.",
+      "connectingHint": "Se conectează: durează câteva secunde după ce Google vă trimite înapoi. Reîmprospătați pagina pentru rezultat.",
+      "address": "Adresă",
+      "status": "Stare",
+      "name": "Nume",
+      "lastSync": "Ultima Sincronizare",
+      "never": "Încă nu",
+      "sharedTitle": "Cutii Poștale Comune",
+      "sharedEmpty": "Nu sunteți membru al niciunei cutii poștale comune",
+      "sharedEmptyHint": "Un administrator adaugă persoane în cutiile comune, de exemplu office@lift.md.",
+      "results": {
+        "connecting": "Google a dat acces. Cutia poștală se conectează.",
+        "consent_denied": "Accesul nu a fost dat pe ecranul Google, cutia poștală nu a fost conectată."
+      },
+      "errors": {
+        "address_mismatch": "V-ați autentificat la Google cu alt cont. Conectați din nou și alegeți această adresă.",
+        "consent_denied": "Accesul nu a fost dat pe ecranul Google.",
+        "code_expired": "Răspunsul Google a venit prea târziu. Conectați din nou.",
+        "invalid_grant": "Google nu mai acceptă această conexiune. Conectați din nou.",
+        "refused": "Google a refuzat conexiunea sau permisiunea Gmail nu a fost bifată. Conectați din nou și permiteți Gmail.",
+        "unavailable": "Google nu a putut fi contactat. Încercați din nou peste câteva minute.",
+        "rate_limited": "Google ne-a cerut să încetinim. Încercați din nou peste câteva minute.",
+        "bad_response": "Google a trimis un răspuns neașteptat. Încercați din nou; dacă se repetă, anunțați un administrator.",
+        "not_found": "Gmail nu a găsit această cutie poștală.",
+        "unknown": "Ceva nu a funcționat cu această cutie poștală. Conectați din nou."
+      }
+    },
+    "inboxes": {
+      "title": "Cutii Poștale Comune",
+      "description": "Cutii poștale ale companiei, de exemplu office@lift.md, citite de persoanele alese. Doar membrii văd e-mailurile.",
+      "off": "E-mailul nu este încă configurat. Setați întâi MAIL_GATEWAY și clientul Google.",
+      "fakeMode": "Mod demo: cutiile poștale sunt simulate, nu se citește și nu se trimite e-mail real.",
+      "connect": "Conectează Cutie Comună",
+      "connectIntro": "Urmează Google. Autentificați-vă chiar cu cutia comună (de exemplu office@lift.md) și permiteți accesul la Gmail.",
+      "continueToGoogle": "Continuă la Google",
+      "address": "Adresa Cutiei Poștale",
+      "addressHint": "O cutie poștală Workspace reală, de exemplu office@lift.md.",
+      "name": "Nume",
+      "redirecting": "Se deschide Google…",
+      "empty": "Încă nu există cutii poștale comune",
+      "emptyHint": "Conectați o cutie poștală a companiei, apoi adăugați membrii.",
+      "members": "Membri",
+      "noMembers": "Încă nu are membri. Doar membrii văd această cutie.",
+      "addMember": "Adaugă Membru",
+      "removeMember": "Elimină Membrul",
+      "pickPerson": "Alegeți o persoană",
+      "formerUser": "Fost utilizator"
     }
   }
 }

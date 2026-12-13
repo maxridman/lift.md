@@ -72,8 +72,9 @@ const view = (m: q.MailboxRow): MailboxView => ({
 /** A personal mailbox is its owner's alone; a shared one needs `mail.inbox.manage`. */
 function authorizeOn(ctx: ActorContext, m: q.MailboxRow): void {
   if (m.kind === "personal") {
-    authorize(ctx, "mail.connect");
+    // Ownership first: someone else's mailbox is "not found", never "forbidden".
     if (ctx.kind !== "user" || m.ownerId !== ctx.userId) throw new NotFound();
+    authorize(ctx, "mail.connect");
   } else {
     authorize(ctx, "mail.inbox.manage");
   }
@@ -144,7 +145,10 @@ export async function startConnect(
   authorize(ctx, data.kind === "personal" ? "mail.connect" : "mail.inbox.manage");
   if (ctx.kind !== "user") throw new Forbidden();
   if (!deps.gateway) throw new Conflict("mail_off");
-  const address = data.kind === "personal" ? await deps.staff.ownEmail(db, ctx) : data.address;
+  const address =
+    data.kind === "personal"
+      ? ((await deps.staff.ownEmail(db, ctx))?.toLowerCase() ?? null)
+      : data.address;
   if (!address) throw new Conflict("no_email");
   const at = clock(deps);
   const userId = ctx.userId;
@@ -162,7 +166,9 @@ export async function startConnect(
           status: "connecting",
           errorCode: null,
         });
-        if (!updated) throw new Conflict("version_conflict");
+        if (!updated) throw new Conflict("stale_mailbox");
+        // A code left by a lost worker job would refuse the new consent.
+        await q.deleteOauthCodesFor(tx, live.id);
         await recordAudit(tx, ctx, {
           action: "mail.mailbox.reconnect",
           entityType: ENTITY,
@@ -249,7 +255,7 @@ export async function completeConnect(
         status: "error",
         errorCode: "consent_denied",
       });
-      if (!updated) throw new Conflict("version_conflict");
+      if (!updated) throw new Conflict("stale_mailbox");
       await recordAudit(tx, ctx, {
         action: "mail.mailbox.consent_denied",
         entityType: ENTITY,
@@ -431,7 +437,7 @@ export async function disconnectMailbox(
       disconnectedAt: at,
       errorCode: null,
     });
-    if (!updated) throw new Conflict("version_conflict");
+    if (!updated) throw new Conflict("stale_mailbox");
     await recordAudit(tx, ctx, {
       action: "mail.mailbox.disconnect",
       entityType: ENTITY,
@@ -495,7 +501,7 @@ export async function setMailboxPaused(
     const updated = await q.updateMailbox(tx, m.id, data.version, {
       status: data.paused ? "paused" : "active",
     });
-    if (!updated) throw new Conflict("version_conflict");
+    if (!updated) throw new Conflict("stale_mailbox");
     await recordAudit(tx, ctx, {
       action: data.paused ? "mail.mailbox.pause" : "mail.mailbox.resume",
       entityType: ENTITY,
