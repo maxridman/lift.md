@@ -626,7 +626,13 @@
     "projects_manage": "Gestionarea proiectelor",
     "procurement_read": "Vizualizarea cererilor de achiziție",
     "procurement_request_create": "Solicitarea achizițiilor",
-    "procurement_manage": "Gestionarea achizițiilor"
+    "procurement_manage": "Gestionarea achizițiilor",
+    "sales_read": "Vizualizarea vânzărilor",
+    "sales_write": "Lucrul cu vânzările",
+    "sales_offer_approve": "Aprobarea ofertelor",
+    "sales_contract_read": "Vizualizarea contractelor de vânzare",
+    "sales_contract_register": "Înregistrarea contractelor de vânzare",
+    "sales_milestone_write": "Modificarea etapelor de plată"
   },
   "permissionGroups": {
     "identity": "Utilizatori",
@@ -637,7 +643,8 @@
     "bank": "Bancă",
     "admin": "Administrare",
     "projects": "Proiecte",
-    "procurement": "Achiziții"
+    "procurement": "Achiziții",
+    "sales": "Vânzări"
   },
   "register": {
     "form": {

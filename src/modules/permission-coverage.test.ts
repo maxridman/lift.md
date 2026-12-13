@@ -7,6 +7,7 @@ import * as notifications from "@/modules/notifications";
 import * as procurement from "@/modules/procurement";
 import * as projects from "@/modules/projects";
 import * as register from "@/modules/register";
+import * as sales from "@/modules/sales";
 import * as servicing from "@/modules/servicing";
 import type { UserActor } from "@/platform/actor";
 import { Forbidden } from "@/platform/problem";
@@ -27,6 +28,7 @@ const MODULES = {
   procurement,
   projects,
   register,
+  sales,
   servicing,
 } as const;
 
@@ -55,6 +57,9 @@ const NOT_SERVICES: Record<string, string> = {
   "procurement.receive": "pure engine",
   "procurement.statusOfLines": "pure engine",
   "procurement.toMilli": "pure engine",
+  "sales.checkMove": "pure engine",
+  "sales.isOpen": "pure engine",
+  "sales.needsClient": "pure engine",
   "projects.canWorkOn": "pure check for screens; services authorize",
   "projects.projectFromForm": "pure form mapping",
   "billing.isLockedFrom":

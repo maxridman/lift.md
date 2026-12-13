@@ -27,6 +27,8 @@ export const SENSITIVE_PERMISSIONS: readonly PermissionCode[] = [
   "billing.vat_rule.write",
   "bank.read",
   "admin.integrations.manage",
+  "sales.offer.approve",
+  "sales.milestone.write",
 ];
 
 /** Every staff role gets these. */
@@ -56,6 +58,9 @@ const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly Permi
     "procurement.read",
     "procurement.request.create",
     "procurement.manage",
+    "sales.read",
+    "sales.write",
+    "sales.contract.read",
   ],
   management: [
     "audit.read",
@@ -70,6 +75,11 @@ const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly Permi
     "projects.manage",
     "procurement.read",
     "procurement.request.create",
+    "sales.read",
+    "sales.write",
+    "sales.offer.approve",
+    "sales.contract.read",
+    "sales.milestone.write",
   ],
   accounting: [
     "audit.read",
@@ -98,6 +108,7 @@ const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly Permi
     "projects.read",
     "projects.task.work",
     "procurement.read",
+    "sales.contract.read",
   ],
   servicing: [
     "register.client.write",
@@ -140,8 +151,23 @@ const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly Permi
     "procurement.read",
     "procurement.request.create",
   ],
-  sales: ["register.client.write", "projects.read", "projects.task.work"],
-  legal: ["register.contract.write", "projects.read", "projects.task.work"],
+  sales: [
+    "register.client.write",
+    "register.building.write",
+    "projects.read",
+    "projects.task.work",
+    "sales.read",
+    "sales.write",
+    "sales.contract.read",
+  ],
+  legal: [
+    "register.contract.write",
+    "projects.read",
+    "projects.task.work",
+    "sales.read",
+    "sales.contract.read",
+    "sales.contract.register",
+  ],
   procurement: [
     "projects.read",
     "projects.task.work",
