@@ -204,14 +204,12 @@ describe("foldable navigation sections", () => {
     document.cookie = "ui-prefs=; Max-Age=0; Path=/";
   });
 
-  it("opens the department's section and the current page's section, folds the rest", () => {
+  it("opens only the current page's section at first, folds the rest", () => {
     const nav = renderSections(["finance"]);
     expect(nav.getByRole("link", { name: "Home" })).toBeVisible();
     expect(nav.queryByRole("button", { name: "Overview" })).not.toBeInTheDocument();
     expect(nav.getByRole("button", { name: "Register" })).toHaveAttribute("aria-expanded", "true");
-    expect(nav.getByRole("button", { name: "Finance" })).toHaveAttribute("aria-expanded", "true");
-    expect(nav.getByText("Billing")).toBeVisible();
-    expect(nav.getByText("Bank")).toBeVisible();
+    expect(nav.getByRole("button", { name: "Finance" })).toHaveAttribute("aria-expanded", "false");
     expect(nav.getByRole("button", { name: "Administration" })).toHaveAttribute(
       "aria-expanded",
       "false",
@@ -219,24 +217,53 @@ describe("foldable navigation sections", () => {
     expect(nav.queryByRole("link", { name: "Users" })).not.toBeInTheDocument();
   });
 
-  it("remembers what the user folded and opened", async () => {
+  it("opens the department's section when the page is in no section", () => {
+    pathnameRef.current = "/";
+    const nav = renderSections(["finance"]);
+    expect(nav.getByRole("button", { name: "Finance" })).toHaveAttribute("aria-expanded", "true");
+    expect(nav.getByText("Billing")).toBeVisible();
+    expect(nav.getByText("Bank")).toBeVisible();
+  });
+
+  it("closes the open section when another one opens, and remembers the choice", async () => {
     const save = vi.fn();
-    const nav = renderSections(["finance"], undefined, save);
-    await userEvent.click(nav.getByRole("button", { name: "Finance" }));
-    expect(nav.getByRole("button", { name: "Finance" })).toHaveAttribute("aria-expanded", "false");
-    expect(nav.queryByRole("link", { name: "Billing Months" })).not.toBeInTheDocument();
+    const nav = renderSections([], undefined, save);
+    expect(nav.getByRole("link", { name: "Clients" })).toBeVisible();
     await userEvent.click(nav.getByRole("button", { name: "Administration" }));
     expect(nav.getByRole("link", { name: "Users" })).toBeVisible();
+    expect(nav.getByRole("button", { name: "Register" })).toHaveAttribute("aria-expanded", "false");
+    expect(nav.queryByRole("link", { name: "Clients" })).not.toBeInTheDocument();
+    await userEvent.click(nav.getByRole("button", { name: "Finance" }));
+    expect(nav.getByRole("button", { name: "Administration" })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+    expect(nav.getByRole("link", { name: "Billing Months" })).toBeVisible();
+    // Folding the open section leaves every section folded.
+    await userEvent.click(nav.getByRole("button", { name: "Finance" }));
+    expect(nav.getByRole("button", { name: "Finance" })).toHaveAttribute("aria-expanded", "false");
+    expect(nav.getByRole("button", { name: "Register" })).toHaveAttribute("aria-expanded", "false");
     expect(save).toHaveBeenLastCalledWith({
       kind: "shell",
       prefs: {
         v: 1,
         sidebarCollapsed: false,
         density: "comfortable",
-        navSections: { finance: false, admin: true },
+        navSections: { admin: true, finance: false },
       },
     });
-    expect(decodeURIComponent(document.cookie)).toContain('"navSections":{"finance":false');
+  });
+
+  it("keeps a folded section's links out of reach while it animates shut", async () => {
+    const nav = renderSections([]);
+    const panel = document.getElementById(
+      nav.getByRole("button", { name: "Finance" }).getAttribute("aria-controls")!,
+    )!;
+    expect(panel).toHaveAttribute("inert");
+    expect(panel).toHaveAttribute("aria-hidden", "true");
+    await userEvent.click(nav.getByRole("button", { name: "Finance" }));
+    expect(panel).not.toHaveAttribute("inert");
+    expect(panel).not.toHaveAttribute("aria-hidden");
   });
 
   it("keeps both of two changes made before a re-render", async () => {
@@ -281,6 +308,7 @@ describe("foldable navigation sections", () => {
   });
 
   it("shows a section's pages with their icons, on a line under the section", () => {
+    pathnameRef.current = "/";
     const nav = renderSections(["finance"]);
     const billing = nav.getByRole("link", { name: "Billing Months" });
     expect(billing.querySelector("svg")).not.toBeNull();

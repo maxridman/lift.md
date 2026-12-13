@@ -78,21 +78,28 @@ export function activeSectionId(
 }
 
 /**
- * Whether a section shows its items. What the user chose wins; otherwise the
- * role's own sections and the section of the current page start open.
+ * The one foldable section that shows its items (Max, 2026-12-13: opening a
+ * section closes the others). The user's newest choice wins: the section they
+ * opened last, or none if they last folded one. Before any choice, the current
+ * page's section opens, else the role's own section.
  */
-export function isSectionOpen(
-  group: NavGroup,
+export function openSectionId(
+  groups: readonly NavGroup[],
   state: {
     stored?: Readonly<Record<string, boolean>>;
     defaults: readonly string[];
     activeSection?: string;
   },
-): boolean {
-  if (group.foldable === false) return true;
-  const chosen = state.stored?.[group.id];
-  if (chosen !== undefined) return chosen;
-  return state.defaults.includes(group.id) || state.activeSection === group.id;
+): string | undefined {
+  const foldable = new Set(groups.filter((g) => g.foldable !== false).map((g) => g.id));
+  // Stored choices keep their order, newest last (shell-context withNavSection).
+  const latest = Object.entries(state.stored ?? {})
+    .filter(([id]) => foldable.has(id))
+    .at(-1);
+  if (latest) return latest[1] ? latest[0] : undefined;
+  if (state.activeSection !== undefined && foldable.has(state.activeSection))
+    return state.activeSection;
+  return state.defaults.find((id) => foldable.has(id));
 }
 
 export type NavRun = { subgroup?: string; items: NavItem[] };

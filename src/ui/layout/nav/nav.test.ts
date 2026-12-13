@@ -8,7 +8,7 @@ import {
   filterNav,
   flattenNav,
   isActiveHref,
-  isSectionOpen,
+  openSectionId,
   subgroupRuns,
   type NavGroup,
 } from "./nav";
@@ -145,33 +145,56 @@ describe("activeNavHref", () => {
   });
 });
 
-describe("isSectionOpen", () => {
+describe("openSectionId", () => {
   const section = (id: string, foldable?: boolean): NavGroup => ({
     id,
     label: id,
     items: [],
     foldable,
   });
+  const menu = [
+    section("overview", false),
+    section("register"),
+    section("finance"),
+    section("admin"),
+  ];
 
-  it("keeps a section that can't fold open whatever was stored", () => {
-    expect(
-      isSectionOpen(section("overview", false), { stored: { overview: false }, defaults: [] }),
-    ).toBe(true);
+  it("never picks a section that can't fold", () => {
+    expect(openSectionId(menu, { stored: { overview: true }, defaults: [] })).toBeUndefined();
   });
 
-  it("opens default and current-page sections until the user chooses", () => {
-    expect(isSectionOpen(section("finance"), { defaults: ["finance"] })).toBe(true);
-    expect(isSectionOpen(section("sales"), { defaults: [], activeSection: "sales" })).toBe(true);
-    expect(isSectionOpen(section("admin"), { defaults: ["finance"], activeSection: "sales" })).toBe(
-      false,
+  it("before any choice, opens the current page's section, else the department's", () => {
+    expect(openSectionId(menu, { defaults: ["finance"], activeSection: "register" })).toBe(
+      "register",
     );
+    expect(openSectionId(menu, { defaults: ["finance"] })).toBe("finance");
+    expect(openSectionId(menu, { defaults: [] })).toBeUndefined();
   });
 
-  it("lets the stored choice win both ways", () => {
+  it("keeps only the section opened last, even if older choices left others open", () => {
     expect(
-      isSectionOpen(section("finance"), { stored: { finance: false }, defaults: ["finance"] }),
-    ).toBe(false);
-    expect(isSectionOpen(section("admin"), { stored: { admin: true }, defaults: [] })).toBe(true);
+      openSectionId(menu, {
+        stored: { finance: true, register: true, admin: true },
+        defaults: ["finance"],
+        activeSection: "register",
+      }),
+    ).toBe("admin");
+  });
+
+  it("leaves everything folded when the last choice was to fold", () => {
+    expect(
+      openSectionId(menu, {
+        stored: { admin: true, finance: false },
+        defaults: ["finance"],
+        activeSection: "register",
+      }),
+    ).toBeUndefined();
+  });
+
+  it("ignores stored ids that are no longer in the menu", () => {
+    expect(openSectionId(menu, { stored: { admin: true, gone: true }, defaults: [] })).toBe(
+      "admin",
+    );
   });
 });
 
