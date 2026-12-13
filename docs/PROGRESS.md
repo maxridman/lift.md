@@ -356,6 +356,12 @@ Status values: `not started`, `planning`, `in progress`, `in review`, `done`, `b
 - **Fixed:** text or a voice note sent while "which lift?" is open joins the question's report and is searched right away (the matches as buttons, else "not found" quoting the words); a voice note once transcribed (`answerFromTranscript`, in the transcript's transaction). Register matching folds Romanian diacritics on both sides (`foldRo`, SQL `translate`), keeps a 1-digit number next to a word, matches numbers whole (house number, lift code, entrance). The office's reply names the lift and quotes the report's summary.
 - **Tests:** unit `match-words.test.ts` (diacritics, 1-digit numbers); integration `telegram-picker.test.ts` (typed address answer and "not found"; voice note answers once heard).
 
+### M5 engineer-style understanding (2026-12-13, Max: "communicating as a real human engineer")
+
+- **Built:** job `telegram.understand` (`service/understand.ts`, `engine/understand.ts`, ADR-063 amendment). With `ANTHROPIC_API_KEY` set, a report's text (new report or answer to "which lift?") and every voice transcript are read by the model for street, house, block, entrance, locality, lift code and the problem; the bot replies "Am înțeles: <problem> (<address>). Este acesta liftul?" with the lift as a button, asks only for the address when none was said, or says the address is not in the register. Only the sender's redacted words go to the model, never register data; replies are templates. Without a model, or on failure, the raw words are matched at once. Register matching: once a lift on the named street has the said house number, the street's other houses drop out. The voice answer moved from `transcribeVoice` into this job.
+- **Tests:** unit `understand.test.ts` (redaction, data framing, sanitizing, entrance order); integration `telegram-picker.test.ts` (dispatcher journey: problem and address said back, a correction re-read, not in register in Russian, model failure falls back; voice answer through the job).
+- **Open:** each report without a lift is one more paid model call (per-sender daily cap comes with phase 10).
+
 ## Next tasks
 
 1. Max: sign off M1 and allow the merge of `claude/project-thread-uvz78f` into `main`; pick the sticker size; send the real service phone. M2 is in progress ([m2-billing.plan.md](../.claude/plans/m2-billing.plan.md), confirmed 2026-12-12). Max's real register Excel comes after M8 and goes through the phase 10 import (Max, 2026-12-12).

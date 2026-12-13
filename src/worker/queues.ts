@@ -178,6 +178,15 @@ export const QUEUES: readonly QueueSpec[] = [
     deadLetter: DEAD_LETTER,
   },
   {
+    // A report's words read before its lift is known: the sender waits for the bot's question,
+    // so a failed model call falls back to the raw words inside the job (few, quick retries).
+    name: "telegram.understand",
+    retryLimit: 2,
+    retryDelay: 5,
+    expireInSeconds: 120,
+    deadLetter: DEAD_LETTER,
+  },
+  {
     // One bot message; network errors and 429 are retried with backoff.
     name: "telegram.send",
     retryLimit: 5,

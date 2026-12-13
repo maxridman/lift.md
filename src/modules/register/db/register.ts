@@ -857,14 +857,19 @@ export async function selectElevatorMatches(
     client_name: string;
   }>(sql`
     SELECT id, internal_code, address_line, entrance, locality, client_name FROM (
-      SELECT e.id, e.internal_code, b.address_line, e.entrance, b.locality,
-             c.legal_name AS client_name, (${score}) AS score, (${preferred}) AS preferred
-        FROM register.elevator e
-        JOIN register.building b ON b.id = e.building_id
-        JOIN register.client c ON c.id = b.client_id
-       WHERE e.archived_at IS NULL AND e.status = 'active'
+      SELECT f.*, bool_or(f.numbered) OVER () AS any_numbered FROM (
+        SELECT e.id, e.internal_code, b.address_line, e.entrance, b.locality,
+               c.legal_name AS client_name, (${score}) AS score, (${preferred}) AS preferred,
+               (${numberScore}) > 0 AS numbered
+          FROM register.elevator e
+          JOIN register.building b ON b.id = e.building_id
+          JOIN register.client c ON c.id = b.client_id
+         WHERE e.archived_at IS NULL AND e.status = 'active'
+      ) f
+       WHERE ${options.words.length === 0 ? sql`f.preferred` : sql`f.score > 0`}
     ) m
-     WHERE ${options.words.length === 0 ? sql`m.preferred` : sql`m.score > 0`}
+     -- "Cuza Vodă 9": once a lift on that street has number 9, the street's other houses drop out.
+     WHERE m.numbered OR NOT m.any_numbered
      ORDER BY m.score DESC, m.preferred DESC, m.internal_code
      LIMIT ${options.limit}`);
   return result.rows.map((r) => ({

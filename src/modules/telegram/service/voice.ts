@@ -14,7 +14,6 @@ import {
 } from "../db/suggestions";
 import { cleanText } from "../engine/structure";
 import { isPermanentError, type Transcriber } from "../ports";
-import { answerFromTranscript } from "./intake";
 import { botActor } from "./outbound";
 
 /**
@@ -134,9 +133,6 @@ export async function transcribeVoice(
         ...(failed ? { failed: true } : {}),
       },
     });
-    // A voice note sent to an open "which lift?" question answers it now (F2).
-    if (text)
-      await answerFromTranscript({ tx, now: now(), requestId: job.eventId }, voice.messageId, text);
     await emit(tx, actor, {
       type: TRANSCRIPT_READY,
       aggregateType: "telegram_message",

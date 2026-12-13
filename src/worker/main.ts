@@ -86,6 +86,7 @@ import { NIGHTLY, refreshReportsHandler } from "./handlers/reporting";
 import {
   fetchMediaHandler,
   structureHandler,
+  understandHandler,
   transcribeHandler,
   processUpdateHandler,
   registerBot,
@@ -221,7 +222,8 @@ async function main(): Promise<void> {
   if (scanner) await boss.send(RESCAN_QUEUE, {}, { singletonKey: "rescan" });
 
   // Telegram bot (M5, ADR-063). Updates are stored either way; without a token nothing is sent.
-  const processTelegram = processUpdateHandler(db);
+  const structurer = structurerFromEnv(env);
+  const processTelegram = processUpdateHandler(db, { understands: structurer !== undefined });
   await boss.work("telegram.process-update", async ([job]) => {
     if (!job) return;
     log.info({ jobId: job.id, ...(await processTelegram(job)) }, "telegram update processed");
@@ -232,10 +234,16 @@ async function main(): Promise<void> {
     if (!job) return;
     log.info({ jobId: job.id, ...(await transcribe(job)) }, "telegram voice handled");
   });
-  const structure = structureHandler(db, { structurer: structurerFromEnv(env) });
+  const structure = structureHandler(db, { structurer });
   await boss.work("telegram.structure", { localConcurrency: 2 }, async ([job]) => {
     if (!job) return;
     log.info({ jobId: job.id, ...(await structure(job)) }, "telegram report sorted");
+  });
+  // Report words read before the lift is known (Max: "as a real human engineer").
+  const understand = understandHandler(db, { understander: structurer });
+  await boss.work("telegram.understand", { localConcurrency: 2 }, async ([job]) => {
+    if (!job) return;
+    log.info({ jobId: job.id, ...(await understand(job)) }, "telegram words understood");
   });
   await boss.work("telegram.idle-reminder", async ([job]) => {
     if (!job) return;

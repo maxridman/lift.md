@@ -11,6 +11,7 @@ import {
   type TelegramGateway,
   type Transcriber,
   transcribeVoice,
+  understandMessage,
 } from "@/modules/telegram";
 import type { Db } from "@/platform/db/transaction";
 
@@ -21,10 +22,10 @@ const updateMessage = z.object({
 const sendMessage = z.object({ payload: z.object({ outboundId: z.uuid() }) });
 
 /** `telegram.process-update` (ADR-063): one stored webhook update. */
-export function processUpdateHandler(db: Db) {
+export function processUpdateHandler(db: Db, deps: { understands?: boolean } = {}) {
   return async (job: Pick<Job<unknown>, "data">) => {
     const { eventId, payload } = updateMessage.parse(job.data);
-    return processUpdate(db, {}, { updateId: payload.updateId, eventId });
+    return processUpdate(db, deps, { updateId: payload.updateId, eventId });
   };
 }
 
@@ -105,4 +106,12 @@ export async function registerBot(
   await gateway.setCommands(BOT_COMMANDS.ro);
   await gateway.setCommands(BOT_COMMANDS.ru, "ru");
   return url;
+}
+
+/** `telegram.understand`: a report's words read before its lift is known, then the bot's question. */
+export function understandHandler(db: Db, deps: { understander?: FieldReportStructurer }) {
+  return async (job: Pick<Job<unknown>, "data">) => {
+    const { eventId, payload } = readyMessage.parse(job.data);
+    return understandMessage(db, deps, { messageId: payload.messageId, eventId });
+  };
 }

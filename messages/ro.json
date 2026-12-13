@@ -3256,7 +3256,16 @@
     "notFoundLift": "Nu am găsit niciun lift pentru „{words}”. Scrieți strada și numărul casei, de exemplu „Cuza Vodă 1 scara 2”, sau codul liftului (L-000123).",
     "notFoundProject": "Nu am găsit niciun proiect deschis pentru „{words}”. Scrieți numărul sau numele proiectului.",
     "notHeard": "Nu am reușit să înțeleg mesajul vocal. Scrieți adresa sau codul liftului (de exemplu L-000123).",
-    "quoted": "„{text}”"
+    "quoted": "„{text}”",
+    "understoodProblemAt": "Am înțeles: {problem} ({address}).",
+    "understoodProblem": "Am înțeles: {problem}.",
+    "understoodAt": "Am înțeles: {address}.",
+    "askAddress": "La ce adresă? Scrieți sau spuneți strada, numărul casei și scara, ori codul liftului de pe autocolant.",
+    "notInRegister": "Nu găsesc „{address}” în registru. Scrieți codul de pe autocolant (de exemplu L-000123) sau apăsați Altul.",
+    "confirmOne": "Este acesta liftul?",
+    "pickOne": "Care dintre aceste lifturi?",
+    "blockShort": "bl.",
+    "entranceShort": "sc."
   },
   "telegram": {
     "groups": {

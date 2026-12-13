@@ -11,6 +11,8 @@ export interface IntakeStep {
   tx: DbExecutor;
   now: Date;
   requestId: string;
+  /** A model reads report words before the bot answers (the `telegram.understand` job). */
+  understands?: boolean;
 }
 
 export type Translate = ReturnType<typeof botText>;

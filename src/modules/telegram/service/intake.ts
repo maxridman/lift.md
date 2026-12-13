@@ -55,6 +55,12 @@ import { queueMessage } from "./outbound";
 import { answerDetail, quickActions } from "./actions";
 import { type IntakeStep, type Sender, senderOf, type Translate } from "./sender";
 import { MESSAGE_READY } from "./structure";
+import {
+  addressLabel,
+  addressQuery,
+  entranceFirst,
+  type Understanding,
+} from "../engine/understand";
 
 /**
  * Field reports and the "which lift?" dialog (M5 phase 4, ADR-063, F2 to
@@ -80,6 +86,8 @@ export type IntakeOutcome =
 type Callback = NonNullable<TgUpdate["callback_query"]>;
 
 const SPOKEN = new Set<string>(["voice", "audio"]);
+/** A report's words wait to be understood (the `telegram.understand` job, then `replyToWords`). */
+export const WORDS_READY = "telegram.words.ready.v1";
 /** Typed answers to "which lift?" are this long; shorter is chat, longer a new report. */
 const MIN_ANSWER = 4;
 const MAX_ANSWER = 120;
@@ -224,15 +232,22 @@ export async function intakeReport(
       ...keyboardFor(sender, target, id),
     });
   }
+  // With a model, the bot answers once it has read the words (the job); a voice note always
+  // waits for its transcript (`telegram.transcript.ready.v1` runs the same job).
+  const defer = step.understands === true && text.trim().length > 0;
   if (answering && live && kind === "text") {
-    await answerWithWords(step, chat, sender, live, {
-      cause: ["ask", message.chat.id, message.message_id],
-      words: text,
-      replyTo: message.message_id,
-      heard: false,
-    });
+    if (defer) await wordsReady(tx, id);
+    else {
+      await answerWithWords(step, chat, sender, live, {
+        cause: ["ask", message.chat.id, message.message_id],
+        words: text,
+        replyTo: message.message_id,
+        heard: false,
+      });
+    }
   }
-  if (options) {
+  if (options && defer) await wordsReady(tx, id);
+  else if (options) {
     await ask(step, chat, sender, {
       cause: ["ask", message.chat.id, message.message_id],
       rootMessageId: id,
@@ -246,52 +261,130 @@ export async function intakeReport(
 }
 
 /**
- * A voice note's transcript answers its sender's open "which lift?" question
- * when the note was sent to it (F2): the matches as buttons, or "not found".
- * Runs in the transcript's transaction; anything else is left alone.
+ * The bot's answer to a report's words once they are understood (the
+ * `telegram.understand` job): text deferred by `intakeReport` when a model is
+ * set, or a voice note's transcript. Answers the sender's open "which lift?"
+ * question for that report, or asks it for a report that names no lift yet.
+ * `understood` is the model's reading (null: no model, or it failed): with
+ * it the bot repeats back the problem and the address and searches the
+ * register with the address; without it, with the raw words. Runs in one
+ * transaction; anything else (a report with its lift, a stale question) is
+ * left alone.
  */
-export async function answerFromTranscript(
+export async function replyToWords(
   step: IntakeStep,
   messageId: string,
-  transcript: string,
+  words: string,
+  understood: Understanding | null,
 ): Promise<"asked" | "skipped"> {
   const { tx } = step;
   const first = await selectMessage(tx, messageId);
-  if (!first || !SPOKEN.has(first.kind) || !first.userId) return "skipped";
+  if (!first?.userId) return "skipped";
   // The question first (as a button press does), then the message as it is under that lock.
-  const open = await lockConversation(tx, first.chatId, first.tgUserId);
-  const row = open ? await selectMessage(tx, messageId) : undefined;
-  if (
-    !row ||
-    row.status !== "awaiting_target" ||
-    !open ||
-    open.step !== "pick" ||
-    open.expiresAt <= step.now ||
-    open.rootMessageId !== (row.burstRootId ?? row.id)
-  ) {
-    return "skipped";
-  }
+  const locked = await lockConversation(tx, first.chatId, first.tgUserId);
+  const row = await selectMessage(tx, messageId);
+  if (!row || row.status !== "awaiting_target") return "skipped";
+  const open = locked && locked.expiresAt > step.now ? locked : undefined;
+  const answering =
+    open?.step === "pick" && open.rootMessageId === (row.burstRootId ?? row.id) ? open : undefined;
+  // A report that is not a burst's first message only answers an open question.
+  if (!answering && row.burstRootId) return "skipped";
   const chat = await selectChatById(tx, row.chatId);
   const link = await selectLiveLinkByTg(tx, row.tgUserId);
   if (chat?.status !== "approved" || !link || link.userId !== row.userId) return "skipped";
   const sender = await senderOf(step, link, {});
   if (!sender) return "skipped";
-  if (!transcript.trim()) {
+  const spoken = SPOKEN.has(row.kind);
+  const base = {
+    cause: ["understood", row.id] as const,
+    rootMessageId: answering?.rootMessageId ?? row.id,
+    replyTo: row.tgMessageId,
+    replaces: locked,
+  };
+  const parsed = answering ? pickerOptionsSchema.safeParse(answering.options) : undefined;
+  const list: PickerOptions["list"] = parsed?.success
+    ? parsed.data.list
+    : chat.context === "installation"
+      ? "projects"
+      : "elevators";
+
+  if (!words.trim()) {
     // Nothing heard (silence, or the provider refused it): ask for the address in writing.
-    await queueMessage(tx, {
-      cause: ["heard", row.id],
-      tgChatId: chat.tgChatId,
-      replyTo: row.tgMessageId,
-      text: sender.t("notHeard"),
-    });
+    if (answering) {
+      await queueMessage(tx, {
+        cause: base.cause,
+        tgChatId: chat.tgChatId,
+        replyTo: row.tgMessageId,
+        text: sender.t("notHeard"),
+      });
+    } else {
+      const options = await pickerOptions(step, sender.actor, chat, "");
+      await ask(step, chat, sender, {
+        ...base,
+        options,
+        lead: spoken ? sender.t("notHeard") : null,
+      });
+    }
     return "asked";
   }
-  await answerWithWords(step, chat, sender, open, {
-    cause: ["heard", row.id],
-    words: transcript,
-    replyTo: row.tgMessageId,
-    heard: true,
+
+  if (!understood) {
+    if (answering) {
+      await answerWithWords(step, chat, sender, answering, {
+        cause: base.cause,
+        words,
+        replyTo: row.tgMessageId,
+        heard: spoken,
+      });
+    } else {
+      const options = await pickerOptions(step, sender.actor, chat, words);
+      await ask(step, chat, sender, {
+        ...base,
+        options,
+        lead: spoken ? sender.t("heard", { words: quoteOf(words) }) : null,
+      });
+    }
+    return "asked";
+  }
+
+  // Understood: repeat back what and where, like a dispatcher, then the lifts at that address.
+  const { t } = sender;
+  const address = addressLabel(understood, {
+    block: t("blockShort"),
+    entrance: t("entranceShort"),
   });
+  const named = Boolean(address || understood.liftCode);
+  let options: PickerOptions;
+  if (list === "projects") {
+    options = await matchOptions(step, sender.actor, "projects", words);
+    if (options.items.length === 0 && !answering) {
+      options = await listOptions(step, sender.actor, "projects", "");
+    }
+  } else {
+    options = named
+      ? await matchOptions(step, sender.actor, "elevators", addressQuery(understood))
+      : await listOptions(step, sender.actor, "elevators", "");
+    // The matches' labels are "<code> · <address>, <entrance>": the entrance said comes first.
+    options = {
+      ...options,
+      items: entranceFirst(options.items, understood.entrance),
+    };
+  }
+  const heardLine = understood.problem
+    ? address
+      ? t("understoodProblemAt", { problem: understood.problem, address })
+      : t("understoodProblem", { problem: understood.problem })
+    : address
+      ? t("understoodAt", { address })
+      : null;
+  let body: string;
+  if (list === "projects") body = t("askProject");
+  else if (!named) body = t("askAddress");
+  else if (options.items.length === 0) {
+    body = t("notInRegister", { address: address ?? understood.liftCode ?? "" });
+  } else if (options.items.length === 1) body = t("confirmOne");
+  else body = t("pickOne");
+  await ask(step, chat, sender, { ...base, options, lead: heardLine, body });
   return "asked";
 }
 
@@ -612,6 +705,8 @@ async function ask(
     options: PickerOptions;
     replyTo?: number | undefined;
     lead: string | null;
+    /** The question itself, when the caller words it (else "which lift / project?"). */
+    body?: string;
     callbackId?: string;
     clearMessageId?: number;
     replaces?: ConversationRow | undefined;
@@ -619,11 +714,12 @@ async function ask(
 ): Promise<void> {
   const { t } = sender;
   const body =
-    question.options.list === "projects"
+    question.body ??
+    (question.options.list === "projects"
       ? t("askProject")
       : question.options.items.length > 0
         ? t("askLift")
-        : t("askLiftNoMatch");
+        : t("askLiftNoMatch"));
   let clearMessageId = question.clearMessageId;
   if (clearMessageId === undefined && question.replaces && !question.replaces.closedAt) {
     // A newer question replaces the open one: its buttons go away.
@@ -746,4 +842,13 @@ async function announceReady(tx: DbExecutor, messageIds: readonly string[]): Pro
       payload: { messageId },
     });
   }
+}
+
+async function wordsReady(tx: DbExecutor, messageId: string): Promise<void> {
+  await emit(tx, null, {
+    type: WORDS_READY,
+    aggregateType: "telegram_message",
+    aggregateId: messageId,
+    payload: { messageId },
+  });
 }
