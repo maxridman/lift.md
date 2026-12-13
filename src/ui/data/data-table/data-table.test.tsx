@@ -192,6 +192,54 @@ describe("DataTable", () => {
 });
 
 describe("FilterBar", () => {
+  /** State that arrives late, like the URL after a router transition. */
+  function SlowUrlHarness({ delay = 500 }: { delay?: number }) {
+    const [state, setState] = useState(parseTableState(new URLSearchParams(), def));
+    const change = (s: TableState) => {
+      setTimeout(() => setState(s), delay);
+    };
+    return (
+      <>
+        <FilterBar state={state} onStateChange={change} searchPlaceholder="Search" filters={[]} />
+        <button type="button" onClick={() => setState(parseTableState(new URLSearchParams(), def))}>
+          Outside reset
+        </button>
+        <output aria-label="query">{state.q}</output>
+      </>
+    );
+  }
+
+  it("keeps letters typed while an earlier search is still loading", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    renderWithIntl(<SlowUrlHarness delay={2000} />);
+    const box = screen.getByRole("searchbox", { name: "Search" });
+    const query = () => screen.getByRole("status", { name: "query" });
+    await user.type(box, "apa");
+    await act(() => vi.advanceTimersByTimeAsync(350)); // "apa" sent, slow to load
+    await user.type(box, "r"); // "apar" is sent 300 ms later, also slow
+    await act(() => vi.advanceTimersByTimeAsync(2100)); // "apa" arrives first
+    expect(query()).toHaveTextContent("apa");
+    expect(box).toHaveValue("apar");
+    await act(() => vi.advanceTimersByTimeAsync(2000)); // then "apar"
+    expect(query()).toHaveTextContent("apar");
+    expect(box).toHaveValue("apar");
+    vi.useRealTimers();
+  });
+
+  it("adopts a query changed from outside, such as a reset", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    renderWithIntl(<SlowUrlHarness delay={0} />);
+    const box = screen.getByRole("searchbox", { name: "Search" });
+    await user.type(box, "lift");
+    await act(() => vi.advanceTimersByTimeAsync(400));
+    expect(box).toHaveValue("lift");
+    await user.click(screen.getByRole("button", { name: "Outside reset" }));
+    expect(box).toHaveValue("");
+    vi.useRealTimers();
+  });
+
   it("debounces search into state and shows removable chips", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const onState = vi.fn();
