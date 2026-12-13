@@ -68,7 +68,8 @@ Permission catalog (MVP, extendable per module):
 | `servicing.log.write` | add service visits, notes and files to an elevator's history | servicing, technician, installation |
 | `register.qr.manage` | issue, print and rotate elevator QR stickers | admin, servicing |
 | `companydir.read` | search and view the state-register copy, including leader and founder names ([ADR-046](DECISIONS.md#adr-046), [ADR-062](DECISIONS.md#adr-062)) | office roles: admin, management, accounting, servicing, projects, sales, legal, procurement (not technician or installation) |
-| `companydir.sync` | start a register import, upload a register file, read import reports | admin |
+| `companydir.sync` | start a register import, upload a register file, read import reports (`/admin/company-register`, "Run Import Now" audited as `companydir.sync.request`) | admin |
+| `companydir.watch` | see Register Changes: our current clients whose company status, leaders or founders changed in the recent register files (needs `companydir.read` too); a new code because `companydir.read` plus `register.read` would reach every office role, while open question 2's default is accounting and the Head of Servicing ([ADR-062](DECISIONS.md#adr-062)) | accounting, servicing |
 | `billing.read` | view statements, amounts and receivables; also shows fees in the register (seeded in M1) | accounting, management |
 | `billing.receivables.read` | view which clients have paid, partial or overdue amounts, without statement detail | servicing |
 | `admin.jobs.read` | view any background job's progress | admin |
@@ -183,7 +184,7 @@ The worker runs handlers with a `system` actor per job family (`worker:billing`,
 | Data residency | **Not chosen yet.** The hosting location is decided in Phase 5 after a lawyer confirms what Law 195/2024 requires for storage in and transfers out of Moldova (OQ-10): a Moldovan data centre if local storage is required, otherwise an EU one. Backups go to a second provider under the same rule. The Docker deployment is portable either way ([ADR-028](DECISIONS.md#adr-028), [DEPLOYMENT.md](DEPLOYMENT.md#10-hosting-selection-phase-5)) |
 | Backup and restore | Encrypted off-site backups with RPO 5 minutes and RTO 4 hours, and a monthly restore drill; details in [DEPLOYMENT.md](DEPLOYMENT.md#7-backups-and-restore) |
 | Outbound fetch (company register) | Only the worker fetches, never a request. The adapter (`src/integrations/asp`) follows HTTPS links on the configured page's own host only, with no credentials or ports in URLs; it checks every redirect (at most 3) against the same rule, caps the page at 2 MB and the file at 200 MB, and times out after 120 s. The file streams to a 0600 temp file that is hashed and deleted after the run, and anything that isn't a zip (`PK\x03\x04`) is refused before parsing. Parsing has row and column caps, and a file failing the sheet, header, date or row-count checks changes nothing ([ADR-046](DECISIONS.md#adr-046)) |
-| Register personal data | Leader and founder names are public register data but still personal data. They are stored only as published, never matched across companies, visible only with `companydir.read`, and covered by the records of processing below |
+| Register personal data | Leader and founder names are public register data but still personal data. They are stored only as published, never matched across companies, visible only with `companydir.read` (the New Client search and the client page's "State register" panel are hidden without it, and every lookup authorizes it again in companydir), and covered by the records of processing below |
 | Dev-only surfaces | `/ui-preview` and its mock data are excluded from production builds and checked in CI ([ADR-030](DECISIONS.md#adr-030)) |
 
 ---
