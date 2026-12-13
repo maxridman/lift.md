@@ -111,8 +111,8 @@ export function PayrollMonthScreen({
   const [busy, setBusy] = useState(false);
   const [adding, setAdding] = useState(false);
   const [step, setStep] = useState<"approve" | "reopen" | "paid" | null>(null);
-  const [empState, setEmpState] = useTableUrlState(employeesDef);
-  const [lineState, setLineState] = useTableUrlState(linesDef);
+  const [empState, setEmpState] = useTableUrlState(employeesDef, "e");
+  const [lineState, setLineState] = useTableUrlState(linesDef, "l");
   const [voiding, setVoiding] = useState<PayrollLineRow | null>(null);
 
   const monthName = formatMonth(view.month, locale);
@@ -580,8 +580,8 @@ function CreditsCard({
 }) {
   const t = useTranslations("payroll.credits");
   const run = useActionRunner();
-  const [sugState, setSugState] = useTableUrlState(suggestionsDef);
-  const [creditState, setCreditState] = useTableUrlState(creditsDef);
+  const [sugState, setSugState] = useTableUrlState(suggestionsDef, "s");
+  const [creditState, setCreditState] = useTableUrlState(creditsDef, "c");
   const [other, setOther] = useState<InstallationSuggestionRow | null>(null);
   const [removing, setRemoving] = useState<PayrollCreditRow | null>(null);
   const [pending, setPending] = useState<string | null>(null);

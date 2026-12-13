@@ -4,6 +4,7 @@ import { apiRoute } from "@/modules/identity";
 import { exportPayrollXlsx } from "@/modules/payroll";
 import type { ActorContext } from "@/platform/actor";
 import { getDb } from "@/platform/db";
+import { ValidationFailed } from "@/platform/problem";
 
 export const dynamic = "force-dynamic";
 
@@ -44,8 +45,11 @@ export function GET(
       const asked = new URL(req.url).searchParams.get("locale");
       const locale = LOCALES.find((l) => l === asked) ?? "ro";
       const t = await getTranslations({ locale, namespace: "payroll.export" });
-      // A bad month reaches the service as is, and its schema refuses it (422).
-      const first = /^\d{4}-(0[1-9]|1[0-2])$/.test(month) ? `${month}-01` : month;
+      // Refused here (422), so only a checked month reaches the service and the filename.
+      if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) {
+        throw new ValidationFailed([{ path: "month", code: "invalid_month" }]);
+      }
+      const first = `${month}-01`;
       const bytes = await exportPayrollXlsx(getDb(), ctx, {
         month: first,
         sheets: { salaries: t("salariesSheet"), bank: t("bankSheet") },
