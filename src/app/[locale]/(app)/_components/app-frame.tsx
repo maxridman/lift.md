@@ -28,6 +28,9 @@ import {
   Stamp,
   FileSignature,
   Milestone,
+  BadgeDollarSign,
+  IdCard,
+  SlidersHorizontal,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useMemo, type ReactNode } from "react";
@@ -208,6 +211,33 @@ export function AppFrame({
             href: "/bank/settings/categories",
             icon: Tags,
             permission: "bank.read",
+          },
+        ],
+      },
+      {
+        id: "payroll",
+        label: t("groupPayroll"),
+        items: [
+          {
+            id: "payroll-months",
+            label: t("payrollMonths"),
+            href: "/payroll",
+            icon: BadgeDollarSign,
+            permission: "payroll.read",
+          },
+          {
+            id: "payroll-employees",
+            label: t("payrollEmployees"),
+            href: "/payroll/employees",
+            icon: IdCard,
+            permission: "payroll.read",
+          },
+          {
+            id: "payroll-settings",
+            label: t("payrollSettings"),
+            href: "/payroll/settings",
+            icon: SlidersHorizontal,
+            permission: "payroll.read",
           },
         ],
       },
