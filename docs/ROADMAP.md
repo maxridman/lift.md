@@ -272,6 +272,8 @@ flowchart LR
 
 **Scope:** the data-residency check (OQ-10); hosting provider, location, server size and deployment platform (plain Compose over SSH or Coolify) chosen against [DEPLOYMENT.md](DEPLOYMENT.md#10-hosting-selection-phase-5) and recorded as an ADR; domain and accounts (OQ-21); staging and production servers; `compose.prod.yml` and `deploy.yml`; secrets in the platform store; pgBackRest and object backups to a second provider; error tracking and uptime monitoring; restore runbook; optional Cloudflare in front.
 
+**Plan:** [`.claude/plans/p5-production.plan.md`](../.claude/plans/p5-production.plan.md), posted 2026-12-13; hosting decided ([ADR-064](DECISIONS.md#adr-064): Railway, Amsterdam), the rest awaits Max's confirmation.
+
 **Depends on:** M0 (the image builds in CI). Timing: the provider is selected before the M2 parallel run with time to deploy and verify staging ([ADR-033](DECISIONS.md#adr-033)). Nothing is bought before Max approves the cost estimate.
 
 **Deliverables:** the hosting ADR with cost estimate; staging and production environments; deploy and rollback workflows; backup and monitoring setup; `docs/runbooks/restore.md`.

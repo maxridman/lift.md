@@ -117,6 +117,8 @@ flowchart LR
 
 ## 10. Hosting selection (Phase 5)
 
+**Decided 2026-12-13 ([ADR-064](DECISIONS.md#adr-064)):** production runs on Railway in Amsterdam, as a `production` environment next to the `dev`/staging environment of section 11; OQ-10 closed (Law 195/2024 has no Moldovan storage rule). The criteria below were the inputs.
+
 Chosen together with the deployment platform and any MCP integration, then recorded as an ADR. Inputs and checks:
 
 1. **Data residency first:** a lawyer confirms what Moldova's personal-data law (Law 195/2024) requires for storing client and staff data and for transfers abroad ([OQ-10](DECISIONS.md#open-decisions)). The answer decides between a Moldovan and an EU data centre.
