@@ -405,7 +405,8 @@
         "ordering": "Ordering",
         "procurement": "Procurement",
         "installation": "Installation"
-      }
+      },
+      "media": "Media"
     }
   }
 }

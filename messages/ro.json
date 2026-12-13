@@ -86,7 +86,14 @@
         "pending": "Încărcat, încă se verifică",
         "failed": "Eșuat"
       },
-      "wait": "Așteptați să se încarce fișierele"
+      "wait": "Așteptați să se încarce fișierele",
+      "view": "Vizualizați {name}",
+      "viewer": {
+        "previous": "Anterior",
+        "next": "Următorul",
+        "position": "{n} din {total}",
+        "original": "Deschideți originalul"
+      }
     },
     "choose": "Alegeți…",
     "kanban": {

@@ -3,6 +3,7 @@ import { Bell, Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState, type ReactNode } from "react";
 import {
+  MediaGallery,
   Alert,
   Avatar,
   Badge,
@@ -319,6 +320,19 @@ export function ShowcaseScreen() {
           tone="danger"
           requireReason
           onConfirm={() => undefined}
+        />
+      </Section>
+
+      <Section id="media" title={t("media")}>
+        {/* Preview ids: /api/v1/files has no such files, so tiles show empty here. */}
+        <MediaGallery
+          size="sm"
+          files={[
+            { id: "preview-photo-1", name: "Photo 1", mimeType: "image/jpeg" },
+            { id: "preview-photo-2", name: "Photo 2", mimeType: "image/jpeg" },
+            { id: "preview-video-1", name: "Video 1", mimeType: "video/mp4" },
+            { id: "preview-act", name: "act.pdf", mimeType: "application/pdf" },
+          ]}
         />
       </Section>
 

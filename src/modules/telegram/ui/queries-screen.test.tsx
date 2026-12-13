@@ -84,6 +84,62 @@ describe("QueriesScreen", () => {
     expect(screen.getByText("Awaiting Parts · Stopped, waiting for a part")).toBeInTheDocument();
   });
 
+  it("shows photos and videos on the card and opens them in place", async () => {
+    const user = userEvent.setup();
+    renderWithIntl(
+      <ToastProvider>
+        <QueriesScreen
+          section="maintenance"
+          reports={[
+            report({
+              media: [
+                {
+                  id: "p1",
+                  kind: "photo",
+                  fileId: "0193f1c2-0000-7000-8000-0000000000a1",
+                  status: "stored",
+                },
+                {
+                  id: "v1",
+                  kind: "video",
+                  fileId: "0193f1c2-0000-7000-8000-0000000000a2",
+                  status: "stored",
+                },
+                {
+                  id: "d1",
+                  kind: "document",
+                  fileId: "0193f1c2-0000-7000-8000-0000000000a3",
+                  status: "stored",
+                },
+              ],
+            }),
+          ]}
+          full={false}
+          labels={labels}
+          idleReasons={reasons}
+          actions={{ confirm: vi.fn(), reject: vi.fn() }}
+        />
+      </ToastProvider>,
+    );
+    expect(screen.getByRole("img", { name: "Photo 1" })).toHaveAttribute(
+      "src",
+      "/api/v1/files/0193f1c2-0000-7000-8000-0000000000a1",
+    );
+    // No new-tab links for the photo or the video.
+    expect(document.querySelector("a[href$='0000000000a1'], a[href$='0000000000a2']")).toBeNull();
+    // Other files stay a download link.
+    expect(screen.getByRole("link", { name: "File" })).toHaveAttribute(
+      "href",
+      "/api/v1/files/0193f1c2-0000-7000-8000-0000000000a3",
+    );
+    await user.click(screen.getByRole("button", { name: "View Video 1" }));
+    const viewer = await screen.findByRole("dialog", { name: "Video 1" });
+    expect(viewer.querySelector("video")).toHaveAttribute(
+      "src",
+      "/api/v1/files/0193f1c2-0000-7000-8000-0000000000a2",
+    );
+  });
+
   it("confirms with the suggestion's values and rejects with a reason", async () => {
     const confirm = vi.fn().mockResolvedValue({ ok: true, data: { outcome: "confirmed" } });
     const reject = vi.fn().mockResolvedValue({ ok: true, data: undefined });
