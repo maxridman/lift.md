@@ -1,4 +1,4 @@
-import { and, count, desc, eq, gte, isNull } from "drizzle-orm";
+import { and, count, desc, eq, gte, isNull, sql } from "drizzle-orm";
 
 import type { DbExecutor } from "@/platform/db/transaction";
 
@@ -61,6 +61,16 @@ export async function countMessagesSince(
       and(eq(message.chatId, chatId), eq(message.tgUserId, tgUserId), gte(message.sentAt, since)),
     );
   return row?.n ?? 0;
+}
+
+/**
+ * Serializes the bot's replies to one sender in one chat until the
+ * transaction ends (the understand job, even with no question open yet).
+ */
+export async function lockSender(tx: DbExecutor, chatId: string, tgUserId: number): Promise<void> {
+  await tx.execute(
+    sql`SELECT pg_advisory_xact_lock(hashtextextended(${`telegram:${chatId}:${tgUserId}`}, 0))`,
+  );
 }
 
 export async function selectMessage(tx: DbExecutor, id: string): Promise<MessageRow | undefined> {

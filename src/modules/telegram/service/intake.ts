@@ -8,15 +8,17 @@ import { newId } from "@/platform/ids";
 import { emit } from "@/platform/outbox";
 import { NotFound } from "@/platform/problem";
 
-import type { ChatRow } from "../db/chats";
-import type { LinkRow } from "../db/links";
+import { type ChatRow, selectChatById } from "../db/chats";
+import { type LinkRow, selectLiveLinkByTg } from "../db/links";
 import {
   closeConversation,
   countMessagesSince,
   insertMedia,
   insertMessage,
   lockConversation,
+  lockSender,
   type ConversationRow,
+  type MessageRow,
   saveConversation,
   selectLastMessage,
   selectMessage,
@@ -55,6 +57,12 @@ import { queueMessage } from "./outbound";
 import { answerDetail, quickActions } from "./actions";
 import { type IntakeStep, type Sender, senderOf, type Translate } from "./sender";
 import { MESSAGE_READY } from "./structure";
+import {
+  addressLabel,
+  addressQuery,
+  entranceFirst,
+  type Understanding,
+} from "../engine/understand";
 
 /**
  * Field reports and the "which lift?" dialog (M5 phase 4, ADR-063, F2 to
@@ -78,6 +86,13 @@ export type IntakeOutcome =
   | "action";
 
 type Callback = NonNullable<TgUpdate["callback_query"]>;
+
+const SPOKEN = new Set<string>(["voice", "audio"]);
+/** A report's words wait to be understood (the `telegram.understand` job, then `replyToWords`). */
+export const WORDS_READY = "telegram.words.ready.v1";
+/** Typed answers to "which lift?" are this long; shorter is chat, longer a new report. */
+const MIN_ANSWER = 4;
+const MAX_ANSWER = 120;
 
 /** A message from a linked sender in a private chat or an approved group. */
 export async function intakeReport(
@@ -127,8 +142,15 @@ export async function intakeReport(
     return "searched";
   }
 
-  let burstRootId: string | null = null;
-  if (!target) {
+  // Text or a voice note while "which lift?" is open answers it (F2): it joins the question's
+  // report, and its words are searched in the register right away (a voice note's once heard).
+  // A long text is a new report (it asks again), and a word or two ("ok") is chat, not an answer.
+  const typedAddress =
+    kind === "text" && text.trim().length >= MIN_ANSWER && text.trim().length <= MAX_ANSWER;
+  const answering =
+    live?.step === "pick" && !target && !stickerReplaced && (typedAddress || SPOKEN.has(kind));
+  let burstRootId: string | null = answering && live ? live.rootMessageId : null;
+  if (!target && !burstRootId) {
     const previous = await selectLastMessage(tx, chat.id, from.id);
     const rootId = burstRoot({ mediaGroupId: message.media_group_id ?? null, sentAt }, previous);
     const root = rootId ? await selectMessage(tx, rootId) : undefined;
@@ -212,7 +234,22 @@ export async function intakeReport(
       ...keyboardFor(sender, target, id),
     });
   }
-  if (options) {
+  // With a model, the bot answers once it has read the words (the job); a voice note always
+  // waits for its transcript (`telegram.transcript.ready.v1` runs the same job).
+  const defer = step.understands === true && text.trim().length > 0 && !SPOKEN.has(kind);
+  if (answering && live && kind === "text") {
+    if (defer) await wordsReady(tx, id);
+    else {
+      await answerWithWords(step, chat, sender, live, {
+        cause: ["ask", message.chat.id, message.message_id],
+        words: text,
+        replyTo: message.message_id,
+        heard: false,
+      });
+    }
+  }
+  if (options && defer) await wordsReady(tx, id);
+  else if (options) {
     await ask(step, chat, sender, {
       cause: ["ask", message.chat.id, message.message_id],
       rootMessageId: id,
@@ -223,6 +260,174 @@ export async function intakeReport(
     });
   }
   return "accepted";
+}
+
+/**
+ * The bot's answer to a report's words once they are understood (the
+ * `telegram.understand` job): text deferred by `intakeReport` when a model is
+ * set, or a voice note's transcript. Answers the sender's open "which lift?"
+ * question for that report, or asks it for a report that names no lift yet.
+ * `understood` is the model's reading (null: no model, or it failed): with
+ * it the bot repeats back the problem and the address and searches the
+ * register with the address; without it, with the raw words. Runs in one
+ * transaction; anything else (a report with its lift, a stale question) is
+ * left alone.
+ */
+export async function replyToWords(
+  step: IntakeStep,
+  messageId: string,
+  words: string,
+  understood: Understanding | null,
+): Promise<"asked" | "skipped"> {
+  const { tx } = step;
+  const first = await selectMessage(tx, messageId);
+  if (!first?.userId) return "skipped";
+  // One reply to a sender at a time, then the question (as a button press locks it), then the
+  // message as it is under those locks.
+  await lockSender(tx, first.chatId, first.tgUserId);
+  const locked = await lockConversation(tx, first.chatId, first.tgUserId);
+  const row = await selectMessage(tx, messageId);
+  if (!row) return "skipped";
+  const verdict = await replyKind(tx, row, locked, step.now);
+  if (verdict === "skip") return "skipped";
+  const answering = verdict === "answer" ? locked : undefined;
+  const chat = await selectChatById(tx, row.chatId);
+  const link = await selectLiveLinkByTg(tx, row.tgUserId);
+  if (chat?.status !== "approved" || !link || link.userId !== row.userId) return "skipped";
+  const sender = await senderOf(step, link, {});
+  if (!sender) return "skipped";
+  const spoken = SPOKEN.has(row.kind);
+  const base = {
+    cause: ["understood", row.id] as const,
+    rootMessageId: answering?.rootMessageId ?? row.id,
+    replyTo: row.tgMessageId,
+    replaces: locked,
+  };
+  const parsed = answering ? pickerOptionsSchema.safeParse(answering.options) : undefined;
+  const list: PickerOptions["list"] = parsed?.success
+    ? parsed.data.list
+    : chat.context === "installation"
+      ? "projects"
+      : "elevators";
+
+  if (!words.trim()) {
+    // Nothing heard (silence, or the provider refused it): ask for the address in writing.
+    if (answering) {
+      await queueMessage(tx, {
+        cause: base.cause,
+        tgChatId: chat.tgChatId,
+        replyTo: row.tgMessageId,
+        text: sender.t("notHeard"),
+      });
+    } else {
+      const options = await pickerOptions(step, sender.actor, chat, "");
+      await ask(step, chat, sender, {
+        ...base,
+        options,
+        lead: spoken ? sender.t("notHeard") : null,
+      });
+    }
+    return "asked";
+  }
+
+  if (!understood) {
+    if (answering) {
+      await answerWithWords(step, chat, sender, answering, {
+        cause: base.cause,
+        words,
+        replyTo: row.tgMessageId,
+        heard: spoken,
+      });
+    } else {
+      const options = await pickerOptions(step, sender.actor, chat, words);
+      await ask(step, chat, sender, {
+        ...base,
+        options,
+        lead: spoken ? sender.t("heard", { words: quoteOf(words) }) : null,
+      });
+    }
+    return "asked";
+  }
+
+  // Understood: repeat back what and where, like a dispatcher, then the lifts at that address.
+  const { t } = sender;
+  const address = addressLabel(understood, {
+    block: t("blockShort"),
+    entrance: t("entranceShort"),
+  });
+  const named = Boolean(address || understood.liftCode);
+  let options: PickerOptions;
+  if (list === "projects") {
+    options = await matchOptions(step, sender.actor, "projects", words);
+    if (options.items.length === 0 && !answering) {
+      options = await listOptions(step, sender.actor, "projects", "");
+    }
+  } else {
+    options = named
+      ? await matchOptions(step, sender.actor, "elevators", addressQuery(understood))
+      : await listOptions(step, sender.actor, "elevators", "");
+    // The matches' labels are "<code> · <address>, <entrance>": the entrance said comes first.
+    options = {
+      ...options,
+      items: entranceFirst(options.items, understood.entrance),
+    };
+  }
+  const heardLine = understood.problem
+    ? address
+      ? t("understoodProblemAt", { problem: understood.problem, address })
+      : t("understoodProblem", { problem: understood.problem })
+    : address
+      ? t("understoodAt", { address })
+      : null;
+  let body: string;
+  if (list === "projects") body = t("askProject");
+  else if (!named) body = t("askAddress");
+  else if (
+    options.items.length === 0 ||
+    (understood.house && !hasHouse(options, understood.house))
+  ) {
+    // The house said is not there: say so (other houses on the street stay as buttons).
+    body = t("notInRegister", { address: address ?? understood.liftCode ?? "" });
+  } else if (options.items.length === 1) body = t("confirmOne");
+  else body = t("pickOne");
+  await ask(step, chat, sender, { ...base, options, lead: heardLine, body });
+  return "asked";
+}
+
+/** The register matches for words sent to an open question, asked again; else "not found". */
+async function answerWithWords(
+  step: IntakeStep,
+  chat: ChatRow,
+  sender: Sender,
+  open: ConversationRow,
+  answer: { cause: readonly (string | number)[]; words: string; replyTo: number; heard: boolean },
+): Promise<void> {
+  const parsed = pickerOptionsSchema.safeParse(open.options);
+  const list = parsed.success ? parsed.data.list : "elevators";
+  const options = await matchOptions(step, sender.actor, list, answer.words);
+  const quote = quoteOf(answer.words);
+  if (options.items.length > 0) {
+    await ask(step, chat, sender, {
+      cause: answer.cause,
+      rootMessageId: open.rootMessageId,
+      options,
+      replyTo: answer.replyTo,
+      lead: answer.heard ? sender.t("heard", { words: quote }) : null,
+      replaces: open,
+    });
+    return;
+  }
+  await queueMessage(step.tx, {
+    cause: answer.cause,
+    tgChatId: chat.tgChatId,
+    replyTo: answer.replyTo,
+    text: sender.t(list === "projects" ? "notFoundProject" : "notFoundLift", { words: quote }),
+  });
+}
+
+function quoteOf(words: string): string {
+  const flat = words.replace(/\s+/g, " ").trim();
+  return flat.length > 60 ? `${flat.slice(0, 59)}…` : flat;
 }
 
 /** A button press on one of the bot's questions. */
@@ -402,6 +607,36 @@ async function pickerOptions(
 
 const MAX_OPTIONS = 5;
 
+/** Only what the words match (no fallback list): lifts, or open projects. */
+async function matchOptions(
+  step: IntakeStep,
+  actor: ActorContext,
+  list: PickerOptions["list"],
+  words: string,
+): Promise<PickerOptions> {
+  const q = words.trim().slice(0, 1000);
+  if (!q) return { list, items: [] };
+  if (list === "projects") {
+    if (!can(actor, "projects.read")) return { list, items: [] };
+    const projects = await listProjects(step.tx, actor, {
+      open: true,
+      q: q.slice(0, 100),
+      limit: MAX_OPTIONS,
+    });
+    return {
+      list,
+      items: projects.map((p) => ({ id: p.id, label: `${p.number} · ${p.title}`.slice(0, 200) })),
+    };
+  }
+  if (!can(actor, "register.read")) return { list, items: [] };
+  const matches = await matchElevators(step.tx, actor, { q, limit: MAX_OPTIONS });
+  return { list, items: matches.map((m) => ({ id: m.id, label: liftLabel(m) })) };
+}
+
+function liftLabel(m: { internalCode: string; label: string }): string {
+  return [m.internalCode, m.label].filter(Boolean).join(" · ").slice(0, 200);
+}
+
 async function listOptions(
   step: IntakeStep,
   actor: ActorContext,
@@ -476,6 +711,8 @@ async function ask(
     options: PickerOptions;
     replyTo?: number | undefined;
     lead: string | null;
+    /** The question itself, when the caller words it (else "which lift / project?"). */
+    body?: string;
     callbackId?: string;
     clearMessageId?: number;
     replaces?: ConversationRow | undefined;
@@ -483,11 +720,12 @@ async function ask(
 ): Promise<void> {
   const { t } = sender;
   const body =
-    question.options.list === "projects"
+    question.body ??
+    (question.options.list === "projects"
       ? t("askProject")
       : question.options.items.length > 0
         ? t("askLift")
-        : t("askLiftNoMatch");
+        : t("askLiftNoMatch"));
   let clearMessageId = question.clearMessageId;
   if (clearMessageId === undefined && question.replaces && !question.replaces.closedAt) {
     // A newer question replaces the open one: its buttons go away.
@@ -610,4 +848,57 @@ async function announceReady(tx: DbExecutor, messageIds: readonly string[]): Pro
       payload: { messageId },
     });
   }
+}
+
+async function wordsReady(tx: DbExecutor, messageId: string): Promise<void> {
+  await emit(tx, null, {
+    type: WORDS_READY,
+    aggregateType: "telegram_message",
+    aggregateId: messageId,
+    payload: { messageId },
+  });
+}
+
+/** Whether a lift's label ("<code> · <address>, <entrance>") has the house number said. */
+function hasHouse(options: PickerOptions, house: string): boolean {
+  const escaped = house.replaceAll(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const pattern = new RegExp(`(^|[^\\p{N}])${escaped}(?![\\p{N}])`, "u");
+  // The address alone: after the code, before the trailing ", <entrance>".
+  const addressOf = (label: string) =>
+    label
+      .split(" · ")
+      .slice(1)
+      .join(" · ")
+      .replace(/, [^,]*$/, "");
+  return options.items.some((item) => pattern.test(addressOf(item.label)));
+}
+
+/**
+ * Whether the bot answers a report's words (`replyToWords`), checked before
+ * the paid model call too: "answer" its open "which lift?" question, "ask"
+ * it for a report that is a burst's first message, else "skip" (the report
+ * has its lift, continues a burst, the sender is flooding, or a newer
+ * report's question is already open).
+ */
+export async function replyKind(
+  tx: DbExecutor,
+  row: MessageRow,
+  conversation: ConversationRow | undefined,
+  now: Date,
+): Promise<"answer" | "ask" | "skip"> {
+  if (row.status !== "awaiting_target" || !row.userId) return "skip";
+  const open = conversation && conversation.expiresAt > now ? conversation : undefined;
+  if (open?.step === "pick" && open.rootMessageId === (row.burstRootId ?? row.id)) return "answer";
+  if (row.burstRootId) return "skip";
+  if (open && open.rootMessageId !== row.id) {
+    const newer = await selectMessage(tx, open.rootMessageId);
+    if (newer && newer.sentAt > row.sentAt) return "skip";
+  }
+  const recent = await countMessagesSince(
+    tx,
+    row.chatId,
+    row.tgUserId,
+    new Date(row.sentAt.getTime() - 10 * 60_000),
+  );
+  return recent > MAX_ASKS_PER_10_MIN ? "skip" : "ask";
 }

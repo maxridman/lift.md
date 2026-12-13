@@ -3,6 +3,7 @@ import { z } from "zod";
 import { recordAudit } from "@/modules/audit";
 import { createRequest } from "@/modules/procurement";
 import { getProject, recordFieldReport, type Stage } from "@/modules/projects";
+import { matchElevators } from "@/modules/register";
 import {
   addServiceLogEntry,
   confirmIdlePeriod,
@@ -13,7 +14,13 @@ import {
   recordSparePart,
   type ServicingDeps,
 } from "@/modules/servicing";
-import { type ActorContext, authorize, can, type PermissionCode } from "@/platform/actor";
+import {
+  type ActorContext,
+  authorize,
+  can,
+  type PermissionCode,
+  systemActor,
+} from "@/platform/actor";
 import { todayInChisinau } from "@/platform/dates";
 import type { DbExecutor } from "@/platform/db/transaction";
 import { emit } from "@/platform/outbox";
@@ -359,7 +366,7 @@ export async function confirmSuggestion(
       aggregateId: s.id,
       payload: { suggestionId: s.id, messageId: s.messageId, status: "confirmed", appliedRef },
     });
-    await tellSender(tx, row, "confirmed", null);
+    await tellSender(tx, ctx, row, "confirmed", null);
     return { outcome: "confirmed", appliedRef };
   });
 }
@@ -402,7 +409,7 @@ export async function rejectSuggestion(
       aggregateId: s.id,
       payload: { suggestionId: s.id, messageId: s.messageId, status: "rejected", appliedRef: null },
     });
-    await tellSender(tx, row, "rejected", data.reason);
+    await tellSender(tx, ctx, row, "rejected", data.reason);
   });
 }
 
@@ -425,6 +432,7 @@ const KIND_KEY = {
 /** F7: one reply under the report in its chat, in the sender's language. */
 async function tellSender(
   tx: DbExecutor,
+  ctx: ActorContext,
   row: Locked,
   outcome: "confirmed" | "rejected",
   reason: string | null,
@@ -434,14 +442,18 @@ async function tellSender(
   const t = botText(botLocale(null, link?.languageCode));
   const key = KIND_KEY[row.suggestion.kind as keyof typeof KIND_KEY] ?? "kindOther";
   const what = t(key);
+  const lift = await liftOf(tx, ctx.requestId, row.suggestion.elevatorId);
+  const where = lift ? ` — ${lift}` : "";
+  const summary = summaryOf(row.suggestion.proposal);
+  const head =
+    outcome === "confirmed"
+      ? t("replyConfirmed", { what, where })
+      : t("replyRejected", { what, where, reason: reason ?? "" });
   await queueMessage(tx, {
     cause: ["decided", row.suggestion.id],
     tgChatId: row.chat.tgChatId,
     replyTo: row.message.tgMessageId,
-    text:
-      outcome === "confirmed"
-        ? t("replyConfirmed", { what })
-        : t("replyRejected", { what, reason: reason ?? "" }),
+    text: summary ? `${head}\n${t("quoted", { text: summary })}` : head,
   });
 }
 
@@ -465,4 +477,28 @@ function quantityOf(value: number | null | undefined): string {
   if (!value || !(value > 0) || value > 999_999_999) return "1";
   const rounded = Math.round(value * 1000) / 1000;
   return rounded > 0 ? rounded.toFixed(3).replace(/\.?0+$/, "") : "1";
+}
+
+/** The lift's code and address for the sender's reply (the sender chose that lift). */
+async function liftOf(
+  tx: DbExecutor,
+  requestId: string,
+  elevatorId: string | null,
+): Promise<string | null> {
+  if (!elevatorId) return null;
+  const reader = systemActor("worker:telegram.reply", ["register.read"], { requestId });
+  const [found] = await matchElevators(tx, reader, { q: "", preferIds: [elevatorId], limit: 1 });
+  return found ? [found.internalCode, found.label].filter(Boolean).join(" · ") : null;
+}
+
+/** The report's one-line summary, shortened, quoted back to the sender. */
+function summaryOf(proposal: unknown): string | null {
+  const summary =
+    proposal && typeof proposal === "object" && "summary" in proposal
+      ? (proposal as { summary: unknown }).summary
+      : null;
+  if (typeof summary !== "string") return null;
+  const flat = summary.replace(/\s+/g, " ").trim();
+  if (!flat || flat === "-") return null;
+  return flat.length > 120 ? `${flat.slice(0, 119)}…` : flat;
 }

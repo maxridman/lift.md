@@ -72,6 +72,13 @@ export {
   sweepUnstructuredReports,
 } from "./service/structure";
 export {
+  UNDERSTAND_SUBSCRIBER,
+  type UnderstandDeps,
+  understandMessage,
+  type UnderstandOutcome,
+} from "./service/understand";
+export { WORDS_READY } from "./service/intake";
+export {
   confirmSuggestion,
   confirmSuggestionSchema,
   countQueries,

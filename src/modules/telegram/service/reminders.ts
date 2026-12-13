@@ -118,11 +118,7 @@ async function recipient(step: IntakeStep, stop: OpenStop) {
   for (const userId of [...new Set([...stop.assigneeIds, stop.reportedBy])]) {
     const link = await selectLiveLinkByUser(step.tx, userId);
     if (!link) continue;
-    const sender = await senderOf(step, link, {
-      id: link.tgUserId,
-      is_bot: false,
-      first_name: "",
-    });
+    const sender = await senderOf(step, link, {});
     if (sender && can(sender.actor, ACTION_PERMISSION.elevator)) return { link, sender };
   }
   return null;

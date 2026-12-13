@@ -28,6 +28,7 @@ import {
   structureMessage,
   sweepUnstructuredReports,
   transcribeVoice,
+  understandMessage,
 } from "../../src/modules/telegram";
 import {
   PERMISSION_CODES,
@@ -58,6 +59,8 @@ describeWithDb("telegram lift picker", () => {
   let admin: UserActor;
   const fake = createFakeTelegram();
   let updateId = 5_000;
+  /** A model is set: report words wait for the understand job before the bot answers. */
+  let understands = false;
   let messageId = 1;
   let callbackId = 1;
   const t0 = new Date("2026-12-14T08:00:00Z");
@@ -97,7 +100,11 @@ describeWithDb("telegram lift picker", () => {
       SELECT event_id FROM platform.outbox
        WHERE event_type = 'telegram.update.received.v1' AND aggregate_id = ${String(id)}`);
     return (
-      await processUpdate(db, { now: () => at }, { updateId: id, eventId: rows[0]!.event_id })
+      await processUpdate(
+        db,
+        { now: () => at, understands },
+        { updateId: id, eventId: rows[0]!.event_id },
+      )
     ).outcome;
   }
 
@@ -431,6 +438,40 @@ describeWithDb("telegram lift picker", () => {
       SELECT closed_at IS NOT NULL AS closed FROM telegram.conversation
        WHERE tg_user_id = ${tech.id} AND chat_id = (SELECT id FROM telegram.chat WHERE tg_chat_id = ${MAINT})`);
     expect(rows[0]!.closed).toBe(true);
+  });
+
+  it("takes a typed address as the answer: matches without pressing Other, or says not found", async () => {
+    const cuza = await lift("Asociația Cuza", "bd. Cuza Vodă 1");
+    await lift("Asociația Cuza 15", "bd. Cuza Vodă 15");
+    const report = send(tech, maint, at(520), { photo: 520 });
+    await report.outcome;
+    await flush(at(520));
+    // Five minutes later (past the burst window), no diacritics, a 1-digit house number.
+    const typed = send(tech, maint, at(525), { text: "Cuza voda 1 scara 1 stationeaza" });
+    expect(await typed.outcome).toBe("accepted");
+    await flush(at(525));
+    const offer = lastSent(MAINT);
+    expect(offer.replyTo).toBe(typed.id);
+    expect(offer.keyboard![0]![0]!.text).toContain(cuza.code);
+    const root = (await message(MAINT, report.id))!;
+    expect((await message(MAINT, typed.id))!.burst_root_id).toBe(root.id);
+
+    const unknown = send(tech, maint, at(526), { text: "strada Inexistentă 9" });
+    expect(await unknown.outcome).toBe("accepted");
+    await flush(at(526));
+    expect(lastSent(MAINT).text).toContain("Nu am găsit niciun lift pentru „strada Inexistentă 9”");
+    // "ok" is chat: no reply. A street that isn't there with a house number that is: not found.
+    const sentBefore = fake.sent.length;
+    await send(tech, maint, at(526), { text: "ok" }).outcome;
+    await send(tech, maint, at(526), { text: "Albișoara 15" }).outcome;
+    await flush(at(526));
+    expect(fake.sent.length).toBe(sentBefore + 1);
+    expect(lastSent(MAINT).keyboard).toBeUndefined();
+
+    expect(await press(tech, MAINT, offer.messageId, "t:0", at(527))).toBe("button");
+    for (const id of [report.id, typed.id, unknown.id]) {
+      expect(await message(MAINT, id)).toMatchObject({ elevator_id: cuza.id });
+    }
   });
 
   it("treats a photo captioned with a code as a new report, not as the answer", async () => {
@@ -814,6 +855,75 @@ describeWithDb("telegram lift picker", () => {
       });
     });
 
+    it("takes a voice note sent to an open question as its answer, once heard", async () => {
+      const cuza = await lift("Asociația Cuza Vodă 7", "bd. Cuza Vodă 7");
+      const report = send(tech, maint, at(1035), { photo: 1035 });
+      await report.outcome;
+      await flush(at(1035));
+      fake.files.set("voice3", ogg);
+      const id = ++messageId;
+      await deliver(
+        {
+          message: {
+            message_id: id,
+            date: Math.floor(at(1037).getTime() / 1000),
+            chat: maint,
+            from: tech,
+            voice: {
+              file_id: "voice3",
+              file_unique_id: "uvoice3",
+              duration: 2,
+              mime_type: "audio/ogg",
+              file_size: ogg.byteLength,
+            },
+          },
+        },
+        at(1037),
+      );
+      const msg = (await message(MAINT, id))!;
+      expect(msg.burst_root_id).toBe((await message(MAINT, report.id))!.id);
+      const { rows } = await db.execute<{ id: string }>(
+        sql`SELECT id FROM telegram.media WHERE message_id = ${msg.id}`,
+      );
+      const received = await eventOf("telegram.media.received.v1", rows[0]!.id);
+      await fetchMedia(
+        db,
+        { gateway: fake, storage, maxDownloadBytes: CLOUD_FILE_LIMIT, now: () => at(1038) },
+        { mediaId: rows[0]!.id, eventId: received!.event_id },
+      );
+      const { rows: files } = await db.execute<{ file_id: string }>(
+        sql`SELECT file_id FROM telegram.media WHERE id = ${rows[0]!.id}`,
+      );
+      const fileId = files[0]!.file_id;
+      const stored = await eventOf("documents.file.stored.v1", fileId);
+      await scanFile(db, { storage }, { fileId, eventId: stored!.event_id });
+      const scanned = await eventOf("documents.file.scanned.v1", fileId);
+      stt.answer("Cuza Vodă 7, liftul stă", "ro", 0.9);
+      expect(
+        await transcribeVoice(
+          db,
+          { storage, transcriber: stt, now: () => at(1039) },
+          { fileId, ownerModule: "telegram", eventId: scanned!.event_id },
+        ),
+      ).toEqual({ outcome: "transcribed" });
+      // Without a model, the understand job answers from the transcript as it is.
+      const ready = await eventOf("telegram.transcript.ready.v1", msg.id);
+      expect(
+        await understandMessage(
+          db,
+          { now: () => at(1039) },
+          { messageId: msg.id, eventId: ready!.event_id },
+        ),
+      ).toEqual({ outcome: "asked", understood: false });
+      await flush(at(1039));
+      const offer = lastSent(MAINT);
+      expect(offer.text).toContain("Am auzit: „Cuza Vodă 7, liftul stă”");
+      expect(offer.replyTo).toBe(id);
+      expect(offer.keyboard![0]![0]!.text).toContain(cuza.code);
+      expect(await press(tech, MAINT, offer.messageId, "t:0", at(1040))).toBe("button");
+      expect(await message(MAINT, report.id)).toMatchObject({ elevator_id: cuza.id });
+    });
+
     it("ignores other modules' files and photos without words", async () => {
       expect(
         await transcribeVoice(
@@ -927,6 +1037,103 @@ describeWithDb("telegram lift picker", () => {
         kind: "other",
         proposal: { summary: `${dacia.code} am făcut revizia lunară azi`, reason: "no_structurer" },
       });
+    });
+
+    it("reads the words like a dispatcher: repeats the problem and address, then the lift", async () => {
+      const cuza9 = await lift("Asociația Cuza Vodă 9", "bd. Cuza Vodă 9");
+      const heard = (over: Record<string, unknown>) => ({
+        street: null,
+        house: null,
+        block: null,
+        entrance: null,
+        locality: null,
+        lift_code: null,
+        problem: null,
+        ...over,
+      });
+      const understand = async (messageId: string, type = "telegram.words.ready.v1") => {
+        const event = await eventOf(type, messageId);
+        return understandMessage(
+          db,
+          { understander: llm, now: () => at(1152) },
+          { messageId, eventId: event!.event_id },
+        );
+      };
+      understands = true;
+      try {
+        await flush(at(1149));
+        const sentBefore = fake.sent.length;
+        const report = send(tech, maint, at(1150), {
+          text: "Liftul de la Cuza voda 9 scara 1 sta, nu se inchide usa cabinei",
+        });
+        expect(await report.outcome).toBe("accepted");
+        await flush(at(1150));
+        // Nothing yet: the bot answers once it has read the words.
+        expect(fake.sent.length).toBe(sentBefore);
+        const root = (await message(MAINT, report.id))!;
+        llm.answer(
+          heard({
+            street: "Cuza Vodă",
+            house: "9",
+            entrance: "1",
+            problem: "liftul stă, ușa cabinei nu se închide",
+          }),
+        );
+        expect(await understand(root.id)).toEqual({ outcome: "asked", understood: true });
+        expect(llm.asked.at(-1)!.report).toContain("Reply language: Romanian.");
+        expect(llm.asked.at(-1)!.report).not.toContain("Asociația");
+        await flush(at(1152));
+        const offer = lastSent(MAINT);
+        expect(offer.text).toBe(
+          "Am înțeles: liftul stă, ușa cabinei nu se închide (Cuza Vodă 9, sc. 1).\nEste acesta liftul?",
+        );
+        expect(offer.replyTo).toBe(report.id);
+        expect(offer.keyboard![0]![0]!.text).toContain(cuza9.code);
+
+        // A correction typed to the open question is read too.
+        const typed = send(tech, maint, at(1153), { text: "nu, e pe Dacia 40" });
+        expect(await typed.outcome).toBe("accepted");
+        llm.answer(heard({ street: "Dacia", house: "40" }));
+        expect(await understand((await message(MAINT, typed.id))!.id)).toMatchObject({
+          outcome: "asked",
+        });
+        await flush(at(1153));
+        const second = lastSent(MAINT);
+        expect(second.text).toBe("Am înțeles: Dacia 40.\nEste acesta liftul?");
+        expect(second.keyboard![0]![0]!.text).toContain(dacia.code);
+        expect(await press(tech, MAINT, second.messageId, "t:0", at(1154))).toBe("button");
+        expect(await message(MAINT, report.id)).toMatchObject({ elevator_id: dacia.id });
+
+        // An address the register doesn't have is said back as not found.
+        const lost = send(tech2, maint, at(1160), {
+          text: "Str. Albișoara 4, liftul nu merge deloc",
+        });
+        expect(await lost.outcome).toBe("accepted");
+        llm.answer(heard({ street: "Albișoara", house: "4", problem: "лифт не работает" }));
+        await understand((await message(MAINT, lost.id))!.id);
+        await flush(at(1160));
+        expect(lastSent(MAINT).text).toBe(
+          "Понял: лифт не работает (Albișoara 4).\nНе нахожу «Albișoara 4» в реестре. Напишите код с наклейки (например L-000123) или нажмите «Другой».",
+        );
+
+        // The model failing never leaves the sender without a question.
+        const down = send(tech, maint, at(1170), {
+          text: "Ismail 15 liftul nu merge de dimineata",
+        });
+        expect(await down.outcome).toBe("accepted");
+        llm.fail();
+        expect(await understand((await message(MAINT, down.id))!.id)).toEqual({
+          outcome: "asked",
+          understood: false,
+        });
+        await flush(at(1170));
+        const fallback = lastSent(MAINT);
+        expect(fallback.keyboard![0]![0]!.text).toContain(ismail.code);
+        expect(await press(tech, MAINT, fallback.messageId, "t:0", at(1171))).toBe("button");
+        await flush(at(1171));
+      } finally {
+        understands = false;
+      }
     });
   });
 
