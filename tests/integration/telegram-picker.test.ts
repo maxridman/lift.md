@@ -1466,6 +1466,42 @@ describeWithDb("telegram lift picker", () => {
       expect(new Date(rows[0]!.occurred_at).toISOString()).toBe(at(1500).toISOString());
     });
 
+    it("shows a report's photos sent as their own messages, and photos without words", async () => {
+      const sort = (messageId: string) =>
+        structureMessage(db, { now: () => at(1700) }, { messageId, eventId: newId() });
+      // Words with a code, then an album right after: one report with both photos.
+      const words = send(tech, maint, at(1610), { text: `${dacia.code} ușa blocată, vezi poze` });
+      await words.outcome;
+      for (const n of [1611, 1612]) {
+        await send(tech, maint, at(1610.5), { photo: n, album: "album1610" }).outcome;
+      }
+      const root = (await message(MAINT, words.id))!;
+      expect(await sort(root.id)).toMatchObject({ outcome: "structured" });
+      const queries = await listQueries(db, admin, { section: "maintenance" });
+      const report = queries.reports.find((r) => r.messageId === root.id)!;
+      expect(report.media.map((m) => m.kind)).toEqual(["photo", "photo"]);
+
+      // Only photos, the lift picked on the button: one "media" item with them.
+      const lone = send(tech, maint, at(1620), { photo: 1620 });
+      await lone.outcome;
+      await flush(at(1620));
+      const prompt = lastSent(MAINT);
+      expect(prompt.replyTo).toBe(lone.id);
+      expect(await press(tech, MAINT, prompt.messageId, "t:0", at(1621))).toBe("button");
+      await flush(at(1621));
+      const photoRow = (await message(MAINT, lone.id))!;
+      expect(await sort(photoRow.id)).toEqual({ outcome: "structured", count: 1 });
+      const again = await listQueries(db, admin, { section: "maintenance" });
+      const photos = again.reports.find((r) => r.messageId === photoRow.id)!;
+      expect(photos.suggestions.map((x) => x.kind)).toEqual(["media"]);
+      expect(photos.media.map((m) => m.kind)).toEqual(["photo"]);
+      // The album's photos made no items of their own.
+      const album = await db.execute<{ n: number }>(sql`
+        SELECT count(*)::int AS n FROM telegram.suggestion s JOIN telegram.message m ON m.id = s.message_id
+         WHERE m.burst_root_id = ${root.id}`);
+      expect(album.rows[0]!.n).toBe(0);
+    });
+
     it("lists a lift's suggestion only under Maintenance and confirms it once", async () => {
       const report = await buttonReport(1300, 1, "motor ars");
       const maintenance = await listQueries(db, admin, { section: "maintenance" });

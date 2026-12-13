@@ -374,6 +374,12 @@ Status values: `not started`, `planning`, `in progress`, `in review`, `done`, `b
 - **Tests:** integration `telegram-picker.test.ts` (sender limit, daily total, rollback of the sender's count, counting under the limits).
 - **Known:** a provider call retried after a network error is counted again (counts attempts, not results); an over-limit voice note is answered "couldn't hear" like silence.
 
+### M5 phase 10, part 3: photos in Maintenance and Installation Queries (2026-12-13)
+
+- **Fixed (Max: "I dont see any photos or videos attached"):** a report showed only the files of its own message, but Telegram sends each photo of an album, and photos sent just before or after the words, as separate messages that join the report's burst. The queues now show the media of the whole burst (`selectBurstMedia`). Photos or a video with no words anywhere in their burst used to produce no item at all; they now become one `media` item for the office (no model call). Showing them on the page instead of in a new tab is with the UI polish thread.
+- **Tests:** integration `telegram-picker.test.ts` (album after the words, photo-only report picked by button).
+- **Known:** photo-only reports sorted before this fix stay without an item.
+
 ## Next tasks
 
 1. Max: sign off M1 and allow the merge of `claude/project-thread-uvz78f` into `main`; pick the sticker size; send the real service phone. M2 is in progress ([m2-billing.plan.md](../.claude/plans/m2-billing.plan.md), confirmed 2026-12-12). Max's real register Excel comes after M8 and goes through the phase 10 import (Max, 2026-12-12).

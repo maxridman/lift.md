@@ -33,7 +33,7 @@ import {
   lockSuggestion,
   type Section,
   sectionOf,
-  selectMediaOf,
+  selectBurstMedia,
   selectPendingInSection,
   selectSenderNames,
   selectTranscripts,
@@ -109,7 +109,7 @@ export async function listQueries(
   const messageIds = [...new Set(rows.map((r) => r.message.id))];
   const [transcripts, files, names] = await Promise.all([
     selectTranscripts(db, messageIds),
-    selectMediaOf(db, messageIds),
+    selectBurstMedia(db, [...new Set(rows.map((r) => r.message.burstRootId ?? r.message.id))]),
     selectSenderNames(db, [...new Set(rows.map((r) => r.message.tgUserId))]),
   ]);
   const nameOf = new Map(names.map((n) => [n.tgUserId, n.name]));
@@ -128,7 +128,7 @@ export async function listQueries(
         senderName: nameOf.get(m.tgUserId) ?? null,
         target: targetOf(m) ?? { kind: "none" },
         media: files
-          .filter((f) => f.messageId === m.id)
+          .filter((f) => f.rootId === (m.burstRootId ?? m.id))
           .map(({ id, kind, fileId, status }) => ({ id, kind, fileId, status })),
         suggestions: [],
       };

@@ -190,3 +190,18 @@ export async function spendPaidCall(
   }
   return true;
 }
+
+/** Whether a later message of this burst has words (text, caption, or a voice note). */
+export async function burstHasWords(tx: DbExecutor, rootId: string): Promise<boolean> {
+  const [row] = await tx
+    .select({ id: message.id })
+    .from(message)
+    .where(
+      and(
+        eq(message.burstRootId, rootId),
+        or(sql`length(trim(${message.text})) > 0`, inArray(message.kind, ["voice", "audio"])),
+      ),
+    )
+    .limit(1);
+  return row !== undefined;
+}

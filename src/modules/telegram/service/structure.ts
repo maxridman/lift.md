@@ -11,6 +11,7 @@ import {
   lockMessage,
   markStructured,
   releaseStructuring,
+  burstHasWords,
   selectTranscript,
   selectUnstructured,
   spendPaidCall,
@@ -145,8 +146,10 @@ async function structureReport(
   const report = parts.filter(Boolean).join("\n");
   const actor = botActor(options.requestId, row.userId);
 
-  // A photo or video without words has nothing to sort (its media is reviewed in phase 8).
-  if (!report && !SPOKEN.has(row.kind)) {
+  // Photos or a video without words: shown to the office as one "media" item,
+  // unless they join a burst whose words make their own report (which shows them).
+  const photosOnly = !report && !SPOKEN.has(row.kind);
+  if (photosOnly && (row.burstRootId || (await burstHasWords(db, row.id)))) {
     return db.transaction(async (tx) => {
       if (options.eventId && !(await markProcessed(tx, STRUCTURE_SUBSCRIBER, options.eventId))) {
         return { outcome: "duplicate" as const };
@@ -165,11 +168,13 @@ async function structureReport(
 
   let proposals: Proposal[];
   try {
-    proposals = options.fallback
-      ? [unstructured(report, heard ? options.fallback : "no_transcript")]
-      : await propose(deps.structurer, report, target.kind, row.sentAt, heard, () =>
-          spendPaid(db, row.tgUserId, "llm", now()),
-        );
+    proposals = photosOnly
+      ? [{ kind: "media", proposal: {} }]
+      : options.fallback
+        ? [unstructured(report, heard ? options.fallback : "no_transcript")]
+        : await propose(deps.structurer, report, target.kind, row.sentAt, heard, () =>
+            spendPaid(db, row.tgUserId, "llm", now()),
+          );
   } catch (error) {
     await db.transaction((tx) => releaseStructuring(tx, row.id));
     throw error;
@@ -201,7 +206,7 @@ async function structureReport(
       entityId: locked.id,
       after: {
         kinds: proposals.map((p) => p.kind),
-        model: options.fallback ? null : (deps.structurer?.model ?? null),
+        model: options.fallback || photosOnly ? null : (deps.structurer?.model ?? null),
         unstructured: proposals.some((p) => p.proposal.unstructured === true),
       },
     });
