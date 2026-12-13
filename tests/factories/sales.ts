@@ -36,7 +36,33 @@ export async function approvedOffer(
     milestones?: (grossBani: bigint) => Milestones;
   },
 ) {
-  const { admin, seller, approver } = actors;
+  const { seller, approver } = actors;
+  const deps = { now: () => options.now, vat: vatPolicy };
+  const submitted = await submittedOffer(db, actors, options);
+  const { id, grossBani } = submitted;
+  const milestones = options.milestones
+    ? options.milestones(grossBani)
+    : [{ label: "Advance", amountBani: grossBani, dueKind: "signing" as const }];
+  await approveOffer(db, approver, { id, milestones }, deps);
+  const [offer] = await listOffers(db, seller, { opportunityId: submitted.opportunityId });
+  return {
+    opportunityId: submitted.opportunityId,
+    offerId: id,
+    offerNumber: offer!.number,
+    contractId: offer!.contract!.id,
+    clientId: submitted.clientId,
+    buildingId: submitted.buildingId,
+    grossBani,
+  };
+}
+
+/** The same up to submission: an offer awaiting approval, no contract. */
+export async function submittedOffer(
+  db: NodePgDatabase,
+  actors: { admin: UserActor; seller: UserActor },
+  options: { n: number; now: Date; type?: "residential" | "commercial" },
+) {
+  const { admin, seller } = actors;
   const deps = { now: () => options.now, vat: vatPolicy };
   const { id: clientId } = await createClient(db, admin, {
     legalName: `Sales Client ${options.n} SRL`,
@@ -83,18 +109,5 @@ export async function approvedOffer(
     deps,
   );
   const { grossBani } = await submitOffer(db, seller, { id, revision: 2 }, deps);
-  const milestones = options.milestones
-    ? options.milestones(grossBani)
-    : [{ label: "Advance", amountBani: grossBani, dueKind: "signing" as const }];
-  await approveOffer(db, approver, { id, milestones }, deps);
-  const [offer] = await listOffers(db, seller, { opportunityId });
-  return {
-    opportunityId,
-    offerId: id,
-    offerNumber: offer!.number,
-    contractId: offer!.contract!.id,
-    clientId,
-    buildingId,
-    grossBani,
-  };
+  return { id, opportunityId, clientId, buildingId, grossBani };
 }
