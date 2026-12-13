@@ -3,7 +3,7 @@ import type { ActorContext } from "@/platform/actor";
 import type { DbExecutor } from "@/platform/db/transaction";
 
 import type { LinkRow } from "../db/links";
-import { botLocale, botText } from "../engine/texts";
+import { linkLocale, botText } from "../engine/texts";
 import type { TgUser } from "../schemas";
 
 /** One step of the bot's work on an update: its transaction, clock and request id. */
@@ -37,5 +37,5 @@ export async function senderOf(
     now: step.now,
   });
   if (!actor) return null;
-  return { actor, link, t: botText(botLocale(null, link.languageCode ?? from.language_code)) };
+  return { actor, link, t: botText(linkLocale(link, from.language_code)) };
 }

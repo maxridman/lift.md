@@ -16,7 +16,7 @@ import {
   selectLiveLinks,
 } from "../db/links";
 import { hashCode } from "../engine/ids";
-import { botLocale, botText } from "../engine/texts";
+import { linkLocale, botText } from "../engine/texts";
 import { userIdSchema } from "../schemas";
 import { queueMessage } from "./outbound";
 
@@ -108,7 +108,7 @@ async function unlink(
     await queueMessage(tx, {
       cause: ["unlinked", link.id],
       tgChatId: link.tgUserId,
-      text: botText(botLocale(null, link.languageCode))("unlinked"),
+      text: botText(linkLocale(link))("unlinked"),
     });
     return true;
   });

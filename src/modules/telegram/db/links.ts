@@ -64,6 +64,11 @@ export async function touchLink(
     .where(eq(userLink.id, id));
 }
 
+/** The person's /language choice (their own preference). */
+export async function setBotLocale(tx: DbExecutor, id: string, locale: "ro" | "ru"): Promise<void> {
+  await tx.update(userLink).set({ botLocale: locale }).where(eq(userLink.id, id));
+}
+
 /** Replaces the user's unused codes with a new one (one live code per user). */
 export async function replaceCode(
   tx: DbExecutor,

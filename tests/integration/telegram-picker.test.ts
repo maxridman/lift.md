@@ -1308,6 +1308,31 @@ describeWithDb("telegram lift picker", () => {
       expect(lastSent(tech.id).text).toContain(dacia.code);
     });
 
+    it("/language sets the reply language, over Telegram's own", async () => {
+      const ask = send(tech2, priv(tech2), at(1245), { text: "/language" });
+      expect(await ask.outcome).toBe("language");
+      await flush(at(1245));
+      const menu = lastSent(tech2.id);
+      expect(menu.text).toBe("На каком языке вам отвечать?");
+      expect(menu.keyboard![0]!.map((b) => b.data)).toEqual(["g:ro", "g:ru"]);
+      expect(await press(tech2, tech2.id, menu.messageId, "g:ro", at(1246))).toBe("language");
+      await flush(at(1246));
+      expect(lastSent(tech2.id).text).toBe("Bine, de acum vă răspund în română.");
+      // Telegram still says "ru"; the choice wins.
+      expect(await send(tech2, priv(tech2), at(1247), { text: "/help" }).outcome).toBe("help");
+      await flush(at(1247));
+      expect(lastSent(tech2.id).text).toContain("Comenzi:");
+      // Back to Russian for the rest of the journeys.
+      await send(tech2, priv(tech2), at(1248), { text: "/limba" }).outcome;
+      await flush(at(1248));
+      expect(lastSent(tech2.id).text).toBe("În ce limbă să vă răspund?");
+      expect(await press(tech2, tech2.id, lastSent(tech2.id).messageId, "g:ru", at(1249))).toBe(
+        "language",
+      );
+      await flush(at(1249));
+      expect(lastSent(tech2.id).text).toBe("Хорошо, теперь отвечаю по-русски.");
+    });
+
     it("/mytasks lists the sender's open tasks, and refuses those without project work", async () => {
       await createTask(db, admin, {
         projectId: project,

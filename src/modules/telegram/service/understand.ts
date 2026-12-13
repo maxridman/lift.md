@@ -4,7 +4,7 @@ import { markProcessed } from "@/platform/outbox";
 import { selectLiveLinkByTg } from "../db/links";
 import { lockConversation, selectMessage } from "../db/messages";
 import { selectTranscript } from "../db/suggestions";
-import { botLocale } from "../engine/texts";
+import { linkLocale } from "../engine/texts";
 import {
   buildUnderstandInput,
   parseUnderstanding,
@@ -61,7 +61,7 @@ export async function understandMessage(
   let understood: Understanding | null = null;
   if (deps.understander && words) {
     const link = await selectLiveLinkByTg(db, row.tgUserId);
-    const locale = botLocale(null, link?.languageCode);
+    const locale = linkLocale(link);
     try {
       const result = await deps.understander.structure({
         system: UNDERSTAND_PROMPT,

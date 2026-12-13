@@ -25,7 +25,7 @@ import {
 } from "../db/links";
 import { isActionData } from "../engine/actions";
 import { command, hashCode, startCode, tgDisplayName, utcDay } from "../engine/ids";
-import { botLocale, botText } from "../engine/texts";
+import { linkLocale, botText } from "../engine/texts";
 import {
   type TgMessage,
   type TgUpdate,
@@ -37,6 +37,7 @@ import { answerQuickAction } from "./actions";
 import { answerListCommand } from "./commands";
 import { answerButton, intakeReport, type IntakeOutcome } from "./intake";
 import { botActor, queueMessage } from "./outbound";
+import { askLanguage, chooseLanguage, isLanguageData } from "./language";
 import { answerReminder, isReminderData } from "./reminders";
 
 /**
@@ -83,6 +84,7 @@ export type ProcessOutcome =
   | "help"
   | "mylifts"
   | "mytasks"
+  | "language"
   | "group_migrated"
   | IntakeOutcome;
 
@@ -285,6 +287,7 @@ async function pressedButton(
   if (!link) return "unlinked_sender";
   if (isActionData(callback.data)) return answerQuickAction(step, chat, callback, link);
   if (isReminderData(callback.data)) return answerReminder(step, chat, callback, link);
+  if (isLanguageData(callback.data)) return chooseLanguage(step, chat, callback, link);
   return answerButton(step, chat, callback, link);
 }
 
@@ -301,12 +304,15 @@ async function replyToCommand(
       cause: ["help", message.chat.id, message.message_id],
       tgChatId: message.chat.id,
       replyTo: message.message_id,
-      text: botText(botLocale(null, from.language_code))("help"),
+      text: botText(linkLocale(link, from.language_code))("help"),
     });
     return "help";
   }
   if (cmd === "mylifts" || cmd === "mytasks") {
     return answerListCommand(step, message, from, link, cmd);
+  }
+  if (cmd === "language" || cmd === "limba" || cmd === "lang") {
+    return askLanguage(step, message, link, from);
   }
   if (cmd) return "ignored";
   return intakeReport(step, chat, message, from, link);
@@ -318,7 +324,7 @@ async function notLinkedHint(step: Step, message: TgMessage, from: TgUser): Prom
     cause: ["not-linked", message.chat.id, from.id, utcDay(step.now)],
     tgChatId: message.chat.id,
     replyTo: message.message_id,
-    text: botText(botLocale(null, from.language_code))("notLinked"),
+    text: botText(linkLocale(null, from.language_code))("notLinked"),
   });
 }
 
@@ -356,7 +362,7 @@ async function linkAccount(
   from: TgUser,
   code: string,
 ): Promise<ProcessOutcome> {
-  const t = botText(botLocale(null, from.language_code));
+  const t = botText(linkLocale(null, from.language_code));
   const reply = async (text: string) =>
     queueMessage(step.tx, {
       cause: ["link", message.chat.id, message.message_id],
@@ -384,7 +390,7 @@ async function linkAccount(
       await queueMessage(step.tx, {
         cause: ["unlinked", previous.id],
         tgChatId: previous.tgUserId,
-        text: botText(botLocale(null, previous.languageCode))("unlinked"),
+        text: botText(linkLocale(previous))("unlinked"),
       });
     }
     const id = newId(step.now);
