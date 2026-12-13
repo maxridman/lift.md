@@ -18,9 +18,12 @@ export interface StoredFileItem {
   name: string;
   mimeType: string;
   sizeBytes?: number;
+  /** Where the file is served, when not the generic files route (e.g. Files entries). */
+  href?: string;
 }
 
 export const fileHref = (id: string) => `/api/v1/files/${encodeURIComponent(id)}`;
+const hrefOf = (file: StoredFileItem) => file.href ?? fileHref(file.id);
 
 function TypeIcon({ mimeType }: { mimeType: string }) {
   const Icon = mimeType.startsWith("image/")
@@ -39,7 +42,7 @@ export function FileList({ files, className }: { files: StoredFileItem[]; classN
       {files.map((file) => (
         <li key={file.id}>
           <a
-            href={fileHref(file.id)}
+            href={hrefOf(file)}
             target="_blank"
             rel="noopener noreferrer"
             className="flex items-center gap-3 rounded-md px-2 py-2 text-body text-text hover:bg-surface-hover"
@@ -110,7 +113,7 @@ export function MediaGallery({
                     <video
                       muted
                       preload="metadata"
-                      src={fileHref(file.id)}
+                      src={hrefOf(file)}
                       aria-hidden
                       tabIndex={-1}
                       className="pointer-events-none size-full object-cover"
@@ -125,7 +128,7 @@ export function MediaGallery({
                   // A redirect to a short-lived storage URL: next/image can't optimize it.
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
-                    src={fileHref(file.id)}
+                    src={hrefOf(file)}
                     alt={file.name}
                     loading="lazy"
                     className="size-full object-cover"
@@ -134,7 +137,7 @@ export function MediaGallery({
               </button>
             ) : (
               <a
-                href={fileHref(file.id)}
+                href={hrefOf(file)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex size-full flex-col items-center justify-center gap-2 p-2 text-center hover:bg-surface-hover"

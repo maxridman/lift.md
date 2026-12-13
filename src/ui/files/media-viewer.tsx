@@ -74,7 +74,7 @@ export function MediaViewer({
               </>
             ) : null}
             <a
-              href={fileHref(file.id)}
+              href={file.href ?? fileHref(file.id)}
               target="_blank"
               rel="noopener noreferrer"
               className="ms-auto inline-flex items-center gap-1.5 text-secondary text-primary hover:underline"
@@ -94,7 +94,7 @@ export function MediaViewer({
               controls
               autoPlay
               playsInline
-              src={fileHref(file.id)}
+              src={file.href ?? fileHref(file.id)}
               aria-label={file.name}
               className="max-h-media w-full rounded-md bg-surface-muted"
             />
@@ -103,7 +103,7 @@ export function MediaViewer({
             // eslint-disable-next-line @next/next/no-img-element
             <img
               key={file.id}
-              src={fileHref(file.id)}
+              src={file.href ?? fileHref(file.id)}
               alt={file.name}
               className="max-h-media max-w-full rounded-md object-contain"
             />

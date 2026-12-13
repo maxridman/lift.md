@@ -49,7 +49,8 @@ import { queueScan } from "./scan";
  *    `skipped`) file only, with the owning module's read permission; a
  *    short-lived presigned GET.
  */
-export type UploadType = "jpg" | "png" | "webp" | "heic" | "pdf" | "mp4" | "mov" | "xlsx";
+export type UploadType =
+  "jpg" | "png" | "webp" | "heic" | "pdf" | "mp4" | "mov" | "xlsx" | "docx" | "pptx";
 
 const MB = 1024 * 1024;
 
@@ -99,6 +100,25 @@ const TYPES: Record<
       "application/zip",
     ],
     maxBytes: 200 * MB,
+  },
+  // Word and PowerPoint for Files (M9, ADR-070); zip containers like xlsx.
+  docx: {
+    mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    extensions: ["docx"],
+    sniffed: [
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "application/zip",
+    ],
+    maxBytes: 100 * MB,
+  },
+  pptx: {
+    mime: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    extensions: ["pptx"],
+    sniffed: [
+      "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+      "application/zip",
+    ],
+    maxBytes: 100 * MB,
   },
 };
 
