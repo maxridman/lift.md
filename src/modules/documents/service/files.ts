@@ -88,6 +88,10 @@ export async function storeFile(
 ): Promise<StoredFile> {
   authorize(ctx, input.permission);
   const owner = ownerModule.parse(input.ownerModule);
+  // Only rendered PDFs skip the scan; anything else claiming to be generated is a bug.
+  if (input.generated && (input.allowedTypes.length !== 1 || input.allowedTypes[0] !== "pdf")) {
+    throw new Error("only rendered PDFs may skip the malware scan");
+  }
   const { bytes } = input;
   if (bytes.byteLength === 0) throw new FileRefused("file_empty");
   if (bytes.byteLength > input.maxBytes) throw new FileRefused("file_too_large");
@@ -148,6 +152,11 @@ export interface ReadFileInput {
   ownerModule: string;
   permission: PermissionCode;
   maxBytes: number;
+  /**
+   * The bytes leave the platform (an email attachment): only a scanned file
+   * (`clean`, or `skipped`) is returned. Parsing an import needs no scan yet.
+   */
+  servable?: boolean;
 }
 
 /**
@@ -164,7 +173,9 @@ export async function readStoredFile(
 ): Promise<{ bytes: Uint8Array; originalName: string; mimeType: string; sha256: string }> {
   authorize(ctx, input.permission);
   if (!z.uuid().safeParse(input.fileId).success) throw new NotFound();
-  const row = await selectVerifiedFile(db, input.fileId, ownerModule.parse(input.ownerModule));
+  const row = await selectVerifiedFile(db, input.fileId, ownerModule.parse(input.ownerModule), {
+    servable: input.servable,
+  });
   if (!row) throw new NotFound();
   const bytes = await storage.get(row.objectKey, input.maxBytes);
   if (createHash("sha256").update(bytes).digest("hex") !== row.sha256) {

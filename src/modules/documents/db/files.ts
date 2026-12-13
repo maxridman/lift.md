@@ -24,7 +24,12 @@ export async function setUploadStatus(
   await tx.update(file).set({ uploadStatus: status }).where(eq(file.id, id));
 }
 
-export async function selectVerifiedFile(tx: DbExecutor, id: string, ownerModule: string) {
+export async function selectVerifiedFile(
+  tx: DbExecutor,
+  id: string,
+  ownerModule: string,
+  options: { servable?: boolean } = {},
+) {
   const [row] = await tx
     .select()
     .from(file)
@@ -33,7 +38,7 @@ export async function selectVerifiedFile(tx: DbExecutor, id: string, ownerModule
         eq(file.id, id),
         eq(file.ownerModule, ownerModule),
         eq(file.uploadStatus, "verified"),
-        ne(file.scanStatus, "infected"),
+        options.servable ? inArray(file.scanStatus, SERVABLE) : ne(file.scanStatus, "infected"),
         isNull(file.deletedAt),
       ),
     );

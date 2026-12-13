@@ -705,7 +705,8 @@ CREATE TABLE documents.file (
                    CHECK (scan_status IN ('not_scanned','clean','infected','skipped')),
                    -- M5 (ADR-063): 'not_scanned' once verified or stored, until documents.scan-file sets
                    -- clean/infected ('skipped' when no scanner is configured, for files stored before M5,
-                   -- and for PDFs the platform renders itself); the rescan scans 'skipped' files
+                   -- and for PDFs the platform renders itself); the rescan scans every 'skipped' file once,
+                   -- rendered PDFs included (harmless); infected bytes are deleted with the verdict
   uploaded_by      uuid,
   created_at       timestamptz NOT NULL DEFAULT now(),
   deleted_at       timestamptz

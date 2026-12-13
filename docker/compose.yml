@@ -59,6 +59,11 @@ services:
     volumes:
       - ./clamav/clamd.conf:/etc/clamav/clamd.conf:ro
       - clamav-db:/var/lib/clamav
+    healthcheck:
+      test: ["CMD", "clamdcheck.sh"]
+      interval: 15s
+      timeout: 10s
+      retries: 20
     deploy:
       resources:
         limits:

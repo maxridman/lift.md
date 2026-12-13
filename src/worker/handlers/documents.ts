@@ -5,7 +5,7 @@ import {
   type MalwareScanner,
   type ObjectStorage,
   rescanFiles,
-  type ScanOutcome,
+  type OnInfected,
   scanFile,
   verifyUpload,
 } from "@/modules/documents";
@@ -32,18 +32,16 @@ export function verifyUploadHandler(db: Db, storage: ObjectStorage, retryLimit: 
   };
 }
 
-/** Tells everyone who watches jobs that a file was found infected (its bytes are deleted). */
-async function alertInfected(db: Db, found: Extract<ScanOutcome, { outcome: "infected" }>) {
+/** In the verdict's transaction: everyone who watches jobs hears of an infected file. */
+const alertInfected: OnInfected = async (tx, found) => {
   const ctx = systemActor("worker:documents.scan", ["admin.jobs.read"], {
     requestId: found.fileId,
   });
-  await db.transaction((tx) =>
-    notifyPermissionHolders(tx, ctx, {
-      template: "documents.file.infected",
-      data: { ownerModule: found.ownerModule, signature: found.signature },
-    }),
-  );
-}
+  await notifyPermissionHolders(tx, ctx, {
+    template: "documents.file.infected",
+    data: { ownerModule: found.ownerModule, signature: found.signature },
+  });
+};
 
 /**
  * `documents.scan-file` (ADR-063): scans a stored file before anyone is
@@ -56,8 +54,11 @@ export function scanFileHandler(
 ) {
   return async (job: Pick<Job<unknown>, "data">) => {
     const { eventId, payload } = messageSchema.parse(job.data);
-    const result = await scanFile(db, deps, { fileId: payload.fileId, eventId });
-    if (result.outcome === "infected") await alertInfected(db, result);
+    const result = await scanFile(
+      db,
+      { ...deps, onInfected: alertInfected },
+      { fileId: payload.fileId, eventId },
+    );
     return result.outcome;
   };
 }
@@ -68,8 +69,11 @@ const rescanSchema = z.object({ after: z.uuid().optional() }).catch({});
 export function rescanHandler(db: Db, deps: { storage: ObjectStorage; scanner?: MalwareScanner }) {
   return async (job: Pick<Job<unknown>, "id" | "data">) => {
     const { after } = rescanSchema.parse(job.data ?? {});
-    const run = await rescanFiles(db, deps, { requestId: job.id, after });
-    for (const found of run.infected) await alertInfected(db, found);
+    const run = await rescanFiles(
+      db,
+      { ...deps, onInfected: alertInfected },
+      { requestId: job.id, after },
+    );
     return {
       scanned: run.scanned,
       failed: run.failed,

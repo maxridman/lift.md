@@ -45,6 +45,7 @@ export function createClamdScanner(options: ClamdOptions): MalwareScanner {
     scan(bytes) {
       return new Promise<ScanVerdict>((resolve, reject) => {
         const socket = connect({ host: options.host, port: options.port });
+        const source = bytes[Symbol.asyncIterator]();
         const replies: Buffer[] = [];
         let settled = false;
         const finish = (error: Error | null, verdict?: ScanVerdict) => {
@@ -52,6 +53,8 @@ export function createClamdScanner(options: ClamdOptions): MalwareScanner {
           settled = true;
           clearTimeout(timer);
           socket.destroy();
+          // Release the source (an object storage stream) also when it is stalled.
+          void source.return?.()?.catch(() => undefined);
           if (error) reject(error);
           else resolve(verdict!);
         };
@@ -64,6 +67,12 @@ export function createClamdScanner(options: ClamdOptions): MalwareScanner {
           const reply = Buffer.concat(replies).toString("utf8").replace(/\0+$/, "").trim();
           if (reply === "stream: OK") return finish(null, { status: "clean" });
           const found = FOUND.exec(reply);
+          // AlertExceedsMax: clamd could not scan it all. Not clean, and not proof of malware.
+          if (found?.[1]!.startsWith("Heuristics.Limits.Exceeded")) {
+            return finish(
+              new Error(`clamd could not scan the whole file: ${found[1]!.slice(0, 200)}`),
+            );
+          }
           if (found)
             return finish(null, { status: "infected", signature: found[1]!.slice(0, 200) });
           finish(new Error(`clamd could not scan the file: ${reply.slice(0, 200) || "no answer"}`));
@@ -77,7 +86,9 @@ export function createClamdScanner(options: ClamdOptions): MalwareScanner {
           void (async () => {
             await write(Buffer.from("zINSTREAM\0"));
             let total = 0;
-            for await (const part of bytes) {
+            for (let next = await source.next(); !next.done; next = await source.next()) {
+              if (settled) return;
+              const part = next.value;
               total += part.byteLength;
               if (total > maxBytes) throw new Error("file is above the clamd scan limit");
               for (let offset = 0; offset < part.byteLength; offset += chunkBytes) {

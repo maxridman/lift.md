@@ -147,8 +147,10 @@ export const QUEUES: readonly QueueSpec[] = [
     deadLetter: DEAD_LETTER,
   },
   {
-    // Batches of 50 older files; each batch queues the next one (singleton).
+    // Batches of 50 older files; each batch queues the next one. Singleton: one batch at a
+    // time, so a worker restart can't start a second chain scanning the same files.
     name: "documents.rescan",
+    policy: "singleton",
     retryLimit: 3,
     retryDelay: 300,
     expireInSeconds: 3600,

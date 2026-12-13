@@ -20,18 +20,30 @@ import type { MalwareScanner, ObjectStorage } from "../ports";
  * - the scanner fails (down, timeout, a limit): the error is thrown for
  *   pg-boss to retry; the file stays unserved.
  */
-export const FILE_VERIFIED = "documents.file.stored.v1";
+export const FILE_STORED = "documents.file.stored.v1";
 export const SCAN_SUBSCRIBER = "documents.scan-file";
 export const RESCAN_QUEUE = "documents.rescan";
 
 /** Queues the scan of a stored file, in the caller's transaction. */
 export async function queueScan(tx: DbExecutor, ctx: ActorContext, fileId: string): Promise<void> {
   await emit(tx, ctx, {
-    type: FILE_VERIFIED,
+    type: FILE_STORED,
     aggregateType: "file",
     aggregateId: fileId,
     payload: { fileId },
   });
+}
+
+/** Called in the verdict's transaction for an infected file (the worker writes the admin bell). */
+export type OnInfected = (
+  tx: DbExecutor,
+  found: { fileId: string; ownerModule: string; signature: string },
+) => Promise<void>;
+
+interface ScanDeps {
+  storage: ObjectStorage;
+  scanner?: MalwareScanner;
+  onInfected?: OnInfected;
 }
 
 export type ScanOutcome =
@@ -40,7 +52,7 @@ export type ScanOutcome =
 
 async function scanOne(
   db: Db,
-  deps: { storage: ObjectStorage; scanner?: MalwareScanner },
+  deps: ScanDeps,
   fileId: string,
   options: { eventId?: string; requestId: string; only: readonly string[] },
 ): Promise<ScanOutcome> {
@@ -95,10 +107,10 @@ async function scanOne(
   return result;
 }
 
-/** Worker handler for `documents.file.verified.v1` (the file was authorized when stored). */
+/** Worker handler for `documents.file.stored.v1` (the file was authorized when stored). */
 export async function scanFile(
   db: Db,
-  deps: { storage: ObjectStorage; scanner?: MalwareScanner },
+  deps: ScanDeps,
   job: { fileId: string; eventId: string },
 ): Promise<ScanOutcome> {
   return scanOne(db, deps, job.fileId, {
@@ -118,7 +130,7 @@ export async function scanFile(
  */
 export async function rescanFiles(
   db: Db,
-  deps: { storage: ObjectStorage; scanner?: MalwareScanner },
+  deps: ScanDeps,
   options: { requestId: string; after?: string; limit?: number },
 ): Promise<{
   scanned: number;
