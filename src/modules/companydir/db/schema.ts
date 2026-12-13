@@ -143,7 +143,17 @@ export const syncRun = companydirSchema.table(
       sql`${t.phase} IN ('queued','checking','downloading','reading','applying','done','unchanged','failed','rejected')`,
     ),
     check("sync_run_upload_ck", sql`(${t.trigger} = 'upload') = (${t.fileId} IS NOT NULL)`),
-    index("sync_run_requested_idx").on(t.requestedAt),
+    // A run is active exactly while it has no finish time (late writes can't revive it).
+    check(
+      "sync_run_finished_ck",
+      sql`(${t.phase} IN ('queued','checking','downloading','reading','applying')) = (${t.finishedAt} IS NULL)`,
+    ),
+    check(
+      "sync_run_counters_ck",
+      sql`${t.bytesDone} >= 0 AND ${t.rowsRead} >= 0 AND ${t.rowsApplied} >= 0`,
+    ),
+    index("sync_run_requested_idx").on(t.requestedAt.desc(), t.id.desc()),
+    index("sync_run_snapshot_idx").on(t.snapshotId),
     // At most one run waiting or working: a second request is refused (sync_running).
     uniqueIndex("sync_run_one_active_uq")
       .on(sql`(true)`)

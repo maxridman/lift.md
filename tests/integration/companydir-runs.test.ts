@@ -330,4 +330,29 @@ describeWithDb("company directory import runs", () => {
     expect((await listSyncRuns(db, admin)).current).toMatchObject({ id: next, phase: "queued" });
     await runSyncJob(db, worker(), deps(), { runId: next, scheduled: false });
   });
+  it("keeps a run marked stale from coming back to life, but records its real outcome", async () => {
+    const runId = newId();
+    await db.execute(sql`
+      INSERT INTO companydir.sync_run (id, trigger, phase, requested_at, started_at, updated_at)
+      VALUES (${runId}, 'schedule', 'applying', now() - interval '40 minutes',
+              now() - interval '40 minutes', now() - interval '16 minutes')`);
+    const progress = createRunProgress(db, runId, { throttleMs: 0, heartbeatMs: 60_000 });
+    // Another request marks the stalled run failed and queues its own.
+    const { runId: next } = await requestSync(db, admin);
+    expect(await runRow(runId)).toMatchObject({ phase: "failed", error: "stale" });
+    // The stalled worker wakes up: its progress write must not revive the run.
+    progress.phase("applying");
+    progress.rows(10, 5);
+    await progress.idle();
+    expect(await runRow(runId)).toMatchObject({ phase: "failed", error: "stale" });
+    expect((await listSyncRuns(db, admin)).current).toMatchObject({ id: next, phase: "queued" });
+    // A database check refuses an active phase with a finish time.
+    await expect(
+      db.execute(sql`UPDATE companydir.sync_run SET phase = 'applying' WHERE id = ${runId}`),
+    ).rejects.toMatchObject({ cause: expect.objectContaining({ code: "23514" }) });
+    // Its import did finish after all: the real outcome replaces "stale".
+    await progress.finish({ phase: "unchanged" });
+    expect(await runRow(runId)).toMatchObject({ phase: "unchanged", error: null });
+    await runSyncJob(db, worker(), deps(), { runId: next, scheduled: false });
+  });
 });

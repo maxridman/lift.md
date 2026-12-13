@@ -37,15 +37,19 @@ GRANT SELECT, INSERT, UPDATE ON companydir.sync_run TO lift_app;
 --> statement-breakpoint
 -- The runs before this migration, from their snapshot rows, so the history stays whole.
 -- A snapshot still "running" now belonged to a worker this deploy restarts: failed.
+-- Deploy the web app and the worker together (Railway does, from one branch).
 INSERT INTO companydir.sync_run (
   id, trigger, phase, requested_by, requested_at, started_at, updated_at, finished_at,
-  snapshot_id, rows_read, rows_applied, error
+  file_id, snapshot_id, rows_read, rows_applied, error
 )
 SELECT s.id,
-       CASE WHEN s.started_by IS NULL THEN 'schedule' ELSE 'manual' END,
+       CASE WHEN s.file_id IS NOT NULL THEN 'upload'
+            WHEN s.started_by IS NULL THEN 'schedule' ELSE 'manual' END,
        CASE s.outcome WHEN 'applied' THEN 'done' WHEN 'running' THEN 'failed' ELSE s.outcome END,
-       s.started_by, s.started_at, s.started_at, coalesce(s.finished_at, s.started_at),
-       coalesce(s.finished_at, s.started_at), s.id,
+       s.started_by, s.started_at, s.started_at,
+       CASE WHEN s.outcome = 'running' THEN now() ELSE coalesce(s.finished_at, s.started_at) END,
+       CASE WHEN s.outcome = 'running' THEN now() ELSE coalesce(s.finished_at, s.started_at) END,
+       s.file_id, s.id,
        coalesce(s.rows_total, 0), CASE WHEN s.outcome = 'applied' THEN coalesce(s.rows_total, 0) ELSE 0 END,
        CASE WHEN s.outcome = 'running' THEN 'stale' ELSE s.reject_reason END
   FROM companydir.snapshot s;

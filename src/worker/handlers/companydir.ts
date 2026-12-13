@@ -29,7 +29,11 @@ export function isBillingClose(now: Date): boolean {
  */
 export function companydirSyncHandler(
   db: Db,
-  deps: { source: RegisterSource; storage: ObjectStorage; log?: Pick<Logger, "info" | "warn"> },
+  deps: {
+    source: RegisterSource;
+    storage: ObjectStorage;
+    log?: Pick<Logger, "info" | "warn" | "error">;
+  },
   now: () => Date = () => new Date(),
 ) {
   return async (job: {

@@ -40,6 +40,7 @@ import {
   type RunWithSnapshot,
   selectRun,
   selectRuns,
+  finishRun,
   updateRun,
 } from "../db/runs";
 import { ACTIVE_SYNC_PHASES, type SYNC_PHASES } from "../db/schema";
@@ -269,7 +270,7 @@ export async function requestUploadSync(
   );
 }
 
-type ProgressLog = Pick<Logger, "info" | "warn">;
+type ProgressLog = Pick<Logger, "info" | "warn" | "error">;
 
 /**
  * The run's progress sink: keeps the newest counters and writes them, one
@@ -294,7 +295,10 @@ export function createRunProgress(
   let inflight: Promise<void> | null = null;
   let dirty = false;
 
+  // Set once a write finds the run no longer active (marked stale): stop writing.
+  let detached = false;
   const write = () => {
+    if (detached) return;
     if (inflight) {
       dirty = true;
       return;
@@ -303,6 +307,11 @@ export function createRunProgress(
     lastWrite = at.getTime();
     const patch = { ...pending, updatedAt: at };
     inflight = updateRun(db, runId, patch)
+      .then((active) => {
+        if (active) return;
+        detached = true;
+        options.log?.warn({ runId }, "company register run no longer active: progress stopped");
+      })
       .catch((error: unknown) =>
         options.log?.warn({ err: error, runId }, "company register progress not written"),
       )
@@ -361,7 +370,19 @@ export function createRunProgress(
       clearInterval(heartbeat);
       await idle();
       const at = now();
-      await updateRun(db, runId, { ...pending, ...patch, updatedAt: at, finishedAt: at });
+      const final = { ...pending, error: null, ...patch, updatedAt: at, finishedAt: at };
+      // Retried: a run left active would refuse every import until it went stale.
+      for (let attempt = 1; ; attempt += 1) {
+        try {
+          if (!(await finishRun(db, runId, final))) {
+            options.log?.warn({ runId }, "company register run already finished");
+          }
+          break;
+        } catch (error) {
+          if (attempt >= 3) throw error;
+          await new Promise((resolve) => setTimeout(resolve, 500 * attempt));
+        }
+      }
       options.log?.info(
         {
           runId,
@@ -472,7 +493,14 @@ async function executeRun(db: Db, run: RunRow, deps: RunDeps): Promise<RunOutcom
   } catch (thrown) {
     const error = failureOf(thrown);
     deps.log?.warn({ err: thrown, runId: run.id, reason: error }, "company register sync failed");
-    await progress.finish({ phase: "failed", error }).catch(() => undefined);
+    await progress
+      .finish({ phase: "failed", error })
+      .catch((finishError: unknown) =>
+        deps.log?.error(
+          { err: finishError, runId: run.id },
+          "company register run not finished: it stays active until it goes stale",
+        ),
+      );
     return { runId: run.id, trigger, phase: "failed", error };
   }
 }

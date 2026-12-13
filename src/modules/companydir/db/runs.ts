@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, lt, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
 
 import type { DbExecutor } from "@/platform/db/transaction";
 
@@ -33,8 +33,31 @@ export async function insertRun(db: DbExecutor, row: RunInsert): Promise<boolean
   }
 }
 
-export async function updateRun(db: DbExecutor, id: string, patch: RunPatch): Promise<void> {
-  await db.update(syncRun).set(patch).where(eq(syncRun.id, id));
+/**
+ * A progress write: only while the run is still active. A run already marked
+ * stale (or finished) stays as it is; false then, so the caller can stop.
+ */
+export async function updateRun(db: DbExecutor, id: string, patch: RunPatch): Promise<boolean> {
+  const rows = await db
+    .update(syncRun)
+    .set(patch)
+    .where(and(eq(syncRun.id, id), isNull(syncRun.finishedAt)))
+    .returning({ id: syncRun.id });
+  return rows.length > 0;
+}
+
+/**
+ * The worker's final write (a terminal phase with its finish time): on an
+ * active run, or on one marked stale meanwhile, so a slow import that did
+ * finish records its true outcome. Never revives a run.
+ */
+export async function finishRun(db: DbExecutor, id: string, patch: RunPatch): Promise<boolean> {
+  const rows = await db
+    .update(syncRun)
+    .set(patch)
+    .where(and(eq(syncRun.id, id), or(isNull(syncRun.finishedAt), eq(syncRun.error, "stale"))))
+    .returning({ id: syncRun.id });
+  return rows.length > 0;
 }
 
 /** Takes this queued run over for the worker; null when it is no longer queued. */

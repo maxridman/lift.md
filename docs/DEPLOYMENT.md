@@ -76,7 +76,7 @@
 ## 6. Logging
 
 - pino JSON to stdout from app and worker, one line per event, with `request_id`, `actor_id`, `module` and `job` fields; secrets, tokens, passwords and personal data are redacted by the logger ([SECURITY.md](SECURITY.md)).
-- The company register import (worker, queue `companydir.sync`) logs one info line per run phase with counts only (`company register sync started`, `company register sync phase` with `runId`, `phase`, `bytes`, `rowsRead`, `rowsApplied`, then `company register sync finished` with the outcome and a short `error`), so the Railway worker logs show where a run is; a failure also logs a warning with the error ([ADR-062](DECISIONS.md#adr-062), Max 2026-12-13).
+- The company register import (worker, queue `companydir.sync`) logs one info line per run phase with counts only (`company register sync started`, `company register sync phase` with `runId`, `phase`, `bytes`, `rowsRead`, `rowsApplied`, then `company register sync finished` with the outcome and a short `error`), so the Railway worker logs show where a run is; a failure also logs a warning with the error ([ADR-062](DECISIONS.md#adr-062), Max 2026-12-13). Deploy the web app and the worker together when `sync_run` changes (Railway does, from one branch): a new web app with an old worker leaves requests queued until they go stale after 20 minutes.
 - Docker `json-file` driver with rotation (100 MB × 5). `docker compose logs` is enough at this size; a log stack (Loki and Grafana) is added only if searching becomes a real need.
 
 ## 7. Backups and restore
