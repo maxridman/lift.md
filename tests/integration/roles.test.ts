@@ -113,6 +113,11 @@ describeWithDb("database roles", () => {
         "platform.outbox",
         "register.import_row",
       ]);
+      // Salaries are history (0051): only a range's end may be set, by trigger rules.
+      const { rows: cols } = await owner.query<{ amount: boolean; effective: boolean }>(`
+        SELECT has_column_privilege('lift_app', 'payroll.base_salary', 'amount_bani', 'UPDATE') AS amount,
+               has_column_privilege('lift_app', 'payroll.base_salary', 'effective', 'UPDATE') AS effective`);
+      expect(cols).toEqual([{ amount: false, effective: true }]);
     });
   });
 

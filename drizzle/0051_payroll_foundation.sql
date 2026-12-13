@@ -158,39 +158,93 @@ ALTER TABLE "payroll"."payroll_line" ADD CONSTRAINT "payroll_line_created_by_fk"
 --> statement-breakpoint
 ALTER TABLE "payroll"."installation_credit" ADD CONSTRAINT "installation_credit_project_fk" FOREIGN KEY ("project_id") REFERENCES "projects"."project"("id");
 --> statement-breakpoint
--- Month status: draft -> approved -> paid; approved -> draft is a reopen (count + 1);
--- a paid month never changes; the month itself never changes.
-CREATE FUNCTION payroll.guard_month() RETURNS trigger
+-- Salaries and bonus rates are history: a change is a new row. lift_app may only
+-- close a range (narrow its upper bound), never past a month already approved or paid.
+REVOKE UPDATE ON payroll.base_salary, payroll.bonus_rate FROM lift_app;
+--> statement-breakpoint
+GRANT UPDATE (effective) ON payroll.base_salary, payroll.bonus_rate TO lift_app;
+--> statement-breakpoint
+CREATE FUNCTION payroll.guard_rate_range() RETURNS trigger
   LANGUAGE plpgsql AS $$
 BEGIN
-  IF NEW.month <> OLD.month OR OLD.status = 'paid' THEN
-    RAISE EXCEPTION 'a paid payroll month is final' USING ERRCODE = 'check_violation';
+  IF (to_jsonb(NEW) - 'effective') <> (to_jsonb(OLD) - 'effective')
+     OR lower(NEW.effective) <> lower(OLD.effective)
+     OR NOT (upper_inf(OLD.effective) OR upper(NEW.effective) <= upper(OLD.effective))
+     OR upper_inf(NEW.effective) THEN
+    RAISE EXCEPTION 'a dated payroll amount only gets an end date earlier than before'
+      USING ERRCODE = 'check_violation';
   END IF;
-  IF OLD.status = 'approved' AND NEW.status = 'approved' THEN
-    RAISE EXCEPTION 'an approved payroll month is frozen' USING ERRCODE = 'check_violation';
-  END IF;
-  IF NOT ((OLD.status = NEW.status)
-          OR (OLD.status = 'draft' AND NEW.status = 'approved')
-          OR (OLD.status = 'approved' AND NEW.status = 'paid')
-          OR (OLD.status = 'approved' AND NEW.status = 'draft'
-              AND NEW.reopen_count = OLD.reopen_count + 1)) THEN
-    RAISE EXCEPTION 'payroll month % cannot go from % to %', OLD.month, OLD.status, NEW.status
+  IF EXISTS (SELECT 1 FROM payroll.payroll_month m
+              WHERE m.status <> 'draft'
+                AND daterange(m.month, (m.month + interval '1 month')::date)
+                    && daterange(upper(NEW.effective), upper(OLD.effective))) THEN
+    RAISE EXCEPTION 'that range was used by an approved or paid payroll month'
       USING ERRCODE = 'check_violation';
   END IF;
   RETURN NEW;
 END;
 $$;
 --> statement-breakpoint
-CREATE TRIGGER payroll_month_guard BEFORE UPDATE ON payroll.payroll_month
-  FOR EACH ROW EXECUTE FUNCTION payroll.guard_month();
+CREATE TRIGGER base_salary_range_guard BEFORE UPDATE ON payroll.base_salary
+  FOR EACH ROW EXECUTE FUNCTION payroll.guard_rate_range();
 --> statement-breakpoint
-CREATE FUNCTION payroll.month_is_draft(m date) RETURNS boolean
-  LANGUAGE sql STABLE AS $$
-  SELECT EXISTS (SELECT 1 FROM payroll.payroll_month WHERE month = m AND status = 'draft')
+CREATE TRIGGER bonus_rate_range_guard BEFORE UPDATE ON payroll.bonus_rate
+  FOR EACH ROW EXECUTE FUNCTION payroll.guard_rate_range();
+--> statement-breakpoint
+-- A month starts as a fresh draft. Then: draft -> approved -> paid; approved -> draft is
+-- a reopen (count + 1). Each step changes only its own columns (and the version);
+-- a draft changes only by generation; paid is final; the month itself never changes.
+CREATE FUNCTION payroll.guard_month() RETURNS trigger
+  LANGUAGE plpgsql AS $$
+DECLARE
+  allowed text[];
+BEGIN
+  IF TG_OP = 'INSERT' THEN
+    IF NEW.status <> 'draft' OR NEW.reopen_count <> 0 OR NEW.generated_at IS NOT NULL THEN
+      RAISE EXCEPTION 'a payroll month starts as a new draft' USING ERRCODE = 'check_violation';
+    END IF;
+    RETURN NEW;
+  END IF;
+  IF NEW.month <> OLD.month THEN
+    RAISE EXCEPTION 'a payroll month keeps its month' USING ERRCODE = 'check_violation';
+  END IF;
+  IF OLD.status = 'paid' THEN
+    RAISE EXCEPTION 'a paid payroll month is final' USING ERRCODE = 'check_violation';
+  END IF;
+  allowed := CASE
+    WHEN OLD.status = 'draft' AND NEW.status = 'draft'
+      THEN ARRAY['inputs_hash', 'generated_by', 'generated_at', 'version']
+    WHEN OLD.status = 'draft' AND NEW.status = 'approved'
+      THEN ARRAY['status', 'approved_by', 'approved_at', 'version']
+    WHEN OLD.status = 'approved' AND NEW.status = 'paid'
+      THEN ARRAY['status', 'paid_by', 'paid_at', 'version']
+    WHEN OLD.status = 'approved' AND NEW.status = 'draft'
+         AND NEW.reopen_count = OLD.reopen_count + 1
+      THEN ARRAY['status', 'approved_by', 'approved_at', 'reopen_count', 'version']
+  END;
+  IF allowed IS NULL OR (to_jsonb(NEW) - allowed) <> (to_jsonb(OLD) - allowed) THEN
+    RAISE EXCEPTION 'payroll month % cannot change that way from %', OLD.month, OLD.status
+      USING ERRCODE = 'check_violation';
+  END IF;
+  RETURN NEW;
+END;
 $$;
 --> statement-breakpoint
--- Lines change only in a draft month: insert any line; void a manual line (nothing else
--- of it changes); delete a computed line. Manual lines are never deleted.
+CREATE TRIGGER payroll_month_guard BEFORE INSERT OR UPDATE ON payroll.payroll_month
+  FOR EACH ROW EXECUTE FUNCTION payroll.guard_month();
+--> statement-breakpoint
+-- Locks the month row (FOR SHARE) so an approval waits for, or is seen by, every change
+-- to its lines and credits: an approved month can't gain a line in a race.
+CREATE FUNCTION payroll.month_is_draft(m date) RETURNS boolean
+  LANGUAGE sql VOLATILE AS $$
+  SELECT EXISTS (SELECT 1 FROM (SELECT status FROM payroll.payroll_month
+                                 WHERE month = m FOR SHARE) s
+                  WHERE s.status = 'draft')
+$$;
+--> statement-breakpoint
+-- Lines change only in a draft month: insert any line not yet voided; void a manual line
+-- (nothing else of it changes; the time is the database's); delete a computed line.
+-- Manual lines are never deleted.
 CREATE FUNCTION payroll.guard_line() RETURNS trigger
   LANGUAGE plpgsql AS $$
 BEGIN
@@ -203,11 +257,18 @@ BEGIN
     END IF;
     RETURN OLD;
   END IF;
-  IF TG_OP = 'UPDATE' AND (OLD.voided_at IS NOT NULL OR NEW.voided_at IS NULL
-      OR (to_jsonb(NEW) - ARRAY['voided_by','voided_at','void_reason'])
-         <> (to_jsonb(OLD) - ARRAY['voided_by','voided_at','void_reason'])) THEN
+  IF TG_OP = 'INSERT' THEN
+    IF NEW.voided_at IS NOT NULL THEN
+      RAISE EXCEPTION 'a new payroll line is not voided' USING ERRCODE = 'check_violation';
+    END IF;
+    RETURN NEW;
+  END IF;
+  IF OLD.voided_at IS NOT NULL OR NEW.voided_at IS NULL
+     OR (to_jsonb(NEW) - ARRAY['voided_by','voided_at','void_reason'])
+        <> (to_jsonb(OLD) - ARRAY['voided_by','voided_at','void_reason']) THEN
     RAISE EXCEPTION 'a payroll line only changes by being voided, once' USING ERRCODE = 'check_violation';
   END IF;
+  NEW.voided_at := now();
   RETURN NEW;
 END;
 $$;
@@ -231,3 +292,28 @@ $$;
 --> statement-breakpoint
 CREATE TRIGGER installation_credit_guard BEFORE INSERT OR UPDATE OR DELETE ON payroll.installation_credit
   FOR EACH ROW EXECUTE FUNCTION payroll.guard_credit();
+--> statement-breakpoint
+CREATE FUNCTION payroll.refuse_truncate() RETURNS trigger
+  LANGUAGE plpgsql AS $$
+BEGIN
+  RAISE EXCEPTION 'payroll rows are never truncated' USING ERRCODE = 'check_violation';
+END;
+$$;
+--> statement-breakpoint
+CREATE TRIGGER employee_no_truncate BEFORE TRUNCATE ON payroll.employee
+  FOR EACH STATEMENT EXECUTE FUNCTION payroll.refuse_truncate();
+--> statement-breakpoint
+CREATE TRIGGER base_salary_no_truncate BEFORE TRUNCATE ON payroll.base_salary
+  FOR EACH STATEMENT EXECUTE FUNCTION payroll.refuse_truncate();
+--> statement-breakpoint
+CREATE TRIGGER bonus_rate_no_truncate BEFORE TRUNCATE ON payroll.bonus_rate
+  FOR EACH STATEMENT EXECUTE FUNCTION payroll.refuse_truncate();
+--> statement-breakpoint
+CREATE TRIGGER payroll_month_no_truncate BEFORE TRUNCATE ON payroll.payroll_month
+  FOR EACH STATEMENT EXECUTE FUNCTION payroll.refuse_truncate();
+--> statement-breakpoint
+CREATE TRIGGER installation_credit_no_truncate BEFORE TRUNCATE ON payroll.installation_credit
+  FOR EACH STATEMENT EXECUTE FUNCTION payroll.refuse_truncate();
+--> statement-breakpoint
+CREATE TRIGGER payroll_line_no_truncate BEFORE TRUNCATE ON payroll.payroll_line
+  FOR EACH STATEMENT EXECUTE FUNCTION payroll.refuse_truncate();

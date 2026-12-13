@@ -58,6 +58,36 @@ describeWithDb("payroll schema guards", () => {
     ).toBe("23P01");
   });
 
+  it("lets a salary end earlier but never change otherwise", async () => {
+    const id = newId();
+    const other = newId();
+    await db.execute(sql`INSERT INTO payroll.employee (id, name, employed_from, created_by, updated_by)
+      VALUES (${other}, 'Demo: Ana', '2027-01-01', ${userId}, ${userId})`);
+    await db.execute(sql`INSERT INTO payroll.base_salary (id, employee_id, amount_bani, effective, created_by)
+      VALUES (${id}, ${other}, 1500000, '[2027-01-01,)', ${userId})`);
+    expect(await state(sql`UPDATE payroll.base_salary SET amount_bani = 1 WHERE id = ${id}`)).toBe(
+      "23514",
+    );
+    expect(
+      await state(sql`UPDATE payroll.base_salary SET effective = '[2026-12-01,)' WHERE id = ${id}`),
+    ).toBe("23514");
+    await db.execute(
+      sql`UPDATE payroll.base_salary SET effective = '[2027-01-01,2028-01-01)' WHERE id = ${id}`,
+    );
+    expect(
+      await state(sql`UPDATE payroll.base_salary SET effective = '[2027-01-01,)' WHERE id = ${id}`),
+    ).toBe("23514");
+    expect(await state(sql`TRUNCATE payroll.base_salary CASCADE`)).toBe("23514");
+  });
+
+  it("starts every month as a fresh draft", async () => {
+    expect(
+      await state(sql`INSERT INTO payroll.payroll_month
+        (month, status, inputs_hash, generated_at, generated_by, approved_at, approved_by, paid_at, paid_by, created_by)
+        VALUES ('2027-06-01', 'paid', 'h', now(), ${userId}, now(), ${userId}, now(), ${userId}, ${userId})`),
+    ).toBe("23514");
+  });
+
   it("checks line shapes: withholdings have a subkind, only base and bonus are computed", async () => {
     await db.execute(
       sql`INSERT INTO payroll.payroll_month (month, created_by) VALUES ('2027-01-01', ${userId})`,
@@ -65,6 +95,10 @@ describeWithDb("payroll schema guards", () => {
     expect(await state(line("2027-01-01", "addition", true))).toBe("23514");
     expect(await state(line("2027-01-01", "withholding", false))).toBe("23514");
     expect(await state(line("2027-01-01", "base", false))).toBe("23514");
+    const voided = sql`INSERT INTO payroll.payroll_line
+        (id, month, employee_id, kind, amount_bani, computed, voided_at, voided_by, void_reason, created_by)
+      VALUES (${newId()}, '2027-01-01', ${employeeId}, 'addition', 1, false, now(), ${userId}, 'x y z', ${userId})`;
+    expect(await state(voided)).toBe("23514");
   });
 
   it("freezes approved and paid months, voids manual lines and deletes computed ones", async () => {
@@ -76,6 +110,10 @@ describeWithDb("payroll schema guards", () => {
     );
     await db.execute(line(month, "addition", false, manual));
     await db.execute(line(month, "base", true, computed));
+    // A line never moves to another month, even a draft one.
+    expect(
+      await state(sql`UPDATE payroll.payroll_line SET month = '2027-01-01' WHERE id = ${manual}`),
+    ).toBe("23514");
 
     // Draft: a manual line can't be deleted or edited, only voided once.
     expect(await state(sql`DELETE FROM payroll.payroll_line WHERE id = ${manual}`)).toBe("23514");
@@ -121,5 +159,41 @@ describeWithDb("payroll schema guards", () => {
             approved_by = NULL, reopen_count = 2 WHERE month = ${month}`),
     ).toBe("23514");
     expect(await state(sql`DELETE FROM payroll.payroll_line WHERE month = ${month}`)).toBe("23514");
+    expect(await state(sql`TRUNCATE payroll.payroll_line`)).toBe("23514");
+  });
+
+  it("makes a line added while the month is being approved wait, then refuses it", async () => {
+    const month = "2027-03-01";
+    await db.execute(
+      sql`INSERT INTO payroll.payroll_month (month, created_by) VALUES (${month}, ${userId})`,
+    );
+    await db.execute(sql`UPDATE payroll.payroll_month
+      SET inputs_hash = 'h', generated_at = now(), generated_by = ${userId} WHERE month = ${month}`);
+    const approver = await pool.connect();
+    const adder = await pool.connect();
+    try {
+      await approver.query("BEGIN");
+      await approver.query(
+        `UPDATE payroll.payroll_month SET status = 'approved', approved_at = now(), approved_by = $1
+          WHERE month = $2`,
+        [userId, month],
+      );
+      const adding = adder
+        .query(
+          `INSERT INTO payroll.payroll_line (id, month, employee_id, kind, amount_bani, computed, created_by)
+           VALUES ($1, $2, $3, 'addition', 100, false, $4)`,
+          [newId(), month, employeeId, userId],
+        )
+        .then(
+          () => "inserted",
+          (error: { code?: string }) => error.code,
+        );
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      await approver.query("COMMIT");
+      expect(await adding).toBe("23514");
+    } finally {
+      approver.release();
+      adder.release();
+    }
   });
 });
