@@ -38,6 +38,18 @@ export const STATUS_MAP = {
     rejected: { tone: "warning", icon: FileX },
     failed: { tone: "danger", icon: CircleX },
   },
+  /** One import run of the state register (companydir.sync_run.phase, ADR-062). */
+  registerSync: {
+    queued: { tone: "neutral", icon: Clock },
+    checking: { tone: "info", icon: CircleDot },
+    downloading: { tone: "info", icon: CircleDot },
+    reading: { tone: "info", icon: CircleDot },
+    applying: { tone: "info", icon: CircleDot },
+    done: { tone: "success", icon: CircleCheck },
+    unchanged: { tone: "neutral", icon: CircleDashed },
+    rejected: { tone: "warning", icon: FileX },
+    failed: { tone: "danger", icon: CircleX },
+  },
   statementVersion: {
     draft: { tone: "neutral", icon: FileClock },
     approved: { tone: "primary", icon: FileCheck },

@@ -2,6 +2,7 @@
 export type { ObjectStorage, PdfRenderer } from "./ports";
 export {
   type AllowedType,
+  copyStoredFileTo,
   readStoredFile,
   type ReadFileInput,
   safeOriginalName,
