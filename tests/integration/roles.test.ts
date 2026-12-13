@@ -171,7 +171,7 @@ describeWithDb("database roles", () => {
     });
   });
 
-  it("lets the app role read and write the company directory, deleting only activity rows (ADR-046)", async () => {
+  it("lets the app role read and write the company directory, deleting only activity rows and never editing change history (ADR-046)", async () => {
     await as(db.url, async (owner) => {
       const { rows } = await owner.query<{ t: string; ins: boolean; upd: boolean }>(`
         SELECT table_name AS t,
@@ -186,10 +186,12 @@ describeWithDb("database roles", () => {
           "company_change",
           "company_role",
           "snapshot",
-        ].map((t) => ({ t, ins: true, upd: true })),
+        ].map((t) => ({ t, ins: true, upd: t !== "company_change" })),
       );
     });
     await as(loginUrl(db.url, appLogin), async (app) => {
+      // The change log is append-only (0054).
+      expect(await sqlState(app, "UPDATE companydir.company_change SET kind = 'new'")).toBe(DENIED);
       expect(await sqlState(app, "DELETE FROM companydir.company")).toBe(DENIED);
       expect(await sqlState(app, "DELETE FROM companydir.company_role")).toBe(DENIED);
       expect(await sqlState(app, "TRUNCATE companydir.company_activity")).toBe(DENIED);
