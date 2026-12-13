@@ -64,19 +64,26 @@ export async function selectTranscripts(tx: DbExecutor, messageIds: readonly str
     .where(inArray(transcript.messageId, [...messageIds]));
 }
 
-export async function selectMediaOf(tx: DbExecutor, messageIds: readonly string[]) {
-  if (messageIds.length === 0) return [];
+/**
+ * The media of whole bursts, by root message id: a report's photos often
+ * come as their own messages (an album, or photos sent just before or
+ * after the words), which join the report's burst.
+ */
+export async function selectBurstMedia(tx: DbExecutor, rootIds: readonly string[]) {
+  if (rootIds.length === 0) return [];
+  const roots = [...rootIds];
   return tx
     .select({
       id: media.id,
-      messageId: media.messageId,
+      rootId: sql<string>`coalesce(${message.burstRootId}, ${message.id})`,
       kind: media.kind,
       fileId: media.fileId,
       status: media.status,
     })
     .from(media)
-    .where(inArray(media.messageId, [...messageIds]))
-    .orderBy(asc(media.id));
+    .innerJoin(message, eq(message.id, media.messageId))
+    .where(or(inArray(message.id, roots), inArray(message.burstRootId, roots)))
+    .orderBy(asc(message.sentAt), asc(media.id));
 }
 
 /** The latest Telegram name of each sender (live or ended link). */

@@ -14,7 +14,9 @@ import {
 } from "../db/suggestions";
 import { cleanText } from "../engine/structure";
 import { isPermanentError, type Transcriber } from "../ports";
+import { selectMessage } from "../db/messages";
 import { botActor } from "./outbound";
+import { spendPaid } from "./structure";
 
 /**
  * Voice notes to text (M5 phase 6, ADR-063). Two events can start it, and
@@ -91,20 +93,28 @@ export async function transcribeVoice(
 
   let heard: { text: string; language: string | null; confidence: number | null };
   let failed = false;
-  try {
-    heard = await transcriber.transcribe({
-      bytes: file.bytes,
-      name: file.originalName,
-      mimeType: file.mimeType,
-    });
-  } catch (error) {
-    if (!isPermanentError(error)) {
-      await db.transaction((tx) => releaseTranscription(tx, voice.mediaId));
-      throw error;
-    }
-    // The provider refused this file for good: the office listens to it instead.
+  let overLimit = false;
+  const sender = await selectMessage(db, voice.messageId);
+  if (!sender || !(await spendPaid(db, sender.tgUserId, "stt", now()))) {
+    // Past today's limit: the office listens to it instead (an empty transcript).
     heard = { text: "", language: null, confidence: null };
-    failed = true;
+    overLimit = true;
+  } else {
+    try {
+      heard = await transcriber.transcribe({
+        bytes: file.bytes,
+        name: file.originalName,
+        mimeType: file.mimeType,
+      });
+    } catch (error) {
+      if (!isPermanentError(error)) {
+        await db.transaction((tx) => releaseTranscription(tx, voice.mediaId));
+        throw error;
+      }
+      // The provider refused this file for good: the office listens to it instead.
+      heard = { text: "", language: null, confidence: null };
+      failed = true;
+    }
   }
 
   const text = cleanText(heard.text, 20_000);
@@ -131,6 +141,7 @@ export async function transcribeVoice(
         language: heard.language,
         chars: text.length,
         ...(failed ? { failed: true } : {}),
+        ...(overLimit ? { overLimit: true } : {}),
       },
     });
     await emit(tx, actor, {

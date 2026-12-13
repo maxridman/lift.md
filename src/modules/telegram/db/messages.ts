@@ -2,7 +2,7 @@ import { and, count, desc, eq, gte, isNull, sql } from "drizzle-orm";
 
 import type { DbExecutor } from "@/platform/db/transaction";
 
-import { conversation, media, message } from "./schema";
+import { chat, conversation, media, message } from "./schema";
 
 export type MessageRow = typeof message.$inferSelect;
 export type ConversationRow = typeof conversation.$inferSelect;
@@ -232,4 +232,18 @@ export async function setMediaStatus(
     .update(media)
     .set({ status, ...(fileId ? { fileId } : {}) })
     .where(eq(media.id, mediaId));
+}
+
+/** A message's own id, by its Telegram chat and message ids. */
+export async function selectMessageIdByTg(
+  tx: DbExecutor,
+  tgChatId: number,
+  tgMessageId: number,
+): Promise<string | undefined> {
+  const [row] = await tx
+    .select({ id: message.id })
+    .from(message)
+    .innerJoin(chat, eq(chat.id, message.chatId))
+    .where(and(eq(chat.tgChatId, tgChatId), eq(message.tgMessageId, tgMessageId)));
+  return row?.id;
 }

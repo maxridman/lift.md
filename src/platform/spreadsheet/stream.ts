@@ -4,6 +4,8 @@
  * plain: string, number, boolean, Date (UTC) or null; rich text, formulas and
  * hyperlinks are reduced to their text or result. Rows are 0-based arrays.
  */
+import { readFile, stat } from "node:fs/promises";
+
 import ExcelJS from "exceljs";
 
 import { checkZipFile, STREAM_ZIP_LIMITS, type ZipCheck, type ZipFileLimits } from "./archive";
@@ -65,6 +67,8 @@ export interface StreamLimits {
   maxCellChars?: number;
   /** The zip pre-scan; default STREAM_ZIP_LIMITS. */
   zip?: ZipFileLimits;
+  /** Files up to this size are read whole, not streamed; default STREAM_IN_MEMORY_MAX_BYTES. */
+  inMemoryMaxBytes?: number;
 }
 
 const DEFAULT_MAX_SHEETS = 50;
@@ -81,7 +85,43 @@ export async function* streamWorkbook(
   // Read the zip's central directory first: a small file can inflate to gigabytes.
   const zip = await checkZipFile(path, limits.zip ?? STREAM_ZIP_LIMITS);
   if (!zip.ok) throw new SpreadsheetZipError(zip.reason);
+  // A small file is read whole: ExcelJS's streaming reader can lose the
+  // workbook part of a small ExcelJS-written file on every read (CI,
+  // 2026-12-13, a 10 KB uploaded register file). The zip is checked above.
+  if ((await stat(path)).size <= (limits.inMemoryMaxBytes ?? STREAM_IN_MEMORY_MAX_BYTES)) {
+    yield* withCellLimit(
+      readWorkbook(await readFile(path), limits),
+      limits.maxCellChars ?? DEFAULT_MAX_CELL_CHARS,
+      limits.maxSheets ?? DEFAULT_MAX_SHEETS,
+    );
+    return;
+  }
   yield* retryBeforeFirstSheet(() => readSheets(path, limits), isLostWorkbookPart);
+}
+
+/** Files up to this size are read in memory by streamWorkbook. */
+export const STREAM_IN_MEMORY_MAX_BYTES = 2 * 1024 * 1024;
+
+async function* withCellLimit(
+  sheets: AsyncIterable<SheetStream>,
+  maxCellChars: number,
+  maxSheets: number,
+): AsyncGenerator<SheetStream> {
+  let count = 0;
+  for await (const sheet of sheets) {
+    count += 1;
+    if (count > maxSheets) throw new SpreadsheetLimitError("sheets");
+    async function* rows(): AsyncGenerator<SheetRow> {
+      for await (const row of sheet.rows) {
+        for (const cell of row.cells) {
+          if (typeof cell === "string" && cell.length > maxCellChars)
+            throw new SpreadsheetLimitError("cell");
+        }
+        yield row;
+      }
+    }
+    yield { name: sheet.name, rows: rows() };
+  }
 }
 
 /**

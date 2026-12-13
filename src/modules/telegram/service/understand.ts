@@ -14,6 +14,7 @@ import {
 } from "../engine/understand";
 import type { FieldReportStructurer } from "../ports";
 import { replyKind, replyToWords } from "./intake";
+import { spendPaid } from "./structure";
 
 /**
  * Reading a report's words before its lift is known (M5, ADR-063 amendment;
@@ -59,7 +60,8 @@ export async function understandMessage(
   if ((await replyKind(db, row, open, now())) === "skip") return { outcome: "skipped" };
 
   let understood: Understanding | null = null;
-  if (deps.understander && words) {
+  // Past today's limit the bot answers from the raw words.
+  if (deps.understander && words && (await spendPaid(db, row.tgUserId, "llm", now()))) {
     const link = await selectLiveLinkByTg(db, row.tgUserId);
     const locale = linkLocale(link);
     try {

@@ -20,6 +20,7 @@ export type {
 export {
   approveTelegramGroup,
   blockTelegramGroup,
+  findReportId,
   type GroupContext,
   listTelegramGroups,
   type TelegramGroup,
@@ -78,6 +79,7 @@ export {
   type UnderstandOutcome,
 } from "./service/understand";
 export { WORDS_READY } from "./service/intake";
+export { causeId } from "./engine/ids";
 export {
   confirmSuggestion,
   confirmSuggestionSchema,

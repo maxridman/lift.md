@@ -1,5 +1,6 @@
 import { recordAudit } from "@/modules/audit";
 import type { Db } from "@/platform/db/transaction";
+import { todayInChisinau } from "@/platform/dates";
 import { newId } from "@/platform/ids";
 import { emit, markProcessed } from "@/platform/outbox";
 
@@ -10,9 +11,12 @@ import {
   lockMessage,
   markStructured,
   releaseStructuring,
+  burstHasWords,
   selectTranscript,
   selectUnstructured,
+  spendPaidCall,
 } from "../db/suggestions";
+import { PAID_CALLS_PER_DAY, type PaidCallKind } from "../engine/target";
 import {
   buildReport,
   OUTPUT_SCHEMA,
@@ -52,6 +56,36 @@ export interface StructureDeps {
 export type StructureOutcome = "structured" | "waiting" | "nothing" | "busy" | "done" | "duplicate";
 
 const SPOKEN = new Set(["voice", "audio"]);
+
+class OverLimit extends Error {}
+
+/**
+ * Spends one paid provider call for a sender (M5 phase 10): false once the
+ * sender or everyone together reached today's limit. Call it right before
+ * the provider call; a refused call is never made.
+ */
+export async function spendPaid(
+  db: Db,
+  tgUserId: number,
+  kind: PaidCallKind,
+  now: Date,
+): Promise<boolean> {
+  const limits = {
+    sender: PAID_CALLS_PER_DAY.sender[kind],
+    everyone: PAID_CALLS_PER_DAY.everyone[kind],
+  };
+  try {
+    return await db.transaction(async (tx) => {
+      const spent = await spendPaidCall(tx, { tgUserId, day: todayInChisinau(now), kind }, limits);
+      // The sender's count must not keep a call the daily total refused.
+      if (!spent) throw new OverLimit();
+      return true;
+    });
+  } catch (error) {
+    if (error instanceof OverLimit) return false;
+    throw error;
+  }
+}
 
 /** Worker handler for `telegram.message.ready.v1` and `telegram.transcript.ready.v1`. */
 export async function structureMessage(
@@ -112,8 +146,10 @@ async function structureReport(
   const report = parts.filter(Boolean).join("\n");
   const actor = botActor(options.requestId, row.userId);
 
-  // A photo or video without words has nothing to sort (its media is reviewed in phase 8).
-  if (!report && !SPOKEN.has(row.kind)) {
+  // Photos or a video without words: shown to the office as one "media" item,
+  // unless they join a burst whose words make their own report (which shows them).
+  const photosOnly = !report && !SPOKEN.has(row.kind);
+  if (photosOnly && (row.burstRootId || (await burstHasWords(db, row.id)))) {
     return db.transaction(async (tx) => {
       if (options.eventId && !(await markProcessed(tx, STRUCTURE_SUBSCRIBER, options.eventId))) {
         return { outcome: "duplicate" as const };
@@ -132,9 +168,13 @@ async function structureReport(
 
   let proposals: Proposal[];
   try {
-    proposals = options.fallback
-      ? [unstructured(report, heard ? options.fallback : "no_transcript")]
-      : await propose(deps.structurer, report, target.kind, row.sentAt, heard);
+    proposals = photosOnly
+      ? [{ kind: "media", proposal: {} }]
+      : options.fallback
+        ? [unstructured(report, heard ? options.fallback : "no_transcript")]
+        : await propose(deps.structurer, report, target.kind, row.sentAt, heard, () =>
+            spendPaid(db, row.tgUserId, "llm", now()),
+          );
   } catch (error) {
     await db.transaction((tx) => releaseStructuring(tx, row.id));
     throw error;
@@ -166,7 +206,7 @@ async function structureReport(
       entityId: locked.id,
       after: {
         kinds: proposals.map((p) => p.kind),
-        model: options.fallback ? null : (deps.structurer?.model ?? null),
+        model: options.fallback || photosOnly ? null : (deps.structurer?.model ?? null),
         unstructured: proposals.some((p) => p.proposal.unstructured === true),
       },
     });
@@ -199,9 +239,11 @@ async function propose(
   targetKind: Target["kind"],
   sentAt: Date,
   heard: boolean,
+  spend: () => Promise<boolean>,
 ): Promise<Proposal[]> {
   if (!report) return [unstructured("", heard ? "no_speech" : "no_transcript")];
   if (!structurer) return [unstructured(report, "no_structurer")];
+  if (!(await spend())) return [unstructured(report, "daily_limit")];
   let result;
   try {
     result = await structurer.structure({
