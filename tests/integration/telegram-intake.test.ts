@@ -13,6 +13,7 @@ import {
   listTelegramUsers,
   processUpdate,
   sendOutbound,
+  sweepTelegramInbox,
   unlinkMyTelegram,
   unlinkTelegramUser,
 } from "../../src/modules/telegram";
@@ -342,5 +343,15 @@ describeWithDb("telegram intake: webhook, groups, links", () => {
     await blockTelegramGroup(db, admin, { chatId: group!.id });
     expect((await deliver(say(person(9), groupChat, "x"))).outcome).toBe("chat_not_approved");
     expect(await audits("telegram.chat.block")).toBe(1);
+  });
+
+  it("clears payloads 30 days after processing and keeps the dedup row", async () => {
+    expect(await sweepTelegramInbox(db, new Date(now.getTime() + 29 * 86_400_000))).toBe(0);
+    expect(await sweepTelegramInbox(db, new Date(now.getTime() + 31 * 86_400_000))).toBeGreaterThan(
+      0,
+    );
+    const { rows } = await db.execute<{ n: number }>(sql`
+      SELECT count(*)::int AS n FROM telegram.inbound_update WHERE payload IS NULL`);
+    expect(rows[0]!.n).toBeGreaterThan(0);
   });
 });

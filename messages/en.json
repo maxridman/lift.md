@@ -470,7 +470,9 @@
     "groupFinance": "Finance",
     "groupSettings": "Settings",
     "bankRules": "Bank Categories",
-    "payrollBonus": "Installation Bonus"
+    "payrollBonus": "Installation Bonus",
+    "telegramGroups": "Telegram Groups",
+    "telegramUsers": "Telegram Users"
   },
   "problems": {
     "forbidden": "You don't have permission for this.",
@@ -1508,6 +1510,17 @@
       "tabOpen": "Stopped Now",
       "openEmpty": "No elevator is stopped",
       "openEmptyHint": "Confirmed stops that have begun and not ended show here."
+    },
+    "assignees": {
+      "title": "Technicians",
+      "none": "Nobody is assigned to this lift.",
+      "add": "Assign",
+      "addIntro": "Their lifts come first in the Telegram bot and in /mylifts.",
+      "person": "Person",
+      "since": "since",
+      "remove": "Remove {name}",
+      "removed": "Assignment removed",
+      "added": "Assigned"
     }
   },
   "billing": {
@@ -3118,5 +3131,82 @@
     "contextInstallation": "installation",
     "unlinked": "Your Telegram account was unlinked from lift.md.",
     "help": "Send photos, videos, voice notes or text about a lift or a project. Commands: /mylifts, /mytasks, /help."
+  },
+  "telegram": {
+    "groups": {
+      "title": "Telegram Groups",
+      "description": "Groups the bot was added to. Nothing from a group is kept until you approve it with a context.",
+      "group": "Group",
+      "untitled": "Untitled group",
+      "status": "Status",
+      "context": "Context",
+      "bot": "Bot",
+      "botLeft": "Removed",
+      "added": "Added",
+      "actions": "Actions",
+      "approve": "Approve",
+      "changeContext": "Change context",
+      "block": "Block",
+      "statuses": {
+        "pending": "Pending",
+        "approved": "Approved",
+        "blocked": "Blocked"
+      },
+      "contexts": {
+        "maintenance": "Maintenance",
+        "installation": "Installation"
+      },
+      "contextHints": {
+        "maintenance": "Reports are about lifts and go to Maintenance Queries.",
+        "installation": "Reports are about projects and go to Installation Queries."
+      },
+      "approveTitle": "Approve \"{title}\"",
+      "approveIntro": "The bot keeps the reports sent in this group from now on and tells the group.",
+      "approved": "Group approved",
+      "blockTitle": "Block this group?",
+      "blockDescription": "The bot stays in the group but keeps nothing sent there. You can approve it again later.",
+      "blocked": "Group blocked",
+      "empty": "No groups yet",
+      "emptyHint": "Add the bot to a Telegram group; it appears here for approval."
+    },
+    "users": {
+      "title": "Telegram Users",
+      "description": "Staff who linked their Telegram account, by team.",
+      "name": "Name",
+      "role": "Role",
+      "telegram": "Telegram",
+      "groups": "Groups",
+      "linked": "Linked",
+      "lastSeen": "Last message",
+      "actions": "Actions",
+      "unlink": "Unlink",
+      "teams": {
+        "maintenance": "Maintenance",
+        "installation": "Installation",
+        "other": "Other"
+      },
+      "unlinkTitle": "Unlink {name}?",
+      "unlinkDescription": "Their next Telegram message is treated as a stranger's until they link again.",
+      "unlinked": "Account unlinked",
+      "empty": "Nobody linked yet",
+      "emptyHint": "Each person links their account from their profile."
+    },
+    "link": {
+      "title": "Telegram",
+      "description": "Link your Telegram account so the bot knows who sends field reports.",
+      "notLinked": "Your Telegram account is not linked.",
+      "link": "Link Telegram",
+      "codeCreated": "Link code created",
+      "codeTitle": "Send this to the bot",
+      "codeHelp": "Open the bot and send the line below. The code works once, for {minutes} minutes.",
+      "code": "Link code",
+      "openBot": "Open the bot",
+      "done": "Done",
+      "linkedAs": "Linked as <b>{name}</b> {username}",
+      "unlink": "Unlink",
+      "unlinkTitle": "Unlink your Telegram account?",
+      "unlinkDescription": "The bot stops accepting your reports until you link again.",
+      "unlinked": "Telegram unlinked"
+    }
   }
 }

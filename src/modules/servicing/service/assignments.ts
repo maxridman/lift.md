@@ -7,6 +7,7 @@ import type { Db } from "@/platform/db/transaction";
 import { newId } from "@/platform/ids";
 import { ValidationFailed } from "@/platform/problem";
 
+import { assignmentChangeSchema } from "../schemas";
 import { endAssignments, insertAssignments, selectLiveAssignments } from "../db/assignments";
 import { actingUserId, mapConflicts, nowOf } from "./common";
 
@@ -18,11 +19,6 @@ import { actingUserId, mapConflicts, nowOf } from "./common";
  */
 const WRITE = "servicing.assignment.write" as const;
 const ASSIGNABLE = "servicing.log.write" as const;
-
-const changeSchema = z.strictObject({
-  userId: z.uuid(),
-  elevatorIds: z.array(z.uuid()).min(1).max(200),
-});
 
 export interface Assignee {
   userId: string;
@@ -83,7 +79,7 @@ export async function assignElevators(
   deps: { now?: () => Date } = {},
 ): Promise<{ added: number }> {
   authorize(ctx, WRITE);
-  const { userId, elevatorIds } = changeSchema.parse(input);
+  const { userId, elevatorIds } = assignmentChangeSchema.parse(input);
   const by = actingUserId(ctx, WRITE);
   const now = nowOf(deps);
   await assertAssignable(db, ctx, userId);
@@ -120,7 +116,7 @@ export async function unassignElevators(
   deps: { now?: () => Date } = {},
 ): Promise<{ removed: number }> {
   authorize(ctx, WRITE);
-  const { userId, elevatorIds } = changeSchema.parse(input);
+  const { userId, elevatorIds } = assignmentChangeSchema.parse(input);
   const by = actingUserId(ctx, WRITE);
   const now = nowOf(deps);
   return db.transaction(async (tx) => {

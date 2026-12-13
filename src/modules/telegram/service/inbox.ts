@@ -6,7 +6,7 @@ import { newId } from "@/platform/ids";
 import { emit, markProcessed } from "@/platform/outbox";
 
 import { type ChatRow, selectChatByTgId, touchMember, updateChat, upsertChat } from "../db/chats";
-import { finishUpdate, insertUpdate, lockChat, lockUpdate } from "../db/inbox";
+import { clearOldPayloads, finishUpdate, insertUpdate, lockChat, lockUpdate } from "../db/inbox";
 import {
   endLink,
   insertLink,
@@ -289,4 +289,11 @@ async function linkAccount(
   }
   await reply(t("linked", { name: staff.name }));
   return "linked";
+}
+
+const PAYLOAD_DAYS = 30;
+
+/** Clears update payloads 30 days after processing (the worker's sweep; the row stays). */
+export async function sweepTelegramInbox(db: Db, now: Date = new Date()): Promise<number> {
+  return clearOldPayloads(db, new Date(now.getTime() - PAYLOAD_DAYS * 86_400_000));
 }

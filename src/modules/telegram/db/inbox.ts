@@ -1,4 +1,4 @@
-import { and, eq, isNotNull, isNull, lt, sql } from "drizzle-orm";
+import { and, eq, isNotNull, lt, sql } from "drizzle-orm";
 
 import type { DbExecutor } from "@/platform/db/transaction";
 
@@ -63,12 +63,4 @@ export async function clearOldPayloads(tx: DbExecutor, before: Date): Promise<nu
     )
     .returning({ updateId: inboundUpdate.updateId });
   return rows.length;
-}
-
-export async function countUnprocessed(tx: DbExecutor): Promise<number> {
-  const [row] = await tx
-    .select({ n: sql<number>`count(*)::int` })
-    .from(inboundUpdate)
-    .where(isNull(inboundUpdate.processedAt));
-  return row?.n ?? 0;
 }

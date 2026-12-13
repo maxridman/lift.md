@@ -101,6 +101,7 @@ const NOT_SERVICES: Record<string, string> = {
   "telegram.receiveUpdate": "webhook: authenticated by Telegram's secret header, stores only",
   "telegram.handleWebhook": "route handler: checks the secret header, then receiveUpdate",
   "telegram.processUpdate": "worker handler for a stored update; acts as the bot's system actor",
+  "telegram.sweepTelegramInbox": "worker sweep, no actor",
   "telegram.sendOutbound": "worker handler for a message an authorized change queued",
   "identity.effectivePermissions": "pure engine",
   "identity.roleDefaults": "pure catalog",

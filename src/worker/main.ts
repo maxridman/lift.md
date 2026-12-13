@@ -24,6 +24,7 @@ import {
 import { failStaleBankImports } from "@/modules/bank";
 import { type PdfRenderer, RESCAN_QUEUE, sweepStaleUploads } from "@/modules/documents";
 import { expireStaleDeliveries } from "@/modules/notifications";
+import { sweepTelegramInbox } from "@/modules/telegram";
 import { chisinauHour, todayInChisinau } from "@/platform/dates";
 import { poolConfig } from "@/platform/db";
 import { parseServerEnv } from "@/platform/env";
@@ -341,6 +342,9 @@ async function main(): Promise<void> {
     )
       .then((failed) => failed && log.warn({ failed }, "stale bank imports failed"))
       .catch((error: unknown) => log.error({ err: error }, "bank import sweep failed"));
+    sweepTelegramInbox(db)
+      .then((cleared) => cleared && log.info({ cleared }, "old telegram payloads cleared"))
+      .catch((error: unknown) => log.error({ err: error }, "telegram inbox sweep failed"));
   }, SWEEP_INTERVAL_MS);
 
   // Once a night (from 02:00 Chisinau), checked hourly; one worker runs it.

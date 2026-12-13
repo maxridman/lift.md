@@ -40,6 +40,8 @@ import {
   IdCard,
   SlidersHorizontal,
   SearchCheck,
+  MessagesSquare,
+  UserCheck,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useMemo, type ReactNode } from "react";
@@ -327,6 +329,20 @@ export function AppFrame({
             href: "/admin/company-register",
             icon: DatabaseZap,
             permission: "companydir.sync",
+          },
+          {
+            id: "telegram-groups",
+            label: t("telegramGroups"),
+            href: "/admin/telegram",
+            icon: MessagesSquare,
+            permission: "telegram.chats.manage",
+          },
+          {
+            id: "telegram-users",
+            label: t("telegramUsers"),
+            href: "/admin/telegram/users",
+            icon: UserCheck,
+            permission: "telegram.users.read",
           },
           {
             id: "vat-rules",

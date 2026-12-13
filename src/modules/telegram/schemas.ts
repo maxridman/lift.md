@@ -77,3 +77,6 @@ export const chatDecisionSchema = z.strictObject({
 });
 export const chatIdSchema = z.strictObject({ chatId: z.uuid() });
 export const userIdSchema = z.strictObject({ userId: z.uuid() });
+
+/** Server actions with no input (make a link code, unlink myself). */
+export const noInputSchema = z.strictObject({});

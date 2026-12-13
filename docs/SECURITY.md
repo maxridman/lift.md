@@ -66,10 +66,15 @@ Permission catalog (MVP, extendable per module):
 | `servicing.parts.write` | record spare parts (a price is kept only from someone with `billing.read` or `servicing.parts.approve`) | servicing, technician |
 | `servicing.parts.approve` | approve parts for billing | servicing |
 | `servicing.log.write` | add service visits, notes and files to an elevator's history | servicing, technician, installation |
+| `servicing.assignment.write` | assign and unassign technicians on elevators (M5 phase 3; the person must hold `servicing.log.write`, and so must the one assigning, to see the candidates) | servicing |
 | `register.qr.manage` | issue, print and rotate elevator QR stickers | admin, servicing |
 | `companydir.read` | search and view the state-register copy, including leader and founder names ([ADR-046](DECISIONS.md#adr-046), [ADR-062](DECISIONS.md#adr-062)) | office roles: admin, management, accounting, servicing, projects, sales, legal, procurement (not technician or installation) |
 | `companydir.sync` | start a register import, upload a register file, read import reports (`/admin/company-register`, "Run Import Now" audited as `companydir.sync.request`) | admin |
 | `companydir.watch` | see Register Changes: our current clients whose company status, leaders or founders changed in the recent register files (needs `companydir.read` too); a new code because `companydir.read` plus `register.read` would reach every office role, while open question 2's default is accounting and the Head of Servicing ([ADR-062](DECISIONS.md#adr-062)) | accounting, servicing |
+| `telegram.chats.manage` | approve or block Telegram groups and set their context, unlink anyone's Telegram account; receives the "new group" bell (M5, [ADR-063](DECISIONS.md#adr-063)) | admin |
+| `telegram.users.read` | see Telegram Users: who linked an account, their Telegram name, groups and last message (F12) | admin, management, servicing, projects |
+| `telegram.review.maintenance` | review Maintenance Queries (bot suggestions from maintenance groups; built phase 8) | admin, management, servicing |
+| `telegram.review.installation` | review Installation Queries (bot suggestions from installation groups; built phase 8) | admin, management, projects, installation |
 | `billing.read` | view statements, amounts and receivables; also shows fees in the register (seeded in M1) | accounting, management |
 | `billing.receivables.read` | view which clients have paid, partial or overdue amounts, without statement detail | servicing |
 | `admin.jobs.read` | view any background job's progress | admin |
@@ -146,7 +151,7 @@ export function authorize(ctx: ActorContext, permission: PermissionCode): void; 
 
 ## 5. Telegram user linking (M5)
 
-User opens Profile, clicks "Link Telegram", gets a one-time code (valid 10 minutes) and a deep link `t.me/<bot>?start=<code>`. The bot receives `/start <code>`, stores `telegram_link(user_id, telegram_user_id, linked_at)`. Messages in the field group from unlinked Telegram users are stored but flagged and cannot produce suggestions until linked. Unlinking is immediate from the admin UI.
+**Built M5 phase 3 ([ADR-063](DECISIONS.md#adr-063)).** The user opens Profile (user menu), clicks "Link Telegram" and gets a one-time code (16 base64url characters, 96 random bits, valid 10 minutes, single use; only its SHA-256 is stored in `telegram.link_code`; a new code voids the user's older unused ones; making one is audited `telegram.link.code`) and, with `TELEGRAM_BOT_USERNAME` set, the deep link `t.me/<bot>?start=<code>`. The bot takes `/start <code>` in a private chat: the code is marked used in the same statement that checks it is unused and unexpired, the CRM user must be active staff, and a Telegram account already linked to someone else is refused (`link_taken`); a user's older link is ended. The link (`telegram.user_link`, one live link per user and per account) is audited `telegram.link.create` as the bot acting for the user. Messages from unlinked senders, in private or in an approved group, get at most one "link your account" hint a day per chat and are not used (from phase 4 no media is fetched for them); groups that are not approved keep nothing. Unlinking (own on the profile, anyone's with `telegram.chats.manage` on Telegram Users) is immediate and audited `telegram.link.remove`, and the bot tells the account. The webhook is authenticated only by Telegram's secret header (API.md section 4); updates are processed by the worker as `worker:telegram`.
 
 ## 6. Service accounts for jobs
 

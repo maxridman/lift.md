@@ -1,4 +1,5 @@
 /** The telegram-intake module's public API (docs/ARCHITECTURE.md section 4.2, ADR-063). */
+export { chatDecisionSchema, chatIdSchema, noInputSchema, userIdSchema } from "./schemas";
 export type { InlineKeyboard, SendOptions, TelegramGateway } from "./ports";
 export {
   approveTelegramGroup,
@@ -12,6 +13,7 @@ export {
   type ProcessOutcome,
   processUpdate,
   receiveUpdate,
+  sweepTelegramInbox,
   UPDATE_RECEIVED,
 } from "./service/inbox";
 export {
