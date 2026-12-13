@@ -10,6 +10,8 @@ export {
   SHELL_PREFS_COOKIE,
   MAX_STORED_PREFERENCES,
   MAX_VIEWS_PER_TABLE,
+  MAX_NAV_SECTIONS,
+  navSectionIdSchema,
   type SavedView,
   savedViewSchema,
   type ShellPrefs,

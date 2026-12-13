@@ -141,7 +141,7 @@ export function createAspRegisterSource(config: AspSourceConfig): RegisterSource
       };
     },
 
-    async download(info, toPath) {
+    async download(info, toPath, onBytes) {
       const url = checkUrl(info.url, undefined, config.allowedHosts);
       if (info.contentLength !== null && info.contentLength > maxFile)
         throw new AspSourceError("file too large");
@@ -164,6 +164,7 @@ export function createAspRegisterSource(config: AspSourceConfig): RegisterSource
           }
           if (magic.length < 4) magic = Buffer.concat([magic, chunk]).subarray(0, 4);
           hash.update(chunk);
+          onBytes?.(bytes);
           done(null, chunk);
         },
       });

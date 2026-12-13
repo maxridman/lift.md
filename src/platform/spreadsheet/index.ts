@@ -1,4 +1,5 @@
 export {
+  isLostWorkbookPart,
   plainCell,
   readWorkbook,
   SpreadsheetLimitError,

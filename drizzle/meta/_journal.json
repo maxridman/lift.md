@@ -386,6 +386,20 @@
       "when": 1797151568453,
       "tag": "0054_companydir_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1797153386115,
+      "tag": "0055_companydir_sync_run",
+      "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1797155506825,
+      "tag": "0056_companydir_sync_run_guards",
+      "breakpoints": true
     }
   ]
 }

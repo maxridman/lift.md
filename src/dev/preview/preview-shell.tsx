@@ -23,6 +23,9 @@ export { previewMarker };
 export const PREVIEW_BASE = "/ui-preview";
 export const screenHref = (path: string) => `${PREVIEW_BASE}/screens/${path}`;
 
+/** The M0 review screens show every section open, as approved. */
+const PREVIEW_OPEN_SECTIONS = ["overview", "register", "operations", "preview"] as const;
+
 export function usePreviewNav(): NavGroup[] {
   const t = useTranslations("preview.nav");
   return useMemo(
@@ -140,6 +143,7 @@ export function PreviewShell({
   return (
     <AppShell
       nav={nav}
+      defaultOpenSections={PREVIEW_OPEN_SECTIONS}
       user={{ name: user.name, email: user.email, roleLabel: t(`roles.${role}`) }}
       permissions={permissions}
       initialPrefs={prefs}

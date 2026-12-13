@@ -1,12 +1,27 @@
 "use client";
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
-import { shellPrefsCookie, type Density, type ShellPrefs } from "@/platform/prefs";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import {
+  MAX_NAV_SECTIONS,
+  shellPrefsCookie,
+  type Density,
+  type ShellPrefs,
+} from "@/platform/prefs";
 import { usePreferences } from "./preferences-context";
 
 interface ShellContextValue {
   prefs: ShellPrefs;
   setSidebarCollapsed: (collapsed: boolean) => void;
   setDensity: (density: Density) => void;
+  /** Remembers that the user opened or folded a navigation section. */
+  setNavSectionOpen: (sectionId: string, open: boolean) => void;
   permissions: ReadonlySet<string>;
 }
 
@@ -26,27 +41,45 @@ export function ShellProvider({
   children: ReactNode;
 }) {
   const [prefs, setPrefs] = useState(initialPrefs);
+  // The latest prefs, so two changes before a re-render don't overwrite each other.
+  const latest = useRef(initialPrefs);
   const save = usePreferences()?.save;
   const update = useCallback(
-    (patch: Partial<ShellPrefs>) => {
-      const next = { ...prefs, ...patch };
+    (patch: (current: ShellPrefs) => Partial<ShellPrefs>) => {
+      const next = { ...latest.current, ...patch(latest.current) };
+      latest.current = next;
       document.cookie = shellPrefsCookie(next);
       setPrefs(next);
       save?.({ kind: "shell", prefs: next });
     },
-    [prefs, save],
+    [save],
   );
   const permissionSet = useMemo(() => new Set(permissions), [permissions]);
   const value = useMemo<ShellContextValue>(
     () => ({
       prefs,
       permissions: permissionSet,
-      setSidebarCollapsed: (sidebarCollapsed) => update({ sidebarCollapsed }),
-      setDensity: (density) => update({ density }),
+      setSidebarCollapsed: (sidebarCollapsed) => update(() => ({ sidebarCollapsed })),
+      setDensity: (density) => update(() => ({ density })),
+      setNavSectionOpen: (sectionId, open) =>
+        update((current) => ({
+          navSections: withNavSection(current.navSections, sectionId, open),
+        })),
     }),
     [prefs, permissionSet, update],
   );
   return <ShellContext.Provider value={value}>{children}</ShellContext.Provider>;
+}
+
+/** The newest choice goes last; the oldest falls off past the cap. */
+export function withNavSection(
+  current: Readonly<Record<string, boolean>> | undefined,
+  sectionId: string,
+  open: boolean,
+): Record<string, boolean> {
+  const entries = Object.entries(current ?? {}).filter(([id]) => id !== sectionId);
+  entries.push([sectionId, open]);
+  return Object.fromEntries(entries.slice(-MAX_NAV_SECTIONS));
 }
 
 export function useShell(): ShellContextValue {

@@ -14,10 +14,19 @@ const ONE_YEAR_SECONDS = 31_536_000;
 export const densitySchema = z.enum(["compact", "comfortable"]);
 export type Density = z.infer<typeof densitySchema>;
 
+/** A navigation section id: lowercase and dashes. */
+export const navSectionIdSchema = z.string().regex(/^[a-z][a-z0-9-]{0,31}$/);
+export const MAX_NAV_SECTIONS = 16;
+
 export const shellPrefsSchema = z.object({
   v: z.literal(1),
   sidebarCollapsed: z.boolean(),
   density: densitySchema,
+  /** Sections the user opened (true) or folded (false); others follow the role default. */
+  navSections: z
+    .record(navSectionIdSchema, z.boolean())
+    .refine((s) => Object.keys(s).length <= MAX_NAV_SECTIONS)
+    .optional(),
 });
 export type ShellPrefs = z.infer<typeof shellPrefsSchema>;
 
