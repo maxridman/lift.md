@@ -1,10 +1,11 @@
-import type { z } from "zod";
+import { z } from "zod";
 
 import { recordAudit } from "@/modules/audit";
 import { listStaff } from "@/modules/identity";
 import { getClient } from "@/modules/register";
 import { actingUser, type ActorContext, authorize } from "@/platform/actor";
 import type { Db, DbExecutor, Tx } from "@/platform/db/transaction";
+import { endOfDayInChisinau, lastDayOfMonth, previousMonth } from "@/platform/dates";
 import { newId } from "@/platform/ids";
 import { emit } from "@/platform/outbox";
 import { Conflict, DomainError, NotFound } from "@/platform/problem";
@@ -21,6 +22,7 @@ import {
   selectProjectEvents,
   selectProjects,
   selectStages,
+  selectCompletedInstallations,
   startStage,
   updateProjectRow,
 } from "../db/projects";
@@ -399,4 +401,37 @@ export async function listProjectHistory(
   const data = projectHistorySchema.parse(input);
   if (!(await selectProject(db, data.id))) throw new NotFound();
   return selectProjectEvents(db, data.id, { before: data.before, limit: data.limit });
+}
+
+export interface CompletedInstallation {
+  projectId: string;
+  number: string;
+  title: string;
+  completedAt: Date;
+  assigneeIds: string[];
+}
+
+const completedInstallationsSchema = z.object({
+  month: z.string().regex(/^[0-9]{4}-[0-9]{2}-01$/),
+  projectIds: z.array(z.uuid()).max(500).optional(),
+});
+
+/**
+ * Installation projects whose installation stage was completed in a month
+ * (Chișinău time), with the installation tasks' assignees: payroll credits
+ * the bonus for them (M8, ADR-061).
+ */
+export async function listCompletedInstallations(
+  db: DbExecutor,
+  ctx: ActorContext,
+  input: z.input<typeof completedInstallationsSchema>,
+): Promise<CompletedInstallation[]> {
+  authorize(ctx, READ);
+  const data = completedInstallationsSchema.parse(input);
+  const rows = await selectCompletedInstallations(db, {
+    from: endOfDayInChisinau(lastDayOfMonth(previousMonth(data.month.slice(0, 7)))),
+    to: endOfDayInChisinau(lastDayOfMonth(data.month.slice(0, 7))),
+    projectIds: data.projectIds,
+  });
+  return rows.map(({ id, ...rest }) => ({ projectId: id, ...rest }));
 }

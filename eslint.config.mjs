@@ -157,16 +157,21 @@ const config = [
     },
   },
   {
-    // The billing, bank, sales and reporting engines are pure (ARCHITECTURE section 5, ADR-057, ADR-059, ADR-060):
-    // no I/O, no database, no clock, no randomness. Only module files, the hash and the
-    // shared exact arithmetic of platform/money/arith (itself pure).
+    // The billing, bank, sales, reporting and payroll engines are pure (ARCHITECTURE section 5,
+    // ADR-057, ADR-059, ADR-060, ADR-061): no I/O, no database, no clock, no randomness. Only
+    // module files, the hash and the shared pure helpers of platform/money/arith and
+    // platform/calc (canonical JSON, civil days), themselves held to the same rules.
     files: [
+      "src/platform/calc/**/*.ts",
+      "src/modules/payroll/engine/**/*.ts",
       "src/modules/billing/engine/**/*.ts",
       "src/modules/bank/engine/**/*.ts",
       "src/modules/sales/engine/**/*.ts",
       "src/modules/reporting/engine/**/*.ts",
     ],
     ignores: [
+      "src/platform/calc/**/*.test.ts",
+      "src/modules/payroll/engine/**/*.test.ts",
       "src/modules/billing/engine/**/*.test.ts",
       "src/modules/bank/engine/**/*.test.ts",
       "src/modules/sales/engine/**/*.test.ts",
@@ -178,7 +183,8 @@ const config = [
         {
           patterns: [
             {
-              regex: "^(?!\\.{1,2}/|node:crypto$|@/platform/money/arith$)",
+              regex:
+                "^(?!\\.{1,2}/|node:crypto$|@/platform/money/arith$|@/platform/calc/(canonical|days)$)",
               message: "The engines are pure: import only module files (and node:crypto).",
             },
           ],

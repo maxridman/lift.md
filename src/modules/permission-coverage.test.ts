@@ -4,6 +4,7 @@ import * as billing from "@/modules/billing";
 import * as documents from "@/modules/documents";
 import * as identity from "@/modules/identity";
 import * as notifications from "@/modules/notifications";
+import * as payroll from "@/modules/payroll";
 import * as procurement from "@/modules/procurement";
 import * as projects from "@/modules/projects";
 import * as register from "@/modules/register";
@@ -26,6 +27,7 @@ const MODULES = {
   documents,
   identity,
   notifications,
+  payroll,
   procurement,
   projects,
   register,
