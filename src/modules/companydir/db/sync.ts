@@ -1,7 +1,8 @@
-import { and, eq, inArray, isNull, lt, ne, or, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, lt, ne, not, or, sql } from "drizzle-orm";
 
 import type { DbExecutor } from "@/platform/db/transaction";
 
+import { snapshotHasLiveRun } from "./runs";
 import {
   activityCode,
   company,
@@ -27,7 +28,8 @@ export async function findSnapshotBySha(db: DbExecutor, sha: string): Promise<Sn
 
 /**
  * Takes a snapshot row over for a new attempt: only a `failed` row, or one
- * still `running` that started before `staleBefore` (its worker died). The
+ * still `running` that started before `staleBefore` and has no run that
+ * wrote since then (its worker died; a live run writes every few seconds). The
  * condition is in the UPDATE itself, so two workers can't both take it.
  * Returns false when the row is no longer retryable.
  */
@@ -56,7 +58,11 @@ export async function claimSnapshotForRetry(
         eq(snapshot.id, id),
         or(
           eq(snapshot.outcome, "failed"),
-          and(eq(snapshot.outcome, "running"), lt(snapshot.startedAt, staleBefore)),
+          and(
+            eq(snapshot.outcome, "running"),
+            lt(snapshot.startedAt, staleBefore),
+            not(snapshotHasLiveRun(staleBefore)),
+          ),
         ),
       ),
     )
@@ -273,8 +279,8 @@ export async function replaceActivityCodes(
 
 /**
  * The newest snapshot that came from a download and counts as seen: not a
- * `failed` one, nor a `running` one older than `staleBefore`. Those are
- * downloaded and imported again.
+ * `failed` one, nor a `running` one older than `staleBefore` whose run went
+ * quiet. Those are downloaded and imported again.
  */
 export async function lastDownloadedSnapshot(
   db: DbExecutor,
@@ -287,7 +293,11 @@ export async function lastDownloadedSnapshot(
       and(
         sql`${snapshot.source} IS NOT NULL`,
         ne(snapshot.outcome, "failed"),
-        or(ne(snapshot.outcome, "running"), sql`${snapshot.startedAt} >= ${staleBefore}`),
+        or(
+          ne(snapshot.outcome, "running"),
+          sql`${snapshot.startedAt} >= ${staleBefore}`,
+          snapshotHasLiveRun(staleBefore),
+        ),
       ),
     )
     .orderBy(sql`${snapshot.startedAt} DESC`)

@@ -14,7 +14,11 @@ export interface RegisterSource {
   latest(): Promise<RegisterFileInfo>;
   /**
    * Downloads it to `toPath` (size-capped) and returns its sha256. The
-   * caller deletes the file afterwards.
+   * caller deletes the file afterwards. `onBytes` hears the running total.
    */
-  download(info: RegisterFileInfo, toPath: string): Promise<{ sha256: string; bytes: number }>;
+  download(
+    info: RegisterFileInfo,
+    toPath: string,
+    onBytes?: (bytes: number) => void,
+  ): Promise<{ sha256: string; bytes: number }>;
 }

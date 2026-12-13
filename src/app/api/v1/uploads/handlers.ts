@@ -10,6 +10,7 @@ import {
   type ObjectStorage,
   type UploadPolicy,
 } from "@/modules/documents";
+import { REGISTER_FILES } from "@/modules/companydir";
 import { PROJECT_FILES } from "@/modules/projects";
 import { SALES_FILES } from "@/modules/sales";
 import { SERVICING_MEDIA } from "@/modules/servicing";
@@ -30,6 +31,7 @@ export const UPLOAD_PURPOSES: Readonly<Record<string, UploadPolicy>> = {
   "servicing.media": SERVICING_MEDIA,
   "projects.files": PROJECT_FILES,
   "sales.files": SALES_FILES,
+  "companydir.register": REGISTER_FILES,
 };
 
 const purposeSchema = z.object({ purpose: z.string().max(40) }).loose();

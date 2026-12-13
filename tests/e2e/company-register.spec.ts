@@ -20,7 +20,10 @@ import { freshFirstAdmin, grantPermissions, setPasswordFromLink, signIn } from "
  * Register Changes, and the admin's import report runs an import on demand.
  * Company Search (Max 2026-12-13): a company is found, its details show the
  * founders, "Add as Client" creates the client, then it is "Already a Client".
- * Synthetic register files only. Needs the auth environment (E2E_AUTH=1).
+ * Import progress and "Upload Register File" (Max 2026-12-13): a request
+ * shows at once and the worker ends it; an uploaded file is imported with
+ * the same checks. Synthetic register files only. Needs the auth environment
+ * (E2E_AUTH=1) and a running worker.
  */
 test.skip(!process.env.E2E_AUTH, "needs a migrated database and the auth environment");
 test.describe.configure({ mode: "serial" });
@@ -35,19 +38,28 @@ const rows: AspRow[] = [ours, ...Array.from({ length: 40 }, (_, i) => syntheticC
 const dir = mkdtempSync(join(tmpdir(), "e2e-asp-"));
 
 /**
- * Imports a register file dated one day after the newest applied snapshot,
- * so retries, reruns and other runs on the same database never meet an
- * older-or-equal date (the import refuses those as not_newer).
+ * The day after the newest applied snapshot, so retries, reruns and other
+ * runs on the same database never meet an older-or-equal date (the import
+ * refuses those as not_newer).
  */
-async function importFile(file: readonly AspRow[]) {
-  const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 2 });
+async function nextSnapshotDate(): Promise<string> {
+  const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 1 });
   try {
     const { rows: latest } = await pool.query<{ d: string | null }>(
       "SELECT to_char(max(snapshot_date) + 1, 'DD.MM.YYYY') AS d FROM companydir.snapshot WHERE outcome = 'applied'",
     );
-    const date = latest[0]?.d ?? "01.01.2027";
-    const path = join(dir, `${date}.xlsx`);
-    await writeAspWorkbook(path, { rows: file, snapshotDate: date });
+    return latest[0]?.d ?? "01.01.2027";
+  } finally {
+    await pool.end();
+  }
+}
+
+async function importFile(file: readonly AspRow[]) {
+  const date = await nextSnapshotDate();
+  const path = join(dir, `${date}.xlsx`);
+  await writeAspWorkbook(path, { rows: file, snapshotDate: date });
+  const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 2 });
+  try {
     const worker = systemActor("worker:companydir", ["companydir.sync"], { requestId: newId() });
     const report = await importRegisterFile(
       drizzle(pool),
@@ -55,7 +67,11 @@ async function importFile(file: readonly AspRow[]) {
       { path, sha256: sha256File(readFileSync(path)), source: null },
       { maxRowChangePct: 100 },
     );
-    expect(report).toMatchObject({ outcome: "applied" });
+    // The reason shows in the failure message when a file is refused.
+    expect({ outcome: report.outcome, reason: report.rejectReason }).toEqual({
+      outcome: "applied",
+      reason: undefined,
+    });
   } finally {
     await pool.end();
   }
@@ -124,10 +140,21 @@ test("a client is created from the state register and watched", async ({ page })
   // The import report, and a manual run.
   await page.goto("/en/admin/company-register");
   await expect(page.getByRole("heading", { name: "State Register", level: 1 })).toBeVisible();
-  await expect(page.getByText("Applied").first()).toBeVisible();
+  // The files above were imported directly, not as runs: wait for any earlier run to end.
+  await expect(page.getByRole("button", { name: "Run Import Now" })).toBeEnabled({
+    timeout: 60_000,
+  });
   await page.getByRole("button", { name: "Run Import Now" }).click();
   await expect(page.getByText("Import requested").first()).toBeVisible();
+  // The request shows at once, with who asked; a second one waits for it.
+  const card = page
+    .locator("section")
+    .filter({ has: page.getByRole("heading", { name: /Import$/ }) });
+  await expect(card.getByText(/Run by hand: requested by Companydir/)).toBeVisible();
   await axe(page);
+  // The worker takes it and ends it (here ASP can't be reached, so it fails with a reason).
+  await expect(card.getByRole("heading", { name: "Last Import" })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole("button", { name: "Run Import Now" })).toBeEnabled();
 });
 
 test("Company Search finds a company, shows its founders and adds it as a client", async ({
@@ -183,5 +210,34 @@ test("Company Search finds a company, shows its founders and adds it as a client
     "href",
     new RegExp(clientId),
   );
+  await axe(page);
+});
+
+test("an uploaded register file is imported, with its progress shown", async ({ page }) => {
+  const path = join(dir, "upload.xlsx");
+  await writeAspWorkbook(path, { rows, snapshotDate: await nextSnapshotDate() });
+  await signIn(page, adminEmail);
+  await page.goto("/en/admin/company-register");
+  await expect(page.getByRole("button", { name: "Upload Register File" })).toBeEnabled({
+    timeout: 60_000,
+  });
+  await page.getByRole("button", { name: "Upload Register File" }).click();
+  const dialog = page.getByRole("dialog", { name: "Upload Register File" });
+  await dialog.locator('input[type="file"]').first().setInputFiles(path);
+  const start = dialog.getByRole("button", { name: "Start Import" });
+  // Uploaded straight to the storage, then checked by the worker.
+  await expect(start).toBeEnabled({ timeout: 60_000 });
+  await axe(page);
+  await start.click();
+  await expect(page.getByText("File import requested").first()).toBeVisible();
+  const card = page
+    .locator("section")
+    .filter({ has: page.getByRole("heading", { name: /Import$/ }) });
+  await expect(card.getByText(/Uploaded file: requested by Companydir/)).toBeVisible();
+  await expect(card.getByText("Import finished.")).toBeVisible({ timeout: 90_000 });
+  await expect(card.getByText(/companies: 0 new/)).toBeVisible();
+  await expect(
+    page.getByText("Uploaded file · Companydir", { exact: false }).first(),
+  ).toBeVisible();
   await axe(page);
 });

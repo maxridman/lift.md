@@ -408,11 +408,14 @@ describeWithDb("state register in the client screens", () => {
     });
 
     it("queues a manual run through the outbox, audited", async () => {
-      expect(await requestSync(db, admin)).toEqual({ status: "queued" });
+      const queued = await requestSync(db, admin);
+      expect(queued).toEqual({ status: "queued", runId: expect.any(String) });
       const { rows } = await db.execute<{ payload: { manual: boolean; requestedBy: string } }>(
         sql`SELECT payload FROM platform.outbox WHERE event_type = ${SYNC_REQUESTED}`,
       );
-      expect(rows.map((r) => r.payload)).toEqual([{ manual: true, requestedBy: admin.userId }]);
+      expect(rows.map((r) => r.payload)).toEqual([
+        { runId: queued.runId, manual: true, requestedBy: admin.userId },
+      ]);
       const audit = await db.execute<{ n: string }>(
         sql`SELECT count(*) AS n FROM audit.audit_log WHERE action = 'companydir.sync.request'`,
       );
