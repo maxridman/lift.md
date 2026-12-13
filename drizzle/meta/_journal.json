@@ -470,6 +470,13 @@
       "when": 1797182222445,
       "tag": "0066_telegram_paid_call",
       "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1797186036750,
+      "tag": "0067_files_core",
+      "breakpoints": true
     }
   ]
 }

@@ -103,7 +103,7 @@ describeWithDb("database roles", () => {
         // Activity lists and lookup sheets, replaced per file (ADR-046, 0053).
         "companydir.activity_code",
         "companydir.company_activity",
-        // Files (0066, ADR-070): removed rights, and the bin purge after 30 days.
+        // Files (0067, ADR-070): removed rights, and the bin purge after 30 days.
         "files.entry",
         "files.folder",
         "files.folder_access",
