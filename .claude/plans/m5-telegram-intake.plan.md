@@ -30,6 +30,17 @@ Status: **approved by Max on 2026-12-13 (11:57 Chisinau), being built.** Questio
 - [ ] C6. ECC compliance audit of the M5 result (same format as the audit in PR #49), findings reported to Max.
 - [ ] C7. M5 is not marked complete if any check above fails.
 
+## Architect review amendments (gate S5, 2026-12-13; these win over the tables below)
+
+1. Confirmation calls the target services with the shared transaction (precedent `sales/service/contracts.ts`), suggestion row locked, same deps as the actions (period lock, clock).
+2. Servicing services gain validated `source`, `sourceRef`, `reportedBy`; audit `on_behalf_of` the technician.
+3. Servicing emits its own procurement event via an `orderNow` option on `recordSparePart`; the M4 bridge must accept an unpriced `requested` part.
+4. `identity.telegram_link` and `identity.telegram_link_code` become `telegram.user_link` and `telegram.link_code`; identity read only through public functions; a deactivated user is treated as unlinked.
+5. `elevator_assignment` stays in servicing; register search takes `preferIds` (no `matchElevators({userId})`).
+6. Scanning belongs to documents: jobs `documents.scan-file` and `documents.rescan` (not `files.*`), new files `not_scanned` when a scanner is configured, gate allows `clean` or legacy `skipped`, internal readers gated too, clamd limits at least 200 MB, limit answers not clean. `clamav/clamav` 1.5.5.
+7. Bot API file sidecar: path allow-list, header token compared in constant time, volume, cleanup after fetch, private network only.
+8. On-behalf actors carry the sender's permissions only; the reminder job reads idle periods through servicing's public queries.
+
 ## What earlier milestones give us (not rebuilt)
 
 - **Kernel and worker:** `authorize`, `can`, `runAction`, problem+json, outbox `emit` with deterministic job ids, `processed_event`, actors on someone's behalf, the `webhook` rate-limit class, pg-boss crons.
