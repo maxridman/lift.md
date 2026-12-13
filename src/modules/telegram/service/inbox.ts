@@ -37,6 +37,7 @@ import { answerQuickAction } from "./actions";
 import { answerListCommand } from "./commands";
 import { answerButton, intakeReport, type IntakeOutcome } from "./intake";
 import { botActor, queueMessage } from "./outbound";
+import { answerReminder, isReminderData } from "./reminders";
 
 /**
  * The webhook inbox (ADR-063). The web process only stores each update once
@@ -278,6 +279,7 @@ async function pressedButton(
   const link = await activeLink(step, callback.from.id);
   if (!link) return "unlinked_sender";
   if (isActionData(callback.data)) return answerQuickAction(step, chat, callback, link);
+  if (isReminderData(callback.data)) return answerReminder(step, chat, callback, link);
   return answerButton(step, chat, callback, link);
 }
 

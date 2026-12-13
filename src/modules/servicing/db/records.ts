@@ -359,3 +359,36 @@ export async function countMonthOpenItems(db: DbExecutor, start: string, end: st
     requestedParts: Number(row.parts),
   };
 }
+
+/**
+ * Confirmed stops still open (no return day) that began on or before `upTo`,
+ * with who reported each and who is assigned to its lift now (M5 phase 9).
+ */
+export async function selectOpenStopsSince(
+  db: DbExecutor,
+  upTo: string,
+  limit: number,
+  after: { from: string; id: string } | null,
+) {
+  const { rows } = await db.execute<{
+    id: string;
+    elevator_id: string;
+    from: string;
+    reported_by: string;
+    assignees: string[];
+  }>(sql`
+    SELECT p.id, p.elevator_id, lower(p.period)::text AS from, p.reported_by,
+           coalesce(array_agg(a.user_id ORDER BY a.assigned_at)
+                      FILTER (WHERE a.user_id IS NOT NULL), '{}') AS assignees
+      FROM servicing.idle_period p
+      LEFT JOIN servicing.elevator_assignment a
+        ON a.elevator_id = p.elevator_id AND a.unassigned_at IS NULL
+     WHERE p.status = 'confirmed' AND p.deleted_at IS NULL
+       AND upper(p.period) IS NULL
+       AND lower(p.period) <= ${upTo}::date
+       AND (${after === null} OR (lower(p.period), p.id) > (${after?.from ?? null}::date, ${after?.id ?? null}::uuid))
+     GROUP BY p.id
+     ORDER BY lower(p.period), p.id
+     LIMIT ${limit}`);
+  return rows;
+}

@@ -83,3 +83,4 @@ export {
   type ReviewDeps,
   SUGGESTION_DECIDED,
 } from "./service/review";
+export { MAX_REMINDERS, sendIdleReminders } from "./service/reminders";

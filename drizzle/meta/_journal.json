@@ -442,6 +442,13 @@
       "when": 1797170968796,
       "tag": "0062_mail_core",
       "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1797173448727,
+      "tag": "0063_telegram_reminders",
+      "breakpoints": true
     }
   ]
 }
