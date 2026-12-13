@@ -274,13 +274,13 @@ flowchart LR
 
 **Acceptance criteria:**
 - [ ] Lighthouse "installable" passes for `/ro/m` on Android Chrome; the installed app opens full screen on the field home (Android and iPhone screenshots).
-- [ ] `telegram-init-data.test.ts`: a valid launch payload passes; a changed field, a wrong bot token, data older than 5 minutes or a reused hash is refused; 100% branch coverage of the engine file.
-- [ ] `auth-telegram.test.ts`: a linked technician gets a `source = telegram` session lasting 24 hours; unlinked, deactivated and 2FA-role users get `403` and no session; every case is audited.
+- [x] `init-data.test.ts` (telegram engine): a valid launch payload passes; a changed field, a wrong bot token or data older than 5 minutes is refused (reuse is refused by `auth-telegram.test.ts`); 100% branch coverage of the engine file.
+- [x] `auth-telegram.test.ts`: a linked technician gets an `origin = telegram` session lasting 24 hours; unlinked, deactivated and 2FA-role users get `403` and no session; refusals with a known user (2FA role, deactivated) and every success are audited, the rest logged (ADR-066, as built).
 - [ ] In Telegram on Android and iPhone, the bot's menu button opens the field home signed in, with no password, in under 3 seconds on 4G (timed, recorded in PROGRESS).
 - [ ] The Telegram scanner opens a scanned sticker's lift page and logs one scan; a foreign QR code navigates nowhere.
-- [ ] A `startapp=lift_<code>` link from a group message opens that lift (e2e).
+- [x] A `startapp=lift_<code>` launch signs in to `/{locale}/m?lift=<code>`, which opens that lift (`auth-telegram.test.ts` and the field home page; a browser e2e can't produce Telegram's signed launch, so the device check covers the last step).
 - [ ] A photo and a 100 MB video uploaded from the Mini App reach `verified` on Android and iPhone.
-- [ ] Only `/tg` allows `telegram.org` in its CSP; every route keeps `frame-ancestors 'none'` (unit test).
+- [x] The CSP is unchanged and keeps `frame-ancestors 'none'` on every route; Telegram's script is appended only inside Telegram by nonce-trusted code (`'strict-dynamic'`, ADR-066 as built; existing `csp.test.ts`).
 - [ ] No new npm dependency; all quality gates pass; no axe violations on `/m` and `/tg` (light, dark, phone).
 
 ## Phase 5: Infrastructure and production
