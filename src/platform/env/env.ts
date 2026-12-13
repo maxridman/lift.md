@@ -44,156 +44,222 @@ export function cronProblem(expression: string): string | null {
  * Server-side environment, validated once at startup. Secrets never appear in
  * error messages: only the names of invalid variables are reported.
  */
-const serverEnvSchema = z
-  .object({
-    NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
-    DATABASE_URL: z
+const serverObject = z.object({
+  NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+  // Which deployment this is (Phase 5). NODE_ENV=production is also the staging build,
+  // so only APP_ENV=production switches on the production rules below.
+  APP_ENV: z.enum(["local", "staging", "production"]).default("local"),
+  DATABASE_URL: z.string().regex(/^postgres(ql)?:\/\/.+/, { message: "must be a postgres:// URL" }),
+  // Migrate only (Phase 5, DATABASE.md section 10): the owner's URL, so app and worker can
+  // connect as the app login in DATABASE_URL. Unset: migrate uses DATABASE_URL (local dev).
+  DATABASE_MIGRATE_URL: z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    z
       .string()
-      .regex(/^postgres(ql)?:\/\/.+/, { message: "must be a postgres:// URL" }),
-    // Migrate only (Phase 5, DATABASE.md section 10): the owner's URL, so app and worker can
-    // connect as the app login in DATABASE_URL. Unset: migrate uses DATABASE_URL (local dev).
-    DATABASE_MIGRATE_URL: z.preprocess(
-      (value) => (value === "" ? undefined : value),
-      z
-        .string()
-        .regex(/^postgres(ql)?:\/\/.+/, { message: "must be a postgres:// URL" })
-        .optional(),
-    ),
-    // Migrate only: when the password is set, migrate creates the app login (a member of
-    // lift_app, no other powers) or sets its password, on every run (platform/db/app-login).
-    DATABASE_APP_LOGIN: z
+      .regex(/^postgres(ql)?:\/\/.+/, { message: "must be a postgres:// URL" })
+      .optional(),
+  ),
+  // Migrate only: when the password is set, migrate creates the app login (a member of
+  // lift_app, no other powers) or sets its password, on every run (platform/db/app-login).
+  DATABASE_APP_LOGIN: z
+    .string()
+    .regex(/^[a-z][a-z0-9_]{2,62}$/, { message: "lowercase letters, digits or _" })
+    .default("lift_app_login"),
+  DATABASE_APP_PASSWORD: z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    z.string().min(24).optional(),
+  ),
+  ENABLE_UI_PREVIEW: z
+    .string()
+    .optional()
+    .transform((value) => value === "1"),
+  LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace"]).default("info"),
+  // Public origin of the app (links in emails, Better Auth base URL, origin checks).
+  APP_URL: z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    z.url({ protocol: /^https?$/ }).optional(),
+  ),
+  // The header the reverse proxy puts the client address in: x-forwarded-for (Caddy,
+  // default) or x-real-ip (Railway's edge). Rate limits and session records use it.
+  CLIENT_IP_HEADER: z.enum(CLIENT_IP_HEADERS).default("x-forwarded-for"),
+  // Signs session cookies; at least 32 random characters, different per environment.
+  BETTER_AUTH_SECRET: z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    z.string().min(32).optional(),
+  ),
+  // Outgoing mail (worker only): Mailpit locally, production SMTP chosen in Phase 5.
+  SMTP_URL: z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    z
       .string()
-      .regex(/^[a-z][a-z0-9_]{2,62}$/, { message: "lowercase letters, digits or _" })
-      .default("lift_app_login"),
-    DATABASE_APP_PASSWORD: z.preprocess(
-      (value) => (value === "" ? undefined : value),
-      z.string().min(24).optional(),
-    ),
-    ENABLE_UI_PREVIEW: z
+      .regex(/^smtps?:\/\/.+/, { message: "must be an smtp:// or smtps:// URL" })
+      .optional(),
+  ),
+  MAIL_FROM: z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    z.string().min(3).max(200).optional(),
+  ),
+  // Object storage (S3 API): RustFS locally (ADR-038), production storage chosen in Phase 5.
+  // Private bucket: the browser gets short-lived presigned URLs after the app's own permission check.
+  S3_ENDPOINT: z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    z.url({ protocol: /^https?$/ }).optional(),
+  ),
+  // The storage address as the browser sees it (direct uploads and downloads, ADR-022): the
+  // app may reach the storage by an internal name. Defaults to S3_ENDPOINT. Allowed in the CSP.
+  S3_PUBLIC_ENDPOINT: z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    z.url({ protocol: /^https?$/ }).optional(),
+  ),
+  S3_REGION: z.string().min(1).max(40).default("us-east-1"),
+  S3_BUCKET: z
+    .string()
+    .regex(/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/, { message: "must be a valid bucket name" })
+    .default("lift-files"),
+  S3_ACCESS_KEY: z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    z.string().min(3).optional(),
+  ),
+  S3_SECRET_KEY: z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    z.string().min(8).optional(),
+  ),
+  // HTML to PDF (QR label sheets from M1 phase 11, statements in M2). Internal only.
+  GOTENBERG_URL: z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    z.url({ protocol: /^https?$/ }).optional(),
+  ),
+  // Origin printed in QR stickers (ADR-037). A printed sticker can't change, so this is
+  // fixed before the first real print; https only, no path.
+  QR_BASE_URL: z
+    .url({ protocol: /^https?$/ })
+    .refine((value) => new URL(value).pathname === "/", { message: "origin only, no path" })
+    .default("https://qr.lift.md"),
+  // lift.md's service phone, printed on stickers and shown to a logged-out scan.
+  SERVICE_PHONE: z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    z
       .string()
-      .optional()
-      .transform((value) => value === "1"),
-    LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace"]).default("info"),
-    // Public origin of the app (links in emails, Better Auth base URL, origin checks).
-    APP_URL: z.preprocess(
-      (value) => (value === "" ? undefined : value),
-      z.url({ protocol: /^https?$/ }).optional(),
-    ),
-    // The header the reverse proxy puts the client address in: x-forwarded-for (Caddy,
-    // default) or x-real-ip (Railway's edge). Rate limits and session records use it.
-    CLIENT_IP_HEADER: z.enum(CLIENT_IP_HEADERS).default("x-forwarded-for"),
-    // Signs session cookies; at least 32 random characters, different per environment.
-    BETTER_AUTH_SECRET: z.preprocess(
-      (value) => (value === "" ? undefined : value),
-      z.string().min(32).optional(),
-    ),
-    // Outgoing mail (worker only): Mailpit locally, production SMTP chosen in Phase 5.
-    SMTP_URL: z.preprocess(
-      (value) => (value === "" ? undefined : value),
-      z
-        .string()
-        .regex(/^smtps?:\/\/.+/, { message: "must be an smtp:// or smtps:// URL" })
-        .optional(),
-    ),
-    MAIL_FROM: z.preprocess(
-      (value) => (value === "" ? undefined : value),
-      z.string().min(3).max(200).optional(),
-    ),
-    // Object storage (S3 API): RustFS locally (ADR-038), production storage chosen in Phase 5.
-    // Private bucket: the browser gets short-lived presigned URLs after the app's own permission check.
-    S3_ENDPOINT: z.preprocess(
-      (value) => (value === "" ? undefined : value),
-      z.url({ protocol: /^https?$/ }).optional(),
-    ),
-    // The storage address as the browser sees it (direct uploads and downloads, ADR-022): the
-    // app may reach the storage by an internal name. Defaults to S3_ENDPOINT. Allowed in the CSP.
-    S3_PUBLIC_ENDPOINT: z.preprocess(
-      (value) => (value === "" ? undefined : value),
-      z.url({ protocol: /^https?$/ }).optional(),
-    ),
-    S3_REGION: z.string().min(1).max(40).default("us-east-1"),
-    S3_BUCKET: z
-      .string()
-      .regex(/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/, { message: "must be a valid bucket name" })
-      .default("lift-files"),
-    S3_ACCESS_KEY: z.preprocess(
-      (value) => (value === "" ? undefined : value),
-      z.string().min(3).optional(),
-    ),
-    S3_SECRET_KEY: z.preprocess(
-      (value) => (value === "" ? undefined : value),
-      z.string().min(8).optional(),
-    ),
-    // HTML to PDF (QR label sheets from M1 phase 11, statements in M2). Internal only.
-    GOTENBERG_URL: z.preprocess(
-      (value) => (value === "" ? undefined : value),
-      z.url({ protocol: /^https?$/ }).optional(),
-    ),
-    // Origin printed in QR stickers (ADR-037). A printed sticker can't change, so this is
-    // fixed before the first real print; https only, no path.
-    QR_BASE_URL: z
-      .url({ protocol: /^https?$/ })
-      .refine((value) => new URL(value).pathname === "/", { message: "origin only, no path" })
-      .default("https://qr.lift.md"),
-    // lift.md's service phone, printed on stickers and shown to a logged-out scan.
-    SERVICE_PHONE: z.preprocess(
-      (value) => (value === "" ? undefined : value),
-      z
-        .string()
-        .regex(/^\+?[0-9 ()-]{6,20}$/, { message: "a phone number" })
-        .optional(),
-    ),
-    // Company directory (ADR-046, ADR-062): the ASP open-data page and the worker's
-    // schedule (cron in Europe/Chisinau). An empty schedule turns the run off.
-    ASP_REGISTER_PAGE_URL: z.preprocess(
-      (value) => (value === "" ? undefined : value),
-      z
-        .url({ protocol: /^https$/ })
-        // Pinned (SSRF guard): the worker fetches only this host; see registerSourceFromEnv.
-        .refine((value) => new URL(value).hostname === "www.asp.gov.md", {
-          message: "must be on www.asp.gov.md",
-        })
-        .default("https://www.asp.gov.md/ro/date-deschise/date-statistice/company"),
-    ),
-    COMPANYDIR_SYNC_CRON: z
-      .string()
-      .superRefine((value, ctx) => {
-        const problem = value === "" ? null : cronProblem(value);
-        if (problem) ctx.addIssue({ code: "custom", message: problem });
+      .regex(/^\+?[0-9 ()-]{6,20}$/, { message: "a phone number" })
+      .optional(),
+  ),
+  // Company directory (ADR-046, ADR-062): the ASP open-data page and the worker's
+  // schedule (cron in Europe/Chisinau). An empty schedule turns the run off.
+  ASP_REGISTER_PAGE_URL: z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    z
+      .url({ protocol: /^https$/ })
+      // Pinned (SSRF guard): the worker fetches only this host; see registerSourceFromEnv.
+      .refine((value) => new URL(value).hostname === "www.asp.gov.md", {
+        message: "must be on www.asp.gov.md",
       })
-      .default("0 6 * * *"),
-    // e-Factura (ADR-054): `soap` talks to SFS with the API user saved in the app;
-    // `fake` is an in-memory stand-in for local demos and tests, shown as such in the UI.
-    EFACTURA_GATEWAY: z.enum(["soap", "fake"]).default("soap"),
-    // `1` lets a production build run the fake (the Railway demo); refused otherwise.
-    EFACTURA_ALLOW_FAKE: z.enum(["0", "1"]).default("0"),
-    // `1:<base64 32-byte key>[,2:<key>]` (platform/crypto). Required where secrets
-    // are stored or sent, from M1 phase 4; checked again by parseMasterKeys.
-    CREDENTIALS_MASTER_KEY: z.preprocess(
-      (value) => (value === "" ? undefined : value),
-      z
-        .string()
-        .refine(
-          (value) => {
-            try {
-              parseMasterKeys(value);
-              return true;
-            } catch {
-              return false;
-            }
-          },
-          { message: "version:base64 pairs of 32-byte keys" },
-        )
-        .optional(),
-    ),
-  })
+      .default("https://www.asp.gov.md/ro/date-deschise/date-statistice/company"),
+  ),
+  COMPANYDIR_SYNC_CRON: z
+    .string()
+    .superRefine((value, ctx) => {
+      const problem = value === "" ? null : cronProblem(value);
+      if (problem) ctx.addIssue({ code: "custom", message: problem });
+    })
+    .default("0 6 * * *"),
+  // e-Factura (ADR-054): `soap` talks to SFS with the API user saved in the app;
+  // `fake` is an in-memory stand-in for local demos and tests, shown as such in the UI.
+  EFACTURA_GATEWAY: z.enum(["soap", "fake"]).default("soap"),
+  // `1` lets a production build run the fake (the Railway demo); refused otherwise.
+  EFACTURA_ALLOW_FAKE: z.enum(["0", "1"]).default("0"),
+  // `1:<base64 32-byte key>[,2:<key>]` (platform/crypto). Required where secrets
+  // are stored or sent, from M1 phase 4; checked again by parseMasterKeys.
+  CREDENTIALS_MASTER_KEY: z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    z
+      .string()
+      .refine(
+        (value) => {
+          try {
+            parseMasterKeys(value);
+            return true;
+          } catch {
+            return false;
+          }
+        },
+        { message: "version:base64 pairs of 32-byte keys" },
+      )
+      .optional(),
+  ),
+});
+
+const serverEnvSchema = serverObject
   .refine(
     (env) =>
       env.EFACTURA_GATEWAY !== "fake" ||
       env.NODE_ENV !== "production" ||
       env.EFACTURA_ALLOW_FAKE === "1",
     { path: ["EFACTURA_GATEWAY"], message: "fake in production needs EFACTURA_ALLOW_FAKE=1" },
+  )
+  .superRefine((env, ctx) => {
+    if (env.APP_ENV !== "production") return;
+    for (const [name, problem] of productionProblems(env)) {
+      ctx.addIssue({ code: "custom", path: [name], message: problem });
+    }
+  });
+
+/** Values that belong to a laptop or the demo: .env.example and docker/compose.yml. */
+const EXAMPLE_VALUES = new Set(["lift-local", "lift-local-secret", "minioadmin", "rustfsadmin"]);
+const LOCAL_MAIL_HOSTS = new Set(["mailpit", "localhost", "127.0.0.1", "::1"]);
+
+function isHttps(url: string | undefined): boolean {
+  return !!url && new URL(url).protocol === "https:";
+}
+
+function userOf(url: string): string {
+  try {
+    return decodeURIComponent(new URL(url).username);
+  } catch {
+    return "";
+  }
+}
+
+/**
+ * APP_ENV=production refuses to start on anything that belongs to a demo or
+ * a laptop (Phase 5 plan, scope 4). Messages never carry a value.
+ */
+function productionProblems(env: z.infer<typeof serverObject>): [string, string][] {
+  const problems: [string, string][] = [];
+  const need = (ok: boolean, name: string, message: string) => {
+    if (!ok) problems.push([name, message]);
+  };
+  need(isHttps(env.APP_URL), "APP_URL", "https origin required in production");
+  need(isHttps(env.QR_BASE_URL), "QR_BASE_URL", "https required in production");
+  need(!!env.BETTER_AUTH_SECRET, "BETTER_AUTH_SECRET", "required in production");
+  need(!!env.CREDENTIALS_MASTER_KEY, "CREDENTIALS_MASTER_KEY", "required in production");
+  need(!!env.MAIL_FROM, "MAIL_FROM", "required in production");
+  need(
+    !!env.SMTP_URL && !LOCAL_MAIL_HOSTS.has(new URL(env.SMTP_URL).hostname),
+    "SMTP_URL",
+    "a real mail relay, not Mailpit, in production",
   );
+  need(env.EFACTURA_GATEWAY === "soap", "EFACTURA_GATEWAY", "the fake is refused in production");
+  need(!!env.S3_ENDPOINT, "S3_ENDPOINT", "required in production");
+  need(
+    !!env.S3_ACCESS_KEY && !EXAMPLE_VALUES.has(env.S3_ACCESS_KEY),
+    "S3_ACCESS_KEY",
+    "a real key, not the example, in production",
+  );
+  need(
+    !!env.S3_SECRET_KEY && !EXAMPLE_VALUES.has(env.S3_SECRET_KEY),
+    "S3_SECRET_KEY",
+    "a real key, not the example, in production",
+  );
+  need(!!env.GOTENBERG_URL, "GOTENBERG_URL", "required in production");
+  need(!env.ENABLE_UI_PREVIEW, "ENABLE_UI_PREVIEW", "the UI preview is off in production");
+  // App and worker connect as the app login (DATABASE.md section 10); the owner only migrates.
+  need(
+    userOf(env.DATABASE_URL) === env.DATABASE_APP_LOGIN,
+    "DATABASE_URL",
+    "must connect as DATABASE_APP_LOGIN in production",
+  );
+  return problems;
+}
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
 
