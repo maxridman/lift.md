@@ -117,14 +117,14 @@ function auditView(o: {
   };
 }
 
-async function lockOpportunity(tx: Tx, id: string): Promise<OpportunityRow> {
+export async function lockOpportunity(tx: Tx, id: string): Promise<OpportunityRow> {
   const row = await selectOpportunity(tx, id, { lock: true });
   if (!row) throw new NotFound();
   return row;
 }
 
 /** Moves a row to the end of another column (board lock held). */
-async function toColumnEnd(tx: Tx, old: OpportunityRow, stage: OpportunityStage) {
+export async function toColumnEnd(tx: Tx, old: OpportunityRow, stage: OpportunityStage) {
   await closeGap(tx, old.stage as OpportunityStage, old.position);
   return countColumn(tx, stage);
 }

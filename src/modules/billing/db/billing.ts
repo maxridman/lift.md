@@ -105,3 +105,23 @@ export async function selectClosedFrom(tx: Tx, month: string): Promise<boolean> 
     .limit(1);
   return row !== undefined;
 }
+
+/** The rule for a building type and line kind on a day, if one is set. */
+export async function selectVatRuleOn(
+  db: DbExecutor,
+  buildingType: string,
+  lineKind: string,
+  day: string,
+): Promise<VatRuleRow | undefined> {
+  const [row] = await db
+    .select(ruleColumns)
+    .from(vatRule)
+    .where(
+      and(
+        eq(vatRule.buildingType, buildingType),
+        eq(vatRule.lineKind, lineKind),
+        sql`${vatRule.effective} @> ${day}::date`,
+      ),
+    );
+  return row;
+}

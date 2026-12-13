@@ -253,6 +253,13 @@
       "when": 1797124163561,
       "tag": "0035_sales_foundation",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1797125903882,
+      "tag": "0036_sales_offers",
+      "breakpoints": true
     }
   ]
 }

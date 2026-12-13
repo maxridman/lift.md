@@ -1,7 +1,8 @@
 import { z } from "zod";
 
-import { baniSchema } from "@/platform/money";
+import { baniSchema, lineWithinLimit } from "@/platform/money";
 
+import { DUE_KINDS, DUE_STAGES } from "./engine/milestones";
 import { OPEN_STAGES, OPPORTUNITY_SOURCES, OPPORTUNITY_STAGES } from "./engine/pipeline";
 
 /** Zod schemas for the sales module's inputs (docs/API.md, ADR-059). */
@@ -171,3 +172,53 @@ export function fromSiteForm<T extends { site?: string | null }>(
   const { site: value, ...rest } = form;
   return { ...rest, ...siteIds(value) };
 }
+
+/* Offers and approval (M6 phase 4). */
+
+export const offerLineSchema = z
+  .object({
+    description: z.string().trim().min(1).max(500),
+    /** Up to 3 decimals, as text (no floats). */
+    quantity: z
+      .string()
+      .trim()
+      .regex(/^[0-9]{1,9}(\.[0-9]{1,3})?$/, "errors.quantity")
+      .refine((q) => Number(q) > 0, "errors.quantity"),
+    unit: z.string().trim().min(1).max(20),
+    unitPriceBani: baniSchema,
+  })
+  .refine((v) => lineWithinLimit(v.quantity, v.unitPriceBani), {
+    path: ["unitPriceBani"],
+    message: "errors.lineTooLarge",
+  });
+export const MAX_OFFER_LINES = 100;
+
+export const draftOfferSchema = z.object({ opportunityId: z.uuid() });
+export const updateOfferDraftSchema = z.object({
+  id: z.uuid(),
+  revision: z.number().int().min(1),
+  validUntil: z.iso.date().nullish().or(empty),
+  notes: optText(5000),
+  lines: z.array(offerLineSchema).max(MAX_OFFER_LINES),
+});
+export const submitOfferSchema = z.object({ id: z.uuid(), revision: z.number().int().min(1) });
+
+const positiveBani = baniSchema.refine((v) => v > 0n, "errors.positive");
+export const milestoneSchema = z.object({
+  label: z.string().trim().min(1).max(200),
+  amountBani: positiveBani,
+  dueKind: z.enum(DUE_KINDS),
+  dueStage: z.enum(DUE_STAGES).nullish().or(empty),
+  dueOn: z.iso.date().nullish().or(empty),
+});
+export const approveOfferSchema = z.object({
+  id: z.uuid(),
+  milestones: z.array(milestoneSchema).min(1).max(12),
+  note: optText(1000),
+});
+export const returnOfferSchema = z.object({
+  id: z.uuid(),
+  note: z.string().trim().min(3).max(1000),
+});
+export const offerIdSchema = z.object({ id: z.uuid() });
+export const opportunityOffersSchema = z.object({ opportunityId: z.uuid() });

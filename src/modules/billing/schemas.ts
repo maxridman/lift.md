@@ -8,7 +8,7 @@ import { isEFacturaEndpoint } from "./efactura/endpoint";
 /** Input schemas of the billing module, shared by services, actions and forms. */
 
 export const BUILDING_TYPES = ["commercial", "residential"] as const;
-export const LINE_KINDS = ["manual", "service_fee", "spare_part"] as const;
+export const LINE_KINDS = ["manual", "project_work", "service_fee", "spare_part"] as const;
 export const VAT_TREATMENTS = ["exempt", "reduced", "standard", "zero"] as const;
 
 export const createVatRuleSchema = z

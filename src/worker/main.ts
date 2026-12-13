@@ -49,6 +49,7 @@ import {
   requestFromSparePartHandler,
 } from "./handlers/procurement";
 import { commitImportHandler, validateImportHandler } from "./handlers/register-import";
+import { notifyOfferSubmittedHandler } from "./handlers/sales";
 import { QUEUES } from "./queues";
 import { subscribersOf } from "./subscriptions";
 
@@ -110,6 +111,11 @@ async function main(): Promise<void> {
   await boss.work("procurement.notify-created", async ([job]) => {
     if (!job) return;
     log.info({ jobId: job.id, outcome: await notifyRequestCreated(job) }, "request notice sent");
+  });
+  const notifySubmitted = notifyOfferSubmittedHandler(db);
+  await boss.work("sales.notify-offer-submitted", async ([job]) => {
+    if (!job) return;
+    log.info({ jobId: job.id, outcome: await notifySubmitted(job) }, "offer notice sent");
   });
   const requestFromPart = requestFromSparePartHandler(db);
   await boss.work("procurement.from-spare-part", async ([job]) => {

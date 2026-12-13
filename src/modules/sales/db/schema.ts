@@ -6,13 +6,18 @@ import {
   index,
   integer,
   jsonb,
+  numeric,
   pgSchema,
   text,
+  primaryKey,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 
+import { DUE_KINDS, DUE_STAGES } from "../engine/milestones";
+import { VAT_TREATMENTS } from "../engine/offer";
 import { OPPORTUNITY_SOURCES, OPPORTUNITY_STAGES } from "../engine/pipeline";
 
 /**
@@ -26,6 +31,8 @@ export const salesSchema = pgSchema("sales");
 export { OPPORTUNITY_SOURCES, OPPORTUNITY_STAGES };
 export const SPEC_STATUSES = ["requested", "received", "cancelled"] as const;
 export const SALES_FILE_PURPOSES = ["spec", "contract_scan", "other"] as const;
+export const OFFER_STATUSES = ["draft", "submitted", "approved", "returned", "superseded"] as const;
+export const CONTRACT_STATUSES = ["awaiting_registration", "registered", "cancelled"] as const;
 
 const list = (values: readonly string[]) => values.map((v) => `'${v}'`).join(",");
 
@@ -167,5 +174,180 @@ export const opportunityEvent = salesSchema.table(
   (t) => [
     check("opportunity_event_type_ck", sql`${t.type} ~ '^[a-z][a-z_.]{2,60}$'`),
     index("opportunity_event_opportunity_idx").on(t.opportunityId, t.id),
+  ],
+);
+
+/**
+ * A commercial offer (phase 4). Versions of one offer share its number; a
+ * returned version is superseded by the next draft. While a draft, its lines
+ * are editable JSON; submitting prices them into `offer_line` and freezes the
+ * row (guard trigger in 0036). One live (draft or submitted) per opportunity.
+ */
+export const offer = salesSchema.table(
+  "offer",
+  {
+    id: uuid().primaryKey(),
+    opportunityId: uuid("opportunity_id").notNull(),
+    number: text().notNull(),
+    version: integer().notNull(),
+    status: text().notNull().default("draft"),
+    buildingType: text("building_type").notNull(),
+    documentLocale: text("document_locale").notNull(),
+    validUntil: date("valid_until", { mode: "string" }),
+    notes: text(),
+    draftLines: jsonb("draft_lines").notNull().default([]),
+    vatRuleId: uuid("vat_rule_id"),
+    netBani: bigint("net_bani", { mode: "bigint" }),
+    vatBani: bigint("vat_bani", { mode: "bigint" }),
+    grossBani: bigint("gross_bani", { mode: "bigint" }),
+    submittedBy: uuid("submitted_by"),
+    submittedAt: timestamp("submitted_at", { withTimezone: true }),
+    decidedBy: uuid("decided_by"),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    decisionNote: text("decision_note"),
+    pdfFileId: uuid("pdf_file_id"),
+    revision: integer().notNull().default(1),
+    createdBy: uuid("created_by").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedBy: uuid("updated_by").notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check("offer_number_ck", sql`${t.number} ~ '^OF-[0-9]{4,}$'`),
+    check("offer_version_ck", sql`${t.version} >= 1`),
+    check("offer_revision_ck", sql`${t.revision} >= 1`),
+    check("offer_status_ck", sql.raw(`status IN (${list(OFFER_STATUSES)})`)),
+    check("offer_building_type_ck", sql`${t.buildingType} IN ('residential','commercial')`),
+    check("offer_locale_ck", sql`${t.documentLocale} IN ('ro','ru')`),
+    check("offer_notes_ck", sql`${t.notes} IS NULL OR length(${t.notes}) <= 5000`),
+    check("offer_draft_lines_ck", sql`jsonb_typeof(${t.draftLines}) = 'array'`),
+    check(
+      "offer_priced_ck",
+      sql`(${t.status} = 'draft') = (${t.submittedAt} IS NULL)
+        AND (${t.submittedAt} IS NULL) = (${t.submittedBy} IS NULL)
+        AND (${t.submittedAt} IS NULL) = (${t.grossBani} IS NULL)
+        AND (${t.netBani} IS NULL) = (${t.grossBani} IS NULL)
+        AND (${t.vatBani} IS NULL) = (${t.grossBani} IS NULL)
+        AND (${t.vatRuleId} IS NULL) = (${t.grossBani} IS NULL)
+        AND (${t.grossBani} IS NULL OR (${t.netBani} >= 0 AND ${t.vatBani} >= 0
+             AND ${t.grossBani} = ${t.netBani} + ${t.vatBani}))`,
+    ),
+    check(
+      "offer_decided_ck",
+      sql`(${t.decidedAt} IS NULL) = (${t.decidedBy} IS NULL)
+        AND (${t.status} IN ('approved', 'returned', 'superseded')) = (${t.decidedAt} IS NOT NULL)
+        AND (${t.status} <> 'returned' OR ${t.decisionNote} IS NOT NULL)
+        AND (${t.decisionNote} IS NULL OR length(${t.decisionNote}) BETWEEN 3 AND 1000)`,
+    ),
+    unique("offer_version_uq").on(t.opportunityId, t.version),
+    unique("offer_number_version_uq").on(t.number, t.version),
+    uniqueIndex("offer_live_uq")
+      .on(t.opportunityId)
+      .where(sql`${t.status} IN ('draft', 'submitted')`),
+    index("offer_queue_idx")
+      .on(t.submittedAt)
+      .where(sql`${t.status} = 'submitted'`),
+  ],
+);
+
+/** A priced line of a submitted offer version: written once at submission, never changed. */
+export const offerLine = salesSchema.table(
+  "offer_line",
+  {
+    offerId: uuid("offer_id").notNull(),
+    position: integer().notNull(),
+    description: text().notNull(),
+    quantity: numeric({ precision: 12, scale: 3 }).notNull(),
+    unit: text().notNull(),
+    unitPriceBani: bigint("unit_price_bani", { mode: "bigint" }).notNull(),
+    netBani: bigint("net_bani", { mode: "bigint" }).notNull(),
+    vatTreatment: text("vat_treatment").notNull(),
+    vatRateBp: integer("vat_rate_bp").notNull(),
+    vatBani: bigint("vat_bani", { mode: "bigint" }).notNull(),
+  },
+  (t) => [
+    primaryKey({ name: "offer_line_pk", columns: [t.offerId, t.position] }),
+    check("offer_line_position_ck", sql`${t.position} >= 0`),
+    check("offer_line_description_ck", sql`length(${t.description}) BETWEEN 1 AND 500`),
+    check("offer_line_quantity_ck", sql`${t.quantity} > 0`),
+    check("offer_line_unit_ck", sql`length(${t.unit}) BETWEEN 1 AND 20`),
+    check(
+      "offer_line_amounts_ck",
+      sql`${t.unitPriceBani} >= 0 AND ${t.netBani} >= 0 AND ${t.vatBani} >= 0`,
+    ),
+    check("offer_line_treatment_ck", sql.raw(`vat_treatment IN (${list(VAT_TREATMENTS)})`)),
+    check("offer_line_rate_ck", sql`${t.vatRateBp} BETWEEN 0 AND 10000`),
+  ],
+);
+
+/**
+ * The sales contract an approved offer becomes (one per offer). Legal
+ * registers it later as a register contract (phase 7).
+ */
+export const salesContract = salesSchema.table(
+  "sales_contract",
+  {
+    id: uuid().primaryKey(),
+    offerId: uuid("offer_id").notNull().unique(),
+    opportunityId: uuid("opportunity_id").notNull(),
+    clientId: uuid("client_id").notNull(),
+    buildingId: uuid("building_id").notNull(),
+    status: text().notNull().default("awaiting_registration"),
+    totalGrossBani: bigint("total_gross_bani", { mode: "bigint" }).notNull(),
+    registerContractId: uuid("register_contract_id"),
+    projectId: uuid("project_id"),
+    registeredBy: uuid("registered_by"),
+    registeredAt: timestamp("registered_at", { withTimezone: true }),
+    createdBy: uuid("created_by").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check("sales_contract_status_ck", sql.raw(`status IN (${list(CONTRACT_STATUSES)})`)),
+    check("sales_contract_total_ck", sql`${t.totalGrossBani} >= 0`),
+    check(
+      "sales_contract_registered_ck",
+      sql`(${t.status} = 'registered') = (${t.registeredAt} IS NOT NULL)
+        AND (${t.registeredAt} IS NULL) = (${t.registeredBy} IS NULL)
+        AND (${t.registeredAt} IS NULL) = (${t.registerContractId} IS NULL)`,
+    ),
+    index("sales_contract_status_idx").on(t.status),
+    index("sales_contract_client_idx").on(t.clientId),
+    index("sales_contract_opportunity_idx").on(t.opportunityId),
+  ],
+);
+
+/** When the client pays for an installation: together the milestones come to the contract total. */
+export const contractMilestone = salesSchema.table(
+  "contract_milestone",
+  {
+    id: uuid().primaryKey(),
+    contractId: uuid("contract_id").notNull(),
+    position: integer().notNull(),
+    label: text().notNull(),
+    amountBani: bigint("amount_bani", { mode: "bigint" }).notNull(),
+    dueKind: text("due_kind").notNull(),
+    dueStage: text("due_stage"),
+    dueOn: date("due_on", { mode: "string" }),
+    dueAt: timestamp("due_at", { withTimezone: true }),
+    statementId: uuid("statement_id"),
+    version: integer().notNull().default(1),
+    createdBy: uuid("created_by").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedBy: uuid("updated_by").notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check("milestone_position_ck", sql`${t.position} >= 0`),
+    check("milestone_label_ck", sql`length(${t.label}) BETWEEN 1 AND 200`),
+    check("milestone_amount_ck", sql`${t.amountBani} > 0`),
+    check("milestone_due_kind_ck", sql.raw(`due_kind IN (${list(DUE_KINDS)})`)),
+    check(
+      "milestone_due_ck",
+      sql.raw(`(due_kind = 'signing' AND due_stage IS NULL AND due_on IS NULL)
+        OR (due_kind = 'stage' AND due_stage IN (${list(DUE_STAGES)}) AND due_on IS NULL)
+        OR (due_kind = 'date' AND due_on IS NOT NULL AND due_stage IS NULL)`),
+    ),
+    check("milestone_version_ck", sql`${t.version} >= 1`),
+    unique("milestone_position_uq").on(t.contractId, t.position),
   ],
 );

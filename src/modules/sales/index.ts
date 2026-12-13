@@ -29,7 +29,27 @@ export {
   type SalesFile,
   type SpecRequest,
 } from "./service/specs";
+export {
+  approveOffer,
+  type DraftLine,
+  draftOffer,
+  getOffer,
+  listOffers,
+  listOffersAwaitingApproval,
+  notifyOfferSubmitted,
+  type Offer,
+  OFFER_APPROVED,
+  OFFER_SUBMITTED,
+  type OfferAwaitingApproval,
+  NOTIFY_SUBMITTED_SUBSCRIBER,
+  returnOffer,
+  submitOffer,
+  updateOfferDraft,
+} from "./service/offers";
+export type { VatPolicy } from "./ports";
 export * from "./schemas";
+export { checkMilestones, DUE_KINDS, DUE_STAGES, splitByPercent } from "./engine/milestones";
+export { priceOffer, VAT_TREATMENTS } from "./engine/offer";
 export {
   checkMove,
   isOpen,

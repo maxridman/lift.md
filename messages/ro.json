@@ -520,7 +520,20 @@
     "not_a_lead": "Doar un lead poate fi calificat.",
     "owner_no_access": "Această persoană nu lucrează în vânzări.",
     "stale_opportunity": "Altcineva a modificat oportunitatea între timp. Reîncărcați pagina.",
-    "spec_final": "Această cerere este deja închisă."
+    "spec_final": "Această cerere este deja închisă.",
+    "offer_live": "Oportunitatea are deja o ofertă în lucru.",
+    "offer_not_draft": "Această versiune a ofertei a fost deja trimisă și nu mai poate fi modificată.",
+    "offer_not_submitted": "Oferta nu așteaptă aprobare.",
+    "stale_offer": "Altcineva a modificat oferta între timp. Reîncărcați pagina.",
+    "offer_empty": "Adăugați cel puțin o linie în ofertă.",
+    "offer_zero_total": "Oferta totalizează 0 lei.",
+    "offer_too_large": "Oferta depășește 100 000 000 lei.",
+    "spec_required": "Înregistrați o specificație primită de la furnizor înainte de a trimite oferta.",
+    "vat_rule_missing": "Nu există o regulă TVA pentru lucrări de montaj pentru acest tip de clădire. Rugați contabilitatea să o adauge.",
+    "milestones_required": "Adăugați cel puțin o etapă de plată.",
+    "milestone_amount": "Fiecare etapă are nevoie de o sumă mai mare de 0.",
+    "milestone_due": "Fiecare etapă are nevoie de scadență: la semnare, o etapă a proiectului sau o dată.",
+    "milestones_total": "Etapele trebuie să totalizeze suma ofertei."
   },
   "users": {
     "title": "Utilizatori",
@@ -1390,7 +1403,8 @@
     "lineKinds": {
       "manual": "Manual",
       "service_fee": "Tarif De Deservire",
-      "spare_part": "Piesă De Schimb"
+      "spare_part": "Piesă De Schimb",
+      "project_work": "Lucrări de Montaj"
     },
     "treatments": {
       "exempt": "Scutit",
@@ -1682,6 +1696,18 @@
       "specReceived": {
         "title": "Specificație Primită",
         "body": "Specificația furnizorului pentru {number} a sosit."
+      },
+      "offerSubmitted": {
+        "title": "Ofertă de Aprobat",
+        "body": "Oferta {number} a fost trimisă spre aprobare."
+      },
+      "offerApproved": {
+        "title": "Ofertă Aprobată",
+        "body": "Oferta {number} a fost aprobată."
+      },
+      "offerReturned": {
+        "title": "Ofertă Returnată",
+        "body": "Oferta {number} a fost returnată cu o notă."
       }
     }
   },

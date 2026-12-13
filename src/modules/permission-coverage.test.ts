@@ -63,10 +63,15 @@ const NOT_SERVICES: Record<string, string> = {
   "sales.fromSiteForm": "pure form mapping",
   "sales.isOpen": "pure engine",
   "sales.needsClient": "pure engine",
+  "sales.checkMilestones": "pure engine",
+  "sales.splitByPercent": "pure engine",
+  "sales.priceOffer": "pure engine",
   "projects.canWorkOn": "pure check for screens; services authorize",
   "projects.projectFromForm": "pure form mapping",
   "billing.isLockedFrom":
     "PeriodLock port for the register; reveals only whether months are closed",
+  "billing.projectWorkVatRule":
+    "VatPolicy port for sales offers; reveals only the installation-work VAT rule",
   "billing.closeBlocked": "pure",
   "billing.isEFacturaEndpoint": "pure",
   "billing.planOldestFirst": "pure",
