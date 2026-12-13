@@ -27,6 +27,7 @@
 | `Badge` | TailAdmin | `tone` (semantic colour; `primary` is solid blue with white text so it never reads as a tinted status), `size` | Phase 2 | built (M0) |
 | `Alert` | TailAdmin | `tone`, `title`, `children`, `action` | Phase 2 | built (M0) |
 | `Toast` (`toast()` helper) | lift.md | `tone`, `title`, `description`, `action`; announced via `aria-live`; the close button is a plain button (Base UI's `Toast.Close` is `aria-hidden` while focusable, an axe failure; fixed M2 phase 10) | Phase 2 | built (M0) |
+| `ProgressBar` | lift.md | `value` (0 to 1, clamped), `label` (accessible name; show the numbers as text too); `role="progressbar"` with `aria-valuenow` in percent. Used by the state-register import page (Max 2026-12-13) | Phase 2 | built (company directory) |
 | `Skeleton` | lift.md | `shape` (`line`, `block`, `circle`), `rows` | Phase 2 | built (M0) |
 | `Avatar` | TailAdmin | `name`, `src`, `size`; white initials on solid blue | Phase 2 | built (M0) |
 | `Breadcrumbs` | TailAdmin | `items: {label, href}[]` | Phase 2 | built (M0) |
@@ -93,7 +94,7 @@ One table system for every module, built on TanStack Table v9 with TailAdmin's t
 | `FilterBar` | `search` (debounced 300 ms), `filters: FilterDef[]` (text, select, multi-select, date range, boolean), `onReset`; chips for active filters; bottom sheet on phones | Phase 2 | built (M0) |
 | `DescriptionList` | `items: {label, value}[]`, `columns` (1 to 3) | Phase 3 | built (M0) |
 | `KpiCard` | `label`, `value`, `format`, `delta`, `href` (each figure links to its list) | Phase 3 | built (M0) |
-| `StatusBadge` | `domain` (`statementVersion`, `payment`, `idlePeriod`, `sparePart`, `efactura`, `elevator`, `contract`, `user`, `project`, `task`, `purchaseRequest`, `opportunity`, `specRequest`, `payrollMonth`, `company` (state-register status), `registerImport` (import outcome), ...), `status`; one map gives tone, label key and icon | Phase 2 | built (M0) |
+| `StatusBadge` | `domain` (`statementVersion`, `payment`, `idlePeriod`, `sparePart`, `efactura`, `elevator`, `contract`, `user`, `project`, `task`, `purchaseRequest`, `opportunity`, `specRequest`, `payrollMonth`, `company` (state-register status), `registerImport` (snapshot outcome), `registerSync` (import run phase), ...), `status`; one map gives tone, label key and icon | Phase 2 | built (M0) |
 | `MoneyText` | `bani: bigint`, `currency` (`MDL`), `signDisplay`; `1 234,56 lei`, right-aligned, tabular, negatives in `danger` | Phase 2 | built (M0) |
 | `DateText` | `value`, `format` (`date`, `datetime`, `relative`); timezone `Europe/Chisinau` | Phase 2 | built (M0) |
 | `FinancialSummary` | `rows: {label, bani, emphasis?}[]` (net, VAT, total, paid, outstanding) | Phase 3 | built (M0) |
@@ -122,7 +123,7 @@ One table system for every module, built on TanStack Table v9 with TailAdmin's t
 | `ReasonField` | required reason for sensitive actions and corrections (at least 5 characters) | M1 | planned |
 | `FileUploader` | presigned direct upload (ADR-022): a native file input (no `react-dropzone`) and an optional camera button (`capture="environment"`); per file: SHA-256 in the browser, `POST /api/v1/uploads`, PUT with XHR progress, complete, then polls the check; retry and remove (remove cancels); `onChange({fileIds, busy})` gives the form the uploaded ids (a file still being checked counts). Props `purpose`, `accept`, `camera`, `maxFiles`, `hint`, `transport` (tests). Not yet: an IndexedDB queue for weak signal; Web Crypto needs https or localhost | M2 phase 3 (`src/ui/files`) | built |
 | `FilePicker` | one file for a server-side upload (imports): a native file input shown as a secondary button, the chosen name read out (`aria-live`); the caller checks size and type and passes `error`. Used by the register and bank imports | M3 phase 4 (`src/ui/files`) | built |
-| `useRefreshWhile` | `useRefreshWhile(working)` refreshes the server page while a background job works (2 s growing to 10 s, gives up after about 5 minutes and returns `true`). Used by the register and bank import pages | M3 phase 4 (`src/ui/patterns`) | built |
+| `useRefreshWhile` | `useRefreshWhile(working, { budgetMs?, maxDelayMs? })` refreshes the server page while a background job works (2 s growing to 10 s, gives up after `budgetMs`, about 5 minutes by default, and returns `true`). Used by the register and bank import pages, and the state-register import page (one hour, Max 2026-12-13) | M3 phase 4 (`src/ui/patterns`) | built |
 | `FileList`, `MediaGallery` | a list with type icon, size and download link; a grid of photo thumbnails, video players (`preload="metadata"`) and named PDF tiles. Every link is `/api/v1/files/{id}` (`fileHref`); `formatBytes` | M2 phase 3 (`src/ui/files`) | built |
 | `DocumentPreview` | PDF and image preview in a drawer | later in M2 | planned |
 
