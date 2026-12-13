@@ -59,6 +59,7 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 | [054](#adr-054) | Issuing invoices and sending them to e-Factura (own SOAP client, one upload per invoice version, search before any retry) or exporting XML | Accepted (within the M2 plan, Max 2026-12-12); SFS details still verified at the spike (OQ-04) |
 | [062](#adr-062) | Company directory built now on the platform (amends ADR-046's "after Phase 5"); search by index-bounded prefix and GiST KNN scans, ranked in TypeScript | Accepted (Max, 2026-12-13, "Company directory finalize") |
 | [064](#adr-064) | Production on Railway (Amsterdam), new `production` environment next to `dev`/staging; closes OQ-10 (no Moldovan storage rule in Law 195/2024) and OQ-13 (Railway Storage Bucket) | Accepted (Max, 2026-12-13, decision card) |
+| [066](#adr-066) | Mobile access for field staff: Telegram Mini App plus an installable web app; no native store apps | Accepted (Max, 2026-12-13); build after M5 linking |
 | [067](#adr-067) | 2FA by a code emailed to the work address for Global Admin, Admin, Accounting and Management; trusted device 30 days; admin "Sign out everywhere"; SMS via sms.md later as an optional channel; amends ADR-036 | Accepted (Max, 2026-12-13) |
 
 ---
@@ -504,6 +505,14 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - **Still portable:** the same Docker images; leaving means rebuilding the variables elsewhere and restoring a `pg_dump` (ADR-028).
 - **Rejected:** a VPS in Chisinau (about EUR 30 to 45 a month and we would run the server, proxy, updates and backups ourselves, with no legal need for Moldovan storage); a VPS in the EU (cheaper, same operations burden).
 - **Plan answers (Max, 2026-12-13):** production at `crm.lift.md`, staging at `staging.lift.md`, stickers `qr.lift.md`; no error-tracking service for now (logs, uptime and in-app alerts; revisit after a month of real use); platform mail through the Google Workspace SMTP relay from `no-reply@lift.md`; repo private with GitHub Pro for branch protection; Max holds the accounts and the backup key.
+
+### ADR-066
+**Mobile access for field staff: a Telegram Mini App plus an installable web app. Decided by Max 2026-12-13 (decision card "Choose how field staff get lift.md on their phones", option "Telegram Mini App + web app icon").** Plan: [mobile-app.plan.md](../.claude/plans/mobile-app.plan.md). ADR-063 to ADR-065 are taken by M5, Phase 5 hosting and the Gmail inbox plan.
+- Field pages open inside Telegram from the lift.md bot (menu button in private chat, `t.me/<bot>/<app>?startapp=` links in groups). Login comes from Telegram's signed launch data (`initData`, HMAC-SHA256 with the bot token), checked on the server for freshness (5 minutes) and replay, and mapped through the M5 `identity.telegram_link` to an active user. The session is marked `source = telegram` and lasts 24 hours. Users with a 2FA role are refused there and use the browser. QR scanning uses Telegram's scanner and accepts only our sticker links or lift codes.
+- The same pages are installable from the browser (web app manifest, icons, standalone layout), with no service worker for now.
+- No new npm dependency. Telegram's own `telegram-web-app.js` is loaded on `/tg` only, and only that route's CSP allows `telegram.org`. `frame-ancestors 'none'` stays everywhere, so Telegram Web in a desktop browser is not supported.
+- Defaults for the plan's smaller questions, until Max says otherwise: no QR decoding library (`jsqr`), no web push (the bot notifies field staff), online only, and every linked user without a 2FA role may sign in through Telegram.
+- **Alternatives considered:** installable web app only (iPhone keeps separate Safari and home-screen logins, and has no in-app scanner without a library); native store apps with Capacitor 9 (Apple $99 a year, Google $25, a Mac for iPhone builds, Apple guideline 4.2 risk for website wrappers, Firebase for push against portable infrastructure); a Play Store wrapper (Android only, Play testing rules).
 
 ### ADR-067
 **2FA by emailed code. Decided by Max on 2026-12-13 ("2FA will start with emails"; staff are "old school", so no authenticator app; "dont forget about sms.md - we will add it as optional 2FA"); amends [ADR-036](#adr-036) and [ADR-011](#adr-011).**
