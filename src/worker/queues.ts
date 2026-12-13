@@ -222,6 +222,16 @@ export const QUEUES: readonly QueueSpec[] = [
     deadLetter: DEAD_LETTER,
   },
   {
+    // Read, archive and trash done here, applied in Gmail; applying twice is harmless.
+    name: "mail.modify",
+    retryLimit: 5,
+    retryDelay: 30,
+    retryBackoff: true,
+    retryDelayMax: 1800,
+    expireInSeconds: 120,
+    deadLetter: DEAD_LETTER,
+  },
+  {
     // Revoking twice is harmless (an invalid token counts as revoked).
     name: "mail.revoke",
     retryLimit: 5,

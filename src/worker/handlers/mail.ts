@@ -6,6 +6,7 @@ import {
   listMailboxesToSync,
   type MailboxGateway,
   runConnect,
+  runModify,
   runRevoke,
   runSync,
 } from "@/modules/mail";
@@ -71,5 +72,13 @@ export function syncMailboxHandler(
   return async (job: JobLike) => {
     const { mailboxId } = z.object({ mailboxId: z.uuid() }).parse(job.data);
     return runSync(db, syncActor(requestId()), deps, { mailboxId });
+  };
+}
+
+/** `mail.modify`: applies a thread's read, archive or trash change in Gmail. */
+export function modifyMailHandler(db: Db, deps: { box: SecretBox; gateway: MailboxGateway }) {
+  return async (job: JobLike) => {
+    const { eventId, payload } = messageSchema.parse(job.data);
+    return runModify(db, actorFor("mail.modify", eventId), deps, payload);
   };
 }

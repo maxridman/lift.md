@@ -36,7 +36,9 @@ export {
   MAILBOX_AUTHORIZED,
   MAILBOX_CONNECTED,
   MAILBOX_DISCONNECTED,
+  MODIFY_SUBSCRIBER,
   REVOKE_SUBSCRIBER,
+  THREAD_MODIFIED,
 } from "./service/events";
 export {
   addInboxMember,
@@ -57,3 +59,18 @@ export {
   type WorkerDeps,
 } from "./service/mailboxes";
 export { listMailboxesToSync, runSync, type SyncDeps, type SyncOutcome } from "./service/sync";
+export {
+  changeThread,
+  FOLDERS,
+  type Folder,
+  getThread,
+  type InboxMailbox,
+  listClientThreads,
+  listInboxMailboxes,
+  listThreads,
+  runModify,
+  THREAD_ACTIONS,
+  type ThreadAction,
+  type ThreadSummary,
+  type ThreadView,
+} from "./service/threads";

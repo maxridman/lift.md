@@ -6,7 +6,9 @@ import { appMailConnectDeps } from "@/composition";
 import { runAction } from "@/modules/identity";
 import {
   addInboxMember,
+  changeThread,
   disconnectMailbox,
+  THREAD_ACTIONS,
   removeInboxMember,
   setMailboxPaused,
   startConnect,
@@ -79,5 +81,15 @@ export async function removeInboxMemberAction(raw: unknown) {
   return runAction(raw, memberSchema, (ctx, i) => removeInboxMember(getDb(), ctx, i), {
     ...MAIL,
     name: "mail.member.remove",
+  });
+}
+
+const changeSchema = z.object({ threadId: z.uuid(), action: z.enum(THREAD_ACTIONS) });
+
+/** Read, unread, archive, inbox, trash or restore a thread (applied in Gmail by the worker). */
+export async function changeThreadAction(raw: unknown) {
+  return runAction(raw, changeSchema, (ctx, i) => changeThread(getDb(), ctx, i), {
+    ...MAIL,
+    name: "mail.thread.change",
   });
 }

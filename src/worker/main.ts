@@ -50,6 +50,7 @@ import { COMPANYDIR_SYNC, companydirSyncHandler } from "./handlers/companydir";
 import { verifyUploadHandler } from "./handlers/documents";
 import {
   connectMailboxHandler,
+  modifyMailHandler,
   revokeMailboxHandler,
   syncMailboxHandler,
   syncRoundHandler,
@@ -237,6 +238,11 @@ async function main(): Promise<void> {
     await boss.work("mail.revoke", async ([job]) => {
       if (!job) return;
       log.info({ jobId: job.id, outcome: await revokeMailbox(job) }, "mailbox token revoked");
+    });
+    const modifyMail = modifyMailHandler(db, mailDeps);
+    await boss.work("mail.modify", async ([job]) => {
+      if (!job) return;
+      log.info({ jobId: job.id, outcome: await modifyMail(job) }, "mail change applied in Gmail");
     });
     const syncRound = syncRoundHandler(
       db,

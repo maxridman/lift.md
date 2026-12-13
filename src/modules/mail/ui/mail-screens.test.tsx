@@ -6,8 +6,10 @@ import { ToastProvider } from "@/ui";
 
 import { renderWithIntl } from "../../../../tests/utils/render";
 import { MailAccountsScreen } from "./accounts-screen";
+import { MailInboxScreen } from "./inbox-screen";
 import { SharedInboxesScreen } from "./shared-inboxes-screen";
-import type { MailboxItem, SharedInboxItem } from "./types";
+import { MailThreadScreen } from "./thread-screen";
+import type { MailboxItem, SharedInboxItem, ThreadDetail, ThreadItem } from "./types";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }),
@@ -146,5 +148,162 @@ describe("SharedInboxesScreen", () => {
       </ToastProvider>,
     );
     expect(screen.getByText("No shared inboxes yet")).toBeTruthy();
+  });
+});
+
+const thread = (over: Partial<ThreadItem> = {}): ThreadItem => ({
+  id: "0194f1c2-0000-7000-8000-0000000000b1",
+  subject: "Lift oprit",
+  lastMessageAt: "2026-12-01T08:00:00.000Z",
+  status: null,
+  unread: 1,
+  messages: 2,
+  snippet: "Bună ziua",
+  fromName: "Ion Rusu",
+  fromAddress: "ion@client.md",
+  clients: [{ id: "c1", name: "Dacia 23" }],
+  domainOnly: false,
+  hasAttachments: true,
+  ...over,
+});
+
+describe("MailInboxScreen", () => {
+  beforeEach(cleanup);
+
+  it("offers to connect when the user has no mailbox", () => {
+    renderWithIntl(
+      <MailInboxScreen
+        mailboxes={[]}
+        mailboxId={null}
+        folder="inbox"
+        q=""
+        threads={[]}
+        nextCursor={null}
+      />,
+    );
+    expect(screen.getByText("No mailbox connected yet")).toBeTruthy();
+  });
+
+  it("lists threads with unread marks, client badges and a domain highlight", () => {
+    renderWithIntl(
+      <MailInboxScreen
+        mailboxes={[
+          {
+            id: "m1",
+            kind: "personal",
+            address: "ana@lift.md",
+            displayName: null,
+            status: "active",
+            unread: 3,
+          },
+          {
+            id: "m2",
+            kind: "shared",
+            address: "office@lift.md",
+            displayName: "Office",
+            status: "active",
+            unread: 0,
+          },
+        ]}
+        mailboxId="m1"
+        folder="inbox"
+        q=""
+        threads={[thread(), thread({ id: "t2", subject: "Other", unread: 0, domainOnly: true })]}
+        nextCursor="1764576000000_0194f1c2-0000-7000-8000-0000000000b1"
+      />,
+    );
+    expect(screen.getByText("My Mailbox")).toBeTruthy();
+    expect(screen.getByLabelText("3 unread conversations")).toBeTruthy();
+    expect(screen.getByText("Lift oprit")).toBeTruthy();
+    expect(screen.getByText("Dacia 23")).toBeTruthy();
+    expect(screen.getByText("Dacia 23 (same domain)")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Older" })).toBeTruthy();
+    expect(screen.getAllByRole("link", { name: /Lift oprit/ })[0]!.getAttribute("href")).toContain(
+      "/mail/threads/",
+    );
+  });
+});
+
+describe("MailThreadScreen", () => {
+  beforeEach(cleanup);
+
+  const detail = (over: Partial<ThreadDetail> = {}): ThreadDetail => ({
+    id: "0194f1c2-0000-7000-8000-0000000000c1",
+    subject: "Lift oprit",
+    mailbox: { id: "m1", kind: "personal", label: "My Mailbox" },
+    clients: [{ id: "c1", name: "Dacia 23", match: "domain" }],
+    canWork: true,
+    messages: [
+      {
+        id: "x1",
+        direction: "in",
+        sentAt: "2026-12-01T08:00:00.000Z",
+        fromName: "Ion",
+        bodyText: "",
+        bodyHtml: '<p>Hi</p><img data-remote-src="https://t.example/p.gif" />',
+        unread: true,
+        trashed: false,
+        inInbox: true,
+        participants: [{ role: "from", address: "ion@client.md", name: "Ion" }],
+        attachments: [
+          {
+            id: "a1",
+            filename: "act.pdf",
+            mimeType: "application/pdf",
+            sizeBytes: 2048,
+            inline: false,
+            state: "remote",
+          },
+          {
+            id: "a2",
+            filename: "run.exe",
+            mimeType: "application/x-msdownload",
+            sizeBytes: 10,
+            inline: false,
+            state: "blocked",
+          },
+        ],
+      },
+    ],
+    ...over,
+  });
+
+  it("marks an unread thread read on opening, and shows images only on request", async () => {
+    const change = ok();
+    renderWithIntl(
+      <ToastProvider>
+        <MailThreadScreen thread={detail()} change={change} showClientLinks />
+      </ToastProvider>,
+    );
+    await vi.waitFor(() =>
+      expect(change).toHaveBeenCalledWith({ threadId: detail().id, action: "read" }),
+    );
+    expect(screen.getByText("Dacia 23 (same domain, check)")).toBeTruthy();
+    expect(screen.getByText("act.pdf")).toBeTruthy();
+    expect(screen.getByText("Blocked: program file")).toBeTruthy();
+    const frame = document.querySelector("iframe")!;
+    expect(frame.getAttribute("srcdoc")).not.toContain(' src="https://t.example');
+    await userEvent.click(screen.getByRole("button", { name: "Show Images" }));
+    expect(document.querySelector("iframe")!.getAttribute("srcdoc")).toContain(
+      ' src="https://t.example/p.gif"',
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Archive" }));
+    expect(change).toHaveBeenLastCalledWith({ threadId: detail().id, action: "archive" });
+  });
+
+  it("offers no changes to a member without mail.inbox.work", () => {
+    const change = ok();
+    renderWithIntl(
+      <ToastProvider>
+        <MailThreadScreen
+          thread={detail({ canWork: false })}
+          change={change}
+          showClientLinks={false}
+        />
+      </ToastProvider>,
+    );
+    expect(screen.queryByRole("button", { name: "Archive" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Move to Trash" })).toBeNull();
+    expect(change).not.toHaveBeenCalled();
   });
 });

@@ -105,9 +105,9 @@ export function AppFrame({
           {
             id: "mail",
             label: t("mail"),
-            href: "/mail/accounts",
+            href: "/mail",
             icon: Mail,
-            permission: "mail.connect",
+            permission: ["mail.connect", "mail.inbox.read"],
           },
         ],
       },

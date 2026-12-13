@@ -3183,6 +3183,66 @@
       "removeMember": "Elimină Membrul",
       "pickPerson": "Alegeți o persoană",
       "formerUser": "Fost utilizator"
+    },
+    "inbox": {
+      "description": "Cutia dvs. poștală lift.md și cutiile comune din care faceți parte.",
+      "accounts": "Conturi de E-mail",
+      "noMailboxes": "Încă nu ați conectat nicio cutie poștală",
+      "noMailboxesHint": "Conectați Gmail-ul lift.md pentru a citi și a răspunde la e-mailuri aici.",
+      "connect": "Conectează Gmail",
+      "mailboxes": "Cutii poștale",
+      "myMailbox": "Cutia Mea Poștală",
+      "unreadCount": "{count, plural, one {# conversație necitită} few {# conversații necitite} other {# de conversații necitite}}",
+      "folders": {
+        "inbox": "Primite",
+        "sent": "Trimise",
+        "archive": "Arhivă",
+        "trash": "Coș"
+      },
+      "search": "Caută",
+      "searchHint": "Expeditor, adresă sau subiect",
+      "noResults": "Nicio conversație nu corespunde căutării",
+      "empty": {
+        "inbox": "Nu aveți e-mailuri primite",
+        "sent": "Nu există e-mailuri trimise",
+        "archive": "Nimic arhivat",
+        "trash": "Coșul este gol"
+      },
+      "unknownSender": "Expeditor necunoscut",
+      "unread": "Necitit:",
+      "noSubject": "(fără subiect)",
+      "domainMatch": "{name} (același domeniu)",
+      "hasAttachments": "Are atașamente",
+      "older": "Mai vechi",
+      "client": "Client"
+    },
+    "thread": {
+      "noSubject": "(fără subiect)",
+      "back": "Înapoi la e-mail",
+      "clients": "Clienți",
+      "domainMatch": "{name} (același domeniu, verificați)",
+      "markUnread": "Marchează Necitit",
+      "archive": "Arhivează",
+      "moveToInbox": "Mută în Primite",
+      "trash": "Mută în Coș",
+      "restore": "Restabilește",
+      "unknownSender": "Expeditor necunoscut",
+      "to": "Către: {list}",
+      "cc": "Cc: {list}",
+      "sent": "Trimis",
+      "inTrash": "În Coș",
+      "imagesBlocked": "Imaginile de pe internet sunt ascunse, ca expeditorul să nu vadă că ați deschis mesajul.",
+      "showImages": "Arată Imaginile",
+      "attachments": "Atașamente",
+      "blocked": "Blocat: fișier program",
+      "tooLarge": "Prea mare"
+    },
+    "clientCard": {
+      "title": "E-mail",
+      "empty": "Nu există e-mailuri cu acest client în cutiile dvs.",
+      "emptyHint": "Aici apar e-mailurile pe care dvs. sau cutiile comune le schimbați cu acest client.",
+      "noSubject": "(fără subiect)",
+      "domainMatch": "Același domeniu"
     }
   }
 }

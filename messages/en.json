@@ -3183,6 +3183,66 @@
       "removeMember": "Remove Member",
       "pickPerson": "Choose a person",
       "formerUser": "Former user"
+    },
+    "inbox": {
+      "description": "Your lift.md mailbox and the shared inboxes you belong to.",
+      "accounts": "Mail Accounts",
+      "noMailboxes": "No mailbox connected yet",
+      "noMailboxesHint": "Connect your lift.md Gmail to read and answer mail here.",
+      "connect": "Connect My Gmail",
+      "mailboxes": "Mailboxes",
+      "myMailbox": "My Mailbox",
+      "unreadCount": "{count, plural, one {# unread conversation} other {# unread conversations}}",
+      "folders": {
+        "inbox": "Inbox",
+        "sent": "Sent",
+        "archive": "Archive",
+        "trash": "Trash"
+      },
+      "search": "Search",
+      "searchHint": "Sender, address or subject",
+      "noResults": "No conversations match your search",
+      "empty": {
+        "inbox": "Your inbox is empty",
+        "sent": "No sent mail",
+        "archive": "Nothing archived",
+        "trash": "Trash is empty"
+      },
+      "unknownSender": "Unknown sender",
+      "unread": "Unread:",
+      "noSubject": "(no subject)",
+      "domainMatch": "{name} (same domain)",
+      "hasAttachments": "Has attachments",
+      "older": "Older",
+      "client": "Client"
+    },
+    "thread": {
+      "noSubject": "(no subject)",
+      "back": "Back to mail",
+      "clients": "Clients",
+      "domainMatch": "{name} (same domain, check)",
+      "markUnread": "Mark Unread",
+      "archive": "Archive",
+      "moveToInbox": "Move to Inbox",
+      "trash": "Move to Trash",
+      "restore": "Restore",
+      "unknownSender": "Unknown sender",
+      "to": "To: {list}",
+      "cc": "Cc: {list}",
+      "sent": "Sent",
+      "inTrash": "In Trash",
+      "imagesBlocked": "Images from the internet are hidden, so the sender cannot see that you opened this.",
+      "showImages": "Show Images",
+      "attachments": "Attachments",
+      "blocked": "Blocked: program file",
+      "tooLarge": "Too large"
+    },
+    "clientCard": {
+      "title": "Email",
+      "empty": "No email with this client in your mailboxes",
+      "emptyHint": "Mail you or your shared inboxes exchange with this client appears here.",
+      "noSubject": "(no subject)",
+      "domainMatch": "Same domain"
     }
   }
 }
