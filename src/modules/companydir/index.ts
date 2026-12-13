@@ -7,9 +7,29 @@ export type { RegisterFileInfo, RegisterSource } from "./ports";
 export {
   importRegisterFile,
   SNAPSHOT_APPLIED,
+  STALE_RUN_MS,
+  type SyncProgress,
   type SyncReport,
   syncFromSource,
 } from "./service/sync";
+export {
+  isStale,
+  listSyncRuns,
+  MAX_REGISTER_UPLOAD_BYTES,
+  QUEUED_STALE_MS,
+  REGISTER_FILES,
+  requestSync,
+  requestUploadSync,
+  requestUploadSyncSchema,
+  type RunDeps,
+  type RunOutcome,
+  type RunPhase,
+  runSyncJob,
+  type RunTrigger,
+  SYNC_REQUESTED,
+  type SyncRunView,
+  type SyncStatus,
+} from "./service/runs";
 export {
   type CompanyDetail,
   type CompanyHit,
@@ -22,9 +42,7 @@ export {
   changesForIdnosSchema,
   type CompanyChangeView,
   listSnapshots,
-  requestSync,
   type SnapshotView,
-  SYNC_REQUESTED,
   WATCHED_KINDS,
   type WatchedKind,
 } from "./service/watch";

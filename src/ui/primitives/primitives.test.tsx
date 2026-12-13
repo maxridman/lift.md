@@ -11,6 +11,7 @@ import { Checkbox, Switch } from "./checkbox";
 import { Dialog, Drawer } from "./dialog";
 import { Field } from "./field";
 import { Input, Textarea } from "./input";
+import { ProgressBar } from "./progress-bar";
 import { RadioGroup } from "./radio-group";
 import { Skeleton } from "./skeleton";
 import { Tabs } from "./tabs";
@@ -147,6 +148,28 @@ describe("display primitives", () => {
     expect(screen.getByText("Paid")).toBeInTheDocument();
     expect(screen.getByRole("alert")).toHaveTextContent("Upload failed");
     expect(screen.getByLabelText("Ion Popescu")).toHaveTextContent("IP");
+  });
+
+  it("ProgressBar reports a clamped percentage", () => {
+    renderWithIntl(
+      <>
+        <ProgressBar value={0.42} label="Saving companies" />
+        <ProgressBar value={3} label="Over" />
+        <ProgressBar value={Number.NaN} label="Unknown" />
+      </>,
+    );
+    expect(screen.getByRole("progressbar", { name: "Saving companies" })).toHaveAttribute(
+      "aria-valuenow",
+      "42",
+    );
+    expect(screen.getByRole("progressbar", { name: "Over" })).toHaveAttribute(
+      "aria-valuenow",
+      "100",
+    );
+    expect(screen.getByRole("progressbar", { name: "Unknown" })).toHaveAttribute(
+      "aria-valuenow",
+      "0",
+    );
   });
 
   it("initials handles single and multi-part names", () => {

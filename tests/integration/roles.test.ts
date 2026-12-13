@@ -186,6 +186,7 @@ describeWithDb("database roles", () => {
           "company_change",
           "company_role",
           "snapshot",
+          "sync_run",
         ].map((t) => ({ t, ins: true, upd: t !== "company_change" })),
       );
     });
@@ -195,6 +196,8 @@ describeWithDb("database roles", () => {
       expect(await sqlState(app, "DELETE FROM companydir.company")).toBe(DENIED);
       expect(await sqlState(app, "DELETE FROM companydir.company_role")).toBe(DENIED);
       expect(await sqlState(app, "TRUNCATE companydir.company_activity")).toBe(DENIED);
+      // Import runs are kept as history (0055).
+      expect(await sqlState(app, "DELETE FROM companydir.sync_run")).toBe(DENIED);
     });
   });
 

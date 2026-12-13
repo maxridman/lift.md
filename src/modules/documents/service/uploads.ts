@@ -46,7 +46,7 @@ import { safeOriginalName } from "./files";
  * 4. `fileDownloadUrl`: a verified file only, with the owning module's read
  *    permission; a short-lived presigned GET.
  */
-export type UploadType = "jpg" | "png" | "webp" | "heic" | "pdf" | "mp4" | "mov";
+export type UploadType = "jpg" | "png" | "webp" | "heic" | "pdf" | "mp4" | "mov" | "xlsx";
 
 const MB = 1024 * 1024;
 
@@ -84,6 +84,17 @@ const TYPES: Record<
     mime: "video/quicktime",
     extensions: ["mov"],
     sniffed: ["video/quicktime"],
+    maxBytes: 200 * MB,
+  },
+  // The state register file (companydir, ADR-062): a workbook is a zip, and file-type names
+  // it from the first entries only when they come first; the importer checks the zip itself.
+  xlsx: {
+    mime: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    extensions: ["xlsx"],
+    sniffed: [
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "application/zip",
+    ],
     maxBytes: 200 * MB,
   },
 };

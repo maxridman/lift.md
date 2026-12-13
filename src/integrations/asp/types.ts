@@ -12,5 +12,9 @@ export interface RegisterFileInfo {
 
 export interface RegisterSource {
   latest(): Promise<RegisterFileInfo>;
-  download(info: RegisterFileInfo, toPath: string): Promise<{ sha256: string; bytes: number }>;
+  download(
+    info: RegisterFileInfo,
+    toPath: string,
+    onBytes?: (bytes: number) => void,
+  ): Promise<{ sha256: string; bytes: number }>;
 }
