@@ -8,6 +8,67 @@ const valid = {
 };
 
 describe("parseServerEnv", () => {
+  // Phase 5: APP_ENV=production refuses to start with anything that belongs
+  // to a demo or a laptop. Error messages name the variables, never values.
+  const production = {
+    NODE_ENV: "production",
+    APP_ENV: "production",
+    DATABASE_URL: "postgres://lift_app_login:s3cret-app-password@db.internal:5432/lift",
+    DATABASE_MIGRATE_URL: "postgres://postgres:owner-password@db.internal:5432/lift",
+    DATABASE_APP_PASSWORD: "p".repeat(32),
+    APP_URL: "https://crm.lift.md",
+    BETTER_AUTH_SECRET: "b".repeat(40),
+    CREDENTIALS_MASTER_KEY: `1:${Buffer.alloc(32, 7).toString("base64")}`,
+    SMTP_URL: "smtp://smtp-relay.gmail.com:587",
+    MAIL_FROM: "lift.md <no-reply@lift.md>",
+    S3_ENDPOINT: "https://storage.railway.app",
+    S3_ACCESS_KEY: "tid_realkey",
+    S3_SECRET_KEY: "tsec_realsecretvalue",
+    GOTENBERG_URL: "http://gotenberg.railway.internal:3000",
+    CLIENT_IP_HEADER: "x-real-ip",
+  };
+
+  it("starts production when every production rule holds", () => {
+    const env = parseServerEnv(production);
+    expect(env.APP_ENV).toBe("production");
+    expect(parseServerEnv(valid).APP_ENV).toBe("local");
+  });
+
+  it.each([
+    ["APP_URL", { APP_URL: undefined }],
+    ["APP_URL", { APP_URL: "http://crm.lift.md" }],
+    ["BETTER_AUTH_SECRET", { BETTER_AUTH_SECRET: undefined }],
+    ["CREDENTIALS_MASTER_KEY", { CREDENTIALS_MASTER_KEY: undefined }],
+    ["SMTP_URL", { SMTP_URL: undefined }],
+    ["SMTP_URL", { SMTP_URL: "smtp://mailpit:1025" }],
+    ["SMTP_URL", { SMTP_URL: "smtp://localhost:1025" }],
+    ["MAIL_FROM", { MAIL_FROM: undefined }],
+    ["EFACTURA_GATEWAY", { EFACTURA_GATEWAY: "fake", EFACTURA_ALLOW_FAKE: "1" }],
+    ["S3_ACCESS_KEY", { S3_ACCESS_KEY: "lift-local" }],
+    ["S3_SECRET_KEY", { S3_SECRET_KEY: "lift-local-secret" }],
+    ["S3_ENDPOINT", { S3_ENDPOINT: undefined }],
+    ["DATABASE_URL", { DATABASE_URL: "postgres://postgres:owner-password@db.internal:5432/lift" }],
+    ["GOTENBERG_URL", { GOTENBERG_URL: undefined }],
+    ["ENABLE_UI_PREVIEW", { ENABLE_UI_PREVIEW: "1" }],
+    ["QR_BASE_URL", { QR_BASE_URL: "http://qr.lift.md" }],
+  ])("refuses production without a safe %s", (name, change) => {
+    const source: Record<string, string | undefined> = { ...production, ...change };
+    let message = "";
+    try {
+      parseServerEnv(source);
+    } catch (error) {
+      message = (error as Error).message;
+    }
+    expect(message).toContain(name);
+    expect(message).not.toMatch(/owner-password|s3cret|lift-local-secret/);
+  });
+
+  it("keeps staging and local free of the production rules", () => {
+    const relaxed = { ...production, SMTP_URL: "smtp://mailpit:1025", S3_ACCESS_KEY: "lift-local" };
+    expect(parseServerEnv({ ...relaxed, APP_ENV: "staging" }).APP_ENV).toBe("staging");
+    expect(() => parseServerEnv({ ...relaxed, APP_ENV: "prod" })).toThrow(/APP_ENV/);
+  });
+
   it("accepts a valid environment and applies defaults", () => {
     const env = parseServerEnv(valid);
     expect(env.DATABASE_URL).toBe(valid.DATABASE_URL);
@@ -21,6 +82,35 @@ describe("parseServerEnv", () => {
     expect(() => parseServerEnv(prod)).toThrow(/EFACTURA_GATEWAY/);
     expect(parseServerEnv({ ...prod, EFACTURA_ALLOW_FAKE: "1" }).EFACTURA_GATEWAY).toBe("fake");
     expect(parseServerEnv(valid).EFACTURA_GATEWAY).toBe("soap");
+  });
+
+  it("reads the migrate-only owner URL and app login, and checks them", () => {
+    const env = parseServerEnv(valid);
+    expect(env.DATABASE_MIGRATE_URL).toBeUndefined();
+    expect(env.DATABASE_APP_LOGIN).toBe("lift_app_login");
+    expect(env.DATABASE_APP_PASSWORD).toBeUndefined();
+
+    const set = parseServerEnv({
+      ...valid,
+      DATABASE_MIGRATE_URL: "postgres://owner:x@db:5432/lift",
+      DATABASE_APP_PASSWORD: "a".repeat(32),
+      DATABASE_APP_LOGIN: "lift_app_prod",
+    });
+    expect(set.DATABASE_MIGRATE_URL).toBe("postgres://owner:x@db:5432/lift");
+    expect(set.DATABASE_APP_LOGIN).toBe("lift_app_prod");
+
+    expect(() => parseServerEnv({ ...valid, DATABASE_MIGRATE_URL: "http://x" })).toThrow(
+      /DATABASE_MIGRATE_URL/,
+    );
+    expect(() => parseServerEnv({ ...valid, DATABASE_APP_PASSWORD: "short" })).toThrow(
+      /DATABASE_APP_PASSWORD/,
+    );
+    expect(() => parseServerEnv({ ...valid, DATABASE_APP_LOGIN: "Bad Name" })).toThrow(
+      /DATABASE_APP_LOGIN/,
+    );
+    expect(parseServerEnv({ ...valid, DATABASE_MIGRATE_URL: "" }).DATABASE_MIGRATE_URL).toBe(
+      undefined,
+    );
   });
 
   it("rejects a missing DATABASE_URL", () => {

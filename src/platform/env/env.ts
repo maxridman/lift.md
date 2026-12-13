@@ -47,9 +47,31 @@ export function cronProblem(expression: string): string | null {
 const serverEnvSchema = z
   .object({
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+    // Which deployment this is (Phase 5). NODE_ENV=production is also the staging build,
+    // so only APP_ENV=production switches on the production rules below.
+    APP_ENV: z.enum(["local", "staging", "production"]).default("local"),
     DATABASE_URL: z
       .string()
       .regex(/^postgres(ql)?:\/\/.+/, { message: "must be a postgres:// URL" }),
+    // Migrate only (Phase 5, DATABASE.md section 10): the owner's URL, so app and worker can
+    // connect as the app login in DATABASE_URL. Unset: migrate uses DATABASE_URL (local dev).
+    DATABASE_MIGRATE_URL: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z
+        .string()
+        .regex(/^postgres(ql)?:\/\/.+/, { message: "must be a postgres:// URL" })
+        .optional(),
+    ),
+    // Migrate only: when the password is set, migrate creates the app login (a member of
+    // lift_app, no other powers) or sets its password, on every run (platform/db/app-login).
+    DATABASE_APP_LOGIN: z
+      .string()
+      .regex(/^[a-z][a-z0-9_]{2,62}$/, { message: "lowercase letters, digits or _" })
+      .default("lift_app_login"),
+    DATABASE_APP_PASSWORD: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z.string().min(24).optional(),
+    ),
     ENABLE_UI_PREVIEW: z
       .string()
       .optional()
@@ -237,7 +259,71 @@ const serverEnvSchema = z
       env.NODE_ENV !== "production" ||
       env.EFACTURA_ALLOW_FAKE === "1",
     { path: ["EFACTURA_GATEWAY"], message: "fake in production needs EFACTURA_ALLOW_FAKE=1" },
+  )
+  .superRefine((env, ctx) => {
+    if (env.APP_ENV !== "production") return;
+    for (const [name, problem] of productionProblems(env)) {
+      ctx.addIssue({ code: "custom", path: [name], message: problem });
+    }
+  });
+
+/** Values that belong to a laptop or the demo: .env.example and docker/compose.yml. */
+const EXAMPLE_VALUES = new Set(["lift-local", "lift-local-secret", "minioadmin", "rustfsadmin"]);
+const LOCAL_MAIL_HOSTS = new Set(["mailpit", "localhost", "127.0.0.1", "::1"]);
+
+function isHttps(url: string | undefined): boolean {
+  return !!url && new URL(url).protocol === "https:";
+}
+
+function userOf(url: string): string {
+  try {
+    return decodeURIComponent(new URL(url).username);
+  } catch {
+    return "";
+  }
+}
+
+/**
+ * APP_ENV=production refuses to start on anything that belongs to a demo or
+ * a laptop (Phase 5 plan, scope 4). Messages never carry a value.
+ */
+function productionProblems(env: ServerEnv): [string, string][] {
+  const problems: [string, string][] = [];
+  const need = (ok: boolean, name: string, message: string) => {
+    if (!ok) problems.push([name, message]);
+  };
+  need(isHttps(env.APP_URL), "APP_URL", "https origin required in production");
+  need(isHttps(env.QR_BASE_URL), "QR_BASE_URL", "https required in production");
+  need(!!env.BETTER_AUTH_SECRET, "BETTER_AUTH_SECRET", "required in production");
+  need(!!env.CREDENTIALS_MASTER_KEY, "CREDENTIALS_MASTER_KEY", "required in production");
+  need(!!env.MAIL_FROM, "MAIL_FROM", "required in production");
+  need(
+    !!env.SMTP_URL && !LOCAL_MAIL_HOSTS.has(new URL(env.SMTP_URL).hostname),
+    "SMTP_URL",
+    "a real mail relay, not Mailpit, in production",
   );
+  need(env.EFACTURA_GATEWAY === "soap", "EFACTURA_GATEWAY", "the fake is refused in production");
+  need(!!env.S3_ENDPOINT, "S3_ENDPOINT", "required in production");
+  need(
+    !!env.S3_ACCESS_KEY && !EXAMPLE_VALUES.has(env.S3_ACCESS_KEY),
+    "S3_ACCESS_KEY",
+    "a real key, not the example, in production",
+  );
+  need(
+    !!env.S3_SECRET_KEY && !EXAMPLE_VALUES.has(env.S3_SECRET_KEY),
+    "S3_SECRET_KEY",
+    "a real key, not the example, in production",
+  );
+  need(!!env.GOTENBERG_URL, "GOTENBERG_URL", "required in production");
+  need(!env.ENABLE_UI_PREVIEW, "ENABLE_UI_PREVIEW", "the UI preview is off in production");
+  // App and worker connect as the app login (DATABASE.md section 10); the owner only migrates.
+  need(
+    userOf(env.DATABASE_URL) === env.DATABASE_APP_LOGIN,
+    "DATABASE_URL",
+    "must connect as DATABASE_APP_LOGIN in production",
+  );
+  return problems;
+}
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
 

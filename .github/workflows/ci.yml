@@ -177,11 +177,16 @@ jobs:
       - run: |
           echo "BETTER_AUTH_SECRET=$(node -e "console.log(require('crypto').randomBytes(32).toString('base64'))")" >> "$GITHUB_ENV"
           echo "CREDENTIALS_MASTER_KEY=1:$(node -e "console.log(require('crypto').randomBytes(32).toString('base64'))")" >> "$GITHUB_ENV"
+          echo "DATABASE_APP_PASSWORD=$(node -e "console.log(require('crypto').randomBytes(24).toString('hex'))")" >> "$GITHUB_ENV"
+      # Migrate as the owner and create the app login (Phase 5); app and worker then run as
+      # lift_app_login, as in production, so every e2e journey proves the grants. Specs keep
+      # the owner URL in DATABASE_URL for their own setup.
       - run: pnpm db:migrate
+      - run: echo "E2E_APP_DATABASE_URL=postgres://lift_app_login:${DATABASE_APP_PASSWORD}@postgres:5432/lift" >> "$GITHUB_ENV"
       - run: pnpm build
         env: { ENABLE_UI_PREVIEW: "0" }
       - name: Start the worker
-        run: nohup pnpm exec tsx src/worker/main.ts > worker.log 2>&1 &
+        run: DATABASE_URL="$E2E_APP_DATABASE_URL" nohup pnpm exec tsx src/worker/main.ts > worker.log 2>&1 &
       - run: pnpm test:e2e:auth
       - run: pnpm test:e2e:auth:mobile
       - if: failure()

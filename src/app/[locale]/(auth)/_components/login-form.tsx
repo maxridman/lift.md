@@ -11,6 +11,7 @@ import { latinOnly } from "@/modules/identity/engine/password-policy";
 import { Alert, Button, buttonVariants, Card, Form, FormField, Input, zodErrorMap } from "@/ui";
 
 import { authPost, type AuthResult } from "./auth-api";
+import { CodeForm } from "./code-form";
 
 const PHONE = /^\+[1-9][0-9]{6,14}$/;
 const schema = z.object({
@@ -30,6 +31,7 @@ export function LoginForm({ next, servicePhone }: { next: string; servicePhone?:
   const t = useTranslations("auth.login");
   const locale = useLocale();
   const [result, setResult] = useState<AuthResult | null>(null);
+  const [codeStep, setCodeStep] = useState(false);
   const form = useForm<Values, unknown, z.output<typeof schema>>({
     resolver: zodResolver(schema, { error: zodErrorMap }),
     defaultValues: { identifier: "", password: "" },
@@ -42,12 +44,32 @@ export function LoginForm({ next, servicePhone }: { next: string; servicePhone?:
       ? await authPost("/sign-in/phone-number", { phoneNumber: phone, password: values.password })
       : await authPost("/sign-in/email", { email: values.identifier, password: values.password });
     if (outcome === "ok") {
-      // A full navigation, so the server reads the new session cookie; the
-      // start page then opens `next` in the user's saved language.
-      window.location.assign(`/${locale}/start?next=${encodeURIComponent(next)}`);
+      enter();
+      return;
+    }
+    if (outcome === "two_factor") {
+      setCodeStep(true);
       return;
     }
     setResult(outcome);
+  }
+
+  function enter() {
+    // A full navigation, so the server reads the new session cookie; the
+    // start page then opens `next` in the user's saved language.
+    window.location.assign(`/${locale}/start?next=${encodeURIComponent(next)}`);
+  }
+
+  if (codeStep) {
+    return (
+      <CodeForm
+        onDone={enter}
+        onRestart={() => {
+          form.reset({ identifier: form.getValues("identifier"), password: "" });
+          setCodeStep(false);
+        }}
+      />
+    );
   }
 
   const message =

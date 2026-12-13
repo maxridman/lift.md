@@ -53,6 +53,20 @@ export async function markAttemptFailed(
   return row?.attempts;
 }
 
+/** Gives up one queued delivery that is too old to be useful (a late sign-in code) and wipes its secret. */
+export async function expireDelivery(tx: DbExecutor, id: string): Promise<void> {
+  await tx
+    .update(delivery)
+    .set({
+      status: "failed",
+      lastError: "expired before it was sent",
+      secretCiphertext: null,
+      secretNonce: null,
+      secretKeyVersion: null,
+    })
+    .where(sql`${delivery.id} = ${id} AND ${delivery.status} = 'queued'`);
+}
+
 /** Gives up queued deliveries older than `hours` (a lost or dead-lettered job) and wipes their secret. */
 export async function expireQueued(tx: DbExecutor, hours: number): Promise<string[]> {
   const rows = await tx

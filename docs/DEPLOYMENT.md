@@ -47,8 +47,10 @@
 
 | Variable | Purpose | From |
 |---|---|---|
+| `APP_ENV` | `local` (default), `staging` or `production`. `NODE_ENV=production` is also the staging build, so only `APP_ENV=production` switches on the production rules: app (at server start, `src/instrumentation.ts`) and worker refuse to start, naming the variable but never its value, unless `APP_URL` and `QR_BASE_URL` are https, `BETTER_AUTH_SECRET`, `CREDENTIALS_MASTER_KEY`, `MAIL_FROM`, `S3_ENDPOINT` and `GOTENBERG_URL` are set, `SMTP_URL` is not Mailpit or localhost, `EFACTURA_GATEWAY=soap`, the S3 keys are not the example ones, `ENABLE_UI_PREVIEW` is off, and `DATABASE_URL` connects as `DATABASE_APP_LOGIN` | Phase 5 |
 | `DATABASE_URL` | Postgres connection for the app role (`lift_app`) | M0 |
-| `DATABASE_MIGRATE_URL` | owner role, used by `migrate` only | M0 |
+| `DATABASE_MIGRATE_URL` | owner role, used by `migrate` only (`scripts/migrate.ts`; unset locally, where migrate uses `DATABASE_URL`) | M0, read since Phase 5 |
+| `DATABASE_APP_LOGIN`, `DATABASE_APP_PASSWORD` | migrate only: with the password set (at least 24 characters), migrate creates the app login (default `lift_app_login`, member of `lift_app`) or sets its password on every run ([DATABASE.md](DATABASE.md#10-database-roles-and-seed-data)); `DATABASE_URL` of app and worker uses that login | Phase 5 |
 | `LOG_LEVEL` | pino level (`info` by default) | M0 |
 | `ENABLE_UI_PREVIEW` | build-time flag: `1` builds `/ui-preview` into a preview image (never the production image) | M0 |
 | `CLIENT_IP_HEADER` | `x-forwarded-for` (default; Caddy, first entry) or `x-real-ip` (Railway's edge, which does not set X-Forwarded-For). The only header trusted for the client address: login and QR rate limits and session records use it. Set it to what the proxy in front of the app overwrites, never to a header a client can send through | M2 |
@@ -111,6 +113,7 @@ flowchart LR
 
 - **CI** (`ci.yml`) runs on every PR and push; its gates are in [TESTING.md](TESTING.md#7-ci-gates). On `main` it builds one multi-stage image (Next standalone and the worker bundle), tags it with the git SHA, scans it and pushes it to GHCR. Image builds start in M0; nothing is deployed until Phase 5.
 - **Deploy** (`deploy.yml`): pull the image, run `migrate`, start `app` and `worker`, wait for `healthy`. Staging deploys automatically from `main`; production uses `workflow_dispatch` with a GitHub environment that requires Max's approval ([OQ-24](DECISIONS.md#open-decisions)). Deploys avoid days 1 to 3 of each month (billing close).
+- **Production releases on Railway (Phase 5, [ADR-064](DECISIONS.md#adr-064)), replacing the `deploy.yml` design above while production runs on Railway:** the `production` environment's app and worker track the `production` branch, with Railway's "Wait for CI" on. A release is a PR from `main` into `production` that Max merges (merging is the approval; GitHub's required reviewers for environments are not available on private repos below Enterprise). `.github/workflows/release.yml` checks that the PR comes from `main` and fails on days 1 to 3 of the month, Chisinau time, both on the PR and on the push, unless the PR title carries `[billing-close-override]` (`releaseWindowProblem` in `platform/dates`, unit-tested with fixed clocks). The full CI runs on the release PR too. Staging (the `dev` environment) keeps deploying from `main`.
 - **Rollback:** redeploy the previous image tag. Migrations follow expand/contract so the previous image still works with the newer schema ([DATABASE.md](DATABASE.md#9-migration-strategy)); a destructive "contract" step ships only after the release that stopped using the old shape.
 - **Evidence:** each deploy records the image SHA, the migrations applied, the health result and the approver in the GitHub Actions run.
 - **Least privilege:** the server pulls with a read-only registry token; CI deploys over SSH as a non-root `deploy` user allowed only to run Compose for this project; the database owner credential is available to `migrate` only; production secrets live in the GitHub `production` environment or the platform's secret store, never in secrets that PR builds can read.
@@ -125,6 +128,8 @@ flowchart LR
 - Business alerts go to admins through notifications: dead-letter jobs, e-Factura submissions stuck in `unknown` for over 2 hours, backup failure, disk over 80%.
 
 ## 10. Hosting selection (Phase 5)
+
+**Decided 2026-12-13 ([ADR-064](DECISIONS.md#adr-064)):** production runs on Railway in Amsterdam, as a `production` environment next to the `dev`/staging environment of section 11; OQ-10 closed (Law 195/2024 has no Moldovan storage rule). The criteria below were the inputs.
 
 Chosen together with the deployment platform and any MCP integration, then recorded as an ADR. Inputs and checks:
 

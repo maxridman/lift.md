@@ -1,6 +1,6 @@
 {
-  "id": "df5e476a-1ff7-4d73-86b0-c691d98197ae",
-  "prevId": "9d1629d3-8662-4fc9-b9e7-9ec693604848",
+  "id": "364d4dd7-4642-4321-8b9a-ec48a87682e3",
+  "prevId": "07ad7d4e-0065-4dbc-a569-6c69eba23462",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -5424,6 +5424,86 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "identity.two_factor": {
+      "name": "two_factor",
+      "schema": "identity",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "secret": {
+          "name": "secret",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "backup_codes": {
+          "name": "backup_codes",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "verified": {
+          "name": "verified",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "failed_verification_count": {
+          "name": "failed_verification_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "locked_until": {
+          "name": "locked_until",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "two_factor_user_id_user_id_fk": {
+          "name": "two_factor_user_id_user_id_fk",
+          "tableFrom": "two_factor",
+          "tableTo": "user",
+          "schemaTo": "identity",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "two_factor_user_uq": {
+          "name": "two_factor_user_uq",
+          "nullsNotDistinct": false,
+          "columns": [
+            "user_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "identity.user": {
       "name": "user",
       "schema": "identity",
@@ -5497,6 +5577,13 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
+        },
+        "two_factor_enabled": {
+          "name": "two_factor_enabled",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         },
         "created_at": {
           "name": "created_at",
@@ -12331,7 +12418,7 @@
       "checkConstraints": {
         "conversation_step_ck": {
           "name": "conversation_step_ck",
-          "value": "\"telegram\".\"conversation\".\"step\" IN ('pick','search','detail')"
+          "value": "\"telegram\".\"conversation\".\"step\" IN ('pick','search')"
         }
       },
       "isRLSEnabled": false
