@@ -36,7 +36,10 @@ export async function updateChat(
   tx: DbExecutor,
   id: string,
   set: Partial<
-    Pick<ChatRow, "title" | "status" | "context" | "decidedBy" | "decidedAt" | "botMember">
+    Pick<
+      ChatRow,
+      "tgChatId" | "kind" | "title" | "status" | "context" | "decidedBy" | "decidedAt" | "botMember"
+    >
   >,
 ): Promise<void> {
   await tx
@@ -84,4 +87,13 @@ export async function selectGroupsSeen(
     .innerJoin(chat, eq(chat.id, chatMember.chatId))
     .where(and(inArray(chatMember.tgUserId, [...tgUserIds]), eq(chat.status, "approved")))
     .orderBy(asc(chat.title));
+}
+
+/** Groups waiting for an admin (caps how many a stranger can make the bot announce). */
+export async function countPendingGroups(tx: DbExecutor): Promise<number> {
+  const [row] = await tx
+    .select({ n: sql<number>`count(*)::int` })
+    .from(chat)
+    .where(and(eq(chat.status, "pending"), inArray(chat.kind, ["group", "supergroup"])));
+  return row?.n ?? 0;
 }

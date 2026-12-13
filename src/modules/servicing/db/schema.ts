@@ -228,6 +228,12 @@ export const elevatorAssignment = servicingSchema.table(
     uniqueIndex("elevator_assignment_live_uq")
       .on(t.elevatorId, t.userId)
       .where(sql`${t.unassignedAt} IS NULL`),
+    index("elevator_assignment_assigned_by_idx").on(t.assignedBy),
+    index("elevator_assignment_unassigned_by_idx").on(t.unassignedBy),
+    check(
+      "elevator_assignment_order_ck",
+      sql`${t.unassignedAt} IS NULL OR ${t.unassignedAt} >= ${t.assignedAt}`,
+    ),
     index("elevator_assignment_user_idx")
       .on(t.userId)
       .where(sql`${t.unassignedAt} IS NULL`),

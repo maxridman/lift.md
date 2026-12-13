@@ -58,7 +58,7 @@ export const chat = telegramSchema.table(
     check("chat_decided_ck", sql`(${t.decidedAt} IS NULL) = (${t.decidedBy} IS NULL)`),
     check("chat_title_ck", sql`${t.title} IS NULL OR length(${t.title}) <= 255`),
     check("chat_member_ck", sql`${t.botMember} IN ('member','left')`),
-    index("chat_status_idx").on(t.status),
+    index("chat_decided_by_idx").on(t.decidedBy),
   ],
 );
 
@@ -76,6 +76,9 @@ export const inboundUpdate = telegramSchema.table(
     outcome: text(),
   },
   (t) => [
+    index("inbound_update_payload_idx")
+      .on(t.processedAt)
+      .where(sql`${t.payload} IS NOT NULL`),
     index("inbound_update_unprocessed_idx")
       .on(t.receivedAt)
       .where(sql`${t.processedAt} IS NULL`),
@@ -108,6 +111,8 @@ export const userLink = telegramSchema.table(
     uniqueIndex("user_link_tg_live_uq")
       .on(t.tgUserId)
       .where(sql`${t.unlinkedAt} IS NULL`),
+    index("user_link_user_idx").on(t.userId),
+    index("user_link_unlinked_by_idx").on(t.unlinkedBy),
     check("user_link_unlinked_ck", sql`(${t.unlinkedAt} IS NULL) = (${t.unlinkedBy} IS NULL)`),
     check("user_link_username_ck", sql`${t.tgUsername} IS NULL OR length(${t.tgUsername}) <= 64`),
     check("user_link_name_ck", sql`${t.tgName} IS NULL OR length(${t.tgName}) <= 200`),
@@ -127,7 +132,7 @@ export const linkCode = telegramSchema.table(
   },
   (t) => [
     check("link_code_hash_ck", sql`${t.codeHash} ~ '^[0-9a-f]{64}$'`),
-    index("link_code_user_idx").on(t.userId),
+    index("link_code_user_idx").on(t.userId, t.createdAt),
   ],
 );
 
@@ -152,6 +157,7 @@ export const outbound = telegramSchema.table(
   (t) => [
     check("outbound_text_ck", sql`length(${t.text}) BETWEEN 1 AND 4096`),
     check("outbound_sent_ck", sql`(${t.sentAt} IS NULL) = (${t.tgMessageId} IS NULL)`),
+    check("outbound_state_ck", sql`${t.sentAt} IS NULL OR ${t.failedAt} IS NULL`),
     index("outbound_unsent_idx")
       .on(t.createdAt)
       .where(sql`${t.sentAt} IS NULL AND ${t.failedAt} IS NULL`),

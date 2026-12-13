@@ -74,6 +74,7 @@ export function createBotApiGateway(options: BotApiOptions) {
     async setWebhook(url: string, secretToken: string) {
       await api.setWebhook(url, {
         secret_token: secretToken,
+        // callback_query: the picker and quick-action buttons (M5 phases 4 and 7).
         allowed_updates: ["message", "callback_query", "my_chat_member"],
         drop_pending_updates: false,
         max_connections: 10,

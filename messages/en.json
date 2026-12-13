@@ -3124,7 +3124,7 @@
     "notLinked": "Your Telegram account is not linked to lift.md. Open your profile in the CRM and press Link Telegram.",
     "linked": "Done, {name}. Your Telegram account is linked to lift.md.",
     "linkInvalid": "This link code is wrong or has expired. Create a new one on your profile page.",
-    "linkTaken": "This Telegram account is already linked to another user.",
+    "linkTaken": "This Telegram account is already linked to another user. The code is used up; make a new one once that account is unlinked.",
     "groupPending": "Hello! An administrator must approve this group in lift.md before I save anything from it.",
     "groupApproved": "This group is approved ({context}). From now on I save the reports sent here.",
     "contextMaintenance": "maintenance",

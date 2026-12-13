@@ -4,10 +4,11 @@ import { recordAudit } from "@/modules/audit";
 import { listStaff } from "@/modules/identity";
 import { actingUser, type ActorContext, authorize } from "@/platform/actor";
 import type { Db } from "@/platform/db/transaction";
-import { Forbidden, NotFound } from "@/platform/problem";
+import { Forbidden, NotFound, RateLimited } from "@/platform/problem";
 
 import { selectGroupsSeen } from "../db/chats";
 import {
+  countCodesSince,
   endLink,
   type LinkRow,
   replaceCode,
@@ -28,6 +29,8 @@ import { queueMessage } from "./outbound";
  */
 const SELF = "identity.self.manage" as const;
 const CODE_MINUTES = 10;
+/** At most this many codes per user in CODE_MINUTES. */
+const MAX_CODES = 5;
 
 export interface LinkCode {
   code: string;
@@ -47,6 +50,10 @@ export async function createLinkCode(
   const code = randomBytes(12).toString("base64url");
   const expiresAt = new Date(now.getTime() + CODE_MINUTES * 60_000);
   await db.transaction(async (tx) => {
+    const since = new Date(now.getTime() - CODE_MINUTES * 60_000);
+    if ((await countCodesSince(tx, ctx.userId, since)) >= MAX_CODES) {
+      throw new RateLimited(CODE_MINUTES * 60);
+    }
     await replaceCode(tx, { codeHash: hashCode(code), userId: ctx.userId, expiresAt }, now);
     await recordAudit(tx, ctx, {
       action: "telegram.link.code",

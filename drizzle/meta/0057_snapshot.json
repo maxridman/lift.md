@@ -1,5 +1,5 @@
 {
-  "id": "c3e5131b-0f1a-4d86-a948-c9a99b216c2b",
+  "id": "2424f7b7-37ac-406a-9bee-4b4985dedea4",
   "prevId": "80a8acb0-c6e4-4e4a-83e4-9d74784c2dff",
   "version": "7",
   "dialect": "postgresql",
@@ -11143,6 +11143,36 @@
           "method": "btree",
           "with": {}
         },
+        "elevator_assignment_assigned_by_idx": {
+          "name": "elevator_assignment_assigned_by_idx",
+          "columns": [
+            {
+              "expression": "assigned_by",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "elevator_assignment_unassigned_by_idx": {
+          "name": "elevator_assignment_unassigned_by_idx",
+          "columns": [
+            {
+              "expression": "unassigned_by",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "elevator_assignment_user_idx": {
           "name": "elevator_assignment_user_idx",
           "columns": [
@@ -11165,6 +11195,10 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
+        "elevator_assignment_order_ck": {
+          "name": "elevator_assignment_order_ck",
+          "value": "\"servicing\".\"elevator_assignment\".\"unassigned_at\" IS NULL OR \"servicing\".\"elevator_assignment\".\"unassigned_at\" >= \"servicing\".\"elevator_assignment\".\"assigned_at\""
+        },
         "elevator_assignment_end_ck": {
           "name": "elevator_assignment_end_ck",
           "value": "(\"servicing\".\"elevator_assignment\".\"unassigned_at\" IS NULL) = (\"servicing\".\"elevator_assignment\".\"unassigned_by\" IS NULL)"
@@ -12041,11 +12075,11 @@
         }
       },
       "indexes": {
-        "chat_status_idx": {
-          "name": "chat_status_idx",
+        "chat_decided_by_idx": {
+          "name": "chat_decided_by_idx",
           "columns": [
             {
-              "expression": "status",
+              "expression": "decided_by",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -12213,6 +12247,22 @@
         }
       },
       "indexes": {
+        "inbound_update_payload_idx": {
+          "name": "inbound_update_payload_idx",
+          "columns": [
+            {
+              "expression": "processed_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"telegram\".\"inbound_update\".\"payload\" IS NOT NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "inbound_update_unprocessed_idx": {
           "name": "inbound_update_unprocessed_idx",
           "columns": [
@@ -12284,6 +12334,12 @@
           "columns": [
             {
               "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -12397,6 +12453,10 @@
         "outbound_sent_ck": {
           "name": "outbound_sent_ck",
           "value": "(\"telegram\".\"outbound\".\"sent_at\" IS NULL) = (\"telegram\".\"outbound\".\"tg_message_id\" IS NULL)"
+        },
+        "outbound_state_ck": {
+          "name": "outbound_state_ck",
+          "value": "\"telegram\".\"outbound\".\"sent_at\" IS NULL OR \"telegram\".\"outbound\".\"failed_at\" IS NULL"
         }
       },
       "isRLSEnabled": false
@@ -12496,6 +12556,36 @@
           ],
           "isUnique": true,
           "where": "\"telegram\".\"user_link\".\"unlinked_at\" IS NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "user_link_user_idx": {
+          "name": "user_link_user_idx",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "user_link_unlinked_by_idx": {
+          "name": "user_link_unlinked_by_idx",
+          "columns": [
+            {
+              "expression": "unlinked_by",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
           "concurrently": false,
           "method": "btree",
           "with": {}

@@ -3124,7 +3124,7 @@
     "notLinked": "Contul tău Telegram nu este legat de lift.md. Deschide profilul tău în CRM și apasă „Leagă Telegram”.",
     "linked": "Gata, {name}. Contul tău Telegram este legat de lift.md.",
     "linkInvalid": "Codul de legare este greșit sau a expirat. Creează unul nou pe pagina profilului.",
-    "linkTaken": "Acest cont Telegram este deja legat de alt utilizator.",
+    "linkTaken": "Acest cont Telegram este deja legat de alt utilizator. Codul nu mai este valabil; creează unul nou după ce contul este deconectat.",
     "groupPending": "Bună! Un administrator trebuie să aprobe acest grup în lift.md înainte să salvez ceva de aici.",
     "groupApproved": "Grupul este aprobat ({context}). De acum salvez rapoartele trimise aici.",
     "contextMaintenance": "mentenanță",

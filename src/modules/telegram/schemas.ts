@@ -37,6 +37,9 @@ export const tgMessageSchema = z.looseObject({
   text: z.string().max(4096).optional(),
   caption: z.string().max(1024).optional(),
   media_group_id: z.string().max(64).optional(),
+  // A group became a supergroup: the old chat says where it went, the new one where it came from.
+  migrate_to_chat_id: tgId.optional(),
+  migrate_from_chat_id: tgId.optional(),
   photo: z.array(fileRef.extend({ width: z.number().int(), height: z.number().int() })).optional(),
   video: fileRef.optional(),
   voice: fileRef.optional(),

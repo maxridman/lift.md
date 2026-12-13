@@ -10,11 +10,11 @@ import { receiveUpdate } from "./inbox";
  * credential is the secret token we gave it in setWebhook, sent as
  * `X-Telegram-Bot-Api-Secret-Token`; it is compared in constant time.
  * Without a configured secret the endpoint does not exist (404). A body
- * over 1 MB or not JSON is refused; a stored, duplicate or unusable update
+ * over 256 KB (updates carry file ids, not files) or not JSON is refused; a stored, duplicate or unusable update
  * answers 200 so Telegram doesn't retry it; a database error answers 500
  * so Telegram does.
  */
-export const WEBHOOK_MAX_BYTES = 1_000_000;
+export const WEBHOOK_MAX_BYTES = 256_000;
 
 const digest = (value: string) => createHash("sha256").update(value).digest();
 

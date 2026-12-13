@@ -19,7 +19,7 @@ import {
 } from "../../src/modules/telegram";
 import type { PermissionCode, UserActor } from "../../src/platform/actor";
 import { newId } from "../../src/platform/ids";
-import { Forbidden, NotFound } from "../../src/platform/problem";
+import { Forbidden, NotFound, RateLimited } from "../../src/platform/problem";
 import { createUser } from "../factories/identity";
 import { createMigratedDatabase, describeWithDb, type TempDatabase } from "./db";
 
@@ -353,5 +353,110 @@ describeWithDb("telegram intake: webhook, groups, links", () => {
     const { rows } = await db.execute<{ n: number }>(sql`
       SELECT count(*)::int AS n FROM telegram.inbound_update WHERE payload IS NULL`);
     expect(rows[0]!.n).toBeGreaterThan(0);
+  });
+
+  describe("review findings", () => {
+    const other = { id: -100_900_900, type: "group", title: "Old group" };
+
+    it("drops the payload of updates it does not keep", async () => {
+      await deliver(say(person(11), { id: -55, type: "group", title: "Strangers" }, "secret"));
+      const { rows } = await db.execute<{ payload: unknown; outcome: string }>(sql`
+        SELECT payload, outcome FROM telegram.inbound_update ORDER BY update_id DESC LIMIT 1`);
+      expect(rows[0]).toEqual({ payload: null, outcome: "chat_not_approved" });
+    });
+
+    it("answers an unlinked private sender and never links from a group", async () => {
+      expect((await deliver(say(person(12), privateChat(12), "hello"))).outcome).toBe(
+        "unlinked_sender",
+      );
+      const { code } = await createLinkCode(db, tech, { now: () => now });
+      await approveTelegramGroup(
+        db,
+        admin,
+        {
+          chatId: (await listTelegramGroups(db, admin)).find((g) => g.title === "Mentenanță")!.id,
+          context: "maintenance",
+        },
+        { now: () => new Date(now.getTime() + 1) },
+      );
+      expect((await deliver(say(person(13), groupChat, `/start ${code}`))).outcome).toBe(
+        "unlinked_sender",
+      );
+      expect(await getMyTelegramLink(db, tech)).toBeNull();
+    });
+
+    it("tells the old account when a user links a new one", async () => {
+      const first = await createLinkCode(db, tech, { now: () => now });
+      await deliver(say(person(401), privateChat(401), `/start ${first.code}`));
+      const next = await createLinkCode(db, tech, { now: () => now });
+      await deliver(say(person(402), privateChat(402), `/start ${next.code}`));
+      expect((await queued(401)).at(-1)!.text).toContain("lift.md");
+    });
+
+    it("limits link codes to five in ten minutes", async () => {
+      const someone = actor(await createUser(db, { role: "technician" }), "technician", [
+        "identity.self.manage",
+      ]);
+      for (let i = 0; i < 5; i++) await createLinkCode(db, someone, { now: () => now });
+      await expect(createLinkCode(db, someone, { now: () => now })).rejects.toBeInstanceOf(
+        RateLimited,
+      );
+      await createLinkCode(db, someone, { now: () => new Date(now.getTime() + 11 * 60_000) });
+    });
+
+    it("ignores a deactivated user's link and refuses their codes", async () => {
+      const leaver = actor(await createUser(db, { role: "technician" }), "technician", [
+        "identity.self.manage",
+      ]);
+      const { code } = await createLinkCode(db, leaver, { now: () => now });
+      await deliver(say(person(501), privateChat(501), `/start ${code}`));
+      const late = await createLinkCode(db, leaver, { now: () => now });
+      await db.execute(
+        sql`UPDATE identity."user" SET deactivated_at = now() WHERE id = ${leaver.userId}`,
+      );
+      expect((await deliver(say(person(501), privateChat(501), "/help"))).outcome).toBe(
+        "unlinked_sender",
+      );
+      expect(
+        (await deliver(say(person(502), privateChat(502), `/start ${late.code}`))).outcome,
+      ).toBe("link_invalid");
+    });
+
+    it("moves an approved group's decision when it becomes a supergroup", async () => {
+      await deliver({
+        my_chat_member: { chat: other, from: person(1), new_chat_member: { status: "member" } },
+      });
+      const row = (await listTelegramGroups(db, admin)).find((g) => g.title === "Old group")!;
+      await approveTelegramGroup(db, admin, { chatId: row.id, context: "installation" });
+      const moved = -100_900_901;
+      expect(
+        (
+          await deliver({
+            message: { message_id: ++messageId, date: 1, chat: other, migrate_to_chat_id: moved },
+          })
+        ).outcome,
+      ).toBe("group_migrated");
+      await deliver({
+        message: {
+          message_id: ++messageId,
+          date: 1,
+          chat: { id: moved, type: "supergroup", title: "Old group" },
+          migrate_from_chat_id: other.id,
+        },
+      });
+      const after = (await listTelegramGroups(db, admin)).filter((g) => g.title === "Old group");
+      expect(after).toEqual([
+        expect.objectContaining({
+          id: row.id,
+          kind: "supergroup",
+          status: "approved",
+          context: "installation",
+        }),
+      ]);
+      expect(
+        (await deliver(say(person(9), { id: moved, type: "supergroup", title: "Old group" }, "x")))
+          .outcome,
+      ).toBe("unlinked_sender");
+    });
   });
 });

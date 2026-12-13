@@ -35,10 +35,11 @@ export async function finishUpdate(
   updateId: number,
   outcome: string,
   at: Date,
+  keepPayload: boolean,
 ): Promise<void> {
   await tx
     .update(inboundUpdate)
-    .set({ processedAt: at, outcome })
+    .set({ processedAt: at, outcome, ...(keepPayload ? {} : { payload: null }) })
     .where(eq(inboundUpdate.updateId, updateId));
 }
 

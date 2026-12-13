@@ -16,6 +16,7 @@ CREATE TABLE "servicing"."elevator_assignment" (
 	"assigned_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"unassigned_by" uuid,
 	"unassigned_at" timestamp with time zone,
+	CONSTRAINT "elevator_assignment_order_ck" CHECK ("servicing"."elevator_assignment"."unassigned_at" IS NULL OR "servicing"."elevator_assignment"."unassigned_at" >= "servicing"."elevator_assignment"."assigned_at"),
 	CONSTRAINT "elevator_assignment_end_ck" CHECK (("servicing"."elevator_assignment"."unassigned_at" IS NULL) = ("servicing"."elevator_assignment"."unassigned_by" IS NULL))
 );
 --> statement-breakpoint
@@ -78,7 +79,8 @@ CREATE TABLE "telegram"."outbound" (
 	"tg_message_id" bigint,
 	"failed_at" timestamp with time zone,
 	CONSTRAINT "outbound_text_ck" CHECK (length("telegram"."outbound"."text") BETWEEN 1 AND 4096),
-	CONSTRAINT "outbound_sent_ck" CHECK (("telegram"."outbound"."sent_at" IS NULL) = ("telegram"."outbound"."tg_message_id" IS NULL))
+	CONSTRAINT "outbound_sent_ck" CHECK (("telegram"."outbound"."sent_at" IS NULL) = ("telegram"."outbound"."tg_message_id" IS NULL)),
+	CONSTRAINT "outbound_state_ck" CHECK ("telegram"."outbound"."sent_at" IS NULL OR "telegram"."outbound"."failed_at" IS NULL)
 );
 --> statement-breakpoint
 CREATE TABLE "telegram"."user_link" (
@@ -100,14 +102,19 @@ CREATE TABLE "telegram"."user_link" (
 --> statement-breakpoint
 ALTER TABLE "telegram"."chat_member" ADD CONSTRAINT "chat_member_chat_id_chat_id_fk" FOREIGN KEY ("chat_id") REFERENCES "telegram"."chat"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 CREATE UNIQUE INDEX "elevator_assignment_live_uq" ON "servicing"."elevator_assignment" USING btree ("elevator_id","user_id") WHERE "servicing"."elevator_assignment"."unassigned_at" IS NULL;--> statement-breakpoint
+CREATE INDEX "elevator_assignment_assigned_by_idx" ON "servicing"."elevator_assignment" USING btree ("assigned_by");--> statement-breakpoint
+CREATE INDEX "elevator_assignment_unassigned_by_idx" ON "servicing"."elevator_assignment" USING btree ("unassigned_by");--> statement-breakpoint
 CREATE INDEX "elevator_assignment_user_idx" ON "servicing"."elevator_assignment" USING btree ("user_id") WHERE "servicing"."elevator_assignment"."unassigned_at" IS NULL;--> statement-breakpoint
-CREATE INDEX "chat_status_idx" ON "telegram"."chat" USING btree ("status");--> statement-breakpoint
+CREATE INDEX "chat_decided_by_idx" ON "telegram"."chat" USING btree ("decided_by");--> statement-breakpoint
 CREATE INDEX "chat_member_tg_idx" ON "telegram"."chat_member" USING btree ("tg_user_id");--> statement-breakpoint
+CREATE INDEX "inbound_update_payload_idx" ON "telegram"."inbound_update" USING btree ("processed_at") WHERE "telegram"."inbound_update"."payload" IS NOT NULL;--> statement-breakpoint
 CREATE INDEX "inbound_update_unprocessed_idx" ON "telegram"."inbound_update" USING btree ("received_at") WHERE "telegram"."inbound_update"."processed_at" IS NULL;--> statement-breakpoint
-CREATE INDEX "link_code_user_idx" ON "telegram"."link_code" USING btree ("user_id");--> statement-breakpoint
+CREATE INDEX "link_code_user_idx" ON "telegram"."link_code" USING btree ("user_id","created_at");--> statement-breakpoint
 CREATE INDEX "outbound_unsent_idx" ON "telegram"."outbound" USING btree ("created_at") WHERE "telegram"."outbound"."sent_at" IS NULL AND "telegram"."outbound"."failed_at" IS NULL;--> statement-breakpoint
 CREATE UNIQUE INDEX "user_link_user_live_uq" ON "telegram"."user_link" USING btree ("user_id") WHERE "telegram"."user_link"."unlinked_at" IS NULL;--> statement-breakpoint
 CREATE UNIQUE INDEX "user_link_tg_live_uq" ON "telegram"."user_link" USING btree ("tg_user_id") WHERE "telegram"."user_link"."unlinked_at" IS NULL;--> statement-breakpoint
+CREATE INDEX "user_link_user_idx" ON "telegram"."user_link" USING btree ("user_id");--> statement-breakpoint
+CREATE INDEX "user_link_unlinked_by_idx" ON "telegram"."user_link" USING btree ("unlinked_by");--> statement-breakpoint
 ALTER TABLE "telegram"."chat" ADD CONSTRAINT "chat_decided_by_fk" FOREIGN KEY ("decided_by") REFERENCES "identity"."user"("id");--> statement-breakpoint
 ALTER TABLE "telegram"."user_link" ADD CONSTRAINT "user_link_user_fk" FOREIGN KEY ("user_id") REFERENCES "identity"."user"("id");--> statement-breakpoint
 ALTER TABLE "telegram"."user_link" ADD CONSTRAINT "user_link_unlinked_by_fk" FOREIGN KEY ("unlinked_by") REFERENCES "identity"."user"("id");--> statement-breakpoint

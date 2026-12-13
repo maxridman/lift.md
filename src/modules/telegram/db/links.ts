@@ -77,7 +77,7 @@ export async function replaceCode(
     .update(linkCode)
     .set({ usedAt: at })
     .where(and(eq(linkCode.userId, row.userId), isNull(linkCode.usedAt)));
-  await tx.insert(linkCode).values(row);
+  await tx.insert(linkCode).values({ ...row, createdAt: at });
 }
 
 /** Takes a live code (unused, not expired): marks it used and answers its user. */
@@ -94,4 +94,16 @@ export async function takeCode(
     )
     .returning({ userId: linkCode.userId });
   return row?.userId;
+}
+
+export async function countCodesSince(
+  tx: DbExecutor,
+  userId: string,
+  since: Date,
+): Promise<number> {
+  const [row] = await tx
+    .select({ n: sql<number>`count(*)::int` })
+    .from(linkCode)
+    .where(and(eq(linkCode.userId, userId), gt(linkCode.createdAt, since)));
+  return row?.n ?? 0;
 }

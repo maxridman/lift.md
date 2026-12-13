@@ -5,7 +5,14 @@ import type { Db, DbExecutor } from "@/platform/db/transaction";
 import { newId } from "@/platform/ids";
 import { emit, markProcessed } from "@/platform/outbox";
 
-import { type ChatRow, selectChatByTgId, touchMember, updateChat, upsertChat } from "../db/chats";
+import {
+  type ChatRow,
+  countPendingGroups,
+  selectChatByTgId,
+  touchMember,
+  updateChat,
+  upsertChat,
+} from "../db/chats";
 import { clearOldPayloads, finishUpdate, insertUpdate, lockChat, lockUpdate } from "../db/inbox";
 import {
   endLink,
@@ -69,7 +76,14 @@ export type ProcessOutcome =
   | "link_invalid"
   | "link_taken"
   | "help"
+  | "group_migrated"
   | "accepted";
+
+/** Outcomes whose payload is kept (30 days) for the later phases and debugging; the rest is dropped at once. */
+const KEEP_PAYLOAD: ReadonlySet<ProcessOutcome> = new Set(["accepted", "invalid"]);
+
+/** At most this many groups wait for approval; beyond it new groups are kept silently (no bell, no hello). */
+const MAX_PENDING_GROUPS = 20;
 
 interface Step {
   tx: DbExecutor;
@@ -94,7 +108,7 @@ export async function processUpdate(
     const outcome = parsed.success
       ? await route({ tx, now, requestId: job.eventId }, parsed.data)
       : "invalid";
-    await finishUpdate(tx, job.updateId, outcome, now);
+    await finishUpdate(tx, job.updateId, outcome, now, KEEP_PAYLOAD.has(outcome));
     return { outcome };
   });
 }
@@ -114,6 +128,12 @@ async function route(step: Step, update: TgUpdate): Promise<ProcessOutcome> {
     return "bot_joined";
   }
   const message = update.message;
+  if (message?.migrate_to_chat_id !== undefined) {
+    return migrateGroup(step, message.chat.id, message.migrate_to_chat_id);
+  }
+  if (message?.migrate_from_chat_id !== undefined) {
+    return migrateGroup(step, message.migrate_from_chat_id, message.chat.id);
+  }
   if (!message?.from || message.from.is_bot) return "ignored";
   await lockChat(step.tx, message.chat.id);
   if (message.chat.type === "private") return privateMessage(step, message, message.from);
@@ -123,7 +143,45 @@ async function route(step: Step, update: TgUpdate): Promise<ProcessOutcome> {
   return "ignored";
 }
 
-/** A group the bot is in: new groups wait for an admin, who hears of them on the bell. */
+/**
+ * A group upgraded to a supergroup gets a new chat id: the decision moves
+ * with it (Telegram sends both a "moved to" and a "moved from" message;
+ * whichever comes first moves the row, the other finds nothing to do).
+ */
+async function migrateGroup(step: Step, fromId: number, toId: number): Promise<ProcessOutcome> {
+  for (const id of [fromId, toId].sort((a, b) => a - b)) await lockChat(step.tx, id);
+  const old = await selectChatByTgId(step.tx, fromId);
+  if (!old || old.kind === "private") return "group_migrated";
+  const target = await selectChatByTgId(step.tx, toId);
+  if (!target) {
+    await updateChat(step.tx, old.id, { tgChatId: toId, kind: "supergroup" });
+  } else if (old.status === "approved" && target.status !== "approved") {
+    // The new id wrote first and registered as pending: it takes the old decision.
+    await updateChat(step.tx, target.id, {
+      status: "approved",
+      context: old.context,
+      decidedBy: old.decidedBy,
+      decidedAt: old.decidedAt,
+    });
+    await updateChat(step.tx, old.id, { status: "blocked", botMember: "left" });
+  } else {
+    return "group_migrated";
+  }
+  await recordAudit(step.tx, botActor(step.requestId), {
+    action: "telegram.chat.migrate",
+    entityType: "telegram_chat",
+    entityId: old.id,
+    before: { tgChatId: fromId },
+    after: { tgChatId: toId },
+  });
+  return "group_migrated";
+}
+
+/**
+ * A group the bot is in: new groups wait for an admin, who hears of them on
+ * the bell (unless too many already wait: a stranger can add the bot to any
+ * number of groups).
+ */
 async function registerGroup(
   step: Step,
   tgChatId: number,
@@ -138,6 +196,13 @@ async function registerGroup(
     status: "pending",
   });
   if (created) {
+    await recordAudit(step.tx, botActor(step.requestId), {
+      action: "telegram.chat.register",
+      entityType: "telegram_chat",
+      entityId: row.id,
+      after: { tgChatId, kind, title: title ?? null },
+    });
+    if ((await countPendingGroups(step.tx)) > MAX_PENDING_GROUPS) return row;
     await notifyPermissionHolders(step.tx, botActor(step.requestId), {
       template: "telegram.chat.pending",
       data: { title: (title ?? String(tgChatId)).slice(0, 255) || String(tgChatId) },
@@ -166,7 +231,7 @@ async function privateMessage(
   });
   const code = startCode(message.text);
   if (code) return linkAccount(step, message, from, code);
-  const link = await selectLiveLinkByTg(step.tx, from.id);
+  const link = await activeLink(step, from.id);
   if (!link) {
     await notLinkedHint(step, message, from);
     return "unlinked_sender";
@@ -178,9 +243,10 @@ async function privateMessage(
 async function groupMessage(step: Step, message: TgMessage, from: TgUser): Promise<ProcessOutcome> {
   const kind = message.chat.type === "group" ? "group" : "supergroup";
   const group = await registerGroup(step, message.chat.id, kind, message.chat.title);
+  if (group.botMember === "left") await updateChat(step.tx, group.id, { botMember: "member" });
   if (group.status !== "approved") return "chat_not_approved";
   await touchMember(step.tx, group.id, from.id, step.now);
-  const link = await selectLiveLinkByTg(step.tx, from.id);
+  const link = await activeLink(step, from.id);
   if (!link) {
     await notLinkedHint(step, message, from);
     return "unlinked_sender";
@@ -218,6 +284,24 @@ async function notLinkedHint(step: Step, message: TgMessage, from: TgUser): Prom
   });
 }
 
+/** Active staff by id (the bot's view; a deactivated user's link counts as none). */
+async function activeStaff(step: Step) {
+  const staff = await listStaff(
+    step.tx,
+    botActor(step.requestId),
+    { permission: "identity.self.manage" },
+    { now: () => step.now },
+  );
+  return new Map(staff.map((s) => [s.id, s]));
+}
+
+/** The sender's live link, only while its user is active staff. */
+async function activeLink(step: Step, tgUserId: number): Promise<LinkRow | undefined> {
+  const link = await selectLiveLinkByTg(step.tx, tgUserId);
+  if (!link) return undefined;
+  return (await activeStaff(step)).has(link.userId) ? link : undefined;
+}
+
 async function seen(step: Step, link: LinkRow, from: TgUser): Promise<void> {
   await touchLink(step.tx, link.id, {
     at: step.now,
@@ -243,18 +327,7 @@ async function linkAccount(
       text,
     });
   const userId = await takeCode(step.tx, hashCode(code), step.now);
-  const staff = userId
-    ? (
-        await listStaff(
-          step.tx,
-          botActor(step.requestId),
-          { permission: "identity.self.manage" },
-          {
-            now: () => step.now,
-          },
-        )
-      ).find((s) => s.id === userId)
-    : undefined;
+  const staff = userId ? (await activeStaff(step)).get(userId) : undefined;
   if (!userId || !staff) {
     await reply(t("linkInvalid"));
     return "link_invalid";
@@ -267,7 +340,15 @@ async function linkAccount(
   if (!taken) {
     const actor = botActor(step.requestId, userId);
     const previous = await selectLiveLinkByUser(step.tx, userId);
-    if (previous) await endLink(step.tx, previous.id, userId, step.now);
+    if (previous) {
+      // The old account hears of it, so a leaked code can't move an account silently.
+      await endLink(step.tx, previous.id, userId, step.now);
+      await queueMessage(step.tx, {
+        cause: ["unlinked", previous.id],
+        tgChatId: previous.tgUserId,
+        text: botText(botLocale(null, previous.languageCode))("unlinked"),
+      });
+    }
     const id = newId(step.now);
     await insertLink(step.tx, {
       id,
