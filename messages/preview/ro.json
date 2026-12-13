@@ -360,7 +360,9 @@
       "unsaved": "Modificări nesalvate",
       "create": "Creează clientul",
       "saved": "Client creat",
-      "savedHint": "Doar previzualizare: nu s-a salvat nimic."
+      "savedHint": "Doar previzualizare: nu s-a salvat nimic.",
+      "registerSearch": "Căutați în Registrul de stat",
+      "registerSearchHint": "Căutare pe măsură ce tastați (SearchCombobox): încercați „test” sau „1003”. Alegerea completează câmpurile de mai jos."
     },
     "field": {
       "logVisit": "Înregistrează vizita",

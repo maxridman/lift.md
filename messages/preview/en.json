@@ -360,7 +360,9 @@
       "unsaved": "Unsaved changes",
       "create": "Create client",
       "saved": "Client created",
-      "savedHint": "Preview only: nothing was stored."
+      "savedHint": "Preview only: nothing was stored.",
+      "registerSearch": "Find in the State Register",
+      "registerSearchHint": "Search-as-you-type picker (SearchCombobox): try “test” or “1003”. Picking fills the fields below."
     },
     "field": {
       "logVisit": "Log a visit",

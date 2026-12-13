@@ -35,6 +35,24 @@ export function clientFields(t: T): FieldSpec[] {
   ];
 }
 
+/**
+ * The New Client form: the client fields plus its administrator, filled from
+ * the state register and saved as a contact ("Administrator").
+ */
+export function newClientFields(t: T): FieldSpec[] {
+  const fields = clientFields(t);
+  const at = fields.findIndex((f) => f.name === "legalAddress") + 1;
+  return [
+    ...fields.slice(0, at),
+    {
+      name: "administrator",
+      label: t("client.administrator"),
+      hint: t("client.administratorHint"),
+    },
+    ...fields.slice(at),
+  ];
+}
+
 export function clientDefaults(values: FieldValues = {}): FieldValues {
   return {
     legalName: "",

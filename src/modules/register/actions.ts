@@ -14,7 +14,7 @@ import {
   bankAccountIdSchema,
   contactIdSchema,
   createBuildingSchema,
-  createClientSchema,
+  createClientFormSchema,
   createContractSchema,
   createElevatorSchema,
   setBuildingTypeSchema,
@@ -55,7 +55,7 @@ const REGISTER = { revalidate: ["/[locale]/register"] } as const;
 const db = () => getDb();
 
 export async function createClientAction(raw: unknown) {
-  return runAction(raw, createClientSchema, (ctx, i) => createClient(db(), ctx, i), {
+  return runAction(raw, createClientFormSchema, (ctx, i) => createClient(db(), ctx, i), {
     ...REGISTER,
     name: "register.createClient",
   });

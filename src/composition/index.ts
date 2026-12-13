@@ -13,10 +13,15 @@ import {
   projectWorkVatRule,
   vatRuleBasis,
 } from "@/modules/billing";
-import type { RegisterSource } from "@/modules/companydir";
+import {
+  changesForIdnos,
+  getCompanyByIdno,
+  type RegisterSource,
+  searchCompanies,
+} from "@/modules/companydir";
 import type { FileAccess, ObjectStorage, PdfRenderer } from "@/modules/documents";
 import type { Mailer } from "@/modules/notifications";
-import type { PeriodLock } from "@/modules/register";
+import type { CompanyLookup, PeriodLock } from "@/modules/register";
 import type { SupplierDetails, VatPolicy } from "@/modules/sales";
 import { createSecretBox, parseMasterKeys, type SecretBox } from "@/platform/crypto";
 import { type ServerEnv, serverEnv } from "@/platform/env";
@@ -85,6 +90,16 @@ export function appPdfRenderer(): PdfRenderer {
 
 /** Billing's month lock for the register's fee changes (ADR-025): register may not import billing. */
 export const periodLock: PeriodLock = { isLockedFrom };
+
+/**
+ * The state register for the client screens (ADR-062): register may not read
+ * companydir tables. Each call authorizes `companydir.read` in companydir.
+ */
+export const companyLookup: CompanyLookup = {
+  search: (db, ctx, q) => searchCompanies(db, ctx, { q, limit: 10 }),
+  byIdno: (db, ctx, idno) => getCompanyByIdno(db, ctx, { idno }),
+  changesForIdnos: (db, ctx, idnos) => changesForIdnos(db, ctx, { idnos: [...idnos] }),
+};
 
 /** Installation-work VAT for sales offers (ADR-059): sales may not import billing. */
 export const vatPolicy: VatPolicy = {

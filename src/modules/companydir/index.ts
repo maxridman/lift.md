@@ -17,3 +17,14 @@ export {
   searchCompanies,
   searchCompaniesSchema,
 } from "./service/search";
+export {
+  changesForIdnos,
+  changesForIdnosSchema,
+  type CompanyChangeView,
+  listSnapshots,
+  requestSync,
+  type SnapshotView,
+  SYNC_REQUESTED,
+  WATCHED_KINDS,
+  type WatchedKind,
+} from "./service/watch";

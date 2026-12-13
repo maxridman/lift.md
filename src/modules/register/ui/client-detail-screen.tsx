@@ -2,7 +2,7 @@
 
 import { Archive, Building2, FileText, Pencil, Plus, Star } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { Link, useRouter } from "@/i18n/navigation";
 import {
@@ -85,9 +85,12 @@ type Open =
 export function ClientDetailScreen({
   client,
   elevators,
+  registerPanel,
 }: {
   client: ClientDetail;
   elevators: ElevatorRowView[];
+  /** The "State register" panel (ADR-062), under the details; absent without companydir.read. */
+  registerPanel?: ReactNode;
 }) {
   const t = useTranslations("register");
   const tn = useTranslations("nav");
@@ -173,6 +176,8 @@ export function ClientDetailScreen({
           ]}
         />
       </Card>
+
+      {registerPanel}
 
       <Tabs
         items={[
@@ -483,6 +488,8 @@ export function ClientDetailScreen({
           schema={updateClientSchema}
           defaults={clientDefaults({
             clientId: client.id,
+            // Optimistic check: an edit made meanwhile refuses this one (stale_client).
+            expectedUpdatedAt: client.updatedAt,
             legalName: client.legalName,
             shortName: client.shortName ?? "",
             legalForm: client.legalForm ?? "",

@@ -59,7 +59,28 @@ export {
   listUncoveredElevators,
 } from "./service/billing";
 export * from "./schemas";
-export type { PeriodLock } from "./ports";
+export type {
+  CompanyLookup,
+  PeriodLock,
+  RegisterCompany,
+  RegisterCompanyChange,
+  RegisterCompanyDetail,
+} from "./ports";
+export {
+  type ClientRegisterChange,
+  type ClientRegisterInfo,
+  type CompanyDeps,
+  type CompanyForForm,
+  type CompanyOption,
+  companyByIdnoSchema,
+  companyForClientForm,
+  getClientRegisterInfo,
+  listClientRegisterChanges,
+  lookupCompanies,
+  lookupCompaniesSchema,
+  type RegisterDifference,
+  updateClientFromRegister,
+} from "./service/company";
 export type { Deps as RegisterDeps } from "./service/common";
 export { checkIdno, isValidIban, normalizeIban, normalizeIdno } from "./engine/identifiers";
 export { type RegisterHit, searchRegister } from "./service/search";

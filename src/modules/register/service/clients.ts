@@ -28,7 +28,7 @@ import {
   archiveSchema,
   bankAccountIdSchema,
   contactIdSchema,
-  createClientSchema,
+  createClientFormSchema,
   updateClientSchema,
   updateContactSchema,
 } from "../schemas";
@@ -41,6 +41,9 @@ import { actingUserId, type Deps, mapConflicts, nowOf } from "./common";
  * personal data: their phone and email stay out of the audit log.
  */
 const WRITE = "register.client.write" satisfies PermissionCode;
+
+/** The contact position given to a company's administrator from the state register. */
+export const ADMINISTRATOR_POSITION = "Administrator";
 
 export interface ClientWriteResult {
   id: string;
@@ -82,11 +85,11 @@ function auditedClient(c: {
 export async function createClient(
   db: Db,
   ctx: ActorContext,
-  input: z.input<typeof createClientSchema>,
+  input: z.input<typeof createClientFormSchema>,
   deps: Deps = {},
 ): Promise<ClientWriteResult> {
   authorize(ctx, WRITE);
-  const data = createClientSchema.parse(input);
+  const { administrator, ...data } = createClientFormSchema.parse(input);
   const by = actingUserId(ctx, WRITE);
   const id = newId();
   const now = nowOf(deps);
@@ -106,6 +109,24 @@ export async function createClient(
         entityId: id,
         after: auditedClient(data),
       });
+      // Picked from the state register: its administrator becomes a contact.
+      if (administrator && administrator.length >= 2) {
+        const contact = {
+          fullName: administrator,
+          position: ADMINISTRATOR_POSITION,
+          phone: null,
+          email: null,
+          receivesDocuments: false,
+        };
+        const contactId = newId();
+        await insertContact(tx, { id: contactId, clientId: id, ...contact });
+        await recordAudit(tx, ctx, {
+          action: "register.contact.add",
+          entityType: "contact",
+          entityId: contactId,
+          after: { clientId: id, ...auditedContact(contact) },
+        });
+      }
       await emit(tx, ctx, {
         type: "register.client.created.v1",
         aggregateType: "client",
@@ -124,12 +145,18 @@ export async function updateClient(
   deps: Deps = {},
 ): Promise<ClientWriteResult> {
   authorize(ctx, WRITE);
-  const { clientId, ...data } = updateClientSchema.parse(input);
+  const { clientId, expectedUpdatedAt, ...data } = updateClientSchema.parse(input);
   const by = actingUserId(ctx, WRITE);
   await mapConflicts(() =>
     db.transaction(async (tx) => {
       const before = await selectClient(tx, clientId, true);
       if (!before) throw new NotFound();
+      if (
+        expectedUpdatedAt !== undefined &&
+        before.updatedAt.getTime() !== new Date(expectedUpdatedAt).getTime()
+      ) {
+        throw new Conflict("stale_client");
+      }
       await updateClientRow(tx, clientId, { ...data, updatedAt: nowOf(deps), updatedBy: by });
       await recordAudit(tx, ctx, {
         action: "register.client.update",

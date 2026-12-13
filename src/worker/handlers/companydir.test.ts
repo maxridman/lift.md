@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/modules/companydir", () => ({
+  SYNC_REQUESTED: "companydir.sync_requested.v1",
   syncFromSource: vi.fn(async (_db: unknown, ctx: { name: string; onBehalfOf?: string }) => ({
     snapshotId: null,
     outcome: "unchanged",
@@ -9,6 +10,7 @@ vi.mock("@/modules/companydir", () => ({
   })),
 }));
 
+import { subscribersOf } from "../subscriptions";
 import { companydirSyncHandler, isBillingClose } from "./companydir";
 
 const at = (iso: string) => () => new Date(iso);
@@ -29,6 +31,22 @@ describe("companydir.sync handler", () => {
       actor: "worker:companydir",
       onBehalfOf: "u1",
     });
+  });
+
+  it("relays the manual request to the sync queue", () => {
+    expect(subscribersOf("companydir.sync_requested.v1")).toEqual(["companydir.sync"]);
+  });
+
+  it("runs the outbox request of an admin on any day, on their behalf", async () => {
+    const handler = companydirSyncHandler({} as never, {} as never, at("2026-12-02T06:00:00Z"));
+    const job = {
+      data: {
+        eventId: "e1",
+        type: "companydir.sync_requested.v1",
+        payload: { manual: true, requestedBy: "u2" },
+      },
+    };
+    expect(await handler(job)).toMatchObject({ outcome: "unchanged", onBehalfOf: "u2" });
   });
 
   it("runs on other days as the worker", async () => {

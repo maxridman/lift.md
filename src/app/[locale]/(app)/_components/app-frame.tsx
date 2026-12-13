@@ -2,6 +2,7 @@
 
 import {
   ArrowUpDown,
+  DatabaseZap,
   Building,
   Building2,
   CalendarRange,
@@ -102,6 +103,13 @@ export function AppFrame({
             href: "/register/import",
             icon: FileUp,
             permission: "register.import",
+          },
+          {
+            id: "register-changes",
+            label: t("registerChanges"),
+            href: "/register/changes",
+            icon: Landmark,
+            permission: "companydir.watch",
           },
         ],
       },
@@ -325,6 +333,13 @@ export function AppFrame({
             href: "/admin/roles",
             icon: ShieldCheck,
             permission: "identity.role.manage",
+          },
+          {
+            id: "company-register",
+            label: t("companyRegister"),
+            href: "/admin/company-register",
+            icon: DatabaseZap,
+            permission: "companydir.sync",
           },
         ],
       },

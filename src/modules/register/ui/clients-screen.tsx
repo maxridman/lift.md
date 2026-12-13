@@ -21,8 +21,9 @@ import {
 } from "@/ui";
 
 import { createClientAction } from "../actions";
-import { createClientSchema } from "../schemas";
-import { clientFields, clientDefaults } from "./client-fields";
+import { createClientFormSchema } from "../schemas";
+import { clientDefaults, newClientFields } from "./client-fields";
+import { type CompanyDetails, CompanyPicker, type SearchCompanies } from "./company-picker";
 import { clientTableDef } from "./table-defs";
 
 /** Serializable client row handed from the server page. */
@@ -36,7 +37,14 @@ export interface ClientRowView {
   elevatorCount: number;
 }
 
-export function ClientsScreen({ page }: { page: Page<ClientRowView> }) {
+export function ClientsScreen({
+  page,
+  companyLookup,
+}: {
+  page: Page<ClientRowView>;
+  /** The state-register search for the New Client form; absent without companydir.read. */
+  companyLookup?: { search: SearchCompanies; details: CompanyDetails };
+}) {
   const t = useTranslations("register");
   const tn = useTranslations("nav");
   const permissions = usePermissions();
@@ -139,9 +147,20 @@ export function ClientsScreen({ page }: { page: Page<ClientRowView> }) {
           onOpenChange={setCreating}
           formId="create-client"
           title={t("clients.new")}
-          schema={createClientSchema}
-          defaults={clientDefaults()}
-          fields={clientFields(t)}
+          schema={createClientFormSchema}
+          defaults={clientDefaults({ administrator: "" })}
+          fields={newClientFields(t)}
+          lead={
+            companyLookup
+              ? (filler) => (
+                  <CompanyPicker
+                    filler={filler}
+                    search={companyLookup.search}
+                    details={companyLookup.details}
+                  />
+                )
+              : undefined
+          }
           action={createClientAction}
           success={t("client.created")}
           onDone={(v) => {

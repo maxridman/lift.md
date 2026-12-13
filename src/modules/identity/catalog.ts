@@ -137,6 +137,7 @@ const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly Permi
     "procurement.read",
     "sales.contract.read",
     "companydir.read",
+    "companydir.watch",
   ],
   servicing: [
     "register.client.write",
@@ -155,6 +156,7 @@ const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly Permi
     "procurement.read",
     "procurement.request.create",
     "companydir.read",
+    "companydir.watch",
   ],
   technician: [
     "servicing.read",

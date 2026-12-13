@@ -66,7 +66,27 @@ const clientFields = {
   notes: optionalText(2000),
 };
 export const createClientSchema = z.object(clientFields);
-export const updateClientSchema = z.object({ clientId: z.uuid(), ...clientFields });
+/**
+ * The New Client form: a client plus, when picked from the state register,
+ * its administrator, saved as a contact with the position "Administrator".
+ */
+export const createClientFormSchema = createClientSchema.extend({
+  administrator: optionalText(200),
+});
+export const updateClientSchema = z.object({
+  clientId: z.uuid(),
+  ...clientFields,
+  /** Optimistic check: the client's `updatedAt` the user saw; a later change refuses the edit. */
+  expectedUpdatedAt: z.iso.datetime({ offset: true }).optional(),
+});
+/** Fields "Update from register" may copy from the state register (ADR-062). */
+export const REGISTER_FIELDS = ["legalName", "legalForm", "legalAddress"] as const;
+export type RegisterField = (typeof REGISTER_FIELDS)[number];
+export const updateFromRegisterSchema = z.object({
+  clientId: z.uuid(),
+  expectedUpdatedAt: z.iso.datetime({ offset: true }),
+  fields: z.array(z.enum(REGISTER_FIELDS)).min(1).max(REGISTER_FIELDS.length),
+});
 export const archiveSchema = z.object({ id: z.uuid(), reason: z.string().trim().min(5).max(500) });
 
 export const addBankAccountSchema = z.object({
