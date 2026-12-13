@@ -6,7 +6,7 @@
 | **Date** | 2026-12-13 |
 | **Required by** | Max's mandatory ECC quality gates ([quality-gates.md](../../.claude/rules/quality-gates.md)) |
 | **ECC** | plugin `ecc` 2.2.3; skills `verification-loop`, `search-first`, `plan`, agents `typescript-reviewer`, `security-reviewer`, `database-reviewer` used in this milestone |
-| **Result** | **M5 stays `in review`**: four of five acceptance criteria verified; criterion 5 needs two Railway services that are not set up yet, plus Max's live check |
+| **Result** | **M5 `done`** (2026-12-13 22:15 Chisinau): all five acceptance criteria verified; criterion 5 closed live on Railway after Max chose "Set them up now" |
 
 Format follows [ECC-COMPLIANCE.md](ECC-COMPLIANCE.md): PASS, PARTIAL, FAIL or NOT VERIFIED, with evidence.
 
@@ -25,9 +25,9 @@ Tests:     PASS unit+component 1588/1588; integration 541 passed, 10 skipped (wh
 Coverage:  telegram module 85.0 % lines, 80.8 % statements, 72.1 % branches (unit + telegram integration)
 Security:  PASS (gitleaks clean on every M5 PR; no secrets in code)
 CI:        PASS on every merged M5 PR (#52, #54, #63, #65, #68, #71, #72, #73, #75, #77, #78), Postgres 17
-Overall:   READY (code); milestone not done, see criterion 5
-Target:    PARTIAL: bot live on crm.lift.md (dev) since 2026-12-13 12:12 UTC, webhook registered,
-           Max tested reports, voice, buttons, /language live; large videos and ClamAV NOT PERFORMED (services missing)
+Overall:   READY; all criteria met
+Target:    VERIFIED on crm.lift.md (dev): webhook through our own Bot API server since 19:49 UTC;
+           80 MB video stored and scanned clean 20:12 UTC; reports, voice, buttons, /language tested by Max
 ```
 
 ## 2. Acceptance criteria (ROADMAP M5)
@@ -38,7 +38,7 @@ Target:    PARTIAL: bot live on crm.lift.md (dev) since 2026-12-13 12:12 UTC, we
 | 2 | Voice transcribed; suggestions confirmed or rejected by a person; nothing applied automatically | PASS | `telegram-picker.test.ts`: "waits for a voice note's transcript, after the scan, then sorts it", "lists a lift's suggestion only under Maintenance and confirms it once" (nothing changes before confirm); live ElevenLabs Scribe and Anthropic on dev |
 | 3 | A confirmed part need creates a procurement request | PASS | Projects: "applies project reports and materials under Installation Queries" (purchase request). Lifts: "turns a needed part into a requested part" (requested spare part, ordered through the parts queue as the servicing process requires) |
 | 4 | Confirmed media in the elevator's or project's history, `source = telegram` | PASS | "puts a confirmed report's photos into the lift's and the project's history" (PR 78) |
-| 5 | Videos over 20 MB through the local Bot API server; every file virus-scanned before download | PARTIAL | Code PASS: "takes a 25 MB video through our own server and refuses it on the cloud API", "stores a report's photo once, to be scanned before anyone sees it", EICAR tests (phase 1). Infra NOT DONE: no `telegram-bot-api` or ClamAV service on Railway; without `CLAMD_URL` files are `skipped` (SECURITY.md, accepted for dev only) |
+| 5 | Videos over 20 MB through the local Bot API server; every file virus-scanned before download | PASS | Tests: "takes a 25 MB video through our own server and refuses it on the cloud API", "stores a report's photo once, to be scanned before anyone sees it", EICAR tests. Live on crm.lift.md: `telegram-bot-api` and `clamav` Railway services (DEPLOYMENT section 11); Max's 80 MB video stored through our server 20:12 UTC and scanned `clean`; rescan of 11 older files, 0 infected |
 
 ## 3. Mandatory gates
 
@@ -56,8 +56,8 @@ Target:    PARTIAL: bot live on crm.lift.md (dev) since 2026-12-13 12:12 UTC, we
 
 ## 4. Open items and technical debt
 
-1. **Criterion 5 infrastructure (blocks `done`):** create the Railway `telegram-bot-api` service (volume, `TELEGRAM_API_ID`/`HASH` moved there, `logOut` from the cloud API, `TELEGRAM_API_ROOT`/`TELEGRAM_FILE_ROOT` on the worker) and a ClamAV service with `CLAMD_URL`; then run the rescan and a live 25 MB video.
-2. **Max's live check** on crm.lift.md of the Queries pages with photos in history (the demo seed needs one `db:seed` run).
+1. Done 2026-12-13: Railway `telegram-bot-api` and `clamav` services, cloud `logOut` (by Max), worker switched, rescan and an 80 MB live video.
+2. The demo Telegram data appears only after a one-off `db:seed` run on Railway.
 3. Spoken numbers and names are not redacted before the model; the "unstructured" suggestion keeps unredacted text in the database (SECURITY.md).
 4. Provider data-processing terms (ElevenLabs, Anthropic) still to be reviewed before real staff use.
 5. Reports confirmed before PR 78 keep their photos under telegram; photo-only reports before PR 75 have no item.
