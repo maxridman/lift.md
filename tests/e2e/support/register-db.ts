@@ -22,7 +22,7 @@ import { openPeriods } from "../../factories/billing";
  * Register data for the QR e2e specs, written through the register services
  * as the given user (so audit rows and sticker tokens are real).
  */
-async function withActor<T>(
+export async function withActor<T>(
   email: string,
   work: (db: NodePgDatabase, actor: UserActor) => Promise<T>,
 ) {
