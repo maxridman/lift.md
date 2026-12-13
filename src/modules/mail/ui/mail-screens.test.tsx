@@ -266,6 +266,10 @@ describe("MailInboxScreen", () => {
       />,
     );
     expect(screen.getAllByText("My Mailbox").length).toBeGreaterThan(0);
+    // One dropdown chooses the mailbox (Max, 2026-12-13).
+    expect(screen.getByRole("combobox", { name: "Mailboxes" }).textContent).toContain(
+      "My Mailbox (3)",
+    );
     expect(screen.getByText("3 unread conversations")).toBeTruthy();
     expect(screen.getByText("Lift oprit")).toBeTruthy();
     expect(screen.getByText("Dacia 23")).toBeTruthy();
