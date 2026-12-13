@@ -3,14 +3,20 @@ import type { z } from "zod";
 import { recordAudit } from "@/modules/audit";
 import { type ActorContext, authorize, can, type PermissionCode } from "@/platform/actor";
 import { todayInChisinau } from "@/platform/dates";
-import type { Db } from "@/platform/db/transaction";
+import type { Db, Tx } from "@/platform/db/transaction";
 import { newId } from "@/platform/ids";
 import { lineWithinLimit } from "@/platform/money";
 import { emit } from "@/platform/outbox";
 import { Conflict, NotFound, PeriodLocked } from "@/platform/problem";
 
 import { insertSparePart, selectSparePart, updateSparePart } from "../db/records";
-import { approveSparePartSchema, recordSparePartSchema, rejectSparePartSchema } from "../schemas";
+import {
+  approveSparePartSchema,
+  linkProcurementSchema,
+  recordSparePartSchema,
+  rejectSparePartSchema,
+  sparePartIdSchema,
+} from "../schemas";
 import { actingUserId, assertOpenFrom, type Deps, mapConflicts, nowOf } from "./common";
 
 /**
@@ -21,6 +27,11 @@ import { actingUserId, assertOpenFrom, type Deps, mapConflicts, nowOf } from "./
  * closed, in the current month (`bill_in_month`), never in a closed one.
  */
 const WRITE = "servicing.parts.write" satisfies PermissionCode;
+const ORDER = "procurement.request.create" satisfies PermissionCode;
+
+/** Asks procurement to buy an approved part; the worker makes the request on the sender's behalf. */
+export const PART_PROCUREMENT_REQUESTED = "servicing.spare_part.procurement_requested.v1";
+export const LINK_PROCUREMENT_SUBSCRIBER = "servicing.link-procurement";
 const APPROVE = "servicing.parts.approve" satisfies PermissionCode;
 
 const monthOf = (day: string) => `${day.slice(0, 7)}-01`;
@@ -73,6 +84,8 @@ export async function approveSparePart(
   authorize(ctx, APPROVE);
   const data = approveSparePartSchema.parse(input);
   const by = actingUserId(ctx, APPROVE);
+  // Only someone who may order sends the part on; otherwise the switch is off.
+  const order = data.orderThroughProcurement && can(ctx, ORDER);
   return db.transaction(async (tx) => {
     const part = await selectSparePart(tx, data.sparePartId);
     if (!part) throw new NotFound();
@@ -108,8 +121,14 @@ export async function approveSparePart(
       entityType: "spare_part_charge",
       entityId: part.id,
       before: { status: part.status, unitPriceBani: part.unitPriceBani?.toString() ?? null },
-      after: { status: "approved", unitPriceBani: price.toString(), billInMonth },
+      after: {
+        status: "approved",
+        unitPriceBani: price.toString(),
+        billInMonth,
+        orderThroughProcurement: order,
+      },
     });
+    if (order) await askProcurement(tx, ctx, part, by);
     if (part.billable) {
       await emit(tx, ctx, {
         type: "servicing.spare_part.approved.v1",
@@ -152,5 +171,112 @@ export async function rejectSparePart(
       after: { status: "rejected" },
       reason: data.reason,
     });
+  });
+}
+
+type PartRow = NonNullable<Awaited<ReturnType<typeof selectSparePart>>>;
+
+/** The event procurement turns into a request (no prices: procurement doesn't see them). */
+async function askProcurement(tx: Tx, ctx: ActorContext, part: PartRow, by: string) {
+  await emit(tx, ctx, {
+    type: PART_PROCUREMENT_REQUESTED,
+    aggregateType: "spare_part_charge",
+    aggregateId: part.id,
+    payload: {
+      sparePartId: part.id,
+      elevatorId: part.elevatorId,
+      partName: part.partName,
+      partCode: part.partCode,
+      quantity: part.quantity,
+      unit: part.unit,
+      requestedBy: by,
+    },
+  });
+}
+
+/**
+ * "Send to procurement" for an approved part that has no request yet (M4
+ * phase 6). Needs procurement.request.create; the request is made by the
+ * worker, so a second click before it exists is refused there, not here.
+ */
+export async function sendPartToProcurement(
+  db: Db,
+  ctx: ActorContext,
+  input: z.input<typeof sparePartIdSchema>,
+): Promise<void> {
+  // A servicing decision that starts an order: both rights, so a buyer can't
+  // order parts of elevators they otherwise don't see.
+  authorize(ctx, APPROVE);
+  authorize(ctx, ORDER);
+  const data = sparePartIdSchema.parse(input);
+  const by = actingUserId(ctx, ORDER);
+  await db.transaction(async (tx) => {
+    const part = await selectSparePart(tx, data.sparePartId);
+    if (!part) throw new NotFound();
+    if (part.status !== "approved") throw new Conflict("part_not_approved");
+    if (part.procurementRequestId) throw new Conflict("part_already_requested");
+    await recordAudit(tx, ctx, {
+      action: "servicing.part.send_to_procurement",
+      entityType: "spare_part_charge",
+      entityId: part.id,
+      after: { sparePartId: part.id },
+    });
+    await askProcurement(tx, ctx, part, by);
+  });
+}
+
+/**
+ * Worker side (`servicing.link-procurement`): records which purchase
+ * request buys the part. Set once; the same link again is a no-op.
+ */
+export async function linkProcurementRequest(
+  db: Db,
+  ctx: ActorContext,
+  input: z.input<typeof linkProcurementSchema>,
+): Promise<"linked" | "unchanged"> {
+  authorize(ctx, APPROVE);
+  const data = linkProcurementSchema.parse(input);
+  return db.transaction(async (tx) => {
+    const part = await selectSparePart(tx, data.sparePartId);
+    if (!part) throw new NotFound();
+    if (part.procurementRequestId === data.requestId) return "unchanged";
+    if (part.status !== "approved") throw new Conflict("part_not_approved");
+    if (part.procurementRequestId) throw new Conflict("part_already_requested");
+    await updateSparePart(tx, part.id, { procurementRequestId: data.requestId });
+    await recordAudit(tx, ctx, {
+      action: "servicing.part.link_procurement",
+      entityType: "spare_part_charge",
+      entityId: part.id,
+      before: { procurementRequestId: null },
+      after: { procurementRequestId: data.requestId },
+    });
+    return "linked";
+  });
+}
+
+/**
+ * Worker side (`servicing.link-procurement` on a cancelled request): the part
+ * forgets the request so it can be sent again. Only the request it holds.
+ */
+export async function unlinkProcurementRequest(
+  db: Db,
+  ctx: ActorContext,
+  input: z.input<typeof linkProcurementSchema>,
+): Promise<"unlinked" | "unchanged"> {
+  authorize(ctx, APPROVE);
+  const data = linkProcurementSchema.parse(input);
+  return db.transaction(async (tx) => {
+    const part = await selectSparePart(tx, data.sparePartId);
+    if (!part) throw new NotFound();
+    if (part.procurementRequestId !== data.requestId) return "unchanged";
+    await updateSparePart(tx, part.id, { procurementRequestId: null });
+    await recordAudit(tx, ctx, {
+      action: "servicing.part.unlink_procurement",
+      entityType: "spare_part_charge",
+      entityId: part.id,
+      before: { procurementRequestId: data.requestId },
+      after: { procurementRequestId: null },
+    });
+    return "unlinked";
   });
 }

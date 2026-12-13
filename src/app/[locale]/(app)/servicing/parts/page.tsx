@@ -22,6 +22,7 @@ export default async function PartsPage({ params }: { params: Promise<{ locale: 
       items={items}
       elevators={elevators}
       canApprove={can(actor, "servicing.parts.approve")}
+      canOrder={can(actor, "procurement.request.create")}
       actions={{ approve: approvePartAction, reject: rejectPartAction }}
     />
   );

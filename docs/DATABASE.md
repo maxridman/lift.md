@@ -780,7 +780,7 @@ CREATE TABLE platform.integration_credential (
 
 ### Notifications (M1: auth emails; in-app notifications from M2)
 
-**Built in M2 phase 9 (migration `0025`, [ADR-053](DECISIONS.md#adr-053)):** `notification` as below plus `notification_template_ck` (same pattern as `delivery`), FK `notification_user_fk` to `identity."user"`, and `notification_user_idx (user_id, created_at DESC)` for the inbox page next to the unread partial index. `notification_preference` is not built yet. Templates are validated in code (`notifications/service/inbox.ts`); M4 phase 2 added `projects.task.assigned` and `projects.task.department` without a migration (the check is a pattern). `lift_app` has `SELECT, INSERT, UPDATE` (no `DELETE`; a retention job comes with Phase 5). Closing a month sets `billing_period.status = 'closed'` with `closed_at`, `closed_by`; reopening sets `review`, clears both and increments `reopen_count` (both updates guarded by the current status).
+**Built in M2 phase 9 (migration `0025`, [ADR-053](DECISIONS.md#adr-053)):** `notification` as below plus `notification_template_ck` (same pattern as `delivery`), FK `notification_user_fk` to `identity."user"`, and `notification_user_idx (user_id, created_at DESC)` for the inbox page next to the unread partial index. `notification_preference` is not built yet. Templates are validated in code (`notifications/service/inbox.ts`); M4 phase 2 added `projects.task.assigned` and `projects.task.department`, and phase 5 `procurement.request.created`, `procurement.goods.partial` and `procurement.goods.received`, without a migration (the check is a pattern). `lift_app` has `SELECT, INSERT, UPDATE` (no `DELETE`; a retention job comes with Phase 5). Closing a month sets `billing_period.status = 'closed'` with `closed_at`, `closed_by`; reopening sets `review`, clears both and increments `reopen_count` (both updates guarded by the current status).
 
 ```sql
 CREATE TABLE notifications.notification (
@@ -892,6 +892,18 @@ Schema `projects`, written only by `src/modules/projects/db/`. Privileges as the
 
 Every change locks the project row `FOR UPDATE`. `0033` also gives `projects.read` once to the built-in office roles that lacked it (admin, accounting, servicing, installation, sales, legal, procurement); `syncCatalog` only adds permissions that are new in code.
 
+### Procurement (M4, built phase 5, migration `0034`, ADR-058)
+
+Schema `procurement`, written only by `src/modules/procurement/db/`. Privileges as the other module schemas (SELECT, INSERT, UPDATE for `lift_app`; no removal grant). Quantities are `numeric(12,3)` with up to three decimals; the engine adds them as whole thousandths.
+
+| Table | Columns | Rules |
+|---|---|---|
+| `supplier` | `id`, `name` (1 to 200), `idno` (13 digits, UNIQUE when set), `phone`, `email`, `note`, `archived_at`, `version`, `created_*`, `updated_*` | archived, never removed |
+| `purchase_request` | `id`, `number` UNIQUE (`CA-NNNN` from `request_number_seq`), `origin_type` (`manual`, `project_stage`, `spare_part`), `origin_id` (a `projects.project_stage` or `servicing.spare_part_charge` row; null for manual), `project_id` → projects.project, `elevator_id` → register.elevator, `note`, `needed_by`, `status` (`new`, `ordered`, `partially_received`, `received`, `cancelled`), `supplier_id`, `order_reference`, `ordered_by/at`, `expected_on`, `received_at` (set exactly when received), `cancel_reason`, `cancelled_by/at` (set exactly when cancelled), `requested_by`, `version`, `created_at`, `updated_*` | inserted as `new` only; the origin must match its project or elevator (trigger; a removed spare part can't be an origin); number, origin and requester never change; status only forward (`new` to `ordered` or `cancelled`, `ordered` to `partially_received`, `received` or `cancelled`, `partially_received` to `received`); received and cancelled are final (trigger); one live request per spare part (partial UNIQUE where not cancelled) |
+| `purchase_request_line` | `id`, `request_id`, `position` (UNIQUE per request), `name` (1 to 200), `code`, `quantity` (> 0), `unit` (1 to 20), `quantity_received` (0 to `quantity`) | added only to a new request; frozen once ordered; `quantity_received` only grows and only while ordered or partly received (trigger) |
+
+`0034` also adds the FK `servicing.spare_part_charge.procurement_request_id → procurement.purchase_request(id)` with a partial index; the worker sets it once from the request (`servicing.link-procurement`, M4 phase 6), and `project_event` gains types `procurement.requested` / `procurement.received` (data `{requestId, number[, complete]}`). Changes lock the request row `FOR UPDATE` first, then its lines; ordering takes `FOR SHARE` on the supplier so it can't be archived meanwhile.
+
 ## 7. ER diagram (MVP)
 
 ```mermaid
@@ -939,7 +951,7 @@ erDiagram
 | `bank` (M3) | built: see "Bank" at the end of section 6 (migration `0030`) | `bank_consent` (API feed) only if the optional Berlin Group adapter is built |
 | `projects` (M4) | built: see "Projects" at the end of section 6 (migration `0033`) | no `board_column` (the stages are the columns) and one assignee plus a department per task instead of `task_assignee` (ADR-058) |
 | `servicing` additions (M4/M5) | `fault(id, elevator_id, reported_at, description, status, resolved_at)` | specified when M4/M5 is planned |
-| `procurement` (M4/M5) | `supplier`, `purchase_request(id, origin_type, origin_id, status)`, `purchase_request_line`, `purchase_order` | Origin = servicing part, project stage, or Telegram suggestion |
+| `procurement` (M4) | built: see "Procurement" at the end of section 6 (migration `0034`) | no `purchase_order` until M8 (ordering is a status step on the request); a Telegram origin comes with M5 |
 | `sales` (M6) | `lead`, `opportunity(stage, position)`, `vendor_spec_request`, `offer(version, status)`, `offer_line`, `offer_approval`, `sales_contract(number, registered_on, milestones jsonb)` | Approved offer -> project + contract via events |
 | `telegram` (M5) | `chat(id, tg_chat_id, kind)`, `inbound_update(update_id PK, payload jsonb, received_at, processed_at)`, `message`, `media(file_id, tg_file_unique_id UNIQUE)`, `transcript(provider, language, text, confidence)`, `suggestion(id, message_ids[], proposal jsonb, status, decided_by)` | `update_id` PK gives webhook idempotency |
 | `reporting` (M7) | materialized views over `v_public_*` | refreshed on `billing.period.closed` and nightly |

@@ -79,6 +79,13 @@ export const approveSparePartSchema = z.object({
   sparePartId: z.uuid(),
   /** Sets or corrects the price on approval. */
   unitPriceBani: bani.nullish(),
+  /** Also ask procurement to buy it (M4 phase 6; on by default). */
+  orderThroughProcurement: z.boolean().default(true),
+});
+export const sparePartIdSchema = z.object({ sparePartId: z.uuid() });
+export const linkProcurementSchema = z.object({
+  sparePartId: z.uuid(),
+  requestId: z.uuid(),
 });
 export const rejectSparePartSchema = z.object({ sparePartId: z.uuid(), reason });
 

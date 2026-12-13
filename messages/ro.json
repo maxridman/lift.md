@@ -473,7 +473,20 @@
     "stale_project": "Altcineva a modificat proiectul între timp. Reîncărcați pagina.",
     "stale_task": "Altcineva a modificat această sarcină. Reîncărcați și încercați din nou.",
     "assignee_no_access": "Această persoană nu poate lucra la sarcinile proiectelor.",
-    "already_hidden": "Acest comentariu este deja ascuns."
+    "already_hidden": "Acest comentariu este deja ascuns.",
+    "stale_supplier": "Cineva a modificat furnizorul între timp. Reîncărcați și încercați din nou.",
+    "supplier_archived": "Acest furnizor este arhivat.",
+    "supplier_idno_taken": "Un alt furnizor are deja acest IDNO.",
+    "part_already_requested": "Această piesă are deja o cerere de achiziție.",
+    "request_not_new": "Doar o cerere nouă poate fi marcată ca comandată.",
+    "unknown_supplier": "Acest furnizor nu există.",
+    "over_receipt": "Este mai mult decât s-a comandat.",
+    "unknown_line": "Această linie nu este în cerere.",
+    "nothing_received": "Introduceți ce a sosit.",
+    "not_ordered": "Bunurile se recepționează doar pe o cerere comandată.",
+    "stale_request": "Cineva a modificat cererea între timp. Reîncărcați și încercați din nou.",
+    "request_not_cancellable": "Cererea nu poate fi anulată după ce au sosit bunuri.",
+    "part_not_approved": "Doar o piesă de schimb aprobată poate fi trimisă la aprovizionare."
   },
   "users": {
     "title": "Utilizatori",
@@ -1086,7 +1099,18 @@
       "projects_task_create": "Sarcină adăugată",
       "projects_task_move": "Sarcină mutată",
       "projects_task_status": "Starea sarcinii schimbată",
-      "projects_task_update": "Sarcină modificată"
+      "projects_task_update": "Sarcină modificată",
+      "procurement_supplier_create": "Furnizor adăugat",
+      "procurement_supplier_update": "Furnizor modificat",
+      "procurement_supplier_archive": "Furnizor arhivat",
+      "procurement_request_create": "Cerere de achiziție creată",
+      "procurement_request_order": "Cerere de achiziție comandată",
+      "procurement_request_receive": "Bunuri recepționate",
+      "procurement_request_cancel": "Cerere de achiziție anulată",
+      "servicing_part_send_to_procurement": "Piesă trimisă la aprovizionare",
+      "servicing_part_link_procurement": "Piesă legată de cererea de achiziție",
+      "procurement_request_skip": "Cerere de achiziție necreată",
+      "servicing_part_unlink_procurement": "Piesă dezlegată de cererea anulată"
     }
   },
   "servicing": {
@@ -1189,7 +1213,8 @@
       "quantity": "{qty} {unit}",
       "notBillable": "Nu se facturează",
       "noPrice": "Fără preț încă",
-      "truncated": "Se afișează cele mai vechi {n}. Rezolvați-le pentru a le vedea pe celelalte."
+      "truncated": "Se afișează cele mai vechi {n}. Rezolvați-le pentru a le vedea pe celelalte.",
+      "orderThroughProcurement": "Comandă Prin Aprovizionare"
     }
   },
   "billing": {
@@ -1600,6 +1625,18 @@
       "taskDepartment": {
         "title": "O Sarcină pentru Departamentul Dvs.",
         "body": "{number}: {title}"
+      },
+      "requestCreated": {
+        "title": "Cerere de Achiziție Nouă",
+        "body": "{number} așteaptă să fie comandată."
+      },
+      "goodsPartial": {
+        "title": "O Parte din Comandă a Sosit",
+        "body": "Au sosit o parte din bunurile pentru {number}."
+      },
+      "goodsReceived": {
+        "title": "Comanda Dvs. a Sosit",
+        "body": "Au sosit toate bunurile pentru {number}."
       }
     }
   },
@@ -1882,7 +1919,10 @@
       "commentAdded": "A comentat la „{task}”",
       "commentHidden": "A ascuns un comentariu la „{task}”",
       "filesAttached": "A adăugat {count, plural, one {# fișier} few {# fișiere} other {# de fișiere}}",
-      "filesAttachedTask": "A adăugat {count, plural, one {# fișier} few {# fișiere} other {# de fișiere}} la „{task}”"
+      "filesAttachedTask": "A adăugat {count, plural, one {# fișier} few {# fișiere} other {# de fișiere}} la „{task}”",
+      "procurementRequested": "A cerut materiale {number}",
+      "procurementReceived": "Materialele {number} au fost recepționate",
+      "procurementPartial": "Materialele {number} au fost recepționate parțial"
     },
     "myTasks": {
       "description": "Sarcini deschise atribuite dvs. sau departamentului dvs.",

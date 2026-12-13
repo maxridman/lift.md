@@ -36,6 +36,7 @@ export {
   type TaskDetail,
   updateTask,
 } from "./service/tasks";
+export { PROCUREMENT_HISTORY_SUBSCRIBER, recordProcurementHistory } from "./service/history";
 export * from "./schemas";
 export {
   advance,
