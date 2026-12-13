@@ -20,6 +20,15 @@ export {
 } from "./engine/session-policy";
 export { createFirstAdmin } from "./service/first-admin";
 export { forgetTrustedDevices } from "./service/two-factor";
+export {
+  confirmPhoneCheck,
+  getMyCodeSettings,
+  type MyCodeSettings,
+  PHONE_CHECK_MINUTES,
+  phoneCheckCodeSchema,
+  sendPhoneCheck,
+  switchToEmailCodes,
+} from "./service/phone-check";
 export { listPermissionHolders, listStaff } from "./service/holders";
 export {
   createRole,

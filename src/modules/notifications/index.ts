@@ -1,4 +1,12 @@
-export type { MailAttachment, MailMessage, Mailer } from "./ports";
+export type {
+  MailAttachment,
+  MailMessage,
+  Mailer,
+  SmsCredentials,
+  SmsGatewayFactory,
+  SmsMessage,
+  SmsSender,
+} from "./ports";
 export {
   type DocumentDelivery,
   type DocumentEmailRequest,
@@ -20,8 +28,25 @@ export {
   DELIVERY_REQUESTED,
   expireStaleDeliveries,
   requestAuthEmail,
+  type AuthSmsRequest,
+  requestAuthSms,
 } from "./service/delivery";
-export { AUTH_TEMPLATES, type AuthTemplate, renderAuthEmail } from "./service/render";
+export {
+  getSmsSettings,
+  saveSmsSettings,
+  SMS_PROVIDER,
+  smsAvailable,
+  type SmsSettings,
+  smsSettingsSchema,
+} from "./service/sms";
+export {
+  AUTH_TEMPLATES,
+  type AuthTemplate,
+  renderAuthEmail,
+  renderAuthSms,
+  SMS_TEMPLATES,
+  type SmsTemplate,
+} from "./service/render";
 export {
   listMyNotifications,
   markNotificationsRead,

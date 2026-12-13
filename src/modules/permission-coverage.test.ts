@@ -130,6 +130,11 @@ const NOT_SERVICES: Record<string, string> = {
   "notifications.expireStaleDeliveries": "worker sweep, no actor",
   "notifications.requestAuthEmail": "called by identity after its own authorize",
   "notifications.renderAuthEmail": "pure template",
+  "notifications.requestAuthSms":
+    "called by identity after its own authorize (sign-in code step, own phone check)",
+  "notifications.renderAuthSms": "pure template",
+  "notifications.smsAvailable":
+    "yes/no asked inside identity's checked flows; returns nothing about the account",
   "notifications.renderDocumentEmail": "pure template",
   "register.checkIdno": "pure",
   "register.isValidIban": "pure",

@@ -22,7 +22,8 @@ type SendState = "sending" | "sent" | "rate_limited" | "failed";
 
 /**
  * Second sign-in step for roles with 2FA (ADR-068): a 6-digit code sent to
- * the work email, valid 5 minutes. "Trust this computer" skips the code here
+ * the work email, or by SMS when the user chose it on their profile (ADR-069),
+ * valid 5 minutes. "Send it by email instead" covers a phone without signal. "Trust this computer" skips the code here
  * for 30 days. Sends the first code itself; the user can ask for another.
  */
 export function CodeForm({ onDone, onRestart }: { onDone: () => void; onRestart: () => void }) {
@@ -36,10 +37,10 @@ export function CodeForm({ onDone, onRestart }: { onDone: () => void; onRestart:
     defaultValues: { code: "" },
   });
 
-  async function sendCode() {
+  async function sendCode(byEmail = false) {
     setSend("sending");
     setResult(null);
-    const outcome = await authPost("/two-factor/send-otp", {});
+    const outcome = await authPost(`/two-factor/send-otp${byEmail ? "?via=email" : ""}`, {});
     setSend(outcome === "ok" ? "sent" : outcome === "rate_limited" ? "rate_limited" : "failed");
   }
 
@@ -110,6 +111,14 @@ export function CodeForm({ onDone, onRestart }: { onDone: () => void; onRestart:
           onClick={() => void sendCode()}
         >
           {t("resend")}
+        </Button>
+        <Button
+          type="button"
+          variant="link"
+          disabled={send === "sending"}
+          onClick={() => void sendCode(true)}
+        >
+          {t("byEmail")}
         </Button>
         <Button type="button" variant="link" onClick={onRestart}>
           {t("restart")}

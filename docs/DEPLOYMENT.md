@@ -134,6 +134,7 @@ flowchart LR
 - Only ports 80 and 443 are public. Postgres, the object storage console, Gotenberg, the worker and ClamAV listen on the internal Docker network only; SSH is key-only and limited to admin IPs; the host gets unattended security upgrades.
 - Error tracking (Sentry or a self-hosted equivalent, region chosen with the host) for app and worker, tagged with the git SHA.
 - An external uptime monitor polls `/api/v1/health` every minute; scheduled jobs and backups send heartbeats so a missed run raises an alert.
+- **SMS codes ([ADR-069](DECISIONS.md#adr-069)):** the worker needs outbound HTTPS to `api.sms.md` (host fixed in code). No environment variable: the sms.md API token and sender are entered under Administration, Settings, SMS and stored sealed with `CREDENTIALS_MASTER_KEY`. Max's part: sms.md contract and data processing agreement, 500 MDL deposit, sender name registration (1 to 2 days), then a test SMS to Orange, Moldcell and Unite numbers.
 - Business alerts go to admins through notifications: dead-letter jobs, e-Factura submissions stuck in `unknown` for over 2 hours, backup failure, disk over 80%.
 
 ## 10. Hosting selection (Phase 5)

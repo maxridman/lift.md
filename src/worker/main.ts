@@ -15,6 +15,7 @@ import {
   registerSourceFromEnv,
   scannerFromEnv,
   secretBoxFromEnv,
+  smsGateway,
   statementParsers,
   storageFromEnv,
   telegramDownloadLimit,
@@ -96,7 +97,7 @@ async function main(): Promise<void> {
   const box = secretBoxFromEnv(env);
   const retryLimit = QUEUES.find((q) => q.name === "notifications.deliver")!.retryLimit;
   const storage = storageFromEnv(env);
-  const handle = deliverHandler(db, { mailer, box, storage }, retryLimit);
+  const handle = deliverHandler(db, { mailer, box, storage, sms: smsGateway }, retryLimit);
   await boss.work("notifications.deliver", async ([job]) => {
     if (!job) return;
     const outcome = await handle(job);

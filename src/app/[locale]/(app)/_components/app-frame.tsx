@@ -39,6 +39,7 @@ import {
   IdCard,
   SlidersHorizontal,
   SearchCheck,
+  MessageSquareText,
   MessagesSquare,
   UserCheck,
 } from "lucide-react";
@@ -364,6 +365,14 @@ export function AppFrame({
             label: t("efactura"),
             href: "/billing/settings/efactura",
             icon: KeyRound,
+            permission: "admin.integrations.manage",
+            subgroup: settings,
+          },
+          {
+            id: "sms",
+            label: t("sms"),
+            href: "/admin/sms",
+            icon: MessageSquareText,
             permission: "admin.integrations.manage",
             subgroup: settings,
           },

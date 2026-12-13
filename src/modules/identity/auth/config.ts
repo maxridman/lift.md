@@ -6,7 +6,7 @@ import { phoneNumber, twoFactor } from "better-auth/plugins";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 
 import { recordAudit } from "@/modules/audit";
-import { requestAuthEmail } from "@/modules/notifications";
+import { requestAuthEmail, requestAuthSms, smsAvailable } from "@/modules/notifications";
 import type { UserActor } from "@/platform/actor";
 import type { SecretBox } from "@/platform/crypto";
 import type { ClientIpHeader } from "@/platform/http";
@@ -50,6 +50,8 @@ const ACCOUNT_LIMITED_PATHS: Record<string, "email" | "phoneNumber"> = {
   "/sign-in/email": "email",
   "/sign-in/phone-number": "phoneNumber",
 };
+/** Sign-in codes by SMS per user and hour before codes fall back to email (ADR-069). */
+export const SMS_CODES_PER_HOUR = 10;
 const E164 = /^\+[1-9][0-9]{6,14}$/;
 
 /** Endpoints we never expose: sign-up, self-service account changes, phone OTP (no SMS). */
@@ -104,6 +106,8 @@ async function userFacts(db: NodePgDatabase, userId: string) {
         role: row.role,
         sessionClass: row.sessionClass as SessionClass,
         locale: row.locale as "ro" | "ru" | "en",
+        /** The verified phone, when the user chose SMS for sign-in codes (ADR-069). */
+        smsPhone: row.smsPhone,
       }
     : undefined;
 }
@@ -293,27 +297,49 @@ export function createAuth(deps: AuthDeps) {
           storeOTP: "hashed",
           allowedAttempts: 5,
           // Sealed into a delivery and sent by the worker (ADR-039); never sent in the request.
-          sendOTP: async ({ user: target, otp }) => {
+          // By SMS when the user chose it and an sms.md account is saved; by email
+          // otherwise, or when the code page asks `?via=email` (no signal).
+          sendOTP: async ({ user: target, otp }, request) => {
             const facts = await userFacts(db, target.id);
             if (!facts) return;
+            const forceEmail = (request?.query as { via?: unknown } | undefined)?.via === "email";
+            // At most SMS_CODES_PER_HOUR codes by SMS per user (each one is paid; a stolen
+            // password must not become a stream of SMS); past that the code goes by email.
+            const phone =
+              !forceEmail &&
+              facts.smsPhone &&
+              (await smsAvailable(db)) &&
+              (await countAccountAttempt(db, `sms:${target.id}`, 3600 * 1000, Date.now())) <=
+                SMS_CODES_PER_HOUR
+                ? facts.smsPhone
+                : null;
             await db.transaction(async (tx) => {
               await ensureTwoFactorRow(tx, target.id);
-              await requestAuthEmail(
-                tx,
-                null,
-                {
-                  template: "identity.two_factor_code",
-                  recipient: target.email,
-                  locale: facts.locale,
-                  code: otp,
-                  minutes: TWO_FACTOR_CODE_MINUTES,
-                },
-                deps.box,
-              );
+              const code = {
+                locale: facts.locale,
+                code: otp,
+                minutes: TWO_FACTOR_CODE_MINUTES,
+              } as const;
+              if (phone) {
+                await requestAuthSms(
+                  tx,
+                  null,
+                  { template: "identity.two_factor_code", recipient: phone, ...code },
+                  deps.box,
+                );
+              } else {
+                await requestAuthEmail(
+                  tx,
+                  null,
+                  { template: "identity.two_factor_code", recipient: target.email, ...code },
+                  deps.box,
+                );
+              }
               await recordAudit(tx, actorFor(target.id, facts.role), {
                 action: "identity.two_factor.code_sent",
                 entityType: "user",
                 entityId: target.id,
+                after: { channel: phone ? "sms" : "email" },
               });
             });
           },
