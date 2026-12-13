@@ -11,6 +11,7 @@ export {
 } from "./service/scan";
 export {
   type AllowedType,
+  copyStoredFileTo,
   readStoredFile,
   type ReadFileInput,
   safeOriginalName,

@@ -1,4 +1,7 @@
 import { createHash } from "node:crypto";
+import { createWriteStream } from "node:fs";
+import { Readable, Transform } from "node:stream";
+import { pipeline } from "node:stream/promises";
 
 import { fileTypeFromBuffer } from "file-type";
 import { z } from "zod";
@@ -182,4 +185,44 @@ export async function readStoredFile(
     throw new Error("stored file does not match its hash");
   }
   return { bytes, originalName: row.originalName, mimeType: row.mimeType, sha256: row.sha256 };
+}
+
+/**
+ * Streams a verified file of the given module to a local path (the worker's
+ * temp file), for files too large to hold in memory, such as the 200 MB
+ * register upload. The size is capped while reading and the bytes must
+ * match the stored SHA-256; the caller deletes the path afterwards.
+ */
+export async function copyStoredFileTo(
+  db: Db,
+  ctx: ActorContext,
+  storage: ObjectStorage,
+  input: ReadFileInput & { toPath: string; onBytes?: (bytes: number, sizeBytes: number) => void },
+): Promise<{ sha256: string; sizeBytes: number; originalName: string }> {
+  authorize(ctx, input.permission);
+  if (!z.uuid().safeParse(input.fileId).success) throw new NotFound();
+  const row = await selectVerifiedFile(db, input.fileId, ownerModule.parse(input.ownerModule));
+  if (!row) throw new NotFound();
+  if (row.sizeBytes > input.maxBytes) throw new FileRefused("file_too_large");
+  const hash = createHash("sha256");
+  let total = 0;
+  const check = new Transform({
+    transform(chunk: Uint8Array, _encoding, done) {
+      total += chunk.byteLength;
+      if (total > input.maxBytes) {
+        done(new FileRefused("file_too_large"));
+        return;
+      }
+      hash.update(chunk);
+      input.onBytes?.(total, row.sizeBytes);
+      done(null, chunk);
+    },
+  });
+  await pipeline(
+    Readable.from(await storage.getStream(row.objectKey)),
+    check,
+    createWriteStream(input.toPath, { flags: "wx", mode: 0o600 }),
+  );
+  if (hash.digest("hex") !== row.sha256) throw new Error("stored file does not match its hash");
+  return { sha256: row.sha256, sizeBytes: total, originalName: row.originalName };
 }

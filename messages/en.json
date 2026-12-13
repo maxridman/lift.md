@@ -307,6 +307,17 @@
       "unchanged": "Unchanged",
       "rejected": "Rejected",
       "failed": "Failed"
+    },
+    "registerSync": {
+      "queued": "Queued",
+      "checking": "Checking",
+      "downloading": "Downloading",
+      "reading": "Reading",
+      "applying": "Saving",
+      "done": "Done",
+      "unchanged": "Unchanged",
+      "failed": "Failed",
+      "rejected": "Rejected"
     }
   },
   "errors": {
@@ -455,7 +466,11 @@
     "payrollSettings": "Bonus Rate",
     "registerChanges": "Register Changes",
     "companyRegister": "State Register",
-    "companySearch": "Company Search"
+    "companySearch": "Company Search",
+    "groupFinance": "Finance",
+    "groupSettings": "Settings",
+    "bankRules": "Bank Categories",
+    "payrollBonus": "Installation Bonus"
   },
   "problems": {
     "forbidden": "You don't have permission for this.",
@@ -649,7 +664,9 @@
     "missing_iban": "Someone paid in this month has no IBAN. Add it before approving.",
     "employee_not_employed": "This employee was not employed in that month.",
     "stale_client": "Someone changed this client meanwhile. Reload and try again.",
-    "register_changed": "The state register was updated meanwhile. Reload to see its new data and try again."
+    "register_changed": "The state register was updated meanwhile. Reload to see its new data and try again.",
+    "sync_running": "An import is already queued or running. Wait for it to finish.",
+    "upload_pending": "The file is still being checked. Try again in a minute."
   },
   "users": {
     "title": "Users",
@@ -3036,22 +3053,58 @@
   "companydir": {
     "imports": {
       "title": "State Register",
-      "description": "Imports of the ASP company register: date, outcome, counts and warnings.",
-      "startedAt": "Started",
+      "description": "Imports of the ASP company register: the run in progress, every run's outcome, counts and warnings.",
+      "startedAt": "Requested",
       "snapshotDate": "Register Of",
       "outcome": "Outcome",
       "trigger": "Started By",
-      "manual": "By hand",
-      "scheduled": "Schedule",
       "rowsTotal": "Rows",
       "rowsNew": "New",
       "rowsChanged": "Changed",
       "rowsRemoved": "Removed",
       "warnings": "Warnings",
       "runNow": "Run Import Now",
-      "runNowHint": "The import runs in the background and downloads the file only when ASP published a new one. Reload the page in a few minutes.",
+      "runNowHint": "\"Run Import Now\" checks the ASP page and downloads the file only when a new one is published. \"Upload Register File\" imports a file downloaded by hand from the ASP site. Progress shows here while the import runs.",
       "queued": "Import requested",
-      "empty": "No imports yet"
+      "empty": "No imports yet",
+      "someone": "an admin",
+      "theSchedule": "the schedule",
+      "currentRun": "Current Import",
+      "lastRun": "Last Import",
+      "requested": "{trigger}: requested by {who} at <when></when>",
+      "triggers": {
+        "schedule": "Scheduled",
+        "manual": "Run by hand",
+        "upload": "Uploaded file"
+      },
+      "phaseHint": {
+        "queued": "Waiting for the worker to start.",
+        "checking": "Checking the ASP page for a new file.",
+        "downloading": "Downloading the register file.",
+        "reading": "Reading and checking the file.",
+        "applying": "Saving companies.",
+        "done": "Import finished.",
+        "unchanged": "No new file: the register is up to date.",
+        "failed": "The import failed. Nothing was changed.",
+        "rejected": "The file was refused by a check. Nothing was changed."
+      },
+      "progressBytes": "Downloaded {done} of {total}",
+      "progressBytesOnly": "Downloaded {done}",
+      "progressRows": "Saving companies: {done} of ~{total}",
+      "progressRowsOnly": "Saving companies: {done}",
+      "doneSummary": "{total} companies: {created} new, {changed} changed, {removed} removed.",
+      "reason": "Reason",
+      "registerOf": "Register of",
+      "elapsed": "Elapsed: {time}",
+      "slow": "The import is taking long. Reload the page to see its state.",
+      "upload": "Upload Register File",
+      "uploadTitle": "Upload Register File",
+      "uploadDescription": "An .xlsx file downloaded from the ASP open-data page. It gets the same checks as the scheduled import: sheets, headers, a newer register date and the row count.",
+      "uploadLabel": "Register file",
+      "uploadHint": "Excel .xlsx, up to 200 MB.",
+      "uploadStart": "Start Import",
+      "uploadQueued": "File import requested",
+      "history": "Import runs"
     }
   },
   "telegramBot": {

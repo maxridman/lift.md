@@ -30,6 +30,7 @@ export { Field, Label, type FieldControlProps } from "./primitives/field";
 export { Icon } from "./primitives/icon";
 export { Input, Textarea } from "./primitives/input";
 export { Popover, PopoverClose, PopoverContent, PopoverTrigger } from "./primitives/popover";
+export { ProgressBar } from "./primitives/progress-bar";
 export { RadioGroup, type RadioOption } from "./primitives/radio-group";
 export { Select, type SelectOption } from "./primitives/select";
 export { Separator } from "./primitives/separator";

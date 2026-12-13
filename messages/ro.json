@@ -307,6 +307,17 @@
       "unchanged": "Neschimbat",
       "rejected": "Respins",
       "failed": "Eșuat"
+    },
+    "registerSync": {
+      "queued": "În Așteptare",
+      "checking": "Verificare",
+      "downloading": "Descărcare",
+      "reading": "Citire",
+      "applying": "Salvare",
+      "done": "Finalizat",
+      "unchanged": "Neschimbat",
+      "failed": "Eșuat",
+      "rejected": "Respins"
     }
   },
   "errors": {
@@ -455,7 +466,11 @@
     "payrollSettings": "Bonus pe Montare",
     "registerChanges": "Schimbări În Registru",
     "companyRegister": "Registrul De Stat",
-    "companySearch": "Căutare Companii"
+    "companySearch": "Căutare Companii",
+    "groupFinance": "Finanțe",
+    "groupSettings": "Setări",
+    "bankRules": "Categorii Bancare",
+    "payrollBonus": "Bonus pe Montare"
   },
   "problems": {
     "forbidden": "Nu aveți drept pentru această acțiune.",
@@ -649,7 +664,9 @@
     "missing_iban": "Cineva plătit în această lună nu are IBAN. Adăugați-l înainte de aprobare.",
     "employee_not_employed": "Acest angajat nu era angajat în luna respectivă.",
     "stale_client": "Altcineva a modificat clientul între timp. Reîncărcați și încercați din nou.",
-    "register_changed": "Registrul de stat a fost actualizat între timp. Reîncărcați pentru a vedea datele noi și încercați din nou."
+    "register_changed": "Registrul de stat a fost actualizat între timp. Reîncărcați pentru a vedea datele noi și încercați din nou.",
+    "sync_running": "Un import este deja în așteptare sau în curs. Așteptați să se termine.",
+    "upload_pending": "Fișierul încă este verificat. Încercați din nou peste un minut."
   },
   "users": {
     "title": "Utilizatori",
@@ -3036,22 +3053,58 @@
   "companydir": {
     "imports": {
       "title": "Registrul De Stat",
-      "description": "Importurile registrului de companii ASP: data, rezultatul, numărul de rânduri și avertismentele.",
-      "startedAt": "Pornit",
+      "description": "Importurile registrului de companii ASP: importul în curs, rezultatul fiecărui import, numărul de rânduri și avertismentele.",
+      "startedAt": "Solicitat",
       "snapshotDate": "Registrul Din",
       "outcome": "Rezultat",
       "trigger": "Pornit De",
-      "manual": "Manual",
-      "scheduled": "Program",
       "rowsTotal": "Rânduri",
       "rowsNew": "Noi",
       "rowsChanged": "Modificate",
       "rowsRemoved": "Eliminate",
       "warnings": "Avertismente",
       "runNow": "Pornește Importul Acum",
-      "runNowHint": "Importul rulează în fundal și descarcă fișierul doar dacă ASP a publicat unul nou. Reîncărcați pagina peste câteva minute.",
-      "queued": "Import cerut",
-      "empty": "Niciun import încă"
+      "runNowHint": "„Rulează Importul Acum” verifică pagina ASP și descarcă fișierul doar când a apărut unul nou. „Încarcă Fișierul Registrului” importă un fișier descărcat manual de pe site-ul ASP. Progresul se vede aici cât rulează importul.",
+      "queued": "Import solicitat",
+      "empty": "Niciun import încă",
+      "someone": "un administrator",
+      "theSchedule": "programare",
+      "currentRun": "Importul Curent",
+      "lastRun": "Ultimul Import",
+      "requested": "{trigger}: solicitat de {who} la <when></when>",
+      "triggers": {
+        "schedule": "Programat",
+        "manual": "Rulat manual",
+        "upload": "Fișier încărcat"
+      },
+      "phaseHint": {
+        "queued": "Se așteaptă pornirea de către worker.",
+        "checking": "Se verifică pagina ASP pentru un fișier nou.",
+        "downloading": "Se descarcă fișierul registrului.",
+        "reading": "Se citește și se verifică fișierul.",
+        "applying": "Se salvează companiile.",
+        "done": "Importul s-a încheiat.",
+        "unchanged": "Niciun fișier nou: registrul este la zi.",
+        "failed": "Importul a eșuat. Nu s-a modificat nimic.",
+        "rejected": "Fișierul a fost respins la o verificare. Nu s-a modificat nimic."
+      },
+      "progressBytes": "Descărcat {done} din {total}",
+      "progressBytesOnly": "Descărcat {done}",
+      "progressRows": "Se salvează companiile: {done} din ~{total}",
+      "progressRowsOnly": "Se salvează companiile: {done}",
+      "doneSummary": "{total} companii: {created} noi, {changed} modificate, {removed} eliminate.",
+      "reason": "Motiv",
+      "registerOf": "Registrul din",
+      "elapsed": "Durată: {time}",
+      "slow": "Importul durează mult. Reîncărcați pagina pentru a vedea starea.",
+      "upload": "Încarcă Fișierul Registrului",
+      "uploadTitle": "Încarcă Fișierul Registrului",
+      "uploadDescription": "Un fișier .xlsx descărcat de pe pagina de date deschise ASP. Trece aceleași verificări ca importul programat: foi, antete, o dată mai nouă a registrului și numărul de rânduri.",
+      "uploadLabel": "Fișierul registrului",
+      "uploadHint": "Excel .xlsx, până la 200 MB.",
+      "uploadStart": "Pornește Importul",
+      "uploadQueued": "Importul fișierului a fost solicitat",
+      "history": "Importuri"
     }
   },
   "telegramBot": {

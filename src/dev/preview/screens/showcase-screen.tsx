@@ -29,6 +29,7 @@ import {
   PageHeader,
   RadioGroup,
   Select,
+  ProgressBar,
   Skeleton,
   Sparkline,
   STATUS_MAP,
@@ -228,6 +229,7 @@ export function ShowcaseScreen() {
             {t("alertBody")}
           </Alert>
           <Alert tone="success" title="Success" />
+          <ProgressBar value={0.4} label="ProgressBar" />
           <Alert tone="warning" title="Warning">
             {t("alertBody")}
           </Alert>

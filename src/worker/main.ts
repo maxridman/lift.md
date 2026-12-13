@@ -263,11 +263,24 @@ async function main(): Promise<void> {
   // Nightly at 02:30 Chisinau; pg-boss keeps one schedule per name (re-registering updates it).
   await boss.schedule("reporting.refresh", "30 2 * * *", NIGHTLY, { tz: "Europe/Chisinau" });
 
-  const syncCompanies = companydirSyncHandler(db, registerSourceFromEnv(env));
+  const syncLog = log.child({ queue: COMPANYDIR_SYNC });
+  const syncCompanies = companydirSyncHandler(db, {
+    source: registerSourceFromEnv(env),
+    storage,
+    log: syncLog,
+  });
   await boss.work(COMPANYDIR_SYNC, async ([job]) => {
     if (!job) return;
-    const report = await syncCompanies(job);
-    log.info({ jobId: job.id, ...report }, "company register sync");
+    const result = await syncCompanies(job);
+    syncLog.info(
+      {
+        jobId: job.id,
+        ...("runs" in result
+          ? { runs: result.runs.map((r) => ({ runId: r.runId, phase: r.phase, error: r.error })) }
+          : result),
+      },
+      "company register sync job done",
+    );
   });
   // env.ts validates the cron (five fields, at most hourly); a schedule pg-boss still
   // refuses is logged, and the worker keeps running without the weekly check.

@@ -16,6 +16,7 @@ vi.mock("next-themes", () => ({ useTheme: () => ({ theme: "light", setTheme }) }
 const { AppShell } = await import("./app-shell");
 const { matchNav, isTypingTarget } = await import("./global-search");
 const { PageHeader } = await import("./page-header");
+const { withNavSection } = await import("./shell-context");
 
 const nav = [
   {
@@ -136,6 +137,173 @@ describe("AppShell", () => {
     renderShell();
     expect(screen.getByRole("link", { name: "Skip to content" })).toHaveAttribute("href", "#main");
     expect(screen.getByRole("main")).toHaveTextContent("content");
+  });
+});
+
+describe("foldable navigation sections", () => {
+  const sections = [
+    {
+      id: "overview",
+      label: "Overview",
+      foldable: false,
+      items: [{ id: "home", label: "Home", href: "/", icon: Gauge }],
+    },
+    {
+      id: "register",
+      label: "Register",
+      items: [{ id: "clients", label: "Clients", href: "/clients", icon: Building2 }],
+    },
+    {
+      id: "finance",
+      label: "Finance",
+      items: [
+        {
+          id: "months",
+          label: "Billing Months",
+          href: "/billing",
+          icon: Wallet,
+          subgroup: "Billing",
+        },
+        { id: "queue", label: "Review Queue", href: "/bank", icon: Wallet, subgroup: "Bank" },
+      ],
+    },
+    {
+      id: "admin",
+      label: "Administration",
+      items: [{ id: "users", label: "Users", href: "/admin/users", icon: Building2 }],
+    },
+  ];
+
+  function renderSections(
+    defaultOpenSections: string[],
+    navSections?: Record<string, boolean>,
+    save = vi.fn(),
+  ) {
+    renderWithIntl(
+      <AppShell
+        preferences={{
+          initial: { theme: null, tables: {}, views: {} },
+          save,
+          saveView: vi.fn(),
+          deleteView: vi.fn(),
+        }}
+        nav={sections}
+        defaultOpenSections={defaultOpenSections}
+        user={{ name: "Maria Rusu", roleLabel: "Accountant" }}
+        permissions={[]}
+        initialPrefs={{ v: 1, sidebarCollapsed: false, density: "comfortable", navSections }}
+      >
+        <p>content</p>
+      </AppShell>,
+    );
+    return within(screen.getAllByRole("navigation", { name: "Main navigation" })[0]!);
+  }
+
+  beforeEach(() => {
+    pathnameRef.current = "/clients";
+    document.cookie = "ui-prefs=; Max-Age=0; Path=/";
+  });
+
+  it("opens the department's section and the current page's section, folds the rest", () => {
+    const nav = renderSections(["finance"]);
+    expect(nav.getByRole("link", { name: "Home" })).toBeVisible();
+    expect(nav.queryByRole("button", { name: "Overview" })).not.toBeInTheDocument();
+    expect(nav.getByRole("button", { name: "Register" })).toHaveAttribute("aria-expanded", "true");
+    expect(nav.getByRole("button", { name: "Finance" })).toHaveAttribute("aria-expanded", "true");
+    expect(nav.getByText("Billing")).toBeVisible();
+    expect(nav.getByText("Bank")).toBeVisible();
+    expect(nav.getByRole("button", { name: "Administration" })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+    expect(nav.queryByRole("link", { name: "Users" })).not.toBeInTheDocument();
+  });
+
+  it("remembers what the user folded and opened", async () => {
+    const save = vi.fn();
+    const nav = renderSections(["finance"], undefined, save);
+    await userEvent.click(nav.getByRole("button", { name: "Finance" }));
+    expect(nav.getByRole("button", { name: "Finance" })).toHaveAttribute("aria-expanded", "false");
+    expect(nav.queryByRole("link", { name: "Billing Months" })).not.toBeInTheDocument();
+    await userEvent.click(nav.getByRole("button", { name: "Administration" }));
+    expect(nav.getByRole("link", { name: "Users" })).toBeVisible();
+    expect(save).toHaveBeenLastCalledWith({
+      kind: "shell",
+      prefs: {
+        v: 1,
+        sidebarCollapsed: false,
+        density: "comfortable",
+        navSections: { finance: false, admin: true },
+      },
+    });
+    expect(decodeURIComponent(document.cookie)).toContain('"navSections":{"finance":false');
+  });
+
+  it("keeps both of two changes made before a re-render", async () => {
+    const { ShellProvider, useShell } = await import("./shell-context");
+    let shell: ReturnType<typeof useShell> | undefined;
+    function Probe() {
+      shell = useShell();
+      return null;
+    }
+    renderWithIntl(
+      <ShellProvider
+        initialPrefs={{ v: 1, sidebarCollapsed: false, density: "comfortable" }}
+        permissions={[]}
+      >
+        <Probe />
+      </ShellProvider>,
+    );
+    const { act } = await import("@testing-library/react");
+    act(() => {
+      shell!.setNavSectionOpen("finance", false);
+      shell!.setNavSectionOpen("admin", true);
+      shell!.setSidebarCollapsed(true);
+    });
+    expect(shell!.prefs).toEqual({
+      v: 1,
+      sidebarCollapsed: true,
+      density: "comfortable",
+      navSections: { finance: false, admin: true },
+    });
+  });
+
+  it("follows the stored choice over the defaults", () => {
+    const nav = renderSections(["finance"], { finance: false, register: false });
+    expect(nav.getByRole("button", { name: "Finance" })).toHaveAttribute("aria-expanded", "false");
+    expect(nav.getByRole("button", { name: "Register" })).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("shows every item as an icon when the sidebar is docked to icons", () => {
+    renderWithIntl(
+      <AppShell
+        nav={sections}
+        user={{ name: "Maria Rusu", roleLabel: "Accountant" }}
+        permissions={[]}
+        initialPrefs={{
+          v: 1,
+          sidebarCollapsed: true,
+          density: "comfortable",
+          navSections: { admin: false },
+        }}
+      >
+        <p>content</p>
+      </AppShell>,
+    );
+    const nav = within(screen.getAllByRole("navigation", { name: "Main navigation" })[0]!);
+    expect(nav.getByRole("link", { name: "Users" })).toBeInTheDocument();
+    expect(nav.queryByRole("button", { name: "Administration" })).not.toBeInTheDocument();
+  });
+});
+
+describe("withNavSection", () => {
+  it("moves the newest choice last and drops the oldest past the cap", () => {
+    expect(withNavSection({ a: true, b: false }, "a", false)).toEqual({ b: false, a: false });
+    const full = Object.fromEntries(Array.from({ length: 16 }, (_, i) => [`s${i}`, true]));
+    const next = withNavSection(full, "new", false);
+    expect(Object.keys(next)).toHaveLength(16);
+    expect(next).not.toHaveProperty("s0");
+    expect(next.new).toBe(false);
   });
 });
 

@@ -2,18 +2,14 @@
  * The client watch and the import report (plan step 7, ADR-062):
  * `changesForIdnos` lists status, leader and founder changes of given
  * companies in the newest applied snapshots; `listSnapshots` is the admin's
- * import report; `requestSync` queues a manual run through the outbox.
+ * snapshot report (the admin page lists runs: service/runs.ts).
  */
 import { z } from "zod";
 
-import { recordAudit } from "@/modules/audit";
 import { type ActorContext, authorize } from "@/platform/actor";
 import type { Db } from "@/platform/db/transaction";
-import { emit } from "@/platform/outbox";
 
 import { selectChanges, selectRecentApplied, selectSnapshots } from "../db/watch";
-
-export const SYNC_REQUESTED = "companydir.sync_requested.v1";
 
 /** The kinds the client watch reports: status (including removal), leaders, founders. */
 export const WATCHED_KINDS = ["status", "removed", "leaders", "founders"] as const;
@@ -118,29 +114,4 @@ export async function listSnapshots(
     startedAt: s.startedAt.toISOString(),
     finishedAt: s.finishedAt?.toISOString() ?? null,
   }));
-}
-
-/**
- * "Run import now" (companydir.sync): audited and handed to the worker
- * through the outbox. The worker's queue holds one run at a time, so a
- * request while a run is queued or working is dropped there.
- */
-export async function requestSync(db: Db, ctx: ActorContext): Promise<{ status: "queued" }> {
-  authorize(ctx, "companydir.sync");
-  const requestedBy = ctx.kind === "user" ? ctx.userId : (ctx.onBehalfOf ?? null);
-  await db.transaction(async (tx) => {
-    await recordAudit(tx, ctx, {
-      action: "companydir.sync.request",
-      entityType: "companydir_snapshot",
-      entityId: "sync",
-      after: { manual: true },
-    });
-    await emit(tx, ctx, {
-      type: SYNC_REQUESTED,
-      aggregateType: "companydir_snapshot",
-      aggregateId: "sync",
-      payload: { manual: true, requestedBy },
-    });
-  });
-  return { status: "queued" };
 }
