@@ -75,6 +75,9 @@ export async function installJobs(
   try {
     await boss.start();
     const existing = new Set((await boss.getQueues()).map((queue) => queue.name));
+    // pg-boss's scheduler calls create_queue for this internal queue on every start;
+    // created here as the owner, the worker's call only finds the row already there.
+    if (!existing.has(SEND_IT_QUEUE)) await boss.createQueue(SEND_IT_QUEUE);
     // Dead-letter targets first: createQueue requires them to exist.
     const ordered = [...queues].sort((a, b) => Number(!!a.deadLetter) - Number(!!b.deadLetter));
     for (const { name, policy, ...options } of ordered) {
@@ -88,15 +91,23 @@ export async function installJobs(
   if (failure) throw failure;
 }
 
+const SEND_IT_QUEUE = "__pgboss__send-it";
+
 // Control tables (schema version, queue definitions) are read and updated by
-// maintenance but never inserted or deleted by the worker; job tables get DML.
+// maintenance but never deleted by the worker; job tables get DML. The worker
+// may run create_queue and insert queue rows because pg-boss's scheduler calls
+// it at start (for SEND_IT_QUEUE, which exists, so it inserts nothing); it
+// still can't create a partitioned queue's table, as lift_app has no CREATE
+// on the schema, and can't delete a queue.
 // Tables a later pg-boss version adds get their grants when migrate runs again.
 const GRANTS = `
   REVOKE ALL ON SCHEMA ${JOBS_SCHEMA} FROM PUBLIC;
   GRANT USAGE ON SCHEMA ${JOBS_SCHEMA} TO lift_app;
   GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA ${JOBS_SCHEMA} TO lift_app;
-  REVOKE INSERT, DELETE, TRUNCATE ON ${JOBS_SCHEMA}.version, ${JOBS_SCHEMA}.queue FROM lift_app;
+  REVOKE INSERT, DELETE, TRUNCATE ON ${JOBS_SCHEMA}.version FROM lift_app;
+  REVOKE DELETE, TRUNCATE ON ${JOBS_SCHEMA}.queue FROM lift_app;
+  GRANT INSERT ON ${JOBS_SCHEMA}.queue TO lift_app;
   GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA ${JOBS_SCHEMA} TO lift_app;
   GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA ${JOBS_SCHEMA} TO lift_app;
-  REVOKE EXECUTE ON FUNCTION ${JOBS_SCHEMA}.create_queue(text, jsonb), ${JOBS_SCHEMA}.delete_queue(text) FROM lift_app;
+  REVOKE EXECUTE ON FUNCTION ${JOBS_SCHEMA}.delete_queue(text) FROM lift_app;
 `;

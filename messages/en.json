@@ -354,6 +354,7 @@
   "emails": {
     "signature": "lift.md Operations",
     "ignore": "If you did not expect this email, ignore it: nothing changes until the link is used.",
+    "ignoreCode": "If you did not try to sign in, ignore this email and tell your administrator: someone may know your password. Never share this code.",
     "setPassword": {
       "subject": "Your lift.md Operations account",
       "body": "An account was created for you on lift.md Operations. Open this link to set your password:\n\n{link}\n\nThe link works once and expires in {hours, plural, one {# hour} other {# hours}}."
@@ -361,6 +362,10 @@
     "resetPassword": {
       "subject": "Reset your lift.md Operations password",
       "body": "Someone asked to reset the password of your lift.md Operations account. Open this link to choose a new password:\n\n{link}\n\nThe link works once and expires in {hours, plural, one {# hour} other {# hours}}."
+    },
+    "twoFactorCode": {
+      "subject": "Your lift.md Operations sign-in code",
+      "body": "Your sign-in code is:\n\n{code}\n\nEnter it on the sign-in page. It works once and expires in {minutes, plural, one {# minute} other {# minutes}}."
     },
     "billingDocuments": {
       "subject": "Statements of work, {period} — {company}",
@@ -389,6 +394,22 @@
       "failed": "Sign-in failed. Try again.",
       "stickerHint": "You scanned a lift.md sticker. Sign in to open the elevator.",
       "stickerPhone": "lift.md service: {phone}"
+    },
+    "code": {
+      "title": "Enter the code",
+      "intro": "For your account's safety, we sent a 6-digit code to your work email.",
+      "sent": "The code is on its way. It works for 5 minutes.",
+      "code": "Code from the email",
+      "codeHint": "6 digits",
+      "trust": "Trust this computer for 30 days",
+      "trustHint": "Don't tick this on a shared or public computer.",
+      "submit": "Confirm",
+      "resend": "Send a new code",
+      "restart": "Back to sign in",
+      "invalid": "The code is wrong. Check the latest email and try again.",
+      "expired": "This code has expired or was tried too many times. Send a new code.",
+      "rateLimited": "Too many attempts. Try again in a few minutes.",
+      "failed": "Something went wrong. Try again."
     },
     "forgot": {
       "title": "Reset your password",
@@ -708,6 +729,10 @@
     "deactivateTitle": "Deactivate {name}?",
     "deactivateBody": "They are signed out everywhere at once and can't sign in. Their history stays.",
     "deactivated": "User deactivated",
+    "forgetDevices": "Sign out everywhere",
+    "forgetDevicesTitle": "Sign {name} out on every device?",
+    "forgetDevicesBody": "Ends all their sessions and forgets the computers they trusted. Their next sign-in asks for an emailed code again, and a code lockout is lifted. Use it for a lost laptop or a locked-out user.",
+    "devicesForgotten": "Signed out everywhere",
     "reactivate": "Reactivate",
     "reactivated": "User reactivated",
     "permissionsTitle": "Permissions",

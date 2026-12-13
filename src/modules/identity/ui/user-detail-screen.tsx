@@ -1,6 +1,6 @@
 "use client";
 
-import { MailPlus, Pencil, UserCheck, UserX } from "lucide-react";
+import { MailPlus, MonitorX, Pencil, UserCheck, UserX } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -21,6 +21,7 @@ import {
 
 import {
   deactivateUserAction,
+  forgetTrustedDevicesAction,
   reactivateUserAction,
   resendSetPasswordLinkAction,
   setUserRoleAction,
@@ -68,7 +69,7 @@ export function UserDetailScreen({
   const router = useRouter();
   const [editing, setEditing] = useState(false);
   const [pendingRole, setPendingRole] = useState<RoleCode | null>(null);
-  const [confirm, setConfirm] = useState<"deactivate" | null>(null);
+  const [confirm, setConfirm] = useState<"deactivate" | "forgetDevices" | null>(null);
   const [busy, setBusy] = useState(false);
 
   async function run(
@@ -129,13 +130,24 @@ export function UserDetailScreen({
                 {t("reactivate")}
               </Button>
             ) : (
-              <Button
-                variant="secondary"
-                iconLeft={<UserX />}
-                onClick={() => setConfirm("deactivate")}
-              >
-                {t("deactivate")}
-              </Button>
+              <>
+                {user.status === "active" ? (
+                  <Button
+                    variant="secondary"
+                    iconLeft={<MonitorX />}
+                    onClick={() => setConfirm("forgetDevices")}
+                  >
+                    {t("forgetDevices")}
+                  </Button>
+                ) : null}
+                <Button
+                  variant="secondary"
+                  iconLeft={<UserX />}
+                  onClick={() => setConfirm("deactivate")}
+                >
+                  {t("deactivate")}
+                </Button>
+              </>
             )}
             <Button variant="secondary" iconLeft={<Pencil />} onClick={() => setEditing(true)}>
               {t("edit")}
@@ -179,6 +191,17 @@ export function UserDetailScreen({
         confirmLabel={t("changeRole")}
         onConfirm={() =>
           run(() => setUserRoleAction({ userId: user.id, role: pendingRole }), t("roleChanged"))
+        }
+      />
+      <ConfirmDialog
+        open={confirm === "forgetDevices"}
+        onOpenChange={(open) => !open && setConfirm(null)}
+        title={t("forgetDevicesTitle", { name: user.name })}
+        description={t("forgetDevicesBody")}
+        confirmLabel={t("forgetDevices")}
+        requireReason
+        onConfirm={(reason) =>
+          run(() => forgetTrustedDevicesAction({ userId: user.id, reason }), t("devicesForgotten"))
         }
       />
       <ConfirmDialog

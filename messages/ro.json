@@ -354,6 +354,7 @@
   "emails": {
     "signature": "lift.md Operations",
     "ignore": "Dacă nu așteptați acest e-mail, ignorați-l: nimic nu se schimbă până nu este folosit linkul.",
+    "ignoreCode": "Dacă nu ați încercat să vă autentificați, ignorați acest email și anunțați administratorul: cineva ar putea să vă cunoască parola. Nu comunicați nimănui acest cod.",
     "setPassword": {
       "subject": "Contul dvs. lift.md Operations",
       "body": "A fost creat un cont pentru dvs. în lift.md Operations. Deschideți acest link pentru a vă seta parola:\n\n{link}\n\nLinkul funcționează o singură dată și expiră în {hours, plural, one {# oră} few {# ore} other {# de ore}}."
@@ -361,6 +362,10 @@
     "resetPassword": {
       "subject": "Resetarea parolei lift.md Operations",
       "body": "Cineva a cerut resetarea parolei contului dvs. lift.md Operations. Deschideți acest link pentru a alege o parolă nouă:\n\n{link}\n\nLinkul funcționează o singură dată și expiră în {hours, plural, one {# oră} few {# ore} other {# de ore}}."
+    },
+    "twoFactorCode": {
+      "subject": "Codul dvs. de autentificare lift.md Operations",
+      "body": "Codul dvs. de autentificare este:\n\n{code}\n\nIntroduceți-l pe pagina de autentificare. Funcționează o singură dată și expiră în {minutes, plural, one {# minut} few {# minute} other {# de minute}}."
     },
     "billingDocuments": {
       "subject": "Acte de lucrări, {period} — {company}",
@@ -389,6 +394,22 @@
       "failed": "Autentificarea a eșuat. Reîncercați.",
       "stickerHint": "Ați scanat un sticker lift.md. Conectați-vă pentru a deschide liftul.",
       "stickerPhone": "Serviciu lift.md: {phone}"
+    },
+    "code": {
+      "title": "Introduceți codul",
+      "intro": "Pentru siguranța contului, am trimis un cod din 6 cifre pe e-mailul de serviciu.",
+      "sent": "Codul a fost trimis. Este valabil 5 minute.",
+      "code": "Codul din e-mail",
+      "codeHint": "6 cifre",
+      "trust": "Ține minte acest calculator 30 de zile",
+      "trustHint": "Nu bifați pe un calculator comun sau public.",
+      "submit": "Confirmă",
+      "resend": "Trimite un cod nou",
+      "restart": "Înapoi la autentificare",
+      "invalid": "Codul este greșit. Verificați ultimul e-mail și încercați din nou.",
+      "expired": "Codul a expirat sau a fost încercat de prea multe ori. Trimiteți un cod nou.",
+      "rateLimited": "Prea multe încercări. Încercați din nou peste câteva minute.",
+      "failed": "Ceva nu a mers. Încercați din nou."
     },
     "forgot": {
       "title": "Resetarea parolei",
@@ -708,6 +729,10 @@
     "deactivateTitle": "Dezactivați pe {name}?",
     "deactivateBody": "Va fi deconectat imediat de pe toate dispozitivele și nu va putea intra. Istoricul rămâne.",
     "deactivated": "Utilizator dezactivat",
+    "forgetDevices": "Deconectează peste tot",
+    "forgetDevicesTitle": "Deconectați {name} de pe toate dispozitivele?",
+    "forgetDevicesBody": "Încheie toate sesiunile și uită calculatoarele de încredere. La următoarea autentificare se cere din nou codul din e-mail, iar blocarea pentru coduri greșite este ridicată. Folosiți pentru un laptop pierdut sau un utilizator blocat.",
+    "devicesForgotten": "Deconectat peste tot",
     "reactivate": "Reactivează",
     "reactivated": "Utilizator reactivat",
     "permissionsTitle": "Drepturi",

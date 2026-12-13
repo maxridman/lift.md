@@ -358,6 +358,78 @@ describeWithDb("worker: outbox relay and auth emails", () => {
       ).toBe(1);
     });
 
+    async function requestCode(recipient = "ana@lift.md") {
+      return db.transaction((tx) =>
+        requestAuthEmail(
+          tx,
+          null,
+          {
+            template: "identity.two_factor_code",
+            recipient,
+            locale: "en",
+            code: "042517",
+            minutes: 5,
+          },
+          box,
+        ),
+      );
+    }
+
+    it("sends a sign-in code sealed like a link, and only the worker sees it (Phase 5)", async () => {
+      const mailer = createFakeMailer();
+      const id = await requestCode();
+      expect((await state(id))?.secret?.toString("latin1")).not.toContain("042517");
+      const outbox = await db.execute<{ payload: unknown }>(
+        sql`SELECT payload FROM platform.outbox WHERE aggregate_id = ${id}`,
+      );
+      expect(JSON.stringify(outbox.rows)).not.toContain("042517");
+
+      const outcome = await deliver(
+        db,
+        { mailer, box },
+        { eventId: newId(), deliveryId: id, retryCount: 0, retryLimit: 5 },
+      );
+      expect(outcome).toBe("sent");
+      expect(mailer.sent[0]?.text).toContain("042517");
+      expect((await state(id))?.secret).toBeNull();
+    });
+
+    it("never sends a sign-in code that is older than its lifetime", async () => {
+      const mailer = createFakeMailer();
+      const id = await requestCode("late@lift.md");
+      await owner.query(
+        "UPDATE notifications.delivery SET created_at = now() - interval '6 minutes' WHERE id = $1",
+        [id],
+      );
+      const outcome = await deliver(
+        db,
+        { mailer, box },
+        { eventId: newId(), deliveryId: id, retryCount: 0, retryLimit: 5 },
+      );
+      expect(outcome).toBe("skipped");
+      expect(mailer.sent).toHaveLength(0);
+      expect(await state(id)).toMatchObject({ status: "failed", secret: null });
+    });
+
+    it("refuses a malformed sign-in code", async () => {
+      await expect(
+        db.transaction((tx) =>
+          requestAuthEmail(
+            tx,
+            null,
+            {
+              template: "identity.two_factor_code",
+              recipient: "a@lift.md",
+              locale: "en",
+              code: "12ab",
+              minutes: 5,
+            },
+            box,
+          ),
+        ),
+      ).rejects.toThrow();
+    });
+
     it("refuses to open a secret pasted from another delivery", async () => {
       const mailer = createFakeMailer();
       const first = await requestEmail("a@lift.md");
