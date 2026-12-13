@@ -252,9 +252,9 @@ flowchart LR
 - [x] Milestone statements are paid, allocated, bank-matched and shown in receivables like monthly ones; monthly generation, approval and close are unchanged for servicing statements (phases 1-2, `billing-milestone-month.test.ts`, `billing-milestones.test.ts`).
 - [x] Milestones can be changed with a reason by `sales.milestone.write` holders until one is due or invoiced; then they are fixed (phase 2).
 - [x] Accounting sends each client its approved statements (PDF) and invoice reference by email in the client's language; every send, resend and failure is logged; no email leaves inside a request (phases 3-4, `notifications-documents.test.ts`, `billing-send.test.ts`).
-- [ ] A payroll month is generated from base salaries and credited installations, gets leave, additions, deductions and withholdings, is approved, exported to XLSX (1C and bank sheets) and marked paid; approved and paid months can't change.
-- [ ] Only users with an explicit `payroll.*` grant see payroll data: not roles, not the Global Admin by default, not the audit log, not `lift_readonly`.
-- [ ] MSign recorded as deferred (ADR-061); no open critical or high security finding; ro, ru, en; axe clean in light, dark and on a phone.
+- [x] A payroll month is generated from base salaries and credited installations, gets leave, additions, deductions and withholdings, is approved, exported to XLSX (1C and bank sheets) and marked paid; approved and paid months can't change (phases 5-7, `payroll.test.ts`, `payroll-schema.test.ts`, e2e `payroll.spec.ts`).
+- [x] Only users with an explicit `payroll.*` grant see payroll data: not roles, not the Global Admin by default, not the audit log, not `lift_readonly` (phase 5, `explicit-permissions.test.ts`, `payroll-schema.test.ts`).
+- [ ] MSign recorded as deferred (ADR-061); no open critical or high security finding; ro, ru, en; axe clean in light, dark and on a phone. **MSign is deferred** (OQ-14 default, [ADR-061](DECISIONS.md#adr-061)): no adapter is built, documents are signed outside the platform. Left open: the deferral is Max's to confirm, and the payroll e2e spec had one axe dark-mode failure in 11 local runs that did not reproduce (PROGRESS known issues).
 
 ---
 
