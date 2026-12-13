@@ -106,6 +106,7 @@ const NOT_SERVICES: Record<string, string> = {
   "telegram.handleWebhook": "route handler: checks the secret header, then receiveUpdate",
   "telegram.processUpdate": "worker handler for a stored update; acts as the bot's system actor",
   "telegram.sweepTelegramInbox": "worker sweep, no actor",
+  "telegram.causeId": "pure helper (a reply's id from its cause)",
   "telegram.sendOutbound": "worker handler for a message an authorized change queued",
   "telegram.fetchMedia":
     "worker handler for a file of a kept report; stores it as the bot acting for the sender",

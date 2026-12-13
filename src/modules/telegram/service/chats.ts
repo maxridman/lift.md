@@ -4,6 +4,7 @@ import type { Db } from "@/platform/db/transaction";
 import { NotFound } from "@/platform/problem";
 
 import { lockChatRow, selectGroups, updateChat } from "../db/chats";
+import { selectMessageIdByTg } from "../db/messages";
 import { botText } from "../engine/texts";
 import { chatDecisionSchema, chatIdSchema } from "../schemas";
 import { queueMessage } from "./outbound";
@@ -100,4 +101,17 @@ export async function blockTelegramGroup(
       after: { status: "blocked" },
     });
   });
+}
+
+/**
+ * A stored report's id by its Telegram chat and message ids, or null (not
+ * kept: unapproved group, unlinked sender). For tools such as the demo seed.
+ */
+export async function findReportId(
+  db: Db,
+  ctx: ActorContext,
+  input: { tgChatId: number; tgMessageId: number },
+): Promise<string | null> {
+  authorize(ctx, MANAGE);
+  return (await selectMessageIdByTg(db, input.tgChatId, input.tgMessageId)) ?? null;
 }
