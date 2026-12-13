@@ -12,6 +12,7 @@ export interface ActiveUserRow {
   sessionClass: string;
   locale: string;
   sessionId: string;
+  sessionOrigin: string;
   expiresAt: Date;
   lastSeenAt: Date;
 }
@@ -31,6 +32,7 @@ export async function selectActiveSessionUser(
       sessionClass: role.sessionClass,
       locale: user.locale,
       sessionId: session.id,
+      sessionOrigin: session.origin,
       expiresAt: session.expiresAt,
       lastSeenAt: session.updatedAt,
     })

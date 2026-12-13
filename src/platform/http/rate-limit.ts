@@ -58,3 +58,6 @@ export function takeSearch(ctx: ActorContext): number {
 export const uploadLimiter = createRateLimiter({ perMinute: 10 });
 /** The `qr` class: 30 sticker scans a minute per client IP (`/e/*`, before any session check). */
 export const qrLimiter = createRateLimiter({ perMinute: 30 });
+
+/** The `anonymous` class: 20 requests a minute per client address (Telegram sign-in, ADR-066). */
+export const anonymousLimiter = createRateLimiter({ perMinute: 20 });

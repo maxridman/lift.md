@@ -23,7 +23,22 @@ export interface SessionPolicy {
   idleMs: number | null;
 }
 
-export function sessionPolicy(sessionClass: SessionClass): SessionPolicy {
+/** How a session was opened (identity.session.origin). */
+export const SESSION_ORIGINS = ["password", "telegram"] as const;
+export type SessionOrigin = (typeof SESSION_ORIGINS)[number];
+
+/**
+ * A session opened from the Telegram Mini App lasts 24 hours (sliding) for
+ * any role (ADR-066): Telegram signs the person in again on every launch, so
+ * a long-lived cookie in its webview would add risk and nothing else.
+ */
+export function sessionPolicy(
+  sessionClass: SessionClass,
+  origin: SessionOrigin = "password",
+): SessionPolicy {
+  if (origin === "telegram") {
+    return { lifetimeMs: DAY, idleMs: sessionClass === "office_idle" ? 12 * HOUR : null };
+  }
   return {
     lifetimeMs: sessionClass === "field" ? 30 * DAY : 7 * DAY,
     idleMs: sessionClass === "office_idle" ? 12 * HOUR : null,
@@ -38,9 +53,10 @@ export function checkSession(
   sessionClass: SessionClass,
   session: { expiresAt: Date; lastSeenAt: Date },
   now: Date,
+  origin: SessionOrigin = "password",
 ): SessionCheck {
   if (session.expiresAt.getTime() <= now.getTime()) return { kind: "expired" };
-  const { lifetimeMs, idleMs } = sessionPolicy(sessionClass);
+  const { lifetimeMs, idleMs } = sessionPolicy(sessionClass, origin);
   const quiet = now.getTime() - session.lastSeenAt.getTime();
   if (idleMs !== null && quiet >= idleMs) return { kind: "idle" };
   return {

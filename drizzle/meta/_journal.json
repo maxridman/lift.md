@@ -477,6 +477,13 @@
       "when": 1797186036750,
       "tag": "0067_files_core",
       "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1797193649674,
+      "tag": "0068_mobile_telegram_login",
+      "breakpoints": true
     }
   ]
 }

@@ -127,9 +127,14 @@ export const session = identitySchema.table(
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
     ipAddress: text("ip_address"),
     userAgent: text("user_agent"),
+    /** How the session was opened: a password (with a code for 2FA roles) or Telegram (ADR-066). */
+    origin: text("origin").notNull().default("password"),
     ...timestamps,
   },
-  (t) => [index("session_user_idx").on(t.userId)],
+  (t) => [
+    index("session_user_idx").on(t.userId),
+    check("session_origin_ck", sql`${t.origin} IN ('password', 'telegram')`),
+  ],
 );
 
 export const account = identitySchema.table(

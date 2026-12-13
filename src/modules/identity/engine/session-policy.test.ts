@@ -55,4 +55,18 @@ describe("checkSession", () => {
       refresh: { expiresAt: ahead(30 * 24 * HOUR) },
     });
   });
+
+  it("keeps a Telegram session for 24 hours, sliding, whatever the role (ADR-066)", () => {
+    expect(sessionPolicy("field", "telegram")).toEqual({ lifetimeMs: 24 * HOUR, idleMs: null });
+    expect(sessionPolicy("office", "telegram")).toEqual({ lifetimeMs: 24 * HOUR, idleMs: null });
+    expect(sessionPolicy("field", "password")).toEqual(sessionPolicy("field"));
+    const session = { expiresAt: ahead(HOUR), lastSeenAt: ago(REFRESH_AFTER_MS) };
+    expect(checkSession("field", session, now, "telegram")).toEqual({
+      kind: "active",
+      refresh: { expiresAt: ahead(24 * HOUR) },
+    });
+    // The idle limit of a 2FA role still applies to anything it holds.
+    const quiet = { expiresAt: ahead(HOUR), lastSeenAt: ago(12 * HOUR) };
+    expect(checkSession("office_idle", quiet, now, "telegram")).toEqual({ kind: "idle" });
+  });
 });

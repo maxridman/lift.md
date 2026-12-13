@@ -108,6 +108,8 @@ const NOT_SERVICES: Record<string, string> = {
   "documents.rescanFiles": "worker batch, no actor",
   "telegram.receiveUpdate": "webhook: authenticated by Telegram's secret header, stores only",
   "telegram.handleWebhook": "route handler: checks the secret header, then receiveUpdate",
+  "telegram.checkTelegramLaunch":
+    "Mini App sign-in before any actor: authenticated by Telegram's signature (ADR-066)",
   "telegram.processUpdate": "worker handler for a stored update; acts as the bot's system actor",
   "telegram.sweepTelegramInbox": "worker sweep, no actor",
   "telegram.causeId": "pure helper (a reply's id from its cause)",
@@ -139,6 +141,8 @@ const NOT_SERVICES: Record<string, string> = {
   "identity.runAction": "action runner; the service inside authorizes",
   "identity.apiRoute": "route runner; the service inside authorizes",
   "identity.linkDeps": "auth wiring",
+  "identity.telegramSignIn":
+    "sign-in route before any actor: Telegram's signature, then identity's own refusals (ADR-066)",
   "notifications.deliver": "worker handler for an already-authorized request",
   "notifications.expireStaleDeliveries": "worker sweep, no actor",
   "notifications.requestAuthEmail": "called by identity after its own authorize",

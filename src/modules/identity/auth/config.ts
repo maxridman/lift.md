@@ -24,6 +24,7 @@ import {
 import { ensureTwoFactorRow } from "../db/two-factor";
 import { checkPassword, PASSWORD_MAX, PASSWORD_MIN } from "../engine/password-policy";
 import { SESSION_CLASSES, type SessionClass, sessionPolicy } from "../engine/session-policy";
+import { telegramSessionPlugin } from "./telegram-session";
 
 /**
  * Better Auth for lift.md (docs/SECURITY.md section 1, ADR-036/037). Email or
@@ -191,6 +192,10 @@ export function createAuth(deps: AuthDeps) {
       expiresIn: 7 * 24 * 3600,
       disableSessionRefresh: true,
       cookieCache: { enabled: false },
+      // Set only by our own code (the Telegram session endpoint), never from a request body.
+      additionalFields: {
+        origin: { type: "string", required: false, defaultValue: "password", input: false },
+      },
     },
     rateLimit: {
       enabled: true,
@@ -275,8 +280,10 @@ export function createAuth(deps: AuthDeps) {
           before: async (data) => {
             const facts = await userFacts(db, data.userId);
             if (!facts) return false;
-            const { lifetimeMs } = sessionPolicy(facts.sessionClass);
-            return { data: { ...data, expiresAt: new Date(Date.now() + lifetimeMs) } };
+            const origin =
+              (data as { origin?: unknown }).origin === "telegram" ? "telegram" : "password";
+            const { lifetimeMs } = sessionPolicy(facts.sessionClass, origin);
+            return { data: { ...data, origin, expiresAt: new Date(Date.now() + lifetimeMs) } };
           },
         },
       },
@@ -348,6 +355,7 @@ export function createAuth(deps: AuthDeps) {
           },
         },
       }),
+      telegramSessionPlugin(db),
       nextCookies(),
     ],
   });
