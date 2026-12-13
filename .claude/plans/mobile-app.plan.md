@@ -1,6 +1,6 @@
 # Mobile app for field staff (post-M8 candidate)
 
-Status: **confirmed by Max 2026-12-13 (option B + A, "Telegram Mini App + web app icon"); recorded as ADR-064. Questions 2 to 5 run on their defaults. Building starts after M5 (phase 3 linking is a prerequisite), one milestone at a time.** Branch `claude/project-thread-kra46y`. ADR-064 (M5 holds 063).
+Status: **confirmed by Max 2026-12-13 (option B + A, "Telegram Mini App + web app icon"); recorded as ADR-066. Questions 2 to 5 run on their defaults. Building starts after M5 (phase 3 linking is a prerequisite), one milestone at a time.** Branch `claude/project-thread-kra46y`. ADR-066 (063 to 065 are taken by M5, Phase 5 hosting and the Gmail inbox plan).
 
 ## Why and for whom
 
@@ -65,7 +65,7 @@ Out: web push (question 4), service worker and offline queue (question 5), nativ
 
 | # | Phase | Main files | Docs |
 |---|---|---|---|
-| 0 | Start gates: confirm M5 phase 3 (linking) is merged, record ADR-064, criteria in ROADMAP | DECISIONS, ROADMAP | DECISIONS, ROADMAP |
+| 0 | Start gates: confirm M5 phase 3 (linking) is merged, record ADR-066, criteria in ROADMAP | DECISIONS, ROADMAP | DECISIONS, ROADMAP |
 | 1 | Field home `/m` (tests first): assigned lifts, open stops, tasks, scan and lift-code entry; loading, empty, error states; ro/ru/en | `src/app/[locale]/m/page.tsx`, servicing and projects queries through their `index.ts` | FRONTEND-ARCHITECTURE (routes), UI-COMPONENTS if a component is added |
 | 2 | Installable web app: manifest, icons from `src/ui/brand`, standalone tweaks, install hint, `BarcodeDetector` scan | `src/app/manifest.ts`, `public/icons/*`, `FieldLayout` | FRONTEND-ARCHITECTURE, DESIGN-SYSTEM (icons) |
 | 3 | Telegram login: pure `identity/engine/telegram-init-data.ts` (HMAC, freshness, parsing) with property tests; `POST /api/v1/auth/telegram`; replay table; session source and lifetime; audit | `identity` module, one migration | API, SECURITY (sessions, login paths), DATABASE |

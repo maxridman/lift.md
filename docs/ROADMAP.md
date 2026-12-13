@@ -266,11 +266,11 @@ flowchart LR
 
 **Acceptance criteria:** the ASP file imports in under 5 minutes; a re-run of the same file reports "unchanged"; a file with missing columns or a large row drop is rejected and changes nothing; searching by IDNO, by a Latin or Cyrillic name, or by a name with its legal form finds the company in under 50 ms (95th percentile); a client can be created from the register with a duplicate-IDNO warning.
 
-## Mobile app for field staff (after M5, ADR-064)
+## Mobile app for field staff (after M5, ADR-066)
 
 **Outcome:** technicians and installers reach the field pages in one tap from Telegram or the phone home screen, scan stickers in-app and are not asked to log in again, with no second codebase.
 
-**Plan:** [mobile-app.plan.md](../.claude/plans/mobile-app.plan.md). Max chose a Telegram Mini App plus an installable web app on 2026-12-13 ([ADR-064](DECISIONS.md#adr-064)); no new dependency, no native store apps. Starts after M5, whose Telegram linking it uses.
+**Plan:** [mobile-app.plan.md](../.claude/plans/mobile-app.plan.md). Max chose a Telegram Mini App plus an installable web app on 2026-12-13 ([ADR-066](DECISIONS.md#adr-066)); no new dependency, no native store apps. Starts after M5, whose Telegram linking it uses.
 
 **Acceptance criteria:**
 - [ ] Lighthouse "installable" passes for `/ro/m` on Android Chrome; the installed app opens full screen on the field home (Android and iPhone screenshots).
