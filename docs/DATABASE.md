@@ -703,12 +703,15 @@ CREATE TABLE documents.file (
                    CHECK (upload_status IN ('pending','verified','rejected')),  -- size, sha256, magic bytes
   scan_status      text NOT NULL DEFAULT 'not_scanned'
                    CHECK (scan_status IN ('not_scanned','clean','infected','skipped')),
-                   -- before M5: 'skipped' once verified (no scanner yet); from M5 ClamAV sets clean/infected
+                   -- M5 (ADR-063): 'not_scanned' once verified or stored, until documents.scan-file sets
+                   -- clean/infected ('skipped' when no scanner is configured, for files stored before M5,
+                   -- and for PDFs the platform renders itself); the rescan scans 'skipped' files
   uploaded_by      uuid,
   created_at       timestamptz NOT NULL DEFAULT now(),
   deleted_at       timestamptz
 );
 -- Downloadable only when upload_status = 'verified' AND scan_status IN ('clean','skipped').
+-- The platform's own readers (imports, email attachments) also accept 'not_scanned', never 'infected'.
 CREATE INDEX file_pending_idx ON documents.file (created_at) WHERE upload_status = 'pending';
 CREATE INDEX file_uploaded_by_idx ON documents.file (uploaded_by);   -- 0017
 -- Built in M2 phase 3 (0021_direct_uploads.sql, ADR-022): direct uploads.

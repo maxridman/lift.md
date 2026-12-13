@@ -282,7 +282,8 @@ All jobs run in the `worker` container using pg-boss 12 with explicitly created 
 | `bank.consent-expiry` | cron | daily 08:00, alert 14 days before expiry | 1 | 3 |
 | `telegram.process-update` | webhook inbox | on event | 5 | 5 |
 | `telegram.fetch-media` | per media item | on event, concurrency 2 | 5 | 5 |
-| `files.scan` | file stored | on event | 3 | 5 |
+| `documents.scan-file` | `documents.file.stored.v1` (verified upload or stored import; not platform-rendered PDFs) | on event | 5 | 5 (built) |
+| `documents.rescan` | worker start with `CLAMD_URL` set; each batch of 50 queues the next | on start | 3 | 5 (built) |
 | `stt.transcribe` | voice note stored | on event, concurrency 2 | 5 | 5 |
 | `llm.structure` | transcript ready | on event | 3 | 5 |
 
@@ -309,7 +310,7 @@ The relay selects unpublished rows `FOR UPDATE SKIP LOCKED LIMIT 100`, looks up 
 | `TelegramGateway` (telegram-intake) | grammY (cloud Bot API, then local bot-api server) | fake updates | n/a | 5 |
 | `Transcriber` (telegram-intake) | ElevenLabs Scribe; Whisper as alternate | canned transcripts | human listens and types | 5 |
 | `FieldReportStructurer` (telegram-intake) | Claude API, Zod output schema | rule-based stub | manual record creation | 5 |
-| `MalwareScanner` (documents) | clamd | always clean | quarantine pending | 5 |
+| `MalwareScanner` (documents) | clamd `INSTREAM` over TCP (`integrations/clamav`, own client) | EICAR detector (`integrations/clamav/fake.ts`) | no `CLAMD_URL`: files marked `skipped` as before M5; scanner error: file stays unserved and the job retries | 5 (built) |
 | `SignatureGateway` (documents) | MSign SOAP | fake | sign outside platform | later, not planned (deferred in M8, ADR-061) |
 | `AccountingExport` (billing) | 1C exchange file writer | snapshot | XLSX | later |
 

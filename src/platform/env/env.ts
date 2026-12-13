@@ -110,6 +110,15 @@ const serverEnvSchema = z
       (value) => (value === "" ? undefined : value),
       z.url({ protocol: /^https?$/ }).optional(),
     ),
+    // ClamAV clamd (M5, ADR-063), worker only, private network: tcp://host:3310. Unset means
+    // no scanning: new files are marked `skipped` as before M5.
+    CLAMD_URL: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z
+        .string()
+        .regex(/^tcp:\/\/[^/\s]+:\d{1,5}$/, { message: "must be tcp://host:port" })
+        .optional(),
+    ),
     // Origin printed in QR stickers (ADR-037). A printed sticker can't change, so this is
     // fixed before the first real print; https only, no path.
     QR_BASE_URL: z

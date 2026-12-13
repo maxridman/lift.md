@@ -1965,6 +1965,10 @@
       "billingEmailFailed": {
         "title": "Documentele nu au putut fi trimise",
         "body": "E-mailul cu documentele pentru {reference} nu a plecat după toate reîncercările. Verificați adresa și trimiteți din nou."
+      },
+      "fileInfected": {
+        "title": "Fișier infectat blocat",
+        "body": "Scanarea antivirus a găsit {signature} într-un fișier din modulul {module}. Fișierul nu mai poate fi descărcat și a fost șters."
       }
     }
   },

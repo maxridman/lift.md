@@ -47,6 +47,23 @@ services:
         limits:
           memory: 1g
 
+  # Malware scanner (M5, ADR-063): clamd on 3310; the worker's CLAMD_URL points here.
+  # Signatures update through freshclam inside the container. Stream limits are raised for
+  # 200 MB videos in docker/clamav/clamd.conf.
+  clamav:
+    image: clamav/clamav:1.5.5
+    environment:
+      CLAMAV_NO_MILTERD: "true"
+    ports:
+      - "127.0.0.1:3310:3310"
+    volumes:
+      - ./clamav/clamd.conf:/etc/clamav/clamd.conf:ro
+      - clamav-db:/var/lib/clamav
+    deploy:
+      resources:
+        limits:
+          memory: 3g
+
   # Catches every email sent locally; nothing leaves the machine.
   mailpit:
     image: axllent/mailpit:v1.35.0
@@ -104,6 +121,7 @@ services:
       # The browser uploads and downloads files here directly (ADR-022).
       S3_PUBLIC_ENDPOINT: http://localhost:9000
       GOTENBERG_URL: http://gotenberg:3000
+      CLAMD_URL: tcp://clamav:3310
       # Stickers printed from the demo point at this machine (scan from a phone on the same network).
       QR_BASE_URL: ${QR_BASE_URL:-http://localhost:3000}
       SERVICE_PHONE: ${SERVICE_PHONE:-}
@@ -179,6 +197,7 @@ services:
         condition: service_healthy
 
 volumes:
+  clamav-db:
   demo-secrets:
   postgres-data:
   object-data:

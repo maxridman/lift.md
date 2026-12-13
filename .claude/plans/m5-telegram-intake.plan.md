@@ -130,7 +130,7 @@ Bot users act as themselves. Creating a suggestion needs `servicing.log.write` (
 |---|---|---|
 | `telegram.process-update` | `telegram.update.received.v1` (webhook inbox) | serialized per chat (advisory lock): chat check and context, link check, commands, callbacks, conversation step, target resolution, burst inheritance; button suggestions; queues fetch and replies |
 | `telegram.fetch-media` | message with media, linked sender | `getFile`, streams to storage (cloud ≤ 20 MB, local ≤ 200 MB), then `verifyUpload`; concurrency 2 |
-| `files.scan` | `documents.file.verified.v1` | clamd INSTREAM from storage; `clean` or `infected` (bytes deleted, audit, bell `files.infected` to admins); clamd down = retry, file stays undownloadable |
+| `files.scan` | `documents.file.stored.v1` | clamd INSTREAM from storage; `clean` or `infected` (bytes deleted, audit, bell `files.infected` to admins); clamd down = retry, file stays undownloadable |
 | `files.rescan` | admin "Rescan files" or first M5 deploy | every `skipped` file in batches of 50, resumable |
 | `telegram.transcribe` | voice file `clean` | `Transcriber`; `telegram.transcript.ready.v1`; concurrency 2 |
 | `telegram.structure` | text message ready, or transcript ready | `FieldReportStructurer` with text plus candidate labels only; Zod; suggestions `pending` |

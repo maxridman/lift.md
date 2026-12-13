@@ -60,8 +60,19 @@ jobs:
           RUSTFS_ACCESS_KEY: lift-ci
           RUSTFS_SECRET_KEY: lift-ci-secret
         ports: ["9000:9000"]
+      clamav:
+        # Real clamd for the EICAR test (tests/integration/documents-scan.test.ts, ADR-063).
+        # The image carries its signature database; no download in CI.
+        image: clamav/clamav:1.5.5
+        env:
+          CLAMAV_NO_FRESHCLAMD: "true"
+          CLAMAV_NO_MILTERD: "true"
+        ports: ["3310:3310"]
+        options: >-
+          --health-cmd "clamdcheck.sh" --health-interval 10s --health-timeout 10s --health-retries 30
     env:
       TEST_DATABASE_URL: postgres://lift:lift@localhost:5432/lift
+      CLAMD_TEST_URL: tcp://localhost:3310
       SMTP_URL: smtp://localhost:1025
       MAILPIT_URL: http://localhost:8025
       S3_TEST_ENDPOINT: http://localhost:9000

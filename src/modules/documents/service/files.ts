@@ -12,6 +12,7 @@ import { checkZipArchive, WORKBOOK_ZIP_LIMITS } from "@/platform/spreadsheet";
 
 import { insertFile, selectVerifiedFile, setUploadStatus } from "../db/files";
 import type { ObjectStorage } from "../ports";
+import { queueScan } from "./scan";
 
 /**
  * Stored files (docs/SECURITY.md section 7, file handling). The owning module
@@ -41,6 +42,12 @@ export interface StoreFileInput {
   bytes: Uint8Array;
   allowedTypes: readonly AllowedType[];
   maxBytes: number;
+  /**
+   * The platform rendered these bytes itself (statement and offer PDFs): no
+   * malware scan before serving. Anything a person or another system sent is
+   * scanned first (ADR-063).
+   */
+  generated?: boolean;
 }
 
 export interface StoredFile {
@@ -106,6 +113,7 @@ export async function storeFile(
     sha256: createHash("sha256").update(bytes).digest("hex"),
     ownerModule: owner,
     uploadStatus: "pending",
+    scanStatus: input.generated ? "skipped" : "not_scanned",
     uploadedBy: ctx.kind === "user" ? ctx.userId : (ctx.onBehalfOf ?? null),
     createdAt: now,
   };
@@ -130,6 +138,7 @@ export async function storeFile(
         sha256: row.sha256,
       },
     });
+    if (!input.generated) await queueScan(tx, ctx, id);
   });
   return { fileId: id, mimeType: row.mimeType, sizeBytes: row.sizeBytes, sha256: row.sha256 };
 }
@@ -141,7 +150,12 @@ export interface ReadFileInput {
   maxBytes: number;
 }
 
-/** A verified file of the given module, or NotFound (never reveals another module's file). */
+/**
+ * A verified file of the given module for the platform's own processing
+ * (imports, email attachments), or NotFound (never reveals another module's
+ * file). A file found infected is never returned; one still waiting for its
+ * scan is, because parsing is not serving it to a person.
+ */
 export async function readStoredFile(
   db: Db,
   ctx: ActorContext,

@@ -36,7 +36,7 @@
 | `demo-*` (profile `demo`, local only) | `lift-ops-app:local` and `lift-ops-tools:local`, built from `docker/Dockerfile` (targets `runtime` and `tools`) | Max's local demo ([LOCAL-DEMO.md](LOCAL-DEMO.md)): `demo-secrets` writes throwaway `BETTER_AUTH_SECRET` and `CREDENTIALS_MASTER_KEY` into a volume once (nothing in Git), `demo-migrate` runs `tsx scripts/migrate.ts`, then `demo-app` and `demo-worker` start; `demo-tools` runs one-off commands such as `tsx scripts/admin-create.ts`. Uses the Postgres owner role, which is acceptable only on a local PC |
 | `mailpit` (local only) | `axllent/mailpit:v1.35.0` | catches all local email: SMTP on 1025, inbox at http://localhost:8025 |
 | `telegram-bot-api` (M5) | self-built or community image | internal; shares a volume with the worker for file pickup |
-| `clamav` (M5) | `clamav/clamav` | internal; about 1.5 GB RAM |
+| `clamav` (M5, built) | `clamav/clamav:1.5.5`, config `docker/clamav/clamd.conf` (stream limit 250 MB) | internal port 3310 only; about 1.5 to 3 GB RAM; signatures kept on a volume and updated by freshclam inside; the worker's `CLAMD_URL=tcp://clamav:3310` |
 
 ## 4. Configuration and secrets
 
@@ -60,6 +60,7 @@
 | `SMTP_URL`, `MAIL_FROM` | outgoing email, required by the worker (`smtp://` with STARTTLS required, or `smtps://`; plain `smtp://` only to localhost or `mailpit`). Mailpit locally; provider chosen at hosting, [ADR-037](DECISIONS.md#adr-037) | M1 |
 | `QR_BASE_URL` | origin printed on QR stickers, `https://qr.lift.md` ([ADR-037](DECISIONS.md#adr-037)); origin only, fixed before the first real print | M1 |
 | `SERVICE_PHONE` | lift.md service phone, printed on stickers and shown to a logged-out scan (optional) | M1 |
+| `CLAMD_URL` | worker only: clamd as `tcp://host:3310` (M5, ADR-063); unset means files are served without a malware scan (`skipped`) and the worker logs a warning | M5 |
 | `GOTENBERG_URL` | internal Gotenberg for QR label sheets (app) and statement PDFs (worker, since M2 phase 8; read lazily, so the worker starts without it and only the PDF job fails); CI auth e2e runs it as a service | M1 |
 | `CREDENTIALS_MASTER_KEY` | AES-256-GCM keys for secrets stored in the database, as `version:base64` pairs (`1:<key>,2:<key>`; the highest version seals, all open, so rotation adds a version first). Each key is 32 random bytes (`openssl rand -base64 32`) | M1 |
 | `ASP_REGISTER_PAGE_URL`, `COMPANYDIR_SYNC_CRON` | company directory ([ADR-046](DECISIONS.md#adr-046), [ADR-062](DECISIONS.md#adr-062)): the ASP open-data page the worker reads (HTTPS on `www.asp.gov.md` only: startup refuses another host, and the worker's allowlist is pinned in code), and the daily check at 06:00 Europe/Chisinau by default; empty turns the scheduled run off. The cron is checked at startup: five fields (minute 0-59, hour 0-23, day 1-31, month 1-12, weekday 0-7) of numbers, `*`, ranges, steps and lists, no names, and at most hourly (the minute must be one number). If pg-boss still refuses the schedule, the worker logs the error and runs without it. The worker needs outbound HTTPS to `www.asp.gov.md`; it skips days 1 to 3 of the month and downloads only a changed file (up to 200 MB, to the temp folder, deleted after the run) | company directory |

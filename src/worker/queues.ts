@@ -137,6 +137,24 @@ export const QUEUES: readonly QueueSpec[] = [
     deadLetter: DEAD_LETTER,
   },
   {
+    // ClamAV scan of one stored file (ADR-063); a 200 MB video takes about a minute.
+    name: "documents.scan-file",
+    retryLimit: 5,
+    retryDelay: 60,
+    retryBackoff: true,
+    retryDelayMax: 3600,
+    expireInSeconds: 900,
+    deadLetter: DEAD_LETTER,
+  },
+  {
+    // Batches of 50 older files; each batch queues the next one (singleton).
+    name: "documents.rescan",
+    retryLimit: 3,
+    retryDelay: 300,
+    expireInSeconds: 3600,
+    deadLetter: DEAD_LETTER,
+  },
+  {
     // One transaction per month; 214 contracts take well under a minute.
     name: "billing.period.generate",
     retryLimit: 2,

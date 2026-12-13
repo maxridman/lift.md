@@ -1965,6 +1965,10 @@
       "billingEmailFailed": {
         "title": "Documents couldn’t be emailed",
         "body": "The email with the documents for {reference} failed after every retry. Check the address and send it again."
+      },
+      "fileInfected": {
+        "title": "Infected file blocked",
+        "body": "The malware scan found {signature} in a file of the {module} module. The file can no longer be downloaded and was deleted."
       }
     }
   },

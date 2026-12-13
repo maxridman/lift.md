@@ -2,6 +2,7 @@ import { createAspRegisterSource } from "@/integrations/asp/asp-register-source"
 import { fincombankXml } from "@/integrations/bankfeed/file/fincombank-xml";
 import { createFakeEFactura } from "@/integrations/efactura/fake";
 import { createSoapEFactura } from "@/integrations/efactura/soap";
+import { createClamdScanner, parseClamdUrl } from "@/integrations/clamav/clamd";
 import { createGotenbergRenderer } from "@/integrations/gotenberg/gotenberg";
 import { createS3Storage } from "@/integrations/s3/s3-storage";
 import { createSmtpMailer } from "@/integrations/smtp/smtp-mailer";
@@ -19,7 +20,7 @@ import {
   type RegisterSource,
   searchCompanies,
 } from "@/modules/companydir";
-import type { FileAccess, ObjectStorage, PdfRenderer } from "@/modules/documents";
+import type { FileAccess, MalwareScanner, ObjectStorage, PdfRenderer } from "@/modules/documents";
 import type { Mailer } from "@/modules/notifications";
 import type { CompanyLookup, PeriodLock } from "@/modules/register";
 import type { SupplierDetails, VatPolicy } from "@/modules/sales";
@@ -78,6 +79,11 @@ export function appStorage(): ObjectStorage {
 export function pdfRendererFromEnv(env: ServerEnv): PdfRenderer {
   if (!env.GOTENBERG_URL) throw new Error("GOTENBERG_URL is required");
   return createGotenbergRenderer({ url: env.GOTENBERG_URL });
+}
+
+/** The worker's malware scanner, or undefined when `CLAMD_URL` is unset (no scanning, ADR-063). */
+export function scannerFromEnv(env: ServerEnv): MalwareScanner | undefined {
+  return env.CLAMD_URL ? createClamdScanner(parseClamdUrl(env.CLAMD_URL)) : undefined;
 }
 
 let webRenderer: PdfRenderer | undefined;

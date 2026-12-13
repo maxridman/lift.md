@@ -1,8 +1,15 @@
-import { and, eq, inArray, isNull, lt, sql } from "drizzle-orm";
+import { and, eq, gt, inArray, isNull, lt, ne, sql } from "drizzle-orm";
 
 import type { DbExecutor } from "@/platform/db/transaction";
 
 import { file } from "./schema";
+
+/**
+ * Scan statuses a person may be served (ADR-063): `clean`, or `skipped` for
+ * files stored before scanning existed (the rescan reaches them) and files
+ * the platform rendered itself.
+ */
+export const SERVABLE = ["clean", "skipped"];
 
 /** Data access for documents.file; only the documents services call it. */
 export async function insertFile(tx: DbExecutor, row: typeof file.$inferInsert): Promise<void> {
@@ -26,6 +33,7 @@ export async function selectVerifiedFile(tx: DbExecutor, id: string, ownerModule
         eq(file.id, id),
         eq(file.ownerModule, ownerModule),
         eq(file.uploadStatus, "verified"),
+        ne(file.scanStatus, "infected"),
         isNull(file.deletedAt),
       ),
     );
@@ -61,7 +69,7 @@ export async function finishVerification(
     .update(file)
     .set(
       outcome.status === "verified"
-        ? { uploadStatus: "verified", scanStatus: "skipped", objectKey: outcome.objectKey }
+        ? { uploadStatus: "verified", scanStatus: "not_scanned", objectKey: outcome.objectKey }
         : { uploadStatus: "rejected" },
     )
     .where(eq(file.id, id));
@@ -106,6 +114,7 @@ export async function selectVerifiedIn(tx: DbExecutor, id: string, ownerModules:
         eq(file.id, id),
         inArray(file.ownerModule, ownerModules),
         eq(file.uploadStatus, "verified"),
+        inArray(file.scanStatus, SERVABLE),
         isNull(file.deletedAt),
       ),
     );
@@ -153,7 +162,47 @@ export async function selectVerifiedMany(
         inArray(file.id, [...ids]),
         eq(file.ownerModule, ownerModule),
         eq(file.uploadStatus, "verified"),
+        inArray(file.scanStatus, SERVABLE),
         isNull(file.deletedAt),
       ),
     );
+}
+
+/** Locks a verified file for its scan result. */
+export async function lockFileForScan(tx: DbExecutor, id: string) {
+  const [row] = await tx
+    .select()
+    .from(file)
+    .where(and(eq(file.id, id), eq(file.uploadStatus, "verified"), isNull(file.deletedAt)))
+    .for("update");
+  return row;
+}
+
+export async function setScanStatus(
+  tx: DbExecutor,
+  id: string,
+  status: "clean" | "infected" | "skipped",
+): Promise<void> {
+  await tx.update(file).set({ scanStatus: status }).where(eq(file.id, id));
+}
+
+/** Verified files still waiting for a scan after the cursor, in id (time) order. */
+export async function selectUnscanned(
+  tx: DbExecutor,
+  statuses: readonly ("not_scanned" | "skipped")[],
+  options: { after?: string; limit: number },
+) {
+  return tx
+    .select({ id: file.id })
+    .from(file)
+    .where(
+      and(
+        eq(file.uploadStatus, "verified"),
+        inArray(file.scanStatus, [...statuses]),
+        isNull(file.deletedAt),
+        options.after ? gt(file.id, options.after) : undefined,
+      ),
+    )
+    .orderBy(file.id)
+    .limit(options.limit);
 }

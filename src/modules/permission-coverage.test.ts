@@ -93,6 +93,8 @@ const NOT_SERVICES: Record<string, string> = {
   "documents.contentDisposition": "pure",
   "documents.verifyUpload": "worker handler for an upload authorized when it began",
   "documents.sweepStaleUploads": "worker sweep, no actor",
+  "documents.scanFile": "worker handler for a file authorized when it was stored",
+  "documents.rescanFiles": "worker batch, no actor",
   "identity.effectivePermissions": "pure engine",
   "identity.roleDefaults": "pure catalog",
   "identity.syncCatalog": "migration-time seed, no actor",

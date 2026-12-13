@@ -13,6 +13,7 @@ import {
   pdfRendererFromEnv,
   periodLock,
   registerSourceFromEnv,
+  scannerFromEnv,
   secretBoxFromEnv,
   statementParsers,
   storageFromEnv,
@@ -20,7 +21,7 @@ import {
   vatPolicy,
 } from "@/composition";
 import { failStaleBankImports } from "@/modules/bank";
-import { type PdfRenderer, sweepStaleUploads } from "@/modules/documents";
+import { type PdfRenderer, RESCAN_QUEUE, sweepStaleUploads } from "@/modules/documents";
 import { expireStaleDeliveries } from "@/modules/notifications";
 import { chisinauHour, todayInChisinau } from "@/platform/dates";
 import { poolConfig } from "@/platform/db";
@@ -44,7 +45,7 @@ import {
   matchBankLinesHandler,
 } from "./handlers/bank";
 import { COMPANYDIR_SYNC, companydirSyncHandler } from "./handlers/companydir";
-import { verifyUploadHandler } from "./handlers/documents";
+import { rescanHandler, scanFileHandler, verifyUploadHandler } from "./handlers/documents";
 import { alertAdmins, deliverHandler } from "./handlers/notifications";
 import {
   linkProcurementHandler,
@@ -173,6 +174,23 @@ async function main(): Promise<void> {
     if (!job) return;
     log.info({ jobId: job.id, outcome: await verify(job) }, "upload verified");
   });
+  const scanner = scannerFromEnv(env);
+  if (!scanner) log.warn("CLAMD_URL is not set: files are served without a malware scan");
+  const scanDeps = { storage, scanner };
+  const scan = scanFileHandler(db, scanDeps);
+  await boss.work("documents.scan-file", async ([job]) => {
+    if (!job) return;
+    log.info({ jobId: job.id, outcome: await scan(job) }, "file scanned");
+  });
+  const rescan = rescanHandler(db, scanDeps);
+  await boss.work(RESCAN_QUEUE, async ([job]) => {
+    if (!job) return;
+    const run = await rescan(job);
+    log.info({ jobId: job.id, ...run }, "older files scanned");
+    if (run.next) await boss.send(RESCAN_QUEUE, { after: run.next });
+  });
+  // Files stored before ClamAV (or whose scan job was lost) are scanned once a scanner exists.
+  if (scanner) await boss.send(RESCAN_QUEUE, {}, { singletonKey: "rescan" });
 
   const generate = generatePeriodHandler(db);
   await boss.work("billing.period.generate", async ([job]) => {
