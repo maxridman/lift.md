@@ -270,12 +270,37 @@ describeWithDb("state register in the client screens", () => {
       });
     });
 
+    it("refuses an update when the register copy changed since the page showed it", async () => {
+      const before = await getClient(db, accountant, ours);
+      await expect(
+        updateClientFromRegister(
+          db,
+          accountant,
+          {
+            clientId: ours,
+            expectedUpdatedAt: before.updatedAt,
+            registerSnapshotDate: "2026-11-24",
+            fields: ["legalAddress"],
+          },
+          deps,
+        ),
+      ).rejects.toMatchObject({ code: "register_changed" });
+      expect((await getClient(db, accountant, ours)).legalAddress).toBe(
+        "mun. Chişinău, str. Veche 2",
+      );
+    });
+
     it("applies the chosen differences once, refusing a stale page", async () => {
       const before = await getClient(db, accountant, ours);
       await updateClientFromRegister(
         db,
         accountant,
-        { clientId: ours, expectedUpdatedAt: before.updatedAt, fields: ["legalAddress"] },
+        {
+          clientId: ours,
+          expectedUpdatedAt: before.updatedAt,
+          registerSnapshotDate: "2026-12-01",
+          fields: ["legalAddress"],
+        },
         deps,
       );
       const after = await getClient(db, accountant, ours);
@@ -285,7 +310,12 @@ describeWithDb("state register in the client screens", () => {
         updateClientFromRegister(
           db,
           accountant,
-          { clientId: ours, expectedUpdatedAt: before.updatedAt, fields: ["legalName"] },
+          {
+            clientId: ours,
+            expectedUpdatedAt: before.updatedAt,
+            registerSnapshotDate: "2026-12-01",
+            fields: ["legalName"],
+          },
           deps,
         ),
       ).rejects.toMatchObject({ code: "stale_client" });
@@ -297,11 +327,17 @@ describeWithDb("state register in the client screens", () => {
           legalAddress: "Y",
         }),
       ).rejects.toBeInstanceOf(Conflict);
-      const { rows } = await db.execute<{ after: { legalAddress: string } }>(
+      const { rows } = await db.execute<{
+        after: { legalAddress: string; source: string; registerSnapshotDate: string };
+      }>(
         sql`SELECT after FROM audit.audit_log
              WHERE action = 'register.client.update' AND entity_id = ${ours}`,
       );
       expect(rows.map((r) => r.after.legalAddress)).toEqual(["mun. Chişinău, str. Test 1"]);
+      expect(rows[0]!.after).toMatchObject({
+        source: "state_register",
+        registerSnapshotDate: "2026-12-01",
+      });
     });
   });
 

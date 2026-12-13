@@ -143,6 +143,8 @@ export async function updateClient(
   ctx: ActorContext,
   input: z.input<typeof updateClientSchema>,
   deps: Deps = {},
+  /** Added to the audit `after`, e.g. where the values came from (never from the browser). */
+  auditExtra: Record<string, unknown> = {},
 ): Promise<ClientWriteResult> {
   authorize(ctx, WRITE);
   const { clientId, expectedUpdatedAt, ...data } = updateClientSchema.parse(input);
@@ -163,7 +165,7 @@ export async function updateClient(
         entityType: "client",
         entityId: clientId,
         before: auditedClient(before),
-        after: auditedClient(data),
+        after: { ...auditedClient(data), ...auditExtra },
       });
     }),
   );

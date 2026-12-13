@@ -9,7 +9,7 @@ import { z } from "zod";
 
 import { type ActorContext, authorize, type PermissionCode } from "@/platform/actor";
 import type { Db } from "@/platform/db/transaction";
-import { NotFound } from "@/platform/problem";
+import { Conflict, NotFound } from "@/platform/problem";
 
 import { selectClient, selectClientsByIdno, selectClientsWithIdno } from "../db/register";
 import { sameText, shortLegalForm } from "../engine/legal-form";
@@ -226,8 +226,10 @@ export async function getClientRegisterInfo(
 /**
  * "Update from register" (register.client.write, companydir.read): copies the
  * chosen fields from the register, read again here rather than trusted from
- * the browser, through `updateClient` (audited, refused when the client
- * changed since the user saw it).
+ * the browser, through `updateClient` (audited with the source and snapshot,
+ * refused when the client changed since the user saw it). Refused with
+ * `register_changed` when the register copy is from another snapshot than
+ * the one the page showed, so the user never applies values they didn't see.
  */
 export async function updateClientFromRegister(
   db: Db,
@@ -236,11 +238,13 @@ export async function updateClientFromRegister(
   deps: CompanyDeps = {},
 ): Promise<ClientWriteResult> {
   authorize(ctx, WRITE);
-  const { clientId, expectedUpdatedAt, fields } = updateFromRegisterSchema.parse(input);
+  const { clientId, expectedUpdatedAt, registerSnapshotDate, fields } =
+    updateFromRegisterSchema.parse(input);
   const row = await selectClient(db, clientId);
   if (!row || !row.idno) throw new NotFound();
   const company = await lookupOf(deps).byIdno(db, ctx, row.idno);
   if (!company) throw new NotFound();
+  if (company.snapshotDate !== registerSnapshotDate) throw new Conflict("register_changed");
   const chosen = new Map(
     registerDifferences(row, company)
       .filter((d) => fields.includes(d.field))
@@ -265,6 +269,7 @@ export async function updateClientFromRegister(
       notes: row.notes,
     },
     deps,
+    { source: "state_register", registerSnapshotDate: company.snapshotDate },
   );
 }
 

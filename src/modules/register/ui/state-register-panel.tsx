@@ -15,6 +15,8 @@ import { CompanyRegisterDetails, formatShare } from "./company-register-details"
 export type UpdateFromRegister = (input: {
   clientId: string;
   expectedUpdatedAt: string;
+  /** The snapshot the panel showed; the server refuses if the register has moved on. */
+  registerSnapshotDate: string | null;
   fields: RegisterField[];
 }) => Promise<ActionResult<unknown>>;
 
@@ -71,6 +73,7 @@ export function StateRegisterPanel({
           update({
             clientId: client.id,
             expectedUpdatedAt: client.updatedAt,
+            registerSnapshotDate: company.snapshotDate,
             fields: [...chosen],
           }),
         t("updated"),

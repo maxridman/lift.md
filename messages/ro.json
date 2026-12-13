@@ -648,7 +648,8 @@
     "employee_archived": "Acest angajat este arhivat.",
     "missing_iban": "Cineva plătit în această lună nu are IBAN. Adăugați-l înainte de aprobare.",
     "employee_not_employed": "Acest angajat nu era angajat în luna respectivă.",
-    "stale_client": "Altcineva a modificat clientul între timp. Reîncărcați și încercați din nou."
+    "stale_client": "Altcineva a modificat clientul între timp. Reîncărcați și încercați din nou.",
+    "register_changed": "Registrul de stat a fost actualizat între timp. Reîncărcați pentru a vedea datele noi și încercați din nou."
   },
   "users": {
     "title": "Utilizatori",

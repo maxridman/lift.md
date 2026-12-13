@@ -194,6 +194,7 @@ describe("StateRegisterPanel", () => {
       expect(update).toHaveBeenCalledWith({
         clientId: CLIENT_ID,
         expectedUpdatedAt: client.updatedAt,
+        registerSnapshotDate: "2026-12-07",
         fields: ["legalName"],
       }),
     );

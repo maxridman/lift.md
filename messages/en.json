@@ -648,7 +648,8 @@
     "employee_archived": "This employee is archived.",
     "missing_iban": "Someone paid in this month has no IBAN. Add it before approving.",
     "employee_not_employed": "This employee was not employed in that month.",
-    "stale_client": "Someone changed this client meanwhile. Reload and try again."
+    "stale_client": "Someone changed this client meanwhile. Reload and try again.",
+    "register_changed": "The state register was updated meanwhile. Reload to see its new data and try again."
   },
   "users": {
     "title": "Users",

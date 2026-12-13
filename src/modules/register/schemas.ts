@@ -85,6 +85,8 @@ export type RegisterField = (typeof REGISTER_FIELDS)[number];
 export const updateFromRegisterSchema = z.object({
   clientId: z.uuid(),
   expectedUpdatedAt: z.iso.datetime({ offset: true }),
+  /** The register snapshot date the page showed; a newer register copy refuses the update. */
+  registerSnapshotDate: z.iso.date().nullable(),
   fields: z.array(z.enum(REGISTER_FIELDS)).min(1).max(REGISTER_FIELDS.length),
 });
 export const archiveSchema = z.object({ id: z.uuid(), reason: z.string().trim().min(5).max(500) });
