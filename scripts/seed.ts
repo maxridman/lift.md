@@ -15,7 +15,7 @@ import { parseArgs } from "node:util";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 
-import { periodLock, storageFromEnv, vatPolicy } from "../src/composition";
+import { periodLock, statementParsers, storageFromEnv, vatPolicy } from "../src/composition";
 import { actorOnBehalfOf, GLOBAL_ADMIN, listUsers } from "../src/modules/identity";
 import {
   commitRegisterImport,
@@ -25,13 +25,14 @@ import {
   startRegisterImport,
   validateRegisterImport,
 } from "../src/modules/register";
-import { systemActor } from "../src/platform/actor";
+import { systemActor, type UserActor } from "../src/platform/actor";
 import { poolConfig } from "../src/platform/db";
 import { parseServerEnv } from "../src/platform/env/env";
 import { newId } from "../src/platform/ids";
 import { writeWorkbook } from "../src/platform/spreadsheet";
 import { seedDemoMonth } from "./seed/demo-month";
 import { seedDemoProjects } from "./seed/demo-projects";
+import { seedDemoReporting } from "./seed/demo-reporting";
 import { seedDemoSales } from "./seed/demo-sales";
 import { demoRegister, demoSheets } from "./seed/demo-register";
 
@@ -109,11 +110,32 @@ async function main(): Promise<void> {
         : `Demo projects: ${projects.projects} projects, ${projects.tasks} tasks, ` +
             `${projects.suppliers} suppliers, ${projects.requests} purchase requests.`,
     );
-    const sales = await seedDemoSales(db, actor, { storage, vat: vatPolicy });
+    // Uploaded files can only be attached by the person who uploaded them, so
+    // the demo sales (a vendor specification PDF) run as the admin themselves,
+    // with the same permissions the seed job was given.
+    const person: UserActor = {
+      kind: "user",
+      userId: user.id,
+      role: user.role,
+      permissions: actor.permissions,
+      requestId,
+    };
+    const sales = await seedDemoSales(db, person, { storage, vat: vatPolicy });
     console.log(
       sales.skipped
         ? "Demo sales already exist; left as they are."
         : `Demo sales: ${sales.opportunities} opportunities, ${sales.offers} offers (one approved).`,
+    );
+    const reporting = await seedDemoReporting(db, actor, {
+      storage,
+      parsers: statementParsers,
+      register,
+    });
+    console.log(
+      reporting.skipped
+        ? "The demo bank account already exists; bank lines left as they are."
+        : `Demo bank lines for ${reporting.month}: ${reporting.lines} lines, ` +
+            `${reporting.categorized} expenses given a category; overview refreshed.`,
     );
   } finally {
     storage.close();

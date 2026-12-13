@@ -234,8 +234,8 @@ flowchart LR
 **Deliverables:** overview page; debtor and creditor reports; servicing summary; project pipeline; accounting brief; leads summary; budget forecast; refresh jobs.
 
 **Acceptance criteria:**
-- [ ] One page shows open problems, debtors and creditors, overdue totals, idle elevators, project stages, an accounting brief, new leads and a budget forecast, refreshed after each month close and nightly.
-- [ ] Each figure links to the list that produced it.
+- [x] One page shows open problems, debtors and creditors, overdue totals, idle elevators, project stages, an accounting brief, new leads and a budget forecast, refreshed after each month close and nightly.
+- [x] Each figure links to the list that produced it.
 
 ## M8. Extended accounting
 
