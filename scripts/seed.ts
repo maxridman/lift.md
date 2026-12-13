@@ -5,7 +5,9 @@
  * behalf), so every row is validated and audited and every elevator gets a
  * QR sticker. Then last month gets confirmed stops, approved parts and
  * generated draft statements (scripts/seed/demo-month.ts), and three demo
- * projects with suppliers and purchase requests (scripts/seed/demo-projects.ts). Running it again
+ * projects with suppliers and purchase requests (scripts/seed/demo-projects.ts), demo
+ * sales, demo bank lines and demo accounting (document contacts, a due
+ * milestone, payroll; scripts/seed/demo-accounting.ts). Running it again
  * changes nothing. Refused when NODE_ENV is
  * production. Needs a migrated database, object storage and one user with
  * register.import (by default the first Global Admin, from admin:create).
@@ -25,11 +27,12 @@ import {
   startRegisterImport,
   validateRegisterImport,
 } from "../src/modules/register";
-import { systemActor, type UserActor } from "../src/platform/actor";
+import { type PermissionCode, systemActor, type UserActor } from "../src/platform/actor";
 import { poolConfig } from "../src/platform/db";
 import { parseServerEnv } from "../src/platform/env/env";
 import { newId } from "../src/platform/ids";
 import { writeWorkbook } from "../src/platform/spreadsheet";
+import { seedDemoAccounting } from "./seed/demo-accounting";
 import { seedDemoMonth } from "./seed/demo-month";
 import { seedDemoProjects } from "./seed/demo-projects";
 import { seedDemoReporting } from "./seed/demo-reporting";
@@ -136,6 +139,22 @@ async function main(): Promise<void> {
         ? "The demo bank account already exists; bank lines left as they are."
         : `Demo bank lines for ${reporting.month}: ${reporting.lines} lines, ` +
             `${reporting.categorized} expenses given a category; overview refreshed.`,
+    );
+    // Payroll codes are explicit-only (ADR-061): not a role default and not in
+    // the Global Admin's set. The seed's own actor holds them in code, for the
+    // demo employees and month only; no user is granted them.
+    const payrollCodes: PermissionCode[] = ["payroll.read", "payroll.write", "payroll.approve"];
+    const accountant: UserActor = {
+      ...person,
+      permissions: new Set([...person.permissions, ...payrollCodes]),
+    };
+    const accounting = await seedDemoAccounting(db, accountant);
+    console.log(
+      accounting.skipped
+        ? "Demo accounting data already exists; left as it is."
+        : `Demo accounting: ${accounting.contacts} document contacts, ` +
+            `${accounting.milestonesDue} milestone made due, ${accounting.employees} employees, ` +
+            `payroll ${accounting.month.slice(0, 7)} with ${accounting.lines} lines (draft).`,
     );
   } finally {
     storage.close();
