@@ -361,12 +361,18 @@ Status values: `not started`, `planning`, `in progress`, `in review`, `done`, `b
 - **Built:** job `telegram.understand` (`service/understand.ts`, `engine/understand.ts`, ADR-063 amendment). With `ANTHROPIC_API_KEY` set, a report's text (new report or answer to "which lift?") and every voice transcript are read by the model for street, house, block, entrance, locality, lift code and the problem; the bot replies "Am înțeles: <problem> (<address>). Este acesta liftul?" with the lift as a button, asks only for the address when none was said, or says the address is not in the register. Only the sender's redacted words go to the model, never register data; replies are templates. Without a model, or on failure, the raw words are matched at once. Register matching: once a lift on the named street has the said house number, the street's other houses drop out. The voice answer moved from `transcribeVoice` into this job.
 - **Tests:** unit `understand.test.ts` (redaction, data framing, sanitizing, entrance order); integration `telegram-picker.test.ts` (dispatcher journey: problem and address said back, a correction re-read, not in register in Russian, model failure falls back; voice answer through the job).
 - **Security review (2026-12-13):** no critical or high. Fixed all six medium: model fields keep only plain words (no links, domains, /commands, #tags, mentions; a value with a domain or scheme is dropped); the model is called only for words the bot will answer (eligibility checked before the call, the flood limit applies to voice too); a slower job never replaces a newer report's question; the house-number filter uses only the first number in the address (not block, code or entrance) and a missing house is said as "not in the register"; replies to one sender are serialized by an advisory lock; a captioned voice note is read once (after its transcript).
-- **Open:** each report without a lift is one more paid model call (per-sender daily cap comes with phase 10).
+- **Open:** each report without a lift is one more paid model call (limited per sender and day since phase 10, part 2).
 
 ### M5 phase 10, part 1: /language (2026-12-13)
 
 - **Built:** `/language` (also `/limba`, `/lang`) answers with Română and Русский buttons; the press saves `user_link.bot_locale` (migration `0065_telegram_bot_locale`), which wins over Telegram's language for every bot reply (`linkLocale`). In the bot's command menu. A personal preference, not audited (like UI preferences). Max reported the language could not be changed.
 - **Tests:** integration `telegram-picker.test.ts` (choose Romanian over Telegram's Russian, then back).
+
+### M5 phase 10, part 2: daily limit on paid calls (2026-12-13)
+
+- **Built:** `telegram.paid_call` (migration `0066_telegram_paid_call`) counts speech-to-text and model calls per sender and Chisinau day, and for everyone together. Limits in `engine/target.ts` (`PAID_CALLS_PER_DAY`): a sender 40 voice notes and 120 model calls a day; everyone 800 and 2,400. A call is spent right before it is made (`spendPaid`, one transaction, so a refused daily total doesn't keep the sender's count). Past a limit the report still reaches the office: a voice note gets an empty transcript (audited `overLimit`), sorting gives one "other" suggestion with reason `daily_limit`, and the bot matches the raw words without the model.
+- **Tests:** integration `telegram-picker.test.ts` (sender limit, daily total, rollback of the sender's count, counting under the limits).
+- **Known:** a provider call retried after a network error is counted again (counts attempts, not results); an over-limit voice note is answered "couldn't hear" like silence.
 
 ## Next tasks
 

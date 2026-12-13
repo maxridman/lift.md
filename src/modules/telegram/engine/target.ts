@@ -96,6 +96,18 @@ export const MAX_TYPED_ANSWER = 40;
 /** Past this many reports from one sender in one chat in 10 minutes, the bot stops asking (office review). */
 export const MAX_ASKS_PER_10_MIN = 15;
 
+/**
+ * Paid provider calls a day (Chisinau), per sender and for everyone together
+ * (M5 phase 10). Past a limit the report still reaches the office, unread:
+ * no transcript, the raw words matched, an "unstructured" suggestion.
+ * One report costs at most one `stt` call and two `llm` calls (understanding, sorting).
+ */
+export const PAID_CALLS_PER_DAY = {
+  sender: { stt: 40, llm: 120 },
+  everyone: { stt: 800, llm: 2400 },
+} as const;
+export type PaidCallKind = keyof typeof PAID_CALLS_PER_DAY.sender;
+
 /** Callback data of the picker's buttons (at most 64 bytes). */
 export type Choice =
   | { kind: "option"; index: number }

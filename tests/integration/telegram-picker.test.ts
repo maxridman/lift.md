@@ -1039,6 +1039,58 @@ describeWithDb("telegram lift picker", () => {
       });
     });
 
+    it("past today's limit of paid calls, a report reaches the office unread", async () => {
+      const day = sql`(${at(1000)}::timestamptz AT TIME ZONE 'Europe/Chisinau')::date`;
+      const setCalls = (tgUserId: number, calls: number) =>
+        db.execute(sql`
+          INSERT INTO telegram.paid_call (tg_user_id, day, kind, calls)
+          VALUES (${tgUserId}, ${day}, 'llm', ${calls})
+          ON CONFLICT (tg_user_id, day, kind) DO UPDATE SET calls = EXCLUDED.calls`);
+      const callsOf = async (tgUserId: number) => {
+        const { rows } = await db.execute<{ calls: number }>(sql`
+          SELECT calls FROM telegram.paid_call
+           WHERE tg_user_id = ${tgUserId} AND day = ${day} AND kind = 'llm'`);
+        return rows[0]?.calls;
+      };
+      const report = async (minute: number) => {
+        const sent = send(tech, maint, at(minute), { text: `${dacia.code} ușa nu se închide` });
+        await sent.outcome;
+        return (await message(MAINT, sent.id))!;
+      };
+      // The sender's own limit.
+      await setCalls(tech.id, 120);
+      const asked = llm.asked.length;
+      const own = await report(1101);
+      expect(await structure(own.id)).toEqual({ outcome: "structured", count: 1 });
+      expect((await suggestions(own.id))[0]).toMatchObject({
+        kind: "other",
+        proposal: { unstructured: true, reason: "daily_limit" },
+      });
+      expect(llm.asked.length).toBe(asked);
+
+      // Everyone's limit; the sender's count doesn't keep the refused call.
+      await setCalls(tech.id, 5);
+      await setCalls(0, 2400);
+      const all = await report(1102);
+      expect(await structure(all.id)).toEqual({ outcome: "structured", count: 1 });
+      expect((await suggestions(all.id))[0]).toMatchObject({
+        proposal: { reason: "daily_limit" },
+      });
+      expect(await callsOf(tech.id)).toBe(5);
+      expect(llm.asked.length).toBe(asked);
+
+      // Under both limits the call is made and counted for both.
+      await setCalls(0, 7);
+      llm.answer({ items: [item({ kind: "other", summary: "Ușa" })] });
+      const ok = await report(1103);
+      expect(await structure(ok.id)).toEqual({ outcome: "structured", count: 1 });
+      expect(llm.asked.length).toBe(asked + 1);
+      expect(await callsOf(tech.id)).toBe(6);
+      expect(await callsOf(0)).toBe(8);
+      await setCalls(tech.id, 1);
+      await setCalls(0, 1);
+    });
+
     it("reads the words like a dispatcher: repeats the problem and address, then the lift", async () => {
       const cuza9 = await lift("Asociația Cuza Vodă 9", "bd. Cuza Vodă 9");
       const heard = (over: Record<string, unknown>) => ({

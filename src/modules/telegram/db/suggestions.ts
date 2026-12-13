@@ -2,7 +2,7 @@ import { and, asc, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
 
 import type { DbExecutor } from "@/platform/db/transaction";
 
-import { media, message, suggestion, transcript } from "./schema";
+import { media, message, paidCall, suggestion, transcript } from "./schema";
 
 /** Data access for telegram.transcript and telegram.suggestion; only the telegram services call it. */
 export type TranscriptRow = typeof transcript.$inferSelect;
@@ -161,4 +161,32 @@ export async function selectSuggestionsOfMessage(
     .from(suggestion)
     .where(eq(suggestion.messageId, messageId))
     .orderBy(suggestion.origin, suggestion.position);
+}
+
+/**
+ * Spends one paid call of `kind` for a sender on `day`, and one of the day's
+ * total (`tg_user_id` 0): true if both were under their limits. Run it in a
+ * transaction: a refused total must roll back the sender's count.
+ */
+export async function spendPaidCall(
+  tx: DbExecutor,
+  call: { tgUserId: number; day: string; kind: "stt" | "llm" },
+  limits: { sender: number; everyone: number },
+): Promise<boolean> {
+  for (const [tgUserId, limit] of [
+    [call.tgUserId, limits.sender],
+    [0, limits.everyone],
+  ] as const) {
+    const rows = await tx
+      .insert(paidCall)
+      .values({ tgUserId, day: call.day, kind: call.kind, calls: 1 })
+      .onConflictDoUpdate({
+        target: [paidCall.tgUserId, paidCall.day, paidCall.kind],
+        set: { calls: sql`${paidCall.calls} + 1` },
+        setWhere: sql`${paidCall.calls} < ${limit}`,
+      })
+      .returning({ calls: paidCall.calls });
+    if (rows.length === 0) return false;
+  }
+  return true;
 }
