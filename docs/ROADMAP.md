@@ -201,11 +201,11 @@ flowchart LR
 **Deliverables:** bot and webhook; intake review queue; linking flow in the profile page; STT bake-off report; `telegram-bot-api` and `clamav` services; a rescan of existing files.
 
 **Acceptance criteria:**
-- [ ] The bot accepts group messages only from allow-listed chats and linked users; duplicate updates are ignored.
-- [ ] Voice notes are transcribed; transcripts produce suggested records (idle period, part request, visit) that a human confirms or rejects; nothing is applied automatically.
-- [ ] A confirmed message saying a part is needed creates a procurement request.
+- [x] The bot accepts group messages only from allow-listed chats and linked users; duplicate updates are ignored. (Gate C, [M5 audit](audits/M5-TELEGRAM-GATE-C.md).)
+- [x] Voice notes are transcribed; transcripts produce suggested records (idle period, part request, visit) that a human confirms or rejects; nothing is applied automatically. (Gate C.)
+- [x] A confirmed message saying a part is needed creates a procurement request. (Gate C: a project purchase request; for a lift a requested spare part ordered through the parts queue.)
 - [x] Confirmed media appears in the elevator's or project's history with `source = telegram`. (Phase 10 part 5: a confirmed visit, note or photo item takes the report's stored photos and videos into the service log entry or the project's files; integration test "puts a confirmed report's photos into the lift's and the project's history".)
-- [ ] Videos over 20 MB are handled through the local Bot API server; every file is virus-scanned before it can be downloaded.
+- [ ] Videos over 20 MB are handled through the local Bot API server; every file is virus-scanned before it can be downloaded. (Code and tests done; open until the `telegram-bot-api` and ClamAV services run on Railway.)
 
 ## M6. Sales pipeline and contracts
 
