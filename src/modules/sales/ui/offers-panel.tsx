@@ -4,6 +4,7 @@ import { CircleCheck, FilePlus2, Pencil, Send, Undo2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
+import { Link } from "@/i18n/navigation";
 import { formatDate } from "@/platform/dates";
 
 import type { ActionResult } from "@/platform/action";
@@ -77,6 +78,8 @@ export interface OfferView {
   contract: {
     status: "awaiting_registration" | "registered" | "cancelled";
     milestones: MilestoneView[];
+    /** The project carrying out the contract, when the reader may open projects. */
+    projectId: string | null;
   } | null;
 }
 
@@ -285,6 +288,14 @@ export function OffersPanel({
                   <div className="flex items-center gap-2">
                     <span className="text-label font-medium">{t("contract")}</span>
                     <StatusBadge domain="salesContract" status={o.contract.status} />
+                    {o.contract.projectId ? (
+                      <Link
+                        href={`/projects/${o.contract.projectId}`}
+                        className="text-secondary font-medium text-primary hover:underline"
+                      >
+                        {t("openProject")}
+                      </Link>
+                    ) : null}
                   </div>
                   <ul className="flex flex-col gap-1" aria-label={t("milestones")}>
                     {o.contract.milestones.map((m, i) => (

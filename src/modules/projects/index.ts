@@ -9,6 +9,7 @@ export {
   listProjectHistory,
   listProjects,
   type Project,
+  PROJECT_CREATED,
   type ProjectEvent,
   type ProjectStage,
   setProjectStatus,
@@ -37,6 +38,11 @@ export {
   updateTask,
 } from "./service/tasks";
 export { PROCUREMENT_HISTORY_SUBSCRIBER, recordProcurementHistory } from "./service/history";
+export {
+  createProjectFromOffer,
+  FROM_OFFER_SUBSCRIBER,
+  type OfferContract,
+} from "./service/from-offer";
 export * from "./schemas";
 export {
   advance,

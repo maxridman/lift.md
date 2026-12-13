@@ -168,6 +168,7 @@ export default async function OpportunityPage({
               contract: x.contract
                 ? {
                     status: x.contract.status as NonNullable<OfferView["contract"]>["status"],
+                    projectId: can(actor, "projects.read") ? x.contract.projectId : null,
                     milestones: x.contract.milestones.map((m) => ({
                       label: m.label,
                       amountBani: m.amountBani,
@@ -258,6 +259,8 @@ async function summarizer(locale: string) {
           version: Number(d.version ?? 1),
           note: String(d.note ?? ""),
         });
+      case "contract.project_linked":
+        return t("events.contractProjectLinked");
       case "files.attached":
         return t("events.filesAttached", { count: Number(d.count ?? 0) });
       default:

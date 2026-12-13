@@ -185,6 +185,74 @@ async function notifyAssignment(
   await notifyUsers(tx, ctx, { template: "projects.task.department", userIds, data });
 }
 
+interface NewTask {
+  stage: Stage;
+  title: string;
+  description?: string | null;
+  assigneeId?: string | null;
+  departmentRole?: string | null;
+  dueOn?: string | null;
+}
+
+/**
+ * Inserts a task at the end of its column with audit, history, the assigned
+ * event and the bell, inside the caller's transaction on a locked, open project.
+ */
+export async function insertNewTask(
+  tx: Tx,
+  db: Db,
+  ctx: ActorContext,
+  by: string,
+  p: ProjectRow,
+  data: NewTask,
+  at: Date,
+): Promise<string> {
+  const id = newId();
+  const assignment = {
+    assigneeId: data.assigneeId ?? null,
+    departmentRole: data.departmentRole ?? null,
+  };
+  const position = await countColumn(tx, p.id, data.stage);
+  await insertTask(tx, {
+    id,
+    projectId: p.id,
+    stage: data.stage,
+    position,
+    title: data.title,
+    description: data.description ?? null,
+    ...assignment,
+    dueOn: data.dueOn ?? null,
+    createdBy: by,
+    createdAt: at,
+    updatedBy: by,
+    updatedAt: at,
+  });
+  await recordAudit(tx, ctx, {
+    action: "projects.task.create",
+    entityType: "project_task",
+    entityId: id,
+    before: null,
+    after: { projectId: p.id, stage: data.stage, title: data.title, ...assignment },
+  });
+  await recordProjectEvent(tx, ctx, {
+    projectId: p.id,
+    taskId: id,
+    type: "task.created",
+    data: { title: data.title, stage: data.stage },
+    at,
+  });
+  if (assignment.assigneeId || assignment.departmentRole) {
+    await emit(tx, ctx, {
+      type: "projects.task.assigned.v1",
+      aggregateType: "project_task",
+      aggregateId: id,
+      payload: { projectId: p.id, taskId: id, ...assignment },
+    });
+    await notifyAssignment(tx, db, ctx, p, { id, title: data.title }, assignment);
+  }
+  return id;
+}
+
 export async function createTask(
   db: Db,
   ctx: ActorContext,
@@ -195,54 +263,13 @@ export async function createTask(
   const data = createTaskSchema.parse(input);
   const by = actingUser(ctx, WRITE);
   await assertAssignee(db, ctx, data.assigneeId);
-  const id = newId();
   const at = clock(deps);
-  const assignment = {
-    assigneeId: data.assigneeId ?? null,
-    departmentRole: data.departmentRole ?? null,
-  };
+  let id = "";
   await mapTaskConflicts(() =>
     db.transaction(async (tx) => {
       const p = await lockProject(tx, data.projectId);
       assertOpen(p);
-      const position = await countColumn(tx, p.id, data.stage);
-      await insertTask(tx, {
-        id,
-        projectId: p.id,
-        stage: data.stage,
-        position,
-        title: data.title,
-        description: data.description,
-        ...assignment,
-        dueOn: data.dueOn ?? null,
-        createdBy: by,
-        createdAt: at,
-        updatedBy: by,
-        updatedAt: at,
-      });
-      await recordAudit(tx, ctx, {
-        action: "projects.task.create",
-        entityType: "project_task",
-        entityId: id,
-        before: null,
-        after: { projectId: p.id, stage: data.stage, title: data.title, ...assignment },
-      });
-      await recordProjectEvent(tx, ctx, {
-        projectId: p.id,
-        taskId: id,
-        type: "task.created",
-        data: { title: data.title, stage: data.stage },
-        at,
-      });
-      if (assignment.assigneeId || assignment.departmentRole) {
-        await emit(tx, ctx, {
-          type: "projects.task.assigned.v1",
-          aggregateType: "project_task",
-          aggregateId: id,
-          payload: { projectId: p.id, taskId: id, ...assignment },
-        });
-        await notifyAssignment(tx, db, ctx, p, { id, title: data.title }, assignment);
-      }
+      id = await insertNewTask(tx, db, ctx, by, p, data, at);
     }),
   );
   return { id };

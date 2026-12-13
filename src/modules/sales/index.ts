@@ -66,3 +66,11 @@ export {
   type OpportunitySource,
   type OpportunityStage,
 } from "./engine/pipeline";
+export {
+  type ContractForProject,
+  describeSalesContracts,
+  getContractForProject,
+  LINK_PROJECT_SUBSCRIBER,
+  linkContractProject,
+  type SalesContractLink,
+} from "./service/contracts";

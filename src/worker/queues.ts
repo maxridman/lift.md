@@ -72,6 +72,22 @@ export const QUEUES: readonly QueueSpec[] = [
     deadLetter: DEAD_LETTER,
   },
   {
+    // On the approver's behalf; once per event and one project per sales contract.
+    name: "projects.from-offer",
+    retryLimit: 3,
+    retryDelay: 30,
+    expireInSeconds: 60,
+    deadLetter: DEAD_LETTER,
+  },
+  {
+    // Set once; a project made by hand carries no contract and is ignored.
+    name: "sales.link-project",
+    retryLimit: 3,
+    retryDelay: 30,
+    expireInSeconds: 60,
+    deadLetter: DEAD_LETTER,
+  },
+  {
     // On the sender's behalf; once per event and one live request per part.
     name: "procurement.from-spare-part",
     retryLimit: 3,

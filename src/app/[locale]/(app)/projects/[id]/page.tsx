@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server";
 
 import { listStaff } from "@/modules/identity";
 import { listRequests, type RequestStatus } from "@/modules/procurement";
+import { describeSalesContracts } from "@/modules/sales";
 import { RequestMaterialsButton } from "@/modules/procurement/ui/request-drawer";
 import { RequestsCard } from "@/modules/procurement/ui/requests-card";
 import { itemsSummary } from "@/modules/procurement/ui/view";
@@ -77,6 +78,10 @@ export default async function ProjectPage({
   const site = (await siteLabels(actor, [project.buildingId])).get(project.buildingId) ?? "—";
   const summary = await summarizer(locale, titles);
   const materials = await materialsFor(actor, locale, project, stages);
+  const [salesLink] =
+    project.salesContractId && can(actor, "sales.read")
+      ? await describeSalesContracts(db, actor, [project.salesContractId])
+      : [];
 
   // A stale or foreign `?task=` simply opens nothing.
   let openTask: TaskDetailView | null = null;
@@ -104,6 +109,9 @@ export default async function ProjectPage({
         plannedStart: project.plannedStart,
         plannedEnd: project.plannedEnd,
         description: project.description,
+        salesOffer: salesLink
+          ? { number: salesLink.offerNumber, opportunityId: salesLink.opportunityId }
+          : null,
         version: project.version,
         stages: stages.map((s) => ({
           kind: s.kind as Stage,

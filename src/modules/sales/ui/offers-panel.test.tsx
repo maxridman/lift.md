@@ -172,6 +172,7 @@ describe("OffersPanel", () => {
                 dueOn: null,
               },
             ],
+            projectId: "01a26d28-bedd-72ed-a188-e3af6266e134",
           },
         }),
       ],
@@ -180,5 +181,9 @@ describe("OffersPanel", () => {
     expect(within(list).getByText(/Advance · on signing/)).toBeInTheDocument();
     expect(within(list).getByText(/Installed · after Installation/)).toBeInTheDocument();
     expect(screen.getByText("Awaiting Registration")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open Project" })).toHaveAttribute(
+      "href",
+      "/projects/01a26d28-bedd-72ed-a188-e3af6266e134",
+    );
   });
 });

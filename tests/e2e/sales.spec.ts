@@ -62,19 +62,33 @@ test("a lead becomes a qualified opportunity with a vendor specification", async
     .first()
     .click();
   await qualify.getByRole("button", { name: "Salvează" }).click();
-  await expect(page.getByText("Calificată").first()).toBeVisible();
+  // "Calificată" is also a stage label already on the page: wait until the
+  // page shows the saved stage (no Qualify button), or the board below may
+  // load the card while it is still a lead.
+  await expect(qualify).toBeHidden();
+  await expect(page.getByRole("button", { name: "Califică" })).toHaveCount(0);
 
   // Keyboard path on the board: the card's menu moves it to Specification.
   await page.goto("/ro/sales");
   const board = page.locator("[data-slot=kanban-board]");
   await board.getByRole("button", { name: new RegExp(`^Mutați OP-\\d+ ${title}`) }).click();
   await page.getByRole("menuitem", { name: "Mutați în Specificație" }).click();
-  await expect(page.getByText("Mutat").first()).toBeVisible();
-  await expect(
-    board
-      .getByRole("group", { name: /Specificație/ })
-      .getByRole("link", { name: new RegExp(title) }),
-  ).toBeVisible();
+  // The saved move is what counts; the toast follows the board's refresh, which
+  // can take longer than 5 s on a busy CI runner. On failure, say what the page said.
+  try {
+    await expect(
+      board
+        .getByRole("group", { name: /Specificație/ })
+        .getByRole("link", { name: new RegExp(title) }),
+    ).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText("Mutat", { exact: true }).first()).toBeVisible({
+      timeout: 15_000,
+    });
+  } catch (error) {
+    const said = await page.locator("[role=status], [role=alert]").allInnerTexts();
+    console.log(`sales board move: page status texts ${JSON.stringify(said)}`);
+    throw error;
+  }
 
   // A vendor specification is asked for, then arrives with its file.
   await page.goto(url);
@@ -160,4 +174,15 @@ test("an offer goes draft, return, version 2, approval", async ({ page }) => {
     page.getByRole("list", { name: "Etape de Plată" }).getByText(/Avans · la semnare/),
   ).toBeVisible();
   await axe(page);
+
+  // The worker makes the project with a task for Legal; the offer links to it and back.
+  const openProject = page.getByRole("link", { name: "Deschide proiectul" });
+  await expect(async () => {
+    await page.reload();
+    await expect(openProject).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 30_000 });
+  await openProject.click();
+  await expect(page.getByText(/^Înregistrați contractul \(OF-\d+\)$/)).toBeVisible();
+  await page.getByRole("tab", { name: "Detalii" }).click();
+  await expect(page.getByRole("link", { name: /^OF-\d+$/ })).toBeVisible();
 });

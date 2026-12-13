@@ -313,6 +313,10 @@ export const salesContract = salesSchema.table(
     index("sales_contract_status_idx").on(t.status),
     index("sales_contract_client_idx").on(t.clientId),
     index("sales_contract_opportunity_idx").on(t.opportunityId),
+    // One contract per project, from both sides (M6 phase 6).
+    uniqueIndex("sales_contract_project_uq")
+      .on(t.projectId)
+      .where(sql`${t.projectId} IS NOT NULL`),
   ],
 );
 

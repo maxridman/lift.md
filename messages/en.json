@@ -1721,6 +1721,10 @@
       "offerReturned": {
         "title": "Offer Returned",
         "body": "Offer {number} was returned with a note."
+      },
+      "offerNoProject": {
+        "title": "Project Not Created",
+        "body": "Offer {number} was approved, but you cannot manage projects. Ask a project manager to create it."
       }
     }
   },
@@ -2056,7 +2060,8 @@
       "hideDescription": "The comment is hidden from everyone. History keeps a note.",
       "hiddenOk": "Comment hidden."
     },
-    "openRequests": "{count, plural, one {# open request} other {# open requests}}"
+    "openRequests": "{count, plural, one {# open request} other {# open requests}}",
+    "salesOffer": "Sales Offer"
   },
   "procurement": {
     "requests": {
@@ -2260,7 +2265,8 @@
       "offerDrafted": "Started offer {number} v{version}",
       "offerSubmitted": "Sent offer {number} v{version} for approval",
       "offerApproved": "Approved offer {number} v{version}",
-      "offerReturned": "Returned offer {number} v{version}: {note}"
+      "offerReturned": "Returned offer {number} v{version}: {note}",
+      "contractProjectLinked": "Project created for the contract"
     },
     "offers": {
       "new": "New Offer",
@@ -2328,7 +2334,8 @@
       "submitDescription": "The offer is priced and frozen, and whoever approves offers is told. You can't change this version afterwards.",
       "submittedDone": "Offer sent for approval",
       "returnDescription": "Tell sales what to change. They start the next version from this one.",
-      "returned": "Offer returned"
+      "returned": "Offer returned",
+      "openProject": "Open Project"
     },
     "approvals": {
       "title": "Offer Approvals",
