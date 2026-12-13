@@ -79,7 +79,7 @@ export type AuditRecord = Pick<
 >;
 
 const historyQuery = z.object({
-  entityType: z.string().min(1),
+  entityType: z.string().regex(/^[a-z_]+$/),
   entityId: z.string().min(1),
   /** Related entities shown in the same feed, e.g. a contract's units. */
   also: z
@@ -95,6 +95,8 @@ const historyQuery = z.object({
   cursor: z.string().nullish(),
 });
 
+const isPayroll = (entityType: string) => /^payroll(_|$)/.test(entityType);
+
 export async function history(
   ctx: ActorContext,
   input: z.input<typeof historyQuery>,
@@ -102,6 +104,10 @@ export async function history(
 ): Promise<Page<AuditRecord>> {
   authorize(ctx, "audit.read");
   const query = historyQuery.parse(input);
+  // Payroll history is for payroll readers only (ADR-061), audit.read or not.
+  if ([query.entityType, ...(query.also ?? []).map((g) => g.entityType)].some(isPayroll)) {
+    authorize(ctx, "payroll.read");
+  }
   const cursor = decodeCursor(query.cursor);
   const beforeId = cursor ? Number(cursor.id) : undefined;
   const rows = await selectEntityHistory(db, {

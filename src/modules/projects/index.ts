@@ -4,8 +4,10 @@
  */
 export {
   advanceStage,
+  type CompletedInstallation,
   createProject,
   getProject,
+  listCompletedInstallations,
   listProjectHistory,
   listProjects,
   type Project,

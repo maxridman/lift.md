@@ -83,6 +83,9 @@ export const PERMISSION_CODES = [
   "sales.milestone.write",
   "reporting.overview.read",
   "reporting.refresh",
+  "payroll.read",
+  "payroll.write",
+  "payroll.approve",
 ] as const;
 export type PermissionCode = (typeof PERMISSION_CODES)[number];
 

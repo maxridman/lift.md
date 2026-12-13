@@ -594,7 +594,28 @@
     "no_address": "Clientul nu are adresă de e-mail: marcați un contact „primește documente” sau adăugați e-mailul clientului.",
     "invoice_not_issued": "Acest act nu are încă factură.",
     "too_many_emails": "O trimitere poate pune în coadă cel mult 1000 de e-mailuri. Trimiteți pentru mai puțini clienți odată.",
-    "already_sent": "trimisă deja"
+    "already_sent": "trimisă deja",
+    "explicit_only": "Permisiunile pentru salarii le acordă doar un Administrator Global, altei persoane, și se retrag prin ștergerea acordării.",
+    "explicit_only_in_role": "Permisiunile pentru salarii nu pot face parte dintr-un rol; acordați-le unei persoane.",
+    "payroll_month_not_draft": "Această lună de salarii este aprobată sau plătită și nu se poate modifica. Redeschideți-o mai întâi dacă nu e plătită.",
+    "payroll_not_generated": "Calculați luna înainte de a o aproba.",
+    "payroll_stale": "Salariile, creditările sau bonusul s-au schimbat de la ultimul calcul. Recalculați luna.",
+    "negative_net": "Reținerile cuiva depășesc salariul brut. Corectați rândurile înainte de aprobare.",
+    "stale_payroll_month": "Luna s-a schimbat de când ați deschis-o. Reîncărcați pagina.",
+    "payroll_month_not_approved": "Doar o lună aprobată poate fi redeschisă sau marcată plătită.",
+    "payroll_not_approved": "Aprobați luna înainte de export.",
+    "installation_not_completed": "Instalarea acestui proiect nu a fost finalizată în această lună.",
+    "already_credited": "Persoana este deja creditată pentru această instalare.",
+    "computed_line": "Rândurile calculate se schimbă prin recalcularea lunii, nu manual.",
+    "already_voided": "Acest rând este deja anulat.",
+    "amount_not_latest": "O sumă nouă trebuie să înceapă după ultima.",
+    "payroll_month_frozen": "Data cade într-o lună de salarii deja aprobată sau plătită.",
+    "employee_user_taken": "Acest cont este deja legat de alt angajat.",
+    "unknown_user": "Acest utilizator nu există.",
+    "stale_employee": "Angajatul s-a schimbat de când l-ați deschis. Reîncărcați pagina.",
+    "employee_archived": "Acest angajat este arhivat.",
+    "missing_iban": "Cineva plătit în această lună nu are IBAN. Adăugați-l înainte de aprobare.",
+    "employee_not_employed": "Acest angajat nu era angajat în luna respectivă."
   },
   "users": {
     "title": "Utilizatori",
@@ -664,7 +685,8 @@
     "permissionSaved": "Drept actualizat",
     "you": "dvs.",
     "by": "de {name}",
-    "selfWarning": "Vă schimbați propriul acces la gestionarea utilizatorilor."
+    "selfWarning": "Vă schimbați propriul acces la gestionarea utilizatorilor.",
+    "explicitOnly": "Doar Prin Acordare"
   },
   "roles": {
     "global_admin": "Administrator Global",
@@ -733,7 +755,10 @@
     "sales_milestone_write": "Modificarea etapelor de plată",
     "reporting_overview_read": "Vizualizarea situației generale",
     "reporting_refresh": "Actualizarea situației generale",
-    "billing_email_send": "Trimitere documente clienților"
+    "billing_email_send": "Trimitere documente clienților",
+    "payroll_read": "Vizualizare salarii",
+    "payroll_write": "Pregătire salarii",
+    "payroll_approve": "Aprobare și plată salarii"
   },
   "permissionGroups": {
     "identity": "Utilizatori",
@@ -745,7 +770,9 @@
     "admin": "Administrare",
     "projects": "Proiecte",
     "procurement": "Achiziții",
-    "sales": "Vânzări"
+    "sales": "Vânzări",
+    "reporting": "Privire Generală",
+    "payroll": "Salarii"
   },
   "register": {
     "form": {

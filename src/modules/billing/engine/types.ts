@@ -7,12 +7,10 @@
 export const ENGINE_VERSION = "billing-engine@1" as const;
 export type EngineVersion = typeof ENGINE_VERSION;
 
-export type IsoDate = string;
+import type { DateRange, IsoDate } from "@/platform/calc/days";
+
+export type { DateRange, IsoDate };
 export type Bani = bigint;
-export interface DateRange {
-  from: IsoDate;
-  to: IsoDate | null;
-}
 
 export type BuildingType = "residential" | "commercial";
 export type LineKind = "service_fee" | "spare_part" | "manual";

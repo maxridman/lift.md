@@ -30,7 +30,27 @@ export const SENSITIVE_PERMISSIONS: readonly PermissionCode[] = [
   "sales.offer.approve",
   "sales.milestone.write",
   "reporting.overview.read",
+  "payroll.read",
+  "payroll.write",
+  "payroll.approve",
 ];
+
+/**
+ * Permissions a user holds only by an explicit grant (ADR-061, amending
+ * ADR-045): never a role default, refused in role editing and in
+ * identity.role_permission (migration 0050), not in the Global Admin's
+ * automatic set, and granted only by a holder of identity.role.manage, never
+ * to oneself. Salaries are seen only by the people named for it.
+ */
+export const EXPLICIT_ONLY_PERMISSIONS: readonly PermissionCode[] = [
+  "payroll.read",
+  "payroll.write",
+  "payroll.approve",
+];
+
+export function isExplicitOnly(code: string): boolean {
+  return (EXPLICIT_ONLY_PERMISSIONS as readonly string[]).includes(code);
+}
 
 /** Every staff role gets these. */
 const EVERYONE: readonly PermissionCode[] = ["identity.self.manage", "register.read"];
@@ -191,7 +211,7 @@ export const GLOBAL_ADMIN = "global_admin" satisfies BuiltinRole;
 export const BASE_PERMISSIONS: readonly PermissionCode[] = EVERYONE;
 
 export function roleDefaults(role: BuiltinRole): readonly PermissionCode[] {
-  if (role === GLOBAL_ADMIN) return [...PERMISSION_CODES];
+  if (role === GLOBAL_ADMIN) return PERMISSION_CODES.filter((code) => !isExplicitOnly(code));
   return [...EVERYONE, ...ROLE_SPECIFIC[role]];
 }
 
@@ -214,12 +234,14 @@ export interface CatalogPermission {
   code: PermissionCode;
   module: string;
   sensitive: boolean;
+  explicitOnly: boolean;
 }
 
 export const PERMISSIONS: readonly CatalogPermission[] = PERMISSION_CODES.map((code) => ({
   code,
   module: code.split(".")[0] ?? code,
   sensitive: SENSITIVE_PERMISSIONS.includes(code),
+  explicitOnly: isExplicitOnly(code),
 }));
 
 export const ROLES: readonly BuiltinRole[] = ROLE_CODES;

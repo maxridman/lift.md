@@ -32,6 +32,8 @@ import { createMigratedDatabase, describeWithDb, type TempDatabase } from "./db"
 const APP_URL = "http://localhost:3000";
 const box = createSecretBox(new Map([[1, randomBytes(32)]]));
 const deps = { box, appUrl: APP_URL };
+/** Payroll codes are explicit-only (ADR-061): not even the Global Admin holds them by default. */
+const ALL_BUT_PAYROLL = PERMISSION_CODES.filter((c) => !c.startsWith("payroll.")).sort();
 const names = { ro: "Dispecer", ru: "Диспетчер", en: "Dispatcher" };
 
 describeWithDb("custom roles", () => {
@@ -74,8 +76,9 @@ describeWithDb("custom roles", () => {
     return actor;
   }
 
-  it("gives the Global Admin every permission, role management included", () => {
-    expect([...global.permissions].sort()).toEqual([...PERMISSION_CODES].sort());
+  it("gives the Global Admin every permission but the explicit-only ones (ADR-061), role management included", () => {
+    expect([...global.permissions].sort()).toEqual(ALL_BUT_PAYROLL);
+    expect(global.permissions.has("identity.role.manage")).toBe(true);
     expect(admin.permissions.has("identity.role.manage")).toBe(false);
   });
 
@@ -238,7 +241,7 @@ describeWithDb("custom roles", () => {
 
   it("keeps every permission for a Global Admin whatever the role table says", async () => {
     const again = await actorFor(global.userId);
-    expect([...again.permissions].sort()).toEqual([...PERMISSION_CODES].sort());
+    expect([...again.permissions].sort()).toEqual(ALL_BUT_PAYROLL);
   });
 
   it("deletes a custom role nobody holds", async () => {

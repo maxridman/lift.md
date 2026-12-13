@@ -2,7 +2,8 @@ import fc from "fast-check";
 
 import { PERMISSION_CODES, type PermissionCode } from "@/platform/actor";
 
-import { effectivePermissions, type PermissionOverride } from "./effective";
+import { EXPLICIT_ONLY_PERMISSIONS } from "../catalog";
+import { effectivePermissions, globalAdminPermissions, type PermissionOverride } from "./effective";
 
 const now = new Date("2027-03-01T12:00:00Z");
 const later = new Date("2027-03-02T00:00:00Z");
@@ -50,6 +51,31 @@ describe("effectivePermissions", () => {
     expect(result.has("audit.read")).toBe(true);
   });
 
+  it("never takes an explicit-only permission from a role, only from a grant (ADR-061)", () => {
+    expect(
+      effectivePermissions(["payroll.read", "billing.read"], [], now).has("payroll.read"),
+    ).toBe(false);
+    expect(effectivePermissions([], [grant("payroll.read")], now).has("payroll.read")).toBe(true);
+    expect(
+      effectivePermissions([], [grant("payroll.read", earlier)], now).has("payroll.read"),
+    ).toBe(false);
+  });
+
+  it("gives a Global Admin everything but payroll, which needs an active grant", () => {
+    const plain = globalAdminPermissions([], now);
+    expect([...plain].sort()).toEqual(
+      PERMISSION_CODES.filter((c) => !EXPLICIT_ONLY_PERMISSIONS.includes(c)).sort(),
+    );
+    const granted = globalAdminPermissions(
+      [grant("payroll.read"), grant("payroll.write", earlier), revoke("billing.read")],
+      now,
+    );
+    expect(granted.has("payroll.read")).toBe(true);
+    expect(granted.has("payroll.write")).toBe(false);
+    // Grants and revokes of other codes never apply to a Global Admin (ADR-045).
+    expect(granted.has("billing.read")).toBe(true);
+  });
+
   it("drops codes the application no longer knows", () => {
     const result = effectivePermissions(
       ["register.read", "legacy.thing" as PermissionCode],
@@ -59,7 +85,7 @@ describe("effectivePermissions", () => {
     expect([...result]).toEqual(["register.read"]);
   });
 
-  it("matches the formula (role ∪ active grants) \\ active revokes for any input", () => {
+  it("matches the formula (role without explicit-only ∪ active grants) \\ active revokes", () => {
     const code = fc.constantFrom(...PERMISSION_CODES);
     const expiry = fc.option(fc.date({ min: earlier, max: later, noInvalidDate: true }), {
       nil: null,
@@ -75,7 +101,9 @@ describe("effectivePermissions", () => {
         fc.uniqueArray(override, { selector: (o) => o.permission }),
         (role, overrides) => {
           const active = overrides.filter((o) => o.expiresAt === null || o.expiresAt > now);
-          const expected = new Set<PermissionCode>(role);
+          const expected = new Set<PermissionCode>(
+            role.filter((c) => !EXPLICIT_ONLY_PERMISSIONS.includes(c)),
+          );
           for (const o of active) if (o.effect === "grant") expected.add(o.permission);
           for (const o of active) if (o.effect === "revoke") expected.delete(o.permission);
           const actual = effectivePermissions(role, overrides, now);

@@ -63,6 +63,7 @@ export const permission = identitySchema.table(
     code: text().primaryKey(),
     module: text().notNull(),
     sensitive: boolean().notNull().default(false),
+    explicitOnly: boolean("explicit_only").notNull().default(false),
   },
   (t) => [check("permission_code_ck", sql`${t.code} ~ '^[a-z_]+(\\.[a-z_]+)+$'`)],
 );

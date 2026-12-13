@@ -37,7 +37,9 @@ CREATE TABLE identity.role (
 CREATE TABLE identity.permission (
   code          text PRIMARY KEY CHECK (code ~ '^[a-z_]+(\.[a-z_]+)+$'),
   module        text NOT NULL,
-  sensitive     boolean NOT NULL DEFAULT false   -- marked in the audit row (and 2FA on the granter once 2FA exists)
+  sensitive     boolean NOT NULL DEFAULT false,  -- marked in the audit row (and 2FA on the granter once 2FA exists)
+  explicit_only boolean NOT NULL DEFAULT false   -- 0050 (ADR-061): held only through a grant; trigger
+                                                 -- role_permission_explicit_only refuses it in any role
 );
 
 CREATE TABLE identity.role_permission (
@@ -71,7 +73,7 @@ CREATE TABLE identity.user_preference (   -- built M1 phase 7 (migration 0009; 0
 
 Preferences are the user's own settings, not business records: writes go through `modules/identity/service/preferences.ts` (the actor changes only their own rows; the user id comes from the session) and are not audited ([SECURITY.md](SECURITY.md#8-audit-logging)). Keys: `ui`/`shell` (sidebar, density), `ui`/`theme`, `table`/`<DataTable id>`, `view`/`<DataTable id>:<view name>`. DataTable ids match `^[a-z][a-z0-9.-]{0,63}$`, so `:` and LIKE wildcards can't appear in them. Writes to one user's table and view rows take a per-user advisory lock (`pg_advisory_xact_lock(hashtext('identity.user_preference'), hashtext(user_id))`) so the limits (20 views per table, 200 table and view rows) hold under concurrent saves. Reads return at most 500 rows and re-validate every value; a corrupt row is ignored.
 
-The permission catalog and role defaults are written from code (`src/modules/identity/catalog.ts`, codes in `src/platform/actor`) by `syncCatalog`, which `scripts/migrate.ts` runs in one transaction after every migration. Since migration `0014` ([ADR-045](DECISIONS.md#adr-045)) code is the source of truth for which permissions and built-in roles exist and for a built-in role's *starting* permissions only: a built-in role gets its code defaults when first written, later runs only add permissions that are new in code, `global_admin` always holds every permission, and custom roles are never touched (except that unknown codes are removed). The database is the source of truth for role permissions (edited by the Global Admin) and for who has more or less (`user_permission_override`). `identity.role` also has `is_builtin`, `session_class` (`office_idle`, `office`, `field`; checked), `name_ro/ru/en` (required for custom roles, 1 to 80 characters) and `created_at`; custom role codes are `custom_` plus ten letters. `lift_app` may insert, update and delete roles and insert and delete role permissions; `identity.permission` stays code-owned.
+The permission catalog and role defaults are written from code (`src/modules/identity/catalog.ts`, codes in `src/platform/actor`) by `syncCatalog`, which `scripts/migrate.ts` runs in one transaction after every migration. Since migration `0014` ([ADR-045](DECISIONS.md#adr-045)) code is the source of truth for which permissions and built-in roles exist and for a built-in role's *starting* permissions only: a built-in role gets its code defaults when first written, later runs only add permissions that are new in code, `global_admin` always holds every permission but the explicit-only ones (payroll, [ADR-061](DECISIONS.md#adr-061); `syncCatalog` removes any role row naming one before seeding), and custom roles are never touched (except that unknown codes are removed). The database is the source of truth for role permissions (edited by the Global Admin) and for who has more or less (`user_permission_override`). `identity.role` also has `is_builtin`, `session_class` (`office_idle`, `office`, `field`; checked), `name_ro/ru/en` (required for custom roles, 1 to 80 characters) and `created_at`; custom role codes are `custom_` plus ten letters. `lift_app` may insert, update and delete roles and insert and delete role permissions; `identity.permission` stays code-owned.
 
 ## 3. Register
 
@@ -986,7 +988,22 @@ erDiagram
 | `sales` (M6) | built phases 1-4: see "Sales" in section 6 (`0035`, `0036`): opportunities, specifications, files, `offer`, `offer_line`, `sales_contract`, `contract_milestone` | no `lead` table (a lead is the first column) and no `offer_approval` (the decision lives on the frozen offer version); milestones are a table, not jsonb (ADR-059) |
 | `telegram` (M5) | `chat(id, tg_chat_id, kind)`, `inbound_update(update_id PK, payload jsonb, received_at, processed_at)`, `message`, `media(file_id, tg_file_unique_id UNIQUE)`, `transcript(provider, language, text, confidence)`, `suggestion(id, message_ids[], proposal jsonb, status, decided_by)` | `update_id` PK gives webhook idempotency |
 | `reporting` (M7) | built phases 1-2: see "Reporting" below (`0039` to `0046`) | refreshed after a month is closed or reopened, nightly and on request (ADR-060) |
-| `payroll` (M8, if in scope) | `salary_period`, `salary_line` | separate schema, `payroll.*` permissions marked sensitive |
+| `payroll` (M8) | built phases 5-6: see "Payroll" below (`0051`, `0052`) | replaces the old `salary_period`/`salary_line` outline (ADR-061) |
+
+### Payroll (M8, ADR-061)
+
+Migration `0051`. Salaries are personal data: only `lift_app` has the schema (`lift_readonly` gets nothing; no `v_public_*` view), and every service needs an explicit-only `payroll.*` grant (`0050`). All `*_by` columns reference `identity.user`.
+
+| Table | Key columns | Rules |
+|---|---|---|
+| `employee` | id, user_id (unique, optional staff login), name, position, iban (Moldovan format), employed_from, employed_to (inclusive), archived_at, version | archived, never deleted |
+| `base_salary` | employee_id, amount_bani (> 0), effective `daterange` `[from, to)` | `EXCLUDE` no overlap per employee; a change is a new row: `lift_app` may update only `effective`, and trigger `base_salary_range_guard` lets it only end earlier, never inside an approved or paid month |
+| `bonus_rate` | amount_bani (>= 0) per credited installation, effective | company-wide, `EXCLUDE` no overlap; same range rule (`bonus_rate_range_guard`) |
+| `payroll_month` | month (first day, PK), status `draft`/`approved`/`paid`, inputs_hash, generated_*, approved_*, paid_*, payees (jsonb: employee id, name, IBAN as approved; `0052`), reopen_count, version | trigger `payroll_month_guard`: inserted as a fresh draft; draft → approved → paid; approved → draft only with reopen_count + 1; each step changes only its own columns and the version (approval sets payees, a reopen clears them; check: payees set exactly when not a draft); approved needs a generation; an approved month is frozen; paid is final |
+| `installation_credit` | month, project_id (FK `projects.project`), employee_id | unique (project, employee); trigger: added or removed only while the month is a draft, never changed |
+| `payroll_line` | month, employee_id, kind (`base`, `bonus`, `leave`, `addition`, `deduction`, `withholding`), subkind (withholdings: `income_tax`, `health_insurance`, `social_insurance`, `other`), amount_bani (> 0), days (leave, for the record), quantity (bonus), note, computed (exactly base and bonus), voided_by/at/reason | trigger `payroll_line_guard`: lines change only in a draft month (`month_is_draft` takes the month row `FOR SHARE`, so an approval and a line change can't race); a new line is not voided; a manual line is only voided, once, at the database's time; a computed line is deleted on regeneration, never voided. No payroll table can be truncated. `lift_app` has DELETE on this table and `installation_credit` only |
+
+Net = gross (base + bonus + leave + additions − deductions) − withholdings, computed by the engine (phase 6); no tax rates are stored.
 
 
 ### Reporting (M7, ADR-060)

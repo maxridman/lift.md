@@ -17,6 +17,10 @@ export interface PermissionMatrixRow {
   code: string;
   label: string;
   sensitive: boolean;
+  /** Held only by an explicit grant, never through a role (ADR-061). */
+  explicitOnly?: boolean;
+  /** No action: the user's role fixes it (a Global Admin's permissions). */
+  locked?: boolean;
   fromRole: boolean;
   override: {
     effect: "grant" | "revoke";
@@ -45,6 +49,7 @@ export interface PermissionMatrixLabels {
   yes: string;
   no: string;
   sensitive: string;
+  explicitOnly?: string;
   granted: string;
   revoked: string;
   until: (date: ReactNode) => ReactNode;
@@ -136,6 +141,9 @@ export function PermissionMatrix({
                           {labels.sensitive}
                         </Badge>
                       ) : null}
+                      {row.explicitOnly && labels.explicitOnly ? (
+                        <Badge tone="info">{labels.explicitOnly}</Badge>
+                      ) : null}
                     </span>
                     <span className="block text-secondary text-text-subtle">{row.code}</span>
                   </th>
@@ -179,15 +187,17 @@ export function PermissionMatrix({
                     <YesNo value={row.effective} labels={labels} />
                   </td>
                   <td className="px-3 pe-4 text-end whitespace-nowrap">
-                    <Button
-                      size="sm"
-                      variant={action === "revoke" ? "ghost" : "secondary"}
-                      disabled={disabled}
-                      aria-label={`${labels.action[action]}: ${row.label}`}
-                      onClick={() => onAction(row.code, action)}
-                    >
-                      {labels.action[action]}
-                    </Button>
+                    {row.locked ? null : (
+                      <Button
+                        size="sm"
+                        variant={action === "revoke" ? "ghost" : "secondary"}
+                        disabled={disabled}
+                        aria-label={`${labels.action[action]}: ${row.label}`}
+                        onClick={() => onAction(row.code, action)}
+                      >
+                        {labels.action[action]}
+                      </Button>
+                    )}
                   </td>
                 </tr>
               );

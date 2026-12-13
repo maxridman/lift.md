@@ -1,5 +1,4 @@
 import {
-  PERMISSION_CODES,
   type PermissionCode,
   type SystemActor,
   systemActor,
@@ -16,7 +15,11 @@ import {
   touchSession,
 } from "../db/actor";
 import { GLOBAL_ADMIN } from "../catalog";
-import { effectivePermissions, type PermissionOverride } from "../engine/effective";
+import {
+  effectivePermissions,
+  globalAdminPermissions,
+  type PermissionOverride,
+} from "../engine/effective";
 import { checkSession, SESSION_CLASSES, type SessionClass } from "../engine/session-policy";
 
 /**
@@ -80,17 +83,13 @@ async function loadPermissions(
   roleCode: string,
   now: Date,
 ): Promise<ReadonlySet<PermissionCode>> {
-  // A Global Admin holds every permission from code, whatever the tables say (ADR-045).
-  if (roleCode === GLOBAL_ADMIN) return new Set(PERMISSION_CODES);
-  const [defaults, overrides] = await Promise.all([
-    selectRolePermissions(db, roleCode),
-    selectOverrides(db, userId),
-  ]);
-  return effectivePermissions(
-    defaults,
-    overrides.filter((o): o is PermissionOverride => o.effect === "grant" || o.effect === "revoke"),
-    now,
+  const overrides = (await selectOverrides(db, userId)).filter(
+    (o): o is PermissionOverride => o.effect === "grant" || o.effect === "revoke",
   );
+  // A Global Admin holds every permission from code, whatever the tables say
+  // (ADR-045), except the explicit-only ones, which need a grant (ADR-061).
+  if (roleCode === GLOBAL_ADMIN) return globalAdminPermissions(overrides, now);
+  return effectivePermissions(await selectRolePermissions(db, roleCode), overrides, now);
 }
 
 /**

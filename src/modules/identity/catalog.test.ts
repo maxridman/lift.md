@@ -1,6 +1,12 @@
 import { PERMISSION_CODES, ROLE_CODES } from "@/platform/actor";
 
-import { PERMISSIONS, roleDefaults, SENSITIVE_PERMISSIONS } from "./catalog";
+import {
+  EXPLICIT_ONLY_PERMISSIONS,
+  PERMISSIONS,
+  roleDefaults,
+  SENSITIVE_PERMISSIONS,
+} from "./catalog";
+import { GROUP_ORDER, permissionsByGroup } from "./ui/permission-groups";
 
 describe("identity catalog", () => {
   it("describes every permission the application defines, once", () => {
@@ -33,8 +39,26 @@ describe("identity catalog", () => {
     expect(admin).toContain("identity.user.manage");
   });
 
-  it("gives the Global Admin every permission (ADR-045)", () => {
-    expect([...roleDefaults("global_admin")].sort()).toEqual([...PERMISSION_CODES].sort());
+  it("gives the Global Admin every permission but the explicit-only ones (ADR-045, ADR-061)", () => {
+    expect([...roleDefaults("global_admin")].sort()).toEqual(
+      PERMISSION_CODES.filter((c) => !EXPLICIT_ONLY_PERMISSIONS.includes(c)).sort(),
+    );
+  });
+
+  it("keeps payroll explicit-only and sensitive, and out of every role", () => {
+    expect([...EXPLICIT_ONLY_PERMISSIONS].sort()).toEqual([
+      "payroll.approve",
+      "payroll.read",
+      "payroll.write",
+    ]);
+    for (const code of EXPLICIT_ONLY_PERMISSIONS) {
+      expect(SENSITIVE_PERMISSIONS).toContain(code);
+      expect(PERMISSIONS.find((p) => p.code === code)).toMatchObject({ explicitOnly: true });
+      for (const role of ROLE_CODES) expect(roleDefaults(role)).not.toContain(code);
+    }
+    expect(PERMISSIONS.find((p) => p.code === "billing.read")).toMatchObject({
+      explicitOnly: false,
+    });
   });
 
   it("gives role management to the Global Admin only", () => {
@@ -53,5 +77,15 @@ describe("identity catalog", () => {
       module: "billing",
       sensitive: false,
     });
+  });
+
+  it("shows every module's permissions on the user and role screens", () => {
+    // Regression: sales and reporting permissions were missing from both screens.
+    const modules = new Set(PERMISSION_CODES.map((c) => c.split(".")[0]));
+    for (const m of modules) expect(GROUP_ORDER).toContain(m);
+    const inRoles = permissionsByGroup().flatMap((g) => g.codes);
+    expect(inRoles).toContain("sales.offer.approve");
+    expect(inRoles).toContain("reporting.refresh");
+    for (const code of EXPLICIT_ONLY_PERMISSIONS) expect(inRoles).not.toContain(code);
   });
 });

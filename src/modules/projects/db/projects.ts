@@ -171,3 +171,54 @@ export async function selectProjectEvents(
     .orderBy(desc(projectEvent.id))
     .limit(opts.limit);
 }
+
+export interface CompletedInstallationRow {
+  id: string;
+  number: string;
+  title: string;
+  completedAt: Date;
+  /** Assignees of the project's installation-stage tasks. */
+  assigneeIds: string[];
+}
+
+/**
+ * Projects whose installation stage was completed in [from, to), with the
+ * people assigned to installation tasks (payroll bonus suggestions, M8).
+ * Optionally only some projects.
+ */
+export async function selectCompletedInstallations(
+  db: DbExecutor,
+  range: { from: Date; to: Date; projectIds?: readonly string[] },
+): Promise<CompletedInstallationRow[]> {
+  if (range.projectIds?.length === 0) return [];
+  const only =
+    range.projectIds === undefined
+      ? sql`true`
+      : sql`p.id IN (${sql.join(
+          range.projectIds.map((id) => sql`${id}::uuid`),
+          sql`, `,
+        )})`;
+  const { rows } = await db.execute<{
+    id: string;
+    number: string;
+    title: string;
+    completed_at: Date | string;
+    assignee_ids: string[] | null;
+  }>(sql`
+    SELECT p.id, p.number, p.title, s.completed_at,
+           array_agg(DISTINCT t.assignee_id) FILTER (WHERE t.assignee_id IS NOT NULL) AS assignee_ids
+      FROM projects.project p
+      JOIN projects.project_stage s ON s.project_id = p.id AND s.kind = 'installation'
+      LEFT JOIN projects.task t ON t.project_id = p.id AND t.stage = 'installation'
+     WHERE s.completed_at >= ${range.from.toISOString()} AND s.completed_at < ${range.to.toISOString()}
+       AND ${only}
+     GROUP BY p.id, p.number, p.title, s.completed_at
+     ORDER BY s.completed_at, p.number`);
+  return rows.map((r) => ({
+    id: r.id,
+    number: r.number,
+    title: r.title,
+    completedAt: new Date(r.completed_at),
+    assigneeIds: (r.assignee_ids ?? []).sort(),
+  }));
+}
