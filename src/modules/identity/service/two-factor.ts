@@ -14,7 +14,7 @@ const MANAGE = "identity.user.manage";
 const MANAGE_ROLES = "identity.role.manage";
 
 /**
- * An admin makes a user's trusted devices forget them (ADR-066): a lost or
+ * An admin makes a user's trusted devices forget them (ADR-067): a lost or
  * shared laptop, or a user locked out after too many wrong codes. Ends the
  * user's sessions, trusted devices, a sign-in waiting for its code and unused
  * password links, and lifts a code lockout. The next sign-in asks for a code.

@@ -213,7 +213,7 @@ const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly Permi
 };
 
 /**
- * Roles whose users must pass a second factor at sign-in (Phase 5, ADR-066:
+ * Roles whose users must pass a second factor at sign-in (Phase 5, ADR-067:
  * a code by email first, SMS later). The catalogue sync writes it to
  * role.requires_2fa; a trigger keeps each user's two_factor_enabled in step.
  */

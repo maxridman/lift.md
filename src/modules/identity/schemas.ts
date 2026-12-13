@@ -65,7 +65,7 @@ export const deactivateSchema = z.object({
   userId: z.uuid(),
   reason: z.string().trim().min(5).max(500),
 });
-/** An admin makes a user's trusted devices forget them (ADR-066). */
+/** An admin makes a user's trusted devices forget them (ADR-067). */
 export const forgetDevicesSchema = deactivateSchema;
 
 const roleName = z.string().trim().min(1).max(80);

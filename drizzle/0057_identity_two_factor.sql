@@ -11,7 +11,7 @@ CREATE TABLE "identity"."two_factor" (
 --> statement-breakpoint
 ALTER TABLE "identity"."user" ADD COLUMN "two_factor_enabled" boolean DEFAULT false NOT NULL;--> statement-breakpoint
 ALTER TABLE "identity"."two_factor" ADD CONSTRAINT "two_factor_user_id_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "identity"."user"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
--- Phase 5 (ADR-066): a user's second factor follows their role. Nobody sets
+-- Phase 5 (ADR-067): a user's second factor follows their role. Nobody sets
 -- two_factor_enabled directly, not Better Auth and not the app: on every
 -- insert or update it is recomputed from identity.role.requires_2fa, which
 -- the catalogue sync writes from REQUIRES_2FA in code.

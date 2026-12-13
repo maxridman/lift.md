@@ -6,7 +6,7 @@ import { newId } from "@/platform/ids";
 import { twoFactor, verification } from "./schema";
 
 /**
- * Data access for 2FA by email code (ADR-066). The two_factor row carries no
+ * Data access for 2FA by email code (ADR-067). The two_factor row carries no
  * secret while only email codes are used; it exists so Better Auth's account
  * lockout (failed codes across all codes of a user) has somewhere to count.
  */

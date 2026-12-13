@@ -3,6 +3,7 @@ import { Client } from "pg";
 import { randomUUID } from "node:crypto";
 
 import { ensureAppLogin } from "../../src/platform/db/app-login";
+import { createJobs, JOBS_SCHEMA } from "../../src/platform/jobs";
 import {
   adminQuery,
   createMigratedDatabase,
@@ -97,5 +98,31 @@ describeWithDb("app login role", () => {
       ).rejects.toThrow(/login name/);
       await expect(ensureAppLogin(owner, { login, password: "short" })).rejects.toThrow(/password/);
     });
+  });
+
+  // Regression (CI auth e2e, 2026-12-13): pg-boss's scheduler calls
+  // create_queue('__pgboss__send-it') on every start, so a worker on the app
+  // login failed with "permission denied for function create_queue".
+  it("lets a worker on the app login start pg-boss with its scheduler, but not create a job table", async () => {
+    const password = randomUUID();
+    await as(database.url, (owner) => ensureAppLogin(owner, { login, password }));
+    const url = loginUrl(database.url, login, password);
+
+    const boss = createJobs(url, { supervise: true, schedule: true });
+    boss.on("error", () => undefined);
+    await boss.start();
+    try {
+      expect(await boss.getQueue("__pgboss__send-it")).toBeTruthy();
+    } finally {
+      await boss.stop({ graceful: false });
+    }
+
+    await expect(
+      as(url, (app) =>
+        app.query(
+          `SELECT ${JOBS_SCHEMA}.create_queue('it-rogue', '{"partition":"true","policy":"standard"}'::jsonb)`,
+        ),
+      ),
+    ).rejects.toThrow(/permission denied/);
   });
 });
