@@ -221,10 +221,18 @@ async function main(): Promise<void> {
     const report = await syncCompanies(job);
     log.info({ jobId: job.id, ...report }, "company register sync");
   });
-  if (env.COMPANYDIR_SYNC_CRON) {
-    await boss.schedule(COMPANYDIR_SYNC, env.COMPANYDIR_SYNC_CRON, null, { tz: "Europe/Chisinau" });
-  } else {
-    await boss.unschedule(COMPANYDIR_SYNC);
+  // env.ts validates the cron (five fields, at most hourly); a schedule pg-boss still
+  // refuses is logged, and the worker keeps running without the weekly check.
+  try {
+    if (env.COMPANYDIR_SYNC_CRON) {
+      await boss.schedule(COMPANYDIR_SYNC, env.COMPANYDIR_SYNC_CRON, null, {
+        tz: "Europe/Chisinau",
+      });
+    } else {
+      await boss.unschedule(COMPANYDIR_SYNC);
+    }
+  } catch (error) {
+    log.error({ err: error }, "company register sync schedule not set");
   }
 
   await boss.work("billing.efactura.post", async ([job]) => {
