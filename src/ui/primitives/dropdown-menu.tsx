@@ -58,6 +58,17 @@ export function DropdownMenuItem({
   );
 }
 
+/** A menu entry that navigates; pass the app's `Link` through `render`. */
+export function DropdownMenuLinkItem({ className, ...props }: MenuPrimitive.LinkItem.Props) {
+  return (
+    <MenuPrimitive.LinkItem
+      data-slot="dropdown-menu-link-item"
+      className={cn(itemCls, "cursor-pointer", className)}
+      {...props}
+    />
+  );
+}
+
 export function DropdownMenuRadioItem({
   className,
   children,
