@@ -160,4 +160,15 @@ test("an offer goes draft, return, version 2, approval", async ({ page }) => {
     page.getByRole("list", { name: "Etape de Plată" }).getByText(/Avans · la semnare/),
   ).toBeVisible();
   await axe(page);
+
+  // The worker makes the project with a task for Legal; the offer links to it and back.
+  const openProject = page.getByRole("link", { name: "Deschide proiectul" });
+  await expect(async () => {
+    await page.reload();
+    await expect(openProject).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 30_000 });
+  await openProject.click();
+  await expect(page.getByText(/^Înregistrați contractul \(OF-\d+\)$/)).toBeVisible();
+  await page.getByRole("tab", { name: "Detalii" }).click();
+  await expect(page.getByRole("link", { name: /^OF-\d+$/ })).toBeVisible();
 });

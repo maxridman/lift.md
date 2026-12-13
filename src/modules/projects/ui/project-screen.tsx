@@ -56,6 +56,8 @@ export interface ProjectView {
   plannedStart: string | null;
   plannedEnd: string | null;
   description: string | null;
+  /** The sales offer behind the project (M6 phase 6), when the reader may open sales. */
+  salesOffer?: { number: string; opportunityId: string } | null;
   version: number;
   stages: {
     kind: Stage;
@@ -349,6 +351,21 @@ export function ProjectScreen({
                         label: t("plannedEnd"),
                         value: project.plannedEnd ? <DateText value={project.plannedEnd} /> : "—",
                       },
+                      ...(project.salesOffer
+                        ? [
+                            {
+                              label: t("salesOffer"),
+                              value: (
+                                <Link
+                                  href={`/sales/opportunities/${project.salesOffer.opportunityId}?tab=offers`}
+                                  className="font-medium text-primary hover:underline"
+                                >
+                                  {project.salesOffer.number}
+                                </Link>
+                              ),
+                            },
+                          ]
+                        : []),
                       ...(project.description
                         ? [
                             {

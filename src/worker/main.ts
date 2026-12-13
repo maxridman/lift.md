@@ -51,7 +51,12 @@ import {
   requestFromSparePartHandler,
 } from "./handlers/procurement";
 import { commitImportHandler, validateImportHandler } from "./handlers/register-import";
-import { notifyOfferSubmittedHandler, renderOfferPdfHandler } from "./handlers/sales";
+import {
+  linkProjectHandler,
+  notifyOfferSubmittedHandler,
+  projectFromOfferHandler,
+  renderOfferPdfHandler,
+} from "./handlers/sales";
 import { QUEUES } from "./queues";
 import { subscribersOf } from "./subscriptions";
 
@@ -118,6 +123,16 @@ async function main(): Promise<void> {
   await boss.work("sales.notify-offer-submitted", async ([job]) => {
     if (!job) return;
     log.info({ jobId: job.id, outcome: await notifySubmitted(job) }, "offer notice sent");
+  });
+  const projectFromOffer = projectFromOfferHandler(db);
+  await boss.work("projects.from-offer", async ([job]) => {
+    if (!job) return;
+    log.info({ jobId: job.id, outcome: await projectFromOffer(job) }, "approved offer handled");
+  });
+  const linkProject = linkProjectHandler(db);
+  await boss.work("sales.link-project", async ([job]) => {
+    if (!job) return;
+    log.info({ jobId: job.id, outcome: await linkProject(job) }, "contract project linked");
   });
   const requestFromPart = requestFromSparePartHandler(db);
   await boss.work("procurement.from-spare-part", async ([job]) => {

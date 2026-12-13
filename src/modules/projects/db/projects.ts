@@ -46,6 +46,19 @@ export async function selectProject(
   return row;
 }
 
+/** The project made for a sales contract, if any (one per contract, M6 phase 6). */
+export async function selectProjectOfSalesContract(
+  db: DbExecutor,
+  salesContractId: string,
+): Promise<ProjectRow | undefined> {
+  const [row] = await db
+    .select()
+    .from(project)
+    .where(eq(project.salesContractId, salesContractId))
+    .limit(1);
+  return row;
+}
+
 export async function updateProjectRow(
   tx: Tx,
   id: string,

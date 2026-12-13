@@ -166,3 +166,61 @@ export async function attachOfferPdf(tx: Tx, id: string, fileId: string): Promis
     .returning({ id: offer.id });
   return rows.length === 1;
 }
+
+export async function selectSalesContract(
+  db: DbExecutor,
+  id: string,
+  opts: { lock?: boolean } = {},
+): Promise<SalesContractRow | undefined> {
+  const query = db.select().from(salesContract).where(eq(salesContract.id, id));
+  // "no key update": a project insert referencing the contract only takes a key-share lock.
+  const [row] = await (opts.lock ? query.for("no key update") : query);
+  return row;
+}
+
+/** Contracts with their offer number, for links from other modules. */
+export async function selectContractLinks(
+  db: DbExecutor,
+  ids: readonly string[],
+): Promise<{ id: string; opportunityId: string; offerNumber: string }[]> {
+  if (!ids.length) return [];
+  return db
+    .select({
+      id: salesContract.id,
+      opportunityId: salesContract.opportunityId,
+      offerNumber: offer.number,
+    })
+    .from(salesContract)
+    .innerJoin(offer, eq(offer.id, salesContract.offerId))
+    .where(inArray(salesContract.id, [...ids]));
+}
+
+/** Links the contract's project once (M6 phase 6); false when it already has one. */
+export async function setContractProject(tx: Tx, id: string, projectId: string): Promise<boolean> {
+  const rows = await tx
+    .update(salesContract)
+    .set({ projectId })
+    .where(and(eq(salesContract.id, id), isNull(salesContract.projectId)))
+    .returning({ id: salesContract.id });
+  return rows.length === 1;
+}
+
+/** What the project hand-off needs from a contract, read from the record, not the event. */
+export async function selectContractForProject(db: DbExecutor, id: string) {
+  const [row] = await db
+    .select({
+      id: salesContract.id,
+      status: salesContract.status,
+      opportunityId: salesContract.opportunityId,
+      clientId: salesContract.clientId,
+      buildingId: salesContract.buildingId,
+      offerNumber: offer.number,
+      approvedBy: offer.decidedBy,
+      title: opportunity.title,
+    })
+    .from(salesContract)
+    .innerJoin(offer, eq(offer.id, salesContract.offerId))
+    .innerJoin(opportunity, eq(opportunity.id, salesContract.opportunityId))
+    .where(eq(salesContract.id, id));
+  return row;
+}

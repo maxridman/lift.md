@@ -85,6 +85,14 @@ const TEMPLATES = {
       decision: z.enum(["approved", "returned"]),
     }),
   },
+  // An approved offer got no project because the approver cannot manage projects (M6 phase 6).
+  "sales.offer.no_project": {
+    permission: "sales.read",
+    data: z.strictObject({
+      opportunityId: z.uuid(),
+      number: z.string().regex(/^OF-[0-9]{4,}$/),
+    }),
+  },
   "platform.outbox.gave_up": {
     permission: "admin.jobs.read",
     data: z.strictObject({ eventType: z.string().regex(/^[a-z0-9_.]{3,200}$/) }),

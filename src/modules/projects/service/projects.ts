@@ -4,7 +4,7 @@ import { recordAudit } from "@/modules/audit";
 import { listStaff } from "@/modules/identity";
 import { getClient } from "@/modules/register";
 import { actingUser, type ActorContext, authorize } from "@/platform/actor";
-import type { Db, DbExecutor } from "@/platform/db/transaction";
+import type { Db, DbExecutor, Tx } from "@/platform/db/transaction";
 import { newId } from "@/platform/ids";
 import { emit } from "@/platform/outbox";
 import { Conflict, DomainError, NotFound } from "@/platform/problem";
@@ -85,6 +85,87 @@ async function assertManager(db: Db, ctx: ActorContext, managerId: string | null
   }
 }
 
+export const PROJECT_CREATED = "projects.project.created.v1";
+
+interface NewProject {
+  title: string;
+  clientId: string;
+  buildingId: string;
+  managerId?: string | null;
+  plannedStart?: string | null;
+  plannedEnd?: string | null;
+  description?: string | null;
+  /** Set when the project comes from an approved offer (M6 phase 6). */
+  salesContractId?: string | null;
+}
+
+/**
+ * Inserts a project with its four stages, audit, history and the created
+ * event, inside the caller's transaction. The caller has checked the site
+ * and the manager.
+ */
+export async function insertNewProject(
+  tx: Tx,
+  ctx: ActorContext,
+  by: string,
+  data: NewProject,
+  at: Date,
+): Promise<{ id: string; number: string }> {
+  const id = newId();
+  const number = await nextProjectNumber(tx);
+  const row = {
+    id,
+    number,
+    title: data.title,
+    clientId: data.clientId,
+    buildingId: data.buildingId,
+    managerId: data.managerId ?? null,
+    currentStage: "configuration" as const,
+    status: "active" as const,
+    plannedStart: data.plannedStart ?? null,
+    plannedEnd: data.plannedEnd ?? null,
+    description: data.description ?? null,
+    salesContractId: data.salesContractId ?? null,
+    createdBy: by,
+    createdAt: at,
+    updatedBy: by,
+    updatedAt: at,
+  };
+  await insertProject(tx, row, [newId(), newId(), newId(), newId()], at);
+  await recordAudit(tx, ctx, {
+    action: "projects.project.create",
+    entityType: "project",
+    entityId: id,
+    before: null,
+    after: {
+      number,
+      title: row.title,
+      clientId: row.clientId,
+      buildingId: row.buildingId,
+      managerId: row.managerId,
+      salesContractId: row.salesContractId,
+    },
+  });
+  await recordProjectEvent(tx, ctx, {
+    projectId: id,
+    type: "project.created",
+    data: { number, title: row.title },
+    at,
+  });
+  await emit(tx, ctx, {
+    type: PROJECT_CREATED,
+    aggregateType: "project",
+    aggregateId: id,
+    payload: {
+      projectId: id,
+      clientId: row.clientId,
+      buildingId: row.buildingId,
+      ...(row.salesContractId ? { salesContractId: row.salesContractId } : {}),
+    },
+  });
+  return { id, number };
+}
+
 export async function createProject(
   db: Db,
   ctx: ActorContext,
@@ -96,56 +177,8 @@ export async function createProject(
   const by = actingUser(ctx, MANAGE);
   await assertBuildingOfClient(db, ctx, data.clientId, data.buildingId);
   await assertManager(db, ctx, data.managerId);
-  const id = newId();
   const at = clock(deps);
-  const number = await db.transaction(async (tx) => {
-    const number = await nextProjectNumber(tx);
-    const row = {
-      id,
-      number,
-      title: data.title,
-      clientId: data.clientId,
-      buildingId: data.buildingId,
-      managerId: data.managerId ?? null,
-      currentStage: "configuration" as const,
-      status: "active" as const,
-      plannedStart: data.plannedStart ?? null,
-      plannedEnd: data.plannedEnd ?? null,
-      description: data.description,
-      createdBy: by,
-      createdAt: at,
-      updatedBy: by,
-      updatedAt: at,
-    };
-    await insertProject(tx, row, [newId(), newId(), newId(), newId()], at);
-    await recordAudit(tx, ctx, {
-      action: "projects.project.create",
-      entityType: "project",
-      entityId: id,
-      before: null,
-      after: {
-        number,
-        title: row.title,
-        clientId: row.clientId,
-        buildingId: row.buildingId,
-        managerId: row.managerId,
-      },
-    });
-    await recordProjectEvent(tx, ctx, {
-      projectId: id,
-      type: "project.created",
-      data: { number, title: row.title },
-      at,
-    });
-    await emit(tx, ctx, {
-      type: "projects.project.created.v1",
-      aggregateType: "project",
-      aggregateId: id,
-      payload: { projectId: id, clientId: row.clientId, buildingId: row.buildingId },
-    });
-    return number;
-  });
-  return { id, number };
+  return db.transaction((tx) => insertNewProject(tx, ctx, by, data, at));
 }
 
 /** Locks the project and checks the version the person edited. */

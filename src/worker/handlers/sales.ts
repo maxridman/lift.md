@@ -2,7 +2,11 @@ import type { Job } from "pg-boss";
 import { z } from "zod";
 
 import type { ObjectStorage, PdfRenderer } from "@/modules/documents";
+import { actorOnBehalfOf } from "@/modules/identity";
+import { createProjectFromOffer } from "@/modules/projects";
 import {
+  getContractForProject,
+  linkContractProject,
   notifyOfferSubmitted,
   renderOfferPdf,
   type SupplierDetails,
@@ -59,5 +63,42 @@ export function renderOfferPdfHandler(
     return {
       outcome: await renderOfferPdf(db, ctx, deps, { offerId: parsed.data.payload.offerId }),
     };
+  };
+}
+
+/**
+ * `projects.from-offer`: an approved offer becomes a project and a task for
+ * Legal. The event only names the contract; site, title and approver are
+ * read from the sales records.
+ */
+export function projectFromOfferHandler(db: Db) {
+  return async (job: JobLike) => {
+    const { eventId, payload } = messageSchema.parse(job.data);
+    const { contractId } = z.object({ contractId: z.uuid() }).loose().parse(payload);
+    const worker = systemActor("worker:projects.from-offer", ["projects.read", "sales.read"], {
+      requestId: eventId,
+    });
+    const contract = await getContractForProject(db, worker, { id: contractId });
+    if (!contract) return "no_contract";
+    const approver = await actorOnBehalfOf(db, {
+      userId: contract.approvedBy,
+      job: "projects.from-offer",
+      requestId: eventId,
+      now: new Date(),
+    });
+    return createProjectFromOffer(db, worker, approver, { eventId, contract });
+  };
+}
+
+/** `sales.link-project`: the contract learns which project carries it out. */
+export function linkProjectHandler(db: Db) {
+  return async (job: JobLike) => {
+    const { eventId, payload, occurredAt } = messageSchema.parse(job.data);
+    const ctx = systemActor("worker:sales.link-project", ["sales.write"], { requestId: eventId });
+    return linkContractProject(db, ctx, {
+      eventId,
+      payload,
+      at: occurredAt ? new Date(occurredAt) : new Date(),
+    });
   };
 }

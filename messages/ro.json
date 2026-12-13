@@ -1721,6 +1721,10 @@
       "offerReturned": {
         "title": "Ofertă Returnată",
         "body": "Oferta {number} a fost returnată cu o notă."
+      },
+      "offerNoProject": {
+        "title": "Proiectul nu a fost creat",
+        "body": "Oferta {number} a fost aprobată, dar nu puteți gestiona proiecte. Rugați un manager de proiect să-l creeze."
       }
     }
   },
@@ -2056,7 +2060,8 @@
       "hideDescription": "Comentariul se ascunde pentru toți. Istoricul păstrează o notă.",
       "hiddenOk": "Comentariul a fost ascuns."
     },
-    "openRequests": "{count, plural, one {# cerere deschisă} few {# cereri deschise} other {# de cereri deschise}}"
+    "openRequests": "{count, plural, one {# cerere deschisă} few {# cereri deschise} other {# de cereri deschise}}",
+    "salesOffer": "Ofertă de vânzare"
   },
   "procurement": {
     "requests": {
@@ -2260,7 +2265,8 @@
       "offerDrafted": "A început oferta {number} v{version}",
       "offerSubmitted": "A trimis oferta {number} v{version} spre aprobare",
       "offerApproved": "A aprobat oferta {number} v{version}",
-      "offerReturned": "A returnat oferta {number} v{version}: {note}"
+      "offerReturned": "A returnat oferta {number} v{version}: {note}",
+      "contractProjectLinked": "Proiect creat pentru contract"
     },
     "offers": {
       "new": "Ofertă Nouă",
@@ -2328,7 +2334,8 @@
       "submitDescription": "Oferta este calculată și înghețată, iar cine aprobă ofertele este anunțat. Versiunea nu mai poate fi modificată.",
       "submittedDone": "Oferta a fost trimisă spre aprobare",
       "returnDescription": "Spuneți vânzărilor ce trebuie schimbat. Ei încep versiunea următoare de la aceasta.",
-      "returned": "Oferta a fost returnată"
+      "returned": "Oferta a fost returnată",
+      "openProject": "Deschide proiectul"
     },
     "approvals": {
       "title": "Aprobări Oferte",

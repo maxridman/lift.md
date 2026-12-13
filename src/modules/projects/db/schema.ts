@@ -10,6 +10,7 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -73,6 +74,10 @@ export const project = projectsSchema.table(
     index("project_building_idx").on(t.buildingId),
     index("project_manager_idx").on(t.managerId),
     index("project_status_idx").on(t.status, t.currentStage),
+    // One project per sales contract (M6 phase 6, ADR-059).
+    uniqueIndex("project_sales_contract_uq")
+      .on(t.salesContractId)
+      .where(sql`${t.salesContractId} IS NOT NULL`),
   ],
 );
 
