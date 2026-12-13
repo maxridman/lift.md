@@ -162,6 +162,11 @@ export const STATUS_MAP = {
     review: { tone: "warning", icon: Clock },
     closed: { tone: "neutral", icon: CircleCheck },
   },
+  payrollMonth: {
+    draft: { tone: "neutral", icon: FileClock },
+    approved: { tone: "primary", icon: FileCheck },
+    paid: { tone: "success", icon: CircleCheck },
+  },
 } as const satisfies Record<string, Record<string, { tone: BadgeTone; icon: LucideIcon }>>;
 
 export type StatusDomain = keyof typeof STATUS_MAP;

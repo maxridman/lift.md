@@ -15,6 +15,9 @@ const iban = z
   .transform((v) => v.replaceAll(" ", "").toUpperCase())
   .pipe(z.string().regex(/^MD[0-9]{2}[A-Z0-9]{20}$/));
 
+/** An empty form field ("" from a text box or the "none" option) means no value. */
+const empty = z.literal("").transform(() => null);
+
 const employeeFields = {
   name: z.string().trim().min(1).max(200),
   position: z
@@ -23,9 +26,12 @@ const employeeFields = {
     .max(120)
     .nullish()
     .transform((v) => v || null),
-  iban: iban.nullish().transform((v) => v ?? null),
-  userId: z
-    .uuid()
+  iban: empty
+    .or(iban)
+    .nullish()
+    .transform((v) => v ?? null),
+  userId: empty
+    .or(z.uuid())
     .nullish()
     .transform((v) => v ?? null),
   employedFrom: isoDate,
