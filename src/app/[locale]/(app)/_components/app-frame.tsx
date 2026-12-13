@@ -6,7 +6,6 @@ import {
   BookOpen,
   BriefcaseBusiness,
   HardHat,
-  Compass,
   Settings,
   Wrench,
   DatabaseZap,
@@ -85,7 +84,7 @@ export function AppFrame({
       {
         id: "overview",
         label: t("groupOverview"),
-        icon: Compass,
+        // Top-level links with no heading, above the foldable sections.
         foldable: false,
         items: [
           {
