@@ -335,7 +335,7 @@ export const conversation = telegramSchema.table(
   (t) => [
     primaryKey({ columns: [t.chatId, t.tgUserId] }),
     index("conversation_root_idx").on(t.rootMessageId),
-    check("conversation_step_ck", sql`${t.step} IN ('pick','search')`),
+    check("conversation_step_ck", sql`${t.step} IN ('pick','search','detail')`),
   ],
 );
 

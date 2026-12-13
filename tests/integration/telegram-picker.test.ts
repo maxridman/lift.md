@@ -7,7 +7,7 @@ import { createFakeTranscriber } from "../../src/integrations/elevenlabs/fake";
 import { createFakeStorage } from "../../src/integrations/s3/fake";
 import { scanFile } from "../../src/modules/documents";
 import { createFakeTelegram } from "../../src/integrations/telegram/fake";
-import { createProject } from "../../src/modules/projects";
+import { createProject, createTask } from "../../src/modules/projects";
 import { createBuilding, createClient, createElevator } from "../../src/modules/register";
 import { assignElevators } from "../../src/modules/servicing";
 import {
@@ -53,6 +53,7 @@ describeWithDb("telegram lift picker", () => {
   let ismail: { id: string; code: string };
   let dacia: { id: string; code: string };
   let project: string;
+  let installerId: string;
 
   const tech = { id: 701, is_bot: false, first_name: "Ion", language_code: "ro" };
   const tech2 = { id: 702, is_bot: false, first_name: "Vasile", language_code: "ru" };
@@ -209,6 +210,7 @@ describeWithDb("telegram lift picker", () => {
     const installerUser = actor(await createUser(db, { role: "installation" }), "installation", [
       "identity.self.manage",
     ]);
+    installerId = installerUser.userId;
     const a = await lift("Asociația Ismail", "str. Ismail 15");
     const b = await lift("Asociația Dacia", "bd. Dacia 40");
     ismail = a;
@@ -354,7 +356,12 @@ describeWithDb("telegram lift picker", () => {
     });
     await flush(at(61));
     expect(lastSent(MAINT).text).toContain(ismail.code);
-    expect(lastSent(MAINT).keyboard).toBeUndefined();
+    // No question: only the quick actions hang under the confirmation (phase 7).
+    expect(
+      lastSent(MAINT)
+        .keyboard!.flat()
+        .every((b) => b.data.startsWith("q:")),
+    ).toBe(true);
   });
 
   it("says a replaced sticker no longer works and asks", async () => {
@@ -909,6 +916,165 @@ describeWithDb("telegram lift picker", () => {
         kind: "other",
         proposal: { summary: `${dacia.code} am făcut revizia lunară azi`, reason: "no_structurer" },
       });
+    });
+  });
+
+  describe("quick actions and commands (phase 7)", () => {
+    const priv = (tg: typeof tech) => ({ id: tg.id, type: "private" });
+
+    async function buttonSuggestions(messageId: string) {
+      const { rows } = await db.execute<{
+        kind: string;
+        position: number;
+        target_kind: string;
+        proposal: Record<string, unknown>;
+      }>(sql`
+        SELECT kind, position, target_kind, proposal FROM telegram.suggestion
+         WHERE message_id = ${messageId} AND origin = 'button' ORDER BY position`);
+      return rows;
+    }
+
+    /** A report naming Dacia's lift, and the bot's confirmation with its buttons. */
+    async function confirmed(minute: number) {
+      const sent = send(tech, maint, at(minute), { text: `${dacia.code} revizie` });
+      expect(await sent.outcome).toBe("accepted");
+      await flush(at(minute));
+      const confirmation = lastSent(MAINT);
+      return { sent, confirmation, row: (await message(MAINT, sent.id))! };
+    }
+
+    it("puts lift actions under the confirmation; Visit done is noted at once", async () => {
+      const { confirmation, row } = await confirmed(1200);
+      expect(confirmation.text).toContain(dacia.code);
+      expect(confirmation.keyboard!.map((r) => r.map((b) => b.data.slice(0, 3)))).toEqual([
+        ["q:v", "q:s"],
+        ["q:b", "q:p"],
+      ]);
+      const visit = confirmation.keyboard![0]![0]!.data;
+
+      // Only the report's sender acts on it.
+      expect(await press(tech2, MAINT, confirmation.messageId, visit, at(1201))).toBe(
+        "button_refused",
+      );
+      expect(await press(tech, MAINT, confirmation.messageId, visit, at(1201))).toBe("action");
+      await flush(at(1201));
+      expect(fake.answered.at(-1)!.text).toContain("Notat");
+      expect(await buttonSuggestions(row.id)).toEqual([
+        {
+          kind: "visit",
+          position: 0,
+          target_kind: "elevator",
+          proposal: { button: "visit", at: at(1201).toISOString(), summary: null },
+        },
+      ]);
+      const { rows } = await db.execute<{ n: number }>(sql`
+        SELECT count(*)::int AS n FROM platform.outbox
+         WHERE event_type = 'telegram.suggestion.created.v1' AND aggregate_id = ${row.id}`);
+      expect(rows[0]!.n).toBe(1);
+    });
+
+    it("Lift stopped asks the reason; the answer completes it and is not a new report", async () => {
+      const { confirmation, row } = await confirmed(1210);
+      const stopped = confirmation.keyboard![0]![1]!.data;
+      expect(await press(tech, MAINT, confirmation.messageId, stopped, at(1211))).toBe("action");
+      await flush(at(1211));
+      expect(lastSent(MAINT).text).toContain("De ce");
+
+      const answer = send(tech, maint, at(1213), { text: "motor ușă ars" });
+      expect(await answer.outcome).toBe("detailed");
+      expect(await message(MAINT, answer.id)).toBeUndefined();
+      await flush(at(1213));
+      expect(lastSent(MAINT).text).toContain("Notat");
+      expect(await buttonSuggestions(row.id)).toEqual([
+        expect.objectContaining({
+          kind: "idle_start",
+          proposal: {
+            button: "stopped",
+            at: at(1211).toISOString(),
+            summary: "motor ușă ars",
+            reason: "motor ușă ars",
+          },
+        }),
+      ]);
+
+      // The question is closed: the next text is a report again.
+      const next = send(tech, maint, at(1214), { text: `${dacia.code} totul e în regulă acum` });
+      expect(await next.outcome).toBe("accepted");
+    });
+
+    it("Need part reads the name and quantity", async () => {
+      const { confirmation, row } = await confirmed(1220);
+      const part = confirmation.keyboard![1]![1]!.data;
+      expect(await press(tech, MAINT, confirmation.messageId, part, at(1221))).toBe("action");
+      expect(await send(tech, maint, at(1222), { text: "contact ușă 2 buc" }).outcome).toBe(
+        "detailed",
+      );
+      expect((await buttonSuggestions(row.id))[0]).toMatchObject({
+        kind: "part",
+        proposal: { part_name: "contact ușă", quantity: 2, unit: "buc" },
+      });
+    });
+
+    it("offers project actions after a project is picked in the installation group", async () => {
+      const sent = send(installer, install, at(1230), { photo: 1230 });
+      expect(await sent.outcome).toBe("accepted");
+      await flush(at(1230));
+      const prompt = lastSent(INSTALL);
+      expect(await press(installer, INSTALL, prompt.messageId, "t:0", at(1231))).toBe("button");
+      await flush(at(1231));
+      const confirmation = lastSent(INSTALL);
+      expect(confirmation.keyboard!.flat().map((b) => b.data.slice(0, 3))).toEqual(["q:g", "q:m"]);
+      // A lift action on a project report is refused.
+      const row = (await message(INSTALL, sent.id))!;
+      expect(
+        await press(installer, INSTALL, confirmation.messageId, `q:v:${row.id}`, at(1232)),
+      ).toBe("button_refused");
+      const progress = confirmation.keyboard![0]![0]!.data;
+      expect(await press(installer, INSTALL, confirmation.messageId, progress, at(1233))).toBe(
+        "action",
+      );
+      expect(
+        await send(installer, install, at(1234), { text: "cabina montată, uși la etajul 3" })
+          .outcome,
+      ).toBe("detailed");
+      expect(await buttonSuggestions(row.id)).toEqual([
+        expect.objectContaining({
+          kind: "progress",
+          target_kind: "project",
+          proposal: expect.objectContaining({ summary: "cabina montată, uși la etajul 3" }),
+        }),
+      ]);
+    });
+
+    it("/mylifts lists only the sender's own lifts", async () => {
+      const mine = send(tech, priv(tech), at(1240), { text: "/mylifts" });
+      expect(await mine.outcome).toBe("mylifts");
+      const none = send(tech2, priv(tech2), at(1240), { text: "/mylifts@liftmd_service_bot" });
+      expect(await none.outcome).toBe("mylifts");
+      await flush(at(1240));
+      const reply = lastSent(tech.id);
+      expect(reply.replyTo).toBe(mine.id);
+      expect(reply.text).toContain(dacia.code);
+      expect(reply.text).not.toContain(ismail.code);
+      expect(lastSent(tech2.id).text).toContain("не закреплены");
+    });
+
+    it("/mytasks lists the sender's open tasks, and refuses those without project work", async () => {
+      await createTask(db, admin, {
+        projectId: project,
+        stage: "installation",
+        title: "Montare uși de palier",
+        assigneeId: installerId,
+        dueOn: "2026-12-20",
+      });
+      expect(await send(installer, priv(installer), at(1250), { text: "/mytasks" }).outcome).toBe(
+        "mytasks",
+      );
+      expect(await send(tech, priv(tech), at(1250), { text: "/mytasks" }).outcome).toBe("mytasks");
+      await flush(at(1250));
+      expect(lastSent(installer.id).text).toContain("Montare uși de palier");
+      expect(lastSent(installer.id).text).toContain("2026-12-20");
+      expect(lastSent(tech.id).text).toContain("Nu aveți acces");
     });
   });
 });

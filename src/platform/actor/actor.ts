@@ -118,6 +118,8 @@ export type SystemActor = {
   permissions: ReadonlySet<PermissionCode>;
   requestId: string;
   onBehalfOf?: string;
+  /** The role of the user the job acts for (department lists such as "my tasks"). */
+  onBehalfOfRole?: string;
 };
 
 export type ActorContext = UserActor | SystemActor;
@@ -125,7 +127,7 @@ export type ActorContext = UserActor | SystemActor;
 export function systemActor(
   name: SystemActor["name"],
   permissions: readonly PermissionCode[],
-  options: { requestId: string; onBehalfOf?: string },
+  options: { requestId: string; onBehalfOf?: string; onBehalfOfRole?: string },
 ): SystemActor {
   return { kind: "system", name, permissions: new Set(permissions), ...options };
 }

@@ -1,5 +1,4 @@
 import { recordAudit } from "@/modules/audit";
-import { actorOnBehalfOf } from "@/modules/identity";
 import { listProjects } from "@/modules/projects";
 import { findElevatorByCode, matchElevators, resolveQrToken } from "@/modules/register";
 import { listMyElevatorIds } from "@/modules/servicing";
@@ -43,7 +42,6 @@ import {
   textOf,
   worthAsking,
 } from "../engine/target";
-import { botLocale, botText } from "../engine/texts";
 import {
   type PickerOptions,
   pickerOptionsSchema,
@@ -54,6 +52,8 @@ import {
 import type { InlineKeyboard } from "../ports";
 import { MEDIA_RECEIVED } from "./media";
 import { queueMessage } from "./outbound";
+import { answerDetail, quickActions } from "./actions";
+import { type IntakeStep, type Sender, senderOf, type Translate } from "./sender";
 import { MESSAGE_READY } from "./structure";
 
 /**
@@ -64,35 +64,20 @@ import { MESSAGE_READY } from "./structure";
  * bot decides here goes to office review later (phase 8); nothing is written
  * to the service log or a project yet.
  */
-export interface IntakeStep {
-  tx: DbExecutor;
-  now: Date;
-  requestId: string;
-}
+export type { IntakeStep } from "./sender";
 
 export type IntakeOutcome =
-  "accepted" | "chatter" | "searched" | "ignored" | "button" | "button_refused" | "button_expired";
+  | "accepted"
+  | "chatter"
+  | "searched"
+  | "detailed"
+  | "ignored"
+  | "button"
+  | "button_refused"
+  | "button_expired"
+  | "action";
 
-type Translate = ReturnType<typeof botText>;
 type Callback = NonNullable<TgUpdate["callback_query"]>;
-
-interface Sender {
-  actor: ActorContext;
-  link: LinkRow;
-  t: Translate;
-}
-
-async function senderOf(step: IntakeStep, link: LinkRow, from: TgUser): Promise<Sender | null> {
-  // The sender's own permissions, as they are now: the bot sees only what the sender may see.
-  const actor = await actorOnBehalfOf(step.tx, {
-    userId: link.userId,
-    job: "telegram",
-    requestId: step.requestId,
-    now: step.now,
-  });
-  if (!actor) return null;
-  return { actor, link, t: botText(botLocale(null, link.languageCode ?? from.language_code)) };
-}
 
 /** A message from a linked sender in a private chat or an approved group. */
 export async function intakeReport(
@@ -122,8 +107,13 @@ export async function intakeReport(
     via = named.via;
   }
 
+  if (live?.step === "detail" && kind === "text" && text.trim()) {
+    // The answer to a quick action's question is part of that action, not a new report.
+    await answerDetail(step, chat, live, sender, message, text);
+    return "detailed";
+  }
   const typedAnswer = kind === "text" && text.trim().length <= MAX_TYPED_ANSWER;
-  if (live && target && via && typedAnswer) {
+  if (live && live.step !== "detail" && target && via && typedAnswer) {
     // "L-000123" typed as the answer to the open question names the question's burst too
     // (a photo or a longer text naming a lift is a new report, not an answer).
     await answerQuestion(step, chat, live, sender, target, via, null);
@@ -215,6 +205,7 @@ export async function intakeReport(
       tgChatId: message.chat.id,
       replyTo: message.message_id,
       text: sender.t("saved", { target: await targetLabel(step, sender.actor, target) }),
+      ...keyboardFor(sender, target, id),
     });
   }
   if (options) {
@@ -260,7 +251,12 @@ export async function answerButton(
     await toast(sender.t("notYours"));
     return "button_refused";
   }
-  const options = pickerOptionsSchema.parse(conversation.options);
+  const parsedOptions = pickerOptionsSchema.safeParse(conversation.options);
+  if (conversation.step === "detail" || !parsedOptions.success) {
+    await toast(sender.t("notYours"));
+    return "button_refused";
+  }
+  const options = parsedOptions.data;
   const root = await selectMessage(tx, conversation.rootMessageId);
   const base = {
     cause: ["cb", callback.id] as const,
@@ -587,10 +583,17 @@ async function answerQuestion(
     cause: press ? ["cb", press.callbackId] : ["answered", conversation.promptOutboundId],
     tgChatId: chat.tgChatId,
     text,
+    ...keyboardFor(sender, target, conversation.rootMessageId),
     ...(root ? { replyTo: root.tgMessageId } : {}),
     ...(press ? { callbackId: press.callbackId } : {}),
     ...(clearMessageId ? { clearMessageId } : {}),
   });
+}
+
+/** The quick action buttons under a "Saved for …" confirmation (F6), if the sender may use any. */
+function keyboardFor(sender: Sender, target: Target, messageId: string) {
+  const keyboard = quickActions(sender, target, messageId);
+  return keyboard ? { keyboard } : {};
 }
 
 /** Messages that now have a target go to the structurer (phase 6). */

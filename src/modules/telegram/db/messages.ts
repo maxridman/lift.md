@@ -164,7 +164,7 @@ export async function saveConversation(
   row: {
     chatId: string;
     tgUserId: number;
-    step: "pick" | "search";
+    step: "pick" | "search" | "detail";
     rootMessageId: string;
     options: unknown;
     promptOutboundId: string;
