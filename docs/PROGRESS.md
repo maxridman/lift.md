@@ -380,6 +380,11 @@ Status values: `not started`, `planning`, `in progress`, `in review`, `done`, `b
 - **Tests:** integration `telegram-picker.test.ts` (album after the words, photo-only report picked by button).
 - **Known:** photo-only reports sorted before this fix stay without an item.
 
+### M5 phase 10, part 4: demo Telegram data (2026-12-13, Max chose "Build it")
+
+- **Built:** `scripts/seed/demo-telegram.ts` in `pnpm db:seed` (TESTING.md section 8): two linked made-up staff, two approved `Demo:` groups, five reports through the bot's own services, one confirmed and one rejected. The telegram module now exports `findReportId` (a report's id by its Telegram ids, `telegram.chats.manage`) and `causeId`.
+- **Tests:** integration `demo-telegram.test.ts` (states, groups, links, second run skipped).
+
 ## Next tasks
 
 1. Max: sign off M1 and allow the merge of `claude/project-thread-uvz78f` into `main`; pick the sticker size; send the real service phone. M2 is in progress ([m2-billing.plan.md](../.claude/plans/m2-billing.plan.md), confirmed 2026-12-12). Max's real register Excel comes after M8 and goes through the phase 10 import (Max, 2026-12-12).

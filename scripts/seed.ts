@@ -7,7 +7,8 @@
  * generated draft statements (scripts/seed/demo-month.ts), and three demo
  * projects with suppliers and purchase requests (scripts/seed/demo-projects.ts), demo
  * sales, demo bank lines and demo accounting (document contacts, a due
- * milestone, payroll; scripts/seed/demo-accounting.ts). Running it again
+ * milestone, payroll; scripts/seed/demo-accounting.ts) and demo Telegram groups and
+ * reports (scripts/seed/demo-telegram.ts). Running it again
  * changes nothing. Refused when NODE_ENV is
  * production. Needs a migrated database, object storage and one user with
  * register.import (by default the first Global Admin, from admin:create).
@@ -18,7 +19,7 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 
 import { periodLock, statementParsers, storageFromEnv, vatPolicy } from "../src/composition";
-import { actorOnBehalfOf, GLOBAL_ADMIN, listUsers } from "../src/modules/identity";
+import { actorOnBehalfOf, createAuth, GLOBAL_ADMIN, listUsers } from "../src/modules/identity";
 import {
   commitRegisterImport,
   getImportBatch,
@@ -28,6 +29,7 @@ import {
   validateRegisterImport,
 } from "../src/modules/register";
 import { type PermissionCode, systemActor, type UserActor } from "../src/platform/actor";
+import { createSecretBox, parseMasterKeys } from "../src/platform/crypto";
 import { poolConfig } from "../src/platform/db";
 import { parseServerEnv } from "../src/platform/env/env";
 import { newId } from "../src/platform/ids";
@@ -37,6 +39,7 @@ import { seedDemoMonth } from "./seed/demo-month";
 import { seedDemoProjects } from "./seed/demo-projects";
 import { seedDemoReporting } from "./seed/demo-reporting";
 import { seedDemoSales } from "./seed/demo-sales";
+import { seedDemoTelegram } from "./seed/demo-telegram";
 import { demoRegister, demoSheets } from "./seed/demo-register";
 
 async function main(): Promise<void> {
@@ -158,6 +161,27 @@ async function main(): Promise<void> {
     );
     if (accounting.payrollFrozen) {
       console.log("Payroll already has an approved or paid month; demo payroll left out.");
+    }
+    // Demo Telegram staff are real accounts (a set-password email each), so it needs the auth settings.
+    if (env.APP_URL && env.BETTER_AUTH_SECRET && env.CREDENTIALS_MASTER_KEY) {
+      const box = createSecretBox(parseMasterKeys(env.CREDENTIALS_MASTER_KEY));
+      const auth = createAuth({ db, secret: env.BETTER_AUTH_SECRET, appUrl: env.APP_URL, box });
+      const telegram = await seedDemoTelegram(db, person, {
+        auth,
+        box,
+        appUrl: env.APP_URL,
+        servicing: { periodLock },
+      });
+      console.log(
+        telegram.skipped
+          ? "Demo Telegram groups already exist; left as they are."
+          : `Demo Telegram: 2 groups, 2 linked staff, ${telegram.reports} reports ` +
+              `(${telegram.confirmed} confirmed, ${telegram.rejected} rejected, the rest waiting).`,
+      );
+    } else {
+      console.log(
+        "Demo Telegram left out: APP_URL, BETTER_AUTH_SECRET and CREDENTIALS_MASTER_KEY are needed.",
+      );
     }
   } finally {
     storage.close();
