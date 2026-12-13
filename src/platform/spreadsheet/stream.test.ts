@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import ExcelJS from "exceljs";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 
 import {
   isLostWorkbookPart,
@@ -13,6 +13,7 @@ import {
   SpreadsheetLimitError,
   SpreadsheetZipError,
   type StreamLimits,
+  STREAM_IN_MEMORY_MAX_BYTES,
   streamWorkbook,
   writeWorkbook,
 } from "./stream";
@@ -155,6 +156,36 @@ describe("retryBeforeFirstSheet", () => {
     for await (const item of it) out.push(item);
     return out;
   }
+
+  it("reads a small file in memory, so the streaming reader can't lose a part", async () => {
+    // CI, 2026-12-13: a 10 KB uploaded register file failed every streaming
+    // read with ExcelJS's lost workbook part. Small files skip that reader.
+    const path = await write("small.xlsx", (wb) => {
+      const s = wb.addWorksheet("Company");
+      s.addRow(["name", "code"]);
+      s.addRow(["SRL ALFA", 1]);
+      wb.addWorksheet("Other").addRow(["x"]);
+    });
+    const broken = vi.spyOn(ExcelJS.stream.xlsx, "WorkbookReader").mockImplementation(() => {
+      throw lost();
+    });
+    try {
+      expect(await collect(path)).toEqual([
+        {
+          name: "Company",
+          rows: [
+            ["name", "code"],
+            ["SRL ALFA", 1],
+          ],
+        },
+        { name: "Other", rows: [["x"]] },
+      ]);
+      expect(broken).not.toHaveBeenCalled();
+    } finally {
+      broken.mockRestore();
+    }
+    expect(STREAM_IN_MEMORY_MAX_BYTES).toBeGreaterThanOrEqual(1024 * 1024);
+  });
 
   it("reads again when the workbook part was lost before the first sheet", async () => {
     let reads = 0;
