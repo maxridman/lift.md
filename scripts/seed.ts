@@ -4,7 +4,8 @@
  * It goes through the real XLSX import (dry run, then commit on the user's
  * behalf), so every row is validated and audited and every elevator gets a
  * QR sticker. Then last month gets confirmed stops, approved parts and
- * generated draft statements (scripts/seed/demo-month.ts). Running it again
+ * generated draft statements (scripts/seed/demo-month.ts), and three demo
+ * projects with suppliers and purchase requests (scripts/seed/demo-projects.ts). Running it again
  * changes nothing. Refused when NODE_ENV is
  * production. Needs a migrated database, object storage and one user with
  * register.import (by default the first Global Admin, from admin:create).
@@ -30,6 +31,7 @@ import { parseServerEnv } from "../src/platform/env/env";
 import { newId } from "../src/platform/ids";
 import { writeWorkbook } from "../src/platform/spreadsheet";
 import { seedDemoMonth } from "./seed/demo-month";
+import { seedDemoProjects } from "./seed/demo-projects";
 import { demoRegister, demoSheets } from "./seed/demo-register";
 
 async function main(): Promise<void> {
@@ -98,6 +100,13 @@ async function main(): Promise<void> {
         ? `${month.month} already has statements; the demo month is left as it is.`
         : `Demo month ${month.month}: ${month.stops} confirmed stops, ${month.parts} approved parts, ` +
             `${month.statements} draft statements generated.`,
+    );
+    const projects = await seedDemoProjects(db, actor);
+    console.log(
+      projects.skipped
+        ? "Demo projects already exist; left as they are."
+        : `Demo projects: ${projects.projects} projects, ${projects.tasks} tasks, ` +
+            `${projects.suppliers} suppliers, ${projects.requests} purchase requests.`,
     );
   } finally {
     storage.close();

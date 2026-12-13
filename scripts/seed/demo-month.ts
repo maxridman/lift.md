@@ -92,7 +92,8 @@ export async function seedDemoMonth(
         },
         deps,
       );
-      await approveSparePart(db, actor, { sparePartId: id }, deps);
+      // Last month's parts were fitted from stock: no purchase requests.
+      await approveSparePart(db, actor, { sparePartId: id, orderThroughProcurement: false }, deps);
       parts++;
     }
   }

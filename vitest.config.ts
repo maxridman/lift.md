@@ -57,6 +57,9 @@ export default defineConfig({
               // M3: the bank engine and the statement parsers (plan: at least 90 %).
               "src/modules/bank/engine/**": { lines: 90 },
               "src/integrations/bankfeed/**": { lines: 90 },
+              // M4: the stage machine and the receipt rules (plan: at least 90 %).
+              "src/modules/projects/engine/**": { lines: 90 },
+              "src/modules/procurement/engine/**": { lines: 90 },
             },
     },
     projects: [
