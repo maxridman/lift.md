@@ -17,6 +17,18 @@ export {
   reopenOpportunity,
   updateOpportunity,
 } from "./service/opportunities";
+export {
+  attachSalesFiles,
+  cancelSpec,
+  hasReceivedSpec,
+  listSalesFiles,
+  listSpecRequests,
+  receiveSpec,
+  requestSpec,
+  SALES_FILES,
+  type SalesFile,
+  type SpecRequest,
+} from "./service/specs";
 export * from "./schemas";
 export {
   checkMove,

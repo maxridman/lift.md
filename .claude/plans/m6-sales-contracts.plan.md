@@ -62,7 +62,7 @@ Status: **posted to Max on 2026-12-13 and being built** under his instruction "S
 | `sales.contract_milestone` | contract_id, position, label, amount_bani > 0, due_kind `signing \| stage \| date`, due_stage, due_on, due_at, statement_id (FK in M8), version | sum equals contract total; changes only before `due_at`, with `sales.milestone.write` and a reason |
 | `sales.opportunity_event` | as `projects.project_event` | append-only |
 
-`0036` extends `vat_rule_line_kind_ck` with `project_work` and seeds residential exempt and commercial 20 % from 2026-01-01 (`ON CONFLICT DO NOTHING`; editable data). `0037` adds FK `projects.project.sales_contract_id → sales.sales_contract` with a partial UNIQUE index.
+Built: `0035` holds `opportunity`, `opportunity_event`, `vendor_spec_request` and `sales_file` (phases 1-2); the offer, contract and milestone tables move to `0036` with the VAT line kind (phase 4). `0036` extends `vat_rule_line_kind_ck` with `project_work` and seeds residential exempt and commercial 20 % from 2026-01-01 (`ON CONFLICT DO NOTHING`; editable data). `0037` adds FK `projects.project.sales_contract_id → sales.sales_contract` with a partial UNIQUE index.
 
 ## Permissions
 

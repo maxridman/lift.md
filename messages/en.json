@@ -1654,6 +1654,10 @@
       "goodsReceived": {
         "title": "Your Order Arrived",
         "body": "All goods for {number} have arrived."
+      },
+      "specReceived": {
+        "title": "Specification Received",
+        "body": "The vendor's specification for {number} has arrived."
       }
     }
   },

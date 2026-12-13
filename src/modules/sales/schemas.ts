@@ -106,3 +106,17 @@ export const opportunityHistorySchema = z.object({
   limit: z.number().int().min(1).max(200).default(100),
 });
 export const clientOpportunitiesSchema = z.object({ clientId: z.uuid() });
+
+/* Vendor specifications and files (M6 phase 2). */
+
+const fileIds = z.array(z.uuid()).min(1).max(20);
+
+export const requestSpecSchema = z.object({
+  opportunityId: z.uuid(),
+  vendorName: z.string().trim().min(1).max(200),
+  requirements: z.string().trim().min(1).max(5000),
+  neededBy: z.iso.date().nullish().or(empty),
+});
+export const cancelSpecSchema = z.object({ id: z.uuid(), reason });
+export const receiveSpecSchema = z.object({ id: z.uuid(), fileIds });
+export const attachSalesFilesSchema = z.object({ opportunityId: z.uuid(), fileIds });

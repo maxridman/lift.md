@@ -1,5 +1,5 @@
 {
-  "id": "746b5b53-8924-4b04-89f4-065c5a6cb555",
+  "id": "84718933-f998-4988-8174-f883dc46d963",
   "prevId": "521d283f-c0b3-4306-8db0-5bd84055d56a",
   "version": "7",
   "dialect": "postgresql",
@@ -8264,6 +8264,7 @@
             }
           ],
           "isUnique": false,
+          "where": "\"sales\".\"sales_file\".\"spec_request_id\" IS NOT NULL",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -8389,7 +8390,16 @@
       },
       "foreignKeys": {},
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "spec_opportunity_uq": {
+          "name": "spec_opportunity_uq",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "opportunity_id"
+          ]
+        }
+      },
       "policies": {},
       "checkConstraints": {
         "spec_status_ck": {

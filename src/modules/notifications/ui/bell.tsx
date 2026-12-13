@@ -94,6 +94,15 @@ export function useBellItems(items: readonly NotificationItem[]): BellItem[] {
             href: UUID.test(requestId) ? `/procurement/requests/${requestId}` : undefined,
           };
         }
+        if (n.template === "sales.spec.received") {
+          const opportunityId = String(n.data.opportunityId ?? "");
+          return {
+            ...base,
+            title: t("specReceived.title"),
+            body: t("specReceived.body", { number: String(n.data.number ?? "") }),
+            href: UUID.test(opportunityId) ? `/sales/opportunities/${opportunityId}` : undefined,
+          };
+        }
         if (n.template === "platform.outbox.gave_up") {
           return {
             ...base,

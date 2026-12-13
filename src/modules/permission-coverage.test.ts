@@ -58,6 +58,7 @@ const NOT_SERVICES: Record<string, string> = {
   "procurement.statusOfLines": "pure engine",
   "procurement.toMilli": "pure engine",
   "sales.checkMove": "pure engine",
+  "sales.hasReceivedSpec": "pure",
   "sales.isOpen": "pure engine",
   "sales.needsClient": "pure engine",
   "projects.canWorkOn": "pure check for screens; services authorize",

@@ -9,6 +9,7 @@ import {
   pgSchema,
   text,
   timestamp,
+  unique,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -124,6 +125,9 @@ export const vendorSpecRequest = salesSchema.table(
         AND (${t.cancelReason} IS NULL OR length(${t.cancelReason}) BETWEEN 3 AND 500)`,
     ),
     index("spec_opportunity_idx").on(t.opportunityId),
+    // Target of sales_file's (spec_request_id, opportunity_id) FK: a file's
+    // specification belongs to the same opportunity (hand-written in 0035).
+    unique("spec_opportunity_uq").on(t.id, t.opportunityId),
   ],
 );
 
@@ -142,7 +146,9 @@ export const salesFile = salesSchema.table(
     check("sales_file_purpose_ck", sql.raw(`purpose IN (${list(SALES_FILE_PURPOSES)})`)),
     check("sales_file_spec_ck", sql`(${t.purpose} = 'spec') = (${t.specRequestId} IS NOT NULL)`),
     index("sales_file_opportunity_idx").on(t.opportunityId),
-    index("sales_file_spec_idx").on(t.specRequestId),
+    index("sales_file_spec_idx")
+      .on(t.specRequestId)
+      .where(sql`${t.specRequestId} IS NOT NULL`),
   ],
 );
 

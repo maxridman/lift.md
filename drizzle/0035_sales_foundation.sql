@@ -91,6 +91,7 @@ CREATE TABLE "sales"."vendor_spec_request" (
 	"cancelled_by" uuid,
 	"cancelled_at" timestamp with time zone,
 	"cancel_reason" text,
+	CONSTRAINT "spec_opportunity_uq" UNIQUE("id","opportunity_id"),
 	CONSTRAINT "spec_status_ck" CHECK (status IN ('requested','received','cancelled')),
 	CONSTRAINT "spec_vendor_ck" CHECK (length("sales"."vendor_spec_request"."vendor_name") BETWEEN 1 AND 200),
 	CONSTRAINT "spec_requirements_ck" CHECK (length("sales"."vendor_spec_request"."requirements") BETWEEN 1 AND 5000),
@@ -107,7 +108,7 @@ CREATE INDEX "opportunity_client_idx" ON "sales"."opportunity" USING btree ("cli
 CREATE INDEX "opportunity_owner_idx" ON "sales"."opportunity" USING btree ("owner_id");--> statement-breakpoint
 CREATE INDEX "opportunity_event_opportunity_idx" ON "sales"."opportunity_event" USING btree ("opportunity_id","id");--> statement-breakpoint
 CREATE INDEX "sales_file_opportunity_idx" ON "sales"."sales_file" USING btree ("opportunity_id");--> statement-breakpoint
-CREATE INDEX "sales_file_spec_idx" ON "sales"."sales_file" USING btree ("spec_request_id");--> statement-breakpoint
+CREATE INDEX "sales_file_spec_idx" ON "sales"."sales_file" USING btree ("spec_request_id") WHERE "sales"."sales_file"."spec_request_id" IS NOT NULL;--> statement-breakpoint
 CREATE INDEX "spec_opportunity_idx" ON "sales"."vendor_spec_request" USING btree ("opportunity_id");--> statement-breakpoint
 ALTER TABLE "sales"."opportunity" ADD CONSTRAINT "opportunity_client_fk" FOREIGN KEY ("client_id") REFERENCES "register"."client"("id");--> statement-breakpoint
 ALTER TABLE "sales"."opportunity" ADD CONSTRAINT "opportunity_building_fk" FOREIGN KEY ("building_id") REFERENCES "register"."building"("id");--> statement-breakpoint
@@ -120,7 +121,7 @@ ALTER TABLE "sales"."vendor_spec_request" ADD CONSTRAINT "spec_received_by_fk" F
 ALTER TABLE "sales"."vendor_spec_request" ADD CONSTRAINT "spec_cancelled_by_fk" FOREIGN KEY ("cancelled_by") REFERENCES "identity"."user"("id");--> statement-breakpoint
 ALTER TABLE "sales"."sales_file" ADD CONSTRAINT "sales_file_file_fk" FOREIGN KEY ("file_id") REFERENCES "documents"."file"("id");--> statement-breakpoint
 ALTER TABLE "sales"."sales_file" ADD CONSTRAINT "sales_file_opportunity_fk" FOREIGN KEY ("opportunity_id") REFERENCES "sales"."opportunity"("id");--> statement-breakpoint
-ALTER TABLE "sales"."sales_file" ADD CONSTRAINT "sales_file_spec_fk" FOREIGN KEY ("spec_request_id") REFERENCES "sales"."vendor_spec_request"("id");--> statement-breakpoint
+ALTER TABLE "sales"."sales_file" ADD CONSTRAINT "sales_file_spec_fk" FOREIGN KEY ("spec_request_id", "opportunity_id") REFERENCES "sales"."vendor_spec_request"("id", "opportunity_id");--> statement-breakpoint
 ALTER TABLE "sales"."sales_file" ADD CONSTRAINT "sales_file_created_by_fk" FOREIGN KEY ("created_by") REFERENCES "identity"."user"("id");--> statement-breakpoint
 ALTER TABLE "sales"."opportunity_event" ADD CONSTRAINT "opportunity_event_opportunity_fk" FOREIGN KEY ("opportunity_id") REFERENCES "sales"."opportunity"("id");--> statement-breakpoint
 ALTER TABLE "sales"."opportunity_event" ADD CONSTRAINT "opportunity_event_actor_fk" FOREIGN KEY ("actor_id") REFERENCES "identity"."user"("id");--> statement-breakpoint

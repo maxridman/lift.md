@@ -892,6 +892,19 @@ Schema `projects`, written only by `src/modules/projects/db/`. Privileges as the
 
 Every change locks the project row `FOR UPDATE`. `0033` also gives `projects.read` once to the built-in office roles that lacked it (admin, accounting, servicing, installation, sales, legal, procurement); `syncCatalog` only adds permissions that are new in code.
 
+### Sales (M6, built phases 1-2, migration `0035`, ADR-059)
+
+Schema `sales`, written only by `src/modules/sales/db/`. Privileges as the other module schemas (SELECT, INSERT, UPDATE for `lift_app`; no removal grant). Offers, contracts and milestones come in phase 4 (`0036`).
+
+| Table | Columns | Rules |
+|---|---|---|
+| `opportunity` | `id`, `number` UNIQUE (`OP-NNNN` from `opportunity_number_seq`), `title` (1 to 200), `stage` (`lead`, `qualified`, `specification`, `offer`, `won`, `lost`), `position` (≥ 0, dense per column), `prospect_name/phone/email`, `source` (`phone`, `website`, `referral`, `existing_client`, `tender`, `other`), `client_id` → register.client, `building_id` → register.building, `owner_id`, `estimated_bani`, `notes` (≤ 5000), `lost_reason` (3 to 500), `closed_at`, `version`, `created_*`, `updated_*` | a prospect name or a client; client and building together, required from Qualified on (not for Lead or Lost); the building belongs to the client (trigger on insert and on change of either); `lost_reason` exactly when lost; `closed_at` exactly when won or lost; number and author never change and won stays won (trigger) |
+| `vendor_spec_request` | `id`, `opportunity_id`, `vendor_name` (1 to 200), `requirements` (1 to 5000), `needed_by`, `status` (`requested`, `received`, `cancelled`), `requested_*`, `received_*`, `cancelled_*`, `cancel_reason` (3 to 500); UNIQUE (`id`, `opportunity_id`) | received and cancelled are final; stays on its opportunity (trigger) |
+| `sales_file` | `file_id` PK → documents.file, `opportunity_id`, `spec_request_id`, `purpose` (`spec`, `contract_scan`, `other`), `created_*` | one owner per file; `spec` exactly when it answers a request; FK (`spec_request_id`, `opportunity_id`) keeps the request on the same opportunity; never changed (trigger) |
+| `opportunity_event` | as `projects.project_event`, keyed by `opportunity_id` | the opportunity history, readable with `sales.read`: UPDATE, removal and TRUNCATE refused (trigger) |
+
+Every change to a column's order takes the advisory lock `sales.board` and then the opportunity row `FOR UPDATE`. `0035` also gives `register.building.write` once to the built-in Sales role (ADR-059).
+
 ### Procurement (M4, built phase 5, migration `0034`, ADR-058)
 
 Schema `procurement`, written only by `src/modules/procurement/db/`. Privileges as the other module schemas (SELECT, INSERT, UPDATE for `lift_app`; no removal grant). Quantities are `numeric(12,3)` with up to three decimals; the engine adds them as whole thousandths.
@@ -952,7 +965,7 @@ erDiagram
 | `projects` (M4) | built: see "Projects" at the end of section 6 (migration `0033`) | no `board_column` (the stages are the columns) and one assignee plus a department per task instead of `task_assignee` (ADR-058) |
 | `servicing` additions (M4/M5) | `fault(id, elevator_id, reported_at, description, status, resolved_at)` | specified when M4/M5 is planned |
 | `procurement` (M4) | built: see "Procurement" at the end of section 6 (migration `0034`) | no `purchase_order` until M8 (ordering is a status step on the request); a Telegram origin comes with M5 |
-| `sales` (M6) | `lead`, `opportunity(stage, position)`, `vendor_spec_request`, `offer(version, status)`, `offer_line`, `offer_approval`, `sales_contract(number, registered_on, milestones jsonb)` | Approved offer -> project + contract via events |
+| `sales` (M6) | built phases 1-2: see "Sales" at the end of section 6 (`0035`); phase 4 adds `offer(version, status)`, `offer_line`, `sales_contract`, `contract_milestone` | no `lead` table (a lead is the first column) and no `offer_approval` (the decision lives on the frozen offer version); milestones are a table, not jsonb (ADR-059) |
 | `telegram` (M5) | `chat(id, tg_chat_id, kind)`, `inbound_update(update_id PK, payload jsonb, received_at, processed_at)`, `message`, `media(file_id, tg_file_unique_id UNIQUE)`, `transcript(provider, language, text, confidence)`, `suggestion(id, message_ids[], proposal jsonb, status, decided_by)` | `update_id` PK gives webhook idempotency |
 | `reporting` (M7) | materialized views over `v_public_*` | refreshed on `billing.period.closed` and nightly |
 | `payroll` (M8, if in scope) | `salary_period`, `salary_line` | separate schema, `payroll.*` permissions marked sensitive |

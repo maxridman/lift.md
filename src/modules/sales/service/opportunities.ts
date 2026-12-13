@@ -4,7 +4,7 @@ import { recordAudit } from "@/modules/audit";
 import { listStaff } from "@/modules/identity";
 import { getClient } from "@/modules/register";
 import { actingUser, type ActorContext, authorize } from "@/platform/actor";
-import type { Db, Tx } from "@/platform/db/transaction";
+import type { Db, DbExecutor, Tx } from "@/platform/db/transaction";
 import type { JsonObject } from "@/platform/json";
 import { newId } from "@/platform/ids";
 import { Conflict, DomainError, NotFound } from "@/platform/problem";
@@ -87,7 +87,7 @@ async function assertBuildingOfClient(
 }
 
 /** An owner must be someone who works on sales. */
-async function assertOwner(db: Db, ctx: ActorContext, ownerId: string) {
+async function assertOwner(db: DbExecutor, ctx: ActorContext, ownerId: string) {
   const staff = await listStaff(db, ctx, { permission: WRITE });
   if (!staff.some((s) => s.id === ownerId)) {
     throw new Conflict("owner_no_access", [{ path: "ownerId", code: "owner_no_access" }]);
@@ -209,7 +209,7 @@ export async function updateOpportunity(
       throw new Conflict("client_required", [{ path: "clientId", code: "client_required" }]);
     }
     const ownerId = data.ownerId ?? old.ownerId;
-    if (ownerId !== old.ownerId) await assertOwner(db, ctx, ownerId);
+    if (ownerId !== old.ownerId) await assertOwner(tx, ctx, ownerId);
     const set = {
       title: data.title,
       prospectName: data.prospectName,

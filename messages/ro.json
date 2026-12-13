@@ -1654,6 +1654,10 @@
       "goodsReceived": {
         "title": "Comanda Dvs. a Sosit",
         "body": "Au sosit toate bunurile pentru {number}."
+      },
+      "specReceived": {
+        "title": "Specificație Primită",
+        "body": "Specificația furnizorului pentru {number} a sosit."
       }
     }
   },
