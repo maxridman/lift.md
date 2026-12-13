@@ -99,9 +99,13 @@ export function OverviewScreen({
   const ts = useTranslations("sales");
   const locale = useLocale() as UiLocale;
   const run = useActionRunner();
-  const [requestedAsOf, setRequestedAsOf] = useState<string | null | undefined>(undefined);
-  // After "Refresh now", reload the page until a newer "as of" arrives.
-  const waiting = requestedAsOf !== undefined && requestedAsOf === asOf;
+  const [request, setRequest] = useState<{ asOf: string | null; at: string } | null>(null);
+  // After "Refresh now", reload the page until a newer "as of" arrives, or
+  // the run fails (its failure then shows as the stale warning).
+  const waiting =
+    request !== null &&
+    request.asOf === asOf &&
+    !(lastFailedAt !== null && lastFailedAt > request.at);
   const slow = useRefreshWhile(waiting);
 
   const month = (m: string) => formatMonth(m.slice(0, 7), locale);
@@ -120,7 +124,7 @@ export function OverviewScreen({
     try {
       // A refresh within the last minute comes back as a rate_limited problem.
       await run(() => refresh({}), t("refreshQueued"));
-      setRequestedAsOf(asOf);
+      setRequest({ asOf, at: new Date().toISOString() });
     } catch {
       // The runner already showed the problem.
     }
@@ -189,7 +193,9 @@ export function OverviewScreen({
                     <AlertTriangle aria-hidden="true" className="size-4 text-warning" />
                     {t(`problems.${p.key}`, { n: p.n })}
                   </span>
-                  <span className="font-medium numeric">{p.n}</span>
+                  <span aria-hidden="true" className="font-medium numeric">
+                    {p.n}
+                  </span>
                 </Link>
               </li>
             ))}
@@ -302,7 +308,9 @@ export function OverviewScreen({
               <caption className="sr-only">{t("forecast.title")}</caption>
               <thead>
                 <tr className="text-label text-text-muted">
-                  <th scope="col" className="py-1 text-start font-normal" />
+                  <th scope="col" className="py-1 text-start font-normal">
+                    <span className="sr-only">{t("forecast.row")}</span>
+                  </th>
                   {o.forecast.months.map((m) => (
                     <th key={m.month} scope="col" className="py-1 text-end font-normal">
                       {month(m.month)}
@@ -498,8 +506,10 @@ export function OverviewScreen({
         {credits || o.creditors.supplierOrders || o.creditors.lastMonthSpending ? (
           <Card title={t("creditors.title")} description={t("creditors.hint")}>
             {credits ? (
-              <section aria-label={t("creditors.credits")} className="flex flex-col gap-1">
-                <h3 className="text-label text-text-muted">{t("creditors.credits")}</h3>
+              <section aria-labelledby="overview-credits" className="flex flex-col gap-1">
+                <h3 id="overview-credits" className="text-label text-text-muted">
+                  {t("creditors.credits")}
+                </h3>
                 {credits.clients.length ? (
                   <ul className="flex flex-col">
                     {credits.clients.map((c) => (
@@ -520,8 +530,10 @@ export function OverviewScreen({
               </section>
             ) : null}
             {o.creditors.supplierOrders ? (
-              <section aria-label={t("creditors.orders")} className="mt-4 flex flex-col gap-1">
-                <h3 className="text-label text-text-muted">{t("creditors.orders")}</h3>
+              <section aria-labelledby="overview-orders" className="mt-4 flex flex-col gap-1">
+                <h3 id="overview-orders" className="text-label text-text-muted">
+                  {t("creditors.orders")}
+                </h3>
                 {o.creditors.supplierOrders.length ? (
                   <ul className="flex flex-col">
                     {o.creditors.supplierOrders.map((s) => (
@@ -544,8 +556,8 @@ export function OverviewScreen({
               </section>
             ) : null}
             {o.creditors.lastMonthSpending ? (
-              <section aria-label={t("creditors.spending")} className="mt-4 flex flex-col gap-1">
-                <h3 className="text-label text-text-muted">
+              <section aria-labelledby="overview-spending" className="mt-4 flex flex-col gap-1">
+                <h3 id="overview-spending" className="text-label text-text-muted">
                   {t("creditors.spending")} · {month(o.creditors.lastMonthSpending.month)}
                 </h3>
                 {o.creditors.lastMonthSpending.byCategory.length ? (
@@ -553,7 +565,9 @@ export function OverviewScreen({
                     {o.creditors.lastMonthSpending.byCategory.map((c) => {
                       const m = o.creditors.lastMonthSpending!.month.slice(0, 7);
                       const href = c.categoryKey.startsWith("~")
-                        ? `/bank/transactions?tab=debits&month=${m}`
+                        ? c.categoryKey === "~client_payment"
+                          ? `/bank/transactions?tab=matched&month=${m}`
+                          : `/bank/transactions?tab=debits&month=${m}`
                         : `/bank/transactions?tab=matched&category=${c.categoryKey}&month=${m}`;
                       return (
                         <li key={c.categoryKey} className="flex justify-between gap-3 py-1">

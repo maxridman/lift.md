@@ -2501,7 +2501,8 @@
       "net": "Net",
       "atRisk": "Restante, cu risc:",
       "unscheduled": "Etape fără dată încă:",
-      "uncategorized": "Cheltuieli necategorisite (în afara prognozei):"
+      "uncategorized": "Cheltuieli necategorisite (în afara prognozei):",
+      "row": "Indicator"
     },
     "accounting": {
       "title": "Contabilitate",

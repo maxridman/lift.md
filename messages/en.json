@@ -2501,7 +2501,8 @@
       "net": "Net",
       "atRisk": "Overdue, at risk:",
       "unscheduled": "Milestones with no date yet:",
-      "uncategorized": "Uncategorized spending (not in the forecast):"
+      "uncategorized": "Uncategorized spending (not in the forecast):",
+      "row": "Figure"
     },
     "accounting": {
       "title": "Accounting",

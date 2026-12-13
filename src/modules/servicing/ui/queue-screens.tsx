@@ -2,9 +2,8 @@
 
 import { Check, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { type ReactNode, useState } from "react";
-
 import { useSearchParams } from "next/navigation";
+import { type ReactNode, useState } from "react";
 
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import type { ActionResult } from "@/platform/action";
