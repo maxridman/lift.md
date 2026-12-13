@@ -11,6 +11,8 @@ export type NavItem = {
   /** Shown only to users holding it (any of a list); cosmetic, the server authorizes again. */
   permission?: PermissionCode | readonly PermissionCode[];
   badge?: string;
+  /** Hidden from users holding this permission (e.g. Home for those who land on the overview). */
+  hiddenWith?: PermissionCode;
   /** Already translated; consecutive items with the same subgroup share a small heading. */
   subgroup?: string;
 };
@@ -19,6 +21,8 @@ export type NavGroup = {
   id: string;
   label: string;
   items: NavItem[];
+  /** Shown before the section label. */
+  icon?: ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
   /** Defaults to true; a section that can't fold is always open (e.g. Overview). */
   foldable?: boolean;
 };
@@ -30,6 +34,7 @@ export function filterNav(groups: readonly NavGroup[], allowed: PermissionCheck)
     .map((group) => ({
       ...group,
       items: group.items.filter((item) => {
+        if (item.hiddenWith && allowed(item.hiddenWith)) return false;
         if (!item.permission) return true;
         const any = typeof item.permission === "string" ? [item.permission] : item.permission;
         return any.some((p) => allowed(p));

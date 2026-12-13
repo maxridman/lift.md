@@ -56,6 +56,35 @@ describe("filterNav", () => {
     expect(result[1]?.items.map((i) => i.id)).toEqual(["clients"]);
   });
 
+  it("hides an item from holders of its hiddenWith permission", () => {
+    const home: NavGroup[] = [
+      {
+        id: "overview",
+        label: "Overview",
+        items: [
+          {
+            id: "home",
+            label: "Home",
+            href: "/",
+            icon: Icon,
+            hiddenWith: "reporting.overview.read",
+          },
+          {
+            id: "overview",
+            label: "Overview",
+            href: "/overview",
+            icon: Icon,
+            permission: "reporting.overview.read",
+          },
+        ],
+      },
+    ];
+    expect(filterNav(home, has())[0]?.items.map((i) => i.id)).toEqual(["home"]);
+    expect(filterNav(home, has("reporting.overview.read"))[0]?.items.map((i) => i.id)).toEqual([
+      "overview",
+    ]);
+  });
+
   it("drops groups that end up empty", () => {
     expect(filterNav(groups, has()).map((g) => g.id)).toEqual(["main"]);
   });

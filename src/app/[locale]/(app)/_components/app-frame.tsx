@@ -2,6 +2,13 @@
 
 import {
   ArrowUpDown,
+  Banknote,
+  BookOpen,
+  BriefcaseBusiness,
+  HardHat,
+  Compass,
+  Settings,
+  Wrench,
   DatabaseZap,
   Building,
   Building2,
@@ -76,9 +83,17 @@ export function AppFrame({
       {
         id: "overview",
         label: t("groupOverview"),
+        icon: Compass,
         foldable: false,
         items: [
-          { id: "home", label: t("home"), href: "/", icon: LayoutDashboard },
+          {
+            id: "home",
+            label: t("home"),
+            href: "/",
+            icon: LayoutDashboard,
+            // The overview is their home: "/" redirects there.
+            hiddenWith: "reporting.overview.read",
+          },
           {
             id: "management-overview",
             label: t("managementOverview"),
@@ -91,6 +106,7 @@ export function AppFrame({
       {
         id: "register",
         label: t("groupRegister"),
+        icon: BookOpen,
         items: [
           {
             id: "clients",
@@ -132,6 +148,7 @@ export function AppFrame({
       {
         id: "servicing",
         label: t("groupServicing"),
+        icon: Wrench,
         items: [
           {
             id: "idle-periods",
@@ -152,6 +169,7 @@ export function AppFrame({
       {
         id: "finance",
         label: t("groupFinance"),
+        icon: Banknote,
         items: [
           {
             id: "billing-periods",
@@ -222,6 +240,7 @@ export function AppFrame({
       {
         id: "sales",
         label: t("groupSales"),
+        icon: BriefcaseBusiness,
         items: [
           {
             id: "sales-board",
@@ -249,6 +268,7 @@ export function AppFrame({
       {
         id: "projects",
         label: t("groupProjects"),
+        icon: HardHat,
         items: [
           {
             id: "projects",
@@ -285,6 +305,7 @@ export function AppFrame({
       {
         id: "admin",
         label: t("groupAdmin"),
+        icon: Settings,
         items: [
           {
             id: "users",

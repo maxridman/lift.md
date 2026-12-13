@@ -153,6 +153,7 @@ function NavList({
                   !open && holdsActive && "text-text",
                 )}
               >
+                {group.icon ? <group.icon aria-hidden className="size-4 shrink-0" /> : null}
                 <span className="min-w-0 flex-1 truncate">{group.label}</span>
                 <ChevronDown
                   aria-hidden
@@ -163,8 +164,9 @@ function NavList({
                 />
               </button>
             ) : (
-              <p className="px-3 pb-1 text-secondary font-medium tracking-wide text-text-subtle uppercase">
-                {group.label}
+              <p className="flex items-center gap-2 px-3 pb-1 text-secondary font-medium tracking-wide text-text-subtle uppercase">
+                {group.icon ? <group.icon aria-hidden className="size-4 shrink-0" /> : null}
+                <span className="min-w-0 truncate">{group.label}</span>
               </p>
             )}
             <div
