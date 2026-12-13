@@ -50,6 +50,8 @@ export default defineConfig({
               "src/platform/action/**": { lines: 90 },
               // M1 phase 3: the permission resolver is fully covered.
               "src/modules/identity/engine/**": { lines: 100, branches: 100 },
+              // Company directory (ADR-062): register-file parsing and search ranking (plan step 2: at least 90 %).
+              "src/modules/companydir/engine/**": { lines: 90 },
               // M1 phase 10: the streaming XLSX reader.
               "src/platform/spreadsheet/**": { lines: 90 },
               // M2 phase 5: the pure billing engine (plan: at least 90 %).

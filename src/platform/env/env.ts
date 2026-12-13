@@ -87,6 +87,20 @@ const serverEnvSchema = z
         .regex(/^\+?[0-9 ()-]{6,20}$/, { message: "a phone number" })
         .optional(),
     ),
+    // Company directory (ADR-046, ADR-062): the ASP open-data page and the worker's
+    // schedule (cron in Europe/Chisinau). An empty schedule turns the run off.
+    ASP_REGISTER_PAGE_URL: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z
+        .url({ protocol: /^https$/ })
+        .default("https://www.asp.gov.md/ro/date-deschise/date-statistice/company"),
+    ),
+    COMPANYDIR_SYNC_CRON: z
+      .string()
+      .regex(/^$|^[0-9*,/-]+( [0-9*,/-]+){4}$/, {
+        message: "a five-field cron expression, or empty",
+      })
+      .default("0 6 * * *"),
     // e-Factura (ADR-054): `soap` talks to SFS with the API user saved in the app;
     // `fake` is an in-memory stand-in for local demos and tests, shown as such in the UI.
     EFACTURA_GATEWAY: z.enum(["soap", "fake"]).default("soap"),

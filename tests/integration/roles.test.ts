@@ -100,6 +100,9 @@ describeWithDb("database roles", () => {
         "billing.invoice_line",
         "billing.invoice_statement",
         "billing.statement_line",
+        // Activity lists and lookup sheets, replaced per file (ADR-046, 0053).
+        "companydir.activity_code",
+        "companydir.company_activity",
         "identity.role",
         "identity.role_permission",
         "identity.session",
@@ -168,6 +171,31 @@ describeWithDb("database roles", () => {
     });
   });
 
+  it("lets the app role read and write the company directory, deleting only activity rows (ADR-046)", async () => {
+    await as(db.url, async (owner) => {
+      const { rows } = await owner.query<{ t: string; ins: boolean; upd: boolean }>(`
+        SELECT table_name AS t,
+               has_table_privilege('lift_app', 'companydir.' || table_name, 'INSERT') AS ins,
+               has_table_privilege('lift_app', 'companydir.' || table_name, 'UPDATE') AS upd
+          FROM information_schema.tables WHERE table_schema = 'companydir' ORDER BY 1`);
+      expect(rows).toEqual(
+        [
+          "activity_code",
+          "company",
+          "company_activity",
+          "company_change",
+          "company_role",
+          "snapshot",
+        ].map((t) => ({ t, ins: true, upd: true })),
+      );
+    });
+    await as(loginUrl(db.url, appLogin), async (app) => {
+      expect(await sqlState(app, "DELETE FROM companydir.company")).toBe(DENIED);
+      expect(await sqlState(app, "DELETE FROM companydir.company_role")).toBe(DENIED);
+      expect(await sqlState(app, "TRUNCATE companydir.company_activity")).toBe(DENIED);
+    });
+  });
+
   it("refuses DDL to the app role", async () => {
     await as(loginUrl(db.url, appLogin), async (app) => {
       expect(await sqlState(app, "CREATE TABLE identity.evil (id int)")).toBe(DENIED);
@@ -217,7 +245,7 @@ describeWithDb("database roles", () => {
       const { rows } = await readonly.query<{ schema: string }>(
         `SELECT nspname AS schema FROM pg_namespace
           WHERE nspname = ANY($1) AND has_schema_privilege(nspname, 'USAGE')`,
-        [["audit", "documents", "identity", "notifications", "platform", "payroll"]],
+        [["audit", "companydir", "documents", "identity", "notifications", "platform", "payroll"]],
       );
       expect(rows).toEqual([]);
       // Salaries (ADR-061): no schema access and no published view at all.

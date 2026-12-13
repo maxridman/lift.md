@@ -1,6 +1,7 @@
 import * as audit from "@/modules/audit";
 import * as bank from "@/modules/bank";
 import * as billing from "@/modules/billing";
+import * as companydir from "@/modules/companydir";
 import * as documents from "@/modules/documents";
 import * as identity from "@/modules/identity";
 import * as notifications from "@/modules/notifications";
@@ -24,6 +25,7 @@ const MODULES = {
   audit,
   bank,
   billing,
+  companydir,
   documents,
   identity,
   notifications,
@@ -82,6 +84,7 @@ const NOT_SERVICES: Record<string, string> = {
   "billing.closeBlocked": "pure",
   "billing.isEFacturaEndpoint": "pure",
   "billing.planOldestFirst": "pure",
+  "companydir.normalizeCompanyName": "pure: the search form of a company name",
   "audit.recordAudit": "the write half: called inside a service after its own authorize",
   "audit.lastActionAt":
     "the read half of a caller's cool-down: called after its own authorize, returns a time only",

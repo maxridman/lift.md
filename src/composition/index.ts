@@ -1,3 +1,4 @@
+import { createAspRegisterSource } from "@/integrations/asp/asp-register-source";
 import { fincombankXml } from "@/integrations/bankfeed/file/fincombank-xml";
 import { createFakeEFactura } from "@/integrations/efactura/fake";
 import { createSoapEFactura } from "@/integrations/efactura/soap";
@@ -12,6 +13,7 @@ import {
   projectWorkVatRule,
   vatRuleBasis,
 } from "@/modules/billing";
+import type { RegisterSource } from "@/modules/companydir";
 import type { FileAccess, ObjectStorage, PdfRenderer } from "@/modules/documents";
 import type { Mailer } from "@/modules/notifications";
 import type { PeriodLock } from "@/modules/register";
@@ -129,4 +131,12 @@ export function efacturaFactoryFromEnv(env: ServerEnv): EFacturaGatewayFactory {
 /** Which e-Factura route the app shows (no adapter is built in a request). */
 export function efacturaMode(): "soap" | "fake" {
   return serverEnv().EFACTURA_GATEWAY;
+}
+
+/** The ASP open-data page; only its own host may be fetched (ADR-046). */
+export function registerSourceFromEnv(env: ServerEnv): RegisterSource {
+  return createAspRegisterSource({
+    pageUrl: env.ASP_REGISTER_PAGE_URL,
+    allowedHosts: [new URL(env.ASP_REGISTER_PAGE_URL).hostname],
+  });
 }
