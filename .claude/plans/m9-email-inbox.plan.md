@@ -1,186 +1,214 @@
-# M9 · Email inbox (Gmail)
+# M9 · Email inbox (Gmail) and corporate file storage
 
-Status: **posted to Max 2026-12-13 for confirmation. Nothing gets built before he confirms.** Max decided on 2026-12-13 that the inbox, both personal and shared, through Google Workspace, is part of the **first production version** ("i want to add email inbox both private and shared with google workspace in our first production version"). So M9 is built alongside Phase 5 and is a go-live item. Phases 1 to 8 run on the fake mailbox; real mailboxes connect only on production (the Railway demo environment stays demo-only), after the Google setup and the lawyer's notice. Requested by Max 2026-12-13 ("can we integrate email inbox to our crm platform?" then "yes pls" to a plan).
+Status: **posted to Max 2026-12-13 for confirmation. Nothing gets built before he confirms.** It is part of the **first production version** (Max, 2026-12-13: "i want to add email inbox both private and shared with google workspace in our first production version"), so it is built alongside Phase 5 and is a go-live item. Phases run on a fake mailbox; real mailboxes connect only on production (the Railway demo environment stays demo-only), after the Google setup and the lawyer's notice.
 
-- **Branch:** plan on `claude/project-thread-6jarz5`. The build gets its own branches off `main`.
-- **Sources:** PRD milestone 8 open question "what should integrate email do (notifications, sending invoices, logging client correspondence)?"; [ADR-037](../../docs/DECISIONS.md#adr-037) OQ-20 (Gmail today); [ADR-061](../../docs/DECISIONS.md#adr-061) (M8 document email: outgoing only, "no mailbox reading"); [ADR-002](../../docs/DECISIONS.md#adr-002) (schema per module); ARCHITECTURE 3.5 to 3.7 (jobs, outbox, ports); SECURITY section 4 (sealed integration secrets); the Phase 5 plan `.claude/plans/p5-production.plan.md` (branch `claude/project-thread-uvyi2u`).
-- **Gates:** [.claude/rules/quality-gates.md](../rules/quality-gates.md). ECC plugin 2.2.3 is active in this session (agents `planner`, `architect`, `tdd-guide`, `security-reviewer`, `database-reviewer`, `typescript-reviewer`; skills `search-first`, `verification-loop`, `tdd-workflow`). Nothing this milestone needs is missing.
+**Revision 2 (Max, 2026-12-13 12:48 Chisinau):** "personal email i meant individual corporate email, modify scope" and "files from emails - option to copy them to Private / Shared Corporate Storage on Railway". So a personal mailbox is each employee's own `@lift.md` mailbox, shown in full to its owner as their inbox; the Google scope is `gmail.modify` (read, send, mark read, archive, label, trash); and attachments can be saved to a new **Files** area with Private (per user) and Shared (company) storage in the Railway bucket.
 
-## What changes from M8
+- **Branch:** plan on `claude/project-thread-6jarz5` (PR #58). The build gets its own branches off `main`.
+- **Sources:** PRD milestone 8 open question "what should integrate email do?"; [ADR-037](../../docs/DECISIONS.md#adr-037) OQ-20 (Gmail today); [ADR-061](../../docs/DECISIONS.md#adr-061) (M8: outgoing only, "no mailbox reading"); [ADR-002](../../docs/DECISIONS.md#adr-002); ARCHITECTURE 3.5 to 3.7; SECURITY section 4; the Phase 5 plan `.claude/plans/p5-production.plan.md` (PR #57, ADR-064).
+- **Gates:** [.claude/rules/quality-gates.md](../rules/quality-gates.md). ECC plugin 2.2.3 is active (agents `planner`, `architect`, `tdd-guide`, `security-reviewer`, `database-reviewer`, `typescript-reviewer`; skills `search-first`, `verification-loop`, `tdd-workflow`). Nothing this milestone needs is missing.
 
-M8 decided "send only, never read mailboxes": replies to statements land in the company mailbox, not the platform. M9 reverses that on purpose, for three uses:
+## What M9 adds
 
-1. **Client timeline.** Emails to and from a client's addresses (client email and contact emails from the register) appear on that client's page.
-2. **Shared inboxes.** A company address such as `office@lift.md` or `service@lift.md` becomes a queue in the platform. An email can be assigned and closed, and turned into an idle (stop) report, a purchase request or a project task, with a link both ways.
-3. **Replies from the platform.** A reply goes out through Gmail from the mailbox the email arrived in, so it sits in that mailbox's Sent folder and in the same Gmail thread.
+M8 decided "send only, never read mailboxes". M9 reverses that on purpose:
 
-M8's outgoing document email stays as it is (SMTP through `notifications.deliver`; Phase 5 defaults to the Google Workspace SMTP relay). The proposed ADR-065 amends ADR-061's "no mailbox reading" and settles the email part of OQ-20.
+1. **Personal inbox.** Each employee connects their own corporate Gmail (`name@lift.md`) and works it in the platform: read, reply, mark read or unread, archive, label, move to trash. Changes go back to Gmail, so Gmail and the platform stay in step. Only the owner sees their inbox.
+2. **Client timeline.** Threads with a client's addresses (client email and contact emails from the register) also show on that client's page, from personal and shared mailboxes, unless the owner marked the thread Private.
+3. **Shared inboxes.** `office@lift.md`, `service@lift.md` and similar become queues: assign, close (archives in Gmail), and turn an email into an idle (stop) report, a purchase request or a project task, linked both ways.
+4. **Replies from the platform** go out through Gmail from the mailbox the email arrived in, in the same thread and in Sent.
+5. **Files.** A new Files area with **Private** storage (each user's own) and **Shared** corporate storage (company folders), in the Railway bucket. Any email attachment can be saved to either with "Save to Files"; files can also be uploaded, downloaded, renamed, moved and deleted there.
+
+M8's outgoing document email stays as it is (SMTP; Phase 5 uses the Google Workspace SMTP relay). The proposed ADR-065 amends ADR-061 and settles the email part of OQ-20.
 
 ## Search-first findings (2026-12-13)
 
 | Question | Finding | Choice |
 |---|---|---|
-| Gmail API or IMAP | Google has turned off password ("less secure app") access to Workspace mail; IMAP needs OAuth, and the IMAP scope is `https://mail.google.com/` (full read, write and delete). The Gmail API has narrow scopes, history-based sync, thread ids and `messages.send` into the same thread. | **Gmail API.** IMAP is rejected: its only scope is full access, and it lacks Gmail thread ids. |
-| Verification by Google | `gmail.readonly` is a restricted scope, and `gmail.send` is sensitive. Restricted-scope verification and the yearly security assessment are waived for "internal use only" apps: the OAuth consent screen's user type is **Internal**, and only accounts of the lift.md Workspace can sign in. | **Internal app in a Google Cloud project under the lift.md organization.** No verification, no assessment, no cost. |
-| Per-user OAuth or domain-wide delegation | Domain-wide delegation lets one service-account key read *every* mailbox in the domain. Per-mailbox OAuth gives one refresh token per mailbox, which its owner can revoke. | **Per-mailbox OAuth.** Delegation is rejected: one leaked key would expose all company mail. |
-| Push or polling | Push needs a Cloud Pub/Sub topic, `watch` renewed at least every 7 days, and still a `history.list` fallback, because Google says notifications can be delayed or dropped. Quota is 6,000 units per user per minute. `history.list` costs 2 units, `messages.get` 20 (60 for `raw`), `messages.send` 100. | **Poll `history.list` every 60 s from the worker.** For about 25 mailboxes that is about 50 units a minute when idle. No Pub/Sub, no inbound webhook, nothing provider-specific beyond Gmail itself. Push can come later if 60 s is too slow. |
-| Google client library | `@googleapis/gmail` 22.2.0 plus `google-auth-library` 11.4.0 (Apache-2.0). The REST calls we need are about 8 endpoints plus the OAuth token endpoint. | **No Google SDK.** A small `fetch` adapter in `src/integrations/gmail` (like the e-Factura and bank adapters) with a fake for tests. |
-| Parsing raw MIME | `postal-mime` 4.2.1 (MIT-0, 0 dependencies, from the Nodemailer author); `mailparser` 3.15.4 (MIT, 9 dependencies). | **`postal-mime`** (new dependency, needs approval). |
-| Building replies | `nodemailer` is already a dependency; its `MailComposer` builds RFC 822 messages with `In-Reply-To` and `References`. | Reuse. No new dependency. |
-| HTML sanitizing | `sanitize-html` 2.18.2 (MIT, 6 dependencies, server-side). DOMPurify needs `jsdom` on the server (we have jsdom only as a dev dependency, and it is heavy). | **`sanitize-html`** (new dependency, needs approval), plus display in a sandboxed `iframe` with a CSP that blocks scripts and remote images. |
-| Malware scanning of attachments | M5 phase 1 (PR #54) adds malware scanning of uploads. | Reuse it if merged. Otherwise attachments are stored but marked "not scanned" and can't be downloaded until scanned. |
-| Moldovan data protection | Law 195/2024 (GDPR-aligned) applies from 23 August 2026: purpose limitation, minimization, a known storage period, and informing the people concerned. | Import only what the purpose needs, set a retention period, add an erase-by-address tool, and have the lawyer check the staff and client notice. |
+| Gmail API or IMAP | Password access to Workspace mail is off; IMAP needs OAuth and the full-access scope `https://mail.google.com/` (includes permanent delete) and has no Gmail thread ids or labels as such. The Gmail API has narrower scopes, history-based sync, thread ids, labels and `messages.send` into a thread. | **Gmail API.** |
+| Scope | `gmail.modify` (restricted): read, compose and send, labels, archive, trash; it does **not** allow permanent deletion that bypasses Trash. `gmail.readonly` + `gmail.send` can't mark read or archive. | **`gmail.modify`** (Max, revision 2), plus `openid` and `email`. Nothing else. |
+| Verification by Google | Restricted-scope verification and the yearly security assessment are waived for "internal use only" apps (consent screen user type **Internal**; only lift.md accounts can sign in). | **Internal app** in a Cloud project under the lift.md organization. No verification, no cost. |
+| Per-user OAuth or domain-wide delegation | Delegation lets one service-account key read and change *every* mailbox in the domain. | **Per-mailbox OAuth**, one revocable refresh token per mailbox. |
+| Push or polling | Push needs Cloud Pub/Sub, `watch` renewed every 7 days, and still a `history.list` fallback. Quota: 6,000 units per user per minute; `history.list` 2, `messages.get` 20 (60 for `raw`), `messages.send` 100. | **Poll `history.list` every 60 s** per mailbox from the worker (about 50 units a minute for 25 idle mailboxes). Push later if needed. |
+| Google client library | `@googleapis/gmail` 22.2.0 + `google-auth-library` 11.4.0. We need about 10 REST calls. | **No Google SDK**; a small `fetch` adapter in `src/integrations/gmail` with a fake. |
+| MIME parsing | `postal-mime` 4.2.1 (MIT-0, 0 dependencies); `mailparser` 3.15.4 (9 dependencies). | **`postal-mime`** (new dependency, needs approval). |
+| Building replies | `nodemailer` (already a dependency) `MailComposer`. | Reuse. |
+| HTML sanitizing | `sanitize-html` 2.18.2 (MIT, server-side); DOMPurify needs `jsdom` on the server. | **`sanitize-html`** (new dependency, needs approval) plus a sandboxed `iframe`. |
+| File storage | The platform already stores files in the S3 bucket through `documents` (`storeFile`, sha256, presigned downloads with `@aws-sdk/s3-request-presigner`). On Railway that is the `lift-files` Storage Bucket, encrypted at rest (ADR-064). No general file area exists today; files belong to a module record. | **New `files` module** on the same `documents` storage. No new dependency, no new service. |
+| Malware scanning | M5 phase 1 (PR #54) adds upload scanning. | Reuse for attachments and Files uploads; until scanned, a file can't be downloaded. |
+| Data protection | Law 195/2024 (GDPR-aligned) applies from 23 August 2026. | Owner-only personal inboxes, Private threads, a retention period, erase by address, and a staff and client notice checked by the lawyer. |
 
 ## Scope
 
 In:
-1. **Connect a mailbox.** "Connect Gmail" on the user's profile for a personal mailbox (opt-in, nobody is forced). Admin page "Shared Inboxes" to connect a company address by signing in as it once, plus its member list. Disconnect revokes the token at Google.
-2. **Sync.** Worker job per mailbox every 60 s: `history.list` from the stored cursor. Message headers first, then the decision to import. Raw message, parse, sanitize, store. Attachments go to object storage. Backfill window on connect. Full resync when Google has expired the cursor.
-3. **What is imported (privacy rule).** Shared mailbox: every message. Personal mailbox: only messages where at least one *outside* participant (From, To, Cc) matches a register client or contact address, and no participant is on the owner's private list. Internal-only mail (all addresses `@lift.md`) is never imported. Messages not imported leave nothing behind but the cursor.
-4. **Client timeline.** An "Email" card on the client page with threads, newest first, and a thread view.
-5. **Shared inbox queue.** `/mail/inboxes/[id]`: Open, Assigned and Done tabs, assignee, filters. Actions: Assign, Close, Reopen, Link to Client, Create Idle Report (servicing `recordIdlePeriod`, elevator picked from the client's), Create Purchase Request (procurement `createRequest`), Create Project Task (projects `createTask`, project picked).
-6. **Replies.** A compose drawer on a thread (plain text, original quoted). Request → outbox → worker job `mail.send` → Gmail `messages.send` with the thread id, `In-Reply-To` and `References`. Shared mailbox: any member with `mail.inbox.work`. Personal mailbox: its owner only.
-7. **Privacy controls.** The owner can mark a thread Private (only they see it). Per-user private address list. Admin "Erase Correspondence" by email address (data-subject request).
-8. **Retention.** Nightly purge by the retention rule (see Definitions). Disconnecting a mailbox starts its grace period.
+1. **Connect.** "Connect Gmail" on the profile for the user's own corporate mailbox (the Google account must equal the user's login email). Admin page "Shared Inboxes" to connect a company address by signing in as it once, with a member list. Disconnect revokes the token.
+2. **Sync.** Worker job per mailbox every 60 s from the Gmail history cursor; 90-day backfill on connect; full resync when the cursor expires. Messages, labels, read and archive state come in; the platform's changes go out.
+3. **Personal inbox** at `/mail`: Inbox, Sent, Archive, labels, search by sender and subject, unread counts. Actions: Reply, Reply All, Mark Read or Unread, Archive, Label, Move to Trash, Mark Private, Link to Client, Save Attachment to Files.
+4. **Client timeline.** An "Email" card on the client page.
+5. **Shared inbox queue** at `/mail/inboxes/[id]`: Open, Assigned and Done tabs, assignee. Actions: Assign, Close (archives in Gmail), Reopen, Link to Client, Create Idle Report (servicing `recordIdlePeriod`), Create Purchase Request (procurement `createRequest`), Create Project Task (projects `createTask`), Reply, Save Attachment to Files.
+6. **Replies.** Plain text, original quoted. Request → outbox → job `mail.send` → `messages.send` with thread id, `In-Reply-To`, `References`.
+7. **Files** at `/files`: My Files (private) and Shared (folders). Upload, download, new folder, rename, move, delete (to a 30-day bin). "Save to Files" on an attachment picks the place.
+8. **Privacy and retention.** Private flag, private address list, erase by address, nightly purge.
 
-Out: Pub/Sub push; IMAP; non-Gmail providers; a full personal inbox in the platform (users keep Gmail for that); new outgoing emails that aren't replies; attachments in replies; writing back to Gmail (labels, read state; that needs `gmail.modify`); matching clients by domain; AI triage or summaries; calendar.
+Out: Pub/Sub push; IMAP; non-Gmail providers; composing new emails that aren't replies; attachments in replies; permanent delete in Gmail (Trash only); matching clients by domain; AI triage; calendar; Google Drive sync; file versioning, sharing links to outsiders, in-browser editing; per-folder access lists beyond the rule below.
 
 ## Definitions (defaults; see questions)
 
 | Item | Rule |
 |---|---|
-| Register addresses | `register.client.email` and every active `register.client_contact.email`, lowercased. Read through a `ClientAddressBook` port (register's public API, wired in composition) |
-| Outside participant | An address whose domain is not one of the company's domains (`MAIL_COMPANY_DOMAINS`, default `lift.md`) |
-| Personal import rule | At least one outside participant is a register address, and no participant is on the owner's private list. Decided from message headers alone, before the body is fetched |
-| Thread | Gmail thread id within one mailbox. A thread links to every client whose address appears in it |
-| Visibility | Shared mailbox thread: members of that inbox with `mail.inbox.read`. Personal mailbox thread: the owner, plus `mail.client.read` holders on the linked client's page, unless marked Private. A Private thread is the owner's alone, including from the Global Admin |
-| Backfill | 90 days back when a mailbox is connected |
-| Retention | Kept until 3 years after the thread's last message, then deleted. Threads linked to an idle report, purchase request or task follow that record. Disconnected personal mailbox: its unlinked threads are deleted 30 days after disconnecting. Deletion reaches backups when they expire (Phase 5: about 4 weeks of point-in-time recovery plus nightly dumps) |
-| Attachments | Stored up to 25 MB per message. Larger ones are listed as "in Gmail only". Executables are blocked. Download only after a clean scan |
-| HTML | Sanitized on import. Shown in a sandboxed `iframe` (no scripts, no forms, no remote images; inline `cid:` images only) |
-| Reply | Plain text, from the mailbox the thread belongs to. Deterministic `Message-ID` (`<mail-out-{id}@lift.md>`). A retry first searches the mailbox for that id, so a retried job sends once |
+| Register addresses | `register.client.email` and active `register.client_contact.email`, lowercased, via a `ClientAddressBook` port (register's public API, wired in composition) |
+| Outside participant | An address whose domain is not in `MAIL_COMPANY_DOMAINS` (default `lift.md`) |
+| Client link | A thread links to every client whose register address is an outside participant; links are refreshed when register addresses change |
+| Visibility | Personal mailbox: the whole mailbox to its owner only. Its client-linked threads also to `mail.client.read` holders on that client's page, unless the owner marked the thread Private or put the address on their private list. Shared mailbox: members only. Private threads and private files are the owner's alone, the Global Admin included |
+| Two-way state | Read, archive, labels and trash done in the platform are sent to Gmail by job `mail.modify` (outbox); changes made in Gmail arrive with the next sync. Last change wins |
+| Backfill | 90 days back on connect |
+| Attachments | Copied to storage at import for shared inboxes and client-linked threads (up to 25 MB per message). For other personal mail, "Open" or "Save to Files" fetches the attachment through a worker job (ready in seconds), so the bucket doesn't fill with every attachment of every mailbox. Executables blocked; download only after a clean scan |
+| HTML | Sanitized on import; shown in a sandboxed `iframe` without scripts, forms or remote images (inline `cid:` images only) |
+| Reply | Deterministic `Message-ID` (`<mail-out-{id}@lift.md>`); a retry searches the mailbox for it first, so a retried job sends once |
+| Retention | Client-linked threads: 3 years after the last message (or as long as a linked work item). Other personal mail: as long as the mailbox is connected and the message is still in Gmail (trash or delete in Gmail removes it here at the next sync). Disconnected mailbox: unlinked threads deleted after 30 days. Backups catch up when they expire (about 4 weeks) |
+| Files: private | Only the owner. Leaving the company: an admin with `files.manage` can move a deactivated user's private files to Shared (audited) |
+| Files: shared | Top folders created by `files.manage` holders, each open to everyone with `files.shared.read` (read) and `files.shared.write` (change) |
+| Files: limits | 100 MB per file; delete goes to a bin for 30 days, then purged; no total quota (Railway bucket is pay per GB) |
 
-## Data model (schema `mail`, migrations take the next free numbers)
+## Data model
+
+Schema `mail`:
 
 | Table | Content |
 |---|---|
-| `mailbox` | kind (`personal`, `shared`), address (unique), owner user (personal only), status (`connecting`, `active`, `paused`, `error`, `disconnected`), Gmail history cursor, last sync, error code, connected by and at, disconnected at |
-| `mailbox_secret` | refresh token sealed with `platform/crypto` SecretBox (context `mail:mailbox:{id}`, `CREDENTIALS_MASTER_KEY`), scopes, rotated at. `lift_app` only; never in a published view |
+| `mailbox` | kind (`personal`, `shared`), address (unique), owner user (personal), status (`connecting`, `active`, `paused`, `error`, `disconnected`), history cursor, last sync, error code, connected and disconnected at |
+| `mailbox_secret` | refresh token sealed with SecretBox (context `mail:mailbox:{id}`, `CREDENTIALS_MASTER_KEY`), scopes |
+| `oauth_code` | sealed code, mailbox, user, expiry (deleted once used) |
 | `inbox_member` | shared mailbox, user |
-| `private_address` | user, address (personal exclusion list) |
-| `thread` | mailbox, Gmail thread id (unique per mailbox), subject, last message at, private flag, and for shared inboxes status (`open`, `assigned`, `done`), assignee and version |
-| `thread_client` | thread, client (FK to `register.client`) |
-| `message` | thread, Gmail message id (unique per mailbox), RFC Message-ID, direction (`in`, `out`), sent at, snippet, text body, sanitized HTML (each capped at 1 MB), size |
-| `participant` | message, role (`from`, `to`, `cc`), address (citext, indexed), display name |
-| `attachment` | message, file (documents), name, type, size, state (`stored`, `too_large`, `blocked`, `pending_scan`) |
-| `thread_link` | thread, entity type (`idle_period`, `purchase_request`, `project_task`), entity id, created by and at |
-| `outgoing` | thread, mailbox, requested by, body, status (`queued`, `sent`, `failed`), Gmail message id, error code |
+| `private_address` | user, address |
+| `thread` | mailbox, Gmail thread id (unique per mailbox), subject, last message at, private flag; shared only: status (`open`, `assigned`, `done`), assignee, version |
+| `thread_client` | thread, client (FK `register.client`) |
+| `message` | thread, Gmail message id (unique per mailbox), RFC Message-ID, direction, sent at, snippet, text body and sanitized HTML (1 MB cap each), size, label ids, unread, in trash |
+| `label` | mailbox, Gmail label id, name, type |
+| `participant` | message, role, address (citext, indexed), name |
+| `attachment` | message, Gmail attachment id, name, type, size, file (documents, null until fetched), state (`remote`, `stored`, `too_large`, `blocked`, `pending_scan`) |
+| `thread_link` | thread, entity type (`idle_period`, `purchase_request`, `project_task`), entity id, by, at |
+| `outgoing` | thread, mailbox, requested by, body, status, Gmail id, error code |
 
-Triggers: messages and participants are append-only (purge deletes whole threads); `outgoing` status only moves forward; `mailbox_secret` has no `SELECT` for `lift_readonly`. The `mail` schema is not granted to `lift_readonly` at all, and no `v_public_*` view exposes mail content (reporting may later get counts only).
+Schema `files`:
+
+| Table | Content |
+|---|---|
+| `folder` | space (`private`, `shared`), owner user (private), parent, name (unique among siblings), deleted at |
+| `entry` | folder, documents file id, name, type, size, source (`upload`, `mail_attachment` with the attachment id), created by and at, deleted at |
+
+Guards: append-only message and participant rows (purge removes whole threads); `outgoing` status moves forward only; a private folder's entries can't move to another user's private folder; neither schema is granted to `lift_readonly`; no published view exposes mail or file content.
 
 ## Permissions
 
 | Code | Allows | Roles (default) |
 |---|---|---|
-| `mail.connect` | connect, pause and disconnect one's own Gmail; reply from it; private list | office roles (not technician, not installation) |
-| `mail.client.read` (sensitive) | the Email card on client pages (non-private threads of personal mailboxes plus threads of shared inboxes one is a member of) | accounting, servicing, sales, admin, management |
-| `mail.inbox.read` | read the shared inboxes one is a member of | office roles |
-| `mail.inbox.work` | assign, close, link, create items, reply from a shared inbox one is a member of | office roles |
-| `mail.inbox.manage` (sensitive) | connect and disconnect shared mailboxes, members | admin |
-| `mail.erase` (sensitive) | erase all stored correspondence with an address | admin |
+| `mail.connect` | connect and use one's own corporate mailbox in the platform | office roles (not technician, not installation) |
+| `mail.client.read` (sensitive) | the Email card on client pages | accounting, servicing, sales, admin, management |
+| `mail.inbox.read` | read shared inboxes one is a member of | office roles |
+| `mail.inbox.work` | assign, close, link, create items, reply in those inboxes | office roles |
+| `mail.inbox.manage` (sensitive) | connect shared mailboxes, members | admin |
+| `mail.erase` (sensitive) | erase stored correspondence with an address | admin |
+| `files.private` | own private storage | all staff |
+| `files.shared.read` | read Shared | office roles |
+| `files.shared.write` | upload, rename, move, delete in Shared | office roles |
+| `files.manage` (sensitive) | top folders, the bin, moving a leaver's private files to Shared | admin |
 
-Membership is data, not a permission: a shared inbox is visible only to its members, even to permission holders. The Global Admin has every code from code (ADR-045), but still needs membership for shared inboxes and never sees Private threads.
+Membership of a shared inbox is data, not a permission: the Global Admin also needs it, and never sees Private threads or another user's private files or mailbox.
 
 ## Ports, adapters, jobs, events
 
-- **`MailboxGateway` port** (`mail/ports.ts`): `authUrl`, `exchangeCode`, `refresh`, `profile`, `listHistory`, `getHeaders`, `getRaw`, `getAttachment`, `findByMessageId`, `send`, `revoke`. Adapter `src/integrations/gmail` (plain `fetch`, typed Zod parsing of every response, a 15 s timeout, retry with backoff on 429 and 5xx). `FakeMailbox` for tests and local demo (fixture `.eml` files).
-- **OAuth without external calls in the request.** `GET /api/v1/mail/oauth/start?mailbox=` redirects to Google with `state` (sealed, bound to the session and the mailbox, 10 minutes), PKCE, `access_type=offline`, `prompt=consent`, `hd=lift.md` and `login_hint`. The callback only checks `state`, seals the code into a `mail.oauth_code` row and emits `mail.oauth_code_received.v1`. Job `mail.connect` exchanges it, checks that the Google account's address equals the mailbox's (a personal mailbox must be the user's own login email), stores the sealed refresh token and starts the backfill. The page polls the mailbox status.
-- **Scopes:** `openid`, `email`, `https://www.googleapis.com/auth/gmail.readonly`, `https://www.googleapis.com/auth/gmail.send`. Not `gmail.modify`, not `https://mail.google.com/`.
-- **Jobs:** `mail.connect`; `mail.sync` (pg-boss schedule every minute, one singleton per mailbox, bounded batch per run); `mail.send` (from outbox event `mail.reply_requested.v1`, 5 retries, at-least-once with the Message-ID check); `mail.revoke`; `mail.purge` (nightly 03:00 Chisinau); `mail.erase`.
-- **Events:** `mail.thread.received.v1` (shared inbox: a bell to members of that inbox); `mail.sync.failed` and `mail.send.failed` (bell to the mailbox owner, or to `mail.inbox.manage` holders for shared mailboxes).
-- **Composition ports to other modules:** `ClientAddressBook` (register: addresses → clients, a client's addresses); `IdleReportCreator` (servicing `recordIdlePeriod`), `PurchaseRequestCreator` (procurement `createRequest`), `ProjectTaskCreator` (projects `createTask`). Each runs under the acting user, with that module's own permission check and audit row. The link is written in the same transaction through `mail.linkThread`.
+- **`MailboxGateway` port:** `authUrl`, `exchangeCode`, `profile`, `listHistory`, `getMessage` (metadata or raw), `getAttachment`, `listLabels`, `modify` (add and remove labels, which covers read, archive and trash), `findByMessageId`, `send`, `revoke`. Adapter `src/integrations/gmail` (plain `fetch`, Zod-parsed responses, 15 s timeout, backoff on 429 and 5xx); `FakeMailbox` for tests and the local demo (fixture `.eml` files).
+- **OAuth without external calls in a request:** `/api/v1/mail/oauth/start` redirects with a sealed `state` (session and mailbox, 10 minutes), PKCE, `access_type=offline`, `prompt=consent`, `hd=lift.md`, `login_hint`. The callback only checks `state` and stores the sealed code; job `mail.connect` exchanges it, checks the Google address equals the mailbox's, stores the token and starts the backfill. The page polls the status.
+- **Jobs:** `mail.connect`, `mail.sync` (every minute, one singleton per mailbox, bounded batch), `mail.modify` (outbox, debounced per thread), `mail.send` (outbox, 5 retries, Message-ID check), `mail.fetch-attachment`, `mail.revoke`, `mail.purge` (nightly 03:00 Chisinau), `mail.erase`, `files.purge-bin` (nightly).
+- **Events:** `mail.thread.received.v1` (bell to members of a shared inbox), `mail.sync.failed` and `mail.send.failed` (bell to owner or to `mail.inbox.manage`).
+- **Composition ports:** `ClientAddressBook` (register); `IdleReportCreator`, `PurchaseRequestCreator`, `ProjectTaskCreator` (servicing, procurement, projects; each runs under the acting user with its own permission check and audit row; the link is written in the same transaction); `FileSaver` (files, used by mail's "Save to Files": copies the stored attachment's object into a files entry, no second download).
 
 ## Routes and screens
 
-- Profile, "Email" card: Connect Gmail, status, last sync, Pause, Disconnect, private addresses.
-- `/admin/mail` ("Shared Inboxes", Administration section): list, Connect Shared Inbox, members, status, Disconnect, Erase Correspondence.
-- `/mail` (Servicing section, "Inboxes"): the user's shared inboxes with open counts. `/mail/inboxes/[id]`: the queue. `/mail/threads/[id]`: the thread with messages, attachments, links, actions and Reply.
-- Client page: an "Email" card (latest 10 threads, "All Emails" link with filters).
-- `GET /api/v1/mail/oauth/start`, `GET /api/v1/mail/oauth/callback`, `GET /api/v1/mail/attachments/[id]` (permission and scan checked, `Content-Disposition: attachment`).
-- All strings ro, ru and en. Loading, empty, error and disabled states on each screen. Components from `@/ui` (DataTable, Drawer, Tabs, Badge); a new `SafeHtmlFrame` component goes into `/ui-preview` and UI-COMPONENTS.md.
+- Menu (Overview section, which never folds): **Mail** (personal inbox plus the user's shared inboxes with unread counts) and **Files**. Administration: **Shared Inboxes**. This places two daily tools at the top; Max may move them.
+- `/mail`, `/mail/threads/[id]`, `/mail/inboxes/[id]`; profile "Email" card (connect, status, pause, disconnect, private addresses); `/admin/mail`.
+- Client page "Email" card (latest 10 threads, "All Emails").
+- `/files` (My Files, Shared; breadcrumb, table of folders and files, upload by button or drop, bin).
+- `GET /api/v1/mail/oauth/start`, `GET /api/v1/mail/oauth/callback`, `GET /api/v1/mail/attachments/[id]`, `POST /api/v1/files/upload`, `GET /api/v1/files/[id]` (presigned download after permission and scan checks).
+- ro, ru and en; loading, empty, error and disabled states; components from `@/ui`; new `SafeHtmlFrame` and `FileBrowser` go into `/ui-preview` and UI-COMPONENTS.md.
 
 ## Google setup (Max, as Workspace super admin; about 20 minutes, free)
 
-1. Google Cloud console, signed in as a lift.md admin: create project `lift-md-platform` under the lift.md organization.
+1. Google Cloud console as a lift.md admin: project `lift-md-platform` under the lift.md organization.
 2. Enable the Gmail API.
-3. OAuth consent screen: user type **Internal**, app name "lift.md platform", support email, the four scopes above.
-4. Credentials: OAuth client, type "Web application", redirect URIs `{APP_URL}/api/v1/mail/oauth/callback` for production and staging, plus `http://localhost:3000/...` for local.
-5. Put the client id and secret into Railway production as `GOOGLE_OAUTH_CLIENT_ID` and `GOOGLE_OAUTH_CLIENT_SECRET` (never in chat or Git).
-6. Admin console → Security → API controls: if third-party app access is restricted, mark the app as **Trusted**.
-7. Create a test mailbox (for example `platform-test@lift.md`) for the staging check, or name an existing one.
+3. OAuth consent screen: user type **Internal**, app name "lift.md platform", support email; scopes `openid`, `email`, `https://www.googleapis.com/auth/gmail.modify`.
+4. OAuth client "Web application" with redirect URIs `{APP_URL}/api/v1/mail/oauth/callback` (production, staging) and `http://localhost:3000/api/v1/mail/oauth/callback`.
+5. Client id and secret into Railway production as `GOOGLE_OAUTH_CLIENT_ID` and `GOOGLE_OAUTH_CLIENT_SECRET` (never in chat or Git).
+6. Admin console → Security → API controls: mark the app **Trusted** if third-party access is restricted.
+7. A test mailbox (for example `platform-test@lift.md`) for the production checks.
 
 ## Phases
 
 | # | What | Exit check |
 |---|---|---|
-| 1 | ADR-065; migration `mail` schema and grants; permissions in the catalogue (catalogue sync adds them to built-in roles once, ADR-045); `MailboxGateway`, `FakeMailbox`, Gmail adapter with recorded-response tests; `ClientAddressBook` in register | Database review; adapter parses recorded fixtures and refuses malformed ones; `lift_readonly` has no access to `mail` (test) |
-| 2 | Connect and disconnect: OAuth start and callback, `mail.connect`, sealed tokens, `mail.revoke`, profile card, `/admin/mail` with members | Security review (state, PKCE, address check, no token in logs, callback makes no outbound call: test asserts no `fetch`); e2e on the fake: connect → active → disconnect |
-| 3 | Pure `mail/engine` (participant matching, import decision, thread-client links, retention dates); `mail.sync` with backfill, cursor-expiry resync, parse with `postal-mime`, sanitize with `sanitize-html`, attachments to storage with scan state | Golden `.eml` fixtures (RO/RU encodings, inline images, forwarded mail, HTML-only mail, 30 MB attachment); property test: a personal mailbox never stores an unmatched or internal-only message; re-running a sync stores nothing twice |
-| 4 | Client Email card, thread page, `SafeHtmlFrame`, Private toggle, private addresses | Component and axe tests (light, dark, phone); a Private thread is invisible to another user and to a Global Admin (integration test); XSS fixtures (script, `onerror`, `javascript:` links, CSS `url()`) render inert. **Demo checkpoint 1** (fake data) |
-| 5 | Shared inbox queue: assign, close, reopen, link to client, create idle report, purchase request and project task with links; bell on new thread | e2e ro: new email in the fake inbox → assign → Create Idle Report → the report shows the email link and the thread shows the report; non-members get 404 |
-| 6 | Replies: compose drawer, `mail.reply_requested.v1`, `mail.send` with `MailComposer`, Message-ID check on retry, outgoing status, failure bell | A retried job sends once (fake); the reply carries the right thread id and headers; a non-owner can't reply from a personal mailbox; audit row has ids only |
-| 7 | Retention and erase: `mail.purge`, disconnect grace, `mail.erase` by address; logger redaction (no subject, body, address or token in logs or audit rows) | Integration tests on purge dates and erase; redaction test over every mail job's log output |
-| 8 | Demo seed (a `Demo:` shared inbox on the fake with 10 fixture threads linked to demo clients); docs; verification loop; ECC audit | Full gate green. **Demo checkpoint 2**. Then, at go-live on production (Phase 5) with Max's go-ahead: connect the test mailbox, run the staging checks below, then the real shared and personal mailboxes |
+| 1 | ADR-065; `mail` schema and grants; permissions (catalogue sync, ADR-045); `MailboxGateway`, `FakeMailbox`, Gmail adapter; `ClientAddressBook` | Database review; adapter tests on recorded responses; `lift_readonly` has no access (test) |
+| 2 | Connect and disconnect (OAuth, `mail.connect`, sealed tokens, `mail.revoke`), profile card, `/admin/mail` and members | Security review; callback makes no outbound call (test); a personal mailbox must match the user's email; e2e on the fake: connect, active, disconnect |
+| 3 | Pure `mail/engine` (participants, client links, retention dates, label mapping); `mail.sync` (backfill, cursor expiry, `postal-mime`, `sanitize-html`, attachment rules) | Golden `.eml` fixtures (RO/RU encodings, inline images, forwarded, HTML-only, 30 MB attachment); re-running a sync stores nothing twice; XSS fixtures inert |
+| 4 | Personal inbox `/mail` and thread page, `SafeHtmlFrame`; `mail.modify` (read, archive, label, trash); Private and private list; client "Email" card | Component and axe tests (light, dark, phone); another user and the Global Admin get 404 on someone's thread; Private threads don't show on client pages; Gmail gets the modify call (fake). **Demo checkpoint 1** |
+| 5 | Shared inbox queue: assign, close, reopen, link, create idle report, purchase request, project task; bell | e2e ro: new email → assign → Create Idle Report → links both ways; non-members 404 |
+| 6 | Replies: compose, `mail.send`, Message-ID check, status, failure bell | A retried job sends once (fake); right thread headers; only the owner replies from a personal mailbox |
+| 7 | `files` schema and module, `/files` with `FileBrowser`, upload and download via `documents`, bin; "Save to Files" from mail (`mail.fetch-attachment` when needed) | e2e ro: save an attachment to My Files and to a Shared folder, download it; private files invisible to others incl. Global Admin; 100 MB limit; scan state respected. **Demo checkpoint 2** |
+| 8 | Retention, erase by address, files bin purge, leaver hand-over; log redaction | Integration tests on purge dates, erase and hand-over; no subject, body, address, file name or token in logs or audit rows |
+| 9 | Demo seed (a `Demo:` shared inbox and a demo personal mailbox on the fake, shared folders with sample files); docs; verification loop; ECC audit | Full gate green. **Demo checkpoint 3**. At go-live: test mailbox checks on production, then shared inboxes, then personal mailboxes |
 
-PRs: A = 1–2, B = 3–4, C = 5–6, D = 7–8. Test-first. Database review on 1, 3 and 7; security review on 2 to 7; TypeScript review on every PR.
+PRs: A = 1–2, B = 3–4, C = 5–6, D = 7, E = 8–9. Test-first. Database review on 1, 3, 7, 8; security review on 2 to 8; TypeScript review on every PR.
 
 ## Go-live coordination with Phase 5
 
-- Production on Railway (Amsterdam), origin from `APP_URL` (crm.lift.md by default, demo moves to staging.lift.md): the OAuth redirect URIs follow it.
+- Production on Railway (Amsterdam), origin from `APP_URL` (crm.lift.md by default, demo moves to staging.lift.md); the OAuth redirect URIs follow it.
 - Outbound traffic open; no static IP needed for Google.
-- Backups (about 4 weeks point-in-time plus nightly encrypted dumps to R2) hold mail too; retention deletes reach them when they expire. Railway encrypts all stored data at rest with AES-256 (volumes, backups, point-in-time archives, buckets, variables; ADR-064 on PR #57); the R2 copies are encrypted before upload.
-- Platform notifications use the Workspace SMTP relay; replies use the Gmail API, so the two don't depend on each other.
-- Go-live checklist items from M9: Google setup done, env vars set, lawyer's notice approved, test mailbox checks passed, then shared inboxes, then personal mailboxes by opt-in.
+- Railway encrypts all stored data at rest with AES-256 (volumes, backups, point-in-time archives, buckets, variables; ADR-064 on PR #57); the R2 copies are encrypted before upload. Backups hold mail and files too.
+- Platform notifications use the Workspace SMTP relay; replies use the Gmail API.
+- **Sizing for Phase 5 (revised for full personal inboxes and Files):** about 20 users, 2 shared inboxes: about 250,000 messages a year, 3 to 5 GB of database a year; attachments copied only for shared and client mail plus what people save to Files, roughly 20 to 60 GB a year in the bucket.
+- Go-live items from M9: Google setup, env vars, the lawyer's notice, test mailbox checks, then shared inboxes, then personal mailboxes.
 
 ## Risks
 
-- **Seeing colleagues' private mail.** Mitigated by the personal import rule decided on headers before the body is fetched, the Private flag, the private list, and no published views. Tested by a property test and by visibility tests including the Global Admin.
-- **Malicious HTML or attachments.** Sanitize on import, sandboxed frame with CSP, remote images blocked (no tracking pixels), downloads only after a scan, executables blocked.
-- **Token theft.** Refresh tokens sealed with AES-GCM, readable only by the worker path, revoked on disconnect; Internal app, so only lift.md accounts can consent; Google's own Workspace controls still apply.
-- **Duplicate reply on retry.** Deterministic Message-ID plus a search before resending.
-- **Gmail cursor expiry or a long outage.** Full resync of the backfill window, idempotent on Gmail message id.
-- **Volume.** Estimate for about 20 users and 2 shared inboxes: 50,000 messages a year, about 1 GB of database and 10 to 30 GB of attachments a year. Sent to Phase 5 for sizing.
-- **Legal notice.** Law 195/2024 needs staff and clients informed. The lawyer reviews a short notice before real mailboxes connect (a go-live item, not code).
+- **Staff mail in the platform.** Personal inboxes are owner-only, Private threads and private files are owner-only even for the Global Admin, no published views, tested in integration tests.
+- **`gmail.modify` can change mail.** No permanent delete exists in the scope; trash is recoverable in Gmail for 30 days; every platform action on a message is audited (ids only).
+- **Malicious HTML or attachments.** Sanitize, sandboxed frame with CSP, no remote images, scan before download, executables blocked.
+- **Token theft.** Sealed tokens, worker-only use, revoke on disconnect, Internal app.
+- **Two-way conflicts.** Last change wins; sync re-reads Gmail's state each minute.
+- **Duplicate reply.** Deterministic Message-ID plus search before resend.
+- **Bucket growth.** Lazy attachment fetch for personal mail; bin purge; sizes shown per folder.
+- **Legal notice** (Law 195/2024) checked by the lawyer before real mailboxes connect.
 
 ## Proposed ADR-065
 
-Email inbox (M9): read Gmail through the Gmail API with per-mailbox OAuth (Internal app, scopes `gmail.readonly` and `gmail.send`; no domain-wide delegation, no IMAP, no Pub/Sub); poll `history.list` every 60 s from the worker; OAuth code exchange in a worker job, so no external call happens inside a request; personal mailboxes import only messages with an outside participant whose address is in the register, decided from headers alone; shared inboxes import everything and are visible only to their members; Private threads are the owner's alone; replies go through `messages.send` via the outbox with a deterministic Message-ID; sanitized HTML in a sandboxed frame; retention of 3 years after the last message, linked threads follow their record, 30-day grace after disconnect; new dependencies `postal-mime` and `sanitize-html`, no Google SDK. Amends [ADR-061](../../docs/DECISIONS.md#adr-061) ("no mailbox reading") and settles the email part of OQ-20.
+Email inbox and corporate files (M9): Gmail API with per-mailbox OAuth (Internal app, scope `gmail.modify`; no domain-wide delegation, no IMAP, no Pub/Sub); the worker polls `history.list` every 60 s and pushes read, archive, label and trash changes back; OAuth code exchange in a worker job; a personal mailbox is the employee's own corporate mailbox, visible in full to its owner only, with client-linked threads also on client pages unless Private; shared inboxes for members only; replies through `messages.send` via the outbox with a deterministic Message-ID; sanitized HTML in a sandboxed frame; a new `files` module with private and shared storage on the existing `documents` bucket, where attachments can be saved; retention as defined in the plan; new dependencies `postal-mime` and `sanitize-html`, no Google SDK. Amends [ADR-061](../../docs/DECISIONS.md#adr-061) and settles the email part of OQ-20.
 
 ## Acceptance criteria (for ROADMAP M9)
 
-- [ ] A staff user connects their own Gmail from the profile page and sees it Active within 1 minute. The refresh token is stored only sealed (a test reads the row and finds no token text). Disconnecting revokes it at Google (fake: `revoke` called; staging: the app is gone from the account's third-party access list).
-- [ ] An email from a client contact appears on that client's page within 2 minutes of arriving in Gmail (staging check with the test mailbox, 10 emails, every one under 2 minutes).
-- [ ] A personal mailbox stores no message without an outside participant from the register, and none that is internal-only (property test over at least 500 generated messages; fixture run of 50 `.eml` files).
-- [ ] An email in a shared inbox becomes an idle report, a purchase request or a project task in one action, linked both ways (e2e `mail-inbox.spec.ts`).
-- [ ] A reply sent from the platform lands in the same Gmail thread and in that mailbox's Sent folder (staging check). A retried send job sends once (integration test with the fake).
-- [ ] Private threads and shared inboxes are invisible to non-owners and non-members, including the Global Admin; `lift_readonly` can't read the `mail` schema (integration tests).
-- [ ] No subject, body, address or token appears in logs or audit rows (redaction test). No external call happens inside a request (callback test).
-- [ ] Purge deletes threads past retention and the unlinked threads of a disconnected mailbox after 30 days. Erase by address removes every stored message with that address (integration tests).
-- [ ] The Google OAuth app is Internal (Max's sign-off on the consent screen), and the lawyer has approved the staff and client notice before the first real mailbox connects.
-- [ ] Standard gate: lint, format, typecheck, i18n, sql:check, unit, component, integration, build, e2e and auth e2e green; axe clean in light, dark and on a phone; no open critical or high security finding.
+- [ ] A staff user connects their own corporate Gmail and sees it Active within 1 minute; only the user's own address can be connected as personal; the refresh token is stored only sealed; disconnecting revokes it.
+- [ ] A new email shows in the platform inbox within 2 minutes, and mark read, archive, label and trash done in the platform show in Gmail within 2 minutes (production check with the test mailbox, 10 emails each).
+- [ ] A personal inbox, its Private threads and private files are invisible to every other user, the Global Admin included; client-linked threads that aren't Private show on the client page for `mail.client.read` holders (integration tests).
+- [ ] An email in a shared inbox becomes an idle report, a purchase request or a project task in one action, linked both ways (e2e `mail-inbox.spec.ts`); non-members get 404.
+- [ ] A reply lands in the same Gmail thread and in Sent (production check); a retried send job sends once (integration test).
+- [ ] An attachment is saved to My Files or a Shared folder in one action and downloads with the same sha256 (e2e `files.spec.ts`).
+- [ ] No subject, body, address, file name or token in logs or audit rows; no external call inside a request; `lift_readonly` can't read `mail` or `files`.
+- [ ] Purge, erase by address, bin purge and leaver hand-over work as defined (integration tests).
+- [ ] The Google OAuth app is Internal (Max's sign-off), and the lawyer approved the notice before the first real mailbox connects.
+- [ ] Standard gate green (lint, format, typecheck, i18n, sql:check, unit, component, integration, build, e2e, auth e2e; axe light, dark, phone; no open critical or high security finding).
 
 ## Questions for Max (default in brackets)
 
-1. **Shared addresses.** Which company addresses should become inboxes, and is each one a real mailbox (a Workspace user) or a Google Group? (`office@lift.md` and `service@lift.md`, both real mailboxes. A Google Group can't be read through the Gmail API. It would need a real mailbox as its member, and we'd connect that mailbox.)
-2. **Personal mailboxes.** Who connects one? (Opt-in per person; nobody is forced.)
-3. **Who reads client mail from personal mailboxes?** (Holders of `mail.client.read`: accounting, servicing, sales, admin, management. The owner can mark any thread Private.)
-4. **What is imported from a personal mailbox?** (Only threads with a register client or contact address; nothing internal-only, nothing else.)
-5. **History on connect.** (The last 90 days.)
-6. **Retention.** (3 years after a thread's last message; threads linked to a work item follow it; a disconnected mailbox's unlinked threads go after 30 days. The lawyer may change this.)
-7. **Replies.** (Plain text, no attachments, replies only; no new emails to arbitrary addresses in M9.)
-8. **"Task" from an email.** Tasks live inside projects today. (Create Project Task with a project picked; for anything else, the inbox thread itself is the to-do, with assignee and Open/Done.)
-9. **Remote images in emails.** (Blocked, so tracking pixels can't report that we opened the email.)
-10. **Client matching by domain** (for example, anyone `@apc.md` counts as that client). (No, exact addresses only, because shared domains like gmail.com would mismatch.)
-11. **New dependencies:** `postal-mime` (MIME parsing) and `sanitize-html` (HTML sanitizing). (Approve both. No Google SDK.)
+1. **Shared addresses:** which, and real mailboxes or Google Groups? (`office@` and `service@`, real mailboxes. A Group can't be read through the Gmail API; we'd connect a real mailbox that receives it.)
+2. **Personal inbox:** connecting optional or for everyone? (Optional per person.)
+3. **Who sees client threads from personal inboxes?** (`mail.client.read`: accounting, servicing, sales, admin, management; the owner can mark Private.)
+4. **History on connect.** (90 days.)
+5. **Retention.** (Client-linked threads 3 years after the last message; the rest follows Gmail while connected; 30 days after disconnect.)
+6. **Replies.** (Plain text, no attachments, replies only in M9.)
+7. **"Task" from an email.** (Project task with a project picked; otherwise the inbox thread is the to-do.)
+8. **Remote images.** (Blocked.)
+9. **Client matching by domain.** (No, exact addresses only.)
+10. **Shared Files access:** one rule for all office staff, or folders per department? (One rule: every office user reads and writes Shared; per-department folders later if needed.)
+11. **Files of someone who leaves.** (An admin moves them to Shared; nothing is deleted automatically.)
+12. **Menu placement.** (Mail and Files in the Overview section at the top; Shared Inboxes under Administration.)
+13. **New dependencies:** `postal-mime` and `sanitize-html`. (Approve both; no Google SDK.)
 
-To verify during implementation: Gmail quota costs on the day of the build; whether `history.list` with `historyTypes=messageAdded` alone is enough for sent replies; the scanner API from M5 phase 1; how Railway handles 25 MB raw-message memory in the worker (stream to storage if needed).
+To verify during implementation: quota costs on the day; label sync details (system labels vs user labels); the scanner API from M5 phase 1; worker memory with 25 MB raw messages (stream to storage if needed); presigned download expiry on Railway buckets.
