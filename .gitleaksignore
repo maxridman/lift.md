@@ -6,3 +6,8 @@ be7ebeea6d7e87d5ebe3824f8613e18ad0f60223:src/platform/action/action.test.ts:gene
 be7ebeea6d7e87d5ebe3824f8613e18ad0f60223:src/platform/action/action.test.ts:generic-api-key:233
 # False positive: a made-up e-Factura test password in an integration test (commit e50119a); replaced by a generated one in the next commit.
 e50119af9bebeb5d907c77040186b9a762a04525:tests/integration/billing-efactura.test.ts:generic-api-key:462
+# False positive: the pinned telegram-bot-api git commit hash (ARG BOT_API_COMMIT), M5 phase 5.
+082288b68a8ecc3c1a32c68042028775cd0059f3:docker/telegram-bot-api/Dockerfile:generic-api-key:10
+# False positives: made-up QR sticker tokens in the lift picker integration test, M5 phase 4.
+11f5f3419e794fa1a306aed233a9bccdfe0de837:tests/integration/telegram-picker.test.ts:generic-api-key:30
+11f5f3419e794fa1a306aed233a9bccdfe0de837:tests/integration/telegram-picker.test.ts:generic-api-key:31

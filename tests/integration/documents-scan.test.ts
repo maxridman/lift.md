@@ -269,7 +269,17 @@ describeWithDb("documents malware scanning", () => {
     async () => {
       const storage = createFakeStorage();
       const scanner = createClamdScanner(parseClamdUrl(process.env.CLAMD_TEST_URL!));
-      const bad = await verified(storage, pdf(EICAR));
+      // Real scanners match EICAR only at the start of a file, which no allowed type can
+      // pass the type check with: the stored bytes are swapped after the check, as a
+      // file whose type is fine but whose content is malware would look in storage.
+      const bad = await verified(storage, pdf("swapped below"));
+      const [key] = [...storage.objects.keys()].filter(
+        (k) => k.includes(bad) && !k.startsWith("incoming/"),
+      );
+      storage.objects.set(key!, {
+        body: new TextEncoder().encode(EICAR),
+        contentType: "application/pdf",
+      });
       const good = await verified(storage, pdf("fine"));
       const scan = async (fileId: string) =>
         (await scanFile(db, { storage, scanner }, { fileId, eventId: await storedEvent(fileId) }))
