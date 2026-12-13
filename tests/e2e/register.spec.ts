@@ -50,6 +50,8 @@ test("the register chain from client to fee is entered in the UI", async ({ page
   ]);
   await signIn(page, adminEmail);
 
+  // Sections other than the current page's start folded for a Global Admin.
+  await page.getByRole("button", { name: "Register", exact: true }).click();
   await page.getByRole("link", { name: "Clients" }).first().click();
   await expect(page).toHaveURL(/\/en\/register\/clients$/);
   await expect(page.getByRole("heading", { name: "Clients", level: 1 })).toBeVisible();

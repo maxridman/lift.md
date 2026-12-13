@@ -102,7 +102,7 @@ The server passes the actor's permission set to `AppShell` once per request; `Si
 |---|---|---|---|
 | Theme (light, dark, system) | `localStorage` key `ui-theme`, applied by `next-themes` before paint (no flash) | `identity.user_preference` | root layout |
 | Language | the URL prefix, remembered in the next-intl cookie `ui-locale`; switching keeps the path and query (table state, tab) | `user.locale` | proxy, root layout |
-| Sidebar collapsed, default table density | cookie `ui-prefs` (read by the server so the first render has no layout jump; under 4 KB) | `identity.user_preference`, mirrored in the cookie | `AppShell`, `DataTable` |
+| Sidebar collapsed, default table density, folded menu sections (`navSections`, up to 16 ids) | cookie `ui-prefs` (read by the server so the first render has no layout jump; under 4 KB) | `identity.user_preference`, mirrored in the cookie | `AppShell`, `DataTable` |
 | Table preferences per `DataTable` id (visible columns, order, widths, density) | `localStorage` | `identity.user_preference` (`scope = 'table'`) | `DataTable` |
 | Saved views per `DataTable` id | n/a | `identity.user_preference` (`scope = 'view'`) | `DataTable` |
 

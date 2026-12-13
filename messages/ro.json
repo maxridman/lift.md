@@ -455,7 +455,11 @@
     "payrollSettings": "Bonus pe Montare",
     "registerChanges": "Schimbări În Registru",
     "companyRegister": "Registrul De Stat",
-    "companySearch": "Căutare Companii"
+    "companySearch": "Căutare Companii",
+    "groupFinance": "Finanțe",
+    "groupSettings": "Setări",
+    "bankRules": "Categorii Bancare",
+    "payrollBonus": "Bonus pe Montare"
   },
   "problems": {
     "forbidden": "Nu aveți drept pentru această acțiune.",

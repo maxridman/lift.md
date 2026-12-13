@@ -9,6 +9,7 @@ import {
   savedViewSchema,
   SHELL_PREFS_COOKIE,
   shellPrefsCookie,
+  shellPrefsSchema,
   tableIdSchema,
   tablePrefsKey,
   themeSchema,
@@ -99,6 +100,24 @@ describe("table preferences in localStorage", () => {
 });
 
 describe("server-side preference schemas", () => {
+  it("keeps folded navigation sections and refuses bad ids or too many", () => {
+    const base = { v: 1, sidebarCollapsed: false, density: "comfortable" } as const;
+    expect(shellPrefsSchema.safeParse(base).success).toBe(true);
+    expect(
+      shellPrefsSchema.parse({ ...base, navSections: { finance: false } }).navSections,
+    ).toEqual({
+      finance: false,
+    });
+    expect(shellPrefsSchema.safeParse({ ...base, navSections: { "Bad Id": true } }).success).toBe(
+      false,
+    );
+    expect(shellPrefsSchema.safeParse({ ...base, navSections: { finance: "yes" } }).success).toBe(
+      false,
+    );
+    const tooMany = Object.fromEntries(Array.from({ length: 17 }, (_, i) => [`s${i}`, true]));
+    expect(shellPrefsSchema.safeParse({ ...base, navSections: tooMany }).success).toBe(false);
+  });
+
   it("accepts DataTable ids and refuses LIKE wildcards, spaces and long ids", () => {
     expect(tableIdSchema.safeParse("identity.users").success).toBe(true);
     expect(tableIdSchema.safeParse("register.elevators-v2").success).toBe(true);
