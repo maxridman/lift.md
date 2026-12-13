@@ -22,6 +22,7 @@ const twMerge = extendTailwindMerge({
             "secondary",
             "kpi",
             "input-touch",
+            "logo-hero",
           ],
         },
       ],

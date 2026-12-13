@@ -86,6 +86,11 @@
   --text-kpi--line-height: 38px;
   --text-kpi--font-weight: 700;
   --text-kpi--letter-spacing: -0.02em;
+  /* Large word mark above the sign-in card (Max, 2026-12-13) */
+  --text-logo-hero: 48px;
+  --text-logo-hero--line-height: 56px;
+  --text-logo-hero--font-weight: 700;
+  --text-logo-hero--letter-spacing: -0.03em;
   /* 16px inputs on phones so iOS does not zoom on focus */
   --text-input-touch: 16px;
   --text-input-touch--line-height: 24px;
@@ -144,17 +149,19 @@
   --animate-pulse: pulse 1.6s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
 
-/* Display font for the four heading sizes. Tailwind's text-* utilities cannot
+/* Display font for the heading sizes and the large word mark. Tailwind's text-* utilities cannot
    carry a font family, so it is set here once. Russian headings stay in Inter
    (same weight) so Cyrillic never mixes fonts. */
 @layer utilities {
   .text-page-title,
   .text-section-title,
   .text-card-title,
-  .text-kpi {
+  .text-kpi,
+  .text-logo-hero {
     font-family: var(--font-display);
   }
-  :lang(ru) :is(.text-page-title, .text-section-title, .text-card-title, .text-kpi) {
+  :lang(ru)
+    :is(.text-page-title, .text-section-title, .text-card-title, .text-kpi, .text-logo-hero) {
     font-family: var(--font-sans);
   }
 }
