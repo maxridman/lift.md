@@ -11,6 +11,10 @@ ARG FINAL_STAGE=runtime
 
 FROM node:24-bookworm-slim AS deps
 WORKDIR /app
+# Debian security fixes newer than the node base image (Trivy fails the build on
+# fixed HIGH/CRITICAL findings, ci.yml).
+RUN apt-get update && apt-get upgrade -y --no-install-recommends \
+  && rm -rf /var/lib/apt/lists/*
 RUN corepack enable && corepack prepare pnpm@12.29.0 --activate
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
@@ -56,7 +60,15 @@ CMD ["tsx", "scripts/backup.ts"]
 FROM node:24-bookworm-slim AS runtime
 WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
-RUN groupadd --system app && useradd --system --gid app --no-create-home app
+# Debian security fixes newer than the base image; the web app runs `node
+# server.js` only, so the bundled npm, npx and corepack (and their own
+# dependencies, e.g. node-tar) are removed rather than patched.
+RUN apt-get update && apt-get upgrade -y --no-install-recommends \
+  && rm -rf /var/lib/apt/lists/* \
+  && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+     /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+     /usr/local/bin/pnpm /usr/local/bin/pnpx /usr/local/bin/yarn /usr/local/bin/yarnpkg \
+  && groupadd --system app && useradd --system --gid app --no-create-home app
 COPY --from=build --chown=app:app /app/.next/standalone ./
 COPY --from=build --chown=app:app /app/.next/static ./.next/static
 USER app
