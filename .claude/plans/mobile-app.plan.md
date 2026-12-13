@@ -1,6 +1,6 @@
 # Mobile app for field staff (post-M8 candidate)
 
-Status: **posted to Max 2026-12-13 for a decision; no code until he confirms.** Branch `claude/project-thread-kra46y`. Next free ADR at writing: **ADR-064** (M5 holds 063); renumber if taken.
+Status: **confirmed by Max 2026-12-13 (option B + A, "Telegram Mini App + web app icon"); recorded as ADR-064. Questions 2 to 5 run on their defaults. Building starts after M5 (phase 3 linking is a prerequisite), one milestone at a time.** Branch `claude/project-thread-kra46y`. ADR-064 (M5 holds 063).
 
 ## Why and for whom
 

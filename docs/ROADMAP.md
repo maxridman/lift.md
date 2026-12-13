@@ -266,13 +266,13 @@ flowchart LR
 
 **Acceptance criteria:** the ASP file imports in under 5 minutes; a re-run of the same file reports "unchanged"; a file with missing columns or a large row drop is rejected and changes nothing; searching by IDNO, by a Latin or Cyrillic name, or by a name with its legal form finds the company in under 50 ms (95th percentile); a client can be created from the register with a duplicate-IDNO warning.
 
-## Mobile app for field staff (post-M8 candidate, plan awaiting Max)
+## Mobile app for field staff (after M5, ADR-064)
 
 **Outcome:** technicians and installers reach the field pages in one tap from Telegram or the phone home screen, scan stickers in-app and are not asked to log in again, with no second codebase.
 
-**Plan:** [mobile-app.plan.md](../.claude/plans/mobile-app.plan.md). Recommended: a Telegram Mini App plus an installable web app, no new dependency; native store apps (Capacitor) compared and not recommended. Depends on M5 Telegram linking. Max decides before any code.
+**Plan:** [mobile-app.plan.md](../.claude/plans/mobile-app.plan.md). Max chose a Telegram Mini App plus an installable web app on 2026-12-13 ([ADR-064](DECISIONS.md#adr-064)); no new dependency, no native store apps. Starts after M5, whose Telegram linking it uses.
 
-**Acceptance criteria (if the recommendation is chosen):**
+**Acceptance criteria:**
 - [ ] Lighthouse "installable" passes for `/ro/m` on Android Chrome; the installed app opens full screen on the field home (Android and iPhone screenshots).
 - [ ] `telegram-init-data.test.ts`: a valid launch payload passes; a changed field, a wrong bot token, data older than 5 minutes or a reused hash is refused; 100% branch coverage of the engine file.
 - [ ] `auth-telegram.test.ts`: a linked technician gets a `source = telegram` session lasting 24 hours; unlinked, deactivated and 2FA-role users get `403` and no session; every case is audited.
