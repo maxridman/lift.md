@@ -22,7 +22,8 @@ import {
   searchCompanies,
 } from "@/modules/companydir";
 import type { FileAccess, ObjectStorage, PdfRenderer } from "@/modules/documents";
-import type { ClientAddressBook, MailboxGateway } from "@/modules/mail";
+import { getOwnEmail } from "@/modules/identity";
+import type { ClientAddressBook, ConnectDeps, MailboxGateway } from "@/modules/mail";
 import type { Mailer } from "@/modules/notifications";
 import { type CompanyLookup, matchClientsByAddress, type PeriodLock } from "@/modules/register";
 import type { SupplierDetails, VatPolicy } from "@/modules/sales";
@@ -191,3 +192,20 @@ export const clientAddressBook: ClientAddressBook = {
   match: (db, ctx, addresses, publicDomains) =>
     matchClientsByAddress(db, ctx, { addresses, publicDomains }),
 };
+
+/** The signed-in user's own address for personal mailboxes (ADR-065). */
+export const staffDirectory: ConnectDeps["staff"] = { ownEmail: getOwnEmail };
+
+/**
+ * What a request needs to connect a mailbox: the sealing box, the consent-URL
+ * builder (pure, no network) and the public origin for Google's redirect.
+ */
+export function appMailConnectDeps(): ConnectDeps {
+  const env = serverEnv();
+  return {
+    box: appSecretBox(),
+    gateway: mailGatewayFromEnv(env),
+    appUrl: env.APP_URL ?? "http://localhost:3000",
+    staff: staffDirectory,
+  };
+}

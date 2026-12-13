@@ -196,4 +196,22 @@ export const QUEUES: readonly QueueSpec[] = [
     expireInSeconds: 3600,
     deadLetter: DEAD_LETTER,
   },
+  {
+    // The code is taken once and Google's codes are single-use: a failure is
+    // recorded on the mailbox, not retried (the user connects again).
+    name: "mail.connect",
+    retryLimit: 0,
+    expireInSeconds: 120,
+    deadLetter: DEAD_LETTER,
+  },
+  {
+    // Revoking twice is harmless (an invalid token counts as revoked).
+    name: "mail.revoke",
+    retryLimit: 5,
+    retryDelay: 60,
+    retryBackoff: true,
+    retryDelayMax: 3600,
+    expireInSeconds: 120,
+    deadLetter: DEAD_LETTER,
+  },
 ];

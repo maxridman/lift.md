@@ -34,7 +34,7 @@ import {
   upsertOverride,
   type UserRow,
 } from "../db/admin";
-import { insertUser, selectUserNames } from "../db/users";
+import { insertUser, selectActiveUserEmail, selectUserNames } from "../db/users";
 import {
   effectivePermissions,
   globalAdminPermissions,
@@ -537,4 +537,14 @@ export async function userNames(
   authorize(ctx, "audit.read");
   const valid = [...new Set(ids)].filter((id) => z.uuid().safeParse(id).success).slice(0, 200);
   return new Map((await selectUserNames(db, valid)).map((u) => [u.id, u.name]));
+}
+
+/**
+ * The signed-in user's own email (M9: a personal mailbox must be the user's own
+ * corporate address, ADR-065). Only for oneself; null when not a user session.
+ */
+export async function getOwnEmail(db: Db, ctx: ActorContext): Promise<string | null> {
+  authorize(ctx, "identity.self.manage");
+  if (ctx.kind !== "user") return null;
+  return selectActiveUserEmail(db, ctx.userId);
 }

@@ -21,6 +21,7 @@ export {
   type MessageRef,
   type RawMessage,
   type SentMessage,
+  type StaffDirectory,
 } from "./ports";
 export {
   BACKFILL_DAYS,
@@ -30,3 +31,28 @@ export {
   type MailboxStatus,
   MAX_MESSAGE_BYTES,
 } from "./engine/model";
+export {
+  CONNECT_SUBSCRIBER,
+  MAILBOX_AUTHORIZED,
+  MAILBOX_CONNECTED,
+  MAILBOX_DISCONNECTED,
+  REVOKE_SUBSCRIBER,
+} from "./service/events";
+export {
+  addInboxMember,
+  CALLBACK_PATH,
+  completeConnect,
+  type ConnectDeps,
+  disconnectMailbox,
+  listMyMailboxes,
+  listSharedInboxes,
+  type MailboxView,
+  removeInboxMember,
+  runConnect,
+  runRevoke,
+  setMailboxPaused,
+  type SharedInboxView,
+  startConnect,
+  sweepExpiredOauthCodes,
+  type WorkerDeps,
+} from "./service/mailboxes";

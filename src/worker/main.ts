@@ -10,6 +10,7 @@ import { Pool } from "pg";
 import {
   efacturaFactoryFromEnv,
   mailerFromEnv,
+  mailGatewayFromEnv,
   pdfRendererFromEnv,
   periodLock,
   registerSourceFromEnv,
@@ -21,6 +22,7 @@ import {
 } from "@/composition";
 import { failStaleBankImports } from "@/modules/bank";
 import { type PdfRenderer, sweepStaleUploads } from "@/modules/documents";
+import { sweepExpiredOauthCodes } from "@/modules/mail";
 import { expireStaleDeliveries } from "@/modules/notifications";
 import { chisinauHour, todayInChisinau } from "@/platform/dates";
 import { poolConfig } from "@/platform/db";
@@ -45,6 +47,7 @@ import {
 } from "./handlers/bank";
 import { COMPANYDIR_SYNC, companydirSyncHandler } from "./handlers/companydir";
 import { verifyUploadHandler } from "./handlers/documents";
+import { connectMailboxHandler, revokeMailboxHandler } from "./handlers/mail";
 import { alertAdmins, deliverHandler } from "./handlers/notifications";
 import {
   linkProcurementHandler,
@@ -215,6 +218,22 @@ async function main(): Promise<void> {
   // Nightly at 02:30 Chisinau; pg-boss keeps one schedule per name (re-registering updates it).
   await boss.schedule("reporting.refresh", "30 2 * * *", NIGHTLY, { tz: "Europe/Chisinau" });
 
+  // Mail (ADR-065): only when a gateway is configured (MAIL_GATEWAY != off).
+  const mailGateway = mailGatewayFromEnv(env);
+  if (mailGateway) {
+    const mailDeps = { box, gateway: mailGateway };
+    const connectMailbox = connectMailboxHandler(db, mailDeps);
+    await boss.work("mail.connect", async ([job]) => {
+      if (!job) return;
+      log.info({ jobId: job.id, outcome: await connectMailbox(job) }, "mailbox connect handled");
+    });
+    const revokeMailbox = revokeMailboxHandler(db, mailDeps);
+    await boss.work("mail.revoke", async ([job]) => {
+      if (!job) return;
+      log.info({ jobId: job.id, outcome: await revokeMailbox(job) }, "mailbox token revoked");
+    });
+  }
+
   const syncLog = log.child({ queue: COMPANYDIR_SYNC });
   const syncCompanies = companydirSyncHandler(db, {
     source: registerSourceFromEnv(env),
@@ -293,6 +312,9 @@ async function main(): Promise<void> {
     )
       .then((failed) => failed && log.warn({ failed }, "stale bank imports failed"))
       .catch((error: unknown) => log.error({ err: error }, "bank import sweep failed"));
+    sweepExpiredOauthCodes(db)
+      .then((swept) => swept && log.info({ swept }, "expired mail codes deleted"))
+      .catch((error: unknown) => log.error({ err: error }, "mail code sweep failed"));
   }, SWEEP_INTERVAL_MS);
 
   // Once a night (from 02:00 Chisinau), checked hourly; one worker runs it.

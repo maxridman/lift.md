@@ -50,6 +50,7 @@ const SERVICES: Record<string, number> = {
 
 /** Exports that are not permission-checked services, and why. */
 const NOT_SERVICES: Record<string, string> = {
+  "mail.sweepExpiredOauthCodes": "worker sweep, no actor",
   "mail.gatewayErrorCode": "pure helper (reads an error's code)",
   "bank.dedupHash": "pure engine",
   "bank.summarizeStatement": "pure engine",

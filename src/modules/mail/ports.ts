@@ -162,3 +162,8 @@ export interface ClientAddressBook {
     publicDomains: ReadonlySet<string>,
   ): Promise<Record<string, ClientAddressMatch[]>>;
 }
+
+/** The signed-in user's own sign-in email (identity), for personal mailboxes. */
+export interface StaffDirectory {
+  ownEmail(db: DbExecutor, ctx: ActorContext): Promise<string | null>;
+}
