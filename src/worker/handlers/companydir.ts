@@ -2,14 +2,16 @@ import { tmpdir } from "node:os";
 
 import {
   type RegisterSource,
+  type RunOutcome,
+  runSyncJob,
   SYNC_REQUESTED,
-  type SyncReport,
-  syncFromSource,
 } from "@/modules/companydir";
+import type { ObjectStorage } from "@/modules/documents";
 import { systemActor } from "@/platform/actor";
 import { todayInChisinau } from "@/platform/dates";
 import type { Db } from "@/platform/db/transaction";
 import { newId } from "@/platform/ids";
+import type { Logger } from "@/platform/logger";
 
 export const COMPANYDIR_SYNC = "companydir.sync";
 
@@ -19,28 +21,33 @@ export function isBillingClose(now: Date): boolean {
 }
 
 /**
- * `companydir.sync`: the daily check of the ASP page. A job with
- * `{ manual: true, requestedBy }`, or the outbox event
- * `companydir.sync_requested.v1` carrying it ("Run import now"), comes from
- * an admin and runs on any day.
+ * `companydir.sync`: the daily check of the ASP page, or a run an admin
+ * queued ("Run Import Now", "Upload Register File"), which arrives as the
+ * outbox event `companydir.sync_requested.v1` carrying its `runId` and runs
+ * on any day. Each run records its phase, progress and outcome in
+ * `companydir.sync_run` (ADR-062) and logs one info line per phase.
  */
 export function companydirSyncHandler(
   db: Db,
-  source: RegisterSource,
+  deps: { source: RegisterSource; storage: ObjectStorage; log?: Pick<Logger, "info" | "warn"> },
   now: () => Date = () => new Date(),
 ) {
-  return async (job: { data?: unknown }): Promise<SyncReport | { outcome: "skipped" }> => {
+  return async (job: {
+    data?: unknown;
+  }): Promise<{ outcome: "skipped" } | { runs: RunOutcome[] }> => {
     const raw = (job.data ?? {}) as { type?: unknown; payload?: unknown };
     const data = (
       raw.type === SYNC_REQUESTED && typeof raw.payload === "object" ? (raw.payload ?? {}) : raw
-    ) as { manual?: unknown; requestedBy?: unknown };
-    const manual = data.manual === true;
+    ) as { manual?: unknown; runId?: unknown };
+    const manual = data.manual === true || typeof data.runId === "string";
     if (!manual && isBillingClose(now())) return { outcome: "skipped" };
-    const onBehalfOf = typeof data.requestedBy === "string" ? data.requestedBy : undefined;
-    const actor = systemActor("worker:companydir", ["companydir.sync"], {
-      requestId: newId(),
-      onBehalfOf,
-    });
-    return syncFromSource(db, actor, source, { tmpDir: tmpdir() });
+    const worker = systemActor("worker:companydir", ["companydir.sync"], { requestId: newId() });
+    const result = await runSyncJob(
+      db,
+      worker,
+      { ...deps, tmpDir: tmpdir(), now },
+      { runId: typeof data.runId === "string" ? data.runId : undefined, scheduled: !manual },
+    );
+    return Array.isArray(result) ? { runs: result } : result;
   };
 }

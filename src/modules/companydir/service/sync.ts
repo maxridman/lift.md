@@ -93,8 +93,11 @@ export type RejectReason =
   | "too_large"
   | "unreadable";
 
-/** A `running` snapshot older than this is taken to have died with its worker. */
-export const STALE_RUN_MS = 30 * 60 * 1000;
+/**
+ * A run with no progress write or heartbeat for this long is taken to have
+ * died with its worker (ADR-062): its run is failed, its snapshot retried.
+ */
+export const STALE_RUN_MS = 15 * 60 * 1000;
 
 /** A file the import refuses; nothing was written but the snapshot row. */
 export class SyncRejected extends Error {
@@ -110,6 +113,27 @@ export interface ImportFile {
   path: string;
   sha256: string;
   source: RegisterFileInfo | null;
+  /** The stored upload (documents) the file came from, for trigger `upload`. */
+  fileId?: string;
+}
+
+/**
+ * Where an import reports how far it got (service/runs.ts writes it to the
+ * run row, throttled, on its own connection). Calls never wait on the
+ * database, so a slow write can't hold the import's transaction.
+ */
+export interface SyncProgress {
+  phase(phase: "checking" | "downloading" | "reading" | "applying"): void;
+  snapshot(snapshotId: string): void;
+  bytes(done: number, total: number | null): void;
+  rows(read: number, applied: number): void;
+}
+
+/** The register page could not be read or the file not downloaded. */
+export class SourceFailed extends Error {
+  constructor(readonly detail: string) {
+    super(`register download failed: ${detail}`);
+  }
 }
 
 export interface SyncReport {
@@ -122,12 +146,15 @@ export interface SyncReport {
   rowsRemoved?: number;
   warnings?: Record<string, number>;
   rejectReason?: RejectReason;
+  /** What failed the check, e.g. "30 rows, last file 42" (counts and names, no register data). */
+  rejectDetail?: string;
 }
 
 export interface SyncOptions {
   /** Largest allowed change in the row count against the last applied file, in percent. */
   maxRowChangePct?: number;
   now?: () => Date;
+  progress?: SyncProgress;
 }
 
 export function sha256File(bytes: Buffer): string {
@@ -167,8 +194,15 @@ export async function importRegisterFile(
     snapshotId = seen.id;
   } else {
     snapshotId = newId();
-    await insertSnapshot(db, { id: snapshotId, fileSha256: file.sha256, ...start });
+    await insertSnapshot(db, {
+      id: snapshotId,
+      fileSha256: file.sha256,
+      fileId: file.fileId ?? null,
+      ...start,
+    });
   }
+  options.progress?.snapshot(snapshotId);
+  options.progress?.phase("reading");
 
   try {
     const report = await db.transaction((tx) => applyFile(tx, ctx, file, snapshotId, options));
@@ -182,7 +216,14 @@ export async function importRegisterFile(
         : "internal_error",
       finishedAt: now(),
     });
-    if (rejected) return { snapshotId, outcome: "rejected", rejectReason: error.reason };
+    if (rejected) {
+      return {
+        snapshotId,
+        outcome: "rejected",
+        rejectReason: error.reason,
+        ...(error.detail ? { rejectDetail: error.detail } : {}),
+      };
+    }
     throw error;
   }
 }
@@ -211,21 +252,37 @@ export async function syncFromSource(
   deps: { tmpDir: string } & SyncOptions,
 ): Promise<SyncReport> {
   authorize(ctx, PERMISSION);
-  const info = await source.latest();
+  deps.progress?.phase("checking");
+  const info = await fromSource(() => source.latest());
   const now = deps.now ?? (() => new Date());
   const last = await lastDownloadedSnapshot(db, new Date(now().getTime() - STALE_RUN_MS));
   if (last && sameFile(info, last.source)) return { snapshotId: last.id, outcome: "unchanged" };
   const path = join(deps.tmpDir, `asp-register-${newId()}.xlsx`);
   try {
-    const { sha256 } = await source.download(info, path);
+    deps.progress?.phase("downloading");
+    deps.progress?.bytes(0, info.contentLength);
+    const { sha256 } = await fromSource(() =>
+      source.download(info, path, (done) => deps.progress?.bytes(done, info.contentLength)),
+    );
     return await importRegisterFile(db, ctx, { path, sha256, source: info }, deps);
   } finally {
     await rm(path, { force: true });
   }
 }
 
+/** Errors of the source become SourceFailed with a short message (no register data). */
+async function fromSource<T>(call: () => Promise<T>): Promise<T> {
+  try {
+    return await call();
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "unknown";
+    throw new SourceFailed(message.replace(/\s+/g, " ").slice(0, 200));
+  }
+}
+
 interface Counters {
   total: number;
+  applied: number;
   created: number;
   changed: number;
   warnings: Record<string, number>;
@@ -244,6 +301,7 @@ async function applyFile(
   const firstLoad = previous === null;
   const counters: Counters = {
     total: 0,
+    applied: 0,
     created: 0,
     changed: 0,
     warnings: {},
@@ -276,6 +334,7 @@ async function applyFile(
           keyCounts,
           duplicateKeys,
           now,
+          progress: options.progress,
         });
       } else if (isLookupSheet(name)) {
         const licensed = isLicensedSheet(name);
@@ -398,6 +457,7 @@ interface SheetContext {
   keyCounts: Map<string, number>;
   duplicateKeys: Set<string>;
   now: () => Date;
+  progress?: SyncProgress;
 }
 
 /** Reads sheet `Company`: title row, header row, then data rows in batches. */
@@ -419,6 +479,7 @@ async function readCompanySheet(rows: AsyncIterable<SheetRow>, c: SheetContext):
       if (mapped.missing.length > 0)
         throw new SyncRejected("missing_headers", mapped.missing.join("; "));
       index = mapped.index as HeaderIndex;
+      c.progress?.phase("applying");
       continue;
     }
     const result = toCompanyRecord(row.cells, index);
@@ -431,14 +492,21 @@ async function readCompanySheet(rows: AsyncIterable<SheetRow>, c: SheetContext):
     for (const w of result.record.warnings) bump(c.counters.warnings, w);
     batch.push(withUniqueKey(result.record, c));
     if (batch.length >= BATCH) {
-      await applyBatch(batch, c);
+      await applyCounted(batch, c);
       batch = [];
     }
   }
-  if (batch.length > 0) await applyBatch(batch, c);
+  if (batch.length > 0) await applyCounted(batch, c);
   if (snapshotDate === null) throw new SyncRejected("no_snapshot_date");
   if (index === null) throw new SyncRejected("missing_headers");
   return snapshotDate;
+}
+
+async function applyCounted(batch: readonly KeyedRecord[], c: SheetContext): Promise<void> {
+  c.progress?.rows(c.counters.total, c.counters.applied);
+  await applyBatch(batch, c);
+  c.counters.applied += batch.length;
+  c.progress?.rows(c.counters.total, c.counters.applied);
 }
 
 function bump(

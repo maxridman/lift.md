@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  bigint,
   boolean,
   check,
   date,
@@ -80,6 +81,73 @@ export const snapshot = companydirSchema.table(
     ),
     check("snapshot_sha_ck", sql`${t.fileSha256} ~ '^[0-9a-f]{64}$'`),
     index("snapshot_date_idx").on(t.snapshotDate),
+  ],
+);
+
+/** Phases a run moves through; the last four are final. */
+export const SYNC_PHASES = [
+  "queued",
+  "checking",
+  "downloading",
+  "reading",
+  "applying",
+  "done",
+  "unchanged",
+  "failed",
+  "rejected",
+] as const;
+export const ACTIVE_SYNC_PHASES = [
+  "queued",
+  "checking",
+  "downloading",
+  "reading",
+  "applying",
+] as const;
+
+/**
+ * One import run, from the request to its outcome (ADR-062, Max 2026-12-13):
+ * scheduled, "Run Import Now" or an uploaded file. The worker writes its
+ * phase and counters as it goes, outside the import's transaction, so the
+ * admin page shows progress; a run that found the same file, or failed
+ * before a snapshot row existed, still leaves its row here.
+ */
+export const syncRun = companydirSchema.table(
+  "sync_run",
+  {
+    id: uuid().primaryKey(),
+    trigger: text().notNull(),
+    phase: text().notNull().default("queued"),
+    /** Null for the scheduled run. */
+    requestedBy: uuid("requested_by"),
+    requestedAt: timestamp("requested_at", { withTimezone: true }).notNull().defaultNow(),
+    startedAt: timestamp("started_at", { withTimezone: true }),
+    /** Moves with every progress write and the worker's heartbeat. */
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+    /** The uploaded register file (documents), for trigger `upload`. */
+    fileId: uuid("file_id"),
+    snapshotId: uuid("snapshot_id").references(() => snapshot.id),
+    bytesDone: bigint("bytes_done", { mode: "number" }).notNull().default(0),
+    bytesTotal: bigint("bytes_total", { mode: "number" }),
+    rowsRead: integer("rows_read").notNull().default(0),
+    rowsApplied: integer("rows_applied").notNull().default(0),
+    /** The last applied snapshot's row count: the estimate while the total is unknown. */
+    rowsExpected: integer("rows_expected"),
+    /** A short code and detail, never register data (e.g. "download_failed: file too large"). */
+    error: text(),
+  },
+  (t) => [
+    check("sync_run_trigger_ck", sql`${t.trigger} IN ('schedule','manual','upload')`),
+    check(
+      "sync_run_phase_ck",
+      sql`${t.phase} IN ('queued','checking','downloading','reading','applying','done','unchanged','failed','rejected')`,
+    ),
+    check("sync_run_upload_ck", sql`(${t.trigger} = 'upload') = (${t.fileId} IS NOT NULL)`),
+    index("sync_run_requested_idx").on(t.requestedAt),
+    // At most one run waiting or working: a second request is refused (sync_running).
+    uniqueIndex("sync_run_one_active_uq")
+      .on(sql`(true)`)
+      .where(sql`${t.phase} IN ('queued','checking','downloading','reading','applying')`),
   ],
 );
 

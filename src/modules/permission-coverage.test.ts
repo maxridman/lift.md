@@ -85,6 +85,7 @@ const NOT_SERVICES: Record<string, string> = {
   "billing.isEFacturaEndpoint": "pure",
   "billing.planOldestFirst": "pure",
   "companydir.normalizeCompanyName": "pure: the search form of a company name",
+  "companydir.isStale": "pure: whether a run row went quiet",
   "audit.recordAudit": "the write half: called inside a service after its own authorize",
   "audit.lastActionAt":
     "the read half of a caller's cool-down: called after its own authorize, returns a time only",

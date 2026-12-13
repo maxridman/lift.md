@@ -328,13 +328,13 @@ describeWithDb("company directory import", () => {
       expect((await importRegisterFile(db, worker(), f)).outcome).toBe("unchanged");
     });
 
-    it("takes over a run that has been running for over 30 minutes, not a recent one", async () => {
+    it("takes over a run that has been running for over 15 minutes, not a recent one", async () => {
       const recent = await file(rows, { date: "02.02.2027" });
       await seedSnapshot(recent.sha256, "running", new Date(Date.now() - 60_000));
       expect((await importRegisterFile(db, worker(), recent)).outcome).toBe("unchanged");
 
       const stale = await file(rows, { date: "03.02.2027" });
-      const id = await seedSnapshot(stale.sha256, "running", new Date(Date.now() - 31 * 60_000));
+      const id = await seedSnapshot(stale.sha256, "running", new Date(Date.now() - 16 * 60_000));
       expect(await importRegisterFile(db, worker(), stale)).toMatchObject({
         snapshotId: id,
         outcome: "applied",
