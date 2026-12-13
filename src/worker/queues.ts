@@ -205,6 +205,23 @@ export const QUEUES: readonly QueueSpec[] = [
     deadLetter: DEAD_LETTER,
   },
   {
+    // Every minute: enqueues one mail.sync per active mailbox. One round at a time.
+    name: "mail.sync-round",
+    policy: "exclusive",
+    retryLimit: 0,
+    expireInSeconds: 60,
+    deadLetter: DEAD_LETTER,
+  },
+  {
+    // One queued or running sync per mailbox (singletonKey = mailbox id); a sync
+    // that fails on Google's side simply waits for the next round.
+    name: "mail.sync",
+    policy: "exclusive",
+    retryLimit: 0,
+    expireInSeconds: 600,
+    deadLetter: DEAD_LETTER,
+  },
+  {
     // Revoking twice is harmless (an invalid token counts as revoked).
     name: "mail.revoke",
     retryLimit: 5,

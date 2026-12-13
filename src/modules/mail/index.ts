@@ -56,3 +56,4 @@ export {
   sweepExpiredOauthCodes,
   type WorkerDeps,
 } from "./service/mailboxes";
+export { listMailboxesToSync, runSync, type SyncDeps, type SyncOutcome } from "./service/sync";

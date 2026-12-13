@@ -8,6 +8,7 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 
 import {
+  clientAddressBook,
   efacturaFactoryFromEnv,
   mailerFromEnv,
   mailGatewayFromEnv,
@@ -47,7 +48,12 @@ import {
 } from "./handlers/bank";
 import { COMPANYDIR_SYNC, companydirSyncHandler } from "./handlers/companydir";
 import { verifyUploadHandler } from "./handlers/documents";
-import { connectMailboxHandler, revokeMailboxHandler } from "./handlers/mail";
+import {
+  connectMailboxHandler,
+  revokeMailboxHandler,
+  syncMailboxHandler,
+  syncRoundHandler,
+} from "./handlers/mail";
 import { alertAdmins, deliverHandler } from "./handlers/notifications";
 import {
   linkProcurementHandler,
@@ -232,6 +238,28 @@ async function main(): Promise<void> {
       if (!job) return;
       log.info({ jobId: job.id, outcome: await revokeMailbox(job) }, "mailbox token revoked");
     });
+    const syncRound = syncRoundHandler(
+      db,
+      (mailboxId) => boss.send("mail.sync", { mailboxId }, { singletonKey: mailboxId }),
+      newId,
+    );
+    await boss.work("mail.sync-round", async ([job]) => {
+      if (!job) return;
+      log.debug({ jobId: job.id, ...(await syncRound()) }, "mail sync round");
+    });
+    const syncMailbox = syncMailboxHandler(
+      db,
+      { ...mailDeps, addressBook: clientAddressBook },
+      newId,
+    );
+    await boss.work("mail.sync", async ([job]) => {
+      if (!job) return;
+      // Counts and codes only: no addresses, subjects or bodies in the log.
+      log.info({ jobId: job.id, ...(await syncMailbox(job)) }, "mailbox synced");
+    });
+    await boss.schedule("mail.sync-round", "* * * * *", null);
+  } else {
+    await boss.unschedule("mail.sync-round").catch(() => undefined);
   }
 
   const syncLog = log.child({ queue: COMPANYDIR_SYNC });

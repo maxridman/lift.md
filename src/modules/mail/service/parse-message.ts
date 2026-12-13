@@ -1,0 +1,142 @@
+/**
+ * Turns a raw RFC 822 message from Gmail into the rows the mail module stores
+ * (ADR-065), with `postal-mime` (no network, no files). Bodies are capped at
+ * 1 MB each, HTML is sanitized, and attachments are described, not stored:
+ * their bytes stay in Gmail until someone opens or saves one.
+ */
+import PostalMime, { type Address } from "postal-mime";
+
+import type { AttachmentState, Direction } from "../engine/model";
+import {
+  attachmentState,
+  capBytes,
+  directionOf,
+  flagsOf,
+  messageIdOf,
+  participantsOf,
+  type Participant,
+  type PersonIn,
+  safeFilename,
+  snippetOf,
+} from "../engine/rules";
+import { htmlToText, sanitizeEmailHtml } from "./html";
+
+const BODY_CAP = 1024 * 1024;
+
+export interface ParsedAttachment {
+  /** The part's position among the message's attachments (fetching finds it again by this). */
+  part: number;
+  filename: string;
+  mimeType: string;
+  sizeBytes: number;
+  contentId: string | null;
+  state: AttachmentState;
+}
+
+export interface ParsedMessage {
+  rfcMessageId: string | null;
+  subject: string;
+  sentAt: Date;
+  direction: Direction;
+  fromName: string | null;
+  bodyText: string;
+  bodyHtml: string | null;
+  snippet: string;
+  unread: boolean;
+  trashed: boolean;
+  participants: Participant[];
+  attachments: ParsedAttachment[];
+}
+
+export interface ParseInput {
+  raw: Buffer;
+  labelIds: readonly string[];
+  /** Gmail's receive time, used when the Date header is missing or nonsense. */
+  internalDate: number;
+  mailboxAddress: string;
+}
+
+function people(list: readonly Address[] | undefined): PersonIn[] {
+  const out: PersonIn[] = [];
+  for (const a of list ?? []) {
+    if (a.group) out.push(...a.group.map((m) => ({ address: m.address, name: m.name })));
+    else out.push({ address: a.address, name: a.name });
+  }
+  return out;
+}
+
+function sizeOf(content: ArrayBuffer | Uint8Array | string): number {
+  return typeof content === "string" ? Buffer.byteLength(content) : content.byteLength;
+}
+
+function cleanSubject(value: string | undefined): string {
+  return (value ?? "")
+    .replace(/[\u0000-\u001f\u007f]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 1000);
+}
+
+export async function parseMessage(input: ParseInput): Promise<ParsedMessage> {
+  const email = await PostalMime.parse(input.raw, {
+    attachmentEncoding: "arraybuffer",
+    maxNestingDepth: 50,
+  });
+
+  const participants = participantsOf({
+    from: people(email.from ? [email.from] : []),
+    to: people(email.to),
+    cc: people(email.cc),
+    bcc: people(email.bcc),
+    reply_to: people(email.replyTo),
+  });
+  const from = participants.find((p) => p.role === "from") ?? null;
+
+  const dated = email.date ? Date.parse(email.date) : Number.NaN;
+  // A Date header more than a day after Gmail received the message is not believed.
+  const sentAt = new Date(
+    Number.isFinite(dated) && dated <= input.internalDate + 86_400_000 ? dated : input.internalDate,
+  );
+
+  const bodyHtml = email.html ? capBytes(sanitizeEmailHtml(email.html), BODY_CAP) : null;
+  const text = email.text?.trim() ? email.text : email.html ? htmlToText(email.html) : "";
+  const bodyText = capBytes(text, BODY_CAP);
+
+  const attachments = email.attachments.map((a, i): ParsedAttachment => {
+    const filename = safeFilename(a.filename, `attachment-${i + 1}`);
+    const mimeType = (a.mimeType || "application/octet-stream").toLowerCase().slice(0, 255);
+    const sizeBytes = sizeOf(a.content);
+    return {
+      part: i,
+      filename,
+      mimeType,
+      sizeBytes,
+      contentId: a.contentId ? a.contentId.replace(/^<|>$/g, "").slice(0, 998) : null,
+      state: attachmentState(filename, mimeType, sizeBytes),
+    };
+  });
+
+  return {
+    rfcMessageId: messageIdOf(email.messageId),
+    subject: cleanSubject(email.subject),
+    sentAt,
+    direction: directionOf(input.labelIds, from?.address ?? null, input.mailboxAddress),
+    fromName: from?.name ?? null,
+    bodyText,
+    bodyHtml,
+    snippet: snippetOf(bodyText).slice(0, 1000),
+    ...flagsOf(input.labelIds),
+    participants,
+    attachments,
+  };
+}
+
+/** The bytes of one attachment, found again by its position (`ParsedAttachment.part`). */
+export async function attachmentBytes(raw: Buffer, part: number): Promise<Buffer | null> {
+  const email = await PostalMime.parse(raw, { attachmentEncoding: "arraybuffer" });
+  const a = email.attachments[part];
+  if (!a) return null;
+  return typeof a.content === "string"
+    ? Buffer.from(a.content)
+    : Buffer.from(a.content instanceof ArrayBuffer ? new Uint8Array(a.content) : a.content);
+}
