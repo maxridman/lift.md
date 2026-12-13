@@ -3,7 +3,7 @@ import { z } from "zod";
 import { recordAudit } from "@/modules/audit";
 import { listStaff } from "@/modules/identity";
 import { type ActorContext, authorize } from "@/platform/actor";
-import type { Db } from "@/platform/db/transaction";
+import type { Db, DbExecutor } from "@/platform/db/transaction";
 import { newId } from "@/platform/ids";
 import { ValidationFailed } from "@/platform/problem";
 
@@ -57,7 +57,7 @@ export async function listAssignableStaff(
 }
 
 /** The elevators assigned to the caller (or the user a worker acts for). */
-export async function listMyElevatorIds(db: Db, ctx: ActorContext): Promise<string[]> {
+export async function listMyElevatorIds(db: DbExecutor, ctx: ActorContext): Promise<string[]> {
   authorize(ctx, "servicing.read");
   const userId = actingUserId(ctx, "servicing.read");
   return (await selectLiveAssignments(db, { userId })).map((r) => r.elevatorId);

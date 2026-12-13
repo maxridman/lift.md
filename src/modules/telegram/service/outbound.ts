@@ -23,6 +23,12 @@ export interface QueuedMessage {
   text: string;
   replyTo?: number;
   keyboard?: InlineKeyboard;
+  /** The button press this answers: its spinner stops before the message is sent. */
+  callbackId?: string;
+  /** The bot's question whose buttons go away first (it was answered or replaced). */
+  clearMessageId?: number;
+  /** Only a toast on the button press (needs callbackId); no chat message. */
+  toast?: boolean;
 }
 
 /** Queues a message in the caller's transaction; false when its cause was already queued. */
@@ -34,6 +40,9 @@ export async function queueMessage(tx: DbExecutor, message: QueuedMessage): Prom
     text: message.text.slice(0, 4096),
     ...(message.replyTo ? { replyTo: message.replyTo } : {}),
     ...(message.keyboard ? { keyboard: message.keyboard } : {}),
+    ...(message.callbackId ? { callbackId: message.callbackId } : {}),
+    ...(message.clearMessageId ? { clearMessageId: message.clearMessageId } : {}),
+    ...(message.toast ? { toast: true } : {}),
   });
   if (inserted) {
     await emit(tx, null, {
@@ -60,6 +69,24 @@ export async function sendOutbound(
   const now = deps.now ?? (() => new Date());
   const row = await selectOutbound(db, job.outboundId);
   if (!row || row.sentAt || row.failedAt) return { outcome: "done" };
+  // The press and the old buttons are best effort (a callback can't be answered after about
+  // 15 seconds, and a removed message has no buttons): a failure there must not stop or repeat
+  // the message itself. A job retry answers and clears again, which is harmless.
+  if (row.callbackId) {
+    await deps.gateway
+      .answerCallback(row.callbackId, row.toast ? row.text.slice(0, 200) : undefined)
+      .catch(() => undefined);
+  }
+  if (row.clearMessageId) {
+    await deps.gateway.clearKeyboard(row.tgChatId, row.clearMessageId).catch(() => undefined);
+  }
+  if (row.toast) {
+    await db.transaction(async (tx) => {
+      const locked = await lockOutbound(tx, row.id);
+      if (locked && !locked.sentAt) await markSent(tx, row.id, null, now());
+    });
+    return { outcome: "sent" };
+  }
   let messageId: number;
   try {
     ({ messageId } = await deps.gateway.sendMessage(row.tgChatId, row.text, {

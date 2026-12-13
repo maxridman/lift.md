@@ -3130,7 +3130,21 @@
     "contextMaintenance": "mentenanță",
     "contextInstallation": "montaj",
     "unlinked": "Contul tău Telegram a fost deconectat de la lift.md.",
-    "help": "Trimite poze, video, mesaje vocale sau text despre un lift sau un proiect. Comenzi: /mylifts, /mytasks, /help."
+    "help": "Trimite poze, video, mesaje vocale sau text despre un lift sau un proiect. Comenzi: /mylifts, /mytasks, /help.",
+    "askLift": "Despre ce lift este vorba? Alegeți unul sau apăsați Altul.",
+    "askLiftNoMatch": "Despre ce lift este vorba? Apăsați Altul și scrieți adresa sau codul liftului.",
+    "askProject": "Despre ce proiect este vorba?",
+    "askSearch": "Scrieți adresa, clientul sau codul liftului (de exemplu L-000123).",
+    "searchNone": "Nu am găsit niciun lift. Încercați altă adresă sau codul liftului.",
+    "buttonOther": "Altul…",
+    "buttonNotLift": "Nu e un lift",
+    "buttonLift": "E un lift",
+    "buttonGeneral": "General",
+    "saved": "Salvat pentru {target}. Oficiul va verifica.",
+    "savedGeneral": "Salvat fără lift sau proiect. Oficiul va verifica.",
+    "stickerReplaced": "Acest autocolant a fost înlocuit și nu mai este valabil.",
+    "notYours": "Această întrebare este pentru altcineva.",
+    "expired": "Întrebarea a expirat, o repet."
   },
   "telegram": {
     "groups": {

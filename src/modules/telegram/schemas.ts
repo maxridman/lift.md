@@ -83,3 +83,10 @@ export const userIdSchema = z.strictObject({ userId: z.uuid() });
 
 /** Server actions with no input (make a link code, unlink myself). */
 export const noInputSchema = z.strictObject({});
+
+/** The choices behind an open question's buttons (telegram.conversation.options). */
+export const pickerOptionsSchema = z.strictObject({
+  list: z.enum(["elevators", "projects"]),
+  items: z.array(z.strictObject({ id: z.uuid(), label: z.string().min(1).max(200) })).max(10),
+});
+export type PickerOptions = z.infer<typeof pickerOptionsSchema>;

@@ -3130,7 +3130,21 @@
     "contextMaintenance": "maintenance",
     "contextInstallation": "installation",
     "unlinked": "Your Telegram account was unlinked from lift.md.",
-    "help": "Send photos, videos, voice notes or text about a lift or a project. Commands: /mylifts, /mytasks, /help."
+    "help": "Send photos, videos, voice notes or text about a lift or a project. Commands: /mylifts, /mytasks, /help.",
+    "askLift": "Which lift is this about? Pick one, or press Other.",
+    "askLiftNoMatch": "Which lift is this about? Press Other and write the address or the lift code.",
+    "askProject": "Which project is this about?",
+    "askSearch": "Write the address, the client or the lift code (for example L-000123).",
+    "searchNone": "I found no lift for that. Try another address or the lift code.",
+    "buttonOther": "Other…",
+    "buttonNotLift": "Not a lift",
+    "buttonLift": "It's a lift",
+    "buttonGeneral": "General",
+    "saved": "Saved for {target}. The office will review it.",
+    "savedGeneral": "Saved without a lift or project. The office will review it.",
+    "stickerReplaced": "This sticker was replaced and no longer works.",
+    "notYours": "This question is for someone else.",
+    "expired": "That question expired, here it is again."
   },
   "telegram": {
     "groups": {

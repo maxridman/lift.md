@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   bigint,
+  boolean,
   check,
   index,
   jsonb,
@@ -153,10 +154,23 @@ export const outbound = telegramSchema.table(
     sentAt: timestamp("sent_at", { withTimezone: true }),
     tgMessageId: bigint("tg_message_id", { mode: "number" }),
     failedAt: timestamp("failed_at", { withTimezone: true }),
+    /** A button press this message answers (the spinner stops; phase 4). */
+    callbackId: text("callback_id"),
+    /** The bot's earlier message whose buttons are removed first (the answered question). */
+    clearMessageId: bigint("clear_message_id", { mode: "number" }),
+    /** Only a toast on the button press (the text), no chat message ("not your question"). */
+    toast: boolean().notNull().default(false),
   },
   (t) => [
     check("outbound_text_ck", sql`length(${t.text}) BETWEEN 1 AND 4096`),
-    check("outbound_sent_ck", sql`(${t.sentAt} IS NULL) = (${t.tgMessageId} IS NULL)`),
+    check(
+      "outbound_sent_ck",
+      sql`${t.toast} OR (${t.sentAt} IS NULL) = (${t.tgMessageId} IS NULL)`,
+    ),
+    check(
+      "outbound_toast_ck",
+      sql`NOT ${t.toast} OR (${t.callbackId} IS NOT NULL AND ${t.tgMessageId} IS NULL)`,
+    ),
     check("outbound_state_ck", sql`${t.sentAt} IS NULL OR ${t.failedAt} IS NULL`),
     index("outbound_unsent_idx")
       .on(t.createdAt)
@@ -180,5 +194,135 @@ export const chatMember = telegramSchema.table(
   (t) => [
     primaryKey({ columns: [t.chatId, t.tgUserId] }),
     index("chat_member_tg_idx").on(t.tgUserId),
+  ],
+);
+
+/**
+ * A field report message (M5 phase 4): what a linked sender wrote or sent in
+ * an approved group or the private chat, and what it is about. The target is
+ * set once by the sender (named by code or sticker, picked, or inherited by
+ * a burst); only a reviewer changes it later.
+ */
+export const message = telegramSchema.table(
+  "message",
+  {
+    id: uuid().primaryKey(),
+    chatId: uuid("chat_id")
+      .notNull()
+      .references(() => chat.id),
+    tgMessageId: bigint("tg_message_id", { mode: "number" }).notNull(),
+    tgUserId: bigint("tg_user_id", { mode: "number" }).notNull(),
+    userId: uuid("user_id").notNull(),
+    mediaGroupId: text("media_group_id"),
+    kind: text().notNull(),
+    text: text(),
+    sentAt: timestamp("sent_at", { withTimezone: true }).notNull(),
+    targetKind: text("target_kind"),
+    elevatorId: uuid("elevator_id"),
+    projectId: uuid("project_id"),
+    targetVia: text("target_via"),
+    burstRootId: uuid("burst_root_id"),
+    status: text().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("message_chat_tg_uq").on(t.chatId, t.tgMessageId),
+    index("message_sender_idx").on(t.chatId, t.tgUserId, t.sentAt),
+    index("message_media_group_idx")
+      .on(t.chatId, t.mediaGroupId)
+      .where(sql`${t.mediaGroupId} IS NOT NULL`),
+    index("message_burst_idx")
+      .on(t.burstRootId)
+      .where(sql`${t.burstRootId} IS NOT NULL`),
+    index("message_user_idx").on(t.userId),
+    index("message_elevator_idx")
+      .on(t.elevatorId)
+      .where(sql`${t.elevatorId} IS NOT NULL`),
+    index("message_project_idx")
+      .on(t.projectId)
+      .where(sql`${t.projectId} IS NOT NULL`),
+    check("message_kind_ck", sql`${t.kind} IN ('text','photo','video','voice','audio','document')`),
+    check("message_text_ck", sql`${t.text} IS NULL OR length(${t.text}) <= 4096`),
+    check("message_status_ck", sql`${t.status} IN ('awaiting_target','ready')`),
+    check(
+      "message_target_ck",
+      sql`(${t.targetKind} IS NULL AND ${t.elevatorId} IS NULL AND ${t.projectId} IS NULL)
+        OR (${t.targetKind} = 'elevator' AND ${t.elevatorId} IS NOT NULL AND ${t.projectId} IS NULL)
+        OR (${t.targetKind} = 'project' AND ${t.projectId} IS NOT NULL AND ${t.elevatorId} IS NULL)
+        OR (${t.targetKind} = 'none' AND ${t.elevatorId} IS NULL AND ${t.projectId} IS NULL)`,
+    ),
+    check(
+      "message_ready_ck",
+      sql`(${t.status} = 'ready') = (${t.targetKind} IS NOT NULL)
+        AND (${t.targetKind} IS NULL) = (${t.targetVia} IS NULL)`,
+    ),
+    check(
+      "message_via_ck",
+      sql`${t.targetVia} IS NULL OR ${t.targetVia} IN ('code','qr','picked','burst','reviewer')`,
+    ),
+    check(
+      "message_media_group_ck",
+      sql`${t.mediaGroupId} IS NULL OR length(${t.mediaGroupId}) <= 64`,
+    ),
+  ],
+);
+
+/** A Telegram file of a message; fetched and scanned in phase 5. */
+export const media = telegramSchema.table(
+  "media",
+  {
+    id: uuid().primaryKey(),
+    messageId: uuid("message_id")
+      .notNull()
+      .references(() => message.id),
+    tgFileId: text("tg_file_id").notNull(),
+    tgFileUniqueId: text("tg_file_unique_id").notNull(),
+    kind: text().notNull(),
+    sizeBytes: bigint("size_bytes", { mode: "number" }),
+    fileId: uuid("file_id"),
+    status: text().notNull().default("pending"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    // One row per file of a message; the same file in another message is its own row.
+    uniqueIndex("media_message_file_uq").on(t.messageId, t.tgFileUniqueId),
+    index("media_file_idx")
+      .on(t.fileId)
+      .where(sql`${t.fileId} IS NOT NULL`),
+    check("media_kind_ck", sql`${t.kind} IN ('photo','video','voice','audio','document')`),
+    check(
+      "media_status_ck",
+      sql`${t.status} IN ('pending','stored','too_large','infected','failed')`,
+    ),
+    check("media_ids_ck", sql`length(${t.tgFileId}) <= 256 AND length(${t.tgFileUniqueId}) <= 128`),
+  ],
+);
+
+/**
+ * The bot's open question to one sender in one chat ("which lift?"): one per
+ * sender and chat, closed when answered, replaced by a newer one, or expired
+ * after 2 hours. A button counts only on the question's own message.
+ */
+export const conversation = telegramSchema.table(
+  "conversation",
+  {
+    chatId: uuid("chat_id")
+      .notNull()
+      .references(() => chat.id),
+    tgUserId: bigint("tg_user_id", { mode: "number" }).notNull(),
+    step: text().notNull(),
+    rootMessageId: uuid("root_message_id")
+      .notNull()
+      .references(() => message.id),
+    options: jsonb().notNull(),
+    promptOutboundId: uuid("prompt_outbound_id").notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    closedAt: timestamp("closed_at", { withTimezone: true }),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.chatId, t.tgUserId] }),
+    index("conversation_root_idx").on(t.rootMessageId),
+    check("conversation_step_ck", sql`${t.step} IN ('pick','search')`),
   ],
 );

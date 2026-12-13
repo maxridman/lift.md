@@ -16,6 +16,9 @@ export async function insertOutbound(
     text: string;
     replyTo?: number;
     keyboard?: InlineKeyboard;
+    callbackId?: string;
+    clearMessageId?: number;
+    toast?: boolean;
   },
 ): Promise<boolean> {
   const rows = await tx
@@ -26,6 +29,9 @@ export async function insertOutbound(
       text: row.text,
       replyTo: row.replyTo ?? null,
       keyboard: row.keyboard ? [...row.keyboard.map((r) => [...r])] : null,
+      callbackId: row.callbackId ?? null,
+      clearMessageId: row.clearMessageId ?? null,
+      toast: row.toast ?? false,
     })
     .onConflictDoNothing()
     .returning({ id: outbound.id });
@@ -45,7 +51,7 @@ export async function selectOutbound(tx: DbExecutor, id: string): Promise<Outbou
 export async function markSent(
   tx: DbExecutor,
   id: string,
-  tgMessageId: number,
+  tgMessageId: number | null,
   at: Date,
 ): Promise<void> {
   await tx.update(outbound).set({ sentAt: at, tgMessageId }).where(eq(outbound.id, id));

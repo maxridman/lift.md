@@ -748,3 +748,77 @@ export async function selectDocumentRecipients(db: DbExecutor, clientIds: readon
     .orderBy(asc(clientContact.fullName));
   return { clients, contacts };
 }
+
+/**
+ * Elevators matching any of the words (M5 picker, ADR-063): each word found in
+ * the code, address or client name adds to the score; `prefer` ranks a
+ * person's own lifts first among equals, and alone (no words) lists them.
+ */
+export async function selectElevatorMatches(
+  db: DbExecutor,
+  options: { words: readonly string[]; prefer: readonly string[]; limit: number },
+): Promise<
+  {
+    id: string;
+    internalCode: string;
+    addressLine: string;
+    entrance: string | null;
+    locality: string;
+    clientName: string;
+  }[]
+> {
+  const prefer =
+    options.prefer.length > 0 ? options.prefer : ["00000000-0000-0000-0000-000000000000"];
+  const preferred = sql`e.id IN (${sql.join(
+    prefer.map((id) => sql`${id}::uuid`),
+    sql`, `,
+  )})`;
+  const score =
+    options.words.length === 0
+      ? sql`0`
+      : sql.join(
+          options.words.map((w) => {
+            const like = `%${likeEscape(w)}%`;
+            return sql`(CASE WHEN e.internal_code ILIKE ${like} THEN 3 ELSE 0 END
+                      + CASE WHEN b.address_line ILIKE ${like} THEN 2 ELSE 0 END
+                      + CASE WHEN c.legal_name ILIKE ${like} OR coalesce(c.short_name, '') ILIKE ${like} THEN 1 ELSE 0 END)`;
+          }),
+          sql` + `,
+        );
+  const result = await db.execute<{
+    id: string;
+    internal_code: string;
+    address_line: string;
+    entrance: string | null;
+    locality: string;
+    client_name: string;
+  }>(sql`
+    SELECT id, internal_code, address_line, entrance, locality, client_name FROM (
+      SELECT e.id, e.internal_code, b.address_line, e.entrance, b.locality,
+             c.legal_name AS client_name, (${score}) AS score, (${preferred}) AS preferred
+        FROM register.elevator e
+        JOIN register.building b ON b.id = e.building_id
+        JOIN register.client c ON c.id = b.client_id
+       WHERE e.archived_at IS NULL AND e.status = 'active'
+    ) m
+     WHERE ${options.words.length === 0 ? sql`m.preferred` : sql`m.score > 0`}
+     ORDER BY m.score DESC, m.preferred DESC, m.internal_code
+     LIMIT ${options.limit}`);
+  return result.rows.map((r) => ({
+    id: r.id,
+    internalCode: r.internal_code,
+    addressLine: r.address_line,
+    entrance: r.entrance,
+    locality: r.locality,
+    clientName: r.client_name,
+  }));
+}
+
+export async function selectElevatorIdByCode(
+  db: DbExecutor,
+  code: string,
+): Promise<string | undefined> {
+  const result = await db.execute<{ id: string }>(sql`
+    SELECT id FROM register.elevator WHERE internal_code = ${code} AND archived_at IS NULL AND status = 'active'`);
+  return result.rows[0]?.id;
+}

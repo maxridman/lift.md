@@ -32,6 +32,7 @@ import {
   type TgUser,
   webhookEnvelopeSchema,
 } from "../schemas";
+import { answerButton, intakeReport, type IntakeOutcome } from "./intake";
 import { botActor, queueMessage } from "./outbound";
 
 /**
@@ -77,10 +78,10 @@ export type ProcessOutcome =
   | "link_taken"
   | "help"
   | "group_migrated"
-  | "accepted";
+  | IntakeOutcome;
 
 /** Outcomes whose payload is kept (30 days) for the later phases and debugging; the rest is dropped at once. */
-const KEEP_PAYLOAD: ReadonlySet<ProcessOutcome> = new Set(["accepted", "invalid"]);
+const KEEP_PAYLOAD: ReadonlySet<ProcessOutcome> = new Set(["accepted", "searched", "invalid"]);
 
 /** At most this many groups wait for approval; beyond it new groups are kept silently (no bell, no hello). */
 const MAX_PENDING_GROUPS = 20;
@@ -127,6 +128,7 @@ async function route(step: Step, update: TgUpdate): Promise<ProcessOutcome> {
     if (group.botMember === "left") await updateChat(step.tx, group.id, { botMember: "member" });
     return "bot_joined";
   }
+  if (update.callback_query) return pressedButton(step, update.callback_query);
   const message = update.message;
   if (message?.migrate_to_chat_id !== undefined) {
     return migrateGroup(step, message.chat.id, message.migrate_to_chat_id);
@@ -223,7 +225,7 @@ async function privateMessage(
   message: TgMessage,
   from: TgUser,
 ): Promise<ProcessOutcome> {
-  await upsertChat(step.tx, {
+  const { row: chat } = await upsertChat(step.tx, {
     id: newId(step.now),
     tgChatId: message.chat.id,
     kind: "private",
@@ -237,7 +239,7 @@ async function privateMessage(
     return "unlinked_sender";
   }
   await seen(step, link, from);
-  return replyToCommand(step, message, from);
+  return replyToCommand(step, chat, message, from, link);
 }
 
 async function groupMessage(step: Step, message: TgMessage, from: TgUser): Promise<ProcessOutcome> {
@@ -252,13 +254,33 @@ async function groupMessage(step: Step, message: TgMessage, from: TgUser): Promi
     return "unlinked_sender";
   }
   await seen(step, link, from);
-  return replyToCommand(step, message, from);
+  return replyToCommand(step, group, message, from, link);
+}
+
+/**
+ * A button under one of the bot's questions. Only a linked sender in a chat
+ * the bot works in gets an answer; anyone else's press is left to time out.
+ */
+async function pressedButton(
+  step: Step,
+  callback: NonNullable<TgUpdate["callback_query"]>,
+): Promise<ProcessOutcome> {
+  const tgChat = callback.message?.chat;
+  if (!tgChat || callback.from.is_bot) return "ignored";
+  await lockChat(step.tx, tgChat.id);
+  const chat = await selectChatByTgId(step.tx, tgChat.id);
+  if (!chat || chat.status !== "approved") return "chat_not_approved";
+  const link = await activeLink(step, callback.from.id);
+  if (!link) return "unlinked_sender";
+  return answerButton(step, chat, callback, link);
 }
 
 async function replyToCommand(
   step: Step,
+  chat: ChatRow,
   message: TgMessage,
   from: TgUser,
+  link: LinkRow,
 ): Promise<ProcessOutcome> {
   const cmd = command(message.text);
   if (cmd === "help" || cmd === "start") {
@@ -270,8 +292,8 @@ async function replyToCommand(
     });
     return "help";
   }
-  // Field reports (media, voice, text) are handled from M5 phase 4 on.
-  return "accepted";
+  if (cmd) return "ignored"; // Other commands (/mylifts, /mytasks) come in phase 7.
+  return intakeReport(step, chat, message, from, link);
 }
 
 /** At most one "link your account" hint a day per person and chat; no media is fetched. */
