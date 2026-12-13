@@ -11,7 +11,7 @@ import {
   updateFromRegisterSchema,
 } from "@/modules/register";
 import { getDb } from "@/platform/db";
-import { searchLimiter } from "@/platform/http/rate-limit";
+import { takeSearch } from "@/platform/http/rate-limit";
 import { RateLimited } from "@/platform/problem";
 
 /**
@@ -29,7 +29,7 @@ export async function searchCompaniesForClientAction(raw: unknown) {
     raw,
     lookupCompaniesSchema,
     (ctx, i) => {
-      const wait = searchLimiter.take(ctx.kind === "user" ? ctx.userId : ctx.name);
+      const wait = takeSearch(ctx);
       if (wait > 0) throw new RateLimited(wait);
       return lookupCompanies(getDb(), ctx, i, deps);
     },

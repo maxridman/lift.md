@@ -83,6 +83,13 @@ describe("CompanySearchScreen", () => {
     expect(screen.getByText("Search the state register")).toBeInTheDocument();
   });
 
+  it("says to wait instead of results when searches are rate limited", () => {
+    renderWithIntl(<CompanySearchScreen q="aug" hits={[]} limited />);
+    expect(screen.getByText("Too many searches")).toBeInTheDocument();
+    expect(screen.getByText("Try again in a minute.")).toBeInTheDocument();
+    expect(screen.queryByText("No companies found")).not.toBeInTheDocument();
+  });
+
   it("says when nothing matched", () => {
     renderWithIntl(<CompanySearchScreen q="zzz" hits={[]} />);
     expect(screen.getByText("No companies found")).toBeInTheDocument();

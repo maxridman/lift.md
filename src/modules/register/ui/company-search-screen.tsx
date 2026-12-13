@@ -23,9 +23,18 @@ const rowId = (c: CompanyOption) => c.idno ?? `${c.name}|${c.registeredOn ?? ""}
  * ADR-062, Max 2026-12-13): any company in the state register by name or
  * IDNO, with its status and whether it is already one of our clients. The
  * search runs on the server for `?q=`; a company with an IDNO opens its
- * register details.
+ * register details. `limited`: the user's searches are over the rate limit,
+ * so the page shows a wait message instead of results.
  */
-export function CompanySearchScreen({ q, hits }: { q: string; hits: CompanyOption[] }) {
+export function CompanySearchScreen({
+  q,
+  hits,
+  limited = false,
+}: {
+  q: string;
+  hits: CompanyOption[];
+  limited?: boolean;
+}) {
   const t = useTranslations("register.companySearch");
   const tc = useTranslations("register.client");
   const tn = useTranslations("nav");
@@ -106,9 +115,11 @@ export function CompanySearchScreen({ q, hits }: { q: string; hits: CompanyOptio
         onStateChange={setState}
         status={pending ? "loading" : "ready"}
         empty={
-          q
-            ? { title: t("empty"), description: t("emptyHint") }
-            : { title: t("start"), description: t("startHint") }
+          limited
+            ? { title: t("limited"), description: t("limitedHint") }
+            : q
+              ? { title: t("empty"), description: t("emptyHint") }
+              : { title: t("start"), description: t("startHint") }
         }
         toolbar={
           <FilterBar

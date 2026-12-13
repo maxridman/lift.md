@@ -1220,7 +1220,9 @@
       "empty": "Nu s-a găsit nicio companie",
       "emptyHint": "Verificați scrierea sau căutați după IDNO (cel puțin 4 cifre).",
       "start": "Căutați în registrul de stat",
-      "startHint": "Introduceți cel puțin 2 litere din denumire sau 4 cifre din IDNO."
+      "startHint": "Introduceți cel puțin 2 litere din denumire sau 4 cifre din IDNO.",
+      "limited": "Prea multe căutări",
+      "limitedHint": "Încercați din nou peste un minut."
     }
   },
   "roleAdmin": {

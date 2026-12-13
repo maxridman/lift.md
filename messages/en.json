@@ -1220,7 +1220,9 @@
       "empty": "No companies found",
       "emptyHint": "Check the spelling, or search by IDNO (at least 4 digits).",
       "start": "Search the state register",
-      "startHint": "Type at least 2 letters of a name or 4 digits of an IDNO."
+      "startHint": "Type at least 2 letters of a name or 4 digits of an IDNO.",
+      "limited": "Too many searches",
+      "limitedHint": "Try again in a minute."
     }
   },
   "roleAdmin": {

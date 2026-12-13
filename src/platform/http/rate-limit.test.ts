@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { createRateLimiter } from "./rate-limit";
+import { systemActor, type UserActor } from "@/platform/actor";
+
+import { createRateLimiter, takeSearch } from "./rate-limit";
 
 describe("createRateLimiter (token bucket)", () => {
   it("allows a burst up to the capacity, then refuses with the seconds to wait", () => {
@@ -23,5 +25,22 @@ describe("createRateLimiter (token bucket)", () => {
     limiter.take("b");
     limiter.take("c");
     expect(limiter.size()).toBeLessThanOrEqual(2);
+  });
+});
+
+describe("takeSearch", () => {
+  it("gives each user 30 searches a minute, shared by every search box", () => {
+    const user = {
+      kind: "user",
+      userId: "0194f1c2-0000-7000-8000-0000000000aa",
+      role: "office",
+      permissions: new Set(),
+      requestId: "r",
+    } as unknown as UserActor;
+    const waits = Array.from({ length: 30 }, () => takeSearch(user));
+    expect(waits.every((w) => w === 0)).toBe(true);
+    expect(takeSearch(user)).toBeGreaterThan(0);
+    // Another actor has its own bucket.
+    expect(takeSearch(systemActor("cli:test", [], { requestId: "r" }))).toBe(0);
   });
 });
