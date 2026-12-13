@@ -148,10 +148,17 @@ export function efacturaMode(): "soap" | "fake" {
   return serverEnv().EFACTURA_GATEWAY;
 }
 
-/** The ASP open-data page; only its own host may be fetched (ADR-046). */
+/**
+ * The ASP open-data page (ADR-046). The allowed host is pinned here, not
+ * taken from the env URL (which env.ts also pins), so a changed variable
+ * can't widen what the worker fetches. Tests use the adapter's own
+ * `allowedHosts`.
+ */
+const ASP_ALLOWED_HOSTS = ["www.asp.gov.md"] as const;
+
 export function registerSourceFromEnv(env: ServerEnv): RegisterSource {
   return createAspRegisterSource({
     pageUrl: env.ASP_REGISTER_PAGE_URL,
-    allowedHosts: [new URL(env.ASP_REGISTER_PAGE_URL).hostname],
+    allowedHosts: ASP_ALLOWED_HOSTS,
   });
 }

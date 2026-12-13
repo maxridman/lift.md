@@ -72,4 +72,24 @@ describe("parseServerEnv", () => {
     expect(() => parseServerEnv({ ...valid, S3_ENDPOINT: "ftp://x" })).toThrow(/S3_ENDPOINT/);
     expect(() => parseServerEnv({ ...valid, S3_BUCKET: "Bad_Bucket" })).toThrow(/S3_BUCKET/);
   });
+
+  it("pins the register page to www.asp.gov.md over HTTPS", () => {
+    expect(parseServerEnv(valid).ASP_REGISTER_PAGE_URL).toBe(
+      "https://www.asp.gov.md/ro/date-deschise/date-statistice/company",
+    );
+    expect(
+      parseServerEnv({ ...valid, ASP_REGISTER_PAGE_URL: "https://www.asp.gov.md/ro/other" })
+        .ASP_REGISTER_PAGE_URL,
+    ).toBe("https://www.asp.gov.md/ro/other");
+    for (const url of [
+      "https://evil.example/company",
+      "https://asp.gov.md/company",
+      "https://www.asp.gov.md.evil.example/company",
+      "http://www.asp.gov.md/company",
+    ]) {
+      expect(() => parseServerEnv({ ...valid, ASP_REGISTER_PAGE_URL: url })).toThrow(
+        /ASP_REGISTER_PAGE_URL/,
+      );
+    }
+  });
 });

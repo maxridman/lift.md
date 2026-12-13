@@ -93,6 +93,10 @@ const serverEnvSchema = z
       (value) => (value === "" ? undefined : value),
       z
         .url({ protocol: /^https$/ })
+        // Pinned (SSRF guard): the worker fetches only this host; see registerSourceFromEnv.
+        .refine((value) => new URL(value).hostname === "www.asp.gov.md", {
+          message: "must be on www.asp.gov.md",
+        })
         .default("https://www.asp.gov.md/ro/date-deschise/date-statistice/company"),
     ),
     COMPANYDIR_SYNC_CRON: z
