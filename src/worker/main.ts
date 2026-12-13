@@ -20,12 +20,14 @@ import {
   telegramDownloadLimit,
   supplierDetails,
   telegramFromEnv,
+  structurerFromEnv,
+  transcriberFromEnv,
   vatPolicy,
 } from "@/composition";
 import { failStaleBankImports } from "@/modules/bank";
 import { type PdfRenderer, RESCAN_QUEUE, sweepStaleUploads } from "@/modules/documents";
 import { expireStaleDeliveries } from "@/modules/notifications";
-import { sweepTelegramInbox } from "@/modules/telegram";
+import { sweepTelegramInbox, sweepUnstructuredReports } from "@/modules/telegram";
 import { chisinauHour, todayInChisinau } from "@/platform/dates";
 import { poolConfig } from "@/platform/db";
 import { parseServerEnv } from "@/platform/env";
@@ -68,6 +70,8 @@ import {
 import { NIGHTLY, refreshReportsHandler } from "./handlers/reporting";
 import {
   fetchMediaHandler,
+  structureHandler,
+  transcribeHandler,
   processUpdateHandler,
   registerBot,
   sendHandler,
@@ -206,6 +210,17 @@ async function main(): Promise<void> {
   await boss.work("telegram.process-update", async ([job]) => {
     if (!job) return;
     log.info({ jobId: job.id, ...(await processTelegram(job)) }, "telegram update processed");
+  });
+  // Voice notes and report sorting (M5 phase 6): without keys, reports reach the office unsorted.
+  const transcribe = transcribeHandler(db, { storage, transcriber: transcriberFromEnv(env) });
+  await boss.work("telegram.transcribe", { localConcurrency: 2 }, async ([job]) => {
+    if (!job) return;
+    log.info({ jobId: job.id, ...(await transcribe(job)) }, "telegram voice handled");
+  });
+  const structure = structureHandler(db, { structurer: structurerFromEnv(env) });
+  await boss.work("telegram.structure", { localConcurrency: 2 }, async ([job]) => {
+    if (!job) return;
+    log.info({ jobId: job.id, ...(await structure(job)) }, "telegram report sorted");
   });
   const telegram = telegramFromEnv(env);
   if (telegram) {
@@ -360,6 +375,9 @@ async function main(): Promise<void> {
     sweepTelegramInbox(db)
       .then((cleared) => cleared && log.info({ cleared }, "old telegram payloads cleared"))
       .catch((error: unknown) => log.error({ err: error }, "telegram inbox sweep failed"));
+    sweepUnstructuredReports(db)
+      .then((handed) => handed && log.warn({ handed }, "unsorted telegram reports sent to review"))
+      .catch((error: unknown) => log.error({ err: error }, "telegram report sweep failed"));
   }, SWEEP_INTERVAL_MS);
 
   // Once a night (from 02:00 Chisinau), checked hourly; one worker runs it.

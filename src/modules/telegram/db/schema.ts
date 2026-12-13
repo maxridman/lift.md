@@ -4,7 +4,9 @@ import {
   boolean,
   check,
   index,
+  integer,
   jsonb,
+  real,
   pgSchema,
   primaryKey,
   text,
@@ -223,6 +225,10 @@ export const message = telegramSchema.table(
     targetVia: text("target_via"),
     burstRootId: uuid("burst_root_id"),
     status: text().notNull(),
+    /** When the structurer turned the text or transcript into suggestions (phase 6); once only. */
+    structuredAt: timestamp("structured_at", { withTimezone: true }),
+    /** A worker is calling the model for it (a lease: one paid call at a time; phase 6). */
+    structureClaimedAt: timestamp("structure_claimed_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
@@ -241,6 +247,10 @@ export const message = telegramSchema.table(
     index("message_project_idx")
       .on(t.projectId)
       .where(sql`${t.projectId} IS NOT NULL`),
+    // The sweep of reports the structurer never finished (phase 6).
+    index("message_unstructured_idx")
+      .on(t.createdAt)
+      .where(sql`${t.status} = 'ready' AND ${t.structuredAt} IS NULL`),
     check("message_kind_ck", sql`${t.kind} IN ('text','photo','video','voice','audio','document')`),
     check("message_text_ck", sql`${t.text} IS NULL OR length(${t.text}) <= 4096`),
     check("message_status_ck", sql`${t.status} IN ('awaiting_target','ready')`),
@@ -281,6 +291,8 @@ export const media = telegramSchema.table(
     sizeBytes: bigint("size_bytes", { mode: "number" }),
     fileId: uuid("file_id"),
     status: text().notNull().default("pending"),
+    /** A worker is sending it to speech-to-text (a lease: one paid call at a time; phase 6). */
+    transcribeClaimedAt: timestamp("transcribe_claimed_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
@@ -323,6 +335,102 @@ export const conversation = telegramSchema.table(
   (t) => [
     primaryKey({ columns: [t.chatId, t.tgUserId] }),
     index("conversation_root_idx").on(t.rootMessageId),
-    check("conversation_step_ck", sql`${t.step} IN ('pick','search')`),
+    check("conversation_step_ck", sql`${t.step} IN ('pick','search','detail')`),
+  ],
+);
+
+/**
+ * The speech-to-text result of a voice or audio message (M5 phase 6). The
+ * text is personal data: never logged, only shown to reviewers.
+ */
+export const transcript = telegramSchema.table(
+  "transcript",
+  {
+    messageId: uuid("message_id")
+      .primaryKey()
+      .references(() => message.id),
+    provider: text().notNull(),
+    model: text().notNull(),
+    language: text(),
+    confidence: real(),
+    text: text().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check("transcript_text_ck", sql`length(${t.text}) <= 20000`),
+    check("transcript_language_ck", sql`${t.language} IS NULL OR length(${t.language}) <= 8`),
+    check(
+      "transcript_confidence_ck",
+      sql`${t.confidence} IS NULL OR (${t.confidence} >= 0 AND ${t.confidence} <= 1)`,
+    ),
+  ],
+);
+
+/**
+ * What a report probably asks for (M5 phase 6, F11): a stop, its end, a
+ * part, a visit, project progress, or "other" for the office to read. It
+ * changes nothing until a reviewer confirms it (phase 8). The target is the
+ * message's at the time; only a reviewer changes it.
+ */
+export const suggestion = telegramSchema.table(
+  "suggestion",
+  {
+    id: uuid().primaryKey(),
+    messageId: uuid("message_id")
+      .notNull()
+      .references(() => message.id),
+    position: integer().notNull(),
+    kind: text().notNull(),
+    origin: text().notNull(),
+    targetKind: text("target_kind").notNull(),
+    elevatorId: uuid("elevator_id"),
+    projectId: uuid("project_id"),
+    proposal: jsonb().notNull(),
+    status: text().notNull().default("pending"),
+    decidedBy: uuid("decided_by"),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    rejectReason: text("reject_reason"),
+    appliedRef: text("applied_ref"),
+    version: integer().notNull().default(1),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("suggestion_message_position_uq").on(t.messageId, t.origin, t.position),
+    index("suggestion_pending_idx")
+      .on(t.targetKind, t.createdAt)
+      .where(sql`${t.status} = 'pending'`),
+    index("suggestion_elevator_idx")
+      .on(t.elevatorId)
+      .where(sql`${t.elevatorId} IS NOT NULL`),
+    index("suggestion_project_idx")
+      .on(t.projectId)
+      .where(sql`${t.projectId} IS NOT NULL`),
+    check(
+      "suggestion_kind_ck",
+      sql`${t.kind} IN ('idle_start','idle_end','part','visit','progress','media','other')`,
+    ),
+    check("suggestion_origin_ck", sql`${t.origin} IN ('structurer','button')`),
+    check(
+      "suggestion_status_ck",
+      sql`${t.status} IN ('pending','confirmed','rejected','superseded')`,
+    ),
+    check("suggestion_position_ck", sql`${t.position} BETWEEN 0 AND 9`),
+    check(
+      "suggestion_target_ck",
+      sql`(${t.targetKind} = 'elevator' AND ${t.elevatorId} IS NOT NULL AND ${t.projectId} IS NULL)
+        OR (${t.targetKind} = 'project' AND ${t.projectId} IS NOT NULL AND ${t.elevatorId} IS NULL)
+        OR (${t.targetKind} = 'none' AND ${t.elevatorId} IS NULL AND ${t.projectId} IS NULL)`,
+    ),
+    check(
+      "suggestion_decided_ck",
+      sql`(${t.status} IN ('confirmed','rejected')) = (${t.decidedAt} IS NOT NULL)
+        AND (${t.decidedAt} IS NULL) = (${t.decidedBy} IS NULL)`,
+    ),
+    check(
+      "suggestion_reject_ck",
+      sql`(${t.status} = 'rejected') = (${t.rejectReason} IS NOT NULL)
+        AND (${t.rejectReason} IS NULL OR length(${t.rejectReason}) BETWEEN 1 AND 500)`,
+    ),
+    check("suggestion_version_ck", sql`${t.version} >= 1`),
   ],
 );

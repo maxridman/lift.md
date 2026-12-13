@@ -16,7 +16,7 @@ import {
   can,
   type PermissionCode,
 } from "@/platform/actor";
-import { type Db, postgresError, type Tx } from "@/platform/db/transaction";
+import { type Db, type DbExecutor, postgresError, type Tx } from "@/platform/db/transaction";
 import { newId } from "@/platform/ids";
 import { emit } from "@/platform/outbox";
 import { Conflict, Forbidden, NotFound } from "@/platform/problem";
@@ -695,12 +695,15 @@ export interface MyTask {
 
 /** The reader's open tasks and their department's unassigned ones. */
 export async function listMyTasks(
-  db: Db,
+  db: DbExecutor,
   ctx: ActorContext,
   input: z.input<typeof listMyTasksSchema> = {},
 ): Promise<MyTask[]> {
   authorize(ctx, WORK);
   const { limit } = listMyTasksSchema.parse(input);
-  if (ctx.kind !== "user") return [];
-  return selectMyTasks(db, ctx.userId, ctx.role, limit);
+  // A worker acting for a user (the Telegram bot's /mytasks) reads that user's list.
+  const userId = ctx.kind === "user" ? ctx.userId : ctx.onBehalfOf;
+  const role = ctx.kind === "user" ? ctx.role : ctx.onBehalfOfRole;
+  if (!userId || !role) return [];
+  return selectMyTasks(db, userId, role, limit);
 }

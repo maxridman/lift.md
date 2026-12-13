@@ -1,3 +1,4 @@
+import { Client } from "pg";
 import { inject } from "vitest";
 
 import {
@@ -51,8 +52,33 @@ async function create(template?: string): Promise<TempDatabase> {
   return {
     name,
     url: withDatabase(testDatabaseUrl, name),
-    drop: () => adminQuery(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`),
+    drop: () => drop(name),
   };
+}
+
+/**
+ * `pool.end()` resolves once the clients have asked to close, which can be
+ * before their server processes exit. Dropping WITH (FORCE) at that instant
+ * kills a closing client with 57P01, which pg reports as an unhandled error
+ * after the pool removed its listeners (CI, PR 63). Wait briefly for the
+ * connections to go; FORCE stays for a test that leaks one.
+ */
+async function drop(name: string): Promise<void> {
+  const admin = new Client({ connectionString: testDatabaseUrl });
+  await admin.connect();
+  try {
+    for (let attempt = 0; attempt < 40; attempt += 1) {
+      const { rows } = await admin.query<{ n: number }>(
+        "SELECT count(*)::int AS n FROM pg_stat_activity WHERE datname = $1",
+        [name],
+      );
+      if (rows[0]?.n === 0) break;
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    await admin.query(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`);
+  } finally {
+    await admin.end();
+  }
 }
 
 /** An empty database, for tests of the migrations themselves. */

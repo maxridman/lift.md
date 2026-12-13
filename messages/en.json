@@ -3146,7 +3146,7 @@
     }
   },
   "telegramBot": {
-    "notLinked": "Your Telegram account is not linked to lift.md. Open your profile in the CRM and press Link Telegram.",
+    "notLinked": "Your Telegram account is not linked to lift.md. In the CRM open the menu at the top right > Profile and press Link Telegram.",
     "linked": "Done, {name}. Your Telegram account is linked to lift.md.",
     "linkInvalid": "This link code is wrong or has expired. Create a new one on your profile page.",
     "linkTaken": "This Telegram account is already linked to another user. The code is used up; make a new one once that account is unlinked.",
@@ -3170,7 +3170,31 @@
     "stickerReplaced": "This sticker was replaced and no longer works.",
     "notYours": "This question is for someone else.",
     "expired": "That question expired, here it is again.",
-    "tooLarge": "This file is too big for the bot (over {mb} MB). Please upload it from the lift's page in the CRM (scan the sticker)."
+    "tooLarge": "This file is too big for the bot (over {mb} MB). Please upload it from the lift's page in the CRM (scan the sticker).",
+    "actionVisit": "✅ Visit done",
+    "actionStopped": "⛔ Lift stopped",
+    "actionBack": "🟢 Back in service",
+    "actionPart": "🔧 Need part",
+    "actionProgress": "🏗 Stage progress",
+    "actionMaterials": "📦 Need materials",
+    "askStopped": "Why did the lift stop? Write the reason in one message.",
+    "askPart": "Which part, and how many? For example: door contact 2 pcs.",
+    "askProgress": "What was done? Write it in one message.",
+    "askMaterials": "Which materials, and how many? For example: anchor bolts 40 pcs.",
+    "noted": "Noted: {action}. The office will review it.",
+    "actionStale": "This report has moved to another lift or project; send the action again from its new confirmation.",
+    "actionNotAllowed": "You can't record this action.",
+    "actionLimit": "This report already has ten actions. Send a new message for more.",
+    "answerFirst": "First answer my open question about which lift or project this is.",
+    "listNoAccess": "You don't have access to this list.",
+    "myLiftsTitle": "Your lifts:",
+    "myLiftsNone": "No lifts are assigned to you. The Head of Servicing assigns them in the CRM.",
+    "myTasksTitle": "Your open tasks:",
+    "myTasksNone": "You have no open tasks.",
+    "due": "due {date}",
+    "listMore": "…and more in the CRM.",
+    "alreadyNoted": "Already noted: {action}. It waits for the office.",
+    "sentPrivately": "I sent you the list in a private message."
   },
   "telegram": {
     "groups": {
@@ -3211,7 +3235,7 @@
     },
     "users": {
       "title": "Telegram Users",
-      "description": "Staff who linked their Telegram account, by team.",
+      "description": "Staff who linked their Telegram account, by team. Each person links their own account: menu at the top right > Profile > Link Telegram.",
       "name": "Name",
       "role": "Role",
       "telegram": "Telegram",

@@ -108,5 +108,6 @@ export async function actorOnBehalfOf(
   return systemActor(`worker:${options.job}`, [...permissions], {
     requestId: options.requestId,
     onBehalfOf: found.id,
+    onBehalfOfRole: found.roleCode,
   });
 }
