@@ -1,0 +1,30 @@
+/**
+ * Ports of the telegram-intake module (docs/ARCHITECTURE.md section 3.7,
+ * ADR-063). src/composition wires the Bot API adapter
+ * (src/integrations/telegram); tests pass the fake.
+ */
+
+/** An inline keyboard: rows of buttons, each with callback data (at most 64 bytes). */
+export type InlineKeyboard = readonly (readonly { text: string; data: string }[])[];
+
+export interface SendOptions {
+  replyTo?: number;
+  keyboard?: InlineKeyboard;
+}
+
+export interface TelegramGateway {
+  sendMessage(chatId: number, text: string, options?: SendOptions): Promise<{ messageId: number }>;
+  /** Answers a button press (stops the spinner); the text shows as a toast. */
+  answerCallback(callbackId: string, text?: string): Promise<void>;
+  /** Removes the buttons of a message the bot sent. */
+  clearKeyboard(chatId: number, messageId: number): Promise<void>;
+  setWebhook(url: string, secretToken: string): Promise<void>;
+  setCommands(
+    commands: readonly { command: string; description: string }[],
+    languageCode?: string,
+  ): Promise<void>;
+  /** Where a file is (cloud: up to 20 MB; the local server: up to 2 GB). */
+  getFile(fileId: string): Promise<{ path: string; sizeBytes: number | null }>;
+  /** The bytes of a file `getFile` located, as a stream. */
+  downloadFile(path: string): Promise<AsyncIterable<Uint8Array>>;
+}

@@ -1,5 +1,5 @@
 {
-  "id": "e225ad05-9514-407e-b922-29c246c854d8",
+  "id": "2424f7b7-37ac-406a-9bee-4b4985dedea4",
   "prevId": "80a8acb0-c6e4-4e4a-83e4-9d74784c2dff",
   "version": "7",
   "dialect": "postgresql",
@@ -5424,86 +5424,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "identity.two_factor": {
-      "name": "two_factor",
-      "schema": "identity",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "secret": {
-          "name": "secret",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "backup_codes": {
-          "name": "backup_codes",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "verified": {
-          "name": "verified",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": true
-        },
-        "failed_verification_count": {
-          "name": "failed_verification_count",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "locked_until": {
-          "name": "locked_until",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "two_factor_user_id_user_id_fk": {
-          "name": "two_factor_user_id_user_id_fk",
-          "tableFrom": "two_factor",
-          "tableTo": "user",
-          "schemaTo": "identity",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "two_factor_user_uq": {
-          "name": "two_factor_user_uq",
-          "nullsNotDistinct": false,
-          "columns": [
-            "user_id"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "identity.user": {
       "name": "user",
       "schema": "identity",
@@ -5577,13 +5497,6 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
-        },
-        "two_factor_enabled": {
-          "name": "two_factor_enabled",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
         },
         "created_at": {
           "name": "created_at",
@@ -11159,6 +11072,140 @@
       },
       "isRLSEnabled": false
     },
+    "servicing.elevator_assignment": {
+      "name": "elevator_assignment",
+      "schema": "servicing",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "elevator_id": {
+          "name": "elevator_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "assigned_by": {
+          "name": "assigned_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "assigned_at": {
+          "name": "assigned_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "unassigned_by": {
+          "name": "unassigned_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "unassigned_at": {
+          "name": "unassigned_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "elevator_assignment_live_uq": {
+          "name": "elevator_assignment_live_uq",
+          "columns": [
+            {
+              "expression": "elevator_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"servicing\".\"elevator_assignment\".\"unassigned_at\" IS NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "elevator_assignment_assigned_by_idx": {
+          "name": "elevator_assignment_assigned_by_idx",
+          "columns": [
+            {
+              "expression": "assigned_by",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "elevator_assignment_unassigned_by_idx": {
+          "name": "elevator_assignment_unassigned_by_idx",
+          "columns": [
+            {
+              "expression": "unassigned_by",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "elevator_assignment_user_idx": {
+          "name": "elevator_assignment_user_idx",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"servicing\".\"elevator_assignment\".\"unassigned_at\" IS NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "elevator_assignment_order_ck": {
+          "name": "elevator_assignment_order_ck",
+          "value": "\"servicing\".\"elevator_assignment\".\"unassigned_at\" IS NULL OR \"servicing\".\"elevator_assignment\".\"unassigned_at\" >= \"servicing\".\"elevator_assignment\".\"assigned_at\""
+        },
+        "elevator_assignment_end_ck": {
+          "name": "elevator_assignment_end_ck",
+          "value": "(\"servicing\".\"elevator_assignment\".\"unassigned_at\" IS NULL) = (\"servicing\".\"elevator_assignment\".\"unassigned_by\" IS NULL)"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "servicing.idle_period": {
       "name": "idle_period",
       "schema": "servicing",
@@ -11952,6 +11999,622 @@
       },
       "isRLSEnabled": false
     },
+    "telegram.chat": {
+      "name": "chat",
+      "schema": "telegram",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "tg_chat_id": {
+          "name": "tg_chat_id",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'pending'"
+        },
+        "context": {
+          "name": "context",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "decided_by": {
+          "name": "decided_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "decided_at": {
+          "name": "decided_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "bot_member": {
+          "name": "bot_member",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'member'"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "chat_decided_by_idx": {
+          "name": "chat_decided_by_idx",
+          "columns": [
+            {
+              "expression": "decided_by",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "chat_tg_chat_id_unique": {
+          "name": "chat_tg_chat_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "tg_chat_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "chat_kind_ck": {
+          "name": "chat_kind_ck",
+          "value": "\"telegram\".\"chat\".\"kind\" IN ('private','group','supergroup')"
+        },
+        "chat_status_ck": {
+          "name": "chat_status_ck",
+          "value": "\"telegram\".\"chat\".\"status\" IN ('pending','approved','blocked')"
+        },
+        "chat_context_ck": {
+          "name": "chat_context_ck",
+          "value": "\"telegram\".\"chat\".\"context\" IS NULL OR \"telegram\".\"chat\".\"context\" IN ('maintenance','installation')"
+        },
+        "chat_private_ck": {
+          "name": "chat_private_ck",
+          "value": "\"telegram\".\"chat\".\"kind\" <> 'private' OR (\"telegram\".\"chat\".\"status\" = 'approved' AND \"telegram\".\"chat\".\"context\" IS NULL)"
+        },
+        "chat_approved_ck": {
+          "name": "chat_approved_ck",
+          "value": "\"telegram\".\"chat\".\"kind\" = 'private' OR \"telegram\".\"chat\".\"status\" <> 'approved' OR \"telegram\".\"chat\".\"context\" IS NOT NULL"
+        },
+        "chat_decided_ck": {
+          "name": "chat_decided_ck",
+          "value": "(\"telegram\".\"chat\".\"decided_at\" IS NULL) = (\"telegram\".\"chat\".\"decided_by\" IS NULL)"
+        },
+        "chat_title_ck": {
+          "name": "chat_title_ck",
+          "value": "\"telegram\".\"chat\".\"title\" IS NULL OR length(\"telegram\".\"chat\".\"title\") <= 255"
+        },
+        "chat_member_ck": {
+          "name": "chat_member_ck",
+          "value": "\"telegram\".\"chat\".\"bot_member\" IN ('member','left')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "telegram.chat_member": {
+      "name": "chat_member",
+      "schema": "telegram",
+      "columns": {
+        "chat_id": {
+          "name": "chat_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tg_user_id": {
+          "name": "tg_user_id",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "last_seen_at": {
+          "name": "last_seen_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "chat_member_tg_idx": {
+          "name": "chat_member_tg_idx",
+          "columns": [
+            {
+              "expression": "tg_user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "chat_member_chat_id_chat_id_fk": {
+          "name": "chat_member_chat_id_chat_id_fk",
+          "tableFrom": "chat_member",
+          "tableTo": "chat",
+          "schemaTo": "telegram",
+          "columnsFrom": [
+            "chat_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "chat_member_chat_id_tg_user_id_pk": {
+          "name": "chat_member_chat_id_tg_user_id_pk",
+          "columns": [
+            "chat_id",
+            "tg_user_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "telegram.inbound_update": {
+      "name": "inbound_update",
+      "schema": "telegram",
+      "columns": {
+        "update_id": {
+          "name": "update_id",
+          "type": "bigint",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "payload": {
+          "name": "payload",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "received_at": {
+          "name": "received_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "processed_at": {
+          "name": "processed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "outcome": {
+          "name": "outcome",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "inbound_update_payload_idx": {
+          "name": "inbound_update_payload_idx",
+          "columns": [
+            {
+              "expression": "processed_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"telegram\".\"inbound_update\".\"payload\" IS NOT NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "inbound_update_unprocessed_idx": {
+          "name": "inbound_update_unprocessed_idx",
+          "columns": [
+            {
+              "expression": "received_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"telegram\".\"inbound_update\".\"processed_at\" IS NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "inbound_update_outcome_ck": {
+          "name": "inbound_update_outcome_ck",
+          "value": "\"telegram\".\"inbound_update\".\"outcome\" IS NULL OR length(\"telegram\".\"inbound_update\".\"outcome\") <= 40"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "telegram.link_code": {
+      "name": "link_code",
+      "schema": "telegram",
+      "columns": {
+        "code_hash": {
+          "name": "code_hash",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "used_at": {
+          "name": "used_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "link_code_user_idx": {
+          "name": "link_code_user_idx",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "link_code_hash_ck": {
+          "name": "link_code_hash_ck",
+          "value": "\"telegram\".\"link_code\".\"code_hash\" ~ '^[0-9a-f]{64}$'"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "telegram.outbound": {
+      "name": "outbound",
+      "schema": "telegram",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "tg_chat_id": {
+          "name": "tg_chat_id",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "reply_to": {
+          "name": "reply_to",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "text": {
+          "name": "text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "keyboard": {
+          "name": "keyboard",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "sent_at": {
+          "name": "sent_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tg_message_id": {
+          "name": "tg_message_id",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "failed_at": {
+          "name": "failed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "outbound_unsent_idx": {
+          "name": "outbound_unsent_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"telegram\".\"outbound\".\"sent_at\" IS NULL AND \"telegram\".\"outbound\".\"failed_at\" IS NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "outbound_text_ck": {
+          "name": "outbound_text_ck",
+          "value": "length(\"telegram\".\"outbound\".\"text\") BETWEEN 1 AND 4096"
+        },
+        "outbound_sent_ck": {
+          "name": "outbound_sent_ck",
+          "value": "(\"telegram\".\"outbound\".\"sent_at\" IS NULL) = (\"telegram\".\"outbound\".\"tg_message_id\" IS NULL)"
+        },
+        "outbound_state_ck": {
+          "name": "outbound_state_ck",
+          "value": "\"telegram\".\"outbound\".\"sent_at\" IS NULL OR \"telegram\".\"outbound\".\"failed_at\" IS NULL"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "telegram.user_link": {
+      "name": "user_link",
+      "schema": "telegram",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tg_user_id": {
+          "name": "tg_user_id",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tg_username": {
+          "name": "tg_username",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tg_name": {
+          "name": "tg_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "language_code": {
+          "name": "language_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "linked_at": {
+          "name": "linked_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "unlinked_at": {
+          "name": "unlinked_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "unlinked_by": {
+          "name": "unlinked_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "last_seen_at": {
+          "name": "last_seen_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "user_link_user_live_uq": {
+          "name": "user_link_user_live_uq",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"telegram\".\"user_link\".\"unlinked_at\" IS NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "user_link_tg_live_uq": {
+          "name": "user_link_tg_live_uq",
+          "columns": [
+            {
+              "expression": "tg_user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"telegram\".\"user_link\".\"unlinked_at\" IS NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "user_link_user_idx": {
+          "name": "user_link_user_idx",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "user_link_unlinked_by_idx": {
+          "name": "user_link_unlinked_by_idx",
+          "columns": [
+            {
+              "expression": "unlinked_by",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "user_link_unlinked_ck": {
+          "name": "user_link_unlinked_ck",
+          "value": "(\"telegram\".\"user_link\".\"unlinked_at\" IS NULL) = (\"telegram\".\"user_link\".\"unlinked_by\" IS NULL)"
+        },
+        "user_link_username_ck": {
+          "name": "user_link_username_ck",
+          "value": "\"telegram\".\"user_link\".\"tg_username\" IS NULL OR length(\"telegram\".\"user_link\".\"tg_username\") <= 64"
+        },
+        "user_link_name_ck": {
+          "name": "user_link_name_ck",
+          "value": "\"telegram\".\"user_link\".\"tg_name\" IS NULL OR length(\"telegram\".\"user_link\".\"tg_name\") <= 200"
+        },
+        "user_link_lang_ck": {
+          "name": "user_link_lang_ck",
+          "value": "\"telegram\".\"user_link\".\"language_code\" IS NULL OR length(\"telegram\".\"user_link\".\"language_code\") <= 16"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "platform.idempotency_key": {
       "name": "idempotency_key",
       "schema": "platform",
@@ -12347,6 +13010,7 @@
     "reporting": "reporting",
     "sales": "sales",
     "servicing": "servicing",
+    "telegram": "telegram",
     "platform": "platform"
   },
   "sequences": {

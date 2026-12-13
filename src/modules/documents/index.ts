@@ -1,5 +1,14 @@
 /** The documents module's public API (docs/ARCHITECTURE.md section 4.2). */
-export type { ObjectStorage, PdfRenderer } from "./ports";
+export type { MalwareScanner, ObjectStorage, PdfRenderer, ScanVerdict } from "./ports";
+export {
+  FILE_STORED,
+  RESCAN_QUEUE,
+  rescanFiles,
+  SCAN_SUBSCRIBER,
+  scanFile,
+  type OnInfected,
+  type ScanOutcome,
+} from "./service/scan";
 export {
   type AllowedType,
   copyStoredFileTo,

@@ -25,7 +25,7 @@ export const authUser = identitySchema.table("user", {
   image: text("image"),
   phoneNumber: text("phone_number").unique(),
   phoneNumberVerified: boolean("phone_number_verified").notNull().default(false),
-  // Read by the two-factor plugin; written only by the role trigger (migration 0057).
+  // Read by the two-factor plugin; written only by the role trigger (migration 0059).
   twoFactorEnabled: boolean("two_factor_enabled").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),

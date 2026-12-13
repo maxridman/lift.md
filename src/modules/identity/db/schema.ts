@@ -21,7 +21,7 @@ import {
  * schema with uuid ids and the phone-number plugin's columns (ADR-037); our
  * own columns are role_code, locale, is_service_account and deactivated_at.
  * 2FA (Phase 5, ADR-068): Better Auth's two_factor_enabled column, kept equal
- * to the role's requires_2fa by a trigger (migration 0057), and its
+ * to the role's requires_2fa by a trigger (migration 0059), and its
  * two_factor table (authenticator-app secrets; empty while only email codes
  * are used, but the plugin reads it at every challenge).
  */

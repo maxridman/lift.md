@@ -137,7 +137,7 @@ Conventions: JSON, camelCase, money as integer bani in fields ending `Bani` (plu
 | GET | `/api/v1/audit` | entity history | `?entityType&entityId&cursor&limit` | `Page<AuditEntry>` | `audit.read` |
 | action | `loadHistoryAction` (`src/app/[locale]/(app)/_history/actions.ts`, built M1 phase 12) | "Show older" on an entity's history card | `{entityType, entityId, also?, cursor}` (`also`: up to 4 related types, 500 ids each) | `{items: {id, at, by, onBehalfOf, action, reason}[], nextCursor}`, 20 a page, no before/after values | `audit.read` |
 
-Later: `GET /api/v1/bank/consents/callback` (M3, SCA redirect return, validates `state`), `POST /api/telegram/webhook` (M5), `GET /api/v1/reports/*` (M7).
+Later: `GET /api/v1/bank/consents/callback` (M3, SCA redirect return, validates `state`), `POST /api/v1/telegram/webhook` (M5, built), `GET /api/v1/reports/*` (M7).
 
 Pagination: keyset cursors. `limit` default 50, max 200 (a larger value is clamped; a non-number or a tampered cursor is a 422). Route handlers are built with `createApiRoute` (`src/platform/http/api.ts`): the actor from the session first (401), then the handler, whose service authorizes (403) and validates (422); bigint values are sent as digit strings and every response is `Cache-Control: no-store`. The register handlers live in `src/app/api/v1/register-lists.ts` so the integration tests run them with a stubbed session. Response shape:
 
@@ -168,6 +168,6 @@ Problem `code` values are stable and translated client-side through next-intl (`
 
 ## 4. Webhooks
 
-- **Telegram (M5)**: `POST /api/telegram/webhook`. Verifies `X-Telegram-Bot-Api-Secret-Token` (constant-time compare), rejects bodies > 1 MB, inserts the update into `telegram.inbound_update` keyed by `update_id` (duplicate = no-op), writes an outbox event, returns `200` within milliseconds. All processing is asynchronous. Bot privacy mode is disabled so it sees group messages; the bot only accepts updates from allow-listed chat ids.
+- **Telegram (M5, built phase 2)**: `POST /api/v1/telegram/webhook`. Without `TELEGRAM_WEBHOOK_SECRET` it answers `404`. Verifies `X-Telegram-Bot-Api-Secret-Token` (SHA-256 of both sides compared in constant time; `401` otherwise), refuses bodies over 256 KB (`413`, also when streamed without a length) and non-JSON (`400`), inserts the update into `telegram.inbound_update` keyed by `update_id` and writes `telegram.update.received.v1` in the same transaction, and answers `200` (also for a duplicate or a body without `update_id`, so Telegram does not retry it); a database error answers `500` so Telegram retries. All processing is asynchronous (`telegram.process-update`). Bot privacy mode is disabled so it sees group messages; messages from a group are kept only once an admin approved the group ([ADR-063](DECISIONS.md#adr-063)). The worker registers the webhook (`APP_URL` + this path) and the command menus (ro, ru) on start.
 - **Bank**: Berlin Group AIS has no push webhooks; the only inbound call is the browser redirect back after SCA (`/api/v1/bank/consents/callback?state=...`), validated against a single-use `state` stored with the pending consent.
 - **e-Factura**: no webhooks; status is polled.

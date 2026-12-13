@@ -84,6 +84,10 @@ const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly Permi
     "sales.read",
     "sales.write",
     "sales.contract.read",
+    "telegram.chats.manage",
+    "telegram.users.read",
+    "telegram.review.maintenance",
+    "telegram.review.installation",
   ],
   management: [
     "audit.read",
@@ -106,6 +110,9 @@ const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly Permi
     "reporting.overview.read",
     "reporting.refresh",
     "companydir.read",
+    "telegram.users.read",
+    "telegram.review.maintenance",
+    "telegram.review.installation",
   ],
   accounting: [
     "audit.read",
@@ -157,6 +164,9 @@ const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly Permi
     "procurement.request.create",
     "companydir.read",
     "companydir.watch",
+    "servicing.assignment.write",
+    "telegram.users.read",
+    "telegram.review.maintenance",
   ],
   technician: [
     "servicing.read",
@@ -172,6 +182,8 @@ const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly Permi
     "procurement.read",
     "procurement.request.create",
     "companydir.read",
+    "telegram.users.read",
+    "telegram.review.installation",
   ],
   installation: [
     "register.elevator.write",
@@ -182,6 +194,7 @@ const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly Permi
     "projects.task.write",
     "procurement.read",
     "procurement.request.create",
+    "telegram.review.installation",
   ],
   sales: [
     "register.client.write",

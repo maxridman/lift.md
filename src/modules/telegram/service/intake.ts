@@ -1,0 +1,590 @@
+import { recordAudit } from "@/modules/audit";
+import { actorOnBehalfOf } from "@/modules/identity";
+import { listProjects } from "@/modules/projects";
+import { findElevatorByCode, matchElevators, resolveQrToken } from "@/modules/register";
+import { listMyElevatorIds } from "@/modules/servicing";
+import { type ActorContext, can } from "@/platform/actor";
+import type { DbExecutor } from "@/platform/db/transaction";
+import { newId } from "@/platform/ids";
+import { emit } from "@/platform/outbox";
+import { NotFound } from "@/platform/problem";
+
+import type { ChatRow } from "../db/chats";
+import type { LinkRow } from "../db/links";
+import {
+  closeConversation,
+  countMessagesSince,
+  insertMedia,
+  insertMessage,
+  lockConversation,
+  type ConversationRow,
+  saveConversation,
+  selectLastMessage,
+  selectMessage,
+  setBurstTarget,
+  type Target,
+  targetOf,
+  type TargetVia,
+} from "../db/messages";
+import { selectOutbound } from "../db/outbound";
+import { causeId } from "../engine/ids";
+import {
+  burstRoot,
+  buttonLabel,
+  decodeChoice,
+  encodeChoice,
+  kindOf,
+  MAX_ASKS_PER_10_MIN,
+  MAX_TYPED_ANSWER,
+  MIN_REPORT_TEXT,
+  mediaOf,
+  qrTokenIn,
+  QUESTION_MS,
+  textOf,
+  worthAsking,
+} from "../engine/target";
+import { botLocale, botText } from "../engine/texts";
+import {
+  type PickerOptions,
+  pickerOptionsSchema,
+  type TgMessage,
+  type TgUpdate,
+  type TgUser,
+} from "../schemas";
+import type { InlineKeyboard } from "../ports";
+import { MEDIA_RECEIVED } from "./media";
+import { queueMessage } from "./outbound";
+
+/**
+ * Field reports and the "which lift?" dialog (M5 phase 4, ADR-063, F2 to
+ * F5, F7). A linked sender's message is kept with its target when it names
+ * one (a lift code, a sticker link), inherits the target of its burst, or
+ * the bot asks with the closest register matches as buttons. Everything the
+ * bot decides here goes to office review later (phase 8); nothing is written
+ * to the service log or a project yet.
+ */
+export interface IntakeStep {
+  tx: DbExecutor;
+  now: Date;
+  requestId: string;
+}
+
+export type IntakeOutcome =
+  "accepted" | "chatter" | "searched" | "ignored" | "button" | "button_refused" | "button_expired";
+
+type Translate = ReturnType<typeof botText>;
+type Callback = NonNullable<TgUpdate["callback_query"]>;
+
+interface Sender {
+  actor: ActorContext;
+  link: LinkRow;
+  t: Translate;
+}
+
+async function senderOf(step: IntakeStep, link: LinkRow, from: TgUser): Promise<Sender | null> {
+  // The sender's own permissions, as they are now: the bot sees only what the sender may see.
+  const actor = await actorOnBehalfOf(step.tx, {
+    userId: link.userId,
+    job: "telegram",
+    requestId: step.requestId,
+    now: step.now,
+  });
+  if (!actor) return null;
+  return { actor, link, t: botText(botLocale(null, link.languageCode ?? from.language_code)) };
+}
+
+/** A message from a linked sender in a private chat or an approved group. */
+export async function intakeReport(
+  step: IntakeStep,
+  chat: ChatRow,
+  message: TgMessage,
+  from: TgUser,
+  link: LinkRow,
+): Promise<IntakeOutcome> {
+  const kind = kindOf(message);
+  if (!kind) return "ignored";
+  const sender = await senderOf(step, link, from);
+  if (!sender) return "ignored";
+  const { tx } = step;
+  const text = textOf(message);
+  const sentAt = new Date(message.date * 1000);
+  const open = await lockConversation(tx, chat.id, from.id);
+  const live = open && open.expiresAt > step.now ? open : undefined;
+
+  let target: Target | null = null;
+  let via: TargetVia | null = null;
+  let stickerReplaced = false;
+  const named = await namedElevator(step, sender.actor, text);
+  if (named === "revoked") stickerReplaced = true;
+  else if (named) {
+    target = { kind: "elevator", elevatorId: named.id };
+    via = named.via;
+  }
+
+  const typedAnswer = kind === "text" && text.trim().length <= MAX_TYPED_ANSWER;
+  if (live && target && via && typedAnswer) {
+    // "L-000123" typed as the answer to the open question names the question's burst too
+    // (a photo or a longer text naming a lift is a new report, not an answer).
+    await answerQuestion(step, chat, live, sender, target, via, null);
+  } else if (live?.step === "search" && kind === "text" && !stickerReplaced) {
+    // The search words are a reply to the bot, not a report: they are not kept as a message.
+    await searchAnswer(step, chat, live, sender, message, text);
+    return "searched";
+  }
+
+  let burstRootId: string | null = null;
+  if (!target) {
+    const previous = await selectLastMessage(tx, chat.id, from.id);
+    const rootId = burstRoot({ mediaGroupId: message.media_group_id ?? null, sentAt }, previous);
+    const root = rootId ? await selectMessage(tx, rootId) : undefined;
+    if (root) {
+      burstRootId = root.id;
+      const inherited = root.status === "ready" ? targetOf(root) : null;
+      if (inherited) {
+        target = inherited;
+        via = "burst";
+      }
+    }
+  }
+
+  let options: PickerOptions | null = null;
+  if (!target && !burstRootId) {
+    if (kind === "text" && !stickerReplaced) {
+      const short = text.trim().length < MIN_REPORT_TEXT;
+      const probe = short ? await namesSomething(step, sender.actor, chat, text) : false;
+      if (!worthAsking(kind, text, probe)) return "chatter";
+    }
+    const recent = await countMessagesSince(
+      tx,
+      chat.id,
+      from.id,
+      new Date(sentAt.getTime() - 10 * 60_000),
+    );
+    // A flood of reports is still kept, but the bot stops asking (office review sorts them).
+    if (recent < MAX_ASKS_PER_10_MIN) options = await pickerOptions(step, sender.actor, chat, text);
+  }
+
+  const id = newId(step.now);
+  const inserted = await insertMessage(tx, {
+    id,
+    chatId: chat.id,
+    tgMessageId: message.message_id,
+    tgUserId: from.id,
+    userId: link.userId,
+    mediaGroupId: message.media_group_id ?? null,
+    kind,
+    text: text || null,
+    sentAt,
+    burstRootId,
+    target,
+    via,
+  });
+  if (!inserted) return "ignored";
+  await recordAudit(tx, sender.actor, {
+    action: "telegram.message.receive",
+    entityType: "telegram_message",
+    entityId: id,
+    after: { chatId: chat.id, kind, ...(target ? { target, via } : {}), burstRootId },
+  });
+  const file = mediaOf(message);
+  const mediaId = newId(step.now);
+  if (file) {
+    const stored = await insertMedia(tx, {
+      id: mediaId,
+      messageId: id,
+      tgFileId: file.fileId,
+      tgFileUniqueId: file.fileUniqueId,
+      kind: file.kind,
+      sizeBytes: file.sizeBytes,
+    });
+    if (stored) {
+      await emit(tx, null, {
+        type: MEDIA_RECEIVED,
+        aggregateType: "telegram_media",
+        aggregateId: mediaId,
+        payload: { mediaId },
+      });
+    }
+  }
+
+  if (target && (via === "code" || via === "qr") && !live) {
+    await queueMessage(tx, {
+      cause: ["saved", message.chat.id, message.message_id],
+      tgChatId: message.chat.id,
+      replyTo: message.message_id,
+      text: sender.t("saved", { target: await targetLabel(step, sender.actor, target) }),
+    });
+  }
+  if (options) {
+    await ask(step, chat, sender, {
+      cause: ["ask", message.chat.id, message.message_id],
+      rootMessageId: id,
+      options,
+      replyTo: message.message_id,
+      lead: stickerReplaced ? sender.t("stickerReplaced") : null,
+      replaces: open,
+    });
+  }
+  return "accepted";
+}
+
+/** A button press on one of the bot's questions. */
+export async function answerButton(
+  step: IntakeStep,
+  chat: ChatRow,
+  callback: Callback,
+  link: LinkRow,
+): Promise<IntakeOutcome> {
+  const { tx } = step;
+  const tgChatId = chat.tgChatId;
+  const toast = (text: string) =>
+    queueMessage(tx, {
+      cause: ["cb", callback.id],
+      tgChatId,
+      text,
+      callbackId: callback.id,
+      toast: true,
+    });
+  const sender = await senderOf(step, link, callback.from);
+  if (!sender) return "ignored";
+  const conversation = await lockConversation(tx, chat.id, callback.from.id);
+  const prompt = conversation ? await selectOutbound(tx, conversation.promptOutboundId) : undefined;
+  // A button counts only for the person asked, on the question's own message.
+  if (
+    !conversation ||
+    !prompt?.tgMessageId ||
+    prompt.tgMessageId !== callback.message?.message_id
+  ) {
+    await toast(sender.t("notYours"));
+    return "button_refused";
+  }
+  const options = pickerOptionsSchema.parse(conversation.options);
+  const root = await selectMessage(tx, conversation.rootMessageId);
+  const base = {
+    cause: ["cb", callback.id] as const,
+    rootMessageId: conversation.rootMessageId,
+    callbackId: callback.id,
+    clearMessageId: prompt.tgMessageId,
+    replaces: conversation,
+  };
+  if (conversation.expiresAt <= step.now) {
+    await ask(step, chat, sender, {
+      ...base,
+      options,
+      replyTo: root?.tgMessageId,
+      lead: sender.t("expired"),
+    });
+    return "button_expired";
+  }
+  const choice = decodeChoice(callback.data);
+  if (!choice) {
+    await toast(sender.t("notYours"));
+    return "button_refused";
+  }
+  switch (choice.kind) {
+    case "option": {
+      const item = options.items[choice.index];
+      if (!item) {
+        await toast(sender.t("notYours"));
+        return "button_refused";
+      }
+      // The sender's permissions now, not when asked: a revoked reader can't tag anything.
+      if (!can(sender.actor, options.list === "elevators" ? "register.read" : "projects.read")) {
+        await toast(sender.t("notYours"));
+        return "button_refused";
+      }
+      const target: Target =
+        options.list === "elevators"
+          ? { kind: "elevator", elevatorId: item.id }
+          : { kind: "project", projectId: item.id };
+      await answerQuestion(step, chat, conversation, sender, target, "picked", {
+        callbackId: callback.id,
+        clearMessageId: prompt.tgMessageId,
+        label: item.label,
+      });
+      return "button";
+    }
+    case "general":
+      await answerQuestion(step, chat, conversation, sender, { kind: "none" }, "picked", {
+        callbackId: callback.id,
+        clearMessageId: prompt.tgMessageId,
+        label: null,
+      });
+      return "button";
+    case "other":
+      await queueMessage(tx, {
+        cause: base.cause,
+        tgChatId,
+        text: sender.t("askSearch"),
+        ...(root ? { replyTo: root.tgMessageId } : {}),
+        callbackId: callback.id,
+        clearMessageId: prompt.tgMessageId,
+      });
+      await saveConversation(tx, {
+        chatId: chat.id,
+        tgUserId: callback.from.id,
+        step: "search",
+        rootMessageId: conversation.rootMessageId,
+        options,
+        promptOutboundId: causeId(...base.cause),
+        expiresAt: new Date(step.now.getTime() + QUESTION_MS),
+        at: step.now,
+      });
+      return "button";
+    case "not_lift":
+    case "lift": {
+      const list = choice.kind === "lift" ? "elevators" : "projects";
+      await ask(step, chat, sender, {
+        ...base,
+        options: await listOptions(step, sender.actor, list, root?.text ?? ""),
+        replyTo: root?.tgMessageId,
+        lead: null,
+      });
+      return "button";
+    }
+  }
+}
+
+/** The lift a message names itself: a lift code, else a sticker link. */
+async function namedElevator(
+  step: IntakeStep,
+  actor: ActorContext,
+  text: string,
+): Promise<{ id: string; via: "code" | "qr" } | "revoked" | null> {
+  if (!text || !can(actor, "register.read")) return null;
+  const byCode = await findElevatorByCode(step.tx, actor, { text });
+  if (byCode) return { id: byCode.id, via: "code" };
+  const token = qrTokenIn(text);
+  if (!token) return null;
+  try {
+    const found = await resolveQrToken(step.tx, actor, token);
+    return found.kind === "live" ? { id: found.elevatorId, via: "qr" } : "revoked";
+  } catch (error) {
+    if (error instanceof NotFound) return null;
+    throw error;
+  }
+}
+
+/** Whether a short text names a lift or a project at all (else it's chat, not a report). */
+async function namesSomething(
+  step: IntakeStep,
+  actor: ActorContext,
+  chat: ChatRow,
+  text: string,
+): Promise<boolean> {
+  if (can(actor, "register.read")) {
+    if ((await matchElevators(step.tx, actor, { q: text, limit: 1 })).length > 0) return true;
+  }
+  if (chat.context === "installation" && can(actor, "projects.read")) {
+    const q = text.trim().slice(0, 100);
+    if (q && (await listProjects(step.tx, actor, { open: true, q, limit: 1 })).length > 0) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/** The first question's choices: projects in an installation group, else lifts. */
+async function pickerOptions(
+  step: IntakeStep,
+  actor: ActorContext,
+  chat: ChatRow,
+  text: string,
+): Promise<PickerOptions> {
+  if (chat.context === "installation") {
+    const projects = await listOptions(step, actor, "projects", text);
+    if (projects.items.length > 0) return projects;
+  }
+  return listOptions(step, actor, "elevators", text);
+}
+
+const MAX_OPTIONS = 5;
+
+async function listOptions(
+  step: IntakeStep,
+  actor: ActorContext,
+  list: PickerOptions["list"],
+  text: string,
+): Promise<PickerOptions> {
+  if (list === "projects") {
+    if (!can(actor, "projects.read")) return { list, items: [] };
+    const q = text.trim().slice(0, 100);
+    let projects = q
+      ? await listProjects(step.tx, actor, { open: true, q, limit: MAX_OPTIONS })
+      : [];
+    if (projects.length === 0) {
+      projects = await listProjects(step.tx, actor, { open: true, limit: MAX_OPTIONS });
+    }
+    return {
+      list,
+      items: projects.map((p) => ({ id: p.id, label: `${p.number} · ${p.title}`.slice(0, 200) })),
+    };
+  }
+  if (!can(actor, "register.read")) return { list, items: [] };
+  const preferIds = can(actor, "servicing.read") ? await listMyElevatorIds(step.tx, actor) : [];
+  const matches = await matchElevators(step.tx, actor, {
+    q: text,
+    preferIds: preferIds.slice(0, 500),
+    limit: MAX_OPTIONS,
+  });
+  return {
+    list,
+    items: matches.map((m) => ({
+      id: m.id,
+      label: [m.internalCode, m.label].filter(Boolean).join(" · ").slice(0, 200),
+    })),
+  };
+}
+
+async function targetLabel(step: IntakeStep, actor: ActorContext, target: Target): Promise<string> {
+  if (target.kind !== "elevator") return "";
+  const [found] = await matchElevators(step.tx, actor, {
+    q: "",
+    preferIds: [target.elevatorId],
+    limit: 1,
+  });
+  return found ? [found.internalCode, found.label].filter(Boolean).join(" · ") : "";
+}
+
+function keyboardOf(options: PickerOptions, t: Translate): InlineKeyboard {
+  const rows = options.items.map((item, index) => [
+    { text: buttonLabel(item.label), data: encodeChoice({ kind: "option", index }) },
+  ]);
+  const extras =
+    options.list === "elevators"
+      ? [
+          { text: t("buttonOther"), data: encodeChoice({ kind: "other" }) },
+          { text: t("buttonNotLift"), data: encodeChoice({ kind: "not_lift" }) },
+        ]
+      : [
+          { text: t("buttonLift"), data: encodeChoice({ kind: "lift" }) },
+          { text: t("buttonGeneral"), data: encodeChoice({ kind: "general" }) },
+        ];
+  return [...rows, extras];
+}
+
+/** Asks "which lift / project?" and opens (or replaces) the sender's question. */
+async function ask(
+  step: IntakeStep,
+  chat: ChatRow,
+  sender: Sender,
+  question: {
+    cause: readonly (string | number)[];
+    rootMessageId: string;
+    options: PickerOptions;
+    replyTo?: number | undefined;
+    lead: string | null;
+    callbackId?: string;
+    clearMessageId?: number;
+    replaces?: ConversationRow | undefined;
+  },
+): Promise<void> {
+  const { t } = sender;
+  const body =
+    question.options.list === "projects"
+      ? t("askProject")
+      : question.options.items.length > 0
+        ? t("askLift")
+        : t("askLiftNoMatch");
+  let clearMessageId = question.clearMessageId;
+  if (clearMessageId === undefined && question.replaces && !question.replaces.closedAt) {
+    // A newer question replaces the open one: its buttons go away.
+    const old = await selectOutbound(step.tx, question.replaces.promptOutboundId);
+    if (old?.tgMessageId) clearMessageId = old.tgMessageId;
+  }
+  await queueMessage(step.tx, {
+    cause: question.cause,
+    tgChatId: chat.tgChatId,
+    text: question.lead ? `${question.lead}\n${body}` : body,
+    keyboard: keyboardOf(question.options, t),
+    ...(question.replyTo ? { replyTo: question.replyTo } : {}),
+    ...(question.callbackId ? { callbackId: question.callbackId } : {}),
+    ...(clearMessageId ? { clearMessageId } : {}),
+  });
+  await saveConversation(step.tx, {
+    chatId: chat.id,
+    tgUserId: sender.link.tgUserId,
+    step: "pick",
+    rootMessageId: question.rootMessageId,
+    options: question.options,
+    promptOutboundId: causeId(...question.cause),
+    expiresAt: new Date(step.now.getTime() + QUESTION_MS),
+    at: step.now,
+  });
+}
+
+/** The answer to "write the address or code": the matches as a new question. */
+async function searchAnswer(
+  step: IntakeStep,
+  chat: ChatRow,
+  conversation: ConversationRow,
+  sender: Sender,
+  message: TgMessage,
+  text: string,
+): Promise<void> {
+  const cause = ["search", message.chat.id, message.message_id];
+  const matches =
+    can(sender.actor, "register.read") && text.trim()
+      ? await matchElevators(step.tx, sender.actor, { q: text, limit: MAX_OPTIONS })
+      : [];
+  if (matches.length === 0) {
+    await queueMessage(step.tx, {
+      cause,
+      tgChatId: chat.tgChatId,
+      replyTo: message.message_id,
+      text: sender.t("searchNone"),
+    });
+    return;
+  }
+  await ask(step, chat, sender, {
+    cause,
+    rootMessageId: conversation.rootMessageId,
+    options: {
+      list: "elevators",
+      items: matches.map((m) => ({
+        id: m.id,
+        label: [m.internalCode, m.label].filter(Boolean).join(" · ").slice(0, 200),
+      })),
+    },
+    replyTo: message.message_id,
+    lead: null,
+  });
+}
+
+/** Sets the question's burst to the answer, closes it, and confirms to the sender (F7). */
+async function answerQuestion(
+  step: IntakeStep,
+  chat: ChatRow,
+  conversation: ConversationRow,
+  sender: Sender,
+  target: Target,
+  via: TargetVia,
+  press: { callbackId: string; clearMessageId: number; label: string | null } | null,
+): Promise<void> {
+  const { tx } = step;
+  const count = await setBurstTarget(tx, conversation.rootMessageId, target, via);
+  await closeConversation(tx, chat.id, conversation.tgUserId, step.now);
+  await recordAudit(tx, sender.actor, {
+    action: "telegram.message.target",
+    entityType: "telegram_message",
+    entityId: conversation.rootMessageId,
+    after: { ...target, via, messages: count },
+  });
+  const root = await selectMessage(tx, conversation.rootMessageId);
+  const label = press?.label ?? (await targetLabel(step, sender.actor, target));
+  const text =
+    target.kind === "none" ? sender.t("savedGeneral") : sender.t("saved", { target: label });
+  let clearMessageId = press?.clearMessageId;
+  if (!clearMessageId) {
+    const prompt = await selectOutbound(tx, conversation.promptOutboundId);
+    if (prompt?.tgMessageId) clearMessageId = prompt.tgMessageId;
+  }
+  await queueMessage(tx, {
+    cause: press ? ["cb", press.callbackId] : ["answered", conversation.promptOutboundId],
+    tgChatId: chat.tgChatId,
+    text,
+    ...(root ? { replyTo: root.tgMessageId } : {}),
+    ...(press ? { callbackId: press.callbackId } : {}),
+    ...(clearMessageId ? { clearMessageId } : {}),
+  });
+}
