@@ -197,13 +197,16 @@ export function createAuth(deps: AuthDeps) {
       storage: "database",
       window: 60,
       max: 100,
+      // Per client address. The whole office signs in from one address, so these
+      // stay loose; guessing is held back per account (ACCOUNT_SIGN_IN_LIMIT, the
+      // 2FA lockout, SMS_CODES_PER_HOUR). Each allowed request restarts the window.
       customRules: {
-        "/sign-in/email": { window: PER_15_MIN, max: 5 },
-        "/sign-in/phone-number": { window: PER_15_MIN, max: 5 },
+        "/sign-in/email": { window: PER_15_MIN, max: 30 },
+        "/sign-in/phone-number": { window: PER_15_MIN, max: 30 },
         "/request-password-reset": { window: PER_15_MIN, max: 3 },
         "/reset-password": { window: PER_15_MIN, max: 10 },
-        "/two-factor/send-otp": { window: PER_15_MIN, max: 5 },
-        "/two-factor/verify-otp": { window: PER_15_MIN, max: 15 },
+        "/two-factor/send-otp": { window: PER_15_MIN, max: 15 },
+        "/two-factor/verify-otp": { window: PER_15_MIN, max: 30 },
       },
     },
     hooks: {

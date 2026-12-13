@@ -15,7 +15,7 @@ import { createMigratedDatabase, describeWithDb, type TempDatabase } from "./db"
 /**
  * M1 phase 5 (plan row 5): Better Auth against our identity tables, through
  * its HTTP handler as the browser reaches it. Sign-up and impersonation are
- * absent, the 6th failed login gets 429, a deactivated user can't sign in,
+ * absent, the 31st sign-in from one address gets 429, a deactivated user can't sign in,
  * sessions get the role's lifetime and idle limit.
  */
 const APP_URL = "http://localhost:3000";
@@ -248,12 +248,14 @@ describeWithDb("auth flows", () => {
     }
   });
 
-  it("answers the 6th login attempt in 15 minutes with 429", async () => {
+  it("answers the 31st sign-in from one address in 15 minutes with 429", async () => {
+    // Loose per address (the office shares one); each account has its own tighter limit below.
     const { email } = await onboard();
-    for (let attempt = 1; attempt <= 5; attempt += 1) {
-      expect((await call("/sign-in/email", { email, password: "wrong password!!" })).status).toBe(
-        401,
-      );
+    for (let attempt = 1; attempt <= 30; attempt += 1) {
+      const other = `nobody-${attempt}-${email}`;
+      expect(
+        (await call("/sign-in/email", { email: other, password: "wrong password!!" })).status,
+      ).toBe(401);
     }
     expect((await call("/sign-in/email", { email, password: PASSWORD })).status).toBe(429);
   });
