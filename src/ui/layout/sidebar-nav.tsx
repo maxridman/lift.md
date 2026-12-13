@@ -58,7 +58,7 @@ function NavLink({
   item: NavItem;
   active: boolean;
   collapsed: boolean;
-  /** A page inside a section: text only, on the section's line. */
+  /** A page inside a section: a compact row on the section's line. */
   nested?: boolean;
   onNavigate?: () => void;
 }) {
@@ -76,7 +76,7 @@ function NavLink({
         nested && "h-control-sm px-2.5",
       )}
     >
-      {nested ? null : <Glyph aria-hidden className="size-4.5 shrink-0" />}
+      <Glyph aria-hidden className={cn("shrink-0", nested ? "size-4" : "size-4.5")} />
       {collapsed ? null : <span className="min-w-0 flex-1 truncate">{item.label}</span>}
       {!collapsed && item.badge ? (
         <span className="rounded-full bg-surface-muted px-1.5 text-secondary text-text-muted numeric">

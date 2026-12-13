@@ -280,10 +280,10 @@ describe("foldable navigation sections", () => {
     expect(nav.queryByText("Overview")).not.toBeInTheDocument();
   });
 
-  it("shows a section's pages without icons, on a line under the section", () => {
+  it("shows a section's pages with their icons, on a line under the section", () => {
     const nav = renderSections(["finance"]);
     const billing = nav.getByRole("link", { name: "Billing Months" });
-    expect(billing.querySelector("svg")).toBeNull();
+    expect(billing.querySelector("svg")).not.toBeNull();
     expect(billing.closest("[data-slot='nav-tree']")).not.toBeNull();
     // Top-level links keep their icon and sit outside the line.
     const home = nav.getByRole("link", { name: "Home" });
