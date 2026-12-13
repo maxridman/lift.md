@@ -69,7 +69,10 @@ export function InstallHint() {
           <Button
             size="sm"
             onClick={() => {
-              void prompt.prompt().catch(() => undefined).finally(dismiss);
+              void prompt
+                .prompt()
+                .catch(() => undefined)
+                .finally(dismiss);
             }}
           >
             {t("install")}
