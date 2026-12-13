@@ -64,17 +64,25 @@ export function buildUnderstandInput(input: { text: string; replyLanguage: "ro" 
   return [`Reply language: ${language}.`, `<report>\n${text}\n</report>`].join("\n");
 }
 
-/** A short single-line field: no links, mentions or control characters. */
-function field(max: number) {
+/**
+ * A short single-line field, as plain words only: letters, digits, spaces
+ * and . , ' ’ ( ) - (and "/" in a house number). Whatever the model
+ * returns, the chat can't get a link, a /command, a #tag or a mention from
+ * it; a value that looks like a domain ("evil.md") is dropped.
+ */
+function field(max: number, options: { slash?: boolean } = {}) {
+  const allowed = options.slash ? /[^\p{L}\p{N} .,'’()\-/]/gu : /[^\p{L}\p{N} .,'’()\-]/gu;
   return z
     .string()
     .nullable()
     .catch(null)
     .transform((value) => {
       if (value === null) return null;
+      // A domain or scheme anywhere ("t.me/x", "evil.md", "tg://") drops the whole value.
+      if (/[\p{L}\p{N}]\.\p{L}{2,}|:\/\/|mailto:/iu.test(value)) return null;
       const flat = cleanText(value, 400)
-        .replaceAll(/https?:\/\/\S+|www\.\S+|@\w+/gi, "")
-        .replaceAll(/[\p{Cc}\p{Cf}]/gu, " ")
+        .replaceAll(/\s+/g, " ")
+        .replaceAll(allowed, "")
         .replaceAll(/\s+/g, " ")
         .trim();
       if (!flat) return null;
@@ -95,7 +103,7 @@ const EMPTY = {
 const answerSchema = z
   .object({
     street: field(60),
-    house: field(12),
+    house: field(12, { slash: true }),
     block: field(12),
     entrance: field(6),
     locality: field(40),

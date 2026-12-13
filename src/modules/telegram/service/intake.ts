@@ -16,7 +16,9 @@ import {
   insertMedia,
   insertMessage,
   lockConversation,
+  lockSender,
   type ConversationRow,
+  type MessageRow,
   saveConversation,
   selectLastMessage,
   selectMessage,
@@ -234,7 +236,7 @@ export async function intakeReport(
   }
   // With a model, the bot answers once it has read the words (the job); a voice note always
   // waits for its transcript (`telegram.transcript.ready.v1` runs the same job).
-  const defer = step.understands === true && text.trim().length > 0;
+  const defer = step.understands === true && text.trim().length > 0 && !SPOKEN.has(kind);
   if (answering && live && kind === "text") {
     if (defer) await wordsReady(tx, id);
     else {
@@ -280,15 +282,15 @@ export async function replyToWords(
   const { tx } = step;
   const first = await selectMessage(tx, messageId);
   if (!first?.userId) return "skipped";
-  // The question first (as a button press does), then the message as it is under that lock.
+  // One reply to a sender at a time, then the question (as a button press locks it), then the
+  // message as it is under those locks.
+  await lockSender(tx, first.chatId, first.tgUserId);
   const locked = await lockConversation(tx, first.chatId, first.tgUserId);
   const row = await selectMessage(tx, messageId);
-  if (!row || row.status !== "awaiting_target") return "skipped";
-  const open = locked && locked.expiresAt > step.now ? locked : undefined;
-  const answering =
-    open?.step === "pick" && open.rootMessageId === (row.burstRootId ?? row.id) ? open : undefined;
-  // A report that is not a burst's first message only answers an open question.
-  if (!answering && row.burstRootId) return "skipped";
+  if (!row) return "skipped";
+  const verdict = await replyKind(tx, row, locked, step.now);
+  if (verdict === "skip") return "skipped";
+  const answering = verdict === "answer" ? locked : undefined;
   const chat = await selectChatById(tx, row.chatId);
   const link = await selectLiveLinkByTg(tx, row.tgUserId);
   if (chat?.status !== "approved" || !link || link.userId !== row.userId) return "skipped";
@@ -380,7 +382,11 @@ export async function replyToWords(
   let body: string;
   if (list === "projects") body = t("askProject");
   else if (!named) body = t("askAddress");
-  else if (options.items.length === 0) {
+  else if (
+    options.items.length === 0 ||
+    (understood.house && !hasHouse(options, understood.house))
+  ) {
+    // The house said is not there: say so (other houses on the street stay as buttons).
     body = t("notInRegister", { address: address ?? understood.liftCode ?? "" });
   } else if (options.items.length === 1) body = t("confirmOne");
   else body = t("pickOne");
@@ -851,4 +857,48 @@ async function wordsReady(tx: DbExecutor, messageId: string): Promise<void> {
     aggregateId: messageId,
     payload: { messageId },
   });
+}
+
+/** Whether a lift's label ("<code> · <address>, <entrance>") has the house number said. */
+function hasHouse(options: PickerOptions, house: string): boolean {
+  const escaped = house.replaceAll(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const pattern = new RegExp(`(^|[^\\p{N}])${escaped}(?![\\p{N}])`, "u");
+  // The address alone: after the code, before the trailing ", <entrance>".
+  const addressOf = (label: string) =>
+    label
+      .split(" · ")
+      .slice(1)
+      .join(" · ")
+      .replace(/, [^,]*$/, "");
+  return options.items.some((item) => pattern.test(addressOf(item.label)));
+}
+
+/**
+ * Whether the bot answers a report's words (`replyToWords`), checked before
+ * the paid model call too: "answer" its open "which lift?" question, "ask"
+ * it for a report that is a burst's first message, else "skip" (the report
+ * has its lift, continues a burst, the sender is flooding, or a newer
+ * report's question is already open).
+ */
+export async function replyKind(
+  tx: DbExecutor,
+  row: MessageRow,
+  conversation: ConversationRow | undefined,
+  now: Date,
+): Promise<"answer" | "ask" | "skip"> {
+  if (row.status !== "awaiting_target" || !row.userId) return "skip";
+  const open = conversation && conversation.expiresAt > now ? conversation : undefined;
+  if (open?.step === "pick" && open.rootMessageId === (row.burstRootId ?? row.id)) return "answer";
+  if (row.burstRootId) return "skip";
+  if (open && open.rootMessageId !== row.id) {
+    const newer = await selectMessage(tx, open.rootMessageId);
+    if (newer && newer.sentAt > row.sentAt) return "skip";
+  }
+  const recent = await countMessagesSince(
+    tx,
+    row.chatId,
+    row.tgUserId,
+    new Date(row.sentAt.getTime() - 10 * 60_000),
+  );
+  return recent > MAX_ASKS_PER_10_MIN ? "skip" : "ask";
 }

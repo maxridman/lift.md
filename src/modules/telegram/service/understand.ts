@@ -2,7 +2,7 @@ import type { Db } from "@/platform/db/transaction";
 import { markProcessed } from "@/platform/outbox";
 
 import { selectLiveLinkByTg } from "../db/links";
-import { selectMessage } from "../db/messages";
+import { lockConversation, selectMessage } from "../db/messages";
 import { selectTranscript } from "../db/suggestions";
 import { botLocale } from "../engine/texts";
 import {
@@ -13,7 +13,7 @@ import {
   type Understanding,
 } from "../engine/understand";
 import type { FieldReportStructurer } from "../ports";
-import { replyToWords } from "./intake";
+import { replyKind, replyToWords } from "./intake";
 
 /**
  * Reading a report's words before its lift is known (M5, ADR-063 amendment;
@@ -54,6 +54,9 @@ export async function understandMessage(
     parts.push(transcript.text.trim());
   }
   const words = parts.filter(Boolean).join("\n");
+  // Only words the bot will answer reach the paid model (checked again under locks).
+  const open = await lockConversation(db, row.chatId, row.tgUserId);
+  if ((await replyKind(db, row, open, now())) === "skip") return { outcome: "skipped" };
 
   let understood: Understanding | null = null;
   if (deps.understander && words) {

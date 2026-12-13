@@ -825,6 +825,11 @@ export async function selectElevatorMatches(
   )})`;
   const isNumber = (w: string) => /^\d+$/.test(w);
   const sum = (parts: SQL[]) => (parts.length === 0 ? sql`0` : sql.join(parts, sql` + `));
+  const numbers = options.words.filter(isNumber);
+  // The first number said is the house ("Cuza Vodă 9 bl. 2": 9); a block or code never counts.
+  const house = numbers[0];
+  const houseHit =
+    house === undefined ? sql`false` : sql`b.address_line ~ ${`(^|[^0-9])${house}([^0-9]|$)`}`;
   // A house or entrance number counts whole ("1" is not "15").
   const numberScore = sum(
     options.words.filter(isNumber).map(
@@ -860,7 +865,7 @@ export async function selectElevatorMatches(
       SELECT f.*, bool_or(f.numbered) OVER () AS any_numbered FROM (
         SELECT e.id, e.internal_code, b.address_line, e.entrance, b.locality,
                c.legal_name AS client_name, (${score}) AS score, (${preferred}) AS preferred,
-               (${numberScore}) > 0 AS numbered
+               (${houseHit}) AS numbered
           FROM register.elevator e
           JOIN register.building b ON b.id = e.building_id
           JOIN register.client c ON c.id = b.client_id
@@ -868,7 +873,7 @@ export async function selectElevatorMatches(
       ) f
        WHERE ${options.words.length === 0 ? sql`f.preferred` : sql`f.score > 0`}
     ) m
-     -- "Cuza Vodă 9": once a lift on that street has number 9, the street's other houses drop out.
+     -- "Cuza Vodă 9": once an address with the number 9 matches, addresses without it drop out.
      WHERE m.numbered OR NOT m.any_numbered
      ORDER BY m.score DESC, m.preferred DESC, m.internal_code
      LIMIT ${options.limit}`);
