@@ -98,6 +98,14 @@ const TEMPLATES = {
     permission: "sales.contract.read",
     data: z.strictObject({ count: z.number().int().min(1).max(100) }),
   },
+  // A document email failed after every retry (M8 phase 3): to whoever sends them.
+  "billing.email.failed": {
+    permission: "billing.email.send",
+    data: z.strictObject({
+      reference: z.string().min(1).max(60),
+      statementId: z.uuid().optional(),
+    }),
+  },
   // The reporting views could not be refreshed after every retry (M7 phase 5).
   "reporting.refresh.failed": {
     permission: "admin.jobs.read",

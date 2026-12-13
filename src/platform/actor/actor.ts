@@ -60,6 +60,7 @@ export const PERMISSION_CODES = [
   "billing.period.reopen",
   "billing.vat_rule.write",
   "billing.export",
+  "billing.email.send",
   "bank.read",
   "bank.import",
   "bank.match",

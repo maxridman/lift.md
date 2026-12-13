@@ -80,6 +80,7 @@ Permission catalog (MVP, extendable per module):
 | `billing.period.reopen` (sensitive) | reopen a closed month | accounting (chief) via grant, management |
 | `billing.vat_rule.write` (sensitive) | add dated VAT rules (built M2 phase 1: a new rule ends the current one; never in or before a closed month); listing them needs `billing.read` | accounting |
 | `billing.export` | download exports (XLSX, e-Factura XML); marking invoices exported needs `billing.efactura.upload` (ADR-056) | accounting, management |
+| `billing.email.send` | email approved statements (PDF) and invoice references to clients, resend; the sent-mail log needs `billing.read`; gets the bell when a document email fails (built M8 phase 3, ADR-061) | accounting |
 | `admin.integrations.manage` (sensitive) | rotate e-Factura/bank credentials | admin |
 | `projects.read` | see projects, boards, tasks, files and the project history (built M4 phase 1, ADR-058) | every built-in role except technician |
 | `projects.task.work` | move, finish, reopen and attach files to tasks assigned to oneself, or to one's role with no person named; comment on any task of an open project; hide one's own comments; upload project files (purpose `projects.files`) (built M4 phase 2) | as `projects.read` |

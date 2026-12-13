@@ -1,9 +1,10 @@
 import { z } from "zod";
 
 import { recordAudit } from "@/modules/audit";
+import { type ObjectStorage, readStoredFile } from "@/modules/documents";
 import { type ActorContext, systemActor } from "@/platform/actor";
 import type { SecretBox } from "@/platform/crypto";
-import type { Db, DbExecutor } from "@/platform/db/transaction";
+import type { Db, DbExecutor, Tx } from "@/platform/db/transaction";
 import { newId } from "@/platform/ids";
 import { emit, markProcessed } from "@/platform/outbox";
 
@@ -15,7 +16,15 @@ import {
   markAttemptFailed,
   markSent,
 } from "../db/delivery";
-import type { Mailer } from "../ports";
+import type { MailAttachment, MailMessage, Mailer } from "../ports";
+import {
+  DOCUMENT_TEMPLATES,
+  type DocumentLocale,
+  isDocumentTemplate,
+  MAX_ATTACHMENT_BYTES,
+  renderDocumentEmail,
+} from "./documents";
+import { notifyPermissionHolders } from "./inbox";
 import { AUTH_TEMPLATES, type AuthTemplate, renderAuthEmail } from "./render";
 
 /**
@@ -118,7 +127,7 @@ function openSecret(box: SecretBox, row: DeliveryRow): z.infer<typeof secretSche
  */
 export async function deliver(
   db: Db,
-  deps: { mailer: Mailer; box: SecretBox },
+  deps: { mailer: Mailer; box: SecretBox; storage?: ObjectStorage },
   job: DeliverJob,
 ): Promise<DeliverOutcome> {
   const actor = systemActor("worker:notifications.deliver", [], { requestId: job.eventId });
@@ -126,20 +135,32 @@ export async function deliver(
     return await db.transaction(async (tx) => {
       if (!(await markProcessed(tx, DELIVER_SUBSCRIBER, job.eventId))) return "duplicate";
       const row = await lockDelivery(tx, job.deliveryId);
-      if (!row || row.status !== "queued" || !row.secretCiphertext) return "skipped";
-      const secret = openSecret(deps.box, row);
-      const mail = renderAuthEmail(
-        row.template as AuthTemplate,
-        row.locale as "ro" | "ru" | "en",
-        secret,
-      );
-      await deps.mailer.send({ to: row.recipient, ...mail });
+      if (!row || row.status !== "queued") return "skipped";
+      let message: MailMessage;
+      if (row.attachments && isDocumentTemplate(row.template)) {
+        message = await documentMessage(db, deps, row, job.eventId);
+      } else if (row.secretCiphertext) {
+        const secret = openSecret(deps.box, row);
+        const mail = renderAuthEmail(
+          row.template as AuthTemplate,
+          row.locale as "ro" | "ru" | "en",
+          secret,
+        );
+        message = { to: row.recipient, ...mail };
+      } else {
+        return "skipped";
+      }
+      await deps.mailer.send(message);
       await markSent(tx, row.id);
       await recordAudit(tx, actor, {
         action: "notifications.delivery.sent",
         entityType: "delivery",
         entityId: row.id,
-        after: { template: row.template, channel: row.channel },
+        after: {
+          template: row.template,
+          channel: row.channel,
+          ...(message.attachments ? { attachments: message.attachments.length } : {}),
+        },
       });
       return "sent";
     });
@@ -154,10 +175,73 @@ export async function deliver(
           entityId: job.deliveryId,
           after: { attempts },
         });
+        await ringFailure(tx, job);
       }
     });
     throw error;
   }
+}
+
+/**
+ * A document email: text from the stored data, files read from the owner
+ * module's storage under the template's read permission (never more than
+ * MAX_ATTACHMENT_BYTES together; each file is checked against its hash).
+ */
+async function documentMessage(
+  db: Db,
+  deps: { storage?: ObjectStorage },
+  row: DeliveryRow,
+  requestId: string,
+): Promise<MailMessage> {
+  if (!deps.storage) throw new Error("document email without storage");
+  const spec = DOCUMENT_TEMPLATES[row.template as keyof typeof DOCUMENT_TEMPLATES];
+  const reader = systemActor("worker:notifications.deliver", [spec.read], { requestId });
+  const mail = renderDocumentEmail(
+    row.template as keyof typeof DOCUMENT_TEMPLATES,
+    row.locale as DocumentLocale,
+    row.data,
+  );
+  const attachments: MailAttachment[] = [];
+  let left = MAX_ATTACHMENT_BYTES;
+  for (const { fileId } of row.attachments ?? []) {
+    const file = await readStoredFile(db, reader, deps.storage, {
+      fileId,
+      ownerModule: spec.ownerModule,
+      permission: spec.read,
+      maxBytes: left,
+    });
+    left -= file.bytes.byteLength;
+    attachments.push({
+      filename: file.originalName,
+      content: file.bytes,
+      contentType: file.mimeType,
+    });
+  }
+  return {
+    to: row.recipient,
+    subject: mail.subject,
+    text: mail.text,
+    replyTo: mail.replyTo,
+    attachments,
+  };
+}
+
+/** A document email that gave up rings its template's bell to whoever may send it. */
+async function ringFailure(tx: Tx, job: DeliverJob): Promise<void> {
+  const row = await lockDelivery(tx, job.deliveryId);
+  if (!row || !isDocumentTemplate(row.template)) return;
+  const spec = DOCUMENT_TEMPLATES[row.template];
+  const ctx = systemActor("worker:notifications.deliver", [spec.send], { requestId: job.eventId });
+  const reference = typeof row.data?.reference === "string" ? row.data.reference : "—";
+  await notifyPermissionHolders(tx, ctx, {
+    template: spec.failed,
+    data: {
+      reference: reference.slice(0, 60),
+      ...(row.relatedType === "billing.statement" && row.relatedId
+        ? { statementId: row.relatedId }
+        : {}),
+    },
+  });
 }
 
 /** Deliveries a job never finished stay queued only this long; then the sweep fails them. */
@@ -187,7 +271,11 @@ export async function expireStaleDeliveries(
   });
 }
 
+/** The error kept on the row: no SQL parameters and no email address (a server reply may quote one). */
 function describe(error: unknown): string {
   const message = error instanceof Error ? error.message : String(error);
-  return message.split("\nparams:")[0]!.slice(0, 500);
+  return message
+    .split("\nparams:")[0]!
+    .replace(/[^\s<>"'@]+@[^\s<>"']+/g, "<address>")
+    .slice(0, 500);
 }

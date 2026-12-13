@@ -320,6 +320,18 @@
     "resetPassword": {
       "subject": "Resetarea parolei lift.md Operations",
       "body": "Cineva a cerut resetarea parolei contului dvs. lift.md Operations. Deschideți acest link pentru a alege o parolă nouă:\n\n{link}\n\nLinkul funcționează o singură dată și expiră în {hours, plural, one {# oră} few {# ore} other {# de ore}}."
+    },
+    "billingDocuments": {
+      "subject": "Acte de lucrări, {period} — {company}",
+      "greeting": "Bună ziua,",
+      "intro": "Vă transmitem în anexă {count, plural, one {actul de lucrări} few {# acte de lucrări} other {# de acte de lucrări}} pentru {period}:",
+      "periodMonth": "{month}",
+      "periodMilestone": "etapa de plată „{label}”",
+      "statement": "Actul {number}: {total}",
+      "invoice": "Factura {reference} în sumă de {total} este în e-Factura.",
+      "invoicePending": "(în curs de înregistrare)",
+      "dueDate": "Termen de plată: {date}.",
+      "questions": "Pentru întrebări, răspundeți la acest e-mail."
     }
   },
   "auth": {
@@ -569,7 +581,9 @@
     "milestone_not_dated": "Doar o etapă cu scadență la dată are o dată de modificat.",
     "milestone_date_past": "Data etapei trebuie să fie după ziua de azi.",
     "stale_milestone": "Etapa s-a schimbat între timp. Reîncărcați și încercați din nou.",
-    "issue_date_too_old": "Data emiterii poate fi cel mult în luna precedentă."
+    "issue_date_too_old": "Data emiterii poate fi cel mult în luna precedentă.",
+    "attachment_missing": "Un document de atașat lipsește sau nu este gata.",
+    "attachments_too_large": "Anexele depășesc împreună 10 MB."
   },
   "users": {
     "title": "Utilizatori",
@@ -707,7 +721,8 @@
     "sales_contract_register": "Înregistrarea contractelor de vânzare",
     "sales_milestone_write": "Modificarea etapelor de plată",
     "reporting_overview_read": "Vizualizarea situației generale",
-    "reporting_refresh": "Actualizarea situației generale"
+    "reporting_refresh": "Actualizarea situației generale",
+    "billing_email_send": "Trimitere documente clienților"
   },
   "permissionGroups": {
     "identity": "Utilizatori",
@@ -1762,6 +1777,10 @@
       "milestoneDue": {
         "title": "Etape de plată scadente",
         "body": "{count, plural, one {# etapă de plată este} few {# etape de plată sunt} other {# de etape de plată sunt}} acum scadente."
+      },
+      "billingEmailFailed": {
+        "title": "Documentele nu au putut fi trimise",
+        "body": "E-mailul cu documentele pentru {reference} nu a plecat după toate reîncercările. Verificați adresa și trimiteți din nou."
       }
     }
   },

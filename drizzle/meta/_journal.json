@@ -344,6 +344,13 @@
       "when": 1797135590764,
       "tag": "0048_sales_milestone_link",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1797137427146,
+      "tag": "0049_notifications_document_email",
+      "breakpoints": true
     }
   ]
 }

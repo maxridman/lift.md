@@ -320,6 +320,18 @@
     "resetPassword": {
       "subject": "Reset your lift.md Operations password",
       "body": "Someone asked to reset the password of your lift.md Operations account. Open this link to choose a new password:\n\n{link}\n\nThe link works once and expires in {hours, plural, one {# hour} other {# hours}}."
+    },
+    "billingDocuments": {
+      "subject": "Statements of work, {period} — {company}",
+      "greeting": "Hello,",
+      "intro": "Please find attached {count, plural, one {the statement of work} other {# statements of work}} for {period}:",
+      "periodMonth": "{month}",
+      "periodMilestone": "the payment milestone \"{label}\"",
+      "statement": "Statement {number}: {total}",
+      "invoice": "The e-Factura invoice {reference} for {total} is in e-Factura.",
+      "invoicePending": "(being registered)",
+      "dueDate": "Payment due by {date}.",
+      "questions": "For questions, reply to this email."
     }
   },
   "auth": {
@@ -569,7 +581,9 @@
     "milestone_not_dated": "Only a milestone due on a date has a date to change.",
     "milestone_date_past": "The milestone date must be after today.",
     "stale_milestone": "The milestone changed meanwhile. Reload and try again.",
-    "issue_date_too_old": "The issue date can be at most in the previous month."
+    "issue_date_too_old": "The issue date can be at most in the previous month.",
+    "attachment_missing": "A document to attach is missing or not ready.",
+    "attachments_too_large": "The attachments are larger than 10 MB together."
   },
   "users": {
     "title": "Users",
@@ -707,7 +721,8 @@
     "sales_contract_register": "Register sales contracts",
     "sales_milestone_write": "Change payment milestones",
     "reporting_overview_read": "View the management overview",
-    "reporting_refresh": "Refresh the management overview"
+    "reporting_refresh": "Refresh the management overview",
+    "billing_email_send": "Send documents to clients"
   },
   "permissionGroups": {
     "identity": "Users",
@@ -1762,6 +1777,10 @@
       "milestoneDue": {
         "title": "Payment Milestones Due",
         "body": "{count, plural, one {# payment milestone is} other {# payment milestones are}} now due."
+      },
+      "billingEmailFailed": {
+        "title": "Documents couldn’t be emailed",
+        "body": "The email with the documents for {reference} failed after every retry. Check the address and send it again."
       }
     }
   },

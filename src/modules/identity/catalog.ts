@@ -103,6 +103,7 @@ const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly Permi
     "billing.period.close",
     "billing.vat_rule.write",
     "billing.export",
+    "billing.email.send",
     "bank.read",
     "bank.import",
     "bank.match",
