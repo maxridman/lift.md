@@ -113,9 +113,7 @@ test("a client is created from the state register and watched", async ({ page })
   await page.keyboard.press("Escape");
 
   // The next register file liquidates the company: Register Changes lists our client.
-  await importFile(
-    rows.map((r) => (r === ours ? { ...r, "Data lichidării": "01.12.2026" } : r)),
-  );
+  await importFile(rows.map((r) => (r === ours ? { ...r, "Data lichidării": "01.12.2026" } : r)));
   await page.goto("/en/register/changes");
   await expect(page.getByRole("heading", { name: "Register Changes", level: 1 })).toBeVisible();
   await page.getByPlaceholder("Search by client, company or IDNO").fill(ourName);
