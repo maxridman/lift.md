@@ -594,7 +594,9 @@
     "no_address": "The client has no email address: mark a contact \"receives documents\" or add the client’s email.",
     "invoice_not_issued": "This statement has no invoice yet.",
     "too_many_emails": "One send can queue at most 1000 emails. Send fewer clients at a time.",
-    "already_sent": "already emailed"
+    "already_sent": "already emailed",
+    "explicit_only": "Payroll permissions are granted only by a Global Admin, to someone else, and are taken away by removing the grant.",
+    "explicit_only_in_role": "Payroll permissions can't be part of a role; grant them to a person instead."
   },
   "users": {
     "title": "Users",
@@ -664,7 +666,8 @@
     "permissionSaved": "Permission updated",
     "you": "you",
     "by": "by {name}",
-    "selfWarning": "You are changing your own access to user management."
+    "selfWarning": "You are changing your own access to user management.",
+    "explicitOnly": "Grant Only"
   },
   "roles": {
     "global_admin": "Global Admin",
@@ -733,7 +736,10 @@
     "sales_milestone_write": "Change payment milestones",
     "reporting_overview_read": "View the management overview",
     "reporting_refresh": "Refresh the management overview",
-    "billing_email_send": "Send documents to clients"
+    "billing_email_send": "Send documents to clients",
+    "payroll_read": "View payroll",
+    "payroll_write": "Prepare payroll",
+    "payroll_approve": "Approve and pay payroll"
   },
   "permissionGroups": {
     "identity": "Users",
@@ -745,7 +751,9 @@
     "admin": "Administration",
     "projects": "Projects",
     "procurement": "Procurement",
-    "sales": "Sales"
+    "sales": "Sales",
+    "reporting": "Overview",
+    "payroll": "Payroll"
   },
   "register": {
     "form": {

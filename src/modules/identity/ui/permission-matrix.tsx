@@ -23,7 +23,7 @@ import {
 } from "@/ui";
 
 import { removePermissionOverrideAction, setPermissionOverrideAction } from "../actions";
-import { SENSITIVE_PERMISSIONS } from "../catalog";
+import { GLOBAL_ADMIN, isExplicitOnly, SENSITIVE_PERMISSIONS } from "../catalog";
 import type { UserDetailView } from "./user-detail-screen";
 import { GROUP_ORDER } from "./permission-groups";
 
@@ -45,6 +45,9 @@ export function PermissionMatrix({ user, isSelf }: { user: UserDetailView; isSel
     const defaults = new Set<string>(user.roleDefaults);
     const effective = new Set<string>(user.effective);
     const overrides = new Map(user.overrides.map((o) => [o.permission, o]));
+    // A Global Admin's permissions come from code (ADR-045); only explicit-only
+    // ones are granted by hand (ADR-061), and those can't be revoked.
+    const isGlobal = user.role === GLOBAL_ADMIN;
     const byGroup = new Map<string, PermissionMatrixGroup["rows"][number][]>();
     for (const code of PERMISSION_CODES) {
       const group = code.split(".")[0]!;
@@ -54,6 +57,8 @@ export function PermissionMatrix({ user, isSelf }: { user: UserDetailView; isSel
         code,
         label: label(code),
         sensitive: SENSITIVE_PERMISSIONS.includes(code),
+        explicitOnly: isExplicitOnly(code),
+        locked: isExplicitOnly(code) ? !o && isSelf : isGlobal,
         fromRole: defaults.has(code),
         effective: effective.has(code),
         override: o
@@ -74,7 +79,7 @@ export function PermissionMatrix({ user, isSelf }: { user: UserDetailView; isSel
       rows: byGroup.get(g)!,
     }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, tp, tg]);
+  }, [user, isSelf, tp, tg]);
 
   async function save(run: () => ReturnType<typeof setPermissionOverrideAction>) {
     const result = await run();
@@ -101,6 +106,7 @@ export function PermissionMatrix({ user, isSelf }: { user: UserDetailView; isSel
           yes: t("yes"),
           no: t("no"),
           sensitive: t("sensitive"),
+          explicitOnly: t("explicitOnly"),
           granted: t("granted"),
           revoked: t("revoked"),
           until: (date) => t.rich("until", { date: () => date }),

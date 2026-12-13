@@ -594,7 +594,9 @@
     "no_address": "Clientul nu are adresă de e-mail: marcați un contact „primește documente” sau adăugați e-mailul clientului.",
     "invoice_not_issued": "Acest act nu are încă factură.",
     "too_many_emails": "O trimitere poate pune în coadă cel mult 1000 de e-mailuri. Trimiteți pentru mai puțini clienți odată.",
-    "already_sent": "trimisă deja"
+    "already_sent": "trimisă deja",
+    "explicit_only": "Permisiunile pentru salarii le acordă doar un Administrator Global, altei persoane, și se retrag prin ștergerea acordării.",
+    "explicit_only_in_role": "Permisiunile pentru salarii nu pot face parte dintr-un rol; acordați-le unei persoane."
   },
   "users": {
     "title": "Utilizatori",
@@ -664,7 +666,8 @@
     "permissionSaved": "Drept actualizat",
     "you": "dvs.",
     "by": "de {name}",
-    "selfWarning": "Vă schimbați propriul acces la gestionarea utilizatorilor."
+    "selfWarning": "Vă schimbați propriul acces la gestionarea utilizatorilor.",
+    "explicitOnly": "Doar Prin Acordare"
   },
   "roles": {
     "global_admin": "Administrator Global",
@@ -733,7 +736,10 @@
     "sales_milestone_write": "Modificarea etapelor de plată",
     "reporting_overview_read": "Vizualizarea situației generale",
     "reporting_refresh": "Actualizarea situației generale",
-    "billing_email_send": "Trimitere documente clienților"
+    "billing_email_send": "Trimitere documente clienților",
+    "payroll_read": "Vizualizare salarii",
+    "payroll_write": "Pregătire salarii",
+    "payroll_approve": "Aprobare și plată salarii"
   },
   "permissionGroups": {
     "identity": "Utilizatori",
@@ -745,7 +751,9 @@
     "admin": "Administrare",
     "projects": "Proiecte",
     "procurement": "Achiziții",
-    "sales": "Vânzări"
+    "sales": "Vânzări",
+    "reporting": "Privire Generală",
+    "payroll": "Salarii"
   },
   "register": {
     "form": {

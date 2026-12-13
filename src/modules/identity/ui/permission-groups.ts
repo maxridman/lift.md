@@ -1,5 +1,7 @@
 import { PERMISSION_CODES, type PermissionCode } from "@/platform/actor";
 
+import { isExplicitOnly } from "../catalog";
+
 /** Order of permission groups on the user and role screens (by module). */
 export const GROUP_ORDER = [
   "identity",
@@ -11,12 +13,19 @@ export const GROUP_ORDER = [
   "admin",
   "projects",
   "procurement",
+  "sales",
+  "reporting",
+  "payroll",
 ] as const;
 
-/** Permissions grouped by module, groups in GROUP_ORDER, codes in catalog order. */
+/**
+ * Permissions a role can hold, grouped by module, groups in GROUP_ORDER, codes
+ * in catalog order. Explicit-only permissions (ADR-061) are never in a role.
+ */
 export function permissionsByGroup(): { group: string; codes: PermissionCode[] }[] {
   const byGroup = new Map<string, PermissionCode[]>();
   for (const code of PERMISSION_CODES) {
+    if (isExplicitOnly(code)) continue;
     const group = code.split(".")[0] ?? code;
     byGroup.set(group, [...(byGroup.get(group) ?? []), code]);
   }

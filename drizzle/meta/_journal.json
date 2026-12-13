@@ -351,6 +351,13 @@
       "when": 1797137427146,
       "tag": "0049_notifications_document_email",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1797138587824,
+      "tag": "0050_identity_explicit_permissions",
+      "breakpoints": true
     }
   ]
 }

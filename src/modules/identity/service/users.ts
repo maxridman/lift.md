@@ -18,7 +18,7 @@ import { Conflict, Forbidden, NotFound, ValidationFailed } from "@/platform/prob
 
 import type { Auth } from "../auth/config";
 import { issueSetPasswordLink } from "../auth/set-password";
-import { GLOBAL_ADMIN, SENSITIVE_PERMISSIONS } from "../catalog";
+import { GLOBAL_ADMIN, isExplicitOnly, roleDefaults, SENSITIVE_PERMISSIONS } from "../catalog";
 import { selectRolePermissions } from "../db/actor";
 import {
   countGlobalAdmins,
@@ -35,7 +35,11 @@ import {
   type UserRow,
 } from "../db/admin";
 import { insertUser, selectUserNames } from "../db/users";
-import { effectivePermissions, type PermissionOverride } from "../engine/effective";
+import {
+  effectivePermissions,
+  globalAdminPermissions,
+  type PermissionOverride,
+} from "../engine/effective";
 import {
   createUserSchema,
   deactivateSchema,
@@ -179,16 +183,22 @@ export async function getUser(
   const row = await selectStaffUser(db, id);
   if (!row) throw new NotFound();
   const now = deps.now?.() ?? new Date();
+  const isGlobal = row.role === GLOBAL_ADMIN;
   const [defaults, overrides] = await Promise.all([
-    selectRolePermissions(db, row.role),
+    isGlobal ? roleDefaults(GLOBAL_ADMIN) : selectRolePermissions(db, row.role),
     selectOverrideDetails(db, id),
   ]);
   const known = overrides.filter(
     (o) => KNOWN.has(o.permission) && (o.effect === "grant" || o.effect === "revoke"),
   );
+  const asOverrides = known.map((o): PermissionOverride => ({
+    permission: o.permission as PermissionCode,
+    effect: o.effect as "grant" | "revoke",
+    expiresAt: o.expiresAt,
+  }));
   return {
     ...toItem(row),
-    roleDefaults: defaults.filter((c) => KNOWN.has(c)) as PermissionCode[],
+    roleDefaults: defaults.filter((c) => KNOWN.has(c) && !isExplicitOnly(c)) as PermissionCode[],
     overrides: known.map((o) => ({
       permission: o.permission as PermissionCode,
       effect: o.effect as "grant" | "revoke",
@@ -200,15 +210,9 @@ export async function getUser(
       createdByName: o.createdByName,
     })),
     effective: [
-      ...effectivePermissions(
-        defaults,
-        known.map((o): PermissionOverride => ({
-          permission: o.permission as PermissionCode,
-          effect: o.effect as "grant" | "revoke",
-          expiresAt: o.expiresAt,
-        })),
-        now,
-      ),
+      ...(isGlobal
+        ? globalAdminPermissions(asOverrides, now)
+        : effectivePermissions(defaults, asOverrides, now)),
     ].sort(),
   };
 }
@@ -346,6 +350,12 @@ export async function setPermissionOverride(
   if (data.permission === MANAGE_ROLES && !can(ctx, MANAGE_ROLES)) {
     throw new Conflict("role_locked");
   }
+  const explicitOnly = isExplicitOnly(data.permission);
+  // Explicit-only permissions (ADR-061) are granted by a role manager only, to
+  // someone else, and taken away by removing the grant, never by a revoke.
+  if (explicitOnly && (data.effect === "revoke" || !can(ctx, MANAGE_ROLES))) {
+    throw new Conflict("explicit_only");
+  }
   const now = deps.now?.() ?? new Date();
   if (data.expiresOn && data.expiresOn < todayInChisinau(now)) {
     throw new ValidationFailed([{ path: "expiresOn", code: "expiry_in_past" }]);
@@ -356,8 +366,9 @@ export async function setPermissionOverride(
     await lockUserManagers(tx);
     const target = await selectStaffUser(tx, data.userId, true);
     if (!target) throw new NotFound();
-    // A Global Admin always holds every permission: overrides don't apply (ADR-045).
-    if (target.role === GLOBAL_ADMIN) throw new Conflict("role_locked");
+    // A Global Admin always holds every permission: overrides don't apply
+    // (ADR-045), except grants of explicit-only ones (ADR-061).
+    if (target.role === GLOBAL_ADMIN && !explicitOnly) throw new Conflict("role_locked");
     const before = await selectOverride(tx, data.userId, data.permission);
     await upsertOverride(tx, {
       userId: data.userId,

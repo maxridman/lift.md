@@ -4,6 +4,7 @@ import type { DbExecutor } from "@/platform/db/transaction";
 
 import {
   BUILTIN_SESSION_CLASS,
+  EXPLICIT_ONLY_PERMISSIONS,
   GLOBAL_ADMIN,
   PERMISSIONS,
   REQUIRES_2FA,
@@ -20,7 +21,9 @@ import { permission, role, rolePermission } from "./schema";
  * - after that the Global Admin owns role permissions (ADR-045): a later run
  *   only adds a permission that is new in code to the built-in roles whose
  *   code defaults include it, and never undoes an edit;
- * - the Global Admin role always holds every permission.
+ * - the Global Admin role always holds every permission but the explicit-only
+ *   ones (ADR-061), which no role holds: their role rows are removed first,
+ *   and the trigger from migration 0050 refuses new ones.
  * Custom roles are never touched, except that unknown codes are removed.
  */
 export async function syncCatalog(tx: DbExecutor): Promise<void> {
@@ -59,10 +62,13 @@ export async function syncCatalog(tx: DbExecutor): Promise<void> {
       .values(entry)
       .onConflictDoUpdate({
         target: permission.code,
-        set: { module: entry.module, sensitive: entry.sensitive },
+        set: { module: entry.module, sensitive: entry.sensitive, explicitOnly: entry.explicitOnly },
       });
   }
   await tx.delete(rolePermission).where(notInArray(rolePermission.permissionCode, known));
+  await tx
+    .delete(rolePermission)
+    .where(inArray(rolePermission.permissionCode, [...EXPLICIT_ONLY_PERMISSIONS]));
 
   for (const code of ROLES) {
     const defaults = roleDefaults(code);

@@ -84,7 +84,7 @@ describeWithDb("identity core", () => {
       );
     });
 
-    it("always gives the Global Admin every permission", async () => {
+    it("always gives the Global Admin every permission but the explicit-only ones", async () => {
       await db.execute(
         sql`DELETE FROM identity.role_permission WHERE role_code = 'global_admin' AND permission_code = 'billing.read'`,
       );
@@ -92,7 +92,9 @@ describeWithDb("identity core", () => {
       const all = await rows(
         sql`SELECT permission_code FROM identity.role_permission WHERE role_code = 'global_admin' ORDER BY 1`,
       );
-      expect(all.map((r) => r.permission_code)).toEqual([...PERMISSION_CODES].sort());
+      expect(all.map((r) => r.permission_code)).toEqual(
+        PERMISSION_CODES.filter((c) => !c.startsWith("payroll.")).sort(),
+      );
     });
   });
 

@@ -10,9 +10,9 @@ import {
 } from "@/platform/actor";
 import type { Db } from "@/platform/db/transaction";
 import { emit } from "@/platform/outbox";
-import { Conflict, NotFound } from "@/platform/problem";
+import { Conflict, NotFound, ValidationFailed } from "@/platform/problem";
 
-import { BASE_PERMISSIONS, GLOBAL_ADMIN, SENSITIVE_PERMISSIONS } from "../catalog";
+import { BASE_PERMISSIONS, GLOBAL_ADMIN, isExplicitOnly, SENSITIVE_PERMISSIONS } from "../catalog";
 import { countUserManagers, lockUserManagers } from "../db/admin";
 import {
   deleteCustomRole,
@@ -66,8 +66,14 @@ function toSummary(row: RoleRow): RoleSummary {
   };
 }
 
-/** The base permissions plus the chosen ones, once each, in catalog order. */
+/**
+ * The base permissions plus the chosen ones, once each, in catalog order. An
+ * explicit-only permission (ADR-061) can't be part of a role.
+ */
 function withBase(chosen: readonly PermissionCode[]): PermissionCode[] {
+  if (chosen.some(isExplicitOnly)) {
+    throw new ValidationFailed([{ path: "permissions", code: "explicit_only_in_role" }]);
+  }
   const set = new Set<PermissionCode>([...BASE_PERMISSIONS, ...chosen]);
   return PERMISSION_CODES.filter((p) => set.has(p));
 }
