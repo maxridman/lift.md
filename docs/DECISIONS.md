@@ -64,6 +64,7 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 | [066](#adr-066) | Mobile access for field staff: Telegram Mini App plus an installable web app; no native store apps | Accepted (Max, 2026-12-13); built 2026-12-13 (PR on `claude/mobile-app`) |
 | [068](#adr-068) | 2FA by a code emailed to the work address for Global Admin, Admin, Accounting and Management; trusted device 30 days; admin "Sign out everywhere"; SMS via sms.md later as an optional channel; amends ADR-036 | Accepted (Max, 2026-12-13) |
 | [069](#adr-069) | Sign-in codes by SMS through sms.md as an optional per-user channel after the user confirms their phone with a code; email stays default and fallback ("send by email instead"); token sealed under Admin, SMS; amends ADR-068 | Accepted (Max, 2026-12-13) |
+| [070](#adr-070) | Styling helpers `class-variance-authority`, `tailwind-merge`, `tw-animate-css` recorded (added in M0 without an ADR) | Proposed (ECC audit 2026-12-13); awaiting Max |
 | [070](#adr-070) | Files: My Files seen only by their owner (no admin, Global Admin included); Shared Files rights per top folder (read, write, manage), set by its creator or managers, `files.manage` edits any; delete moves to a 30-day bin; own download route | Accepted (Max, 2026-12-13) |
 
 ---
@@ -585,6 +586,14 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - **Bin:** delete moves a folder with everything in it, or a file, to the bin (`deleted_at`); the purge after 30 days, restore, "Save to Files" from mail and handing a leaver's files to Shared come in M9 phase 8.
 - **Audit:** every change is audited without folder or file names (ids, space, level only).
 - **Accepted for now:** Word and PowerPoint files that the sniffer sees only as a zip are accepted like Excel already is (served as attachments, malware-scanned); a check of the zip contents is recorded as tech debt. No per-user storage quota yet.
+
+### ADR-070
+
+**Styling helpers added with the M0 UI foundation. Proposed on 2026-12-13 after the ECC compliance audit ([audits/ECC-COMPLIANCE.md](audits/ECC-COMPLIANCE.md), finding L3); awaiting Max's confirmation.** Three small dependencies came in with the M0 UI foundation (commit `91ab5c9`) without an ADR or a plan line. This records them; it adds nothing new.
+- `class-variance-authority` 0.7.1: typed variant maps for `Button` and `Badge` (`src/ui/primitives/button.tsx`, `badge.tsx`).
+- `tailwind-merge` 3.7.3: resolves conflicting Tailwind classes in the shared `cn()` helper (`src/ui/lib/cn.ts`), so a caller's `className` overrides a component's default.
+- `tw-animate-css` 1.4.0: the enter and exit animation utilities Tailwind 4 no longer ships, imported once in `src/app/globals.css`; motion still respects reduced motion.
+- Licences: `class-variance-authority` Apache-2.0 (one dependency, `clsx`, already a direct dependency), the other two MIT with no dependencies. All three are used only inside `src/ui` and the global stylesheet (frontend rule: feature code never imports them). Removing any of them means rewriting the code above; nothing else depends on them.
 
 ## Open decisions
 

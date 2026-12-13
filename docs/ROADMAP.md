@@ -48,16 +48,18 @@ flowchart LR
 | M0 | none (final logo comes later and replaces the text logo, [ADR-031](DECISIONS.md#adr-031)) | Yes |
 | M1 | Max's sample Excel and Word files before the real import (OQ-07, OQ-20, OQ-21 and OQ-25 answered in [ADR-037](DECISIONS.md#adr-037)) | Yes: identity core and register services don't depend on them |
 | M2 | OQ-03 VAT basis and codes, OQ-04 e-Factura details, OQ-22 statement layout and numbering, OQ-23 target numbers (OQ-01, OQ-11, OQ-12 and OQ-17 answered in [ADR-037](DECISIONS.md#adr-037)) | Engine and servicing records yes; e-Factura no |
-| Phase 5 | who holds the hosting accounts and the app domain (QR domain `qr.lift.md`, data residency and maintenance answered in [ADR-037](DECISIONS.md#adr-037)) | Requirements and cost estimate yes; buying nothing |
+| Phase 5 | none: hosting chosen (Railway Amsterdam, [ADR-064](DECISIONS.md#adr-064), which also closes OQ-10); QR domain, data residency and maintenance answered in [ADR-037](DECISIONS.md#adr-037) | Yes (in progress) |
 | M3 | OQ-05 only for the optional bank API adapter | Yes (file import) |
 | M4 | none (OQ-16 and OQ-26 answered in [ADR-037](DECISIONS.md#adr-037)) | Yes |
 | M5 | OQ-15 speech-to-text bake-off | After the bake-off |
 | M7 | OQ-08 legislation tracking | Yes |
-| M8 | OQ-06 1C and salaries, OQ-14 MSign | No |
+| M8 | none: OQ-06 and OQ-14 answered in [ADR-037](DECISIONS.md#adr-037); MSign deferred ([ADR-061](DECISIONS.md#adr-061)) | Yes (built) |
 
 ---
 
 ## M0. Foundation and UI
+
+*M0 is `done` (Max approved the screens on 2026-12-11, PROGRESS). Its criteria were not ticked at the time; the ECC audit of 2026-12-13 ticked those that a test or CI job proves. The rest stay open until checked: visual baselines are still not recorded (PROGRESS, M0 tech debt).*
 
 **Outcome (Max's Phases 1 to 3):** a running, tested project skeleton with the complete UI foundation, and a visual language Max has approved on realistic screens before any business module is built.
 
@@ -74,7 +76,7 @@ flowchart LR
 **Acceptance criteria:**
 - [ ] `docker compose up` then `pnpm db:migrate` and `pnpm dev` give a running app whose health endpoint reports the database as up.
 - [ ] CI is green on an empty shell page: lint (including layer boundaries), format, typecheck, unit tests, migrations twice on an empty Postgres 17, production build, gitleaks, `pnpm audit`.
-- [ ] Lint fixtures prove that forbidden imports between layers fail.
+- [x] Lint fixtures prove that forbidden imports between layers fail. *(`tests/lint/boundaries.test.ts`, CI.)*
 
 ### Phase 2: UI foundation
 
@@ -84,11 +86,11 @@ flowchart LR
 
 **Acceptance criteria:**
 - [ ] `/ui-preview` shows every Phase 2 component in light and dark and in ro, ru and en; switching language keeps the page.
-- [ ] No raw colour or pixel value outside the token files (lint); changing one token changes every component that uses it.
+- [x] No raw colour or pixel value outside the token files (lint); changing one token changes every component that uses it. *(`tests/lint/no-raw-design-values.test.ts`, `tests/tokens/`; audit 2026-12-13 found no hex outside the token files.)*
 - [ ] The sidebar state, theme and table density survive a reload with no layout jump; the role switcher changes navigation and actions.
-- [ ] Formatters give exact Moldovan strings in all three locales (dates, `1 234,56 lei`, negatives, large amounts, DST edges); `MoneyInput` parses `1 234,56` to `123456` bani.
+- [x] Formatters give exact Moldovan strings in all three locales (dates, `1 234,56 lei`, negatives, large amounts, DST edges); `MoneyInput` parses `1 234,56` to `123456` bani. *(`src/platform/money/money.test.ts`, `src/platform/dates/dates.test.ts`, `src/ui/forms/forms.test.tsx`.)*
 - [ ] DataTable state round-trips through the URL; sort or filter changes reset the page; skeleton, empty and error states work; keyboard use and `aria-sort` work.
-- [ ] The production build contains no preview routes or mock data (CI check); axe reports no serious or critical issue on `/ui-preview`.
+- [x] The production build contains no preview routes or mock data (CI check); axe reports no serious or critical issue on `/ui-preview`. *(CI `assert-no-preview`, `tests/e2e/no-preview-in-production.spec.ts`, `tests/e2e/a11y.spec.ts`.)*
 
 ### Phase 3: Visual approval
 
@@ -100,7 +102,7 @@ flowchart LR
 - [ ] Every screen works at 1440 px and 390 px with no sideways scrolling outside tables, in light and dark, in ro, ru and en.
 - [ ] Navigation, filters, tables, forms, drawers, dialogs and charts on the screens are the shared components from `src/ui/`; no screen has its own table or form system.
 - [ ] axe reports no serious or critical issue on any screen; the visual baselines are committed.
-- [ ] **Max approves the screens in writing.** Feedback and the approval are recorded in [PROGRESS.md](PROGRESS.md); approval unlocks M1.
+- [x] **Max approves the screens in writing.** Feedback and the approval are recorded in [PROGRESS.md](PROGRESS.md); approval unlocks M1.
 
 ---
 
