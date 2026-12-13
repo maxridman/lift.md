@@ -246,6 +246,13 @@
       "when": 1797118935116,
       "tag": "0034_procurement_foundation",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1797124163561,
+      "tag": "0035_sales_foundation",
+      "breakpoints": true
     }
   ]
 }

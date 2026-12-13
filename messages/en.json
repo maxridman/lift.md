@@ -626,7 +626,13 @@
     "projects_manage": "Manage projects",
     "procurement_read": "View purchase requests",
     "procurement_request_create": "Request purchases",
-    "procurement_manage": "Manage purchasing"
+    "procurement_manage": "Manage purchasing",
+    "sales_read": "View sales",
+    "sales_write": "Work on sales",
+    "sales_offer_approve": "Approve offers",
+    "sales_contract_read": "View sales contracts",
+    "sales_contract_register": "Register sales contracts",
+    "sales_milestone_write": "Change payment milestones"
   },
   "permissionGroups": {
     "identity": "Users",
@@ -637,7 +643,8 @@
     "bank": "Bank",
     "admin": "Administration",
     "projects": "Projects",
-    "procurement": "Procurement"
+    "procurement": "Procurement",
+    "sales": "Sales"
   },
   "register": {
     "form": {
@@ -1647,6 +1654,10 @@
       "goodsReceived": {
         "title": "Your Order Arrived",
         "body": "All goods for {number} have arrived."
+      },
+      "specReceived": {
+        "title": "Specification Received",
+        "body": "The vendor's specification for {number} has arrived."
       }
     }
   },

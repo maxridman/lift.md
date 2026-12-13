@@ -91,6 +91,8 @@ export const fileAccess: FileAccess = {
   billing: "billing.read",
   // Project and task files (M4 phase 2).
   projects: "projects.read",
+  // Opportunity files and vendor specifications (M6 phase 2).
+  sales: "sales.read",
 };
 
 /**

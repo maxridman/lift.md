@@ -93,7 +93,13 @@ Permission catalog (MVP, extendable per module):
 | `bank.match` | confirm, reject or reverse a client match, match by hand (recording or voiding the payment also needs `billing.payment.write`; category suggestions also need `bank.expense.assign`). Built M3 phase 6: the `bank.match` job writes suggestions as the worker (`bank.match`, `billing.read`, `register.read`, audited as the worker) and applies rule 1 on the committer's behalf with their current permissions (audited as them); billing refuses to void a bank payment outside `reverseMatch` (`bank_payment`). `register.findClientsByPayer` needs only `register.read` and is called only from bank matching | accounting |
 | `bank.expense.assign` | give a bank line an expense category, or clear it | accounting |
 | `bank.settings.write` | own bank accounts, expense categories and counterparty rules | accounting |
-| later: `projects.*`, `procurement.*`, `sales.*`, `intake.*`, `reports.*`, `payroll.*` | per module | per module |
+| `sales.read` | see the sales board, opportunities (with prospect contacts, estimates and lost reasons), vendor specification requests, sales files and the opportunity history (built M6 phase 1, ADR-059) | sales, legal, management, admin |
+| `sales.write` | create leads, edit, qualify, move, lose and reopen any opportunity, reassign its owner (to a holder of `sales.write`), request, receive and cancel vendor specifications and attach files (upload purpose `sales.files`). The sales team shares the board, so this is not limited to one's own opportunities; every change is audited | sales, management, admin |
+| `sales.offer.approve` (sensitive) | approve or return an offer and set payment milestones (M6 phase 4) | management |
+| `sales.contract.read` | see sales contracts and milestones (M6 phase 7) | sales, legal, accounting, management, admin |
+| `sales.contract.register` | register a sales contract (also needs `register.contract.write`, M6 phase 7) | legal |
+| `sales.milestone.write` (sensitive) | change payment milestones before they are due, with a reason (M6 phase 7) | management |
+| later: `intake.*`, `reports.*`, `payroll.*` | per module | per module |
 
 User administration rules (M1 phase 6, `identity/service/users.ts`):
 - A grant, revoke or removal may carry a reason (optional since 2026-12-12, [ADR-042](DECISIONS.md#adr-042); up to 500 characters, kept on the row and in the audit row, which also marks sensitive permissions). Who changed what and when is always audited. An optional last day is a Chișinău date; it must not be in the past and the override stops at midnight after it.

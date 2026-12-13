@@ -74,6 +74,12 @@ export const PERMISSION_CODES = [
   "procurement.read",
   "procurement.request.create",
   "procurement.manage",
+  "sales.read",
+  "sales.write",
+  "sales.offer.approve",
+  "sales.contract.read",
+  "sales.contract.register",
+  "sales.milestone.write",
 ] as const;
 export type PermissionCode = (typeof PERMISSION_CODES)[number];
 

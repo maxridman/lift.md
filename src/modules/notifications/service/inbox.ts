@@ -60,6 +60,14 @@ const TEMPLATES = {
   "procurement.request.created": { permission: "procurement.manage", data: REQUEST_DATA },
   "procurement.goods.partial": { permission: "procurement.read", data: REQUEST_DATA },
   "procurement.goods.received": { permission: "procurement.read", data: REQUEST_DATA },
+  // A vendor specification arrived (M6 phase 2): to the opportunity's owner.
+  "sales.spec.received": {
+    permission: "sales.read",
+    data: z.strictObject({
+      opportunityId: z.uuid(),
+      number: z.string().regex(/^OP-[0-9]{4,}$/),
+    }),
+  },
   "platform.outbox.gave_up": {
     permission: "admin.jobs.read",
     data: z.strictObject({ eventType: z.string().regex(/^[a-z0-9_.]{3,200}$/) }),

@@ -626,7 +626,13 @@
     "projects_manage": "Управление проектами",
     "procurement_read": "Просмотр заявок на закупку",
     "procurement_request_create": "Создание заявок на закупку",
-    "procurement_manage": "Управление закупками"
+    "procurement_manage": "Управление закупками",
+    "sales_read": "Просмотр продаж",
+    "sales_write": "Работа с продажами",
+    "sales_offer_approve": "Утверждение предложений",
+    "sales_contract_read": "Просмотр договоров продаж",
+    "sales_contract_register": "Регистрация договоров продаж",
+    "sales_milestone_write": "Изменение этапов оплаты"
   },
   "permissionGroups": {
     "identity": "Пользователи",
@@ -637,7 +643,8 @@
     "bank": "Банк",
     "admin": "Администрирование",
     "projects": "Проекты",
-    "procurement": "Закупки"
+    "procurement": "Закупки",
+    "sales": "Продажи"
   },
   "register": {
     "form": {
@@ -1647,6 +1654,10 @@
       "goodsReceived": {
         "title": "Ваш Заказ Поступил",
         "body": "Все товары по {number} поступили."
+      },
+      "specReceived": {
+        "title": "Спецификация Получена",
+        "body": "Спецификация поставщика по {number} получена."
       }
     }
   },

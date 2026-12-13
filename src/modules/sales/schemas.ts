@@ -1,0 +1,122 @@
+import { z } from "zod";
+
+import { baniSchema } from "@/platform/money";
+
+import { OPEN_STAGES, OPPORTUNITY_SOURCES, OPPORTUNITY_STAGES } from "./engine/pipeline";
+
+/** Zod schemas for the sales module's inputs (docs/API.md, ADR-059). */
+
+const empty = z.literal("").transform(() => null);
+/** Optional text: empty means none. */
+const optText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .nullish()
+    .transform((v) => (v ? v : null));
+const reason = z.string().trim().min(3).max(500);
+const optPhone = z
+  .string()
+  .trim()
+  .transform((v) => v.replace(/[\s()-]/g, ""))
+  .pipe(z.string().regex(/^\+?[0-9]{6,15}$/, "errors.phone"))
+  .nullish()
+  .or(empty)
+  .transform((v) => v ?? null);
+const optEmail = z
+  .email("errors.email")
+  .trim()
+  .max(254)
+  .nullish()
+  .or(empty)
+  .transform((v) => v ?? null);
+const optBani = baniSchema
+  .nullish()
+  .or(empty)
+  .transform((v) => v ?? null);
+
+export const opportunityStageSchema = z.enum(OPPORTUNITY_STAGES);
+export const openStageSchema = z.enum(OPEN_STAGES);
+export const opportunitySourceSchema = z.enum(OPPORTUNITY_SOURCES);
+
+const leadFields = {
+  title: z.string().trim().min(1).max(200),
+  prospectName: optText(200),
+  prospectPhone: optPhone,
+  prospectEmail: optEmail,
+  source: opportunitySourceSchema.default("other"),
+  ownerId: z.uuid().nullish(),
+  estimatedBani: optBani,
+  notes: optText(5000),
+};
+
+/** A client goes with one of its buildings. */
+const clientPair = (v: { clientId?: string | null; buildingId?: string | null }) =>
+  !v.clientId === !v.buildingId;
+/** A lead names either a prospect or a client. */
+const someone = (v: { clientId?: string | null; prospectName?: string | null }) =>
+  Boolean(v.clientId || v.prospectName);
+
+export const createLeadSchema = z
+  .object({ ...leadFields, clientId: z.uuid().nullish(), buildingId: z.uuid().nullish() })
+  .refine(clientPair, { path: ["buildingId"], message: "errors.required" })
+  .refine(someone, { path: ["prospectName"], message: "errors.required" });
+
+export const updateOpportunitySchema = z
+  .object({
+    id: z.uuid(),
+    version: z.number().int().min(1),
+    ...leadFields,
+    clientId: z.uuid().nullish(),
+    buildingId: z.uuid().nullish(),
+  })
+  .refine(clientPair, { path: ["buildingId"], message: "errors.required" })
+  .refine(someone, { path: ["prospectName"], message: "errors.required" });
+
+export const qualifyOpportunitySchema = z.object({
+  id: z.uuid(),
+  version: z.number().int().min(1),
+  clientId: z.uuid(),
+  buildingId: z.uuid(),
+});
+
+export const moveOpportunitySchema = z.object({
+  id: z.uuid(),
+  /** The column the person saw it in. */
+  from: opportunityStageSchema,
+  stage: opportunityStageSchema,
+  position: z.number().int().min(0).max(10_000),
+});
+
+export const markLostSchema = z.object({ id: z.uuid(), reason });
+export const reopenOpportunitySchema = z.object({ id: z.uuid(), reason });
+
+export const boardSchema = z.object({
+  ownerId: z.uuid().optional(),
+  q: z.string().trim().max(100).optional(),
+  /** Won and lost cards stay on the board this many days. */
+  closedDays: z.number().int().min(1).max(365).default(90),
+});
+
+export const opportunityIdSchema = z.object({ id: z.uuid() });
+export const opportunityHistorySchema = z.object({
+  id: z.uuid(),
+  before: z.number().int().positive().optional(),
+  limit: z.number().int().min(1).max(200).default(100),
+});
+export const clientOpportunitiesSchema = z.object({ clientId: z.uuid() });
+
+/* Vendor specifications and files (M6 phase 2). */
+
+const fileIds = z.array(z.uuid()).min(1).max(20);
+
+export const requestSpecSchema = z.object({
+  opportunityId: z.uuid(),
+  vendorName: z.string().trim().min(1).max(200),
+  requirements: z.string().trim().min(1).max(5000),
+  neededBy: z.iso.date().nullish().or(empty),
+});
+export const cancelSpecSchema = z.object({ id: z.uuid(), reason });
+export const receiveSpecSchema = z.object({ id: z.uuid(), fileIds });
+export const attachSalesFilesSchema = z.object({ opportunityId: z.uuid(), fileIds });

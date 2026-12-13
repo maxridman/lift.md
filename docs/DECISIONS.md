@@ -443,6 +443,14 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - **Procurement (phases 5 and 6):** no `purchase_order` table and no approval step in M4; ordering is a status step on the request. Spare parts go to procurement through an explicit step and event.
 - **Drag and drop:** `@dnd-kit/core`, `@dnd-kit/sortable`, `@dnd-kit/utilities` under ADR-032, with a "Move to…" menu on every card as well.
 
+### ADR-059
+**Sales pipeline and contracts design (M6, plan `.claude/plans/m6-sales-contracts.plan.md`, built under Max's "Skip m5 and move up to m8 incl" of 2026-12-13; plan questions use their stated defaults until Max answers).**
+- **One opportunity table:** a lead is an opportunity in the first board column (Lead, Qualified, Specification, Offer, Won, Lost); no separate `lead` table. From Qualified on it needs a client and one of that client's buildings. Won is reached only by an approved offer; Lost needs a reason and is left only by reopening (to Qualified with a client, else Lead).
+- **One shared board:** positions are dense per column under one advisory lock (`sales.board`). Any holder of `sales.write` works on any opportunity (a small team shares leads); every change is audited and lands in `sales.opportunity_event`, readable with `sales.read`.
+- **Vendor specifications:** sales asks the vendor outside the platform; the platform records the request and, on arrival, its files (upload purpose `sales.files`); received and cancelled are final. The owner gets a bell when someone else records the arrival.
+- **Sales adds buildings:** the built-in Sales role gets `register.building.write` (given once by `0035` to existing databases) so a lead can be qualified with the prospect's building.
+- **Later phases (4 to 7):** no `offer_approval` table (the decision lives on the frozen offer version); milestones as table `contract_milestone` with an M8 statement hook; registration writes `register.contract` through register's public API in the same transaction; a `VatPolicy` port and VAT line kind `project_work`; `sales.contract.registered.v1` replaces `sales.contract.signed.v1`; register refuses units on non-servicing contracts.
+
 ## Open decisions
 
 OQ-01 to OQ-18 keep the numbers of the architecture's original open-question list; OQ-19 onward are new; answered questions move into their ADR (OQ-19 is now ADR-019, OQ-09 is ADR-026, OQ-27 is ADR-028, OQ-02 is ADR-006, OQ-18 is ADR-018; OQ-01, 05, 06, 07, 10, 11, 12, 14, 17, 20, 21, 24, 25 and 26 are ADR-037). **Blocks** says which milestone can't finish without an answer. Each default lets work start; changing it later changes data, not structure.
