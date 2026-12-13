@@ -65,7 +65,7 @@ The lift.md identity is **Grey & Blue** ([ADR-050](DECISIONS.md#adr-050), 2026-1
 
 **Font: Inter Variable**, self-hosted from `@fontsource-variable/inter` (OFL 1.1) using its `opsz` + `wght` files for the `latin`, `latin-ext`, `cyrillic` and `cyrillic-ext` subsets, so Romanian (ă, â, î, ș, ț) and Russian render in one face. `font-optical-sizing: auto` is on; fonts load from our own origin only (no Google request at build or run time). TailAdmin's Outfit font has no Cyrillic and is removed. Statement PDFs keep Noto Sans ([ADR-013](DECISIONS.md#adr-013)).
 
-**Display font: Space Grotesk 700** (v2, brand book headlines), self-hosted from `@fontsource/space-grotesk` (OFL 1.1), `latin` and `latin-ext` 700 files only. It is the `--font-display` token and applies to `text-page-title`, `text-section-title`, `text-card-title` and `text-kpi` only (one rule in `theme.css`, since Tailwind's `text-*` utilities cannot carry a font family); the wordmark uses it through `text-section-title`. Space Grotesk has no Cyrillic, so under `lang="ru"` those four sizes use Inter at the same weight and a Russian heading never mixes two faces.
+**Display font: Space Grotesk 700** (v2, brand book headlines), self-hosted from `@fontsource/space-grotesk` (OFL 1.1), `latin` and `latin-ext` 700 files only. It is the `--font-display` token and applies to `text-page-title`, `text-section-title`, `text-card-title`, `text-kpi` and `text-logo-hero` only (one rule in `theme.css`, since Tailwind's `text-*` utilities cannot carry a font family); the wordmark uses it through `text-section-title` in the sidebar and `text-logo-hero` above the sign-in card. Space Grotesk has no Cyrillic, so under `lang="ru"` those sizes use Inter at the same weight and a Russian heading never mixes two faces.
 
 Defined once as `--text-*` tokens with their line height, weight and tracking (Max, 2026-12-11):
 
@@ -81,6 +81,7 @@ Defined once as `--text-*` tokens with their line height, weight and tracking (M
 | `text-label` | Form labels | 13 / 18 | 500 | 0 |
 | `text-secondary` | Secondary text | 12 / 16 | 400 | 0 |
 | `text-kpi` | KPI values | 32 / 38 | 700 (display) | -0.02em |
+| `text-logo-hero` | Word mark above the sign-in card (Max, 2026-12-13) | 48 / 56 | 700 (display) | -0.03em |
 
 - **Tabular numerals** (`font-variant-numeric: tabular-nums`) on money, quantities, dates in tables and KPIs; `MoneyText`, `DataTable` numeric columns and `KpiCard` apply it themselves.
 - **Phone exception:** inputs use 16 px below `md` so iOS does not zoom on focus; everything else keeps the scale above.
