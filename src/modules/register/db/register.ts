@@ -791,6 +791,9 @@ export async function selectClientEmails(
       ),
     );
   return [...clients, ...contacts];
+}
+
+/**
  * Elevators matching any of the words (M5 picker, ADR-063): each word found in
  * the code, address or client name adds to the score; `prefer` ranks a
  * person's own lifts first among equals, and alone (no words) lists them.
