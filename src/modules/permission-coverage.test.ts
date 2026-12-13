@@ -83,6 +83,7 @@ const NOT_SERVICES: Record<string, string> = {
   "audit.recordAudit": "the write half: called inside a service after its own authorize",
   "audit.lastActionAt":
     "the read half of a caller's cool-down: called after its own authorize, returns a time only",
+  "reporting.refreshErrorCode": "pure: maps a caught error to a stored code, no data access",
   "documents.safeOriginalName": "pure",
   "documents.contentDisposition": "pure",
   "documents.verifyUpload": "worker handler for an upload authorized when it began",
