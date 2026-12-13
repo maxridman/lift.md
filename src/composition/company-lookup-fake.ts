@@ -15,7 +15,7 @@ export function createFakeCompanyLookup(
 ): CompanyLookup & { calls: number } {
   const fake = {
     calls: 0,
-    async search(_db: unknown, ctx: Parameters<CompanyLookup["search"]>[1], q: string) {
+    async search(_db: unknown, ctx: Parameters<CompanyLookup["search"]>[1], q: string, limit = 10) {
       authorize(ctx, "companydir.read");
       fake.calls += 1;
       const needle = q.trim().toLowerCase();
@@ -26,7 +26,7 @@ export function createFakeCompanyLookup(
             ? (c.idno ?? "").startsWith(needle)
             : c.name.toLowerCase().includes(needle),
         )
-        .slice(0, 10)
+        .slice(0, Math.min(limit, 20))
         .map((c) => ({
           idno: c.idno,
           name: c.name,

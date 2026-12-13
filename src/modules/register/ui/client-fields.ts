@@ -53,6 +53,30 @@ export function newClientFields(t: T): FieldSpec[] {
   ];
 }
 
+/**
+ * The New Client fields a state-register company fills in (ADR-062): name,
+ * IDNO, short legal form, legal address and the administrator (saved as a
+ * contact). Shared by the form's "Find in the State Register" picker and the
+ * Company Search page's "Add as Client", so both prefill the same way.
+ */
+export function companyPrefill(
+  company: {
+    name: string;
+    idno: string | null;
+    legalFormShort: string | null;
+    address: string | null;
+  },
+  administrator: string | null,
+): FieldValues {
+  return {
+    legalName: company.name,
+    idno: company.idno ?? "",
+    legalForm: company.legalFormShort ?? "",
+    legalAddress: company.address ?? "",
+    administrator: administrator ?? "",
+  };
+}
+
 export function clientDefaults(values: FieldValues = {}): FieldValues {
   return {
     legalName: "",

@@ -4,7 +4,7 @@ import { Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
-import { Link, useRouter } from "@/i18n/navigation";
+import { Link } from "@/i18n/navigation";
 import type { Page } from "@/platform/pagination";
 import {
   Badge,
@@ -16,14 +16,10 @@ import {
   PermissionGate,
   usePermissions,
   useTableUrlState,
-  useToast,
-  SchemaFormDrawer,
 } from "@/ui";
 
-import { createClientAction } from "../actions";
-import { createClientFormSchema } from "../schemas";
-import { clientDefaults, newClientFields } from "./client-fields";
 import { type CompanyDetails, CompanyPicker, type SearchCompanies } from "./company-picker";
+import { NewClientDrawer } from "./new-client-drawer";
 import { clientTableDef } from "./table-defs";
 
 /** Serializable client row handed from the server page. */
@@ -48,8 +44,6 @@ export function ClientsScreen({
   const t = useTranslations("register");
   const tn = useTranslations("nav");
   const permissions = usePermissions();
-  const router = useRouter();
-  const toast = useToast();
   const [state, setState, pending] = useTableUrlState(clientTableDef);
   const [creating, setCreating] = useState(false);
 
@@ -142,14 +136,8 @@ export function ClientsScreen({
         }
       />
       {creating ? (
-        <SchemaFormDrawer<{ id: string; warnings?: string[] }>
-          open
+        <NewClientDrawer
           onOpenChange={setCreating}
-          formId="create-client"
-          title={t("clients.new")}
-          schema={createClientFormSchema}
-          defaults={clientDefaults({ administrator: "" })}
-          fields={newClientFields(t)}
           lead={
             companyLookup
               ? (filler) => (
@@ -161,14 +149,6 @@ export function ClientsScreen({
                 )
               : undefined
           }
-          action={createClientAction}
-          success={t("client.created")}
-          onDone={(v) => {
-            if (v.warnings?.includes("idno_check_digit")) {
-              toast.add({ tone: "warning", title: t("client.idnoWarning") });
-            }
-            router.push(`/register/clients/${v.id}`);
-          }}
         />
       ) : null}
     </>

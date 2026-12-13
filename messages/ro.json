@@ -454,7 +454,8 @@
     "payrollEmployees": "Angajați",
     "payrollSettings": "Bonus pe Montare",
     "registerChanges": "Schimbări În Registru",
-    "companyRegister": "Registrul De Stat"
+    "companyRegister": "Registrul De Stat",
+    "companySearch": "Căutare Companii"
   },
   "problems": {
     "forbidden": "Nu aveți drept pentru această acțiune.",
@@ -1183,7 +1184,8 @@
       "apply": "Aplică",
       "now": "Acum",
       "register": "Registru",
-      "updated": "Client actualizat din registru"
+      "updated": "Client actualizat din registru",
+      "rawRoles": "Rol în registru: {roles}"
     },
     "changes": {
       "title": "Schimbări În Registru",
@@ -1204,6 +1206,21 @@
       "empty": "Nicio schimbare pentru clienții noștri",
       "emptyHint": "Schimbările apar aici după fiecare import al registrului de stat.",
       "search": "Căutați după client, companie sau IDNO"
+    },
+    "companySearch": {
+      "title": "Căutare Companii",
+      "description": "Orice companie din registrul de stat după denumire sau IDNO: datele ei, conducătorii și fondatorii, și dacă este deja clientul nostru.",
+      "placeholder": "Denumirea companiei sau IDNO",
+      "name": "Denumire",
+      "status": "Stare",
+      "client": "Clientul Nostru",
+      "alreadyClient": "Deja Client",
+      "openClient": "Deschideți {name}",
+      "addAsClient": "Adaugă Ca Client",
+      "empty": "Nu s-a găsit nicio companie",
+      "emptyHint": "Verificați scrierea sau căutați după IDNO (cel puțin 4 cifre).",
+      "start": "Căutați în registrul de stat",
+      "startHint": "Introduceți cel puțin 2 litere din denumire sau 4 cifre din IDNO."
     }
   },
   "roleAdmin": {

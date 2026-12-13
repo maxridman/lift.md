@@ -9,6 +9,7 @@ import { formatDate } from "@/platform/dates";
 import { Alert, Field, type FormFiller, SearchCombobox, StatusBadge } from "@/ui";
 
 import type { CompanyForForm, CompanyOption } from "../service/company";
+import { companyPrefill } from "./client-fields";
 
 export type SearchCompanies = (input: { q: string }) => Promise<ActionResult<CompanyOption[]>>;
 export type CompanyDetails = (input: {
@@ -47,13 +48,7 @@ export function CompanyPicker({
   async function pick(company: CompanyOption) {
     setPicked(company);
     setExtra(null);
-    filler.setValues({
-      legalName: company.name,
-      idno: company.idno ?? "",
-      legalForm: company.legalFormShort ?? "",
-      legalAddress: company.address ?? "",
-      administrator: "",
-    });
+    filler.setValues(companyPrefill(company, null));
     if (!company.idno) return;
     const result = await details({ idno: company.idno });
     if (result.ok && result.data) {

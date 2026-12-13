@@ -96,7 +96,7 @@ export const periodLock: PeriodLock = { isLockedFrom };
  * companydir tables. Each call authorizes `companydir.read` in companydir.
  */
 export const companyLookup: CompanyLookup = {
-  search: (db, ctx, q) => searchCompanies(db, ctx, { q, limit: 10 }),
+  search: (db, ctx, q, limit = 10) => searchCompanies(db, ctx, { q, limit }),
   byIdno: (db, ctx, idno) => getCompanyByIdno(db, ctx, { idno }),
   changesForIdnos: (db, ctx, idnos) => changesForIdnos(db, ctx, { idnos: [...idnos] }),
 };

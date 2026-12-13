@@ -31,6 +31,7 @@ export interface CompanyDeps extends Deps {
 const WRITE = "register.client.write" satisfies PermissionCode;
 const READ = "register.read" satisfies PermissionCode;
 const WATCH = "companydir.watch" satisfies PermissionCode;
+const DIR_READ = "companydir.read" satisfies PermissionCode;
 
 function lookupOf(deps: CompanyDeps): CompanyLookup {
   if (!deps.companyLookup)
@@ -57,7 +58,14 @@ export async function lookupCompanies(
 ): Promise<CompanyOption[]> {
   authorize(ctx, WRITE);
   const { q } = lookupCompaniesSchema.parse(input);
-  const hits = await lookupOf(deps).search(db, ctx, q);
+  return asOptions(db, await lookupOf(deps).search(db, ctx, q));
+}
+
+/**
+ * Register hits with the short legal form and the client of ours that has
+ * the IDNO (archived clients too: the IDNO is unique across all of them).
+ */
+async function asOptions(db: Db, hits: RegisterCompany[]): Promise<CompanyOption[]> {
   const idnos = hits.flatMap((h) => (h.idno ? [h.idno] : []));
   const ours = new Map(
     (await selectClientsByIdno(db, idnos)).map((c) => [
@@ -70,6 +78,62 @@ export async function lookupCompanies(
     legalFormShort: shortLegalForm(h.legalForm),
     existingClient: (h.idno && ours.get(h.idno)) || null,
   }));
+}
+
+/** Results on the Company Search page (more than the form's autocomplete). */
+const BROWSE_LIMIT = 20;
+
+/**
+ * Company Search in the Clients section (register.read, companydir.read;
+ * ADR-062, Max 2026-12-13): register companies by name or IDNO, each with
+ * the client of ours that already has its IDNO.
+ */
+export async function browseCompanies(
+  db: Db,
+  ctx: ActorContext,
+  input: z.input<typeof lookupCompaniesSchema>,
+  deps: CompanyDeps = {},
+): Promise<CompanyOption[]> {
+  authorize(ctx, READ);
+  authorize(ctx, DIR_READ);
+  const { q } = lookupCompaniesSchema.parse(input);
+  return asOptions(db, await lookupOf(deps).search(db, ctx, q, BROWSE_LIMIT));
+}
+
+/** One register company on the Company Search detail page. */
+export interface RegisterCompanyView {
+  company: RegisterCompanyDetail;
+  /** The short legal form the client form takes (SRL, ÎI ...), or null. */
+  legalFormShort: string | null;
+  /** The first administrator, prefilled as the New Client form's administrator. */
+  administrator: string | null;
+  /** A client of ours (archived too) that already has this IDNO. */
+  existingClient: { id: string; legalName: string } | null;
+}
+
+/**
+ * Everything the register copy has about one company, by IDNO (register.read,
+ * companydir.read): status, legal form, address, dates, leaders, founders
+ * with shares, activities and the snapshot date. Null when it isn't there.
+ */
+export async function getRegisterCompany(
+  db: Db,
+  ctx: ActorContext,
+  input: z.input<typeof companyByIdnoSchema>,
+  deps: CompanyDeps = {},
+): Promise<RegisterCompanyView | null> {
+  authorize(ctx, READ);
+  authorize(ctx, DIR_READ);
+  const { idno } = companyByIdnoSchema.parse(input);
+  const company = await lookupOf(deps).byIdno(db, ctx, idno);
+  if (!company) return null;
+  const [ours] = await selectClientsByIdno(db, [idno]);
+  return {
+    company,
+    legalFormShort: shortLegalForm(company.legalForm),
+    administrator: administratorOf(company),
+    existingClient: ours ? { id: ours.id, legalName: ours.legalName } : null,
+  };
 }
 
 export const companyByIdnoSchema = z.object({ idno: z.string().regex(/^[0-9]{13}$/) });

@@ -454,7 +454,8 @@
     "payrollEmployees": "Employees",
     "payrollSettings": "Bonus Rate",
     "registerChanges": "Register Changes",
-    "companyRegister": "State Register"
+    "companyRegister": "State Register",
+    "companySearch": "Company Search"
   },
   "problems": {
     "forbidden": "You don't have permission for this.",
@@ -1183,7 +1184,8 @@
       "apply": "Apply",
       "now": "Now",
       "register": "Register",
-      "updated": "Client updated from the register"
+      "updated": "Client updated from the register",
+      "rawRoles": "Register role: {roles}"
     },
     "changes": {
       "title": "Register Changes",
@@ -1204,6 +1206,21 @@
       "empty": "No changes for our clients",
       "emptyHint": "Changes appear here after each state register import.",
       "search": "Search by client, company or IDNO"
+    },
+    "companySearch": {
+      "title": "Company Search",
+      "description": "Any company in the state register by name or IDNO: its details, leaders and founders, and whether it is already our client.",
+      "placeholder": "Company name or IDNO",
+      "name": "Name",
+      "status": "Status",
+      "client": "Our Client",
+      "alreadyClient": "Already a Client",
+      "openClient": "Open {name}",
+      "addAsClient": "Add as Client",
+      "empty": "No companies found",
+      "emptyHint": "Check the spelling, or search by IDNO (at least 4 digits).",
+      "start": "Search the state register",
+      "startHint": "Type at least 2 letters of a name or 4 digits of an IDNO."
     }
   },
   "roleAdmin": {

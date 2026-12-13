@@ -32,6 +32,7 @@ import {
   BadgeDollarSign,
   IdCard,
   SlidersHorizontal,
+  SearchCheck,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useMemo, type ReactNode } from "react";
@@ -89,6 +90,13 @@ export function AppFrame({
             href: "/register/clients",
             icon: Building2,
             permission: "register.read",
+          },
+          {
+            id: "company-search",
+            label: t("companySearch"),
+            href: "/register/companies",
+            icon: SearchCheck,
+            permission: "companydir.read",
           },
           {
             id: "elevators",

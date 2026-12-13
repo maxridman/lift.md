@@ -6,22 +6,11 @@ import { useState } from "react";
 
 import type { ActionResult } from "@/platform/action";
 import { formatDate } from "@/platform/dates";
-import {
-  Alert,
-  Badge,
-  Button,
-  Card,
-  Checkbox,
-  DateText,
-  DescriptionList,
-  Dialog,
-  EmptyState,
-  StatusBadge,
-  useActionRunner,
-} from "@/ui";
+import { Alert, Button, Card, Checkbox, Dialog, EmptyState, useActionRunner } from "@/ui";
 
 import type { RegisterField } from "../schemas";
 import type { ClientRegisterInfo, RegisterDifference } from "../service/company";
+import { CompanyRegisterDetails, formatShare } from "./company-register-details";
 
 export type UpdateFromRegister = (input: {
   clientId: string;
@@ -29,10 +18,7 @@ export type UpdateFromRegister = (input: {
   fields: RegisterField[];
 }) => Promise<ActionResult<unknown>>;
 
-/** A founder's share in basis points as "50,00 %" (integers only). */
-export function formatShare(bp: number): string {
-  return `${Math.trunc(bp / 100)},${String(bp % 100).padStart(2, "0")} %`;
-}
+export { formatShare };
 
 /**
  * "State register" on the client page (ADR-062): what the register says about
@@ -70,8 +56,6 @@ export function StateRegisterPanel({
   }
 
   const { company, differences } = info;
-  const leaders = company.roles.filter((r) => r.kind !== "founder");
-  const founders = company.roles.filter((r) => r.kind === "founder");
   const label = (d: RegisterDifference) => tc(d.field);
 
   const openUpdate = () => {
@@ -121,100 +105,7 @@ export function StateRegisterPanel({
             {differences.map(label).join(", ")}
           </Alert>
         ) : null}
-        <DescriptionList
-          columns={2}
-          items={[
-            {
-              label: t("status"),
-              value: (
-                <span className="flex flex-wrap items-center gap-2">
-                  <StatusBadge domain="company" status={company.status as "active"} />
-                  {company.liquidatedOn ? (
-                    <span>{t("liquidatedOn", { date: formatDate(company.liquidatedOn) })}</span>
-                  ) : null}
-                </span>
-              ),
-            },
-            {
-              label: t("name"),
-              value: company.name,
-              wide: true,
-            },
-            { label: tc("legalForm"), value: company.legalForm ?? "—" },
-            {
-              label: tc("idno"),
-              value: company.idno ? <span className="numeric">{company.idno}</span> : "—",
-            },
-            { label: tc("legalAddress"), value: company.address ?? "—", wide: true },
-            {
-              label: t("registeredOn"),
-              value: company.registeredOn ? <DateText value={company.registeredOn} /> : "—",
-            },
-            {
-              label: t("snapshotDate"),
-              value: company.snapshotDate ? <DateText value={company.snapshotDate} /> : "—",
-            },
-            {
-              label: t("leaders"),
-              wide: true,
-              value:
-                leaders.length === 0 ? (
-                  "—"
-                ) : (
-                  <ul className="flex flex-col gap-1">
-                    {leaders.map((r) => (
-                      <li key={`${r.personName}|${r.roleText ?? ""}`}>
-                        {r.personName}
-                        {r.roleText ? (
-                          <span className="text-text-muted"> · {r.roleText}</span>
-                        ) : null}
-                      </li>
-                    ))}
-                  </ul>
-                ),
-            },
-            {
-              label: t("founders"),
-              wide: true,
-              value:
-                founders.length === 0 ? (
-                  "—"
-                ) : (
-                  <ul className="flex flex-col gap-1">
-                    {founders.map((r) => (
-                      <li key={`${r.personName}|${r.shareBp ?? ""}`}>
-                        {r.personName}
-                        {r.shareBp !== null ? (
-                          <span className="text-text-muted numeric">
-                            {" "}
-                            · {formatShare(r.shareBp)}
-                          </span>
-                        ) : null}
-                      </li>
-                    ))}
-                  </ul>
-                ),
-            },
-            {
-              label: t("activities"),
-              wide: true,
-              value:
-                company.activities.length === 0 ? (
-                  "—"
-                ) : (
-                  <ul className="flex flex-col gap-1">
-                    {company.activities.map((a) => (
-                      <li key={`${a.licensed}|${a.code}`} className="flex flex-wrap gap-2">
-                        <span className="numeric">{a.code}</span>
-                        <span>{a.name ?? "—"}</span>
-                        {a.licensed ? <Badge>{t("licensed")}</Badge> : null}
-                      </li>
-                    ))}
-                  </ul>
-                ),
-            },
-          ]}
-        />
+        <CompanyRegisterDetails company={company} />
       </div>
       {update ? (
         <Dialog

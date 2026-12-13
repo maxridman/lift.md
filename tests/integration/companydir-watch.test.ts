@@ -16,10 +16,12 @@ import {
 } from "../../src/modules/companydir";
 import { importRegisterFile, sha256File } from "../../src/modules/companydir/service/sync";
 import {
+  browseCompanies,
   companyForClientForm,
   createClient,
   getClient,
   getClientRegisterInfo,
+  getRegisterCompany,
   listClientRegisterChanges,
   lookupCompanies,
   updateClient,
@@ -179,6 +181,72 @@ describeWithDb("state register in the client screens", () => {
              WHERE action = 'register.contact.add' AND after->>'clientId' = ${id}`,
       );
       expect(rows[0]!.n).toBe("1");
+    });
+  });
+
+  describe("Company Search", () => {
+    const reader = (): ActorContext => ({
+      ...accountant,
+      permissions: new Set(["register.read", "companydir.read"]),
+    });
+
+    it("finds companies for a reader, marking the ones that are our clients", async () => {
+      const hits = await browseCompanies(db, reader(), { q: "augustelift" }, deps);
+      expect(hits[0]).toMatchObject({
+        idno: IDNO,
+        existingClient: { id: ours, legalName: "AUGUSTELIFT SRL" },
+      });
+      // More than the form's 10: the page shows up to 20.
+      const many = await browseCompanies(db, reader(), { q: "test compania" }, deps);
+      expect(many).toHaveLength(20);
+      for (const h of many) {
+        expect(h.existingClient?.id ?? null).toBe(h.idno === OTHER_IDNO ? other : null);
+      }
+    });
+
+    it("gives everything about one company, founders and our client included", async () => {
+      const view = await getRegisterCompany(db, reader(), { idno: IDNO }, deps);
+      expect(view).toMatchObject({
+        legalFormShort: "SRL",
+        administrator: "ZAVTUR ALEXEI",
+        existingClient: { id: ours },
+        company: { idno: IDNO, status: "active", snapshotDate: "2026-12-01" },
+      });
+      expect(view!.company.roles.filter((r) => r.kind === "founder")).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ personName: "CARA VIORICA", shareBp: 5000 }),
+        ]),
+      );
+      const free = String(syntheticCompany(3)["IDNO/ Cod fiscal"]);
+      expect(await getRegisterCompany(db, reader(), { idno: free }, deps)).toMatchObject({
+        existingClient: null,
+        administrator: "POPESCU ION 3",
+      });
+      expect(await getRegisterCompany(db, reader(), { idno: "1003600099990" }, deps)).toBeNull();
+      await expect(getRegisterCompany(db, reader(), { idno: "12ab" }, deps)).rejects.toThrow();
+    });
+
+    it("needs register.read and companydir.read", async () => {
+      for (const permissions of [["register.read"], ["companydir.read"]] as const) {
+        const actor: ActorContext = { ...accountant, permissions: new Set(permissions) };
+        await expect(browseCompanies(db, actor, { q: "aug" }, deps)).rejects.toBeInstanceOf(
+          Forbidden,
+        );
+        await expect(getRegisterCompany(db, actor, { idno: IDNO }, deps)).rejects.toBeInstanceOf(
+          Forbidden,
+        );
+      }
+    });
+
+    it("keeps the IDNO unique when a company is added as a client again", async () => {
+      await expect(
+        createClient(db, accountant, {
+          legalName: "AUGUSTELIFT again",
+          idno: IDNO,
+          legalAddress: "str. Test 1",
+          administrator: "ZAVTUR ALEXEI",
+        }),
+      ).rejects.toMatchObject({ code: "idno_taken" });
     });
   });
 

@@ -50,7 +50,8 @@ export interface RegisterCompanyChange {
  * Composition wires `@/modules/companydir`; tests use the in-memory fake.
  */
 export interface CompanyLookup {
-  search(db: Db, ctx: ActorContext, q: string): Promise<RegisterCompany[]>;
+  /** By name or IDNO; `limit` defaults to 10 (autocomplete) and is clamped to 20. */
+  search(db: Db, ctx: ActorContext, q: string, limit?: number): Promise<RegisterCompany[]>;
   byIdno(db: Db, ctx: ActorContext, idno: string): Promise<RegisterCompanyDetail | null>;
   changesForIdnos(
     db: Db,
