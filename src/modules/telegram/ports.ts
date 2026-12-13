@@ -60,3 +60,12 @@ export interface FieldReportStructurer {
     schema: Record<string, unknown>;
   }): Promise<StructurerResult>;
 }
+
+/**
+ * An adapter error the same request won't get past on a retry (a 400, 413,
+ * 415 or 422: the input itself). Auth and quota errors are not permanent:
+ * they are retried and, if they last, end in the dead-letter queue.
+ */
+export function isPermanentError(error: unknown): boolean {
+  return error instanceof Error && "permanent" in error && error.permanent === true;
+}

@@ -80,25 +80,33 @@ Rules:
 /**
  * Identifiers the model never needs (.claude/rules/security.md: no IDNO,
  * IBAN or contacts to LLM providers), replaced before the report leaves:
- * Moldovan IBANs, 13-digit IDNO/IDNP, email addresses and phone numbers.
+ * Moldovan IBANs, 13-digit IDNO/IDNP (also written in groups), emails,
+ * phone numbers, and any other run of 9 or more digits. Names and spoken
+ * numbers are not caught; staff are asked not to dictate client data.
  */
 export function redactIdentifiers(text: string): string {
   return text
-    .replaceAll(/\bMD\d{2}(?:\s?[A-Z0-9]{2,4}){5,6}\b/gi, "[iban]")
-    .replaceAll(/\b\d{13}\b/g, "[id]")
+    .replaceAll(/\bMD\d{2}(?:[\s.-]?[A-Z0-9]){20}\b/gi, "[iban]")
     .replaceAll(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, "[email]")
     .replaceAll(
       /(?:\+|\b00)\d[\d\s().-]{7,16}\d\b|\b0\d{2}[\s.-]?\d{2,3}[\s.-]?\d{3}\b/g,
       "[phone]",
-    );
+    )
+    .replaceAll(/\b(?:\d[\s.-]?){12}\d\b/g, "[id]")
+    .replaceAll(/\b(?:\d[\s.-]?){8,}\d\b/g, "[number]");
+}
+
+/** Text safe to store in Postgres: no NUL characters, no broken surrogate pairs. */
+export function cleanText(text: string, max: number): string {
+  const lone = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g;
+  return text.replaceAll("\u0000", "").slice(0, max).replaceAll(lone, "\uFFFD");
 }
 
 /** The user turn: the allowed kinds, the local send time, and the report as data. */
 export function buildReport(input: { text: string; targetKind: TargetKind; sentAt: Date }): string {
-  const text = redactIdentifiers(input.text.slice(0, MAX_REPORT_CHARS)).replaceAll(
-    /<\/?report>/gi,
-    "",
-  );
+  // Redact before cutting (no half identifier at the edge); no angle brackets, so the text
+  // can't open or close the data block.
+  const text = redactIdentifiers(input.text).slice(0, MAX_REPORT_CHARS).replaceAll(/[<>]/g, "");
   const target =
     input.targetKind === "none" ? "general (no lift or project)" : `one ${input.targetKind}`;
   return [
@@ -134,7 +142,11 @@ export function chisinauIso(at: Date): string {
   return `${local}${sign}${hh}:${mm}`;
 }
 
-const text = (max: number) => z.string().trim().min(1).max(max);
+const text = (max: number) =>
+  z
+    .string()
+    .transform((v) => cleanText(v, max * 2).trim())
+    .pipe(z.string().min(1).max(max));
 const rawItem = z.object({
   kind: z.enum(["idle_start", "idle_end", "part", "visit", "progress", "other"]),
   summary: z.string(),
@@ -197,7 +209,7 @@ function toProposal(item: z.infer<typeof rawItem>, sentAt: Date): Proposal | nul
 
 /** The fallback when the model's answer can't be used: the office reads the report itself. */
 export function unstructured(reportText: string, reason: string): Proposal {
-  const summary = reportText.trim().slice(0, 500) || "-";
+  const summary = cleanText(reportText.trim(), 500) || "-";
   return { kind: "other", proposal: { summary, unstructured: true, reason } };
 }
 

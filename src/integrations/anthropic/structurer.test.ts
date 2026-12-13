@@ -81,13 +81,14 @@ describe("Claude structurer adapter", () => {
     }
   });
 
-  it("throws retryable errors for 429, 529 and 5xx, permanent for other 4xx", async () => {
+  it("throws retryable errors for 429, 529, 5xx and auth, permanent for a bad request", async () => {
     for (const [status, permanent] of [
       [429, false],
       [529, false],
       [500, false],
+      [401, false],
+      [403, false],
       [400, true],
-      [401, true],
     ] as const) {
       const { doFetch } = recorder(status, { type: "error" });
       const error = await createClaudeStructurer({ apiKey: "k", fetch: doFetch })
@@ -96,5 +97,12 @@ describe("Claude structurer adapter", () => {
       expect(error).toBeInstanceOf(ClaudeError);
       expect((error as ClaudeError).permanent).toBe(permanent);
     }
+  });
+
+  it("retries a 200 whose body is not JSON", async () => {
+    const doFetch = (async () => new Response("<html>", { status: 200 })) as typeof fetch;
+    await expect(
+      createClaudeStructurer({ apiKey: "k", fetch: doFetch }).structure(input),
+    ).rejects.toMatchObject({ permanent: false });
   });
 });

@@ -24,7 +24,7 @@ const TWO_LETTER: Record<string, string> = {
 export class ScribeError extends Error {
   constructor(
     readonly status: number,
-    /** 4xx other than 408/429: the same request won't work on a retry. */
+    /** 400, 413, 415 or 422: the same request won't work on a retry. */
     readonly permanent: boolean,
   ) {
     super(`ElevenLabs speech-to-text answered ${status}`);
@@ -46,7 +46,7 @@ export function createScribeTranscriber(options: ScribeOptions) {
       form.append("tag_audio_events", "false");
       form.append(
         "file",
-        new Blob([Uint8Array.from(audio.bytes)], { type: audio.mimeType }),
+        new Blob([audio.bytes as Uint8Array<ArrayBuffer>], { type: audio.mimeType }),
         audio.name,
       );
       const response = await doFetch(url, {
@@ -56,15 +56,16 @@ export function createScribeTranscriber(options: ScribeOptions) {
         signal: AbortSignal.timeout(timeoutMs),
       });
       if (!response.ok) {
-        const permanent =
-          response.status >= 400 && response.status < 500 && ![408, 429].includes(response.status);
+        // Only the input itself can be wrong for good; auth and quota errors are retried.
+        const permanent = [400, 413, 415, 422].includes(response.status);
         throw new ScribeError(response.status, permanent);
       }
-      const body = (await response.json()) as {
-        text?: unknown;
-        language_code?: unknown;
-        language_probability?: unknown;
-      };
+      let body: { text?: unknown; language_code?: unknown; language_probability?: unknown };
+      try {
+        body = (await response.json()) as typeof body;
+      } catch {
+        throw new ScribeError(502, false);
+      }
       if (typeof body.text !== "string") throw new ScribeError(502, false);
       const code = typeof body.language_code === "string" ? body.language_code.toLowerCase() : null;
       const probability =

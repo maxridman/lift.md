@@ -59,12 +59,14 @@ describe("ElevenLabs Scribe adapter", () => {
     expect(result).toMatchObject({ language: "xyzlongl", confidence: null });
   });
 
-  it("throws retryable errors for 429 and 5xx, permanent for other 4xx", async () => {
+  it("throws retryable errors for 429, 5xx and auth or quota, permanent for bad input", async () => {
     for (const [status, permanent] of [
       [429, false],
       [503, false],
-      [401, true],
+      [401, false],
+      [402, false],
       [422, true],
+      [413, true],
     ] as const) {
       const { doFetch } = recorder(status, { detail: "x" });
       const error = await createScribeTranscriber({ apiKey: "k", fetch: doFetch })

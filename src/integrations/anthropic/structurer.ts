@@ -20,7 +20,7 @@ const FALLBACK_BETA = "server-side-fallback-2026-07-01";
 export class ClaudeError extends Error {
   constructor(
     readonly status: number,
-    /** 4xx other than 408/429: the same request won't work on a retry. */
+    /** 400, 413, 415 or 422: the same request won't work on a retry. */
     readonly permanent: boolean,
   ) {
     super(`Anthropic Messages API answered ${status}`);
@@ -62,14 +62,16 @@ export function createClaudeStructurer(options: ClaudeOptions) {
         signal: AbortSignal.timeout(timeoutMs),
       });
       if (!response.ok) {
-        const permanent =
-          response.status >= 400 && response.status < 500 && ![408, 429].includes(response.status);
+        // Only the input itself can be wrong for good; auth and quota errors are retried.
+        const permanent = [400, 413, 415, 422].includes(response.status);
         throw new ClaudeError(response.status, permanent);
       }
-      const body = (await response.json()) as {
-        stop_reason?: unknown;
-        content?: { type?: unknown; text?: unknown }[];
-      };
+      let body: { stop_reason?: unknown; content?: { type?: unknown; text?: unknown }[] };
+      try {
+        body = (await response.json()) as typeof body;
+      } catch {
+        throw new ClaudeError(502, false);
+      }
       if (body.stop_reason === "refusal") return { status: "unusable", reason: "refusal" };
       if (body.stop_reason === "max_tokens") return { status: "unusable", reason: "max_tokens" };
       const text = (body.content ?? []).find((b) => b.type === "text")?.text;

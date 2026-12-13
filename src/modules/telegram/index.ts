@@ -48,8 +48,10 @@ export {
   TRANSCRIBE_SUBSCRIBER,
   TRANSCRIPT_READY,
   type TranscribeDeps,
+  type TranscribeJob,
   type TranscribeOutcome,
   transcribeVoice,
+  VOICE_STORED,
 } from "./service/voice";
 export {
   MESSAGE_READY,
@@ -58,4 +60,5 @@ export {
   structureMessage,
   type StructureOutcome,
   SUGGESTION_CREATED,
+  sweepUnstructuredReports,
 } from "./service/structure";

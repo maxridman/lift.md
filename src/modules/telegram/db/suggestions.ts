@@ -1,4 +1,4 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
 
 import type { DbExecutor } from "@/platform/db/transaction";
 
@@ -14,6 +14,104 @@ export async function selectVoiceByFile(tx: DbExecutor, fileId: string) {
     .select({ mediaId: media.id, messageId: media.messageId, kind: media.kind })
     .from(media)
     .where(and(eq(media.fileId, fileId), inArray(media.kind, ["voice", "audio"])));
+  return row ? { ...row, fileId } : undefined;
+}
+
+/**
+ * Takes the lease to call a paid provider for one item (a media row for
+ * speech-to-text, a message for the model): true for the one caller that
+ * won it. A lease older than `staleBefore` (a crashed worker) can be taken
+ * over.
+ */
+export async function claimTranscription(
+  tx: DbExecutor,
+  mediaId: string,
+  now: Date,
+  staleBefore: Date,
+): Promise<boolean> {
+  const won = await tx
+    .update(media)
+    .set({ transcribeClaimedAt: now })
+    .where(
+      and(
+        eq(media.id, mediaId),
+        or(isNull(media.transcribeClaimedAt), lt(media.transcribeClaimedAt, staleBefore)),
+      ),
+    )
+    .returning({ id: media.id });
+  return won.length > 0;
+}
+
+export async function releaseTranscription(tx: DbExecutor, mediaId: string): Promise<void> {
+  await tx.update(media).set({ transcribeClaimedAt: null }).where(eq(media.id, mediaId));
+}
+
+export async function claimStructuring(
+  tx: DbExecutor,
+  messageId: string,
+  now: Date,
+  staleBefore: Date,
+): Promise<boolean> {
+  const won = await tx
+    .update(message)
+    .set({ structureClaimedAt: now })
+    .where(
+      and(
+        eq(message.id, messageId),
+        isNull(message.structuredAt),
+        or(isNull(message.structureClaimedAt), lt(message.structureClaimedAt, staleBefore)),
+      ),
+    )
+    .returning({ id: message.id });
+  return won.length > 0;
+}
+
+export async function releaseStructuring(tx: DbExecutor, messageId: string): Promise<void> {
+  await tx.update(message).set({ structureClaimedAt: null }).where(eq(message.id, messageId));
+}
+
+/** Reports with a target that were never sorted, oldest first (the sweep's work). */
+export async function selectUnstructured(
+  tx: DbExecutor,
+  options: { createdBefore: Date; claimStaleBefore: Date; limit: number },
+): Promise<string[]> {
+  const rows = await tx
+    .select({ id: message.id })
+    .from(message)
+    .where(
+      and(
+        eq(message.status, "ready"),
+        isNull(message.structuredAt),
+        lt(message.createdAt, options.createdBefore),
+        or(
+          isNull(message.structureClaimedAt),
+          lt(message.structureClaimedAt, options.claimStaleBefore),
+        ),
+      ),
+    )
+    .orderBy(asc(message.createdAt))
+    .limit(options.limit);
+  return rows.map((r) => r.id);
+}
+
+/** A media row with its stored file (the fetch's own trigger for transcription). */
+export async function selectStoredVoice(tx: DbExecutor, mediaId: string) {
+  const [row] = await tx
+    .select({
+      mediaId: media.id,
+      messageId: media.messageId,
+      fileId: media.fileId,
+      kind: media.kind,
+    })
+    .from(media)
+    .where(
+      and(
+        eq(media.id, mediaId),
+        eq(media.status, "stored"),
+        inArray(media.kind, ["voice", "audio"]),
+        sql`${media.fileId} IS NOT NULL`,
+      ),
+    );
   return row;
 }
 

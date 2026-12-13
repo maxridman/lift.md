@@ -20,6 +20,7 @@ import {
   processUpdate,
   sendOutbound,
   structureMessage,
+  sweepUnstructuredReports,
   transcribeVoice,
 } from "../../src/modules/telegram";
 import { PERMISSION_CODES, type PermissionCode, type UserActor } from "../../src/platform/actor";
@@ -749,8 +750,12 @@ describeWithDb("telegram lift picker", () => {
         sql`SELECT file_id FROM telegram.media WHERE id = ${rows[0]!.id}`,
       );
       const fileId = files[0]!.file_id;
-      // Not scanned yet: nothing to transcribe (the scan's event comes first).
-      expect(await eventOf("documents.file.scanned.v1", fileId)).toBeUndefined();
+      // The fetch's own event comes first here: the file isn't servable before its scan.
+      const voiceStored = await eventOf("telegram.voice.stored.v1", rows[0]!.id);
+      const byMedia = { mediaId: rows[0]!.id, eventId: voiceStored!.event_id };
+      expect(await transcribeVoice(db, { storage, transcriber: stt }, byMedia)).toEqual({
+        outcome: "waiting",
+      });
       const stored = await eventOf("documents.file.stored.v1", fileId);
       await scanFile(db, { storage }, { fileId, eventId: stored!.event_id });
       const scanned = await eventOf("documents.file.scanned.v1", fileId);
@@ -761,7 +766,7 @@ describeWithDb("telegram lift picker", () => {
       expect(await transcribeVoice(db, { storage, transcriber: stt }, job)).toEqual({
         outcome: "transcribed",
       });
-      expect(await transcribeVoice(db, { storage, transcriber: stt }, job)).toEqual({
+      expect(await transcribeVoice(db, { storage, transcriber: stt }, byMedia)).toEqual({
         outcome: "done",
       });
       expect(stt.heard).toHaveLength(1);
@@ -804,6 +809,93 @@ describeWithDb("telegram lift picker", () => {
       const burst = (await message(MAINT, sent.id))!;
       if (burst.status === "ready")
         expect(await structure(burst.id)).toEqual({ outcome: "nothing" });
+    });
+
+    it("calls the model once when two events for one report run at the same time", async () => {
+      const sent = send(tech, maint, at(1060), { text: `${dacia.code} ușa cabinei nu se închide` });
+      await sent.outcome;
+      const msg = (await message(MAINT, sent.id))!;
+      const asked = llm.asked.length;
+      let release!: () => void;
+      const slow = {
+        model: "slow",
+        structure: async (input: Parameters<typeof llm.structure>[0]) => {
+          llm.asked.push({ system: input.system, report: input.report });
+          await new Promise<void>((resolve) => (release = resolve));
+          return { status: "ok" as const, output: { items: [item({ kind: "visit" })] } };
+        },
+      };
+      const ready = await eventOf("telegram.message.ready.v1", msg.id);
+      const first = structureMessage(
+        db,
+        { structurer: slow },
+        { messageId: msg.id, eventId: ready!.event_id },
+      );
+      await vi.waitFor(() => expect(llm.asked.length).toBe(asked + 1));
+      expect(
+        await structureMessage(db, { structurer: slow }, { messageId: msg.id, eventId: newId() }),
+      ).toEqual({ outcome: "busy" });
+      release();
+      expect(await first).toEqual({ outcome: "structured", count: 1 });
+      expect(llm.asked.length).toBe(asked + 1);
+    });
+
+    it("releases the lease when the model fails, so the retry can call it", async () => {
+      const sent = send(tech, maint, at(1070), {
+        text: `${dacia.code} butonul de la etajul 3 nu merge`,
+      });
+      await sent.outcome;
+      const msg = (await message(MAINT, sent.id))!;
+      llm.fail();
+      await expect(structure(msg.id)).rejects.toThrow("llm unavailable");
+      llm.answer({ items: [item({ kind: "visit" })] });
+      expect(await structure(msg.id)).toEqual({ outcome: "structured", count: 1 });
+    });
+
+    it("hands reports still unsorted after two hours to the office, once", async () => {
+      fake.files.set("voice2", ogg);
+      const id = ++messageId;
+      await deliver(
+        {
+          message: {
+            message_id: id,
+            date: Math.floor(at(1080).getTime() / 1000),
+            chat: maint,
+            from: tech,
+            caption: dacia.code,
+            voice: {
+              file_id: "voice2",
+              file_unique_id: "uvoice2",
+              duration: 4,
+              mime_type: "audio/ogg",
+              file_size: ogg.byteLength,
+            },
+          },
+        },
+        at(1080),
+      );
+      const msg = (await message(MAINT, id))!;
+      expect(await structure(msg.id)).toEqual({ outcome: "waiting" });
+      // A photo right after it joins its burst: a target, but no words to sort.
+      const photo = send(tech, maint, at(1081), { photo: 1081 });
+      await photo.outcome;
+      const photoMsg = (await message(MAINT, photo.id))!;
+      await structure(photoMsg.id);
+      const later = () => new Date(Date.now() + 3 * 3_600_000);
+      let handed = 0;
+      for (let n = await sweepUnstructuredReports(db, { now: later }); n > 0;) {
+        handed += n;
+        n = await sweepUnstructuredReports(db, { now: later });
+      }
+      expect(handed).toBeGreaterThanOrEqual(1);
+      expect(await suggestions(msg.id)).toEqual([
+        expect.objectContaining({
+          kind: "other",
+          proposal: { summary: dacia.code, unstructured: true, reason: "no_transcript" },
+        }),
+      ]);
+      expect(await suggestions(photoMsg.id)).toEqual([]);
+      expect(await sweepUnstructuredReports(db, { now: later })).toBe(0);
     });
 
     it("without a model, a report still reaches the office as one item", async () => {

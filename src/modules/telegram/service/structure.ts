@@ -3,12 +3,15 @@ import type { Db } from "@/platform/db/transaction";
 import { newId } from "@/platform/ids";
 import { emit, markProcessed } from "@/platform/outbox";
 
-import { selectMessage, targetOf } from "../db/messages";
+import { selectMessage, type Target, targetOf } from "../db/messages";
 import {
+  claimStructuring,
   insertSuggestions,
   lockMessage,
   markStructured,
+  releaseStructuring,
   selectTranscript,
+  selectUnstructured,
 } from "../db/suggestions";
 import {
   buildReport,
@@ -18,20 +21,27 @@ import {
   SYSTEM_PROMPT,
   unstructured,
 } from "../engine/structure";
-import type { FieldReportStructurer } from "../ports";
+import { type FieldReportStructurer, isPermanentError } from "../ports";
 import { botActor } from "./outbound";
 
 /**
  * A report's words to suggestions (M5 phase 6, ADR-063, F11). Runs when a
  * message gets its target and when a voice note's transcript is ready;
- * whichever comes second does the work, once per message. The model gets
- * the text and the kind of target only. Nothing is applied: suggestions
- * wait in the review queues (phase 8). An answer that can't be used, or no
- * model configured, gives one "other" suggestion for the office to read.
+ * whichever comes second does the work, once per message, and only one
+ * worker at a time calls the model for it (a lease). The model gets the
+ * redacted words and the kind of target only. Nothing is applied:
+ * suggestions wait in the review queues (phase 8). An unusable answer, no
+ * model, or a report still unsorted after two hours (the sweep: no
+ * transcript, provider down) gives one "other" suggestion for the office.
  */
 export const STRUCTURE_SUBSCRIBER = "telegram.structure";
 export const MESSAGE_READY = "telegram.message.ready.v1";
 export const SUGGESTION_CREATED = "telegram.suggestion.created.v1";
+
+/** A worker that crashed mid-call loses its lease after this long. */
+const LEASE_MS = 10 * 60_000;
+/** Reports unsorted this long are handed to the office as they are. */
+const SWEEP_AFTER_MS = 2 * 3_600_000;
 
 export interface StructureDeps {
   /** Unset (no ANTHROPIC_API_KEY): every report becomes one "other" suggestion. */
@@ -39,7 +49,7 @@ export interface StructureDeps {
   now?: () => Date;
 }
 
-export type StructureOutcome = "structured" | "waiting" | "nothing" | "done" | "duplicate";
+export type StructureOutcome = "structured" | "waiting" | "nothing" | "busy" | "done" | "duplicate";
 
 const SPOKEN = new Set(["voice", "audio"]);
 
@@ -49,46 +59,106 @@ export async function structureMessage(
   deps: StructureDeps,
   job: { messageId: string; eventId: string },
 ): Promise<{ outcome: StructureOutcome; count?: number }> {
+  return structureReport(db, deps, job.messageId, { requestId: job.eventId, eventId: job.eventId });
+}
+
+/**
+ * The sweep (worker interval): reports with a target that are still unsorted
+ * after two hours go to the office as one "other" suggestion each, without
+ * the model. Answers how many were handed over.
+ */
+export async function sweepUnstructuredReports(
+  db: Db,
+  deps: { now?: () => Date } = {},
+): Promise<number> {
   const now = deps.now ?? (() => new Date());
-  const row = await selectMessage(db, job.messageId);
+  const at = now();
+  const ids = await selectUnstructured(db, {
+    createdBefore: new Date(at.getTime() - SWEEP_AFTER_MS),
+    claimStaleBefore: new Date(at.getTime() - LEASE_MS),
+    limit: 20,
+  });
+  let handed = 0;
+  for (const id of ids) {
+    const result = await structureReport(db, { now }, id, {
+      requestId: newId(at),
+      fallback: "timeout",
+    });
+    if (result.outcome === "structured") handed += 1;
+  }
+  return handed;
+}
+
+async function structureReport(
+  db: Db,
+  deps: StructureDeps,
+  messageId: string,
+  options: { requestId: string; eventId?: string; fallback?: string },
+): Promise<{ outcome: StructureOutcome; count?: number }> {
+  const now = deps.now ?? (() => new Date());
+  const row = await selectMessage(db, messageId);
   const target = row ? targetOf(row) : null;
   if (!row || !target || row.structuredAt) return { outcome: "done" };
 
   const parts = [row.text?.trim() ?? ""];
+  let heard = true;
   if (SPOKEN.has(row.kind)) {
-    const heard = await selectTranscript(db, row.id);
-    // The transcript's own event runs this again.
-    if (!heard) return { outcome: "waiting" };
-    parts.push(heard.text.trim());
+    const transcript = await selectTranscript(db, row.id);
+    if (transcript) parts.push(transcript.text.trim());
+    else heard = false;
   }
+  // The transcript's own event runs this again (or the sweep, if it never comes).
+  if (!heard && !options.fallback) return { outcome: "waiting" };
   const report = parts.filter(Boolean).join("\n");
-  // A photo or video without words has nothing to sort (its media is reviewed in phase 8).
-  if (!report && !SPOKEN.has(row.kind)) return { outcome: "nothing" };
+  const actor = botActor(options.requestId, row.userId);
 
-  const proposals = await propose(deps.structurer, report, target.kind, row.sentAt);
-  const actor = botActor(job.eventId, row.userId);
-  return db.transaction(async (tx) => {
-    if (!(await markProcessed(tx, STRUCTURE_SUBSCRIBER, job.eventId))) {
+  // A photo or video without words has nothing to sort (its media is reviewed in phase 8).
+  if (!report && !SPOKEN.has(row.kind)) {
+    return db.transaction(async (tx) => {
+      if (options.eventId && !(await markProcessed(tx, STRUCTURE_SUBSCRIBER, options.eventId))) {
+        return { outcome: "duplicate" as const };
+      }
+      const locked = await lockMessage(tx, row.id);
+      if (locked && !locked.structuredAt) await markStructured(tx, row.id, now());
+      return { outcome: "nothing" as const };
+    });
+  }
+
+  const at = now();
+  const won = await db.transaction((tx) =>
+    claimStructuring(tx, row.id, at, new Date(at.getTime() - LEASE_MS)),
+  );
+  if (!won) return { outcome: "busy" };
+
+  let proposals: Proposal[];
+  try {
+    proposals = options.fallback
+      ? [unstructured(report, heard ? options.fallback : "no_transcript")]
+      : await propose(deps.structurer, report, target.kind, row.sentAt, heard);
+  } catch (error) {
+    await db.transaction((tx) => releaseStructuring(tx, row.id));
+    throw error;
+  }
+
+  const result = await db.transaction(async (tx) => {
+    if (options.eventId && !(await markProcessed(tx, STRUCTURE_SUBSCRIBER, options.eventId))) {
       return { outcome: "duplicate" as const };
     }
     const locked = await lockMessage(tx, row.id);
     const lockedTarget = locked ? targetOf(locked) : null;
     if (!locked || !lockedTarget || locked.structuredAt) return { outcome: "done" as const };
-    const ids = proposals.map(() => newId(now()));
-    await insertSuggestions(
-      tx,
-      proposals.map((p, position) => ({
-        id: ids[position]!,
-        messageId: locked.id,
-        position,
-        kind: p.kind,
-        origin: "structurer",
-        targetKind: lockedTarget.kind,
-        elevatorId: lockedTarget.kind === "elevator" ? lockedTarget.elevatorId : null,
-        projectId: lockedTarget.kind === "project" ? lockedTarget.projectId : null,
-        proposal: p.proposal,
-      })),
-    );
+    // A reviewer moved the report meanwhile: sort it again for its new target.
+    if (lockedTarget.kind !== target.kind) return { outcome: "retarget" as const };
+    const rows = proposals.map((p, position) => ({
+      id: newId(now()),
+      messageId: locked.id,
+      position,
+      kind: p.kind,
+      origin: "structurer",
+      ...targetColumns(lockedTarget),
+      proposal: p.proposal,
+    }));
+    await insertSuggestions(tx, rows);
     await markStructured(tx, locked.id, now());
     await recordAudit(tx, actor, {
       action: "telegram.suggestion.create",
@@ -96,7 +166,7 @@ export async function structureMessage(
       entityId: locked.id,
       after: {
         kinds: proposals.map((p) => p.kind),
-        model: deps.structurer?.model ?? null,
+        model: options.fallback ? null : (deps.structurer?.model ?? null),
         unstructured: proposals.some((p) => p.proposal.unstructured === true),
       },
     });
@@ -104,19 +174,33 @@ export async function structureMessage(
       type: SUGGESTION_CREATED,
       aggregateType: "telegram_message",
       aggregateId: locked.id,
-      payload: { messageId: locked.id, suggestionIds: ids },
+      payload: { messageId: locked.id, suggestionIds: rows.map((r) => r.id) },
     });
-    return { outcome: "structured" as const, count: proposals.length };
+    return { outcome: "structured" as const, count: rows.length };
   });
+  if (result.outcome === "retarget") {
+    await db.transaction((tx) => releaseStructuring(tx, row.id));
+    throw new Error("the report's target changed while it was being sorted; retrying");
+  }
+  return result;
+}
+
+function targetColumns(target: Target) {
+  return {
+    targetKind: target.kind,
+    elevatorId: target.kind === "elevator" ? target.elevatorId : null,
+    projectId: target.kind === "project" ? target.projectId : null,
+  };
 }
 
 async function propose(
   structurer: FieldReportStructurer | undefined,
   report: string,
-  targetKind: "elevator" | "project" | "none",
+  targetKind: Target["kind"],
   sentAt: Date,
+  heard: boolean,
 ): Promise<Proposal[]> {
-  if (!report) return [unstructured("", "no_speech")];
+  if (!report) return [unstructured("", heard ? "no_speech" : "no_transcript")];
   if (!structurer) return [unstructured(report, "no_structurer")];
   let result;
   try {
@@ -126,10 +210,8 @@ async function propose(
       schema: OUTPUT_SCHEMA,
     });
   } catch (error) {
-    // A request the API refuses for good (bad key, bad schema) must not hold reports back.
-    if (error instanceof Error && "permanent" in error && error.permanent === true) {
-      return [unstructured(report, "llm_error")];
-    }
+    // A request the API refuses for good (the input itself) must not hold the report back.
+    if (isPermanentError(error)) return [unstructured(report, "llm_error")];
     throw error;
   }
   if (result.status === "unusable") return [unstructured(report, result.reason)];

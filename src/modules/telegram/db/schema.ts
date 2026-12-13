@@ -227,6 +227,8 @@ export const message = telegramSchema.table(
     status: text().notNull(),
     /** When the structurer turned the text or transcript into suggestions (phase 6); once only. */
     structuredAt: timestamp("structured_at", { withTimezone: true }),
+    /** A worker is calling the model for it (a lease: one paid call at a time; phase 6). */
+    structureClaimedAt: timestamp("structure_claimed_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
@@ -245,6 +247,10 @@ export const message = telegramSchema.table(
     index("message_project_idx")
       .on(t.projectId)
       .where(sql`${t.projectId} IS NOT NULL`),
+    // The sweep of reports the structurer never finished (phase 6).
+    index("message_unstructured_idx")
+      .on(t.createdAt)
+      .where(sql`${t.status} = 'ready' AND ${t.structuredAt} IS NULL`),
     check("message_kind_ck", sql`${t.kind} IN ('text','photo','video','voice','audio','document')`),
     check("message_text_ck", sql`${t.text} IS NULL OR length(${t.text}) <= 4096`),
     check("message_status_ck", sql`${t.status} IN ('awaiting_target','ready')`),
@@ -285,6 +291,8 @@ export const media = telegramSchema.table(
     sizeBytes: bigint("size_bytes", { mode: "number" }),
     fileId: uuid("file_id"),
     status: text().notNull().default("pending"),
+    /** A worker is sending it to speech-to-text (a lease: one paid call at a time; phase 6). */
+    transcribeClaimedAt: timestamp("transcribe_claimed_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [

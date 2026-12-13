@@ -1,5 +1,5 @@
 {
-  "id": "3c279207-2575-4df1-9ab8-ec0d546a8533",
+  "id": "9d1629d3-8662-4fc9-b9e7-9ec693604848",
   "prevId": "f200dc1c-37e2-4c51-9dcd-9038db90de51",
   "version": "7",
   "dialect": "postgresql",
@@ -12542,6 +12542,12 @@
           "notNull": true,
           "default": "'pending'"
         },
+        "transcribe_claimed_at": {
+          "name": "transcribe_claimed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -12724,6 +12730,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "structure_claimed_at": {
+          "name": "structure_claimed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -12862,6 +12874,22 @@
           ],
           "isUnique": false,
           "where": "\"telegram\".\"message\".\"project_id\" IS NOT NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "message_unstructured_idx": {
+          "name": "message_unstructured_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"telegram\".\"message\".\"status\" = 'ready' AND \"telegram\".\"message\".\"structured_at\" IS NULL",
           "concurrently": false,
           "method": "btree",
           "with": {}

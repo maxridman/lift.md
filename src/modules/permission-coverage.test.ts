@@ -107,6 +107,8 @@ const NOT_SERVICES: Record<string, string> = {
     "worker handler for a file of a kept report; stores it as the bot acting for the sender",
   "telegram.transcribeVoice":
     "worker handler for a scanned voice note of a kept report; reads it as the bot",
+  "telegram.sweepUnstructuredReports":
+    "worker sweep, no actor; hands stale reports to review without the model",
   "telegram.structureMessage":
     "worker handler for a kept report; writes suggestions that change nothing until reviewed",
   "identity.effectivePermissions": "pure engine",
