@@ -6,8 +6,10 @@ import ExcelJS from "exceljs";
 import { afterAll, describe, expect, it } from "vitest";
 
 import {
+  isLostWorkbookPart,
   plainCell,
   readWorkbook,
+  retryBeforeFirstSheet,
   SpreadsheetLimitError,
   streamWorkbook,
   writeWorkbook,
@@ -106,5 +108,59 @@ describe("writeWorkbook and readWorkbook", () => {
       for await (const sheet of readWorkbook(bytes, { maxRows: 1, maxColumns: 10 })) void sheet;
     };
     await expect(tooMany()).rejects.toBeInstanceOf(SpreadsheetLimitError);
+  });
+});
+
+describe("retryBeforeFirstSheet", () => {
+  const lost = () => new TypeError("Cannot read properties of undefined (reading 'sheets')");
+  async function drain<T>(it: AsyncIterable<T>): Promise<T[]> {
+    const out: T[] = [];
+    for await (const item of it) out.push(item);
+    return out;
+  }
+
+  it("reads again when the workbook part was lost before the first sheet", async () => {
+    let reads = 0;
+    const read = async function* () {
+      reads += 1;
+      if (reads < 3) throw lost();
+      yield "Company";
+    };
+    expect(await drain(retryBeforeFirstSheet(read, isLostWorkbookPart))).toEqual(["Company"]);
+    expect(reads).toBe(3);
+  });
+
+  it("gives up after the last attempt and passes other errors on at once", async () => {
+    let reads = 0;
+    const always = async function* () {
+      reads += 1;
+      yield* [];
+      throw lost();
+    };
+    await expect(drain(retryBeforeFirstSheet(always, isLostWorkbookPart, 2))).rejects.toThrow(
+      "reading 'sheets'",
+    );
+    expect(reads).toBe(2);
+    const other = async function* () {
+      reads += 1;
+      yield* [];
+      throw new Error("bad zip");
+    };
+    reads = 0;
+    await expect(drain(retryBeforeFirstSheet(other, isLostWorkbookPart))).rejects.toThrow(
+      "bad zip",
+    );
+    expect(reads).toBe(1);
+  });
+
+  it("never reads again once a sheet was yielded", async () => {
+    let reads = 0;
+    const read = async function* () {
+      reads += 1;
+      yield "Company";
+      throw lost();
+    };
+    await expect(drain(retryBeforeFirstSheet(read, isLostWorkbookPart))).rejects.toThrow(TypeError);
+    expect(reads).toBe(1);
   });
 });

@@ -51,7 +51,48 @@ export class SpreadsheetLimitError extends Error {
  * Yields each sheet in file order with its rows. Read a sheet's rows before
  * moving to the next sheet: the file is read once, front to back.
  */
-export async function* streamWorkbook(
+export function streamWorkbook(
+  path: string,
+  limits: { maxRows: number; maxColumns: number },
+): AsyncGenerator<SheetStream> {
+  return retryBeforeFirstSheet(() => readSheets(path, limits), isLostWorkbookPart);
+}
+
+/**
+ * ExcelJS 4.4's streaming reader now and then misses xl/workbook.xml when it
+ * is the zip's last entry (as ExcelJS writes it), and then fails on the
+ * first sheet with "Cannot read properties of undefined (reading 'sheets')":
+ * about 1 read in 75 of the same file. Nothing has been yielded by then.
+ */
+export function isLostWorkbookPart(error: unknown): boolean {
+  return error instanceof TypeError && /reading 'sheets'/.test(error.message);
+}
+
+/**
+ * Reads again, from the start, when `read` fails with a `retryable` error
+ * before yielding anything (at most `attempts` reads). After the first sheet
+ * every error is passed on, since the caller has already used part of it.
+ */
+export async function* retryBeforeFirstSheet<T>(
+  read: () => AsyncIterable<T>,
+  retryable: (error: unknown) => boolean,
+  attempts = 3,
+): AsyncGenerator<T> {
+  for (let attempt = 1; ; attempt += 1) {
+    let yielded = false;
+    try {
+      for await (const item of read()) {
+        yielded = true;
+        yield item;
+      }
+      return;
+    } catch (error) {
+      if (yielded || attempt >= attempts || !retryable(error)) throw error;
+    }
+  }
+}
+
+async function* readSheets(
   path: string,
   limits: { maxRows: number; maxColumns: number },
 ): AsyncGenerator<SheetStream> {
