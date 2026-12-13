@@ -29,6 +29,7 @@ import {
   IconButton,
   Input,
   PageHeader,
+  Select,
 } from "@/ui";
 
 import { FOLDER_TABS, type FolderTab, type InboxMailboxItem, type ThreadItem } from "./types";
@@ -221,7 +222,7 @@ export function MailInboxScreen({
   );
 }
 
-/** Mailboxes (side by side) above the folders: the left rail, or the phone menu panel. */
+/** Mailbox dropdown above the folders: the left rail, or the phone menu panel. */
 function MailRail({
   folder,
   current,
@@ -238,45 +239,28 @@ function MailRail({
   onNavigate?: () => void;
 }) {
   const t = useTranslations("mail.inbox");
+  const router = useRouter();
   const railItem = (active: boolean) =>
     cn(
-      "text-sm flex h-8 items-center gap-3 rounded-r-full pr-3 pl-4",
+      "text-sm flex h-8 items-center gap-3 rounded-md px-3",
       active ? "bg-primary-subtle font-semibold text-primary" : "text-text hover:bg-surface-hover",
     );
   return (
     <div className="flex w-full flex-col gap-3">
-      <nav aria-label={t("mailboxes")}>
-        <ul className="flex flex-wrap gap-2 px-1">
-          {mailboxes.map((m) => {
-            const active = m.id === current.id;
-            return (
-              <li key={m.id}>
-                <Link
-                  href={href({ mailbox: m.id, folder: "inbox", q: null, cursor: null })}
-                  aria-current={active ? "true" : undefined}
-                  title={m.address}
-                  className={cn(
-                    "text-sm flex h-8 max-w-full items-center gap-2 rounded-full border px-3",
-                    active
-                      ? "border-primary bg-primary-subtle font-semibold text-primary"
-                      : "border-border text-text hover:bg-surface-hover",
-                  )}
-                  onClick={onNavigate}
-                >
-                  <Mail aria-hidden className="size-4 shrink-0" />
-                  <span className="truncate">{label(m)}</span>
-                  {m.unread > 0 && !active ? (
-                    <span className="text-xs font-semibold">
-                      <span aria-hidden>{m.unread}</span>
-                      <span className="sr-only">{t("unreadCount", { count: m.unread })}</span>
-                    </span>
-                  ) : null}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </nav>
+      <Select
+        aria-label={t("mailboxes")}
+        className="w-full"
+        value={current.id}
+        options={mailboxes.map((m) => ({
+          value: m.id,
+          label: m.unread > 0 ? `${label(m)} (${m.unread})` : label(m),
+        }))}
+        onChange={(id) => {
+          if (!id || id === current.id) return;
+          onNavigate?.();
+          router.push(href({ mailbox: id, folder: "inbox", q: null, cursor: null }));
+        }}
+      />
 
       <nav aria-label={t("folderNav")}>
         <ul className="flex flex-col">
