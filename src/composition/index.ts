@@ -2,6 +2,8 @@ import { createAspRegisterSource } from "@/integrations/asp/asp-register-source"
 import { fincombankXml } from "@/integrations/bankfeed/file/fincombank-xml";
 import { createFakeEFactura } from "@/integrations/efactura/fake";
 import { createSoapEFactura } from "@/integrations/efactura/soap";
+import { createFakeGmail } from "@/integrations/gmail/fake";
+import { createGmailGateway } from "@/integrations/gmail/gmail";
 import { createClamdScanner, parseClamdUrl } from "@/integrations/clamav/clamd";
 import { createClaudeStructurer } from "@/integrations/anthropic/structurer";
 import { createScribeTranscriber } from "@/integrations/elevenlabs/scribe";
@@ -24,8 +26,10 @@ import {
   searchCompanies,
 } from "@/modules/companydir";
 import type { FileAccess, MalwareScanner, ObjectStorage, PdfRenderer } from "@/modules/documents";
+import { getOwnEmail } from "@/modules/identity";
+import type { ClientAddressBook, ConnectDeps, MailboxGateway } from "@/modules/mail";
 import type { Mailer } from "@/modules/notifications";
-import type { CompanyLookup, PeriodLock } from "@/modules/register";
+import { type CompanyLookup, matchClientsByAddress, type PeriodLock } from "@/modules/register";
 import {
   CLOUD_FILE_LIMIT,
   type FieldReportStructurer,
@@ -176,6 +180,49 @@ export function registerSourceFromEnv(env: ServerEnv): RegisterSource {
     pageUrl: env.ASP_REGISTER_PAGE_URL,
     allowedHosts: ASP_ALLOWED_HOSTS,
   });
+}
+
+/**
+ * The mail gateway (ADR-065), or null when mail is off. The fake keeps its
+ * mailboxes for the life of the process (local demos, e2e); Gmail talks only
+ * to Google's fixed hosts with the OAuth client from the environment.
+ */
+export function mailGatewayFromEnv(env: ServerEnv): MailboxGateway | null {
+  if (env.MAIL_GATEWAY === "off") return null;
+  if (env.MAIL_GATEWAY === "fake") return createFakeGmail();
+  if (!env.GOOGLE_OAUTH_CLIENT_ID || !env.GOOGLE_OAUTH_CLIENT_SECRET) return null;
+  return createGmailGateway({
+    clientId: env.GOOGLE_OAUTH_CLIENT_ID,
+    clientSecret: env.GOOGLE_OAUTH_CLIENT_SECRET,
+  });
+}
+
+/** Which mail route the app shows (no adapter is built in a request). */
+export function mailMode(): "off" | "gmail" | "fake" {
+  return serverEnv().MAIL_GATEWAY;
+}
+
+/** Register client addresses for mail matching (ADR-065): mail may not read register tables. */
+export const clientAddressBook: ClientAddressBook = {
+  match: (db, ctx, addresses, publicDomains) =>
+    matchClientsByAddress(db, ctx, { addresses, publicDomains }),
+};
+
+/** The signed-in user's own address for personal mailboxes (ADR-065). */
+export const staffDirectory: ConnectDeps["staff"] = { ownEmail: getOwnEmail };
+
+/**
+ * What a request needs to connect a mailbox: the sealing box, the consent-URL
+ * builder (pure, no network) and the public origin for Google's redirect.
+ */
+export function appMailConnectDeps(): ConnectDeps {
+  const env = serverEnv();
+  return {
+    box: appSecretBox(),
+    gateway: mailGatewayFromEnv(env),
+    appUrl: env.APP_URL ?? "http://localhost:3000",
+    staff: staffDirectory,
+  };
 }
 
 /** The Telegram Bot API (ADR-063), or undefined when TELEGRAM_BOT_TOKEN is unset (the bot is off). */

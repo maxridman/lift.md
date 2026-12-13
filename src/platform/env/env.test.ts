@@ -84,6 +84,25 @@ describe("parseServerEnv", () => {
     expect(parseServerEnv(valid).EFACTURA_GATEWAY).toBe("soap");
   });
 
+  it("keeps mail off by default and needs the Google client and master key for Gmail (ADR-065)", () => {
+    expect(parseServerEnv(valid).MAIL_GATEWAY).toBe("off");
+    const gmail = { ...valid, MAIL_GATEWAY: "gmail" };
+    expect(() => parseServerEnv(gmail)).toThrow(/MAIL_GATEWAY/);
+    const complete = {
+      ...gmail,
+      GOOGLE_OAUTH_CLIENT_ID: "123-abc.apps.googleusercontent.com",
+      GOOGLE_OAUTH_CLIENT_SECRET: "not-a-real-secret",
+      CREDENTIALS_MASTER_KEY: `1:${Buffer.alloc(32, 1).toString("base64")}`,
+    };
+    expect(parseServerEnv(complete).MAIL_GATEWAY).toBe("gmail");
+    expect(() =>
+      parseServerEnv({ ...complete, GOOGLE_OAUTH_CLIENT_ID: "https://evil.example" }),
+    ).toThrow(/GOOGLE_OAUTH_CLIENT_ID/);
+    const prodFake = { ...valid, NODE_ENV: "production", MAIL_GATEWAY: "fake" };
+    expect(() => parseServerEnv(prodFake)).toThrow(/MAIL_GATEWAY/);
+    expect(parseServerEnv({ ...prodFake, MAIL_ALLOW_FAKE: "1" }).MAIL_GATEWAY).toBe("fake");
+  });
+
   it("reads the migrate-only owner URL and app login, and checks them", () => {
     const env = parseServerEnv(valid);
     expect(env.DATABASE_MIGRATE_URL).toBeUndefined();

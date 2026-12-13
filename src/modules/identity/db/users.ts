@@ -1,4 +1,4 @@
-import { and, inArray, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 
 import type { DbExecutor } from "@/platform/db/transaction";
 
@@ -51,4 +51,13 @@ export async function selectUserNames(
     .select({ id: user.id, name: user.name })
     .from(user)
     .where(inArray(user.id, [...ids]));
+}
+
+/** A user's sign-in email, lowercased; null for an unknown or deactivated user. */
+export async function selectActiveUserEmail(db: DbExecutor, id: string): Promise<string | null> {
+  const [row] = await db
+    .select({ email: sql<string>`lower(${user.email})` })
+    .from(user)
+    .where(and(eq(user.id, id), isNull(user.deactivatedAt)));
+  return row?.email ?? null;
 }

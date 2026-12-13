@@ -42,6 +42,7 @@ export {
   setUserRole,
   updateUser,
   type UserDetail,
+  getOwnEmail,
   userNames,
   type UserListItem,
 } from "./service/users";

@@ -99,6 +99,7 @@ One table system for every module, built on TanStack Table v9 with TailAdmin's t
 | `DateText` | `value`, `format` (`date`, `datetime`, `relative`); timezone `Europe/Chisinau` | Phase 2 | built (M0) |
 | `FinancialSummary` | `rows: {label, bani, emphasis?}[]` (net, VAT, total, paid, outstanding) | Phase 3 | built (M0) |
 | `Timeline` | `items: {at, actor, kind, summary, href?}[]`, keyset `loadMore`; elevator history and activity feeds | Phase 3 | built (M0) |
+| `SafeHtmlFrame` | `html` (sanitized on the server), `title`, `showImages`; also `hasRemoteImages(html)`. Email HTML in a sandboxed iframe (no `allow-scripts`, CSP `default-src 'none'`, remote images only after "Show Images", links in a new tab), sized to its content ([ADR-065](DECISIONS.md#adr-065)) | M9 phase 4 | built (M9) |
 | `AuditLog` | rows from the audit query for one entity, with a diff view | M1 | planned |
 | `EmptyState`, `ErrorState` | `title`, `description`, `action`; the error view shows the translated problem `code` and the request id | Phase 2 | built (M0) |
 
