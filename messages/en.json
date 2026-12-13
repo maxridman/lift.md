@@ -690,7 +690,9 @@
     "sales_offer_approve": "Approve offers",
     "sales_contract_read": "View sales contracts",
     "sales_contract_register": "Register sales contracts",
-    "sales_milestone_write": "Change payment milestones"
+    "sales_milestone_write": "Change payment milestones",
+    "reporting_overview_read": "View the management overview",
+    "reporting_refresh": "Refresh the management overview"
   },
   "permissionGroups": {
     "identity": "Users",

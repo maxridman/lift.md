@@ -76,6 +76,7 @@ Every PR and push:
 
 1. `pnpm lint` (module and layer boundaries, token lint: no raw colours or pixel values outside token files, no `dangerouslySetInnerHTML`), `pnpm format:check`, `pnpm typecheck`.
 2. `pnpm i18n:check`: `ro`, `ru` and `en` have the same keys and placeholders, Russian has all plural forms, no unused keys.
+   `pnpm sql:check` (M7, ADR-060): no migration statement reads two module schemas' tables; other modules only through `v_public_*` views (unit-tested in `scripts/check-sql-boundaries.test.ts`). Published views are pinned by `tests/integration/public-views.test.ts`; reporting refresh (first fill, readers not blocked, one at a time, RBAC) by `tests/integration/reporting-refresh.test.ts`.
 3. `pnpm test`: unit, golden, property and component tests with the coverage gates in section 4.
 4. Integration tests against Postgres 17, with the integration coverage floors (`COVERAGE_SCOPE=integration`): all migrations applied twice to an empty database, `drizzle-kit check`, no drift.
 5. Production build, then `assert-no-preview`: the route manifest has no `ui-preview` route and no built file contains the mock-data marker ([ADR-030](DECISIONS.md#adr-030)).

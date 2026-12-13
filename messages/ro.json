@@ -690,7 +690,9 @@
     "sales_offer_approve": "Aprobarea ofertelor",
     "sales_contract_read": "Vizualizarea contractelor de vânzare",
     "sales_contract_register": "Înregistrarea contractelor de vânzare",
-    "sales_milestone_write": "Modificarea etapelor de plată"
+    "sales_milestone_write": "Modificarea etapelor de plată",
+    "reporting_overview_read": "Vizualizarea situației generale",
+    "reporting_refresh": "Actualizarea situației generale"
   },
   "permissionGroups": {
     "identity": "Utilizatori",

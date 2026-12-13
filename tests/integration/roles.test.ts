@@ -209,9 +209,40 @@ describeWithDb("database roles", () => {
       const { rows } = await readonly.query<{ schema: string }>(
         `SELECT nspname AS schema FROM pg_namespace
           WHERE nspname = ANY($1) AND has_schema_privilege(nspname, 'USAGE')`,
-        [["audit", "documents", "identity", "notifications", "platform", "register", "servicing"]],
+        [["audit", "documents", "identity", "notifications", "platform"]],
       );
       expect(rows).toEqual([]);
+      // Modules that publish v_public_* views (ADR-060) let it into the schema,
+      // but only the views can be read.
+      const { rows: tables } = await readonly.query<{ name: string }>(
+        `SELECT table_schema || '.' || table_name AS name FROM information_schema.tables
+          WHERE table_schema = ANY($1)
+            AND has_table_privilege(quote_ident(table_schema) || '.' || quote_ident(table_name), 'SELECT')
+            AND table_name NOT LIKE 'v\\_public\\_%'`,
+        [["billing", "bank", "procurement", "projects", "register", "sales", "servicing"]],
+      );
+      expect(tables).toEqual([]);
+      expect(await sqlState(readonly, "SELECT * FROM register.client")).toBe(DENIED);
+      // Only views of counts: no per-client rows without a permission model.
+      expect(await sqlState(readonly, "SELECT * FROM billing.v_public_period")).toBeUndefined();
+      expect(await sqlState(readonly, "SELECT * FROM billing.v_public_receivable")).toBe(DENIED);
+      expect(await sqlState(readonly, "SELECT * FROM reporting.mv_billing_month")).toBeUndefined();
+      expect(await sqlState(readonly, "SELECT * FROM reporting.mv_client_credit")).toBe(DENIED);
+    });
+  });
+
+  it("lets the app role read published views but never write through them", async () => {
+    await as(loginUrl(db.url, appLogin), async (app) => {
+      expect(await sqlState(app, "SELECT * FROM billing.v_public_receivable")).toBeUndefined();
+      expect(await sqlState(app, "UPDATE projects.v_public_project SET status = 'cancelled'")).toBe(
+        DENIED,
+      );
+      // Reporting views refresh only through the SECURITY DEFINER function.
+      expect(await sqlState(app, "REFRESH MATERIALIZED VIEW reporting.mv_sales_pipeline")).toBe(
+        DENIED,
+      );
+      expect(await sqlState(app, "SELECT reporting.refresh_all()")).toBeUndefined();
+      expect(await sqlState(app, "SELECT * FROM reporting.mv_sales_pipeline")).toBeUndefined();
     });
   });
 });
