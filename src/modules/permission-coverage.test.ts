@@ -7,6 +7,7 @@ import * as notifications from "@/modules/notifications";
 import * as procurement from "@/modules/procurement";
 import * as projects from "@/modules/projects";
 import * as register from "@/modules/register";
+import * as reporting from "@/modules/reporting";
 import * as sales from "@/modules/sales";
 import * as servicing from "@/modules/servicing";
 import type { UserActor } from "@/platform/actor";
@@ -28,6 +29,7 @@ const MODULES = {
   procurement,
   projects,
   register,
+  reporting,
   sales,
   servicing,
 } as const;

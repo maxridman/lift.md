@@ -3,7 +3,9 @@
 -- `reporting`) read these and never the tables behind them. No personal or
 -- bank data (IDNO, IBAN, contacts, counterparties). Changes follow
 -- expand/contract. lift_app gets SELECT only (the schema's default
--- privileges would also give INSERT and UPDATE); lift_readonly may read them.
+-- privileges would also give INSERT and UPDATE) and reads them only behind a
+-- permission check in reporting. lift_readonly (no permission model) may read
+-- only the views that hold counts, never per-client or per-line rows.
 CREATE OR REPLACE VIEW billing.v_public_receivable AS
 SELECT s.id AS statement_id, s.client_id, s.contract_id, s.period_month, s.due_date,
        s.total_bani, s.paid_bani,
@@ -48,11 +50,11 @@ GRANT USAGE ON SCHEMA billing TO lift_readonly;
 --> statement-breakpoint
 REVOKE ALL ON billing.v_public_receivable FROM lift_app;
 --> statement-breakpoint
-GRANT SELECT ON billing.v_public_receivable TO lift_app, lift_readonly;
+GRANT SELECT ON billing.v_public_receivable TO lift_app;
 --> statement-breakpoint
 REVOKE ALL ON billing.v_public_client_credit FROM lift_app;
 --> statement-breakpoint
-GRANT SELECT ON billing.v_public_client_credit TO lift_app, lift_readonly;
+GRANT SELECT ON billing.v_public_client_credit TO lift_app;
 --> statement-breakpoint
 REVOKE ALL ON billing.v_public_period FROM lift_app;
 --> statement-breakpoint
@@ -60,7 +62,7 @@ GRANT SELECT ON billing.v_public_period TO lift_app, lift_readonly;
 --> statement-breakpoint
 REVOKE ALL ON billing.v_public_statement_state FROM lift_app;
 --> statement-breakpoint
-GRANT SELECT ON billing.v_public_statement_state TO lift_app, lift_readonly;
+GRANT SELECT ON billing.v_public_statement_state TO lift_app;
 --> statement-breakpoint
 REVOKE ALL ON billing.v_public_efactura_problem FROM lift_app;
 --> statement-breakpoint

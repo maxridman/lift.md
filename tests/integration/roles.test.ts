@@ -223,7 +223,11 @@ describeWithDb("database roles", () => {
       );
       expect(tables).toEqual([]);
       expect(await sqlState(readonly, "SELECT * FROM register.client")).toBe(DENIED);
-      expect(await sqlState(readonly, "SELECT * FROM register.v_public_client")).toBeUndefined();
+      // Only views of counts: no per-client rows without a permission model.
+      expect(await sqlState(readonly, "SELECT * FROM billing.v_public_period")).toBeUndefined();
+      expect(await sqlState(readonly, "SELECT * FROM billing.v_public_receivable")).toBe(DENIED);
+      expect(await sqlState(readonly, "SELECT * FROM reporting.mv_billing_month")).toBeUndefined();
+      expect(await sqlState(readonly, "SELECT * FROM reporting.mv_client_credit")).toBe(DENIED);
     });
   });
 
@@ -233,6 +237,12 @@ describeWithDb("database roles", () => {
       expect(await sqlState(app, "UPDATE projects.v_public_project SET status = 'cancelled'")).toBe(
         DENIED,
       );
+      // Reporting views refresh only through the SECURITY DEFINER function.
+      expect(await sqlState(app, "REFRESH MATERIALIZED VIEW reporting.mv_sales_pipeline")).toBe(
+        DENIED,
+      );
+      expect(await sqlState(app, "SELECT reporting.refresh_all()")).toBeUndefined();
+      expect(await sqlState(app, "SELECT * FROM reporting.mv_sales_pipeline")).toBeUndefined();
     });
   });
 });

@@ -3,7 +3,9 @@
 -- `reporting`) read these and never the tables behind them. No personal or
 -- bank data (IDNO, IBAN, contacts, counterparties). Changes follow
 -- expand/contract. lift_app gets SELECT only (the schema's default
--- privileges would also give INSERT and UPDATE); lift_readonly may read them.
+-- privileges would also give INSERT and UPDATE) and reads them only behind a
+-- permission check in reporting. lift_readonly (no permission model) may read
+-- only the views that hold counts, never per-client or per-line rows.
 -- until_day is exclusive; null while the stop is open.
 CREATE OR REPLACE VIEW servicing.v_public_idle_period AS
 SELECT id, elevator_id, lower(period) AS from_day, upper(period) AS until_day, status, affects_fee
@@ -21,7 +23,7 @@ GRANT USAGE ON SCHEMA servicing TO lift_readonly;
 --> statement-breakpoint
 REVOKE ALL ON servicing.v_public_idle_period FROM lift_app;
 --> statement-breakpoint
-GRANT SELECT ON servicing.v_public_idle_period TO lift_app, lift_readonly;
+GRANT SELECT ON servicing.v_public_idle_period TO lift_app;
 --> statement-breakpoint
 REVOKE ALL ON servicing.v_public_open_item FROM lift_app;
 --> statement-breakpoint

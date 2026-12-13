@@ -4,6 +4,10 @@
  * only. Other modules are read through their published `v_public_*` views,
  * which are exempt. The few older trigger checks that read another module on
  * purpose are listed in ALLOWED with the decision that made them.
+ *
+ * In application code, the published views and the reporting views are read
+ * only by `src/modules/reporting/db/`, behind the reporting permission checks
+ * (the views run with their owner's rights, so the grant alone checks nothing).
  */
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -56,12 +60,38 @@ export function checkMigration(file: string, sql: string): string[] {
   });
 }
 
+const REPORTING_READ = /\b(v_public_[a-z_]+|reporting\.(?:mv_[a-z_]+|refresh_all))\b/;
+const REPORTING_DB = "src/modules/reporting/db/";
+
+/** Problems in one source file (path relative to the repo root). */
+export function checkSource(file: string, code: string): string[] {
+  if (file.startsWith(REPORTING_DB) || /\.test\.tsx?$/.test(file)) return [];
+  const hit = REPORTING_READ.exec(code);
+  return hit
+    ? [`${file}: reads ${hit[1]} (only ${REPORTING_DB} may, behind a permission check)`]
+    : [];
+}
+
+function sourceFiles(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    const full = path.join(dir, e.name);
+    if (e.isDirectory()) return sourceFiles(full);
+    return /\.tsx?$/.test(e.name) ? [full] : [];
+  });
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const dir = path.resolve(import.meta.dirname, "../drizzle");
+  const root = path.resolve(import.meta.dirname, "..");
+  const dir = path.join(root, "drizzle");
   const problems = readdirSync(dir)
     .filter((f) => f.endsWith(".sql"))
     .sort()
-    .flatMap((f) => checkMigration(f, readFileSync(path.join(dir, f), "utf8")));
+    .flatMap((f) => checkMigration(f, readFileSync(path.join(dir, f), "utf8")))
+    .concat(
+      sourceFiles(path.join(root, "src")).flatMap((f) =>
+        checkSource(path.relative(root, f), readFileSync(f, "utf8")),
+      ),
+    );
   if (problems.length > 0) {
     console.error(`Cross-module SQL reads:\n${problems.map((p) => `- ${p}`).join("\n")}`);
     process.exit(1);

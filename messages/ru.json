@@ -690,7 +690,9 @@
     "sales_offer_approve": "Утверждение предложений",
     "sales_contract_read": "Просмотр договоров продаж",
     "sales_contract_register": "Регистрация договоров продаж",
-    "sales_milestone_write": "Изменение этапов оплаты"
+    "sales_milestone_write": "Изменение этапов оплаты",
+    "reporting_overview_read": "Просмотр обзора для руководства",
+    "reporting_refresh": "Обновление обзора для руководства"
   },
   "permissionGroups": {
     "identity": "Пользователи",

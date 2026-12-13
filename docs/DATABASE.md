@@ -971,8 +971,35 @@ erDiagram
 | `procurement` (M4) | built: see "Procurement" at the end of section 6 (migration `0034`) | no `purchase_order` until M8 (ordering is a status step on the request); a Telegram origin comes with M5 |
 | `sales` (M6) | built phases 1-4: see "Sales" in section 6 (`0035`, `0036`): opportunities, specifications, files, `offer`, `offer_line`, `sales_contract`, `contract_milestone` | no `lead` table (a lead is the first column) and no `offer_approval` (the decision lives on the frozen offer version); milestones are a table, not jsonb (ADR-059) |
 | `telegram` (M5) | `chat(id, tg_chat_id, kind)`, `inbound_update(update_id PK, payload jsonb, received_at, processed_at)`, `message`, `media(file_id, tg_file_unique_id UNIQUE)`, `transcript(provider, language, text, confidence)`, `suggestion(id, message_ids[], proposal jsonb, status, decided_by)` | `update_id` PK gives webhook idempotency |
-| `reporting` (M7) | materialized views over `v_public_*` | refreshed on `billing.period.closed` and nightly |
+| `reporting` (M7) | built phases 1-2: see "Reporting" below (`0039` to `0046`) | refreshed after a month is closed or reopened, nightly and on request (ADR-060) |
 | `payroll` (M8, if in scope) | `salary_period`, `salary_line` | separate schema, `payroll.*` permissions marked sensitive |
+
+
+### Reporting (M7, ADR-060)
+
+**Published views (`0039` to `0045`).** Each module publishes read-only views in its own schema; they are a column contract (pinned by `tests/integration/public-views.test.ts`; changes follow expand/contract) and carry no IDNO, IBAN, contacts, bank counterparties or purposes. Day ranges are `from_day` inclusive, `until_day` exclusive (null = open).
+
+| View | Columns | Rows |
+|---|---|---|
+| `billing.v_public_receivable` | statement_id, client_id, contract_id, period_month, due_date, total_bani, paid_bani, outstanding_bani, overpaid_bani, payment_status | statements with a live version |
+| `billing.v_public_client_credit` | client_id, unallocated_bani | per client, non-voided payments minus active allocations |
+| `billing.v_public_period` | month, status, closed_at, reopen_count | billing months |
+| `billing.v_public_statement_state` | statement_id, period_month, version_status, inputs_stale, needs_regeneration | every statement with its latest version's status |
+| `billing.v_public_efactura_problem` | state, n | submissions failed, rejected or unknown |
+| `billing.v_public_vat_rule` | building_type, line_kind, treatment, rate_bp, valid_from, valid_until | VAT rules |
+| `servicing.v_public_idle_period` | id, elevator_id, from_day, until_day, status, affects_fee | not deleted |
+| `servicing.v_public_open_item` | kind (`idle_reported`, `part_requested`), n | counts waiting for the office |
+| `register.v_public_client` | id, name (short or legal), archived | clients |
+| `register.v_public_fee` | fee_version_id, contract_id, client_id, building_type, from_day, until_day, monthly_fee_bani | fees of units on active servicing contracts, for the days fee, coverage and contract all hold |
+| `bank.v_public_transaction` | id, booking_date, direction, amount_bani, status, category_code | bank lines with their live category |
+| `projects.v_public_project` | id, current_stage, status, created_at | projects |
+| `projects.v_public_open_task` | project_id, stage, due_on | open tasks of active or on-hold projects |
+| `procurement.v_public_request` | id, status, supplier_id, supplier_name, expected_on, ordered_at, origin_type | purchase requests |
+| `sales.v_public_opportunity` | id, stage, source, estimated_bani, created_at, closed_at | opportunities |
+| `sales.v_public_offer_pending` | n | offers waiting for approval |
+| `sales.v_public_milestone` | id, contract_id, contract_status, amount_bani, due_kind, due_stage, due_on, due_at, statement_id | payment milestones |
+
+**Schema `reporting` (`0046`).** `refresh_run(id, trigger IN nightly|period_closed|period_reopened|manual, status IN ok|failed, started_at, finished_at, duration_ms, error_code)`: append-only log (`lift_app` SELECT, INSERT); error code set exactly when failed. Materialized views, each with the UNIQUE index `REFRESH ... CONCURRENTLY` needs, built only over `v_public_*` views (`pnpm sql:check`): `mv_receivable_by_client_due` (client, due date, outstanding, overpaid), `mv_client_credit` (overpaid plus unallocated per client), `mv_billing_month` (24 months: statements by latest version status, buckets draft, approved, uploaded, signed and other adding up to the total; stale; billed and collected from live versions), `mv_idle_by_month` (12 months: confirmed stop days up to today, and elevators), `mv_project_stage`, `mv_open_supplier_order`, `mv_bank_month_category` (24 months; key = category code, `~client_payment` for a line matched to a payment, `~none`), `mv_sales_leads_by_day` (120 days), `mv_sales_pipeline` (open stages), `mv_milestone` (not invoiced, contract not cancelled), `mv_fee_version`. The migration fills them once. `register.v_public_fee` holds active servicing contracts only (enough for the forecast; past months come from statements). `reporting.refresh_all()` (`SECURITY DEFINER`, empty `search_path`, lock timeout 5 s, `EXECUTE` only for `lift_app`; the caller runs it in its own transaction with `statement_timeout` 120 s, since a timeout set inside the function would not apply) is the only way to refresh: a transaction advisory lock makes a concurrent call return `{skipped: true}`, the first fill is plain and later ones concurrent so readers never wait. The worker writes the `refresh_run` row.
 
 ---
 
@@ -1011,8 +1038,8 @@ How it is built (migration `0002_platform_roles_grants.sql`):
 - `REVOKE CREATE ON SCHEMA public FROM PUBLIC` and `REVOKE ALL ON DATABASE … FROM PUBLIC`: only `lift_app` and `lift_readonly` get `CONNECT`, nobody gets `TEMP`. `lift_app` has `USAGE` on the module schemas and no `CREATE` anywhere. Functions are not executable by `PUBLIC` by default; `lift_app` gets `EXECUTE` in the module schemas.
 - Every migration runs as `lift_owner`: default privileges only cover objects created by the role that set them.
 - Default privileges for tables the owner creates: `SELECT, INSERT, UPDATE` in the module schemas, `SELECT, INSERT` in `audit`, `USAGE, SELECT` on sequences. `DELETE` is granted table by table in the migration that creates a table where hard delete is allowed. Immutable tables (`statement_version`, `statement_line`, `payment`, `payment_allocation`, `efactura_submission`, M2) also lose `UPDATE` or get an immutability trigger in their creating migration. The `pgboss` schema and its grants arrive with the worker (M1 phase 4).
-- `lift_readonly` has no access to module schemas; each `v_public_*` view grants it `SELECT` when created.
+- `lift_readonly` reads no module table and no per-client row: it has `USAGE` on `billing`, `sales`, `servicing` and `reporting`, and `SELECT` only on the views that hold counts (`v_public_period`, `v_public_efactura_problem`, `v_public_vat_rule`, `v_public_open_item`, `v_public_offer_pending`) and the aggregate reporting views (`mv_billing_month`, `mv_idle_by_month`, `mv_project_stage`, `mv_bank_month_category`, `mv_sales_leads_by_day`, `mv_sales_pipeline`). `lift_app` reads every published and reporting view, SELECT only (each view revokes the default `INSERT`/`UPDATE`); the views run with their owner's rights, so in code only `src/modules/reporting/db/` reads them, behind the reporting permission checks (`pnpm sql:check`).
 - The time zone travels as a startup parameter (`options=-c TimeZone=…`). A connection pooler in transaction mode (PgBouncer) rejects it unless configured with `ignore_startup_parameters`; if one is added, set the zone there.
-- `tests/integration/roles.test.ts` proves it: no DDL, no `TEMP`, no `CONNECT` for other roles, no `DELETE` or `TRUNCATE` by default, append-only `audit`, nothing for `lift_readonly`, and the business time zone on app connections.
+- `tests/integration/roles.test.ts` proves it: no DDL, no `TEMP`, no `CONNECT` for other roles, no `DELETE` or `TRUNCATE` by default, append-only `audit`, only published views for `lift_readonly`, no direct `REFRESH` of reporting views by `lift_app`, and the business time zone on app connections.
 
 Seeds (idempotent `INSERT ... ON CONFLICT`): roles, permission catalog (from `modules/*/permissions.ts`), VAT rules (values confirmed by the accountant before the first billing run, OQ-03). Local development data comes from `pnpm db:seed` with fake clients, never from production.

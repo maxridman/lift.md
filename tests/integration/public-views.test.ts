@@ -73,6 +73,31 @@ describeWithDb("published views (v_public_*)", () => {
     expect(Object.fromEntries(res.rows.map((r) => [r.view, r.columns]))).toEqual(CONTRACT);
   });
 
+  it("can't be written by the app role, and the readonly role reads only views of counts", async () => {
+    const res = await db.execute<{ object: string; app_write: boolean; readonly: boolean }>(sql`
+      SELECT n.nspname || '.' || c.relname AS object,
+             has_table_privilege('lift_app', c.oid, 'INSERT, UPDATE, DELETE') AS app_write,
+             has_table_privilege('lift_readonly', c.oid, 'SELECT') AS readonly
+        FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+       WHERE (c.relkind = 'v' AND c.relname LIKE 'v\\_public\\_%')
+          OR (c.relkind = 'm' AND n.nspname = 'reporting')
+       ORDER BY 1`);
+    expect(res.rows.filter((r) => r.app_write)).toEqual([]);
+    expect(res.rows.filter((r) => r.readonly).map((r) => r.object)).toEqual([
+      "billing.v_public_efactura_problem",
+      "billing.v_public_period",
+      "billing.v_public_vat_rule",
+      "reporting.mv_bank_month_category",
+      "reporting.mv_billing_month",
+      "reporting.mv_idle_by_month",
+      "reporting.mv_project_stage",
+      "reporting.mv_sales_leads_by_day",
+      "reporting.mv_sales_pipeline",
+      "sales.v_public_offer_pending",
+      "servicing.v_public_open_item",
+    ]);
+  });
+
   it("carry no personal or bank data", () => {
     const leaks = Object.entries(CONTRACT).flatMap(([view, columns]) =>
       columns

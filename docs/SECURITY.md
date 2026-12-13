@@ -99,6 +99,8 @@ Permission catalog (MVP, extendable per module):
 | `sales.contract.read` | see sales contracts (`/sales/contracts`) and payment milestones (`/billing/milestones`) (built M6 phase 7). Without `sales.read` the list shows the offer number instead of the opportunity title (titles often name the client); client names need `register.read`, project links `projects.read` | sales, legal, accounting, management, admin |
 | `sales.contract.register` | register a sales contract (also needs `register.contract.write`; built M6 phase 7, idempotent action, a taken number is 409) | legal |
 | `sales.milestone.write` (sensitive) | change payment milestones before they are due, with a reason (M6 phase 7) | management |
+| `reporting.overview.read` (sensitive) | the management overview (M7); each card also needs its source module's read permission | management (Admin lacks most source permissions; the Global Admin can grant it) |
+| `reporting.refresh` | refresh the overview's data on request (M7); manual refreshes are rate-limited (phase 4) | management |
 | later: `intake.*`, `reports.*`, `payroll.*` | per module | per module |
 
 User administration rules (M1 phase 6, `identity/service/users.ts`):

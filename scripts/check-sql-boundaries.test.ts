@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { ALLOWED, checkMigration, schemasRead } from "./check-sql-boundaries";
+import { ALLOWED, checkMigration, checkSource, schemasRead } from "./check-sql-boundaries";
 
 describe("checkMigration", () => {
   it("passes a statement that reads one module", () => {
@@ -45,5 +45,24 @@ describe("checkMigration", () => {
       "SELECT * FROM projects.project p JOIN register.building b ON b.id = p.building_id";
     expect(checkMigration("0033_projects_foundation.sql", join)).toEqual([]);
     expect(Object.values(ALLOWED).every((why) => /^ADR-\d{3}: /.test(why))).toBe(true);
+  });
+});
+
+describe("checkSource", () => {
+  const read = "await db.execute(sql`SELECT * FROM billing.v_public_receivable`);";
+
+  it("lets only the reporting module's db folder read the views", () => {
+    expect(checkSource("src/modules/reporting/db/overview.ts", read)).toEqual([]);
+    expect(checkSource("src/modules/sales/db/offers.ts", read)).toEqual([
+      "src/modules/sales/db/offers.ts: reads v_public_receivable (only src/modules/reporting/db/ may, behind a permission check)",
+    ]);
+    expect(
+      checkSource("src/app/x/page.tsx", "sql`SELECT * FROM reporting.mv_client_credit`"),
+    ).toHaveLength(1);
+  });
+
+  it("ignores tests and unrelated code", () => {
+    expect(checkSource("src/modules/x.test.ts", read)).toEqual([]);
+    expect(checkSource("src/modules/sales/db/offers.ts", "const reportingTitle = 1;")).toEqual([]);
   });
 });

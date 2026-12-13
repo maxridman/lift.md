@@ -29,6 +29,7 @@ export const SENSITIVE_PERMISSIONS: readonly PermissionCode[] = [
   "admin.integrations.manage",
   "sales.offer.approve",
   "sales.milestone.write",
+  "reporting.overview.read",
 ];
 
 /** Every staff role gets these. */
@@ -80,6 +81,8 @@ const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly Permi
     "sales.offer.approve",
     "sales.contract.read",
     "sales.milestone.write",
+    "reporting.overview.read",
+    "reporting.refresh",
   ],
   accounting: [
     "audit.read",

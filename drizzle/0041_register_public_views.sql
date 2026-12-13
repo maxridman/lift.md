@@ -3,7 +3,9 @@
 -- `reporting`) read these and never the tables behind them. No personal or
 -- bank data (IDNO, IBAN, contacts, counterparties). Changes follow
 -- expand/contract. lift_app gets SELECT only (the schema's default
--- privileges would also give INSERT and UPDATE); lift_readonly may read them.
+-- privileges would also give INSERT and UPDATE) and reads them only behind a
+-- permission check in reporting. lift_readonly (no permission model) may read
+-- only the views that hold counts, never per-client or per-line rows.
 CREATE OR REPLACE VIEW register.v_public_client AS
 SELECT id, coalesce(short_name, legal_name) AS name, archived_at IS NOT NULL AS archived
   FROM register.client;
@@ -23,12 +25,10 @@ SELECT f.id AS fee_version_id, c.id AS contract_id, c.client_id, b.type::text AS
  WHERE c.kind = 'servicing' AND c.status = 'active' AND u.cancelled_at IS NULL
    AND NOT isempty(f.effective * u.coverage * c.validity);
 --> statement-breakpoint
-GRANT USAGE ON SCHEMA register TO lift_readonly;
---> statement-breakpoint
 REVOKE ALL ON register.v_public_client FROM lift_app;
 --> statement-breakpoint
-GRANT SELECT ON register.v_public_client TO lift_app, lift_readonly;
+GRANT SELECT ON register.v_public_client TO lift_app;
 --> statement-breakpoint
 REVOKE ALL ON register.v_public_fee FROM lift_app;
 --> statement-breakpoint
-GRANT SELECT ON register.v_public_fee TO lift_app, lift_readonly;
+GRANT SELECT ON register.v_public_fee TO lift_app;
