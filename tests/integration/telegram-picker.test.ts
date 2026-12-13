@@ -453,6 +453,13 @@ describeWithDb("telegram lift picker", () => {
     expect(await unknown.outcome).toBe("accepted");
     await flush(at(526));
     expect(lastSent(MAINT).text).toContain("Nu am găsit niciun lift pentru „strada Inexistentă 9”");
+    // "ok" is chat: no reply. A street that isn't there with a house number that is: not found.
+    const sentBefore = fake.sent.length;
+    await send(tech, maint, at(526), { text: "ok" }).outcome;
+    await send(tech, maint, at(526), { text: "Albișoara 15" }).outcome;
+    await flush(at(526));
+    expect(fake.sent.length).toBe(sentBefore + 1);
+    expect(lastSent(MAINT).keyboard).toBeUndefined();
 
     expect(await press(tech, MAINT, offer.messageId, "t:0", at(527))).toBe("button");
     for (const id of [report.id, typed.id, unknown.id]) {

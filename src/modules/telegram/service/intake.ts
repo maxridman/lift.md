@@ -80,6 +80,9 @@ export type IntakeOutcome =
 type Callback = NonNullable<TgUpdate["callback_query"]>;
 
 const SPOKEN = new Set<string>(["voice", "audio"]);
+/** Typed answers to "which lift?" are this long; shorter is chat, longer a new report. */
+const MIN_ANSWER = 4;
+const MAX_ANSWER = 120;
 
 /** A message from a linked sender in a private chat or an approved group. */
 export async function intakeReport(
@@ -131,8 +134,11 @@ export async function intakeReport(
 
   // Text or a voice note while "which lift?" is open answers it (F2): it joins the question's
   // report, and its words are searched in the register right away (a voice note's once heard).
+  // A long text is a new report (it asks again), and a word or two ("ok") is chat, not an answer.
+  const typedAddress =
+    kind === "text" && text.trim().length >= MIN_ANSWER && text.trim().length <= MAX_ANSWER;
   const answering =
-    live?.step === "pick" && !target && !stickerReplaced && (kind === "text" || SPOKEN.has(kind));
+    live?.step === "pick" && !target && !stickerReplaced && (typedAddress || SPOKEN.has(kind));
   let burstRootId: string | null = answering && live ? live.rootMessageId : null;
   if (!target && !burstRootId) {
     const previous = await selectLastMessage(tx, chat.id, from.id);
@@ -250,12 +256,14 @@ export async function answerFromTranscript(
   transcript: string,
 ): Promise<"asked" | "skipped"> {
   const { tx } = step;
-  const row = await selectMessage(tx, messageId);
-  if (!row || row.status !== "awaiting_target" || !SPOKEN.has(row.kind) || !row.userId) {
-    return "skipped";
-  }
-  const open = await lockConversation(tx, row.chatId, row.tgUserId);
+  const first = await selectMessage(tx, messageId);
+  if (!first || !SPOKEN.has(first.kind) || !first.userId) return "skipped";
+  // The question first (as a button press does), then the message as it is under that lock.
+  const open = await lockConversation(tx, first.chatId, first.tgUserId);
+  const row = open ? await selectMessage(tx, messageId) : undefined;
   if (
+    !row ||
+    row.status !== "awaiting_target" ||
     !open ||
     open.step !== "pick" ||
     open.expiresAt <= step.now ||
@@ -267,7 +275,17 @@ export async function answerFromTranscript(
   const link = await selectLiveLinkByTg(tx, row.tgUserId);
   if (chat?.status !== "approved" || !link || link.userId !== row.userId) return "skipped";
   const sender = await senderOf(step, link, {});
-  if (!sender || !transcript.trim()) return "skipped";
+  if (!sender) return "skipped";
+  if (!transcript.trim()) {
+    // Nothing heard (silence, or the provider refused it): ask for the address in writing.
+    await queueMessage(tx, {
+      cause: ["heard", row.id],
+      tgChatId: chat.tgChatId,
+      replyTo: row.tgMessageId,
+      text: sender.t("notHeard"),
+    });
+    return "asked";
+  }
   await answerWithWords(step, chat, sender, open, {
     cause: ["heard", row.id],
     words: transcript,

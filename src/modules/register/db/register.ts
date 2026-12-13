@@ -823,26 +823,31 @@ export async function selectElevatorMatches(
     prefer.map((id) => sql`${id}::uuid`),
     sql`, `,
   )})`;
+  const isNumber = (w: string) => /^\d+$/.test(w);
+  const sum = (parts: SQL[]) => (parts.length === 0 ? sql`0` : sql.join(parts, sql` + `));
+  // A house or entrance number counts whole ("1" is not "15").
+  const numberScore = sum(
+    options.words.filter(isNumber).map(
+      (w) => sql`(CASE WHEN e.internal_code ~ ${`^L-0*${w}$`} THEN 3 ELSE 0 END
+                + CASE WHEN b.address_line ~ ${`(^|[^0-9])${w}([^0-9]|$)`} THEN 2 ELSE 0 END
+                + CASE WHEN e.entrance = ${w} THEN 1 ELSE 0 END)`,
+    ),
+  );
+  const named = options.words.filter((w) => !isNumber(w));
+  const wordScore = sum(
+    named.map((w) => {
+      const like = `%${likeEscape(w)}%`;
+      return sql`(CASE WHEN e.internal_code ILIKE ${like} THEN 3 ELSE 0 END
+                + CASE WHEN ${folded(sql`b.address_line`)} LIKE ${like} THEN 2 ELSE 0 END
+                + CASE WHEN ${folded(sql`c.legal_name`)} LIKE ${like}
+                         OR ${folded(sql`coalesce(c.short_name, '')`)} LIKE ${like} THEN 1 ELSE 0 END)`;
+    }),
+  );
+  // With a street or name in the words, a number only ranks lifts that match it too.
   const score =
-    options.words.length === 0
-      ? sql`0`
-      : sql.join(
-          options.words.map((w) => {
-            if (/^\d+$/.test(w)) {
-              // A house or entrance number counts whole: "1" is not "15".
-              const whole = `(^|[^0-9])${w}([^0-9]|$)`;
-              return sql`(CASE WHEN e.internal_code ~ ${`^L-0*${w}$`} THEN 3 ELSE 0 END
-                        + CASE WHEN b.address_line ~ ${whole} THEN 2 ELSE 0 END
-                        + CASE WHEN e.entrance = ${w} THEN 1 ELSE 0 END)`;
-            }
-            const like = `%${likeEscape(w)}%`;
-            return sql`(CASE WHEN e.internal_code ILIKE ${like} THEN 3 ELSE 0 END
-                      + CASE WHEN ${folded(sql`b.address_line`)} LIKE ${like} THEN 2 ELSE 0 END
-                      + CASE WHEN ${folded(sql`c.legal_name`)} LIKE ${like}
-                               OR ${folded(sql`coalesce(c.short_name, '')`)} LIKE ${like} THEN 1 ELSE 0 END)`;
-          }),
-          sql` + `,
-        );
+    named.length === 0
+      ? numberScore
+      : sql`(CASE WHEN (${wordScore}) > 0 THEN (${wordScore}) + (${numberScore}) ELSE 0 END)`;
   const result = await db.execute<{
     id: string;
     internal_code: string;

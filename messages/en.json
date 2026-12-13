@@ -3254,7 +3254,9 @@
     "reminderReport": "Back in service (answer to the bot's reminder)",
     "heard": "I heard: “{words}”.",
     "notFoundLift": "I found no lift for “{words}”. Write the street and house number, for example “Cuza Vodă 1 entrance 2”, or the lift code (L-000123).",
-    "notFoundProject": "I found no open project for “{words}”. Write the project number or name."
+    "notFoundProject": "I found no open project for “{words}”. Write the project number or name.",
+    "notHeard": "I couldn't make out the voice note. Write the address or the lift code (for example L-000123).",
+    "quoted": "“{text}”"
   },
   "telegram": {
     "groups": {

@@ -453,7 +453,7 @@ async function tellSender(
     cause: ["decided", row.suggestion.id],
     tgChatId: row.chat.tgChatId,
     replyTo: row.message.tgMessageId,
-    text: summary ? `${head}\n„${summary}”` : head,
+    text: summary ? `${head}\n${t("quoted", { text: summary })}` : head,
   });
 }
 
