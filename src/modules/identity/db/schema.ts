@@ -101,10 +101,17 @@ export const user = identitySchema.table(
     isServiceAccount: boolean("is_service_account").notNull().default(false),
     deactivatedAt: timestamp("deactivated_at", { withTimezone: true }),
     twoFactorEnabled: boolean("two_factor_enabled").notNull().default(false),
+    /** Where sign-in codes go (Phase 5): `sms` only with a verified phone; a new phone resets it (trigger). */
+    twoFactorChannel: text("two_factor_channel").notNull().default("email"),
     ...timestamps,
   },
   (t) => [
     check("user_locale_ck", sql`${t.locale} IN ('ro','ru','en')`),
+    check("user_two_factor_channel_ck", sql`${t.twoFactorChannel} IN ('email','sms')`),
+    check(
+      "user_two_factor_sms_phone_ck",
+      sql`${t.twoFactorChannel} = 'email' OR (${t.phoneNumber} IS NOT NULL AND ${t.phoneNumberVerified})`,
+    ),
     check("user_phone_e164_ck", sql`${t.phoneNumber} ~ '^\\+[1-9][0-9]{6,14}$'`),
   ],
 );

@@ -2,7 +2,12 @@ import type { Job } from "pg-boss";
 import { z } from "zod";
 
 import type { ObjectStorage } from "@/modules/documents";
-import { deliver, type Mailer, notifyPermissionHolders } from "@/modules/notifications";
+import {
+  deliver,
+  type Mailer,
+  notifyPermissionHolders,
+  type SmsGatewayFactory,
+} from "@/modules/notifications";
 import { systemActor } from "@/platform/actor";
 import type { SecretBox } from "@/platform/crypto";
 import type { Db, DbExecutor } from "@/platform/db/transaction";
@@ -15,7 +20,7 @@ const messageSchema = z.object({
 /** `notifications.deliver`: validates the relayed event, then sends the delivery. */
 export function deliverHandler(
   db: Db,
-  deps: { mailer: Mailer; box: SecretBox; storage: ObjectStorage },
+  deps: { mailer: Mailer; box: SecretBox; storage: ObjectStorage; sms?: SmsGatewayFactory },
   retryLimit: number,
 ) {
   return async (job: Pick<Job<unknown>, "data" | "retryCount">) => {

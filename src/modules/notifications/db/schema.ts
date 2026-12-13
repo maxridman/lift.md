@@ -53,7 +53,7 @@ export const delivery = notificationsSchema.table(
       .on(t.createdAt)
       .where(sql`${t.status} = 'queued'`),
     check("delivery_template_ck", sql`${t.template} ~ '^[a-z_]+(\\.[a-z_]+)+$'`),
-    check("delivery_channel_ck", sql`${t.channel} IN ('email','telegram')`),
+    check("delivery_channel_ck", sql`${t.channel} IN ('email','telegram','sms')`),
     check("delivery_locale_ck", sql`${t.locale} IN ('ro','ru','en')`),
     check("delivery_status_ck", sql`${t.status} IN ('queued','sent','failed')`),
     check("delivery_recipient_ck", sql`length(${t.recipient}) BETWEEN 3 AND 320`),

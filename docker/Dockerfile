@@ -28,6 +28,31 @@ ENV NODE_ENV=production PATH=/app/node_modules/.bin:$PATH
 USER node
 CMD ["tsx", "scripts/migrate.ts"]
 
+FROM deps AS backup
+# The nightly off-site backup (scripts/backup.ts, Railway cron service with
+# FINAL_STAGE=backup). Source and dependencies only: no Next build. pg_dump
+# must match the server's major version (17), so the client comes from the
+# PostgreSQL apt repository, not Debian's (15). The repository key is checked
+# against its published fingerprint before apt trusts it.
+ARG PGDG_KEY_FPR=B97B0AFCAA1A47F044F244A07FCC7D46ACCC4CF8
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends ca-certificates curl gnupg \
+  && install -d /usr/share/postgresql-common/pgdg \
+  && curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc \
+     -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc \
+  && gpg --show-keys --with-colons /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc \
+     | grep -q "^fpr:::::::::${PGDG_KEY_FPR}:" \
+  && echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt bookworm-pgdg main" \
+     > /etc/apt/sources.list.d/pgdg.list \
+  && apt-get update \
+  && apt-get install -y --no-install-recommends postgresql-client-17 \
+  && apt-get purge -y curl gnupg && apt-get autoremove -y \
+  && rm -rf /var/lib/apt/lists/*
+COPY . .
+ENV NODE_ENV=production PATH=/app/node_modules/.bin:$PATH BACKUP_PG_BIN=/usr/lib/postgresql/17/bin
+USER node
+CMD ["tsx", "scripts/backup.ts"]
+
 FROM node:24-bookworm-slim AS runtime
 WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0

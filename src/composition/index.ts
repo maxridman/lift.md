@@ -10,6 +10,7 @@ import { createScribeTranscriber } from "@/integrations/elevenlabs/scribe";
 import { createBotApiGateway } from "@/integrations/telegram/bot-api";
 import { createGotenbergRenderer } from "@/integrations/gotenberg/gotenberg";
 import { createS3Storage } from "@/integrations/s3/s3-storage";
+import { createSmsMdSender } from "@/integrations/smsmd/sms-md";
 import { createSmtpMailer } from "@/integrations/smtp/smtp-mailer";
 import type { StatementFileParser } from "@/modules/bank";
 import {
@@ -28,7 +29,7 @@ import {
 import type { FileAccess, MalwareScanner, ObjectStorage, PdfRenderer } from "@/modules/documents";
 import { getOwnEmail } from "@/modules/identity";
 import type { ClientAddressBook, ConnectDeps, MailboxGateway } from "@/modules/mail";
-import type { Mailer } from "@/modules/notifications";
+import type { Mailer, SmsGatewayFactory } from "@/modules/notifications";
 import { type CompanyLookup, matchClientsByAddress, type PeriodLock } from "@/modules/register";
 import {
   CLOUD_FILE_LIMIT,
@@ -256,3 +257,6 @@ export function structurerFromEnv(env: ServerEnv): FieldReportStructurer | undef
   if (!env.ANTHROPIC_API_KEY) return undefined;
   return createClaudeStructurer({ apiKey: env.ANTHROPIC_API_KEY, model: env.ANTHROPIC_MODEL });
 }
+
+/** SMS codes (Phase 5, ADR-069): sms.md, built per send from the account saved under Admin, SMS. */
+export const smsGateway: SmsGatewayFactory = (credentials) => createSmsMdSender(credentials);

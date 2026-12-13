@@ -356,7 +356,8 @@
     "duplicateStatement": "Fiecare act o singură dată",
     "statement_not_open": "Actul nu este al acestui client sau nu este aprobat",
     "over_outstanding": "Mai mult decât rămâne de plată pe act",
-    "lineTooLarge": "Rândul nu poate depăși 10 000 000 lei"
+    "lineTooLarge": "Rândul nu poate depăși 10 000 000 lei",
+    "smsSender": "Până la 11 litere latine sau cifre"
   },
   "emails": {
     "signature": "lift.md Operations",
@@ -404,19 +405,21 @@
     },
     "code": {
       "title": "Introduceți codul",
-      "intro": "Pentru siguranța contului, am trimis un cod din 6 cifre pe e-mailul de serviciu.",
+      "intro": "Pentru siguranța contului, v-am trimis un cod de 6 cifre pe e-mailul de serviciu sau prin SMS, dacă ați ales asta în profil.",
       "sent": "Codul a fost trimis. Este valabil 5 minute.",
-      "code": "Codul din e-mail",
+      "code": "Codul din e-mail sau SMS",
       "codeHint": "6 cifre",
       "trust": "Ține minte acest calculator 30 de zile",
       "trustHint": "Nu bifați pe un calculator comun sau public.",
       "submit": "Confirmă",
       "resend": "Trimite un cod nou",
       "restart": "Înapoi la autentificare",
-      "invalid": "Codul este greșit. Verificați ultimul e-mail și încercați din nou.",
+      "invalid": "Codul este greșit. Verificați ultimul e-mail sau SMS și încercați din nou.",
       "expired": "Codul a expirat sau a fost încercat de prea multe ori. Trimiteți un cod nou.",
       "rateLimited": "Prea multe încercări. Încercați din nou peste câteva minute.",
-      "failed": "Ceva nu a mers. Încercați din nou."
+      "rateLimitedUntil": "Prea multe coduri cerute într-un timp scurt. Încercați din nou la {time}; până atunci folosiți ultimul cod primit.",
+      "failed": "Ceva nu a mers. Încercați din nou.",
+      "byEmail": "Nu a venit SMS-ul? Trimiteți codul pe e-mail"
     },
     "forgot": {
       "title": "Resetarea parolei",
@@ -501,6 +504,7 @@
     "payrollBonus": "Bonus pe Montare",
     "telegramGroups": "Grupuri Telegram",
     "telegramUsers": "Utilizatori Telegram",
+    "sms": "SMS",
     "mail": "E-mail",
     "sharedInboxes": "Cutii Poștale Comune",
     "maintenanceQueries": "Cereri Mentenanță",
@@ -701,6 +705,15 @@
     "register_changed": "Registrul de stat a fost actualizat între timp. Reîncărcați pentru a vedea datele noi și încercați din nou.",
     "sync_running": "Un import este deja în așteptare sau în curs. Așteptați să se termine.",
     "upload_pending": "Fișierul încă este verificat. Încercați din nou peste un minut.",
+    "code_not_required": "Rolul tău se conectează fără cod, deci nu ai ce alege.",
+    "phone_missing": "Profilul dvs. nu are număr de mobil. Rugați un administrator să îl adauge.",
+    "sms_unavailable": "SMS-ul nu este încă configurat.",
+    "phone_check_wait": "Un cod tocmai a fost trimis. Așteptați un minut înainte de a cere altul.",
+    "code_invalid": "Codul este greșit. Verificați SMS-ul și încercați din nou.",
+    "code_locked": "Prea multe coduri greșite. Trimiteți un cod nou.",
+    "code_expired": "Codul a expirat. Trimiteți un cod nou.",
+    "sms_token_required": "Introduceți tokenul API.",
+    "user_inactive": "Acest cont este dezactivat.",
     "mail_off": "E-mailul nu este încă configurat pe platformă.",
     "no_email": "Contul dvs. nu are o adresă de e-mail.",
     "mailbox_connected": "Această cutie poștală este deja conectată.",
@@ -3367,6 +3380,48 @@
         "unit": "Unitate"
       }
     }
+  },
+  "sms": {
+    "twoFactorCode": "Cod de conectare lift.md: {code}. Valabil {minutes} min. Nu-l spuneti nimanui.",
+    "phoneCheckCode": "Cod lift.md pentru confirmarea telefonului: {code}. Valabil {minutes} min."
+  },
+  "codeSettings": {
+    "title": "Coduri de conectare",
+    "description": "Rolul dvs. cere un cod după parolă. Alegeți unde îl primiți.",
+    "byEmail": "Pe e-mail",
+    "bySms": "Prin SMS",
+    "emailNow": "Codurile vin pe e-mailul de serviciu. Le puteți primi și prin SMS la {phone}.",
+    "useSms": "Primește codurile prin SMS",
+    "noPhone": "Codurile vin pe e-mailul de serviciu. Pentru SMS, rugați un administrator să adauge numărul de mobil.",
+    "smsNotSetUp": "Codurile vin pe e-mailul de serviciu. SMS-ul nu este încă configurat.",
+    "checkSent": "Am trimis un cod la {phone}. Este valabil {minutes} minute.",
+    "code": "Codul din SMS",
+    "confirm": "Confirmă",
+    "resend": "Trimite un cod nou",
+    "cancel": "Anulează",
+    "checkResent": "Cod trimis prin SMS.",
+    "switchedToSms": "De acum codurile vin prin SMS.",
+    "smsTo": "Codurile vin prin SMS la {phone}. Dacă SMS-ul nu ajunge, pagina de conectare poate trimite codul pe e-mail.",
+    "useEmail": "Folosește e-mailul",
+    "switchedToEmail": "De acum codurile vin pe e-mail."
+  },
+  "smsSettings": {
+    "title": "SMS",
+    "description": "Contul sms.md care trimite codurile de conectare prin SMS.",
+    "add": "Adaugă cont",
+    "edit": "Schimbă contul",
+    "intro": "Introduceți tokenul API din sms.md (Setări, API) și numele expeditorului înregistrat la operatori. Tokenul se păstrează criptat și nu mai este afișat.",
+    "fields": {
+      "token": "Token API",
+      "sender": "Nume expeditor"
+    },
+    "tokenStored": "Salvat (ascuns)",
+    "tokenHint": "Lăsați gol pentru a păstra tokenul salvat.",
+    "senderHint": "Până la 11 litere latine sau cifre, așa cum e înregistrat la sms.md, de ex. LIFTMD.",
+    "updatedAt": "Ultima modificare",
+    "empty": "Încă nu există un cont sms.md",
+    "emptyHint": "Până atunci, codurile de conectare se trimit doar pe e-mail.",
+    "saved": "Contul SMS a fost salvat."
   },
   "mail": {
     "accounts": {

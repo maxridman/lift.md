@@ -17,7 +17,7 @@ import {
   markAttemptFailed,
   markSent,
 } from "../db/delivery";
-import type { MailAttachment, MailMessage, Mailer } from "../ports";
+import type { MailAttachment, MailMessage, Mailer, SmsGatewayFactory } from "../ports";
 import {
   DOCUMENT_TEMPLATES,
   type DocumentLocale,
@@ -26,7 +26,17 @@ import {
   renderDocumentEmail,
 } from "./documents";
 import { notifyPermissionHolders } from "./inbox";
-import { type AuthEmailValues, type AuthTemplate, CODE_TEMPLATES, renderAuthEmail } from "./render";
+import {
+  type AuthEmailValues,
+  type AuthTemplate,
+  CODE_TEMPLATES,
+  isSmsTemplate,
+  renderAuthEmail,
+  renderAuthSms,
+  type SmsTemplate,
+  SMS_TEMPLATES,
+} from "./render";
+import { openSmsCredentials } from "./sms";
 
 /**
  * Auth emails (docs/ARCHITECTURE.md section 3.5, `notifications.deliver`).
@@ -102,6 +112,52 @@ export async function requestAuthEmail(
   return id;
 }
 
+const smsRequestSchema = z.object({
+  template: z.enum(Object.keys(SMS_TEMPLATES) as [SmsTemplate, ...SmsTemplate[]]),
+  /** E.164, the same rule as identity.user.phone_number. */
+  recipient: z.string().regex(/^\+[1-9][0-9]{6,14}$/),
+  locale: z.enum(["ro", "ru", "en"]),
+  ...codeSecret.shape,
+});
+export type AuthSmsRequest = z.input<typeof smsRequestSchema>;
+
+/**
+ * Queues a code by SMS in the caller's transaction (Phase 5, ADR-069), sealed
+ * like an emailed code; the worker sends it through the sms.md account saved
+ * under Admin, SMS. Does not authorize: identity calls it from its own checked
+ * flows (the sign-in code step, a user confirming their own phone).
+ */
+export async function requestAuthSms(
+  tx: DbExecutor,
+  ctx: ActorContext | null,
+  input: AuthSmsRequest,
+  box: SecretBox,
+): Promise<string> {
+  const request = smsRequestSchema.parse(input);
+  const id = newId();
+  const sealed = box.seal(
+    JSON.stringify({ code: request.code, minutes: request.minutes }),
+    `delivery:${id}`,
+  );
+  await insertDelivery(tx, {
+    id,
+    template: request.template,
+    channel: "sms",
+    recipient: request.recipient,
+    locale: request.locale,
+    secretCiphertext: sealed.ciphertext,
+    secretNonce: sealed.nonce,
+    secretKeyVersion: sealed.keyVersion,
+  });
+  await emit(tx, ctx, {
+    type: DELIVERY_REQUESTED,
+    aggregateType: "delivery",
+    aggregateId: id,
+    payload: { deliveryId: id },
+  });
+  return id;
+}
+
 export interface DeliverJob {
   eventId: string;
   deliveryId: string;
@@ -114,7 +170,8 @@ export type DeliverOutcome = "sent" | "duplicate" | "skipped";
 
 /** Opens and checks the sealed link or code; any failure has one fixed message, so no fragment leaks into last_error. */
 function openSecret(box: SecretBox, row: DeliveryRow): AuthEmailValues {
-  const secretSchema = CODE_TEMPLATES.has(row.template as AuthTemplate) ? codeSecret : linkSecret;
+  const isCode = row.channel === "sms" || CODE_TEMPLATES.has(row.template as AuthTemplate);
+  const secretSchema = isCode ? codeSecret : linkSecret;
   try {
     return secretSchema.parse(
       JSON.parse(
@@ -143,7 +200,7 @@ function openSecret(box: SecretBox, row: DeliveryRow): AuthEmailValues {
  */
 export async function deliver(
   db: Db,
-  deps: { mailer: Mailer; box: SecretBox; storage?: ObjectStorage },
+  deps: { mailer: Mailer; box: SecretBox; storage?: ObjectStorage; sms?: SmsGatewayFactory },
   job: DeliverJob,
 ): Promise<DeliverOutcome> {
   const actor = systemActor("worker:notifications.deliver", [], { requestId: job.eventId });
@@ -152,6 +209,7 @@ export async function deliver(
       if (!(await markProcessed(tx, DELIVER_SUBSCRIBER, job.eventId))) return "duplicate";
       const row = await lockDelivery(tx, job.deliveryId);
       if (!row || row.status !== "queued") return "skipped";
+      if (row.channel === "sms") return await sendSms(tx, deps, row, actor);
       let message: MailMessage;
       if (row.attachments && isDocumentTemplate(row.template)) {
         message = await documentMessage(db, deps, row, job.eventId);
@@ -186,7 +244,12 @@ export async function deliver(
       return "sent";
     });
   } catch (error) {
-    const final = job.retryCount >= job.retryLimit;
+    // A refusal that a retry cannot fix (sms.md: bad token, sender or number) fails at once.
+    const permanent =
+      typeof error === "object" &&
+      error !== null &&
+      (error as { permanent?: unknown }).permanent === true;
+    const final = permanent || job.retryCount >= job.retryLimit;
     await db.transaction(async (tx) => {
       const attempts = await markAttemptFailed(tx, job.deliveryId, describe(error), final);
       if (final && attempts !== undefined) {
@@ -201,6 +264,34 @@ export async function deliver(
     });
     throw error;
   }
+}
+
+/** A code by SMS: opened, checked for age, sent through the stored sms.md account. */
+async function sendSms(
+  tx: Tx,
+  deps: { box: SecretBox; sms?: SmsGatewayFactory },
+  row: DeliveryRow,
+  actor: ActorContext,
+): Promise<DeliverOutcome> {
+  if (!isSmsTemplate(row.template) || !row.secretCiphertext) return "skipped";
+  const secret = openSecret(deps.box, row);
+  if (!("code" in secret)) throw new Error("delivery secret unreadable");
+  if (Date.now() - row.createdAt.getTime() > secret.minutes * 60_000) {
+    await expireDelivery(tx, row.id);
+    return "skipped";
+  }
+  const credentials = await openSmsCredentials(tx, deps.box);
+  if (!deps.sms || !credentials) throw new Error("SMS is not set up");
+  const text = renderAuthSms(row.template, row.locale as "ro" | "ru" | "en", secret);
+  const { providerId } = await deps.sms(credentials).send({ to: row.recipient, text });
+  await markSent(tx, row.id);
+  await recordAudit(tx, actor, {
+    action: "notifications.delivery.sent",
+    entityType: "delivery",
+    entityId: row.id,
+    after: { template: row.template, channel: row.channel, providerId: providerId.slice(0, 64) },
+  });
+  return "sent";
 }
 
 /**

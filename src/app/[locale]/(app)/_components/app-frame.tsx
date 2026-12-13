@@ -41,8 +41,8 @@ import {
   IdCard,
   SlidersHorizontal,
   SearchCheck,
-  MessagesSquare,
   MessageSquareText,
+  MessagesSquare,
   UserCheck,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -395,6 +395,14 @@ export function AppFrame({
             label: t("efactura"),
             href: "/billing/settings/efactura",
             icon: KeyRound,
+            permission: "admin.integrations.manage",
+            subgroup: settings,
+          },
+          {
+            id: "sms",
+            label: t("sms"),
+            href: "/admin/sms",
+            icon: MessageSquareText,
             permission: "admin.integrations.manage",
             subgroup: settings,
           },

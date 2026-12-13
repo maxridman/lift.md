@@ -63,6 +63,7 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 | [065](#adr-065) | Email inbox and corporate files: Gmail API with per-mailbox OAuth (Internal app, `gmail.modify`), polling, owner-only personal inboxes, shared inboxes, Files module; amends ADR-061 | Accepted (Max, 2026-12-13) |
 | [066](#adr-066) | Mobile access for field staff: Telegram Mini App plus an installable web app; no native store apps | Accepted (Max, 2026-12-13); build after M5 linking |
 | [068](#adr-068) | 2FA by a code emailed to the work address for Global Admin, Admin, Accounting and Management; trusted device 30 days; admin "Sign out everywhere"; SMS via sms.md later as an optional channel; amends ADR-036 | Accepted (Max, 2026-12-13) |
+| [069](#adr-069) | Sign-in codes by SMS through sms.md as an optional per-user channel after the user confirms their phone with a code; email stays default and fallback ("send by email instead"); token sealed under Admin, SMS; amends ADR-068 | Accepted (Max, 2026-12-13) |
 
 ---
 
@@ -554,8 +555,21 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - **Admin reset:** "Sign out everywhere" on the user page (`forgetTrustedDevices`, `identity.user.manage`, reason required, Global Admin targets need `identity.role.manage`) ends sessions, removes every verification row of the user (trusted devices, a sign-in waiting for its code and unused password links), lifts a code lockout, and writes `identity.two_factor.devices_forgotten`.
 - **Audit:** `identity.two_factor.code_sent` and `identity.two_factor.passed`. A wrong code is not audited (Better Auth gives no hook on the failure path); the lockout and rate limits bound it.
 - **Closed routes:** `/two-factor/enable`, `/disable`, TOTP and backup-code routes are disabled; the `two_factor` table holds no secret, only the lockout counters.
-- **Later:** SMS codes through sms.md as an optional channel per user (plan step 3b); TOTP if a role ever needs it. The step-up for sensitive grants (ADR-036) stays reason plus audit for now: an emailed code per grant was judged more friction than protection while Global Admin and Admin already pass 2FA at sign-in.
+- **Later:** SMS codes through sms.md as an optional channel per user (plan step 3b; built, [ADR-069](#adr-069)); TOTP if a role ever needs it. The step-up for sensitive grants (ADR-036) stays reason plus audit for now: an emailed code per grant was judged more friction than protection while Global Admin and Admin already pass 2FA at sign-in.
 - **Rejected:** authenticator apps first (Max: too complicated for the staff); SMS first (needs the sms.md contract and a Moldovan sender name; added later); our own OTP code instead of the plugin (Better Auth already handles the pending sign-in, cookies and attempts).
+
+
+### ADR-069
+
+**Sign-in codes by SMS through sms.md, optional per user. Decided by Max on 2026-12-13 ("https://sms.md/developers lets us it", "dont forget about sms.md - we will add it as optional 2FA"); amends [ADR-068](#adr-068).**
+
+- **Provider:** sms.md (Moldovan, serves Moldovan legal entities only), HTTP API v3: `POST https://api.sms.md/v3/messages` with `X-Api-Token`, body `{from, to, text}`; about 0.30 MDL per SMS. Adapter `src/integrations/smsmd` (host fixed in code, redirects refused, 15 s timeout, errors carry no token, number or text), port `SmsSender` in notifications, fake for tests. International gateways were rejected (2 to 6 times the price, mixed routes).
+- **Account:** an admin with `admin.integrations.manage` enters the API token and the sender name (up to 11 Latin letters or digits, registered with the operators by sms.md) under Administration, Settings, SMS. The token is sealed in `platform.integration_credential` (provider `smsmd`) and never shown or audited. No environment variable: until the account is saved, nobody can choose SMS.
+- **Choosing SMS:** on their profile ("Sign-in codes", shown to roles that need a code) a user with a phone number entered by an admin asks for a check code by SMS (6 digits, 10 minutes, one SMS per minute, 5 tries, stored hashed in `identity.verification`) and types it back. That sets `phone_number_verified` and `two_factor_channel = 'sms'`. A check constraint allows `sms` only with a verified phone; the trigger `user_phone_changed` resets both when the number changes, so codes fall back to email. "Use email instead" switches back.
+- **At sign-in:** the code goes by SMS when the user chose it and the account is saved, otherwise by email. The code page offers "No SMS? Send the code by email" (`/two-factor/send-otp?via=email`). Everything else is ADR-068 (5 minutes, 5 tries, lockout, trusted device).
+- **Delivery:** like an emailed code: sealed in `notifications.delivery` (channel `sms`), sent by the worker through the outbox; a code older than its validity is never sent. Texts fit one billed segment (Romanian without diacritics stays in the GSM 7-bit set). The provider's message id goes into the audit row. Delivery reports (`GET /v3/messages/{id}`) are not polled yet; a failed send is retried by the job and recorded on the delivery.
+- **Max's part:** the sms.md contract, legal name and personal-data processing agreement (Law 195/2024), the first deposit (500 MDL) and the sender name (suggested `LIFTMD`); then a test SMS to an Orange, a Moldcell and a Unite number before staff rely on it (Phase 5 acceptance criterion 5).
+- **Rejected:** Better Auth's phone-number plugin endpoints for the check (they also change numbers and reset passwords by phone, all kept disabled); SMS as the default (needs every phone entered and verified; email works for everyone today).
 
 ## Open decisions
 

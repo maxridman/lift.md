@@ -20,3 +20,24 @@ export interface MailMessage {
 export interface Mailer {
   send(message: MailMessage): Promise<void>;
 }
+
+/** One text message (Phase 5: sign-in and phone-check codes, ADR-069). */
+export interface SmsMessage {
+  /** E.164, e.g. +37369123456. */
+  to: string;
+  text: string;
+}
+
+export interface SmsSender {
+  /** Resolves once the provider accepted the message; `providerId` is its message id. */
+  send(message: SmsMessage): Promise<{ providerId: string }>;
+}
+
+/** The provider account entered under Admin, SMS (token sealed, sender name in meta). */
+export interface SmsCredentials {
+  token: string;
+  sender: string;
+}
+
+/** Builds a sender from the stored credentials at send time; src/composition wires sms.md. */
+export type SmsGatewayFactory = (credentials: SmsCredentials) => SmsSender;

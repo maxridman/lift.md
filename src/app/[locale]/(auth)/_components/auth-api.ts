@@ -8,6 +8,20 @@ export async function authPost(
   path: string,
   body: Record<string, string | boolean>,
 ): Promise<AuthResult> {
+  return (await authRequest(path, body)).result;
+}
+
+/** Seconds until a rate-limited request may be tried again (Better Auth's `X-Retry-After`). */
+function retryAfter(response: Response): number | undefined {
+  const seconds = Number(response.headers.get("x-retry-after"));
+  return Number.isFinite(seconds) && seconds > 0 ? seconds : undefined;
+}
+
+/** Like `authPost`, plus when a rate-limited request may be tried again. */
+export async function authRequest(
+  path: string,
+  body: Record<string, string | boolean>,
+): Promise<{ result: AuthResult; retryAfter?: number }> {
   try {
     const response = await fetch(`/api/auth${path}`, {
       method: "POST",
@@ -20,13 +34,14 @@ export async function authPost(
       const data = (await response.json().catch(() => null)) as {
         twoFactorRedirect?: boolean;
       } | null;
-      return data?.twoFactorRedirect ? "two_factor" : "ok";
+      return { result: data?.twoFactorRedirect ? "two_factor" : "ok" };
     }
-    if (response.status === 429) return "rate_limited";
-    if (response.status === 400 || response.status === 401) return "invalid";
-    return "failed";
+    if (response.status === 429)
+      return { result: "rate_limited", retryAfter: retryAfter(response) };
+    if (response.status === 400 || response.status === 401) return { result: "invalid" };
+    return { result: "failed" };
   } catch {
-    return "failed";
+    return { result: "failed" };
   }
 }
 
@@ -37,7 +52,10 @@ export async function authPost(
  */
 export type CodeResult = "ok" | "invalid" | "expired" | "rate_limited" | "failed";
 
-export async function verifyCode(code: string, trustDevice: boolean): Promise<CodeResult> {
+export async function verifyCode(
+  code: string,
+  trustDevice: boolean,
+): Promise<{ result: CodeResult; retryAfter?: number }> {
   try {
     const response = await fetch("/api/auth/two-factor/verify-otp", {
       method: "POST",
@@ -45,12 +63,13 @@ export async function verifyCode(code: string, trustDevice: boolean): Promise<Co
       body: JSON.stringify({ code, trustDevice }),
       credentials: "same-origin",
     });
-    if (response.ok) return "ok";
-    if (response.status === 429) return "rate_limited";
-    if (response.status === 401) return "invalid";
-    if (response.status === 400) return "expired";
-    return "failed";
+    if (response.ok) return { result: "ok" };
+    if (response.status === 429)
+      return { result: "rate_limited", retryAfter: retryAfter(response) };
+    if (response.status === 401) return { result: "invalid" };
+    if (response.status === 400) return { result: "expired" };
+    return { result: "failed" };
   } catch {
-    return "failed";
+    return { result: "failed" };
   }
 }

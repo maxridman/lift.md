@@ -356,7 +356,8 @@
     "duplicateStatement": "Each statement only once",
     "statement_not_open": "The statement isn't this client's or isn't approved",
     "over_outstanding": "More than the statement still owes",
-    "lineTooLarge": "The line can't exceed 10 000 000 lei"
+    "lineTooLarge": "The line can't exceed 10 000 000 lei",
+    "smsSender": "Up to 11 Latin letters or digits"
   },
   "emails": {
     "signature": "lift.md Operations",
@@ -404,19 +405,21 @@
     },
     "code": {
       "title": "Enter the code",
-      "intro": "For your account's safety, we sent a 6-digit code to your work email.",
+      "intro": "For your account's safety, we sent a 6-digit code to your work email, or by SMS if you chose that on your profile.",
       "sent": "The code is on its way. It works for 5 minutes.",
-      "code": "Code from the email",
+      "code": "Code from the email or SMS",
       "codeHint": "6 digits",
       "trust": "Trust this computer for 30 days",
       "trustHint": "Don't tick this on a shared or public computer.",
       "submit": "Confirm",
       "resend": "Send a new code",
       "restart": "Back to sign in",
-      "invalid": "The code is wrong. Check the latest email and try again.",
+      "invalid": "The code is wrong. Check the latest email or SMS and try again.",
       "expired": "This code has expired or was tried too many times. Send a new code.",
       "rateLimited": "Too many attempts. Try again in a few minutes.",
-      "failed": "Something went wrong. Try again."
+      "rateLimitedUntil": "Too many codes asked for in a short time. Try again at {time}; until then, use the last code that arrived.",
+      "failed": "Something went wrong. Try again.",
+      "byEmail": "No SMS? Send the code by email"
     },
     "forgot": {
       "title": "Reset your password",
@@ -501,6 +504,7 @@
     "payrollBonus": "Installation Bonus",
     "telegramGroups": "Telegram Groups",
     "telegramUsers": "Telegram Users",
+    "sms": "SMS",
     "mail": "Mail",
     "sharedInboxes": "Shared Inboxes",
     "maintenanceQueries": "Maintenance Queries",
@@ -701,6 +705,15 @@
     "register_changed": "The state register was updated meanwhile. Reload to see its new data and try again.",
     "sync_running": "An import is already queued or running. Wait for it to finish.",
     "upload_pending": "The file is still being checked. Try again in a minute.",
+    "code_not_required": "Your role signs in without a code, so there is nothing to choose.",
+    "phone_missing": "Your profile has no mobile number. Ask an administrator to add it.",
+    "sms_unavailable": "SMS is not set up yet.",
+    "phone_check_wait": "A code was just sent. Wait a minute before asking for another.",
+    "code_invalid": "The code is wrong. Check the SMS and try again.",
+    "code_locked": "Too many wrong codes. Send a new code.",
+    "code_expired": "This code has expired. Send a new code.",
+    "sms_token_required": "Enter the API token.",
+    "user_inactive": "This account is deactivated.",
     "mail_off": "Mail is not set up on this platform yet.",
     "no_email": "Your account has no email address.",
     "mailbox_connected": "This mailbox is already connected.",
@@ -3367,6 +3380,48 @@
         "unit": "Unit"
       }
     }
+  },
+  "sms": {
+    "twoFactorCode": "lift.md sign-in code: {code}. Valid {minutes} min. Never share it.",
+    "phoneCheckCode": "lift.md code to confirm this phone: {code}. Valid {minutes} min."
+  },
+  "codeSettings": {
+    "title": "Sign-in codes",
+    "description": "Your role asks for a code after the password. Choose where it comes.",
+    "byEmail": "By email",
+    "bySms": "By SMS",
+    "emailNow": "Codes come to your work email. You can get them by SMS on {phone} instead.",
+    "useSms": "Get codes by SMS",
+    "noPhone": "Codes come to your work email. To get them by SMS, ask an administrator to add your mobile number.",
+    "smsNotSetUp": "Codes come to your work email. SMS is not set up yet.",
+    "checkSent": "We sent a code to {phone}. It works for {minutes} minutes.",
+    "code": "Code from the SMS",
+    "confirm": "Confirm",
+    "resend": "Send a new code",
+    "cancel": "Cancel",
+    "checkResent": "Code sent by SMS.",
+    "switchedToSms": "Codes will now come by SMS.",
+    "smsTo": "Codes come by SMS to {phone}. If an SMS does not arrive, the sign-in page can send the code by email.",
+    "useEmail": "Use email instead",
+    "switchedToEmail": "Codes will now come by email."
+  },
+  "smsSettings": {
+    "title": "SMS",
+    "description": "The sms.md account that sends sign-in codes by SMS.",
+    "add": "Add account",
+    "edit": "Change account",
+    "intro": "Enter the API token from sms.md (Settings, API) and the sender name registered with the operators. The token is stored encrypted and never shown again.",
+    "fields": {
+      "token": "API token",
+      "sender": "Sender name"
+    },
+    "tokenStored": "Stored (hidden)",
+    "tokenHint": "Leave empty to keep the stored token.",
+    "senderHint": "Up to 11 Latin letters or digits, as registered with sms.md, e.g. LIFTMD.",
+    "updatedAt": "Last changed",
+    "empty": "No sms.md account yet",
+    "emptyHint": "Until it is added, sign-in codes go by email only.",
+    "saved": "SMS account saved."
   },
   "mail": {
     "accounts": {
