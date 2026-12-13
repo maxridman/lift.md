@@ -156,6 +156,9 @@ async function main(): Promise<void> {
             `${accounting.milestonesDue} milestone made due, ${accounting.employees} employees, ` +
             `payroll ${accounting.month.slice(0, 7)} with ${accounting.lines} lines (draft).`,
     );
+    if (accounting.payrollFrozen) {
+      console.log("Payroll already has an approved or paid month; demo payroll left out.");
+    }
   } finally {
     storage.close();
     await pool.end();

@@ -100,6 +100,7 @@ describeWithDb("demo accounting seed", () => {
       employees: 0,
       bonusRates: 0,
       month: "2026-11-01",
+      payrollFrozen: false,
       lines: 0,
     });
     expect(await counts()).toEqual(before);

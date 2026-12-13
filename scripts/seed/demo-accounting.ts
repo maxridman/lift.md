@@ -27,6 +27,7 @@ import {
   getPayrollMonth,
   listBonusRates,
   listEmployees,
+  listPayrollMonths,
   setBaseSalary,
   setBonusRate,
 } from "../../src/modules/payroll";
@@ -119,6 +120,8 @@ export interface DemoAccountingResult {
   bonusRates: number;
   /** The payroll month (YYYY-MM-01). */
   month: string;
+  /** Payroll already has an approved or paid month: demo payroll was left out. */
+  payrollFrozen: boolean;
   /** Computed plus manual lines added to the month by this run. */
   lines: number;
 }
@@ -140,10 +143,17 @@ export async function seedDemoAccounting(
     won?.status === "awaiting_registration"
       ? await registerDemoContract(db, actor, won.id, now)
       : 0;
-  const { employees, ids } = await seedEmployees(db, actor, month);
-  const bonusRates = await seedBonusRate(db, actor, month);
-  const lines = await seedMonth(db, actor, month, ids);
+  // Salaries and the bonus rate can't start inside an approved or paid month:
+  // on a database that already has one, demo payroll is left out entirely
+  // rather than half-made (a later run would then skip it as existing).
+  const payrollFrozen = (await listPayrollMonths(db, actor)).some((m) => m.status !== "draft");
+  const { employees, ids } = payrollFrozen
+    ? { employees: 0, ids: new Map<string, string>() }
+    : await seedEmployees(db, actor, month);
+  const bonusRates = payrollFrozen ? 0 : await seedBonusRate(db, actor, month);
+  const lines = payrollFrozen ? 0 : await seedMonth(db, actor, month, ids);
   return {
+    payrollFrozen,
     skipped: contacts + milestonesDue + employees + bonusRates + lines === 0,
     contacts,
     milestonesDue,
