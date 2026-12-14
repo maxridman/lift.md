@@ -27,7 +27,6 @@ import {
   createLead,
   createLeadFormSchema,
   fromSiteForm,
-  getOpportunity,
   markLost,
   markLostSchema,
   moveOpportunity,
@@ -44,8 +43,8 @@ import {
   updateOpportunity,
   updateOpportunityFormSchema,
 } from "@/modules/sales";
+import { authorize } from "@/platform/actor";
 import { getDb } from "@/platform/db";
-import { Conflict } from "@/platform/problem";
 
 /* Server actions for the sales pages (M6 phase 3); each service authorizes again. */
 
@@ -93,20 +92,19 @@ const qualifyWithNewClientSchema = createClientWithBuildingSchema.extend({
 
 /**
  * Qualify > "Add New Client" (Max 2026-12-14): adds the client and its first
- * building (register, one transaction), then qualifies the lead with that
- * building. Two modules, so two transactions: a stale lead is refused before
- * the client is added; should qualifying still fail, the client stays and
- * can be picked in Qualify.
+ * building (register) and qualifies the lead with that building (sales). The
+ * action is idempotent, so all three run in the key's one transaction: a
+ * refused qualify (stale or closed lead) leaves no client behind, and a
+ * repeated submit replays the first result.
  */
 export async function qualifyWithNewClientAction(raw: unknown) {
   return runAction(
     raw,
     qualifyWithNewClientSchema,
-    async (ctx, i) => {
+    async (ctx, i, tx) => {
+      authorize(ctx, "sales.write");
+      const db = tx ?? getDb();
       const { opportunityId, version, ...client } = i;
-      const db = getDb();
-      const lead = await getOpportunity(db, ctx, { id: opportunityId });
-      if (lead.version !== version) throw new Conflict("stale_opportunity");
       const made = await createClientWithBuilding(db, ctx, client);
       await qualifyOpportunity(db, ctx, {
         id: opportunityId,
@@ -114,11 +112,12 @@ export async function qualifyWithNewClientAction(raw: unknown) {
         clientId: made.id,
         buildingId: made.buildingId,
       });
-      return { id: made.id, buildingId: made.buildingId, warnings: made.warnings };
+      return { id: made.id, buildingId: made.buildingId, warnings: made.warnings ?? [] };
     },
     {
       revalidate: [...SALES.revalidate, "/[locale]/register"],
       name: "sales.qualifyWithNewClient",
+      idempotency: { scope: "sales.qualifyWithNewClient" },
     },
   );
 }

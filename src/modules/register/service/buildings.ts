@@ -86,7 +86,21 @@ export async function createClientWithBuilding(
 ): Promise<ClientWriteResult & { buildingId: string }> {
   authorize(ctx, CLIENT);
   authorize(ctx, BUILDING);
-  const { type, name, addressLine, locality, district, ...client } = input;
+  const { type, name, addressLine, locality, district } = input;
+  const client = {
+    legalName: input.legalName,
+    shortName: input.shortName,
+    legalForm: input.legalForm,
+    idno: input.idno,
+    vatPayerCode: input.vatPayerCode,
+    legalAddress: input.legalAddress,
+    email: input.email,
+    phone: input.phone,
+    documentLocale: input.documentLocale,
+    externalRef: input.externalRef,
+    notes: input.notes,
+    administrator: input.administrator,
+  };
   return db.transaction(async (tx) => {
     const created = await createClient(tx, ctx, client, deps);
     const building = await createBuilding(

@@ -60,7 +60,8 @@ export type ClientWithBuildingResult = { id: string; buildingId: string; warning
  * A new client and its first building in one form (Sales > Qualify, Max
  * 2026-12-14): the New Client fields (with the state-register picker as
  * `lead`) and the building's type and address. `action` decides what else
- * happens, e.g. qualifying the lead with the new building. Mount it when it
+ * happens, e.g. qualifying the lead with the new building; it must be an
+ * idempotent action (the form sends a key). Mount it when it
  * opens: defaults are read once.
  */
 export function NewClientBuildingDrawer({
@@ -107,6 +108,7 @@ export function NewClientBuildingDrawer({
       lead={lead}
       action={action}
       success={success}
+      idempotent
       onDone={(v) => {
         if (v.warnings?.includes("idno_check_digit")) {
           toast.add({ tone: "warning", title: t("client.idnoWarning") });
