@@ -9,6 +9,7 @@ import {
   selectElevatorIdByCode,
   selectElevatorMatches,
   selectElevatorPage,
+  selectElevatorsNear,
 } from "../db/register";
 import { liftCodeIn, matchWords } from "../engine/match-words";
 import { type Deps, nowOf } from "./common";
@@ -86,6 +87,42 @@ export async function matchElevators(
     internalCode: r.internalCode,
     label: [r.addressLine, r.entrance].filter(Boolean).join(", "),
     clientName: r.clientName,
+  }));
+}
+
+/** A point on the map (a phone's shared location) and how precise it is. */
+export const nearSchema = z.object({
+  lat: z.number().min(-90).max(90),
+  lon: z.number().min(-180).max(180),
+  /** The phone's own accuracy in metres; it widens the search, up to a limit. */
+  accuracyM: z.number().min(0).max(100_000).nullish(),
+  limit: z.number().int().min(1).max(10).optional(),
+});
+
+/** How far from a shared location a pinned lift may be, before the phone's accuracy. */
+export const NEAR_RADIUS_M = 150;
+const MAX_NEAR_RADIUS_M = 500;
+
+/**
+ * Active elevators whose building's pin is near a point, nearest first (the
+ * Telegram bot: a technician shares a location, Max 2026-12-14). Lifts of
+ * buildings without a house-precise pin can't be found this way.
+ */
+export async function findElevatorsNear(
+  db: DbExecutor,
+  ctx: ActorContext,
+  input: z.input<typeof nearSchema>,
+): Promise<(ElevatorMatch & { distanceM: number })[]> {
+  authorize(ctx, "register.read");
+  const { lat, lon, accuracyM, limit } = nearSchema.parse(input);
+  const radiusM = Math.min(NEAR_RADIUS_M + Math.round(accuracyM ?? 0), MAX_NEAR_RADIUS_M);
+  const rows = await selectElevatorsNear(db, { lat, lon, radiusM, limit: limit ?? 5 });
+  return rows.map((r) => ({
+    id: r.id,
+    internalCode: r.internalCode,
+    label: [r.addressLine, r.entrance].filter(Boolean).join(", "),
+    clientName: r.clientName,
+    distanceM: r.distanceM,
   }));
 }
 

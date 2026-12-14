@@ -3,7 +3,7 @@ import type { TgMessage } from "../schemas";
 /**
  * Pure rules of the target dialog (M5 phase 4, ADR-063, F2 to F5).
  */
-export type MessageKind = "text" | "photo" | "video" | "voice" | "audio" | "document";
+export type MessageKind = "text" | "photo" | "video" | "voice" | "audio" | "document" | "location";
 
 /** A sender's messages within this time of each other form a burst (F5). */
 export const BURST_MS = 2 * 60_000;
@@ -18,12 +18,13 @@ export function kindOf(message: TgMessage): MessageKind | null {
   if (message.voice) return "voice";
   if (message.audio) return "audio";
   if (message.document) return "document";
+  if (message.location) return "location";
   if (message.text) return "text";
   return null;
 }
 
 export interface MediaRef {
-  kind: Exclude<MessageKind, "text">;
+  kind: Exclude<MessageKind, "text" | "location">;
   fileId: string;
   fileUniqueId: string;
   sizeBytes: number | null;

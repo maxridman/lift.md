@@ -3457,7 +3457,21 @@
     "blockShort": "бл.",
     "entranceShort": "под.",
     "languageAsk": "На каком языке вам отвечать?",
-    "languageSet": "Хорошо, теперь отвечаю по-русски."
+    "languageSet": "Хорошо, теперь отвечаю по-русски.",
+    "cardStopped": "Остановлен с {from}",
+    "cardStoppedConfirmed": "Остановлен с {from} (подтверждено офисом)",
+    "cardInService": "В работе",
+    "cardPending": "ждёт офиса",
+    "cardConfirmed": "готово",
+    "cardRejected": "не принято: {reason}",
+    "cardPhotos": "{n, plural, one {# фото} few {# фото} many {# фото} other {# фото}}",
+    "cardUpdated": "Обновлено {time}",
+    "cardClosed": "Визит закрыт {time}",
+    "buttonCloseVisit": "✔️ Закрыть визит",
+    "visitClosed": "Визит закрыт.",
+    "visitAlreadyClosed": "Этот визит уже закрыт.",
+    "askLiftNear": "У какого вы лифта?",
+    "nearNone": "Рядом с вами нет лифта с меткой на карте. Напишите адрес или код лифта (например L-000123) или нажмите «Другой…»."
   },
   "telegram": {
     "groups": {
@@ -3584,7 +3598,8 @@
         "partName": "Запчасть",
         "quantity": "Количество",
         "unit": "Ед."
-      }
+      },
+      "visitMessages": "Сообщения этого визита"
     }
   },
   "sms": {

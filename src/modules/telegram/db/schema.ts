@@ -14,6 +14,7 @@ import {
   timestamp,
   uniqueIndex,
   uuid,
+  type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 
 /**
@@ -164,18 +165,35 @@ export const outbound = telegramSchema.table(
     callbackId: text("callback_id"),
     /** The bot's earlier message whose buttons are removed first (the answered question). */
     clearMessageId: bigint("clear_message_id", { mode: "number" }),
-    /** Only a toast on the button press (the text), no chat message ("not your question"). */
+    /**
+     * No chat message: only a toast on the button press (the text), or only the
+     * answered question going away (`clear_message_id`, Max 2026-12-14).
+     */
     toast: boolean().notNull().default(false),
+    /**
+     * A refresh of this visit's live card (Max 2026-12-14): the text is drawn
+     * when it is sent, from the visit as it is then, and edits the card once
+     * it exists. A row older than the visit's latest refresh is skipped.
+     */
+    visitId: uuid("visit_id").references((): AnyPgColumn => visit.id),
+    cardVersion: integer("card_version"),
   },
   (t) => [
     check("outbound_text_ck", sql`length(${t.text}) BETWEEN 1 AND 4096`),
     check(
       "outbound_sent_ck",
-      sql`${t.toast} OR (${t.sentAt} IS NULL) = (${t.tgMessageId} IS NULL)`,
+      sql`${t.toast} OR ${t.visitId} IS NOT NULL OR (${t.sentAt} IS NULL) = (${t.tgMessageId} IS NULL)`,
     ),
     check(
+      "outbound_card_ck",
+      sql`(${t.visitId} IS NULL) = (${t.cardVersion} IS NULL) AND (${t.visitId} IS NULL OR NOT ${t.toast})`,
+    ),
+    index("outbound_visit_idx")
+      .on(t.visitId)
+      .where(sql`${t.visitId} IS NOT NULL`),
+    check(
       "outbound_toast_ck",
-      sql`NOT ${t.toast} OR (${t.callbackId} IS NOT NULL AND ${t.tgMessageId} IS NULL)`,
+      sql`NOT ${t.toast} OR ((${t.callbackId} IS NOT NULL OR ${t.clearMessageId} IS NOT NULL) AND ${t.tgMessageId} IS NULL)`,
     ),
     check("outbound_state_ck", sql`${t.sentAt} IS NULL OR ${t.failedAt} IS NULL`),
     index("outbound_unsent_idx")
@@ -228,6 +246,8 @@ export const message = telegramSchema.table(
     projectId: uuid("project_id"),
     targetVia: text("target_via"),
     burstRootId: uuid("burst_root_id"),
+    /** The visit a lift report belongs to (Max 2026-12-14: one query and one card per visit). */
+    visitId: uuid("visit_id").references((): AnyPgColumn => visit.id),
     status: text().notNull(),
     /** When the structurer turned the text or transcript into suggestions (phase 6); once only. */
     structuredAt: timestamp("structured_at", { withTimezone: true }),
@@ -245,6 +265,9 @@ export const message = telegramSchema.table(
       .on(t.burstRootId)
       .where(sql`${t.burstRootId} IS NOT NULL`),
     index("message_user_idx").on(t.userId),
+    index("message_visit_idx")
+      .on(t.visitId, t.sentAt)
+      .where(sql`${t.visitId} IS NOT NULL`),
     index("message_elevator_idx")
       .on(t.elevatorId)
       .where(sql`${t.elevatorId} IS NOT NULL`),
@@ -255,7 +278,10 @@ export const message = telegramSchema.table(
     index("message_unstructured_idx")
       .on(t.createdAt)
       .where(sql`${t.status} = 'ready' AND ${t.structuredAt} IS NULL`),
-    check("message_kind_ck", sql`${t.kind} IN ('text','photo','video','voice','audio','document')`),
+    check(
+      "message_kind_ck",
+      sql`${t.kind} IN ('text','photo','video','voice','audio','document','location')`,
+    ),
     check("message_text_ck", sql`${t.text} IS NULL OR length(${t.text}) <= 4096`),
     check("message_status_ck", sql`${t.status} IN ('awaiting_target','ready')`),
     check(
@@ -273,6 +299,10 @@ export const message = telegramSchema.table(
     check(
       "message_via_ck",
       sql`${t.targetVia} IS NULL OR ${t.targetVia} IN ('code','qr','picked','burst','reviewer','reminder')`,
+    ),
+    check(
+      "message_visit_ck",
+      sql`${t.visitId} IS NULL OR (${t.targetKind} = 'elevator' AND ${t.elevatorId} IS NOT NULL)`,
     ),
     check(
       "message_media_group_ck",
@@ -498,5 +528,51 @@ export const launchUse = telegramSchema.table(
   (t) => [
     index("launch_use_used_at_idx").on(t.usedAt),
     check("launch_use_hash_ck", sql`${t.hash} ~ '^[0-9a-f]{64}$'`),
+  ],
+);
+
+/**
+ * A technician's visit to one lift, as one chat reports it (Max 2026-12-14):
+ * every report on that lift in that chat on that Chisinau day joins it, so
+ * the office reviews one query and the chat shows one live card that the bot
+ * keeps editing. It ends with the card's Close visit button or with the day.
+ * The elevator and the users are other modules' ids.
+ */
+export const visit = telegramSchema.table(
+  "visit",
+  {
+    id: uuid().primaryKey(),
+    chatId: uuid("chat_id")
+      .notNull()
+      .references(() => chat.id),
+    elevatorId: uuid("elevator_id").notNull(),
+    day: date({ mode: "string" }).notNull(),
+    openedBy: uuid("opened_by").notNull(),
+    openedAt: timestamp("opened_at", { withTimezone: true }).notNull(),
+    lastReportAt: timestamp("last_report_at", { withTimezone: true }).notNull(),
+    closedAt: timestamp("closed_at", { withTimezone: true }),
+    closedBy: uuid("closed_by"),
+    closeReason: text("close_reason"),
+    /** The card in the chat, once sent; later refreshes edit it. */
+    cardTgMessageId: bigint("card_tg_message_id", { mode: "number" }),
+    /** The latest refresh queued, and the latest one drawn in the chat. */
+    cardVersion: integer("card_version").notNull().default(0),
+    cardSentVersion: integer("card_sent_version").notNull().default(0),
+  },
+  (t) => [
+    uniqueIndex("visit_open_uq")
+      .on(t.chatId, t.elevatorId)
+      .where(sql`${t.closedAt} IS NULL`),
+    index("visit_elevator_idx").on(t.elevatorId, t.day),
+    check(
+      "visit_close_reason_ck",
+      sql`${t.closeReason} IS NULL OR ${t.closeReason} IN ('button','day_end')`,
+    ),
+    check(
+      "visit_closed_ck",
+      sql`(${t.closedAt} IS NULL) = (${t.closeReason} IS NULL)
+        AND (${t.closeReason} = 'button') = (${t.closedBy} IS NOT NULL)`,
+    ),
+    check("visit_card_ck", sql`${t.cardSentVersion} BETWEEN 0 AND ${t.cardVersion}`),
   ],
 );

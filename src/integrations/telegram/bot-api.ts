@@ -74,6 +74,25 @@ export function createBotApiGateway(options: BotApiOptions) {
         reply_markup: { inline_keyboard: [] },
       });
     },
+    async editMessage(chatId: number, messageId: number, text: string, keyboard?: InlineKeyboard) {
+      await api
+        .editMessageText(chatId, messageId, text, {
+          reply_markup: {
+            inline_keyboard: (keyboard ?? []).map((row) =>
+              row.map((b) => ({ text: b.text, callback_data: b.data })),
+            ),
+          },
+          link_preview_options: { is_disabled: true },
+        })
+        .catch((error: unknown) => {
+          // The card already reads so (a refresh that changed nothing).
+          if (error instanceof GrammyError && /not modified/i.test(error.description)) return;
+          refusal(error);
+        });
+    },
+    async deleteMessage(chatId: number, messageId: number) {
+      await api.deleteMessage(chatId, messageId).catch(refusal);
+    },
     async setWebhook(url: string, secretToken: string) {
       await api.setWebhook(url, {
         secret_token: secretToken,

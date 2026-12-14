@@ -1,6 +1,11 @@
 import { recordAudit } from "@/modules/audit";
 import { listProjects } from "@/modules/projects";
-import { findElevatorByCode, matchElevators, resolveQrToken } from "@/modules/register";
+import {
+  findElevatorByCode,
+  findElevatorsNear,
+  matchElevators,
+  resolveQrToken,
+} from "@/modules/register";
 import { listMyElevatorIds } from "@/modules/servicing";
 import { type ActorContext, can } from "@/platform/actor";
 import type { DbExecutor } from "@/platform/db/transaction";
@@ -57,6 +62,9 @@ import { queueMessage } from "./outbound";
 import { answerDetail, quickActions } from "./actions";
 import { type IntakeStep, type Sender, senderOf, type Translate } from "./sender";
 import { MESSAGE_READY } from "./structure";
+import { joinVisit } from "./visits";
+import { selectVisit } from "../db/visits";
+import { todayInChisinau } from "@/platform/dates";
 import {
   addressLabel,
   addressQuery,
@@ -90,6 +98,11 @@ type Callback = NonNullable<TgUpdate["callback_query"]>;
 const SPOKEN = new Set<string>(["voice", "audio"]);
 /** A report's words wait to be understood (the `telegram.understand` job, then `replyToWords`). */
 export const WORDS_READY = "telegram.words.ready.v1";
+/**
+ * A report naming no lift offers the sender's open visit's lift first (Max
+ * 2026-12-14) if their last report in the chat, on that visit, is this recent.
+ */
+const VISIT_FOLLOW_MS = 60 * 60_000;
 /** Typed answers to "which lift?" are this long; shorter is chat, longer a new report. */
 const MIN_ANSWER = 4;
 const MAX_ANSWER = 120;
@@ -131,6 +144,7 @@ export async function intakeReport(
     }
     await closeConversation(tx, chat.id, from.id, step.now);
   }
+  if (kind === "location") return locationReport(step, chat, sender, message, live ?? open, sentAt);
   const typedAnswer = kind === "text" && text.trim().length <= MAX_TYPED_ANSWER;
   if (live && live.step !== "detail" && target && via && typedAnswer) {
     // "L-000123" typed as the answer to the open question names the question's burst too
@@ -182,7 +196,11 @@ export async function intakeReport(
       new Date(sentAt.getTime() - 10 * 60_000),
     );
     // A flood of reports is still kept, but the bot stops asking (office review sorts them).
-    if (recent < MAX_ASKS_PER_10_MIN) options = await pickerOptions(step, sender.actor, chat, text);
+    if (recent < MAX_ASKS_PER_10_MIN) {
+      // The lift of the sender's open visit is offered first (Max 2026-12-14).
+      const visiting = await openVisitOf(step, chat, from.id, sentAt);
+      options = await pickerOptions(step, sender.actor, chat, text, visiting);
+    }
   }
 
   const id = newId(step.now);
@@ -202,6 +220,15 @@ export async function intakeReport(
   });
   if (!inserted) return "ignored";
   if (target) await announceReady(tx, [id]);
+  if (target?.kind === "elevator") {
+    // One visit and one live card per lift a day: the card says it was saved (Max 2026-12-14).
+    await joinVisit(step, sender.actor, {
+      chat,
+      elevatorId: target.elevatorId,
+      userId: link.userId,
+      messageIds: [id],
+    });
+  }
   await recordAudit(tx, sender.actor, {
     action: "telegram.message.receive",
     entityType: "telegram_message",
@@ -229,15 +256,6 @@ export async function intakeReport(
     }
   }
 
-  if (target && (via === "code" || via === "qr") && (!live || live.step === "detail")) {
-    await queueMessage(tx, {
-      cause: ["saved", message.chat.id, message.message_id],
-      tgChatId: message.chat.id,
-      replyTo: message.message_id,
-      text: sender.t("saved", { target: await targetLabel(step, sender.actor, target) }),
-      ...keyboardFor(sender, target, id),
-    });
-  }
   // With a model, the bot answers once it has read the words (the job); a voice note always
   // waits for its transcript (`telegram.transcript.ready.v1` runs the same job).
   const defer = step.understands === true && text.trim().length > 0 && !SPOKEN.has(kind);
@@ -604,12 +622,13 @@ async function pickerOptions(
   actor: ActorContext,
   chat: ChatRow,
   text: string,
+  visiting: string | null = null,
 ): Promise<PickerOptions> {
   if (chat.context === "installation") {
     const projects = await listOptions(step, actor, "projects", text);
     if (projects.items.length > 0) return projects;
   }
-  return listOptions(step, actor, "elevators", text);
+  return listOptions(step, actor, "elevators", text, visiting);
 }
 
 const MAX_OPTIONS = 5;
@@ -649,6 +668,7 @@ async function listOptions(
   actor: ActorContext,
   list: PickerOptions["list"],
   text: string,
+  visiting: string | null = null,
 ): Promise<PickerOptions> {
   if (list === "projects") {
     if (!can(actor, "projects.read")) return { list, items: [] };
@@ -665,12 +685,15 @@ async function listOptions(
     };
   }
   if (!can(actor, "register.read")) return { list, items: [] };
-  const preferIds = can(actor, "servicing.read") ? await listMyElevatorIds(step.tx, actor) : [];
+  const mine = can(actor, "servicing.read") ? await listMyElevatorIds(step.tx, actor) : [];
+  const preferIds = visiting ? [visiting, ...mine.filter((id) => id !== visiting)] : mine;
   const matches = await matchElevators(step.tx, actor, {
     q: text,
     preferIds: preferIds.slice(0, 500),
     limit: MAX_OPTIONS,
   });
+  // The open visit's lift goes first, when it is among the matches.
+  matches.sort((a, b) => Number(b.id === visiting) - Number(a.id === visiting));
   return {
     list,
     items: matches.map((m) => ({
@@ -820,16 +843,37 @@ async function answerQuestion(
     after: { ...target, via, messages: count },
   });
   const root = await selectMessage(tx, conversation.rootMessageId);
-  const label = press?.label ?? (await targetLabel(step, sender.actor, target));
-  const text =
-    target.kind === "none" ? sender.t("savedGeneral") : sender.t("saved", { target: label });
   let clearMessageId = press?.clearMessageId;
   if (!clearMessageId) {
     const prompt = await selectOutbound(tx, conversation.promptOutboundId);
     if (prompt?.tgMessageId) clearMessageId = prompt.tgMessageId;
   }
+  const cause = press ? ["cb", press.callbackId] : ["answered", conversation.promptOutboundId];
+  if (target.kind === "elevator" && root) {
+    // The lift's live card says it was saved; the answered question leaves the chat.
+    await joinVisit(step, sender.actor, {
+      chat,
+      elevatorId: target.elevatorId,
+      userId: sender.link.userId,
+      messageIds: ready,
+    });
+    if (press || clearMessageId) {
+      await queueMessage(tx, {
+        cause,
+        tgChatId: chat.tgChatId,
+        text: sender.t("saved", { target: press?.label ?? "" }).slice(0, 200),
+        toast: true,
+        ...(press ? { callbackId: press.callbackId } : {}),
+        ...(clearMessageId ? { clearMessageId } : {}),
+      });
+    }
+    return;
+  }
+  const label = press?.label ?? (await targetLabel(step, sender.actor, target));
+  const text =
+    target.kind === "none" ? sender.t("savedGeneral") : sender.t("saved", { target: label });
   await queueMessage(tx, {
-    cause: press ? ["cb", press.callbackId] : ["answered", conversation.promptOutboundId],
+    cause,
     tgChatId: chat.tgChatId,
     text,
     ...keyboardFor(sender, target, conversation.rootMessageId),
@@ -837,6 +881,87 @@ async function answerQuestion(
     ...(press ? { callbackId: press.callbackId } : {}),
     ...(clearMessageId ? { clearMessageId } : {}),
   });
+}
+
+/** The lift of the sender's open visit in this chat, when their last report was on it and recent. */
+async function openVisitOf(
+  step: IntakeStep,
+  chat: ChatRow,
+  tgUserId: number,
+  sentAt: Date,
+): Promise<string | null> {
+  const previous = await selectLastMessage(step.tx, chat.id, tgUserId);
+  if (!previous?.visitId || previous.sentAt.getTime() < sentAt.getTime() - VISIT_FOLLOW_MS) {
+    return null;
+  }
+  const visit = await selectVisit(step.tx, previous.visitId);
+  if (!visit || visit.closedAt || visit.day !== todayInChisinau(step.now)) return null;
+  return visit.elevatorId;
+}
+
+/** How many lifts near a shared location the bot offers. */
+const MAX_NEAR = 5;
+
+/**
+ * A shared location (Max 2026-12-14): the lifts whose building pins are
+ * near it, as "which lift?" buttons; with an open question it answers that
+ * question's report. The location itself is kept as a report message
+ * (without the coordinates), so the photos and words after it join it.
+ */
+async function locationReport(
+  step: IntakeStep,
+  chat: ChatRow,
+  sender: Sender,
+  message: TgMessage,
+  open: ConversationRow | undefined,
+  sentAt: Date,
+): Promise<IntakeOutcome> {
+  const { tx } = step;
+  const where = message.location!;
+  const live =
+    open && !open.closedAt && open.expiresAt > step.now && open.step !== "detail"
+      ? open
+      : undefined;
+  const id = newId(step.now);
+  const inserted = await insertMessage(tx, {
+    id,
+    chatId: chat.id,
+    tgMessageId: message.message_id,
+    tgUserId: sender.link.tgUserId,
+    userId: sender.link.userId,
+    mediaGroupId: null,
+    kind: "location",
+    text: null,
+    sentAt,
+    burstRootId: live ? live.rootMessageId : null,
+    target: null,
+    via: null,
+  });
+  if (!inserted) return "ignored";
+  await recordAudit(tx, sender.actor, {
+    action: "telegram.message.receive",
+    entityType: "telegram_message",
+    entityId: id,
+    after: { chatId: chat.id, kind: "location", burstRootId: live?.rootMessageId ?? null },
+  });
+  const near = can(sender.actor, "register.read")
+    ? await findElevatorsNear(tx, sender.actor, {
+        lat: where.latitude,
+        lon: where.longitude,
+        accuracyM: where.horizontal_accuracy ?? null,
+        limit: MAX_NEAR,
+      })
+    : [];
+  await ask(step, chat, sender, {
+    cause: ["ask", message.chat.id, message.message_id],
+    rootMessageId: live?.rootMessageId ?? id,
+    options: { list: "elevators", items: near.map((m) => ({ id: m.id, label: liftLabel(m) })) },
+    replyTo: message.message_id,
+    lead: null,
+    body: near.length > 0 ? sender.t("askLiftNear") : sender.t("nearNone"),
+    replaces: open,
+  });
+  return "accepted";
 }
 
 /** The quick action buttons under a "Saved for …" confirmation (F6), if the sender may use any. */

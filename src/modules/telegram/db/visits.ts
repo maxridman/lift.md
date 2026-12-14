@@ -1,0 +1,172 @@
+import { and, asc, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
+
+import type { DbExecutor } from "@/platform/db/transaction";
+
+import { media, message, suggestion, visit } from "./schema";
+
+export type VisitRow = typeof visit.$inferSelect;
+
+/** Data access for telegram.visit (Max 2026-12-14); only the telegram services call it. */
+export async function lockOpenVisit(
+  tx: DbExecutor,
+  chatId: string,
+  elevatorId: string,
+): Promise<VisitRow | undefined> {
+  const [row] = await tx
+    .select()
+    .from(visit)
+    .where(and(eq(visit.chatId, chatId), eq(visit.elevatorId, elevatorId), isNull(visit.closedAt)))
+    .for("update");
+  return row;
+}
+
+export async function lockVisit(tx: DbExecutor, id: string): Promise<VisitRow | undefined> {
+  const [row] = await tx.select().from(visit).where(eq(visit.id, id)).for("update");
+  return row;
+}
+
+export async function selectVisit(tx: DbExecutor, id: string): Promise<VisitRow | undefined> {
+  const [row] = await tx.select().from(visit).where(eq(visit.id, id));
+  return row;
+}
+
+/** Opens a visit; undefined when another one opened first (the open-visit index). */
+export async function insertVisit(
+  tx: DbExecutor,
+  row: {
+    id: string;
+    chatId: string;
+    elevatorId: string;
+    day: string;
+    openedBy: string;
+    at: Date;
+  },
+): Promise<VisitRow | undefined> {
+  const [inserted] = await tx
+    .insert(visit)
+    .values({
+      id: row.id,
+      chatId: row.chatId,
+      elevatorId: row.elevatorId,
+      day: row.day,
+      openedBy: row.openedBy,
+      openedAt: row.at,
+      lastReportAt: row.at,
+    })
+    .onConflictDoNothing()
+    .returning();
+  return inserted;
+}
+
+export async function closeVisitRow(
+  tx: DbExecutor,
+  id: string,
+  close: { at: Date; by: string | null; reason: "button" | "day_end" },
+): Promise<void> {
+  await tx
+    .update(visit)
+    .set({ closedAt: close.at, closedBy: close.by, closeReason: close.reason })
+    .where(and(eq(visit.id, id), isNull(visit.closedAt)));
+}
+
+export async function touchVisit(tx: DbExecutor, id: string, at: Date): Promise<void> {
+  await tx
+    .update(visit)
+    .set({ lastReportAt: sql`greatest(${visit.lastReportAt}, ${at.toISOString()}::timestamptz)` })
+    .where(eq(visit.id, id));
+}
+
+/** Puts lift reports into a visit (only ones on that lift that have none yet). */
+export async function setMessagesVisit(
+  tx: DbExecutor,
+  messageIds: readonly string[],
+  visitRow: { id: string; elevatorId: string },
+): Promise<void> {
+  if (messageIds.length === 0) return;
+  await tx
+    .update(message)
+    .set({ visitId: visitRow.id })
+    .where(
+      and(
+        inArray(message.id, [...messageIds]),
+        eq(message.targetKind, "elevator"),
+        eq(message.elevatorId, visitRow.elevatorId),
+        isNull(message.visitId),
+      ),
+    );
+}
+
+/** The next card refresh's number. */
+export async function bumpCardVersion(tx: DbExecutor, id: string): Promise<number> {
+  const [row] = await tx
+    .update(visit)
+    .set({ cardVersion: sql`${visit.cardVersion} + 1` })
+    .where(eq(visit.id, id))
+    .returning({ version: visit.cardVersion });
+  return row?.version ?? 0;
+}
+
+export async function setCardSent(
+  tx: DbExecutor,
+  id: string,
+  sent: { tgMessageId: number; version: number },
+): Promise<void> {
+  await tx
+    .update(visit)
+    .set({
+      cardTgMessageId: sent.tgMessageId,
+      cardSentVersion: sql`greatest(${visit.cardSentVersion}, ${sent.version})`,
+    })
+    .where(eq(visit.id, id));
+}
+
+/** A visit's reports, oldest first. */
+export async function selectVisitMessages(tx: DbExecutor, visitIds: readonly string[]) {
+  if (visitIds.length === 0) return [];
+  return tx
+    .select()
+    .from(message)
+    .where(inArray(message.visitId, [...visitIds]))
+    .orderBy(asc(message.sentAt), asc(message.tgMessageId));
+}
+
+/** The latest report (one person's, if given) in a visit: where card buttons attach. */
+export async function selectLatestInVisit(
+  tx: DbExecutor,
+  visitId: string,
+  tgUserId?: number,
+): Promise<typeof message.$inferSelect | undefined> {
+  const [row] = await tx
+    .select()
+    .from(message)
+    .where(
+      and(
+        eq(message.visitId, visitId),
+        ...(tgUserId === undefined ? [] : [eq(message.tgUserId, tgUserId)]),
+      ),
+    )
+    .orderBy(desc(message.sentAt), desc(message.tgMessageId))
+    .limit(1);
+  return row;
+}
+
+/** A visit's suggestions, except those a later one replaced, oldest first. */
+export async function selectVisitSuggestions(tx: DbExecutor, visitId: string) {
+  return tx
+    .select({ suggestion })
+    .from(suggestion)
+    .innerJoin(message, eq(message.id, suggestion.messageId))
+    .where(and(eq(message.visitId, visitId), ne(suggestion.status, "superseded")))
+    .orderBy(asc(suggestion.createdAt), asc(suggestion.origin), asc(suggestion.position))
+    .then((rows) => rows.map((r) => r.suggestion));
+}
+
+/** How many photos and videos a visit's reports carry. */
+export async function countVisitPhotos(tx: DbExecutor, visitId: string): Promise<number> {
+  const [row] = await tx
+    .select({ n: sql<number>`count(*)::int` })
+    .from(media)
+    .innerJoin(message, eq(message.id, media.messageId))
+    .where(and(eq(message.visitId, visitId), inArray(media.kind, ["photo", "video"])));
+  return row?.n ?? 0;
+}

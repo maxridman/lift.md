@@ -45,6 +45,15 @@ export const tgMessageSchema = z.looseObject({
   voice: fileRef.optional(),
   audio: fileRef.optional(),
   document: fileRef.optional(),
+  // A shared location (Max 2026-12-14: it finds the lift by its map pin). Live location
+  // updates come as edited messages, which the bot doesn't take.
+  location: z
+    .looseObject({
+      latitude: z.number().min(-90).max(90),
+      longitude: z.number().min(-180).max(180),
+      horizontal_accuracy: z.number().min(0).max(1500).optional(),
+    })
+    .optional(),
 });
 export type TgMessage = z.infer<typeof tgMessageSchema>;
 

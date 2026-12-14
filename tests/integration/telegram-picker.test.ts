@@ -282,6 +282,13 @@ describeWithDb("telegram lift picker", () => {
     await flush(t0);
   });
 
+  // Each test is its own visit (Max 2026-12-14: reports on one lift on one day share one);
+  // a test about visits opens and closes them itself.
+  afterEach(async () => {
+    await db.execute(sql`
+      UPDATE telegram.visit SET closed_at = now(), close_reason = 'day_end' WHERE closed_at IS NULL`);
+  });
+
   afterAll(async () => {
     await pool?.end();
     await database?.drop();
@@ -325,7 +332,8 @@ describeWithDb("telegram lift picker", () => {
       target_via: "burst",
     });
     expect(lastSent(MAINT).text).toContain(dacia.code);
-    expect(fake.cleared).toContainEqual({ chatId: MAINT, messageId: prompt.messageId });
+    // The answered question leaves the chat; the lift's live card says it was saved.
+    expect(fake.deleted).toContainEqual({ chatId: MAINT, messageId: prompt.messageId });
     const { rows } = await db.execute<{ n: number }>(sql`
       SELECT count(*)::int AS n FROM audit.audit_log WHERE action = 'telegram.message.target'`);
     expect(rows[0]!.n).toBe(1);
@@ -377,12 +385,12 @@ describeWithDb("telegram lift picker", () => {
     });
     await flush(at(61));
     expect(lastSent(MAINT).text).toContain(ismail.code);
-    // No question: only the quick actions hang under the confirmation (phase 7).
+    // No question: the lift's card has only its quick actions and Close visit (phase 7).
     expect(
       lastSent(MAINT)
         .keyboard!.flat()
-        .every((b) => b.data.startsWith("q:")),
-    ).toBe(true);
+        .map((b) => b.data.slice(0, 2)),
+    ).toEqual(["q:", "q:", "q:", "q:", "v:"]);
   });
 
   it("says a replaced sticker no longer works and asks", async () => {
@@ -1415,10 +1423,12 @@ describeWithDb("telegram lift picker", () => {
     it("puts lift actions under the confirmation; Visit done is noted at once", async () => {
       const { confirmation, row } = await confirmed(1200);
       expect(confirmation.text).toContain(dacia.code);
-      expect(confirmation.keyboard!.map((r) => r.map((b) => b.data.slice(0, 3)))).toEqual([
-        ["q:v", "q:s"],
-        ["q:b", "q:p"],
-      ]);
+      // The lift's live card (Max 2026-12-14): the quick actions, then Close visit.
+      expect(
+        confirmation.keyboard!.map((r) =>
+          r.map((b) => (b.data.startsWith("v:") ? "v:" : b.data.slice(0, 3))),
+        ),
+      ).toEqual([["q:v", "q:s"], ["q:b", "q:p"], ["v:"]]);
       const visit = confirmation.keyboard![0]![0]!.data;
 
       // Only the report's sender acts on it.
@@ -1470,13 +1480,17 @@ describeWithDb("telegram lift picker", () => {
       const stopped = confirmation.keyboard![0]![1]!.data;
       expect(await press(tech, MAINT, confirmation.messageId, stopped, at(1211))).toBe("action");
       await flush(at(1211));
-      expect(lastSent(MAINT).text).toContain("De ce");
+      const question = lastSent(MAINT);
+      expect(question.text).toContain("De ce");
 
       const answer = send(tech, maint, at(1213), { text: "motor ușă ars" });
       expect(await answer.outcome).toBe("detailed");
       expect(await message(MAINT, answer.id)).toBeUndefined();
       await flush(at(1213));
-      expect(lastSent(MAINT).text).toContain("Notat");
+      // The card shows the reason, and the answered question leaves the chat (Max 2026-12-14).
+      expect(lastSent(MAINT)).toMatchObject({ messageId: confirmation.messageId, edited: true });
+      expect(lastSent(MAINT).text).toContain("motor ușă ars");
+      expect(fake.deleted).toContainEqual({ chatId: MAINT, messageId: question.messageId });
       expect(await buttonSuggestions(row.id)).toEqual([
         expect.objectContaining({
           kind: "idle_start",
@@ -1529,7 +1543,9 @@ describeWithDb("telegram lift picker", () => {
         const stopped = confirmation.keyboard![0]![1]!.data;
         expect(await press(tech, MAINT, confirmation.messageId, stopped, at(1219))).toBe("action");
         await flush(at(1219));
-        expect(lastSent(MAINT).text).toContain("CRM");
+        // A pop-up says it is in the CRM; the card shows the lift out of service.
+        expect(fake.answered.at(-1)!.text).toContain("CRM");
+        expect(lastSent(MAINT).text).toContain("⛔");
         const { rows: stops } = await db.execute<{ status: string; until: string | null }>(sql`
           SELECT status, upper(period)::text AS until FROM servicing.idle_period
            WHERE elevator_id = ${sulac.id} AND deleted_at IS NULL`);
@@ -1760,6 +1776,24 @@ describeWithDb("telegram lift picker", () => {
       const report = queries.reports.find((r) => r.messageId === root.id)!;
       expect(report.media.map((m) => m.kind)).toEqual(["photo", "photo"]);
 
+      // A later photo on the same lift joins the visit's one query (Max 2026-12-14): the
+      // open visit's lift is offered first, and the photo makes no item of its own.
+      const later = send(tech, maint, at(1615), { photo: 1615 });
+      await later.outcome;
+      await flush(at(1615));
+      const offer = lastSent(MAINT);
+      expect(offer.keyboard![0]![0]!.text).toContain(dacia.code);
+      expect(await press(tech, MAINT, offer.messageId, "t:0", at(1616))).toBe("button");
+      await flush(at(1616));
+      const laterRow = (await message(MAINT, later.id))!;
+      expect(laterRow.elevator_id).toBe(dacia.id);
+      expect(await sort(laterRow.id)).toEqual({ outcome: "nothing" });
+      const joined = await listQueries(db, admin, { section: "maintenance" });
+      const visitReport = joined.reports.find((r) => r.messageId === root.id)!;
+      expect(visitReport.media.map((m) => m.kind)).toEqual(["photo", "photo", "photo"]);
+      await db.execute(sql`
+        UPDATE telegram.visit SET closed_at = now(), close_reason = 'day_end' WHERE closed_at IS NULL`);
+
       // Only photos, the lift picked on the button: one "media" item with them.
       const lone = send(tech, maint, at(1620), { photo: 1620 });
       await lone.outcome;
@@ -1811,8 +1845,9 @@ describeWithDb("telegram lift picker", () => {
       ]);
       expect(first.appliedRef).toBe(`servicing.idle_period:${stops[0]!.id}`);
       await flush(at(1400));
-      expect(lastSent(MAINT)).toMatchObject({ replyTo: report.tgId });
-      expect(lastSent(MAINT).text).toContain("Biroul a confirmat");
+      // The lift's card shows the office's decision; no new message (Max 2026-12-14).
+      expect(lastSent(MAINT)).toMatchObject({ edited: true });
+      expect(lastSent(MAINT).text).toMatch(/Oprit din .*\(confirmat de birou\)/);
     });
 
     it("refuses a second stop on a stopped lift and keeps the suggestion", async () => {
@@ -2120,6 +2155,183 @@ describeWithDb("telegram lift picker", () => {
       expect(await press(tech, tech.id, reminder.messageId, data, morning(26))).toBe(
         "button_refused",
       );
+    });
+  });
+
+  describe("visits and the live card (Max 2026-12-14)", () => {
+    async function visitsOf(elevatorId: string) {
+      const { rows } = await db.execute<{
+        id: string;
+        closed_at: Date | null;
+        close_reason: string | null;
+        card_tg_message_id: number | null;
+      }>(sql`
+        SELECT id, closed_at, close_reason, card_tg_message_id FROM telegram.visit
+         WHERE elevator_id = ${elevatorId} ORDER BY opened_at`);
+      return rows;
+    }
+
+    function shareLocation(from: typeof tech, at: Date, latitude: number, longitude: number) {
+      const id = ++messageId;
+      return {
+        id,
+        outcome: deliver(
+          {
+            message: {
+              message_id: id,
+              date: Math.floor(at.getTime() / 1000),
+              chat: maint,
+              from,
+              location: { latitude, longitude, horizontal_accuracy: 20 },
+            },
+          },
+          at,
+        ),
+      };
+    }
+
+    it("keeps one visit and one card per lift a day; the office sees one query", async () => {
+      const botanica = await lift("Asociația Botanica 7", "bd. Dacia 7");
+      const first = send(tech, maint, at(3000), { text: `${botanica.code} usa nu se inchide` });
+      expect(await first.outcome).toBe("accepted");
+      await flush(at(3000));
+      const card = lastSent(MAINT);
+      expect(card.text).toContain(botanica.code);
+      expect(card.text).toContain("În funcțiune");
+      const sentBefore = fake.sent.filter((m) => m.chatId === MAINT && !m.edited).length;
+
+      // A second report on the same lift: the same visit, the card edited, no new message.
+      const second = send(tech2, maint, at(3010), { text: `${botanica.code} si butonul etaj 2` });
+      expect(await second.outcome).toBe("accepted");
+      await flush(at(3010));
+      expect(fake.sent.filter((m) => m.chatId === MAINT && !m.edited).length).toBe(sentBefore);
+      expect(lastSent(MAINT)).toMatchObject({ messageId: card.messageId, edited: true });
+      const [visit] = await visitsOf(botanica.id);
+      expect(visit).toMatchObject({ closed_at: null });
+      expect(Number(visit!.card_tg_message_id)).toBe(card.messageId);
+      const firstRow = (await message(MAINT, first.id))!;
+      const secondRow = (await message(MAINT, second.id))!;
+      const { rows: members } = await db.execute<{ visit_id: string }>(sql`
+        SELECT visit_id FROM telegram.message WHERE id IN (${firstRow.id}, ${secondRow.id})`);
+      expect(members.map((m) => m.visit_id)).toEqual([visit!.id, visit!.id]);
+
+      // The office: one query with both messages and both suggestions.
+      for (const row of [firstRow, secondRow]) {
+        await structureMessage(
+          db,
+          { now: () => at(3020) },
+          { messageId: row.id, eventId: newId() },
+        );
+      }
+      const queries = await listQueries(db, admin, { section: "maintenance" });
+      const groups = queries.reports.filter((r) => r.visitId === visit!.id);
+      expect(groups).toHaveLength(1);
+      expect(groups[0]!.entries.map((e) => e.messageId)).toEqual([firstRow.id, secondRow.id]);
+      expect(groups[0]!.suggestions).toHaveLength(2);
+
+      // A rejection shows on the card, not as a new message.
+      await rejectSuggestion(db, admin, {
+        id: groups[0]!.suggestions[0]!.id,
+        version: groups[0]!.suggestions[0]!.version,
+        reason: "Dublură",
+      });
+      await flush(at(3030));
+      expect(lastSent(MAINT)).toMatchObject({ messageId: card.messageId, edited: true });
+      expect(lastSent(MAINT).text).toContain("neacceptat: Dublură");
+    });
+
+    it("closes a visit with its button: Visit done is noted, the card loses its buttons", async () => {
+      const riscani = await lift("Asociația Râșcani 3", "str. Kiev 3");
+      const sent = send(tech, maint, at(3100), { text: `${riscani.code} revizie lunara` });
+      expect(await sent.outcome).toBe("accepted");
+      await flush(at(3100));
+      const card = lastSent(MAINT);
+      const close = card.keyboard!.at(-1)![0]!.data;
+      expect(close).toMatch(/^v:/);
+
+      // Someone who didn't report in this visit can't close it.
+      expect(await press(tech2, MAINT, card.messageId, close, at(3101))).toBe("button_refused");
+      expect(await press(tech, MAINT, card.messageId, close, at(3102))).toBe("action");
+      await flush(at(3102));
+      expect(fake.answered.at(-1)!.text).toContain("Vizită închisă");
+      expect(lastSent(MAINT)).toMatchObject({ messageId: card.messageId, edited: true });
+      expect(lastSent(MAINT).keyboard).toBeUndefined();
+      expect(lastSent(MAINT).text).toContain("Vizită închisă");
+      const [closed] = await visitsOf(riscani.id);
+      expect(closed).toMatchObject({ close_reason: "button" });
+      const row = (await message(MAINT, sent.id))!;
+      const { rows: items } = await db.execute<{ kind: string; origin: string }>(sql`
+        SELECT kind, origin FROM telegram.suggestion WHERE message_id = ${row.id}`);
+      expect(items).toEqual([{ kind: "visit", origin: "button" }]);
+      const audited = await db.execute<{ n: number }>(sql`
+        SELECT count(*)::int AS n FROM audit.audit_log
+         WHERE action = 'telegram.visit.close' AND entity_id = ${closed!.id}`);
+      expect(audited.rows[0]!.n).toBe(1);
+
+      // Pressed again: already closed. A new report opens a new visit with a new card.
+      expect(await press(tech, MAINT, card.messageId, close, at(3103))).toBe("button_refused");
+      const next = send(tech, maint, at(3110), { text: `${riscani.code} am uitat o poza` });
+      expect(await next.outcome).toBe("accepted");
+      await flush(at(3110));
+      expect(lastSent(MAINT).edited).toBeUndefined();
+      expect(lastSent(MAINT).messageId).not.toBe(card.messageId);
+      expect(await visitsOf(riscani.id)).toHaveLength(2);
+    });
+
+    it("ends yesterday's visit with the day", async () => {
+      const ciocana = await lift("Asociația Ciocana 5", "str. Ciocana 5");
+      await send(tech, maint, at(3200), { text: `${ciocana.code} verificare` }).outcome;
+      await flush(at(3200));
+      // The next day (Chisinau) a report on the lift opens a new visit.
+      await send(tech, maint, at(3200 + 24 * 60), { text: `${ciocana.code} verificare` }).outcome;
+      const visits = await visitsOf(ciocana.id);
+      expect(visits.map((v) => v.close_reason)).toEqual(["day_end", null]);
+    });
+
+    it("finds the lift from a shared location by its map pin, and asks when none is near", async () => {
+      const pinned = await lift("Asociația Pin 12", "str. Pin 12");
+      await db.execute(sql`
+        UPDATE register.building
+           SET lat = 47.010000, lon = 28.860000, location_source = 'manual',
+               location_precision = 'exact', location_set_at = now()
+         WHERE id = ${pinned.buildingId}`);
+      // About 60 m away.
+      const here = shareLocation(tech, at(5000), 47.0105, 28.8603);
+      expect(await here.outcome).toBe("accepted");
+      await flush(at(5000));
+      const offer = lastSent(MAINT);
+      expect(offer.text).toContain("La ce lift sunteți");
+      expect(offer.keyboard![0]![0]!.text).toContain(pinned.code);
+      // A photo right after joins the location's question; the press sets both.
+      const photoSent = send(tech, maint, at(5000.5), { photo: 5000 });
+      expect(await photoSent.outcome).toBe("accepted");
+      expect(await press(tech, MAINT, offer.messageId, "t:0", at(5001))).toBe("button");
+      await flush(at(5001));
+      expect(await message(MAINT, here.id)).toMatchObject({ elevator_id: pinned.id });
+      expect(await message(MAINT, photoSent.id)).toMatchObject({ elevator_id: pinned.id });
+      expect(fake.deleted).toContainEqual({ chatId: MAINT, messageId: offer.messageId });
+      expect(lastSent(MAINT).text).toContain(pinned.code);
+      expect(lastSent(MAINT).text).toContain("1 fotografie");
+      // The location alone proposes nothing to the office.
+      const locationRow = (await message(MAINT, here.id))!;
+      expect(
+        await structureMessage(
+          db,
+          { now: () => at(5002) },
+          { messageId: locationRow.id, eventId: newId() },
+        ),
+      ).toEqual({ outcome: "nothing" });
+
+      // Far from every pin: the bot says so and offers Other.
+      const far = shareLocation(tech2, at(5010), 46.5, 28.1);
+      expect(await far.outcome).toBe("accepted");
+      await flush(at(5010));
+      expect(lastSent(MAINT).text).toContain("Рядом с вами нет лифта");
+      expect(
+        lastSent(MAINT)
+          .keyboard!.at(-1)!
+          .map((b) => b.data),
+      ).toEqual(["t:o", "t:n"]);
     });
   });
 });

@@ -3457,7 +3457,21 @@
     "blockShort": "bl.",
     "entranceShort": "ent.",
     "languageAsk": "Which language should I reply in?",
-    "languageSet": "OK, I'll reply in that language from now on."
+    "languageSet": "OK, I'll reply in that language from now on.",
+    "cardStopped": "Out of Service since {from}",
+    "cardStoppedConfirmed": "Out of Service since {from} (office confirmed)",
+    "cardInService": "In service",
+    "cardPending": "waiting for the office",
+    "cardConfirmed": "done",
+    "cardRejected": "not accepted: {reason}",
+    "cardPhotos": "{n, plural, one {# photo} other {# photos}}",
+    "cardUpdated": "Updated {time}",
+    "cardClosed": "Visit closed {time}",
+    "buttonCloseVisit": "✔️ Close visit",
+    "visitClosed": "Visit closed.",
+    "visitAlreadyClosed": "This visit is already closed.",
+    "askLiftNear": "Which lift are you at?",
+    "nearNone": "I found no lift with a map pin near you. Write the address or the lift code (for example L-000123), or press Other."
   },
   "telegram": {
     "groups": {
@@ -3584,7 +3598,8 @@
         "partName": "Part",
         "quantity": "Quantity",
         "unit": "Unit"
-      }
+      },
+      "visitMessages": "Messages in this visit"
     }
   },
   "sms": {

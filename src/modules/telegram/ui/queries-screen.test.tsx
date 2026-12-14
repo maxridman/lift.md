@@ -20,6 +20,8 @@ vi.mock("@/i18n/navigation", async () =>
 const ELEVATOR = "0193f1c2-0000-7000-8000-0000000000e1";
 const report = (over: Partial<QueryReport> = {}): QueryReport => ({
   messageId: "0193f1c2-0000-7000-8000-0000000000c1",
+  visitId: null,
+  entries: [],
   sentAt: new Date("2026-12-13T08:00:00Z"),
   kind: "voice",
   text: null,

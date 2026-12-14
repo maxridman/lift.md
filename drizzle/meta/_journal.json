@@ -498,6 +498,13 @@
       "when": 1797238459819,
       "tag": "0070_printing",
       "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
+      "when": 1797246512713,
+      "tag": "0071_telegram_visits",
+      "breakpoints": true
     }
   ]
 }

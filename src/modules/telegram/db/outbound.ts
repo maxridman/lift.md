@@ -19,6 +19,8 @@ export async function insertOutbound(
     callbackId?: string;
     clearMessageId?: number;
     toast?: boolean;
+    visitId?: string;
+    cardVersion?: number;
   },
 ): Promise<boolean> {
   const rows = await tx
@@ -32,6 +34,8 @@ export async function insertOutbound(
       callbackId: row.callbackId ?? null,
       clearMessageId: row.clearMessageId ?? null,
       toast: row.toast ?? false,
+      visitId: row.visitId ?? null,
+      cardVersion: row.cardVersion ?? null,
     })
     .onConflictDoNothing()
     .returning({ id: outbound.id });
