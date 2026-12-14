@@ -21,12 +21,11 @@ pnpm --filter lift-website format:check
 
 ## Hosting: Cloudflare (Max's choice, 2026-12-14)
 
-One-time setup in the Cloudflare dashboard (the lift.md zone is already on Cloudflare):
+`.github/workflows/website-deploy.yml` builds the site and runs `wrangler deploy` on every push to `main` (and the website branch) that touches `website/`, or by hand (Actions > Website deploy > Run workflow). `wrangler.jsonc` serves `dist/` as static assets (no Worker code) on the custom domain `new.lift.md`; wrangler creates its DNS record and certificate in the lift.md zone.
 
-1. **Workers & Pages > Create > Import a repository**, pick `maxridman/lift.md` (grant the Cloudflare GitHub app access to it).
-2. Project name `lift-website`. Production branch: `main` (for a preview before merge, any branch works).
-3. **Root directory:** `website`. **Build command:** `pnpm install --frozen-lockfile && pnpm build`. **Deploy command:** `npx wrangler deploy` (reads `wrangler.jsonc`: static assets from `dist/`, no Worker code).
-4. Environment variable `SITE_URL=https://new.lift.md` (build time).
-5. After the first deploy: **Settings > Domains & Routes > Add > Custom domain** `new.lift.md`. Cloudflare creates the DNS record and certificate itself.
+One-time setup by Max (repo Settings > Secrets and variables > Actions):
 
-Every push to `main` that touches `website/` then redeploys. The final switch to lift.md (plan section 7) changes `SITE_URL`, removes the noindex lines and moves the custom domain; that needs Max's go-ahead.
+- `CLOUDFLARE_API_TOKEN`: a Cloudflare API token from the "Edit Cloudflare Workers" template, limited to his account and the lift.md zone, plus Zone > DNS > Edit for lift.md.
+- `CLOUDFLARE_ACCOUNT_ID`: the account ID (Cloudflare dashboard, account home, right column).
+
+Without them the workflow skips with a warning. The final switch to lift.md (plan section 7) changes `SITE_URL` and the route, and removes the noindex lines; that needs Max's go-ahead.
