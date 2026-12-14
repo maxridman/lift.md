@@ -397,7 +397,9 @@
     "no_location": "Această clădire nu are încă un pin.",
     "nothing_to_look_up": "Toate clădirile au deja un pin.",
     "location_target": "Alegeți o clădire sau un lift.",
-    "url": "Introduceți o adresă web care începe cu http:// sau https://"
+    "url": "Introduceți o adresă web care începe cu http:// sau https://",
+    "dueBeforeIssue": "Scadența nu poate fi înaintea datei emiterii",
+    "periodOrder": "Sfârșitul perioadei nu poate fi înaintea începutului"
   },
   "emails": {
     "signature": "lift.md Operations",
@@ -556,7 +558,8 @@
     "installationQueries": "Cereri Instalare",
     "myFiles": "Fișierele Mele",
     "sharedFiles": "Fișiere Comune",
-    "printers": "Imprimante"
+    "printers": "Imprimante",
+    "receivableTypes": "Tipuri de Creanțe"
   },
   "problems": {
     "forbidden": "Nu aveți drept pentru această acțiune.",
@@ -931,6 +934,7 @@
     "reporting_overview_read": "Vizualizarea situației generale",
     "reporting_refresh": "Actualizarea situației generale",
     "billing_email_send": "Trimitere documente clienților",
+    "billing_receivable_type_manage": "Gestionarea tipurilor de creanțe",
     "payroll_read": "Vizualizare salarii",
     "payroll_write": "Pregătire salarii",
     "payroll_approve": "Aprobare și plată salarii",
@@ -2179,7 +2183,11 @@
       "voidedDone": "Plata a fost anulată",
       "reverseTitle": "Retrageți plata de pe act?",
       "reverseDescription": "Suma revine plății ca nealocată și poate fi aplicată pe alt act.",
-      "reversedDone": "Plata a fost retrasă"
+      "reversedDone": "Plata a fost retrasă",
+      "against": "Pentru",
+      "againstHint": "Cu un tip ales, plata achită doar pozițiile deschise de acel tip.",
+      "againstAny": "Orice poziție deschisă",
+      "receivableItem": "Creanță"
     },
     "receivables": {
       "title": "Creanțe",
@@ -2201,7 +2209,31 @@
         "credit": "Avans"
       },
       "empty": "Nicio sumă de încasat",
-      "noMatch": "Niciun client nu corespunde"
+      "noMatch": "Niciun client nu corespunde",
+      "openItems": "Poziții Deschise",
+      "openItemsHint": "Fiecare decont și creanță neachitată, câte un rând.",
+      "type": "Tip",
+      "item": "Poziție",
+      "issueDate": "Emis",
+      "dueDate": "Scadent",
+      "amount": "Sumă",
+      "paid": "Achitat",
+      "outstandingItem": "Rămas de plată",
+      "from": "Emis de la",
+      "to": "Emis până la",
+      "allTypes": "Toate tipurile",
+      "noItems": "Nimic deschis pentru aceste filtre",
+      "add": "Adaugă creanță",
+      "addIntro": "Bani datorați de client pe care nu-i facturează niciun decont, de exemplu chiria unui oficiu sau o tranșă convenită.",
+      "added": "Creanță adăugată",
+      "statementItem": "Decontul {number}",
+      "overdueBadge": "Restant",
+      "void": "Anulează",
+      "voidTitle": "Anulați această creanță?",
+      "voidDescription": "Rămâne în istoric ca anulată. O creanță cu plăți aplicate nu poate fi anulată; retrageți mai întâi plățile.",
+      "voided": "Creanță anulată",
+      "manageTypes": "Tipuri de creanțe",
+      "itemDescription": "Descriere"
     },
     "account": {
       "description": "Actele aprobate ale clientului și plățile primite.",
@@ -2262,6 +2294,28 @@
       },
       "done": "E-mailuri puse în coadă",
       "recipientsList": "Către: {addresses}"
+    },
+    "receivableTypes": {
+      "maintenance": "Mentenanță",
+      "installation": "Instalare",
+      "project_contract": "Contract de Proiect",
+      "office": "Oficiu",
+      "other": "Altele"
+    },
+    "typesSettings": {
+      "title": "Tipuri de Creanțe",
+      "description": "Tipurile pentru care poate fi o creanță sau o plată. Tipurile arhivate rămân pe pozițiile vechi.",
+      "name": "Denumire",
+      "status": "Stare",
+      "active": "Activ",
+      "archived": "Arhivat",
+      "add": "Adaugă tip",
+      "edit": "Editează",
+      "editTitle": "Editează tipul",
+      "archive": "Arhivat",
+      "saved": "Tip salvat",
+      "empty": "Niciun tip încă",
+      "builtin": "Predefinit"
     }
   },
   "notifications": {

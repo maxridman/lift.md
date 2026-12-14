@@ -102,6 +102,7 @@ export {
   getClientAccount,
   getPayment,
   listBilledClientIds,
+  mergeOpenItems,
   listPayments,
   listReceivables,
   type PaymentView,
@@ -114,6 +115,16 @@ export {
   voidPayment,
 } from "./service/payments";
 export type { MatchableStatement } from "./db/payments";
+export {
+  addReceivable,
+  createReceivableType,
+  listOpenItems,
+  listReceivableTypes,
+  type OpenItem,
+  type ReceivableType,
+  updateReceivableType,
+  voidReceivable,
+} from "./service/receivables";
 export {
   exportPeriodComparisonXlsx,
   type ReproduceMismatch,

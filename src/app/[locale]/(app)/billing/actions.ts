@@ -1,6 +1,15 @@
 "use server";
 
 import {
+  addReceivable,
+  addReceivableSchema,
+  createReceivableType,
+  createReceivableTypeSchema,
+  updateReceivableType,
+  updateReceivableTypeSchema,
+  voidReceivable,
+  voidReceivableSchema,
+  type AllocationPlan,
   addManualCharge,
   allocatePayment,
   allocatePaymentSchema,
@@ -187,8 +196,8 @@ export async function saveEFacturaSettingsAction(raw: unknown) {
  * recording the money twice. Reversing and voiding answer
  * `already_reversed` / `payment_voided` when repeated.
  */
-const plain = (list: readonly { statementId: string; amountBani: bigint }[]) =>
-  list.map((a) => ({ statementId: a.statementId, amountBani: a.amountBani.toString() }));
+const plain = (list: readonly AllocationPlan[]) =>
+  list.map((a) => ({ ...a, amountBani: a.amountBani.toString() }));
 
 export async function recordPaymentAction(raw: unknown) {
   return runAction(
@@ -267,5 +276,41 @@ export async function sendStatementDocumentsAction(raw: unknown) {
       name: "billing.sendStatementDocuments",
       idempotency: { scope: "billing.sendStatementDocuments" },
     },
+  );
+}
+
+/** CRM revision 1, remark 9: a receivable added by hand (idempotent per submit). */
+export async function addReceivableAction(raw: unknown) {
+  return runAction(
+    raw,
+    addReceivableSchema,
+    (ctx, i, tx) => addReceivable(tx ?? getDb(), ctx, i),
+    { ...BILLING, name: "billing.addReceivable", idempotency: { scope: "billing.receivable" } },
+  );
+}
+
+export async function voidReceivableAction(raw: unknown) {
+  return runAction(raw, voidReceivableSchema, (ctx, i) => voidReceivable(getDb(), ctx, i), {
+    ...BILLING,
+    name: "billing.voidReceivable",
+  });
+}
+
+/** Receivable types (Accountant and Admin, billing.receivable_type.manage). */
+export async function createReceivableTypeAction(raw: unknown) {
+  return runAction(
+    raw,
+    createReceivableTypeSchema,
+    (ctx, i) => createReceivableType(getDb(), ctx, i),
+    { ...BILLING, name: "billing.createReceivableType" },
+  );
+}
+
+export async function updateReceivableTypeAction(raw: unknown) {
+  return runAction(
+    raw,
+    updateReceivableTypeSchema,
+    (ctx, i) => updateReceivableType(getDb(), ctx, i),
+    { ...BILLING, name: "billing.updateReceivableType" },
   );
 }

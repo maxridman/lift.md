@@ -178,10 +178,7 @@ async function matchToClient(
       clientId: m.clientId,
       paymentId,
       rule: m.rule,
-      allocations: allocated.map((a) => ({
-        statementId: a.statementId,
-        amountBani: String(a.amountBani),
-      })),
+      allocations: allocated.map((a) => ({ ...a, amountBani: String(a.amountBani) })),
     },
   });
   await emit(tx, ctx, {

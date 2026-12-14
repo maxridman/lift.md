@@ -189,6 +189,7 @@ export function PaymentsScreen({
 
 export function PaymentScreen({
   view,
+  againstLabel = null,
   clientName,
   canWrite,
   allocate,
@@ -199,15 +200,20 @@ export function PaymentScreen({
     payment: PaymentView;
     allocations: {
       id: string;
-      statementId: string;
+      statementId: string | null;
+      receivableId: string | null;
+      description: string | null;
       number: string | null;
-      periodMonth: string;
+      periodMonth: string | null;
       amountBani: bigint;
       createdAt: Date;
       reversedAt: Date | null;
     }[];
     open: OpenStatement[];
+    openReceivables: unknown[];
   };
+  /** What the payment is against, already labelled; null when not said. */
+  againstLabel?: string | null;
   clientName: string | null;
   canWrite: boolean;
   allocate: Action;
@@ -222,7 +228,8 @@ export function PaymentScreen({
   const [confirm, setConfirm] = useState<null | "allocate" | "void" | { reverse: string }>(null);
   const p = view.payment;
   const voided = p.voidedAt !== null;
-  const canAllocate = canWrite && !voided && p.creditBani > 0n && view.open.length > 0;
+  const openCount = view.open.length + view.openReceivables.length;
+  const canAllocate = canWrite && !voided && p.creditBani > 0n && openCount > 0;
   const active = view.allocations.filter((a) => a.reversedAt === null);
   const [tableState, setTableState] = useTableUrlState(plainTableDef, "a");
 
@@ -233,17 +240,22 @@ export function PaymentScreen({
       header: t("statement"),
       hideable: false,
       card: "title",
-      cell: (a) => (
-        <Link href={`/billing/statements/${a.statementId}`} className="font-medium underline">
-          {a.number ?? "—"}
-        </Link>
-      ),
+      cell: (a) =>
+        a.statementId ? (
+          <Link href={`/billing/statements/${a.statementId}`} className="font-medium underline">
+            {a.number ?? "—"}
+          </Link>
+        ) : (
+          <span className="font-medium">
+            {t("receivableItem")}: {a.description ?? "—"}
+          </span>
+        ),
     },
     {
       id: "month",
       header: t("month"),
       card: "subtitle",
-      cell: (a) => formatMonth(a.periodMonth.slice(0, 7), locale),
+      cell: (a) => (a.periodMonth ? formatMonth(a.periodMonth.slice(0, 7), locale) : "—"),
     },
     {
       id: "amount",
@@ -330,6 +342,7 @@ export function PaymentScreen({
             { label: t("credit"), value: <MoneyText bani={p.creditBani} /> },
             { label: t("method"), value: t(`methods.${p.method}`) },
             { label: t("reference"), value: p.reference ?? "—" },
+            { label: t("against"), value: againstLabel ?? t("againstAny") },
           ]}
         />
       </Card>
@@ -346,7 +359,7 @@ export function PaymentScreen({
       />
       {canAllocate ? (
         <p className="text-secondary text-text-muted">
-          {t("openHint", { count: view.open.length })}
+          {t("openHint", { count: openCount })}
         </p>
       ) : null}
       <ConfirmDialog
