@@ -1,3 +1,4 @@
+import type { ServicingDeps } from "@/modules/servicing";
 import type { Job } from "pg-boss";
 import { z } from "zod";
 
@@ -24,7 +25,7 @@ const sendMessage = z.object({ payload: z.object({ outboundId: z.uuid() }) });
 /** `telegram.process-update` (ADR-063): one stored webhook update. */
 export function processUpdateHandler(
   db: Db,
-  deps: { understands?: boolean; hears?: boolean } = {},
+  deps: { understands?: boolean; hears?: boolean; servicing?: ServicingDeps } = {},
 ) {
   return async (job: Pick<Job<unknown>, "data">) => {
     const { eventId, payload } = updateMessage.parse(job.data);
@@ -78,7 +79,10 @@ export function transcribeHandler(
 const readyMessage = z.object({ eventId: z.uuid(), payload: z.object({ messageId: z.uuid() }) });
 
 /** `telegram.structure`: a report with its target (and transcript) to suggestions. */
-export function structureHandler(db: Db, deps: { structurer?: FieldReportStructurer }) {
+export function structureHandler(
+  db: Db,
+  deps: { structurer?: FieldReportStructurer; servicing?: ServicingDeps },
+) {
   return async (job: Pick<Job<unknown>, "data">) => {
     const { eventId, payload } = readyMessage.parse(job.data);
     return structureMessage(db, deps, { messageId: payload.messageId, eventId });

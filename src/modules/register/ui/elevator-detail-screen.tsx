@@ -34,12 +34,15 @@ export function ElevatorDetailScreen({
   feesVisible,
   qr,
   location,
+  stop,
 }: {
   elevator: ElevatorDetail;
   feesVisible: boolean;
   qr: ElevatorQr;
   /** The location card (ADR-071), beside the sticker. */
   location?: ReactNode;
+  /** An open stop today (servicing): the lift is out of service, reported or confirmed. */
+  stop?: "reported" | "confirmed" | null;
 }) {
   const t = useTranslations("register");
   const tn = useTranslations("nav");
@@ -51,7 +54,16 @@ export function ElevatorDetailScreen({
     <>
       <PageHeader
         title={e.internalCode}
-        status={<StatusBadge domain="elevator" status={e.status} size="md" />}
+        status={
+          stop && e.status === "active" ? (
+            <span className="flex flex-wrap items-center gap-2">
+              <StatusBadge domain="elevator" status="idle" size="md" />
+              <StatusBadge domain="idlePeriod" status={stop} size="md" />
+            </span>
+          ) : (
+            <StatusBadge domain="elevator" status={e.status} size="md" />
+          )
+        }
         breadcrumbs={[
           { label: tn("groupRegister") },
           { label: t("elevators.title"), href: "/register/elevators" },

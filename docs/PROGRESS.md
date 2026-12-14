@@ -401,6 +401,13 @@ Status values: `not started`, `planning`, `in progress`, `in review`, `done`, `b
 - **Infrastructure (Max chose "Set them up now"):** Railway `clamav` (worker `CLAMD_URL`, rescan of 11 files, none infected) and `telegram-bot-api` (PR 81 dropped the Dockerfile `VOLUME` line Railway refuses; Max logged the bot out of the cloud API; worker `TELEGRAM_API_ROOT`/`TELEGRAM_FILE_ROOT`). An 80 MB video was stored and scanned clean at 20:12 UTC.
 - **Status:** `done`.
 
+### Telegram stops in the CRM at once (2026-12-14, ADR-063 amendment)
+
+- **Built:** `service/status.ts` `applyStatusNow`: a technician's Telegram stop records a reported idle period at once (Out of Service badge on the lift page, map, Stopped Now, Stops To Confirm for the Head of Servicing's billing decision); Back in service ends a still-reported stop; the structurer's stop applies only when the technician's words also say stopped. Lift page header shows Out of Service + Reported/Confirmed from the open stop (EN label "Idle" renamed "Out of Service").
+- **Tests:** integration `telegram-picker.test.ts` (button stop recorded as reported and suggestion confirmed, second press adds nothing, Back ends it, Back on a confirmed stop stays pending; model stop from words recorded as reported).
+- **Security review (2026-12-14):** no critical. Fixed: the bot no longer ends a confirmed (billed) stop; suggestion update and audit moved inside the savepoint; model stop needs the technician's own stop words. Accepted: no assignment check (any technician may report any lift).
+- **Open:** a stop and return on the same day end the next day (periods are whole days); a second stop that day is refused and waits for the office. Max reported Maintenance Queries showing a report without a Confirm button; not reproduced (the screen renders buttons for every pending suggestion), waiting for a full screenshot.
+
 ### M5 bot after Max's live test (2026-12-14, ADR-063 amendment)
 
 - **Built:** "Lift stopped" reuses the reason the report already gave (model suggestion or the report's stop words) and answers "Notat: ..." instead of asking; a voice note after "Other" is taken as the answer once heard; a voice report waits for its transcript before asking (one question, not two), with a one-minute sweep (`sweepUnheardVoices`) that asks after 3 minutes when no transcript came; understand prompt learns place names (`place`), `sc.`/`bl.`/`APM` and status words from the maintenance group's real messages; faster polling (relay 250 ms, Telegram queues 0.5 s). Measured before: 2.7 to 5.3 s from message to reply, about 3 s of it the model.
