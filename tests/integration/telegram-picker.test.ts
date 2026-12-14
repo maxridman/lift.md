@@ -26,6 +26,7 @@ import {
   sendIdleReminders,
   sendOutbound,
   structureMessage,
+  sweepUnheardVoices,
   sweepUnstructuredReports,
   transcribeVoice,
   understandMessage,
@@ -601,6 +602,37 @@ describeWithDb("telegram lift picker", () => {
       expect(lastSent(MAINT).text).toContain("prea mare");
     });
 
+    it("still asks about a voice note too big to hear (no transcript would ever come)", async () => {
+      const id = ++messageId;
+      await deliver(
+        {
+          message: {
+            message_id: id,
+            date: Math.floor(at(930).getTime() / 1000),
+            chat: maint,
+            from: tech,
+            voice: {
+              file_id: "bigvoice",
+              file_unique_id: "ubigvoice",
+              file_size: 40 * 1024 * 1024,
+            },
+          },
+        },
+        at(930),
+      );
+      const media = await mediaOf("bigvoice");
+      expect(await fetch(media.id, media.eventId)).toEqual({ outcome: "too_large" });
+      const row = (await message(MAINT, id))!;
+      const { rows } = await db.execute<{ text: string; provider: string }>(
+        sql`SELECT text, provider FROM telegram.transcript WHERE message_id = ${row.id}`,
+      );
+      expect(rows).toEqual([{ text: "", provider: "none" }]);
+      const { rows: ready } = await db.execute<{ n: number }>(sql`
+        SELECT count(*)::int AS n FROM platform.outbox
+         WHERE event_type = 'telegram.transcript.ready.v1' AND aggregate_id = ${row.id}`);
+      expect(ready[0]!.n).toBe(1);
+    });
+
     it("marks a file whose bytes are not what Telegram said as failed", async () => {
       fake.files.set("f950", new TextEncoder().encode("not a picture at all"));
       await send(tech, maint, at(950), { photo: 950, text: dacia.code }).outcome;
@@ -922,6 +954,149 @@ describeWithDb("telegram lift picker", () => {
       expect(offer.keyboard![0]![0]!.text).toContain(cuza.code);
       expect(await press(tech, MAINT, offer.messageId, "t:0", at(1040))).toBe("button");
       expect(await message(MAINT, report.id)).toMatchObject({ elevator_id: cuza.id });
+    });
+
+    /** A voice note sent at `minute`, fetched, scanned and heard as `words`. */
+    async function hear(fileKey: string, minute: number, words: string) {
+      fake.files.set(fileKey, ogg);
+      const id = ++messageId;
+      const outcome = await deliver(
+        {
+          message: {
+            message_id: id,
+            date: Math.floor(at(minute).getTime() / 1000),
+            chat: maint,
+            from: tech,
+            voice: {
+              file_id: fileKey,
+              file_unique_id: `u${fileKey}`,
+              duration: 2,
+              mime_type: "audio/ogg",
+              file_size: ogg.byteLength,
+            },
+          },
+        },
+        at(minute),
+      );
+      const msg = (await message(MAINT, id))!;
+      const { rows } = await db.execute<{ id: string }>(
+        sql`SELECT id FROM telegram.media WHERE message_id = ${msg.id}`,
+      );
+      const received = await eventOf("telegram.media.received.v1", rows[0]!.id);
+      await fetchMedia(
+        db,
+        { gateway: fake, storage, maxDownloadBytes: CLOUD_FILE_LIMIT, now: () => at(minute) },
+        { mediaId: rows[0]!.id, eventId: received!.event_id },
+      );
+      const { rows: files } = await db.execute<{ file_id: string }>(
+        sql`SELECT file_id FROM telegram.media WHERE id = ${rows[0]!.id}`,
+      );
+      const fileId = files[0]!.file_id;
+      const stored = await eventOf("documents.file.stored.v1", fileId);
+      await scanFile(db, { storage }, { fileId, eventId: stored!.event_id });
+      const scanned = await eventOf("documents.file.scanned.v1", fileId);
+      stt.answer(words, "ro", 0.9);
+      await transcribeVoice(
+        db,
+        { storage, transcriber: stt, now: () => at(minute + 1) },
+        { fileId, ownerModule: "telegram", eventId: scanned!.event_id },
+      );
+      const ready = await eventOf("telegram.transcript.ready.v1", msg.id);
+      return { id, msg, outcome, ready: ready! };
+    }
+
+    it("answers a voice note sent after Other once it is heard (Max 2026-12-14)", async () => {
+      const ciuflea = await lift("Asociația Ciuflea 1A", "str. Ciuflea 1A");
+      const report = send(tech, maint, at(1041), { photo: 1041 });
+      await report.outcome;
+      await flush(at(1041));
+      const prompt = lastSent(MAINT);
+      expect(await press(tech, MAINT, prompt.messageId, "t:o", at(1042))).toBe("button");
+      await flush(at(1042));
+      const before = fake.sent.length;
+      const voice = await hear("voice4", 1043, "Ciuflea 1A");
+      expect(voice.outcome).toBe("accepted");
+      expect(
+        await understandMessage(
+          db,
+          { now: () => at(1044) },
+          { messageId: voice.msg.id, eventId: voice.ready.event_id },
+        ),
+      ).toEqual({ outcome: "asked", understood: false });
+      await flush(at(1044));
+      expect(fake.sent.length).toBeGreaterThan(before);
+      const offer = lastSent(MAINT);
+      expect(offer.text).toContain("Ciuflea 1A");
+      expect(offer.keyboard![0]![0]!.text).toContain(ciuflea.code);
+    });
+
+    it("asks once about a voice report: after hearing it, not before", async () => {
+      const before = fake.sent.length;
+      fake.files.set("voice5", ogg);
+      const id = ++messageId;
+      const sentAt = at(1046);
+      await post({
+        update_id: ++updateId,
+        message: {
+          message_id: id,
+          date: Math.floor(sentAt.getTime() / 1000),
+          chat: maint,
+          from: tech,
+          voice: {
+            file_id: "voice5",
+            file_unique_id: "uvoice5",
+            duration: 2,
+            mime_type: "audio/ogg",
+            file_size: ogg.byteLength,
+          },
+        },
+      });
+      const { rows } = await db.execute<{ event_id: string }>(sql`
+        SELECT event_id FROM platform.outbox
+         WHERE event_type = 'telegram.update.received.v1' AND aggregate_id = ${String(updateId)}`);
+      await processUpdate(
+        db,
+        { now: () => sentAt, understands, hears: true },
+        { updateId, eventId: rows[0]!.event_id },
+      );
+      await flush(sentAt);
+      expect(fake.sent.length).toBe(before);
+    });
+
+    it("asks about a voice report never heard within three minutes", async () => {
+      const id = ++messageId;
+      const sentAt = new Date();
+      await post({
+        update_id: ++updateId,
+        message: {
+          message_id: id,
+          date: Math.floor(sentAt.getTime() / 1000),
+          chat: maint,
+          from: tech,
+          voice: { file_id: "lostvoice", file_unique_id: "ulostvoice", file_size: 1000 },
+        },
+      });
+      const { rows } = await db.execute<{ event_id: string }>(sql`
+        SELECT event_id FROM platform.outbox
+         WHERE event_type = 'telegram.update.received.v1' AND aggregate_id = ${String(updateId)}`);
+      await processUpdate(
+        db,
+        { now: () => sentAt, understands, hears: true },
+        { updateId, eventId: rows[0]!.event_id },
+      );
+      const row = (await message(MAINT, id))!;
+      expect(await sweepUnheardVoices(db, { now: () => sentAt })).toBe(0);
+      const later = new Date(sentAt.getTime() + 4 * 60_000);
+      expect(await sweepUnheardVoices(db, { now: () => later })).toBeGreaterThanOrEqual(1);
+      const ready = await eventOf("telegram.transcript.ready.v1", row.id);
+      expect(
+        await understandMessage(
+          db,
+          { now: () => later },
+          { messageId: row.id, eventId: ready!.event_id },
+        ),
+      ).toEqual({ outcome: "asked", understood: false });
+      expect(await sweepUnheardVoices(db, { now: () => later })).toBe(0);
     });
 
     it("ignores other modules' files and photos without words", async () => {
@@ -1293,6 +1468,27 @@ describeWithDb("telegram lift picker", () => {
       // The question is closed: the next text is a report again.
       const next = send(tech, maint, at(1214), { text: `${dacia.code} totul e în regulă acum` });
       expect(await next.outcome).toBe("accepted");
+    });
+
+    it("Lift stopped takes the reason the report already gave (Max 2026-12-14)", async () => {
+      const sent = send(tech, maint, at(1215), {
+        text: `${dacia.code} nu functioneaza, troliul ars`,
+      });
+      expect(await sent.outcome).toBe("accepted");
+      await flush(at(1215));
+      const confirmation = lastSent(MAINT);
+      const row = (await message(MAINT, sent.id))!;
+      const stopped = confirmation.keyboard![0]![1]!.data;
+      expect(await press(tech, MAINT, confirmation.messageId, stopped, at(1216))).toBe("action");
+      await flush(at(1216));
+      expect(lastSent(MAINT).text).not.toContain("De ce");
+      expect(lastSent(MAINT).text).toContain("troliul ars");
+      expect(await buttonSuggestions(row.id)).toEqual([
+        expect.objectContaining({ kind: "idle_start" }),
+      ]);
+      // Pressed again: already noted, nothing added.
+      expect(await press(tech, MAINT, confirmation.messageId, stopped, at(1217))).toBe("action");
+      expect(await buttonSuggestions(row.id)).toHaveLength(1);
     });
 
     it("Need part reads the name and quantity", async () => {

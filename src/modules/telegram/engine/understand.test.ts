@@ -5,6 +5,7 @@ import {
   entranceFirst,
   parseUnderstanding,
   UNDERSTAND_PROMPT,
+  UNDERSTAND_SCHEMA,
 } from "./understand";
 
 describe("understanding a report before its lift is known", () => {
@@ -37,6 +38,7 @@ describe("understanding a report before its lift is known", () => {
       entrance: "1",
       locality: null,
       liftCode: null,
+      place: null,
       problem: "Liftul stă oprit, ușa cabinei nu se închide",
     });
     expect(addressQuery(u)).toBe("Cuza Vodă 1");
@@ -66,6 +68,24 @@ describe("understanding a report before its lift is known", () => {
     expect(parseUnderstanding({ problem: "Ușa cabinei (etajul 3) nu se închide." }).problem).toBe(
       "Ușa cabinei (etajul 3) nu se închide.",
     );
+  });
+
+  it('takes a named place when no street is said (Max 2026-12-14: technicians write "Aeroport")', () => {
+    const u = parseUnderstanding({
+      street: null,
+      house: null,
+      block: null,
+      entrance: "2",
+      locality: null,
+      lift_code: null,
+      place: "Hotelul Berd's",
+      problem: "Liftul staționează",
+    });
+    expect(u.place).toBe("Hotelul Berd's");
+    expect(addressQuery(u)).toBe("Hotelul Berd's");
+    expect(addressLabel(u, { block: "bl.", entrance: "sc." })).toBe("Hotelul Berd's, sc. 2");
+    expect(UNDERSTAND_SCHEMA.required).toContain("place");
+    expect(parseUnderstanding({ place: "evil.md" }).place).toBeNull();
   });
 
   it("treats a malformed answer as understanding nothing", () => {

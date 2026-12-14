@@ -13,6 +13,8 @@ export interface IntakeStep {
   requestId: string;
   /** A model reads report words before the bot answers (the `telegram.understand` job). */
   understands?: boolean;
+  /** Voice notes are transcribed, so the bot asks about one once it is heard. */
+  hears?: boolean;
 }
 
 export type Translate = ReturnType<typeof botText>;

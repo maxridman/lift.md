@@ -128,3 +128,52 @@ export function proposalFor(
       };
   }
 }
+
+/**
+ * Words that say a lift is stopped, as technicians write them (RO, RU and
+ * Russian typed in Latin letters; Max's group screenshots, 2026-12-14). When
+ * a report already says this, "Lift stopped" takes the report's words as
+ * the reason instead of asking again.
+ */
+const STOPPED_CUES = [
+  "stationeaza",
+  "nu functioneaza",
+  "nu lucreaza",
+  "nu merge",
+  "oprit",
+  "oprita",
+  "blocat",
+  "blocata",
+  "avarie",
+  "avariat",
+  "sta",
+  "не работает",
+  "не работают",
+  "стоит",
+  "остановлен",
+  "остановился",
+  "сломался",
+  "сломан",
+  "авария",
+  "ne rabotaet",
+  "stoit",
+];
+
+/** Cues that only mean "stopped" when the lift is the subject ("стоит заказать" is not). */
+const SUBJECT_CUES = new Set(["sta", "стоит", "stoit"]);
+const LIFT_WORDS = ["lift", "liftul", "ascensorul", "лифт", "лифты"];
+
+function fold(text: string): string {
+  return text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+}
+
+/** True when the words say the lift is stopped or broken (diacritics folded). */
+export function saysStopped(text: string): boolean {
+  const folded = ` ${fold(text).replace(/[^\p{L}\p{N}]+/gu, " ")} `;
+  // Whole words only: "opritor" (a stop buffer) or "defectul remediat" are no stop.
+  return STOPPED_CUES.some((cue) => {
+    const word = ` ${fold(cue)} `;
+    if (!SUBJECT_CUES.has(cue)) return folded.includes(word);
+    return LIFT_WORDS.some((lift) => folded.includes(` ${lift}${word}`));
+  });
+}

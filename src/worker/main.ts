@@ -34,6 +34,7 @@ import { expireStaleDeliveries } from "@/modules/notifications";
 import {
   sendIdleReminders,
   sweepTelegramInbox,
+  sweepUnheardVoices,
   sweepUnstructuredReports,
 } from "@/modules/telegram";
 import { chisinauHour, todayInChisinau } from "@/platform/dates";
@@ -95,7 +96,14 @@ import {
 import { QUEUES } from "./queues";
 import { subscribersOf } from "./subscriptions";
 
-const RELAY_INTERVAL_MS = 1_000;
+/**
+ * An idle relay looks for new outbox rows this often. A bot reply crosses
+ * the outbox two or three times (update, words read, message sent), so each
+ * wait adds up in the chat (Max 2026-12-14: "slow replies").
+ */
+const RELAY_INTERVAL_MS = 250;
+/** The bot's queues are polled at pg-boss's fastest (default 2 s): a person waits on them. */
+const CHAT_POLL = { pollingIntervalSeconds: 0.5 } as const;
 const SWEEP_INTERVAL_MS = 10 * 60_000;
 const EFACTURA_TICK_MS = 2 * 60_000;
 
@@ -223,25 +231,29 @@ async function main(): Promise<void> {
 
   // Telegram bot (M5, ADR-063). Updates are stored either way; without a token nothing is sent.
   const structurer = structurerFromEnv(env);
-  const processTelegram = processUpdateHandler(db, { understands: structurer !== undefined });
-  await boss.work("telegram.process-update", async ([job]) => {
+  const transcriber = transcriberFromEnv(env);
+  const processTelegram = processUpdateHandler(db, {
+    understands: structurer !== undefined,
+    hears: transcriber !== undefined,
+  });
+  await boss.work("telegram.process-update", CHAT_POLL, async ([job]) => {
     if (!job) return;
     log.info({ jobId: job.id, ...(await processTelegram(job)) }, "telegram update processed");
   });
   // Voice notes and report sorting (M5 phase 6): without keys, reports reach the office unsorted.
-  const transcribe = transcribeHandler(db, { storage, transcriber: transcriberFromEnv(env) });
-  await boss.work("telegram.transcribe", { localConcurrency: 2 }, async ([job]) => {
+  const transcribe = transcribeHandler(db, { storage, transcriber });
+  await boss.work("telegram.transcribe", { ...CHAT_POLL, localConcurrency: 2 }, async ([job]) => {
     if (!job) return;
     log.info({ jobId: job.id, ...(await transcribe(job)) }, "telegram voice handled");
   });
   const structure = structureHandler(db, { structurer });
-  await boss.work("telegram.structure", { localConcurrency: 2 }, async ([job]) => {
+  await boss.work("telegram.structure", { ...CHAT_POLL, localConcurrency: 2 }, async ([job]) => {
     if (!job) return;
     log.info({ jobId: job.id, ...(await structure(job)) }, "telegram report sorted");
   });
   // Report words read before the lift is known (Max: "as a real human engineer").
   const understand = understandHandler(db, { understander: structurer });
-  await boss.work("telegram.understand", { localConcurrency: 2 }, async ([job]) => {
+  await boss.work("telegram.understand", { ...CHAT_POLL, localConcurrency: 2 }, async ([job]) => {
     if (!job) return;
     log.info({ jobId: job.id, ...(await understand(job)) }, "telegram words understood");
   });
@@ -254,7 +266,7 @@ async function main(): Promise<void> {
   const telegram = telegramFromEnv(env);
   if (telegram) {
     const send = sendHandler(db, telegram);
-    await boss.work("telegram.send", async ([job]) => {
+    await boss.work("telegram.send", CHAT_POLL, async ([job]) => {
       if (!job) return;
       log.info({ jobId: job.id, ...(await send(job)) }, "telegram message handled");
     });
@@ -263,10 +275,14 @@ async function main(): Promise<void> {
       storage,
       maxDownloadBytes: telegramDownloadLimit(env),
     });
-    await boss.work("telegram.fetch-media", { localConcurrency: 2 }, async ([job]) => {
-      if (!job) return;
-      log.info({ jobId: job.id, ...(await fetchFile(job)) }, "telegram media handled");
-    });
+    await boss.work(
+      "telegram.fetch-media",
+      { ...CHAT_POLL, localConcurrency: 2 },
+      async ([job]) => {
+        if (!job) return;
+        log.info({ jobId: job.id, ...(await fetchFile(job)) }, "telegram media handled");
+      },
+    );
     if (env.APP_URL?.startsWith("https://") && env.TELEGRAM_WEBHOOK_SECRET) {
       registerBot(telegram, { appUrl: env.APP_URL, secret: env.TELEGRAM_WEBHOOK_SECRET })
         .then((url) => log.info({ url }, "telegram webhook registered"))
@@ -460,6 +476,13 @@ async function main(): Promise<void> {
       .catch((error: unknown) => log.error({ err: error }, "telegram report sweep failed"));
   }, SWEEP_INTERVAL_MS);
 
+  // Every minute: a voice report never heard still gets its "which lift?" question.
+  const unheardSweep = setInterval(() => {
+    sweepUnheardVoices(db)
+      .then((asked) => asked && log.warn({ asked }, "unheard voice notes asked about"))
+      .catch((error: unknown) => log.error({ err: error }, "unheard voice sweep failed"));
+  }, 60_000);
+
   // Once a night (from 02:00 Chisinau), checked hourly; one worker runs it.
   let checkedOn = "";
   const nightly = setInterval(() => {
@@ -476,6 +499,7 @@ async function main(): Promise<void> {
     if (stopping) return;
     stopping = true;
     clearInterval(sweep);
+    clearInterval(unheardSweep);
     clearInterval(efacturaTimer);
     clearInterval(nightly);
     await efactura.idle();

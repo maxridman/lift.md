@@ -16,7 +16,12 @@ import {
   type Target,
   targetOf,
 } from "../db/messages";
-import { insertSuggestions, lockMessage, selectSuggestionsOfMessage } from "../db/suggestions";
+import {
+  insertSuggestions,
+  lockMessage,
+  selectSuggestionsOfMessage,
+  selectTranscript,
+} from "../db/suggestions";
 import {
   ACTION_PERMISSION,
   actionsFor,
@@ -24,12 +29,14 @@ import {
   encodeAction,
   fitsTarget,
   MAX_BUTTON_SUGGESTIONS,
+  MAX_DETAIL,
   needsDetail,
   proposalFor,
   type QuickAction,
+  saysStopped,
 } from "../engine/actions";
 import { causeId } from "../engine/ids";
-import { cleanText } from "../engine/structure";
+import { cleanText, type SuggestionKind } from "../engine/structure";
 import { QUESTION_MS } from "../engine/target";
 import type { InlineKeyboard } from "../ports";
 import type { TgMessage, TgUpdate } from "../schemas";
@@ -144,6 +151,36 @@ export async function answerQuickAction(
     return "button_refused";
   }
   const cause = ["cb", callback.id] as const;
+  // Max 2026-12-14: don't ask what the report already said. The model already sorted the
+  // same news out of the report: say so instead of a second suggestion. A stop whose report
+  // has words takes them as its reason.
+  const known = await knownFromReport(step, root, decoded.action);
+  if (known) {
+    // A question still open from an earlier press is no longer the next thing answered.
+    if (open?.step === "detail") await closeConversation(tx, chat.id, callback.from.id, step.now);
+    const added =
+      known.kind === "recorded"
+        ? ("duplicate" as const)
+        : await addSuggestion(step, sender, root, target, decoded.action, known.detail, step.now);
+    const detail = quoteDetail(known.detail);
+    const text =
+      added === "full"
+        ? sender.t("actionLimit", { action: label })
+        : !detail
+          ? sender.t(ADDED_TEXT[added], { action: label })
+          : sender.t(added === "added" ? "notedWith" : "alreadyNotedWith", {
+              action: label,
+              detail,
+            });
+    await queueMessage(tx, {
+      cause,
+      tgChatId: chat.tgChatId,
+      text,
+      replyTo: root.tgMessageId,
+      callbackId: callback.id,
+    });
+    return added === "full" ? "button_refused" : "action";
+  }
   await queueMessage(tx, {
     cause,
     tgChatId: chat.tgChatId,
@@ -162,6 +199,61 @@ export async function answerQuickAction(
     at: step.now,
   });
   return "action";
+}
+
+/** What a needs-detail action makes, for a model suggestion's kind. */
+/** Only kinds that match one button exactly (a model "part" may be either part button). */
+const MODEL_KIND: Partial<Record<QuickAction, SuggestionKind>> = {
+  stopped: "idle_start",
+  progress: "progress",
+};
+
+/**
+ * What the report already says for a press that would ask: the model's own
+ * pending suggestion of that kind (already recorded), else, for Lift stopped, the
+ * report's words as the reason ("words"). Undefined: ask.
+ */
+async function knownFromReport(
+  step: IntakeStep,
+  root: MessageRow,
+  action: QuickAction,
+): Promise<{ kind: "recorded" | "words"; detail: string } | undefined> {
+  const kind = MODEL_KIND[action];
+  if (!kind) return undefined;
+  const suggestions = await selectSuggestionsOfMessage(step.tx, root.id);
+  const model = suggestions.find(
+    (s) => s.origin === "structurer" && s.status === "pending" && s.kind === kind,
+  );
+  if (model) {
+    const p = (model.proposal ?? {}) as Record<string, unknown>;
+    const said = [p.reason, p.part_name, p.summary].find(
+      (v): v is string => typeof v === "string" && v.trim().length > 0,
+    );
+    return { kind: "recorded", detail: said ?? "" };
+  }
+  if (action !== "stopped") return undefined;
+  const transcript = await selectTranscript(step.tx, root.id);
+  const words = [root.text ?? "", transcript?.text ?? ""]
+    .map((w) => w.trim())
+    .filter(Boolean)
+    .join("\n");
+  const detail = cleanText(words, MAX_DETAIL);
+  if (detail.length < MIN_REASON || !saysStopped(detail)) return undefined;
+  const noted = suggestions.some((s) => {
+    const p = s.proposal as { button?: unknown; reason?: unknown } | null;
+    return (
+      s.origin === "button" && s.status === "pending" && p?.button === action && p.reason === detail
+    );
+  });
+  return { kind: noted ? "recorded" : "words", detail };
+}
+
+/** Words shorter than this ("ok") are no reason: the bot asks. */
+const MIN_REASON = 8;
+
+function quoteDetail(detail: string): string {
+  const flat = detail.replace(/\s+/g, " ").trim();
+  return flat.length > 80 ? `${flat.slice(0, 79)}…` : flat;
 }
 
 /** The message that answers a quick action's question (the reason, the part, what was done). */
