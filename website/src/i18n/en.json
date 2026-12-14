@@ -1,0 +1,117 @@
+{
+  "meta": {
+    "title": "Augustelift: new lifts, servicing and modernisation in Moldova | lift.md",
+    "description": "Augustelift (lift.md) installs, services and modernises lifts and escalators in the Republic of Moldova since 1998. Exclusive KLEEMANN dealer. Over 600 lifts in our care."
+  },
+  "nav": {
+    "new": "New lifts",
+    "service": "Servicing",
+    "modern": "Modernisation",
+    "projects": "Projects",
+    "about": "About",
+    "contacts": "Contact",
+    "cta": "Get a quote",
+    "menu": "Menu",
+    "close": "Close"
+  },
+  "hero": {
+    "kicker": "Installation · Servicing · Modernisation",
+    "title1": "Lifts that work.",
+    "title2": "Every day.",
+    "lead": "Augustelift has installed and serviced lifts across Moldova since 1998. Today more than 600 lifts are in our care.",
+    "ctaChat": "Message us",
+    "ctaCall": "Lift stopped? Call us",
+    "floor": "FLOOR",
+    "chipDealer": "exclusive dealer since 2008",
+    "chipEmergency": "emergency line"
+  },
+  "numbers": {
+    "line1": "One team for the whole life of a lift.",
+    "line2": "From the design to the last inspection.",
+    "founded": "founded",
+    "lifts": "lifts in our care",
+    "clients": "companies and associations",
+    "team": "specialists on the team"
+  },
+  "services": {
+    "kicker": "What we do",
+    "title": "Everything a lift needs.",
+    "lead": "Pick what you need. We handle the rest: design, installation, permits, servicing.",
+    "newTag": "New lifts",
+    "newTitle": "Installed turnkey.",
+    "newText": "Design advice, KLEEMANN supply, installation and commissioning for homes, offices and hotels.",
+    "serviceTag": "Servicing",
+    "serviceTitle": "A monthly contract. No worries.",
+    "serviceText": "Scheduled inspections, fast call-outs and monthly electronic statements of work.",
+    "serviceUnit": "+ lifts",
+    "modernTag": "Modernisation",
+    "modernTitle": "New life for an old lift.",
+    "modernText": "Doors, machine, car or controls: we replace only what needs replacing.",
+    "accessTag": "Escalators and platforms",
+    "accessTitle": "Access for everyone.",
+    "accessText": "Escalators, moving walks and platforms for people with reduced mobility."
+  },
+  "serv": {
+    "kicker": "For our clients",
+    "title": "Lift stopped? One minute.",
+    "lead": "Three ways to tell us. A technician comes as soon as possible, depending on the area.",
+    "callTitle": "Call",
+    "callText": "The emergency line answers at any hour.",
+    "qrTitle": "Scan the QR code",
+    "qrText": "The sticker in the car shows the address, lift number and contacts.",
+    "tgTitle": "Message on Telegram",
+    "tgText": "Give the building address and entrance. A photo or voice note helps."
+  },
+  "projects": {
+    "kicker": "Projects",
+    "title": "Buildings you know.",
+    "public": "Public institutions",
+    "office": "Offices",
+    "residential": "Residential",
+    "hotel": "Hotels",
+    "parl": "Parliament building",
+    "parlText": "3 machine-room-less KLEEMANN lifts and 2 platforms for people with disabilities.",
+    "nbc": "National Business Center",
+    "col": "COLISEUM residential complex",
+    "crp": "Club Royal Park hotel",
+    "exf": "Exfactor Grup, Lev Tolstoy street",
+    "avri": "AVRI, construction company",
+    "berds": "BERDS hotel"
+  },
+  "ask": {
+    "kicker": "Get a quote",
+    "title": "Tell us what you need.",
+    "lead": "Our assistant asks a few questions in your language and passes everything to a specialist. We reply the same working day.",
+    "p1": "Română, русский or English",
+    "p2": "No long forms",
+    "p3": "A person replies, not just AI",
+    "name": "Augustelift assistant",
+    "online": "online",
+    "demo": "Example conversation. The assistant goes live soon.",
+    "m1": "Hello, this is Augustelift! How can we help: a new lift, servicing, modernisation or a repair?",
+    "q1": "New lift",
+    "q2": "Servicing",
+    "q3": "Modernisation",
+    "q4": "Repair",
+    "m2": "We have a new 12-storey building and need 2 lifts.",
+    "m3": "Great. Is the building finished or still under construction? And which town is it in?",
+    "m4": "Under construction, in Buiucani. Ready in the summer.",
+    "m5": "Thank you! To prepare a quote: do you need lifts with or without a machine room, and who is the contact person?",
+    "placeholder": "Write a message…",
+    "send": "Send",
+    "fine": "Our sales team receives the conversation.",
+    "fab": "Ask us"
+  },
+  "final": {
+    "title": "Rather talk to someone?",
+    "hours": "Mon–Fri, 8:00–17:00",
+    "address": "str. Grenoble 128, of. 304, Chișinău"
+  },
+  "footer": {
+    "legal": "SRL „Augustelift”",
+    "about": "Lift installation, servicing and modernisation in the Republic of Moldova since 1998.",
+    "crm": "Staff sign-in",
+    "test": "Test version. Texts and figures are still being checked."
+  },
+  "lang": { "label": "Language" }
+}

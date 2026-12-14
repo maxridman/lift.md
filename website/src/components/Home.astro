@@ -1,0 +1,224 @@
+---
+// The homepage, one component for all three languages.
+import { Image } from "astro:assets";
+import Base from "../layouts/Base.astro";
+import Logo from "./Logo.astro";
+import { LOCALES, dict, homePath } from "../i18n/index.mjs";
+import { CONTACT } from "../i18n/contact.mjs";
+import parl from "../assets/projects/parl.jpg";
+import nbc from "../assets/projects/nbc.jpg";
+import nbc2 from "../assets/projects/nbc2.jpg";
+import col from "../assets/projects/col.jpg";
+import crp from "../assets/projects/crp.jpg";
+import exf from "../assets/projects/exf.jpg";
+import avri from "../assets/projects/avri.jpg";
+import berds from "../assets/projects/berds.jpg";
+
+interface Props { lang: "ro" | "ru" | "en" }
+const { lang } = Astro.props;
+const t = dict(lang);
+const home = homePath(lang);
+const nav = [
+  { href: "#services", label: t.nav.new },
+  { href: "#servicing", label: t.nav.service },
+  { href: "#services", label: t.nav.modern },
+  { href: "#projects", label: t.nav.projects },
+  { href: "#about", label: t.nav.about },
+  { href: "#contacts", label: t.nav.contacts },
+];
+const projects = [
+  { img: parl, cat: t.projects.public, name: t.projects.parl, text: t.projects.parlText },
+  { img: nbc2, cat: t.projects.office, name: t.projects.nbc },
+  { img: col, cat: t.projects.residential, name: t.projects.col },
+  { img: crp, cat: t.projects.hotel, name: t.projects.crp },
+  { img: exf, cat: t.projects.residential, name: t.projects.exf },
+  { img: avri, cat: t.projects.residential, name: t.projects.avri },
+  { img: berds, cat: t.projects.hotel, name: t.projects.berds },
+];
+const year = new Date().getFullYear();
+---
+<Base lang={lang} title={t.meta.title} description={t.meta.description}>
+  <a class="skip" href="#main">{t.nav.cta}</a>
+  <header class="nav">
+    <div class="wrap">
+      <Logo href={home} />
+      <nav class="links" aria-label={t.nav.menu}>
+        {nav.map((n) => <a href={n.href}>{n.label}</a>)}
+      </nav>
+      <div class="langs" role="group" aria-label={t.lang.label}>
+        {LOCALES.map((l) => <a href={homePath(l)} hreflang={l} lang={l} aria-current={l === lang ? "true" : undefined}>{l.toUpperCase()}</a>)}
+      </div>
+      <a class="pill pill-blue" href="#ask">{t.nav.cta}</a>
+      <button class="burger" type="button" aria-expanded="false" aria-controls="sheet" data-open={t.nav.menu} data-close={t.nav.close}>
+        <i></i><span class="sr">{t.nav.menu}</span>
+      </button>
+    </div>
+  </header>
+  <div class="sheet" id="sheet">
+    {nav.map((n) => <a href={n.href}>{n.label}</a>)}
+    <div class="langs" role="group" aria-label={t.lang.label}>
+      {LOCALES.map((l) => <a href={homePath(l)} hreflang={l} lang={l} aria-current={l === lang ? "true" : undefined}>{l.toUpperCase()}</a>)}
+    </div>
+    <a class="pill pill-blue" href="#ask">{t.nav.cta}</a>
+  </div>
+
+  <main id="main">
+    <section class="hero center">
+      <div class="wrap">
+        <p class="kicker r">Augustelift · {t.hero.kicker}</p>
+        <h1 class="r d1">{t.hero.title1}<br /><span class="soft">{t.hero.title2}</span></h1>
+        <p class="lead r d2">{t.hero.lead}</p>
+        <div class="cta r d3">
+          <a class="pill pill-blue" href="#ask">{t.hero.ctaChat}</a>
+          <a class="pill pill-line" href={CONTACT.phoneHref}>{t.hero.ctaCall}</a>
+        </div>
+      </div>
+      <div class="stage r d2" aria-hidden="true">
+        <div class="shaft">
+          <div class="indicator"><span class="arrow"></span><b>9</b>{t.hero.floor}</div>
+          <div class="frame"><div class="cabin-light"></div><div class="door l"></div><div class="door rr"></div></div>
+          <div class="chip-float cf1"><b>KLEEMANN</b>{t.hero.chipDealer}</div>
+          <div class="chip-float cf2"><b>24/7</b>{t.hero.chipEmergency}</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="numbers center" id="about">
+      <div class="wrap">
+        <h2 class="big-line r">{t.numbers.line1} <span class="soft">{t.numbers.line2}</span></h2>
+        <ul class="grid">
+          <li class="num r"><b data-count="1998">1998</b><span>{t.numbers.founded}</span></li>
+          <li class="num r d1"><b data-count="600" data-plus>600+</b><span>{t.numbers.lifts}</span></li>
+          <li class="num r d2"><b data-count="200" data-plus>200+</b><span>{t.numbers.clients}</span></li>
+          <li class="num r d3"><b data-count="25">25</b><span>{t.numbers.team}</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section center" id="services">
+      <div class="wrap">
+        <p class="kicker r">{t.services.kicker}</p>
+        <h2 class="r d1">{t.services.title}</h2>
+        <p class="lead r d2">{t.services.lead}</p>
+        <div class="bento left">
+          <a class="tile t-a r" href="#ask">
+            <span class="tag">{t.services.newTag}</span>
+            <h3>{t.services.newTitle}</h3>
+            <p>{t.services.newText}</p>
+            <Image class="art" src={nbc} alt="" widths={[480, 960]} sizes="(max-width: 960px) 90vw, 480px" />
+          </a>
+          <a class="tile t-b r d1" href="#servicing">
+            <span class="tag">{t.services.serviceTag}</span>
+            <h3>{t.services.serviceTitle}</h3>
+            <p>{t.services.serviceText}</p>
+            <span class="big">600<small>{t.services.serviceUnit}</small></span>
+          </a>
+          <a class="tile t-c r" href="#ask">
+            <span class="tag">{t.services.modernTag}</span>
+            <h3>{t.services.modernTitle}</h3>
+            <p>{t.services.modernText}</p>
+          </a>
+          <a class="tile t-d r d1" href="#ask">
+            <span class="tag">{t.services.accessTag}</span>
+            <h3>{t.services.accessTitle}</h3>
+            <p>{t.services.accessText}</p>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section serv center" id="servicing">
+      <div class="wrap">
+        <p class="kicker r">{t.serv.kicker}</p>
+        <h2 class="r d1">{t.serv.title}</h2>
+        <p class="lead r d2">{t.serv.lead}</p>
+        <ol class="steps left">
+          <li class="step r"><div class="n" aria-hidden="true">1</div><h3>{t.serv.callTitle}</h3><p>{t.serv.callText} <a href={CONTACT.phoneHref}>{CONTACT.phone}</a></p></li>
+          <li class="step r d1"><div class="n" aria-hidden="true">2</div><h3>{t.serv.qrTitle}</h3><p>{t.serv.qrText}</p></li>
+          <li class="step r d2"><div class="n" aria-hidden="true">3</div><h3>{t.serv.tgTitle}</h3><p>{t.serv.tgText}</p></li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="section" id="projects" style="padding-bottom:80px">
+      <div class="wrap center">
+        <p class="kicker r">{t.projects.kicker}</p>
+        <h2 class="r d1">{t.projects.title}</h2>
+      </div>
+      <ul class="rail r d2" tabindex="0" aria-label={t.projects.title}>
+        {projects.map((p) => (
+          <li class="card">
+            <Image src={p.img} alt={p.name} widths={[400, 800]} sizes="(max-width: 960px) 82vw, 380px" loading="lazy" />
+            <div class="cap"><small>{p.cat}</small><b>{p.name}</b>{p.text && <span>{p.text}</span>}</div>
+          </li>
+        ))}
+      </ul>
+      <div class="rail-nav">
+        <button type="button" data-rail="-1" aria-label="‹">‹</button>
+        <button type="button" data-rail="1" aria-label="›">›</button>
+      </div>
+    </section>
+
+    <section class="ask" id="ask">
+      <div class="wrap grid">
+        <div>
+          <p class="kicker r">{t.ask.kicker}</p>
+          <h2 class="r d1">{t.ask.title}</h2>
+          <p class="lead r d2">{t.ask.lead}</p>
+          <ul class="r d3"><li>{t.ask.p1}</li><li>{t.ask.p2}</li><li>{t.ask.p3}</li></ul>
+        </div>
+        <div class="chat r d1">
+          <div class="chat-head"><span class="av" aria-hidden="true">AI</span><div><b>{t.ask.name}</b><small>● {t.ask.online}</small></div></div>
+          <p class="demo-note">{t.ask.demo}</p>
+          <div class="msgs" data-chat>
+            <div class="m bot">{t.ask.m1}</div>
+            <div class="quick"><span>{t.ask.q1}</span><span>{t.ask.q2}</span><span>{t.ask.q3}</span><span>{t.ask.q4}</span></div>
+            <div class="m me">{t.ask.m2}</div>
+            <div class="m bot">{t.ask.m3}</div>
+            <div class="m me">{t.ask.m4}</div>
+            <div class="m bot">{t.ask.m5}</div>
+            <div class="typing" aria-hidden="true"><i></i><i></i><i></i></div>
+          </div>
+          <div class="compose">
+            <label class="sr" for="chat-input">{t.ask.placeholder}</label>
+            <input id="chat-input" type="text" placeholder={t.ask.placeholder} disabled />
+            <button class="send" type="button" disabled aria-label={t.ask.send}>↑</button>
+          </div>
+          <p class="fine">{t.ask.fine}</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="final" id="contacts">
+      <div class="wrap"><div class="box">
+        <h2 class="r">{t.final.title}</h2>
+        <p class="r d1">{t.final.hours} · {t.final.address}</p>
+        <a class="phone-big r d2" href={CONTACT.phoneHref}>{CONTACT.phone}</a>
+        <a class="phone-2 r d3" href={CONTACT.phone2Href}>{CONTACT.phone2}</a>
+      </div></div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <div>
+        <Logo href={home} />
+        <p class="about">{t.footer.about}</p>
+      </div>
+      <nav aria-label={t.nav.menu}>
+        <a href="#projects">{t.nav.projects}</a>
+        <a href="#contacts">{t.nav.contacts}</a>
+        <a href={CONTACT.crmUrl} rel="nofollow">{t.footer.crm}</a>
+      </nav>
+      <p>© {year} {t.footer.legal} · IDNO {CONTACT.idno}</p>
+      <p class="test">{t.footer.test}</p>
+    </div>
+  </footer>
+
+  <a class="fab" href="#ask" aria-label={t.ask.fab}><span class="av" aria-hidden="true">AI</span><span class="t">{t.ask.fab}</span></a>
+
+  <script>
+    import { initSite } from "../scripts/site.ts";
+    initSite();
+  </script>
+</Base>

@@ -424,6 +424,10 @@ Status values: `not started`, `planning`, `in progress`, `in review`, `done`, `b
 - **Tech debt:** unlinking Telegram doesn't end Telegram sessions (24 hours at most); older Telegram sessions aren't ended by a new launch; `anonymousLimiter` is in memory; Telegram Web in a desktop browser can't open the app (`frame-ancestors 'none'`); `/mylifts` replies don't yet carry `startapp` buttons; no component tests for the camera dialog and the install hint.
 - **Max's device checks (criteria 1, 4, 5, 7):** open the bot's "lift.md" button on Android and iPhone (signed in, under 3 s), scan a sticker, upload a photo and a 100 MB video, add the web app to the home screen.
 
+### Public website homepage at new.lift.md (2026-12-14, plan `.claude/plans/website.plan.md`)
+
+Max: "i want to keep logo lift.md as we have now in CRM and additionally next to it or under it list AugusteLIFT / can u build the webpage itself on new.lift.md so i can check it?" New workspace package `website/` (Astro 7.5.1 static, fonts via Fontsource; root ESLint, tsconfig and Prettier ignore it, it has its own `test`, `format:check` and `build`). Homepage in RO/RU/EN with the CRM word mark plus AugusteLIFT, real project photos from the old site, the AI chat shown as a labelled demo, noindex for the test domain. Checks: build, i18n parity test (4 pass), Prettier, axe WCAG 2.2 AA 0 violations (3 languages, desktop and phone). Status: in review, waiting for Max to connect Cloudflare (steps in `website/README.md`) and confirm the plan. Not done yet: leads into the CRM, AI chat backend, other pages, 301 map, Lighthouse budget in CI.
+
 ## Next tasks
 
 1. Max: sign off M1 and allow the merge of `claude/project-thread-uvz78f` into `main`; pick the sticker size; send the real service phone. M2 is in progress ([m2-billing.plan.md](../.claude/plans/m2-billing.plan.md), confirmed 2026-12-12). Max's real register Excel comes after M8 and goes through the phase 10 import (Max, 2026-12-12).

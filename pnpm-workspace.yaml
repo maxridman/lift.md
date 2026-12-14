@@ -1,3 +1,7 @@
+# The repo root is the CRM app; website/ is the public site (ADR-074).
+packages:
+  - "website"
+
 # pnpm 12 settings. Only packages set to true here may run install scripts.
 allowBuilds:
   esbuild: true

@@ -97,6 +97,8 @@ Apple-inspired: white space first, very large tight headlines (Inter Display), s
 6. **SEO and redirects:** metadata, JSON-LD, sitemap, 301 map captured from the live WordPress site.
 7. **Launch:** deploy to new.lift.md from phase 2 on (so Max can follow progress there), Max's review and tests there, then the final switch to lift.md (DNS steps for Max), Search Console and Business Profile.
 
+**Status 2026-12-14:** Max asked to see the real page at new.lift.md before confirming the rest ("can u build the webpage itself on new.lift.md so i can check it?"). Phases 1 and 2 plus the homepage are built in `website/`: Astro 7.5.1 static site, RO at `/`, `/ru/`, `/en/`, the CRM's lift.md word mark with AugusteLIFT under it (Max), v3 design with real project photos, the AI chat as a labelled demo (not wired), noindex meta + `X-Robots-Tag` + robots `Disallow`. Checks: `astro build`, i18n key parity test, Prettier, axe (WCAG 2.2 AA, 0 violations on 3 languages at 1440 and 390 px). Hosting steps for Max: [website/README.md](../../website/README.md). Lighthouse budget in CI comes with the CI job (PR 99).
+
 Quality gates per [.claude/rules/quality-gates.md](../rules/quality-gates.md): code review, security review (the public endpoint is new unauthenticated surface), database review for the migration, verification-loop, docs and PROGRESS updated, ECC audit after launch.
 
 ## 10. Risks

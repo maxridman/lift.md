@@ -1,0 +1,55 @@
+---
+import "@fontsource-variable/inter/opsz.css";
+import "@fontsource/space-grotesk/latin-700.css";
+import "../styles/site.css";
+import { LOCALES, homePath } from "../i18n/index.mjs";
+import { CONTACT } from "../i18n/contact.mjs";
+
+interface Props { lang: string; title: string; description: string }
+const { lang, title, description } = Astro.props;
+const site = Astro.site ?? new URL("https://new.lift.md");
+// Until the final switch every page stays out of search engines (plan section 7).
+const indexable = import.meta.env.PUBLIC_INDEXABLE === "1";
+const canonical = new URL(homePath(lang), site).href;
+const orgLd = {
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  name: "Augustelift",
+  legalName: 'SRL "Augustelift"',
+  alternateName: "lift.md",
+  url: site.href,
+  telephone: CONTACT.phone,
+  foundingDate: "1998",
+  address: {
+    "@type": "PostalAddress",
+    streetAddress: CONTACT.street,
+    addressLocality: CONTACT.city,
+    postalCode: CONTACT.postalCode,
+    addressCountry: "MD",
+  },
+};
+---
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {!indexable && <meta name="robots" content="noindex, nofollow" />}
+    <link rel="canonical" href={canonical} />
+    {LOCALES.map((l) => <link rel="alternate" hreflang={l} href={new URL(homePath(l), site).href} />)}
+    <link rel="alternate" hreflang="x-default" href={new URL("/", site).href} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <script is:inline>document.documentElement.classList.add("js");</script>
+    <script type="application/ld+json" set:html={JSON.stringify(orgLd)} />
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>
