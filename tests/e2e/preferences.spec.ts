@@ -20,7 +20,9 @@ test("preferences and saved views follow the user to a second browser", async ({
 
   // Theme, sidebar and density through the shell.
   await page.getByRole("button", { name: /Prefs/ }).click();
+  await page.getByRole("menuitem", { name: /^Theme/ }).click();
   await page.getByRole("menuitemradio", { name: "Dark" }).click();
+  await page.getByRole("menuitem", { name: /^Table density/ }).click();
   await page.getByRole("menuitemradio", { name: "Compact" }).click();
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Collapse sidebar" }).click();
@@ -43,6 +45,7 @@ test("preferences and saved views follow the user to a second browser", async ({
 
   // Language last: the menu saves it, then the page switches to Russian.
   await page.getByRole("button", { name: /Prefs/ }).click();
+  await page.getByRole("menuitem", { name: /^Language/ }).click();
   await page.getByRole("menuitemradio", { name: "Русский" }).click();
   await expect(page).toHaveURL(/\/ru\/admin\/users/);
 

@@ -6,6 +6,7 @@ test.describe("preview shell (M0 journeys, TESTING.md section 5)", () => {
     await page.goto("/en/ui-preview/screens/elevators?sort=-code");
     await expect(page.getByRole("heading", { level: 1, name: "Elevators" })).toBeVisible();
     await page.getByRole("button", { name: /user menu$/ }).click();
+    await page.getByRole("menuitem", { name: /^Language/ }).click();
     await page.getByRole("menuitemradio", { name: "Română" }).click();
     await expect(page).toHaveURL(/\/ro\/ui-preview\/screens\/elevators\?sort=-code$/);
     await expect(page.getByRole("heading", { level: 1, name: "Ascensoare" })).toBeVisible();
@@ -25,6 +26,7 @@ test.describe("preview shell (M0 journeys, TESTING.md section 5)", () => {
   test("theme and collapsed sidebar survive a reload", async ({ page }) => {
     await page.goto("/en/ui-preview/screens/dashboard");
     await page.getByRole("button", { name: /user menu$/ }).click();
+    await page.getByRole("menuitem", { name: /^Theme/ }).click();
     await page.getByRole("menuitemradio", { name: "Dark" }).click();
     await expect(page.locator("html")).toHaveClass(/dark/);
     await page.keyboard.press("Escape");

@@ -28,6 +28,12 @@ export type NavGroup = {
    * items as top-level links with no heading (e.g. Overview).
    */
   foldable?: boolean;
+  /**
+   * The first item is the section's own row: a link with a fold button beside
+   * it, and the other items hang under it (Overview: Tasks, Mail, Files).
+   * Being on that first page doesn't unfold the section.
+   */
+  lead?: boolean;
 };
 
 export type PermissionCheck = (permission: PermissionCode) => boolean;
@@ -77,29 +83,26 @@ export function activeSectionId(
   return groups.find((g) => g.items.some((i) => i.href === activeHref))?.id;
 }
 
+/** A fold or unfold the user clicked, kept only while they stay on that page. */
+export type NavToggle = { sectionId: string; open: boolean };
+
 /**
  * The one foldable section that shows its items (Max, 2026-12-13: opening a
- * section closes the others). The user's newest choice wins: the section they
- * opened last, or none if they last folded one. Before any choice, the current
- * page's section opens, else the role's own section.
+ * section closes the others). Max, 2026-12-14: sections start folded; only the
+ * current page's own section opens, and a click on this page wins. Nothing is
+ * remembered between pages, so the home page and Overview open no section.
  */
 export function openSectionId(
   groups: readonly NavGroup[],
-  state: {
-    stored?: Readonly<Record<string, boolean>>;
-    defaults: readonly string[];
-    activeSection?: string;
-  },
+  state: { activeHref?: string; toggle?: NavToggle },
 ): string | undefined {
-  const foldable = new Set(groups.filter((g) => g.foldable !== false).map((g) => g.id));
-  // Stored choices keep their order, newest last (shell-context withNavSection).
-  const latest = Object.entries(state.stored ?? {})
-    .filter(([id]) => foldable.has(id))
-    .at(-1);
-  if (latest) return latest[1] ? latest[0] : undefined;
-  if (state.activeSection !== undefined && foldable.has(state.activeSection))
-    return state.activeSection;
-  return state.defaults.find((id) => foldable.has(id));
+  const foldable = groups.filter((g) => g.foldable !== false);
+  if (state.toggle && foldable.some((g) => g.id === state.toggle?.sectionId))
+    return state.toggle.open ? state.toggle.sectionId : undefined;
+  if (state.activeHref === undefined) return undefined;
+  return foldable.find((g) =>
+    g.items.some((item, index) => item.href === state.activeHref && !(g.lead && index === 0)),
+  )?.id;
 }
 
 export type NavRun = { subgroup?: string; items: NavItem[] };

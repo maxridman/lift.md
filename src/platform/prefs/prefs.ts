@@ -22,7 +22,10 @@ export const shellPrefsSchema = z.object({
   v: z.literal(1),
   sidebarCollapsed: z.boolean(),
   density: densitySchema,
-  /** Sections the user opened (true) or folded (false); others follow the role default. */
+  /**
+   * No longer read (2026-12-14): the menu now opens only the current page's
+   * section. Kept so saved preferences still parse; see the PROGRESS delete-zone.
+   */
   navSections: z
     .record(navSectionIdSchema, z.boolean())
     .refine((s) => Object.keys(s).length <= MAX_NAV_SECTIONS)

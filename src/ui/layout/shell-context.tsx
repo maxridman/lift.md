@@ -8,20 +8,13 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import {
-  MAX_NAV_SECTIONS,
-  shellPrefsCookie,
-  type Density,
-  type ShellPrefs,
-} from "@/platform/prefs";
+import { shellPrefsCookie, type Density, type ShellPrefs } from "@/platform/prefs";
 import { usePreferences } from "./preferences-context";
 
 interface ShellContextValue {
   prefs: ShellPrefs;
   setSidebarCollapsed: (collapsed: boolean) => void;
   setDensity: (density: Density) => void;
-  /** Remembers that the user opened or folded a navigation section. */
-  setNavSectionOpen: (sectionId: string, open: boolean) => void;
   permissions: ReadonlySet<string>;
 }
 
@@ -61,25 +54,10 @@ export function ShellProvider({
       permissions: permissionSet,
       setSidebarCollapsed: (sidebarCollapsed) => update(() => ({ sidebarCollapsed })),
       setDensity: (density) => update(() => ({ density })),
-      setNavSectionOpen: (sectionId, open) =>
-        update((current) => ({
-          navSections: withNavSection(current.navSections, sectionId, open),
-        })),
     }),
     [prefs, permissionSet, update],
   );
   return <ShellContext.Provider value={value}>{children}</ShellContext.Provider>;
-}
-
-/** The newest choice goes last; the oldest falls off past the cap. */
-export function withNavSection(
-  current: Readonly<Record<string, boolean>> | undefined,
-  sectionId: string,
-  open: boolean,
-): Record<string, boolean> {
-  const entries = Object.entries(current ?? {}).filter(([id]) => id !== sectionId);
-  entries.push([sectionId, open]);
-  return Object.fromEntries(entries.slice(-MAX_NAV_SECTIONS));
 }
 
 export function useShell(): ShellContextValue {
