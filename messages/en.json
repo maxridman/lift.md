@@ -200,7 +200,7 @@
     },
     "elevator": {
       "active": "In Service",
-      "idle": "Idle",
+      "idle": "Out of Service",
       "decommissioned": "Decommissioned"
     },
     "contract": {
@@ -3421,6 +3421,8 @@
     "listMore": "…and more in the CRM.",
     "alreadyNoted": "Already noted: {action}. It waits for the office.",
     "alreadyNotedWith": "Already noted: {action}: {detail}. It waits for the office.",
+    "applied": "Saved: {action}. The lift's status in the CRM is already updated.",
+    "appliedWith": "Saved: {action}: {detail}. The lift's status in the CRM is already updated.",
     "notedWith": "Noted: {action}: {detail}. The office will review it.",
     "sentPrivately": "I sent you the list in a private message.",
     "kindIdleStart": "lift stopped",

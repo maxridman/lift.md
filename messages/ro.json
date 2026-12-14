@@ -3421,6 +3421,8 @@
     "listMore": "…și altele în CRM.",
     "alreadyNoted": "Deja notat: {action}. Așteaptă verificarea biroului.",
     "alreadyNotedWith": "Deja notat: {action}: {detail}. Așteaptă verificarea biroului.",
+    "applied": "Notat: {action}. Starea liftului în CRM este deja actualizată.",
+    "appliedWith": "Notat: {action}: {detail}. Starea liftului în CRM este deja actualizată.",
     "notedWith": "Notat: {action}: {detail}. Biroul va verifica.",
     "sentPrivately": "V-am trimis lista în mesaj privat.",
     "kindIdleStart": "lift oprit",

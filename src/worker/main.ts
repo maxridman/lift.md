@@ -250,6 +250,7 @@ async function main(): Promise<void> {
   const processTelegram = processUpdateHandler(db, {
     understands: structurer !== undefined,
     hears: transcriber !== undefined,
+    servicing: { periodLock },
   });
   await boss.work("telegram.process-update", CHAT_POLL, async ([job]) => {
     if (!job) return;
@@ -261,7 +262,7 @@ async function main(): Promise<void> {
     if (!job) return;
     log.info({ jobId: job.id, ...(await transcribe(job)) }, "telegram voice handled");
   });
-  const structure = structureHandler(db, { structurer });
+  const structure = structureHandler(db, { structurer, servicing: { periodLock } });
   await boss.work("telegram.structure", { ...CHAT_POLL, localConcurrency: 2 }, async ([job]) => {
     if (!job) return;
     log.info({ jobId: job.id, ...(await structure(job)) }, "telegram report sorted");

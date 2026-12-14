@@ -1,3 +1,4 @@
+import type { ServicingDeps } from "@/modules/servicing";
 import { actorOnBehalfOf } from "@/modules/identity";
 import type { ActorContext } from "@/platform/actor";
 import type { DbExecutor } from "@/platform/db/transaction";
@@ -15,6 +16,8 @@ export interface IntakeStep {
   understands?: boolean;
   /** Voice notes are transcribed, so the bot asks about one once it is heard. */
   hears?: boolean;
+  /** Servicing's dependencies (the closed-month lock): a technician's stop applies at once. */
+  servicing?: ServicingDeps;
 }
 
 export type Translate = ReturnType<typeof botText>;

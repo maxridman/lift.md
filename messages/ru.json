@@ -3421,6 +3421,8 @@
     "listMore": "…и другие в CRM.",
     "alreadyNoted": "Уже записано: {action}. Ждёт проверки офиса.",
     "alreadyNotedWith": "Уже записано: {action}: {detail}. Ждёт проверки офиса.",
+    "applied": "Записано: {action}. Статус лифта в CRM уже обновлён.",
+    "appliedWith": "Записано: {action}: {detail}. Статус лифта в CRM уже обновлён.",
     "notedWith": "Записано: {action}: {detail}. Офис проверит.",
     "sentPrivately": "Я отправил вам список в личные сообщения.",
     "kindIdleStart": "лифт остановлен",

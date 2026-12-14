@@ -62,6 +62,8 @@ describeWithDb("telegram lift picker", () => {
   let updateId = 5_000;
   /** A model is set: report words wait for the understand job before the bot answers. */
   let understands = false;
+  /** Set: a technician's stop or return applies at once (Max 2026-12-14). */
+  let servicingDeps: { periodLock: { isLockedFrom: typeof isLockedFrom } } | undefined;
   let messageId = 1;
   let callbackId = 1;
   const t0 = new Date("2026-12-14T08:00:00Z");
@@ -103,7 +105,7 @@ describeWithDb("telegram lift picker", () => {
     return (
       await processUpdate(
         db,
-        { now: () => at, understands },
+        { now: () => at, understands, ...(servicingDeps ? { servicing: servicingDeps } : {}) },
         { updateId: id, eventId: rows[0]!.event_id },
       )
     ).outcome;
@@ -724,6 +726,28 @@ describeWithDb("telegram lift picker", () => {
          WHERE message_id = ${messageId} ORDER BY position`);
       return rows;
     }
+
+    it("records a stop the technician wrote at once, for the office to confirm (Max 2026-12-14)", async () => {
+      const lipcani = await lift("Asociația Lipcani 7", "str. Lipcani 7");
+      const sent = send(tech, maint, at(1001), { text: `${lipcani.code} nu functioneaza` });
+      expect(await sent.outcome).toBe("accepted");
+      const msg = (await message(MAINT, sent.id))!;
+      llm.answer({
+        items: [item({ kind: "idle_start", summary: "Liftul stă", reason: "nu functioneaza" })],
+      });
+      const ready = await eventOf("telegram.message.ready.v1", msg.id);
+      expect(
+        await structureMessage(
+          db,
+          { structurer: llm, now: () => at(1001), servicing: { periodLock: { isLockedFrom } } },
+          { messageId: msg.id, eventId: ready!.event_id },
+        ),
+      ).toEqual({ outcome: "structured", count: 1 });
+      expect((await suggestions(msg.id)).map((r) => r.status)).toEqual(["confirmed"]);
+      const { rows } = await db.execute<{ status: string }>(sql`
+        SELECT status FROM servicing.idle_period WHERE elevator_id = ${lipcani.id}`);
+      expect(rows).toEqual([{ status: "reported" }]);
+    });
 
     it("sorts a named report into suggestions once, sending no client data", async () => {
       const report = `${dacia.code} stă din 10:30, trebuie un contactor. Sunați 069123456`;
@@ -1489,6 +1513,65 @@ describeWithDb("telegram lift picker", () => {
       // Pressed again: already noted, nothing added.
       expect(await press(tech, MAINT, confirmation.messageId, stopped, at(1217))).toBe("action");
       expect(await buttonSuggestions(row.id)).toHaveLength(1);
+    });
+
+    it("a technician's stop shows at once; the office still decides the billing (Max 2026-12-14)", async () => {
+      servicingDeps = { periodLock: { isLockedFrom } };
+      try {
+        const sulac = await lift("Asociația Sulac 4", "str. Sulac 4");
+        const sent = send(tech, maint, at(1218), {
+          text: `${sulac.code} liftul stationeaza, contactor ars`,
+        });
+        expect(await sent.outcome).toBe("accepted");
+        await flush(at(1218));
+        const confirmation = lastSent(MAINT);
+        const row = (await message(MAINT, sent.id))!;
+        const stopped = confirmation.keyboard![0]![1]!.data;
+        expect(await press(tech, MAINT, confirmation.messageId, stopped, at(1219))).toBe("action");
+        await flush(at(1219));
+        expect(lastSent(MAINT).text).toContain("CRM");
+        const { rows: stops } = await db.execute<{ status: string; until: string | null }>(sql`
+          SELECT status, upper(period)::text AS until FROM servicing.idle_period
+           WHERE elevator_id = ${sulac.id} AND deleted_at IS NULL`);
+        // Reported: Stopped Now at once, Stops To Confirm for the Head of Servicing.
+        expect(stops).toEqual([{ status: "reported", until: null }]);
+        const { rows: items } = await db.execute<{ kind: string; status: string }>(sql`
+          SELECT kind, status FROM telegram.suggestion
+           WHERE message_id = ${row.id} AND origin = 'button'`);
+        expect(items).toEqual([{ kind: "idle_start", status: "confirmed" }]);
+        // Pressed again: already in the CRM, nothing added.
+        expect(await press(tech, MAINT, confirmation.messageId, stopped, at(1219))).toBe("action");
+        expect(await buttonSuggestions(row.id)).toHaveLength(1);
+
+        const back = confirmation.keyboard![1]![0]!.data;
+        expect(await press(tech, MAINT, confirmation.messageId, back, at(1219))).toBe("action");
+        const { rows: ended } = await db.execute<{ until: string | null }>(sql`
+          SELECT upper(period)::text AS until FROM servicing.idle_period
+           WHERE elevator_id = ${sulac.id} AND deleted_at IS NULL`);
+        expect(ended[0]!.until).not.toBeNull();
+
+        // A stop the Head of Servicing confirmed is billed: its end goes to the office.
+        const ciuflea = await lift("Asociația Ciuflea 9", "str. Ciuflea 9");
+        const again = send(tech, maint, at(1219), {
+          text: `${ciuflea.code} liftul stationeaza, usa`,
+        });
+        expect(await again.outcome).toBe("accepted");
+        await flush(at(1219));
+        const second = lastSent(MAINT);
+        const secondRow = (await message(MAINT, again.id))!;
+        await press(tech, MAINT, second.messageId, second.keyboard![0]![1]!.data, at(1219));
+        const { rows: open } = await db.execute<{ id: string }>(sql`
+          SELECT id FROM servicing.idle_period
+           WHERE elevator_id = ${ciuflea.id} AND upper(period) IS NULL`);
+        await confirmIdlePeriod(db, admin, { idlePeriodId: open[0]!.id }, servicingDeps);
+        await press(tech, MAINT, second.messageId, second.keyboard![1]![0]!.data, at(1219));
+        const { rows: still } = await db.execute<{ status: string }>(sql`
+          SELECT status FROM telegram.suggestion
+           WHERE message_id = ${secondRow.id} AND kind = 'idle_end'`);
+        expect(still).toEqual([{ status: "pending" }]);
+      } finally {
+        servicingDeps = undefined;
+      }
     });
 
     it("Need part reads the name and quantity", async () => {
