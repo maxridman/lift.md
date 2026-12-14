@@ -34,9 +34,9 @@ import {
   type TgUser,
   webhookEnvelopeSchema,
 } from "../schemas";
-import { answerQuickAction, closeVisitPress } from "./actions";
-import { isCloseVisitData } from "./visits";
-import { answerListCommand } from "./commands";
+import { answerQuickAction, closeVisitPress, reopenVisitPress } from "./actions";
+import { isCloseVisitData, isReopenVisitData } from "./visits";
+import { answerListCommand, answerProblemPress, isProblemData } from "./commands";
 import { answerButton, intakeReport, type IntakeOutcome } from "./intake";
 import { botActor, queueMessage } from "./outbound";
 import { askLanguage, chooseLanguage, isLanguageData } from "./language";
@@ -86,6 +86,7 @@ export type ProcessOutcome =
   | "help"
   | "mylifts"
   | "mytasks"
+  | "problems"
   | "language"
   | "group_migrated"
   | IntakeOutcome;
@@ -304,6 +305,8 @@ async function pressedButton(
   if (!link) return "unlinked_sender";
   if (isActionData(callback.data)) return answerQuickAction(step, chat, callback, link);
   if (isCloseVisitData(callback.data)) return closeVisitPress(step, chat, callback, link);
+  if (isReopenVisitData(callback.data)) return reopenVisitPress(step, chat, callback, link);
+  if (isProblemData(callback.data)) return answerProblemPress(step, chat, callback, link);
   if (isReminderData(callback.data)) return answerReminder(step, chat, callback, link);
   if (isLanguageData(callback.data)) return chooseLanguage(step, chat, callback, link);
   return answerButton(step, chat, callback, link);
@@ -326,7 +329,7 @@ async function replyToCommand(
     });
     return "help";
   }
-  if (cmd === "mylifts" || cmd === "mytasks") {
+  if (cmd === "mylifts" || cmd === "mytasks" || cmd === "problems") {
     return answerListCommand(step, message, from, link, cmd);
   }
   if (cmd === "language" || cmd === "limba" || cmd === "lang") {

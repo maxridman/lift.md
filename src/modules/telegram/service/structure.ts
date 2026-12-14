@@ -24,6 +24,7 @@ import {
   OUTPUT_SCHEMA,
   parseProposals,
   type Proposal,
+  saysMoreThanCode,
   SYSTEM_PROMPT,
   unstructured,
 } from "../engine/structure";
@@ -32,7 +33,7 @@ import { saysStopped } from "../engine/actions";
 import { botActor } from "./outbound";
 import { applyStatusNow } from "./status";
 import { selectVisitMessages, selectVisitSuggestions } from "../db/visits";
-import { refreshCard } from "./visits";
+import { askForPhoto, refreshCard } from "./visits";
 
 /**
  * A report's words to suggestions (M5 phase 6, ADR-063, F11). Runs when a
@@ -158,8 +159,13 @@ async function structureReport(
   // unless they join a burst whose words make their own report (which shows them).
   const photosOnly = !report && !SPOKEN.has(row.kind);
   // A shared location only finds the lift; a visit's photos show under its one query.
+  // A lift's code alone ("L-000123") only opens the visit: the card shows it, the office needs
+  // no "the report only has the code" item (Max 2026-12-14).
+  // A voice note nobody could hear still goes to the office, whatever its caption.
+  const codeOnly = heard && !photosOnly && report !== "" && !saysMoreThanCode(report);
   if (
     row.kind === "location" ||
+    codeOnly ||
     (photosOnly &&
       (row.burstRootId ||
         (await burstHasWords(db, row.id)) ||
@@ -206,8 +212,28 @@ async function structureReport(
     if (lockedTarget.kind !== target.kind) return { outcome: "retarget" as const };
     // Max 2026-12-14: a visit is one query. News the visit already has (a stop, a return,
     // a visit, its photos) is not proposed again.
-    const known = locked.visitId ? await visitKinds(tx, locked.visitId) : new Set<string>();
-    const fresh = proposals.filter((p) => !(ONCE_PER_VISIT.has(p.kind) && known.has(p.kind)));
+    const visitItems = locked.visitId ? await selectVisitSuggestions(tx, locked.visitId) : [];
+    const known = new Set(visitItems.filter((s) => s.status !== "rejected").map((s) => s.kind));
+    const said = new Set(
+      visitItems
+        .filter(
+          (s) =>
+            s.status !== "rejected" &&
+            (s.proposal as { unstructured?: unknown }).unstructured !== true,
+        )
+        .flatMap((s) => sayingsOf(s.proposal)),
+    );
+    const fresh = proposals.filter(
+      (p) =>
+        !(ONCE_PER_VISIT.has(p.kind) && known.has(p.kind)) &&
+        // A note that only repeats what the visit already has ("перегорел контактор") is dropped.
+        // A report the model couldn't read always reaches the office as it is.
+        !(
+          p.kind === "other" &&
+          p.proposal.unstructured !== true &&
+          sayingsOf(p.proposal).some((w) => said.has(w))
+        ),
+    );
     const rows = fresh.map((p, position) => ({
       id: newId(now()),
       messageId: locked.id,
@@ -236,6 +262,7 @@ async function structureReport(
       payload: { messageId: locked.id, suggestionIds: rows.map((r) => r.id) },
     });
     await applyReportedStop(tx, deps, options.requestId, locked, lockedTarget, rows, report, now());
+    for (const r of rows) await askForPhoto(tx, locked, r);
     if (locked.visitId) await refreshCard(tx, locked.visitId);
     return { outcome: "structured" as const, count: rows.length };
   });
@@ -289,10 +316,17 @@ async function applyReportedStop(
 /** Kinds a visit holds once: a second report of the same news adds nothing. */
 const ONCE_PER_VISIT = new Set<string>(["idle_start", "idle_end", "visit", "media"]);
 
-/** The kinds a visit already has, pending or confirmed. */
-async function visitKinds(tx: DbExecutor, visitId: string): Promise<Set<string>> {
-  const rows = await selectVisitSuggestions(tx, visitId);
-  return new Set(rows.filter((s) => s.status !== "rejected").map((s) => s.kind));
+/** An item's words (reason, part, summary), folded for comparing: "Перегорел контактор." = "перегорел контактор". */
+function sayingsOf(proposal: unknown): string[] {
+  const p = (proposal ?? {}) as Record<string, unknown>;
+  return [p.reason, p.part_name, p.summary].flatMap((v) => {
+    if (typeof v !== "string") return [];
+    const folded = v
+      .toLocaleLowerCase()
+      .replace(/[^\p{L}\p{N}]+/gu, " ")
+      .trim();
+    return folded.length >= 3 ? [folded] : [];
+  });
 }
 
 /** Whether a visit has another report with words or a suggestion already (photos show there). */

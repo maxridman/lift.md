@@ -149,7 +149,7 @@ async function sendCard(
       await markSent(tx, row.id, null, now());
       return { outcome: "done" as const };
     }
-    const { text, keyboard } = await drawCard(tx, visit, `card:${row.id}`);
+    const { text, keyboard } = await drawCard(tx, visit, `card:${row.id}`, now());
     let messageId = visit.cardTgMessageId;
     try {
       if (messageId) {

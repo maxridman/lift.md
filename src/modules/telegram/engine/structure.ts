@@ -103,6 +103,22 @@ export function cleanText(text: string, max: number): string {
   return text.replaceAll("\u0000", "").slice(0, max).replaceAll(lone, "\uFFFD");
 }
 
+/**
+ * The words without lift codes ("L-000123", "L000123", "Л-123") and the
+ * punctuation around them: what a report says beyond naming its lift.
+ */
+export function withoutLiftCodes(text: string): string {
+  return text
+    .replace(/(?<![\p{L}\p{N}])[LЛlл][\s-]?\d{1,6}(?![\p{L}\p{N}])/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** Whether a report says anything beyond its lift's code (letters, not only digits or signs). */
+export function saysMoreThanCode(text: string): boolean {
+  return /\p{L}{3,}/u.test(withoutLiftCodes(text));
+}
+
 /** The user turn: the allowed kinds, the local send time, and the report as data. */
 export function buildReport(input: { text: string; targetKind: TargetKind; sentAt: Date }): string {
   // Redact before cutting (no half identifier at the edge); no angle brackets, so the text
