@@ -17,6 +17,7 @@ import {
   insertVisit,
   lockMessages,
   lockOpenVisit,
+  reopenVisitRow,
   selectLatestInVisit,
   selectVisit,
   selectVisitMessages,
@@ -30,7 +31,7 @@ import { type CardItem, type CardItemStatus, renderCard } from "../engine/card";
 import { causeId } from "../engine/ids";
 import { linkLocale, botText } from "../engine/texts";
 import type { InlineKeyboard } from "../ports";
-import { OUTBOUND_QUEUED } from "./outbound";
+import { OUTBOUND_QUEUED, queueMessage } from "./outbound";
 import type { Translate } from "./sender";
 
 /**
@@ -45,15 +46,38 @@ export function encodeCloseVisit(visitId: string): string {
   return `v:${visitId}`;
 }
 
+const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
+
 export function decodeCloseVisit(data: string | undefined): string | null {
-  const match = /^v:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/.exec(
-    data ?? "",
-  );
+  const match = new RegExp(`^v:(${UUID})$`).exec(data ?? "");
   return match ? match[1]! : null;
 }
 
 export function isCloseVisitData(data: string | undefined): boolean {
   return (data ?? "").startsWith("v:");
+}
+
+/** Reopen visit's callback data ("vr:<visit id>", 39 bytes), on a card closed today. */
+export function encodeReopenVisit(visitId: string): string {
+  return `vr:${visitId}`;
+}
+
+export function decodeReopenVisit(data: string | undefined): string | null {
+  const match = new RegExp(`^vr:(${UUID})$`).exec(data ?? "");
+  return match ? match[1]! : null;
+}
+
+export function isReopenVisitData(data: string | undefined): boolean {
+  return (data ?? "").startsWith("vr:");
+}
+
+/** A visit closed with its button today can open again (not one the day ended). */
+export function canReopen(visitRow: VisitRow, now: Date): boolean {
+  return (
+    visitRow.closedAt !== null &&
+    visitRow.closeReason === "button" &&
+    visitRow.day === todayInChisinau(now)
+  );
 }
 
 /**
@@ -128,6 +152,65 @@ export async function endVisit(
 }
 
 /**
+ * Opens a visit closed today again (Max 2026-12-14: "Нужна кнопка открыть
+ * визит после закрытия"): its card gets its buttons back. The caller holds
+ * the visit's lock and has checked `canReopen`; false (nothing changed) when
+ * the chat has another open visit on the lift.
+ */
+export async function reopenVisit(
+  step: { tx: DbExecutor; now: Date },
+  actor: ActorContext,
+  visitRow: VisitRow,
+  chat: ChatRow,
+): Promise<boolean> {
+  if (!(await reopenVisitRow(step.tx, visitRow.id))) return false;
+  await recordAudit(step.tx, actor, {
+    action: "telegram.visit.reopen",
+    entityType: "telegram_visit",
+    entityId: visitRow.id,
+    before: { closedAt: visitRow.closedAt?.toISOString() ?? null },
+    after: { closedAt: null },
+  });
+  await touchVisit(step.tx, visitRow.id, step.now);
+  await refreshCard(step.tx, visitRow.id, chat);
+  return true;
+}
+
+/**
+ * A broken part or a fault with no photo yet (Max 2026-12-14: "Если какая
+ * либо деталь заявлена сломанной нужно чтобы бот запросил сделать видео или
+ * фото данной детали"): the bot asks the report's sender, in reply to the
+ * report, once per item. A visit that already has photos or videos is not asked.
+ */
+export async function askForPhoto(
+  tx: DbExecutor,
+  report: {
+    id: string;
+    chatId: string;
+    tgMessageId: number;
+    tgUserId: number;
+    visitId: string | null;
+  },
+  item: { id: string; kind: string; proposal: unknown },
+): Promise<void> {
+  if (!report.visitId || !PHOTO_KINDS.has(item.kind)) return;
+  if ((await countVisitPhotos(tx, report.visitId)) > 0) return;
+  const chat = await selectChatById(tx, report.chatId);
+  if (!chat || chat.status !== "approved") return;
+  const t = botText(linkLocale(await selectLiveLinkByTg(tx, report.tgUserId)));
+  const what = detailOf(item.kind, item.proposal);
+  await queueMessage(tx, {
+    cause: ["ask-photo", item.id],
+    tgChatId: chat.tgChatId,
+    replyTo: report.tgMessageId,
+    text: what ? t("askPhotoOf", { what: what.slice(0, 120) }) : t("askPhoto"),
+  });
+}
+
+/** Kinds that name something broken: a fault that stops the lift, a part to order. */
+const PHOTO_KINDS = new Set(["idle_start", "part"]);
+
+/**
  * Queues a redraw of a visit's card. The text is drawn when the row is sent
  * (`drawCard`), so the card always shows the visit as it is then; an older
  * refresh still waiting is skipped.
@@ -165,11 +248,19 @@ async function chatOfVisit(tx: DbExecutor, visitId: string) {
   return row ? selectChatById(tx, row.chatId) : undefined;
 }
 
-const ITEM_STATUS: Record<string, CardItemStatus | undefined> = {
-  pending: "pending",
-  confirmed: "confirmed",
-  rejected: "rejected",
-};
+/**
+ * How the chat reads a suggestion: a confirmation by the report's own sender
+ * is the technician's stop (or its end) applied at once, so it reads
+ * "recorded in the CRM", not "confirmed by the office".
+ */
+function itemStatus(
+  s: { status: string; decidedBy: string | null; messageId: string },
+  senderOf: ReadonlyMap<string, string>,
+): CardItemStatus | undefined {
+  if (s.status === "pending" || s.status === "rejected") return s.status;
+  if (s.status !== "confirmed") return undefined;
+  return s.decidedBy && s.decidedBy === senderOf.get(s.messageId) ? "recorded" : "confirmed";
+}
 
 function detailOf(kind: string, proposal: unknown): string | null {
   const p = (proposal ?? {}) as Record<string, unknown>;
@@ -185,14 +276,15 @@ function detailOf(kind: string, proposal: unknown): string | null {
   return text(p.summary);
 }
 
+/** The card's own words for each kind (a stop is a fault, "other" a note). */
 const KIND_KEY = {
-  idle_start: "kindIdleStart",
+  idle_start: "cardKindStop",
   idle_end: "kindIdleEnd",
   part: "kindPart",
-  visit: "kindVisit",
+  visit: "cardKindVisit",
   progress: "kindProgress",
   media: "kindMedia",
-  other: "kindOther",
+  other: "cardKindNote",
 } as const;
 
 /**
@@ -204,6 +296,7 @@ export async function drawCard(
   tx: DbExecutor,
   visitRow: VisitRow,
   requestId: string,
+  now: Date,
 ): Promise<{ text: string; keyboard: InlineKeyboard | undefined }> {
   const reader = systemActor("worker:telegram.card", ["register.read", "servicing.read"], {
     requestId,
@@ -220,8 +313,10 @@ export async function drawCard(
   const first = messages[0];
   const link = first ? await selectLiveLinkByTg(tx, first.tgUserId) : undefined;
   const t = botText(linkLocale(link));
+  // Each report's sender as a CRM user: their own confirmation is a technician's stop.
+  const senders = new Map(messages.map((m) => [m.id, m.userId]));
   const items: CardItem[] = suggestions.flatMap((s) => {
-    const status = ITEM_STATUS[s.status];
+    const status = itemStatus(s, senders);
     return status
       ? [
           {
@@ -244,7 +339,12 @@ export async function drawCard(
     },
     cardTexts(t),
   );
-  if (visitRow.closedAt) return { text, keyboard: undefined };
+  if (visitRow.closedAt) {
+    const keyboard = canReopen(visitRow, now)
+      ? [[{ text: t("buttonReopenVisit"), data: encodeReopenVisit(visitRow.id) }]]
+      : undefined;
+    return { text, keyboard };
+  }
   const latest = await selectLatestInVisit(tx, visitRow.id);
   return { text, keyboard: latest ? cardKeyboard(t, latest.id, visitRow.id) : undefined };
 }
@@ -256,6 +356,7 @@ function cardTexts(t: Translate) {
     inService: t("cardInService"),
     kind: (kind: string) => t(KIND_KEY[kind as keyof typeof KIND_KEY] ?? "kindOther"),
     pending: t("cardPending"),
+    recorded: t("cardRecorded"),
     confirmed: t("cardConfirmed"),
     rejected: (reason: string) => t("cardRejected", { reason }),
     photos: (n: number) => t("cardPhotos", { n }),

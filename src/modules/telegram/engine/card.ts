@@ -3,7 +3,12 @@
  * chat shows for a lift on a day, rewritten after every report, button and
  * office decision. Pure: the service gathers the facts, this draws the text.
  */
-export type CardItemStatus = "pending" | "confirmed" | "rejected";
+/**
+ * An item's state as the chat should read it (Max 2026-12-14): sent to the
+ * office, recorded in the CRM at once (a technician's own stop or its end),
+ * confirmed by the office, or rejected. Nothing reads "done": a fault is not.
+ */
+export type CardItemStatus = "pending" | "recorded" | "confirmed" | "rejected";
 
 export interface CardItem {
   kind: string;
@@ -30,6 +35,7 @@ export interface CardTexts {
   inService: string;
   kind(kind: string): string;
   pending: string;
+  recorded: string;
   confirmed: string;
   rejected(reason: string): string;
   photos(n: number): string;
@@ -37,7 +43,12 @@ export interface CardTexts {
   closed(time: string): string;
 }
 
-const ICON: Record<CardItemStatus, string> = { pending: "⏳", confirmed: "✅", rejected: "❌" };
+const ICON: Record<CardItemStatus, string> = {
+  pending: "📨",
+  recorded: "📌",
+  confirmed: "☑️",
+  rejected: "❌",
+};
 /** Telegram's limit is 4096; the oldest items give way first. */
 const MAX_TEXT = 4000;
 const MAX_DETAIL = 160;
@@ -69,9 +80,7 @@ function itemLine(item: CardItem, t: CardTexts): string {
   const state =
     item.status === "rejected"
       ? t.rejected(flat(item.rejectReason, MAX_DETAIL) ?? "")
-      : item.status === "confirmed"
-        ? t.confirmed
-        : t.pending;
+      : t[item.status];
   return `• ${t.kind(item.kind)}${detail ? `: ${detail}` : ""} — ${ICON[item.status]} ${state}`;
 }
 

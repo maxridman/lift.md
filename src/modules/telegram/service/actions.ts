@@ -36,7 +36,7 @@ import {
   saysStopped,
 } from "../engine/actions";
 import { causeId } from "../engine/ids";
-import { cleanText, type SuggestionKind } from "../engine/structure";
+import { cleanText, type SuggestionKind, withoutLiftCodes } from "../engine/structure";
 import { QUESTION_MS } from "../engine/target";
 import type { InlineKeyboard } from "../ports";
 import type { TgMessage, TgUpdate } from "../schemas";
@@ -45,8 +45,23 @@ import { applyStatusNow } from "./status";
 import { updateSuggestion } from "../db/review";
 import { type IntakeStep, type Sender, senderOf, type Translate } from "./sender";
 import { SUGGESTION_CREATED } from "./structure";
-import { decodeCloseVisit, endVisit, refreshCard } from "./visits";
-import { lockVisit, selectLatestInVisit, selectVisit, selectVisitSuggestions } from "../db/visits";
+import {
+  askForPhoto,
+  canReopen,
+  decodeCloseVisit,
+  decodeReopenVisit,
+  endVisit,
+  refreshCard,
+  reopenVisit,
+} from "./visits";
+import {
+  lockOpenVisit,
+  lockVisit,
+  selectLatestInVisit,
+  selectVisit,
+  selectVisitMessages,
+  selectVisitSuggestions,
+} from "../db/visits";
 import { selectOutbound } from "../db/outbound";
 
 /**
@@ -257,15 +272,26 @@ async function knownFromReport(
 ): Promise<Known | undefined> {
   const kind = MODEL_KIND[action];
   if (!kind) return undefined;
-  const suggestions = await selectSuggestionsOfMessage(step.tx, root.id);
+  // Max 2026-12-14: in a visit, what any of its reports said counts ("перегорел контактор"
+  // said a minute before the press is the reason; the bot doesn't ask again).
+  const suggestions = root.visitId
+    ? await selectVisitSuggestions(step.tx, root.visitId)
+    : await selectSuggestionsOfMessage(step.tx, root.id);
   // Already applied to the lift (the technician's stop shows at once, Max 2026-12-14).
   const applied = suggestions.find(
     (s) => s.status === "confirmed" && s.appliedRef !== null && s.kind === kind,
   );
   if (applied) return { kind: "applied", detail: saidIn(applied.proposal) };
-  const model = suggestions.find(
-    (s) => s.origin === "structurer" && s.status === "pending" && s.kind === kind,
-  );
+  const model =
+    suggestions.find(
+      (s) => s.origin === "structurer" && s.status === "pending" && s.kind === kind,
+    ) ??
+    // A visit's note that only described the fault is the stop's reason once it is pressed.
+    (action === "stopped" && root.visitId
+      ? suggestions.findLast(
+          (s) => s.origin === "structurer" && s.status === "pending" && s.kind === "other",
+        )
+      : undefined);
   if (model) {
     // The technician's own press is their word: a stop is applied, the model's guess retired.
     if (action === "stopped") {
@@ -274,13 +300,11 @@ async function knownFromReport(
     return { kind: "recorded", detail: saidIn(model.proposal) };
   }
   if (action !== "stopped") return undefined;
-  const transcript = await selectTranscript(step.tx, root.id);
-  const words = [root.text ?? "", transcript?.text ?? ""]
-    .map((w) => w.trim())
-    .filter(Boolean)
-    .join("\n");
-  const detail = cleanText(words, MAX_DETAIL);
-  if (detail.length < MIN_REASON || !saysStopped(detail)) return undefined;
+  const detail = root.visitId
+    ? await visitWords(step, root.visitId)
+    : cleanText(await wordsOf(step, root), MAX_DETAIL);
+  // The press says "stopped"; outside a visit the report's own words must say so too.
+  if (detail.length < MIN_REASON || (!root.visitId && !saysStopped(detail))) return undefined;
   const noted = suggestions.some((s) => {
     const p = s.proposal as { button?: unknown; reason?: unknown } | null;
     return (
@@ -288,6 +312,25 @@ async function knownFromReport(
     );
   });
   return { kind: noted ? "recorded" : "words", detail };
+}
+
+/** A report's words: its text and its voice note's transcript. */
+async function wordsOf(step: IntakeStep, m: MessageRow): Promise<string> {
+  const transcript = await selectTranscript(step.tx, m.id);
+  return [m.text ?? "", transcript?.text ?? ""]
+    .map((w) => w.trim())
+    .filter(Boolean)
+    .join("\n");
+}
+
+/** The newest words in a visit that say more than the lift's code, for a stop's reason. */
+async function visitWords(step: IntakeStep, visitId: string): Promise<string> {
+  const messages = await selectVisitMessages(step.tx, [visitId]);
+  for (const m of [...messages].reverse()) {
+    const words = cleanText(withoutLiftCodes(await wordsOf(step, m)), MAX_DETAIL);
+    if (words.length >= MIN_REASON) return words;
+  }
+  return "";
 }
 
 type Known =
@@ -447,6 +490,66 @@ export async function closeVisitPress(
 }
 
 /**
+ * Reopen visit on a card closed today (Max 2026-12-14): someone who reported
+ * in the visit opens it again to fix it; the card gets its buttons back. A
+ * visit the day ended stays closed: today's report opens today's card.
+ */
+export async function reopenVisitPress(
+  step: IntakeStep,
+  chat: ChatRow,
+  callback: Callback,
+  link: LinkRow,
+): Promise<"action" | "button_refused" | "ignored"> {
+  const { tx } = step;
+  const sender = await senderOf(step, link, callback.from);
+  if (!sender) return "ignored";
+  const toast = (text: string) =>
+    queueMessage(tx, {
+      cause: ["cb", callback.id],
+      tgChatId: chat.tgChatId,
+      text,
+      callbackId: callback.id,
+      toast: true,
+    });
+  const visitId = decodeReopenVisit(callback.data);
+  // Same lock order as Close visit: conversation, report, then the visit.
+  await lockConversation(tx, chat.id, callback.from.id);
+  const seen = visitId ? await selectVisit(tx, visitId) : undefined;
+  const own =
+    seen && seen.chatId === chat.id
+      ? await selectLatestInVisit(tx, seen.id, callback.from.id)
+      : undefined;
+  if (own) await lockMessage(tx, own.id);
+  const visit = seen ? await lockVisit(tx, seen.id) : undefined;
+  if (
+    !visit ||
+    visit.chatId !== chat.id ||
+    !own ||
+    !can(sender.actor, ACTION_PERMISSION.elevator)
+  ) {
+    await toast(sender.t("notYours"));
+    return "button_refused";
+  }
+  if (!visit.closedAt) {
+    await toast(sender.t("visitAlreadyOpen"));
+    await refreshCard(tx, visit.id, chat);
+    return "button_refused";
+  }
+  const other = await lockOpenVisit(tx, chat.id, visit.elevatorId);
+  if (!canReopen(visit, step.now) || other) {
+    await toast(sender.t("visitCannotReopen"));
+    await refreshCard(tx, visit.id, chat);
+    return "button_refused";
+  }
+  if (!(await reopenVisit(step, sender.actor, visit, chat))) {
+    await toast(sender.t("visitCannotReopen"));
+    return "button_refused";
+  }
+  await toast(sender.t("visitReopened"));
+  return "action";
+}
+
+/**
  * One button suggestion on a locked report. A second Visit done or Back in
  * service while the first still waits for review is the same news, so it is
  * not added again; a report takes ten button suggestions at most.
@@ -498,6 +601,7 @@ export async function addSuggestion(
     aggregateId: root.id,
     payload: { messageId: root.id, suggestionIds: [id] },
   });
+  if (target.kind === "elevator") await askForPhoto(tx, root, { id, kind, proposal });
   // A technician's stop or return changes the lift's status at once (Max, 2026-12-14).
   if (target.kind === "elevator" && (action === "stopped" || action === "back")) {
     const applied = await applyStatusNow(

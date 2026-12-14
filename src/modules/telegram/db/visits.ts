@@ -1,6 +1,6 @@
-import { and, asc, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
 
-import type { DbExecutor } from "@/platform/db/transaction";
+import { type DbExecutor, postgresError } from "@/platform/db/transaction";
 
 import { media, message, suggestion, visit } from "./schema";
 
@@ -91,6 +91,28 @@ export async function closeVisitRow(
     .where(and(eq(visit.id, id), isNull(visit.closedAt)));
 }
 
+/**
+ * Opens a closed visit again (the card's Reopen visit); false when the chat
+ * has another open visit on the lift meanwhile (visit_open_uq). A savepoint
+ * keeps the caller's transaction usable after that refusal.
+ */
+export async function reopenVisitRow(tx: DbExecutor, id: string): Promise<boolean> {
+  try {
+    const rows = await tx.transaction((sp) =>
+      sp
+        .update(visit)
+        .set({ closedAt: null, closedBy: null, closeReason: null })
+        .where(and(eq(visit.id, id), isNotNull(visit.closedAt)))
+        .returning({ id: visit.id }),
+    );
+    return rows.length > 0;
+  } catch (error) {
+    const pg = postgresError(error);
+    if (pg?.code === "23505" && pg.constraint === "visit_open_uq") return false;
+    throw error;
+  }
+}
+
 export async function touchVisit(tx: DbExecutor, id: string, at: Date): Promise<void> {
   await tx
     .update(visit)
@@ -170,6 +192,26 @@ export async function selectLatestInVisit(
     .orderBy(desc(message.sentAt), desc(message.tgMessageId))
     .limit(1);
   return row;
+}
+
+/**
+ * The visits a person reported in since a day, newest first, at most `limit`
+ * (for /problems: one row per visit, the caller keeps a lift's latest).
+ */
+export async function selectRecentVisitsOf(
+  tx: DbExecutor,
+  tgUserId: number,
+  sinceDay: string,
+  limit: number,
+): Promise<VisitRow[]> {
+  const rows = await tx
+    .selectDistinct({ visit })
+    .from(visit)
+    .innerJoin(message, eq(message.visitId, visit.id))
+    .where(and(eq(message.tgUserId, tgUserId), gte(visit.day, sinceDay)))
+    .orderBy(desc(visit.day), desc(visit.openedAt), asc(visit.id))
+    .limit(limit);
+  return rows.map((r) => r.visit);
 }
 
 /** A visit's suggestions, except those a later one replaced, oldest first. */
