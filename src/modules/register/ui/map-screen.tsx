@@ -202,11 +202,9 @@ export function MapScreen({
               </ul>
             </Card>
             {selected ? (
-              <Card
-                title={selected.addressLine}
-                description={selected.locality}
-                actions={
-                  canWrite ? (
+              <Card>
+                <div className="flex flex-col gap-3 text-body">
+                  {canWrite ? (
                     <div className="flex flex-wrap gap-2">
                       {!selected.checked ? (
                         <Button
@@ -228,10 +226,13 @@ export function MapScreen({
                         {t("movePin")}
                       </Button>
                     </div>
-                  ) : null
-                }
-              >
-                <div className="flex flex-col gap-3 text-body">
+                  ) : null}
+                  <div className="flex min-w-0 flex-col gap-0.5">
+                    <h2 className="text-card-title break-words text-text">
+                      {selected.addressLine}
+                    </h2>
+                    <p className="text-secondary text-text-muted">{selected.locality}</p>
+                  </div>
                   <div className="flex flex-wrap gap-2">
                     <Badge tone={selected.checked ? "success" : "neutral"}>
                       {selected.checked ? t("checked") : t("notChecked")}
