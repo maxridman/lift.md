@@ -1,6 +1,5 @@
 import { readFileSync } from "node:fs";
-import { createRequire } from "node:module";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 
 import { logger } from "@/platform/logger";
 
@@ -12,13 +11,17 @@ import { logger } from "@/platform/logger";
  * the Latin, Latin Extended (Romanian) and Cyrillic subsets. Server-only.
  * Read once and cached; if a file can't be read, that document falls back
  * to system fonts, a warning is logged and the next call tries again.
- * Needs the packages on disk: the worker image (build stage) has them; the
- * Next standalone web image does not, so call it from the worker only.
+ * Needs the packages on disk under `<cwd>/node_modules` (direct dependencies,
+ * so pnpm links them there): the worker image (build stage) has them; the
+ * Next standalone web image does not, so call it from the worker only. Paths
+ * are built at run time (no `require.resolve`), so the web build doesn't
+ * try to bundle the CSS and font files.
  */
 
 const SOURCES = [
   {
-    css: "@fontsource-variable/inter/wght.css",
+    pkg: "@fontsource-variable/inter",
+    css: "wght.css",
     files: [
       "inter-latin-wght-normal.woff2",
       "inter-latin-ext-wght-normal.woff2",
@@ -26,11 +29,13 @@ const SOURCES = [
     ],
   },
   {
-    css: "@fontsource/space-grotesk/latin-700.css",
+    pkg: "@fontsource/space-grotesk",
+    css: "latin-700.css",
     files: ["space-grotesk-latin-700-normal.woff2"],
   },
   {
-    css: "@fontsource/space-grotesk/latin-ext-700.css",
+    pkg: "@fontsource/space-grotesk",
+    css: "latin-ext-700.css",
     files: ["space-grotesk-latin-ext-700-normal.woff2"],
   },
 ] as const;
@@ -60,11 +65,12 @@ export function inlineFontFaces(
 export function brandFontCss(): string {
   if (cached !== undefined) return cached;
   try {
-    const require = createRequire(import.meta.url);
-    const css = SOURCES.map(({ css, files }) => {
-      const path = require.resolve(css);
-      const dir = join(dirname(path), "files");
-      return inlineFontFaces(readFileSync(path, "utf8"), files, (f) => readFileSync(join(dir, f)));
+    const root = join(process.cwd(), "node_modules");
+    const css = SOURCES.map(({ pkg, css, files }) => {
+      const dir = join(root, pkg);
+      return inlineFontFaces(readFileSync(join(dir, css), "utf8"), files, (f) =>
+        readFileSync(join(dir, "files", f)),
+      );
     }).join("\n");
     cached = css;
     return css;
