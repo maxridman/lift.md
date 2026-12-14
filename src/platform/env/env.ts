@@ -127,6 +127,16 @@ const serverEnvSchema = z
       (value) => (value === "" ? undefined : value),
       z.string().min(8).optional(),
     ),
+    // Background map styles, light and dark (ADR-071, `@/platform/map`): an https URL or a
+    // same-origin path. Unset uses OpenFreeMap's public styles; their origins join the CSP.
+    MAP_STYLE_LIGHT_URL: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z.union([z.url({ protocol: /^https?$/ }), z.string().regex(/^\/[\w./-]*$/)]).optional(),
+    ),
+    MAP_STYLE_DARK_URL: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z.union([z.url({ protocol: /^https?$/ }), z.string().regex(/^\/[\w./-]*$/)]).optional(),
+    ),
     // HTML to PDF (QR label sheets from M1 phase 11, statements in M2). Internal only.
     GOTENBERG_URL: z.preprocess(
       (value) => (value === "" ? undefined : value),

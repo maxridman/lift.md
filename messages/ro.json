@@ -116,6 +116,11 @@
       "failed": "Căutarea a eșuat. Încercați din nou.",
       "empty": "Nimic găsit",
       "minLength": "Tastați cel puțin {count, plural, one {# caracter} few {# caractere} other {# de caractere}}"
+    },
+    "map": {
+      "zoomIn": "Mărește",
+      "zoomOut": "Micșorează",
+      "loadFailed": "Harta nu a putut fi încărcată. Lista de mai jos funcționează în continuare."
     }
   },
   "shell": {

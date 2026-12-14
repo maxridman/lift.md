@@ -8,10 +8,10 @@
     "node": ">=24 <25"
   },
   "scripts": {
-    "dev": "next dev",
-    "dev:preview": "ENABLE_UI_PREVIEW=1 next dev",
-    "build": "next build",
-    "build:preview": "ENABLE_UI_PREVIEW=1 next build",
+    "dev": "tsx scripts/map-assets.ts && next dev",
+    "dev:preview": "tsx scripts/map-assets.ts && ENABLE_UI_PREVIEW=1 next dev",
+    "build": "tsx scripts/map-assets.ts && next build",
+    "build:preview": "tsx scripts/map-assets.ts && ENABLE_UI_PREVIEW=1 next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
@@ -60,6 +60,7 @@
     "flatpickr": "4.6.13",
     "grammy": "1.48.0",
     "lucide-react": "1.90.0",
+    "maplibre-gl": "6.22.0",
     "next": "16.5.1",
     "next-intl": "4.17.2",
     "next-themes": "0.4.6",

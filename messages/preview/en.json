@@ -406,7 +406,10 @@
         "procurement": "Procurement",
         "installation": "Installation"
       },
-      "media": "Media"
+      "media": "Media",
+      "maps": "Maps",
+      "mapPick": "Click a pin to select it.",
+      "mapPicker": "Location picker"
     }
   }
 }

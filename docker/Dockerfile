@@ -71,6 +71,8 @@ RUN apt-get update && apt-get upgrade -y --no-install-recommends \
   && groupadd --system app && useradd --system --gid app --no-create-home app
 COPY --from=build --chown=app:app /app/.next/standalone ./
 COPY --from=build --chown=app:app /app/.next/static ./.next/static
+# Static files: app icons (ADR-066) and the map worker (ADR-071). Standalone output leaves them out.
+COPY --from=build --chown=app:app /app/public ./public
 USER app
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --retries=3 \

@@ -116,6 +116,11 @@
       "failed": "The search failed. Try again.",
       "empty": "Nothing found",
       "minLength": "Type at least {count, plural, one {# character} other {# characters}}"
+    },
+    "map": {
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "loadFailed": "The map could not be loaded. The list below still works."
     }
   },
   "shell": {
