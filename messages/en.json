@@ -1864,7 +1864,8 @@
       "priceNeeded": "Price needed",
       "setPrice": "Set price",
       "setPriceTitle": "Set the part's price",
-      "priced": "Price saved"
+      "priced": "Price saved",
+      "backDescription": "The lift's stop ends the day before this date; that month's draft statement is recalculated."
     },
     "assignees": {
       "title": "Technicians",
@@ -3675,7 +3676,13 @@
     "problemsTitle": "Lifts with open problems (your visits in the last 14 days):",
     "problemsNone": "Your lifts have no open problems in the last 14 days.",
     "problemsPending": "{n, plural, one {# item waiting for the office} other {# items waiting for the office}}",
-    "problemsReopened": "The card for {lift} is open: fix or add to it with the buttons under it.",
+    "liftCardHint": "📨 means the item was sent to the office and waits for its decision (the office confirms or rejects it). ✏️ N changes your item N, 🗑 N removes it. The buttons below add something new; “🟢 Back in service” ends the stop.",
+    "buttonEditItem": "✏️ {n}",
+    "buttonWithdrawItem": "🗑 {n}",
+    "itemWithdrawn": "Item removed.",
+    "itemDecided": "The office already decided on this item; it can't be changed.",
+    "itemNoEdit": "This item can only be removed: remove it and write it again.",
+    "helpFix": "How to fix: send /problems and press the lift to open its card. Under it, ✏️ N changes your item N, 🗑 N removes it, and “🟢 Back in service” ends the stop. “📨 waiting for the office” means the item was sent to the office, which confirms or rejects it. Send news about a lift in the group with its code (for example L-000123).",
     "problemsOlder": "The visit to {lift} was on {day}. Send the code {code} with a description in the group, and the bot opens today's card.",
     "askPhoto": "📷 Please send a photo or video of the broken part, so the office can order the right one.",
     "askPhotoOf": "📷 Please send a photo or video: {what}. It helps the office order the right thing.",

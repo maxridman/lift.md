@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { recordAudit } from "@/modules/audit";
 import { can } from "@/platform/actor";
+import { todayInChisinau } from "@/platform/dates";
 import { newId } from "@/platform/ids";
 import { emit } from "@/platform/outbox";
 
@@ -42,7 +43,9 @@ import type { InlineKeyboard } from "../ports";
 import type { TgMessage, TgUpdate } from "../schemas";
 import { queueMessage } from "./outbound";
 import { applyStatusNow } from "./status";
-import { updateSuggestion } from "../db/review";
+import { lockSuggestion } from "../db/review";
+import { selectChatById } from "../db/chats";
+import { retireItem, showLiftCard } from "./lift-card";
 import { type IntakeStep, type Sender, senderOf, type Translate } from "./sender";
 import { SUGGESTION_CREATED } from "./structure";
 import {
@@ -99,6 +102,8 @@ const ADDED_TEXT = {
 const detailSchema = z.strictObject({
   action: z.enum(["stopped", "part", "progress", "materials"]),
   at: z.iso.datetime(),
+  /** ✏️ on the lift card: the item the answer replaces (lift-card.ts). */
+  replaces: z.uuid().optional(),
 });
 
 /** The buttons for a report with this target, two a row; none where the sender may not act. */
@@ -152,13 +157,23 @@ export async function answerQuickAction(
       ? await selectLatestInVisit(tx, pressed.visitId, callback.from.id)
       : undefined;
   const root = own ? await lockMessage(tx, own.id) : pressed;
-  // Only the report's own sender, in its own chat, acts on it.
-  if (!root || root.chatId !== chat.id || root.tgUserId !== callback.from.id) {
+  // The lift card /problems opens in the private chat acts on the presser's own report in
+  // the group (Max 2026-12-14); it is posted again after each press.
+  const remote = root !== undefined && root.chatId !== chat.id && chat.kind === "private";
+  // Only the report's own sender, in its own chat (or their private chat), acts on it.
+  if (!root || (root.chatId !== chat.id && !remote) || root.tgUserId !== callback.from.id) {
     await toast(sender.t("notYours"));
     return "button_refused";
   }
-  // A closed visit takes no more news; its card has no buttons left.
-  if (root.visitId && (await selectVisit(tx, root.visitId))?.closedAt) {
+  // From the private chat, the report's group must still be one the bot works in.
+  if (remote && !(await groupApproved(tx, root.chatId))) {
+    await toast(sender.t("notYours"));
+    return "button_refused";
+  }
+  // A closed visit takes no more news; its card has no buttons left. A private lift card
+  // acts only on today's visit.
+  const visitOf = root.visitId ? await selectVisit(tx, root.visitId) : undefined;
+  if (visitOf?.closedAt || (remote && (!visitOf || visitOf.day !== todayInChisinau(step.now)))) {
     await toast(sender.t("visitAlreadyClosed"));
     return "button_refused";
   }
@@ -177,6 +192,7 @@ export async function answerQuickAction(
     const added = await addSuggestion(step, sender, root, target, decoded.action, null, step.now);
     await toast(sender.t(ADDED_TEXT[added], { action: label }));
     if (root.visitId) await refreshCard(tx, root.visitId);
+    if (remote && root.visitId) await liftCardAgain(step, sender, chat, callback, root.visitId);
     return added === "added" || added === "applied" ? "action" : "button_refused";
   }
   if (open && open.expiresAt > step.now && open.step !== "detail") {
@@ -222,12 +238,13 @@ export async function answerQuickAction(
       // The card shows it; the press answers with a pop-up only.
       await toast(text.slice(0, 200));
       await refreshCard(tx, root.visitId);
+      if (remote) await liftCardAgain(step, sender, chat, callback, root.visitId);
     } else {
       await queueMessage(tx, {
         cause,
         tgChatId: chat.tgChatId,
         text,
-        replyTo: root.tgMessageId,
+        ...(remote ? {} : { replyTo: root.tgMessageId }),
         callbackId: callback.id,
       });
     }
@@ -237,7 +254,8 @@ export async function answerQuickAction(
     cause,
     tgChatId: chat.tgChatId,
     text: sender.t(ASK[decoded.action]!),
-    replyTo: root.tgMessageId,
+    // A group report can't be replied to from the private chat.
+    ...(remote ? {} : { replyTo: root.tgMessageId }),
     callbackId: callback.id,
   });
   await saveConversation(tx, {
@@ -251,6 +269,24 @@ export async function answerQuickAction(
     at: step.now,
   });
   return "action";
+}
+
+async function groupApproved(tx: IntakeStep["tx"], chatId: string): Promise<boolean> {
+  return (await selectChatById(tx, chatId))?.status === "approved";
+}
+
+/** The private lift card again, at the bottom of the chat; the pressed copy goes away. */
+function liftCardAgain(
+  step: IntakeStep,
+  sender: Sender,
+  chat: ChatRow,
+  callback: Callback,
+  visitId: string,
+): Promise<void> {
+  return showLiftCard(step, sender, callback.from.id, chat, visitId, {
+    cause: ["cb", callback.id, "card"],
+    ...(callback.message ? { clearMessageId: callback.message.message_id } : {}),
+  });
 }
 
 /** What a needs-detail action makes, for a model suggestion's kind. */
@@ -350,23 +386,12 @@ function saidIn(proposal: unknown): string {
 const MIN_REASON = 8;
 
 /** The model's suggestion the technician's own press replaced (one news, one item). */
-async function supersede(
+function supersede(
   step: IntakeStep,
   sender: Sender,
   model: { id: string; version: number },
 ): Promise<void> {
-  await updateSuggestion(step.tx, model.id, {
-    status: "superseded",
-    decidedAt: step.now,
-    version: model.version + 1,
-  });
-  await recordAudit(step.tx, sender.actor, {
-    action: "telegram.suggestion.supersede",
-    entityType: "telegram_suggestion",
-    entityId: model.id,
-    before: { status: "pending" },
-    after: { status: "superseded", by: "button" },
-  });
+  return retireItem(step, sender.actor, model, "button");
 }
 
 function quoteDetail(detail: string): string {
@@ -409,13 +434,31 @@ export async function answerDetail(
     await reply("actionNotAllowed");
     return;
   }
-  if (root.visitId && (await selectVisit(tx, root.visitId))?.closedAt) {
+  const remote = root.chatId !== chat.id;
+  if (
+    (root.visitId && (await selectVisit(tx, root.visitId))?.closedAt) ||
+    (remote && !(await groupApproved(tx, root.chatId)))
+  ) {
     await reply("visitAlreadyClosed");
     return;
   }
-  const { action, at } = parsed.data;
+  const { action, at, replaces } = parsed.data;
+  // ✏️: the item it changes must still wait for the office, and be this sender's, on this report.
+  const old = replaces ? await lockSuggestion(tx, replaces) : undefined;
+  if (
+    replaces &&
+    (old?.suggestion.status !== "pending" ||
+      old.message.id !== root.id ||
+      old.message.tgUserId !== conversation.tgUserId)
+  ) {
+    await reply("itemDecided");
+    return;
+  }
   const detail = cleanText(text, 1000);
   const added = await addSuggestion(step, sender, root, target, action, detail, new Date(at));
+  if (old && (added === "added" || added === "applied")) {
+    await retireItem(step, sender.actor, old.suggestion, "edit");
+  }
   if (root.visitId && added !== "full") {
     // The card shows the answer; the question leaves the chat (Max 2026-12-14).
     const prompt = await selectOutbound(tx, conversation.promptOutboundId);
@@ -429,6 +472,11 @@ export async function answerDetail(
       });
     }
     await refreshCard(tx, root.visitId);
+    if (remote) {
+      await showLiftCard(step, sender, conversation.tgUserId, chat, root.visitId, {
+        cause: ["detail", message.chat.id, message.message_id, "card"],
+      });
+    }
     return;
   }
   await reply(ADDED_TEXT[added], { action: sender.t(LABEL[action]) });
@@ -460,19 +508,22 @@ export async function closeVisitPress(
   // Same lock order as a report: the sender's conversation, their report, then the visit.
   await lockConversation(tx, chat.id, callback.from.id);
   const seen = visitId ? await selectVisit(tx, visitId) : undefined;
+  // From the lift card in the private chat (Max 2026-12-14), the visit is the group's.
+  const remote = seen !== undefined && seen.chatId !== chat.id && chat.kind === "private";
+  const visitChat = remote ? await selectChatById(tx, seen.chatId) : seen ? chat : undefined;
   const own =
-    seen && seen.chatId === chat.id
+    seen && visitChat?.id === seen.chatId && visitChat.status === "approved"
       ? await selectLatestInVisit(tx, seen.id, callback.from.id)
       : undefined;
   const root = own ? await lockMessage(tx, own.id) : undefined;
   const visit = seen ? await lockVisit(tx, seen.id) : undefined;
-  if (!visit || visit.chatId !== chat.id) {
+  if (!visit || !visitChat || visit.chatId !== visitChat.id) {
     await toast(sender.t("notYours"));
     return "button_refused";
   }
   if (visit.closedAt) {
     await toast(sender.t("visitAlreadyClosed"));
-    await refreshCard(tx, visit.id, chat);
+    await refreshCard(tx, visit.id, visitChat);
     return "button_refused";
   }
   if (!root || root.visitId !== visit.id || !can(sender.actor, ACTION_PERMISSION.elevator)) {
@@ -484,8 +535,9 @@ export async function closeVisitPress(
     (s) => s.kind === "visit" && s.status !== "rejected",
   );
   if (!hasVisit) await addSuggestion(step, sender, root, target, "visit", null, step.now);
-  await endVisit(step, sender.actor, visit, chat, link.userId);
+  await endVisit(step, sender.actor, visit, visitChat, link.userId);
   await toast(sender.t("visitClosed"));
+  if (remote) await liftCardAgain(step, sender, chat, callback, visit.id);
   return "action";
 }
 
