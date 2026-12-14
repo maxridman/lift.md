@@ -72,6 +72,7 @@ export default async function MonthPage({
       closeBlockers={blockers}
       close={canClose ? closePeriodAction : undefined}
       reopen={can(actor, "billing.period.reopen") ? reopenPeriodAction : undefined}
+      pdfZipHref={`/api/v1/billing/periods/${month}/statements.zip`}
       comparisonHref={
         canExport ? `/api/v1/billing/periods/${month}/statements.xlsx?locale=${locale}` : undefined
       }

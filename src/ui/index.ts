@@ -78,6 +78,7 @@ export { type LabelDrawing, LabelPicture } from "./data/label-picture";
 export { MoneyText } from "./data/money-text";
 export { Pagination } from "./data/pagination";
 export { hasRemoteImages, SafeHtmlFrame, type SafeHtmlFrameProps } from "./data/safe-html-frame";
+export { PdfFrame, type PdfFrameProps } from "./data/pdf-frame";
 export { EmptyState, ErrorState } from "./data/states";
 export { StatusBadge } from "./data/status-badge";
 export { FinancialSummary, type FinancialRow } from "./data/financial-summary";

@@ -26,6 +26,7 @@ import {
   type KanbanMove,
   KpiCard,
   LabelPicture,
+  PdfFrame,
   type LatLon,
   LocationPicker,
   type MapPin,
@@ -298,6 +299,7 @@ export function ShowcaseScreen() {
                 ],
               }}
             />
+            <PdfFrame src="about:blank" title="PdfFrame" openLabel="Open PDF" />
           </div>
         </Card>
       </Section>

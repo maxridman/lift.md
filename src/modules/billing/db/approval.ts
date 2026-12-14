@@ -327,6 +327,32 @@ export async function selectVersionForPdf(db: DbExecutor, versionId: string) {
   };
 }
 
+/**
+ * The month's statements whose live version has a PDF, by number, for the
+ * ZIP download: the file, the number and version, and the client's name as
+ * printed on the act (from the version's document snapshot).
+ */
+export async function selectMonthPdfs(db: DbExecutor, month: string) {
+  const { rows } = await db.execute<{
+    pdf_file_id: string;
+    number: string;
+    version_no: number;
+    client_name: string | null;
+  }>(sql`
+    SELECT v.pdf_file_id, s.number, v.version_no,
+           v.snapshot #>> '{document,client,legalName}' AS client_name
+      FROM billing.statement s
+      JOIN billing.statement_version v ON v.id = s.live_version_id
+     WHERE s.period_month = ${month}::date AND v.pdf_file_id IS NOT NULL AND s.number IS NOT NULL
+     ORDER BY s.number COLLATE "C"`);
+  return rows.map((r) => ({
+    fileId: r.pdf_file_id,
+    number: r.number,
+    versionNo: Number(r.version_no),
+    clientName: r.client_name,
+  }));
+}
+
 /** Attaches the rendered PDF once; false when another run attached one first. */
 export async function attachPdf(db: DbExecutor, versionId: string, fileId: string) {
   const { rows } = await db.execute<{ id: string }>(sql`

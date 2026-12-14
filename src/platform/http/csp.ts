@@ -27,6 +27,8 @@ export function buildCsp(
     // The map library's web worker, served from /map/ (ADR-071). 'strict-dynamic' ignores
     // 'self' in script-src, so workers need their own directive.
     "worker-src 'self'",
+    // The statement PDF preview: our file route redirects to the storage's presigned URL.
+    `frame-src 'self'${files}`,
     "frame-ancestors 'none'",
     "base-uri 'self'",
     "form-action 'self'",

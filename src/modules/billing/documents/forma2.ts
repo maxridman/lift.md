@@ -430,7 +430,7 @@ ${rows}
   ${totals(doc, t, milestone)}
   <section class="sign">
     <div><div class="eyebrow">${t.supplier}</div><div class="who">${e(s.signerName)}</div><div class="line"></div><div class="under">${t.signature} · ${t.stamp} · ${t.date} ${formatDate(doc.issueDate)}</div></div>
-    <div><div class="eyebrow">${t.client}</div><div class="who"></div><div class="line"></div><div class="under">${t.signature} · ${t.stamp} · ${t.date}</div></div>
+    <div><div class="eyebrow">${t.client}</div><div class="who">${e(doc.client.legalName)}</div><div class="line"></div><div class="under">${t.signature} · ${t.stamp} · ${t.date}</div></div>
   </section>
 </main>
 </body>

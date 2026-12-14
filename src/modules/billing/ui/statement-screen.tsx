@@ -17,6 +17,7 @@ import {
   DescriptionList,
   MoneyText,
   PageHeader,
+  PdfFrame,
   StatusBadge,
   useTableUrlState,
 } from "@/ui";
@@ -313,6 +314,16 @@ export function StatementScreen({
             ]}
           />
         </Card>
+
+        {c.pdfFileId ? (
+          <Card title={t("statement.preview")}>
+            <PdfFrame
+              src={`/api/v1/files/${c.pdfFileId}?view=1`}
+              title={statement.number ?? t("statement.preview")}
+              openLabel={t("statement.openPdf")}
+            />
+          </Card>
+        ) : null}
 
         <DataTable
           tableId="billing-statement-lines"
