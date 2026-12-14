@@ -4,6 +4,8 @@
  * A building's pin colour: red when any of its lifts is stopped today, grey
  * when nobody has checked the pin (address lookup or import), else blue.
  */
+import { distanceM } from "./location";
+
 export type PinState = "working" | "stopped" | "unchecked";
 
 export interface MapFilterBuilding {
@@ -62,4 +64,16 @@ export function countByState(
   const counts: Record<PinState, number> = { working: 0, stopped: 0, unchecked: 0 };
   for (const b of buildings) counts[pinState(b, stopped)] += 1;
   return counts;
+}
+
+/** The `limit` buildings closest to a point, nearest first, with their distance in metres. */
+export function nearestBuildings<T extends { lat: number; lon: number }>(
+  buildings: readonly T[],
+  here: { lat: number; lon: number },
+  limit: number,
+): (T & { distanceM: number })[] {
+  return buildings
+    .map((b) => ({ ...b, distanceM: Math.round(distanceM(here, b)) }))
+    .sort((a, b) => a.distanceM - b.distanceM)
+    .slice(0, limit);
 }

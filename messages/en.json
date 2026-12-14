@@ -1486,7 +1486,33 @@
     "tgRefused": "This account can't sign in. Ask an administrator.",
     "tgExpired": "This link has expired. Close lift.md and open it again from the bot.",
     "tgError": "Something went wrong. Try again.",
-    "retry": "Try again"
+    "retry": "Try again",
+    "location": {
+      "imHere": "I'm here: set location",
+      "confirmTitle": "Set the building's pin where you stand?",
+      "accuracy": "Your phone is accurate to about {m} m.",
+      "accuracyUnknown": "Your phone didn't say how accurate it is.",
+      "rough": "That is rough: step outside near the entrance and try again if you can.",
+      "moveBy": "The pin moves by {m} m.",
+      "confirm": "Set pin here",
+      "outside": "Your phone reports a place outside Moldova. Try again in a moment.",
+      "problems": {
+        "denied": "Location access is off. Allow it for Telegram or the browser, then try again.",
+        "unavailable": "Your phone can't tell where it is right now. Turn on location and try again.",
+        "timeout": "Finding your location took too long. Try again outside or near a window."
+      }
+    },
+    "nearMe": "Lifts near me",
+    "nearby": {
+      "title": "Lifts near me",
+      "findMe": "Find me",
+      "finding": "Finding where you are…",
+      "hint": "Tap “Find me” to see the nearest lifts. Your position stays on this phone.",
+      "metres": "{m} m",
+      "km": "{km} km",
+      "nearest": "Nearest buildings",
+      "empty": "No pinned buildings yet."
+    }
   },
   "audit": {
     "title": "History",

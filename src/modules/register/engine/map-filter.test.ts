@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { countByState, filterMapBuildings, pinState } from "./map-filter";
+import { countByState, filterMapBuildings, nearestBuildings, pinState } from "./map-filter";
 
 const b = (
   id: string,
@@ -60,5 +60,18 @@ describe("filterMapBuildings", () => {
 describe("countByState", () => {
   it("counts each colour for the legend", () => {
     expect(countByState(all, stopped)).toEqual({ working: 1, stopped: 1, unchecked: 1 });
+  });
+});
+
+describe("nearestBuildings", () => {
+  it("sorts by distance from the phone and keeps the closest", () => {
+    const here = { lat: 47.0245, lon: 28.8323 };
+    const near = { id: "near", lat: 47.0246, lon: 28.8324 };
+    const mid = { id: "mid", lat: 47.03, lon: 28.84 };
+    const far = { id: "far", lat: 47.76, lon: 27.93 };
+    const result = nearestBuildings([far, mid, near], here, 2);
+    expect(result.map((b) => b.id)).toEqual(["near", "mid"]);
+    expect(result[0]!.distanceM).toBeLessThan(20);
+    expect(result[1]!.distanceM).toBeGreaterThan(500);
   });
 });

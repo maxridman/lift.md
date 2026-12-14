@@ -1486,7 +1486,33 @@
     "tgRefused": "Acest cont nu se poate conecta. Contactați un administrator.",
     "tgExpired": "Legătura a expirat. Închideți lift.md și deschideți-l din nou din bot.",
     "tgError": "A apărut o eroare. Încercați din nou.",
-    "retry": "Încercați din nou"
+    "retry": "Încercați din nou",
+    "location": {
+      "imHere": "Sunt aici: setează locația",
+      "confirmTitle": "Setați pinul clădirii unde vă aflați?",
+      "accuracy": "Telefonul are o precizie de aproximativ {m} m.",
+      "accuracyUnknown": "Telefonul nu a indicat precizia.",
+      "rough": "Este aproximativ: ieșiți lângă intrare și încercați din nou, dacă puteți.",
+      "moveBy": "Pinul se mută cu {m} m.",
+      "confirm": "Setează pinul aici",
+      "outside": "Telefonul indică un loc în afara Moldovei. Încercați din nou peste un moment.",
+      "problems": {
+        "denied": "Accesul la locație este oprit. Permiteți-l pentru Telegram sau browser și încercați din nou.",
+        "unavailable": "Telefonul nu poate determina locația acum. Porniți locația și încercați din nou.",
+        "timeout": "Determinarea locației a durat prea mult. Încercați afară sau lângă o fereastră."
+      }
+    },
+    "nearMe": "Ascensoare în apropiere",
+    "nearby": {
+      "title": "Ascensoare în apropiere",
+      "findMe": "Găsește-mă",
+      "finding": "Se determină locația…",
+      "hint": "Apăsați „Găsește-mă” pentru a vedea cele mai apropiate ascensoare. Poziția rămâne pe acest telefon.",
+      "metres": "{m} m",
+      "km": "{km} km",
+      "nearest": "Cele mai apropiate clădiri",
+      "empty": "Încă nu sunt clădiri cu pin."
+    }
   },
   "audit": {
     "title": "Istoric",
