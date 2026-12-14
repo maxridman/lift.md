@@ -19,8 +19,6 @@ export const createTaskSchema = z.object({
   description: optText(MAX_DESCRIPTION),
   assigneeId: z.uuid(),
   dueOn: z.iso.date().nullish(),
-  elevatorId: z.uuid().nullish(),
-  projectId: z.uuid().nullish(),
 });
 
 export const updateTaskSchema = z.object({
@@ -36,6 +34,11 @@ export const setTaskStatusSchema = z.object({
   status: z.enum(TASK_STATUSES),
   /** The version the person saw; omitted by the bot's Done button (it acts on the task as it is). */
   version: z.number().int().min(1).optional(),
+});
+
+/** The Tasks page always sends the version it showed (the bot's Done button acts on the task as it is). */
+export const setTaskStatusFormSchema = setTaskStatusSchema.extend({
+  version: z.number().int().min(1),
 });
 
 export const listTasksSchema = z.object({

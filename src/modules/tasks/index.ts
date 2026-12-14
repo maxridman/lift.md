@@ -10,6 +10,7 @@ export {
 export {
   createTaskSchema,
   listTasksSchema,
+  setTaskStatusFormSchema,
   setTaskStatusSchema,
   taskIdSchema,
   updateTaskSchema,

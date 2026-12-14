@@ -112,7 +112,7 @@ async function myTasks(step: IntakeStep, { actor, t }: Sender): Promise<string> 
   if (project) {
     const tasks = await listMyTasks(step.tx, actor, { limit: SHOWN + 1 });
     total += tasks.length;
-    for (const { task, projectNumber } of tasks) {
+    for (const { task, projectNumber } of tasks.slice(0, SHOWN)) {
       const due = task.dueOn ? ` (${t("due", { date: task.dueOn })})` : "";
       lines.push(`• ${projectNumber} · ${task.title}${due}`);
     }

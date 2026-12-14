@@ -55,12 +55,18 @@ export default async function TasksPage({
     source: task.source as TaskView["source"],
     about: about.get(task.id) ?? null,
     canSetDone: canSetStatus(actor, task, "done"),
+    // A cancelled task comes back only through its giver (or tasks.manage).
+    canReopen:
+      task.status === "cancelled"
+        ? canSetStatus(actor, task, "cancelled")
+        : canSetStatus(actor, task, "open"),
     canCancel: canSetStatus(actor, task, "cancelled"),
     canEdit: canSeeAll || task.createdBy === me,
   }));
   const taskId = query.task && tasks.some((x) => x.id === query.task) ? query.task : null;
   return (
     <TasksScreen
+      key={taskId ?? "none"}
       side={side}
       tasks={tasks}
       counts={{ [side]: tasks.filter((x) => x.status === "open").length }}

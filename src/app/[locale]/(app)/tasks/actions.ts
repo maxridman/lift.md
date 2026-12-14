@@ -5,7 +5,7 @@ import {
   createTask,
   createTaskSchema,
   setTaskStatus,
-  setTaskStatusSchema,
+  setTaskStatusFormSchema,
   updateTask,
   updateTaskSchema,
 } from "@/modules/tasks";
@@ -33,7 +33,7 @@ export async function updateTaskAction(raw: unknown) {
 export async function setTaskStatusAction(raw: unknown) {
   return runAction(
     raw,
-    setTaskStatusSchema,
+    setTaskStatusFormSchema,
     async (ctx, i) => {
       await setTaskStatus(getDb(), ctx, i);
     },

@@ -22,6 +22,9 @@ import { type IntakeStep, senderOf } from "./sender";
  * mention of someone not linked gets a hint, once a day per chat and name.
  */
 const WORK = "tasks.work";
+/** One message gives at most this many tasks, and names at most this many unlinked people. */
+const MAX_MENTIONS = 10;
+const MAX_HINTS = 3;
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 
 /** The mentions of a message (text or caption), or null when it names nobody. */
@@ -50,7 +53,9 @@ export async function mentionTasks(
       s,
     ]),
   );
-  const links = await selectLiveLinksMentioned(tx, mentions.usernames, mentions.userIds);
+  const usernames = mentions.usernames.slice(0, MAX_MENTIONS);
+  const userIds = mentions.userIds.slice(0, MAX_MENTIONS);
+  const links = await selectLiveLinksMentioned(tx, usernames, userIds);
   const byName = new Map<string, LinkRow>();
   for (const l of links) {
     const name = l.tgUsername?.toLowerCase();
@@ -61,14 +66,16 @@ export async function mentionTasks(
   const take = (l: LinkRow | undefined) => {
     if (l && staff.has(l.userId) && l.userId !== link.userId) assignees.set(l.userId, l);
   };
-  for (const name of mentions.usernames) {
+  for (const name of usernames) {
     const l = byName.get(name);
-    if (!l || !staff.has(l.userId)) unlinked.push(name);
+    // Only a name nobody linked gets the hint; a linked person who can't take tasks is skipped.
+    if (!l) unlinked.push(name);
     else take(l);
   }
-  for (const id of mentions.userIds) take(links.find((l) => l.tgUserId === id));
+  for (const id of userIds) take(links.find((l) => l.tgUserId === id));
+  const capped = [...assignees].slice(0, MAX_MENTIONS);
 
-  for (const name of unlinked) {
+  for (const name of unlinked.slice(0, MAX_HINTS)) {
     await queueMessage(tx, {
       cause: ["mention-unlinked", chat.tgChatId, name, utcDay(step.now)],
       tgChatId: chat.tgChatId,
@@ -76,7 +83,7 @@ export async function mentionTasks(
       text: sender.t("mentionNotLinked", { name: `@${name}` }),
     });
   }
-  if (assignees.size === 0) return 0;
+  if (capped.length === 0) return 0;
 
   // The task points at the stored report when intake kept one (its lift links the task), else
   // at an id derived from the Telegram message, so a repeated update still gives one task.
@@ -92,7 +99,7 @@ export async function mentionTasks(
   const giver = staff.get(link.userId)?.name ?? from.first_name;
 
   const names: string[] = [];
-  for (const [userId, assignee] of assignees) {
+  for (const [userId, assignee] of capped) {
     const { id, created } = await createTelegramTask(tx, sender.actor, {
       assigneeId: userId,
       title,
@@ -117,7 +124,7 @@ export async function mentionTasks(
     replyTo: message.message_id,
     text: sender.t("taskCreated", { names: names.join(", "), count: names.length }),
   });
-  return assignees.size;
+  return capped.length;
 }
 
 /** The Done button's callback data ("tk:<task id>", 39 bytes). */
@@ -152,7 +159,8 @@ export async function taskDonePress(
       callbackId: callback.id,
       text,
     });
-  if (!sender || !taskId || !can(sender.actor, WORK)) {
+  // The task's words are shown only in the person's private chat with the bot.
+  if (!sender || !taskId || !can(sender.actor, WORK) || chat.kind !== "private") {
     await reply(botText(linkLocale(link, callback.from.language_code))("taskCantClose"));
     return "button_refused";
   }

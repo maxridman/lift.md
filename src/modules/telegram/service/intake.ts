@@ -187,6 +187,8 @@ export async function intakeReport(
     }
   }
 
+  // A task message (quiet) about no lift is not a field report: nothing to keep or review.
+  if (opts.quiet && !target && !burstRootId) return "ignored";
   let options: PickerOptions | null = null;
   if (!target && !burstRootId) {
     if (kind === "text" && !stickerReplaced) {

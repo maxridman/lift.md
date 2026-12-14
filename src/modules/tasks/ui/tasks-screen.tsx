@@ -56,6 +56,7 @@ export interface TaskView {
   /** The lift or project it is about, with a link. */
   about: { label: string; href: string } | null;
   canSetDone: boolean;
+  canReopen: boolean;
   canCancel: boolean;
   canEdit: boolean;
 }
@@ -216,7 +217,17 @@ export function TasksScreen({
           content: s === side ? table : null,
         }))}
       />
-      {open ? <TaskDrawer task={open} actions={actions} onClose={() => setOpenId(null)} /> : null}
+      {open ? (
+        <TaskDrawer
+          task={open}
+          actions={actions}
+          onClose={() => {
+            setOpenId(null);
+            // A link that opened this task (?task=) is spent once the drawer closes.
+            if (openTaskId) router.replace(side === "mine" ? pathname : `${pathname}?side=${side}`);
+          }}
+        />
+      ) : null}
       {creating ? (
         <SchemaFormDrawer
           open
@@ -292,7 +303,7 @@ function TaskDrawer({
                 {t("markDone")}
               </Button>
             ) : null}
-            {task.canSetDone && task.status !== "open" ? (
+            {task.canReopen && task.status !== "open" ? (
               <Button
                 size="sm"
                 variant="secondary"

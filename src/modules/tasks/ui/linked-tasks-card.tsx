@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 
 import { Link } from "@/i18n/navigation";
-import { Card, StatusBadge } from "@/ui";
+import { Card, DateText, StatusBadge } from "@/ui";
 
 /** An open task as a short line on a lift or project page. */
 export interface LinkedTaskView {
@@ -43,7 +43,11 @@ export function LinkedTasksCard({ tasks }: { tasks: LinkedTaskView[] }) {
                 {task.title}
               </Link>
               <span className="text-secondary text-text-muted">{task.assignee}</span>
-              {task.dueOn ? <span className="text-secondary numeric">{task.dueOn}</span> : null}
+              {task.dueOn ? (
+                <span className="text-secondary numeric">
+                  <DateText value={task.dueOn} />
+                </span>
+              ) : null}
               <StatusBadge domain="task" status="open" />
             </li>
           ))}

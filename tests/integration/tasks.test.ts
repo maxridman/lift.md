@@ -73,8 +73,9 @@ describeWithDb("general tasks", () => {
       description: "despre contract",
       assigneeId: taker.userId,
       dueOn: "2026-12-20",
-      elevatorId: liftId,
     });
+    // A lift comes on a task only from Telegram (its report); set it here for the lift card.
+    await db.execute(sql`UPDATE tasks.task SET elevator_id = ${liftId} WHERE id = ${id}`);
     expect(await getTask(db, taker, { id })).toMatchObject({
       title: "Sunați clientul",
       status: "open",

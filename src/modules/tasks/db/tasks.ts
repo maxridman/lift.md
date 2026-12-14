@@ -23,7 +23,10 @@ export async function insertTask(db: DbExecutor, row: typeof task.$inferInsert):
   const inserted = await db
     .insert(task)
     .values(row)
-    .onConflictDoNothing()
+    .onConflictDoNothing({
+      target: [task.sourceRef, task.assigneeId],
+      where: sql`${task.sourceRef} IS NOT NULL`,
+    })
     .returning({ id: task.id });
   return inserted.length > 0;
 }
@@ -62,7 +65,7 @@ export interface TaskFilter {
   limit: number;
 }
 
-/** Newest first; open ones by due date are sorted by the screen. */
+/** Newest first. */
 export async function selectTasks(db: DbExecutor, f: TaskFilter): Promise<TaskRow[]> {
   const person = f.person
     ? f.person.side === "mine"

@@ -125,7 +125,10 @@ describeWithDb("telegram @mention tasks", () => {
           id: `cb${++callbackId}`,
           from,
           data,
-          message: { message_id: 1, chat: { id: chatId, type: "private" } },
+          message: {
+            message_id: 1,
+            chat: { id: chatId, type: chatId < 0 ? "supergroup" : "private" },
+          },
         },
       },
       when,
@@ -265,6 +268,9 @@ describeWithDb("telegram @mention tasks", () => {
     const [task] = await tasksOf(vasileUser.userId);
     // Someone else's press closes nothing.
     expect(await press(petru, petru.id, `tk:${task!.id}`, at(20))).toBe("button_refused");
+    expect((await tasksOf(vasileUser.userId))[0]!.status).toBe("open");
+    // The button works only in the private chat, where the task's words were sent.
+    expect(await press(vasile, MAINT, `tk:${task!.id}`, at(20))).toBe("button_refused");
     expect((await tasksOf(vasileUser.userId))[0]!.status).toBe("open");
 
     expect(await press(vasile, vasile.id, `tk:${task!.id}`, at(21))).toBe("task_done");

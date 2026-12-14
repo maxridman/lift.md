@@ -154,8 +154,8 @@ export async function createTask(
         description: data.description,
         assigneeId: data.assigneeId,
         dueOn: data.dueOn ?? null,
-        elevatorId: data.elevatorId ?? null,
-        projectId: data.projectId ?? null,
+        elevatorId: null,
+        projectId: null,
         source: "crm",
         sourceRef: null,
       },
@@ -336,8 +336,8 @@ export async function listTasks(
 }
 
 /**
- * Open tasks on one lift or project, for its page. A lift's work is shared:
- * anyone who works on tasks sees what is still open there.
+ * Open tasks on one lift or project, for its page: the reader's own (given
+ * or received), or everyone's with tasks.manage.
  */
 export async function listLinkedTasks(
   db: DbExecutor,
