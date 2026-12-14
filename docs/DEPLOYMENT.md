@@ -63,7 +63,7 @@
 | `QR_BASE_URL` | origin printed on QR stickers, `https://qr.lift.md` ([ADR-037](DECISIONS.md#adr-037)); origin only, fixed before the first real print | M1 |
 | `SERVICE_PHONE` | lift.md service phone, printed on stickers and shown to a logged-out scan (optional) | M1 |
 | `CLAMD_URL` | worker only: clamd as `tcp://host:3310` (M5, ADR-063); unset means files are served without a malware scan (`skipped`) and the worker logs a warning | M5 |
-| `TELEGRAM_BOT_TOKEN` | app and worker: the bot's token from BotFather (M5, ADR-063); unset means the bot is off (updates are still stored, nothing is sent) | M5 |
+| `TELEGRAM_BOT_TOKEN` | app and worker: the bot's token from BotFather (M5, ADR-063); unset means the bot is off (updates are still stored, nothing is sent). The app needs it too for the Telegram Mini App sign-in (ADR-066): without it `POST /api/v1/auth/telegram` answers 404 and `/tg` shows "Something went wrong". On Railway the app references the worker's (`${{worker.TELEGRAM_BOT_TOKEN}}`, set 2026-12-14) | M5 |
 | `TELEGRAM_WEBHOOK_SECRET` | app and worker: 32 to 256 of `A-Z a-z 0-9 _ -`, the webhook's secret header; unset means the webhook answers 404 and the worker does not register it. Generate with `openssl rand -hex 32` | M5 |
 | `TELEGRAM_BOT_USERNAME` | app: the bot's username without `@`, for the profile's "Open the bot" deep link; unset shows only the `/start <code>` line | M5 |
 | `TELEGRAM_API_ROOT`, `TELEGRAM_FILE_ROOT` | worker: our own `telegram-bot-api` service (Bot API on 8081, file endpoint on 8082, private network, e.g. `http://telegram-bot-api.railway.internal:8081` and `:8082`). Both set raises the report file limit from the cloud's 20 MB to 200 MB (video, ADR-018). Unset means the cloud API | M5 phase 5 |
