@@ -15,6 +15,7 @@ import {
   upsertChat,
 } from "../db/chats";
 import { clearOldPayloads, finishUpdate, insertUpdate, lockChat, lockUpdate } from "../db/inbox";
+import { lockConversation } from "../db/messages";
 import {
   endLink,
   insertLink,
@@ -25,6 +26,7 @@ import {
   type LinkRow,
 } from "../db/links";
 import { isActionData } from "../engine/actions";
+import { isHelpQuestion } from "../engine/help";
 import { command, hashCode, startCode, tgDisplayName, utcDay } from "../engine/ids";
 import { linkLocale, botText } from "../engine/texts";
 import {
@@ -37,6 +39,7 @@ import {
 import { answerQuickAction, closeVisitPress, reopenVisitPress } from "./actions";
 import { isCloseVisitData, isReopenVisitData } from "./visits";
 import { answerListCommand, answerProblemPress, isProblemData } from "./commands";
+import { answerItemPress, isItemData } from "./lift-card";
 import { answerButton, intakeReport, type IntakeOutcome } from "./intake";
 import { botActor, queueMessage } from "./outbound";
 import { askLanguage, chooseLanguage, isLanguageData } from "./language";
@@ -309,6 +312,7 @@ async function pressedButton(
   if (isCloseVisitData(callback.data)) return closeVisitPress(step, chat, callback, link);
   if (isReopenVisitData(callback.data)) return reopenVisitPress(step, chat, callback, link);
   if (isProblemData(callback.data)) return answerProblemPress(step, chat, callback, link);
+  if (isItemData(callback.data)) return answerItemPress(step, chat, callback, link);
   if (isReminderData(callback.data)) return answerReminder(step, chat, callback, link);
   if (isLanguageData(callback.data)) return chooseLanguage(step, chat, callback, link);
   if (isTaskData(callback.data)) return taskDonePress(step, chat, callback, link);
@@ -339,12 +343,34 @@ async function replyToCommand(
     return askLanguage(step, message, link, from);
   }
   if (cmd) return "ignored";
+  if (chat.kind === "private" && (await asksForHelp(step, chat, message, from))) {
+    // Max 2026-12-14: "Как ее исправить ?" got no answer. A short how-to question in the
+    // private chat (not the answer to an open question) gets the how-to, not a report.
+    await queueMessage(step.tx, {
+      cause: ["help", message.chat.id, message.message_id],
+      tgChatId: message.chat.id,
+      replyTo: message.message_id,
+      text: botText(linkLocale(link, from.language_code))("helpFix"),
+    });
+    return "help";
+  }
   // A message that @mentions colleagues in a group gives them tasks; it is still kept as a
   // report (its lift, if named, goes on the task), but the bot asks no "which lift?" about it.
   const mentions = chat.kind === "private" ? null : messageMentions(message);
   const outcome = await intakeReport(step, chat, message, from, link, { quiet: mentions !== null });
   if (mentions) await mentionTasks(step, chat, message, from, link, mentions);
   return outcome;
+}
+
+async function asksForHelp(
+  step: Step,
+  chat: ChatRow,
+  message: TgMessage,
+  from: TgUser,
+): Promise<boolean> {
+  if (!isHelpQuestion(message.text)) return false;
+  const open = await lockConversation(step.tx, chat.id, from.id);
+  return !open || open.expiresAt <= step.now;
 }
 
 /** At most one "link your account" hint a day per person and chat; no media is fetched. */

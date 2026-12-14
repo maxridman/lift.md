@@ -61,6 +61,22 @@ describe("renderCard", () => {
     ]);
   });
 
+  it("numbers the items for the lift card /problems opens, so buttons can name them", () => {
+    const text = renderCard(
+      facts({
+        items: [
+          { kind: "part", detail: "rope ×2", status: "pending", rejectReason: null },
+          { kind: "visit", detail: null, status: "pending", rejectReason: null },
+        ],
+      }),
+      texts,
+      { numbered: true },
+    );
+    expect(text).toContain("1. part: rope ×2 — 📨 sent to the office");
+    expect(text).toContain("2. visit — 📨 sent to the office");
+    expect(text).not.toContain("•");
+  });
+
   it("says when the office confirmed the stop, and when the visit was closed", () => {
     const text = renderCard(
       facts({
