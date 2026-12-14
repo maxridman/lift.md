@@ -90,6 +90,18 @@ const year = new Date().getFullYear();
       </ul>
     </section>
 
+    <div class="marquee" aria-hidden="true">
+      <div class="mq-track">
+        {[0, 1].map(() => (
+          <span class="mq-set">
+            {["KLEEMANN", t.services.newTag, t.services.modernTag, t.services.serviceTag, t.services.accessTag, "24/7", "Augustelift · lift.md"].map((w) => (
+              <span>{w}</span>
+            ))}
+          </span>
+        ))}
+      </div>
+    </div>
+
     <section class="numbers center" id="about">
       <div class="wrap">
         <h2 class="big-line r">{t.numbers.line1} <span class="soft">{t.numbers.line2}</span></h2>
@@ -226,6 +238,8 @@ const year = new Date().getFullYear();
 
   <script>
     import { initSite } from "../scripts/site.ts";
+    import { initMotion } from "../scripts/motion.ts";
+    initMotion();
     initSite();
   </script>
 </Base>
