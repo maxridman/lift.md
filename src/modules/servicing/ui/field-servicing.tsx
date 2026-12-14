@@ -39,7 +39,7 @@ type Drawer = "visit" | "stopped" | "back" | "part" | null;
 
 /** Photos, videos and PDFs, as the servicing upload purpose allows (SERVICING_MEDIA). */
 const MEDIA_ACCEPT =
-  "image/jpeg,image/png,image/webp,image/heic,application/pdf,video/mp4,video/quicktime";
+  "image/jpeg,image/png,image/webp,image/heic,application/pdf,video/mp4,video/quicktime,audio/mp4,audio/x-m4a,audio/webm";
 
 /**
  * The phone page's work buttons and their forms (M2 phase 4): log a visit
@@ -80,7 +80,13 @@ export function FieldServicingButtons({
       label: t("visit.files"),
       hint: t("visit.filesHint"),
       kind: "files",
-      upload: { purpose: "servicing.media", accept: MEDIA_ACCEPT, camera: true, maxFiles: 20 },
+      upload: {
+        purpose: "servicing.media",
+        accept: MEDIA_ACCEPT,
+        camera: true,
+        voice: true,
+        maxFiles: 20,
+      },
     },
   ];
   const stoppedFields: FieldSpec[] = [

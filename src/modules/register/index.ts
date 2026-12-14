@@ -32,6 +32,7 @@ export {
   setLocation,
 } from "./service/locations";
 export { type MapTileRange, readMapTiles } from "./service/map-tiles";
+export { ELEVATOR_PHOTOS, setElevatorPhoto, setElevatorPhotoSchema } from "./service/photos";
 export {
   attachElevatorToContract,
   cancelContractUnitEntry,

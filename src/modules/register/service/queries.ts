@@ -194,6 +194,7 @@ export async function getElevator(db: Db, ctx: ActorContext, elevatorId: string,
     capacityKg: row.capacityKg,
     stops: row.stops,
     commissionedOn: row.commissionedOn,
+    photoFileId: row.photoFileId,
     archived: row.archivedAt !== null,
     building: parent
       ? {

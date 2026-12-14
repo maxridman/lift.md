@@ -161,6 +161,7 @@ CREATE TABLE register.elevator (
   stops smallint CHECK (stops > 0),
   commissioned_on  date,
   status           text NOT NULL DEFAULT 'active' CHECK (status IN ('active','decommissioned')),
+  photo_file_id    uuid REFERENCES documents.file(id),    -- optional profile photo (migration 0072, Max 2026-12-14); FK by hand, partial index elevator_photo_file_idx
   external_ref     text UNIQUE,
   created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
   created_by uuid NOT NULL, updated_by uuid NOT NULL,

@@ -36,11 +36,11 @@ import { actingUserId, type Deps, mapConflicts } from "./common";
 const LOG = "servicing.log.write" satisfies PermissionCode;
 const READ = "servicing.read" satisfies PermissionCode;
 
-/** Files on service log entries: what can be uploaded, and who may (documents). */
+/** Files on service log entries: what can be uploaded, and who may (documents); m4a and webm are voice notes. */
 export const SERVICING_MEDIA: UploadPolicy = {
   ownerModule: "servicing",
   permission: LOG,
-  allowedTypes: ["jpg", "png", "webp", "heic", "pdf", "mp4", "mov"],
+  allowedTypes: ["jpg", "png", "webp", "heic", "pdf", "mp4", "mov", "m4a", "webm"],
 };
 
 export async function addServiceLogEntry(
