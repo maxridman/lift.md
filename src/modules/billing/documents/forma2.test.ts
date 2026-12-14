@@ -58,8 +58,9 @@ const doc = (over: Partial<Forma2Document> = {}): Forma2Document => ({
 describe("forma2Html", () => {
   it("prints the Forma 2 header, the elevator row and the VAT totals", () => {
     const html = forma2Html(doc());
-    expect(html).toContain("ACT DE RECEPŢIE A LUCRĂRILOR ÎNDEPLINITE");
-    expect(html).toContain("În luna OCTOMBRIE 2026");
+    expect(html).toContain("Act de recepție a lucrărilor îndeplinite");
+    expect(html).toContain("Forma 2");
+    expect(html).toContain("În luna octombrie 2026");
     expect(html).toContain("Nr. 668/1 din 04.02.2021");
     expect(html).toMatch(/1\s417,69/u);
     expect(html).toMatch(/TVA 20\s%/u);
@@ -84,10 +85,55 @@ describe("forma2Html", () => {
         exemptionText: "Fără TVA (conform p.16 art.103 din CF RM)",
       }),
     );
-    expect(html).toContain("АКТ ПРИЁМКИ ВЫПОЛНЕННЫХ РАБОТ");
-    expect(html).toContain("За ОКТЯБРЬ 2026");
+    expect(html).toContain("Акт приёмки выполненных работ");
+    expect(html).toContain("За октябрь 2026");
     expect(html).toContain("Fără TVA (conform p.16 art.103 din CF RM)");
     expect(html).not.toContain("НДС 20");
+  });
+
+  it("prints the brand: logo, both parties' details and the signature lines", () => {
+    const html = forma2Html(
+      doc({
+        client: {
+          legalName: "Vibro SRL",
+          idno: "1002600000002",
+          vatPayerCode: null,
+          legalAddress: "str. C 3",
+        },
+        fontCss: "@font-face{font-family:'Inter Variable'}",
+      }),
+    );
+    expect(html).toContain('aria-label="lift.md, AugusteLIFT"');
+    expect(html).toContain("@font-face{font-family:'Inter Variable'}");
+    expect(html).toContain("1002600000002");
+    expect(html).toContain("str. C 3");
+    expect(html).toContain("Antreprenor");
+    expect(html).toContain("Beneficiar");
+    expect(html).toContain("Test S.");
+    expect(html).toContain("L.Ș.");
+    expect(html).not.toMatch(/https?:\/\//u);
+  });
+
+  it("sums up many addresses in the strip; the table still lists each", () => {
+    const base = doc();
+    const elevators = ["a", "b", "c", "d"].map((id) => ({
+      ...base.elevators[0]!,
+      id,
+      address: `str. ${id}`,
+    }));
+    const lines = elevators.map((x) => ({ ...base.lines[0]!, elevatorId: x.id }));
+    const html = forma2Html(doc({ elevators, lines }));
+    expect(html).toContain("4 adrese, vezi tabelul");
+    expect(html).toContain("str. d");
+  });
+
+  it("keeps footer values inside their CSS string", () => {
+    const base = doc();
+    const html = forma2Html(
+      doc({ supplier: { ...base.supplier, legalAddress: 'x"; } </style><script>' } }),
+    );
+    expect(html).not.toContain("</style><script>");
+    expect(html).not.toContain('x";');
   });
 
   it("shows billable days only when a stop cut the month", () => {
@@ -124,7 +170,7 @@ describe("forma2Html", () => {
     expect(html).toContain("Avans, contract INST-1 (OF-0003)");
     expect(html).toContain("Denumirea lucrărilor");
     expect(html).not.toContain("În luna");
-    expect(html).not.toContain("Nr. stații");
+    expect(html).not.toContain("Stații");
     expect(html).toContain("TVA 20");
     expect(html).toContain(formatAmount(1_200_000n));
   });

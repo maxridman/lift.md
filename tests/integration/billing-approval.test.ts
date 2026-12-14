@@ -338,11 +338,11 @@ describeWithDb("billing approval", () => {
     ).toBe("rendered");
 
     const [ruHtml, comHtml] = renderer.rendered as [string, string];
-    expect(ruHtml).toContain("АКТ ПРИЁМКИ ВЫПОЛНЕННЫХ РАБОТ");
+    expect(ruHtml).toContain("Акт приёмки выполненных работ");
     expect(ruHtml).toContain("Fără TVA (conform p.16 art.103 din CF RM)");
     expect(ruHtml).toMatch(/2\s000,00/u);
     expect(ruHtml).toContain(sr.number!);
-    expect(comHtml).toContain("ACT DE RECEPŢIE");
+    expect(comHtml).toContain("Act de recepție");
     expect(comHtml).toContain("TVA 20");
     expect(comHtml).toMatch(/1\s200,00/u);
 

@@ -4,6 +4,7 @@ import { type ObjectStorage, type PdfRenderer, storeFile } from "@/modules/docum
 import { recordAudit } from "@/modules/audit";
 import { type ActorContext, authorize } from "@/platform/actor";
 import type { Db } from "@/platform/db/transaction";
+import { brandFontCss } from "@/platform/html/fonts";
 import { logger } from "@/platform/logger";
 
 import { attachPdf, selectVersionForPdf } from "../db/approval";
@@ -81,6 +82,7 @@ export async function renderStatementPdf(
     totalBani: v.totalBani,
     vatRateBp: taxed?.vatRateBp ?? null,
     exemptionText,
+    fontCss: brandFontCss(),
   });
   const bytes = await deps.renderer.render(html, { paper: "A4" });
   const stored = await storeFile(db, ctx, deps.storage, {
