@@ -4,7 +4,16 @@ import { QrCode, RefreshCw } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
-import { Button, Card, ConfirmDialog, DateText, DescriptionList, useActionRunner } from "@/ui";
+import {
+  Button,
+  Card,
+  ConfirmDialog,
+  DateText,
+  DescriptionList,
+  type LabelDrawing,
+  LabelPicture,
+  useActionRunner,
+} from "@/ui";
 
 import { rotateQrTagAction } from "../actions";
 import type { ElevatorQr } from "../service/qr";
@@ -19,11 +28,14 @@ import { SendToPrinterButton } from "./send-to-printer";
 export function ElevatorQrCard({
   elevatorId,
   qr,
+  label,
   canManage,
   active,
 }: {
   elevatorId: string;
   qr: ElevatorQr;
+  /** The sticker as printed (CRM revision 1, remark 4); null when not shown. */
+  label?: LabelDrawing | null;
   canManage: boolean;
   active: boolean;
 }) {
@@ -73,6 +85,11 @@ export function ElevatorQrCard({
 
   return (
     <Card title={t("title")}>
+      {qr && label ? (
+        <div className="mb-4">
+          <LabelPicture label={label} title={t("labelPicture")} />
+        </div>
+      ) : null}
       {qr ? (
         <DescriptionList
           items={[

@@ -982,7 +982,12 @@
       "description": "Companies and associations we service, with their buildings, contracts and bank details.",
       "new": "Add Client",
       "search": "Search by name or IDNO",
-      "empty": "No clients match"
+      "empty": "No clients match",
+      "tabs": {
+        "all": "All",
+        "maintenance": "Maintenance",
+        "installation": "Installation"
+      }
     },
     "client": {
       "legalName": "Legal name",
@@ -1092,7 +1097,8 @@
         "freight_elevator": "Freight Elevator",
         "escalator": "Escalator",
         "lifting_platform": "Lifting Platform",
-        "other": "Other"
+        "other": "Other",
+        "travelator": "Travelator"
       },
       "status": "Status",
       "statuses": {
@@ -1338,7 +1344,8 @@
         },
         "labelPicture": "Printed sticker {n}",
         "more": "and {count, plural, one {# more sticker} other {# more stickers}}"
-      }
+      },
+      "labelPicture": "The sticker as printed"
     },
     "companyLookup": {
       "label": "Find in the State Register",
@@ -1474,8 +1481,29 @@
         "house": "Accurate to the house",
         "street": "Accurate to the street",
         "locality": "Only the locality"
+      },
+      "share": "Share",
+      "linkCopied": "Google Maps link copied",
+      "copyFailed": "Could not copy the link"
+    },
+    "agreement": {
+      "label": "Agreement",
+      "types": {
+        "maintenance": "Maintenance",
+        "installation": "Installation",
+        "none": "No Contract"
       }
-    }
+    },
+    "equipment": {
+      "label": "Equipment Type",
+      "types": {
+        "elevator": "Elevator",
+        "travelator": "Travelator",
+        "escalator": "Escalator",
+        "other": "Other"
+      }
+    },
+    "tableTruncated": "Only the first 5,000 matches are shown and sorted. Narrow the search or filters."
   },
   "roleAdmin": {
     "title": "Roles",
@@ -1835,7 +1863,9 @@
       "kpiApproved": "Approved",
       "kpiTotal": "Month total",
       "profileMissing": "Add the company details before the first approval: they are printed on every statement.",
-      "profileMissingAction": "Add company details"
+      "profileMissingAction": "Add company details",
+      "generateSelected": "Generate for selected",
+      "generatedSelected": "Generated again for {count, plural, one {# client} other {# clients}}"
     },
     "checklist": {
       "title": "Before approval",
@@ -1876,7 +1906,8 @@
       },
       "empty": "No statements yet",
       "emptyHint": "Generate the month's statements to review them here.",
-      "noMatch": "No statements match"
+      "noMatch": "No statements match",
+      "idleDeduction": "Taken off for stopped days, before VAT"
     },
     "statement": {
       "title": "Statement {contract}, {month}",
