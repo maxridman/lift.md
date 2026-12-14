@@ -201,6 +201,18 @@ export async function getElevator(db: Db, ctx: ActorContext, elevatorId: string,
           type: parent.type,
           addressLine: parent.addressLine,
           locality: parent.locality,
+          // The building's map pin (ADR-071), shared by its lifts.
+          location:
+            parent.lat !== null && parent.lon !== null
+              ? {
+                  lat: Number(parent.lat),
+                  lon: Number(parent.lon),
+                  source: parent.locationSource,
+                  precision: parent.locationPrecision,
+                  accuracyM: parent.locationAccuracyM,
+                  checked: parent.locationCheckedAt !== null,
+                }
+              : null,
         }
       : null,
     clientId: summary?.clientId ?? null,

@@ -2,7 +2,7 @@
 
 import { Pencil } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { Link } from "@/i18n/navigation";
 import {
@@ -33,10 +33,13 @@ export function ElevatorDetailScreen({
   elevator: e,
   feesVisible,
   qr,
+  location,
 }: {
   elevator: ElevatorDetail;
   feesVisible: boolean;
   qr: ElevatorQr;
+  /** The location card (ADR-071), beside the sticker. */
+  location?: ReactNode;
 }) {
   const t = useTranslations("register");
   const tn = useTranslations("nav");
@@ -143,6 +146,7 @@ export function ElevatorDetailScreen({
           canManage={permissions.has("register.qr.manage")}
           active={e.status === "active" && !e.archived}
         />
+        {location}
       </div>
       {editing ? (
         <SchemaFormDrawer
