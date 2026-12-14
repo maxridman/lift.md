@@ -900,7 +900,8 @@
     "mail_erase": "Erase a person's emails",
     "files_private": "Use My Files",
     "files_shared": "Use Shared Files",
-    "files_manage": "Manage all folders and rights"
+    "files_manage": "Manage all folders and rights",
+    "printing_printers_manage": "Manage label printers"
   },
   "permissionGroups": {
     "identity": "Users",
@@ -918,7 +919,8 @@
     "payroll": "Payroll",
     "telegram": "Telegram",
     "mail": "Mail",
-    "files": "Files"
+    "files": "Files",
+    "printing": "Printers"
   },
   "register": {
     "form": {
@@ -2087,6 +2089,10 @@
       "goodsReceived": {
         "title": "Your Order Arrived",
         "body": "All goods for {number} have arrived."
+      },
+      "printFailed": {
+        "title": "Stickers Not Printed",
+        "body": "{labels, plural, one {# sticker} other {# stickers}}: {reason, select, paper_out {the printer is out of labels} ribbon_out {the printer is out of ribbon} head_open {the printer's head is open} offline {the printer is offline} unknown {not sure they printed, check the printer} other {the printer reported an error}}. Fix it and send again."
       },
       "specReceived": {
         "title": "Specification Received",

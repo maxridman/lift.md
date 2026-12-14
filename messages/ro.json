@@ -900,7 +900,8 @@
     "mail_erase": "Ștergere e-mailuri ale unei persoane",
     "files_private": "Utilizare Fișierele mele",
     "files_shared": "Utilizare Fișiere comune",
-    "files_manage": "Gestionare toate dosarele și drepturile"
+    "files_manage": "Gestionare toate dosarele și drepturile",
+    "printing_printers_manage": "Gestionează imprimantele de etichete"
   },
   "permissionGroups": {
     "identity": "Utilizatori",
@@ -918,7 +919,8 @@
     "payroll": "Salarii",
     "telegram": "Telegram",
     "mail": "E-mail",
-    "files": "Fișiere"
+    "files": "Fișiere",
+    "printing": "Imprimante"
   },
   "register": {
     "form": {
@@ -2087,6 +2089,10 @@
       "goodsReceived": {
         "title": "Comanda Dvs. a Sosit",
         "body": "Au sosit toate bunurile pentru {number}."
+      },
+      "printFailed": {
+        "title": "Stickere Netipărite",
+        "body": "{labels, plural, one {# sticker} few {# stickere} other {# de stickere}}: {reason, select, paper_out {imprimanta nu mai are etichete} ribbon_out {imprimanta nu mai are ribbon} head_open {capul imprimantei este deschis} offline {imprimanta nu este conectată} unknown {nu e sigur că s-au tipărit, verificați imprimanta} other {imprimanta a raportat o eroare}}. Remediați și trimiteți din nou."
       },
       "specReceived": {
         "title": "Specificație Primită",

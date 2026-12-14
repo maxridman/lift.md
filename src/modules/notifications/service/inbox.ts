@@ -60,6 +60,23 @@ const TEMPLATES = {
   "procurement.request.created": { permission: "procurement.manage", data: REQUEST_DATA },
   "procurement.goods.partial": { permission: "procurement.read", data: REQUEST_DATA },
   "procurement.goods.received": { permission: "procurement.read", data: REQUEST_DATA },
+  // A sticker print job failed or was lost (ADR-071): to whoever sent it.
+  "printing.job.failed": {
+    permission: "register.qr.manage",
+    data: z.strictObject({
+      jobId: z.uuid(),
+      reason: z.enum([
+        "paper_out",
+        "ribbon_out",
+        "head_open",
+        "printer_error",
+        "offline",
+        "no_answer",
+        "unknown",
+      ]),
+      labels: z.number().int().min(0).max(1000),
+    }),
+  },
   // A vendor specification arrived (M6 phase 2): to the opportunity's owner.
   "sales.spec.received": {
     permission: "sales.read",

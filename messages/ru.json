@@ -900,7 +900,8 @@
     "mail_erase": "Удаление писем человека",
     "files_private": "Мои файлы",
     "files_shared": "Общие файлы",
-    "files_manage": "Управление всеми папками и правами"
+    "files_manage": "Управление всеми папками и правами",
+    "printing_printers_manage": "Управление принтерами этикеток"
   },
   "permissionGroups": {
     "identity": "Пользователи",
@@ -918,7 +919,8 @@
     "payroll": "Зарплата",
     "telegram": "Telegram",
     "mail": "Почта",
-    "files": "Файлы"
+    "files": "Файлы",
+    "printing": "Принтеры"
   },
   "register": {
     "form": {
@@ -2087,6 +2089,10 @@
       "goodsReceived": {
         "title": "Ваш Заказ Поступил",
         "body": "Все товары по {number} поступили."
+      },
+      "printFailed": {
+        "title": "Наклейки Не Напечатаны",
+        "body": "{labels, plural, one {# наклейка} few {# наклейки} many {# наклеек} other {# наклейки}}: {reason, select, paper_out {в принтере закончились этикетки} ribbon_out {в принтере закончилась лента} head_open {открыта печатающая головка} offline {принтер не подключён} unknown {неизвестно, напечатались ли они, проверьте принтер} other {принтер сообщил об ошибке}}. Исправьте и отправьте снова."
       },
       "specReceived": {
         "title": "Спецификация Получена",

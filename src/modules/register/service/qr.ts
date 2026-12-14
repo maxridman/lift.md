@@ -5,10 +5,12 @@ import { z } from "zod";
 
 import { recordAudit } from "@/modules/audit";
 import type { PdfRenderer } from "@/modules/documents";
+import { queuePrintJob } from "@/modules/printing";
 import { type ActorContext, authorize, can, type PermissionCode } from "@/platform/actor";
 import type { Db, DbExecutor } from "@/platform/db/transaction";
 import { todayInChisinau } from "@/platform/dates";
 import { newId } from "@/platform/ids";
+import { markProcessed } from "@/platform/outbox";
 import { Conflict, NotFound } from "@/platform/problem";
 
 import {
@@ -282,4 +284,84 @@ export async function renderQrLabelsZpl(
   const zpl = rowsToZpl(rows, settings);
   await recordPrinted(db, ctx, rows, { by, format: "zpl" }, nowOf(deps));
   return { zpl, count: rows.length };
+}
+
+export const printQrLabelsSchema = z.object({
+  printerId: z.uuid(),
+  filter: qrLabelsSchema,
+});
+
+/** The source name on sticker jobs; the done-event consumer handles only these. */
+export const QR_PRINT_SOURCE = "register.qr";
+export const MARK_PRINTED_SUBSCRIBER = "register.qr.mark-printed";
+
+/**
+ * Sends the stickers to a label printer (ADR-071): one print job with the
+ * ZPL, queued in one transaction. The tags are marked printed only when the
+ * printer is done (`markQrJobPrinted`).
+ */
+export async function printQrLabels(
+  db: Db,
+  ctx: ActorContext,
+  input: z.input<typeof printQrLabelsSchema>,
+  settings: QrLabelSettings,
+): Promise<{ jobId: string; count: number }> {
+  authorize(ctx, MANAGE);
+  const { printerId, filter } = printQrLabelsSchema.parse(input);
+  actingUserId(ctx, MANAGE);
+  const rows = await selectLabelRows(db, { ...filter, limit: MAX_LABELS });
+  if (rows.length === 0) throw new Conflict("no_labels");
+  const payload = rowsToZpl(rows, settings);
+  return db.transaction(async (tx) => {
+    const { jobId } = await queuePrintJob(tx, ctx, {
+      printerId,
+      sourceModule: QR_PRINT_SOURCE,
+      sourceRef: { tagIds: rows.map((r) => r.tagId) },
+      payload,
+      labelCount: rows.length,
+    });
+    return { jobId, count: rows.length };
+  });
+}
+
+const jobDonePayload = z.object({
+  jobId: z.uuid(),
+  sourceModule: z.string(),
+  sourceRef: z.object({ tagIds: z.array(z.uuid()).max(MAX_LABELS) }).loose(),
+  requestedBy: z.uuid(),
+});
+
+/**
+ * Worker side of `printing.job.done.v1` for sticker jobs: marks the job's
+ * tags printed, once per event, and only those still live (a tag replaced
+ * while the job waited stays unprinted).
+ */
+export async function markQrJobPrinted(
+  db: Db,
+  ctx: ActorContext,
+  job: { eventId: string; payload: unknown },
+  deps: QrDeps = {},
+): Promise<"marked" | "skipped" | "duplicate"> {
+  authorize(ctx, MANAGE);
+  const raw = z.object({ sourceModule: z.string() }).loose().parse(job.payload);
+  return db.transaction(async (tx) => {
+    if (!(await markProcessed(tx, MARK_PRINTED_SUBSCRIBER, job.eventId))) return "duplicate";
+    if (raw.sourceModule !== QR_PRINT_SOURCE) return "skipped";
+    const data = jobDonePayload.parse(job.payload);
+    const marked = await markPrinted(tx, data.sourceRef.tagIds, nowOf(deps));
+    await recordAudit(tx, ctx, {
+      action: "register.qr.print",
+      entityType: "qr_label_sheet",
+      entityId: data.jobId,
+      after: {
+        count: data.sourceRef.tagIds.length,
+        tagIds: data.sourceRef.tagIds,
+        by: data.requestedBy,
+        format: "zpl",
+        via: "printer",
+        marked,
+      },
+    });
+    return "marked";
+  });
 }
