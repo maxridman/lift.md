@@ -148,8 +148,47 @@ jobs:
           path: playwright-report
           retention-days: 7
 
+  # Decides whether a pull request needs the auth e2e job (ADR-073): only when a changed
+  # file matches .github/auth-e2e-paths.txt (sign-in, permissions, shared layout, the job
+  # itself). Pushes to main always run it. If the diff can't be computed, it runs.
+  changes:
+    name: Detect auth e2e changes
+    runs-on: ubuntu-24.04
+    outputs:
+      auth: ${{ steps.auth.outputs.auth }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - id: auth
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          if [ "$EVENT" != "pull_request" ]; then
+            echo "Not a pull request: run auth e2e."
+            echo "auth=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          patterns="$(mktemp)"
+          grep -vE '^[[:space:]]*(#|$)' .github/auth-e2e-paths.txt > "$patterns"
+          if ! changed="$(git diff --name-only "origin/${BASE_REF}...HEAD")"; then
+            echo "Could not diff against origin/${BASE_REF}: run auth e2e."
+            echo "auth=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if matched="$(printf '%s\n' "$changed" | grep -E -f "$patterns")"; then
+            echo "Auth-related changes:"
+            printf '%s\n' "$matched"
+            echo "auth=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No sign-in, permission or shared layout changes: auth e2e skipped."
+            echo "auth=false" >> "$GITHUB_OUTPUT"
+          fi
+
   auth-e2e:
     name: Auth e2e (Postgres 17)
+    needs: [changes]
+    if: needs.changes.outputs.auth == 'true'
     runs-on: ubuntu-24.04
     container:
       image: mcr.microsoft.com/playwright:v1.66.0-noble
@@ -216,6 +255,28 @@ jobs:
           name: playwright-report-auth
           path: playwright-report
           retention-days: 7
+
+  # Always reports, so a required status check is never left waiting when auth e2e is
+  # skipped (ADR-073). Passes when auth e2e passed or was skipped by the filter; fails
+  # when the filter or the e2e job failed or was cancelled.
+  auth-e2e-result:
+    name: Auth e2e result
+    needs: [changes, auth-e2e]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - env:
+          CHANGES: ${{ needs.changes.result }}
+          WANTED: ${{ needs.changes.outputs.auth }}
+          E2E: ${{ needs.auth-e2e.result }}
+        run: |
+          echo "filter: $CHANGES (auth=$WANTED), auth e2e: $E2E"
+          [ "$CHANGES" = "success" ] || { echo "The change filter did not succeed."; exit 1; }
+          if [ "$WANTED" = "true" ]; then
+            [ "$E2E" = "success" ] || { echo "Auth e2e was needed and did not pass."; exit 1; }
+          else
+            [ "$E2E" = "skipped" ] || { echo "Unexpected auth e2e result."; exit 1; }
+          fi
 
   security:
     name: Secrets and dependency audit
