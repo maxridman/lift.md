@@ -285,6 +285,23 @@ flowchart LR
 - [x] The CSP is unchanged and keeps `frame-ancestors 'none'` on every route; Telegram's script is appended only inside Telegram by nonce-trusted code (`'strict-dynamic'`, ADR-066 as built; existing `csp.test.ts`).
 - [ ] No new npm dependency; all quality gates pass; no axe violations on `/m` and `/tg` (light, dark, phone).
 
+## Elevator map (proposed 2026-12-14, ADR-071)
+
+**Outcome:** every lift has a pin on its building, office staff browse all lifts on one map with filters, and technicians see their own lifts near them and can send a lift's location from the phone.
+
+**Plan:** [elevator-map.plan.md](../.claude/plans/elevator-map.plan.md), awaiting Max's confirmation; no code until then.
+
+**Acceptance criteria:**
+- [ ] `/register/map` shows every active lift whose building has a pin, with clusters; with 600 demo lifts, navigation until pins are drawn takes under 2 s (median of 5 Playwright runs on dev, outside CI, recorded in PROGRESS).
+- [ ] On the office map and the elevator map card, no browser request leaves the app origin and the configured storage origin (e2e network log).
+- [ ] Each filter (state, client, technician, building type, locality, needs check) narrows pins and the list to exactly the matching lifts (component and e2e tests).
+- [ ] A technician sees only assigned lifts on `/m/map` and is refused on `/register/map`; without `register.location.write` nobody can set, confirm, accept or reject a pin (integration tests per permission).
+- [ ] Address lookup sends at most 1 request a second (unit test), never overwrites an existing pin, leaves results unconfirmed; a one-off real run on dev pins at least 90% of demo buildings (count in PROGRESS).
+- [ ] Set, move, confirm, propose, accept and reject each write exactly one audit row in the same transaction (integration tests).
+- [ ] "Send location" creates a proposal with accuracy that the office can accept (e2e with mocked geolocation); Max signs off on Telegram and the installed app on his phone.
+- [ ] Elevator page map card with pin or "No location yet"; light and dark maps follow the tokens; no axe violations on the map pages.
+- [ ] All quality gates pass and Max signs off on screenshots.
+
 ## Phase 5: Infrastructure and production
 
 **Outcome (Max's Phase 5):** staging and production run on infrastructure Max has approved, with automated deploys, monitoring and tested backups.

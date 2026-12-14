@@ -416,6 +416,7 @@ Status values: `not started`, `planning`, `in progress`, `in review`, `done`, `b
 6. Collect the existing register data for the import template (OQ-07).
 8. Max: check company search timing on the real `company.xlsx` (`COMPANYDIR_SAMPLE_FILE=<path> pnpm test:integration tests/integration/companydir-search.test.ts`; target p95 under 50 ms); then try the New Client search, Company Search with "Add as Client", the client page's "State register" panel, Register Changes and Administration > State Register after a real import.
 7. Point the Railway `app` and `worker` services at `claude/project-thread-uvz78f` once this branch is merged into it, so the dev site follows integrated work.
+9. Max: confirm the elevator map plan ([elevator-map.plan.md](../.claude/plans/elevator-map.plan.md), ADR-071 proposed) and answer its 10 questions; no code before that. Known issue found while planning: `docs/DECISIONS.md` has two ADR-070 headings.
 
 ## Blockers
 
