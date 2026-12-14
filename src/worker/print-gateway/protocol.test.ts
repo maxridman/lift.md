@@ -16,10 +16,18 @@ describe("Weblink protocol helpers", () => {
     expect(basicCredentials(`Basic ${"x".repeat(600)}`)).toBeNull();
   });
 
-  it("takes the proxy's X-Real-IP, else the socket address", () => {
-    expect(clientIp({ "x-real-ip": "203.0.113.9" }, "10.0.0.1")).toBe("203.0.113.9");
-    expect(clientIp({}, "10.0.0.1")).toBe("10.0.0.1");
-    expect(clientIp({ "x-real-ip": ["a", "b"] }, undefined)).toBe("unknown");
+  it("takes only the configured proxy header, else the socket address", () => {
+    expect(clientIp({ "x-real-ip": "203.0.113.9" }, "x-real-ip", "10.0.0.1")).toBe("203.0.113.9");
+    expect(clientIp({}, "x-real-ip", "10.0.0.1")).toBe("10.0.0.1");
+    expect(clientIp({ "x-real-ip": ["a", "b"] }, "x-real-ip", undefined)).toBe("unknown");
+    // Only the configured header counts, so a client can't pick its own bucket.
+    expect(clientIp({ "x-real-ip": "203.0.113.9" }, "x-forwarded-for", "10.0.0.1")).toBe(
+      "10.0.0.1",
+    );
+    expect(
+      clientIp({ "x-forwarded-for": "198.51.100.7, 10.0.0.2" }, "x-forwarded-for", "10.0.0.1"),
+    ).toBe("198.51.100.7");
+    expect(clientIp({ "x-real-ip": "not an address" }, "x-real-ip", "10.0.0.1")).toBe("10.0.0.1");
   });
 
   it("tells the raw channel's opening message from the main channel's discovery", () => {

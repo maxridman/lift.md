@@ -76,7 +76,10 @@ export function startDemoPrinter(options: DemoPrinterOptions): DemoPrinter {
         );
       }
     });
-    socket.on("close", stop);
+    // Like a real printer: a closed raw channel waits for the gateway to ask for a new one.
+    socket.on("close", () => {
+      if (raw === socket) raw = null;
+    });
     socket.on("error", (error) => options.log.warn({ err: error }, "demo printer raw channel"));
   };
 

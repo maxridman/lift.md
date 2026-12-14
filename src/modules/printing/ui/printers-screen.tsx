@@ -161,8 +161,9 @@ function SecretDialog({
   const t = useTranslations("printers.secret");
   const toast = useToast();
   const copy = () =>
-    void navigator.clipboard
-      .writeText(secret.secret)
+    // `navigator.clipboard` is missing outside a secure context: the catch covers that too.
+    void Promise.resolve()
+      .then(() => navigator.clipboard.writeText(secret.secret))
       .then(() => toast.add({ tone: "success", title: t("copied") }))
       .catch(() => toast.add({ tone: "danger", title: t("copyFailed") }));
   return (

@@ -193,7 +193,9 @@ export async function printerChoicesAction() {
     {},
     z.object({}),
     async (ctx) =>
-      (await listPrinters(db(), ctx)).map((p) => ({ id: p.id, name: p.name, status: p.status })),
+      (await listPrinters(db(), ctx))
+        .filter((p) => p.enabled)
+        .map((p) => ({ id: p.id, name: p.name, status: p.status })),
     { name: "register.printerChoices" },
   );
 }

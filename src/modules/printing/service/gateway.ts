@@ -8,6 +8,7 @@ import { emit } from "@/platform/outbox";
 
 import {
   claimJob,
+  type ClaimedJob,
   clearPayloads,
   endJob,
   expireSending,
@@ -16,6 +17,8 @@ import {
   selectDemoPrinters,
   selectPrinter,
   selectPrinterBySerial,
+  selectPrinterLogins,
+  releaseJob,
   setPrinterStatus,
 } from "../db/printing";
 import type { DemoState, JobError, PrinterKind, PrinterStatus } from "../engine/status";
@@ -46,13 +49,50 @@ export async function authenticatePrinter(
   db: Db,
   ctx: ActorContext,
   input: { serial: string; secret: string },
-): Promise<{ id: string; kind: PrinterKind } | null> {
+): Promise<{ id: string; kind: PrinterKind; stamp: string } | null> {
   authorize(ctx, MANAGE);
   const parsed = loginSchema.safeParse(input);
   if (!parsed.success) return null;
   const row = await selectPrinterBySerial(db, parsed.data.serial.toUpperCase());
   if (!row || !row.enabled || !secretMatches(parsed.data.secret, row.secretHash)) return null;
-  return { id: row.id, kind: row.kind as PrinterKind };
+  // The stamp lets the gateway notice a new secret while the printer stays connected.
+  return { id: row.id, kind: row.kind as PrinterKind, stamp: row.secretHash };
+}
+
+/**
+ * Of these live logins, the printers that must be cut off: disabled, gone,
+ * or given a new secret since they logged in.
+ */
+export async function staleLogins(
+  db: Db,
+  ctx: ActorContext,
+  logins: readonly { printerId: string; stamp: string }[],
+): Promise<string[]> {
+  authorize(ctx, MANAGE);
+  const rows = new Map(
+    (
+      await selectPrinterLogins(
+        db,
+        logins.map((l) => l.printerId),
+      )
+    ).map((r) => [r.id, r]),
+  );
+  return logins
+    .filter((l) => {
+      const row = rows.get(l.printerId);
+      return !row || !row.enabled || row.secretHash !== l.stamp;
+    })
+    .map((l) => l.printerId);
+}
+
+/** A claimed job that never reached the printer goes back to the queue (nothing was sent). */
+export async function releasePrintJob(
+  db: Db,
+  ctx: ActorContext,
+  input: { jobId: string },
+): Promise<boolean> {
+  authorize(ctx, MANAGE);
+  return releaseJob(db, input.jobId);
 }
 
 /** Records what the gateway sees: online, offline, or online with an error. */
@@ -72,7 +112,7 @@ export async function claimPrintJob(
   ctx: ActorContext,
   printerIds: readonly string[],
   deps: PrintingDeps = {},
-): Promise<{ id: string; printerId: string; payload: string } | null> {
+): Promise<ClaimedJob | null> {
   authorize(ctx, MANAGE);
   return claimJob(db, printerIds, nowOf(deps));
 }

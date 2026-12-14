@@ -14,7 +14,9 @@ import {
   listPrinters,
   listPrintJobs,
   purgePrintPayloads,
+  releasePrintJob,
   rotatePrinterSecret,
+  staleLogins,
   sweepPrintJobs,
   testPrint,
   updatePrinter,
@@ -35,6 +37,7 @@ import {
   systemActor,
   type UserActor,
 } from "../../src/platform/actor";
+import { claimJob } from "../../src/modules/printing/db/printing";
 import { newId } from "../../src/platform/ids";
 import { openPeriods } from "../factories/billing";
 import { createUser } from "../factories/identity";
@@ -167,7 +170,7 @@ describeWithDb("Printing", () => {
   it("logs a printer in only with its current secret while enabled", async () => {
     const s = serial();
     const { id, secret } = await addPrinter(db, admin, { name: "Login", serial: s });
-    expect(await authenticatePrinter(db, gateway, { serial: s, secret })).toEqual({
+    expect(await authenticatePrinter(db, gateway, { serial: s, secret })).toMatchObject({
       id,
       kind: "zebra",
     });
@@ -263,6 +266,65 @@ describeWithDb("Printing", () => {
     expect((await claimPrintJob(db, gateway, [printerId]))!.id).toBe(second.jobId);
   });
 
+  it("keeps one job on its way per printer even when two gateways claim at once", async () => {
+    const { id: printerId } = await addPrinter(db, admin, { name: "Race", serial: serial() });
+    const lift = await elevator();
+    const send = () =>
+      printQrLabels(db, sender, { printerId, filter: { elevatorIds: [lift] } }, settings);
+    const first = await send();
+    const second = await send();
+
+    // Gateway 1 claims inside a transaction it has not committed yet.
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      const held = await claimJob(drizzle(client), [printerId], new Date());
+      expect(held?.id).toBe(first.jobId);
+      // Gateway 2 skips the locked job and tries the next; the unique index makes it wait, then lose.
+      const racing = claimPrintJob(db, gateway, [printerId]);
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      await client.query("COMMIT");
+      expect(await racing).toBeNull();
+    } finally {
+      client.release();
+    }
+    const { rows } = await db.execute<{ id: string }>(sql`
+      SELECT id FROM printing.print_job WHERE printer_id = ${printerId} AND status = 'sending'`);
+    expect(rows.map((r) => r.id)).toEqual([first.jobId]);
+
+    // A claimed job that never reached the printer goes back to the queue, once.
+    expect(await releasePrintJob(db, gateway, { jobId: first.jobId })).toBe(true);
+    expect(await releasePrintJob(db, gateway, { jobId: first.jobId })).toBe(false);
+    expect(await getPrintJob(db, sender, first.jobId)).toMatchObject({ status: "queued" });
+
+    // A disabled printer gets nothing, even jobs queued before it was disabled.
+    await updatePrinter(db, admin, { id: printerId, enabled: false });
+    expect(await claimPrintJob(db, gateway, [printerId])).toBeNull();
+    await updatePrinter(db, admin, { id: printerId, enabled: true });
+    expect((await claimPrintJob(db, gateway, [printerId]))?.id).toBe(first.jobId);
+    expect(second.jobId).not.toBe(first.jobId);
+  });
+
+  it("finds live logins that were disabled or given a new secret", async () => {
+    const one = await addPrinter(db, admin, { name: "Login one", serial: serial() });
+    const two = await addPrinter(db, admin, { name: "Login two", serial: serial() });
+    const three = await addPrinter(db, admin, { name: "Login three", serial: serial() });
+    const login = async (p: { id: string; serial: string; secret: string }) => {
+      const found = await authenticatePrinter(db, gateway, { serial: p.serial, secret: p.secret });
+      return { printerId: p.id, stamp: found!.stamp };
+    };
+    const logins = [await login(one), await login(two), await login(three)];
+    expect(await staleLogins(db, gateway, logins)).toEqual([]);
+    await updatePrinter(db, admin, { id: one.id, enabled: false });
+    await rotatePrinterSecret(db, admin, { id: two.id });
+    expect((await staleLogins(db, gateway, logins)).sort()).toEqual([one.id, two.id].sort());
+    expect(await staleLogins(db, gateway, [{ printerId: newId(), stamp: "x" }])).toHaveLength(1);
+    // DEMO- serials belong to the demo printer; a sender doesn't see logins.
+    await expect(addPrinter(db, admin, { name: "Squat", serial: "DEMO-ZD421T" })).rejects.toThrow();
+    const seen = (await listPrinters(db, sender)).find((p) => p.id === three.id);
+    expect(seen).toMatchObject({ serial: null });
+  });
+
   it("ends a lost job as unknown and a job whose printer never came as offline", async () => {
     const { id: printerId } = await addPrinter(db, admin, { name: "Lease", serial: serial() });
     const lift = await elevator();
@@ -325,7 +387,7 @@ describeWithDb("Printing", () => {
     });
     const [demo] = await listDemoPrinters(db, gateway, { demoKey });
     expect(demo).toMatchObject({ id, serial: "DEMO-ZD421T", state: "ready" });
-    expect(await authenticatePrinter(db, gateway, demo!)).toEqual({ id, kind: "demo" });
+    expect(await authenticatePrinter(db, gateway, demo!)).toMatchObject({ id, kind: "demo" });
     await updatePrinter(db, admin, { id, demoState: "paper_out" });
     expect((await listDemoPrinters(db, gateway, { demoKey }))[0]!.state).toBe("paper_out");
 

@@ -479,6 +479,7 @@ async function main(): Promise<void> {
         db,
         port: env.PRINT_GATEWAY_PORT,
         log: log.child({ component: "print-gateway" }),
+        ipHeader: env.CLIENT_IP_HEADER,
         demoKey: env.BETTER_AUTH_SECRET,
       });
     } catch (error) {

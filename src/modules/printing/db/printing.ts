@@ -1,6 +1,6 @@
-import { and, desc, eq, isNotNull, lt, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, lt, sql } from "drizzle-orm";
 
-import type { DbExecutor } from "@/platform/db/transaction";
+import { type DbExecutor, postgresError } from "@/platform/db/transaction";
 
 import type { DemoState, JobError, JobStatus, PrinterStatus } from "../engine/status";
 import { printer, printJob } from "./schema";
@@ -8,6 +8,12 @@ import { printer, printJob } from "./schema";
 /** Data access for the printing module (service/*.ts). Printing tables only. */
 export type PrinterRow = typeof printer.$inferSelect;
 export type PrintJobRow = typeof printJob.$inferSelect;
+export interface ClaimedJob {
+  id: string;
+  printerId: string;
+  payload: string;
+  labelCount: number;
+}
 
 export async function selectPrinters(db: DbExecutor): Promise<PrinterRow[]> {
   return db.select().from(printer).orderBy(printer.name, printer.id);
@@ -105,17 +111,24 @@ export async function selectRecentJobs(
 }
 
 /**
- * Takes the oldest queued job of one of these printers, skipping printers
- * that already have a job `sending` (one at a time each). SKIP LOCKED keeps
- * two gateways from taking the same job.
+ * Takes the oldest queued job of one of these enabled printers, skipping
+ * printers that already have a job `sending` (one at a time each). SKIP
+ * LOCKED keeps two gateways from taking the same job; the partial unique
+ * index `print_job_one_sending_uq` keeps two concurrent claims from putting
+ * two jobs of one printer on their way, and the loser simply gets null.
  */
 export async function claimJob(
   db: DbExecutor,
   printerIds: readonly string[],
   now: Date,
-): Promise<{ id: string; printerId: string; payload: string } | null> {
+): Promise<ClaimedJob | null> {
   if (printerIds.length === 0) return null;
-  const { rows } = await db.execute<{ id: string; printer_id: string; payload: string }>(sql`
+  const claim = db.execute<{
+    id: string;
+    printer_id: string;
+    payload: string;
+    label_count: number;
+  }>(sql`
     UPDATE printing.print_job j
        SET status = 'sending', sending_since = ${now}
      WHERE j.id = (
@@ -125,14 +138,50 @@ export async function claimJob(
             printerIds.map((id) => sql`${id}::uuid`),
             sql`, `,
           )})
+          AND EXISTS (SELECT 1 FROM printing.printer p
+                       WHERE p.id = q.printer_id AND p.enabled)
           AND NOT EXISTS (SELECT 1 FROM printing.print_job s
                            WHERE s.printer_id = q.printer_id AND s.status = 'sending')
         ORDER BY q.created_at, q.id
         LIMIT 1
-        FOR UPDATE SKIP LOCKED)
-    RETURNING j.id, j.printer_id, j.payload`);
-  const row = rows[0];
-  return row ? { id: row.id, printerId: row.printer_id, payload: row.payload ?? "" } : null;
+        FOR UPDATE OF q SKIP LOCKED)
+    RETURNING j.id, j.printer_id, j.payload, j.label_count`);
+  try {
+    const row = (await claim).rows[0];
+    return row
+      ? {
+          id: row.id,
+          printerId: row.printer_id,
+          payload: row.payload ?? "",
+          labelCount: row.label_count,
+        }
+      : null;
+  } catch (error) {
+    if (postgresError(error)?.code === "23505") return null;
+    throw error;
+  }
+}
+
+/** A job that was claimed but never written to a socket goes back to the queue. */
+export async function releaseJob(db: DbExecutor, id: string): Promise<boolean> {
+  const rows = await db
+    .update(printJob)
+    .set({ status: "queued", sendingSince: null })
+    .where(and(eq(printJob.id, id), eq(printJob.status, "sending")))
+    .returning({ id: printJob.id });
+  return rows.length > 0;
+}
+
+/** Enabled flag and secret hash of these printers, for checking live connections. */
+export async function selectPrinterLogins(
+  db: DbExecutor,
+  ids: readonly string[],
+): Promise<{ id: string; enabled: boolean; secretHash: string }[]> {
+  if (ids.length === 0) return [];
+  return db
+    .select({ id: printer.id, enabled: printer.enabled, secretHash: printer.secretHash })
+    .from(printer)
+    .where(inArray(printer.id, [...ids]));
 }
 
 /** Ends a job that is `from`; false when it already moved on. */

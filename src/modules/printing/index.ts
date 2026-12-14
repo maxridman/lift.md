@@ -44,8 +44,11 @@ export {
   JOB_DONE,
   listDemoPrinters,
   purgePrintPayloads,
+  releasePrintJob,
   recordPrinterStatus,
   SENDING_LEASE_MS,
+  staleLogins,
   sweepPrintJobs,
 } from "./service/gateway";
+export type { ClaimedJob } from "./db/printing";
 export { demoSecret, type PrintingDeps } from "./service/common";

@@ -6,6 +6,8 @@
  * connection whose first message names the channel and the printer. ZPL and
  * status queries go over the raw channel, always as binary frames.
  */
+import { type ClientIpHeader, clientIp as platformClientIp } from "@/platform/http";
+
 export const WEBLINK_PROTOCOL = "v1.weblink.zebra.com";
 export const RAW_CHANNEL = "v1.raw.zebra.com";
 export const WEBLINK_PATH = "/weblink";
@@ -28,14 +30,23 @@ export function basicCredentials(
   return { serial: text.slice(0, colon), secret: text.slice(colon + 1) };
 }
 
-/** Railway's edge puts the client address in X-Real-IP (docs/DEPLOYMENT.md). */
+/**
+ * The client's address for the failed-login limiter: only the header named
+ * by `CLIENT_IP_HEADER`, as in the app (docs/SECURITY.md section 7), so the
+ * gateway must only be reachable through that proxy. Otherwise the socket's
+ * own address.
+ */
 export function clientIp(
   headers: Record<string, string | string[] | undefined>,
+  header: ClientIpHeader,
   socketAddress: string | undefined,
 ): string {
-  const real = headers["x-real-ip"];
-  if (typeof real === "string" && real) return real;
-  return socketAddress ?? "unknown";
+  const value = headers[header];
+  const trusted =
+    typeof value === "string"
+      ? platformClientIp(new Headers({ [header]: value }), header)
+      : undefined;
+  return trusted ?? socketAddress ?? "unknown";
 }
 
 export type FirstMessage = { kind: "raw"; serial: string } | { kind: "main" };

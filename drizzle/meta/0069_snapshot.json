@@ -1,5 +1,5 @@
 {
-  "id": "85a3bf86-b040-4b07-81d4-b889e265bba6",
+  "id": "aa499a89-3e04-4ed5-b389-d73683e01052",
   "prevId": "04c8db41-1e65-4a82-aff6-5435bb79f231",
   "version": "7",
   "dialect": "postgresql",
@@ -8713,6 +8713,60 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "print_job_one_sending_uq": {
+          "name": "print_job_one_sending_uq",
+          "columns": [
+            {
+              "expression": "printer_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"printing\".\"print_job\".\"status\" = 'sending'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "print_job_open_idx": {
+          "name": "print_job_open_idx",
+          "columns": [
+            {
+              "expression": "status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"printing\".\"print_job\".\"status\" IN ('queued', 'sending')",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "print_job_payload_idx": {
+          "name": "print_job_payload_idx",
+          "columns": [
+            {
+              "expression": "finished_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"printing\".\"print_job\".\"payload\" IS NOT NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -8754,6 +8808,10 @@
         "print_job_sending_ck": {
           "name": "print_job_sending_ck",
           "value": "(\"printing\".\"print_job\".\"status\" = 'sending') = (\"printing\".\"print_job\".\"sending_since\" IS NOT NULL)"
+        },
+        "print_job_finished_ck": {
+          "name": "print_job_finished_ck",
+          "value": "(\"printing\".\"print_job\".\"status\" IN ('queued', 'sending')) = (\"printing\".\"print_job\".\"finished_at\" IS NULL)"
         }
       },
       "isRLSEnabled": false

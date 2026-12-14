@@ -25,7 +25,8 @@ CREATE TABLE "printing"."print_job" (
 	CONSTRAINT "print_job_error_ck" CHECK (error_code IS NULL OR error_code IN ('paper_out','ribbon_out','head_open','printer_error','offline','no_answer')),
 	CONSTRAINT "print_job_source_ck" CHECK ("printing"."print_job"."source_module" ~ '^[a-z]+(\.[a-z_]+)*$'),
 	CONSTRAINT "print_job_count_ck" CHECK ("printing"."print_job"."label_count" BETWEEN 0 AND 1000),
-	CONSTRAINT "print_job_sending_ck" CHECK (("printing"."print_job"."status" = 'sending') = ("printing"."print_job"."sending_since" IS NOT NULL))
+	CONSTRAINT "print_job_sending_ck" CHECK (("printing"."print_job"."status" = 'sending') = ("printing"."print_job"."sending_since" IS NOT NULL)),
+	CONSTRAINT "print_job_finished_ck" CHECK (("printing"."print_job"."status" IN ('queued', 'sending')) = ("printing"."print_job"."finished_at" IS NULL))
 );
 --> statement-breakpoint
 CREATE TABLE "printing"."printer" (
@@ -52,4 +53,7 @@ CREATE TABLE "printing"."printer" (
 ALTER TABLE "printing"."print_job" ADD CONSTRAINT "print_job_printer_fk" FOREIGN KEY ("printer_id") REFERENCES "printing"."printer"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "print_job_printer_status_idx" ON "printing"."print_job" USING btree ("printer_id","status","created_at");--> statement-breakpoint
 CREATE INDEX "print_job_requested_by_idx" ON "printing"."print_job" USING btree ("requested_by","created_at");--> statement-breakpoint
+CREATE UNIQUE INDEX "print_job_one_sending_uq" ON "printing"."print_job" USING btree ("printer_id") WHERE "printing"."print_job"."status" = 'sending';--> statement-breakpoint
+CREATE INDEX "print_job_open_idx" ON "printing"."print_job" USING btree ("status","created_at") WHERE "printing"."print_job"."status" IN ('queued', 'sending');--> statement-breakpoint
+CREATE INDEX "print_job_payload_idx" ON "printing"."print_job" USING btree ("finished_at") WHERE "printing"."print_job"."payload" IS NOT NULL;--> statement-breakpoint
 CREATE UNIQUE INDEX "printer_serial_uq" ON "printing"."printer" USING btree ("serial");

@@ -96,6 +96,17 @@ export const printJob = printingSchema.table(
     }),
     index("print_job_printer_status_idx").on(t.printerId, t.status, t.createdAt),
     index("print_job_requested_by_idx").on(t.requestedBy, t.createdAt),
+    // One job on its way per printer, even with two gateways (a rolling deploy).
+    uniqueIndex("print_job_one_sending_uq")
+      .on(t.printerId)
+      .where(sql`${t.status} = 'sending'`),
+    // The sweeps: open jobs by age, and ended jobs that still hold ZPL.
+    index("print_job_open_idx")
+      .on(t.status, t.createdAt)
+      .where(sql`${t.status} IN ('queued', 'sending')`),
+    index("print_job_payload_idx")
+      .on(t.finishedAt)
+      .where(sql`${t.payload} IS NOT NULL`),
     check("print_job_status_ck", sql.raw(`status IN (${list(JOB_STATUSES)})`)),
     check(
       "print_job_error_ck",
@@ -104,5 +115,9 @@ export const printJob = printingSchema.table(
     check("print_job_source_ck", sql`${t.sourceModule} ~ '^[a-z]+(\\.[a-z_]+)*$'`),
     check("print_job_count_ck", sql`${t.labelCount} BETWEEN 0 AND 1000`),
     check("print_job_sending_ck", sql`(${t.status} = 'sending') = (${t.sendingSince} IS NOT NULL)`),
+    check(
+      "print_job_finished_ck",
+      sql`(${t.status} IN ('queued', 'sending')) = (${t.finishedAt} IS NULL)`,
+    ),
   ],
 );

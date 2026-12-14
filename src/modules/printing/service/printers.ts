@@ -33,7 +33,8 @@ export interface PrinterView {
   id: string;
   name: string;
   kind: PrinterKind;
-  serial: string;
+  /** Null for people who may only send to printers. */
+  serial: string | null;
   enabled: boolean;
   status: PrinterStatus;
   statusDetail: string | null;
@@ -50,7 +51,8 @@ export async function listPrinters(db: Db, ctx: ActorContext): Promise<PrinterVi
       id: r.id,
       name: r.name,
       kind: r.kind as PrinterKind,
-      serial: r.serial,
+      // The serial is the printer's login name: only printer admins see it.
+      serial: can(ctx, MANAGE) ? r.serial : null,
       enabled: r.enabled,
       status: r.status as PrinterStatus,
       statusDetail: r.statusDetail,
@@ -68,7 +70,9 @@ export const addPrinterSchema = z.object({
     .string()
     .trim()
     .toUpperCase()
-    .regex(/^[A-Z0-9-]{4,40}$/),
+    .regex(/^[A-Z0-9-]{4,40}$/)
+    // DEMO- is kept for the demo printer, so a real one can't take its login.
+    .refine((serial) => !serial.startsWith("DEMO-")),
 });
 
 function serialTaken(error: unknown): never {

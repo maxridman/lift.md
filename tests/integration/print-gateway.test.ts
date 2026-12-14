@@ -52,6 +52,7 @@ describeWithDb("Print gateway", () => {
       port: 0,
       host: "127.0.0.1",
       log,
+      ipHeader: "x-real-ip",
       demoKey,
       tickMs: 100,
       helloMs: 200,
@@ -167,6 +168,45 @@ describeWithDb("Print gateway", () => {
     await until(
       async () => (await listPrinters(db, admin)).find((p) => p.id === id)?.status === "offline",
     );
+  });
+
+  it("cuts off a printer disabled while connected", async () => {
+    const serial = "52J000000003";
+    const { id, secret } = await addPrinter(db, admin, { name: "Revoked", serial });
+    const printer = startDemoPrinter({
+      url: url(),
+      serial,
+      secret,
+      state: async () => "ready",
+      log,
+    });
+    await until(() => gateway.connected().includes(id));
+    await updatePrinter(db, admin, { id, enabled: false });
+    await until(() => printer.stopped);
+    expect(gateway.connected()).not.toContain(id);
+  });
+
+  it("opens the raw channel again after an unanswered status, leaving the job to the lease", async () => {
+    const serial = "52J000000004";
+    const { id, secret } = await addPrinter(db, admin, { name: "Silent", serial });
+    let answering = false;
+    const printer = startDemoPrinter({
+      url: url(),
+      serial,
+      secret,
+      state: async () => (answering ? "ready" : null),
+      log,
+      msPerLabel: 10,
+    });
+    await until(() => gateway.connected().includes(id));
+    const { jobId } = await testPrint(db, admin, { printerId: id });
+    await until(() => !gateway.connected().includes(id), 6_000);
+    expect(printer.stopped).toBe(false);
+    answering = true;
+    await until(() => gateway.connected().includes(id), 6_000);
+    // Never resent and not guessed: it stays `sending` until the lease ends it `unknown`.
+    expect(await getPrintJob(db, admin, jobId)).toMatchObject({ status: "sending" });
+    printer.stop();
   });
 
   it("runs the demo printer: prints with a picture, fails with paper out, goes offline", async () => {

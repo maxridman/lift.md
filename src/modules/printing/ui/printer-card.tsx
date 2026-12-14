@@ -184,7 +184,7 @@ export function PrinterCard({
             secret: string;
           };
           setConfirm(null);
-          onSecret({ serial: printer.serial, secret: result.secret });
+          onSecret({ serial: printer.serial ?? "", secret: result.secret });
         }}
       />
     </Card>

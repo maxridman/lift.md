@@ -14,7 +14,6 @@ import {
   Spinner,
   StatusBadge,
   useActionRunner,
-  useToast,
 } from "@/ui";
 
 import {
@@ -42,14 +41,14 @@ const ENDED: readonly JobStatus[] = ["done", "failed", "unknown", "cancelled"];
  */
 export function SendToPrinterButton({ filter, size }: { filter: Filter; size?: "sm" }) {
   const t = useTranslations("register.qr.printer");
-  const tp = useTranslations("problems");
   const run = useActionRunner();
-  const toast = useToast();
   const [open, setOpen] = useState(false);
   const [choices, setChoices] = useState<Choice[] | null>(null);
   const [printerId, setPrinterId] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [job, setJob] = useState<{ id: string; status: JobStatus; started: number } | null>(null);
+  /** Bumped after every status check, so a failed check still schedules the next one. */
+  const [polls, setPolls] = useState(0);
 
   useEffect(() => {
     if (!open) return;
@@ -59,8 +58,10 @@ export function SendToPrinterButton({ filter, size }: { filter: Filter; size?: "
         if (!live) return;
         const list = result.ok ? result.data : [];
         setChoices(list);
-        setPrinterId(
-          (current) => current ?? (list.find((p) => p.status === "online") ?? list[0])?.id ?? null,
+        setPrinterId((current) =>
+          current && list.some((p) => p.id === current)
+            ? current
+            : ((list.find((p) => p.status === "online") ?? list[0])?.id ?? null),
         );
       })
       .catch(() => live && setChoices([]));
@@ -77,21 +78,24 @@ export function SendToPrinterButton({ filter, size }: { filter: Filter; size?: "
           if (result.ok)
             setJob((j) => (j && j.id === job.id ? { ...j, status: result.data.status } : j));
         })
-        .catch(() => undefined);
+        .catch(() => undefined)
+        .finally(() => setPolls((n) => n + 1));
     }, POLL_MS);
     return () => clearTimeout(timer);
-  }, [job]);
+  }, [job, polls]);
 
   const send = async () => {
     if (!printerId) return;
     setSending(true);
     try {
-      const sent = await run(() => sendQrLabelsToPrinterAction({ printerId, filter }), t("sent"));
+      // A refused send is reported by `run` and keeps the dialog open.
+      const sent = await run(
+        () => sendQrLabelsToPrinterAction({ printerId, filter }),
+        t("sent"),
+      ).catch(() => null);
+      if (!sent) return;
       setJob({ id: sent.jobId, status: "queued", started: Date.now() });
       setOpen(false);
-    } catch (error) {
-      if (!(error instanceof Error && /^[a-z_]+$/.test(error.message)))
-        toast.add({ tone: "danger", title: tp("internal") });
     } finally {
       setSending(false);
     }
