@@ -202,6 +202,8 @@ export async function askForPhoto(
   item: { id: string; kind: string; proposal: unknown },
 ): Promise<void> {
   if (!report.visitId || !PHOTO_KINDS.has(item.kind)) return;
+  // No power or a client's request: nothing broken to photograph or order.
+  if (item.kind === "idle_start" && stopReasonOf(item.proposal) !== "breakdown") return;
   if ((await countVisitPhotos(tx, report.visitId)) > 0) return;
   const chat = await selectChatById(tx, report.chatId);
   if (!chat || chat.status !== "approved") return;

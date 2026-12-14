@@ -1730,6 +1730,7 @@ describeWithDb("telegram lift picker", () => {
         );
         await flush(at(1216.2));
         expect(lastSent(MAINT).text).toContain("Ce s-a întâmplat?");
+        const before = fake.sent.length;
         expect(
           await send(tech, maint, at(1216.4), { text: "nu este curent in bloc" }).outcome,
         ).toBe("detailed");
@@ -1739,7 +1740,9 @@ describeWithDb("telegram lift picker", () => {
            WHERE elevator_id = ${posta.id} AND deleted_at IS NULL`);
         // Not a breakdown: the days stay billed until the Head of Servicing switches them.
         expect(stops).toEqual([{ reason: "power_outage", affects_fee: false }]);
-        const shown = lastSent(MAINT);
+        // Nothing broken, so no photo is asked for: the last message is the card.
+        expect(fake.sent.slice(before).some((m) => m.text.startsWith("📷"))).toBe(false);
+        const shown = fake.sent.filter((m) => m.chatId === MAINT && m.edited).at(-1)!;
         expect(shown.text).toContain("🟠 Oprit (fără curent / alt motiv)");
         expect(shown.text).toContain("oprit, fără defect: nu este curent in bloc");
       } finally {
