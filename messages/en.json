@@ -1864,7 +1864,8 @@
       "priceNeeded": "Price needed",
       "setPrice": "Set price",
       "setPriceTitle": "Set the part's price",
-      "priced": "Price saved"
+      "priced": "Price saved",
+      "backDescription": "The lift's stop ends the day before this date; that month's draft statement is recalculated."
     },
     "assignees": {
       "title": "Technicians",
