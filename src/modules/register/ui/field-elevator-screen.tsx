@@ -15,6 +15,7 @@ import {
 } from "@/ui";
 
 import type { ElevatorDetail } from "../service/queries";
+import { ElevatorPhoto } from "./elevator-photo";
 
 /**
  * The phone page a sticker scan opens (docs/ARCHITECTURE.md section 6): the
@@ -27,8 +28,11 @@ export function FieldElevatorScreen({
   actions,
   notice,
   children,
+  canSetPhoto = false,
 }: {
   elevator: ElevatorDetail;
+  /** `register.elevator.photo` on a live lift. */
+  canSetPhoto?: boolean;
   actions?: ReactNode;
   notice?: ReactNode;
   children?: ReactNode;
@@ -53,6 +57,12 @@ export function FieldElevatorScreen({
       backHref="/m"
       stickyActions={actions ?? registerLink}
     >
+      <ElevatorPhoto
+        elevatorId={e.id}
+        code={e.internalCode}
+        photoFileId={e.photoFileId}
+        canWrite={canSetPhoto}
+      />
       <div className="flex items-center gap-2">
         <StatusBadge domain="elevator" status={e.status} size="md" />
         {e.building ? (

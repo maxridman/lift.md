@@ -45,6 +45,9 @@ import { applyStatusNow } from "./status";
 import { updateSuggestion } from "../db/review";
 import { type IntakeStep, type Sender, senderOf, type Translate } from "./sender";
 import { SUGGESTION_CREATED } from "./structure";
+import { decodeCloseVisit, endVisit, refreshCard } from "./visits";
+import { lockVisit, selectLatestInVisit, selectVisit, selectVisitSuggestions } from "../db/visits";
+import { selectOutbound } from "../db/outbound";
 
 /**
  * Quick action buttons (M5 phase 7, ADR-063, F6). They hang under the bot's
@@ -122,14 +125,26 @@ export async function answerQuickAction(
   const decoded = decodeAction(callback.data);
   // Same lock order as a report: the sender's conversation, then the message.
   const open = await lockConversation(tx, chat.id, callback.from.id);
-  const root = decoded ? await lockMessage(tx, decoded.messageId) : undefined;
+  const pressed = decoded ? await lockMessage(tx, decoded.messageId) : undefined;
   if (!decoded) {
     await toast(sender.t("actionStale"));
     return "button_refused";
   }
+  // A visit's card is the lift's (Max 2026-12-14): whoever reported in the visit may use
+  // its buttons, on their own latest report there.
+  const own =
+    pressed?.visitId && pressed.chatId === chat.id && pressed.tgUserId !== callback.from.id
+      ? await selectLatestInVisit(tx, pressed.visitId, callback.from.id)
+      : undefined;
+  const root = own ? await lockMessage(tx, own.id) : pressed;
   // Only the report's own sender, in its own chat, acts on it.
   if (!root || root.chatId !== chat.id || root.tgUserId !== callback.from.id) {
     await toast(sender.t("notYours"));
+    return "button_refused";
+  }
+  // A closed visit takes no more news; its card has no buttons left.
+  if (root.visitId && (await selectVisit(tx, root.visitId))?.closedAt) {
+    await toast(sender.t("visitAlreadyClosed"));
     return "button_refused";
   }
   const target = targetOf(root);
@@ -146,6 +161,7 @@ export async function answerQuickAction(
   if (!needsDetail(decoded.action)) {
     const added = await addSuggestion(step, sender, root, target, decoded.action, null, step.now);
     await toast(sender.t(ADDED_TEXT[added], { action: label }));
+    if (root.visitId) await refreshCard(tx, root.visitId);
     return added === "added" || added === "applied" ? "action" : "button_refused";
   }
   if (open && open.expiresAt > step.now && open.step !== "detail") {
@@ -187,13 +203,19 @@ export async function answerQuickAction(
                 detail,
               },
             );
-    await queueMessage(tx, {
-      cause,
-      tgChatId: chat.tgChatId,
-      text,
-      replyTo: root.tgMessageId,
-      callbackId: callback.id,
-    });
+    if (root.visitId) {
+      // The card shows it; the press answers with a pop-up only.
+      await toast(text.slice(0, 200));
+      await refreshCard(tx, root.visitId);
+    } else {
+      await queueMessage(tx, {
+        cause,
+        tgChatId: chat.tgChatId,
+        text,
+        replyTo: root.tgMessageId,
+        callbackId: callback.id,
+      });
+    }
     return added === "full" ? "button_refused" : "action";
   }
   await queueMessage(tx, {
@@ -344,10 +366,84 @@ export async function answerDetail(
     await reply("actionNotAllowed");
     return;
   }
+  if (root.visitId && (await selectVisit(tx, root.visitId))?.closedAt) {
+    await reply("visitAlreadyClosed");
+    return;
+  }
   const { action, at } = parsed.data;
   const detail = cleanText(text, 1000);
   const added = await addSuggestion(step, sender, root, target, action, detail, new Date(at));
+  if (root.visitId && added !== "full") {
+    // The card shows the answer; the question leaves the chat (Max 2026-12-14).
+    const prompt = await selectOutbound(tx, conversation.promptOutboundId);
+    if (prompt?.tgMessageId) {
+      await queueMessage(tx, {
+        cause: ["detail", message.chat.id, message.message_id],
+        tgChatId: chat.tgChatId,
+        text: "-",
+        toast: true,
+        clearMessageId: prompt.tgMessageId,
+      });
+    }
+    await refreshCard(tx, root.visitId);
+    return;
+  }
   await reply(ADDED_TEXT[added], { action: sender.t(LABEL[action]) });
+}
+
+/**
+ * Close visit on a lift's card (Max 2026-12-14): anyone who reported in the
+ * visit ends it. A visit with no Visit done yet gets one (the office confirms
+ * it into the lift's service log); the card shows the visit closed.
+ */
+export async function closeVisitPress(
+  step: IntakeStep,
+  chat: ChatRow,
+  callback: Callback,
+  link: LinkRow,
+): Promise<"action" | "button_refused" | "ignored"> {
+  const { tx } = step;
+  const sender = await senderOf(step, link, callback.from);
+  if (!sender) return "ignored";
+  const toast = (text: string) =>
+    queueMessage(tx, {
+      cause: ["cb", callback.id],
+      tgChatId: chat.tgChatId,
+      text,
+      callbackId: callback.id,
+      toast: true,
+    });
+  const visitId = decodeCloseVisit(callback.data);
+  // Same lock order as a report: the sender's conversation, their report, then the visit.
+  await lockConversation(tx, chat.id, callback.from.id);
+  const seen = visitId ? await selectVisit(tx, visitId) : undefined;
+  const own =
+    seen && seen.chatId === chat.id
+      ? await selectLatestInVisit(tx, seen.id, callback.from.id)
+      : undefined;
+  const root = own ? await lockMessage(tx, own.id) : undefined;
+  const visit = seen ? await lockVisit(tx, seen.id) : undefined;
+  if (!visit || visit.chatId !== chat.id) {
+    await toast(sender.t("notYours"));
+    return "button_refused";
+  }
+  if (visit.closedAt) {
+    await toast(sender.t("visitAlreadyClosed"));
+    await refreshCard(tx, visit.id, chat);
+    return "button_refused";
+  }
+  if (!root || root.visitId !== visit.id || !can(sender.actor, ACTION_PERMISSION.elevator)) {
+    await toast(sender.t("notYours"));
+    return "button_refused";
+  }
+  const target = { kind: "elevator" as const, elevatorId: visit.elevatorId };
+  const hasVisit = (await selectVisitSuggestions(tx, visit.id)).some(
+    (s) => s.kind === "visit" && s.status !== "rejected",
+  );
+  if (!hasVisit) await addSuggestion(step, sender, root, target, "visit", null, step.now);
+  await endVisit(step, sender.actor, visit, chat, link.userId);
+  await toast(sender.t("visitClosed"));
+  return "action";
 }
 
 /**

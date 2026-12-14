@@ -1,0 +1,99 @@
+/**
+ * A visit's live card (Max 2026-12-14, ADR-063 amendment): the one message a
+ * chat shows for a lift on a day, rewritten after every report, button and
+ * office decision. Pure: the service gathers the facts, this draws the text.
+ */
+export type CardItemStatus = "pending" | "confirmed" | "rejected";
+
+export interface CardItem {
+  kind: string;
+  /** What was said: the stop's reason, the part and quantity, the report's summary. */
+  detail: string | null;
+  status: CardItemStatus;
+  rejectReason: string | null;
+}
+
+export interface CardFacts {
+  lift: string;
+  /** The lift's open stop now (any chat's), or null: in service. */
+  stop: { from: string; status: "reported" | "confirmed" } | null;
+  items: readonly CardItem[];
+  photos: number;
+  updatedAt: Date;
+  closedAt: Date | null;
+}
+
+/** The bot texts the card uses (telegramBot.card*), already in the reader's language. */
+export interface CardTexts {
+  stopped(from: string): string;
+  stoppedConfirmed(from: string): string;
+  inService: string;
+  kind(kind: string): string;
+  pending: string;
+  confirmed: string;
+  rejected(reason: string): string;
+  photos(n: number): string;
+  updated(time: string): string;
+  closed(time: string): string;
+}
+
+const ICON: Record<CardItemStatus, string> = { pending: "⏳", confirmed: "✅", rejected: "❌" };
+/** Telegram's limit is 4096; the oldest items give way first. */
+const MAX_TEXT = 4000;
+const MAX_DETAIL = 160;
+
+/** "14:05" in Chisinau. */
+export function chisinauTime(at: Date): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/Chisinau",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(at);
+}
+
+/** "14.12" from an ISO day. */
+function shortDay(day: string): string {
+  const [, month, date] = day.split("-");
+  return `${date}.${month}`;
+}
+
+function flat(text: string | null, max: number): string | null {
+  const one = (text ?? "").replace(/\s+/g, " ").trim();
+  if (!one || one === "-") return null;
+  return one.length > max ? `${one.slice(0, max - 1)}…` : one;
+}
+
+function itemLine(item: CardItem, t: CardTexts): string {
+  const detail = flat(item.detail, MAX_DETAIL);
+  const state =
+    item.status === "rejected"
+      ? t.rejected(flat(item.rejectReason, MAX_DETAIL) ?? "")
+      : item.status === "confirmed"
+        ? t.confirmed
+        : t.pending;
+  return `• ${t.kind(item.kind)}${detail ? `: ${detail}` : ""} — ${ICON[item.status]} ${state}`;
+}
+
+export function renderCard(facts: CardFacts, t: CardTexts): string {
+  const head = `🛗 ${facts.lift}`;
+  const status = facts.stop
+    ? facts.stop.status === "confirmed"
+      ? `⛔ ${t.stoppedConfirmed(shortDay(facts.stop.from))}`
+      : `⛔ ${t.stopped(shortDay(facts.stop.from))}`
+    : `🟢 ${t.inService}`;
+  const tail = [
+    ...(facts.photos > 0 ? [`📷 ${t.photos(facts.photos)}`] : []),
+    facts.closedAt
+      ? `✔️ ${t.closed(chisinauTime(facts.closedAt))}`
+      : t.updated(chisinauTime(facts.updatedAt)),
+  ];
+  const lines = facts.items.map((item) => itemLine(item, t));
+  const fixed = [head, status, ...tail].join("\n").length + 16;
+  // Keep the newest items when a long day doesn't fit one message.
+  let kept = lines;
+  while (kept.length > 0 && fixed + kept.join("\n").length > MAX_TEXT) kept = kept.slice(1);
+  const dropped = lines.length - kept.length;
+  const body = dropped > 0 ? [`… +${dropped}`, ...kept] : kept;
+  return [head, status, "", ...(body.length > 0 ? [...body, ""] : []), ...tail].join("\n");
+}

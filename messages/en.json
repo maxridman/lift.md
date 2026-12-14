@@ -93,7 +93,16 @@
         "next": "Next",
         "position": "{n} of {total}",
         "original": "Open original"
-      }
+      },
+      "voice": {
+        "record": "Voice note",
+        "recording": "Recording {time}",
+        "stop": "Stop",
+        "discard": "Discard the recording",
+        "denied": "The microphone is blocked. Allow it for this app in the phone's settings, then try again."
+      },
+      "listen": "Play {name}",
+      "transcript": "Transcript"
     },
     "choose": "Choose…",
     "kanban": {
@@ -354,6 +363,7 @@
   },
   "errors": {
     "required": "Required",
+    "applicantOrSite": "Enter the prospect or choose a client and building",
     "invalid": "Invalid value",
     "tooShort": "At least {min} characters",
     "tooLong": "At most {max} characters",
@@ -434,21 +444,25 @@
     },
     "code": {
       "title": "Enter the code",
-      "intro": "For your account's safety, we sent a 6-digit code to your work email, or by SMS if you chose that on your profile.",
+      "intro": "For your account's safety, we are sending a 6-digit code to your work email.",
       "sent": "The code is on its way. It works for 5 minutes.",
-      "code": "Code from the email or SMS",
+      "code": "Code from the email",
       "codeHint": "6 digits",
       "trust": "Trust this computer for 30 days",
       "trustHint": "Don't tick this on a shared or public computer.",
       "submit": "Confirm",
       "resend": "Send a new code",
       "restart": "Back to sign in",
-      "invalid": "The code is wrong. Check the latest email or SMS and try again.",
+      "invalid": "The code is wrong. Check the latest code and try again.",
       "expired": "This code has expired or was tried too many times. Send a new code.",
       "rateLimited": "Too many attempts. Try again in a few minutes.",
       "rateLimitedUntil": "Too many codes asked for in a short time. Try again at {time}; until then, use the last code that arrived.",
       "failed": "Something went wrong. Try again.",
-      "byEmail": "No SMS? Send the code by email"
+      "introEmail": "For your account's safety, we sent a 6-digit code to your work email {to}.",
+      "introSms": "We sent a 6-digit code by SMS to your phone {to}.",
+      "codeSms": "Code from the SMS",
+      "resendEmail": "Send a new code by email",
+      "bySms": "No email code? Send it by SMS"
     },
     "forgot": {
       "title": "Reset your password",
@@ -871,6 +885,7 @@
     "register_import": "Import from Excel",
     "register_qr_manage": "Manage QR stickers",
     "register_map_read": "See the elevator map",
+    "register_elevator_photo": "Set the elevator's photo",
     "register_location_write": "Set and move elevator pins",
     "companydir_read": "Search the state register",
     "companydir_sync": "Update the state register",
@@ -965,9 +980,14 @@
     "clients": {
       "title": "Clients",
       "description": "Companies and associations we service, with their buildings, contracts and bank details.",
-      "new": "New client",
+      "new": "Add Client",
       "search": "Search by name or IDNO",
-      "empty": "No clients match"
+      "empty": "No clients match",
+      "tabs": {
+        "all": "All",
+        "maintenance": "Maintenance",
+        "installation": "Installation"
+      }
     },
     "client": {
       "legalName": "Legal name",
@@ -1077,7 +1097,8 @@
         "freight_elevator": "Freight Elevator",
         "escalator": "Escalator",
         "lifting_platform": "Lifting Platform",
-        "other": "Other"
+        "other": "Other",
+        "travelator": "Travelator"
       },
       "status": "Status",
       "statuses": {
@@ -1096,7 +1117,23 @@
       "service": "Service",
       "codeIntro": "The internal code (L-000123) is given automatically.",
       "created": "Elevator added",
-      "saved": "Elevator saved"
+      "saved": "Elevator saved",
+      "photo": {
+        "title": "Photo",
+        "add": "Add photo",
+        "change": "Change photo",
+        "remove": "Remove photo",
+        "save": "Save",
+        "cancel": "Cancel",
+        "file": "Photo of the lift",
+        "hint": "One photo, up to 20 MB. Take it with the camera or pick it from the gallery.",
+        "saved": "Photo saved",
+        "removed": "Photo removed",
+        "removeTitle": "Remove this lift's photo?",
+        "removeText": "The lift page will show no photo until someone adds a new one.",
+        "view": "Open the photo of {code}",
+        "alt": "Photo of {code}"
+      }
     },
     "contract": {
       "new": "New contract",
@@ -1307,7 +1344,8 @@
         },
         "labelPicture": "Printed sticker {n}",
         "more": "and {count, plural, one {# more sticker} other {# more stickers}}"
-      }
+      },
+      "labelPicture": "The sticker as printed"
     },
     "companyLookup": {
       "label": "Find in the State Register",
@@ -1381,6 +1419,7 @@
       "alreadyClient": "Already a Client",
       "openClient": "Open {name}",
       "addAsClient": "Add as Client",
+      "addNamedAsClient": "Add as Client: {name}",
       "empty": "No companies found",
       "emptyHint": "Check the spelling, or search by IDNO (at least 4 digits).",
       "start": "Search the state register",
@@ -1442,8 +1481,29 @@
         "house": "Accurate to the house",
         "street": "Accurate to the street",
         "locality": "Only the locality"
+      },
+      "share": "Share",
+      "linkCopied": "Google Maps link copied",
+      "copyFailed": "Could not copy the link"
+    },
+    "agreement": {
+      "label": "Agreement",
+      "types": {
+        "maintenance": "Maintenance",
+        "installation": "Installation",
+        "none": "No Contract"
       }
-    }
+    },
+    "equipment": {
+      "label": "Equipment Type",
+      "types": {
+        "elevator": "Elevator",
+        "travelator": "Travelator",
+        "escalator": "Escalator",
+        "other": "Other"
+      }
+    },
+    "tableTruncated": "Only the first 5,000 matches are shown and sorted. Narrow the search or filters."
   },
   "roleAdmin": {
     "title": "Roles",
@@ -1696,8 +1756,8 @@
       "title": "Log a visit",
       "kind": "Type",
       "body": "What was done",
-      "files": "Photos, videos and PDFs",
-      "filesHint": "Photos and PDFs up to 20 MB, videos up to 200 MB, at most 20 files.",
+      "files": "Photos, videos, voice notes and PDFs",
+      "filesHint": "Photos, PDFs and voice notes up to 20 MB, videos up to 200 MB, at most 20 files.",
       "saved": "Visit saved"
     },
     "idle": {
@@ -1726,6 +1786,8 @@
     },
     "queues": {
       "idleTitle": "Stops to confirm",
+      "idleViewOnly": "You can see these stops. Confirming them is for the Head of Servicing and Global Admin.",
+      "partsViewOnly": "You can see these parts. Approving them is for the Head of Servicing and Global Admin.",
       "idleDescription": "Stops reported by technicians. Only confirmed stops change the monthly fee.",
       "idleEmpty": "No stops waiting",
       "idleEmptyHint": "New reports from the field appear here.",
@@ -1801,7 +1863,9 @@
       "kpiApproved": "Approved",
       "kpiTotal": "Month total",
       "profileMissing": "Add the company details before the first approval: they are printed on every statement.",
-      "profileMissingAction": "Add company details"
+      "profileMissingAction": "Add company details",
+      "generateSelected": "Generate for selected",
+      "generatedSelected": "Generated again for {count, plural, one {# client} other {# clients}}"
     },
     "checklist": {
       "title": "Before approval",
@@ -1842,7 +1906,8 @@
       },
       "empty": "No statements yet",
       "emptyHint": "Generate the month's statements to review them here.",
-      "noMatch": "No statements match"
+      "noMatch": "No statements match",
+      "idleDeduction": "Taken off for stopped days, before VAT"
     },
     "statement": {
       "title": "Statement {contract}, {month}",
@@ -2734,7 +2799,7 @@
     "markLostDescription": "{number} moves to Lost. Say why, so the team can learn from it.",
     "lost": "Marked lost",
     "prospectName": "Prospect",
-    "prospectHint": "Who asked: an association, a developer or a person.",
+    "prospectHint": "Who asked: an association, a developer or a person. Needed when no client and building is chosen.",
     "prospectPhone": "Phone",
     "prospectEmail": "Email",
     "site": "Client and Building",
@@ -2775,6 +2840,12 @@
     "qualifyIntro": "A qualified opportunity belongs to a client's building. Add the client in the register first if it is new.",
     "qualifySiteHint": "Search by client or address.",
     "qualified": "Qualified",
+    "qualifyIntroNew": "A qualified opportunity belongs to a client's building. Pick it below, or add the client now if it is new.",
+    "qualifyNotClient": "Not a client yet? Find the company in the state register and add it with its building. The lead is qualified in the same step.",
+    "qualifyNewClient": "Add New Client",
+    "newClientTitle": "Add Client and Qualify",
+    "newClientIntro": "Find the company in the state register to fill in its details, then give the building where the work will be done.",
+    "qualifiedNewClient": "Client added and lead qualified",
     "filesAdded": "Files added",
     "reopenDescription": "The opportunity goes back to Qualified (or Lead without a client).",
     "reopened": "Reopened",
@@ -3457,7 +3528,21 @@
     "blockShort": "bl.",
     "entranceShort": "ent.",
     "languageAsk": "Which language should I reply in?",
-    "languageSet": "OK, I'll reply in that language from now on."
+    "languageSet": "OK, I'll reply in that language from now on.",
+    "cardStopped": "Out of Service since {from}",
+    "cardStoppedConfirmed": "Out of Service since {from} (office confirmed)",
+    "cardInService": "In service",
+    "cardPending": "waiting for the office",
+    "cardConfirmed": "done",
+    "cardRejected": "not accepted: {reason}",
+    "cardPhotos": "{n, plural, one {# photo} other {# photos}}",
+    "cardUpdated": "Updated {time}",
+    "cardClosed": "Visit closed {time}",
+    "buttonCloseVisit": "✔️ Close visit",
+    "visitClosed": "Visit closed.",
+    "visitAlreadyClosed": "This visit is already closed.",
+    "askLiftNear": "Which lift are you at?",
+    "nearNone": "I found no lift with a map pin near you. Write the address or the lift code (for example L-000123), or press Other."
   },
   "telegram": {
     "groups": {
@@ -3584,7 +3669,8 @@
         "partName": "Part",
         "quantity": "Quantity",
         "unit": "Unit"
-      }
+      },
+      "visitMessages": "Messages in this visit"
     }
   },
   "sms": {
@@ -3593,12 +3679,12 @@
   },
   "codeSettings": {
     "title": "Sign-in codes",
-    "description": "Your role asks for a code after the password. Choose where it comes.",
-    "byEmail": "By email",
-    "bySms": "By SMS",
-    "emailNow": "Codes come to your work email. You can get them by SMS on {phone} instead.",
-    "useSms": "Get codes by SMS",
-    "noPhone": "Codes come to your work email. To get them by SMS, ask an administrator to add your mobile number.",
+    "description": "Your role asks for a code after the password. It comes to your work email; SMS is an optional backup.",
+    "byEmail": "Email",
+    "bySms": "Email + SMS backup",
+    "emailNow": "Codes come to your work email. You can also allow SMS to {phone} as a backup.",
+    "useSms": "Allow SMS backup",
+    "noPhone": "Codes come to your work email. For an SMS backup, ask an administrator to add your mobile number.",
     "smsNotSetUp": "Codes come to your work email. SMS is not set up yet.",
     "checkSent": "We sent a code to {phone}. It works for {minutes} minutes.",
     "code": "Code from the SMS",
@@ -3606,10 +3692,10 @@
     "resend": "Send a new code",
     "cancel": "Cancel",
     "checkResent": "Code sent by SMS.",
-    "switchedToSms": "Codes will now come by SMS.",
-    "smsTo": "Codes come by SMS to {phone}. If an SMS does not arrive, the sign-in page can send the code by email.",
-    "useEmail": "Use email instead",
-    "switchedToEmail": "Codes will now come by email."
+    "switchedToSms": "SMS backup is on.",
+    "smsTo": "Codes come to your work email. If one does not arrive, the sign-in page can send it by SMS to {phone}.",
+    "useEmail": "Turn off SMS backup",
+    "switchedToEmail": "Codes come by email only."
   },
   "smsSettings": {
     "title": "SMS",

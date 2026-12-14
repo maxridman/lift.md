@@ -498,6 +498,34 @@
       "when": 1797238459819,
       "tag": "0070_printing",
       "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
+      "when": 1797246512713,
+      "tag": "0071_telegram_visits",
+      "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1797256864599,
+      "tag": "0072_elevator_photo",
+      "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1797258325744,
+      "tag": "0073_visit_voice_transcript",
+      "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1797260506627,
+      "tag": "0074_equipment_travelator",
+      "breakpoints": true
     }
   ]
 }

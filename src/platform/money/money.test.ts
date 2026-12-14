@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   formatAmount,
+  formatMoneyCompact,
   formatMoney,
   formatNumber,
   formatPercentBp,
@@ -129,5 +130,38 @@ describe("lineWithinLimit", () => {
 
   it("leaves a malformed quantity to the quantity rule", () => {
     expect(lineWithinLimit("abc", 999_999_999_999_999n)).toBe(true);
+  });
+});
+
+describe("formatMoneyCompact", () => {
+  const lei = (n: number) => BigInt(Math.round(n * 100));
+  it("drops the bani and shortens thousands and millions (Max, 2026-12-14)", () => {
+    expect(formatMoneyCompact(0n)).toBe("0\u00a0lei");
+    expect(formatMoneyCompact(lei(850.4))).toBe("850\u00a0lei");
+    expect(formatMoneyCompact(lei(999.5))).toBe("1k\u00a0lei");
+    expect(formatMoneyCompact(lei(7_450))).toBe("7,5k\u00a0lei");
+    expect(formatMoneyCompact(lei(9_960))).toBe("10k\u00a0lei");
+    expect(formatMoneyCompact(lei(783_050))).toBe("783k\u00a0lei");
+    expect(formatMoneyCompact(lei(999_600))).toBe("1M\u00a0lei");
+    expect(formatMoneyCompact(lei(1_234_567.89))).toBe("1,2M\u00a0lei");
+    expect(formatMoneyCompact(lei(2_000_000))).toBe("2M\u00a0lei");
+    expect(formatMoneyCompact(lei(15_350_000))).toBe("15,4M\u00a0lei");
+  });
+
+  it("keeps the sign", () => {
+    expect(formatMoneyCompact(-lei(783_050))).toBe("\u2212783k\u00a0lei");
+    expect(formatMoneyCompact(lei(1_200_000), { signDisplay: "exceptZero" })).toBe(
+      "+1,2M\u00a0lei",
+    );
+  });
+
+  it("never grows a number past the next unit", () => {
+    fc.assert(
+      fc.property(fc.bigInt({ min: 0n, max: 10n ** 13n }), (bani) => {
+        const text = formatMoneyCompact(bani).replace("\u00a0lei", "");
+        const digits = text.replace(/[kM]$/, "").split(",")[0]!;
+        return text.endsWith("M") || Number(digits) < 1000;
+      }),
+    );
   });
 });

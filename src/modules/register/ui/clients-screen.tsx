@@ -7,6 +7,7 @@ import { useState } from "react";
 import { Link } from "@/i18n/navigation";
 import type { Page } from "@/platform/pagination";
 import {
+  Alert,
   Badge,
   Button,
   DataTable,
@@ -14,11 +15,15 @@ import {
   FilterBar,
   PageHeader,
   PermissionGate,
+  sortByLabel,
+  Tabs,
   usePermissions,
   useTableUrlState,
+  withFilter,
 } from "@/ui";
 
 import { type CompanyDetails, CompanyPicker, type SearchCompanies } from "./company-picker";
+import { AgreementBadges } from "./agreement-badges";
 import { NewClientDrawer } from "./new-client-drawer";
 import { clientTableDef } from "./table-defs";
 
@@ -31,13 +36,21 @@ export interface ClientRowView {
   archived: boolean;
   buildingCount: number;
   elevatorCount: number;
+  /** Contract kinds that are not terminated; decides the Maintenance and Installation tabs. */
+  agreementKinds: string[];
 }
+
+const TABS = ["all", "maintenance", "installation"] as const;
+type ClientTab = (typeof TABS)[number];
 
 export function ClientsScreen({
   page,
   companyLookup,
+  truncated = false,
 }: {
   page: Page<ClientRowView>;
+  /** More clients matched than the table loads: ask to narrow the search. */
+  truncated?: boolean;
   /** The state-register search for the New Client form; absent without companydir.read. */
   companyLookup?: { search: SearchCompanies; details: CompanyDetails };
 }) {
@@ -46,6 +59,7 @@ export function ClientsScreen({
   const permissions = usePermissions();
   const [state, setState, pending] = useTableUrlState(clientTableDef);
   const [creating, setCreating] = useState(false);
+  const tab: ClientTab = TABS.find((v) => v !== "all" && v === state.filters.agreement) ?? "all";
 
   const columns: DataTableColumn<ClientRowView>[] = [
     {
@@ -53,17 +67,24 @@ export function ClientsScreen({
       header: t("client.legalName"),
       card: "title",
       hideable: false,
+      sortable: true,
       cell: (c) => (
         <span className="block max-w-96 truncate" title={c.legalName}>
           {c.legalName}
         </span>
       ),
     },
-    { id: "shortName", header: t("client.shortName"), cell: (c) => c.shortName ?? "—" },
+    {
+      id: "shortName",
+      header: t("client.shortName"),
+      sortable: true,
+      cell: (c) => c.shortName ?? "—",
+    },
     {
       id: "idno",
       header: t("client.idno"),
       nowrap: true,
+      sortable: true,
       card: "subtitle",
       cell: (c) => (c.idno ? <span className="numeric">{c.idno}</span> : "—"),
     },
@@ -71,18 +92,27 @@ export function ClientsScreen({
       id: "buildings",
       header: t("client.buildings"),
       align: "end",
+      sortable: true,
       cell: (c) => <span className="numeric">{c.buildingCount}</span>,
     },
     {
       id: "elevators",
       header: t("client.elevators"),
       align: "end",
+      sortable: true,
       cell: (c) => <span className="numeric">{c.elevatorCount}</span>,
+    },
+    {
+      id: "agreement",
+      header: t("agreement.label"),
+      sortable: true,
+      cell: (c) => <AgreementBadges kinds={c.agreementKinds} />,
     },
     {
       id: "archived",
       header: t("client.state"),
       card: "badge",
+      sortable: true,
       cell: (c) =>
         c.archived ? (
           <Badge>{t("client.archived")}</Badge>
@@ -106,6 +136,21 @@ export function ClientsScreen({
           </PermissionGate>
         }
       />
+      <Tabs<ClientTab>
+        panels={false}
+        value={tab}
+        onValueChange={(v) => setState(withFilter(state, "agreement", v === "all" ? undefined : v))}
+        items={[
+          { value: "all" as const, label: t("clients.tabs.all") },
+          ...sortByLabel(
+            (["maintenance", "installation"] as const).map((v) => ({
+              value: v,
+              label: t(`clients.tabs.${v}`),
+            })),
+          ),
+        ].map((i) => ({ ...i, content: null }))}
+      />
+      {truncated ? <Alert tone="warning" title={t("tableTruncated")} className="mb-4" /> : null}
       <DataTable
         tableId="register-clients"
         label={t("clients.title")}

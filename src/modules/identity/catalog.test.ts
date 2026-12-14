@@ -29,6 +29,13 @@ describe("identity catalog", () => {
     );
   });
 
+  it("lets the office, field and servicing roles set an elevator's photo", () => {
+    const setters = ROLE_CODES.filter((r) => roleDefaults(r).includes("register.elevator.photo"));
+    expect(setters.sort()).toEqual(
+      ["admin", "global_admin", "installation", "servicing", "technician"].sort(),
+    );
+  });
+
   it("lists no permission twice for a role", () => {
     for (const role of ROLE_CODES) {
       expect(new Set(roleDefaults(role)).size).toBe(roleDefaults(role).length);

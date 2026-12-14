@@ -93,7 +93,16 @@
         "next": "Următorul",
         "position": "{n} din {total}",
         "original": "Deschideți originalul"
-      }
+      },
+      "voice": {
+        "record": "Mesaj vocal",
+        "recording": "Se înregistrează {time}",
+        "stop": "Stop",
+        "discard": "Renunță la înregistrare",
+        "denied": "Microfonul este blocat. Permite-l pentru această aplicație în setările telefonului, apoi încearcă din nou."
+      },
+      "listen": "Ascultă {name}",
+      "transcript": "Transcriere"
     },
     "choose": "Alegeți…",
     "kanban": {
@@ -354,6 +363,7 @@
   },
   "errors": {
     "required": "Câmp obligatoriu",
+    "applicantOrSite": "Completați solicitantul sau alegeți clientul și clădirea",
     "invalid": "Valoare nevalidă",
     "tooShort": "Cel puțin {min} caractere",
     "tooLong": "Cel mult {max} caractere",
@@ -434,21 +444,25 @@
     },
     "code": {
       "title": "Introduceți codul",
-      "intro": "Pentru siguranța contului, v-am trimis un cod de 6 cifre pe e-mailul de serviciu sau prin SMS, dacă ați ales asta în profil.",
+      "intro": "Pentru siguranța contului, trimitem un cod de 6 cifre pe e-mailul de serviciu.",
       "sent": "Codul a fost trimis. Este valabil 5 minute.",
-      "code": "Codul din e-mail sau SMS",
+      "code": "Codul din e-mail",
       "codeHint": "6 cifre",
       "trust": "Ține minte acest calculator 30 de zile",
       "trustHint": "Nu bifați pe un calculator comun sau public.",
       "submit": "Confirmă",
       "resend": "Trimite un cod nou",
       "restart": "Înapoi la autentificare",
-      "invalid": "Codul este greșit. Verificați ultimul e-mail sau SMS și încercați din nou.",
+      "invalid": "Codul este greșit. Verificați ultimul cod și încercați din nou.",
       "expired": "Codul a expirat sau a fost încercat de prea multe ori. Trimiteți un cod nou.",
       "rateLimited": "Prea multe încercări. Încercați din nou peste câteva minute.",
       "rateLimitedUntil": "Prea multe coduri cerute într-un timp scurt. Încercați din nou la {time}; până atunci folosiți ultimul cod primit.",
       "failed": "Ceva nu a mers. Încercați din nou.",
-      "byEmail": "Nu a venit SMS-ul? Trimiteți codul pe e-mail"
+      "introEmail": "Pentru siguranța contului, am trimis un cod de 6 cifre pe e-mailul de serviciu {to}.",
+      "introSms": "Am trimis un cod de 6 cifre prin SMS pe telefonul {to}.",
+      "codeSms": "Codul din SMS",
+      "resendEmail": "Trimite un cod nou pe e-mail",
+      "bySms": "Nu a venit codul pe e-mail? Trimite prin SMS"
     },
     "forgot": {
       "title": "Resetarea parolei",
@@ -871,6 +885,7 @@
     "register_import": "Import din Excel",
     "register_qr_manage": "Gestionarea etichetelor QR",
     "register_map_read": "Vizualizarea hărții ascensoarelor",
+    "register_elevator_photo": "Setarea fotografiei ascensorului",
     "register_location_write": "Setarea și mutarea pinilor ascensoarelor",
     "companydir_read": "Căutarea în registrul de stat",
     "companydir_sync": "Actualizarea registrului de stat",
@@ -965,9 +980,14 @@
     "clients": {
       "title": "Clienți",
       "description": "Companiile și asociațiile deservite, cu blocurile, contractele și datele bancare.",
-      "new": "Client nou",
+      "new": "Adaugă Client",
       "search": "Căutați după denumire sau IDNO",
-      "empty": "Niciun client găsit"
+      "empty": "Niciun client găsit",
+      "tabs": {
+        "all": "Toți",
+        "maintenance": "Deservire",
+        "installation": "Instalare"
+      }
     },
     "client": {
       "legalName": "Denumire juridică",
@@ -1077,7 +1097,8 @@
         "freight_elevator": "Ascensor De Marfă",
         "escalator": "Scară Rulantă",
         "lifting_platform": "Platformă De Ridicare",
-        "other": "Altele"
+        "other": "Altele",
+        "travelator": "Travelator"
       },
       "status": "Stare",
       "statuses": {
@@ -1096,7 +1117,23 @@
       "service": "Deservire",
       "codeIntro": "Codul intern (L-000123) se atribuie automat.",
       "created": "Ascensor adăugat",
-      "saved": "Ascensor salvat"
+      "saved": "Ascensor salvat",
+      "photo": {
+        "title": "Poză",
+        "add": "Adaugă poză",
+        "change": "Schimbă poza",
+        "remove": "Șterge poza",
+        "save": "Salvează",
+        "cancel": "Anulează",
+        "file": "Poza ascensorului",
+        "hint": "O poză, până la 20 MB. Fă-o cu camera sau alege-o din galerie.",
+        "saved": "Poza a fost salvată",
+        "removed": "Poza a fost ștearsă",
+        "removeTitle": "Ștergi poza acestui ascensor?",
+        "removeText": "Pagina ascensorului nu va avea poză până nu adaugă cineva una nouă.",
+        "view": "Deschide poza lui {code}",
+        "alt": "Poza lui {code}"
+      }
     },
     "contract": {
       "new": "Contract nou",
@@ -1307,7 +1344,8 @@
         },
         "labelPicture": "Stickerul tipărit {n}",
         "more": "și încă {count, plural, one {# sticker} few {# stickere} other {# de stickere}}"
-      }
+      },
+      "labelPicture": "Eticheta așa cum se tipărește"
     },
     "companyLookup": {
       "label": "Căutați în Registrul de stat",
@@ -1381,6 +1419,7 @@
       "alreadyClient": "Deja Client",
       "openClient": "Deschideți {name}",
       "addAsClient": "Adaugă Ca Client",
+      "addNamedAsClient": "Adaugă Ca Client: {name}",
       "empty": "Nu s-a găsit nicio companie",
       "emptyHint": "Verificați scrierea sau căutați după IDNO (cel puțin 4 cifre).",
       "start": "Căutați în registrul de stat",
@@ -1442,8 +1481,29 @@
         "house": "Precis până la casă",
         "street": "Precis până la stradă",
         "locality": "Doar localitatea"
+      },
+      "share": "Distribuie",
+      "linkCopied": "Linkul Google Maps a fost copiat",
+      "copyFailed": "Linkul nu a putut fi copiat"
+    },
+    "agreement": {
+      "label": "Contract",
+      "types": {
+        "maintenance": "Deservire",
+        "installation": "Instalare",
+        "none": "Fără Contract"
       }
-    }
+    },
+    "equipment": {
+      "label": "Tip Echipament",
+      "types": {
+        "elevator": "Ascensor",
+        "travelator": "Travelator",
+        "escalator": "Scară Rulantă",
+        "other": "Altele"
+      }
+    },
+    "tableTruncated": "Se afișează și se sortează doar primele 5.000 de rezultate. Restrângeți căutarea sau filtrele."
   },
   "roleAdmin": {
     "title": "Roluri",
@@ -1696,8 +1756,8 @@
       "title": "Înregistrează o vizită",
       "kind": "Tip",
       "body": "Ce s-a făcut",
-      "files": "Poze, video și PDF",
-      "filesHint": "Poze și PDF până la 20 MB, video până la 200 MB, cel mult 20 de fișiere.",
+      "files": "Poze, video, mesaje vocale și PDF",
+      "filesHint": "Poze, PDF și mesaje vocale până la 20 MB, video până la 200 MB, cel mult 20 de fișiere.",
       "saved": "Vizita a fost salvată"
     },
     "idle": {
@@ -1726,6 +1786,8 @@
     },
     "queues": {
       "idleTitle": "Opriri de confirmat",
+      "idleViewOnly": "Puteți vedea aceste opriri. Le confirmă șeful serviciului sau administratorul global.",
+      "partsViewOnly": "Puteți vedea aceste piese. Le aprobă șeful serviciului sau administratorul global.",
       "idleDescription": "Opriri raportate de tehnicieni. Doar opririle confirmate schimbă taxa lunară.",
       "idleEmpty": "Nicio oprire în așteptare",
       "idleEmptyHint": "Rapoartele noi din teren apar aici.",
@@ -1801,7 +1863,9 @@
       "kpiApproved": "Aprobate",
       "kpiTotal": "Totalul lunii",
       "profileMissing": "Adaugă datele companiei înainte de prima aprobare: ele se tipăresc pe fiecare act.",
-      "profileMissingAction": "Adaugă datele companiei"
+      "profileMissingAction": "Adaugă datele companiei",
+      "generateSelected": "Generează pentru selectați",
+      "generatedSelected": "Generat din nou pentru {count, plural, one {# client} few {# clienți} other {# de clienți}}"
     },
     "checklist": {
       "title": "Înainte de aprobare",
@@ -1842,7 +1906,8 @@
       },
       "empty": "Încă nu există acte",
       "emptyHint": "Generează actele lunii ca să le revizuiești aici.",
-      "noMatch": "Niciun act nu corespunde"
+      "noMatch": "Niciun act nu corespunde",
+      "idleDeduction": "Scăzut pentru zilele de oprire, fără TVA"
     },
     "statement": {
       "title": "Act {contract}, {month}",
@@ -2734,7 +2799,7 @@
     "markLostDescription": "{number} trece la Pierdute. Spuneți motivul, ca echipa să învețe din el.",
     "lost": "Marcată pierdută",
     "prospectName": "Solicitant",
-    "prospectHint": "Cine a cerut: o asociație, un dezvoltator sau o persoană.",
+    "prospectHint": "Cine a cerut: o asociație, un dezvoltator sau o persoană. Necesar dacă nu alegeți clientul și clădirea.",
     "prospectPhone": "Telefon",
     "prospectEmail": "E-mail",
     "site": "Client și Clădire",
@@ -2775,6 +2840,12 @@
     "qualifyIntro": "O oportunitate calificată aparține clădirii unui client. Adăugați mai întâi clientul în registru, dacă este nou.",
     "qualifySiteHint": "Căutați după client sau adresă.",
     "qualified": "Calificată",
+    "qualifyIntroNew": "O oportunitate calificată aparține clădirii unui client. Alegeți-o mai jos sau adăugați acum clientul, dacă e nou.",
+    "qualifyNotClient": "Nu e încă client? Găsiți compania în registrul de stat și adăugați-o împreună cu clădirea. Lead-ul se califică în același pas.",
+    "qualifyNewClient": "Adăugați Client Nou",
+    "newClientTitle": "Adăugați Client și Calificați",
+    "newClientIntro": "Găsiți compania în registrul de stat pentru a completa datele, apoi indicați clădirea unde se fac lucrările.",
+    "qualifiedNewClient": "Client adăugat, lead calificat",
     "filesAdded": "Fișiere adăugate",
     "reopenDescription": "Oportunitatea revine la Calificată (sau Lead, fără client).",
     "reopened": "Redeschisă",
@@ -3457,7 +3528,21 @@
     "blockShort": "bl.",
     "entranceShort": "sc.",
     "languageAsk": "În ce limbă să vă răspund?",
-    "languageSet": "Bine, de acum vă răspund în română."
+    "languageSet": "Bine, de acum vă răspund în română.",
+    "cardStopped": "Oprit din {from}",
+    "cardStoppedConfirmed": "Oprit din {from} (confirmat de birou)",
+    "cardInService": "În funcțiune",
+    "cardPending": "așteaptă biroul",
+    "cardConfirmed": "gata",
+    "cardRejected": "neacceptat: {reason}",
+    "cardPhotos": "{n, plural, one {# fotografie} few {# fotografii} other {# de fotografii}}",
+    "cardUpdated": "Actualizat {time}",
+    "cardClosed": "Vizită închisă {time}",
+    "buttonCloseVisit": "✔️ Închide vizita",
+    "visitClosed": "Vizită închisă.",
+    "visitAlreadyClosed": "Această vizită este deja închisă.",
+    "askLiftNear": "La ce lift sunteți?",
+    "nearNone": "Nu am găsit niciun lift cu locație pe hartă lângă dumneavoastră. Scrieți adresa sau codul liftului (de exemplu L-000123), sau apăsați „Altul…”."
   },
   "telegram": {
     "groups": {
@@ -3584,7 +3669,8 @@
         "partName": "Piesă",
         "quantity": "Cantitate",
         "unit": "Unitate"
-      }
+      },
+      "visitMessages": "Mesajele acestei vizite"
     }
   },
   "sms": {
@@ -3593,12 +3679,12 @@
   },
   "codeSettings": {
     "title": "Coduri de conectare",
-    "description": "Rolul dvs. cere un cod după parolă. Alegeți unde îl primiți.",
-    "byEmail": "Pe e-mail",
-    "bySms": "Prin SMS",
-    "emailNow": "Codurile vin pe e-mailul de serviciu. Le puteți primi și prin SMS la {phone}.",
-    "useSms": "Primește codurile prin SMS",
-    "noPhone": "Codurile vin pe e-mailul de serviciu. Pentru SMS, rugați un administrator să adauge numărul de mobil.",
+    "description": "Rolul dvs. cere un cod după parolă. Vine pe e-mailul de serviciu; SMS-ul este o rezervă opțională.",
+    "byEmail": "E-mail",
+    "bySms": "E-mail + SMS",
+    "emailNow": "Codurile vin pe e-mailul de serviciu. Puteți permite și SMS la {phone} ca rezervă.",
+    "useSms": "Permite SMS de rezervă",
+    "noPhone": "Codurile vin pe e-mailul de serviciu. Pentru SMS de rezervă, rugați un administrator să adauge numărul de mobil.",
     "smsNotSetUp": "Codurile vin pe e-mailul de serviciu. SMS-ul nu este încă configurat.",
     "checkSent": "Am trimis un cod la {phone}. Este valabil {minutes} minute.",
     "code": "Codul din SMS",
@@ -3606,10 +3692,10 @@
     "resend": "Trimite un cod nou",
     "cancel": "Anulează",
     "checkResent": "Cod trimis prin SMS.",
-    "switchedToSms": "De acum codurile vin prin SMS.",
-    "smsTo": "Codurile vin prin SMS la {phone}. Dacă SMS-ul nu ajunge, pagina de conectare poate trimite codul pe e-mail.",
-    "useEmail": "Folosește e-mailul",
-    "switchedToEmail": "De acum codurile vin pe e-mail."
+    "switchedToSms": "SMS-ul de rezervă este activ.",
+    "smsTo": "Codurile vin pe e-mailul de serviciu. Dacă nu ajunge, pagina de conectare îl poate trimite prin SMS la {phone}.",
+    "useEmail": "Oprește SMS-ul",
+    "switchedToEmail": "Codurile vin doar pe e-mail."
   },
   "smsSettings": {
     "title": "SMS",

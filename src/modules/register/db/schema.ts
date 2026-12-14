@@ -49,6 +49,7 @@ export const equipmentKind = registerSchema.enum("equipment_kind", [
   "escalator",
   "lifting_platform",
   "other",
+  "travelator",
 ]);
 export const idleFeePolicy = registerSchema.enum("idle_fee_policy", [
   "pro_rata_calendar_days",
@@ -203,6 +204,8 @@ export const elevator = registerSchema.table(
     commissionedOn: date("commissioned_on", { mode: "string" }),
     status: text().notNull().default("active"),
     externalRef: text("external_ref").unique(),
+    /** The lift's own photo (documents.file, owner `liftphoto`; FK by hand in migration 0072). */
+    photoFileId: uuid("photo_file_id"),
     ...audited,
     archivedAt: timestamp("archived_at", { withTimezone: true }),
   },

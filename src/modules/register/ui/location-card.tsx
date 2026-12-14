@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckCheck, MapPin, MapPinned, Move } from "lucide-react";
+import { CheckCheck, MapPin, MapPinned, Move, Share2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
@@ -14,9 +14,11 @@ import {
   type MapStyleUrls,
   MapView,
   useActionRunner,
+  useToast,
 } from "@/ui";
 
 import { markLocationCheckedAction } from "../actions";
+import { googleMapsLink } from "../engine/map-link";
 import { PinEditor } from "./pin-editor";
 
 export interface BuildingLocation {
@@ -54,6 +56,27 @@ export function LocationCard({
   const run = useActionRunner();
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
+  const toast = useToast();
+
+  // Phones open the share sheet (Telegram, Viber...); elsewhere the link is copied.
+  const share = (loc: BuildingLocation) => {
+    let url: string;
+    try {
+      url = googleMapsLink(loc.lat, loc.lon);
+    } catch {
+      toast.add({ tone: "danger", title: t("copyFailed") });
+      return;
+    }
+    if (typeof navigator.share === "function") {
+      navigator.share({ title: label, url }).catch(() => undefined);
+      return;
+    }
+    // `navigator.clipboard` is missing outside a secure context: the catch covers that too.
+    void Promise.resolve()
+      .then(() => navigator.clipboard.writeText(url))
+      .then(() => toast.add({ tone: "success", title: t("linkCopied") }))
+      .catch(() => toast.add({ tone: "danger", title: t("copyFailed"), description: url }));
+  };
 
   const check = async () => {
     setBusy(true);
@@ -76,6 +99,11 @@ export function LocationCard({
           <MapPinned aria-hidden />
           {t("openOnMap")}
         </Link>
+      ) : null}
+      {location ? (
+        <Button variant="ghost" size="sm" iconLeft={<Share2 />} onClick={() => share(location)}>
+          {t("share")}
+        </Button>
       ) : null}
       {canWrite && location && !location.checked ? (
         <Button

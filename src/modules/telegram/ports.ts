@@ -18,6 +18,19 @@ export interface TelegramGateway {
   answerCallback(callbackId: string, text?: string): Promise<void>;
   /** Removes the buttons of a message the bot sent. */
   clearKeyboard(chatId: number, messageId: number): Promise<void>;
+  /**
+   * Rewrites a message the bot sent (a visit's live card), with its buttons
+   * (none: the buttons go). An unchanged text is not an error. A message
+   * that is gone or too old to edit throws a permanent error with `gone: true`.
+   */
+  editMessage(
+    chatId: number,
+    messageId: number,
+    text: string,
+    keyboard?: InlineKeyboard,
+  ): Promise<void>;
+  /** Deletes a message the bot sent (an answered question; Telegram allows it for 48 hours). */
+  deleteMessage(chatId: number, messageId: number): Promise<void>;
   setWebhook(url: string, secretToken: string): Promise<void>;
   setCommands(
     commands: readonly { command: string; description: string }[],

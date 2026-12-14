@@ -1,7 +1,7 @@
 import { recordAudit } from "@/modules/audit";
 import { actorOnBehalfOf } from "@/modules/identity";
 import type { ServicingDeps } from "@/modules/servicing";
-import type { Db } from "@/platform/db/transaction";
+import type { Db, DbExecutor } from "@/platform/db/transaction";
 import { todayInChisinau } from "@/platform/dates";
 import { newId } from "@/platform/ids";
 import { emit, markProcessed } from "@/platform/outbox";
@@ -31,6 +31,8 @@ import { type FieldReportStructurer, isPermanentError } from "../ports";
 import { saysStopped } from "../engine/actions";
 import { botActor } from "./outbound";
 import { applyStatusNow } from "./status";
+import { selectVisitMessages, selectVisitSuggestions } from "../db/visits";
+import { refreshCard } from "./visits";
 
 /**
  * A report's words to suggestions (M5 phase 6, ADR-063, F11). Runs when a
@@ -155,7 +157,14 @@ async function structureReport(
   // Photos or a video without words: shown to the office as one "media" item,
   // unless they join a burst whose words make their own report (which shows them).
   const photosOnly = !report && !SPOKEN.has(row.kind);
-  if (photosOnly && (row.burstRootId || (await burstHasWords(db, row.id)))) {
+  // A shared location only finds the lift; a visit's photos show under its one query.
+  if (
+    row.kind === "location" ||
+    (photosOnly &&
+      (row.burstRootId ||
+        (await burstHasWords(db, row.id)) ||
+        (row.visitId !== null && (await visitHasReport(db, row.visitId, row.id)))))
+  ) {
     return db.transaction(async (tx) => {
       if (options.eventId && !(await markProcessed(tx, STRUCTURE_SUBSCRIBER, options.eventId))) {
         return { outcome: "duplicate" as const };
@@ -195,7 +204,11 @@ async function structureReport(
     if (!locked || !lockedTarget || locked.structuredAt) return { outcome: "done" as const };
     // A reviewer moved the report meanwhile: sort it again for its new target.
     if (lockedTarget.kind !== target.kind) return { outcome: "retarget" as const };
-    const rows = proposals.map((p, position) => ({
+    // Max 2026-12-14: a visit is one query. News the visit already has (a stop, a return,
+    // a visit, its photos) is not proposed again.
+    const known = locked.visitId ? await visitKinds(tx, locked.visitId) : new Set<string>();
+    const fresh = proposals.filter((p) => !(ONCE_PER_VISIT.has(p.kind) && known.has(p.kind)));
+    const rows = fresh.map((p, position) => ({
       id: newId(now()),
       messageId: locked.id,
       position,
@@ -204,16 +217,16 @@ async function structureReport(
       ...targetColumns(lockedTarget),
       proposal: p.proposal,
     }));
-    await insertSuggestions(tx, rows);
+    if (rows.length > 0) await insertSuggestions(tx, rows);
     await markStructured(tx, locked.id, now());
     await recordAudit(tx, actor, {
       action: "telegram.suggestion.create",
       entityType: "telegram_message",
       entityId: locked.id,
       after: {
-        kinds: proposals.map((p) => p.kind),
+        kinds: fresh.map((p) => p.kind),
         model: options.fallback || photosOnly ? null : (deps.structurer?.model ?? null),
-        unstructured: proposals.some((p) => p.proposal.unstructured === true),
+        unstructured: fresh.some((p) => p.proposal.unstructured === true),
       },
     });
     await emit(tx, actor, {
@@ -223,6 +236,7 @@ async function structureReport(
       payload: { messageId: locked.id, suggestionIds: rows.map((r) => r.id) },
     });
     await applyReportedStop(tx, deps, options.requestId, locked, lockedTarget, rows, report, now());
+    if (locked.visitId) await refreshCard(tx, locked.visitId);
     return { outcome: "structured" as const, count: rows.length };
   });
   if (result.outcome === "retarget") {
@@ -270,6 +284,24 @@ async function applyReportedStop(
     { id: stop.id, version: 1 },
     (reason ?? summary)?.slice(0, 500) ?? null,
   );
+}
+
+/** Kinds a visit holds once: a second report of the same news adds nothing. */
+const ONCE_PER_VISIT = new Set<string>(["idle_start", "idle_end", "visit", "media"]);
+
+/** The kinds a visit already has, pending or confirmed. */
+async function visitKinds(tx: DbExecutor, visitId: string): Promise<Set<string>> {
+  const rows = await selectVisitSuggestions(tx, visitId);
+  return new Set(rows.filter((s) => s.status !== "rejected").map((s) => s.kind));
+}
+
+/** Whether a visit has another report with words or a suggestion already (photos show there). */
+async function visitHasReport(db: DbExecutor, visitId: string, except: string): Promise<boolean> {
+  const messages = await selectVisitMessages(db, [visitId]);
+  if (messages.some((m) => m.id !== except && m.kind !== "location" && (m.text ?? "").trim())) {
+    return true;
+  }
+  return (await selectVisitSuggestions(db, visitId)).length > 0;
 }
 
 function targetColumns(target: Target) {

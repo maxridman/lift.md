@@ -23,6 +23,15 @@ describe("MoneyText", () => {
     expect(screen.getByText("1\u00a0234,56\u00a0lei", exact)).not.toHaveClass("text-danger");
     expect(screen.getByText("\u221250,00\u00a0lei", exact)).toHaveClass("text-danger");
   });
+
+  it("shows a short amount with the full one on hover", () => {
+    renderWithIntl(<MoneyText bani={78_305_000n} compact />);
+    const exact = { normalizer: getDefaultNormalizer({ collapseWhitespace: false }) };
+    expect(screen.getByText("783k\u00a0lei", exact)).toHaveAttribute(
+      "title",
+      "783\u00a0050,00\u00a0lei",
+    );
+  });
 });
 
 describe("DateText", () => {

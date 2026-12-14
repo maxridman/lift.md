@@ -359,6 +359,15 @@ export function MapViewImpl(props: MapViewProps) {
     mapRef.current?.getSource<GeoJSONSource>(YOU_SOURCE)?.setData(youData(props.you));
   }, [props.you]);
 
+  // A new fit key (a locality picked) zooms to the pins shown now; the first render keeps the start view.
+  const fitted = useRef(props.fitKey);
+  useEffect(() => {
+    if (fitted.current === props.fitKey) return;
+    fitted.current = props.fitKey;
+    const bounds = boundsOf(latest.current.pins);
+    if (bounds) mapRef.current?.fitBounds(bounds, { padding: 48, maxZoom: 15 });
+  }, [props.fitKey]);
+
   useEffect(() => {
     const map = mapRef.current;
     if (!map?.getLayer("lift-pins")) return;

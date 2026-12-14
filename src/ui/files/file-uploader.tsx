@@ -9,6 +9,7 @@ import { Button, IconButton } from "../primitives/button";
 import { Spinner } from "../primitives/spinner";
 import { formatBytes } from "./format-bytes";
 import { browserTransport, runUpload, UploadError, type UploadTransport } from "./upload-client";
+import { VoiceRecorder } from "./voice-recorder";
 
 /**
  * Direct upload of photos, videos and PDFs (ADR-022): each file goes from
@@ -24,6 +25,8 @@ export interface FileUploaderProps {
   accept: string;
   /** Shows a camera button that opens the phone's camera directly. */
   camera?: boolean;
+  /** Shows "Voice note": records from the microphone and uploads it as an audio file. */
+  voice?: boolean;
   maxFiles?: number;
   /** The limits in words, under the buttons. */
   hint?: React.ReactNode;
@@ -49,6 +52,7 @@ export function FileUploader({
   purpose,
   accept,
   camera = false,
+  voice = false,
   maxFiles = 20,
   hint,
   label,
@@ -122,7 +126,7 @@ export function FileUploader({
 
   // Counted outside React state, so two quick picks can't pass maxFiles.
   const count = useRef(0);
-  const add = (list: FileList | null) => {
+  const add = (list: FileList | readonly File[] | null) => {
     if (!list) return;
     const room = Math.max(0, maxFiles - count.current);
     const added = Array.from(list)
@@ -203,6 +207,7 @@ export function FileUploader({
             </Button>
           </>
         )}
+        {voice && <VoiceRecorder disabled={disabled || full} onFile={(file) => add([file])} />}
       </div>
       {hint && <p className="text-secondary text-text-muted">{hint}</p>}
       {items.length > 0 && (

@@ -12,6 +12,7 @@ import {
   cancelContractUnitEntry,
   createBuilding,
   createClient,
+  createClientWithBuilding,
   createContract,
   createElevator,
   endCoverage,
@@ -19,7 +20,9 @@ import {
   getContract,
   getElevator,
   listClients,
+  listClientTable,
   listElevators,
+  listElevatorTable,
   searchRegister,
   setBuildingType,
   setMonthlyFee,
@@ -313,6 +316,48 @@ describeWithDb("register", () => {
   });
 
   describe("buildings and elevators", () => {
+    it("adds a new client and its first building together, audited as two (Sales > Qualify)", async () => {
+      const made = await createClientWithBuilding(db, admin, {
+        legalName: "Asociația Proprietarilor 41",
+        legalAddress: "str. Miorița 5, Chișinău",
+        idno: uniqueIdno(),
+        type: "residential",
+        addressLine: "str. Miorița 5",
+      });
+      const detail = await getClient(db, reader, made.id);
+      expect(detail.buildings.map((b) => b.id)).toEqual([made.buildingId]);
+      expect(detail.buildings[0]?.locality).toBe("Chișinău");
+      expect(await audits("register.client.create", made.id)).toHaveLength(1);
+      expect(await audits("register.building.create", made.buildingId)).toHaveLength(1);
+    });
+
+    it("keeps no client when its building is refused, and needs both permissions", async () => {
+      const idno = uniqueIdno();
+      await expect(
+        createClientWithBuilding(db, admin, {
+          legalName: "No building",
+          legalAddress: "x",
+          idno,
+          type: "residential",
+          addressLine: "",
+        }),
+      ).rejects.toBeTruthy();
+      const { rows } = await db.execute<{ n: number }>(
+        sql`SELECT count(*)::int AS n FROM register.client WHERE idno = ${idno}`,
+      );
+      expect(rows[0]?.n).toBe(0);
+
+      const clientsOnly = actor(admin.userId, ["register.read", "register.client.write"]);
+      await expect(
+        createClientWithBuilding(db, clientsOnly, {
+          legalName: "Half",
+          legalAddress: "x",
+          type: "residential",
+          addressLine: "str. B 2",
+        }),
+      ).rejects.toMatchObject({ status: 403 });
+    });
+
     it("changes a building's type only through setBuildingType with its own permission", async () => {
       const clientId = await newClient();
       const { id } = await createBuilding(db, admin, {
@@ -822,6 +867,91 @@ describeWithDb("register", () => {
     });
   });
 
+  it("splits clients and lifts by agreement and equipment type (CRM revision 1)", async () => {
+    const tag = `Agr ${newId().slice(-6)}`;
+    const both = await createClient(db, admin, { legalName: `${tag} Both`, legalAddress: "x" });
+    const install = await createClient(db, admin, {
+      legalName: `${tag} Install`,
+      legalAddress: "x",
+    });
+    const none = await createClient(db, admin, { legalName: `${tag} None`, legalAddress: "x" });
+    const lift = async (clientId: string, kind?: "travelator" | "escalator") => {
+      const { id: buildingId } = await createBuilding(db, admin, {
+        clientId,
+        type: "commercial",
+        addressLine: `${tag} str. 1`,
+      });
+      return (await createElevator(db, admin, { buildingId, ...(kind ? { kind } : {}) })).id;
+    };
+    const contract = async (clientId: string, kind: "servicing" | "installation") =>
+      (
+        await createContract(db, admin, {
+          clientId,
+          kind,
+          number: `${kind === "servicing" ? "S" : "I"}-${newId().slice(-8)}`,
+          signedOn: "2026-01-10",
+          validFrom: "2026-01-01",
+          idleFeePolicy: "pro_rata_calendar_days",
+        })
+      ).id;
+    const serviced = await lift(both.id);
+    const walkway = await lift(both.id, "travelator");
+    const installed = await lift(install.id, "escalator");
+    await lift(none.id);
+    const srv = await contract(both.id, "servicing");
+    await contract(both.id, "installation");
+    await contract(install.id, "installation");
+    // Only a servicing contract covers single lifts; installation counts for the whole client.
+    await attachElevatorToContract(
+      db,
+      admin,
+      { contractId: srv, elevatorId: serviced, coverageFrom: "2026-01-01" },
+      openPeriods,
+    );
+    const now = () => new Date("2026-12-14T10:00:00Z");
+
+    const names = async (agreement?: "maintenance" | "installation") =>
+      (await listClientTable(db, reader, { q: tag, ...(agreement ? { agreement } : {}) })).rows
+        .map((c) => c.legalName)
+        .sort();
+    expect(await names()).toEqual([`${tag} Both`, `${tag} Install`, `${tag} None`]);
+    expect(await names("maintenance")).toEqual([`${tag} Both`]);
+    expect(await names("installation")).toEqual([`${tag} Both`, `${tag} Install`]);
+
+    const lifts = async (filter: {
+      agreement?: "maintenance" | "installation";
+      equipment?: "elevator" | "travelator" | "escalator" | "other";
+    }) =>
+      (await listElevatorTable(db, reader, { q: tag, ...filter }, { now })).rows
+        .map((e) => e.id)
+        .sort();
+    expect(await lifts({})).toHaveLength(4);
+    expect(await lifts({ agreement: "maintenance" })).toEqual([serviced]);
+    expect(await lifts({ agreement: "installation" })).toEqual(
+      [serviced, walkway, installed].sort(),
+    );
+    expect(await lifts({ equipment: "travelator" })).toEqual([walkway]);
+    expect(await lifts({ equipment: "escalator" })).toEqual([installed]);
+    // A lift under two contracts is listed once, with the maintenance contract shown.
+    const row = (await listElevatorTable(db, reader, { q: tag }, { now })).rows.filter(
+      (e) => e.id === serviced,
+    );
+    expect(row).toHaveLength(1);
+    expect(row[0]!.contractId).toBe(srv);
+    expect(row[0]!.agreementKinds).toEqual(["installation", "servicing"]);
+    expect(row[0]!.monthlyFeeBani).toBeNull();
+
+    await expect(listClientTable(db, actor(reader.userId, []), {})).rejects.toMatchObject({
+      code: "forbidden",
+    });
+    await expect(listElevatorTable(db, actor(reader.userId, []), {})).rejects.toMatchObject({
+      code: "forbidden",
+    });
+    await expect(
+      listElevatorTable(db, reader, { agreement: "rent" as "maintenance" }),
+    ).rejects.toBeDefined();
+  });
+
   it("finds clients and elevators for the global search", async () => {
     const { clientId, buildingId } = await chain();
     const name = `Căutare ${newId().slice(-6)}`;
@@ -862,6 +992,13 @@ describeWithDb("register", () => {
       (c) => updateContact(db, c, { contactId: newId(), fullName: "Ana Rusu" }),
       (c) => archiveContact(db, c, { contactId: newId() }),
       (c) => createBuilding(db, c, { clientId, type: "residential", addressLine: "x" }),
+      (c) =>
+        createClientWithBuilding(db, c, {
+          legalName: "x",
+          legalAddress: "y",
+          type: "residential",
+          addressLine: "z",
+        }),
       (c) => updateBuilding(db, c, { buildingId, addressLine: "x" }),
       (c) => setBuildingType(db, c, { buildingId, type: "commercial", reason: "because" }),
       (c) => createElevator(db, c, { buildingId }),

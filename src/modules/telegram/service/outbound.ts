@@ -3,8 +3,17 @@ import type { Db, DbExecutor } from "@/platform/db/transaction";
 import { emit } from "@/platform/outbox";
 
 import { causeId } from "../engine/ids";
-import { insertOutbound, lockOutbound, markFailed, markSent, selectOutbound } from "../db/outbound";
+import {
+  insertOutbound,
+  lockOutbound,
+  markFailed,
+  markSent,
+  type OutboundRow,
+  selectOutbound,
+} from "../db/outbound";
+import { lockCardSend, selectVisit, setCardSent } from "../db/visits";
 import type { InlineKeyboard, TelegramGateway } from "../ports";
+import { drawCard } from "./visits";
 
 /**
  * What the bot says (ADR-063). A reply is written in the transaction that
@@ -25,7 +34,7 @@ export interface QueuedMessage {
   keyboard?: InlineKeyboard;
   /** The button press this answers: its spinner stops before the message is sent. */
   callbackId?: string;
-  /** The bot's question whose buttons go away first (it was answered or replaced). */
+  /** The bot's question that goes away first (it was answered or replaced): deleted, else its buttons. */
   clearMessageId?: number;
   /** Only a toast on the button press (needs callbackId); no chat message. */
   toast?: boolean;
@@ -69,6 +78,7 @@ export async function sendOutbound(
   const now = deps.now ?? (() => new Date());
   const row = await selectOutbound(db, job.outboundId);
   if (!row || row.sentAt || row.failedAt) return { outcome: "done" };
+  if (row.visitId) return sendCard(db, deps.gateway, row, now);
   // The press and the old buttons are best effort (a callback can't be answered after about
   // 15 seconds, and a removed message has no buttons): a failure there must not stop or repeat
   // the message itself. A job retry answers and clears again, which is harmless.
@@ -78,7 +88,14 @@ export async function sendOutbound(
       .catch(() => undefined);
   }
   if (row.clearMessageId) {
-    await deps.gateway.clearKeyboard(row.tgChatId, row.clearMessageId).catch(() => undefined);
+    // Max 2026-12-14: an answered question leaves the chat (less noise); where Telegram
+    // won't delete it (older than 48 hours, no right), only its buttons go.
+    const chatId = row.tgChatId;
+    const old = row.clearMessageId;
+    await deps.gateway
+      .deleteMessage(chatId, old)
+      .catch(() => deps.gateway.clearKeyboard(chatId, old))
+      .catch(() => undefined);
   }
   if (row.toast) {
     await db.transaction(async (tx) => {
@@ -106,6 +123,61 @@ export async function sendOutbound(
     if (locked && !locked.sentAt) await markSent(tx, row.id, messageId, now());
   });
   return { outcome: "sent" };
+}
+
+/**
+ * A visit's card: drawn now from the visit as it is, then sent the first
+ * time and edited after that. The visit stays locked meanwhile, so two
+ * refreshes never post two cards; a refresh older than the latest queued
+ * one is skipped (the latest draws everything). A card Telegram no longer
+ * lets the bot edit (deleted from the chat) is posted again.
+ */
+async function sendCard(
+  db: Db,
+  gateway: TelegramGateway,
+  row: OutboundRow,
+  now: () => Date,
+): Promise<{ outcome: "sent" | "failed" | "done" }> {
+  return db.transaction(async (tx) => {
+    // One send per visit at a time. An advisory lock, not the visit row, so
+    // reports and button presses on the visit don't wait on Telegram.
+    await lockCardSend(tx, row.visitId!);
+    const visit = await selectVisit(tx, row.visitId!);
+    const locked = await lockOutbound(tx, row.id);
+    if (!locked || locked.sentAt || locked.failedAt) return { outcome: "done" as const };
+    if (!visit || (row.cardVersion ?? 0) < visit.cardVersion) {
+      await markSent(tx, row.id, null, now());
+      return { outcome: "done" as const };
+    }
+    const { text, keyboard } = await drawCard(tx, visit, `card:${row.id}`);
+    let messageId = visit.cardTgMessageId;
+    try {
+      if (messageId) {
+        const existing = messageId;
+        await gateway
+          .editMessage(row.tgChatId, existing, text, keyboard)
+          .catch((error: unknown) => {
+            // Only a card that is gone is posted again; other refusals fail the row.
+            if ((error as { gone?: unknown }).gone !== true) throw error;
+            messageId = null;
+          });
+      }
+      if (!messageId) {
+        ({ messageId } = await gateway.sendMessage(
+          row.tgChatId,
+          text,
+          keyboard ? { keyboard } : {},
+        ));
+      }
+    } catch (error) {
+      if ((error as { permanent?: unknown }).permanent !== true) throw error;
+      await markFailed(tx, row.id, now());
+      return { outcome: "failed" as const };
+    }
+    await setCardSent(tx, visit.id, { tgMessageId: messageId, version: row.cardVersion ?? 0 });
+    await markSent(tx, row.id, messageId, now());
+    return { outcome: "sent" as const };
+  });
 }
 
 /** The actor of the bot's worker jobs: notifies admins and reads staff names. */

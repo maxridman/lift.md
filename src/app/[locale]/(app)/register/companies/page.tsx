@@ -35,5 +35,12 @@ export default async function CompanySearchPage({
     state.q && !limited
       ? await browseCompanies(getDb(), actor, { q: state.q }, { companyLookup })
       : [];
-  return <CompanySearchScreen q={state.q} hits={hits} limited={limited} />;
+  return (
+    <CompanySearchScreen
+      q={state.q}
+      hits={hits}
+      limited={limited}
+      canAdd={can(actor, "register.client.write")}
+    />
+  );
 }

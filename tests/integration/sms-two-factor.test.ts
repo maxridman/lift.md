@@ -269,7 +269,7 @@ describeWithDb("sign-in codes by SMS", () => {
     expect(await user(userId)).toEqual({ channel: "email", verified: false });
   });
 
-  it("sends the sign-in code by SMS once chosen, by email on `?via=email`, through the worker", async () => {
+  it("sends the sign-in code by email, by SMS on `?via=sms` once allowed, through the worker", async () => {
     const email = `${newId()}@lift.local`;
     const userId = await createUser(db, { role: "accounting", email });
     const phone = "+37369555123";
@@ -295,11 +295,32 @@ describeWithDb("sign-in codes by SMS", () => {
       .getSetCookie()
       .map((c) => c.split(";")[0]!)
       .find((c) => c.startsWith("lift.two_factor="))!;
-    expect((await call("/two-factor/send-otp", {}, pending)).status).toBe(200);
+    // Email first (Max 2026-12-14); the page names the channel, masked.
+    const emailSent = await call("/two-factor/send-otp", {}, pending);
+    expect(emailSent.status).toBe(200);
+    expect(await emailSent.json()).toEqual({
+      status: true,
+      channel: "email",
+      to: `${email.slice(0, 1)}***@lift.local`,
+      smsBackup: true,
+    });
+    const firstByEmail = (await last(email))!;
+    expect(firstByEmail).toMatchObject({ template: "identity.two_factor_code", channel: "email" });
+
+    // "No email code? Send it by SMS".
+    const smsSent = await call("/two-factor/send-otp?via=sms", {}, pending);
+    expect(smsSent.status).toBe(200);
+    expect(await smsSent.json()).toEqual({
+      status: true,
+      channel: "sms",
+      to: "••• 23",
+      smsBackup: true,
+    });
     const bySms = (await last(phone))!;
     expect(bySms).toMatchObject({ template: "identity.two_factor_code", channel: "sms" });
 
-    expect((await call("/two-factor/send-otp?via=email", {}, pending)).status).toBe(200);
+    const againByEmail = await call("/two-factor/send-otp", {}, pending);
+    expect(againByEmail.status).toBe(200);
     const byEmail = (await last(email))!;
     expect(byEmail).toMatchObject({ template: "identity.two_factor_code", channel: "email" });
 

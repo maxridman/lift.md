@@ -86,6 +86,7 @@ const STAFF_TOOLS: readonly PermissionCode[] = ["files.private", "register.map.r
 const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly PermissionCode[]> = {
   admin: [
     "register.location.write",
+    "register.elevator.photo",
     "identity.user.manage",
     "audit.read",
     "register.client.write",
@@ -175,6 +176,7 @@ const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly Permi
   ],
   servicing: [
     "register.location.write",
+    "register.elevator.photo",
     "register.client.write",
     "register.building.write",
     "register.elevator.write",
@@ -198,6 +200,7 @@ const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly Permi
   ],
   technician: [
     "register.location.write",
+    "register.elevator.photo",
     "servicing.read",
     "servicing.idle.write",
     "servicing.parts.write",
@@ -216,6 +219,7 @@ const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly Permi
   ],
   installation: [
     "register.location.write",
+    "register.elevator.photo",
     "register.elevator.write",
     "servicing.read",
     "servicing.log.write",

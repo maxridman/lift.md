@@ -120,6 +120,16 @@ export const QUEUES: readonly QueueSpec[] = [
     deadLetter: DEAD_LETTER,
   },
   {
+    // A visit's voice notes to speech-to-text (2026-12-14), retried like the bot's.
+    name: "servicing.transcribe",
+    retryLimit: 5,
+    retryDelay: 30,
+    retryBackoff: true,
+    retryDelayMax: 1800,
+    expireInSeconds: 600,
+    deadLetter: DEAD_LETTER,
+  },
+  {
     // Set once; the same link again is a no-op.
     name: "servicing.link-procurement",
     retryLimit: 3,

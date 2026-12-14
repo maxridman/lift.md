@@ -65,6 +65,8 @@ export interface FieldSpec {
   label: string;
   kind?: FieldKind;
   required?: boolean;
+  /** Required only together with another field (see FormField). */
+  conditional?: boolean;
   hint?: string;
   options?: readonly { value: string; label: string; hint?: string }[];
   /** For "files": the upload purpose, picker filter, camera button and cap. */
@@ -72,6 +74,8 @@ export interface FieldSpec {
     purpose: string;
     accept: string;
     camera?: boolean;
+    /** A "Voice note" button that records and uploads audio. */
+    voice?: boolean;
     maxFiles?: number;
     /** Tests only: a fake transport. */
     transport?: UploadTransport;
@@ -244,6 +248,7 @@ function FilesInput({ spec, onBusy }: { spec: FieldSpec; onBusy: (busy: boolean)
         purpose={upload.purpose}
         accept={upload.accept}
         camera={upload.camera}
+        voice={upload.voice}
         maxFiles={upload.maxFiles}
         transport={upload.transport}
         onChange={({ fileIds, busy }) => {
@@ -340,6 +345,7 @@ function FieldInput({ spec }: { spec: FieldSpec }) {
       label={spec.label}
       hint={spec.hint}
       required={spec.required}
+      conditional={spec.conditional}
       render={({ invalid, value, onChange, onBlur, name, ref, ...aria }) => {
         switch (kind) {
           case "textarea":

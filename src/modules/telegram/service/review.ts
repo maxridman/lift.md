@@ -13,6 +13,7 @@ import {
   IDLE_REASONS,
   recordIdlePeriod,
   recordSparePart,
+  replaceIdlePeriod,
   type ServicingDeps,
 } from "@/modules/servicing";
 import {
@@ -35,6 +36,7 @@ import {
   type Section,
   sectionOf,
   selectBurstMedia,
+  selectVisitMedia,
   selectPendingInSection,
   selectSenderNames,
   selectTranscripts,
@@ -43,6 +45,8 @@ import {
 import { linkLocale, botText } from "../engine/texts";
 import { QUERIES_LIMIT, rejectSuggestionSchema, reviewFormSchema, sectionSchema } from "../schemas";
 import { queueMessage } from "./outbound";
+import { refreshCard } from "./visits";
+import { selectVisitMessages } from "../db/visits";
 
 /**
  * Maintenance Queries and Installation Queries (M5 phase 8, ADR-063, F7,
@@ -70,8 +74,21 @@ export interface QueryItem {
   proposal: Record<string, unknown>;
 }
 
+/** One message of a report group: what was written or said, by whom, when. */
+export interface QueryEntry {
+  messageId: string;
+  sentAt: Date;
+  text: string | null;
+  transcript: string | null;
+  senderName: string | null;
+}
+
 export interface QueryReport {
   messageId: string;
+  /** The visit the report belongs to; its other messages are in `entries`. */
+  visitId: string | null;
+  /** Every message with words in the group, oldest first (a visit's, or the report's own). */
+  entries: QueryEntry[];
   sentAt: Date;
   kind: string;
   text: string | null;
@@ -97,7 +114,11 @@ function authorizeReviewer(ctx: ActorContext): void {
   }
 }
 
-/** The pending suggestions of one section, grouped by report, oldest report first. */
+/**
+ * The pending suggestions of one section, grouped by report, oldest report
+ * first. A visit's reports are one group (Max 2026-12-14): its words, voice
+ * notes and photos together, with every suggestion its reports made.
+ */
 export async function listQueries(
   db: DbExecutor,
   ctx: ActorContext,
@@ -107,33 +128,59 @@ export async function listQueries(
   const { section } = sectionSchema.parse(input);
   authorize(ctx, PERMISSION[section]);
   const rows = await selectPendingInSection(db, section, QUERIES_LIMIT);
-  const messageIds = [...new Set(rows.map((r) => r.message.id))];
-  const [transcripts, files, names] = await Promise.all([
+  const visitIds = [
+    ...new Set(rows.flatMap((r) => (r.message.visitId ? [r.message.visitId] : []))),
+  ];
+  const visitMessages = await selectVisitMessages(db, visitIds);
+  const allMessages = [...rows.map((r) => r.message), ...visitMessages];
+  const messageIds = [...new Set(allMessages.map((m) => m.id))];
+  const [transcripts, files, visitFiles, names] = await Promise.all([
     selectTranscripts(db, messageIds),
-    selectBurstMedia(db, [...new Set(rows.map((r) => r.message.burstRootId ?? r.message.id))]),
-    selectSenderNames(db, [...new Set(rows.map((r) => r.message.tgUserId))]),
+    selectBurstMedia(db, [
+      ...new Set(
+        rows.filter((r) => !r.message.visitId).map((r) => r.message.burstRootId ?? r.message.id),
+      ),
+    ]),
+    selectVisitMedia(db, visitIds),
+    selectSenderNames(db, [...new Set(allMessages.map((m) => m.tgUserId))]),
   ]);
   const nameOf = new Map(names.map((n) => [n.tgUserId, n.name]));
+  const transcriptOf = (id: string) => transcripts.find((t) => t.messageId === id)?.text ?? null;
+  const entryOf = (m: (typeof allMessages)[number]): QueryEntry => ({
+    messageId: m.id,
+    sentAt: m.sentAt,
+    text: m.text,
+    transcript: transcriptOf(m.id),
+    senderName: nameOf.get(m.tgUserId) ?? null,
+  });
   const reports = new Map<string, QueryReport>();
   for (const { suggestion: s, message: m, chatTitle, chatKind } of rows) {
-    let report = reports.get(m.id);
+    const key = m.visitId ?? m.id;
+    let report = reports.get(key);
     if (!report) {
+      const members = m.visitId ? visitMessages.filter((v) => v.visitId === m.visitId) : [m];
+      const first = members[0] ?? m;
       report = {
         messageId: m.id,
-        sentAt: m.sentAt,
+        visitId: m.visitId,
+        sentAt: first.sentAt,
         kind: m.kind,
         text: m.text,
-        transcript: transcripts.find((t) => t.messageId === m.id)?.text ?? null,
+        transcript: transcriptOf(m.id),
+        entries: members
+          .map(entryOf)
+          .filter((e) => (e.text ?? "").trim() || (e.transcript ?? "").trim()),
         chatTitle,
         privateChat: chatKind === "private",
-        senderName: nameOf.get(m.tgUserId) ?? null,
+        senderName: nameOf.get(first.tgUserId) ?? null,
         target: targetOf(m) ?? { kind: "none" },
-        media: files
-          .filter((f) => f.rootId === (m.burstRootId ?? m.id))
-          .map(({ id, kind, fileId, status }) => ({ id, kind, fileId, status })),
+        media: (m.visitId
+          ? visitFiles.filter((f) => f.visitId === m.visitId)
+          : files.filter((f) => f.rootId === (m.burstRootId ?? m.id))
+        ).map(({ id, kind, fileId, status }) => ({ id, kind, fileId, status })),
         suggestions: [],
       };
-      reports.set(m.id, report);
+      reports.set(key, report);
     }
     report.suggestions.push({
       id: s.id,
@@ -195,6 +242,71 @@ export interface Decided {
   appliedRef: string | null;
 }
 
+/**
+ * Applies a "Lift stopped" suggestion. The technician's stop is usually open
+ * already (applied at once, Max 2026-12-14): confirming takes that stop, with
+ * the day and reason the reviewer chose (a changed stop is replaced, so the
+ * audit keeps both), instead of opening a second one. The Head of Servicing's
+ * billing confirmation goes with it when the reviewer may give it.
+ */
+async function confirmStop(
+  tx: DbExecutor,
+  ctx: ActorContext,
+  servicing: ServicingDeps,
+  input: {
+    elevatorId: string;
+    day: string | null;
+    fallbackDay: string;
+    reason: (typeof IDLE_REASONS)[number] | null;
+    note: string | null;
+  },
+): Promise<string> {
+  const mayConfirm = can(ctx, "servicing.idle.confirm");
+  const open = await getOpenIdlePeriod(tx, ctx, { elevatorId: input.elevatorId });
+  if (!open) {
+    const { id } = await recordIdlePeriod(
+      tx,
+      ctx,
+      {
+        elevatorId: input.elevatorId,
+        from: input.day ?? input.fallbackDay,
+        reason: input.reason ?? "breakdown",
+        note: input.note,
+      },
+      servicing,
+    );
+    if (mayConfirm) await confirmIdlePeriod(tx, ctx, { idlePeriodId: id }, servicing);
+    return id;
+  }
+  const changed =
+    (input.reason !== null && input.reason !== open.reason) ||
+    (input.day !== null && input.day !== open.from);
+  if (open.status !== "reported") {
+    // A billed (confirmed) stop is changed in Stops To Confirm, not from a report.
+    if (changed) throw new Conflict("idle_already_open");
+    return open.id;
+  }
+  let id = open.id;
+  if (changed && mayConfirm) {
+    ({ id } = await replaceIdlePeriod(
+      tx,
+      ctx,
+      {
+        idlePeriodId: open.id,
+        reason: "Corrected when the Telegram report was confirmed",
+        replacement: {
+          from: input.day ?? open.from,
+          reason: input.reason ?? (open.reason as (typeof IDLE_REASONS)[number]),
+          note: input.note,
+        },
+      },
+      servicing,
+    ));
+  }
+  if (mayConfirm) await confirmIdlePeriod(tx, ctx, { idlePeriodId: id }, servicing);
+  return id;
+}
+
 /** Confirms a suggestion: applies it, records the decision and tells the sender. */
 export async function confirmSuggestion(
   db: DbExecutor,
@@ -235,17 +347,13 @@ export async function confirmSuggestion(
       const elevatorId = s.elevatorId;
       switch (s.kind) {
         case "idle_start": {
-          const reason = data.idleReason ?? "breakdown";
-          const { id } = await recordIdlePeriod(
-            tx,
-            ctx,
-            { elevatorId, from: day, reason, note: text },
-            servicing,
-          );
-          // The Head of Servicing's confirmation goes with it when the reviewer may give it.
-          if (can(ctx, "servicing.idle.confirm")) {
-            await confirmIdlePeriod(tx, ctx, { idlePeriodId: id }, servicing);
-          }
+          const id = await confirmStop(tx, ctx, servicing, {
+            elevatorId,
+            day: data.day ?? null,
+            fallbackDay: day,
+            reason: data.idleReason ?? null,
+            note: text,
+          });
           appliedRef = `servicing.idle_period:${id}`;
           break;
         }
@@ -394,10 +502,13 @@ const MAX_HISTORY_MEDIA = 50;
 async function takeReportMedia(
   tx: DbExecutor,
   ctx: ActorContext,
-  message: { id: string; burstRootId: string | null },
+  message: { id: string; burstRootId: string | null; visitId: string | null },
   to: "servicing" | "projects",
 ): Promise<{ moved: string[]; left: number }> {
-  const media = await selectBurstMedia(tx, [message.burstRootId ?? message.id]);
+  // A visit's photos go with its first confirmed history entry (one query, Max 2026-12-14).
+  const media = message.visitId
+    ? await selectVisitMedia(tx, [message.visitId])
+    : await selectBurstMedia(tx, [message.burstRootId ?? message.id]);
   const visual = media.filter(
     (m) => (m.kind === "photo" || m.kind === "video") && m.status !== "too_large",
   );
@@ -485,6 +596,11 @@ async function tellSender(
   reason: string | null,
 ): Promise<void> {
   if (row.chat.status !== "approved") return;
+  // A visit's card shows the decision instead of a new message (Max 2026-12-14).
+  if (row.message.visitId) {
+    await refreshCard(tx, row.message.visitId, row.chat);
+    return;
+  }
   const link = await selectLiveLinkByTg(tx, row.message.tgUserId);
   const t = botText(linkLocale(link));
   const key = KIND_KEY[row.suggestion.kind as keyof typeof KIND_KEY] ?? "kindOther";

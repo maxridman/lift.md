@@ -2,7 +2,7 @@ import type { z } from "zod";
 
 import { recordAudit } from "@/modules/audit";
 import { type ActorContext, authorize, type PermissionCode } from "@/platform/actor";
-import type { Db } from "@/platform/db/transaction";
+import type { Db, DbExecutor } from "@/platform/db/transaction";
 import { newId } from "@/platform/ids";
 import { emit } from "@/platform/outbox";
 import { Conflict, NotFound } from "@/platform/problem";
@@ -18,12 +18,13 @@ import {
 } from "../db/register";
 import {
   createBuildingSchema,
+  type createClientWithBuildingSchema,
   createElevatorSchema,
   setBuildingTypeSchema,
   updateBuildingSchema,
   updateElevatorSchema,
 } from "../schemas";
-import { liveClient } from "./clients";
+import { type ClientWriteResult, createClient, liveClient } from "./clients";
 import { addressMoved } from "../engine/location";
 import { issueTagInTx } from "./qr";
 import { actingUserId, type Deps, mapConflicts, nowOf } from "./common";
@@ -35,11 +36,12 @@ import { actingUserId, type Deps, mapConflicts, nowOf } from "./common";
  * and a reason. Elevators are numbered L-000001 upwards from a sequence.
  */
 const BUILDING = "register.building.write" satisfies PermissionCode;
+const CLIENT = "register.client.write" satisfies PermissionCode;
 const SET_TYPE = "register.building.set_type" satisfies PermissionCode;
 const ELEVATOR = "register.elevator.write" satisfies PermissionCode;
 
 export async function createBuilding(
-  db: Db,
+  db: DbExecutor,
   ctx: ActorContext,
   input: z.input<typeof createBuildingSchema>,
   deps: Deps = {},
@@ -69,6 +71,46 @@ export async function createBuilding(
     }),
   );
   return { id };
+}
+
+/**
+ * A new client and its first building in one transaction (Sales > Qualify,
+ * Max 2026-12-14): register.client.write and register.building.write. Each
+ * part audits as if made on its own, so the history reads the same.
+ */
+export async function createClientWithBuilding(
+  db: Db,
+  ctx: ActorContext,
+  input: z.input<typeof createClientWithBuildingSchema>,
+  deps: Deps = {},
+): Promise<ClientWriteResult & { buildingId: string }> {
+  authorize(ctx, CLIENT);
+  authorize(ctx, BUILDING);
+  const { type, name, addressLine, locality, district } = input;
+  const client = {
+    legalName: input.legalName,
+    shortName: input.shortName,
+    legalForm: input.legalForm,
+    idno: input.idno,
+    vatPayerCode: input.vatPayerCode,
+    legalAddress: input.legalAddress,
+    email: input.email,
+    phone: input.phone,
+    documentLocale: input.documentLocale,
+    externalRef: input.externalRef,
+    notes: input.notes,
+    administrator: input.administrator,
+  };
+  return db.transaction(async (tx) => {
+    const created = await createClient(tx, ctx, client, deps);
+    const building = await createBuilding(
+      tx,
+      ctx,
+      { clientId: created.id, type, name, addressLine, locality, district },
+      deps,
+    );
+    return { ...created, buildingId: building.id };
+  });
 }
 
 export async function updateBuilding(

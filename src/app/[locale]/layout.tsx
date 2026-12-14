@@ -23,11 +23,18 @@ export async function generateMetadata({
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "app" });
   return {
-    title: { default: brand.productName, template: `%s · ${brand.appName}` },
+    title: { default: brand.tabName, template: `%s · ${brand.tabName}` },
     description: t("description"),
     robots: { index: false, follow: false },
     // Home-screen install (ADR-066): app/manifest.ts for Android, these for iPhone.
-    icons: { apple: "/icons/apple-touch-icon.png" },
+    // Setting `icons` replaces the app/icon.svg file convention, so the tab icon is listed too.
+    icons: {
+      icon: [
+        { url: "/icon.svg", type: "image/svg+xml" },
+        { url: "/icons/icon-192.png", type: "image/png", sizes: "192x192" },
+      ],
+      apple: "/icons/apple-touch-icon.png",
+    },
     appleWebApp: { capable: true, title: brand.appName, statusBarStyle: "black" },
   };
 }

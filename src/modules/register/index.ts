@@ -13,6 +13,7 @@ export {
 } from "./service/clients";
 export {
   createBuilding,
+  createClientWithBuilding,
   createElevator,
   setBuildingType,
   updateBuilding,
@@ -31,6 +32,7 @@ export {
   setLocation,
 } from "./service/locations";
 export { type MapTileRange, readMapTiles } from "./service/map-tiles";
+export { ELEVATOR_PHOTOS, setElevatorPhoto, setElevatorPhotoSchema } from "./service/photos";
 export {
   attachElevatorToContract,
   cancelContractUnitEntry,
@@ -50,6 +52,7 @@ export {
   describeContracts,
   describeElevators,
   type ElevatorLabel,
+  type ClientListRow,
   type ContractDetail,
   type ElevatorDetail,
   type ElevatorListItem,
@@ -58,9 +61,18 @@ export {
   getElevator,
   listClients,
   listClientsSchema,
+  listClientTable,
   listElevators,
   listElevatorsSchema,
+  listElevatorTable,
+  REGISTER_TABLE_CAP,
 } from "./service/queries";
+export {
+  AGREEMENT_KIND,
+  type AgreementType,
+  EQUIPMENT_GROUPS,
+  type EquipmentType,
+} from "./agreements";
 export {
   type BillableContract,
   type BillableUnit,
@@ -107,6 +119,8 @@ export { checkIdno, isValidIban, normalizeIban, normalizeIdno } from "./engine/i
 export {
   type ElevatorMatch,
   findElevatorByCode,
+  findElevatorsNear,
+  NEAR_RADIUS_M,
   matchElevators,
   type RegisterHit,
   searchRegister,
@@ -138,6 +152,7 @@ export { SHEET_ORDER, type SheetKey, TEMPLATE } from "./engine/import-template";
 export {
   type ElevatorQr,
   getElevatorQr,
+  getElevatorQrLabel,
   issueQrTags,
   MARK_PRINTED_SUBSCRIBER,
   markQrJobPrinted,

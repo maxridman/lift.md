@@ -209,6 +209,47 @@ export const serviceLogFile = servicingSchema.table(
 );
 
 /**
+ * A visit's voice note as text (2026-12-14, Max: transcribed like the
+ * bot's). One row per audio file of a log entry: a row without text is a
+ * worker's lease on the paid speech-to-text call (`claimed_at`), a row with
+ * `transcribed_at` is done. The text is personal data: shown in the lift's
+ * history, never logged or audited as text. FK to documents.file by hand.
+ */
+export const fileTranscript = servicingSchema.table(
+  "file_transcript",
+  {
+    fileId: uuid("file_id").primaryKey(),
+    entryId: uuid("entry_id")
+      .notNull()
+      .references(() => serviceLogEntry.id),
+    claimedAt: timestamp("claimed_at", { withTimezone: true }).notNull(),
+    transcribedAt: timestamp("transcribed_at", { withTimezone: true }),
+    provider: text(),
+    model: text(),
+    language: text(),
+    confidence: numeric({ precision: 4, scale: 3 }),
+    text: text(),
+  },
+  (t) => [
+    check("file_transcript_text_ck", sql`${t.text} IS NULL OR char_length(${t.text}) <= 20000`),
+    check(
+      "file_transcript_language_ck",
+      sql`${t.language} IS NULL OR char_length(${t.language}) <= 8`,
+    ),
+    check(
+      "file_transcript_confidence_ck",
+      sql`${t.confidence} IS NULL OR (${t.confidence} >= 0 AND ${t.confidence} <= 1)`,
+    ),
+    // Done exactly when the text, provider and model are stored.
+    check(
+      "file_transcript_done_ck",
+      sql`(${t.transcribedAt} IS NULL) = (${t.text} IS NULL) AND (${t.text} IS NULL) = (${t.provider} IS NULL) AND (${t.provider} IS NULL) = (${t.model} IS NULL)`,
+    ),
+    index("file_transcript_entry_idx").on(t.entryId),
+  ],
+);
+
+/**
  * Which technicians service which elevator (M5, ADR-063; OQ-26: technicians
  * see their assigned lifts first). Ending an assignment sets unassigned_at;
  * at most one live assignment per elevator and user.

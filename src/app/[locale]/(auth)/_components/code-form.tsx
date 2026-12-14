@@ -8,7 +8,7 @@ import { z } from "zod";
 
 import { Alert, Button, Card, Checkbox, Form, FormField, Input, zodErrorMap } from "@/ui";
 
-import { authRequest, type CodeResult, verifyCode } from "./auth-api";
+import { type CodeResult, type CodeSent, requestCode, verifyCode } from "./auth-api";
 
 const schema = z.object({
   code: z
@@ -22,15 +22,16 @@ type SendState = "sending" | "sent" | "rate_limited" | "failed";
 
 /**
  * Second sign-in step for roles with 2FA (ADR-068): a 6-digit code sent to
- * the work email, or by SMS when the user chose it on their profile (ADR-069),
- * valid 5 minutes. "Send it by email instead" covers a phone without signal.
- * "Trust this computer" skips the code here for 30 days. Sends the first code
- * itself; the user can ask for another. Past the request limit it says from
- * what time the next try works.
+ * the work email, valid 5 minutes. It names where the code went (masked).
+ * "No email code? Send it by SMS" shows for users who allowed SMS on their
+ * profile (ADR-069; email first, Max 2026-12-14). "Trust this computer" skips
+ * the code here for 30 days. Sends the first code itself; the user can ask for
+ * another. Past the request limit it says from what time the next try works.
  */
 export function CodeForm({ onDone, onRestart }: { onDone: () => void; onRestart: () => void }) {
   const t = useTranslations("auth.code");
   const [send, setSend] = useState<SendState>("sending");
+  const [sent, setSent] = useState<CodeSent | null>(null);
   const [result, setResult] = useState<CodeResult | null>(null);
   const [trust, setTrust] = useState(false);
   /** When a rate-limited request may be tried again, if the server said. */
@@ -42,14 +43,12 @@ export function CodeForm({ onDone, onRestart }: { onDone: () => void; onRestart:
     defaultValues: { code: "" },
   });
 
-  async function sendCode(byEmail = false) {
+  async function sendCode(via?: "sms") {
     setSend("sending");
     setResult(null);
-    const { result: outcome, retryAfter } = await authRequest(
-      `/two-factor/send-otp${byEmail ? "?via=email" : ""}`,
-      {},
-    );
+    const { result: outcome, retryAfter, sent: where } = await requestCode(via);
     setRetryAt(retryAfter ? new Date(Date.now() + retryAfter * 1000) : null);
+    if (where) setSent(where);
     setSend(outcome === "ok" ? "sent" : outcome === "rate_limited" ? "rate_limited" : "failed");
   }
 
@@ -88,13 +87,22 @@ export function CodeForm({ onDone, onRestart }: { onDone: () => void; onRestart:
             : null;
 
   return (
-    <Card title={t("title")} description={t("intro")}>
+    <Card
+      title={t("title")}
+      description={
+        sent?.channel === "sms"
+          ? t("introSms", { to: sent.to })
+          : sent
+            ? t("introEmail", { to: sent.to })
+            : t("intro")
+      }
+    >
       <Form form={form} onSubmit={onSubmit} className="flex flex-col gap-field">
         {send === "sent" && !error ? <Alert tone="info" title={t("sent")} /> : null}
         {error ? <Alert tone="danger" title={error} /> : null}
         <FormField<Values, "code">
           name="code"
-          label={t("code")}
+          label={sent?.channel === "sms" ? t("codeSms") : t("code")}
           hint={t("codeHint")}
           required
           render={({ invalid, onChange, ...f }) => (
@@ -124,16 +132,18 @@ export function CodeForm({ onDone, onRestart }: { onDone: () => void; onRestart:
           disabled={send === "sending"}
           onClick={() => void sendCode()}
         >
-          {t("resend")}
+          {sent?.channel === "sms" ? t("resendEmail") : t("resend")}
         </Button>
-        <Button
-          type="button"
-          variant="link"
-          disabled={send === "sending"}
-          onClick={() => void sendCode(true)}
-        >
-          {t("byEmail")}
-        </Button>
+        {sent?.smsBackup && sent.channel === "email" ? (
+          <Button
+            type="button"
+            variant="link"
+            disabled={send === "sending"}
+            onClick={() => void sendCode("sms")}
+          >
+            {t("bySms")}
+          </Button>
+        ) : null}
         <Button type="button" variant="link" onClick={onRestart}>
           {t("restart")}
         </Button>
