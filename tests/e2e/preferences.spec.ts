@@ -24,7 +24,11 @@ test("preferences and saved views follow the user to a second browser", async ({
   await page.getByRole("menuitemradio", { name: "Dark" }).click();
   await page.getByRole("menuitem", { name: /^Table density/ }).click();
   await page.getByRole("menuitemradio", { name: "Compact" }).click();
+  // Escape closes the submenu, then the menu.
   await page.keyboard.press("Escape");
+  await expect(page.getByRole("menu")).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("menu")).toHaveCount(0);
   await page.getByRole("button", { name: "Collapse sidebar" }).click();
   await expect(page.locator("html")).toHaveClass(/dark/);
 

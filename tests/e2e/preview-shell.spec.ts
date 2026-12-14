@@ -29,7 +29,11 @@ test.describe("preview shell (M0 journeys, TESTING.md section 5)", () => {
     await page.getByRole("menuitem", { name: /^Theme/ }).click();
     await page.getByRole("menuitemradio", { name: "Dark" }).click();
     await expect(page.locator("html")).toHaveClass(/dark/);
+    // Escape closes the submenu, then the menu.
     await page.keyboard.press("Escape");
+    await expect(page.getByRole("menu")).toHaveCount(1);
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("menu")).toHaveCount(0);
     await page.getByRole("button", { name: "Collapse sidebar" }).click();
     await expect(page.getByRole("button", { name: "Expand sidebar" })).toBeVisible();
 
