@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import type { UseFormSetError, FieldValues, Path } from "react-hook-form";
 
+import type { ActionResult } from "@/platform/action";
 import type { Problem } from "@/platform/problem";
 import { useToast } from "../primitives/toast";
 import { encodeMessage } from "./zod-messages";
@@ -31,4 +32,26 @@ export function useProblem() {
       });
     }
   };
+}
+
+/**
+ * Calls a server action and turns a throw into a problem, so a form never
+ * fails silently. Actions return problems themselves (platform/action); a
+ * throw only comes from the transport: the page is older than the running
+ * deployment (Next.js no longer knows the action id) or the network failed.
+ */
+export async function callAction<T>(
+  call: () => Promise<ActionResult<T>>,
+): Promise<ActionResult<T>> {
+  try {
+    return await call();
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    const stale = /server action/i.test(message) && /not found|failed to find/i.test(message);
+    const code = stale ? "stale_page" : "network";
+    return {
+      ok: false,
+      problem: { type: "about:blank", title: code, status: 0, code, requestId: "" },
+    };
+  }
 }
