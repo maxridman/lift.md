@@ -29,6 +29,8 @@ The site wins new installation and servicing contracts and tells existing client
 
 ## 3. Design direction (Max, 2026-12-14)
 
+**Name:** most clients know the company as **Augustelift** (Max, 2026-12-14: "it shall be clearly listed that its augustelift company because most of the clients know us by this name"). The logo lockup reads "Augustelift" with "lift.md" as the web address; the name appears in the header, the hero line, page titles ("Augustelift: lifturi ... | lift.md"), the footer, the chat greeting and the Organization JSON-LD (`name` Augustelift, `alternateName` lift.md, legal name SRL "Augustelift"), so searches for "Augustelift" find the site.
+
 Apple-inspired: white space first, very large tight headlines (Inter Display), short sentences, one idea per screen, Lift Blue only for actions, steel-black panels for contrast, big rounded tiles (bento grid), a glass navigation bar, a horizontal project carousel. Motion is quick and quiet: sections fade up as they scroll in, figures count up, the hero lift doors open once on load; everything respects "reduce motion", and the motion code is a few lines of CSS plus one small script (no animation library). Mockup v2: `/mnt/project-files/website-design/v2-*` (desktop, phone, scroll video).
 
 ## 4. Site structure
