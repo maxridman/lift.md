@@ -61,6 +61,8 @@ const SERVICES: Record<string, number> = {
 const NOT_SERVICES: Record<string, string> = {
   "files.allows": "pure engine",
   "tasks.titleFrom": "pure engine",
+  "servicing.idleReasonKind": "pure engine (stop kind per reason, ADR-077)",
+  "servicing.defaultBillingExclusion": "pure engine (billing default per reason, ADR-077)",
   "tasks.canSee": "pure helper (whether a reader sees a task, for screens)",
   "tasks.canSetStatus": "pure helper (whether a reader may close a task, for screens)",
   "printing.parseHostStatus": "pure engine",
