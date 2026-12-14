@@ -1926,7 +1926,6 @@
       "noMatchHint": "Измените фильтры или поиск.",
       "viewOnly": "Вы видите панель; простои записывает только служба обслуживания.",
       "truncated": "Показаны первые {n} лифтов. Уточните поиск.",
-      "tileLabel": "{code}, {state}",
       "tileDays": "{n} дн",
       "stoppedUntil": "{from} – {until}",
       "stillStopped": "ещё стоит",

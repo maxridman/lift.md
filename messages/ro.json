@@ -1926,7 +1926,6 @@
       "noMatchHint": "Schimbă filtrele sau căutarea.",
       "viewOnly": "Puteți vedea panoul; doar serviciul de deservire înregistrează opriri.",
       "truncated": "Se afișează primele {n} ascensoare. Restrângeți căutarea.",
-      "tileLabel": "{code}, {state}",
       "tileDays": "{n} z",
       "stoppedUntil": "{from} – {until}",
       "stillStopped": "încă oprit",

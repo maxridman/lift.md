@@ -30,7 +30,10 @@ export interface StatusTileProps {
   aside?: string;
   /** Small marker on the corner, e.g. for an unconfirmed report. */
   marker?: ReactNode;
-  /** Full accessible name: code, state and details (the colour is never the only signal). */
+  /**
+   * State and details for screen readers, read after the visible text (the
+   * colour is never the only signal; the name starts with the visible code).
+   */
   label: string;
   onClick?: () => void;
   className?: string;
@@ -51,7 +54,6 @@ export function StatusTile({
   return (
     <button
       type="button"
-      aria-label={label}
       data-slot="status-tile"
       data-state={state}
       onClick={onClick}
@@ -67,9 +69,10 @@ export function StatusTile({
         <Icon icon={icon} size="xs" />
       </span>
       <span className="flex items-end justify-between gap-1 text-secondary">
-        <span className="truncate opacity-90">{subtitle}</span>
+        <span className="truncate">{subtitle}</span>
         {aside ? <span className="shrink-0 font-semibold numeric">{aside}</span> : null}
       </span>
+      <span className="sr-only">, {label}</span>
       {marker ? <span className="absolute -top-2 -right-2">{marker}</span> : null}
     </button>
   );

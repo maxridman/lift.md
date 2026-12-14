@@ -400,7 +400,7 @@ function BoardTiles({ rows, onOpen }: { rows: BoardRow[]; onOpen: (r: BoardRow) 
                   </span>
                 ) : undefined
               }
-              label={`${t("tileLabel", { code: r.code, state })}${r.unconfirmed ? `, ${t("toConfirm")}` : ""}`}
+              label={`${state}${r.unconfirmed ? `, ${t("toConfirm")}` : ""}`}
               onClick={() => onOpen(r)}
             />
           </li>

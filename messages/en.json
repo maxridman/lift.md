@@ -1926,7 +1926,6 @@
       "noMatchHint": "Change the filters or the search.",
       "viewOnly": "You can see the board; only servicing staff record stops.",
       "truncated": "Showing the first {n} elevators. Narrow the search.",
-      "tileLabel": "{code}, {state}",
       "tileDays": "{n} d",
       "stoppedUntil": "{from} – {until}",
       "stillStopped": "still stopped",

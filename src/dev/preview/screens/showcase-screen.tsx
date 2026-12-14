@@ -490,21 +490,21 @@ export function ShowcaseScreen() {
                 state="in_service"
                 title="L-000121"
                 subtitle="Sc. 1"
-                label="L-000121, În Funcțiune"
+                label="În Funcțiune"
               />
               <StatusTile
                 state="out_broken"
                 title="L-000018"
                 subtitle="Sc. 1"
                 aside="2 z"
-                label="L-000018, Oprit, defect, 2 zile"
+                label="Oprit, defect, 2 zile"
               />
               <StatusTile
                 state="out_other"
                 title="L-000122"
                 subtitle="Sc. 2"
                 aside="6 z"
-                label="L-000122, Oprit, fără curent, 6 zile, de confirmat"
+                label="Oprit, fără curent, 6 zile, de confirmat"
                 marker={<Badge tone="primary">?</Badge>}
               />
             </div>
