@@ -1,4 +1,5 @@
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { ToastProvider } from "@/ui";
@@ -52,6 +53,20 @@ describe("FieldServicingButtons", () => {
     );
     expect(screen.getByRole("button", { name: "Back in service" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Report stopped" })).toBeNull();
+  });
+
+  it("records a video from the lift page and opens the visit form with it attached", async () => {
+    renderButtons({ log: true, idle: false, parts: false });
+    expect(screen.getByRole("button", { name: "Video" })).toBeInTheDocument();
+    const input = screen.getByTestId("field-video-input");
+    expect(input).toHaveAttribute("accept", "video/mp4,video/quicktime");
+    expect(input).toHaveAttribute("capture", "environment");
+    await userEvent.upload(
+      input,
+      new File([new Uint8Array(64)], "IMG_2455.MOV", { type: "video/quicktime" }),
+    );
+    const form = await screen.findByRole("dialog", { name: "Log a visit" });
+    expect(within(form).getByText("IMG_2455.MOV")).toBeInTheDocument();
   });
 
   it("says the account is read-only without any write permission", () => {

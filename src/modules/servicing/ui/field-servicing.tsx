@@ -1,8 +1,8 @@
 "use client";
 
-import { ClipboardPen, Package, PauseCircle, PlayCircle } from "lucide-react";
+import { ClipboardPen, Package, PauseCircle, PlayCircle, Video } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import type { ActionResult } from "@/platform/action";
 import { todayInChisinau } from "@/platform/dates";
@@ -14,6 +14,7 @@ import {
   SchemaFormDrawer,
   sortByLabel,
   StatusBadge,
+  VoiceRecorder,
 } from "@/ui";
 
 import {
@@ -60,7 +61,18 @@ export function FieldServicingButtons({
 }) {
   const t = useTranslations("servicing");
   const [drawer, setDrawer] = useState<Drawer>(null);
-  const close = (open: boolean) => !open && setDrawer(null);
+  // A voice note or video made from the page's own buttons, handed to the visit form.
+  const [recorded, setRecorded] = useState<readonly File[]>([]);
+  const videoInput = useRef<HTMLInputElement>(null);
+  const close = (open: boolean) => {
+    if (open) return;
+    setDrawer(null);
+    setRecorded([]);
+  };
+  const openVisitWith = (files: readonly File[]) => {
+    setRecorded(files);
+    setDrawer("visit");
+  };
   if (!can.log && !can.idle && !can.parts) {
     return <Alert tone="info">{t("field.readOnly")}</Alert>;
   }
@@ -86,6 +98,7 @@ export function FieldServicingButtons({
         camera: true,
         voice: true,
         maxFiles: 20,
+        initialFiles: recorded,
       },
     },
   ];
@@ -127,6 +140,37 @@ export function FieldServicingButtons({
         >
           {t("field.addVisit")}
         </Button>
+      ) : null}
+      {can.log ? (
+        // Max 2026-12-14: voice and video straight from the lift page; the
+        // recording opens the visit form with it attached and uploading.
+        <div className="flex flex-wrap gap-2" role="group" aria-label={t("field.record")}>
+          <VoiceRecorder size="lg" className="flex-1" onFile={(file) => openVisitWith([file])} />
+          <input
+            ref={videoInput}
+            type="file"
+            accept="video/mp4,video/quicktime"
+            capture="environment"
+            hidden
+            aria-hidden
+            tabIndex={-1}
+            data-testid="field-video-input"
+            onChange={(event) => {
+              const files = Array.from(event.currentTarget.files ?? []);
+              event.currentTarget.value = "";
+              if (files.length > 0) openVisitWith(files);
+            }}
+          />
+          <Button
+            size="lg"
+            variant="secondary"
+            className="flex-1"
+            iconLeft={<Video />}
+            onClick={() => videoInput.current?.click()}
+          >
+            {t("field.video")}
+          </Button>
+        </div>
       ) : null}
       {can.idle || can.parts ? (
         <div className="grid grid-cols-2 gap-2">

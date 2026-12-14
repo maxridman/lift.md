@@ -28,6 +28,11 @@ export interface FileUploaderProps {
   /** Shows "Voice note": records from the microphone and uploads it as an audio file. */
   voice?: boolean;
   maxFiles?: number;
+  /**
+   * Files to upload as soon as the uploader opens (a voice note or video
+   * recorded from a page's own button before its form opened). Read once.
+   */
+  initialFiles?: readonly File[];
   /** The limits in words, under the buttons. */
   hint?: React.ReactNode;
   label: React.ReactNode;
@@ -54,6 +59,7 @@ export function FileUploader({
   camera = false,
   voice = false,
   maxFiles = 20,
+  initialFiles,
   hint,
   label,
   onChange,
@@ -78,7 +84,9 @@ export function FileUploader({
   const fileIds = items.flatMap((i) =>
     (i.state === "ready" || i.state === "pending") && i.fileId ? [i.fileId] : [],
   );
-  const busy = items.some((i) => i.state === "uploading" || i.state === "checking");
+  // Handed-over files count as busy before their upload starts, so the form can't submit without them.
+  const [seeding, setSeeding] = useState(() => (initialFiles?.length ?? 0) > 0);
+  const busy = seeding || items.some((i) => i.state === "uploading" || i.state === "checking");
   const idsKey = fileIds.join(",");
   const onChangeRef = useRef(onChange);
   useEffect(() => {
@@ -141,6 +149,24 @@ export function FileUploader({
     setItems((all) => [...all, ...added]);
     for (const item of added) start(item.key, item.file);
   };
+
+  // Start the handed-over files once, after mount (a timer, so a development
+  // double mount that aborts uploads on cleanup doesn't lose them).
+  const addRef = useRef(add);
+  useEffect(() => {
+    addRef.current = add;
+  });
+  const initial = useRef(initialFiles);
+  useEffect(() => {
+    const files = initial.current;
+    if (!files || files.length === 0) return;
+    const timer = window.setTimeout(() => {
+      initial.current = undefined;
+      addRef.current(files);
+      setSeeding(false);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   const remove = (key: string) => {
     controllers.current.get(key)?.abort();
