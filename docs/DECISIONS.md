@@ -206,6 +206,7 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 ### ADR-029
 **Libraries around TailAdmin.** Accepted by Max on 2026-12-11 (Lucide, Inter Variable, light and dark, TanStack Table, react-hook-form, Zod and Playwright are in his instructions; charts answered OQ-31).
 - **Icons: Lucide** (`lucide-react`) through one `Icon` component; TailAdmin's SVG icons and its `@svgr/webpack` loader are removed (the loader does not fit Turbopack, Next 16's default bundler).
+  - *Amended 2026-12-14 (Max, after the ECC audit):* screens may import Lucide glyphs from `lucide-react` directly and pass them to `Icon` or a Button's icon slots; ESLint `no-restricted-imports` blocks every other icon set.
 - **Font: Inter Variable** self-hosted from `@fontsource-variable/inter` (OFL 1.1, `opsz` and `wght` axes, Latin, Latin Extended, Cyrillic and Cyrillic Extended); Outfit is removed. Headings add Space Grotesk 700 from `@fontsource/space-grotesk` ([ADR-035](#adr-035) v2).
 - **Theme: `next-themes`** for light, dark and system without a flash; replaces TailAdmin's theme context.
 - **Date picker:** TailAdmin's flatpickr picker with `ro` and `ru` locales, because the native date input ignores `dd.MM.yyyy`; it must pass the keyboard and screen-reader checks in Phase 2, otherwise it is replaced through the same `DateInput` API.
