@@ -13,6 +13,7 @@ import {
   IDLE_REASONS,
   recordIdlePeriod,
   recordSparePart,
+  replaceIdlePeriod,
   type ServicingDeps,
 } from "@/modules/servicing";
 import {
@@ -241,6 +242,71 @@ export interface Decided {
   appliedRef: string | null;
 }
 
+/**
+ * Applies a "Lift stopped" suggestion. The technician's stop is usually open
+ * already (applied at once, Max 2026-12-14): confirming takes that stop, with
+ * the day and reason the reviewer chose (a changed stop is replaced, so the
+ * audit keeps both), instead of opening a second one. The Head of Servicing's
+ * billing confirmation goes with it when the reviewer may give it.
+ */
+async function confirmStop(
+  tx: DbExecutor,
+  ctx: ActorContext,
+  servicing: ServicingDeps,
+  input: {
+    elevatorId: string;
+    day: string | null;
+    fallbackDay: string;
+    reason: (typeof IDLE_REASONS)[number] | null;
+    note: string | null;
+  },
+): Promise<string> {
+  const mayConfirm = can(ctx, "servicing.idle.confirm");
+  const open = await getOpenIdlePeriod(tx, ctx, { elevatorId: input.elevatorId });
+  if (!open) {
+    const { id } = await recordIdlePeriod(
+      tx,
+      ctx,
+      {
+        elevatorId: input.elevatorId,
+        from: input.day ?? input.fallbackDay,
+        reason: input.reason ?? "breakdown",
+        note: input.note,
+      },
+      servicing,
+    );
+    if (mayConfirm) await confirmIdlePeriod(tx, ctx, { idlePeriodId: id }, servicing);
+    return id;
+  }
+  const changed =
+    (input.reason !== null && input.reason !== open.reason) ||
+    (input.day !== null && input.day !== open.from);
+  if (open.status !== "reported") {
+    // A billed (confirmed) stop is changed in Stops To Confirm, not from a report.
+    if (changed) throw new Conflict("idle_already_open");
+    return open.id;
+  }
+  let id = open.id;
+  if (changed && mayConfirm) {
+    ({ id } = await replaceIdlePeriod(
+      tx,
+      ctx,
+      {
+        idlePeriodId: open.id,
+        reason: "Corrected when the Telegram report was confirmed",
+        replacement: {
+          from: input.day ?? open.from,
+          reason: input.reason ?? (open.reason as (typeof IDLE_REASONS)[number]),
+          note: input.note,
+        },
+      },
+      servicing,
+    ));
+  }
+  if (mayConfirm) await confirmIdlePeriod(tx, ctx, { idlePeriodId: id }, servicing);
+  return id;
+}
+
 /** Confirms a suggestion: applies it, records the decision and tells the sender. */
 export async function confirmSuggestion(
   db: DbExecutor,
@@ -281,17 +347,13 @@ export async function confirmSuggestion(
       const elevatorId = s.elevatorId;
       switch (s.kind) {
         case "idle_start": {
-          const reason = data.idleReason ?? "breakdown";
-          const { id } = await recordIdlePeriod(
-            tx,
-            ctx,
-            { elevatorId, from: day, reason, note: text },
-            servicing,
-          );
-          // The Head of Servicing's confirmation goes with it when the reviewer may give it.
-          if (can(ctx, "servicing.idle.confirm")) {
-            await confirmIdlePeriod(tx, ctx, { idlePeriodId: id }, servicing);
-          }
+          const id = await confirmStop(tx, ctx, servicing, {
+            elevatorId,
+            day: data.day ?? null,
+            fallbackDay: day,
+            reason: data.idleReason ?? null,
+            note: text,
+          });
           appliedRef = `servicing.idle_period:${id}`;
           break;
         }

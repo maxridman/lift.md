@@ -79,7 +79,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastPrimitive.Provider limit={4}>
       {children}
       <ToastPrimitive.Portal>
-        <ToastPrimitive.Viewport className="fixed end-4 bottom-4 z-50 flex w-overlay max-w-sm flex-col gap-2 max-md:bottom-20">
+        <ToastPrimitive.Viewport className="fixed end-4 bottom-4 z-60 flex w-overlay max-w-sm flex-col gap-2 max-md:bottom-20">
           <ToastList />
         </ToastPrimitive.Viewport>
       </ToastPrimitive.Portal>
