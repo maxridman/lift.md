@@ -116,6 +116,11 @@
       "failed": "The search failed. Try again.",
       "empty": "Nothing found",
       "minLength": "Type at least {count, plural, one {# character} other {# characters}}"
+    },
+    "map": {
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "loadFailed": "The map could not be loaded. The list below still works."
     }
   },
   "shell": {
@@ -377,7 +382,11 @@
     "statement_not_open": "The statement isn't this client's or isn't approved",
     "over_outstanding": "More than the statement still owes",
     "lineTooLarge": "The line can't exceed 10 000 000 lei",
-    "smsSender": "Up to 11 Latin letters or digits"
+    "smsSender": "Up to 11 Latin letters or digits",
+    "outside_moldova": "This point is outside Moldova. Check the coordinates.",
+    "no_location": "This building has no pin yet.",
+    "nothing_to_look_up": "Every building already has a pin.",
+    "location_target": "Choose a building or a lift."
   },
   "emails": {
     "signature": "lift.md Operations",
@@ -482,6 +491,7 @@
     "groupRegister": "Register",
     "clients": "Clients",
     "elevators": "Elevators",
+    "map": "Map",
     "roles": "Roles",
     "import": "Import",
     "groupServicing": "Servicing",
@@ -858,6 +868,8 @@
     "register_fee_write": "Set monthly fees",
     "register_import": "Import from Excel",
     "register_qr_manage": "Manage QR stickers",
+    "register_map_read": "See the elevator map",
+    "register_location_write": "Set and move elevator pins",
     "companydir_read": "Search the state register",
     "companydir_sync": "Update the state register",
     "servicing_read": "View servicing",
@@ -1223,6 +1235,8 @@
         "email": "Invalid email address",
         "phone": "Use the international format, e.g. +373 69 123 456",
         "integer": "Whole number expected",
+        "coordinate": "Not a coordinate in decimal degrees (47.0245)",
+        "outside_moldova": "Outside Moldova",
         "date": "Not a date (31.01.2026)",
         "month": "Not a month (2026-03)",
         "money": "Not an amount in lei (1250,50)",
@@ -1369,6 +1383,62 @@
       "startHint": "Type at least 2 letters of a name or 4 digits of an IDNO.",
       "limited": "Too many searches",
       "limitedHint": "Try again in a minute."
+    },
+    "map": {
+      "title": "Map",
+      "location": "Location",
+      "mapLabel": "Map of elevators",
+      "buildingMap": "Map of {address}",
+      "noLocation": "No location yet",
+      "noLocationBody": "Place the building on the map, or set it from a phone on site.",
+      "setOnMap": "Set on map",
+      "movePin": "Move pin",
+      "markChecked": "Mark checked",
+      "checked": "Checked",
+      "notChecked": "Not checked",
+      "savePin": "Save pin",
+      "cancel": "Cancel",
+      "pinSaved": "Pin saved",
+      "pinChecked": "Pin marked checked",
+      "pickHint": "Click the map or drag the pin onto the building's entrance.",
+      "pickLabel": "Pick the building's location",
+      "openOnMap": "Open on map",
+      "accuracy": "Accurate to about {m} m",
+      "findMissing": "Find missing pins ({count})",
+      "lookupTitle": "Find missing pins by address",
+      "lookupBody": "{count, plural, one {# building has} other {# buildings have}} no pin. Each address is looked up on OpenStreetMap (Nominatim), one a second; only the street, district and locality are sent. Pins found this way show grey until someone checks them.",
+      "lookupConfirm": "Start lookup",
+      "lookupQueued": "Lookup started. Pins appear as they are found.",
+      "unpinned": "{count, plural, one {# building has} other {# buildings have}} no pin yet",
+      "emptyTitle": "No pins yet",
+      "emptyBody": "Buildings appear here once they have a location: from the address lookup, the import file, the office or a phone on site.",
+      "search": "Search address, client or lift",
+      "stateFilter": "Pin colour",
+      "allStates": "All pins",
+      "locality": "Locality",
+      "allLocalities": "All localities",
+      "onlyMine": "Only my lifts",
+      "legend": "Legend",
+      "selectHint": "Select a pin or a building in the list to see its lifts.",
+      "listTitle": "{count, plural, one {# building} other {# buildings}} shown",
+      "nothingMatches": "No buildings match these filters.",
+      "lifts": "{count, plural, one {# lift} other {# lifts}}",
+      "states": {
+        "working": "Working",
+        "stopped": "Stopped",
+        "unchecked": "Not checked"
+      },
+      "sources": {
+        "geocoded": "Found by address",
+        "manual": "Placed in the office",
+        "field": "Set on site from a phone",
+        "import": "From the import file"
+      },
+      "precisions": {
+        "house": "Accurate to the house",
+        "street": "Accurate to the street",
+        "locality": "Only the locality"
+      }
     }
   },
   "roleAdmin": {
@@ -1453,7 +1523,33 @@
     "tgRefused": "This account can't sign in. Ask an administrator.",
     "tgExpired": "This link has expired. Close lift.md and open it again from the bot.",
     "tgError": "Something went wrong. Try again.",
-    "retry": "Try again"
+    "retry": "Try again",
+    "location": {
+      "imHere": "I'm here: set location",
+      "confirmTitle": "Set the building's pin where you stand?",
+      "accuracy": "Your phone is accurate to about {m} m.",
+      "accuracyUnknown": "Your phone didn't say how accurate it is.",
+      "rough": "That is rough: step outside near the entrance and try again if you can.",
+      "moveBy": "The pin moves by {m} m.",
+      "confirm": "Set pin here",
+      "outside": "Your phone reports a place outside Moldova. Try again in a moment.",
+      "problems": {
+        "denied": "Location access is off. Allow it for Telegram or the browser, then try again.",
+        "unavailable": "Your phone can't tell where it is right now. Turn on location and try again.",
+        "timeout": "Finding your location took too long. Try again outside or near a window."
+      }
+    },
+    "nearMe": "Lifts near me",
+    "nearby": {
+      "title": "Lifts near me",
+      "findMe": "Find me",
+      "finding": "Finding where you are…",
+      "hint": "Tap “Find me” to see the nearest lifts. Your position stays on this phone.",
+      "metres": "{m} m",
+      "km": "{km} km",
+      "nearest": "Nearest buildings",
+      "empty": "No pinned buildings yet."
+    }
   },
   "audit": {
     "title": "History",

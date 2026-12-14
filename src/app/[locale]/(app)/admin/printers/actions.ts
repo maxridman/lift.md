@@ -18,7 +18,7 @@ import {
 import { getDb } from "@/platform/db";
 import { serverEnv } from "@/platform/env";
 
-/** Admin, Printers (ADR-071): printing.printers.manage; the services authorize. */
+/** Admin, Printers (ADR-072): printing.printers.manage; the services authorize. */
 const PAGE = { revalidate: ["/[locale]/admin/printers"] } as const;
 
 export async function addPrinterAction(raw: unknown) {

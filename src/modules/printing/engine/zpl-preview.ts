@@ -1,7 +1,7 @@
 import QRCode from "qrcode";
 
 /**
- * A picture of what a ZPL job prints, for the demo printer (ADR-071). Pure:
+ * A picture of what a ZPL job prints, for the demo printer (ADR-072). Pure:
  * it reads only the commands our labels use (`^PW`, `^LL`, `^FO`, `^A0`,
  * `^BQ`, `^FD`, `^FS`) and skips the rest. The QR is encoded again from the
  * field data, as the printer would.

@@ -1,5 +1,5 @@
 /**
- * QR stickers in ZPL for a Zebra label printer (ADR-071). Pure: the sticker
+ * QR stickers in ZPL for a Zebra label printer (ADR-072). Pure: the sticker
  * URL comes from `qrUrl`, the texts from the caller. One label is 70 x 32 mm
  * at 203 dpi (8 dots per mm): the QR on the left, the lift code, the address
  * (two lines at most), the entrance and a footer on the right.

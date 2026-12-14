@@ -30,7 +30,7 @@ export const STATUS_MAP = {
     liquidated: { tone: "neutral", icon: Ban },
     removed: { tone: "neutral", icon: CircleDashed },
   },
-  /** A label printer as the print gateway last saw it (printing.printer.status, ADR-071). */
+  /** A label printer as the print gateway last saw it (printing.printer.status, ADR-072). */
   printer: {
     online: { tone: "success", icon: CircleCheck },
     error: { tone: "danger", icon: CircleX },

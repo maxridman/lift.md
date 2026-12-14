@@ -31,7 +31,7 @@ interface Secret {
 }
 
 /**
- * Administration, Printers (ADR-071, printing.printers.manage): the office
+ * Administration, Printers (ADR-072, printing.printers.manage): the office
  * Zebra and the demo printer, their status, test prints and recent jobs.
  * A printer's secret is shown once, with the setup steps.
  */

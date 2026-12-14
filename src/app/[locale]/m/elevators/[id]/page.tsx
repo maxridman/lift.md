@@ -11,6 +11,7 @@ import { ServicingHistory } from "@/modules/servicing/ui/servicing-history";
 import { can } from "@/platform/actor";
 import { getDb } from "@/platform/db";
 import { newId } from "@/platform/ids";
+import { mapStyles } from "@/platform/map";
 
 import { orNotFound } from "../../../(app)/register/_lib";
 import {
@@ -20,6 +21,7 @@ import {
   reportStoppedAction,
   requestPartAction,
 } from "../../../(app)/servicing/actions";
+import { FieldLocationCard } from "../../_field/field-location-card";
 
 export const dynamic = "force-dynamic";
 
@@ -39,7 +41,20 @@ export default async function FieldElevatorPage({
   if (!actor || !can(actor, "register.read")) notFound();
   const db = getDb();
   const elevator = await orNotFound(getElevator(db, actor, id));
-  if (!can(actor, "servicing.read")) return <FieldElevatorScreen elevator={elevator} />;
+  const where = (stopped: boolean) =>
+    elevator.building && can(actor, "register.map.read") ? (
+      <FieldLocationCard
+        elevatorId={elevator.id}
+        label={`${elevator.building.addressLine}, ${elevator.building.locality}`}
+        location={elevator.building.location}
+        stopped={stopped}
+        styles={mapStyles(process.env)}
+        canWrite={can(actor, "register.location.write") && !elevator.archived}
+      />
+    ) : null;
+  if (!can(actor, "servicing.read")) {
+    return <FieldElevatorScreen elevator={elevator}>{where(false)}</FieldElevatorScreen>;
+  }
 
   const [openIdle, history] = await Promise.all([
     getOpenIdlePeriod(db, actor, { elevatorId: elevator.id }),
@@ -67,6 +82,7 @@ export default async function FieldElevatorPage({
         />
       }
     >
+      {where(openIdle !== null)}
       <ServicingHistory
         elevatorId={elevator.id}
         initial={history}

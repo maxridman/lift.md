@@ -103,4 +103,18 @@ describe("createApiRoute", () => {
     expect(res.headers.get("Cache-Control")).toBe("no-store");
     expect(new Uint8Array(await res.arrayBuffer())).toEqual(new Uint8Array([1, 2, 3]));
   });
+
+  it("keeps a private cache header the handler set, and only a private one", async () => {
+    const { route } = setup();
+    const own = await route(
+      request,
+      async () => new Response("x", { headers: { "Cache-Control": "private, max-age=86400" } }),
+    );
+    expect(own.headers.get("Cache-Control")).toBe("private, max-age=86400");
+    const shared = await route(
+      request,
+      async () => new Response("x", { headers: { "Cache-Control": "public, max-age=86400" } }),
+    );
+    expect(shared.headers.get("Cache-Control")).toBe("no-store");
+  });
 });

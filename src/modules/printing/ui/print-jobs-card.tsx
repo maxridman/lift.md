@@ -13,7 +13,7 @@ type Action = (values: unknown) => Promise<ActionResult<unknown>>;
 /** Labels shown per demo job; the rest are counted. */
 const SHOWN_LABELS = 6;
 
-/** Recent print jobs; the demo printer's come with pictures of the labels (ADR-071). */
+/** Recent print jobs; the demo printer's come with pictures of the labels (ADR-072). */
 export function PrintJobsCard({
   jobs,
   printerNames,

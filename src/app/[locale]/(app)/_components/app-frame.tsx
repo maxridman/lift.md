@@ -2,6 +2,7 @@
 
 import {
   ArrowUpDown,
+  MapPinned,
   Banknote,
   BookOpen,
   BriefcaseBusiness,
@@ -156,6 +157,13 @@ export function AppFrame({
             href: "/register/elevators",
             icon: ArrowUpDown,
             permission: "register.read",
+          },
+          {
+            id: "map",
+            label: t("map"),
+            href: "/register/map",
+            icon: MapPinned,
+            permission: "register.map.read",
           },
           {
             id: "import",

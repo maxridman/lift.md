@@ -21,7 +21,7 @@ import {
 
 export const dynamic = "force-dynamic";
 
-/** Administration, Printers (printing.printers.manage, ADR-071). */
+/** Administration, Printers (printing.printers.manage, ADR-072). */
 export default async function PrintersPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   setRequestLocale(locale);

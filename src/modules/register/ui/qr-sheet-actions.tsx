@@ -52,7 +52,7 @@ export function QrSheetActions() {
 /**
  * Downloads stickers by form post (printing marks tags printed, so it is not
  * a link); the browser saves the file and stays on the page. `pdf` is the A4
- * sheet, `zpl` the 70 x 32 mm roll labels for a Zebra printer (ADR-071).
+ * sheet, `zpl` the 70 x 32 mm roll labels for a Zebra printer (ADR-072).
  */
 export function PrintLabelsButton({
   fields,

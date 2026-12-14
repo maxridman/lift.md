@@ -3,16 +3,19 @@ import { RequestsCard } from "@/modules/procurement/ui/requests-card";
 import { itemsSummary } from "@/modules/procurement/ui/view";
 import { canSeeFees, getElevator, getElevatorQr } from "@/modules/register";
 import { ElevatorDetailScreen } from "@/modules/register/ui/elevator-detail-screen";
+import { LocationCard } from "@/modules/register/ui/location-card";
 import {
   getElevatorHistory,
   listAssignableStaff,
   listElevatorAssignees,
+  listStoppedElevatorIds,
 } from "@/modules/servicing";
 import { AssigneesCard } from "@/modules/servicing/ui/assignees-card";
 import { ServicingHistory } from "@/modules/servicing/ui/servicing-history";
 import { can } from "@/platform/actor";
 import { getDb } from "@/platform/db";
 import { serverEnv } from "@/platform/env";
+import { mapStyles } from "@/platform/map";
 
 import { EntityHistoryCard } from "../../../_history/entity-history-card";
 import {
@@ -34,7 +37,7 @@ export default async function ElevatorPage({
   const actor = await registerReader(locale);
   const elevator = await orNotFound(getElevator(getDb(), actor, id));
   const canAssign = can(actor, "servicing.assignment.write") && can(actor, "servicing.log.write");
-  const [qr, servicing, requests, assignees, staff] = await Promise.all([
+  const [qr, servicing, requests, assignees, staff, stopped] = await Promise.all([
     getElevatorQr(getDb(), actor, id, serverEnv().QR_BASE_URL),
     can(actor, "servicing.read")
       ? getElevatorHistory(getDb(), actor, { elevatorId: elevator.id })
@@ -46,10 +49,29 @@ export default async function ElevatorPage({
       ? listElevatorAssignees(getDb(), actor, { elevatorId: elevator.id })
       : null,
     canAssign ? listAssignableStaff(getDb(), actor) : null,
+    can(actor, "register.map.read") ? listStoppedElevatorIds(getDb(), actor) : ([] as string[]),
   ]);
   return (
     <>
-      <ElevatorDetailScreen elevator={elevator} feesVisible={canSeeFees(actor)} qr={qr} />
+      <ElevatorDetailScreen
+        elevator={elevator}
+        feesVisible={canSeeFees(actor)}
+        qr={qr}
+        location={
+          // The map needs register.map.read (its style and tiles routes check it too).
+          elevator.building && can(actor, "register.map.read") ? (
+            <LocationCard
+              elevatorId={elevator.id}
+              buildingId={elevator.building.id}
+              label={`${elevator.building.addressLine}, ${elevator.building.locality}`}
+              location={elevator.building.location}
+              stopped={stopped.includes(elevator.id)}
+              styles={mapStyles(process.env)}
+              canWrite={can(actor, "register.location.write") && !elevator.archived}
+            />
+          ) : null
+        }
+      />
       {assignees ? (
         <AssigneesCard
           elevatorId={elevator.id}

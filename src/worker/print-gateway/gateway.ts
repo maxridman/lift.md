@@ -38,7 +38,7 @@ import {
 } from "./protocol";
 
 /**
- * The print gateway (ADR-071), inside the worker. Zebra printers connect to
+ * The print gateway (ADR-072), inside the worker. Zebra printers connect to
  * it over Weblink; it sends them the jobs the app queued and records how
  * they ended. Each enabled demo printer is a simulated Zebra that connects
  * to this same gateway over loopback.

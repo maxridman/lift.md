@@ -58,6 +58,32 @@ describe("buildCsp", () => {
     }
   });
 
+  it("runs workers only from our own origin", () => {
+    const csp = buildCsp(newNonce(), { dev: false });
+    expect(csp).toContain("worker-src 'self';");
+  });
+
+  it("allows the map origins for tiles, label fonts and icons, and only valid origins", () => {
+    const csp = buildCsp(newNonce(), {
+      dev: false,
+      filesOrigin: "https://files.example.test",
+      mapOrigins: [
+        "https://tiles.example.test",
+        "javascript:alert(1)",
+        "https://x.test; script-src *",
+      ],
+    });
+    expect(csp).toContain(
+      "img-src 'self' data: blob: https://files.example.test https://tiles.example.test;",
+    );
+    expect(csp).toContain(
+      "connect-src 'self' https://files.example.test https://tiles.example.test;",
+    );
+    expect(csp).not.toContain("javascript:");
+    expect(csp).not.toContain("script-src *");
+    expect(csp).toContain("media-src 'self' blob: https://files.example.test;");
+  });
+
   it("refuses a nonce that could break out of the header", () => {
     expect(() => buildCsp("abc'; script-src *", { dev: false })).toThrow();
   });

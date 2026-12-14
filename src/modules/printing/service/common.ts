@@ -3,7 +3,7 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypt
 import type { PermissionCode } from "@/platform/actor";
 
 /**
- * Shared bits of the printing services (ADR-071). Printer secrets are random
+ * Shared bits of the printing services (ADR-072). Printer secrets are random
  * 256-bit values, so a plain SHA-256 is enough to store them (like API
  * tokens; a slow hash guards guessable passwords, not these).
  */

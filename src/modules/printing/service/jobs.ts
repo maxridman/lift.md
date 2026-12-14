@@ -21,7 +21,7 @@ import type { JobError, JobStatus } from "../engine/status";
 import { MANAGE, nowOf, type PrintingDeps, SEND } from "./common";
 
 /**
- * Print jobs (ADR-071). A module queues ZPL in its own transaction; the
+ * Print jobs (ADR-072). A module queues ZPL in its own transaction; the
  * gateway in the worker sends it. Jobs are never resent by themselves: one
  * the gateway lost track of ends `unknown`, and the person resends if needed.
  */

@@ -6,7 +6,7 @@ import type { Logger } from "@/platform/logger";
 import { MAX_FRAME_BYTES, RAW_CHANNEL, WEBLINK_PROTOCOL } from "./protocol";
 
 /**
- * A simulated Zebra ZD421t (ADR-071, demo). It logs in to our own gateway
+ * A simulated Zebra ZD421t (ADR-072, demo). It logs in to our own gateway
  * over loopback exactly as a real printer does (Basic auth, Weblink main
  * channel, raw channel), "prints" each job for a moment, and answers `~HQES`
  * with the state an admin picked on the Printers page (ready, paper out,

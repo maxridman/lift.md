@@ -260,6 +260,15 @@ export async function selectOpenIdle(db: DbExecutor, elevatorId: string) {
   return rows[0];
 }
 
+/** Every lift whose live idle period covers the day (stopped that day), for the map (ADR-071). */
+export async function selectStoppedElevatorIds(db: DbExecutor, day: string): Promise<string[]> {
+  const { rows } = await db.execute<{ elevator_id: string }>(sql`
+    SELECT DISTINCT elevator_id
+      FROM servicing.idle_period
+     WHERE period @> ${day}::date AND deleted_at IS NULL AND status <> 'rejected'`);
+  return rows.map((r) => r.elevator_id);
+}
+
 /** Idle periods waiting for the Head of Servicing, oldest report first. */
 export async function selectReportedIdle(db: DbExecutor, limit: number) {
   const { rows } = await db.execute<{

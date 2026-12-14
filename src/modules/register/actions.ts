@@ -27,6 +27,8 @@ import {
   updateContactSchema,
   updateContractSchema,
   updateElevatorSchema,
+  locationTargetSchema,
+  setLocationSchema,
 } from "./schemas";
 import {
   issueQrTags,
@@ -55,6 +57,12 @@ import {
   updateElevator,
 } from "./service/buildings";
 import { createContract, updateContract } from "./service/contracts";
+import {
+  clearLocation,
+  markLocationChecked,
+  requestPinLookup,
+  setLocation,
+} from "./service/locations";
 
 /**
  * Server actions for the register (docs/API.md section 1). The services
@@ -187,7 +195,7 @@ export async function issueQrTagsAction() {
   });
 }
 
-/** Label printers to send stickers to (ADR-071): the enabled ones, for the picker. */
+/** Label printers to send stickers to (ADR-072): the enabled ones, for the picker. */
 export async function printerChoicesAction() {
   return runAction(
     {},
@@ -200,7 +208,7 @@ export async function printerChoicesAction() {
   );
 }
 
-/** Sends stickers to a label printer as one job (ADR-071); Romanian, like the A4 sheet. */
+/** Sends stickers to a label printer as one job (ADR-072); Romanian, like the A4 sheet. */
 export async function sendQrLabelsToPrinterAction(raw: unknown) {
   return runAction(
     raw,
@@ -222,5 +230,32 @@ export async function sendQrLabelsToPrinterAction(raw: unknown) {
 export async function printJobStatusAction(raw: unknown) {
   return runAction(raw, z.object({ id: z.uuid() }), (ctx, i) => getPrintJob(db(), ctx, i.id), {
     name: "register.printJobStatus",
+  });
+}
+
+/** Building pins (ADR-071): set or move, confirm, remove, and "Find missing pins". */
+const MAP = { revalidate: ["/[locale]/register", "/[locale]/m"] } as const;
+export async function setLocationAction(raw: unknown) {
+  return runAction(raw, setLocationSchema, (ctx, i) => setLocation(db(), ctx, i), {
+    ...MAP,
+    name: "register.setLocation",
+  });
+}
+export async function markLocationCheckedAction(raw: unknown) {
+  return runAction(raw, locationTargetSchema, (ctx, i) => markLocationChecked(db(), ctx, i), {
+    ...MAP,
+    name: "register.markLocationChecked",
+  });
+}
+export async function clearLocationAction(raw: unknown) {
+  return runAction(raw, locationTargetSchema, (ctx, i) => clearLocation(db(), ctx, i), {
+    ...MAP,
+    name: "register.clearLocation",
+  });
+}
+export async function requestPinLookupAction() {
+  return runAction({}, z.object({}), (ctx) => requestPinLookup(db(), ctx), {
+    ...MAP,
+    name: "register.requestPinLookup",
   });
 }

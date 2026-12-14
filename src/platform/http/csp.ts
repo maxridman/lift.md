@@ -6,18 +6,27 @@
  */
 export function buildCsp(
   nonce: string,
-  options: { dev: boolean; filesOrigin?: string | undefined },
+  options: {
+    dev: boolean;
+    filesOrigin?: string | undefined;
+    /** Background map tiles, label fonts and icons (ADR-071, `@/platform/map`). */
+    mapOrigins?: readonly string[] | undefined;
+  },
 ): string {
   if (!/^[A-Za-z0-9+/=_-]{16,}$/.test(nonce)) throw new Error("invalid nonce");
   const files = filesSource(options.filesOrigin);
+  const maps = (options.mapOrigins ?? []).map(filesSource).join("");
   return [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${options.dev ? " 'unsafe-eval'" : ""}`,
     "style-src 'self' 'unsafe-inline'",
-    `img-src 'self' data: blob:${files}`,
+    `img-src 'self' data: blob:${files}${maps}`,
     `media-src 'self' blob:${files}`,
     "font-src 'self'",
-    `connect-src 'self'${files}${options.dev ? " ws:" : ""}`,
+    `connect-src 'self'${files}${maps}${options.dev ? " ws:" : ""}`,
+    // The map library's web worker, served from /map/ (ADR-071). 'strict-dynamic' ignores
+    // 'self' in script-src, so workers need their own directive.
+    "worker-src 'self'",
     "frame-ancestors 'none'",
     "base-uri 'self'",
     "form-action 'self'",
@@ -28,7 +37,8 @@ export function buildCsp(
 /**
  * The object storage's origin (S3_PUBLIC_ENDPOINT), where the browser PUTs
  * direct uploads and loads photos and videos through presigned URLs
- * (ADR-022). Only an http(s) origin; anything else adds nothing.
+ * (ADR-022), or a map origin. Only an http(s) origin; anything else adds
+ * nothing.
  */
 function filesSource(origin: string | undefined): string {
   if (!origin) return "";

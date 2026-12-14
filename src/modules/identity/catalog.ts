@@ -74,7 +74,8 @@ const OFFICE_TOOLS: readonly PermissionCode[] = [
   "files.shared",
 ];
 const FIELD_ROLES: readonly BuiltinRole[] = ["technician", "installation"];
-const STAFF_TOOLS: readonly PermissionCode[] = ["files.private"];
+/** Every staff role keeps private files and sees the elevator map (ADR-071). */
+const STAFF_TOOLS: readonly PermissionCode[] = ["files.private", "register.map.read"];
 
 /**
  * Starting permissions of every built-in role but the Global Admin, which
@@ -84,6 +85,7 @@ const STAFF_TOOLS: readonly PermissionCode[] = ["files.private"];
  */
 const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly PermissionCode[]> = {
   admin: [
+    "register.location.write",
     "identity.user.manage",
     "audit.read",
     "register.client.write",
@@ -172,6 +174,7 @@ const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly Permi
     "companydir.watch",
   ],
   servicing: [
+    "register.location.write",
     "register.client.write",
     "register.building.write",
     "register.elevator.write",
@@ -194,6 +197,7 @@ const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly Permi
     "telegram.review.maintenance",
   ],
   technician: [
+    "register.location.write",
     "servicing.read",
     "servicing.idle.write",
     "servicing.parts.write",
@@ -211,6 +215,7 @@ const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly Permi
     "telegram.review.installation",
   ],
   installation: [
+    "register.location.write",
     "register.elevator.write",
     "servicing.read",
     "servicing.log.write",

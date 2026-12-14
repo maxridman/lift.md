@@ -126,7 +126,12 @@ CREATE TABLE register.building (
   address_line  text NOT NULL,                            -- 'str. Dacia 23'
   locality      text NOT NULL DEFAULT 'Chișinău',
   district      text,
-  lat numeric(9,6), lon numeric(9,6),
+  lat numeric(9,6), lon numeric(9,6),                     -- the building's map pin (ADR-071); both or neither
+  location_source text,             -- 'geocoded','manual','field','import' (migration 0069)
+  location_precision text,          -- 'exact','house','street','locality'
+  location_accuracy_m integer,      -- GPS accuracy from a phone, 0..100000
+  location_set_at timestamptz, location_set_by uuid,          -- NULL by for the worker's lookup
+  location_checked_at timestamptz, location_checked_by uuid,  -- NULL = "not checked" (grey pin)
   external_ref  text UNIQUE,
   created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
   created_by uuid NOT NULL, updated_by uuid NOT NULL,
@@ -134,6 +139,12 @@ CREATE TABLE register.building (
 );
 CREATE INDEX building_client_idx  ON register.building (client_id);
 CREATE INDEX building_address_trgm ON register.building USING gin (address_line gin_trgm_ops);
+CREATE INDEX building_pinned_idx ON register.building (id) WHERE lat IS NOT NULL AND archived_at IS NULL;
+-- Checks: lat/lon both or neither, source+set_at with a pin, known source and precision,
+-- checked only with a pin. One pin per building; its lifts share it. Setting a pin in the
+-- office or from a phone applies at once and counts as checked (no approval step, Max
+-- 2026-12-14); a changed address puts it back to not checked. Changes audit as
+-- register.location.set / .check / .clear with the old and new position.
 
 CREATE TYPE register.equipment_kind AS ENUM
   ('passenger_elevator','freight_elevator','escalator','lifting_platform','other');
@@ -946,7 +957,7 @@ Schema `sales`, written only by `src/modules/sales/db/`. Privileges as the other
 
 Every change to a column's order takes the advisory lock `sales.board` and then the opportunity row `FOR UPDATE`; offer changes lock the opportunity and then the offer. `0035` also gives `register.building.write` once to the built-in Sales role (ADR-059). `0038` (phase 7) makes `due_at` of a milestone set once, and in `register` only a servicing contract covers elevators (trigger on `contract_unit`, reading the contract `FOR SHARE`) while a contract with units keeps its kind, so installation and supply contracts are never billed monthly. `0037` links projects and sales contracts both ways (each side's trigger reads the other schema on purpose: the link is an invariant of both tables, as `register.building` is read by projects); the link job locks the contract `FOR NO KEY UPDATE`. `0036` adds VAT line kind `project_work` to `billing.vat_rule` and seeds it from 2026-01-01: residential exempt, commercial 20 % (editable data; the accountant reviews it).
 
-### Printing (QR printing, migration `0069`, ADR-071)
+### Printing (QR printing, migration `0070`, ADR-072)
 
 Schema `printing`, written only by `src/modules/printing/db/`. `lift_app` gets SELECT, INSERT and UPDATE; no removal grant; `lift_readonly` gets nothing (payloads hold sticker URLs).
 

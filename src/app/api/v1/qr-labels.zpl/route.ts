@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 /**
  * POST /api/v1/qr-labels.zpl: the same stickers as 70 x 32 mm labels in ZPL
- * for a Zebra printer (register.qr.manage, ADR-071). Same form fields and
+ * for a Zebra printer (register.qr.manage, ADR-072). Same form fields and
  * Origin check as qr-labels.pdf; it also marks the tags printed.
  */
 export async function POST(request: Request): Promise<Response> {

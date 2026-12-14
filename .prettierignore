@@ -8,3 +8,4 @@ docs
 *.md
 tests/visual/**/*.png
 drizzle/meta
+public/map/sprites/

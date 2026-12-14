@@ -7,7 +7,7 @@ import { systemActor } from "@/platform/actor";
 import type { Db } from "@/platform/db/transaction";
 
 /**
- * Printing jobs (ADR-071). `register.qr.mark-printed` consumes
+ * Printing jobs (ADR-072). `register.qr.mark-printed` consumes
  * `printing.job.done.v1` and marks the job's stickers printed, recorded
  * against the person who sent them. The purge clears old ZPL.
  */

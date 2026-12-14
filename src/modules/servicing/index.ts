@@ -11,6 +11,7 @@ export {
 export {
   confirmIdlePeriod,
   endIdlePeriod,
+  listStoppedElevatorIds,
   recordIdlePeriod,
   rejectIdlePeriod,
   replaceIdlePeriod,

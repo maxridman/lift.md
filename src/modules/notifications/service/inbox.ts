@@ -60,7 +60,7 @@ const TEMPLATES = {
   "procurement.request.created": { permission: "procurement.manage", data: REQUEST_DATA },
   "procurement.goods.partial": { permission: "procurement.read", data: REQUEST_DATA },
   "procurement.goods.received": { permission: "procurement.read", data: REQUEST_DATA },
-  // A sticker print job failed or was lost (ADR-071): to whoever sent it.
+  // A sticker print job failed or was lost (ADR-072): to whoever sent it.
   "printing.job.failed": {
     permission: "register.qr.manage",
     data: z.strictObject({

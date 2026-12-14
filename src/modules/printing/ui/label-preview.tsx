@@ -1,7 +1,7 @@
 import type { LabelPreview } from "../engine/zpl-preview";
 
 /**
- * What the demo printer printed: one label drawn from its ZPL (ADR-071). The
+ * What the demo printer printed: one label drawn from its ZPL (ADR-072). The
  * label is white paper with black print in both themes, like the real
  * sticker, so it uses the paper colours rather than theme tokens (as
  * SafeHtmlFrame does for email).

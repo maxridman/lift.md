@@ -1,4 +1,4 @@
-/** The printing module's public API (ADR-071, docs/ARCHITECTURE.md section 4.2). */
+/** The printing module's public API (ADR-072, docs/ARCHITECTURE.md section 4.2). */
 export {
   DEMO_STATES,
   type DemoState,

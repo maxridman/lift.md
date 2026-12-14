@@ -25,7 +25,7 @@ import type { DemoState, JobError, PrinterKind, PrinterStatus } from "../engine/
 import { demoSecret, MANAGE, nowOf, type PrintingDeps, secretMatches } from "./common";
 
 /**
- * The print gateway's side of the module (ADR-071). The gateway runs in the
+ * The print gateway's side of the module (ADR-072). The gateway runs in the
  * worker as the system actor `worker:print-gateway` with
  * printing.printers.manage (and register.qr.manage, to ring the requester's
  * bell). It logs printers in, takes jobs for printers connected to it, and

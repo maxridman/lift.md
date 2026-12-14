@@ -19,7 +19,7 @@ export const QUEUES: readonly QueueSpec[] = [
     deadLetter: DEAD_LETTER,
   },
   {
-    // A printed sticker job (ADR-071): one transaction, a rerun is skipped (processed_event).
+    // A printed sticker job (ADR-072): one transaction, a rerun is skipped (processed_event).
     name: "register.qr.mark-printed",
     retryLimit: 3,
     retryDelay: 10,
@@ -282,6 +282,16 @@ export const QUEUES: readonly QueueSpec[] = [
     retryLimit: 2,
     retryDelay: 60,
     expireInSeconds: 300,
+    deadLetter: DEAD_LETTER,
+  },
+  {
+    // "Find missing pins" (ADR-071): up to 500 addresses at one a second, about 9 minutes.
+    // Each pin is its own transaction, so a retry skips what was found.
+    name: "register.location.lookup",
+    policy: "exclusive",
+    retryLimit: 1,
+    retryDelay: 600,
+    expireInSeconds: 900,
     deadLetter: DEAD_LETTER,
   },
   {

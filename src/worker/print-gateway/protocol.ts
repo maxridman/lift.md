@@ -1,5 +1,5 @@
 /**
- * Zebra Weblink, the bits we need (ADR-071; Zebra app note "Creating a
+ * Zebra Weblink, the bits we need (ADR-072; Zebra app note "Creating a
  * Weblink endpoint"). The printer opens a WebSocket with the subprotocol
  * below and HTTP Basic credentials (serial and secret). Its first connection
  * is the main channel; we ask it to open the raw channel, a second

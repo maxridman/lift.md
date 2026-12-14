@@ -135,8 +135,17 @@ export const building = registerSchema.table(
     addressLine: text("address_line").notNull(),
     locality: text().notNull().default("Chișinău"),
     district: text(),
+    // The building's map pin, shared by its lifts (ADR-071). Set from the address lookup
+    // (not checked, grey), by hand in the office, from a phone on site, or by an import.
     lat: numeric({ precision: 9, scale: 6 }),
     lon: numeric({ precision: 9, scale: 6 }),
+    locationSource: text("location_source"),
+    locationPrecision: text("location_precision"),
+    locationAccuracyM: integer("location_accuracy_m"),
+    locationSetAt: timestamp("location_set_at", { withTimezone: true }),
+    locationSetBy: uuid("location_set_by"),
+    locationCheckedAt: timestamp("location_checked_at", { withTimezone: true }),
+    locationCheckedBy: uuid("location_checked_by"),
     externalRef: text("external_ref").unique(),
     ...audited,
     archivedAt: timestamp("archived_at", { withTimezone: true }),
@@ -144,6 +153,34 @@ export const building = registerSchema.table(
   (t) => [
     index("building_client_idx").on(t.clientId),
     index("building_address_trgm").using("gin", sql`${t.addressLine} gin_trgm_ops`),
+    check(
+      "building_location_pair_ck",
+      sql`(${t.lat} IS NULL) = (${t.lon} IS NULL)
+        AND (${t.lat} IS NULL OR (${t.lat} BETWEEN -90 AND 90 AND ${t.lon} BETWEEN -180 AND 180))`,
+    ),
+    check(
+      "building_location_meta_ck",
+      sql`(${t.lat} IS NULL AND ${t.locationSource} IS NULL AND ${t.locationPrecision} IS NULL
+          AND ${t.locationAccuracyM} IS NULL AND ${t.locationSetAt} IS NULL
+          AND ${t.locationSetBy} IS NULL AND ${t.locationCheckedAt} IS NULL)
+        OR (${t.lat} IS NOT NULL AND ${t.locationSource} IS NOT NULL AND ${t.locationSetAt} IS NOT NULL)`,
+    ),
+    check(
+      "building_location_source_ck",
+      sql`${t.locationSource} IS NULL OR ${t.locationSource} IN ('geocoded','manual','field','import')`,
+    ),
+    check(
+      "building_location_precision_ck",
+      sql`${t.locationPrecision} IS NULL OR ${t.locationPrecision} IN ('exact','house','street','locality')`,
+    ),
+    check(
+      "building_location_accuracy_ck",
+      sql`${t.locationAccuracyM} IS NULL OR ${t.locationAccuracyM} BETWEEN 0 AND 100000`,
+    ),
+    check(
+      "building_location_checked_ck",
+      sql`(${t.locationCheckedAt} IS NULL) = (${t.locationCheckedBy} IS NULL)`,
+    ),
   ],
 );
 

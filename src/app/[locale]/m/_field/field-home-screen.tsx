@@ -1,10 +1,10 @@
 "use client";
 
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, MapPinned } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Link } from "@/i18n/navigation";
-import { Alert, Badge, Button, Card, EmptyState, FieldLayout, Input } from "@/ui";
+import { Alert, Badge, Button, buttonVariants, Card, EmptyState, FieldLayout, Input } from "@/ui";
 import { brand } from "@/ui/brand";
 
 import { InstallHint } from "./install-hint";
@@ -37,12 +37,15 @@ export function FieldHomeScreen({
   lifts,
   moreLifts,
   tasks,
+  nearby = false,
 }: {
   origins: readonly string[];
   missingCode: string | null;
   lifts: FieldLift[] | null;
   moreLifts: number;
   tasks: FieldTask[] | null;
+  /** Shows "Lifts near me" (register.map.read, ADR-071). */
+  nearby?: boolean;
 }) {
   const t = useTranslations("field");
   return (
@@ -70,6 +73,12 @@ export function FieldHomeScreen({
           </form>
           {missingCode ? (
             <Alert tone="warning">{t("liftNotFound", { code: missingCode })}</Alert>
+          ) : null}
+          {nearby ? (
+            <Link href="/m/map" className={buttonVariants({ variant: "secondary", size: "lg" })}>
+              <MapPinned aria-hidden />
+              {t("nearMe")}
+            </Link>
           ) : null}
         </div>
       </Card>

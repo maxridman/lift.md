@@ -172,6 +172,33 @@ describeWithDb("register import", () => {
     expect(await count("elevator", "T8-C1-E9")).toBe(1);
   });
 
+  it("fills a map pin from Latitude/Longitude only where a building has none (ADR-071)", async () => {
+    const base = registerFixture("TP", 1, 1);
+    await commit((await dryRun(base)).batchId);
+    const pinOf = async (ref: string) => {
+      const { rows } = await db.execute<{
+        lat: string | null;
+        src: string | null;
+        checked: boolean;
+      }>(
+        sql`SELECT lat::text, location_source AS src, location_checked_at IS NOT NULL AS checked
+              FROM register.building WHERE external_ref = ${ref}`,
+      );
+      return rows[0];
+    };
+    const ref = String(base.buildings![0]!.external_ref);
+    const withPin = [{ ...base.buildings![0]!, latitude: "47.0301", longitude: "28.8402" }];
+    const first = await dryRun({ buildings: withPin });
+    expect(first.batch.summary.buildings).toMatchObject({ update: 1 });
+    expect(await commit(first.batchId)).toBe("committed");
+    expect(await pinOf(ref)).toEqual({ lat: "47.030100", src: "import", checked: false });
+
+    const moved = [{ ...base.buildings![0]!, latitude: "47.5", longitude: "28.5" }];
+    const second = await dryRun({ buildings: moved });
+    expect(second.batch.summary.buildings).toMatchObject({ unchanged: 1, update: 0 });
+    expect((await pinOf(ref))!.lat).toBe("47.030100");
+  });
+
   it("updates one fee from a units-only file for a contract and elevator in the register", async () => {
     const base = registerFixture("T9", 1, 1);
     await commit((await dryRun(base)).batchId);

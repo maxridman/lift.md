@@ -24,7 +24,7 @@ import {
 } from "./common";
 
 /**
- * Printers (ADR-071): an admin (`printing.printers.manage`) adds a Zebra by
+ * Printers (ADR-072): an admin (`printing.printers.manage`) adds a Zebra by
  * its serial number and gets a one-time secret to type into the printer, or
  * adds the demo printer, which runs inside the worker and shows what it
  * printed. Everyone who may send stickers sees the list to pick one.

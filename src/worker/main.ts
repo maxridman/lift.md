@@ -11,6 +11,7 @@ import {
   clientAddressBook,
   efacturaFactoryFromEnv,
   mailerFromEnv,
+  geocoderFromEnv,
   mailGatewayFromEnv,
   pdfRendererFromEnv,
   periodLock,
@@ -77,6 +78,7 @@ import {
   requestFromSparePartHandler,
 } from "./handlers/procurement";
 import { commitImportHandler, validateImportHandler } from "./handlers/register-import";
+import { pinLookupHandler } from "./handlers/register-pins";
 import {
   contractRegisteredHandler,
   linkProjectHandler,
@@ -146,6 +148,11 @@ async function main(): Promise<void> {
   await boss.work("register.import.commit", async ([job]) => {
     if (!job) return;
     log.info({ jobId: job.id, outcome: await commitImport(job) }, "import commit handled");
+  });
+  const lookupPins = pinLookupHandler(db, geocoderFromEnv(env));
+  await boss.work("register.location.lookup", async ([job]) => {
+    if (!job) return;
+    log.info({ jobId: job.id, outcome: await lookupPins(job) }, "pin lookup handled");
   });
   const bankDeps = { storage, parsers: statementParsers };
   const ingestLimit = QUEUES.find((q) => q.name === "bank.ingest-file")!.retryLimit;
@@ -487,7 +494,7 @@ async function main(): Promise<void> {
       .catch((error: unknown) => log.error({ err: error }, "print payload sweep failed"));
   }, SWEEP_INTERVAL_MS);
 
-  // Zebra printers and the demo printer connect here (ADR-071); PRINT_GATEWAY_PORT=0 turns it off.
+  // Zebra printers and the demo printer connect here (ADR-072); PRINT_GATEWAY_PORT=0 turns it off.
   let printGateway: PrintGateway | null = null;
   if (env.PRINT_GATEWAY_PORT > 0) {
     try {

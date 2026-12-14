@@ -9,6 +9,7 @@ import { createClaudeStructurer } from "@/integrations/anthropic/structurer";
 import { createScribeTranscriber } from "@/integrations/elevenlabs/scribe";
 import { createBotApiGateway } from "@/integrations/telegram/bot-api";
 import { createGotenbergRenderer } from "@/integrations/gotenberg/gotenberg";
+import { createNominatimGeocoder } from "@/integrations/nominatim/nominatim";
 import { createS3Storage } from "@/integrations/s3/s3-storage";
 import { createSmsMdSender } from "@/integrations/smsmd/sms-md";
 import { createSmtpMailer } from "@/integrations/smtp/smtp-mailer";
@@ -30,7 +31,13 @@ import type { FileAccess, MalwareScanner, ObjectStorage, PdfRenderer } from "@/m
 import { getOwnEmail } from "@/modules/identity";
 import type { ClientAddressBook, ConnectDeps, MailboxGateway } from "@/modules/mail";
 import type { Mailer, SmsGatewayFactory } from "@/modules/notifications";
-import { type CompanyLookup, matchClientsByAddress, type PeriodLock } from "@/modules/register";
+import {
+  type CompanyLookup,
+  type Geocoder,
+  type MapTileStore,
+  matchClientsByAddress,
+  type PeriodLock,
+} from "@/modules/register";
 import {
   CLOUD_FILE_LIMIT,
   type FieldReportStructurer,
@@ -64,7 +71,7 @@ export function appSecretBox(): SecretBox {
   return webBox;
 }
 
-export function storageFromEnv(env: ServerEnv): ObjectStorage & { close(): void } {
+export function storageFromEnv(env: ServerEnv): ReturnType<typeof createS3Storage> {
   if (!env.S3_ENDPOINT || !env.S3_ACCESS_KEY || !env.S3_SECRET_KEY) {
     throw new Error("S3_ENDPOINT, S3_ACCESS_KEY and S3_SECRET_KEY are required");
   }
@@ -90,9 +97,39 @@ export function appStorage(): ObjectStorage {
   return webStorage;
 }
 
+let tileStorage: ReturnType<typeof createS3Storage> | undefined;
+
+/**
+ * The self-hosted map file (ADR-071 phase 6), or null when MAP_TILES_KEY is
+ * unset (the maps then use OpenFreeMap). Reads byte ranges from the bucket.
+ */
+export function appMapTiles(): MapTileStore | null {
+  const env = serverEnv();
+  const key = env.MAP_TILES_KEY;
+  if (!key) return null;
+  tileStorage ??= storageFromEnv(env);
+  const storage = tileStorage;
+  return { readRange: (start, end) => storage.getRange(key, start, end) };
+}
+
 export function pdfRendererFromEnv(env: ServerEnv): PdfRenderer {
   if (!env.GOTENBERG_URL) throw new Error("GOTENBERG_URL is required");
   return createGotenbergRenderer({ url: env.GOTENBERG_URL });
+}
+
+export const PUBLIC_NOMINATIM = "https://nominatim.openstreetmap.org";
+
+/**
+ * The worker's address lookup for map pins (ADR-071): GEOCODER_URL, else the
+ * public Nominatim server. It identifies itself by the app's URL, as the
+ * Nominatim usage policy asks; no person's name or email is sent.
+ */
+export function geocoderFromEnv(env: ServerEnv): Geocoder {
+  const site = env.APP_URL ? new URL(env.APP_URL).origin : "https://lift.md";
+  return createNominatimGeocoder({
+    baseUrl: env.GEOCODER_URL ?? PUBLIC_NOMINATIM,
+    userAgent: `lift-crm/1.0 (+${site})`,
+  });
 }
 
 /** The worker's malware scanner, or undefined when `CLAMD_URL` is unset (no scanning, ADR-063). */

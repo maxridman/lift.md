@@ -36,7 +36,7 @@ const WATCH_MS = 3 * 60_000;
 const ENDED: readonly JobStatus[] = ["done", "failed", "unknown", "cancelled"];
 
 /**
- * "Send to Printer" (ADR-071): picks a label printer, sends the stickers as
+ * "Send to Printer" (ADR-072): picks a label printer, sends the stickers as
  * one job and shows where it is until it ends. A failure also rings the bell.
  */
 export function SendToPrinterButton({ filter, size }: { filter: Filter; size?: "sm" }) {

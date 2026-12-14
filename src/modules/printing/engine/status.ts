@@ -1,6 +1,6 @@
 /**
  * Printer states, job states and the Zebra host status reply (`~HQES`), pure
- * (ADR-071). The gateway asks `~HQES` after sending a job; the demo printer
+ * (ADR-072). The gateway asks `~HQES` after sending a job; the demo printer
  * answers it with `hostStatusReply`.
  */
 export const PRINTER_KINDS = ["zebra", "demo"] as const;

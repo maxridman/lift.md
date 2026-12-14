@@ -45,7 +45,7 @@ import { testIdno } from "../factories/register-import";
 import { createMigratedDatabase, describeWithDb, type TempDatabase } from "./db";
 
 /**
- * Sticker printing on a Zebra (ADR-071), against real Postgres: printer
+ * Sticker printing on a Zebra (ADR-072), against real Postgres: printer
  * admin and secrets, sending stickers, the gateway's claim and finish, the
  * lease, marking tags printed only when done, and the demo printer.
  */

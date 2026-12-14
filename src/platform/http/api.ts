@@ -40,9 +40,13 @@ export function createApiRoute(deps: ApiDeps) {
       const wait = deps.limiter?.take(ctx.kind === "user" ? ctx.userId : `system:${ctx.name}`) ?? 0;
       if (wait > 0) throw new RateLimited(wait);
       const data = await handler(request, ctx);
-      // A file download: the handler built the response; it is never cached either.
+      // A file download: the handler built the response; it is never cached
+      // either, unless the handler marked it for this user's browser only
+      // ("private", e.g. map tiles).
       if (data instanceof Response) {
-        data.headers.set("Cache-Control", "no-store");
+        if (!/^private\b/.test(data.headers.get("Cache-Control") ?? "")) {
+          data.headers.set("Cache-Control", "no-store");
+        }
         return data;
       }
       return new Response(json(data), {

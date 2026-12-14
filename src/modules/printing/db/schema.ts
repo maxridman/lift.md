@@ -22,7 +22,7 @@ import {
 } from "../engine/status";
 
 /**
- * Postgres schema owned by the printing module (ADR-071, docs/DATABASE.md).
+ * Postgres schema owned by the printing module (ADR-072, docs/DATABASE.md).
  * Printers that connect to us over Zebra Weblink (or the built-in demo
  * printer) and the jobs sent to them. The module knows nothing about lifts:
  * a job is opaque ZPL plus a source reference. Grants are in the hand-written

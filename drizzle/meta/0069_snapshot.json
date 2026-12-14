@@ -1,5 +1,5 @@
 {
-  "id": "aa499a89-3e04-4ed5-b389-d73683e01052",
+  "id": "19abc623-c45c-410b-9b8b-5a5ffc41c1ec",
   "prevId": "04c8db41-1e65-4a82-aff6-5435bb79f231",
   "version": "7",
   "dialect": "postgresql",
@@ -8585,369 +8585,6 @@
       },
       "isRLSEnabled": false
     },
-    "printing.print_job": {
-      "name": "print_job",
-      "schema": "printing",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "printer_id": {
-          "name": "printer_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "source_module": {
-          "name": "source_module",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "source_ref": {
-          "name": "source_ref",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::jsonb"
-        },
-        "payload": {
-          "name": "payload",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "label_count": {
-          "name": "label_count",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "status": {
-          "name": "status",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'queued'"
-        },
-        "sending_since": {
-          "name": "sending_since",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "error_code": {
-          "name": "error_code",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "requested_by": {
-          "name": "requested_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "finished_at": {
-          "name": "finished_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "print_job_printer_status_idx": {
-          "name": "print_job_printer_status_idx",
-          "columns": [
-            {
-              "expression": "printer_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "status",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "print_job_requested_by_idx": {
-          "name": "print_job_requested_by_idx",
-          "columns": [
-            {
-              "expression": "requested_by",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "print_job_one_sending_uq": {
-          "name": "print_job_one_sending_uq",
-          "columns": [
-            {
-              "expression": "printer_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"printing\".\"print_job\".\"status\" = 'sending'",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "print_job_open_idx": {
-          "name": "print_job_open_idx",
-          "columns": [
-            {
-              "expression": "status",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"printing\".\"print_job\".\"status\" IN ('queued', 'sending')",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "print_job_payload_idx": {
-          "name": "print_job_payload_idx",
-          "columns": [
-            {
-              "expression": "finished_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"printing\".\"print_job\".\"payload\" IS NOT NULL",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "print_job_printer_fk": {
-          "name": "print_job_printer_fk",
-          "tableFrom": "print_job",
-          "tableTo": "printer",
-          "schemaTo": "printing",
-          "columnsFrom": [
-            "printer_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "print_job_status_ck": {
-          "name": "print_job_status_ck",
-          "value": "status IN ('queued','sending','done','failed','unknown','cancelled')"
-        },
-        "print_job_error_ck": {
-          "name": "print_job_error_ck",
-          "value": "error_code IS NULL OR error_code IN ('paper_out','ribbon_out','head_open','printer_error','offline','no_answer')"
-        },
-        "print_job_source_ck": {
-          "name": "print_job_source_ck",
-          "value": "\"printing\".\"print_job\".\"source_module\" ~ '^[a-z]+(\\.[a-z_]+)*$'"
-        },
-        "print_job_count_ck": {
-          "name": "print_job_count_ck",
-          "value": "\"printing\".\"print_job\".\"label_count\" BETWEEN 0 AND 1000"
-        },
-        "print_job_sending_ck": {
-          "name": "print_job_sending_ck",
-          "value": "(\"printing\".\"print_job\".\"status\" = 'sending') = (\"printing\".\"print_job\".\"sending_since\" IS NOT NULL)"
-        },
-        "print_job_finished_ck": {
-          "name": "print_job_finished_ck",
-          "value": "(\"printing\".\"print_job\".\"status\" IN ('queued', 'sending')) = (\"printing\".\"print_job\".\"finished_at\" IS NULL)"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "printing.printer": {
-      "name": "printer",
-      "schema": "printing",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "kind": {
-          "name": "kind",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "serial": {
-          "name": "serial",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "secret_hash": {
-          "name": "secret_hash",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "enabled": {
-          "name": "enabled",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": true
-        },
-        "status": {
-          "name": "status",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'offline'"
-        },
-        "status_detail": {
-          "name": "status_detail",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "demo_state": {
-          "name": "demo_state",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "last_seen_at": {
-          "name": "last_seen_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_by": {
-          "name": "created_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "printer_serial_uq": {
-          "name": "printer_serial_uq",
-          "columns": [
-            {
-              "expression": "serial",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "printer_kind_ck": {
-          "name": "printer_kind_ck",
-          "value": "kind IN ('zebra','demo')"
-        },
-        "printer_status_ck": {
-          "name": "printer_status_ck",
-          "value": "status IN ('offline','online','error')"
-        },
-        "printer_name_ck": {
-          "name": "printer_name_ck",
-          "value": "length(\"printing\".\"printer\".\"name\") BETWEEN 1 AND 100"
-        },
-        "printer_serial_ck": {
-          "name": "printer_serial_ck",
-          "value": "\"printing\".\"printer\".\"serial\" ~ '^[A-Za-z0-9-]{4,40}$'"
-        },
-        "printer_demo_ck": {
-          "name": "printer_demo_ck",
-          "value": "(kind = 'demo') = (demo_state IS NOT NULL) AND (demo_state IS NULL OR demo_state IN ('ready','paper_out','ribbon_out','head_open','offline'))"
-        }
-      },
-      "isRLSEnabled": false
-    },
     "procurement.purchase_request": {
       "name": "purchase_request",
       "schema": "procurement",
@@ -10342,6 +9979,48 @@
           "primaryKey": false,
           "notNull": false
         },
+        "location_source": {
+          "name": "location_source",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "location_precision": {
+          "name": "location_precision",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "location_accuracy_m": {
+          "name": "location_accuracy_m",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "location_set_at": {
+          "name": "location_set_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "location_set_by": {
+          "name": "location_set_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "location_checked_at": {
+          "name": "location_checked_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "location_checked_by": {
+          "name": "location_checked_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "external_ref": {
           "name": "external_ref",
           "type": "text",
@@ -10440,7 +10119,32 @@
         }
       },
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "building_location_pair_ck": {
+          "name": "building_location_pair_ck",
+          "value": "(\"register\".\"building\".\"lat\" IS NULL) = (\"register\".\"building\".\"lon\" IS NULL)\n        AND (\"register\".\"building\".\"lat\" IS NULL OR (\"register\".\"building\".\"lat\" BETWEEN -90 AND 90 AND \"register\".\"building\".\"lon\" BETWEEN -180 AND 180))"
+        },
+        "building_location_meta_ck": {
+          "name": "building_location_meta_ck",
+          "value": "(\"register\".\"building\".\"lat\" IS NULL AND \"register\".\"building\".\"location_source\" IS NULL AND \"register\".\"building\".\"location_precision\" IS NULL\n          AND \"register\".\"building\".\"location_accuracy_m\" IS NULL AND \"register\".\"building\".\"location_set_at\" IS NULL\n          AND \"register\".\"building\".\"location_set_by\" IS NULL AND \"register\".\"building\".\"location_checked_at\" IS NULL)\n        OR (\"register\".\"building\".\"lat\" IS NOT NULL AND \"register\".\"building\".\"location_source\" IS NOT NULL AND \"register\".\"building\".\"location_set_at\" IS NOT NULL)"
+        },
+        "building_location_source_ck": {
+          "name": "building_location_source_ck",
+          "value": "\"register\".\"building\".\"location_source\" IS NULL OR \"register\".\"building\".\"location_source\" IN ('geocoded','manual','field','import')"
+        },
+        "building_location_precision_ck": {
+          "name": "building_location_precision_ck",
+          "value": "\"register\".\"building\".\"location_precision\" IS NULL OR \"register\".\"building\".\"location_precision\" IN ('exact','house','street','locality')"
+        },
+        "building_location_accuracy_ck": {
+          "name": "building_location_accuracy_ck",
+          "value": "\"register\".\"building\".\"location_accuracy_m\" IS NULL OR \"register\".\"building\".\"location_accuracy_m\" BETWEEN 0 AND 100000"
+        },
+        "building_location_checked_ck": {
+          "name": "building_location_checked_ck",
+          "value": "(\"register\".\"building\".\"location_checked_at\" IS NULL) = (\"register\".\"building\".\"location_checked_by\" IS NULL)"
+        }
+      },
       "isRLSEnabled": false
     },
     "register.client": {
@@ -16300,7 +16004,6 @@
     "mail": "mail",
     "notifications": "notifications",
     "payroll": "payroll",
-    "printing": "printing",
     "procurement": "procurement",
     "projects": "projects",
     "register": "register",

@@ -19,6 +19,19 @@ export {
   updateElevator,
 } from "./service/buildings";
 export {
+  clearLocation,
+  listMapBuildings,
+  lookupMissingPins,
+  type MapBuilding,
+  markLocationChecked,
+  PIN_LOOKUP_REQUESTED,
+  PIN_LOOKUP_SUBSCRIBER,
+  type PinLookupResult,
+  requestPinLookup,
+  setLocation,
+} from "./service/locations";
+export { type MapTileRange, readMapTiles } from "./service/map-tiles";
+export {
   attachElevatorToContract,
   cancelContractUnitEntry,
   createContract,
@@ -61,6 +74,11 @@ export {
 export * from "./schemas";
 export type {
   CompanyLookup,
+  GeocodeHit,
+  GeocodePrecision,
+  GeocodeQuery,
+  Geocoder,
+  MapTileStore,
   PeriodLock,
   RegisterCompany,
   RegisterCompanyChange,

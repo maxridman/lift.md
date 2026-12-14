@@ -1,6 +1,6 @@
 # QR sticker printing on an office Zebra ZD421t
 
-Status: **confirmed and built 2026-12-14** (Max: "Build and add demo to crm simulating real printer"; gateway "Inside the worker (free)" on the decision card). Phases 1 to 5 are built with a demo printer; phase 0 waits for the hardware. Changes against this plan are listed in ADR-071 ("Built 2026-12-14"). Plan branch `claude/project-thread-v7xy7p`. Proposed decision: [ADR-071](../../docs/DECISIONS.md#adr-071).
+Status: **confirmed and built 2026-12-14** (Max: "Build and add demo to crm simulating real printer"; gateway "Inside the worker (free)" on the decision card). Phases 1 to 5 are built with a demo printer; phase 0 waits for the hardware. Changes against this plan are listed in ADR-072 ("Built 2026-12-14"). Plan branch `claude/project-thread-v7xy7p`. Proposed decision: [ADR-072](../../docs/DECISIONS.md#adr-072).
 
 ## Why and for whom
 
@@ -94,7 +94,7 @@ ZPL with `^CI28` (UTF-8) and the printer's scalable font 0. The address line pri
 
 ## Phases
 
-0. **Hardware spike (needs the printer, labels and ribbon).** A throwaway gateway on a Railway preview domain proves: the TLS handshake with the printer (key type and chain), the Basic-auth challenge, the Weblink connection and raw channel, how fast the printer reconnects after a redeploy, one ZPL label at 70 x 32 with a QR, the code and a Romanian address, the status query, and scans from 5 to 25 cm in dim light with an older Android phone and an iPhone. **Go/no-go for phase 3.** If TLS can't be made to work, bring Max the fallback: a small print agent on an office PC or Raspberry Pi that fetches jobs from the CRM over HTTPS and sends ZPL to the printer on port 9100 (ADR-071, alternatives).
+0. **Hardware spike (needs the printer, labels and ribbon).** A throwaway gateway on a Railway preview domain proves: the TLS handshake with the printer (key type and chain), the Basic-auth challenge, the Weblink connection and raw channel, how fast the printer reconnects after a redeploy, one ZPL label at 70 x 32 with a QR, the code and a Romanian address, the status query, and scans from 5 to 25 cm in dim light with an older Android phone and an iPhone. **Go/no-go for phase 3.** If TLS can't be made to work, bring Max the fallback: a small print agent on an office PC or Raspberry Pi that fetches jobs from the CRM over HTTPS and sends ZPL to the printer on port 9100 (ADR-072, alternatives).
 1. **Label layout and ZPL (no hardware needed).** `LABEL_ROLL` 70 x 32, `labelZpl` with golden tests (exact ZPL for 3 fixtures: short, long and diacritic addresses; long text wraps to 2 lines and is cut with an ellipsis), and the "Download for Zebra (ZPL)" option. TDD.
 2. **`printing` module.** Migration, permissions, services, admin Printers page, audit. Integration tests on real Postgres (RBAC, secret hashing, job lifecycle including the `unknown` lease).
 3. **`print-gateway` service.** `ws` server, Weblink handshake and channels, auth, dispatch (2 s poll of local printers' jobs, one job per printer at a time, `sending` lease), `~HQES` status parsing (pure, unit-tested), reconnect, ping and pong, graceful shutdown. Protocol tests against the fake printer over loopback. Dockerfile start command, Railway service, domain `print.lift.md`, DEPLOYMENT.md.
@@ -105,7 +105,7 @@ Phases 1 and 2 can start before the printer arrives. Phase 3 waits for phase 0.
 
 ## Docs this changes
 
-ARCHITECTURE (containers, module catalogue, section 6), DATABASE (`printing` schema), API (new endpoints and options), SECURITY (permissions, printer auth, new public endpoint), DEPLOYMENT (service `print-gateway`, domain, variables `PRINT_GATEWAY_URL` and `PRINT_PUBLIC_HOST`), FRONTEND-ARCHITECTURE (Printers page), TESTING (fake printer), DECISIONS (ADR-071; ADR-048 amended by it), ROADMAP and PROGRESS.
+ARCHITECTURE (containers, module catalogue, section 6), DATABASE (`printing` schema), API (new endpoints and options), SECURITY (permissions, printer auth, new public endpoint), DEPLOYMENT (service `print-gateway`, domain, variables `PRINT_GATEWAY_URL` and `PRINT_PUBLIC_HOST`), FRONTEND-ARCHITECTURE (Printers page), TESTING (fake printer), DECISIONS (ADR-072; ADR-048 amended by it), ROADMAP and PROGRESS.
 
 ## Acceptance criteria (also in ROADMAP)
 

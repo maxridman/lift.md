@@ -22,7 +22,7 @@ import { createUser } from "../factories/identity";
 import { createMigratedDatabase, describeWithDb, type TempDatabase } from "./db";
 
 /**
- * The print gateway over loopback (ADR-071, acceptance criterion 3): logins,
+ * The print gateway over loopback (ADR-072, acceptance criterion 3): logins,
  * the Weblink channels, jobs reaching the printer once, failures with a
  * bell, the newest connection winning, and the demo printer.
  */

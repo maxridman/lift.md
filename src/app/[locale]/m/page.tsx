@@ -95,6 +95,7 @@ export default async function FieldHomePage({
       lifts={lifts}
       moreLifts={moreLifts}
       tasks={tasks}
+      nearby={can(actor, "register.map.read")}
     />
   );
 }

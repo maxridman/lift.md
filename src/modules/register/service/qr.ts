@@ -248,7 +248,7 @@ async function recordPrinted(
   });
 }
 
-/** The 70 x 32 mm roll labels in ZPL (ADR-071), in the documents' language. */
+/** The 70 x 32 mm roll labels in ZPL (ADR-072), in the documents' language. */
 function rowsToZpl(rows: readonly LabelRow[], settings: QrLabelSettings): string {
   return labelsZpl(
     rows.map((r) => ({
@@ -265,7 +265,7 @@ function rowsToZpl(rows: readonly LabelRow[], settings: QrLabelSettings): string
 }
 
 /**
- * The same stickers as a `.zpl` file for a Zebra printer (ADR-071), sent from
+ * The same stickers as a `.zpl` file for a Zebra printer (ADR-072), sent from
  * the Zebra Setup Utilities or by USB. Like the PDF sheet, the download marks
  * the tags printed.
  */
@@ -296,7 +296,7 @@ export const QR_PRINT_SOURCE = "register.qr";
 export const MARK_PRINTED_SUBSCRIBER = "register.qr.mark-printed";
 
 /**
- * Sends the stickers to a label printer (ADR-071): one print job with the
+ * Sends the stickers to a label printer (ADR-072): one print job with the
  * ZPL, queued in one transaction. The tags are marked printed only when the
  * printer is done (`markQrJobPrinted`).
  */
