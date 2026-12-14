@@ -19,6 +19,8 @@ env:
 jobs:
   quality:
     name: Lint, types, unit and component tests
+    needs: [changes]
+    if: needs.changes.outputs.crm == 'true'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -38,6 +40,8 @@ jobs:
 
   integration:
     name: Integration tests (Postgres 17)
+    needs: [changes]
+    if: needs.changes.outputs.crm == 'true'
     runs-on: ubuntu-24.04
     services:
       postgres:
@@ -102,6 +106,8 @@ jobs:
   backup-image:
     # The Railway backup cron builds this target (docker/Dockerfile, DEPLOYMENT.md section 7).
     name: Backup image (pg_dump 17)
+    needs: [changes]
+    if: needs.changes.outputs.crm == 'true'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -110,6 +116,8 @@ jobs:
 
   build:
     name: Production build without preview code
+    needs: [changes]
+    if: needs.changes.outputs.crm == 'true'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -124,6 +132,8 @@ jobs:
 
   preview:
     name: Preview build, e2e, accessibility and visual tests
+    needs: [changes]
+    if: needs.changes.outputs.crm == 'true'
     runs-on: ubuntu-24.04
     container:
       # Pinned so fonts and rendering match the committed screenshot baselines.
@@ -148,47 +158,31 @@ jobs:
           path: playwright-report
           retention-days: 7
 
-  # Decides whether a pull request needs the auth e2e job (ADR-073): only when a changed
-  # file matches .github/auth-e2e-paths.txt (sign-in, permissions, shared layout, the job
-  # itself). Pushes to main always run it. If the diff can't be computed, it runs.
+  # Decides which jobs a run needs (ADR-073, .github/scripts/detect-changes.sh). On a pull
+  # request: the CRM jobs skip when only docs, plans or website/ changed
+  # (.github/ci-skip-paths.txt); auth e2e runs only for sign-in, permission or shared layout
+  # changes (.github/auth-e2e-paths.txt); the website check only when website/ changed.
+  # Pushes to main run everything. If the diff can't be computed, everything runs.
   changes:
-    name: Detect auth e2e changes
+    name: Detect changes
     runs-on: ubuntu-24.04
     outputs:
-      auth: ${{ steps.auth.outputs.auth }}
+      crm: ${{ steps.detect.outputs.crm }}
+      auth: ${{ steps.detect.outputs.auth }}
+      website: ${{ steps.detect.outputs.website }}
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
-      - id: auth
+      - id: detect
         env:
           EVENT: ${{ github.event_name }}
           BASE_REF: ${{ github.base_ref }}
-        run: |
-          if [ "$EVENT" != "pull_request" ]; then
-            echo "Not a pull request: run auth e2e."
-            echo "auth=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          patterns="$(mktemp)"
-          grep -vE '^[[:space:]]*(#|$)' .github/auth-e2e-paths.txt > "$patterns"
-          if ! changed="$(git diff --name-only "origin/${BASE_REF}...HEAD")"; then
-            echo "Could not diff against origin/${BASE_REF}: run auth e2e."
-            echo "auth=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          if matched="$(printf '%s\n' "$changed" | grep -E -f "$patterns")"; then
-            echo "Auth-related changes:"
-            printf '%s\n' "$matched"
-            echo "auth=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "No sign-in, permission or shared layout changes: auth e2e skipped."
-            echo "auth=false" >> "$GITHUB_OUTPUT"
-          fi
+        run: .github/scripts/detect-changes.sh "$EVENT" "$BASE_REF" | tee -a "$GITHUB_OUTPUT"
 
   auth-e2e:
     name: Auth e2e (Postgres 17)
     needs: [changes]
-    if: needs.changes.outputs.auth == 'true'
+    if: needs.changes.outputs.crm == 'true' && needs.changes.outputs.auth == 'true'
     runs-on: ubuntu-24.04
     container:
       image: mcr.microsoft.com/playwright:v1.66.0-noble
@@ -256,27 +250,77 @@ jobs:
           path: playwright-report
           retention-days: 7
 
-  # Always reports, so a required status check is never left waiting when auth e2e is
-  # skipped (ADR-073). Passes when auth e2e passed or was skipped by the filter; fails
-  # when the filter or the e2e job failed or was cancelled.
-  auth-e2e-result:
-    name: Auth e2e result
-    needs: [changes, auth-e2e]
+  # The public website (website/, a pnpm workspace package; plan .claude/plans/website.plan.md).
+  # Runs only when website/ changed (always on main once the folder exists). Until the package
+  # exists it only reports; once it does, it runs whichever of these scripts the package has.
+  website:
+    name: Website checks
+    needs: [changes]
+    if: needs.changes.outputs.website == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - if: hashFiles('website/package.json') == ''
+        run: echo "No website package yet; nothing to check."
+      - if: hashFiles('website/package.json') != ''
+        uses: pnpm/action-setup@v4
+        with: { version: "${{ env.PNPM_VERSION }}" }
+      - if: hashFiles('website/package.json') != ''
+        uses: actions/setup-node@v4
+        with: { node-version: "${{ env.NODE_VERSION }}", cache: pnpm }
+      - if: hashFiles('website/package.json') != ''
+        run: pnpm install --frozen-lockfile --filter ./website...
+      - if: hashFiles('website/package.json') != ''
+        run: |
+          for script in lint format:check typecheck check test build; do
+            pnpm --filter ./website run --if-present "$script"
+          done
+
+  # Always reports, so a required status check is never left waiting when jobs are skipped
+  # (ADR-073); mark this one as required in branch protection. It passes when every job the
+  # change filter asked for passed, and fails when the filter or any job failed or was cancelled.
+  ci-result:
+    name: CI result
+    needs:
+      [
+        changes,
+        quality,
+        integration,
+        backup-image,
+        build,
+        preview,
+        auth-e2e,
+        website,
+        security,
+        image-scan,
+      ]
     if: always()
     runs-on: ubuntu-24.04
     steps:
       - env:
-          CHANGES: ${{ needs.changes.result }}
-          WANTED: ${{ needs.changes.outputs.auth }}
-          E2E: ${{ needs.auth-e2e.result }}
+          NEEDS: ${{ toJSON(needs) }}
         run: |
-          echo "filter: $CHANGES (auth=$WANTED), auth e2e: $E2E"
-          [ "$CHANGES" = "success" ] || { echo "The change filter did not succeed."; exit 1; }
-          if [ "$WANTED" = "true" ]; then
-            [ "$E2E" = "success" ] || { echo "Auth e2e was needed and did not pass."; exit 1; }
-          else
-            [ "$E2E" = "skipped" ] || { echo "Unexpected auth e2e result."; exit 1; }
+          printf '%s' "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          result() { printf '%s' "$NEEDS" | jq -r --arg j "$1" '.[$j].result'; }
+          wanted() { printf '%s' "$NEEDS" | jq -r --arg k "$1" '.changes.outputs[$k] // "false"'; }
+          fail=0
+          [ "$(result changes)" = "success" ] || { echo "The change filter did not succeed."; fail=1; }
+          for job in $(printf '%s' "$NEEDS" | jq -r 'keys[]'); do
+            case "$(result "$job")" in failure|cancelled) echo "$job did not pass."; fail=1 ;; esac
+          done
+          if [ "$(wanted crm)" = "true" ]; then
+            for job in quality integration backup-image build preview; do
+              [ "$(result "$job")" = "success" ] || { echo "$job was needed and did not pass."; fail=1; }
+            done
           fi
+          if [ "$(wanted crm)" = "true" ] && [ "$(wanted auth)" = "true" ]; then
+            [ "$(result auth-e2e)" = "success" ] || { echo "auth-e2e was needed and did not pass."; fail=1; }
+          fi
+          if [ "$(wanted website)" = "true" ]; then
+            [ "$(result website)" = "success" ] || { echo "website was needed and did not pass."; fail=1; }
+          fi
+          [ "$(result security)" = "success" ] || { echo "security did not pass."; fail=1; }
+          exit "$fail"
 
   security:
     name: Secrets and dependency audit

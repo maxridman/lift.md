@@ -1,0 +1,12 @@
+# Changed paths the CRM checks never read (ADR-073). A pull request whose changed files ALL
+# match these skips lint, types, unit, integration, builds and both e2e jobs; the secrets
+# audit still runs. One extended regex per line; "#" comments and blank lines are ignored.
+# Pushes to main always run everything.
+
+# Documentation, plans, PRDs and project rules (no test or config reads them; Prettier ignores them)
+^docs/
+^\.claude/
+\.md$
+
+# The public website package has its own job, "Website checks"
+^website/
