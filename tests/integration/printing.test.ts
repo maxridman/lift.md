@@ -203,7 +203,11 @@ describeWithDb("Printing", () => {
     );
     expect(count).toBe(2);
     expect((await tag(one)).printed_at).toBeNull();
-    expect(await getPrintJob(db, sender, jobId)).toMatchObject({ status: "queued", labelCount: 2 });
+    expect(await getPrintJob(db, sender, jobId)).toMatchObject({
+      status: "queued",
+      labelCount: 2,
+      preview: null,
+    });
     await expect(getPrintJob(db, other, jobId)).rejects.toMatchObject({ code: "not_found" });
 
     // Not this gateway's printer: nothing to take.
@@ -225,6 +229,10 @@ describeWithDb("Printing", () => {
       onBehalfOf: sender.userId,
     });
     const job = { eventId: event!.event_id, payload: event!.payload };
+    // Done: the sender sees pictures of the stickers, one per label.
+    const done = await getPrintJob(db, sender, jobId);
+    expect(done.preview).toHaveLength(2);
+    expect(done.preview![0]!.qrs).toHaveLength(1);
     expect(await markQrJobPrinted(db, consumer, job)).toBe("marked");
     expect(await markQrJobPrinted(db, consumer, job)).toBe("duplicate");
     expect((await tag(one)).printed_at).not.toBeNull();

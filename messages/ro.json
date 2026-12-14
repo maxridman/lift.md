@@ -1275,7 +1275,7 @@
       "notPrinted": "Netipărit încă",
       "none": "Liftul nu are încă sticker.",
       "url": "Adresa din cod",
-      "print": "Tipărește stickerul",
+      "print": "Tipărește ca Fișier PDF",
       "replace": "Înlocuiește stickerul",
       "issue": "Emite sticker",
       "replaceTitle": "Înlocuiți stickerul?",
@@ -1290,7 +1290,7 @@
       "printUnprinted": "Tipărește stickerele netipărite",
       "downloadZpl": "Descarcă pentru Zebra (ZPL)",
       "printer": {
-        "send": "Trimite la Imprimantă",
+        "send": "Trimite la Imprimanta QR",
         "title": "Trimiteți stickerele la o imprimantă",
         "description": "Stickerele se tipăresc pe imprimanta de etichete aleasă. Contează ca tipărite după ce imprimanta termină.",
         "printer": "Imprimantă",
@@ -1302,7 +1302,9 @@
           "online": "conectată",
           "offline": "deconectată",
           "error": "necesită atenție"
-        }
+        },
+        "labelPicture": "Stickerul tipărit {n}",
+        "more": "și încă {count, plural, one {# sticker} few {# stickere} other {# de stickere}}"
       }
     },
     "companyLookup": {

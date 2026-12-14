@@ -129,18 +129,33 @@ export async function testPrint(
   );
 }
 
-/** A job's status: its requester, or a printer admin. Others get 404. */
-export async function getPrintJob(db: Db, ctx: ActorContext, id: string): Promise<PrintJobView> {
+export interface PrintJobWithPreview extends PrintJobView {
+  /** Pictures of the labels, drawn from the ZPL (see each caller for when). */
+  preview: LabelPreview[] | null;
+}
+
+/** Labels pictured for a job followed from the page that sent it (Max, 2026-12-14). */
+const SENT_PREVIEW_LABELS = 6;
+
+/**
+ * A job's status: its requester, or a printer admin. Others get 404. Once
+ * the job is done it carries pictures of its first labels, so the page that
+ * sent it can show what came out.
+ */
+export async function getPrintJob(
+  db: Db,
+  ctx: ActorContext,
+  id: string,
+): Promise<PrintJobWithPreview> {
   if (!can(ctx, SEND) && !can(ctx, MANAGE)) throw new Forbidden(SEND);
   const row = await selectJob(db, z.uuid().parse(id));
   if (!row) throw new NotFound();
   if (!can(ctx, MANAGE) && row.requestedBy !== actingUser(ctx, SEND)) throw new NotFound();
-  return view(row);
-}
-
-export interface PrintJobWithPreview extends PrintJobView {
-  /** Demo printer only: what came out. */
-  preview: LabelPreview[] | null;
+  const preview =
+    row.status === "done" && row.payload
+      ? previewZpl(row.payload).slice(0, SENT_PREVIEW_LABELS)
+      : null;
+  return { ...view(row), preview };
 }
 
 /** Recent jobs (printing.printers.manage); the demo printer's jobs come with a picture. */

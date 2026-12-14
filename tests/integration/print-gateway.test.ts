@@ -217,6 +217,9 @@ describeWithDb("Print gateway", () => {
     await until(async () => (await getPrintJob(db, admin, ok.jobId)).status === "done");
     const [job] = await listPrintJobs(db, admin, { printerId: id });
     expect(job!.preview![0]!.texts.some((t) => t.text === "lift.md")).toBe(true);
+    // The page that sent it gets the same picture back once the job is done.
+    const followed = await getPrintJob(db, admin, ok.jobId);
+    expect(followed.preview![0]!.texts.some((t) => t.text === "lift.md")).toBe(true);
 
     await updatePrinter(db, admin, { id, demoState: "paper_out" });
     const failed = await testPrint(db, admin, { printerId: id });

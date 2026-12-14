@@ -23,7 +23,7 @@ test("the elevator page shows its sticker and prints the label sheet", async ({ 
 
   // The print button posts a form; the browser saves the PDF.
   const download = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Print sticker" }).click();
+  await page.getByRole("button", { name: "Print as PDF File" }).click();
   const file = await (await download).createReadStream();
   const chunks: Buffer[] = [];
   for await (const chunk of file) chunks.push(chunk as Buffer);
