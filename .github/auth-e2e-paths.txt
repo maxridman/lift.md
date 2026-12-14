@@ -1,0 +1,32 @@
+# Changed paths that make a pull request run "Auth e2e (Postgres 17)" (ADR-073).
+# One extended regex per line, matched against `git diff --name-only` against the base branch.
+# Blank lines and lines starting with "#" are ignored. Pushes to main always run the job.
+
+# Sign-in and sessions
+^src/modules/identity/
+^src/app/\[locale\]/\(auth\)/
+^src/app/api/auth/
+^src/app/\[locale\]/tg/
+^src/app/e/
+^src/proxy\.ts$
+^src/i18n/[^/]+\.ts$
+
+# Permissions and RBAC: actor resolution, authorize, admin users and roles,
+# and database grants (the job runs app and worker as the least-privilege login)
+^src/platform/(actor|action|http|db)/
+^src/app/\[locale\]/\(app\)/admin/(users|roles)/
+^drizzle/
+
+# Shared layout and app shell
+^src/app/\[locale\]/layout\.tsx$
+^src/app/\[locale\]/\(app\)/(layout\.tsx|_components/|_lib/)
+^src/ui/layout/
+
+# The job itself: its specs, config, dependencies and this filter
+^tests/e2e/
+^playwright\.config\.ts$
+^next\.config\.ts$
+^package\.json$
+^pnpm-lock\.yaml$
+^\.github/workflows/ci\.yml$
+^\.github/auth-e2e-paths\.txt$
