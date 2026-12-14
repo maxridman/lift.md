@@ -93,11 +93,15 @@ export const approveSparePartSchema = z.object({
   /** Who buys it: a holder of procurement.manage (CRM revision 1, remark 2). */
   assigneeId: z.uuid().nullish(),
   /** A link to the item, such as a shop page. */
-  referenceUrl: z
-    .url({ protocol: /^https?$/, error: "errors.url" })
-    .max(500)
-    .nullish()
-    .or(z.literal("").transform(() => null)),
+  referenceUrl: z.preprocess(
+    (v) => (typeof v === "string" ? v.trim() || null : v),
+    z
+      .url({ protocol: /^https?$/, error: "errors.url" })
+      // Stored as the browser reads it (scheme lowercased), so the database check holds.
+      .transform((v) => new URL(v).href)
+      .refine((v) => v.length <= 500 && !new URL(v).username, { message: "errors.url" })
+      .nullish(),
+  ),
   /** Extra photos or files the approver uploaded for the order (their own servicing uploads). */
   fileIds: z.array(z.uuid()).max(10).default([]),
 });

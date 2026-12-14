@@ -133,7 +133,7 @@ export const purchaseRequest = procurementSchema.table(
     check("purchase_request_version_ck", sql`${t.version} >= 1`),
     check(
       "purchase_request_url_ck",
-      sql`${t.referenceUrl} IS NULL OR (${t.referenceUrl} ~ '^https?://' AND length(${t.referenceUrl}) <= 500)`,
+      sql`${t.referenceUrl} IS NULL OR (${t.referenceUrl} ~* '^https?://[^[:space:]]+$' AND length(${t.referenceUrl}) <= 500)`,
     ),
     index("purchase_request_assignee_idx")
       .on(t.assigneeId)

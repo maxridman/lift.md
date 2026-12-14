@@ -13,6 +13,7 @@ import { Conflict, NotFound, PeriodLocked } from "@/platform/problem";
 import {
   insertPartFiles,
   insertSparePart,
+  selectLinkedLogFiles,
   selectLinkedPartFiles,
   selectPartFiles,
   selectSparePart,
@@ -127,9 +128,12 @@ export async function approveSparePart(
     if (extra.length > 0) {
       // Only the approver's own, not rejected uploads for servicing (NotFound otherwise).
       await assertAttachable(tx, ctx, { fileIds: extra }, SERVICING_MEDIA);
-      if ((await selectLinkedPartFiles(tx, extra)).length > 0) {
-        throw new Conflict("file_already_linked");
-      }
+      // A file already in a visit stays there: it would leave the lift's history with the order.
+      const linked = [
+        ...(await selectLinkedPartFiles(tx, extra)),
+        ...(await selectLinkedLogFiles(tx, extra)),
+      ];
+      if (linked.length > 0) throw new Conflict("file_already_linked");
       const held = await selectPartFiles(tx, [part.id]);
       await insertPartFiles(tx, part.id, extra, held.length);
     }
@@ -259,6 +263,7 @@ export async function priceSparePart(
     if (!part) throw new NotFound();
     if (part.status !== "approved") throw new Conflict("part_not_approved");
     if (part.unitPriceBani !== null) throw new Conflict("part_already_priced");
+    if (!part.billable) throw new Conflict("part_not_billable");
     if (!lineWithinLimit(part.quantity, data.unitPriceBani)) {
       throw new Conflict("line_too_large", [{ path: "unitPriceBani", code: "lineTooLarge" }]);
     }

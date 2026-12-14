@@ -30,6 +30,7 @@ import { Conflict, NotFound } from "@/platform/problem";
 
 import { selectLiveLinkByTg } from "../db/links";
 import { targetOf } from "../db/messages";
+import { hasPendingHistorySibling } from "../db/suggestions";
 import {
   countPendingInSection,
   lockSuggestion,
@@ -367,8 +368,17 @@ export async function confirmSuggestion(
         case "part": {
           const partName = data.partName ?? proposal.part_name ?? text;
           if (!partName) throw new Conflict("part_name_required");
-          // The photo of the part goes with it to the purchase request (CRM revision 1, remark 2).
-          const taken = await takeReportMedia(tx, ctx, row.message, "servicing");
+          // The photo of the part goes with it to the purchase request (CRM revision 1,
+          // remark 2), unless a visit or note of the same report still waits to take
+          // the photos into the lift's history: that record keeps them.
+          const sibling = await hasPendingHistorySibling(tx, {
+            suggestionId: s.id,
+            visitId: row.message.visitId,
+            rootId: row.message.burstRootId ?? row.message.id,
+          });
+          const taken = sibling
+            ? { moved: [] as string[], left: 0 }
+            : await takeReportMedia(tx, ctx, row.message, "servicing");
           media = { moved: taken.moved.length, left: taken.left };
           const { id } = await recordSparePart(
             tx,

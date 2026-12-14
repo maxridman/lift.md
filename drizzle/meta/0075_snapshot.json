@@ -9290,7 +9290,7 @@
         },
         "purchase_request_url_ck": {
           "name": "purchase_request_url_ck",
-          "value": "\"procurement\".\"purchase_request\".\"reference_url\" IS NULL OR (\"procurement\".\"purchase_request\".\"reference_url\" ~ '^https?://' AND length(\"procurement\".\"purchase_request\".\"reference_url\") <= 500)"
+          "value": "\"procurement\".\"purchase_request\".\"reference_url\" IS NULL OR (\"procurement\".\"purchase_request\".\"reference_url\" ~* '^https?://[^[:space:]]+$' AND length(\"procurement\".\"purchase_request\".\"reference_url\") <= 500)"
         }
       },
       "isRLSEnabled": false
