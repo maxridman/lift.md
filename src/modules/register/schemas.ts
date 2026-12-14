@@ -133,6 +133,15 @@ export const createBuildingSchema = z.object({
   ...buildingFields,
 });
 export const updateBuildingSchema = z.object({ buildingId: z.uuid(), ...buildingFields });
+/**
+ * A new client and its first building in one step (Sales > Qualify, Max
+ * 2026-12-14): the New Client form plus the building's own fields.
+ */
+export const createClientWithBuildingSchema = createClientFormSchema.extend({
+  type: z.enum(BUILDING_TYPES),
+  ...buildingFields,
+});
+
 export const setBuildingTypeSchema = z.object({
   buildingId: z.uuid(),
   type: z.enum(BUILDING_TYPES),

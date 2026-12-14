@@ -1,5 +1,6 @@
 "use client";
 
+import { UserPlus } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Link } from "@/i18n/navigation";
@@ -8,6 +9,7 @@ import {
   DataTable,
   type DataTableColumn,
   FilterBar,
+  Icon,
   PageHeader,
   StatusBadge,
   useTableUrlState,
@@ -30,10 +32,13 @@ export function CompanySearchScreen({
   q,
   hits,
   limited = false,
+  canAdd = false,
 }: {
   q: string;
   hits: CompanyOption[];
   limited?: boolean;
+  /** The user holds register.client.write: rows that are not clients get "Add as Client". */
+  canAdd?: boolean;
 }) {
   const t = useTranslations("register.companySearch");
   const tc = useTranslations("register.client");
@@ -87,6 +92,15 @@ export function CompanySearchScreen({
             <span className="max-w-60 truncate text-primary underline underline-offset-2">
               {c.existingClient.legalName}
             </span>
+          </Link>
+        ) : canAdd && c.idno ? (
+          <Link
+            href={`/register/companies/${c.idno}?add=1`}
+            className="inline-flex items-center gap-1.5 text-primary underline underline-offset-2"
+            aria-label={t("addNamedAsClient", { name: c.name })}
+          >
+            <Icon icon={UserPlus} />
+            {t("addAsClient")}
           </Link>
         ) : (
           "—"

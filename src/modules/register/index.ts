@@ -13,6 +13,7 @@ export {
 } from "./service/clients";
 export {
   createBuilding,
+  createClientWithBuilding,
   createElevator,
   setBuildingType,
   updateBuilding,

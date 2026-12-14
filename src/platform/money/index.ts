@@ -3,6 +3,7 @@ export {
   type Bani,
   formatAmount,
   formatMoney,
+  formatMoneyCompact,
   formatNumber,
   formatPercentBp,
   type MoneyFormatOptions,

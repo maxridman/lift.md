@@ -5,7 +5,7 @@ import { afterAll, beforeAll, expect, it } from "vitest";
 
 import { demoIdno } from "../../scripts/seed/demo-register";
 import { syncCatalog } from "../../src/modules/identity";
-import { createBuilding, createClient } from "../../src/modules/register";
+import { createBuilding, createClient, createClientWithBuilding } from "../../src/modules/register";
 import {
   createLead,
   getBoard,
@@ -174,6 +174,43 @@ describeWithDb("sales opportunities", () => {
     expect(await listClientOpportunities(db, seller, { clientId })).toEqual(
       expect.arrayContaining([expect.objectContaining({ id })]),
     );
+  });
+
+  it("Qualify > Add New Client: client, building and qualify commit together or not at all", async () => {
+    // As qualifyWithNewClientAction runs them: one (idempotency key) transaction.
+    const addAndQualify = (id: string, version: number, idno: string) =>
+      db.transaction(async (tx) => {
+        const made = await createClientWithBuilding(tx as unknown as NodePgDatabase, admin, {
+          legalName: "Asociația 41",
+          legalAddress: "str. Miorița 5",
+          idno,
+          type: "residential",
+          addressLine: "str. Miorița 5",
+        });
+        await qualifyOpportunity(
+          tx as unknown as NodePgDatabase,
+          admin,
+          { id, version, clientId: made.id, buildingId: made.buildingId },
+          deps,
+        );
+        return made;
+      });
+    const { id } = await createLead(db, seller, { title: "New client", prospectName: "A41" }, deps);
+    const idno = demoIdno(941);
+    await expect(addAndQualify(id, 7, idno)).rejects.toMatchObject({
+      code: "stale_opportunity",
+    });
+    const { rows } = await db.execute<{ n: number }>(
+      sql`SELECT count(*)::int AS n FROM register.client WHERE idno = ${idno}`,
+    );
+    expect(rows[0]?.n).toBe(0);
+
+    const made = await addAndQualify(id, 1, idno);
+    expect(await getOpportunity(db, seller, { id })).toMatchObject({
+      stage: "qualified",
+      clientId: made.id,
+      buildingId: made.buildingId,
+    });
   });
 
   it("keeps columns dense when cards move, and refuses a stale board, Won and Lost by hand", async () => {

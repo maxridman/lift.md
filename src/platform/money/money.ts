@@ -3,6 +3,8 @@
  * as bigint; no floats ever touch an amount. Display follows Moldovan
  * conventions in every UI language: "1 234,56 lei" with no-break spaces.
  */
+import { roundDiv } from "./arith";
+
 const NBSP = " ";
 const MINUS = "−";
 export const CURRENCY_SUFFIX = "lei";
@@ -52,6 +54,41 @@ export function toDecimalLei(value: bigint | number): string {
 /** "1 234,56 lei". */
 export function formatMoney(value: bigint | number, options: MoneyFormatOptions = {}): string {
   return `${formatAmount(value, options)}${NBSP}${CURRENCY_SUFFIX}`;
+}
+
+/** Tenths as "7" or "7,5": one decimal, a trailing ",0" dropped. */
+function tenths(value: bigint): string {
+  const whole = groupThousands((value / 10n).toString());
+  const rest = value % 10n;
+  return rest === 0n ? whole : `${whole},${rest}`;
+}
+
+/**
+ * "783k lei", "1,2M lei": a short amount for dense summaries (Max,
+ * 2026-12-14). Whole lei under 1 000, then thousands (one decimal under 10k),
+ * then millions with one decimal; rounding half away from zero. Show the exact
+ * `formatMoney` value beside it (MoneyText puts it in the tooltip).
+ */
+export function formatMoneyCompact(
+  value: bigint | number,
+  options: MoneyFormatOptions = {},
+): string {
+  const bani = toBani(value);
+  const negative = bani < 0n;
+  const absolute = negative ? -bani : bani;
+  const lei = roundDiv(absolute, 100n);
+  let body: string;
+  if (lei < 1_000n) {
+    body = lei.toString();
+  } else {
+    const tenthsOfK = roundDiv(absolute, 10_000n);
+    const k = roundDiv(absolute, 100_000n);
+    if (tenthsOfK < 100n) body = `${tenths(tenthsOfK)}k`;
+    else if (k < 1_000n) body = `${k}k`;
+    else body = `${tenths(roundDiv(absolute, 10_000_000n))}M`;
+  }
+  const isZero = lei === 0n;
+  return `${sign(negative && !isZero, isZero, options.signDisplay)}${body}${NBSP}${CURRENCY_SUFFIX}`;
 }
 
 const AMOUNT_PATTERN = /^(\d{1,3}(?:[   ]\d{3})+|\d+)(?:[.,](\d{1,2}))?$/;

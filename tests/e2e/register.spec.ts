@@ -57,8 +57,8 @@ test("the register chain from client to fee is entered in the UI", async ({ page
   await expect(page.getByRole("heading", { name: "Clients", level: 1 })).toBeVisible();
 
   // Client
-  await page.getByRole("button", { name: "New client" }).click();
-  const newClient = page.getByRole("dialog", { name: "New client" });
+  await page.getByRole("button", { name: "Add Client" }).click();
+  const newClient = page.getByRole("dialog", { name: "Add Client" });
   await newClient.getByLabel("Legal name").fill(clientName);
   await newClient.getByLabel("IDNO").fill("123");
   await newClient.getByLabel("Legal address").fill(`${street}, Chișinău`);

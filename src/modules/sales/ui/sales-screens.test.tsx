@@ -5,7 +5,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "@/ui";
 
 import { renderWithIntl } from "../../../../tests/utils/render";
+import type { ReactNode } from "react";
+
 import {
+  type NewClientSlot,
   type OpportunityActions,
   OpportunityScreen,
   type OpportunityView,
@@ -97,6 +100,7 @@ function renderOpportunity(
   over: Partial<OpportunityView> = {},
   canWrite = true,
   specs: SpecView[] = [],
+  newClient?: (slot: NewClientSlot) => ReactNode,
 ) {
   const acts: OpportunityActions = {
     update: ok(),
@@ -120,6 +124,7 @@ function renderOpportunity(
         owners={[]}
         canWrite={canWrite}
         actions={acts}
+        newClient={newClient}
       />
     </ToastProvider>,
   );
@@ -183,6 +188,20 @@ describe("SalesScreen", () => {
     expect(acts.markLost).toHaveBeenCalledWith({ id: ID, reason: "Chose a competitor" });
   });
 
+  it("New Lead: the prospect has no '(optional)' mark and an empty lead says what is missing", async () => {
+    const acts = renderBoard(true);
+    await userEvent.click(screen.getByRole("button", { name: "New Lead" }));
+    const drawer = await screen.findByRole("dialog", { name: "New Lead" });
+    const applicant = within(drawer).getByText("Prospect").closest("label");
+    expect(applicant?.textContent).not.toMatch(/optional/i);
+    await userEvent.type(within(drawer).getByRole("textbox", { name: /^Title/ }), "Lift for bl. 3");
+    await userEvent.click(within(drawer).getByRole("button", { name: "Save" }));
+    expect(
+      await within(drawer).findByText("Enter the prospect or choose a client and building"),
+    ).toBeTruthy();
+    expect(acts.createLead).not.toHaveBeenCalled();
+  });
+
   it("leaves Won out of the move menu (won only by an approved offer)", async () => {
     renderBoard(true);
     await userEvent.click(screen.getByRole("button", { name: /^Move OP-0001/ }));
@@ -236,6 +255,29 @@ describe("OpportunityScreen", () => {
     renderOpportunity();
     expect(screen.getByRole("button", { name: "Qualify" })).toBeTruthy();
     expect(screen.getByText("+37369123456")).toBeTruthy();
+  });
+
+  it("Qualify offers Add New Client, handing the form the lead's prospect", async () => {
+    renderOpportunity();
+    await userEvent.click(screen.getByRole("button", { name: "Qualify" }));
+    let drawer = await screen.findByRole("dialog", { name: "Qualify" });
+    expect(within(drawer).queryByRole("button", { name: "Add New Client" })).toBeNull();
+    cleanup();
+
+    const slot = vi.fn((s: NewClientSlot) => <p>new client form for {s.prospect.name}</p>);
+    renderOpportunity({}, true, [], slot);
+    await userEvent.click(screen.getByRole("button", { name: "Qualify" }));
+    drawer = await screen.findByRole("dialog", { name: "Qualify" });
+    await userEvent.click(within(drawer).getByRole("button", { name: "Add New Client" }));
+    expect(await screen.findByText(/^new client form for/)).toBeTruthy();
+    expect(screen.queryByRole("dialog", { name: "Qualify" })).toBeNull();
+    expect(slot).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        opportunityId: ID,
+        version: 1,
+        prospect: { name: "Dacia 12 Association", phone: "+37369123456", email: null },
+      }),
+    );
   });
 
   it("cancels a waiting specification request with a reason", async () => {

@@ -62,7 +62,7 @@ const someone = (v: { clientId?: string | null; prospectName?: string | null }) 
 export const createLeadSchema = z
   .object({ ...leadFields, clientId: z.uuid().nullish(), buildingId: z.uuid().nullish() })
   .refine(clientPair, { path: ["buildingId"], message: "errors.required" })
-  .refine(someone, { path: ["prospectName"], message: "errors.required" });
+  .refine(someone, { path: ["prospectName"], message: "errors.applicantOrSite" });
 
 export const updateOpportunitySchema = z
   .object({
@@ -73,7 +73,7 @@ export const updateOpportunitySchema = z
     buildingId: z.uuid().nullish(),
   })
   .refine(clientPair, { path: ["buildingId"], message: "errors.required" })
-  .refine(someone, { path: ["prospectName"], message: "errors.required" });
+  .refine(someone, { path: ["prospectName"], message: "errors.applicantOrSite" });
 
 export const qualifyOpportunitySchema = z.object({
   id: z.uuid(),
@@ -143,11 +143,11 @@ const someoneOrSite = (v: { site?: string | null; prospectName?: string | null }
 
 export const createLeadFormSchema = z
   .object(leadFormFields)
-  .refine(someoneOrSite, { path: ["prospectName"], message: "errors.required" });
+  .refine(someoneOrSite, { path: ["prospectName"], message: "errors.applicantOrSite" });
 
 export const updateOpportunityFormSchema = z
   .object({ id: z.uuid(), version: z.number().int().min(1), ...leadFormFields })
-  .refine(someoneOrSite, { path: ["prospectName"], message: "errors.required" });
+  .refine(someoneOrSite, { path: ["prospectName"], message: "errors.applicantOrSite" });
 
 export const qualifyOpportunityFormSchema = z.object({
   id: z.uuid(),

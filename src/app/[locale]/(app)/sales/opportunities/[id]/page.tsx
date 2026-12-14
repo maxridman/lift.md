@@ -11,7 +11,7 @@ import {
   type OpportunityStage,
 } from "@/modules/sales";
 import { type OfferView, OffersPanel } from "@/modules/sales/ui/offers-panel";
-import { OpportunityScreen, type SpecView } from "@/modules/sales/ui/opportunity-screen";
+import { type SpecView } from "@/modules/sales/ui/opportunity-screen";
 import { OPPORTUNITY_TABS, type OpportunityTab } from "@/modules/sales/ui/view";
 import { can } from "@/platform/actor";
 import { todayInChisinau } from "@/platform/dates";
@@ -34,6 +34,7 @@ import {
   updateOpportunityAction,
 } from "../../actions";
 import { ownerOptions, salesNames, salesReader, siteLabels, siteOptions } from "../../_lib";
+import { OpportunityView } from "./opportunity-view";
 
 export const dynamic = "force-dynamic";
 
@@ -85,7 +86,11 @@ export default async function OpportunityPage({
   });
 
   return (
-    <OpportunityScreen
+    <OpportunityView
+      canAddClient={
+        canWrite && can(actor, "register.client.write") && can(actor, "register.building.write")
+      }
+      canLookup={can(actor, "companydir.read")}
       opportunity={{
         id: o.id,
         number: o.number,

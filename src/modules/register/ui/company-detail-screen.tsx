@@ -25,16 +25,19 @@ const WARN = new Set(["in_liquidation", "insolvent", "liquidated", "removed"]);
 export function CompanyDetailScreen({
   view,
   canAdd,
+  startAdding = false,
 }: {
   view: RegisterCompanyView;
   /** The user holds register.client.write. */
   canAdd: boolean;
+  /** Opened from a search row's "Add as Client": the form is open at once. */
+  startAdding?: boolean;
 }) {
   const t = useTranslations("register.companySearch");
   const ts = useTranslations("register.stateRegister");
   const tl = useTranslations("register.companyLookup");
   const tn = useTranslations("nav");
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState(startAdding && canAdd && !view.existingClient);
   const { company, existingClient } = view;
   const asOf = company.snapshotDate
     ? ts("perRegister", { date: formatDate(company.snapshotDate) })

@@ -1,7 +1,10 @@
 "use server";
 
+import { z } from "zod";
+
 import { vatPolicy } from "@/composition";
 import { runAction } from "@/modules/identity";
+import { createClientWithBuilding, createClientWithBuildingSchema } from "@/modules/register";
 import {
   registerContract,
   registerContractSchema,
@@ -40,6 +43,7 @@ import {
   updateOpportunity,
   updateOpportunityFormSchema,
 } from "@/modules/sales";
+import { authorize } from "@/platform/actor";
 import { getDb } from "@/platform/db";
 
 /* Server actions for the sales pages (M6 phase 3); each service authorizes again. */
@@ -78,6 +82,43 @@ export async function qualifyOpportunityAction(raw: unknown) {
       });
     },
     { ...SALES, name: "sales.qualifyOpportunity" },
+  );
+}
+
+const qualifyWithNewClientSchema = createClientWithBuildingSchema.extend({
+  opportunityId: z.uuid(),
+  version: z.number().int().min(1),
+});
+
+/**
+ * Qualify > "Add New Client" (Max 2026-12-14): adds the client and its first
+ * building (register) and qualifies the lead with that building (sales). The
+ * action is idempotent, so all three run in the key's one transaction: a
+ * refused qualify (stale or closed lead) leaves no client behind, and a
+ * repeated submit replays the first result.
+ */
+export async function qualifyWithNewClientAction(raw: unknown) {
+  return runAction(
+    raw,
+    qualifyWithNewClientSchema,
+    async (ctx, i, tx) => {
+      authorize(ctx, "sales.write");
+      const db = tx ?? getDb();
+      const { opportunityId, version, ...client } = i;
+      const made = await createClientWithBuilding(db, ctx, client);
+      await qualifyOpportunity(db, ctx, {
+        id: opportunityId,
+        version,
+        clientId: made.id,
+        buildingId: made.buildingId,
+      });
+      return { id: made.id, buildingId: made.buildingId, warnings: made.warnings ?? [] };
+    },
+    {
+      revalidate: [...SALES.revalidate, "/[locale]/register"],
+      name: "sales.qualifyWithNewClient",
+      idempotency: { scope: "sales.qualifyWithNewClient" },
+    },
   );
 }
 

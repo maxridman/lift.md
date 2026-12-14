@@ -1,11 +1,11 @@
-import { cleanup, screen } from "@testing-library/react";
+import { cleanup, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ToastProvider } from "@/ui";
 
 import { renderWithIntl } from "../../../../tests/utils/render";
 import type { QueuedIdle } from "../service/queues";
-import { IdleQueueScreen } from "./queue-screens";
+import { IdleQueueScreen, PartsQueueScreen } from "./queue-screens";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }),
@@ -36,31 +36,59 @@ const actions = { confirm: vi.fn(), reject: vi.fn() };
 describe("IdleQueueScreen", () => {
   beforeEach(cleanup);
 
-  it("lists the elevators stopped now on the Stopped Now tab, without confirm buttons", () => {
+  it("shows To Confirm and Stopped Now side by side, with buttons only on stops to confirm", () => {
     renderWithIntl(
       <ToastProvider>
         <IdleQueueScreen
-          tab="open"
-          items={[]}
-          ongoing={[idle()]}
+          items={[idle()]}
+          ongoing={[idle({ id: "0193f1c2-0000-7000-8000-0000000000a2" })]}
           elevators={elevators}
           canConfirm
           actions={actions}
         />
       </ToastProvider>,
     );
-    expect(screen.getByRole("tab", { name: /Stopped Now/, selected: true })).toBeTruthy();
-    expect(screen.getByText("L-001")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Confirm" })).toBeNull();
+    expect(screen.queryByRole("tab")).toBeNull();
+    const toConfirm = screen.getByRole("region", { name: /To Confirm/ });
+    const stopped = screen.getByRole("region", { name: /Stopped Now/ });
+    expect(within(toConfirm).getByText("L-001")).toBeTruthy();
+    expect(within(toConfirm).getByRole("button", { name: "Confirm" })).toBeTruthy();
+    expect(within(stopped).getByText("L-001")).toBeTruthy();
+    expect(within(stopped).queryByRole("button", { name: "Confirm" })).toBeNull();
+    expect(stopped.id).toBe("stopped-now");
+    expect(screen.queryByText(/Confirming them is for/)).toBeNull();
   });
 
-  it("keeps the queue to confirm as the first tab", () => {
+  it("tells a viewer who may confirm instead of showing no buttons", () => {
     renderWithIntl(
       <ToastProvider>
-        <IdleQueueScreen items={[idle()]} elevators={elevators} canConfirm actions={actions} />
+        <IdleQueueScreen
+          items={[idle()]}
+          elevators={elevators}
+          canConfirm={false}
+          actions={actions}
+        />
       </ToastProvider>,
     );
-    expect(screen.getByRole("tab", { name: /To Confirm/, selected: true })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Confirm" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Confirm" })).toBeNull();
+    expect(screen.getByText(/Confirming them is for the Head of Servicing/)).toBeTruthy();
+  });
+});
+
+describe("PartsQueueScreen", () => {
+  beforeEach(cleanup);
+
+  it("tells a viewer who may approve parts", () => {
+    renderWithIntl(
+      <ToastProvider>
+        <PartsQueueScreen
+          items={[]}
+          elevators={elevators}
+          canApprove={false}
+          actions={{ approve: vi.fn(), reject: vi.fn() }}
+        />
+      </ToastProvider>,
+    );
+    expect(screen.getByText(/Approving them is for the Head of Servicing/)).toBeTruthy();
   });
 });

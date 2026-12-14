@@ -36,6 +36,27 @@ import { telegramSessionPlugin } from "./telegram-session";
  * sliding expiry and the idle limit per role are ours (actorForSession), so
  * Better Auth's refresh and cookie cache are off.
  */
+
+/**
+ * Where the last sign-in code went, per request, for the send-otp response;
+ * `smsBackup`: the code page may offer "send it by SMS".
+ */
+const codeSentTo = new WeakMap<
+  Request,
+  { channel: "email" | "sms"; to: string; smsBackup: boolean }
+>();
+
+/** "m***@lift.md": enough to recognise the mailbox, not to learn the address. */
+export function maskEmail(address: string): string {
+  const [local = "", domain = ""] = address.split("@");
+  return `${local.slice(0, 1)}***@${domain}`;
+}
+
+/** "••• 23": the last two digits of the phone. */
+export function maskPhone(phone: string): string {
+  return `••• ${phone.slice(-2)}`;
+}
+
 export const RESET_LINK_HOURS = 1;
 /** How long an emailed sign-in code works (ADR-068). */
 export const TWO_FACTOR_CODE_MINUTES = 5;
@@ -256,6 +277,11 @@ export function createAuth(deps: AuthDeps) {
         }
       }),
       after: createAuthMiddleware(async (ctx) => {
+        // The code page says where the code went (Max 2026-12-14), masked.
+        if (ctx.path === "/two-factor/send-otp") {
+          const sent = ctx.request ? codeSentTo.get(ctx.request) : undefined;
+          return sent ? ctx.json({ status: true, ...sent }) : undefined;
+        }
         if (ctx.path !== "/two-factor/verify-otp") return;
         const userId = ctx.context.newSession?.user.id;
         if (!userId) return;
@@ -307,22 +333,32 @@ export function createAuth(deps: AuthDeps) {
           storeOTP: "hashed",
           allowedAttempts: 5,
           // Sealed into a delivery and sent by the worker (ADR-039); never sent in the request.
-          // By SMS when the user chose it and an sms.md account is saved; by email
-          // otherwise, or when the code page asks `?via=email` (no signal).
+          // By email (Max 2026-12-14: email is the default). By SMS only when the code
+          // page asks `?via=sms` ("No email code?"), the user allowed SMS on their
+          // profile (a confirmed phone) and an sms.md account is saved.
           sendOTP: async ({ user: target, otp }, request) => {
             const facts = await userFacts(db, target.id);
             if (!facts) return;
-            const forceEmail = (request?.query as { via?: unknown } | undefined)?.via === "email";
+            const wantSms = (request?.query as { via?: unknown } | undefined)?.via === "sms";
+            const smsBackup = Boolean(facts.smsPhone) && (await smsAvailable(db));
             // At most SMS_CODES_PER_HOUR codes by SMS per user (each one is paid; a stolen
             // password must not become a stream of SMS); past that the code goes by email.
             const phone =
-              !forceEmail &&
-              facts.smsPhone &&
-              (await smsAvailable(db)) &&
+              wantSms &&
+              smsBackup &&
               (await countAccountAttempt(db, `sms:${target.id}`, 3600 * 1000, Date.now())) <=
                 SMS_CODES_PER_HOUR
                 ? facts.smsPhone
                 : null;
+            const req = (request as { request?: Request } | undefined)?.request;
+            if (req) {
+              codeSentTo.set(
+                req,
+                phone
+                  ? { channel: "sms", to: maskPhone(phone), smsBackup }
+                  : { channel: "email", to: maskEmail(target.email), smsBackup },
+              );
+            }
             await db.transaction(async (tx) => {
               await ensureTwoFactorRow(tx, target.id);
               const code = {
