@@ -2,7 +2,7 @@
  * Puts the self-hosted map of Moldova into the bucket (ADR-071 phase 6):
  *   pnpm map:tiles moldova.pmtiles [--key map/moldova-20261214.pmtiles]
  * The file comes from the "map tiles" GitHub workflow (prerelease
- * "map-tiles"). The script checks it is a PMTiles v3 archive under 150 MB,
+ * "map-tiles"). The script checks it is a PMTiles v3 archive under 250 MB,
  * uploads it under a new key and prints the MAP_TILES_KEY to set; the old
  * file stays until the new one is live, so switching back is one variable.
  */
@@ -12,10 +12,10 @@ import { parseArgs } from "node:util";
 import { storageFromEnv } from "../src/composition";
 import { parseServerEnv } from "../src/platform/env/env";
 
-const MAX_BYTES = 150 * 1024 * 1024;
+const MAX_BYTES = 250 * 1024 * 1024;
 
 export function checkPmtiles(bytes: Uint8Array): string | null {
-  if (bytes.byteLength > MAX_BYTES) return "file is over 150 MB";
+  if (bytes.byteLength > MAX_BYTES) return "file is over 250 MB";
   if (bytes.byteLength < 127) return "file is too small to be a PMTiles archive";
   if (Buffer.from(bytes.subarray(0, 7)).toString("latin1") !== "PMTiles") {
     return "not a PMTiles archive";
