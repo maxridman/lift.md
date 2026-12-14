@@ -151,34 +151,7 @@ export function ClientDetailScreen({
         }
       />
 
-      <Card title={t("client.details")}>
-        <DescriptionList
-          columns={2}
-          items={[
-            { label: t("client.legalName"), value: client.legalName, wide: true },
-            { label: t("client.shortName"), value: client.shortName ?? "—" },
-            { label: t("client.legalForm"), value: client.legalForm ?? "—" },
-            {
-              label: t("client.idno"),
-              value: client.idno ? <span className="numeric">{client.idno}</span> : "—",
-            },
-            { label: t("client.vatPayerCode"), value: client.vatPayerCode ?? "—" },
-            { label: t("client.email"), value: client.email ?? "—" },
-            { label: t("client.phone"), value: client.phone ?? "—" },
-            {
-              label: t("client.documentLocale"),
-              value: t(`client.locales.${client.documentLocale}`),
-            },
-            { label: t("client.externalRef"), value: client.externalRef ?? "—" },
-            ...(client.notes
-              ? [{ label: t("client.notes"), value: client.notes, wide: true }]
-              : []),
-          ]}
-        />
-      </Card>
-
-      {registerPanel}
-
+      {/* The lists come first (Max, 2026-12-14); details and the State Register below. */}
       <Tabs
         items={[
           {
@@ -478,6 +451,34 @@ export function ClientDetailScreen({
           },
         ]}
       />
+
+      <Card title={t("client.details")}>
+        <DescriptionList
+          columns={2}
+          items={[
+            { label: t("client.legalName"), value: client.legalName, wide: true },
+            { label: t("client.shortName"), value: client.shortName ?? "—" },
+            { label: t("client.legalForm"), value: client.legalForm ?? "—" },
+            {
+              label: t("client.idno"),
+              value: client.idno ? <span className="numeric">{client.idno}</span> : "—",
+            },
+            { label: t("client.vatPayerCode"), value: client.vatPayerCode ?? "—" },
+            { label: t("client.email"), value: client.email ?? "—" },
+            { label: t("client.phone"), value: client.phone ?? "—" },
+            {
+              label: t("client.documentLocale"),
+              value: t(`client.locales.${client.documentLocale}`),
+            },
+            { label: t("client.externalRef"), value: client.externalRef ?? "—" },
+            ...(client.notes
+              ? [{ label: t("client.notes"), value: client.notes, wide: true }]
+              : []),
+          ]}
+        />
+      </Card>
+
+      {registerPanel}
 
       {open?.kind === "editClient" ? (
         <SchemaFormDrawer<{ warnings?: string[] }>
