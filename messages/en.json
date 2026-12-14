@@ -1889,7 +1889,6 @@
       "description": "Check the open items, generate the statements and review them before approval.",
       "generate": "Generate statements",
       "regenerate": "Generate again",
-      "generated": "Statements generated",
       "lastGenerated": "Last generated",
       "kpiStatements": "Statements",
       "kpiDrafts": "Drafts",
@@ -1898,7 +1897,20 @@
       "profileMissing": "Add the company details before the first approval: they are printed on every statement.",
       "profileMissingAction": "Add company details",
       "generateSelected": "Generate for selected",
-      "generatedSelected": "Generated again for {count, plural, one {# client} other {# clients}}"
+      "outcome": {
+        "created": "{count, plural, one {# statement created} other {# statements created}}",
+        "updated": "{count, plural, one {# draft updated} other {# drafts updated}}",
+        "unchanged": "{count, plural, one {# draft already up to date} other {# drafts already up to date}}",
+        "stale": "{count, plural, one {# approved statement no longer matches servicing} other {# approved statements no longer match servicing}}",
+        "cancelled": "{count, plural, one {# draft cancelled} other {# drafts cancelled}}",
+        "failed": "{count, plural, one {# contract could not be calculated} other {# contracts could not be calculated}}",
+        "nothing": "Nothing to generate",
+        "unchangedHint": "Nothing in servicing changed since the last calculation (stops, parts, fees), so the amounts stay the same.",
+        "open": "Open statement",
+        "next": "Next: open a statement to check its lines.",
+        "nextApprove": "Next: open a statement to check its lines, then use \"Approve {count, plural, one {# draft} other {# drafts}}\" at the top. The PDF is made on approval.",
+        "dismiss": "Dismiss"
+      }
     },
     "checklist": {
       "title": "Before approval",

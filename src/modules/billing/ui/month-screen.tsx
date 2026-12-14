@@ -27,6 +27,7 @@ import {
 
 import { type CloseBlockers, closeBlocked } from "../close-blockers";
 import type { getPeriodChecklist } from "../service/checklist";
+import type { GenerationResult } from "../service/generate";
 import type { StatementReviewRow } from "../service/statements";
 import { ApproveButton } from "./approve-button";
 import { CloseMonthButton, ReopenMonthButton } from "./period-actions";
@@ -43,6 +44,28 @@ export type MonthChecklist = Awaited<ReturnType<typeof getPeriodChecklist>>;
 type Action = (values: unknown) => Promise<ActionResult<unknown>>;
 
 const hasWarning = (r: StatementReviewRow, code: string) => r.warnings.some((w) => w.code === code);
+
+type Translate = (key: string, values?: Record<string, number>) => string;
+
+/** The counts a generation run returns, as the parts worth saying (zeros left out). */
+export function generationSummary(t: Translate, r: GenerationResult): string {
+  const parts = [
+    r.created > 0 ? t("created", { count: r.created }) : null,
+    r.regenerated > 0 ? t("updated", { count: r.regenerated }) : null,
+    r.unchanged > 0 ? t("unchanged", { count: r.unchanged }) : null,
+    r.stale > 0 ? t("stale", { count: r.stale }) : null,
+    r.cancelled > 0 ? t("cancelled", { count: r.cancelled }) : null,
+    r.failed.length > 0 ? t("failed", { count: r.failed.length }) : null,
+  ].filter((x): x is string => x !== null);
+  return parts.length > 0 ? parts.join(", ") : t("nothing");
+}
+
+/** What the last run did, shown above the table until the page is left. */
+interface Outcome {
+  result: GenerationResult;
+  /** The statements of the ticked clients (empty for the whole month). */
+  statementIds: string[];
+}
 
 /** The review filter, applied on the loaded month (a few hundred rows). */
 export function matchesReview(r: StatementReviewRow, show: ReviewFilter | undefined): boolean {
@@ -106,7 +129,10 @@ export function MonthScreen({
   const tn = useTranslations("nav");
   const locale = useLocale() as UiLocale;
   const run = useActionRunner();
+  const to = useTranslations("billing.month.outcome");
   const [busy, setBusy] = useState(false);
+  const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const summary = (data: unknown) => generationSummary(to, data as GenerationResult);
   const [state, setState] = useTableUrlState(reviewTableDef);
   const month = formatMonth(checklist.month, locale);
   const s = checklist.statements;
@@ -127,7 +153,8 @@ export function MonthScreen({
   const onGenerate = async () => {
     setBusy(true);
     try {
-      await run(() => generate({ month: checklist.month }), t("month.generated"));
+      const result = await run(() => generate({ month: checklist.month }), summary);
+      setOutcome({ result: result as GenerationResult, statementIds: [] });
     } catch {
       // The runner already showed the problem.
     } finally {
@@ -149,10 +176,8 @@ export function MonthScreen({
     if (contractIds.length === 0) return;
     setBusy(true);
     try {
-      await run(
-        () => generate({ month: checklist.month, contractIds }),
-        t("month.generatedSelected", { count: contractIds.length }),
-      );
+      const result = await run(() => generate({ month: checklist.month, contractIds }), summary);
+      setOutcome({ result: result as GenerationResult, statementIds: [...statementIds] });
     } catch {
       // The runner already showed the problem.
     } finally {
@@ -419,6 +444,15 @@ export function MonthScreen({
           </div>
         </Card>
 
+        {outcome ? (
+          <GenerationOutcome
+            outcome={outcome}
+            rows={rows}
+            contracts={contracts}
+            approveCount={canApprove && approve && !profileMissing ? s.drafts : 0}
+            onDismiss={() => setOutcome(null)}
+          />
+        ) : null}
         <DataTable
           tableId="billing-review"
           label={t("review.title", { month })}
@@ -516,5 +550,64 @@ function CheckItem({
         <span className="text-secondary text-text-muted numeric">{detail}</span>
       ) : null}
     </li>
+  );
+}
+
+/**
+ * The result of "Generate again" (Max, 2026-12-14: "nothing happens when
+ * generating"): what changed, a link to each ticked client's statement and
+ * the next step. A draft whose inputs did not change keeps its numbers.
+ */
+function GenerationOutcome({
+  outcome,
+  rows,
+  contracts,
+  approveCount,
+  onDismiss,
+}: {
+  outcome: Outcome;
+  rows: StatementReviewRow[];
+  contracts: Record<string, ContractLabel>;
+  approveCount: number;
+  onDismiss: () => void;
+}) {
+  const to = useTranslations("billing.month.outcome");
+  const { result } = outcome;
+  const picked = rows.filter((r) => outcome.statementIds.includes(r.id));
+  const changed = result.created + result.regenerated;
+  return (
+    <Alert
+      tone={result.failed.length > 0 ? "warning" : changed > 0 ? "success" : "info"}
+      title={generationSummary(to, result)}
+      action={
+        <Button variant="ghost" size="sm" onClick={onDismiss}>
+          {to("dismiss")}
+        </Button>
+      }
+    >
+      <div className="flex flex-col gap-2">
+        {changed === 0 && result.unchanged > 0 ? <p>{to("unchangedHint")}</p> : null}
+        {picked.length > 0 ? (
+          <ul className="flex flex-col gap-1">
+            {picked.map((r) => (
+              <li key={r.id} className="flex flex-wrap items-center gap-x-2">
+                <span className="font-medium text-text">
+                  {contracts[r.contractId]?.clientName ?? "—"}
+                </span>
+                <span className="numeric">{contracts[r.contractId]?.number ?? ""}</span>
+                <MoneyText bani={r.totalBani} />
+                <Link
+                  href={`/billing/statements/${r.id}`}
+                  className="text-primary underline-offset-2 hover:underline"
+                >
+                  {to("open")}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        <p>{approveCount > 0 ? to("nextApprove", { count: approveCount }) : to("next")}</p>
+      </div>
+    </Alert>
   );
 }

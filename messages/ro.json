@@ -1889,7 +1889,6 @@
       "description": "Verifică punctele deschise, generează actele și revizuiește-le înainte de aprobare.",
       "generate": "Generează actele",
       "regenerate": "Generează din nou",
-      "generated": "Actele au fost generate",
       "lastGenerated": "Generată ultima dată",
       "kpiStatements": "Acte",
       "kpiDrafts": "Ciorne",
@@ -1898,7 +1897,20 @@
       "profileMissing": "Adaugă datele companiei înainte de prima aprobare: ele se tipăresc pe fiecare act.",
       "profileMissingAction": "Adaugă datele companiei",
       "generateSelected": "Generează pentru selectați",
-      "generatedSelected": "Generat din nou pentru {count, plural, one {# client} few {# clienți} other {# de clienți}}"
+      "outcome": {
+        "created": "{count, plural, one {# act creat} few {# acte create} other {# de acte create}}",
+        "updated": "{count, plural, one {# ciornă actualizată} few {# ciorne actualizate} other {# de ciorne actualizate}}",
+        "unchanged": "{count, plural, one {# ciornă deja la zi} few {# ciorne deja la zi} other {# de ciorne deja la zi}}",
+        "stale": "{count, plural, one {# act aprobat nu mai corespunde deservirii} few {# acte aprobate nu mai corespund deservirii} other {# de acte aprobate nu mai corespund deservirii}}",
+        "cancelled": "{count, plural, one {# ciornă anulată} few {# ciorne anulate} other {# de ciorne anulate}}",
+        "failed": "{count, plural, one {# contract nu a putut fi calculat} few {# contracte nu au putut fi calculate} other {# de contracte nu au putut fi calculate}}",
+        "nothing": "Nimic de generat",
+        "unchangedHint": "Nimic nu s-a schimbat în deservire de la ultimul calcul (opriri, piese, tarife), deci sumele rămân aceleași.",
+        "open": "Deschide actul",
+        "next": "Pasul următor: deschideți un act pentru a-i verifica rândurile.",
+        "nextApprove": "Pasul următor: deschideți un act pentru a-i verifica rândurile, apoi folosiți „Aprobă {count, plural, one {# ciornă} few {# ciorne} other {# de ciorne}}” de sus. PDF-ul se face la aprobare.",
+        "dismiss": "Închide"
+      }
     },
     "checklist": {
       "title": "Înainte de aprobare",
