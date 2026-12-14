@@ -82,7 +82,7 @@ export async function addPrinter(
   ctx: ActorContext,
   input: z.input<typeof addPrinterSchema>,
   deps: PrintingDeps = {},
-): Promise<{ id: string; secret: string }> {
+): Promise<{ id: string; serial: string; secret: string }> {
   authorize(ctx, MANAGE);
   const data = addPrinterSchema.parse(input);
   const by = actingUser(ctx, MANAGE);
@@ -109,7 +109,7 @@ export async function addPrinter(
       });
     })
     .catch(serialTaken);
-  return { id, secret };
+  return { id, serial: data.serial, secret };
 }
 
 /** Adds the demo printer (one at most): a simulated Zebra inside the worker. */
@@ -149,6 +149,9 @@ export async function addDemoPrinter(
     .catch(serialTaken);
   return { id };
 }
+
+export const addDemoPrinterSchema = z.object({ name });
+export const printerIdSchema = z.object({ id: z.uuid() });
 
 export const updatePrinterSchema = z.object({
   id: z.uuid(),

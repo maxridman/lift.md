@@ -13,6 +13,7 @@ import {
   type PrintJobRow,
   selectJob,
   selectPrinter,
+  selectPrinters,
   selectRecentJobs,
 } from "../db/printing";
 import { type LabelPreview, previewZpl } from "../engine/zpl-preview";
@@ -152,14 +153,19 @@ export async function listPrintJobs(
   const filter = z
     .object({ printerId: z.uuid().optional(), limit: z.number().int().min(1).max(50).default(20) })
     .parse(input);
-  const printer = filter.printerId ? await selectPrinter(db, filter.printerId) : null;
+  const demoIds = new Set(
+    (await selectPrinters(db)).filter((p) => p.kind === "demo").map((p) => p.id),
+  );
   const rows = await selectRecentJobs(db, filter);
-  const demo = printer?.kind === "demo";
   return rows.map((r) => ({
     ...view(r),
-    preview: demo && r.status === "done" && r.payload ? previewZpl(r.payload) : null,
+    preview:
+      demoIds.has(r.printerId) && r.status === "done" && r.payload ? previewZpl(r.payload) : null,
   }));
 }
+
+export const testPrintSchema = z.object({ printerId: z.uuid() });
+export const printJobIdSchema = z.object({ id: z.uuid() });
 
 /** Cancels a job that hasn't left yet (its requester or a printer admin). */
 export async function cancelPrintJob(

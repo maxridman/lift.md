@@ -215,6 +215,12 @@ const serverEnvSchema = z
       (value) => (value === "" || value === undefined ? undefined : Number(value)),
       z.number().int().min(0).max(65535).default(8080),
     ),
+    // The address a Zebra is given in its Weblink settings (ADR-071), shown on the
+    // Printers page, e.g. wss://print.lift.md/weblink. Unset until the worker has a domain.
+    PRINT_GATEWAY_PUBLIC_URL: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z.url({ protocol: /^wss$/ }).optional(),
+    ),
     // Company directory (ADR-046, ADR-062): the ASP open-data page and the worker's
     // schedule (cron in Europe/Chisinau). An empty schedule turns the run off.
     ASP_REGISTER_PAGE_URL: z.preprocess(

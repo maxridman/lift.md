@@ -14,9 +14,11 @@ export {
 export { type LabelPreview, previewZpl } from "./engine/zpl-preview";
 export {
   addDemoPrinter,
+  addDemoPrinterSchema,
   addPrinter,
   addPrinterSchema,
   listPrinters,
+  printerIdSchema,
   type PrinterView,
   rotatePrinterSecret,
   updatePrinter,
@@ -27,10 +29,12 @@ export {
   getPrintJob,
   listPrintJobs,
   MAX_JOB_LABELS,
+  printJobIdSchema,
   type PrintJobView,
   type PrintJobWithPreview,
   queuePrintJob,
   testPrint,
+  testPrintSchema,
 } from "./service/jobs";
 export {
   authenticatePrinter,

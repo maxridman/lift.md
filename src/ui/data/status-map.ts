@@ -30,6 +30,21 @@ export const STATUS_MAP = {
     liquidated: { tone: "neutral", icon: Ban },
     removed: { tone: "neutral", icon: CircleDashed },
   },
+  /** A label printer as the print gateway last saw it (printing.printer.status, ADR-071). */
+  printer: {
+    online: { tone: "success", icon: CircleCheck },
+    error: { tone: "danger", icon: CircleX },
+    offline: { tone: "neutral", icon: CircleDashed },
+  },
+  /** A print job (printing.print_job.status). */
+  printJob: {
+    queued: { tone: "info", icon: Clock },
+    sending: { tone: "info", icon: Send },
+    done: { tone: "success", icon: CircleCheck },
+    failed: { tone: "danger", icon: CircleX },
+    unknown: { tone: "warning", icon: CircleDot },
+    cancelled: { tone: "neutral", icon: Ban },
+  },
   /** One run of the state-register import (companydir.snapshot.outcome). */
   registerImport: {
     running: { tone: "info", icon: Clock },

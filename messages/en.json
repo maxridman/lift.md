@@ -332,6 +332,19 @@
       "paused": "Paused",
       "error": "Needs Attention",
       "disconnected": "Disconnected"
+    },
+    "printer": {
+      "online": "Online",
+      "error": "Needs Attention",
+      "offline": "Offline"
+    },
+    "printJob": {
+      "queued": "Waiting",
+      "sending": "Printing",
+      "done": "Printed",
+      "failed": "Failed",
+      "unknown": "Check Printer",
+      "cancelled": "Cancelled"
     }
   },
   "errors": {
@@ -517,7 +530,8 @@
     "maintenanceQueries": "Maintenance Queries",
     "installationQueries": "Installation Queries",
     "myFiles": "My Files",
-    "sharedFiles": "Shared Files"
+    "sharedFiles": "Shared Files",
+    "printers": "Printers"
   },
   "problems": {
     "forbidden": "You don't have permission for this.",
@@ -3664,6 +3678,88 @@
       "read": "Can view",
       "write": "Can edit",
       "manage": "Can manage"
+    }
+  },
+  "printers": {
+    "title": "Printers",
+    "description": "Label printers that print QR stickers. A Zebra connects to the CRM by itself; the demo printer shows what a real one would print.",
+    "add": "Add Printer",
+    "addDemo": "Add Demo Printer",
+    "demoName": "Demo Printer ZD421t",
+    "demoAdded": "Demo printer added. It comes online in a few seconds.",
+    "addIntro": "The serial number is on the printer's configuration label (hold the Feed button to print it). After saving you get a secret to type into the printer.",
+    "added": "Printer added.",
+    "nameHint": "For example: Office ZD421t.",
+    "serialHint": "Letters and digits, as printed on the label.",
+    "empty": "No printers yet",
+    "emptyHint": "Add the office Zebra, or a demo printer to try sending stickers without hardware.",
+    "fields": {
+      "name": "Name",
+      "serial": "Serial Number"
+    },
+    "kind": {
+      "zebra": "Zebra",
+      "demo": "Demo"
+    },
+    "disabled": "Disabled",
+    "lastSeen": "Last Seen",
+    "never": "Never",
+    "problem": "Problem",
+    "demoState": "Demo printer state",
+    "demoStateHint": "Pretend a problem to see how the CRM reacts.",
+    "demoStateSaved": "Demo printer state changed.",
+    "demoStates": {
+      "ready": "Ready",
+      "paper_out": "Out of Labels",
+      "ribbon_out": "Out of Ribbon",
+      "head_open": "Head Open",
+      "offline": "Switched Off"
+    },
+    "testPrint": "Test Print",
+    "testSent": "Test label sent.",
+    "newSecret": "New Secret",
+    "newSecretTitle": "Issue a new secret?",
+    "newSecretBody": "The printer stops connecting until you type the new secret into it.",
+    "secretIssued": "New secret issued.",
+    "disable": "Disable",
+    "disableTitle": "Disable {name}?",
+    "disableBody": "It can no longer connect or receive stickers. You can enable it again later.",
+    "disabledDone": "Printer disabled.",
+    "enable": "Enable",
+    "enabled": "Printer enabled.",
+    "secret": {
+      "title": "Printer secret",
+      "once": "Shown only now. Type it into the printer, then close this window.",
+      "label": "Secret",
+      "copy": "Copy",
+      "copied": "Secret copied.",
+      "copyFailed": "Could not copy; select the text and copy it.",
+      "done": "Done",
+      "step1": "Open the Zebra Printer Setup app on a phone (or the printer's web page) and go to Connectivity, Cloud Connect (Weblink).",
+      "step2": "Set the server address to {url}.",
+      "step2Missing": "The server address isn't set up yet; it comes with the real printer.",
+      "step3": "Add the login: user name {serial}, password the secret above.",
+      "step4": "Restart the printer. It shows Online here within a minute."
+    },
+    "jobs": {
+      "title": "Recent print jobs",
+      "description": "The last 20 jobs on any printer. Demo printer jobs show the printed labels.",
+      "empty": "Nothing printed yet",
+      "testPrint": "Test print",
+      "stickers": "{count, plural, one {# sticker} other {# stickers}}",
+      "cancel": "Cancel",
+      "cancelled": "Print job cancelled.",
+      "labelPicture": "Printed label {n}",
+      "more": "and {count} more",
+      "unknownHint": "The printer stopped answering during this job. Check the stickers and send again if needed.",
+      "errors": {
+        "paper_out": "Out of labels",
+        "ribbon_out": "Out of ribbon",
+        "head_open": "Print head open",
+        "printer_error": "Printer error",
+        "offline": "Printer was offline",
+        "no_answer": "Printer didn't answer"
+      }
     }
   }
 }

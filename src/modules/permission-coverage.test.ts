@@ -8,6 +8,7 @@ import * as identity from "@/modules/identity";
 import * as mail from "@/modules/mail";
 import * as notifications from "@/modules/notifications";
 import * as payroll from "@/modules/payroll";
+import * as printing from "@/modules/printing";
 import * as procurement from "@/modules/procurement";
 import * as projects from "@/modules/projects";
 import * as register from "@/modules/register";
@@ -35,6 +36,7 @@ const MODULES = {
   mail,
   notifications,
   payroll,
+  printing,
   procurement,
   projects,
   register,
@@ -55,6 +57,10 @@ const SERVICES: Record<string, number> = {
 /** Exports that are not permission-checked services, and why. */
 const NOT_SERVICES: Record<string, string> = {
   "files.allows": "pure engine",
+  "printing.parseHostStatus": "pure engine",
+  "printing.hostStatusReply": "pure engine",
+  "printing.previewZpl": "pure engine",
+  "printing.demoSecret": "pure helper (derives the demo printer's login)",
   "files.effectiveLevel": "pure engine",
   "mail.sweepExpiredOauthCodes": "worker sweep, no actor",
   "mail.gatewayErrorCode": "pure helper (reads an error's code)",

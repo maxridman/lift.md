@@ -44,6 +44,7 @@ import {
   SlidersHorizontal,
   SearchCheck,
   MessageSquareText,
+  Printer,
   MessagesSquare,
   UserCheck,
 } from "lucide-react";
@@ -420,6 +421,14 @@ export function AppFrame({
             href: "/admin/sms",
             icon: MessageSquareText,
             permission: "admin.integrations.manage",
+            subgroup: settings,
+          },
+          {
+            id: "printers",
+            label: t("printers"),
+            href: "/admin/printers",
+            icon: Printer,
+            permission: "printing.printers.manage",
             subgroup: settings,
           },
           {
