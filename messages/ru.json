@@ -1386,7 +1386,7 @@
       "alreadyClient": "Уже Клиент",
       "openClient": "Открыть {name}",
       "addAsClient": "Добавить Как Клиента",
-      "addNamedAsClient": "Добавить {name} как клиента",
+      "addNamedAsClient": "Добавить Как Клиента: {name}",
       "empty": "Компании не найдены",
       "emptyHint": "Проверьте написание или ищите по IDNO (не менее 4 цифр).",
       "start": "Поиск в госреестре",

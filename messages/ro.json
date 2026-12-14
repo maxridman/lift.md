@@ -1386,7 +1386,7 @@
       "alreadyClient": "Deja Client",
       "openClient": "Deschideți {name}",
       "addAsClient": "Adaugă Ca Client",
-      "addNamedAsClient": "Adaugă {name} ca client",
+      "addNamedAsClient": "Adaugă Ca Client: {name}",
       "empty": "Nu s-a găsit nicio companie",
       "emptyHint": "Verificați scrierea sau căutați după IDNO (cel puțin 4 cifre).",
       "start": "Căutați în registrul de stat",

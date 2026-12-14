@@ -25,7 +25,11 @@ test("the office confirms a stop and approves a part", async ({ page }) => {
 
   await page.goto("/en/servicing/idle-periods");
   await expect(page.getByRole("heading", { name: "Stops to confirm" })).toBeVisible();
-  const stop = page.getByTestId("queue-row").filter({ hasText: internalCode });
+  // Two columns: a confirmed stop leaves "Stops to confirm" but stays in "Stopped now" until it ends.
+  const stop = page
+    .locator("#to-confirm")
+    .getByTestId("queue-row")
+    .filter({ hasText: internalCode });
   await expect(stop.getByText("Breakdown")).toBeVisible();
   for (const scheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: scheme });

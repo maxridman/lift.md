@@ -1386,7 +1386,7 @@
       "alreadyClient": "Already a Client",
       "openClient": "Open {name}",
       "addAsClient": "Add as Client",
-      "addNamedAsClient": "Add {name} as client",
+      "addNamedAsClient": "Add as Client: {name}",
       "empty": "No companies found",
       "emptyHint": "Check the spelling, or search by IDNO (at least 4 digits).",
       "start": "Search the state register",
