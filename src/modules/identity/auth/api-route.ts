@@ -1,5 +1,5 @@
 import { createApiRoute } from "@/platform/http/api";
-import { sessionLimiter } from "@/platform/http/rate-limit";
+import { sessionLimiter, tilesLimiter } from "@/platform/http/rate-limit";
 import { newId } from "@/platform/ids";
 import { logger } from "@/platform/logger";
 
@@ -19,4 +19,17 @@ export const apiRoute: ReturnType<typeof createApiRoute> = (request, handler, na
     limiter: sessionLimiter,
   });
   return route(request, handler, name);
+};
+
+let tiles: ReturnType<typeof createApiRoute> | undefined;
+
+/** The same runner with the `tiles` rate-limit class, for the map tiles route only. */
+export const tilesApiRoute: ReturnType<typeof createApiRoute> = (request, handler, name) => {
+  tiles ??= createApiRoute({
+    getActor: (req, requestId) => currentActor(req.headers, requestId),
+    logger: logger(),
+    newRequestId: newId,
+    limiter: tilesLimiter,
+  });
+  return tiles(request, handler, name);
 };

@@ -34,6 +34,7 @@ import type { Mailer, SmsGatewayFactory } from "@/modules/notifications";
 import {
   type CompanyLookup,
   type Geocoder,
+  type MapTileStore,
   matchClientsByAddress,
   type PeriodLock,
 } from "@/modules/register";
@@ -70,7 +71,7 @@ export function appSecretBox(): SecretBox {
   return webBox;
 }
 
-export function storageFromEnv(env: ServerEnv): ObjectStorage & { close(): void } {
+export function storageFromEnv(env: ServerEnv): ReturnType<typeof createS3Storage> {
   if (!env.S3_ENDPOINT || !env.S3_ACCESS_KEY || !env.S3_SECRET_KEY) {
     throw new Error("S3_ENDPOINT, S3_ACCESS_KEY and S3_SECRET_KEY are required");
   }
@@ -94,6 +95,21 @@ let webStorage: ObjectStorage | undefined;
 export function appStorage(): ObjectStorage {
   webStorage ??= storageFromEnv(serverEnv());
   return webStorage;
+}
+
+let tileStorage: ReturnType<typeof createS3Storage> | undefined;
+
+/**
+ * The self-hosted map file (ADR-071 phase 6), or null when MAP_TILES_KEY is
+ * unset (the maps then use OpenFreeMap). Reads byte ranges from the bucket.
+ */
+export function appMapTiles(): MapTileStore | null {
+  const env = serverEnv();
+  const key = env.MAP_TILES_KEY;
+  if (!key) return null;
+  tileStorage ??= storageFromEnv(env);
+  const storage = tileStorage;
+  return { readRange: (start, end) => storage.getRange(key, start, end) };
 }
 
 export function pdfRendererFromEnv(env: ServerEnv): PdfRenderer {

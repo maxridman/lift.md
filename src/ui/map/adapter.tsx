@@ -4,7 +4,9 @@
  * only through next/dynamic from ./map-view, so the library never reaches
  * the shared bundle. Colours come from the design tokens at runtime; the
  * worker is served from /map/ (scripts/map-assets.ts) so the CSP can keep
- * worker-src 'self'.
+ * worker-src 'self'. The `pmtiles://` protocol reads the self-hosted map
+ * file in byte ranges from the app's tiles route (phase 6); its labels follow
+ * the page language.
  */
 import {
   type ExpressionSpecification,
@@ -13,12 +15,14 @@ import {
   Map as MapLibreMap,
   type MapLayerMouseEvent,
   Marker,
+  addProtocol,
   NavigationControl,
   setWorkerUrl,
 } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useTheme } from "next-themes";
+import { Protocol } from "pmtiles";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { cn } from "../lib/cn";
@@ -26,6 +30,10 @@ import { boundsOf, DEFAULT_CENTER, DEFAULT_ZOOM, PIN_STATES, pinsToGeoJson } fro
 import type { LocationPickerProps, MapPinState, MapViewProps, OwnPosition } from "./types";
 
 setWorkerUrl(`/map/maplibre-gl-worker.mjs?v=${getVersion()}`);
+addProtocol("pmtiles", new Protocol().tile);
+
+/** The app's own style routes take the label language; other styles are used as given. */
+const OWN_STYLE = "/api/v1/map/style/";
 
 type GeoJsonData = Parameters<GeoJSONSource["setData"]>[0];
 
@@ -186,7 +194,9 @@ function addPinLayers(map: MapLibreMap, props: MapViewProps, colors: Palette) {
 
 function useStyleUrl(styles: MapViewProps["styles"]): string {
   const { resolvedTheme } = useTheme();
-  return resolvedTheme === "dark" ? styles.dark : styles.light;
+  const locale = useLocale();
+  const url = resolvedTheme === "dark" ? styles.dark : styles.light;
+  return url.startsWith(OWN_STYLE) ? `${url}?lang=${encodeURIComponent(locale)}` : url;
 }
 
 function useControlLocale(): Record<string, string> {

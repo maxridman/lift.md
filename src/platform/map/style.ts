@@ -1,8 +1,9 @@
 /**
  * Where the background map comes from (ADR-071). Two MapLibre style URLs,
- * light and dark, set by MAP_STYLE_LIGHT_URL and MAP_STYLE_DARK_URL. During
- * the build they default to OpenFreeMap's public styles; phase 6 points them
- * at the self-hosted map of Moldova. The origins they name are added to the
+ * light and dark, set by MAP_STYLE_LIGHT_URL and MAP_STYLE_DARK_URL. When
+ * MAP_TILES_KEY names the self-hosted Moldova file in the bucket (phase 6),
+ * they default to the app's own style routes; otherwise to OpenFreeMap's
+ * public styles. An explicit style URL wins over both. The origins they name are added to the
  * page CSP (connect-src and img-src), so the browser may fetch tiles, label
  * fonts and icons from there and from nowhere else.
  */
@@ -27,11 +28,18 @@ function httpUrl(value: string | undefined): string | undefined {
   }
 }
 
+/** The app's own styles over the self-hosted tiles (`/api/v1/map/style/{flavor}`). */
+export const SELF_HOSTED_MAP_STYLES = {
+  light: "/api/v1/map/style/light",
+  dark: "/api/v1/map/style/dark",
+} as const;
+
 /** The configured styles; a missing or non-http value falls back to the default. */
 export function mapStyles(source: Record<string, string | undefined>): MapStyles {
+  const fallback = source.MAP_TILES_KEY ? SELF_HOSTED_MAP_STYLES : DEFAULT_MAP_STYLES;
   return {
-    light: httpUrl(source.MAP_STYLE_LIGHT_URL) ?? DEFAULT_MAP_STYLES.light,
-    dark: httpUrl(source.MAP_STYLE_DARK_URL) ?? DEFAULT_MAP_STYLES.dark,
+    light: httpUrl(source.MAP_STYLE_LIGHT_URL) ?? fallback.light,
+    dark: httpUrl(source.MAP_STYLE_DARK_URL) ?? fallback.dark,
   };
 }
 

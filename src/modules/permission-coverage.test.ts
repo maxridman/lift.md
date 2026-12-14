@@ -50,6 +50,7 @@ const SERVICES: Record<string, number> = {
   "identity.createUser": 2,
   "identity.resendSetPasswordLink": 2,
   "register.importTemplate": 0,
+  "register.readMapTiles": 0,
 };
 
 /** Exports that are not permission-checked services, and why. */
@@ -140,6 +141,7 @@ const NOT_SERVICES: Record<string, string> = {
   "identity.createFirstAdmin": "CLI only; refused once an active admin exists",
   "identity.runAction": "action runner; the service inside authorizes",
   "identity.apiRoute": "route runner; the service inside authorizes",
+  "identity.tilesApiRoute": "route runner (tiles rate class); the service inside authorizes",
   "identity.linkDeps": "auth wiring",
   "identity.telegramSignIn":
     "sign-in route before any actor: Telegram's signature, then identity's own refusals (ADR-066)",

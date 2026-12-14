@@ -30,6 +30,7 @@ export {
   requestPinLookup,
   setLocation,
 } from "./service/locations";
+export { type MapTileRange, readMapTiles } from "./service/map-tiles";
 export {
   attachElevatorToContract,
   cancelContractUnitEntry,
@@ -77,6 +78,7 @@ export type {
   GeocodePrecision,
   GeocodeQuery,
   Geocoder,
+  MapTileStore,
   PeriodLock,
   RegisterCompany,
   RegisterCompanyChange,

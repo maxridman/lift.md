@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { DEFAULT_MAP_STYLES, mapOrigins, mapStyles } from "./style";
+import { DEFAULT_MAP_STYLES, mapOrigins, mapStyles, SELF_HOSTED_MAP_STYLES } from "./style";
 
 describe("mapStyles", () => {
   it("defaults to the public styles when nothing is set", () => {
@@ -14,6 +14,13 @@ describe("mapStyles", () => {
         MAP_STYLE_DARK_URL: "/map/dark.json",
       }),
     ).toEqual({ light: "https://maps.example.test/light.json", dark: "/map/dark.json" });
+  });
+
+  it("switches to the self-hosted styles when the tiles file is configured", () => {
+    expect(mapStyles({ MAP_TILES_KEY: "map/moldova.pmtiles" })).toEqual(SELF_HOSTED_MAP_STYLES);
+    expect(
+      mapStyles({ MAP_TILES_KEY: "map/moldova.pmtiles", MAP_STYLE_DARK_URL: "/map/dark.json" }),
+    ).toEqual({ light: SELF_HOSTED_MAP_STYLES.light, dark: "/map/dark.json" });
   });
 
   it("ignores values that are not http(s) URLs", () => {

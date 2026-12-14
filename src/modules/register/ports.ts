@@ -83,3 +83,15 @@ export interface GeocodeHit {
 export interface Geocoder {
   geocode(query: GeocodeQuery): Promise<GeocodeHit | null>;
 }
+
+/**
+ * The self-hosted map file (ADR-071 phase 6): one `.pmtiles` archive in the
+ * bucket, read in byte ranges. Composition wires it from MAP_TILES_KEY.
+ */
+export interface MapTileStore {
+  /** Bytes `start` to `end` (inclusive); null when the file is missing or the range is past its end. */
+  readRange(
+    start: number,
+    end: number,
+  ): Promise<{ bytes: Uint8Array; totalBytes: number; etag: string | null } | null>;
+}

@@ -137,6 +137,15 @@ const serverEnvSchema = z
       (value) => (value === "" ? undefined : value),
       z.union([z.url({ protocol: /^https?$/ }), z.string().regex(/^\/[\w./-]*$/)]).optional(),
     ),
+    // The self-hosted map of Moldova (ADR-071 phase 6): object key of the .pmtiles file in
+    // S3_BUCKET. Set, the maps use /api/v1/map/style/{light,dark}; unset, OpenFreeMap.
+    MAP_TILES_KEY: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z
+        .string()
+        .regex(/^(?!.*\.\.)[\w][\w./-]{0,199}\.pmtiles$/)
+        .optional(),
+    ),
     // Address lookup for "Find missing pins" (ADR-071), worker only. Unset uses the public
     // Nominatim server (one request a second); a self-hosted Nominatim can replace it.
     GEOCODER_URL: z.preprocess(
