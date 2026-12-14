@@ -110,6 +110,7 @@ export async function endIdlePeriod(
         entityId: row.id,
         before: { until: null },
         after: { until: data.returnedOn },
+        ...(data.note ? { reason: data.note } : {}),
       });
       if (row.status === "confirmed") await changed(tx, ctx, row, "ended");
     }),

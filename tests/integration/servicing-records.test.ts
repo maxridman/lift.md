@@ -283,6 +283,37 @@ describeWithDb("servicing records", () => {
     expect(Number(audit[0]!.n)).toBe(1);
   });
 
+  it("lets the head of servicing put a confirmed stop back in service with a note (Stopped Now)", async () => {
+    const id = await elevator();
+    const { id: stop } = await recordIdlePeriod(
+      db,
+      technician,
+      { elevatorId: id, from: "2026-10-02", reason: "breakdown" },
+      deps,
+    );
+    await confirmIdlePeriod(db, head, { idlePeriodId: stop }, deps);
+    // A confirmed stop is billed: the technician can't end it, the head of servicing can.
+    await expect(
+      endIdlePeriod(db, technician, { idlePeriodId: stop, returnedOn: "2026-10-06" }, deps),
+    ).rejects.toMatchObject({ status: 403 });
+    await endIdlePeriod(
+      db,
+      head,
+      { idlePeriodId: stop, returnedOn: "2026-10-06", note: "Contactor replaced" },
+      deps,
+    );
+    const { rows } = await db.execute<{ until: string; reason: string | null }>(sql`
+      SELECT upper(p.period)::text AS until, a.reason
+        FROM servicing.idle_period p
+        JOIN audit.audit_log a ON a.entity_id = p.id::text AND a.action = 'servicing.idle.end'
+       WHERE p.id = ${stop}`);
+    expect(rows).toEqual([{ until: "2026-10-06", reason: "Contactor replaced" }]);
+    const { rows: events } = await db.execute<{ n: number }>(sql`
+      SELECT count(*)::int AS n FROM platform.outbox
+       WHERE event_type = 'servicing.idle_period.changed.v1' AND aggregate_id = ${stop}`);
+    expect(events[0]!.n).toBe(1);
+  });
+
   it("lets the head of servicing switch a stop in or out of billing (CRM revision 1, remark 6)", async () => {
     const id = await elevator();
     const { id: stop } = await recordIdlePeriod(

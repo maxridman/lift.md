@@ -1865,7 +1865,8 @@
       "priceNeeded": "Necesită preț",
       "setPrice": "Stabilește prețul",
       "setPriceTitle": "Stabiliți prețul piesei",
-      "priced": "Prețul a fost salvat"
+      "priced": "Prețul a fost salvat",
+      "backDescription": "Oprirea se încheie în ziua dinaintea acestei date; ciorna actului pe luna respectivă se recalculează."
     },
     "assignees": {
       "title": "Tehnicieni",
