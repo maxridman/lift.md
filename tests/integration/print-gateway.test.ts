@@ -200,6 +200,7 @@ describeWithDb("Print gateway", () => {
     });
     await until(() => gateway.connected().includes(id));
     const { jobId } = await testPrint(db, admin, { printerId: id });
+    await until(async () => (await getPrintJob(db, admin, jobId)).status === "sending");
     await until(() => !gateway.connected().includes(id), 6_000);
     expect(printer.stopped).toBe(false);
     answering = true;
