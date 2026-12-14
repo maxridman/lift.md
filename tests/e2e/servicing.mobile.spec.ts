@@ -38,13 +38,13 @@ test("a technician logs a visit with a photo and reports the elevator stopped", 
   await expect(page.getByRole("heading", { name: internalCode })).toBeVisible();
   await expect(page.getByText("Пока ничего не записано")).toBeVisible();
 
-  // A visit with a photo: the upload goes straight to the storage, then the server checks it.
-  await page.getByRole("button", { name: "Записать визит" }).click();
-  const drawer = page.getByRole("dialog");
-  await drawer.getByLabel("Что сделано").fill("Смазка направляющих, проверка дверей");
-  await drawer
-    .getByTestId("file-uploader-input")
+  // A visit with a photo (Max 2026-12-14, PR #118): "Фото" opens the camera and the
+  // shot opens the visit form with it uploading; the form is only a comment.
+  await page
+    .getByTestId("field-photo-input")
     .setInputFiles({ name: "kabina.png", mimeType: "image/png", buffer: PNG });
+  const drawer = page.getByRole("dialog");
+  await drawer.getByLabel("Комментарий").fill("Смазка направляющих, проверка дверей");
   await expect(drawer.getByText("Готово")).toBeVisible({ timeout: 30_000 });
   await drawer.getByRole("button", { name: "Сохранить" }).click();
   await expect(page.getByText("Визит сохранён").first()).toBeVisible();

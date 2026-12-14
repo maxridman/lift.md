@@ -26,6 +26,8 @@ test("I'm here sets the pin, and Lifts near me finds the building", async ({ pag
   await signIn(page, email);
 
   await page.goto(`/en/m/elevators/${elevatorId}`);
+  // Location folds on the phone page (Max 2026-12-14, PR #118).
+  await page.getByText("Location", { exact: true }).click();
   await expect(page.getByText("No location yet")).toBeVisible();
   await page.getByRole("button", { name: "I'm here: set location" }).click();
   const dialog = page.getByRole("dialog", { name: "Set the building's pin where you stand?" });
