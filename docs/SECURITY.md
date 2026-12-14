@@ -69,6 +69,8 @@ Permission catalog (MVP, extendable per module):
 | `servicing.log.write` | add service visits, notes and files to an elevator's history | servicing, technician, installation |
 | `servicing.assignment.write` | assign and unassign technicians on elevators (M5 phase 3; the person must hold `servicing.log.write`, and so must the one assigning, to see the candidates) | servicing |
 | `register.qr.manage` | issue, print and rotate elevator QR stickers | admin, servicing |
+| `register.map.read` | see the elevator map: pinned buildings, their lifts, which lifts are stopped today (ADR-071) | every built-in role (removable, not a base permission) |
+| `register.location.write` | set, move, confirm and clear a building's map pin, from the office or a phone; no approval step | admin, servicing, technician, installation |
 | `companydir.read` | search and view the state-register copy, including leader and founder names ([ADR-046](DECISIONS.md#adr-046), [ADR-062](DECISIONS.md#adr-062)) | office roles: admin, management, accounting, servicing, projects, sales, legal, procurement (not technician or installation) |
 | `companydir.sync` | start a register import, upload a register file, read import reports (`/admin/company-register`, "Run Import Now" audited as `companydir.sync.request`) | admin |
 | `companydir.watch` | see Register Changes: our current clients whose company status, leaders or founders changed in the recent register files (needs `companydir.read` too); a new code because `companydir.read` plus `register.read` would reach every office role, while open question 2's default is accounting and the Head of Servicing ([ADR-062](DECISIONS.md#adr-062)) | accounting, servicing |

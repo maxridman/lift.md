@@ -42,6 +42,8 @@ export const PERMISSION_CODES = [
   "register.fee.write",
   "register.import",
   "register.qr.manage",
+  "register.map.read",
+  "register.location.write",
   "companydir.read",
   "companydir.sync",
   "companydir.watch",

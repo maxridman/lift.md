@@ -126,7 +126,12 @@ CREATE TABLE register.building (
   address_line  text NOT NULL,                            -- 'str. Dacia 23'
   locality      text NOT NULL DEFAULT 'Chișinău',
   district      text,
-  lat numeric(9,6), lon numeric(9,6),
+  lat numeric(9,6), lon numeric(9,6),                     -- the building's map pin (ADR-071); both or neither
+  location_source text,             -- 'geocoded','manual','field','import' (migration 0069)
+  location_precision text,          -- 'exact','house','street','locality'
+  location_accuracy_m integer,      -- GPS accuracy from a phone, 0..100000
+  location_set_at timestamptz, location_set_by uuid,          -- NULL by for the worker's lookup
+  location_checked_at timestamptz, location_checked_by uuid,  -- NULL = "not checked" (grey pin)
   external_ref  text UNIQUE,
   created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
   created_by uuid NOT NULL, updated_by uuid NOT NULL,
@@ -134,6 +139,12 @@ CREATE TABLE register.building (
 );
 CREATE INDEX building_client_idx  ON register.building (client_id);
 CREATE INDEX building_address_trgm ON register.building USING gin (address_line gin_trgm_ops);
+CREATE INDEX building_pinned_idx ON register.building (id) WHERE lat IS NOT NULL AND archived_at IS NULL;
+-- Checks: lat/lon both or neither, source+set_at with a pin, known source and precision,
+-- checked only with a pin. One pin per building; its lifts share it. Setting a pin in the
+-- office or from a phone applies at once and counts as checked (no approval step, Max
+-- 2026-12-14); a changed address puts it back to not checked. Changes audit as
+-- register.location.set / .check / .clear with the old and new position.
 
 CREATE TYPE register.equipment_kind AS ENUM
   ('passenger_elevator','freight_elevator','escalator','lifting_platform','other');

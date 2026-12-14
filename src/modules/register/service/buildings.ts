@@ -24,6 +24,7 @@ import {
   updateElevatorSchema,
 } from "../schemas";
 import { liveClient } from "./clients";
+import { addressMoved } from "../engine/location";
 import { issueTagInTx } from "./qr";
 import { actingUserId, type Deps, mapConflicts, nowOf } from "./common";
 
@@ -82,7 +83,14 @@ export async function updateBuilding(
   await db.transaction(async (tx) => {
     const before = await selectBuilding(tx, buildingId, true);
     if (!before || before.archivedAt) throw new NotFound();
-    await updateBuildingRow(tx, buildingId, { ...data, updatedAt: nowOf(deps), updatedBy: by });
+    // A new address puts a confirmed pin back to "not checked" (grey) until someone looks (ADR-071).
+    const recheck = before.locationCheckedAt !== null && addressMoved(before, data);
+    await updateBuildingRow(tx, buildingId, {
+      ...data,
+      ...(recheck ? { locationCheckedAt: null, locationCheckedBy: null } : {}),
+      updatedAt: nowOf(deps),
+      updatedBy: by,
+    });
     await recordAudit(tx, ctx, {
       action: "register.building.update",
       entityType: "building",
@@ -93,7 +101,7 @@ export async function updateBuilding(
         locality: before.locality,
         district: before.district,
       },
-      after: { ...data },
+      after: { ...data, ...(recheck ? { locationChecked: false } : {}) },
     });
   });
 }

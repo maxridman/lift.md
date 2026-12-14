@@ -19,6 +19,13 @@ export {
   updateElevator,
 } from "./service/buildings";
 export {
+  clearLocation,
+  listMapBuildings,
+  type MapBuilding,
+  markLocationChecked,
+  setLocation,
+} from "./service/locations";
+export {
   attachElevatorToContract,
   cancelContractUnitEntry,
   createContract,

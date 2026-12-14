@@ -369,7 +369,9 @@
     "statement_not_open": "The statement isn't this client's or isn't approved",
     "over_outstanding": "More than the statement still owes",
     "lineTooLarge": "The line can't exceed 10 000 000 lei",
-    "smsSender": "Up to 11 Latin letters or digits"
+    "smsSender": "Up to 11 Latin letters or digits",
+    "outside_moldova": "This point is outside Moldova. Check the coordinates.",
+    "location_target": "Choose a building or a lift."
   },
   "emails": {
     "signature": "lift.md Operations",
@@ -844,6 +846,8 @@
     "register_fee_write": "Set monthly fees",
     "register_import": "Import from Excel",
     "register_qr_manage": "Manage QR stickers",
+    "register_map_read": "See the elevator map",
+    "register_location_write": "Set and move elevator pins",
     "companydir_read": "Search the state register",
     "companydir_sync": "Update the state register",
     "servicing_read": "View servicing",

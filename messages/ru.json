@@ -369,7 +369,9 @@
     "statement_not_open": "Акт не этого клиента или не утверждён",
     "over_outstanding": "Больше, чем осталось оплатить по акту",
     "lineTooLarge": "Строка не может превышать 10 000 000 лей",
-    "smsSender": "До 11 латинских букв или цифр"
+    "smsSender": "До 11 латинских букв или цифр",
+    "outside_moldova": "Эта точка находится за пределами Молдовы. Проверьте координаты.",
+    "location_target": "Выберите здание или лифт."
   },
   "emails": {
     "signature": "lift.md Operations",
@@ -844,6 +846,8 @@
     "register_fee_write": "Установка ежемесячной платы",
     "register_import": "Импорт из Excel",
     "register_qr_manage": "Управление QR-наклейками",
+    "register_map_read": "Просмотр карты лифтов",
+    "register_location_write": "Установка и перемещение меток лифтов",
     "companydir_read": "Поиск в государственном реестре",
     "companydir_sync": "Обновление государственного реестра",
     "servicing_read": "Просмотр обслуживания",

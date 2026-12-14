@@ -21,6 +21,14 @@ describe("identity catalog", () => {
     }
   });
 
+  it("lets every role see the elevator map and lets the field and servicing roles move pins (ADR-071)", () => {
+    for (const role of ROLE_CODES) expect(roleDefaults(role)).toContain("register.map.read");
+    const movers = ROLE_CODES.filter((r) => roleDefaults(r).includes("register.location.write"));
+    expect(movers.sort()).toEqual(
+      ["admin", "global_admin", "installation", "servicing", "technician"].sort(),
+    );
+  });
+
   it("lists no permission twice for a role", () => {
     for (const role of ROLE_CODES) {
       expect(new Set(roleDefaults(role)).size).toBe(roleDefaults(role).length);

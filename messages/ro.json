@@ -369,7 +369,9 @@
     "statement_not_open": "Actul nu este al acestui client sau nu este aprobat",
     "over_outstanding": "Mai mult decât rămâne de plată pe act",
     "lineTooLarge": "Rândul nu poate depăși 10 000 000 lei",
-    "smsSender": "Până la 11 litere latine sau cifre"
+    "smsSender": "Până la 11 litere latine sau cifre",
+    "outside_moldova": "Acest punct este în afara Moldovei. Verificați coordonatele.",
+    "location_target": "Alegeți o clădire sau un lift."
   },
   "emails": {
     "signature": "lift.md Operations",
@@ -844,6 +846,8 @@
     "register_fee_write": "Stabilirea tarifelor lunare",
     "register_import": "Import din Excel",
     "register_qr_manage": "Gestionarea etichetelor QR",
+    "register_map_read": "Vizualizarea hărții ascensoarelor",
+    "register_location_write": "Setarea și mutarea pinilor ascensoarelor",
     "companydir_read": "Căutarea în registrul de stat",
     "companydir_sync": "Actualizarea registrului de stat",
     "servicing_read": "Vizualizarea deservirii",
