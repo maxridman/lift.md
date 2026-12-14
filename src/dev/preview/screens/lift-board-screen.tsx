@@ -85,7 +85,11 @@ const CLIENTS: Client[] = [
         city: "Orhei",
         kind: "Residential",
         lifts: [
-          L("L-000018", "Sc. 1", p(13, null, "breakdown", true, "V. Rusu", "Contactor burnt out, needs replacing")),
+          L(
+            "L-000018",
+            "Sc. 1",
+            p(13, null, "breakdown", true, "V. Rusu", "Contactor burnt out, needs replacing"),
+          ),
           L("L-000019", "Sc. 2", p(14, null, "breakdown", true, "V. Rusu", "Contactor burnt out")),
           L("L-000020", "Sc. 3"),
         ],
@@ -94,7 +98,10 @@ const CLIENTS: Client[] = [
         address: "str. Dacia 10",
         city: "Orhei",
         kind: "Residential",
-        lifts: [L("L-000021", "Sc. 1"), L("L-000022", "Sc. 2", p(3, 4, "breakdown", true, "I. Ciobanu"))],
+        lifts: [
+          L("L-000021", "Sc. 1"),
+          L("L-000022", "Sc. 2", p(3, 4, "breakdown", true, "I. Ciobanu")),
+        ],
       },
     ],
   },
@@ -108,8 +115,23 @@ const CLIENTS: Client[] = [
         kind: "Residential",
         lifts: [
           L("L-000121", "Sc. 1"),
-          L("L-000122", "Sc. 2", p(9, null, "client_request", false, "A. Popa", "Stairwell repairs, residents asked to stop it")),
-          L("L-000123", "Sc. 4", p(14, null, "breakdown", true, "A. Popa", "Contactor burnt out", false)),
+          L(
+            "L-000122",
+            "Sc. 2",
+            p(
+              9,
+              null,
+              "client_request",
+              false,
+              "A. Popa",
+              "Stairwell repairs, residents asked to stop it",
+            ),
+          ),
+          L(
+            "L-000123",
+            "Sc. 4",
+            p(14, null, "breakdown", true, "A. Popa", "Contactor burnt out", false),
+          ),
           L("L-000124", "Sc. 5"),
         ],
       },
@@ -125,8 +147,17 @@ const CLIENTS: Client[] = [
         kind: "Commercial",
         lifts: [
           L("L-000301", "Lift A"),
-          L("L-000302", "Lift B", p(1, 6, "power_outage", false, "Dispatcher"), p(10, 11, "awaiting_parts", true, "M. Lungu")),
-          L("L-000303", "Service", p(2, null, "modernisation", true, "Office", "Cabin replacement")),
+          L(
+            "L-000302",
+            "Lift B",
+            p(1, 6, "power_outage", false, "Dispatcher"),
+            p(10, 11, "awaiting_parts", true, "M. Lungu"),
+          ),
+          L(
+            "L-000303",
+            "Service",
+            p(2, null, "modernisation", true, "Office", "Cabin replacement"),
+          ),
           L("L-000304", "Lift C"),
         ],
       },
@@ -147,7 +178,11 @@ const CLIENTS: Client[] = [
         city: "Chișinău",
         kind: "Residential",
         lifts: [
-          L("L-000410", "Sc. 1", p(11, null, "client_debt", false, "Office", "Suspended after 3 unpaid months")),
+          L(
+            "L-000410",
+            "Sc. 1",
+            p(11, null, "client_debt", false, "Office", "Suspended after 3 unpaid months"),
+          ),
           L("L-000411", "Sc. 2", p(11, null, "client_debt", false, "Office")),
           L("L-000412", "Sc. 3", p(11, null, "client_debt", false, "Office")),
         ],
@@ -205,14 +240,19 @@ function StateBadge({ lift }: { lift: Lift }) {
           <span className={cn("size-2 rounded-full", DOT[s])} /> Out of Service · Broken
         </Badge>
       ) : (
-        <Badge size="md" className="bg-[var(--mock-stationary-subtle)] text-[var(--mock-stationary)]">
+        <Badge
+          size="md"
+          className="bg-[var(--mock-stationary-subtle)] text-[var(--mock-stationary)]"
+        >
           <span className={cn("size-2 rounded-full", DOT[s])} /> Out of Service · Not a breakdown
         </Badge>
       )}
       {o ? (
         <span className="text-secondary text-text-muted">
           {REASONS[o.reason].label} · since {pad(o.from)} · {daysOf(o)} d
-          {!o.confirmed ? <span className="ml-1 font-medium text-warning">· to confirm</span> : null}
+          {!o.confirmed ? (
+            <span className="ml-1 font-medium text-warning">· to confirm</span>
+          ) : null}
         </span>
       ) : null}
     </span>
@@ -266,8 +306,8 @@ function Legend() {
         <span className={cn("size-2.5 rounded-full", DOT.broken)} /> Out of Service: broken
       </span>
       <span className="flex items-center gap-1.5">
-        <span className={cn("size-2.5 rounded-full", DOT.stationary)} /> Out of Service: stopped, not
-        a breakdown
+        <span className={cn("size-2.5 rounded-full", DOT.stationary)} /> Out of Service: stopped,
+        not a breakdown
       </span>
       <span className="flex items-center gap-1.5">
         <span className="h-3 w-3 rounded-[2px]" style={sample(true)} /> solid day: excluded from
@@ -403,7 +443,17 @@ function PeriodRow({ x }: { x: Period }) {
 
 /* ---------------- Option A: grouped list ---------------- */
 
-function LiftRowA({ l, onOpen, expanded, phone }: { l: Lift; onOpen: () => void; expanded: boolean; phone: boolean }) {
+function LiftRowA({
+  l,
+  onOpen,
+  expanded,
+  phone,
+}: {
+  l: Lift;
+  onOpen: () => void;
+  expanded: boolean;
+  phone: boolean;
+}) {
   const s = stateOf(l);
   const code = (
     <span className="flex items-center gap-2">
@@ -426,7 +476,11 @@ function LiftRowA({ l, onOpen, expanded, phone }: { l: Lift; onOpen: () => void;
     );
   if (phone)
     return (
-      <button type="button" onClick={onOpen} className="flex w-full flex-col gap-2 border-t border-border px-4 py-3 text-left">
+      <button
+        type="button"
+        onClick={onOpen}
+        className="flex w-full flex-col gap-2 border-t border-border px-4 py-3 text-left"
+      >
         <span className="flex items-start justify-between gap-2">
           {code}
           <ChevronRight className="mt-1 size-4 text-text-subtle" />
@@ -472,7 +526,15 @@ function LiftRowA({ l, onOpen, expanded, phone }: { l: Lift; onOpen: () => void;
   );
 }
 
-function OptionA({ onOpen, expanded, phone }: { onOpen: (l: Lift) => void; expanded: string | null; phone: boolean }) {
+function OptionA({
+  onOpen,
+  expanded,
+  phone,
+}: {
+  onOpen: (l: Lift) => void;
+  expanded: string | null;
+  phone: boolean;
+}) {
   const [closed, setClosed] = useState<Record<string, boolean>>({});
   return (
     <div className="flex flex-col gap-4">
@@ -499,7 +561,12 @@ function OptionA({ onOpen, expanded, phone }: { onOpen: (l: Lift) => void; expan
               ? null
               : c.buildings.map((b) => (
                   <div key={b.address}>
-                    <div className={cn("flex flex-wrap items-center gap-3 border-t border-border py-2 pr-4", phone ? "pl-4" : "pl-11")}>
+                    <div
+                      className={cn(
+                        "flex flex-wrap items-center gap-3 border-t border-border py-2 pr-4",
+                        phone ? "pl-4" : "pl-11",
+                      )}
+                    >
                       <span className="font-medium">
                         {b.address}, {b.city}
                       </span>
@@ -509,7 +576,13 @@ function OptionA({ onOpen, expanded, phone }: { onOpen: (l: Lift) => void; expan
                       </span>
                     </div>
                     {b.lifts.map((l) => (
-                      <LiftRowA key={l.code} l={l} phone={phone} onOpen={() => onOpen(l)} expanded={expanded === l.code} />
+                      <LiftRowA
+                        key={l.code}
+                        l={l}
+                        phone={phone}
+                        onOpen={() => onOpen(l)}
+                        expanded={expanded === l.code}
+                      />
                     ))}
                   </div>
                 ))}
@@ -531,12 +604,16 @@ function Tile({ lift, onOpen }: { lift: Lift; onOpen: () => void }) {
       onClick={onOpen}
       className={cn(
         "relative flex h-16 w-24 flex-col justify-between rounded-md border p-2 text-left transition-colors",
-        s === "in_service" && "border-success/40 bg-success-subtle text-success hover:border-success",
+        s === "in_service" &&
+          "border-success/40 bg-success-subtle text-success hover:border-success",
         s === "broken" && "border-danger-solid bg-danger-solid text-white",
-        s === "stationary" && "border-[var(--mock-stationary)] bg-[var(--mock-stationary)] text-white dark:text-black",
+        s === "stationary" &&
+          "border-[var(--mock-stationary)] bg-[var(--mock-stationary)] text-white dark:text-black",
       )}
     >
-      <span className="text-secondary font-semibold numeric">{lift.code.replace("L-000", "L-")}</span>
+      <span className="text-secondary font-semibold numeric">
+        {lift.code.replace("L-000", "L-")}
+      </span>
       <span className="flex items-end justify-between text-secondary">
         <span className="opacity-90">{lift.entrance}</span>
         {o ? <span className="font-semibold numeric">{daysOf(o)} d</span> : null}
@@ -588,7 +665,15 @@ function OptionB({ onOpen }: { onOpen: (l: Lift) => void }) {
 
 /* ---------------- Lift drawer (shared) ---------------- */
 
-function LiftDrawer({ lift, onClose, phone }: { lift: Lift | null; onClose: () => void; phone: boolean }) {
+function LiftDrawer({
+  lift,
+  onClose,
+  phone,
+}: {
+  lift: Lift | null;
+  onClose: () => void;
+  phone: boolean;
+}) {
   if (!lift) return null;
   const s = stateOf(lift);
   const client = CLIENTS.find((c) => c.buildings.some((b) => b.lifts.includes(lift)))!;
@@ -605,7 +690,11 @@ function LiftDrawer({ lift, onClose, phone }: { lift: Lift | null; onClose: () =
           <Button variant="secondary" iconLeft={<Plus />}>
             Add Period
           </Button>
-          {s === "in_service" ? <Button variant="danger">Set Out of Service</Button> : <Button>Back in Service</Button>}
+          {s === "in_service" ? (
+            <Button variant="danger">Set Out of Service</Button>
+          ) : (
+            <Button>Back in Service</Button>
+          )}
         </span>
       }
     >
@@ -639,8 +728,8 @@ function LiftDrawer({ lift, onClose, phone }: { lift: Lift | null; onClose: () =
               <Wrench className="size-4" /> Set Out of Service asks for
             </span>
             From date · Reason · Note · Exclude from billing. Breakdown and Awaiting parts show red;
-            Client request, Power outage, Modernisation, State inspection, Building works and
-            Unpaid bills show orange.
+            Client request, Power outage, Modernisation, State inspection, Building works and Unpaid
+            bills show orange.
           </div>
         )}
       </div>
