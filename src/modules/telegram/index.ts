@@ -92,6 +92,8 @@ export {
   type QueryItem,
   type QueryReport,
   rejectSuggestion,
+  resolveSuggestions,
+  resolveSuggestionsSchema,
   type ReviewDeps,
   SUGGESTION_DECIDED,
 } from "./service/review";

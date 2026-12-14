@@ -3689,7 +3689,14 @@
         "quantity": "Cantitate",
         "unit": "Unitate"
       },
-      "visitMessages": "Mesajele acestei vizite"
+      "visitMessages": "Mesajele acestei vizite",
+      "statuses": "Stări",
+      "editChip": "Corectați și confirmați doar aceasta",
+      "removeChip": "Elimină {what}",
+      "resolve": "Rezolvat",
+      "resolveTitle": "Rezolvă {where}",
+      "resolveDescription": "Se înregistrează totul în istoric: {what}. Expeditorul este anunțat.",
+      "resolved": "Rezolvat; expeditorul a fost anunțat"
     }
   },
   "sms": {

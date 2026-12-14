@@ -142,7 +142,7 @@ describe("QueriesScreen", () => {
     );
   });
 
-  it("confirms with the suggestion's values and rejects with a reason", async () => {
+  it("corrects and confirms one chip with the suggestion's values, and its × rejects with a reason", async () => {
     const confirm = vi.fn().mockResolvedValue({ ok: true, data: { outcome: "confirmed" } });
     const reject = vi.fn().mockResolvedValue({ ok: true, data: undefined });
     renderWithIntl(
@@ -157,7 +157,7 @@ describe("QueriesScreen", () => {
         />
       </ToastProvider>,
     );
-    await userEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    await userEvent.click(screen.getByRole("button", { name: /^Lift stopped/ }));
     const dialog = await screen.findByRole("dialog");
     expect(dialog).toHaveTextContent("Confirm: Lift stopped");
     await userEvent.click(
@@ -184,7 +184,7 @@ describe("QueriesScreen", () => {
         />
       </ToastProvider>,
     );
-    await userEvent.click(screen.getByRole("button", { name: "Reject" }));
+    await userEvent.click(screen.getByRole("button", { name: "Remove Lift stopped" }));
     const reasonBox = await screen.findByRole("textbox", { name: /Reason/ });
     await userEvent.type(reasonBox, "Not our lift");
     const rejectDialog = reasonBox.closest("[role$=dialog]")!;
@@ -196,6 +196,63 @@ describe("QueriesScreen", () => {
         id: "0193f1c2-0000-7000-8000-0000000000d1",
         version: 1,
         reason: "Not our lift",
+      }),
+    );
+  });
+
+  it("shows one card per lift with every report's chips, and Resolved applies them all (CRM revision 1, remark 7)", async () => {
+    const resolve = vi.fn().mockResolvedValue({ ok: true, data: { confirmed: 2 } });
+    const later = report({
+      messageId: "0193f1c2-0000-7000-8000-0000000000c2",
+      sentAt: new Date("2026-12-13T09:00:00Z"),
+      kind: "text",
+      text: "Trebuie un contactor nou",
+      transcript: null,
+      media: [],
+      suggestions: [
+        {
+          id: "0193f1c2-0000-7000-8000-0000000000d2",
+          version: 3,
+          targetKind: "elevator",
+          kind: "part",
+          origin: "structurer",
+          proposal: { part_name: "Contactor", quantity: 1, unit: "buc" },
+        },
+      ],
+    });
+    renderWithIntl(
+      <ToastProvider>
+        <QueriesScreen
+          section="maintenance"
+          reports={[report(), later]}
+          full={false}
+          labels={labels}
+          idleReasons={reasons}
+          actions={{ confirm: vi.fn(), reject: vi.fn(), resolve }}
+        />
+      </ToastProvider>,
+    );
+    expect(screen.getAllByTestId("query-report")).toHaveLength(1);
+    const chips = screen.getAllByTestId("query-suggestion").map((c) => c.textContent);
+    expect(chips[0]).toContain("Lift stopped");
+    expect(chips[1]).toContain("Part needed");
+    // Both messages show, oldest first.
+    expect(screen.getByText("Trebuie un contactor nou")).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: "Resolved" })).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: "Confirm" })).toBeNull();
+
+    await userEvent.click(screen.getByRole("button", { name: "Resolved" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toHaveTextContent("Lift stopped, Part needed");
+    await userEvent.click(
+      screen.getAllByRole("button", { name: "Resolved" }).find((b) => dialog.contains(b))!,
+    );
+    await waitFor(() =>
+      expect(resolve).toHaveBeenCalledWith({
+        items: [
+          { id: "0193f1c2-0000-7000-8000-0000000000d1", version: 1 },
+          { id: "0193f1c2-0000-7000-8000-0000000000d2", version: 3 },
+        ],
       }),
     );
   });

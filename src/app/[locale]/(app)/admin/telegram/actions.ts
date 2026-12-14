@@ -8,6 +8,8 @@ import {
   chatDecisionSchema,
   chatIdSchema,
   confirmSuggestion,
+  resolveSuggestions,
+  resolveSuggestionsSchema,
   confirmSuggestionSchema,
   createLinkCode,
   noInputSchema,
@@ -81,6 +83,16 @@ export async function confirmQueryAction(raw: unknown) {
     confirmSuggestionSchema,
     (ctx, i) => confirmSuggestion(getDb(), ctx, i, { servicing: { periodLock } }),
     { ...QUERIES, name: "telegram.confirmSuggestion" },
+  );
+}
+
+/** "Resolved" on a query card: every chip in one go (CRM revision 1, remark 7). */
+export async function resolveQueryAction(raw: unknown) {
+  return runAction(
+    raw,
+    resolveSuggestionsSchema,
+    (ctx, i) => resolveSuggestions(getDb(), ctx, i, { servicing: { periodLock } }),
+    { ...QUERIES, name: "telegram.resolveSuggestions" },
   );
 }
 

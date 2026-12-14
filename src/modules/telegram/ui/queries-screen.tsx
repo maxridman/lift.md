@@ -40,11 +40,12 @@ const KINDS = ["idle_start", "idle_end", "part", "visit", "progress", "media", "
 
 /**
  * Maintenance Queries and Installation Queries (M5 phase 8, F13): what the
- * field sent through Telegram, one card per report (message, transcript,
- * files) with the bot's suggestions under it. The office corrects and
- * confirms each one, which records it in the lift's or project's history,
- * or rejects it with a reason; the sender is told either way. The service
- * checks the permissions again.
+ * field sent through Telegram, one card per lift or project (CRM revision 1,
+ * remark 7) with its messages, voice notes and photos, and the bot's
+ * suggestions as status chips (Lift stopped, Part needed, Back in service,
+ * Note). "Resolved" applies every chip in one go; a chip opens to correct
+ * and confirm it alone, and its × rejects it with a reason. The sender is
+ * told either way. The service checks the permissions again.
  */
 export function QueriesScreen({
   section,
@@ -59,12 +60,13 @@ export function QueriesScreen({
   full: boolean;
   labels: QueriesLabels;
   idleReasons: readonly Option[];
-  actions: { confirm: Action; reject: Action };
+  actions: { confirm: Action; reject: Action; resolve?: Action };
 }) {
   const t = useTranslations("telegram.queries");
   const run = useActionRunner();
   const [confirming, setConfirming] = useState<{ item: QueryItem } | null>(null);
   const [rejecting, setRejecting] = useState<QueryItem | null>(null);
+  const [resolving, setResolving] = useState<QueryReport | null>(null);
   const kind = (k: string) =>
     t(`kinds.${(KINDS as readonly string[]).includes(k) ? k : "other"}` as never);
   const labelsFor: FieldLabels = {
@@ -77,11 +79,19 @@ export function QueriesScreen({
     unit: t("fields.unit"),
   };
   const fields = confirming ? fieldsFor(confirming.item, idleReasons, labelsFor) : [];
+  // One card per lift or project (CRM revision 1, remark 7): every report about it together.
+  const cards = groupByTarget(reports);
+  const where = (r: QueryReport) =>
+    r.target.kind === "elevator"
+      ? (labels.elevators[r.target.elevatorId]?.internalCode ?? t("lift"))
+      : r.target.kind === "project"
+        ? (labels.projects[r.target.projectId]?.number ?? t("project"))
+        : t("notALift");
 
   return (
     <>
       <PageHeader title={t(`${section}Title`)} description={t(`${section}Description`)} />
-      {reports.length === 0 ? (
+      {cards.length === 0 ? (
         <Card>
           <EmptyState title={t("empty")} description={t("emptyHint")} />
         </Card>
@@ -89,49 +99,51 @@ export function QueriesScreen({
         <>
           {full ? <Alert tone="info">{t("truncated", { n: QUERIES_LIMIT })}</Alert> : null}
           <ul className="flex flex-col gap-4" aria-label={t(`${section}Title`)}>
-            {reports.map((r) => (
+            {cards.map((r) => (
               <li key={r.visitId ?? r.messageId} data-testid="query-report">
                 <Card padding="none">
                   <ReportHead report={r} labels={labels} />
-                  <ul className="divide-y divide-border border-t border-border">
-                    {r.suggestions.map((s) => (
-                      <li
-                        key={s.id}
-                        className="flex flex-wrap items-center justify-between gap-3 px-card py-3"
-                        data-testid="query-suggestion"
-                      >
-                        <div className="flex min-w-0 flex-col gap-0.5">
-                          <span className="text-body">
-                            <span className="font-medium text-text">{kind(s.kind)}</span>
-                            {s.origin === "button" ? (
-                              <Badge tone="info" className="ms-2">
-                                {t("fromButton")}
-                              </Badge>
-                            ) : null}
-                          </span>
-                          <ProposalText item={s} idleReasons={idleReasons} />
-                        </div>
-                        <div className="flex gap-1">
-                          <Button
-                            size="sm"
-                            variant="secondary"
-                            iconLeft={<Check />}
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-card py-3">
+                    <ul
+                      className="flex min-w-0 flex-wrap gap-2"
+                      aria-label={t("statuses")}
+                      data-testid="query-suggestions"
+                    >
+                      {r.suggestions.map((s) => (
+                        <li
+                          key={s.id}
+                          data-testid="query-suggestion"
+                          className="flex items-center rounded-full border border-border bg-surface-muted ps-3 pe-1 text-secondary"
+                        >
+                          <button
+                            type="button"
+                            className="flex items-center gap-1.5 py-1 text-start hover:text-primary"
+                            title={t("editChip")}
                             onClick={() => setConfirming({ item: s })}
                           >
-                            {t("confirm")}
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            iconLeft={<X />}
+                            <span className="font-medium text-text">{kind(s.kind)}</span>
+                            {s.origin === "button" ? (
+                              <Badge tone="info">{t("fromButton")}</Badge>
+                            ) : null}
+                            <ProposalText item={s} idleReasons={idleReasons} />
+                          </button>
+                          <button
+                            type="button"
+                            aria-label={t("removeChip", { what: kind(s.kind) })}
+                            className="ms-1 rounded-full p-1 text-text-muted hover:bg-surface-hover hover:text-danger"
                             onClick={() => setRejecting(s)}
                           >
-                            {t("reject")}
-                          </Button>
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
+                            <X aria-hidden className="size-3.5" />
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                    {actions.resolve ? (
+                      <Button size="sm" iconLeft={<Check />} onClick={() => setResolving(r)}>
+                        {t("resolve")}
+                      </Button>
+                    ) : null}
+                  </div>
                 </Card>
               </li>
             ))}
@@ -167,6 +179,25 @@ export function QueriesScreen({
         }}
       />
       <ConfirmDialog
+        open={resolving !== null}
+        onOpenChange={(o) => !o && setResolving(null)}
+        title={resolving ? t("resolveTitle", { where: where(resolving) }) : ""}
+        description={
+          resolving
+            ? t("resolveDescription", {
+                what: resolving.suggestions.map((s) => kind(s.kind)).join(", "),
+              })
+            : ""
+        }
+        confirmLabel={t("resolve")}
+        onConfirm={async () => {
+          if (!resolving || !actions.resolve) return;
+          const items = resolving.suggestions.map(({ id, version }) => ({ id, version }));
+          const resolve = actions.resolve;
+          await run(() => resolve({ items }), t("resolved"));
+        }}
+      />
+      <ConfirmDialog
         open={rejecting !== null}
         onOpenChange={(o) => !o && setRejecting(null)}
         title={rejecting ? t("rejectTitle", { what: kind(rejecting.kind) }) : ""}
@@ -182,6 +213,56 @@ export function QueriesScreen({
       />
     </>
   );
+}
+
+/**
+ * Merges the reports about the same lift or project into one card, oldest
+ * first: their messages in time order, every photo and every suggestion.
+ * A report that names neither stays a card of its own.
+ */
+export function groupByTarget(reports: readonly QueryReport[]): QueryReport[] {
+  const cards = new Map<string, QueryReport>();
+  for (const r of reports) {
+    const key =
+      r.target.kind === "elevator"
+        ? `e:${r.target.elevatorId}`
+        : r.target.kind === "project"
+          ? `p:${r.target.projectId}`
+          : `m:${r.visitId ?? r.messageId}`;
+    const card = cards.get(key);
+    if (!card) {
+      cards.set(key, { ...r, entries: entriesOf(r), suggestions: [...r.suggestions] });
+      continue;
+    }
+    const seen = new Set(card.entries.map((e) => e.messageId));
+    const entries = [...card.entries, ...entriesOf(r).filter((e) => !seen.has(e.messageId))].sort(
+      (a, b) => new Date(a.sentAt).getTime() - new Date(b.sentAt).getTime(),
+    );
+    const media = new Set(card.media.map((m) => m.id));
+    cards.set(key, {
+      ...card,
+      entries,
+      sentAt: new Date(r.sentAt) < new Date(card.sentAt) ? r.sentAt : card.sentAt,
+      media: [...card.media, ...r.media.filter((m) => !media.has(m.id))],
+      suggestions: [...card.suggestions, ...r.suggestions],
+    });
+  }
+  return [...cards.values()];
+}
+
+/** A report's messages with words; a single report's own text when it has no list. */
+function entriesOf(r: QueryReport): QueryReport["entries"] {
+  if (r.entries.length > 0) return r.entries;
+  if (!(r.text ?? "").trim() && !(r.transcript ?? "").trim()) return [];
+  return [
+    {
+      messageId: r.messageId,
+      sentAt: r.sentAt,
+      text: r.text,
+      transcript: r.transcript,
+      senderName: r.senderName,
+    },
+  ];
 }
 
 function ReportHead({ report: r, labels }: { report: QueryReport; labels: QueriesLabels }) {

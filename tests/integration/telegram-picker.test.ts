@@ -15,6 +15,7 @@ import {
   approveTelegramGroup,
   CLOUD_FILE_LIMIT,
   confirmSuggestion,
+  resolveSuggestions,
   countQueries,
   createLinkCode,
   fetchMedia,
@@ -806,6 +807,70 @@ describeWithDb("telegram lift picker", () => {
         expect.objectContaining({ status: "confirmed", reason: "awaiting_parts" }),
       ]);
       expect(done.appliedRef).toBe(`servicing.idle_period:${rows[0]!.id}`);
+    });
+
+    it("resolves a card's chips in one go, or none of them (CRM revision 1, remark 7)", async () => {
+      const bacau = await lift("Asociația Bacău 4", "str. Bacău 4");
+      const servicing = { periodLock: { isLockedFrom } };
+      const sent = send(tech, maint, at(1004), { text: `${bacau.code} trebuie un contactor` });
+      expect(await sent.outcome).toBe("accepted");
+      const msg = (await message(MAINT, sent.id))!;
+      llm.answer({
+        items: [
+          item({ kind: "part", summary: "Contactor", part_name: "Contactor", quantity: 1 }),
+          item({ kind: "visit", summary: "Vizită" }),
+          item({ kind: "idle_end", summary: "Merge iar" }),
+        ],
+      });
+      const ready = await eventOf("telegram.message.ready.v1", msg.id);
+      await structureMessage(
+        db,
+        { structurer: llm, now: () => at(1004), servicing },
+        { messageId: msg.id, eventId: ready!.event_id },
+      );
+      const pending = (
+        await db.execute<{ id: string; version: number; kind: string }>(sql`
+          SELECT id, version, kind FROM telegram.suggestion
+           WHERE message_id = ${msg.id} AND status = 'pending' ORDER BY position`)
+      ).rows;
+      expect(pending.map((p) => p.kind)).toEqual(["part", "visit", "idle_end"]);
+      const items = pending.map(({ id, version }) => ({ id, version }));
+      const parts = async () =>
+        (
+          await db.execute(
+            sql`SELECT 1 FROM servicing.spare_part_charge WHERE elevator_id = ${bacau.id}`,
+          )
+        ).rows.length;
+
+      // "Back in service" with no open stop can't be applied: nothing is recorded.
+      await expect(
+        resolveSuggestions(db, admin, { items }, { servicing, now: () => at(1005) }),
+      ).rejects.toMatchObject({ code: "no_open_stop" });
+      expect(await parts()).toBe(0);
+      expect((await suggestions(msg.id)).map((r) => r.status)).toEqual([
+        "pending",
+        "pending",
+        "pending",
+      ]);
+
+      expect(
+        await resolveSuggestions(
+          db,
+          admin,
+          { items: items.slice(0, 2) },
+          { servicing, now: () => at(1005) },
+        ),
+      ).toEqual({ confirmed: 2 });
+      expect(await parts()).toBe(1);
+      expect((await suggestions(msg.id)).map((r) => r.status)).toEqual([
+        "confirmed",
+        "confirmed",
+        "pending",
+      ]);
+      const outsider = actor(newId(), "technician", ["identity.self.manage"]);
+      await expect(
+        resolveSuggestions(db, outsider, { items: [items[2]!] }, { servicing }),
+      ).rejects.toMatchObject({ code: "forbidden" });
     });
 
     it("sorts a named report into suggestions once, sending no client data", async () => {

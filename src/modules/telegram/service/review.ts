@@ -493,6 +493,41 @@ export async function confirmSuggestion(
   });
 }
 
+/** "Resolved" on a query card (CRM revision 1, remark 7): every chip it still holds. */
+export const resolveSuggestionsSchema = z.object({
+  items: z
+    .array(z.object({ id: z.uuid(), version: z.number().int().min(1) }))
+    .min(1)
+    .max(50)
+    .refine((items) => new Set(items.map((i) => i.id)).size === items.length, {
+      message: "duplicate",
+    }),
+});
+
+/**
+ * Confirms all the suggestions of one card, in the order given, in one
+ * transaction (CRM revision 1, remark 7): each as its own confirm would,
+ * with the values it suggested. One that can't be applied (a part with no
+ * name, a return with no open stop) refuses the lot, so nothing half-applies.
+ */
+export async function resolveSuggestions(
+  db: DbExecutor,
+  ctx: ActorContext,
+  input: z.input<typeof resolveSuggestionsSchema>,
+  deps: ReviewDeps,
+): Promise<{ confirmed: number }> {
+  authorizeReviewer(ctx);
+  const { items } = resolveSuggestionsSchema.parse(input);
+  return db.transaction(async (tx) => {
+    let confirmed = 0;
+    for (const item of items) {
+      const { outcome } = await confirmSuggestion(tx, ctx, item, deps);
+      if (outcome === "confirmed") confirmed += 1;
+    }
+    return { confirmed };
+  });
+}
+
 /** Most photos and videos one confirm carries into the lift's or project's history. */
 const MAX_HISTORY_MEDIA = 50;
 

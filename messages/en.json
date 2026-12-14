@@ -3689,7 +3689,14 @@
         "quantity": "Quantity",
         "unit": "Unit"
       },
-      "visitMessages": "Messages in this visit"
+      "visitMessages": "Messages in this visit",
+      "statuses": "Statuses",
+      "editChip": "Correct and confirm this one",
+      "removeChip": "Remove {what}",
+      "resolve": "Resolved",
+      "resolveTitle": "Resolve {where}",
+      "resolveDescription": "Records all of it in the history: {what}. The sender is told.",
+      "resolved": "Resolved; the sender was told"
     }
   },
   "sms": {

@@ -16,7 +16,11 @@ import { type ActorContext, can } from "@/platform/actor";
 import { getDb } from "@/platform/db";
 import { newId } from "@/platform/ids";
 
-import { confirmQueryAction, rejectQueryAction } from "../admin/telegram/actions";
+import {
+  confirmQueryAction,
+  rejectQueryAction,
+  resolveQueryAction,
+} from "../admin/telegram/actions";
 
 const PERMISSION = {
   maintenance: "telegram.review.maintenance",
@@ -53,7 +57,11 @@ export async function QueriesPage({
       full={full}
       labels={labels}
       idleReasons={idleReasons}
-      actions={{ confirm: confirmQueryAction, reject: rejectQueryAction }}
+      actions={{
+        confirm: confirmQueryAction,
+        reject: rejectQueryAction,
+        resolve: resolveQueryAction,
+      }}
     />
   );
 }
