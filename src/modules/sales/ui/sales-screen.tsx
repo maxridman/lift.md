@@ -305,7 +305,12 @@ export function SalesScreen({
           }}
           fields={[
             { name: "title", label: t("opportunityTitle"), required: true },
-            { name: "prospectName", label: t("prospectName"), hint: t("prospectHint") },
+            {
+              name: "prospectName",
+              label: t("prospectName"),
+              hint: t("prospectHint"),
+              conditional: true,
+            },
             { name: "prospectPhone", label: t("prospectPhone"), kind: "tel" },
             { name: "prospectEmail", label: t("prospectEmail"), kind: "email" },
             {

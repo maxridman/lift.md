@@ -53,6 +53,8 @@ export interface FormFieldProps<T extends FieldValues, N extends FieldPath<T>> {
   label: ReactNode;
   hint?: ReactNode;
   required?: boolean;
+  /** Required only together with another field: no "(optional)" mark, and the schema says when. */
+  conditional?: boolean;
   className?: string;
   render: (
     field: ControllerRenderProps<T, N> & FieldControlProps & { invalid: boolean },
@@ -64,6 +66,7 @@ export function FormField<T extends FieldValues, N extends FieldPath<T>>({
   label,
   hint,
   required,
+  conditional,
   className,
   render,
 }: FormFieldProps<T, N>) {
@@ -79,7 +82,7 @@ export function FormField<T extends FieldValues, N extends FieldPath<T>>({
           label={label}
           hint={hint}
           required={required}
-          optionalLabel={tUi("optional")}
+          optionalLabel={conditional ? undefined : tUi("optional")}
           className={className}
         >
           {(controlProps) => render({ ...field, ...controlProps, invalid: !!fieldState.error })}

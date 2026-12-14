@@ -113,7 +113,7 @@ One table system for every module, built on TanStack Table v9 with TailAdmin's t
 
 | Component | Key props | First needed | Status |
 |---|---|---|---|
-| `Form`, `FormField` | react-hook-form `form`, `name`, `label`, `hint`; renders `Field` and maps errors by code | Phase 2 | built (M0) |
+| `Form`, `FormField` | react-hook-form `form`, `name`, `label`, `hint`, `conditional` (required only together with another field: no "(optional)" mark; the schema's refine names the rule, e.g. a lead's prospect or client and building); renders `Field` and maps errors by code | Phase 2 | built (M0) |
 | `SearchableSelect` | `options`, `value`, `onChange` (in-memory filtering; `loadOptions` was planned but never built: server search is `SearchCombobox`) | Phase 2 | built (M0) |
 | `SearchCombobox` | `load(query) => Promise<T[]>` (debounced, `debounceMs` 300, from `minLength` 2), `toOption(item) => {key, label, hint?, detail?}`, `onSelect(item)`; status line for too short, searching, nothing found and failed; holds no form value (picking fills other fields), free text stays possible; `/ui-preview` forms screen, `src/ui/forms/search-combobox.test.tsx` | Company directory ([ADR-062](DECISIONS.md#adr-062)) | built |
 | `MultiSelect` | as `SearchableSelect`, with `value: string[]` and chips | Phase 2 | planned |

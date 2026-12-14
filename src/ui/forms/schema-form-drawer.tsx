@@ -65,6 +65,8 @@ export interface FieldSpec {
   label: string;
   kind?: FieldKind;
   required?: boolean;
+  /** Required only together with another field (see FormField). */
+  conditional?: boolean;
   hint?: string;
   options?: readonly { value: string; label: string; hint?: string }[];
   /** For "files": the upload purpose, picker filter, camera button and cap. */
@@ -340,6 +342,7 @@ function FieldInput({ spec }: { spec: FieldSpec }) {
       label={spec.label}
       hint={spec.hint}
       required={spec.required}
+      conditional={spec.conditional}
       render={({ invalid, value, onChange, onBlur, name, ref, ...aria }) => {
         switch (kind) {
           case "textarea":

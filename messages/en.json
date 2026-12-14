@@ -354,6 +354,7 @@
   },
   "errors": {
     "required": "Required",
+    "applicantOrSite": "Enter the prospect or choose a client and building",
     "invalid": "Invalid value",
     "tooShort": "At least {min} characters",
     "tooLong": "At most {max} characters",
@@ -2734,7 +2735,7 @@
     "markLostDescription": "{number} moves to Lost. Say why, so the team can learn from it.",
     "lost": "Marked lost",
     "prospectName": "Prospect",
-    "prospectHint": "Who asked: an association, a developer or a person.",
+    "prospectHint": "Who asked: an association, a developer or a person. Needed when no client and building is chosen.",
     "prospectPhone": "Phone",
     "prospectEmail": "Email",
     "site": "Client and Building",

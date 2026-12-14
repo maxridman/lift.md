@@ -354,6 +354,7 @@
   },
   "errors": {
     "required": "Câmp obligatoriu",
+    "applicantOrSite": "Completați solicitantul sau alegeți clientul și clădirea",
     "invalid": "Valoare nevalidă",
     "tooShort": "Cel puțin {min} caractere",
     "tooLong": "Cel mult {max} caractere",
@@ -2734,7 +2735,7 @@
     "markLostDescription": "{number} trece la Pierdute. Spuneți motivul, ca echipa să învețe din el.",
     "lost": "Marcată pierdută",
     "prospectName": "Solicitant",
-    "prospectHint": "Cine a cerut: o asociație, un dezvoltator sau o persoană.",
+    "prospectHint": "Cine a cerut: o asociație, un dezvoltator sau o persoană. Necesar dacă nu alegeți clientul și clădirea.",
     "prospectPhone": "Telefon",
     "prospectEmail": "E-mail",
     "site": "Client și Clădire",

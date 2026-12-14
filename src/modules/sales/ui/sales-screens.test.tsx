@@ -183,6 +183,20 @@ describe("SalesScreen", () => {
     expect(acts.markLost).toHaveBeenCalledWith({ id: ID, reason: "Chose a competitor" });
   });
 
+  it("New Lead: the prospect has no '(optional)' mark and an empty lead says what is missing", async () => {
+    const acts = renderBoard(true);
+    await userEvent.click(screen.getByRole("button", { name: "New Lead" }));
+    const drawer = await screen.findByRole("dialog", { name: "New Lead" });
+    const applicant = within(drawer).getByText("Prospect").closest("label");
+    expect(applicant?.textContent).not.toMatch(/optional/i);
+    await userEvent.type(within(drawer).getByRole("textbox", { name: /^Title/ }), "Lift for bl. 3");
+    await userEvent.click(within(drawer).getByRole("button", { name: "Save" }));
+    expect(
+      await within(drawer).findByText("Enter the prospect or choose a client and building"),
+    ).toBeTruthy();
+    expect(acts.createLead).not.toHaveBeenCalled();
+  });
+
   it("leaves Won out of the move menu (won only by an approved offer)", async () => {
     renderBoard(true);
     await userEvent.click(screen.getByRole("button", { name: /^Move OP-0001/ }));
