@@ -20,8 +20,11 @@ export interface CardItem {
 
 export interface CardFacts {
   lift: string;
-  /** The lift's open stop now (any chat's), or null: in service. */
-  stop: { from: string; status: "reported" | "confirmed" } | null;
+  /**
+   * The lift's open stop now (any chat's), or null: in service. `broken` (red) or
+   * not (orange: no power or another problem, Max 2026-12-14).
+   */
+  stop: { from: string; status: "reported" | "confirmed"; broken?: boolean } | null;
   items: readonly CardItem[];
   photos: number;
   updatedAt: Date;
@@ -32,6 +35,8 @@ export interface CardFacts {
 export interface CardTexts {
   stopped(from: string): string;
   stoppedConfirmed(from: string): string;
+  stoppedOther(from: string): string;
+  stoppedOtherConfirmed(from: string): string;
   inService: string;
   kind(kind: string): string;
   pending: string;
@@ -89,17 +94,22 @@ function itemLine(item: CardItem, t: CardTexts, mark: string): string {
  * (the lift card /problems opens, Max 2026-12-14); a number stays with its
  * item when older ones give way.
  */
+function stopLine(stop: NonNullable<CardFacts["stop"]>, t: CardTexts): string {
+  const from = shortDay(stop.from);
+  const confirmed = stop.status === "confirmed";
+  if (stop.broken === false) {
+    return `🟠 ${confirmed ? t.stoppedOtherConfirmed(from) : t.stoppedOther(from)}`;
+  }
+  return `🔴 ${confirmed ? t.stoppedConfirmed(from) : t.stopped(from)}`;
+}
+
 export function renderCard(
   facts: CardFacts,
   t: CardTexts,
   opts: { numbered?: boolean } = {},
 ): string {
   const head = `🛗 ${facts.lift}`;
-  const status = facts.stop
-    ? facts.stop.status === "confirmed"
-      ? `⛔ ${t.stoppedConfirmed(shortDay(facts.stop.from))}`
-      : `⛔ ${t.stopped(shortDay(facts.stop.from))}`
-    : `🟢 ${t.inService}`;
+  const status = facts.stop ? stopLine(facts.stop, t) : `🟢 ${t.inService}`;
   const tail = [
     ...(facts.photos > 0 ? [`📷 ${t.photos(facts.photos)}`] : []),
     facts.closedAt

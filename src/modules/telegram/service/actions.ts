@@ -35,6 +35,7 @@ import {
   proposalFor,
   type QuickAction,
   saysStopped,
+  stopReasonOf,
 } from "../engine/actions";
 import { causeId } from "../engine/ids";
 import { cleanText, type SuggestionKind, withoutLiftCodes } from "../engine/structure";
@@ -79,6 +80,7 @@ type Callback = NonNullable<TgUpdate["callback_query"]>;
 const LABEL: Record<QuickAction, Parameters<Translate>[0]> = {
   visit: "actionVisit",
   stopped: "actionStopped",
+  halted: "actionHalted",
   back: "actionBack",
   part: "actionPart",
   progress: "actionProgress",
@@ -86,6 +88,7 @@ const LABEL: Record<QuickAction, Parameters<Translate>[0]> = {
 };
 const ASK: Partial<Record<QuickAction, Parameters<Translate>[0]>> = {
   stopped: "askStopped",
+  halted: "askHalted",
   part: "askPart",
   progress: "askProgress",
   materials: "askMaterials",
@@ -100,7 +103,7 @@ const ADDED_TEXT = {
 
 /** What a 'detail' conversation keeps: the action and when its button was pressed. */
 const detailSchema = z.strictObject({
-  action: z.enum(["stopped", "part", "progress", "materials"]),
+  action: z.enum(["stopped", "halted", "part", "progress", "materials"]),
   at: z.iso.datetime(),
   /** ✏️ on the lift card: the item the answer replaces (lift-card.ts). */
   replaces: z.uuid().optional(),
@@ -289,10 +292,16 @@ function liftCardAgain(
   });
 }
 
+/** 🔴 Broken or 🟠 No power / other: both put the lift Out of Service. */
+function isStop(action: QuickAction): action is "stopped" | "halted" {
+  return action === "stopped" || action === "halted";
+}
+
 /** What a needs-detail action makes, for a model suggestion's kind. */
 /** Only kinds that match one button exactly (a model "part" may be either part button). */
 const MODEL_KIND: Partial<Record<QuickAction, SuggestionKind>> = {
   stopped: "idle_start",
+  halted: "idle_start",
   progress: "progress",
 };
 
@@ -323,19 +332,19 @@ async function knownFromReport(
       (s) => s.origin === "structurer" && s.status === "pending" && s.kind === kind,
     ) ??
     // A visit's note that only described the fault is the stop's reason once it is pressed.
-    (action === "stopped" && root.visitId
+    (isStop(action) && root.visitId
       ? suggestions.findLast(
           (s) => s.origin === "structurer" && s.status === "pending" && s.kind === "other",
         )
       : undefined);
   if (model) {
     // The technician's own press is their word: a stop is applied, the model's guess retired.
-    if (action === "stopped") {
+    if (isStop(action)) {
       return { kind: "model", detail: saidIn(model.proposal), model };
     }
     return { kind: "recorded", detail: saidIn(model.proposal) };
   }
-  if (action !== "stopped") return undefined;
+  if (!isStop(action)) return undefined;
   const detail = root.visitId
     ? await visitWords(step, root.visitId)
     : cleanText(await wordsOf(step, root), MAX_DETAIL);
@@ -655,7 +664,7 @@ export async function addSuggestion(
   });
   if (target.kind === "elevator") await askForPhoto(tx, root, { id, kind, proposal });
   // A technician's stop or return changes the lift's status at once (Max, 2026-12-14).
-  if (target.kind === "elevator" && (action === "stopped" || action === "back")) {
+  if (target.kind === "elevator" && (isStop(action) || action === "back")) {
     const applied = await applyStatusNow(
       step,
       sender.actor,
@@ -664,6 +673,7 @@ export async function addSuggestion(
       action,
       { id, version: 1 },
       detail,
+      stopReasonOf(proposal),
     );
     if (applied) return "applied";
   }

@@ -5,10 +5,12 @@ import type { Proposal, SuggestionKind, TargetKind } from "./structure";
  * buttons sit under the bot's "Saved for …" confirmation; a press becomes a
  * suggestion (origin "button") for office review, like the structurer's.
  */
-export type QuickAction = "visit" | "stopped" | "back" | "part" | "progress" | "materials";
+export type QuickAction =
+  "visit" | "stopped" | "halted" | "back" | "part" | "progress" | "materials";
 
 const ACTIONS_FOR: Record<TargetKind, readonly QuickAction[]> = {
-  elevator: ["visit", "stopped", "back", "part"],
+  // Max 2026-12-14: Out of Service is either broken (stopped) or no power / other (halted).
+  elevator: ["visit", "stopped", "halted", "back", "part"],
   project: ["progress", "materials"],
   none: [],
 };
@@ -26,6 +28,7 @@ export function actionsFor(targetKind: TargetKind): readonly QuickAction[] {
 const CODE: Record<QuickAction, string> = {
   visit: "v",
   stopped: "s",
+  halted: "h",
   back: "b",
   part: "p",
   progress: "g",
@@ -57,7 +60,11 @@ export function isActionData(data: string | undefined): boolean {
 /** Actions that ask one more message (the reason, the part, what was done). */
 export function needsDetail(action: QuickAction): boolean {
   return (
-    action === "stopped" || action === "part" || action === "progress" || action === "materials"
+    action === "stopped" ||
+    action === "halted" ||
+    action === "part" ||
+    action === "progress" ||
+    action === "materials"
   );
 }
 
@@ -69,6 +76,7 @@ export function fitsTarget(action: QuickAction, targetKind: TargetKind): boolean
 const KIND: Record<QuickAction, SuggestionKind> = {
   visit: "visit",
   stopped: "idle_start",
+  halted: "idle_start",
   back: "idle_end",
   part: "part",
   progress: "progress",
@@ -117,7 +125,21 @@ export function proposalFor(
     case "back":
       return { kind: KIND[action], proposal: { ...base, summary: null } };
     case "stopped":
-      return { kind: KIND[action], proposal: { ...base, summary: detail, reason: detail } };
+    case "halted":
+      return {
+        kind: KIND[action],
+        proposal: {
+          ...base,
+          summary: detail,
+          reason: detail,
+          stop_reason:
+            action === "stopped"
+              ? "breakdown"
+              : saysNoPower(detail ?? "")
+                ? "power_outage"
+                : "other",
+        },
+      };
     case "progress":
       return { kind: KIND[action], proposal: { ...base, summary: detail } };
     case "part":
@@ -165,6 +187,55 @@ const LIFT_WORDS = ["lift", "liftul", "ascensorul", "лифт", "лифты"];
 
 function fold(text: string): string {
   return text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+}
+
+/** Servicing's stop reasons the bot records (`@/modules/servicing` IDLE_REASONS). */
+export type StopReason = "breakdown" | "power_outage" | "other";
+const STOP_REASONS = new Set<string>(["breakdown", "power_outage", "other"]);
+
+/**
+ * Phrases for a power cut (RO, RU, EN), diacritics folded. Only explicit ones:
+ * "curentă", "motor electric" or "lumina din cabină" are no power cut, and a
+ * misread would keep a broken lift's days billed.
+ */
+const NO_POWER = new RegExp(
+  [
+    "fara (curent|lumina|energie)",
+    "nu (este|e|avem|are|exista) (curent|lumina|energie)",
+    "lipsa (de )?(curent|energie)",
+    "lipseste curentul",
+    "curentul (a fost |e |este )?(oprit|deconectat|lipseste|intrerupt)",
+    "(pana|cadere) de curent",
+    "deconectat de la (curent|retea)",
+    "нет (света|электричеств|напряжени|питани)",
+    "отключ\\p{L}* (свет|электр)",
+    "обесточ",
+    "no (power|electricity)",
+    "power (outage|cut)",
+  ]
+    .map((phrase) => `(^|[^\\p{L}])${phrase}`)
+    .join("|"),
+  "u",
+);
+
+export function saysNoPower(text: string): boolean {
+  return NO_POWER.test(fold(text));
+}
+
+/**
+ * The servicing reason a stop suggestion records: the button the technician
+ * pressed (🔴 broken, 🟠 no power / other), else for the model's stop "no
+ * power" when its words say so, else a breakdown.
+ */
+export function stopReasonOf(proposal: unknown): StopReason {
+  const p = (proposal ?? {}) as Record<string, unknown>;
+  if (typeof p.stop_reason === "string" && STOP_REASONS.has(p.stop_reason)) {
+    return p.stop_reason as StopReason;
+  }
+  // 🔴 pressed before stop reasons were kept: a breakdown, whatever the words say.
+  if (p.button === "stopped") return "breakdown";
+  const words = [p.reason, p.summary].filter((v): v is string => typeof v === "string").join(" ");
+  return saysNoPower(words) ? "power_outage" : "breakdown";
 }
 
 /** True when the words say the lift is stopped or broken (diacritics folded). */
