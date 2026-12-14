@@ -12,7 +12,7 @@ import { Conflict, DomainError } from "@/platform/problem";
 
 import type { MessageRow } from "../db/messages";
 import { updateSuggestion } from "../db/review";
-import type { QuickAction } from "../engine/actions";
+import { type QuickAction, type StopReason, stopReasonOf } from "../engine/actions";
 
 /**
  * A technician's own word changes the lift's status at once (Max,
@@ -37,9 +37,14 @@ export async function applyStatusNow(
   actor: ActorContext,
   root: MessageRow,
   elevatorId: string,
-  action: Extract<QuickAction, "stopped" | "back">,
+  action: Extract<QuickAction, "stopped" | "halted" | "back">,
   suggestion: { id: string; version: number },
   detail: string | null,
+  /**
+   * The stop's servicing reason (Max 2026-12-14: broken, or no power / other); by
+   * default read from the words (a model's stop that says "no power" is a power outage).
+   */
+  reason: StopReason = stopReasonOf({ reason: detail }),
 ): Promise<boolean> {
   // The technician: the bot acts on their behalf (`actorOnBehalfOf`).
   const userId = actor.kind === "user" ? actor.userId : actor.onBehalfOf;
@@ -54,11 +59,13 @@ export async function applyStatusNow(
   try {
     await step.tx.transaction(async (sp) => {
       let appliedRef: string;
-      if (action === "stopped") {
+      if (action !== "back") {
+        // Billing follows the reason's kind unless the Head of Servicing switches it
+        // (servicing `defaultBillingExclusion`, ADR-077).
         const { id } = await recordIdlePeriod(
           sp,
           actor,
-          { elevatorId, from: today, reason: "breakdown", note: detail },
+          { elevatorId, from: today, reason, note: detail },
           deps,
         );
         appliedRef = `servicing.idle_period:${id}`;

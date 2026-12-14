@@ -8,13 +8,15 @@ import {
   parsePart,
   proposalFor,
   saysStopped,
+  saysNoPower,
+  stopReasonOf,
 } from "./actions";
 
 const ID = "01936b2a-7c00-7000-8000-000000000001";
 
 describe("quick action buttons", () => {
   it("offers lift actions on a lift, project actions on a project, none otherwise", () => {
-    expect(actionsFor("elevator")).toEqual(["visit", "stopped", "back", "part"]);
+    expect(actionsFor("elevator")).toEqual(["visit", "stopped", "halted", "back", "part"]);
     expect(actionsFor("project")).toEqual(["progress", "materials"]);
     expect(actionsFor("none")).toEqual([]);
     expect(fitsTarget("visit", "project")).toBe(false);
@@ -43,6 +45,7 @@ describe("quick action buttons", () => {
     expect(needsDetail("visit")).toBe(false);
     expect(needsDetail("back")).toBe(false);
     expect(needsDetail("stopped")).toBe(true);
+    expect(needsDetail("halted")).toBe(true);
     expect(needsDetail("part")).toBe(true);
     expect(needsDetail("progress")).toBe(true);
     expect(needsDetail("materials")).toBe(true);
@@ -83,8 +86,19 @@ describe("proposalFor", () => {
         at: "2026-12-13T10:00:00.000Z",
         summary: "door motor burnt",
         reason: "door motor burnt",
+        stop_reason: "breakdown",
       },
     });
+  });
+
+  it("files a stop that is not a breakdown as no power or other (Max 2026-12-14)", () => {
+    expect(proposalFor("halted", { detail: "nu este curent in bloc", at })).toMatchObject({
+      kind: "idle_start",
+      proposal: { button: "halted", reason: "nu este curent in bloc", stop_reason: "power_outage" },
+    });
+    expect(
+      proposalFor("halted", { detail: "клиент попросил отключить", at }).proposal,
+    ).toMatchObject({ stop_reason: "other" });
   });
 
   it("parses the part and cuts long details", () => {
@@ -93,6 +107,44 @@ describe("proposalFor", () => {
     expect(part.proposal).toMatchObject({ part_name: "anchor bolts", quantity: 40, unit: "buc" });
     const long = proposalFor("progress", { detail: "a".repeat(900), at });
     expect((long.proposal.summary as string).length).toBe(500);
+  });
+});
+
+describe("stopReasonOf", () => {
+  it("takes the technician's choice, else reads no power from the words, else a breakdown", () => {
+    expect(stopReasonOf({ stop_reason: "other", reason: "fara curent" })).toBe("other");
+    expect(stopReasonOf({ reason: "Nu e lumină în bloc" })).toBe("power_outage");
+    expect(stopReasonOf({ summary: "нет света в доме" })).toBe("power_outage");
+    expect(stopReasonOf({ reason: "contactor ars" })).toBe("breakdown");
+    expect(stopReasonOf({ stop_reason: "nonsense" })).toBe("breakdown");
+    expect(stopReasonOf(null)).toBe("breakdown");
+    expect(stopReasonOf({ button: "stopped", reason: "fara curent, lift oprit" })).toBe(
+      "breakdown",
+    );
+  });
+
+  it("hears only an explicit power cut", () => {
+    for (const cut of [
+      "Nu este curent in bloc",
+      "fără curent",
+      "pană de curent",
+      "нет света",
+      "отключили электричество",
+      "дом обесточен",
+      "no power",
+    ]) {
+      expect(saysNoPower(cut)).toBe(true);
+    }
+    for (const not of [
+      "revizie curentă",
+      "motor electric ars",
+      "luminile din cabină",
+      "светофор",
+      "токарный станок",
+      "contactor ars",
+    ]) {
+      expect(saysNoPower(not)).toBe(false);
+    }
   });
 });
 

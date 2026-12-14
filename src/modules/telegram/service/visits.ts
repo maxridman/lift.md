@@ -1,6 +1,6 @@
 import { recordAudit } from "@/modules/audit";
 import { matchElevators } from "@/modules/register";
-import { getOpenIdlePeriod } from "@/modules/servicing";
+import { getOpenIdlePeriod, type IdleReason, idleReasonKind } from "@/modules/servicing";
 import { linkTelegramTasks } from "@/modules/tasks";
 import { type ActorContext, can, systemActor } from "@/platform/actor";
 import { todayInChisinau } from "@/platform/dates";
@@ -27,7 +27,7 @@ import {
   touchVisit,
   type VisitRow,
 } from "../db/visits";
-import { actionsFor, encodeAction } from "../engine/actions";
+import { actionsFor, encodeAction, stopReasonOf } from "../engine/actions";
 import { type CardFacts, type CardItem, type CardItemStatus, renderCard } from "../engine/card";
 import { causeId } from "../engine/ids";
 import { linkLocale, botText } from "../engine/texts";
@@ -202,6 +202,8 @@ export async function askForPhoto(
   item: { id: string; kind: string; proposal: unknown },
 ): Promise<void> {
   if (!report.visitId || !PHOTO_KINDS.has(item.kind)) return;
+  // No power or a client's request: nothing broken to photograph or order.
+  if (item.kind === "idle_start" && stopReasonOf(item.proposal) !== "breakdown") return;
   if ((await countVisitPhotos(tx, report.visitId)) > 0) return;
   const chat = await selectChatById(tx, report.chatId);
   if (!chat || chat.status !== "approved") return;
@@ -287,6 +289,7 @@ export function detailOf(kind: string, proposal: unknown): string | null {
 /** The card's own words for each kind (a stop is a fault, "other" a note). */
 const KIND_KEY = {
   idle_start: "cardKindStop",
+  idle_halt: "cardKindHalt",
   idle_end: "kindIdleEnd",
   part: "kindPart",
   visit: "cardKindVisit",
@@ -330,7 +333,11 @@ export async function visitCardFacts(tx: DbExecutor, visitRow: VisitRow, request
     return status
       ? [
           {
-            kind: s.kind,
+            // A stop that is not a breakdown reads "stopped, not broken" (Max 2026-12-14).
+            kind:
+              s.kind === "idle_start" && stopReasonOf(s.proposal) !== "breakdown"
+                ? "idle_halt"
+                : s.kind,
             detail: detailOf(s.kind, s.proposal),
             status,
             rejectReason: s.rejectReason,
@@ -345,7 +352,13 @@ export async function visitCardFacts(tx: DbExecutor, visitRow: VisitRow, request
   });
   const facts: CardFacts = {
     lift: found ? [found.internalCode, found.label].filter(Boolean).join(" · ") : "—",
-    stop: stop ? { from: stop.from, status: stop.status } : null,
+    stop: stop
+      ? {
+          from: stop.from,
+          status: stop.status,
+          broken: idleReasonKind(stop.reason as IdleReason) !== "other",
+        }
+      : null,
     items,
     photos,
     updatedAt: visitRow.lastReportAt,
@@ -382,6 +395,8 @@ export function cardTexts(t: Translate) {
   return {
     stopped: (from: string) => t("cardStopped", { from }),
     stoppedConfirmed: (from: string) => t("cardStoppedConfirmed", { from }),
+    stoppedOther: (from: string) => t("cardStoppedOther", { from }),
+    stoppedOtherConfirmed: (from: string) => t("cardStoppedOtherConfirmed", { from }),
     inService: t("cardInService"),
     kind: (kind: string) => t(KIND_KEY[kind as keyof typeof KIND_KEY] ?? "kindOther"),
     pending: t("cardPending"),
@@ -397,6 +412,7 @@ export function cardTexts(t: Translate) {
 const ACTION_LABEL = {
   visit: "actionVisit",
   stopped: "actionStopped",
+  halted: "actionHalted",
   back: "actionBack",
   part: "actionPart",
   progress: "actionProgress",
