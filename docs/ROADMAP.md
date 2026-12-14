@@ -370,6 +370,6 @@ flowchart LR
 - [x] The whole row is the link with the blue hover, one tab stop per row, row controls stay clickable (`data-table.test.tsx`).
 - [x] Sticker preview on the elevator page for sticker managers; a locality pick zooms the map; Share gives a valid Google Maps URL (`map-link.test.ts`).
 - [x] 30-day month, 6 stopped days, fee 1,500.00 lei: 300.00 lei off shown in blue bold; generating for ticked clients leaves the others alone (`billing-statements.test.ts`, `billing-screens.test.tsx`).
-- [ ] PR B: approve without price creates a purchase request with responsible person and media; unpriced billable part warns at close; a stop marked "not excluded" keeps the whole fee; Resolved applies every chip in one transaction with audit rows.
+- [x] PR B: approve without price creates a purchase request with responsible person and media; unpriced billable part warns at close; a stop marked "not excluded" keeps the whole fee; Resolved applies every chip in one transaction with audit rows (`procurement-bridges.test.ts` "sends an unpriced part...", `servicing-records.test.ts` "approves a part with or without a price..." and "switch a stop in or out of billing", `telegram-picker.test.ts` "resolves a card's chips", `queue-screens.test.tsx`, `queries-screen.test.tsx`).
 - [ ] PR C: add and list receivables by period and type; a payment against a manual receivable lowers it; RBAC tests for `billing.receivable_type.manage`.
 - [ ] Standard gate green on each PR; code, security and database reviews recorded in the PR and PROGRESS.
