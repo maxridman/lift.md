@@ -140,6 +140,7 @@
     "openMenu": "Deschide meniul",
     "collapseSidebar": "Restrânge bara laterală",
     "expandSidebar": "Extinde bara laterală",
+    "toggleSection": "Arată sau ascunde paginile din {section}",
     "back": "Înapoi",
     "search": {
       "open": "Caută",

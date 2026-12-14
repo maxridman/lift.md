@@ -140,6 +140,7 @@
     "openMenu": "Open menu",
     "collapseSidebar": "Collapse sidebar",
     "expandSidebar": "Expand sidebar",
+    "toggleSection": "Show or hide {section} pages",
     "back": "Back",
     "search": {
       "open": "Search",

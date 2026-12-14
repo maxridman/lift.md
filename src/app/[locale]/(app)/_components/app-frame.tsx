@@ -60,8 +60,6 @@ import { searchRegisterAction } from "@/modules/register/ui/search";
 import type { ShellPrefs, UserPreferences } from "@/platform/prefs";
 import { AppShell, type NavGroup, type SearchResult } from "@/ui";
 
-import { defaultNavSections } from "../_lib/nav-sections";
-
 /** The signed-in shell: navigation by permission (cosmetic; every page checks again). */
 export function AppFrame({
   user,
@@ -92,8 +90,8 @@ export function AppFrame({
       {
         id: "overview",
         label: t("groupOverview"),
-        // Top-level links with no heading, above the foldable sections.
-        foldable: false,
+        // Home or Overview is the row itself; Tasks, Mail and Files fold under it (Max, 2026-12-14).
+        lead: true,
         items: [
           {
             id: "home",
@@ -483,7 +481,6 @@ export function AppFrame({
       },
     ];
   }, [t]);
-  const defaultSections = useMemo(() => defaultNavSections(user.role), [user.role]);
   const canSearch = permissions.includes("register.read");
   const onSearch = useCallback(
     async (q: string): Promise<SearchResult[]> => {
@@ -502,7 +499,6 @@ export function AppFrame({
   return (
     <AppShell
       nav={nav}
-      defaultOpenSections={defaultSections}
       user={{ name: user.name, email: user.email, roleLabel: user.roleLabel }}
       permissions={permissions}
       initialPrefs={prefs}

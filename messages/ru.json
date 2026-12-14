@@ -140,6 +140,7 @@
     "openMenu": "Открыть меню",
     "collapseSidebar": "Свернуть боковую панель",
     "expandSidebar": "Развернуть боковую панель",
+    "toggleSection": "Показать или скрыть страницы раздела «{section}»",
     "back": "Назад",
     "search": {
       "open": "Поиск",

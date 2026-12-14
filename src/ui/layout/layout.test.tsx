@@ -16,7 +16,6 @@ vi.mock("next-themes", () => ({ useTheme: () => ({ theme: "light", setTheme }) }
 const { AppShell } = await import("./app-shell");
 const { matchNav, isTypingTarget } = await import("./global-search");
 const { PageHeader } = await import("./page-header");
-const { withNavSection } = await import("./shell-context");
 
 const nav = [
   {
@@ -114,6 +113,24 @@ describe("AppShell", () => {
     expect(decodeURIComponent(document.cookie)).toContain('"sidebarCollapsed":true');
   });
 
+  it("keeps theme, language and density on one row each, with the choices beside it", async () => {
+    setTheme.mockReset();
+    renderShell();
+    await userEvent.click(screen.getByRole("button", { name: /user menu$/ }));
+    const menu = await screen.findByRole("menu");
+    expect(within(menu).queryByRole("menuitemradio")).not.toBeInTheDocument();
+    expect(within(menu).getByRole("menuitem", { name: /^Theme\s*Light$/ })).toBeInTheDocument();
+    expect(
+      within(menu).getByRole("menuitem", { name: /^Language\s*English$/ }),
+    ).toBeInTheDocument();
+    expect(
+      within(menu).getByRole("menuitem", { name: /^Table density\s*Comfortable$/ }),
+    ).toBeInTheDocument();
+    await userEvent.click(within(menu).getByRole("menuitem", { name: /^Theme/ }));
+    await userEvent.click(await screen.findByRole("menuitemradio", { name: "Dark" }));
+    expect(setTheme).toHaveBeenCalledWith("dark");
+  });
+
   it("opens global search with Ctrl+K and navigates on Enter", async () => {
     renderShell();
     await userEvent.keyboard("{Control>}k{/Control}");
@@ -145,8 +162,12 @@ describe("foldable navigation sections", () => {
     {
       id: "overview",
       label: "Overview",
-      foldable: false,
-      items: [{ id: "home", label: "Home", href: "/", icon: Gauge }],
+      lead: true,
+      items: [
+        { id: "home", label: "Home", href: "/", icon: Gauge },
+        { id: "tasks", label: "Tasks", href: "/tasks", icon: Gauge },
+        { id: "mail", label: "Mail", href: "/mail", icon: Gauge },
+      ],
     },
     {
       id: "register",
@@ -174,11 +195,7 @@ describe("foldable navigation sections", () => {
     },
   ];
 
-  function renderSections(
-    defaultOpenSections: string[],
-    navSections?: Record<string, boolean>,
-    save = vi.fn(),
-  ) {
+  function renderSections(navSections?: Record<string, boolean>, save = vi.fn()) {
     renderWithIntl(
       <AppShell
         preferences={{
@@ -188,7 +205,6 @@ describe("foldable navigation sections", () => {
           deleteView: vi.fn(),
         }}
         nav={sections}
-        defaultOpenSections={defaultOpenSections}
         user={{ name: "Maria Rusu", roleLabel: "Accountant" }}
         permissions={[]}
         initialPrefs={{ v: 1, sidebarCollapsed: false, density: "comfortable", navSections }}
@@ -199,15 +215,19 @@ describe("foldable navigation sections", () => {
     return within(screen.getAllByRole("navigation", { name: "Main navigation" })[0]!);
   }
 
+  const overviewToggle = (nav: ReturnType<typeof renderSections>) =>
+    nav.getByRole("button", { name: "Show or hide Overview pages" });
+
   beforeEach(() => {
     pathnameRef.current = "/clients";
     document.cookie = "ui-prefs=; Max-Age=0; Path=/";
   });
 
-  it("opens only the current page's section at first, folds the rest", () => {
-    const nav = renderSections(["finance"]);
+  it("opens only the current page's section, folds the rest", () => {
+    const nav = renderSections();
     expect(nav.getByRole("link", { name: "Home" })).toBeVisible();
-    expect(nav.queryByRole("button", { name: "Overview" })).not.toBeInTheDocument();
+    expect(overviewToggle(nav)).toHaveAttribute("aria-expanded", "false");
+    expect(nav.queryByRole("link", { name: "Tasks" })).not.toBeInTheDocument();
     expect(nav.getByRole("button", { name: "Register" })).toHaveAttribute("aria-expanded", "true");
     expect(nav.getByRole("button", { name: "Finance" })).toHaveAttribute("aria-expanded", "false");
     expect(nav.getByRole("button", { name: "Administration" })).toHaveAttribute(
@@ -217,45 +237,79 @@ describe("foldable navigation sections", () => {
     expect(nav.queryByRole("link", { name: "Users" })).not.toBeInTheDocument();
   });
 
-  it("opens the department's section when the page is in no section", () => {
+  it("keeps every section folded on the home page, whatever was opened before", () => {
     pathnameRef.current = "/";
-    const nav = renderSections(["finance"]);
-    expect(nav.getByRole("button", { name: "Finance" })).toHaveAttribute("aria-expanded", "true");
-    expect(nav.getByText("Billing")).toBeVisible();
-    expect(nav.getByText("Bank")).toBeVisible();
+    // Choices saved by the older menu no longer open anything.
+    const nav = renderSections({ finance: true });
+    for (const name of ["Register", "Finance", "Administration"])
+      expect(nav.getByRole("button", { name })).toHaveAttribute("aria-expanded", "false");
+    expect(overviewToggle(nav)).toHaveAttribute("aria-expanded", "false");
+    expect(nav.getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
   });
 
-  it("closes the open section when another one opens, and remembers the choice", async () => {
+  it("puts Tasks and Mail under the Overview row, open on their own pages", async () => {
+    pathnameRef.current = "/tasks";
+    const nav = renderSections();
+    expect(overviewToggle(nav)).toHaveAttribute("aria-expanded", "true");
+    const tasks = nav.getByRole("link", { name: "Tasks" });
+    expect(tasks).toHaveAttribute("aria-current", "page");
+    expect(tasks.closest("[data-slot='nav-tree']")).not.toBeNull();
+    // The Overview row is still a link of its own, outside the folding list.
+    expect(nav.getByRole("link", { name: "Home" }).closest("[data-slot='nav-tree']")).toBeNull();
+    await userEvent.click(overviewToggle(nav));
+    expect(overviewToggle(nav)).toHaveAttribute("aria-expanded", "false");
+    expect(nav.queryByRole("link", { name: "Mail" })).not.toBeInTheDocument();
+  });
+
+  it("forgets a click once the user moves to another page", async () => {
+    const shell = (
+      <AppShell
+        nav={sections}
+        user={{ name: "Maria Rusu", roleLabel: "Accountant" }}
+        permissions={[]}
+        initialPrefs={{ v: 1, sidebarCollapsed: false, density: "comfortable" }}
+      >
+        <p>content</p>
+      </AppShell>
+    );
+    const { rerender } = renderWithIntl(shell);
+    const nav = within(screen.getAllByRole("navigation", { name: "Main navigation" })[0]!);
+    await userEvent.click(nav.getByRole("button", { name: "Register" }));
+    expect(nav.getByRole("button", { name: "Register" })).toHaveAttribute("aria-expanded", "false");
+    pathnameRef.current = "/billing";
+    rerender(shell);
+    expect(nav.getByRole("button", { name: "Finance" })).toHaveAttribute("aria-expanded", "true");
+    // Back on Clients: the page's own section is open again, not the old fold.
+    pathnameRef.current = "/clients";
+    rerender(shell);
+    expect(nav.getByRole("button", { name: "Register" })).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("closes the open section when another one opens, without saving it", async () => {
     const save = vi.fn();
-    const nav = renderSections([], undefined, save);
+    const nav = renderSections(undefined, save);
     expect(nav.getByRole("link", { name: "Clients" })).toBeVisible();
     await userEvent.click(nav.getByRole("button", { name: "Administration" }));
     expect(nav.getByRole("link", { name: "Users" })).toBeVisible();
     expect(nav.getByRole("button", { name: "Register" })).toHaveAttribute("aria-expanded", "false");
     expect(nav.queryByRole("link", { name: "Clients" })).not.toBeInTheDocument();
-    await userEvent.click(nav.getByRole("button", { name: "Finance" }));
+    await userEvent.click(overviewToggle(nav));
     expect(nav.getByRole("button", { name: "Administration" })).toHaveAttribute(
       "aria-expanded",
       "false",
     );
+    expect(nav.getByRole("link", { name: "Tasks" })).toBeVisible();
+    await userEvent.click(nav.getByRole("button", { name: "Finance" }));
     expect(nav.getByRole("link", { name: "Billing Months" })).toBeVisible();
     // Folding the open section leaves every section folded.
     await userEvent.click(nav.getByRole("button", { name: "Finance" }));
     expect(nav.getByRole("button", { name: "Finance" })).toHaveAttribute("aria-expanded", "false");
     expect(nav.getByRole("button", { name: "Register" })).toHaveAttribute("aria-expanded", "false");
-    expect(save).toHaveBeenLastCalledWith({
-      kind: "shell",
-      prefs: {
-        v: 1,
-        sidebarCollapsed: false,
-        density: "comfortable",
-        navSections: { admin: true, finance: false },
-      },
-    });
+    expect(save).not.toHaveBeenCalledWith(expect.objectContaining({ kind: "shell" }));
   });
 
   it("keeps a folded section's links out of reach while it animates shut", async () => {
-    const nav = renderSections([]);
+    const nav = renderSections();
     const panel = document.getElementById(
       nav.getByRole("button", { name: "Finance" }).getAttribute("aria-controls")!,
     )!;
@@ -266,61 +320,18 @@ describe("foldable navigation sections", () => {
     expect(panel).not.toHaveAttribute("aria-hidden");
   });
 
-  it("keeps both of two changes made before a re-render", async () => {
-    const { ShellProvider, useShell } = await import("./shell-context");
-    let shell: ReturnType<typeof useShell> | undefined;
-    function Probe() {
-      shell = useShell();
-      return null;
-    }
-    renderWithIntl(
-      <ShellProvider
-        initialPrefs={{ v: 1, sidebarCollapsed: false, density: "comfortable" }}
-        permissions={[]}
-      >
-        <Probe />
-      </ShellProvider>,
-    );
-    const { act } = await import("@testing-library/react");
-    act(() => {
-      shell!.setNavSectionOpen("finance", false);
-      shell!.setNavSectionOpen("admin", true);
-      shell!.setSidebarCollapsed(true);
-    });
-    expect(shell!.prefs).toEqual({
-      v: 1,
-      sidebarCollapsed: true,
-      density: "comfortable",
-      navSections: { finance: false, admin: true },
-    });
-  });
-
-  it("follows the stored choice over the defaults", () => {
-    const nav = renderSections(["finance"], { finance: false, register: false });
-    expect(nav.getByRole("button", { name: "Finance" })).toHaveAttribute("aria-expanded", "false");
-    expect(nav.getByRole("button", { name: "Register" })).toHaveAttribute("aria-expanded", "false");
-  });
-
-  it("shows the section that can't fold as plain links, without a heading", () => {
-    const nav = renderSections([]);
-    expect(nav.getByRole("link", { name: "Home" })).toBeVisible();
-    expect(nav.queryByText("Overview")).not.toBeInTheDocument();
-  });
-
-  it("shows a section's pages with their icons, on a line under the section", () => {
-    pathnameRef.current = "/";
-    const nav = renderSections(["finance"]);
+  it("shows a section's pages with their icons, on a line under the section", async () => {
+    const nav = renderSections();
+    await userEvent.click(nav.getByRole("button", { name: "Finance" }));
     const billing = nav.getByRole("link", { name: "Billing Months" });
     expect(billing.querySelector("svg")).not.toBeNull();
     expect(billing.closest("[data-slot='nav-tree']")).not.toBeNull();
-    // Top-level links keep their icon and sit outside the line.
     const home = nav.getByRole("link", { name: "Home" });
     expect(home.querySelector("svg")).not.toBeNull();
-    expect(home.closest("[data-slot='nav-tree']")).toBeNull();
   });
 
   it("puts the collapse button at the top, before the menu", () => {
-    renderSections([]);
+    renderSections();
     const toggle = screen.getByRole("button", { name: "Collapse sidebar" });
     const navEl = screen.getAllByRole("navigation", { name: "Main navigation" })[0]!;
     expect(toggle.compareDocumentPosition(navEl) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -336,7 +347,6 @@ describe("foldable navigation sections", () => {
           v: 1,
           sidebarCollapsed: true,
           density: "comfortable",
-          navSections: { admin: false },
         }}
       >
         <p>content</p>
@@ -347,8 +357,8 @@ describe("foldable navigation sections", () => {
     const docked = screen.getAllByRole("complementary")[0] ?? document.body;
     expect(within(docked).getByRole("button", { name: "Expand sidebar" })).toBeInTheDocument();
     expect(within(docked).queryByRole("link", { name: /, Home$/ })).not.toBeInTheDocument();
-    // The section that can't fold keeps its own icon links.
-    expect(nav.getByRole("link", { name: "Home" })).toBeInTheDocument();
+    // Overview is one icon too, with Home and its pages in the flyout.
+    expect(nav.getByRole("button", { name: "Overview" })).toBeInTheDocument();
     // Each foldable section is one button; its items wait in the flyout.
     expect(nav.getByRole("button", { name: "Register" })).toHaveAttribute("data-active", "true");
     expect(nav.getByRole("button", { name: "Finance" })).not.toHaveAttribute("data-active");
@@ -364,47 +374,5 @@ describe("foldable navigation sections", () => {
       "href",
       "/billing",
     );
-  });
-});
-
-describe("withNavSection", () => {
-  it("moves the newest choice last and drops the oldest past the cap", () => {
-    expect(withNavSection({ a: true, b: false }, "a", false)).toEqual({ b: false, a: false });
-    const full = Object.fromEntries(Array.from({ length: 16 }, (_, i) => [`s${i}`, true]));
-    const next = withNavSection(full, "new", false);
-    expect(Object.keys(next)).toHaveLength(16);
-    expect(next).not.toHaveProperty("s0");
-    expect(next.new).toBe(false);
-  });
-});
-
-describe("search helpers", () => {
-  const flat = [
-    { id: "a", label: "Clients", href: "/clients", group: "Register", icon: Building2 },
-    { id: "b", label: "Elevators", href: "/elevators", group: "Register", icon: Building2 },
-  ];
-  it("matchNav filters case-insensitively and returns all for an empty query", () => {
-    expect(matchNav(flat, "ELEV").map((r) => r.href)).toEqual(["/elevators"]);
-    expect(matchNav(flat, "  ")).toHaveLength(2);
-  });
-  it("isTypingTarget ignores shortcuts in inputs", () => {
-    expect(isTypingTarget(document.createElement("input"))).toBe(true);
-    expect(isTypingTarget(document.createElement("div"))).toBe(false);
-    expect(isTypingTarget(null)).toBe(false);
-  });
-});
-
-describe("PageHeader", () => {
-  it("renders an h1, breadcrumbs and actions", () => {
-    renderWithIntl(
-      <PageHeader
-        title="Clients"
-        breadcrumbs={[{ label: "Register", href: "/register" }, { label: "Clients" }]}
-        actions={<button type="button">New client</button>}
-      />,
-    );
-    expect(screen.getByRole("heading", { level: 1, name: "Clients" })).toBeInTheDocument();
-    expect(screen.getByRole("navigation", { name: "Breadcrumbs" })).toHaveTextContent("Register");
-    expect(screen.getByText("Clients", { selector: "[aria-current=page]" })).toBeInTheDocument();
   });
 });

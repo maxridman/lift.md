@@ -146,55 +146,64 @@ describe("activeNavHref", () => {
 });
 
 describe("openSectionId", () => {
-  const section = (id: string, foldable?: boolean): NavGroup => ({
-    id,
-    label: id,
-    items: [],
-    foldable,
-  });
-  const menu = [
-    section("overview", false),
-    section("register"),
-    section("finance"),
-    section("admin"),
+  const link = (href: string) => ({ id: href, label: href, href, icon: Icon });
+  const menu: NavGroup[] = [
+    {
+      id: "overview",
+      label: "Overview",
+      lead: true,
+      items: [link("/overview"), link("/tasks"), link("/mail")],
+    },
+    { id: "pinned", label: "Pinned", foldable: false, items: [link("/help")] },
+    { id: "servicing", label: "Servicing", items: [link("/servicing/stops")] },
+    { id: "finance", label: "Finance", items: [link("/billing"), link("/bank")] },
   ];
 
+  it("leaves every section folded on the home page and the overview", () => {
+    expect(openSectionId(menu, {})).toBeUndefined();
+    expect(openSectionId(menu, { activeHref: "/overview" })).toBeUndefined();
+  });
+
+  it("opens the current page's own section", () => {
+    expect(openSectionId(menu, { activeHref: "/bank" })).toBe("finance");
+    expect(openSectionId(menu, { activeHref: "/tasks" })).toBe("overview");
+  });
+
   it("never picks a section that can't fold", () => {
-    expect(openSectionId(menu, { stored: { overview: true }, defaults: [] })).toBeUndefined();
+    expect(openSectionId(menu, { activeHref: "/help" })).toBeUndefined();
+    expect(openSectionId(menu, { toggle: { sectionId: "pinned", open: true } })).toBeUndefined();
   });
 
-  it("before any choice, opens the current page's section, else the department's", () => {
-    expect(openSectionId(menu, { defaults: ["finance"], activeSection: "register" })).toBe(
-      "register",
-    );
-    expect(openSectionId(menu, { defaults: ["finance"] })).toBe("finance");
-    expect(openSectionId(menu, { defaults: [] })).toBeUndefined();
-  });
-
-  it("keeps only the section opened last, even if older choices left others open", () => {
+  it("lets a click on this page open another section or fold the current one", () => {
     expect(
       openSectionId(menu, {
-        stored: { finance: true, register: true, admin: true },
-        defaults: ["finance"],
-        activeSection: "register",
+        activeHref: "/bank",
+        toggle: { sectionId: "servicing", open: true },
       }),
-    ).toBe("admin");
-  });
-
-  it("leaves everything folded when the last choice was to fold", () => {
+    ).toBe("servicing");
     expect(
-      openSectionId(menu, {
-        stored: { admin: true, finance: false },
-        defaults: ["finance"],
-        activeSection: "register",
-      }),
+      openSectionId(menu, { activeHref: "/bank", toggle: { sectionId: "finance", open: false } }),
     ).toBeUndefined();
+    expect(
+      openSectionId(menu, {
+        activeHref: "/overview",
+        toggle: { sectionId: "overview", open: true },
+      }),
+    ).toBe("overview");
   });
 
-  it("ignores stored ids that are no longer in the menu", () => {
-    expect(openSectionId(menu, { stored: { admin: true, gone: true }, defaults: [] })).toBe(
-      "admin",
-    );
+  it("opens the section sharing the path of a page with no menu item", () => {
+    expect(openSectionId(menu, { pathname: "/servicing/visits/42" })).toBe("servicing");
+    expect(openSectionId(menu, { pathname: "/" })).toBeUndefined();
+    expect(openSectionId(menu, { pathname: "/elsewhere/1" })).toBeUndefined();
+    // The menu item wins when the page has one.
+    expect(openSectionId(menu, { activeHref: "/overview", pathname: "/overview" })).toBeUndefined();
+  });
+
+  it("ignores a click on a section that is no longer in the menu", () => {
+    expect(
+      openSectionId(menu, { activeHref: "/bank", toggle: { sectionId: "gone", open: true } }),
+    ).toBe("finance");
   });
 });
 

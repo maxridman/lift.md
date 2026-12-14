@@ -1,13 +1,16 @@
 "use client";
 /* Adapted from TailAdmin free v2.5.2 (MIT) dropdown.tsx. Restyled with tokens. */
 import { Menu as MenuPrimitive } from "@base-ui/react/menu";
-import { Check } from "lucide-react";
+import { Check, ChevronRight } from "lucide-react";
+import type { ReactNode } from "react";
 import { cn } from "../lib/cn";
 
 export const DropdownMenu = MenuPrimitive.Root;
 export const DropdownMenuTrigger = MenuPrimitive.Trigger;
 export const DropdownMenuGroup = MenuPrimitive.Group;
 export const DropdownMenuRadioGroup = MenuPrimitive.RadioGroup;
+/** A menu inside a menu: one row that opens its own list (theme, language). */
+export const DropdownMenuSub = MenuPrimitive.SubmenuRoot;
 
 export function DropdownMenuContent({
   className,
@@ -120,5 +123,34 @@ export function DropdownMenuLabel({ className, ...props }: MenuPrimitive.GroupLa
 export function DropdownMenuSeparator({ className, ...props }: MenuPrimitive.Separator.Props) {
   return (
     <MenuPrimitive.Separator className={cn("-mx-1 my-1 h-px bg-border", className)} {...props} />
+  );
+}
+
+/**
+ * The row that opens a submenu. `value` shows the current choice at the end of
+ * the row, so the menu stays one line per setting. It opens on click, Enter or
+ * the arrow key, not on hover: passing over it on the way to the next row
+ * shouldn't pop a list open, and hover's pointer guard could swallow the click.
+ */
+export function DropdownMenuSubTrigger({
+  className,
+  children,
+  value,
+  openOnHover = false,
+  ...props
+}: MenuPrimitive.SubmenuTrigger.Props & { value?: ReactNode }) {
+  return (
+    <MenuPrimitive.SubmenuTrigger
+      data-slot="dropdown-menu-sub-trigger"
+      openOnHover={openOnHover}
+      className={cn(itemCls, "data-popup-open:bg-surface-hover", className)}
+      {...props}
+    >
+      {children}
+      <span className="ms-auto flex items-center gap-1 ps-3 text-secondary text-text-muted">
+        {value}
+        <ChevronRight aria-hidden />
+      </span>
+    </MenuPrimitive.SubmenuTrigger>
   );
 }

@@ -21,8 +21,6 @@ import { UserMenu, type ShellUser } from "./user-menu";
 
 export interface AppShellProps {
   nav: readonly NavGroup[];
-  /** Navigation sections open until the user folds them (their department's). */
-  defaultOpenSections?: readonly string[];
   user: ShellUser;
   /** Server-provided permission codes; filtering here is cosmetic. */
   permissions: readonly string[];
@@ -61,7 +59,6 @@ export function AppShell(props: AppShellProps) {
 
 function ShellFrame({
   nav,
-  defaultOpenSections,
   user,
   notifications,
   onSearch,
@@ -88,7 +85,6 @@ function ShellFrame({
       </a>
       <SidebarNav
         groups={groups}
-        defaultOpenSections={defaultOpenSections}
         collapsed={prefs.sidebarCollapsed}
         onCollapsedChange={setSidebarCollapsed}
         mobileOpen={mobileOpen}

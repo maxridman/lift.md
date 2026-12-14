@@ -25,6 +25,8 @@ export {
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "./primitives/dropdown-menu";
 export { Field, Label, type FieldControlProps } from "./primitives/field";

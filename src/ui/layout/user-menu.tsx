@@ -1,6 +1,6 @@
 "use client";
 /* Adapted from TailAdmin free v2.5.2 (MIT) user-dropdown and theme-toggler. */
-import { Check, Languages, LogOut, Monitor, Moon, Rows3, Settings, Sun, User } from "lucide-react";
+import { Languages, LogOut, Monitor, Moon, Rows3, Settings, Sun, User } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useTheme } from "next-themes";
 import { useTransition } from "react";
@@ -12,11 +12,11 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
-  DropdownMenuGroup,
+  DropdownMenuSub,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "../primitives/dropdown-menu";
 import { usePreferences } from "./preferences-context";
@@ -29,6 +29,11 @@ export interface ShellUser {
   email?: string;
 }
 
+const THEME_LABEL = { light: "themeLight", dark: "themeDark", system: "themeSystem" } as const;
+const THEME_ICON = { light: Sun, dark: Moon, system: Monitor } as const;
+const isTheme = (v: string | undefined): v is Theme =>
+  v !== undefined && Object.hasOwn(THEME_LABEL, v);
+
 export function UserMenu({ user, onSignOut }: { user: ShellUser; onSignOut?: () => void }) {
   const t = useTranslations("shell.user");
   const { theme, setTheme } = useTheme();
@@ -38,6 +43,8 @@ export function UserMenu({ user, onSignOut }: { user: ShellUser; onSignOut?: () 
   const [, startTransition] = useTransition();
   const { prefs, setDensity } = useShell();
   const save = usePreferences()?.save;
+  const currentTheme: Theme = isTheme(theme) ? theme : "light";
+  const ThemeGlyph = THEME_ICON[currentTheme];
 
   return (
     <DropdownMenu>
@@ -69,73 +76,86 @@ export function UserMenu({ user, onSignOut }: { user: ShellUser; onSignOut?: () 
           {t("settings")}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuGroup>
-          <DropdownMenuLabel>{t("theme")}</DropdownMenuLabel>
-          <DropdownMenuRadioGroup
-            value={theme ?? "light"}
-            onValueChange={(v) => {
-              setTheme(String(v));
-              save?.({ kind: "theme", theme: String(v) as Theme });
-            }}
-          >
-            <DropdownMenuRadioItem value="light" closeOnClick={false}>
-              <Sun />
-              {t("themeLight")}
-            </DropdownMenuRadioItem>
-            <DropdownMenuRadioItem value="dark" closeOnClick={false}>
-              <Moon />
-              {t("themeDark")}
-            </DropdownMenuRadioItem>
-            <DropdownMenuRadioItem value="system" closeOnClick={false}>
-              <Monitor />
-              {t("themeSystem")}
-            </DropdownMenuRadioItem>
-          </DropdownMenuRadioGroup>
-        </DropdownMenuGroup>
-        <DropdownMenuSeparator />
-        <DropdownMenuGroup>
-          <DropdownMenuLabel>{t("language")}</DropdownMenuLabel>
-          <DropdownMenuRadioGroup
-            value={locale}
-            onValueChange={(v) => {
-              save?.({ kind: "locale", locale: v as Locale });
-              startTransition(() =>
-                // Keep the query (table sort, filters, tab) so the same view reopens.
-                router.replace(
-                  {
-                    pathname,
-                    query: Object.fromEntries(new URLSearchParams(window.location.search)),
-                  },
-                  { locale: v as Locale, scroll: false },
-                ),
-              );
-            }}
-          >
-            {locales.map((l) => (
-              <DropdownMenuRadioItem key={l} value={l} lang={l}>
-                <Languages />
-                {localeNames[l]}
+        {/* One row per setting with its current value; the choices open beside it (Max, 2026-12-14). */}
+        <DropdownMenuSub>
+          <DropdownMenuSubTrigger value={t(THEME_LABEL[currentTheme])}>
+            <ThemeGlyph />
+            {t("theme")}
+          </DropdownMenuSubTrigger>
+          <DropdownMenuContent side="right" align="start" sideOffset={4} className="min-w-40">
+            <DropdownMenuRadioGroup
+              value={currentTheme}
+              onValueChange={(v) => {
+                setTheme(String(v));
+                save?.({ kind: "theme", theme: String(v) as Theme });
+              }}
+            >
+              <DropdownMenuRadioItem value="light" closeOnClick={false}>
+                <Sun />
+                {t("themeLight")}
               </DropdownMenuRadioItem>
-            ))}
-          </DropdownMenuRadioGroup>
-        </DropdownMenuGroup>
-        <DropdownMenuSeparator />
-        <DropdownMenuGroup>
-          <DropdownMenuLabel>{t("density")}</DropdownMenuLabel>
-          <DropdownMenuRadioGroup
-            value={prefs.density}
-            onValueChange={(v) => setDensity(v as Density)}
+              <DropdownMenuRadioItem value="dark" closeOnClick={false}>
+                <Moon />
+                {t("themeDark")}
+              </DropdownMenuRadioItem>
+              <DropdownMenuRadioItem value="system" closeOnClick={false}>
+                <Monitor />
+                {t("themeSystem")}
+              </DropdownMenuRadioItem>
+            </DropdownMenuRadioGroup>
+          </DropdownMenuContent>
+        </DropdownMenuSub>
+        <DropdownMenuSub>
+          <DropdownMenuSubTrigger value={<span lang={locale}>{localeNames[locale]}</span>}>
+            <Languages />
+            {t("language")}
+          </DropdownMenuSubTrigger>
+          <DropdownMenuContent side="right" align="start" sideOffset={4} className="min-w-40">
+            <DropdownMenuRadioGroup
+              value={locale}
+              onValueChange={(v) => {
+                save?.({ kind: "locale", locale: v as Locale });
+                startTransition(() =>
+                  // Keep the query (table sort, filters, tab) so the same view reopens.
+                  router.replace(
+                    {
+                      pathname,
+                      query: Object.fromEntries(new URLSearchParams(window.location.search)),
+                    },
+                    { locale: v as Locale, scroll: false },
+                  ),
+                );
+              }}
+            >
+              {locales.map((l) => (
+                <DropdownMenuRadioItem key={l} value={l} lang={l}>
+                  {localeNames[l]}
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+          </DropdownMenuContent>
+        </DropdownMenuSub>
+        <DropdownMenuSub>
+          <DropdownMenuSubTrigger
+            value={t(prefs.density === "compact" ? "densityCompact" : "densityComfortable")}
           >
-            <DropdownMenuRadioItem value="comfortable" closeOnClick={false}>
-              <Rows3 />
-              {t("densityComfortable")}
-            </DropdownMenuRadioItem>
-            <DropdownMenuRadioItem value="compact" closeOnClick={false}>
-              <Check className="opacity-0" />
-              {t("densityCompact")}
-            </DropdownMenuRadioItem>
-          </DropdownMenuRadioGroup>
-        </DropdownMenuGroup>
+            <Rows3 />
+            {t("density")}
+          </DropdownMenuSubTrigger>
+          <DropdownMenuContent side="right" align="start" sideOffset={4} className="min-w-40">
+            <DropdownMenuRadioGroup
+              value={prefs.density}
+              onValueChange={(v) => setDensity(v as Density)}
+            >
+              <DropdownMenuRadioItem value="comfortable" closeOnClick={false}>
+                {t("densityComfortable")}
+              </DropdownMenuRadioItem>
+              <DropdownMenuRadioItem value="compact" closeOnClick={false}>
+                {t("densityCompact")}
+              </DropdownMenuRadioItem>
+            </DropdownMenuRadioGroup>
+          </DropdownMenuContent>
+        </DropdownMenuSub>
         {onSignOut ? (
           <>
             <DropdownMenuSeparator />
