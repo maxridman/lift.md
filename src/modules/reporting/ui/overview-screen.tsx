@@ -312,7 +312,7 @@ export function OverviewScreen({
                     <span className="sr-only">{t("forecast.row")}</span>
                   </th>
                   {o.forecast.months.map((m) => (
-                    <th key={m.month} scope="col" className="py-1 text-end font-normal">
+                    <th key={m.month} scope="col" className="py-1 ps-4 text-end font-normal">
                       {month(m.month)}
                     </th>
                   ))}
@@ -332,8 +332,9 @@ export function OverviewScreen({
                       {t(`forecast.${key}`)}
                     </th>
                     {o.forecast!.months.map((m) => (
-                      <td key={m.month} className="py-1.5 text-end">
-                        <MoneyText bani={pick(m)} />
+                      <td key={m.month} className="py-1.5 ps-4 text-end">
+                        {/* Short amounts so three months fit (Max, 2026-12-14). */}
+                        <MoneyText bani={pick(m)} compact />
                       </td>
                     ))}
                   </tr>
@@ -341,14 +342,16 @@ export function OverviewScreen({
               </tbody>
             </table>
             <p className="mt-3 text-secondary text-text-muted">
-              {t("forecast.atRisk")} <MoneyText bani={o.forecast.atRiskBani} toneNegative={false} />
+              {t("forecast.atRisk")}{" "}
+              <MoneyText bani={o.forecast.atRiskBani} toneNegative={false} compact />
               {" · "}
-              {t("forecast.unscheduled")} <MoneyText bani={o.forecast.unscheduledMilestonesBani} />
+              {t("forecast.unscheduled")}{" "}
+              <MoneyText bani={o.forecast.unscheduledMilestonesBani} compact />
               {o.forecast.uncategorizedDebitsBani > 0n ? (
                 <>
                   {" · "}
                   {t("forecast.uncategorized")}{" "}
-                  <MoneyText bani={o.forecast.uncategorizedDebitsBani} />
+                  <MoneyText bani={o.forecast.uncategorizedDebitsBani} compact />
                 </>
               ) : null}
             </p>

@@ -100,7 +100,7 @@ One table system for every module, built on TanStack Table v9 with TailAdmin's t
 | `DescriptionList` | `items: {label, value}[]`, `columns` (1 to 3) | Phase 3 | built (M0) |
 | `KpiCard` | `label`, `value`, `format`, `delta`, `href` (each figure links to its list) | Phase 3 | built (M0) |
 | `StatusBadge` | `domain` (`statementVersion`, `payment`, `idlePeriod`, `sparePart`, `efactura`, `elevator`, `contract`, `user`, `project`, `task`, `purchaseRequest`, `opportunity`, `specRequest`, `payrollMonth`, `company` (state-register status), `registerImport` (snapshot outcome), `registerSync` (import run phase), ...), `status`; one map gives tone, label key and icon | Phase 2 | built (M0) |
-| `MoneyText` | `bani: bigint`, `currency` (`MDL`), `signDisplay`; `1 234,56 lei`, right-aligned, tabular, negatives in `danger` | Phase 2 | built (M0) |
+| `MoneyText` | `bani: bigint`, `currency` (`MDL`), `signDisplay`, `compact`; `1 234,56 lei`, right-aligned, tabular, negatives in `danger`. `compact` shows `783k lei` / `1,2M lei` (`formatMoneyCompact`: whole lei under 1 000, one decimal under 10k and for millions) with the exact amount as the tooltip, for dense summaries such as the Overview Cash Forecast (Max, 2026-12-14) | Phase 2 | built (M0) |
 | `DateText` | `value`, `format` (`date`, `datetime`, `relative`, `list`: time today, "12 Dec" this year, else date); timezone `Europe/Chisinau` | Phase 2 | built (M0) |
 | `FinancialSummary` | `rows: {label, bani, emphasis?}[]` (net, VAT, total, paid, outstanding) | Phase 3 | built (M0) |
 | `Timeline` | `items: {at, actor, kind, summary, href?}[]`, keyset `loadMore`; elevator history and activity feeds | Phase 3 | built (M0) |
@@ -168,6 +168,7 @@ Compositions that keep CRUD screens the same in every module.
 ```tsx
 // Money: never format bani by hand
 <MoneyText bani={line.totalBani} />                        // "1 234,56 lei"
+<MoneyText bani={month.netBani} compact />                 // "783k lei", exact on hover
 <FormField name="feeBani" label={t('fee')}><MoneyInput /></FormField>
 
 // Status: one map for every domain status

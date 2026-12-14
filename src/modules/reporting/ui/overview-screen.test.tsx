@@ -117,6 +117,40 @@ describe("OverviewScreen", () => {
     expect(href(/Ordering/)).toContain("/projects?f.stage=ordering&f.status=active");
   });
 
+  it("shows the cash forecast in short amounts with the exact one on hover", () => {
+    const month = (m: string, feesBani: bigint) => ({
+      month: m,
+      feesBani,
+      receivablesBani: 0n,
+      milestonesBani: 0n,
+      outflowBani: 0n,
+      netBani: feesBani,
+    });
+    renderOverview({
+      overview: {
+        ...empty,
+        forecast: {
+          months: [
+            month("2026-12-01", 0n),
+            month("2027-01-01", 78_305_000n),
+            month("2027-02-01", 123_456_789n),
+          ],
+          atRiskBani: 0n,
+          unscheduledMilestonesBani: 0n,
+          spendingByCategory: [],
+          uncategorizedDebitsBani: 0n,
+        },
+      } as Overview,
+    });
+    const card = screen.getByRole("table", { name: "Cash Forecast" });
+    expect(within(card).getAllByText("783k lei")[0]).toHaveAttribute(
+      "title",
+      "783\u00a0050,00\u00a0lei",
+    );
+    expect(within(card).getAllByText("1,2M lei")).toHaveLength(2);
+    expect(within(card).queryByText(/,00 lei$/)).toBeNull();
+  });
+
   it("lists problems most urgent first", () => {
     renderOverview();
     const list = screen.getByRole("list", { name: "Needs Attention" });

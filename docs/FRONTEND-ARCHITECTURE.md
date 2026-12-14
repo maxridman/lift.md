@@ -98,7 +98,7 @@ Locale is the first path segment; the proxy redirects `/` to the user's saved lo
 
 - next-intl with locale-prefixed routes: **`ro` (default), `ru`, `en`** ([ADR-026](DECISIONS.md#adr-026)).
 - Messages in `messages/{ro,ru,en}.json`, namespaced per module (`register.elevators.title`); no hard-coded user-facing strings in components, services return codes, not sentences. CI fails on a key missing in any locale and on unused keys.
-- Formatting through `Intl` with `ro-MD`, `ru-MD` and `en` (Moldova conventions in all three): dates `dd.MM.yyyy`, times 24 h, amounts `1 234,56 lei` (MDL), timezone fixed to `Europe/Chisinau`. Helpers live in `platform/dates` and `platform/money`; components never call `toLocaleString` themselves.
+- Formatting through `Intl` with `ro-MD`, `ru-MD` and `en` (Moldova conventions in all three): dates `dd.MM.yyyy`, times 24 h, amounts `1 234,56 lei` (MDL; short `783k lei` / `1,2M lei` with `k`/`M` in every locale for dense summaries, `formatMoneyCompact`), timezone fixed to `Europe/Chisinau`. Helpers live in `platform/dates` and `platform/money`; components never call `toLocaleString` themselves.
 - Layouts allow about 40% longer labels than Romanian (Russian is usually longest): no fixed-width buttons or truncated nav labels; tooltips on truncation.
 - Domain data (client names, addresses) is shown as entered. Enumerations (reasons, statuses) are translated by key.
 - Generated documents use `client.document_locale` (`ro` default, `ru`); statements and e-Factura content are not produced in English.
