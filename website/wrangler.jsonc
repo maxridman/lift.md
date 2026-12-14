@@ -1,0 +1,13 @@
+// Cloudflare static assets for the public site (ADR-075). No Worker code: assets only.
+// Deployed by .github/workflows/website-deploy.yml; wrangler creates the custom domain's DNS record and certificate.
+{
+  "name": "lift-website",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "404-page",
+    "html_handling": "auto-trailing-slash",
+  },
+  "routes": [{ "pattern": "new.lift.md", "custom_domain": true }],
+  "workers_dev": false,
+}
