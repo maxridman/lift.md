@@ -1745,6 +1745,8 @@
     },
     "field": {
       "addVisit": "Înregistrează vizita",
+      "video": "Video",
+      "record": "Înregistrați un mesaj vocal sau un video",
       "stopped": "Raportează oprirea",
       "backInService": "Repus în funcțiune",
       "requestPart": "Cere piesă",

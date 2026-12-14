@@ -47,9 +47,14 @@ function stopRecorder(media: MediaRecorder | null): void {
 export function VoiceRecorder({
   onFile,
   disabled = false,
+  size,
+  className,
 }: {
   onFile: (file: File) => void;
   disabled?: boolean;
+  /** The start button's size (the phone lift page uses "lg"). */
+  size?: "sm" | "md" | "lg";
+  className?: string;
 }) {
   const t = useTranslations("ui.files.voice");
   const [supported, setSupported] = useState(false);
@@ -167,6 +172,8 @@ export function VoiceRecorder({
       <Button
         type="button"
         variant="secondary"
+        size={size}
+        className={className}
         iconLeft={<Mic />}
         disabled={disabled}
         onClick={() => void start()}

@@ -198,6 +198,24 @@ describe("FileUploader", () => {
     expect(transport.puts).toEqual([]);
   });
 
+  it("uploads files handed over when it opens", async () => {
+    const onChange = vi.fn();
+    renderWithIntl(
+      <FileUploader
+        purpose="servicing.media"
+        accept="image/*"
+        label="Photos"
+        onChange={onChange}
+        transport={fakeTransport()}
+        initialFiles={[photo("voice.m4a")]}
+      />,
+    );
+    await waitFor(() =>
+      expect(onChange).toHaveBeenLastCalledWith({ fileIds: ["file-1"], busy: false }),
+    );
+    expect(screen.getByText("voice.m4a")).toBeInTheDocument();
+  });
+
   it("stops at maxFiles", async () => {
     renderWithIntl(
       <FileUploader
