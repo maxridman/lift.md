@@ -2233,7 +2233,8 @@
       "voidDescription": "Rămâne în istoric ca anulată. O creanță cu plăți aplicate nu poate fi anulată; retrageți mai întâi plățile.",
       "voided": "Creanță anulată",
       "manageTypes": "Tipuri de creanțe",
-      "itemDescription": "Descriere"
+      "itemDescription": "Descriere",
+      "searchItems": "Căutați clienți sau poziții"
     },
     "account": {
       "description": "Actele aprobate ale clientului și plățile primite.",

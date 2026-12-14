@@ -2233,7 +2233,8 @@
       "voidDescription": "It stays in the history as voided. A receivable with payments applied can't be voided; take the payments off first.",
       "voided": "Receivable voided",
       "manageTypes": "Receivable types",
-      "itemDescription": "Description"
+      "itemDescription": "Description",
+      "searchItems": "Search clients or items"
     },
     "account": {
       "description": "The client's approved statements and the payments received.",

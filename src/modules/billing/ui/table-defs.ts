@@ -50,3 +50,21 @@ export const receivableTableDef = defineTableState({
   pageSizes: [1000],
   defaultPageSize: 1000,
 });
+
+/** Open Items (CRM revision 1, remark 9): filtered by type and issue date on the page. */
+export const openItemTableDef = defineTableState({
+  sortable: [],
+  defaultSort: [],
+  filters: { type: "single", issued: "dateRange" },
+  pageSizes: [2000],
+  defaultPageSize: 2000,
+});
+
+/** Receivable types: a short managed list. */
+export const receivableTypeTableDef = defineTableState({
+  sortable: [],
+  defaultSort: [],
+  filters: {},
+  pageSizes: [200],
+  defaultPageSize: 200,
+});

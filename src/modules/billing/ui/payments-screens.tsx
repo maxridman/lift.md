@@ -2,7 +2,7 @@
 
 import { Ban, HandCoins, ListChecks, Undo2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useState } from "react";
+import { type ComponentProps, useState } from "react";
 
 import { Link } from "@/i18n/navigation";
 import type { ActionResult } from "@/platform/action";
@@ -31,7 +31,9 @@ import { PAYMENT_METHODS } from "../db/schema";
 import type { OpenStatement } from "../db/payments";
 import { recordPaymentSchema } from "../schemas";
 import type { PaymentView, ReceivableView } from "../service/payments";
+import { OpenItems, typeOptions } from "./open-items";
 import { paymentTableDef, plainTableDef, receivableTableDef } from "./table-defs";
+import type { ReceivableTypeRow } from "../db/receivables";
 
 type Action = (values: unknown) => Promise<ActionResult<unknown>>;
 type ClientName = Record<string, string>;
@@ -48,7 +50,10 @@ export function PaymentsScreen({
   canWrite,
   record,
   today,
+  types = [],
 }: {
+  /** What a payment can be against (CRM revision 1, remark 10). */
+  types?: readonly ReceivableTypeRow[];
   payments: PaymentView[];
   clients: { id: string; name: string; idno: string | null }[];
   /** Clients a payment can be recorded for (with an approved statement). */
@@ -58,6 +63,7 @@ export function PaymentsScreen({
   today: string;
 }) {
   const t = useTranslations("billing.payments");
+  const tt = useTranslations("billing.receivableTypes");
   const tn = useTranslations("nav");
   const [state, setState] = useTableUrlState(paymentTableDef);
   const [open, setOpen] = useState(false);
@@ -145,6 +151,7 @@ export function PaymentsScreen({
             method: "bank_transfer",
             reference: "",
             allocate: "oldest",
+            againstTypeId: null,
           }}
           fields={[
             {
@@ -168,6 +175,13 @@ export function PaymentsScreen({
               options: PAYMENT_METHODS.map((m) => ({ value: m, label: t(`methods.${m}`) })),
             },
             { name: "reference", label: t("reference"), hint: t("referenceHint") },
+            {
+              name: "againstTypeId",
+              label: t("against"),
+              hint: t("againstHint"),
+              kind: "select",
+              options: typeOptions(tt, types),
+            },
             {
               name: "allocate",
               label: t("allocate"),
@@ -412,11 +426,14 @@ export function ReceivablesScreen({
   today,
   canOpenAccounts,
   exportHref,
+  openItems,
 }: {
   rows: ReceivableView[];
   today: string;
   canOpenAccounts: boolean;
   exportHref: string | null;
+  /** Itemized open items and Add receivable (CRM revision 1); `billing.read` only. */
+  openItems?: ComponentProps<typeof OpenItems>;
 }) {
   const t = useTranslations("billing.receivables");
   const tn = useTranslations("nav");
@@ -532,6 +549,7 @@ export function ReceivablesScreen({
         linkAs={Link}
         empty={rows.length === 0 ? { title: t("empty") } : { title: t("noMatch") }}
       />
+      {openItems ? <OpenItems {...openItems} /> : null}
     </>
   );
 }
