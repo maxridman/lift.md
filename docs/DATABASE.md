@@ -381,6 +381,8 @@ CREATE INDEX qr_scan_tag_idx ON servicing.qr_scan (qr_tag_id);
 
 The elevator history shown after a scan is a read model, not a table: `servicing.getElevatorHistory` merges service log entries, idle periods, spare-part charges and (with `billing.read`) the statement lines for that elevator, ordered by date, with keyset paging.
 
+**CRM revision 1, PR B (migration `0075_part_purchase_request`, [ADR-074](DECISIONS.md#adr-074)):** `spare_part_approved_ck` no longer needs a price: an approved part may wait for the accountant (`priceSparePart`, once, `billing.statement.generate`). `selectBillableParts` leaves unpriced parts out, and `countMonthOpenItems` returns `unpricedParts` (approved, billable, unpriced, installed before the month's end), which blocks month approval like requested parts. Forward-only: once unpriced approved rows exist, the old check can't come back without a data fix. New `servicing.spare_part_file (spare_part_id, file_id UNIQUE, position)`, FK to `documents.file` (hand-written): the Telegram report's photos and the approver's own uploads for a part; links are app-controlled (no guard trigger). `idle_period.affects_fee` is now also the Head of Servicing's per-stop "Exclude from billing" switch (`setIdleBillingExclusion`, audited `servicing.idle.billing`, refused in a closed month).
+
 Milestones: `qr_scan` ships in M1 (the scan entry point lives in `register`, the log in `servicing`); `idle_period`, `spare_part_charge`, `service_log_entry` and `service_log_file` ship in M2, matching the PRD (service visits are part of M2).
 
 Overlap rule: a `reported` idle period blocks a second, overlapping one for the same elevator. A wrong report is rejected (or deleted while unlocked) before the right one is entered; the UI offers "replace this report" to do both in one step.
@@ -996,6 +998,8 @@ Schema `procurement`, written only by `src/modules/procurement/db/`. Privileges 
 | `purchase_request_line` | `id`, `request_id`, `position` (UNIQUE per request), `name` (1 to 200), `code`, `quantity` (> 0), `unit` (1 to 20), `quantity_received` (0 to `quantity`) | added only to a new request; frozen once ordered; `quantity_received` only grows and only while ordered or partly received (trigger) |
 
 `project_event` type `telegram.report` (M5 phase 8, no migration): a field report confirmed from Installation Queries, data `{text (at most 500 characters), reportRef}` (the suggestion id), written by `projects.recordFieldReport` as the reviewer. Servicing rows from Telegram carry `source = 'telegram'` (`idle_period.source_ref` = the suggestion id; `service_log` has no ref column).
+
+`0075` (CRM revision 1, PR B) adds `purchase_request.assignee_id` → identity.user (who buys it, a holder of `procurement.manage` checked by the worker; partial index) and `reference_url` (`~* '^https?://[^[:space:]]+$'`, at most 500), both set at insert, plus `procurement.purchase_request_file (request_id, file_id UNIQUE, position)`, FK to `documents.file`: a spare part's photos, moved from `servicing` to `procurement` by the worker (`documents.transferFiles`).
 
 `0034` also adds the FK `servicing.spare_part_charge.procurement_request_id → procurement.purchase_request(id)` with a partial index; the worker sets it once from the request (`servicing.link-procurement`, M4 phase 6), and `project_event` gains types `procurement.requested` / `procurement.received` (data `{requestId, number[, complete]}`). Changes lock the request row `FOR UPDATE` first, then its lines; ordering takes `FOR SHARE` on the supplier so it can't be archived meanwhile.
 

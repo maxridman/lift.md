@@ -598,6 +598,8 @@ export async function describeFiles(
 /** The hand-overs between modules that `transferFiles` allows (from -> to). */
 const TRANSFERS: Readonly<Record<string, readonly string[]>> = {
   telegram: ["servicing", "projects"],
+  // An approved part's photos go with its purchase request (CRM revision 1, remark 2).
+  servicing: ["procurement"],
 };
 
 export const transferFilesSchema = z.object({

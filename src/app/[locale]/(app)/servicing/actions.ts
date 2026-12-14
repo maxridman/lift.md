@@ -15,6 +15,8 @@ import {
   endIdlePeriod,
   endIdlePeriodSchema,
   getElevatorHistory,
+  priceSparePart,
+  priceSparePartSchema,
   recordIdlePeriod,
   recordIdlePeriodSchema,
   recordSparePart,
@@ -23,6 +25,8 @@ import {
   rejectIdlePeriodSchema,
   rejectSparePart,
   rejectSparePartSchema,
+  setIdleBillingExclusion,
+  setIdleBillingExclusionSchema,
   unassignElevators,
 } from "@/modules/servicing";
 import { getDb } from "@/platform/db";
@@ -108,6 +112,25 @@ export async function rejectIdleAction(raw: unknown) {
       name: "servicing.rejectIdle",
     },
   );
+}
+
+/** The "Exclude from billing" switch on a stop tile (CRM revision 1, remark 6). */
+export async function setIdleBillingAction(raw: unknown) {
+  return runAction(
+    raw,
+    setIdleBillingExclusionSchema,
+    (ctx, i) => setIdleBillingExclusion(getDb(), ctx, i, deps),
+    { ...SERVICING, name: "servicing.setIdleBilling" },
+  );
+}
+
+/** The accountant's price for a part approved without one (CRM revision 1, remark 2). */
+export async function pricePartAction(raw: unknown) {
+  return runAction(raw, priceSparePartSchema, (ctx, i) => priceSparePart(getDb(), ctx, i, deps), {
+    ...SERVICING,
+    name: "servicing.pricePart",
+    idempotency: { scope: "servicing.pricePart" },
+  });
 }
 
 export async function approvePartAction(raw: unknown) {

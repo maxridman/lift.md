@@ -10,6 +10,7 @@ import {
   selectOpenStopsSince,
   selectReportedIdle,
   selectRequestedParts,
+  selectUnpricedParts,
 } from "../db/records";
 
 /**
@@ -151,6 +152,16 @@ export interface QueuedPart {
   unitPriceBani: bigint | null;
   billable: boolean;
   requestedAt: string;
+}
+
+/**
+ * Approved billable parts still waiting for a price (CRM revision 1, remark
+ * 2), oldest first (at most 200): the accountant prices them before the month closes.
+ */
+export async function listUnpricedParts(db: DbExecutor, ctx: ActorContext): Promise<QueuedPart[]> {
+  authorize(ctx, READ);
+  const rows = await selectUnpricedParts(db, QUEUE_LIMIT);
+  return rows.map((r) => ({ ...r, unitPriceBani: null, requestedAt: r.createdAt.toISOString() }));
 }
 
 /** Requested parts, oldest first (at most 200). */

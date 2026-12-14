@@ -1,10 +1,16 @@
 import { z } from "zod";
 
 import { recordAudit } from "@/modules/audit";
-import { listPermissionHolders } from "@/modules/identity";
+import {
+  describeFiles,
+  type FileSummary,
+  transferFiles,
+  type UploadPolicy,
+} from "@/modules/documents";
+import { listPermissionHolders, listStaff } from "@/modules/identity";
 import { notifyUsers } from "@/modules/notifications";
 import { getProject } from "@/modules/projects";
-import { actingUser, type ActorContext, authorize, can } from "@/platform/actor";
+import { actingUser, type ActorContext, authorize, can, systemActor } from "@/platform/actor";
 import { type Db, type DbExecutor, postgresError, type Tx } from "@/platform/db/transaction";
 import { newId } from "@/platform/ids";
 import { emit, markProcessed } from "@/platform/outbox";
@@ -12,6 +18,7 @@ import { Conflict, Forbidden, NotFound } from "@/platform/problem";
 
 import {
   insertRequest,
+  insertRequestFiles,
   nextRequestNumber,
   type RequestLineRow,
   type RequestListRow,
@@ -19,6 +26,7 @@ import {
   selectLines,
   selectLiveRequestForPart,
   selectRequest,
+  selectRequestFileIds,
   selectRequests,
   selectSupplier,
   setLineReceived,
@@ -348,6 +356,37 @@ export interface PurchaseRequestDetail {
   request: PurchaseRequest;
   lines: PurchaseRequestLine[];
   supplierName: string | null;
+  /** Photos and files that show what to buy (verified ones, CRM revision 1, remark 2). */
+  files: FileSummary[];
+}
+
+/**
+ * Files of purchase requests (a spare part's photos, handed over from
+ * servicing). Nothing is uploaded straight here yet: no upload permission.
+ */
+export const PROCUREMENT_FILES: Pick<UploadPolicy, "ownerModule"> = { ownerModule: "procurement" };
+
+/**
+ * Reads who holds procurement.manage, and nothing else (as telegram's reply
+ * reader does): identity lists holders only to someone who holds the right.
+ */
+function buyersReader(ctx: ActorContext) {
+  return systemActor("worker:procurement.buyers", [MANAGE], { requestId: ctx.requestId });
+}
+
+/**
+ * The people who buy (holders of procurement.manage), for the "Responsible"
+ * choice when a part is approved (CRM revision 1, remark 2). Anyone who may
+ * ask for a purchase may see who buys; the lookup itself runs as the system,
+ * since the asker need not hold procurement.manage.
+ */
+export async function listBuyers(
+  db: DbExecutor,
+  ctx: ActorContext,
+): Promise<{ id: string; name: string }[]> {
+  authorize(ctx, CREATE);
+  const staff = await listStaff(db, buyersReader(ctx), { permission: MANAGE });
+  return staff.map((s) => ({ id: s.id, name: s.name }));
 }
 
 export async function getRequest(
@@ -359,11 +398,18 @@ export async function getRequest(
   const { id } = requestIdSchema.parse(input);
   const request = await selectRequest(db, id);
   if (!request) throw new NotFound();
-  const [lines, supplierRow] = await Promise.all([
+  const [lines, supplierRow, fileIds] = await Promise.all([
     selectLines(db, id),
     request.supplierId ? selectSupplier(db, request.supplierId) : undefined,
+    selectRequestFileIds(db, id),
   ]);
-  return { request, lines, supplierName: supplierRow?.name ?? null };
+  const files = await describeFiles(
+    db,
+    ctx,
+    { fileIds },
+    { ownerModule: PROCUREMENT_FILES.ownerModule, permission: READ },
+  );
+  return { request, lines, supplierName: supplierRow?.name ?? null, files };
 }
 
 const createdPayload = z.object({
@@ -404,6 +450,14 @@ const partPayload = z.object({
   quantity: z.string().regex(/^[0-9]{1,9}(\.[0-9]{1,3})?$/),
   unit: z.string().trim().min(1).max(20),
   requestedBy: z.uuid(),
+  // CRM revision 1, remark 2 (absent on events from before it).
+  assigneeId: z.uuid().nullish(),
+  referenceUrl: z
+    .url({ protocol: /^https?$/ })
+    .max(500)
+    .nullish()
+    .catch(null),
+  fileIds: z.array(z.uuid()).max(50).default([]),
 });
 
 /**
@@ -438,6 +492,11 @@ export async function createRequestFromSparePart(
     const id = newId();
     const number = await nextRequestNumber(tx);
     const by = actingUser(sender, CREATE);
+    // Only someone who buys can be responsible; anyone else is left out (and audited below).
+    const buyers = part.assigneeId
+      ? await listPermissionHolders(tx, buyersReader(worker), { permission: MANAGE })
+      : [];
+    const assigneeId = part.assigneeId && buyers.includes(part.assigneeId) ? part.assigneeId : null;
     await insertRequest(
       tx,
       {
@@ -451,6 +510,8 @@ export async function createRequestFromSparePart(
         neededBy: null,
         status: "new",
         requestedBy: by,
+        assigneeId,
+        referenceUrl: part.referenceUrl ?? null,
         createdAt: at,
         updatedBy: by,
         updatedAt: at,
@@ -467,12 +528,39 @@ export async function createRequestFromSparePart(
         },
       ],
     );
+    // The part's photos come along: procurement owns them from now on (still
+    // readable by whoever approves parts, composition fileAccess). A file
+    // not yet checked stays with the part.
+    const moved: string[] = await transferFiles(
+      tx,
+      sender,
+      { fileIds: part.fileIds, from: "servicing", to: PROCUREMENT_FILES.ownerModule },
+      "servicing.parts.approve",
+    ).catch((error: unknown) => {
+      // The sender no longer approves parts: the request is made without the photos.
+      if (error instanceof Forbidden) return [];
+      throw error;
+    });
+    await insertRequestFiles(
+      tx,
+      id,
+      part.fileIds.filter((f) => moved.includes(f)),
+    );
     await recordAudit(tx, sender, {
       action: "procurement.request.create",
       entityType: "purchase_request",
       entityId: id,
       before: null,
-      after: { number, origin: "spare_part", sparePartId: part.sparePartId, lines: 1 },
+      after: {
+        number,
+        origin: "spare_part",
+        sparePartId: part.sparePartId,
+        lines: 1,
+        assigneeId,
+        referenceUrl: part.referenceUrl ?? null,
+        files: moved.length,
+        ...(part.assigneeId && !assigneeId ? { assigneeDropped: part.assigneeId } : {}),
+      },
     });
     await emit(tx, sender, {
       type: REQUEST_CREATED,

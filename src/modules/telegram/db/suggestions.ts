@@ -205,3 +205,31 @@ export async function burstHasWords(tx: DbExecutor, rootId: string): Promise<boo
     .limit(1);
   return row !== undefined;
 }
+
+/**
+ * Whether another pending suggestion of the same visit or burst would put
+ * the photos into the lift's history (a visit, note or photo): then a part
+ * confirmed first leaves the photos for it (CRM revision 1, remark 7).
+ */
+export async function hasPendingHistorySibling(
+  db: DbExecutor,
+  input: { suggestionId: string; visitId: string | null; rootId: string },
+): Promise<boolean> {
+  const group = input.visitId
+    ? eq(message.visitId, input.visitId)
+    : or(eq(message.id, input.rootId), eq(message.burstRootId, input.rootId));
+  const rows = await db
+    .select({ id: suggestion.id })
+    .from(suggestion)
+    .innerJoin(message, eq(message.id, suggestion.messageId))
+    .where(
+      and(
+        group,
+        eq(suggestion.status, "pending"),
+        inArray(suggestion.kind, ["visit", "other", "media"]),
+        sql`${suggestion.id} <> ${input.suggestionId}`,
+      ),
+    )
+    .limit(1);
+  return rows.length > 0;
+}

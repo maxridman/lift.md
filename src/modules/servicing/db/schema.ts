@@ -133,7 +133,8 @@ export const sparePartCharge = servicingSchema.table(
     check("spare_part_name_ck", sql`char_length(${t.partName}) BETWEEN 1 AND 200`),
     check(
       "spare_part_approved_ck",
-      sql`${t.status} <> 'approved' OR (${t.approvedBy} IS NOT NULL AND ${t.approvedAt} IS NOT NULL AND ${t.unitPriceBani} IS NOT NULL)`,
+      // An approved part may wait for its price: the accountant sets it later (ADR-074, remark 2).
+      sql`${t.status} <> 'approved' OR (${t.approvedBy} IS NOT NULL AND ${t.approvedAt} IS NOT NULL)`,
     ),
     check(
       "spare_part_rejected_ck",
@@ -158,6 +159,27 @@ export const sparePartCharge = servicingSchema.table(
     index("spare_part_elevator_idx")
       .on(t.elevatorId, t.installedOn.desc())
       .where(sql`${t.deletedAt} IS NULL`),
+  ],
+);
+
+/**
+ * Photos, videos and files that show a requested part (CRM revision 1,
+ * remark 2): the Telegram report's media and what the approver adds. They go
+ * on to the purchase request with the part. FK to documents in the
+ * hand-written part of migration 0075.
+ */
+export const sparePartFile = servicingSchema.table(
+  "spare_part_file",
+  {
+    sparePartId: uuid("spare_part_id")
+      .notNull()
+      .references(() => sparePartCharge.id),
+    fileId: uuid("file_id").notNull(),
+    position: smallint().notNull().default(0),
+  },
+  (t) => [
+    primaryKey({ columns: [t.sparePartId, t.fileId] }),
+    uniqueIndex("spare_part_file_file_idx").on(t.fileId),
   ],
 );
 
