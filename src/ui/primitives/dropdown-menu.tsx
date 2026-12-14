@@ -128,17 +128,21 @@ export function DropdownMenuSeparator({ className, ...props }: MenuPrimitive.Sep
 
 /**
  * The row that opens a submenu. `value` shows the current choice at the end of
- * the row, so the menu stays one line per setting.
+ * the row, so the menu stays one line per setting. It opens on click, Enter or
+ * the arrow key, not on hover: passing over it on the way to the next row
+ * shouldn't pop a list open, and hover's pointer guard could swallow the click.
  */
 export function DropdownMenuSubTrigger({
   className,
   children,
   value,
+  openOnHover = false,
   ...props
 }: MenuPrimitive.SubmenuTrigger.Props & { value?: ReactNode }) {
   return (
     <MenuPrimitive.SubmenuTrigger
       data-slot="dropdown-menu-sub-trigger"
+      openOnHover={openOnHover}
       className={cn(itemCls, "data-popup-open:bg-surface-hover", className)}
       {...props}
     >
