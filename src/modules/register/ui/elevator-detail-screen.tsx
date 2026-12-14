@@ -23,6 +23,7 @@ import { updateElevatorAction } from "../actions";
 import { updateElevatorSchema } from "../schemas";
 import type { ElevatorQr } from "../service/qr";
 import type { ElevatorDetail } from "../service/queries";
+import { ElevatorPhoto } from "./elevator-photo";
 import { elevatorDefaults, elevatorFields } from "./client-fields";
 import { ElevatorQrCard } from "./elevator-qr-card";
 
@@ -48,6 +49,7 @@ export function ElevatorDetailScreen({
   const tn = useTranslations("nav");
   const permissions = usePermissions();
   const [editing, setEditing] = useState(false);
+  const canPhoto = permissions.has("register.elevator.photo") && !e.archived;
   const dash = (v: string | number | null) => (v === null || v === "" ? "—" : v);
 
   return (
@@ -150,6 +152,16 @@ export function ElevatorDetailScreen({
             ]}
           />
         </Card>
+        {e.photoFileId || canPhoto ? (
+          <Card title={t("elevator.photo.title")}>
+            <ElevatorPhoto
+              elevatorId={e.id}
+              code={e.internalCode}
+              photoFileId={e.photoFileId}
+              canWrite={canPhoto}
+            />
+          </Card>
+        ) : null}
       </div>
       <div className="grid gap-4 xl:grid-cols-3">
         <ElevatorQrCard

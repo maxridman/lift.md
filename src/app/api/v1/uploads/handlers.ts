@@ -13,6 +13,7 @@ import {
 import { REGISTER_FILES } from "@/modules/companydir";
 import { PRIVATE_FILES, SHARED_FILES } from "@/modules/files";
 import { PROJECT_FILES } from "@/modules/projects";
+import { ELEVATOR_PHOTOS } from "@/modules/register";
 import { SALES_FILES } from "@/modules/sales";
 import { SERVICING_MEDIA } from "@/modules/servicing";
 import type { ActorContext } from "@/platform/actor";
@@ -33,6 +34,7 @@ export const UPLOAD_PURPOSES: Readonly<Record<string, UploadPolicy>> = {
   "projects.files": PROJECT_FILES,
   "sales.files": SALES_FILES,
   "companydir.register": REGISTER_FILES,
+  "register.elevator_photo": ELEVATOR_PHOTOS,
   "files.private": PRIVATE_FILES,
   "files.shared": SHARED_FILES,
 };

@@ -93,7 +93,16 @@
         "next": "Next",
         "position": "{n} of {total}",
         "original": "Open original"
-      }
+      },
+      "voice": {
+        "record": "Voice note",
+        "recording": "Recording {time}",
+        "stop": "Stop",
+        "discard": "Discard the recording",
+        "denied": "The microphone is blocked. Allow it for this app in the phone's settings, then try again."
+      },
+      "listen": "Play {name}",
+      "transcript": "Transcript"
     },
     "choose": "Choose…",
     "kanban": {
@@ -876,6 +885,7 @@
     "register_import": "Import from Excel",
     "register_qr_manage": "Manage QR stickers",
     "register_map_read": "See the elevator map",
+    "register_elevator_photo": "Set the elevator's photo",
     "register_location_write": "Set and move elevator pins",
     "companydir_read": "Search the state register",
     "companydir_sync": "Update the state register",
@@ -1101,7 +1111,23 @@
       "service": "Service",
       "codeIntro": "The internal code (L-000123) is given automatically.",
       "created": "Elevator added",
-      "saved": "Elevator saved"
+      "saved": "Elevator saved",
+      "photo": {
+        "title": "Photo",
+        "add": "Add photo",
+        "change": "Change photo",
+        "remove": "Remove photo",
+        "save": "Save",
+        "cancel": "Cancel",
+        "file": "Photo of the lift",
+        "hint": "One photo, up to 20 MB. Take it with the camera or pick it from the gallery.",
+        "saved": "Photo saved",
+        "removed": "Photo removed",
+        "removeTitle": "Remove this lift's photo?",
+        "removeText": "The lift page will show no photo until someone adds a new one.",
+        "view": "Open the photo of {code}",
+        "alt": "Photo of {code}"
+      }
     },
     "contract": {
       "new": "New contract",
@@ -1702,8 +1728,8 @@
       "title": "Log a visit",
       "kind": "Type",
       "body": "What was done",
-      "files": "Photos, videos and PDFs",
-      "filesHint": "Photos and PDFs up to 20 MB, videos up to 200 MB, at most 20 files.",
+      "files": "Photos, videos, voice notes and PDFs",
+      "filesHint": "Photos, PDFs and voice notes up to 20 MB, videos up to 200 MB, at most 20 files.",
       "saved": "Visit saved"
     },
     "idle": {

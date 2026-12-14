@@ -93,7 +93,16 @@
         "next": "Următorul",
         "position": "{n} din {total}",
         "original": "Deschideți originalul"
-      }
+      },
+      "voice": {
+        "record": "Mesaj vocal",
+        "recording": "Se înregistrează {time}",
+        "stop": "Stop",
+        "discard": "Renunță la înregistrare",
+        "denied": "Microfonul este blocat. Permite-l pentru această aplicație în setările telefonului, apoi încearcă din nou."
+      },
+      "listen": "Ascultă {name}",
+      "transcript": "Transcriere"
     },
     "choose": "Alegeți…",
     "kanban": {
@@ -876,6 +885,7 @@
     "register_import": "Import din Excel",
     "register_qr_manage": "Gestionarea etichetelor QR",
     "register_map_read": "Vizualizarea hărții ascensoarelor",
+    "register_elevator_photo": "Setarea fotografiei ascensorului",
     "register_location_write": "Setarea și mutarea pinilor ascensoarelor",
     "companydir_read": "Căutarea în registrul de stat",
     "companydir_sync": "Actualizarea registrului de stat",
@@ -1101,7 +1111,23 @@
       "service": "Deservire",
       "codeIntro": "Codul intern (L-000123) se atribuie automat.",
       "created": "Ascensor adăugat",
-      "saved": "Ascensor salvat"
+      "saved": "Ascensor salvat",
+      "photo": {
+        "title": "Poză",
+        "add": "Adaugă poză",
+        "change": "Schimbă poza",
+        "remove": "Șterge poza",
+        "save": "Salvează",
+        "cancel": "Anulează",
+        "file": "Poza ascensorului",
+        "hint": "O poză, până la 20 MB. Fă-o cu camera sau alege-o din galerie.",
+        "saved": "Poza a fost salvată",
+        "removed": "Poza a fost ștearsă",
+        "removeTitle": "Ștergi poza acestui ascensor?",
+        "removeText": "Pagina ascensorului nu va avea poză până nu adaugă cineva una nouă.",
+        "view": "Deschide poza lui {code}",
+        "alt": "Poza lui {code}"
+      }
     },
     "contract": {
       "new": "Contract nou",
@@ -1702,8 +1728,8 @@
       "title": "Înregistrează o vizită",
       "kind": "Tip",
       "body": "Ce s-a făcut",
-      "files": "Poze, video și PDF",
-      "filesHint": "Poze și PDF până la 20 MB, video până la 200 MB, cel mult 20 de fișiere.",
+      "files": "Poze, video, mesaje vocale și PDF",
+      "filesHint": "Poze, PDF și mesaje vocale până la 20 MB, video până la 200 MB, cel mult 20 de fișiere.",
       "saved": "Vizita a fost salvată"
     },
     "idle": {

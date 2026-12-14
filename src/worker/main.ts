@@ -97,6 +97,7 @@ import {
   registerBot,
   sendHandler,
 } from "./handlers/telegram";
+import { transcribeVisitHandler } from "./handlers/servicing";
 import { QUEUES } from "./queues";
 import { subscribersOf } from "./subscriptions";
 
@@ -258,6 +259,12 @@ async function main(): Promise<void> {
   });
   // Voice notes and report sorting (M5 phase 6): without keys, reports reach the office unsorted.
   const transcribe = transcribeHandler(db, { storage, transcriber });
+  // A visit's voice notes from the phone or CRM form (2026-12-14), the same speech-to-text.
+  const transcribeVisit = transcribeVisitHandler(db, { storage, transcriber });
+  await boss.work("servicing.transcribe", CHAT_POLL, async ([job]) => {
+    if (!job) return;
+    log.info({ jobId: job.id, ...(await transcribeVisit(job)) }, "visit voice note handled");
+  });
   await boss.work("telegram.transcribe", { ...CHAT_POLL, localConcurrency: 2 }, async ([job]) => {
     if (!job) return;
     log.info({ jobId: job.id, ...(await transcribe(job)) }, "telegram voice handled");
