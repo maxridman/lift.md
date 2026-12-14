@@ -6,6 +6,7 @@ import { useState } from "react";
 
 import { Link } from "@/i18n/navigation";
 import type { ActionResult } from "@/platform/action";
+import { addDays, todayInChisinau } from "@/platform/dates";
 import {
   Alert,
   Badge,
@@ -19,12 +20,16 @@ import {
   MediaGallery,
   PageHeader,
   SchemaFormDrawer,
+  Select,
   type StoredFileItem,
   useActionRunner,
 } from "@/ui";
 
+import type { ActivityBucket } from "../db/review";
 import { QUERIES_LIMIT, reviewFormSchema } from "../schemas";
+import type { ActivityPoint } from "../service/activity";
 import type { QueryItem, QueryReport } from "../service/review";
+import { QueriesActivity } from "./queries-activity";
 
 type Action = (values: unknown) => Promise<ActionResult<unknown>>;
 type Option = { value: string; label: string };
@@ -34,6 +39,18 @@ export type QueriesSection = "maintenance" | "installation";
 export interface QueriesLabels {
   elevators: Record<string, { internalCode: string; address: string; clientName: string | null }>;
   projects: Record<string, { number: string; title: string }>;
+}
+
+/**
+ * A stop a technician set from Telegram that waits for the Head of
+ * Servicing (it never becomes a query: it applies at once, ADR-063).
+ */
+export interface PendingStop {
+  id: string;
+  elevatorId: string;
+  from: string;
+  reason: string;
+  reportedAt: string;
 }
 
 const KINDS = ["idle_start", "idle_end", "part", "visit", "progress", "media", "other"] as const;
@@ -54,6 +71,8 @@ export function QueriesScreen({
   labels,
   idleReasons,
   actions,
+  stops = [],
+  activity,
 }: {
   section: QueriesSection;
   reports: QueryReport[];
@@ -61,6 +80,10 @@ export function QueriesScreen({
   labels: QueriesLabels;
   idleReasons: readonly Option[];
   actions: { confirm: Action; reject: Action; resolve?: Action };
+  /** Lifts stopped from Telegram, awaiting the Head of Servicing (Maintenance only). */
+  stops?: readonly PendingStop[];
+  /** The problems chart's series; without it no chart. */
+  activity?: Record<ActivityBucket, ActivityPoint[]>;
 }) {
   const t = useTranslations("telegram.queries");
   const run = useActionRunner();
@@ -79,8 +102,23 @@ export function QueriesScreen({
     unit: t("fields.unit"),
   };
   const fields = confirming ? fieldsFor(confirming.item, idleReasons, labelsFor) : [];
-  // One card per lift or project (CRM revision 1, remark 7): every report about it together.
+  // One card per lift or project and day (CRM revision 1, remark 7): newest first.
   const cards = groupByTarget(reports);
+  const [day, setDay] = useState<string | null>(null);
+  const stopOf = new Map(stops.map((p) => [p.elevatorId, p]));
+  const carded = new Set(
+    cards.flatMap((c) => (c.target.kind === "elevator" ? [c.target.elevatorId] : [])),
+  );
+  // A stop whose lift has no card today still shows, on the day it was reported.
+  const lone = stops.filter((p) => !carded.has(p.elevatorId));
+  const days = groupByDay(cards);
+  const allDays = [
+    ...new Set([...days.map((d) => d.day), ...lone.map((p) => dayOf(p.reportedAt))]),
+  ].toSorted((a, b) => (a < b ? 1 : -1));
+  const today = dayOf(new Date());
+  const dayName = (d: string) =>
+    d === today ? t("today") : d === addDays(today, -1) ? t("yesterday") : null;
+  const shownDays = day ? allDays.filter((d) => d === day) : allDays;
   const where = (r: QueryReport) =>
     r.target.kind === "elevator"
       ? (labels.elevators[r.target.elevatorId]?.internalCode ?? t("lift"))
@@ -91,63 +129,116 @@ export function QueriesScreen({
   return (
     <>
       <PageHeader title={t(`${section}Title`)} description={t(`${section}Description`)} />
-      {cards.length === 0 ? (
+      {activity ? <QueriesActivity activity={activity} /> : null}
+      {allDays.length === 0 ? (
         <Card>
           <EmptyState title={t("empty")} description={t("emptyHint")} />
         </Card>
       ) : (
         <>
           {full ? <Alert tone="info">{t("truncated", { n: QUERIES_LIMIT })}</Alert> : null}
-          <ul className="flex flex-col gap-4" aria-label={t(`${section}Title`)}>
-            {cards.map((r) => (
-              <li key={r.visitId ?? r.messageId} data-testid="query-report">
-                <Card padding="none">
-                  <ReportHead report={r} labels={labels} />
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-card py-3">
-                    <ul
-                      className="flex min-w-0 flex-wrap gap-2"
-                      aria-label={t("statuses")}
-                      data-testid="query-suggestions"
-                    >
-                      {r.suggestions.map((s) => (
-                        <li
-                          key={s.id}
-                          data-testid="query-suggestion"
-                          className="flex items-center rounded-full border border-border bg-surface-muted ps-3 pe-1 text-secondary"
-                        >
-                          <button
-                            type="button"
-                            className="flex items-center gap-1.5 py-1 text-start hover:text-primary"
-                            title={t("editChip")}
-                            onClick={() => setConfirming({ item: s })}
+          <div className="flex flex-wrap items-center gap-2">
+            <Select
+              aria-label={t("day")}
+              className="w-56"
+              value={day ?? "all"}
+              onChange={(v) => setDay(v === "all" || v === null ? null : v)}
+              options={[
+                { value: "all", label: t("allDays") },
+                ...allDays.map((d) => ({ value: d, label: dayName(d) ?? formatDay(d) })),
+              ]}
+            />
+          </div>
+          {shownDays.map((d) => {
+            const dayCards = days.find((x) => x.day === d)?.cards ?? [];
+            const dayStops = lone.filter((p) => dayOf(p.reportedAt) === d);
+            return (
+              <section key={d} className="flex flex-col gap-3" aria-labelledby={`day-${d}`}>
+                <h2 id={`day-${d}`} className="text-card-title text-text">
+                  {dayName(d) ? `${dayName(d)}, ` : ""}
+                  <DateText value={d} />
+                </h2>
+                <ul className="flex flex-col gap-4" aria-label={formatDay(d)}>
+                  {dayStops.map((p) => (
+                    <li key={p.id} data-testid="query-stop">
+                      <Card padding="none">
+                        <div className="flex flex-col gap-1.5 px-card py-3">
+                          <Link
+                            href={`/register/elevators/${p.elevatorId}`}
+                            className="font-medium text-text numeric hover:text-primary hover:underline"
                           >
-                            <span className="font-medium text-text">{kind(s.kind)}</span>
-                            {s.origin === "button" ? (
-                              <Badge tone="info">{t("fromButton")}</Badge>
+                            {labels.elevators[p.elevatorId]?.internalCode ?? t("lift")}
+                          </Link>
+                          <StopNote stop={p} idleReasons={idleReasons} />
+                        </div>
+                      </Card>
+                    </li>
+                  ))}
+                  {dayCards.map((r) => {
+                    const stop =
+                      r.target.kind === "elevator" ? stopOf.get(r.target.elevatorId) : undefined;
+                    return (
+                      <li key={r.visitId ?? r.messageId} data-testid="query-report">
+                        <Card padding="none">
+                          <ReportHead report={r} labels={labels} />
+                          {stop ? (
+                            <div className="border-t border-border px-card py-2">
+                              <StopNote stop={stop} idleReasons={idleReasons} />
+                            </div>
+                          ) : null}
+                          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-card py-3">
+                            <ul
+                              className="flex min-w-0 flex-wrap gap-2"
+                              aria-label={t("statuses")}
+                              data-testid="query-suggestions"
+                            >
+                              {r.suggestions.map((s) => (
+                                <li
+                                  key={s.id}
+                                  data-testid="query-suggestion"
+                                  className="flex items-center rounded-full border border-border bg-surface-muted ps-3 pe-1 text-secondary"
+                                >
+                                  <button
+                                    type="button"
+                                    className="flex items-center gap-1.5 py-1 text-start hover:text-primary"
+                                    title={t("editChip")}
+                                    onClick={() => setConfirming({ item: s })}
+                                  >
+                                    <span className="font-medium text-text">{kind(s.kind)}</span>
+                                    {s.origin === "button" ? (
+                                      <Badge tone="info">{t("fromButton")}</Badge>
+                                    ) : null}
+                                    <ProposalText item={s} idleReasons={idleReasons} />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    aria-label={t("removeChip", { what: kind(s.kind) })}
+                                    className="ms-1 rounded-full p-1 text-text-muted hover:bg-surface-hover hover:text-danger"
+                                    onClick={() => setRejecting(s)}
+                                  >
+                                    <X aria-hidden className="size-3.5" />
+                                  </button>
+                                </li>
+                              ))}
+                            </ul>
+                            {actions.resolve ? (
+                              <Button
+                                size="sm"
+                                iconLeft={<Check />}
+                                onClick={() => setResolving(r)}
+                              >
+                                {t("resolve")}
+                              </Button>
                             ) : null}
-                            <ProposalText item={s} idleReasons={idleReasons} />
-                          </button>
-                          <button
-                            type="button"
-                            aria-label={t("removeChip", { what: kind(s.kind) })}
-                            className="ms-1 rounded-full p-1 text-text-muted hover:bg-surface-hover hover:text-danger"
-                            onClick={() => setRejecting(s)}
-                          >
-                            <X aria-hidden className="size-3.5" />
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                    {actions.resolve ? (
-                      <Button size="sm" iconLeft={<Check />} onClick={() => setResolving(r)}>
-                        {t("resolve")}
-                      </Button>
-                    ) : null}
-                  </div>
-                </Card>
-              </li>
-            ))}
-          </ul>
+                          </div>
+                        </Card>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            );
+          })}
         </>
       )}
 
@@ -215,20 +306,53 @@ export function QueriesScreen({
   );
 }
 
+/** "14.12.2026" for a section's accessible name (the heading shows DateText). */
+const formatDay = (d: string) => `${d.slice(8, 10)}.${d.slice(5, 7)}.${d.slice(0, 4)}`;
+
+/** A technician's stop that waits for the Head of Servicing, with a link to confirm it. */
+function StopNote({ stop, idleReasons }: { stop: PendingStop; idleReasons: readonly Option[] }) {
+  const t = useTranslations("telegram.queries");
+  const reason = idleReasons.find((o) => o.value === stop.reason)?.label ?? stop.reason;
+  return (
+    <p className="flex flex-wrap items-center gap-2 text-secondary">
+      <Badge tone="warning">{t("stopAwaiting")}</Badge>
+      <span>
+        {reason} · <DateText value={stop.from} />
+      </span>
+      <Link href="/servicing/idle-periods" className="text-primary hover:underline">
+        {t("stopOpen")}
+      </Link>
+    </p>
+  );
+}
+
+/** The Chisinau day an instant falls on: cards and day sections go by it. */
+const dayOf = (at: Date | string) => todayInChisinau(new Date(at));
+
+/** When a card last heard from the field: its newest message. */
+export function lastActivity(r: QueryReport): Date {
+  return new Date(
+    Math.max(new Date(r.sentAt).getTime(), ...r.entries.map((e) => new Date(e.sentAt).getTime())),
+  );
+}
+
 /**
- * Merges the reports about the same lift or project into one card, oldest
- * first: their messages in time order, every photo and every suggestion.
- * A report that names neither stays a card of its own.
+ * Merges the reports about the same lift or project on the same day into
+ * one card: their messages in time order, every photo and every suggestion.
+ * A report that names neither stays a card of its own. Cards come newest
+ * activity first (Max, 2026-12-14); an older day's reports are a card of
+ * that day.
  */
 export function groupByTarget(reports: readonly QueryReport[]): QueryReport[] {
   const cards = new Map<string, QueryReport>();
   for (const r of reports) {
-    const key =
+    const target =
       r.target.kind === "elevator"
         ? `e:${r.target.elevatorId}`
         : r.target.kind === "project"
           ? `p:${r.target.projectId}`
           : `m:${r.visitId ?? r.messageId}`;
+    const key = `${dayOf(r.sentAt)}|${target}`;
     const card = cards.get(key);
     if (!card) {
       cards.set(key, { ...r, entries: entriesOf(r), suggestions: [...r.suggestions] });
@@ -247,7 +371,21 @@ export function groupByTarget(reports: readonly QueryReport[]): QueryReport[] {
       suggestions: [...card.suggestions, ...r.suggestions],
     });
   }
-  return [...cards.values()];
+  return [...cards.values()].toSorted(
+    (a, b) => lastActivity(b).getTime() - lastActivity(a).getTime(),
+  );
+}
+
+/** Pure: cards under their Chisinau day, newest day first. */
+export function groupByDay(cards: readonly QueryReport[]): { day: string; cards: QueryReport[] }[] {
+  const days = new Map<string, QueryReport[]>();
+  for (const c of cards) {
+    const day = dayOf(c.sentAt);
+    days.set(day, [...(days.get(day) ?? []), c]);
+  }
+  return [...days.entries()]
+    .toSorted(([a], [b]) => (a < b ? 1 : -1))
+    .map(([day, list]) => ({ day, cards: list }));
 }
 
 /** A report's messages with words; a single report's own text when it has no list. */

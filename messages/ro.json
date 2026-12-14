@@ -3696,7 +3696,27 @@
       "resolve": "Rezolvat",
       "resolveTitle": "Rezolvă {where}",
       "resolveDescription": "Se înregistrează totul în istoric: {what}. Expeditorul este anunțat.",
-      "resolved": "Rezolvat; expeditorul a fost anunțat"
+      "resolved": "Rezolvat; expeditorul a fost anunțat",
+      "day": "Zi",
+      "allDays": "Toate zilele",
+      "today": "Azi",
+      "yesterday": "Ieri",
+      "stopAwaiting": "Oprit, așteaptă Șeful Deservirii",
+      "stopOpen": "Deschide Opriri de Confirmat",
+      "activity": {
+        "title": "Probleme în timp",
+        "hint": "Rapoartele din teren și opririle de lift trimise prin Telegram, cu orice stare.",
+        "chart": "Probleme pe {by}",
+        "reports": "Rapoarte",
+        "stops": "Opriri de lift",
+        "by": {
+          "day": "Zi",
+          "week": "Săptămână",
+          "month": "Lună",
+          "quarter": "Trimestru",
+          "year": "An"
+        }
+      }
     }
   },
   "sms": {

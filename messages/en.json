@@ -3696,7 +3696,27 @@
       "resolve": "Resolved",
       "resolveTitle": "Resolve {where}",
       "resolveDescription": "Records all of it in the history: {what}. The sender is told.",
-      "resolved": "Resolved; the sender was told"
+      "resolved": "Resolved; the sender was told",
+      "day": "Day",
+      "allDays": "All days",
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "stopAwaiting": "Stopped, awaiting Head of Servicing",
+      "stopOpen": "Open Stops To Confirm",
+      "activity": {
+        "title": "Problems over time",
+        "hint": "Field reports and lift stops sent through Telegram, every status.",
+        "chart": "Problems by {by}",
+        "reports": "Reports",
+        "stops": "Lift stops",
+        "by": {
+          "day": "Day",
+          "week": "Week",
+          "month": "Month",
+          "quarter": "Quarter",
+          "year": "Year"
+        }
+      }
     }
   },
   "sms": {

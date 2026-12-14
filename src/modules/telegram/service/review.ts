@@ -60,7 +60,7 @@ import { selectVisitMessages } from "../db/visits";
  */
 export const SUGGESTION_DECIDED = "telegram.suggestion.decided.v1";
 
-const PERMISSION: Record<Section, PermissionCode> = {
+export const PERMISSION: Record<Section, PermissionCode> = {
   maintenance: "telegram.review.maintenance",
   installation: "telegram.review.installation",
 };
@@ -109,7 +109,7 @@ export interface QueryReport {
  * Refuses an actor holding neither review permission before any input or
  * database work; the section's own permission is checked once it is known.
  */
-function authorizeReviewer(ctx: ActorContext): void {
+export function authorizeReviewer(ctx: ActorContext): void {
   if (!can(ctx, PERMISSION.maintenance) && !can(ctx, PERMISSION.installation)) {
     authorize(ctx, PERMISSION.maintenance);
   }

@@ -257,6 +257,124 @@ describe("QueriesScreen", () => {
     );
   });
 
+  it("puts newer days first, splits a lift's reports by day, and filters by day (Max, 2026-12-14)", async () => {
+    const older = report({
+      messageId: "0193f1c2-0000-7000-8000-0000000000c3",
+      sentAt: new Date("2026-12-12T08:00:00Z"),
+      transcript: "Raport vechi",
+      media: [],
+      suggestions: [
+        {
+          id: "0193f1c2-0000-7000-8000-0000000000d3",
+          version: 1,
+          targetKind: "elevator",
+          kind: "visit",
+          origin: "structurer",
+          proposal: { summary: "Old visit" },
+        },
+      ],
+    });
+    renderWithIntl(
+      <ToastProvider>
+        <QueriesScreen
+          section="maintenance"
+          reports={[report(), older]}
+          full={false}
+          labels={labels}
+          idleReasons={reasons}
+          actions={{ confirm: vi.fn(), reject: vi.fn() }}
+        />
+      </ToastProvider>,
+    );
+    // Same lift, two days: two cards under two day headings, the newer day first.
+    expect(screen.getAllByTestId("query-report")).toHaveLength(2);
+    const headings = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+    expect(headings[0]).toContain("13.12.2026");
+    expect(headings[1]).toContain("12.12.2026");
+
+    await userEvent.click(screen.getByRole("combobox", { name: "Day" }));
+    await userEvent.click(await screen.findByRole("option", { name: "12.12.2026" }));
+    expect(screen.getAllByTestId("query-report")).toHaveLength(1);
+    expect(screen.getByText("Raport vechi")).toBeInTheDocument();
+  });
+
+  it("shows a lift stopped from Telegram on its card, and on its own when it has no card", () => {
+    const OTHER = "0193f1c2-0000-7000-8000-0000000000e2";
+    renderWithIntl(
+      <ToastProvider>
+        <QueriesScreen
+          section="maintenance"
+          reports={[report()]}
+          full={false}
+          labels={{
+            ...labels,
+            elevators: {
+              ...labels.elevators,
+              [OTHER]: { internalCode: "L-000019", address: "Dacia 1", clientName: null },
+            },
+          }}
+          idleReasons={reasons}
+          actions={{ confirm: vi.fn(), reject: vi.fn() }}
+          stops={[
+            {
+              id: "0193f1c2-0000-7000-8000-0000000000a1",
+              elevatorId: ELEVATOR,
+              from: "2026-12-13",
+              reason: "breakdown",
+              reportedAt: "2026-12-13T08:05:00Z",
+            },
+            {
+              id: "0193f1c2-0000-7000-8000-0000000000a2",
+              elevatorId: OTHER,
+              from: "2026-12-13",
+              reason: "awaiting_parts",
+              reportedAt: "2026-12-13T15:38:00Z",
+            },
+          ]}
+        />
+      </ToastProvider>,
+    );
+    const card = screen.getByTestId("query-report");
+    expect(card).toHaveTextContent("Stopped, awaiting Head of Servicing");
+    expect(card).toHaveTextContent("Breakdown");
+    const lone = screen.getByTestId("query-stop");
+    expect(lone).toHaveTextContent("L-000019");
+    expect(lone).toHaveTextContent("Awaiting Parts");
+    expect(screen.getAllByRole("link", { name: "Open Stops To Confirm" })[0]).toHaveAttribute(
+      "href",
+      "/servicing/idle-periods",
+    );
+  });
+
+  it("charts problems by day and switches to week, month, quarter and year", async () => {
+    const points = (n: number, start: string) =>
+      Array.from({ length: n }, (_, i) => ({ start, reports: i, stops: 0 }));
+    renderWithIntl(
+      <ToastProvider>
+        <QueriesScreen
+          section="maintenance"
+          reports={[]}
+          full={false}
+          labels={labels}
+          idleReasons={reasons}
+          actions={{ confirm: vi.fn(), reject: vi.fn() }}
+          activity={{
+            day: points(30, "2026-12-14"),
+            week: points(12, "2026-12-14"),
+            month: points(12, "2026-12-01"),
+            quarter: points(8, "2026-10-01"),
+            year: points(5, "2026-01-01"),
+          }}
+        />
+      </ToastProvider>,
+    );
+    expect(screen.getByText("Problems over time")).toBeInTheDocument();
+    for (const by of ["Week", "Month", "Quarter", "Year", "Day"]) {
+      await userEvent.click(screen.getByRole("tab", { name: by }));
+      expect(screen.getByRole("tab", { name: by })).toHaveAttribute("aria-selected", "true");
+    }
+  });
+
   it("says when there is nothing to review", () => {
     renderWithIntl(
       <ToastProvider>
