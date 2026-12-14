@@ -16,6 +16,7 @@ import {
   useTableUrlState,
 } from "@/ui";
 
+import { AgreementBadges } from "./agreement-badges";
 import { QrSheetActions } from "./qr-sheet-actions";
 import { elevatorTableDef } from "./table-defs";
 
@@ -34,6 +35,8 @@ export interface ElevatorRowView {
   contractId: string | null;
   contractNumber: string | null;
   monthlyFeeBani: bigint | null;
+  /** Kinds of the contracts covering the lift today (servicing = maintenance). */
+  agreementKinds: string[];
 }
 
 export function ElevatorsScreen({
@@ -54,12 +57,14 @@ export function ElevatorsScreen({
       card: "title",
       hideable: false,
       nowrap: true,
+      sortable: true,
       cell: (e) => <span className="numeric">{e.internalCode}</span>,
     },
     {
       id: "address",
       header: t("elevator.address"),
       card: "subtitle",
+      sortable: true,
       cell: (e) => (
         <span className="block max-w-80 truncate">
           {e.addressLine}
@@ -71,17 +76,25 @@ export function ElevatorsScreen({
       id: "locality",
       header: t("building.locality"),
       defaultHidden: true,
+      sortable: true,
       cell: (e) => e.locality,
     },
     {
       id: "client",
       header: t("elevator.client"),
+      sortable: true,
       cell: (e) => <span className="block max-w-64 truncate">{e.clientName}</span>,
     },
-    { id: "kind", header: t("elevator.kind"), cell: (e) => t(`elevator.kinds.${e.kind}`) },
+    {
+      id: "kind",
+      header: t("elevator.kind"),
+      sortable: true,
+      cell: (e) => t(`elevator.kinds.${e.kind}`),
+    },
     {
       id: "type",
       header: t("building.type"),
+      sortable: true,
       cell: (e) => (
         <Badge tone={e.buildingType === "commercial" ? "warning" : "neutral"}>
           {t(`building.types.${e.buildingType}`)}
@@ -89,9 +102,16 @@ export function ElevatorsScreen({
       ),
     },
     {
+      id: "agreement",
+      header: t("agreement.label"),
+      sortable: true,
+      cell: (e) => <AgreementBadges kinds={e.agreementKinds} />,
+    },
+    {
       id: "contract",
       header: t("elevator.contract"),
       nowrap: true,
+      sortable: true,
       cell: (e) =>
         e.contractNumber ?? <span className="text-text-subtle">{t("elevator.noContract")}</span>,
     },
@@ -101,6 +121,7 @@ export function ElevatorsScreen({
             id: "fee",
             header: t("fee.monthly"),
             align: "end" as const,
+            sortable: true,
             cell: (e: ElevatorRowView) =>
               e.monthlyFeeBani === null ? "—" : <MoneyText bani={e.monthlyFeeBani} />,
           },
@@ -110,6 +131,7 @@ export function ElevatorsScreen({
       id: "status",
       header: t("elevator.status"),
       card: "badge",
+      sortable: true,
       cell: (e) => <StatusBadge domain="elevator" status={e.status} />,
     },
   ];
@@ -148,6 +170,28 @@ export function ElevatorsScreen({
                   (["active", "decommissioned"] as const).map((s) => ({
                     value: s,
                     label: t(`elevator.statuses.${s}`),
+                  })),
+                ),
+              },
+              {
+                id: "agreement",
+                label: t("agreement.label"),
+                kind: "single",
+                options: sortByLabel(
+                  (["maintenance", "installation"] as const).map((a) => ({
+                    value: a,
+                    label: t(`agreement.types.${a}`),
+                  })),
+                ),
+              },
+              {
+                id: "equipment",
+                label: t("equipment.label"),
+                kind: "single",
+                options: sortByLabel(
+                  (["elevator", "travelator", "escalator", "other"] as const).map((k) => ({
+                    value: k,
+                    label: t(`equipment.types.${k}`),
                   })),
                 ),
               },

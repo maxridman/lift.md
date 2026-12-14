@@ -119,6 +119,23 @@ describe("DataTable", () => {
     );
   });
 
+  it("makes the whole row the link, with the blue hover, and keeps checkboxes above it", () => {
+    renderWithIntl(<Harness />);
+    const table = screen.getByRole("table", { name: "Clients" });
+    const link = within(table).getByRole("link", { name: "Apă Termo SRL" });
+    // One real link per row (no extra tab stops), stretched over the row by ::after.
+    expect(link).toHaveAttribute("data-row-link");
+    expect(link.className).toContain("after:absolute");
+    expect(link.className).toContain("after:inset-0");
+    const tr = link.closest("tr")!;
+    expect(tr.className).toContain("relative");
+    expect(tr.className).toContain("hover:bg-primary-subtle");
+    expect(within(tr).getAllByRole("link")).toHaveLength(1);
+    // Controls inside the row are lifted above the stretched link so they stay clickable.
+    expect(tr.className).toContain(":not([data-row-link])]:z-1");
+    expect(within(tr).getByRole("checkbox", { name: "Select row" })).toBeInTheDocument();
+  });
+
   it("cycles sorting and resets the cursor; shift-click adds a column", async () => {
     const onState = vi.fn();
     renderWithIntl(<Harness onState={onState} />);

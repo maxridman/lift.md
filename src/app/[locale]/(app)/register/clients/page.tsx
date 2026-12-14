@@ -1,16 +1,20 @@
-import { listClients } from "@/modules/register";
-import { clientTableDef } from "@/modules/register/ui/table-defs";
+import { listClientTable } from "@/modules/register";
 import { ClientsScreen } from "@/modules/register/ui/clients-screen";
+import { clientSortSpec, clientTableDef, sortAndPage } from "@/modules/register/ui/table-defs";
 import { can } from "@/platform/actor";
 import { getDb } from "@/platform/db";
 import { parseTableState } from "@/ui";
 
-import { firstPageOnBadCursor, registerReader, toSearchParams } from "../_lib";
+import { registerReader, toSearchParams } from "../_lib";
 import { companyForClientFormAction, searchCompaniesForClientAction } from "./actions";
 
 export const dynamic = "force-dynamic";
 
-/** Register: clients, keyset-paged by name (register.read); New Client searches the state register (companydir.read). */
+/**
+ * Register: clients (register.read) in tabs All, Maintenance, Installation
+ * (derived from contract kinds); every column sorts. New Client searches the
+ * state register (companydir.read).
+ */
 export default async function ClientsPage({
   params,
   searchParams,
@@ -20,16 +24,13 @@ export default async function ClientsPage({
 }) {
   const actor = await registerReader((await params).locale);
   const state = parseTableState(toSearchParams(await searchParams), clientTableDef);
-  const page = await firstPageOnBadCursor(
-    (cursor) =>
-      listClients(getDb(), actor, {
-        q: state.q,
-        archived: state.filters.archived === true,
-        cursor,
-        limit: state.pageSize,
-      }),
-    state.cursor,
-  );
+  const agreement = state.filters.agreement;
+  const rows = await listClientTable(getDb(), actor, {
+    q: state.q,
+    archived: state.filters.archived === true,
+    agreement: agreement === "maintenance" || agreement === "installation" ? agreement : undefined,
+  });
+  const page = sortAndPage(rows, state, clientSortSpec);
   // The state-register search (ADR-062) only for those who may search it.
   const companyLookup = can(actor, "companydir.read")
     ? { search: searchCompaniesForClientAction, details: companyForClientFormAction }

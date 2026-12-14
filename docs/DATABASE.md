@@ -147,7 +147,8 @@ CREATE INDEX building_pinned_idx ON register.building (id) WHERE lat IS NOT NULL
 -- register.location.set / .check / .clear with the old and new position.
 
 CREATE TYPE register.equipment_kind AS ENUM
-  ('passenger_elevator','freight_elevator','escalator','lifting_platform','other');
+  ('passenger_elevator','freight_elevator','escalator','lifting_platform','other',
+   'travelator');  -- travelator added in 0072 (CRM revision 1, ADR-074)
 
 CREATE TABLE register.elevator (
   id               uuid PRIMARY KEY,

@@ -1,6 +1,6 @@
 # CRM revision 1 (Max's 10 remarks, 2026-12-14)
 
-Status: posted to Max 2026-12-14, waiting for confirmation of the business rules marked **[confirm]**.
+Status: confirmed by Max 2026-12-14 14:35 UTC ("Approve all five" on the five rules below); building.
 Source: Max's `revise_1.docx` (10 numbered remarks with screenshots), sent 2026-12-14.
 Next free numbers: ADR-074, migration 0072 (check `main` again before each PR; open PR #102 also touches servicing).
 

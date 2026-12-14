@@ -505,6 +505,13 @@
       "when": 1797246512713,
       "tag": "0071_telegram_visits",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1797259111980,
+      "tag": "0072_equipment_travelator",
+      "breakpoints": true
     }
   ]
 }

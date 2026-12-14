@@ -17,6 +17,7 @@ import {
   StatusBadge,
   usePermissions,
   SchemaFormDrawer,
+  type LabelDrawing,
 } from "@/ui";
 
 import { updateElevatorAction } from "../actions";
@@ -33,12 +34,15 @@ export function ElevatorDetailScreen({
   elevator: e,
   feesVisible,
   qr,
+  qrLabel,
   location,
   stop,
 }: {
   elevator: ElevatorDetail;
   feesVisible: boolean;
   qr: ElevatorQr;
+  /** The sticker as printed (sticker managers only). */
+  qrLabel?: LabelDrawing | null;
   /** The location card (ADR-071), beside the sticker. */
   location?: ReactNode;
   /** An open stop today (servicing): the lift is out of service, reported or confirmed. */
@@ -155,6 +159,7 @@ export function ElevatorDetailScreen({
         <ElevatorQrCard
           elevatorId={e.id}
           qr={qr}
+          label={qrLabel ?? null}
           canManage={permissions.has("register.qr.manage")}
           active={e.status === "active" && !e.archived}
         />

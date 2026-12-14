@@ -49,6 +49,7 @@ export const equipmentKind = registerSchema.enum("equipment_kind", [
   "escalator",
   "lifting_platform",
   "other",
+  "travelator",
 ]);
 export const idleFeePolicy = registerSchema.enum("idle_fee_policy", [
   "pro_rata_calendar_days",

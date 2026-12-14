@@ -76,7 +76,7 @@ export interface DataTableProps<T> {
   error?: { code?: string; requestId?: string };
   onRetry?: () => void;
   bulkActions?: readonly BulkAction[];
-  /** Makes the title cell a link and the card clickable. */
+  /** Makes the whole row (and phone card) a link: the title cell holds the real link, stretched over the row; buttons and links inside the row stay clickable. */
   rowHref?: (row: T) => string;
   linkAs?: React.ElementType;
   empty?: { title: ReactNode; description?: ReactNode; action?: ReactNode };
@@ -216,7 +216,8 @@ export function DataTable<T extends RowData>({
     return (
       <LinkAs
         href={rowHref(row)}
-        className="font-medium text-text hover:text-primary hover:underline"
+        data-row-link=""
+        className="font-medium text-text group-hover/row:text-primary after:absolute after:inset-0 after:content-[''] hover:underline"
       >
         {content}
       </LinkAs>
@@ -379,7 +380,10 @@ export function DataTable<T extends RowData>({
                     key={row.id}
                     data-selected={row.getIsSelected() || undefined}
                     className={cn(
-                      "border-t border-border transition-colors hover:bg-surface-hover data-selected:bg-primary-subtle",
+                      "border-t border-border transition-colors data-selected:bg-primary-subtle",
+                      rowHref
+                        ? "group/row relative hover:bg-primary-subtle [&_:is(a,button,input,select,label,[role=button]):not([data-row-link])]:relative [&_:is(a,button,input,select,label,[role=button]):not([data-row-link])]:z-1"
+                        : "hover:bg-surface-hover",
                       rowH,
                     )}
                   >
@@ -416,7 +420,14 @@ export function DataTable<T extends RowData>({
                   (c) => (c.card ?? "meta") === role && visibleCols.some((v) => v.id === c.id),
                 );
               return (
-                <li key={id} className="flex flex-col gap-1.5 px-4 py-3">
+                <li
+                  key={id}
+                  className={cn(
+                    "flex flex-col gap-1.5 px-4 py-3",
+                    rowHref &&
+                      "group/row relative hover:bg-primary-subtle [&_:is(a,button,input,select,label,[role=button]):not([data-row-link])]:relative [&_:is(a,button,input,select,label,[role=button]):not([data-row-link])]:z-1",
+                  )}
+                >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex min-w-0 flex-col">
                       <span className="text-body">{renderTitle(row)}</span>

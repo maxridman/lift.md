@@ -262,7 +262,7 @@ export async function generatePeriod(
   deps: { now?: () => Date } = {},
 ): Promise<GenerationResult> {
   authorize(ctx, GENERATE);
-  const { month } = generatePeriodSchema.parse(input);
+  const { month, contractIds } = generatePeriodSchema.parse(input);
   const by = actingUser(ctx);
   const now = (deps.now ?? (() => new Date()))();
   const start = monthStart(month);
@@ -270,9 +270,10 @@ export async function generatePeriod(
     await lockPeriodsExclusive(tx);
     if ((await selectPeriodStatus(tx, start)) === "closed") throw new PeriodLocked();
     await markPeriodGenerated(tx, start, now);
-    const { computed, failed } = await computeMonth(tx, ctx, month);
+    // With a list, only those contracts are computed and compared, so others keep their drafts.
+    const { computed, failed } = await computeMonth(tx, ctx, month, contractIds);
     const existing = new Map(
-      (await selectMonthStatements(tx, start)).map((s) => [s.contractId, s]),
+      (await selectMonthStatements(tx, start, contractIds)).map((s) => [s.contractId, s]),
     );
     const result: GenerationResult = {
       month,
@@ -383,7 +384,11 @@ export async function generatePeriod(
     );
     await setStatementFlags(tx, markStale, { inputsStale: true });
 
-    const summary = { ...result, failed: result.failed.length };
+    const summary = {
+      ...result,
+      failed: result.failed.length,
+      ...(contractIds ? { contractIds: contractIds.length } : {}),
+    };
     await recordAudit(tx, ctx, {
       action: "billing.period.generate",
       entityType: "billing_period",
