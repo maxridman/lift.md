@@ -11,3 +11,4 @@ next-env.d.ts
 !.env.example
 .DS_Store
 public/map/maplibre-gl-worker.mjs
+public/pdf/pdf.worker.min.mjs
