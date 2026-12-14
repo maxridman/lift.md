@@ -57,7 +57,18 @@ import { queueScan } from "./scan";
  *    short-lived presigned GET.
  */
 export type UploadType =
-  "jpg" | "png" | "webp" | "heic" | "pdf" | "mp4" | "mov" | "xlsx" | "docx" | "pptx";
+  | "jpg"
+  | "png"
+  | "webp"
+  | "heic"
+  | "pdf"
+  | "mp4"
+  | "mov"
+  | "m4a"
+  | "webm"
+  | "xlsx"
+  | "docx"
+  | "pptx";
 
 const MB = 1024 * 1024;
 
@@ -96,6 +107,20 @@ const TYPES: Record<
     extensions: ["mov"],
     sniffed: ["video/quicktime"],
     maxBytes: 200 * MB,
+  },
+  // Voice notes recorded in the browser (2026-12-14): Safari and iPhone record MP4 audio, which
+  // file-type names by the container's brand; Chrome on Android records WebM (named video/webm).
+  m4a: {
+    mime: "audio/mp4",
+    extensions: ["m4a"],
+    sniffed: ["audio/mp4", "audio/x-m4a", "video/mp4"],
+    maxBytes: 20 * MB,
+  },
+  webm: {
+    mime: "audio/webm",
+    extensions: ["webm"],
+    sniffed: ["audio/webm", "video/webm"],
+    maxBytes: 20 * MB,
   },
   // The state register file (companydir, ADR-062): a workbook is a zip, and file-type names
   // it from the first entries only when they come first; the importer checks the zip itself.
@@ -493,7 +518,7 @@ export async function fileDownloadUrl(
   const { fileId } = fileIdSchema.parse(input);
   const row = await selectVerifiedIn(db, fileId, readable);
   if (!row) throw new NotFound();
-  const inline = row.mimeType.startsWith("image/") || row.mimeType.startsWith("video/");
+  const inline = /^(image|video|audio)\//.test(row.mimeType);
   const url = await storage.presignGet(row.objectKey, {
     expiresInSeconds: GET_EXPIRY_SECONDS,
     contentType: row.mimeType,

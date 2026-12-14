@@ -204,6 +204,8 @@ export const elevator = registerSchema.table(
     commissionedOn: date("commissioned_on", { mode: "string" }),
     status: text().notNull().default("active"),
     externalRef: text("external_ref").unique(),
+    /** The lift's own photo (documents.file, owner `liftphoto`; FK by hand in migration 0072). */
+    photoFileId: uuid("photo_file_id"),
     ...audited,
     archivedAt: timestamp("archived_at", { withTimezone: true }),
   },

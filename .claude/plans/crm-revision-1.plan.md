@@ -2,7 +2,7 @@
 
 Status: confirmed by Max 2026-12-14 14:35 UTC ("Approve all five" on the five rules below); building.
 Source: Max's `revise_1.docx` (10 numbered remarks with screenshots), sent 2026-12-14.
-Next free numbers: ADR-074, migration 0072 (check `main` again before each PR; open PR #102 also touches servicing).
+Next free numbers after PR A: ADR-075, migration 0075 (PR A took 0074 after PR #102 took 0072-0073; check `main` again before each PR).
 
 ## What already exists (checked in code on `main` 229802c)
 

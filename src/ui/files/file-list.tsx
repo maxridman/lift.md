@@ -1,6 +1,6 @@
 "use client";
 
-import { Download, FileText, Film, Image as ImageIcon, Play } from "lucide-react";
+import { Download, FileText, Film, Image as ImageIcon, Mic, Play } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
@@ -20,6 +20,8 @@ export interface StoredFileItem {
   sizeBytes?: number;
   /** Where the file is served, when not the generic files route (e.g. Files entries). */
   href?: string;
+  /** A voice note's words, once transcribed (shown under its player). */
+  transcript?: string;
 }
 
 export const fileHref = (id: string) => `/api/v1/files/${encodeURIComponent(id)}`;
@@ -30,7 +32,9 @@ function TypeIcon({ mimeType }: { mimeType: string }) {
     ? ImageIcon
     : mimeType.startsWith("video/")
       ? Film
-      : FileText;
+      : mimeType.startsWith("audio/")
+        ? Mic
+        : FileText;
   return <Icon aria-hidden className="size-5 shrink-0 text-text-muted" />;
 }
 
@@ -64,6 +68,7 @@ export function FileList({ files, className }: { files: StoredFileItem[]; classN
 /** Photos and videos as tiles; other files (PDF) as named tiles that open them. */
 const isViewable = (file: StoredFileItem) =>
   file.mimeType.startsWith("image/") || file.mimeType.startsWith("video/");
+const isAudio = (file: StoredFileItem) => file.mimeType.startsWith("audio/");
 
 /**
  * Photo and video thumbnails that open in the in-page `MediaViewer`; other
@@ -82,6 +87,8 @@ export function MediaGallery({
   const t = useTranslations("ui.files");
   const [open, setOpen] = useState<number | null>(null);
   const viewable = files.filter(isViewable);
+  const audio = files.filter(isAudio);
+  const tiles = files.filter((file) => !isAudio(file));
   if (files.length === 0) return <p className="text-secondary text-text-muted">{t("none")}</p>;
   const tile = cn(
     "overflow-hidden rounded-md border border-border bg-surface-muted",
@@ -89,66 +96,103 @@ export function MediaGallery({
   );
   return (
     <>
-      <ul
-        className={cn(
-          size === "sm"
-            ? "flex flex-wrap gap-2"
-            : "grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4",
-          className,
-        )}
-        data-slot="media-gallery"
-        data-size={size}
-      >
-        {files.map((file) => (
-          <li key={file.id} className={tile}>
-            {isViewable(file) ? (
-              <button
-                type="button"
-                aria-label={t("view", { name: file.name })}
-                onClick={() => setOpen(viewable.indexOf(file))}
-                className="group relative block size-full cursor-zoom-in hover:opacity-90"
-              >
-                {file.mimeType.startsWith("video/") ? (
-                  <>
-                    <video
-                      muted
-                      preload="metadata"
-                      src={hrefOf(file)}
-                      aria-hidden
-                      tabIndex={-1}
-                      className="pointer-events-none size-full object-cover"
-                    />
-                    <span className="absolute inset-0 flex items-center justify-center">
-                      <span className="flex size-8 items-center justify-center rounded-full bg-overlay text-on-primary">
-                        <Play aria-hidden className="size-4" />
+      {audio.length > 0 ? (
+        <ul
+          className={cn("flex flex-col gap-2", tiles.length > 0 && "mb-2")}
+          data-slot="audio-list"
+        >
+          {audio.map((file) => (
+            <li
+              key={file.id}
+              className="flex flex-col gap-1 rounded-md border border-border bg-surface px-3 py-2"
+            >
+              <span className="flex items-center gap-2 text-secondary text-text-muted">
+                <Mic aria-hidden className="size-4 shrink-0" />
+                <span className="truncate">{file.name}</span>
+              </span>
+              <audio
+                controls
+                preload="none"
+                src={hrefOf(file)}
+                aria-label={t("listen", { name: file.name })}
+                className="w-full"
+              />
+              {file.transcript ? (
+                <figure className="flex flex-col gap-0.5">
+                  <figcaption className="text-secondary text-text-muted">
+                    {t("transcript")}
+                  </figcaption>
+                  <blockquote className="text-body whitespace-pre-line text-text">
+                    {file.transcript}
+                  </blockquote>
+                </figure>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {tiles.length > 0 ? (
+        <ul
+          className={cn(
+            size === "sm"
+              ? "flex flex-wrap gap-2"
+              : "grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4",
+            className,
+          )}
+          data-slot="media-gallery"
+          data-size={size}
+        >
+          {tiles.map((file) => (
+            <li key={file.id} className={tile}>
+              {isViewable(file) ? (
+                <button
+                  type="button"
+                  aria-label={t("view", { name: file.name })}
+                  onClick={() => setOpen(viewable.indexOf(file))}
+                  className="group relative block size-full cursor-zoom-in hover:opacity-90"
+                >
+                  {file.mimeType.startsWith("video/") ? (
+                    <>
+                      <video
+                        muted
+                        preload="metadata"
+                        src={hrefOf(file)}
+                        aria-hidden
+                        tabIndex={-1}
+                        className="pointer-events-none size-full object-cover"
+                      />
+                      <span className="absolute inset-0 flex items-center justify-center">
+                        <span className="flex size-8 items-center justify-center rounded-full bg-overlay text-on-primary">
+                          <Play aria-hidden className="size-4" />
+                        </span>
                       </span>
-                    </span>
-                  </>
-                ) : (
-                  // A redirect to a short-lived storage URL: next/image can't optimize it.
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={hrefOf(file)}
-                    alt={file.name}
-                    loading="lazy"
-                    className="size-full object-cover"
-                  />
-                )}
-              </button>
-            ) : (
-              <a
-                href={hrefOf(file)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex size-full flex-col items-center justify-center gap-2 p-2 text-center hover:bg-surface-hover"
-              >
-                <FileText aria-hidden className="size-8 text-text-muted" />
-                <span className="line-clamp-2 text-secondary text-text">{file.name}</span>
-              </a>
-            )}
-          </li>
-        ))}
-      </ul>
+                    </>
+                  ) : (
+                    // A redirect to a short-lived storage URL: next/image can't optimize it.
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={hrefOf(file)}
+                      alt={file.name}
+                      loading="lazy"
+                      className="size-full object-cover"
+                    />
+                  )}
+                </button>
+              ) : (
+                <a
+                  href={hrefOf(file)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex size-full flex-col items-center justify-center gap-2 p-2 text-center hover:bg-surface-hover"
+                >
+                  <FileText aria-hidden className="size-8 text-text-muted" />
+                  <span className="line-clamp-2 text-secondary text-text">{file.name}</span>
+                </a>
+              )}
+            </li>
+          ))}
+        </ul>
+      ) : null}
       <MediaViewer files={viewable} index={open} onIndexChange={setOpen} />
     </>
   );

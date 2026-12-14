@@ -509,8 +509,22 @@
     {
       "idx": 72,
       "version": "7",
-      "when": 1797259111980,
-      "tag": "0072_equipment_travelator",
+      "when": 1797256864599,
+      "tag": "0072_elevator_photo",
+      "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1797258325744,
+      "tag": "0073_visit_voice_transcript",
+      "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1797260506627,
+      "tag": "0074_equipment_travelator",
       "breakpoints": true
     }
   ]

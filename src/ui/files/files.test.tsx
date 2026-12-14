@@ -284,6 +284,31 @@ describe("FileList and MediaGallery", () => {
     expect(screen.getByRole("button", { name: "View usa.mp4" })).toBeInTheDocument();
   });
 
+  it("plays voice notes inline, above the photo tiles", () => {
+    const { container } = renderWithIntl(
+      <MediaGallery
+        files={[...files, { id: "f4", name: "voice-20261214-101500.m4a", mimeType: "audio/mp4" }]}
+      />,
+    );
+    const audio = container.querySelector("audio");
+    expect(audio).toHaveAttribute("src", "/api/v1/files/f4");
+    expect(audio).toHaveAttribute("controls");
+    expect(screen.getByLabelText("Play voice-20261214-101500.m4a")).toBe(audio);
+    expect(screen.getByRole("img", { name: "cabina.jpg" })).toBeInTheDocument();
+  });
+
+  it("shows a voice note's transcript under its player", () => {
+    renderWithIntl(
+      <MediaGallery
+        files={[
+          { id: "f5", name: "voice.m4a", mimeType: "audio/mp4", transcript: "Ușa nu se închide." },
+        ]}
+      />,
+    );
+    expect(screen.getByText("Transcript")).toBeInTheDocument();
+    expect(screen.getByText("Ușa nu se închide.")).toBeInTheDocument();
+  });
+
   it("says when there are no files", () => {
     renderWithIntl(<MediaGallery files={[]} />);
     expect(screen.getByText("No files")).toBeInTheDocument();

@@ -148,7 +148,7 @@ CREATE INDEX building_pinned_idx ON register.building (id) WHERE lat IS NOT NULL
 
 CREATE TYPE register.equipment_kind AS ENUM
   ('passenger_elevator','freight_elevator','escalator','lifting_platform','other',
-   'travelator');  -- travelator added in 0072 (CRM revision 1, ADR-074)
+   'travelator');  -- travelator added in 0074 (CRM revision 1, ADR-074)
 
 CREATE TABLE register.elevator (
   id               uuid PRIMARY KEY,
@@ -162,6 +162,7 @@ CREATE TABLE register.elevator (
   stops smallint CHECK (stops > 0),
   commissioned_on  date,
   status           text NOT NULL DEFAULT 'active' CHECK (status IN ('active','decommissioned')),
+  photo_file_id    uuid REFERENCES documents.file(id),    -- optional profile photo (migration 0072, Max 2026-12-14); FK by hand, partial index elevator_photo_file_idx
   external_ref     text UNIQUE,
   created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
   created_by uuid NOT NULL, updated_by uuid NOT NULL,
@@ -343,6 +344,21 @@ CREATE TABLE servicing.service_log_file (
   PRIMARY KEY (entry_id, file_id)
 );
 CREATE UNIQUE INDEX service_log_file_file_idx ON servicing.service_log_file (file_id);   -- unique since 0021 (M2 phase 3): a file is on one entry
+
+-- A visit's voice note as text (migration 0073, Max 2026-12-14). A row without text is the worker's lease on the
+-- speech-to-text call; released by moving claimed_at to 'epoch' (no DELETE for lift_app). Text is personal data.
+CREATE TABLE servicing.file_transcript (
+  file_id        uuid PRIMARY KEY REFERENCES documents.file(id),        -- FK by hand
+  entry_id       uuid NOT NULL REFERENCES servicing.service_log_entry(id),
+  claimed_at     timestamptz NOT NULL,
+  transcribed_at timestamptz,
+  provider text, model text,
+  language text CHECK (language IS NULL OR char_length(language) <= 8),
+  confidence numeric(4,3) CHECK (confidence IS NULL OR confidence BETWEEN 0 AND 1),
+  text text CHECK (text IS NULL OR char_length(text) <= 20000),      -- '' = the provider refused the file
+  CHECK ((transcribed_at IS NULL) = (text IS NULL) AND (text IS NULL) = (provider IS NULL) AND (provider IS NULL) = (model IS NULL))
+);
+CREATE INDEX file_transcript_entry_idx ON servicing.file_transcript (entry_id);
 
 -- Who opened which elevator page by QR and when (proof-of-visit signal, not billing input).
 CREATE TABLE servicing.qr_scan (

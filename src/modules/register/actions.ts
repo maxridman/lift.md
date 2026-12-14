@@ -57,6 +57,7 @@ import {
   updateElevator,
 } from "./service/buildings";
 import { createContract, updateContract } from "./service/contracts";
+import { setElevatorPhoto, setElevatorPhotoSchema } from "./service/photos";
 import {
   clearLocation,
   markLocationChecked,
@@ -257,5 +258,13 @@ export async function requestPinLookupAction() {
   return runAction({}, z.object({}), (ctx) => requestPinLookup(db(), ctx), {
     ...MAP,
     name: "register.requestPinLookup",
+  });
+}
+
+/** The lift's photo (2026-12-14): set, replace or remove, from a phone or the register page. */
+export async function setElevatorPhotoAction(raw: unknown) {
+  return runAction(raw, setElevatorPhotoSchema, (ctx, i) => setElevatorPhoto(db(), ctx, i), {
+    ...MAP,
+    name: "register.setElevatorPhoto",
   });
 }

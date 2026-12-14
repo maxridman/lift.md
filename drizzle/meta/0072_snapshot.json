@@ -1,5 +1,5 @@
 {
-  "id": "796f7e4f-6161-4423-bb67-28167e64ec73",
+  "id": "19c74e85-635a-4f36-91fd-c35e57584218",
   "prevId": "3dec0337-a758-4bef-a389-93795dd2b673",
   "version": "7",
   "dialect": "postgresql",
@@ -11267,6 +11267,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "photo_file_id": {
+          "name": "photo_file_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -16600,8 +16606,7 @@
         "freight_elevator",
         "escalator",
         "lifting_platform",
-        "other",
-        "travelator"
+        "other"
       ]
     },
     "register.idle_fee_policy": {

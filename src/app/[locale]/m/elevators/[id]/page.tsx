@@ -52,8 +52,13 @@ export default async function FieldElevatorPage({
         canWrite={can(actor, "register.location.write") && !elevator.archived}
       />
     ) : null;
+  const canSetPhoto = can(actor, "register.elevator.photo") && !elevator.archived;
   if (!can(actor, "servicing.read")) {
-    return <FieldElevatorScreen elevator={elevator}>{where(false)}</FieldElevatorScreen>;
+    return (
+      <FieldElevatorScreen elevator={elevator} canSetPhoto={canSetPhoto}>
+        {where(false)}
+      </FieldElevatorScreen>
+    );
   }
 
   const [openIdle, history] = await Promise.all([
@@ -63,6 +68,7 @@ export default async function FieldElevatorPage({
   return (
     <FieldElevatorScreen
       elevator={elevator}
+      canSetPhoto={canSetPhoto}
       notice={openIdle ? <OpenIdleNotice openIdle={openIdle} /> : null}
       actions={
         <FieldServicingButtons

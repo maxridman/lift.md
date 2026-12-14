@@ -125,6 +125,8 @@ const NOT_SERVICES: Record<string, string> = {
   "telegram.sendOutbound": "worker handler for a message an authorized change queued",
   "telegram.fetchMedia":
     "worker handler for a file of a kept report; stores it as the bot acting for the sender",
+  "servicing.transcribeVisitVoice":
+    "worker job, no actor (acts as worker:servicing with servicing.read)",
   "telegram.transcribeVoice":
     "worker handler for a scanned voice note of a kept report; reads it as the bot",
   "telegram.sweepUnstructuredReports":

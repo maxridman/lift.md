@@ -177,6 +177,8 @@ export const statementParsers: readonly StatementFileParser[] = [fincombankXml];
 export const fileAccess: FileAccess = {
   servicing: "servicing.read",
   register: "register.import",
+  // Lift photos (2026-12-14): seen by everyone who reads the register.
+  liftphoto: "register.read",
   // Statement PDFs (M2 phase 8).
   billing: "billing.read",
   // Project and task files (M4 phase 2).
