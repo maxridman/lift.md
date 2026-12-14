@@ -7,6 +7,7 @@ import { useState } from "react";
 import { Button, buttonVariants, usePermissions, useToast, useActionRunner } from "@/ui";
 
 import { issueQrTagsAction } from "../actions";
+import { SendToPrinterButton } from "./send-to-printer";
 
 /** Elevators page: issue missing stickers and print the unprinted ones (register.qr.manage). */
 export function QrSheetActions() {
@@ -43,6 +44,7 @@ export function QrSheetActions() {
       </Button>
       <PrintLabelsButton fields={{ unprinted: "true" }} label={t("printUnprinted")} />
       <PrintLabelsButton fields={{ unprinted: "true" }} label={t("downloadZpl")} format="zpl" />
+      <SendToPrinterButton filter={{ unprinted: true }} />
     </div>
   );
 }

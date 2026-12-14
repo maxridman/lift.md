@@ -749,7 +749,12 @@
     "folder_required": "Deschideți mai întâi un dosar: fișierele comune se pun într-un dosar",
     "folder_too_deep": "Dosarele pot fi incluse unul în altul pe cel mult 20 de niveluri",
     "last_manager": "Un dosar comun trebuie să aibă cel puțin o persoană care îl gestionează",
-    "not_files_user": "Această persoană nu poate folosi Fișierele Comune"
+    "not_files_user": "Această persoană nu poate folosi Fișierele Comune",
+    "printer_serial_taken": "Există deja o imprimantă cu acest număr de serie.",
+    "printer_disabled": "Imprimanta este dezactivată. Alegeți alta sau activați-o în Imprimante.",
+    "print_job_started": "Imprimanta a preluat deja lucrarea; nu mai poate fi anulată.",
+    "not_demo_printer": "Doar imprimanta demo poate simula o stare.",
+    "not_zebra_printer": "Imprimanta demo nu are secret."
   },
   "users": {
     "title": "Utilizatori",
@@ -1269,7 +1274,22 @@
       "bulkIssue": "Emite stickerele lipsă",
       "bulkIssued": "{count, plural, =0 {Toate liftele deservite au deja sticker.} one {# sticker nou emis.} few {# stickere noi emise.} other {# de stickere noi emise.}}",
       "printUnprinted": "Tipărește stickerele netipărite",
-      "downloadZpl": "Descarcă pentru Zebra (ZPL)"
+      "downloadZpl": "Descarcă pentru Zebra (ZPL)",
+      "printer": {
+        "send": "Trimite la Imprimantă",
+        "title": "Trimiteți stickerele la o imprimantă",
+        "description": "Stickerele se tipăresc pe imprimanta de etichete aleasă. Contează ca tipărite după ce imprimanta termină.",
+        "printer": "Imprimantă",
+        "close": "Închide",
+        "sent": "Trimis la imprimantă.",
+        "none": "Nicio imprimantă încă",
+        "noneHint": "Un administrator adaugă imprimanta din birou (sau una demo) în Administrare, Imprimante.",
+        "states": {
+          "online": "conectată",
+          "offline": "deconectată",
+          "error": "necesită atenție"
+        }
+      }
     },
     "companyLookup": {
       "label": "Căutați în Registrul de stat",
