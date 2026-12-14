@@ -66,6 +66,7 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 | [069](#adr-069) | Sign-in codes by SMS through sms.md as an optional per-user channel after the user confirms their phone with a code; email stays default and fallback ("send by email instead"); token sealed under Admin, SMS; amends ADR-068 | Accepted (Max, 2026-12-13) |
 | [070](#adr-070) | Styling helpers `class-variance-authority`, `tailwind-merge`, `tw-animate-css` recorded (added in M0 without an ADR) | Proposed (ECC audit 2026-12-13); awaiting Max |
 | [070](#adr-070) | Files: My Files seen only by their owner (no admin, Global Admin included); Shared Files rights per top folder (read, write, manage), set by its creator or managers, `files.manage` edits any; delete moves to a 30-day bin; own download route | Accepted (Max, 2026-12-13) |
+| [071](#adr-071) | QR stickers printed in the office on a Zebra ZD421t (thermal transfer, white polyester 70 x 32 mm, resin ribbon); "Send to Printer" through Zebra Cloud Connect (Weblink) to a new `print-gateway` service and `printing` module; ZPL download as fallback; amends ADR-048 | Proposed (2026-12-14); printer and labels chosen by Max, plan awaiting his confirmation |
 
 ---
 
@@ -595,6 +596,15 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - `tailwind-merge` 3.7.3: resolves conflicting Tailwind classes in the shared `cn()` helper (`src/ui/lib/cn.ts`), so a caller's `className` overrides a component's default.
 - `tw-animate-css` 1.4.0: the enter and exit animation utilities Tailwind 4 no longer ships, imported once in `src/app/globals.css`; motion still respects reduced motion.
 - Licences: `class-variance-authority` Apache-2.0 (one dependency, `clsx`, already a direct dependency), the other two MIT with no dependencies. All three are used only inside `src/ui` and the global stylesheet (frontend rule: feature code never imports them). Removing any of them means rewriting the code above; nothing else depends on them.
+
+
+### ADR-071
+**QR stickers printed in the office on a Zebra ZD421t, sent straight from the CRM. Printer and labels chosen by Max on 2026-12-14 ("Zd421t will focus on this one", then the Melitax link to Zebra 880253-031D with "Lets plan for this one"); the integration is proposed in [qr-label-printer.plan.md](../.claude/plans/qr-label-printer.plan.md) and awaits his confirmation. Amends [ADR-048](#adr-048) and settles ADR-018's "sticker material and who prints them".**
+- **Hardware and media:** Zebra ZD421t (thermal transfer, 203 dpi, Link-OS, bought with the Wi-Fi or Ethernet module), Zebra 880253-031D white polyester labels 70 x 32 mm on desktop rolls, black resin ribbon. Bought in Chișinău (Melitax, imprimante-etichete.md).
+- **Label:** a printer layout of 70 x 32 mm (`LABEL_ROLL`) with the QR (error correction M, same `qr.lift.md/e/{token}` URL), the lift code, address and entrance, written as ZPL by a pure register engine. The A4 sheet (70 x 37) stays for office laser printers.
+- **Direct printing:** the printer connects out to `wss://print.lift.md/weblink` (Zebra Cloud Connect, subprotocol `v1.weblink.zebra.com`) with per-printer HTTP credentials. A new `print-gateway` service (same image, 1 replica, dependency `ws`) holds the socket and sends queued jobs. A new `printing` module owns printers and jobs and knows nothing about lifts. Jobs are never resent automatically; tags are marked printed only when a job is done.
+- **Fallback:** "Download for Zebra (ZPL)" prints the same label from a PC without the gateway.
+- **Alternatives considered:** handheld printers for on-site printing (Brother PT-P910BT with Smooth Print, Niimbot or Phomemo over Web Bluetooth, Zebra ZQ; Telegram's webview blocks both app links and Web Bluetooth, and the cheap ones print fading direct-thermal labels); a printer with a SIM card (only receipt and shipping models on vendor clouds, direct thermal); raw TCP from the server (the printer has no public address); a TSC TE210 with a print agent on an office PC or Raspberry Pi (cheaper printer, one more box to run; the fallback if the printer can't be made to trust our TLS certificate in the plan's phase 0); PDF through the Windows driver only (no "Print" button).
 
 ## Open decisions
 
