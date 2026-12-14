@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { addDays, type IsoDate } from "@/platform/dates";
 import { baniSchema, lineWithinLimit } from "@/platform/money/schema";
 
 /** Input schemas of the servicing module, shared by services, actions and forms. */
@@ -151,3 +152,12 @@ export const assignmentChangeSchema = z.strictObject({
   userId: z.uuid(),
   elevatorIds: z.array(z.uuid()).min(1).max(200),
 });
+
+/**
+ * The latest day a stop can end on (Max 2026-12-14, never in the future):
+ * today, or the day after it started when it started today (the end is
+ * exclusive, so a same-day stop ends tomorrow).
+ */
+export function latestReturnDay(from: string, today: IsoDate): IsoDate {
+  return from >= today ? addDays(from, 1) : today;
+}

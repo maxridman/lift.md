@@ -28,29 +28,51 @@ describe("FieldHomeScreen (ADR-066)", () => {
   it("offers the scanner and the lift code form", () => {
     renderHome();
     expect(screen.getByRole("button", { name: /scan sticker/i })).toBeInTheDocument();
-    expect(screen.getByRole("textbox", { name: /lift code/i })).toHaveAttribute("name", "lift");
+    expect(
+      screen.getByRole("searchbox", { name: /lift code, address or client/i }),
+    ).toHaveAttribute("name", "lift");
   });
 
   it("shows empty states for lifts and tasks", () => {
     renderHome();
-    expect(screen.getByText("No lifts are assigned to you yet.")).toBeInTheDocument();
+    expect(
+      screen.getByText("No lift is stopped and no part request is waiting."),
+    ).toBeInTheDocument();
     expect(screen.getByText("No open tasks.")).toBeInTheDocument();
   });
 
-  it("lists lifts with a stopped badge and links, and counts the rest", () => {
+  it("lists lifts needing attention with stopped and part badges, and counts the rest", () => {
     renderHome({
       lifts: [
-        { id: "e1", code: "L-000001", label: "str. Cuza Vodă 9", stopped: true },
-        { id: "e2", code: "L-000002", label: "bd. Dacia 3", stopped: false },
+        { id: "e1", code: "L-000001", label: "str. Cuza Vodă 9", stopped: true, parts: 0 },
+        { id: "e2", code: "L-000002", label: "bd. Dacia 3", stopped: false, parts: 2 },
       ],
       moreLifts: 5,
     });
+    expect(screen.getByText("Lifts needing attention")).toBeInTheDocument();
+    expect(screen.getByText("2 parts")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /L-000001/ })).toHaveAttribute(
       "href",
       "/m/elevators/e1",
     );
     expect(screen.getAllByText("Stopped")).toHaveLength(1);
     expect(screen.getByText(/5 more/)).toBeInTheDocument();
+  });
+
+  it("lists several search matches and keeps the search text", () => {
+    renderHome({
+      query: "Dacia",
+      found: [
+        { id: "e3", code: "L-000003", label: "bd. Dacia 3 · Acme", stopped: false, parts: 0 },
+        { id: "e4", code: "L-000004", label: "bd. Dacia 5 · Acme", stopped: false, parts: 0 },
+      ],
+    });
+    expect(screen.getByRole("searchbox")).toHaveValue("Dacia");
+    expect(screen.getByRole("region", { name: "Found lifts" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /L-000004/ })).toHaveAttribute(
+      "href",
+      "/m/elevators/e4",
+    );
   });
 
   it("links tasks to their project and says when a code is unknown", () => {
@@ -69,7 +91,7 @@ describe("FieldHomeScreen (ADR-066)", () => {
 
   it("leaves out sections the user has no access to", () => {
     renderHome({ lifts: null, tasks: null });
-    expect(screen.queryByText("My lifts")).not.toBeInTheDocument();
+    expect(screen.queryByText("Lifts needing attention")).not.toBeInTheDocument();
     expect(screen.queryByText("My tasks")).not.toBeInTheDocument();
   });
 });

@@ -10,7 +10,7 @@ import { Input } from "../primitives/input";
 import { ConfirmDialog } from "./confirm-dialog";
 import { FormDrawer } from "./form-drawer";
 import { isValidRange } from "./date-range-picker";
-import { toIsoDate } from "./date-input";
+import { DateInput, toIsoDate } from "./date-input";
 import { Form, FormField } from "./form";
 import { MoneyInput } from "./money-input";
 import { shouldInterceptClick } from "./unsaved-changes-guard";
@@ -264,5 +264,22 @@ describe("FormDrawer", () => {
     expect(onOpenChange).not.toHaveBeenCalledWith(false);
     expect(dialog).toBeTruthy();
     confirm.mockRestore();
+  });
+});
+
+describe("DateInput", () => {
+  it("keeps its value and offers no day after max (Max 2026-12-14)", async () => {
+    renderWithIntl(
+      <DateInput
+        aria-label="Back on"
+        value={"2026-12-14" as never}
+        max={"2026-12-14" as never}
+        onChange={() => {}}
+      />,
+    );
+    const input = screen.getByRole("textbox", { name: "Back on" });
+    await waitFor(() => expect(input).toHaveValue("14.12.2026"));
+    const later = document.querySelector('.flatpickr-day[aria-label*="15"]');
+    expect(later?.classList.contains("flatpickr-disabled")).toBe(true);
   });
 });

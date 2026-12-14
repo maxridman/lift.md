@@ -1,7 +1,7 @@
 import type { z } from "zod";
 
 import { recordAudit } from "@/modules/audit";
-import { type ActorContext, authorize, type PermissionCode } from "@/platform/actor";
+import { type ActorContext, authorize, can, type PermissionCode } from "@/platform/actor";
 import type { Db, DbExecutor, Tx } from "@/platform/db/transaction";
 import { todayInChisinau } from "@/platform/dates";
 import { newId } from "@/platform/ids";
@@ -19,6 +19,7 @@ import { defaultBillingExclusion, type IdleReason, idleReasonKind } from "../rea
 import {
   confirmIdlePeriodSchema,
   endIdlePeriodSchema,
+  latestReturnDay,
   recordIdlePeriodSchema,
   rejectIdlePeriodSchema,
   replaceIdlePeriodSchema,
@@ -72,6 +73,10 @@ export async function recordIdlePeriod(
 ): Promise<{ id: string }> {
   authorize(ctx, WRITE);
   const data = recordIdlePeriodSchema.parse(input);
+  // A technician reports what happened, never a stop still to come (Max 2026-12-14).
+  if (!can(ctx, CONFIRM) && data.from > todayInChisinau(nowOf(deps))) {
+    throw new ValidationFailed([{ path: "from", code: "in_future" }]);
+  }
   const by = actingUserId(ctx, WRITE);
   const id = await mapConflicts(() =>
     db.transaction((tx) => insertReported(tx, ctx, data, deps, by)),
@@ -98,11 +103,18 @@ export async function endIdlePeriod(
     db.transaction(async (tx) => {
       const row = await live(tx, data.idlePeriodId);
       if (row.status === "rejected") throw new Conflict("idle_rejected");
-      // A confirmed period is billed as confirmed: only the head of servicing changes it.
-      if (row.status === "confirmed") authorize(ctx, CONFIRM);
+      // Max 2026-12-14: the technician on site says when the lift works again,
+      // also on a stop the office already confirmed (the billing refresh below
+      // follows), never on a day still to come; the head of servicing may plan one.
       if (row.until !== null) throw new Conflict("idle_already_ended");
       if (data.returnedOn <= row.from) {
         throw new ValidationFailed([{ path: "returnedOn", code: "until_before_from" }]);
+      }
+      if (
+        !can(ctx, CONFIRM) &&
+        data.returnedOn > latestReturnDay(row.from, todayInChisinau(nowOf(deps)))
+      ) {
+        throw new ValidationFailed([{ path: "returnedOn", code: "in_future" }]);
       }
       await assertOpenFrom(tx, deps, data.returnedOn);
       await updateIdlePeriod(tx, row.id, { until: data.returnedOn });

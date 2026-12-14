@@ -16,6 +16,7 @@ import {
 import type { z } from "zod";
 
 import type { ActionResult } from "@/platform/action";
+import type { IsoDate } from "@/platform/dates";
 
 import { FileUploader } from "../files/file-uploader";
 import type { UploadTransport } from "../files/upload-client";
@@ -68,11 +69,15 @@ export interface FieldSpec {
   /** Required only together with another field (see FormField). */
   conditional?: boolean;
   hint?: string;
+  /** For "date": the latest day the calendar offers (e.g. today). */
+  maxDate?: IsoDate;
   options?: readonly { value: string; label: string; hint?: string }[];
   /** For "files": the upload purpose, picker filter, camera button and cap. */
   upload?: {
     purpose: string;
     accept: string;
+    /** false hides "Add files" (only the camera or handed-over files). */
+    picker?: boolean;
     camera?: boolean;
     /** A "Voice note" button that records and uploads audio. */
     voice?: boolean;
@@ -249,6 +254,7 @@ function FilesInput({ spec, onBusy }: { spec: FieldSpec; onBusy: (busy: boolean)
         hint={spec.hint}
         purpose={upload.purpose}
         accept={upload.accept}
+        picker={upload.picker}
         camera={upload.camera}
         voice={upload.voice}
         initialFiles={upload.initialFiles}
@@ -391,6 +397,7 @@ function FieldInput({ spec }: { spec: FieldSpec }) {
               <DateInput
                 {...aria}
                 name={name}
+                max={spec.maxDate}
                 invalid={invalid}
                 value={(value as never) ?? null}
                 onChange={onChange}

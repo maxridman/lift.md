@@ -54,6 +54,8 @@ describeWithDb("servicing records", () => {
   let head: UserActor;
   let technician: UserActor;
   const deps = { periodLock: { isLockedFrom }, now: () => new Date("2026-06-15T09:00:00Z") };
+  // A technician reports only past days: stops later in the year are reported from December.
+  const december = { ...deps, now: () => new Date("2026-12-01T09:00:00Z") };
 
   function actor(userId: string, role: string, permissions: readonly PermissionCode[]): UserActor {
     return { kind: "user", userId, role, permissions: new Set(permissions), requestId: newId() };
@@ -135,6 +137,34 @@ describeWithDb("servicing records", () => {
     expect(Number(rows[0]!.n)).toBe(2);
   });
 
+  it("lets the technician end a confirmed stop, never on a day still to come", async () => {
+    const id = await elevator();
+    const { id: stop } = await recordIdlePeriod(
+      db,
+      technician,
+      { elevatorId: id, from: "2026-06-01", reason: "breakdown" },
+      deps,
+    );
+    await confirmIdlePeriod(db, head, { idlePeriodId: stop }, deps);
+    // deps.now is 2026-06-15 (Chisinau): tomorrow is refused, for a start too.
+    await expect(
+      recordIdlePeriod(
+        db,
+        technician,
+        { elevatorId: await elevator(), from: "2026-06-16", reason: "breakdown" },
+        deps,
+      ),
+    ).rejects.toMatchObject({ code: "validation" });
+    await expect(
+      endIdlePeriod(db, technician, { idlePeriodId: stop, returnedOn: "2026-06-16" }, deps),
+    ).rejects.toMatchObject({ code: "validation" });
+    await endIdlePeriod(db, technician, { idlePeriodId: stop, returnedOn: "2026-06-15" }, deps);
+    const { rows } = await db.execute<{ until: string; status: string }>(
+      sql`SELECT upper(period)::text AS until, status FROM servicing.idle_period WHERE id = ${stop}`,
+    );
+    expect(rows[0]).toEqual({ until: "2026-06-15", status: "confirmed" });
+  });
+
   it("confirms only with servicing.idle.confirm; rejecting or replacing frees the dates", async () => {
     const id = await elevator();
     const { id: wrong } = await recordIdlePeriod(
@@ -159,7 +189,7 @@ describeWithDb("servicing records", () => {
     await confirmIdlePeriod(db, head, { idlePeriodId: right }, deps);
     await expect(
       endIdlePeriod(db, technician, { idlePeriodId: right, returnedOn: "2026-04-10" }, deps),
-    ).rejects.toMatchObject({ code: "forbidden" });
+    ).rejects.toMatchObject({ code: "idle_already_ended" });
     await expect(confirmIdlePeriod(db, head, { idlePeriodId: right }, deps)).rejects.toMatchObject({
       code: "idle_not_reported",
     });
@@ -289,13 +319,14 @@ describeWithDb("servicing records", () => {
       db,
       technician,
       { elevatorId: id, from: "2026-10-02", reason: "breakdown" },
-      deps,
+      december,
     );
     await confirmIdlePeriod(db, head, { idlePeriodId: stop }, deps);
-    // A confirmed stop is billed: the technician can't end it, the head of servicing can.
+    // Before 2026-10-06 (deps.now is 2026-06-15) the technician can't name that
+    // day yet (Max 2026-12-14); the head of servicing can.
     await expect(
       endIdlePeriod(db, technician, { idlePeriodId: stop, returnedOn: "2026-10-06" }, deps),
-    ).rejects.toMatchObject({ status: 403 });
+    ).rejects.toMatchObject({ status: 422 });
     await endIdlePeriod(
       db,
       head,
@@ -320,7 +351,7 @@ describeWithDb("servicing records", () => {
       db,
       technician,
       { elevatorId: id, from: "2026-09-02", until: "2026-09-05", reason: "breakdown" },
-      deps,
+      december,
     );
     await confirmIdlePeriod(db, head, { idlePeriodId: stop }, deps);
     const days = async () =>
@@ -352,7 +383,7 @@ describeWithDb("servicing records", () => {
       db,
       technician,
       { elevatorId: old, from: "2026-09-10", until: "2026-09-11", reason: "other" },
-      deps,
+      december,
     );
     await rejectIdlePeriod(db, head, { idlePeriodId: closed, reason: "Greșit" }, deps);
     await expect(
@@ -423,13 +454,13 @@ describeWithDb("servicing records", () => {
       db,
       technician,
       { elevatorId: id, from: "2026-07-01", until: "2026-07-03", reason: "other" },
-      deps,
+      december,
     );
     const confirmed = await recordIdlePeriod(
       db,
       technician,
       { elevatorId: id, from: "2026-07-05", until: "2026-08-04", reason: "breakdown" },
-      deps,
+      december,
     );
     await confirmIdlePeriod(db, head, { idlePeriodId: confirmed.id }, deps);
     const free = await recordIdlePeriod(
@@ -442,7 +473,7 @@ describeWithDb("servicing records", () => {
         reason: "client_request",
         affectsFee: false,
       },
-      deps,
+      december,
     ).catch(() => null);
     expect(free).toBeNull(); // overlaps the confirmed one
     const warranty = await recordSparePart(
