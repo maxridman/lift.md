@@ -607,6 +607,74 @@ export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
  * edited: a mistake is voided with a reason, which reverses its allocations.
  * `client_id` null and `bank_transaction_id` are for bank import (M3).
  */
+/**
+ * What a receivable or a payment is for (CRM revision 1, remarks 9 and 10,
+ * ADR-074): one list the Accountant and Admin manage. The five seeded types
+ * keep a `code` (their names are translated); types added later have none.
+ * Never deleted, only archived.
+ */
+export const receivableType = billingSchema.table(
+  "receivable_type",
+  {
+    id: uuid().primaryKey(),
+    code: text().unique("receivable_type_code_uq"),
+    name: text().notNull(),
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    /** Null on the five types the migration seeds. */
+    createdBy: uuid("created_by"),
+    updatedBy: uuid("updated_by"),
+  },
+  (t) => [
+    check("receivable_type_name_ck", sql`length(${t.name}) BETWEEN 1 AND 80`),
+    check("receivable_type_code_ck", sql`${t.code} IS NULL OR ${t.code} ~ '^[a-z_]{2,40}$'`),
+    uniqueIndex("receivable_type_name_uq").on(sql`lower(${t.name})`),
+  ],
+);
+
+/**
+ * Money a client owes that no statement bills (CRM revision 1, remark 9): an
+ * office rent, an installation instalment agreed outside the platform.
+ * Payments are applied to it as to a statement; `paid_bani` is the sum of
+ * its active allocations (trigger, 0076). Voided, never deleted.
+ */
+export const manualReceivable = billingSchema.table(
+  "manual_receivable",
+  {
+    id: uuid().primaryKey(),
+    clientId: uuid("client_id").notNull(),
+    typeId: uuid("type_id")
+      .notNull()
+      .references(() => receivableType.id),
+    description: text().notNull(),
+    amountBani: bani("amount_bani").notNull(),
+    paidBani: bani("paid_bani")
+      .notNull()
+      .default(sql`0`),
+    issueDate: date("issue_date", { mode: "string" }).notNull(),
+    dueDate: date("due_date", { mode: "string" }).notNull(),
+    voidedAt: timestamp("voided_at", { withTimezone: true }),
+    voidedBy: uuid("voided_by"),
+    voidReason: text("void_reason"),
+    ...audited,
+  },
+  (t) => [
+    unique("manual_receivable_id_client_uq").on(t.id, t.clientId),
+    check("manual_receivable_amount_ck", sql`${t.amountBani} > 0`),
+    check("manual_receivable_paid_ck", sql`${t.paidBani} >= 0`),
+    check("manual_receivable_dates_ck", sql`${t.dueDate} >= ${t.issueDate}`),
+    check("manual_receivable_description_ck", sql`length(${t.description}) BETWEEN 1 AND 500`),
+    check(
+      "manual_receivable_void_ck",
+      sql`(${t.voidedAt} IS NULL) = (${t.voidedBy} IS NULL)
+        AND (${t.voidedAt} IS NULL) = (${t.voidReason} IS NULL)`,
+    ),
+    index("manual_receivable_client_idx").on(t.clientId, t.dueDate),
+    index("manual_receivable_issue_idx").on(t.issueDate),
+  ],
+);
+
 export const payment = billingSchema.table(
   "payment",
   {
@@ -624,6 +692,8 @@ export const payment = billingSchema.table(
     voidedAt: timestamp("voided_at", { withTimezone: true }),
     voidedBy: uuid("voided_by"),
     voidReason: text("void_reason"),
+    /** What the payment is against (CRM revision 1, remark 10); null when not said. */
+    receivableTypeId: uuid("receivable_type_id").references(() => receivableType.id),
   },
   (t) => [
     unique("payment_id_client_uq").on(t.id, t.clientId),
@@ -667,7 +737,9 @@ export const paymentAllocation = billingSchema.table(
   {
     id: uuid().primaryKey(),
     paymentId: uuid("payment_id").notNull(),
-    statementId: uuid("statement_id").notNull(),
+    /** An approved statement, or (CRM revision 1) a receivable added by hand: exactly one. */
+    statementId: uuid("statement_id"),
+    receivableId: uuid("receivable_id"),
     clientId: uuid("client_id").notNull(),
     amountBani: bani("amount_bani").notNull(),
     allocatedBy: uuid("allocated_by").notNull(),
@@ -677,6 +749,13 @@ export const paymentAllocation = billingSchema.table(
   },
   (t) => [
     check("payment_allocation_amount_ck", sql`${t.amountBani} > 0`),
+    check(
+      "payment_allocation_target_ck",
+      sql`(${t.statementId} IS NULL) <> (${t.receivableId} IS NULL)`,
+    ),
+    index("allocation_receivable_idx")
+      .on(t.receivableId)
+      .where(sql`${t.receivableId} IS NOT NULL AND ${t.reversedAt} IS NULL`),
     check(
       "payment_allocation_reversed_ck",
       sql`(${t.reversedAt} IS NULL) = (${t.reversedBy} IS NULL)`,

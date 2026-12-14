@@ -363,6 +363,7 @@ const payment = (over: Partial<PaymentView> = {}): PaymentView => ({
   voidedAt: null,
   voidReason: null,
   bankTransactionId: null,
+  receivableTypeId: null,
   allocatedBani: 100000n,
   createdAt: new Date("2026-11-20T10:00:00Z"),
   creditBani: 50000n,
@@ -412,6 +413,8 @@ describe("PaymentScreen", () => {
       {
         id: "a1",
         statementId: "s1",
+        receivableId: null,
+        description: null,
         number: "SW-2026-00001",
         periodMonth: "2026-10-01",
         amountBani: 100000n,
@@ -419,6 +422,7 @@ describe("PaymentScreen", () => {
         reversedAt: null,
       },
     ],
+    openReceivables: [],
     open: [
       {
         id: "s2",

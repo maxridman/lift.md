@@ -100,6 +100,7 @@ const NOT_SERVICES: Record<string, string> = {
     "SupplierDetails port for sales offers; the company's own printed details",
   "billing.closeBlocked": "pure",
   "billing.isEFacturaEndpoint": "pure",
+  "billing.mergeOpenItems": "pure",
   "billing.planOldestFirst": "pure",
   "companydir.normalizeCompanyName": "pure: the search form of a company name",
   "companydir.isStale": "pure: whether a run row went quiet",

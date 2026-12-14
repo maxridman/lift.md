@@ -408,6 +408,14 @@ export function AppFrame({
             subgroup: settings,
           },
           {
+            id: "receivable-types",
+            label: t("receivableTypes"),
+            href: "/billing/settings/receivable-types",
+            icon: Tags,
+            permission: ["billing.read", "billing.receivable_type.manage"],
+            subgroup: settings,
+          },
+          {
             id: "company",
             label: t("companyDetails"),
             href: "/billing/settings/company",

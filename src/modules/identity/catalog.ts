@@ -85,6 +85,7 @@ const STAFF_TOOLS: readonly PermissionCode[] = ["files.private", "register.map.r
  */
 const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly PermissionCode[]> = {
   admin: [
+    "billing.receivable_type.manage",
     "register.location.write",
     "register.elevator.photo",
     "identity.user.manage",
@@ -162,6 +163,7 @@ const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly Permi
     "billing.vat_rule.write",
     "billing.export",
     "billing.email.send",
+    "billing.receivable_type.manage",
     "bank.read",
     "bank.import",
     "bank.match",

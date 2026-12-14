@@ -87,7 +87,8 @@ Permission catalog (MVP, extendable per module):
 | `billing.statement.correct` (sensitive) | create corrections | accounting |
 | `billing.statement.manual_line` (sensitive) | add manual lines | accounting |
 | `billing.efactura.upload` | push drafts to e-Factura | accounting |
-| `billing.payment.write` | record/allocate payments | accounting |
+| `billing.payment.write` | record/allocate payments; add and void receivables added by hand (CRM revision 1, ADR-074) | accounting |
+| `billing.receivable_type.manage` | add, rename and archive receivable and payment types (`/billing/settings/receivable-types`; Maintenance and Project Contract can't be archived). Built CRM revision 1 PR C (ADR-074) | accounting, admin |
 | `billing.period.close` | close month | accounting |
 | `billing.period.reopen` (sensitive) | reopen a closed month | accounting (chief) via grant, management |
 | `billing.vat_rule.write` (sensitive) | add dated VAT rules (built M2 phase 1: a new rule ends the current one; never in or before a closed month); listing them needs `billing.read` | accounting |
