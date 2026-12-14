@@ -35,12 +35,14 @@ describeWithDb("identity core", () => {
 
   describe("catalog seed", () => {
     it("is applied by the migration run, matching code", async () => {
-      const roles = await rows(sql`SELECT code FROM identity.role ORDER BY code`);
+      const roles = await rows(sql`SELECT code FROM identity.role ORDER BY code COLLATE "C"`);
       expect(roles.map((r) => r.code)).toEqual([...ROLE_CODES].sort());
-      const permissions = await rows(sql`SELECT code FROM identity.permission ORDER BY code`);
+      const permissions = await rows(
+        sql`SELECT code FROM identity.permission ORDER BY code COLLATE "C"`,
+      );
       expect(permissions.map((p) => p.code)).toEqual([...PERMISSION_CODES].sort());
       const tech = await rows(
-        sql`SELECT permission_code FROM identity.role_permission WHERE role_code = 'technician' ORDER BY 1`,
+        sql`SELECT permission_code FROM identity.role_permission WHERE role_code = 'technician' ORDER BY permission_code COLLATE "C"`,
       );
       expect(tech.map((r) => r.permission_code)).toEqual([...roleDefaults("technician")].sort());
     });
@@ -55,7 +57,7 @@ describeWithDb("identity core", () => {
       await syncCatalog(db);
       await syncCatalog(db);
       const tech = await rows(
-        sql`SELECT permission_code FROM identity.role_permission WHERE role_code = 'technician' ORDER BY 1`,
+        sql`SELECT permission_code FROM identity.role_permission WHERE role_code = 'technician' ORDER BY permission_code COLLATE "C"`,
       );
       const edited = [...roleDefaults("technician"), "billing.read"]
         .filter((c) => c !== "servicing.read")
@@ -77,7 +79,7 @@ describeWithDb("identity core", () => {
       await db.execute(sql`DELETE FROM identity.permission WHERE code = 'servicing.log.write'`);
       await syncCatalog(db);
       const holders = await rows(
-        sql`SELECT role_code FROM identity.role_permission WHERE permission_code = 'servicing.log.write' ORDER BY 1`,
+        sql`SELECT role_code FROM identity.role_permission WHERE permission_code = 'servicing.log.write' ORDER BY role_code COLLATE "C"`,
       );
       expect(holders.map((r) => r.role_code)).toEqual(
         ROLE_CODES.filter((r) => roleDefaults(r).includes("servicing.log.write")).sort(),
@@ -90,7 +92,7 @@ describeWithDb("identity core", () => {
       );
       await syncCatalog(db);
       const all = await rows(
-        sql`SELECT permission_code FROM identity.role_permission WHERE role_code = 'global_admin' ORDER BY 1`,
+        sql`SELECT permission_code FROM identity.role_permission WHERE role_code = 'global_admin' ORDER BY permission_code COLLATE "C"`,
       );
       expect(all.map((r) => r.permission_code)).toEqual(
         PERMISSION_CODES.filter((c) => !c.startsWith("payroll.")).sort(),
