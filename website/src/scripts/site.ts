@@ -1,4 +1,5 @@
-// Small progressive enhancements: scroll reveal, count-up, chat demo, menu, rail arrows.
+// Small progressive enhancements: scroll reveal, count-up, chat demo, menu, rail arrows,
+// nav state, scroll progress, hero parallax and staggered grids.
 const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function countUp(el: HTMLElement) {
@@ -30,6 +31,8 @@ function reveal() {
         if (!e.isIntersecting) continue;
         const el = e.target as HTMLElement;
         el.classList.add("in");
+        // Once revealed, hover and press respond without the reveal delay.
+        setTimeout(() => el.classList.add("settled"), 1300);
         io.unobserve(el);
         el.querySelectorAll<HTMLElement>("[data-count]").forEach(countUp);
         if (el.matches("[data-chat]")) playChat(el);
@@ -79,7 +82,45 @@ function fab() {
   }).observe(ask);
 }
 
+/** Children of [data-stagger] reveal one after another. */
+function stagger() {
+  document.querySelectorAll<HTMLElement>("[data-stagger]").forEach((group) => {
+    Array.from(group.children).forEach((child, i) => {
+      (child as HTMLElement).style.transitionDelay = `${i * 70}ms`;
+    });
+  });
+}
+
+/** One rAF-throttled scroll handler: nav shadow, progress bar, hero parallax. */
+function onScroll() {
+  const nav = document.querySelector<HTMLElement>(".nav");
+  const hero = document.querySelector<HTMLElement>(".hp-img");
+  let queued = false;
+  const update = () => {
+    queued = false;
+    const y = window.scrollY;
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    nav?.classList.toggle("scrolled", y > 8);
+    nav?.style.setProperty("--p", String(max > 0 ? Math.min(1, y / max) : 0));
+    if (hero && !reduced && y < window.innerHeight * 1.2)
+      hero.style.translate = `0 ${Math.round(y * 0.25)}px`;
+  };
+  window.addEventListener(
+    "scroll",
+    () => {
+      if (!queued) {
+        queued = true;
+        requestAnimationFrame(update);
+      }
+    },
+    { passive: true },
+  );
+  update();
+}
+
 export function initSite() {
+  stagger();
+  onScroll();
   reveal();
   menu();
   rail();

@@ -1,9 +1,15 @@
 ---
-// The CRM word mark (lift.md, see src/ui/brand/brand-logo.tsx) with the company name under it.
-interface Props { href: string; dark?: boolean }
+// The CRM word mark (lift.md, see src/ui/brand/brand-logo.tsx) with the company name under it,
+// spread letter by letter to exactly the word mark's width (Max: "properly align Augustelift and lift.md").
+interface Props {
+  href: string;
+  dark?: boolean;
+}
 const { href, dark = false } = Astro.props;
+const company = [..."AugusteLIFT"];
 ---
+
 <a class:list={["logo", { "on-dark": dark }]} href={href} aria-label="lift.md, AugusteLIFT">
   <span class="word" aria-hidden="true">lift<span>.md</span></span>
-  <span class="company" aria-hidden="true">AugusteLIFT</span>
+  <span class="company" aria-hidden="true">{company.map((c) => <span>{c}</span>)}</span>
 </a>

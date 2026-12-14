@@ -19,9 +19,9 @@ const { lang } = Astro.props;
 const t = dict(lang);
 const home = homePath(lang);
 const nav = [
-  { href: "#services", label: t.nav.new },
+  { href: "#new", label: t.nav.new },
   { href: "#servicing", label: t.nav.service },
-  { href: "#services", label: t.nav.modern },
+  { href: "#modern", label: t.nav.modern },
   { href: "#projects", label: t.nav.projects },
   { href: "#about", label: t.nav.about },
   { href: "#contacts", label: t.nav.contacts },
@@ -40,6 +40,7 @@ const year = new Date().getFullYear();
 <Base lang={lang} title={t.meta.title} description={t.meta.description}>
   <a class="skip" href="#main">{t.nav.cta}</a>
   <header class="nav">
+    <span class="progress" aria-hidden="true"></span>
     <div class="wrap">
       <Logo href={home} />
       <nav class="links" aria-label={t.nav.menu}>
@@ -68,7 +69,10 @@ const year = new Date().getFullYear();
       <div class="hp-shade"></div>
       <div class="wrap hp-body">
         <p class="hp-brand r">Augustelift <span>· lift.md</span></p>
-        <h1 class="r d1">{t.hero.title1}<br /><span class="soft">{t.hero.title2}</span></h1>
+        <h1 class="mask-lines">
+          <span class="ml"><span>{t.hero.title1}</span></span>
+          <span class="ml soft"><span>{t.hero.title2}</span></span>
+        </h1>
         <p class="lead r d2">{t.hero.lead}</p>
         <div class="cta r d3">
           <a class="pill pill-blue" href="#ask">{t.hero.ctaChat}</a>
@@ -85,7 +89,7 @@ const year = new Date().getFullYear();
     <section class="numbers center" id="about">
       <div class="wrap">
         <h2 class="big-line r">{t.numbers.line1} <span class="soft">{t.numbers.line2}</span></h2>
-        <ul class="grid">
+        <ul class="grid" data-stagger>
           <li class="num r"><b data-count="1998">1998</b><span>{t.numbers.founded}</span></li>
           <li class="num r d1"><b data-count="600" data-plus>600+</b><span>{t.numbers.lifts}</span></li>
           <li class="num r d2"><b data-count="200" data-plus>200+</b><span>{t.numbers.clients}</span></li>
@@ -99,8 +103,8 @@ const year = new Date().getFullYear();
         <p class="kicker r">{t.services.kicker}</p>
         <h2 class="r d1">{t.services.title}</h2>
         <p class="lead r d2">{t.services.lead}</p>
-        <div class="bento left">
-          <a class="tile t-a r" href="#ask">
+        <div class="bento left" data-stagger>
+          <a class="tile t-a r" id="new" href="#ask">
             <span class="tag">{t.services.newTag}</span>
             <h3>{t.services.newTitle}</h3>
             <p>{t.services.newText}</p>
@@ -112,12 +116,12 @@ const year = new Date().getFullYear();
             <p>{t.services.serviceText}</p>
             <span class="big">600<small>{t.services.serviceUnit}</small></span>
           </a>
-          <a class="tile t-c r" href="#ask">
+          <a class="tile t-c r" id="modern" href="#ask">
             <span class="tag">{t.services.modernTag}</span>
             <h3>{t.services.modernTitle}</h3>
             <p>{t.services.modernText}</p>
           </a>
-          <a class="tile t-d r d1" href="#ask">
+          <a class="tile t-d r d1" id="access" href="#ask">
             <span class="tag">{t.services.accessTag}</span>
             <h3>{t.services.accessTitle}</h3>
             <p>{t.services.accessText}</p>
@@ -131,7 +135,7 @@ const year = new Date().getFullYear();
         <p class="kicker r">{t.serv.kicker}</p>
         <h2 class="r d1">{t.serv.title}</h2>
         <p class="lead r d2">{t.serv.lead}</p>
-        <ol class="steps left">
+        <ol class="steps left" data-stagger>
           <li class="step r"><div class="n" aria-hidden="true">1</div><h3>{t.serv.callTitle}</h3><p>{t.serv.callText} <a href={CONTACT.phoneHref}>{CONTACT.phone}</a></p></li>
           <li class="step r d1"><div class="n" aria-hidden="true">2</div><h3>{t.serv.qrTitle}</h3><p>{t.serv.qrText}</p></li>
           <li class="step r d2"><div class="n" aria-hidden="true">3</div><h3>{t.serv.tgTitle}</h3><p>{t.serv.tgText}</p></li>
