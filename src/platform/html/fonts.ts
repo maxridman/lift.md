@@ -10,8 +10,10 @@ import { logger } from "@/platform/logger";
  * (Gotenberg) prints without loading anything. Taken from the same
  * @fontsource packages the CRM UI uses (src/ui/theme/fonts.css), limited to
  * the Latin, Latin Extended (Romanian) and Cyrillic subsets. Server-only.
- * Read once and cached; if a file is missing, the documents fall back to
- * system fonts and a warning is logged.
+ * Read once and cached; if a file can't be read, that document falls back
+ * to system fonts, a warning is logged and the next call tries again.
+ * Needs the packages on disk: the worker image (build stage) has them; the
+ * Next standalone web image does not, so call it from the worker only.
  */
 
 const SOURCES = [
@@ -59,14 +61,15 @@ export function brandFontCss(): string {
   if (cached !== undefined) return cached;
   try {
     const require = createRequire(import.meta.url);
-    cached = SOURCES.map(({ css, files }) => {
+    const css = SOURCES.map(({ css, files }) => {
       const path = require.resolve(css);
       const dir = join(dirname(path), "files");
       return inlineFontFaces(readFileSync(path, "utf8"), files, (f) => readFileSync(join(dir, f)));
     }).join("\n");
+    cached = css;
+    return css;
   } catch (err) {
     logger().warn({ err }, "brand fonts unavailable; documents use system fonts");
-    cached = "";
+    return "";
   }
-  return cached;
 }
