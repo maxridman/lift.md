@@ -29,3 +29,8 @@ One-time setup by Max (repo Settings > Secrets and variables > Actions):
 - `CLOUDFLARE_ACCOUNT_ID`: the account ID (Cloudflare dashboard, account home, right column).
 
 Without them the workflow skips with a warning. The final switch to lift.md (plan section 7) changes `SITE_URL` and the route, and removes the noindex lines; that needs Max's go-ahead.
+
+## Media licences
+
+- `public/video/hero-lift.{webm,mp4}`: Mixkit clip 4208 "Moving between floors", Mixkit Free License (commercial use, no credit needed; https://mixkit.co/license/). Trimmed to a 12.8 s seamless loop, no audio. Only clips marked "Free License" may be used: Mixkit's "Restricted License" is non-commercial.
+- Project photos: from the company's own lift.md site.

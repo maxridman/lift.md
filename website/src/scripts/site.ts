@@ -94,7 +94,7 @@ function stagger() {
 /** One rAF-throttled scroll handler: nav shadow, progress bar, hero parallax. */
 function onScroll() {
   const nav = document.querySelector<HTMLElement>(".nav");
-  const hero = document.querySelector<HTMLElement>(".hp-img");
+  const hero = document.querySelectorAll<HTMLElement>(".hp-img, .hp-video");
   let queued = false;
   const update = () => {
     queued = false;
@@ -102,8 +102,8 @@ function onScroll() {
     const max = document.documentElement.scrollHeight - window.innerHeight;
     nav?.classList.toggle("scrolled", y > 8);
     nav?.style.setProperty("--p", String(max > 0 ? Math.min(1, y / max) : 0));
-    if (hero && !reduced && y < window.innerHeight * 1.2)
-      hero.style.translate = `0 ${Math.round(y * 0.25)}px`;
+    if (!reduced && y < window.innerHeight * 1.2)
+      hero.forEach((el) => (el.style.translate = `0 ${Math.round(y * 0.25)}px`));
   };
   window.addEventListener(
     "scroll",
@@ -118,9 +118,37 @@ function onScroll() {
   update();
 }
 
+type NetInfo = { saveData?: boolean; effectiveType?: string };
+
+/**
+ * Hero background video. The photo stays as the still: the clip loads only when
+ * motion is allowed and the visitor is not saving data, fades in once it plays,
+ * and pauses while the hero is off screen.
+ */
+function heroVideo() {
+  const video = document.querySelector<HTMLVideoElement>(".hp-video");
+  const net = (navigator as Navigator & { connection?: NetInfo }).connection;
+  if (!video || reduced || net?.saveData || /2g/.test(net?.effectiveType ?? "")) return;
+  for (const entry of (video.dataset.sources ?? "").split(",")) {
+    const [src, type] = entry.split("|");
+    if (!src || !type) continue;
+    const source = document.createElement("source");
+    source.src = src;
+    source.type = type;
+    video.append(source);
+  }
+  video.addEventListener("playing", () => video.classList.add("playing"), { once: true });
+  video.load();
+  new IntersectionObserver(([e]) => {
+    if (e?.isIntersecting) video.play().catch(() => undefined);
+    else video.pause();
+  }).observe(video);
+}
+
 export function initSite() {
   stagger();
   onScroll();
+  heroVideo();
   reveal();
   menu();
   rail();
