@@ -8,7 +8,9 @@ import {
   cleanText,
   parseProposals,
   redactIdentifiers,
+  saysMoreThanCode,
   SYSTEM_PROMPT,
+  withoutLiftCodes,
 } from "./structure";
 
 const sentAt = new Date("2026-12-13T09:00:00Z"); // 11:00 in Chisinau
@@ -223,5 +225,20 @@ describe("parseProposals", () => {
       ctx,
     );
     expect(part!.proposal).toMatchObject({ quantity: null, unit: null });
+  });
+});
+
+describe("lift codes in a report (Max 2026-12-14: a code alone is no report)", () => {
+  it.each(["L-000123", "L000123.", "Лифт L-000123", "л-123", "  L 000123 !"])(
+    "%s says nothing beyond its code",
+    (text) => {
+      expect(saysMoreThanCode(text)).toBe(text.startsWith("Лифт"));
+    },
+  );
+
+  it("keeps the words around the code", () => {
+    expect(withoutLiftCodes("L-000123 перегорел контактор")).toBe("перегорел контактор");
+    expect(saysMoreThanCode("L000123, nu functioneaza")).toBe(true);
+    expect(withoutLiftCodes("Cuza Vodă 9 bl. 2")).toBe("Cuza Vodă 9 bl. 2");
   });
 });
