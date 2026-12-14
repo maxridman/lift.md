@@ -398,27 +398,27 @@ describeWithDb("servicing records", () => {
       db,
       technician,
       { elevatorId: id, from: "2026-08-25", until: "2026-09-03", reason: "breakdown" },
-      deps,
+      december,
     );
     const open = await recordIdlePeriod(
       db,
       technician,
       { elevatorId: id, from: "2026-09-20", reason: "power_outage" },
-      deps,
+      december,
     );
     const wrong = await recordIdlePeriod(
       db,
       technician,
       { elevatorId: id, from: "2026-09-10", until: "2026-09-12", reason: "other" },
-      deps,
+      december,
     );
-    await rejectIdlePeriod(db, head, { idlePeriodId: wrong.id, reason: "Not stopped" }, deps);
+    await rejectIdlePeriod(db, head, { idlePeriodId: wrong.id, reason: "Not stopped" }, december);
     const other = await elevator();
     await recordIdlePeriod(
       db,
       technician,
       { elevatorId: other, from: "2026-10-01", until: "2026-10-03", reason: "breakdown" },
-      deps,
+      december,
     );
     const month = await listIdlePeriodsInMonth(db, head, { month: "2026-09" });
     expect(month.some((r) => r.elevatorId === other)).toBe(false);
