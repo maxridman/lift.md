@@ -45,6 +45,41 @@ export async function authRequest(
   }
 }
 
+/** Where a sign-in code went, as the server says (masked), and whether SMS is a backup. */
+export interface CodeSent {
+  channel: "email" | "sms";
+  to: string;
+  smsBackup: boolean;
+}
+
+/**
+ * Asks for a sign-in code: by email, or by SMS with `via: "sms"` ("No email
+ * code?", Max 2026-12-14). `sent` says where it went when the server told.
+ */
+export async function requestCode(
+  via?: "sms",
+): Promise<{ result: AuthResult; retryAfter?: number; sent?: CodeSent }> {
+  try {
+    const response = await fetch(`/api/auth/two-factor/send-otp${via ? "?via=sms" : ""}`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: "{}",
+      credentials: "same-origin",
+    });
+    if (response.status === 429)
+      return { result: "rate_limited", retryAfter: retryAfter(response) };
+    if (!response.ok) return { result: response.status === 401 ? "invalid" : "failed" };
+    const data = (await response.json().catch(() => null)) as Partial<CodeSent> | null;
+    const sent =
+      (data?.channel === "email" || data?.channel === "sms") && typeof data.to === "string"
+        ? { channel: data.channel, to: data.to, smsBackup: data.smsBackup === true }
+        : undefined;
+    return { result: "ok", sent };
+  } catch {
+    return { result: "failed" };
+  }
+}
+
 /**
  * The sign-in code step (ADR-068). A wrong code is "invalid" (401); an
  * expired code, one tried 5 times or a sign-in older than 10 minutes is
