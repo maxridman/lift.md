@@ -5,18 +5,23 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { currentActor } from "@/modules/identity";
 import { getProject } from "@/modules/projects";
 import { describeElevators } from "@/modules/register";
-import { IDLE_REASONS } from "@/modules/servicing";
-import { listQueries } from "@/modules/telegram";
+import { IDLE_REASONS, listReportedIdlePeriods } from "@/modules/servicing";
+import { getReportActivity, listQueries } from "@/modules/telegram";
 import {
   type QueriesLabels,
   QueriesScreen,
   type QueriesSection,
 } from "@/modules/telegram/ui/queries-screen";
 import { type ActorContext, can } from "@/platform/actor";
+import { todayInChisinau } from "@/platform/dates";
 import { getDb } from "@/platform/db";
 import { newId } from "@/platform/ids";
 
-import { confirmQueryAction, rejectQueryAction } from "../admin/telegram/actions";
+import {
+  confirmQueryAction,
+  rejectQueryAction,
+  resolveQueryAction,
+} from "../admin/telegram/actions";
 
 const PERMISSION = {
   maintenance: "telegram.review.maintenance",
@@ -40,9 +45,17 @@ export async function QueriesPage({
   const actor = await currentActor(await headers(), newId());
   if (!actor || !can(actor, PERMISSION[section])) notFound();
   const db = getDb();
-  const { reports, full } = await listQueries(db, actor, { section });
+  // Stops set from Telegram apply at once (ADR-063) and wait for the Head of
+  // Servicing; the lift's card shows them (Max, 2026-12-14).
+  const [{ reports, full }, stops, activity] = await Promise.all([
+    listQueries(db, actor, { section }),
+    section === "maintenance" && can(actor, "servicing.read")
+      ? listReportedIdlePeriods(db, actor)
+      : [],
+    getReportActivity(db, actor, { section }),
+  ]);
   const [labels, t] = await Promise.all([
-    queryLabels(actor, reports),
+    queryLabels(actor, reports, stops),
     getTranslations("servicing.idleReasons"),
   ]);
   const idleReasons = IDLE_REASONS.map((value) => ({ value, label: t(value) }));
@@ -53,7 +66,20 @@ export async function QueriesPage({
       full={full}
       labels={labels}
       idleReasons={idleReasons}
-      actions={{ confirm: confirmQueryAction, reject: rejectQueryAction }}
+      stops={stops.map(({ id, elevatorId, from, reason, reportedAt }) => ({
+        id,
+        elevatorId,
+        from,
+        reason,
+        reportedAt,
+      }))}
+      activity={activity}
+      today={todayInChisinau(new Date())}
+      actions={{
+        confirm: confirmQueryAction,
+        reject: rejectQueryAction,
+        resolve: resolveQueryAction,
+      }}
     />
   );
 }
@@ -61,9 +87,13 @@ export async function QueriesPage({
 async function queryLabels(
   actor: ActorContext,
   reports: { target: { kind: string; elevatorId?: string; projectId?: string } }[],
+  stops: readonly { elevatorId: string }[],
 ): Promise<QueriesLabels> {
   const elevatorIds = [
-    ...new Set(reports.flatMap((r) => (r.target.elevatorId ? [r.target.elevatorId] : []))),
+    ...new Set([
+      ...reports.flatMap((r) => (r.target.elevatorId ? [r.target.elevatorId] : [])),
+      ...stops.map((p) => p.elevatorId),
+    ]),
   ];
   const projectIds = [
     ...new Set(reports.flatMap((r) => (r.target.projectId ? [r.target.projectId] : []))),

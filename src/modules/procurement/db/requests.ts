@@ -3,7 +3,7 @@ import { and, asc, desc, eq, ilike, inArray, isNull, lt, or, sql, type SQL } fro
 import { type DbExecutor, likeEscape, type Tx } from "@/platform/db/transaction";
 
 import type { RequestStatus } from "../engine/receipt";
-import { purchaseRequest, purchaseRequestLine, supplier } from "./schema";
+import { purchaseRequest, purchaseRequestLine, supplier, purchaseRequestFile } from "./schema";
 
 /** Data access for suppliers and purchase requests (M4 phase 5). */
 
@@ -193,4 +193,26 @@ export async function selectRequests(
     .where(where.length ? and(...where) : undefined)
     .orderBy(desc(purchaseRequest.createdAt), desc(purchaseRequest.id))
     .limit(opts.limit);
+}
+
+/* Files that show what to buy (CRM revision 1, remark 2) */
+
+export async function insertRequestFiles(
+  tx: Tx,
+  requestId: string,
+  fileIds: readonly string[],
+): Promise<void> {
+  if (fileIds.length === 0) return;
+  await tx
+    .insert(purchaseRequestFile)
+    .values(fileIds.map((fileId, position) => ({ requestId, fileId, position })));
+}
+
+export async function selectRequestFileIds(db: DbExecutor, requestId: string): Promise<string[]> {
+  const rows = await db
+    .select({ fileId: purchaseRequestFile.fileId })
+    .from(purchaseRequestFile)
+    .where(eq(purchaseRequestFile.requestId, requestId))
+    .orderBy(purchaseRequestFile.position);
+  return rows.map((r) => r.fileId);
 }

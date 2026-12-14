@@ -321,6 +321,8 @@ export interface StatementReviewRow {
   inputsStale: boolean;
   elevators: number;
   idleDays: number;
+  /** What stopped days took off the fees, before VAT (fee for the covered days minus the billed fee). */
+  idleDeductionBani: bigint;
   parts: number;
   previousTotalBani: bigint | null;
 }
@@ -350,6 +352,7 @@ export async function selectReviewRows(
     inputs_stale: boolean;
     elevators: number;
     idle_days: number;
+    idle_deduction: string;
     parts: number;
     previous_total: string | null;
   }>(sql`
@@ -366,6 +369,10 @@ export async function selectReviewRows(
              WHERE l.statement_version_id = c.id AND l.kind = 'service_fee') AS elevators,
            (SELECT coalesce(sum((l.calculation->>'idleDays')::int), 0)::int FROM billing.statement_line l
              WHERE l.statement_version_id = c.id AND l.kind = 'service_fee') AS idle_days,
+           (SELECT coalesce(sum((l.calculation->>'baseFeeBani')::bigint - l.net_bani), 0)::text
+              FROM billing.statement_line l
+             WHERE l.statement_version_id = c.id AND l.kind = 'service_fee'
+               AND (l.calculation->>'idleDays')::int > 0) AS idle_deduction,
            (SELECT count(*)::int FROM billing.statement_line l
              WHERE l.statement_version_id = c.id AND l.kind = 'spare_part') AS parts,
            (SELECT pv.total_bani::text FROM billing.statement ps
@@ -394,6 +401,7 @@ export async function selectReviewRows(
     inputsStale: r.inputs_stale,
     elevators: Number(r.elevators),
     idleDays: Number(r.idle_days),
+    idleDeductionBani: BigInt(r.idle_deduction),
     parts: Number(r.parts),
     previousTotalBani: r.previous_total === null ? null : BigInt(r.previous_total),
   }));

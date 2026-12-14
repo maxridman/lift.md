@@ -187,6 +187,8 @@ export const fileAccess: FileAccess = {
   sales: "sales.read",
   // Telegram report media, for the two review queues (M5 phase 8).
   telegram: ["telegram.review.maintenance", "telegram.review.installation"],
+  // Purchase request photos (a spare part's, CRM revision 1): the buyers and who approves parts.
+  procurement: ["procurement.read", "servicing.parts.approve"],
 };
 
 /**

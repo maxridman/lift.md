@@ -1,4 +1,5 @@
 import { cleanup, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ToastProvider } from "@/ui";
@@ -39,6 +40,7 @@ const row = (over: Partial<StatementReviewRow>): StatementReviewRow => ({
   inputsStale: false,
   elevators: 2,
   idleDays: 0,
+  idleDeductionBani: 0n,
   parts: 0,
   previousTotalBani: 100000n,
   ...over,
@@ -48,7 +50,7 @@ const checklist = (over: Partial<MonthChecklist> = {}): MonthChecklist => ({
   month: "2026-11",
   status: "review",
   generatedAt: null,
-  servicing: { reportedIdle: 0, openEndedIdle: 0, requestedParts: 0 },
+  servicing: { reportedIdle: 0, openEndedIdle: 0, requestedParts: 0, unpricedParts: 0 },
   uncoveredElevators: [],
   statements: {
     statements: 2,
@@ -156,16 +158,58 @@ describe("MonthScreen", () => {
     );
   });
 
+  it("shows stopped days and what they took off in blue bold (CRM revision 1)", () => {
+    renderWithIntl(
+      <ToastProvider>
+        <MonthScreen
+          checklist={checklist()}
+          rows={[row({ idleDays: 6, idleDeductionBani: 30000n })]}
+          contracts={contracts}
+          canGenerate
+          generate={vi.fn()}
+        />
+      </ToastProvider>,
+    );
+    const deduction = screen.getAllByTitle("Taken off for stopped days, before VAT")[0]!;
+    expect(deduction).toHaveTextContent("300,00");
+    expect(deduction.closest("span.text-primary")).toHaveClass("font-semibold");
+  });
+
+  it("generates again only the ticked clients' contracts", async () => {
+    const generate = vi.fn().mockResolvedValue({ ok: true, data: {} });
+    renderWithIntl(
+      <ToastProvider>
+        <MonthScreen
+          checklist={checklist()}
+          rows={rows}
+          contracts={contracts}
+          canGenerate
+          generate={generate}
+        />
+      </ToastProvider>,
+    );
+    const user = userEvent.setup();
+    // Rows in order Alpha (c1), Beta (c2); tick Beta only.
+    await user.click(screen.getAllByRole("checkbox", { name: "Select row" })[1]!);
+    await user.click(screen.getByRole("button", { name: "Generate for selected" }));
+    expect(generate).toHaveBeenCalledWith({ month: "2026-11", contractIds: ["c2"] });
+  });
+
   it("names what blocks approval", () => {
     renderMonth(true, {
       ready: false,
-      servicing: { reportedIdle: 3, openEndedIdle: 0, requestedParts: 0 },
+      servicing: { reportedIdle: 3, openEndedIdle: 0, requestedParts: 0, unpricedParts: 2 },
     });
     expect(screen.getByRole("link", { name: "3 stops waiting for confirmation" })).toHaveAttribute(
       "href",
       "/servicing/idle-periods",
     );
-    expect(screen.getAllByText("Blocks")).toHaveLength(1);
+    // A part approved without a price blocks too (CRM revision 1, remark 2).
+    expect(screen.getByRole("link", { name: "2 approved parts need a price" })).toHaveAttribute(
+      "href",
+      "/servicing/parts#awaiting-price",
+    );
+    expect(screen.getAllByText("Blocks")).toHaveLength(2);
   });
 });
 

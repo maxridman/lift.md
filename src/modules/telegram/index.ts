@@ -92,7 +92,11 @@ export {
   type QueryItem,
   type QueryReport,
   rejectSuggestion,
+  resolveSuggestions,
+  resolveSuggestionsSchema,
   type ReviewDeps,
   SUGGESTION_DECIDED,
 } from "./service/review";
 export { MAX_REMINDERS, sendIdleReminders } from "./service/reminders";
+export { ACTIVITY_BUCKETS, type ActivityPoint, getReportActivity } from "./service/activity";
+export type { ActivityBucket } from "./schemas";

@@ -2,6 +2,7 @@ import { and, asc, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 
 import type { DbExecutor } from "@/platform/db/transaction";
 
+import type { ActivityBucket } from "../schemas";
 import { chat, media, message, suggestion, transcript, userLink } from "./schema";
 import type { SuggestionRow } from "./suggestions";
 
@@ -36,14 +37,17 @@ export function sectionOf(targetKind: string, chatContext: string | null): Secti
 }
 
 export async function selectPendingInSection(tx: DbExecutor, section: Section, limit: number) {
-  return tx
-    .select({ suggestion, message, chatTitle: chat.title, chatKind: chat.kind })
-    .from(suggestion)
-    .innerJoin(message, eq(message.id, suggestion.messageId))
-    .innerJoin(chat, eq(chat.id, message.chatId))
-    .where(and(eq(suggestion.status, "pending"), inSection(section)))
-    .orderBy(asc(message.sentAt), asc(suggestion.origin), asc(suggestion.position))
-    .limit(limit);
+  return (
+    tx
+      .select({ suggestion, message, chatTitle: chat.title, chatKind: chat.kind })
+      .from(suggestion)
+      .innerJoin(message, eq(message.id, suggestion.messageId))
+      .innerJoin(chat, eq(chat.id, message.chatId))
+      .where(and(eq(suggestion.status, "pending"), inSection(section)))
+      // Newest first (Max, 2026-12-14): today's reports lead, older ones go to earlier days.
+      .orderBy(desc(message.sentAt), asc(suggestion.origin), asc(suggestion.position))
+      .limit(limit)
+  );
 }
 
 export async function countPendingInSection(tx: DbExecutor, section: Section): Promise<number> {
@@ -136,4 +140,45 @@ export async function updateSuggestion(
   > & { version: number },
 ): Promise<void> {
   await tx.update(suggestion).set(set).where(eq(suggestion.id, id));
+}
+
+export type { ActivityBucket };
+
+const UNITS: Record<ActivityBucket, string> = {
+  day: "day",
+  week: "week",
+  month: "month",
+  quarter: "quarter",
+  year: "year",
+};
+
+/**
+ * Field reports per period since `from` (Chisinau days), every status: a
+ * report is one visit, burst or lone message with a suggestion in the
+ * section; `stops` counts those that reported a lift stopped. Periods start
+ * as Postgres `date_trunc` starts them (weeks on Monday).
+ */
+export async function selectReportActivity(
+  tx: DbExecutor,
+  section: Section,
+  bucket: ActivityBucket,
+  from: string,
+): Promise<{ bucket: string; reports: number; stops: number }[]> {
+  const local = sql`(${message.sentAt} AT TIME ZONE 'Europe/Chisinau')`;
+  // Inlined from the fixed list, so the select and GROUP BY are one expression.
+  const unit = UNITS[bucket];
+  const period = sql<string>`date_trunc(${sql.raw(`'${unit}'`)}, ${local})::date::text`;
+  const report = sql`coalesce(${message.visitId}, ${message.burstRootId}, ${message.id})`;
+  return tx
+    .select({
+      bucket: period,
+      reports: sql<number>`count(DISTINCT ${report})::int`,
+      stops: sql<number>`(count(DISTINCT ${report}) FILTER (WHERE ${suggestion.kind} = 'idle_start'))::int`,
+    })
+    .from(suggestion)
+    .innerJoin(message, eq(message.id, suggestion.messageId))
+    .innerJoin(chat, eq(chat.id, message.chatId))
+    .where(and(inSection(section), sql`${local} >= ${from}::date`))
+    .groupBy(period)
+    .orderBy(period);
 }

@@ -5,7 +5,7 @@ import { z } from "zod";
 
 import { recordAudit } from "@/modules/audit";
 import type { PdfRenderer } from "@/modules/documents";
-import { queuePrintJob } from "@/modules/printing";
+import { type LabelPreview, previewZpl, queuePrintJob } from "@/modules/printing";
 import { type ActorContext, authorize, can, type PermissionCode } from "@/platform/actor";
 import type { Db, DbExecutor } from "@/platform/db/transaction";
 import { todayInChisinau } from "@/platform/dates";
@@ -284,6 +284,25 @@ export async function renderQrLabelsZpl(
   const zpl = rowsToZpl(rows, settings);
   await recordPrinted(db, ctx, rows, { by, format: "zpl" }, nowOf(deps));
   return { zpl, count: rows.length };
+}
+
+/**
+ * A picture of the elevator's live sticker (CRM revision 1, remark 4), drawn
+ * from the same ZPL the printer gets. Only for sticker managers, since the
+ * QR holds the tag's secret URL; nothing is marked printed. Null without a
+ * live tag.
+ */
+export async function getElevatorQrLabel(
+  db: Db,
+  ctx: ActorContext,
+  elevatorId: string,
+  settings: QrLabelSettings,
+): Promise<LabelPreview | null> {
+  authorize(ctx, MANAGE);
+  const id = z.uuid().parse(elevatorId);
+  const rows = await selectLabelRows(db, { elevatorIds: [id], limit: 1 });
+  if (rows.length === 0) return null;
+  return previewZpl(rowsToZpl(rows, settings))[0] ?? null;
 }
 
 export const printQrLabelsSchema = z.object({

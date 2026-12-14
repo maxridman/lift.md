@@ -1,14 +1,19 @@
+import { createHash } from "node:crypto";
+
 import { sql } from "drizzle-orm";
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import { afterAll, beforeAll, expect, it } from "vitest";
 
 import { demoIdno } from "../../scripts/seed/demo-register";
+import { createFakeStorage } from "../../src/integrations/s3/fake";
+import { beginUpload, completeUpload, scanFile, verifyUpload } from "../../src/modules/documents";
 import { syncCatalog } from "../../src/modules/identity";
 import {
   cancelRequest,
   createRequest,
   getRequest,
+  listBuyers,
   listRequests,
   markOrdered,
   receiveLines,
@@ -19,6 +24,7 @@ import {
   approveSparePart,
   recordSparePart,
   sendPartToProcurement,
+  SERVICING_MEDIA,
 } from "../../src/modules/servicing";
 import { PERMISSION_CODES, type PermissionCode, type UserActor } from "../../src/platform/actor";
 import { newId } from "../../src/platform/ids";
@@ -176,6 +182,88 @@ describeWithDb("procurement bridges", () => {
     expect(await fromPart(again[2]!)).toBe("created");
     // A link job for the cancelled request arriving late links nothing.
     expect(await link(created!)).toBe("cancelled");
+  });
+
+  it("sends an unpriced part with its responsible buyer, link and photos (CRM revision 1, remark 2)", async () => {
+    const id = await part("Senzor ușă");
+    // A checked photo the approver uploads for the order.
+    const storage = createFakeStorage();
+    const png = new Uint8Array([
+      0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52, 0, 0, 0,
+      1, 0, 0, 0, 1, 8, 6, 0, 0, 0, 0x1f, 0x15, 0xc4, 0x89,
+    ]);
+    const sha256 = createHash("sha256").update(png).digest("hex");
+    const upload = await beginUpload(
+      db,
+      head,
+      storage,
+      { originalName: "senzor.png", sizeBytes: png.byteLength, sha256 },
+      SERVICING_MEDIA,
+    );
+    storage.upload(upload.uploadUrl, png, "image/png");
+    await completeUpload(db, head, { fileId: upload.fileId }, SERVICING_MEDIA);
+    const eventOf = async (type: string) =>
+      (
+        await db.execute<{ event_id: string }>(sql`
+          SELECT event_id FROM platform.outbox
+           WHERE event_type = ${type} AND aggregate_id = ${upload.fileId}`)
+      ).rows[0]!.event_id;
+    await verifyUpload(db, storage, {
+      fileId: upload.fileId,
+      eventId: await eventOf("documents.file.uploaded.v1"),
+    });
+    await scanFile(
+      db,
+      { storage },
+      { fileId: upload.fileId, eventId: await eventOf("documents.file.stored.v1") },
+    );
+
+    const buyers = await listBuyers(db, head);
+    expect(buyers.map((b) => b.id)).toContain(buyer.userId);
+    await expect(listBuyers(db, technician)).rejects.toBeInstanceOf(Forbidden);
+
+    expect(
+      await approveSparePart(
+        db,
+        head,
+        {
+          sparePartId: id,
+          assigneeId: buyer.userId,
+          referenceUrl: "https://shop.example/senzor",
+          fileIds: [upload.fileId],
+        },
+        deps,
+      ),
+    ).toEqual({ billInMonth: null });
+    const [asked] = await jobs(id, "servicing.spare_part.procurement_requested.v1");
+    expect(asked!.data.payload).not.toHaveProperty("unitPriceBani");
+    expect(await requestFromSparePartHandler(db)(asked!)).toBe("created");
+
+    const [request] = (await listRequests(db, buyer)).filter((r) => r.request.originId === id);
+    expect(request!.request).toMatchObject({
+      assigneeId: buyer.userId,
+      referenceUrl: "https://shop.example/senzor",
+    });
+    const detail = await getRequest(db, buyer, { id: request!.request.id });
+    expect(detail.files.map((f) => f.name)).toEqual(["senzor.png"]);
+    const { rows } = await db.execute<{ owner_module: string }>(
+      sql`SELECT owner_module FROM documents.file WHERE id = ${upload.fileId}`,
+    );
+    expect(rows[0]!.owner_module).toBe("procurement");
+  });
+
+  it("leaves out a responsible person who does not buy", async () => {
+    const id = await part("Rolă");
+    await approveSparePart(
+      db,
+      head,
+      { sparePartId: id, unitPriceBani: 100, assigneeId: technician.userId },
+      deps,
+    );
+    const [asked] = await jobs(id, "servicing.spare_part.procurement_requested.v1");
+    expect(await requestFromSparePartHandler(db)(asked!)).toBe("created");
+    const [request] = (await listRequests(db, buyer)).filter((r) => r.request.originId === id);
+    expect(request!.request.assigneeId).toBeNull();
   });
 
   it("turns the switch off for an approver who may not order", async () => {

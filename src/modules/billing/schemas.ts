@@ -32,7 +32,15 @@ export const createVatRuleSchema = z
 /** A billing month as YYYY-MM (Europe/Chisinau calendar). */
 export const billingMonthSchema = z.string().regex(/^[0-9]{4}-(0[1-9]|1[0-2])$/);
 
-export const generatePeriodSchema = z.object({ month: billingMonthSchema });
+/**
+ * Generate a month: every billable contract, or only the listed ones (the
+ * accountant ticks clients on the month screen, CRM revision 1 remark 8).
+ * Statements of contracts not listed stay as they are.
+ */
+export const generatePeriodSchema = z.object({
+  month: billingMonthSchema,
+  contractIds: z.array(z.uuid()).min(1).max(5000).optional(),
+});
 
 /**
  * Bulk approval (M2 phase 8): all ready drafts of the month or the listed

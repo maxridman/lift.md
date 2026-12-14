@@ -135,6 +135,31 @@ export function MonthScreen({
     }
   };
 
+  // Only the ticked clients' statements are generated again (remark 8); the others stay as they are.
+  const onGenerateSelected = async (statementIds: readonly string[]) => {
+    const byId = new Map(rows.map((r) => [r.id, r.contractId]));
+    const contractIds = [
+      ...new Set(
+        statementIds.flatMap((id) => {
+          const contractId = byId.get(id);
+          return contractId ? [contractId] : [];
+        }),
+      ),
+    ];
+    if (contractIds.length === 0) return;
+    setBusy(true);
+    try {
+      await run(
+        () => generate({ month: checklist.month, contractIds }),
+        t("month.generatedSelected", { count: contractIds.length }),
+      );
+    } catch {
+      // The runner already showed the problem.
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const columns: DataTableColumn<StatementReviewRow>[] = [
     {
       id: "client",
@@ -174,7 +199,20 @@ export function MonthScreen({
       id: "idle",
       header: t("review.idleDays"),
       align: "end",
-      cell: (r) => <span className="numeric">{r.idleDays}</span>,
+      // Stopped days and what they took off, in blue bold so the accountant sees them (remark 8).
+      cell: (r) =>
+        r.idleDays > 0 ? (
+          <span className="flex flex-col items-end font-semibold text-primary">
+            <span className="numeric">{r.idleDays}</span>
+            {r.idleDeductionBani > 0n ? (
+              <span className="text-secondary" title={t("review.idleDeduction")}>
+                −<MoneyText bani={r.idleDeductionBani} />
+              </span>
+            ) : null}
+          </span>
+        ) : (
+          <span className="numeric">0</span>
+        ),
     },
     {
       id: "parts",
@@ -186,7 +224,14 @@ export function MonthScreen({
       id: "total",
       header: t("review.total"),
       align: "end",
-      cell: (r) => <MoneyText bani={r.totalBani} />,
+      cell: (r) =>
+        r.idleDeductionBani > 0n ? (
+          <span className="font-semibold text-primary">
+            <MoneyText bani={r.totalBani} />
+          </span>
+        ) : (
+          <MoneyText bani={r.totalBani} />
+        ),
     },
     {
       id: "change",
@@ -333,6 +378,11 @@ export function MonthScreen({
                 href={canSeeServicing ? "/servicing/parts" : undefined}
               />
               <CheckItem
+                ok={checklist.servicing.unpricedParts === 0}
+                text={t("checklist.unpricedParts", { count: checklist.servicing.unpricedParts })}
+                href={canSeeServicing ? "/servicing/parts#awaiting-price" : undefined}
+              />
+              <CheckItem
                 ok={checklist.servicing.openEndedIdle === 0}
                 soft
                 text={t("checklist.openEndedIdle", { count: checklist.servicing.openEndedIdle })}
@@ -380,6 +430,18 @@ export function MonthScreen({
           status="ready"
           rowHref={(r) => `/billing/statements/${r.id}`}
           linkAs={Link}
+          bulkActions={
+            canGenerate && !closed
+              ? [
+                  {
+                    id: "generate-selected",
+                    label: t("month.generateSelected"),
+                    icon: <RefreshCw />,
+                    onRun: (ids) => void onGenerateSelected(ids),
+                  },
+                ]
+              : []
+          }
           empty={
             rows.length === 0
               ? { title: t("review.empty"), description: t("review.emptyHint") }

@@ -337,6 +337,7 @@ const KINDS = codes(
   "escalator",
   "lifting_platform",
   "other",
+  "travelator",
 );
 const CONTRACT_KINDS = codes("servicing", "installation", "supply");
 const IMPORT_IDLE_POLICIES = codes("pro_rata_calendar_days", "no_adjustment");

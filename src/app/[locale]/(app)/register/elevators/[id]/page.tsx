@@ -1,7 +1,7 @@
 import { listRequests, type RequestStatus } from "@/modules/procurement";
 import { RequestsCard } from "@/modules/procurement/ui/requests-card";
 import { itemsSummary } from "@/modules/procurement/ui/view";
-import { canSeeFees, getElevator, getElevatorQr } from "@/modules/register";
+import { canSeeFees, getElevator, getElevatorQr, getElevatorQrLabel } from "@/modules/register";
 import { ElevatorDetailScreen } from "@/modules/register/ui/elevator-detail-screen";
 import { LocationCard } from "@/modules/register/ui/location-card";
 import {
@@ -18,6 +18,7 @@ import { getDb } from "@/platform/db";
 import { serverEnv } from "@/platform/env";
 import { mapStyles } from "@/platform/map";
 
+import { labelSettings } from "../../../../../api/v1/qr-labels-form";
 import { EntityHistoryCard } from "../../../_history/entity-history-card";
 import {
   assignElevatorsAction,
@@ -38,29 +39,36 @@ export default async function ElevatorPage({
   const actor = await registerReader(locale);
   const elevator = await orNotFound(getElevator(getDb(), actor, id));
   const canAssign = can(actor, "servicing.assignment.write") && can(actor, "servicing.log.write");
-  const [qr, servicing, requests, assignees, staff, stopped, openStop] = await Promise.all([
-    getElevatorQr(getDb(), actor, id, serverEnv().QR_BASE_URL),
-    can(actor, "servicing.read")
-      ? getElevatorHistory(getDb(), actor, { elevatorId: elevator.id })
-      : null,
-    can(actor, "procurement.read")
-      ? listRequests(getDb(), actor, { elevatorId: elevator.id, limit: 50 })
-      : null,
-    can(actor, "servicing.read")
-      ? listElevatorAssignees(getDb(), actor, { elevatorId: elevator.id })
-      : null,
-    canAssign ? listAssignableStaff(getDb(), actor) : null,
-    can(actor, "register.map.read") ? listStoppedElevatorIds(getDb(), actor) : ([] as string[]),
-    can(actor, "servicing.read")
-      ? getOpenIdlePeriod(getDb(), actor, { elevatorId: elevator.id })
-      : null,
-  ]);
+  const [qr, qrLabel, servicing, requests, assignees, staff, stopped, openStop] = await Promise.all(
+    [
+      getElevatorQr(getDb(), actor, id, serverEnv().QR_BASE_URL),
+      // The sticker picture holds the secret QR URL: managers only, like the URL itself.
+      can(actor, "register.qr.manage")
+        ? labelSettings().then((settings) => getElevatorQrLabel(getDb(), actor, id, settings))
+        : null,
+      can(actor, "servicing.read")
+        ? getElevatorHistory(getDb(), actor, { elevatorId: elevator.id })
+        : null,
+      can(actor, "procurement.read")
+        ? listRequests(getDb(), actor, { elevatorId: elevator.id, limit: 50 })
+        : null,
+      can(actor, "servicing.read")
+        ? listElevatorAssignees(getDb(), actor, { elevatorId: elevator.id })
+        : null,
+      canAssign ? listAssignableStaff(getDb(), actor) : null,
+      can(actor, "register.map.read") ? listStoppedElevatorIds(getDb(), actor) : ([] as string[]),
+      can(actor, "servicing.read")
+        ? getOpenIdlePeriod(getDb(), actor, { elevatorId: elevator.id })
+        : null,
+    ],
+  );
   return (
     <>
       <ElevatorDetailScreen
         elevator={elevator}
         feesVisible={canSeeFees(actor)}
         qr={qr}
+        qrLabel={qrLabel}
         stop={openStop?.status ?? null}
         location={
           // The map needs register.map.read (its style and tiles routes check it too).

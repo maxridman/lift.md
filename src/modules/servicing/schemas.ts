@@ -46,6 +46,15 @@ export const recordIdlePeriodSchema = idleFields
 
 export const endIdlePeriodSchema = z.object({ idlePeriodId: z.uuid(), returnedOn: isoDate });
 export const confirmIdlePeriodSchema = z.object({ idlePeriodId: z.uuid() });
+/**
+ * The Head of Servicing's "Exclude from billing" switch on a stop (CRM
+ * revision 1, remark 6, ADR-074): `excluded` true takes the stopped days off
+ * the fee (stored as `affects_fee`).
+ */
+export const setIdleBillingExclusionSchema = z.object({
+  idlePeriodId: z.uuid(),
+  excluded: z.boolean(),
+});
 export const rejectIdlePeriodSchema = z.object({ idlePeriodId: z.uuid(), reason });
 export const replaceIdlePeriodSchema = z.object({
   idlePeriodId: z.uuid(),
@@ -77,11 +86,27 @@ export const recordSparePartSchema = z
   });
 export const approveSparePartSchema = z.object({
   sparePartId: z.uuid(),
-  /** Sets or corrects the price on approval. */
+  /** Sets or corrects the price on approval; may stay empty for the accountant (ADR-074). */
   unitPriceBani: bani.nullish(),
   /** Also ask procurement to buy it (M4 phase 6; on by default). */
   orderThroughProcurement: z.boolean().default(true),
+  /** Who buys it: a holder of procurement.manage (CRM revision 1, remark 2). */
+  assigneeId: z.uuid().nullish(),
+  /** A link to the item, such as a shop page. */
+  referenceUrl: z.preprocess(
+    (v) => (typeof v === "string" ? v.trim() || null : v),
+    z
+      .url({ protocol: /^https?$/, error: "errors.url" })
+      // Stored as the browser reads it (scheme lowercased), so the database check holds.
+      .transform((v) => new URL(v).href)
+      .refine((v) => v.length <= 500 && !new URL(v).username, { message: "errors.url" })
+      .nullish(),
+  ),
+  /** Extra photos or files the approver uploaded for the order (their own servicing uploads). */
+  fileIds: z.array(z.uuid()).max(10).default([]),
 });
+/** The accountant's price for a part approved without one (CRM revision 1, remark 2). */
+export const priceSparePartSchema = z.object({ sparePartId: z.uuid(), unitPriceBani: bani });
 export const sparePartIdSchema = z.object({ sparePartId: z.uuid() });
 export const linkProcurementSchema = z.object({
   sparePartId: z.uuid(),

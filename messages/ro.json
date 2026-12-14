@@ -396,7 +396,8 @@
     "outside_moldova": "Acest punct este în afara Moldovei. Verificați coordonatele.",
     "no_location": "Această clădire nu are încă un pin.",
     "nothing_to_look_up": "Toate clădirile au deja un pin.",
-    "location_target": "Alegeți o clădire sau un lift."
+    "location_target": "Alegeți o clădire sau un lift.",
+    "url": "Introduceți o adresă web care începe cu http:// sau https://"
   },
   "emails": {
     "signature": "lift.md Operations",
@@ -982,7 +983,12 @@
       "description": "Companiile și asociațiile deservite, cu blocurile, contractele și datele bancare.",
       "new": "Adaugă Client",
       "search": "Căutați după denumire sau IDNO",
-      "empty": "Niciun client găsit"
+      "empty": "Niciun client găsit",
+      "tabs": {
+        "all": "Toți",
+        "maintenance": "Deservire",
+        "installation": "Instalare"
+      }
     },
     "client": {
       "legalName": "Denumire juridică",
@@ -1092,7 +1098,8 @@
         "freight_elevator": "Ascensor De Marfă",
         "escalator": "Scară Rulantă",
         "lifting_platform": "Platformă De Ridicare",
-        "other": "Altele"
+        "other": "Altele",
+        "travelator": "Travelator"
       },
       "status": "Stare",
       "statuses": {
@@ -1338,7 +1345,8 @@
         },
         "labelPicture": "Stickerul tipărit {n}",
         "more": "și încă {count, plural, one {# sticker} few {# stickere} other {# de stickere}}"
-      }
+      },
+      "labelPicture": "Eticheta așa cum se tipărește"
     },
     "companyLookup": {
       "label": "Căutați în Registrul de stat",
@@ -1474,8 +1482,29 @@
         "house": "Precis până la casă",
         "street": "Precis până la stradă",
         "locality": "Doar localitatea"
+      },
+      "share": "Distribuie",
+      "linkCopied": "Linkul Google Maps a fost copiat",
+      "copyFailed": "Linkul nu a putut fi copiat"
+    },
+    "agreement": {
+      "label": "Contract",
+      "types": {
+        "maintenance": "Deservire",
+        "installation": "Instalare",
+        "none": "Fără Contract"
       }
-    }
+    },
+    "equipment": {
+      "label": "Tip Echipament",
+      "types": {
+        "elevator": "Ascensor",
+        "travelator": "Travelator",
+        "escalator": "Scară Rulantă",
+        "other": "Altele"
+      }
+    },
+    "tableTruncated": "Se afișează și se sortează doar primele 5.000 de rezultate. Restrângeți căutarea sau filtrele."
   },
   "roleAdmin": {
     "title": "Roluri",
@@ -1717,6 +1746,8 @@
     },
     "field": {
       "addVisit": "Înregistrează vizita",
+      "video": "Video",
+      "record": "Înregistrați un mesaj vocal sau un video",
       "stopped": "Raportează oprirea",
       "backInService": "Repus în funcțiune",
       "requestPart": "Cere piesă",
@@ -1793,7 +1824,21 @@
       "tabReported": "De Confirmat",
       "tabOpen": "Oprite Acum",
       "openEmpty": "Niciun lift nu este oprit",
-      "openEmptyHint": "Aici apar opririle confirmate care au început și nu s-au încheiat."
+      "openEmptyHint": "Aici apar opririle confirmate care au început și nu s-au încheiat.",
+      "excludeFromBilling": "Exclude din facturare",
+      "excludeFromBillingFor": "Exclude din facturare oprirea liftului {code}",
+      "billingExcluded": "Zilele de oprire sunt scăzute din abonament",
+      "billingIncluded": "Luna se facturează integral",
+      "priceLater": "Lăsați gol dacă prețul nu e cunoscut încă: contabilul îl stabilește înainte de închiderea lunii.",
+      "responsible": "Responsabil",
+      "referenceUrl": "Link spre produs",
+      "referenceUrlHint": "Opțional, de exemplu pagina magazinului.",
+      "orderFiles": "Fotografii sau fișiere suplimentare",
+      "awaitingPrice": "Așteaptă Preț",
+      "priceNeeded": "Necesită preț",
+      "setPrice": "Stabilește prețul",
+      "setPriceTitle": "Stabiliți prețul piesei",
+      "priced": "Prețul a fost salvat"
     },
     "assignees": {
       "title": "Tehnicieni",
@@ -1835,7 +1880,9 @@
       "kpiApproved": "Aprobate",
       "kpiTotal": "Totalul lunii",
       "profileMissing": "Adaugă datele companiei înainte de prima aprobare: ele se tipăresc pe fiecare act.",
-      "profileMissingAction": "Adaugă datele companiei"
+      "profileMissingAction": "Adaugă datele companiei",
+      "generateSelected": "Generează pentru selectați",
+      "generatedSelected": "Generat din nou pentru {count, plural, one {# client} few {# clienți} other {# de clienți}}"
     },
     "checklist": {
       "title": "Înainte de aprobare",
@@ -1850,7 +1897,8 @@
       "needsRegeneration": "{count, plural, =0 {Nicio ciornă de generat din nou} one {# ciornă de generat din nou} few {# ciorne de generat din nou} other {# de ciorne de generat din nou}}",
       "noVatRule": "{count, plural, =0 {Fiecare rând are regulă TVA} one {# act cu un rând fără regulă TVA} few {# acte cu rânduri fără regulă TVA} other {# de acte cu rânduri fără regulă TVA}}",
       "zeroFee": "{count, plural, =0 {Niciun ascensor fără tarif} one {# act cu un ascensor fără tarif} few {# acte cu ascensoare fără tarif} other {# de acte cu ascensoare fără tarif}}",
-      "inputsStale": "{count, plural, =0 {Niciun act aprobat nu s-a schimbat după aprobare} one {# act aprobat cu date schimbate} few {# acte aprobate cu date schimbate} other {# de acte aprobate cu date schimbate}}"
+      "inputsStale": "{count, plural, =0 {Niciun act aprobat nu s-a schimbat după aprobare} one {# act aprobat cu date schimbate} few {# acte aprobate cu date schimbate} other {# de acte aprobate cu date schimbate}}",
+      "unpricedParts": "{count, plural, =0 {Toate piesele aprobate au preț} one {# piesă aprobată are nevoie de preț} few {# piese aprobate au nevoie de preț} other {# de piese aprobate au nevoie de preț}}"
     },
     "review": {
       "title": "Actele pentru {month}",
@@ -1876,7 +1924,8 @@
       },
       "empty": "Încă nu există acte",
       "emptyHint": "Generează actele lunii ca să le revizuiești aici.",
-      "noMatch": "Niciun act nu corespunde"
+      "noMatch": "Niciun act nu corespunde",
+      "idleDeduction": "Scăzut pentru zilele de oprire, fără TVA"
     },
     "statement": {
       "title": "Act {contract}, {month}",
@@ -2714,7 +2763,10 @@
       "cancelledDone": "Cererea a fost anulată.",
       "addLine": "Adaugă Poziție",
       "removeLine": "Elimină Poziția",
-      "line": "Poziția {index}"
+      "line": "Poziția {index}",
+      "assignee": "Responsabil",
+      "referenceUrl": "Link spre produs",
+      "files": "Fotografii și Fișiere"
     },
     "suppliers": {
       "title": "Furnizori",
@@ -3611,7 +3663,7 @@
       "installationDescription": "Rapoarte trimise botului Telegram despre proiecte. Confirmați fiecare sugestie pentru a o înregistra la proiect sau respingeți-o cu un motiv. Expeditorul este anunțat în ambele cazuri.",
       "empty": "Nimic de verificat",
       "emptyHint": "Rapoartele noi din Telegram apar aici după ce botul le-a citit.",
-      "truncated": "Se afișează cele mai vechi {n} sugestii. Verificați-le pentru a le vedea pe celelalte.",
+      "truncated": "Se afișează cele mai noi {n} sugestii. Cele mai vechi apar după ce le rezolvați pe acestea.",
       "lift": "Ascensor",
       "project": "Proiect",
       "notALift": "Nu e un ascensor",
@@ -3654,7 +3706,34 @@
         "quantity": "Cantitate",
         "unit": "Unitate"
       },
-      "visitMessages": "Mesajele acestei vizite"
+      "visitMessages": "Mesajele acestei vizite",
+      "statuses": "Stări",
+      "editChip": "Corectați și confirmați doar aceasta",
+      "removeChip": "Elimină {what}",
+      "resolve": "Rezolvat",
+      "resolveTitle": "Rezolvă {where}",
+      "resolveDescription": "Se înregistrează totul în istoric: {what}. Expeditorul este anunțat.",
+      "resolved": "Rezolvat; expeditorul a fost anunțat",
+      "day": "Zi",
+      "allDays": "Toate zilele",
+      "today": "Azi",
+      "yesterday": "Ieri",
+      "stopAwaiting": "Oprit, așteaptă Șeful Deservirii",
+      "stopOpen": "Deschide Opriri de Confirmat",
+      "activity": {
+        "title": "Probleme în timp",
+        "hint": "Rapoartele din teren și opririle de lift trimise prin Telegram, cu orice stare.",
+        "chart": "Probleme pe {by}",
+        "reports": "Rapoarte",
+        "stops": "Opriri de lift",
+        "by": {
+          "day": "Zi",
+          "week": "Săptămână",
+          "month": "Lună",
+          "quarter": "Trimestru",
+          "year": "An"
+        }
+      }
     }
   },
   "sms": {

@@ -154,6 +154,7 @@ export const EQUIPMENT_KINDS = [
   "escalator",
   "lifting_platform",
   "other",
+  "travelator",
 ] as const;
 const elevatorFields = {
   kind: z.enum(EQUIPMENT_KINDS).default("passenger_elevator"),

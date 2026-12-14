@@ -357,3 +357,19 @@ flowchart LR
 - [ ] On the real ZD421t: one sticker prints within 10 seconds of "Send to Printer"; 50 stickers for a building print in one job; each scans to the right lift page from 5 to 25 cm in dim light on an older Android phone and an iPhone (photos in PROGRESS).
 - [ ] The ZPL download prints the same label from the Zebra Setup Utilities without the gateway.
 - [ ] Standard gate green; no critical or high security finding; axe passes on the Printers page and print dialogs (light, dark, phone); `ws` is the only new dependency.
+
+## CRM revision 1 (Max's ten remarks, ADR-074)
+
+**Outcome:** the ten changes from Max's `revise_1.docx` (2026-12-14): client tabs by agreement, sortable register lists with whole-row links, sticker preview, map zoom and share, billing checkboxes and visible stopped-day deductions (PR A); per-stop billing exclusion, parts to purchase requests, one Resolved per query card (PR B); receivable types, manual receivables, a period filter and payments against a type (PR C).
+
+**Plan:** [crm-revision-1.plan.md](../.claude/plans/crm-revision-1.plan.md), the five business rules approved by Max on 2026-12-14.
+
+**Acceptance criteria:**
+- [x] Clients tabs and the Elevators agreement and equipment filters return the right rows; a lift under two contracts is listed once (`tests/integration/register.test.ts`, "splits clients and lifts by agreement and equipment type").
+- [x] Every register column sorts both ways, missing values last; search and filters stay in SQL (`src/modules/register/ui/table-defs.test.tsx`).
+- [x] The whole row is the link with the blue hover, one tab stop per row, row controls stay clickable (`data-table.test.tsx`).
+- [x] Sticker preview on the elevator page for sticker managers; a locality pick zooms the map; Share gives a valid Google Maps URL (`map-link.test.ts`).
+- [x] 30-day month, 6 stopped days, fee 1,500.00 lei: 300.00 lei off shown in blue bold; generating for ticked clients leaves the others alone (`billing-statements.test.ts`, `billing-screens.test.tsx`).
+- [x] PR B: approve without price creates a purchase request with responsible person and media; unpriced billable part warns at close; a stop marked "not excluded" keeps the whole fee; Resolved applies every chip in one transaction with audit rows (`procurement-bridges.test.ts` "sends an unpriced part...", `servicing-records.test.ts` "approves a part with or without a price..." and "switch a stop in or out of billing", `telegram-picker.test.ts` "resolves a card's chips", `queue-screens.test.tsx`, `queries-screen.test.tsx`).
+- [ ] PR C: add and list receivables by period and type; a payment against a manual receivable lowers it; RBAC tests for `billing.receivable_type.manage`.
+- [ ] Standard gate green on each PR; code, security and database reviews recorded in the PR and PROGRESS.

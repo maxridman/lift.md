@@ -37,6 +37,7 @@ export async function getPeriodChecklist(
     ready:
       servicing.reportedIdle === 0 &&
       servicing.requestedParts === 0 &&
+      servicing.unpricedParts === 0 &&
       statements.needsRegeneration === 0 &&
       statements.noVatRule === 0,
   };

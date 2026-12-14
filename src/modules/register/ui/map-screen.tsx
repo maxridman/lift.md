@@ -176,6 +176,7 @@ export function MapScreen({
               pins={pins}
               selectedId={selectedId}
               onSelect={setSelectedId}
+              fitKey={locality}
               height={560}
             />
           </Card>

@@ -15,9 +15,11 @@ import {
   approveTelegramGroup,
   CLOUD_FILE_LIMIT,
   confirmSuggestion,
+  resolveSuggestions,
   countQueries,
   createLinkCode,
   fetchMedia,
+  getReportActivity,
   handleWebhook,
   listQueries,
   listTelegramGroups,
@@ -806,6 +808,131 @@ describeWithDb("telegram lift picker", () => {
         expect.objectContaining({ status: "confirmed", reason: "awaiting_parts" }),
       ]);
       expect(done.appliedRef).toBe(`servicing.idle_period:${rows[0]!.id}`);
+    });
+
+    it("resolves a card's chips in one go, or none of them (CRM revision 1, remark 7)", async () => {
+      const bacau = await lift("Asociația Bacău 4", "str. Bacău 4");
+      const servicing = { periodLock: { isLockedFrom } };
+      const sent = send(tech, maint, at(1004), { text: `${bacau.code} trebuie un contactor` });
+      expect(await sent.outcome).toBe("accepted");
+      const msg = (await message(MAINT, sent.id))!;
+      llm.answer({
+        items: [
+          item({ kind: "part", summary: "Contactor", part_name: "Contactor", quantity: 1 }),
+          item({ kind: "visit", summary: "Vizită" }),
+          item({ kind: "idle_end", summary: "Merge iar" }),
+        ],
+      });
+      const ready = await eventOf("telegram.message.ready.v1", msg.id);
+      await structureMessage(
+        db,
+        { structurer: llm, now: () => at(1004), servicing },
+        { messageId: msg.id, eventId: ready!.event_id },
+      );
+      const pending = (
+        await db.execute<{ id: string; version: number; kind: string }>(sql`
+          SELECT id, version, kind FROM telegram.suggestion
+           WHERE message_id = ${msg.id} AND status = 'pending' ORDER BY position`)
+      ).rows;
+      expect(pending.map((p) => p.kind)).toEqual(["part", "visit", "idle_end"]);
+      const items = pending.map(({ id, version }) => ({ id, version }));
+      const parts = async () =>
+        (
+          await db.execute(
+            sql`SELECT 1 FROM servicing.spare_part_charge WHERE elevator_id = ${bacau.id}`,
+          )
+        ).rows.length;
+
+      // "Back in service" with no open stop can't be applied: nothing is recorded.
+      await expect(
+        resolveSuggestions(db, admin, { items }, { servicing, now: () => at(1005) }),
+      ).rejects.toMatchObject({ code: "no_open_stop" });
+      expect(await parts()).toBe(0);
+      expect((await suggestions(msg.id)).map((r) => r.status)).toEqual([
+        "pending",
+        "pending",
+        "pending",
+      ]);
+
+      expect(
+        await resolveSuggestions(
+          db,
+          admin,
+          { items: items.slice(0, 2) },
+          { servicing, now: () => at(1005) },
+        ),
+      ).toEqual({ confirmed: 2 });
+      expect(await parts()).toBe(1);
+      expect((await suggestions(msg.id)).map((r) => r.status)).toEqual([
+        "confirmed",
+        "confirmed",
+        "pending",
+      ]);
+      const outsider = actor(newId(), "technician", ["identity.self.manage"]);
+      await expect(
+        resolveSuggestions(db, outsider, { items: [items[2]!] }, { servicing }),
+      ).rejects.toMatchObject({ code: "forbidden" });
+    });
+
+    it("lists the newest reports first and counts problems per period (Max, 2026-12-14)", async () => {
+      const servicing = { periodLock: { isLockedFrom } };
+      const reported: string[] = [];
+      for (const [minute, where] of [
+        [1006, "str. Oituz 1"],
+        [1008, "str. Oituz 3"],
+      ] as const) {
+        const l = await lift(`Asociația ${where}`, where);
+        const sent = send(tech, maint, at(minute), { text: `${l.code} ușa nu se închide` });
+        expect(await sent.outcome).toBe("accepted");
+        const msg = (await message(MAINT, sent.id))!;
+        llm.answer({ items: [item({ kind: "visit", summary: "Ușa" })] });
+        const ready = await eventOf("telegram.message.ready.v1", msg.id);
+        await structureMessage(
+          db,
+          { structurer: llm, now: () => at(minute), servicing },
+          { messageId: msg.id, eventId: ready!.event_id },
+        );
+        reported.push(msg.id);
+      }
+      const { reports } = await listQueries(db, admin, { section: "maintenance" });
+      const order = reports.map((r) => r.messageId).filter((id) => reported.includes(id));
+      // Newest first: the later report leads.
+      expect(order).toEqual([reported[1], reported[0]]);
+
+      const now = () => at(3000);
+      const activity = await getReportActivity(db, admin, { section: "maintenance" }, { now });
+      expect(activity.day).toHaveLength(30);
+      expect(activity.year).toHaveLength(5);
+      const expected = (
+        await db.execute<{ day: string; n: number; stops: number }>(sql`
+          SELECT (m.sent_at AT TIME ZONE 'Europe/Chisinau')::date::text AS day,
+                 count(DISTINCT coalesce(m.visit_id, m.burst_root_id, m.id))::int AS n,
+                 (count(DISTINCT coalesce(m.visit_id, m.burst_root_id, m.id))
+                    FILTER (WHERE s.kind = 'idle_start'))::int AS stops
+            FROM telegram.suggestion s
+            JOIN telegram.message m ON m.id = s.message_id
+            JOIN telegram.chat c ON c.id = m.chat_id
+           WHERE s.target_kind = 'elevator'
+              OR (s.target_kind = 'none' AND (c.context IS NULL OR c.context = 'maintenance'))
+           GROUP BY 1`)
+      ).rows;
+      expect(expected.length).toBeGreaterThan(0);
+      for (const row of expected) {
+        expect(activity.day.find((p) => p.start === row.day)).toEqual({
+          start: row.day,
+          reports: row.n,
+          stops: row.stops,
+        });
+      }
+      const total = (points: { reports: number }[]) => points.reduce((n, p) => n + p.reports, 0);
+      // Every report of the test falls in this year: the year count is the sum of its days.
+      expect(activity.year.at(-1)!.reports).toBe(expected.reduce((n, r) => n + r.n, 0));
+      expect(total(activity.month)).toBeGreaterThanOrEqual(activity.year.at(-1)!.reports);
+
+      const outsider = actor(newId(), "technician", ["identity.self.manage"]);
+      await expect(
+        getReportActivity(db, outsider, { section: "maintenance" }),
+      ).rejects.toMatchObject({ code: "forbidden" });
     });
 
     it("sorts a named report into suggestions once, sending no client data", async () => {

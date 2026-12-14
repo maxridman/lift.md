@@ -48,6 +48,9 @@ const detail = (over: Partial<RequestDetailView> = {}): RequestDetailView => ({
   version: 1,
   origin: "Servicing, LFT-001",
   requester: "Ana Head",
+  assignee: null,
+  referenceUrl: null,
+  files: [],
   createdAt: "2026-12-13T08:00:00Z",
   neededBy: null,
   note: null,
@@ -140,6 +143,34 @@ describe("RequestScreen", () => {
     );
     expect(screen.queryByRole("button", { name: "Receive Goods" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Cancel Request" })).toBeNull();
+  });
+
+  it("shows who buys, the item link and the part's photos (CRM revision 1, remark 2)", () => {
+    renderWithIntl(
+      <ToastProvider>
+        <RequestScreen
+          request={detail({
+            assignee: "Ion Buyer",
+            referenceUrl: "https://shop.example/part",
+            files: [
+              {
+                id: "0193f1c2-0000-7000-8000-0000000000f1",
+                name: "part.jpg",
+                mimeType: "image/jpeg",
+                sizeBytes: 1200,
+              },
+            ],
+          })}
+          suppliers={[]}
+          can={{ manage: false, cancel: false }}
+          actions={actions()}
+        />
+      </ToastProvider>,
+    );
+    expect(screen.getByText("Ion Buyer")).toBeTruthy();
+    const link = screen.getByRole("link", { name: "https://shop.example/part" });
+    expect(link.getAttribute("rel")).toContain("noopener");
+    expect(screen.getByText("part.jpg")).toBeTruthy();
   });
 
   it("receives what is still to come, line by line", async () => {
