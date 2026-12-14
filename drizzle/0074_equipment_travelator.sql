@@ -1,0 +1,1 @@
+ALTER TYPE "register"."equipment_kind" ADD VALUE 'travelator';

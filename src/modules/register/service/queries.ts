@@ -6,6 +6,7 @@ import type { Db } from "@/platform/db/transaction";
 import { decodeCursor, encodeCursor, type Page } from "@/platform/pagination";
 import { NotFound, ValidationFailed } from "@/platform/problem";
 
+import { AGREEMENT_KIND, EQUIPMENT_GROUPS } from "../agreements";
 import {
   type ClientListRow,
   type ElevatorListRow,
@@ -130,6 +131,68 @@ export async function getClient(db: Db, ctx: ActorContext, clientId: string) {
 }
 export type ClientDetail = Awaited<ReturnType<typeof getClient>>;
 
+const agreementSchema = z.enum(Object.keys(AGREEMENT_KIND) as [keyof typeof AGREEMENT_KIND]);
+const equipmentSchema = z.enum(Object.keys(EQUIPMENT_GROUPS) as [keyof typeof EQUIPMENT_GROUPS]);
+
+/**
+ * Most rows a sortable register table loads at once. The tables sort by any
+ * column, so the page loads every matching row (600+ lifts, 200+ clients
+ * today) and sorts and pages them in memory (`runQuery`); keyset paging in
+ * SQL stays for the API lists above.
+ */
+export const REGISTER_TABLE_CAP = 5000;
+
+export const clientTableQuerySchema = z.object({
+  q: z.string().trim().max(200).default(""),
+  archived: z.boolean().default(false),
+  agreement: agreementSchema.optional(),
+});
+
+/**
+ * Every matching client for the sortable Clients table (register.read), at
+ * most REGISTER_TABLE_CAP; `truncated` says more matched, so the screen asks
+ * to narrow the search.
+ */
+export async function listClientTable(
+  db: Db,
+  ctx: ActorContext,
+  input: z.input<typeof clientTableQuerySchema>,
+): Promise<{ rows: ClientListRow[]; truncated: boolean }> {
+  authorize(ctx, READ);
+  const data = clientTableQuerySchema.parse(input);
+  const rows = await selectClientPage(db, { ...data, after: null, limit: REGISTER_TABLE_CAP + 1 });
+  return { rows: rows.slice(0, REGISTER_TABLE_CAP), truncated: rows.length > REGISTER_TABLE_CAP };
+}
+
+export const elevatorTableQuerySchema = z.object({
+  q: z.string().trim().max(200).default(""),
+  status: z.enum(["active", "decommissioned"]).optional(),
+  agreement: agreementSchema.optional(),
+  equipment: equipmentSchema.optional(),
+});
+
+/** Every matching elevator for the sortable Elevators table (register.read; fees as in listElevators). */
+export async function listElevatorTable(
+  db: Db,
+  ctx: ActorContext,
+  input: z.input<typeof elevatorTableQuerySchema>,
+  deps: Deps = {},
+): Promise<{ rows: ElevatorListItem[]; truncated: boolean }> {
+  authorize(ctx, READ);
+  const data = elevatorTableQuerySchema.parse(input);
+  const found = await selectElevatorPage(db, {
+    ...data,
+    day: todayInChisinau(nowOf(deps)),
+    after: null,
+    limit: REGISTER_TABLE_CAP + 1,
+  });
+  const rows = found.slice(0, REGISTER_TABLE_CAP);
+  return {
+    rows: canSeeFees(ctx) ? rows : rows.map((r) => ({ ...r, monthlyFeeBani: null })),
+    truncated: found.length > REGISTER_TABLE_CAP,
+  };
+}
+
 export const listElevatorsSchema = listQuerySchema.extend({
   clientId: z.uuid().optional(),
   buildingId: z.uuid().optional(),
@@ -137,6 +200,7 @@ export const listElevatorsSchema = listQuerySchema.extend({
 });
 
 export type ElevatorListItem = ElevatorListRow;
+export type { ClientListRow };
 
 export async function listElevators(
   db: Db,

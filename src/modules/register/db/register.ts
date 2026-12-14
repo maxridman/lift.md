@@ -2,6 +2,12 @@ import { and, asc, eq, inArray, isNull, ne, type SQL, sql } from "drizzle-orm";
 
 import { type DbExecutor, likeEscape } from "@/platform/db/transaction";
 
+import {
+  AGREEMENT_KIND,
+  type AgreementType,
+  EQUIPMENT_GROUPS,
+  type EquipmentType,
+} from "../agreements";
 import { FOLD_FROM, FOLD_TO } from "../engine/match-words";
 import {
   building,
@@ -79,6 +85,8 @@ export interface ClientListRow {
   archived: boolean;
   buildingCount: number;
   elevatorCount: number;
+  /** Kinds of the client's contracts that are not terminated (servicing, installation, supply), sorted. */
+  agreementKinds: string[];
 }
 
 export async function selectClientPage(
@@ -86,6 +94,7 @@ export async function selectClientPage(
   options: {
     q: string;
     archived: boolean;
+    agreement?: AgreementType;
     after: { name: string; id: string } | null;
     limit: number;
   },
@@ -110,13 +119,19 @@ export async function selectClientPage(
     archived: boolean;
     building_count: number;
     elevator_count: number;
+    agreement_kinds: string[];
   }>(sql`
     SELECT c.id, c.legal_name, c.short_name, c.idno, c.archived_at IS NOT NULL AS archived,
            (SELECT count(*)::int FROM register.building b WHERE b.client_id = c.id AND b.archived_at IS NULL) AS building_count,
            (SELECT count(*)::int FROM register.elevator e JOIN register.building b ON b.id = e.building_id
-             WHERE b.client_id = c.id AND e.archived_at IS NULL) AS elevator_count
+             WHERE b.client_id = c.id AND e.archived_at IS NULL) AS elevator_count,
+           ak.kinds AS agreement_kinds
       FROM register.client c
+      CROSS JOIN LATERAL (
+        SELECT coalesce(array_agg(DISTINCT k.kind ORDER BY k.kind), '{}') AS kinds
+          FROM register.contract k WHERE k.client_id = c.id AND k.status <> 'terminated') ak
      WHERE (c.archived_at IS NOT NULL) = ${options.archived} AND ${search} AND ${after}
+       AND ${options.agreement ? sql`${AGREEMENT_KIND[options.agreement]} = ANY(ak.kinds)` : sql`true`}
      ORDER BY c.legal_name, c.id
      LIMIT ${options.limit}`);
   return result.rows.map((r) => ({
@@ -127,6 +142,7 @@ export async function selectClientPage(
     archived: r.archived,
     buildingCount: r.building_count,
     elevatorCount: r.elevator_count,
+    agreementKinds: r.agreement_kinds,
   }));
 }
 
@@ -285,9 +301,15 @@ export interface ElevatorListRow {
   contractId: string | null;
   contractNumber: string | null;
   monthlyFeeBani: bigint | null;
+  /**
+   * Agreement kinds of the lift, sorted: `servicing` when a servicing contract
+   * covers it on `day`; `installation` or `supply` when its client has such a
+   * contract that is not terminated (those never cover single lifts).
+   */
+  agreementKinds: string[];
 }
 
-/** Elevators with their building, client and the contract and fee in force on `day`. */
+/** Elevators with their building, client and the contract and fee in force on `day` (the maintenance contract first). */
 export async function selectElevatorPage(
   db: DbExecutor,
   options: {
@@ -296,6 +318,8 @@ export async function selectElevatorPage(
     buildingId?: string;
     status?: "active" | "decommissioned";
     elevatorId?: string;
+    agreement?: AgreementType;
+    equipment?: EquipmentType;
     day: string;
     after: { code: string; id: string } | null;
     limit: number;
@@ -318,19 +342,48 @@ export async function selectElevatorPage(
     contract_id: string | null;
     contract_number: string | null;
     monthly_fee_bani: string | null;
+    agreement_kinds: string[];
   }>(sql`
     SELECT e.id, e.internal_code, e.kind, e.status, e.entrance, b.id AS building_id, b.address_line,
            b.locality, b.type AS building_type, c.id AS client_id, c.legal_name AS client_name,
            u.id AS contract_unit_id, k.id AS contract_id, k.number AS contract_number,
-           f.monthly_fee_bani::text AS monthly_fee_bani
+           f.monthly_fee_bani::text AS monthly_fee_bani, ak.kinds AS agreement_kinds
       FROM register.elevator e
       JOIN register.building b ON b.id = e.building_id
       JOIN register.client c ON c.id = b.client_id
-      LEFT JOIN register.contract_unit u ON u.elevator_id = e.id AND u.cancelled_at IS NULL
-                                        AND u.coverage @> ${options.day}::date
+      LEFT JOIN LATERAL (
+        SELECT u1.id, u1.contract_id
+          FROM register.contract_unit u1
+          JOIN register.contract k1 ON k1.id = u1.contract_id
+         WHERE u1.elevator_id = e.id AND u1.cancelled_at IS NULL AND u1.coverage @> ${options.day}::date
+           AND k1.status <> 'terminated'
+         ORDER BY (k1.kind = 'servicing') DESC, lower(u1.coverage) DESC, u1.id
+         LIMIT 1) u ON true
       LEFT JOIN register.contract k ON k.id = u.contract_id
       LEFT JOIN register.fee_version f ON f.contract_unit_id = u.id AND f.effective @> ${options.day}::date
+      -- Maintenance: a servicing contract covers the lift today. Installation and supply
+      -- contracts never cover lifts (0038), so they count for every lift of their client.
+      CROSS JOIN LATERAL (
+        SELECT coalesce(array_agg(DISTINCT x.kind ORDER BY x.kind), '{}') AS kinds
+          FROM (SELECT k2.kind
+                  FROM register.contract_unit u2
+                  JOIN register.contract k2 ON k2.id = u2.contract_id
+                 WHERE u2.elevator_id = e.id AND u2.cancelled_at IS NULL AND k2.status <> 'terminated'
+                   AND u2.coverage @> ${options.day}::date
+                UNION
+                SELECT k3.kind
+                  FROM register.contract k3
+                 WHERE k3.client_id = c.id AND k3.kind <> 'servicing' AND k3.status <> 'terminated') x) ak
      WHERE e.archived_at IS NULL
+       AND ${options.agreement ? sql`${AGREEMENT_KIND[options.agreement]} = ANY(ak.kinds)` : sql`true`}
+       AND ${
+         options.equipment
+           ? sql`e.kind::text IN (${sql.join(
+               EQUIPMENT_GROUPS[options.equipment].map((k) => sql`${k}`),
+               sql`, `,
+             )})`
+           : sql`true`
+       }
        AND ${options.clientId ? sql`c.id = ${options.clientId}` : sql`true`}
        AND ${options.buildingId ? sql`b.id = ${options.buildingId}` : sql`true`}
        AND ${options.elevatorId ? sql`e.id = ${options.elevatorId}` : sql`true`}
@@ -360,6 +413,7 @@ export async function selectElevatorPage(
     contractId: r.contract_id,
     contractNumber: r.contract_number,
     monthlyFeeBani: r.monthly_fee_bani === null ? null : BigInt(r.monthly_fee_bani),
+    agreementKinds: r.agreement_kinds,
   }));
 }
 

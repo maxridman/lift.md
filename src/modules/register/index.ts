@@ -52,6 +52,7 @@ export {
   describeContracts,
   describeElevators,
   type ElevatorLabel,
+  type ClientListRow,
   type ContractDetail,
   type ElevatorDetail,
   type ElevatorListItem,
@@ -60,9 +61,18 @@ export {
   getElevator,
   listClients,
   listClientsSchema,
+  listClientTable,
   listElevators,
   listElevatorsSchema,
+  listElevatorTable,
+  REGISTER_TABLE_CAP,
 } from "./service/queries";
+export {
+  AGREEMENT_KIND,
+  type AgreementType,
+  EQUIPMENT_GROUPS,
+  type EquipmentType,
+} from "./agreements";
 export {
   type BillableContract,
   type BillableUnit,
@@ -142,6 +152,7 @@ export { SHEET_ORDER, type SheetKey, TEMPLATE } from "./engine/import-template";
 export {
   type ElevatorQr,
   getElevatorQr,
+  getElevatorQrLabel,
   issueQrTags,
   MARK_PRINTED_SUBSCRIBER,
   markQrJobPrinted,

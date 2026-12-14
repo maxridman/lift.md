@@ -982,7 +982,12 @@
       "description": "Companiile și asociațiile deservite, cu blocurile, contractele și datele bancare.",
       "new": "Adaugă Client",
       "search": "Căutați după denumire sau IDNO",
-      "empty": "Niciun client găsit"
+      "empty": "Niciun client găsit",
+      "tabs": {
+        "all": "Toți",
+        "maintenance": "Deservire",
+        "installation": "Instalare"
+      }
     },
     "client": {
       "legalName": "Denumire juridică",
@@ -1092,7 +1097,8 @@
         "freight_elevator": "Ascensor De Marfă",
         "escalator": "Scară Rulantă",
         "lifting_platform": "Platformă De Ridicare",
-        "other": "Altele"
+        "other": "Altele",
+        "travelator": "Travelator"
       },
       "status": "Stare",
       "statuses": {
@@ -1338,7 +1344,8 @@
         },
         "labelPicture": "Stickerul tipărit {n}",
         "more": "și încă {count, plural, one {# sticker} few {# stickere} other {# de stickere}}"
-      }
+      },
+      "labelPicture": "Eticheta așa cum se tipărește"
     },
     "companyLookup": {
       "label": "Căutați în Registrul de stat",
@@ -1474,8 +1481,29 @@
         "house": "Precis până la casă",
         "street": "Precis până la stradă",
         "locality": "Doar localitatea"
+      },
+      "share": "Distribuie",
+      "linkCopied": "Linkul Google Maps a fost copiat",
+      "copyFailed": "Linkul nu a putut fi copiat"
+    },
+    "agreement": {
+      "label": "Contract",
+      "types": {
+        "maintenance": "Deservire",
+        "installation": "Instalare",
+        "none": "Fără Contract"
       }
-    }
+    },
+    "equipment": {
+      "label": "Tip Echipament",
+      "types": {
+        "elevator": "Ascensor",
+        "travelator": "Travelator",
+        "escalator": "Scară Rulantă",
+        "other": "Altele"
+      }
+    },
+    "tableTruncated": "Se afișează și se sortează doar primele 5.000 de rezultate. Restrângeți căutarea sau filtrele."
   },
   "roleAdmin": {
     "title": "Roluri",
@@ -1837,7 +1865,9 @@
       "kpiApproved": "Aprobate",
       "kpiTotal": "Totalul lunii",
       "profileMissing": "Adaugă datele companiei înainte de prima aprobare: ele se tipăresc pe fiecare act.",
-      "profileMissingAction": "Adaugă datele companiei"
+      "profileMissingAction": "Adaugă datele companiei",
+      "generateSelected": "Generează pentru selectați",
+      "generatedSelected": "Generat din nou pentru {count, plural, one {# client} few {# clienți} other {# de clienți}}"
     },
     "checklist": {
       "title": "Înainte de aprobare",
@@ -1878,7 +1908,8 @@
       },
       "empty": "Încă nu există acte",
       "emptyHint": "Generează actele lunii ca să le revizuiești aici.",
-      "noMatch": "Niciun act nu corespunde"
+      "noMatch": "Niciun act nu corespunde",
+      "idleDeduction": "Scăzut pentru zilele de oprire, fără TVA"
     },
     "statement": {
       "title": "Act {contract}, {month}",

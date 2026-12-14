@@ -473,6 +473,54 @@ describeWithDb("billing statements", () => {
     });
   });
 
+  it("generates only the ticked contracts and shows what stopped days took off (CRM revision 1)", async () => {
+    const a = await contractWith(1, 150_000);
+    const b = await contractWith(1, 150_000);
+    const { id: idle } = await recordIdlePeriod(
+      db,
+      accountant,
+      { elevatorId: a.elevators[0]!, from: "2026-09-11", until: "2026-09-17", reason: "breakdown" },
+      deps,
+    );
+    await confirmIdlePeriod(db, accountant, { idlePeriodId: idle }, deps);
+
+    const first = await generatePeriod(
+      db,
+      accountant,
+      { month: "2026-09", contractIds: [a.contractId] },
+      deps,
+    );
+    expect(first).toMatchObject({ created: 1, cancelled: 0 });
+    expect(await versionsOf(b.contractId)).toHaveLength(0);
+
+    // 1,500.00 lei in a 30-day month, 6 days stopped: 1,500.00 / 30 x 6 = 300.00 off.
+    const rows = await listMonthStatements(db, accountant, { month: "2026-09" });
+    expect(rows.find((r) => r.contractId === a.contractId)).toMatchObject({
+      idleDays: 6,
+      idleDeductionBani: 30_000n,
+      totalBani: 120_000n,
+    });
+
+    const second = await generatePeriod(
+      db,
+      accountant,
+      { month: "2026-09", contractIds: [b.contractId] },
+      deps,
+    );
+    // a is not touched (not counted as unchanged, its draft stays), b is created.
+    expect(second).toMatchObject({ created: 1, unchanged: 0, cancelled: 0 });
+    const after = await listMonthStatements(db, accountant, { month: "2026-09" });
+    expect(after.find((r) => r.contractId === b.contractId)).toMatchObject({
+      idleDays: 0,
+      idleDeductionBani: 0n,
+      totalBani: 150_000n,
+    });
+    expect(after.find((r) => r.contractId === a.contractId)).toMatchObject({ totalBani: 120_000n });
+    await expect(
+      generatePeriod(db, accountant, { month: "2026-09", contractIds: [] }, deps),
+    ).rejects.toThrow(/>=1 items/);
+  });
+
   it("generates 214 contracts with 630 elevators in under 30 seconds", async () => {
     // Bulk register rows by SQL; the services are covered above.
     const by = accountant.userId;
