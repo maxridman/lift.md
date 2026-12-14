@@ -21,7 +21,6 @@
     "lead": "Augustelift instalează și îngrijește lifturi în toată Moldova din 1998. Peste 600 de ascensoare sunt pe mâinile noastre astăzi.",
     "ctaChat": "Discută cu noi",
     "ctaCall": "Lift oprit? Sună acum",
-    "floor": "ETAJ",
     "chipDealer": "dealer exclusiv din 2008",
     "chipEmergency": "linie de urgență"
   },
@@ -113,5 +112,7 @@
     "crm": "Intrare angajați",
     "test": "Versiune de test. Textele și cifrele sunt în curs de confirmare."
   },
-  "lang": { "label": "Limba" }
+  "lang": {
+    "label": "Limba"
+  }
 }

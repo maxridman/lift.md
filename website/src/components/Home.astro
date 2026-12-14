@@ -36,8 +36,6 @@ const projects = [
   { img: berds, cat: t.projects.hotel, name: t.projects.berds },
 ];
 const year = new Date().getFullYear();
-// Hero layout while Max picks one (2026-12-14): "photo" or "split".
-const hero = import.meta.env.PUBLIC_HERO === "split" ? "split" : "photo";
 ---
 <Base lang={lang} title={t.meta.title} description={t.meta.description}>
   <a class="skip" href="#main">{t.nav.cta}</a>
@@ -65,46 +63,24 @@ const hero = import.meta.env.PUBLIC_HERO === "split" ? "split" : "photo";
   </div>
 
   <main id="main">
-    {hero === "photo" ? (
-      <section class="hero-photo">
-        <Image class="hp-img" src={nbc} alt="" widths={[960, 1600, 2000]} sizes="100vw" loading="eager" fetchpriority="high" />
-        <div class="hp-shade"></div>
-        <div class="wrap hp-body">
-          <p class="hp-brand r">Augustelift <span>· lift.md</span></p>
-          <h1 class="r d1">{t.hero.title1}<br /><span class="soft">{t.hero.title2}</span></h1>
-          <p class="lead r d2">{t.hero.lead}</p>
-          <div class="cta r d3">
-            <a class="pill pill-blue" href="#ask">{t.hero.ctaChat}</a>
-            <a class="pill pill-glass" href={CONTACT.phoneHref}>{t.hero.ctaCall}</a>
-          </div>
+    <section class="hero-photo">
+      <Image class="hp-img" src={nbc} alt="" widths={[960, 1600, 2000]} sizes="100vw" loading="eager" fetchpriority="high" />
+      <div class="hp-shade"></div>
+      <div class="wrap hp-body">
+        <p class="hp-brand r">Augustelift <span>· lift.md</span></p>
+        <h1 class="r d1">{t.hero.title1}<br /><span class="soft">{t.hero.title2}</span></h1>
+        <p class="lead r d2">{t.hero.lead}</p>
+        <div class="cta r d3">
+          <a class="pill pill-blue" href="#ask">{t.hero.ctaChat}</a>
+          <a class="pill pill-glass" href={CONTACT.phoneHref}>{t.hero.ctaCall}</a>
         </div>
-        <ul class="wrap hp-facts r d3">
-          <li><b>KLEEMANN</b>{t.hero.chipDealer}</li>
-          <li><b>600+</b>{t.numbers.lifts}</li>
-          <li><b>24/7</b>{t.hero.chipEmergency}</li>
-        </ul>
-      </section>
-    ) : (
-      <section class="hero-split">
-        <div class="wrap hs-grid">
-          <div class="hs-text">
-            <p class="kicker r">Augustelift · {t.hero.kicker}</p>
-            <h1 class="r d1">{t.hero.title1}<br /><span class="soft">{t.hero.title2}</span></h1>
-            <p class="lead r d2">{t.hero.lead}</p>
-            <div class="cta r d3">
-              <a class="pill pill-blue" href="#ask">{t.hero.ctaChat}</a>
-              <a class="pill pill-line" href={CONTACT.phoneHref}>{t.hero.ctaCall}</a>
-            </div>
-          </div>
-          <div class="hs-photos r d2" aria-hidden="true">
-            <Image class="hs-a" src={berds} alt="" widths={[480, 900]} sizes="(max-width: 960px) 60vw, 360px" loading="eager" />
-            <Image class="hs-b" src={nbc2} alt="" widths={[400, 800]} sizes="(max-width: 960px) 45vw, 280px" loading="eager" />
-            <Image class="hs-c" src={crp} alt="" widths={[400, 800]} sizes="(max-width: 960px) 45vw, 260px" loading="eager" />
-            <div class="hs-chip"><b>KLEEMANN</b>{t.hero.chipDealer}</div>
-          </div>
-        </div>
-      </section>
-    )}
+      </div>
+      <ul class="wrap hp-facts r d3">
+        <li><b>KLEEMANN</b>{t.hero.chipDealer}</li>
+        <li><b>600+</b>{t.numbers.lifts}</li>
+        <li><b>24/7</b>{t.hero.chipEmergency}</li>
+      </ul>
+    </section>
 
     <section class="numbers center" id="about">
       <div class="wrap">

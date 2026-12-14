@@ -21,7 +21,6 @@
     "lead": "Augustelift has installed and serviced lifts across Moldova since 1998. Today more than 600 lifts are in our care.",
     "ctaChat": "Message us",
     "ctaCall": "Lift stopped? Call us",
-    "floor": "FLOOR",
     "chipDealer": "exclusive dealer since 2008",
     "chipEmergency": "emergency line"
   },
@@ -113,5 +112,7 @@
     "crm": "Staff sign-in",
     "test": "Test version. Texts and figures are still being checked."
   },
-  "lang": { "label": "Language" }
+  "lang": {
+    "label": "Language"
+  }
 }
