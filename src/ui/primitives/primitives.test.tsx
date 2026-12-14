@@ -6,7 +6,7 @@ import { renderWithIntl } from "../../../tests/utils/render";
 import { Alert } from "./alert";
 import { Avatar, initials } from "./avatar";
 import { Badge } from "./badge";
-import { Button, IconButton } from "./button";
+import { Button, IconButton, buttonVariants } from "./button";
 import { Checkbox, Switch } from "./checkbox";
 import { Dialog, Drawer } from "./dialog";
 import { Field } from "./field";
@@ -17,6 +17,12 @@ import { Skeleton } from "./skeleton";
 import { Tabs } from "./tabs";
 
 describe("Button", () => {
+  it("gives link-style secondary buttons the same outline as <Button>", () => {
+    const classes = buttonVariants({ variant: "secondary", size: "sm" }).split(" ");
+    expect(classes).toContain("border-border-strong");
+    expect(classes).not.toContain("border-transparent");
+  });
+
   it("defaults to type=button and fires onClick", async () => {
     const onClick = vi.fn();
     renderWithIntl(<Button onClick={onClick}>Save</Button>);

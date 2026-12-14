@@ -10,7 +10,7 @@ import type { ReactNode } from "react";
 import { cn } from "../lib/cn";
 import { Spinner } from "./spinner";
 
-export const buttonVariants = cva(
+const buttonClasses = cva(
   "inline-flex shrink-0 items-center justify-center gap-2 rounded-md border border-transparent font-medium whitespace-nowrap select-none " +
     "transition-colors duration-(--duration-fast) outline-none disabled:pointer-events-none disabled:opacity-50 " +
     "data-[loading=true]:cursor-progress [&_svg]:pointer-events-none [&_svg]:shrink-0",
@@ -38,7 +38,16 @@ export const buttonVariants = cva(
   },
 );
 
-export type ButtonVariantProps = VariantProps<typeof buttonVariants>;
+export type ButtonVariantProps = VariantProps<typeof buttonClasses>;
+
+/**
+ * Button classes for links and form-post buttons that cannot use <Button>.
+ * Merged through `cn` so a variant's border colour replaces the base
+ * `border-transparent` (unmerged, the outline vanished on secondary links).
+ */
+export function buttonVariants(props?: Parameters<typeof buttonClasses>[0]): string {
+  return cn(buttonClasses(props));
+}
 
 export interface ButtonProps extends ButtonPrimitive.Props, ButtonVariantProps {
   loading?: boolean;
