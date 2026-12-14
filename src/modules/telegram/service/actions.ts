@@ -41,6 +41,8 @@ import { QUESTION_MS } from "../engine/target";
 import type { InlineKeyboard } from "../ports";
 import type { TgMessage, TgUpdate } from "../schemas";
 import { queueMessage } from "./outbound";
+import { applyStatusNow } from "./status";
+import { updateSuggestion } from "../db/review";
 import { type IntakeStep, type Sender, senderOf, type Translate } from "./sender";
 import { SUGGESTION_CREATED } from "./structure";
 
@@ -70,6 +72,7 @@ const ASK: Partial<Record<QuickAction, Parameters<Translate>[0]>> = {
 
 const ADDED_TEXT = {
   added: "noted",
+  applied: "applied",
   duplicate: "alreadyNoted",
   full: "actionLimit",
 } as const satisfies Record<string, Parameters<Translate>[0]>;
@@ -143,7 +146,7 @@ export async function answerQuickAction(
   if (!needsDetail(decoded.action)) {
     const added = await addSuggestion(step, sender, root, target, decoded.action, null, step.now);
     await toast(sender.t(ADDED_TEXT[added], { action: label }));
-    return added === "added" ? "action" : "button_refused";
+    return added === "added" || added === "applied" ? "action" : "button_refused";
   }
   if (open && open.expiresAt > step.now && open.step !== "detail") {
     // A "which lift?" question is still open: answering it comes first.
@@ -161,17 +164,29 @@ export async function answerQuickAction(
     const added =
       known.kind === "recorded"
         ? ("duplicate" as const)
-        : await addSuggestion(step, sender, root, target, decoded.action, known.detail, step.now);
+        : known.kind === "applied"
+          ? ("applied" as const)
+          : await addSuggestion(step, sender, root, target, decoded.action, known.detail, step.now);
+    if (known.kind === "model" && (added === "applied" || added === "added")) {
+      await supersede(step, sender, known.model);
+    }
     const detail = quoteDetail(known.detail);
     const text =
       added === "full"
         ? sender.t("actionLimit", { action: label })
         : !detail
           ? sender.t(ADDED_TEXT[added], { action: label })
-          : sender.t(added === "added" ? "notedWith" : "alreadyNotedWith", {
-              action: label,
-              detail,
-            });
+          : sender.t(
+              added === "applied"
+                ? "appliedWith"
+                : added === "added"
+                  ? "notedWith"
+                  : "alreadyNotedWith",
+              {
+                action: label,
+                detail,
+              },
+            );
     await queueMessage(tx, {
       cause,
       tgChatId: chat.tgChatId,
@@ -217,19 +232,24 @@ async function knownFromReport(
   step: IntakeStep,
   root: MessageRow,
   action: QuickAction,
-): Promise<{ kind: "recorded" | "words"; detail: string } | undefined> {
+): Promise<Known | undefined> {
   const kind = MODEL_KIND[action];
   if (!kind) return undefined;
   const suggestions = await selectSuggestionsOfMessage(step.tx, root.id);
+  // Already applied to the lift (the technician's stop shows at once, Max 2026-12-14).
+  const applied = suggestions.find(
+    (s) => s.status === "confirmed" && s.appliedRef !== null && s.kind === kind,
+  );
+  if (applied) return { kind: "applied", detail: saidIn(applied.proposal) };
   const model = suggestions.find(
     (s) => s.origin === "structurer" && s.status === "pending" && s.kind === kind,
   );
   if (model) {
-    const p = (model.proposal ?? {}) as Record<string, unknown>;
-    const said = [p.reason, p.part_name, p.summary].find(
-      (v): v is string => typeof v === "string" && v.trim().length > 0,
-    );
-    return { kind: "recorded", detail: said ?? "" };
+    // The technician's own press is their word: a stop is applied, the model's guess retired.
+    if (action === "stopped") {
+      return { kind: "model", detail: saidIn(model.proposal), model };
+    }
+    return { kind: "recorded", detail: saidIn(model.proposal) };
   }
   if (action !== "stopped") return undefined;
   const transcript = await selectTranscript(step.tx, root.id);
@@ -248,8 +268,41 @@ async function knownFromReport(
   return { kind: noted ? "recorded" : "words", detail };
 }
 
+type Known =
+  | { kind: "recorded" | "words" | "applied"; detail: string }
+  | { kind: "model"; detail: string; model: { id: string; version: number } };
+
+function saidIn(proposal: unknown): string {
+  const p = (proposal ?? {}) as Record<string, unknown>;
+  return (
+    [p.reason, p.part_name, p.summary].find(
+      (v): v is string => typeof v === "string" && v.trim().length > 0,
+    ) ?? ""
+  );
+}
+
 /** Words shorter than this ("ok") are no reason: the bot asks. */
 const MIN_REASON = 8;
+
+/** The model's suggestion the technician's own press replaced (one news, one item). */
+async function supersede(
+  step: IntakeStep,
+  sender: Sender,
+  model: { id: string; version: number },
+): Promise<void> {
+  await updateSuggestion(step.tx, model.id, {
+    status: "superseded",
+    decidedAt: step.now,
+    version: model.version + 1,
+  });
+  await recordAudit(step.tx, sender.actor, {
+    action: "telegram.suggestion.supersede",
+    entityType: "telegram_suggestion",
+    entityId: model.id,
+    before: { status: "pending" },
+    after: { status: "superseded", by: "button" },
+  });
+}
 
 function quoteDetail(detail: string): string {
   const flat = detail.replace(/\s+/g, " ").trim();
@@ -349,5 +402,18 @@ export async function addSuggestion(
     aggregateId: root.id,
     payload: { messageId: root.id, suggestionIds: [id] },
   });
+  // A technician's stop or return changes the lift's status at once (Max, 2026-12-14).
+  if (target.kind === "elevator" && (action === "stopped" || action === "back")) {
+    const applied = await applyStatusNow(
+      step,
+      sender.actor,
+      root,
+      target.elevatorId,
+      action,
+      { id, version: 1 },
+      detail,
+    );
+    if (applied) return "applied";
+  }
   return "added";
 }

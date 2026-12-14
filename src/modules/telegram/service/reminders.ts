@@ -204,7 +204,9 @@ export async function answerReminder(
     step.now,
   );
   await toast(
-    sender.t(added === "added" ? "noted" : "alreadyNoted", { action: sender.t("actionBack") }),
+    sender.t(added === "applied" ? "applied" : added === "added" ? "noted" : "alreadyNoted", {
+      action: sender.t("actionBack"),
+    }),
   );
-  return added === "added" ? "action" : "button_refused";
+  return added === "added" || added === "applied" ? "action" : "button_refused";
 }

@@ -91,6 +91,7 @@ const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly Permi
     "register.client.write",
     "register.import",
     "register.qr.manage",
+    "printing.printers.manage",
     "companydir.read",
     "companydir.sync",
     "bank.read",

@@ -337,6 +337,19 @@
       "paused": "Pe pauză",
       "error": "Necesită atenție",
       "disconnected": "Deconectată"
+    },
+    "printer": {
+      "online": "Conectată",
+      "error": "Necesită Atenție",
+      "offline": "Deconectată"
+    },
+    "printJob": {
+      "queued": "În Așteptare",
+      "sending": "Se Tipărește",
+      "done": "Tipărit",
+      "failed": "Eșuat",
+      "unknown": "Verificați Imprimanta",
+      "cancelled": "Anulat"
     }
   },
   "errors": {
@@ -527,7 +540,8 @@
     "maintenanceQueries": "Cereri Mentenanță",
     "installationQueries": "Cereri Instalare",
     "myFiles": "Fișierele Mele",
-    "sharedFiles": "Fișiere Comune"
+    "sharedFiles": "Fișiere Comune",
+    "printers": "Imprimante"
   },
   "problems": {
     "forbidden": "Nu aveți drept pentru această acțiune.",
@@ -745,7 +759,12 @@
     "folder_required": "Deschideți mai întâi un dosar: fișierele comune se pun într-un dosar",
     "folder_too_deep": "Dosarele pot fi incluse unul în altul pe cel mult 20 de niveluri",
     "last_manager": "Un dosar comun trebuie să aibă cel puțin o persoană care îl gestionează",
-    "not_files_user": "Această persoană nu poate folosi Fișierele Comune"
+    "not_files_user": "Această persoană nu poate folosi Fișierele Comune",
+    "printer_serial_taken": "Există deja o imprimantă cu acest număr de serie.",
+    "printer_disabled": "Imprimanta este dezactivată. Alegeți alta sau activați-o în Imprimante.",
+    "print_job_started": "Imprimanta a preluat deja lucrarea; nu mai poate fi anulată.",
+    "not_demo_printer": "Doar imprimanta demo poate simula o stare.",
+    "not_zebra_printer": "Imprimanta demo nu are secret."
   },
   "users": {
     "title": "Utilizatori",
@@ -912,7 +931,8 @@
     "mail_erase": "Ștergere e-mailuri ale unei persoane",
     "files_private": "Utilizare Fișierele mele",
     "files_shared": "Utilizare Fișiere comune",
-    "files_manage": "Gestionare toate dosarele și drepturile"
+    "files_manage": "Gestionare toate dosarele și drepturile",
+    "printing_printers_manage": "Gestionează imprimantele de etichete"
   },
   "permissionGroups": {
     "identity": "Utilizatori",
@@ -930,7 +950,8 @@
     "payroll": "Salarii",
     "telegram": "Telegram",
     "mail": "E-mail",
-    "files": "Fișiere"
+    "files": "Fișiere",
+    "printing": "Imprimante"
   },
   "register": {
     "form": {
@@ -1254,7 +1275,7 @@
       "notPrinted": "Netipărit încă",
       "none": "Liftul nu are încă sticker.",
       "url": "Adresa din cod",
-      "print": "Tipărește stickerul",
+      "print": "Tipărește ca Fișier PDF",
       "replace": "Înlocuiește stickerul",
       "issue": "Emite sticker",
       "replaceTitle": "Înlocuiți stickerul?",
@@ -1266,7 +1287,25 @@
       "issued": "Stickerul a fost emis.",
       "bulkIssue": "Emite stickerele lipsă",
       "bulkIssued": "{count, plural, =0 {Toate liftele deservite au deja sticker.} one {# sticker nou emis.} few {# stickere noi emise.} other {# de stickere noi emise.}}",
-      "printUnprinted": "Tipărește stickerele netipărite"
+      "printUnprinted": "Tipărește stickerele netipărite",
+      "downloadZpl": "Descarcă pentru Zebra (ZPL)",
+      "printer": {
+        "send": "Trimite la Imprimanta QR",
+        "title": "Trimiteți stickerele la o imprimantă",
+        "description": "Stickerele se tipăresc pe imprimanta de etichete aleasă. Contează ca tipărite după ce imprimanta termină.",
+        "printer": "Imprimantă",
+        "close": "Închide",
+        "sent": "Trimis la imprimantă.",
+        "none": "Nicio imprimantă încă",
+        "noneHint": "Un administrator adaugă imprimanta din birou (sau una demo) în Administrare, Imprimante.",
+        "states": {
+          "online": "conectată",
+          "offline": "deconectată",
+          "error": "necesită atenție"
+        },
+        "labelPicture": "Stickerul tipărit {n}",
+        "more": "și încă {count, plural, one {# sticker} few {# stickere} other {# de stickere}}"
+      }
     },
     "companyLookup": {
       "label": "Căutați în Registrul de stat",
@@ -2182,6 +2221,10 @@
       "goodsReceived": {
         "title": "Comanda Dvs. a Sosit",
         "body": "Au sosit toate bunurile pentru {number}."
+      },
+      "printFailed": {
+        "title": "Stickere Netipărite",
+        "body": "{labels, plural, one {# sticker} few {# stickere} other {# de stickere}}: {reason, select, paper_out {imprimanta nu mai are etichete} ribbon_out {imprimanta nu mai are ribbon} head_open {capul imprimantei este deschis} offline {imprimanta nu este conectată} unknown {nu e sigur că s-au tipărit, verificați imprimanta} other {imprimanta a raportat o eroare}}. Remediați și trimiteți din nou."
       },
       "specReceived": {
         "title": "Specificație Primită",
@@ -3380,6 +3423,8 @@
     "listMore": "…și altele în CRM.",
     "alreadyNoted": "Deja notat: {action}. Așteaptă verificarea biroului.",
     "alreadyNotedWith": "Deja notat: {action}: {detail}. Așteaptă verificarea biroului.",
+    "applied": "Notat: {action}. Starea liftului în CRM este deja actualizată.",
+    "appliedWith": "Notat: {action}: {detail}. Starea liftului în CRM este deja actualizată.",
     "notedWith": "Notat: {action}: {detail}. Biroul va verifica.",
     "sentPrivately": "V-am trimis lista în mesaj privat.",
     "kindIdleStart": "lift oprit",
@@ -3755,6 +3800,88 @@
       "read": "Poate vedea",
       "write": "Poate edita",
       "manage": "Poate gestiona"
+    }
+  },
+  "printers": {
+    "title": "Imprimante",
+    "description": "Imprimantele de etichete care tipăresc stickerele QR. Un Zebra se conectează singur la CRM; imprimanta demo arată ce ar tipări una reală.",
+    "add": "Adaugă Imprimantă",
+    "addDemo": "Adaugă Imprimantă Demo",
+    "demoName": "Imprimantă Demo ZD421t",
+    "demoAdded": "Imprimanta demo a fost adăugată. Se conectează în câteva secunde.",
+    "addIntro": "Numărul de serie e pe eticheta de configurare a imprimantei (țineți apăsat butonul Feed ca s-o tipăriți). După salvare primiți un secret de introdus în imprimantă.",
+    "added": "Imprimanta a fost adăugată.",
+    "nameHint": "De exemplu: ZD421t Birou.",
+    "serialHint": "Litere și cifre, cum sunt pe etichetă.",
+    "empty": "Nicio imprimantă încă",
+    "emptyHint": "Adăugați Zebra din birou sau o imprimantă demo ca să încercați trimiterea stickerelor fără echipament.",
+    "fields": {
+      "name": "Denumire",
+      "serial": "Număr de Serie"
+    },
+    "kind": {
+      "zebra": "Zebra",
+      "demo": "Demo"
+    },
+    "disabled": "Dezactivată",
+    "lastSeen": "Văzută Ultima Dată",
+    "never": "Niciodată",
+    "problem": "Problemă",
+    "demoState": "Starea imprimantei demo",
+    "demoStateHint": "Simulați o problemă ca să vedeți cum reacționează CRM-ul.",
+    "demoStateSaved": "Starea imprimantei demo a fost schimbată.",
+    "demoStates": {
+      "ready": "Pregătită",
+      "paper_out": "Fără Etichete",
+      "ribbon_out": "Fără Ribbon",
+      "head_open": "Cap Deschis",
+      "offline": "Oprită"
+    },
+    "testPrint": "Tipărire de Test",
+    "testSent": "Eticheta de test a fost trimisă.",
+    "newSecret": "Secret Nou",
+    "newSecretTitle": "Emiteți un secret nou?",
+    "newSecretBody": "Imprimanta nu se mai conectează până nu introduceți noul secret în ea.",
+    "secretIssued": "Secretul nou a fost emis.",
+    "disable": "Dezactivează",
+    "disableTitle": "Dezactivați {name}?",
+    "disableBody": "Nu se va mai putea conecta și nu va mai primi stickere. O puteți reactiva oricând.",
+    "disabledDone": "Imprimanta a fost dezactivată.",
+    "enable": "Activează",
+    "enabled": "Imprimanta a fost activată.",
+    "secret": {
+      "title": "Secretul imprimantei",
+      "once": "Se arată doar acum. Introduceți-l în imprimantă, apoi închideți fereastra.",
+      "label": "Secret",
+      "copy": "Copiază",
+      "copied": "Secretul a fost copiat.",
+      "copyFailed": "Nu s-a putut copia; selectați textul și copiați-l.",
+      "done": "Gata",
+      "step1": "Deschideți aplicația Zebra Printer Setup pe telefon (sau pagina web a imprimantei) și mergeți la Connectivity, Cloud Connect (Weblink).",
+      "step2": "Setați adresa serverului: {url}.",
+      "step2Missing": "Adresa serverului nu e configurată încă; vine odată cu imprimanta reală.",
+      "step3": "Adăugați autentificarea: utilizator {serial}, parola este secretul de mai sus.",
+      "step4": "Reporniți imprimanta. În cel mult un minut apare aici Conectată."
+    },
+    "jobs": {
+      "title": "Lucrări de tipărire recente",
+      "description": "Ultimele 20 de lucrări pe orice imprimantă. Lucrările imprimantei demo arată etichetele tipărite.",
+      "empty": "Nimic tipărit încă",
+      "testPrint": "Tipărire de test",
+      "stickers": "{count, plural, one {# sticker} few {# stickere} other {# de stickere}}",
+      "cancel": "Anulează",
+      "cancelled": "Lucrarea a fost anulată.",
+      "labelPicture": "Eticheta tipărită {n}",
+      "more": "și încă {count}",
+      "unknownHint": "Imprimanta nu a mai răspuns în timpul acestei lucrări. Verificați stickerele și trimiteți din nou dacă e nevoie.",
+      "errors": {
+        "paper_out": "Fără etichete",
+        "ribbon_out": "Fără ribbon",
+        "head_open": "Capul de tipărire deschis",
+        "printer_error": "Eroare de imprimantă",
+        "offline": "Imprimanta nu era conectată",
+        "no_answer": "Imprimanta nu a răspuns"
+      }
     }
   }
 }

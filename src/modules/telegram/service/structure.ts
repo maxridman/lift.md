@@ -1,4 +1,6 @@
 import { recordAudit } from "@/modules/audit";
+import { actorOnBehalfOf } from "@/modules/identity";
+import type { ServicingDeps } from "@/modules/servicing";
 import type { Db } from "@/platform/db/transaction";
 import { todayInChisinau } from "@/platform/dates";
 import { newId } from "@/platform/ids";
@@ -26,7 +28,9 @@ import {
   unstructured,
 } from "../engine/structure";
 import { type FieldReportStructurer, isPermanentError } from "../ports";
+import { saysStopped } from "../engine/actions";
 import { botActor } from "./outbound";
+import { applyStatusNow } from "./status";
 
 /**
  * A report's words to suggestions (M5 phase 6, ADR-063, F11). Runs when a
@@ -51,6 +55,8 @@ export interface StructureDeps {
   /** Unset (no ANTHROPIC_API_KEY): every report becomes one "other" suggestion. */
   structurer?: FieldReportStructurer;
   now?: () => Date;
+  /** Servicing's closed-month lock: a stop the technician reported shows at once. */
+  servicing?: ServicingDeps;
 }
 
 export type StructureOutcome = "structured" | "waiting" | "nothing" | "busy" | "done" | "duplicate";
@@ -216,6 +222,7 @@ async function structureReport(
       aggregateId: locked.id,
       payload: { messageId: locked.id, suggestionIds: rows.map((r) => r.id) },
     });
+    await applyReportedStop(tx, deps, options.requestId, locked, lockedTarget, rows, report, now());
     return { outcome: "structured" as const, count: rows.length };
   });
   if (result.outcome === "retarget") {
@@ -223,6 +230,46 @@ async function structureReport(
     throw new Error("the report's target changed while it was being sorted; retrying");
   }
   return result;
+}
+
+/**
+ * A technician who writes that the lift is stopped has set it out of service
+ * (Max, 2026-12-14): the model's stop is recorded at once as a reported stop,
+ * with the technician's own permissions. The Head of Servicing still decides
+ * in Stops To Confirm whether the days leave the bill.
+ */
+async function applyReportedStop(
+  tx: Parameters<Parameters<Db["transaction"]>[0]>[0],
+  deps: StructureDeps,
+  requestId: string,
+  locked: NonNullable<Awaited<ReturnType<typeof lockMessage>>>,
+  target: Target,
+  rows: { id: string; kind: string; proposal: Record<string, unknown> }[],
+  report: string,
+  at: Date,
+): Promise<void> {
+  if (target.kind !== "elevator" || !deps.servicing || !locked.userId) return;
+  const stop = rows.find((r) => r.kind === "idle_start" && r.proposal.unstructured !== true);
+  // The model's reading alone doesn't stop a lift: the technician's own words must say so.
+  if (!stop || !saysStopped(report)) return;
+  const actor = await actorOnBehalfOf(tx, {
+    userId: locked.userId,
+    job: "telegram",
+    requestId,
+    now: at,
+  });
+  if (!actor) return;
+  const reason = typeof stop.proposal.reason === "string" ? stop.proposal.reason : null;
+  const summary = typeof stop.proposal.summary === "string" ? stop.proposal.summary : null;
+  await applyStatusNow(
+    { tx, now: at, requestId, servicing: deps.servicing },
+    actor,
+    locked,
+    target.elevatorId,
+    "stopped",
+    { id: stop.id, version: 1 },
+    (reason ?? summary)?.slice(0, 500) ?? null,
+  );
 }
 
 function targetColumns(target: Target) {

@@ -105,10 +105,17 @@ export async function selectLabelRows(
   }));
 }
 
-export async function markPrinted(db: DbExecutor, tagIds: readonly string[], at: Date) {
-  if (tagIds.length === 0) return;
-  await db
+/** Marks live tags printed; returns how many it marked. */
+export async function markPrinted(
+  db: DbExecutor,
+  tagIds: readonly string[],
+  at: Date,
+): Promise<number> {
+  if (tagIds.length === 0) return 0;
+  const rows = await db
     .update(elevatorQrTag)
     .set({ printedAt: at })
-    .where(and(inArray(elevatorQrTag.id, [...tagIds]), isNull(elevatorQrTag.revokedAt)));
+    .where(and(inArray(elevatorQrTag.id, [...tagIds]), isNull(elevatorQrTag.revokedAt)))
+    .returning({ id: elevatorQrTag.id });
+  return rows.length;
 }

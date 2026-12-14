@@ -128,177 +128,174 @@ export function MapScreen({
         meta={unpinned > 0 ? <span>{t("unpinned", { count: unpinned })}</span> : undefined}
         actions={findMissing}
       />
-      {buildings.length === 0 ? (
-        <Card>
-          <EmptyState
-            icon={MapPin}
-            title={t("emptyTitle")}
-            description={t("emptyBody")}
-            action={findMissing}
+      <>
+        <div className="flex flex-wrap items-end gap-3">
+          <Input
+            type="search"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder={t("search")}
+            aria-label={t("search")}
+            className="w-72 max-w-full"
           />
-        </Card>
-      ) : (
-        <>
-          <div className="flex flex-wrap items-end gap-3">
-            <Input
-              type="search"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder={t("search")}
-              aria-label={t("search")}
-              className="w-72 max-w-full"
-            />
-            <Select<PinState | "all">
-              aria-label={t("stateFilter")}
-              value={state ?? "all"}
-              onChange={(v) => setState(!v || v === "all" ? null : v)}
+          <Select<PinState | "all">
+            aria-label={t("stateFilter")}
+            value={state ?? "all"}
+            onChange={(v) => setState(!v || v === "all" ? null : v)}
+            options={[
+              { value: "all", label: t("allStates") },
+              ...STATES.map((s) => ({ value: s, label: t(`states.${s}`) })),
+            ]}
+            className="w-48"
+          />
+          {localities.length > 1 ? (
+            <Select
+              aria-label={t("locality")}
+              value={locality ?? "all"}
+              onChange={(v) => setLocality(!v || v === "all" ? null : v)}
               options={[
-                { value: "all", label: t("allStates") },
-                ...STATES.map((s) => ({ value: s, label: t(`states.${s}`) })),
+                { value: "all", label: t("allLocalities") },
+                ...localities.map((l) => ({ value: l, label: l })),
               ]}
               className="w-48"
             />
-            {localities.length > 1 ? (
-              <Select
-                aria-label={t("locality")}
-                value={locality ?? "all"}
-                onChange={(v) => setLocality(!v || v === "all" ? null : v)}
-                options={[
-                  { value: "all", label: t("allLocalities") },
-                  ...localities.map((l) => ({ value: l, label: l })),
-                ]}
-                className="w-48"
-              />
-            ) : null}
-            {mine ? (
-              <Switch
-                label={t("onlyMine")}
-                checked={onlyMine}
-                onCheckedChange={(v: boolean) => setOnlyMine(v)}
-              />
-            ) : null}
-          </div>
-          <div className="grid gap-4 xl:grid-cols-3">
-            <Card padding="none" className="overflow-hidden xl:col-span-2">
-              <MapView
-                label={t("mapLabel")}
-                styles={styles}
-                pins={pins}
-                selectedId={selectedId}
-                onSelect={setSelectedId}
-                height={560}
-              />
-            </Card>
-            <div className="flex flex-col gap-4">
-              <Card title={t("legend")}>
-                <ul className="flex flex-col gap-2 text-body">
-                  {STATES.map((s) => (
-                    <li key={s} className="flex items-center gap-2">
-                      <span aria-hidden className={`size-3 rounded-full ${DOT[s]}`} />
-                      <span className="flex-1">{t(`states.${s}`)}</span>
-                      <span className="text-text-muted tabular-nums">{counts[s]}</span>
-                    </li>
-                  ))}
-                </ul>
+          ) : null}
+          {mine ? (
+            <Switch
+              label={t("onlyMine")}
+              checked={onlyMine}
+              onCheckedChange={(v: boolean) => setOnlyMine(v)}
+            />
+          ) : null}
+        </div>
+        <div className="grid gap-4 xl:grid-cols-3">
+          <Card padding="none" className="overflow-hidden xl:col-span-2">
+            <MapView
+              label={t("mapLabel")}
+              styles={styles}
+              pins={pins}
+              selectedId={selectedId}
+              onSelect={setSelectedId}
+              height={560}
+            />
+          </Card>
+          <div className="flex flex-col gap-4">
+            {buildings.length === 0 ? (
+              <Card>
+                <EmptyState
+                  icon={MapPin}
+                  title={t("emptyTitle")}
+                  description={t("emptyBody")}
+                  action={findMissing}
+                />
               </Card>
-              {selected ? (
-                <Card
-                  title={selected.addressLine}
-                  description={selected.locality}
-                  actions={
-                    canWrite ? (
-                      <div className="flex flex-wrap gap-2">
-                        {!selected.checked ? (
-                          <Button
-                            size="sm"
-                            variant="secondary"
-                            iconLeft={<CheckCheck />}
-                            loading={busy}
-                            onClick={() => void check(selected.id)}
-                          >
-                            {t("markChecked")}
-                          </Button>
-                        ) : null}
+            ) : null}
+            <Card title={t("legend")}>
+              <ul className="flex flex-col gap-2 text-body">
+                {STATES.map((s) => (
+                  <li key={s} className="flex items-center gap-2">
+                    <span aria-hidden className={`size-3 rounded-full ${DOT[s]}`} />
+                    <span className="flex-1">{t(`states.${s}`)}</span>
+                    <span className="text-text-muted tabular-nums">{counts[s]}</span>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+            {selected ? (
+              <Card
+                title={selected.addressLine}
+                description={selected.locality}
+                actions={
+                  canWrite ? (
+                    <div className="flex flex-wrap gap-2">
+                      {!selected.checked ? (
                         <Button
                           size="sm"
                           variant="secondary"
-                          iconLeft={<Move />}
-                          onClick={() => setMoving(true)}
+                          iconLeft={<CheckCheck />}
+                          loading={busy}
+                          onClick={() => void check(selected.id)}
                         >
-                          {t("movePin")}
+                          {t("markChecked")}
                         </Button>
-                      </div>
-                    ) : null
-                  }
-                >
-                  <div className="flex flex-col gap-3 text-body">
-                    <div className="flex flex-wrap gap-2">
-                      <Badge tone={selected.checked ? "success" : "neutral"}>
-                        {selected.checked ? t("checked") : t("notChecked")}
-                      </Badge>
-                      <span className="text-secondary text-text-muted">
-                        {t(`sources.${selected.source}` as never)}
-                      </span>
-                    </div>
-                    <Link href={`/register/clients/${selected.clientId}`} className={linkClass}>
-                      {selected.clientName}
-                    </Link>
-                    <ul className="flex flex-col gap-1">
-                      {selected.elevators.map((e) => (
-                        <li key={e.id} className="flex items-center gap-2">
-                          <Link href={`/register/elevators/${e.id}`} className={linkClass}>
-                            {e.code}
-                          </Link>
-                          {e.entrance ? (
-                            <span className="text-text-muted">{e.entrance}</span>
-                          ) : null}
-                          {stopped.has(e.id) ? (
-                            <Badge tone="danger">{t("states.stopped")}</Badge>
-                          ) : null}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </Card>
-              ) : (
-                <Card>
-                  <p className="text-body text-text-muted">{t("selectHint")}</p>
-                </Card>
-              )}
-            </div>
-          </div>
-          <Card title={t("listTitle", { count: shown.length })}>
-            {shown.length === 0 ? (
-              <p className="text-body text-text-muted">{t("nothingMatches")}</p>
-            ) : (
-              <ul className="grid gap-1 sm:grid-cols-2 xl:grid-cols-3">
-                {shown.map((b) => {
-                  const s = pinState(b, stopped);
-                  return (
-                    <li key={b.id}>
-                      <button
-                        type="button"
-                        onClick={() => setSelectedId(b.id)}
-                        aria-pressed={b.id === selectedId}
-                        className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-body hover:bg-surface-muted aria-pressed:bg-surface-muted"
+                      ) : null}
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        iconLeft={<Move />}
+                        onClick={() => setMoving(true)}
                       >
-                        <span aria-hidden className={`size-2.5 shrink-0 rounded-full ${DOT[s]}`} />
-                        <span className="min-w-0 flex-1 truncate">
-                          {b.addressLine}, {b.locality}
-                        </span>
-                        <span className="sr-only">{t(`states.${s}`)}</span>
-                        <span className="shrink-0 text-secondary text-text-muted">
-                          {t("lifts", { count: b.elevators.length })}
-                        </span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
+                        {t("movePin")}
+                      </Button>
+                    </div>
+                  ) : null
+                }
+              >
+                <div className="flex flex-col gap-3 text-body">
+                  <div className="flex flex-wrap gap-2">
+                    <Badge tone={selected.checked ? "success" : "neutral"}>
+                      {selected.checked ? t("checked") : t("notChecked")}
+                    </Badge>
+                    <span className="text-secondary text-text-muted">
+                      {t(`sources.${selected.source}` as never)}
+                    </span>
+                  </div>
+                  <Link href={`/register/clients/${selected.clientId}`} className={linkClass}>
+                    {selected.clientName}
+                  </Link>
+                  <ul className="flex flex-col gap-1">
+                    {selected.elevators.map((e) => (
+                      <li key={e.id} className="flex items-center gap-2">
+                        <Link href={`/register/elevators/${e.id}`} className={linkClass}>
+                          {e.code}
+                        </Link>
+                        {e.entrance ? <span className="text-text-muted">{e.entrance}</span> : null}
+                        {stopped.has(e.id) ? (
+                          <Badge tone="danger">{t("states.stopped")}</Badge>
+                        ) : null}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </Card>
+            ) : (
+              <Card>
+                <p className="text-body text-text-muted">{t("selectHint")}</p>
+              </Card>
             )}
-          </Card>
-        </>
-      )}
+          </div>
+        </div>
+        <Card title={t("listTitle", { count: shown.length })}>
+          {shown.length === 0 ? (
+            <p className="text-body text-text-muted">{t("nothingMatches")}</p>
+          ) : (
+            <ul className="grid gap-1 sm:grid-cols-2 xl:grid-cols-3">
+              {shown.map((b) => {
+                const s = pinState(b, stopped);
+                return (
+                  <li key={b.id}>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedId(b.id)}
+                      aria-pressed={b.id === selectedId}
+                      className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-body hover:bg-surface-muted aria-pressed:bg-surface-muted"
+                    >
+                      <span aria-hidden className={`size-2.5 shrink-0 rounded-full ${DOT[s]}`} />
+                      <span className="min-w-0 flex-1 truncate">
+                        {b.addressLine}, {b.locality}
+                      </span>
+                      <span className="sr-only">{t(`states.${s}`)}</span>
+                      <span className="shrink-0 text-secondary text-text-muted">
+                        {t("lifts", { count: b.elevators.length })}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </Card>
+      </>
       {moving && selected ? (
         <PinEditor
           open

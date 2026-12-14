@@ -25,6 +25,7 @@ import {
   KanbanBoard,
   type KanbanMove,
   KpiCard,
+  LabelPicture,
   type LatLon,
   LocationPicker,
   type MapPin,
@@ -269,6 +270,34 @@ export function ShowcaseScreen() {
               <Avatar name="Maria Rusu" />
               <Avatar name="Олег Кузнецов" size="lg" />
             </div>
+            <LabelPicture
+              title="LabelPicture"
+              label={{
+                width: 560,
+                height: 256,
+                texts: [
+                  { x: 260, y: 40, size: 48, text: "L-000001" },
+                  { x: 260, y: 110, size: 26, text: "bd. Cuza Vodă 1, Chișinău" },
+                  { x: 260, y: 210, size: 20, text: "lift.md" },
+                ],
+                qrs: [
+                  {
+                    x: 32,
+                    y: 32,
+                    scale: 24,
+                    rows: [
+                      "1111111",
+                      "1000001",
+                      "1011101",
+                      "1011101",
+                      "1011101",
+                      "1000001",
+                      "1111111",
+                    ],
+                  },
+                ],
+              }}
+            />
           </div>
         </Card>
       </Section>

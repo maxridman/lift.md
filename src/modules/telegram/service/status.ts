@@ -1,0 +1,100 @@
+import { recordAudit } from "@/modules/audit";
+import {
+  endIdlePeriod,
+  getOpenIdlePeriod,
+  recordIdlePeriod,
+  type ServicingDeps,
+} from "@/modules/servicing";
+import { type ActorContext, can } from "@/platform/actor";
+import { todayInChisinau } from "@/platform/dates";
+import type { DbExecutor } from "@/platform/db/transaction";
+import { Conflict, DomainError } from "@/platform/problem";
+
+import type { MessageRow } from "../db/messages";
+import { updateSuggestion } from "../db/review";
+import type { QuickAction } from "../engine/actions";
+
+/**
+ * A technician's own word changes the lift's status at once (Max,
+ * 2026-12-14: "technician has authority to change status to Out of Service
+ * without any office confirmation"). "Lift stopped" records a reported stop
+ * with the technician's own permissions: the lift shows as stopped right
+ * away (Stopped Now, the map, the lift page). Whether its days leave the
+ * bill stays the Head of Servicing's decision in Stops To Confirm (Max: "if
+ * any days out of service goes out of billing" management approves or
+ * rejects). "Back in service" ends the open stop while it is still only
+ * reported; a stop the Head of Servicing already confirmed is billed, so its
+ * end goes to the office as before. The button suggestion is marked
+ * confirmed, so it leaves Maintenance Queries.
+ *
+ * Answers false when servicing refuses (a closed billing month, a stop that
+ * overlaps, no open stop, no permission): the suggestion stays pending and
+ * the office decides, as before.
+ */
+export async function applyStatusNow(
+  step: { tx: DbExecutor; now: Date; requestId: string; servicing?: ServicingDeps },
+  /** The reporting technician, with their own permissions (`actorOnBehalfOf`). */
+  actor: ActorContext,
+  root: MessageRow,
+  elevatorId: string,
+  action: Extract<QuickAction, "stopped" | "back">,
+  suggestion: { id: string; version: number },
+  detail: string | null,
+): Promise<boolean> {
+  // The technician: the bot acts on their behalf (`actorOnBehalfOf`).
+  const userId = actor.kind === "user" ? actor.userId : actor.onBehalfOf;
+  if (!step.servicing?.periodLock || !userId) return false;
+  if (!can(actor, "servicing.idle.write")) return false;
+  const deps: ServicingDeps = {
+    ...step.servicing,
+    now: () => step.now,
+    source: { kind: "telegram", ref: root.id },
+  };
+  const today = todayInChisinau(step.now);
+  try {
+    await step.tx.transaction(async (sp) => {
+      let appliedRef: string;
+      if (action === "stopped") {
+        const { id } = await recordIdlePeriod(
+          sp,
+          actor,
+          { elevatorId, from: today, reason: "breakdown", note: detail },
+          deps,
+        );
+        appliedRef = `servicing.idle_period:${id}`;
+      } else {
+        const open = await getOpenIdlePeriod(sp, actor, { elevatorId });
+        // A stop the Head of Servicing confirmed is billed as confirmed: its end is theirs too.
+        if (!open || open.status !== "reported") throw new Conflict("stop_not_open_reported");
+        // A stop ends the day after it started at the earliest (the period's end is exclusive).
+        const returnedOn = today > open.from ? today : nextDay(open.from);
+        await endIdlePeriod(sp, actor, { idlePeriodId: open.id, returnedOn }, deps);
+        appliedRef = `servicing.idle_period:${open.id}`;
+      }
+      await updateSuggestion(sp, suggestion.id, {
+        status: "confirmed",
+        decidedBy: userId,
+        decidedAt: step.now,
+        appliedRef,
+        version: suggestion.version + 1,
+      });
+      await recordAudit(sp, actor, {
+        action: "telegram.suggestion.confirm",
+        entityType: "telegram_suggestion",
+        entityId: suggestion.id,
+        before: { status: "pending" },
+        after: { status: "confirmed", appliedRef, byTechnician: true },
+      });
+    });
+    return true;
+  } catch (error) {
+    if (error instanceof DomainError) return false;
+    throw error;
+  }
+}
+
+function nextDay(day: string): string {
+  const d = new Date(`${day}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString().slice(0, 10);
+}

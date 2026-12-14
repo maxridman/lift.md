@@ -105,6 +105,7 @@ One table system for every module, built on TanStack Table v9 with TailAdmin's t
 | `FinancialSummary` | `rows: {label, bani, emphasis?}[]` (net, VAT, total, paid, outstanding) | Phase 3 | built (M0) |
 | `Timeline` | `items: {at, actor, kind, summary, href?}[]`, keyset `loadMore`; elevator history and activity feeds | Phase 3 | built (M0) |
 | `SafeHtmlFrame` | `html` (sanitized on the server), `title`, `showImages`; also `hasRemoteImages(html)`. Email HTML in a sandboxed iframe (no `allow-scripts`, CSP `default-src 'none'`, remote images only after "Show Images", links in a new tab), sized to its content ([ADR-065](DECISIONS.md#adr-065)) | M9 phase 4 | built (M9) |
+| `LabelPicture` | `label` (`LabelDrawing`: width and height in dots, texts, QRs as rows of modules), `title` (accessible name). An SVG picture of one printed sticker, white paper with black print in both themes like the real label; used on the Printers page and under "Send to QR Printer" ([ADR-072](DECISIONS.md#adr-072)) | QR printing | built |
 | `AuditLog` | rows from the audit query for one entity, with a diff view | M1 | planned |
 | `EmptyState`, `ErrorState` | `title`, `description`, `action`; the error view shows the translated problem `code` and the request id | Phase 2 | built (M0) |
 

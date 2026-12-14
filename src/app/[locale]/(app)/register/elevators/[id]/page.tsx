@@ -6,6 +6,7 @@ import { ElevatorDetailScreen } from "@/modules/register/ui/elevator-detail-scre
 import { LocationCard } from "@/modules/register/ui/location-card";
 import {
   getElevatorHistory,
+  getOpenIdlePeriod,
   listAssignableStaff,
   listElevatorAssignees,
   listStoppedElevatorIds,
@@ -37,7 +38,7 @@ export default async function ElevatorPage({
   const actor = await registerReader(locale);
   const elevator = await orNotFound(getElevator(getDb(), actor, id));
   const canAssign = can(actor, "servicing.assignment.write") && can(actor, "servicing.log.write");
-  const [qr, servicing, requests, assignees, staff, stopped] = await Promise.all([
+  const [qr, servicing, requests, assignees, staff, stopped, openStop] = await Promise.all([
     getElevatorQr(getDb(), actor, id, serverEnv().QR_BASE_URL),
     can(actor, "servicing.read")
       ? getElevatorHistory(getDb(), actor, { elevatorId: elevator.id })
@@ -50,6 +51,9 @@ export default async function ElevatorPage({
       : null,
     canAssign ? listAssignableStaff(getDb(), actor) : null,
     can(actor, "register.map.read") ? listStoppedElevatorIds(getDb(), actor) : ([] as string[]),
+    can(actor, "servicing.read")
+      ? getOpenIdlePeriod(getDb(), actor, { elevatorId: elevator.id })
+      : null,
   ]);
   return (
     <>
@@ -57,6 +61,7 @@ export default async function ElevatorPage({
         elevator={elevator}
         feesVisible={canSeeFees(actor)}
         qr={qr}
+        stop={openStop?.status ?? null}
         location={
           // The map needs register.map.read (its style and tiles routes check it too).
           elevator.building && can(actor, "register.map.read") ? (

@@ -1,3 +1,4 @@
+import type { ServicingDeps } from "@/modules/servicing";
 import { recordAudit } from "@/modules/audit";
 import { listStaff } from "@/modules/identity";
 import { notifyPermissionHolders } from "@/modules/notifications";
@@ -100,13 +101,20 @@ interface Step {
   requestId: string;
   understands?: boolean;
   hears?: boolean;
+  servicing?: ServicingDeps;
 }
 
 /** Worker handler for `telegram.update.received.v1`. */
 export async function processUpdate(
   db: Db,
   /** `understands`: a model is set, so report words are read before the bot answers. */
-  deps: { now?: () => Date; understands?: boolean; hears?: boolean },
+  deps: {
+    now?: () => Date;
+    understands?: boolean;
+    hears?: boolean;
+    /** Servicing's closed-month lock: a technician's stop applies at once. */
+    servicing?: ServicingDeps;
+  },
   job: { updateId: number; eventId: string },
 ): Promise<{ outcome: ProcessOutcome }> {
   const now = (deps.now ?? (() => new Date()))();
@@ -125,6 +133,7 @@ export async function processUpdate(
             requestId: job.eventId,
             understands: deps.understands === true,
             hears: deps.hears === true,
+            ...(deps.servicing ? { servicing: deps.servicing } : {}),
           },
           parsed.data,
         )

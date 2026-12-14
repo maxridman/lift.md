@@ -9,6 +9,7 @@ import { Button, Card, ConfirmDialog, DateText, DescriptionList, useActionRunner
 import { rotateQrTagAction } from "../actions";
 import type { ElevatorQr } from "../service/qr";
 import { PrintLabelsButton } from "./qr-sheet-actions";
+import { SendToPrinterButton } from "./send-to-printer";
 
 /**
  * The elevator's QR sticker (docs/ARCHITECTURE.md section 6): when it was
@@ -47,6 +48,13 @@ export function ElevatorQrCard({
       qr ? (
         <div className="flex flex-wrap gap-2">
           <PrintLabelsButton fields={{ elevatorId }} size="sm" label={t("print")} />
+          <PrintLabelsButton
+            fields={{ elevatorId }}
+            size="sm"
+            label={t("downloadZpl")}
+            format="zpl"
+          />
+          <SendToPrinterButton filter={{ elevatorIds: [elevatorId] }} size="sm" />
           <Button
             variant="secondary"
             size="sm"

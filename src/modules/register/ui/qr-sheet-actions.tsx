@@ -1,12 +1,13 @@
 "use client";
 
-import { Printer, QrCode } from "lucide-react";
+import { FileDown, Printer, QrCode } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { Button, buttonVariants, usePermissions, useToast, useActionRunner } from "@/ui";
 
 import { issueQrTagsAction } from "../actions";
+import { SendToPrinterButton } from "./send-to-printer";
 
 /** Elevators page: issue missing stickers and print the unprinted ones (register.qr.manage). */
 export function QrSheetActions() {
@@ -42,30 +43,36 @@ export function QrSheetActions() {
         {t("bulkIssue")}
       </Button>
       <PrintLabelsButton fields={{ unprinted: "true" }} label={t("printUnprinted")} />
+      <PrintLabelsButton fields={{ unprinted: "true" }} label={t("downloadZpl")} format="zpl" />
+      <SendToPrinterButton filter={{ unprinted: true }} />
     </div>
   );
 }
 
 /**
- * Downloads a label sheet by form post (printing marks tags printed, so it is
- * not a link); the browser saves the PDF and stays on the page.
+ * Downloads stickers by form post (printing marks tags printed, so it is not
+ * a link); the browser saves the file and stays on the page. `pdf` is the A4
+ * sheet, `zpl` the 70 x 32 mm roll labels for a Zebra printer (ADR-072).
  */
 export function PrintLabelsButton({
   fields,
   label,
   size,
+  format = "pdf",
 }: {
   fields: Record<string, string>;
   label: string;
   size?: "sm";
+  format?: "pdf" | "zpl";
 }) {
+  const Glyph = format === "zpl" ? FileDown : Printer;
   return (
-    <form method="post" action="/api/v1/qr-labels.pdf">
+    <form method="post" action={`/api/v1/qr-labels.${format}`}>
       {Object.entries(fields).map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
       ))}
       <button type="submit" className={buttonVariants({ variant: "secondary", size })}>
-        <Printer aria-hidden="true" />
+        <Glyph aria-hidden="true" />
         {label}
       </button>
     </form>

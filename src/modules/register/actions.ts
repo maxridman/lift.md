@@ -2,7 +2,11 @@
 
 import { z } from "zod";
 
+import { getTranslations } from "next-intl/server";
+
 import { runAction } from "@/modules/identity";
+import { getPrintJob, listPrinters } from "@/modules/printing";
+import { serverEnv } from "@/platform/env";
 import { getDb } from "@/platform/db";
 import { takeSearch } from "@/platform/http/rate-limit";
 import { RateLimited } from "@/platform/problem";
@@ -26,7 +30,13 @@ import {
   locationTargetSchema,
   setLocationSchema,
 } from "./schemas";
-import { issueQrTags, rotateQrTag, rotateQrTagSchema } from "./service/qr";
+import {
+  issueQrTags,
+  printQrLabels,
+  printQrLabelsSchema,
+  rotateQrTag,
+  rotateQrTagSchema,
+} from "./service/qr";
 import { searchRegister } from "./service/search";
 import {
   addBankAccount,
@@ -182,6 +192,44 @@ export async function issueQrTagsAction() {
   return runAction({}, z.object({}), (ctx) => issueQrTags(db(), ctx), {
     ...REGISTER,
     name: "register.issueQrTags",
+  });
+}
+
+/** Label printers to send stickers to (ADR-072): the enabled ones, for the picker. */
+export async function printerChoicesAction() {
+  return runAction(
+    {},
+    z.object({}),
+    async (ctx) =>
+      (await listPrinters(db(), ctx))
+        .filter((p) => p.enabled)
+        .map((p) => ({ id: p.id, name: p.name, status: p.status })),
+    { name: "register.printerChoices" },
+  );
+}
+
+/** Sends stickers to a label printer as one job (ADR-072); Romanian, like the A4 sheet. */
+export async function sendQrLabelsToPrinterAction(raw: unknown) {
+  return runAction(
+    raw,
+    printQrLabelsSchema,
+    async (ctx, i) => {
+      const env = serverEnv();
+      const t = await getTranslations({ locale: "ro", namespace: "register.qr" });
+      return printQrLabels(db(), ctx, i, {
+        origin: env.QR_BASE_URL,
+        phone: env.SERVICE_PHONE ?? null,
+        entranceLabel: t("entrance"),
+      });
+    },
+    { name: "register.sendQrLabelsToPrinter" },
+  );
+}
+
+/** Where a sent sticker job is now (its sender, or a printer admin). */
+export async function printJobStatusAction(raw: unknown) {
+  return runAction(raw, z.object({ id: z.uuid() }), (ctx, i) => getPrintJob(db(), ctx, i.id), {
+    name: "register.printJobStatus",
   });
 }
 
