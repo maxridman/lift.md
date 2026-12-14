@@ -1,4 +1,4 @@
-// Public company website (ADR-074). Static output, served by Cloudflare static assets.
+// Public company website (ADR-075). Static output, served by Cloudflare static assets.
 // SITE_URL is the public origin; the test stage is new.lift.md (noindex).
 import { defineConfig } from "astro/config";
 

@@ -1,6 +1,6 @@
 # Public company website (lift.md) plan
 
-*Status: **proposed 2026-12-14, awaiting Max's confirmation.** Nothing is built until Max confirms. Proposed decision: ADR-074 (check main's DECISIONS.md for the next free number before writing it; parallel threads collide).*
+*Status: **phases 1-2 and the homepage built 2026-12-14, live at new.lift.md (test stage); leads into the CRM, AI chat, other pages and the switch of lift.md still to come.** Hosting (Cloudflare), test domain, logo and hero chosen by Max. Decision: [ADR-075](../../docs/DECISIONS.md#adr-075).*
 
 Requested by Max on 2026-12-14: "a fresh modern company website lift.md", separate from the CRM at crm.lift.md. Max's direction the same day: "modern, dynamic, minimalistic and apple-inspired ... full of air, with some animations, snappy and easy to read"; "all leads shall land to CRM"; "small AI form where people can chat about what they need, AI will answer and ask questions to properly qualify lead in their language".
 

@@ -41,7 +41,7 @@ const config = [
       "test-results/**",
       "next-env.d.ts",
       "tests/lint/fixtures/**",
-      // The public website is its own package with its own checks (ADR-074).
+      // The public website is its own package with its own checks (ADR-075).
       "website/**",
     ],
   },

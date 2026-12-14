@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Public company website (Augustelift, lift.md). Static Astro site, see ADR-074.",
+  "description": "Public company website (Augustelift, lift.md). Static Astro site, see ADR-075.",
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",

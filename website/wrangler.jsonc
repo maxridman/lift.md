@@ -1,4 +1,4 @@
-// Cloudflare static assets for the public site (ADR-074). No Worker code: assets only.
+// Cloudflare static assets for the public site (ADR-075). No Worker code: assets only.
 // Deployed by .github/workflows/website-deploy.yml; wrangler creates the custom domain's DNS record and certificate.
 {
   "name": "lift-website",

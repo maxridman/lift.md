@@ -1,6 +1,6 @@
 # lift.md public website (Augustelift)
 
-Static Astro site for the company (plan: [.claude/plans/website.plan.md](../.claude/plans/website.plan.md), proposed ADR-074). It is separate from the CRM at crm.lift.md and has no server code: `astro build` writes plain files to `dist/`, so any static host or a small nginx container can serve it.
+Static Astro site for the company (plan: [.claude/plans/website.plan.md](../.claude/plans/website.plan.md), [ADR-075](../docs/DECISIONS.md#adr-075)). It is separate from the CRM at crm.lift.md and has no server code: `astro build` writes plain files to `dist/`, so any static host or a small nginx container can serve it.
 
 ## Commands (from the repo root)
 

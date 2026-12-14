@@ -1,4 +1,4 @@
-/* Public site styles (ADR-074). Brand tokens follow the CRM's Grey & Blue scheme (ADR-050). */
+/* Public site styles (ADR-075). Brand tokens follow the CRM's Grey & Blue scheme (ADR-050). */
 :root {
   --blue: #1f4fb8;
   --blue-2: #2e63d6;

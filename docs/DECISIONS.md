@@ -69,6 +69,7 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 | [071](#adr-071) | Elevator map: pins on buildings (no approval step, grey until checked), MapLibre with a self-hosted Moldova map (OpenFreeMap fallback), Nominatim lookup in the worker, phone location on tap; permissions `register.map.read`, `register.location.write` | Accepted (Max, 2026-12-14) |
 | [072](#adr-072) | QR stickers printed in the office on a Zebra ZD421t (thermal transfer, white polyester 70 x 32 mm, resin ribbon); "Send to Printer" through Zebra Cloud Connect (Weblink) to a new `print-gateway` service and `printing` module; ZPL download as fallback; amends ADR-048 | Accepted 2026-12-14 (Max); built with a demo printer, gateway inside the worker |
 | [074](#adr-074) | CRM revision 1: client and lift agreement types derived from contracts; parts approved without price; per-stop billing exclusion; one Resolved per query card; one managed list of receivable and payment types | Accepted (Max, 2026-12-14) |
+| [075](#adr-075) | Public company website: static Astro package `website/`, hosted on Cloudflare static assets, test stage at new.lift.md | Accepted (Max, 2026-12-14) |
 
 ---
 
@@ -640,6 +641,15 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - **One Resolved button per query card** (PR B) applies every status chip of the card in one transaction.
 - **Receivable and payment types** (PR C): one list managed by the Accountant and Global Admin, seeded Maintenance, Installation, Project Contract, Office, Other.
 - **Billing month:** the accountant can tick clients and generate only their statements again (`generatePeriod` takes `contractIds`); the others keep their drafts.
+
+### ADR-075
+
+**Public company website (Augustelift, lift.md). Max on 2026-12-14: "lets make a separate thread to develop a fresh modern company website lift.md"; chose "Cloudflare (free)" on the hosting card; "it shall be new.lift.md for check and tests before final deployment"; "i want to keep logo lift.md as we have now in CRM and additionally next to it or under it list AugusteLIFT"; chose "A: full-width photo" for the front page.** Plan: [website.plan.md](../.claude/plans/website.plan.md).
+- **Separate package, not part of the CRM.** `website/` is a pnpm workspace package (Astro 7.5.1, static output, Fontsource fonts). It shares no code with `src/` and has no server code; root ESLint, `tsconfig.json` and Prettier skip it and it has its own `test`, `format:check` and `build` scripts (CI job "Website checks", ADR-073 amendment).
+- **Hosting exception, kept portable.** CLAUDE.md rules out Cloudflare Workers features for the platform. The website is the exception Max chose: Cloudflare static assets with **no Worker code**, deployed by `.github/workflows/website-deploy.yml` (wrangler, repo secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, custom domain in `website/wrangler.jsonc`). `dist/` is plain files, so any static host or an nginx container can serve it instead. Free plan, no paid infrastructure.
+- **Test stage first.** The site runs at new.lift.md with `noindex` (meta tag, `X-Robots-Tag` in `public/_headers`) and robots `Disallow` until Max approves the switch of lift.md; the switch (SITE_URL, route, noindex removal, 301 map from the WordPress URLs) needs his go-ahead.
+- **Brand.** The CRM's lift.md word mark with "AugusteLIFT" under it; Organization JSON-LD `name` Augustelift, `alternateName` lift.md; Grey & Blue tokens (ADR-050) copied into the site's own CSS.
+- **Not decided here:** website leads into the CRM (form endpoint and AI chat) are later phases of the plan; the "no external calls inside a request" exception for the AI chat needs its own decision.
 
 ## Open decisions
 

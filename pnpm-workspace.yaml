@@ -1,4 +1,4 @@
-# The repo root is the CRM app; website/ is the public site (ADR-074).
+# The repo root is the CRM app; website/ is the public site (ADR-075).
 packages:
   - "website"
 
