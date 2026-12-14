@@ -29,5 +29,5 @@
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts"
   ],
-  "exclude": ["node_modules", ".next", "coverage", "tests/lint/fixtures"]
+  "exclude": ["node_modules", ".next", "coverage", "tests/lint/fixtures", "website"]
 }

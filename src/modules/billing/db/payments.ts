@@ -29,12 +29,14 @@ export interface PaymentRow {
   voidedAt: Date | null;
   voidReason: string | null;
   bankTransactionId: string | null;
+  /** What the payment is against (CRM revision 1, remark 10). */
+  receivableTypeId: string | null;
   allocatedBani: bigint;
   createdAt: Date;
 }
 
 const paymentColumns = sql`p.id, p.client_id, p.received_on::text AS received_on, p.amount_bani::text AS amount_bani,
-  p.method, p.reference, p.voided_at, p.void_reason, p.bank_transaction_id, p.created_at,
+  p.method, p.reference, p.voided_at, p.void_reason, p.bank_transaction_id, p.receivable_type_id, p.created_at,
   (SELECT coalesce(sum(a.amount_bani), 0) FROM billing.payment_allocation a
     WHERE a.payment_id = p.id AND a.reversed_at IS NULL)::text AS allocated_bani`;
 
@@ -48,6 +50,7 @@ type RawPayment = {
   voided_at: Date | string | null;
   void_reason: string | null;
   bank_transaction_id: string | null;
+  receivable_type_id: string | null;
   created_at: Date | string;
   allocated_bani: string;
 };
@@ -62,6 +65,7 @@ const toPayment = (r: RawPayment): PaymentRow => ({
   voidedAt: r.voided_at ? new Date(r.voided_at) : null,
   voidReason: r.void_reason,
   bankTransactionId: r.bank_transaction_id,
+  receivableTypeId: r.receivable_type_id,
   allocatedBani: BigInt(r.allocated_bani),
   createdAt: new Date(r.created_at),
 });
@@ -98,6 +102,9 @@ export async function selectPayments(
   return res.rows.map(toPayment);
 }
 
+/** `period`: a monthly servicing statement; `milestone`: a sales milestone (ADR-061). */
+export type StatementSource = "period" | "milestone";
+
 export interface OpenStatement {
   id: string;
   number: string | null;
@@ -115,13 +122,15 @@ export interface OpenStatement {
 export async function selectOpenStatements(
   tx: DbExecutor,
   clientId: string,
-  opts: { ids?: readonly string[]; lock?: boolean } = {},
+  opts: { ids?: readonly string[]; lock?: boolean; source?: StatementSource } = {},
 ): Promise<OpenStatement[]> {
+  const source = opts.source ? sql`AND s.source = ${opts.source}` : sql``;
   if (opts.lock) {
     await tx.execute(sql`
       SELECT s.id FROM billing.statement s
        WHERE s.client_id = ${clientId} AND s.live_version_id IS NOT NULL
          ${opts.ids ? sql`AND s.id IN (${idList(opts.ids)})` : sql`AND s.payment_status <> 'paid'`}
+         ${source}
        ORDER BY s.id FOR UPDATE`);
   }
   const res = await tx.execute<{
@@ -137,6 +146,7 @@ export async function selectOpenStatements(
       FROM billing.statement s
      WHERE s.client_id = ${clientId} AND s.live_version_id IS NOT NULL
        ${opts.ids ? sql`AND s.id IN (${idList(opts.ids)})` : sql`AND s.payment_status <> 'paid'`}
+       ${source}
      ORDER BY s.due_date NULLS LAST, s.period_month, s.number`);
   return res.rows.map((r) => ({
     id: r.id,
@@ -169,7 +179,9 @@ export async function insertAllocations(
 export interface AllocationRow {
   id: string;
   paymentId: string;
-  statementId: string;
+  /** Exactly one of the two is set (payment_allocation_target_ck). */
+  statementId: string | null;
+  receivableId: string | null;
   clientId: string;
   amountBani: bigint;
   reversedAt: Date | null;
@@ -182,6 +194,7 @@ export async function selectAllocation(tx: Tx, id: string): Promise<AllocationRo
       id: paymentAllocation.id,
       paymentId: paymentAllocation.paymentId,
       statementId: paymentAllocation.statementId,
+      receivableId: paymentAllocation.receivableId,
       clientId: paymentAllocation.clientId,
       amountBani: paymentAllocation.amountBani,
       reversedAt: paymentAllocation.reversedAt,
@@ -192,26 +205,35 @@ export async function selectAllocation(tx: Tx, id: string): Promise<AllocationRo
   return row;
 }
 
-/** Active allocations of a payment, or all of them with statement numbers for display. */
+/**
+ * All allocations of a payment for display: statement number and month, or
+ * the description of a receivable added by hand.
+ */
 export async function selectPaymentAllocations(db: DbExecutor, paymentId: string) {
   const res = await db.execute<{
     id: string;
-    statement_id: string;
+    statement_id: string | null;
+    receivable_id: string | null;
+    description: string | null;
     number: string | null;
-    period_month: string;
+    period_month: string | null;
     amount_bani: string;
     created_at: Date | string;
     reversed_at: Date | string | null;
   }>(sql`
-    SELECT a.id, a.statement_id, s.number, s.period_month::text AS period_month,
+    SELECT a.id, a.statement_id, a.receivable_id, r.description, s.number,
+           s.period_month::text AS period_month,
            a.amount_bani::text AS amount_bani, a.created_at, a.reversed_at
       FROM billing.payment_allocation a
-      JOIN billing.statement s ON s.id = a.statement_id
+      LEFT JOIN billing.statement s ON s.id = a.statement_id
+      LEFT JOIN billing.manual_receivable r ON r.id = a.receivable_id
      WHERE a.payment_id = ${paymentId}
      ORDER BY a.created_at, a.id`);
   return res.rows.map((r) => ({
     id: r.id,
     statementId: r.statement_id,
+    receivableId: r.receivable_id,
+    description: r.description,
     number: r.number,
     periodMonth: r.period_month,
     amountBani: BigInt(r.amount_bani),
@@ -241,7 +263,8 @@ export async function reverseAllocations(
 export async function selectAllocatedStatementIds(tx: Tx, paymentId: string): Promise<string[]> {
   const res = await tx.execute<{ statement_id: string }>(sql`
     SELECT DISTINCT statement_id FROM billing.payment_allocation
-     WHERE payment_id = ${paymentId} AND reversed_at IS NULL ORDER BY statement_id`);
+     WHERE payment_id = ${paymentId} AND statement_id IS NOT NULL AND reversed_at IS NULL
+     ORDER BY statement_id`);
   return res.rows.map((r) => r.statement_id);
 }
 
@@ -270,6 +293,7 @@ export async function markPaymentVoided(
 export interface ReceivableRow {
   clientId: string;
   clientName: string | null;
+  /** Unpaid statements and receivables added by hand. */
   statements: number;
   outstandingBani: bigint;
   overdueBani: bigint;
@@ -293,8 +317,12 @@ export async function selectReceivables(db: DbExecutor, today: string): Promise<
     credit_bani: string;
   }>(sql`
     WITH s AS (
-      SELECT s.client_id, s.id, s.due_date, s.total_bani, s.paid_bani, s.live_version_id
+      SELECT s.client_id, s.due_date, s.total_bani, s.paid_bani
         FROM billing.statement s WHERE s.live_version_id IS NOT NULL
+      UNION ALL
+      -- Receivables added by hand (CRM revision 1, remark 9) are owed the same way.
+      SELECT r.client_id, r.due_date, r.amount_bani, r.paid_bani
+        FROM billing.manual_receivable r WHERE r.voided_at IS NULL
     ), owed AS (
       SELECT client_id,
              count(*) FILTER (WHERE paid_bani < total_bani)::int AS statements,
@@ -368,20 +396,29 @@ export async function selectClientStatements(db: DbExecutor, clientId: string, l
   }));
 }
 
-/** Statements whose `paid_bani` differs from their active allocations (nightly check). */
+/** Statements and receivables whose `paid_bani` differs from their active allocations (nightly check). */
 export async function selectPaidMismatches(db: DbExecutor): Promise<string[]> {
   const res = await db.execute<{ id: string }>(sql`
     SELECT s.id FROM billing.statement s
       LEFT JOIN (SELECT statement_id, sum(amount_bani) AS paid FROM billing.payment_allocation
-                  WHERE reversed_at IS NULL GROUP BY statement_id) a ON a.statement_id = s.id
-     WHERE s.paid_bani <> coalesce(a.paid, 0)`);
+                  WHERE reversed_at IS NULL AND statement_id IS NOT NULL
+                  GROUP BY statement_id) a ON a.statement_id = s.id
+     WHERE s.paid_bani <> coalesce(a.paid, 0)
+    UNION ALL
+    SELECT r.id FROM billing.manual_receivable r
+      LEFT JOIN (SELECT receivable_id, sum(amount_bani) AS paid FROM billing.payment_allocation
+                  WHERE reversed_at IS NULL AND receivable_id IS NOT NULL
+                  GROUP BY receivable_id) a ON a.receivable_id = r.id
+     WHERE r.paid_bani <> coalesce(a.paid, 0)`);
   return res.rows.map((r) => r.id);
 }
 
-/** Clients with at least one approved statement (who can pay). */
+/** Clients with an approved statement or a live receivable added by hand (who can pay). */
 export async function selectBilledClientIds(db: DbExecutor): Promise<string[]> {
   const res = await db.execute<{ client_id: string }>(sql`
-    SELECT DISTINCT client_id FROM billing.statement WHERE live_version_id IS NOT NULL`);
+    SELECT client_id FROM billing.statement WHERE live_version_id IS NOT NULL
+    UNION
+    SELECT client_id FROM billing.manual_receivable WHERE voided_at IS NULL`);
   return res.rows.map((r) => r.client_id);
 }
 

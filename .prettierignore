@@ -9,3 +9,6 @@ docs
 tests/visual/**/*.png
 drizzle/meta
 public/map/sprites/
+website/dist
+website/.astro
+website/src/**/*.astro

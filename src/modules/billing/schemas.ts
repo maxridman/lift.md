@@ -164,11 +164,23 @@ export const efacturaSettingsSchema = z.object({
 const isoDateSchema = z.iso.date();
 const positiveBani = baniSchema.refine((v) => v > 0n, "errors.amountPositive");
 
+/**
+ * One allocation: to an approved statement, or (CRM revision 1, remark 9)
+ * to a receivable added by hand. Exactly one of the two ids.
+ */
+const allocationItemSchema = z.union([
+  z.object({ statementId: z.uuid(), amountBani: positiveBani }),
+  z.object({ receivableId: z.uuid(), amountBani: positiveBani }),
+]);
+
+const allocationTarget = (a: z.output<typeof allocationItemSchema>) =>
+  "statementId" in a ? `s:${a.statementId}` : `r:${a.receivableId}`;
+
 const allocationListSchema = z
-  .array(z.object({ statementId: z.uuid(), amountBani: positiveBani }))
+  .array(allocationItemSchema)
   .min(1)
   .max(200)
-  .refine((list) => new Set(list.map((a) => a.statementId)).size === list.length, {
+  .refine((list) => new Set(list.map(allocationTarget)).size === list.length, {
     message: "errors.duplicateStatement",
   });
 
@@ -187,6 +199,14 @@ export const recordPaymentSchema = z.object({
   reference: optionalText(300),
   /** Oldest due first (default), nothing yet, or the listed statements. */
   allocate: allocationRequestSchema.default("oldest"),
+  /**
+   * What the payment is against (CRM revision 1, remark 10): a receivable
+   * type. Oldest-first then pays only open items of that type.
+   */
+  againstTypeId: z
+    .uuid()
+    .nullish()
+    .or(z.literal("").transform(() => null)),
 });
 
 /** Bank matching (M3): statements quoted in a payment purpose, and open ones of known payers. */
@@ -254,3 +274,42 @@ export const documentEmailsSchema = z.union([
   z.object({ month: billingMonthSchema }),
   z.object({ statementId: z.uuid() }),
 ]);
+
+/** Receivable types (CRM revision 1, remark 9, ADR-074): one managed list. */
+const typeName = z.string().trim().min(1).max(80);
+export const createReceivableTypeSchema = z.object({ name: typeName });
+export const updateReceivableTypeSchema = z.object({
+  typeId: z.uuid(),
+  name: typeName,
+  archived: z.boolean().default(false),
+});
+
+/** A receivable added by hand: money owed that no statement bills. */
+export const addReceivableSchema = z
+  .object({
+    clientId: z.uuid(),
+    typeId: z.uuid(),
+    description: z.string().trim().min(1).max(500),
+    amountBani: positiveBani,
+    issueDate: isoDateSchema.refine((d) => d >= "2020-01-01", "errors.receivedTooOld"),
+    dueDate: isoDateSchema,
+  })
+  .refine((v) => v.dueDate >= v.issueDate, {
+    path: ["dueDate"],
+    message: "errors.dueBeforeIssue",
+  });
+
+export const voidReceivableSchema = z.object({ receivableId: z.uuid(), reason: reasonSchema });
+
+/** Itemized open items: by type and by issue date (the period calendar). */
+export const listOpenItemsSchema = z
+  .object({
+    typeId: z.uuid().optional(),
+    from: isoDateSchema.optional(),
+    to: isoDateSchema.optional(),
+    clientId: z.uuid().optional(),
+  })
+  .refine((v) => !v.from || !v.to || v.from <= v.to, {
+    path: ["to"],
+    message: "errors.periodOrder",
+  });

@@ -1,0 +1,202 @@
+/* Scroll-linked motion, driven by src/scripts/motion.ts (Max 2026-12-14: "make it look
+   live when u scroll ... nothing too fancy, but premium"). Transform, opacity and
+   CSS variables only. Under prefers-reduced-motion everything rests in its final state. */
+
+/* Hero: the photo or video slowly zooms and darkens while the copy lifts away. */
+.hero-photo .hp-img,
+.hero-photo .hp-video {
+  scale: calc(1 + var(--hk, 0) * 0.08);
+}
+.hero-photo .hp-shade {
+  opacity: calc(1 + var(--hk, 0) * 0.6);
+}
+.hp-body,
+.hp-facts {
+  will-change: translate, opacity;
+}
+
+/* Marquee band under the hero. */
+.marquee {
+  overflow: hidden;
+  border-bottom: 1px solid var(--line, rgba(17, 19, 23, 0.08));
+  padding: 26px 0;
+  background: #fff;
+}
+.mq-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+}
+.mq-set {
+  display: flex;
+  flex: none;
+}
+.mq-set span {
+  font: 600 clamp(22px, 3vw, 34px) / 1 var(--font-display, var(--font-sans));
+  letter-spacing: -0.02em;
+  color: var(--ink-2);
+  padding: 0 28px;
+  white-space: nowrap;
+}
+.mq-set span::after {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-left: 56px;
+  border-radius: 50%;
+  background: var(--blue);
+  vertical-align: middle;
+}
+
+/* Statement line: words light up as it scrolls by. */
+.js .split-scrub .w {
+  opacity: calc(0.16 + var(--lit, 0) * 0.84);
+  transition: opacity 0.25s linear;
+}
+
+/* Section titles rise word by word from behind a mask. */
+.split-rise .w {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+  padding-bottom: 0.1em;
+  margin-bottom: -0.1em;
+}
+.split-rise .w > span {
+  display: inline-block;
+}
+.js .split-rise.r {
+  transform: none;
+  filter: none;
+}
+.js .split-rise .w > span {
+  transform: translateY(110%);
+  transition: transform 0.9s var(--ease);
+  transition-delay: calc(var(--i, 0) * 45ms + 0.05s);
+}
+.js .split-rise.in .w > span {
+  transform: none;
+}
+
+/* Photos drift inside their frames; a little oversize so no edge shows. */
+.card img {
+  scale: 1.14;
+  will-change: translate;
+}
+
+/* Project cards arrive one after another from the right. */
+.js .rail.r .card {
+  opacity: 0;
+  transform: translateX(60px);
+  transition:
+    opacity 0.8s var(--ease),
+    transform 0.9s var(--ease);
+  transition-delay: calc(var(--i, 0) * 80ms + 0.1s);
+}
+.js .rail.r.in .card {
+  opacity: 1;
+  transform: none;
+}
+.js .rail.r {
+  transform: none;
+  filter: none;
+}
+
+/* Servicing steps: a line draws across and lights the numbers. */
+.steps {
+  position: relative;
+}
+.steps::before,
+.steps::after {
+  content: "";
+  position: absolute;
+  left: 32px;
+  right: 32px;
+  top: -30px;
+  height: 2px;
+  border-radius: 2px;
+  background: rgba(17, 19, 23, 0.08);
+}
+.steps::after {
+  background: var(--blue);
+  transform-origin: 0 50%;
+  transform: scaleX(var(--sp, 0));
+}
+.step .n {
+  transition:
+    background 0.4s var(--ease),
+    color 0.4s var(--ease),
+    transform 0.5s var(--ease);
+}
+.step .n.lit {
+  background: var(--blue);
+  color: #fff;
+  transform: scale(1.08);
+}
+
+/* Contacts box grows from an inset card to full width as it arrives. */
+.final .box {
+  transform: scale(calc(0.9 + var(--bk, 1) * 0.1));
+  border-radius: calc(56px - var(--bk, 1) * 20px);
+  will-change: transform;
+}
+
+/* Pointer depth on tiles and steps: small tilt plus a soft highlight. */
+@media (hover: hover) and (pointer: fine) {
+  .tile,
+  .step {
+    transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  }
+  .tile:hover,
+  .step:hover {
+    transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg))
+      translateY(-4px);
+  }
+  .tile::after,
+  .step::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: radial-gradient(
+      420px circle at var(--mx, 50%) var(--my, 50%),
+      rgba(255, 255, 255, 0.16),
+      transparent 60%
+    );
+    opacity: 0;
+    transition: opacity 0.4s var(--ease);
+  }
+  .tile:hover::after,
+  .step:hover::after {
+    opacity: 1;
+  }
+  .step {
+    position: relative;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .split-rise .w > span,
+  .js .rail.r .card {
+    transform: none !important;
+    opacity: 1 !important;
+  }
+  .split-scrub .w {
+    opacity: 1 !important;
+  }
+  .card img {
+    scale: 1;
+  }
+  .final .box {
+    transform: none;
+    border-radius: 36px;
+  }
+  .steps::after {
+    transform: scaleX(1);
+  }
+  .marquee .mq-track {
+    transform: none !important;
+  }
+}

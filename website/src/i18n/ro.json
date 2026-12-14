@@ -1,0 +1,118 @@
+{
+  "meta": {
+    "title": "Augustelift: lifturi noi, deservire și modernizare în Moldova | lift.md",
+    "description": "Augustelift (lift.md) instalează, deservește și modernizează lifturi și escalatoare în Republica Moldova din 1998. Dealer exclusiv KLEEMANN. Peste 600 de lifturi în deservire."
+  },
+  "nav": {
+    "new": "Lifturi noi",
+    "service": "Deservire",
+    "modern": "Modernizare",
+    "projects": "Proiecte",
+    "about": "Despre noi",
+    "contacts": "Contacte",
+    "cta": "Cere ofertă",
+    "menu": "Meniu",
+    "close": "Închide"
+  },
+  "hero": {
+    "kicker": "Montaj · Deservire · Modernizare",
+    "title1": "Lifturi care merg.",
+    "title2": "Zi de zi.",
+    "lead": "Augustelift instalează și îngrijește lifturi în toată Moldova din 1998. Peste 600 de ascensoare sunt pe mâinile noastre astăzi.",
+    "ctaChat": "Discută cu noi",
+    "ctaCall": "Lift oprit? Sună acum",
+    "chipDealer": "dealer exclusiv din 2008",
+    "chipEmergency": "linie de urgență"
+  },
+  "numbers": {
+    "line1": "O singură echipă pentru tot drumul liftului.",
+    "line2": "De la proiect la ultima revizie.",
+    "founded": "anul în care am început",
+    "lifts": "lifturi în deservire",
+    "clients": "companii și asociații",
+    "team": "de specialiști în echipă"
+  },
+  "services": {
+    "kicker": "Ce facem",
+    "title": "Tot ce ține de lift.",
+    "lead": "Alegeți ce vă trebuie. Restul îl ducem noi: proiect, montaj, autorizare, service.",
+    "newTag": "Lifturi noi",
+    "newTitle": "Montaj la cheie.",
+    "newText": "Consultanță la proiect, livrare KLEEMANN, montaj și punere în funcțiune pentru blocuri, birouri și hoteluri.",
+    "serviceTag": "Deservire",
+    "serviceTitle": "Contract lunar. Fără griji.",
+    "serviceText": "Revizii planificate, intervenții rapide și acte lunare electronice.",
+    "serviceUnit": "+ lifturi",
+    "modernTag": "Modernizare",
+    "modernTitle": "Lift vechi, viață nouă.",
+    "modernText": "Uși, troliu, cabină sau automatică: înlocuim doar ce trebuie.",
+    "accessTag": "Escalatoare și platforme",
+    "accessTitle": "Acces pentru toți.",
+    "accessText": "Escalatoare, travelatoare și platforme pentru persoane cu mobilitate redusă."
+  },
+  "serv": {
+    "kicker": "Pentru clienții noștri",
+    "title": "Lift oprit? Un minut.",
+    "lead": "Trei feluri de a ne anunța. Tehnicianul vine cât mai repede, după zonă.",
+    "callTitle": "Sunați",
+    "callText": "Linia de urgență răspunde oricând.",
+    "qrTitle": "Scanați codul QR",
+    "qrText": "Autocolantul din cabină arată adresa, numărul liftului și contactele.",
+    "tgTitle": "Scrieți pe Telegram",
+    "tgText": "Cu adresa blocului și scara. Primim și poze sau mesaje vocale."
+  },
+  "projects": {
+    "kicker": "Proiecte",
+    "title": "Clădiri pe care le cunoașteți.",
+    "public": "Instituții publice",
+    "office": "Birouri",
+    "residential": "Rezidențial",
+    "hotel": "Hoteluri",
+    "parl": "Clădirea Parlamentului",
+    "parlText": "3 lifturi KLEEMANN fără cameră de mașini și 2 platforme pentru persoane cu dizabilități.",
+    "nbc": "National Business Center",
+    "col": "Complexul locativ COLISEUM",
+    "crp": "Hotel Club Royal Park",
+    "exf": "Exfactor Grup, str. Lev Tolstoi",
+    "avri": "AVRI, companie de construcții",
+    "berds": "Hotel BERDS"
+  },
+  "ask": {
+    "kicker": "Cere o ofertă",
+    "title": "Spuneți-ne ce vă trebuie.",
+    "lead": "Asistentul nostru vă pune câteva întrebări, în limba dumneavoastră, și transmite totul unui specialist. Revenim în aceeași zi lucrătoare.",
+    "p1": "Română, русский sau English",
+    "p2": "Fără formulare lungi",
+    "p3": "Răspuns de la un om, nu doar de la AI",
+    "name": "Asistent Augustelift",
+    "online": "online",
+    "demo": "Exemplu de conversație. Asistentul pornește în curând.",
+    "m1": "Bună ziua, sunteți la Augustelift! Cu ce vă putem ajuta: un lift nou, deservire, modernizare sau o reparație?",
+    "q1": "Lift nou",
+    "q2": "Deservire",
+    "q3": "Modernizare",
+    "q4": "Reparație",
+    "m2": "Avem un bloc nou cu 12 etaje, ne trebuie 2 lifturi.",
+    "m3": "Excelent. Clădirea e deja construită sau în construcție? Și în ce localitate se află?",
+    "m4": "În construcție, la Buiucani. Gata la vară.",
+    "m5": "Mulțumesc! Ca să pregătim o ofertă: aveți nevoie de lifturi cu sau fără cameră de mașini, și cine este persoana de contact?",
+    "placeholder": "Scrieți un mesaj…",
+    "send": "Trimite",
+    "fine": "Conversația ajunge la echipa noastră de vânzări.",
+    "fab": "Întrebați-ne"
+  },
+  "final": {
+    "title": "Preferați să vorbim?",
+    "hours": "Luni–Vineri, 10:00–17:00",
+    "address": "str. Grenoble 128, of. 304, Chișinău"
+  },
+  "footer": {
+    "legal": "SRL „Augustelift”",
+    "about": "Montaj, deservire și modernizare de lifturi în Republica Moldova, din 1998.",
+    "crm": "Intrare angajați",
+    "test": "Versiune de test. Textele și cifrele sunt în curs de confirmare."
+  },
+  "lang": {
+    "label": "Limba"
+  }
+}

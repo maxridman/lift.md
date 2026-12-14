@@ -533,6 +533,13 @@
       "when": 1797260983811,
       "tag": "0075_part_purchase_request",
       "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1797262455051,
+      "tag": "0076_receivables",
+      "breakpoints": true
     }
   ]
 }

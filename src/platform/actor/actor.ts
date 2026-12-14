@@ -68,6 +68,7 @@ export const PERMISSION_CODES = [
   "billing.vat_rule.write",
   "billing.export",
   "billing.email.send",
+  "billing.receivable_type.manage",
   "bank.read",
   "bank.import",
   "bank.match",

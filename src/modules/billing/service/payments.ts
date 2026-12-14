@@ -17,6 +17,7 @@ import {
   type MatchableStatement,
   type OpenStatement,
   type PaymentRow,
+  type StatementSource,
   type ReceivableRow,
   reverseAllocations,
   selectAllocatedStatementIds,
@@ -32,6 +33,13 @@ import {
   selectPayments,
   selectReceivables,
 } from "../db/payments";
+import {
+  lockReceivables,
+  type OpenReceivable,
+  selectAllocatedReceivableIds,
+  selectOpenReceivables,
+  selectReceivableType,
+} from "../db/receivables";
 import {
   allocatePaymentSchema,
   clientAccountSchema,
@@ -53,69 +61,128 @@ type Allocate = z.output<typeof recordPaymentSchema>["allocate"];
 type Deps = { now?: () => Date };
 const clock = (deps: Deps) => (deps.now ?? (() => new Date()))();
 
-export interface AllocationPlan {
-  statementId: string;
-  amountBani: bigint;
+/** What one allocation pays: an approved statement or a receivable added by hand. */
+export type AllocationPlan =
+  { statementId: string; amountBani: bigint } | { receivableId: string; amountBani: bigint };
+
+/** An open item to pay: a statement unless `kind` says receivable. */
+export interface PlannableItem {
+  id: string;
+  kind?: "statement" | "receivable";
+  totalBani: bigint;
+  paidBani: bigint;
 }
 
+const planEntry = (item: PlannableItem, amountBani: bigint): AllocationPlan =>
+  item.kind === "receivable"
+    ? { receivableId: item.id, amountBani }
+    : { statementId: item.id, amountBani };
+
 /**
- * Pure: splits `available` over open statements, oldest due first, each up
- * to what it still owes. What is left stays on the payment as credit.
+ * Pure: splits `available` over open items in the given order (oldest due
+ * first), each up to what it still owes. What is left stays on the payment
+ * as credit.
  */
 export function planOldestFirst(
   available: bigint,
-  open: readonly Pick<OpenStatement, "id" | "totalBani" | "paidBani">[],
+  open: readonly PlannableItem[],
 ): AllocationPlan[] {
   const plan: AllocationPlan[] = [];
   let left = available;
-  for (const s of open) {
+  for (const item of open) {
     if (left <= 0n) break;
-    const owed = s.totalBani - s.paidBani;
+    const owed = item.totalBani - item.paidBani;
     if (owed <= 0n) continue;
     const take = owed < left ? owed : left;
-    plan.push({ statementId: s.id, amountBani: take });
+    plan.push(planEntry(item, take));
     left -= take;
   }
   return plan;
 }
 
 /**
- * Applies `allocate` to a locked payment: checks the statements belong to
- * the payment's client, are approved and still owe at least the amount,
- * and that the payment has enough left. The payment is locked before its
- * statements (ADR-055 lock order); this function takes both locks.
+ * Pure: statements and receivables in one oldest-due-first order. A
+ * statement without a due date goes last, as in `selectOpenStatements`.
+ */
+export function mergeOpenItems(
+  statements: readonly OpenStatement[],
+  receivables: readonly OpenReceivable[],
+): (PlannableItem & { dueDate: string | null })[] {
+  const items = [
+    ...statements.map((s, i) => ({ ...s, kind: "statement" as const, order: i })),
+    ...receivables.map((r, i) => ({ ...r, kind: "receivable" as const, order: i })),
+  ];
+  return items.toSorted((a, b) => {
+    if (a.dueDate !== b.dueDate) {
+      if (a.dueDate === null) return 1;
+      if (b.dueDate === null) return -1;
+      return a.dueDate < b.dueDate ? -1 : 1;
+    }
+    if (a.kind !== b.kind) return a.kind === "statement" ? -1 : 1;
+    return a.order - b.order;
+  });
+}
+
+/**
+ * Which open items a payment "against" a type may pay (ADR-074): statements
+ * have a derived type (servicing month = Maintenance, sales milestone =
+ * Project Contract); receivables added by hand carry theirs. No type: all.
+ */
+async function againstScope(
+  tx: Tx,
+  typeId: string | null | undefined,
+): Promise<{ statements: StatementSource | "all" | "none"; receivableTypeId?: string }> {
+  if (!typeId) return { statements: "all" };
+  const type = await selectReceivableType(tx, typeId);
+  if (!type || type.archivedAt !== null)
+    throw new Conflict("allocation_refused", [{ path: "againstTypeId", code: "unknown_type" }]);
+  const statements =
+    type.code === "maintenance"
+      ? "period"
+      : type.code === "project_contract"
+        ? "milestone"
+        : "none";
+  return { statements, receivableTypeId: typeId };
+}
+
+/**
+ * Applies `allocate` to a locked payment: checks the statements and
+ * receivables belong to the payment's client, are open and still owe at
+ * least the amount, and that the payment has enough left. Oldest-first pays
+ * only items of the payment's "against" type when it has one; an explicit
+ * list is the accountant's own pick and is applied as listed. Lock order
+ * (ADR-055, ADR-074): the payment, then statements, then receivables; this
+ * function takes all three.
  */
 async function applyAllocations(
   tx: Tx,
   ctx: ActorContext,
-  p: { id: string; clientId: string },
+  p: { id: string; clientId: string; againstTypeId?: string | null },
   allocate: Exclude<Allocate, "none">,
   by: string,
   at: Date,
 ): Promise<AllocationPlan[]> {
-  const ids = allocate === "oldest" ? undefined : allocate.map((a) => a.statementId);
   const locked = await selectPayment(tx, p.id, true);
   if (!locked) throw new NotFound();
   if (locked.voidedAt) throw new Conflict("payment_voided");
-  const open = await selectOpenStatements(tx, p.clientId, { ids, lock: true });
   const available = locked.amountBani - locked.allocatedBani;
   let plan: AllocationPlan[];
   if (allocate === "oldest") {
-    plan = planOldestFirst(available, open);
-  } else {
-    const byId = new Map(open.map((s) => [s.id, s]));
-    const errors: { path: string; code: string }[] = [];
-    allocate.forEach((a, i) => {
-      const s = byId.get(a.statementId);
-      if (!s) errors.push({ path: `allocate.${i}.statementId`, code: "statement_not_open" });
-      else if (a.amountBani > s.totalBani - s.paidBani) {
-        errors.push({ path: `allocate.${i}.amountBani`, code: "over_outstanding" });
-      }
+    const scope = await againstScope(tx, p.againstTypeId ?? locked.receivableTypeId);
+    const statements =
+      scope.statements === "none"
+        ? []
+        : await selectOpenStatements(tx, p.clientId, {
+            lock: true,
+            source: scope.statements === "all" ? undefined : scope.statements,
+          });
+    const receivables = await selectOpenReceivables(tx, p.clientId, {
+      lock: true,
+      typeId: scope.receivableTypeId,
     });
-    if (errors.length > 0) throw new Conflict("allocation_refused", errors);
-    plan = allocate.map((a) => ({ statementId: a.statementId, amountBani: a.amountBani }));
-    const total = plan.reduce((sum, a) => sum + a.amountBani, 0n);
-    if (total > available) throw new Conflict("over_allocated");
+    plan = planOldestFirst(available, mergeOpenItems(statements, receivables));
+  } else {
+    plan = await checkedList(tx, p.clientId, allocate, available);
   }
   if (plan.length === 0) return plan;
   await insertAllocations(
@@ -123,7 +190,8 @@ async function applyAllocations(
     plan.map((a) => ({
       id: newId(),
       paymentId: p.id,
-      statementId: a.statementId,
+      statementId: "statementId" in a ? a.statementId : null,
+      receivableId: "receivableId" in a ? a.receivableId : null,
       clientId: p.clientId,
       amountBani: a.amountBani,
       allocatedBy: by,
@@ -135,14 +203,56 @@ async function applyAllocations(
     entityType: "payment",
     entityId: p.id,
     before: null,
-    after: {
-      allocations: plan.map((a) => ({
-        statementId: a.statementId,
-        amountBani: String(a.amountBani),
-      })),
-    },
+    after: { allocations: plan.map((a) => ({ ...a, amountBani: String(a.amountBani) })) },
   });
   return plan;
+}
+
+/** The listed allocations, checked against the client's open items (locked). */
+async function checkedList(
+  tx: Tx,
+  clientId: string,
+  list: Exclude<Allocate, "none" | "oldest">,
+  available: bigint,
+): Promise<AllocationPlan[]> {
+  const statementIds = list.flatMap((a) => ("statementId" in a ? [a.statementId] : []));
+  const receivableIds = list.flatMap((a) => ("receivableId" in a ? [a.receivableId] : []));
+  const statements =
+    statementIds.length > 0
+      ? await selectOpenStatements(tx, clientId, { ids: statementIds, lock: true })
+      : [];
+  const receivables =
+    receivableIds.length > 0
+      ? await selectOpenReceivables(tx, clientId, { ids: receivableIds, lock: true })
+      : [];
+  const owed = new Map<string, bigint>([
+    ...statements.map((s) => [`s:${s.id}`, s.totalBani - s.paidBani] as const),
+    ...receivables.map((r) => [`r:${r.id}`, r.totalBani - r.paidBani] as const),
+  ]);
+  const errors: { path: string; code: string }[] = [];
+  list.forEach((a, i) => {
+    const [key, path] =
+      "statementId" in a
+        ? [`s:${a.statementId}`, `allocate.${i}.statementId`]
+        : [`r:${a.receivableId}`, `allocate.${i}.receivableId`];
+    const left = owed.get(key);
+    if (left === undefined) {
+      errors.push({
+        path,
+        code: "statementId" in a ? "statement_not_open" : "receivable_not_open",
+      });
+    } else if (a.amountBani > left) {
+      errors.push({ path: `allocate.${i}.amountBani`, code: "over_outstanding" });
+    }
+  });
+  if (errors.length > 0) throw new Conflict("allocation_refused", errors);
+  const total = list.reduce((sum, a) => sum + a.amountBani, 0n);
+  if (total > available) throw new Conflict("over_allocated");
+  return list.map((a) =>
+    "statementId" in a
+      ? { statementId: a.statementId, amountBani: a.amountBani }
+      : { receivableId: a.receivableId, amountBani: a.amountBani },
+  );
 }
 
 /**
@@ -173,6 +283,7 @@ export async function recordPayment(
         amountBani: data.amountBani,
         method: data.method,
         reference: data.reference ?? null,
+        receivableTypeId: data.againstTypeId ?? null,
         recordedBy: by,
         createdAt: at,
       });
@@ -187,6 +298,7 @@ export async function recordPayment(
           amountBani: String(data.amountBani),
           method: data.method,
           reference: data.reference ?? null,
+          againstTypeId: data.againstTypeId ?? null,
         },
       });
       const allocated =
@@ -195,7 +307,7 @@ export async function recordPayment(
           : await applyAllocations(
               tx,
               ctx,
-              { id: paymentId, clientId: data.clientId },
+              { id: paymentId, clientId: data.clientId, againstTypeId: data.againstTypeId },
               data.allocate,
               by,
               at,
@@ -206,6 +318,12 @@ export async function recordPayment(
       const pg = postgresError(error);
       // An unknown client id fails the foreign key: report it as not found.
       if (pg?.code === "23503" && pg.constraint === "payment_client_fk") throw new NotFound();
+      if (
+        pg?.code === "23503" &&
+        pg.constraint === "payment_receivable_type_id_receivable_type_id_fk"
+      ) {
+        throw new Conflict("allocation_refused", [{ path: "againstTypeId", code: "unknown_type" }]);
+      }
       throw error;
     });
 }
@@ -342,7 +460,8 @@ export async function reverseAllocation(
     const a = await selectAllocation(tx, data.allocationId);
     if (!a) throw new NotFound();
     await selectPayment(tx, a.paymentId, true);
-    await lockStatements(tx, [a.statementId]);
+    if (a.statementId) await lockStatements(tx, [a.statementId]);
+    if (a.receivableId) await lockReceivables(tx, [a.receivableId]);
     if ((await reverseAllocations(tx, { id: a.id }, by, at)) === 0) {
       throw new Conflict("already_reversed");
     }
@@ -350,7 +469,12 @@ export async function reverseAllocation(
       action: "billing.payment.reverse_allocation",
       entityType: "payment",
       entityId: a.paymentId,
-      before: { allocationId: a.id, statementId: a.statementId, amountBani: String(a.amountBani) },
+      before: {
+        allocationId: a.id,
+        statementId: a.statementId,
+        receivableId: a.receivableId,
+        amountBani: String(a.amountBani),
+      },
       after: null,
       reason: data.reason,
     });
@@ -369,6 +493,7 @@ async function voidLocked(
 ): Promise<number> {
   // Read after the payment lock: no allocation can be added to it any more.
   await lockStatements(tx, await selectAllocatedStatementIds(tx, p.id));
+  await lockReceivables(tx, await selectAllocatedReceivableIds(tx, p.id));
   const reversed = await reverseAllocations(tx, { paymentId: p.id }, by, at);
   await markPaymentVoided(tx, p.id, by, at, reason);
   await recordAudit(tx, ctx, {
@@ -447,14 +572,15 @@ export async function getPayment(db: Db, ctx: ActorContext, input: { paymentId: 
   const p = await selectPayment(db, input.paymentId);
   if (!p) throw new NotFound();
   const allocations = await selectPaymentAllocations(db, p.id);
-  const open =
-    p.clientId && !p.voidedAt
-      ? await selectOpenStatements(db, p.clientId)
-      : ([] as OpenStatement[]);
+  const live = p.clientId && !p.voidedAt ? p.clientId : null;
+  const [open, openReceivables] = live
+    ? await Promise.all([selectOpenStatements(db, live), selectOpenReceivables(db, live)])
+    : [[] as OpenStatement[], [] as OpenReceivable[]];
   return {
     payment: { ...p, creditBani: p.voidedAt ? 0n : p.amountBani - p.allocatedBani },
     allocations,
     open,
+    openReceivables,
   };
 }
 

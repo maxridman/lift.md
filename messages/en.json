@@ -397,7 +397,9 @@
     "no_location": "This building has no pin yet.",
     "nothing_to_look_up": "Every building already has a pin.",
     "location_target": "Choose a building or a lift.",
-    "url": "Enter a web address that starts with http:// or https://"
+    "url": "Enter a web address that starts with http:// or https://",
+    "dueBeforeIssue": "The due date can't be before the issue date",
+    "periodOrder": "The end of the period can't be before its start"
   },
   "emails": {
     "signature": "lift.md Operations",
@@ -556,7 +558,8 @@
     "installationQueries": "Installation Queries",
     "myFiles": "My Files",
     "sharedFiles": "Shared Files",
-    "printers": "Printers"
+    "printers": "Printers",
+    "receivableTypes": "Receivable Types"
   },
   "problems": {
     "forbidden": "You don't have permission for this.",
@@ -781,7 +784,19 @@
     "printer_disabled": "This printer is disabled. Pick another or enable it under Printers.",
     "print_job_started": "The printer already took this job; it can no longer be cancelled.",
     "not_demo_printer": "Only the demo printer can pretend a state.",
-    "not_zebra_printer": "The demo printer has no secret."
+    "not_zebra_printer": "The demo printer has no secret.",
+    "issued_in_future": "The issue date can't be in the future.",
+    "issuedInFuture": "The issue date can't be in the future.",
+    "receivable_paid": "This receivable has payments; reverse them first.",
+    "receivable_voided": "This receivable is already voided.",
+    "receivable_not_open": "This receivable is no longer open.",
+    "over_outstanding": "The amount is more than what is still owed.",
+    "type_in_use": "This type can't be archived.",
+    "builtIn": "Maintenance and Project Contract label statements and can't be archived.",
+    "type_name_taken": "A type with this name already exists.",
+    "nameTaken": "A type with this name already exists.",
+    "unknown_type": "This type doesn't exist or is archived.",
+    "unknownType": "This type doesn't exist or is archived."
   },
   "users": {
     "title": "Users",
@@ -931,6 +946,7 @@
     "reporting_overview_read": "View the management overview",
     "reporting_refresh": "Refresh the management overview",
     "billing_email_send": "Send documents to clients",
+    "billing_receivable_type_manage": "Manage receivable types",
     "payroll_read": "View payroll",
     "payroll_write": "Prepare payroll",
     "payroll_approve": "Approve and pay payroll",
@@ -2179,7 +2195,11 @@
       "voidedDone": "Payment voided",
       "reverseTitle": "Take the payment off this statement?",
       "reverseDescription": "The amount returns to the payment as unallocated and can pay another statement.",
-      "reversedDone": "Payment taken off"
+      "reversedDone": "Payment taken off",
+      "against": "Against",
+      "againstHint": "With a type, the payment pays only open items of that type.",
+      "againstAny": "Any open item",
+      "receivableItem": "Receivable"
     },
     "receivables": {
       "title": "Receivables",
@@ -2201,7 +2221,32 @@
         "credit": "Credit"
       },
       "empty": "Nothing to collect",
-      "noMatch": "No client matches"
+      "noMatch": "No client matches",
+      "openItems": "Open Items",
+      "openItemsHint": "Every unpaid statement and receivable, one row each.",
+      "type": "Type",
+      "item": "Item",
+      "issueDate": "Issued",
+      "dueDate": "Due",
+      "amount": "Amount",
+      "paid": "Paid",
+      "outstandingItem": "Left to pay",
+      "from": "Issued from",
+      "to": "Issued to",
+      "noItems": "Nothing open for these filters",
+      "add": "Add receivable",
+      "addIntro": "Money a client owes that no statement bills, such as an office rent or an agreed instalment.",
+      "added": "Receivable added",
+      "statementItem": "Statement {number}",
+      "overdueBadge": "Overdue",
+      "void": "Void",
+      "voidTitle": "Void this receivable?",
+      "voidDescription": "It stays in the history as voided. A receivable with payments applied can't be voided; take the payments off first.",
+      "voided": "Receivable voided",
+      "itemDescription": "Description",
+      "searchItems": "Search clients or items",
+      "noOpenItems": "Nothing is owed right now",
+      "itemsTruncated": "Showing the first {n} open items. Narrow the filters to see the rest."
     },
     "account": {
       "description": "The client's approved statements and the payments received.",
@@ -2262,6 +2307,28 @@
       },
       "done": "Emails queued",
       "recipientsList": "To: {addresses}"
+    },
+    "receivableTypes": {
+      "maintenance": "Maintenance",
+      "installation": "Installation",
+      "project_contract": "Project Contract",
+      "office": "Office",
+      "other": "Other"
+    },
+    "typesSettings": {
+      "title": "Receivable Types",
+      "description": "The types a receivable or a payment can be against. Archived types stay on old items.",
+      "name": "Name",
+      "status": "Status",
+      "active": "Active",
+      "archived": "Archived",
+      "add": "Add type",
+      "edit": "Edit",
+      "editTitle": "Edit type",
+      "archive": "Archived",
+      "saved": "Type saved",
+      "empty": "No types yet",
+      "builtin": "Built-in"
     }
   },
   "notifications": {

@@ -1,4 +1,4 @@
-import { listBilledClientIds, listPayments } from "@/modules/billing";
+import { listBilledClientIds, listPayments, listReceivableTypes } from "@/modules/billing";
 import { PaymentsScreen } from "@/modules/billing/ui/payments-screens";
 import { can } from "@/platform/actor";
 import { todayInChisinau } from "@/platform/dates";
@@ -15,7 +15,10 @@ export default async function PaymentsPage({ params }: { params: Promise<{ local
   const actor = await billingReader(locale);
   const db = getDb();
   const canWrite = can(actor, "billing.payment.write");
-  const payments = await listPayments(db, actor, {});
+  const [payments, types] = await Promise.all([
+    listPayments(db, actor, {}),
+    listReceivableTypes(db, actor),
+  ]);
   const billed = canWrite ? await listBilledClientIds(db, actor) : [];
   const clients = await clientNames(actor, [...billed, ...payments.map((p) => p.clientId)]);
   const sorted = clients.toSorted((a, b) => a.name.localeCompare(b.name, locale));
@@ -27,6 +30,7 @@ export default async function PaymentsPage({ params }: { params: Promise<{ local
       pickable={sorted.filter((c) => billedSet.has(c.id))}
       canWrite={canWrite}
       record={recordPaymentAction}
+      types={types}
       today={todayInChisinau(new Date())}
     />
   );

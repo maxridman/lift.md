@@ -1,0 +1,3 @@
+# Test stage (new.lift.md): keep out of search engines until the final switch.
+User-agent: *
+Disallow: /
