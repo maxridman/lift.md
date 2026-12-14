@@ -76,6 +76,8 @@ export interface FieldSpec {
     camera?: boolean;
     /** A "Voice note" button that records and uploads audio. */
     voice?: boolean;
+    /** Files to upload when the form opens (recorded before it opened). */
+    initialFiles?: readonly File[];
     maxFiles?: number;
     /** Tests only: a fake transport. */
     transport?: UploadTransport;
@@ -249,6 +251,7 @@ function FilesInput({ spec, onBusy }: { spec: FieldSpec; onBusy: (busy: boolean)
         accept={upload.accept}
         camera={upload.camera}
         voice={upload.voice}
+        initialFiles={upload.initialFiles}
         maxFiles={upload.maxFiles}
         transport={upload.transport}
         onChange={({ fileIds, busy }) => {
