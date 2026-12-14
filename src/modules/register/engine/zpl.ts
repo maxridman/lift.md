@@ -39,7 +39,6 @@ const QR = { x: 16, y: 26, magnification: 7 };
  * commands, control characters have no place on a sticker.
  */
 export function zplText(text: string): string {
-  // eslint-disable-next-line no-control-regex -- control characters are what we remove
   return text.replace(/[\^~\u0000-\u001f\u007f]/g, " ");
 }
 
