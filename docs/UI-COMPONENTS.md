@@ -30,7 +30,7 @@
 | `Badge` | TailAdmin | `tone` (semantic colour; `primary` is solid blue with white text so it never reads as a tinted status), `size` | Phase 2 | built (M0) |
 | `Alert` | TailAdmin | `tone`, `title`, `children`, `action` | Phase 2 | built (M0) |
 | `Toast` (`toast()` helper) | lift.md | `tone`, `title`, `description`, `action`; announced via `aria-live`; the close button is a plain button (Base UI's `Toast.Close` is `aria-hidden` while focusable, an axe failure; fixed M2 phase 10) | Phase 2 | built (M0) |
-| `ToastProvider` | lift.md over Base UI | `children`; mounted once in the app shell, shows at most 4 toasts bottom-right (above the phone tab bar) | Phase 2 | built (M0) |
+| `ToastProvider` | lift.md over Base UI | `children`; mounted once in the app shell, shows at most 4 toasts bottom-right (above the phone tab bar), layered over dialogs and drawers (`z-60`) so a refused drawer action is never hidden behind the drawer | Phase 2 | built (M0) |
 | `ProgressBar` | lift.md | `value` (0 to 1, clamped), `label` (accessible name; show the numbers as text too); `role="progressbar"` with `aria-valuenow` in percent. Used by the state-register import page (Max 2026-12-13) | Phase 2 | built (company directory) |
 | `Skeleton` | lift.md | `shape` (`line`, `block`, `circle`), `rows` | Phase 2 | built (M0) |
 | `Avatar` | TailAdmin | `name`, `src`, `size`; white initials on solid blue | Phase 2 | built (M0) |

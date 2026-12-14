@@ -403,6 +403,12 @@ Status values: `not started`, `planning`, `in progress`, `in review`, `done`, `b
 - **Infrastructure (Max chose "Set them up now"):** Railway `clamav` (worker `CLAMD_URL`, rescan of 11 files, none infected) and `telegram-bot-api` (PR 81 dropped the Dockerfile `VOLUME` line Railway refuses; Max logged the bot out of the cloud API; worker `TELEGRAM_API_ROOT`/`TELEGRAM_FILE_ROOT`). An 80 MB video was stored and scanned clean at 20:12 UTC.
 - **Status:** `done`.
 
+### Confirming a stop on a lift that is already stopped (2026-12-14)
+
+- **Bug (Max):** Confirm on "Confirm: Lift stopped" did nothing. The server refused with `idle_already_open` (the technician's stop was already open, applied at once since PR 91) and the error toast was hidden behind the drawer.
+- **Fixed:** confirming a stop takes the open reported stop (`review.ts` `confirmStop`), replaced with the reviewer's day and reason when they differ (audit keeps both), then confirmed for billing; a billed stop links as is, and a changed reason or day for it is refused (changed in Stops To Confirm). Toasts now sit above dialogs and drawers. `replaceIdlePeriod` takes a transaction.
+- **Tests:** integration `telegram-picker.test.ts` "confirming a stop on a lift already stopped" (failed with `idle_already_open` before the fix) and the second-stop test updated.
+
 ### Telegram live card per lift and day, visits, location (2026-12-14, ADR-063 amendment)
 
 - **Built:** `telegram.visit` (migration `0071`): one visit per chat, lift and Chisinau day; the chat shows one card the bot edits (`engine/card.ts`, `service/visits.ts`; card rows in `telegram.outbound` drawn at send time, one send per visit at a time under an advisory lock, so reports never wait on Telegram); Close visit button (adds Visit done if missing, audited `telegram.visit.close`); visits end with the day; answered questions deleted; presses answer with pop-ups; office decisions refresh the card; Maintenance Queries groups a visit into one query (`QueryReport.entries`, visit media); the structurer skips a stop, return, visit or photo item the visit already has. Shared location: `register.findElevatorsNear` (pins of exact/house precision within 150 m + accuracy, max 500 m), "Which lift are you at?" buttons. Gateway port gained `editMessage` and `deleteMessage` (grammY, fake).

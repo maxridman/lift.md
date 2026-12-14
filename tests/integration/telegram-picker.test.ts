@@ -757,6 +757,57 @@ describeWithDb("telegram lift picker", () => {
       expect(rows).toEqual([{ status: "reported" }]);
     });
 
+    it("confirming a stop on a lift already stopped takes that stop, with the reviewer's reason", async () => {
+      const orhei = await lift("Asociația Orhei 2", "str. Orhei 2");
+      const servicing = { periodLock: { isLockedFrom } };
+      // Already stopped (an earlier report), still only reported.
+      await recordIdlePeriod(
+        db,
+        admin,
+        { elevatorId: orhei.id, from: "2026-12-14", reason: "breakdown", note: null },
+        servicing,
+      );
+      const sent = send(tech, maint, at(1002), { text: `${orhei.code} nu functioneaza` });
+      expect(await sent.outcome).toBe("accepted");
+      const msg = (await message(MAINT, sent.id))!;
+      llm.answer({ items: [item({ kind: "idle_start", summary: "Liftul stă" })] });
+      const ready = await eventOf("telegram.message.ready.v1", msg.id);
+      await structureMessage(
+        db,
+        { structurer: llm, now: () => at(1002), servicing },
+        { messageId: msg.id, eventId: ready!.event_id },
+      );
+      const [pending] = await db
+        .execute<{ id: string; version: number }>(
+          sql`
+        SELECT id, version FROM telegram.suggestion
+         WHERE message_id = ${msg.id} AND status = 'pending'`,
+        )
+        .then((r) => r.rows);
+      expect(pending).toBeDefined();
+
+      // Max 2026-12-14: Confirm did nothing (idle_already_open). Now it adopts the open stop.
+      const done = await confirmSuggestion(
+        db,
+        admin,
+        {
+          id: pending!.id,
+          version: pending!.version,
+          idleReason: "awaiting_parts",
+          day: "2026-12-14",
+        },
+        { servicing, now: () => at(1003) },
+      );
+      expect(done.outcome).toBe("confirmed");
+      const { rows } = await db.execute<{ id: string; status: string; reason: string }>(sql`
+        SELECT id, status, reason FROM servicing.idle_period
+         WHERE elevator_id = ${orhei.id} AND deleted_at IS NULL AND status <> 'rejected'`);
+      expect(rows).toEqual([
+        expect.objectContaining({ status: "confirmed", reason: "awaiting_parts" }),
+      ]);
+      expect(done.appliedRef).toBe(`servicing.idle_period:${rows[0]!.id}`);
+    });
+
     it("sorts a named report into suggestions once, sending no client data", async () => {
       const report = `${dacia.code} stă din 10:30, trebuie un contactor. Sunați 069123456`;
       const sent = send(tech, maint, at(1000), { text: report });
@@ -1850,17 +1901,17 @@ describeWithDb("telegram lift picker", () => {
       expect(lastSent(MAINT).text).toMatch(/Oprit din .*\(confirmat de birou\)/);
     });
 
-    it("refuses a second stop on a stopped lift and keeps the suggestion", async () => {
+    it("takes a second stop on a stopped lift as the open stop; a change to a billed stop is refused", async () => {
       const report = await buttonReport(1310, 1, "iar oprit");
+      const input = { id: report.suggestion.id, version: report.suggestion.version };
+      // The open stop is already confirmed (billed): another reason is changed in Stops, not here.
       await expect(
-        confirmSuggestion(
-          db,
-          admin,
-          { id: report.suggestion.id, version: report.suggestion.version },
-          deps,
-        ),
-      ).rejects.toMatchObject({ code: expect.stringMatching(/idle_(already_open|overlap)/) });
+        confirmSuggestion(db, admin, { ...input, idleReason: "client_request" }, deps),
+      ).rejects.toMatchObject({ code: "idle_already_open" });
       expect(await pendingOf(report.id)).toHaveLength(1);
+      // The same news: confirmed onto the open stop, no second stop.
+      const done = await confirmSuggestion(db, admin, input, deps);
+      expect(done.appliedRef).toBe(`servicing.idle_period:${(await idleOf(ismail.id))[0]!.id}`);
       expect(await idleOf(ismail.id)).toHaveLength(1);
     });
 

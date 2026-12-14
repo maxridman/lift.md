@@ -200,7 +200,7 @@ export async function rejectIdlePeriod(
 
 /** Rejects a wrong report and records the right one in one step; returns the new id. */
 export async function replaceIdlePeriod(
-  db: Db,
+  db: DbExecutor,
   ctx: ActorContext,
   input: z.input<typeof replaceIdlePeriodSchema>,
   deps: Deps = {},
