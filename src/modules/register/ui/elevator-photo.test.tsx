@@ -40,12 +40,12 @@ describe("ElevatorPhoto", () => {
   it("shows the photo through the download route, without edit buttons for a reader", () => {
     view({ photoFileId: FILE, canWrite: false });
     expect(screen.getByRole("img")).toHaveAttribute("src", `/api/v1/files/${FILE}`);
-    expect(screen.queryByRole("button", { name: /change photo/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /change profile photo/i })).not.toBeInTheDocument();
   });
 
   it("offers to add a photo when there is none, straight from the camera", async () => {
     view({ photoFileId: null, canWrite: true });
-    expect(screen.getByRole("button", { name: /add photo/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /add lift profile photo/i })).toBeInTheDocument();
     const input = screen.getByTestId("elevator-photo-input");
     expect(input).toHaveAttribute("capture", "environment");
     await userEvent.upload(

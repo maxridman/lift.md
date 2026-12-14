@@ -1,6 +1,6 @@
 "use client";
 
-import { Camera, Trash2 } from "lucide-react";
+import { ImagePlus, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 
@@ -21,7 +21,7 @@ const PHOTO_ACCEPT = "image/jpeg,image/png,image/webp,image/heic";
 /**
  * The lift's own photo on top of its phone and register pages (2026-12-14).
  * Tapping it opens it full size. With `register.elevator.photo` the user
- * adds, replaces or removes it: "Add photo" opens the phone's camera at once
+ * adds, replaces or removes it: "Add lift profile photo" opens the phone's camera at once
  * (a file chooser on a computer), then the shot uploads in a dialog to save
  * (Max 2026-12-14). Without a photo and without that right nothing is shown.
  */
@@ -104,9 +104,9 @@ export function ElevatorPhoto({
           />
           <Button
             type="button"
-            variant="secondary"
+            variant="ghost"
             size="sm"
-            iconLeft={<Camera />}
+            iconLeft={<ImagePlus />}
             onClick={() => shootInput.current?.click()}
           >
             {photo ? t("change") : t("add")}
