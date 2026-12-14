@@ -139,7 +139,7 @@ describe("CompanySearchScreen", () => {
     const add = within(table).getAllByRole("link", { name: /as client/i });
     expect(add).toHaveLength(1);
     expect(add[0]).toHaveAttribute("href", `/register/companies/${IDNO}?add=1`);
-    expect(add[0]).toHaveAccessibleName(`Add ${NAME} as client`);
+    expect(add[0]).toHaveAccessibleName(`Add as Client: ${NAME}`);
   });
 });
 
