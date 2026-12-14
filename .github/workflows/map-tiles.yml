@@ -24,9 +24,10 @@ jobs:
     timeout-minutes: 30
     env:
       PMTILES_IMAGE: protomaps/go-pmtiles:v1.31.2
-      # Moldova with a little margin (west, south, east, north).
-      BBOX: "26.55,45.40,30.25,48.55"
-      MAXZOOM: "15"
+      # Moldova's borders (west, south, east, north). z14 keeps the file near 100 MB
+      # (z15 was 322 MB); MapLibre draws z15+ from z14 tiles.
+      BBOX: "26.60,45.44,30.16,48.50"
+      MAXZOOM: "14"
     steps:
       - name: Find the latest daily build
         id: build
