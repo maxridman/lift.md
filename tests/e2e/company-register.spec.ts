@@ -94,8 +94,8 @@ test("a client is created from the state register and watched", async ({ page })
   await signIn(page, adminEmail);
 
   await page.goto("/en/register/clients");
-  await page.getByRole("button", { name: "New client" }).click();
-  const dialog = page.getByRole("dialog", { name: "New client" });
+  await page.getByRole("button", { name: "Add Client" }).click();
+  const dialog = page.getByRole("dialog", { name: "Add Client" });
   await dialog.getByRole("combobox", { name: "Find in the State Register" }).fill(ourName);
   await page.getByRole("option", { name: new RegExp(ourName) }).click();
   await expect(dialog.getByLabel("Legal name")).toHaveValue(
@@ -117,8 +117,8 @@ test("a client is created from the state register and watched", async ({ page })
 
   // The same company again: the form points at the client we already have.
   await page.goto("/en/register/clients");
-  await page.getByRole("button", { name: "New client" }).click();
-  const again = page.getByRole("dialog", { name: "New client" });
+  await page.getByRole("button", { name: "Add Client" }).click();
+  const again = page.getByRole("dialog", { name: "Add Client" });
   await again.getByRole("combobox", { name: "Find in the State Register" }).fill(ourName);
   await page.getByRole("option", { name: new RegExp(ourName) }).click();
   await expect(again.getByText("A client with this IDNO already exists")).toBeVisible();
@@ -185,7 +185,7 @@ test("Company Search finds a company, shows its founders and adds it as a client
   await axe(page);
 
   await page.getByRole("button", { name: "Add as Client" }).click();
-  const dialog = page.getByRole("dialog", { name: "New client" });
+  const dialog = page.getByRole("dialog", { name: "Add Client" });
   await expect(dialog.getByLabel("Legal name")).toHaveValue(
     `Societatea cu Răspundere Limitată "${freeName}"`,
   );

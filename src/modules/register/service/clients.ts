@@ -83,7 +83,7 @@ function auditedClient(c: {
 }
 
 export async function createClient(
-  db: Db,
+  db: DbExecutor,
   ctx: ActorContext,
   input: z.input<typeof createClientFormSchema>,
   deps: Deps = {},

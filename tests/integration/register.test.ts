@@ -12,6 +12,7 @@ import {
   cancelContractUnitEntry,
   createBuilding,
   createClient,
+  createClientWithBuilding,
   createContract,
   createElevator,
   endCoverage,
@@ -313,6 +314,48 @@ describeWithDb("register", () => {
   });
 
   describe("buildings and elevators", () => {
+    it("adds a new client and its first building together, audited as two (Sales > Qualify)", async () => {
+      const made = await createClientWithBuilding(db, admin, {
+        legalName: "Asociația Proprietarilor 41",
+        legalAddress: "str. Miorița 5, Chișinău",
+        idno: uniqueIdno(),
+        type: "residential",
+        addressLine: "str. Miorița 5",
+      });
+      const detail = await getClient(db, reader, made.id);
+      expect(detail.buildings.map((b) => b.id)).toEqual([made.buildingId]);
+      expect(detail.buildings[0]?.locality).toBe("Chișinău");
+      expect(await audits("register.client.create", made.id)).toHaveLength(1);
+      expect(await audits("register.building.create", made.buildingId)).toHaveLength(1);
+    });
+
+    it("keeps no client when its building is refused, and needs both permissions", async () => {
+      const idno = uniqueIdno();
+      await expect(
+        createClientWithBuilding(db, admin, {
+          legalName: "No building",
+          legalAddress: "x",
+          idno,
+          type: "residential",
+          addressLine: "",
+        }),
+      ).rejects.toBeTruthy();
+      const { rows } = await db.execute<{ n: number }>(
+        sql`SELECT count(*)::int AS n FROM register.client WHERE idno = ${idno}`,
+      );
+      expect(rows[0]?.n).toBe(0);
+
+      const clientsOnly = actor(admin.userId, ["register.read", "register.client.write"]);
+      await expect(
+        createClientWithBuilding(db, clientsOnly, {
+          legalName: "Half",
+          legalAddress: "x",
+          type: "residential",
+          addressLine: "str. B 2",
+        }),
+      ).rejects.toMatchObject({ status: 403 });
+    });
+
     it("changes a building's type only through setBuildingType with its own permission", async () => {
       const clientId = await newClient();
       const { id } = await createBuilding(db, admin, {
@@ -862,6 +905,13 @@ describeWithDb("register", () => {
       (c) => updateContact(db, c, { contactId: newId(), fullName: "Ana Rusu" }),
       (c) => archiveContact(db, c, { contactId: newId() }),
       (c) => createBuilding(db, c, { clientId, type: "residential", addressLine: "x" }),
+      (c) =>
+        createClientWithBuilding(db, c, {
+          legalName: "x",
+          legalAddress: "y",
+          type: "residential",
+          addressLine: "z",
+        }),
       (c) => updateBuilding(db, c, { buildingId, addressLine: "x" }),
       (c) => setBuildingType(db, c, { buildingId, type: "commercial", reason: "because" }),
       (c) => createElevator(db, c, { buildingId }),

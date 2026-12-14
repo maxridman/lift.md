@@ -1,6 +1,14 @@
 "use client";
 
-import { ChevronDown, FileCheck, Paperclip, Plus, RotateCcw, UserCheck } from "lucide-react";
+import {
+  ChevronDown,
+  FileCheck,
+  Paperclip,
+  Plus,
+  RotateCcw,
+  UserCheck,
+  UserPlus,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useState } from "react";
 
@@ -100,6 +108,7 @@ type Dialog =
   | null
   | "edit"
   | "qualify"
+  | "newClient"
   | "lose"
   | "reopen"
   | "spec"
@@ -108,6 +117,14 @@ type Dialog =
   | { cancel: string };
 
 const FILE_ACCEPT = "image/*,application/pdf";
+
+/** What the page's "new client" form gets from the lead it qualifies. */
+export interface NewClientSlot {
+  opportunityId: string;
+  version: number;
+  prospect: { name: string | null; phone: string | null; email: string | null };
+  onClose: () => void;
+}
 
 export function OpportunityScreen({
   opportunity: o,
@@ -120,6 +137,7 @@ export function OpportunityScreen({
   canWrite,
   actions,
   offers,
+  newClient,
 }: {
   opportunity: OpportunityView;
   tab: OpportunityTab;
@@ -133,6 +151,12 @@ export function OpportunityScreen({
   actions: OpportunityActions;
   /** The offers tab (rendered by the page with its own data and actions). */
   offers?: ReactNode;
+  /**
+   * "Add new client" in Qualify (Max 2026-12-14): the page's form that adds the
+   * client (found in the state register) and its building, then qualifies the
+   * lead. Absent for users who may not add clients.
+   */
+  newClient?: (slot: NewClientSlot) => ReactNode;
 }) {
   const t = useTranslations("sales");
   const tn = useTranslations("nav");
@@ -415,9 +439,25 @@ export function OpportunityScreen({
           onOpenChange={close}
           formId="opportunity-qualify"
           title={t("qualify")}
-          intro={t("qualifyIntro")}
+          intro={newClient ? t("qualifyIntroNew") : t("qualifyIntro")}
           schema={qualifyOpportunityFormSchema}
           defaults={{ id: o.id, version: o.version, site: o.site ?? "" }}
+          lead={
+            newClient
+              ? () => (
+                  <div className="flex flex-col gap-2 border-b border-border pb-4">
+                    <p className="text-body text-text-muted">{t("qualifyNotClient")}</p>
+                    <Button
+                      variant="secondary"
+                      iconLeft={<UserPlus />}
+                      onClick={() => setDialog("newClient")}
+                    >
+                      {t("qualifyNewClient")}
+                    </Button>
+                  </div>
+                )
+              : undefined
+          }
           fields={[
             {
               name: "site",
@@ -432,6 +472,14 @@ export function OpportunityScreen({
           success={t("qualified")}
         />
       ) : null}
+      {dialog === "newClient" && newClient
+        ? newClient({
+            opportunityId: o.id,
+            version: o.version,
+            prospect: { name: o.prospectName, phone: o.prospectPhone, email: o.prospectEmail },
+            onClose: close,
+          })
+        : null}
       {dialog === "spec" ? (
         <SchemaFormDrawer
           open

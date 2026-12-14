@@ -5,7 +5,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "@/ui";
 
 import { renderWithIntl } from "../../../../tests/utils/render";
+import type { ReactNode } from "react";
+
 import {
+  type NewClientSlot,
   type OpportunityActions,
   OpportunityScreen,
   type OpportunityView,
@@ -97,6 +100,7 @@ function renderOpportunity(
   over: Partial<OpportunityView> = {},
   canWrite = true,
   specs: SpecView[] = [],
+  newClient?: (slot: NewClientSlot) => ReactNode,
 ) {
   const acts: OpportunityActions = {
     update: ok(),
@@ -120,6 +124,7 @@ function renderOpportunity(
         owners={[]}
         canWrite={canWrite}
         actions={acts}
+        newClient={newClient}
       />
     </ToastProvider>,
   );
@@ -250,6 +255,29 @@ describe("OpportunityScreen", () => {
     renderOpportunity();
     expect(screen.getByRole("button", { name: "Qualify" })).toBeTruthy();
     expect(screen.getByText("+37369123456")).toBeTruthy();
+  });
+
+  it("Qualify offers Add New Client, handing the form the lead's prospect", async () => {
+    renderOpportunity();
+    await userEvent.click(screen.getByRole("button", { name: "Qualify" }));
+    let drawer = await screen.findByRole("dialog", { name: "Qualify" });
+    expect(within(drawer).queryByRole("button", { name: "Add New Client" })).toBeNull();
+    cleanup();
+
+    const slot = vi.fn((s: NewClientSlot) => <p>new client form for {s.prospect.name}</p>);
+    renderOpportunity({}, true, [], slot);
+    await userEvent.click(screen.getByRole("button", { name: "Qualify" }));
+    drawer = await screen.findByRole("dialog", { name: "Qualify" });
+    await userEvent.click(within(drawer).getByRole("button", { name: "Add New Client" }));
+    expect(await screen.findByText(/^new client form for/)).toBeTruthy();
+    expect(screen.queryByRole("dialog", { name: "Qualify" })).toBeNull();
+    expect(slot).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        opportunityId: ID,
+        version: 1,
+        prospect: { name: "Dacia 12 Association", phone: "+37369123456", email: null },
+      }),
+    );
   });
 
   it("cancels a waiting specification request with a reason", async () => {
