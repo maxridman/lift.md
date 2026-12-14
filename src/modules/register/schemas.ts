@@ -3,6 +3,7 @@ import { z } from "zod";
 import { baniSchema } from "@/platform/money/schema";
 
 import { isValidIban, normalizeIban, normalizeIdno } from "./engine/identifiers";
+import { insideMoldova } from "./engine/location";
 
 /**
  * Input schemas for the register (docs/DATABASE.md section 3), shared by the
@@ -257,3 +258,36 @@ export const billableUnitsSchema = z.object({
   /** Only these contracts (a refresh after a change); omitted = all. */
   contractIds: z.array(z.uuid()).max(5000).optional(),
 });
+
+/**
+ * Building pins (ADR-071). A pin is set on a building, either named directly
+ * (the map) or through one of its lifts (the elevator pages). Points outside
+ * Moldova are refused: almost always swapped or mistyped coordinates.
+ */
+export const LOCATION_SOURCES = ["geocoded", "manual", "field", "import"] as const;
+export const LOCATION_PRECISIONS = ["exact", "house", "street", "locality"] as const;
+
+const latitude = z.number().min(-90).max(90);
+const longitude = z.number().min(-180).max(180);
+const locationTarget = {
+  buildingId: z.uuid().optional(),
+  elevatorId: z.uuid().optional(),
+};
+const oneTarget = (v: { buildingId?: string | undefined; elevatorId?: string | undefined }) =>
+  (v.buildingId === undefined) !== (v.elevatorId === undefined);
+
+export const setLocationSchema = z
+  .object({
+    ...locationTarget,
+    lat: latitude,
+    lon: longitude,
+    /** `field`: the phone's own position on site; `manual`: placed on a map. */
+    source: z.enum(["manual", "field"]),
+    accuracyM: z.number().int().min(0).max(100_000).optional(),
+  })
+  .refine(oneTarget, { path: ["buildingId"], message: "errors.location_target" })
+  .refine((v) => insideMoldova(v.lat, v.lon), { path: ["lat"], message: "errors.outside_moldova" });
+
+export const locationTargetSchema = z
+  .object(locationTarget)
+  .refine(oneTarget, { path: ["buildingId"], message: "errors.location_target" });

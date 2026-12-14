@@ -130,6 +130,18 @@ export {
   type PermissionMatrixRow,
 } from "./patterns/permission-matrix";
 
+// Maps (ADR-071)
+export { LocationPicker, MapView } from "./map/map-view";
+export type {
+  LatLon,
+  LocationPickerProps,
+  MapPin,
+  MapPinState,
+  MapStyleUrls,
+  MapViewProps,
+  OwnPosition,
+} from "./map/types";
+
 // Charts
 export { BarChart, ChartLegend, DonutChart, LineChart, Sparkline } from "./charts/chart";
 export type { ChartDatum, ChartFormat, ChartSeries } from "./charts/types";

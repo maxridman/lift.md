@@ -43,6 +43,11 @@ export function createRateLimiter(options: {
 export const sessionLimiter = createRateLimiter({ perMinute: 120 });
 /** Server actions (every mutation from a page): 120 a minute per signed-in user. */
 export const actionLimiter = createRateLimiter({ perMinute: 120 });
+/**
+ * The `tiles` class: 1,200 byte-range reads a minute per user for the
+ * self-hosted map (ADR-071); panning and zooming fetch many small ranges.
+ */
+export const tilesLimiter = createRateLimiter({ perMinute: 1200 });
 /** The global search box: 30 searches a minute per user (it runs two ILIKE scans). */
 export const searchLimiter = createRateLimiter({ perMinute: 30 });
 /**

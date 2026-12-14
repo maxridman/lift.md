@@ -25,6 +25,10 @@ import {
   KanbanBoard,
   type KanbanMove,
   KpiCard,
+  type LatLon,
+  LocationPicker,
+  type MapPin,
+  MapView,
   MoneyInput,
   MoneyText,
   PageHeader,
@@ -43,6 +47,7 @@ import {
   type StatusDomain,
 } from "@/ui";
 import type { IsoDate } from "@/platform/dates";
+import { DEFAULT_MAP_STYLES } from "@/platform/map";
 import { previewMarker } from "../marker";
 
 export { previewMarker };
@@ -74,6 +79,50 @@ const SWATCHES = [
   "bg-chart-4",
   "bg-chart-5",
 ];
+
+const DEMO_PINS: readonly MapPin[] = [
+  { id: "b1", lat: 47.0245, lon: 28.8322, state: "working", label: "str. Ion Creangă 49" },
+  { id: "b2", lat: 47.0262, lon: 28.8355, state: "working", label: "str. Ion Creangă 62" },
+  { id: "b3", lat: 47.0011, lon: 28.8582, state: "stopped", label: "bd. Dacia 24" },
+  { id: "b4", lat: 46.9987, lon: 28.8621, state: "unchecked", label: "bd. Dacia 40" },
+  { id: "b5", lat: 47.0547, lon: 28.8679, state: "working", label: "str. Studenților 7" },
+  { id: "b6", lat: 47.0412, lon: 28.8964, state: "unchecked", label: "str. Alecu Russo 15" },
+  { id: "b7", lat: 47.7617, lon: 27.9289, state: "working", label: "Bălți, str. Independenței 3" },
+];
+
+function MapsDemo() {
+  const t = useTranslations("preview.showcase");
+  const [selected, setSelected] = useState<string | null>(null);
+  const [picked, setPicked] = useState<LatLon | null>({ lat: 47.0245, lon: 28.8322 });
+  const pin = DEMO_PINS.find((p) => p.id === selected);
+  return (
+    <div className="grid gap-4 lg:grid-cols-2">
+      <Card>
+        <MapView
+          pins={DEMO_PINS}
+          label={t("maps")}
+          styles={DEFAULT_MAP_STYLES}
+          selectedId={selected}
+          onSelect={setSelected}
+          height={360}
+        />
+        <p className="mt-2 text-secondary text-text-muted">{pin ? pin.label : t("mapPick")}</p>
+      </Card>
+      <Card>
+        <LocationPicker
+          value={picked}
+          onChange={setPicked}
+          label={t("mapPicker")}
+          styles={DEFAULT_MAP_STYLES}
+          height={360}
+        />
+        <p className="mt-2 text-secondary text-text-muted numeric">
+          {picked ? `${picked.lat.toFixed(6)}, ${picked.lon.toFixed(6)}` : "—"}
+        </p>
+      </Card>
+    </div>
+  );
+}
 
 export function ShowcaseScreen() {
   const t = useTranslations("preview.showcase");
@@ -375,6 +424,10 @@ export function ShowcaseScreen() {
 
       <Section id="kanban" title={t("kanban")}>
         <KanbanDemo />
+      </Section>
+
+      <Section id="maps" title={t("maps")}>
+        <MapsDemo />
       </Section>
 
       <Section id="tabs" title="Tabs">

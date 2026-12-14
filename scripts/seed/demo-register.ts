@@ -48,6 +48,27 @@ const STREETS = [
 const LOCALITIES = ["Chișinău", "Chișinău", "Chișinău", "Bălți", "Ialoveni", "Orhei"];
 const MANUFACTURERS = ["Otis", "Kone", "Schindler", "Liftmash", "Orona"];
 
+/** Rough centres for demo map pins (ADR-071); pins scatter a few km around them. */
+const CENTRES: Record<string, { lat: number; lon: number; spread: number }> = {
+  Chișinău: { lat: 47.0245, lon: 28.8323, spread: 0.045 },
+  Bălți: { lat: 47.7617, lon: 27.9289, spread: 0.02 },
+  Ialoveni: { lat: 46.9431, lon: 28.7781, spread: 0.01 },
+  Orhei: { lat: 47.3849, lon: 28.8245, spread: 0.012 },
+};
+
+/**
+ * A made-up pin for most demo buildings, none for about one in seven (so
+ * "Find missing pins" has work). Its own PRNG, so the other columns stay as
+ * they were before pins existed.
+ */
+function demoPin(rand: () => number, locality: string): Row {
+  const centre = CENTRES[locality]!;
+  const lat = centre.lat + (rand() - 0.5) * 2 * centre.spread;
+  const lon = centre.lon + (rand() - 0.5) * 2 * centre.spread * 1.4;
+  if (rand() < 0.15) return {};
+  return { latitude: lat.toFixed(6), longitude: lon.toFixed(6) };
+}
+
 const pick = <T>(rand: () => number, list: readonly T[]): T =>
   list[Math.floor(rand() * list.length)]!;
 
@@ -56,6 +77,7 @@ export function demoRegister(scale = 1): DemoRegister {
     throw new Error("scale must be a whole number from 1 to 5");
   }
   const rand = prng(20261212);
+  const pinRand = prng(20261214);
   const rows: DemoRegister = {
     clients: [],
     buildings: [],
@@ -97,6 +119,7 @@ export function demoRegister(scale = 1): DemoRegister {
         type: commercial ? "commercial" : "residential",
         address_line: `${street} ${c}${b > 1 ? `/${b}` : ""}`,
         locality,
+        ...demoPin(pinRand, locality),
       });
       const elevators = 1 + Math.floor(rand() * (commercial ? 5 : 4));
       for (let e = 1; e <= elevators; e += 1) {

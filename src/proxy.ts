@@ -2,6 +2,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import createMiddleware from "next-intl/middleware";
 
 import { buildCsp, newNonce, safeNextPath } from "./platform/http";
+import { mapOrigins, mapStyles } from "./platform/map";
 import { locales, routing } from "./i18n/routing";
 
 /**
@@ -25,6 +26,7 @@ export default function proxy(request: NextRequest): NextResponse {
   const csp = buildCsp(nonce, {
     dev: process.env.NODE_ENV === "development",
     filesOrigin: process.env.S3_PUBLIC_ENDPOINT || process.env.S3_ENDPOINT,
+    mapOrigins: mapOrigins(mapStyles(process.env)),
   });
   const { pathname, search } = request.nextUrl;
   const [, first, ...restParts] = pathname.split("/");

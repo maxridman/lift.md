@@ -116,6 +116,11 @@
       "failed": "Căutarea a eșuat. Încercați din nou.",
       "empty": "Nimic găsit",
       "minLength": "Tastați cel puțin {count, plural, one {# caracter} few {# caractere} other {# de caractere}}"
+    },
+    "map": {
+      "zoomIn": "Mărește",
+      "zoomOut": "Micșorează",
+      "loadFailed": "Harta nu a putut fi încărcată. Lista de mai jos funcționează în continuare."
     }
   },
   "shell": {
@@ -364,7 +369,11 @@
     "statement_not_open": "Actul nu este al acestui client sau nu este aprobat",
     "over_outstanding": "Mai mult decât rămâne de plată pe act",
     "lineTooLarge": "Rândul nu poate depăși 10 000 000 lei",
-    "smsSender": "Până la 11 litere latine sau cifre"
+    "smsSender": "Până la 11 litere latine sau cifre",
+    "outside_moldova": "Acest punct este în afara Moldovei. Verificați coordonatele.",
+    "no_location": "Această clădire nu are încă un pin.",
+    "nothing_to_look_up": "Toate clădirile au deja un pin.",
+    "location_target": "Alegeți o clădire sau un lift."
   },
   "emails": {
     "signature": "lift.md Operations",
@@ -469,6 +478,7 @@
     "groupRegister": "Registru",
     "clients": "Clienți",
     "elevators": "Ascensoare",
+    "map": "Hartă",
     "roles": "Roluri",
     "import": "Import",
     "groupServicing": "Deservire",
@@ -839,6 +849,8 @@
     "register_fee_write": "Stabilirea tarifelor lunare",
     "register_import": "Import din Excel",
     "register_qr_manage": "Gestionarea etichetelor QR",
+    "register_map_read": "Vizualizarea hărții ascensoarelor",
+    "register_location_write": "Setarea și mutarea pinilor ascensoarelor",
     "companydir_read": "Căutarea în registrul de stat",
     "companydir_sync": "Actualizarea registrului de stat",
     "servicing_read": "Vizualizarea deservirii",
@@ -1202,6 +1214,8 @@
         "email": "Adresă de e-mail invalidă",
         "phone": "Folosiți formatul internațional, de ex. +373 69 123 456",
         "integer": "Se așteaptă un număr întreg",
+        "coordinate": "Nu este o coordonată în grade zecimale (47,0245)",
+        "outside_moldova": "În afara Moldovei",
         "date": "Nu este o dată (31.01.2026)",
         "month": "Nu este o lună (2026-03)",
         "money": "Nu este o sumă în lei (1250,50)",
@@ -1332,6 +1346,62 @@
       "startHint": "Introduceți cel puțin 2 litere din denumire sau 4 cifre din IDNO.",
       "limited": "Prea multe căutări",
       "limitedHint": "Încercați din nou peste un minut."
+    },
+    "map": {
+      "title": "Hartă",
+      "location": "Locație",
+      "mapLabel": "Harta ascensoarelor",
+      "buildingMap": "Harta pentru {address}",
+      "noLocation": "Încă fără locație",
+      "noLocationBody": "Plasați clădirea pe hartă sau setați-o de pe telefon, la fața locului.",
+      "setOnMap": "Setează pe hartă",
+      "movePin": "Mută pinul",
+      "markChecked": "Marchează verificat",
+      "checked": "Verificat",
+      "notChecked": "Neverificat",
+      "savePin": "Salvează pinul",
+      "cancel": "Anulează",
+      "pinSaved": "Pin salvat",
+      "pinChecked": "Pin marcat verificat",
+      "pickHint": "Faceți clic pe hartă sau trageți pinul la intrarea clădirii.",
+      "pickLabel": "Alegeți locația clădirii",
+      "openOnMap": "Deschide pe hartă",
+      "accuracy": "Precizie de aproximativ {m} m",
+      "findMissing": "Găsește pinii lipsă ({count})",
+      "lookupTitle": "Găsește pinii lipsă după adresă",
+      "lookupBody": "{count, plural, one {# clădire nu are} few {# clădiri nu au} other {# de clădiri nu au}} pin. Fiecare adresă este căutată în OpenStreetMap (Nominatim), câte una pe secundă; se trimit doar strada, sectorul și localitatea. Pinii găsiți astfel sunt gri până îi verifică cineva.",
+      "lookupConfirm": "Pornește căutarea",
+      "lookupQueued": "Căutarea a pornit. Pinii apar pe măsură ce sunt găsiți.",
+      "unpinned": "{count, plural, one {# clădire nu are} few {# clădiri nu au} other {# de clădiri nu au}} încă pin",
+      "emptyTitle": "Încă nu sunt pini",
+      "emptyBody": "Clădirile apar aici după ce au o locație: din căutarea după adresă, din fișierul de import, din birou sau de pe telefon la fața locului.",
+      "search": "Căutați adresa, clientul sau ascensorul",
+      "stateFilter": "Culoarea pinului",
+      "allStates": "Toți pinii",
+      "locality": "Localitate",
+      "allLocalities": "Toate localitățile",
+      "onlyMine": "Doar ascensoarele mele",
+      "legend": "Legendă",
+      "selectHint": "Selectați un pin sau o clădire din listă pentru a vedea ascensoarele.",
+      "listTitle": "{count, plural, one {# clădire afișată} few {# clădiri afișate} other {# de clădiri afișate}}",
+      "nothingMatches": "Nicio clădire nu corespunde filtrelor.",
+      "lifts": "{count, plural, one {# ascensor} few {# ascensoare} other {# de ascensoare}}",
+      "states": {
+        "working": "Funcționează",
+        "stopped": "Oprit",
+        "unchecked": "Neverificat"
+      },
+      "sources": {
+        "geocoded": "Găsit după adresă",
+        "manual": "Plasat din birou",
+        "field": "Setat la fața locului de pe telefon",
+        "import": "Din fișierul de import"
+      },
+      "precisions": {
+        "house": "Precis până la casă",
+        "street": "Precis până la stradă",
+        "locality": "Doar localitatea"
+      }
     }
   },
   "roleAdmin": {
@@ -1416,7 +1486,33 @@
     "tgRefused": "Acest cont nu se poate conecta. Contactați un administrator.",
     "tgExpired": "Legătura a expirat. Închideți lift.md și deschideți-l din nou din bot.",
     "tgError": "A apărut o eroare. Încercați din nou.",
-    "retry": "Încercați din nou"
+    "retry": "Încercați din nou",
+    "location": {
+      "imHere": "Sunt aici: setează locația",
+      "confirmTitle": "Setați pinul clădirii unde vă aflați?",
+      "accuracy": "Telefonul are o precizie de aproximativ {m} m.",
+      "accuracyUnknown": "Telefonul nu a indicat precizia.",
+      "rough": "Este aproximativ: ieșiți lângă intrare și încercați din nou, dacă puteți.",
+      "moveBy": "Pinul se mută cu {m} m.",
+      "confirm": "Setează pinul aici",
+      "outside": "Telefonul indică un loc în afara Moldovei. Încercați din nou peste un moment.",
+      "problems": {
+        "denied": "Accesul la locație este oprit. Permiteți-l pentru Telegram sau browser și încercați din nou.",
+        "unavailable": "Telefonul nu poate determina locația acum. Porniți locația și încercați din nou.",
+        "timeout": "Determinarea locației a durat prea mult. Încercați afară sau lângă o fereastră."
+      }
+    },
+    "nearMe": "Ascensoare în apropiere",
+    "nearby": {
+      "title": "Ascensoare în apropiere",
+      "findMe": "Găsește-mă",
+      "finding": "Se determină locația…",
+      "hint": "Apăsați „Găsește-mă” pentru a vedea cele mai apropiate ascensoare. Poziția rămâne pe acest telefon.",
+      "metres": "{m} m",
+      "km": "{km} km",
+      "nearest": "Cele mai apropiate clădiri",
+      "empty": "Încă nu sunt clădiri cu pin."
+    }
   },
   "audit": {
     "title": "Istoric",

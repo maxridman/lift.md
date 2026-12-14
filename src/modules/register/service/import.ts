@@ -60,6 +60,7 @@ import {
   updateContract,
 } from "./contracts";
 import { loadExisting } from "./import-existing";
+import { placeImportedPin } from "./locations";
 
 /**
  * Register XLSX import (M1 phase 10, docs/API.md "Imports"). Upload stores
@@ -364,7 +365,7 @@ async function apply(
         else await updateClient(tx, ctx, { clientId: action.id, ...action.value }, deps);
         break;
       case "buildings": {
-        const { clientRef, type, ...fields } = action.value;
+        const { clientRef, type, pin, ...fields } = action.value;
         if (action.op === "create") {
           id = (
             await createBuilding(
@@ -375,12 +376,16 @@ async function apply(
             )
           ).id;
         } else {
-          if (action.changed.some((f) => f !== "type")) {
+          if (action.changed.some((f) => f !== "type" && f !== "pin")) {
             await updateBuilding(tx, ctx, { buildingId: action.id, ...fields }, deps);
           }
           if (action.changed.includes("type")) {
             await setBuildingType(tx, ctx, { buildingId: action.id, type, reason }, deps);
           }
+        }
+        if (pin) {
+          const buildingId = action.op === "create" ? id! : action.id;
+          await placeImportedPin(tx, ctx, buildingId, pin, deps);
         }
         break;
       }

@@ -406,7 +406,10 @@
         "procurement": "Aprovizionare",
         "installation": "Instalare"
       },
-      "media": "Fotografii și video"
+      "media": "Fotografii și video",
+      "maps": "Hărți",
+      "mapPick": "Apăsați pe un pin pentru a-l selecta.",
+      "mapPicker": "Alegerea locației"
     }
   }
 }

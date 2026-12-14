@@ -23,6 +23,8 @@ import {
   updateContactSchema,
   updateContractSchema,
   updateElevatorSchema,
+  locationTargetSchema,
+  setLocationSchema,
 } from "./schemas";
 import { issueQrTags, rotateQrTag, rotateQrTagSchema } from "./service/qr";
 import { searchRegister } from "./service/search";
@@ -45,6 +47,12 @@ import {
   updateElevator,
 } from "./service/buildings";
 import { createContract, updateContract } from "./service/contracts";
+import {
+  clearLocation,
+  markLocationChecked,
+  requestPinLookup,
+  setLocation,
+} from "./service/locations";
 
 /**
  * Server actions for the register (docs/API.md section 1). The services
@@ -174,5 +182,32 @@ export async function issueQrTagsAction() {
   return runAction({}, z.object({}), (ctx) => issueQrTags(db(), ctx), {
     ...REGISTER,
     name: "register.issueQrTags",
+  });
+}
+
+/** Building pins (ADR-071): set or move, confirm, remove, and "Find missing pins". */
+const MAP = { revalidate: ["/[locale]/register", "/[locale]/m"] } as const;
+export async function setLocationAction(raw: unknown) {
+  return runAction(raw, setLocationSchema, (ctx, i) => setLocation(db(), ctx, i), {
+    ...MAP,
+    name: "register.setLocation",
+  });
+}
+export async function markLocationCheckedAction(raw: unknown) {
+  return runAction(raw, locationTargetSchema, (ctx, i) => markLocationChecked(db(), ctx, i), {
+    ...MAP,
+    name: "register.markLocationChecked",
+  });
+}
+export async function clearLocationAction(raw: unknown) {
+  return runAction(raw, locationTargetSchema, (ctx, i) => clearLocation(db(), ctx, i), {
+    ...MAP,
+    name: "register.clearLocation",
+  });
+}
+export async function requestPinLookupAction() {
+  return runAction({}, z.object({}), (ctx) => requestPinLookup(db(), ctx), {
+    ...MAP,
+    name: "register.requestPinLookup",
   });
 }
