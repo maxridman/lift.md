@@ -75,16 +75,25 @@ function flat(text: string | null, max: number): string | null {
   return one.length > max ? `${one.slice(0, max - 1)}…` : one;
 }
 
-function itemLine(item: CardItem, t: CardTexts): string {
+function itemLine(item: CardItem, t: CardTexts, mark: string): string {
   const detail = flat(item.detail, MAX_DETAIL);
   const state =
     item.status === "rejected"
       ? t.rejected(flat(item.rejectReason, MAX_DETAIL) ?? "")
       : t[item.status];
-  return `• ${t.kind(item.kind)}${detail ? `: ${detail}` : ""} — ${ICON[item.status]} ${state}`;
+  return `${mark} ${t.kind(item.kind)}${detail ? `: ${detail}` : ""} — ${ICON[item.status]} ${state}`;
 }
 
-export function renderCard(facts: CardFacts, t: CardTexts): string {
+/**
+ * `numbered`: items read "1.", "2." instead of "•", so buttons can name them
+ * (the lift card /problems opens, Max 2026-12-14); a number stays with its
+ * item when older ones give way.
+ */
+export function renderCard(
+  facts: CardFacts,
+  t: CardTexts,
+  opts: { numbered?: boolean } = {},
+): string {
   const head = `🛗 ${facts.lift}`;
   const status = facts.stop
     ? facts.stop.status === "confirmed"
@@ -97,7 +106,7 @@ export function renderCard(facts: CardFacts, t: CardTexts): string {
       ? `✔️ ${t.closed(chisinauTime(facts.closedAt))}`
       : t.updated(chisinauTime(facts.updatedAt)),
   ];
-  const lines = facts.items.map((item) => itemLine(item, t));
+  const lines = facts.items.map((item, i) => itemLine(item, t, opts.numbered ? `${i + 1}.` : "•"));
   const fixed = [head, status, ...tail].join("\n").length + 16;
   // Keep the newest items when a long day doesn't fit one message.
   let kept = lines;

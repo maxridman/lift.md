@@ -24,6 +24,7 @@ import type { InlineKeyboard } from "../ports";
 import type { TgMessage, TgUpdate, TgUser } from "../schemas";
 import { queueMessage } from "./outbound";
 import { type IntakeStep, type Sender, senderOf } from "./sender";
+import { showLiftCard } from "./lift-card";
 import { canReopen, refreshCard, reopenVisit } from "./visits";
 
 /**
@@ -232,9 +233,10 @@ function shortDay(day: string): string {
 }
 
 /**
- * A /problems button: today's visit opens again (if it was closed) and its
- * card is redrawn with its buttons, and the bot says where it is; an older
- * visit is answered with how to open today's card (send the lift's code).
+ * A /problems button: today's visit opens again (if it was closed), its
+ * group card is redrawn, and the lift card opens in this chat with its
+ * buttons (`showLiftCard`); an older visit's card is shown without buttons,
+ * with how to open today's card (send the lift's code).
  */
 export async function answerProblemPress(
   step: IntakeStep,
@@ -257,7 +259,8 @@ export async function answerProblemPress(
   const seen = visitId ? await selectVisit(tx, visitId) : undefined;
   const own = seen ? await selectLatestInVisit(tx, seen.id, callback.from.id) : undefined;
   const visitChat = seen ? await selectChatById(tx, seen.chatId) : undefined;
-  if (!seen || !own || !visitChat || visitChat.status !== "approved") {
+  // The lift card names everything the visit holds: it opens only in the presser's private chat.
+  if (chat.kind !== "private" || !seen || !own || !visitChat || visitChat.status !== "approved") {
     await reply(sender.t("notYours"), true);
     return "button_refused";
   }
@@ -268,9 +271,12 @@ export async function answerProblemPress(
   const label = (await liftLabels(step, [seen.elevatorId])).get(seen.elevatorId);
   const lift = label?.full ?? "—";
   if (seen.day !== todayInChisinau(step.now)) {
-    await reply(
-      sender.t("problemsOlder", { lift, day: shortDay(seen.day), code: label?.short ?? "" }),
-    );
+    // An older day's card is shown as it is (what still waits for the office), without buttons.
+    await showLiftCard(step, sender, callback.from.id, chat, seen.id, {
+      cause: ["cb", callback.id],
+      callbackId: callback.id,
+      note: sender.t("problemsOlder", { lift, day: shortDay(seen.day), code: label?.short ?? "" }),
+    });
     return "action";
   }
   // Same lock order as the card's buttons: conversation, report, then the visit.
@@ -300,14 +306,10 @@ export async function answerProblemPress(
   } else {
     await refreshCard(tx, visit.id, visitChat);
   }
-  const where = cardLink(visitChat, shown);
-  await reply([sender.t("problemsReopened", { lift }), ...(where ? [where] : [])].join("\n"));
+  // Max 2026-12-14: the card itself opens here, to keep working with it.
+  await showLiftCard(step, sender, callback.from.id, chat, shown.id, {
+    cause: ["cb", callback.id],
+    callbackId: callback.id,
+  });
   return "action";
-}
-
-/** A link to a card in a supergroup (t.me/c/…); other chats have none. */
-function cardLink(chat: Pick<ChatRow, "tgChatId">, visit: VisitRow): string | null {
-  const id = String(chat.tgChatId);
-  if (!id.startsWith("-100") || !visit.cardTgMessageId) return null;
-  return `https://t.me/c/${id.slice(4)}/${visit.cardTgMessageId}`;
 }
