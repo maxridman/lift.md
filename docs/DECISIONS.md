@@ -66,6 +66,7 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 | [069](#adr-069) | Sign-in codes by SMS through sms.md as an optional per-user channel after the user confirms their phone with a code; email stays default and fallback ("send by email instead"); token sealed under Admin, SMS; amends ADR-068 | Accepted (Max, 2026-12-13) |
 | [070](#adr-070) | Styling helpers `class-variance-authority`, `tailwind-merge`, `tw-animate-css` recorded (added in M0 without an ADR) | Proposed (ECC audit 2026-12-13); awaiting Max |
 | [070](#adr-070) | Files: My Files seen only by their owner (no admin, Global Admin included); Shared Files rights per top folder (read, write, manage), set by its creator or managers, `files.manage` edits any; delete moves to a 30-day bin; own download route | Accepted (Max, 2026-12-13) |
+| [071](#adr-071) | Elevator map: pins on buildings (no approval step, grey until checked), MapLibre with a self-hosted Moldova map (OpenFreeMap fallback), Nominatim lookup in the worker, phone location on tap; permissions `register.map.read`, `register.location.write` | Accepted (Max, 2026-12-14) |
 
 ---
 
