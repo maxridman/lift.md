@@ -1717,6 +1717,8 @@
     },
     "field": {
       "addVisit": "Log visit",
+      "video": "Video",
+      "record": "Record a voice note or video",
       "stopped": "Report stopped",
       "backInService": "Back in service",
       "requestPart": "Request part",
