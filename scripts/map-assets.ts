@@ -1,8 +1,9 @@
 /**
- * Copies MapLibre's web worker into public/map/ (ADR-071), where the map
- * components load it from (`setWorkerUrl`), so the CSP can allow workers from
- * our own origin only. Runs before `next dev` and `next build`; the copy is
- * not committed (.gitignore).
+ * Copies the web workers of MapLibre into public/map/ (ADR-071) and of pdf.js
+ * into public/pdf/ (ADR-078), where the map components (`setWorkerUrl`) and
+ * PdfFrame (`GlobalWorkerOptions.workerSrc`) load them from, so the CSP can
+ * allow workers from our own origin only. Runs before `next dev` and
+ * `next build`; the copies are not committed (.gitignore).
  */
 import { copyFileSync, mkdirSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -16,5 +17,17 @@ const source = join(
 );
 const target = join(process.cwd(), "public", "map", "maplibre-gl-worker.mjs");
 
-mkdirSync(dirname(target), { recursive: true });
-copyFileSync(source, target);
+const pdfSource = join(
+  dirname(require.resolve("pdfjs-dist/package.json")),
+  "build",
+  "pdf.worker.min.mjs",
+);
+const pdfTarget = join(process.cwd(), "public", "pdf", "pdf.worker.min.mjs");
+
+for (const [from, to] of [
+  [source, target],
+  [pdfSource, pdfTarget],
+] as const) {
+  mkdirSync(dirname(to), { recursive: true });
+  copyFileSync(from, to);
+}

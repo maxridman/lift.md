@@ -670,6 +670,15 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - **Billing default:** a new stop recorded without an explicit choice is excluded from billing when `broken` and stays billed when `other` (`affects_fee` set by the service; the column default stays for old callers). The Head of Servicing changes it with the existing "Exclude from billing" switch. Existing stops keep their value. The field "Report stopped" form no longer asks technicians about billing.
 - **Elevator Board** (Servicing > Elevator Board, list by default plus a tile board): built in later PRs per the plan. UI wording is "Elevator" (ro "Ascensor", ru "Лифт"), never "lift".
 
+### ADR-078
+
+**PDFs are shown with pdf.js inside the CRM. Max on 2026-12-14: "is there a way to open PDF not using adobe reader?", then "2. Do that" (option 2: a viewer built into the CRM, a new dependency of about 1 MB).**
+- **What:** `PdfFrame` (`@/ui`) draws each page on a canvas with `pdfjs-dist` 6.5.438 (Mozilla, Apache-2.0), with zoom (50% to 200%), a page count and an "Open" link. It looks the same in every browser and on phones, and no installed PDF program (Adobe Reader or a browser plug-in) takes over. The statement page's Preview card uses it.
+- **Loading:** pdf.js is imported only when a PDF is shown (its own chunk, not the shared bundle). Its worker is copied from the package to `public/pdf/` by `scripts/map-assets.ts` before `next dev` and `next build` (not committed), the same way as MapLibre's ([ADR-071](#adr-071)), so the CSP keeps `worker-src 'self'`. The file route `/api/v1/files/{id}?view=1` redirects to the presigned storage URL, which pdf.js fetches (`connect-src` already allows the storage origin; the bucket's CORS allows GET from the app).
+- **Fallback:** if pdf.js can't open a file, the browser's own viewer shows it in a frame, as before.
+- **Not done:** text selection and search inside the viewer (pdf.js text layer), and printing from the viewer; "Open" or the download gives the browser's viewer for those.
+- **Alternatives considered:** `react-pdf` (a wrapper around the same pdf.js, one more dependency for a component this small); keeping the browser's viewer and changing the browser's PDF setting (free, but every user's computer must be set, and Safari or Windows with Adobe installed still hand PDFs to Adobe).
+
 ## Open decisions
 
 OQ-01 to OQ-18 keep the numbers of the architecture's original open-question list; OQ-19 onward are new; answered questions move into their ADR (OQ-19 is now ADR-019, OQ-09 is ADR-026, OQ-27 is ADR-028, OQ-02 is ADR-006, OQ-18 is ADR-018, OQ-13 is ADR-064; OQ-01, 05, 06, 07, 10, 11, 12, 14, 17, 20, 21, 24, 25 and 26 are ADR-037). **Blocks** says which milestone can't finish without an answer. Each default lets work start; changing it later changes data, not structure.

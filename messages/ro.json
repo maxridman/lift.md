@@ -130,6 +130,12 @@
       "zoomIn": "Mărește",
       "zoomOut": "Micșorează",
       "loadFailed": "Harta nu a putut fi încărcată. Lista de mai jos funcționează în continuare."
+    },
+    "pdf": {
+      "zoomIn": "Mărește",
+      "zoomOut": "Micșorează",
+      "pages": "{count, plural, one {# pagină} few {# pagini} other {# de pagini}}",
+      "page": "Pagina {page} din {count}"
     }
   },
   "shell": {

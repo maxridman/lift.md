@@ -130,6 +130,12 @@
       "zoomIn": "Zoom in",
       "zoomOut": "Zoom out",
       "loadFailed": "The map could not be loaded. The list below still works."
+    },
+    "pdf": {
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "pages": "{count, plural, one {# page} other {# pages}}",
+      "page": "Page {page} of {count}"
     }
   },
   "shell": {

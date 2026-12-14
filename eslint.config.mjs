@@ -41,6 +41,8 @@ const config = [
       "test-results/**",
       "next-env.d.ts",
       "tests/lint/fixtures/**",
+      // pdf.js worker copied from the package at build (ADR-078).
+      "public/pdf/**",
       // The public website is its own package with its own checks (ADR-075).
       "website/**",
     ],
