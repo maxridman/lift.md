@@ -30,7 +30,9 @@ export default async function ReceivablesPage({ params }: { params: Promise<{ lo
   }
   const db = getDb();
   const { today, rows } = await listReceivables(db, actor);
-  const openItems = can(actor, "billing.read") ? await openItemsProps(actor, locale, today, rows) : null;
+  const openItems = can(actor, "billing.read")
+    ? await openItemsProps(actor, locale, today, rows)
+    : null;
   // A client with only receivables added by hand has no statement to name it.
   const named = openItems
     ? rows.map((r) => ({ ...r, clientName: r.clientName ?? openItems.clients[r.clientId] ?? null }))

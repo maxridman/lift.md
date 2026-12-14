@@ -664,10 +664,7 @@ export const manualReceivable = billingSchema.table(
     check("manual_receivable_amount_ck", sql`${t.amountBani} > 0`),
     check("manual_receivable_paid_ck", sql`${t.paidBani} >= 0`),
     check("manual_receivable_dates_ck", sql`${t.dueDate} >= ${t.issueDate}`),
-    check(
-      "manual_receivable_description_ck",
-      sql`length(${t.description}) BETWEEN 1 AND 500`,
-    ),
+    check("manual_receivable_description_ck", sql`length(${t.description}) BETWEEN 1 AND 500`),
     check(
       "manual_receivable_void_ck",
       sql`(${t.voidedAt} IS NULL) = (${t.voidedBy} IS NULL)

@@ -42,7 +42,10 @@ export async function selectReceivableType(
   return row;
 }
 
-export async function insertReceivableType(db: DbExecutor, row: typeof receivableType.$inferInsert) {
+export async function insertReceivableType(
+  db: DbExecutor,
+  row: typeof receivableType.$inferInsert,
+) {
   await db.insert(receivableType).values(row);
 }
 
@@ -79,7 +82,8 @@ export async function selectManualReceivable(
   id: string,
   lock = false,
 ): Promise<ManualReceivableRow | undefined> {
-  if (lock) await db.execute(sql`SELECT 1 FROM billing.manual_receivable WHERE id = ${id} FOR UPDATE`);
+  if (lock)
+    await db.execute(sql`SELECT 1 FROM billing.manual_receivable WHERE id = ${id} FOR UPDATE`);
   const [row] = await db
     .select({
       id: manualReceivable.id,
@@ -135,7 +139,9 @@ export async function selectOpenReceivables(
     ${opts.ids ? sql`AND r.id IN (${idList(opts.ids)})` : sql`AND r.paid_bani < r.amount_bani`}
     ${opts.typeId ? sql`AND r.type_id = ${opts.typeId}` : sql``}`;
   if (opts.lock) {
-    await tx.execute(sql`SELECT r.id FROM billing.manual_receivable r WHERE ${where} ORDER BY r.id FOR UPDATE`);
+    await tx.execute(
+      sql`SELECT r.id FROM billing.manual_receivable r WHERE ${where} ORDER BY r.id FOR UPDATE`,
+    );
   }
   const res = await tx.execute<{
     id: string;

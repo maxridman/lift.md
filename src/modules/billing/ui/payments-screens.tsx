@@ -372,9 +372,7 @@ export function PaymentScreen({
         empty={{ title: t("noAllocations") }}
       />
       {canAllocate ? (
-        <p className="text-secondary text-text-muted">
-          {t("openHint", { count: openCount })}
-        </p>
+        <p className="text-secondary text-text-muted">{t("openHint", { count: openCount })}</p>
       ) : null}
       <ConfirmDialog
         open={confirm === "allocate"}

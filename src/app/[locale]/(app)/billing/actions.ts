@@ -281,12 +281,11 @@ export async function sendStatementDocumentsAction(raw: unknown) {
 
 /** CRM revision 1, remark 9: a receivable added by hand (idempotent per submit). */
 export async function addReceivableAction(raw: unknown) {
-  return runAction(
-    raw,
-    addReceivableSchema,
-    (ctx, i, tx) => addReceivable(tx ?? getDb(), ctx, i),
-    { ...BILLING, name: "billing.addReceivable", idempotency: { scope: "billing.receivable" } },
-  );
+  return runAction(raw, addReceivableSchema, (ctx, i, tx) => addReceivable(tx ?? getDb(), ctx, i), {
+    ...BILLING,
+    name: "billing.addReceivable",
+    idempotency: { scope: "billing.receivable" },
+  });
 }
 
 export async function voidReceivableAction(raw: unknown) {

@@ -23,7 +23,9 @@ export default async function PaymentPage({
   const view = await orNotFound(getPayment(getDb(), actor, { paymentId: idParam(id) }));
   const [client] = await clientNames(actor, [view.payment.clientId]);
   const against = view.payment.receivableTypeId
-    ? (await listReceivableTypes(getDb(), actor)).find((x) => x.id === view.payment.receivableTypeId)
+    ? (await listReceivableTypes(getDb(), actor)).find(
+        (x) => x.id === view.payment.receivableTypeId,
+      )
     : undefined;
   const tt = await getTranslations("billing.receivableTypes");
   const againstLabel = against ? typeLabel((k) => tt(k as never), against) : null;

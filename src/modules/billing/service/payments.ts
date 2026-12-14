@@ -63,8 +63,7 @@ const clock = (deps: Deps) => (deps.now ?? (() => new Date()))();
 
 /** What one allocation pays: an approved statement or a receivable added by hand. */
 export type AllocationPlan =
-  | { statementId: string; amountBani: bigint }
-  | { receivableId: string; amountBani: bigint };
+  { statementId: string; amountBani: bigint } | { receivableId: string; amountBani: bigint };
 
 /** An open item to pay: a statement unless `kind` says receivable. */
 export interface PlannableItem {
@@ -135,9 +134,14 @@ async function againstScope(
 ): Promise<{ statements: StatementSource | "all" | "none"; receivableTypeId?: string }> {
   if (!typeId) return { statements: "all" };
   const type = await selectReceivableType(tx, typeId);
-  if (!type) throw new Conflict("allocation_refused", [{ path: "againstTypeId", code: "unknown_type" }]);
+  if (!type)
+    throw new Conflict("allocation_refused", [{ path: "againstTypeId", code: "unknown_type" }]);
   const statements =
-    type.code === "maintenance" ? "period" : type.code === "project_contract" ? "milestone" : "none";
+    type.code === "maintenance"
+      ? "period"
+      : type.code === "project_contract"
+        ? "milestone"
+        : "none";
   return { statements, receivableTypeId: typeId };
 }
 
@@ -232,7 +236,10 @@ async function checkedList(
         : [`r:${a.receivableId}`, `allocate.${i}.receivableId`];
     const left = owed.get(key);
     if (left === undefined) {
-      errors.push({ path, code: "statementId" in a ? "statement_not_open" : "receivable_not_open" });
+      errors.push({
+        path,
+        code: "statementId" in a ? "statement_not_open" : "receivable_not_open",
+      });
     } else if (a.amountBani > left) {
       errors.push({ path: `allocate.${i}.amountBani`, code: "over_outstanding" });
     }
@@ -310,7 +317,10 @@ export async function recordPayment(
       const pg = postgresError(error);
       // An unknown client id fails the foreign key: report it as not found.
       if (pg?.code === "23503" && pg.constraint === "payment_client_fk") throw new NotFound();
-      if (pg?.code === "23503" && pg.constraint === "payment_receivable_type_id_receivable_type_id_fk") {
+      if (
+        pg?.code === "23503" &&
+        pg.constraint === "payment_receivable_type_id_receivable_type_id_fk"
+      ) {
         throw new Conflict("allocation_refused", [{ path: "againstTypeId", code: "unknown_type" }]);
       }
       throw error;
