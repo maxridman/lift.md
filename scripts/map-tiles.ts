@@ -1,11 +1,14 @@
 /**
  * Puts the self-hosted map of Moldova into the bucket (ADR-071 phase 6):
- *   pnpm map:tiles moldova.pmtiles [--key map/moldova-20261214.pmtiles]
+ *   pnpm map:tiles moldova.pmtiles --sha256 <hex from moldova.pmtiles.sha256>
+ *     [--key map/moldova-20261214.pmtiles]
  * The file comes from the "map tiles" GitHub workflow (prerelease
- * "map-tiles"). The script checks it is a PMTiles v3 archive under 250 MB,
+ * "map-tiles"). The script checks the file matches the sha256 published
+ * beside it, that it is a PMTiles v3 archive under 250 MB,
  * uploads it under a new key and prints the MAP_TILES_KEY to set; the old
  * file stays until the new one is live, so switching back is one variable.
  */
+import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
 
@@ -26,12 +29,20 @@ export function checkPmtiles(bytes: Uint8Array): string | null {
 
 async function main(): Promise<void> {
   const { values, positionals } = parseArgs({
-    options: { key: { type: "string" } },
+    options: { key: { type: "string" }, sha256: { type: "string" } },
     allowPositionals: true,
   });
   const file = positionals[0];
-  if (!file) throw new Error("usage: pnpm map:tiles <file.pmtiles> [--key map/<name>.pmtiles]");
+  if (!file || !values.sha256) {
+    throw new Error(
+      "usage: pnpm map:tiles <file.pmtiles> --sha256 <hex> [--key map/<name>.pmtiles]",
+    );
+  }
   const bytes = new Uint8Array(await readFile(file));
+  const digest = createHash("sha256").update(bytes).digest("hex");
+  if (digest !== values.sha256.trim().toLowerCase()) {
+    throw new Error("sha256 does not match the published file");
+  }
   const problem = checkPmtiles(bytes);
   if (problem) throw new Error(problem);
   const day = new Date().toISOString().slice(0, 10).replaceAll("-", "");

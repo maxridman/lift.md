@@ -42,7 +42,7 @@ export default async function FieldElevatorPage({
   const db = getDb();
   const elevator = await orNotFound(getElevator(db, actor, id));
   const where = (stopped: boolean) =>
-    elevator.building ? (
+    elevator.building && can(actor, "register.map.read") ? (
       <FieldLocationCard
         elevatorId={elevator.id}
         label={`${elevator.building.addressLine}, ${elevator.building.locality}`}

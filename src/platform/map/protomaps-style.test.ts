@@ -19,8 +19,15 @@ function fontsOf(layers: readonly unknown[]): Set<string> {
 
 describe("protomapsStyle", () => {
   it("reads tiles, fonts and icons only from the app's own origin", () => {
-    const style = protomapsStyle({ flavor: "light", origin: ORIGIN, lang: "ro" });
-    expect(style.sources.protomaps.url).toBe(`pmtiles://${ORIGIN}/api/v1/map/tiles`);
+    const style = protomapsStyle({
+      flavor: "light",
+      origin: ORIGIN,
+      lang: "ro",
+      version: "map/m.pmtiles",
+    });
+    expect(style.sources.protomaps.url).toBe(
+      `pmtiles://${ORIGIN}/api/v1/map/tiles?v=map%2Fm.pmtiles`,
+    );
     expect(style.glyphs).toBe(`${ORIGIN}/map/fonts/{fontstack}/{range}.pbf`);
     expect(style.sprite).toBe(`${ORIGIN}/map/sprites/v4/light`);
     // Only the attribution links leave the app (they open in a new tab, nothing loads).
@@ -31,13 +38,21 @@ describe("protomapsStyle", () => {
   });
 
   it("uses the dark icons for the dark flavor and labels in the asked language", () => {
-    const style = protomapsStyle({ flavor: "dark", origin: ORIGIN, lang: "ru" });
+    const style = protomapsStyle({
+      flavor: "dark",
+      origin: ORIGIN,
+      lang: "ru",
+      version: "map/m.pmtiles",
+    });
     expect(style.sprite).toBe(`${ORIGIN}/map/sprites/v4/dark`);
     expect(JSON.stringify(style.layers)).toContain("name:ru");
   });
 
   it("only needs the fonts shipped in public/map/fonts", () => {
-    const fonts = fontsOf(protomapsStyle({ flavor: "light", origin: ORIGIN, lang: "ro" }).layers);
+    const fonts = fontsOf(
+      protomapsStyle({ flavor: "light", origin: ORIGIN, lang: "ro", version: "map/m.pmtiles" })
+        .layers,
+    );
     expect(fonts.size).toBeGreaterThan(0);
     for (const font of fonts) {
       expect(["Noto Sans Regular", "Noto Sans Medium", "Noto Sans Italic"]).toContain(font);

@@ -68,6 +68,7 @@ vi.mock("maplibre-gl", () => ({
   NavigationControl: class {},
   getVersion: () => "test",
   setWorkerUrl: vi.fn(),
+  addProtocol: vi.fn(),
 }));
 vi.mock("maplibre-gl/dist/maplibre-gl.css", () => ({}));
 

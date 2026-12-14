@@ -79,4 +79,18 @@ describe("phonePosition", () => {
     telegram(null, false);
     await expect(phonePosition()).rejects.toMatchObject({ problem: "denied" });
   });
+
+  it("gives up when Telegram never answers", async () => {
+    vi.useFakeTimers();
+    try {
+      const manager = telegram(null);
+      manager.getLocation.mockImplementation(() => undefined);
+      const asked = phonePosition();
+      const outcome = expect(asked).rejects.toMatchObject({ problem: "timeout" });
+      await vi.advanceTimersByTimeAsync(20_000);
+      await outcome;
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

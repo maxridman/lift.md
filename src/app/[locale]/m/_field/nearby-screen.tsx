@@ -6,7 +6,7 @@ import { useMemo, useState } from "react";
 
 import { Link } from "@/i18n/navigation";
 import { nearestBuildings } from "@/modules/register/engine/map-filter";
-import type { MapBuilding } from "@/modules/register/service/locations";
+import type { MapBuilding } from "@/modules/register";
 import {
   Alert,
   Badge,

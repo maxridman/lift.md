@@ -153,9 +153,6 @@ export const building = registerSchema.table(
   (t) => [
     index("building_client_idx").on(t.clientId),
     index("building_address_trgm").using("gin", sql`${t.addressLine} gin_trgm_ops`),
-    index("building_pinned_idx")
-      .on(t.id)
-      .where(sql`${t.lat} IS NOT NULL AND ${t.archivedAt} IS NULL`),
     check(
       "building_location_pair_ck",
       sql`(${t.lat} IS NULL) = (${t.lon} IS NULL)
@@ -165,7 +162,7 @@ export const building = registerSchema.table(
       "building_location_meta_ck",
       sql`(${t.lat} IS NULL AND ${t.locationSource} IS NULL AND ${t.locationPrecision} IS NULL
           AND ${t.locationAccuracyM} IS NULL AND ${t.locationSetAt} IS NULL
-          AND ${t.locationCheckedAt} IS NULL)
+          AND ${t.locationSetBy} IS NULL AND ${t.locationCheckedAt} IS NULL)
         OR (${t.lat} IS NOT NULL AND ${t.locationSource} IS NOT NULL AND ${t.locationSetAt} IS NOT NULL)`,
     ),
     check(

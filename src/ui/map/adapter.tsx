@@ -252,6 +252,21 @@ function MapFrame({
   );
 }
 
+/**
+ * Swaps the style when the theme changes, after the map was created with the
+ * first one. Not diffed: a diff against our added layers would drop them
+ * without firing style.load again.
+ */
+function useStyleSwitch(mapRef: { readonly current: MapLibreMap | null }, styleUrl: string): void {
+  const applied = useRef(styleUrl);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || applied.current === styleUrl) return;
+    applied.current = styleUrl;
+    map.setStyle(styleUrl, { diff: false });
+  }, [mapRef, styleUrl]);
+}
+
 /** Creates a MapLibre map on the element and reports when it is drawn or failed. */
 function createMap(
   element: HTMLElement,
@@ -331,11 +346,8 @@ export function MapViewImpl(props: MapViewProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Light and dark: a new style drops our layers, and style.load adds them back.
-  useEffect(() => {
-    const map = mapRef.current;
-    if (map?.loaded()) map.setStyle(styleUrl);
-  }, [styleUrl]);
+  // Light and dark: a full style reload (no diff) fires style.load, which adds our layers back.
+  useStyleSwitch(mapRef, styleUrl);
 
   useEffect(() => {
     mapRef.current
@@ -351,9 +363,10 @@ export function MapViewImpl(props: MapViewProps) {
     const map = mapRef.current;
     if (!map?.getLayer("lift-pins")) return;
     map.setLayoutProperty("lift-pins", "icon-size", iconSize(props.selectedId));
-    const pin = props.pins.find((p) => p.id === props.selectedId);
+    // Only a new selection moves the view; a re-render with new pin arrays doesn't.
+    const pin = latest.current.pins.find((p) => p.id === props.selectedId);
     if (pin) map.easeTo({ center: [pin.lon, pin.lat], zoom: Math.max(map.getZoom(), 15) });
-  }, [props.selectedId, props.pins]);
+  }, [props.selectedId]);
 
   return (
     <MapFrame
@@ -414,10 +427,7 @@ export function LocationPickerImpl(props: LocationPickerProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  useEffect(() => {
-    const map = mapRef.current;
-    if (map?.loaded()) map.setStyle(styleUrl);
-  }, [styleUrl]);
+  useStyleSwitch(mapRef, styleUrl);
 
   // A value typed into the form fields moves the marker too.
   useEffect(() => {

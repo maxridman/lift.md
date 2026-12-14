@@ -24,6 +24,8 @@ export interface ProtomapsStyleInput {
   /** The app's origin, e.g. https://crm.lift.md (MapLibre needs absolute URLs). */
   origin: string;
   lang: MapLang;
+  /** Names the file (its object key), so a new file never mixes with cached ranges of the old one. */
+  version: string;
 }
 
 export function protomapsStyle(input: ProtomapsStyleInput) {
@@ -35,7 +37,7 @@ export function protomapsStyle(input: ProtomapsStyleInput) {
     sources: {
       [SOURCE]: {
         type: "vector" as const,
-        url: `pmtiles://${origin}/api/v1/map/tiles`,
+        url: `pmtiles://${origin}/api/v1/map/tiles?v=${encodeURIComponent(input.version)}`,
         attribution: ATTRIBUTION,
       },
     },

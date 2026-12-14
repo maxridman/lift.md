@@ -32,29 +32,29 @@ const LOCATION_COLUMNS = {
   checkedAt: building.locationCheckedAt,
 };
 
-/** A building's pin, locked for update; by building or through one of its lifts. */
+/**
+ * A building's pin, locked for update; by building or through one of its live
+ * lifts. The lift's building is resolved inside the locking statement, so a
+ * lift moved meanwhile can't lock the wrong building.
+ */
 export async function selectLocationForUpdate(
   tx: DbExecutor,
   target: { buildingId?: string | undefined; elevatorId?: string | undefined },
 ): Promise<LocationRow | undefined> {
-  const buildingId = target.buildingId ?? (await buildingOfElevator(tx, target.elevatorId!));
-  if (!buildingId) return undefined;
+  const which = target.buildingId
+    ? eq(building.id, target.buildingId)
+    : eq(
+        building.id,
+        sql`(SELECT ${elevator.buildingId} FROM ${elevator}
+              WHERE ${elevator.id} = ${target.elevatorId!} AND ${elevator.archivedAt} IS NULL)`,
+      );
   const [row] = await tx
     .select(LOCATION_COLUMNS)
     .from(building)
-    .where(eq(building.id, buildingId))
+    .where(which)
     .limit(1)
     .for("update");
   return row;
-}
-
-async function buildingOfElevator(tx: DbExecutor, elevatorId: string): Promise<string | undefined> {
-  const [row] = await tx
-    .select({ buildingId: elevator.buildingId })
-    .from(elevator)
-    .where(and(eq(elevator.id, elevatorId), isNull(elevator.archivedAt)))
-    .limit(1);
-  return row?.buildingId;
 }
 
 export interface LocationWrite {
@@ -160,7 +160,16 @@ export async function selectUnpinnedBuildings(db: DbExecutor, limit: number) {
     })
     .from(building)
     .innerJoin(client, eq(client.id, building.clientId))
-    .where(and(isNull(building.lat), isNull(building.archivedAt), isNull(client.archivedAt)))
+    .where(
+      and(
+        isNull(building.lat),
+        isNull(building.archivedAt),
+        isNull(client.archivedAt),
+        // Same set as countUnpinnedBuildings: only buildings with an active lift.
+        sql`EXISTS (SELECT 1 FROM ${elevator} WHERE ${elevator.buildingId} = ${building.id}
+                 AND ${elevator.archivedAt} IS NULL AND ${elevator.status} = 'active')`,
+      ),
+    )
     .orderBy(building.locality, building.addressLine, building.id)
     .limit(limit);
 }

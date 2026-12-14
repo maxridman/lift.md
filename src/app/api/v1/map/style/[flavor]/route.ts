@@ -33,7 +33,7 @@ export function GET(
       const asked = url.searchParams.get("lang");
       const lang = MAP_LANGS.find((l) => l === asked) ?? "ro";
       const origin = env.APP_URL ? new URL(env.APP_URL).origin : url.origin;
-      return protomapsStyle({ flavor: known, origin, lang });
+      return protomapsStyle({ flavor: known, origin, lang, version: env.MAP_TILES_KEY });
     },
     "map.style",
   );

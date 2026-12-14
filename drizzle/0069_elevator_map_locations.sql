@@ -9,12 +9,11 @@ ALTER TABLE "register"."building" ADD COLUMN "location_set_at" timestamp with ti
 ALTER TABLE "register"."building" ADD COLUMN "location_set_by" uuid;--> statement-breakpoint
 ALTER TABLE "register"."building" ADD COLUMN "location_checked_at" timestamp with time zone;--> statement-breakpoint
 ALTER TABLE "register"."building" ADD COLUMN "location_checked_by" uuid;--> statement-breakpoint
-CREATE INDEX "building_pinned_idx" ON "register"."building" USING btree ("id") WHERE "register"."building"."lat" IS NOT NULL AND "register"."building"."archived_at" IS NULL;--> statement-breakpoint
 ALTER TABLE "register"."building" ADD CONSTRAINT "building_location_pair_ck" CHECK (("register"."building"."lat" IS NULL) = ("register"."building"."lon" IS NULL)
         AND ("register"."building"."lat" IS NULL OR ("register"."building"."lat" BETWEEN -90 AND 90 AND "register"."building"."lon" BETWEEN -180 AND 180)));--> statement-breakpoint
 ALTER TABLE "register"."building" ADD CONSTRAINT "building_location_meta_ck" CHECK (("register"."building"."lat" IS NULL AND "register"."building"."location_source" IS NULL AND "register"."building"."location_precision" IS NULL
           AND "register"."building"."location_accuracy_m" IS NULL AND "register"."building"."location_set_at" IS NULL
-          AND "register"."building"."location_checked_at" IS NULL)
+          AND "register"."building"."location_set_by" IS NULL AND "register"."building"."location_checked_at" IS NULL)
         OR ("register"."building"."lat" IS NOT NULL AND "register"."building"."location_source" IS NOT NULL AND "register"."building"."location_set_at" IS NOT NULL));--> statement-breakpoint
 ALTER TABLE "register"."building" ADD CONSTRAINT "building_location_source_ck" CHECK ("register"."building"."location_source" IS NULL OR "register"."building"."location_source" IN ('geocoded','manual','field','import'));--> statement-breakpoint
 ALTER TABLE "register"."building" ADD CONSTRAINT "building_location_precision_ck" CHECK ("register"."building"."location_precision" IS NULL OR "register"."building"."location_precision" IN ('exact','house','street','locality'));--> statement-breakpoint

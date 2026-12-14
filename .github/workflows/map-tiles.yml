@@ -2,14 +2,13 @@
 # the latest Protomaps daily build of OpenStreetMap (go-pmtiles reads only the
 # byte ranges it needs) and attaches the file to the prerelease "map-tiles".
 # Then `pnpm map:tiles <file>` puts it in the bucket and MAP_TILES_KEY points
-# the app at it (docs/DEPLOYMENT.md). Run by hand twice a year, or when this
-# workflow changes.
+# the app at it (docs/DEPLOYMENT.md). Run by hand (Actions > map tiles > Run
+# workflow) twice a year. Manual only: it holds a write token, so a pull
+# request can't run its own copy and replace the published file.
 name: map tiles
 
 on:
   workflow_dispatch:
-  pull_request:
-    paths: [".github/workflows/map-tiles.yml"]
 
 permissions:
   contents: write
@@ -23,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      PMTILES_IMAGE: protomaps/go-pmtiles:v1.31.2
+      PMTILES_IMAGE: protomaps/go-pmtiles:v1.31.2@sha256:06574f01f55a78f78f887bc7ebf729a5c093c0d6e17d9876300cfcb0758b59d3
       # Moldova's borders (west, south, east, north). z14 keeps the file near 160 MB
       # (z15 was 322 MB); MapLibre draws z15+ from z14 tiles.
       BBOX: "26.60,45.44,30.16,48.50"
@@ -37,10 +36,12 @@ jobs:
           echo "key=$key" >> "$GITHUB_OUTPUT"
           echo "Using build $key"
       - name: Extract Moldova
+        env:
+          BUILD_KEY: ${{ steps.build.outputs.key }}
         run: |
           mkdir -p out
           docker run --rm -v "$PWD/out:/out" "$PMTILES_IMAGE" extract \
-            "https://build.protomaps.com/${{ steps.build.outputs.key }}" /out/moldova.pmtiles \
+            "https://build.protomaps.com/$BUILD_KEY" /out/moldova.pmtiles \
             --bbox="$BBOX" --maxzoom="$MAXZOOM"
           docker run --rm -v "$PWD/out:/out" "$PMTILES_IMAGE" show /out/moldova.pmtiles | head -30
           size=$(stat -c %s out/moldova.pmtiles)
@@ -51,8 +52,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          BUILD_KEY: ${{ steps.build.outputs.key }}
         run: |
-          notes="Moldova extract of Protomaps build ${{ steps.build.outputs.key }} (bbox $BBOX, z0-$MAXZOOM). © OpenStreetMap contributors, ODbL."
+          notes="Moldova extract of Protomaps build $BUILD_KEY (bbox $BBOX, z0-$MAXZOOM). © OpenStreetMap contributors, ODbL."
           gh release view map-tiles >/dev/null 2>&1 \
             || gh release create map-tiles --prerelease --title "Map tiles (Moldova)" --notes "$notes" --target "$GITHUB_SHA"
           gh release edit map-tiles --notes "$notes"

@@ -68,6 +68,8 @@ export function createNominatimGeocoder(options: NominatimOptions) {
       url.searchParams.set("accept-language", "ro");
       const response = await doFetch(url, {
         headers: { "User-Agent": options.userAgent, Accept: "application/json" },
+        // The configured server answers itself; a redirect elsewhere is refused.
+        redirect: "error",
         signal: AbortSignal.timeout(timeoutMs),
       });
       if (!response.ok) throw new NominatimError(response.status);

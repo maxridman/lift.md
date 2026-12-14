@@ -74,11 +74,20 @@ function fromBrowser(geolocation: Geolocation): Promise<PhonePosition> {
   });
 }
 
+/** Telegram may never call back (a dismissed prompt); give up like the browser does. */
+function withTimeout<T>(promise: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new PositionError("timeout")), TIMEOUT_MS);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+
 export async function phonePosition(): Promise<PhonePosition> {
   if (inTelegram()) {
     const app = await loadTelegram();
     if (app?.LocationManager && app.isVersionAtLeast("8.0")) {
-      return fromTelegram(app.LocationManager);
+      return withTimeout(fromTelegram(app.LocationManager));
     }
   }
   if (typeof navigator === "undefined" || !navigator.geolocation) {

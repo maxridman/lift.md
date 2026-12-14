@@ -58,7 +58,8 @@ export default async function ElevatorPage({
         feesVisible={canSeeFees(actor)}
         qr={qr}
         location={
-          elevator.building ? (
+          // The map needs register.map.read (its style and tiles routes check it too).
+          elevator.building && can(actor, "register.map.read") ? (
             <LocationCard
               elevatorId={elevator.id}
               buildingId={elevator.building.id}
