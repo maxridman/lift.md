@@ -134,7 +134,7 @@ async function againstScope(
 ): Promise<{ statements: StatementSource | "all" | "none"; receivableTypeId?: string }> {
   if (!typeId) return { statements: "all" };
   const type = await selectReceivableType(tx, typeId);
-  if (!type)
+  if (!type || type.archivedAt !== null)
     throw new Conflict("allocation_refused", [{ path: "againstTypeId", code: "unknown_type" }]);
   const statements =
     type.code === "maintenance"
@@ -149,7 +149,8 @@ async function againstScope(
  * Applies `allocate` to a locked payment: checks the statements and
  * receivables belong to the payment's client, are open and still owe at
  * least the amount, and that the payment has enough left. Oldest-first pays
- * only items of the payment's "against" type when it has one. Lock order
+ * only items of the payment's "against" type when it has one; an explicit
+ * list is the accountant's own pick and is applied as listed. Lock order
  * (ADR-055, ADR-074): the payment, then statements, then receivables; this
  * function takes all three.
  */

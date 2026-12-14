@@ -784,7 +784,19 @@
     "printer_disabled": "This printer is disabled. Pick another or enable it under Printers.",
     "print_job_started": "The printer already took this job; it can no longer be cancelled.",
     "not_demo_printer": "Only the demo printer can pretend a state.",
-    "not_zebra_printer": "The demo printer has no secret."
+    "not_zebra_printer": "The demo printer has no secret.",
+    "issued_in_future": "The issue date can't be in the future.",
+    "issuedInFuture": "The issue date can't be in the future.",
+    "receivable_paid": "This receivable has payments; reverse them first.",
+    "receivable_voided": "This receivable is already voided.",
+    "receivable_not_open": "This receivable is no longer open.",
+    "over_outstanding": "The amount is more than what is still owed.",
+    "type_in_use": "This type can't be archived.",
+    "builtIn": "Maintenance and Project Contract label statements and can't be archived.",
+    "type_name_taken": "A type with this name already exists.",
+    "nameTaken": "A type with this name already exists.",
+    "unknown_type": "This type doesn't exist or is archived.",
+    "unknownType": "This type doesn't exist or is archived."
   },
   "users": {
     "title": "Users",
@@ -2221,7 +2233,6 @@
       "outstandingItem": "Left to pay",
       "from": "Issued from",
       "to": "Issued to",
-      "allTypes": "All types",
       "noItems": "Nothing open for these filters",
       "add": "Add receivable",
       "addIntro": "Money a client owes that no statement bills, such as an office rent or an agreed instalment.",
@@ -2232,9 +2243,10 @@
       "voidTitle": "Void this receivable?",
       "voidDescription": "It stays in the history as voided. A receivable with payments applied can't be voided; take the payments off first.",
       "voided": "Receivable voided",
-      "manageTypes": "Receivable types",
       "itemDescription": "Description",
-      "searchItems": "Search clients or items"
+      "searchItems": "Search clients or items",
+      "noOpenItems": "Nothing is owed right now",
+      "itemsTruncated": "Showing the first {n} open items. Narrow the filters to see the rest."
     },
     "account": {
       "description": "The client's approved statements and the payments received.",

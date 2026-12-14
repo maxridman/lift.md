@@ -31,9 +31,10 @@ import { PAYMENT_METHODS } from "../db/schema";
 import type { OpenStatement } from "../db/payments";
 import { recordPaymentSchema } from "../schemas";
 import type { PaymentView, ReceivableView } from "../service/payments";
-import { OpenItems, typeOptions } from "./open-items";
+import { OpenItems } from "./open-items";
+import { typeOptions } from "./receivable-type-label";
 import { paymentTableDef, plainTableDef, receivableTableDef } from "./table-defs";
-import type { ReceivableTypeRow } from "../db/receivables";
+import type { OpenReceivable, ReceivableTypeRow } from "../db/receivables";
 
 type Action = (values: unknown) => Promise<ActionResult<unknown>>;
 type ClientName = Record<string, string>;
@@ -56,7 +57,7 @@ export function PaymentsScreen({
   types?: readonly ReceivableTypeRow[];
   payments: PaymentView[];
   clients: { id: string; name: string; idno: string | null }[];
-  /** Clients a payment can be recorded for (with an approved statement). */
+  /** Clients a payment can be recorded for (an approved statement or a receivable). */
   pickable: { id: string; name: string; idno: string | null }[];
   canWrite: boolean;
   record: Action;
@@ -65,6 +66,7 @@ export function PaymentsScreen({
   const t = useTranslations("billing.payments");
   const tt = useTranslations("billing.receivableTypes");
   const tn = useTranslations("nav");
+  const locale = useLocale();
   const [state, setState] = useTableUrlState(paymentTableDef);
   const [open, setOpen] = useState(false);
   const names: ClientName = Object.fromEntries(clients.map((c) => [c.id, c.name]));
@@ -151,7 +153,7 @@ export function PaymentsScreen({
             method: "bank_transfer",
             reference: "",
             allocate: "oldest",
-            againstTypeId: null,
+            againstTypeId: "",
           }}
           fields={[
             {
@@ -180,7 +182,7 @@ export function PaymentsScreen({
               label: t("against"),
               hint: t("againstHint"),
               kind: "select",
-              options: typeOptions(tt, types),
+              options: [{ value: "", label: t("againstAny") }, ...typeOptions(tt, types, locale)],
             },
             {
               name: "allocate",
@@ -224,7 +226,7 @@ export function PaymentScreen({
       reversedAt: Date | null;
     }[];
     open: OpenStatement[];
-    openReceivables: unknown[];
+    openReceivables: readonly OpenReceivable[];
   };
   /** What the payment is against, already labelled; null when not said. */
   againstLabel?: string | null;

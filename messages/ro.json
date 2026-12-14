@@ -784,7 +784,19 @@
     "printer_disabled": "Imprimanta este dezactivată. Alegeți alta sau activați-o în Imprimante.",
     "print_job_started": "Imprimanta a preluat deja lucrarea; nu mai poate fi anulată.",
     "not_demo_printer": "Doar imprimanta demo poate simula o stare.",
-    "not_zebra_printer": "Imprimanta demo nu are secret."
+    "not_zebra_printer": "Imprimanta demo nu are secret.",
+    "issued_in_future": "Data emiterii nu poate fi în viitor.",
+    "issuedInFuture": "Data emiterii nu poate fi în viitor.",
+    "receivable_paid": "Această creanță are plăți; anulați-le mai întâi.",
+    "receivable_voided": "Această creanță este deja anulată.",
+    "receivable_not_open": "Această creanță nu mai este deschisă.",
+    "over_outstanding": "Suma depășește restul de plată.",
+    "type_in_use": "Acest tip nu poate fi arhivat.",
+    "builtIn": "Mentenanță și Contract de Proiect marchează actele și nu pot fi arhivate.",
+    "type_name_taken": "Există deja un tip cu acest nume.",
+    "nameTaken": "Există deja un tip cu acest nume.",
+    "unknown_type": "Acest tip nu există sau este arhivat.",
+    "unknownType": "Acest tip nu există sau este arhivat."
   },
   "users": {
     "title": "Utilizatori",
@@ -2221,7 +2233,6 @@
       "outstandingItem": "Rămas de plată",
       "from": "Emis de la",
       "to": "Emis până la",
-      "allTypes": "Toate tipurile",
       "noItems": "Nimic deschis pentru aceste filtre",
       "add": "Adaugă creanță",
       "addIntro": "Bani datorați de client pe care nu-i facturează niciun decont, de exemplu chiria unui oficiu sau o tranșă convenită.",
@@ -2232,9 +2243,10 @@
       "voidTitle": "Anulați această creanță?",
       "voidDescription": "Rămâne în istoric ca anulată. O creanță cu plăți aplicate nu poate fi anulată; retrageți mai întâi plățile.",
       "voided": "Creanță anulată",
-      "manageTypes": "Tipuri de creanțe",
       "itemDescription": "Descriere",
-      "searchItems": "Căutați clienți sau poziții"
+      "searchItems": "Căutați clienți sau poziții",
+      "noOpenItems": "Momentan nu este nimic de încasat",
+      "itemsTruncated": "Se afișează primele {n} poziții deschise. Restrângeți filtrele pentru a le vedea pe celelalte."
     },
     "account": {
       "description": "Actele aprobate ale clientului și plățile primite.",

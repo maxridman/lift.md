@@ -1,7 +1,7 @@
 "use client";
 
 import { Pencil, Plus } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
 import type { ActionResult } from "@/platform/action";
@@ -17,7 +17,7 @@ import {
 
 import type { ReceivableTypeRow } from "../db/receivables";
 import { createReceivableTypeSchema, updateReceivableTypeSchema } from "../schemas";
-import { typeLabel } from "./open-items";
+import { typeLabel } from "./receivable-type-label";
 import { receivableTypeTableDef } from "./table-defs";
 
 type Action = (values: unknown) => Promise<ActionResult<unknown>>;
@@ -41,11 +41,12 @@ export function ReceivableTypesScreen({
 }) {
   const t = useTranslations("billing.typesSettings");
   const tt = useTranslations("billing.receivableTypes");
+  const locale = useLocale();
   const tn = useTranslations("nav");
   const [state, setState] = useTableUrlState(receivableTypeTableDef);
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<ReceivableTypeRow | null>(null);
-  const rows = types.toSorted((a, b) => typeLabel(tt, a).localeCompare(typeLabel(tt, b)));
+  const rows = types.toSorted((a, b) => typeLabel(tt, a).localeCompare(typeLabel(tt, b), locale));
 
   const columns: DataTableColumn<ReceivableTypeRow>[] = [
     {

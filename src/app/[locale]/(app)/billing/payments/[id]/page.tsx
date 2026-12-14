@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server";
 
 import { getPayment, listReceivableTypes } from "@/modules/billing";
-import { typeLabel } from "@/modules/billing/ui/open-items";
+import { typeLabel } from "@/modules/billing/ui/receivable-type-label";
 import { PaymentScreen } from "@/modules/billing/ui/payments-screens";
 import { can } from "@/platform/actor";
 import { getDb } from "@/platform/db";

@@ -58,7 +58,7 @@ async function openItemsProps(
 ) {
   const db = getDb();
   const canWrite = can(actor, "billing.payment.write");
-  const [items, types] = await Promise.all([
+  const [{ items, truncated }, types] = await Promise.all([
     listOpenItems(db, actor),
     listReceivableTypes(db, actor),
   ]);
@@ -76,6 +76,7 @@ async function openItemsProps(
   ]);
   return {
     items,
+    truncated,
     types,
     clients: Object.fromEntries(named.map((c) => [c.id, c.name])),
     pickable: pickable.toSorted((a, b) => a.name.localeCompare(b.name, locale)),

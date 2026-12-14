@@ -203,7 +203,10 @@ export const recordPaymentSchema = z.object({
    * What the payment is against (CRM revision 1, remark 10): a receivable
    * type. Oldest-first then pays only open items of that type.
    */
-  againstTypeId: z.uuid().nullish(),
+  againstTypeId: z
+    .uuid()
+    .nullish()
+    .or(z.literal("").transform(() => null)),
 });
 
 /** Bank matching (M3): statements quoted in a payment purpose, and open ones of known payers. */

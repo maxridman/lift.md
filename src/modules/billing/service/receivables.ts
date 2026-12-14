@@ -14,6 +14,7 @@ import {
   type OpenItemRow,
   type ReceivableTypeRow,
   selectManualReceivable,
+  OPEN_ITEMS_LIMIT,
   selectOpenItems,
   selectReceivableType,
   selectReceivableTypes,
@@ -39,6 +40,9 @@ const READ = "billing.read" as const;
 const MANAGE = "billing.receivable_type.manage" as const;
 
 type Deps = { now?: () => Date };
+
+/** Built-in types that label statements; they cannot be archived. */
+const STATEMENT_TYPE_CODES = new Set(["maintenance", "project_contract"]);
 const clock = (deps: Deps) => (deps.now ?? (() => new Date()))();
 
 export type ReceivableType = ReceivableTypeRow;
@@ -105,6 +109,9 @@ export async function updateReceivableType(
     .transaction(async (tx) => {
       const before = await selectReceivableType(tx, data.typeId);
       if (!before) throw new NotFound();
+      // Statements map onto these two (ADR-074); archiving them would hide that.
+      if (data.archived && STATEMENT_TYPE_CODES.has(before.code ?? ""))
+        throw new Conflict("type_in_use", [{ path: "archived", code: "builtIn" }]);
       const archivedAt = data.archived ? (before.archivedAt ?? at) : null;
       await updateReceivableTypeRow(tx, data.typeId, {
         name: data.name,
@@ -226,14 +233,15 @@ export async function listOpenItems(
   ctx: ActorContext,
   input: z.input<typeof listOpenItemsSchema> = {},
   deps: Deps = {},
-): Promise<OpenItem[]> {
+): Promise<{ items: OpenItem[]; truncated: boolean }> {
   authorize(ctx, READ);
   const f = listOpenItemsSchema.parse(input);
   const today = todayInChisinau(clock(deps));
   const rows = await selectOpenItems(db, f);
-  return rows.map((r) => ({
+  const items = rows.slice(0, OPEN_ITEMS_LIMIT).map((r) => ({
     ...r,
     outstandingBani: r.totalBani - r.paidBani,
     overdue: r.dueDate !== null && r.dueDate < today,
   }));
+  return { items, truncated: rows.length > OPEN_ITEMS_LIMIT };
 }

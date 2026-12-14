@@ -124,11 +124,13 @@ BEGIN
   IF TG_OP <> 'UPDATE' THEN
     RAISE EXCEPTION 'receivables are voided, never removed' USING ERRCODE = 'check_violation';
   END IF;
-  IF (OLD.voided_at IS NOT NULL AND NEW.voided_at IS DISTINCT FROM OLD.voided_at)
-     OR NEW.id <> OLD.id OR NEW.client_id <> OLD.client_id
+  IF (OLD.voided_at IS NOT NULL AND (NEW.voided_at IS DISTINCT FROM OLD.voided_at
+                                     OR NEW.voided_by IS DISTINCT FROM OLD.voided_by
+                                     OR NEW.void_reason IS DISTINCT FROM OLD.void_reason))
+     OR NEW.id <> OLD.id OR NEW.client_id <> OLD.client_id OR NEW.type_id <> OLD.type_id
      OR NEW.amount_bani <> OLD.amount_bani OR NEW.issue_date <> OLD.issue_date
      OR NEW.created_by <> OLD.created_by OR NEW.created_at <> OLD.created_at THEN
-    RAISE EXCEPTION 'a receivable keeps its client, amount and issue date, and is voided once'
+    RAISE EXCEPTION 'a receivable keeps its client, type, amount and issue date, and is voided once'
       USING ERRCODE = 'check_violation';
   END IF;
   RETURN NEW;
@@ -148,6 +150,10 @@ BEGIN
     RAISE EXCEPTION 'receivable % paid % but allocations sum to %', NEW.id, NEW.paid_bani, allocated
       USING ERRCODE = 'check_violation';
   END IF;
+  IF NEW.paid_bani > NEW.amount_bani THEN
+    RAISE EXCEPTION 'receivable % paid % above its amount %', NEW.id, NEW.paid_bani, NEW.amount_bani
+      USING ERRCODE = 'check_violation';
+  END IF;
   IF NEW.voided_at IS NOT NULL AND allocated > 0 THEN
     RAISE EXCEPTION 'voided receivable % still has payments', NEW.id USING ERRCODE = 'check_violation';
   END IF;
@@ -156,4 +162,8 @@ END $$;--> statement-breakpoint
 CREATE CONSTRAINT TRIGGER manual_receivable_money_consistent AFTER UPDATE ON billing.manual_receivable
   DEFERRABLE INITIALLY DEFERRED FOR EACH ROW
   WHEN (NEW.paid_bani IS DISTINCT FROM OLD.paid_bani OR NEW.voided_at IS DISTINCT FROM OLD.voided_at)
+  EXECUTE FUNCTION billing.check_receivable_money();--> statement-breakpoint
+-- A receivable inserted by hand must also match its allocations (none yet, so paid 0).
+CREATE CONSTRAINT TRIGGER manual_receivable_money_on_insert AFTER INSERT ON billing.manual_receivable
+  DEFERRABLE INITIALLY DEFERRED FOR EACH ROW
   EXECUTE FUNCTION billing.check_receivable_money();

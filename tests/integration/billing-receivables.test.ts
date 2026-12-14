@@ -295,7 +295,7 @@ describeWithDb("billing receivables added by hand", () => {
     );
     expect(row).toMatchObject({ status: "overdue", outstandingBani: 50_000n, statements: 1 });
     expect(await listBilledClientIds(db, accountant)).toContain(clientId);
-    const items = await listOpenItems(db, accountant, { clientId }, deps);
+    const items = (await listOpenItems(db, accountant, { clientId }, deps)).items;
     expect(items).toEqual([
       expect.objectContaining({
         kind: "receivable",
@@ -306,7 +306,9 @@ describeWithDb("billing receivables added by hand", () => {
         overdue: true,
       }),
     ]);
-    expect(await listOpenItems(db, accountant, { clientId, from: "2026-11-02" }, deps)).toEqual([]);
+    expect(
+      (await listOpenItems(db, accountant, { clientId, from: "2026-11-02" }, deps)).items,
+    ).toEqual([]);
     await expect(listOpenItems(db, servicing, {}, deps)).rejects.toMatchObject({
       code: "forbidden",
     });
@@ -329,9 +331,9 @@ describeWithDb("billing receivables added by hand", () => {
     await expect(
       voidReceivable(db, accountant, { receivableId: wrong, reason: "Introdus greșit" }, deps),
     ).rejects.toMatchObject({ code: "receivable_voided" });
-    expect((await listOpenItems(db, accountant, { clientId }, deps)).map((i) => i.id)).toEqual([
-      receivableId,
-    ]);
+    expect(
+      (await listOpenItems(db, accountant, { clientId }, deps)).items.map((i) => i.id),
+    ).toEqual([receivableId]);
   });
 
   it("pays only items of the type a payment is against, oldest first otherwise", async () => {
@@ -354,10 +356,12 @@ describeWithDb("billing receivables added by hand", () => {
       deps,
     );
     // The statement's type is derived: a servicing month is Maintenance.
-    const items = await listOpenItems(db, accountant, { clientId }, deps);
+    const items = (await listOpenItems(db, accountant, { clientId }, deps)).items;
     expect(items.find((i) => i.kind === "statement")?.typeId).toBe(maintenance);
     expect(
-      (await listOpenItems(db, accountant, { clientId, typeId: office }, deps)).map((i) => i.id),
+      (await listOpenItems(db, accountant, { clientId, typeId: office }, deps)).items.map(
+        (i) => i.id,
+      ),
     ).toEqual([rent]);
 
     // Against Office: the rent, never the statement; the rest stays as credit.
@@ -478,6 +482,19 @@ describeWithDb("billing receivables added by hand", () => {
       db.execute(
         sql`UPDATE billing.manual_receivable SET paid_bani = 5 WHERE id = ${receivableId}`,
       ),
+    ).rejects.toThrow();
+    await expect(
+      db.execute(
+        sql`UPDATE billing.manual_receivable SET type_id = ${await typeId("office")} WHERE id = ${receivableId}`,
+      ),
+    ).rejects.toThrow();
+    // Inserted behind the service with money already "paid": refused at commit.
+    await expect(
+      db.execute(sql`
+        INSERT INTO billing.manual_receivable
+          (id, client_id, type_id, description, amount_bani, paid_bani, issue_date, due_date, created_by)
+        VALUES (${newId()}, ${clientId}, ${await typeId("other")}, 'x', 100, 50,
+                '2026-05-02', '2026-05-20', ${accountant.userId})`),
     ).rejects.toThrow();
     const { paymentId } = await recordPayment(
       db,

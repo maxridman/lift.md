@@ -7,7 +7,8 @@ import { ToastProvider } from "@/ui";
 import { renderWithIntl } from "../../../../tests/utils/render";
 import type { ReceivableTypeRow } from "../db/receivables";
 import type { OpenItem } from "../service/receivables";
-import { OpenItems, typeLabel } from "./open-items";
+import { OpenItems } from "./open-items";
+import { typeLabel } from "./receivable-type-label";
 import { ReceivableTypesScreen } from "./receivable-types-screen";
 
 const search = { current: new URLSearchParams() };

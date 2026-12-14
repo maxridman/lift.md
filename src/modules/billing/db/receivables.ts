@@ -245,7 +245,7 @@ export async function selectOpenItems(
        ${f.to ? sql`AND items.issue_on <= ${f.to}::date` : sql``}
      ORDER BY items.due_date NULLS LAST, items.issue_date, items.id
      LIMIT ${OPEN_ITEMS_LIMIT + 1}`);
-  if (res.rows.length > OPEN_ITEMS_LIMIT) throw new Error("too many open items to list");
+  // One row past the limit tells the caller the list was cut.
   return res.rows.map((r) => ({
     kind: r.kind,
     id: r.id,

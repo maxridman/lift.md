@@ -1,7 +1,7 @@
 "use client";
 
 import { Ban, Plus } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { Link } from "@/i18n/navigation";
@@ -24,32 +24,10 @@ import {
 import type { ReceivableTypeRow } from "../db/receivables";
 import { addReceivableSchema } from "../schemas";
 import type { OpenItem } from "../service/receivables";
+import { typeLabel, typeOptions } from "./receivable-type-label";
 import { openItemTableDef } from "./table-defs";
 
 type Action = (values: unknown) => Promise<ActionResult<unknown>>;
-type Translate = (key: string) => string;
-
-/** The names migration 0076 seeds; while a built-in type keeps it, it is shown translated. */
-const SEEDED: Record<string, string> = {
-  maintenance: "Maintenance",
-  installation: "Installation",
-  project_contract: "Project Contract",
-  office: "Office",
-  other: "Other",
-};
-
-/** A type's name: a built-in one translated until renamed, the rest as typed. */
-export function typeLabel(t: Translate, type: Pick<ReceivableTypeRow, "code" | "name">): string {
-  return type.code && SEEDED[type.code] === type.name ? t(type.code) : type.name;
-}
-
-/** Types as options, sorted alphabetically (Max's UI rule); archived ones left out. */
-export function typeOptions(t: Translate, types: readonly ReceivableTypeRow[], locale?: string) {
-  return types
-    .filter((x) => x.archivedAt === null)
-    .map((x) => ({ value: x.id, label: typeLabel(t, x) }))
-    .toSorted((a, b) => a.label.localeCompare(b.label, locale));
-}
 
 /**
  * Open Items (CRM revision 1, remark 9): every unpaid statement and
@@ -59,6 +37,7 @@ export function typeOptions(t: Translate, types: readonly ReceivableTypeRow[], l
  */
 export function OpenItems({
   items,
+  truncated = false,
   types,
   clients,
   pickable,
@@ -68,6 +47,8 @@ export function OpenItems({
   voidIt,
 }: {
   items: readonly OpenItem[];
+  /** The list stopped at its limit; narrowing the filters shows the rest. */
+  truncated?: boolean;
   types: readonly ReceivableTypeRow[];
   /** Client names by id. */
   clients: Record<string, string>;
@@ -80,6 +61,7 @@ export function OpenItems({
 }) {
   const t = useTranslations("billing.receivables");
   const tt = useTranslations("billing.receivableTypes");
+  const locale = useLocale();
   const run = useActionRunner();
   const [state, setState] = useTableUrlState(openItemTableDef, "i");
   const [adding, setAdding] = useState(false);
@@ -169,6 +151,11 @@ export function OpenItems({
         <div>
           <h2 className="text-card-title text-text">{t("openItems")}</h2>
           <p className="text-secondary text-text-muted">{t("openItemsHint")}</p>
+          {truncated ? (
+            <p className="text-secondary text-text-muted">
+              {t("itemsTruncated", { n: items.length })}
+            </p>
+          ) : null}
         </div>
         {canWrite ? (
           <Button variant="primary" iconLeft={<Plus />} onClick={() => setAdding(true)}>
@@ -191,7 +178,12 @@ export function OpenItems({
             onStateChange={setState}
             searchPlaceholder={t("searchItems")}
             filters={[
-              { id: "type", label: t("type"), kind: "single", options: typeOptions(tt, types) },
+              {
+                id: "type",
+                label: t("type"),
+                kind: "single",
+                options: typeOptions(tt, types, locale),
+              },
               {
                 id: "issued",
                 label: t("issueDate"),
@@ -202,7 +194,7 @@ export function OpenItems({
             ]}
           />
         }
-        empty={{ title: t("noItems") }}
+        empty={{ title: items.length === 0 ? t("noOpenItems") : t("noItems") }}
       />
       {adding ? (
         <SchemaFormDrawer
@@ -238,7 +230,7 @@ export function OpenItems({
               label: t("type"),
               kind: "select",
               required: true,
-              options: typeOptions(tt, types),
+              options: typeOptions(tt, types, locale),
             },
             { name: "description", label: t("itemDescription"), required: true },
             { name: "amountBani", label: t("amount"), kind: "money", required: true },
@@ -258,8 +250,9 @@ export function OpenItems({
         tone="danger"
         requireReason
         onConfirm={async (reason) => {
-          if (!voiding) return;
-          await run(() => voidIt({ receivableId: voiding.id, reason }), t("voided"));
+          const target = voiding;
+          if (!target) return;
+          await run(() => voidIt({ receivableId: target.id, reason }), t("voided"));
         }}
       />
     </>
