@@ -44,7 +44,12 @@ export const recordIdlePeriodSchema = idleFields
   .extend({ elevatorId: z.uuid() })
   .refine(untilAfterFrom, { path: ["until"], message: "errors.until_before_from" });
 
-export const endIdlePeriodSchema = z.object({ idlePeriodId: z.uuid(), returnedOn: isoDate });
+/** Back in service: the first working day (the period's end, exclusive), and an optional note for the audit trail. */
+export const endIdlePeriodSchema = z.object({
+  idlePeriodId: z.uuid(),
+  returnedOn: isoDate,
+  note: z.string().trim().max(500).nullish(),
+});
 export const confirmIdlePeriodSchema = z.object({ idlePeriodId: z.uuid() });
 /**
  * The Head of Servicing's "Exclude from billing" switch on a stop (CRM

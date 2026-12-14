@@ -5,7 +5,12 @@ import { todayInChisinau } from "@/platform/dates";
 import { getDb } from "@/platform/db";
 
 import { queueElevators, servicingReader } from "../_lib";
-import { confirmIdleAction, rejectIdleAction, setIdleBillingAction } from "../actions";
+import {
+  backInServiceAction,
+  confirmIdleAction,
+  rejectIdleAction,
+  setIdleBillingAction,
+} from "../actions";
 
 export const dynamic = "force-dynamic";
 
@@ -17,9 +22,10 @@ export default async function IdlePeriodsPage({ params }: { params: Promise<{ lo
   const { locale } = await params;
   const actor = await servicingReader(locale);
   const db = getDb();
+  const today = todayInChisinau(new Date());
   const [items, ongoing] = await Promise.all([
     listReportedIdlePeriods(db, actor),
-    listOngoingIdlePeriods(db, actor, { today: todayInChisinau(new Date()) }),
+    listOngoingIdlePeriods(db, actor, { today }),
   ]);
   const elevators = await queueElevators(
     actor,
@@ -31,10 +37,12 @@ export default async function IdlePeriodsPage({ params }: { params: Promise<{ lo
       ongoing={ongoing}
       elevators={elevators}
       canConfirm={can(actor, "servicing.idle.confirm")}
+      today={today}
       actions={{
         confirm: confirmIdleAction,
         reject: rejectIdleAction,
         setBilling: setIdleBillingAction,
+        end: backInServiceAction,
       }}
     />
   );
