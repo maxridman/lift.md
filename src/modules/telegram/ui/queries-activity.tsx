@@ -6,8 +6,8 @@ import { useState } from "react";
 import { formatMonth, type UiLocale } from "@/platform/dates";
 import { BarChart, Card, Tabs } from "@/ui";
 
-import type { ActivityBucket } from "../db/review";
-import { ACTIVITY_BUCKETS, type ActivityPoint } from "../service/activity";
+import { ACTIVITY_BUCKETS, type ActivityBucket } from "../schemas";
+import type { ActivityPoint } from "../service/activity";
 
 /**
  * The problems chart (Max, 2026-12-14): field reports and lift stops per

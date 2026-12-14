@@ -4,14 +4,15 @@ import { type ActorContext, authorize } from "@/platform/actor";
 import { addDays, todayInChisinau } from "@/platform/dates";
 import type { DbExecutor } from "@/platform/db/transaction";
 
-import { type ActivityBucket, selectReportActivity } from "../db/review";
+import { selectReportActivity } from "../db/review";
+import { ACTIVITY_BUCKETS, type ActivityBucket } from "../schemas";
 import { PERMISSION, authorizeReviewer } from "./review";
 
 /**
  * How many problems the field reported over time (Max, 2026-12-14): one
  * series per period size, so the office sees which days have more issues.
  */
-export const ACTIVITY_BUCKETS = ["day", "week", "month", "quarter", "year"] as const;
+export { ACTIVITY_BUCKETS };
 
 /** How many periods each chart shows, ending with the current one. */
 export const ACTIVITY_SPAN: Record<ActivityBucket, number> = {

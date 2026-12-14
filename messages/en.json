@@ -3646,7 +3646,7 @@
       "installationDescription": "Reports sent to the Telegram bot about projects. Confirm each suggestion to record it on the project, or reject it with a reason. The sender is told either way.",
       "empty": "Nothing to review",
       "emptyHint": "New reports from Telegram appear here once the bot has read them.",
-      "truncated": "Showing the oldest {n} suggestions. Review these to see the rest.",
+      "truncated": "Showing the newest {n} suggestions. Older ones appear once these are handled.",
       "lift": "Lift",
       "project": "Project",
       "notALift": "Not a lift",

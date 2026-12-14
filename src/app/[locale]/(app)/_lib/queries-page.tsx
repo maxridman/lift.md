@@ -13,6 +13,7 @@ import {
   type QueriesSection,
 } from "@/modules/telegram/ui/queries-screen";
 import { type ActorContext, can } from "@/platform/actor";
+import { todayInChisinau } from "@/platform/dates";
 import { getDb } from "@/platform/db";
 import { newId } from "@/platform/ids";
 
@@ -73,6 +74,7 @@ export async function QueriesPage({
         reportedAt,
       }))}
       activity={activity}
+      today={todayInChisinau(new Date())}
       actions={{
         confirm: confirmQueryAction,
         reject: rejectQueryAction,

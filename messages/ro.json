@@ -3646,7 +3646,7 @@
       "installationDescription": "Rapoarte trimise botului Telegram despre proiecte. Confirmați fiecare sugestie pentru a o înregistra la proiect sau respingeți-o cu un motiv. Expeditorul este anunțat în ambele cazuri.",
       "empty": "Nimic de verificat",
       "emptyHint": "Rapoartele noi din Telegram apar aici după ce botul le-a citit.",
-      "truncated": "Se afișează cele mai vechi {n} sugestii. Verificați-le pentru a le vedea pe celelalte.",
+      "truncated": "Se afișează cele mai noi {n} sugestii. Cele mai vechi apar după ce le rezolvați pe acestea.",
       "lift": "Ascensor",
       "project": "Proiect",
       "notALift": "Nu e un ascensor",

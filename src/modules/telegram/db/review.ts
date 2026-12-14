@@ -2,6 +2,7 @@ import { and, asc, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 
 import type { DbExecutor } from "@/platform/db/transaction";
 
+import type { ActivityBucket } from "../schemas";
 import { chat, media, message, suggestion, transcript, userLink } from "./schema";
 import type { SuggestionRow } from "./suggestions";
 
@@ -141,7 +142,7 @@ export async function updateSuggestion(
   await tx.update(suggestion).set(set).where(eq(suggestion.id, id));
 }
 
-export type ActivityBucket = "day" | "week" | "month" | "quarter" | "year";
+export type { ActivityBucket };
 
 const UNITS: Record<ActivityBucket, string> = {
   day: "day",

@@ -25,8 +25,7 @@ import {
   useActionRunner,
 } from "@/ui";
 
-import type { ActivityBucket } from "../db/review";
-import { QUERIES_LIMIT, reviewFormSchema } from "../schemas";
+import { type ActivityBucket, QUERIES_LIMIT, reviewFormSchema } from "../schemas";
 import type { ActivityPoint } from "../service/activity";
 import type { QueryItem, QueryReport } from "../service/review";
 import { QueriesActivity } from "./queries-activity";
@@ -73,6 +72,7 @@ export function QueriesScreen({
   actions,
   stops = [],
   activity,
+  today: todayProp,
 }: {
   section: QueriesSection;
   reports: QueryReport[];
@@ -84,6 +84,8 @@ export function QueriesScreen({
   stops?: readonly PendingStop[];
   /** The problems chart's series; without it no chart. */
   activity?: Record<ActivityBucket, ActivityPoint[]>;
+  /** The business date on the server, so Today and Yesterday match after hydration. */
+  today?: string;
 }) {
   const t = useTranslations("telegram.queries");
   const run = useActionRunner();
@@ -105,20 +107,27 @@ export function QueriesScreen({
   // One card per lift or project and day (CRM revision 1, remark 7): newest first.
   const cards = groupByTarget(reports);
   const [day, setDay] = useState<string | null>(null);
-  const stopOf = new Map(stops.map((p) => [p.elevatorId, p]));
-  const carded = new Set(
-    cards.flatMap((c) => (c.target.kind === "elevator" ? [c.target.elevatorId] : [])),
-  );
-  // A stop whose lift has no card today still shows, on the day it was reported.
-  const lone = stops.filter((p) => !carded.has(p.elevatorId));
+  // A pending stop shows once: on its lift's newest card (cards come newest
+  // first), or as a card of its own on the day it was reported.
+  const stopOn = new Map<QueryReport, PendingStop>();
+  const lone: PendingStop[] = [];
+  for (const p of stops) {
+    const card = cards.find(
+      (c) => c.target.kind === "elevator" && c.target.elevatorId === p.elevatorId,
+    );
+    if (card) stopOn.set(card, p);
+    else lone.push(p);
+  }
   const days = groupByDay(cards);
   const allDays = [
     ...new Set([...days.map((d) => d.day), ...lone.map((p) => dayOf(p.reportedAt))]),
   ].toSorted((a, b) => (a < b ? 1 : -1));
-  const today = dayOf(new Date());
+  const today = todayProp ?? dayOf(new Date());
   const dayName = (d: string) =>
     d === today ? t("today") : d === addDays(today, -1) ? t("yesterday") : null;
-  const shownDays = day ? allDays.filter((d) => d === day) : allDays;
+  // A chosen day that emptied after a decision falls back to every day.
+  const active = day && allDays.includes(day) ? day : null;
+  const shownDays = active ? [active] : allDays;
   const where = (r: QueryReport) =>
     r.target.kind === "elevator"
       ? (labels.elevators[r.target.elevatorId]?.internalCode ?? t("lift"))
@@ -141,7 +150,7 @@ export function QueriesScreen({
             <Select
               aria-label={t("day")}
               className="w-56"
-              value={day ?? "all"}
+              value={active ?? "all"}
               onChange={(v) => setDay(v === "all" || v === null ? null : v)}
               options={[
                 { value: "all", label: t("allDays") },
@@ -175,8 +184,7 @@ export function QueriesScreen({
                     </li>
                   ))}
                   {dayCards.map((r) => {
-                    const stop =
-                      r.target.kind === "elevator" ? stopOf.get(r.target.elevatorId) : undefined;
+                    const stop = stopOn.get(r);
                     return (
                       <li key={r.visitId ?? r.messageId} data-testid="query-report">
                         <Card padding="none">
