@@ -19,6 +19,14 @@ export const QUEUES: readonly QueueSpec[] = [
     deadLetter: DEAD_LETTER,
   },
   {
+    // A printed sticker job (ADR-072): one transaction, a rerun is skipped (processed_event).
+    name: "register.qr.mark-printed",
+    retryLimit: 3,
+    retryDelay: 10,
+    expireInSeconds: 60,
+    deadLetter: DEAD_LETTER,
+  },
+  {
     name: "register.import.validate",
     retryLimit: 2,
     retryDelay: 10,

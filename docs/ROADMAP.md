@@ -342,3 +342,18 @@ flowchart LR
 - [ ] Purge, erase by address, bin purge and leaver hand-over work as the plan defines (integration tests).
 - [ ] The Google OAuth app is Internal (Max's sign-off), and the lawyer approved the notice before the first real mailbox connects.
 - [ ] Standard gate green (lint, format, typecheck, i18n, sql:check, unit, component, integration, build, e2e, auth e2e; axe light, dark, phone; no open critical or high security finding).
+
+## QR sticker printing (office Zebra ZD421t, ADR-072)
+
+**Outcome:** office staff print durable QR stickers for any lift, building or every unprinted tag with one "Send to Printer" click in the CRM, on a Zebra ZD421t with white polyester labels.
+
+**Plan:** [qr-label-printer.plan.md](../.claude/plans/qr-label-printer.plan.md), confirmed and built 2026-12-14 with a demo printer; the gateway runs inside the worker (ADR-072). The hardware spike (phase 0) and the criteria that need the real printer wait for it.
+
+**Acceptance criteria:**
+- [x] `zpl.test.ts`: golden ZPL for three labels (short, long, diacritics) matches exactly; the encoded QR URL equals `qrUrl()`; 100% branch coverage of `engine/zpl.ts`. (14 tests; 100% branches)
+- [x] `printing` integration tests: only `printing.printers.manage` adds or changes printers, only `register.qr.manage` holders queue sticker jobs; the printer secret is stored hashed and shown once; every change is audited. (`tests/integration/printing.test.ts`, 10 tests)
+- [x] Gateway protocol tests against the fake printer: wrong secret, unknown serial, disabled printer, text and oversized frames refused; the newest connection for a serial replaces the old one; a job reaches the printer once and is `done`; paper out and offline end `failed` with the reason and a bell; a gateway killed mid-send leaves the job `unknown`, never resent; two gateways never send the same job. (`print-gateway.test.ts`, 5 tests, plus the two-gateway race in `printing.test.ts`; text frames are accepted until phase 0 shows what the printer sends, and "a gateway killed mid-send" is covered by the lease sweep test)
+- [x] Tags are marked printed only after the job is `done`, once, and only while still live; a failed or partial job leaves them unprinted (integration test). (`printing.test.ts`, a rotated tag stays unprinted)
+- [ ] On the real ZD421t: one sticker prints within 10 seconds of "Send to Printer"; 50 stickers for a building print in one job; each scans to the right lift page from 5 to 25 cm in dim light on an older Android phone and an iPhone (photos in PROGRESS).
+- [ ] The ZPL download prints the same label from the Zebra Setup Utilities without the gateway.
+- [ ] Standard gate green; no critical or high security finding; axe passes on the Printers page and print dialogs (light, dark, phone); `ws` is the only new dependency.

@@ -12,6 +12,7 @@ import {
   getElevatorQr,
   issueQrTags,
   renderQrLabels,
+  renderQrLabelsZpl,
   resolveQrToken,
   rotateQrTag,
 } from "../../src/modules/register";
@@ -219,6 +220,28 @@ describeWithDb("QR stickers", () => {
     expect((await tags(two.elevatorId))[0]!.printed_at).toBeNull();
     await expect(
       renderQrLabels(db, technician, renderer, { unprinted: true }, settings),
+    ).rejects.toMatchObject({ code: "forbidden" });
+  });
+  it("downloads the same stickers as ZPL for a Zebra printer and marks them printed", async () => {
+    const one = await elevatorUnderContract("scara 4");
+    const [tag] = await tags(one.elevatorId);
+    const { zpl, count } = await renderQrLabelsZpl(
+      db,
+      admin,
+      { elevatorIds: [one.elevatorId] },
+      settings,
+    );
+    expect(count).toBe(1);
+    expect(zpl).toContain(`^FDMA,https://qr.lift.md/e/${tag!.token}^FS`);
+    expect(zpl).toContain("^FDScara scara 4^FS");
+    expect(zpl).toContain("lift.md · +373 22 000 000");
+    expect((await tags(one.elevatorId))[0]!.printed_at).not.toBeNull();
+    const { rows } = await db.execute<{ after: { format: string } }>(sql`
+      SELECT after FROM audit.audit_log
+       WHERE action = 'register.qr.print' AND after->'tagIds' ? ${tag!.id}`);
+    expect(rows.map((r) => r.after.format)).toEqual(["zpl"]);
+    await expect(
+      renderQrLabelsZpl(db, technician, { unprinted: true }, settings),
     ).rejects.toMatchObject({ code: "forbidden" });
   });
 });

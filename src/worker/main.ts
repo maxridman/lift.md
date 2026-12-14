@@ -60,6 +60,8 @@ import {
   matchBankLinesHandler,
 } from "./handlers/bank";
 import { COMPANYDIR_SYNC, companydirSyncHandler } from "./handlers/companydir";
+import { markQrPrintedHandler, purgePrintPayloadsNow } from "./handlers/printing";
+import { type PrintGateway, startPrintGateway } from "./print-gateway/gateway";
 import {
   connectMailboxHandler,
   modifyMailHandler,
@@ -127,6 +129,12 @@ async function main(): Promise<void> {
     if (!job) return;
     const outcome = await handle(job);
     log.info({ jobId: job.id, outcome }, "delivery handled");
+  });
+
+  const markQrPrinted = markQrPrintedHandler(db);
+  await boss.work("register.qr.mark-printed", async ([job]) => {
+    if (!job) return;
+    log.info({ jobId: job.id, outcome: await markQrPrinted(job) }, "printed stickers marked");
   });
 
   const validateLimit = QUEUES.find((q) => q.name === "register.import.validate")!.retryLimit;
@@ -481,7 +489,26 @@ async function main(): Promise<void> {
     sweepUnstructuredReports(db)
       .then((handed) => handed && log.warn({ handed }, "unsorted telegram reports sent to review"))
       .catch((error: unknown) => log.error({ err: error }, "telegram report sweep failed"));
+    purgePrintPayloadsNow(db)
+      .then((cleared) => cleared && log.info({ cleared }, "old print jobs' ZPL cleared"))
+      .catch((error: unknown) => log.error({ err: error }, "print payload sweep failed"));
   }, SWEEP_INTERVAL_MS);
+
+  // Zebra printers and the demo printer connect here (ADR-072); PRINT_GATEWAY_PORT=0 turns it off.
+  let printGateway: PrintGateway | null = null;
+  if (env.PRINT_GATEWAY_PORT > 0) {
+    try {
+      printGateway = await startPrintGateway({
+        db,
+        port: env.PRINT_GATEWAY_PORT,
+        log: log.child({ component: "print-gateway" }),
+        ipHeader: env.CLIENT_IP_HEADER,
+        demoKey: env.BETTER_AUTH_SECRET,
+      });
+    } catch (error) {
+      log.error({ err: error }, "print gateway not started");
+    }
+  }
 
   // Every minute: a voice report never heard still gets its "which lift?" question.
   const unheardSweep = setInterval(() => {
@@ -510,6 +537,7 @@ async function main(): Promise<void> {
     clearInterval(efacturaTimer);
     clearInterval(nightly);
     await efactura.idle();
+    await printGateway?.close();
     log.info({ signal }, "worker stopping");
     await relayLoop;
     await boss.stop({ graceful: true, timeout: 20_000 });
