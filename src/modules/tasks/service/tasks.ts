@@ -1,0 +1,357 @@
+import type { z } from "zod";
+
+import { recordAudit } from "@/modules/audit";
+import { listStaff } from "@/modules/identity";
+import { notifyUsers } from "@/modules/notifications";
+import { actingUser, type ActorContext, authorize, can } from "@/platform/actor";
+import { type DbExecutor, inTransaction } from "@/platform/db/transaction";
+import { newId } from "@/platform/ids";
+import { Conflict, Forbidden, NotFound } from "@/platform/problem";
+
+import {
+  insertTask,
+  selectTask,
+  selectTasks,
+  selectUnlinkedFromMessages,
+  type TaskRow,
+  updateTaskRow,
+} from "../db/tasks";
+import type { TaskStatus } from "../engine/tasks";
+import {
+  createTaskSchema,
+  listLinkedTasksSchema,
+  listTasksSchema,
+  setTaskStatusSchema,
+  taskIdSchema,
+  telegramTaskSchema,
+  updateTaskSchema,
+} from "../schemas";
+
+/**
+ * General tasks (ADR-076, Max 2026-12-14): one person gives another a task,
+ * from the CRM or by @mentioning them in a Telegram group. Every staff role
+ * holds tasks.work: a person sees the tasks given to them and by them, and
+ * closes their own; tasks.manage (Global Admin) sees and changes anyone's.
+ * Every change writes an audit row in the same transaction.
+ */
+export type Task = TaskRow;
+
+export interface Deps {
+  now?: () => Date;
+}
+const clock = (deps: Deps) => (deps.now ?? (() => new Date()))();
+
+const WORK = "tasks.work" as const;
+const MANAGE = "tasks.manage" as const;
+const LINKED_SHOWN = 50;
+
+/** Whether the reader may see a task (for screens; services check again). */
+export function canSee(ctx: ActorContext, t: Pick<TaskRow, "assigneeId" | "createdBy">): boolean {
+  if (can(ctx, MANAGE)) return true;
+  const me = ctx.kind === "user" ? ctx.userId : ctx.onBehalfOf;
+  return Boolean(me) && (t.assigneeId === me || t.createdBy === me);
+}
+
+/** Done or open again: the person it was given to, who gave it, or tasks.manage. Cancel: the giver or tasks.manage. */
+export function canSetStatus(
+  ctx: ActorContext,
+  t: Pick<TaskRow, "assigneeId" | "createdBy">,
+  status: TaskStatus,
+): boolean {
+  if (!can(ctx, WORK)) return false;
+  if (can(ctx, MANAGE)) return true;
+  const me = ctx.kind === "user" ? ctx.userId : ctx.onBehalfOf;
+  if (!me) return false;
+  if (status === "cancelled") return t.createdBy === me;
+  return t.assigneeId === me || t.createdBy === me;
+}
+
+/** A task goes only to active staff who can work on tasks. */
+async function assertAssignee(
+  db: DbExecutor,
+  ctx: ActorContext,
+  assigneeId: string,
+): Promise<void> {
+  const staff = await listStaff(db, ctx, { permission: WORK });
+  if (!staff.some((s) => s.id === assigneeId)) {
+    throw new Conflict("task_assignee_no_access", [
+      { path: "assigneeId", code: "task_assignee_no_access" },
+    ]);
+  }
+}
+
+interface NewTask {
+  title: string;
+  description: string | null;
+  assigneeId: string;
+  dueOn: string | null;
+  elevatorId: string | null;
+  projectId: string | null;
+  source: "crm" | "telegram";
+  sourceRef: string | null;
+}
+
+/** Inserts with audit and the assignee's bell; false when the message already gave them this task. */
+async function insertNew(
+  db: DbExecutor,
+  ctx: ActorContext,
+  by: string,
+  data: NewTask,
+  at: Date,
+): Promise<{ id: string; created: boolean }> {
+  const id = newId(at);
+  const created = await insertTask(db, {
+    id,
+    ...data,
+    createdBy: by,
+    createdAt: at,
+    updatedBy: by,
+    updatedAt: at,
+  });
+  if (!created) return { id, created };
+  await recordAudit(db, ctx, {
+    action: "tasks.task.create",
+    entityType: "task",
+    entityId: id,
+    before: null,
+    after: {
+      title: data.title,
+      assigneeId: data.assigneeId,
+      source: data.source,
+      elevatorId: data.elevatorId,
+      projectId: data.projectId,
+    },
+  });
+  if (data.assigneeId !== by) {
+    await notifyUsers(db, ctx, {
+      template: "tasks.task.assigned",
+      userIds: [data.assigneeId],
+      data: { taskId: id, title: data.title },
+    });
+  }
+  return { id, created };
+}
+
+/** The CRM's New Task form. */
+export async function createTask(
+  db: DbExecutor,
+  ctx: ActorContext,
+  input: z.input<typeof createTaskSchema>,
+  deps: Deps = {},
+): Promise<{ id: string }> {
+  authorize(ctx, WORK);
+  const data = createTaskSchema.parse(input);
+  const by = actingUser(ctx, WORK);
+  await assertAssignee(db, ctx, data.assigneeId);
+  const at = clock(deps);
+  const { id } = await inTransaction(db, (tx) =>
+    insertNew(
+      tx,
+      ctx,
+      by,
+      {
+        title: data.title,
+        description: data.description,
+        assigneeId: data.assigneeId,
+        dueOn: data.dueOn ?? null,
+        elevatorId: null,
+        projectId: null,
+        source: "crm",
+        sourceRef: null,
+      },
+      at,
+    ),
+  );
+  return { id };
+}
+
+/**
+ * A task from an @mention in a Telegram group, in the caller's transaction,
+ * as the sender (actor on behalf of them). The same message gives a person
+ * one task however often it is processed (`created` false the second time).
+ */
+export async function createTelegramTask(
+  tx: DbExecutor,
+  ctx: ActorContext,
+  input: z.input<typeof telegramTaskSchema>,
+  deps: Deps = {},
+): Promise<{ id: string; created: boolean }> {
+  authorize(ctx, WORK);
+  const data = telegramTaskSchema.parse(input);
+  const by = actingUser(ctx, WORK);
+  await assertAssignee(tx, ctx, data.assigneeId);
+  return insertNew(
+    tx,
+    ctx,
+    by,
+    {
+      title: data.title,
+      description: data.description,
+      assigneeId: data.assigneeId,
+      dueOn: null,
+      elevatorId: data.elevatorId ?? null,
+      projectId: data.projectId ?? null,
+      source: "telegram",
+      sourceRef: data.messageId,
+    },
+    clock(deps),
+  );
+}
+
+/**
+ * Names the lift (or project) on tasks from Telegram messages that had none
+ * yet, once the report has one (the bot found its lift after the mention).
+ */
+export async function linkTelegramTasks(
+  tx: DbExecutor,
+  ctx: ActorContext,
+  input: { messageIds: readonly string[]; elevatorId?: string; projectId?: string },
+  deps: Deps = {},
+): Promise<number> {
+  authorize(ctx, WORK);
+  if (!input.elevatorId === !input.projectId) throw new Conflict("one_target");
+  const rows = await selectUnlinkedFromMessages(tx, input.messageIds);
+  if (rows.length === 0) return 0;
+  const by = actingUser(ctx, WORK);
+  const at = clock(deps);
+  for (const row of rows) {
+    const set = input.elevatorId
+      ? { elevatorId: input.elevatorId }
+      : { projectId: input.projectId! };
+    await updateTaskRow(tx, row.id, set, by, at);
+    await recordAudit(tx, ctx, {
+      action: "tasks.task.link",
+      entityType: "task",
+      entityId: row.id,
+      before: { elevatorId: null, projectId: null },
+      after: set,
+    });
+  }
+  return rows.length;
+}
+
+/** Done, open again or cancelled; the giver hears when it is done. Returns the task as it is now. */
+export async function setTaskStatus(
+  db: DbExecutor,
+  ctx: ActorContext,
+  input: z.input<typeof setTaskStatusSchema>,
+  deps: Deps = {},
+): Promise<{ task: Task; changed: boolean }> {
+  authorize(ctx, WORK);
+  const data = setTaskStatusSchema.parse(input);
+  const by = actingUser(ctx, WORK);
+  const at = clock(deps);
+  return inTransaction(db, async (tx) => {
+    const old = await selectTask(tx, data.id, { lock: true });
+    if (!old || !canSee(ctx, old)) throw new NotFound();
+    if (!canSetStatus(ctx, old, data.status)) throw new Forbidden(WORK);
+    if (data.version !== undefined && data.version !== old.version) {
+      throw new Conflict("stale_task");
+    }
+    if (old.status === data.status) return { task: old, changed: false };
+    // A cancelled task comes back only through its giver (or tasks.manage), not the assignee.
+    if (old.status === "cancelled" && !canSetStatus(ctx, old, "cancelled")) {
+      throw new Conflict("task_closed");
+    }
+    const closed =
+      data.status === "open" ? { doneAt: null, doneBy: null } : { doneAt: at, doneBy: by };
+    await updateTaskRow(tx, old.id, { status: data.status, ...closed }, by, at);
+    await recordAudit(tx, ctx, {
+      action: "tasks.task.status",
+      entityType: "task",
+      entityId: old.id,
+      before: { status: old.status },
+      after: { status: data.status },
+    });
+    if (data.status === "done" && old.createdBy !== by) {
+      await notifyUsers(tx, ctx, {
+        template: "tasks.task.done",
+        userIds: [old.createdBy],
+        data: { taskId: old.id, title: old.title },
+      });
+    }
+    const task = (await selectTask(tx, old.id))!;
+    return { task, changed: true };
+  });
+}
+
+/** Title, description and due date: the giver or tasks.manage, while the task is open. */
+export async function updateTask(
+  db: DbExecutor,
+  ctx: ActorContext,
+  input: z.input<typeof updateTaskSchema>,
+  deps: Deps = {},
+): Promise<void> {
+  authorize(ctx, WORK);
+  const data = updateTaskSchema.parse(input);
+  const by = actingUser(ctx, WORK);
+  const at = clock(deps);
+  await inTransaction(db, async (tx) => {
+    const old = await selectTask(tx, data.id, { lock: true });
+    if (!old || !canSee(ctx, old)) throw new NotFound();
+    if (!can(ctx, MANAGE) && old.createdBy !== by) throw new Forbidden(MANAGE);
+    if (old.status !== "open") throw new Conflict("task_closed");
+    if (old.version !== data.version) throw new Conflict("stale_task");
+    const after = { title: data.title, description: data.description, dueOn: data.dueOn ?? null };
+    const before = { title: old.title, description: old.description, dueOn: old.dueOn };
+    if (JSON.stringify(after) === JSON.stringify(before)) return;
+    await updateTaskRow(tx, old.id, after, by, at);
+    await recordAudit(tx, ctx, {
+      action: "tasks.task.update",
+      entityType: "task",
+      entityId: old.id,
+      before,
+      after,
+    });
+  });
+}
+
+export async function getTask(
+  db: DbExecutor,
+  ctx: ActorContext,
+  input: z.input<typeof taskIdSchema>,
+): Promise<Task> {
+  authorize(ctx, WORK);
+  const { id } = taskIdSchema.parse(input);
+  const row = await selectTask(db, id);
+  if (!row || !canSee(ctx, row)) throw new NotFound();
+  return row;
+}
+
+/** My Tasks: given to me, given by me, or (tasks.manage) everyone's. */
+export async function listTasks(
+  db: DbExecutor,
+  ctx: ActorContext,
+  input: z.input<typeof listTasksSchema> = {},
+): Promise<Task[]> {
+  authorize(ctx, WORK);
+  const data = listTasksSchema.parse(input);
+  if (data.side === "all") authorize(ctx, MANAGE);
+  const me = actingUser(ctx, WORK);
+  return selectTasks(db, {
+    person: data.side === "all" ? null : { userId: me, side: data.side },
+    status: data.status,
+    limit: data.limit,
+  });
+}
+
+/**
+ * Open tasks on one lift or project, for its page: the reader's own (given
+ * or received), or everyone's with tasks.manage.
+ */
+export async function listLinkedTasks(
+  db: DbExecutor,
+  ctx: ActorContext,
+  input: z.input<typeof listLinkedTasksSchema>,
+): Promise<Task[]> {
+  authorize(ctx, WORK);
+  const data = listLinkedTasksSchema.parse(input);
+  // Only tasks the reader may see: their own (given or received), or all with tasks.manage.
+  const me = actingUser(ctx, WORK);
+  return selectTasks(db, {
+    person: can(ctx, MANAGE) ? null : { userId: me, side: "both" },
+    status: "open",
+    ...(data.elevatorId ? { elevatorId: data.elevatorId } : { projectId: data.projectId! }),
+    limit: LINKED_SHOWN,
+  });
+}

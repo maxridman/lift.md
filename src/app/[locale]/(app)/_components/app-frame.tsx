@@ -48,6 +48,7 @@ import {
   Printer,
   MessagesSquare,
   UserCheck,
+  ListTodo,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useMemo, type ReactNode } from "react";
@@ -108,6 +109,13 @@ export function AppFrame({
             href: "/overview",
             icon: Gauge,
             permission: "reporting.overview.read",
+          },
+          {
+            id: "tasks",
+            label: t("tasks"),
+            href: "/tasks",
+            icon: ListTodo,
+            permission: "tasks.work",
           },
           {
             id: "mail",

@@ -1869,7 +1869,7 @@ describeWithDb("telegram lift picker", () => {
       expect(lastSent(tech2.id).text).toBe("Хорошо, теперь отвечаю по-русски.");
     });
 
-    it("/mytasks lists the sender's open tasks, and refuses those without project work", async () => {
+    it("/mytasks lists the sender's open tasks, and refuses those without any task work", async () => {
       await createTask(db, admin, {
         projectId: project,
         stage: "installation",
@@ -1884,7 +1884,23 @@ describeWithDb("telegram lift picker", () => {
       await flush(at(1250));
       expect(lastSent(installer.id).text).toContain("Montare uși de palier");
       expect(lastSent(installer.id).text).toContain("2026-12-20");
-      expect(lastSent(tech.id).text).toContain("Nu aveți acces");
+      // Technicians hold tasks.work (general tasks, ADR-076): they get their own, empty list.
+      expect(lastSent(tech.id).text).toContain("Nu aveți sarcini deschise");
+      // Without tasks.work and project work the list is refused.
+      await db.execute(sql`
+        DELETE FROM identity.role_permission
+         WHERE role_code = 'technician' AND permission_code = 'tasks.work'`);
+      try {
+        expect(await send(tech, priv(tech), at(1251), { text: "/mytasks" }).outcome).toBe(
+          "mytasks",
+        );
+        await flush(at(1251));
+        expect(lastSent(tech.id).text).toContain("Nu aveți acces");
+      } finally {
+        await db.execute(sql`
+          INSERT INTO identity.role_permission (role_code, permission_code)
+          VALUES ('technician', 'tasks.work')`);
+      }
       // A worker acting for nobody has no list of its own.
       const worker = systemActor("worker:test", ["projects.task.work"], { requestId: newId() });
       expect(await listMyTasks(db, worker)).toEqual([]);

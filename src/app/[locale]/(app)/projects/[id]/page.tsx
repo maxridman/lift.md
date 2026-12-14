@@ -18,6 +18,8 @@ import {
 } from "@/modules/projects";
 import { type ProjectTab, ProjectScreen } from "@/modules/projects/ui/project-screen";
 import type { TaskDetailView } from "@/modules/projects/ui/task-drawer";
+import { linkedTaskViews } from "@/modules/tasks/ui/linked-tasks";
+import { LinkedTasksCard } from "@/modules/tasks/ui/linked-tasks-card";
 import { type ActorContext, can } from "@/platform/actor";
 import { getDb } from "@/platform/db";
 import { DomainError } from "@/platform/problem";
@@ -78,6 +80,10 @@ export default async function ProjectPage({
   const site = (await siteLabels(actor, [project.buildingId])).get(project.buildingId) ?? "—";
   const summary = await summarizer(locale, titles);
   const materials = await materialsFor(actor, locale, project, stages);
+  // General tasks about this project (an @mention in the installation group, ADR-076).
+  const generalTasks = can(actor, "tasks.work")
+    ? await linkedTaskViews(db, actor, { projectId: project.id })
+    : null;
   const [salesLink] =
     project.salesContractId && can(actor, "sales.read")
       ? await describeSalesContracts(db, actor, [project.salesContractId])
@@ -158,7 +164,12 @@ export default async function ProjectPage({
         write: canWrite,
         work: can(actor, "projects.task.work"),
       }}
-      materials={materials.node}
+      materials={
+        <>
+          {materials.node}
+          {generalTasks ? <LinkedTasksCard tasks={generalTasks} /> : null}
+        </>
+      }
       actions={{
         updateProject: updateProjectAction,
         advance: advanceStageAction,

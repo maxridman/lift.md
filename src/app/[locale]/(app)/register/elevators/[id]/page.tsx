@@ -12,6 +12,8 @@ import {
   listStoppedElevatorIds,
 } from "@/modules/servicing";
 import { AssigneesCard } from "@/modules/servicing/ui/assignees-card";
+import { linkedTaskViews } from "@/modules/tasks/ui/linked-tasks";
+import { LinkedTasksCard } from "@/modules/tasks/ui/linked-tasks-card";
 import { ServicingHistory } from "@/modules/servicing/ui/servicing-history";
 import { can } from "@/platform/actor";
 import { getDb } from "@/platform/db";
@@ -39,8 +41,8 @@ export default async function ElevatorPage({
   const actor = await registerReader(locale);
   const elevator = await orNotFound(getElevator(getDb(), actor, id));
   const canAssign = can(actor, "servicing.assignment.write") && can(actor, "servicing.log.write");
-  const [qr, qrLabel, servicing, requests, assignees, staff, stopped, openStop] = await Promise.all(
-    [
+  const [qr, qrLabel, servicing, requests, assignees, staff, stopped, openStop, tasks] =
+    await Promise.all([
       getElevatorQr(getDb(), actor, id, serverEnv().QR_BASE_URL),
       // The sticker picture holds the secret QR URL: managers only, like the URL itself.
       can(actor, "register.qr.manage")
@@ -60,8 +62,10 @@ export default async function ElevatorPage({
       can(actor, "servicing.read")
         ? getOpenIdlePeriod(getDb(), actor, { elevatorId: elevator.id })
         : null,
-    ],
-  );
+      can(actor, "tasks.work")
+        ? linkedTaskViews(getDb(), actor, { elevatorId: elevator.id })
+        : null,
+    ]);
   return (
     <>
       <ElevatorDetailScreen
@@ -116,6 +120,7 @@ export default async function ElevatorPage({
           }))}
         />
       ) : null}
+      {tasks ? <LinkedTasksCard tasks={tasks} /> : null}
       <EntityHistoryCard actor={actor} query={{ entityType: "elevator", entityId: elevator.id }} />
     </>
   );

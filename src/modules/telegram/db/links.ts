@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
 
 import type { DbExecutor } from "@/platform/db/transaction";
 
@@ -37,6 +37,30 @@ export async function selectLiveLinks(tx: DbExecutor): Promise<LinkRow[]> {
     .orderBy(desc(userLink.linkedAt));
 }
 
+/**
+ * Live links named by an @mention: by stored username (any case; the
+ * caller passes lower case) or by Telegram user id. A username is held by
+ * one live link at a time (touchLink clears stale copies).
+ */
+export async function selectLiveLinksMentioned(
+  tx: DbExecutor,
+  usernames: readonly string[],
+  tgUserIds: readonly number[],
+): Promise<LinkRow[]> {
+  if (usernames.length === 0 && tgUserIds.length === 0) return [];
+  const named = [
+    ...(usernames.length > 0
+      ? [inArray(sql<string>`lower(${userLink.tgUsername})`, [...usernames])]
+      : []),
+    ...(tgUserIds.length > 0 ? [inArray(userLink.tgUserId, [...tgUserIds])] : []),
+  ];
+  return tx
+    .select()
+    .from(userLink)
+    .where(and(isNull(userLink.unlinkedAt), or(...named)))
+    .orderBy(desc(userLink.lastSeenAt));
+}
+
 export async function insertLink(tx: DbExecutor, row: typeof userLink.$inferInsert): Promise<void> {
   await tx.insert(userLink).values(row);
 }
@@ -62,6 +86,20 @@ export async function touchLink(
       languageCode: set.languageCode,
     })
     .where(eq(userLink.id, id));
+  if (set.tgUsername) {
+    // Telegram usernames are unique: another link that still holds this one is stale (that
+    // person renamed), so an @mention never reaches them by it.
+    await tx
+      .update(userLink)
+      .set({ tgUsername: null })
+      .where(
+        and(
+          isNull(userLink.unlinkedAt),
+          sql`${userLink.id} <> ${id}`,
+          sql`lower(${userLink.tgUsername}) = lower(${set.tgUsername})`,
+        ),
+      );
+  }
 }
 
 /** The person's /language choice (their own preference). */

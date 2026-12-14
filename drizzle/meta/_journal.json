@@ -540,6 +540,13 @@
       "when": 1797262455051,
       "tag": "0076_receivables",
       "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1797267076725,
+      "tag": "0077_tasks_core",
+      "breakpoints": true
     }
   ]
 }
