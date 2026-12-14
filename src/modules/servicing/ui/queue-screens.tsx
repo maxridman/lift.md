@@ -1,11 +1,12 @@
 "use client";
 
-import { Check, X } from "lucide-react";
+import { Check, PlayCircle, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useState } from "react";
 
 import { Link } from "@/i18n/navigation";
 import type { ActionResult } from "@/platform/action";
+import { addDays } from "@/platform/dates";
 import {
   Alert,
   Badge,
@@ -21,7 +22,12 @@ import {
   useActionRunner,
 } from "@/ui";
 
-import { approveSparePartSchema, priceSparePartSchema, QUEUE_LIMIT } from "../schemas";
+import {
+  approveSparePartSchema,
+  endIdlePeriodSchema,
+  priceSparePartSchema,
+  QUEUE_LIMIT,
+} from "../schemas";
 import type { QueuedIdle, QueuedPart } from "../service/queues";
 
 type Action = (values: unknown) => Promise<ActionResult<unknown>>;
@@ -46,6 +52,7 @@ export function IdleQueueScreen({
   ongoing = [],
   elevators,
   canConfirm,
+  today,
   actions,
 }: {
   items: QueuedIdle[];
@@ -53,13 +60,23 @@ export function IdleQueueScreen({
   ongoing?: QueuedIdle[];
   elevators: Labels;
   canConfirm: boolean;
-  /** `setBilling` is the "Exclude from billing" switch (CRM revision 1, remark 6). */
-  actions: { confirm: Action; reject: Action; setBilling?: Action };
+  /** Today in Chisinau: the default "back in service" day. */
+  today?: string;
+  /**
+   * `setBilling` is the "Exclude from billing" switch (CRM revision 1, remark 6);
+   * `end` puts a stopped lift back in service (Max, 2026-12-14).
+   */
+  actions: { confirm: Action; reject: Action; setBilling?: Action; end?: Action };
 }) {
   const t = useTranslations("servicing");
   const run = useActionRunner();
   const [confirming, setConfirming] = useState<QueuedIdle | null>(null);
   const [rejecting, setRejecting] = useState<QueuedIdle | null>(null);
+  const [ending, setEnding] = useState<QueuedIdle | null>(null);
+  const canEnd = canConfirm && actions.end !== undefined && today !== undefined;
+  // The return day ends the stop (exclusive): the day after it began at the earliest.
+  const returnDay = (p: QueuedIdle) =>
+    today !== undefined && today > p.from ? today : addDays(p.from, 1);
   const code = (p: QueuedIdle | null) => (p ? (elevators[p.elevatorId]?.internalCode ?? "") : "");
   const reason = (r: string) => (t.has(`idleReasons.${r}`) ? t(`idleReasons.${r}` as never) : r);
 
@@ -145,7 +162,21 @@ export function IdleQueueScreen({
             emptyHint={t("queues.openEmptyHint")}
             label={t("queues.tabOpen")}
           >
-            {ongoing.map((p) => row(p, null))}
+            {ongoing.map((p) =>
+              row(
+                p,
+                canEnd ? (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    iconLeft={<PlayCircle />}
+                    onClick={() => setEnding(p)}
+                  >
+                    {t("idle.backTitle")}
+                  </Button>
+                ) : null,
+              ),
+            )}
           </QueueList>
         </QueueColumn>
       </div>
@@ -161,6 +192,24 @@ export function IdleQueueScreen({
           await run(() => actions.confirm({ idlePeriodId: confirming.id }), t("queues.confirmed"));
         }}
       />
+      {ending && actions.end ? (
+        <SchemaFormDrawer
+          open
+          onOpenChange={(o) => !o && setEnding(null)}
+          formId="servicing-queue-back"
+          title={`${t("idle.backTitle")} · ${code(ending)}`}
+          description={t("queues.backDescription")}
+          schema={endIdlePeriodSchema}
+          defaults={{ idlePeriodId: ending.id, returnedOn: returnDay(ending), note: "" }}
+          fields={[
+            { name: "returnedOn", label: t("idle.returnedOn"), kind: "date", required: true },
+            { name: "note", label: t("idle.note"), kind: "textarea" },
+          ]}
+          action={actions.end}
+          success={t("idle.backSaved")}
+          idempotent
+        />
+      ) : null}
       <ConfirmDialog
         open={rejecting !== null}
         onOpenChange={(o) => !o && setRejecting(null)}

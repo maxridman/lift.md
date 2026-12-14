@@ -28,7 +28,7 @@ import {
   type VisitRow,
 } from "../db/visits";
 import { actionsFor, encodeAction } from "../engine/actions";
-import { type CardItem, type CardItemStatus, renderCard } from "../engine/card";
+import { type CardFacts, type CardItem, type CardItemStatus, renderCard } from "../engine/card";
 import { causeId } from "../engine/ids";
 import { linkLocale, botText } from "../engine/texts";
 import type { InlineKeyboard } from "../ports";
@@ -270,7 +270,7 @@ function itemStatus(
   return s.decidedBy && s.decidedBy === senderOf.get(s.messageId) ? "recorded" : "confirmed";
 }
 
-function detailOf(kind: string, proposal: unknown): string | null {
+export function detailOf(kind: string, proposal: unknown): string | null {
   const p = (proposal ?? {}) as Record<string, unknown>;
   const text = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
   if (kind === "part") {
@@ -295,17 +295,21 @@ const KIND_KEY = {
   other: "cardKindNote",
 } as const;
 
+/** A card item with the suggestion it shows and the report it came from. */
+export interface VisitCardItem extends CardItem {
+  suggestionId: string;
+  messageId: string;
+  version: number;
+  /** The report's sender, in Telegram. */
+  tgUserId: number;
+  origin: string;
+}
+
 /**
- * The card's text and buttons, drawn from the visit as it is now, in the
- * language of the person who opened it. Reads the lift's label and open
+ * What a visit's card shows, gathered now. Reads the lift's label and open
  * stop as the bot (register and servicing read only, for this text alone).
  */
-export async function drawCard(
-  tx: DbExecutor,
-  visitRow: VisitRow,
-  requestId: string,
-  now: Date,
-): Promise<{ text: string; keyboard: InlineKeyboard | undefined }> {
+export async function visitCardFacts(tx: DbExecutor, visitRow: VisitRow, requestId: string) {
   const reader = systemActor("worker:telegram.card", ["register.read", "servicing.read"], {
     requestId,
   });
@@ -318,12 +322,10 @@ export async function drawCard(
     preferIds: [visitRow.elevatorId],
     limit: 1,
   });
-  const first = messages[0];
-  const link = first ? await selectLiveLinkByTg(tx, first.tgUserId) : undefined;
-  const t = botText(linkLocale(link));
   // Each report's sender as a CRM user: their own confirmation is a technician's stop.
   const senders = new Map(messages.map((m) => [m.id, m.userId]));
-  const items: CardItem[] = suggestions.flatMap((s) => {
+  const tgSenders = new Map(messages.map((m) => [m.id, m.tgUserId]));
+  const items: VisitCardItem[] = suggestions.flatMap((s) => {
     const status = itemStatus(s, senders);
     return status
       ? [
@@ -332,21 +334,40 @@ export async function drawCard(
             detail: detailOf(s.kind, s.proposal),
             status,
             rejectReason: s.rejectReason,
+            suggestionId: s.id,
+            messageId: s.messageId,
+            version: s.version,
+            tgUserId: tgSenders.get(s.messageId) ?? 0,
+            origin: s.origin,
           },
         ]
       : [];
   });
-  const text = renderCard(
-    {
-      lift: found ? [found.internalCode, found.label].filter(Boolean).join(" · ") : "—",
-      stop: stop ? { from: stop.from, status: stop.status } : null,
-      items,
-      photos,
-      updatedAt: visitRow.lastReportAt,
-      closedAt: visitRow.closedAt,
-    },
-    cardTexts(t),
-  );
+  const facts: CardFacts = {
+    lift: found ? [found.internalCode, found.label].filter(Boolean).join(" · ") : "—",
+    stop: stop ? { from: stop.from, status: stop.status } : null,
+    items,
+    photos,
+    updatedAt: visitRow.lastReportAt,
+    closedAt: visitRow.closedAt,
+  };
+  return { facts, items, firstSender: messages[0]?.tgUserId };
+}
+
+/**
+ * The card's text and buttons, drawn from the visit as it is now, in the
+ * language of the person who opened it.
+ */
+export async function drawCard(
+  tx: DbExecutor,
+  visitRow: VisitRow,
+  requestId: string,
+  now: Date,
+): Promise<{ text: string; keyboard: InlineKeyboard | undefined }> {
+  const { facts, firstSender } = await visitCardFacts(tx, visitRow, requestId);
+  const link = firstSender !== undefined ? await selectLiveLinkByTg(tx, firstSender) : undefined;
+  const t = botText(linkLocale(link));
+  const text = renderCard(facts, cardTexts(t));
   if (visitRow.closedAt) {
     const keyboard = canReopen(visitRow, now)
       ? [[{ text: t("buttonReopenVisit"), data: encodeReopenVisit(visitRow.id) }]]
@@ -357,7 +378,7 @@ export async function drawCard(
   return { text, keyboard: latest ? cardKeyboard(t, latest.id, visitRow.id) : undefined };
 }
 
-function cardTexts(t: Translate) {
+export function cardTexts(t: Translate) {
   return {
     stopped: (from: string) => t("cardStopped", { from }),
     stoppedConfirmed: (from: string) => t("cardStoppedConfirmed", { from }),
@@ -383,7 +404,7 @@ const ACTION_LABEL = {
 } as const;
 
 /** The lift's quick actions two a row (on the latest report), then Close visit. */
-function cardKeyboard(t: Translate, messageId: string, visitId: string): InlineKeyboard {
+export function cardKeyboard(t: Translate, messageId: string, visitId: string): InlineKeyboard {
   const buttons = actionsFor("elevator").map((action) => ({
     text: t(ACTION_LABEL[action]),
     data: encodeAction(action, messageId),

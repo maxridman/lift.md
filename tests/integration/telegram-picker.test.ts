@@ -2561,16 +2561,153 @@ describeWithDb("telegram lift picker", () => {
         );
         expect(await press(tech, tech.id, list.messageId, row[0]!.data, at(3176))).toBe("action");
         await flush(at(3176));
-        // Today's visit opens again; the bot says where its card is.
+        // Today's visit opens again, and its card opens right here, with its buttons
+        // (Max 2026-12-14: "При нажатии на кнопку карточка должна открыться").
         const [visit] = await visitsOf(telecentru.id);
         expect(visit).toMatchObject({ close_reason: null });
-        expect(lastSent(tech.id).text).toContain(telecentru.code);
-        expect(lastSent(tech.id).text).toContain(`https://t.me/c/500/${card.messageId}`);
+        const opened = lastSent(tech.id);
+        expect(opened.text).toContain(`🛗 ${telecentru.code}`);
+        expect(opened.text).toContain("1. defecțiune, liftul stă: contactor ars");
+        expect(opened.text).toContain("📨 —");
+        const datas = opened.keyboard!.flat().map((b) => b.data);
+        expect(datas).toContainEqual(expect.stringMatching(/^q:b:/));
+        expect(datas.at(-1)).toMatch(/^v:/);
         expect(lastSent(MAINT)).toMatchObject({ messageId: card.messageId, edited: true });
         expect(lastSent(MAINT).keyboard!.at(-1)![0]!.data).toMatch(/^v:/);
+
+        // Back in service from the private card: the stop ends and the card comes again.
+        const back = datas.find((d) => d.startsWith("q:b:"))!;
+        expect(await press(tech, tech.id, opened.messageId, back, at(3177))).toBe("action");
+        await flush(at(3177));
+        expect(fake.deleted).toContainEqual({ chatId: tech.id, messageId: opened.messageId });
+        expect(lastSent(tech.id).text).toContain("🟢");
+        expect(lastSent(MAINT).text).toContain("🟢");
       } finally {
         servicingDeps = undefined;
       }
+    });
+
+    it("the lift card in the private chat changes or removes one item at a time (Max 2026-12-14)", async () => {
+      const buiucani = await lift("Asociația Buiucani 9", "str. Alba Iulia 9");
+      expect(
+        await send(tech, maint, at(3180), { text: `${buiucani.code} revizie lunara` }).outcome,
+      ).toBe("accepted");
+      await flush(at(3180));
+      const card = lastSent(MAINT);
+      const part = card.keyboard!.flat().find((b) => b.data.startsWith("q:p:"))!.data;
+      expect(await press(tech, MAINT, card.messageId, part, at(3181))).toBe("action");
+      expect(await send(tech, maint, at(3182), { text: "contact usa 2 buc" }).outcome).toBe(
+        "detailed",
+      );
+      await flush(at(3182));
+
+      const ask = send(tech, { id: tech.id, type: "private" }, at(3183), { text: "/problems" });
+      expect(await ask.outcome).toBe("problems");
+      await flush(at(3183));
+      const pr = lastSent(tech.id)
+        .keyboard!.flat()
+        .find((b) => b.text.includes(buiucani.code))!.data;
+      expect(await press(tech, tech.id, lastSent(tech.id).messageId, pr, at(3184))).toBe("action");
+      await flush(at(3184));
+      const opened = lastSent(tech.id);
+      expect(opened.text).toContain("1. piesă necesară: contact usa ×2 buc — 📨");
+      expect(opened.keyboard![0]!.map((b) => b.text)).toEqual(["✏️ 1", "🗑 1"]);
+      const [edit, withdraw] = opened.keyboard![0]!.map((b) => b.data);
+
+      // Only the item's own sender changes it.
+      expect(await press(tech2, tech2.id, opened.messageId, withdraw!, at(3185))).toBe(
+        "button_refused",
+      );
+      // ✏️ asks again; the answer replaces the item.
+      expect(await press(tech, tech.id, opened.messageId, edit!, at(3186))).toBe("action");
+      await flush(at(3186));
+      expect(lastSent(tech.id).text).toContain("Ce piesă");
+      expect(lastSent(tech.id).replyTo).toBeUndefined();
+      expect(
+        await send(tech, { id: tech.id, type: "private" }, at(3187), { text: "contact usa 3 buc" })
+          .outcome,
+      ).toBe("detailed");
+      await flush(at(3187));
+      const { rows: items } = await db.execute<{ id: string; status: string; proposal: unknown }>(
+        sql`SELECT s.id, s.status, s.proposal FROM telegram.suggestion s
+              JOIN telegram.message m ON m.id = s.message_id
+              JOIN telegram.visit v ON v.id = m.visit_id
+             WHERE v.elevator_id = ${buiucani.id} ORDER BY s.created_at`,
+      );
+      expect(items.map((i) => i.status)).toEqual(["superseded", "pending"]);
+      expect(items[1]!.proposal).toMatchObject({ part_name: "contact usa", quantity: 3 });
+      const changed = lastSent(tech.id);
+      expect(changed.text).toContain("contact usa ×3 buc");
+      expect(changed.text).not.toContain("×2");
+      expect(lastSent(MAINT).text).toContain("×3");
+
+      // 🗑 removes it from the office's queue, audited; the card comes again without it.
+      const remove = changed.keyboard![0]!.at(-1)!.data;
+      expect(await press(tech, tech.id, changed.messageId, remove, at(3188))).toBe("action");
+      await flush(at(3188));
+      expect(fake.answered.at(-1)!.text).toContain("retras");
+      expect(fake.deleted).toContainEqual({ chatId: tech.id, messageId: changed.messageId });
+      expect(lastSent(tech.id).text).not.toContain("contact usa");
+      const audited = await db.execute<{ n: number }>(sql`
+        SELECT count(*)::int AS n FROM audit.audit_log
+         WHERE action = 'telegram.suggestion.withdraw' AND entity_id = ${items[1]!.id}`);
+      expect(audited.rows[0]!.n).toBe(1);
+      // Pressed again: already gone, nothing changes.
+      expect(await press(tech, tech.id, changed.messageId, remove, at(3189))).toBe(
+        "button_refused",
+      );
+
+      // A group the bot no longer works in takes nothing more from the private card.
+      const visitDone = lastSent(tech.id)
+        .keyboard!.flat()
+        .find((b) => b.data.startsWith("q:v:"))!.data;
+      await db.execute(
+        sql`UPDATE telegram.chat SET status = 'blocked' WHERE tg_chat_id = ${MAINT}`,
+      );
+      try {
+        expect(await press(tech, tech.id, lastSent(tech.id).messageId, visitDone, at(3189.5))).toBe(
+          "button_refused",
+        );
+      } finally {
+        await db.execute(
+          sql`UPDATE telegram.chat SET status = 'approved' WHERE tg_chat_id = ${MAINT}`,
+        );
+      }
+    });
+
+    it("Lift stopped retires the model's own pending stop instead of failing (regression)", async () => {
+      servicingDeps = { periodLock: { isLockedFrom } };
+      try {
+        const posta = await lift("Asociația Poșta Veche 4", "str. Poșta Veche 4");
+        const sent = send(tech, maint, at(3192), { text: `${posta.code} usa blocata, nu merge` });
+        expect(await sent.outcome).toBe("accepted");
+        await flush(at(3192));
+        const row = (await message(MAINT, sent.id))!;
+        const modelId = newId();
+        await db.execute(sql`
+          INSERT INTO telegram.suggestion
+            (id, message_id, position, kind, origin, target_kind, elevator_id, proposal)
+          VALUES (${modelId}, ${row.id}, 0, 'idle_start', 'structurer', 'elevator', ${posta.id},
+                  ${JSON.stringify({ summary: "usa blocata", reason: "usa blocata" })}::jsonb)`);
+        const card = lastSent(MAINT);
+        const stopped = card.keyboard!.flat().find((b) => b.data.startsWith("q:s:"))!.data;
+        expect(await press(tech, MAINT, card.messageId, stopped, at(3193))).toBe("action");
+        const { rows } = await db.execute<{ status: string; decided_at: Date | null }>(sql`
+          SELECT status, decided_at FROM telegram.suggestion WHERE id = ${modelId}`);
+        expect(rows[0]).toEqual({ status: "superseded", decided_at: null });
+      } finally {
+        servicingDeps = undefined;
+      }
+    });
+
+    it("answers a how-to question in the private chat instead of ignoring it (Max 2026-12-14)", async () => {
+      const asked = send(tech2, { id: tech2.id, type: "private" }, at(3190), {
+        text: "Как ее исправить ?",
+      });
+      expect(await asked.outcome).toBe("help");
+      await flush(at(3190));
+      expect(lastSent(tech2.id).text).toContain("/problems");
+      expect(lastSent(tech2.id).text).toContain("ждёт офиса");
     });
 
     it("ends yesterday's visit with the day", async () => {

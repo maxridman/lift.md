@@ -313,6 +313,37 @@ describeWithDb("servicing records", () => {
     expect(Number(audit[0]!.n)).toBe(1);
   });
 
+  it("lets the head of servicing put a confirmed stop back in service with a note (Stopped Now)", async () => {
+    const id = await elevator();
+    const { id: stop } = await recordIdlePeriod(
+      db,
+      technician,
+      { elevatorId: id, from: "2026-10-02", reason: "breakdown" },
+      deps,
+    );
+    await confirmIdlePeriod(db, head, { idlePeriodId: stop }, deps);
+    // A confirmed stop is billed: the technician can't end it, the head of servicing can.
+    await expect(
+      endIdlePeriod(db, technician, { idlePeriodId: stop, returnedOn: "2026-10-06" }, deps),
+    ).rejects.toMatchObject({ status: 403 });
+    await endIdlePeriod(
+      db,
+      head,
+      { idlePeriodId: stop, returnedOn: "2026-10-06", note: "Contactor replaced" },
+      deps,
+    );
+    const { rows } = await db.execute<{ until: string; reason: string | null }>(sql`
+      SELECT upper(p.period)::text AS until, a.reason
+        FROM servicing.idle_period p
+        JOIN audit.audit_log a ON a.entity_id = p.id::text AND a.action = 'servicing.idle.end'
+       WHERE p.id = ${stop}`);
+    expect(rows).toEqual([{ until: "2026-10-06", reason: "Contactor replaced" }]);
+    const { rows: events } = await db.execute<{ n: number }>(sql`
+      SELECT count(*)::int AS n FROM platform.outbox
+       WHERE event_type = 'servicing.idle_period.changed.v1' AND aggregate_id = ${stop}`);
+    expect(events[0]!.n).toBe(1);
+  });
+
   it("lets the head of servicing switch a stop in or out of billing (CRM revision 1, remark 6)", async () => {
     const id = await elevator();
     const { id: stop } = await recordIdlePeriod(
@@ -357,6 +388,63 @@ describeWithDb("servicing records", () => {
     await expect(
       setIdleBillingExclusion(db, head, { idlePeriodId: closed, excluded: false }, deps),
     ).rejects.toMatchObject({ code: "idle_rejected" });
+  });
+
+  it("excludes a broken elevator's days by default and keeps other stops billed (ADR-077)", async () => {
+    const broken = await elevator();
+    const noPower = await elevator();
+    const chosen = await elevator();
+    const a = await recordIdlePeriod(
+      db,
+      technician,
+      { elevatorId: broken, from: "2026-06-10", reason: "breakdown" },
+      deps,
+    );
+    const b = await recordIdlePeriod(
+      db,
+      technician,
+      { elevatorId: noPower, from: "2026-06-10", reason: "power_outage" },
+      deps,
+    );
+    const c = await recordIdlePeriod(
+      db,
+      technician,
+      { elevatorId: chosen, from: "2026-06-10", reason: "power_outage", affectsFee: true },
+      deps,
+    );
+    const fee = new Map((await listReportedIdlePeriods(db, head)).map((q) => [q.id, q.affectsFee]));
+    expect(fee.get(a.id)).toBe(true);
+    expect(fee.get(b.id)).toBe(false);
+    expect(fee.get(c.id)).toBe(true);
+
+    // A correction keeps the billing choice while the kind stays, and takes the
+    // new kind's default when it changes.
+    await setIdleBillingExclusion(db, head, { idlePeriodId: a.id, excluded: false }, deps);
+    const same = await replaceIdlePeriod(
+      db,
+      head,
+      {
+        idlePeriodId: a.id,
+        reason: "Waiting for a part, not a new fault",
+        replacement: { from: "2026-06-10", reason: "awaiting_parts" },
+      },
+      deps,
+    );
+    const changed = await replaceIdlePeriod(
+      db,
+      head,
+      {
+        idlePeriodId: b.id,
+        reason: "It was a breakdown",
+        replacement: { from: "2026-06-10", reason: "breakdown" },
+      },
+      deps,
+    );
+    const after = new Map(
+      (await listReportedIdlePeriods(db, head)).map((q) => [q.id, q.affectsFee]),
+    );
+    expect(after.get(same.id)).toBe(false);
+    expect(after.get(changed.id)).toBe(true);
   });
 
   it("gives billing only confirmed fee-affecting periods and approved billable parts of the month", async () => {

@@ -60,6 +60,63 @@ describe("IdleQueueScreen", () => {
     expect(screen.queryByText(/Confirming them is for/)).toBeNull();
   });
 
+  it("puts a stopped lift back in service from Stopped Now, with a date and a note", async () => {
+    const end = vi.fn().mockResolvedValue({ ok: true, data: undefined });
+    const stoppedToday = "0193f1c2-0000-7000-8000-0000000000a3";
+    renderWithIntl(
+      <ToastProvider>
+        <IdleQueueScreen
+          items={[]}
+          ongoing={[
+            idle({ id: "0193f1c2-0000-7000-8000-0000000000a2" }),
+            idle({ id: stoppedToday, from: "2026-12-14" }),
+          ]}
+          elevators={elevators}
+          canConfirm
+          today="2026-12-14"
+          actions={{ ...actions, end }}
+        />
+      </ToastProvider>,
+    );
+    const stopped = screen.getByRole("region", { name: /Stopped Now/ });
+    const buttons = within(stopped).getAllByRole("button", { name: "Back in service" });
+    expect(buttons).toHaveLength(2);
+
+    await userEvent.click(buttons[0]!);
+    const drawer = await screen.findByRole("dialog");
+    expect(within(drawer).getByRole("textbox", { name: /Back in service on/ })).toBeTruthy();
+    await userEvent.type(
+      within(drawer).getByRole("textbox", { name: /Note/ }),
+      "Contactor replaced",
+    );
+    await userEvent.click(within(drawer).getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(end).toHaveBeenCalledWith(
+        expect.objectContaining({
+          idlePeriodId: "0193f1c2-0000-7000-8000-0000000000a2",
+          returnedOn: "2026-12-14",
+          note: "Contactor replaced",
+        }),
+      ),
+    );
+  });
+
+  it("offers Back in service only to whoever may confirm", () => {
+    renderWithIntl(
+      <ToastProvider>
+        <IdleQueueScreen
+          items={[]}
+          ongoing={[idle()]}
+          elevators={elevators}
+          canConfirm={false}
+          today="2026-12-14"
+          actions={{ ...actions, end: vi.fn() }}
+        />
+      </ToastProvider>,
+    );
+    expect(screen.queryByRole("button", { name: "Back in service" })).toBeNull();
+  });
+
   it("tells a viewer who may confirm instead of showing no buttons", () => {
     renderWithIntl(
       <ToastProvider>

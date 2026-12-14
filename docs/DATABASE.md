@@ -387,6 +387,8 @@ Milestones: `qr_scan` ships in M1 (the scan entry point lives in `register`, the
 
 Overlap rule: a `reported` idle period blocks a second, overlapping one for the same elevator. A wrong report is rejected (or deleted while unlocked) before the right one is entered; the UI offers "replace this report" to do both in one step.
 
+**Stop kind ([ADR-077](DECISIONS.md#adr-077)):** `reason` breakdown or awaiting_parts is a broken elevator (red), every other reason is "no power or another problem" (orange); the kind is computed in code (`idleReasonKind`), not stored. When a caller leaves `affectsFee` out, the service stores true for a broken elevator and false otherwise; the column default `true` only serves raw inserts.
+
 Only `confirmed` idle periods with `affects_fee = true` and `approved` billable parts feed billing. A part counts in the month of `bill_in_month` if set, otherwise of `installed_on`. Month generation holds an advisory lock per period, and a part is billed at most once (checked through `statement_line.source_id` of live versions). Edits to records dated in a locked period are refused by the service (via `PeriodLockPolicy`) and require a period reopen.
 
 ## 5. Billing
