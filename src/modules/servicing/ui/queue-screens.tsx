@@ -21,7 +21,7 @@ import {
   useActionRunner,
 } from "@/ui";
 
-import { approveSparePartSchema, QUEUE_LIMIT } from "../schemas";
+import { approveSparePartSchema, priceSparePartSchema, QUEUE_LIMIT } from "../schemas";
 import type { QueuedIdle, QueuedPart } from "../service/queues";
 
 type Action = (values: unknown) => Promise<ActionResult<unknown>>;
@@ -183,22 +183,35 @@ export function IdleQueueScreen({
 
 export function PartsQueueScreen({
   items,
+  unpriced = [],
   elevators,
   canApprove,
   canOrder = false,
+  canPrice = false,
+  buyers = [],
   actions,
 }: {
   items: QueuedPart[];
+  /** Approved billable parts with no price yet (CRM revision 1, remark 2). */
+  unpriced?: QueuedPart[];
   elevators: Labels;
   canApprove: boolean;
   /** May send the part to procurement (the switch shows only then). */
   canOrder?: boolean;
-  actions: { approve: Action; reject: Action };
+  /** May set the price of an approved part (the accountant). */
+  canPrice?: boolean;
+  /** Who can be responsible for buying (holders of procurement.manage). */
+  buyers?: readonly { id: string; name: string }[];
+  actions: { approve: Action; reject: Action; price?: Action };
 }) {
   const t = useTranslations("servicing");
   const run = useActionRunner();
   const [approving, setApproving] = useState<QueuedPart | null>(null);
   const [rejecting, setRejecting] = useState<QueuedPart | null>(null);
+  const [pricing, setPricing] = useState<QueuedPart | null>(null);
+  const buyerOptions = [...buyers]
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .map((b) => ({ value: b.id, label: b.name }));
   const code = (p: QueuedPart | null) => (p ? (elevators[p.elevatorId]?.internalCode ?? "") : "");
   const qty = (p: QueuedPart) => t("queues.quantity", { qty: p.quantity, unit: p.unit });
 
@@ -269,6 +282,68 @@ export function PartsQueueScreen({
         ))}
       </QueueList>
 
+      {unpriced.length > 0 ? (
+        <QueueColumn id="awaiting-price" title={t("queues.awaitingPrice")} count={unpriced.length}>
+          <QueueList
+            count={unpriced.length}
+            emptyTitle={t("queues.awaitingPrice")}
+            emptyHint=""
+            label={t("queues.awaitingPrice")}
+          >
+            {unpriced.map((p) => (
+              <QueueRow
+                key={p.id}
+                elevatorId={p.elevatorId}
+                elevator={elevators[p.elevatorId]}
+                main={
+                  <>
+                    <span className="font-medium text-text">{p.partName}</span>
+                    <span className="text-text-muted numeric"> × {qty(p)}</span>
+                    <span className="text-text-muted">
+                      {" · "}
+                      <DateText value={p.installedOn} />
+                    </span>
+                    <Badge tone="warning" className="ms-2">
+                      {t("queues.priceNeeded")}
+                    </Badge>
+                  </>
+                }
+                reportedAt={p.requestedAt}
+                buttons={
+                  canPrice && actions.price ? (
+                    <Button size="sm" variant="secondary" onClick={() => setPricing(p)}>
+                      {t("queues.setPrice")}
+                    </Button>
+                  ) : null
+                }
+              />
+            ))}
+          </QueueList>
+        </QueueColumn>
+      ) : null}
+
+      {pricing && actions.price ? (
+        <SchemaFormDrawer
+          open
+          onOpenChange={(o) => !o && setPricing(null)}
+          formId="price-part"
+          title={t("queues.setPriceTitle")}
+          intro={t("queues.approveIntro", {
+            part: pricing.partName,
+            qty: qty(pricing),
+            code: code(pricing),
+          })}
+          schema={priceSparePartSchema}
+          defaults={{ sparePartId: pricing.id, unitPriceBani: null }}
+          fields={[
+            { name: "unitPriceBani", label: t("part.unitPrice"), kind: "money", required: true },
+          ]}
+          action={actions.price}
+          success={t("queues.priced")}
+          idempotent
+        />
+      ) : null}
+
       {approving ? (
         <SchemaFormDrawer
           open
@@ -285,13 +360,16 @@ export function PartsQueueScreen({
             sparePartId: approving.id,
             unitPriceBani: approving.unitPriceBani,
             orderThroughProcurement: canOrder,
+            assigneeId: null,
+            referenceUrl: "",
+            fileIds: [],
           }}
           fields={[
             {
               name: "unitPriceBani",
               label: t("part.unitPrice"),
               kind: "money",
-              required: approving.billable,
+              hint: approving.billable ? t("queues.priceLater") : undefined,
             },
             ...(canOrder
               ? [
@@ -299,6 +377,30 @@ export function PartsQueueScreen({
                     name: "orderThroughProcurement",
                     label: t("queues.orderThroughProcurement"),
                     kind: "checkbox" as const,
+                  },
+                  {
+                    name: "assigneeId",
+                    label: t("queues.responsible"),
+                    kind: "select" as const,
+                    options: buyerOptions,
+                    when: (v: Record<string, unknown>) => v.orderThroughProcurement === true,
+                  },
+                  {
+                    name: "referenceUrl",
+                    label: t("queues.referenceUrl"),
+                    hint: t("queues.referenceUrlHint"),
+                    when: (v: Record<string, unknown>) => v.orderThroughProcurement === true,
+                  },
+                  {
+                    name: "fileIds",
+                    label: t("queues.orderFiles"),
+                    kind: "files" as const,
+                    upload: {
+                      purpose: "servicing.media",
+                      accept: "image/*,video/*,.pdf",
+                      maxFiles: 10,
+                    },
+                    when: (v: Record<string, unknown>) => v.orderThroughProcurement === true,
                   },
                 ]
               : []),

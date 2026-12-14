@@ -113,7 +113,10 @@ export async function approveStatements(
     const profile = await selectCompanyProfile(tx);
     if (!profile) throw new Conflict("company_profile_missing");
     const open = await getMonthOpenItems(tx, ctx, { month });
-    if (open.reportedIdle > 0 || open.requestedParts > 0) throw new Conflict("period_not_ready");
+    // A part approved without a price would be left off (ADR-074): it is priced first.
+    if (open.reportedIdle > 0 || open.requestedParts > 0 || open.unpricedParts > 0) {
+      throw new Conflict("period_not_ready");
+    }
 
     const candidates = await selectApprovalCandidates(tx, start, data.statementIds);
     if (data.statementIds && candidates.length !== new Set(data.statementIds).size) {

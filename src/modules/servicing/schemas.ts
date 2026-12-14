@@ -86,11 +86,23 @@ export const recordSparePartSchema = z
   });
 export const approveSparePartSchema = z.object({
   sparePartId: z.uuid(),
-  /** Sets or corrects the price on approval. */
+  /** Sets or corrects the price on approval; may stay empty for the accountant (ADR-074). */
   unitPriceBani: bani.nullish(),
   /** Also ask procurement to buy it (M4 phase 6; on by default). */
   orderThroughProcurement: z.boolean().default(true),
+  /** Who buys it: a holder of procurement.manage (CRM revision 1, remark 2). */
+  assigneeId: z.uuid().nullish(),
+  /** A link to the item, such as a shop page. */
+  referenceUrl: z
+    .url({ protocol: /^https?$/, error: "errors.url" })
+    .max(500)
+    .nullish()
+    .or(z.literal("").transform(() => null)),
+  /** Extra photos or files the approver uploaded for the order (their own servicing uploads). */
+  fileIds: z.array(z.uuid()).max(10).default([]),
 });
+/** The accountant's price for a part approved without one (CRM revision 1, remark 2). */
+export const priceSparePartSchema = z.object({ sparePartId: z.uuid(), unitPriceBani: bani });
 export const sparePartIdSchema = z.object({ sparePartId: z.uuid() });
 export const linkProcurementSchema = z.object({
   sparePartId: z.uuid(),

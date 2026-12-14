@@ -20,10 +20,13 @@ import {
   endIdlePeriod,
   getBillingInputs,
   getElevatorHistory,
+  getMonthOpenItems,
   getOpenIdlePeriod,
   listOngoingIdlePeriods,
   listReportedIdlePeriods,
   listRequestedParts,
+  listUnpricedParts,
+  priceSparePart,
   recordIdlePeriod,
   recordSparePart,
   rejectIdlePeriod,
@@ -198,7 +201,13 @@ describeWithDb("servicing records", () => {
     ).rejects.toMatchObject({ code: "not_found" });
   });
 
-  it("approves a part only with a price; a part from a closed month bills in the current month", async () => {
+  it("approves a part with or without a price; the accountant prices it later; a part from a closed month bills in the current month", async () => {
+    // CRM revision 1, remark 2 (ADR-074): approval no longer needs a price.
+    const accountant = actor(await createUser(db, { role: "accounting" }), "accounting", [
+      "servicing.read",
+      "billing.read",
+      "billing.statement.generate",
+    ]);
     const id = await elevator();
     const { id: part } = await recordSparePart(
       db,
@@ -206,9 +215,6 @@ describeWithDb("servicing records", () => {
       { elevatorId: id, installedOn: "2026-06-03", partName: "Contactor", quantity: "1" },
       deps,
     );
-    await expect(approveSparePart(db, head, { sparePartId: part }, deps)).rejects.toMatchObject({
-      code: "price_required",
-    });
     await expect(
       approveSparePart(db, technician, { sparePartId: part, unitPriceBani: 45_000 }, deps),
     ).rejects.toMatchObject({ code: "forbidden" });
@@ -219,6 +225,10 @@ describeWithDb("servicing records", () => {
     expect(
       await approveSparePart(db, head, { sparePartId: part, unitPriceBani: 45_000 }, deps),
     ).toEqual({ billInMonth: null });
+    await expect(
+      priceSparePart(db, accountant, { sparePartId: part, unitPriceBani: 1 }, deps),
+    ).rejects.toMatchObject({ code: "part_already_priced" });
+
     const { id: late } = await recordSparePart(
       db,
       technician,
@@ -231,15 +241,28 @@ describeWithDb("servicing records", () => {
       },
       deps,
     );
-    // The technician's price was dropped: prices come from someone who may see them.
-    await expect(approveSparePart(db, head, { sparePartId: late }, deps)).rejects.toMatchObject({
-      code: "price_required",
+    // The technician's price was dropped (prices come from someone who may see
+    // them), so it is approved unpriced: nothing bills and no lock is checked yet.
+    expect(await approveSparePart(db, head, { sparePartId: late }, deps)).toEqual({
+      billInMonth: null,
     });
+    const open = async () =>
+      (await getBillingInputs(db, accountant, { month: "2026-06", elevatorIds: [id] })).parts;
+    expect((await open()).map((p) => p.partName)).toEqual(["Contactor"]);
+    const items = await getMonthOpenItems(db, accountant, { month: "2026-06" });
+    expect(items.unpricedParts).toBeGreaterThanOrEqual(1);
+    expect((await listUnpricedParts(db, accountant)).map((p) => p.id)).toContain(late);
+
+    await expect(
+      priceSparePart(db, technician, { sparePartId: late, unitPriceBani: 1_000 }, deps),
+    ).rejects.toMatchObject({ code: "forbidden" });
+    // Its install month is closed: it bills in the current month.
     expect(
-      await approveSparePart(db, head, { sparePartId: late, unitPriceBani: 1_000 }, deps),
-    ).toEqual({
-      billInMonth: "2026-06-01",
-    });
+      await priceSparePart(db, accountant, { sparePartId: late, unitPriceBani: 1_000 }, deps),
+    ).toEqual({ billInMonth: "2026-06-01" });
+    expect((await open()).map((p) => p.partName).sort()).toEqual(["Buton", "Contactor"]);
+    expect((await listUnpricedParts(db, accountant)).map((p) => p.id)).not.toContain(late);
+
     const { id: refused } = await recordSparePart(
       db,
       technician,
@@ -247,10 +270,17 @@ describeWithDb("servicing records", () => {
       deps,
     );
     await rejectSparePart(db, head, { sparePartId: refused, reason: "Under warranty" }, deps);
+    await expect(
+      priceSparePart(db, accountant, { sparePartId: refused, unitPriceBani: 5 }, deps),
+    ).rejects.toMatchObject({ code: "part_not_approved" });
     const { rows } = await db.execute<{ n: string }>(
       sql`SELECT count(*) AS n FROM platform.outbox WHERE event_type = 'servicing.spare_part.approved.v1'`,
     );
     expect(Number(rows[0]!.n)).toBe(2);
+    const { rows: audit } = await db.execute<{ n: string }>(
+      sql`SELECT count(*) AS n FROM audit.audit_log WHERE entity_id = ${late} AND action = 'servicing.part.price'`,
+    );
+    expect(Number(audit[0]!.n)).toBe(1);
   });
 
   it("lets the head of servicing switch a stop in or out of billing (CRM revision 1, remark 6)", async () => {

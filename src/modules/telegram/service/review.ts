@@ -367,6 +367,9 @@ export async function confirmSuggestion(
         case "part": {
           const partName = data.partName ?? proposal.part_name ?? text;
           if (!partName) throw new Conflict("part_name_required");
+          // The photo of the part goes with it to the purchase request (CRM revision 1, remark 2).
+          const taken = await takeReportMedia(tx, ctx, row.message, "servicing");
+          media = { moved: taken.moved.length, left: taken.left };
           const { id } = await recordSparePart(
             tx,
             ctx,
@@ -377,7 +380,7 @@ export async function confirmSuggestion(
               quantity: data.quantity ?? quantityOf(proposal.quantity),
               unit: data.unit ?? proposal.unit?.trim().slice(0, MAX_UNIT) ?? "buc",
             },
-            servicing,
+            { ...servicing, transferredFileIds: taken.moved },
           );
           appliedRef = `servicing.spare_part_charge:${id}`;
           break;

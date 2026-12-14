@@ -6,6 +6,8 @@ import {
   integer,
   numeric,
   pgSchema,
+  primaryKey,
+  smallint,
   text,
   timestamp,
   unique,
@@ -79,6 +81,10 @@ export const purchaseRequest = procurementSchema.table(
     cancelledBy: uuid("cancelled_by"),
     cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
     requestedBy: uuid("requested_by").notNull(),
+    /** Who buys it (CRM revision 1, remark 2): a holder of procurement.manage, or nobody yet. */
+    assigneeId: uuid("assignee_id"),
+    /** A link to the item (a shop page, a catalogue), optional. */
+    referenceUrl: text("reference_url"),
     version: integer().notNull().default(1),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedBy: uuid("updated_by").notNull(),
@@ -125,6 +131,13 @@ export const purchaseRequest = procurementSchema.table(
       sql`${t.cancelReason} IS NULL OR length(${t.cancelReason}) BETWEEN 1 AND 500`,
     ),
     check("purchase_request_version_ck", sql`${t.version} >= 1`),
+    check(
+      "purchase_request_url_ck",
+      sql`${t.referenceUrl} IS NULL OR (${t.referenceUrl} ~ '^https?://' AND length(${t.referenceUrl}) <= 500)`,
+    ),
+    index("purchase_request_assignee_idx")
+      .on(t.assigneeId)
+      .where(sql`${t.assigneeId} IS NOT NULL`),
     // One live request per spare part, so approving twice orders once.
     uniqueIndex("purchase_request_spare_part_uq")
       .on(t.originId)
@@ -164,5 +177,25 @@ export const purchaseRequestLine = procurementSchema.table(
       "purchase_request_line_received_ck",
       sql`${t.quantityReceived} >= 0 AND ${t.quantityReceived} <= ${t.quantity}`,
     ),
+  ],
+);
+
+/**
+ * Photos and files that show what to buy (CRM revision 1, remark 2): a spare
+ * part's media, handed over from servicing. FK to documents in the
+ * hand-written part of migration 0075.
+ */
+export const purchaseRequestFile = procurementSchema.table(
+  "purchase_request_file",
+  {
+    requestId: uuid("request_id")
+      .notNull()
+      .references(() => purchaseRequest.id),
+    fileId: uuid("file_id").notNull(),
+    position: smallint().notNull().default(0),
+  },
+  (t) => [
+    primaryKey({ columns: [t.requestId, t.fileId] }),
+    uniqueIndex("purchase_request_file_file_idx").on(t.fileId),
   ],
 );

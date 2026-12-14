@@ -396,7 +396,8 @@
     "outside_moldova": "This point is outside Moldova. Check the coordinates.",
     "no_location": "This building has no pin yet.",
     "nothing_to_look_up": "Every building already has a pin.",
-    "location_target": "Choose a building or a lift."
+    "location_target": "Choose a building or a lift.",
+    "url": "Enter a web address that starts with http:// or https://"
   },
   "emails": {
     "signature": "lift.md Operations",
@@ -1825,7 +1826,17 @@
       "excludeFromBilling": "Exclude from billing",
       "excludeFromBillingFor": "Exclude the stop of {code} from billing",
       "billingExcluded": "Stopped days are taken off the fee",
-      "billingIncluded": "The month is billed in full"
+      "billingIncluded": "The month is billed in full",
+      "priceLater": "Leave empty when the price isn't known yet: the accountant sets it before the month closes.",
+      "responsible": "Responsible",
+      "referenceUrl": "Link to the item",
+      "referenceUrlHint": "Optional, such as a shop page.",
+      "orderFiles": "Extra photos or files",
+      "awaitingPrice": "Awaiting Price",
+      "priceNeeded": "Price needed",
+      "setPrice": "Set price",
+      "setPriceTitle": "Set the part's price",
+      "priced": "Price saved"
     },
     "assignees": {
       "title": "Technicians",
@@ -1884,7 +1895,8 @@
       "needsRegeneration": "{count, plural, =0 {No drafts to generate again} one {# draft to generate again} other {# drafts to generate again}}",
       "noVatRule": "{count, plural, =0 {Every line has a VAT rule} one {# statement with a line without a VAT rule} other {# statements with a line without a VAT rule}}",
       "zeroFee": "{count, plural, =0 {No elevators without a fee} one {# statement with an elevator without a fee} other {# statements with an elevator without a fee}}",
-      "inputsStale": "{count, plural, =0 {No approved statements changed since approval} one {# approved statement whose inputs changed} other {# approved statements whose inputs changed}}"
+      "inputsStale": "{count, plural, =0 {No approved statements changed since approval} one {# approved statement whose inputs changed} other {# approved statements whose inputs changed}}",
+      "unpricedParts": "{count, plural, =0 {Every approved part has a price} one {# approved part needs a price} other {# approved parts need a price}}"
     },
     "review": {
       "title": "Statements for {month}",
@@ -2749,7 +2761,10 @@
       "cancelledDone": "Request cancelled.",
       "addLine": "Add Item",
       "removeLine": "Remove Item",
-      "line": "Item {index}"
+      "line": "Item {index}",
+      "assignee": "Responsible",
+      "referenceUrl": "Link to the item",
+      "files": "Photos and Files"
     },
     "suppliers": {
       "title": "Suppliers",

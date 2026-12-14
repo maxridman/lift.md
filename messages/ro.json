@@ -396,7 +396,8 @@
     "outside_moldova": "Acest punct este în afara Moldovei. Verificați coordonatele.",
     "no_location": "Această clădire nu are încă un pin.",
     "nothing_to_look_up": "Toate clădirile au deja un pin.",
-    "location_target": "Alegeți o clădire sau un lift."
+    "location_target": "Alegeți o clădire sau un lift.",
+    "url": "Introduceți o adresă web care începe cu http:// sau https://"
   },
   "emails": {
     "signature": "lift.md Operations",
@@ -1825,7 +1826,17 @@
       "excludeFromBilling": "Exclude din facturare",
       "excludeFromBillingFor": "Exclude din facturare oprirea liftului {code}",
       "billingExcluded": "Zilele de oprire sunt scăzute din abonament",
-      "billingIncluded": "Luna se facturează integral"
+      "billingIncluded": "Luna se facturează integral",
+      "priceLater": "Lăsați gol dacă prețul nu e cunoscut încă: contabilul îl stabilește înainte de închiderea lunii.",
+      "responsible": "Responsabil",
+      "referenceUrl": "Link spre produs",
+      "referenceUrlHint": "Opțional, de exemplu pagina magazinului.",
+      "orderFiles": "Fotografii sau fișiere suplimentare",
+      "awaitingPrice": "Așteaptă Preț",
+      "priceNeeded": "Necesită preț",
+      "setPrice": "Stabilește prețul",
+      "setPriceTitle": "Stabiliți prețul piesei",
+      "priced": "Prețul a fost salvat"
     },
     "assignees": {
       "title": "Tehnicieni",
@@ -1884,7 +1895,8 @@
       "needsRegeneration": "{count, plural, =0 {Nicio ciornă de generat din nou} one {# ciornă de generat din nou} few {# ciorne de generat din nou} other {# de ciorne de generat din nou}}",
       "noVatRule": "{count, plural, =0 {Fiecare rând are regulă TVA} one {# act cu un rând fără regulă TVA} few {# acte cu rânduri fără regulă TVA} other {# de acte cu rânduri fără regulă TVA}}",
       "zeroFee": "{count, plural, =0 {Niciun ascensor fără tarif} one {# act cu un ascensor fără tarif} few {# acte cu ascensoare fără tarif} other {# de acte cu ascensoare fără tarif}}",
-      "inputsStale": "{count, plural, =0 {Niciun act aprobat nu s-a schimbat după aprobare} one {# act aprobat cu date schimbate} few {# acte aprobate cu date schimbate} other {# de acte aprobate cu date schimbate}}"
+      "inputsStale": "{count, plural, =0 {Niciun act aprobat nu s-a schimbat după aprobare} one {# act aprobat cu date schimbate} few {# acte aprobate cu date schimbate} other {# de acte aprobate cu date schimbate}}",
+      "unpricedParts": "{count, plural, =0 {Toate piesele aprobate au preț} one {# piesă aprobată are nevoie de preț} few {# piese aprobate au nevoie de preț} other {# de piese aprobate au nevoie de preț}}"
     },
     "review": {
       "title": "Actele pentru {month}",
@@ -2749,7 +2761,10 @@
       "cancelledDone": "Cererea a fost anulată.",
       "addLine": "Adaugă Poziție",
       "removeLine": "Elimină Poziția",
-      "line": "Poziția {index}"
+      "line": "Poziția {index}",
+      "assignee": "Responsabil",
+      "referenceUrl": "Link spre produs",
+      "files": "Fotografii și Fișiere"
     },
     "suppliers": {
       "title": "Furnizori",

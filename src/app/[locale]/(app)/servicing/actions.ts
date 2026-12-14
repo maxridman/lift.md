@@ -15,6 +15,8 @@ import {
   endIdlePeriod,
   endIdlePeriodSchema,
   getElevatorHistory,
+  priceSparePart,
+  priceSparePartSchema,
   recordIdlePeriod,
   recordIdlePeriodSchema,
   recordSparePart,
@@ -120,6 +122,15 @@ export async function setIdleBillingAction(raw: unknown) {
     (ctx, i) => setIdleBillingExclusion(getDb(), ctx, i, deps),
     { ...SERVICING, name: "servicing.setIdleBilling" },
   );
+}
+
+/** The accountant's price for a part approved without one (CRM revision 1, remark 2). */
+export async function pricePartAction(raw: unknown) {
+  return runAction(raw, priceSparePartSchema, (ctx, i) => priceSparePart(getDb(), ctx, i, deps), {
+    ...SERVICING,
+    name: "servicing.pricePart",
+    idempotency: { scope: "servicing.pricePart" },
+  });
 }
 
 export async function approvePartAction(raw: unknown) {

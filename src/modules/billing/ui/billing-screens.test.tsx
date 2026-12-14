@@ -50,7 +50,7 @@ const checklist = (over: Partial<MonthChecklist> = {}): MonthChecklist => ({
   month: "2026-11",
   status: "review",
   generatedAt: null,
-  servicing: { reportedIdle: 0, openEndedIdle: 0, requestedParts: 0 },
+  servicing: { reportedIdle: 0, openEndedIdle: 0, requestedParts: 0, unpricedParts: 0 },
   uncoveredElevators: [],
   statements: {
     statements: 2,
@@ -198,13 +198,18 @@ describe("MonthScreen", () => {
   it("names what blocks approval", () => {
     renderMonth(true, {
       ready: false,
-      servicing: { reportedIdle: 3, openEndedIdle: 0, requestedParts: 0 },
+      servicing: { reportedIdle: 3, openEndedIdle: 0, requestedParts: 0, unpricedParts: 2 },
     });
     expect(screen.getByRole("link", { name: "3 stops waiting for confirmation" })).toHaveAttribute(
       "href",
       "/servicing/idle-periods",
     );
-    expect(screen.getAllByText("Blocks")).toHaveLength(1);
+    // A part approved without a price blocks too (CRM revision 1, remark 2).
+    expect(screen.getByRole("link", { name: "2 approved parts need a price" })).toHaveAttribute(
+      "href",
+      "/servicing/parts#awaiting-price",
+    );
+    expect(screen.getAllByText("Blocks")).toHaveLength(2);
   });
 });
 

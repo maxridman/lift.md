@@ -216,7 +216,12 @@ export async function getMonthOpenItems(
   db: DbExecutor,
   ctx: ActorContext,
   input: { month: string },
-): Promise<{ reportedIdle: number; openEndedIdle: number; requestedParts: number }> {
+): Promise<{
+  reportedIdle: number;
+  openEndedIdle: number;
+  requestedParts: number;
+  unpricedParts: number;
+}> {
   authorize(ctx, "billing.read");
   const { month } = billingInputsSchema.pick({ month: true }).parse(input);
   const start = `${month}-01`;
