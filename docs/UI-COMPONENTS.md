@@ -19,6 +19,9 @@
 | `Select` | TailAdmin | `options`, `value`, `onChange`, `placeholder`, `invalid` | Phase 2 | built (M0) |
 | `Checkbox`, `Switch`, `RadioGroup` | TailAdmin | `checked`, `onCheckedChange`, `label`, `description` | Phase 2 | built (M0) |
 | `Field` | lift.md | `label`, `hint`, `error`, `required`, `children` (wires `id` and `aria-describedby`) | Phase 2 | built (M0) |
+| `Label` | lift.md | plain `<label>` props; used inside `Field` and on its own for compact controls (`src/ui/primitives/field.tsx`) | Phase 2 | built (M0) |
+| `Separator` | lift.md | `orientation` (`horizontal`, `vertical`), `className`; renders `role="separator"` | Phase 2 | built (M0) |
+| `Spinner` | lift.md over Lucide | `label` (when set: `role="status"` with that name; when omitted: decorative), `className`; stops spinning under reduced motion | Phase 2 | built (M0) |
 | `Dialog` | TailAdmin (modal) | `open`, `onOpenChange`, `title`, `description`, `size` | Phase 2 | built (M0) |
 | `Drawer` | lift.md on base-ui `Dialog` | `open`, `onOpenChange`, `title`, `side` (`right`, `left` for a navigation panel on phones, `bottom`), `size` (`sm`, `md`), `footer` | Phase 2 | built (M0) |
 | `DropdownMenu` (with `DropdownMenuLinkItem` for entries that navigate, the app `Link` passed through `render`), `Popover`, `Tooltip` | TailAdmin | base-ui props | Phase 2 | built (M0) |
@@ -27,6 +30,7 @@
 | `Badge` | TailAdmin | `tone` (semantic colour; `primary` is solid blue with white text so it never reads as a tinted status), `size` | Phase 2 | built (M0) |
 | `Alert` | TailAdmin | `tone`, `title`, `children`, `action` | Phase 2 | built (M0) |
 | `Toast` (`toast()` helper) | lift.md | `tone`, `title`, `description`, `action`; announced via `aria-live`; the close button is a plain button (Base UI's `Toast.Close` is `aria-hidden` while focusable, an axe failure; fixed M2 phase 10) | Phase 2 | built (M0) |
+| `ToastProvider` | lift.md over Base UI | `children`; mounted once in the app shell, shows at most 4 toasts bottom-right (above the phone tab bar) | Phase 2 | built (M0) |
 | `ProgressBar` | lift.md | `value` (0 to 1, clamped), `label` (accessible name; show the numbers as text too); `role="progressbar"` with `aria-valuenow` in percent. Used by the state-register import page (Max 2026-12-13) | Phase 2 | built (company directory) |
 | `Skeleton` | lift.md | `shape` (`line`, `block`, `circle`), `rows` | Phase 2 | built (M0) |
 | `Avatar` | TailAdmin | `name`, `src`, `size`; white initials on solid blue | Phase 2 | built (M0) |

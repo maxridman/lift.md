@@ -1,8 +1,8 @@
 # lift.md Operations Platform
 
-Internal web platform for lift.md, an elevator installation and servicing company in Moldova (~7 to 20 staff users, 200+ client firms, 600+ elevators). The MVP is the servicing-to-accounting billing loop plus per-elevator QR stickers. Stack: TypeScript modular monolith, Next.js 16 App Router, PostgreSQL 17, Drizzle, Better Auth, pg-boss, TailAdmin free on Tailwind 4, Docker Compose on a provider-neutral Linux VPS (hosting chosen later, nothing hosted yet).
+Internal web platform for lift.md, an elevator installation and servicing company in Moldova (~7 to 20 staff users, 200+ client firms, 600+ elevators). The MVP is the servicing-to-accounting billing loop plus per-elevator QR stickers. Stack: TypeScript modular monolith, Next.js 16 App Router, PostgreSQL 17, Drizzle, Better Auth, pg-boss, TailAdmin free on Tailwind 4, plain Docker images that stay provider-neutral. Hosting: Railway, Amsterdam: the dev/demo environment at crm.lift.md since 2026-12-12 (ADR-051) and production chosen on 2026-12-13 (ADR-064). `main` is the deploy branch.
 
-**Status:** M0 Foundation and UI is done (Max approved the screens on 2026-12-11); M1 is in progress (plan confirmed by Max on 2026-12-11). Order of work: M0, then business milestones M1 to M8. Check [docs/PROGRESS.md](docs/PROGRESS.md) before starting work.
+**Status:** [docs/PROGRESS.md](docs/PROGRESS.md) is the only owner of milestone status; read it before starting work. It is not repeated here, so this file cannot drift.
 
 ## Read first
 
