@@ -192,6 +192,14 @@ describe("openSectionId", () => {
     ).toBe("overview");
   });
 
+  it("opens the section sharing the path of a page with no menu item", () => {
+    expect(openSectionId(menu, { pathname: "/servicing/visits/42" })).toBe("servicing");
+    expect(openSectionId(menu, { pathname: "/" })).toBeUndefined();
+    expect(openSectionId(menu, { pathname: "/elsewhere/1" })).toBeUndefined();
+    // The menu item wins when the page has one.
+    expect(openSectionId(menu, { activeHref: "/overview", pathname: "/overview" })).toBeUndefined();
+  });
+
   it("ignores a click on a section that is no longer in the menu", () => {
     expect(
       openSectionId(menu, { activeHref: "/bank", toggle: { sectionId: "gone", open: true } }),

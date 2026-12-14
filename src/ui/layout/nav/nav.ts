@@ -94,15 +94,27 @@ export type NavToggle = { sectionId: string; open: boolean };
  */
 export function openSectionId(
   groups: readonly NavGroup[],
-  state: { activeHref?: string; toggle?: NavToggle },
+  state: { activeHref?: string; pathname?: string; toggle?: NavToggle },
 ): string | undefined {
   const foldable = groups.filter((g) => g.foldable !== false);
   if (state.toggle && foldable.some((g) => g.id === state.toggle?.sectionId))
     return state.toggle.open ? state.toggle.sectionId : undefined;
-  if (state.activeHref === undefined) return undefined;
-  return foldable.find((g) =>
-    g.items.some((item, index) => item.href === state.activeHref && !(g.lead && index === 0)),
-  )?.id;
+  if (state.activeHref !== undefined)
+    return foldable.find((g) =>
+      g.items.some((item, index) => item.href === state.activeHref && !(g.lead && index === 0)),
+    )?.id;
+  // A page with no menu item of its own (a contract under /register/contracts)
+  // opens the one section whose pages share its first path segment.
+  const segment = firstSegment(state.pathname);
+  if (!segment) return undefined;
+  const matching = foldable.filter((g) =>
+    g.items.some((item, index) => !(g.lead && index === 0) && firstSegment(item.href) === segment),
+  );
+  return matching.length === 1 ? matching[0]?.id : undefined;
+}
+
+function firstSegment(path: string | undefined): string | undefined {
+  return path?.split("/").find((part) => part !== "");
 }
 
 export type NavRun = { subgroup?: string; items: NavItem[] };

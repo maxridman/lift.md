@@ -231,7 +231,7 @@ function NavList({
     );
   }
 
-  const openSection = openSectionId(groups, { activeHref: current, toggle });
+  const openSection = openSectionId(groups, { activeHref: current, pathname, toggle });
   const setOpen = (sectionId: string, open: boolean) => setClicked({ sectionId, open, pathname });
 
   return (
