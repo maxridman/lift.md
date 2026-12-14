@@ -21,6 +21,6 @@ Set by Max on 2026-12-13. They apply to every milestone, the company directory, 
 ## Always
 
 - **Never mark a milestone `done` if a mandatory check fails** or a criterion is unverified. Use `in review` or `blocked`, and say why.
-- **CI is the enforcement.** `.github/workflows/ci.yml` must keep running build, lint, typecheck and tests deterministically on every PR. Never skip, disable or weaken a check to get green. The one approved exception to "every PR": the auth e2e job runs on pull requests only for sign-in, permission or shared layout changes, and always on `main` ([ADR-073](../../docs/DECISIONS.md#adr-073)).
+- **CI is the enforcement.** `.github/workflows/ci.yml` must keep running build, lint, typecheck and tests deterministically on every PR. Never skip, disable or weaken a check to get green. Approved exceptions to "every PR" ([ADR-073](../../docs/DECISIONS.md#adr-073)): the auth e2e job runs on pull requests only for sign-in, permission or shared layout changes, and the CRM jobs skip pull requests that change only docs, plans, Markdown or `website/` (which has its own "Website checks"); `main` always runs everything.
 - **Audit.** Run an ECC compliance audit after each milestone and after any significant architecture change. Save it under `docs/audits/`, following [ECC-COMPLIANCE.md](../../docs/audits/ECC-COMPLIANCE.md) (PASS, PARTIAL, FAIL or NOT VERIFIED per requirement, with evidence).
 - **Never silently bypass** an ECC workflow or an approved project standard. If a step can't be done, say so in the PR and in PROGRESS, and ask Max.
