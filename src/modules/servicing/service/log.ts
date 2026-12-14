@@ -10,6 +10,7 @@ import {
 import { type ActorContext, authorize, type PermissionCode } from "@/platform/actor";
 import type { DbExecutor } from "@/platform/db/transaction";
 import { newId } from "@/platform/ids";
+import { emit } from "@/platform/outbox";
 import { Conflict, NotFound, ValidationFailed } from "@/platform/problem";
 
 import {
@@ -26,6 +27,8 @@ import {
 } from "../db/records";
 import { addServiceLogEntrySchema, billingInputsSchema, elevatorHistorySchema } from "../schemas";
 import { actingUserId, type Deps, mapConflicts } from "./common";
+import { LOG_FILES_ATTACHED } from "./transcripts";
+import { selectTranscripts } from "../db/transcripts";
 
 /**
  * The service log, the elevator history read model and the billing inputs
@@ -106,13 +109,25 @@ export async function addServiceLogEntry(
           ...(transferred.length > 0 ? { transferredFileIds: transferred } : {}),
         },
       });
+      // The worker turns voice notes among the uploads into text (a file
+      // handed over from Telegram was transcribed there already).
+      if (data.fileIds.length > 0) {
+        await emit(tx, ctx, {
+          type: LOG_FILES_ATTACHED,
+          aggregateType: "service_log_entry",
+          aggregateId: id,
+          payload: { entryId: id, fileIds: [...data.fileIds] },
+        });
+      }
     }),
   );
   return { id };
 }
 
 /** A history row; a log entry carries its verified files (pending ones show once checked). */
-export type HistoryItem = HistoryRow & { files: FileSummary[] };
+/** A file of a history item; a voice note carries its text once transcribed. */
+export type HistoryFile = FileSummary & { transcript?: string };
+export type HistoryItem = HistoryRow & { files: HistoryFile[] };
 
 const CURSOR_AT = /^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{6}Z$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -152,11 +167,18 @@ export async function getElevatorHistory(
       )
     ).map((f) => [f.id, f]),
   );
+  const transcripts = new Map(
+    (await selectTranscripts(db, [...files.keys()])).flatMap((t) =>
+      t.text ? [[t.fileId, t.text] as const] : [],
+    ),
+  );
   const items: HistoryItem[] = page.map((row) => ({
     ...row,
     files: links.flatMap((l) => {
       const found = l.entryId === row.id ? files.get(l.fileId) : undefined;
-      return found ? [found] : [];
+      if (!found) return [];
+      const transcript = transcripts.get(found.id);
+      return [transcript ? { ...found, transcript } : found];
     }),
   }));
   const last = items.at(-1);

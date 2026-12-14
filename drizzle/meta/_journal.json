@@ -512,6 +512,13 @@
       "when": 1797256864599,
       "tag": "0072_elevator_photo",
       "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1797258325744,
+      "tag": "0073_visit_voice_transcript",
+      "breakpoints": true
     }
   ]
 }

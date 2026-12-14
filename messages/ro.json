@@ -101,7 +101,8 @@
         "discard": "Renunță la înregistrare",
         "denied": "Microfonul este blocat. Permite-l pentru această aplicație în setările telefonului, apoi încearcă din nou."
       },
-      "listen": "Ascultă {name}"
+      "listen": "Ascultă {name}",
+      "transcript": "Transcriere"
     },
     "choose": "Alegeți…",
     "kanban": {

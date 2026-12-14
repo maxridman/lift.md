@@ -101,7 +101,8 @@
         "discard": "Discard the recording",
         "denied": "The microphone is blocked. Allow it for this app in the phone's settings, then try again."
       },
-      "listen": "Play {name}"
+      "listen": "Play {name}",
+      "transcript": "Transcript"
     },
     "choose": "Choose…",
     "kanban": {

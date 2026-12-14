@@ -31,9 +31,18 @@ export {
   getBillingInputs,
   getElevatorHistory,
   getMonthOpenItems,
+  type HistoryFile,
   type HistoryItem,
   SERVICING_MEDIA,
 } from "./service/log";
+export {
+  LOG_FILES_ATTACHED,
+  TRANSCRIBE_VISIT_SUBSCRIBER,
+  transcribeVisitVoice,
+  type TranscribeVisitDeps,
+  type TranscribeVisitJob,
+  VISIT_TRANSCRIPTS_PER_DAY,
+} from "./service/transcripts";
 export {
   getOpenIdlePeriod,
   listOngoingIdlePeriods,
@@ -45,6 +54,9 @@ export {
   type QueuedIdle,
   type QueuedPart,
 } from "./service/queues";
-export type { PeriodLock as ServicingPeriodLock } from "./ports";
+export type {
+  PeriodLock as ServicingPeriodLock,
+  Transcriber as ServicingTranscriber,
+} from "./ports";
 export type { Deps as ServicingDeps } from "./service/common";
 export * from "./schemas";

@@ -344,6 +344,21 @@ CREATE TABLE servicing.service_log_file (
 );
 CREATE UNIQUE INDEX service_log_file_file_idx ON servicing.service_log_file (file_id);   -- unique since 0021 (M2 phase 3): a file is on one entry
 
+-- A visit's voice note as text (migration 0073, Max 2026-12-14). A row without text is the worker's lease on the
+-- speech-to-text call; released by moving claimed_at to 'epoch' (no DELETE for lift_app). Text is personal data.
+CREATE TABLE servicing.file_transcript (
+  file_id        uuid PRIMARY KEY REFERENCES documents.file(id),        -- FK by hand
+  entry_id       uuid NOT NULL REFERENCES servicing.service_log_entry(id),
+  claimed_at     timestamptz NOT NULL,
+  transcribed_at timestamptz,
+  provider text, model text,
+  language text CHECK (language IS NULL OR char_length(language) <= 8),
+  confidence numeric(4,3) CHECK (confidence IS NULL OR confidence BETWEEN 0 AND 1),
+  text text CHECK (text IS NULL OR char_length(text) <= 20000),      -- '' = the provider refused the file
+  CHECK ((transcribed_at IS NULL) = (text IS NULL) AND (text IS NULL) = (provider IS NULL) AND (provider IS NULL) = (model IS NULL))
+);
+CREATE INDEX file_transcript_entry_idx ON servicing.file_transcript (entry_id);
+
 -- Who opened which elevator page by QR and when (proof-of-visit signal, not billing input).
 CREATE TABLE servicing.qr_scan (
   id            bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,

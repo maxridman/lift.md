@@ -20,6 +20,8 @@ export interface StoredFileItem {
   sizeBytes?: number;
   /** Where the file is served, when not the generic files route (e.g. Files entries). */
   href?: string;
+  /** A voice note's words, once transcribed (shown under its player). */
+  transcript?: string;
 }
 
 export const fileHref = (id: string) => `/api/v1/files/${encodeURIComponent(id)}`;
@@ -115,6 +117,16 @@ export function MediaGallery({
                 aria-label={t("listen", { name: file.name })}
                 className="w-full"
               />
+              {file.transcript ? (
+                <figure className="flex flex-col gap-0.5">
+                  <figcaption className="text-secondary text-text-muted">
+                    {t("transcript")}
+                  </figcaption>
+                  <blockquote className="text-body whitespace-pre-line text-text">
+                    {file.transcript}
+                  </blockquote>
+                </figure>
+              ) : null}
             </li>
           ))}
         </ul>

@@ -297,6 +297,18 @@ describe("FileList and MediaGallery", () => {
     expect(screen.getByRole("img", { name: "cabina.jpg" })).toBeInTheDocument();
   });
 
+  it("shows a voice note's transcript under its player", () => {
+    renderWithIntl(
+      <MediaGallery
+        files={[
+          { id: "f5", name: "voice.m4a", mimeType: "audio/mp4", transcript: "Ușa nu se închide." },
+        ]}
+      />,
+    );
+    expect(screen.getByText("Transcript")).toBeInTheDocument();
+    expect(screen.getByText("Ușa nu se închide.")).toBeInTheDocument();
+  });
+
   it("says when there are no files", () => {
     renderWithIntl(<MediaGallery files={[]} />);
     expect(screen.getByText("No files")).toBeInTheDocument();
