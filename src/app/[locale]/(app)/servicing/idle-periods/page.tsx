@@ -5,7 +5,7 @@ import { todayInChisinau } from "@/platform/dates";
 import { getDb } from "@/platform/db";
 
 import { queueElevators, servicingReader } from "../_lib";
-import { confirmIdleAction, rejectIdleAction } from "../actions";
+import { confirmIdleAction, rejectIdleAction, setIdleBillingAction } from "../actions";
 
 export const dynamic = "force-dynamic";
 
@@ -31,7 +31,11 @@ export default async function IdlePeriodsPage({ params }: { params: Promise<{ lo
       ongoing={ongoing}
       elevators={elevators}
       canConfirm={can(actor, "servicing.idle.confirm")}
-      actions={{ confirm: confirmIdleAction, reject: rejectIdleAction }}
+      actions={{
+        confirm: confirmIdleAction,
+        reject: rejectIdleAction,
+        setBilling: setIdleBillingAction,
+      }}
     />
   );
 }

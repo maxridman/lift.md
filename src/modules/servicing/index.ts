@@ -15,6 +15,7 @@ export {
   recordIdlePeriod,
   rejectIdlePeriod,
   replaceIdlePeriod,
+  setIdleBillingExclusion,
 } from "./service/idle";
 export {
   approveSparePart,

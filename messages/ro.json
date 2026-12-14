@@ -1821,7 +1821,11 @@
       "tabReported": "De Confirmat",
       "tabOpen": "Oprite Acum",
       "openEmpty": "Niciun lift nu este oprit",
-      "openEmptyHint": "Aici apar opririle confirmate care au început și nu s-au încheiat."
+      "openEmptyHint": "Aici apar opririle confirmate care au început și nu s-au încheiat.",
+      "excludeFromBilling": "Exclude din facturare",
+      "excludeFromBillingFor": "Exclude din facturare oprirea liftului {code}",
+      "billingExcluded": "Zilele de oprire sunt scăzute din abonament",
+      "billingIncluded": "Luna se facturează integral"
     },
     "assignees": {
       "title": "Tehnicieni",

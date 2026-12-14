@@ -1821,7 +1821,11 @@
       "tabReported": "To Confirm",
       "tabOpen": "Stopped Now",
       "openEmpty": "No elevator is stopped",
-      "openEmptyHint": "Confirmed stops that have begun and not ended show here."
+      "openEmptyHint": "Confirmed stops that have begun and not ended show here.",
+      "excludeFromBilling": "Exclude from billing",
+      "excludeFromBillingFor": "Exclude the stop of {code} from billing",
+      "billingExcluded": "Stopped days are taken off the fee",
+      "billingIncluded": "The month is billed in full"
     },
     "assignees": {
       "title": "Technicians",

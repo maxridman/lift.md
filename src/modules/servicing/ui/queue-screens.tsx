@@ -17,6 +17,7 @@ import {
   MoneyText,
   PageHeader,
   SchemaFormDrawer,
+  Switch,
   useActionRunner,
 } from "@/ui";
 
@@ -52,7 +53,8 @@ export function IdleQueueScreen({
   ongoing?: QueuedIdle[];
   elevators: Labels;
   canConfirm: boolean;
-  actions: { confirm: Action; reject: Action };
+  /** `setBilling` is the "Exclude from billing" switch (CRM revision 1, remark 6). */
+  actions: { confirm: Action; reject: Action; setBilling?: Action };
 }) {
   const t = useTranslations("servicing");
   const run = useActionRunner();
@@ -78,7 +80,7 @@ export function IdleQueueScreen({
               <span className="text-warning">{t("history.ongoing")}</span>
             )}
           </span>
-          {!p.affectsFee ? (
+          {!p.affectsFee && !(canConfirm && actions.setBilling) ? (
             <Badge tone="neutral" className="ms-2">
               {t("queues.noFeeChange")}
             </Badge>
@@ -87,6 +89,11 @@ export function IdleQueueScreen({
       }
       note={p.note}
       reportedAt={p.reportedAt}
+      extra={
+        canConfirm && actions.setBilling ? (
+          <BillingSwitch stop={p} code={code(p)} setBilling={actions.setBilling} />
+        ) : null
+      }
       buttons={buttons}
     />
   );
@@ -321,6 +328,46 @@ export function PartsQueueScreen({
   );
 }
 
+/**
+ * "Exclude from billing" on a stop tile: on (the default) takes the stopped
+ * days off the fee, off bills the month in full. Only the Head of Servicing
+ * sees it; the service checks again.
+ */
+function BillingSwitch({
+  stop,
+  code,
+  setBilling,
+}: {
+  stop: QueuedIdle;
+  code: string;
+  setBilling: Action;
+}) {
+  const t = useTranslations("servicing");
+  const run = useActionRunner();
+  const [busy, setBusy] = useState(false);
+  return (
+    <Switch
+      checked={stop.affectsFee}
+      disabled={busy}
+      label={t("queues.excludeFromBilling")}
+      aria-label={t("queues.excludeFromBillingFor", { code })}
+      onCheckedChange={async (excluded) => {
+        setBusy(true);
+        try {
+          await run(
+            () => setBilling({ idlePeriodId: stop.id, excluded }),
+            excluded ? t("queues.billingExcluded") : t("queues.billingIncluded"),
+          );
+        } catch {
+          // The runner already showed the problem; the switch keeps the stored value.
+        } finally {
+          setBusy(false);
+        }
+      }}
+    />
+  );
+}
+
 /** One titled list of the stops page, with its count; `id` lets links jump to it. */
 function QueueColumn({
   id,
@@ -385,6 +432,7 @@ function QueueRow({
   main,
   note,
   reportedAt,
+  extra,
   buttons,
 }: {
   elevatorId: string;
@@ -392,6 +440,8 @@ function QueueRow({
   main: ReactNode;
   note?: string | null;
   reportedAt: string;
+  /** A control under the text, such as the billing switch. */
+  extra?: ReactNode;
   buttons: ReactNode;
 }) {
   const t = useTranslations("servicing");
@@ -421,6 +471,7 @@ function QueueRow({
         <span className="text-secondary text-text-muted">
           {t("queues.reportedAt")} <DateText value={reportedAt} format="datetime" />
         </span>
+        {extra ? <div className="pt-1">{extra}</div> : null}
       </div>
       {buttons ? <div className="flex gap-1">{buttons}</div> : null}
     </li>

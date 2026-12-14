@@ -46,6 +46,15 @@ export const recordIdlePeriodSchema = idleFields
 
 export const endIdlePeriodSchema = z.object({ idlePeriodId: z.uuid(), returnedOn: isoDate });
 export const confirmIdlePeriodSchema = z.object({ idlePeriodId: z.uuid() });
+/**
+ * The Head of Servicing's "Exclude from billing" switch on a stop (CRM
+ * revision 1, remark 6, ADR-074): `excluded` true takes the stopped days off
+ * the fee (stored as `affects_fee`).
+ */
+export const setIdleBillingExclusionSchema = z.object({
+  idlePeriodId: z.uuid(),
+  excluded: z.boolean(),
+});
 export const rejectIdlePeriodSchema = z.object({ idlePeriodId: z.uuid(), reason });
 export const replaceIdlePeriodSchema = z.object({
   idlePeriodId: z.uuid(),

@@ -23,6 +23,8 @@ import {
   rejectIdlePeriodSchema,
   rejectSparePart,
   rejectSparePartSchema,
+  setIdleBillingExclusion,
+  setIdleBillingExclusionSchema,
   unassignElevators,
 } from "@/modules/servicing";
 import { getDb } from "@/platform/db";
@@ -107,6 +109,16 @@ export async function rejectIdleAction(raw: unknown) {
       ...SERVICING,
       name: "servicing.rejectIdle",
     },
+  );
+}
+
+/** The "Exclude from billing" switch on a stop tile (CRM revision 1, remark 6). */
+export async function setIdleBillingAction(raw: unknown) {
+  return runAction(
+    raw,
+    setIdleBillingExclusionSchema,
+    (ctx, i) => setIdleBillingExclusion(getDb(), ctx, i, deps),
+    { ...SERVICING, name: "servicing.setIdleBilling" },
   );
 }
 

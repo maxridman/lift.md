@@ -30,6 +30,7 @@ import {
   rejectSparePart,
   replaceIdlePeriod,
   SERVICING_MEDIA,
+  setIdleBillingExclusion,
 } from "../../src/modules/servicing";
 import { PERMISSION_CODES, type PermissionCode, type UserActor } from "../../src/platform/actor";
 import { newId } from "../../src/platform/ids";
@@ -250,6 +251,52 @@ describeWithDb("servicing records", () => {
       sql`SELECT count(*) AS n FROM platform.outbox WHERE event_type = 'servicing.spare_part.approved.v1'`,
     );
     expect(Number(rows[0]!.n)).toBe(2);
+  });
+
+  it("lets the head of servicing switch a stop in or out of billing (CRM revision 1, remark 6)", async () => {
+    const id = await elevator();
+    const { id: stop } = await recordIdlePeriod(
+      db,
+      technician,
+      { elevatorId: id, from: "2026-09-02", until: "2026-09-05", reason: "breakdown" },
+      deps,
+    );
+    await confirmIdlePeriod(db, head, { idlePeriodId: stop }, deps);
+    const days = async () =>
+      (await getBillingInputs(db, head, { month: "2026-09", elevatorIds: [id] })).idlePeriods
+        .length;
+    expect(await days()).toBe(1);
+
+    await expect(
+      setIdleBillingExclusion(db, technician, { idlePeriodId: stop, excluded: false }, deps),
+    ).rejects.toMatchObject({ code: "forbidden" });
+    await setIdleBillingExclusion(db, head, { idlePeriodId: stop, excluded: false }, deps);
+    expect(await days()).toBe(0);
+    // Setting it to what it already is changes nothing and writes no audit row.
+    await setIdleBillingExclusion(db, head, { idlePeriodId: stop, excluded: false }, deps);
+    await setIdleBillingExclusion(db, head, { idlePeriodId: stop, excluded: true }, deps);
+    expect(await days()).toBe(1);
+
+    const { rows } = await db.execute<{ n: string; events: string }>(sql`
+      SELECT (SELECT count(*) FROM audit.audit_log
+               WHERE entity_id = ${stop} AND action = 'servicing.idle.billing') AS n,
+             (SELECT count(*) FROM platform.outbox
+               WHERE aggregate_id = ${stop} AND event_type = 'servicing.idle_period.changed.v1') AS events`);
+    expect(Number(rows[0]!.n)).toBe(2);
+    expect(Number(rows[0]!.events)).toBe(2);
+
+    // A rejected stop has nothing to switch.
+    const old = await elevator();
+    const { id: closed } = await recordIdlePeriod(
+      db,
+      technician,
+      { elevatorId: old, from: "2026-09-10", until: "2026-09-11", reason: "other" },
+      deps,
+    );
+    await rejectIdlePeriod(db, head, { idlePeriodId: closed, reason: "Greșit" }, deps);
+    await expect(
+      setIdleBillingExclusion(db, head, { idlePeriodId: closed, excluded: false }, deps),
+    ).rejects.toMatchObject({ code: "idle_rejected" });
   });
 
   it("gives billing only confirmed fee-affecting periods and approved billable parts of the month", async () => {
