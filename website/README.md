@@ -32,5 +32,11 @@ Without them the workflow skips with a warning. The final switch to lift.md (pla
 
 ## Media licences
 
-- `public/video/hero-lift.{webm,mp4}`: Mixkit clip 4208 "Moving between floors", Mixkit Free License (commercial use, no credit needed; https://mixkit.co/license/). Trimmed to a 12.8 s seamless loop, no audio. Only clips marked "Free License" may be used: Mixkit's "Restricted License" is non-commercial.
+- `public/video/hero-atrium.{webm,mp4}`: Mixkit clip 20827 "Elevator inside a building", 12.5 s seamless loop, no audio. **Mixkit Restricted Licence: personal use only.** Max chose it on 2026-12-14 for the demo at new.lift.md only, which must stay private (password-protected) while this clip is on it.
 - Project photos: from the company's own lift.md site.
+- Mixkit pages: trust the visible licence label ("Free License" or "Restricted License"), not the page's JSON-LD, which says `videoFree` for both.
+
+## Launch blockers (before lift.md goes public)
+
+1. **Replace or license the hero clip.** Buy the Envato Elements licence for Mixkit 20827 (register it for lift.md) or swap in a clip under a commercial licence (Mixkit "Free License", Pexels).
+2. Remove the test-stage noindex (`PUBLIC_INDEXABLE=1`, `_headers`, `robots.txt`) and the password protection.

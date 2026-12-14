@@ -302,6 +302,8 @@ h3 {
   height: 100%;
   object-fit: cover;
   opacity: 0;
+  /* Dimmed so the white headline stays readable over a bright clip. */
+  filter: brightness(0.5) saturate(0.85);
   transition: opacity 1.2s var(--ease);
   pointer-events: none;
 }
