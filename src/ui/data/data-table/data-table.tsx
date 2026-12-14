@@ -17,7 +17,7 @@ import {
 } from "@tanstack/react-table";
 import { ArrowDown, ArrowUp, ChevronsUpDown, Columns3, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, type MouseEvent, type ReactNode } from "react";
 import type { Page } from "@/platform/pagination";
 import { useDensity, usePermissions } from "../../layout/shell-context";
 import { cn } from "../../lib/cn";
@@ -37,6 +37,10 @@ import { EmptyState, ErrorState } from "../states";
 import { toggleSort, withCursor, type TableState } from "./state/table-state";
 import { SavedViewsMenu } from "./saved-views-menu";
 import { useTablePrefs } from "./use-table-prefs";
+
+/** Elements that keep their own click inside a linked row. */
+const ROW_CONTROLS =
+  "a,button,input,select,textarea,summary,label,[role=button],[role=checkbox],[role=switch],[role=combobox],[role=link],[role=menuitem],[tabindex='0']";
 
 export interface DataTableColumn<T> {
   id: string;
@@ -210,14 +214,36 @@ export function DataTable<T extends RowData>({
     return !s ? "none" : s.desc ? "descending" : "ascending";
   };
 
-  const renderTitle = (row: T) => {
+  const onRowClick = (e: MouseEvent<HTMLTableRowElement>) => {
+    if (e.defaultPrevented || e.button !== 0) return;
+    const target = e.target as Element;
+    // React bubbles events from portals (menus, dialogs); ignore those, and
+    // any control inside the row, including the row's own link.
+    if (!e.currentTarget.contains(target)) return;
+    const control = target.closest(ROW_CONTROLS);
+    if (control && e.currentTarget.contains(control)) return;
+    if (window.getSelection()?.toString()) return;
+    const link = e.currentTarget.querySelector<HTMLAnchorElement>("a[data-row-link]");
+    if (!link) return;
+    if (e.metaKey || e.ctrlKey || e.shiftKey) window.open(link.href, "_blank", "noopener");
+    else link.click();
+  };
+
+  // stretch: the card list (li) stretches the link over the card with ::after.
+  // Table rows don't: Safari ignores position: relative on <tr> (WebKit bug
+  // 240961), so the overlay would cover the whole page. Rows navigate through
+  // onRowClick instead.
+  const renderTitle = (row: T, stretch: boolean) => {
     const content = titleCol ? titleCol.cell(row) : null;
     if (!rowHref) return content;
     return (
       <LinkAs
         href={rowHref(row)}
         data-row-link=""
-        className="font-medium text-text group-hover/row:text-primary after:absolute after:inset-0 after:content-[''] hover:underline"
+        className={cn(
+          "font-medium text-text group-hover/row:text-primary hover:underline",
+          stretch && "after:absolute after:inset-0 after:content-['']",
+        )}
       >
         {content}
       </LinkAs>
@@ -379,10 +405,11 @@ export function DataTable<T extends RowData>({
                   <tr
                     key={row.id}
                     data-selected={row.getIsSelected() || undefined}
+                    onClick={rowHref ? onRowClick : undefined}
                     className={cn(
                       "border-t border-border transition-colors data-selected:bg-primary-subtle",
                       rowHref
-                        ? "group/row relative focus-within:bg-primary-subtle hover:bg-primary-subtle [&_:is(a,button,input,select,textarea,summary,label,[role=button],[role=checkbox],[role=switch],[role=combobox],[role=link],[tabindex='0']):not([data-row-link])]:relative [&_:is(a,button,input,select,textarea,summary,label,[role=button],[role=checkbox],[role=switch],[role=combobox],[role=link],[tabindex='0']):not([data-row-link])]:z-1"
+                        ? "group/row cursor-pointer focus-within:bg-primary-subtle hover:bg-primary-subtle"
                         : "hover:bg-surface-hover",
                       rowH,
                     )}
@@ -401,7 +428,7 @@ export function DataTable<T extends RowData>({
                           )}
                         >
                           {isTitle
-                            ? renderTitle(row.original)
+                            ? renderTitle(row.original, false)
                             : flexRender(cell.column.columnDef.cell, cell.getContext())}
                         </td>
                       );
@@ -430,7 +457,7 @@ export function DataTable<T extends RowData>({
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex min-w-0 flex-col">
-                      <span className="text-body">{renderTitle(row)}</span>
+                      <span className="text-body">{renderTitle(row, true)}</span>
                       {pick("subtitle").map((c) => (
                         <span key={c.id} className="text-secondary text-text-muted">
                           {c.cell(row)}

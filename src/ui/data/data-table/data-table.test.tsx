@@ -119,21 +119,30 @@ describe("DataTable", () => {
     );
   });
 
-  it("makes the whole row the link, with the blue hover, and keeps checkboxes above it", () => {
+  it("makes the whole row the link, with the blue hover, without an overlay over the page", async () => {
+    const user = userEvent.setup();
+    const clicks: string[] = [];
     renderWithIntl(<Harness />);
     const table = screen.getByRole("table", { name: "Clients" });
     const link = within(table).getByRole("link", { name: "Apă Termo SRL" });
-    // One real link per row (no extra tab stops), stretched over the row by ::after.
+    link.addEventListener("click", (e) => {
+      e.preventDefault();
+      clicks.push(link.getAttribute("href")!);
+    });
+    // One real link per row (no extra tab stops) and no ::after overlay:
+    // Safari ignores position: relative on <tr>, so it would cover the page.
     expect(link).toHaveAttribute("data-row-link");
-    expect(link.className).toContain("after:absolute");
-    expect(link.className).toContain("after:inset-0");
+    expect(link.className).not.toContain("after:absolute");
     const tr = link.closest("tr")!;
-    expect(tr.className).toContain("relative");
     expect(tr.className).toContain("hover:bg-primary-subtle");
     expect(within(tr).getAllByRole("link")).toHaveLength(1);
-    // Controls inside the row are lifted above the stretched link so they stay clickable.
-    expect(tr.className).toContain(":not([data-row-link])]:z-1");
-    expect(within(tr).getByRole("checkbox", { name: "Select row" })).toBeInTheDocument();
+
+    // A click anywhere in the row follows the link once...
+    await user.click(within(tr).getAllByRole("cell").at(-1)!);
+    expect(clicks).toEqual(["/clients/1"]);
+    // ...but a control in the row keeps its own click.
+    await user.click(within(tr).getByRole("checkbox", { name: "Select row" }));
+    expect(clicks).toHaveLength(1);
   });
 
   it("cycles sorting and resets the cursor; shift-click adds a column", async () => {

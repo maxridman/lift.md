@@ -392,7 +392,7 @@ export function MonthScreen({
           <KpiCard label={t("month.kpiStatements")} value={String(s.statements)} />
           <KpiCard label={t("month.kpiDrafts")} value={String(s.drafts)} />
           <KpiCard label={t("month.kpiApproved")} value={String(s.live)} />
-          <KpiCard label={t("month.kpiTotal")} value={<MoneyText bani={s.draftTotalBani} />} />
+          <KpiCard label={t("month.kpiTotal")} value={<MoneyText bani={s.monthTotalBani} />} />
         </div>
 
         <Card title={t("checklist.title")}>

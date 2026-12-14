@@ -410,6 +410,21 @@ describeWithDb("billing statements", () => {
     expect(list.statements.drafts).toBeGreaterThan(0);
   });
 
+  it("keeps the month total after approval: each statement counted once at its newest version", async () => {
+    const a = await contractWith(1, 120_000);
+    await contractWith(1, 80_000);
+    await generatePeriod(db, accountant, { month: "2026-12" }, deps);
+    const before = await getPeriodChecklist(db, accountant, { month: "2026-12" });
+    const [draftA] = await versionsOf(a.contractId);
+    await approve(draftA!.id);
+    const after = await getPeriodChecklist(db, accountant, { month: "2026-12" });
+    expect(after.statements.live).toBeGreaterThan(0);
+    // The draft-only sum drops, the month total does not.
+    expect(after.statements.draftTotalBani).toBeLessThan(before.statements.draftTotalBani);
+    expect(after.statements.monthTotalBani).toBe(before.statements.monthTotalBani);
+    expect(before.statements.monthTotalBani).toBeGreaterThanOrEqual(200_000n);
+  });
+
   it("reads months, the review rows with last month's total, and one statement", async () => {
     const a = await contractWith(2, 120_000);
     await generatePeriod(db, accountant, { month: "2026-06" }, deps);
