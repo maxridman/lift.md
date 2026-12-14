@@ -373,3 +373,18 @@ flowchart LR
 - [x] PR B: approve without price creates a purchase request with responsible person and media; unpriced billable part warns at close; a stop marked "not excluded" keeps the whole fee; Resolved applies every chip in one transaction with audit rows (`procurement-bridges.test.ts` "sends an unpriced part...", `servicing-records.test.ts` "approves a part with or without a price..." and "switch a stop in or out of billing", `telegram-picker.test.ts` "resolves a card's chips", `queue-screens.test.tsx`, `queries-screen.test.tsx`).
 - [x] PR C: add and list receivables by period and type; a payment against a manual receivable lowers it; RBAC tests for `billing.receivable_type.manage` (`tests/integration/billing-receivables.test.ts`, four tests; `open-items.test.tsx`).
 - [ ] Standard gate green on each PR; code, security and database reviews recorded in the PR and PROGRESS.
+
+## Tasks from Telegram @mentions (general tasks, ADR-076)
+
+**Outcome:** "@ion schimbați contactorul" in a Telegram group gives Ion a CRM task; general tasks for everyone in Overview > Tasks (Max 2026-12-14, "General tasks for everyone", "Build it as planned").
+
+**Plan:** [telegram-mention-tasks.plan.md](../.claude/plans/telegram-mention-tasks.plan.md).
+
+**Acceptance criteria:**
+- [x] "@vasile_m schimbați contactorul L-…" creates one open task linked to the lift, once per message, with an audit row (`tests/integration/telegram-mention-tasks.test.ts`).
+- [x] The assignee gets the bell and a private message with "✅ Готово"; pressing it closes the task and tells the giver; someone else's press changes nothing (same file).
+- [x] An unlinked person (one hint a day), an unlinked sender, the bot, oneself and a private chat create nothing; a task message is not asked "which lift?" (same file).
+- [x] RBAC: giver and assignee see the task, another technician doesn't, Global Admin does; only the giver cancels or edits (`tests/integration/tasks.test.ts`, `telegram-mention-tasks.test.ts`).
+- [x] `/mytasks` lists general tasks with project tasks (`telegram-mention-tasks.test.ts`, `telegram-picker.test.ts`).
+- [ ] Standard gate green on the PR; code, security and database reviews recorded in the PR and PROGRESS.
+

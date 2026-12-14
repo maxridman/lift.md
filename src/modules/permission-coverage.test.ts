@@ -15,6 +15,7 @@ import * as register from "@/modules/register";
 import * as reporting from "@/modules/reporting";
 import * as sales from "@/modules/sales";
 import * as servicing from "@/modules/servicing";
+import * as tasks from "@/modules/tasks";
 import * as telegram from "@/modules/telegram";
 import type { UserActor } from "@/platform/actor";
 import { Forbidden } from "@/platform/problem";
@@ -43,6 +44,7 @@ const MODULES = {
   reporting,
   sales,
   servicing,
+  tasks,
   telegram,
 } as const;
 
@@ -58,6 +60,9 @@ const SERVICES: Record<string, number> = {
 /** Exports that are not permission-checked services, and why. */
 const NOT_SERVICES: Record<string, string> = {
   "files.allows": "pure engine",
+  "tasks.titleFrom": "pure engine",
+  "tasks.canSee": "pure helper (whether a reader sees a task, for screens)",
+  "tasks.canSetStatus": "pure helper (whether a reader may close a task, for screens)",
   "printing.parseHostStatus": "pure engine",
   "printing.hostStatusReply": "pure engine",
   "printing.previewZpl": "pure engine",

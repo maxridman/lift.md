@@ -978,6 +978,14 @@ Schema `sales`, written only by `src/modules/sales/db/`. Privileges as the other
 
 Every change to a column's order takes the advisory lock `sales.board` and then the opportunity row `FOR UPDATE`; offer changes lock the opportunity and then the offer. `0035` also gives `register.building.write` once to the built-in Sales role (ADR-059). `0038` (phase 7) makes `due_at` of a milestone set once, and in `register` only a servicing contract covers elevators (trigger on `contract_unit`, reading the contract `FOR SHARE`) while a contract with units keeps its kind, so installation and supply contracts are never billed monthly. `0037` links projects and sales contracts both ways (each side's trigger reads the other schema on purpose: the link is an invariant of both tables, as `register.building` is read by projects); the link job locks the contract `FOR NO KEY UPDATE`. `0036` adds VAT line kind `project_work` to `billing.vat_rule` and seeds it from 2026-01-01: residential exempt, commercial 20 % (editable data; the accountant reviews it).
 
+### Tasks (general tasks, migration `0077`, ADR-076)
+
+Schema `tasks`, written only by `src/modules/tasks/db/`. `lift_app` gets SELECT, INSERT and UPDATE; no removal grant; `lift_readonly` gets nothing.
+
+| Table | Columns | Rules |
+|---|---|---|
+| `task` | `id`, `title` (1 to 200), `description` (up to 5000), `assignee_id`, `due_on`, `status` (`open`, `done`, `cancelled`), `elevator_id`, `project_id` (ids only, no cross-schema FK), `source` (`crm`, `telegram`), `source_ref` (the `telegram.message` id, or an id derived from the Telegram chat and message when the message was not kept), `done_by/at`, `version`, `created_by/at`, `updated_by/at` | `done_at` and `done_by` set exactly when not open; `source_ref` exactly for Telegram tasks; one task per person per Telegram message (partial UNIQUE `task_source_assignee_uq`); indexes for the assignee's and the giver's lists and for a lift's or project's open tasks; never removed |
+
 ### Printing (QR printing, migration `0070`, ADR-072)
 
 Schema `printing`, written only by `src/modules/printing/db/`. `lift_app` gets SELECT, INSERT and UPDATE; no removal grant; `lift_readonly` gets nothing (payloads hold sticker URLs).

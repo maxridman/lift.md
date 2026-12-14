@@ -58,6 +58,17 @@ export function useBellItems(items: readonly NotificationItem[]): BellItem[] {
             body: t("billingPaymentsMismatch.body", { count: Number(n.data.count ?? 0) }),
           };
         }
+        if (n.template === "tasks.task.assigned" || n.template === "tasks.task.done") {
+          const taskId = String(n.data.taskId ?? "");
+          const key =
+            n.template === "tasks.task.assigned" ? "generalTaskAssigned" : "generalTaskDone";
+          return {
+            ...base,
+            title: t(`${key}.title`),
+            body: t(`${key}.body`, { title: String(n.data.title ?? "") }),
+            href: UUID.test(taskId) ? `/tasks?task=${taskId}` : undefined,
+          };
+        }
         if (n.template === "projects.task.assigned" || n.template === "projects.task.department") {
           const projectId = String(n.data.projectId ?? "");
           const taskId = String(n.data.taskId ?? "");

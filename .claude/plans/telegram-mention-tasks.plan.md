@@ -1,6 +1,6 @@
 # Plan: tasks from @mentions in Telegram (general tasks)
 
-Status: proposed 2026-12-14, waiting for Max's confirmation. Proposed ADR-075 (renumber if taken).
+Status: proposed 2026-12-14, waiting for Max's confirmation. Proposed ADR-076 (renumber if taken).
 
 ## Ask (Max, 2026-12-14)
 
@@ -29,7 +29,7 @@ CRM tasks exist only inside installation projects (`projects.task.project_id` an
    - The lift page and the project page show their linked open tasks.
    - `/mytasks` in the bot lists both kinds.
    - A "New Task" form in the CRM lets anyone give a task to a colleague without Telegram.
-5. **Docs:** ADR-075, DATABASE, API, SECURITY (permissions), ARCHITECTURE (new module), navigation, and PROGRESS.
+5. **Docs:** ADR-076, DATABASE, API, SECURITY (permissions), ARCHITECTURE (new module), navigation, and PROGRESS.
 
 ## Not in scope
 

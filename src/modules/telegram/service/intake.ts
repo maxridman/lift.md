@@ -114,6 +114,8 @@ export async function intakeReport(
   message: TgMessage,
   from: TgUser,
   link: LinkRow,
+  /** quiet: the bot asks nothing about this message (it @mentions colleagues: a task). */
+  opts: { quiet?: boolean } = {},
 ): Promise<IntakeOutcome> {
   const kind = kindOf(message);
   if (!kind) return "ignored";
@@ -137,7 +139,7 @@ export async function intakeReport(
     via = named.via;
   }
 
-  if (live?.step === "detail") {
+  if (live?.step === "detail" && !opts.quiet) {
     // The answer to a quick action's question is part of that action, not a new report;
     // anything else (a file, a text naming a lift) is a new report and drops the question.
     if (kind === "text" && text.trim() && !target && !stickerReplaced) {
@@ -148,11 +150,11 @@ export async function intakeReport(
   }
   if (kind === "location") return locationReport(step, chat, sender, message, live ?? open, sentAt);
   const typedAnswer = kind === "text" && text.trim().length <= MAX_TYPED_ANSWER;
-  if (live && live.step !== "detail" && target && via && typedAnswer) {
+  if (live && live.step !== "detail" && target && via && typedAnswer && !opts.quiet) {
     // "L-000123" typed as the answer to the open question names the question's burst too
     // (a photo or a longer text naming a lift is a new report, not an answer).
     await answerQuestion(step, chat, live, sender, target, via, null);
-  } else if (live?.step === "search" && kind === "text" && !stickerReplaced) {
+  } else if (live?.step === "search" && kind === "text" && !stickerReplaced && !opts.quiet) {
     // The search words are a reply to the bot, not a report: they are not kept as a message.
     await searchAnswer(step, chat, live, sender, message, text);
     return "searched";
@@ -165,6 +167,7 @@ export async function intakeReport(
     kind === "text" && text.trim().length >= MIN_ANSWER && text.trim().length <= MAX_ANSWER;
   // A voice note also answers "write the address or code" (after Other), once heard.
   const answering =
+    !opts.quiet &&
     !target &&
     !stickerReplaced &&
     ((live?.step === "pick" && (typedAddress || SPOKEN.has(kind))) ||
@@ -198,7 +201,7 @@ export async function intakeReport(
       new Date(sentAt.getTime() - 10 * 60_000),
     );
     // A flood of reports is still kept, but the bot stops asking (office review sorts them).
-    if (recent < MAX_ASKS_PER_10_MIN) {
+    if (recent < MAX_ASKS_PER_10_MIN && !opts.quiet) {
       // The lift of the sender's open visit is offered first (Max 2026-12-14).
       const visiting = await openVisitOf(step, chat, from.id, sentAt);
       options = await pickerOptions(step, sender.actor, chat, text, visiting);

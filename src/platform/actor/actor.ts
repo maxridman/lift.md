@@ -105,6 +105,8 @@ export const PERMISSION_CODES = [
   "files.shared",
   "files.manage",
   "printing.printers.manage",
+  "tasks.work",
+  "tasks.manage",
   "telegram.chats.manage",
   "telegram.users.read",
   "telegram.review.maintenance",

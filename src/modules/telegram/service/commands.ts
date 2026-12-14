@@ -1,5 +1,6 @@
 import { listMyTasks } from "@/modules/projects";
 import { matchElevators } from "@/modules/register";
+import { listTasks } from "@/modules/tasks";
 import { getOpenIdlePeriod, listMyElevatorIds } from "@/modules/servicing";
 import { can, systemActor } from "@/platform/actor";
 
@@ -90,14 +91,34 @@ async function myLifts(step: IntakeStep, { actor, t }: Sender): Promise<string> 
 }
 
 async function myTasks(step: IntakeStep, { actor, t }: Sender): Promise<string> {
-  if (!can(actor, "projects.task.work")) return t("listNoAccess");
-  const tasks = await listMyTasks(step.tx, actor, { limit: SHOWN + 1 });
-  if (tasks.length === 0) return t("myTasksNone");
-  const lines = tasks.slice(0, SHOWN).map(({ task, projectNumber }) => {
-    const due = task.dueOn ? ` (${t("due", { date: task.dueOn })})` : "";
-    return `• ${projectNumber} · ${task.title}${due}`;
-  });
-  return listText(t("myTasksTitle"), lines, tasks.length, t);
+  const general = can(actor, "tasks.work");
+  const project = can(actor, "projects.task.work");
+  if (!general && !project) return t("listNoAccess");
+  // General tasks (given by @mention or in the CRM) first, then project tasks.
+  const lines: string[] = [];
+  let total = 0;
+  if (general) {
+    const tasks = await listTasks(step.tx, actor, {
+      side: "mine",
+      status: "open",
+      limit: SHOWN + 1,
+    });
+    total += tasks.length;
+    for (const task of tasks) {
+      const due = task.dueOn ? ` (${t("due", { date: task.dueOn })})` : "";
+      lines.push(`• ${task.title}${due}`);
+    }
+  }
+  if (project) {
+    const tasks = await listMyTasks(step.tx, actor, { limit: SHOWN + 1 });
+    total += tasks.length;
+    for (const { task, projectNumber } of tasks) {
+      const due = task.dueOn ? ` (${t("due", { date: task.dueOn })})` : "";
+      lines.push(`• ${projectNumber} · ${task.title}${due}`);
+    }
+  }
+  if (total === 0) return t("myTasksNone");
+  return listText(t("myTasksTitle"), lines.slice(0, SHOWN), total, t);
 }
 
 function listText(title: string, lines: string[], total: number, t: Sender["t"]): string {

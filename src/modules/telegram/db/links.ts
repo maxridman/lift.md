@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
 
 import type { DbExecutor } from "@/platform/db/transaction";
 
@@ -35,6 +35,30 @@ export async function selectLiveLinks(tx: DbExecutor): Promise<LinkRow[]> {
     .from(userLink)
     .where(isNull(userLink.unlinkedAt))
     .orderBy(desc(userLink.linkedAt));
+}
+
+/**
+ * Live links named by an @mention: by stored username (any case) or by
+ * Telegram user id. Most recently seen first, so a stale username another
+ * account once had loses to the one who wrote last.
+ */
+export async function selectLiveLinksMentioned(
+  tx: DbExecutor,
+  usernames: readonly string[],
+  tgUserIds: readonly number[],
+): Promise<LinkRow[]> {
+  if (usernames.length === 0 && tgUserIds.length === 0) return [];
+  const named = [
+    ...(usernames.length > 0
+      ? [inArray(sql<string>`lower(${userLink.tgUsername})`, [...usernames])]
+      : []),
+    ...(tgUserIds.length > 0 ? [inArray(userLink.tgUserId, [...tgUserIds])] : []),
+  ];
+  return tx
+    .select()
+    .from(userLink)
+    .where(and(isNull(userLink.unlinkedAt), or(...named)))
+    .orderBy(desc(userLink.lastSeenAt));
 }
 
 export async function insertLink(tx: DbExecutor, row: typeof userLink.$inferInsert): Promise<void> {

@@ -41,6 +41,7 @@ import { answerButton, intakeReport, type IntakeOutcome } from "./intake";
 import { botActor, queueMessage } from "./outbound";
 import { askLanguage, chooseLanguage, isLanguageData } from "./language";
 import { answerReminder, isReminderData } from "./reminders";
+import { isTaskData, mentionTasks, messageMentions, taskDonePress } from "./mentions";
 
 /**
  * The webhook inbox (ADR-063). The web process only stores each update once
@@ -89,6 +90,7 @@ export type ProcessOutcome =
   | "problems"
   | "language"
   | "group_migrated"
+  | "task_done"
   | IntakeOutcome;
 
 /** Outcomes whose payload is kept (30 days) for the later phases and debugging; the rest is dropped at once. */
@@ -309,6 +311,7 @@ async function pressedButton(
   if (isProblemData(callback.data)) return answerProblemPress(step, chat, callback, link);
   if (isReminderData(callback.data)) return answerReminder(step, chat, callback, link);
   if (isLanguageData(callback.data)) return chooseLanguage(step, chat, callback, link);
+  if (isTaskData(callback.data)) return taskDonePress(step, chat, callback, link);
   return answerButton(step, chat, callback, link);
 }
 
@@ -336,7 +339,12 @@ async function replyToCommand(
     return askLanguage(step, message, link, from);
   }
   if (cmd) return "ignored";
-  return intakeReport(step, chat, message, from, link);
+  // A message that @mentions colleagues in a group gives them tasks; it is still kept as a
+  // report (its lift, if named, goes on the task), but the bot asks no "which lift?" about it.
+  const mentions = chat.kind === "private" ? null : messageMentions(message);
+  const outcome = await intakeReport(step, chat, message, from, link, { quiet: mentions !== null });
+  if (mentions) await mentionTasks(step, chat, message, from, link, mentions);
+  return outcome;
 }
 
 /** At most one "link your account" hint a day per person and chat; no media is fetched. */

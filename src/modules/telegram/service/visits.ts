@@ -1,7 +1,8 @@
 import { recordAudit } from "@/modules/audit";
 import { matchElevators } from "@/modules/register";
 import { getOpenIdlePeriod } from "@/modules/servicing";
-import { type ActorContext, systemActor } from "@/platform/actor";
+import { linkTelegramTasks } from "@/modules/tasks";
+import { type ActorContext, can, systemActor } from "@/platform/actor";
 import { todayInChisinau } from "@/platform/dates";
 import type { DbExecutor } from "@/platform/db/transaction";
 import { newId } from "@/platform/ids";
@@ -127,6 +128,13 @@ export async function joinVisit(
     });
   }
   await setMessagesVisit(tx, input.messageIds, open);
+  // A task given by @mention in one of these reports now names the lift too.
+  if (can(actor, "tasks.work")) {
+    await linkTelegramTasks(tx, actor, {
+      messageIds: input.messageIds,
+      elevatorId: input.elevatorId,
+    });
+  }
   await touchVisit(tx, open.id, now);
   await refreshCard(tx, open.id, input.chat);
   return open;

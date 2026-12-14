@@ -75,7 +75,12 @@ const OFFICE_TOOLS: readonly PermissionCode[] = [
 ];
 const FIELD_ROLES: readonly BuiltinRole[] = ["technician", "installation"];
 /** Every staff role keeps private files and sees the elevator map (ADR-071). */
-const STAFF_TOOLS: readonly PermissionCode[] = ["files.private", "register.map.read"];
+const STAFF_TOOLS: readonly PermissionCode[] = [
+  "files.private",
+  "register.map.read",
+  // General tasks (ADR-076): everyone gives and closes their own; tasks.manage stays Global Admin's.
+  "tasks.work",
+];
 
 /**
  * Starting permissions of every built-in role but the Global Admin, which

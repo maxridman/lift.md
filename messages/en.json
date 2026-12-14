@@ -559,7 +559,8 @@
     "myFiles": "My Files",
     "sharedFiles": "Shared Files",
     "printers": "Printers",
-    "receivableTypes": "Receivable Types"
+    "receivableTypes": "Receivable Types",
+    "tasks": "Tasks"
   },
   "problems": {
     "forbidden": "You don't have permission for this.",
@@ -796,7 +797,9 @@
     "type_name_taken": "A type with this name already exists.",
     "nameTaken": "A type with this name already exists.",
     "unknown_type": "This type doesn't exist or is archived.",
-    "unknownType": "This type doesn't exist or is archived."
+    "unknownType": "This type doesn't exist or is archived.",
+    "task_assignee_no_access": "This person can't receive tasks.",
+    "task_closed": "This task is closed. Reopen it first."
   },
   "users": {
     "title": "Users",
@@ -966,7 +969,9 @@
     "files_private": "Use My Files",
     "files_shared": "Use Shared Files",
     "files_manage": "Manage all folders and rights",
-    "printing_printers_manage": "Manage label printers"
+    "printing_printers_manage": "Manage label printers",
+    "tasks_work": "Give and close tasks",
+    "tasks_manage": "Manage everyone's tasks"
   },
   "permissionGroups": {
     "identity": "Users",
@@ -985,7 +990,8 @@
     "telegram": "Telegram",
     "mail": "Mail",
     "files": "Files",
-    "printing": "Printers"
+    "printing": "Printers",
+    "tasks": "Tasks"
   },
   "register": {
     "form": {
@@ -1728,7 +1734,11 @@
       "procurement_request_skip": "Purchase request not created",
       "servicing_part_unlink_procurement": "Spare part unlinked from cancelled request",
       "companydir_sync_request": "State register import requested",
-      "companydir_snapshot_apply": "State register imported"
+      "companydir_snapshot_apply": "State register imported",
+      "tasks_task_create": "Task given",
+      "tasks_task_link": "Task linked to a lift or project",
+      "tasks_task_status": "Task status changed",
+      "tasks_task_update": "Task edited"
     }
   },
   "servicing": {
@@ -2413,6 +2423,14 @@
       "telegramChatPending": {
         "title": "New Telegram group",
         "body": "The bot was added to the group \"{title}\". Approve it with a context or block it."
+      },
+      "generalTaskAssigned": {
+        "title": "A Task for You",
+        "body": "{title}"
+      },
+      "generalTaskDone": {
+        "title": "Task Done",
+        "body": "{title}"
       }
     }
   },
@@ -3544,7 +3562,7 @@
     "contextMaintenance": "maintenance",
     "contextInstallation": "installation",
     "unlinked": "Your Telegram account was unlinked from lift.md.",
-    "help": "Send photos, videos, voice notes or text about a lift or a project. Commands: /mylifts, /mytasks, /problems, /language, /help.",
+    "help": "Send photos, videos, voice notes or text about a lift or a project. Commands: /mylifts, /mytasks, /problems, /language, /help. Mention a colleague (@name) in the group to give them a task.",
     "askLift": "Which lift is this about? Pick one, or write or say the address or the lift code.",
     "askLiftNoMatch": "Which lift is this about? Write or say the address or the lift code (for example L-000123).",
     "askProject": "Which project is this about?",
@@ -3645,7 +3663,16 @@
     "problemsReopened": "The card for {lift} is open: fix or add to it with the buttons under it.",
     "problemsOlder": "The visit to {lift} was on {day}. Send the code {code} with a description in the group, and the bot opens today's card.",
     "askPhoto": "📷 Please send a photo or video of the broken part, so the office can order the right one.",
-    "askPhotoOf": "📷 Please send a photo or video: {what}. It helps the office order the right thing."
+    "askPhotoOf": "📷 Please send a photo or video: {what}. It helps the office order the right thing.",
+    "taskCreated": "📝 Task created for {names}.",
+    "taskAssigned": "📝 New task from {from} ({chat}):\n{title}\nPress the button when it is done.",
+    "taskDoneButton": "✅ Done",
+    "taskDone": "✅ Task closed: {title}",
+    "taskAlreadyDone": "This task is already closed.",
+    "taskCantClose": "I can't close this task. Open it in the CRM: Overview > Tasks.",
+    "mentionNotLinked": "{name} is not linked to the CRM, so I can't give them a task.",
+    "taskFromMedia": "Photo or file from {chat}",
+    "taskFromChat": "Message from {chat}"
   },
   "telegram": {
     "groups": {
@@ -4101,5 +4128,48 @@
         "no_answer": "Printer didn't answer"
       }
     }
+  },
+  "tasks": {
+    "pageTitle": "Tasks",
+    "description": "Tasks colleagues gave you and tasks you gave them, from the CRM or an @mention in Telegram.",
+    "new": "New Task",
+    "newIntro": "The person gets a notification in the CRM.",
+    "title": "Task",
+    "status": "Status",
+    "assignee": "Given To",
+    "givenBy": "Given By",
+    "about": "Lift or Project",
+    "dueOn": "Due",
+    "source": "From",
+    "createdAt": "Given",
+    "descriptionField": "Description",
+    "search": "Search tasks",
+    "sides": {
+      "mine": "Given to Me",
+      "given": "Given by Me",
+      "all": "Everyone"
+    },
+    "none": {
+      "mine": "No tasks for you",
+      "given": "You haven't given any tasks",
+      "all": "No tasks yet"
+    },
+    "noneHint": "Give a task with New Task, or mention someone with @ in a Telegram group.",
+    "sources": {
+      "crm": "CRM",
+      "telegram": "Telegram"
+    },
+    "created": "Task given",
+    "saved": "Task saved",
+    "markDone": "Mark Done",
+    "doneOk": "Task done",
+    "reopen": "Reopen",
+    "reopened": "Task reopened",
+    "edit": "Edit",
+    "cancel": "Cancel Task",
+    "cancelledOk": "Task cancelled",
+    "linkedTitle": "Open Tasks",
+    "linkedNone": "No open tasks here.",
+    "linkedAll": "All tasks"
   }
 }

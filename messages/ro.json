@@ -559,7 +559,8 @@
     "myFiles": "Fișierele Mele",
     "sharedFiles": "Fișiere Comune",
     "printers": "Imprimante",
-    "receivableTypes": "Tipuri de Creanțe"
+    "receivableTypes": "Tipuri de Creanțe",
+    "tasks": "Sarcini"
   },
   "problems": {
     "forbidden": "Nu aveți drept pentru această acțiune.",
@@ -796,7 +797,9 @@
     "type_name_taken": "Există deja un tip cu acest nume.",
     "nameTaken": "Există deja un tip cu acest nume.",
     "unknown_type": "Acest tip nu există sau este arhivat.",
-    "unknownType": "Acest tip nu există sau este arhivat."
+    "unknownType": "Acest tip nu există sau este arhivat.",
+    "task_assignee_no_access": "Această persoană nu poate primi sarcini.",
+    "task_closed": "Sarcina este închisă. Redeschide-o mai întâi."
   },
   "users": {
     "title": "Utilizatori",
@@ -966,7 +969,9 @@
     "files_private": "Utilizare Fișierele mele",
     "files_shared": "Utilizare Fișiere comune",
     "files_manage": "Gestionare toate dosarele și drepturile",
-    "printing_printers_manage": "Gestionează imprimantele de etichete"
+    "printing_printers_manage": "Gestionează imprimantele de etichete",
+    "tasks_work": "Dă și închide sarcini",
+    "tasks_manage": "Gestionează sarcinile tuturor"
   },
   "permissionGroups": {
     "identity": "Utilizatori",
@@ -985,7 +990,8 @@
     "telegram": "Telegram",
     "mail": "E-mail",
     "files": "Fișiere",
-    "printing": "Imprimante"
+    "printing": "Imprimante",
+    "tasks": "Sarcini"
   },
   "register": {
     "form": {
@@ -1728,7 +1734,11 @@
       "procurement_request_skip": "Cerere de achiziție necreată",
       "servicing_part_unlink_procurement": "Piesă dezlegată de cererea anulată",
       "companydir_sync_request": "Import din registrul de stat cerut",
-      "companydir_snapshot_apply": "Registrul de stat importat"
+      "companydir_snapshot_apply": "Registrul de stat importat",
+      "tasks_task_create": "Sarcină dată",
+      "tasks_task_link": "Sarcină legată de un lift sau proiect",
+      "tasks_task_status": "Starea sarcinii schimbată",
+      "tasks_task_update": "Sarcină modificată"
     }
   },
   "servicing": {
@@ -2413,6 +2423,14 @@
       "telegramChatPending": {
         "title": "Grup Telegram nou",
         "body": "Botul a fost adăugat în grupul „{title}”. Aprobă-l cu un context sau blochează-l."
+      },
+      "generalTaskAssigned": {
+        "title": "O sarcină pentru tine",
+        "body": "{title}"
+      },
+      "generalTaskDone": {
+        "title": "Sarcină îndeplinită",
+        "body": "{title}"
       }
     }
   },
@@ -3544,7 +3562,7 @@
     "contextMaintenance": "mentenanță",
     "contextInstallation": "montaj",
     "unlinked": "Contul tău Telegram a fost deconectat de la lift.md.",
-    "help": "Trimite poze, video, mesaje vocale sau text despre un lift sau un proiect. Comenzi: /mylifts, /mytasks, /problems, /language (limba), /help.",
+    "help": "Trimite poze, video, mesaje vocale sau text despre un lift sau un proiect. Comenzi: /mylifts, /mytasks, /problems, /language (limba), /help. Menționați un coleg (@nume) în grup ca să-i dați o sarcină.",
     "askLift": "Despre ce lift este vorba? Alegeți unul, sau scrieți ori spuneți adresa sau codul liftului.",
     "askLiftNoMatch": "Despre ce lift este vorba? Scrieți ori spuneți adresa sau codul liftului (de exemplu L-000123).",
     "askProject": "Despre ce proiect este vorba?",
@@ -3645,7 +3663,16 @@
     "problemsReopened": "Cardul {lift} este deschis: corectează sau completează-l cu butoanele de sub el.",
     "problemsOlder": "Vizita la {lift} a fost pe {day}. Trimite în grup codul {code} cu descrierea, iar botul deschide cardul de azi.",
     "askPhoto": "📷 Te rog trimite o poză sau un video cu piesa defectă, ca biroul să comande ce trebuie.",
-    "askPhotoOf": "📷 Te rog trimite o poză sau un video: {what}. Așa biroul comandă mai ușor ce trebuie."
+    "askPhotoOf": "📷 Te rog trimite o poză sau un video: {what}. Așa biroul comandă mai ușor ce trebuie.",
+    "taskCreated": "📝 Sarcină creată pentru {names}.",
+    "taskAssigned": "📝 Sarcină nouă de la {from} ({chat}):\n{title}\nApăsați butonul când e gata.",
+    "taskDoneButton": "✅ Gata",
+    "taskDone": "✅ Sarcină închisă: {title}",
+    "taskAlreadyDone": "Această sarcină e deja închisă.",
+    "taskCantClose": "Nu pot închide această sarcină. Deschideți-o în CRM: Prezentare > Sarcini.",
+    "mentionNotLinked": "{name} nu e conectat la CRM, nu-i pot da o sarcină.",
+    "taskFromMedia": "Foto sau fișier din {chat}",
+    "taskFromChat": "Mesaj din {chat}"
   },
   "telegram": {
     "groups": {
@@ -4101,5 +4128,48 @@
         "no_answer": "Imprimanta nu a răspuns"
       }
     }
+  },
+  "tasks": {
+    "pageTitle": "Sarcini",
+    "description": "Sarcinile date de colegi și cele date de tine, din CRM sau printr-un @mention în Telegram.",
+    "new": "Sarcină nouă",
+    "newIntro": "Persoana primește o notificare în CRM.",
+    "title": "Sarcină",
+    "status": "Stare",
+    "assignee": "Dată lui",
+    "givenBy": "Dată de",
+    "about": "Lift sau proiect",
+    "dueOn": "Termen",
+    "source": "Din",
+    "createdAt": "Dată",
+    "descriptionField": "Descriere",
+    "search": "Caută sarcini",
+    "sides": {
+      "mine": "Date mie",
+      "given": "Date de mine",
+      "all": "Toate"
+    },
+    "none": {
+      "mine": "Nu ai sarcini",
+      "given": "Nu ai dat nicio sarcină",
+      "all": "Încă nu sunt sarcini"
+    },
+    "noneHint": "Dă o sarcină cu Sarcină nouă sau menționează pe cineva cu @ într-un grup Telegram.",
+    "sources": {
+      "crm": "CRM",
+      "telegram": "Telegram"
+    },
+    "created": "Sarcină dată",
+    "saved": "Sarcină salvată",
+    "markDone": "Marchează îndeplinită",
+    "doneOk": "Sarcină îndeplinită",
+    "reopen": "Redeschide",
+    "reopened": "Sarcină redeschisă",
+    "edit": "Modifică",
+    "cancel": "Anulează sarcina",
+    "cancelledOk": "Sarcină anulată",
+    "linkedTitle": "Sarcini deschise",
+    "linkedNone": "Nu sunt sarcini deschise aici.",
+    "linkedAll": "Toate sarcinile"
   }
 }

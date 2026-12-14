@@ -23,6 +23,14 @@ export const tgChatSchema = z.looseObject({
   title: z.string().max(255).optional(),
 });
 
+/** A message entity the bot reads: @mentions and text mentions (Max 2026-12-14: they give tasks). */
+const entity = z.looseObject({
+  type: z.string().max(32),
+  offset: z.number().int().nonnegative(),
+  length: z.number().int().nonnegative(),
+  user: z.looseObject({ id: tgId, is_bot: z.boolean() }).optional(),
+});
+
 const fileRef = z.looseObject({
   file_id: z.string().min(1).max(256),
   file_unique_id: z.string().min(1).max(128),
@@ -36,6 +44,8 @@ export const tgMessageSchema = z.looseObject({
   from: tgUserSchema.optional(),
   text: z.string().max(4096).optional(),
   caption: z.string().max(1024).optional(),
+  entities: z.array(entity).max(200).optional(),
+  caption_entities: z.array(entity).max(200).optional(),
   media_group_id: z.string().max(64).optional(),
   // A group became a supergroup: the old chat says where it went, the new one where it came from.
   migrate_to_chat_id: tgId.optional(),

@@ -1,0 +1,59 @@
+import { z } from "zod";
+
+import { MAX_DESCRIPTION, MAX_TITLE, TASK_STATUSES } from "./engine/tasks";
+
+/** Zod schemas for the tasks module's inputs (docs/API.md, ADR-076). */
+
+const optText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .nullish()
+    .transform((v) => (v ? v : null));
+
+export const taskIdSchema = z.object({ id: z.uuid() });
+
+export const createTaskSchema = z.object({
+  title: z.string().trim().min(1).max(MAX_TITLE),
+  description: optText(MAX_DESCRIPTION),
+  assigneeId: z.uuid(),
+  dueOn: z.iso.date().nullish(),
+  elevatorId: z.uuid().nullish(),
+  projectId: z.uuid().nullish(),
+});
+
+export const updateTaskSchema = z.object({
+  id: z.uuid(),
+  version: z.number().int().min(1),
+  title: z.string().trim().min(1).max(MAX_TITLE),
+  description: optText(MAX_DESCRIPTION),
+  dueOn: z.iso.date().nullish(),
+});
+
+export const setTaskStatusSchema = z.object({
+  id: z.uuid(),
+  status: z.enum(TASK_STATUSES),
+  /** The version the person saw; omitted by the bot's Done button (it acts on the task as it is). */
+  version: z.number().int().min(1).optional(),
+});
+
+export const listTasksSchema = z.object({
+  /** mine: given to me; given: given by me to others; all: everyone's (tasks.manage). */
+  side: z.enum(["mine", "given", "all"]).default("mine"),
+  status: z.enum([...TASK_STATUSES, "all"]).default("open"),
+  limit: z.number().int().min(1).max(500).default(200),
+});
+
+export const listLinkedTasksSchema = z
+  .object({ elevatorId: z.uuid().optional(), projectId: z.uuid().optional() })
+  .refine((v) => Boolean(v.elevatorId) !== Boolean(v.projectId), { message: "one_target" });
+
+export const telegramTaskSchema = z.object({
+  assigneeId: z.uuid(),
+  title: z.string().trim().min(1).max(MAX_TITLE),
+  description: optText(MAX_DESCRIPTION),
+  messageId: z.uuid(),
+  elevatorId: z.uuid().nullish(),
+  projectId: z.uuid().nullish(),
+});

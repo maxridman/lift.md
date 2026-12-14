@@ -27,6 +27,11 @@ const TASK_DATA = z.strictObject({
   title: z.string().min(1).max(200),
 });
 
+const GENERAL_TASK_DATA = z.strictObject({
+  taskId: z.uuid(),
+  title: z.string().min(1).max(200),
+});
+
 const REQUEST_DATA = z.strictObject({
   requestId: z.uuid(),
   number: z.string().regex(/^CA-[0-9]{4,}$/),
@@ -60,6 +65,9 @@ const TEMPLATES = {
   "procurement.request.created": { permission: "procurement.manage", data: REQUEST_DATA },
   "procurement.goods.partial": { permission: "procurement.read", data: REQUEST_DATA },
   "procurement.goods.received": { permission: "procurement.read", data: REQUEST_DATA },
+  // A general task given to someone, and its giver told it is done (ADR-076).
+  "tasks.task.assigned": { permission: "tasks.work", data: GENERAL_TASK_DATA },
+  "tasks.task.done": { permission: "tasks.work", data: GENERAL_TASK_DATA },
   // A sticker print job failed or was lost (ADR-072): to whoever sent it.
   "printing.job.failed": {
     permission: "register.qr.manage",
