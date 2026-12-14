@@ -1,6 +1,13 @@
 /** The servicing module's public API (docs/ARCHITECTURE.md section 4.2). */
 export { recordQrScan } from "./service/scans";
 export {
+  defaultBillingExclusion,
+  IDLE_REASON_KIND,
+  type IdleReason,
+  type IdleReasonKind,
+  idleReasonKind,
+} from "./reason-kind";
+export {
   type Assignee,
   assignElevators,
   listAssignableStaff,

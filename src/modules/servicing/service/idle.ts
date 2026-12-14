@@ -15,6 +15,7 @@ import {
   selectStoppedElevatorIds,
   updateIdlePeriod,
 } from "../db/records";
+import { defaultBillingExclusion, type IdleReason, idleReasonKind } from "../reason-kind";
 import {
   confirmIdlePeriodSchema,
   endIdlePeriodSchema,
@@ -40,13 +41,14 @@ type Fields = z.output<typeof recordIdlePeriodSchema>;
 async function insertReported(tx: Tx, ctx: ActorContext, data: Fields, deps: Deps, by: string) {
   await assertOpenFrom(tx, deps, data.from);
   const id = newId();
+  const affectsFee = data.affectsFee ?? defaultBillingExclusion(data.reason);
   await insertIdlePeriod(tx, {
     id,
     elevatorId: data.elevatorId,
     from: data.from,
     until: data.until ?? null,
     reason: data.reason,
-    affectsFee: data.affectsFee,
+    affectsFee,
     note: data.note ?? null,
     reportedBy: by,
     ...(deps.source ? { source: deps.source.kind, sourceRef: deps.source.ref } : {}),
@@ -57,7 +59,7 @@ async function insertReported(tx: Tx, ctx: ActorContext, data: Fields, deps: Dep
     action: "servicing.idle.record",
     entityType: "idle_period",
     entityId: id,
-    after: { ...data, until: data.until ?? null, note: data.note ?? null },
+    after: { ...data, affectsFee, until: data.until ?? null, note: data.note ?? null },
   });
   return id;
 }
@@ -251,7 +253,17 @@ export async function replaceIdlePeriod(
     db.transaction(async (tx) => {
       const row = await live(tx, data.idlePeriodId);
       await reject(tx, ctx, row, data.reason, deps);
-      return insertReported(tx, ctx, { ...data.replacement, elevatorId: row.elevatorId }, deps, by);
+      // Keep the Head of Servicing's billing choice when the kind of stop is unchanged.
+      const sameKind =
+        idleReasonKind(row.reason as IdleReason) === idleReasonKind(data.replacement.reason);
+      const affectsFee = data.replacement.affectsFee ?? (sameKind ? row.affectsFee : undefined);
+      return insertReported(
+        tx,
+        ctx,
+        { ...data.replacement, affectsFee, elevatorId: row.elevatorId },
+        deps,
+        by,
+      );
     }),
   );
   return { id };

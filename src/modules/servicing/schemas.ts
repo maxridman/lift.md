@@ -35,7 +35,8 @@ const idleFields = z.object({
   /** Return-to-service day (exclusive); null while still idle. */
   until: isoDate.nullish(),
   reason: z.enum(IDLE_REASONS),
-  affectsFee: z.boolean().default(true),
+  /** Exclude from billing; left out, the service takes it from the reason's kind (reason-kind.ts). */
+  affectsFee: z.boolean().optional(),
   note,
 });
 const untilAfterFrom = (v: { from: string; until?: string | null }) => !v.until || v.until > v.from;

@@ -111,7 +111,6 @@ export function FieldServicingButtons({
       required: true,
       options: sortByLabel(IDLE_REASONS.map((r) => ({ value: r, label: t(`idleReasons.${r}`) }))),
     },
-    { name: "affectsFee", label: t("idle.affectsFee"), kind: "checkbox" },
     { name: "note", label: t("idle.note"), kind: "textarea" },
   ];
   const partFields: FieldSpec[] = [
@@ -237,7 +236,7 @@ export function FieldServicingButtons({
           title={t("idle.title")}
           intro={t("idle.intro")}
           schema={recordIdlePeriodSchema}
-          defaults={{ elevatorId, from: today, reason: "breakdown", affectsFee: true, note: "" }}
+          defaults={{ elevatorId, from: today, reason: "breakdown", note: "" }}
           fields={stoppedFields}
           action={actions.reportStopped}
           success={t("idle.saved")}

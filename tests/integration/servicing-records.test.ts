@@ -360,6 +360,63 @@ describeWithDb("servicing records", () => {
     ).rejects.toMatchObject({ code: "idle_rejected" });
   });
 
+  it("excludes a broken elevator's days by default and keeps other stops billed (ADR-077)", async () => {
+    const broken = await elevator();
+    const noPower = await elevator();
+    const chosen = await elevator();
+    const a = await recordIdlePeriod(
+      db,
+      technician,
+      { elevatorId: broken, from: "2026-06-10", reason: "breakdown" },
+      deps,
+    );
+    const b = await recordIdlePeriod(
+      db,
+      technician,
+      { elevatorId: noPower, from: "2026-06-10", reason: "power_outage" },
+      deps,
+    );
+    const c = await recordIdlePeriod(
+      db,
+      technician,
+      { elevatorId: chosen, from: "2026-06-10", reason: "power_outage", affectsFee: true },
+      deps,
+    );
+    const fee = new Map((await listReportedIdlePeriods(db, head)).map((q) => [q.id, q.affectsFee]));
+    expect(fee.get(a.id)).toBe(true);
+    expect(fee.get(b.id)).toBe(false);
+    expect(fee.get(c.id)).toBe(true);
+
+    // A correction keeps the billing choice while the kind stays, and takes the
+    // new kind's default when it changes.
+    await setIdleBillingExclusion(db, head, { idlePeriodId: a.id, excluded: false }, deps);
+    const same = await replaceIdlePeriod(
+      db,
+      head,
+      {
+        idlePeriodId: a.id,
+        reason: "Waiting for a part, not a new fault",
+        replacement: { from: "2026-06-10", reason: "awaiting_parts" },
+      },
+      deps,
+    );
+    const changed = await replaceIdlePeriod(
+      db,
+      head,
+      {
+        idlePeriodId: b.id,
+        reason: "It was a breakdown",
+        replacement: { from: "2026-06-10", reason: "breakdown" },
+      },
+      deps,
+    );
+    const after = new Map(
+      (await listReportedIdlePeriods(db, head)).map((q) => [q.id, q.affectsFee]),
+    );
+    expect(after.get(same.id)).toBe(false);
+    expect(after.get(changed.id)).toBe(true);
+  });
+
   it("gives billing only confirmed fee-affecting periods and approved billable parts of the month", async () => {
     const id = await elevator();
     const reported = await recordIdlePeriod(

@@ -1795,7 +1795,6 @@
       "intro": "The Head of Servicing confirms the stop before it changes the monthly fee.",
       "from": "Stopped since",
       "reason": "Reason",
-      "affectsFee": "Reduce the monthly fee for these days",
       "note": "Note",
       "saved": "Stop reported",
       "backTitle": "Back in service",
