@@ -1145,8 +1145,8 @@
       "saved": "Ascensor salvat",
       "photo": {
         "title": "Poză",
-        "add": "Adaugă poză",
-        "change": "Schimbă poza",
+        "add": "Adaugă poza de profil a liftului",
+        "change": "Schimbă poza de profil",
         "remove": "Șterge poza",
         "save": "Salvează",
         "cancel": "Anulează",

@@ -1145,8 +1145,8 @@
       "saved": "Elevator saved",
       "photo": {
         "title": "Photo",
-        "add": "Add photo",
-        "change": "Change photo",
+        "add": "Add lift profile photo",
+        "change": "Change profile photo",
         "remove": "Remove photo",
         "save": "Save",
         "cancel": "Cancel",
