@@ -37,6 +37,9 @@ const markup = (keyboard?: InlineKeyboard) =>
  * blocked or removed, the message is malformed): `permanent` tells the
  * caller not to retry. Network errors and 429/5xx are thrown as they are.
  */
+/** Telegram's descriptions for a message that can no longer be edited. */
+const EDIT_GONE = /message to edit not found|message_id_invalid|message can't be edited/i;
+
 function refusal(error: unknown): never {
   if (error instanceof GrammyError && [400, 403].includes(error.error_code)) {
     throw Object.assign(new Error(`Telegram refused: ${error.error_code}`), { permanent: true });
@@ -73,6 +76,32 @@ export function createBotApiGateway(options: BotApiOptions) {
       await api.editMessageReplyMarkup(chatId, messageId, {
         reply_markup: { inline_keyboard: [] },
       });
+    },
+    async editMessage(chatId: number, messageId: number, text: string, keyboard?: InlineKeyboard) {
+      await api
+        .editMessageText(chatId, messageId, text, {
+          reply_markup: {
+            inline_keyboard: (keyboard ?? []).map((row) =>
+              row.map((b) => ({ text: b.text, callback_data: b.data })),
+            ),
+          },
+          link_preview_options: { is_disabled: true },
+        })
+        .catch((error: unknown) => {
+          // The card already reads so (a refresh that changed nothing).
+          if (error instanceof GrammyError && /not modified/i.test(error.description)) return;
+          // The message is gone or too old to edit: the caller posts a new one.
+          if (error instanceof GrammyError && EDIT_GONE.test(error.description)) {
+            throw Object.assign(new Error("Telegram refused: message gone"), {
+              permanent: true,
+              gone: true,
+            });
+          }
+          refusal(error);
+        });
+    },
+    async deleteMessage(chatId: number, messageId: number) {
+      await api.deleteMessage(chatId, messageId).catch(refusal);
     },
     async setWebhook(url: string, secretToken: string) {
       await api.setWebhook(url, {

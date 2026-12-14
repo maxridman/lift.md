@@ -887,6 +887,65 @@ export async function selectElevatorMatches(
   }));
 }
 
+/**
+ * Active lifts in buildings whose map pin is within `radiusM` of a point,
+ * nearest first (a technician's shared location, Max 2026-12-14). Pins only
+ * placed to a street or a locality are too rough to count. Distance is the
+ * haversine on a 6,371 km sphere, after a bounding-box cut.
+ */
+export async function selectElevatorsNear(
+  db: DbExecutor,
+  options: { lat: number; lon: number; radiusM: number; limit: number },
+): Promise<
+  {
+    id: string;
+    internalCode: string;
+    addressLine: string;
+    entrance: string | null;
+    clientName: string;
+    distanceM: number;
+  }[]
+> {
+  const dLat = options.radiusM / 111_320;
+  const dLon =
+    options.radiusM / (111_320 * Math.max(Math.cos((options.lat * Math.PI) / 180), 0.01));
+  const distance = sql`(2 * 6371000 * asin(sqrt(
+      power(sin(radians(b.lat::float8 - ${options.lat}::float8) / 2), 2)
+      + cos(radians(${options.lat}::float8)) * cos(radians(b.lat::float8))
+        * power(sin(radians(b.lon::float8 - ${options.lon}::float8) / 2), 2))))`;
+  const result = await db.execute<{
+    id: string;
+    internal_code: string;
+    address_line: string;
+    entrance: string | null;
+    client_name: string;
+    distance_m: number;
+  }>(sql`
+    SELECT * FROM (
+      SELECT e.id, e.internal_code, b.address_line, e.entrance, c.legal_name AS client_name,
+             ${distance} AS distance_m
+        FROM register.elevator e
+        JOIN register.building b ON b.id = e.building_id
+        JOIN register.client c ON c.id = b.client_id
+       WHERE e.archived_at IS NULL AND e.status = 'active'
+         AND b.lat IS NOT NULL
+         AND coalesce(b.location_precision, 'house') IN ('exact', 'house')
+         AND b.lat BETWEEN ${options.lat - dLat} AND ${options.lat + dLat}
+         AND b.lon BETWEEN ${options.lon - dLon} AND ${options.lon + dLon}
+    ) n
+     WHERE n.distance_m <= ${options.radiusM}
+     ORDER BY n.distance_m, n.address_line, n.entrance NULLS FIRST, n.internal_code
+     LIMIT ${options.limit}`);
+  return result.rows.map((r) => ({
+    id: r.id,
+    internalCode: r.internal_code,
+    addressLine: r.address_line,
+    entrance: r.entrance,
+    clientName: r.client_name,
+    distanceM: Math.round(Number(r.distance_m)),
+  }));
+}
+
 export async function selectElevatorIdByCode(
   db: DbExecutor,
   code: string,

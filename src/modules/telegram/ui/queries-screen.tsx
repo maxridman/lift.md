@@ -90,7 +90,7 @@ export function QueriesScreen({
           {full ? <Alert tone="info">{t("truncated", { n: QUERIES_LIMIT })}</Alert> : null}
           <ul className="flex flex-col gap-4" aria-label={t(`${section}Title`)}>
             {reports.map((r) => (
-              <li key={r.messageId} data-testid="query-report">
+              <li key={r.visitId ?? r.messageId} data-testid="query-report">
                 <Card padding="none">
                   <ReportHead report={r} labels={labels} />
                   <ul className="divide-y divide-border border-t border-border">
@@ -231,13 +231,37 @@ function ReportHead({ report: r, labels }: { report: QueryReport; labels: Querie
           </span>
         ) : null}
       </span>
-      {r.text ? <p className="text-body whitespace-pre-line text-text">{r.text}</p> : null}
-      {r.transcript ? (
-        <p className="text-body whitespace-pre-line text-text">
-          <span className="text-text-muted">{t("transcript")} </span>
-          {r.transcript}
-        </p>
-      ) : null}
+      {r.entries.length > 1 ? (
+        // A visit (Max 2026-12-14): every message about the lift that day, in order.
+        <ol className="flex flex-col gap-1.5" aria-label={t("visitMessages")}>
+          {r.entries.map((e) => (
+            <li key={e.messageId} className="text-body text-text">
+              <span className="text-secondary text-text-muted">
+                <DateText value={e.sentAt} format="datetime" />
+                {" · "}
+                {e.senderName ?? t("unknownSender")}
+              </span>
+              {e.text ? <p className="whitespace-pre-line">{e.text}</p> : null}
+              {e.transcript ? (
+                <p className="whitespace-pre-line">
+                  <span className="text-text-muted">{t("transcript")} </span>
+                  {e.transcript}
+                </p>
+              ) : null}
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <>
+          {r.text ? <p className="text-body whitespace-pre-line text-text">{r.text}</p> : null}
+          {r.transcript ? (
+            <p className="text-body whitespace-pre-line text-text">
+              <span className="text-text-muted">{t("transcript")} </span>
+              {r.transcript}
+            </p>
+          ) : null}
+        </>
+      )}
       {visual.length > 0 ? <MediaGallery files={visual} size="sm" /> : null}
       {other.length > 0 ? (
         <div className="flex flex-wrap items-center gap-3">

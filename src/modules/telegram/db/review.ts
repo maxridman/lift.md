@@ -86,6 +86,23 @@ export async function selectBurstMedia(tx: DbExecutor, rootIds: readonly string[
     .orderBy(asc(message.sentAt), asc(media.id));
 }
 
+/** The media of whole visits, by visit id (one query per visit, Max 2026-12-14). */
+export async function selectVisitMedia(tx: DbExecutor, visitIds: readonly string[]) {
+  if (visitIds.length === 0) return [];
+  return tx
+    .select({
+      id: media.id,
+      visitId: sql<string>`${message.visitId}`,
+      kind: media.kind,
+      fileId: media.fileId,
+      status: media.status,
+    })
+    .from(media)
+    .innerJoin(message, eq(message.id, media.messageId))
+    .where(inArray(message.visitId, [...visitIds]))
+    .orderBy(asc(message.sentAt), asc(media.id));
+}
+
 /** The latest Telegram name of each sender (live or ended link). */
 export async function selectSenderNames(tx: DbExecutor, tgUserIds: readonly number[]) {
   if (tgUserIds.length === 0) return [];

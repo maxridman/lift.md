@@ -34,7 +34,8 @@ import {
   type TgUser,
   webhookEnvelopeSchema,
 } from "../schemas";
-import { answerQuickAction } from "./actions";
+import { answerQuickAction, closeVisitPress } from "./actions";
+import { isCloseVisitData } from "./visits";
 import { answerListCommand } from "./commands";
 import { answerButton, intakeReport, type IntakeOutcome } from "./intake";
 import { botActor, queueMessage } from "./outbound";
@@ -302,6 +303,7 @@ async function pressedButton(
   const link = await activeLink(step, callback.from.id);
   if (!link) return "unlinked_sender";
   if (isActionData(callback.data)) return answerQuickAction(step, chat, callback, link);
+  if (isCloseVisitData(callback.data)) return closeVisitPress(step, chat, callback, link);
   if (isReminderData(callback.data)) return answerReminder(step, chat, callback, link);
   if (isLanguageData(callback.data)) return chooseLanguage(step, chat, callback, link);
   return answerButton(step, chat, callback, link);

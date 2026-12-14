@@ -68,7 +68,10 @@ describeWithDb("demo Telegram seed", () => {
   it("links two staff, approves two groups and leaves reports in every review state, once", async () => {
     const auth = createAuth({ db, secret: randomBytes(32).toString("hex"), appUrl, box });
     const deps = { auth, box, appUrl, servicing: { periodLock } };
-    expect(await seedDemoTelegram(db, admin, deps)).toEqual({
+    // Midday in Chisinau, so the demo's four hours of reports fall on one day.
+    const midday = new Date();
+    midday.setUTCHours(10, 0, 0, 0);
+    expect(await seedDemoTelegram(db, admin, deps, midday)).toEqual({
       skipped: false,
       reports: 5,
       confirmed: 1,
@@ -85,12 +88,14 @@ describeWithDb("demo Telegram seed", () => {
     const users = await listTelegramUsers(db, admin, {});
     expect(users).toHaveLength(2);
     const maintenance = await listQueries(db, admin, { section: "maintenance" });
-    expect(maintenance.reports).toHaveLength(2);
+    // Both open lift reports are on the same lift and day, so they share one visit (one query).
+    expect(maintenance.reports).toHaveLength(1);
+    expect(maintenance.reports[0]!.entries).toHaveLength(2);
     expect(maintenance.reports.every((r) => r.senderName === "Demo Ion")).toBe(true);
     const installation = await listQueries(db, admin, { section: "installation" });
     expect(installation.reports).toHaveLength(1);
     expect(installation.reports[0]!.target.kind).toBe("project");
 
-    expect((await seedDemoTelegram(db, admin, deps)).skipped).toBe(true);
+    expect((await seedDemoTelegram(db, admin, deps, midday)).skipped).toBe(true);
   });
 });

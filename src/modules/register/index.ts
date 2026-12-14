@@ -108,6 +108,8 @@ export { checkIdno, isValidIban, normalizeIban, normalizeIdno } from "./engine/i
 export {
   type ElevatorMatch,
   findElevatorByCode,
+  findElevatorsNear,
+  NEAR_RADIUS_M,
   matchElevators,
   type RegisterHit,
   searchRegister,

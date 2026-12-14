@@ -10,12 +10,15 @@ export interface SentMessage {
   replyTo?: number;
   keyboard?: InlineKeyboard;
   messageId: number;
+  /** An edit of an earlier message (a visit's live card), recorded as its new state. */
+  edited?: true;
 }
 
 export function createFakeTelegram() {
   const sent: SentMessage[] = [];
   const answered: { callbackId: string; text?: string }[] = [];
   const cleared: { chatId: number; messageId: number }[] = [];
+  const deleted: { chatId: number; messageId: number }[] = [];
   const files = new Map<string, Uint8Array>();
   const webhooks: { url: string; secretToken: string }[] = [];
   const commands: { languageCode?: string; commands: { command: string }[] }[] = [];
@@ -26,6 +29,7 @@ export function createFakeTelegram() {
     sent,
     answered,
     cleared,
+    deleted,
     files,
     webhooks,
     commands,
@@ -56,6 +60,18 @@ export function createFakeTelegram() {
     },
     async clearKeyboard(chatId: number, messageId: number) {
       cleared.push({ chatId, messageId });
+    },
+    async editMessage(chatId: number, messageId: number, text: string, keyboard?: InlineKeyboard) {
+      if (deleted.some((d) => d.chatId === chatId && d.messageId === messageId)) {
+        throw Object.assign(new Error("Telegram refused: message gone"), {
+          permanent: true,
+          gone: true,
+        });
+      }
+      sent.push({ chatId, text, ...(keyboard ? { keyboard } : {}), messageId, edited: true });
+    },
+    async deleteMessage(chatId: number, messageId: number) {
+      deleted.push({ chatId, messageId });
     },
     async setWebhook(url: string, secretToken: string) {
       webhooks.push({ url, secretToken });

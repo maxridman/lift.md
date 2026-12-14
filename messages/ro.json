@@ -3471,7 +3471,21 @@
     "blockShort": "bl.",
     "entranceShort": "sc.",
     "languageAsk": "În ce limbă să vă răspund?",
-    "languageSet": "Bine, de acum vă răspund în română."
+    "languageSet": "Bine, de acum vă răspund în română.",
+    "cardStopped": "Oprit din {from}",
+    "cardStoppedConfirmed": "Oprit din {from} (confirmat de birou)",
+    "cardInService": "În funcțiune",
+    "cardPending": "așteaptă biroul",
+    "cardConfirmed": "gata",
+    "cardRejected": "neacceptat: {reason}",
+    "cardPhotos": "{n, plural, one {# fotografie} few {# fotografii} other {# de fotografii}}",
+    "cardUpdated": "Actualizat {time}",
+    "cardClosed": "Vizită închisă {time}",
+    "buttonCloseVisit": "✔️ Închide vizita",
+    "visitClosed": "Vizită închisă.",
+    "visitAlreadyClosed": "Această vizită este deja închisă.",
+    "askLiftNear": "La ce lift sunteți?",
+    "nearNone": "Nu am găsit niciun lift cu locație pe hartă lângă dumneavoastră. Scrieți adresa sau codul liftului (de exemplu L-000123), sau apăsați „Altul…”."
   },
   "telegram": {
     "groups": {
@@ -3598,7 +3612,8 @@
         "partName": "Piesă",
         "quantity": "Cantitate",
         "unit": "Unitate"
-      }
+      },
+      "visitMessages": "Mesajele acestei vizite"
     }
   },
   "sms": {
