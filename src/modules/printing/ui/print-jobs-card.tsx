@@ -3,10 +3,17 @@
 import { useTranslations } from "next-intl";
 
 import type { ActionResult } from "@/platform/action";
-import { Button, Card, DateText, EmptyState, StatusBadge, useActionRunner } from "@/ui";
+import {
+  Button,
+  Card,
+  DateText,
+  EmptyState,
+  LabelPicture,
+  StatusBadge,
+  useActionRunner,
+} from "@/ui";
 
 import type { PrintJobWithPreview } from "../service/jobs";
-import { LabelPicture } from "./label-preview";
 
 type Action = (values: unknown) => Promise<ActionResult<unknown>>;
 

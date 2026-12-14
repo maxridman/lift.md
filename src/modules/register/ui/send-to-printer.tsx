@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
 import type { JobStatus } from "@/modules/printing";
+import type { LabelDrawing } from "@/ui";
 import {
   Button,
   Dialog,
@@ -12,6 +13,7 @@ import {
   Field,
   Select,
   Spinner,
+  LabelPicture,
   StatusBadge,
   useActionRunner,
 } from "@/ui";
@@ -36,7 +38,7 @@ const WATCH_MS = 3 * 60_000;
 const ENDED: readonly JobStatus[] = ["done", "failed", "unknown", "cancelled"];
 
 /**
- * "Send to Printer" (ADR-072): picks a label printer, sends the stickers as
+ * "Send to QR Printer" (ADR-072): picks a label printer, sends the stickers as
  * one job and shows where it is until it ends. A failure also rings the bell.
  */
 export function SendToPrinterButton({ filter, size }: { filter: Filter; size?: "sm" }) {
@@ -46,7 +48,13 @@ export function SendToPrinterButton({ filter, size }: { filter: Filter; size?: "
   const [choices, setChoices] = useState<Choice[] | null>(null);
   const [printerId, setPrinterId] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
-  const [job, setJob] = useState<{ id: string; status: JobStatus; started: number } | null>(null);
+  const [job, setJob] = useState<{
+    id: string;
+    status: JobStatus;
+    started: number;
+    labels?: number;
+    preview?: readonly LabelDrawing[] | null;
+  } | null>(null);
   /** Bumped after every status check, so a failed check still schedules the next one. */
   const [polls, setPolls] = useState(0);
 
@@ -76,7 +84,16 @@ export function SendToPrinterButton({ filter, size }: { filter: Filter; size?: "
       printJobStatusAction({ id: job.id })
         .then((result) => {
           if (result.ok)
-            setJob((j) => (j && j.id === job.id ? { ...j, status: result.data.status } : j));
+            setJob((j) =>
+              j && j.id === job.id
+                ? {
+                    ...j,
+                    status: result.data.status,
+                    labels: result.data.labelCount,
+                    preview: result.data.preview,
+                  }
+                : j,
+            );
         })
         .catch(() => undefined)
         .finally(() => setPolls((n) => n + 1));
@@ -101,15 +118,31 @@ export function SendToPrinterButton({ filter, size }: { filter: Filter; size?: "
     }
   };
 
+  const preview = job?.preview ?? [];
   return (
-    <div className="flex items-center gap-2">
-      <Button variant="secondary" size={size} iconLeft={<Send />} onClick={() => setOpen(true)}>
-        {t("send")}
-      </Button>
-      {job ? (
-        <span aria-live="polite">
-          <StatusBadge domain="printJob" status={job.status} size="sm" />
-        </span>
+    <div className="flex flex-col gap-3">
+      <div className="flex items-center gap-2">
+        <Button variant="secondary" size={size} iconLeft={<Send />} onClick={() => setOpen(true)}>
+          {t("send")}
+        </Button>
+        {job ? (
+          <span aria-live="polite">
+            <StatusBadge domain="printJob" status={job.status} size="sm" />
+          </span>
+        ) : null}
+      </div>
+      {preview.length > 0 ? (
+        // What came out of the printer, right where it was sent (Max, 2026-12-14).
+        <div className="flex flex-wrap items-center gap-3">
+          {preview.map((label, i) => (
+            <LabelPicture key={i} label={label} title={t("labelPicture", { n: i + 1 })} />
+          ))}
+          {(job?.labels ?? 0) > preview.length ? (
+            <span className="text-text-muted">
+              {t("more", { count: (job?.labels ?? 0) - preview.length })}
+            </span>
+          ) : null}
+        </div>
       ) : null}
       <Dialog
         open={open}

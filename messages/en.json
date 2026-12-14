@@ -1275,7 +1275,7 @@
       "notPrinted": "Not printed yet",
       "none": "This elevator has no sticker yet.",
       "url": "Address in the code",
-      "print": "Print sticker",
+      "print": "Print as PDF File",
       "replace": "Replace sticker",
       "issue": "Issue sticker",
       "replaceTitle": "Replace the sticker?",
@@ -1290,7 +1290,7 @@
       "printUnprinted": "Print unprinted stickers",
       "downloadZpl": "Download for Zebra (ZPL)",
       "printer": {
-        "send": "Send to Printer",
+        "send": "Send to QR Printer",
         "title": "Send stickers to a printer",
         "description": "The stickers print on the chosen label printer. They count as printed once the printer is done.",
         "printer": "Printer",
@@ -1302,7 +1302,9 @@
           "online": "online",
           "offline": "offline",
           "error": "needs attention"
-        }
+        },
+        "labelPicture": "Printed sticker {n}",
+        "more": "and {count, plural, one {# more sticker} other {# more stickers}}"
       }
     },
     "companyLookup": {

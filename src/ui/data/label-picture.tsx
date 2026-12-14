@@ -1,12 +1,19 @@
-import type { LabelPreview } from "../engine/zpl-preview";
+/** A label as drawn by `LabelPicture`: dots of a ZPL label (203 dpi). */
+export interface LabelDrawing {
+  width: number;
+  height: number;
+  texts: readonly { x: number; y: number; size: number; text: string }[];
+  /** Each QR as rows of "1" (dark) and "0", `scale` dots per module. */
+  qrs: readonly { x: number; y: number; scale: number; rows: readonly string[] }[];
+}
 
 /**
- * What the demo printer printed: one label drawn from its ZPL (ADR-072). The
- * label is white paper with black print in both themes, like the real
- * sticker, so it uses the paper colours rather than theme tokens (as
- * SafeHtmlFrame does for email).
+ * A picture of one printed label (QR stickers, ADR-072). The label is white
+ * paper with black print in both themes, like the real sticker, so it uses
+ * the paper colours rather than theme tokens (as SafeHtmlFrame does for
+ * email).
  */
-export function LabelPicture({ label, title }: { label: LabelPreview; title: string }) {
+export function LabelPicture({ label, title }: { label: LabelDrawing; title: string }) {
   return (
     <svg
       role="img"
