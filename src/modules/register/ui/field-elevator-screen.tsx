@@ -10,6 +10,7 @@ import {
   Card,
   DescriptionList,
   FieldLayout,
+  FoldCard,
   MoneyText,
   StatusBadge,
 } from "@/ui";
@@ -88,7 +89,7 @@ export function FieldElevatorScreen({
           ]}
         />
       </Card>
-      <Card title={t("elevator.equipment")}>
+      <FoldCard title={t("elevator.equipment")}>
         <DescriptionList
           items={[
             { label: t("elevator.kind"), value: t(`elevator.kinds.${e.kind}`) },
@@ -99,7 +100,7 @@ export function FieldElevatorScreen({
             { label: t("elevator.stops"), value: e.stops ?? "—" },
           ]}
         />
-      </Card>
+      </FoldCard>
       {children}
       {actions ? registerLink : null}
     </FieldLayout>

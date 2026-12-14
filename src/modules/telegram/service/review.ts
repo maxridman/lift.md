@@ -43,6 +43,7 @@ import {
   selectTranscripts,
   updateSuggestion,
 } from "../db/review";
+import { stopReasonOf } from "../engine/actions";
 import { linkLocale, botText } from "../engine/texts";
 import { QUERIES_LIMIT, rejectSuggestionSchema, reviewFormSchema, sectionSchema } from "../schemas";
 import { queueMessage } from "./outbound";
@@ -259,6 +260,8 @@ async function confirmStop(
     day: string | null;
     fallbackDay: string;
     reason: (typeof IDLE_REASONS)[number] | null;
+    /** The reason the technician's report gives (🔴 broken, 🟠 no power / other). */
+    suggested: (typeof IDLE_REASONS)[number];
     note: string | null;
   },
 ): Promise<string> {
@@ -271,7 +274,7 @@ async function confirmStop(
       {
         elevatorId: input.elevatorId,
         from: input.day ?? input.fallbackDay,
-        reason: input.reason ?? "breakdown",
+        reason: input.reason ?? input.suggested,
         note: input.note,
       },
       servicing,
@@ -353,6 +356,7 @@ export async function confirmSuggestion(
             day: data.day ?? null,
             fallbackDay: day,
             reason: data.idleReason ?? null,
+            suggested: stopReasonOf(s.proposal),
             note: text,
           });
           appliedRef = `servicing.idle_period:${id}`;

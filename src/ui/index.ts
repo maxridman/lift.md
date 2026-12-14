@@ -12,6 +12,7 @@ export { Avatar } from "./primitives/avatar";
 export { Badge, type BadgeTone } from "./primitives/badge";
 export { Button, IconButton, buttonVariants, type ButtonProps } from "./primitives/button";
 export { Card } from "./primitives/card";
+export { FoldCard } from "./primitives/fold-card";
 export { Checkbox, Switch } from "./primitives/checkbox";
 export { Dialog, DialogClose, Drawer } from "./primitives/dialog";
 export {

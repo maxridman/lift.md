@@ -2,7 +2,7 @@
 
 import { ChevronRight, LocateFixed } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { Link } from "@/i18n/navigation";
 import { nearestBuildings } from "@/modules/register/engine/map-filter";
@@ -26,7 +26,8 @@ const SHOWN = 10;
 /**
  * "Lifts near me" (ADR-071): the map of pinned buildings around the phone,
  * and the nearest ones as a list with their distance. The position is read
- * when the user taps "Find me" and stays in the page.
+ * as the page opens (Max 2026-12-14: no second tap) and again on "Find me";
+ * the map moves to it.
  */
 export function NearbyScreen({
   buildings,
@@ -75,6 +76,15 @@ export function NearbyScreen({
     }
   };
 
+  // Once per page, also under a development double mount.
+  const asked = useRef(false);
+  useEffect(() => {
+    if (asked.current) return;
+    asked.current = true;
+    void find();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const distance = (m: number) =>
     m < 1000 ? t("metres", { m }) : t("km", { km: (m / 1000).toFixed(1) });
 
@@ -97,6 +107,7 @@ export function NearbyScreen({
             styles={styles}
             pins={pins}
             height={320}
+            followYou
             you={
               here ? { lat: here.lat, lon: here.lon, accuracyM: here.accuracyM ?? undefined } : null
             }

@@ -7,7 +7,7 @@ import type { LinkRow } from "../db/links";
 import { lockConversation, saveConversation } from "../db/messages";
 import { lockSuggestion, updateSuggestion } from "../db/review";
 import { selectLatestInVisit, selectVisit } from "../db/visits";
-import { ACTION_PERMISSION } from "../engine/actions";
+import { ACTION_PERMISSION, stopReasonOf } from "../engine/actions";
 import { renderCard } from "../engine/card";
 import { causeId } from "../engine/ids";
 import { QUESTION_MS } from "../engine/target";
@@ -49,11 +49,12 @@ export function isItemData(data: string | undefined): boolean {
 }
 
 /** The quick action that asks again for an item of this kind (its new words replace it). */
-const EDIT_ACTION: Partial<Record<string, "stopped" | "part">> = {
+const EDIT_ACTION: Partial<Record<string, "stopped" | "halted" | "part">> = {
   idle_start: "stopped",
+  idle_halt: "halted",
   part: "part",
 };
-const ASK = { stopped: "askStopped", part: "askPart" } as const;
+const ASK = { stopped: "askStopped", halted: "askHalted", part: "askPart" } as const;
 
 /** Item rows on one card at most (the newest items; a keyboard stays short enough to use). */
 const MAX_ITEM_ROWS = 8;
@@ -209,7 +210,12 @@ export async function answerItemPress(
     await again();
     return "action";
   }
-  const action = EDIT_ACTION[found.suggestion.kind];
+  const shownKind =
+    found.suggestion.kind === "idle_start" &&
+    stopReasonOf(found.suggestion.proposal) !== "breakdown"
+      ? "idle_halt"
+      : found.suggestion.kind;
+  const action = EDIT_ACTION[shownKind];
   if (!action) {
     await toast(sender.t("itemNoEdit"));
     return "button_refused";

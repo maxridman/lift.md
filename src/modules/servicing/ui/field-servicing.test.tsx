@@ -67,6 +67,36 @@ describe("FieldServicingButtons", () => {
     );
     const form = await screen.findByRole("dialog", { name: "Log a visit" });
     expect(within(form).getByText("IMG_2455.MOV")).toBeInTheDocument();
+    // The shot is attached; there is no picker of its own (Max 2026-12-14).
+    expect(within(form).queryByRole("button", { name: "Add files" })).toBeNull();
+  });
+
+  it("puts Photo beside Video, opening the camera, and has no voice note", () => {
+    renderButtons({ log: true, idle: false, parts: false });
+    const group = screen.getByRole("group", { name: "Take a photo or video" });
+    expect(within(group).getByRole("button", { name: "Photo" })).toBeInTheDocument();
+    expect(within(group).getByRole("button", { name: "Video" })).toBeInTheDocument();
+    const input = screen.getByTestId("field-photo-input");
+    expect(input).toHaveAttribute("accept", "image/*");
+    expect(input).toHaveAttribute("capture", "environment");
+    expect(screen.queryByRole("button", { name: /voice/i })).toBeNull();
+  });
+
+  it("logs a visit with only a comment", async () => {
+    renderButtons({ log: true, idle: false, parts: false });
+    await userEvent.click(screen.getByRole("button", { name: "Log visit" }));
+    const form = await screen.findByRole("dialog", { name: "Log a visit" });
+    expect(within(form).getByRole("textbox", { name: /^Comment/ })).toBeInTheDocument();
+    expect(within(form).queryByRole("combobox")).toBeNull();
+    expect(within(form).queryByRole("button", { name: "Add files" })).toBeNull();
+  });
+
+  it("requests a part without asking for a price", async () => {
+    renderButtons({ log: false, idle: false, parts: true });
+    await userEvent.click(screen.getByRole("button", { name: "Request part" }));
+    const form = await screen.findByRole("dialog");
+    expect(within(form).getByRole("textbox", { name: "Part" })).toBeInTheDocument();
+    expect(within(form).queryByText(/price/i)).toBeNull();
   });
 
   it("says the account is read-only without any write permission", () => {

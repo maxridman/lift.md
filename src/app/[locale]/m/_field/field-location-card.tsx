@@ -11,7 +11,7 @@ import {
   Alert,
   Badge,
   Button,
-  Card,
+  FoldCard,
   ConfirmDialog,
   type MapStyleUrls,
   MapView,
@@ -68,7 +68,7 @@ export function FieldLocationCard({
   const state = stopped ? "stopped" : location?.checked ? "working" : "unchecked";
 
   return (
-    <Card title={tm("location")}>
+    <FoldCard title={tm("location")}>
       <div className="flex flex-col gap-3">
         {location ? (
           <>
@@ -141,6 +141,6 @@ export function FieldLocationCard({
           setHere(null);
         }}
       />
-    </Card>
+    </FoldCard>
   );
 }

@@ -40,6 +40,8 @@ export interface MapViewProps {
   readonly fitKey?: string | null | undefined;
   /** The viewer's own position (field map), drawn as a dot. */
   readonly you?: OwnPosition | null | undefined;
+  /** Moves the view to the phone each time a new position arrives ("Lifts near me"). */
+  readonly followYou?: boolean | undefined;
   /** Pixel height; the map fills its parent's width. */
   readonly height?: number | undefined;
   readonly className?: string | undefined;

@@ -1,8 +1,8 @@
 "use client";
 
-import { Camera, Trash2 } from "lucide-react";
+import { ImagePlus, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import {
   Button,
@@ -21,8 +21,9 @@ const PHOTO_ACCEPT = "image/jpeg,image/png,image/webp,image/heic";
 /**
  * The lift's own photo on top of its phone and register pages (2026-12-14).
  * Tapping it opens it full size. With `register.elevator.photo` the user
- * adds, replaces (camera or gallery) or removes it; without a photo and
- * without that right nothing is shown.
+ * adds, replaces or removes it: "Add lift profile photo" opens the phone's camera at once
+ * (a file chooser on a computer), then the shot uploads in a dialog to save
+ * (Max 2026-12-14). Without a photo and without that right nothing is shown.
  */
 export function ElevatorPhoto({
   elevatorId,
@@ -45,6 +46,8 @@ export function ElevatorPhoto({
     busy: false,
   });
   const [saving, setSaving] = useState(false);
+  const [shot, setShot] = useState<readonly File[]>([]);
+  const shootInput = useRef<HTMLInputElement>(null);
   if (!photoFileId && !canWrite) return null;
 
   const photo = photoFileId
@@ -81,15 +84,30 @@ export function ElevatorPhoto({
       ) : null}
       {canWrite ? (
         <div className="flex flex-wrap gap-2">
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            iconLeft={<Camera />}
-            onClick={() => {
-              setUpload({ fileIds: [], busy: false });
+          <input
+            ref={shootInput}
+            type="file"
+            accept={PHOTO_ACCEPT}
+            capture="environment"
+            hidden
+            aria-hidden
+            tabIndex={-1}
+            data-testid="elevator-photo-input"
+            onChange={(event) => {
+              const files = Array.from(event.currentTarget.files ?? []).slice(0, 1);
+              event.currentTarget.value = "";
+              if (files.length === 0) return;
+              setUpload({ fileIds: [], busy: true });
+              setShot(files);
               setEditing(true);
             }}
+          />
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            iconLeft={<ImagePlus />}
+            onClick={() => shootInput.current?.click()}
           >
             {photo ? t("change") : t("add")}
           </Button>
@@ -138,7 +156,8 @@ export function ElevatorPhoto({
           <FileUploader
             purpose="register.elevator_photo"
             accept={PHOTO_ACCEPT}
-            camera
+            picker={false}
+            initialFiles={shot}
             maxFiles={1}
             label={t("file")}
             hint={t("hint")}

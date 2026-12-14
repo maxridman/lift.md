@@ -167,6 +167,9 @@ describeWithDb("telegram lift picker", () => {
   }
 
   const lastSent = (chatId: number) => fake.sent.filter((m) => m.chatId === chatId).at(-1)!;
+  /** A quick action's button data on a card, by its code (v, s, h, b, p). */
+  const quick = (card: { keyboard?: readonly (readonly { data: string }[])[] }, code: string) =>
+    card.keyboard!.flat().find((b) => b.data.startsWith(`q:${code}:`))!.data;
 
   async function message(chatId: number, tgMessageId: number) {
     const { rows } = await db.execute<{
@@ -392,7 +395,7 @@ describeWithDb("telegram lift picker", () => {
       lastSent(MAINT)
         .keyboard!.flat()
         .map((b) => b.data.slice(0, 2)),
-    ).toEqual(["q:", "q:", "q:", "q:", "v:"]);
+    ).toEqual(["q:", "q:", "q:", "q:", "q:", "v:"]);
   });
 
   it("says a replaced sticker no longer works and asks", async () => {
@@ -1606,7 +1609,7 @@ describeWithDb("telegram lift picker", () => {
         confirmation.keyboard!.map((r) =>
           r.map((b) => (b.data.startsWith("v:") ? "v:" : b.data.slice(0, 3))),
         ),
-      ).toEqual([["q:v", "q:s"], ["q:b", "q:p"], ["v:"]]);
+      ).toEqual([["q:v", "q:s"], ["q:h", "q:b"], ["q:p"], ["v:"]]);
       const visit = confirmation.keyboard![0]![0]!.data;
 
       // Only the report's sender acts on it.
@@ -1681,6 +1684,7 @@ describeWithDb("telegram lift picker", () => {
             at: at(1211).toISOString(),
             summary: "motor ușă ars",
             reason: "motor ușă ars",
+            stop_reason: "breakdown",
           },
         }),
       ]);
@@ -1711,6 +1715,41 @@ describeWithDb("telegram lift picker", () => {
       expect(await buttonSuggestions(row.id)).toHaveLength(1);
     });
 
+    it("🟠 No power / other: Out of Service, still billed unless switched (Max 2026-12-14)", async () => {
+      servicingDeps = { periodLock: { isLockedFrom } };
+      try {
+        const posta = await lift("Asociația Grenoble 7", "str. Grenoble 7");
+        // Only the code: the visit says nothing yet, so the bot asks what happened.
+        const sent = send(tech, maint, at(1216), { text: posta.code });
+        expect(await sent.outcome).toBe("accepted");
+        await flush(at(1216));
+        const card = lastSent(MAINT);
+        expect(card.keyboard!.flat().map((b) => b.text)).toContain("🟠 Fără curent / altceva");
+        expect(await press(tech, MAINT, card.messageId, quick(card, "h"), at(1216.2))).toBe(
+          "action",
+        );
+        await flush(at(1216.2));
+        expect(lastSent(MAINT).text).toContain("Ce s-a întâmplat?");
+        const before = fake.sent.length;
+        expect(
+          await send(tech, maint, at(1216.4), { text: "nu este curent in bloc" }).outcome,
+        ).toBe("detailed");
+        await flush(at(1216.4));
+        const { rows: stops } = await db.execute<{ reason: string; affects_fee: boolean }>(sql`
+          SELECT reason, affects_fee FROM servicing.idle_period
+           WHERE elevator_id = ${posta.id} AND deleted_at IS NULL`);
+        // Not a breakdown: the days stay billed until the Head of Servicing switches them.
+        expect(stops).toEqual([{ reason: "power_outage", affects_fee: false }]);
+        // Nothing broken, so no photo is asked for: the last message is the card.
+        expect(fake.sent.slice(before).some((m) => m.text.startsWith("📷"))).toBe(false);
+        const shown = fake.sent.filter((m) => m.chatId === MAINT && m.edited).at(-1)!;
+        expect(shown.text).toContain("🟠 Oprit (fără curent / alt motiv)");
+        expect(shown.text).toContain("oprit, fără defect: nu este curent in bloc");
+      } finally {
+        servicingDeps = undefined;
+      }
+    });
+
     it("a technician's stop shows at once; the office still decides the billing (Max 2026-12-14)", async () => {
       servicingDeps = { periodLock: { isLockedFrom } };
       try {
@@ -1722,13 +1761,13 @@ describeWithDb("telegram lift picker", () => {
         await flush(at(1218));
         const confirmation = lastSent(MAINT);
         const row = (await message(MAINT, sent.id))!;
-        const stopped = confirmation.keyboard![0]![1]!.data;
+        const stopped = quick(confirmation, "s");
         expect(await press(tech, MAINT, confirmation.messageId, stopped, at(1219))).toBe("action");
         await flush(at(1219));
         // A pop-up says it is in the CRM; the card shows the lift out of service.
         expect(fake.answered.at(-1)!.text).toContain("CRM");
         const card = fake.sent.filter((m) => m.chatId === MAINT && m.edited).at(-1)!;
-        expect(card.text).toContain("⛔");
+        expect(card.text).toContain("🔴");
         // The technician's own stop reads "recorded in the CRM", never "done" (Max 2026-12-14).
         expect(card.text).toContain("📌 înregistrat în CRM");
         expect(card.text).not.toContain("✅");
@@ -1748,7 +1787,7 @@ describeWithDb("telegram lift picker", () => {
         expect(await press(tech, MAINT, confirmation.messageId, stopped, at(1219))).toBe("action");
         expect(await buttonSuggestions(row.id)).toHaveLength(1);
 
-        const back = confirmation.keyboard![1]![0]!.data;
+        const back = quick(confirmation, "b");
         expect(await press(tech, MAINT, confirmation.messageId, back, at(1219))).toBe("action");
         const { rows: ended } = await db.execute<{ until: string | null }>(sql`
           SELECT upper(period)::text AS until FROM servicing.idle_period
@@ -1769,7 +1808,7 @@ describeWithDb("telegram lift picker", () => {
           SELECT id FROM servicing.idle_period
            WHERE elevator_id = ${ciuflea.id} AND upper(period) IS NULL`);
         await confirmIdlePeriod(db, admin, { idlePeriodId: open[0]!.id }, servicingDeps);
-        await press(tech, MAINT, second.messageId, second.keyboard![1]![0]!.data, at(1219));
+        await press(tech, MAINT, second.messageId, quick(second, "b"), at(1219));
         const { rows: still } = await db.execute<{ status: string }>(sql`
           SELECT status FROM telegram.suggestion
            WHERE message_id = ${secondRow.id} AND kind = 'idle_end'`);
@@ -1781,7 +1820,7 @@ describeWithDb("telegram lift picker", () => {
 
     it("Need part reads the name and quantity", async () => {
       const { confirmation, row } = await confirmed(1220);
-      const part = confirmation.keyboard![1]![1]!.data;
+      const part = quick(confirmation, "p");
       expect(await press(tech, MAINT, confirmation.messageId, part, at(1221))).toBe("action");
       expect(await send(tech, maint, at(1222), { text: "contact ușă 2 buc" }).outcome).toBe(
         "detailed",
@@ -1917,12 +1956,12 @@ describeWithDb("telegram lift picker", () => {
     };
 
     /** A lift report with one button suggestion (and its follow-up text). */
-    async function buttonReport(minute: number, button: number, detail?: string) {
+    async function buttonReport(minute: number, button: "v" | "s" | "b" | "p", detail?: string) {
       const sent = send(tech, maint, at(minute), { text: `${ismail.code} raport` });
       await sent.outcome;
       await flush(at(minute));
       const confirmation = lastSent(MAINT);
-      const data = confirmation.keyboard!.flat()[button]!.data;
+      const data = quick(confirmation, button);
       expect(await press(tech, MAINT, confirmation.messageId, data, at(minute + 1))).toBe("action");
       if (detail) {
         expect(await send(tech, maint, at(minute + 2), { text: detail }).outcome).toBe("detailed");
@@ -1945,7 +1984,7 @@ describeWithDb("telegram lift picker", () => {
     }
 
     it("confirms a suggestion whose model proposal is malformed, at the report's time", async () => {
-      const report = await buttonReport(1500, 0);
+      const report = await buttonReport(1500, "v");
       expect(report.suggestion.kind).toBe("visit");
       // Model output of the wrong shape, and a time far before the report.
       await db.execute(sql`
@@ -2021,7 +2060,7 @@ describeWithDb("telegram lift picker", () => {
     });
 
     it("lists a lift's suggestion only under Maintenance and confirms it once", async () => {
-      const report = await buttonReport(1300, 1, "motor ars");
+      const report = await buttonReport(1300, "s", "motor ars");
       const maintenance = await listQueries(db, admin, { section: "maintenance" });
       const item = maintenance.reports.find((r) => r.messageId === report.id)!;
       expect(item.target).toEqual({ kind: "elevator", elevatorId: ismail.id });
@@ -2056,7 +2095,7 @@ describeWithDb("telegram lift picker", () => {
     });
 
     it("takes a second stop on a stopped lift as the open stop; a change to a billed stop is refused", async () => {
-      const report = await buttonReport(1310, 1, "iar oprit");
+      const report = await buttonReport(1310, "s", "iar oprit");
       const input = { id: report.suggestion.id, version: report.suggestion.version };
       // The open stop is already confirmed (billed): another reason is changed in Stops, not here.
       await expect(
@@ -2070,7 +2109,7 @@ describeWithDb("telegram lift picker", () => {
     });
 
     it("refuses a reviewer without the servicing right", async () => {
-      const report = await buttonReport(1315, 2);
+      const report = await buttonReport(1315, "b");
       const reviewer = actor(admin.userId, "admin", ["telegram.review.maintenance"]);
       await expect(
         confirmSuggestion(
@@ -2101,7 +2140,7 @@ describeWithDb("telegram lift picker", () => {
     });
 
     it("turns a needed part into a requested part, and rejects with the reason told", async () => {
-      const report = await buttonReport(1320, 3, "contact ușă 2 buc");
+      const report = await buttonReport(1320, "p", "contact ușă 2 buc");
       const { appliedRef } = await confirmSuggestion(
         db,
         admin,
@@ -2116,7 +2155,7 @@ describeWithDb("telegram lift picker", () => {
       expect(rows[0]).toMatchObject({ part_name: "contact ușă", status: "requested" });
       expect(Number(rows[0]!.quantity)).toBe(2);
 
-      const visit = await buttonReport(1325, 0);
+      const visit = await buttonReport(1325, "v");
       await rejectSuggestion(db, admin, {
         id: visit.suggestion.id,
         version: visit.suggestion.version,

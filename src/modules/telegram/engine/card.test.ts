@@ -5,6 +5,8 @@ import { type CardFacts, chisinauTime, renderCard } from "./card";
 const texts = {
   stopped: (from: string) => `Out of Service since ${from}`,
   stoppedConfirmed: (from: string) => `Out of Service since ${from} (confirmed)`,
+  stoppedOther: (from: string) => `No power / other since ${from}`,
+  stoppedOtherConfirmed: (from: string) => `No power / other since ${from} (confirmed)`,
   inService: "In service",
   kind: (kind: string) => ({ idle_start: "stopped", part: "part", visit: "visit" })[kind] ?? kind,
   pending: "sent to the office",
@@ -49,7 +51,7 @@ describe("renderCard", () => {
     );
     expect(text.split("\n")).toEqual([
       "🛗 L-000018 · Dacia 8, sc. 1",
-      "⛔ Out of Service since 14.12",
+      "🔴 Out of Service since 14.12",
       "",
       "• stopped: winch burnt — 📌 recorded in the CRM",
       "• part: winch 5 kW ×1 — 📨 sent to the office",
@@ -59,6 +61,15 @@ describe("renderCard", () => {
       "📷 3 photos",
       "Updated 11:05",
     ]);
+  });
+
+  it("shows a stop that is not a breakdown in orange (Max 2026-12-14)", () => {
+    const text = renderCard(
+      facts({ stop: { from: "2026-12-14", status: "reported", broken: false } }),
+      texts,
+    );
+    expect(text).toContain("🟠 No power / other since 14.12");
+    expect(text).not.toContain("🔴");
   });
 
   it("numbers the items for the lift card /problems opens, so buttons can name them", () => {
@@ -85,7 +96,7 @@ describe("renderCard", () => {
       }),
       texts,
     );
-    expect(text).toContain("⛔ Out of Service since 01.12 (confirmed)");
+    expect(text).toContain("🔴 Out of Service since 01.12 (confirmed)");
     expect(text).toContain("✔️ Closed 12:40");
     expect(text).not.toContain("Updated");
   });

@@ -356,7 +356,11 @@ export function MapViewImpl(props: MapViewProps) {
   }, [props.pins]);
 
   useEffect(() => {
-    mapRef.current?.getSource<GeoJSONSource>(YOU_SOURCE)?.setData(youData(props.you));
+    const map = mapRef.current;
+    map?.getSource<GeoJSONSource>(YOU_SOURCE)?.setData(youData(props.you));
+    if (map && props.you && latest.current.followYou) {
+      map.easeTo({ center: [props.you.lon, props.you.lat], zoom: Math.max(map.getZoom(), 15) });
+    }
   }, [props.you]);
 
   // A new fit key (a locality picked) zooms to the pins shown now; the first render keeps the start view.
