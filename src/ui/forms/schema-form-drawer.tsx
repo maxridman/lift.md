@@ -31,7 +31,7 @@ import { FormDrawer } from "./form-drawer";
 import { MoneyInput } from "./money-input";
 import { SearchableSelect } from "./searchable-select";
 import { useIdempotencyKey } from "./use-idempotency-key";
-import { useProblem } from "./use-problem";
+import { callAction, useProblem } from "./use-problem";
 import { zodErrorMap } from "./zod-messages";
 
 /**
@@ -172,7 +172,9 @@ export function SchemaFormDrawer<T>({
             }
             return;
           }
-          const result = await action(idempotent ? submission.withKey(data) : data);
+          const result = await callAction(() =>
+            action(idempotent ? submission.withKey(data) : data),
+          );
           if (!result.ok) return report(result.problem, form.setError);
           submission.renew();
           toast.add({ tone: "success", title: success });
@@ -466,7 +468,7 @@ export function useActionRunner() {
   const report = useProblem();
   const router = useRouter();
   return async function run<T>(call: () => Promise<ActionResult<T>>, success: string) {
-    const result = await call();
+    const result = await callAction(call);
     if (!result.ok) {
       report(result.problem);
       throw new Error(result.problem.code);
