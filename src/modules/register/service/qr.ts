@@ -30,6 +30,7 @@ import {
   qrToken,
   qrUrl,
 } from "../engine/qr";
+import { labelsZpl } from "../engine/zpl";
 import { actingUserId, type Deps, mapConflicts, nowOf } from "./common";
 
 /**
@@ -189,7 +190,7 @@ export async function renderQrLabels(
   ctx: ActorContext,
   renderer: PdfRenderer,
   input: z.input<typeof qrLabelsSchema>,
-  settings: { origin: string; phone: string | null; entranceLabel: string },
+  settings: QrLabelSettings,
   deps: QrDeps = {},
 ): Promise<{ pdf: Uint8Array; count: number }> {
   authorize(ctx, MANAGE);
@@ -213,19 +214,72 @@ export async function renderQrLabels(
     labelSheetHtml(labels, { entrance: settings.entranceLabel, phone: settings.phone, lang: "ro" }),
     { paper: "A4" },
   );
-  const now = nowOf(deps);
+  await recordPrinted(db, ctx, rows, { by, format: "pdf" }, nowOf(deps));
+  return { pdf, count: rows.length };
+}
+
+export interface QrLabelSettings {
+  origin: string;
+  phone: string | null;
+  entranceLabel: string;
+}
+
+type LabelRow = Awaited<ReturnType<typeof selectLabelRows>>[number];
+
+/** Marks the tags printed and writes `register.qr.print`, in one transaction. */
+async function recordPrinted(
+  db: Db,
+  ctx: ActorContext,
+  rows: readonly LabelRow[],
+  details: Record<string, unknown>,
+  now: Date,
+): Promise<void> {
+  const tagIds = rows.map((r) => r.tagId);
   await db.transaction(async (tx) => {
-    await markPrinted(
-      tx,
-      rows.map((r) => r.tagId),
-      now,
-    );
+    await markPrinted(tx, tagIds, now);
     await recordAudit(tx, ctx, {
       action: "register.qr.print",
       entityType: "qr_label_sheet",
       entityId: newId(),
-      after: { count: rows.length, tagIds: rows.map((r) => r.tagId), by },
+      after: { count: rows.length, tagIds, ...details },
     });
   });
-  return { pdf, count: rows.length };
+}
+
+/** The 70 x 32 mm roll labels in ZPL (ADR-071), in the documents' language. */
+function rowsToZpl(rows: readonly LabelRow[], settings: QrLabelSettings): string {
+  return labelsZpl(
+    rows.map((r) => ({
+      url: qrUrl(settings.origin, r.token),
+      internalCode: r.internalCode,
+      address: `${r.addressLine}, ${r.locality}`,
+      entrance: r.entrance,
+    })),
+    {
+      entrance: settings.entranceLabel,
+      footer: settings.phone ? `lift.md · ${settings.phone}` : "lift.md",
+    },
+  );
+}
+
+/**
+ * The same stickers as a `.zpl` file for a Zebra printer (ADR-071), sent from
+ * the Zebra Setup Utilities or by USB. Like the PDF sheet, the download marks
+ * the tags printed.
+ */
+export async function renderQrLabelsZpl(
+  db: Db,
+  ctx: ActorContext,
+  input: z.input<typeof qrLabelsSchema>,
+  settings: QrLabelSettings,
+  deps: QrDeps = {},
+): Promise<{ zpl: string; count: number }> {
+  authorize(ctx, MANAGE);
+  const filter = qrLabelsSchema.parse(input);
+  const by = actingUserId(ctx, MANAGE);
+  const rows = await selectLabelRows(db, { ...filter, limit: MAX_LABELS });
+  if (rows.length === 0) throw new Conflict("no_labels");
+  const zpl = rowsToZpl(rows, settings);
+  await recordPrinted(db, ctx, rows, { by, format: "zpl" }, nowOf(deps));
+  return { zpl, count: rows.length };
 }

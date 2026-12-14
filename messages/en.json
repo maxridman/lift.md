@@ -1252,7 +1252,8 @@
       "issued": "Sticker issued.",
       "bulkIssue": "Issue missing stickers",
       "bulkIssued": "{count, plural, =0 {Every serviced elevator already has a sticker.} one {# new sticker issued.} other {# new stickers issued.}}",
-      "printUnprinted": "Print unprinted stickers"
+      "printUnprinted": "Print unprinted stickers",
+      "downloadZpl": "Download for Zebra (ZPL)"
     },
     "companyLookup": {
       "label": "Find in the State Register",

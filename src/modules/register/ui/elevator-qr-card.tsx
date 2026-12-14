@@ -47,6 +47,12 @@ export function ElevatorQrCard({
       qr ? (
         <div className="flex flex-wrap gap-2">
           <PrintLabelsButton fields={{ elevatorId }} size="sm" label={t("print")} />
+          <PrintLabelsButton
+            fields={{ elevatorId }}
+            size="sm"
+            label={t("downloadZpl")}
+            format="zpl"
+          />
           <Button
             variant="secondary"
             size="sm"

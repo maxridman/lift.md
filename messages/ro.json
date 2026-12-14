@@ -1252,7 +1252,8 @@
       "issued": "Stickerul a fost emis.",
       "bulkIssue": "Emite stickerele lipsă",
       "bulkIssued": "{count, plural, =0 {Toate liftele deservite au deja sticker.} one {# sticker nou emis.} few {# stickere noi emise.} other {# de stickere noi emise.}}",
-      "printUnprinted": "Tipărește stickerele netipărite"
+      "printUnprinted": "Tipărește stickerele netipărite",
+      "downloadZpl": "Descarcă pentru Zebra (ZPL)"
     },
     "companyLookup": {
       "label": "Căutați în Registrul de stat",
