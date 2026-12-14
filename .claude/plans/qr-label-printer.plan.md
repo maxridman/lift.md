@@ -1,6 +1,6 @@
 # QR sticker printing on an office Zebra ZD421t
 
-Status: **proposed 2026-12-14, waiting for Max's confirmation. No code before that.** Plan branch `claude/project-thread-v7xy7p`. Proposed decision: [ADR-071](../../docs/DECISIONS.md#adr-071).
+Status: **confirmed and built 2026-12-14** (Max: "Build and add demo to crm simulating real printer"; gateway "Inside the worker (free)" on the decision card). Phases 1 to 5 are built with a demo printer; phase 0 waits for the hardware. Changes against this plan are listed in ADR-071 ("Built 2026-12-14"). Plan branch `claude/project-thread-v7xy7p`. Proposed decision: [ADR-071](../../docs/DECISIONS.md#adr-071).
 
 ## Why and for whom
 

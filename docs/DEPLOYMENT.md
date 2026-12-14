@@ -27,7 +27,7 @@
 |---|---|---|
 | `caddy` (profile `edge`) | `caddy:2` | only on a plain VPS: ports 80/443; routes the app host to `app:3000` and the files host to `object-storage:9000` (only GET and PUT carrying a presigned signature) |
 | `app` | `ghcr.io/maxridman/lift-ops:<sha>`, `node server.js` (Next standalone) | read-only root FS, non-root user, healthcheck `/api/v1/health` |
-| `worker` | same image, `node dist/worker.js` | pg-boss jobs, outbox relay, SOAP clients; holds integration certificates when needed (M1) |
+| `worker` | same image, `node dist/worker.js` | pg-boss jobs, outbox relay, SOAP clients; holds integration certificates when needed (M1); since ADR-071 also the print gateway for Zebra printers on `PRINT_GATEWAY_PORT` (8080; health `GET /health`), public only through the edge proxy when a real printer is used |
 | `migrate` | same image, `node dist/migrate.js` | one-shot: Drizzle migrations, the permission catalog, then pg-boss and its queues; `app` and `worker` start only after it completes successfully |
 | `postgres` | `postgres:17` | internal network only; named volume; extensions `btree_gist`, `citext`, `pg_trgm`, `pgcrypto`; group roles `lift_app`, `lift_readonly` created by migration `0002` (logins are created by the deployment, [DATABASE.md](DATABASE.md#10-database-roles-and-seed-data)) |
 | `backup` (Phase 5) | same Dockerfile, target `backup` (`FINAL_STAGE=backup` on Railway): source and dependencies without the Next build, plus the PostgreSQL 17 client from apt.postgresql.org; `tsx scripts/backup.ts` | nightly cron, exits when done: sealed `pg_dump` and a sealed mirror of the files bucket to the off-site bucket (section 7) |
@@ -80,6 +80,8 @@
 | `MAIL_GATEWAY` | `off` (default), `gmail` or `fake`: the mail inbox adapter ([ADR-065](DECISIONS.md#adr-065)). `gmail` needs the two Google variables and `CREDENTIALS_MASTER_KEY` or the app and worker refuse to start; `fake` is an in-memory Gmail for local demos and e2e | M9 |
 | `MAIL_ALLOW_FAKE` | `0` (default) or `1`. With `NODE_ENV=production` the app and worker refuse to start on `MAIL_GATEWAY=fake` unless this is `1` (the Railway demo) | M9 |
 | `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` | the Internal OAuth web client from Max's Google Cloud project (M9 plan, "Google setup"); set only in Railway, never in chat or Git. The id must end in `.apps.googleusercontent.com` | M9 |
+| `PRINT_GATEWAY_PORT` | worker only: the port of the print gateway for Zebra printers ([ADR-071](DECISIONS.md#adr-071)); default `8080`, `0` turns it off. The demo printer reaches it over loopback, so the demo needs no domain. A real printer needs a public HTTPS domain routed to this port (planned `print.lift.md`), and the worker then also needs `CLIENT_IP_HEADER` set like the app (`x-real-ip` on Railway), because the failed-login limit keys on it | QR printing |
+| `PRINT_GATEWAY_PUBLIC_URL` | optional, `wss://…`: the address shown in the printer setup steps on the Printers page. Leave unset until the domain exists | QR printing |
 | `SENTRY_DSN` | error reporting (provider and region chosen in Phase 5) | Phase 5 |
 
 ## 5. Health checks

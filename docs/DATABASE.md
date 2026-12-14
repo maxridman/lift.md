@@ -946,6 +946,17 @@ Schema `sales`, written only by `src/modules/sales/db/`. Privileges as the other
 
 Every change to a column's order takes the advisory lock `sales.board` and then the opportunity row `FOR UPDATE`; offer changes lock the opportunity and then the offer. `0035` also gives `register.building.write` once to the built-in Sales role (ADR-059). `0038` (phase 7) makes `due_at` of a milestone set once, and in `register` only a servicing contract covers elevators (trigger on `contract_unit`, reading the contract `FOR SHARE`) while a contract with units keeps its kind, so installation and supply contracts are never billed monthly. `0037` links projects and sales contracts both ways (each side's trigger reads the other schema on purpose: the link is an invariant of both tables, as `register.building` is read by projects); the link job locks the contract `FOR NO KEY UPDATE`. `0036` adds VAT line kind `project_work` to `billing.vat_rule` and seeds it from 2026-01-01: residential exempt, commercial 20 % (editable data; the accountant reviews it).
 
+### Printing (QR printing, migration `0069`, ADR-071)
+
+Schema `printing`, written only by `src/modules/printing/db/`. `lift_app` gets SELECT, INSERT and UPDATE; no removal grant; `lift_readonly` gets nothing (payloads hold sticker URLs).
+
+| Table | Columns | Rules |
+|---|---|---|
+| `printer` | `id`, `name` (1 to 100), `kind` (`zebra`, `demo`), `serial` UNIQUE (`^[A-Za-z0-9-]{4,40}$`, stored upper case; `DEMO-` is kept for the demo printer), `secret_hash` (SHA-256 of a random 256-bit secret; the demo printer's secret is derived, not stored), `enabled`, `status` (`offline`, `online`, `error`), `status_detail`, `demo_state` (`ready`, `paper_out`, `ribbon_out`, `head_open`, `offline`), `last_seen_at`, `created_by/at`, `updated_at` | `demo_state` exactly for demo printers; disabled, never removed |
+| `print_job` | `id`, `printer_id` → printer, `source_module` (for example `register.qr`), `source_ref` jsonb (the tag ids), `payload` (ZPL; cleared 30 days after the job ends), `label_count` (0 to 1000), `status` (`queued`, `sending`, `done`, `failed`, `unknown`, `cancelled`), `sending_since`, `error_code` (`paper_out`, `ribbon_out`, `head_open`, `printer_error`, `offline`, `no_answer`), `requested_by`, `created_at`, `finished_at` | `sending_since` exactly while sending; `finished_at` exactly once ended; at most one `sending` job per printer (partial UNIQUE `print_job_one_sending_uq`, so two gateways can't send two jobs to one printer); indexes for the claim (`printer_id, status, created_at`), the requester's list, the sweeps (open jobs by age) and the payload purge |
+
+The claim is one `UPDATE ... WHERE id = (SELECT ... FOR UPDATE OF q SKIP LOCKED)` over enabled printers with no job `sending`; a claim that loses the unique index race returns nothing.
+
 ### Procurement (M4, built phase 5, migration `0034`, ADR-058)
 
 Schema `procurement`, written only by `src/modules/procurement/db/`. Privileges as the other module schemas (SELECT, INSERT, UPDATE for `lift_app`; no removal grant). Quantities are `numeric(12,3)` with up to three decimals; the engine adds them as whole thousandths.
