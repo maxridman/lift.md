@@ -4,7 +4,7 @@ import { FileDown, Printer, QrCode } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
-import { Button, buttonVariants, usePermissions, useToast, useActionRunner } from "@/ui";
+import { Button, usePermissions, useToast, useActionRunner } from "@/ui";
 
 import { issueQrTagsAction } from "../actions";
 import { SendToPrinterButton } from "./send-to-printer";
@@ -71,10 +71,9 @@ export function PrintLabelsButton({
       {Object.entries(fields).map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
       ))}
-      <button type="submit" className={buttonVariants({ variant: "secondary", size })}>
-        <Glyph aria-hidden="true" />
+      <Button type="submit" variant="secondary" size={size} iconLeft={<Glyph aria-hidden="true" />}>
         {label}
-      </button>
+      </Button>
     </form>
   );
 }
