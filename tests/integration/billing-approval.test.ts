@@ -10,6 +10,7 @@ import {
   getCompanyProfile,
   getStatement,
   isLockedFrom,
+  monthStatementPdfs,
   renderStatementPdf,
   saveCompanyProfile,
 } from "../../src/modules/billing";
@@ -21,6 +22,7 @@ import {
   createElevator,
   setMonthlyFee,
 } from "../../src/modules/register";
+import { fileDownloadUrl } from "../../src/modules/documents";
 import { recordIdlePeriod } from "../../src/modules/servicing";
 import {
   PERMISSION_CODES,
@@ -338,11 +340,11 @@ describeWithDb("billing approval", () => {
     ).toBe("rendered");
 
     const [ruHtml, comHtml] = renderer.rendered as [string, string];
-    expect(ruHtml).toContain("АКТ ПРИЁМКИ ВЫПОЛНЕННЫХ РАБОТ");
+    expect(ruHtml).toContain("Акт приёмки выполненных работ");
     expect(ruHtml).toContain("Fără TVA (conform p.16 art.103 din CF RM)");
     expect(ruHtml).toMatch(/2\s000,00/u);
     expect(ruHtml).toContain(sr.number!);
-    expect(comHtml).toContain("ACT DE RECEPŢIE");
+    expect(comHtml).toContain("Act de recepție");
     expect(comHtml).toContain("TVA 20");
     expect(comHtml).toMatch(/1\s200,00/u);
 
@@ -354,5 +356,44 @@ describeWithDb("billing approval", () => {
     expect(
       await renderStatementPdf(db, pdfActor, { storage, renderer }, { versionId: newId() }),
     ).toBe("not_found");
+
+    // The CRM preview opens the PDF in place; the plain download stays an attachment.
+    const fileId = detail.current.pdfFileId!;
+    const access = { billing: "billing.read" } as const;
+    const preview = new URL(
+      (await fileDownloadUrl(db, pdfActor, storage, { fileId }, access, { preview: true })).url,
+    );
+    expect(preview.searchParams.get("disposition")).toMatch(/^inline;/);
+    const download = new URL(
+      (await fileDownloadUrl(db, pdfActor, storage, { fileId }, access)).url,
+    );
+    expect(download.searchParams.get("disposition")).toMatch(/^attachment;/);
+
+    // All of the month's PDFs, for the ZIP: by number, named with the client.
+    const all = await monthStatementPdfs(db, pdfActor, { storage }, { month: "2026-06" });
+    expect(all.count).toBe(2);
+    const got: { name: string; bytes: Uint8Array }[] = [];
+    for await (const f of all.files) got.push(f);
+    expect(got.map((f) => f.name)).toEqual(
+      [sr, sc]
+        .map((x) => x.number!)
+        .sort()
+        .map((n) => expect.stringMatching(new RegExp(`^${n}-v1 .+\\.pdf$`))),
+    );
+    expect(got.every((f) => f.bytes.byteLength > 0)).toBe(true);
+    const { rows: audits } = await db.execute<{ entity_id: string }>(sql`
+      SELECT entity_id FROM audit.audit_log WHERE action = 'billing.statement.export_pdfs'`);
+    expect(audits.map((a) => a.entity_id)).toEqual(["2026-06"]);
+    await expect(
+      monthStatementPdfs(db, pdfActor, { storage }, { month: "2026-13" }),
+    ).rejects.toBeTruthy();
+    await expect(
+      monthStatementPdfs(
+        db,
+        systemActor("worker:other", [], { requestId: newId() }),
+        { storage },
+        { month: "2026-06" },
+      ),
+    ).rejects.toBeTruthy();
   });
 });

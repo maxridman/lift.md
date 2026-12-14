@@ -1920,7 +1920,8 @@
         "next": "Pasul următor: deschideți un act pentru a-i verifica rândurile.",
         "nextApprove": "Pasul următor: deschideți un act pentru a-i verifica rândurile, apoi folosiți „Aprobă {count, plural, one {# ciornă} few {# ciorne} other {# de ciorne}}” de sus. PDF-ul se face la aprobare.",
         "dismiss": "Închide"
-      }
+      },
+      "downloadPdfs": "Toate PDF-urile (ZIP)"
     },
     "checklist": {
       "title": "Înainte de aprobare",
@@ -1991,7 +1992,9 @@
       "inputsStale": "Datele s-au schimbat după aprobare. Va fi nevoie de o corecție.",
       "warningsTitle": "Verifică înainte de aprobare",
       "downloadPdf": "Descarcă PDF",
-      "pdfPending": "PDF-ul se pregătește"
+      "pdfPending": "PDF-ul se pregătește",
+      "preview": "Previzualizare",
+      "openPdf": "Deschide PDF"
     },
     "vat": {
       "title": "Reguli TVA",

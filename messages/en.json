@@ -1920,7 +1920,8 @@
         "next": "Next: open a statement to check its lines.",
         "nextApprove": "Next: open a statement to check its lines, then use \"Approve {count, plural, one {# draft} other {# drafts}}\" at the top. The PDF is made on approval.",
         "dismiss": "Dismiss"
-      }
+      },
+      "downloadPdfs": "All PDFs (ZIP)"
     },
     "checklist": {
       "title": "Before approval",
@@ -1991,7 +1992,9 @@
       "inputsStale": "The inputs changed after approval. A correction will be needed.",
       "warningsTitle": "Check before approval",
       "downloadPdf": "Download PDF",
-      "pdfPending": "PDF is being prepared"
+      "pdfPending": "PDF is being prepared",
+      "preview": "Preview",
+      "openPdf": "Open PDF"
     },
     "vat": {
       "title": "VAT Rules",

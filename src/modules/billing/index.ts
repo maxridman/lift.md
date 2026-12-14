@@ -43,7 +43,7 @@ export {
   getCompanyProfile,
   saveCompanyProfile,
 } from "./service/company";
-export { type PdfOutcome, renderStatementPdf } from "./service/pdf";
+export { monthStatementPdfs, type PdfOutcome, renderStatementPdf } from "./service/pdf";
 export { issueMilestoneStatement, type MilestoneIssueResult } from "./service/milestones";
 export { type CloseBlockers, closeBlocked } from "./close-blockers";
 export {

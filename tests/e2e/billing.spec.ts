@@ -61,7 +61,8 @@ test("the accountant generates a month and reviews a statement", async ({ page }
   await expect(page.getByRole("heading", { name: /Billing November 2026/ })).toBeVisible();
   await expect(page.getByRole("list", { name: "Before approval" })).toBeVisible();
   await page.getByRole("button", { name: /^Generate/ }).click();
-  await expect(page.getByText("Statements generated").first()).toBeVisible();
+  // PR #111: the toast and the outcome panel count what was created.
+  await expect(page.getByText(/\d+ statements? created/).first()).toBeVisible();
 
   await page.getByRole("searchbox").fill(tag);
   const row = page.getByRole("row").filter({ hasText: seeded.clientName });

@@ -1,12 +1,18 @@
 import { z } from "zod";
 
-import { type ObjectStorage, type PdfRenderer, storeFile } from "@/modules/documents";
+import {
+  type ObjectStorage,
+  type PdfRenderer,
+  readStoredFile,
+  storeFile,
+} from "@/modules/documents";
 import { recordAudit } from "@/modules/audit";
 import { type ActorContext, authorize } from "@/platform/actor";
 import type { Db } from "@/platform/db/transaction";
+import { brandFontCss } from "@/platform/html/fonts";
 import { logger } from "@/platform/logger";
 
-import { attachPdf, selectVersionForPdf } from "../db/approval";
+import { attachPdf, selectMonthPdfs, selectVersionForPdf } from "../db/approval";
 import { selectVatRules } from "../db/billing";
 import { selectLines } from "../db/statements";
 import { forma2Html } from "../documents/forma2";
@@ -81,6 +87,7 @@ export async function renderStatementPdf(
     totalBani: v.totalBani,
     vatRateBp: taxed?.vatRateBp ?? null,
     exemptionText,
+    fontCss: brandFontCss(),
   });
   const bytes = await deps.renderer.render(html, { paper: "A4" });
   const stored = await storeFile(db, ctx, deps.storage, {
@@ -108,4 +115,58 @@ export async function renderStatementPdf(
   if (!attached)
     logger().warn({ versionId: v.id, fileId: stored.fileId }, "statement PDF rendered twice");
   return attached ? "rendered" : "already_rendered";
+}
+
+const monthSchema = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/);
+
+/** A file name safe on Windows and macOS, at most 120 characters. */
+export function pdfFileName(number: string, versionNo: number, clientName: string | null): string {
+  const client = (clientName ?? "")
+    .normalize("NFC")
+    .replace(/[\\/:*?"<>|\p{Cc}\p{Cf}]/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 80)
+    .trim();
+  return `${number}-v${versionNo}${client ? ` ${client}` : ""}.pdf`;
+}
+
+/**
+ * The month's statement PDFs (live versions that have one), for the "all
+ * statements as ZIP" download. Checks the permission and the month at once;
+ * each file is read from storage only when the caller iterates to it, so a
+ * month of 600 PDFs never sits in memory.
+ */
+export async function monthStatementPdfs(
+  db: Db,
+  ctx: ActorContext,
+  deps: { storage: ObjectStorage },
+  input: { month: string },
+): Promise<{ count: number; files: AsyncGenerator<{ name: string; bytes: Uint8Array }> }> {
+  authorize(ctx, READ);
+  const month = monthSchema.parse(input.month);
+  const rows = await selectMonthPdfs(db, `${month}-01`);
+  if (rows.length > 0) {
+    // A bulk read of every client's act: recorded like the other exports.
+    await recordAudit(db, ctx, {
+      action: "billing.statement.export_pdfs",
+      entityType: "billing_period",
+      entityId: month,
+      before: null,
+      after: { files: rows.length },
+    });
+  }
+  async function* files() {
+    for (const r of rows) {
+      const { bytes } = await readStoredFile(db, ctx, deps.storage, {
+        fileId: r.fileId,
+        ownerModule: "billing",
+        permission: READ,
+        maxBytes: PDF_MAX_BYTES,
+        servable: true,
+      });
+      yield { name: pdfFileName(r.number, r.versionNo, r.clientName), bytes };
+    }
+  }
+  return { count: rows.length, files: files() };
 }

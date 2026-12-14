@@ -97,8 +97,9 @@ export function uploadStatus(db: Db, id: string) {
 
 /** GET /api/v1/files/{id}: a redirect to a short-lived URL of a verified file. */
 export function downloadFile(db: Db, storage: ObjectStorage, access: FileAccess, id: string) {
-  return async (_request: Request, ctx: ActorContext) => {
-    const { url } = await fileDownloadUrl(db, ctx, storage, { fileId: id }, access);
+  return async (request: Request, ctx: ActorContext) => {
+    const preview = new URL(request.url).searchParams.get("view") === "1";
+    const { url } = await fileDownloadUrl(db, ctx, storage, { fileId: id }, access, { preview });
     return new Response(null, {
       status: 302,
       headers: { Location: url, "Referrer-Policy": "no-referrer" },

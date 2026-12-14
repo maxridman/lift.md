@@ -506,6 +506,7 @@ export async function fileDownloadUrl(
   storage: ObjectStorage,
   input: z.input<typeof fileIdSchema>,
   access: FileAccess,
+  options: { preview?: boolean } = {},
 ): Promise<{ url: string; mimeType: string; originalName: string }> {
   const readable = Object.entries(access)
     .filter(([, permission]) =>
@@ -518,7 +519,10 @@ export async function fileDownloadUrl(
   const { fileId } = fileIdSchema.parse(input);
   const row = await selectVerifiedIn(db, fileId, readable);
   if (!row) throw new NotFound();
-  const inline = /^(image|video|audio)\//.test(row.mimeType);
+  // Media always plays in place; a PDF opens in place only when asked (the CRM's preview).
+  const inline =
+    /^(image|video|audio)\//.test(row.mimeType) ||
+    (options.preview === true && row.mimeType === "application/pdf");
   const url = await storage.presignGet(row.objectKey, {
     expiresInSeconds: GET_EXPIRY_SECONDS,
     contentType: row.mimeType,

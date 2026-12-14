@@ -104,6 +104,7 @@ export function MonthScreen({
   reopen,
   invoices,
   comparisonHref,
+  pdfZipHref,
 }: {
   checklist: MonthChecklist;
   rows: StatementReviewRow[];
@@ -124,6 +125,8 @@ export function MonthScreen({
   invoices?: ReactNode;
   /** The month's lines as XLSX for the parallel run (M2 phase 12), with billing.export. */
   comparisonHref?: string;
+  /** Every statement PDF of the month as one ZIP, with billing.read. */
+  pdfZipHref?: string;
 }) {
   const t = useTranslations("billing");
   const tn = useTranslations("nav");
@@ -303,6 +306,12 @@ export function MonthScreen({
         }
         actions={
           <>
+            {pdfZipHref && s.live > 0 ? (
+              <a href={pdfZipHref} download className={buttonVariants({ variant: "secondary" })}>
+                <Download aria-hidden className="size-4" />
+                {t("month.downloadPdfs")}
+              </a>
+            ) : null}
             {comparisonHref && s.statements > 0 ? (
               <a
                 href={comparisonHref}
