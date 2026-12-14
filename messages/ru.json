@@ -3283,6 +3283,8 @@
     "due": "срок {date}",
     "listMore": "…и другие в CRM.",
     "alreadyNoted": "Уже записано: {action}. Ждёт проверки офиса.",
+    "alreadyNotedWith": "Уже записано: {action}: {detail}. Ждёт проверки офиса.",
+    "notedWith": "Записано: {action}: {detail}. Офис проверит.",
     "sentPrivately": "Я отправил вам список в личные сообщения.",
     "kindIdleStart": "лифт остановлен",
     "kindIdleEnd": "лифт снова в работе",

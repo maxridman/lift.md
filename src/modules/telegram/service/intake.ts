@@ -147,8 +147,12 @@ export async function intakeReport(
   // A long text is a new report (it asks again), and a word or two ("ok") is chat, not an answer.
   const typedAddress =
     kind === "text" && text.trim().length >= MIN_ANSWER && text.trim().length <= MAX_ANSWER;
+  // A voice note also answers "write the address or code" (after Other), once heard.
   const answering =
-    live?.step === "pick" && !target && !stickerReplaced && (typedAddress || SPOKEN.has(kind));
+    !target &&
+    !stickerReplaced &&
+    ((live?.step === "pick" && (typedAddress || SPOKEN.has(kind))) ||
+      (live?.step === "search" && SPOKEN.has(kind)));
   let burstRootId: string | null = answering && live ? live.rootMessageId : null;
   if (!target && !burstRootId) {
     const previous = await selectLastMessage(tx, chat.id, from.id);
@@ -248,8 +252,11 @@ export async function intakeReport(
       });
     }
   }
+  // A voice note's question waits for its transcript (one question that repeats what was
+  // said, not a blind one now and another once heard), when voice notes are transcribed.
+  const heardLater = step.hears === true && SPOKEN.has(kind);
   if (options && defer) await wordsReady(tx, id);
-  else if (options) {
+  else if (options && !heardLater) {
     await ask(step, chat, sender, {
       cause: ["ask", message.chat.id, message.message_id],
       rootMessageId: id,
@@ -889,6 +896,10 @@ export async function replyKind(
   if (row.status !== "awaiting_target" || !row.userId) return "skip";
   const open = conversation && conversation.expiresAt > now ? conversation : undefined;
   if (open?.step === "pick" && open.rootMessageId === (row.burstRootId ?? row.id)) return "answer";
+  // After Other, only a later voice note answers, never the report's own words.
+  if (open?.step === "search" && row.burstRootId && open.rootMessageId === row.burstRootId) {
+    return "answer";
+  }
   if (row.burstRootId) return "skip";
   if (open && open.rootMessageId !== row.id) {
     const newer = await selectMessage(tx, open.rootMessageId);

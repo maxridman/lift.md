@@ -1,16 +1,23 @@
 import { recordAudit } from "@/modules/audit";
 import { type AllowedType, type ObjectStorage, storeFile } from "@/modules/documents";
-import type { Db } from "@/platform/db/transaction";
+import type { Db, DbExecutor } from "@/platform/db/transaction";
+import { newId } from "@/platform/ids";
 import { emit } from "@/platform/outbox";
 import { DomainError } from "@/platform/problem";
 
 import { selectChatById } from "../db/chats";
 import { selectLiveLinkByUser } from "../db/links";
-import { lockMedia, selectMediaForFetch, setMediaStatus } from "../db/messages";
+import {
+  lockMedia,
+  selectMediaForFetch,
+  selectUnheardVoices,
+  setMediaStatus,
+} from "../db/messages";
 import { linkLocale, botText } from "../engine/texts";
 import type { TelegramGateway } from "../ports";
 import { botActor, queueMessage } from "./outbound";
-import { VOICE_STORED } from "./voice";
+import { insertTranscript } from "../db/suggestions";
+import { TRANSCRIPT_READY, VOICE_STORED } from "./voice";
 
 /**
  * Downloads a report's file from Telegram into storage (M5 phase 5,
@@ -117,6 +124,9 @@ async function finish(
         payload: { mediaId: job.mediaId },
       });
     }
+    if (status !== "stored" && (locked.kind === "voice" || locked.kind === "audio")) {
+      await unheard(tx, botActor(job.eventId), locked.messageId, status);
+    }
     await recordAudit(tx, botActor(job.eventId), {
       action: "telegram.media.fetch",
       entityType: "telegram_media",
@@ -125,6 +135,64 @@ async function finish(
     });
     return { outcome: status };
   });
+}
+
+/**
+ * A voice note the bot can't fetch is never heard: an empty transcript lets
+ * the bot still ask which lift it is about (a voice report's question waits
+ * for its transcript; Max 2026-12-14), and the office listens to it instead.
+ */
+async function unheard(
+  tx: DbExecutor,
+  actor: ReturnType<typeof botActor>,
+  messageId: string,
+  reason: string,
+): Promise<void> {
+  const stored = await insertTranscript(tx, {
+    messageId,
+    provider: "none",
+    model: "none",
+    language: null,
+    confidence: null,
+    text: "",
+  });
+  if (!stored) return;
+  await recordAudit(tx, actor, {
+    action: "telegram.transcript.create",
+    entityType: "telegram_message",
+    entityId: messageId,
+    after: { provider: "none", chars: 0, failed: true, reason },
+  });
+  await emit(tx, actor, {
+    type: TRANSCRIPT_READY,
+    aggregateType: "telegram_message",
+    aggregateId: messageId,
+    payload: { messageId },
+  });
+}
+
+/** How long a voice report may wait to be heard before the bot asks about it anyway. */
+export const UNHEARD_AFTER_MS = 3 * 60_000;
+const UNHEARD_WINDOW_MS = 2 * 60 * 60_000;
+
+/**
+ * The worker's sweep: a voice report never heard within three minutes (the
+ * file never arrived, the scan or the speech-to-text provider kept failing,
+ * or no transcriber is set) gets an empty transcript, so the bot still asks
+ * which lift it is about. A transcript that comes later is not stored; the
+ * office listens to the note. Answers how many were let through.
+ */
+export async function sweepUnheardVoices(db: Db, deps: { now?: () => Date } = {}): Promise<number> {
+  const at = (deps.now ?? (() => new Date()))();
+  const rows = await selectUnheardVoices(db, {
+    before: new Date(at.getTime() - UNHEARD_AFTER_MS),
+    after: new Date(at.getTime() - UNHEARD_WINDOW_MS),
+    limit: 50,
+  });
+  for (const row of rows) {
+    await db.transaction((tx) => unheard(tx, botActor(newId(at)), row.id, "timeout"));
+  }
+  return rows.length;
 }
 
 /** Too big for the bot: the sender is told to upload it from the lift's page instead. */

@@ -2,7 +2,7 @@ import { and, count, desc, eq, gte, isNull, sql } from "drizzle-orm";
 
 import type { DbExecutor } from "@/platform/db/transaction";
 
-import { chat, conversation, media, message } from "./schema";
+import { chat, conversation, media, message, transcript } from "./schema";
 
 export type MessageRow = typeof message.$inferSelect;
 export type ConversationRow = typeof conversation.$inferSelect;
@@ -246,4 +246,28 @@ export async function selectMessageIdByTg(
     .innerJoin(chat, eq(chat.id, message.chatId))
     .where(and(eq(chat.tgChatId, tgChatId), eq(message.tgMessageId, tgMessageId)));
   return row?.id;
+}
+
+/**
+ * Voice or audio reports still waiting for their lift that were never heard
+ * (no transcript) since `before`: the sweep lets the bot ask about them anyway.
+ */
+export async function selectUnheardVoices(
+  tx: DbExecutor,
+  window: { before: Date; after: Date; limit: number },
+): Promise<{ id: string }[]> {
+  return tx
+    .select({ id: message.id })
+    .from(message)
+    .leftJoin(transcript, eq(transcript.messageId, message.id))
+    .where(
+      and(
+        sql`${message.kind} IN ('voice','audio')`,
+        eq(message.status, "awaiting_target"),
+        sql`${message.createdAt} < ${window.before}`,
+        gte(message.createdAt, window.after),
+        isNull(transcript.messageId),
+      ),
+    )
+    .limit(window.limit);
 }

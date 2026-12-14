@@ -22,7 +22,10 @@ const updateMessage = z.object({
 const sendMessage = z.object({ payload: z.object({ outboundId: z.uuid() }) });
 
 /** `telegram.process-update` (ADR-063): one stored webhook update. */
-export function processUpdateHandler(db: Db, deps: { understands?: boolean } = {}) {
+export function processUpdateHandler(
+  db: Db,
+  deps: { understands?: boolean; hears?: boolean } = {},
+) {
   return async (job: Pick<Job<unknown>, "data">) => {
     const { eventId, payload } = updateMessage.parse(job.data);
     return processUpdate(db, deps, { updateId: payload.updateId, eventId });

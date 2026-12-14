@@ -99,13 +99,14 @@ interface Step {
   now: Date;
   requestId: string;
   understands?: boolean;
+  hears?: boolean;
 }
 
 /** Worker handler for `telegram.update.received.v1`. */
 export async function processUpdate(
   db: Db,
   /** `understands`: a model is set, so report words are read before the bot answers. */
-  deps: { now?: () => Date; understands?: boolean },
+  deps: { now?: () => Date; understands?: boolean; hears?: boolean },
   job: { updateId: number; eventId: string },
 ): Promise<{ outcome: ProcessOutcome }> {
   const now = (deps.now ?? (() => new Date()))();
@@ -118,7 +119,13 @@ export async function processUpdate(
     const parsed = tgUpdateSchema.safeParse(row.payload);
     const outcome = parsed.success
       ? await route(
-          { tx, now, requestId: job.eventId, understands: deps.understands === true },
+          {
+            tx,
+            now,
+            requestId: job.eventId,
+            understands: deps.understands === true,
+            hears: deps.hears === true,
+          },
           parsed.data,
         )
       : "invalid";
