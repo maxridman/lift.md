@@ -60,7 +60,7 @@ function contrast(vars: Vars, fg: string, bg: string): number {
 
 const TEXT = 4.5;
 const NON_TEXT = 3;
-const STATUSES = ["success", "warning", "danger", "info", "idle"] as const;
+const STATUSES = ["success", "warning", "danger", "info", "idle", "stationary"] as const;
 
 describe.each([
   ["light", light],
@@ -81,6 +81,7 @@ describe.each([
     ["--on-primary", "--primary-solid-hover"],
     ["#ffffff", "--danger-solid"],
     ["#ffffff", "--danger-solid-hover"],
+    ["--on-stationary-solid", "--stationary-solid"],
     ...STATUSES.flatMap((s): [string, string][] => [
       [`--${s}`, `--${s}-subtle`],
       [`--${s}`, "--surface"],
@@ -91,6 +92,7 @@ describe.each([
 
   it.each<[string, string]>([
     ["--border-strong", "--surface"],
+    ["--stationary-solid", "--surface"],
     ...[1, 2, 3, 4, 5].map((n): [string, string] => [`--chart-${n}`, "--surface"]),
   ])("control or series %s on %s meets 3:1", (fg, bg) => {
     expect(contrast(vars, fg, bg)).toBeGreaterThanOrEqual(NON_TEXT);

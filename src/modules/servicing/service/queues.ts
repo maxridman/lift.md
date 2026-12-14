@@ -11,6 +11,7 @@ import {
   selectReportedIdle,
   selectRequestedParts,
   selectUnpricedParts,
+  selectIdleInRange,
 } from "../db/records";
 
 /**
@@ -173,5 +174,41 @@ export async function listRequestedParts(db: DbExecutor, ctx: ActorContext): Pro
     ...r,
     unitPriceBani: seesPrices ? r.unitPriceBani : null,
     requestedAt: r.createdAt.toISOString(),
+  }));
+}
+
+/** The most stops one month of the Elevator Board reads (600+ elevators, a few stops each). */
+export const BOARD_STOP_LIMIT = 5000;
+
+export interface MonthStop extends QueuedIdle {
+  status: "reported" | "confirmed";
+}
+
+const boardMonthSchema = z.object({ month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/) });
+
+/**
+ * Live stops (reported or confirmed) that touch a calendar month, for the
+ * Elevator Board (ADR-077): by elevator, then start; at most BOARD_STOP_LIMIT.
+ */
+export async function listIdlePeriodsInMonth(
+  db: DbExecutor,
+  ctx: ActorContext,
+  input: z.input<typeof boardMonthSchema>,
+): Promise<MonthStop[]> {
+  authorize(ctx, READ);
+  const { month } = boardMonthSchema.parse(input);
+  const [y, m] = month.split("-").map(Number) as [number, number];
+  const next = m === 12 ? `${y + 1}-01-01` : `${y}-${String(m + 1).padStart(2, "0")}-01`;
+  const rows = await selectIdleInRange(db, `${month}-01`, next, BOARD_STOP_LIMIT);
+  return rows.map((r) => ({
+    id: r.id,
+    elevatorId: r.elevator_id,
+    from: r.from,
+    until: r.until,
+    reason: r.reason,
+    affectsFee: r.affects_fee,
+    note: r.note,
+    reportedAt: r.created_at,
+    status: r.status,
   }));
 }

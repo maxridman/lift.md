@@ -16,6 +16,7 @@ export const badgeVariants = cva(
         danger: "bg-danger-subtle text-danger",
         info: "bg-info-subtle text-info",
         idle: "bg-idle-subtle text-idle",
+        stationary: "bg-stationary-subtle text-stationary",
       },
       size: {
         sm: "h-5 px-2 text-secondary",
