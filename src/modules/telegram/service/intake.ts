@@ -117,6 +117,8 @@ export async function intakeReport(
 ): Promise<IntakeOutcome> {
   const kind = kindOf(message);
   if (!kind) return "ignored";
+  // A location finds lifts; an installation group's reports are about projects.
+  if (kind === "location" && chat.context === "installation") return "ignored";
   const sender = await senderOf(step, link, from);
   if (!sender) return "ignored";
   const { tx } = step;

@@ -46,7 +46,7 @@ import { updateSuggestion } from "../db/review";
 import { type IntakeStep, type Sender, senderOf, type Translate } from "./sender";
 import { SUGGESTION_CREATED } from "./structure";
 import { decodeCloseVisit, endVisit, refreshCard } from "./visits";
-import { lockVisit, selectLatestInVisit, selectVisitSuggestions } from "../db/visits";
+import { lockVisit, selectLatestInVisit, selectVisit, selectVisitSuggestions } from "../db/visits";
 import { selectOutbound } from "../db/outbound";
 
 /**
@@ -140,6 +140,11 @@ export async function answerQuickAction(
   // Only the report's own sender, in its own chat, acts on it.
   if (!root || root.chatId !== chat.id || root.tgUserId !== callback.from.id) {
     await toast(sender.t("notYours"));
+    return "button_refused";
+  }
+  // A closed visit takes no more news; its card has no buttons left.
+  if (root.visitId && (await selectVisit(tx, root.visitId))?.closedAt) {
+    await toast(sender.t("visitAlreadyClosed"));
     return "button_refused";
   }
   const target = targetOf(root);
@@ -361,6 +366,10 @@ export async function answerDetail(
     await reply("actionNotAllowed");
     return;
   }
+  if (root.visitId && (await selectVisit(tx, root.visitId))?.closedAt) {
+    await reply("visitAlreadyClosed");
+    return;
+  }
   const { action, at } = parsed.data;
   const detail = cleanText(text, 1000);
   const added = await addSuggestion(step, sender, root, target, action, detail, new Date(at));
@@ -405,9 +414,15 @@ export async function closeVisitPress(
       toast: true,
     });
   const visitId = decodeCloseVisit(callback.data);
-  // Same lock order as a report: the sender's conversation, then the visit.
+  // Same lock order as a report: the sender's conversation, their report, then the visit.
   await lockConversation(tx, chat.id, callback.from.id);
-  const visit = visitId ? await lockVisit(tx, visitId) : undefined;
+  const seen = visitId ? await selectVisit(tx, visitId) : undefined;
+  const own =
+    seen && seen.chatId === chat.id
+      ? await selectLatestInVisit(tx, seen.id, callback.from.id)
+      : undefined;
+  const root = own ? await lockMessage(tx, own.id) : undefined;
+  const visit = seen ? await lockVisit(tx, seen.id) : undefined;
   if (!visit || visit.chatId !== chat.id) {
     await toast(sender.t("notYours"));
     return "button_refused";
@@ -417,9 +432,7 @@ export async function closeVisitPress(
     await refreshCard(tx, visit.id, chat);
     return "button_refused";
   }
-  const own = await selectLatestInVisit(tx, visit.id, callback.from.id);
-  const root = own ? await lockMessage(tx, own.id) : undefined;
-  if (!root || !can(sender.actor, ACTION_PERMISSION.elevator)) {
+  if (!root || root.visitId !== visit.id || !can(sender.actor, ACTION_PERMISSION.elevator)) {
     await toast(sender.t("notYours"));
     return "button_refused";
   }

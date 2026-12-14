@@ -11,7 +11,7 @@ import {
   type OutboundRow,
   selectOutbound,
 } from "../db/outbound";
-import { lockVisit, setCardSent } from "../db/visits";
+import { lockCardSend, selectVisit, setCardSent } from "../db/visits";
 import type { InlineKeyboard, TelegramGateway } from "../ports";
 import { drawCard } from "./visits";
 
@@ -139,7 +139,10 @@ async function sendCard(
   now: () => Date,
 ): Promise<{ outcome: "sent" | "failed" | "done" }> {
   return db.transaction(async (tx) => {
-    const visit = await lockVisit(tx, row.visitId!);
+    // One send per visit at a time. An advisory lock, not the visit row, so
+    // reports and button presses on the visit don't wait on Telegram.
+    await lockCardSend(tx, row.visitId!);
+    const visit = await selectVisit(tx, row.visitId!);
     const locked = await lockOutbound(tx, row.id);
     if (!locked || locked.sentAt || locked.failedAt) return { outcome: "done" as const };
     if (!visit || (row.cardVersion ?? 0) < visit.cardVersion) {
@@ -154,7 +157,8 @@ async function sendCard(
         await gateway
           .editMessage(row.tgChatId, existing, text, keyboard)
           .catch((error: unknown) => {
-            if ((error as { permanent?: unknown }).permanent !== true) throw error;
+            // Only a card that is gone is posted again; other refusals fail the row.
+            if ((error as { gone?: unknown }).gone !== true) throw error;
             messageId = null;
           });
       }

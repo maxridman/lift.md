@@ -2268,8 +2268,12 @@ describeWithDb("telegram lift picker", () => {
          WHERE action = 'telegram.visit.close' AND entity_id = ${closed!.id}`);
       expect(audited.rows[0]!.n).toBe(1);
 
-      // Pressed again: already closed. A new report opens a new visit with a new card.
+      // Pressed again: already closed. An old quick action button adds nothing to it either.
       expect(await press(tech, MAINT, card.messageId, close, at(3103))).toBe("button_refused");
+      const quick = card.keyboard![0]![0]!.data;
+      expect(await press(tech, MAINT, card.messageId, quick, at(3104))).toBe("button_refused");
+      expect(fake.answered.at(-1)!.text).toContain("închisă");
+      // A new report opens a new visit with a new card.
       const next = send(tech, maint, at(3110), { text: `${riscani.code} am uitat o poza` });
       expect(await next.outcome).toBe("accepted");
       await flush(at(3110));
@@ -2286,6 +2290,10 @@ describeWithDb("telegram lift picker", () => {
       await send(tech, maint, at(3200 + 24 * 60), { text: `${ciocana.code} verificare` }).outcome;
       const visits = await visitsOf(ciocana.id);
       expect(visits.map((v) => v.close_reason)).toEqual(["day_end", null]);
+      const audited = await db.execute<{ n: number }>(sql`
+        SELECT count(*)::int AS n FROM audit.audit_log
+         WHERE action = 'telegram.visit.close' AND entity_id = ${visits[0]!.id}`);
+      expect(audited.rows[0]!.n).toBe(1);
     });
 
     it("finds the lift from a shared location by its map pin, and asks when none is near", async () => {

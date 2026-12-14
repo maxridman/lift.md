@@ -16225,7 +16225,7 @@
         },
         "visit_closed_ck": {
           "name": "visit_closed_ck",
-          "value": "(\"telegram\".\"visit\".\"closed_at\" IS NULL) = (\"telegram\".\"visit\".\"close_reason\" IS NULL)\n        AND (\"telegram\".\"visit\".\"close_reason\" = 'button') = (\"telegram\".\"visit\".\"closed_by\" IS NOT NULL)"
+          "value": "(\"telegram\".\"visit\".\"closed_at\" IS NULL) = (\"telegram\".\"visit\".\"close_reason\" IS NULL)\n        AND coalesce(\"telegram\".\"visit\".\"close_reason\" = 'button', false) = (\"telegram\".\"visit\".\"closed_by\" IS NOT NULL)"
         },
         "visit_card_ck": {
           "name": "visit_card_ck",

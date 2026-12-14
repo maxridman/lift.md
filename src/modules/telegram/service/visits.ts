@@ -15,6 +15,7 @@ import {
   closeVisitRow,
   countVisitPhotos,
   insertVisit,
+  lockMessages,
   lockOpenVisit,
   selectLatestInVisit,
   selectVisit,
@@ -68,10 +69,18 @@ export async function joinVisit(
   const { tx, now } = step;
   if (input.messageIds.length === 0) return undefined;
   const today = todayInChisinau(now);
+  await lockMessages(tx, input.messageIds);
   let open = await lockOpenVisit(tx, input.chat.id, input.elevatorId);
   if (open && open.day !== today) {
     // Yesterday's visit ends with its day: its card loses its buttons.
     await closeVisitRow(tx, open.id, { at: now, by: null, reason: "day_end" });
+    await recordAudit(tx, actor, {
+      action: "telegram.visit.close",
+      entityType: "telegram_visit",
+      entityId: open.id,
+      before: { closedAt: null },
+      after: { closedAt: now.toISOString(), reason: "day_end" },
+    });
     await refreshCard(tx, open.id, input.chat);
     open = undefined;
   }

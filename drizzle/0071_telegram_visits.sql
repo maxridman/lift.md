@@ -18,7 +18,7 @@ CREATE TABLE "telegram"."visit" (
 	"card_sent_version" integer DEFAULT 0 NOT NULL,
 	CONSTRAINT "visit_close_reason_ck" CHECK ("telegram"."visit"."close_reason" IS NULL OR "telegram"."visit"."close_reason" IN ('button','day_end')),
 	CONSTRAINT "visit_closed_ck" CHECK (("telegram"."visit"."closed_at" IS NULL) = ("telegram"."visit"."close_reason" IS NULL)
-        AND ("telegram"."visit"."close_reason" = 'button') = ("telegram"."visit"."closed_by" IS NOT NULL)),
+        AND coalesce("telegram"."visit"."close_reason" = 'button', false) = ("telegram"."visit"."closed_by" IS NOT NULL)),
 	CONSTRAINT "visit_card_ck" CHECK ("telegram"."visit"."card_sent_version" BETWEEN 0 AND "telegram"."visit"."card_version")
 );
 --> statement-breakpoint

@@ -25,6 +25,28 @@ export async function lockVisit(tx: DbExecutor, id: string): Promise<VisitRow | 
   return row;
 }
 
+/**
+ * Locks reports in id order, before their visit: the one lock order is
+ * message, then visit (structuring and office decisions lock a report, then
+ * refresh its card).
+ */
+export async function lockMessages(tx: DbExecutor, ids: readonly string[]): Promise<void> {
+  if (ids.length === 0) return;
+  await tx
+    .select({ id: message.id })
+    .from(message)
+    .where(inArray(message.id, [...ids]))
+    .orderBy(asc(message.id))
+    .for("update");
+}
+
+/** Serialises the sends of one visit's card until the transaction ends (no row lock). */
+export async function lockCardSend(tx: DbExecutor, visitId: string): Promise<void> {
+  await tx.execute(
+    sql`SELECT pg_advisory_xact_lock(hashtext('telegram.visit_card'), hashtext(${visitId}))`,
+  );
+}
+
 export async function selectVisit(tx: DbExecutor, id: string): Promise<VisitRow | undefined> {
   const [row] = await tx.select().from(visit).where(eq(visit.id, id));
   return row;

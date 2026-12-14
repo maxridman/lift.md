@@ -37,6 +37,9 @@ const markup = (keyboard?: InlineKeyboard) =>
  * blocked or removed, the message is malformed): `permanent` tells the
  * caller not to retry. Network errors and 429/5xx are thrown as they are.
  */
+/** Telegram's descriptions for a message that can no longer be edited. */
+const EDIT_GONE = /message to edit not found|message_id_invalid|message can't be edited/i;
+
 function refusal(error: unknown): never {
   if (error instanceof GrammyError && [400, 403].includes(error.error_code)) {
     throw Object.assign(new Error(`Telegram refused: ${error.error_code}`), { permanent: true });
@@ -87,6 +90,13 @@ export function createBotApiGateway(options: BotApiOptions) {
         .catch((error: unknown) => {
           // The card already reads so (a refresh that changed nothing).
           if (error instanceof GrammyError && /not modified/i.test(error.description)) return;
+          // The message is gone or too old to edit: the caller posts a new one.
+          if (error instanceof GrammyError && EDIT_GONE.test(error.description)) {
+            throw Object.assign(new Error("Telegram refused: message gone"), {
+              permanent: true,
+              gone: true,
+            });
+          }
           refusal(error);
         });
     },

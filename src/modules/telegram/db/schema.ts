@@ -571,7 +571,7 @@ export const visit = telegramSchema.table(
     check(
       "visit_closed_ck",
       sql`(${t.closedAt} IS NULL) = (${t.closeReason} IS NULL)
-        AND (${t.closeReason} = 'button') = (${t.closedBy} IS NOT NULL)`,
+        AND coalesce(${t.closeReason} = 'button', false) = (${t.closedBy} IS NOT NULL)`,
     ),
     check("visit_card_ck", sql`${t.cardSentVersion} BETWEEN 0 AND ${t.cardVersion}`),
   ],

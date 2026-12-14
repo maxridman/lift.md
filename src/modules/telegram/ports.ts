@@ -20,7 +20,8 @@ export interface TelegramGateway {
   clearKeyboard(chatId: number, messageId: number): Promise<void>;
   /**
    * Rewrites a message the bot sent (a visit's live card), with its buttons
-   * (none: the buttons go). An unchanged text is not an error.
+   * (none: the buttons go). An unchanged text is not an error. A message
+   * that is gone or too old to edit throws a permanent error with `gone: true`.
    */
   editMessage(
     chatId: number,

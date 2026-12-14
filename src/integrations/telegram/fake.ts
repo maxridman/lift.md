@@ -63,7 +63,10 @@ export function createFakeTelegram() {
     },
     async editMessage(chatId: number, messageId: number, text: string, keyboard?: InlineKeyboard) {
       if (deleted.some((d) => d.chatId === chatId && d.messageId === messageId)) {
-        throw Object.assign(new Error("Telegram refused: 400"), { permanent: true });
+        throw Object.assign(new Error("Telegram refused: message gone"), {
+          permanent: true,
+          gone: true,
+        });
       }
       sent.push({ chatId, text, ...(keyboard ? { keyboard } : {}), messageId, edited: true });
     },
