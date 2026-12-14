@@ -1728,6 +1728,8 @@
     },
     "queues": {
       "idleTitle": "Opriri de confirmat",
+      "idleViewOnly": "Puteți vedea aceste opriri. Le confirmă șeful serviciului sau administratorul global.",
+      "partsViewOnly": "Puteți vedea aceste piese. Le aprobă șeful serviciului sau administratorul global.",
       "idleDescription": "Opriri raportate de tehnicieni. Doar opririle confirmate schimbă taxa lunară.",
       "idleEmpty": "Nicio oprire în așteptare",
       "idleEmptyHint": "Rapoartele noi din teren apar aici.",

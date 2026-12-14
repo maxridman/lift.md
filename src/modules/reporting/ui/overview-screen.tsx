@@ -230,7 +230,7 @@ export function OverviewScreen({
             value={o.idle.open}
             icon={<PauseCircle />}
             hint={t("kpi.stoppedHint", { fee: o.idle.affectingFee, days: o.idle.daysStopped })}
-            href="/servicing/idle-periods?tab=open"
+            href="/servicing/idle-periods#stopped-now"
             linkAs={Link}
           />
         ) : null}

@@ -11,17 +11,10 @@ export const dynamic = "force-dynamic";
 
 /**
  * Servicing: stops reported from the field, for the Head of Servicing to
- * confirm; `?tab=open` lists the elevators stopped now (the overview links there).
+ * confirm, next to the elevators stopped now (`#stopped-now`; the overview links there).
  */
-export default async function IdlePeriodsPage({
-  params,
-  searchParams,
-}: {
-  params: Promise<{ locale: string }>;
-  searchParams: Promise<{ tab?: string }>;
-}) {
+export default async function IdlePeriodsPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
-  const { tab } = await searchParams;
   const actor = await servicingReader(locale);
   const db = getDb();
   const [items, ongoing] = await Promise.all([
@@ -34,7 +27,6 @@ export default async function IdlePeriodsPage({
   );
   return (
     <IdleQueueScreen
-      tab={tab === "open" ? "open" : "reported"}
       items={items}
       ongoing={ongoing}
       elevators={elevators}

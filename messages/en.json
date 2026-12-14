@@ -1728,6 +1728,8 @@
     },
     "queues": {
       "idleTitle": "Stops to confirm",
+      "idleViewOnly": "You can see these stops. Confirming them is for the Head of Servicing and Global Admin.",
+      "partsViewOnly": "You can see these parts. Approving them is for the Head of Servicing and Global Admin.",
       "idleDescription": "Stops reported by technicians. Only confirmed stops change the monthly fee.",
       "idleEmpty": "No stops waiting",
       "idleEmptyHint": "New reports from the field appear here.",

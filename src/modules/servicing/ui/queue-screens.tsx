@@ -2,10 +2,9 @@
 
 import { Check, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useSearchParams } from "next/navigation";
 import { type ReactNode, useState } from "react";
 
-import { Link, usePathname, useRouter } from "@/i18n/navigation";
+import { Link } from "@/i18n/navigation";
 import type { ActionResult } from "@/platform/action";
 import {
   Alert,
@@ -18,7 +17,6 @@ import {
   MoneyText,
   PageHeader,
   SchemaFormDrawer,
-  Tabs,
   useActionRunner,
 } from "@/ui";
 
@@ -42,19 +40,15 @@ type Labels = Record<string, QueueElevator>;
  * price) or reject. Nothing reaches billing before this. The buttons show
  * only with the permission; the services check again.
  */
-export type IdleTab = "reported" | "open";
-
 export function IdleQueueScreen({
-  tab = "reported",
   items,
   ongoing = [],
   elevators,
   canConfirm,
   actions,
 }: {
-  tab?: IdleTab;
   items: QueuedIdle[];
-  /** Elevators stopped now (confirmed, begun, not ended): the "Stopped Now" tab. */
+  /** Elevators stopped now (confirmed, begun, not ended): the "Stopped Now" column. */
   ongoing?: QueuedIdle[];
   elevators: Labels;
   canConfirm: boolean;
@@ -62,9 +56,6 @@ export function IdleQueueScreen({
 }) {
   const t = useTranslations("servicing");
   const run = useActionRunner();
-  const router = useRouter();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
   const [confirming, setConfirming] = useState<QueuedIdle | null>(null);
   const [rejecting, setRejecting] = useState<QueuedIdle | null>(null);
   const code = (p: QueuedIdle | null) => (p ? (elevators[p.elevatorId]?.internalCode ?? "") : "");
@@ -103,72 +94,54 @@ export function IdleQueueScreen({
   return (
     <>
       <PageHeader title={t("queues.idleTitle")} description={t("queues.idleDescription")} />
-      <Tabs<IdleTab>
-        value={tab}
-        onValueChange={(v) => {
-          const params = new URLSearchParams(searchParams.toString());
-          if (v === "reported") params.delete("tab");
-          else params.set("tab", v);
-          const query = params.toString();
-          router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
-        }}
-        items={[
-          {
-            value: "reported",
-            label: t("queues.tabReported"),
-            count: items.length,
-            content: (
-              <QueueList
-                count={items.length}
-                emptyTitle={t("queues.idleEmpty")}
-                emptyHint={t("queues.idleEmptyHint")}
-                label={t("queues.idleTitle")}
-              >
-                {items.map((p) =>
-                  row(
-                    p,
-                    canConfirm ? (
-                      <>
-                        <Button
-                          size="sm"
-                          variant="secondary"
-                          iconLeft={<Check />}
-                          onClick={() => setConfirming(p)}
-                        >
-                          {t("queues.confirm")}
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          iconLeft={<X />}
-                          onClick={() => setRejecting(p)}
-                        >
-                          {t("queues.reject")}
-                        </Button>
-                      </>
-                    ) : null,
-                  ),
-                )}
-              </QueueList>
-            ),
-          },
-          {
-            value: "open",
-            label: t("queues.tabOpen"),
-            count: ongoing.length,
-            content: (
-              <QueueList
-                count={ongoing.length}
-                emptyTitle={t("queues.openEmpty")}
-                emptyHint={t("queues.openEmptyHint")}
-                label={t("queues.tabOpen")}
-              >
-                {ongoing.map((p) => row(p, null))}
-              </QueueList>
-            ),
-          },
-        ]}
-      />
+      {canConfirm ? null : <Alert tone="info">{t("queues.idleViewOnly")}</Alert>}
+      {/* Both lists side by side so they can be checked together (Max, 2026-12-14). */}
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        <QueueColumn id="to-confirm" title={t("queues.tabReported")} count={items.length}>
+          <QueueList
+            count={items.length}
+            emptyTitle={t("queues.idleEmpty")}
+            emptyHint={t("queues.idleEmptyHint")}
+            label={t("queues.tabReported")}
+          >
+            {items.map((p) =>
+              row(
+                p,
+                canConfirm ? (
+                  <>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      iconLeft={<Check />}
+                      onClick={() => setConfirming(p)}
+                    >
+                      {t("queues.confirm")}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      iconLeft={<X />}
+                      onClick={() => setRejecting(p)}
+                    >
+                      {t("queues.reject")}
+                    </Button>
+                  </>
+                ) : null,
+              ),
+            )}
+          </QueueList>
+        </QueueColumn>
+        <QueueColumn id="stopped-now" title={t("queues.tabOpen")} count={ongoing.length}>
+          <QueueList
+            count={ongoing.length}
+            emptyTitle={t("queues.openEmpty")}
+            emptyHint={t("queues.openEmptyHint")}
+            label={t("queues.tabOpen")}
+          >
+            {ongoing.map((p) => row(p, null))}
+          </QueueList>
+        </QueueColumn>
+      </div>
 
       <ConfirmDialog
         open={confirming !== null}
@@ -225,6 +198,7 @@ export function PartsQueueScreen({
   return (
     <>
       <PageHeader title={t("queues.partsTitle")} description={t("queues.partsDescription")} />
+      {canApprove ? null : <Alert tone="info">{t("queues.partsViewOnly")}</Alert>}
       <QueueList
         count={items.length}
         emptyTitle={t("queues.partsEmpty")}
@@ -344,6 +318,29 @@ export function PartsQueueScreen({
         }}
       />
     </>
+  );
+}
+
+/** One titled list of the stops page, with its count; `id` lets links jump to it. */
+function QueueColumn({
+  id,
+  title,
+  count,
+  children,
+}: {
+  id: string;
+  title: string;
+  count: number;
+  children: ReactNode;
+}) {
+  return (
+    <section id={id} aria-labelledby={`${id}-title`} className="flex scroll-mt-4 flex-col gap-3">
+      <h2 id={`${id}-title`} className="flex items-center gap-2 text-card-title text-text">
+        {title}
+        <Badge tone="neutral">{count}</Badge>
+      </h2>
+      {children}
+    </section>
   );
 }
 

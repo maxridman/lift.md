@@ -107,7 +107,7 @@ describe("OverviewScreen", () => {
     renderOverview();
     expect(href(/Project tasks past their due date/)).toContain("/projects?f.overdue=1");
     expect(href(/Overdue Receivables/)).toContain("/billing/receivables?f.status=overdue");
-    expect(href(/Elevators Stopped Now/)).toContain("/servicing/idle-periods?tab=open");
+    expect(href(/Elevators Stopped Now/)).toContain("/servicing/idle-periods#stopped-now");
     expect(href(/New Leads/)).toContain("/sales?view=list&f.created=2026-11-14..");
     expect(href("Salaries")).toContain(
       "/bank/transactions?tab=matched&category=salaries&month=2026-11",
