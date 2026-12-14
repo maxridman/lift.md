@@ -176,7 +176,18 @@ describe("MonthScreen", () => {
   });
 
   it("generates again only the ticked clients' contracts", async () => {
-    const generate = vi.fn().mockResolvedValue({ ok: true, data: {} });
+    const generate = vi.fn().mockResolvedValue({
+      ok: true,
+      data: {
+        month: "2026-11-01",
+        created: 0,
+        regenerated: 0,
+        unchanged: 1,
+        cancelled: 0,
+        stale: 0,
+        failed: [],
+      },
+    });
     renderWithIntl(
       <ToastProvider>
         <MonthScreen
@@ -193,6 +204,16 @@ describe("MonthScreen", () => {
     await user.click(screen.getAllByRole("checkbox", { name: "Select row" })[1]!);
     await user.click(screen.getByRole("button", { name: "Generate for selected" }));
     expect(generate).toHaveBeenCalledWith({ month: "2026-11", contractIds: ["c2"] });
+    // Max, 2026-12-14 ("nothing happens when generating"): the screen says what the run did,
+    // links the ticked client's statement and names the next step.
+    expect((await screen.findAllByText("1 draft already up to date")).length).toBeGreaterThan(0);
+    expect(screen.getByText(/Nothing in servicing changed/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open statement" })).toHaveAttribute(
+      "href",
+      expect.stringContaining(rows[1]!.id),
+    );
+    await user.click(screen.getByRole("button", { name: "Dismiss" }));
+    expect(screen.queryByRole("link", { name: "Open statement" })).toBeNull();
   });
 
   it("names what blocks approval", () => {

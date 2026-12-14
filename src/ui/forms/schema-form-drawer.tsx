@@ -476,13 +476,20 @@ export function useActionRunner() {
   const toast = useToast();
   const report = useProblem();
   const router = useRouter();
-  return async function run<T>(call: () => Promise<ActionResult<T>>, success: string) {
+  /** `success` may be built from the action's result (e.g. "1 updated, 2 unchanged"). */
+  return async function run<T>(
+    call: () => Promise<ActionResult<T>>,
+    success: string | ((data: T) => string),
+  ) {
     const result = await callAction(call);
     if (!result.ok) {
       report(result.problem);
       throw new Error(result.problem.code);
     }
-    toast.add({ tone: "success", title: success });
+    toast.add({
+      tone: "success",
+      title: typeof success === "function" ? success(result.data) : success,
+    });
     router.refresh();
     return result.data;
   };
