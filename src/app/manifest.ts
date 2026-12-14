@@ -9,7 +9,7 @@ import { brand } from "@/ui/brand";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: brand.appName,
+    name: brand.tabName,
     short_name: brand.appName,
     description: brand.productName,
     start_url: "/ro/m",
