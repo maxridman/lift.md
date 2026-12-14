@@ -45,7 +45,7 @@ The site wins new installation and servicing contracts and tells existing client
 - **Astro 7** (7.5.1, MIT) static site generator: plain HTML output, zero JavaScript by default, built-in i18n routing, content collections for projects and products (Markdown files in Git), image optimisation, `@astrojs/sitemap`. Two new dependencies, `astro` and `@astrojs/sitemap`, scoped to the website package only. Alternatives weighed: a second route group inside the CRM's Next.js app (couples the public site's uptime, deploys and attack surface to the internal app); WordPress refresh (plugins, PHP host, security patching); Hugo (Go templates, nothing shared with the TypeScript stack).
 - **Where the code lives:** same repo, new folder `website/` as a pnpm workspace package. Reuses the Grey & Blue tokens (copied from DESIGN-SYSTEM.md into the site's CSS, not imported from the CRM's `@/ui`, which is React and app-only), fonts (Space Grotesk headings, Inter body), CI, ECC rules and docs. Railway watch paths keep website changes from redeploying the CRM.
 - **No CMS at first:** texts in translation files, projects and products as Markdown. A change is a PR (Claude or the developer). A staff-editable CMS can come later if Max wants it.
-- **Hosting (Max to choose, section 7):** the build is static files, so any host works. Recommended: **Cloudflare Workers static assets** (static requests are free and unlimited, served from Cloudflare's edge that already fronts lift.md, deployed by a GitHub Actions job with a Cloudflare API token Max creates). No Worker code is used, so nothing ties the site to Cloudflare; a Dockerfile (Caddy serving the files) is kept so it can move to Railway or any VPS in minutes. Alternative: a small Railway service next to the CRM (about $1 to $3 a month, managed like the rest).
+- **Hosting: chosen by Max on 2026-12-14 (decision card): Cloudflare.** The build is static files, so any host works: **Cloudflare Workers static assets** (static requests are free and unlimited, served from Cloudflare's edge that already fronts lift.md, deployed by a GitHub Actions job with a Cloudflare API token Max creates). No Worker code is used, so nothing ties the site to Cloudflare; a Dockerfile (Caddy serving the files) is kept so it can move to Railway or any VPS in minutes. The alternative weighed was a small Railway service next to the CRM (about $1 to $3 a month).
 - **Analytics:** Cloudflare Web Analytics (free, cookie-less, so no cookie banner). Google Search Console for indexing.
 
 ## 5. Inquiry form to CRM (sales module)
@@ -65,7 +65,7 @@ The site wins new installation and servicing contracts and tells existing client
 
 ## 7. Questions for Max
 
-1. **Hosting:** Cloudflare (free, recommended) or Railway next to the CRM (about $1 to $3 a month)?
+1. ~~Hosting~~: answered 2026-12-14, Cloudflare.
 2. **Texts and photos:** can you send project photos (finished installations, team at work, the office), the logo as SVG, certificates and licences? Until then I draft texts in RO/RU/EN from the current site and CRM facts, with placeholders clearly marked "photo needed". No stock photos of other companies' lifts, no invented testimonials.
 3. **Figures and claims:** OK to publish "since 1998", "600+ lifts serviced", "200+ client companies", "exclusive KLEEMANN dealer", the client names from the current site, and an emergency number (which one, and is it 24/7)?
 4. **Who gets inquiries:** which CRM role or people get the bell, and should an email also go to an address like sales@lift.md?
