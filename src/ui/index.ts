@@ -79,6 +79,13 @@ export { FilterBar, type FilterDef } from "./data/filter-bar";
 export { KpiCard } from "./data/kpi-card";
 export { type LabelDrawing, LabelPicture } from "./data/label-picture";
 export { MoneyText } from "./data/money-text";
+export {
+  MonthStrip,
+  type MonthStripDay,
+  type MonthStripPeriod,
+  monthStripDays,
+} from "./data/month-strip";
+export { StatusTile, type StatusTileState } from "./data/status-tile";
 export { Pagination } from "./data/pagination";
 export { hasRemoteImages, SafeHtmlFrame, type SafeHtmlFrameProps } from "./data/safe-html-frame";
 export { PdfFrame, type PdfFrameProps } from "./data/pdf-frame";

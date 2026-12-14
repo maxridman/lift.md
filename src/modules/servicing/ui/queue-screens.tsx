@@ -30,7 +30,7 @@ import {
 } from "../schemas";
 import type { QueuedIdle, QueuedPart } from "../service/queues";
 
-type Action = (values: unknown) => Promise<ActionResult<unknown>>;
+export type Action = (values: unknown) => Promise<ActionResult<unknown>>;
 
 /** What the page tells the queue about each elevator (from the register). */
 export interface QueueElevator {
@@ -480,16 +480,17 @@ export function PartsQueueScreen({
 }
 
 /**
- * "Exclude from billing" on a stop tile: on (the default) takes the stopped
- * days off the fee, off bills the month in full. Only the Head of Servicing
- * sees it; the service checks again.
+ * "Exclude from billing" on a stop: on takes the stopped days off the fee,
+ * off bills the month in full (the default follows the stop's kind, ADR-077).
+ * Only the Head of Servicing sees it; the service checks again. Also used on
+ * the Elevator Board.
  */
-function BillingSwitch({
+export function BillingSwitch({
   stop,
   code,
   setBilling,
 }: {
-  stop: QueuedIdle;
+  stop: { id: string; affectsFee: boolean };
   code: string;
   setBilling: Action;
 }) {

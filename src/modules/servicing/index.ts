@@ -54,6 +54,9 @@ export {
 } from "./service/transcripts";
 export {
   getOpenIdlePeriod,
+  BOARD_STOP_LIMIT,
+  type MonthStop,
+  listIdlePeriodsInMonth,
   listOngoingIdlePeriods,
   listOpenStops,
   listReportedIdlePeriods,
@@ -70,3 +73,4 @@ export type {
 } from "./ports";
 export type { Deps as ServicingDeps } from "./service/common";
 export * from "./schemas";
+export { type BoardElevator, type BoardRow, boardMonth, boardRows, type BoardStop } from "./board";

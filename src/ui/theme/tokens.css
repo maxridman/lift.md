@@ -49,6 +49,12 @@
   --info-subtle: #e1f2f7;
   --idle: #53575e;
   --idle-subtle: #e6e6e3;
+  /* Orange: an elevator stopped for no power or another problem, not broken
+     (ADR-077). The solid fill carries ink text. */
+  --stationary: #a34700;
+  --stationary-subtle: #fdebd8;
+  --stationary-solid: #e8740f;
+  --on-stationary-solid: #16181b;
 
   /* Chart series in this fixed order, at most five (ADR-050). Fills are
      separated by a 1px line in the card colour. */
@@ -108,6 +114,10 @@
   --info-subtle: #1b333b;
   --idle: #9aa3b5;
   --idle-subtle: #353940;
+  --stationary: #ffa257;
+  --stationary-subtle: #3d2a18;
+  --stationary-solid: #ff9f45;
+  --on-stationary-solid: #16181b;
 
   --chart-1: #6e95f5;
   --chart-2: #2bb3a8;

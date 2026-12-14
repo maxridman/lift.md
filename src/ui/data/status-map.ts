@@ -110,6 +110,15 @@ export const STATUS_MAP = {
     rejected: { tone: "danger", icon: FileX },
     failed: { tone: "danger", icon: CircleX },
   },
+  /**
+   * An elevator under maintenance on the Elevator Board (ADR-077), derived
+   * from its open stop: none, a broken one, or one for no power or another problem.
+   */
+  elevatorService: {
+    in_service: { tone: "success", icon: CircleCheck },
+    out_broken: { tone: "danger", icon: CircleX },
+    out_other: { tone: "stationary", icon: PauseCircle },
+  },
   elevator: {
     active: { tone: "success", icon: CircleCheck },
     idle: { tone: "idle", icon: PauseCircle },

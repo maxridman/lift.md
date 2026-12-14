@@ -39,6 +39,10 @@
   --color-info-subtle: var(--info-subtle);
   --color-idle: var(--idle);
   --color-idle-subtle: var(--idle-subtle);
+  --color-stationary: var(--stationary);
+  --color-stationary-subtle: var(--stationary-subtle);
+  --color-stationary-solid: var(--stationary-solid);
+  --color-on-stationary-solid: var(--on-stationary-solid);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
@@ -236,4 +240,23 @@
 /* Table scroll area: the sticky header sticks inside it, below the top bar. */
 @utility max-h-table {
   max-height: calc(100dvh - var(--spacing-topbar) - 2rem);
+}
+
+/* MonthStrip days (ADR-077): a stopped day that is still billed is striped, so
+   billing never rests on colour alone. */
+@utility day-billed-danger {
+  background: repeating-linear-gradient(135deg, var(--danger-solid) 0 2px, transparent 2px 4px);
+  box-shadow: inset 0 0 0 1px var(--danger-solid);
+}
+@utility day-billed-stationary {
+  background: repeating-linear-gradient(135deg, var(--stationary-solid) 0 2px, transparent 2px 4px);
+  box-shadow: inset 0 0 0 1px var(--stationary-solid);
+}
+
+/* Elevator Board list row (ADR-077): code | state | month strip | days | actions. */
+@utility grid-cols-board-row {
+  grid-template-columns: 9rem minmax(12rem, 1fr) 11rem 7rem auto;
+}
+@utility grid-cols-main-aside {
+  grid-template-columns: 1fr auto;
 }

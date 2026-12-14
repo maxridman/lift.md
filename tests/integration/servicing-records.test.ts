@@ -22,6 +22,7 @@ import {
   getElevatorHistory,
   getMonthOpenItems,
   getOpenIdlePeriod,
+  listIdlePeriodsInMonth,
   listOngoingIdlePeriods,
   listReportedIdlePeriods,
   listRequestedParts,
@@ -389,6 +390,47 @@ describeWithDb("servicing records", () => {
     await expect(
       setIdleBillingExclusion(db, head, { idlePeriodId: closed, excluded: false }, deps),
     ).rejects.toMatchObject({ code: "idle_rejected" });
+  });
+
+  it("lists the month's live stops for the Elevator Board, rejected ones left out (ADR-077)", async () => {
+    const id = await elevator();
+    const before = await recordIdlePeriod(
+      db,
+      technician,
+      { elevatorId: id, from: "2026-08-25", until: "2026-09-03", reason: "breakdown" },
+      december,
+    );
+    const open = await recordIdlePeriod(
+      db,
+      technician,
+      { elevatorId: id, from: "2026-09-20", reason: "power_outage" },
+      december,
+    );
+    const wrong = await recordIdlePeriod(
+      db,
+      technician,
+      { elevatorId: id, from: "2026-09-10", until: "2026-09-12", reason: "other" },
+      december,
+    );
+    await rejectIdlePeriod(db, head, { idlePeriodId: wrong.id, reason: "Not stopped" }, december);
+    const other = await elevator();
+    await recordIdlePeriod(
+      db,
+      technician,
+      { elevatorId: other, from: "2026-10-01", until: "2026-10-03", reason: "breakdown" },
+      december,
+    );
+    const month = await listIdlePeriodsInMonth(db, head, { month: "2026-09" });
+    expect(month.some((r) => r.elevatorId === other)).toBe(false);
+    const rows = month.filter((r) => r.elevatorId === id);
+    expect(rows.map((r) => [r.id, r.from, r.until, r.status])).toEqual([
+      [before.id, "2026-08-25", "2026-09-03", "reported"],
+      [open.id, "2026-09-20", null, "reported"],
+    ]);
+    expect(rows[1]).toMatchObject({ reason: "power_outage", affectsFee: false });
+    await expect(
+      listIdlePeriodsInMonth(db, actor(newId(), "none", []), { month: "2026-09" }),
+    ).rejects.toMatchObject({ code: "forbidden" });
   });
 
   it("excludes a broken elevator's days by default and keeps other stops billed (ADR-077)", async () => {

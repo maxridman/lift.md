@@ -78,6 +78,8 @@ UI-COMPONENTS, FRONTEND-ARCHITECTURE (route), navigation, PROGRESS.
 - Wall-screen auto-refresh.
 
 ## Acceptance criteria
+
+Status 2026-12-14: 1 and 3 pass (unit, component, integration); 2 is covered by the register's `agreement: "maintenance"` integration test, which the page uses; 4 is `tests/e2e/elevator-board.spec.ts` (runs in CI); 5 is checked on the dev environment after deploy; 6 in the PR.
 1. Unit: `idleReasonKind` covers all 7 reasons. Integration (real Postgres): recording without
    `affectsFee` stores true for breakdown and false for power_outage.
 2. Integration: the board lists exactly the elevators with a servicing contract on the day (a

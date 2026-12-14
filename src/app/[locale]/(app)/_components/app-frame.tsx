@@ -25,6 +25,7 @@ import {
   Inbox,
   Mail,
   LayoutDashboard,
+  LayoutGrid,
   ListChecks,
   Package,
   PauseCircle,
@@ -192,6 +193,13 @@ export function AppFrame({
         label: t("groupServicing"),
         icon: Wrench,
         items: [
+          {
+            id: "elevator-board",
+            label: t("elevatorBoard"),
+            href: "/servicing/board",
+            icon: LayoutGrid,
+            permission: "servicing.read",
+          },
           {
             id: "idle-periods",
             label: t("idlePeriods"),

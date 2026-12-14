@@ -298,6 +298,38 @@ export async function selectReportedIdle(db: DbExecutor, limit: number) {
   return rows;
 }
 
+/**
+ * Live stops (reported or confirmed, not deleted) that touch [first, next):
+ * one calendar month for the Elevator Board (ADR-077), by elevator then start.
+ */
+export async function selectIdleInRange(
+  db: DbExecutor,
+  first: string,
+  next: string,
+  limit: number,
+) {
+  const { rows } = await db.execute<{
+    id: string;
+    elevator_id: string;
+    from: string;
+    until: string | null;
+    reason: string;
+    affects_fee: boolean;
+    status: "reported" | "confirmed";
+    note: string | null;
+    created_at: string;
+  }>(sql`
+    SELECT id, elevator_id, lower(period)::text AS from, upper(period)::text AS until, reason,
+           affects_fee, status, note,
+           to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS created_at
+      FROM servicing.idle_period
+     WHERE status <> 'rejected' AND deleted_at IS NULL
+       AND period && daterange(${first}::date, ${next}::date)
+     ORDER BY elevator_id, lower(period), id
+     LIMIT ${limit}`);
+  return rows;
+}
+
 /** Confirmed stops that have begun and not ended on `today`, longest first. */
 export async function selectOngoingIdle(db: DbExecutor, today: string, limit: number) {
   const { rows } = await db.execute<{

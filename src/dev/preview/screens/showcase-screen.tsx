@@ -33,6 +33,7 @@ import {
   MapView,
   MoneyInput,
   MoneyText,
+  MonthStrip,
   PageHeader,
   RadioGroup,
   Select,
@@ -41,6 +42,7 @@ import {
   Sparkline,
   STATUS_MAP,
   StatusBadge,
+  StatusTile,
   Switch,
   Tabs,
   Textarea,
@@ -455,6 +457,59 @@ export function ShowcaseScreen() {
 
       <Section id="kanban" title={t("kanban")}>
         <KanbanDemo />
+      </Section>
+
+      <Section id="status-board" title="Month strip, status tiles (Elevator Board)">
+        <Card>
+          <div className="flex flex-col gap-4">
+            <div className="flex flex-wrap gap-2">
+              <StatusBadge domain="elevatorService" status="in_service" />
+              <StatusBadge domain="elevatorService" status="out_broken" />
+              <StatusBadge domain="elevatorService" status="out_other" />
+            </div>
+            <MonthStrip
+              daysInMonth={31}
+              lastDay={14}
+              periods={[
+                { fromDay: 1, toDay: 6, kind: "other", excluded: false },
+                { fromDay: 10, toDay: 11, kind: "broken", excluded: true },
+                { fromDay: 13, toDay: 14, kind: "other", excluded: true },
+              ]}
+              label="Decembrie 2026: 10 zile oprit, 4 excluse din facturare"
+              className="max-w-80"
+            />
+            <MonthStrip
+              size="md"
+              daysInMonth={31}
+              lastDay={14}
+              periods={[{ fromDay: 13, toDay: 14, kind: "broken", excluded: false }]}
+              label="Decembrie 2026: 2 zile oprit, 0 excluse"
+            />
+            <div className="flex flex-wrap gap-2">
+              <StatusTile
+                state="in_service"
+                title="L-000121"
+                subtitle="Sc. 1"
+                label="În Funcțiune"
+              />
+              <StatusTile
+                state="out_broken"
+                title="L-000018"
+                subtitle="Sc. 1"
+                aside="2 z"
+                label="Oprit, defect, 2 zile"
+              />
+              <StatusTile
+                state="out_other"
+                title="L-000122"
+                subtitle="Sc. 2"
+                aside="6 z"
+                label="Oprit, fără curent, 6 zile, de confirmat"
+                marker={<Badge tone="primary">?</Badge>}
+              />
+            </div>
+          </div>
+        </Card>
       </Section>
 
       <Section id="maps" title={t("maps")}>
