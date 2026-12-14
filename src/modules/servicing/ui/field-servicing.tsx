@@ -1,6 +1,6 @@
 "use client";
 
-import { ClipboardPen, Package, PauseCircle, PlayCircle, Video } from "lucide-react";
+import { Camera, ClipboardPen, Package, PauseCircle, PlayCircle, Video } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 
@@ -14,18 +14,23 @@ import {
   SchemaFormDrawer,
   sortByLabel,
   StatusBadge,
-  VoiceRecorder,
 } from "@/ui";
 
 import {
   addServiceLogEntrySchema,
   endIdlePeriodSchema,
   IDLE_REASONS,
-  LOG_KINDS,
+  latestReturnDay,
   recordIdlePeriodSchema,
   recordSparePartSchema,
 } from "../schemas";
 import type { OpenIdle } from "../service/queues";
+
+/** A phone visit says something: a comment, or the photo or video it carries. */
+const fieldVisitSchema = addServiceLogEntrySchema.refine(
+  (v) => Boolean(v.body?.trim()) || v.fileIds.length > 0,
+  { path: ["body"], message: "required" },
+);
 
 type Action = (values: unknown) => Promise<ActionResult<unknown>>;
 
@@ -61,8 +66,9 @@ export function FieldServicingButtons({
 }) {
   const t = useTranslations("servicing");
   const [drawer, setDrawer] = useState<Drawer>(null);
-  // A voice note or video made from the page's own buttons, handed to the visit form.
+  // A photo or video taken from the page's own buttons, handed to the visit form.
   const [recorded, setRecorded] = useState<readonly File[]>([]);
+  const photoInput = useRef<HTMLInputElement>(null);
   const videoInput = useRef<HTMLInputElement>(null);
   const close = (open: boolean) => {
     if (open) return;
@@ -78,32 +84,30 @@ export function FieldServicingButtons({
   }
   const today = todayInChisinau(new Date());
 
+  // Max 2026-12-14: a visit is only a comment; the photo or video taken from
+  // the page's buttons is listed under it, with no picker of its own.
   const visitFields: FieldSpec[] = [
-    {
-      name: "kind",
-      label: t("visit.kind"),
-      kind: "select",
-      required: true,
-      options: sortByLabel(LOG_KINDS.map((k) => ({ value: k, label: t(`logKinds.${k}`) }))),
-    },
-    { name: "body", label: t("visit.body"), kind: "textarea" },
-    {
-      name: "fileIds",
-      label: t("visit.files"),
-      hint: t("visit.filesHint"),
-      kind: "files",
-      upload: {
-        purpose: "servicing.media",
-        accept: MEDIA_ACCEPT,
-        camera: true,
-        voice: true,
-        maxFiles: 20,
-        initialFiles: recorded,
-      },
-    },
+    { name: "body", label: t("field.comment"), kind: "textarea", required: recorded.length === 0 },
+    ...(recorded.length > 0
+      ? [
+          {
+            name: "fileIds",
+            label: t("field.attached"),
+            kind: "files",
+            upload: {
+              purpose: "servicing.media",
+              accept: MEDIA_ACCEPT,
+              picker: false,
+              maxFiles: 20,
+              initialFiles: recorded,
+            },
+          } satisfies FieldSpec,
+        ]
+      : []),
   ];
+  // Max 2026-12-14: a technician never picks a day still to come.
   const stoppedFields: FieldSpec[] = [
-    { name: "from", label: t("idle.from"), kind: "date", required: true },
+    { name: "from", label: t("idle.from"), kind: "date", required: true, maxDate: today },
     {
       name: "reason",
       label: t("idle.reason"),
@@ -119,13 +123,14 @@ export function FieldServicingButtons({
     { name: "partCode", label: t("part.partCode") },
     { name: "quantity", label: t("part.quantity"), required: true },
     { name: "unit", label: t("part.unit"), required: true },
-    { name: "installedOn", label: t("part.installedOn"), kind: "date", required: true },
     {
-      name: "unitPriceBani",
-      label: t("part.unitPrice"),
-      hint: t("part.unitPriceHint"),
-      kind: "money",
+      name: "installedOn",
+      label: t("part.installedOn"),
+      kind: "date",
+      required: true,
+      maxDate: today,
     },
+    // No price on the phone (Max 2026-12-14): the office prices the request.
     { name: "billable", label: t("part.billable"), kind: "checkbox" },
   ];
 
@@ -142,10 +147,32 @@ export function FieldServicingButtons({
         </Button>
       ) : null}
       {can.log ? (
-        // Max 2026-12-14: voice and video straight from the lift page; the
-        // recording opens the visit form with it attached and uploading.
-        <div className="flex flex-wrap gap-2" role="group" aria-label={t("field.record")}>
-          <VoiceRecorder size="lg" className="flex-1" onFile={(file) => openVisitWith([file])} />
+        // Max 2026-12-14: photo and video side by side, each opening the
+        // camera at once; the shot opens the visit form with it uploading.
+        <div className="grid grid-cols-2 gap-2" role="group" aria-label={t("field.record")}>
+          <input
+            ref={photoInput}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            hidden
+            aria-hidden
+            tabIndex={-1}
+            data-testid="field-photo-input"
+            onChange={(event) => {
+              const files = Array.from(event.currentTarget.files ?? []);
+              event.currentTarget.value = "";
+              if (files.length > 0) openVisitWith(files);
+            }}
+          />
+          <Button
+            size="lg"
+            variant="secondary"
+            iconLeft={<Camera />}
+            onClick={() => photoInput.current?.click()}
+          >
+            {t("field.photo")}
+          </Button>
           <input
             ref={videoInput}
             type="file"
@@ -164,7 +191,6 @@ export function FieldServicingButtons({
           <Button
             size="lg"
             variant="secondary"
-            className="flex-1"
             iconLeft={<Video />}
             onClick={() => videoInput.current?.click()}
           >
@@ -215,7 +241,7 @@ export function FieldServicingButtons({
           onOpenChange={close}
           formId="servicing-visit"
           title={t("visit.title")}
-          schema={addServiceLogEntrySchema}
+          schema={fieldVisitSchema}
           defaults={{
             elevatorId,
             kind: "maintenance_visit",
@@ -251,9 +277,18 @@ export function FieldServicingButtons({
           formId="servicing-back"
           title={t("idle.backTitle")}
           schema={endIdlePeriodSchema}
-          defaults={{ idlePeriodId: openIdle.id, returnedOn: today }}
+          defaults={{
+            idlePeriodId: openIdle.id,
+            returnedOn: latestReturnDay(openIdle.from, today),
+          }}
           fields={[
-            { name: "returnedOn", label: t("idle.returnedOn"), kind: "date", required: true },
+            {
+              name: "returnedOn",
+              label: t("idle.returnedOn"),
+              kind: "date",
+              required: true,
+              maxDate: latestReturnDay(openIdle.from, today),
+            },
           ]}
           action={actions.backInService}
           success={t("idle.backSaved")}

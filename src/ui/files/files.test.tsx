@@ -216,6 +216,27 @@ describe("FileUploader", () => {
     expect(screen.getByText("voice.m4a")).toBeInTheDocument();
   });
 
+  it("hides the picker when told, listing only the handed-over files", async () => {
+    const onChange = vi.fn();
+    renderWithIntl(
+      <FileUploader
+        purpose="servicing.media"
+        accept="image/*"
+        label="Attached"
+        picker={false}
+        onChange={onChange}
+        transport={fakeTransport()}
+        initialFiles={[photo("shot.jpg")]}
+      />,
+    );
+    expect(screen.queryByRole("button", { name: "Add files" })).toBeNull();
+    expect(screen.queryByTestId("file-uploader-input")).toBeNull();
+    await waitFor(() =>
+      expect(onChange).toHaveBeenLastCalledWith({ fileIds: ["file-1"], busy: false }),
+    );
+    expect(screen.getByText("shot.jpg")).toBeInTheDocument();
+  });
+
   it("stops at maxFiles", async () => {
     renderWithIntl(
       <FileUploader

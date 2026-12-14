@@ -35,6 +35,11 @@ export interface DateInputProps extends Omit<
   invalid?: boolean;
 }
 
+function localDay(day: IsoDate): Date {
+  const [y, m, d] = day.split("-").map(Number);
+  return new Date(y!, m! - 1, d!);
+}
+
 export function DateInput({
   value,
   onChange,
@@ -75,8 +80,9 @@ export function DateInput({
   }, [locale]);
 
   useEffect(() => {
-    fp.current?.set("minDate", min ?? undefined);
-    fp.current?.set("maxDate", max ?? undefined);
+    // As local midnights: a plain "2026-12-14" would be parsed with the d.m.Y display format.
+    fp.current?.set("minDate", min ? localDay(min) : undefined);
+    fp.current?.set("maxDate", max ? localDay(max) : undefined);
     // locale: the flatpickr instance is recreated on a language switch.
   }, [min, max, locale]);
 

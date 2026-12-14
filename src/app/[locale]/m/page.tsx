@@ -4,11 +4,16 @@ import { setRequestLocale } from "next-intl/server";
 
 import { currentActor } from "@/modules/identity";
 import { listMyTasks } from "@/modules/projects";
-import { findElevatorByCode, matchElevators } from "@/modules/register";
-import { listMyElevatorIds, listOpenStops } from "@/modules/servicing";
-import { can } from "@/platform/actor";
+import { describeElevators, findElevatorByCode, matchElevators } from "@/modules/register";
+import {
+  listOngoingIdlePeriods,
+  listReportedIdlePeriods,
+  listRequestedParts,
+} from "@/modules/servicing";
+import { type ActorContext, can } from "@/platform/actor";
 import { todayInChisinau } from "@/platform/dates";
 import { getDb } from "@/platform/db";
+import type { Db } from "@/platform/db/transaction";
 import { serverEnv } from "@/platform/env";
 import { newId } from "@/platform/ids";
 
@@ -17,11 +22,14 @@ import { type FieldLift, FieldHomeScreen, type FieldTask } from "./_field/field-
 export const dynamic = "force-dynamic";
 
 const SHOWN = 10;
+/** Lifts needing attention shown on the home page. */
+const ATTENTION_SHOWN = 50;
 
 /**
  * The field home (ADR-066), start page of the home-screen app and of the
- * Telegram Mini App. `?lift=L-000123` (typed, scanned, or a bot link) opens
- * that lift. The page follows the user's own language.
+ * Telegram Mini App. `?lift=` (typed, scanned, or a bot link) opens that lift
+ * by its code, or else searches address, client and code (Max 2026-12-14):
+ * one match opens, several are listed. The page follows the user's own language.
  */
 export default async function FieldHomePage({
   params,
@@ -33,7 +41,7 @@ export default async function FieldHomePage({
   const { locale } = await params;
   setRequestLocale(locale);
   const lift = (await searchParams).lift;
-  const code = typeof lift === "string" ? lift.trim().slice(0, 20) : "";
+  const code = typeof lift === "string" ? lift.trim().slice(0, 100) : "";
   const actor = await currentActor(await headers(), newId());
   if (!actor || actor.kind !== "user") {
     redirect(`/${locale}/login?next=${encodeURIComponent(`/${locale}/m`)}`);
@@ -43,34 +51,32 @@ export default async function FieldHomePage({
   }
   const db = getDb();
 
+  const attention =
+    can(actor, "servicing.read") && can(actor, "register.read")
+      ? await liftsNeedingAttention(db, actor)
+      : null;
+
   let missingCode: string | null = null;
+  let found: FieldLift[] | null = null;
   if (code && can(actor, "register.read")) {
-    const found = await findElevatorByCode(db, actor, { text: code });
-    if (found) redirect(`/${locale}/m/elevators/${found.id}`);
-    missingCode = code.toUpperCase();
+    const byCode = await findElevatorByCode(db, actor, { text: code });
+    if (byCode) redirect(`/${locale}/m/elevators/${byCode.id}`);
+    const matches = await matchElevators(db, actor, { q: code, limit: SHOWN });
+    if (matches.length === 1) redirect(`/${locale}/m/elevators/${matches[0]!.id}`);
+    if (matches.length === 0) missingCode = code;
+    else {
+      found = matches.map((m) => ({
+        id: m.id,
+        code: m.internalCode,
+        label: [m.label, m.clientName].filter(Boolean).join(" · "),
+        stopped: attention?.stopped.has(m.id) ?? false,
+        parts: attention?.partCount.get(m.id) ?? 0,
+      }));
+    }
   }
 
-  let lifts: FieldLift[] | null = null;
-  let moreLifts = 0;
-  if (can(actor, "servicing.read") && can(actor, "register.read")) {
-    const ids = await listMyElevatorIds(db, actor);
-    const [matches, stops] = await Promise.all([
-      ids.length
-        ? matchElevators(db, actor, { q: "", preferIds: ids.slice(0, 500), limit: SHOWN })
-        : Promise.resolve([]),
-      ids.length
-        ? listOpenStops(db, actor, { upTo: todayInChisinau(new Date()) })
-        : Promise.resolve([]),
-    ]);
-    const stopped = new Set(stops.map((s) => s.elevatorId));
-    lifts = matches.map((m) => ({
-      id: m.id,
-      code: m.internalCode,
-      label: [m.label, m.clientName].filter(Boolean).join(" · "),
-      stopped: stopped.has(m.id),
-    }));
-    moreLifts = Math.max(0, ids.length - lifts.length);
-  }
+  const lifts = attention?.lifts ?? null;
+  const moreLifts = attention?.moreLifts ?? 0;
 
   let tasks: FieldTask[] | null = null;
   if (can(actor, "projects.task.work")) {
@@ -92,10 +98,54 @@ export default async function FieldHomePage({
     <FieldHomeScreen
       origins={origins}
       missingCode={missingCode}
+      query={code}
+      found={found}
       lifts={lifts}
       moreLifts={moreLifts}
       tasks={tasks}
       nearby={can(actor, "register.map.read")}
     />
   );
+}
+
+/**
+ * Every lift standing still today (reported or confirmed) or with a part
+ * request waiting (Max 2026-12-14: in place of "My lifts"), stopped first.
+ */
+async function liftsNeedingAttention(
+  db: Db,
+  actor: ActorContext,
+): Promise<{
+  lifts: FieldLift[];
+  moreLifts: number;
+  stopped: ReadonlySet<string>;
+  partCount: ReadonlyMap<string, number>;
+}> {
+  const today = todayInChisinau(new Date());
+  const [confirmed, reported, parts] = await Promise.all([
+    listOngoingIdlePeriods(db, actor, { today }),
+    listReportedIdlePeriods(db, actor),
+    listRequestedParts(db, actor),
+  ]);
+  const stopped = new Set(
+    [...confirmed, ...reported]
+      .filter((s) => s.from <= today && (s.until === null || s.until > today))
+      .map((s) => s.elevatorId),
+  );
+  const partCount = new Map<string, number>();
+  for (const p of parts) partCount.set(p.elevatorId, (partCount.get(p.elevatorId) ?? 0) + 1);
+  // Stopped lifts first, so the cut keeps them.
+  const ids = [...new Set([...stopped, ...partCount.keys()])];
+  if (ids.length === 0) return { lifts: [], moreLifts: 0, stopped, partCount };
+  const labels = await describeElevators(db, actor, { ids: ids.slice(0, ATTENTION_SHOWN) });
+  const lifts = labels
+    .map((l) => ({
+      id: l.id,
+      code: l.internalCode,
+      label: [l.address, l.clientName].filter(Boolean).join(" · "),
+      stopped: stopped.has(l.id),
+      parts: partCount.get(l.id) ?? 0,
+    }))
+    .sort((a, b) => Number(b.stopped) - Number(a.stopped) || a.code.localeCompare(b.code));
+  return { lifts, moreLifts: Math.max(0, ids.length - ATTENTION_SHOWN), stopped, partCount };
 }

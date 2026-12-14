@@ -15,6 +15,8 @@ export interface FieldLift {
   code: string;
   label: string;
   stopped: boolean;
+  /** Part requests waiting for the office. */
+  parts: number;
 }
 
 export interface FieldTask {
@@ -27,20 +29,27 @@ export interface FieldTask {
 
 /**
  * The field home (ADR-066): where the home-screen app and the Telegram Mini
- * App open. Scan a sticker or type a lift code; my assigned lifts (a stopped
- * one is marked); my open project tasks. Sections the user has no
- * permission for are left out.
+ * App open. Scan a sticker, or search by code, address or client; the lifts
+ * needing attention (stopped, or with a part request waiting); my open
+ * project tasks. Sections the user has no permission for are left out.
  */
 export function FieldHomeScreen({
   origins,
   missingCode,
+  query = "",
+  found = null,
   lifts,
   moreLifts,
   tasks,
   nearby = false,
 }: {
   origins: readonly string[];
+  /** The search text that found nothing. */
   missingCode: string | null;
+  /** The last search text, kept in the box. */
+  query?: string;
+  /** Several lifts matched the search. */
+  found?: FieldLift[] | null;
   lifts: FieldLift[] | null;
   moreLifts: number;
   tasks: FieldTask[] | null;
@@ -56,14 +65,15 @@ export function FieldHomeScreen({
           <ScanButton origins={origins} />
           <form action="" method="get" className="flex items-end gap-2">
             <label className="flex min-w-0 flex-1 flex-col gap-1 text-secondary text-text-muted">
-              {t("liftCode")}
+              {t("liftSearch")}
               <Input
                 name="lift"
-                placeholder={t("liftCodeHint")}
+                type="search"
+                defaultValue={query}
+                placeholder={t("liftSearchHint")}
                 autoComplete="off"
-                autoCapitalize="characters"
-                inputMode="text"
-                maxLength={20}
+                inputMode="search"
+                maxLength={100}
                 required
               />
             </label>
@@ -73,6 +83,12 @@ export function FieldHomeScreen({
           </form>
           {missingCode ? (
             <Alert tone="warning">{t("liftNotFound", { code: missingCode })}</Alert>
+          ) : null}
+          {found ? (
+            <section aria-label={t("searchResults")} className="flex flex-col gap-1">
+              <h2 className="text-label font-medium text-text">{t("searchResults")}</h2>
+              <LiftList lifts={found} />
+            </section>
           ) : null}
           {nearby ? (
             <Link href="/m/map" className={buttonVariants({ variant: "secondary", size: "lg" })}>
@@ -84,27 +100,11 @@ export function FieldHomeScreen({
       </Card>
 
       {lifts ? (
-        <Card title={t("myLifts")}>
+        <Card title={t("attention")}>
           {lifts.length === 0 ? (
-            <EmptyState title={t("myLiftsEmpty")} />
+            <EmptyState title={t("attentionEmpty")} />
           ) : (
-            <ul className="-mx-2 flex flex-col">
-              {lifts.map((lift) => (
-                <li key={lift.id}>
-                  <Link
-                    href={`/m/elevators/${lift.id}`}
-                    className="focus-visible:outline-focus flex min-h-12 items-center gap-3 rounded-md px-2 py-2 hover:bg-surface-hover focus-visible:outline-2"
-                  >
-                    <span className="flex min-w-0 flex-1 flex-col">
-                      <span className="font-medium text-text">{lift.code}</span>
-                      <span className="truncate text-secondary text-text-muted">{lift.label}</span>
-                    </span>
-                    {lift.stopped ? <Badge tone="danger">{t("stopped")}</Badge> : null}
-                    <ChevronRight aria-hidden className="size-4 shrink-0 text-text-muted" />
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <LiftList lifts={lifts} />
           )}
           {moreLifts > 0 ? (
             <p className="mt-2 text-secondary text-text-muted">
@@ -142,5 +142,31 @@ export function FieldHomeScreen({
         </Card>
       ) : null}
     </FieldLayout>
+  );
+}
+
+function LiftList({ lifts }: { lifts: readonly FieldLift[] }) {
+  const t = useTranslations("field");
+  return (
+    <ul className="-mx-2 flex flex-col">
+      {lifts.map((lift) => (
+        <li key={lift.id}>
+          <Link
+            href={`/m/elevators/${lift.id}`}
+            className="focus-visible:outline-focus flex min-h-12 items-center gap-3 rounded-md px-2 py-2 hover:bg-surface-hover focus-visible:outline-2"
+          >
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="font-medium text-text">{lift.code}</span>
+              <span className="truncate text-secondary text-text-muted">{lift.label}</span>
+            </span>
+            {lift.stopped ? <Badge tone="danger">{t("stopped")}</Badge> : null}
+            {lift.parts > 0 ? (
+              <Badge tone="warning">{t("partRequests", { count: lift.parts })}</Badge>
+            ) : null}
+            <ChevronRight aria-hidden className="size-4 shrink-0 text-text-muted" />
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }

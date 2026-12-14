@@ -23,6 +23,8 @@ export interface FileUploaderProps {
   purpose: string;
   /** For the file picker, e.g. "image/*,video/*,application/pdf". */
   accept: string;
+  /** Shows "Add files", the file picker (default). Off: only the camera, voice or handed-over files. */
+  picker?: boolean;
   /** Shows a camera button that opens the phone's camera directly. */
   camera?: boolean;
   /** Shows "Voice note": records from the microphone and uploads it as an audio file. */
@@ -56,6 +58,7 @@ interface Item {
 export function FileUploader({
   purpose,
   accept,
+  picker = true,
   camera = false,
   voice = false,
   maxFiles = 20,
@@ -183,58 +186,64 @@ export function FileUploader({
       <span id={`${id}-label`} className="text-label font-medium text-text">
         {label}
       </span>
-      <div
-        className="flex flex-wrap items-center gap-2"
-        role="group"
-        aria-labelledby={`${id}-label`}
-      >
-        <input
-          ref={pick}
-          type="file"
-          accept={accept}
-          multiple
-          hidden
-          data-testid="file-uploader-input"
-          onChange={(event) => {
-            add(event.currentTarget.files);
-            event.currentTarget.value = "";
-          }}
-        />
-        <Button
-          type="button"
-          variant="secondary"
-          iconLeft={<Paperclip />}
-          disabled={disabled || full}
-          onClick={() => pick.current?.click()}
+      {(picker || camera || voice) && (
+        <div
+          className="flex flex-wrap items-center gap-2"
+          role="group"
+          aria-labelledby={`${id}-label`}
         >
-          {t("add")}
-        </Button>
-        {camera && (
-          <>
-            <input
-              ref={shoot}
-              type="file"
-              accept="image/*,video/*"
-              capture="environment"
-              hidden
-              onChange={(event) => {
-                add(event.currentTarget.files);
-                event.currentTarget.value = "";
-              }}
-            />
-            <Button
-              type="button"
-              variant="secondary"
-              iconLeft={<Camera />}
-              disabled={disabled || full}
-              onClick={() => shoot.current?.click()}
-            >
-              {t("camera")}
-            </Button>
-          </>
-        )}
-        {voice && <VoiceRecorder disabled={disabled || full} onFile={(file) => add([file])} />}
-      </div>
+          {picker && (
+            <>
+              <input
+                ref={pick}
+                type="file"
+                accept={accept}
+                multiple
+                hidden
+                data-testid="file-uploader-input"
+                onChange={(event) => {
+                  add(event.currentTarget.files);
+                  event.currentTarget.value = "";
+                }}
+              />
+              <Button
+                type="button"
+                variant="secondary"
+                iconLeft={<Paperclip />}
+                disabled={disabled || full}
+                onClick={() => pick.current?.click()}
+              >
+                {t("add")}
+              </Button>
+            </>
+          )}
+          {camera && (
+            <>
+              <input
+                ref={shoot}
+                type="file"
+                accept="image/*,video/*"
+                capture="environment"
+                hidden
+                onChange={(event) => {
+                  add(event.currentTarget.files);
+                  event.currentTarget.value = "";
+                }}
+              />
+              <Button
+                type="button"
+                variant="secondary"
+                iconLeft={<Camera />}
+                disabled={disabled || full}
+                onClick={() => shoot.current?.click()}
+              >
+                {t("camera")}
+              </Button>
+            </>
+          )}
+          {voice && <VoiceRecorder disabled={disabled || full} onFile={(file) => add([file])} />}
+        </div>
+      )}
       {hint && <p className="text-secondary text-text-muted">{hint}</p>}
       {items.length > 0 && (
         <ul className="flex flex-col gap-2" aria-label={t("list")}>

@@ -10,6 +10,7 @@ import { Button, IconButton, buttonVariants } from "./button";
 import { Checkbox, Switch } from "./checkbox";
 import { Dialog, Drawer } from "./dialog";
 import { Field } from "./field";
+import { FoldCard } from "./fold-card";
 import { Input, Textarea } from "./input";
 import { ProgressBar } from "./progress-bar";
 import { RadioGroup } from "./radio-group";
@@ -207,5 +208,27 @@ describe("display primitives", () => {
     expect(screen.getByText("Details panel")).toBeVisible();
     await userEvent.click(screen.getByRole("tab", { name: /History/ }));
     expect(screen.getByText("History panel")).toBeVisible();
+  });
+});
+
+describe("FoldCard", () => {
+  it("starts folded, mounts its content only when opened", async () => {
+    renderWithIntl(
+      <FoldCard title="Equipment">
+        <p>Kleemann</p>
+      </FoldCard>,
+    );
+    expect(screen.queryByText("Kleemann")).toBeNull();
+    await userEvent.click(screen.getByText("Equipment"));
+    expect(await screen.findByText("Kleemann")).toBeInTheDocument();
+  });
+
+  it("can start open", () => {
+    renderWithIntl(
+      <FoldCard title="Location" defaultOpen>
+        <p>Map</p>
+      </FoldCard>,
+    );
+    expect(screen.getByText("Map")).toBeInTheDocument();
   });
 });
