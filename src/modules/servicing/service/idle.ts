@@ -3,11 +3,18 @@ import type { z } from "zod";
 import { recordAudit } from "@/modules/audit";
 import { type ActorContext, authorize, type PermissionCode } from "@/platform/actor";
 import type { Db, DbExecutor, Tx } from "@/platform/db/transaction";
+import { todayInChisinau } from "@/platform/dates";
 import { newId } from "@/platform/ids";
 import { emit } from "@/platform/outbox";
 import { Conflict, NotFound, ValidationFailed } from "@/platform/problem";
 
-import { type IdleRow, insertIdlePeriod, selectIdlePeriod, updateIdlePeriod } from "../db/records";
+import {
+  type IdleRow,
+  insertIdlePeriod,
+  selectIdlePeriod,
+  selectStoppedElevatorIds,
+  updateIdlePeriod,
+} from "../db/records";
 import {
   confirmIdlePeriodSchema,
   endIdlePeriodSchema,
@@ -210,4 +217,17 @@ export async function replaceIdlePeriod(
     }),
   );
   return { id };
+}
+
+/**
+ * Lifts stopped today (a reported or confirmed idle period covers today), for
+ * the elevator map: it shows them red to everyone who sees the map (ADR-071).
+ */
+export async function listStoppedElevatorIds(
+  db: DbExecutor,
+  ctx: ActorContext,
+  deps: Deps = {},
+): Promise<string[]> {
+  authorize(ctx, "register.map.read");
+  return selectStoppedElevatorIds(db, todayInChisinau(nowOf(deps)));
 }

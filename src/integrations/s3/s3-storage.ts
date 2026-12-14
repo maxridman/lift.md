@@ -41,6 +41,10 @@ const isMissing = (error: unknown) =>
   error instanceof S3ServiceException &&
   (error.$metadata.httpStatusCode === 404 || error.name === "NotFound");
 
+const isUnsatisfiable = (error: unknown) =>
+  error instanceof S3ServiceException &&
+  (error.$metadata.httpStatusCode === 416 || error.name === "InvalidRange");
+
 export function createS3Storage(options: S3StorageOptions) {
   const credentials = {
     accessKeyId: options.accessKeyId,
@@ -183,6 +187,28 @@ export function createS3Storage(options: S3StorageOptions) {
           await reader.cancel().catch(() => undefined);
         }
       })();
+    },
+    /**
+     * Bytes `start` to `end` (inclusive) of an object, for the map tiles route
+     * (ADR-071). Null when the object is missing or the range starts past its end.
+     */
+    async getRange(key: string, start: number, end: number) {
+      try {
+        const result = await client.send(
+          new GetObjectCommand({ Bucket, Key: key, Range: `bytes=${start}-${end}` }),
+        );
+        if (!result.Body) throw new Error("empty object body");
+        const total = Number(/\/(\d+)$/.exec(result.ContentRange ?? "")?.[1] ?? NaN);
+        const bytes = await result.Body.transformToByteArray();
+        return {
+          bytes,
+          totalBytes: Number.isFinite(total) ? total : bytes.byteLength,
+          etag: result.ETag ?? null,
+        };
+      } catch (error) {
+        if (isMissing(error) || isUnsatisfiable(error)) return null;
+        throw error;
+      }
     },
     async copy(fromKey: string, toKey: string) {
       await client.send(

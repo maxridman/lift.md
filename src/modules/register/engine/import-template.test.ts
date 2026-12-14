@@ -179,6 +179,28 @@ describe("parseImportRow", () => {
     expect(c.errors).toEqual([{ field: "idle_fee_policy", code: "invalid" }]);
   });
 
+  it("reads a map pin from Latitude and Longitude, both or neither, inside Moldova (ADR-071)", () => {
+    const base = {
+      external_ref: "B-1",
+      client_ref: "C-1",
+      type: "residential",
+      address_line: "x 1",
+    };
+    const ok = parseImportRow("buildings", { ...base, latitude: "47,0245", longitude: "28.8323" });
+    expect(ok.errors).toEqual([]);
+    expect(ok.value).toMatchObject({ pin: { lat: 47.0245, lon: 28.8323 } });
+    expect(parseImportRow("buildings", base).value).toMatchObject({ pin: null });
+    expect(parseImportRow("buildings", { ...base, latitude: "47.02" }).errors).toEqual([
+      { field: "longitude", code: "coordinate" },
+    ]);
+    expect(
+      parseImportRow("buildings", { ...base, latitude: "44.43", longitude: "26.10" }).errors,
+    ).toEqual([{ field: "latitude", code: "outside_moldova" }]);
+    expect(
+      parseImportRow("buildings", { ...base, latitude: "47°01'", longitude: "28.8" }).errors,
+    ).toEqual([{ field: "latitude", code: "coordinate" }]);
+  });
+
   it("lists every template column once", () => {
     for (const sheet of Object.values(TEMPLATE)) {
       const keys = sheet.columns.map((c) => c.key);

@@ -19,6 +19,27 @@ export interface TelegramWebApp {
   };
   showScanQrPopup(params: { text?: string }, callback: (text: string) => boolean | void): void;
   closeScanQrPopup(): void;
+  /** Bot API 8.0+: the phone's location through Telegram's own permission (ADR-071). */
+  LocationManager?: TelegramLocationManager;
+}
+
+/** Telegram's LocationManager (Bot API 8.0, core.telegram.org/bots/webapps#locationmanager). */
+export interface TelegramLocationManager {
+  isInited: boolean;
+  isLocationAvailable: boolean;
+  isAccessRequested: boolean;
+  isAccessGranted: boolean;
+  init(callback?: () => void): void;
+  /** Null when the user refused or the location isn't available. */
+  getLocation(callback: (data: TelegramLocationData | null) => void): void;
+  openSettings(): void;
+}
+
+export interface TelegramLocationData {
+  latitude: number;
+  longitude: number;
+  /** Metres, or null when unknown. */
+  horizontal_accuracy: number | null;
 }
 
 declare global {

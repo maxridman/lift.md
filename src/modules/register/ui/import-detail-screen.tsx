@@ -72,6 +72,8 @@ const ROW_ERRORS = new Set([
   "email",
   "phone",
   "integer",
+  "coordinate",
+  "outside_moldova",
   "date",
   "month",
   "money",

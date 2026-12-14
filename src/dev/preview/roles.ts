@@ -8,7 +8,7 @@ import { previewMarker } from "./marker";
  */
 export { previewMarker };
 
-const ALL_STAFF: PermissionCode[] = ["identity.self.manage", "register.read"];
+const ALL_STAFF: PermissionCode[] = ["identity.self.manage", "register.read", "register.map.read"];
 
 export const PREVIEW_ROLE_PERMISSIONS: Partial<Record<RoleCode, PermissionCode[]>> = {
   admin: [
@@ -18,6 +18,7 @@ export const PREVIEW_ROLE_PERMISSIONS: Partial<Record<RoleCode, PermissionCode[]
     "register.client.write",
     "register.import",
     "register.qr.manage",
+    "register.location.write",
     "admin.jobs.read",
     "admin.integrations.manage",
   ],
@@ -48,6 +49,7 @@ export const PREVIEW_ROLE_PERMISSIONS: Partial<Record<RoleCode, PermissionCode[]
     "register.building.write",
     "register.elevator.write",
     "register.qr.manage",
+    "register.location.write",
     "servicing.read",
     "servicing.idle.write",
     "servicing.idle.confirm",

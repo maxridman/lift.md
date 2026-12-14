@@ -484,6 +484,13 @@
       "when": 1797193649674,
       "tag": "0068_mobile_telegram_login",
       "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1797237154865,
+      "tag": "0069_elevator_map_locations",
+      "breakpoints": true
     }
   ]
 }

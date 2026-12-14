@@ -32,9 +32,9 @@ export interface Existing {
   idnos: Map<string, { id: string }>;
   buildings: Map<
     string,
-    { id: string; clientId: string; archived: boolean } & Omit<
+    { id: string; clientId: string; archived: boolean; pinned: boolean } & Omit<
       BuildingRow,
-      "externalRef" | "clientRef"
+      "externalRef" | "clientRef" | "pin"
     >
   >;
   elevators: Map<
@@ -247,6 +247,8 @@ export function planImport(rows: readonly InputRow[], existing: Existing): Plann
           if (client.id !== have.clientId) fail(row, "client_ref", "change_in_app");
           else {
             const changed = changedFields(value, have, BUILDING_FIELDS);
+            // A pin from the file only fills a building that has none (ADR-071).
+            if (value.pin && !have.pinned) changed.push("pin");
             if (changed.length) {
               row.outcome = "update";
               row.action = { sheet: "buildings", op: "update", id: have.id, value, changed };
