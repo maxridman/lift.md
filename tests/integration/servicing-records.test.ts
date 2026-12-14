@@ -319,13 +319,14 @@ describeWithDb("servicing records", () => {
       db,
       technician,
       { elevatorId: id, from: "2026-10-02", reason: "breakdown" },
-      deps,
+      december,
     );
     await confirmIdlePeriod(db, head, { idlePeriodId: stop }, deps);
-    // A confirmed stop is billed: the technician can't end it, the head of servicing can.
+    // Before 2026-10-06 (deps.now is 2026-06-15) the technician can't name that
+    // day yet (Max 2026-12-14); the head of servicing can.
     await expect(
       endIdlePeriod(db, technician, { idlePeriodId: stop, returnedOn: "2026-10-06" }, deps),
-    ).rejects.toMatchObject({ status: 403 });
+    ).rejects.toMatchObject({ status: 422 });
     await endIdlePeriod(
       db,
       head,
