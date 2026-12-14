@@ -105,7 +105,7 @@ export {
 } from "./forms/search-combobox";
 export { UnsavedChangesGuard } from "./forms/unsaved-changes-guard";
 export { FormDrawer } from "./forms/form-drawer";
-export { useProblem } from "./forms/use-problem";
+export { callAction, useProblem } from "./forms/use-problem";
 export { useIdempotencyKey } from "./forms/use-idempotency-key";
 export { FileUploader, type FileUploaderProps } from "./files/file-uploader";
 export { FilePicker } from "./files/file-picker";

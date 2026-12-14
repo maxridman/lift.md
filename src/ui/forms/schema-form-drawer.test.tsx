@@ -84,6 +84,33 @@ describe("SchemaFormDrawer", () => {
     expect(onOpenChange).not.toHaveBeenCalledWith(false);
   });
 
+  it("says the page is out of date when the server no longer knows the action", async () => {
+    const action = vi
+      .fn()
+      .mockRejectedValue(
+        new Error('Server Action "40fb86" was not found on the server. Read more: ...'),
+      );
+    const { onOpenChange } = renderFeeForm(action);
+    await userEvent.type(await screen.findByRole("textbox", { name: /Monthly fee/ }), "100");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(
+      (await screen.findAllByText("The CRM was updated. Reload the page and try again.")).length,
+    ).toBeGreaterThan(0);
+    expect(onOpenChange).not.toHaveBeenCalledWith(false);
+  });
+
+  it("shows a connection error when the action call itself fails", async () => {
+    const action = vi.fn().mockRejectedValue(new TypeError("Failed to fetch"));
+    const { onOpenChange } = renderFeeForm(action);
+    await userEvent.type(await screen.findByRole("textbox", { name: /Monthly fee/ }), "100");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(
+      (await screen.findAllByText("Couldn't reach the server. Check the connection and try again."))
+        .length,
+    ).toBeGreaterThan(0);
+    expect(onOpenChange).not.toHaveBeenCalledWith(false);
+  });
+
   it("refuses an empty fee before calling the server", async () => {
     const action = vi.fn();
     renderFeeForm(action);
