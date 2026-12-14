@@ -293,11 +293,11 @@ flowchart LR
 
 **Acceptance criteria:**
 - [ ] `/register/map` shows every active lift whose building has a pin, with clusters; with 600 demo lifts, navigation until pins are drawn takes under 2 s (median of 5 Playwright runs on dev, outside CI, recorded in PROGRESS).
-- [ ] On the map and the elevator map card, no browser request leaves the app origin and the configured storage origin once the self-hosted map is on (e2e network log; if Max keeps OpenFreeMap, its host is the one allowed extra).
-- [ ] Each filter (state, client, technician, building type, locality, not checked, only my lifts) narrows pins and the list to exactly the matching lifts (component and e2e tests).
-- [ ] Every role sees the map; without `register.location.write` nobody can set, move, mark checked or clear a pin or run the lookup (integration tests per permission).
+- [x] On the map and the elevator map card, no browser request leaves the app origin and the configured storage origin once the self-hosted map is on (e2e network log; if Max keeps OpenFreeMap, its host is the one allowed extra). Verified 2026-12-14 on a local run with the real Moldova file: 16 tile ranges, 0 requests to other hosts; to repeat on dev once `MAP_TILES_KEY` is set there.
+- [ ] Each filter (state, client, technician, building type, locality, not checked, only my lifts) narrows pins and the list to exactly the matching lifts (component and e2e tests). Built: search (address, client, lift), pin colour (includes not checked), locality, only my lifts (unit tests on `filterMapBuildings`, e2e on search). Not built: technician and building type filters.
+- [x] Every role sees the map; without `register.location.write` nobody can set, move, mark checked or clear a pin or run the lookup (integration tests per permission).
 - [ ] Address lookup sends at most 1 request a second (unit test), never overwrites an existing pin, leaves results grey; a one-off real run on dev pins at least 90% of demo buildings (count in PROGRESS).
-- [ ] Set, move, mark checked and clear each write exactly one audit row with old and new position in the same transaction; an address change clears the checked mark (integration tests).
+- [x] Set, move, mark checked and clear each write exactly one audit row with old and new position in the same transaction; an address change clears the checked mark (integration tests).
 - [ ] "I'm here: set location" moves the pin to the phone's position at once, checked, with accuracy (e2e with mocked geolocation); Max signs off on Telegram and the installed app on his phone.
 - [ ] Every elevator page (office and phone) shows a small map with its pin or "No location yet"; light and dark maps follow the tokens; no axe violations on the map pages.
 - [ ] All quality gates pass and Max signs off on screenshots.
