@@ -209,6 +209,12 @@ const serverEnvSchema = z
         .regex(/^\+?[0-9 ()-]{6,20}$/, { message: "a phone number" })
         .optional(),
     ),
+    // Print gateway in the worker (ADR-071): the port Zebra printers (and the demo
+    // printer, over loopback) connect to. 0 turns it off.
+    PRINT_GATEWAY_PORT: z.preprocess(
+      (value) => (value === "" || value === undefined ? undefined : Number(value)),
+      z.number().int().min(0).max(65535).default(8080),
+    ),
     // Company directory (ADR-046, ADR-062): the ASP open-data page and the worker's
     // schedule (cron in Europe/Chisinau). An empty schedule turns the run off.
     ASP_REGISTER_PAGE_URL: z.preprocess(
