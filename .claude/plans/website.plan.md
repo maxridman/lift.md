@@ -24,7 +24,7 @@ The site wins new installation and servicing contracts and tells existing client
 6. Every old WordPress URL (list captured before the switch) answers 301 to its new page; a redirect test walks the full list.
 7. `sitemap.xml` with `hreflang` alternates, `robots.txt`, canonical URLs, Organization + LocalBusiness JSON-LD that validates in Google's Rich Results test.
 8. CI builds and tests the website on every PR that touches it; the CRM jobs don't run for website-only changes.
-9. Max signs off the design (homepage mockup) before the other pages, and the finished site on the preview URL before DNS moves.
+9. Max signs off the design (homepage mockup) before the other pages, and the finished site at **https://new.lift.md** before lift.md moves (Max 2026-12-14: "it shall be new.lift.md for check and tests before final deployment").
 
 ## 3. Site structure
 
@@ -50,7 +50,7 @@ The site wins new installation and servicing contracts and tells existing client
 
 ## 5. Inquiry form to CRM (sales module)
 
-- The form (name, company, phone, email, building address or town, what they need: new lift, servicing, modernisation, repair, other; message; consent tick) posts to **`POST https://crm.lift.md/api/v1/public/inquiries`**. CORS allows only `https://lift.md` origins.
+- The form (name, company, phone, email, building address or town, what they need: new lift, servicing, modernisation, repair, other; message; consent tick) posts to **`POST https://crm.lift.md/api/v1/public/inquiries`**. CORS allows only `https://lift.md`, `https://www.lift.md` and, during testing, `https://new.lift.md`; Turnstile's allowed hostnames match.
 - New table `sales.web_inquiry` (status `pending_check`, `new`, `converted`, `spam`, `dismissed`; language; page it came from; IP hash, not the raw IP), migration in the sales module. The endpoint is unauthenticated, so it acts as a fixed system actor that holds only the new permission `sales.inquiry.submit`; it validates with Zod, checks honeypot and fill time, rate-limits per IP, writes the row and an outbox event in one transaction, with an audit row.
 - **Turnstile** (Cloudflare's free, invisible captcha) is verified by the **worker**, not inside the request, to keep the "no external calls inside a request" rule: the worker calls `siteverify` and moves the row to `new` (bell to holders of `sales.inquiry.read`, optional email to a sales address) or to `spam`.
 - CRM page **Sales > Website Inquiries**: list, open, "Create Lead" (the existing `createLead` with source `website`, links the inquiry), "Mark Spam", "Dismiss". Permissions `sales.inquiry.read` and `sales.inquiry.manage` for Sales, Management, Global Admin.
@@ -61,7 +61,7 @@ The site wins new installation and servicing contracts and tells existing client
 - Per-page title and description in each language, `hreflang`, canonical URLs, Open Graph images, JSON-LD (Organization, LocalBusiness with address, phones, opening hours; Service per service page).
 - Keyword focus on real Moldovan searches: "lifturi Chișinău", "montare lift", "deservire lift", "modernizare ascensor", "лифты Кишинёв", "обслуживание лифтов".
 - 301 redirects from every old WordPress URL (`/equipment/...`, `/works/...`, `/about-us/`, `/ru/...`, `/en/...`) to the new pages, so search ranking carries over.
-- Launch: preview URL for Max's review, then Max points `lift.md` and `www` DNS to the new host in Cloudflare; WordPress stays untouched for two weeks as a fallback, then Max cancels its hosting. Google Business Profile updated with the new link.
+- Launch in two steps. **Test at new.lift.md:** every build of `main` deploys there (a Cloudflare custom domain, `noindex` header and `Disallow: /` so Google never indexes the copy); Max and staff check pages, languages, phones and the form end to end, with test inquiries landing in the dev CRM. **Final switch:** after Max's sign-off, the same build goes to `lift.md` and `www` in Cloudflare (Max does the DNS step), `noindex` removed; WordPress stays untouched for two weeks as a fallback, then Max cancels its hosting. Google Business Profile updated with the new link.
 
 ## 7. Questions for Max
 
@@ -78,7 +78,7 @@ The site wins new installation and servicing contracts and tells existing client
 3. **Pages:** all pages and content collections in RO/RU/EN, carried-over products and projects.
 4. **Inquiries in the CRM:** table, endpoint, worker Turnstile check, Sales > Website Inquiries page, tests (unit, integration on real Postgres, e2e), docs (DATABASE, API, SECURITY, FRONTEND-ARCHITECTURE).
 5. **SEO and redirects:** metadata, JSON-LD, sitemap, 301 map captured from the live WordPress site.
-6. **Launch:** preview deploy, Max's review, DNS steps for Max, Search Console and Business Profile.
+6. **Launch:** deploy to new.lift.md from phase 2 on (so Max can follow progress there), Max's review and tests there, then the final switch to lift.md (DNS steps for Max), Search Console and Business Profile.
 
 Quality gates per [.claude/rules/quality-gates.md](../rules/quality-gates.md): code review, security review (the public endpoint is new unauthenticated surface), database review for the migration, verification-loop, docs and PROGRESS updated, ECC audit after launch.
 
