@@ -61,6 +61,7 @@ const checklist = (over: Partial<MonthChecklist> = {}): MonthChecklist => ({
     noVatRule: 0,
     zeroFee: 0,
     draftTotalBani: 300000n,
+    monthTotalBani: 300000n,
   },
   ready: true,
   ...over,

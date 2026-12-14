@@ -234,6 +234,7 @@ export async function countMonthStatements(db: DbExecutor, month: string) {
     no_vat_rule: number;
     zero_fee: number;
     total_bani: string;
+    month_total_bani: string;
   }>(sql`
     SELECT count(DISTINCT s.id)::int AS statements,
            count(*) FILTER (WHERE v.status = 'draft')::int AS drafts,
@@ -242,7 +243,14 @@ export async function countMonthStatements(db: DbExecutor, month: string) {
            count(DISTINCT s.id) FILTER (WHERE s.inputs_stale)::int AS inputs_stale,
            count(*) FILTER (WHERE v.status = 'draft' AND v.warnings @> '[{"code":"NO_VAT_RULE"}]')::int AS no_vat_rule,
            count(*) FILTER (WHERE v.status = 'draft' AND v.warnings @> '[{"code":"ZERO_FEE"}]')::int AS zero_fee,
-           coalesce(sum(v.total_bani) FILTER (WHERE v.status = 'draft'), 0)::text AS total_bani
+           coalesce(sum(v.total_bani) FILTER (WHERE v.status = 'draft'), 0)::text AS total_bani,
+           (SELECT coalesce(sum(cur.total_bani), 0)
+              FROM (SELECT DISTINCT ON (cv.statement_id) cv.total_bani
+                      FROM billing.statement cs
+                      JOIN billing.statement_version cv ON cv.statement_id = cs.id
+                     WHERE cs.period_month = ${month}::date AND cs.source = 'period'
+                       AND cv.status NOT IN ('superseded','cancelled')
+                     ORDER BY cv.statement_id, cv.version_no DESC) cur)::text AS month_total_bani
       FROM billing.statement s
       LEFT JOIN billing.statement_version v ON v.statement_id = s.id
             AND v.status NOT IN ('superseded','cancelled')
@@ -257,6 +265,8 @@ export async function countMonthStatements(db: DbExecutor, month: string) {
     noVatRule: Number(r.no_vat_rule),
     zeroFee: Number(r.zero_fee),
     draftTotalBani: BigInt(r.total_bani),
+    /** Each statement counted once, at its newest version (draft or approved). */
+    monthTotalBani: BigInt(r.month_total_bani),
   };
 }
 
