@@ -3324,6 +3324,8 @@
     "due": "due {date}",
     "listMore": "…and more in the CRM.",
     "alreadyNoted": "Already noted: {action}. It waits for the office.",
+    "alreadyNotedWith": "Already noted: {action}: {detail}. It waits for the office.",
+    "notedWith": "Noted: {action}: {detail}. The office will review it.",
     "sentPrivately": "I sent you the list in a private message.",
     "kindIdleStart": "lift stopped",
     "kindIdleEnd": "lift back in service",

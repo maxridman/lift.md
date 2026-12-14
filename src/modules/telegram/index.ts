@@ -53,6 +53,7 @@ export {
   FETCH_SUBSCRIBER,
   type FetchDeps,
   fetchMedia,
+  sweepUnheardVoices,
   type FetchOutcome,
   MEDIA_RECEIVED,
 } from "./service/media";

@@ -3324,6 +3324,8 @@
     "due": "termen {date}",
     "listMore": "…și altele în CRM.",
     "alreadyNoted": "Deja notat: {action}. Așteaptă verificarea biroului.",
+    "alreadyNotedWith": "Deja notat: {action}: {detail}. Așteaptă verificarea biroului.",
+    "notedWith": "Notat: {action}: {detail}. Biroul va verifica.",
     "sentPrivately": "V-am trimis lista în mesaj privat.",
     "kindIdleStart": "lift oprit",
     "kindIdleEnd": "lift repus în funcțiune",

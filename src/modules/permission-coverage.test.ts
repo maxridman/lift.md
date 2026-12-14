@@ -118,6 +118,8 @@ const NOT_SERVICES: Record<string, string> = {
     "Mini App sign-in before any actor: authenticated by Telegram's signature (ADR-066)",
   "telegram.processUpdate": "worker handler for a stored update; acts as the bot's system actor",
   "telegram.sweepTelegramInbox": "worker sweep, no actor",
+  "telegram.sweepUnheardVoices":
+    "worker sweep, no actor; lets the bot ask about voice reports never heard (empty transcript)",
   "telegram.causeId": "pure helper (a reply's id from its cause)",
   "telegram.sendOutbound": "worker handler for a message an authorized change queued",
   "telegram.fetchMedia":

@@ -7,6 +7,7 @@ import {
   needsDetail,
   parsePart,
   proposalFor,
+  saysStopped,
 } from "./actions";
 
 const ID = "01936b2a-7c00-7000-8000-000000000001";
@@ -92,5 +93,31 @@ describe("proposalFor", () => {
     expect(part.proposal).toMatchObject({ part_name: "anchor bolts", quantity: 40, unit: "buc" });
     const long = proposalFor("progress", { detail: "a".repeat(900), at });
     expect((long.proposal.summary as string).length).toBe(500);
+  });
+});
+
+describe("saysStopped (how technicians write it, Max's group 2026-12-14)", () => {
+  it.each([
+    "Аэропорт, не работает лебедка",
+    "Hotelul Berd's, liftul stationeaza",
+    "Strada Ialoveni 136A, liftul staționează",
+    "Lipcani 7 scara 2, nu functioneaza",
+    "лифт стоит, сломался контактор",
+    "Liftul stă, contactorul",
+    "lift ne rabotaet",
+  ])("hears a stop in %s", (text) => {
+    expect(saysStopped(text)).toBe(true);
+  });
+
+  it.each([
+    "L-000001 revizie",
+    "Puskin 47/5 APM este in functie",
+    "liftul eate in functie",
+    "am reparat defectul, in functie",
+    "de comandat opritor",
+    "стоит заказать башмаки",
+    "",
+  ])("hears no stop in %s", (text) => {
+    expect(saysStopped(text)).toBe(false);
   });
 });

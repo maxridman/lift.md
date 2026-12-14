@@ -400,6 +400,13 @@ Status values: `not started`, `planning`, `in progress`, `in review`, `done`, `b
 - **Infrastructure (Max chose "Set them up now"):** Railway `clamav` (worker `CLAMD_URL`, rescan of 11 files, none infected) and `telegram-bot-api` (PR 81 dropped the Dockerfile `VOLUME` line Railway refuses; Max logged the bot out of the cloud API; worker `TELEGRAM_API_ROOT`/`TELEGRAM_FILE_ROOT`). An 80 MB video was stored and scanned clean at 20:12 UTC.
 - **Status:** `done`.
 
+### M5 bot after Max's live test (2026-12-14, ADR-063 amendment)
+
+- **Built:** "Lift stopped" reuses the reason the report already gave (model suggestion or the report's stop words) and answers "Notat: ..." instead of asking; a voice note after "Other" is taken as the answer once heard; a voice report waits for its transcript before asking (one question, not two), with a one-minute sweep (`sweepUnheardVoices`) that asks after 3 minutes when no transcript came; understand prompt learns place names (`place`), `sc.`/`bl.`/`APM` and status words from the maintenance group's real messages; faster polling (relay 250 ms, Telegram queues 0.5 s). Measured before: 2.7 to 5.3 s from message to reply, about 3 s of it the model.
+- **Tests:** unit `actions.test.ts` (stop words, negatives like "de comandat opritor", "стоит заказать"), `understand.test.ts` (`place`); integration `telegram-picker.test.ts` (voice after Other, one question per voice, too-large voice, 3-minute sweep, stop reason reused and not added twice).
+- **Reviews (2026-12-14):** TypeScript review: one high (a voice report could get no reply if no transcript ever came) fixed by the sweep; mediums fixed (report's own words no longer answer its own "Other" question, whole-word stop cues, part/materials presses no longer silenced by a model part, stale detail question closed, audit row for empty transcripts). Security review: no critical or high.
+- **Open:** a voice answer to "Why is the lift stopped?" is still ignored; one message naming several lifts ("Dacia 62 bloc B sc.1,2,3") picks one; office replies in the group from a linked account are treated as reports; pressing "Lift stopped" before the model has sorted the report can leave two stop suggestions for the office to merge; a transcript arriving after the 3-minute sweep is not stored (the office listens to the note).
+
 ### Mobile app (2026-12-13, ADR-066)
 
 - **Built:** see the milestone row. No new dependency; no CSP change (nonce plus `'strict-dynamic'`, ADR-066 as built).
