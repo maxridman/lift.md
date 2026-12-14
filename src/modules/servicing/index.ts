@@ -15,6 +15,7 @@ export {
   recordIdlePeriod,
   rejectIdlePeriod,
   replaceIdlePeriod,
+  setIdleBillingExclusion,
 } from "./service/idle";
 export {
   approveSparePart,
@@ -22,6 +23,7 @@ export {
   linkProcurementRequest,
   unlinkProcurementRequest,
   PART_PROCUREMENT_REQUESTED,
+  priceSparePart,
   recordSparePart,
   rejectSparePart,
   sendPartToProcurement,
@@ -48,6 +50,7 @@ export {
   listOngoingIdlePeriods,
   listOpenStops,
   listReportedIdlePeriods,
+  listUnpricedParts,
   listRequestedParts,
   type OpenIdle,
   type OpenStop,

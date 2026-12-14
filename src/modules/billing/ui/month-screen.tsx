@@ -378,6 +378,11 @@ export function MonthScreen({
                 href={canSeeServicing ? "/servicing/parts" : undefined}
               />
               <CheckItem
+                ok={checklist.servicing.unpricedParts === 0}
+                text={t("checklist.unpricedParts", { count: checklist.servicing.unpricedParts })}
+                href={canSeeServicing ? "/servicing/parts#awaiting-price" : undefined}
+              />
+              <CheckItem
                 ok={checklist.servicing.openEndedIdle === 0}
                 soft
                 text={t("checklist.openEndedIdle", { count: checklist.servicing.openEndedIdle })}

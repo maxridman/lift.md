@@ -30,6 +30,7 @@ import { Conflict, NotFound } from "@/platform/problem";
 
 import { selectLiveLinkByTg } from "../db/links";
 import { targetOf } from "../db/messages";
+import { hasPendingHistorySibling } from "../db/suggestions";
 import {
   countPendingInSection,
   lockSuggestion,
@@ -59,7 +60,7 @@ import { selectVisitMessages } from "../db/visits";
  */
 export const SUGGESTION_DECIDED = "telegram.suggestion.decided.v1";
 
-const PERMISSION: Record<Section, PermissionCode> = {
+export const PERMISSION: Record<Section, PermissionCode> = {
   maintenance: "telegram.review.maintenance",
   installation: "telegram.review.installation",
 };
@@ -108,7 +109,7 @@ export interface QueryReport {
  * Refuses an actor holding neither review permission before any input or
  * database work; the section's own permission is checked once it is known.
  */
-function authorizeReviewer(ctx: ActorContext): void {
+export function authorizeReviewer(ctx: ActorContext): void {
   if (!can(ctx, PERMISSION.maintenance) && !can(ctx, PERMISSION.installation)) {
     authorize(ctx, PERMISSION.maintenance);
   }
@@ -367,6 +368,18 @@ export async function confirmSuggestion(
         case "part": {
           const partName = data.partName ?? proposal.part_name ?? text;
           if (!partName) throw new Conflict("part_name_required");
+          // The photo of the part goes with it to the purchase request (CRM revision 1,
+          // remark 2), unless a visit or note of the same report still waits to take
+          // the photos into the lift's history: that record keeps them.
+          const sibling = await hasPendingHistorySibling(tx, {
+            suggestionId: s.id,
+            visitId: row.message.visitId,
+            rootId: row.message.burstRootId ?? row.message.id,
+          });
+          const taken = sibling
+            ? { moved: [] as string[], left: 0 }
+            : await takeReportMedia(tx, ctx, row.message, "servicing");
+          media = { moved: taken.moved.length, left: taken.left };
           const { id } = await recordSparePart(
             tx,
             ctx,
@@ -377,7 +390,7 @@ export async function confirmSuggestion(
               quantity: data.quantity ?? quantityOf(proposal.quantity),
               unit: data.unit ?? proposal.unit?.trim().slice(0, MAX_UNIT) ?? "buc",
             },
-            servicing,
+            { ...servicing, transferredFileIds: taken.moved },
           );
           appliedRef = `servicing.spare_part_charge:${id}`;
           break;
@@ -487,6 +500,41 @@ export async function confirmSuggestion(
     });
     await tellSender(tx, ctx, row, "confirmed", null);
     return { outcome: "confirmed", appliedRef };
+  });
+}
+
+/** "Resolved" on a query card (CRM revision 1, remark 7): every chip it still holds. */
+export const resolveSuggestionsSchema = z.object({
+  items: z
+    .array(z.object({ id: z.uuid(), version: z.number().int().min(1) }))
+    .min(1)
+    .max(50)
+    .refine((items) => new Set(items.map((i) => i.id)).size === items.length, {
+      message: "duplicate",
+    }),
+});
+
+/**
+ * Confirms all the suggestions of one card, in the order given, in one
+ * transaction (CRM revision 1, remark 7): each as its own confirm would,
+ * with the values it suggested. One that can't be applied (a part with no
+ * name, a return with no open stop) refuses the lot, so nothing half-applies.
+ */
+export async function resolveSuggestions(
+  db: DbExecutor,
+  ctx: ActorContext,
+  input: z.input<typeof resolveSuggestionsSchema>,
+  deps: ReviewDeps,
+): Promise<{ confirmed: number }> {
+  authorizeReviewer(ctx);
+  const { items } = resolveSuggestionsSchema.parse(input);
+  return db.transaction(async (tx) => {
+    let confirmed = 0;
+    for (const item of items) {
+      const { outcome } = await confirmSuggestion(tx, ctx, item, deps);
+      if (outcome === "confirmed") confirmed += 1;
+    }
+    return { confirmed };
   });
 }
 

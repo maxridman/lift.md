@@ -12,6 +12,7 @@ import {
   type DataTableColumn,
   DateText,
   DescriptionList,
+  FileList,
   defineTableState,
   PageHeader,
   SchemaFormDrawer,
@@ -32,6 +33,12 @@ export interface RequestDetailView {
   version: number;
   origin: string;
   requester: string;
+  /** Who buys it, null when nobody was named (CRM revision 1, remark 2). */
+  assignee: string | null;
+  /** A link to the item, such as a shop page. */
+  referenceUrl: string | null;
+  /** Photos and files that show what to buy. */
+  files: { id: string; name: string; mimeType: string; sizeBytes: number }[];
   createdAt: string;
   neededBy: string | null;
   note: string | null;
@@ -161,6 +168,7 @@ export function RequestScreen({
             items={[
               { label: t("origin"), value: request.origin },
               { label: t("requester"), value: request.requester || "—" },
+              { label: t("assignee"), value: request.assignee || "—" },
               { label: t("requestedAt"), value: at(request.createdAt) },
               { label: t("neededBy"), value: at(request.neededBy) },
               { label: t("supplier"), value: request.supplier ?? "—" },
@@ -174,9 +182,32 @@ export function RequestScreen({
                 ? [{ label: t("cancelReason"), value: request.cancelReason, wide: true }]
                 : []),
               ...(request.note ? [{ label: t("note"), value: request.note, wide: true }] : []),
+              ...(request.referenceUrl
+                ? [
+                    {
+                      label: t("referenceUrl"),
+                      value: (
+                        <a
+                          href={request.referenceUrl}
+                          target="_blank"
+                          rel="noopener noreferrer nofollow"
+                          className="break-all text-primary hover:underline"
+                        >
+                          {request.referenceUrl}
+                        </a>
+                      ),
+                      wide: true,
+                    },
+                  ]
+                : []),
             ]}
           />
         </Card>
+        {request.files.length > 0 ? (
+          <Card title={t("files")}>
+            <FileList files={request.files} />
+          </Card>
+        ) : null}
         <DataTable
           tableId="procurement-request-lines"
           label={t("lines")}

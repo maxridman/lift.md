@@ -1,9 +1,15 @@
-import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, isNotNull, eq, inArray, isNull, sql } from "drizzle-orm";
 
 import type { DbExecutor } from "@/platform/db/transaction";
 import { NotFound } from "@/platform/problem";
 
-import { idlePeriod, serviceLogEntry, serviceLogFile, sparePartCharge } from "./schema";
+import {
+  idlePeriod,
+  serviceLogEntry,
+  serviceLogFile,
+  sparePartCharge,
+  sparePartFile,
+} from "./schema";
 
 /** Data access for idle periods, spare parts and the service log. Services authorize first. */
 
@@ -168,6 +174,8 @@ export async function selectBillableParts(
         isNull(sparePartCharge.deletedAt),
         eq(sparePartCharge.status, "approved"),
         eq(sparePartCharge.billable, true),
+        // A part approved without a price bills once the accountant prices it.
+        isNotNull(sparePartCharge.unitPriceBani),
         sql`(${sparePartCharge.billInMonth} = ${month}::date OR (${sparePartCharge.billInMonth} IS NULL AND ${sparePartCharge.installedOn} >= ${month}::date AND ${sparePartCharge.installedOn} < ${nextMonth}::date))`,
       ),
     )
@@ -334,6 +342,66 @@ export async function selectRequestedParts(db: DbExecutor, limit: number) {
     .limit(limit);
 }
 
+/** Approved billable parts still waiting for a price (CRM revision 1, remark 2), oldest first. */
+export async function selectUnpricedParts(db: DbExecutor, limit: number) {
+  return db
+    .select({
+      id: sparePartCharge.id,
+      elevatorId: sparePartCharge.elevatorId,
+      installedOn: sparePartCharge.installedOn,
+      partName: sparePartCharge.partName,
+      partCode: sparePartCharge.partCode,
+      quantity: sql<string>`trim_scale(${sparePartCharge.quantity})::text`,
+      unit: sparePartCharge.unit,
+      unitPriceBani: sparePartCharge.unitPriceBani,
+      billable: sparePartCharge.billable,
+      createdAt: sparePartCharge.createdAt,
+    })
+    .from(sparePartCharge)
+    .where(
+      and(
+        eq(sparePartCharge.status, "approved"),
+        eq(sparePartCharge.billable, true),
+        isNull(sparePartCharge.unitPriceBani),
+        isNull(sparePartCharge.deletedAt),
+      ),
+    )
+    .orderBy(sparePartCharge.createdAt, sparePartCharge.id)
+    .limit(limit);
+}
+
+export async function insertPartFiles(
+  db: DbExecutor,
+  sparePartId: string,
+  fileIds: readonly string[],
+  firstPosition = 0,
+): Promise<void> {
+  if (fileIds.length === 0) return;
+  await db
+    .insert(sparePartFile)
+    .values(fileIds.map((fileId, i) => ({ sparePartId, fileId, position: firstPosition + i })));
+}
+
+/** The files of the given parts, in their order. */
+export async function selectPartFiles(db: DbExecutor, sparePartIds: readonly string[]) {
+  if (sparePartIds.length === 0) return [];
+  return db
+    .select({ sparePartId: sparePartFile.sparePartId, fileId: sparePartFile.fileId })
+    .from(sparePartFile)
+    .where(inArray(sparePartFile.sparePartId, [...sparePartIds]))
+    .orderBy(sparePartFile.sparePartId, sparePartFile.position);
+}
+
+/** Which of these files some part already holds. */
+export async function selectLinkedPartFiles(db: DbExecutor, fileIds: readonly string[]) {
+  if (fileIds.length === 0) return [];
+  const rows = await db
+    .select({ fileId: sparePartFile.fileId })
+    .from(sparePartFile)
+    .where(inArray(sparePartFile.fileId, [...fileIds]));
+  return rows.map((r) => r.fileId);
+}
+
 /** Which of these files some log entry already holds. */
 export async function selectLinkedLogFiles(db: DbExecutor, fileIds: readonly string[]) {
   if (fileIds.length === 0) return [];
@@ -360,7 +428,12 @@ export async function selectLogFiles(db: DbExecutor, entryIds: readonly string[]
  * requested billable parts installed in it, and confirmed periods still open.
  */
 export async function countMonthOpenItems(db: DbExecutor, start: string, end: string) {
-  const result = await db.execute<{ reported: number; open_ended: number; parts: number }>(sql`
+  const result = await db.execute<{
+    reported: number;
+    open_ended: number;
+    parts: number;
+    unpriced: number;
+  }>(sql`
     SELECT
       (SELECT count(*)::int FROM servicing.idle_period
         WHERE deleted_at IS NULL AND status = 'reported'
@@ -370,12 +443,16 @@ export async function countMonthOpenItems(db: DbExecutor, start: string, end: st
           AND lower(period) < ${end}::date) AS open_ended,
       (SELECT count(*)::int FROM servicing.spare_part_charge
         WHERE deleted_at IS NULL AND status = 'requested' AND billable
-          AND installed_on >= ${start}::date AND installed_on < ${end}::date) AS parts`);
+          AND installed_on >= ${start}::date AND installed_on < ${end}::date) AS parts,
+      (SELECT count(*)::int FROM servicing.spare_part_charge
+        WHERE deleted_at IS NULL AND status = 'approved' AND billable AND unit_price_bani IS NULL
+          AND installed_on < ${end}::date) AS unpriced`);
   const row = result.rows[0]!;
   return {
     reportedIdle: Number(row.reported),
     openEndedIdle: Number(row.open_ended),
     requestedParts: Number(row.parts),
+    unpricedParts: Number(row.unpriced),
   };
 }
 

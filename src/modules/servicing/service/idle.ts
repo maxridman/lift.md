@@ -21,6 +21,7 @@ import {
   recordIdlePeriodSchema,
   rejectIdlePeriodSchema,
   replaceIdlePeriodSchema,
+  setIdleBillingExclusionSchema,
 } from "../schemas";
 import { actingUserId, assertOpenFrom, type Deps, mapConflicts, nowOf } from "./common";
 
@@ -156,12 +157,48 @@ export async function confirmIdlePeriod(
 }
 
 /** Tells billing that a confirmed period changed after confirmation (its drafts may be stale). */
-async function changed(tx: Tx, ctx: ActorContext, row: IdleRow, change: "ended" | "rejected") {
+async function changed(
+  tx: Tx,
+  ctx: ActorContext,
+  row: IdleRow,
+  change: "ended" | "rejected" | "billing",
+) {
   await emit(tx, ctx, {
     type: "servicing.idle_period.changed.v1",
     aggregateType: "idle_period",
     aggregateId: row.id,
     payload: { idlePeriodId: row.id, elevatorId: row.elevatorId, from: row.from, change },
+  });
+}
+
+/**
+ * Switches a stop in or out of billing (CRM revision 1, remark 6). Only the
+ * head of servicing decides, on a reported or confirmed stop of an open
+ * month. A confirmed stop tells billing its drafts may be stale; setting the
+ * value it already has changes nothing.
+ */
+export async function setIdleBillingExclusion(
+  db: DbExecutor,
+  ctx: ActorContext,
+  input: z.input<typeof setIdleBillingExclusionSchema>,
+  deps: Deps = {},
+): Promise<void> {
+  authorize(ctx, CONFIRM);
+  const data = setIdleBillingExclusionSchema.parse(input);
+  await db.transaction(async (tx) => {
+    const row = await live(tx, data.idlePeriodId);
+    if (row.status === "rejected") throw new Conflict("idle_rejected");
+    if (row.affectsFee === data.excluded) return;
+    await assertOpenFrom(tx, deps, row.from);
+    await updateIdlePeriod(tx, row.id, { affectsFee: data.excluded });
+    await recordAudit(tx, ctx, {
+      action: "servicing.idle.billing",
+      entityType: "idle_period",
+      entityId: row.id,
+      before: { affectsFee: row.affectsFee },
+      after: { affectsFee: data.excluded },
+    });
+    if (row.status === "confirmed") await changed(tx, ctx, row, "billing");
   });
 }
 

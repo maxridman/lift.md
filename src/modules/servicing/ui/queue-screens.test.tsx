@@ -1,10 +1,11 @@
-import { cleanup, screen, within } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ToastProvider } from "@/ui";
 
 import { renderWithIntl } from "../../../../tests/utils/render";
-import type { QueuedIdle } from "../service/queues";
+import type { QueuedIdle, QueuedPart } from "../service/queues";
 import { IdleQueueScreen, PartsQueueScreen } from "./queue-screens";
 
 vi.mock("next/navigation", () => ({
@@ -75,6 +76,53 @@ describe("IdleQueueScreen", () => {
   });
 });
 
+describe("IdleQueueScreen billing switch (CRM revision 1, remark 6)", () => {
+  beforeEach(cleanup);
+
+  it("shows the switch on every stop tile for the Head of Servicing and sends the change", async () => {
+    const setBilling = vi.fn().mockResolvedValue({ ok: true, data: undefined });
+    renderWithIntl(
+      <ToastProvider>
+        <IdleQueueScreen
+          items={[idle()]}
+          ongoing={[idle({ id: "0193f1c2-0000-7000-8000-0000000000a2", affectsFee: false })]}
+          elevators={elevators}
+          canConfirm
+          actions={{ ...actions, setBilling }}
+        />
+      </ToastProvider>,
+    );
+    const switches = screen.getAllByRole("switch", { name: /Exclude the stop of L-001/ });
+    expect(switches).toHaveLength(2);
+    expect(switches[0]!.getAttribute("aria-checked")).toBe("true");
+    expect(switches[1]!.getAttribute("aria-checked")).toBe("false");
+    // The switch shows the state, so the "Fee unchanged" badge is not repeated.
+    expect(screen.queryByText("Fee unchanged")).toBeNull();
+    await userEvent.click(switches[0]!);
+    await waitFor(() =>
+      expect(setBilling).toHaveBeenCalledWith({
+        idlePeriodId: "0193f1c2-0000-7000-8000-0000000000a1",
+        excluded: false,
+      }),
+    );
+  });
+
+  it("shows no switch to a viewer", () => {
+    renderWithIntl(
+      <ToastProvider>
+        <IdleQueueScreen
+          items={[idle({ affectsFee: false })]}
+          elevators={elevators}
+          canConfirm={false}
+          actions={{ ...actions, setBilling: vi.fn() }}
+        />
+      </ToastProvider>,
+    );
+    expect(screen.queryByRole("switch")).toBeNull();
+    expect(screen.getByText("Fee unchanged")).toBeTruthy();
+  });
+});
+
 describe("PartsQueueScreen", () => {
   beforeEach(cleanup);
 
@@ -90,5 +138,88 @@ describe("PartsQueueScreen", () => {
       </ToastProvider>,
     );
     expect(screen.getByText(/Approving them is for the Head of Servicing/)).toBeTruthy();
+  });
+
+  const part = (over: Partial<QueuedPart> = {}): QueuedPart => ({
+    id: "0193f1c2-0000-7000-8000-0000000000b1",
+    elevatorId: ELEVATOR,
+    installedOn: "2026-12-02",
+    partName: "Buton cabină",
+    partCode: null,
+    quantity: "2",
+    unit: "buc",
+    unitPriceBani: null,
+    billable: true,
+    requestedAt: "2026-12-02T08:00:00Z",
+    ...over,
+  });
+
+  it("approves a part without a price and sends it to the chosen buyer (CRM revision 1, remark 2)", async () => {
+    const approve = vi.fn().mockResolvedValue({ ok: true, data: { billInMonth: null } });
+    renderWithIntl(
+      <ToastProvider>
+        <PartsQueueScreen
+          items={[part()]}
+          elevators={elevators}
+          canApprove
+          canOrder
+          buyers={[
+            { id: "0193f1c2-0000-7000-8000-0000000000c2", name: "Vasile Buyer" },
+            { id: "0193f1c2-0000-7000-8000-0000000000c1", name: "Ana Buyer" },
+          ]}
+          actions={{ approve, reject: vi.fn() }}
+        />
+      </ToastProvider>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Approve" }));
+    const drawer = await screen.findByRole("dialog");
+    expect(within(drawer).getByText(/the accountant sets it/)).toBeTruthy();
+    await userEvent.click(within(drawer).getByLabelText(/Responsible/));
+    const options = (await screen.findAllByRole("option")).map((o) => o.textContent);
+    expect(options.filter((o) => o?.includes("Buyer"))).toEqual(["Ana Buyer", "Vasile Buyer"]);
+    await userEvent.click(screen.getByRole("option", { name: "Ana Buyer" }));
+    await userEvent.type(
+      within(drawer).getByLabelText(/Link to the item/),
+      "https://shop.example/b",
+    );
+    await userEvent.click(within(drawer).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(approve).toHaveBeenCalled());
+    expect(approve.mock.calls[0]![0]).toMatchObject({
+      sparePartId: "0193f1c2-0000-7000-8000-0000000000b1",
+      orderThroughProcurement: true,
+      assigneeId: "0193f1c2-0000-7000-8000-0000000000c1",
+      referenceUrl: "https://shop.example/b",
+    });
+  });
+
+  it("lists parts awaiting a price, with Set price only for the accountant", () => {
+    const { rerender } = renderWithIntl(
+      <ToastProvider>
+        <PartsQueueScreen
+          items={[]}
+          unpriced={[part()]}
+          elevators={elevators}
+          canApprove={false}
+          actions={{ approve: vi.fn(), reject: vi.fn(), price: vi.fn() }}
+        />
+      </ToastProvider>,
+    );
+    const section = screen.getByRole("region", { name: /Awaiting Price/ });
+    expect(section.id).toBe("awaiting-price");
+    expect(within(section).getByText("Price needed")).toBeTruthy();
+    expect(within(section).queryByRole("button", { name: "Set price" })).toBeNull();
+    rerender(
+      <ToastProvider>
+        <PartsQueueScreen
+          items={[]}
+          unpriced={[part()]}
+          elevators={elevators}
+          canApprove={false}
+          canPrice
+          actions={{ approve: vi.fn(), reject: vi.fn(), price: vi.fn() }}
+        />
+      </ToastProvider>,
+    );
+    expect(screen.getByRole("button", { name: "Set price" })).toBeTruthy();
   });
 });

@@ -79,7 +79,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastPrimitive.Provider limit={4}>
       {children}
       <ToastPrimitive.Portal>
-        <ToastPrimitive.Viewport className="fixed end-4 bottom-4 z-60 flex w-overlay max-w-sm flex-col gap-2 max-md:bottom-20">
+        {/* Bottom-left on desktop and at the top on phones: never over a drawer's footer
+            (right side, bottom), whose Save button a toast would otherwise block. */}
+        <ToastPrimitive.Viewport className="fixed start-4 bottom-4 z-60 flex w-overlay max-w-sm flex-col gap-2 max-md:end-4 max-md:top-4 max-md:bottom-auto max-md:mx-auto">
           <ToastList />
         </ToastPrimitive.Viewport>
       </ToastPrimitive.Portal>

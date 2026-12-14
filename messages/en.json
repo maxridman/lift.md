@@ -396,7 +396,8 @@
     "outside_moldova": "This point is outside Moldova. Check the coordinates.",
     "no_location": "This building has no pin yet.",
     "nothing_to_look_up": "Every building already has a pin.",
-    "location_target": "Choose a building or a lift."
+    "location_target": "Choose a building or a lift.",
+    "url": "Enter a web address that starts with http:// or https://"
   },
   "emails": {
     "signature": "lift.md Operations",
@@ -1823,7 +1824,21 @@
       "tabReported": "To Confirm",
       "tabOpen": "Stopped Now",
       "openEmpty": "No elevator is stopped",
-      "openEmptyHint": "Confirmed stops that have begun and not ended show here."
+      "openEmptyHint": "Confirmed stops that have begun and not ended show here.",
+      "excludeFromBilling": "Exclude from billing",
+      "excludeFromBillingFor": "Exclude the stop of {code} from billing",
+      "billingExcluded": "Stopped days are taken off the fee",
+      "billingIncluded": "The month is billed in full",
+      "priceLater": "Leave empty when the price isn't known yet: the accountant sets it before the month closes.",
+      "responsible": "Responsible",
+      "referenceUrl": "Link to the item",
+      "referenceUrlHint": "Optional, such as a shop page.",
+      "orderFiles": "Extra photos or files",
+      "awaitingPrice": "Awaiting Price",
+      "priceNeeded": "Price needed",
+      "setPrice": "Set price",
+      "setPriceTitle": "Set the part's price",
+      "priced": "Price saved"
     },
     "assignees": {
       "title": "Technicians",
@@ -1882,7 +1897,8 @@
       "needsRegeneration": "{count, plural, =0 {No drafts to generate again} one {# draft to generate again} other {# drafts to generate again}}",
       "noVatRule": "{count, plural, =0 {Every line has a VAT rule} one {# statement with a line without a VAT rule} other {# statements with a line without a VAT rule}}",
       "zeroFee": "{count, plural, =0 {No elevators without a fee} one {# statement with an elevator without a fee} other {# statements with an elevator without a fee}}",
-      "inputsStale": "{count, plural, =0 {No approved statements changed since approval} one {# approved statement whose inputs changed} other {# approved statements whose inputs changed}}"
+      "inputsStale": "{count, plural, =0 {No approved statements changed since approval} one {# approved statement whose inputs changed} other {# approved statements whose inputs changed}}",
+      "unpricedParts": "{count, plural, =0 {Every approved part has a price} one {# approved part needs a price} other {# approved parts need a price}}"
     },
     "review": {
       "title": "Statements for {month}",
@@ -2747,7 +2763,10 @@
       "cancelledDone": "Request cancelled.",
       "addLine": "Add Item",
       "removeLine": "Remove Item",
-      "line": "Item {index}"
+      "line": "Item {index}",
+      "assignee": "Responsible",
+      "referenceUrl": "Link to the item",
+      "files": "Photos and Files"
     },
     "suppliers": {
       "title": "Suppliers",
@@ -3629,7 +3648,7 @@
       "installationDescription": "Reports sent to the Telegram bot about projects. Confirm each suggestion to record it on the project, or reject it with a reason. The sender is told either way.",
       "empty": "Nothing to review",
       "emptyHint": "New reports from Telegram appear here once the bot has read them.",
-      "truncated": "Showing the oldest {n} suggestions. Review these to see the rest.",
+      "truncated": "Showing the newest {n} suggestions. Older ones appear once these are handled.",
       "lift": "Lift",
       "project": "Project",
       "notALift": "Not a lift",
@@ -3672,7 +3691,34 @@
         "quantity": "Quantity",
         "unit": "Unit"
       },
-      "visitMessages": "Messages in this visit"
+      "visitMessages": "Messages in this visit",
+      "statuses": "Statuses",
+      "editChip": "Correct and confirm this one",
+      "removeChip": "Remove {what}",
+      "resolve": "Resolved",
+      "resolveTitle": "Resolve {where}",
+      "resolveDescription": "Records all of it in the history: {what}. The sender is told.",
+      "resolved": "Resolved; the sender was told",
+      "day": "Day",
+      "allDays": "All days",
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "stopAwaiting": "Stopped, awaiting Head of Servicing",
+      "stopOpen": "Open Stops To Confirm",
+      "activity": {
+        "title": "Problems over time",
+        "hint": "Field reports and lift stops sent through Telegram, every status.",
+        "chart": "Problems by {by}",
+        "reports": "Reports",
+        "stops": "Lift stops",
+        "by": {
+          "day": "Day",
+          "week": "Week",
+          "month": "Month",
+          "quarter": "Quarter",
+          "year": "Year"
+        }
+      }
     }
   },
   "sms": {

@@ -142,7 +142,7 @@ describe("QueriesScreen", () => {
     );
   });
 
-  it("confirms with the suggestion's values and rejects with a reason", async () => {
+  it("corrects and confirms one chip with the suggestion's values, and its × rejects with a reason", async () => {
     const confirm = vi.fn().mockResolvedValue({ ok: true, data: { outcome: "confirmed" } });
     const reject = vi.fn().mockResolvedValue({ ok: true, data: undefined });
     renderWithIntl(
@@ -157,7 +157,7 @@ describe("QueriesScreen", () => {
         />
       </ToastProvider>,
     );
-    await userEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    await userEvent.click(screen.getByRole("button", { name: /^Lift stopped/ }));
     const dialog = await screen.findByRole("dialog");
     expect(dialog).toHaveTextContent("Confirm: Lift stopped");
     await userEvent.click(
@@ -184,7 +184,7 @@ describe("QueriesScreen", () => {
         />
       </ToastProvider>,
     );
-    await userEvent.click(screen.getByRole("button", { name: "Reject" }));
+    await userEvent.click(screen.getByRole("button", { name: "Remove Lift stopped" }));
     const reasonBox = await screen.findByRole("textbox", { name: /Reason/ });
     await userEvent.type(reasonBox, "Not our lift");
     const rejectDialog = reasonBox.closest("[role$=dialog]")!;
@@ -198,6 +198,181 @@ describe("QueriesScreen", () => {
         reason: "Not our lift",
       }),
     );
+  });
+
+  it("shows one card per lift with every report's chips, and Resolved applies them all (CRM revision 1, remark 7)", async () => {
+    const resolve = vi.fn().mockResolvedValue({ ok: true, data: { confirmed: 2 } });
+    const later = report({
+      messageId: "0193f1c2-0000-7000-8000-0000000000c2",
+      sentAt: new Date("2026-12-13T09:00:00Z"),
+      kind: "text",
+      text: "Trebuie un contactor nou",
+      transcript: null,
+      media: [],
+      suggestions: [
+        {
+          id: "0193f1c2-0000-7000-8000-0000000000d2",
+          version: 3,
+          targetKind: "elevator",
+          kind: "part",
+          origin: "structurer",
+          proposal: { part_name: "Contactor", quantity: 1, unit: "buc" },
+        },
+      ],
+    });
+    renderWithIntl(
+      <ToastProvider>
+        <QueriesScreen
+          section="maintenance"
+          reports={[report(), later]}
+          full={false}
+          labels={labels}
+          idleReasons={reasons}
+          actions={{ confirm: vi.fn(), reject: vi.fn(), resolve }}
+        />
+      </ToastProvider>,
+    );
+    expect(screen.getAllByTestId("query-report")).toHaveLength(1);
+    const chips = screen.getAllByTestId("query-suggestion").map((c) => c.textContent);
+    expect(chips[0]).toContain("Lift stopped");
+    expect(chips[1]).toContain("Part needed");
+    // Both messages show, oldest first.
+    expect(screen.getByText("Trebuie un contactor nou")).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: "Resolved" })).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: "Confirm" })).toBeNull();
+
+    await userEvent.click(screen.getByRole("button", { name: "Resolved" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toHaveTextContent("Lift stopped, Part needed");
+    await userEvent.click(
+      screen.getAllByRole("button", { name: "Resolved" }).find((b) => dialog.contains(b))!,
+    );
+    await waitFor(() =>
+      expect(resolve).toHaveBeenCalledWith({
+        items: [
+          { id: "0193f1c2-0000-7000-8000-0000000000d1", version: 1 },
+          { id: "0193f1c2-0000-7000-8000-0000000000d2", version: 3 },
+        ],
+      }),
+    );
+  });
+
+  it("puts newer days first, splits a lift's reports by day, and filters by day (Max, 2026-12-14)", async () => {
+    const older = report({
+      messageId: "0193f1c2-0000-7000-8000-0000000000c3",
+      sentAt: new Date("2026-12-12T08:00:00Z"),
+      transcript: "Raport vechi",
+      media: [],
+      suggestions: [
+        {
+          id: "0193f1c2-0000-7000-8000-0000000000d3",
+          version: 1,
+          targetKind: "elevator",
+          kind: "visit",
+          origin: "structurer",
+          proposal: { summary: "Old visit" },
+        },
+      ],
+    });
+    renderWithIntl(
+      <ToastProvider>
+        <QueriesScreen
+          section="maintenance"
+          reports={[report(), older]}
+          full={false}
+          labels={labels}
+          idleReasons={reasons}
+          actions={{ confirm: vi.fn(), reject: vi.fn() }}
+        />
+      </ToastProvider>,
+    );
+    // Same lift, two days: two cards under two day headings, the newer day first.
+    expect(screen.getAllByTestId("query-report")).toHaveLength(2);
+    const headings = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+    expect(headings[0]).toContain("13.12.2026");
+    expect(headings[1]).toContain("12.12.2026");
+
+    await userEvent.click(screen.getByRole("combobox", { name: "Day" }));
+    await userEvent.click(await screen.findByRole("option", { name: "12.12.2026" }));
+    expect(screen.getAllByTestId("query-report")).toHaveLength(1);
+    expect(screen.getByText("Raport vechi")).toBeInTheDocument();
+  });
+
+  it("shows a lift stopped from Telegram on its card, and on its own when it has no card", () => {
+    const OTHER = "0193f1c2-0000-7000-8000-0000000000e2";
+    renderWithIntl(
+      <ToastProvider>
+        <QueriesScreen
+          section="maintenance"
+          reports={[report()]}
+          full={false}
+          labels={{
+            ...labels,
+            elevators: {
+              ...labels.elevators,
+              [OTHER]: { internalCode: "L-000019", address: "Dacia 1", clientName: null },
+            },
+          }}
+          idleReasons={reasons}
+          actions={{ confirm: vi.fn(), reject: vi.fn() }}
+          stops={[
+            {
+              id: "0193f1c2-0000-7000-8000-0000000000a1",
+              elevatorId: ELEVATOR,
+              from: "2026-12-13",
+              reason: "breakdown",
+              reportedAt: "2026-12-13T08:05:00Z",
+            },
+            {
+              id: "0193f1c2-0000-7000-8000-0000000000a2",
+              elevatorId: OTHER,
+              from: "2026-12-13",
+              reason: "awaiting_parts",
+              reportedAt: "2026-12-13T15:38:00Z",
+            },
+          ]}
+        />
+      </ToastProvider>,
+    );
+    const card = screen.getByTestId("query-report");
+    expect(card).toHaveTextContent("Stopped, awaiting Head of Servicing");
+    expect(card).toHaveTextContent("Breakdown");
+    const lone = screen.getByTestId("query-stop");
+    expect(lone).toHaveTextContent("L-000019");
+    expect(lone).toHaveTextContent("Awaiting Parts");
+    expect(screen.getAllByRole("link", { name: "Open Stops To Confirm" })[0]).toHaveAttribute(
+      "href",
+      "/servicing/idle-periods",
+    );
+  });
+
+  it("charts problems by day and switches to week, month, quarter and year", async () => {
+    const points = (n: number, start: string) =>
+      Array.from({ length: n }, (_, i) => ({ start, reports: i, stops: 0 }));
+    renderWithIntl(
+      <ToastProvider>
+        <QueriesScreen
+          section="maintenance"
+          reports={[]}
+          full={false}
+          labels={labels}
+          idleReasons={reasons}
+          actions={{ confirm: vi.fn(), reject: vi.fn() }}
+          activity={{
+            day: points(30, "2026-12-14"),
+            week: points(12, "2026-12-14"),
+            month: points(12, "2026-12-01"),
+            quarter: points(8, "2026-10-01"),
+            year: points(5, "2026-01-01"),
+          }}
+        />
+      </ToastProvider>,
+    );
+    expect(screen.getByText("Problems over time")).toBeInTheDocument();
+    for (const by of ["Week", "Month", "Quarter", "Year", "Day"]) {
+      await userEvent.click(screen.getByRole("tab", { name: by }));
+      expect(screen.getByRole("tab", { name: by })).toHaveAttribute("aria-selected", "true");
+    }
   });
 
   it("says when there is nothing to review", () => {

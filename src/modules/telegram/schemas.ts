@@ -141,3 +141,7 @@ export const rejectSuggestionSchema = z.object({
   version: z.number().int().min(1),
   reason: z.string().trim().min(3).max(500),
 });
+
+/** The problems chart's period sizes (Max, 2026-12-14). */
+export const ACTIVITY_BUCKETS = ["day", "week", "month", "quarter", "year"] as const;
+export type ActivityBucket = (typeof ACTIVITY_BUCKETS)[number];
