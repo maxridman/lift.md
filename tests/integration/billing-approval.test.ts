@@ -250,7 +250,8 @@ describeWithDb("billing approval", () => {
         elevatorId: changed.elevators[0]!,
         from: "2026-05-10",
         until: "2026-05-12",
-        reason: "other",
+        // A breakdown leaves billing by default (ADR-077), so the fee changes.
+        reason: "breakdown",
       },
       deps,
     );

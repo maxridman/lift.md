@@ -1,6 +1,6 @@
 # Plan: Elevator Board for the Head of Servicing
 
-Status: proposed 2026-12-14, waiting for Max's confirmation. Proposed ADR-077 (renumber if taken).
+Status: confirmed by Max 2026-12-14 ("Confirm, build it"). ADR-077.
 Mockup: project files `lift-board/` (README.md + screenshots); dev-only mock code on branch
 `claude/project-thread-jbdczt` (`/ui-preview/screens/lift-board`).
 
