@@ -687,6 +687,8 @@ stateDiagram-v2
   rejected --> superseded: correction
 ```
 
+**Built in CRM revision 1, PR C (migration `0076_receivables`, [ADR-074](DECISIONS.md#adr-074)):** `billing.receivable_type` (`code` unique, set only on the five seeded rows `maintenance`, `installation`, `project_contract`, `office`, `other`; `name` 1 to 80, unique case-insensitive; `archived_at`; `created_by`/`updated_by` nullable for the seed). `billing.manual_receivable` (client, `type_id`, description, `amount_bani > 0`, `paid_bani` default 0, `issue_date`, `due_date >= issue_date`, `voided_at`/`voided_by`/`void_reason` 5 to 500 all or none; unique `(id, client_id)`). `payment.receivable_type_id` (the "Against" type, nullable). `payment_allocation.statement_id` is nullable and `receivable_id` is added: check `payment_allocation_target_ck` (exactly one), composite FK `(receivable_id, client_id)` so an allocation can't cross clients, partial index `allocation_receivable_idx` on active rows. Triggers: `guard_payment_allocation` also refuses a voided receivable; `refresh_paid_bani` updates the statement or the receivable; `guard_manual_receivable` (no delete or truncate; client, type, amount, issue date and creator fixed; voided once, with its reason and author then fixed); deferred `check_receivable_money` on insert and update (`paid_bani` equals the active allocations and never exceeds `amount_bani`; a voided receivable has none). Lock order: payment, statements by id, receivables by id. `selectPaidMismatches` and the receivables totals cover both.
+
 Payment status (`unpaid`, `partial`, `paid`, derived `overdue`) is orthogonal to the fiscal lifecycle and lives on `statement`, not on the version.
 
 ## 6. Platform, documents and audit
