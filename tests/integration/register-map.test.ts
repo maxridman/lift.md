@@ -2,19 +2,23 @@ import { sql } from "drizzle-orm";
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 
+import { createFakeGeocoder } from "../../src/integrations/nominatim/fake";
 import {
   clearLocation,
   createBuilding,
   createClient,
   createElevator,
   listMapBuildings,
+  lookupMissingPins,
   markLocationChecked,
+  requestPinLookup,
   setLocation,
   updateBuilding,
 } from "../../src/modules/register";
 import { listStoppedElevatorIds, recordIdlePeriod } from "../../src/modules/servicing";
 import { PERMISSION_CODES, type PermissionCode, type UserActor } from "../../src/platform/actor";
 import { newId } from "../../src/platform/ids";
+import { pinLookupHandler } from "../../src/worker/handlers/register-pins";
 import { createUser } from "../factories/identity";
 import { createMigratedDatabase, describeWithDb, type TempDatabase } from "./db";
 
@@ -262,5 +266,71 @@ describeWithDb("elevator map: building pins", () => {
     expect(ids).toContain(stopped.elevatorId);
     expect(ids).not.toContain(back.elevatorId);
     await expect(listStoppedElevatorIds(db, nobody, deps)).rejects.toMatchObject({ status: 403 });
+  });
+
+  it("finds missing pins by address, unchecked, paced, leaving manual pins and misses alone", async () => {
+    const known = await building("str. Cunoscută 1");
+    const manual = await building("str. Manuală 2");
+    await setLocation(
+      db,
+      office,
+      { buildingId: manual.buildingId, lat: 47.05, lon: 28.8, source: "manual" },
+      deps,
+    );
+    const geocoder = createFakeGeocoder(
+      {
+        "str. Cunoscută 1, Chișinău": { lat: 47.0301, lon: 28.8402, precision: "house" },
+        "str. Departe 3, Chișinău": { lat: 44.43, lon: 26.1, precision: "house" },
+      },
+      {},
+    );
+    const far = await building("str. Departe 3");
+    const pauses: number[] = [];
+    const result = await lookupMissingPins(
+      db,
+      technician,
+      geocoder,
+      { pauseMs: 1100, sleep: async (ms) => void pauses.push(ms) },
+      deps,
+    );
+    expect(result.found).toBe(1);
+    expect(result.looked).toBe(result.found + result.notFound);
+    expect(pauses).toHaveLength(result.looked - 1);
+    expect(pauses.every((ms) => ms === 1100)).toBe(true);
+    expect(geocoder.calls.map((c) => c.addressLine)).not.toContain("str. Manuală 2");
+    expect(await pin(known.buildingId)).toMatchObject({
+      lat: "47.030100",
+      location_source: "geocoded",
+      location_precision: "house",
+      location_checked_at: null,
+      location_set_by: technician.userId,
+    });
+    expect((await pin(far.buildingId)).lat).toBeNull();
+    expect((await pin(manual.buildingId)).location_source).toBe("manual");
+    await expect(
+      lookupMissingPins(db, sales, geocoder, { pauseMs: 0 }, deps),
+    ).rejects.toMatchObject({ status: 403 });
+  });
+
+  it("queues the lookup for the worker, which runs it on the requester's behalf", async () => {
+    await building("str. Nouă 7");
+    const { missing } = await requestPinLookup(db, office);
+    expect(missing).toBeGreaterThan(0);
+    const { rows } = await db.execute<{ event_type: string; payload: { userId: string } }>(
+      sql`SELECT event_type, payload FROM platform.outbox
+           WHERE event_type = 'register.location.lookup_requested.v1'`,
+    );
+    expect(rows.at(-1)?.payload.userId).toBe(office.userId);
+    await expect(requestPinLookup(db, sales)).rejects.toMatchObject({ status: 403 });
+
+    const handle = pinLookupHandler(db, createFakeGeocoder(), { pauseMs: 0 });
+    const outcome = await handle({
+      data: { eventId: newId(), payload: { userId: office.userId } },
+    });
+    expect(outcome).toMatchObject({ found: expect.any(Number) });
+    expect((await listMapBuildings(db, sales)).unpinned).toBe(0);
+    await expect(requestPinLookup(db, office)).rejects.toMatchObject({
+      code: "nothing_to_look_up",
+    });
   });
 });

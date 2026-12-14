@@ -277,6 +277,16 @@ export const QUEUES: readonly QueueSpec[] = [
     deadLetter: DEAD_LETTER,
   },
   {
+    // "Find missing pins" (ADR-071): up to 500 addresses at one a second, about 9 minutes.
+    // Each pin is its own transaction, so a retry skips what was found.
+    name: "register.location.lookup",
+    policy: "exclusive",
+    retryLimit: 1,
+    retryDelay: 600,
+    expireInSeconds: 900,
+    deadLetter: DEAD_LETTER,
+  },
+  {
     // Company directory import (ADR-046, ADR-062): one queued or running at a time,
     // so a manual run while the daily one works is simply dropped.
     name: "companydir.sync",

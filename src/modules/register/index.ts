@@ -21,8 +21,13 @@ export {
 export {
   clearLocation,
   listMapBuildings,
+  lookupMissingPins,
   type MapBuilding,
   markLocationChecked,
+  PIN_LOOKUP_REQUESTED,
+  PIN_LOOKUP_SUBSCRIBER,
+  type PinLookupResult,
+  requestPinLookup,
   setLocation,
 } from "./service/locations";
 export {
@@ -68,6 +73,10 @@ export {
 export * from "./schemas";
 export type {
   CompanyLookup,
+  GeocodeHit,
+  GeocodePrecision,
+  GeocodeQuery,
+  Geocoder,
   PeriodLock,
   RegisterCompany,
   RegisterCompanyChange,

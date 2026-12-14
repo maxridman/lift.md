@@ -2,7 +2,8 @@ import type { z } from "zod";
 
 import { recordAudit } from "@/modules/audit";
 import { type ActorContext, authorize, type PermissionCode } from "@/platform/actor";
-import type { Db } from "@/platform/db/transaction";
+import type { Db, DbExecutor } from "@/platform/db/transaction";
+import { emit } from "@/platform/outbox";
 import { Conflict, NotFound } from "@/platform/problem";
 
 import {
@@ -10,9 +11,11 @@ import {
   type LocationRow,
   selectLocationForUpdate,
   selectMapBuildings,
+  selectUnpinnedBuildings,
   writeLocation,
 } from "../db/locations";
-import { coordinate } from "../engine/location";
+import { coordinate, insideMoldova } from "../engine/location";
+import type { Geocoder } from "../ports";
 import { locationTargetSchema, setLocationSchema } from "../schemas";
 import { actingUserId, type Deps, nowOf } from "./common";
 
@@ -179,4 +182,130 @@ export async function listMapBuildings(
     buildings: rows.map((r) => ({ ...r, lat: Number(r.lat), lon: Number(r.lon) })),
     unpinned,
   };
+}
+
+export const PIN_LOOKUP_REQUESTED = "register.location.lookup_requested.v1";
+export const PIN_LOOKUP_SUBSCRIBER = "register.location.lookup";
+/** One run looks up at most this many buildings (about 9 minutes at one a second). */
+export const PIN_LOOKUP_LIMIT = 500;
+
+/**
+ * "Find missing pins": asks the worker to look up every building without a
+ * pin by its address (ADR-071). The lookup runs on the user's behalf; what it
+ * finds lands as "not checked" (grey).
+ */
+export async function requestPinLookup(db: Db, ctx: ActorContext): Promise<{ missing: number }> {
+  authorize(ctx, WRITE);
+  const by = actingUserId(ctx, WRITE);
+  const missing = await countUnpinnedBuildings(db);
+  if (missing === 0) throw new Conflict("nothing_to_look_up");
+  await db.transaction(async (tx) => {
+    const requestId = ctx.requestId;
+    await emit(tx, ctx, {
+      type: PIN_LOOKUP_REQUESTED,
+      aggregateType: "building",
+      aggregateId: requestId,
+      payload: { userId: by },
+    });
+    await recordAudit(tx, ctx, {
+      action: "register.location.lookup_requested",
+      entityType: "building",
+      entityId: "all",
+      before: null,
+      after: { missing },
+    });
+  });
+  return { missing };
+}
+
+export interface PinLookupResult {
+  looked: number;
+  found: number;
+  notFound: number;
+}
+
+/**
+ * The worker's side of "Find missing pins": one address at a time, `pauseMs`
+ * apart (Nominatim allows one request a second). A hit outside Moldova counts
+ * as not found. A building pinned by someone meanwhile is left alone. Each
+ * pin is its own transaction and audit row, so a crash keeps what was found.
+ */
+export async function lookupMissingPins(
+  db: Db,
+  ctx: ActorContext,
+  geocoder: Geocoder,
+  options: { pauseMs: number; limit?: number; sleep?: (ms: number) => Promise<void> },
+  deps: Deps = {},
+): Promise<PinLookupResult> {
+  authorize(ctx, WRITE);
+  const by = actingUserId(ctx, WRITE);
+  const sleep = options.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
+  const rows = await selectUnpinnedBuildings(db, options.limit ?? PIN_LOOKUP_LIMIT);
+  const result: PinLookupResult = { looked: 0, found: 0, notFound: 0 };
+  for (const row of rows) {
+    if (result.looked > 0) await sleep(options.pauseMs);
+    result.looked += 1;
+    const hit = await geocoder.geocode(row);
+    if (!hit || !insideMoldova(hit.lat, hit.lon)) {
+      result.notFound += 1;
+      continue;
+    }
+    const placed = await db.transaction(async (tx) => {
+      const before = await selectLocationForUpdate(tx, { buildingId: row.id });
+      if (!before || before.archivedAt || before.lat !== null) return false;
+      const after = {
+        lat: coordinate(hit.lat),
+        lon: coordinate(hit.lon),
+        locationSource: "geocoded",
+        locationPrecision: hit.precision,
+        locationSetAt: nowOf(deps),
+        locationSetBy: by,
+      };
+      await writeLocation(tx, row.id, after);
+      await recordAudit(tx, ctx, {
+        action: "register.location.set",
+        entityType: "building",
+        entityId: row.id,
+        before: null,
+        after: { lat: after.lat, lon: after.lon, source: "geocoded", precision: hit.precision },
+      });
+      return true;
+    });
+    if (placed) result.found += 1;
+  }
+  return result;
+}
+
+/**
+ * A pin from the import's Latitude/Longitude columns (ADR-071), inside the
+ * commit's transaction. Fills only a building without a pin, and lands as
+ * "not checked" like a lookup. Not exported from the module: the import
+ * commit has already authorized `register.import`.
+ */
+export async function placeImportedPin(
+  tx: DbExecutor,
+  ctx: ActorContext,
+  buildingId: string,
+  pin: { lat: number; lon: number },
+  deps: Deps = {},
+): Promise<void> {
+  const before = await selectLocationForUpdate(tx, { buildingId });
+  if (!before || before.lat !== null) return;
+  const lat = coordinate(pin.lat);
+  const lon = coordinate(pin.lon);
+  await writeLocation(tx, buildingId, {
+    lat,
+    lon,
+    locationSource: "import",
+    locationPrecision: "exact",
+    locationSetAt: nowOf(deps),
+    locationSetBy: actingUserId(ctx, "register.import"),
+  });
+  await recordAudit(tx, ctx, {
+    action: "register.location.set",
+    entityType: "building",
+    entityId: buildingId,
+    before: null,
+    after: { lat, lon, source: "import" },
+  });
 }

@@ -371,6 +371,8 @@
     "lineTooLarge": "Rândul nu poate depăși 10 000 000 lei",
     "smsSender": "Până la 11 litere latine sau cifre",
     "outside_moldova": "Acest punct este în afara Moldovei. Verificați coordonatele.",
+    "no_location": "Această clădire nu are încă un pin.",
+    "nothing_to_look_up": "Toate clădirile au deja un pin.",
     "location_target": "Alegeți o clădire sau un lift."
   },
   "emails": {
@@ -1211,6 +1213,8 @@
         "email": "Adresă de e-mail invalidă",
         "phone": "Folosiți formatul internațional, de ex. +373 69 123 456",
         "integer": "Se așteaptă un număr întreg",
+        "coordinate": "Nu este o coordonată în grade zecimale (47,0245)",
+        "outside_moldova": "În afara Moldovei",
         "date": "Nu este o dată (31.01.2026)",
         "month": "Nu este o lună (2026-03)",
         "money": "Nu este o sumă în lei (1250,50)",

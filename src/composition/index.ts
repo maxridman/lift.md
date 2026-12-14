@@ -9,6 +9,7 @@ import { createClaudeStructurer } from "@/integrations/anthropic/structurer";
 import { createScribeTranscriber } from "@/integrations/elevenlabs/scribe";
 import { createBotApiGateway } from "@/integrations/telegram/bot-api";
 import { createGotenbergRenderer } from "@/integrations/gotenberg/gotenberg";
+import { createNominatimGeocoder } from "@/integrations/nominatim/nominatim";
 import { createS3Storage } from "@/integrations/s3/s3-storage";
 import { createSmsMdSender } from "@/integrations/smsmd/sms-md";
 import { createSmtpMailer } from "@/integrations/smtp/smtp-mailer";
@@ -30,7 +31,12 @@ import type { FileAccess, MalwareScanner, ObjectStorage, PdfRenderer } from "@/m
 import { getOwnEmail } from "@/modules/identity";
 import type { ClientAddressBook, ConnectDeps, MailboxGateway } from "@/modules/mail";
 import type { Mailer, SmsGatewayFactory } from "@/modules/notifications";
-import { type CompanyLookup, matchClientsByAddress, type PeriodLock } from "@/modules/register";
+import {
+  type CompanyLookup,
+  type Geocoder,
+  matchClientsByAddress,
+  type PeriodLock,
+} from "@/modules/register";
 import {
   CLOUD_FILE_LIMIT,
   type FieldReportStructurer,
@@ -93,6 +99,21 @@ export function appStorage(): ObjectStorage {
 export function pdfRendererFromEnv(env: ServerEnv): PdfRenderer {
   if (!env.GOTENBERG_URL) throw new Error("GOTENBERG_URL is required");
   return createGotenbergRenderer({ url: env.GOTENBERG_URL });
+}
+
+export const PUBLIC_NOMINATIM = "https://nominatim.openstreetmap.org";
+
+/**
+ * The worker's address lookup for map pins (ADR-071): GEOCODER_URL, else the
+ * public Nominatim server. It identifies itself by the app's URL, as the
+ * Nominatim usage policy asks; no person's name or email is sent.
+ */
+export function geocoderFromEnv(env: ServerEnv): Geocoder {
+  const site = env.APP_URL ? new URL(env.APP_URL).origin : "https://lift.md";
+  return createNominatimGeocoder({
+    baseUrl: env.GEOCODER_URL ?? PUBLIC_NOMINATIM,
+    userAgent: `lift-crm/1.0 (+${site})`,
+  });
 }
 
 /** The worker's malware scanner, or undefined when `CLAMD_URL` is unset (no scanning, ADR-063). */

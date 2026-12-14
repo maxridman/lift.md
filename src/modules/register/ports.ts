@@ -59,3 +59,27 @@ export interface CompanyLookup {
     idnos: readonly string[],
   ): Promise<RegisterCompanyChange[]>;
 }
+
+/** How exactly an address lookup placed a building (ADR-071). */
+export type GeocodePrecision = "house" | "street" | "locality";
+
+export interface GeocodeQuery {
+  addressLine: string;
+  locality: string;
+  district: string | null;
+}
+
+export interface GeocodeHit {
+  lat: number;
+  lon: number;
+  precision: GeocodePrecision;
+}
+
+/**
+ * Turns a building's address into a point (ADR-071). Runs only in the worker,
+ * one request a second (the public Nominatim policy). Null when the address
+ * isn't found; throws when the service can't be reached.
+ */
+export interface Geocoder {
+  geocode(query: GeocodeQuery): Promise<GeocodeHit | null>;
+}

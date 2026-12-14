@@ -97,6 +97,7 @@ export async function loadExisting(db: DbExecutor, rows: readonly InputRow[]): P
       id: b.id,
       clientId: b.clientId,
       archived: b.archivedAt !== null,
+      pinned: b.lat !== null,
       type: b.type,
       name: b.name,
       addressLine: b.addressLine,

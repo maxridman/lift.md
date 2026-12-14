@@ -137,6 +137,12 @@ const serverEnvSchema = z
       (value) => (value === "" ? undefined : value),
       z.union([z.url({ protocol: /^https?$/ }), z.string().regex(/^\/[\w./-]*$/)]).optional(),
     ),
+    // Address lookup for "Find missing pins" (ADR-071), worker only. Unset uses the public
+    // Nominatim server (one request a second); a self-hosted Nominatim can replace it.
+    GEOCODER_URL: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z.url({ protocol: /^https?$/ }).optional(),
+    ),
     // HTML to PDF (QR label sheets from M1 phase 11, statements in M2). Internal only.
     GOTENBERG_URL: z.preprocess(
       (value) => (value === "" ? undefined : value),

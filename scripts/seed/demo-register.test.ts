@@ -1,3 +1,4 @@
+import { insideMoldova } from "../../src/modules/register/engine/location";
 import { checkIdno } from "../../src/platform/idno/idno";
 import { BASE_CLIENTS, demoIdno, demoRegister, demoSheets } from "./demo-register";
 
@@ -34,5 +35,15 @@ describe("demo register", () => {
     const sheets = demoSheets(demoRegister());
     const clients = sheets.find((s) => s.name === "Clienti")!;
     expect(clients.rows[0]![clients.header.indexOf("external_ref")]).toBe("DEMO-C0001");
+  });
+
+  it("pins most buildings inside Moldova and leaves some for the address lookup (ADR-071)", () => {
+    const { buildings } = demoRegister();
+    const pinned = buildings.filter((b) => b.latitude !== undefined);
+    expect(pinned.length).toBeGreaterThan(buildings.length * 0.7);
+    expect(pinned.length).toBeLessThan(buildings.length);
+    for (const b of pinned) {
+      expect(insideMoldova(Number(b.latitude), Number(b.longitude))).toBe(true);
+    }
   });
 });

@@ -3,6 +3,8 @@ import type { z } from "zod";
 import { parseMoney } from "@/platform/money";
 import type { CellValue } from "@/platform/spreadsheet";
 
+import { insideMoldova } from "./location";
+
 import {
   attachElevatorSchema,
   createBuildingSchema,
@@ -69,6 +71,8 @@ export const TEMPLATE: Record<SheetKey, { sheetName: string; columns: readonly C
       { key: "address_line", required: true },
       { key: "locality" },
       { key: "district" },
+      { key: "latitude" },
+      { key: "longitude" },
     ],
   },
   elevators: {
@@ -174,6 +178,8 @@ export type ClientRow = z.output<typeof createClientSchema> & { externalRef: str
 export type BuildingRow = Omit<z.output<typeof createBuildingSchema>, "clientId"> & {
   externalRef: string;
   clientRef: string;
+  /** Map pin from the Latitude/Longitude columns (ADR-071); set only on a building without one. */
+  pin?: { lat: number; lon: number } | null;
 };
 export type ElevatorRow = Omit<z.output<typeof createElevatorSchema>, "buildingId"> & {
   externalRef: string;
@@ -277,6 +283,26 @@ class Fields {
     }
     return Number(v);
   }
+  /** A map pin from two columns: decimal degrees (comma or dot), both or neither, inside Moldova. */
+  pin(latKey: string, lonKey: string): { lat: number; lon: number } | null {
+    const lat = this.raw[latKey];
+    const lon = this.raw[lonKey];
+    if (lat === undefined && lon === undefined) return null;
+    const value = (v: string | undefined) =>
+      v !== undefined && /^-?[0-9]{1,3}([.,][0-9]{1,8})?$/.test(v)
+        ? Number(v.replace(",", "."))
+        : NaN;
+    const point = { lat: value(lat), lon: value(lon) };
+    if (Number.isNaN(point.lat) || Number.isNaN(point.lon)) {
+      this.errors.push({ field: Number.isNaN(point.lat) ? latKey : lonKey, code: "coordinate" });
+      return null;
+    }
+    if (!insideMoldova(point.lat, point.lon)) {
+      this.errors.push({ field: latKey, code: "outside_moldova" });
+      return null;
+    }
+    return point;
+  }
   day(key: string, required = false): string | null {
     const v = required ? this.required(key) : this.raw[key];
     if (!v) return null;
@@ -341,6 +367,7 @@ function parseBuilding(raw: Record<string, string>): ParsedRow<"buildings"> {
   const key = f.required("external_ref");
   const clientRef = f.required("client_ref");
   const type = f.choice("type", BUILDING_TYPES);
+  const pin = f.pin("latitude", "longitude");
   const result = createBuildingSchema.safeParse({
     clientId: PLACEHOLDER_ID,
     type: type ?? "residential",
@@ -354,7 +381,7 @@ function parseBuilding(raw: Record<string, string>): ParsedRow<"buildings"> {
   if (errors.length > 0 || !result.success) return { key: key || null, value: null, errors };
   const { clientId, ...rest } = result.data;
   void clientId; // the placeholder
-  return { key, value: { ...rest, externalRef: key, clientRef }, errors };
+  return { key, value: { ...rest, externalRef: key, clientRef, pin }, errors };
 }
 
 function parseElevator(raw: Record<string, string>): ParsedRow<"elevators"> {
