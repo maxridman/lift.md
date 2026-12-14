@@ -148,15 +148,20 @@ export const clientTableQuerySchema = z.object({
   agreement: agreementSchema.optional(),
 });
 
-/** Every matching client for the sortable Clients table (register.read), at most REGISTER_TABLE_CAP. */
+/**
+ * Every matching client for the sortable Clients table (register.read), at
+ * most REGISTER_TABLE_CAP; `truncated` says more matched, so the screen asks
+ * to narrow the search.
+ */
 export async function listClientTable(
   db: Db,
   ctx: ActorContext,
   input: z.input<typeof clientTableQuerySchema>,
-): Promise<ClientListRow[]> {
+): Promise<{ rows: ClientListRow[]; truncated: boolean }> {
   authorize(ctx, READ);
   const data = clientTableQuerySchema.parse(input);
-  return selectClientPage(db, { ...data, after: null, limit: REGISTER_TABLE_CAP });
+  const rows = await selectClientPage(db, { ...data, after: null, limit: REGISTER_TABLE_CAP + 1 });
+  return { rows: rows.slice(0, REGISTER_TABLE_CAP), truncated: rows.length > REGISTER_TABLE_CAP };
 }
 
 export const elevatorTableQuerySchema = z.object({
@@ -172,16 +177,20 @@ export async function listElevatorTable(
   ctx: ActorContext,
   input: z.input<typeof elevatorTableQuerySchema>,
   deps: Deps = {},
-): Promise<ElevatorListItem[]> {
+): Promise<{ rows: ElevatorListItem[]; truncated: boolean }> {
   authorize(ctx, READ);
   const data = elevatorTableQuerySchema.parse(input);
-  const rows = await selectElevatorPage(db, {
+  const found = await selectElevatorPage(db, {
     ...data,
     day: todayInChisinau(nowOf(deps)),
     after: null,
-    limit: REGISTER_TABLE_CAP,
+    limit: REGISTER_TABLE_CAP + 1,
   });
-  return canSeeFees(ctx) ? rows : rows.map((r) => ({ ...r, monthlyFeeBani: null }));
+  const rows = found.slice(0, REGISTER_TABLE_CAP);
+  return {
+    rows: canSeeFees(ctx) ? rows : rows.map((r) => ({ ...r, monthlyFeeBani: null })),
+    truncated: found.length > REGISTER_TABLE_CAP,
+  };
 }
 
 export const listElevatorsSchema = listQuerySchema.extend({

@@ -911,7 +911,7 @@ describeWithDb("register", () => {
     const now = () => new Date("2026-12-14T10:00:00Z");
 
     const names = async (agreement?: "maintenance" | "installation") =>
-      (await listClientTable(db, reader, { q: tag, ...(agreement ? { agreement } : {}) }))
+      (await listClientTable(db, reader, { q: tag, ...(agreement ? { agreement } : {}) })).rows
         .map((c) => c.legalName)
         .sort();
     expect(await names()).toEqual([`${tag} Both`, `${tag} Install`, `${tag} None`]);
@@ -922,7 +922,9 @@ describeWithDb("register", () => {
       agreement?: "maintenance" | "installation";
       equipment?: "elevator" | "travelator" | "escalator" | "other";
     }) =>
-      (await listElevatorTable(db, reader, { q: tag, ...filter }, { now })).map((e) => e.id).sort();
+      (await listElevatorTable(db, reader, { q: tag, ...filter }, { now })).rows
+        .map((e) => e.id)
+        .sort();
     expect(await lifts({})).toHaveLength(4);
     expect(await lifts({ agreement: "maintenance" })).toEqual([serviced]);
     expect(await lifts({ agreement: "installation" })).toEqual(
@@ -931,7 +933,7 @@ describeWithDb("register", () => {
     expect(await lifts({ equipment: "travelator" })).toEqual([walkway]);
     expect(await lifts({ equipment: "escalator" })).toEqual([installed]);
     // A lift under two contracts is listed once, with the maintenance contract shown.
-    const row = (await listElevatorTable(db, reader, { q: tag }, { now })).filter(
+    const row = (await listElevatorTable(db, reader, { q: tag }, { now })).rows.filter(
       (e) => e.id === serviced,
     );
     expect(row).toHaveLength(1);

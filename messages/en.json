@@ -1476,7 +1476,8 @@
         "escalator": "Escalator",
         "other": "Other"
       }
-    }
+    },
+    "tableTruncated": "Only the first 5,000 matches are shown and sorted. Narrow the search or filters."
   },
   "roleAdmin": {
     "title": "Roles",

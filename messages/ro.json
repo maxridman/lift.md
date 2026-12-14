@@ -1476,7 +1476,8 @@
         "escalator": "Scară Rulantă",
         "other": "Altele"
       }
-    }
+    },
+    "tableTruncated": "Se afișează și se sortează doar primele 5.000 de rezultate. Restrângeți căutarea sau filtrele."
   },
   "roleAdmin": {
     "title": "Roluri",

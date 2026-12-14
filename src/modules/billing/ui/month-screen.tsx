@@ -139,7 +139,12 @@ export function MonthScreen({
   const onGenerateSelected = async (statementIds: readonly string[]) => {
     const byId = new Map(rows.map((r) => [r.id, r.contractId]));
     const contractIds = [
-      ...new Set(statementIds.flatMap((id) => (byId.has(id) ? [byId.get(id)!] : []))),
+      ...new Set(
+        statementIds.flatMap((id) => {
+          const contractId = byId.get(id);
+          return contractId ? [contractId] : [];
+        }),
+      ),
     ];
     if (contractIds.length === 0) return;
     setBusy(true);

@@ -25,7 +25,7 @@ export default async function ElevatorsPage({
 }) {
   const actor = await registerReader((await params).locale);
   const state = parseTableState(toSearchParams(await searchParams), elevatorTableDef);
-  const rows = await listElevatorTable(getDb(), actor, {
+  const { rows, truncated } = await listElevatorTable(getDb(), actor, {
     q: state.q,
     status: pick(state.filters.status, ["active", "decommissioned"] as const),
     agreement: pick(state.filters.agreement, ["maintenance", "installation"] as const),
@@ -44,6 +44,7 @@ export default async function ElevatorsPage({
         items: page.items.map((e) => ({ ...e, status: e.status as "active" | "decommissioned" })),
       }}
       feesVisible={canSeeFees(actor)}
+      truncated={truncated}
     />
   );
 }

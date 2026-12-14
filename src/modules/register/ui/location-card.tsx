@@ -60,7 +60,13 @@ export function LocationCard({
 
   // Phones open the share sheet (Telegram, Viber...); elsewhere the link is copied.
   const share = (loc: BuildingLocation) => {
-    const url = googleMapsLink(loc.lat, loc.lon);
+    let url: string;
+    try {
+      url = googleMapsLink(loc.lat, loc.lon);
+    } catch {
+      toast.add({ tone: "danger", title: t("copyFailed") });
+      return;
+    }
     if (typeof navigator.share === "function") {
       navigator.share({ title: label, url }).catch(() => undefined);
       return;

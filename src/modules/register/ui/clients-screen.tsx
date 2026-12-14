@@ -7,6 +7,7 @@ import { useState } from "react";
 import { Link } from "@/i18n/navigation";
 import type { Page } from "@/platform/pagination";
 import {
+  Alert,
   Badge,
   Button,
   DataTable,
@@ -45,8 +46,11 @@ type ClientTab = (typeof TABS)[number];
 export function ClientsScreen({
   page,
   companyLookup,
+  truncated = false,
 }: {
   page: Page<ClientRowView>;
+  /** More clients matched than the table loads: ask to narrow the search. */
+  truncated?: boolean;
   /** The state-register search for the New Client form; absent without companydir.read. */
   companyLookup?: { search: SearchCompanies; details: CompanyDetails };
 }) {
@@ -146,6 +150,7 @@ export function ClientsScreen({
           ),
         ].map((i) => ({ ...i, content: null }))}
       />
+      {truncated ? <Alert tone="warning" title={t("tableTruncated")} className="mb-4" /> : null}
       <DataTable
         tableId="register-clients"
         label={t("clients.title")}

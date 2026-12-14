@@ -25,7 +25,7 @@ export default async function ClientsPage({
   const actor = await registerReader((await params).locale);
   const state = parseTableState(toSearchParams(await searchParams), clientTableDef);
   const agreement = state.filters.agreement;
-  const rows = await listClientTable(getDb(), actor, {
+  const { rows, truncated } = await listClientTable(getDb(), actor, {
     q: state.q,
     archived: state.filters.archived === true,
     agreement: agreement === "maintenance" || agreement === "installation" ? agreement : undefined,
@@ -35,5 +35,5 @@ export default async function ClientsPage({
   const companyLookup = can(actor, "companydir.read")
     ? { search: searchCompaniesForClientAction, details: companyForClientFormAction }
     : undefined;
-  return <ClientsScreen page={page} companyLookup={companyLookup} />;
+  return <ClientsScreen page={page} truncated={truncated} companyLookup={companyLookup} />;
 }

@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import type { Page } from "@/platform/pagination";
 import {
+  Alert,
   Badge,
   DataTable,
   type DataTableColumn,
@@ -42,9 +43,12 @@ export interface ElevatorRowView {
 export function ElevatorsScreen({
   page,
   feesVisible,
+  truncated = false,
 }: {
   page: Page<ElevatorRowView>;
   feesVisible: boolean;
+  /** More lifts matched than the table loads: ask to narrow the search. */
+  truncated?: boolean;
 }) {
   const t = useTranslations("register");
   const tn = useTranslations("nav");
@@ -144,6 +148,7 @@ export function ElevatorsScreen({
         breadcrumbs={[{ label: tn("groupRegister") }, { label: t("elevators.title") }]}
         actions={<QrSheetActions />}
       />
+      {truncated ? <Alert tone="warning" title={t("tableTruncated")} className="mb-4" /> : null}
       <DataTable
         tableId="register-elevators"
         label={t("elevators.title")}

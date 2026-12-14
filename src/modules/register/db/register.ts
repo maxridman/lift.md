@@ -356,6 +356,7 @@ export async function selectElevatorPage(
           FROM register.contract_unit u1
           JOIN register.contract k1 ON k1.id = u1.contract_id
          WHERE u1.elevator_id = e.id AND u1.cancelled_at IS NULL AND u1.coverage @> ${options.day}::date
+           AND k1.status <> 'terminated'
          ORDER BY (k1.kind = 'servicing') DESC, lower(u1.coverage) DESC, u1.id
          LIMIT 1) u ON true
       LEFT JOIN register.contract k ON k.id = u.contract_id

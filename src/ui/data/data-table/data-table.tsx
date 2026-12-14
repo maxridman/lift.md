@@ -382,7 +382,7 @@ export function DataTable<T extends RowData>({
                     className={cn(
                       "border-t border-border transition-colors data-selected:bg-primary-subtle",
                       rowHref
-                        ? "group/row relative hover:bg-primary-subtle [&_:is(a,button,input,select,label,[role=button]):not([data-row-link])]:relative [&_:is(a,button,input,select,label,[role=button]):not([data-row-link])]:z-1"
+                        ? "group/row relative focus-within:bg-primary-subtle hover:bg-primary-subtle [&_:is(a,button,input,select,textarea,summary,label,[role=button],[role=checkbox],[role=switch],[role=combobox],[role=link],[tabindex='0']):not([data-row-link])]:relative [&_:is(a,button,input,select,textarea,summary,label,[role=button],[role=checkbox],[role=switch],[role=combobox],[role=link],[tabindex='0']):not([data-row-link])]:z-1"
                         : "hover:bg-surface-hover",
                       rowH,
                     )}
@@ -425,7 +425,7 @@ export function DataTable<T extends RowData>({
                   className={cn(
                     "flex flex-col gap-1.5 px-4 py-3",
                     rowHref &&
-                      "group/row relative hover:bg-primary-subtle [&_:is(a,button,input,select,label,[role=button]):not([data-row-link])]:relative [&_:is(a,button,input,select,label,[role=button]):not([data-row-link])]:z-1",
+                      "group/row relative focus-within:bg-primary-subtle hover:bg-primary-subtle [&_:is(a,button,input,select,textarea,summary,label,[role=button],[role=checkbox],[role=switch],[role=combobox],[role=link],[tabindex='0']):not([data-row-link])]:relative [&_:is(a,button,input,select,textarea,summary,label,[role=button],[role=checkbox],[role=switch],[role=combobox],[role=link],[tabindex='0']):not([data-row-link])]:z-1",
                   )}
                 >
                   <div className="flex items-start justify-between gap-3">
