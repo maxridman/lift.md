@@ -12,8 +12,10 @@ import { insertOpportunityEvent } from "../db/opportunities";
 export async function recordOpportunityEvent(
   tx: DbExecutor,
   ctx: ActorContext,
-  event: { opportunityId: string; type: string; data?: JsonObject; at: Date },
+  event: { opportunityId: string | null; type: string; data?: JsonObject; at: Date },
 ): Promise<void> {
+  // A sales contract made by hand without a lead has no opportunity history (ADR-082).
+  if (event.opportunityId === null) return;
   const actorId = ctx.kind === "user" ? ctx.userId : (ctx.onBehalfOf ?? null);
   await insertOpportunityEvent(tx, {
     opportunityId: event.opportunityId,

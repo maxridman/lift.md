@@ -63,6 +63,17 @@ export async function siteOptions(actor: ActorContext) {
   }));
 }
 
+/** Client and building choices for a contract made by hand (Legal holds register.read, ADR-082). */
+export async function contractSiteOptions(actor: ActorContext) {
+  if (!can(actor, "register.read")) return [];
+  const rows = await describeBuildings(getDb(), actor);
+  return rows.map((b) => ({
+    value: `${b.clientId}:${b.id}`,
+    label: `${b.clientName} · ${b.addressLine}`,
+    hint: b.locality,
+  }));
+}
+
 /** The signed-in actor with sales.contract.read (contracts and milestones pages, M6 phase 7). */
 export async function contractsReader(locale: string): Promise<ActorContext> {
   setRequestLocale(locale);

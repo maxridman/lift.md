@@ -29,13 +29,8 @@ describe("sales pipeline", () => {
     expect(isOpen("lost")).toBe(false);
   });
 
-  it("needs a client from Qualified on, but not for Lead or Lost", () => {
-    expect(OPPORTUNITY_STAGES.filter(needsClient)).toEqual([
-      "qualified",
-      "specification",
-      "offer",
-      "won",
-    ]);
+  it("needs a client in Qualified, Specification and Won; an offer may go to a prospect", () => {
+    expect(OPPORTUNITY_STAGES.filter(needsClient)).toEqual(["qualified", "specification", "won"]);
   });
 
   it("moves between open columns, both ways, when the client is known", () => {
@@ -58,6 +53,8 @@ describe("sales pipeline", () => {
       ok: false,
       code: "client_required",
     });
+    // A prospect's lead may go to Offer once it has a specification (ADR-082).
+    expect(checkMove({ ...lead, hasSpec: true }, "lead", "offer")).toEqual({ ok: true });
   });
 
   it("never moves to Won or Lost by hand", () => {
@@ -95,8 +92,22 @@ describe("sales pipeline", () => {
     expect(reopenTo(qualified)).toEqual({ ok: false, code: "not_lost" });
   });
 
-  it("qualifies only a lead", () => {
-    expect(checkQualify("lead")).toEqual({ ok: true });
-    expect(checkQualify("qualified")).toEqual({ ok: false, code: "not_a_lead" });
+  it("qualifies a lead, or a prospect's offer in place", () => {
+    expect(checkQualify({ stage: "lead", hasClient: false })).toEqual({
+      ok: true,
+      stage: "qualified",
+    });
+    expect(checkQualify({ stage: "offer", hasClient: false })).toEqual({
+      ok: true,
+      stage: "offer",
+    });
+    expect(checkQualify({ stage: "offer", hasClient: true })).toEqual({
+      ok: false,
+      code: "not_a_lead",
+    });
+    expect(checkQualify({ stage: "qualified", hasClient: true })).toEqual({
+      ok: false,
+      code: "not_a_lead",
+    });
   });
 });

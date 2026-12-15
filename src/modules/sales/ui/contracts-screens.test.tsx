@@ -45,6 +45,7 @@ const milestone = (over: Partial<MilestoneRowView> = {}): MilestoneRowView => ({
   dueAt: "2026-12-14T09:00:00Z",
   due: true,
   client: "Dacia 12 Association",
+  contractId: ID,
   offerNumber: "OF-0007",
   opportunityId: OPP,
   registerNumber: "INST-2026-001",
@@ -70,7 +71,7 @@ describe("ContractsScreen", () => {
     );
     expect(screen.getAllByRole("link", { name: "OF-0007" })[0]).toHaveAttribute(
       "href",
-      `/sales/opportunities/${OPP}?tab=offers`,
+      `/sales/contracts/${ID}`,
     );
     expect(screen.getAllByRole("link", { name: "Open Project" })[0]).toHaveAttribute(
       "href",

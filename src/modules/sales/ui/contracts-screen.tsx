@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarCog, Stamp } from "lucide-react";
+import { CalendarCog, FilePlus2, Stamp } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
@@ -20,7 +20,13 @@ import {
   useTableUrlState,
 } from "@/ui";
 
-import { registerContractSchema, REGISTERED_KINDS, updateMilestonesSchema } from "../schemas";
+import {
+  createManualContractFormSchema,
+  registerContractSchema,
+  REGISTERED_KINDS,
+  updateMilestonesSchema,
+} from "../schemas";
+import { milestoneRowsField, plannedBani } from "./milestone-fields";
 import { CONTRACT_TABS, type ContractTab } from "./view";
 
 type Action = (values: unknown) => Promise<ActionResult<unknown>>;
@@ -28,7 +34,8 @@ type Action = (values: unknown) => Promise<ActionResult<unknown>>;
 /** One sales contract in the list (serializable, names resolved by the page). */
 export interface ContractRowView {
   id: string;
-  offerNumber: string;
+  /** Null for a contract made by hand (ADR-082). */
+  offerNumber: string | null;
   title: string;
   /** Link to the opportunity, when the reader sees sales. */
   opportunityId: string | null;
@@ -73,17 +80,26 @@ export function ContractsScreen({
   canSeeProjects,
   register,
   updateMilestones,
+  create,
+  sites = [],
 }: {
   tab: ContractTab;
   rows: ContractRowView[];
   canRegister: boolean;
   canSeeProjects: boolean;
   register: Action;
+  /** With sales.contract.register and register.contract.write: a contract made by hand (ADR-082). */
+  create?: Action;
+  /** Client and building choices for it ("clientId:buildingId"). */
+  sites?: readonly { value: string; label: string; hint?: string }[];
   /** With sales.milestone.write: change milestones not yet due (M8). */
   updateMilestones?: Action;
 }) {
   const t = useTranslations("sales.contracts");
+  const to = useTranslations("sales.offers");
+  const tp = useTranslations("projects");
   const tn = useTranslations("nav");
+  const [creating, setCreating] = useState(false);
   const router = useRouter();
   const pathname = usePathname();
   const [state, setState] = useTableUrlState(tableDef);
@@ -103,17 +119,14 @@ export function ContractsScreen({
       card: "title",
       hideable: false,
       nowrap: true,
-      cell: (c) =>
-        c.opportunityId ? (
-          <Link
-            href={`/sales/opportunities/${c.opportunityId}?tab=offers`}
-            className="font-medium text-primary hover:underline"
-          >
-            {c.offerNumber}
-          </Link>
-        ) : (
-          <span className="font-medium numeric">{c.offerNumber}</span>
-        ),
+      cell: (c) => (
+        <Link
+          href={`/sales/contracts/${c.id}`}
+          className="font-medium text-primary numeric hover:underline"
+        >
+          {reference(c)}
+        </Link>
+      ),
     },
     { id: "title", header: t("subject"), card: "subtitle", cell: (c) => c.title },
     { id: "client", header: t("client"), cell: (c) => c.client },
@@ -201,6 +214,13 @@ export function ContractsScreen({
         title={t("title")}
         description={t("description")}
         breadcrumbs={[{ label: tn("groupSales") }, { label: t("title") }]}
+        actions={
+          create ? (
+            <Button iconLeft={<FilePlus2 />} onClick={() => setCreating(true)}>
+              {t("newContract")}
+            </Button>
+          ) : undefined
+        }
       />
       <Tabs
         panels={false}
@@ -224,7 +244,7 @@ export function ContractsScreen({
           open
           onOpenChange={(o) => !o && setRegistering(null)}
           formId="register-contract"
-          title={t("registerTitle", { number: registering.offerNumber })}
+          title={t("registerTitle", { number: reference(registering) })}
           description={registering.client}
           schema={registerContractSchema}
           defaults={{ id: registering.id, kind: "installation", paymentTermsDays: 15 }}
@@ -247,6 +267,61 @@ export function ContractsScreen({
           idempotent
         />
       ) : null}
+      {creating && create ? (
+        <SchemaFormDrawer
+          open
+          onOpenChange={(o) => !o && setCreating(false)}
+          formId="new-sales-contract"
+          title={t("newContract")}
+          intro={t("newContractIntro")}
+          schema={createManualContractFormSchema}
+          defaults={{
+            kind: "installation",
+            paymentTermsDays: 15,
+            milestones: [
+              {
+                label: to("advance"),
+                amountBani: null,
+                dueKind: "signing",
+                dueStage: "",
+                dueOn: null,
+              },
+            ],
+          }}
+          fields={[
+            { name: "site", label: t("site"), kind: "search", options: sites, required: true },
+            { name: "title", label: t("subject"), required: true, hint: t("subjectHint") },
+            {
+              name: "kind",
+              label: t("kind"),
+              kind: "select",
+              required: true,
+              hint: t("kindHint"),
+              options: REGISTERED_KINDS.map((k) => ({ value: k, label: t(`kinds.${k}`) })),
+            },
+            { name: "number", label: t("number"), required: true },
+            { name: "signedOn", label: t("signedOn"), kind: "date", required: true },
+            { name: "paymentTermsDays", label: t("paymentTermsDays"), kind: "int" },
+            { name: "totalGrossBani", label: t("total"), kind: "money", required: true },
+            milestoneRowsField(to, tp),
+          ]}
+          summary={(values) => {
+            const total = typeof values.totalGrossBani === "bigint" ? values.totalGrossBani : 0n;
+            return (
+              <dl className="flex justify-between gap-4 text-secondary">
+                <dt className="font-medium">{to("leftToPlan")}</dt>
+                <dd className="text-right font-medium">
+                  <MoneyText bani={total - plannedBani(values)} />
+                </dd>
+              </dl>
+            );
+          }}
+          action={create}
+          success={t("created")}
+          submitLabel={t("createContract")}
+          idempotent
+        />
+      ) : null}
       {editing && updateMilestones && editing.editableMilestones ? (
         <EditMilestonesDrawer
           contract={editing}
@@ -264,7 +339,7 @@ export function ContractsScreen({
  * amount and a dated milestone's date, with a reason. The amounts still add
  * up to the contract total; the due kind and stage stay as offered.
  */
-function EditMilestonesDrawer({
+export function EditMilestonesDrawer({
   contract,
   milestones,
   onClose,
@@ -283,7 +358,7 @@ function EditMilestonesDrawer({
       open
       onOpenChange={(o) => !o && onClose()}
       formId="edit-milestones"
-      title={t("editMilestonesTitle", { number: contract.offerNumber })}
+      title={t("editMilestonesTitle", { number: reference(contract) })}
       description={contract.client}
       intro={t("editMilestonesIntro")}
       schema={updateMilestonesSchema}
@@ -344,4 +419,9 @@ function EditMilestonesDrawer({
       submitLabel={t("saveMilestones")}
     />
   );
+}
+
+/** How a contract is named in lists: its offer number, else its register number. */
+export function reference(c: Pick<ContractRowView, "offerNumber" | "registerNumber">): string {
+  return c.offerNumber ?? c.registerNumber ?? "—";
 }

@@ -94,7 +94,7 @@ export const opportunity = salesSchema.table(
     check(
       "opportunity_client_ck",
       sql`(${t.clientId} IS NULL) = (${t.buildingId} IS NULL)
-        AND (${t.stage} IN ('lead', 'lost') OR ${t.clientId} IS NOT NULL)`,
+        AND (${t.stage} IN ('lead', 'offer', 'lost') OR ${t.clientId} IS NOT NULL)`,
     ),
     check(
       "opportunity_lost_ck",
@@ -366,8 +366,14 @@ export const salesContract = salesSchema.table(
   "sales_contract",
   {
     id: uuid().primaryKey(),
-    offerId: uuid("offer_id").notNull().unique(),
-    opportunityId: uuid("opportunity_id").notNull(),
+    /** The approved offer; none for a contract made by hand (ADR-082). */
+    offerId: uuid("offer_id").unique(),
+    /** The opportunity it won; a contract made by hand may have none. */
+    opportunityId: uuid("opportunity_id"),
+    /** `offer` (from an approved offer) or `manual` (agreed outside an offer, ADR-082). */
+    origin: text().notNull().default("offer"),
+    /** A manual contract's subject (an offer's comes from its opportunity). */
+    title: text(),
     clientId: uuid("client_id").notNull(),
     buildingId: uuid("building_id").notNull(),
     status: text().notNull().default("awaiting_registration"),
@@ -382,6 +388,13 @@ export const salesContract = salesSchema.table(
   (t) => [
     check("sales_contract_status_ck", sql.raw(`status IN (${list(CONTRACT_STATUSES)})`)),
     check("sales_contract_total_ck", sql`${t.totalGrossBani} >= 0`),
+    check(
+      "sales_contract_origin_ck",
+      sql`(${t.origin} = 'offer' AND ${t.offerId} IS NOT NULL AND ${t.opportunityId} IS NOT NULL
+          AND ${t.title} IS NULL)
+        OR (${t.origin} = 'manual' AND ${t.offerId} IS NULL
+          AND length(${t.title}) BETWEEN 1 AND 200)`,
+    ),
     check(
       "sales_contract_registered_ck",
       sql`(${t.status} = 'registered') = (${t.registeredAt} IS NOT NULL)

@@ -64,6 +64,7 @@ export default async function MilestonesPage({
         dueAt: m.dueAt?.toISOString() ?? null,
         due: m.due,
         client: labels.clients.get(m.clientId) ?? "—",
+        contractId: m.contractId,
         offerNumber: m.offerNumber,
         opportunityId: seesSales ? m.opportunityId : null,
         registerNumber: m.registerContractId

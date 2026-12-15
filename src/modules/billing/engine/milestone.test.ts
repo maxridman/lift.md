@@ -56,6 +56,12 @@ describe("splitGross (M8, gross milestone amounts)", () => {
 });
 
 describe("computeMilestoneStatement", () => {
+  it("names no offer for a sales contract made by hand (ADR-082)", () => {
+    const result = computeMilestoneStatement({ ...base, offerNumber: null });
+    expect(result.line.description).toBe("Avans la semnare, contract CI-2026-0007");
+    expect(result.line.grossBani).toBe(1_200_000n);
+  });
+
   it("makes one project_work line with the VAT split out and the due date", () => {
     const result = computeMilestoneStatement(base);
     expect(result.engineVersion).toBe(MILESTONE_ENGINE_VERSION);

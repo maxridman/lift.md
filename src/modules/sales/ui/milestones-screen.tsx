@@ -39,7 +39,10 @@ export interface MilestoneRowView {
   dueAt: string | null;
   due: boolean;
   client: string;
-  offerNumber: string;
+  /** The sales contract's page (CRM revision 2: milestones on the contract). */
+  contractId: string;
+  /** Null for a contract made by hand (ADR-082). */
+  offerNumber: string | null;
   opportunityId: string | null;
   registerNumber: string | null;
   /** The statement billing issued for it (M8), when the reader may see billing. */
@@ -130,16 +133,12 @@ export function MilestonesScreen({
       header: t("contract"),
       nowrap: true,
       cell: (m) => {
-        const label = m.registerNumber ? `${m.registerNumber} · ${m.offerNumber}` : m.offerNumber;
-        return m.opportunityId ? (
-          <Link
-            href={`/sales/opportunities/${m.opportunityId}?tab=offers`}
-            className="text-primary hover:underline"
-          >
+        const label =
+          [m.registerNumber, m.offerNumber].filter((x): x is string => !!x).join(" · ") || "—";
+        return (
+          <Link href={`/sales/contracts/${m.contractId}`} className="text-primary hover:underline">
             {label}
           </Link>
-        ) : (
-          label
         );
       },
     },

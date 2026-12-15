@@ -76,7 +76,7 @@ class PipelineRefused extends DomainError {
  * The building must belong to the client (register.read; every staff role has
  * it). Returns who and where, for a title left empty.
  */
-async function assertBuildingOfClient(
+export async function assertBuildingOfClient(
   db: Db,
   ctx: ActorContext,
   clientId: string,
@@ -230,7 +230,9 @@ export async function updateOpportunity(
     const old = await lockOpportunity(tx, data.id);
     if (old.version !== data.version) throw new Conflict("stale_opportunity");
     if (!isOpen(old.stage as OpportunityStage)) throw new PipelineRefused("opportunity_closed");
-    if (needsClient(old.stage as OpportunityStage) && !data.clientId) {
+    // A client once set stays from Qualified on (an offer was priced for its building).
+    const keepsClient = old.stage !== "lead" && old.clientId !== null;
+    if ((needsClient(old.stage as OpportunityStage) || keepsClient) && !data.clientId) {
       throw new Conflict("client_required", [{ path: "clientId", code: "client_required" }]);
     }
     const ownerId = data.ownerId ?? old.ownerId;
@@ -277,7 +279,10 @@ export async function updateOpportunity(
   });
 }
 
-/** A lead gets its client and building and moves to the end of Qualified. */
+/**
+ * A lead gets its client and building and moves to the end of Qualified; a
+ * prospect's opportunity in Offer gets them and stays in Offer (ADR-082).
+ */
 export async function qualifyOpportunity(
   db: Db,
   ctx: ActorContext,
@@ -293,13 +298,17 @@ export async function qualifyOpportunity(
     await lockBoard(tx);
     const old = await lockOpportunity(tx, data.id);
     if (old.version !== data.version) throw new Conflict("stale_opportunity");
-    const check = checkQualify(old.stage as OpportunityStage);
+    const check = checkQualify({
+      stage: old.stage as OpportunityStage,
+      hasClient: old.clientId !== null,
+    });
     if (!check.ok) throw new PipelineRefused(check.code);
-    const position = await toColumnEnd(tx, old, "qualified");
+    const position =
+      check.stage === old.stage ? old.position : await toColumnEnd(tx, old, check.stage);
     await updateOpportunityRow(
       tx,
       old.id,
-      { stage: "qualified", position, clientId: data.clientId, buildingId: data.buildingId },
+      { stage: check.stage, position, clientId: data.clientId, buildingId: data.buildingId },
       by,
       at,
     );
@@ -308,7 +317,7 @@ export async function qualifyOpportunity(
       entityType: "opportunity",
       entityId: old.id,
       before: { stage: old.stage, clientId: old.clientId, buildingId: old.buildingId },
-      after: { stage: "qualified", clientId: data.clientId, buildingId: data.buildingId },
+      after: { stage: check.stage, clientId: data.clientId, buildingId: data.buildingId },
     });
     await recordOpportunityEvent(tx, ctx, {
       opportunityId: old.id,

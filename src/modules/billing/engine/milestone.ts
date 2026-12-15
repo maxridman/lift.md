@@ -17,7 +17,8 @@ export interface MilestoneStatementInput {
   label: string;
   /** The registered contract's number. */
   contractNumber: string;
-  offerNumber: string;
+  /** The approved offer's number; null for a sales contract made by hand (ADR-082). */
+  offerNumber: string | null;
   grossBani: Bani;
   /** The `project_work` VAT rule for the building type on the issue date. */
   vat: { ruleId: string; treatment: VatTreatment; rateBp: number };
@@ -72,7 +73,9 @@ export function computeMilestoneStatement(
     inputsHash: sha256Hex(canonicalJson({ engine: MILESTONE_ENGINE_VERSION, input })),
     line: {
       kind: "project_work",
-      description: `${input.label}, contract ${input.contractNumber} (${input.offerNumber})`,
+      description: input.offerNumber
+        ? `${input.label}, contract ${input.contractNumber} (${input.offerNumber})`
+        : `${input.label}, contract ${input.contractNumber}`,
       quantity: "1",
       unit: "serv.",
       unitPriceBani: netBani,

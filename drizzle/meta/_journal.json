@@ -568,6 +568,13 @@
       "when": 1797352898242,
       "tag": "0080_roster",
       "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "7",
+      "when": 1797354612712,
+      "tag": "0081_sales_manual_contract",
+      "breakpoints": true
     }
   ]
 }

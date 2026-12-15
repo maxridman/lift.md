@@ -35,6 +35,8 @@ export const ALLOWED: Record<string, string> = {
   "0034_procurement_foundation.sql": "ADR-058: request origin checks in triggers",
   "0035_sales_foundation.sql": "ADR-059: opportunity site and owner checks in triggers",
   "0037_projects_sales_link.sql": "ADR-059: project and sales contract link checks",
+  "0081_sales_manual_contract.sql":
+    "ADR-082: the sales contract guard (0037) rewritten for contracts made by hand",
 };
 
 const READ = /\b(?:FROM|JOIN)\s+"?([a-z_]+)"?\s*\.\s*"?([a-z_]+)"?/gi;

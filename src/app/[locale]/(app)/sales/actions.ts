@@ -6,6 +6,8 @@ import { vatPolicy } from "@/composition";
 import { runAction } from "@/modules/identity";
 import { createClientWithBuilding, createClientWithBuildingSchema } from "@/modules/register";
 import {
+  createManualContract,
+  createManualContractFormSchema,
   registerContract,
   registerContractSchema,
   updateMilestones,
@@ -222,6 +224,28 @@ export async function registerContractAction(raw: unknown) {
       revalidate: ["/[locale]/sales", "/[locale]/billing", "/[locale]/projects"],
       name: "sales.registerContract",
       idempotency: { scope: "sales.registerContract" },
+    },
+  );
+}
+
+/** A sales contract made by hand, registered at once (ADR-082; Legal). */
+export async function createManualContractAction(raw: unknown) {
+  return runAction(
+    raw,
+    createManualContractFormSchema,
+    (ctx, i, tx) => {
+      const { site, ...rest } = i;
+      const { clientId, buildingId } = siteIds(site);
+      return createManualContract(tx ?? getDb(), ctx, {
+        ...rest,
+        clientId: clientId!,
+        buildingId: buildingId!,
+      });
+    },
+    {
+      revalidate: ["/[locale]/sales", "/[locale]/billing", "/[locale]/projects"],
+      name: "sales.createManualContract",
+      idempotency: { scope: "sales.createManualContract" },
     },
   );
 }

@@ -117,6 +117,8 @@ export async function getStatement(
     id: statement.id,
     contractId: statement.contractId,
     clientId: statement.clientId,
+    /** The sales milestone it bills (source `milestone`, M8), else null. */
+    milestoneId: statement.milestoneId,
     month: statement.periodMonth.slice(0, 7),
     number: statement.number,
     needsRegeneration: statement.needsRegeneration,
