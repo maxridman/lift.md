@@ -58,6 +58,8 @@ export function RequestsScreen({
   limit,
   canCreate,
   create,
+  buyers = [],
+  projectsOnly = false,
 }: {
   tab: RequestTab;
   /** Only late orders (expected before today), from the overview's link. */
@@ -66,6 +68,10 @@ export function RequestsScreen({
   limit: number;
   canCreate: boolean;
   create: Action;
+  /** Who may buy, for the new request's Buyer (PR G). */
+  buyers?: { value: string; label: string }[];
+  /** Installation > Material Requests: only requests for projects (PR G). */
+  projectsOnly?: boolean;
 }) {
   const t = useTranslations("procurement.requests");
   const tn = useTranslations("nav");
@@ -107,11 +113,15 @@ export function RequestsScreen({
   return (
     <>
       <PageHeader
-        title={t("title")}
-        description={t("description")}
-        breadcrumbs={[{ label: tn("groupProcurement") }, { label: t("title") }]}
+        title={projectsOnly ? t("materialsTitle") : t("title")}
+        description={projectsOnly ? t("materialsDescription") : t("description")}
+        breadcrumbs={[
+          { label: tn(projectsOnly ? "groupInstallation" : "groupProcurement") },
+          { label: projectsOnly ? t("materialsTitle") : t("title") },
+        ]}
         actions={
-          canCreate ? (
+          // Materials for a project are asked for on the project's page.
+          canCreate && !projectsOnly ? (
             <Button variant="primary" iconLeft={<Plus />} onClick={() => setCreating(true)}>
               {t("new")}
             </Button>
@@ -136,7 +146,7 @@ export function RequestsScreen({
         />
       ) : null}
       <DataTable
-        tableId={`procurement-requests-${tab}`}
+        tableId={`procurement-${projectsOnly ? "materials" : "requests"}-${tab}`}
         label={t(`tabs.${tab}`)}
         columns={columns}
         page={page}
@@ -151,7 +161,9 @@ export function RequestsScreen({
       {rows.length >= limit ? (
         <p className="text-label text-text-muted">{t("limited", { count: limit })}</p>
       ) : null}
-      {creating ? <RequestDrawer onOpenChange={setCreating} action={create} /> : null}
+      {creating ? (
+        <RequestDrawer onOpenChange={setCreating} action={create} buyers={buyers} />
+      ) : null}
     </>
   );
 }

@@ -83,6 +83,8 @@ export async function selectBurstMedia(tx: DbExecutor, rootIds: readonly string[
       kind: media.kind,
       fileId: media.fileId,
       status: media.status,
+      sentAt: message.sentAt,
+      tgUserId: message.tgUserId,
     })
     .from(media)
     .innerJoin(message, eq(message.id, media.messageId))
@@ -100,6 +102,8 @@ export async function selectVisitMedia(tx: DbExecutor, visitIds: readonly string
       kind: media.kind,
       fileId: media.fileId,
       status: media.status,
+      sentAt: message.sentAt,
+      tgUserId: message.tgUserId,
     })
     .from(media)
     .innerJoin(message, eq(message.id, media.messageId))

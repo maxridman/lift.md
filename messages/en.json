@@ -579,7 +579,9 @@
     "tasks": "Tasks",
     "elevatorBoard": "Elevator Board",
     "maintenanceRoster": "Maintenance Roster",
-    "installationRoster": "Installation Roster"
+    "installationRoster": "Installation Schedule",
+    "groupInstallation": "Installation",
+    "materialRequests": "Material Requests"
   },
   "problems": {
     "forbidden": "You don't have permission for this.",
@@ -841,7 +843,9 @@
     "building_type_required": "Choose the building type for the offer's VAT.",
     "building_type_mismatch": "The client's building type differs from the one the offer was priced for. Return the offer and submit it again.",
     "site_mismatch": "The lead already has another client or building.",
-    "stage_needs_project": "A contract made by hand has no project: a payment can be due on signing or on a date, not at a stage."
+    "stage_needs_project": "A contract made by hand has no project: a payment can be due on signing or on a date, not at a stage.",
+    "buyer_not_allowed": "This person doesn't buy for the company (procurement rights needed).",
+    "request_closed": "This request is already received or cancelled."
   },
   "users": {
     "title": "Users",
@@ -1905,7 +1909,7 @@
       "billingExcluded": "Stopped days are taken off the fee",
       "billingIncluded": "The month is billed in full",
       "priceLater": "Leave empty when the price isn't known yet: the accountant sets it before the month closes.",
-      "responsible": "Responsible",
+      "responsible": "Buyer",
       "referenceUrl": "Link to the item",
       "referenceUrlHint": "Optional, such as a shop page.",
       "orderFiles": "Extra photos or files",
@@ -3004,7 +3008,9 @@
         "spare_part": "Servicing, {elevator}"
       },
       "lateOnly": "Only orders expected before today",
-      "showAll": "Show all"
+      "showAll": "Show all",
+      "materialsTitle": "Material Requests",
+      "materialsDescription": "Purchase requests for projects: what the installation team needs and when it arrives."
     },
     "request": {
       "lines": "Items",
@@ -3043,9 +3049,12 @@
       "addLine": "Add Item",
       "removeLine": "Remove Item",
       "line": "Item {index}",
-      "assignee": "Responsible",
+      "assignee": "Buyer",
       "referenceUrl": "Link to the item",
-      "files": "Photos and Files"
+      "files": "Photos and Files",
+      "buyerHint": "Who buys it. They get a task in Overview > Tasks.",
+      "changeBuyer": "Change Buyer",
+      "buyerSaved": "Buyer saved."
     },
     "suppliers": {
       "title": "Suppliers",
@@ -4113,7 +4122,22 @@
           "quarter": "Quarter",
           "year": "Year"
         }
-      }
+      },
+      "search": "Search reports",
+      "searchPlaceholder": "Elevator code, address, technician or words",
+      "searchButton": "Search",
+      "clearSearch": "Clear search",
+      "searchNone": "Nothing found",
+      "searchNoneHint": "Try an elevator code, a street name or a technician's name.",
+      "searchResults": "{count, plural, one {# report} other {# reports}} for “{q}”",
+      "searchTruncated": "Showing the newest {n}. Narrow the search to see older ones.",
+      "problemsTab": "Problems",
+      "mediaTab": "Photos and videos",
+      "mediaNone": "No photos or videos",
+      "mediaNoneHint": "Photos and videos sent to the bot show here, grouped by day and elevator.",
+      "mediaTruncated": "Showing the newest {n}. Pick a day to see older ones.",
+      "openReport": "Open report",
+      "voiceFrom": "Voice note from {name}"
     }
   },
   "sms": {
@@ -4445,7 +4469,8 @@
       "crm": "CRM",
       "telegram": "Telegram",
       "roster": "Roster",
-      "project": "Project"
+      "project": "Project",
+      "purchase": "Purchase"
     },
     "created": "Task given",
     "saved": "Task saved",

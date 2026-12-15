@@ -17,6 +17,7 @@ import {
   listRequests,
   markOrdered,
   receiveLines,
+  setRequestBuyer,
 } from "../../src/modules/procurement";
 import { createProject, listProjectHistory } from "../../src/modules/projects";
 import { createBuilding, createClient, createElevator } from "../../src/modules/register";
@@ -28,7 +29,7 @@ import {
 } from "../../src/modules/servicing";
 import { PERMISSION_CODES, type PermissionCode, type UserActor } from "../../src/platform/actor";
 import { newId } from "../../src/platform/ids";
-import { Forbidden } from "../../src/platform/problem";
+import { Conflict, Forbidden } from "../../src/platform/problem";
 import {
   linkProcurementHandler,
   procurementHistoryHandler,
@@ -86,6 +87,19 @@ describeWithDb("procurement bridges", () => {
         occurredAt: new Date(r.occurred_at).toISOString(),
       },
     }));
+  /** The buyer tasks of a request (CRM revision 2 PR G), oldest first. */
+  const buyerTasks = async (requestId: string) =>
+    (
+      await db.execute<{
+        assignee_id: string;
+        status: string;
+        title: string;
+        project_id: string | null;
+      }>(
+        sql`SELECT assignee_id, status, title, project_id FROM tasks.task
+             WHERE source = 'purchase' AND source_ref = ${requestId} ORDER BY created_at, id`,
+      )
+    ).rows;
   const partRow = async (id: string) =>
     (
       await db.execute<{ procurement_request_id: string | null }>(
@@ -250,6 +264,10 @@ describeWithDb("procurement bridges", () => {
       sql`SELECT owner_module FROM documents.file WHERE id = ${upload.fileId}`,
     );
     expect(rows[0]!.owner_module).toBe("procurement");
+    // The buyer got a task for it (CRM revision 2 PR G).
+    expect(await buyerTasks(request!.request.id)).toEqual([
+      expect.objectContaining({ assignee_id: buyer.userId, status: "open" }),
+    ]);
   });
 
   it("leaves out a responsible person who does not buy", async () => {
@@ -264,6 +282,88 @@ describeWithDb("procurement bridges", () => {
     expect(await requestFromSparePartHandler(db)(asked!)).toBe("created");
     const [request] = (await listRequests(db, buyer)).filter((r) => r.request.originId === id);
     expect(request!.request.assigneeId).toBeNull();
+    expect(await buyerTasks(request!.request.id)).toEqual([]);
+  });
+
+  it("gives the buyer of a project request a task, moves it with the buyer and closes it on arrival (PR G)", async () => {
+    const other = actor(
+      await createUser(db, { role: "procurement" }),
+      "procurement",
+      PERMISSION_CODES,
+    );
+    const project = await createProject(db, head, { title: "Lift G", clientId, buildingId });
+    const { id, number } = await createRequest(db, head, {
+      origin: "project_stage",
+      projectId: project.id,
+      stage: "procurement",
+      assigneeId: buyer.userId,
+      neededBy: "2026-12-20",
+      lines: [{ name: "Cablu", quantity: "10", unit: "m" }],
+    });
+    expect(await buyerTasks(id)).toEqual([
+      {
+        assignee_id: buyer.userId,
+        status: "open",
+        title: `${number} · Cablu`,
+        project_id: project.id,
+      },
+    ]);
+    // Only for projects: Installation > Material Requests.
+    const forProjects = await listRequests(db, buyer, { projectsOnly: true });
+    expect(forProjects.every((r) => r.request.projectId !== null)).toBe(true);
+    expect(forProjects.map((r) => r.request.id)).toContain(id);
+
+    // Someone who doesn't buy can't be named.
+    await expect(
+      setRequestBuyer(db, buyer, { id, version: 1, assigneeId: technician.userId }),
+    ).rejects.toBeInstanceOf(Conflict);
+    await expect(
+      setRequestBuyer(db, technician, { id, version: 1, assigneeId: other.userId }),
+    ).rejects.toBeInstanceOf(Forbidden);
+
+    await setRequestBuyer(db, buyer, { id, version: 1, assigneeId: other.userId });
+    expect((await buyerTasks(id)).map((t) => [t.assignee_id, t.status])).toEqual([
+      [buyer.userId, "cancelled"],
+      [other.userId, "open"],
+    ]);
+    // Back to the first buyer: their task opens again, no second one.
+    await setRequestBuyer(db, buyer, { id, version: 2, assigneeId: buyer.userId });
+    expect((await buyerTasks(id)).map((t) => [t.assignee_id, t.status])).toEqual([
+      [buyer.userId, "open"],
+      [other.userId, "cancelled"],
+    ]);
+
+    await markOrdered(db, buyer, { id, version: 3 });
+    const { lines } = await getRequest(db, buyer, { id });
+    await receiveLines(db, buyer, {
+      id,
+      version: 4,
+      lines: [{ lineId: lines[0]!.id, quantity: "4" }],
+    });
+    expect((await buyerTasks(id))[0]!.status).toBe("open");
+    await receiveLines(db, buyer, {
+      id,
+      version: 5,
+      lines: [{ lineId: lines[0]!.id, quantity: "6" }],
+    });
+    expect((await buyerTasks(id)).map((t) => t.status)).toEqual(["done", "cancelled"]);
+    await expect(
+      setRequestBuyer(db, buyer, { id, version: 6, assigneeId: other.userId }),
+    ).rejects.toBeInstanceOf(Conflict);
+  });
+
+  it("cancels the buyer's task with the request, and when the buyer is cleared", async () => {
+    const { id } = await createRequest(db, head, {
+      origin: "manual",
+      assigneeId: buyer.userId,
+      lines: [{ name: "Ulei", quantity: "1", unit: "l" }],
+    });
+    await setRequestBuyer(db, buyer, { id, version: 1, assigneeId: null });
+    expect((await buyerTasks(id)).map((t) => t.status)).toEqual(["cancelled"]);
+    await setRequestBuyer(db, buyer, { id, version: 2, assigneeId: buyer.userId });
+    expect((await buyerTasks(id)).map((t) => t.status)).toEqual(["open"]);
+    await cancelRequest(db, buyer, { id, version: 3, reason: "Not needed" });
+    expect((await buyerTasks(id)).map((t) => t.status)).toEqual(["cancelled"]);
   });
 
   it("turns the switch off for an approver who may not order", async () => {

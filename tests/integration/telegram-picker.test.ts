@@ -22,9 +22,11 @@ import {
   getReportActivity,
   handleWebhook,
   listQueries,
+  listReportMedia,
   listTelegramGroups,
   processUpdate,
   rejectSuggestion,
+  searchReports,
   sendIdleReminders,
   sendOutbound,
   structureMessage,
@@ -2067,6 +2069,61 @@ describeWithDb("telegram lift picker", () => {
         SELECT count(*)::int AS n FROM telegram.suggestion s JOIN telegram.message m ON m.id = s.message_id
          WHERE m.burst_root_id = ${root.id}`);
       expect(album.rows[0]!.n).toBe(0);
+    });
+
+    it("searches every report by words, sender or matched lift, and lists their photos (CRM revision 2 PR G)", async () => {
+      const section = "maintenance" as const;
+      const ids = (r: { hits: { messageId: string }[] }) => r.hits.map((h) => h.messageId);
+      const { rows: words } = await db.execute<{ id: string }>(sql`
+        SELECT id FROM telegram.message WHERE text ILIKE '%ușa blocată%' ORDER BY sent_at LIMIT 1`);
+      const root = words[0]!.id;
+      // Words, with LIKE wildcards taken literally.
+      expect(ids(await searchReports(db, admin, { section, q: "blocată" }))).toContain(root);
+      expect(ids(await searchReports(db, admin, { section, q: "bloc%ată" }))).not.toContain(root);
+      // The sender's name.
+      const { rows: names } = await db.execute<{ tg_name: string }>(sql`
+        SELECT tg_name FROM telegram.user_link WHERE tg_user_id = ${tech.id} LIMIT 1`);
+      expect(ids(await searchReports(db, admin, { section, q: names[0]!.tg_name }))).toContain(
+        root,
+      );
+      // A lift the register matched (by code or address), passed in by the page.
+      const byLift = await searchReports(db, admin, {
+        section,
+        q: "zzz-no-words",
+        elevatorIds: [dacia.id],
+      });
+      expect(ids(byLift)).toContain(root);
+      expect(byLift.hits.find((h) => h.messageId === root)!.target).toEqual({
+        kind: "elevator",
+        elevatorId: dacia.id,
+      });
+      // The other section and another day find nothing.
+      expect(
+        ids(await searchReports(db, admin, { section: "installation", q: "blocată" })),
+      ).toEqual([]);
+      expect(
+        ids(await searchReports(db, admin, { section, q: "blocată", day: "2020-01-01" })),
+      ).toEqual([]);
+
+      // Photos: the album sent with the words counts once stored.
+      await db.execute(sql`
+        UPDATE telegram.media SET status = 'stored', file_id = gen_random_uuid()
+         WHERE kind = 'photo' AND message_id IN (
+           SELECT id FROM telegram.message WHERE id = ${root} OR burst_root_id = ${root})`);
+      const media = await listReportMedia(db, admin, { section, q: "blocată" });
+      expect(media.media.length).toBeGreaterThanOrEqual(2);
+      expect(media.media.every((m) => m.kind === "photo" && m.fileId)).toBe(true);
+      const all = await listReportMedia(db, admin, { section });
+      expect(all.media.length).toBeGreaterThanOrEqual(media.media.length);
+      expect((await listReportMedia(db, admin, { section: "installation" })).media).toEqual([]);
+
+      // Without the section's review right there is no search.
+      await expect(
+        searchReports(db, actor(admin.userId, "projects", ["telegram.review.installation"]), {
+          section,
+          q: "x",
+        }),
+      ).rejects.toThrow();
     });
 
     it("lists a lift's suggestion only under Maintenance and confirms it once", async () => {

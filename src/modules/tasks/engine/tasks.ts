@@ -6,7 +6,7 @@ export type TaskStatus = (typeof TASK_STATUSES)[number];
  * Where a task was given: the CRM form, an @mention in a Telegram group, or a
  * roster assignment (a visit or an installation crew, ADR-081).
  */
-export const TASK_SOURCES = ["crm", "telegram", "roster"] as const;
+export const TASK_SOURCES = ["crm", "telegram", "roster", "purchase"] as const;
 export type TaskSource = (typeof TASK_SOURCES)[number];
 
 /** Urgent first, then Important, then Standard (CRM revision 2 PR F, ADR-083). */

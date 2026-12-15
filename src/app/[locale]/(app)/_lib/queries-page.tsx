@@ -3,15 +3,16 @@ import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { currentActor } from "@/modules/identity";
-import { getProject } from "@/modules/projects";
-import { describeElevators } from "@/modules/register";
+import { getProject, listProjects } from "@/modules/projects";
+import { describeElevators, listElevators } from "@/modules/register";
 import { IDLE_REASONS, listReportedIdlePeriods } from "@/modules/servicing";
-import { getReportActivity, listQueries } from "@/modules/telegram";
+import { getReportActivity, listQueries, listReportMedia, searchReports } from "@/modules/telegram";
 import {
   type QueriesLabels,
   QueriesScreen,
   type QueriesSection,
 } from "@/modules/telegram/ui/queries-screen";
+import type { QueriesView } from "@/modules/telegram/ui/queries-search";
 import { type ActorContext, can } from "@/platform/actor";
 import { todayInChisinau } from "@/platform/dates";
 import { getDb } from "@/platform/db";
@@ -37,14 +38,18 @@ const PERMISSION = {
 export async function QueriesPage({
   locale,
   section,
+  searchParams,
 }: {
   locale: string;
   section: QueriesSection;
+  /** `q` search words, `day` a Chisinau day, `view=media` the photo gallery (PR G). */
+  searchParams: Record<string, string | string[] | undefined>;
 }) {
   setRequestLocale(locale);
   const actor = await currentActor(await headers(), newId());
   if (!actor || !can(actor, PERMISSION[section])) notFound();
   const db = getDb();
+  const { q, day, view } = readParams(searchParams);
   // Stops set from Telegram apply at once (ADR-063) and wait for the Head of
   // Servicing; the lift's card shows them (Max, 2026-12-14).
   const [{ reports, full }, stops, activity] = await Promise.all([
@@ -54,8 +59,13 @@ export async function QueriesPage({
       : [],
     getReportActivity(db, actor, { section }),
   ]);
+  const matched = q ? await matchTargets(actor, section, q) : { elevatorIds: [], projectIds: [] };
+  const [search, media] = await Promise.all([
+    q && view === "problems" ? searchReports(db, actor, { section, q, day, ...matched }) : null,
+    view === "media" ? listReportMedia(db, actor, { section, q, day, ...matched }) : null,
+  ]);
   const [labels, t] = await Promise.all([
-    queryLabels(actor, reports, stops),
+    queryLabels(actor, [...reports, ...(search?.hits ?? []), ...(media?.media ?? [])], stops),
     getTranslations("servicing.idleReasons"),
   ]);
   const idleReasons = IDLE_REASONS.map((value) => ({ value, label: t(value) }));
@@ -75,6 +85,11 @@ export async function QueriesPage({
       }))}
       activity={activity}
       today={todayInChisinau(new Date())}
+      view={view}
+      q={q}
+      day={day}
+      search={search}
+      media={media}
       actions={{
         confirm: confirmQueryAction,
         reject: rejectQueryAction,
@@ -125,4 +140,42 @@ async function queryLabels(
       projects.flatMap((p) => (p ? [[p.id, { number: p.number, title: p.title }]] : [])),
     ),
   };
+}
+
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+function readParams(params: Record<string, string | string[] | undefined>): {
+  q: string;
+  day: string | null;
+  view: QueriesView;
+} {
+  const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
+  const day = one(params.day);
+  return {
+    q: one(params.q).trim().slice(0, 100),
+    day: ISO_DAY.test(day) ? day : null,
+    view: one(params.view) === "media" ? "media" : "problems",
+  };
+}
+
+/**
+ * Lifts and projects whose code, address, client or title match the words,
+ * found by their own modules (no cross-schema join), when the reviewer may
+ * read them; the search then also returns the reports about them.
+ */
+async function matchTargets(
+  actor: ActorContext,
+  section: QueriesSection,
+  q: string,
+): Promise<{ elevatorIds: string[]; projectIds: string[] }> {
+  const db = getDb();
+  const [elevators, projects] = await Promise.all([
+    section === "maintenance" && can(actor, "register.read")
+      ? listElevators(db, actor, { q, limit: 200 }).then((p) => p.items.map((e) => e.id))
+      : [],
+    section === "installation" && can(actor, "projects.read")
+      ? listProjects(db, actor, { q, limit: 200 }).then((list) => list.map((p) => p.id))
+      : [],
+  ]);
+  return { elevatorIds: elevators, projectIds: projects };
 }

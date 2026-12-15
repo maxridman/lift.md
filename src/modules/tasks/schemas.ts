@@ -74,6 +74,16 @@ export const rosterTaskSchema = z
   })
   .refine((v) => !v.elevatorId !== !v.projectId, { message: "one_target" });
 
+/** The task a purchase request gives its buyer (CRM revision 2 PR G, ADR-084). */
+export const purchaseTaskSchema = z.object({
+  assigneeId: z.uuid(),
+  title: z.string().trim().min(1).max(MAX_TITLE),
+  requestId: z.uuid(),
+  dueOn: z.iso.date().nullish(),
+  elevatorId: z.uuid().nullish(),
+  projectId: z.uuid().nullish(),
+});
+
 export const telegramTaskSchema = z.object({
   assigneeId: z.uuid(),
   title: z.string().trim().min(1).max(MAX_TITLE),

@@ -233,7 +233,7 @@ describe("PartsQueueScreen", () => {
     await userEvent.click(screen.getByRole("button", { name: "Approve" }));
     const drawer = await screen.findByRole("dialog");
     expect(within(drawer).getByText(/the accountant sets it/)).toBeTruthy();
-    await userEvent.click(within(drawer).getByLabelText(/Responsible/));
+    await userEvent.click(within(drawer).getByLabelText(/Buyer/));
     const options = (await screen.findAllByRole("option")).map((o) => o.textContent);
     expect(options.filter((o) => o?.includes("Buyer"))).toEqual(["Ana Buyer", "Vasile Buyer"]);
     await userEvent.click(screen.getByRole("option", { name: "Ana Buyer" }));

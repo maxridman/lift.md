@@ -31,6 +31,7 @@ export {
   receiveLines,
   REQUEST_CANCELLED,
   REQUEST_CREATED,
+  setRequestBuyer,
 } from "./service/requests";
 export * from "./schemas";
 export {

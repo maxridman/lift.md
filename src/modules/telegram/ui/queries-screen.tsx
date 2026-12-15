@@ -22,13 +22,24 @@ import {
   SchemaFormDrawer,
   Select,
   type StoredFileItem,
+  Tabs,
   useActionRunner,
 } from "@/ui";
 
 import { type ActivityBucket, QUERIES_LIMIT, reviewFormSchema } from "../schemas";
 import type { ActivityPoint } from "../service/activity";
 import type { QueryItem, QueryReport } from "../service/review";
+import type { ReportHit, ReportMedia } from "../service/search";
 import { QueriesActivity } from "./queries-activity";
+import {
+  MediaGrid,
+  QueriesSearchBox,
+  type QueriesView,
+  SearchResults,
+  useLiveRefresh,
+  useQueryParams,
+  VoiceNote,
+} from "./queries-search";
 
 type Action = (values: unknown) => Promise<ActionResult<unknown>>;
 type Option = { value: string; label: string };
@@ -73,6 +84,11 @@ export function QueriesScreen({
   stops = [],
   activity,
   today: todayProp,
+  view = "problems",
+  q = "",
+  day: dayParam = null,
+  search = null,
+  media = null,
 }: {
   section: QueriesSection;
   reports: QueryReport[];
@@ -86,6 +102,14 @@ export function QueriesScreen({
   activity?: Record<ActivityBucket, ActivityPoint[]>;
   /** The business date on the server, so Today and Yesterday match after hydration. */
   today?: string;
+  /** The tab, search words and day from the URL (CRM revision 2 PR G). */
+  view?: QueriesView;
+  q?: string;
+  day?: string | null;
+  /** Every report matching `q`, decided or not; null without words. */
+  search?: { hits: ReportHit[]; full: boolean } | null;
+  /** The section's photos and videos (the Media tab). */
+  media?: { media: ReportMedia[]; full: boolean } | null;
 }) {
   const t = useTranslations("telegram.queries");
   const run = useActionRunner();
@@ -106,7 +130,14 @@ export function QueriesScreen({
   const fields = confirming ? fieldsFor(confirming.item, idleReasons, labelsFor) : [];
   // One card per lift or project and day (CRM revision 1, remark 7): newest first.
   const cards = groupByTarget(reports);
-  const [day, setDay] = useState<string | null>(null);
+  const [day, setDayState] = useState<string | null>(dayParam);
+  const setParams = useQueryParams();
+  // The day also filters search and photos on the server.
+  const setDay = (d: string | null) => {
+    setDayState(d);
+    setParams({ day: d });
+  };
+  useLiveRefresh();
   // A pending stop shows once: on its lift's newest card (cards come newest
   // first), or as a card of its own on the day it was reported.
   const stopOn = new Map<QueryReport, PendingStop>();
@@ -139,7 +170,21 @@ export function QueriesScreen({
     <>
       <PageHeader title={t(`${section}Title`)} description={t(`${section}Description`)} />
       {activity ? <QueriesActivity activity={activity} /> : null}
-      {allDays.length === 0 ? (
+      <QueriesSearchBox q={q} />
+      <Tabs<QueriesView>
+        panels={false}
+        value={view}
+        onValueChange={(v) => setParams({ view: v === "problems" ? null : v })}
+        items={[
+          { value: "problems", label: t("problemsTab") },
+          { value: "media", label: t("mediaTab") },
+        ]}
+      />
+      {view === "media" ? (
+        <MediaGrid media={media?.media ?? []} full={media?.full ?? false} labels={labels} />
+      ) : q && search ? (
+        <SearchResults q={q} hits={search.hits} full={search.full} labels={labels} />
+      ) : allDays.length === 0 ? (
         <Card>
           <EmptyState title={t("empty")} description={t("emptyHint")} />
         </Card>
@@ -494,13 +539,7 @@ function ReportHead({ report: r, labels }: { report: QueryReport; labels: Querie
         <div className="flex flex-wrap items-center gap-3">
           {other.map((m) =>
             m.kind === "voice" || m.kind === "audio" ? (
-              <audio
-                key={m.id}
-                controls
-                preload="none"
-                src={fileHref(m.fileId)}
-                aria-label={t("voice")}
-              />
+              <VoiceNote key={m.id} fileId={m.fileId} senderName={m.senderName} sentAt={m.sentAt} />
             ) : (
               <a
                 key={m.id}

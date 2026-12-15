@@ -22,9 +22,12 @@ export function RequestDrawer({
   onOpenChange,
   action,
   project,
+  buyers = [],
 }: {
   onOpenChange: (open: boolean) => void;
   action: Action;
+  /** Who may buy (procurement.manage holders); the buyer gets a task (PR G). */
+  buyers?: { value: string; label: string }[];
   /** For a project: its id, the stages to choose from and the current one. */
   project?: { id: string; stage: string; stages: { value: string; label: string }[] };
 }) {
@@ -80,6 +83,17 @@ export function RequestDrawer({
           },
         },
         { name: "neededBy", label: t("request.neededBy"), kind: "date" as const },
+        ...(buyers.length > 0
+          ? [
+              {
+                name: "assigneeId",
+                label: t("request.assignee"),
+                hint: t("request.buyerHint"),
+                kind: "select" as const,
+                options: buyers,
+              },
+            ]
+          : []),
         { name: "note", label: t("request.note"), kind: "textarea" as const },
       ]}
       action={action}
@@ -93,8 +107,10 @@ export function RequestDrawer({
 export function RequestMaterialsButton({
   action,
   project,
+  buyers,
 }: {
   action: Action;
+  buyers?: { value: string; label: string }[];
   project: { id: string; stage: string; stages: { value: string; label: string }[] };
 }) {
   const t = useTranslations("procurement.materials");
@@ -104,7 +120,9 @@ export function RequestMaterialsButton({
       <Button variant="secondary" iconLeft={<Plus />} onClick={() => setOpen(true)}>
         {t("request")}
       </Button>
-      {open ? <RequestDrawer onOpenChange={setOpen} action={action} project={project} /> : null}
+      {open ? (
+        <RequestDrawer onOpenChange={setOpen} action={action} project={project} buyers={buyers} />
+      ) : null}
     </>
   );
 }

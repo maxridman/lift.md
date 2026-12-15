@@ -155,3 +155,14 @@ export const rejectSuggestionSchema = z.object({
 /** The problems chart's period sizes (Max, 2026-12-14). */
 export const ACTIVITY_BUCKETS = ["day", "week", "month", "quarter", "year"] as const;
 export type ActivityBucket = (typeof ACTIVITY_BUCKETS)[number];
+
+/** Search over a section's reports and their photos (CRM revision 2 PR G, ADR-084). */
+export const reportSearchSchema = z.object({
+  section: z.enum(["maintenance", "installation"]),
+  q: z.string().trim().max(100).default(""),
+  elevatorIds: z.array(z.uuid()).max(200).default([]),
+  projectIds: z.array(z.uuid()).max(200).default([]),
+  day: z.iso.date().nullish(),
+});
+export const REPORT_HITS_LIMIT = 100;
+export const REPORT_MEDIA_LIMIT = 200;

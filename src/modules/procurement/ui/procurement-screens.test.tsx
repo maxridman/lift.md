@@ -49,6 +49,7 @@ const detail = (over: Partial<RequestDetailView> = {}): RequestDetailView => ({
   origin: "Servicing, LFT-001",
   requester: "Ana Head",
   assignee: null,
+  assigneeId: null,
   referenceUrl: null,
   files: [],
   createdAt: "2026-12-13T08:00:00Z",
