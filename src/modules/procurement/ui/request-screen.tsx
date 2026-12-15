@@ -1,6 +1,6 @@
 "use client";
 
-import { Ban, PackageCheck, Send } from "lucide-react";
+import { Ban, PackageCheck, Send, UserRound } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
@@ -21,7 +21,12 @@ import {
   useTableUrlState,
 } from "@/ui";
 
-import { cancelRequestSchema, markOrderedSchema, receiveLinesSchema } from "../schemas";
+import {
+  cancelRequestSchema,
+  markOrderedSchema,
+  receiveLinesSchema,
+  setRequestBuyerSchema,
+} from "../schemas";
 
 type Action = (values: unknown) => Promise<ActionResult<unknown>>;
 
@@ -35,6 +40,7 @@ export interface RequestDetailView {
   requester: string;
   /** Who buys it, null when nobody was named (CRM revision 1, remark 2). */
   assignee: string | null;
+  assigneeId: string | null;
   /** A link to the item, such as a shop page. */
   referenceUrl: string | null;
   /** Photos and files that show what to buy. */
@@ -79,19 +85,22 @@ const remaining = (l: RequestDetailView["lines"][number]) =>
 export function RequestScreen({
   request,
   suppliers,
+  buyers = [],
   can,
   actions,
 }: {
   request: RequestDetailView;
   suppliers: { value: string; label: string }[];
+  /** Who may buy, for "Change Buyer" (PR G). */
+  buyers?: { value: string; label: string }[];
   can: { manage: boolean; cancel: boolean };
-  actions: { order: Action; receive: Action; cancel: Action };
+  actions: { order: Action; receive: Action; cancel: Action; buyer?: Action };
 }) {
   const t = useTranslations("procurement.request");
   const tr = useTranslations("procurement.requests");
   const tn = useTranslations("nav");
   const [state, setState] = useTableUrlState(tableDef);
-  const [dialog, setDialog] = useState<null | "order" | "receive" | "cancel">(null);
+  const [dialog, setDialog] = useState<null | "order" | "receive" | "cancel" | "buyer">(null);
   const close = (o: boolean) => !o && setDialog(null);
   const s = request.status;
   const receivable = s === "ordered" || s === "partially_received";
@@ -144,6 +153,15 @@ export function RequestScreen({
         ]}
         actions={
           <>
+            {can.manage && actions.buyer && s !== "received" && s !== "cancelled" ? (
+              <Button
+                variant="secondary"
+                iconLeft={<UserRound />}
+                onClick={() => setDialog("buyer")}
+              >
+                {t("changeBuyer")}
+              </Button>
+            ) : null}
             {can.cancel && (s === "new" || s === "ordered") ? (
               <Button variant="secondary" iconLeft={<Ban />} onClick={() => setDialog("cancel")}>
                 {t("cancel")}
@@ -271,6 +289,20 @@ export function RequestScreen({
           ]}
           action={actions.receive}
           success={t("receivedDone")}
+        />
+      ) : null}
+      {dialog === "buyer" && actions.buyer ? (
+        <SchemaFormDrawer
+          open
+          onOpenChange={close}
+          formId="request-buyer"
+          title={t("changeBuyer")}
+          intro={t("buyerHint")}
+          schema={setRequestBuyerSchema}
+          defaults={{ id: request.id, version: request.version, assigneeId: request.assigneeId }}
+          fields={[{ name: "assigneeId", label: t("assignee"), kind: "select", options: buyers }]}
+          action={actions.buyer}
+          success={t("buyerSaved")}
         />
       ) : null}
       {dialog === "cancel" ? (

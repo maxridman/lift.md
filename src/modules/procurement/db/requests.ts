@@ -1,4 +1,17 @@
-import { and, asc, desc, eq, ilike, inArray, isNull, lt, or, sql, type SQL } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  ilike,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  or,
+  sql,
+  type SQL,
+} from "drizzle-orm";
 
 import { type DbExecutor, likeEscape, type Tx } from "@/platform/db/transaction";
 
@@ -133,6 +146,7 @@ export async function updateRequestRow(
       | "cancelReason"
       | "cancelledBy"
       | "cancelledAt"
+      | "assigneeId"
     >
   >,
   by: string,
@@ -172,6 +186,7 @@ export async function selectRequests(
     elevatorId?: string;
     requestedBy?: string;
     expectedBefore?: string;
+    projectsOnly?: boolean;
     limit: number;
   },
 ): Promise<RequestListRow[]> {
@@ -180,6 +195,7 @@ export async function selectRequests(
   if (opts.projectId) where.push(eq(purchaseRequest.projectId, opts.projectId));
   if (opts.elevatorId) where.push(eq(purchaseRequest.elevatorId, opts.elevatorId));
   if (opts.requestedBy) where.push(eq(purchaseRequest.requestedBy, opts.requestedBy));
+  if (opts.projectsOnly) where.push(isNotNull(purchaseRequest.projectId));
   if (opts.expectedBefore) where.push(lt(purchaseRequest.expectedOn, opts.expectedBefore));
   return db
     .select({

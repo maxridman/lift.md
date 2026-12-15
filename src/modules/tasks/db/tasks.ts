@@ -101,15 +101,16 @@ export async function selectTasks(db: DbExecutor, f: TaskFilter): Promise<TaskRo
 }
 
 /** Open or closed tasks a roster entry gave (source roster), locked for update. */
-export async function selectRosterTasks(
+export async function selectSourceTasks(
   db: DbExecutor,
-  entryIds: readonly string[],
+  source: "roster" | "purchase",
+  refs: readonly string[],
 ): Promise<TaskRow[]> {
-  if (entryIds.length === 0) return [];
+  if (refs.length === 0) return [];
   return db
     .select()
     .from(task)
-    .where(and(eq(task.source, "roster"), inArray(task.sourceRef, [...entryIds])))
+    .where(and(eq(task.source, source), inArray(task.sourceRef, [...refs])))
     .for("update");
 }
 

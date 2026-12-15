@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server";
 
 import { listStaff } from "@/modules/identity";
-import { listRequests, type RequestStatus } from "@/modules/procurement";
+import { listBuyers, listRequests, type RequestStatus } from "@/modules/procurement";
 import { describeSalesContracts } from "@/modules/sales";
 import { RequestMaterialsButton } from "@/modules/procurement/ui/request-drawer";
 import { RequestsCard } from "@/modules/procurement/ui/requests-card";
@@ -441,10 +441,14 @@ async function materialsFor(
   const canRequest =
     can(actor, "procurement.request.create") &&
     (project.status === "active" || project.status === "on_hold");
-  const t = await getTranslations({ locale, namespace: "projects.stages" });
+  const [t, buyers] = await Promise.all([
+    getTranslations({ locale, namespace: "projects.stages" }),
+    canRequest ? listBuyers(getDb(), actor) : [],
+  ]);
   const button = canRequest ? (
     <RequestMaterialsButton
       action={createRequestAction}
+      buyers={buyers.map((b) => ({ value: b.id, label: b.name }))}
       project={{
         id: project.id,
         stage: project.currentStage,

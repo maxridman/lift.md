@@ -13,6 +13,8 @@ import {
   markOrderedSchema,
   receiveLines,
   receiveLinesSchema,
+  setRequestBuyer,
+  setRequestBuyerSchema,
   supplierIdSchema,
   updateSupplier,
   updateSupplierSchema,
@@ -70,5 +72,12 @@ export async function archiveSupplierAction(raw: unknown) {
   return runAction(raw, supplierIdSchema, (ctx, i) => archiveSupplier(getDb(), ctx, i), {
     ...PROCUREMENT,
     name: "procurement.archiveSupplier",
+  });
+}
+
+export async function setRequestBuyerAction(raw: unknown) {
+  return runAction(raw, setRequestBuyerSchema, (ctx, i) => setRequestBuyer(getDb(), ctx, i), {
+    ...PROCUREMENT,
+    name: "procurement.setRequestBuyer",
   });
 }

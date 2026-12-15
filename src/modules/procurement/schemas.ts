@@ -69,6 +69,8 @@ export const requestLineSchema = z.object({
 
 const requestFields = {
   note: optText(2000),
+  /** Who buys it (CRM revision 2 PR G): a holder of procurement.manage; they get a task. */
+  assigneeId: z.uuid().nullish(),
   neededBy: isoDate.nullish(),
   lines: z.array(requestLineSchema).min(1).max(50),
 };
@@ -104,12 +106,21 @@ export const receiveLinesSchema = z.object({
     .max(50),
 });
 
+/** Names (or clears) who buys a request that is still open (CRM revision 2 PR G). */
+export const setRequestBuyerSchema = z.object({
+  id: z.uuid(),
+  version,
+  assigneeId: z.uuid().nullable(),
+});
+
 export const cancelRequestSchema = z.object({ id: z.uuid(), version, reason });
 export const requestIdSchema = z.object({ id: z.uuid() });
 export const listRequestsSchema = z.object({
   statuses: z.array(requestStatusSchema).max(5).optional(),
   projectId: z.uuid().optional(),
   elevatorId: z.uuid().optional(),
+  /** Only requests for projects (Installation > Material Requests, PR G). */
+  projectsOnly: z.boolean().optional(),
   /** Only orders expected before this day (late; the overview's link). */
   expectedBefore: isoDate.optional(),
   limit: z.number().int().min(1).max(500).default(200),

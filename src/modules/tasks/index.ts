@@ -25,7 +25,9 @@ export {
 } from "./schemas";
 export {
   canSee,
+  assignPurchaseTask,
   canSetStatus,
+  closePurchaseTasks,
   closeRosterTasks,
   createRosterTask,
   createTask,

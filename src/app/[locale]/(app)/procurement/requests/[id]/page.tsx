@@ -1,12 +1,17 @@
 import { notFound } from "next/navigation";
 
-import { getRequest, listSuppliers, type RequestStatus } from "@/modules/procurement";
+import { getRequest, listBuyers, listSuppliers, type RequestStatus } from "@/modules/procurement";
 import { RequestScreen } from "@/modules/procurement/ui/request-screen";
 import { can, type ActorContext } from "@/platform/actor";
 import { getDb } from "@/platform/db";
 import { orNotFound } from "../../../register/_lib";
 import { originLabels, procurementReader, procurementStaffNames } from "../../_lib";
-import { cancelRequestAction, markOrderedAction, receiveLinesAction } from "../../actions";
+import {
+  cancelRequestAction,
+  markOrderedAction,
+  receiveLinesAction,
+  setRequestBuyerAction,
+} from "../../actions";
 
 export const dynamic = "force-dynamic";
 
@@ -29,10 +34,12 @@ export default async function RequestPage({
   const detail = await orNotFound(getRequest(db, actor, { id }));
   const r = detail.request;
   const manage = can(actor, "procurement.manage");
-  const [origins, names, suppliers] = await Promise.all([
+  const open = r.status !== "received" && r.status !== "cancelled";
+  const [origins, names, suppliers, buyers] = await Promise.all([
     originLabels(actor, locale, [r]),
     procurementStaffNames(actor),
     manage && r.status === "new" ? listSuppliers(db, actor, { limit: 500 }) : [],
+    manage && open ? listBuyers(db, actor) : [],
   ]);
   const own = r.requestedBy === userOf(actor);
   return (
@@ -45,6 +52,7 @@ export default async function RequestPage({
         origin: origins.get(r.id) ?? "",
         requester: names.get(r.requestedBy) ?? "",
         assignee: r.assigneeId ? (names.get(r.assigneeId) ?? "") : null,
+        assigneeId: r.assigneeId,
         referenceUrl: r.referenceUrl,
         files: detail.files,
         createdAt: r.createdAt.toISOString(),
@@ -66,6 +74,7 @@ export default async function RequestPage({
         })),
       }}
       suppliers={suppliers.map((s) => ({ value: s.id, label: s.name }))}
+      buyers={buyers.map((b) => ({ value: b.id, label: b.name }))}
       can={{
         manage,
         cancel: manage || (own && r.status === "new" && can(actor, "procurement.request.create")),
@@ -74,6 +83,7 @@ export default async function RequestPage({
         order: markOrderedAction,
         receive: receiveLinesAction,
         cancel: cancelRequestAction,
+        buyer: setRequestBuyerAction,
       }}
     />
   );

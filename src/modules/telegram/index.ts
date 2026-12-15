@@ -100,3 +100,4 @@ export {
 export { MAX_REMINDERS, sendIdleReminders } from "./service/reminders";
 export { ACTIVITY_BUCKETS, type ActivityPoint, getReportActivity } from "./service/activity";
 export type { ActivityBucket } from "./schemas";
+export { listReportMedia, type ReportHit, type ReportMedia, searchReports } from "./service/search";

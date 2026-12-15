@@ -67,7 +67,7 @@ export const task = tasksSchema.table(
     ),
     check(
       "task_source_ref_ck",
-      sql`(${t.source} IN ('telegram','roster')) = (${t.sourceRef} IS NOT NULL)`,
+      sql`(${t.source} IN ('telegram','roster','purchase')) = (${t.sourceRef} IS NOT NULL)`,
     ),
     check("task_version_ck", sql`${t.version} >= 1`),
     index("task_assignee_idx").on(t.assigneeId, t.status, t.createdAt),

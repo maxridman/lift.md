@@ -70,8 +70,8 @@ export interface TaskView {
   canRemindAssignee: boolean;
 }
 
-export type TaskSourceView = "crm" | "telegram" | "roster" | "project";
-const SOURCES: readonly TaskSourceView[] = ["crm", "telegram", "roster", "project"];
+export type TaskSourceView = "crm" | "telegram" | "roster" | "purchase" | "project";
+const SOURCES: readonly TaskSourceView[] = ["crm", "telegram", "roster", "purchase", "project"];
 
 export interface TaskScreenActions extends TaskDrawerActions {
   create: Action;

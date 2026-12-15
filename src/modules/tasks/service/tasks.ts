@@ -10,7 +10,7 @@ import { Conflict, Forbidden, NotFound } from "@/platform/problem";
 
 import {
   insertTask,
-  selectRosterTasks,
+  selectSourceTasks,
   selectTask,
   selectTasks,
   selectRunningReminders,
@@ -24,6 +24,7 @@ import {
   createTaskSchema,
   listLinkedTasksSchema,
   listTasksSchema,
+  purchaseTaskSchema,
   rosterTaskSchema,
   setTaskStatusSchema,
   taskIdSchema,
@@ -270,9 +271,24 @@ export async function closeRosterTasks(
   deps: Deps = {},
 ): Promise<number> {
   authorize(ctx, WORK);
+  return closeSourceTasks(tx, ctx, "roster", input.entryIds, input.status, null, deps);
+}
+
+/** Closes the open tasks of these source refs (all, or all but `keep`'s), with audit; returns how many. */
+async function closeSourceTasks(
+  tx: DbExecutor,
+  ctx: ActorContext,
+  source: "roster" | "purchase",
+  refs: readonly string[],
+  status: "done" | "cancelled",
+  keep: string | null,
+  deps: Deps,
+): Promise<number> {
   const by = actingUser(ctx, WORK);
   const at = clock(deps);
-  const open = (await selectRosterTasks(tx, input.entryIds)).filter((t) => t.status === "open");
+  const open = (await selectSourceTasks(tx, source, refs)).filter(
+    (t) => t.status === "open" && t.assigneeId !== keep,
+  );
   const stopped = await stopRemindersOf(
     tx,
     open.map((t) => t.id),
@@ -280,20 +296,87 @@ export async function closeRosterTasks(
     at,
   );
   for (const row of open) {
-    await updateTaskRow(tx, row.id, { status: input.status, doneAt: at, doneBy: by }, by, at);
+    await updateTaskRow(tx, row.id, { status, doneAt: at, doneBy: by }, by, at);
     await recordAudit(tx, ctx, {
       action: "tasks.task.status",
       entityType: "task",
       entityId: row.id,
       before: { status: row.status },
       after: {
-        status: input.status,
-        source: "roster",
+        status,
+        source,
         ...(stopped.has(row.id) ? { remindersStopped: stopped.get(row.id) } : {}),
       },
     });
   }
   return open.length;
+}
+
+/**
+ * The buyer's task for a purchase request (CRM revision 2 PR G, ADR-084), in
+ * the caller's transaction, as whoever named the buyer. One task per request
+ * and buyer: naming another buyer cancels the previous buyer's open task, and
+ * naming an earlier buyer again reopens theirs.
+ */
+export async function assignPurchaseTask(
+  tx: DbExecutor,
+  ctx: ActorContext,
+  input: z.input<typeof purchaseTaskSchema>,
+  deps: Deps = {},
+): Promise<{ id: string; created: boolean }> {
+  authorize(ctx, WORK);
+  const data = purchaseTaskSchema.parse(input);
+  const by = actingUser(ctx, WORK);
+  await assertAssignee(tx, ctx, data.assigneeId);
+  await closeSourceTasks(tx, ctx, "purchase", [data.requestId], "cancelled", data.assigneeId, deps);
+  const earlier = (await selectSourceTasks(tx, "purchase", [data.requestId])).find(
+    (t) => t.assigneeId === data.assigneeId,
+  );
+  const at = clock(deps);
+  if (earlier) {
+    if (earlier.status !== "open") {
+      await updateTaskRow(tx, earlier.id, { status: "open", doneAt: null, doneBy: null }, by, at);
+      await recordAudit(tx, ctx, {
+        action: "tasks.task.status",
+        entityType: "task",
+        entityId: earlier.id,
+        before: { status: earlier.status },
+        after: { status: "open", source: "purchase" },
+      });
+    }
+    return { id: earlier.id, created: false };
+  }
+  return insertNew(
+    tx,
+    ctx,
+    by,
+    {
+      title: data.title,
+      description: null,
+      assigneeId: data.assigneeId,
+      dueOn: data.dueOn ?? null,
+      elevatorId: data.elevatorId ?? null,
+      projectId: data.projectId ?? null,
+      source: "purchase",
+      sourceRef: data.requestId,
+    },
+    at,
+  );
+}
+
+/**
+ * Closes the buyer's open task of these purchase requests: done once the
+ * goods arrive, cancelled with the request or when nobody buys any more.
+ * In the caller's transaction; procurement checked its own right first.
+ */
+export async function closePurchaseTasks(
+  tx: DbExecutor,
+  ctx: ActorContext,
+  input: { requestIds: readonly string[]; status: "done" | "cancelled" },
+  deps: Deps = {},
+): Promise<number> {
+  authorize(ctx, WORK);
+  return closeSourceTasks(tx, ctx, "purchase", input.requestIds, input.status, null, deps);
 }
 
 /**

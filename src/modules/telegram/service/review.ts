@@ -102,7 +102,15 @@ export interface QueryReport {
     | { kind: "elevator"; elevatorId: string }
     | { kind: "project"; projectId: string }
     | { kind: "none" };
-  media: { id: string; kind: string; fileId: string | null; status: string }[];
+  /** Each file with who sent it and when (a voice note shows its speaker). */
+  media: {
+    id: string;
+    kind: string;
+    fileId: string | null;
+    status: string;
+    sentAt: Date;
+    senderName: string | null;
+  }[];
   suggestions: QueryItem[];
 }
 
@@ -136,7 +144,7 @@ export async function listQueries(
   const visitMessages = await selectVisitMessages(db, visitIds);
   const allMessages = [...rows.map((r) => r.message), ...visitMessages];
   const messageIds = [...new Set(allMessages.map((m) => m.id))];
-  const [transcripts, files, visitFiles, names] = await Promise.all([
+  const [transcripts, files, visitFiles] = await Promise.all([
     selectTranscripts(db, messageIds),
     selectBurstMedia(db, [
       ...new Set(
@@ -144,7 +152,10 @@ export async function listQueries(
       ),
     ]),
     selectVisitMedia(db, visitIds),
-    selectSenderNames(db, [...new Set(allMessages.map((m) => m.tgUserId))]),
+  ]);
+  // Senders of the words and of each file (a voice note names who spoke, CRM revision 2 PR G).
+  const names = await selectSenderNames(db, [
+    ...new Set([...allMessages, ...files, ...visitFiles].map((m) => m.tgUserId)),
   ]);
   const nameOf = new Map(names.map((n) => [n.tgUserId, n.name]));
   const transcriptOf = (id: string) => transcripts.find((t) => t.messageId === id)?.text ?? null;
@@ -179,7 +190,14 @@ export async function listQueries(
         media: (m.visitId
           ? visitFiles.filter((f) => f.visitId === m.visitId)
           : files.filter((f) => f.rootId === (m.burstRootId ?? m.id))
-        ).map(({ id, kind, fileId, status }) => ({ id, kind, fileId, status })),
+        ).map(({ id, kind, fileId, status, sentAt, tgUserId }) => ({
+          id,
+          kind,
+          fileId,
+          status,
+          sentAt,
+          senderName: nameOf.get(tgUserId) ?? null,
+        })),
         suggestions: [],
       };
       reports.set(key, report);

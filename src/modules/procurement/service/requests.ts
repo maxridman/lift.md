@@ -10,6 +10,7 @@ import {
 import { listPermissionHolders, listStaff } from "@/modules/identity";
 import { notifyUsers } from "@/modules/notifications";
 import { getProject } from "@/modules/projects";
+import { assignPurchaseTask, closePurchaseTasks } from "@/modules/tasks";
 import { actingUser, type ActorContext, authorize, can, systemActor } from "@/platform/actor";
 import { type Db, type DbExecutor, postgresError, type Tx } from "@/platform/db/transaction";
 import { newId } from "@/platform/ids";
@@ -40,6 +41,7 @@ import {
   markOrderedSchema,
   receiveLinesSchema,
   requestIdSchema,
+  setRequestBuyerSchema,
 } from "../schemas";
 
 /**
@@ -90,6 +92,62 @@ async function mapRequestConflicts<T>(work: () => Promise<T>): Promise<T> {
   }
 }
 
+const TASKS_WORK = "tasks.work" as const;
+
+/** The buyer, when they hold procurement.manage; otherwise a Conflict on the field. */
+async function assertBuyer(tx: DbExecutor, ctx: ActorContext, assigneeId: string): Promise<void> {
+  const buyers = await listPermissionHolders(tx, buyersReader(ctx), { permission: MANAGE });
+  if (!buyers.includes(assigneeId)) {
+    throw new Conflict("buyer_not_allowed", [{ path: "assigneeId", code: "buyer_not_allowed" }]);
+  }
+}
+
+/**
+ * The buyer's task (Overview > Tasks): "CA-0012 · first item", due when the
+ * goods are needed. Given by whoever named the buyer, when they may give
+ * tasks (everyone holds tasks.work; anyone else names a buyer without one).
+ */
+async function giveBuyerTask(
+  tx: DbExecutor,
+  ctx: ActorContext,
+  request: {
+    id: string;
+    number: string;
+    assigneeId: string;
+    firstItem: string;
+    neededBy: string | null;
+    projectId: string | null;
+    elevatorId: string | null;
+  },
+  deps: Deps,
+): Promise<void> {
+  if (!can(ctx, TASKS_WORK)) return;
+  await assignPurchaseTask(
+    tx,
+    ctx,
+    {
+      assigneeId: request.assigneeId,
+      title: `${request.number} · ${request.firstItem}`.slice(0, 200),
+      requestId: request.id,
+      dueOn: request.neededBy,
+      projectId: request.projectId,
+      elevatorId: request.projectId ? null : request.elevatorId,
+    },
+    deps,
+  );
+}
+
+async function closeBuyerTasks(
+  tx: DbExecutor,
+  ctx: ActorContext,
+  requestId: string,
+  status: "done" | "cancelled",
+  deps: Deps,
+): Promise<void> {
+  if (!can(ctx, TASKS_WORK)) return;
+  await closePurchaseTasks(tx, ctx, { requestIds: [requestId], status }, deps);
+}
+
 export async function createRequest(
   db: DbExecutor,
   ctx: ActorContext,
@@ -116,11 +174,14 @@ export async function createRequest(
   const number = await mapRequestConflicts(() =>
     db.transaction(async (tx) => {
       const number = await nextRequestNumber(tx);
+      const assigneeId = data.assigneeId ?? null;
+      if (assigneeId) await assertBuyer(tx, ctx, assigneeId);
       await insertRequest(
         tx,
         {
           id,
           number,
+          assigneeId,
           originType: data.origin,
           originId,
           projectId,
@@ -154,8 +215,25 @@ export async function createRequest(
           projectId,
           stage: data.origin === "project_stage" ? data.stage : null,
           lines: data.lines.length,
+          assigneeId,
         },
       });
+      if (assigneeId) {
+        await giveBuyerTask(
+          tx,
+          ctx,
+          {
+            id,
+            number,
+            assigneeId,
+            firstItem: data.lines[0]!.name,
+            neededBy: data.neededBy ?? null,
+            projectId,
+            elevatorId: null,
+          },
+          deps,
+        );
+      }
       await emit(tx, ctx, {
         type: REQUEST_CREATED,
         aggregateType: "purchase_request",
@@ -280,6 +358,7 @@ export async function receiveLines(
         receivedBy: by,
       },
     });
+    if (complete) await closeBuyerTasks(tx, ctx, row.id, "done", deps);
     // The requester hears that their goods arrived (not about their own receipt).
     if (row.requestedBy !== by && can(ctx, READ)) {
       await notifyUsers(tx, ctx, {
@@ -327,6 +406,7 @@ export async function cancelRequest(
       before: { status: row.status },
       after: { status: "cancelled", reason: data.reason },
     });
+    await closeBuyerTasks(tx, ctx, row.id, "cancelled", deps);
     await emit(tx, ctx, {
       type: REQUEST_CANCELLED,
       aggregateType: "purchase_request",
@@ -339,6 +419,58 @@ export async function cancelRequest(
         originId: row.originId,
       },
     });
+  });
+}
+
+/**
+ * Names who buys an open request, or clears it (CRM revision 2 PR G): the
+ * new buyer gets the task, the previous buyer's open task is cancelled.
+ */
+export async function setRequestBuyer(
+  db: Db,
+  ctx: ActorContext,
+  input: z.input<typeof setRequestBuyerSchema>,
+  deps: Deps = {},
+): Promise<void> {
+  authorize(ctx, MANAGE);
+  const data = setRequestBuyerSchema.parse(input);
+  const by = actingUser(ctx, MANAGE);
+  const at = clock(deps);
+  await db.transaction(async (tx) => {
+    const row = await lockRequest(tx, data.id);
+    assertVersion(row, data.version);
+    if (row.status === "received" || row.status === "cancelled") {
+      throw new Conflict("request_closed");
+    }
+    if (row.assigneeId === data.assigneeId) return;
+    if (data.assigneeId) await assertBuyer(tx, ctx, data.assigneeId);
+    await updateRequestRow(tx, row.id, { assigneeId: data.assigneeId }, by, at);
+    await recordAudit(tx, ctx, {
+      action: "procurement.request.buyer",
+      entityType: "purchase_request",
+      entityId: row.id,
+      before: { assigneeId: row.assigneeId },
+      after: { assigneeId: data.assigneeId },
+    });
+    if (data.assigneeId) {
+      const [first] = await selectLines(tx, row.id);
+      await giveBuyerTask(
+        tx,
+        ctx,
+        {
+          id: row.id,
+          number: row.number,
+          assigneeId: data.assigneeId,
+          firstItem: first?.name ?? row.number,
+          neededBy: row.neededBy,
+          projectId: row.projectId,
+          elevatorId: row.elevatorId,
+        },
+        deps,
+      );
+    } else {
+      await closeBuyerTasks(tx, ctx, row.id, "cancelled", deps);
+    }
   });
 }
 
@@ -384,7 +516,8 @@ export async function listBuyers(
   db: DbExecutor,
   ctx: ActorContext,
 ): Promise<{ id: string; name: string }[]> {
-  authorize(ctx, CREATE);
+  // Who asks for a purchase, or who buys (to hand a request to a colleague).
+  if (!can(ctx, MANAGE)) authorize(ctx, CREATE);
   const staff = await listStaff(db, buyersReader(ctx), { permission: MANAGE });
   return staff.map((s) => ({ id: s.id, name: s.name }));
 }
@@ -576,6 +709,22 @@ export async function createRequestFromSparePart(
         requestedBy: by,
       },
     });
+    if (assigneeId) {
+      await giveBuyerTask(
+        tx,
+        sender,
+        {
+          id,
+          number,
+          assigneeId,
+          firstItem: part.partName,
+          neededBy: null,
+          projectId: null,
+          elevatorId: part.elevatorId,
+        },
+        deps,
+      );
+    }
     return "created";
   });
 }

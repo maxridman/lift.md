@@ -17,6 +17,7 @@ vi.mock("@/i18n/navigation", async () =>
   (await import("../../../../tests/utils/navigation-mock")).navigationMockFactory(),
 );
 
+const SENT = { sentAt: new Date("2026-12-13T08:00:00Z"), senderName: "Ion Rusu" };
 const ELEVATOR = "0193f1c2-0000-7000-8000-0000000000e1";
 const report = (over: Partial<QueryReport> = {}): QueryReport => ({
   messageId: "0193f1c2-0000-7000-8000-0000000000c1",
@@ -31,8 +32,14 @@ const report = (over: Partial<QueryReport> = {}): QueryReport => ({
   senderName: "Ion Rusu",
   target: { kind: "elevator", elevatorId: ELEVATOR },
   media: [
-    { id: "m1", kind: "voice", fileId: "0193f1c2-0000-7000-8000-0000000000f1", status: "stored" },
-    { id: "m2", kind: "photo", fileId: null, status: "pending" },
+    {
+      id: "m1",
+      kind: "voice",
+      fileId: "0193f1c2-0000-7000-8000-0000000000f1",
+      status: "stored",
+      ...SENT,
+    },
+    { id: "m2", kind: "photo", fileId: null, status: "pending", ...SENT },
   ],
   suggestions: [
     {
@@ -77,7 +84,7 @@ describe("QueriesScreen", () => {
     expect(screen.getByRole("heading", { name: "Maintenance Queries" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "LFT-0012" })).toBeInTheDocument();
     expect(screen.getByText(/Liftul de pe Ismail 12/)).toBeInTheDocument();
-    expect(screen.getByLabelText("Voice note")).toHaveAttribute(
+    expect(screen.getByLabelText("Voice note from Ion Rusu")).toHaveAttribute(
       "src",
       "/api/v1/files/0193f1c2-0000-7000-8000-0000000000f1",
     );
@@ -100,18 +107,21 @@ describe("QueriesScreen", () => {
                   kind: "photo",
                   fileId: "0193f1c2-0000-7000-8000-0000000000a1",
                   status: "stored",
+                  ...SENT,
                 },
                 {
                   id: "v1",
                   kind: "video",
                   fileId: "0193f1c2-0000-7000-8000-0000000000a2",
                   status: "stored",
+                  ...SENT,
                 },
                 {
                   id: "d1",
                   kind: "document",
                   fileId: "0193f1c2-0000-7000-8000-0000000000a3",
                   status: "stored",
+                  ...SENT,
                 },
               ],
             }),
@@ -373,6 +383,139 @@ describe("QueriesScreen", () => {
       await userEvent.click(screen.getByRole("tab", { name: by }));
       expect(screen.getByRole("tab", { name: by })).toHaveAttribute("aria-selected", "true");
     }
+  });
+
+  it("lists search hits with their lift, sender and chat (CRM revision 2 PR G)", () => {
+    renderWithIntl(
+      <ToastProvider>
+        <QueriesScreen
+          section="maintenance"
+          reports={[]}
+          full={false}
+          labels={labels}
+          idleReasons={reasons}
+          actions={{ confirm: vi.fn(), reject: vi.fn() }}
+          q="Rusu"
+          search={{
+            full: false,
+            hits: [
+              {
+                messageId: "0193f1c2-0000-7000-8000-0000000000a1",
+                sentAt: "2026-12-13T08:00:00Z",
+                text: "Usa nu se inchide",
+                transcript: null,
+                senderName: "Ion Rusu",
+                target: { kind: "elevator", elevatorId: ELEVATOR },
+                chatTitle: "Deservirea",
+                privateChat: false,
+              },
+            ],
+          }}
+        />
+      </ToastProvider>,
+    );
+    expect(screen.getByRole("heading", { name: /1 report for “Rusu”/ })).toBeInTheDocument();
+    const hit = screen.getByTestId("query-hit");
+    expect(hit).toHaveTextContent("Usa nu se inchide");
+    expect(hit).toHaveTextContent(/Ion Rusu · Deservirea/);
+    expect(screen.getByRole("link", { name: "LFT-0012" })).toHaveAttribute(
+      "href",
+      `/register/elevators/${ELEVATOR}`,
+    );
+    expect(screen.getByRole("button", { name: "Clear search" })).toBeInTheDocument();
+  });
+
+  it("says when a search finds nothing", () => {
+    renderWithIntl(
+      <ToastProvider>
+        <QueriesScreen
+          section="maintenance"
+          reports={[report()]}
+          full={false}
+          labels={labels}
+          idleReasons={reasons}
+          actions={{ confirm: vi.fn(), reject: vi.fn() }}
+          q="nimic"
+          search={{ full: false, hits: [] }}
+        />
+      </ToastProvider>,
+    );
+    expect(screen.getByText("Nothing found")).toBeInTheDocument();
+    expect(screen.queryByText(/Liftul de pe Ismail 12/)).not.toBeInTheDocument();
+  });
+
+  it("groups photos by day and lift, with a link to that day's report", () => {
+    renderWithIntl(
+      <ToastProvider>
+        <QueriesScreen
+          section="maintenance"
+          reports={[]}
+          full={false}
+          labels={labels}
+          idleReasons={reasons}
+          actions={{ confirm: vi.fn(), reject: vi.fn() }}
+          view="media"
+          media={{
+            full: false,
+            media: ["f1", "f2"].map((f, i) => ({
+              id: `0193f1c2-0000-7000-8000-00000000${f}0${i}`,
+              kind: "photo" as const,
+              fileId: `0193f1c2-0000-7000-8000-0000000000${f}`,
+              messageId: "0193f1c2-0000-7000-8000-0000000000a1",
+              sentAt: "2026-12-13T08:00:00Z",
+              senderName: "Ion Rusu",
+              target: { kind: "elevator" as const, elevatorId: ELEVATOR },
+            })),
+          }}
+        />
+      </ToastProvider>,
+    );
+    const groups = screen.getAllByTestId("media-group");
+    expect(groups).toHaveLength(1);
+    expect(screen.getByRole("link", { name: "Open report" })).toHaveAttribute(
+      "href",
+      "/?day=2026-12-13&q=LFT-0012",
+    );
+    expect(screen.getByRole("tab", { name: "Photos and videos" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+  });
+
+  it("plays one voice note at a time", () => {
+    renderWithIntl(
+      <ToastProvider>
+        <QueriesScreen
+          section="maintenance"
+          reports={[
+            report(),
+            report({
+              messageId: "0193f1c2-0000-7000-8000-0000000000c2",
+              media: [
+                {
+                  id: "m3",
+                  kind: "voice",
+                  fileId: "0193f1c2-0000-7000-8000-0000000000f3",
+                  status: "stored",
+                  sentAt: new Date("2026-12-13T08:05:00Z"),
+                  senderName: "Vasile Popa",
+                },
+              ],
+            }),
+          ]}
+          full={false}
+          labels={labels}
+          idleReasons={reasons}
+          actions={{ confirm: vi.fn(), reject: vi.fn() }}
+        />
+      </ToastProvider>,
+    );
+    const first = screen.getByLabelText("Voice note from Ion Rusu") as HTMLAudioElement;
+    const second = screen.getByLabelText("Voice note from Vasile Popa") as HTMLAudioElement;
+    const pause = vi.spyOn(first, "pause").mockImplementation(() => {});
+    Object.defineProperty(first, "paused", { value: false });
+    second.dispatchEvent(new Event("play"));
+    expect(pause).toHaveBeenCalled();
   });
 
   it("says when there is nothing to review", () => {

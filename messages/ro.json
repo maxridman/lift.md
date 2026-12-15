@@ -579,7 +579,9 @@
     "tasks": "Sarcini",
     "elevatorBoard": "Panoul Ascensoarelor",
     "maintenanceRoster": "Grafic mentenanță",
-    "installationRoster": "Grafic montaj"
+    "installationRoster": "Grafic montaj",
+    "groupInstallation": "Montaj",
+    "materialRequests": "Cereri De Materiale"
   },
   "problems": {
     "forbidden": "Nu aveți drept pentru această acțiune.",
@@ -841,7 +843,9 @@
     "building_type_required": "Alegeți tipul clădirii pentru TVA-ul ofertei.",
     "building_type_mismatch": "Tipul clădirii clientului diferă de cel pentru care s-a calculat oferta. Returnați oferta și trimiteți-o din nou.",
     "site_mismatch": "Lead-ul are deja alt client sau altă clădire.",
-    "stage_needs_project": "Un contract introdus manual nu are proiect: plata poate fi scadentă la semnare sau la o dată, nu la o etapă."
+    "stage_needs_project": "Un contract introdus manual nu are proiect: plata poate fi scadentă la semnare sau la o dată, nu la o etapă.",
+    "buyer_not_allowed": "Această persoană nu face achiziții pentru companie (sunt necesare drepturi de achiziții).",
+    "request_closed": "Această cerere este deja primită sau anulată."
   },
   "users": {
     "title": "Utilizatori",
@@ -1905,7 +1909,7 @@
       "billingExcluded": "Zilele de oprire sunt scăzute din abonament",
       "billingIncluded": "Luna se facturează integral",
       "priceLater": "Lăsați gol dacă prețul nu e cunoscut încă: contabilul îl stabilește înainte de închiderea lunii.",
-      "responsible": "Responsabil",
+      "responsible": "Cumpărător",
       "referenceUrl": "Link spre produs",
       "referenceUrlHint": "Opțional, de exemplu pagina magazinului.",
       "orderFiles": "Fotografii sau fișiere suplimentare",
@@ -3004,7 +3008,9 @@
         "spare_part": "Deservire, {elevator}"
       },
       "lateOnly": "Doar comenzile așteptate înainte de azi",
-      "showAll": "Arată tot"
+      "showAll": "Arată tot",
+      "materialsTitle": "Cereri De Materiale",
+      "materialsDescription": "Cereri de achiziție pentru proiecte: ce are nevoie echipa de montaj și când sosește."
     },
     "request": {
       "lines": "Poziții",
@@ -3043,9 +3049,12 @@
       "addLine": "Adaugă Poziție",
       "removeLine": "Elimină Poziția",
       "line": "Poziția {index}",
-      "assignee": "Responsabil",
+      "assignee": "Cumpărător",
       "referenceUrl": "Link spre produs",
-      "files": "Fotografii și Fișiere"
+      "files": "Fotografii și Fișiere",
+      "buyerHint": "Cine cumpără. Primește o sarcină în Prezentare > Sarcini.",
+      "changeBuyer": "Schimbă Cumpărătorul",
+      "buyerSaved": "Cumpărătorul a fost salvat."
     },
     "suppliers": {
       "title": "Furnizori",
@@ -4113,7 +4122,22 @@
           "quarter": "Trimestru",
           "year": "An"
         }
-      }
+      },
+      "search": "Caută rapoarte",
+      "searchPlaceholder": "Cod ascensor, adresă, tehnician sau cuvinte",
+      "searchButton": "Caută",
+      "clearSearch": "Șterge căutarea",
+      "searchNone": "Nimic găsit",
+      "searchNoneHint": "Încercați un cod de ascensor, o stradă sau numele unui tehnician.",
+      "searchResults": "{count, plural, one {# raport} few {# rapoarte} other {# de rapoarte}} pentru „{q}”",
+      "searchTruncated": "Se afișează cele mai noi {n}. Restrângeți căutarea pentru cele mai vechi.",
+      "problemsTab": "Probleme",
+      "mediaTab": "Foto și video",
+      "mediaNone": "Nicio fotografie sau video",
+      "mediaNoneHint": "Fotografiile și videoclipurile trimise botului apar aici, grupate pe zi și ascensor.",
+      "mediaTruncated": "Se afișează cele mai noi {n}. Alegeți o zi pentru cele mai vechi.",
+      "openReport": "Deschide raportul",
+      "voiceFrom": "Mesaj vocal de la {name}"
     }
   },
   "sms": {
@@ -4445,7 +4469,8 @@
       "crm": "CRM",
       "telegram": "Telegram",
       "roster": "Grafic",
-      "project": "Proiect"
+      "project": "Proiect",
+      "purchase": "Achiziție"
     },
     "created": "Sarcină dată",
     "saved": "Sarcină salvată",

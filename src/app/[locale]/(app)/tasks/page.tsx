@@ -72,6 +72,7 @@ export default async function TasksPage({
     describeTaskExtras(db, actor, { taskIds: rows.map((r) => r.id) }),
   ]);
   const today = todayInChisinau(new Date());
+  const canReadProcurement = can(actor, "procurement.read");
   const general: TaskView[] = rows.map((task) => {
     const extra = extras.get(task.id);
     const note = extra?.latestNote;
@@ -91,7 +92,11 @@ export default async function TasksPage({
       priority: task.priority as TaskPriority,
       overdue: isOverdue(task, today),
       about: about.get(task.id) ?? null,
-      href: null,
+      // A buyer's task opens its purchase request (PR G).
+      href:
+        task.source === "purchase" && task.sourceRef && canReadProcurement
+          ? `/procurement/requests/${task.sourceRef}`
+          : null,
       latestNote: note
         ? {
             body: note.body,

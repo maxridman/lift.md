@@ -13,6 +13,8 @@ import {
   Building,
   Building2,
   CalendarDays,
+  ClipboardList,
+  Construction,
   CalendarRange,
   FileText,
   FileUp,
@@ -232,6 +234,35 @@ export function AppFrame({
         ],
       },
       {
+        // CRM revision 2 PR G (ADR-084): the installation team's pages, apart from Projects.
+        id: "installation",
+        label: t("groupInstallation"),
+        icon: Construction,
+        items: [
+          {
+            id: "installation-roster",
+            label: t("installationRoster"),
+            href: "/projects/roster",
+            icon: CalendarDays,
+            permission: ["roster.read", "roster.installation.manage", "roster.installation.member"],
+          },
+          {
+            id: "material-requests",
+            label: t("materialRequests"),
+            href: "/installation/materials",
+            icon: ClipboardList,
+            permission: "procurement.read",
+          },
+          {
+            id: "installation-queries",
+            label: t("installationQueries"),
+            href: "/projects/queries",
+            icon: MessageSquareText,
+            permission: "telegram.review.installation",
+          },
+        ],
+      },
+      {
         id: "finance",
         label: t("groupFinance"),
         icon: Banknote,
@@ -348,20 +379,6 @@ export function AppFrame({
             href: "/tasks?f.source=project",
             icon: ListChecks,
             permission: "projects.task.work",
-          },
-          {
-            id: "installation-queries",
-            label: t("installationQueries"),
-            href: "/projects/queries",
-            icon: MessageSquareText,
-            permission: "telegram.review.installation",
-          },
-          {
-            id: "installation-roster",
-            label: t("installationRoster"),
-            href: "/projects/roster",
-            icon: CalendarDays,
-            permission: ["roster.read", "roster.installation.manage", "roster.installation.member"],
           },
           {
             id: "purchase-requests",
