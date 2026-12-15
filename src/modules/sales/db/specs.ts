@@ -2,39 +2,12 @@ import { asc, desc, eq, inArray, sql } from "drizzle-orm";
 
 import type { DbExecutor, Tx } from "@/platform/db/transaction";
 
-import { salesFile, vendorSpecRequest } from "./schema";
+import { elevatorSpec, salesFile, vendorSpecRequest } from "./schema";
 
-/** Data access for vendor specification requests and sales files (M6 phase 2). */
+/** Data access for sales files, earlier vendor requests (M6 phase 2) and the client's elevator specification. */
 
 export type SpecRequestRow = typeof vendorSpecRequest.$inferSelect;
 export type SalesFileRow = typeof salesFile.$inferSelect;
-
-export async function insertSpecRequest(tx: Tx, row: typeof vendorSpecRequest.$inferInsert) {
-  await tx.insert(vendorSpecRequest).values(row);
-}
-
-export async function selectSpecRequest(
-  db: DbExecutor,
-  id: string,
-  opts: { lock?: boolean } = {},
-): Promise<SpecRequestRow | undefined> {
-  const query = db.select().from(vendorSpecRequest).where(eq(vendorSpecRequest.id, id));
-  const [row] = await (opts.lock ? query.for("update") : query);
-  return row;
-}
-
-export async function updateSpecRequestRow(
-  tx: Tx,
-  id: string,
-  set: Partial<
-    Pick<
-      SpecRequestRow,
-      "status" | "receivedBy" | "receivedAt" | "cancelledBy" | "cancelledAt" | "cancelReason"
-    >
-  >,
-) {
-  await tx.update(vendorSpecRequest).set(set).where(eq(vendorSpecRequest.id, id));
-}
 
 export async function selectSpecRequests(
   db: DbExecutor,
@@ -47,14 +20,56 @@ export async function selectSpecRequests(
     .orderBy(desc(vendorSpecRequest.requestedAt), asc(vendorSpecRequest.id));
 }
 
-/** How many specifications of an opportunity were received (offers need one, phase 4). */
-export async function countReceivedSpecs(db: DbExecutor, opportunityId: string): Promise<number> {
+/* The client's elevator specification (CRM revision 2). */
+
+export type ElevatorSpecRow = typeof elevatorSpec.$inferSelect;
+
+export async function insertElevatorSpec(tx: Tx, row: typeof elevatorSpec.$inferInsert) {
+  await tx.insert(elevatorSpec).values(row);
+}
+
+export async function selectElevatorSpec(
+  db: DbExecutor,
+  id: string,
+  opts: { lock?: boolean } = {},
+): Promise<ElevatorSpecRow | undefined> {
+  const query = db.select().from(elevatorSpec).where(eq(elevatorSpec.id, id));
+  const [row] = await (opts.lock ? query.for("update") : query);
+  return row;
+}
+
+export async function selectElevatorSpecs(
+  db: DbExecutor,
+  opportunityId: string,
+): Promise<ElevatorSpecRow[]> {
+  return db
+    .select()
+    .from(elevatorSpec)
+    .where(eq(elevatorSpec.opportunityId, opportunityId))
+    .orderBy(asc(elevatorSpec.createdAt), asc(elevatorSpec.id));
+}
+
+export async function updateElevatorSpecRow(
+  tx: Tx,
+  id: string,
+  set: Partial<Omit<ElevatorSpecRow, "id" | "opportunityId" | "createdBy" | "createdAt">>,
+) {
+  await tx
+    .update(elevatorSpec)
+    .set({ ...set, version: sql`${elevatorSpec.version} + 1` })
+    .where(eq(elevatorSpec.id, id));
+}
+
+export async function deleteElevatorSpec(tx: Tx, id: string) {
+  await tx.delete(elevatorSpec).where(eq(elevatorSpec.id, id));
+}
+
+/** How many specification blocks an opportunity has (entering Offer needs one). */
+export async function countElevatorSpecs(db: DbExecutor, opportunityId: string): Promise<number> {
   const [row] = await db
     .select({ n: sql<number>`count(*)::int` })
-    .from(vendorSpecRequest)
-    .where(
-      sql`${vendorSpecRequest.opportunityId} = ${opportunityId} AND ${vendorSpecRequest.status} = 'received'`,
-    );
+    .from(elevatorSpec)
+    .where(eq(elevatorSpec.opportunityId, opportunityId));
   return row?.n ?? 0;
 }
 

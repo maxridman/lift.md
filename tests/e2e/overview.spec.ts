@@ -82,6 +82,10 @@ test("the overview refreshes on request and its figures open the lists behind th
   const create = page.getByRole("dialog", { name: "Lead Nou" });
   await create.getByRole("textbox", { name: /^Titlu/ }).fill(title);
   await create.getByRole("textbox", { name: /^Solicitant/ }).fill("Asociația Prezentare");
+  // A lead needs a contact and a source (CRM revision 2, ADR-079).
+  await create.getByLabel(/^Telefon/).fill("+373 69 123 456");
+  await create.getByRole("combobox", { name: /^Sursă/ }).click();
+  await page.getByRole("option", { name: "Telefon" }).click();
   await create.getByRole("button", { name: "Salvează" }).click();
   await expect(page).toHaveURL(/\/ro\/sales\/opportunities\//);
 

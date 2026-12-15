@@ -547,6 +547,13 @@
       "when": 1797267076725,
       "tag": "0077_tasks_core",
       "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1797348875347,
+      "tag": "0078_sales_elevator_spec",
+      "breakpoints": true
     }
   ]
 }

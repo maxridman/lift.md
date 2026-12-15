@@ -32,6 +32,7 @@ import {
 
 import { OPPORTUNITY_SOURCES, OPPORTUNITY_STAGES, type OpportunityStage } from "../engine/pipeline";
 import { createLeadFormSchema } from "../schemas";
+import { leadFields } from "./lead-fields";
 import { MOVABLE_TO, type SalesView } from "./view";
 
 /*
@@ -298,45 +299,14 @@ export function SalesScreen({
             prospectName: "",
             prospectPhone: "",
             prospectEmail: "",
-            source: "phone",
+            source: "",
+            projectStage: "",
+            buildingStage: "",
             ownerId: null,
             estimatedBani: null,
             notes: "",
           }}
-          fields={[
-            { name: "title", label: t("opportunityTitle"), required: true },
-            {
-              name: "prospectName",
-              label: t("prospectName"),
-              hint: t("prospectHint"),
-              conditional: true,
-            },
-            { name: "prospectPhone", label: t("prospectPhone"), kind: "tel" },
-            { name: "prospectEmail", label: t("prospectEmail"), kind: "email" },
-            {
-              name: "site",
-              label: t("site"),
-              kind: "search",
-              options: sites,
-              hint: t("siteHint"),
-            },
-            {
-              name: "source",
-              label: t("source"),
-              kind: "select",
-              required: true,
-              options: OPPORTUNITY_SOURCES.map((s) => ({ value: s, label: t(`sources.${s}`) })),
-            },
-            {
-              name: "ownerId",
-              label: t("owner"),
-              kind: "select",
-              options: owners,
-              hint: t("ownerHint"),
-            },
-            { name: "estimatedBani", label: t("estimated"), kind: "money" },
-            { name: "notes", label: t("notes"), kind: "textarea" },
-          ]}
+          fields={leadFields(t, { sites, owners, siteRequired: false, ownerRequired: false })}
           action={actions.createLead}
           idempotent
           success={t("leadCreated")}

@@ -38,7 +38,13 @@ export type MoveRefusal =
   | "opportunity_closed"
   | "won_by_approval"
   | "lost_needs_reason"
-  | "client_required";
+  | "client_required"
+  | "spec_required";
+
+/** What a hand move also needs to know: does the client's elevator specification exist? */
+export interface MoveState extends PipelineState {
+  hasSpec: boolean;
+}
 
 export const isOpen = (stage: OpportunityStage): stage is OpenStage =>
   (OPEN_STAGES as readonly string[]).includes(stage);
@@ -49,9 +55,10 @@ export const needsClient = (stage: OpportunityStage) => stage !== "lead" && stag
 /**
  * A move by hand from the column the person saw (`from`) to `to`. A stale
  * board (the opportunity moved meanwhile) is refused rather than guessed.
+ * Entering Offer needs at least one client elevator specification block.
  */
 export function checkMove(
-  state: PipelineState,
+  state: MoveState,
   from: OpportunityStage,
   to: OpportunityStage,
 ): { ok: true } | { ok: false; code: MoveRefusal } {
@@ -60,6 +67,10 @@ export function checkMove(
   if (to === "won") return { ok: false, code: "won_by_approval" };
   if (to === "lost") return { ok: false, code: "lost_needs_reason" };
   if (needsClient(to) && !state.hasClient) return { ok: false, code: "client_required" };
+  // An offer is priced from the client's elevator specification (CRM revision 2).
+  if (to === "offer" && from !== "offer" && !state.hasSpec) {
+    return { ok: false, code: "spec_required" };
+  }
   return { ok: true };
 }
 

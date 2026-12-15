@@ -86,6 +86,8 @@ const TEMPLATES = {
     }),
   },
   // A vendor specification arrived (M6 phase 2): to the opportunity's owner.
+  // Legacy since CRM revision 2 (ADR-079): nothing sends it now; kept so old
+  // bell rows still render.
   "sales.spec.received": {
     permission: "sales.read",
     data: z.strictObject({

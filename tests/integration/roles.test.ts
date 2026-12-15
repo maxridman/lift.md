@@ -130,6 +130,8 @@ describeWithDb("database roles", () => {
         "platform.idempotency_key",
         "platform.outbox",
         "register.import_row",
+        // Client elevator specification blocks (0078, ADR-079): the audit keeps a removed one.
+        "sales.elevator_spec",
         // Used Mini App launches, forgotten after an hour (0068, ADR-066).
         "telegram.launch_use",
       ]);

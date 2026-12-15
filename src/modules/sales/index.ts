@@ -18,16 +18,17 @@ export {
   updateOpportunity,
 } from "./service/opportunities";
 export {
+  addElevatorSpec,
   attachSalesFiles,
-  cancelSpec,
-  hasReceivedSpec,
+  type ElevatorSpec,
+  listElevatorSpecs,
   listSalesFiles,
   listSpecRequests,
-  receiveSpec,
-  requestSpec,
+  removeElevatorSpec,
   SALES_FILES,
   type SalesFile,
   type SpecRequest,
+  updateElevatorSpec,
 } from "./service/specs";
 export {
   approveOffer,
@@ -56,6 +57,15 @@ export {
 export * from "./schemas";
 export { checkMilestones, DUE_KINDS, DUE_STAGES, splitByPercent } from "./engine/milestones";
 export { priceOffer, VAT_TREATMENTS } from "./engine/offer";
+export {
+  BUILDING_STAGES,
+  type BuildingStage,
+  CLIENT_PROJECT_STAGES,
+  type ClientProjectStage,
+  ELEVATOR_KINDS,
+  type ElevatorKind,
+  MACHINE_ROOMS,
+} from "./engine/lead";
 export {
   checkMove,
   isOpen,

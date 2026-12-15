@@ -81,7 +81,7 @@ describeWithDb("management overview", () => {
       await createLead(
         db,
         admin,
-        { title: "Overview lead", prospectName: "P", source: "phone" },
+        { title: "Overview lead", prospectName: "P", prospectPhone: "069000000", source: "phone" },
         deps,
       );
       await recordPayment(

@@ -7,39 +7,44 @@ import {
   type FileSummary,
   type UploadPolicy,
 } from "@/modules/documents";
-import { notifyUsers } from "@/modules/notifications";
-import { actingUser, type ActorContext, authorize, can } from "@/platform/actor";
+import { actingUser, type ActorContext, authorize } from "@/platform/actor";
 import type { Db, Tx } from "@/platform/db/transaction";
+import type { JsonObject } from "@/platform/json";
 import { newId } from "@/platform/ids";
 import { Conflict, DomainError, NotFound } from "@/platform/problem";
 
 import { type OpportunityRow, selectOpportunity } from "../db/opportunities";
 import {
+  deleteElevatorSpec,
+  type ElevatorSpecRow,
+  insertElevatorSpec,
   insertSalesFiles,
-  insertSpecRequest,
   selectAttachedFileIds,
+  selectElevatorSpec,
+  selectElevatorSpecs,
   selectSalesFiles,
-  selectSpecRequest,
   selectSpecRequests,
   type SpecRequestRow,
-  updateSpecRequestRow,
+  updateElevatorSpecRow,
 } from "../db/specs";
 import { isOpen, type OpportunityStage } from "../engine/pipeline";
 import {
+  addElevatorSpecSchema,
   attachSalesFilesSchema,
-  cancelSpecSchema,
   opportunityIdSchema,
-  receiveSpecSchema,
-  requestSpecSchema,
+  removeElevatorSpecSchema,
+  updateElevatorSpecSchema,
 } from "../schemas";
 import { recordOpportunityEvent } from "./history";
 
 /**
- * Vendor specification requests and sales files (M6 phase 2, ADR-059). Sales
- * asks a vendor outside the platform; the platform records the request and,
- * once it arrives, the specification file. Received and cancelled are final.
+ * The client's elevator specification and sales files (ADR-059; CRM revision 2,
+ * ADR-079). Sales records what the client wants as blocks, one per kind of
+ * elevator; an offer needs at least one. Vendor specification requests from
+ * before revision 2 stay readable; new ones are no longer made.
  */
 export type SpecRequest = SpecRequestRow;
+export type ElevatorSpec = ElevatorSpecRow;
 
 export interface Deps {
   now?: () => Date;
@@ -80,140 +85,168 @@ async function lockOpen(tx: Tx, id: string): Promise<OpportunityRow> {
   return row;
 }
 
-/** Locks a request of this opportunity that is still waiting. */
-async function lockWaiting(tx: Tx, id: string): Promise<SpecRequestRow> {
-  const row = await selectSpecRequest(tx, id);
+type SpecFields = Pick<
+  ElevatorSpecRow,
+  | "quantity"
+  | "kind"
+  | "loadKg"
+  | "speed"
+  | "stops"
+  | "travelHeightMm"
+  | "shaftWidthMm"
+  | "shaftDepthMm"
+  | "pitDepthMm"
+  | "headroomMm"
+  | "machineRoom"
+  | "doorType"
+  | "doorWidthMm"
+  | "cabinFinish"
+  | "notes"
+>;
+
+/** The block's fields as stored. */
+function specColumns(d: SpecFields): SpecFields {
+  return {
+    quantity: d.quantity,
+    kind: d.kind,
+    loadKg: d.loadKg,
+    speed: d.speed,
+    stops: d.stops,
+    travelHeightMm: d.travelHeightMm,
+    shaftWidthMm: d.shaftWidthMm,
+    shaftDepthMm: d.shaftDepthMm,
+    pitDepthMm: d.pitDepthMm,
+    headroomMm: d.headroomMm,
+    machineRoom: d.machineRoom,
+    doorType: d.doorType,
+    doorWidthMm: d.doorWidthMm,
+    cabinFinish: d.cabinFinish,
+    notes: d.notes,
+  };
+}
+const specAudit = (c: SpecFields): JsonObject => ({ ...c });
+
+/** Locks a block and its open opportunity (opportunity first, as every writer does). */
+async function lockSpec(tx: Tx, id: string): Promise<ElevatorSpecRow> {
+  const row = await selectElevatorSpec(tx, id);
   if (!row) throw new NotFound();
   await lockOpen(tx, row.opportunityId);
-  const locked = (await selectSpecRequest(tx, id, { lock: true }))!;
-  if (locked.status !== "requested") throw new SpecRefused("spec_final");
+  // Removed meanwhile by someone holding the opportunity before us.
+  const locked = await selectElevatorSpec(tx, id, { lock: true });
+  if (!locked) throw new NotFound();
   return locked;
 }
 
-export async function requestSpec(
+/** Adds a block to the client's elevator specification. */
+export async function addElevatorSpec(
   db: Db,
   ctx: ActorContext,
-  input: z.input<typeof requestSpecSchema>,
+  input: z.input<typeof addElevatorSpecSchema>,
   deps: Deps = {},
 ): Promise<{ id: string }> {
   authorize(ctx, WRITE);
-  const data = requestSpecSchema.parse(input);
+  const { opportunityId, ...fields } = addElevatorSpecSchema.parse(input);
   const by = actingUser(ctx, WRITE);
   const at = clock(deps);
   const id = newId();
+  const columns = specColumns(fields);
   await db.transaction(async (tx) => {
-    const o = await lockOpen(tx, data.opportunityId);
-    await insertSpecRequest(tx, {
+    const o = await lockOpen(tx, opportunityId);
+    await insertElevatorSpec(tx, {
       id,
       opportunityId: o.id,
-      vendorName: data.vendorName,
-      requirements: data.requirements,
-      neededBy: data.neededBy ?? null,
-      requestedBy: by,
-      requestedAt: at,
+      ...columns,
+      createdBy: by,
+      createdAt: at,
+      updatedBy: by,
+      updatedAt: at,
     });
     await recordAudit(tx, ctx, {
-      action: "sales.spec.request",
-      entityType: "vendor_spec_request",
+      action: "sales.elevator_spec.add",
+      entityType: "elevator_spec",
       entityId: id,
       before: null,
-      after: { opportunityId: o.id, vendorName: data.vendorName, neededBy: data.neededBy ?? null },
+      after: { opportunityId: o.id, ...specAudit(columns) },
     });
     await recordOpportunityEvent(tx, ctx, {
       opportunityId: o.id,
-      type: "spec.requested",
-      data: { specId: id, vendorName: data.vendorName },
+      type: "elevator_spec.added",
+      data: { specId: id, kind: columns.kind, quantity: columns.quantity },
       at,
     });
   });
   return { id };
 }
 
-export async function cancelSpec(
+/** Changes a block; a stale version (someone else saved first) is refused. */
+export async function updateElevatorSpec(
   db: Db,
   ctx: ActorContext,
-  input: z.input<typeof cancelSpecSchema>,
+  input: z.input<typeof updateElevatorSpecSchema>,
   deps: Deps = {},
 ): Promise<void> {
   authorize(ctx, WRITE);
-  const data = cancelSpecSchema.parse(input);
+  const { id, version, ...fields } = updateElevatorSpecSchema.parse(input);
   const by = actingUser(ctx, WRITE);
   const at = clock(deps);
+  const columns = specColumns(fields);
   await db.transaction(async (tx) => {
-    const s = await lockWaiting(tx, data.id);
-    await updateSpecRequestRow(tx, s.id, {
-      status: "cancelled",
-      cancelledBy: by,
-      cancelledAt: at,
-      cancelReason: data.reason,
-    });
+    const old = await lockSpec(tx, id);
+    if (old.version !== version) throw new Conflict("stale_elevator_spec");
+    await updateElevatorSpecRow(tx, id, { ...columns, updatedBy: by, updatedAt: at });
     await recordAudit(tx, ctx, {
-      action: "sales.spec.cancel",
-      entityType: "vendor_spec_request",
-      entityId: s.id,
-      before: { status: s.status },
-      after: { status: "cancelled" },
-      reason: data.reason,
+      action: "sales.elevator_spec.update",
+      entityType: "elevator_spec",
+      entityId: id,
+      before: specAudit(specColumns(old)),
+      after: specAudit(columns),
     });
     await recordOpportunityEvent(tx, ctx, {
-      opportunityId: s.opportunityId,
-      type: "spec.cancelled",
-      data: { specId: s.id, vendorName: s.vendorName, reason: data.reason },
+      opportunityId: old.opportunityId,
+      type: "elevator_spec.updated",
+      data: { specId: id, kind: columns.kind, quantity: columns.quantity },
       at,
     });
   });
 }
 
-/** The vendor's specification arrived: its files are attached and the request is final. */
-export async function receiveSpec(
+/** Removes a block; the audit row keeps what it held. */
+export async function removeElevatorSpec(
   db: Db,
   ctx: ActorContext,
-  input: z.input<typeof receiveSpecSchema>,
+  input: z.input<typeof removeElevatorSpecSchema>,
   deps: Deps = {},
 ): Promise<void> {
   authorize(ctx, WRITE);
-  const data = receiveSpecSchema.parse(input);
-  const by = actingUser(ctx, WRITE);
+  const { id } = removeElevatorSpecSchema.parse(input);
   const at = clock(deps);
-  const fileIds = [...new Set(data.fileIds)];
   await db.transaction(async (tx) => {
-    const s = await lockWaiting(tx, data.id);
-    await assertFreeFiles(tx, ctx, fileIds);
-    await insertSalesFiles(
-      tx,
-      fileIds.map((fileId) => ({
-        fileId,
-        opportunityId: s.opportunityId,
-        specRequestId: s.id,
-        purpose: "spec",
-        createdBy: by,
-        createdAt: at,
-      })),
-    );
-    await updateSpecRequestRow(tx, s.id, { status: "received", receivedBy: by, receivedAt: at });
+    const old = await lockSpec(tx, id);
+    await deleteElevatorSpec(tx, id);
     await recordAudit(tx, ctx, {
-      action: "sales.spec.receive",
-      entityType: "vendor_spec_request",
-      entityId: s.id,
-      before: { status: s.status },
-      after: { status: "received", fileIds },
+      action: "sales.elevator_spec.remove",
+      entityType: "elevator_spec",
+      entityId: id,
+      before: { opportunityId: old.opportunityId, ...specAudit(specColumns(old)) },
+      after: null,
     });
     await recordOpportunityEvent(tx, ctx, {
-      opportunityId: s.opportunityId,
-      type: "spec.received",
-      data: { specId: s.id, vendorName: s.vendorName, count: fileIds.length },
+      opportunityId: old.opportunityId,
+      type: "elevator_spec.removed",
+      data: { specId: id, kind: old.kind, quantity: old.quantity },
       at,
     });
-    // The opportunity's owner hears about it, unless they recorded it themselves.
-    const o = (await selectOpportunity(tx, s.opportunityId))!;
-    if (o.ownerId !== by && can(ctx, READ)) {
-      await notifyUsers(tx, ctx, {
-        template: "sales.spec.received",
-        userIds: [o.ownerId],
-        data: { opportunityId: o.id, number: o.number },
-      });
-    }
   });
+}
+
+export async function listElevatorSpecs(
+  db: Db,
+  ctx: ActorContext,
+  input: z.input<typeof opportunityIdSchema>,
+): Promise<ElevatorSpec[]> {
+  authorize(ctx, READ);
+  const { id } = opportunityIdSchema.parse(input);
+  return selectElevatorSpecs(db, id);
 }
 
 /** Other files on an opportunity (photos, drawings, scans). */
@@ -258,6 +291,7 @@ export async function attachSalesFiles(
   });
 }
 
+/** Vendor requests made before CRM revision 2 (history only). */
 export async function listSpecRequests(
   db: Db,
   ctx: ActorContext,
@@ -294,9 +328,4 @@ export async function listSalesFiles(
     const r = byId.get(f.id)!;
     return { ...f, specRequestId: r.specRequestId, purpose: r.purpose, createdAt: r.createdAt };
   });
-}
-
-/** Is there a received specification? (Offers need one, phase 4.) */
-export function hasReceivedSpec(specs: readonly Pick<SpecRequest, "status">[]): boolean {
-  return specs.some((s) => s.status === "received");
 }

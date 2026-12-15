@@ -7,12 +7,12 @@ import { ToastProvider } from "@/ui";
 import { renderWithIntl } from "../../../../tests/utils/render";
 import type { ReactNode } from "react";
 
+import { type ElevatorSpecView, type VendorRequestView } from "./elevator-spec-card";
 import {
   type NewClientSlot,
   type OpportunityActions,
   OpportunityScreen,
   type OpportunityView,
-  type SpecView,
 } from "./opportunity-screen";
 import { type OpportunityCardView, type SalesActions, SalesScreen } from "./sales-screen";
 
@@ -58,6 +58,8 @@ const opportunity = (over: Partial<OpportunityView> = {}): OpportunityView => ({
   prospectPhone: "+37369123456",
   prospectEmail: null,
   source: "phone",
+  projectStage: "design_approved",
+  buildingStage: null,
   ownerId: "0194f1c2-0000-7000-8000-0000000000aa",
   owner: "Ana Sales",
   estimatedBani: null,
@@ -66,16 +68,35 @@ const opportunity = (over: Partial<OpportunityView> = {}): OpportunityView => ({
   ...over,
 });
 
-const spec = (over: Partial<SpecView> = {}): SpecView => ({
-  id: "0194f1c2-0000-7000-8000-0000000000s1".replace("s", "5"),
+const spec = (over: Partial<ElevatorSpecView> = {}): ElevatorSpecView => ({
+  id: "0194f1c2-0000-7000-8000-000000000051",
+  version: 1,
+  quantity: 2,
+  kind: "passenger",
+  loadKg: 630,
+  speed: "1.60",
+  stops: 9,
+  travelHeightMm: null,
+  shaftWidthMm: 1700,
+  shaftDepthMm: 1800,
+  pitDepthMm: null,
+  headroomMm: null,
+  machineRoom: "without",
+  doorType: null,
+  doorWidthMm: null,
+  cabinFinish: null,
+  notes: null,
+  ...over,
+});
+
+const request = (over: Partial<VendorRequestView> = {}): VendorRequestView => ({
+  id: "0194f1c2-0000-7000-8000-000000000061",
   vendorName: "Vendor A",
   requirements: "8 stops, 630 kg",
-  neededBy: "2026-12-20",
-  status: "requested",
+  status: "received",
   requestedAt: "2026-12-13T09:00:00Z",
   requestedBy: "Ana Sales",
-  cancelReason: null,
-  files: [],
+  files: [{ id: "f1", name: "spec.pdf", mimeType: "application/pdf", sizeBytes: 10 }],
   ...over,
 });
 
@@ -99,17 +120,18 @@ function renderBoard(canWrite: boolean, cards = [card()], view: "board" | "list"
 function renderOpportunity(
   over: Partial<OpportunityView> = {},
   canWrite = true,
-  specs: SpecView[] = [],
+  specs: ElevatorSpecView[] = [],
   newClient?: (slot: NewClientSlot) => ReactNode,
+  vendorRequests: VendorRequestView[] = [],
 ) {
   const acts: OpportunityActions = {
     update: ok(),
     qualify: ok(),
     markLost: ok(),
     reopen: ok(),
-    requestSpec: ok(),
-    receiveSpec: ok(),
-    cancelSpec: ok(),
+    addSpec: ok(),
+    updateSpec: ok(),
+    removeSpec: ok(),
     attach: ok(),
   };
   renderWithIntl(
@@ -118,6 +140,7 @@ function renderOpportunity(
         opportunity={opportunity(over)}
         tab="overview"
         specs={specs}
+        vendorRequests={vendorRequests}
         files={[]}
         history={[]}
         sites={[]}
@@ -202,6 +225,18 @@ describe("SalesScreen", () => {
     expect(acts.createLead).not.toHaveBeenCalled();
   });
 
+  it("New Lead: a prospect needs a phone or an email, and the title may stay empty", async () => {
+    const acts = renderBoard(true);
+    await userEvent.click(screen.getByRole("button", { name: "New Lead" }));
+    const drawer = await screen.findByRole("dialog", { name: "New Lead" });
+    const title = within(drawer).getByText("Title").closest("label");
+    expect(title?.textContent).toMatch(/optional/i);
+    await userEvent.type(within(drawer).getByRole("textbox", { name: /^Prospect/ }), "Ion Popescu");
+    await userEvent.click(within(drawer).getByRole("button", { name: "Save" }));
+    expect(await within(drawer).findByText("Enter a phone or an email")).toBeTruthy();
+    expect(acts.createLead).not.toHaveBeenCalled();
+  });
+
   it("leaves Won out of the move menu (won only by an approved offer)", async () => {
     renderBoard(true);
     await userEvent.click(screen.getByRole("button", { name: /^Move OP-0001/ }));
@@ -280,32 +315,47 @@ describe("OpportunityScreen", () => {
     );
   });
 
-  it("cancels a waiting specification request with a reason", async () => {
+  it("shows the client's elevator specification and removes a block after confirming", async () => {
     const acts = renderOpportunity({ stage: "specification" }, true, [spec()]);
-    const list = screen.getByRole("list", { name: "Vendor Specifications" });
-    expect(within(list).getByText("Vendor A")).toBeTruthy();
-    expect(within(list).getByText("Requested")).toBeTruthy();
-    await userEvent.click(within(list).getByRole("button", { name: "Cancel Request" }));
-    const dialog = await screen.findByRole("dialog", { name: "Cancel Request" });
-    await userEvent.type(within(dialog).getByRole("textbox"), "Client changed plan");
-    await userEvent.click(within(dialog).getByRole("button", { name: "Cancel Request" }));
-    expect(acts.cancelSpec).toHaveBeenCalledWith({
-      id: spec().id,
-      reason: "Client changed plan",
+    expect(screen.getByText("Design Approved")).toBeTruthy();
+    const list = screen.getByRole("list", { name: "Elevator Specification" });
+    expect(within(list).getByText("2 × Passenger")).toBeTruthy();
+    expect(within(list).getByText("1.6 m/s")).toBeTruthy();
+    expect(within(list).getByText("1700 × 1800 mm")).toBeTruthy();
+    expect(within(list).getByText("Machine-Room-Less")).toBeTruthy();
+    // Empty fields are left out, not shown as dashes.
+    expect(within(list).queryByText("Pit Depth")).toBeNull();
+    await userEvent.click(within(list).getByRole("button", { name: "Remove 2 × Passenger" }));
+    const dialog = await screen.findByRole("dialog", { name: "Remove" });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Remove" }));
+    expect(acts.removeSpec).toHaveBeenCalledWith({ id: spec().id });
+  });
+
+  it("adds a block from the form with the opportunity's id", async () => {
+    const acts = renderOpportunity({ stage: "qualified" });
+    expect(screen.getByText("No specification yet.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Request Specification" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Add Elevator" }));
+    const drawer = await screen.findByRole("dialog", { name: "Add Elevator" });
+    await userEvent.type(within(drawer).getByRole("textbox", { name: /^Speed/ }), "1,6");
+    await userEvent.click(within(drawer).getByRole("button", { name: "Save" }));
+    await vi.waitFor(() => expect(acts.addSpec).toHaveBeenCalled());
+    expect(vi.mocked(acts.addSpec).mock.calls[0]![0]).toMatchObject({
+      opportunityId: ID,
+      quantity: 1,
+      kind: "passenger",
+      speed: "1.6",
     });
   });
 
-  it("shows a received specification without actions, and Reopen on a lost opportunity", () => {
-    renderOpportunity({ stage: "lost", lostReason: "No budget" }, true, [
-      spec({
-        status: "received",
-        files: [{ id: "f1", name: "spec.pdf", mimeType: "application/pdf", sizeBytes: 10 }],
-      }),
-    ]);
+  it("lists earlier vendor requests read only, and Reopen on a lost opportunity", () => {
+    renderOpportunity({ stage: "lost", lostReason: "No budget" }, true, [], undefined, [request()]);
     expect(screen.getByText("Lost: No budget")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Reopen" })).toBeTruthy();
-    expect(screen.getByText("spec.pdf")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Specification Received" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Request Specification" })).toBeNull();
+    const earlier = screen.getByRole("list", { name: "Earlier Vendor Requests" });
+    expect(within(earlier).getByText("Vendor A")).toBeTruthy();
+    expect(within(earlier).getByText("spec.pdf")).toBeTruthy();
+    expect(within(earlier).queryByRole("button")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Add Elevator" })).toBeNull();
   });
 });

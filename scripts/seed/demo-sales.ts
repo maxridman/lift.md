@@ -14,20 +14,19 @@ import { type ObjectStorage, storeFile } from "../../src/modules/documents";
 import { listElevators } from "../../src/modules/register";
 import {
   approveOffer,
+  addElevatorSpec,
+  attachSalesFiles,
   createLead,
   draftOffer,
   getBoard,
   markLost,
   moveOpportunity,
   qualifyOpportunity,
-  receiveSpec,
-  requestSpec,
   submitOffer,
   updateOfferDraft,
   type VatPolicy,
 } from "../../src/modules/sales";
 import type { ActorContext } from "../../src/platform/actor";
-import { addDays, todayInChisinau } from "../../src/platform/dates";
 
 export const DEMO_SALES_PREFIX = "Demo:";
 
@@ -65,11 +64,9 @@ export async function seedDemoSales(
   db: NodePgDatabase,
   actor: ActorContext,
   deps: { storage: ObjectStorage; vat: VatPolicy },
-  now: Date = new Date(),
 ): Promise<DemoSalesResult> {
   const existing = await getBoard(db, actor, { q: DEMO_SALES_PREFIX, closedDays: 365 });
   if (existing.length > 0) return { skipped: true, opportunities: 0, offers: 0 };
-  const today = todayInChisinau(now);
   const { items } = await listElevators(db, actor, { limit: 200, status: "active" });
   const distinct = [...new Map(items.map((e) => [e.buildingId, e])).values()];
   // Other sites than the demo projects take (the 4th to 6th), when there are enough.
@@ -97,25 +94,31 @@ export async function seedDemoSales(
   }
   async function withSpec(title: string, site: Site) {
     const id = await qualified(title, site);
-    const spec = await requestSpec(db, actor, {
+    // The client's elevator specification (CRM revision 2).
+    await addElevatorSpec(db, actor, {
       opportunityId: id,
-      vendorName: "Demo Lift Factory",
-      requirements: "630 kg, 9 stops, shaft 1700 x 1800 mm, machine-room-less",
-      neededBy: addDays(today, 7),
+      quantity: 1,
+      kind: "passenger",
+      loadKg: 630,
+      speed: "1",
+      stops: 9,
+      shaftWidthMm: 1700,
+      shaftDepthMm: 1800,
+      machineRoom: "without",
     });
-    return { id, specId: spec.id };
-  }
-  async function submitted(title: string, site: Site) {
-    const { id, specId } = await withSpec(title, site);
     const file = await storeFile(db, actor, deps.storage, {
       ownerModule: "sales",
       permission: "sales.write",
-      originalName: "demo-vendor-specification.pdf",
+      originalName: "demo-client-specification.pdf",
       bytes: SPEC_PDF,
       allowedTypes: ["pdf"],
       maxBytes: 1_000_000,
     });
-    await receiveSpec(db, actor, { id: specId, fileIds: [file.fileId] });
+    await attachSalesFiles(db, actor, { opportunityId: id, fileIds: [file.fileId] });
+    return { id };
+  }
+  async function submitted(title: string, site: Site) {
+    const { id } = await withSpec(title, site);
     const offer = await draftOffer(db, actor, { opportunityId: id });
     const { revision } = await updateOfferDraft(db, actor, {
       id: offer.id,

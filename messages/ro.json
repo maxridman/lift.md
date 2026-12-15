@@ -413,7 +413,8 @@
     "location_target": "Alegeți o clădire sau un lift.",
     "url": "Introduceți o adresă web care începe cu http:// sau https://",
     "dueBeforeIssue": "Scadența nu poate fi înaintea datei emiterii",
-    "periodOrder": "Sfârșitul perioadei nu poate fi înaintea începutului"
+    "periodOrder": "Sfârșitul perioadei nu poate fi înaintea începutului",
+    "contactRequired": "Introduceți un telefon sau un email"
   },
   "emails": {
     "signature": "lift.md Operations",
@@ -719,7 +720,7 @@
     "offer_empty": "Adăugați cel puțin o linie în ofertă.",
     "offer_zero_total": "Oferta totalizează 0 lei.",
     "offer_too_large": "Oferta depășește 100 000 000 lei.",
-    "spec_required": "Înregistrați o specificație primită de la furnizor înainte de a trimite oferta.",
+    "spec_required": "Adăugați mai întâi specificația ascensoarelor clientului.",
     "vat_rule_missing": "Nu există o regulă TVA pentru lucrări de montaj pentru acest tip de clădire. Rugați contabilitatea să o adauge.",
     "milestones_required": "Adăugați cel puțin o etapă de plată.",
     "milestone_amount": "Fiecare etapă are nevoie de o sumă mai mare de 0.",
@@ -814,7 +815,8 @@
     "unknown_type": "Acest tip nu există sau este arhivat.",
     "unknownType": "Acest tip nu există sau este arhivat.",
     "task_assignee_no_access": "Această persoană nu poate primi sarcini.",
-    "task_closed": "Sarcina este închisă. Redeschide-o mai întâi."
+    "task_closed": "Sarcina este închisă. Redeschide-o mai întâi.",
+    "stale_elevator_spec": "Altcineva a modificat acest bloc între timp. Reîncărcați și încercați din nou."
   },
   "users": {
     "title": "Utilizatori",
@@ -3040,26 +3042,6 @@
     "filesAdded": "Fișiere adăugate",
     "reopenDescription": "Oportunitatea revine la Calificată (sau Lead, fără client).",
     "reopened": "Redeschisă",
-    "specs": {
-      "title": "Specificații de la Furnizori",
-      "request": "Cere Specificație",
-      "none": "Nicio specificație cerută încă.",
-      "requested": "Cerută",
-      "neededBy": "Necesară Până La",
-      "cancelledBecause": "Anulată: {reason}",
-      "receive": "Specificație Primită",
-      "cancel": "Anulează Cererea",
-      "requestIntro": "Cereți furnizorului ca de obicei (e-mail sau telefon); aici se înregistrează ce s-a cerut și când.",
-      "vendor": "Furnizor",
-      "requirements": "Cerințe",
-      "requirementsHint": "Opriri, sarcină, viteză, cabină, uși și tot ce îi trebuie furnizorului.",
-      "requestedDone": "Cerere înregistrată",
-      "receiveIntro": "Atașați specificația furnizorului. Cererea se închide apoi.",
-      "files": "Fișierele Specificației",
-      "received": "Specificație înregistrată",
-      "cancelDescription": "Cererea se închide fără specificație.",
-      "cancelled": "Cerere anulată"
-    },
     "events": {
       "created": "A creat {number}",
       "updated": "A editat detaliile",
@@ -3080,7 +3062,10 @@
       "contractRegistered": "A înregistrat contractul {number}",
       "milestoneDue": "{count, plural, one {# etapă de plată a devenit scadentă} few {# etape de plată au devenit scadente} other {# de etape de plată au devenit scadente}}",
       "milestoneBilled": "Etapa de plată „{label}” facturată, act {number}",
-      "milestoneChanged": "{count, plural, one {A modificat # etapă de plată} few {A modificat # etape de plată} other {A modificat # de etape de plată}}: {reason}"
+      "milestoneChanged": "{count, plural, one {A modificat # etapă de plată} few {A modificat # etape de plată} other {A modificat # de etape de plată}}: {reason}",
+      "elevatorSpecAdded": "A adăugat un bloc în specificația ascensoarelor",
+      "elevatorSpecUpdated": "A modificat un bloc din specificația ascensoarelor",
+      "elevatorSpecRemoved": "A șters un bloc din specificația ascensoarelor"
     },
     "offers": {
       "new": "Ofertă Nouă",
@@ -3234,7 +3219,81 @@
       "notRegistered": "Așteaptă înregistrarea contractului de către Juridic"
     },
     "search": "Caută număr, titlu sau client",
-    "created": "Creată"
+    "created": "Creată",
+    "projectStage": "Etapa proiectului",
+    "buildingStage": "Etapa clădirii",
+    "titleHint": "Lăsați gol pentru a folosi numele și clădirea.",
+    "contactHint": "Un telefon sau un email. Un client din registru folosește contactele sale.",
+    "projectStages": {
+      "idea": "Idee",
+      "design_in_progress": "Proiectare în curs",
+      "design_approved": "Proiect aprobat",
+      "permit_issued": "Autorizație de construire emisă",
+      "no_design_needed": "Fără proiect (înlocuire)"
+    },
+    "buildingStages": {
+      "planned": "Planificată",
+      "under_construction": "În construcție",
+      "shaft_built": "Puț construit",
+      "finished": "Finalizată",
+      "existing": "Clădire existentă"
+    },
+    "elevatorSpec": {
+      "title": "Specificația ascensoarelor",
+      "intro": "Ce dorește clientul, câte un bloc pentru fiecare tip de ascensor. O ofertă are nevoie de cel puțin unul.",
+      "none": "Nicio specificație încă.",
+      "add": "Adaugă ascensor",
+      "edit": "Editează",
+      "remove": "Șterge",
+      "editFor": "Editează {heading}",
+      "removeFor": "Șterge {heading}",
+      "removeDescription": "{heading} va fi scos din specificație.",
+      "formIntro": "Completați ce v-a spus sau trimis clientul. Lungimile sunt în milimetri.",
+      "added": "Bloc adăugat",
+      "saved": "Bloc salvat",
+      "removed": "Bloc șters",
+      "heading": "{quantity} × {kind}",
+      "quantity": "Cantitate",
+      "kind": "Tip",
+      "kinds": {
+        "passenger": "De persoane",
+        "freight": "De marfă",
+        "bed": "De paturi (spital)",
+        "panoramic": "Panoramic",
+        "other": "Altul"
+      },
+      "loadKg": "Sarcină",
+      "loadKgField": "Sarcină (kg)",
+      "kg": "{value} kg",
+      "speed": "Viteză",
+      "speedField": "Viteză (m/s)",
+      "speedHint": "De exemplu 1 sau 1,6.",
+      "ms": "{value} m/s",
+      "stops": "Stații",
+      "travelHeight": "Cursă",
+      "travelHeightField": "Cursă (mm)",
+      "shaft": "Puț (L × A)",
+      "shaftSize": "{width} × {depth} mm",
+      "shaftWidthField": "Lățime puț (mm)",
+      "shaftDepthField": "Adâncime puț (mm)",
+      "pitDepth": "Groapă",
+      "pitDepthField": "Adâncime groapă (mm)",
+      "headroom": "Spațiu superior",
+      "headroomField": "Spațiu superior (mm)",
+      "machineRoom": "Cameră de mașini",
+      "machineRooms": {
+        "with": "Cu cameră de mașini",
+        "without": "Fără cameră de mașini"
+      },
+      "door": "Ușă",
+      "doorType": "Tip ușă",
+      "doorTypeHint": "De exemplu automată telescopică.",
+      "doorWidthField": "Lățime ușă (mm)",
+      "mm": "{value} mm",
+      "cabinFinish": "Finisaj cabină",
+      "notes": "Note",
+      "earlierRequests": "Cereri anterioare către furnizori"
+    }
   },
   "overview": {
     "title": "Prezentare Generală",

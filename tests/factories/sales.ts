@@ -1,28 +1,25 @@
-import { sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 
 import { demoIdno } from "../../scripts/seed/demo-register";
 import { vatPolicy } from "../../src/composition";
 import { createBuilding, createClient } from "../../src/modules/register";
 import {
+  addElevatorSpec,
   approveOffer,
   createLead,
   draftOffer,
   listOffers,
   qualifyOpportunity,
-  receiveSpec,
-  requestSpec,
   submitOffer,
   updateOfferDraft,
 } from "../../src/modules/sales";
 import type { UserActor } from "../../src/platform/actor";
-import { newId } from "../../src/platform/ids";
 
 type Milestones = Parameters<typeof approveOffer>[2]["milestones"];
 
 /**
  * An approved offer on a fresh client's building (integration tests, M6):
- * lead, qualification, a received vendor specification, one priced line,
+ * lead, qualification, the client's elevator specification, one priced line,
  * submission and approval by `approver`. `milestones` gets the gross total;
  * by default one advance due on signing.
  */
@@ -77,7 +74,7 @@ export async function submittedOffer(
   const { id: opportunityId } = await createLead(
     db,
     seller,
-    { title: `Lift ${options.n}`, prospectName: "P" },
+    { title: `Lift ${options.n}`, prospectName: "P", prospectPhone: "069000000", source: "phone" },
     deps,
   );
   await qualifyOpportunity(
@@ -86,17 +83,7 @@ export async function submittedOffer(
     { id: opportunityId, version: 1, clientId, buildingId },
     deps,
   );
-  const spec = await requestSpec(
-    db,
-    seller,
-    { opportunityId, vendorName: "Vendor", requirements: "630 kg" },
-    deps,
-  );
-  const fileId = newId();
-  await db.execute(sql`
-    INSERT INTO documents.file (id, bucket, object_key, original_name, mime_type, size_bytes, sha256, owner_module, uploaded_by, upload_status)
-    VALUES (${fileId}, 'files', ${`sales/${fileId}`}, 'spec.pdf', 'application/pdf', 10, ${"d".repeat(64)}, 'sales', ${seller.userId}, 'verified')`);
-  await receiveSpec(db, seller, { id: spec.id, fileIds: [fileId] }, deps);
+  await addElevatorSpec(db, seller, { opportunityId, quantity: 1, kind: "passenger" }, deps);
   const { id } = await draftOffer(db, seller, { opportunityId }, deps);
   await updateOfferDraft(
     db,
