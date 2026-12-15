@@ -6,7 +6,12 @@ import { afterAll, beforeAll, expect, it } from "vitest";
 import { prepaymentPolicy } from "../../src/composition";
 import { syncCatalog } from "../../src/modules/identity";
 import { listMyNotifications } from "../../src/modules/notifications";
-import { advanceStage, getBoard, listProjectHistory } from "../../src/modules/projects";
+import {
+  advanceStage,
+  createFakeCrew,
+  getBoard,
+  listProjectHistory,
+} from "../../src/modules/projects";
 import { attachElevatorToContract, createElevator, getContract } from "../../src/modules/register";
 import {
   listMilestones,
@@ -223,7 +228,7 @@ describeWithDb("sales contract registration and milestones", () => {
     ]);
 
     // The advance is due on signing and not paid: Configuration waits for it (ADR-080).
-    const gate = { prepayment: prepaymentPolicy };
+    const gate = { prepayment: prepaymentPolicy, crew: createFakeCrew() };
     expect(await prepaymentPolicy.prepaymentOf(db, p.contractId)).toMatchObject({ paidBani: 0n });
     await expect(
       advanceStage(db, admin, { id: p.projectId, from: "configuration" }, gate),

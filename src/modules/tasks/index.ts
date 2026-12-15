@@ -18,6 +18,8 @@ export {
 export {
   canSee,
   canSetStatus,
+  closeRosterTasks,
+  createRosterTask,
   createTask,
   createTelegramTask,
   getTask,

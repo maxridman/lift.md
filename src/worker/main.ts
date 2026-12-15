@@ -32,6 +32,7 @@ import { failStaleBankImports } from "@/modules/bank";
 import { sweepExpiredOauthCodes } from "@/modules/mail";
 import { type PdfRenderer, RESCAN_QUEUE, sweepStaleUploads } from "@/modules/documents";
 import { expireStaleDeliveries } from "@/modules/notifications";
+import { VISIT_RECORDED_SUBSCRIBER } from "@/modules/roster";
 import {
   sendIdleReminders,
   sweepTelegramInbox,
@@ -88,6 +89,7 @@ import {
   renderOfferPdfHandler,
 } from "./handlers/sales";
 import { NIGHTLY, refreshReportsHandler } from "./handlers/reporting";
+import { visitRecordedHandler } from "./handlers/roster";
 import {
   fetchMediaHandler,
   structureHandler,
@@ -187,6 +189,11 @@ async function main(): Promise<void> {
   await boss.work("projects.from-offer", async ([job]) => {
     if (!job) return;
     log.info({ jobId: job.id, outcome: await projectFromOffer(job) }, "approved offer handled");
+  });
+  const visitRecorded = visitRecordedHandler(db);
+  await boss.work(VISIT_RECORDED_SUBSCRIBER, async ([job]) => {
+    if (!job) return;
+    log.info({ jobId: job.id, outcome: await visitRecorded(job) }, "visit into roster");
   });
   const linkProject = linkProjectHandler(db);
   await boss.work("sales.link-project", async ([job]) => {

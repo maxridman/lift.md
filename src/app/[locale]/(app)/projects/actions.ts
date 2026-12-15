@@ -1,6 +1,6 @@
 "use server";
 
-import { prepaymentPolicy } from "@/composition";
+import { crewPolicy, prepaymentPolicy } from "@/composition";
 import {
   addPermit,
   addPermitSchema,
@@ -73,7 +73,7 @@ export async function advanceStageAction(raw: unknown) {
   return runAction(
     raw,
     advanceStageSchema,
-    (ctx, i) => advanceStage(getDb(), ctx, i, { prepayment: prepaymentPolicy }),
+    (ctx, i) => advanceStage(getDb(), ctx, i, { prepayment: prepaymentPolicy, crew: crewPolicy }),
     {
       ...PROJECTS,
       name: "projects.advanceStage",

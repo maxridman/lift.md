@@ -18,6 +18,8 @@ export const ROLE_CODES = [
   "sales",
   "legal",
   "procurement",
+  // CRM revision 2 PR C (ADR-081): runs the installation team and its roster.
+  "installation_head",
 ] as const;
 /** A built-in role, defined in code (docs/SECURITY.md section 2). */
 export type BuiltinRole = (typeof ROLE_CODES)[number];
@@ -111,6 +113,12 @@ export const PERMISSION_CODES = [
   "telegram.users.read",
   "telegram.review.maintenance",
   "telegram.review.installation",
+  // Rosters (CRM revision 2 PR C, ADR-081).
+  "roster.read",
+  "roster.maintenance.manage",
+  "roster.maintenance.member",
+  "roster.installation.manage",
+  "roster.installation.member",
 ] as const;
 export type PermissionCode = (typeof PERMISSION_CODES)[number];
 

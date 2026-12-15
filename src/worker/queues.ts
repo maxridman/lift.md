@@ -120,6 +120,14 @@ export const QUEUES: readonly QueueSpec[] = [
     deadLetter: DEAD_LETTER,
   },
   {
+    // A recorded visit into its author's roster (ADR-081); running it twice changes nothing.
+    name: "roster.visit-recorded",
+    retryLimit: 3,
+    retryDelay: 30,
+    expireInSeconds: 60,
+    deadLetter: DEAD_LETTER,
+  },
+  {
     // A visit's voice notes to speech-to-text (2026-12-14), retried like the bot's.
     name: "servicing.transcribe",
     retryLimit: 5,

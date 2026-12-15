@@ -2,8 +2,11 @@
 export const TASK_STATUSES = ["open", "done", "cancelled"] as const;
 export type TaskStatus = (typeof TASK_STATUSES)[number];
 
-/** Where a task was given: the CRM form, or an @mention in a Telegram group. */
-export const TASK_SOURCES = ["crm", "telegram"] as const;
+/**
+ * Where a task was given: the CRM form, an @mention in a Telegram group, or a
+ * roster assignment (a visit or an installation crew, ADR-081).
+ */
+export const TASK_SOURCES = ["crm", "telegram", "roster"] as const;
 export type TaskSource = (typeof TASK_SOURCES)[number];
 
 export const MAX_TITLE = 200;

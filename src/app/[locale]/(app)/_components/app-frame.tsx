@@ -12,6 +12,7 @@ import {
   DatabaseZap,
   Building,
   Building2,
+  CalendarDays,
   CalendarRange,
   FileText,
   FileUp,
@@ -221,6 +222,13 @@ export function AppFrame({
             icon: MessageSquareText,
             permission: "telegram.review.maintenance",
           },
+          {
+            id: "maintenance-roster",
+            label: t("maintenanceRoster"),
+            href: "/servicing/roster",
+            icon: CalendarDays,
+            permission: ["roster.read", "roster.maintenance.manage", "roster.maintenance.member"],
+          },
         ],
       },
       {
@@ -347,6 +355,13 @@ export function AppFrame({
             href: "/projects/queries",
             icon: MessageSquareText,
             permission: "telegram.review.installation",
+          },
+          {
+            id: "installation-roster",
+            label: t("installationRoster"),
+            href: "/projects/roster",
+            icon: CalendarDays,
+            permission: ["roster.read", "roster.installation.manage", "roster.installation.member"],
           },
           {
             id: "purchase-requests",

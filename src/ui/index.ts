@@ -85,6 +85,12 @@ export {
   type MonthStripPeriod,
   monthStripDays,
 } from "./data/month-strip";
+export {
+  RosterGrid,
+  type RosterGridDay,
+  type RosterGridProps,
+  type RosterGridRow,
+} from "./data/roster-grid";
 export { StatusTile, type StatusTileState } from "./data/status-tile";
 export { Pagination } from "./data/pagination";
 export { hasRemoteImages, SafeHtmlFrame, type SafeHtmlFrameProps } from "./data/safe-html-frame";

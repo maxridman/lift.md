@@ -43,6 +43,7 @@ export {
   type HistoryFile,
   type HistoryItem,
   SERVICING_MEDIA,
+  VISIT_RECORDED,
 } from "./service/log";
 export {
   LOG_FILES_ATTACHED,

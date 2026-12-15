@@ -1,6 +1,8 @@
-import { type ActorContext, authorize, type PermissionCode } from "@/platform/actor";
+import { type ActorContext, authorize, can, type PermissionCode } from "@/platform/actor";
+import { Forbidden } from "@/platform/problem";
 import type { DbExecutor } from "@/platform/db/transaction";
 
+import { GLOBAL_ADMIN } from "../catalog";
 import { selectPermissionHolders, selectStaff } from "../db/holders";
 
 /**
@@ -31,4 +33,36 @@ export async function listStaff(
 ): Promise<{ id: string; name: string; roleCode: string }[]> {
   authorize(ctx, input.permission);
   return selectStaff(db, input.permission, (deps.now ?? (() => new Date()))());
+}
+
+/** Who may list a roster team (ADR-081): readers of both rosters, its manager, and its members. */
+const TEAMS = {
+  maintenance: {
+    member: "roster.maintenance.member",
+    readers: ["roster.read", "roster.maintenance.manage", "roster.maintenance.member"],
+  },
+  installation: {
+    member: "roster.installation.member",
+    readers: ["roster.read", "roster.installation.manage", "roster.installation.member"],
+  },
+} as const satisfies Record<string, { member: PermissionCode; readers: readonly PermissionCode[] }>;
+
+/**
+ * The people of a roster team (CRM revision 2 PR C, ADR-081): active staff
+ * who hold the team's member permission through their role or a grant. The
+ * Global Admin holds every permission but is nobody's team member, so that
+ * role is left out.
+ */
+export async function listTeamMembers(
+  db: DbExecutor,
+  ctx: ActorContext,
+  input: { team: keyof typeof TEAMS },
+  deps: { now?: () => Date } = {},
+): Promise<{ id: string; name: string; roleCode: string }[]> {
+  const all = Object.values(TEAMS).flatMap((t) => t.readers);
+  if (!all.some((p) => can(ctx, p))) throw new Forbidden("roster.read");
+  const team = TEAMS[input.team];
+  if (!team?.readers.some((p) => can(ctx, p))) throw new Forbidden(team?.readers[0]);
+  const rows = await selectStaff(db, team.member, (deps.now ?? (() => new Date()))());
+  return rows.filter((r) => r.roleCode !== GLOBAL_ADMIN);
 }

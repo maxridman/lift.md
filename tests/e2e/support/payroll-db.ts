@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 
 import {
   advanceStage,
+  createFakeCrew,
   createFakePrepayment,
   createProject,
   createTask,
@@ -80,7 +81,7 @@ export async function seedCompletedInstallation(
         db,
         actor,
         { id: project.id, from },
-        { ...deps, prepayment: createFakePrepayment() },
+        { ...deps, prepayment: createFakePrepayment(), crew: createFakeCrew() },
       );
     }
     return { number: project.number };

@@ -94,4 +94,9 @@ export {
   type StepKind,
   type StepStatus,
 } from "./engine/configuration";
-export { createFakePrepayment, type PrepaymentPolicy } from "./ports";
+export {
+  createFakeCrew,
+  createFakePrepayment,
+  type CrewPolicy,
+  type PrepaymentPolicy,
+} from "./ports";

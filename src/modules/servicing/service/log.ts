@@ -109,6 +109,19 @@ export async function addServiceLogEntry(
           ...(transferred.length > 0 ? { transferredFileIds: transferred } : {}),
         },
       });
+      if (VISIT_KINDS.has(data.kind)) {
+        await emit(tx, ctx, {
+          type: VISIT_RECORDED,
+          aggregateType: "service_log_entry",
+          aggregateId: id,
+          payload: {
+            entryId: id,
+            elevatorId: data.elevatorId,
+            authorId: by,
+            occurredAt: new Date(data.occurredAt).toISOString(),
+          },
+        });
+      }
       // The worker turns voice notes among the uploads into text (a file
       // handed over from Telegram was transcribed there already).
       if (data.fileIds.length > 0) {
@@ -123,6 +136,20 @@ export async function addServiceLogEntry(
   );
   return { id };
 }
+
+/**
+ * A field check was recorded on a lift (CRM revision 2 PR C, ADR-081): the
+ * roster marks the author's day for that lift as Visited. Payload
+ * `{entryId, elevatorId, authorId, occurredAt}`.
+ */
+export const VISIT_RECORDED = "servicing.visit.recorded.v1";
+/** Log kinds that are a visit on site (a note or a document is not). */
+const VISIT_KINDS: ReadonlySet<string> = new Set([
+  "maintenance_visit",
+  "repair",
+  "inspection",
+  "emergency_call",
+]);
 
 /** A history row; a log entry carries its verified files (pending ones show once checked). */
 /** A file of a history item; a voice note carries its text once transcribed. */

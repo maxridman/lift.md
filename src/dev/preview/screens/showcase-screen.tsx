@@ -34,6 +34,7 @@ import {
   MoneyInput,
   MoneyText,
   MonthStrip,
+  RosterGrid,
   PageHeader,
   RadioGroup,
   Select,
@@ -457,6 +458,29 @@ export function ShowcaseScreen() {
 
       <Section id="kanban" title={t("kanban")}>
         <KanbanDemo />
+      </Section>
+
+      <Section id="roster-grid" title="Roster grid (rosters, ADR-081)">
+        <Card>
+          <RosterGrid
+            caption="Grafic mentenanță, 14 – 20 decembrie"
+            personHeading="Tehnician"
+            days={["L 14", "Ma 15", "Mi 16", "J 17", "V 18", "S 19", "D 20"].map((label, i) => ({
+              iso: `2026-12-${14 + i}`,
+              label,
+              today: i === 1,
+            }))}
+            rows={[
+              { id: "a", label: "Ion Popescu" },
+              { id: "b", label: "Vasile Rusu" },
+            ]}
+            cell={(row, day) =>
+              row === "a" && day === "2026-12-15" ? (
+                <StatusBadge domain="elevatorService" status="in_service" />
+              ) : null
+            }
+          />
+        </Card>
       </Section>
 
       <Section id="status-board" title="Month strip, status tiles (Elevator Board)">
