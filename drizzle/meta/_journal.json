@@ -617,6 +617,13 @@
       "when": 1797363573299,
       "tag": "0087_servicing_log_false_call_rescue",
       "breakpoints": true
+    },
+    {
+      "idx": 88,
+      "version": "7",
+      "when": 1797364200700,
+      "tag": "0088_telegram_visit_close_reasons",
+      "breakpoints": true
     }
   ]
 }

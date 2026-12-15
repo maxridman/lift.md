@@ -1,10 +1,14 @@
-import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lt, ne, or, sql } from "drizzle-orm";
 
 import { type DbExecutor, postgresError } from "@/platform/db/transaction";
 
 import { media, message, suggestion, visit } from "./schema";
 
 export type VisitRow = typeof visit.$inferSelect;
+
+/** Why a technician closed a visit (CRM revision 2 T2, Max 2026-12-15); a rescue closes itself. */
+export const CLOSE_REASONS = ["done", "needs_parts", "will_return", "other"] as const;
+export type CloseReason = (typeof CLOSE_REASONS)[number] | "rescue";
 
 /** Data access for telegram.visit (Max 2026-12-14); only the telegram services call it. */
 export async function lockOpenVisit(
@@ -83,7 +87,7 @@ export async function insertVisit(
 export async function closeVisitRow(
   tx: DbExecutor,
   id: string,
-  close: { at: Date; by: string | null; reason: "button" | "day_end" },
+  close: { at: Date; by: string | null; reason: CloseReason | "day_end" },
 ): Promise<void> {
   await tx
     .update(visit)
@@ -96,12 +100,13 @@ export async function closeVisitRow(
  * has another open visit on the lift meanwhile (visit_open_uq). A savepoint
  * keeps the caller's transaction usable after that refusal.
  */
-export async function reopenVisitRow(tx: DbExecutor, id: string): Promise<boolean> {
+export async function reopenVisitRow(tx: DbExecutor, id: string, at: Date): Promise<boolean> {
   try {
     const rows = await tx.transaction((sp) =>
       sp
         .update(visit)
-        .set({ closedAt: null, closedBy: null, closeReason: null })
+        // Reopened counts as just reminded: the next reminder is 30 minutes away.
+        .set({ closedAt: null, closedBy: null, closeReason: null, remindedAt: at })
         .where(and(eq(visit.id, id), isNotNull(visit.closedAt)))
         .returning({ id: visit.id }),
     );
@@ -278,4 +283,30 @@ export async function selectWordlessVisits(
     tgMessageId: Number(r.tg_message_id),
     userId: r.user_id,
   }));
+}
+
+/**
+ * Open visits due a "still open" reminder (CRM revision 2 T2): opened before
+ * `openedBefore` and not reminded since `remindedBefore`. Oldest first.
+ */
+export async function selectVisitsToRemind(
+  tx: DbExecutor,
+  window: { openedBefore: Date; remindedBefore: Date; limit: number },
+): Promise<VisitRow[]> {
+  return tx
+    .select()
+    .from(visit)
+    .where(
+      and(
+        isNull(visit.closedAt),
+        lt(visit.openedAt, window.openedBefore),
+        or(isNull(visit.remindedAt), lt(visit.remindedAt, window.remindedBefore)),
+      ),
+    )
+    .orderBy(asc(visit.openedAt))
+    .limit(window.limit);
+}
+
+export async function markVisitReminded(tx: DbExecutor, id: string, at: Date): Promise<void> {
+  await tx.update(visit).set({ remindedAt: at }).where(eq(visit.id, id));
 }

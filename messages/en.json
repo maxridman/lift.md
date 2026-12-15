@@ -4129,7 +4129,14 @@
     "cardKindPlanned": "planned maintenance",
     "cardKindFalseCall": "false call",
     "cardKindRescue": "rescue (people freed)",
-    "cardKindWorking": "fault, still working"
+    "cardKindWorking": "fault, still working",
+    "closeReasonDone": "✅ Done",
+    "closeReasonParts": "🔧 Needs parts",
+    "closeReasonReturn": "🔁 Will return",
+    "closeReasonOther": "✏️ Other",
+    "askCloseReason": "Why are you closing the visit at {lift}?",
+    "visitStillOpen": "⏰ The visit at {lift} has been open since {time}. Close it with a reason:",
+    "cardClosedReason": "Visit closed {time}: {reason}"
   },
   "telegram": {
     "groups": {

@@ -558,6 +558,8 @@ export const visit = telegramSchema.table(
     closedAt: timestamp("closed_at", { withTimezone: true }),
     closedBy: uuid("closed_by"),
     closeReason: text("close_reason"),
+    /** The last "visit still open" reminder (CRM revision 2 T2). */
+    remindedAt: timestamp("reminded_at", { withTimezone: true }),
     /** The card in the chat, once sent; later refreshes edit it. */
     cardTgMessageId: bigint("card_tg_message_id", { mode: "number" }),
     /** The latest refresh queued, and the latest one drawn in the chat. */
@@ -571,12 +573,13 @@ export const visit = telegramSchema.table(
     index("visit_elevator_idx").on(t.elevatorId, t.day),
     check(
       "visit_close_reason_ck",
-      sql`${t.closeReason} IS NULL OR ${t.closeReason} IN ('button','day_end')`,
+      // 'button' is a close before CRM revision 2 T2 (no reason asked yet).
+      sql`${t.closeReason} IS NULL OR ${t.closeReason} IN ('button','day_end','done','needs_parts','will_return','other','rescue')`,
     ),
     check(
       "visit_closed_ck",
       sql`(${t.closedAt} IS NULL) = (${t.closeReason} IS NULL)
-        AND coalesce(${t.closeReason} = 'button', false) = (${t.closedBy} IS NOT NULL)`,
+        AND coalesce(${t.closeReason} <> 'day_end', false) = (${t.closedBy} IS NOT NULL)`,
     ),
     check("visit_card_ck", sql`${t.cardSentVersion} BETWEEN 0 AND ${t.cardVersion}`),
   ],

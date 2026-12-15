@@ -15,25 +15,36 @@ import {
   bumpCardVersion,
   closeVisitRow,
   countVisitPhotos,
+  CLOSE_REASONS,
+  type CloseReason,
   insertVisit,
   lockMessages,
   lockOpenVisit,
+  lockVisit,
+  markVisitReminded,
   reopenVisitRow,
   selectLatestInVisit,
   selectVisit,
   selectVisitMessages,
   selectVisitSuggestions,
+  selectVisitsToRemind,
   selectWordlessVisits,
   setMessagesVisit,
   touchVisit,
   type VisitRow,
 } from "../db/visits";
 import { actionsFor, encodeAction, type QuickAction, stopReasonOf } from "../engine/actions";
-import { type CardFacts, type CardItem, type CardItemStatus, renderCard } from "../engine/card";
+import {
+  type CardFacts,
+  type CardItem,
+  type CardItemStatus,
+  chisinauTime,
+  renderCard,
+} from "../engine/card";
 import { causeId } from "../engine/ids";
 import { linkLocale, botText, wordsLocale } from "../engine/texts";
 import type { InlineKeyboard } from "../ports";
-import { OUTBOUND_QUEUED, queueMessage } from "./outbound";
+import { botActor, OUTBOUND_QUEUED, queueMessage } from "./outbound";
 import type { Translate } from "./sender";
 
 /**
@@ -43,20 +54,50 @@ import type { Translate } from "./sender";
  * each report, button and office decision instead of posting a new reply. A
  * visit ends with the card's Close visit button, or with the day.
  */
-/** Close visit's callback data ("v:<visit id>", 38 bytes). */
-export function encodeCloseVisit(visitId: string): string {
-  return `v:${visitId}`;
+/**
+ * Close visit's callback data: "v:<visit id>" asks why (38 bytes); "v<reason>:<visit id>"
+ * closes it with that reason (CRM revision 2 T2: d done, n needs parts, w will return,
+ * o other; 39 bytes).
+ */
+export function encodeCloseVisit(visitId: string, reason?: (typeof CLOSE_REASONS)[number]): string {
+  return `v${reason ? REASON_CODE[reason] : ""}:${visitId}`;
 }
 
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
+const REASON_CODE = { done: "d", needs_parts: "n", will_return: "w", other: "o" } as const;
+const BY_REASON_CODE = new Map(
+  Object.entries(REASON_CODE).map(
+    ([reason, code]) => [code as string, reason as (typeof CLOSE_REASONS)[number]] as const,
+  ),
+);
 
-export function decodeCloseVisit(data: string | undefined): string | null {
-  const match = new RegExp(`^v:(${UUID})$`).exec(data ?? "");
-  return match ? match[1]! : null;
+export function decodeCloseVisit(
+  data: string | undefined,
+): { visitId: string; reason: (typeof CLOSE_REASONS)[number] | null } | null {
+  const match = new RegExp(`^v([dnwo]?):(${UUID})$`).exec(data ?? "");
+  if (!match) return null;
+  return { visitId: match[2]!, reason: match[1] ? BY_REASON_CODE.get(match[1])! : null };
 }
 
 export function isCloseVisitData(data: string | undefined): boolean {
-  return (data ?? "").startsWith("v:");
+  return /^v[dnwo]?:/.test(data ?? "");
+}
+
+const REASON_LABEL = {
+  done: "closeReasonDone",
+  needs_parts: "closeReasonParts",
+  will_return: "closeReasonReturn",
+  other: "closeReasonOther",
+  rescue: "actionRescue",
+} as const satisfies Record<CloseReason, Parameters<Translate>[0]>;
+
+/** The four close reasons as buttons, two a row. */
+export function closeReasonKeyboard(t: Translate, visitId: string): InlineKeyboard {
+  const buttons = CLOSE_REASONS.map((reason) => ({
+    text: t(REASON_LABEL[reason]),
+    data: encodeCloseVisit(visitId, reason),
+  }));
+  return [buttons.slice(0, 2), buttons.slice(2)];
 }
 
 /** Reopen visit's callback data ("vr:<visit id>", 39 bytes), on a card closed today. */
@@ -77,7 +118,9 @@ export function isReopenVisitData(data: string | undefined): boolean {
 export function canReopen(visitRow: VisitRow, now: Date): boolean {
   return (
     visitRow.closedAt !== null &&
-    visitRow.closeReason === "button" &&
+    // A technician's close (or a rescue read from the words) can be undone; the day's end can't.
+    visitRow.closeReason !== null &&
+    visitRow.closeReason !== "day_end" &&
     visitRow.day === todayInChisinau(now)
   );
 }
@@ -148,14 +191,15 @@ export async function endVisit(
   visitRow: VisitRow,
   chat: ChatRow,
   by: string,
+  reason: CloseReason,
 ): Promise<void> {
-  await closeVisitRow(step.tx, visitRow.id, { at: step.now, by, reason: "button" });
+  await closeVisitRow(step.tx, visitRow.id, { at: step.now, by, reason });
   await recordAudit(step.tx, actor, {
     action: "telegram.visit.close",
     entityType: "telegram_visit",
     entityId: visitRow.id,
     before: { closedAt: null },
-    after: { closedAt: step.now.toISOString(), reason: "button" },
+    after: { closedAt: step.now.toISOString(), reason },
   });
   await refreshCard(step.tx, visitRow.id, chat);
 }
@@ -172,7 +216,7 @@ export async function reopenVisit(
   visitRow: VisitRow,
   chat: ChatRow,
 ): Promise<boolean> {
-  if (!(await reopenVisitRow(step.tx, visitRow.id))) return false;
+  if (!(await reopenVisitRow(step.tx, visitRow.id, step.now))) return false;
   await recordAudit(step.tx, actor, {
     action: "telegram.visit.reopen",
     entityType: "telegram_visit",
@@ -379,6 +423,7 @@ export async function visitCardFacts(tx: DbExecutor, visitRow: VisitRow, request
     photos,
     updatedAt: visitRow.lastReportAt,
     closedAt: visitRow.closedAt,
+    closeReason: visitRow.closeReason,
   };
   const firstSender = messages[0]?.tgUserId;
   // The card speaks the language its opener wrote in (CRM revision 2, T1).
@@ -427,7 +472,16 @@ export function cardTexts(t: Translate) {
     rejected: (reason: string) => t("cardRejected", { reason }),
     photos: (n: number) => t("cardPhotos", { n }),
     updated: (time: string) => t("cardUpdated", { time }),
-    closed: (time: string) => t("cardClosed", { time }),
+    closed: (time: string, reason?: string | null) =>
+      reason && reason in REASON_LABEL
+        ? t("cardClosedReason", {
+            time,
+            reason: t(REASON_LABEL[reason as CloseReason]).replace(
+              /^\p{Extended_Pictographic}\uFE0F?\s*/u,
+              "",
+            ),
+          })
+        : t("cardClosed", { time }),
   };
 }
 
@@ -501,4 +555,78 @@ export async function sweepWordlessMedia(db: Db, deps: { now?: () => Date } = {}
     if (queued) asked += 1;
   }
   return asked;
+}
+
+/** A visit open this long gets its first "still open" reminder, and the next ones this often. */
+const REMIND_EVERY_MS = 30 * 60_000;
+/** Reminders only in working hours, Chisinau time (Max 2026-12-15: 08:00 to 20:00). */
+const REMIND_FROM_HOUR = 8;
+const REMIND_UNTIL_HOUR = 20;
+
+function chisinauHour(at: Date): number {
+  return Number(
+    new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Europe/Chisinau",
+      hour: "2-digit",
+      hourCycle: "h23",
+    }).format(at),
+  );
+}
+
+/**
+ * Visits that stay open (CRM revision 2 T2, Max 2026-12-15): a visit still
+ * open 30 minutes after it opened reminds the technician who opened it, in
+ * their private chat, every 30 minutes between 08:00 and 20:00 Chisinau
+ * time, until they close it with a reason (the buttons come with the
+ * reminder). A reminder that can't reach anyone (unlinked, the group no
+ * longer approved) is skipped but counted as sent, so it isn't retried every
+ * minute. Answers how many were queued.
+ */
+export async function sweepOpenVisits(db: Db, deps: { now?: () => Date } = {}): Promise<number> {
+  const at = (deps.now ?? (() => new Date()))();
+  const hour = chisinauHour(at);
+  if (hour < REMIND_FROM_HOUR || hour >= REMIND_UNTIL_HOUR) return 0;
+  const due = await selectVisitsToRemind(db, {
+    openedBefore: new Date(at.getTime() - REMIND_EVERY_MS),
+    remindedBefore: new Date(at.getTime() - REMIND_EVERY_MS),
+    limit: 100,
+  });
+  let sent = 0;
+  for (const row of due) {
+    const queued = await db.transaction(async (tx) => {
+      const visitRow = await lockVisit(tx, row.id);
+      if (!visitRow || visitRow.closedAt) return false;
+      if (visitRow.day !== todayInChisinau(at)) {
+        // An earlier day's visit nobody reported on again: it ended with its day.
+        await closeVisitRow(tx, visitRow.id, { at, by: null, reason: "day_end" });
+        await recordAudit(tx, botActor(newId(at)), {
+          action: "telegram.visit.close",
+          entityType: "telegram_visit",
+          entityId: visitRow.id,
+          before: { closedAt: null },
+          after: { closedAt: at.toISOString(), reason: "day_end" },
+        });
+        const chat = await selectChatById(tx, visitRow.chatId);
+        if (chat) await refreshCard(tx, visitRow.id, chat);
+        return false;
+      }
+      if (visitRow.remindedAt && visitRow.remindedAt.getTime() > at.getTime() - REMIND_EVERY_MS)
+        return false;
+      // Housekeeping of the bot's own reminder schedule: no business change, no audit row.
+      await markVisitReminded(tx, visitRow.id, at);
+      const chat = await selectChatById(tx, visitRow.chatId);
+      const link = await selectLiveLinkByUser(tx, visitRow.openedBy);
+      if (chat?.status !== "approved" || !link) return false;
+      const { facts, wordsLocale: spoken } = await visitCardFacts(tx, visitRow, newId(at));
+      const t = botText(spoken ?? linkLocale(link));
+      return queueMessage(tx, {
+        cause: ["visit-remind", visitRow.id, at.toISOString()],
+        tgChatId: link.tgUserId,
+        text: t("visitStillOpen", { lift: facts.lift, time: chisinauTime(visitRow.openedAt) }),
+        keyboard: closeReasonKeyboard(t, visitRow.id),
+      });
+    });
+    if (queued) sent += 1;
+  }
+  return sent;
 }

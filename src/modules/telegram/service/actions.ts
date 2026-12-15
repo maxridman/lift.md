@@ -55,6 +55,7 @@ import {
   ACTION_LABEL,
   askForPhoto,
   canReopen,
+  closeReasonKeyboard,
   decodeCloseVisit,
   decodeReopenVisit,
   endVisit,
@@ -556,7 +557,8 @@ export async function closeVisitPress(
       callbackId: callback.id,
       toast: true,
     });
-  const visitId = decodeCloseVisit(callback.data);
+  const decoded = decodeCloseVisit(callback.data);
+  const visitId = decoded?.visitId;
   // Same lock order as a report: the sender's conversation, their report, then the visit.
   await lockConversation(tx, chat.id, callback.from.id);
   const seen = visitId ? await selectVisit(tx, visitId) : undefined;
@@ -582,13 +584,38 @@ export async function closeVisitPress(
     await toast(sender.t("notYours"));
     return "button_refused";
   }
+  if (!decoded?.reason) {
+    // Close visit asks why (CRM revision 2 T2, Max 2026-12-15): Done, Needs parts, Will
+    // return or Other; the visit closes on the answer.
+    const { facts } = await visitCardFacts(tx, visit, step.requestId);
+    await queueMessage(tx, {
+      cause: ["cb", callback.id],
+      tgChatId: chat.tgChatId,
+      text: sender.t("askCloseReason", { lift: facts.lift }),
+      keyboard: closeReasonKeyboard(sender.t, visit.id),
+      ...(remote || !callback.message ? {} : { replyTo: callback.message.message_id }),
+      callbackId: callback.id,
+    });
+    return "action";
+  }
   const target = { kind: "elevator" as const, elevatorId: visit.elevatorId };
+  // Done: a visit with no Visit done yet gets one for the office.
   const hasVisit = (await selectVisitSuggestions(tx, visit.id)).some(
     (s) => s.kind === "visit" && s.status !== "rejected",
   );
-  if (!hasVisit) await addSuggestion(step, sender, root, target, "visit", null, step.now);
-  await endVisit(step, sender.actor, visit, visitChat, link.userId);
-  await toast(sender.t("visitClosed"));
+  if (decoded.reason === "done" && !hasVisit) {
+    await addSuggestion(step, sender, root, target, "visit", null, step.now);
+  }
+  await endVisit(step, sender.actor, visit, visitChat, link.userId, decoded.reason);
+  // The reason question (or the reminder) the press came from leaves the chat.
+  await queueMessage(tx, {
+    cause: ["cb", callback.id],
+    tgChatId: chat.tgChatId,
+    text: sender.t("visitClosed"),
+    callbackId: callback.id,
+    toast: true,
+    ...(callback.message ? { clearMessageId: callback.message.message_id } : {}),
+  });
   if (remote) await liftCardAgain(step, sender, chat, callback, visit.id);
   return "action";
 }
@@ -780,7 +807,7 @@ export async function recordRescue(
   const words = cleanText(withoutLiftCodes(text), MAX_DETAIL) || null;
   const added = await addSuggestion(step, sender, root, target, "rescue", words, step.now);
   if (added !== "applied") return;
-  await endVisit(step, sender.actor, locked, chat, sender.link.userId);
+  await endVisit(step, sender.actor, locked, chat, sender.link.userId, "rescue");
 }
 
 /** The visit's words, for a log entry's text; null when it said nothing. */

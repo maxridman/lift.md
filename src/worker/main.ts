@@ -38,6 +38,7 @@ import {
   sendIdleReminders,
   sweepTelegramInbox,
   sweepUnheardVoices,
+  sweepOpenVisits,
   sweepWordlessMedia,
   sweepUnstructuredReports,
 } from "@/modules/telegram";
@@ -548,6 +549,12 @@ async function main(): Promise<void> {
       .then((asked) => asked && log.info({ asked }, "wordless photos asked about"))
       .catch((error: unknown) => log.error({ err: error }, "wordless media sweep failed"));
   }, 30_000);
+  // Every minute: a visit open 30 minutes reminds its technician, 08:00 to 20:00 (T2).
+  const openVisitSweep = setInterval(() => {
+    sweepOpenVisits(db)
+      .then((sent) => sent && log.info({ sent }, "open visit reminders queued"))
+      .catch((error: unknown) => log.error({ err: error }, "open visit sweep failed"));
+  }, 60_000);
 
   // Once a night (from 02:00 Chisinau), checked hourly; one worker runs it.
   let checkedOn = "";
@@ -567,6 +574,7 @@ async function main(): Promise<void> {
     clearInterval(sweep);
     clearInterval(unheardSweep);
     clearInterval(wordlessSweep);
+    clearInterval(openVisitSweep);
     clearInterval(efacturaTimer);
     clearInterval(nightly);
     await efactura.idle();
