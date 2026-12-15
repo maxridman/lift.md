@@ -234,3 +234,48 @@ export async function countVisitPhotos(tx: DbExecutor, visitId: string): Promise
     .where(and(eq(message.visitId, visitId), inArray(media.kind, ["photo", "video"])));
   return row?.n ?? 0;
 }
+
+/**
+ * Open visits whose newest photo or video was sent inside the window and
+ * that have no words yet: no text (other than an answer to "which lift?")
+ * and no voice note (CRM revision 2 T1: media needs words). One row per
+ * visit, with its newest picture to reply to.
+ */
+export async function selectWordlessVisits(
+  tx: DbExecutor,
+  window: { sentBefore: Date; sentAfter: Date; limit: number },
+): Promise<{ visitId: string; messageId: string; tgMessageId: number; userId: string }[]> {
+  const rows = await tx.execute<{
+    visit_id: string;
+    message_id: string;
+    tg_message_id: string;
+    user_id: string;
+  }>(sql`
+    SELECT * FROM (
+    SELECT DISTINCT ON (m.visit_id) m.visit_id, m.id AS message_id, m.tg_message_id, m.user_id,
+      m.sent_at
+    FROM ${message} m
+    JOIN ${visit} v ON v.id = m.visit_id AND v.closed_at IS NULL
+    WHERE m.kind IN ('photo', 'video', 'document')
+      AND m.sent_at < ${window.sentBefore}
+      AND m.sent_at >= ${window.sentAfter}
+      AND NOT EXISTS (
+        SELECT 1 FROM ${message} w
+        WHERE w.visit_id = m.visit_id
+          AND (w.kind IN ('voice', 'audio')
+            -- a lift's code alone ("L-000123") opens the visit but says nothing
+            OR (NOT w.answers_question
+              AND length(trim(regexp_replace(coalesce(w.text, ''), '\\mL-?[0-9]+\\M', '', 'gi'))) > 2))
+      )
+    ORDER BY m.visit_id, m.sent_at DESC
+    ) newest
+    -- the newest first, so visits already asked never crowd out new ones
+    ORDER BY newest.sent_at DESC
+    LIMIT ${window.limit}`);
+  return rows.rows.map((r) => ({
+    visitId: r.visit_id,
+    messageId: r.message_id,
+    tgMessageId: Number(r.tg_message_id),
+    userId: r.user_id,
+  }));
+}

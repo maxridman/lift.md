@@ -38,6 +38,7 @@ import {
   sendIdleReminders,
   sweepTelegramInbox,
   sweepUnheardVoices,
+  sweepWordlessMedia,
   sweepUnstructuredReports,
 } from "@/modules/telegram";
 import { chisinauHour, todayInChisinau } from "@/platform/dates";
@@ -541,6 +542,12 @@ async function main(): Promise<void> {
       .then((asked) => asked && log.warn({ asked }, "unheard voice notes asked about"))
       .catch((error: unknown) => log.error({ err: error }, "unheard voice sweep failed"));
   }, 60_000);
+  // Every 30 s: a visit with only photos or videos a minute old is asked for the problem (ADR-087).
+  const wordlessSweep = setInterval(() => {
+    sweepWordlessMedia(db)
+      .then((asked) => asked && log.info({ asked }, "wordless photos asked about"))
+      .catch((error: unknown) => log.error({ err: error }, "wordless media sweep failed"));
+  }, 30_000);
 
   // Once a night (from 02:00 Chisinau), checked hourly; one worker runs it.
   let checkedOn = "";
@@ -559,6 +566,7 @@ async function main(): Promise<void> {
     stopping = true;
     clearInterval(sweep);
     clearInterval(unheardSweep);
+    clearInterval(wordlessSweep);
     clearInterval(efacturaTimer);
     clearInterval(nightly);
     await efactura.idle();

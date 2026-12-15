@@ -93,6 +93,8 @@ export async function insertMessage(
     burstRootId: string | null;
     target: Target | null;
     via: TargetVia | null;
+    /** Typed words answering "which lift?": never structured into a note (ADR-087). */
+    answersQuestion?: boolean;
   },
 ): Promise<boolean> {
   const { target, via, ...rest } = row;

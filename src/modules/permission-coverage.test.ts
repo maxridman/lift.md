@@ -154,6 +154,8 @@ const NOT_SERVICES: Record<string, string> = {
   "telegram.sweepTelegramInbox": "worker sweep, no actor",
   "telegram.sweepUnheardVoices":
     "worker sweep, no actor; lets the bot ask about voice reports never heard (empty transcript)",
+  "telegram.sweepWordlessMedia":
+    "worker sweep, no actor; asks once for the problem when a visit has only photos (ADR-087)",
   "telegram.causeId": "pure helper (a reply's id from its cause)",
   "telegram.sendOutbound": "worker handler for a message an authorized change queued",
   "telegram.fetchMedia":

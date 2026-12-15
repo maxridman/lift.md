@@ -4112,7 +4112,9 @@
     "taskCantClose": "I can't close this task. Open it in the CRM: Overview > Tasks.",
     "mentionNotLinked": "{name} is not linked to the CRM, so I can't give them a task.",
     "taskFromMedia": "Photo or file from {chat}",
-    "taskFromChat": "Message from {chat}"
+    "taskFromChat": "Message from {chat}",
+    "askMediaWords": "📷 Which elevator is this, and what is the problem? Pick below, or write or say the address (or entrance and street) or the elevator number, and the problem.",
+    "mediaNeedsWords": "📷 What is the problem at {lift}? Write it or say it in a voice note: photos alone don't tell the office."
   },
   "telegram": {
     "groups": {

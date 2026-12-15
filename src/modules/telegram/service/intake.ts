@@ -32,8 +32,11 @@ import {
   targetOf,
   type TargetVia,
 } from "../db/messages";
+import { selectTranscript } from "../db/suggestions";
 import { selectOutbound } from "../db/outbound";
 import { causeId } from "../engine/ids";
+import { saysNoPower, saysStopped } from "../engine/actions";
+import { saysMoreThanCode } from "../engine/structure";
 import {
   burstRoot,
   buttonLabel,
@@ -96,6 +99,8 @@ export type IntakeOutcome =
 type Callback = NonNullable<TgUpdate["callback_query"]>;
 
 const SPOKEN = new Set<string>(["voice", "audio"]);
+/** Pictures and films: they need words (the lift and the problem) to be a report. */
+const MEDIA = new Set<string>(["photo", "video", "document"]);
 /** A report's words wait to be understood (the `telegram.understand` job, then `replyToWords`). */
 export const WORDS_READY = "telegram.words.ready.v1";
 /**
@@ -121,10 +126,10 @@ export async function intakeReport(
   if (!kind) return "ignored";
   // A location finds lifts; an installation group's reports are about projects.
   if (kind === "location" && chat.context === "installation") return "ignored";
-  const sender = await senderOf(step, link, from);
+  const text = textOf(message);
+  const sender = await senderOf(step, link, from, { text });
   if (!sender) return "ignored";
   const { tx } = step;
-  const text = textOf(message);
   const sentAt = new Date(message.date * 1000);
   const open = await lockConversation(tx, chat.id, from.id);
   const live = open && open.expiresAt > step.now ? open : undefined;
@@ -150,7 +155,9 @@ export async function intakeReport(
   }
   if (kind === "location") return locationReport(step, chat, sender, message, live ?? open, sentAt);
   const typedAnswer = kind === "text" && text.trim().length <= MAX_TYPED_ANSWER;
-  if (live && live.step !== "detail" && target && via && typedAnswer && !opts.quiet) {
+  const answersByCode =
+    !!live && live.step !== "detail" && !!target && !!via && typedAnswer && !opts.quiet;
+  if (answersByCode && target && via && live) {
     // "L-000123" typed as the answer to the open question names the question's burst too
     // (a photo or a longer text naming a lift is a new report, not an answer).
     await answerQuestion(step, chat, live, sender, target, via, null);
@@ -224,6 +231,14 @@ export async function intakeReport(
     burstRootId,
     target,
     via,
+    // An address typed to answer "which lift?" only picks the lift (CRM revision 2 T1):
+    // it is never structured into a note on the lift's card.
+    // A code typed as the answer is marked too, unless it also says what is wrong.
+    // An answer that also says the elevator is stopped keeps those words for the office.
+    answersQuestion:
+      kind === "text" &&
+      ((answering && !saysStopped(text) && !saysNoPower(text)) ||
+        (answersByCode && !saysMoreThanCode(text))),
   });
   if (!inserted) return "ignored";
   if (target) await announceReady(tx, [id]);
@@ -288,6 +303,10 @@ export async function intakeReport(
       options,
       replyTo: message.message_id,
       lead: stickerReplaced ? sender.t("stickerReplaced") : null,
+      // A photo or video alone: the lift and the problem are both asked (CRM revision 2 T1).
+      ...(MEDIA.has(kind) && !text.trim() && options.list === "elevators"
+        ? { body: sender.t("askMediaWords") }
+        : {}),
       replaces: open,
     });
   }
@@ -326,9 +345,18 @@ export async function replyToWords(
   const chat = await selectChatById(tx, row.chatId);
   const link = await selectLiveLinkByTg(tx, row.tgUserId);
   if (chat?.status !== "approved" || !link || link.userId !== row.userId) return "skipped";
-  const sender = await senderOf(step, link, {});
-  if (!sender) return "skipped";
   const spoken = SPOKEN.has(row.kind);
+  const transcript = spoken ? await selectTranscript(tx, row.id) : undefined;
+  const sender = await senderOf(
+    step,
+    link,
+    {},
+    {
+      text: words,
+      spokenLanguage: transcript?.language ?? null,
+    },
+  );
+  if (!sender) return "skipped";
   const base = {
     cause: ["understood", row.id] as const,
     rootMessageId: answering?.rootMessageId ?? row.id,

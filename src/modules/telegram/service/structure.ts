@@ -165,6 +165,8 @@ async function structureReport(
   const codeOnly = heard && !photosOnly && report !== "" && !saysMoreThanCode(report);
   if (
     row.kind === "location" ||
+    // An address typed as the answer to "which lift?" only picked the lift (CRM revision 2 T1).
+    row.answersQuestion ||
     codeOnly ||
     (photosOnly &&
       (row.burstRootId ||
@@ -332,7 +334,9 @@ function sayingsOf(proposal: unknown): string[] {
 /** Whether a visit has another report with words or a suggestion already (photos show there). */
 async function visitHasReport(db: DbExecutor, visitId: string, except: string): Promise<boolean> {
   const messages = await selectVisitMessages(db, [visitId]);
-  if (messages.some((m) => m.id !== except && m.kind !== "location" && (m.text ?? "").trim())) {
+  const said = (m: (typeof messages)[number]) =>
+    m.id !== except && m.kind !== "location" && !m.answersQuestion && (m.text ?? "").trim();
+  if (messages.some(said)) {
     return true;
   }
   return (await selectVisitSuggestions(db, visitId)).length > 0;

@@ -32,6 +32,7 @@ import {
   structureMessage,
   sweepUnheardVoices,
   sweepUnstructuredReports,
+  sweepWordlessMedia,
   transcribeVoice,
   understandMessage,
 } from "../../src/modules/telegram";
@@ -181,6 +182,7 @@ describeWithDb("telegram lift picker", () => {
       project_id: string | null;
       target_via: string | null;
       burst_root_id: string | null;
+      answers_question: boolean;
       id: string;
     }>(sql`
       SELECT m.* FROM telegram.message m JOIN telegram.chat c ON c.id = m.chat_id
@@ -373,7 +375,8 @@ describeWithDb("telegram lift picker", () => {
         .slice(-2)
         .map((m) => m.replyTo),
     ).toEqual([mine.id, theirs.id]);
-    expect(lastSent(MAINT).text).toContain("О каком лифте");
+    // A photo alone asks for the elevator and the problem (CRM revision 2, T1).
+    expect(lastSent(MAINT).text).toContain("Какой это лифт и в чём проблема");
   });
 
   it("takes a lift code or a sticker link without asking, and confirms", async () => {
@@ -458,6 +461,70 @@ describeWithDb("telegram lift picker", () => {
     expect(rows[0]!.closed).toBe(true);
   });
 
+  describe("language and words (CRM revision 2, T1)", () => {
+    it("answers each message in its own language, whatever Telegram's language is", async () => {
+      const report = send(tech2, maint, at(530), { text: `${dacia.code} usa nu se inchide` });
+      expect(await report.outcome).toBe("accepted");
+      await flush(at(530));
+      expect(lastSent(MAINT).text).not.toMatch(/\p{Script=Cyrillic}{4}/u);
+      // Another elevator, so another visit and card: this one in Russian.
+      const ru = send(tech, maint, at(531), { text: `${ismail.code} дверь не закрывается` });
+      expect(await ru.outcome).toBe("accepted");
+      await flush(at(531));
+      expect(lastSent(MAINT).text).toMatch(/\p{Script=Cyrillic}{4}/u);
+    });
+
+    it("marks a typed answer to 'which elevator?' so it never becomes a note", async () => {
+      const report = send(tech, maint, at(535), { photo: 535 });
+      await report.outcome;
+      await flush(at(535));
+      const typed = send(tech, maint, at(536), { text: ismail.code });
+      expect(await typed.outcome).toBe("accepted");
+      const { rows } = await db.execute<{ answers: boolean }>(sql`
+        SELECT answers_question AS answers FROM telegram.message
+         WHERE tg_message_id = ${typed.id}
+           AND chat_id = (SELECT id FROM telegram.chat WHERE tg_chat_id = ${MAINT})`);
+      expect(rows[0]!.answers).toBe(true);
+      // The report itself (a photo) is not an answer.
+      const { rows: photoRows } = await db.execute<{ answers: boolean }>(sql`
+        SELECT answers_question AS answers FROM telegram.message
+         WHERE tg_message_id = ${report.id}
+           AND chat_id = (SELECT id FROM telegram.chat WHERE tg_chat_id = ${MAINT})`);
+      expect(photoRows[0]!.answers).toBe(false);
+    });
+
+    it("asks once for the problem when a known elevator gets only photos", async () => {
+      const sentAt = at(540);
+      const shot = send(tech, maint, sentAt, { photo: 540, text: dacia.code });
+      expect(await shot.outcome).toBe("accepted");
+      await flush(sentAt);
+      // Within a minute the technician may still write: nothing yet.
+      expect(await sweepWordlessMedia(db, { now: () => new Date(sentAt.getTime() + 30_000) })).toBe(
+        0,
+      );
+      const later = new Date(sentAt.getTime() + 61_000);
+      expect(await sweepWordlessMedia(db, { now: () => later })).toBe(1);
+      await flush(later);
+      const ask = lastSent(MAINT);
+      expect(ask.replyTo).toBe(shot.id);
+      expect(ask.text).toContain("Care este problema la");
+      // Asked once per visit.
+      expect(await sweepWordlessMedia(db, { now: () => new Date(later.getTime() + 30_000) })).toBe(
+        0,
+      );
+    });
+
+    it("does not ask when the photo came with words", async () => {
+      const sentAt = at(560);
+      const shot = send(tech2, maint, sentAt, { photo: 560, text: `${ismail.code} usa blocata` });
+      expect(await shot.outcome).toBe("accepted");
+      await flush(sentAt);
+      expect(await sweepWordlessMedia(db, { now: () => new Date(sentAt.getTime() + 61_000) })).toBe(
+        0,
+      );
+    });
+  });
+
   it("takes a typed address as the answer: matches without pressing Other, or says not found", async () => {
     const cuza = await lift("Asociația Cuza", "bd. Cuza Vodă 1");
     await lift("Asociația Cuza 15", "bd. Cuza Vodă 15");
@@ -473,9 +540,13 @@ describeWithDb("telegram lift picker", () => {
     expect(offer.keyboard![0]![0]!.text).toContain(cuza.code);
     const root = (await message(MAINT, report.id))!;
     expect((await message(MAINT, typed.id))!.burst_root_id).toBe(root.id);
+    // "stationeaza" says it is stopped: the answer keeps its words for the office (ADR-087).
+    expect((await message(MAINT, typed.id))!.answers_question).toBe(false);
 
     const unknown = send(tech, maint, at(526), { text: "strada Inexistentă 9" });
     expect(await unknown.outcome).toBe("accepted");
+    // An address alone only answers the question: never a note (ADR-087).
+    expect((await message(MAINT, unknown.id))!.answers_question).toBe(true);
     await flush(at(526));
     expect(lastSent(MAINT).text).toContain("Nu am găsit niciun lift pentru „strada Inexistentă 9”");
     // "ok" is chat: no reply. A street that isn't there with a house number that is: not found.
@@ -1558,7 +1629,7 @@ describeWithDb("telegram lift picker", () => {
 
         // An address the register doesn't have is said back as not found.
         const lost = send(tech2, maint, at(1160), {
-          text: "Str. Albișoara 4, liftul nu merge deloc",
+          text: "ул. Albișoara 4, лифт вообще не работает",
         });
         expect(await lost.outcome).toBe("accepted");
         llm.answer(heard({ street: "Albișoara", house: "4", problem: "лифт не работает" }));

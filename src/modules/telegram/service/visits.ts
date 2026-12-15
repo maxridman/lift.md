@@ -4,13 +4,13 @@ import { getOpenIdlePeriod, type IdleReason, idleReasonKind } from "@/modules/se
 import { linkTelegramTasks } from "@/modules/tasks";
 import { type ActorContext, can, systemActor } from "@/platform/actor";
 import { todayInChisinau } from "@/platform/dates";
-import type { DbExecutor } from "@/platform/db/transaction";
+import type { Db, DbExecutor } from "@/platform/db/transaction";
 import { newId } from "@/platform/ids";
 import { emit } from "@/platform/outbox";
 
 import { type ChatRow, selectChatById } from "../db/chats";
-import { selectLiveLinkByTg } from "../db/links";
-import { insertOutbound } from "../db/outbound";
+import { selectLiveLinkByTg, selectLiveLinkByUser } from "../db/links";
+import { insertOutbound, selectExistingOutboundIds } from "../db/outbound";
 import {
   bumpCardVersion,
   closeVisitRow,
@@ -23,6 +23,7 @@ import {
   selectVisit,
   selectVisitMessages,
   selectVisitSuggestions,
+  selectWordlessVisits,
   setMessagesVisit,
   touchVisit,
   type VisitRow,
@@ -30,7 +31,7 @@ import {
 import { actionsFor, encodeAction, stopReasonOf } from "../engine/actions";
 import { type CardFacts, type CardItem, type CardItemStatus, renderCard } from "../engine/card";
 import { causeId } from "../engine/ids";
-import { linkLocale, botText } from "../engine/texts";
+import { linkLocale, botText, wordsLocale } from "../engine/texts";
 import type { InlineKeyboard } from "../ports";
 import { OUTBOUND_QUEUED, queueMessage } from "./outbound";
 import type { Translate } from "./sender";
@@ -364,7 +365,13 @@ export async function visitCardFacts(tx: DbExecutor, visitRow: VisitRow, request
     updatedAt: visitRow.lastReportAt,
     closedAt: visitRow.closedAt,
   };
-  return { facts, items, firstSender: messages[0]?.tgUserId };
+  const firstSender = messages[0]?.tgUserId;
+  // The card speaks the language its opener wrote in (CRM revision 2, T1).
+  const spoken = messages
+    .filter((m) => m.tgUserId === firstSender && !m.answersQuestion && m.text)
+    .map((m) => wordsLocale(m.text!))
+    .find((l) => l !== null);
+  return { facts, items, firstSender, wordsLocale: spoken ?? null };
 }
 
 /**
@@ -377,9 +384,9 @@ export async function drawCard(
   requestId: string,
   now: Date,
 ): Promise<{ text: string; keyboard: InlineKeyboard | undefined }> {
-  const { facts, firstSender } = await visitCardFacts(tx, visitRow, requestId);
+  const { facts, firstSender, wordsLocale: spoken } = await visitCardFacts(tx, visitRow, requestId);
   const link = firstSender !== undefined ? await selectLiveLinkByTg(tx, firstSender) : undefined;
-  const t = botText(linkLocale(link));
+  const t = botText(spoken ?? linkLocale(link));
   const text = renderCard(facts, cardTexts(t));
   if (visitRow.closedAt) {
     const keyboard = canReopen(visitRow, now)
@@ -429,4 +436,47 @@ export function cardKeyboard(t: Translate, messageId: string, visitId: string): 
   for (let i = 0; i < buttons.length; i += 2) rows.push(buttons.slice(i, i + 2));
   rows.push([{ text: t("buttonCloseVisit"), data: encodeCloseVisit(visitId) }]);
   return rows;
+}
+
+/** A photo or video waits this long for words before the bot asks for them. */
+const WORDS_WAIT_MS = 60_000;
+/** Older pictures are left alone (the sweep missed them; the office sees them anyway). */
+const WORDS_WINDOW_MS = 15 * 60_000;
+
+/**
+ * Media needs words (CRM revision 2 T1, Max 2026-12-15): a visit that has
+ * only photos or videos a minute after the newest one gets one question,
+ * "what is the problem at <lift>?", in reply to it. Asked once per visit
+ * (the outbound cause), in the sender's own language. Answers how many asked.
+ */
+export async function sweepWordlessMedia(db: Db, deps: { now?: () => Date } = {}): Promise<number> {
+  const at = (deps.now ?? (() => new Date()))();
+  const rows = await selectWordlessVisits(db, {
+    sentBefore: new Date(at.getTime() - WORDS_WAIT_MS),
+    sentAfter: new Date(at.getTime() - WORDS_WINDOW_MS),
+    limit: 200,
+  });
+  // Visits already asked keep matching for the window: skip them before any work.
+  const askedIds = await selectExistingOutboundIds(
+    db,
+    rows.map((r) => causeId("media-words", r.visitId)),
+  );
+  let asked = 0;
+  for (const row of rows.filter((r) => !askedIds.has(causeId("media-words", r.visitId)))) {
+    const queued = await db.transaction(async (tx) => {
+      const visitRow = await selectVisit(tx, row.visitId);
+      const chat = visitRow ? await selectChatById(tx, visitRow.chatId) : undefined;
+      const link = await selectLiveLinkByUser(tx, row.userId);
+      if (!visitRow || visitRow.closedAt || chat?.status !== "approved" || !link) return false;
+      const { facts, wordsLocale: spoken } = await visitCardFacts(tx, visitRow, newId(at));
+      return queueMessage(tx, {
+        cause: ["media-words", row.visitId],
+        tgChatId: chat.tgChatId,
+        replyTo: row.tgMessageId,
+        text: botText(spoken ?? linkLocale(link))("mediaNeedsWords", { lift: facts.lift }),
+      });
+    });
+    if (queued) asked += 1;
+  }
+  return asked;
 }

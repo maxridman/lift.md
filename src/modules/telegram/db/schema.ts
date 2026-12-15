@@ -249,6 +249,11 @@ export const message = telegramSchema.table(
     /** The visit a lift report belongs to (Max 2026-12-14: one query and one card per visit). */
     visitId: uuid("visit_id").references((): AnyPgColumn => visit.id),
     status: text().notNull(),
+    /**
+     * Typed words that answered "which lift?" (an address, a street): they only pick
+     * the lift and are never a note for the office (CRM revision 2 T1, ADR-087).
+     */
+    answersQuestion: boolean("answers_question").notNull().default(false),
     /** When the structurer turned the text or transcript into suggestions (phase 6); once only. */
     structuredAt: timestamp("structured_at", { withTimezone: true }),
     /** A worker is calling the model for it (a lease: one paid call at a time; phase 6). */

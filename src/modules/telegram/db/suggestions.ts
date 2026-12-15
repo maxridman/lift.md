@@ -199,7 +199,11 @@ export async function burstHasWords(tx: DbExecutor, rootId: string): Promise<boo
     .where(
       and(
         eq(message.burstRootId, rootId),
-        or(sql`length(trim(${message.text})) > 0`, inArray(message.kind, ["voice", "audio"])),
+        // An address typed to answer "which lift?" says nothing about the photos (ADR-087).
+        or(
+          and(eq(message.answersQuestion, false), sql`length(trim(${message.text})) > 0`),
+          inArray(message.kind, ["voice", "audio"]),
+        ),
       ),
     )
     .limit(1);

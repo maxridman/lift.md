@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 
 import type { DbExecutor } from "@/platform/db/transaction";
 
@@ -63,4 +63,17 @@ export async function markSent(
 
 export async function markFailed(tx: DbExecutor, id: string, at: Date): Promise<void> {
   await tx.update(outbound).set({ failedAt: at }).where(eq(outbound.id, id));
+}
+
+/** Which of these outbound ids are already queued (a cause asked once). */
+export async function selectExistingOutboundIds(
+  tx: DbExecutor,
+  ids: readonly string[],
+): Promise<Set<string>> {
+  if (ids.length === 0) return new Set();
+  const rows = await tx
+    .select({ id: outbound.id })
+    .from(outbound)
+    .where(inArray(outbound.id, [...ids]));
+  return new Set(rows.map((r) => r.id));
 }
