@@ -87,8 +87,8 @@ describe("ElevatorBoardScreen", () => {
     expect(screen.getByText("Beta SRL")).toBeTruthy();
     expect(screen.getByText("E-001")).toBeTruthy();
     expect(screen.getAllByText("In Service").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Out of Service · Broken").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Out of Service · No Power / Other").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Broken").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Out of Service").length).toBeGreaterThan(0);
     expect(screen.getByRole("button", { name: "List" }).getAttribute("aria-pressed")).toBe("true");
   });
 

@@ -166,6 +166,30 @@ describeWithDb("servicing records", () => {
     expect(rows[0]).toEqual({ until: "2026-06-15", status: "confirmed" });
   });
 
+  it("moves a planned return date forward to an earlier back-in-service day (revise_2)", async () => {
+    const id = await elevator();
+    // deps.now is 2026-06-15: the head of servicing planned the return for the 20th.
+    const { id: stop } = await recordIdlePeriod(
+      db,
+      head,
+      { elevatorId: id, from: "2026-06-10", until: "2026-06-20", reason: "breakdown" },
+      deps,
+    );
+    // Back in service on or after the planned day is not an earlier return.
+    await expect(
+      endIdlePeriod(db, head, { idlePeriodId: stop, returnedOn: "2026-06-20" }, deps),
+    ).rejects.toMatchObject({ code: "validation" });
+    await endIdlePeriod(db, technician, { idlePeriodId: stop, returnedOn: "2026-06-15" }, deps);
+    const { rows } = await db.execute<{ until: string }>(
+      sql`SELECT upper(period)::text AS until FROM servicing.idle_period WHERE id = ${stop}`,
+    );
+    expect(rows[0]).toEqual({ until: "2026-06-15" });
+    // The return day has come: the stop is over and has nothing left to end.
+    await expect(
+      endIdlePeriod(db, technician, { idlePeriodId: stop, returnedOn: "2026-06-14" }, deps),
+    ).rejects.toMatchObject({ code: "idle_already_ended" });
+  });
+
   it("confirms only with servicing.idle.confirm; rejecting or replacing frees the dates", async () => {
     const id = await elevator();
     const { id: wrong } = await recordIdlePeriod(

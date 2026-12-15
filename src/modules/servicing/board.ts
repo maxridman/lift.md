@@ -3,8 +3,6 @@
  * state, the month's stopped days and their billing, filtered and grouped
  * Client > Address. No I/O; the page passes register and servicing rows in.
  */
-import { type IdleReason, idleReasonKind } from "./reason-kind";
-import { IDLE_REASONS } from "./schemas";
 
 export interface BoardElevator {
   id: string;
@@ -73,10 +71,13 @@ export function boardMonth(month: string, today: string): BoardMonth {
   return { first: `${month}-01`, next, daysInMonth, lastDay };
 }
 
-const isReason = (r: string): r is IdleReason => (IDLE_REASONS as readonly string[]).includes(r);
-/** A stored reason's kind; unknown reasons count as "other": only a known breakdown turns red. */
-export const stopKind = (reason: string) => (isReason(reason) ? idleReasonKind(reason) : "other");
-const kindOf = stopKind;
+/**
+ * A stop's colour follows its billing (revise_2, Max 2026-12-15): Broken (red)
+ * leaves billing, Out of Service (orange) stays billed. The reason only sets
+ * the default when the stop is recorded (`defaultBillingExclusion`).
+ */
+export const stopKind = (stop: Pick<BoardStop, "affectsFee">): "broken" | "other" =>
+  stop.affectsFee ? "broken" : "other";
 const dayOf = (iso: string) => Number(iso.slice(8, 10));
 
 function stopsByElevator(stops: readonly BoardStop[]): Map<string, BoardStop[]> {
@@ -113,10 +114,10 @@ export function boardRows(
       // Only a confirmed stop leaves billing; a reported one shows striped until confirmed.
       const excluded = s.status === "confirmed" && s.affectsFee;
       if (excluded) excludedDays += days;
-      periods.push({ stopId: s.id, fromDay, toDay, kind: kindOf(s.reason), excluded });
+      periods.push({ stopId: s.id, fromDay, toDay, kind: stopKind(s), excluded });
     }
     let state: BoardState = "in_service";
-    if (current) state = kindOf(current.reason) === "broken" ? "out_broken" : "out_other";
+    if (current) state = stopKind(current) === "broken" ? "out_broken" : "out_other";
     return {
       ...e,
       state,

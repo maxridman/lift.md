@@ -253,9 +253,11 @@
   box-shadow: inset 0 0 0 1px var(--stationary-solid);
 }
 
-/* Elevator Board list row (ADR-077): code | state | month strip | days | actions. */
+/* Elevator Board list row (ADR-077): code | state | month strip | days | actions.
+   Every track has a fixed width except the state, so the strips and buttons line up
+   from row to row (revise_2, Max 2026-12-15). */
 @utility grid-cols-board-row {
-  grid-template-columns: 9rem minmax(12rem, 1fr) 11rem 7rem auto;
+  grid-template-columns: 9rem minmax(12rem, 1fr) 11rem 7rem 17rem;
 }
 @utility grid-cols-main-aside {
   grid-template-columns: 1fr auto;

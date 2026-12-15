@@ -388,3 +388,11 @@ flowchart LR
 - [x] `/mytasks` lists general tasks with project tasks (`telegram-mention-tasks.test.ts`, `telegram-picker.test.ts`).
 - [ ] Standard gate green on the PR; code, security and database reviews recorded in the PR and PROGRESS.
 
+
+## CRM revision 2 (leads, offers, project stages, permits, rosters, fixes)
+
+**Outcome:** the project manager's remarks sent by Max on 2026-12-15: a lead needs only name, contact and source, with project and building stage and a client elevator specification instead of vendor requests (PR A); Shaft Construction and Installation Design steps (with a CTSiC/INST permits board) and a prepayment gate before Ordering, on the four existing stages (PR B); a maintenance roster and an installation roster, one per technician, with visits recorded in the CRM and assigned visits as CRM tasks (PR C); the Telegram bot parts are Part 2 of the same plan. Max's `revise_2.docx` (2026-12-15) adds: the Back in Service fix, three elevator states and board alignment (PR D, first); offers for any lead, prospect to client, manual sales contracts, milestones on the contract with links to statements (PR E); one task list and Billing Months always listed (PR F). `revise_3.docx` and `revise_telegram1.docx` (2026-12-15) add queries search and media, an Installation menu section (PR G), debtors by department, deferrals and client notices (PR H), and the bot changes T1 to T3.
+
+**Plan:** [crm-revision-2.plan.md](../.claude/plans/crm-revision-2.plan.md), confirmed by Max 2026-12-15 ("ok proceed"); building, PR D first.
+
+**Acceptance criteria:** the 21 criteria in the plan's "Acceptance criteria" section; they are copied here and ticked when the plan is confirmed and each PR is built.

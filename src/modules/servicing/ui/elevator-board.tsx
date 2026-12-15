@@ -178,6 +178,7 @@ function ListRow({
               variant="secondary"
               iconLeft={<PlayCircle />}
               onClick={() => onForm("back")}
+              className="w-44 justify-center"
             >
               {t("backIn")}
             </Button>
@@ -187,6 +188,7 @@ function ListRow({
               variant="secondary"
               iconLeft={<Power />}
               onClick={() => onForm("out")}
+              className="w-44 justify-center"
             >
               {t("setOut")}
             </Button>

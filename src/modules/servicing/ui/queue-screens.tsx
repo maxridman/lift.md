@@ -18,7 +18,7 @@ import {
   MoneyText,
   PageHeader,
   SchemaFormDrawer,
-  Switch,
+  RadioGroup,
   useActionRunner,
 } from "@/ui";
 
@@ -108,7 +108,7 @@ export function IdleQueueScreen({
       reportedAt={p.reportedAt}
       extra={
         canConfirm && actions.setBilling ? (
-          <BillingSwitch stop={p} code={code(p)} setBilling={actions.setBilling} />
+          <StopStateChoice stop={p} code={code(p)} setBilling={actions.setBilling} />
         ) : null
       }
       buttons={buttons}
@@ -480,12 +480,12 @@ export function PartsQueueScreen({
 }
 
 /**
- * "Exclude from billing" on a stop: on takes the stopped days off the fee,
- * off bills the month in full (the default follows the stop's kind, ADR-077).
- * Only the Head of Servicing sees it; the service checks again. Also used on
- * the Elevator Board.
+ * The stop's state, which decides its billing (revise_2, Max 2026-12-15):
+ * Broken takes the stopped days off the fee, Out of Service bills the month in
+ * full. The default follows the stop's reason. Only the Head of Servicing sees
+ * it; the service checks again. Also used on the Elevator Board.
  */
-export function BillingSwitch({
+export function StopStateChoice({
   stop,
   code,
   setBilling,
@@ -498,12 +498,18 @@ export function BillingSwitch({
   const run = useActionRunner();
   const [busy, setBusy] = useState(false);
   return (
-    <Switch
-      checked={stop.affectsFee}
+    <RadioGroup<"broken" | "out">
+      orientation="horizontal"
+      aria-label={t("queues.stopState", { code })}
+      value={stop.affectsFee ? "broken" : "out"}
       disabled={busy}
-      label={t("queues.excludeFromBilling")}
-      aria-label={t("queues.excludeFromBillingFor", { code })}
-      onCheckedChange={async (excluded) => {
+      options={[
+        { value: "broken", label: t("queues.stateBroken") },
+        { value: "out", label: t("queues.stateOut") },
+      ]}
+      onValueChange={async (value) => {
+        const excluded = value === "broken";
+        if (excluded === stop.affectsFee) return;
         setBusy(true);
         try {
           await run(
@@ -511,7 +517,7 @@ export function BillingSwitch({
             excluded ? t("queues.billingExcluded") : t("queues.billingIncluded"),
           );
         } catch {
-          // The runner already showed the problem; the switch keeps the stored value.
+          // The runner already showed the problem; the choice keeps the stored value.
         } finally {
           setBusy(false);
         }

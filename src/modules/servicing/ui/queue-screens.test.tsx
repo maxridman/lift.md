@@ -133,10 +133,10 @@ describe("IdleQueueScreen", () => {
   });
 });
 
-describe("IdleQueueScreen billing switch (CRM revision 1, remark 6)", () => {
+describe("IdleQueueScreen stop state choice (revise_2: Broken or Out of Service)", () => {
   beforeEach(cleanup);
 
-  it("shows the switch on every stop tile for the Head of Servicing and sends the change", async () => {
+  it("lets the Head of Servicing pick Broken or Out of Service on every stop and sends the change", async () => {
     const setBilling = vi.fn().mockResolvedValue({ ok: true, data: undefined });
     renderWithIntl(
       <ToastProvider>
@@ -149,13 +149,15 @@ describe("IdleQueueScreen billing switch (CRM revision 1, remark 6)", () => {
         />
       </ToastProvider>,
     );
-    const switches = screen.getAllByRole("switch", { name: /Exclude the stop of L-001/ });
-    expect(switches).toHaveLength(2);
-    expect(switches[0]!.getAttribute("aria-checked")).toBe("true");
-    expect(switches[1]!.getAttribute("aria-checked")).toBe("false");
-    // The switch shows the state, so the "Fee unchanged" badge is not repeated.
+    const groups = screen.getAllByRole("radiogroup", { name: /State of the stop of L-001/ });
+    expect(groups).toHaveLength(2);
+    const broken = (g: HTMLElement) => within(g).getByRole("radio", { name: /Broken/ });
+    const out = (g: HTMLElement) => within(g).getByRole("radio", { name: /Out of Service/ });
+    expect(broken(groups[0]!).getAttribute("aria-checked")).toBe("true");
+    expect(out(groups[1]!).getAttribute("aria-checked")).toBe("true");
+    // The choice shows the state, so the "Fee unchanged" badge is not repeated.
     expect(screen.queryByText("Fee unchanged")).toBeNull();
-    await userEvent.click(switches[0]!);
+    await userEvent.click(out(groups[0]!));
     await waitFor(() =>
       expect(setBilling).toHaveBeenCalledWith({
         idlePeriodId: "0193f1c2-0000-7000-8000-0000000000a1",
@@ -164,7 +166,7 @@ describe("IdleQueueScreen billing switch (CRM revision 1, remark 6)", () => {
     );
   });
 
-  it("shows no switch to a viewer", () => {
+  it("shows no state choice to a viewer", () => {
     renderWithIntl(
       <ToastProvider>
         <IdleQueueScreen
@@ -175,7 +177,7 @@ describe("IdleQueueScreen billing switch (CRM revision 1, remark 6)", () => {
         />
       </ToastProvider>,
     );
-    expect(screen.queryByRole("switch")).toBeNull();
+    expect(screen.queryByRole("radiogroup")).toBeNull();
     expect(screen.getByText("Fee unchanged")).toBeTruthy();
   });
 });

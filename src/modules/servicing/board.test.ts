@@ -78,6 +78,21 @@ describe("boardRows", () => {
     expect(four).toMatchObject({ state: "in_service", stoppedDays: 0, periods: [] });
   });
 
+  it("takes the state from billing: excluded is Broken, billed is Out of Service (revise_2)", () => {
+    const [billedBreakdown, excludedPowerCut] = boardRows(
+      [el("1", "A", "x"), el("2", "A", "x")],
+      [
+        stop("1", "2026-12-13", null, "breakdown", false),
+        stop("2", "2026-12-13", null, "power_outage", true),
+      ],
+      month,
+    );
+    expect(billedBreakdown).toMatchObject({ state: "out_other" });
+    expect(billedBreakdown!.periods[0]).toMatchObject({ kind: "other", excluded: false });
+    expect(excludedPowerCut).toMatchObject({ state: "out_broken" });
+    expect(excludedPowerCut!.periods[0]).toMatchObject({ kind: "broken", excluded: true });
+  });
+
   it("does not count a reported stop as excluded until it is confirmed", () => {
     const [row] = boardRows(
       [el("1", "A", "x")],

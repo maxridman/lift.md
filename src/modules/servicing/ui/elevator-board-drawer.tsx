@@ -16,7 +16,7 @@ import {
 } from "@/ui";
 
 import { type BoardRow, type BoardStop, stopKind } from "../board";
-import { type Action, BillingSwitch } from "./queue-screens";
+import { type Action, StopStateChoice } from "./queue-screens";
 
 export type BoardFormKind = "out" | "add" | "back";
 
@@ -56,7 +56,7 @@ function StopLine({
       <span
         aria-hidden="true"
         className={
-          stopKind(stop.reason) === "broken"
+          stopKind(stop) === "broken"
             ? "size-2.5 shrink-0 rounded-full bg-danger-solid"
             : "size-2.5 shrink-0 rounded-full bg-stationary-solid"
         }
@@ -79,7 +79,7 @@ function StopLine({
         </span>
       </span>
       {canConfirm && stop.status === "confirmed" ? (
-        <BillingSwitch stop={stop} code={row.code} setBilling={actions.setBilling} />
+        <StopStateChoice stop={stop} code={row.code} setBilling={actions.setBilling} />
       ) : null}
       {canConfirm && stop.status === "reported" ? (
         <span className="flex gap-1">
