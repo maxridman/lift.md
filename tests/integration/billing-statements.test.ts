@@ -209,6 +209,27 @@ describeWithDb("billing statements", () => {
     expect((await versionsOf(b.contractId))[0]!.updated_at).toEqual(beforeB!.updated_at);
   });
 
+  it("bills an Out of Service stop and leaves Broken days out (CRM revision 2 PR D)", async () => {
+    const broken = await contractWith(1, 310_000);
+    const outOfService = await contractWith(1, 310_000);
+    for (const [c, reason] of [
+      [broken, "breakdown"],
+      [outOfService, "power_outage"],
+    ] as const) {
+      const { id } = await recordIdlePeriod(
+        db,
+        accountant,
+        { elevatorId: c.elevators[0]!, from: "2026-01-11", until: "2026-01-21", reason },
+        deps,
+      );
+      await confirmIdlePeriod(db, accountant, { idlePeriodId: id }, deps);
+    }
+    await generatePeriod(db, accountant, { month: "2026-01" }, deps);
+    // 3100.00 for 31 days: Broken loses its 10 days, Out of Service is billed in full.
+    expect((await versionsOf(broken.contractId))[0]).toMatchObject({ total_bani: "210000" });
+    expect((await versionsOf(outOfService.contractId))[0]).toMatchObject({ total_bani: "310000" });
+  });
+
   it("never recomputes an approved version: a change only marks the statement stale", async () => {
     const a = await contractWith(1, 200_000);
     await generatePeriod(db, accountant, { month: "2026-04" }, deps);
