@@ -239,7 +239,7 @@ describeWithDb("sales offers and approval", () => {
     await expect(draftOffer(db, seller, { opportunityId: noSpec }, deps)).rejects.toMatchObject({
       code: "offer_live",
     });
-    // A lead has no client yet.
+    // A lead has no client yet: its offer needs the building type (ADR-082).
     const { id: lead } = await createLead(
       db,
       seller,
@@ -247,7 +247,7 @@ describeWithDb("sales offers and approval", () => {
       deps,
     );
     await expect(draftOffer(db, seller, { opportunityId: lead }, deps)).rejects.toMatchObject({
-      code: "client_required",
+      code: "building_type_required",
     });
   });
 
