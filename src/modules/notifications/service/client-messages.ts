@@ -17,6 +17,7 @@ import {
   selectClientTemplates,
   selectMessagesAbout,
   updateClientTemplateRow,
+  lockLatestAbout,
 } from "../db/client-messages";
 import { insertDelivery } from "../db/delivery";
 import type { ClientChannel, ClientPurpose } from "../db/schema";
@@ -171,6 +172,14 @@ const relatedSchema = z.object({
  * another purpose, SMS before the sms.md account is saved, and a client
  * with no address or phone for the channel.
  */
+/** The same message again within this time is refused (a double click, a retry). */
+const REPEAT_WINDOW_MS = 10 * 60_000;
+/** At most this many addresses and phones per client and message (SMS cost). */
+const MAX_PER_CHANNEL = 3;
+/** Longest SMS text (about 7 parts in Cyrillic) and stored text, after the fields are filled. */
+const MAX_SMS_TEXT = 480;
+const MAX_TEXT = 2000;
+
 export async function queueClientMessage(
   tx: Tx,
   ctx: ActorContext,
@@ -185,12 +194,38 @@ export async function queueClientMessage(
   if (template.purpose !== input.purpose) throw new Conflict("template_wrong_purpose");
   const channel = z.enum(["sms", "email", "both"]).parse(input.channel);
   const emails =
-    channel === "sms" ? [] : input.to.emails.filter((e) => z.email().safeParse(e).success);
-  const phones = channel === "email" ? [] : input.to.phones.filter((p) => E164.test(p));
+    channel === "sms"
+      ? []
+      : [...new Set(input.to.emails.filter((e) => z.email().safeParse(e).success))].slice(
+          0,
+          MAX_PER_CHANNEL,
+        );
+  const phones =
+    channel === "email"
+      ? []
+      : [...new Set(input.to.phones.filter((p) => E164.test(p)))].slice(0, MAX_PER_CHANNEL);
   if (phones.length && !(await smsAvailable(tx))) throw new Conflict("sms_not_set_up");
   if (!emails.length && !phones.length) throw new Conflict("no_recipient");
 
-  const { subject, body } = renderClientTemplate(template, input.to.locale, input.values);
+  const rendered = renderClientTemplate(template, input.to.locale, input.values);
+  // One line, no control characters: the subject goes into a mail header.
+  const subject = rendered.subject.replace(/[\u0000-\u001f\u007f]+/g, " ").slice(0, 300);
+  const body = rendered.body;
+  if (body.length > MAX_TEXT || (phones.length && body.length > MAX_SMS_TEXT)) {
+    throw new Conflict("message_too_long");
+  }
+  const clientId = z.uuid().parse(input.to.clientId);
+  const now = clock(deps);
+  const last = await lockLatestAbout(tx, {
+    clientId,
+    purpose: input.purpose,
+    relatedType: related.type,
+    relatedId: related.id,
+    relatedKey: related.key,
+  });
+  if (last?.status === "sent" && now.getTime() - last.createdAt.getTime() < REPEAT_WINDOW_MS) {
+    throw new Conflict("recently_sent");
+  }
   const id = newId();
   const recipients = [
     ...emails.map((to) => ({ channel: "email" as const, to })),
@@ -198,7 +233,7 @@ export async function queueClientMessage(
   ];
   await insertClientMessage(tx, {
     id,
-    clientId: z.uuid().parse(input.to.clientId),
+    clientId,
     purpose: input.purpose,
     templateId: template.id,
     channel,
@@ -210,7 +245,7 @@ export async function queueClientMessage(
     relatedId: related.id,
     relatedKey: related.key,
     createdBy: by,
-    createdAt: clock(deps),
+    createdAt: now,
   });
   for (const r of recipients) {
     const deliveryId = newId();
@@ -264,10 +299,20 @@ export async function recordNoticePostponed(
   authorize(ctx, SEND);
   const by = actingUser(ctx, SEND);
   const related = relatedSchema.parse(input.related);
+  const clientId = z.uuid().parse(input.clientId);
+  const last = await lockLatestAbout(tx, {
+    clientId,
+    purpose: input.purpose,
+    relatedType: related.type,
+    relatedId: related.id,
+    relatedKey: related.key,
+  });
+  // Already put off and not sent since: the task exists, don't make another.
+  if (last?.status === "postponed") throw new Conflict("already_postponed");
   const id = newId();
   await insertClientMessage(tx, {
     id,
-    clientId: z.uuid().parse(input.clientId),
+    clientId,
     purpose: input.purpose,
     status: "postponed",
     relatedType: related.type,

@@ -859,7 +859,10 @@
     "template_wrong_purpose": "Acest șablon este pentru alt tip de mesaj.",
     "sms_not_set_up": "SMS nu este configurat încă (Administrare > Setări > SMS). Trimiteți prin e-mail sau configurați SMS mai întâi.",
     "no_recipient": "Clientul nu are e-mail sau telefon pentru acest canal. Adăugați unul la contactele clientului.",
-    "stale_template": "Altcineva a modificat acest șablon între timp. Reîncărcați pagina și încercați din nou."
+    "stale_template": "Altcineva a modificat acest șablon între timp. Reîncărcați pagina și încercați din nou.",
+    "message_too_long": "Cu câmpurile completate, textul este prea lung (un SMS are cel mult 480 de caractere). Scurtați șablonul.",
+    "recently_sent": "Acest mesaj a fost trimis clientului acum câteva minute. Așteptați 10 minute pentru a-l retrimite.",
+    "already_postponed": "Această notificare este deja amânată, cu o sarcină de trimitere."
   },
   "users": {
     "title": "Utilizatori",

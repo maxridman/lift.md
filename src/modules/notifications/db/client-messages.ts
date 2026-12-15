@@ -90,3 +90,45 @@ export async function selectMessagesAbout(
     )
     .orderBy(desc(clientMessage.createdAt), desc(clientMessage.id));
 }
+
+/**
+ * The newest log row about one thing for one client and purpose, after
+ * taking a transaction lock on that key: two sends (or two "Not now") for
+ * the same thing run one after the other, so the second sees the first.
+ */
+export async function lockLatestAbout(
+  db: DbExecutor,
+  key: {
+    clientId: string;
+    purpose: ClientPurpose;
+    relatedType: string;
+    relatedId: string;
+    relatedKey: string | null;
+  },
+): Promise<ClientMessageRow | null> {
+  const lockKey = [
+    key.clientId,
+    key.purpose,
+    key.relatedType,
+    key.relatedId,
+    key.relatedKey ?? "",
+  ].join("|");
+  await db.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))`);
+  const [row] = await db
+    .select()
+    .from(clientMessage)
+    .where(
+      and(
+        eq(clientMessage.clientId, key.clientId),
+        eq(clientMessage.purpose, key.purpose),
+        eq(clientMessage.relatedType, key.relatedType),
+        eq(clientMessage.relatedId, key.relatedId),
+        key.relatedKey === null
+          ? isNull(clientMessage.relatedKey)
+          : eq(clientMessage.relatedKey, key.relatedKey),
+      ),
+    )
+    .orderBy(desc(clientMessage.createdAt), desc(clientMessage.id))
+    .limit(1);
+  return row ?? null;
+}

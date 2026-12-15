@@ -55,4 +55,4 @@ ALTER TABLE "notifications"."client_message" ADD CONSTRAINT "client_message_temp
 CREATE INDEX "client_message_client_idx" ON "notifications"."client_message" USING btree ("client_id","created_at" DESC NULLS LAST);--> statement-breakpoint
 CREATE INDEX "client_message_related_idx" ON "notifications"."client_message" USING btree ("related_type","related_id");--> statement-breakpoint
 -- The log is append-only: what was sent stays as it was.
-REVOKE UPDATE ON "notifications"."client_message" FROM lift_app;
+REVOKE UPDATE, DELETE, TRUNCATE ON "notifications"."client_message" FROM lift_app;

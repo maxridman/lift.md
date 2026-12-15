@@ -859,7 +859,10 @@
     "template_wrong_purpose": "This template is for another kind of message.",
     "sms_not_set_up": "SMS is not set up yet (Administration > Settings > SMS). Send by email or set up SMS first.",
     "no_recipient": "The client has no email or phone for this channel. Add one on the client's contacts.",
-    "stale_template": "Someone changed this template meanwhile. Reload the page and try again."
+    "stale_template": "Someone changed this template meanwhile. Reload the page and try again.",
+    "message_too_long": "With the fields filled in, the text is too long (an SMS takes at most 480 characters). Shorten the template.",
+    "recently_sent": "This message was sent to the client a few minutes ago. Wait 10 minutes to send it again.",
+    "already_postponed": "This notice is already put off, with a task to send it."
   },
   "users": {
     "title": "Users",

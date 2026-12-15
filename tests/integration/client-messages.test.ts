@@ -264,6 +264,10 @@ describeWithDb("messages to clients", () => {
       pool.query("SET ROLE lift_app; UPDATE notifications.client_message SET body = 'x'"),
     ).rejects.toThrow();
     await pool.query("RESET ROLE");
+    await expect(
+      pool.query("SET ROLE lift_app; DELETE FROM notifications.client_message"),
+    ).rejects.toThrow();
+    await pool.query("RESET ROLE");
   });
 
   it("asks for a payment notice once a milestone is due: Now sends it, Not now gives a task", async () => {
@@ -345,6 +349,10 @@ describeWithDb("messages to clients", () => {
       SELECT title, due_on::text, assignee_id FROM tasks.task WHERE id = ${taskId}`);
     expect(task.rows[0]).toMatchObject({ due_on: "2026-12-15", assignee_id: admin.userId });
     expect(task.rows[0]!.title).toContain("Avans");
+    // A second "Not now" (double click) makes no second task.
+    await expect(
+      postponePaymentNotice(db, admin, { milestoneId: ask!.milestoneId }, deps),
+    ).rejects.toMatchObject({ code: "already_postponed" });
     expect(
       (await listPaymentNotices(db, admin, { contractId: offer.contractId }, deps))[0],
     ).toMatchObject({
@@ -362,6 +370,15 @@ describeWithDb("messages to clients", () => {
     ).toMatchObject({
       state: "sent",
     });
+    // The same notice again within minutes is a double click: refused.
+    await expect(
+      sendPaymentNotice(
+        db,
+        admin,
+        { milestoneId: ask!.milestoneId, templateId, channel: "email" },
+        deps,
+      ),
+    ).rejects.toMatchObject({ code: "recently_sent" });
     const log = await listClientMessages(db, admin, { clientId: offer.clientId });
     expect(log.map((m) => m.status)).toEqual(["sent", "postponed"]);
     expect(log[0]!.subject).toBe("Plată Avans");
