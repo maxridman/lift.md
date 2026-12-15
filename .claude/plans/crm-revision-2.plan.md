@@ -35,25 +35,21 @@ Next free numbers on `main` 165122c: ADR-079, migration 0078 (check `main` again
 5. The existing `spec_required` gate on submitting an offer switches from "a received vendor specification" to "at least one client specification block", and the hand move to the Offer column checks the same (`PipelineState` gains `hasSpec`). Without this switch no new offer could be submitted once the vendor button is gone.
 6. Existing leads without phone or email: they keep working; the edit form asks for a contact only when the lead is saved again.
 
-### 2. Project stages (PR B)
+### 2. Project stages and gates (PR B)
 
-New fixed stage list, in this order (see question Q1 on where the three new stages go):
+Max chose 2026-12-15 14:04 UTC ("Four stages + prepayment gate"): the four stages stay, **Configuration > Ordering > Procurement > Installation**. The PM's steps become gates and tracked steps, not columns.
 
-**Shaft Construction > Installation Design > Prepayment Confirmation > Configuration > Ordering > Procurement > Crew Assignment > Installation**
-
-- **Shaft Construction:** the builder's shaft is ready for the elevator. Tasks on the board as today.
-- **Installation Design:** the installation design project, with its own **Permits board** (section 3).
-- **Prepayment Confirmation:** the stage shows the contract's prepayment milestones (due on signing) and how much is paid (from billing). It can be completed when they are paid in full. Without full payment only a holder of `billing.statement.generate` (the accountant) or Global Admin can complete it, with a reason that goes in the history.
-- **Crew Assignment:** the PM's request "add a step for assigning to installation". It is added in PR C together with the roster, because it completes once the Head of Installation has put at least one installer on the project there. PR B ships seven stages, PR C adds the eighth.
-- New projects start in Shaft Construction; the Legal "Register Contract" task made from a won offer moves to the first column. Existing projects keep their current stage; the migration backfills `project_stage` rows for the new stages, marked "not tracked" (no start or completion).
-- Payment milestones can be due on the new stages too (`DUE_STAGES` is taken from the projects module, so the two lists can't drift again).
+- **Shaft Construction** and **Installation Design** are two fixed steps inside Configuration, shown at the top of the project page with their status (Not started, In progress, Done) and who marked them. Installation Design has the **Permits board** (section 3) and is Done only when every permit is Approved or cancelled with a reason.
+- **Prepayment gate before Ordering:** moving a project from Configuration to Ordering needs the prepayment milestones of its sales contract (the ones the agreement makes due on signing) paid in full, from billing and bank matching. Without full payment only a holder of `billing.statement.generate` (the accountant) or Global Admin can move it, with a reason that goes in the history. The project page shows "Prepayment: paid / x of y lei".
+- **Crew assignment gate before Installation** (PR C, with the roster): moving from Procurement to Installation needs at least one installer assigned in the installation roster.
+- The stage list, the board columns, milestones, billing triggers and reporting views do not change.
 
 ### 3. Permits board for the installation design (PR B)
 
 - A **Permits** tab on the project page: a Kanban board like the project board, with columns **To Prepare > Submitted > Approved**, plus Rejected.
 - Each card is one permit (aviz): authority (**CTSiC**, **INST**, Other with a name), responsible person, submitted date, document number, received date, files (application, scan of the aviz), comments.
 - Every new project starts with two cards, CTSiC and INST. More can be added.
-- Installation Design can be completed only when every permit is Approved or cancelled with a reason.
+- The Installation Design step is Done only when every permit is Approved or cancelled with a reason.
 
 ### 4. Two rosters, one per technician (PR C)
 
@@ -68,7 +64,7 @@ New module `roster` (ADR-079). One table of roster entries, each for one person 
 
 **Installation Roster** (Projects > Installation Roster, run by the Head of Installation):
 - The same week view with one row per installer. An entry is a project and a date range, with an optional note.
-- Assigning installers to a project gives each one a general task linked to the project, with the bell; it also completes the Crew Assignment stage (section 2).
+- Assigning installers to a project gives each one a general task linked to the project, with the bell; it also opens the crew assignment gate before Installation (section 2).
 
 **New built-in role "Head Of Installation"** (question Q3): manages the installation roster and the installation team, sees projects and Installation Queries. New permissions: `roster.maintenance.manage` (Head Of Servicing, Global Admin), `roster.installation.manage` (Head Of Installation, Global Admin), `roster.read` (office roles that see projects or servicing).
 
@@ -186,8 +182,8 @@ Built after Part 1's PRs C and D, as PRs T1 to T3. What exists today: one bot in
 | PR | Scope | Migration |
 | --- | --- | --- |
 | A | Lead required fields, project and building stage, client elevator specification, vendor request removed from the UI | 0078 |
-| B | Shaft Construction, Installation Design, Prepayment Confirmation stages; prepayment check; Permits board; milestones and procurement on the new stages; reporting views | 0079 |
-| C | `roster` module, both rosters, assign visit as a CRM task, CRM visits into the roster, Head Of Installation role, Crew Assignment stage | 0080 |
+| B | Shaft Construction and Installation Design steps, prepayment gate before Ordering, Permits board | 0079 |
+| C | `roster` module, both rosters, assign visit as a CRM task, CRM visits into the roster, Head Of Installation role, crew assignment gate | 0080 |
 | D | Back in Service fix, three elevator states, board alignment | none expected |
 | E | Offer for any lead, prospect to client on contract, manual sales contract, milestones on the contract page, links between SoW, invoice, contract, milestone and project | 0081 |
 | F | One task list with priority, reminders and notes; Billing Months always listed with Generate | 0082 |
@@ -204,7 +200,7 @@ Each PR: tests first (engine rules and services), screens with loading, empty, e
 ## Files and modules touched
 
 - `sales`: `engine/pipeline.ts` (`spec_required`), `schemas.ts`, `db/schema.ts` (`opportunity.project_stage`, `building_stage`; new `elevator_spec`), `service/opportunities.ts`, `service/specs.ts`, `ui/sales-screen.tsx`, `ui/opportunity-screen.tsx`, `ui/offers-panel.tsx`, `engine/milestones.ts`.
-- `projects`: `engine/stages.ts` (eight stages, prepayment and permits guards), `db/schema.ts` (new `permit`, `permit_file`; stage check lists), `service/projects.ts`, new `service/permits.ts`, `ui/project-screen.tsx` (Permits tab).
+- `projects`: `engine/stages.ts` (prepayment and crew gates on advance), `db/schema.ts` (new `project_step`, `permit`, `permit_file`), `service/projects.ts`, new `service/permits.ts`, `ui/project-screen.tsx` (Permits tab).
 - `billing`: a read function for "prepayment paid" on a contract (through `@/modules/billing`).
 - `roster` (new): `db/`, `engine/` (status rules), `service/`, `ui/`, worker handler on the servicing visit event.
 - `servicing`: emits a visit-recorded event; phone field view shows the technician's roster.
@@ -221,11 +217,11 @@ Each PR: tests first (engine rules and services), screens with loading, empty, e
 1. A lead with only name, phone and source saves; without a phone and email, or without a source, it is refused with `errors.required` (`sales-opportunities.test.ts`).
 2. Project stage and building stage save and show on the lead; the title is filled from the name when empty.
 3. Moving to Offer without a specification is refused (`spec_required`, engine test); with one it passes. "Request specification" is gone from the page (component test).
-4. A new project starts in Shaft Construction with CTSiC and INST permit cards; stages advance only in the fixed order (engine test; seven stages after PR B, eight after PR C).
-5. Installation Design can't complete while a permit is not Approved or cancelled; Prepayment can't complete with an unpaid prepayment except by the accountant with a reason (integration tests with audit rows).
+4. A new project has Shaft Construction and Installation Design steps and CTSiC and INST permit cards; Installation Design can't be Done while a permit is open (integration test).
+5. Configuration > Ordering is refused while the prepayment is unpaid, except by the accountant with a reason; paid in full, it passes (engine and integration tests with audit rows).
 6. A visit a technician records in the CRM creates a Visited roster entry for that person, lift and day within one worker run (integration test).
 7. Assigning a visit creates a Planned entry, a general task and a bell notification; recording a visit on that lift that day marks it Visited and closes the task (integration test).
-8. Assigning installers to a project creates their entries and tasks and completes Crew Assignment (integration test).
+8. Assigning installers to a project creates their entries and tasks; Procurement > Installation is refused without an assigned installer (integration test).
 9. RBAC: only `roster.maintenance.manage` assigns maintenance visits, only `roster.installation.manage` assigns installers; technicians see only their own entries (permission tests).
 10. PR D: Back in Service on a stop with a later planned return date saves and moves the date; a past return date offers no Back in Service (`servicing-records.test.ts`, `board.test.ts`); board list columns align (visual test).
 11. PR D: only In Service, Out of Service and Broken appear in the CRM; Broken excludes the days and Out of Service bills them (billing integration test).
@@ -240,24 +236,22 @@ Each PR: tests first (engine rules and services), screens with loading, empty, e
 20. T3: an installation group message becomes an Installation Query linked to its project; a blocking problem shows on the project; Ask sends one private message to the chosen person; Make Task links the task (integration tests).
 21. Standard gate green on each PR (lint, format, typecheck, i18n, sql, unit, component, integration, build, e2e); code, security and database reviews recorded; ECC verification-loop and a compliance audit in `docs/audits/CRM-REVISION-2.md`.
 
-## Other code that changes with the stage list (found in review)
+## Other code found in review
 
-- `procurement/schemas.ts` (its own copy of the four stages) and `procurement/ui/request-drawer.tsx`.
-- `projects/db/schema.ts` default `current_stage`, `task_stage_ck`, `project_stage_kind_ck`; `service/projects.ts`; `db/projects.ts` `insertProject`; `service/from-offer.ts`.
-- `sales/db/schema.ts` `contract_milestone` check; `sales/db/opportunities.ts` open stages.
-- Reporting: `mv_sales_pipeline`, `mv_project_stage` and the `v_public_*` views (migrations 0043, 0046) are recreated; `overview-screen.test.tsx`.
-- `scripts/seed/demo-projects.ts`, `tests/integration/demo-projects.test.ts`, `tests/integration/sales-offers.test.ts`, `sales-screens.test.tsx`, `tests/e2e/kanban.spec.ts`.
+- The offer gate `spec_required` in `sales/service/offers.ts` (PR A) and `tests/integration/sales-offers.test.ts`, `sales-screens.test.tsx`.
+- The vendor specification bell in `notifications/service/inbox.ts`.
 - `tasks/db/schema.ts` `task_source_ref_ck` (allows `source_ref` only for telegram) widens to `roster`.
+- The stage list itself no longer changes (Q1), so procurement, milestones, seeds and reporting views stay as they are.
 
 ## Risks
 
-- Changing the project stage list touches the board columns, milestones and billing triggers. Mitigation: one list in `projects`, sales imports it; migration widens the check constraints and keeps existing rows.
+- The prepayment gate reads billing through `@/modules/billing` (no cross-schema join); existing projects already past Configuration are not affected.
 - The visit → roster link goes through the outbox event and the worker, so recording a visit stays fast.
 - Missed is computed at day end (Chisinau time) by the existing daily cron, not live.
 
 ## Questions for Max
 
-- **Q1 (decision card):** revise_3 lists the four current stages (Configuration > Ordering > Procurement > Installation) with prepayment required before Ordering, while the PM's remarks add Shaft Construction, Installation Design and Prepayment as stages. Which one?
+- **Q1 answered** 2026-12-15 14:04 UTC: four stages + prepayment gate (section 2).
 - **Q2:** the Project stage and Building stage lists above are my proposal; the PM may want other values.
 - **Q3:** Head of Installation as a new role. Alternative: give the roster rights to the Project Manager role.
 - **Q4:** Broken and Out of Service decide billing by themselves (the separate switch goes). Alternative: keep the switch, defaulting from the state.
