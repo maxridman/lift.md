@@ -115,7 +115,7 @@ The week grid is built in `@/ui` (a `RosterGrid` on `DataTable` cells and design
 
 ### 11. Purchase requests: a "for whom" field (PR G)
 
-- Parts To Approve and purchase requests get a **Recipient** field: the person the part or material is for (who receives it), next to the existing "For" (service lift or project). See question Q7.
+- Parts To Approve and purchase requests get a **Buyer** field: the person responsible for buying the part or material (Max 2026-12-15 14:03: "Person who buys it"), next to the existing "For" (service lift or project). The buyer gets a task for the purchase and sees it in Overview > Tasks.
 
 ### 12. Tasks: priority, reminders and notes (PR F)
 
@@ -128,7 +128,7 @@ The week grid is built in `@/ui` (a `RosterGrid` on `DataTable` cells and design
 
 - **Receivables** and the overview **Debtors** card split overdue amounts by **Servicing**, **Projects** and **Installation** (from the contract kind and the receivable type), with tabs and a sort by contract type.
 - **Renegotiated terms:** when a client asks for new payment terms, the contract's responsible person records a **deferral** (new due date or terms, reason, the client's request as a file). It needs approval by the contract's responsible person (or Accountant, Global Admin); the history shows every renegotiation, and the aging uses the approved due date.
-- **Debtor reminders** by SMS, email or both, from a template, one client or many at once; each one is logged on the client. SMS needs the sms.md contract (Phase 5, ADR-069), email needs the outgoing mail service.
+- **Debtor reminders** by SMS, email or both, from a template, one client or many at once; each one is logged on the client. SMS goes through the existing sms.md integration (ADR-069, live per Max 2026-12-15), email through the outgoing mail service.
 
 ### 14. Client notifications for project payments and stages (PR H)
 
@@ -140,7 +140,7 @@ The week grid is built in `@/ui` (a `RosterGrid` on `DataTable` cells and design
 
 - Lead > Qualified > Specification > Offer > Won/Lost, and Won leads to the contract and the lead becomes a client: as in section 7.
 - "Prepayment is mandatory to start ordering, per the agreement's conditions": the prepayment check of section 2. revise_3 also lists the four current stages; see question Q1.
-- **M2M SIM remote relay to restart a controller** is hardware work and is not in this plan; see question Q8.
+- **M2M SIM remote relay to restart a controller**: skipped for now (Max 2026-12-15).
 
 ## Part 2. Telegram bot
 
@@ -162,7 +162,7 @@ Built after Part 1's PRs C and D, as PRs T1 to T3. What exists today: one bot in
 
 ### T2. Visits that stay open (PR T2)
 
-- A visit not closed after **30 minutes** gets a reminder to the technician every 30 minutes until they close it with a reason (Done, Needs parts, Will return, Other).
+- A visit not closed after **30 minutes** gets a reminder (only between 08:00 and 20:00 Chisinau time, Max 2026-12-15) to the technician every 30 minutes until they close it with a reason (Done, Needs parts, Will return, Other).
 - While a visit is open, everything the sender writes about that elevator is added to its card; after it is closed, the next message opens a new visit (no longer "one visit per day").
 
 ### T3. Installation queries and blocking problems (PR T3)
@@ -191,7 +191,7 @@ Built after Part 1's PRs C and D, as PRs T1 to T3. What exists today: one bot in
 | D | Back in Service fix, three elevator states, board alignment | none expected |
 | E | Offer for any lead, prospect to client on contract, manual sales contract, milestones on the contract page, links between SoW, invoice, contract, milestone and project | 0081 |
 | F | One task list with priority, reminders and notes; Billing Months always listed with Generate | 0082 |
-| G | Queries search, media gallery and voice notes, live refresh, Installation menu section, Recipient field | none expected |
+| G | Queries search, media gallery and voice notes, live refresh, Installation menu section, Buyer field | none expected |
 | H | Debtors by Servicing / Projects / Installation, deferrals, debtor reminders, notification templates, client payment and stage notices | 0083 |
 | T1 | Bot: language per message, media needs words, four report buttons, rescue calls, 500 m, address bug | 0084 |
 | T2 | Bot: open visits, 30-minute reminders, new visit after close | 0085 |
@@ -262,8 +262,5 @@ Each PR: tests first (engine rules and services), screens with loading, empty, e
 - **Q3:** Head of Installation as a new role. Alternative: give the roster rights to the Project Manager role.
 - **Q4:** Broken and Out of Service decide billing by themselves (the separate switch goes). Alternative: keep the switch, defaulting from the state.
 - **Q5:** a prospect becomes a client when its offer is approved (default). revise_3 says "if won it goes to contract generation": the same moment.
-- **Q6:** reminders and notices to clients by SMS need the sms.md contract signed and its sender name registered (Phase 5). Until then only email is sent.
-- **Q7:** "Нужно кому добавить поле" on Parts To Approve and purchase requests: read as "who it is for" (a Recipient person). Alternative: the supplier to order from, or the person responsible for buying.
-- **Q8:** M2M SIM remote relay to restart a controller: which device (make or model), and should the CRM send the restart (button on the elevator page) or only keep a list of SIMs and relays? Not planned until answered.
-- **Q9:** the 30-minute visit reminder: also at night and weekends, or only 08:00 to 20:00 Chisinau time (default: 08:00 to 20:00)?
+- Answered by Max 2026-12-15 14:03 UTC: Q6 sms.md is already integrated and live, so SMS is sent from the start; Q7 the field is the person who buys it (Buyer); Q8 M2M SIM relay skipped for now; Q9 visit reminders 08:00 to 20:00.
 - Until answered, the defaults above are used.
