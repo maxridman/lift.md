@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import {
   bigint,
   check,
+  foreignKey,
   date,
   index,
   integer,
@@ -14,6 +15,12 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
+import {
+  PERMIT_AUTHORITIES,
+  PERMIT_STATUSES,
+  STEP_KINDS,
+  STEP_STATUSES,
+} from "../engine/configuration";
 import { PROJECT_STATUSES, STAGES } from "../engine/stages";
 
 /**
@@ -163,19 +170,110 @@ export const taskComment = projectsSchema.table(
   ],
 );
 
-/** A file given to a project or one of its tasks (one owner per file). */
+/**
+ * Configuration steps (CRM revision 2 PR B, ADR-080): Shaft Construction and
+ * Installation Design, one row each per project, created with it.
+ */
+export const projectStep = projectsSchema.table(
+  "project_step",
+  {
+    id: uuid().primaryKey(),
+    projectId: uuid("project_id").notNull(),
+    kind: text().notNull(),
+    status: text().notNull().default("not_started"),
+    version: integer().notNull().default(1),
+    updatedBy: uuid("updated_by"),
+    updatedAt: timestamp("updated_at", { withTimezone: true }),
+  },
+  (t) => [
+    unique("project_step_kind_uq").on(t.projectId, t.kind),
+    check("project_step_kind_ck", sql.raw(`kind IN (${list(STEP_KINDS)})`)),
+    check("project_step_status_ck", sql.raw(`status IN (${list(STEP_STATUSES)})`)),
+    check("project_step_version_ck", sql`${t.version} >= 1`),
+    check("project_step_updated_ck", sql`(${t.updatedBy} IS NULL) = (${t.updatedAt} IS NULL)`),
+  ],
+);
+
+/**
+ * A permit (aviz) for the installation design, a card on the Permits board
+ * (ADR-080). CTSiC and INST are created with every project; more can be added.
+ */
+export const permit = projectsSchema.table(
+  "permit",
+  {
+    id: uuid().primaryKey(),
+    projectId: uuid("project_id").notNull(),
+    authority: text().notNull(),
+    authorityName: text("authority_name"),
+    status: text().notNull().default("to_prepare"),
+    responsibleId: uuid("responsible_id"),
+    submittedOn: date("submitted_on", { mode: "string" }),
+    documentNumber: text("document_number"),
+    receivedOn: date("received_on", { mode: "string" }),
+    notes: text(),
+    cancelReason: text("cancel_reason"),
+    version: integer().notNull().default(1),
+    createdBy: uuid("created_by").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedBy: uuid("updated_by").notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique("permit_project_uq").on(t.id, t.projectId),
+    check("permit_authority_ck", sql.raw(`authority IN (${list(PERMIT_AUTHORITIES)})`)),
+    check(
+      "permit_authority_name_ck",
+      sql`(${t.authority} = 'other') = (${t.authorityName} IS NOT NULL)
+        AND (${t.authorityName} IS NULL OR length(${t.authorityName}) BETWEEN 1 AND 100)`,
+    ),
+    check("permit_status_ck", sql.raw(`status IN (${list(PERMIT_STATUSES)})`)),
+    check(
+      "permit_document_number_ck",
+      sql`${t.documentNumber} IS NULL OR length(${t.documentNumber}) BETWEEN 1 AND 100`,
+    ),
+    check("permit_notes_ck", sql`${t.notes} IS NULL OR length(${t.notes}) <= 2000`),
+    check(
+      "permit_cancel_ck",
+      sql`(${t.status} = 'cancelled') = (${t.cancelReason} IS NOT NULL)
+        AND (${t.cancelReason} IS NULL OR length(${t.cancelReason}) BETWEEN 3 AND 500)`,
+    ),
+    check(
+      "permit_dates_ck",
+      sql`${t.submittedOn} IS NULL OR ${t.receivedOn} IS NULL OR ${t.submittedOn} <= ${t.receivedOn}`,
+    ),
+    check("permit_version_ck", sql`${t.version} >= 1`),
+    index("permit_project_idx").on(t.projectId, t.createdAt),
+    // One live CTSiC and one live INST permit per project.
+    uniqueIndex("permit_authority_live_uq")
+      .on(t.projectId, t.authority)
+      .where(sql`${t.authority} <> 'other' AND ${t.status} <> 'cancelled'`),
+  ],
+);
+
+/** A file given to a project, one of its tasks or one of its permits (one owner per file). */
 export const projectFile = projectsSchema.table(
   "project_file",
   {
     fileId: uuid("file_id").primaryKey(),
     projectId: uuid("project_id").notNull(),
     taskId: uuid("task_id"),
+    /** The permit the file belongs to (ADR-080); never with a task. */
+    permitId: uuid("permit_id"),
     createdBy: uuid("created_by").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
     index("project_file_project_idx").on(t.projectId),
     index("project_file_task_idx").on(t.taskId),
+    index("project_file_permit_idx")
+      .on(t.permitId)
+      .where(sql`${t.permitId} IS NOT NULL`),
+    check("project_file_owner_ck", sql`${t.taskId} IS NULL OR ${t.permitId} IS NULL`),
+    foreignKey({
+      name: "project_file_permit_fk",
+      columns: [t.permitId, t.projectId],
+      foreignColumns: [permit.id, permit.projectId],
+    }),
   ],
 );
 

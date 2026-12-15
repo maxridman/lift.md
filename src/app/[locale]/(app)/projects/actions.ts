@@ -1,8 +1,21 @@
 "use server";
 
+import { prepaymentPolicy } from "@/composition";
 import {
+  addPermit,
+  addPermitSchema,
   advanceStage,
   advanceStageSchema,
+  attachPermitFiles,
+  attachPermitFilesSchema,
+  cancelPermit,
+  cancelPermitSchema,
+  movePermit,
+  movePermitSchema,
+  setStepSchema,
+  setStepStatus,
+  updatePermit,
+  updatePermitSchema,
   assignTask,
   assignTaskSchema,
   attachProjectFiles,
@@ -57,10 +70,15 @@ export async function updateProjectAction(raw: unknown) {
 }
 
 export async function advanceStageAction(raw: unknown) {
-  return runAction(raw, advanceStageSchema, (ctx, i) => advanceStage(getDb(), ctx, i), {
-    ...PROJECTS,
-    name: "projects.advanceStage",
-  });
+  return runAction(
+    raw,
+    advanceStageSchema,
+    (ctx, i) => advanceStage(getDb(), ctx, i, { prepayment: prepaymentPolicy }),
+    {
+      ...PROJECTS,
+      name: "projects.advanceStage",
+    },
+  );
 }
 
 export async function stepBackStageAction(raw: unknown) {
@@ -131,5 +149,49 @@ export async function attachProjectFilesAction(raw: unknown) {
   return runAction(raw, attachProjectFilesSchema, (ctx, i) => attachProjectFiles(getDb(), ctx, i), {
     ...PROJECTS,
     name: "projects.attachProjectFiles",
+  });
+}
+
+/* Configuration steps and permits (CRM revision 2 PR B, ADR-080). */
+
+export async function setStepAction(raw: unknown) {
+  return runAction(raw, setStepSchema, (ctx, i) => setStepStatus(getDb(), ctx, i), {
+    ...PROJECTS,
+    name: "projects.setStep",
+  });
+}
+
+export async function addPermitAction(raw: unknown) {
+  return runAction(raw, addPermitSchema, (ctx, i) => addPermit(getDb(), ctx, i), {
+    ...PROJECTS,
+    name: "projects.addPermit",
+  });
+}
+
+export async function updatePermitAction(raw: unknown) {
+  return runAction(raw, updatePermitSchema, (ctx, i) => updatePermit(getDb(), ctx, i), {
+    ...PROJECTS,
+    name: "projects.updatePermit",
+  });
+}
+
+export async function movePermitAction(raw: unknown) {
+  return runAction(raw, movePermitSchema, (ctx, i) => movePermit(getDb(), ctx, i), {
+    ...PROJECTS,
+    name: "projects.movePermit",
+  });
+}
+
+export async function cancelPermitAction(raw: unknown) {
+  return runAction(raw, cancelPermitSchema, (ctx, i) => cancelPermit(getDb(), ctx, i), {
+    ...PROJECTS,
+    name: "projects.cancelPermit",
+  });
+}
+
+export async function attachPermitFilesAction(raw: unknown) {
+  return runAction(raw, attachPermitFilesSchema, (ctx, i) => attachPermitFiles(getDb(), ctx, i), {
+    ...PROJECTS,
+    name: "projects.attachPermitFiles",
   });
 }

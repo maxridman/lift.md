@@ -159,3 +159,17 @@ export async function describeStatements(
   const ids = z.array(z.uuid()).max(2000).parse(input.ids);
   return selectStatementSummaries(db, [...new Set(ids)]);
 }
+
+/**
+ * What is paid against these statements, by id, for projects' prepayment gate
+ * through src/composition (ADR-080). Not a service: no actor; the project
+ * service that asks has authorized its own caller.
+ */
+export async function statementPaidAmounts(
+  db: DbExecutor,
+  ids: readonly string[],
+): Promise<Map<string, bigint>> {
+  const unique = [...new Set(z.array(z.uuid()).max(200).parse(ids))];
+  const rows = await selectStatementSummaries(db, unique);
+  return new Map(rows.map((r) => [r.id, BigInt(r.paidBani)]));
+}

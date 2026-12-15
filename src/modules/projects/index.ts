@@ -4,13 +4,16 @@
  */
 export {
   advanceStage,
+  type AdvanceDeps,
   type CompletedInstallation,
   createProject,
   getProject,
+  getProjectPrepayment,
   listCompletedInstallations,
   listProjectHistory,
   listProjects,
   type Project,
+  PREPAYMENT_OVERRIDE,
   PROJECT_CREATED,
   STAGE_COMPLETED,
   type ProjectEvent,
@@ -63,3 +66,32 @@ export {
   STAGES,
   stepBack,
 } from "./engine/stages";
+export {
+  addPermit,
+  attachPermitFiles,
+  cancelPermit,
+  type Configuration,
+  getConfiguration,
+  movePermit,
+  type Permit,
+  type ProjectStep,
+  setStepStatus,
+  updatePermit,
+} from "./service/configuration";
+export {
+  DEFAULT_PERMITS,
+  designDone,
+  PERMIT_AUTHORITIES,
+  PERMIT_COLUMNS,
+  PERMIT_STATUSES,
+  type PermitAuthority,
+  type PermitColumn,
+  type PermitStatus,
+  type Prepayment,
+  prepaymentGate,
+  STEP_KINDS,
+  STEP_STATUSES,
+  type StepKind,
+  type StepStatus,
+} from "./engine/configuration";
+export { createFakePrepayment, type PrepaymentPolicy } from "./ports";

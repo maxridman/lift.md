@@ -1,5 +1,11 @@
 import { z } from "zod";
 
+import {
+  PERMIT_AUTHORITIES,
+  PERMIT_COLUMNS,
+  STEP_KINDS,
+  STEP_STATUSES,
+} from "./engine/configuration";
 import { PROJECT_STATUSES, STAGES } from "./engine/stages";
 
 /** Zod schemas for the projects module's inputs (docs/API.md, ADR-058). */
@@ -45,7 +51,12 @@ export const updateProjectSchema = z
   })
   .refine(datesOrdered, { path: ["plannedEnd"], message: "errors.dateOrder" });
 
-export const advanceStageSchema = z.object({ id: z.uuid(), from: stageSchema });
+export const advanceStageSchema = z.object({
+  id: z.uuid(),
+  from: stageSchema,
+  /** Lets Configuration go to Ordering before the prepayment is paid (the accountant, ADR-080). */
+  reason: reason.nullish(),
+});
 export const stepBackStageSchema = z.object({ id: z.uuid(), from: stageSchema, reason });
 export const setProjectStatusSchema = z
   .object({
@@ -152,3 +163,66 @@ export function projectFromForm(form: z.output<typeof createProjectFormSchema>) 
   const { title, managerId, plannedStart, plannedEnd, description } = form;
   return { title, managerId, plannedStart, plannedEnd, description, clientId, buildingId };
 }
+
+/* Configuration steps and permits (CRM revision 2 PR B, ADR-080). */
+
+export const setStepSchema = z.object({
+  projectId: z.uuid(),
+  kind: z.enum(STEP_KINDS),
+  status: z.enum(STEP_STATUSES),
+  version: z.number().int().min(1),
+});
+
+const permitFields = {
+  responsibleId: z
+    .uuid()
+    .nullish()
+    .transform((v) => v ?? null),
+  submittedOn: isoDate.nullish().transform((v) => v ?? null),
+  documentNumber: optText(100),
+  receivedOn: isoDate.nullish().transform((v) => v ?? null),
+  notes: optText(2000),
+};
+const permitDates = (v: { submittedOn: string | null; receivedOn: string | null }) =>
+  !v.submittedOn || !v.receivedOn || v.submittedOn <= v.receivedOn;
+
+export const addPermitSchema = z
+  .object({
+    projectId: z.uuid(),
+    authority: z.enum(PERMIT_AUTHORITIES),
+    authorityName: optText(100),
+    ...permitFields,
+  })
+  // A name typed before switching to CTSiC or INST is dropped, not refused.
+  .transform((v) => ({ ...v, authorityName: v.authority === "other" ? v.authorityName : null }))
+  .refine((v) => (v.authority === "other") === (v.authorityName !== null), {
+    path: ["authorityName"],
+    message: "errors.required",
+  })
+  .refine(permitDates, { path: ["receivedOn"], message: "errors.dateOrder" });
+
+export const updatePermitSchema = z
+  .object({
+    id: z.uuid(),
+    version: z.number().int().min(1),
+    authorityName: optText(100),
+    ...permitFields,
+  })
+  .refine(permitDates, { path: ["receivedOn"], message: "errors.dateOrder" });
+
+export const movePermitSchema = z.object({
+  id: z.uuid(),
+  version: z.number().int().min(1),
+  status: z.enum(PERMIT_COLUMNS),
+});
+
+export const cancelPermitSchema = z.object({
+  id: z.uuid(),
+  version: z.number().int().min(1),
+  reason,
+});
+
+export const attachPermitFilesSchema = z.object({
+  permitId: z.uuid(),
+  fileIds: z.array(z.uuid()).min(1).max(20),
+});

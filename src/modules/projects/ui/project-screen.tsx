@@ -41,7 +41,7 @@ import { type TaskActions, TaskDrawer, type TaskDetailView } from "./task-drawer
 
 type Action = (values: unknown) => Promise<ActionResult<unknown>>;
 
-export type ProjectTab = "board" | "history" | "details";
+export type ProjectTab = "board" | "permits" | "history" | "details";
 
 export interface ProjectView {
   id: string;
@@ -114,6 +114,9 @@ export function ProjectScreen({
   can,
   actions,
   materials,
+  configuration,
+  permits,
+  prepaymentUnpaid,
 }: {
   project: ProjectView;
   tab: ProjectTab;
@@ -128,6 +131,15 @@ export function ProjectScreen({
   actions: ProjectActions;
   /** The project's purchase requests and "Request Materials" (from procurement). */
   materials?: ReactNode;
+  /** Configuration steps and the prepayment (ADR-080), above the tabs. */
+  configuration?: ReactNode;
+  /** The Permits board (ADR-080) and the number of permits still open. */
+  permits?: { node: ReactNode; open: number };
+  /**
+   * Leaving Configuration while the prepayment is unpaid (ADR-080): the
+   * accountant may continue with a reason; others see why it is refused.
+   */
+  prepaymentUnpaid?: { mayOverride: boolean } | null;
 }) {
   const t = useTranslations("projects");
   const tn = useTranslations("nav");
@@ -141,6 +153,8 @@ export function ProjectScreen({
   const open = project.status === "active" || project.status === "on_hold";
   const stageIndex = STAGES.indexOf(project.stage);
   const last = stageIndex === STAGES.length - 1;
+  // Only Configuration > Ordering waits for the prepayment.
+  const gated = project.stage === "configuration" ? (prepaymentUnpaid ?? null) : null;
 
   const go = (next: { tab?: ProjectTab; task?: string | null }) => {
     const params = new URLSearchParams();
@@ -254,6 +268,7 @@ export function ProjectScreen({
           );
         })}
       </ol>
+      {configuration}
       <Tabs<ProjectTab>
         value={tab}
         onValueChange={(v) => go({ tab: v, task: null })}
@@ -329,6 +344,16 @@ export function ProjectScreen({
               </Card>
             ),
           },
+          ...(permits
+            ? [
+                {
+                  value: "permits" as const,
+                  label: t("tabPermits"),
+                  count: permits.open,
+                  content: permits.node,
+                },
+              ]
+            : []),
           {
             value: "details",
             label: t("tabDetails"),
@@ -521,14 +546,24 @@ export function ProjectScreen({
         description={
           last
             ? t("completeDescription")
-            : t("advanceDescription", {
-                next: stageLabel(STAGES[Math.min(stageIndex + 1, STAGES.length - 1)]!),
-              })
+            : gated
+              ? gated.mayOverride
+                ? t("prepaymentOverrideDescription")
+                : t("prepaymentWaitDescription")
+              : t("advanceDescription", {
+                  next: stageLabel(STAGES[Math.min(stageIndex + 1, STAGES.length - 1)]!),
+                })
         }
         confirmLabel={last ? t("complete") : t("advance")}
-        onConfirm={() =>
+        requireReason={Boolean(gated?.mayOverride)}
+        onConfirm={(reason) =>
           confirm(
-            () => actions.advance({ id: project.id, from: project.stage }),
+            () =>
+              actions.advance({
+                id: project.id,
+                from: project.stage,
+                ...(gated?.mayOverride ? { reason } : {}),
+              }),
             last ? t("completed") : t("advanced"),
           )
         }

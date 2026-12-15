@@ -3,9 +3,10 @@ import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import { afterAll, beforeAll, expect, it } from "vitest";
 
+import { prepaymentPolicy } from "../../src/composition";
 import { syncCatalog } from "../../src/modules/identity";
 import { listMyNotifications } from "../../src/modules/notifications";
-import { advanceStage, getBoard } from "../../src/modules/projects";
+import { advanceStage, getBoard, listProjectHistory } from "../../src/modules/projects";
 import { attachElevatorToContract, createElevator, getContract } from "../../src/modules/register";
 import {
   listMilestones,
@@ -221,7 +222,29 @@ describeWithDb("sales contract registration and milestones", () => {
       ["Rest", false],
     ]);
 
-    await advanceStage(db, admin, { id: p.projectId, from: "configuration" });
+    // The advance is due on signing and not paid: Configuration waits for it (ADR-080).
+    const gate = { prepayment: prepaymentPolicy };
+    expect(await prepaymentPolicy.prepaymentOf(db, p.contractId)).toMatchObject({ paidBani: 0n });
+    await expect(
+      advanceStage(db, admin, { id: p.projectId, from: "configuration" }, gate),
+    ).rejects.toMatchObject({ code: "prepayment_unpaid" });
+    // A project manager without the accountant's right can't push it through.
+    const pm = {
+      ...admin,
+      permissions: new Set<PermissionCode>(["projects.read", "projects.manage"]),
+    };
+    await expect(
+      advanceStage(db, pm, { id: p.projectId, from: "configuration", reason: "Urgent job" }, gate),
+    ).rejects.toMatchObject({ code: "prepayment_override_forbidden", status: 403 });
+    // Global Admin holds the accountant's right and lets it through with a reason.
+    await advanceStage(
+      db,
+      admin,
+      { id: p.projectId, from: "configuration", reason: "Advance promised by Friday" },
+      gate,
+    );
+    const history = await listProjectHistory(db, admin, { id: p.projectId });
+    expect(history.map((e) => e.type)).toContain("prepayment.overridden");
     const [stage] = await jobs(p.projectId, "projects.stage.completed.v1");
     expect(await due(stage!)).toBe("marked");
     list = (await listMilestones(db, accountant, { today: "2027-03-01" })).filter(

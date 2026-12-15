@@ -19,6 +19,7 @@ export {
 export { getPeriodChecklist } from "./service/checklist";
 export {
   describeStatements,
+  statementPaidAmounts,
   getStatement,
   listMonthStatements,
   listPeriods,

@@ -110,6 +110,7 @@ function renderProject(over: {
   manage?: boolean;
   write?: boolean;
   materials?: React.ReactNode;
+  prepaymentUnpaid?: { mayOverride: boolean } | null;
 }) {
   const acts = actions();
   renderWithIntl(
@@ -137,6 +138,7 @@ function renderProject(over: {
         can={{ manage: over.manage ?? false, write: over.write ?? false, work: true }}
         actions={acts}
         materials={over.materials}
+        prepaymentUnpaid={over.prepaymentUnpaid}
       />
     </ToastProvider>,
   );
@@ -238,6 +240,24 @@ describe("ProjectScreen", () => {
     expect(acts.advance).toHaveBeenCalledWith(
       expect.objectContaining({ id: project().id, from: "ordering" }),
     );
+  });
+
+  it("asks the accountant for a reason to leave Configuration before the prepayment is paid", async () => {
+    const acts = renderProject({
+      can: { stage: "configuration" },
+      manage: true,
+      prepaymentUnpaid: { mayOverride: true },
+    });
+    await userEvent.click(screen.getByRole("button", { name: "Complete Configuration" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText(/prepayment is not paid in full/)).toBeTruthy();
+    await userEvent.type(within(dialog).getByRole("textbox"), "Client pays on Friday");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Complete Stage" }));
+    expect(acts.advance).toHaveBeenCalledWith({
+      id: project().id,
+      from: "configuration",
+      reason: "Client pays on Friday",
+    });
   });
 
   it("shows open purchase requests on their stage and the materials slot on the board", () => {
