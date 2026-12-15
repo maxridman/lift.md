@@ -4,9 +4,11 @@ import {
   ClipboardCheck,
   FileText,
   Hammer,
+  LifeBuoy,
   type LucideIcon,
   Package,
   PauseCircle,
+  PhoneOff,
   Siren,
   StickyNote,
   Wrench,
@@ -37,10 +39,12 @@ export interface ServicingHistoryPage {
 const LOG_ICONS: Record<string, LucideIcon> = {
   document: FileText,
   emergency_call: Siren,
+  false_call: PhoneOff,
   inspection: ClipboardCheck,
   maintenance_visit: Wrench,
   note: StickyNote,
   repair: Hammer,
+  rescue: LifeBuoy,
 };
 
 /**
@@ -149,7 +153,7 @@ export function ServicingHistory({
       id: item.id,
       at: <DateText value={item.at} format="datetime" />,
       icon: <Icon />,
-      tone: item.title === "emergency_call" ? "danger" : "primary",
+      tone: item.title === "emergency_call" || item.title === "rescue" ? "danger" : "primary",
       kind: label("logKinds", item.title),
       summary: (
         <span className="flex flex-col gap-2">

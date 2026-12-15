@@ -35,7 +35,7 @@ import {
 import { selectTranscript } from "../db/suggestions";
 import { selectOutbound } from "../db/outbound";
 import { causeId } from "../engine/ids";
-import { saysNoPower, saysStopped } from "../engine/actions";
+import { saysNoPower, saysRescue, saysStopped } from "../engine/actions";
 import { saysMoreThanCode } from "../engine/structure";
 import {
   burstRoot,
@@ -62,7 +62,7 @@ import {
 import type { InlineKeyboard } from "../ports";
 import { MEDIA_RECEIVED } from "./media";
 import { queueMessage } from "./outbound";
-import { answerDetail, quickActions } from "./actions";
+import { answerDetail, quickActions, recordRescue } from "./actions";
 import { type IntakeStep, type Sender, senderOf, type Translate } from "./sender";
 import { MESSAGE_READY } from "./structure";
 import { joinVisit } from "./visits";
@@ -244,12 +244,17 @@ export async function intakeReport(
   if (target) await announceReady(tx, [id]);
   if (target?.kind === "elevator") {
     // One visit and one live card per lift a day: the card says it was saved (Max 2026-12-14).
-    await joinVisit(step, sender.actor, {
+    const visitRow = await joinVisit(step, sender.actor, {
       chat,
       elevatorId: target.elevatorId,
       userId: link.userId,
       messageIds: [id],
     });
+    // People freed from the lift: recorded for statistics and the visit closed, nothing
+    // for the office (CRM revision 2 T1, Max 2026-12-15).
+    if (visitRow && kind === "text" && saysRescue(text)) {
+      await recordRescue(step, sender, chat, id, visitRow, text);
+    }
   }
   await recordAudit(tx, sender.actor, {
     action: "telegram.message.receive",

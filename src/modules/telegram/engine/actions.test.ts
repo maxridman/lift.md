@@ -1,5 +1,6 @@
 import {
   actionsFor,
+  BREAKDOWN_ACTIONS,
   decodeAction,
   encodeAction,
   fitsTarget,
@@ -9,14 +10,28 @@ import {
   proposalFor,
   saysStopped,
   saysNoPower,
+  saysRescue,
   stopReasonOf,
+  visitLogKind,
 } from "./actions";
 
 const ID = "01936b2a-7c00-7000-8000-000000000001";
 
 describe("quick action buttons", () => {
   it("offers lift actions on a lift, project actions on a project, none otherwise", () => {
-    expect(actionsFor("elevator")).toEqual(["visit", "stopped", "halted", "back", "part"]);
+    // CRM revision 2 T1 (Max 2026-12-15): four report buttons and Back in service.
+    expect(actionsFor("elevator")).toEqual([
+      "breakdown",
+      "planned",
+      "false_call",
+      "other_problem",
+      "back",
+    ]);
+    // Breakdown's follow-ups and earlier cards' buttons still work; rescue is never a button.
+    for (const action of [...BREAKDOWN_ACTIONS, "visit"] as const) {
+      expect(fitsTarget(action, "elevator")).toBe(true);
+    }
+    expect(fitsTarget("rescue", "elevator")).toBe(false);
     expect(actionsFor("project")).toEqual(["progress", "materials"]);
     expect(actionsFor("none")).toEqual([]);
     expect(fitsTarget("visit", "project")).toBe(false);
@@ -24,7 +39,11 @@ describe("quick action buttons", () => {
   });
 
   it("round-trips button data within Telegram's 64 bytes", () => {
-    for (const action of [...actionsFor("elevator"), ...actionsFor("project")]) {
+    for (const action of [
+      ...actionsFor("elevator"),
+      ...BREAKDOWN_ACTIONS,
+      ...actionsFor("project"),
+    ]) {
       const data = encodeAction(action, ID);
       expect(Buffer.byteLength(data)).toBeLessThanOrEqual(64);
       expect(isActionData(data)).toBe(true);
@@ -49,6 +68,51 @@ describe("quick action buttons", () => {
     expect(needsDetail("part")).toBe(true);
     expect(needsDetail("progress")).toBe(true);
     expect(needsDetail("materials")).toBe(true);
+    expect(needsDetail("other_problem")).toBe(true);
+    expect(needsDetail("working")).toBe(true);
+    expect(needsDetail("breakdown")).toBe(false);
+    expect(needsDetail("planned")).toBe(false);
+    expect(needsDetail("false_call")).toBe(false);
+  });
+
+  it("records planned maintenance, a false call and a rescue under their own log kinds", () => {
+    const at = new Date("2026-12-15T10:00:00Z");
+    for (const [action, kind] of [
+      ["planned", "maintenance_visit"],
+      ["false_call", "false_call"],
+      ["rescue", "rescue"],
+    ] as const) {
+      const made = proposalFor(action, { detail: null, at });
+      expect(made.kind).toBe("visit");
+      expect(visitLogKind(made.proposal)).toBe(kind);
+    }
+    expect(visitLogKind({ button: "visit" })).toBe("maintenance_visit");
+    expect(visitLogKind(null)).toBe("maintenance_visit");
+    expect(proposalFor("working", { detail: "usa scartaie", at }).kind).toBe("other");
+  });
+});
+
+describe("saysRescue (people freed from the lift)", () => {
+  it("reads rescue calls in Romanian and Russian", () => {
+    expect(saysRescue("Evacuare oameni, Dacia 5")).toBe(true);
+    expect(saysRescue("usa defecta, am scos pasagerii")).toBe(true);
+    expect(saysRescue("am scos oameni din cabina")).toBe(true);
+    expect(saysRescue("persoane blocate în lift")).toBe(true);
+    expect(saysRescue("Эвакуация, застряли люди")).toBe(true);
+    expect(saysRescue("освободил пассажиров")).toBe(true);
+    expect(saysRescue("люди застряли между этажами")).toBe(true);
+  });
+
+  it("is not fooled by a stuck door or a stopped lift", () => {
+    expect(saysRescue("usa blocata")).toBe(false);
+    expect(saysRescue("лифт застрял на 3 этаже")).toBe(false);
+    expect(saysRescue("liftul nu merge")).toBe(false);
+    expect(saysRescue("evacuat apa din put")).toBe(false);
+    expect(saysRescue("nu sunt oameni blocati")).toBe(false);
+    expect(saysRescue("fara persoane blocate, usa defecta")).toBe(false);
+    expect(saysRescue("nu a fost nevoie de evacuare")).toBe(false);
+    expect(saysRescue("людей не было, лифт стоит")).toBe(false);
+    expect(saysRescue("никто не застрял")).toBe(false);
   });
 });
 

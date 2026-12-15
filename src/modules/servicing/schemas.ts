@@ -17,10 +17,12 @@ export const IDLE_REASONS = [
 export const LOG_KINDS = [
   "document",
   "emergency_call",
+  "false_call",
   "inspection",
   "maintenance_visit",
   "note",
   "repair",
+  "rescue",
 ] as const;
 
 /** The most rows an office queue returns; the page says so when it is full. */

@@ -14,6 +14,7 @@ import {
   markStructured,
   releaseStructuring,
   burstHasWords,
+  selectSuggestionsOfMessage,
   selectTranscript,
   selectUnstructured,
   spendPaidCall,
@@ -29,7 +30,7 @@ import {
   unstructured,
 } from "../engine/structure";
 import { type FieldReportStructurer, isPermanentError } from "../ports";
-import { saysStopped } from "../engine/actions";
+import { saysRescue, saysStopped } from "../engine/actions";
 import { botActor } from "./outbound";
 import { applyStatusNow } from "./status";
 import { selectVisitMessages, selectVisitSuggestions } from "../db/visits";
@@ -168,6 +169,8 @@ async function structureReport(
     // An address typed as the answer to "which lift?" only picked the lift (CRM revision 2 T1).
     row.answersQuestion ||
     codeOnly ||
+    // A rescue the bot already recorded and closed: nothing for the office (CRM revision 2 T1).
+    (row.text !== null && saysRescue(row.text) && (await rescueRecorded(db, row.id))) ||
     (photosOnly &&
       (row.burstRootId ||
         (await burstHasWords(db, row.id)) ||
@@ -375,4 +378,14 @@ async function propose(
   }
   if (result.status === "unusable") return [unstructured(report, result.reason)];
   return parseProposals(result.output, { reportText: report, targetKind, sentAt });
+}
+
+/** Whether the bot recorded this report as a rescue (its button suggestion, applied). */
+async function rescueRecorded(db: Db, messageId: string): Promise<boolean> {
+  return (await selectSuggestionsOfMessage(db, messageId)).some(
+    (s) =>
+      s.origin === "button" &&
+      s.status === "confirmed" &&
+      (s.proposal as { button?: unknown } | null)?.button === "rescue",
+  );
 }

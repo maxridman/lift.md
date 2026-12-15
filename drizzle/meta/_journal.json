@@ -610,6 +610,13 @@
       "when": 1797362612372,
       "tag": "0086_telegram_answers_question",
       "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1797363573299,
+      "tag": "0087_servicing_log_false_call_rescue",
+      "breakpoints": true
     }
   ]
 }

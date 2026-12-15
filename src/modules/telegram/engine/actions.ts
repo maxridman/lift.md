@@ -6,14 +6,44 @@ import type { Proposal, SuggestionKind, TargetKind } from "./structure";
  * suggestion (origin "button") for office review, like the structurer's.
  */
 export type QuickAction =
-  "visit" | "stopped" | "halted" | "back" | "part" | "progress" | "materials";
+  | "visit"
+  | "stopped"
+  | "halted"
+  | "back"
+  | "part"
+  | "progress"
+  | "materials"
+  | "breakdown"
+  | "planned"
+  | "false_call"
+  | "other_problem"
+  | "working"
+  | "rescue";
 
+/**
+ * The buttons a lift report shows (CRM revision 2 T1, Max 2026-12-15): Breakdown,
+ * Planned Maintenance, False Call, Other Problem, and Back in service.
+ */
 const ACTIONS_FOR: Record<TargetKind, readonly QuickAction[]> = {
-  // Max 2026-12-14: Out of Service is either broken (stopped) or no power / other (halted).
-  elevator: ["visit", "stopped", "halted", "back", "part"],
+  elevator: ["breakdown", "planned", "false_call", "other_problem", "back"],
   project: ["progress", "materials"],
   none: [],
 };
+
+/**
+ * Every press a lift report takes: the buttons above, Breakdown's follow-up ones
+ * (Max 2026-12-14: Out of Service is either broken (stopped) or no power / other
+ * (halted); still working; part needed), and the earlier cards' Visit done.
+ * Rescue is never a button: the bot reads it from the words.
+ */
+const ACCEPTED_FOR: Record<TargetKind, readonly QuickAction[]> = {
+  elevator: [...ACTIONS_FOR.elevator, "stopped", "halted", "working", "part", "visit"],
+  project: ACTIONS_FOR.project,
+  none: [],
+};
+
+/** Breakdown's follow-up buttons: is the lift stopped (and why), still working, or is a part needed. */
+export const BREAKDOWN_ACTIONS: readonly QuickAction[] = ["stopped", "halted", "working", "part"];
 
 /** The permission a press needs, by target: writing the service log or working project tasks. */
 export const ACTION_PERMISSION = {
@@ -33,6 +63,12 @@ const CODE: Record<QuickAction, string> = {
   part: "p",
   progress: "g",
   materials: "m",
+  breakdown: "k",
+  planned: "n",
+  false_call: "f",
+  other_problem: "o",
+  working: "w",
+  rescue: "r",
 };
 const BY_CODE = new Map(
   Object.entries(CODE).map(([action, code]) => [code, action as QuickAction]),
@@ -64,13 +100,15 @@ export function needsDetail(action: QuickAction): boolean {
     action === "halted" ||
     action === "part" ||
     action === "progress" ||
-    action === "materials"
+    action === "materials" ||
+    action === "other_problem" ||
+    action === "working"
   );
 }
 
 /** Whether an action fits a report's target (the target may have moved since the button was sent). */
 export function fitsTarget(action: QuickAction, targetKind: TargetKind): boolean {
-  return ACTIONS_FOR[targetKind].includes(action);
+  return ACCEPTED_FOR[targetKind].includes(action);
 }
 
 const KIND: Record<QuickAction, SuggestionKind> = {
@@ -81,7 +119,33 @@ const KIND: Record<QuickAction, SuggestionKind> = {
   part: "part",
   progress: "progress",
   materials: "part",
+  // Breakdown only opens its follow-up buttons; its kind is never stored.
+  breakdown: "other",
+  planned: "visit",
+  false_call: "visit",
+  rescue: "visit",
+  other_problem: "other",
+  working: "other",
 };
+
+/** Presses recorded in the lift's service log at once, with no office step (CRM revision 2 T1). */
+export const LOGGED_NOW = {
+  planned: "maintenance_visit",
+  false_call: "false_call",
+  rescue: "rescue",
+} as const satisfies Partial<Record<QuickAction, string>>;
+
+export function isLoggedNow(action: QuickAction): action is keyof typeof LOGGED_NOW {
+  return action in LOGGED_NOW;
+}
+
+/** The service log kind a visit suggestion becomes: its button's, else a maintenance visit. */
+export function visitLogKind(proposal: unknown): "maintenance_visit" | "false_call" | "rescue" {
+  const button = (proposal as { button?: unknown } | null)?.button;
+  return typeof button === "string" && button in LOGGED_NOW
+    ? LOGGED_NOW[button as keyof typeof LOGGED_NOW]
+    : "maintenance_visit";
+}
 
 /** Longest detail kept from the follow-up message. */
 export const MAX_DETAIL = 500;
@@ -123,7 +187,14 @@ export function proposalFor(
   switch (action) {
     case "visit":
     case "back":
+    case "breakdown":
       return { kind: KIND[action], proposal: { ...base, summary: null } };
+    case "planned":
+    case "false_call":
+    case "rescue":
+    case "other_problem":
+    case "working":
+      return { kind: KIND[action], proposal: { ...base, summary: detail } };
     case "stopped":
     case "halted":
       return {
@@ -247,4 +318,49 @@ export function saysStopped(text: string): boolean {
     if (!SUBJECT_CUES.has(cue)) return folded.includes(word);
     return LIFT_WORDS.some((lift) => folded.includes(` ${lift}${word}`));
   });
+}
+
+/**
+ * Words that say the technician came to free people stuck in the lift (a
+ * rescue or evacuation call; RO, RU, Russian in Latin letters), diacritics
+ * folded. Only explicit phrases that name the people: "blocat" alone is a
+ * stuck door, "evacuat apa" is water pumped out of the pit, and a negated
+ * phrase ("nu sunt oameni blocati", "нет застрявших людей") is no rescue.
+ */
+const PEOPLE_RO = "(oameni|persoane|persoana|pasageri|pasager|copii|copil)";
+const PEOPLE_RU = "(люд|человек|пассажир|ребен|дет)";
+const RESCUE = new RegExp(
+  [
+    `evacuare (de |a )?${PEOPLE_RO}`,
+    `evacuat\\p{L}* ${PEOPLE_RO}`,
+    `deblocare (de |a )?${PEOPLE_RO}`,
+    `${PEOPLE_RO} (blocat|ramas|inchis)`,
+    `am (scos|eliberat|evacuat) ${PEOPLE_RO}`,
+    `salvare (de |a )?${PEOPLE_RO}`,
+    `эвакуаци\\p{L}* ${PEOPLE_RU}`,
+    `эвакуировал\\p{L}* ${PEOPLE_RU}`,
+    `застрял\\p{L}* ${PEOPLE_RU}`,
+    `${PEOPLE_RU}\\p{L}* застрял`,
+    `(освободил|вытащил|выпустил)\\p{L}* ${PEOPLE_RU}`,
+    "zastrial\\p{L}* (lud|chelovek|passazhir)",
+    "(lud|chelovek|passazhir)\\p{L}* zastrial",
+  ]
+    .map((phrase) => `(^|[^\\p{L}])${phrase}`)
+    .join("|"),
+  "u",
+);
+/** A negation one or two words before the phrase ("nu sunt oameni blocati", "нет застрявших"). */
+const NEGATED = /(^|[^\p{L}])(nu|fara|nici|не|нет|без|ne|net|bez)(\s+\p{L}+){0,2}\s*$/u;
+
+export function saysRescue(text: string): boolean {
+  const folded = fold(text);
+  const match = RESCUE.exec(folded);
+  if (!match) return false;
+  // Only the words of the same clause count for a negation.
+  const lead = /^[^\p{L}]?/u.exec(match[0])![0].length;
+  const before = folded
+    .slice(0, match.index + lead)
+    .split(/[.,;!?\n]/u)
+    .at(-1)!;
+  return !NEGATED.test(before);
 }
