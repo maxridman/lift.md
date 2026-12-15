@@ -45,6 +45,7 @@ import { botActor, queueMessage } from "./outbound";
 import { askLanguage, chooseLanguage, isLanguageData } from "./language";
 import { answerReminder, isReminderData } from "./reminders";
 import { isTaskData, mentionTasks, messageMentions, taskDonePress } from "./mentions";
+import { answerBlocksLaunch, answerQueryQuestion, isLaunchData } from "./query-actions";
 
 /**
  * The webhook inbox (ADR-063). The web process only stores each update once
@@ -95,6 +96,7 @@ export type ProcessOutcome =
   | "language"
   | "group_migrated"
   | "task_done"
+  | "query_answer"
   | IntakeOutcome;
 
 /** Outcomes whose payload is kept (30 days) for the later phases and debugging; the rest is dropped at once. */
@@ -276,6 +278,9 @@ async function privateMessage(
     return "unlinked_sender";
   }
   await seen(step, link, from);
+  // A reply to an office question (Ask on a query card, ADR-090) is its answer, not a report.
+  const answered = await answerQueryQuestion(step, chat, message, link);
+  if (answered) return answered;
   return replyToCommand(step, chat, message, from, link);
 }
 
@@ -317,6 +322,7 @@ async function pressedButton(
   if (isReminderData(callback.data)) return answerReminder(step, chat, callback, link);
   if (isLanguageData(callback.data)) return chooseLanguage(step, chat, callback, link);
   if (isTaskData(callback.data)) return taskDonePress(step, chat, callback, link);
+  if (isLaunchData(callback.data)) return answerBlocksLaunch(step, chat, callback, link);
   return answerButton(step, chat, callback, link);
 }
 

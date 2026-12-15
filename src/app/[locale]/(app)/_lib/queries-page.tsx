@@ -2,11 +2,17 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
-import { currentActor } from "@/modules/identity";
+import { currentActor, listStaff } from "@/modules/identity";
 import { getProject, listProjects } from "@/modules/projects";
 import { describeElevators, listElevators } from "@/modules/register";
 import { IDLE_REASONS, listReportedIdlePeriods } from "@/modules/servicing";
-import { getReportActivity, listQueries, listReportMedia, searchReports } from "@/modules/telegram";
+import {
+  getReportActivity,
+  listAskablePeople,
+  listQueries,
+  listReportMedia,
+  searchReports,
+} from "@/modules/telegram";
 import {
   type QueriesLabels,
   QueriesScreen,
@@ -19,7 +25,10 @@ import { getDb } from "@/platform/db";
 import { newId } from "@/platform/ids";
 
 import {
+  archiveQueryAction,
+  askQueryAction,
   confirmQueryAction,
+  makeQueryTaskAction,
   rejectQueryAction,
   resolveQueryAction,
 } from "../admin/telegram/actions";
@@ -64,6 +73,18 @@ export async function QueriesPage({
     q && view === "problems" ? searchReports(db, actor, { section, q, day, ...matched }) : null,
     view === "media" ? listReportMedia(db, actor, { section, q, day, ...matched }) : null,
   ]);
+  // Ask and Make Task (CRM revision 2 T3, ADR-090): who can be asked and given a task.
+  const canTask = can(actor, "tasks.work");
+  const [askable, assignable] = await Promise.all([
+    listAskablePeople(db, actor),
+    canTask ? listStaff(db, actor, { permission: "tasks.work" }) : [],
+  ]);
+  const people = {
+    askable,
+    assignable: assignable.map(({ id, name }) => ({ id, name })),
+    names: Object.fromEntries([...askable, ...assignable].map((p) => [p.id, p.name])),
+    me: actor.kind === "user" ? actor.userId : null,
+  };
   const [labels, t] = await Promise.all([
     queryLabels(actor, [...reports, ...(search?.hits ?? []), ...(media?.media ?? [])], stops),
     getTranslations("servicing.idleReasons"),
@@ -95,6 +116,12 @@ export async function QueriesPage({
         reject: rejectQueryAction,
         resolve: resolveQueryAction,
       }}
+      cardActions={{
+        ask: askQueryAction,
+        archive: archiveQueryAction,
+        ...(canTask ? { makeTask: makeQueryTaskAction } : {}),
+      }}
+      people={people}
     />
   );
 }

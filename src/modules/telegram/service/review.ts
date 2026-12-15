@@ -49,6 +49,7 @@ import { QUERIES_LIMIT, rejectSuggestionSchema, reviewFormSchema, sectionSchema 
 import { queueMessage } from "./outbound";
 import { refreshCard } from "./visits";
 import { selectVisitMessages } from "../db/visits";
+import { cardExtras, type QueryQuestion, type QueryTaskView } from "./query-actions";
 
 /**
  * Maintenance Queries and Installation Queries (M5 phase 8, ADR-063, F7,
@@ -74,6 +75,8 @@ export interface QueryItem {
   kind: string;
   origin: string;
   proposal: Record<string, unknown>;
+  /** An installation problem: the installer said it blocks the launch, or not (null: not asked or no answer). */
+  blocksLaunch: boolean | null;
 }
 
 /** One message of a report group: what was written or said, by whom, when. */
@@ -112,6 +115,10 @@ export interface QueryReport {
     senderName: string | null;
   }[];
   suggestions: QueryItem[];
+  /** Ask on the card (ADR-090): the office's questions in Telegram and the answers. */
+  questions: QueryQuestion[];
+  /** Make Task on the card (ADR-090): the tasks made from it that the reviewer may see. */
+  tasks: QueryTaskView[];
 }
 
 /**
@@ -199,6 +206,8 @@ export async function listQueries(
           senderName: nameOf.get(tgUserId) ?? null,
         })),
         suggestions: [],
+        questions: [],
+        tasks: [],
       };
       reports.set(key, report);
     }
@@ -209,9 +218,19 @@ export async function listQueries(
       kind: s.kind,
       origin: s.origin,
       proposal: (s.proposal ?? {}) as Record<string, unknown>,
+      blocksLaunch: s.blocksLaunch,
     });
   }
-  return { reports: [...reports.values()], full: rows.length >= QUERIES_LIMIT };
+  const extras = await cardExtras(
+    db,
+    ctx,
+    [...reports.values()].map((r) => ({ messageId: r.messageId, visitId: r.visitId })),
+  );
+  const shown = [...reports.values()].map((r) => ({
+    ...r,
+    ...(extras.get(r.visitId ?? r.messageId) ?? {}),
+  }));
+  return { reports: shown, full: rows.length >= QUERIES_LIMIT };
 }
 
 /** The number of pending suggestions in a section (the menu badge). */
@@ -713,7 +732,7 @@ function quantityOf(value: number | null | undefined): string {
 }
 
 /** The lift's code and address for the sender's reply (the sender chose that lift). */
-async function liftOf(
+export async function liftOf(
   tx: DbExecutor,
   requestId: string,
   elevatorId: string | null,

@@ -793,6 +793,16 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - **/myday** lists the sender's roster entries for today (visits and crew days), Visited marked ✅; answered in the private chat like `/mytasks`.
 - **Elevator states in the bot follow the Elevator Board (ADR-077)**: 🔴 Broken, 🟠 Out of Service (billed), 🟢 In Service, in all three languages.
 
+### ADR-090
+
+**CRM revision 2 T3b: installation queries, launch blockers and the Ask, Make Task, Close and Archive buttons.** Accepted (Max, 2026-12-15, plan `.claude/plans/crm-revision-2.plan.md` section T3, approved "ok proceed"; "Merge all including telegram" 16:45 UTC). Migration `0089_telegram_query_actions`.
+
+- **Blocks launch.** When an installer reports a missing part or another problem on a project (typed, spoken or by quick action), the bot asks once under the report "Does this stop the elevator's launch?" (Yes / No, `bl:`). Only the person who reported it can answer. Yes marks the report's open project items `blocks_launch`; the query card shows a red "Blocks launch" chip, and the project page shows a "Launch blockers" card (holders of `telegram.review.installation`) until someone presses Solved. Solving keeps the report; it records who and when.
+- **Ask** (any query card, the section's review right): the reviewer picks a linked staff member (default: the sender) and writes a question; the bot sends it to that person's private chat. Their Telegram reply to that message is the answer and shows on the card. Only the first reply counts; a message that does not reply to the question is a normal message.
+- **Make Task** (also `tasks.work`): creates a CRM task (tasks source `query`, no `source_ref`; the card link lives in `telegram.query_task`) with the card's elevator or project; the task reaches Telegram through ADR-089's notice.
+- **Close and Archive**: every still-pending item of the card becomes `archived` (decided, nothing applied to servicing, projects or procurement), and every launch blocker of the card, confirmed ones too, counts as solved. Archive sends nothing to the sender.
+- No new permissions: the section's `telegram.review.*` right covers Ask and Archive, `tasks.work` covers Make Task, `telegram.review.installation` covers the project's blockers. Not covered yet: an answer must be a Telegram reply to the question; the bot does not tell the sender a card was archived.
+
 ## Open decisions
 
 OQ-01 to OQ-18 keep the numbers of the architecture's original open-question list; OQ-19 onward are new; answered questions move into their ADR (OQ-19 is now ADR-019, OQ-09 is ADR-026, OQ-27 is ADR-028, OQ-02 is ADR-006, OQ-18 is ADR-018, OQ-13 is ADR-064; OQ-01, 05, 06, 07, 10, 11, 12, 14, 17, 20, 21, 24, 25 and 26 are ADR-037). **Blocks** says which milestone can't finish without an answer. Each default lets work start; changing it later changes data, not structure.

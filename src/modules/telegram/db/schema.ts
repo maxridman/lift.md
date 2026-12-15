@@ -199,6 +199,10 @@ export const outbound = telegramSchema.table(
     index("outbound_unsent_idx")
       .on(t.createdAt)
       .where(sql`${t.sentAt} IS NULL AND ${t.failedAt} IS NULL`),
+    // A private reply names the bot message it answers (ADR-090).
+    index("outbound_tg_msg_idx")
+      .on(t.tgChatId, t.tgMessageId)
+      .where(sql`${t.tgMessageId} IS NOT NULL`),
   ],
 );
 
@@ -430,10 +434,26 @@ export const suggestion = telegramSchema.table(
     decidedAt: timestamp("decided_at", { withTimezone: true }),
     rejectReason: text("reject_reason"),
     appliedRef: text("applied_ref"),
+    /**
+     * An installation problem the installer says stops the launch (true) or not
+     * (false); null until answered (CRM revision 2 T3, ADR-090).
+     */
+    blocksLaunch: boolean("blocks_launch"),
+    /** A blocking problem cleared on the project page or by Close and Archive. */
+    blockerSolvedAt: timestamp("blocker_solved_at", { withTimezone: true }),
+    blockerSolvedBy: uuid("blocker_solved_by"),
     version: integer().notNull().default(1),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
+    index("suggestion_blocker_idx")
+      .on(t.projectId)
+      .where(sql`${t.blocksLaunch} AND ${t.blockerSolvedAt} IS NULL`),
+    check(
+      "suggestion_blocker_solved_ck",
+      sql`(${t.blockerSolvedAt} IS NULL) = (${t.blockerSolvedBy} IS NULL)
+        AND (${t.blockerSolvedAt} IS NULL OR ${t.blocksLaunch} IS TRUE)`,
+    ),
     uniqueIndex("suggestion_message_position_uq").on(t.messageId, t.origin, t.position),
     index("suggestion_pending_idx")
       .on(t.targetKind, t.createdAt)
@@ -451,7 +471,7 @@ export const suggestion = telegramSchema.table(
     check("suggestion_origin_ck", sql`${t.origin} IN ('structurer','button')`),
     check(
       "suggestion_status_ck",
-      sql`${t.status} IN ('pending','confirmed','rejected','superseded')`,
+      sql`${t.status} IN ('pending','confirmed','rejected','superseded','archived')`,
     ),
     check("suggestion_position_ck", sql`${t.position} BETWEEN 0 AND 9`),
     check(
@@ -462,7 +482,7 @@ export const suggestion = telegramSchema.table(
     ),
     check(
       "suggestion_decided_ck",
-      sql`(${t.status} IN ('confirmed','rejected')) = (${t.decidedAt} IS NOT NULL)
+      sql`(${t.status} IN ('confirmed','rejected','archived')) = (${t.decidedAt} IS NOT NULL)
         AND (${t.decidedAt} IS NULL) = (${t.decidedBy} IS NULL)`,
     ),
     check(
@@ -582,5 +602,67 @@ export const visit = telegramSchema.table(
         AND coalesce(${t.closeReason} <> 'day_end', false) = (${t.closedBy} IS NOT NULL)`,
     ),
     check("visit_card_ck", sql`${t.cardSentVersion} BETWEEN 0 AND ${t.cardVersion}`),
+  ],
+);
+
+/**
+ * Ask on a query card (CRM revision 2 T3, ADR-090): an office question sent
+ * to a person's private chat about a report (the card's anchor message), and
+ * the answer they give by replying to it. `outbound_id` is the bot message
+ * that carried the question; a reply to its Telegram message is the answer.
+ */
+export const queryQuestion = telegramSchema.table(
+  "query_question",
+  {
+    id: uuid().primaryKey(),
+    messageId: uuid("message_id")
+      .notNull()
+      .references(() => message.id),
+    visitId: uuid("visit_id").references((): AnyPgColumn => visit.id),
+    askedBy: uuid("asked_by").notNull(),
+    toUserId: uuid("to_user_id").notNull(),
+    text: text().notNull(),
+    outboundId: uuid("outbound_id")
+      .notNull()
+      .references(() => outbound.id),
+    answer: text(),
+    answeredAt: timestamp("answered_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("query_question_message_idx").on(t.messageId),
+    index("query_question_visit_idx")
+      .on(t.visitId)
+      .where(sql`${t.visitId} IS NOT NULL`),
+    uniqueIndex("query_question_outbound_uq").on(t.outboundId),
+    check("query_question_text_ck", sql`length(${t.text}) BETWEEN 1 AND 1000`),
+    check(
+      "query_question_answer_ck",
+      sql`(${t.answer} IS NULL) = (${t.answeredAt} IS NULL)
+        AND (${t.answer} IS NULL OR length(${t.answer}) BETWEEN 1 AND 4096)`,
+    ),
+  ],
+);
+
+/**
+ * Make Task on a query card (ADR-090): the tasks made from a report (the
+ * card's anchor message). The task itself is the tasks module's (source
+ * `query`); this row only links it to the card.
+ */
+export const queryTask = telegramSchema.table(
+  "query_task",
+  {
+    taskId: uuid("task_id").primaryKey(),
+    messageId: uuid("message_id")
+      .notNull()
+      .references(() => message.id),
+    visitId: uuid("visit_id").references((): AnyPgColumn => visit.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("query_task_message_idx").on(t.messageId),
+    index("query_task_visit_idx")
+      .on(t.visitId)
+      .where(sql`${t.visitId} IS NOT NULL`),
   ],
 );

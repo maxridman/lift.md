@@ -624,6 +624,13 @@
       "when": 1797364200700,
       "tag": "0088_telegram_visit_close_reasons",
       "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "7",
+      "when": 1797365483751,
+      "tag": "0089_telegram_query_actions",
+      "breakpoints": true
     }
   ]
 }

@@ -32,6 +32,13 @@ import type { QueryItem, QueryReport } from "../service/review";
 import type { ReportHit, ReportMedia } from "../service/search";
 import { QueriesActivity } from "./queries-activity";
 import {
+  LaunchBadge,
+  type QueryCardActionSet,
+  QueryCardButtons,
+  QueryCardExtras,
+  type QueryPeople,
+} from "./query-card-actions";
+import {
   MediaGrid,
   QueriesSearchBox,
   type QueriesView,
@@ -63,6 +70,8 @@ export interface PendingStop {
   reportedAt: string;
 }
 
+const NO_PEOPLE: QueryPeople = { askable: [], assignable: [], names: {}, me: null };
+
 const KINDS = ["idle_start", "idle_end", "part", "visit", "progress", "media", "other"] as const;
 
 /**
@@ -89,6 +98,8 @@ export function QueriesScreen({
   day: dayParam = null,
   search = null,
   media = null,
+  cardActions = {},
+  people = NO_PEOPLE,
 }: {
   section: QueriesSection;
   reports: QueryReport[];
@@ -110,6 +121,9 @@ export function QueriesScreen({
   search?: { hits: ReportHit[]; full: boolean } | null;
   /** The section's photos and videos (the Media tab). */
   media?: { media: ReportMedia[]; full: boolean } | null;
+  /** Ask, Make Task, Close and Archive (CRM revision 2 T3, ADR-090). */
+  cardActions?: QueryCardActionSet;
+  people?: QueryPeople;
 }) {
   const t = useTranslations("telegram.queries");
   const run = useActionRunner();
@@ -239,6 +253,7 @@ export function QueriesScreen({
                               <StopNote stop={stop} idleReasons={idleReasons} />
                             </div>
                           ) : null}
+                          <QueryCardExtras report={r} people={people} />
                           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-card py-3">
                             <ul
                               className="flex min-w-0 flex-wrap gap-2"
@@ -262,6 +277,7 @@ export function QueriesScreen({
                                       <Badge tone="info">{t("fromButton")}</Badge>
                                     ) : null}
                                     <ProposalText item={s} idleReasons={idleReasons} />
+                                    <LaunchBadge blocks={s.blocksLaunch} />
                                   </button>
                                   <button
                                     type="button"
@@ -274,15 +290,23 @@ export function QueriesScreen({
                                 </li>
                               ))}
                             </ul>
-                            {actions.resolve ? (
-                              <Button
-                                size="sm"
-                                iconLeft={<Check />}
-                                onClick={() => setResolving(r)}
-                              >
-                                {t("resolve")}
-                              </Button>
-                            ) : null}
+                            <div className="flex flex-wrap items-center gap-2">
+                              <QueryCardButtons
+                                report={r}
+                                where={where(r)}
+                                actions={cardActions}
+                                people={people}
+                              />
+                              {actions.resolve ? (
+                                <Button
+                                  size="sm"
+                                  iconLeft={<Check />}
+                                  onClick={() => setResolving(r)}
+                                >
+                                  {t("resolve")}
+                                </Button>
+                              ) : null}
+                            </div>
                           </div>
                         </Card>
                       </li>

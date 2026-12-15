@@ -16,7 +16,12 @@ import { assignElevators, confirmIdlePeriod, recordIdlePeriod } from "../../src/
 import {
   approveTelegramGroup,
   CLOUD_FILE_LIMIT,
+  archiveQuery,
+  askQuery,
   confirmSuggestion,
+  listLaunchBlockers,
+  makeQueryTask,
+  solveLaunchBlocker,
   resolveSuggestions,
   countQueries,
   createLinkCode,
@@ -3220,6 +3225,121 @@ describeWithDb("telegram lift picker", () => {
         sql`SELECT status FROM tasks.task WHERE id = ${notice.payload.taskId as string}`,
       );
       expect(rows[0]!.status).toBe("done");
+    });
+  });
+
+  describe("query card actions and launch blockers (CRM revision 2 T3)", () => {
+    let cardId: string;
+
+    it("asks whether an installer's missing part blocks the launch, and shows it on the project", async () => {
+      const sent = send(installer, install, at(7000), { photo: 7000 });
+      await sent.outcome;
+      await flush(at(7000));
+      expect(await press(installer, INSTALL, lastSent(INSTALL).messageId, "t:0", at(7001))).toBe(
+        "button",
+      );
+      await flush(at(7001));
+      const confirmation = lastSent(INSTALL);
+      const [, materials] = confirmation.keyboard!.flat().map((b) => b.data);
+      await press(installer, INSTALL, confirmation.messageId, materials!, at(7002));
+      await send(installer, install, at(7003), { text: "lipsește contactor 3 buc" }).outcome;
+      await flush(at(7003));
+      const question = fake.sent.findLast(
+        (m) => m.chatId === INSTALL && m.text.includes("oprește lansarea"),
+      )!;
+      const yes = question.keyboard!.flat().find((b) => b.data.startsWith("bl:y:"))!.data;
+      // Only the installer who reported it can answer.
+      expect(await press(tech, INSTALL, question.messageId, yes, at(7004))).toBe("button_refused");
+      expect(await press(installer, INSTALL, question.messageId, yes, at(7004))).toBe("action");
+
+      const row = (await message(INSTALL, sent.id))!;
+      const card = (await listQueries(db, admin, { section: "installation" })).reports.find(
+        (r) => r.messageId === row.id,
+      )!;
+      cardId = card.messageId;
+      // The card is the whole visit; the part from this report carries the answer.
+      const part = card.suggestions.find((s) => s.kind === "part" && s.blocksLaunch === true)!;
+      expect(part).toBeDefined();
+      const blockers = await listLaunchBlockers(db, admin, { projectId: project });
+      expect(blockers.map((b) => b.id)).toContain(part.id);
+      await solveLaunchBlocker(db, admin, { id: part.id }, { now: () => at(7005) });
+      expect(
+        (await listLaunchBlockers(db, admin, { projectId: project })).map((b) => b.id),
+      ).not.toContain(part.id);
+      await expect(solveLaunchBlocker(db, admin, { id: part.id })).rejects.toMatchObject({
+        code: "blocker_already_solved",
+      });
+      // Once solved, a late answer changes nothing.
+      expect(await press(installer, INSTALL, question.messageId, yes, at(7006))).toBe("ignored");
+    });
+
+    it("Ask sends one question to the sender; their reply is the answer on the card", async () => {
+      await askQuery(
+        db,
+        admin,
+        { messageId: cardId, text: "Ce tip de contactor?" },
+        {
+          now: () => at(7010),
+        },
+      );
+      await flush(at(7010));
+      const dm = lastSent(installer.id);
+      expect(dm.text).toContain("întrebare de la birou");
+      expect(dm.text).toContain("Ce tip de contactor?");
+      const reply = ++messageId;
+      expect(
+        await deliver(
+          {
+            message: {
+              message_id: reply,
+              date: Math.floor(at(7011).getTime() / 1000),
+              chat: { id: installer.id, type: "private" },
+              from: installer,
+              text: "LC1D25, 220 V",
+              reply_to_message: { message_id: dm.messageId },
+            },
+          },
+          at(7011),
+        ),
+      ).toBe("query_answer");
+      const card = (await listQueries(db, admin, { section: "installation" })).reports.find(
+        (r) => r.messageId === cardId,
+      )!;
+      expect(card.questions.map((q) => [q.text, q.answer])).toEqual([
+        ["Ce tip de contactor?", "LC1D25, 220 V"],
+      ]);
+      // Someone not linked to Telegram can't be asked.
+      const offline = await createUser(db, { role: "installation" });
+      await expect(
+        askQuery(db, admin, { messageId: cardId, toUserId: offline, text: "?" }),
+      ).rejects.toMatchObject({ code: "recipient_not_linked" });
+    });
+
+    it("Make Task links a task to the project; Close and Archive empties the card", async () => {
+      const { id } = await makeQueryTask(
+        db,
+        admin,
+        { messageId: cardId, title: "Comandă contactor", assigneeId: installerId },
+        { now: () => at(7020) },
+      );
+      const tasks = await db.execute<{ source: string; project_id: string }>(
+        sql`SELECT source, project_id FROM tasks.task WHERE id = ${id}`,
+      );
+      expect(tasks.rows[0]).toEqual({ source: "query", project_id: project });
+      let card = (await listQueries(db, admin, { section: "installation" })).reports.find(
+        (r) => r.messageId === cardId,
+      )!;
+      expect(card.tasks.map((t) => t.title)).toEqual(["Comandă contactor"]);
+
+      const { archived } = await archiveQuery(db, admin, { messageId: cardId });
+      expect(archived).toBeGreaterThan(0);
+      card = (await listQueries(db, admin, { section: "installation" })).reports.find(
+        (r) => r.messageId === cardId,
+      )!;
+      expect(card).toBeUndefined();
+      await expect(archiveQuery(db, admin, { messageId: cardId })).rejects.toMatchObject({
+        code: "query_already_closed",
+      });
     });
   });
 });

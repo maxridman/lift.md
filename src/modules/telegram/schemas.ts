@@ -47,6 +47,8 @@ export const tgMessageSchema = z.looseObject({
   entities: z.array(entity).max(200).optional(),
   caption_entities: z.array(entity).max(200).optional(),
   media_group_id: z.string().max(64).optional(),
+  // The message this one replies to (an answer to an office question, ADR-090).
+  reply_to_message: z.looseObject({ message_id: tgId }).optional(),
   // A group became a supergroup: the old chat says where it went, the new one where it came from.
   migrate_to_chat_id: tgId.optional(),
   migrate_from_chat_id: tgId.optional(),
@@ -166,3 +168,32 @@ export const reportSearchSchema = z.object({
 });
 export const REPORT_HITS_LIMIT = 100;
 export const REPORT_MEDIA_LIMIT = 200;
+
+/** Query card actions (CRM revision 2 T3, ADR-090); `messageId` is the card's anchor report. */
+export const askQuerySchema = z.object({
+  messageId: z.uuid(),
+  /** The person asked; the report's sender when omitted. */
+  toUserId: z.uuid().nullish(),
+  text: z.string().trim().min(1).max(1000),
+});
+
+export const archiveQuerySchema = z.object({ messageId: z.uuid() });
+
+export const queryTaskFormSchema = z.object({
+  messageId: z.uuid(),
+  title: z.string().trim().min(1).max(200),
+  description: z
+    .string()
+    .trim()
+    .max(5000)
+    .nullish()
+    .transform((v) => (v ? v : null)),
+  assigneeId: z.uuid(),
+  dueOn: z.iso.date().nullish(),
+  // The tasks module's TASK_PRIORITIES (this file is also read by client screens).
+  priority: z.enum(["urgent", "important", "standard"]).default("standard"),
+});
+
+export const projectBlockersSchema = z.object({ projectId: z.uuid() });
+
+export const solveBlockerSchema = z.object({ id: z.uuid() });
