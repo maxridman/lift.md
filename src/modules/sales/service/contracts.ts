@@ -242,7 +242,19 @@ export async function listSalesContracts(
   input: z.input<typeof listContractsSchema> = {},
 ): Promise<SalesContractSummary[]> {
   authorize(ctx, CONTRACT_READ);
-  return selectContracts(db, listContractsSchema.parse(input));
+  const rows = await selectContracts(db, listContractsSchema.parse(input));
+  return rows.map((c) => maskTitle(ctx, c));
+}
+
+/**
+ * The title of an offer's contract comes from its opportunity, which may
+ * name the client: without sales.read it is the offer number instead.
+ */
+function maskTitle<C extends { origin: string; offerNumber: string | null; title: string }>(
+  ctx: ActorContext,
+  c: C,
+): C {
+  return c.origin === "offer" && !can(ctx, READ) ? { ...c, title: c.offerNumber ?? "—" } : c;
 }
 
 export type MilestoneSummary = MilestoneListRow & { due: boolean };
@@ -536,6 +548,13 @@ export async function createManualContract(
       },
     ]);
   }
+  // No project is made for a contract made by hand, so a stage never completes.
+  const staged = plan.findIndex((m) => m.dueKind === "stage");
+  if (staged >= 0) {
+    throw new Conflict("stage_needs_project", [
+      { path: `milestones.${staged}.dueKind`, code: "stage_needs_project" },
+    ]);
+  }
   await assertBuildingOfClient(db, ctx, data.clientId, data.buildingId);
   const id = newId(at);
   return db.transaction(async (tx) => {
@@ -694,9 +713,7 @@ export async function getSalesContract(
     ...m,
     due: m.dueAt !== null || (m.dueKind === "date" && m.dueOn !== null && m.dueOn <= today),
   }));
-  const title =
-    contract.origin === "offer" && !can(ctx, READ) ? (contract.offerNumber ?? "—") : contract.title;
-  return { contract: { ...contract, title }, milestones };
+  return { contract: maskTitle(ctx, contract), milestones };
 }
 
 /** Names milestones and their contracts for billing's statement page (sales.contract.read). */

@@ -839,7 +839,8 @@
     "stretch_too_long": "O repartizare poate acoperi cel mult 92 de zile.",
     "building_type_required": "Alegeți tipul clădirii pentru TVA-ul ofertei.",
     "building_type_mismatch": "Tipul clădirii clientului diferă de cel pentru care s-a calculat oferta. Returnați oferta și trimiteți-o din nou.",
-    "site_mismatch": "Lead-ul are deja alt client sau altă clădire."
+    "site_mismatch": "Lead-ul are deja alt client sau altă clădire.",
+    "stage_needs_project": "Un contract introdus manual nu are proiect: plata poate fi scadentă la semnare sau la o dată, nu la o etapă."
   },
   "users": {
     "title": "Utilizatori",

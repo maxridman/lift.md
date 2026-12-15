@@ -212,12 +212,27 @@ describeWithDb("prospect offers and contracts made by hand", () => {
       code: "milestones_total",
     });
     await expect(createManualContract(db, seller, input, deps)).rejects.toBeInstanceOf(Forbidden);
+    // No project is made for it, so a milestone can't wait for a stage.
+    await expect(
+      createManualContract(
+        db,
+        legal,
+        {
+          ...input,
+          milestones: [advance(30_000_000n), { ...input.milestones[1]!, amountBani: 30_000_000n }],
+        },
+        deps,
+      ),
+    ).rejects.toMatchObject({ code: "stage_needs_project" });
     const { id, registerContractId } = await createManualContract(
       db,
       legal,
       {
         ...input,
-        milestones: [advance(30_000_000n), { ...input.milestones[1]!, amountBani: 30_000_000n }],
+        milestones: [
+          advance(30_000_000n),
+          { label: "La montaj", amountBani: 30_000_000n, dueKind: "date", dueOn: "2027-03-01" },
+        ],
       },
       deps,
     );

@@ -55,9 +55,9 @@ export default async function ContractsPage({
       rows={rows.map((c) => ({
         id: c.id,
         offerNumber: c.offerNumber,
-        // The opportunity title often names the client: only for readers of sales.
-        // A contract made by hand has its own subject, typed by Legal (ADR-082).
-        title: seesSales || c.origin === "manual" ? c.title : (c.offerNumber ?? "—"),
+        // listSalesContracts already shows the offer number in place of an
+        // opportunity title to readers without sales.read (ADR-082).
+        title: c.title,
         opportunityId: seesSales ? c.opportunityId : null,
         client: labels.clients.get(c.clientId) ?? "—",
         status: c.status as ContractTab,

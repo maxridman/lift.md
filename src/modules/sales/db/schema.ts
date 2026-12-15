@@ -393,7 +393,7 @@ export const salesContract = salesSchema.table(
       sql`(${t.origin} = 'offer' AND ${t.offerId} IS NOT NULL AND ${t.opportunityId} IS NOT NULL
           AND ${t.title} IS NULL)
         OR (${t.origin} = 'manual' AND ${t.offerId} IS NULL
-          AND length(${t.title}) BETWEEN 1 AND 200)`,
+          AND ${t.title} IS NOT NULL AND length(${t.title}) BETWEEN 1 AND 200)`,
     ),
     check(
       "sales_contract_registered_ck",

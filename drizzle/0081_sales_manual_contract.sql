@@ -10,7 +10,7 @@ ALTER TABLE "sales"."opportunity" ADD CONSTRAINT "opportunity_client_ck" CHECK (
 ALTER TABLE "sales"."sales_contract" ADD CONSTRAINT "sales_contract_origin_ck" CHECK (("sales"."sales_contract"."origin" = 'offer' AND "sales"."sales_contract"."offer_id" IS NOT NULL AND "sales"."sales_contract"."opportunity_id" IS NOT NULL
           AND "sales"."sales_contract"."title" IS NULL)
         OR ("sales"."sales_contract"."origin" = 'manual' AND "sales"."sales_contract"."offer_id" IS NULL
-          AND length("sales"."sales_contract"."title") BETWEEN 1 AND 200));
+          AND "sales"."sales_contract"."title" IS NOT NULL AND length("sales"."sales_contract"."title") BETWEEN 1 AND 200));
 --> statement-breakpoint
 -- Hand-written (ADR-082): a sales contract made by hand has no offer. It starts waiting for
 -- registration like an offer's (the service registers it in the same transaction), on a

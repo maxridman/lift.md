@@ -303,7 +303,7 @@ export function ContractsScreen({
             { name: "signedOn", label: t("signedOn"), kind: "date", required: true },
             { name: "paymentTermsDays", label: t("paymentTermsDays"), kind: "int" },
             { name: "totalGrossBani", label: t("total"), kind: "money", required: true },
-            milestoneRowsField(to, tp),
+            milestoneRowsField(to, tp, { manual: true }),
           ]}
           summary={(values) => {
             const total = typeof values.totalGrossBani === "bigint" ? values.totalGrossBani : 0n;

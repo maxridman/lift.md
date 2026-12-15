@@ -14314,7 +14314,7 @@
         },
         "sales_contract_origin_ck": {
           "name": "sales_contract_origin_ck",
-          "value": "(\"sales\".\"sales_contract\".\"origin\" = 'offer' AND \"sales\".\"sales_contract\".\"offer_id\" IS NOT NULL AND \"sales\".\"sales_contract\".\"opportunity_id\" IS NOT NULL\n          AND \"sales\".\"sales_contract\".\"title\" IS NULL)\n        OR (\"sales\".\"sales_contract\".\"origin\" = 'manual' AND \"sales\".\"sales_contract\".\"offer_id\" IS NULL\n          AND length(\"sales\".\"sales_contract\".\"title\") BETWEEN 1 AND 200)"
+          "value": "(\"sales\".\"sales_contract\".\"origin\" = 'offer' AND \"sales\".\"sales_contract\".\"offer_id\" IS NOT NULL AND \"sales\".\"sales_contract\".\"opportunity_id\" IS NOT NULL\n          AND \"sales\".\"sales_contract\".\"title\" IS NULL)\n        OR (\"sales\".\"sales_contract\".\"origin\" = 'manual' AND \"sales\".\"sales_contract\".\"offer_id\" IS NULL\n          AND \"sales\".\"sales_contract\".\"title\" IS NOT NULL AND length(\"sales\".\"sales_contract\".\"title\") BETWEEN 1 AND 200)"
         },
         "sales_contract_registered_ck": {
           "name": "sales_contract_registered_ck",

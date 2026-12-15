@@ -839,7 +839,8 @@
     "stretch_too_long": "One assignment can cover at most 92 days.",
     "building_type_required": "Choose the building type for the offer's VAT.",
     "building_type_mismatch": "The client's building type differs from the one the offer was priced for. Return the offer and submit it again.",
-    "site_mismatch": "The lead already has another client or building."
+    "site_mismatch": "The lead already has another client or building.",
+    "stage_needs_project": "A contract made by hand has no project: a payment can be due on signing or on a date, not at a stage."
   },
   "users": {
     "title": "Users",
