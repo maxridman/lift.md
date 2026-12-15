@@ -33,7 +33,7 @@ import {
   selectSubmittedOffers,
   updateOfferRow,
 } from "../db/offers";
-import { countReceivedSpecs } from "../db/specs";
+import { countElevatorSpecs } from "../db/specs";
 import { checkMilestones } from "../engine/milestones";
 import { type OfferLineInput, priceOffer } from "../engine/offer";
 import { isOpen, type OpportunityStage } from "../engine/pipeline";
@@ -293,7 +293,7 @@ export async function submitOffer(
     if (old.revision !== data.revision) throw new OfferRefused("stale_offer");
     const lines = toDraftLines(old.draftLines);
     if (lines.length === 0) throw new OfferRefused("offer_empty");
-    if ((await countReceivedSpecs(tx, o.id)) === 0) throw new OfferRefused("spec_required");
+    if ((await countElevatorSpecs(tx, o.id)) === 0) throw new OfferRefused("spec_required");
     const rule = await vat.projectWorkRule(tx, site.buildingType, todayInChisinau(at));
     if (!rule) throw new OfferRefused("vat_rule_missing");
     let priced;

@@ -413,7 +413,8 @@
     "location_target": "Choose a building or a lift.",
     "url": "Enter a web address that starts with http:// or https://",
     "dueBeforeIssue": "The due date can't be before the issue date",
-    "periodOrder": "The end of the period can't be before its start"
+    "periodOrder": "The end of the period can't be before its start",
+    "contactRequired": "Enter a phone or an email"
   },
   "emails": {
     "signature": "lift.md Operations",
@@ -719,7 +720,7 @@
     "offer_empty": "Add at least one line to the offer.",
     "offer_zero_total": "The offer comes to 0 lei.",
     "offer_too_large": "The offer comes to more than 100 000 000 lei.",
-    "spec_required": "Record a received vendor specification before submitting the offer.",
+    "spec_required": "Add the client's elevator specification first.",
     "vat_rule_missing": "No VAT rule for installation work is set for this building type. Ask accounting to add one.",
     "milestones_required": "Add at least one payment milestone.",
     "milestone_amount": "Each milestone needs an amount above 0.",
@@ -814,7 +815,8 @@
     "unknown_type": "This type doesn't exist or is archived.",
     "unknownType": "This type doesn't exist or is archived.",
     "task_assignee_no_access": "This person can't receive tasks.",
-    "task_closed": "This task is closed. Reopen it first."
+    "task_closed": "This task is closed. Reopen it first.",
+    "stale_elevator_spec": "Someone changed this block meanwhile. Reload and try again."
   },
   "users": {
     "title": "Users",
@@ -3040,26 +3042,6 @@
     "filesAdded": "Files added",
     "reopenDescription": "The opportunity goes back to Qualified (or Lead without a client).",
     "reopened": "Reopened",
-    "specs": {
-      "title": "Vendor Specifications",
-      "request": "Request Specification",
-      "none": "No specification requested yet.",
-      "requested": "Requested",
-      "neededBy": "Needed By",
-      "cancelledBecause": "Cancelled: {reason}",
-      "receive": "Specification Received",
-      "cancel": "Cancel Request",
-      "requestIntro": "Ask the vendor as usual (email or phone); this records what was asked and when.",
-      "vendor": "Vendor",
-      "requirements": "Requirements",
-      "requirementsHint": "Stops, load, speed, cabin, doors and anything the vendor needs.",
-      "requestedDone": "Request recorded",
-      "receiveIntro": "Attach the vendor's specification. The request is then closed.",
-      "files": "Specification Files",
-      "received": "Specification recorded",
-      "cancelDescription": "The request is closed without a specification.",
-      "cancelled": "Request cancelled"
-    },
     "events": {
       "created": "Created {number}",
       "updated": "Edited the details",
@@ -3080,7 +3062,10 @@
       "contractRegistered": "Registered contract {number}",
       "milestoneDue": "{count, plural, one {# payment milestone} other {# payment milestones}} became due",
       "milestoneBilled": "Payment milestone \"{label}\" invoiced, statement {number}",
-      "milestoneChanged": "Changed {count, plural, one {# payment milestone} other {# payment milestones}}: {reason}"
+      "milestoneChanged": "Changed {count, plural, one {# payment milestone} other {# payment milestones}}: {reason}",
+      "elevatorSpecAdded": "Added an elevator specification block",
+      "elevatorSpecUpdated": "Changed an elevator specification block",
+      "elevatorSpecRemoved": "Removed an elevator specification block"
     },
     "offers": {
       "new": "New Offer",
@@ -3234,7 +3219,81 @@
       "notRegistered": "Waits for Legal to register the contract"
     },
     "search": "Search number, title or client",
-    "created": "Created"
+    "created": "Created",
+    "projectStage": "Project Stage",
+    "buildingStage": "Building Stage",
+    "titleHint": "Leave empty to use the name and the building.",
+    "contactHint": "A phone or an email. A client from the register uses its own contacts.",
+    "projectStages": {
+      "idea": "Idea",
+      "design_in_progress": "Design in Progress",
+      "design_approved": "Design Approved",
+      "permit_issued": "Construction Permit Issued",
+      "no_design_needed": "No Design Needed (Replacement)"
+    },
+    "buildingStages": {
+      "planned": "Planned",
+      "under_construction": "Under Construction",
+      "shaft_built": "Shaft Built",
+      "finished": "Finished",
+      "existing": "Existing Building"
+    },
+    "elevatorSpec": {
+      "title": "Elevator Specification",
+      "intro": "What the client wants, one block per kind of elevator. An offer needs at least one.",
+      "none": "No specification yet.",
+      "add": "Add Elevator",
+      "edit": "Edit",
+      "remove": "Remove",
+      "editFor": "Edit {heading}",
+      "removeFor": "Remove {heading}",
+      "removeDescription": "{heading} is removed from the specification.",
+      "formIntro": "Fill in what the client told you or sent. Lengths are in millimetres.",
+      "added": "Specification block added",
+      "saved": "Specification block saved",
+      "removed": "Specification block removed",
+      "heading": "{quantity} × {kind}",
+      "quantity": "Quantity",
+      "kind": "Type",
+      "kinds": {
+        "passenger": "Passenger",
+        "freight": "Freight",
+        "bed": "Bed (Hospital)",
+        "panoramic": "Panoramic",
+        "other": "Other"
+      },
+      "loadKg": "Load",
+      "loadKgField": "Load (kg)",
+      "kg": "{value} kg",
+      "speed": "Speed",
+      "speedField": "Speed (m/s)",
+      "speedHint": "For example 1 or 1.6.",
+      "ms": "{value} m/s",
+      "stops": "Stops",
+      "travelHeight": "Travel Height",
+      "travelHeightField": "Travel Height (mm)",
+      "shaft": "Shaft (W × D)",
+      "shaftSize": "{width} × {depth} mm",
+      "shaftWidthField": "Shaft Width (mm)",
+      "shaftDepthField": "Shaft Depth (mm)",
+      "pitDepth": "Pit Depth",
+      "pitDepthField": "Pit Depth (mm)",
+      "headroom": "Headroom",
+      "headroomField": "Headroom (mm)",
+      "machineRoom": "Machine Room",
+      "machineRooms": {
+        "with": "With Machine Room",
+        "without": "Machine-Room-Less"
+      },
+      "door": "Door",
+      "doorType": "Door Type",
+      "doorTypeHint": "For example automatic telescopic.",
+      "doorWidthField": "Door Width (mm)",
+      "mm": "{value} mm",
+      "cabinFinish": "Cabin Finish",
+      "notes": "Notes",
+      "earlierRequests": "Earlier Vendor Requests"
+    }
   },
   "overview": {
     "title": "Overview",

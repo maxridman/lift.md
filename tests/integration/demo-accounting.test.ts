@@ -56,7 +56,7 @@ describeWithDb("demo accounting seed", () => {
       });
       await createElevator(db, admin, { buildingId, entrance: "1" });
     }
-    await seedDemoSales(db, admin, { storage: createFakeStorage(), vat: vatPolicy }, now);
+    await seedDemoSales(db, admin, { storage: createFakeStorage(), vat: vatPolicy });
   });
 
   afterAll(async () => {

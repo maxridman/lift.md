@@ -12,8 +12,8 @@ import {
 } from "./pipeline";
 
 describe("sales pipeline", () => {
-  const lead = { stage: "lead" as const, hasClient: false };
-  const qualified = { stage: "qualified" as const, hasClient: true };
+  const lead = { stage: "lead" as const, hasClient: false, hasSpec: false };
+  const qualified = { stage: "qualified" as const, hasClient: true, hasSpec: true };
 
   it("lists the board columns in order and the open ones", () => {
     expect(OPPORTUNITY_STAGES).toEqual([
@@ -44,6 +44,14 @@ describe("sales pipeline", () => {
     expect(checkMove(lead, "lead", "lead")).toEqual({ ok: true });
   });
 
+  it("needs the client's elevator specification to enter Offer (CRM revision 2)", () => {
+    const noSpec = { ...qualified, hasSpec: false };
+    expect(checkMove(noSpec, "qualified", "offer")).toEqual({ ok: false, code: "spec_required" });
+    expect(checkMove(noSpec, "qualified", "specification")).toEqual({ ok: true });
+    // Already in Offer: reordering the column is not a new entry.
+    expect(checkMove({ ...noSpec, stage: "offer" }, "offer", "offer")).toEqual({ ok: true });
+  });
+
   it("refuses a lead without a client past Lead", () => {
     expect(checkMove(lead, "lead", "qualified")).toEqual({ ok: false, code: "client_required" });
     expect(checkMove(lead, "lead", "specification")).toEqual({
@@ -65,11 +73,11 @@ describe("sales pipeline", () => {
 
   it("refuses a stale board and a closed opportunity", () => {
     expect(checkMove(qualified, "lead", "offer")).toEqual({ ok: false, code: "stage_changed" });
-    expect(checkMove({ stage: "won", hasClient: true }, "won", "offer")).toEqual({
+    expect(checkMove({ stage: "won", hasClient: true, hasSpec: true }, "won", "offer")).toEqual({
       ok: false,
       code: "opportunity_closed",
     });
-    expect(checkMove({ stage: "lost", hasClient: true }, "lost", "lead")).toEqual({
+    expect(checkMove({ stage: "lost", hasClient: true, hasSpec: true }, "lost", "lead")).toEqual({
       ok: false,
       code: "opportunity_closed",
     });

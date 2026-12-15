@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { vatPolicy } from "@/composition";
 import {
   getOpportunity,
+  listElevatorSpecs,
   listOffers,
   listOpportunityHistory,
   listSalesFiles,
@@ -11,7 +12,11 @@ import {
   type OpportunityStage,
 } from "@/modules/sales";
 import { type OfferView, OffersPanel } from "@/modules/sales/ui/offers-panel";
-import { type SpecView } from "@/modules/sales/ui/opportunity-screen";
+import {
+  ElevatorSpecSummary,
+  type ElevatorSpecView,
+  type VendorRequestView,
+} from "@/modules/sales/ui/elevator-spec-card";
 import { OPPORTUNITY_TABS, type OpportunityTab } from "@/modules/sales/ui/view";
 import { can } from "@/platform/actor";
 import { todayInChisinau } from "@/platform/dates";
@@ -19,17 +24,17 @@ import { getDb } from "@/platform/db";
 
 import { orNotFound } from "../../../register/_lib";
 import {
+  addElevatorSpecAction,
   approveOfferAction,
   attachSalesFilesAction,
-  cancelSpecAction,
   draftOfferAction,
   markLostAction,
   qualifyOpportunityAction,
-  receiveSpecAction,
+  removeElevatorSpecAction,
   reopenOpportunityAction,
-  requestSpecAction,
   returnOfferAction,
   submitOfferAction,
+  updateElevatorSpecAction,
   updateOfferDraftAction,
   updateOpportunityAction,
 } from "../../actions";
@@ -38,7 +43,7 @@ import { OpportunityView } from "./opportunity-view";
 
 export const dynamic = "force-dynamic";
 
-/** One opportunity: details, vendor specifications and files, history (sales.read). */
+/** One opportunity: details, the client's elevator specification and files, history (sales.read). */
 export default async function OpportunityPage({
   params,
   searchParams,
@@ -55,16 +60,18 @@ export default async function OpportunityPage({
     ? (query.tab as OpportunityTab)
     : "overview";
   const canWrite = can(actor, "sales.write");
-  const [specs, files, events, names, owners, sites, labels, offers] = await Promise.all([
-    tab === "overview" ? listSpecRequests(db, actor, { id }) : [],
-    tab === "overview" ? listSalesFiles(db, actor, { id }) : [],
-    tab === "history" ? listOpportunityHistory(db, actor, { id, limit: 200 }) : [],
-    salesNames(actor),
-    canWrite ? ownerOptions(actor) : [],
-    canWrite ? siteOptions(actor) : [],
-    siteLabels(actor, o.buildingId ? [o.buildingId] : []),
-    tab === "offers" ? listOffers(db, actor, { opportunityId: id }) : [],
-  ]);
+  const [elevatorSpecs, requests, files, events, names, owners, sites, labels, offers] =
+    await Promise.all([
+      tab === "history" ? [] : listElevatorSpecs(db, actor, { id }),
+      tab === "overview" ? listSpecRequests(db, actor, { id }) : [],
+      tab === "overview" ? listSalesFiles(db, actor, { id }) : [],
+      tab === "history" ? listOpportunityHistory(db, actor, { id, limit: 200 }) : [],
+      salesNames(actor),
+      canWrite ? ownerOptions(actor) : [],
+      canWrite ? siteOptions(actor) : [],
+      siteLabels(actor, o.buildingId ? [o.buildingId] : []),
+      tab === "offers" ? listOffers(db, actor, { opportunityId: id }) : [],
+    ]);
   const draft = offers.find((x) => x.status === "draft");
   // Today's installation-work VAT for the draft's building, for its live totals.
   const vat = draft
@@ -77,6 +84,25 @@ export default async function OpportunityPage({
       )
     : undefined;
   const nameOf = (userId: string | null) => (userId ? (names.get(userId) ?? null) : null);
+  const specViews = elevatorSpecs.map((s): ElevatorSpecView => ({
+    id: s.id,
+    version: s.version,
+    quantity: s.quantity,
+    kind: s.kind,
+    loadKg: s.loadKg,
+    speed: s.speed,
+    stops: s.stops,
+    travelHeightMm: s.travelHeightMm,
+    shaftWidthMm: s.shaftWidthMm,
+    shaftDepthMm: s.shaftDepthMm,
+    pitDepthMm: s.pitDepthMm,
+    headroomMm: s.headroomMm,
+    machineRoom: s.machineRoom,
+    doorType: s.doorType,
+    doorWidthMm: s.doorWidthMm,
+    cabinFinish: s.cabinFinish,
+    notes: s.notes,
+  }));
   const summary = await summarizer(locale);
   const fileView = (f: { id: string; name: string; mimeType: string; sizeBytes: number }) => ({
     id: f.id,
@@ -103,6 +129,8 @@ export default async function OpportunityPage({
         prospectPhone: o.prospectPhone,
         prospectEmail: o.prospectEmail,
         source: o.source,
+        projectStage: o.projectStage,
+        buildingStage: o.buildingStage,
         ownerId: o.ownerId,
         owner: nameOf(o.ownerId),
         estimatedBani: o.estimatedBani,
@@ -110,16 +138,15 @@ export default async function OpportunityPage({
         lostReason: o.lostReason,
       }}
       tab={tab}
-      specs={specs.map((s) => ({
-        id: s.id,
-        vendorName: s.vendorName,
-        requirements: s.requirements,
-        neededBy: s.neededBy,
-        status: s.status as SpecView["status"],
-        requestedAt: s.requestedAt.toISOString(),
-        requestedBy: nameOf(s.requestedBy),
-        cancelReason: s.cancelReason,
-        files: files.filter((f) => f.specRequestId === s.id).map(fileView),
+      specs={specViews}
+      vendorRequests={requests.map((r): VendorRequestView => ({
+        id: r.id,
+        vendorName: r.vendorName,
+        requirements: r.requirements,
+        status: r.status as VendorRequestView["status"],
+        requestedAt: r.requestedAt.toISOString(),
+        requestedBy: nameOf(r.requestedBy),
+        files: files.filter((f) => f.specRequestId === r.id).map(fileView),
       }))}
       files={files.filter((f) => f.specRequestId === null).map(fileView)}
       history={events.map((e) => ({
@@ -133,69 +160,72 @@ export default async function OpportunityPage({
       canWrite={canWrite}
       offers={
         tab === "offers" ? (
-          <OffersPanel
-            opportunityId={o.id}
-            offers={offers.map((x): OfferView => ({
-              id: x.id,
-              number: x.number,
-              version: x.version,
-              status: x.status as OfferView["status"],
-              revision: x.revision,
-              validUntil: x.validUntil,
-              notes: x.notes,
-              lines:
-                x.status === "draft"
-                  ? x.draftLines.map((l) => ({
-                      description: l.description,
-                      quantity: l.quantity,
-                      unit: l.unit,
-                      unitPriceBani: BigInt(l.unitPriceBani),
-                      netBani: 0n,
-                      vatBani: 0n,
-                    }))
-                  : x.lines.map((l) => ({
-                      description: l.description,
-                      quantity: l.quantity,
-                      unit: l.unit,
-                      unitPriceBani: l.unitPriceBani,
-                      netBani: l.netBani,
-                      vatBani: l.vatBani,
-                    })),
-              netBani: x.netBani,
-              vatBani: x.vatBani,
-              grossBani: x.grossBani,
-              submittedAt: x.submittedAt?.toISOString() ?? null,
-              submittedBy: nameOf(x.submittedBy),
-              decidedAt: x.decidedAt?.toISOString() ?? null,
-              decidedBy: nameOf(x.decidedBy),
-              decisionNote: x.decisionNote,
-              pdf: x.pdf ? fileView(x.pdf) : null,
-              contract: x.contract
-                ? {
-                    status: x.contract.status as NonNullable<OfferView["contract"]>["status"],
-                    projectId: can(actor, "projects.read") ? x.contract.projectId : null,
-                    milestones: x.contract.milestones.map((m) => ({
-                      label: m.label,
-                      amountBani: m.amountBani,
-                      dueKind: m.dueKind,
-                      dueStage: m.dueStage,
-                      dueOn: m.dueOn,
-                    })),
-                  }
-                : null,
-            }))}
-            vat={vat ? { ruleId: vat.id, treatment: vat.treatment, rateBp: vat.rateBp } : null}
-            canDraft={canWrite && !!o.clientId && o.stage !== "won" && o.stage !== "lost"}
-            canWrite={canWrite && o.stage !== "won" && o.stage !== "lost"}
-            canApprove={can(actor, "sales.offer.approve")}
-            actions={{
-              draft: draftOfferAction,
-              update: updateOfferDraftAction,
-              submit: submitOfferAction,
-              approve: approveOfferAction,
-              return: returnOfferAction,
-            }}
-          />
+          <div className="flex flex-col gap-6">
+            <ElevatorSpecSummary specs={specViews} />
+            <OffersPanel
+              opportunityId={o.id}
+              offers={offers.map((x): OfferView => ({
+                id: x.id,
+                number: x.number,
+                version: x.version,
+                status: x.status as OfferView["status"],
+                revision: x.revision,
+                validUntil: x.validUntil,
+                notes: x.notes,
+                lines:
+                  x.status === "draft"
+                    ? x.draftLines.map((l) => ({
+                        description: l.description,
+                        quantity: l.quantity,
+                        unit: l.unit,
+                        unitPriceBani: BigInt(l.unitPriceBani),
+                        netBani: 0n,
+                        vatBani: 0n,
+                      }))
+                    : x.lines.map((l) => ({
+                        description: l.description,
+                        quantity: l.quantity,
+                        unit: l.unit,
+                        unitPriceBani: l.unitPriceBani,
+                        netBani: l.netBani,
+                        vatBani: l.vatBani,
+                      })),
+                netBani: x.netBani,
+                vatBani: x.vatBani,
+                grossBani: x.grossBani,
+                submittedAt: x.submittedAt?.toISOString() ?? null,
+                submittedBy: nameOf(x.submittedBy),
+                decidedAt: x.decidedAt?.toISOString() ?? null,
+                decidedBy: nameOf(x.decidedBy),
+                decisionNote: x.decisionNote,
+                pdf: x.pdf ? fileView(x.pdf) : null,
+                contract: x.contract
+                  ? {
+                      status: x.contract.status as NonNullable<OfferView["contract"]>["status"],
+                      projectId: can(actor, "projects.read") ? x.contract.projectId : null,
+                      milestones: x.contract.milestones.map((m) => ({
+                        label: m.label,
+                        amountBani: m.amountBani,
+                        dueKind: m.dueKind,
+                        dueStage: m.dueStage,
+                        dueOn: m.dueOn,
+                      })),
+                    }
+                  : null,
+              }))}
+              vat={vat ? { ruleId: vat.id, treatment: vat.treatment, rateBp: vat.rateBp } : null}
+              canDraft={canWrite && !!o.clientId && o.stage !== "won" && o.stage !== "lost"}
+              canWrite={canWrite && o.stage !== "won" && o.stage !== "lost"}
+              canApprove={can(actor, "sales.offer.approve")}
+              actions={{
+                draft: draftOfferAction,
+                update: updateOfferDraftAction,
+                submit: submitOfferAction,
+                approve: approveOfferAction,
+                return: returnOfferAction,
+              }}
+            />
+          </div>
         ) : null
       }
       actions={{
@@ -203,9 +233,9 @@ export default async function OpportunityPage({
         qualify: qualifyOpportunityAction,
         markLost: markLostAction,
         reopen: reopenOpportunityAction,
-        requestSpec: requestSpecAction,
-        receiveSpec: receiveSpecAction,
-        cancelSpec: cancelSpecAction,
+        addSpec: addElevatorSpecAction,
+        updateSpec: updateElevatorSpecAction,
+        removeSpec: removeElevatorSpecAction,
         attach: attachSalesFilesAction,
       }}
     />
@@ -234,6 +264,14 @@ async function summarizer(locale: string) {
         return t("events.lost", { reason: String(d.reason ?? "") });
       case "opportunity.reopened":
         return t("events.reopened", { to: stage(d.to), reason: String(d.reason ?? "") });
+      case "elevator_spec.added":
+        return t("events.elevatorSpecAdded", { quantity: Number(d.quantity ?? 1) });
+      case "elevator_spec.updated":
+        return t("events.elevatorSpecUpdated");
+      case "elevator_spec.removed":
+        return t("events.elevatorSpecRemoved", { quantity: Number(d.quantity ?? 1) });
+      // Vendor requests (M6) are history only since CRM revision 2 (ADR-079):
+      // nothing writes these events now, old opportunities still show them.
       case "spec.requested":
         return t("events.specRequested", { vendor: String(d.vendorName ?? "") });
       case "spec.received":

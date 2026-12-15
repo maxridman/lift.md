@@ -2,6 +2,13 @@ import { z } from "zod";
 
 import { baniSchema, lineWithinLimit } from "@/platform/money";
 
+import {
+  BUILDING_STAGES,
+  CLIENT_PROJECT_STAGES,
+  ELEVATOR_KINDS,
+  MACHINE_ROOMS,
+  TITLE_MAX,
+} from "./engine/lead";
 import { DUE_KINDS, DUE_STAGES } from "./engine/milestones";
 import { OPEN_STAGES, OPPORTUNITY_SOURCES, OPPORTUNITY_STAGES } from "./engine/pipeline";
 
@@ -41,12 +48,27 @@ export const opportunityStageSchema = z.enum(OPPORTUNITY_STAGES);
 export const openStageSchema = z.enum(OPEN_STAGES);
 export const opportunitySourceSchema = z.enum(OPPORTUNITY_SOURCES);
 
+/** An optional pick from a fixed list: empty means none. */
+const optPick = <T extends readonly [string, ...string[]]>(values: T) =>
+  z
+    .enum(values)
+    .nullish()
+    .or(empty)
+    .transform((v) => v ?? null);
+
+export const clientProjectStageSchema = z.enum(CLIENT_PROJECT_STAGES);
+export const buildingStageSchema = z.enum(BUILDING_STAGES);
+
 const leadFields = {
-  title: z.string().trim().min(1).max(200),
+  /** Empty: the service fills it from the name and the building (CRM revision 2). */
+  title: optText(TITLE_MAX),
   prospectName: optText(200),
   prospectPhone: optPhone,
   prospectEmail: optEmail,
-  source: opportunitySourceSchema.default("other"),
+  /** No default: the person picks where the lead came from (CRM revision 2). */
+  source: opportunitySourceSchema,
+  projectStage: optPick(CLIENT_PROJECT_STAGES),
+  buildingStage: optPick(BUILDING_STAGES),
   ownerId: z.uuid().nullish(),
   estimatedBani: optBani,
   notes: optText(5000),
@@ -58,11 +80,28 @@ const clientPair = (v: { clientId?: string | null; buildingId?: string | null })
 /** A lead names either a prospect or a client. */
 const someone = (v: { clientId?: string | null; prospectName?: string | null }) =>
   Boolean(v.clientId || v.prospectName);
+/** A prospect needs a phone or an email; a client from the register has its own contacts. */
+const reachable = (v: {
+  clientId?: string | null;
+  prospectPhone?: string | null;
+  prospectEmail?: string | null;
+}) => Boolean(v.clientId || v.prospectPhone || v.prospectEmail);
+/**
+ * Checked even while another field is invalid (an unpicked source, say), so the
+ * form names every missing piece at once.
+ */
+const always = {
+  when: (payload: { value: unknown }) =>
+    typeof payload.value === "object" && payload.value !== null,
+};
+const contactRule = { path: ["prospectPhone"], message: "errors.contactRequired", ...always };
+const applicantRule = { path: ["prospectName"], message: "errors.applicantOrSite", ...always };
 
 export const createLeadSchema = z
   .object({ ...leadFields, clientId: z.uuid().nullish(), buildingId: z.uuid().nullish() })
   .refine(clientPair, { path: ["buildingId"], message: "errors.required" })
-  .refine(someone, { path: ["prospectName"], message: "errors.applicantOrSite" });
+  .refine(someone, applicantRule)
+  .refine(reachable, contactRule);
 
 export const updateOpportunitySchema = z
   .object({
@@ -73,7 +112,8 @@ export const updateOpportunitySchema = z
     buildingId: z.uuid().nullish(),
   })
   .refine(clientPair, { path: ["buildingId"], message: "errors.required" })
-  .refine(someone, { path: ["prospectName"], message: "errors.applicantOrSite" });
+  .refine(someone, applicantRule)
+  .refine(reachable, contactRule);
 
 export const qualifyOpportunitySchema = z.object({
   id: z.uuid(),
@@ -108,18 +148,48 @@ export const opportunityHistorySchema = z.object({
 });
 export const clientOpportunitiesSchema = z.object({ clientId: z.uuid() });
 
-/* Vendor specifications and files (M6 phase 2). */
+/* Files (M6 phase 2) and the client's elevator specification (CRM revision 2). */
 
 const fileIds = z.array(z.uuid()).min(1).max(20);
+const optMm = z.number().int().positive().max(200_000).nullable().default(null);
+/** Metres per second, up to two decimals; a comma is read as the decimal point. */
+const optSpeed = z
+  .string()
+  .trim()
+  .transform((v) => v.replace(",", "."))
+  .pipe(z.string().regex(/^(0|[1-9][0-9]?)(\.[0-9]{1,2})?$/, "errors.invalid"))
+  .refine((v) => Number(v) > 0, "errors.positive")
+  .nullish()
+  .or(empty)
+  .transform((v) => v ?? null);
 
-export const requestSpecSchema = z.object({
+const elevatorSpecFields = {
+  quantity: z.number().int().min(1).max(50),
+  kind: z.enum(ELEVATOR_KINDS),
+  loadKg: z.number().int().positive().max(100_000).nullable().default(null),
+  speed: optSpeed,
+  stops: z.number().int().min(2).max(200).nullable().default(null),
+  travelHeightMm: optMm,
+  shaftWidthMm: optMm,
+  shaftDepthMm: optMm,
+  pitDepthMm: optMm,
+  headroomMm: optMm,
+  machineRoom: optPick(MACHINE_ROOMS),
+  doorType: optText(100),
+  doorWidthMm: optMm,
+  cabinFinish: optText(200),
+  notes: optText(2000),
+};
+export const addElevatorSpecSchema = z.object({
   opportunityId: z.uuid(),
-  vendorName: z.string().trim().min(1).max(200),
-  requirements: z.string().trim().min(1).max(5000),
-  neededBy: z.iso.date().nullish().or(empty),
+  ...elevatorSpecFields,
 });
-export const cancelSpecSchema = z.object({ id: z.uuid(), reason });
-export const receiveSpecSchema = z.object({ id: z.uuid(), fileIds });
+export const updateElevatorSpecSchema = z.object({
+  id: z.uuid(),
+  version: z.number().int().min(1),
+  ...elevatorSpecFields,
+});
+export const removeElevatorSpecSchema = z.object({ id: z.uuid() });
 export const attachSalesFilesSchema = z.object({ opportunityId: z.uuid(), fileIds });
 
 /* Forms (M6 phase 3): a site is "clientId:buildingId" from the building picker. */
@@ -134,20 +204,29 @@ const leadFormFields = {
   prospectPhone: leadFields.prospectPhone,
   prospectEmail: leadFields.prospectEmail,
   source: leadFields.source,
+  projectStage: leadFields.projectStage,
+  buildingStage: leadFields.buildingStage,
   ownerId: leadFields.ownerId,
   estimatedBani: leadFields.estimatedBani,
   notes: leadFields.notes,
 };
 const someoneOrSite = (v: { site?: string | null; prospectName?: string | null }) =>
   Boolean(v.site || v.prospectName);
+const reachableOrSite = (v: {
+  site?: string | null;
+  prospectPhone?: string | null;
+  prospectEmail?: string | null;
+}) => Boolean(v.site || v.prospectPhone || v.prospectEmail);
 
 export const createLeadFormSchema = z
   .object(leadFormFields)
-  .refine(someoneOrSite, { path: ["prospectName"], message: "errors.applicantOrSite" });
+  .refine(someoneOrSite, applicantRule)
+  .refine(reachableOrSite, contactRule);
 
 export const updateOpportunityFormSchema = z
   .object({ id: z.uuid(), version: z.number().int().min(1), ...leadFormFields })
-  .refine(someoneOrSite, { path: ["prospectName"], message: "errors.applicantOrSite" });
+  .refine(someoneOrSite, applicantRule)
+  .refine(reachableOrSite, contactRule);
 
 export const qualifyOpportunityFormSchema = z.object({
   id: z.uuid(),

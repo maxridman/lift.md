@@ -20,12 +20,6 @@ const name = `Vânzări ${stamp}`;
 const title = `Bloc Dacia ${stamp}`;
 let opportunityUrl = "";
 
-// A real 1x1 PNG: the worker checks the magic bytes.
-const PNG = Buffer.from(
-  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
-  "base64",
-);
-
 async function axe(page: Page) {
   await page.waitForLoadState("networkidle");
   const result = await new AxeBuilder({ page })
@@ -34,7 +28,9 @@ async function axe(page: Page) {
   expect(result.violations.map((v) => `${v.id}: ${v.nodes[0]?.target.join(" ")}`)).toEqual([]);
 }
 
-test("a lead becomes a qualified opportunity with a vendor specification", async ({ page }) => {
+test("a lead becomes a qualified opportunity with the client's elevator specification", async ({
+  page,
+}) => {
   await setPasswordFromLink(page, await freshFirstAdmin(email, name));
   await signIn(page, email);
   const { clientName } = await seedProjectSite(email, String(stamp));
@@ -46,6 +42,14 @@ test("a lead becomes a qualified opportunity with a vendor specification", async
   const create = page.getByRole("dialog", { name: "Lead Nou" });
   await create.getByRole("textbox", { name: /^Titlu/ }).fill(title);
   await create.getByRole("textbox", { name: /^Solicitant/ }).fill("Asociația Dacia");
+  // A name, a phone or an email, and a source are required (CRM revision 2).
+  await create.getByRole("button", { name: "Salvează" }).click();
+  await expect(create.getByText("Introduceți un telefon sau un email")).toBeVisible();
+  await create.getByLabel(/^Telefon/).fill("+373 69 123 456");
+  await create.getByRole("combobox", { name: /^Sursă/ }).click();
+  await page.getByRole("option", { name: "Telefon" }).click();
+  await create.getByRole("combobox", { name: /^Etapa proiectului/ }).click();
+  await page.getByRole("option", { name: "Proiect aprobat" }).click();
   await create.getByRole("button", { name: "Salvează" }).click();
   await expect(page).toHaveURL(/\/ro\/sales\/opportunities\/[0-9a-f-]{36}$/);
   await expect(page.getByRole("heading", { level: 1, name: new RegExp(title) })).toBeVisible();
@@ -90,30 +94,24 @@ test("a lead becomes a qualified opportunity with a vendor specification", async
     throw error;
   }
 
-  // A vendor specification is asked for, then arrives with its file.
+  // The client's elevator specification is recorded as a block.
   await page.goto(url);
-  await page.getByRole("button", { name: "Cere Specificație" }).click();
-  const ask = page.getByRole("dialog", { name: "Cere Specificație" });
-  await ask.getByRole("textbox", { name: /^Furnizor/ }).fill("Furnizor A");
-  await ask.getByRole("textbox", { name: /^Cerințe/ }).fill("9 opriri, 630 kg, 1 m/s");
-  await ask.getByRole("button", { name: "Salvează" }).click();
-  await expect(page.getByText("Cerere înregistrată").first()).toBeVisible();
-  await page.getByRole("button", { name: "Specificație Primită" }).click();
-  const receive = page.getByRole("dialog", { name: "Specificație Primită" });
-  await receive
-    .getByTestId("file-uploader-input")
-    .setInputFiles({ name: "specificatie.png", mimeType: "image/png", buffer: PNG });
-  await expect(receive.getByText("Gata")).toBeVisible({ timeout: 30_000 });
-  await receive.getByRole("button", { name: "Salvează" }).click();
-  await expect(page.getByText("Specificație înregistrată").first()).toBeVisible();
-  const specs = page.getByRole("list", { name: "Specificații de la Furnizori" });
-  await expect(specs.getByText("Primită")).toBeVisible();
-  await expect(specs.getByRole("link", { name: /specificatie.png/ })).toBeVisible();
+  await expect(page.getByText("Proiect aprobat")).toBeVisible();
+  await page.getByRole("button", { name: "Adaugă ascensor" }).click();
+  const add = page.getByRole("dialog", { name: "Adaugă ascensor" });
+  await add.getByLabel(/^Sarcină/).fill("630");
+  await add.getByRole("textbox", { name: /^Viteză/ }).fill("1");
+  await add.getByLabel(/^Stații/).fill("9");
+  await add.getByRole("button", { name: "Salvează" }).click();
+  await expect(page.getByText("Bloc adăugat").first()).toBeVisible();
+  const specs = page.getByRole("list", { name: "Specificația ascensoarelor" });
+  await expect(specs.getByText("1 × De persoane")).toBeVisible();
+  await expect(specs.getByText("630 kg")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Cere Specificație" })).toHaveCount(0);
   await axe(page);
 
   await page.getByRole("tab", { name: "Istoric" }).click();
-  await expect(page.getByText("A cerut specificație de la Furnizor A")).toBeVisible();
-  await expect(page.getByText("Specificația de la Furnizor A a fost primită")).toBeVisible();
+  await expect(page.getByText("A adăugat un bloc în specificația ascensoarelor")).toBeVisible();
   await expect(page.getByText("A mutat-o din Calificată în Specificație")).toBeVisible();
   await axe(page);
 });

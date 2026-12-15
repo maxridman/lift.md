@@ -20,10 +20,14 @@ import {
   submitOfferSchema,
   updateOfferDraft,
   updateOfferDraftSchema,
+  addElevatorSpec,
+  addElevatorSpecSchema,
   attachSalesFiles,
   attachSalesFilesSchema,
-  cancelSpec,
-  cancelSpecSchema,
+  removeElevatorSpec,
+  removeElevatorSpecSchema,
+  updateElevatorSpec,
+  updateElevatorSpecSchema,
   createLead,
   createLeadFormSchema,
   fromSiteForm,
@@ -33,12 +37,8 @@ import {
   moveOpportunitySchema,
   qualifyOpportunity,
   qualifyOpportunityFormSchema,
-  receiveSpec,
-  receiveSpecSchema,
   reopenOpportunity,
   reopenOpportunitySchema,
-  requestSpec,
-  requestSpecSchema,
   siteIds,
   updateOpportunity,
   updateOpportunityFormSchema,
@@ -143,24 +143,24 @@ export async function reopenOpportunityAction(raw: unknown) {
   });
 }
 
-export async function requestSpecAction(raw: unknown) {
-  return runAction(raw, requestSpecSchema, (ctx, i) => requestSpec(getDb(), ctx, i), {
+export async function addElevatorSpecAction(raw: unknown) {
+  return runAction(raw, addElevatorSpecSchema, (ctx, i) => addElevatorSpec(getDb(), ctx, i), {
     ...SALES,
-    name: "sales.requestSpec",
+    name: "sales.addElevatorSpec",
   });
 }
 
-export async function receiveSpecAction(raw: unknown) {
-  return runAction(raw, receiveSpecSchema, (ctx, i) => receiveSpec(getDb(), ctx, i), {
+export async function updateElevatorSpecAction(raw: unknown) {
+  return runAction(raw, updateElevatorSpecSchema, (ctx, i) => updateElevatorSpec(getDb(), ctx, i), {
     ...SALES,
-    name: "sales.receiveSpec",
+    name: "sales.updateElevatorSpec",
   });
 }
 
-export async function cancelSpecAction(raw: unknown) {
-  return runAction(raw, cancelSpecSchema, (ctx, i) => cancelSpec(getDb(), ctx, i), {
+export async function removeElevatorSpecAction(raw: unknown) {
+  return runAction(raw, removeElevatorSpecSchema, (ctx, i) => removeElevatorSpec(getDb(), ctx, i), {
     ...SALES,
-    name: "sales.cancelSpec",
+    name: "sales.removeElevatorSpec",
   });
 }
 

@@ -70,6 +70,7 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 | [072](#adr-072) | QR stickers printed in the office on a Zebra ZD421t (thermal transfer, white polyester 70 x 32 mm, resin ribbon); "Send to Printer" through Zebra Cloud Connect (Weblink) to a new `print-gateway` service and `printing` module; ZPL download as fallback; amends ADR-048 | Accepted 2026-12-14 (Max); built with a demo printer, gateway inside the worker |
 | [074](#adr-074) | CRM revision 1: client and lift agreement types derived from contracts; parts approved without price; per-stop billing exclusion; one Resolved per query card; one managed list of receivable and payment types | Accepted (Max, 2026-12-14) |
 | [075](#adr-075) | Public company website: static Astro package `website/`, hosted on Cloudflare static assets, test stage at new.lift.md | Accepted (Max, 2026-12-14) |
+| [079](#adr-079) | CRM revision 2 PR A: a lead needs name, contact and source, with project and building stage; the client's elevator specification (`sales.elevator_spec`) replaces vendor requests and gates the Offer | Accepted (Max, 2026-12-15) |
 
 ---
 
@@ -679,6 +680,14 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - **Fallback:** if pdf.js can't open a file, the browser's own viewer shows it in a frame, as before.
 - **Not done:** text selection and search inside the viewer (pdf.js text layer), and printing from the viewer; "Open" or the download gives the browser's viewer for those.
 - **Alternatives considered:** `react-pdf` (a wrapper around the same pdf.js, one more dependency for a component this small); keeping the browser's viewer and changing the browser's PDF setting (free, but every user's computer must be set, and Safari or Windows with Adobe installed still hand PDFs to Adobe).
+
+### ADR-079
+
+**A lead needs a name, a contact and a source; the client's elevator specification replaces vendor requests. Max on 2026-12-15 (project manager's remarks, plan [crm-revision-2.plan.md](../.claude/plans/crm-revision-2.plan.md) PR A, confirmed "ok proceed").**
+- **Lead fields:** a lead needs a prospect name (or a client, or a site), a phone or an email (or a client, whose contacts count), and a source, which no longer defaults. The title is optional: empty, it is the name and the site's address, cut at 200 characters. New optional fields `project_stage` (idea, design in progress, design approved, permit issued, no design needed) and `building_stage` (planned, under construction, shaft built, finished, existing), two dropdowns (`0078`). The contact rule applies when an existing lead is next saved, so an old lead without a phone or email asks for one when edited.
+- **Client specification:** `sales.elevator_spec` holds one block per elevator type the client wants (quantity, kind, load, speed, stops, travel height, shaft, pit, headroom, door width and type, machine room, cabin finish, notes), added, edited (version) and removed with `sales.write`; each change is audited and written to the opportunity history. Files stay in the Files card. Vendor requests (`vendor_spec_request`) are no longer created; old ones are listed read only under "Earlier Vendor Requests", and their history lines and bell still render.
+- **Offer gate:** moving to Offer and submitting an offer need at least one specification block (`spec_required`), instead of a received vendor request. The gate is checked on entry only: removing the last block once in Offer is allowed.
+- **Removal:** `lift_app` may `DELETE` `elevator_spec` rows (the only sales table with it; the audit row and history keep what was removed). Trigger `elevator_spec_guard` keeps a block on its opportunity and its author, and makes every update count one version.
 
 ## Open decisions
 

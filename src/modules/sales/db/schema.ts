@@ -16,6 +16,12 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
+import {
+  BUILDING_STAGES,
+  CLIENT_PROJECT_STAGES,
+  ELEVATOR_KINDS,
+  MACHINE_ROOMS,
+} from "../engine/lead";
 import { DUE_KINDS, DUE_STAGES } from "../engine/milestones";
 import { VAT_TREATMENTS } from "../engine/offer";
 import { OPPORTUNITY_SOURCES, OPPORTUNITY_STAGES } from "../engine/pipeline";
@@ -48,6 +54,9 @@ export const opportunity = salesSchema.table(
     prospectPhone: text("prospect_phone"),
     prospectEmail: text("prospect_email"),
     source: text().notNull().default("other"),
+    /** The client's construction project and building (CRM revision 2): optional picks. */
+    projectStage: text("project_stage"),
+    buildingStage: text("building_stage"),
     clientId: uuid("client_id"),
     buildingId: uuid("building_id"),
     ownerId: uuid("owner_id").notNull(),
@@ -67,6 +76,14 @@ export const opportunity = salesSchema.table(
     check("opportunity_stage_ck", sql.raw(`stage IN (${list(OPPORTUNITY_STAGES)})`)),
     check("opportunity_source_ck", sql.raw(`source IN (${list(OPPORTUNITY_SOURCES)})`)),
     check("opportunity_position_ck", sql`${t.position} >= 0`),
+    check(
+      "opportunity_project_stage_ck",
+      sql.raw(`project_stage IS NULL OR project_stage IN (${list(CLIENT_PROJECT_STAGES)})`),
+    ),
+    check(
+      "opportunity_building_stage_ck",
+      sql.raw(`building_stage IS NULL OR building_stage IN (${list(BUILDING_STAGES)})`),
+    ),
     check(
       "opportunity_prospect_ck",
       sql`(${t.prospectName} IS NULL OR length(${t.prospectName}) BETWEEN 1 AND 200)
@@ -97,7 +114,68 @@ export const opportunity = salesSchema.table(
   ],
 );
 
-/** A request to an elevator vendor for a technical specification (phase 2). */
+/**
+ * The client's elevator specification (CRM revision 2, ADR-079): one block per
+ * kind of elevator the client wants, filled in during the call or from their
+ * documents. An offer needs at least one. Lengths are in millimetres.
+ */
+export const elevatorSpec = salesSchema.table(
+  "elevator_spec",
+  {
+    id: uuid().primaryKey(),
+    opportunityId: uuid("opportunity_id").notNull(),
+    quantity: integer().notNull(),
+    kind: text().notNull(),
+    loadKg: integer("load_kg"),
+    speed: numeric({ precision: 4, scale: 2 }),
+    stops: integer(),
+    travelHeightMm: integer("travel_height_mm"),
+    shaftWidthMm: integer("shaft_width_mm"),
+    shaftDepthMm: integer("shaft_depth_mm"),
+    pitDepthMm: integer("pit_depth_mm"),
+    headroomMm: integer("headroom_mm"),
+    machineRoom: text("machine_room"),
+    doorType: text("door_type"),
+    doorWidthMm: integer("door_width_mm"),
+    cabinFinish: text("cabin_finish"),
+    notes: text(),
+    version: integer().notNull().default(1),
+    createdBy: uuid("created_by").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedBy: uuid("updated_by").notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check("elevator_spec_quantity_ck", sql`${t.quantity} BETWEEN 1 AND 50`),
+    check("elevator_spec_kind_ck", sql.raw(`kind IN (${list(ELEVATOR_KINDS)})`)),
+    check(
+      "elevator_spec_machine_room_ck",
+      sql.raw(`machine_room IS NULL OR machine_room IN (${list(MACHINE_ROOMS)})`),
+    ),
+    check(
+      "elevator_spec_numbers_ck",
+      sql`(${t.loadKg} IS NULL OR ${t.loadKg} > 0)
+        AND (${t.speed} IS NULL OR ${t.speed} > 0)
+        AND (${t.stops} IS NULL OR ${t.stops} >= 2)
+        AND (${t.travelHeightMm} IS NULL OR ${t.travelHeightMm} > 0)
+        AND (${t.shaftWidthMm} IS NULL OR ${t.shaftWidthMm} > 0)
+        AND (${t.shaftDepthMm} IS NULL OR ${t.shaftDepthMm} > 0)
+        AND (${t.pitDepthMm} IS NULL OR ${t.pitDepthMm} > 0)
+        AND (${t.headroomMm} IS NULL OR ${t.headroomMm} > 0)
+        AND (${t.doorWidthMm} IS NULL OR ${t.doorWidthMm} > 0)`,
+    ),
+    check(
+      "elevator_spec_text_ck",
+      sql`(${t.doorType} IS NULL OR length(${t.doorType}) BETWEEN 1 AND 100)
+        AND (${t.cabinFinish} IS NULL OR length(${t.cabinFinish}) BETWEEN 1 AND 200)
+        AND (${t.notes} IS NULL OR length(${t.notes}) BETWEEN 1 AND 2000)`,
+    ),
+    check("elevator_spec_version_ck", sql`${t.version} >= 1`),
+    index("elevator_spec_opportunity_idx").on(t.opportunityId, t.createdAt),
+  ],
+);
+
+/** A request to an elevator vendor for a technical specification (phase 2); since CRM revision 2 read only. */
 export const vendorSpecRequest = salesSchema.table(
   "vendor_spec_request",
   {

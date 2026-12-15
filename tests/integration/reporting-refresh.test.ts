@@ -62,6 +62,7 @@ describeWithDb("reporting refresh", () => {
     await createLead(db, admin, {
       title: "Refresh test",
       prospectName: "Demo SRL",
+      prospectPhone: "069000000",
       source: "phone",
     });
     expect(await pipeline()).toEqual([]);

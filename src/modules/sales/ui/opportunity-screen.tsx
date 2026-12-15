@@ -1,14 +1,6 @@
 "use client";
 
-import {
-  ChevronDown,
-  FileCheck,
-  Paperclip,
-  Plus,
-  RotateCcw,
-  UserCheck,
-  UserPlus,
-} from "lucide-react";
+import { ChevronDown, Paperclip, RotateCcw, UserCheck, UserPlus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useState } from "react";
 
@@ -39,15 +31,19 @@ import { isOpen, OPPORTUNITY_SOURCES, type OpportunityStage } from "../engine/pi
 import {
   attachSalesFilesSchema,
   qualifyOpportunityFormSchema,
-  receiveSpecSchema,
-  requestSpecSchema,
   updateOpportunityFormSchema,
 } from "../schemas";
+import {
+  ElevatorSpecCard,
+  type ElevatorSpecView,
+  type VendorRequestView,
+} from "./elevator-spec-card";
+import { leadFields } from "./lead-fields";
 import type { OpportunityTab } from "./view";
 
 /*
- * One opportunity (M6 phase 3): its details, vendor specification requests
- * and files, and its history. Buttons follow the reader's permissions; every
+ * One opportunity (M6 phase 3; CRM revision 2): its details, the client's
+ * elevator specification, files, and its history. Buttons follow the reader's permissions; every
  * action checks again on the server.
  */
 
@@ -66,23 +62,13 @@ export interface OpportunityView {
   prospectPhone: string | null;
   prospectEmail: string | null;
   source: string;
+  projectStage: string | null;
+  buildingStage: string | null;
   ownerId: string;
   owner: string | null;
   estimatedBani: bigint | null;
   notes: string | null;
   lostReason: string | null;
-}
-
-export interface SpecView {
-  id: string;
-  vendorName: string;
-  requirements: string;
-  neededBy: string | null;
-  status: "requested" | "received" | "cancelled";
-  requestedAt: string;
-  requestedBy: string | null;
-  cancelReason: string | null;
-  files: StoredFileItem[];
 }
 
 export interface HistoryView {
@@ -98,23 +84,13 @@ export interface OpportunityActions {
   qualify: Action;
   markLost: Action;
   reopen: Action;
-  requestSpec: Action;
-  receiveSpec: Action;
-  cancelSpec: Action;
+  addSpec: Action;
+  updateSpec: Action;
+  removeSpec: Action;
   attach: Action;
 }
 
-type Dialog =
-  | null
-  | "edit"
-  | "qualify"
-  | "newClient"
-  | "lose"
-  | "reopen"
-  | "spec"
-  | "files"
-  | { receive: string }
-  | { cancel: string };
+type Dialog = null | "edit" | "qualify" | "newClient" | "lose" | "reopen" | "files";
 
 const FILE_ACCEPT = "image/*,application/pdf";
 
@@ -130,6 +106,7 @@ export function OpportunityScreen({
   opportunity: o,
   tab,
   specs,
+  vendorRequests,
   files,
   history,
   sites,
@@ -141,8 +118,10 @@ export function OpportunityScreen({
 }: {
   opportunity: OpportunityView;
   tab: OpportunityTab;
-  specs: SpecView[];
-  /** Files that answer no specification request. */
+  specs: ElevatorSpecView[];
+  /** Vendor requests made before CRM revision 2 (read only). */
+  vendorRequests: VendorRequestView[];
+  /** Files that answer no vendor request. */
   files: StoredFileItem[];
   history: HistoryView[];
   sites: { value: string; label: string; hint?: string }[];
@@ -170,11 +149,8 @@ export function OpportunityScreen({
 
   const go = (next: OpportunityTab) =>
     router.replace(next === "overview" ? pathname : `${pathname}?tab=${next}`, { scroll: false });
-
-  const receiving =
-    dialog && typeof dialog === "object" && "receive" in dialog ? dialog.receive : null;
-  const cancelling =
-    dialog && typeof dialog === "object" && "cancel" in dialog ? dialog.cancel : null;
+  const pick = (list: string, value: string | null) =>
+    value === null ? "—" : t(`${list}.${value}` as "projectStages.idea");
 
   return (
     <>
@@ -254,6 +230,14 @@ export function OpportunityScreen({
                           ? t(`sources.${o.source as "other"}`)
                           : o.source,
                       },
+                      {
+                        label: t("projectStage"),
+                        value: pick("projectStages", o.projectStage),
+                      },
+                      {
+                        label: t("buildingStage"),
+                        value: pick("buildingStages", o.buildingStage),
+                      },
                       { label: t("owner"), value: o.owner ?? "—" },
                       {
                         label: t("estimated"),
@@ -264,74 +248,17 @@ export function OpportunityScreen({
                     ]}
                   />
                 </Card>
-                <Card
-                  title={t("specs.title")}
-                  actions={
-                    writable ? (
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        iconLeft={<Plus />}
-                        onClick={() => setDialog("spec")}
-                      >
-                        {t("specs.request")}
-                      </Button>
-                    ) : null
-                  }
-                >
-                  {specs.length === 0 ? (
-                    <p className="text-secondary text-text-muted">{t("specs.none")}</p>
-                  ) : (
-                    <ul
-                      className="flex flex-col divide-y divide-border"
-                      aria-label={t("specs.title")}
-                    >
-                      {specs.map((s) => (
-                        <li key={s.id} className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0">
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="text-body font-medium">{s.vendorName}</span>
-                            <StatusBadge domain="specRequest" status={s.status} />
-                          </div>
-                          <p className="text-secondary whitespace-pre-line">{s.requirements}</p>
-                          <p className="text-secondary text-text-muted">
-                            {t("specs.requested")} <DateText value={s.requestedAt} />
-                            {s.requestedBy ? ` · ${s.requestedBy}` : ""}
-                            {s.neededBy ? (
-                              <>
-                                {" · "}
-                                {t("specs.neededBy")} <DateText value={s.neededBy} />
-                              </>
-                            ) : null}
-                          </p>
-                          {s.cancelReason ? (
-                            <p className="text-secondary text-text-muted">
-                              {t("specs.cancelledBecause", { reason: s.cancelReason })}
-                            </p>
-                          ) : null}
-                          {s.files.length ? <FileList files={s.files} /> : null}
-                          {writable && s.status === "requested" ? (
-                            <div className="flex flex-wrap gap-2">
-                              <Button
-                                size="sm"
-                                iconLeft={<FileCheck />}
-                                onClick={() => setDialog({ receive: s.id })}
-                              >
-                                {t("specs.receive")}
-                              </Button>
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                onClick={() => setDialog({ cancel: s.id })}
-                              >
-                                {t("specs.cancel")}
-                              </Button>
-                            </div>
-                          ) : null}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </Card>
+                <ElevatorSpecCard
+                  opportunityId={o.id}
+                  specs={specs}
+                  vendorRequests={vendorRequests}
+                  writable={writable}
+                  actions={{
+                    add: actions.addSpec,
+                    update: actions.updateSpec,
+                    remove: actions.removeSpec,
+                  }}
+                />
                 <Card
                   title={t("files")}
                   actions={
@@ -396,39 +323,18 @@ export function OpportunityScreen({
             prospectPhone: o.prospectPhone ?? "",
             prospectEmail: o.prospectEmail ?? "",
             source: o.source,
+            projectStage: o.projectStage ?? "",
+            buildingStage: o.buildingStage ?? "",
             ownerId: o.ownerId,
             estimatedBani: o.estimatedBani,
             notes: o.notes ?? "",
           }}
-          fields={[
-            { name: "title", label: t("opportunityTitle"), required: true },
-            {
-              name: "prospectName",
-              label: t("prospectName"),
-              hint: t("prospectHint"),
-              conditional: true,
-            },
-            { name: "prospectPhone", label: t("prospectPhone"), kind: "tel" },
-            { name: "prospectEmail", label: t("prospectEmail"), kind: "email" },
-            {
-              name: "site",
-              label: t("site"),
-              kind: "search",
-              options: sites,
-              required: o.stage !== "lead",
-              hint: t("siteHint"),
-            },
-            {
-              name: "source",
-              label: t("source"),
-              kind: "select",
-              required: true,
-              options: OPPORTUNITY_SOURCES.map((s) => ({ value: s, label: t(`sources.${s}`) })),
-            },
-            { name: "ownerId", label: t("owner"), kind: "select", required: true, options: owners },
-            { name: "estimatedBani", label: t("estimated"), kind: "money" },
-            { name: "notes", label: t("notes"), kind: "textarea" },
-          ]}
+          fields={leadFields(t, {
+            sites,
+            owners,
+            siteRequired: o.stage !== "lead",
+            ownerRequired: true,
+          })}
           action={actions.update}
           success={t("saved")}
         />
@@ -480,52 +386,6 @@ export function OpportunityScreen({
             onClose: close,
           })
         : null}
-      {dialog === "spec" ? (
-        <SchemaFormDrawer
-          open
-          onOpenChange={close}
-          formId="spec-request"
-          title={t("specs.request")}
-          intro={t("specs.requestIntro")}
-          schema={requestSpecSchema}
-          defaults={{ opportunityId: o.id, vendorName: "", requirements: "", neededBy: null }}
-          fields={[
-            { name: "vendorName", label: t("specs.vendor"), required: true },
-            {
-              name: "requirements",
-              label: t("specs.requirements"),
-              kind: "textarea",
-              required: true,
-              hint: t("specs.requirementsHint"),
-            },
-            { name: "neededBy", label: t("specs.neededBy"), kind: "date" },
-          ]}
-          action={actions.requestSpec}
-          success={t("specs.requestedDone")}
-        />
-      ) : null}
-      {receiving ? (
-        <SchemaFormDrawer
-          open
-          onOpenChange={close}
-          formId="spec-receive"
-          title={t("specs.receive")}
-          intro={t("specs.receiveIntro")}
-          schema={receiveSpecSchema}
-          defaults={{ id: receiving, fileIds: [] }}
-          fields={[
-            {
-              name: "fileIds",
-              label: t("specs.files"),
-              kind: "files",
-              required: true,
-              upload: { purpose: "sales.files", accept: FILE_ACCEPT, maxFiles: 20 },
-            },
-          ]}
-          action={actions.receiveSpec}
-          success={t("specs.received")}
-        />
-      ) : null}
       {dialog === "files" ? (
         <SchemaFormDrawer
           open
@@ -547,23 +407,6 @@ export function OpportunityScreen({
           success={t("filesAdded")}
         />
       ) : null}
-      <ConfirmDialog
-        open={cancelling !== null}
-        onOpenChange={(v) => !v && close()}
-        title={t("specs.cancel")}
-        description={t("specs.cancelDescription")}
-        confirmLabel={t("specs.cancel")}
-        tone="danger"
-        requireReason
-        onConfirm={async (reason) => {
-          if (!cancelling) return;
-          await run(
-            () => actions.cancelSpec({ id: cancelling, reason: reason ?? "" }),
-            t("specs.cancelled"),
-          );
-          close();
-        }}
-      />
       <ConfirmDialog
         open={dialog === "lose"}
         onOpenChange={(v) => !v && close()}

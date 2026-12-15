@@ -24,6 +24,8 @@ import {
   selectOpportunityEvents,
   updateOpportunityRow,
 } from "../db/opportunities";
+import { countElevatorSpecs } from "../db/specs";
+import { leadTitle } from "../engine/lead";
 import {
   checkLose,
   checkMove,
@@ -70,20 +72,35 @@ class PipelineRefused extends DomainError {
   }
 }
 
-/** The building must belong to the client (register.read; every staff role has it). */
+/**
+ * The building must belong to the client (register.read; every staff role has
+ * it). Returns who and where, for a title left empty.
+ */
 async function assertBuildingOfClient(
   db: Db,
   ctx: ActorContext,
   clientId: string,
   buildingId: string,
-) {
+): Promise<{ name: string; place: string }> {
   const client = await getClient(db, ctx, clientId);
   if (client.archived) throw new Conflict("client_archived");
-  if (!client.buildings.some((b) => b.id === buildingId)) {
+  const building = client.buildings.find((b) => b.id === buildingId);
+  if (!building) {
     throw new Conflict("building_not_of_client", [
       { path: "buildingId", code: "building_not_of_client" },
     ]);
   }
+  return { name: client.shortName ?? client.legalName, place: building.addressLine };
+}
+
+/** The title given, or one made from the name and the place (CRM revision 2). */
+function titleOf(
+  title: string | null,
+  prospectName: string | null,
+  site: { name: string; place: string } | null,
+): string {
+  if (title) return title;
+  return leadTitle(prospectName ?? site?.name ?? "", site?.place ?? null);
 }
 
 /** An owner must be someone who works on sales. */
@@ -103,6 +120,8 @@ function auditView(o: {
   ownerId: string;
   prospectName: string | null;
   source: string;
+  projectStage: string | null;
+  buildingStage: string | null;
   estimatedBani: bigint | null;
 }): JsonObject {
   return {
@@ -113,6 +132,8 @@ function auditView(o: {
     ownerId: o.ownerId,
     prospectName: o.prospectName,
     source: o.source,
+    projectStage: o.projectStage,
+    buildingStage: o.buildingStage,
     estimatedBani: o.estimatedBani === null ? null : o.estimatedBani.toString(),
   };
 }
@@ -139,9 +160,10 @@ export async function createLead(
   const data = createLeadSchema.parse(input);
   const by = actingUser(ctx, WRITE);
   const ownerId = data.ownerId ?? by;
-  if (data.clientId && data.buildingId) {
-    await assertBuildingOfClient(db, ctx, data.clientId, data.buildingId);
-  }
+  const site =
+    data.clientId && data.buildingId
+      ? await assertBuildingOfClient(db, ctx, data.clientId, data.buildingId)
+      : null;
   if (ownerId !== by) await assertOwner(db, ctx, ownerId);
   const id = newId();
   const at = clock(deps);
@@ -151,13 +173,15 @@ export async function createLead(
     const row = {
       id,
       number,
-      title: data.title,
+      title: titleOf(data.title, data.prospectName, site),
       stage: "lead" as const,
       position: await countColumn(tx, "lead"),
       prospectName: data.prospectName,
       prospectPhone: data.prospectPhone,
       prospectEmail: data.prospectEmail,
       source: data.source,
+      projectStage: data.projectStage,
+      buildingStage: data.buildingStage,
       clientId: data.clientId ?? null,
       buildingId: data.buildingId ?? null,
       ownerId,
@@ -197,9 +221,10 @@ export async function updateOpportunity(
   authorize(ctx, WRITE);
   const data = updateOpportunitySchema.parse(input);
   const by = actingUser(ctx, WRITE);
-  if (data.clientId && data.buildingId) {
-    await assertBuildingOfClient(db, ctx, data.clientId, data.buildingId);
-  }
+  const site =
+    data.clientId && data.buildingId
+      ? await assertBuildingOfClient(db, ctx, data.clientId, data.buildingId)
+      : null;
   const at = clock(deps);
   await db.transaction(async (tx) => {
     const old = await lockOpportunity(tx, data.id);
@@ -211,11 +236,13 @@ export async function updateOpportunity(
     const ownerId = data.ownerId ?? old.ownerId;
     if (ownerId !== old.ownerId) await assertOwner(tx, ctx, ownerId);
     const set = {
-      title: data.title,
+      title: titleOf(data.title, data.prospectName, site),
       prospectName: data.prospectName,
       prospectPhone: data.prospectPhone,
       prospectEmail: data.prospectEmail,
       source: data.source,
+      projectStage: data.projectStage,
+      buildingStage: data.buildingStage,
       clientId: data.clientId ?? null,
       buildingId: data.buildingId ?? null,
       ownerId,
@@ -308,7 +335,11 @@ export async function moveOpportunity(
     const old = await lockOpportunity(tx, data.id);
     const from = old.stage as OpportunityStage;
     const check = checkMove(
-      { stage: from, hasClient: old.clientId !== null },
+      {
+        stage: from,
+        hasClient: old.clientId !== null,
+        hasSpec: data.stage === "offer" && (await countElevatorSpecs(tx, old.id)) > 0,
+      },
       data.from,
       data.stage,
     );

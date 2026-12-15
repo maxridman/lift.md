@@ -395,4 +395,17 @@ flowchart LR
 
 **Plan:** [crm-revision-2.plan.md](../.claude/plans/crm-revision-2.plan.md), confirmed by Max 2026-12-15 ("ok proceed"); building, PR D first.
 
-**Acceptance criteria:** the 21 criteria in the plan's "Acceptance criteria" section; they are copied here and ticked when the plan is confirmed and each PR is built.
+**Acceptance criteria** (from the plan; ticked as each PR is built):
+
+- [x] 1. A lead with only name, phone and source saves; without a phone and email, or without a source, it is refused. *(`tests/integration/sales-leads.test.ts` "lead rules", `src/modules/sales/schemas.test.ts`; the message is `errors.contactRequired`.)*
+- [x] 2. Project stage and building stage save and show on the lead; the title is filled from the name when empty. *(`sales-leads.test.ts`, `sales/engine/lead.test.ts`.)*
+- [x] 3. Moving to Offer without a specification is refused (`spec_required`); with one it passes. "Request specification" is gone from the page. *(`sales/engine/pipeline.test.ts`, `sales-leads.test.ts` "Offer gate", `sales-screens.test.tsx`.)*
+- [ ] 4. A new project has Shaft Construction and Installation Design steps and CTSiC and INST permit cards; Installation Design can't be Done while a permit is open.
+- [ ] 5. Configuration > Ordering is refused while the prepayment is unpaid, except by the accountant with a reason; paid in full, it passes.
+- [ ] 6. A visit a technician records in the CRM creates a Visited roster entry for that person, lift and day within one worker run.
+- [ ] 7. Assigning a visit creates a Planned entry, a general task and a bell notification; recording a visit on that lift that day marks it Visited and closes the task.
+- [ ] 8. Assigning installers to a project creates their entries and tasks; Procurement > Installation is refused without an assigned installer.
+- [ ] 9. RBAC: only `roster.maintenance.manage` assigns maintenance visits, only `roster.installation.manage` assigns installers; technicians see only their own entries.
+- [x] 10. PR D: Back in Service on a stop with a later planned return date saves and moves the date. *(`servicing-records.test.ts`, `board.test.ts`; PR #123.)*
+- [ ] 11. PR D: only In Service, Out of Service and Broken appear in the CRM; Broken excludes the days and Out of Service bills them (billing integration test).
+- [ ] 12 to 21: PRs E, F, G, H, Telegram T1 to T3 and the final gate, as listed in the plan.

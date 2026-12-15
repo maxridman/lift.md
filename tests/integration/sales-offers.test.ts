@@ -12,6 +12,7 @@ import { syncCatalog } from "../../src/modules/identity";
 import { listMyNotifications } from "../../src/modules/notifications";
 import { createBuilding, createClient } from "../../src/modules/register";
 import {
+  addElevatorSpec,
   approveOffer,
   createLead,
   draftOffer,
@@ -20,9 +21,7 @@ import {
   listOffersAwaitingApproval,
   notifyOfferSubmitted,
   qualifyOpportunity,
-  receiveSpec,
   renderOfferPdf,
-  requestSpec,
   returnOffer,
   submitOffer,
   updateOfferDraft,
@@ -77,15 +76,7 @@ describeWithDb("sales offers and approval", () => {
     requestId: newId(),
   });
 
-  async function upload(by: UserActor) {
-    const id = newId();
-    await db.execute(sql`
-      INSERT INTO documents.file (id, bucket, object_key, original_name, mime_type, size_bytes, sha256, owner_module, uploaded_by, upload_status)
-      VALUES (${id}, 'files', ${`sales/${id}`}, 'spec.pdf', 'application/pdf', 10, ${"c".repeat(64)}, 'sales', ${by.userId}, 'verified')`);
-    return id;
-  }
-
-  /** A qualified opportunity on a fresh client's building, with or without a received spec. */
+  /** A qualified opportunity on a fresh client's building, with or without the client's elevator specification. */
   async function opportunity(type: "residential" | "commercial", withSpec = true) {
     n += 1;
     const { id: clientId } = await createClient(db, admin, {
@@ -99,16 +90,20 @@ describeWithDb("sales offers and approval", () => {
       type,
       addressLine: `str. Oferte ${n}`,
     });
-    const { id } = await createLead(db, seller, { title: `Install ${n}`, prospectName: "P" }, deps);
+    const { id } = await createLead(
+      db,
+      seller,
+      { title: `Install ${n}`, prospectName: "P", prospectPhone: "069000000", source: "phone" },
+      deps,
+    );
     await qualifyOpportunity(db, seller, { id, version: 1, clientId, buildingId }, deps);
     if (withSpec) {
-      const spec = await requestSpec(
+      await addElevatorSpec(
         db,
         seller,
-        { opportunityId: id, vendorName: "Vendor", requirements: "630 kg" },
+        { opportunityId: id, quantity: 1, kind: "passenger" },
         deps,
       );
-      await receiveSpec(db, seller, { id: spec.id, fileIds: [await upload(seller)] }, deps);
     }
     return id;
   }
@@ -206,7 +201,7 @@ describeWithDb("sales offers and approval", () => {
     expect(grossBani).toBe(45_083_333n);
   });
 
-  it("refuses to submit without lines, without a received spec, or when stale", async () => {
+  it("refuses to submit without lines, without the client's specification, or when stale", async () => {
     const noSpec = await opportunity("commercial", false);
     const a = await draftOffer(db, seller, { opportunityId: noSpec }, deps);
     await expect(submitOffer(db, seller, { id: a.id, revision: 1 }, deps)).rejects.toMatchObject({
@@ -245,7 +240,12 @@ describeWithDb("sales offers and approval", () => {
       code: "offer_live",
     });
     // A lead has no client yet.
-    const { id: lead } = await createLead(db, seller, { title: "Lead", prospectName: "P" }, deps);
+    const { id: lead } = await createLead(
+      db,
+      seller,
+      { title: "Lead", prospectName: "P", prospectPhone: "069000000", source: "phone" },
+      deps,
+    );
     await expect(draftOffer(db, seller, { opportunityId: lead }, deps)).rejects.toMatchObject({
       code: "client_required",
     });

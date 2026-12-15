@@ -7,6 +7,7 @@ import { demoIdno } from "../../scripts/seed/demo-register";
 import { syncCatalog } from "../../src/modules/identity";
 import { createBuilding, createClient, createClientWithBuilding } from "../../src/modules/register";
 import {
+  addElevatorSpec,
   createLead,
   getBoard,
   getOpportunity,
@@ -131,12 +132,23 @@ describeWithDb("sales opportunities", () => {
   });
 
   it("refuses a lead with nobody, a building of another client and an owner outside sales", async () => {
-    await expect(createLead(db, seller, { title: "Nobody" })).rejects.toThrow();
+    await expect(createLead(db, seller, { title: "Nobody", source: "phone" })).rejects.toThrow();
     await expect(
-      createLead(db, seller, { title: "Wrong", clientId, buildingId: otherBuildingId }),
+      createLead(db, seller, {
+        title: "Wrong",
+        clientId,
+        buildingId: otherBuildingId,
+        source: "phone",
+      }),
     ).rejects.toMatchObject({ code: "building_not_of_client" });
     await expect(
-      createLead(db, seller, { title: "Wrong", prospectName: "X", ownerId: legalUser }),
+      createLead(db, seller, {
+        title: "Wrong",
+        prospectName: "X",
+        prospectPhone: "069000000",
+        source: "phone",
+        ownerId: legalUser,
+      }),
     ).rejects.toMatchObject({ code: "owner_no_access" });
     // The database holds the building rule too.
     const raw = await db
@@ -149,7 +161,12 @@ describeWithDb("sales opportunities", () => {
   });
 
   it("qualifies a lead with a client's building; a prospect can't pass Lead without one", async () => {
-    const { id } = await createLead(db, seller, { title: "Qualify me", prospectName: "P" }, deps);
+    const { id } = await createLead(
+      db,
+      seller,
+      { title: "Qualify me", prospectName: "P", prospectPhone: "069000000", source: "phone" },
+      deps,
+    );
     await expect(
       moveOpportunity(db, seller, { id, from: "lead", stage: "qualified", position: 0 }),
     ).rejects.toMatchObject({ code: "client_required" });
@@ -168,7 +185,14 @@ describeWithDb("sales opportunities", () => {
     ).rejects.toMatchObject({ code: "not_a_lead" });
     // A qualified opportunity keeps a client.
     await expect(
-      updateOpportunity(db, seller, { id, version: 2, title: "No client", prospectName: "P" }),
+      updateOpportunity(db, seller, {
+        id,
+        version: 2,
+        title: "No client",
+        prospectName: "P",
+        prospectPhone: "069000000",
+        source: "phone",
+      }),
     ).rejects.toMatchObject({ code: "client_required" });
     expect(await audit(id)).toEqual(["sales.opportunity.create", "sales.opportunity.qualify"]);
     expect(await listClientOpportunities(db, seller, { clientId })).toEqual(
@@ -195,7 +219,12 @@ describeWithDb("sales opportunities", () => {
         );
         return made;
       });
-    const { id } = await createLead(db, seller, { title: "New client", prospectName: "A41" }, deps);
+    const { id } = await createLead(
+      db,
+      seller,
+      { title: "New client", prospectName: "A41", prospectPhone: "069000000", source: "phone" },
+      deps,
+    );
     const idno = demoIdno(941);
     await expect(addAndQualify(id, 7, idno)).rejects.toMatchObject({
       code: "stale_opportunity",
@@ -216,7 +245,14 @@ describeWithDb("sales opportunities", () => {
   it("keeps columns dense when cards move, and refuses a stale board, Won and Lost by hand", async () => {
     const ids: string[] = [];
     for (const title of ["A", "B", "C"]) {
-      const { id } = await createLead(db, seller, { title, clientId, buildingId }, deps);
+      const { id } = await createLead(
+        db,
+        seller,
+        { title, clientId, buildingId, source: "existing_client" },
+        deps,
+      );
+      // Entering Offer needs the client's elevator specification (CRM revision 2).
+      await addElevatorSpec(db, seller, { opportunityId: id, quantity: 1, kind: "passenger" });
       ids.push(id);
     }
     const [a, b, c] = ids as [string, string, string];
@@ -254,6 +290,7 @@ describeWithDb("sales opportunities", () => {
     // A reorder within a column is audited but is not history.
     expect((await listOpportunityHistory(db, seller, { id: c })).map((e) => e.type)).toEqual([
       "opportunity.moved",
+      "elevator_spec.added",
       "opportunity.created",
     ]);
     expect((await listOpportunityHistory(db, seller, { id: a }))[0]).toMatchObject({
@@ -263,7 +300,12 @@ describeWithDb("sales opportunities", () => {
   });
 
   it("loses with a reason, stays off the board after 90 days, and reopens to Qualified", async () => {
-    const { id } = await createLead(db, seller, { title: "Lose me", clientId, buildingId }, deps);
+    const { id } = await createLead(
+      db,
+      seller,
+      { title: "Lose me", clientId, buildingId, source: "referral" },
+      deps,
+    );
     await markLost(db, seller, { id, reason: "Chose a competitor" }, deps);
     expect(await getOpportunity(db, seller, { id })).toMatchObject({
       stage: "lost",
@@ -298,7 +340,12 @@ describeWithDb("sales opportunities", () => {
   });
 
   it("edits details with the version seen and records which fields changed", async () => {
-    const { id } = await createLead(db, seller, { title: "Edit me", prospectName: "P" }, deps);
+    const { id } = await createLead(
+      db,
+      seller,
+      { title: "Edit me", prospectName: "P", prospectPhone: "069000000", source: "phone" },
+      deps,
+    );
     await updateOpportunity(
       db,
       seller,
@@ -307,13 +354,22 @@ describeWithDb("sales opportunities", () => {
         version: 1,
         title: "Edited",
         prospectName: "P",
+        prospectPhone: "069000000",
+        source: "phone",
         estimatedBani: 100,
         notes: "Call Monday",
       },
       deps,
     );
     await expect(
-      updateOpportunity(db, seller, { id, version: 1, title: "Stale", prospectName: "P" }),
+      updateOpportunity(db, seller, {
+        id,
+        version: 1,
+        title: "Stale",
+        prospectName: "P",
+        prospectPhone: "069000000",
+        source: "phone",
+      }),
     ).rejects.toMatchObject({ code: "stale_opportunity" });
     const [last] = await listOpportunityHistory(db, seller, { id });
     expect(last).toMatchObject({ type: "opportunity.updated" });
@@ -326,7 +382,12 @@ describeWithDb("sales opportunities", () => {
     const { number } = await createLead(
       db,
       seller,
-      { title: "Searchable", prospectName: "Unique Prospect 100%" },
+      {
+        title: "Searchable",
+        prospectName: "Unique Prospect 100%",
+        prospectPhone: "069000000",
+        source: "phone",
+      },
       deps,
     );
     expect((await getBoard(db, seller, { q: number }, deps)).map((o) => o.title)).toEqual([
@@ -337,16 +398,26 @@ describeWithDb("sales opportunities", () => {
   });
 
   it("keeps history append only and refuses people without sales rights", async () => {
-    const { id } = await createLead(db, seller, { title: "History", prospectName: "P" }, deps);
+    const { id } = await createLead(
+      db,
+      seller,
+      { title: "History", prospectName: "P", prospectPhone: "069000000", source: "phone" },
+      deps,
+    );
     const changed = await db
       .execute(sql`UPDATE sales.opportunity_event SET type = 'x.y.z' WHERE opportunity_id = ${id}`)
       .catch((e: unknown) => e);
     expect(String((changed as { cause?: Error }).cause?.message)).toMatch(/append only/);
     const reader = actor(legalUser, "legal", ["sales.read"]);
     await expect(getBoard(db, reader, {}, deps)).resolves.toBeDefined();
-    await expect(createLead(db, reader, { title: "No", prospectName: "P" })).rejects.toBeInstanceOf(
-      Forbidden,
-    );
+    await expect(
+      createLead(db, reader, {
+        title: "No",
+        prospectName: "P",
+        prospectPhone: "069000000",
+        source: "phone",
+      }),
+    ).rejects.toBeInstanceOf(Forbidden);
     const nobody = actor(legalUser, "legal", []);
     await expect(getOpportunity(db, nobody, { id })).rejects.toBeInstanceOf(Forbidden);
   });
