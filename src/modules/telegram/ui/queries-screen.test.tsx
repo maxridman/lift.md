@@ -49,8 +49,11 @@ const report = (over: Partial<QueryReport> = {}): QueryReport => ({
       kind: "idle_start",
       origin: "structurer",
       proposal: { reason: "awaiting_parts", summary: "Stopped, waiting for a part" },
+      blocksLaunch: null,
     },
   ],
+  questions: [],
+  tasks: [],
   ...over,
 });
 
@@ -227,6 +230,7 @@ describe("QueriesScreen", () => {
           kind: "part",
           origin: "structurer",
           proposal: { part_name: "Contactor", quantity: 1, unit: "buc" },
+          blocksLaunch: null,
         },
       ],
     });
@@ -281,6 +285,7 @@ describe("QueriesScreen", () => {
           kind: "visit",
           origin: "structurer",
           proposal: { summary: "Old visit" },
+          blocksLaunch: null,
         },
       ],
     });

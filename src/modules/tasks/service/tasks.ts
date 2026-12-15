@@ -13,6 +13,7 @@ import {
   insertTask,
   selectSourceTasks,
   selectTask,
+  selectTasksByIds,
   selectTasks,
   selectRunningReminders,
   selectUnlinkedFromMessages,
@@ -26,6 +27,7 @@ import {
   listLinkedTasksSchema,
   listTasksSchema,
   purchaseTaskSchema,
+  queryTaskSchema,
   rosterTaskSchema,
   setTaskStatusSchema,
   taskIdSchema,
@@ -202,6 +204,52 @@ export async function createTask(
     ),
   );
   return { id };
+}
+
+/**
+ * Make Task on a Telegram query card (CRM revision 2 T3, ADR-090), in the
+ * caller's transaction: a task for the reviewer or someone else, linked to
+ * the report's lift or project (source `query`; the card keeps the link).
+ */
+export async function createQueryTask(
+  tx: DbExecutor,
+  ctx: ActorContext,
+  input: z.input<typeof queryTaskSchema>,
+  deps: Deps = {},
+): Promise<{ id: string }> {
+  authorize(ctx, WORK);
+  const data = queryTaskSchema.parse(input);
+  const by = actingUser(ctx, WORK);
+  await assertAssignee(tx, ctx, data.assigneeId);
+  const { id } = await insertNew(
+    tx,
+    ctx,
+    by,
+    {
+      title: data.title,
+      description: data.description,
+      assigneeId: data.assigneeId,
+      dueOn: data.dueOn ?? null,
+      elevatorId: data.elevatorId ?? null,
+      projectId: data.projectId ?? null,
+      source: "query",
+      sourceRef: null,
+      priority: data.priority,
+    },
+    clock(deps),
+  );
+  return { id };
+}
+
+/** These tasks, those the reader may see (a query card's tasks, ADR-090). */
+export async function listTasksByIds(
+  db: DbExecutor,
+  ctx: ActorContext,
+  ids: readonly string[],
+): Promise<Task[]> {
+  authorize(ctx, WORK);
+  const rows = await selectTasksByIds(db, ids.slice(0, LINKED_SHOWN * 4));
+  return rows.filter((r) => canSee(ctx, r));
 }
 
 /**

@@ -4141,7 +4141,17 @@
     "cardClosedReason": "Visit closed {time}: {reason}",
     "taskGiven": "📋 New task: {title}{due}",
     "taskReminder": "⏰ Reminder: {title}{due}",
-    "taskDue": " (due {day})"
+    "taskDue": " (due {day})",
+    "queryQuestion": "❓ A question from the office about your report{where}:",
+    "queryReplyHint": "Reply to this message to answer.",
+    "queryAnswered": "Thanks, your answer is with the office.",
+    "queryAlreadyAnswered": "This question was already answered; the office has your first answer.",
+    "askBlocksLaunch": "Does this stop the elevator's launch?",
+    "blocksLaunchYes": "⛔ Yes, blocks launch",
+    "blocksLaunchNo": "✅ No",
+    "blocksLaunchSaved": "Saved.",
+    "blocksLaunchNotYours": "Only the person who reported it can answer.",
+    "blocksLaunchNothing": "Nothing left to mark: this problem was already solved or closed."
   },
   "telegram": {
     "groups": {
@@ -4311,7 +4321,46 @@
       "mediaNoneHint": "Photos and videos sent to the bot show here, grouped by day and elevator.",
       "mediaTruncated": "Showing the newest {n}. Pick a day to see older ones.",
       "openReport": "Open report",
-      "voiceFrom": "Voice note from {name}"
+      "voiceFrom": "Voice note from {name}",
+      "someone": "someone",
+      "questionsTitle": "Questions",
+      "askedLine": "{by} asked {to}:",
+      "answerLine": "Answer: {answer}",
+      "noAnswerYet": "No answer yet",
+      "tasksTitle": "Tasks from this query",
+      "taskOpen": "Open",
+      "taskClosed": "Closed",
+      "blocksLaunch": "Blocks launch",
+      "notBlocking": "Doesn't block",
+      "ask": "Ask",
+      "askTitle": "Ask about {where}",
+      "askIntro": "The question goes to the person's private chat with the bot. Their reply to it shows here.",
+      "askTo": "Ask",
+      "askToHint": "Empty: the person who sent the report.",
+      "askText": "Question",
+      "askSend": "Send",
+      "asked": "Question sent",
+      "makeTask": "Make Task",
+      "makeTaskTitle": "Task about {where}",
+      "makeTaskIntro": "The task is linked to the elevator or project. The person gets it in the CRM and in Telegram.",
+      "taskMade": "Task made",
+      "archive": "Close and Archive",
+      "archiveTitle": "Close the query about {where}?",
+      "archiveDescription": "Its open items leave the queue without being applied, and its launch blockers are cleared. The sender is not told.",
+      "archived": "Query closed"
+    },
+    "blockers": {
+      "title": "Launch Blockers",
+      "description": "Problems installers reported from Telegram that stop the elevator's launch.",
+      "none": "Nothing blocks the launch.",
+      "solve": "Solved",
+      "solveTitle": "Mark this problem solved?",
+      "solveDescription": "It leaves the list. Its query in Installation Queries, if still open, stays.",
+      "solved": "Marked solved",
+      "confirmed": "Confirmed by the office",
+      "reportedBy": "{name}",
+      "part": "Part",
+      "other": "Problem"
     }
   },
   "sms": {
@@ -4644,7 +4693,8 @@
       "telegram": "Telegram",
       "roster": "Roster",
       "project": "Project",
-      "purchase": "Purchase"
+      "purchase": "Purchase",
+      "query": "Query"
     },
     "created": "Task given",
     "saved": "Task saved",

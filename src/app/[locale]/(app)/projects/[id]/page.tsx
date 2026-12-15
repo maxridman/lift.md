@@ -32,12 +32,15 @@ import type { TaskDetailView } from "@/modules/projects/ui/task-drawer";
 import { NoticePrompt } from "@/modules/notifications/ui/client-message-parts";
 import { linkedTaskViews } from "@/modules/tasks/ui/linked-tasks";
 import { LinkedTasksCard } from "@/modules/tasks/ui/linked-tasks-card";
+import { listLaunchBlockers } from "@/modules/telegram";
+import { LaunchBlockersCard } from "@/modules/telegram/ui/launch-blockers-card";
 import { type ActorContext, can } from "@/platform/actor";
 import { getDb } from "@/platform/db";
 import { DomainError } from "@/platform/problem";
 import { sortByLabel } from "@/ui";
 
 import { sendTemplates } from "../../_lib/client-messages";
+import { solveBlockerAction } from "../../admin/telegram/actions";
 import { createRequestAction } from "../../procurement/actions";
 import { orNotFound } from "../../register/_lib";
 import {
@@ -105,6 +108,11 @@ export default async function ProjectPage({
   const site = (await siteLabels(actor, [project.buildingId])).get(project.buildingId) ?? "—";
   const summary = await summarizer(locale, titles);
   const materials = await materialsFor(actor, locale, project, stages);
+  // Installers' problems that block the launch (CRM revision 2 T3, ADR-090).
+  const canSolveBlockers = can(actor, "telegram.review.installation");
+  const blockers = canSolveBlockers
+    ? await listLaunchBlockers(db, actor, { projectId: project.id })
+    : [];
   // General tasks about this project (an @mention in the installation group, ADR-076).
   const generalTasks = can(actor, "tasks.work")
     ? await linkedTaskViews(db, actor, { projectId: project.id })
@@ -197,21 +205,27 @@ export default async function ProjectPage({
         work: can(actor, "projects.task.work"),
       }}
       configuration={
-        <ConfigurationCard
-          projectId={project.id}
-          steps={configuration.steps.map((s) => ({
-            kind: s.kind as StepKind,
-            status: s.status as StepStatus,
-            version: s.version,
-            updatedBy: nameOf(s.updatedBy),
-            updatedAt: iso(s.updatedAt),
-          }))}
-          prepayment={project.salesContractId ? prepayment : undefined}
-          canManage={canManage}
-          showAmounts={can(actor, "billing.read") || can(actor, "sales.contract.read")}
-          open={open}
-          setStep={setStepAction}
-        />
+        <>
+          <LaunchBlockersCard
+            blockers={blockers.map((b) => ({ ...b, reportedAt: b.reportedAt.toISOString() }))}
+            {...(canSolveBlockers ? { solve: solveBlockerAction } : {})}
+          />
+          <ConfigurationCard
+            projectId={project.id}
+            steps={configuration.steps.map((s) => ({
+              kind: s.kind as StepKind,
+              status: s.status as StepStatus,
+              version: s.version,
+              updatedBy: nameOf(s.updatedBy),
+              updatedAt: iso(s.updatedAt),
+            }))}
+            prepayment={project.salesContractId ? prepayment : undefined}
+            canManage={canManage}
+            showAmounts={can(actor, "billing.read") || can(actor, "sales.contract.read")}
+            open={open}
+            setStep={setStepAction}
+          />
+        </>
       }
       permits={{
         open: configuration.permits.filter(

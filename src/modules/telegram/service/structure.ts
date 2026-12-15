@@ -35,6 +35,7 @@ import { botActor } from "./outbound";
 import { applyStatusNow } from "./status";
 import { selectVisitMessages, selectVisitSuggestions } from "../db/visits";
 import { askForPhoto, refreshCard } from "./visits";
+import { askBlocksLaunch } from "./query-actions";
 
 /**
  * A report's words to suggestions (M5 phase 6, ADR-063, F11). Runs when a
@@ -268,6 +269,8 @@ async function structureReport(
     });
     await applyReportedStop(tx, deps, options.requestId, locked, lockedTarget, rows, report, now());
     for (const r of rows) await askForPhoto(tx, locked, r);
+    // An installer's problem on a project: does it block the launch? (CRM revision 2 T3, ADR-090)
+    await askBlocksLaunch(tx, locked, rows);
     if (locked.visitId) await refreshCard(tx, locked.visitId);
     return { outcome: "structured" as const, count: rows.length };
   });

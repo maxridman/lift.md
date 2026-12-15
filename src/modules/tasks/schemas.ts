@@ -93,6 +93,12 @@ export const telegramTaskSchema = z.object({
   projectId: z.uuid().nullish(),
 });
 
+/** Make Task on a Telegram query card (CRM revision 2 T3, ADR-090): linked to its lift or project. */
+export const queryTaskSchema = createTaskSchema.extend({
+  elevatorId: z.uuid().nullish(),
+  projectId: z.uuid().nullish(),
+});
+
 /** A note on a task (ADR-083). */
 export const addTaskNoteSchema = z.object({
   taskId: z.uuid(),

@@ -4141,7 +4141,17 @@
     "cardClosedReason": "Vizită închisă {time}: {reason}",
     "taskGiven": "📋 Sarcină nouă: {title}{due}",
     "taskReminder": "⏰ Memento: {title}{due}",
-    "taskDue": " (termen {day})"
+    "taskDue": " (termen {day})",
+    "queryQuestion": "❓ O întrebare de la birou despre raportul dvs.{where}:",
+    "queryReplyHint": "Răspundeți la acest mesaj (Reply) ca să răspundeți.",
+    "queryAnswered": "Mulțumim, răspunsul dvs. a ajuns la birou.",
+    "queryAlreadyAnswered": "La această întrebare s-a răspuns deja; biroul are primul răspuns.",
+    "askBlocksLaunch": "Asta oprește lansarea ascensorului?",
+    "blocksLaunchYes": "⛔ Da, blochează lansarea",
+    "blocksLaunchNo": "✅ Nu",
+    "blocksLaunchSaved": "Salvat.",
+    "blocksLaunchNotYours": "Doar cine a raportat poate răspunde.",
+    "blocksLaunchNothing": "Nu mai e nimic de marcat: problema a fost deja rezolvată sau închisă."
   },
   "telegram": {
     "groups": {
@@ -4311,7 +4321,46 @@
       "mediaNoneHint": "Fotografiile și videoclipurile trimise botului apar aici, grupate pe zi și ascensor.",
       "mediaTruncated": "Se afișează cele mai noi {n}. Alegeți o zi pentru cele mai vechi.",
       "openReport": "Deschide raportul",
-      "voiceFrom": "Mesaj vocal de la {name}"
+      "voiceFrom": "Mesaj vocal de la {name}",
+      "someone": "cineva",
+      "questionsTitle": "Întrebări",
+      "askedLine": "{by} l-a întrebat pe {to}:",
+      "answerLine": "Răspuns: {answer}",
+      "noAnswerYet": "Încă fără răspuns",
+      "tasksTitle": "Sarcini din această interogare",
+      "taskOpen": "Deschisă",
+      "taskClosed": "Închisă",
+      "blocksLaunch": "Blochează lansarea",
+      "notBlocking": "Nu blochează",
+      "ask": "Întreabă",
+      "askTitle": "Întrebare despre {where}",
+      "askIntro": "Întrebarea ajunge în chatul privat al persoanei cu botul. Răspunsul ei apare aici.",
+      "askTo": "Întreabă pe",
+      "askToHint": "Gol: cel care a trimis raportul.",
+      "askText": "Întrebare",
+      "askSend": "Trimite",
+      "asked": "Întrebare trimisă",
+      "makeTask": "Creează sarcină",
+      "makeTaskTitle": "Sarcină despre {where}",
+      "makeTaskIntro": "Sarcina e legată de ascensor sau proiect. Persoana o primește în CRM și în Telegram.",
+      "taskMade": "Sarcină creată",
+      "archive": "Închide și arhivează",
+      "archiveTitle": "Închideți interogarea despre {where}?",
+      "archiveDescription": "Punctele deschise ies din coadă fără să fie aplicate, iar blocajele lansării se șterg. Expeditorul nu este anunțat.",
+      "archived": "Interogare închisă"
+    },
+    "blockers": {
+      "title": "Blocaje la lansare",
+      "description": "Probleme raportate de montatori în Telegram care opresc lansarea ascensorului.",
+      "none": "Nimic nu blochează lansarea.",
+      "solve": "Rezolvat",
+      "solveTitle": "Marcați problema ca rezolvată?",
+      "solveDescription": "Iese din listă. Interogarea ei din Interogări Montaj, dacă e deschisă, rămâne.",
+      "solved": "Marcat rezolvat",
+      "confirmed": "Confirmat de birou",
+      "reportedBy": "{name}",
+      "part": "Piesă",
+      "other": "Problemă"
     }
   },
   "sms": {
@@ -4644,7 +4693,8 @@
       "telegram": "Telegram",
       "roster": "Grafic",
       "project": "Proiect",
-      "purchase": "Achiziție"
+      "purchase": "Achiziție",
+      "query": "Interogare"
     },
     "created": "Sarcină dată",
     "saved": "Sarcină salvată",

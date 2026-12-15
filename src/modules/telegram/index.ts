@@ -105,3 +105,21 @@ export { listReportMedia, type ReportHit, type ReportMedia, searchReports } from
 
 export { sendTaskNotice, TASK_NOTICE_SUBSCRIBER } from "./service/task-notice";
 export { VISIT_REPORTED } from "./service/visits";
+export {
+  archiveQuery,
+  askQuery,
+  type LaunchBlocker,
+  listAskablePeople,
+  listLaunchBlockers,
+  makeQueryTask,
+  type QueryQuestion,
+  type QueryTaskView,
+  solveLaunchBlocker,
+} from "./service/query-actions";
+export {
+  archiveQuerySchema,
+  askQuerySchema,
+  projectBlockersSchema,
+  queryTaskFormSchema,
+  solveBlockerSchema,
+} from "./schemas";

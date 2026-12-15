@@ -51,6 +51,7 @@ import { selectChatById } from "../db/chats";
 import { retireItem, showLiftCard } from "./lift-card";
 import { type IntakeStep, type Sender, senderOf, type Translate } from "./sender";
 import { SUGGESTION_CREATED } from "./structure";
+import { askBlocksLaunch } from "./query-actions";
 import {
   ACTION_LABEL,
   askForPhoto,
@@ -751,6 +752,8 @@ export async function addSuggestion(
     payload: { messageId: root.id, suggestionIds: [id] },
   });
   if (target.kind === "elevator") await askForPhoto(tx, root, { id, kind, proposal });
+  // An installer's missing part: does it block the launch? (CRM revision 2 T3, ADR-090)
+  if (target.kind === "project") await askBlocksLaunch(tx, root, [{ kind, targetKind: "project" }]);
   // A technician's stop or return changes the lift's status at once (Max, 2026-12-14).
   if (target.kind === "elevator" && (isStop(action) || action === "back")) {
     const applied = await applyStatusNow(
