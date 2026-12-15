@@ -135,8 +135,13 @@ export default async function ProjectPage({
         plannedStart: project.plannedStart,
         plannedEnd: project.plannedEnd,
         description: project.description,
-        salesOffer: salesLink
-          ? { number: salesLink.offerNumber, opportunityId: salesLink.opportunityId }
+        salesOffer: project.salesContractId
+          ? {
+              number: salesLink?.offerNumber ?? null,
+              opportunityId: salesLink?.opportunityId ?? null,
+              contractId: project.salesContractId,
+              canOpenContract: can(actor, "sales.contract.read"),
+            }
           : null,
         version: project.version,
         stages: stages.map((s) => ({

@@ -1,8 +1,10 @@
 /**
  * The sales pipeline (pure, M6 phase 1, ADR-059). An opportunity sits in one
  * board column. A lead may be only a prospect's name; from Qualified on it
- * needs a client and a building of that client. Won is reached only by an
- * approved offer (phase 4); Lost needs a reason and is left only by reopening.
+ * needs a client and a building of that client, except Offer: an offer may
+ * be drafted for a prospect, and the client is added before approval (CRM
+ * revision 2, ADR-082). Won is reached only by an approved offer or a sales
+ * contract made by hand; Lost needs a reason and is left only by reopening.
  */
 export const OPPORTUNITY_STAGES = [
   "lead",
@@ -49,8 +51,9 @@ export interface MoveState extends PipelineState {
 export const isOpen = (stage: OpportunityStage): stage is OpenStage =>
   (OPEN_STAGES as readonly string[]).includes(stage);
 
-/** Does this stage need a client and building? */
-export const needsClient = (stage: OpportunityStage) => stage !== "lead" && stage !== "lost";
+/** Does this stage need a client and building? (Offer does not: ADR-082.) */
+export const needsClient = (stage: OpportunityStage) =>
+  stage === "qualified" || stage === "specification" || stage === "won";
 
 /**
  * A move by hand from the column the person saw (`from`) to `to`. A stale
@@ -89,9 +92,15 @@ export function reopenTo(
   return { ok: true, stage: state.hasClient ? "qualified" : "lead" };
 }
 
-/** Qualifying: a lead gets its client and building and moves to Qualified. */
+/**
+ * Qualifying: a lead gets its client and building and moves to Qualified.
+ * An opportunity in Offer without a client (a prospect's offer, ADR-082)
+ * gets them too and stays in Offer.
+ */
 export function checkQualify(
-  stage: OpportunityStage,
-): { ok: true } | { ok: false; code: "not_a_lead" } {
-  return stage === "lead" ? { ok: true } : { ok: false, code: "not_a_lead" };
+  state: PipelineState,
+): { ok: true; stage: OpenStage } | { ok: false; code: "not_a_lead" } {
+  if (state.stage === "lead") return { ok: true, stage: "qualified" };
+  if (state.stage === "offer" && !state.hasClient) return { ok: true, stage: "offer" };
+  return { ok: false, code: "not_a_lead" };
 }

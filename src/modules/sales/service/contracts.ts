@@ -4,9 +4,10 @@ import { recordAudit } from "@/modules/audit";
 import { listPermissionHolders } from "@/modules/identity";
 import { notifyUsers } from "@/modules/notifications";
 import { createContract } from "@/modules/register";
-import { actingUser, type ActorContext, authorize } from "@/platform/actor";
+import { actingUser, type ActorContext, authorize, can } from "@/platform/actor";
 import { todayInChisinau } from "@/platform/dates";
 import type { Db, DbExecutor, Tx } from "@/platform/db/transaction";
+import { newId } from "@/platform/ids";
 import { emit, markProcessed } from "@/platform/outbox";
 import { Conflict, NotFound } from "@/platform/problem";
 
@@ -15,6 +16,7 @@ import {
   markContractRegistered,
   markMilestonesDue,
   type MilestoneListRow,
+  type MilestoneRow,
   selectAllMilestones,
   selectContractForProject,
   selectContractOfProject,
@@ -29,8 +31,24 @@ import {
   setContractProject,
   updateMilestoneTerms,
 } from "../db/offers";
-import { listContractsSchema, registerContractSchema, updateMilestonesSchema } from "../schemas";
+import { lockBoard, updateOpportunityRow } from "../db/opportunities";
+import {
+  insertMilestones,
+  insertSalesContract,
+  selectLatestOffer,
+  selectMilestoneContracts,
+} from "../db/offers";
+import { checkMilestones } from "../engine/milestones";
+import { isOpen, type OpportunityStage } from "../engine/pipeline";
+import {
+  createManualContractSchema,
+  listContractsSchema,
+  registerContractSchema,
+  salesContractIdSchema,
+  updateMilestonesSchema,
+} from "../schemas";
 import { recordOpportunityEvent } from "./history";
+import { assertBuildingOfClient, lockOpportunity, toColumnEnd } from "./opportunities";
 
 /**
  * Sales contracts after approval (M6 phases 6-7, ADR-059): the project made
@@ -83,8 +101,10 @@ export async function linkContractProject(
 
 export interface SalesContractLink {
   id: string;
-  opportunityId: string;
-  offerNumber: string;
+  /** Null for a contract made by hand without a lead (ADR-082). */
+  opportunityId: string | null;
+  /** Null for a contract made by hand. */
+  offerNumber: string | null;
 }
 
 /** Names sales contracts for other modules' pages (sales.read); unknown ids are left out. */
@@ -121,8 +141,14 @@ export async function getContractForProject(
   authorize(ctx, READ);
   const { id } = z.object({ id: z.uuid() }).parse(input);
   const row = await selectContractForProject(db, id);
-  if (!row?.approvedBy) return undefined;
-  return { ...row, approvedBy: row.approvedBy };
+  // Only an approved offer's contract hands off to projects (not one made by hand).
+  if (!row?.approvedBy || !row.offerNumber || !row.opportunityId) return undefined;
+  return {
+    ...row,
+    approvedBy: row.approvedBy,
+    offerNumber: row.offerNumber,
+    opportunityId: row.opportunityId,
+  };
 }
 
 // ---- Registration and milestones (M6 phase 7) ----
@@ -216,7 +242,19 @@ export async function listSalesContracts(
   input: z.input<typeof listContractsSchema> = {},
 ): Promise<SalesContractSummary[]> {
   authorize(ctx, CONTRACT_READ);
-  return selectContracts(db, listContractsSchema.parse(input));
+  const rows = await selectContracts(db, listContractsSchema.parse(input));
+  return rows.map((c) => maskTitle(ctx, c));
+}
+
+/**
+ * The title of an offer's contract comes from its opportunity, which may
+ * name the client: without sales.read it is the offer number instead.
+ */
+function maskTitle<C extends { origin: string; offerNumber: string | null; title: string }>(
+  ctx: ActorContext,
+  c: C,
+): C {
+  return c.origin === "offer" && !can(ctx, READ) ? { ...c, title: c.offerNumber ?? "—" } : c;
 }
 
 export type MilestoneSummary = MilestoneListRow & { due: boolean };
@@ -470,4 +508,221 @@ export async function signingMilestones(
   salesContractId: string,
 ): Promise<{ amountBani: bigint; statementId: string | null }[]> {
   return selectSigningMilestones(db, z.uuid().parse(salesContractId));
+}
+
+// ---- Contracts made by hand and the contract page (CRM revision 2 PR E, ADR-082) ----
+
+/**
+ * Legal records a contract agreed outside an offer: client and building,
+ * subject, kind, number, signing date, total and payment milestones (they
+ * must add up to the total). It is registered at once (a register contract
+ * of kind installation or supply in the same transaction), so its signing
+ * milestones fall due as for an offer's. Given an open opportunity (needs
+ * sales.write too), the contract wins it, and a prospect becomes the client.
+ */
+export async function createManualContract(
+  db: Db,
+  ctx: ActorContext,
+  input: z.input<typeof createManualContractSchema>,
+  deps: Deps = {},
+): Promise<{ id: string; registerContractId: string }> {
+  authorize(ctx, REGISTER);
+  authorize(ctx, REGISTER_WRITE);
+  const data = createManualContractSchema.parse(input);
+  if (data.opportunityId) authorize(ctx, LINK);
+  const by = actingUser(ctx, REGISTER);
+  const at = (deps.now ?? (() => new Date()))();
+  const plan = data.milestones.map((m) => ({
+    label: m.label,
+    amountBani: m.amountBani,
+    dueKind: m.dueKind,
+    dueStage: m.dueStage ?? null,
+    dueOn: m.dueOn ?? null,
+  }));
+  const check = checkMilestones(plan, data.totalGrossBani);
+  if (!check.ok) {
+    throw new Conflict(check.code, [
+      {
+        path: check.index === undefined ? "milestones" : `milestones.${check.index}`,
+        code: check.code,
+      },
+    ]);
+  }
+  // No project is made for a contract made by hand, so a stage never completes.
+  const staged = plan.findIndex((m) => m.dueKind === "stage");
+  if (staged >= 0) {
+    throw new Conflict("stage_needs_project", [
+      { path: `milestones.${staged}.dueKind`, code: "stage_needs_project" },
+    ]);
+  }
+  await assertBuildingOfClient(db, ctx, data.clientId, data.buildingId);
+  const id = newId(at);
+  return db.transaction(async (tx) => {
+    const opportunityId = data.opportunityId
+      ? await winOpportunity(tx, ctx, data.opportunityId, data, by, at)
+      : null;
+    await insertSalesContract(tx, {
+      id,
+      offerId: null,
+      opportunityId,
+      origin: "manual",
+      title: data.title,
+      clientId: data.clientId,
+      buildingId: data.buildingId,
+      totalGrossBani: data.totalGrossBani,
+      createdBy: by,
+      createdAt: at,
+    });
+    await insertMilestones(
+      tx,
+      plan.map((m, position) => ({
+        id: newId(at),
+        contractId: id,
+        position,
+        ...m,
+        createdBy: by,
+        createdAt: at,
+        updatedBy: by,
+        updatedAt: at,
+      })),
+    );
+    // register.createContract opens a savepoint inside this transaction.
+    const { id: registerContractId } = await createContract(tx as unknown as Db, ctx, {
+      clientId: data.clientId,
+      kind: data.kind,
+      number: data.number,
+      signedOn: data.signedOn,
+      validFrom: data.signedOn,
+      validUntil: null,
+      paymentTermsDays: data.paymentTermsDays,
+      idleFeePolicy: "no_adjustment",
+    });
+    await markContractRegistered(tx, id, {
+      registerContractId,
+      registeredBy: by,
+      registeredAt: at,
+    });
+    await recordAudit(tx, ctx, {
+      action: "sales.contract.create",
+      entityType: "sales_contract",
+      entityId: id,
+      before: null,
+      after: {
+        origin: "manual",
+        opportunityId,
+        clientId: data.clientId,
+        buildingId: data.buildingId,
+        kind: data.kind,
+        number: data.number,
+        registerContractId,
+        totalGrossBani: data.totalGrossBani.toString(),
+        milestones: plan.map((m) => ({ ...m, amountBani: m.amountBani.toString() })),
+      },
+    });
+    await recordOpportunityEvent(tx, ctx, {
+      opportunityId,
+      type: "contract.registered",
+      data: { number: data.number, kind: data.kind },
+      at,
+    });
+    await emit(tx, ctx, {
+      type: CONTRACT_REGISTERED,
+      aggregateType: "sales_contract",
+      aggregateId: id,
+      payload: {
+        contractId: id,
+        registerContractId,
+        opportunityId,
+        projectId: null,
+        number: data.number,
+        offerNumber: null,
+        registeredBy: by,
+      },
+    });
+    return { id, registerContractId };
+  });
+}
+
+/** The opportunity a contract made by hand wins: open, no live offer, on the same site. */
+async function winOpportunity(
+  tx: Tx,
+  ctx: ActorContext,
+  opportunityId: string,
+  site: { clientId: string; buildingId: string },
+  by: string,
+  at: Date,
+): Promise<string> {
+  await lockBoard(tx);
+  const o = await lockOpportunity(tx, opportunityId);
+  if (!isOpen(o.stage as OpportunityStage)) throw new Conflict("opportunity_closed");
+  if (o.clientId && (o.clientId !== site.clientId || o.buildingId !== site.buildingId)) {
+    throw new Conflict("site_mismatch", [{ path: "site", code: "site_mismatch" }]);
+  }
+  const latest = await selectLatestOffer(tx, o.id);
+  if (latest && (latest.status === "draft" || latest.status === "submitted")) {
+    throw new Conflict("offer_live");
+  }
+  const position = await toColumnEnd(tx, o, "won");
+  await updateOpportunityRow(
+    tx,
+    o.id,
+    { stage: "won", position, closedAt: at, clientId: site.clientId, buildingId: site.buildingId },
+    by,
+    at,
+  );
+  await recordAudit(tx, ctx, {
+    action: "sales.opportunity.won",
+    entityType: "opportunity",
+    entityId: o.id,
+    before: { stage: o.stage, clientId: o.clientId, buildingId: o.buildingId },
+    after: { stage: "won", clientId: site.clientId, buildingId: site.buildingId },
+    reason: "contract made by hand",
+  });
+  await recordOpportunityEvent(tx, ctx, {
+    opportunityId: o.id,
+    type: "opportunity.moved",
+    data: { from: o.stage, to: "won" },
+    at,
+  });
+  return o.id;
+}
+
+export interface SalesContractDetail {
+  contract: ContractListRow;
+  milestones: (MilestoneRow & { due: boolean })[];
+}
+
+/**
+ * One sales contract with its milestones, for the contract page
+ * (sales.contract.read). The title of an offer's contract comes from its
+ * opportunity, which may name the client: without sales.read it is the
+ * offer number instead.
+ */
+export async function getSalesContract(
+  db: DbExecutor,
+  ctx: ActorContext,
+  input: z.input<typeof salesContractIdSchema>,
+  deps: Deps = {},
+): Promise<SalesContractDetail> {
+  authorize(ctx, CONTRACT_READ);
+  const { id } = salesContractIdSchema.parse(input);
+  const [contract] = await selectContracts(db, { id });
+  if (!contract) throw new NotFound();
+  const today = todayInChisinau((deps.now ?? (() => new Date()))());
+  const milestones = (await selectMilestones(db, contract.id)).map((m) => ({
+    ...m,
+    due: m.dueAt !== null || (m.dueKind === "date" && m.dueOn !== null && m.dueOn <= today),
+  }));
+  return { contract: maskTitle(ctx, contract), milestones };
+}
+
+/** Names milestones and their contracts for billing's statement page (sales.contract.read). */
+export async function describeMilestones(
+  db: DbExecutor,
+  ctx: ActorContext,
+  input: { ids: readonly string[] },
+): Promise<{ id: string; contractId: string; label: string }[]> {
+  authorize(ctx, CONTRACT_READ);
+  const ids = z.array(z.uuid()).max(200).parse(input.ids);
+  return selectMilestoneContracts(db, ids);
 }

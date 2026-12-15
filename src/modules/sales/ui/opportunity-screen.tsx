@@ -186,7 +186,7 @@ export function OpportunityScreen({
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
-              {o.stage === "lead" ? (
+              {o.stage === "lead" || (o.stage === "offer" && o.site === null) ? (
                 <Button iconLeft={<UserCheck />} onClick={() => setDialog("qualify")}>
                   {t("qualify")}
                 </Button>
@@ -332,7 +332,7 @@ export function OpportunityScreen({
           fields={leadFields(t, {
             sites,
             owners,
-            siteRequired: o.stage !== "lead",
+            siteRequired: o.stage !== "lead" && o.site !== null,
             ownerRequired: true,
           })}
           action={actions.update}

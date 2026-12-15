@@ -40,6 +40,7 @@ export function StatementScreen({
   clientName,
   clientHref,
   contractHref,
+  milestone,
   approve,
   correct,
   addManual,
@@ -50,6 +51,11 @@ export function StatementScreen({
   clientHref: string | null;
   /** Null without register.read: the contract page would be a 404. */
   contractHref: string | null;
+  /**
+   * The sales contract milestone this statement bills (CRM revision 2 PR E),
+   * with sales.contract.read: its label and the contract page.
+   */
+  milestone?: { label: string; href: string } | null;
   /** Present only with approve and generate permissions. */
   approve?: (values: unknown) => Promise<ActionResult<unknown>>;
   /** Present only with correct and generate permissions (M2 phase 9). */
@@ -295,6 +301,18 @@ export function StatementScreen({
                   contract
                 ),
               },
+              ...(milestone
+                ? [
+                    {
+                      label: t("statement.milestone"),
+                      value: (
+                        <Link href={milestone.href} className="text-primary hover:underline">
+                          {milestone.label}
+                        </Link>
+                      ),
+                    },
+                  ]
+                : []),
               { label: t("statement.number"), value: statement.number ?? t("statement.noNumber") },
               { label: t("statement.version"), value: `v${c.versionNo}` },
               { label: t("statement.net"), value: <MoneyText bani={c.netBani} /> },

@@ -101,10 +101,11 @@ export async function issueMilestoneStatement(
     if (!building) throw new Conflict("building_missing");
     const rule = await projectWorkVatRule(tx, building.type, issueDate);
     if (!rule) throw new Conflict("no_vat_rule");
+    // An offer's milestones bill with the VAT the offer was priced with; a contract
+    // made by hand (ADR-082) has no offer and bills with today's rule for the building.
     if (
-      !m.offerVat ||
-      m.offerVat.treatment !== rule.treatment ||
-      m.offerVat.rateBp !== rule.rateBp
+      m.origin === "offer" &&
+      (!m.offerVat || m.offerVat.treatment !== rule.treatment || m.offerVat.rateBp !== rule.rateBp)
     ) {
       throw new Conflict("vat_changed_since_offer");
     }

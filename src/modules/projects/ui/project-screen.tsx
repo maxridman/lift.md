@@ -57,7 +57,13 @@ export interface ProjectView {
   plannedEnd: string | null;
   description: string | null;
   /** The sales offer behind the project (M6 phase 6), when the reader may open sales. */
-  salesOffer?: { number: string; opportunityId: string } | null;
+  /** The sales contract it came from: its offer (with sales.read), and the contract page when allowed. */
+  salesOffer?: {
+    number: string | null;
+    opportunityId: string | null;
+    contractId: string;
+    canOpenContract: boolean;
+  } | null;
   version: number;
   stages: {
     kind: Stage;
@@ -376,7 +382,7 @@ export function ProjectScreen({
                         label: t("plannedEnd"),
                         value: project.plannedEnd ? <DateText value={project.plannedEnd} /> : "—",
                       },
-                      ...(project.salesOffer
+                      ...(project.salesOffer?.number && project.salesOffer.opportunityId
                         ? [
                             {
                               label: t("salesOffer"),
@@ -386,6 +392,21 @@ export function ProjectScreen({
                                   className="font-medium text-primary hover:underline"
                                 >
                                   {project.salesOffer.number}
+                                </Link>
+                              ),
+                            },
+                          ]
+                        : []),
+                      ...(project.salesOffer?.canOpenContract
+                        ? [
+                            {
+                              label: t("salesContract"),
+                              value: (
+                                <Link
+                                  href={`/sales/contracts/${project.salesOffer.contractId}`}
+                                  className="font-medium text-primary hover:underline"
+                                >
+                                  {t("openContract")}
                                 </Link>
                               ),
                             },

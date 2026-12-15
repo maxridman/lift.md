@@ -232,7 +232,7 @@ export async function selectSalesContract(
 export async function selectContractLinks(
   db: DbExecutor,
   ids: readonly string[],
-): Promise<{ id: string; opportunityId: string; offerNumber: string }[]> {
+): Promise<{ id: string; opportunityId: string | null; offerNumber: string | null }[]> {
   if (!ids.length) return [];
   return db
     .select({
@@ -241,7 +241,7 @@ export async function selectContractLinks(
       offerNumber: offer.number,
     })
     .from(salesContract)
-    .innerJoin(offer, eq(offer.id, salesContract.offerId))
+    .leftJoin(offer, eq(offer.id, salesContract.offerId))
     .where(inArray(salesContract.id, [...ids]));
 }
 
@@ -266,11 +266,11 @@ export async function selectContractForProject(db: DbExecutor, id: string) {
       buildingId: salesContract.buildingId,
       offerNumber: offer.number,
       approvedBy: offer.decidedBy,
-      title: opportunity.title,
+      title: sql<string>`coalesce(${opportunity.title}, ${salesContract.title})`,
     })
     .from(salesContract)
-    .innerJoin(offer, eq(offer.id, salesContract.offerId))
-    .innerJoin(opportunity, eq(opportunity.id, salesContract.opportunityId))
+    .leftJoin(offer, eq(offer.id, salesContract.offerId))
+    .leftJoin(opportunity, eq(opportunity.id, salesContract.opportunityId))
     .where(eq(salesContract.id, id));
   return row;
 }
@@ -321,21 +321,31 @@ export async function markMilestonesDue(
 }
 
 export interface ContractListRow extends SalesContractRow {
-  offerNumber: string;
+  /** The offer's number; null for a contract made by hand (ADR-082). */
+  offerNumber: string | null;
   title: string;
 }
 
 /** Sales contracts, newest first (at most 500), with their offer number and title. */
 export async function selectContracts(
   db: DbExecutor,
-  f: { status?: string },
+  f: { status?: string; id?: string },
 ): Promise<ContractListRow[]> {
   const rows = await db
-    .select({ c: salesContract, offerNumber: offer.number, title: opportunity.title })
+    .select({
+      c: salesContract,
+      offerNumber: offer.number,
+      title: sql<string>`coalesce(${opportunity.title}, ${salesContract.title})`,
+    })
     .from(salesContract)
-    .innerJoin(offer, eq(offer.id, salesContract.offerId))
-    .innerJoin(opportunity, eq(opportunity.id, salesContract.opportunityId))
-    .where(f.status ? eq(salesContract.status, f.status) : undefined)
+    .leftJoin(offer, eq(offer.id, salesContract.offerId))
+    .leftJoin(opportunity, eq(opportunity.id, salesContract.opportunityId))
+    .where(
+      and(
+        f.status ? eq(salesContract.status, f.status) : undefined,
+        f.id ? eq(salesContract.id, f.id) : undefined,
+      ),
+    )
     .orderBy(desc(salesContract.createdAt))
     .limit(500);
   return rows.map((r) => ({ ...r.c, offerNumber: r.offerNumber, title: r.title }));
@@ -343,8 +353,8 @@ export async function selectContracts(
 
 export interface MilestoneListRow extends MilestoneRow {
   clientId: string;
-  opportunityId: string;
-  offerNumber: string;
+  opportunityId: string | null;
+  offerNumber: string | null;
   registerContractId: string | null;
   contractStatus: string;
 }
@@ -365,7 +375,7 @@ export async function selectAllMilestones(
     })
     .from(contractMilestone)
     .innerJoin(salesContract, eq(salesContract.id, contractMilestone.contractId))
-    .innerJoin(offer, eq(offer.id, salesContract.offerId))
+    .leftJoin(offer, eq(offer.id, salesContract.offerId))
     .where(
       and(
         sql`${salesContract.status} <> 'cancelled'`,
@@ -402,8 +412,10 @@ export interface MilestoneForBilling {
   registerContractId: string | null;
   clientId: string;
   buildingId: string;
-  opportunityId: string;
-  offerNumber: string;
+  opportunityId: string | null;
+  /** `offer` or `manual` (ADR-082): a manual contract has no offer to compare VAT with. */
+  origin: string;
+  offerNumber: string | null;
   /** The VAT the approved offer priced with (all its lines share one rule). */
   offerVat: { treatment: string; rateBp: number } | null;
 }
@@ -440,19 +452,22 @@ export async function selectMilestoneForBilling(
       clientId: salesContract.clientId,
       buildingId: salesContract.buildingId,
       opportunityId: salesContract.opportunityId,
+      origin: salesContract.origin,
       offerId: offer.id,
       offerNumber: offer.number,
     })
     .from(contractMilestone)
     .innerJoin(salesContract, eq(salesContract.id, contractMilestone.contractId))
-    .innerJoin(offer, eq(offer.id, salesContract.offerId))
+    .leftJoin(offer, eq(offer.id, salesContract.offerId))
     .where(eq(contractMilestone.id, id));
   if (!row) return undefined;
-  const [line] = await tx
-    .select({ treatment: offerLine.vatTreatment, rateBp: offerLine.vatRateBp })
-    .from(offerLine)
-    .where(eq(offerLine.offerId, row.offerId))
-    .limit(1);
+  const [line] = row.offerId
+    ? await tx
+        .select({ treatment: offerLine.vatTreatment, rateBp: offerLine.vatRateBp })
+        .from(offerLine)
+        .where(eq(offerLine.offerId, row.offerId))
+        .limit(1)
+    : [];
   return {
     id: row.m.id,
     label: row.m.label,
@@ -468,6 +483,7 @@ export async function selectMilestoneForBilling(
     clientId: row.clientId,
     buildingId: row.buildingId,
     opportunityId: row.opportunityId,
+    origin: row.origin,
     offerNumber: row.offerNumber,
     offerVat: line ?? null,
   };
@@ -495,4 +511,20 @@ export async function setMilestoneStatement(
     )
     .returning({ id: contractMilestone.id });
   return rows.length === 1;
+}
+
+/** Milestones by id with their contract, for links from billing statements (CRM revision 2 PR E). */
+export async function selectMilestoneContracts(
+  db: DbExecutor,
+  ids: readonly string[],
+): Promise<{ id: string; contractId: string; label: string }[]> {
+  if (!ids.length) return [];
+  return db
+    .select({
+      id: contractMilestone.id,
+      contractId: contractMilestone.contractId,
+      label: contractMilestone.label,
+    })
+    .from(contractMilestone)
+    .where(inArray(contractMilestone.id, [...ids]));
 }

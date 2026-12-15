@@ -9,6 +9,7 @@ import { formatDate } from "@/platform/dates";
 
 import type { ActionResult } from "@/platform/action";
 import {
+  Alert,
   Button,
   Card,
   ConfirmDialog,
@@ -21,14 +22,15 @@ import {
   useActionRunner,
 } from "@/ui";
 
-import { DUE_KINDS, DUE_STAGES } from "../engine/milestones";
 import { type OfferVat, priceOffer } from "../engine/offer";
 import {
   approveOfferSchema,
-  MAX_MILESTONES,
+  draftOfferSchema,
+  OFFER_BUILDING_TYPES,
   MAX_OFFER_LINES,
   updateOfferDraftSchema,
 } from "../schemas";
+import { milestoneRowsField, plannedBani } from "./milestone-fields";
 
 /*
  * The offers of one opportunity (M6 phase 5): every version, newest first,
@@ -105,7 +107,7 @@ export interface OfferActions {
 
 const NEW_LINE = { description: "", quantity: "1", unit: "buc", unitPriceBani: null };
 
-type Dialog = null | "edit" | "submit" | "approve" | "return";
+type Dialog = null | "edit" | "submit" | "approve" | "return" | "prospect";
 
 /** "2.500" -> "2.5", "10" stays "10" (only decimals lose trailing zeros). */
 export function trimQuantity(q: string): string {
@@ -140,6 +142,7 @@ export function OffersPanel({
   canDraft,
   canWrite,
   canApprove,
+  prospect = false,
   actions,
 }: {
   opportunityId: string;
@@ -151,6 +154,11 @@ export function OffersPanel({
   /** Drafts may be edited and submitted. */
   canWrite: boolean;
   canApprove: boolean;
+  /**
+   * No client yet (ADR-082): the first draft asks for the building type and
+   * document language, and approval waits until sales adds the client.
+   */
+  prospect?: boolean;
   actions: OfferActions;
 }) {
   const t = useTranslations("sales.offers");
@@ -175,6 +183,10 @@ export function OffersPanel({
             loading={drafting}
             disabled={drafting}
             onClick={() => {
+              if (prospect && !returned) {
+                setDialog("prospect");
+                return;
+              }
               setDrafting(true);
               // A refusal is already shown by the runner.
               run(
@@ -334,9 +346,16 @@ export function OffersPanel({
                   </Button>
                 </div>
               ) : null}
+              {o.status === "submitted" && canApprove && prospect ? (
+                <Alert tone="info">{t("clientBeforeApproval")}</Alert>
+              ) : null}
               {o.status === "submitted" && canApprove ? (
                 <div className="flex flex-wrap gap-2">
-                  <Button iconLeft={<CircleCheck />} onClick={() => setDialog("approve")}>
+                  <Button
+                    iconLeft={<CircleCheck />}
+                    disabled={prospect}
+                    onClick={() => setDialog("approve")}
+                  >
                     {t("approve")}
                   </Button>
                   <Button
@@ -428,6 +447,42 @@ export function OffersPanel({
           success={t("saved")}
         />
       ) : null}
+      {dialog === "prospect" ? (
+        <SchemaFormDrawer
+          open
+          onOpenChange={close}
+          formId="offer-prospect"
+          title={t("new")}
+          intro={t("prospectIntro")}
+          schema={draftOfferSchema}
+          defaults={{ opportunityId, buildingType: "residential", documentLocale: "ro" }}
+          fields={[
+            {
+              name: "buildingType",
+              kind: "select",
+              label: t("buildingType"),
+              hint: t("buildingTypeHint"),
+              required: true,
+              options: OFFER_BUILDING_TYPES.map((b) => ({
+                value: b,
+                label: t(`buildingTypes.${b}`),
+              })),
+            },
+            {
+              name: "documentLocale",
+              kind: "select",
+              label: t("documentLocale"),
+              required: true,
+              options: [
+                { value: "ro", label: "Română" },
+                { value: "ru", label: "Русский" },
+              ],
+            },
+          ]}
+          action={actions.draft}
+          success={t("drafted")}
+        />
+      ) : null}
       {dialog === "approve" && live && approveTotal !== null ? (
         <SchemaFormDrawer
           open
@@ -450,58 +505,11 @@ export function OffersPanel({
             ],
           }}
           fields={[
-            {
-              name: "milestones",
-              label: t("milestones"),
-              kind: "rows",
-              rows: {
-                legend: (i) => t("milestone", { index: i + 1 }),
-                add: {
-                  label: t("addMilestone"),
-                  removeLabel: t("removeMilestone"),
-                  row: {
-                    label: "",
-                    amountBani: null,
-                    dueKind: "stage",
-                    dueStage: "installation",
-                    dueOn: null,
-                  },
-                  max: MAX_MILESTONES,
-                },
-                fields: [
-                  { name: "label", label: t("milestoneLabel"), required: true },
-                  { name: "amountBani", label: t("amount"), kind: "money", required: true },
-                  {
-                    name: "dueKind",
-                    label: t("due"),
-                    kind: "select",
-                    required: true,
-                    options: DUE_KINDS.map((k) => ({ value: k, label: t(`dueKinds.${k}`) })),
-                  },
-                  {
-                    name: "dueStage",
-                    label: t("dueStage"),
-                    kind: "select",
-                    hint: t("dueStageHint"),
-                    options: [
-                      { value: "", label: "—" },
-                      ...DUE_STAGES.map((s) => ({ value: s, label: tp(`stages.${s}`) })),
-                    ],
-                  },
-                  { name: "dueOn", label: t("dueOnLabel"), kind: "date", hint: t("dueOnHint") },
-                ],
-              },
-            },
+            milestoneRowsField(t, tp),
             { name: "note", label: t("approveNote"), kind: "textarea" },
           ]}
           summary={(values) => {
-            const rows = Array.isArray(values.milestones) ? values.milestones : [];
-            const planned = rows.reduce(
-              (sum: bigint, m: Record<string, unknown>) =>
-                sum + (typeof m.amountBani === "bigint" ? m.amountBani : 0n),
-              0n,
-            );
-            const left = approveTotal - planned;
+            const left = approveTotal - plannedBani(values);
             return (
               <dl className="flex flex-col gap-1 text-secondary">
                 <div className="flex justify-between gap-4">

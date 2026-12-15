@@ -548,9 +548,9 @@
     "purchaseRequests": "Purchase Requests",
     "suppliers": "Suppliers",
     "groupSales": "Sales",
-    "salesBoard": "Sales Board",
-    "salesApprovals": "Offer Approvals",
-    "salesContracts": "Contracts",
+    "salesBoard": "1. Leads and Offers",
+    "salesApprovals": "2. Offer Approvals",
+    "salesContracts": "3. Sales Contracts",
     "milestones": "Payment Milestones",
     "managementOverview": "Overview",
     "groupPayroll": "Payroll",
@@ -836,7 +836,11 @@
     "day_in_past": "Pick today or a later day.",
     "entry_closed": "Only a planned entry can be cancelled.",
     "stale_entry": "Someone else changed this entry. Reload and try again.",
-    "stretch_too_long": "One assignment can cover at most 92 days."
+    "stretch_too_long": "One assignment can cover at most 92 days.",
+    "building_type_required": "Choose the building type for the offer's VAT.",
+    "building_type_mismatch": "The client's building type differs from the one the offer was priced for. Return the offer and submit it again.",
+    "site_mismatch": "The lead already has another client or building.",
+    "stage_needs_project": "A contract made by hand has no project: a payment can be due on signing or on a date, not at a stage."
   },
   "users": {
     "title": "Users",
@@ -2093,7 +2097,8 @@
       "downloadPdf": "Download PDF",
       "pdfPending": "PDF is being prepared",
       "preview": "Preview",
-      "openPdf": "Open PDF"
+      "openPdf": "Open PDF",
+      "milestone": "Payment Milestone"
     },
     "vat": {
       "title": "VAT Rules",
@@ -2962,7 +2967,9 @@
         "rejected": "Rejected",
         "cancelled": "Cancelled"
       }
-    }
+    },
+    "salesContract": "Sales Contract",
+    "openContract": "Open Contract"
   },
   "procurement": {
     "requests": {
@@ -3234,7 +3241,16 @@
       "submittedDone": "Offer sent for approval",
       "returnDescription": "Tell sales what to change. They start the next version from this one.",
       "returned": "Offer returned",
-      "openProject": "Open Project"
+      "openProject": "Open Project",
+      "clientBeforeApproval": "This offer is for a prospect. Sales adds the client and building on the lead (Qualify) before it can be approved.",
+      "prospectIntro": "The lead has no client yet. Choose the building type for the VAT and the offer's language; the client is added before approval.",
+      "buildingType": "Building Type",
+      "buildingTypeHint": "Residential buildings are VAT-free, commercial ones pay VAT.",
+      "buildingTypes": {
+        "residential": "Residential",
+        "commercial": "Commercial"
+      },
+      "documentLocale": "Offer Language"
     },
     "approvals": {
       "title": "Offer Approvals",
@@ -3286,7 +3302,22 @@
       "reason": "Reason",
       "editable": "Open to change",
       "milestonesChanged": "Milestones changed",
-      "saveMilestones": "Save Milestones"
+      "saveMilestones": "Save Milestones",
+      "newContract": "New Sales Contract",
+      "newContractIntro": "For a deal agreed outside an offer. The contract is registered at once; its milestones must add up to the total.",
+      "site": "Client and Building",
+      "subjectHint": "What the contract is for, e.g. \"Elevator installation, str. Dacia 12\".",
+      "created": "Sales contract created and registered",
+      "createContract": "Create Contract",
+      "origin": "Made From",
+      "origins": {
+        "offer": "An approved offer",
+        "manual": "Entered by hand"
+      },
+      "billed": "Billed",
+      "notRegistered": "Not registered yet",
+      "milestonesTitle": "Payment Milestones",
+      "noMilestones": "No payment milestones"
     },
     "milestonesPage": {
       "title": "Payment Milestones",

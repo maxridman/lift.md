@@ -214,7 +214,8 @@ export default async function OpportunityPage({
                   : null,
               }))}
               vat={vat ? { ruleId: vat.id, treatment: vat.treatment, rateBp: vat.rateBp } : null}
-              canDraft={canWrite && !!o.clientId && o.stage !== "won" && o.stage !== "lost"}
+              canDraft={canWrite && o.stage !== "won" && o.stage !== "lost"}
+              prospect={!o.clientId}
               canWrite={canWrite && o.stage !== "won" && o.stage !== "lost"}
               canApprove={can(actor, "sales.offer.approve")}
               actions={{

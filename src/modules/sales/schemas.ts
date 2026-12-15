@@ -273,7 +273,14 @@ export const offerLineSchema = z
 export const MAX_OFFER_LINES = 100;
 export const MAX_MILESTONES = 12;
 
-export const draftOfferSchema = z.object({ opportunityId: z.uuid() });
+// A prospect's offer (no client yet, ADR-082) names the building type for its VAT
+// and the document language; with a client both come from the register.
+export const OFFER_BUILDING_TYPES = ["residential", "commercial"] as const;
+export const draftOfferSchema = z.object({
+  opportunityId: z.uuid(),
+  buildingType: z.enum(OFFER_BUILDING_TYPES).optional(),
+  documentLocale: z.enum(["ro", "ru"]).optional(),
+});
 export const updateOfferDraftSchema = z.object({
   id: z.uuid(),
   revision: z.number().int().min(1),
@@ -312,6 +319,27 @@ export const registerContractSchema = z.object({
   signedOn: z.iso.date(),
   paymentTermsDays: z.coerce.number().int().min(0).max(180).default(15),
 });
+// A sales contract made by hand (CRM revision 2 PR E, ADR-082): agreed outside an offer,
+// registered at once with its payment milestones (they add up to the total).
+const manualContractFields = {
+  title: z.string().trim().min(1).max(200),
+  kind: z.enum(REGISTERED_KINDS).default("installation"),
+  number: z.string().trim().min(1).max(60),
+  signedOn: z.iso.date(),
+  paymentTermsDays: z.coerce.number().int().min(0).max(180).default(15),
+  totalGrossBani: positiveBani,
+  milestones: z.array(milestoneSchema).min(1).max(MAX_MILESTONES),
+  /** The open opportunity it wins, if any. */
+  opportunityId: z.uuid().nullish().or(empty),
+};
+export const createManualContractSchema = z.object({
+  clientId: z.uuid(),
+  buildingId: z.uuid(),
+  ...manualContractFields,
+});
+export const createManualContractFormSchema = z.object({ site, ...manualContractFields });
+export const salesContractIdSchema = z.object({ id: z.uuid() });
+
 // Changing payment milestones (M8 phase 2, sales.milestone.write): label, amount and,
 // for a dated milestone, its date; only milestones not yet due or invoiced, with a reason.
 // The due kind and stage stay as offered: a changed trigger could skip one already passed.

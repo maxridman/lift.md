@@ -548,9 +548,9 @@
     "purchaseRequests": "Cereri De Achiziție",
     "suppliers": "Furnizori",
     "groupSales": "Vânzări",
-    "salesBoard": "Tabla Vânzărilor",
-    "salesApprovals": "Aprobări Oferte",
-    "salesContracts": "Contracte",
+    "salesBoard": "1. Lead-uri și Oferte",
+    "salesApprovals": "2. Aprobări Oferte",
+    "salesContracts": "3. Contracte de Vânzare",
     "milestones": "Etape de Plată",
     "managementOverview": "Prezentare Generală",
     "groupPayroll": "Salarii",
@@ -836,7 +836,11 @@
     "day_in_past": "Alegeți ziua de azi sau o zi ulterioară.",
     "entry_closed": "Doar o intrare planificată poate fi anulată.",
     "stale_entry": "Altcineva a modificat intrarea. Reîncărcați și încercați din nou.",
-    "stretch_too_long": "O repartizare poate acoperi cel mult 92 de zile."
+    "stretch_too_long": "O repartizare poate acoperi cel mult 92 de zile.",
+    "building_type_required": "Alegeți tipul clădirii pentru TVA-ul ofertei.",
+    "building_type_mismatch": "Tipul clădirii clientului diferă de cel pentru care s-a calculat oferta. Returnați oferta și trimiteți-o din nou.",
+    "site_mismatch": "Lead-ul are deja alt client sau altă clădire.",
+    "stage_needs_project": "Un contract introdus manual nu are proiect: plata poate fi scadentă la semnare sau la o dată, nu la o etapă."
   },
   "users": {
     "title": "Utilizatori",
@@ -2093,7 +2097,8 @@
       "downloadPdf": "Descarcă PDF",
       "pdfPending": "PDF-ul se pregătește",
       "preview": "Previzualizare",
-      "openPdf": "Deschide PDF"
+      "openPdf": "Deschide PDF",
+      "milestone": "Etapă de Plată"
     },
     "vat": {
       "title": "Reguli TVA",
@@ -2962,7 +2967,9 @@
         "rejected": "Respins",
         "cancelled": "Anulat"
       }
-    }
+    },
+    "salesContract": "Contract de Vânzare",
+    "openContract": "Deschide Contractul"
   },
   "procurement": {
     "requests": {
@@ -3234,7 +3241,16 @@
       "submittedDone": "Oferta a fost trimisă spre aprobare",
       "returnDescription": "Spuneți vânzărilor ce trebuie schimbat. Ei încep versiunea următoare de la aceasta.",
       "returned": "Oferta a fost returnată",
-      "openProject": "Deschide proiectul"
+      "openProject": "Deschide proiectul",
+      "clientBeforeApproval": "Oferta este pentru un prospect. Vânzările adaugă clientul și clădirea în lead (Calificare) înainte de aprobare.",
+      "prospectIntro": "Lead-ul nu are încă un client. Alegeți tipul clădirii pentru TVA și limba ofertei; clientul se adaugă înainte de aprobare.",
+      "buildingType": "Tipul Clădirii",
+      "buildingTypeHint": "Clădirile rezidențiale sunt scutite de TVA, cele comerciale plătesc TVA.",
+      "buildingTypes": {
+        "residential": "Rezidențială",
+        "commercial": "Comercială"
+      },
+      "documentLocale": "Limba Ofertei"
     },
     "approvals": {
       "title": "Aprobări Oferte",
@@ -3286,7 +3302,22 @@
       "reason": "Motiv",
       "editable": "Disponibil pentru modificare",
       "milestonesChanged": "Etapele au fost modificate",
-      "saveMilestones": "Salvează etapele"
+      "saveMilestones": "Salvează etapele",
+      "newContract": "Contract de Vânzare Nou",
+      "newContractIntro": "Pentru o înțelegere făcută în afara unei oferte. Contractul se înregistrează imediat; etapele de plată trebuie să dea totalul.",
+      "site": "Client și Clădire",
+      "subjectHint": "Obiectul contractului, de ex. „Montare ascensor, str. Dacia 12”.",
+      "created": "Contractul de vânzare a fost creat și înregistrat",
+      "createContract": "Creează Contractul",
+      "origin": "Provine Din",
+      "origins": {
+        "offer": "O ofertă aprobată",
+        "manual": "Introdus manual"
+      },
+      "billed": "Facturat",
+      "notRegistered": "Încă neînregistrat",
+      "milestonesTitle": "Etape de Plată",
+      "noMilestones": "Nicio etapă de plată"
     },
     "milestonesPage": {
       "title": "Etape de Plată",

@@ -145,6 +145,33 @@ describe("OffersPanel", () => {
     expect(a.return).toHaveBeenCalledWith({ id: OFFER, note: "Too expensive" });
   });
 
+  it("asks a prospect's first offer for the building type, and holds approval until a client is added", async () => {
+    const a = renderPanel({ offers: [], prospect: true });
+    await userEvent.click(screen.getByRole("button", { name: "New Offer" }));
+    const drawer = await screen.findByRole("dialog", { name: "New Offer" });
+    expect(within(drawer).getByLabelText(/Building Type/)).toBeInTheDocument();
+    await userEvent.click(within(drawer).getByRole("button", { name: /Save|Create|New Offer/ }));
+    expect(a.draft).toHaveBeenCalledWith(
+      expect.objectContaining({ opportunityId: OPP, buildingType: "residential" }),
+    );
+    cleanup();
+    renderPanel({
+      prospect: true,
+      canApprove: true,
+      offers: [
+        offer({
+          status: "submitted",
+          netBani: 45_000_000n,
+          vatBani: 0n,
+          grossBani: 45_000_000n,
+          submittedAt: "2026-12-13T09:00:00Z",
+        }),
+      ],
+    });
+    expect(screen.getByText(/adds the client and building on the lead/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Approve" })).toBeDisabled();
+  });
+
   it("shows an approved offer's contract and milestones", () => {
     renderPanel({
       canDraft: false,

@@ -41,6 +41,7 @@ import type { VatPolicy } from "../ports";
 import {
   approveOfferSchema,
   draftOfferSchema,
+  OFFER_BUILDING_TYPES,
   offerIdSchema,
   opportunityOffersSchema,
   returnOfferSchema,
@@ -115,10 +116,41 @@ async function opportunityOf(db: Db, offerId: string): Promise<string> {
   return row.opportunityId;
 }
 
-/** The opportunity's client and building now, with the building type and document language. */
-async function currentSite(db: Db, ctx: ActorContext, opportunityId: string) {
+type BuildingType = (typeof OFFER_BUILDING_TYPES)[number];
+interface Site {
+  clientId: string | null;
+  buildingId: string | null;
+  buildingType: BuildingType;
+  documentLocale: "ro" | "ru";
+}
+
+/**
+ * The opportunity's client and building now, with the building type and
+ * document language. A prospect (no client yet, ADR-082) has neither: the
+ * offer's own building type and language stand in (`prospect`), and without
+ * them the offer can't be priced.
+ */
+async function currentSite(
+  db: Db,
+  ctx: ActorContext,
+  opportunityId: string,
+  prospect?: { buildingType?: string; documentLocale?: string },
+): Promise<Site> {
   const o = await db.transaction((tx) => lockOpenOpportunity(tx, opportunityId));
-  if (!o.clientId || !o.buildingId) throw new OfferRefused("client_required");
+  if (!o.clientId || !o.buildingId) {
+    const type = OFFER_BUILDING_TYPES.find((b) => b === prospect?.buildingType);
+    if (!type) {
+      throw new Conflict("building_type_required", [
+        { path: "buildingType", code: "building_type_required" },
+      ]);
+    }
+    return {
+      clientId: null,
+      buildingId: null,
+      buildingType: type,
+      documentLocale: prospect?.documentLocale === "ru" ? "ru" : "ro",
+    };
+  }
   // register.read: every staff role holds it.
   const client = await getClient(db, ctx, o.clientId);
   const building = client.buildings.find((b) => b.id === o.buildingId);
@@ -126,8 +158,8 @@ async function currentSite(db: Db, ctx: ActorContext, opportunityId: string) {
   return {
     clientId: o.clientId,
     buildingId: o.buildingId,
-    buildingType: building.type,
-    documentLocale: client.documentLocale,
+    buildingType: building.type as BuildingType,
+    documentLocale: client.documentLocale as "ro" | "ru",
   };
 }
 
@@ -161,7 +193,7 @@ export async function draftOffer(
   const data = draftOfferSchema.parse(input);
   const by = actingUser(ctx, WRITE);
   const at = clock(deps);
-  const site = await currentSite(db, ctx, data.opportunityId);
+  const site = await currentSite(db, ctx, data.opportunityId, data);
   const id = newId();
   return db.transaction(async (tx) => {
     const o = await lockOpenOpportunity(tx, data.opportunityId);
@@ -278,10 +310,13 @@ export async function submitOffer(
   const at = clock(deps);
   if (!deps.vat) throw new Error("submitOffer needs the VatPolicy port");
   const vat = deps.vat;
-  const opportunityId = await opportunityOf(db, data.id);
+  const draft = await selectOffer(db, data.id);
+  if (!draft) throw new NotFound();
+  const opportunityId = draft.opportunityId;
   // The building's type and the client's language as they are now (accounting may have
   // corrected them since the draft began): they decide the VAT and the PDF language.
-  const site = await currentSite(db, ctx, opportunityId);
+  // A prospect's offer keeps the type and language it was drafted with.
+  const site = await currentSite(db, ctx, opportunityId, draft);
   return db.transaction(async (tx) => {
     await lockBoard(tx);
     const o = await lockOpenOpportunity(tx, opportunityId);
@@ -419,12 +454,20 @@ export async function approveOffer(
   const by = actingUser(ctx, APPROVE);
   const at = clock(deps);
   const opportunityId = await opportunityOf(db, data.id);
+  // A prospect's offer needs its client first (sales adds it on the lead, ADR-082),
+  // on a building of the type the offer was priced for.
+  const site = await currentSite(db, ctx, opportunityId, { buildingType: "residential" });
   const contractId = newId();
   await db.transaction(async (tx) => {
     await lockBoard(tx);
     const o = await lockOpenOpportunity(tx, opportunityId);
     const old = await lockOffer(tx, data.id);
     if (old.status !== "submitted") throw new OfferRefused("offer_not_submitted");
+    if (!o.clientId || !o.buildingId) throw new OfferRefused("client_required");
+    if (o.clientId !== site.clientId || o.buildingId !== site.buildingId) {
+      throw new OfferRefused("stale_opportunity");
+    }
+    if (site.buildingType !== old.buildingType) throw new OfferRefused("building_type_mismatch");
     const plan = data.milestones.map((m) => ({
       label: m.label,
       amountBani: m.amountBani,

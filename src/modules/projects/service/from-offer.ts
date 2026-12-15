@@ -130,7 +130,11 @@ const registeredPayload = z
   .object({
     projectId: z.uuid().nullish(),
     number: z.string().trim().min(1).max(60),
-    offerNumber: z.string().regex(/^OF-[0-9]{4,}$/),
+    // Null for a sales contract made by hand, which has no project (ADR-082).
+    offerNumber: z
+      .string()
+      .regex(/^OF-[0-9]{4,}$/)
+      .nullish(),
     registeredBy: z.uuid(),
   })
   .loose();
@@ -148,7 +152,8 @@ export async function recordContractRegistered(
   authorize(ctx, READ);
   const data = registeredPayload.parse(job.payload);
   const projectId = data.projectId;
-  if (!projectId) return "no_project";
+  const offerNumber = data.offerNumber;
+  if (!projectId || !offerNumber) return "no_project";
   return db.transaction(async (tx) => {
     if (!(await markProcessed(tx, CONTRACT_REGISTERED_SUBSCRIBER, job.eventId))) {
       return "duplicate";
@@ -161,7 +166,7 @@ export async function recordContractRegistered(
       data: { number: data.number },
       at: job.at,
     });
-    const title = registerTaskTitle(data.offerNumber);
+    const title = registerTaskTitle(offerNumber);
     const open = (await selectBoard(tx, p.id)).filter(
       (t) => t.status === "open" && t.departmentRole === LEGAL && t.title === title,
     );

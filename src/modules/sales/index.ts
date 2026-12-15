@@ -80,7 +80,11 @@ export {
 export {
   CONTRACT_REGISTERED,
   type ContractForProject,
+  createManualContract,
+  describeMilestones,
   describeSalesContracts,
+  getSalesContract,
+  type SalesContractDetail,
   getContractForProject,
   getMilestoneForBilling,
   linkMilestoneStatement,

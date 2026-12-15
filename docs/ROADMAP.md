@@ -408,4 +408,6 @@ flowchart LR
 - [x] 9. RBAC: only `roster.maintenance.manage` assigns maintenance visits, only `roster.installation.manage` assigns installers; technicians see only their own entries. *(`roster.test.ts` "lets only the right managers assign", `permission-coverage.test.ts`.)*
 - [x] 10. PR D: Back in Service on a stop with a later planned return date saves and moves the date. *(`servicing-records.test.ts`, `board.test.ts`; PR #123.)*
 - [ ] 11. PR D: only In Service, Out of Service and Broken appear in the CRM; Broken excludes the days and Out of Service bills them (billing integration test).
-- [ ] 12 to 21: PRs E, F, G, H, Telegram T1 to T3 and the final gate, as listed in the plan.
+- [x] 12. PR E: an offer is created on a prospect-only lead and approved once the client is added (from the company directory through Qualify); a sales contract made by hand with milestones that add up is saved and registered, wrong totals are refused. *(`tests/integration/sales-prospect-contracts.test.ts`, `offers-panel.test.tsx`, `pipeline.test.ts`.)*
+- [x] 13. PR E: a billed milestone links to its statement and the statement back to the contract and milestone. *(`contract-screen.test.tsx`, `describeMilestones` in `sales-prospect-contracts.test.ts`; issuing itself is covered by `billing-milestones.test.ts`.)*
+- [ ] 14 to 21: PRs F, G, H, Telegram T1 to T3 and the final gate, as listed in the plan.
