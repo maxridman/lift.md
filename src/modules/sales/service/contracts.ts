@@ -24,6 +24,7 @@ import {
   selectMilestoneForBilling,
   selectMilestones,
   selectSalesContract,
+  selectSigningMilestones,
   setMilestoneStatement,
   setContractProject,
   updateMilestoneTerms,
@@ -457,4 +458,16 @@ export async function updateMilestones(
     });
     return { changed: changes.length };
   });
+}
+
+/**
+ * The milestones due on signing (the prepayment) of a sales contract, for
+ * projects' prepayment gate through src/composition (ADR-080). Not a service:
+ * no actor; the project service that asks has authorized its own caller.
+ */
+export async function signingMilestones(
+  db: DbExecutor,
+  salesContractId: string,
+): Promise<{ amountBani: bigint; statementId: string | null }[]> {
+  return selectSigningMilestones(db, z.uuid().parse(salesContractId));
 }

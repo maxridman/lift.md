@@ -6,16 +6,26 @@ import { describeSalesContracts } from "@/modules/sales";
 import { RequestMaterialsButton } from "@/modules/procurement/ui/request-drawer";
 import { RequestsCard } from "@/modules/procurement/ui/requests-card";
 import { itemsSummary } from "@/modules/procurement/ui/view";
+import { prepaymentPolicy } from "@/composition";
 import {
   canWorkOn,
   getBoard,
+  getConfiguration,
   getProject,
+  getProjectPrepayment,
   getTask,
   listProjectFiles,
   listProjectHistory,
+  type PermitAuthority,
+  type PermitStatus,
+  PREPAYMENT_OVERRIDE,
   type ProjectEvent,
   type Stage,
+  type StepKind,
+  type StepStatus,
 } from "@/modules/projects";
+import { ConfigurationCard } from "@/modules/projects/ui/configuration-card";
+import { PermitsBoard } from "@/modules/projects/ui/permits-board";
 import { type ProjectTab, ProjectScreen } from "@/modules/projects/ui/project-screen";
 import type { TaskDetailView } from "@/modules/projects/ui/task-drawer";
 import { linkedTaskViews } from "@/modules/tasks/ui/linked-tasks";
@@ -28,7 +38,13 @@ import { sortByLabel } from "@/ui";
 import { createRequestAction } from "../../procurement/actions";
 import { orNotFound } from "../../register/_lib";
 import {
+  addPermitAction,
   advanceStageAction,
+  attachPermitFilesAction,
+  cancelPermitAction,
+  movePermitAction,
+  setStepAction,
+  updatePermitAction,
   assignTaskAction,
   attachProjectFilesAction,
   commentTaskAction,
@@ -45,7 +61,7 @@ import { departmentLabeller, projectsReader, projectStaff, siteLabels } from "..
 
 export const dynamic = "force-dynamic";
 
-const TABS = new Set<ProjectTab>(["board", "history", "details"]);
+const TABS = new Set<ProjectTab>(["board", "permits", "history", "details"]);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const iso = (d: Date | null) => d?.toISOString() ?? null;
 
@@ -64,12 +80,16 @@ export default async function ProjectPage({
   const { project, stages } = await orNotFound(getProject(db, actor, { id }));
   const tab: ProjectTab = TABS.has(query.tab as ProjectTab) ? (query.tab as ProjectTab) : "board";
   // History and files load only for the tab that shows them.
-  const [board, events, files, staff] = await Promise.all([
+  const [board, events, files, staff, configuration, prepayment] = await Promise.all([
     getBoard(db, actor, { id }),
     tab === "history" ? listProjectHistory(db, actor, { id, limit: 200 }) : [],
-    tab === "details" ? listProjectFiles(db, actor, { id }) : [],
+    tab === "details" || tab === "permits" ? listProjectFiles(db, actor, { id }) : [],
     projectStaff(actor),
+    getConfiguration(db, actor, { id }),
+    getProjectPrepayment(db, actor, { id }, { prepayment: prepaymentPolicy }),
   ]);
+  const open = project.status === "active" || project.status === "on_hold";
+  const canManage = can(actor, "projects.manage");
   const canWrite = can(actor, "projects.task.write");
   // Assignees must be able to work on tasks; departments are the roles they hold.
   const workers = canWrite ? await listStaff(db, actor, { permission: "projects.task.work" }) : [];
@@ -160,10 +180,74 @@ export default async function ProjectPage({
         })),
       )}
       can={{
-        manage: can(actor, "projects.manage"),
+        manage: canManage,
         write: canWrite,
         work: can(actor, "projects.task.work"),
       }}
+      configuration={
+        <ConfigurationCard
+          projectId={project.id}
+          steps={configuration.steps.map((s) => ({
+            kind: s.kind as StepKind,
+            status: s.status as StepStatus,
+            version: s.version,
+            updatedBy: nameOf(s.updatedBy),
+            updatedAt: iso(s.updatedAt),
+          }))}
+          prepayment={project.salesContractId ? prepayment : undefined}
+          canManage={canManage}
+          showAmounts={can(actor, "billing.read") || can(actor, "sales.contract.read")}
+          open={open}
+          setStep={setStepAction}
+        />
+      }
+      permits={{
+        open: configuration.permits.filter(
+          (p) => p.status !== "approved" && p.status !== "cancelled",
+        ).length,
+        node: (
+          <PermitsBoard
+            projectId={project.id}
+            permits={configuration.permits.map((p) => ({
+              id: p.id,
+              authority: p.authority as PermitAuthority,
+              authorityName: p.authorityName,
+              status: p.status as PermitStatus,
+              version: p.version,
+              responsibleId: p.responsibleId,
+              responsible: nameOf(p.responsibleId),
+              submittedOn: p.submittedOn,
+              documentNumber: p.documentNumber,
+              receivedOn: p.receivedOn,
+              notes: p.notes,
+              cancelReason: p.cancelReason,
+              files: files
+                .filter((f) => f.permitId === p.id)
+                .map((f) => ({
+                  id: f.id,
+                  name: f.name,
+                  mimeType: f.mimeType,
+                  sizeBytes: f.sizeBytes,
+                })),
+            }))}
+            staff={sortByLabel(staff.map((s) => ({ value: s.id, label: s.name })))}
+            canManage={canManage}
+            open={open}
+            actions={{
+              addPermit: addPermitAction,
+              updatePermit: updatePermitAction,
+              movePermit: movePermitAction,
+              cancelPermit: cancelPermitAction,
+              attachPermitFiles: attachPermitFilesAction,
+            }}
+          />
+        ),
+      }}
+      prepaymentUnpaid={
+        prepayment && prepayment.paidBani < prepayment.requiredBani
+          ? { mayOverride: can(actor, PREPAYMENT_OVERRIDE) }
+          : null
+      }
       materials={
         <>
           {materials.node}
@@ -227,10 +311,23 @@ async function taskView(
 /** One line of history in the page's language. */
 async function summarizer(locale: string, titles: Map<string, string>) {
   const t = await getTranslations({ locale, namespace: "projects" });
-  const label = (group: "stages" | "statuses" | "taskStatuses", value: unknown) => {
+  const label = (
+    group:
+      | "stages"
+      | "statuses"
+      | "taskStatuses"
+      | "configuration.steps"
+      | "configuration.statuses"
+      | "permits.statuses"
+      | "permits.authorities",
+    value: unknown,
+  ) => {
     const key = `${group}.${String(value)}`;
     return typeof value === "string" && t.has(key) ? t(key as "stages.ordering") : "";
   };
+  // CTSiC and INST are translated; another authority keeps the name it was given.
+  const authority = (d: Record<string, unknown>) =>
+    label("permits.authorities", d.authority) || String(d.authority ?? "");
   return (e: ProjectEvent): string => {
     const d = (e.data ?? {}) as Record<string, unknown>;
     const task = (e.taskId ? titles.get(e.taskId) : undefined) ?? String(d.title ?? "");
@@ -280,6 +377,29 @@ async function summarizer(locale: string, titles: Map<string, string>) {
         return t("events.contractRegistered", { number: String(d.number ?? "") });
       case "procurement.requested":
         return t("events.procurementRequested", { number: String(d.number ?? "") });
+      case "step.changed":
+        return t("events.stepChanged", {
+          step: label("configuration.steps", d.kind),
+          to: label("configuration.statuses", d.to),
+        });
+      case "permit.added":
+        return t("events.permitAdded", { permit: authority(d) });
+      case "permit.updated":
+        return t("events.permitUpdated", { permit: authority(d) });
+      case "permit.moved":
+        return t("events.permitMoved", {
+          permit: authority(d),
+          to: label("permits.statuses", d.to),
+        });
+      case "permit.cancelled":
+        return t("events.permitCancelled", {
+          permit: authority(d),
+          reason: String(d.reason ?? ""),
+        });
+      case "permit.files":
+        return t("events.permitFiles", { permit: authority(d), count: Number(d.count ?? 0) });
+      case "prepayment.overridden":
+        return t("events.prepaymentOverridden", { reason: String(d.reason ?? "") });
       case "telegram.report":
         return t("events.fieldReport", { text: String(d.text ?? "") });
       case "procurement.received":

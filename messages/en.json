@@ -816,7 +816,17 @@
     "unknownType": "This type doesn't exist or is archived.",
     "task_assignee_no_access": "This person can't receive tasks.",
     "task_closed": "This task is closed. Reopen it first.",
-    "stale_elevator_spec": "Someone changed this block meanwhile. Reload and try again."
+    "stale_elevator_spec": "Someone changed this block meanwhile. Reload and try again.",
+    "prepayment_unpaid": "The prepayment is not paid in full yet. The accountant can let the project through with a reason.",
+    "prepayment_override_forbidden": "Only the accountant can move a project on before its prepayment is paid.",
+    "permits_open": "Installation Design can be done only when every permit is approved or cancelled.",
+    "permit_cancelled": "This permit is cancelled.",
+    "permit_unchanged": "The permit is already in that column.",
+    "stale_permit": "Someone changed this permit meanwhile. Reload the page and try again.",
+    "stale_step": "Someone changed this step meanwhile. Reload the page and try again.",
+    "responsible_no_access": "This person can't see projects.",
+    "authority_name_required": "Enter the authority's name.",
+    "permit_exists": "This project already has a live permit from that authority."
   },
   "users": {
     "title": "Users",
@@ -2807,7 +2817,14 @@
       "procurementReceived": "Materials {number} received",
       "procurementPartial": "Materials {number} partly received",
       "contractRegistered": "Contract {number} registered",
-      "fieldReport": "Field report via Telegram: {text}"
+      "fieldReport": "Field report via Telegram: {text}",
+      "stepChanged": "{step}: {to}",
+      "permitAdded": "Added permit {permit}",
+      "permitUpdated": "Edited permit {permit}",
+      "permitMoved": "Permit {permit} moved to {to}",
+      "permitCancelled": "Cancelled permit {permit}: {reason}",
+      "permitFiles": "Added {count, plural, one {# file} other {# files}} to permit {permit}",
+      "prepaymentOverridden": "Moved on before the prepayment was paid: {reason}"
     },
     "myTasks": {
       "description": "Open tasks given to you or your department.",
@@ -2862,7 +2879,73 @@
     "search": "Search number, title or site",
     "overdueFilter": "Overdue Tasks",
     "overdueYes": "With overdue tasks",
-    "overdueNo": "Without overdue tasks"
+    "overdueNo": "Without overdue tasks",
+    "tabPermits": "Permits",
+    "prepaymentOverrideDescription": "The prepayment is not paid in full. You can move the project to Ordering anyway: give the reason, it goes in the history.",
+    "prepaymentWaitDescription": "The prepayment is not paid in full, so the project waits in Configuration. Only the accountant can let it through, with a reason.",
+    "configuration": {
+      "title": "Configuration steps",
+      "change": "Change",
+      "saved": "Step saved",
+      "prepayment": "Prepayment",
+      "prepaymentPaid": "Paid",
+      "prepaymentUnpaid": "Not paid",
+      "of": "of",
+      "noPrepayment": "Nothing is due on signing",
+      "designRule": "Installation Design is done when every permit is approved or cancelled. Ordering waits for the prepayment.",
+      "steps": {
+        "shaft_construction": "Shaft Construction",
+        "installation_design": "Installation Design"
+      },
+      "statuses": {
+        "not_started": "Not Started",
+        "in_progress": "In Progress",
+        "done": "Done"
+      }
+    },
+    "permits": {
+      "intro": "Permits (avize) for the installation design. Move a card as the permit goes through.",
+      "board": "Permits board",
+      "add": "Add Permit",
+      "added": "Permit added",
+      "saved": "Permit saved",
+      "moved": "Permit moved",
+      "cancel": "Cancel Permit",
+      "cancelled": "Permit cancelled",
+      "cancelFor": "Cancel {name}",
+      "cancelDescription": "The permit leaves the board. Say why; it goes in the history.",
+      "editFor": "Edit {name}",
+      "filesFor": "Files for {name}",
+      "filesIntro": "The application and the scanned permit.",
+      "files": "Files",
+      "filesAdded": "Files added",
+      "fileCount": "{count, plural, one {# file} other {# files}}",
+      "authority": "Authority",
+      "authorityName": "Authority name",
+      "responsible": "Responsible",
+      "noResponsible": "No one responsible",
+      "documentNumber": "Document number",
+      "numberShort": "No. {number}",
+      "submittedOn": "Submitted on",
+      "receivedOn": "Received on",
+      "submittedShort": "Submitted",
+      "receivedShort": "Received",
+      "notes": "Notes",
+      "cancelledTitle": "Cancelled permits",
+      "cancelledLine": "{name}: {reason}",
+      "authorities": {
+        "ctsic": "CTSiC",
+        "inst": "INST",
+        "other": "Other"
+      },
+      "statuses": {
+        "to_prepare": "To Prepare",
+        "submitted": "Submitted",
+        "approved": "Approved",
+        "rejected": "Rejected",
+        "cancelled": "Cancelled"
+      }
+    }
   },
   "procurement": {
     "requests": {

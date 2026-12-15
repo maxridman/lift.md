@@ -18,6 +18,7 @@ import {
 } from "../../src/modules/procurement";
 import {
   advanceStage,
+  createFakePrepayment,
   createProject,
   createTask,
   listProjects,
@@ -137,7 +138,8 @@ export async function seedDemoProjects(
       tasks++;
     }
     for (const from of STAGES.slice(0, STAGES.indexOf(spec.stage))) {
-      await advanceStage(db, actor, { id, from });
+      // Demo projects have no sales contract, so there is no prepayment to wait for.
+      await advanceStage(db, actor, { id, from }, { prepayment: createFakePrepayment() });
     }
   }
 

@@ -1,6 +1,11 @@
 import { sql } from "drizzle-orm";
 
-import { advanceStage, createProject, createTask } from "../../../src/modules/projects";
+import {
+  advanceStage,
+  createFakePrepayment,
+  createProject,
+  createTask,
+} from "../../../src/modules/projects";
 import { createBuilding, createClient } from "../../../src/modules/register";
 import { testIdno } from "../../factories/register-import";
 import { withActor } from "./register-db";
@@ -71,7 +76,12 @@ export async function seedCompletedInstallation(
       deps,
     );
     for (const from of ["configuration", "ordering", "procurement", "installation"] as const) {
-      await advanceStage(db, actor, { id: project.id, from }, deps);
+      await advanceStage(
+        db,
+        actor,
+        { id: project.id, from },
+        { ...deps, prepayment: createFakePrepayment() },
+      );
     }
     return { number: project.number };
   });

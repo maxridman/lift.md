@@ -816,7 +816,17 @@
     "unknownType": "Acest tip nu există sau este arhivat.",
     "task_assignee_no_access": "Această persoană nu poate primi sarcini.",
     "task_closed": "Sarcina este închisă. Redeschide-o mai întâi.",
-    "stale_elevator_spec": "Altcineva a modificat acest bloc între timp. Reîncărcați și încercați din nou."
+    "stale_elevator_spec": "Altcineva a modificat acest bloc între timp. Reîncărcați și încercați din nou.",
+    "prepayment_unpaid": "Avansul nu este încă achitat integral. Contabilul poate trece proiectul mai departe cu un motiv.",
+    "prepayment_override_forbidden": "Doar contabilul poate trece un proiect mai departe înainte de achitarea avansului.",
+    "permits_open": "Proiectul de instalare poate fi gata doar când fiecare aviz e aprobat sau anulat.",
+    "permit_cancelled": "Acest aviz este anulat.",
+    "permit_unchanged": "Avizul este deja în această coloană.",
+    "stale_permit": "Cineva a modificat între timp acest aviz. Reîncărcați pagina și încercați din nou.",
+    "stale_step": "Cineva a modificat între timp acest pas. Reîncărcați pagina și încercați din nou.",
+    "responsible_no_access": "Această persoană nu vede proiectele.",
+    "authority_name_required": "Introduceți denumirea autorității.",
+    "permit_exists": "Proiectul are deja un aviz activ de la această autoritate."
   },
   "users": {
     "title": "Utilizatori",
@@ -2807,7 +2817,14 @@
       "procurementReceived": "Materialele {number} au fost recepționate",
       "procurementPartial": "Materialele {number} au fost recepționate parțial",
       "contractRegistered": "Contractul {number} a fost înregistrat",
-      "fieldReport": "Raport de pe teren prin Telegram: {text}"
+      "fieldReport": "Raport de pe teren prin Telegram: {text}",
+      "stepChanged": "{step}: {to}",
+      "permitAdded": "A adăugat avizul {permit}",
+      "permitUpdated": "A editat avizul {permit}",
+      "permitMoved": "Avizul {permit} mutat la {to}",
+      "permitCancelled": "A anulat avizul {permit}: {reason}",
+      "permitFiles": "A adăugat {count, plural, one {# fișier} few {# fișiere} other {# de fișiere}} la avizul {permit}",
+      "prepaymentOverridden": "Trecut mai departe înainte de achitarea avansului: {reason}"
     },
     "myTasks": {
       "description": "Sarcini deschise atribuite dvs. sau departamentului dvs.",
@@ -2862,7 +2879,73 @@
     "search": "Caută număr, titlu sau obiect",
     "overdueFilter": "Sarcini Întârziate",
     "overdueYes": "Cu sarcini întârziate",
-    "overdueNo": "Fără sarcini întârziate"
+    "overdueNo": "Fără sarcini întârziate",
+    "tabPermits": "Avize",
+    "prepaymentOverrideDescription": "Avansul nu este achitat integral. Puteți trece totuși proiectul la Comandare: indicați motivul, el rămâne în istoric.",
+    "prepaymentWaitDescription": "Avansul nu este achitat integral, deci proiectul așteaptă în Configurare. Doar contabilul îl poate trece mai departe, cu un motiv.",
+    "configuration": {
+      "title": "Pașii configurării",
+      "change": "Schimbă",
+      "saved": "Pas salvat",
+      "prepayment": "Avans",
+      "prepaymentPaid": "Achitat",
+      "prepaymentUnpaid": "Neachitat",
+      "of": "din",
+      "noPrepayment": "Nimic nu e scadent la semnare",
+      "designRule": "Proiectul de instalare e gata când fiecare aviz e aprobat sau anulat. Comandarea așteaptă avansul.",
+      "steps": {
+        "shaft_construction": "Construcția puțului",
+        "installation_design": "Proiectul de instalare"
+      },
+      "statuses": {
+        "not_started": "Neînceput",
+        "in_progress": "În lucru",
+        "done": "Gata"
+      }
+    },
+    "permits": {
+      "intro": "Avizele pentru proiectul de instalare. Mutați cardul pe măsură ce avizul avansează.",
+      "board": "Tabla avizelor",
+      "add": "Adaugă aviz",
+      "added": "Aviz adăugat",
+      "saved": "Aviz salvat",
+      "moved": "Aviz mutat",
+      "cancel": "Anulează avizul",
+      "cancelled": "Aviz anulat",
+      "cancelFor": "Anulează {name}",
+      "cancelDescription": "Avizul iese de pe tablă. Spuneți de ce; rămâne în istoric.",
+      "editFor": "Editează {name}",
+      "filesFor": "Fișiere pentru {name}",
+      "filesIntro": "Cererea și avizul scanat.",
+      "files": "Fișiere",
+      "filesAdded": "Fișiere adăugate",
+      "fileCount": "{count, plural, one {# fișier} few {# fișiere} other {# de fișiere}}",
+      "authority": "Autoritate",
+      "authorityName": "Denumirea autorității",
+      "responsible": "Responsabil",
+      "noResponsible": "Fără responsabil",
+      "documentNumber": "Număr document",
+      "numberShort": "Nr. {number}",
+      "submittedOn": "Depus la",
+      "receivedOn": "Primit la",
+      "submittedShort": "Depus",
+      "receivedShort": "Primit",
+      "notes": "Note",
+      "cancelledTitle": "Avize anulate",
+      "cancelledLine": "{name}: {reason}",
+      "authorities": {
+        "ctsic": "CTSiC",
+        "inst": "INST",
+        "other": "Alta"
+      },
+      "statuses": {
+        "to_prepare": "De pregătit",
+        "submitted": "Depus",
+        "approved": "Aprobat",
+        "rejected": "Respins",
+        "cancelled": "Anulat"
+      }
+    }
   },
   "procurement": {
     "requests": {

@@ -7,6 +7,7 @@ import { demoIdno } from "../../scripts/seed/demo-register";
 import { listStaff, syncCatalog } from "../../src/modules/identity";
 import {
   advanceStage,
+  createFakePrepayment,
   createProject,
   getProject,
   listProjectHistory,
@@ -38,7 +39,7 @@ describeWithDb("projects", () => {
   let otherBuildingId: string;
   let n = 0;
   const t0 = new Date("2026-12-13T09:00:00Z");
-  const deps = { now: () => t0 };
+  const deps = { now: () => t0, prepayment: createFakePrepayment() };
 
   const actor = (userId: string, role: string, perms: readonly PermissionCode[]): UserActor => ({
     kind: "user",
@@ -142,7 +143,7 @@ describeWithDb("projects", () => {
     const { id } = await createProject(db, pm, { title: "Stages", clientId, buildingId }, deps);
     await advanceStage(db, pm, { id, from: "configuration" }, deps);
     // A second click on the same page names the stage it saw: nothing is skipped.
-    await expect(advanceStage(db, pm, { id, from: "configuration" })).rejects.toMatchObject({
+    await expect(advanceStage(db, pm, { id, from: "configuration" }, deps)).rejects.toMatchObject({
       code: "stage_changed",
       status: 409,
     });
@@ -159,7 +160,7 @@ describeWithDb("projects", () => {
     ({ project, stages } = await getProject(db, pm, { id }));
     expect(project).toMatchObject({ currentStage: "installation", status: "completed" });
     expect(stages.every((s) => s.completedAt !== null)).toBe(true);
-    await expect(advanceStage(db, pm, { id, from: "installation" })).rejects.toMatchObject({
+    await expect(advanceStage(db, pm, { id, from: "installation" }, deps)).rejects.toMatchObject({
       code: "project_not_active",
     });
 
@@ -186,7 +187,7 @@ describeWithDb("projects", () => {
   it("holds, resumes and cancels; a cancelled project stays cancelled", async () => {
     const { id } = await createProject(db, pm, { title: "Status", clientId, buildingId }, deps);
     await setProjectStatus(db, pm, { id, status: "on_hold" }, deps);
-    await expect(advanceStage(db, pm, { id, from: "configuration" })).rejects.toMatchObject({
+    await expect(advanceStage(db, pm, { id, from: "configuration" }, deps)).rejects.toMatchObject({
       code: "project_not_active",
     });
     await setProjectStatus(db, pm, { id, status: "active" }, deps);
@@ -246,9 +247,9 @@ describeWithDb("projects", () => {
     await expect(
       createProject(db, reader, { title: "x", clientId, buildingId }),
     ).rejects.toBeInstanceOf(Forbidden);
-    await expect(advanceStage(db, reader, { id, from: "configuration" })).rejects.toBeInstanceOf(
-      Forbidden,
-    );
+    await expect(
+      advanceStage(db, reader, { id, from: "configuration" }, deps),
+    ).rejects.toBeInstanceOf(Forbidden);
     await expect(getProject(db, reader, { id })).rejects.toMatchObject({ status: 404 });
     const nobody = actor(pm.userId, "technician", ["register.read"]);
     await expect(listProjects(db, nobody)).rejects.toBeInstanceOf(Forbidden);

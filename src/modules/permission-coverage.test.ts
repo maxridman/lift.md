@@ -84,6 +84,9 @@ const NOT_SERVICES: Record<string, string> = {
   "projects.advance": "pure engine",
   "projects.stepBack": "pure engine",
   "projects.changeStatus": "pure engine",
+  "projects.designDone": "pure engine",
+  "projects.prepaymentGate": "pure engine",
+  "projects.createFakePrepayment": "fake of the PrepaymentPolicy port, for tests and seeds",
   "procurement.canCancel": "pure engine",
   "procurement.fromMilli": "pure engine",
   "procurement.receive": "pure engine",
@@ -104,6 +107,10 @@ const NOT_SERVICES: Record<string, string> = {
   "billing.projectWorkVatRule":
     "VatPolicy port for sales offers; reveals only the installation-work VAT rule",
   "billing.vatRuleBasis": "VatPolicy port for sales offers; a rule's printed legal wording",
+  "billing.statementPaidAmounts":
+    "PrepaymentPolicy port for projects; reveals only what is paid on the given statements",
+  "sales.signingMilestones":
+    "PrepaymentPolicy port for projects; the amounts due on signing of a sales contract",
   "billing.documentSupplier":
     "SupplierDetails port for sales offers; the company's own printed details",
   "billing.closeBlocked": "pure",

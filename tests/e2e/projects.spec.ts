@@ -92,6 +92,18 @@ test("a project runs from a new task to a finished one", async ({ page }) => {
   await expect(page.getByText(`Moved task “${taskTitle}” to Ordering`)).toBeVisible();
   await expect(page.getByText(`Commented on “${taskTitle}”`)).toBeVisible();
 
+  // Configuration steps and the Permits board (CRM revision 2 PR B, ADR-080).
+  await expect(page.getByText("Shaft Construction")).toBeVisible();
+  await page.getByRole("tab", { name: /Permits/ }).click();
+  const permits = page.locator("[data-slot=kanban-board]");
+  await permits.getByRole("button", { name: "Move CTSiC" }).click();
+  await page.getByRole("menuitem", { name: "Move to Submitted" }).click();
+  await expect(page.getByText("Permit moved").first()).toBeVisible();
+  await expect(
+    permits.getByRole("group", { name: /Submitted/ }).getByText("CTSiC", { exact: true }),
+  ).toBeVisible();
+  await axe(page);
+
   // Finished tasks leave My Tasks.
   await page.goto("/en/projects/tasks");
   await expect(page.getByText("No open tasks")).toBeVisible();

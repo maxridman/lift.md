@@ -400,8 +400,8 @@ flowchart LR
 - [x] 1. A lead with only name, phone and source saves; without a phone and email, or without a source, it is refused. *(`tests/integration/sales-leads.test.ts` "lead rules", `src/modules/sales/schemas.test.ts`; the message is `errors.contactRequired`.)*
 - [x] 2. Project stage and building stage save and show on the lead; the title is filled from the name when empty. *(`sales-leads.test.ts`, `sales/engine/lead.test.ts`.)*
 - [x] 3. Moving to Offer without a specification is refused (`spec_required`); with one it passes. "Request specification" is gone from the page. *(`sales/engine/pipeline.test.ts`, `sales-leads.test.ts` "Offer gate", `sales-screens.test.tsx`.)*
-- [ ] 4. A new project has Shaft Construction and Installation Design steps and CTSiC and INST permit cards; Installation Design can't be Done while a permit is open.
-- [ ] 5. Configuration > Ordering is refused while the prepayment is unpaid, except by the accountant with a reason; paid in full, it passes.
+- [x] 4. A new project has Shaft Construction and Installation Design steps and CTSiC and INST permit cards; Installation Design can't be Done while a permit is open. *(`tests/integration/project-permits.test.ts`, `projects/engine/configuration.test.ts`, `configuration-screens.test.tsx`, e2e `projects.spec.ts`.)*
+- [x] 5. Configuration > Ordering is refused while the prepayment is unpaid, except by the accountant with a reason; paid in full, it passes. *(`tests/integration/sales-contracts.test.ts` with the real `prepaymentPolicy`, `configuration.test.ts` gate cases.)*
 - [ ] 6. A visit a technician records in the CRM creates a Visited roster entry for that person, lift and day within one worker run.
 - [ ] 7. Assigning a visit creates a Planned entry, a general task and a bell notification; recording a visit on that lift that day marks it Visited and closes the task.
 - [ ] 8. Assigning installers to a project creates their entries and tasks; Procurement > Installation is refused without an assigned installer.

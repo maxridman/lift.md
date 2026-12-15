@@ -816,7 +816,17 @@
     "unknownType": "Этот тип не существует или архивирован.",
     "task_assignee_no_access": "Этому человеку нельзя ставить задачи.",
     "task_closed": "Задача закрыта. Сначала откройте её снова.",
-    "stale_elevator_spec": "Кто-то изменил этот блок. Обновите страницу и попробуйте снова."
+    "stale_elevator_spec": "Кто-то изменил этот блок. Обновите страницу и попробуйте снова.",
+    "prepayment_unpaid": "Предоплата ещё не внесена полностью. Бухгалтер может пропустить проект, указав причину.",
+    "prepayment_override_forbidden": "Только бухгалтер может пропустить проект до оплаты предоплаты.",
+    "permits_open": "Проект монтажа можно завершить, только когда каждое разрешение одобрено или отменено.",
+    "permit_cancelled": "Это разрешение отменено.",
+    "permit_unchanged": "Разрешение уже в этой колонке.",
+    "stale_permit": "Кто-то уже изменил это разрешение. Обновите страницу и попробуйте снова.",
+    "stale_step": "Кто-то уже изменил этот шаг. Обновите страницу и попробуйте снова.",
+    "responsible_no_access": "Этот человек не видит проекты.",
+    "authority_name_required": "Введите название органа.",
+    "permit_exists": "У проекта уже есть действующее разрешение от этого органа."
   },
   "users": {
     "title": "Пользователи",
@@ -2807,7 +2817,14 @@
       "procurementReceived": "Материалы {number} получены",
       "procurementPartial": "Материалы {number} получены частично",
       "contractRegistered": "Договор {number} зарегистрирован",
-      "fieldReport": "Отчёт с объекта через Telegram: {text}"
+      "fieldReport": "Отчёт с объекта через Telegram: {text}",
+      "stepChanged": "{step}: {to}",
+      "permitAdded": "Добавил(а) разрешение {permit}",
+      "permitUpdated": "Изменил(а) разрешение {permit}",
+      "permitMoved": "Разрешение {permit} перемещено: {to}",
+      "permitCancelled": "Отменил(а) разрешение {permit}: {reason}",
+      "permitFiles": "Добавил(а) {count, plural, one {# файл} few {# файла} many {# файлов} other {# файла}} к разрешению {permit}",
+      "prepaymentOverridden": "Пропущен до оплаты предоплаты: {reason}"
     },
     "myTasks": {
       "description": "Открытые задачи, назначенные вам или вашему отделу.",
@@ -2862,7 +2879,73 @@
     "search": "Поиск по номеру, названию или объекту",
     "overdueFilter": "Просроченные Задачи",
     "overdueYes": "С просроченными задачами",
-    "overdueNo": "Без просроченных задач"
+    "overdueNo": "Без просроченных задач",
+    "tabPermits": "Разрешения",
+    "prepaymentOverrideDescription": "Предоплата внесена не полностью. Можно всё равно перевести проект в Заказ: укажите причину, она попадёт в историю.",
+    "prepaymentWaitDescription": "Предоплата внесена не полностью, поэтому проект ждёт в Конфигурации. Пропустить его может только бухгалтер, указав причину.",
+    "configuration": {
+      "title": "Шаги конфигурации",
+      "change": "Изменить",
+      "saved": "Шаг сохранён",
+      "prepayment": "Предоплата",
+      "prepaymentPaid": "Оплачена",
+      "prepaymentUnpaid": "Не оплачена",
+      "of": "из",
+      "noPrepayment": "При подписании ничего не причитается",
+      "designRule": "Проект монтажа готов, когда каждое разрешение одобрено или отменено. Заказ ждёт предоплату.",
+      "steps": {
+        "shaft_construction": "Строительство шахты",
+        "installation_design": "Проект монтажа"
+      },
+      "statuses": {
+        "not_started": "Не начат",
+        "in_progress": "В работе",
+        "done": "Готово"
+      }
+    },
+    "permits": {
+      "intro": "Разрешения (avize) для проекта монтажа. Перемещайте карточку по мере прохождения разрешения.",
+      "board": "Доска разрешений",
+      "add": "Добавить разрешение",
+      "added": "Разрешение добавлено",
+      "saved": "Разрешение сохранено",
+      "moved": "Разрешение перемещено",
+      "cancel": "Отменить разрешение",
+      "cancelled": "Разрешение отменено",
+      "cancelFor": "Отменить {name}",
+      "cancelDescription": "Разрешение уйдёт с доски. Укажите причину; она попадёт в историю.",
+      "editFor": "Изменить {name}",
+      "filesFor": "Файлы для {name}",
+      "filesIntro": "Заявление и скан разрешения.",
+      "files": "Файлы",
+      "filesAdded": "Файлы добавлены",
+      "fileCount": "{count, plural, one {# файл} few {# файла} many {# файлов} other {# файла}}",
+      "authority": "Орган",
+      "authorityName": "Название органа",
+      "responsible": "Ответственный",
+      "noResponsible": "Без ответственного",
+      "documentNumber": "Номер документа",
+      "numberShort": "№ {number}",
+      "submittedOn": "Подано",
+      "receivedOn": "Получено",
+      "submittedShort": "Подано",
+      "receivedShort": "Получено",
+      "notes": "Заметки",
+      "cancelledTitle": "Отменённые разрешения",
+      "cancelledLine": "{name}: {reason}",
+      "authorities": {
+        "ctsic": "CTSiC",
+        "inst": "INST",
+        "other": "Другой"
+      },
+      "statuses": {
+        "to_prepare": "Подготовить",
+        "submitted": "Подано",
+        "approved": "Одобрено",
+        "rejected": "Отклонено",
+        "cancelled": "Отменено"
+      }
+    }
   },
   "procurement": {
     "requests": {

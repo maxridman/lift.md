@@ -23,7 +23,12 @@ import {
   updateEmployee,
   voidPayrollLine,
 } from "../../src/modules/payroll";
-import { advanceStage, createProject, createTask } from "../../src/modules/projects";
+import {
+  advanceStage,
+  createFakePrepayment,
+  createProject,
+  createTask,
+} from "../../src/modules/projects";
 import { createBuilding, createClient } from "../../src/modules/register";
 import { PERMISSION_CODES, type PermissionCode, type UserActor } from "../../src/platform/actor";
 import { newId } from "../../src/platform/ids";
@@ -94,7 +99,12 @@ describeWithDb("payroll", () => {
       deps,
     );
     for (const from of ["configuration", "ordering", "procurement", "installation"] as const) {
-      await advanceStage(db, pm, { id: projectId, from }, deps);
+      await advanceStage(
+        db,
+        pm,
+        { id: projectId, from },
+        { ...deps, prepayment: createFakePrepayment() },
+      );
     }
   });
 

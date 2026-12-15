@@ -3,7 +3,7 @@ import { z } from "zod";
 import { recordAudit } from "@/modules/audit";
 import { listStaff } from "@/modules/identity";
 import { getClient } from "@/modules/register";
-import { actingUser, type ActorContext, authorize } from "@/platform/actor";
+import { actingUser, type ActorContext, authorize, can } from "@/platform/actor";
 import type { Db, DbExecutor, Tx } from "@/platform/db/transaction";
 import { endOfDayInChisinau, lastDayOfMonth, previousMonth } from "@/platform/dates";
 import { newId } from "@/platform/ids";
@@ -26,6 +26,9 @@ import {
   startStage,
   updateProjectRow,
 } from "../db/projects";
+import { insertConfiguration } from "../db/configuration";
+import { prepaymentGate } from "../engine/configuration";
+import type { PrepaymentPolicy } from "../ports";
 import { advance, changeStatus, type Stage, type StageState, stepBack } from "../engine/stages";
 import {
   advanceStageSchema,
@@ -135,6 +138,14 @@ export async function insertNewProject(
     updatedAt: at,
   };
   await insertProject(tx, row, [newId(), newId(), newId(), newId()], at);
+  // Shaft Construction, Installation Design and the CTSiC and INST permits (ADR-080).
+  await insertConfiguration(
+    tx,
+    id,
+    { steps: [newId(), newId()], permits: [newId(), newId()] },
+    by,
+    at,
+  );
   await recordAudit(tx, ctx, {
     action: "projects.project.create",
     entityType: "project",
@@ -247,11 +258,33 @@ function stateOf(row: ProjectRow): StageState {
   return { stage: row.currentStage as Stage, status: row.status as StageState["status"] };
 }
 
+/** Who may let a project leave Configuration before its prepayment is paid (ADR-080). */
+export const PREPAYMENT_OVERRIDE = "billing.statement.generate" as const;
+
+export interface AdvanceDeps extends Deps {
+  /** Required: a project from a sales contract waits for its prepayment. */
+  prepayment: PrepaymentPolicy;
+}
+
+/** A project's prepayment, `null` when it has none (for the project page). */
+export async function getProjectPrepayment(
+  db: Db,
+  ctx: ActorContext,
+  input: z.input<typeof projectIdSchema>,
+  deps: Pick<AdvanceDeps, "prepayment">,
+): Promise<{ requiredBani: bigint; paidBani: bigint } | null> {
+  authorize(ctx, READ);
+  const { id } = projectIdSchema.parse(input);
+  const row = await selectProject(db, id);
+  if (!row) throw new NotFound();
+  return row.salesContractId ? deps.prepayment.prepaymentOf(db, row.salesContractId) : null;
+}
+
 export async function advanceStage(
   db: Db,
   ctx: ActorContext,
   input: z.input<typeof advanceStageSchema>,
-  deps: Deps = {},
+  deps: AdvanceDeps,
 ): Promise<{ stage: Stage; status: string }> {
   authorize(ctx, MANAGE);
   const data = advanceStageSchema.parse(input);
@@ -261,6 +294,21 @@ export async function advanceStage(
     const old = await lockForChange(tx, data.id);
     const move = advance(stateOf(old), data.from);
     if (!move.ok) throw new StageRefused(move.code);
+    // Configuration > Ordering waits for the prepayment (ADR-080).
+    let overridden = false;
+    if (old.currentStage === "configuration" && old.salesContractId) {
+      const prepayment = await deps.prepayment.prepaymentOf(tx, old.salesContractId);
+      const gate = prepaymentGate(prepayment, {
+        mayOverride: can(ctx, PREPAYMENT_OVERRIDE),
+        reason: data.reason ?? null,
+      });
+      if (!gate.ok) {
+        throw gate.code === "prepayment_override_forbidden"
+          ? new DomainError({ code: gate.code, status: 403 })
+          : new StageRefused(gate.code);
+      }
+      overridden = gate.overridden;
+    }
     await updateProjectRow(
       tx,
       old.id,
@@ -275,7 +323,12 @@ export async function advanceStage(
       entityType: "project",
       entityId: old.id,
       before: { stage: old.currentStage, status: old.status },
-      after: { stage: move.state.stage, status: move.state.status },
+      after: {
+        stage: move.state.stage,
+        status: move.state.status,
+        prepaymentOverridden: overridden,
+      },
+      ...(overridden ? { reason: data.reason ?? undefined } : {}),
     });
     await recordProjectEvent(tx, ctx, {
       projectId: old.id,
@@ -283,6 +336,14 @@ export async function advanceStage(
       data: { from: old.currentStage, to: move.state.stage },
       at,
     });
+    if (overridden) {
+      await recordProjectEvent(tx, ctx, {
+        projectId: old.id,
+        type: "prepayment.overridden",
+        data: { reason: data.reason ?? "" },
+        at,
+      });
+    }
     if (move.completed) {
       await emit(tx, ctx, {
         type: STAGE_COMPLETED,

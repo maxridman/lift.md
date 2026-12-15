@@ -19,6 +19,7 @@ import {
   type EFacturaGatewayFactory,
   isLockedFrom,
   projectWorkVatRule,
+  statementPaidAmounts,
   vatRuleBasis,
 } from "@/modules/billing";
 import {
@@ -44,7 +45,8 @@ import {
   type TelegramGateway,
   type Transcriber,
 } from "@/modules/telegram";
-import type { SupplierDetails, VatPolicy } from "@/modules/sales";
+import type { PrepaymentPolicy } from "@/modules/projects";
+import { signingMilestones, type SupplierDetails, type VatPolicy } from "@/modules/sales";
 import { createSecretBox, parseMasterKeys, type SecretBox } from "@/platform/crypto";
 import { type ServerEnv, serverEnv } from "@/platform/env";
 import { logger } from "@/platform/logger";
@@ -162,6 +164,30 @@ export const companyLookup: CompanyLookup = {
 export const vatPolicy: VatPolicy = {
   projectWorkRule: projectWorkVatRule,
   legalBasis: vatRuleBasis,
+};
+
+/**
+ * A project's prepayment (ADR-080): the sales contract's milestones due on
+ * signing, and what is paid against their statements. Projects may not import
+ * sales or billing. An unissued milestone counts as unpaid.
+ */
+export const prepaymentPolicy: PrepaymentPolicy = {
+  async prepaymentOf(db, salesContractId) {
+    const milestones = await signingMilestones(db, salesContractId);
+    if (milestones.length === 0) return null;
+    const ids = milestones.flatMap((m) => (m.statementId ? [m.statementId] : []));
+    const paid = await statementPaidAmounts(db, ids);
+    return milestones.reduce(
+      (sum, m) => {
+        const got = m.statementId ? (paid.get(m.statementId) ?? 0n) : 0n;
+        return {
+          requiredBani: sum.requiredBani + m.amountBani,
+          paidBani: sum.paidBani + (got < m.amountBani ? got : m.amountBani),
+        };
+      },
+      { requiredBani: 0n, paidBani: 0n },
+    );
+  },
 };
 
 /** The company's printed details for offer PDFs (ADR-059). */

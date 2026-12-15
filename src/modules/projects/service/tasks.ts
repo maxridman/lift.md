@@ -662,7 +662,12 @@ export async function getTask(
   };
 }
 
-export type ProjectFile = FileSummary & { taskId: string | null; createdAt: Date };
+export type ProjectFile = FileSummary & {
+  taskId: string | null;
+  /** The permit it belongs to (ADR-080). */
+  permitId: string | null;
+  createdAt: Date;
+};
 
 /** The project's own files and its tasks' files (verified ones only). */
 export async function listProjectFiles(
@@ -683,7 +688,9 @@ export async function listProjectFiles(
   const byId = new Map(rows.map((r) => [r.fileId, r]));
   return files.flatMap((f) => {
     const row = byId.get(f.id);
-    return row ? [{ ...f, taskId: row.taskId, createdAt: row.createdAt }] : [];
+    return row
+      ? [{ ...f, taskId: row.taskId, permitId: row.permitId, createdAt: row.createdAt }]
+      : [];
   });
 }
 

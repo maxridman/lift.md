@@ -159,6 +159,19 @@ export async function selectMilestones(
   return opts.lock ? query.for("update") : query;
 }
 
+/** The milestones due on signing of a contract and their statements (the prepayment, ADR-080). */
+export async function selectSigningMilestones(db: DbExecutor, contractId: string) {
+  return db
+    .select({
+      amountBani: contractMilestone.amountBani,
+      statementId: contractMilestone.statementId,
+    })
+    .from(contractMilestone)
+    .where(
+      and(eq(contractMilestone.contractId, contractId), eq(contractMilestone.dueKind, "signing")),
+    );
+}
+
 /** Changes a not-yet-due milestone's label, amount and date (optimistic on version). */
 export async function updateMilestoneTerms(
   tx: Tx,

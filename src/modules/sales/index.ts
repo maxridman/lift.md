@@ -90,6 +90,7 @@ export {
   type MilestoneSummary,
   MILESTONES_DUE_SUBSCRIBER,
   registerContract,
+  signingMilestones,
   type SalesContractSummary,
   LINK_PROJECT_SUBSCRIBER,
   linkContractProject,
