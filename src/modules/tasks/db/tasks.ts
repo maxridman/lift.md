@@ -1,4 +1,5 @@
 import { and, asc, desc, eq, inArray, isNull, lte, ne, or, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 
 import type { DbExecutor } from "@/platform/db/transaction";
 
@@ -247,17 +248,18 @@ export async function selectDueReminders(
   now: Date,
   limit: number,
 ): Promise<(TaskReminderRow & { title: string })[]> {
+  // Postgres refuses a schema-qualified name in FOR UPDATE OF, so the
+  // reminder table is aliased and locked by its alias.
+  const r = alias(taskReminder, "due_reminder");
   const rows = await db
-    .select({ reminder: taskReminder, title: task.title })
-    .from(taskReminder)
-    .innerJoin(task, eq(task.id, taskReminder.taskId))
-    .where(
-      and(isNull(taskReminder.stoppedAt), lte(taskReminder.nextAt, now), eq(task.status, "open")),
-    )
-    .orderBy(asc(taskReminder.nextAt))
+    .select({ reminder: r, title: task.title })
+    .from(r)
+    .innerJoin(task, eq(task.id, r.taskId))
+    .where(and(isNull(r.stoppedAt), lte(r.nextAt, now), eq(task.status, "open")))
+    .orderBy(asc(r.nextAt))
     .limit(limit)
-    .for("update", { of: taskReminder, skipLocked: true });
-  return rows.map((r) => ({ ...r.reminder, title: r.title }));
+    .for("update", { of: r, skipLocked: true });
+  return rows.map((row) => ({ ...row.reminder, title: row.title }));
 }
 
 export async function markReminderSent(db: DbExecutor, id: string, nextAt: Date): Promise<void> {
