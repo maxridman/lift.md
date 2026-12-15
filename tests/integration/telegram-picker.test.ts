@@ -727,6 +727,12 @@ describeWithDb("telegram lift picker", () => {
         { messageId, eventId: ready!.event_id },
       );
     };
+    /** The row's arrival (a database default) put on the test clock, so the sweeps see it. */
+    async function arrivedAt(messageRowId: string, when: Date) {
+      await db.execute(
+        sql`UPDATE telegram.message SET created_at = ${when} WHERE id = ${messageRowId}`,
+      );
+    }
     async function suggestions(messageId: string) {
       const { rows } = await db.execute<{
         kind: string;
@@ -1278,7 +1284,8 @@ describeWithDb("telegram lift picker", () => {
 
     it("asks about a voice report never heard within three minutes", async () => {
       const id = ++messageId;
-      const sentAt = new Date();
+      // On the test clock, not the real one: a real "now" lands after later tests' times.
+      const sentAt = at(1050);
       await post({
         update_id: ++updateId,
         message: {
@@ -1298,6 +1305,7 @@ describeWithDb("telegram lift picker", () => {
         { updateId, eventId: rows[0]!.event_id },
       );
       const row = (await message(MAINT, id))!;
+      await arrivedAt(row.id, sentAt);
       expect(await sweepUnheardVoices(db, { now: () => sentAt })).toBe(0);
       const later = new Date(sentAt.getTime() + 4 * 60_000);
       expect(await sweepUnheardVoices(db, { now: () => later })).toBeGreaterThanOrEqual(1);
@@ -1397,7 +1405,9 @@ describeWithDb("telegram lift picker", () => {
       await photo.outcome;
       const photoMsg = (await message(MAINT, photo.id))!;
       await structure(photoMsg.id);
-      const later = () => new Date(Date.now() + 3 * 3_600_000);
+      await arrivedAt(msg.id, at(1080));
+      await arrivedAt(photoMsg.id, at(1081));
+      const later = () => at(1081 + 3 * 60);
       let handed = 0;
       for (let n = await sweepUnstructuredReports(db, { now: later }); n > 0;) {
         handed += n;
