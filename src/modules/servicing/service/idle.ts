@@ -106,14 +106,17 @@ export async function endIdlePeriod(
       // Max 2026-12-14: the technician on site says when the lift works again,
       // also on a stop the office already confirmed (the billing refresh below
       // follows), never on a day still to come; the head of servicing may plan one.
-      if (row.until !== null) throw new Conflict("idle_already_ended");
+      // A planned return still ahead is moved to the day given (revise_2, Max
+      // 2026-12-15); a return day that has come leaves nothing to end.
+      const today = todayInChisinau(nowOf(deps));
+      if (row.until !== null && row.until <= today) throw new Conflict("idle_already_ended");
+      if (row.until !== null && data.returnedOn >= row.until) {
+        throw new ValidationFailed([{ path: "returnedOn", code: "not_before_planned_return" }]);
+      }
       if (data.returnedOn <= row.from) {
         throw new ValidationFailed([{ path: "returnedOn", code: "until_before_from" }]);
       }
-      if (
-        !can(ctx, CONFIRM) &&
-        data.returnedOn > latestReturnDay(row.from, todayInChisinau(nowOf(deps)))
-      ) {
+      if (!can(ctx, CONFIRM) && data.returnedOn > latestReturnDay(row.from, today)) {
         throw new ValidationFailed([{ path: "returnedOn", code: "in_future" }]);
       }
       await assertOpenFrom(tx, deps, data.returnedOn);
@@ -122,7 +125,7 @@ export async function endIdlePeriod(
         action: "servicing.idle.end",
         entityType: "idle_period",
         entityId: row.id,
-        before: { until: null },
+        before: { until: row.until },
         after: { until: data.returnedOn },
         ...(data.note ? { reason: data.note } : {}),
       });

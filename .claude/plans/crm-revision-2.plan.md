@@ -1,6 +1,6 @@
 # CRM revision 2: one plan for the web platform and the Telegram bot
 
-Status: proposed 2026-12-15, waiting for Max's confirmation. No code before that.
+Status: confirmed by Max 2026-12-15 14:23 UTC ("ok proceed"); building, PR D first.
 Revision 4 (2026-12-15 13:57 UTC): Max sent `revise_3.docx` (web) and `revise_telegram1.docx` (bot) and asked for one plan. Part 1 is the web platform (sections 1 to 14), Part 2 the Telegram bot (sections T1 to T4); the earlier separate bot plan is folded into Part 2.
 Revision 3 (2026-12-15 08:22 UTC): Max asked to keep the bot work apart from the web work (now Part 2).
 Revision 2 (2026-12-15 07:25 UTC): Max asked to add the remarks of `revise_2.docx` (eight remarks, five screenshots); they are sections 5 to 8 and PRs D to F.
