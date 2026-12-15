@@ -345,7 +345,7 @@ export function AppFrame({
           {
             id: "my-tasks",
             label: t("myTasks"),
-            href: "/projects/tasks",
+            href: "/tasks?f.source=project",
             icon: ListChecks,
             permission: "projects.task.work",
           },

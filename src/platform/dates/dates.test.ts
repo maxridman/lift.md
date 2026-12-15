@@ -2,6 +2,8 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import {
+  chisinauTimeOn,
+  monthsBetween,
   addDays,
   lastDayOfMonth,
   endOfDayInChisinau,
@@ -175,5 +177,30 @@ describe("formatListDate (mail lists, Gmail style, in Chisinau time)", () => {
   });
   it("shows dd.MM.yyyy for earlier years", () => {
     expect(formatListDate("2025-12-20T10:00:00Z", now, "ru")).toBe("20.12.2025");
+  });
+});
+
+describe("chisinauTimeOn", () => {
+  it("gives 08:00 Chisinau in winter (UTC+2) and summer (UTC+3)", () => {
+    expect(chisinauTimeOn("2026-12-16", 8).toISOString()).toBe("2026-12-16T06:00:00.000Z");
+    expect(chisinauTimeOn("2026-07-01", 8).toISOString()).toBe("2026-07-01T05:00:00.000Z");
+  });
+  it("refuses a bad day or hour", () => {
+    expect(() => chisinauTimeOn("2026-02-30", 8)).toThrow(RangeError);
+    expect(() => chisinauTimeOn("2026-02-01", 24)).toThrow(RangeError);
+  });
+});
+
+describe("monthsBetween", () => {
+  it("lists months across a year end, both ends included", () => {
+    expect(monthsBetween("2026-11", "2027-02")).toEqual([
+      "2026-11",
+      "2026-12",
+      "2027-01",
+      "2027-02",
+    ]);
+  });
+  it("is empty when from is after to", () => {
+    expect(monthsBetween("2026-12", "2026-11")).toEqual([]);
   });
 });

@@ -210,6 +210,8 @@ export const STATUS_MAP = {
     failed: { tone: "danger", icon: CircleX },
   },
   period: {
+    /** A month no statement was ever generated for (CRM revision 2 PR F). */
+    not_generated: { tone: "neutral", icon: CircleDashed },
     open: { tone: "info", icon: CircleDot },
     review: { tone: "warning", icon: Clock },
     closed: { tone: "neutral", icon: CircleCheck },

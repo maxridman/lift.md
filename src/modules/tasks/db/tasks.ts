@@ -1,9 +1,10 @@
-import { and, desc, eq, inArray, ne, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, lte, ne, or, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 
 import type { DbExecutor } from "@/platform/db/transaction";
 
 import type { TaskStatus } from "../engine/tasks";
-import { task } from "./schema";
+import { task, taskNote, taskReminder } from "./schema";
 
 /** Data access for general tasks (ADR-076). Only this module touches tasks.task. */
 export type TaskRow = typeof task.$inferSelect;
@@ -40,6 +41,7 @@ export async function updateTaskRow(
       | "title"
       | "description"
       | "dueOn"
+      | "priority"
       | "status"
       | "doneBy"
       | "doneAt"
@@ -63,6 +65,15 @@ export interface TaskFilter {
   elevatorId?: string;
   projectId?: string;
   limit: number;
+}
+
+/** These tasks (unknown ids are left out). */
+export async function selectTasksByIds(db: DbExecutor, ids: readonly string[]): Promise<TaskRow[]> {
+  if (ids.length === 0) return [];
+  return db
+    .select()
+    .from(task)
+    .where(inArray(task.id, [...ids]));
 }
 
 /** Newest first. */
@@ -117,4 +128,143 @@ export async function selectUnlinkedFromMessages(
         sql`${task.elevatorId} IS NULL AND ${task.projectId} IS NULL`,
       ),
     );
+}
+
+// ---- Notes and reminders (CRM revision 2 PR F, ADR-083) ----
+
+export type TaskNoteRow = typeof taskNote.$inferSelect;
+export type TaskReminderRow = typeof taskReminder.$inferSelect;
+
+export async function insertNote(db: DbExecutor, row: typeof taskNote.$inferInsert): Promise<void> {
+  await db.insert(taskNote).values(row);
+}
+
+/** A task's notes, oldest first (at most `limit`, the newest ones). */
+export async function selectNotes(
+  db: DbExecutor,
+  taskId: string,
+  limit: number,
+): Promise<TaskNoteRow[]> {
+  const rows = await db
+    .select()
+    .from(taskNote)
+    .where(eq(taskNote.taskId, taskId))
+    .orderBy(desc(taskNote.createdAt), desc(taskNote.id))
+    .limit(limit);
+  return rows.reverse();
+}
+
+/** The newest note of each task, with how many it has. */
+export async function selectLatestNotes(
+  db: DbExecutor,
+  taskIds: readonly string[],
+): Promise<Map<string, { note: TaskNoteRow; count: number }>> {
+  if (taskIds.length === 0) return new Map();
+  const { rows } = await db.execute<{
+    id: string;
+    task_id: string;
+    body: string;
+    created_by: string;
+    created_at: string;
+    count: number;
+  }>(sql`
+    SELECT DISTINCT ON (n.task_id) n.id, n.task_id, n.body, n.created_by,
+           to_json(n.created_at) #>> '{}' AS created_at,
+           count(*) OVER (PARTITION BY n.task_id)::int AS count
+      FROM tasks.task_note n
+     WHERE n.task_id IN (${sql.join(
+       taskIds.map((id) => sql`${id}::uuid`),
+       sql`, `,
+     )})
+     ORDER BY n.task_id, n.created_at DESC, n.id DESC`);
+  return new Map(
+    rows.map((r) => [
+      r.task_id,
+      {
+        note: {
+          id: r.id,
+          taskId: r.task_id,
+          body: r.body,
+          createdBy: r.created_by,
+          createdAt: new Date(r.created_at),
+        },
+        count: Number(r.count),
+      },
+    ]),
+  );
+}
+
+export async function insertReminder(
+  db: DbExecutor,
+  row: typeof taskReminder.$inferInsert,
+): Promise<void> {
+  await db.insert(taskReminder).values(row);
+}
+
+/** Running reminders on these tasks (all people), locked when asked. */
+export async function selectRunningReminders(
+  db: DbExecutor,
+  taskIds: readonly string[],
+  opts: { lock?: boolean } = {},
+): Promise<TaskReminderRow[]> {
+  if (taskIds.length === 0) return [];
+  const query = db
+    .select()
+    .from(taskReminder)
+    .where(and(inArray(taskReminder.taskId, [...taskIds]), isNull(taskReminder.stoppedAt)))
+    .orderBy(asc(taskReminder.createdAt));
+  return opts.lock ? query.for("update") : query;
+}
+
+export async function selectReminder(
+  db: DbExecutor,
+  id: string,
+  opts: { lock?: boolean } = {},
+): Promise<TaskReminderRow | undefined> {
+  const query = db.select().from(taskReminder).where(eq(taskReminder.id, id));
+  const [row] = await (opts.lock ? query.for("update") : query);
+  return row;
+}
+
+export async function stopReminders(
+  db: DbExecutor,
+  ids: readonly string[],
+  by: string,
+  at: Date,
+): Promise<void> {
+  if (ids.length === 0) return;
+  await db
+    .update(taskReminder)
+    .set({ stoppedAt: at, stoppedBy: by })
+    .where(and(inArray(taskReminder.id, [...ids]), isNull(taskReminder.stoppedAt)));
+}
+
+/**
+ * Running reminders due by `now` on open tasks, oldest first, locked and
+ * skipped by a parallel run (one bell per reminder per turn).
+ */
+export async function selectDueReminders(
+  db: DbExecutor,
+  now: Date,
+  limit: number,
+): Promise<(TaskReminderRow & { title: string })[]> {
+  // Postgres refuses a schema-qualified name in FOR UPDATE OF, so the
+  // reminder table is aliased and locked by its alias.
+  const r = alias(taskReminder, "due_reminder");
+  const rows = await db
+    .select({ reminder: r, title: task.title })
+    .from(r)
+    .innerJoin(task, eq(task.id, r.taskId))
+    .where(and(isNull(r.stoppedAt), lte(r.nextAt, now), eq(task.status, "open")))
+    .orderBy(asc(r.nextAt))
+    .limit(limit)
+    .for("update", { of: r, skipLocked: true });
+  return rows.map((row) => ({ ...row.reminder, title: row.title }));
+}
+
+export async function markReminderSent(db: DbExecutor, id: string, nextAt: Date): Promise<void> {
+  await db
+    .update(taskReminder)
+    .set({ nextAt, sentCount: sql`${taskReminder.sentCount} + 1` })
+    .where(eq(taskReminder.id, id));
 }

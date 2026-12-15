@@ -12,6 +12,8 @@ export {
   parseDisplayDate,
   previousMonth,
   chisinauHour,
+  chisinauTimeOn,
+  monthsBetween,
   todayInChisinau,
   type UiLocale,
 } from "./dates";

@@ -449,6 +449,12 @@ describeWithDb("billing statements", () => {
     expect(july!.drafts).toBeGreaterThan(0);
     expect(new Date(july!.generatedAt!).toString()).not.toBe("Invalid Date");
     expect(periods.map((p) => p.month)).toEqual([...periods.map((p) => p.month)].sort().reverse());
+    // Months never generated are listed up to the current one (CRM revision 2 PR F).
+    const upToNow = await listPeriods(db, accountant, deps);
+    expect(upToNow.find((p) => p.month === "2026-09")).toMatchObject({
+      status: "not_generated",
+      statements: 0,
+    });
 
     const rows = await listMonthStatements(db, accountant, { month: "2026-07" });
     const mine = rows.find((r) => r.contractId === a.contractId)!;

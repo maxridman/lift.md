@@ -230,6 +230,7 @@
       "terminated": "Terminated"
     },
     "period": {
+      "not_generated": "Not Generated",
       "open": "Open",
       "review": "In Review",
       "closed": "Closed"
@@ -1993,9 +1994,11 @@
       "flagged": "Flagged",
       "total": "Total",
       "generatedAt": "Generated",
-      "open": "Open {month}",
       "empty": "No billing months yet",
-      "emptyHint": "Open the month that just ended and generate its statements."
+      "emptyHint": "Open the month that just ended and generate its statements.",
+      "generate": "Generate",
+      "generateFor": "Generate the statements of {month}",
+      "action": "Action"
     },
     "month": {
       "title": "Billing {month}",
@@ -2550,6 +2553,10 @@
       "generalTaskDone": {
         "title": "Task Done",
         "body": "{title}"
+      },
+      "generalTaskReminder": {
+        "title": "Task Reminder",
+        "body": "{title}"
       }
     }
   },
@@ -2847,13 +2854,6 @@
       "permitCancelled": "Cancelled permit {permit}: {reason}",
       "permitFiles": "Added {count, plural, one {# file} other {# files}} to permit {permit}",
       "prepaymentOverridden": "Moved on before the prepayment was paid: {reason}"
-    },
-    "myTasks": {
-      "description": "Open tasks given to you or your department.",
-      "project": "Project",
-      "givenTo": "Given To",
-      "none": "No open tasks",
-      "noneHint": "Tasks given to you or your department appear here."
     },
     "task": {
       "new": "New Task",
@@ -4417,7 +4417,7 @@
   },
   "tasks": {
     "pageTitle": "Tasks",
-    "description": "Tasks colleagues gave you and tasks you gave them, from the CRM or an @mention in Telegram.",
+    "description": "Tasks colleagues gave you and tasks you gave them, from the CRM, Telegram or a roster, with your open project tasks.",
     "new": "New Task",
     "newIntro": "The person gets a notification in the CRM.",
     "title": "Task",
@@ -4444,7 +4444,8 @@
     "sources": {
       "crm": "CRM",
       "telegram": "Telegram",
-      "roster": "Roster"
+      "roster": "Roster",
+      "project": "Project"
     },
     "created": "Task given",
     "saved": "Task saved",
@@ -4457,7 +4458,47 @@
     "cancelledOk": "Task cancelled",
     "linkedTitle": "Open Tasks",
     "linkedNone": "No open tasks here.",
-    "linkedAll": "All tasks"
+    "linkedAll": "All tasks",
+    "priority": "Priority",
+    "priorities": {
+      "urgent": "Urgent",
+      "important": "Important",
+      "standard": "Standard"
+    },
+    "overdue": "Overdue",
+    "project": "Project",
+    "dueFilter": {
+      "overdue": "Overdue",
+      "dated": "With a due date",
+      "none": "No due date"
+    },
+    "latestNote": "{author}: {body}",
+    "remind": "Remind",
+    "remindIntro": "A notification in the CRM every few hours or days, between 08:00 and 20:00, until the task is done or the reminder is stopped.",
+    "remindWho": "Remind",
+    "remindMe": "Me",
+    "remindAssignee": "{name}",
+    "remindEvery": "Every",
+    "remindEveryHint": "Up to {max} days.",
+    "remindUnit": "Unit",
+    "units": {
+      "hours": "Hours",
+      "days": "Days"
+    },
+    "reminderSet": "Reminder set",
+    "reminders": "Reminders",
+    "reminderHours": "{name}, every {count, plural, one {hour} other {# hours}}",
+    "reminderDays": "{name}, every {count, plural, one {day} other {# days}}",
+    "reminderNext": "next",
+    "stopReminder": "Stop",
+    "stopped": "Reminder stopped",
+    "notes": "Notes",
+    "notesLoading": "Loading notes…",
+    "notesNone": "No notes yet.",
+    "notesFailed": "The notes could not be loaded. Close and open the task again.",
+    "newNote": "New note",
+    "addNote": "Add Note",
+    "noteAdded": "Note added"
   },
   "roster": {
     "weekRange": "{from} to {to}",

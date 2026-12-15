@@ -230,6 +230,7 @@
       "terminated": "Reziliat"
     },
     "period": {
+      "not_generated": "Negenerată",
       "open": "Deschisă",
       "review": "În Verificare",
       "closed": "Închisă"
@@ -1993,9 +1994,11 @@
       "flagged": "Semnalate",
       "total": "Total",
       "generatedAt": "Generată",
-      "open": "Deschide {month}",
       "empty": "Încă nu există luni de facturare",
-      "emptyHint": "Deschide luna care tocmai s-a încheiat și generează actele ei."
+      "emptyHint": "Deschide luna care tocmai s-a încheiat și generează actele ei.",
+      "generate": "Generează",
+      "generateFor": "Generează actele lunii {month}",
+      "action": "Acțiune"
     },
     "month": {
       "title": "Facturare {month}",
@@ -2550,6 +2553,10 @@
       "generalTaskDone": {
         "title": "Sarcină îndeplinită",
         "body": "{title}"
+      },
+      "generalTaskReminder": {
+        "title": "Memento sarcină",
+        "body": "{title}"
       }
     }
   },
@@ -2847,13 +2854,6 @@
       "permitCancelled": "A anulat avizul {permit}: {reason}",
       "permitFiles": "A adăugat {count, plural, one {# fișier} few {# fișiere} other {# de fișiere}} la avizul {permit}",
       "prepaymentOverridden": "Trecut mai departe înainte de achitarea avansului: {reason}"
-    },
-    "myTasks": {
-      "description": "Sarcini deschise atribuite dvs. sau departamentului dvs.",
-      "project": "Proiect",
-      "givenTo": "Atribuită Lui",
-      "none": "Nu sunt sarcini deschise",
-      "noneHint": "Aici apar sarcinile atribuite dvs. sau departamentului dvs."
     },
     "task": {
       "new": "Sarcină Nouă",
@@ -4417,7 +4417,7 @@
   },
   "tasks": {
     "pageTitle": "Sarcini",
-    "description": "Sarcinile date de colegi și cele date de tine, din CRM sau printr-un @mention în Telegram.",
+    "description": "Sarcinile primite de la colegi și cele date lor, din CRM, Telegram sau un grafic, plus sarcinile dvs. deschise din proiecte.",
     "new": "Sarcină nouă",
     "newIntro": "Persoana primește o notificare în CRM.",
     "title": "Sarcină",
@@ -4444,7 +4444,8 @@
     "sources": {
       "crm": "CRM",
       "telegram": "Telegram",
-      "roster": "Grafic"
+      "roster": "Grafic",
+      "project": "Proiect"
     },
     "created": "Sarcină dată",
     "saved": "Sarcină salvată",
@@ -4457,7 +4458,47 @@
     "cancelledOk": "Sarcină anulată",
     "linkedTitle": "Sarcini deschise",
     "linkedNone": "Nu sunt sarcini deschise aici.",
-    "linkedAll": "Toate sarcinile"
+    "linkedAll": "Toate sarcinile",
+    "priority": "Prioritate",
+    "priorities": {
+      "urgent": "Urgentă",
+      "important": "Importantă",
+      "standard": "Standard"
+    },
+    "overdue": "Întârziată",
+    "project": "Proiect",
+    "dueFilter": {
+      "overdue": "Întârziate",
+      "dated": "Cu termen",
+      "none": "Fără termen"
+    },
+    "latestNote": "{author}: {body}",
+    "remind": "Amintește",
+    "remindIntro": "O notificare în CRM la fiecare câteva ore sau zile, între 08:00 și 20:00, până la îndeplinirea sarcinii sau oprirea mementoului.",
+    "remindWho": "Cui",
+    "remindMe": "Mie",
+    "remindAssignee": "{name}",
+    "remindEvery": "La fiecare",
+    "remindEveryHint": "Până la {max} zile.",
+    "remindUnit": "Unitate",
+    "units": {
+      "hours": "Ore",
+      "days": "Zile"
+    },
+    "reminderSet": "Memento setat",
+    "reminders": "Mementouri",
+    "reminderHours": "{name}, la fiecare {count, plural, one {oră} few {# ore} other {# de ore}}",
+    "reminderDays": "{name}, la fiecare {count, plural, one {zi} few {# zile} other {# de zile}}",
+    "reminderNext": "următorul",
+    "stopReminder": "Oprește",
+    "stopped": "Memento oprit",
+    "notes": "Note",
+    "notesLoading": "Se încarcă notele…",
+    "notesNone": "Încă nu sunt note.",
+    "notesFailed": "Notele nu au putut fi încărcate. Închideți și deschideți din nou sarcina.",
+    "newNote": "Notă nouă",
+    "addNote": "Adaugă Notă",
+    "noteAdded": "Notă adăugată"
   },
   "roster": {
     "weekRange": "{from} – {to}",

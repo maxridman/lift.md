@@ -1,6 +1,11 @@
 /** The tasks module's public API (ADR-076, docs/ARCHITECTURE.md section 4.2). */
 export {
+  compareTasks,
+  isOverdue,
+  MAX_NOTE,
   MAX_TITLE,
+  TASK_PRIORITIES,
+  type TaskPriority,
   TASK_SOURCES,
   TASK_STATUSES,
   type TaskSource,
@@ -8,7 +13,10 @@ export {
   titleFrom,
 } from "./engine/tasks";
 export {
+  addTaskNoteSchema,
   createTaskSchema,
+  setTaskReminderSchema,
+  stopTaskReminderSchema,
   listTasksSchema,
   setTaskStatusFormSchema,
   setTaskStatusSchema,
@@ -30,3 +38,12 @@ export {
   type Task,
   updateTask,
 } from "./service/tasks";
+export {
+  addTaskNote,
+  describeTaskExtras,
+  listTaskNotes,
+  sendDueReminders,
+  setTaskReminder,
+  stopTaskReminder,
+  type TaskExtras,
+} from "./service/notes";

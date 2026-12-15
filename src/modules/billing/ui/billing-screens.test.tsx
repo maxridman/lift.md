@@ -12,6 +12,7 @@ import { InvoicesCard } from "./invoices-card";
 import { matchesReview, type MonthChecklist, MonthScreen } from "./month-screen";
 import type { PaymentView, ReceivableView } from "../service/payments";
 import { PaymentScreen, PaymentsScreen, ReceivablesScreen } from "./payments-screens";
+import { PeriodsScreen } from "./periods-screen";
 import { formatRate, VatRulesScreen } from "./vat-rules-screen";
 
 const search = { current: new URLSearchParams() };
@@ -549,5 +550,50 @@ describe("ReceivablesScreen", () => {
     expect(screen.queryByText("Ascensor SRL")).toBeNull();
     expect(screen.getByText("Download XLSX")).toBeTruthy();
     search.current = new URLSearchParams();
+  });
+});
+
+describe("PeriodsScreen", () => {
+  beforeEach(() => {
+    cleanup();
+    search.current = new URLSearchParams();
+  });
+  const month = (m: string, status: "not_generated" | "review") => ({
+    month: m,
+    status,
+    generatedAt: null,
+    closedAt: null,
+    statements: 0,
+    drafts: 0,
+    live: 0,
+    flagged: 0,
+    totalBani: 0n,
+  });
+
+  it("lists a month never generated with a Generate button to open it", () => {
+    renderWithIntl(
+      <PeriodsScreen
+        periods={[month("2026-12", "not_generated"), month("2026-11", "review")]}
+        canGenerate
+      />,
+    );
+    expect(screen.getAllByText("Not Generated").length).toBeGreaterThan(0);
+    const generate = screen.getAllByRole("link", {
+      name: /Generate the statements of December 2026/,
+    });
+    expect(generate[0]).toHaveAttribute(
+      "href",
+      expect.stringContaining("/billing/periods/2026-12"),
+    );
+    expect(
+      screen.queryAllByRole("link", { name: /Generate the statements of November 2026/ }),
+    ).toHaveLength(0);
+  });
+
+  it("shows no Generate button to a reader who can't generate", () => {
+    renderWithIntl(
+      <PeriodsScreen periods={[month("2026-12", "not_generated")]} canGenerate={false} />,
+    );
+    expect(screen.queryByRole("link", { name: /Generate/ })).not.toBeInTheDocument();
   });
 });
