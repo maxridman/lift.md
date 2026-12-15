@@ -2107,7 +2107,9 @@ describeWithDb("telegram lift picker", () => {
 
       // Photos: the album sent with the words counts once stored.
       await db.execute(sql`
-        UPDATE telegram.media SET status = 'stored', file_id = gen_random_uuid()
+        UPDATE telegram.media
+           SET status = 'stored',
+               file_id = (SELECT id FROM documents.file ORDER BY created_at LIMIT 1)
          WHERE kind = 'photo' AND message_id IN (
            SELECT id FROM telegram.message WHERE id = ${root} OR burst_root_id = ${root})`);
       const media = await listReportMedia(db, admin, { section, q: "blocată" });
