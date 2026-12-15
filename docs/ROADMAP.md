@@ -389,10 +389,10 @@ flowchart LR
 - [ ] Standard gate green on the PR; code, security and database reviews recorded in the PR and PROGRESS.
 
 
-## CRM revision 2 (leads, project stages, permits, rosters)
+## CRM revision 2 (leads, offers, project stages, permits, rosters, fixes)
 
-**Outcome:** the project manager's remarks sent by Max on 2026-12-15: a lead needs only name, contact and source, with project and building stage and a client elevator specification instead of vendor requests (PR A); Shaft Construction, Installation Design (with a CTSiC/INST permits board) and Prepayment Confirmation stages (PR B); a maintenance roster and an installation roster, one per technician, with Telegram visits and assigned visits sent as Telegram tasks (PR C).
+**Outcome:** the project manager's remarks sent by Max on 2026-12-15: a lead needs only name, contact and source, with project and building stage and a client elevator specification instead of vendor requests (PR A); Shaft Construction, Installation Design (with a CTSiC/INST permits board) and Prepayment Confirmation stages (PR B); a maintenance roster and an installation roster, one per technician, with Telegram visits and assigned visits sent as Telegram tasks (PR C). Max's `revise_2.docx` (2026-12-15) adds: the Back in Service fix, three elevator states and board alignment (PR D, first); offers for any lead, prospect to client, manual sales contracts, milestones on the contract with links to statements (PR E); one task list and Billing Months always listed (PR F).
 
 **Plan:** [crm-revision-2.plan.md](../.claude/plans/crm-revision-2.plan.md), proposed 2026-12-15, waiting for Max's confirmation.
 
-**Acceptance criteria:** the ten criteria in the plan's "Acceptance criteria" section; they are copied here and ticked when the plan is confirmed and each PR is built.
+**Acceptance criteria:** the fifteen criteria in the plan's "Acceptance criteria" section; they are copied here and ticked when the plan is confirmed and each PR is built.

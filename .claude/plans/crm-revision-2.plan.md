@@ -1,6 +1,7 @@
-# CRM revision 2: leads, project stages, permits and rosters
+# CRM revision 2: leads, offers, project stages, permits, rosters and fixes
 
 Status: proposed 2026-12-15, waiting for Max's confirmation. No code before that.
+Revision 2 (2026-12-15 07:25 UTC): Max asked to add the remarks of `revise_2.docx` (eight remarks, five screenshots); they are sections 5 to 8 and PRs D to F.
 Source: the project manager's remarks sent by Max on 2026-12-15 (06:45 UTC) and Max's answers (07:02 UTC): fixed stages in the order shaft, design, prepayment; one roster per technician; two rosters (installation team run by the Head of Installation, maintenance team run by the Head of Servicing); a maintenance check made in Telegram appears in the roster; the Head of Servicing can assign a visit and the technician gets a Telegram task; "roadmap" means Kanban-style tasks.
 Next free numbers on `main` 165122c: ADR-079, migration 0078 (check `main` again before each PR).
 
@@ -73,6 +74,31 @@ Team membership: maintenance team = users with the Technician role; installation
 
 The week grid is built in `@/ui` (a `RosterGrid` on `DataTable` cells and design tokens), with **no new dependency**. FullCalendar was considered (UI-COMPONENTS note) and not proposed: a per-person week grid is simple, and FullCalendar would be a new dependency to approve.
 
+### 5. Back in Service fails with "This idle period already has a return date" (PR D, bug)
+
+- Seen by Max on the Elevator Board and Stops To Confirm: Save in "Back in service" shows the error every time, so the stop can't be closed.
+- Cause (checked in code): the board counts a stop as current while its return date is still ahead (`servicing/board.ts`, `until > today`), so it offers Back in Service; `endIdlePeriod` (`servicing/service/idle.ts`) refuses any stop that already has a return date (`idle_already_ended`). A stop recorded with a planned return date can therefore never be closed earlier.
+- Fix: Back in Service on a stop with a later planned return date moves that date to the chosen day (same audit row and billing refresh as today). A stop whose return date has passed is no longer offered Back in Service. Each refusal shows one toast, not one per click.
+
+### 6. Elevator Board and states (PR D)
+
+- **Three states only:** **In Service** (green), **Out of Service** (orange: stopped, days still billed), **Broken** (red: stopped, days excluded from billing). "No Power / Other" is renamed Out of Service everywhere (board chips and legend, elevator page, Stops To Confirm, Telegram bot buttons and cards, ro/ru/en).
+- The state decides billing: choosing Broken excludes the days, Out of Service keeps them billed. The separate "Exclude from billing" switch from revision 1 becomes this choice (Broken / Out of Service) on Stops To Confirm and Stopped Now. See question Q4.
+- **Alignment:** fixed column widths in the board list so the day strips start at the same place on every row, the action buttons (Set Out of Service, Back in Service) have the same width, and the stopped/excluded counts line up. Visual test in `test:visual` for the list on desktop and phone.
+
+### 7. Offers and sales contracts (PR E)
+
+- **An offer for any lead.** The Offers card is on every open opportunity, also a lead with only a prospect name (today an offer needs a client and building, `offers.ts` `client_required`). Each lead can have its offer (versions as today).
+- **Offer > contract > client.** Approving the offer creates the sales contract as today. If the lead is still a prospect, that step asks for the client: pick an existing one or create it from the company directory (state register lookup), with the building. The lead then becomes that client and moves to Won.
+- **Create a Sales Contract by hand.** A "New Sales Contract" button on Sales > Contracts and on the opportunity and client pages: client (or lead, converted as above), kind (installation, supply), number, date, total, signed scan, and payment milestones. For deals agreed outside an offer.
+- **Payment milestones come from the agreement.** Milestones are set and edited on the sales contract page (not only at offer approval), until the first one is billed. Every contract page shows its milestones; each milestone links to its statement of works and invoice once issued, and each statement links back to its contract and milestone. The project page links to its contract and milestones, and the contract to its project.
+- The menu text explains the order: Sales Board (leads and offers) > Offer Approvals > Contracts.
+
+### 8. Tasks and billing months (PR F)
+
+- **One task list.** Projects > My Tasks and Overview > Tasks become one page, Overview > Tasks, with both general tasks and project tasks, filters (Source: General, Project, Telegram, Roster; Project; Due) and the same drawer. Projects > My Tasks opens that page filtered to project tasks. `/mytasks` in the bot already lists both.
+- **Billing months.** Today a month appears in Billing Months only after statements are generated for it, which is why December is missing. Change: the current month (and every month back to the first one) is always listed; a month never generated shows "Not generated" with a Generate button. A daily job opens the new month on the 1st (Chisinau time) so it is listed at once; generating stays a person's action.
+
 ## Pull requests, in order
 
 | PR | Scope | Migration |
@@ -80,6 +106,11 @@ The week grid is built in `@/ui` (a `RosterGrid` on `DataTable` cells and design
 | A | Lead required fields, project and building stage, client elevator specification, vendor request removed from the UI | 0078 |
 | B | Shaft Construction, Installation Design, Prepayment Confirmation stages; prepayment check; Permits board; milestones and procurement on the new stages; reporting views | 0079 |
 | C | `roster` module, both rosters, assign visit with Telegram task, Telegram visits into the roster, Head Of Installation role, Crew Assignment stage, `/myday` | 0080 |
+| D | Back in Service fix, three elevator states, board alignment | none expected |
+| E | Offer for any lead, prospect to client on contract, manual sales contract, milestones on the contract page, links between SoW, invoice, contract, milestone and project | 0081 |
+| F | One task list, Billing Months always listed with Generate | none expected |
+
+Order: **D first** (it blocks closing stops today), then A, B, C, E, F. E and A both touch the opportunity page and are built one after the other.
 
 Each PR: tests first (engine rules and services), screens with loading, empty, error and disabled states, ro/ru/en strings, docs in the same PR (DATABASE, API, SECURITY, UI-COMPONENTS, FRONTEND-ARCHITECTURE, ARCHITECTURE for the new module, DECISIONS ADR-079, PROGRESS).
 
@@ -106,7 +137,12 @@ Each PR: tests first (engine rules and services), screens with loading, empty, e
 7. Assigning a visit creates a Planned entry, a general task and one Telegram outbound message to the technician's private chat; opening a visit on that lift that day marks it Visited and closes the task (integration test).
 8. Assigning installers to a project creates their entries and messages and completes Crew Assignment (integration test).
 9. RBAC: only `roster.maintenance.manage` assigns maintenance visits, only `roster.installation.manage` assigns installers; technicians see only their own entries (permission tests).
-10. Standard gate green on each PR (lint, format, typecheck, i18n, sql, unit, component, integration, build, e2e); code, security and database reviews recorded; ECC verification-loop and a compliance audit in `docs/audits/CRM-REVISION-2.md`.
+10. PR D: Back in Service on a stop with a later planned return date saves and moves the date; a past return date offers no Back in Service (`servicing-records.test.ts`, `board.test.ts`); board list columns align (visual test).
+11. PR D: only In Service, Out of Service and Broken appear in the CRM and the bot; Broken excludes the days and Out of Service bills them (billing integration test).
+12. PR E: an offer is created on a prospect-only lead; approving it with a new client from the company directory creates the client, building and sales contract and wins the lead (`sales-offers.test.ts`); a sales contract created by hand with milestones that add up is saved, and wrong totals are refused (`checkMilestones`).
+13. PR E: a billed milestone links to its statement and back (`sales-contracts.test.ts`).
+14. PR F: Overview > Tasks lists general and project tasks together with the source filter; December shows in Billing Months before any statement exists (`billing-screens.test.tsx`).
+15. Standard gate green on each PR (lint, format, typecheck, i18n, sql, unit, component, integration, build, e2e); code, security and database reviews recorded; ECC verification-loop and a compliance audit in `docs/audits/CRM-REVISION-2.md`.
 
 ## Other code that changes with the stage list (found in review)
 
@@ -128,4 +164,6 @@ Each PR: tests first (engine rules and services), screens with loading, empty, e
 - **Q1 (decision card):** where the three new stages go. Recommended: first, before Configuration (above). Alternative: after Configuration.
 - **Q2:** the Project stage and Building stage lists above are my proposal; the PM may want other values.
 - **Q3:** Head of Installation as a new role. Alternative: give the roster rights to the Project Manager role.
+- **Q4:** Broken and Out of Service decide billing by themselves (the separate switch goes). Alternative: keep the switch, defaulting from the state.
+- **Q5:** a prospect becomes a client when its offer is approved (default). Alternative: when the contract is registered by Legal.
 - Until answered, the defaults above are used.
