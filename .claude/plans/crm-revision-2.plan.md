@@ -1,6 +1,7 @@
 # CRM revision 2: leads, offers, project stages, permits, rosters and fixes
 
 Status: proposed 2026-12-15, waiting for Max's confirmation. No code before that.
+Revision 3 (2026-12-15 08:22 UTC): Max split the Telegram bot work out: every bot change is now in [crm-revision-2-telegram.plan.md](crm-revision-2-telegram.plan.md), built after this plan. This plan is the web platform only.
 Revision 2 (2026-12-15 07:25 UTC): Max asked to add the remarks of `revise_2.docx` (eight remarks, five screenshots); they are sections 5 to 8 and PRs D to F.
 Source: the project manager's remarks sent by Max on 2026-12-15 (06:45 UTC) and Max's answers (07:02 UTC): fixed stages in the order shaft, design, prepayment; one roster per technician; two rosters (installation team run by the Head of Installation, maintenance team run by the Head of Servicing); a maintenance check made in Telegram appears in the roster; the Head of Servicing can assign a visit and the technician gets a Telegram task; "roadmap" means Kanban-style tasks.
 Next free numbers on `main` 165122c: ADR-079, migration 0078 (check `main` again before each PR).
@@ -59,18 +60,18 @@ New module `roster` (ADR-079). One table of roster entries, each for one person 
 
 **Maintenance Roster** (Servicing > Maintenance Roster, run by the Head of Servicing):
 - A week view: one row per maintenance technician, one column per day, with a day view on phones. Filters: technician, locality, status.
-- **Every check appears automatically.** When a maintenance team member reports on a lift in Telegram (shared location, typed or spoken address, QR code or lift number), an entry appears in their roster for that day and lift, marked Visited, with the time and a link to the visit's query. Each person who reports on the visit gets an entry, not only the first one; one entry per person, lift and day even if they wrote in two chats. Telegram emits an outbox event (`telegram.visit.reported`) from the worker; the roster's worker handler writes the entry.
-- **Assign a visit.** The Head of Servicing picks technician, day, lift (search by address or code) and an optional note. That creates a Planned entry and a general task for the technician, due that day, linked to the lift. The roster emits `roster.visit.assigned`; the telegram module's worker handler sends the technician a private message with the lift's address, the note and a Done button. A technician with no linked Telegram gets the bell only, and the roster shows "not on Telegram".
+- **Every recorded check appears automatically.** When a maintenance technician records a visit on a lift in the CRM (the phone field view `/m`, or the elevator page), an entry appears in their roster for that day and lift, marked Visited, with the time and a link to the visit. One entry per person, lift and day. The servicing module emits an outbox event when a visit is recorded; the roster's worker handler writes the entry. Checks reported through Telegram join the roster in the Telegram plan.
+- **Assign a visit.** The Head of Servicing picks technician, day, lift (search by address or code) and an optional note. That creates a Planned entry and a general task for the technician, due that day, linked to the lift, with the bell notification (the Telegram message comes in the Telegram plan). The roster emits `roster.visit.assigned` so the bot can pick it up later without changing the roster.
 - When the technician opens a visit on that lift that day, the planned entry becomes Visited and the task is closed. Planned entries not visited by the end of the day show as Missed.
-- Technicians see their own entries in the bot (`/mytasks` already lists tasks; a `/myday` command lists today's roster).
+- Technicians see their own roster (today and the week) in the phone field view, and the task in Overview > Tasks.
 
 **Installation Roster** (Projects > Installation Roster, run by the Head of Installation):
 - The same week view with one row per installer. An entry is a project and a date range, with an optional note.
-- Assigning installers to a project sends each one a private Telegram message and a general task linked to the project; it also completes the Crew Assignment stage (section 2).
+- Assigning installers to a project gives each one a general task linked to the project, with the bell; it also completes the Crew Assignment stage (section 2).
 
 **New built-in role "Head Of Installation"** (question Q3): manages the installation roster and the installation team, sees projects and Installation Queries. New permissions: `roster.maintenance.manage` (Head Of Servicing, Global Admin), `roster.installation.manage` (Head Of Installation, Global Admin), `roster.read` (office roles that see projects or servicing).
 
-Team membership: maintenance team = users with the Technician role; installation team = users with the Installation role (the split the Telegram Users page already uses).
+Team membership: maintenance team = users with the Technician role; installation team = users with the Installation role (the same split the Telegram Users page uses).
 
 The week grid is built in `@/ui` (a `RosterGrid` on `DataTable` cells and design tokens), with **no new dependency**. FullCalendar was considered (UI-COMPONENTS note) and not proposed: a per-person week grid is simple, and FullCalendar would be a new dependency to approve.
 
@@ -82,7 +83,7 @@ The week grid is built in `@/ui` (a `RosterGrid` on `DataTable` cells and design
 
 ### 6. Elevator Board and states (PR D)
 
-- **Three states only:** **In Service** (green), **Out of Service** (orange: stopped, days still billed), **Broken** (red: stopped, days excluded from billing). "No Power / Other" is renamed Out of Service everywhere (board chips and legend, elevator page, Stops To Confirm, Telegram bot buttons and cards, ro/ru/en).
+- **Three states only:** **In Service** (green), **Out of Service** (orange: stopped, days still billed), **Broken** (red: stopped, days excluded from billing). "No Power / Other" is renamed Out of Service everywhere in the CRM (board chips and legend, elevator page, Stops To Confirm, phone field view, ro/ru/en). The bot's buttons and cards follow in the Telegram plan.
 - The state decides billing: choosing Broken excludes the days, Out of Service keeps them billed. The separate "Exclude from billing" switch from revision 1 becomes this choice (Broken / Out of Service) on Stops To Confirm and Stopped Now. See question Q4.
 - **Alignment:** fixed column widths in the board list so the day strips start at the same place on every row, the action buttons (Set Out of Service, Back in Service) have the same width, and the stopped/excluded counts line up. Visual test in `test:visual` for the list on desktop and phone.
 
@@ -96,7 +97,7 @@ The week grid is built in `@/ui` (a `RosterGrid` on `DataTable` cells and design
 
 ### 8. Tasks and billing months (PR F)
 
-- **One task list.** Projects > My Tasks and Overview > Tasks become one page, Overview > Tasks, with both general tasks and project tasks, filters (Source: General, Project, Telegram, Roster; Project; Due) and the same drawer. Projects > My Tasks opens that page filtered to project tasks. `/mytasks` in the bot already lists both.
+- **One task list.** Projects > My Tasks and Overview > Tasks become one page, Overview > Tasks, with both general tasks and project tasks, filters (Source: General, Project, Telegram, Roster; Project; Due) and the same drawer. Projects > My Tasks opens that page filtered to project tasks.
 - **Billing months.** Today a month appears in Billing Months only after statements are generated for it, which is why December is missing. Change: the current month (and every month back to the first one) is always listed; a month never generated shows "Not generated" with a Generate button. A daily job opens the new month on the 1st (Chisinau time) so it is listed at once; generating stays a person's action.
 
 ## Pull requests, in order
@@ -105,7 +106,7 @@ The week grid is built in `@/ui` (a `RosterGrid` on `DataTable` cells and design
 | --- | --- | --- |
 | A | Lead required fields, project and building stage, client elevator specification, vendor request removed from the UI | 0078 |
 | B | Shaft Construction, Installation Design, Prepayment Confirmation stages; prepayment check; Permits board; milestones and procurement on the new stages; reporting views | 0079 |
-| C | `roster` module, both rosters, assign visit with Telegram task, Telegram visits into the roster, Head Of Installation role, Crew Assignment stage, `/myday` | 0080 |
+| C | `roster` module, both rosters, assign visit as a CRM task, CRM visits into the roster, Head Of Installation role, Crew Assignment stage | 0080 |
 | D | Back in Service fix, three elevator states, board alignment | none expected |
 | E | Offer for any lead, prospect to client on contract, manual sales contract, milestones on the contract page, links between SoW, invoice, contract, milestone and project | 0081 |
 | F | One task list, Billing Months always listed with Generate | none expected |
@@ -119,8 +120,9 @@ Each PR: tests first (engine rules and services), screens with loading, empty, e
 - `sales`: `engine/pipeline.ts` (`spec_required`), `schemas.ts`, `db/schema.ts` (`opportunity.project_stage`, `building_stage`; new `elevator_spec`), `service/opportunities.ts`, `service/specs.ts`, `ui/sales-screen.tsx`, `ui/opportunity-screen.tsx`, `ui/offers-panel.tsx`, `engine/milestones.ts`.
 - `projects`: `engine/stages.ts` (eight stages, prepayment and permits guards), `db/schema.ts` (new `permit`, `permit_file`; stage check lists), `service/projects.ts`, new `service/permits.ts`, `ui/project-screen.tsx` (Permits tab).
 - `billing`: a read function for "prepayment paid" on a contract (through `@/modules/billing`).
-- `roster` (new): `db/`, `engine/` (status rules), `service/`, `ui/`, worker handler on the Telegram visit event.
-- `telegram`: publishes a `telegram.visit.opened` event; sends the assignment message; `/myday`.
+- `roster` (new): `db/`, `engine/` (status rules), `service/`, `ui/`, worker handler on the servicing visit event.
+- `servicing`: emits a visit-recorded event; phone field view shows the technician's roster.
+- `telegram`: not touched by this plan (see the Telegram plan).
 - `tasks`: `source` gains `roster`; closing a task from the roster.
 - `identity/catalog.ts`: Head Of Installation role, roster permissions.
 - `src/app/[locale]/(app)`: `/servicing/roster`, `/projects/roster`; menu items (Servicing, Projects).
@@ -133,12 +135,12 @@ Each PR: tests first (engine rules and services), screens with loading, empty, e
 3. Moving to Offer without a specification is refused (`spec_required`, engine test); with one it passes. "Request specification" is gone from the page (component test).
 4. A new project starts in Shaft Construction with CTSiC and INST permit cards; stages advance only in the fixed order (engine test; seven stages after PR B, eight after PR C).
 5. Installation Design can't complete while a permit is not Approved or cancelled; Prepayment can't complete with an unpaid prepayment except by the accountant with a reason (integration tests with audit rows).
-6. A Telegram visit opened by a technician creates a Visited roster entry for that person, lift and day within one worker run (integration test).
-7. Assigning a visit creates a Planned entry, a general task and one Telegram outbound message to the technician's private chat; opening a visit on that lift that day marks it Visited and closes the task (integration test).
-8. Assigning installers to a project creates their entries and messages and completes Crew Assignment (integration test).
+6. A visit a technician records in the CRM creates a Visited roster entry for that person, lift and day within one worker run (integration test).
+7. Assigning a visit creates a Planned entry, a general task and a bell notification; recording a visit on that lift that day marks it Visited and closes the task (integration test).
+8. Assigning installers to a project creates their entries and tasks and completes Crew Assignment (integration test).
 9. RBAC: only `roster.maintenance.manage` assigns maintenance visits, only `roster.installation.manage` assigns installers; technicians see only their own entries (permission tests).
 10. PR D: Back in Service on a stop with a later planned return date saves and moves the date; a past return date offers no Back in Service (`servicing-records.test.ts`, `board.test.ts`); board list columns align (visual test).
-11. PR D: only In Service, Out of Service and Broken appear in the CRM and the bot; Broken excludes the days and Out of Service bills them (billing integration test).
+11. PR D: only In Service, Out of Service and Broken appear in the CRM; Broken excludes the days and Out of Service bills them (billing integration test).
 12. PR E: an offer is created on a prospect-only lead; approving it with a new client from the company directory creates the client, building and sales contract and wins the lead (`sales-offers.test.ts`); a sales contract created by hand with milestones that add up is saved, and wrong totals are refused (`checkMilestones`).
 13. PR E: a billed milestone links to its statement and back (`sales-contracts.test.ts`).
 14. PR F: Overview > Tasks lists general and project tasks together with the source filter; December shows in Billing Months before any statement exists (`billing-screens.test.tsx`).
@@ -156,7 +158,7 @@ Each PR: tests first (engine rules and services), screens with loading, empty, e
 ## Risks
 
 - Changing the project stage list touches the board columns, milestones and billing triggers. Mitigation: one list in `projects`, sales imports it; migration widens the check constraints and keeps existing rows.
-- The Telegram visit → roster link must not slow the webhook. It goes through the outbox event and the worker, as other Telegram side effects do.
+- The visit → roster link goes through the outbox event and the worker, so recording a visit stays fast.
 - Missed is computed at day end (Chisinau time) by the existing daily cron, not live.
 
 ## Questions for Max
