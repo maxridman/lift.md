@@ -4129,7 +4129,14 @@
     "cardKindPlanned": "deservire planificată",
     "cardKindFalseCall": "apel fals",
     "cardKindRescue": "deblocare oameni",
-    "cardKindWorking": "defecțiune, funcționează"
+    "cardKindWorking": "defecțiune, funcționează",
+    "closeReasonDone": "✅ Gata",
+    "closeReasonParts": "🔧 Necesită piese",
+    "closeReasonReturn": "🔁 Revin",
+    "closeReasonOther": "✏️ Altceva",
+    "askCloseReason": "De ce închideți vizita la {lift}?",
+    "visitStillOpen": "⏰ Vizita la {lift} este deschisă din {time}. Închideți-o cu un motiv:",
+    "cardClosedReason": "Vizită închisă {time}: {reason}"
   },
   "telegram": {
     "groups": {

@@ -29,6 +29,8 @@ export interface CardFacts {
   photos: number;
   updatedAt: Date;
   closedAt: Date | null;
+  /** Why it was closed (CRM revision 2 T2), if a technician said. */
+  closeReason?: string | null;
 }
 
 /** The bot texts the card uses (telegramBot.card*), already in the reader's language. */
@@ -45,7 +47,7 @@ export interface CardTexts {
   rejected(reason: string): string;
   photos(n: number): string;
   updated(time: string): string;
-  closed(time: string): string;
+  closed(time: string, reason?: string | null): string;
 }
 
 const ICON: Record<CardItemStatus, string> = {
@@ -113,7 +115,7 @@ export function renderCard(
   const tail = [
     ...(facts.photos > 0 ? [`📷 ${t.photos(facts.photos)}`] : []),
     facts.closedAt
-      ? `✔️ ${t.closed(chisinauTime(facts.closedAt))}`
+      ? `✔️ ${t.closed(chisinauTime(facts.closedAt), facts.closeReason)}`
       : t.updated(chisinauTime(facts.updatedAt)),
   ];
   const lines = facts.items.map((item, i) => itemLine(item, t, opts.numbered ? `${i + 1}.` : "•"));

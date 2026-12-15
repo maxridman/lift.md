@@ -4129,7 +4129,14 @@
     "cardKindPlanned": "плановое обслуживание",
     "cardKindFalseCall": "ложный вызов",
     "cardKindRescue": "освобождение людей",
-    "cardKindWorking": "неисправность, работает"
+    "cardKindWorking": "неисправность, работает",
+    "closeReasonDone": "✅ Готово",
+    "closeReasonParts": "🔧 Нужны детали",
+    "closeReasonReturn": "🔁 Вернусь",
+    "closeReasonOther": "✏️ Другое",
+    "askCloseReason": "Почему вы закрываете визит на {lift}?",
+    "visitStillOpen": "⏰ Визит на {lift} открыт с {time}. Закройте его с причиной:",
+    "cardClosedReason": "Визит закрыт {time}: {reason}"
   },
   "telegram": {
     "groups": {

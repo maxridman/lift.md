@@ -31,6 +31,7 @@ import {
   sendOutbound,
   structureMessage,
   sweepUnheardVoices,
+  sweepOpenVisits,
   sweepUnstructuredReports,
   sweepWordlessMedia,
   transcribeVoice,
@@ -170,6 +171,9 @@ describeWithDb("telegram lift picker", () => {
   }
 
   const lastSent = (chatId: number) => fake.sent.filter((m) => m.chatId === chatId).at(-1)!;
+  /** The Done button of a "why close?" question. */
+  const encodeDone = (keyboard: readonly (readonly { data: string }[])[]) =>
+    keyboard.flat().find((b) => b.data.startsWith("vd:"))!.data;
   /**
    * A quick action's button data for a card's report, by its code (v, s, h, b, p, ...).
    * Breakdown's follow-ups (s, h, w, p) and Visit done are not on the card since CRM
@@ -2738,16 +2742,31 @@ describeWithDb("telegram lift picker", () => {
 
       // Someone who didn't report in this visit can't close it.
       expect(await press(tech2, MAINT, card.messageId, close, at(3101))).toBe("button_refused");
+      // Close visit asks why (CRM revision 2 T2): Done, Needs parts, Will return, Other.
       expect(await press(tech, MAINT, card.messageId, close, at(3102))).toBe("action");
       await flush(at(3102));
+      const why = lastSent(MAINT);
+      expect(why.text).toContain("De ce închideți vizita");
+      expect(why.keyboard!.flat().map((b) => b.data.slice(0, 3))).toEqual([
+        "vd:",
+        "vn:",
+        "vw:",
+        "vo:",
+      ]);
+      expect(await visitsOf(riscani.id)).toEqual([expect.objectContaining({ close_reason: null })]);
+      const done = why.keyboard![0]![0]!.data;
+      expect(await press(tech2, MAINT, why.messageId, done, at(3102.5))).toBe("button_refused");
+      expect(await press(tech, MAINT, why.messageId, done, at(3102.5))).toBe("action");
+      await flush(at(3102.5));
       expect(fake.answered.at(-1)!.text).toContain("Vizită închisă");
       expect(lastSent(MAINT)).toMatchObject({ messageId: card.messageId, edited: true });
       expect(lastSent(MAINT).keyboard).toEqual([
         [{ text: "↩️ Redeschide vizita", data: expect.stringMatching(/^vr:/) }],
       ]);
       expect(lastSent(MAINT).text).toContain("Vizită închisă");
+      expect(lastSent(MAINT).text).toContain(": Gata");
       const [closed] = await visitsOf(riscani.id);
-      expect(closed).toMatchObject({ close_reason: "button" });
+      expect(closed).toMatchObject({ close_reason: "done" });
       const row = (await message(MAINT, sent.id))!;
       const { rows: items } = await db.execute<{ kind: string; origin: string }>(sql`
         SELECT kind, origin FROM telegram.suggestion WHERE message_id = ${row.id}`);
@@ -2771,6 +2790,57 @@ describeWithDb("telegram lift picker", () => {
       expect(await visitsOf(riscani.id)).toHaveLength(2);
     });
 
+    it("reminds a technician of a visit still open every 30 minutes, 08:00 to 20:00 (CRM revision 2 T2)", async () => {
+      const ciocana = await lift("Asociația Ciocana 7", "str. Mircea cel Bătrân 7");
+      // 2026-12-16 13:20 UTC = 15:20 Chisinau.
+      const sent = send(tech, maint, at(3200), { text: `${ciocana.code} revizie lunara` });
+      expect(await sent.outcome).toBe("accepted");
+      await flush(at(3200));
+      const [opened] = await visitsOf(ciocana.id);
+      const reminded = async () => {
+        const { rows } = await db.execute<{ reminded_at: string | null }>(sql`
+          SELECT reminded_at FROM telegram.visit WHERE id = ${opened!.id}`);
+        return rows[0]!.reminded_at === null ? null : new Date(rows[0]!.reminded_at);
+      };
+      await sweepOpenVisits(db, { now: () => at(3220) });
+      expect(await reminded()).toBeNull();
+      await sweepOpenVisits(db, { now: () => at(3231) });
+      expect(await reminded()).toEqual(at(3231));
+      // Earlier days' visits left open end with their day instead of being reminded.
+      const { rows: stale } = await db.execute<{ n: number }>(sql`
+        SELECT count(*)::int AS n FROM telegram.visit
+         WHERE closed_at IS NULL AND day < '2026-12-16'`);
+      expect(stale[0]!.n).toBe(0);
+      await flush(at(3231));
+      const reminder = lastSent(tech.id);
+      expect(reminder.text).toContain(ciocana.code);
+      expect(reminder.text).toContain("deschisă din");
+      expect(reminder.keyboard!.flat().map((b) => b.data.slice(0, 3))).toEqual([
+        "vd:",
+        "vn:",
+        "vw:",
+        "vo:",
+      ]);
+      // Not again within 30 minutes; again after them; never after 20:00 Chisinau.
+      await sweepOpenVisits(db, { now: () => at(3250) });
+      expect(await reminded()).toEqual(at(3231));
+      await sweepOpenVisits(db, { now: () => at(3262) });
+      expect(await reminded()).toEqual(at(3262));
+      expect(await sweepOpenVisits(db, { now: () => at(3500) })).toBe(0);
+      expect(await reminded()).toEqual(at(3262));
+
+      // Closed from the reminder in the private chat, with a reason.
+      const parts = reminder.keyboard!.flat().find((b) => b.data.startsWith("vn:"))!.data;
+      expect(await press(tech, tech.id, reminder.messageId, parts, at(3263))).toBe("action");
+      expect((await visitsOf(ciocana.id))[0]).toMatchObject({ close_reason: "needs_parts" });
+      // A closed visit is not reminded; the next report opens a new visit.
+      await sweepOpenVisits(db, { now: () => at(3300) });
+      expect(await reminded()).toEqual(at(3262));
+      const next = send(tech, maint, at(3301), { text: `${ciocana.code} piesa montata` });
+      expect(await next.outcome).toBe("accepted");
+      expect(await visitsOf(ciocana.id)).toHaveLength(2);
+    });
+
     it("reopens a visit closed today; the card gets its buttons back (Max 2026-12-14)", async () => {
       const botanica = await lift("Asociația Botanica 2", "bd. Dacia 2");
       const sent = send(tech, maint, at(3150), { text: `${botanica.code} revizie lunara` });
@@ -2781,6 +2851,12 @@ describeWithDb("telegram lift picker", () => {
         await press(tech, MAINT, card.messageId, card.keyboard!.at(-1)![0]!.data, at(3151)),
       ).toBe("action");
       await flush(at(3151));
+      const why = lastSent(MAINT);
+      expect(await press(tech, MAINT, why.messageId, why.keyboard![1]![0]!.data, at(3151))).toBe(
+        "action",
+      );
+      await flush(at(3151));
+      expect((await visitsOf(botanica.id))[0]).toMatchObject({ close_reason: "will_return" });
       const reopen = lastSent(MAINT).keyboard![0]![0]!.data;
       expect(reopen).toMatch(/^vr:/);
 
@@ -2799,10 +2875,15 @@ describeWithDb("telegram lift picker", () => {
       expect(audited.rows[0]!.n).toBe(1);
       // Open already: pressed again, nothing changes.
       expect(await press(tech, MAINT, card.messageId, reopen, at(3154))).toBe("button_refused");
-      // Closed again, the Visit done from the first close is not added twice.
+      // Closed again as Done: a Visit done is added once (Will return added none).
       expect(
         await press(tech, MAINT, card.messageId, card.keyboard!.at(-1)![0]!.data, at(3155)),
       ).toBe("action");
+      await flush(at(3155));
+      const again = lastSent(MAINT);
+      expect(await press(tech, MAINT, again.messageId, encodeDone(again.keyboard!), at(3155))).toBe(
+        "action",
+      );
       const row = (await message(MAINT, sent.id))!;
       const { rows: items } = await db.execute<{ kind: string }>(sql`
         SELECT kind FROM telegram.suggestion WHERE message_id = ${row.id}`);
