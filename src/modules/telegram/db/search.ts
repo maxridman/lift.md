@@ -80,7 +80,7 @@ export async function selectReportHits(
   limit: number,
 ): Promise<ReportHitRow[]> {
   const { rows } = await db.execute<ReportHitRow>(sql`
-    WITH hit AS (${hits(f)})
+    WITH hit AS MATERIALIZED (${hits(f)})
     SELECT m.id, to_json(m.sent_at) #>> '{}' AS sent_at, m.text, tr.text AS transcript,
            (SELECT ul.tg_name FROM telegram.user_link ul WHERE ul.tg_user_id = m.tg_user_id
              ORDER BY ul.linked_at DESC LIMIT 1) AS sender,
@@ -128,7 +128,7 @@ export async function selectReportMedia(
       ? sql`AND (mm.sent_at AT TIME ZONE 'Europe/Chisinau')::date = ${f.day}::date`
       : sql``;
   const { rows } = await db.execute<ReportMediaRow>(sql`
-    WITH hit AS (${hits(f)})
+    WITH hit AS MATERIALIZED (${hits(f)})
     SELECT md.id, md.kind, md.file_id, mm.id AS message_id,
            to_json(mm.sent_at) #>> '{}' AS sent_at,
            (SELECT ul.tg_name FROM telegram.user_link ul WHERE ul.tg_user_id = mm.tg_user_id
