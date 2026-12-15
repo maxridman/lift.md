@@ -89,6 +89,19 @@ export async function selectTasks(db: DbExecutor, f: TaskFilter): Promise<TaskRo
     .limit(f.limit);
 }
 
+/** Open or closed tasks a roster entry gave (source roster), locked for update. */
+export async function selectRosterTasks(
+  db: DbExecutor,
+  entryIds: readonly string[],
+): Promise<TaskRow[]> {
+  if (entryIds.length === 0) return [];
+  return db
+    .select()
+    .from(task)
+    .where(and(eq(task.source, "roster"), inArray(task.sourceRef, [...entryIds])))
+    .for("update");
+}
+
 /** Telegram tasks from these messages still without a lift or project (to link once the report has one). */
 export async function selectUnlinkedFromMessages(
   db: DbExecutor,

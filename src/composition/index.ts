@@ -45,7 +45,8 @@ import {
   type TelegramGateway,
   type Transcriber,
 } from "@/modules/telegram";
-import type { PrepaymentPolicy } from "@/modules/projects";
+import type { CrewPolicy, PrepaymentPolicy } from "@/modules/projects";
+import { hasCrew } from "@/modules/roster";
 import { signingMilestones, type SupplierDetails, type VatPolicy } from "@/modules/sales";
 import { createSecretBox, parseMasterKeys, type SecretBox } from "@/platform/crypto";
 import { type ServerEnv, serverEnv } from "@/platform/env";
@@ -189,6 +190,9 @@ export const prepaymentPolicy: PrepaymentPolicy = {
     );
   },
 };
+
+/** Whether a project has an installer on the roster (ADR-081): projects may not import roster. */
+export const crewPolicy: CrewPolicy = { hasCrew };
 
 /** The company's printed details for offer PDFs (ADR-059). */
 export const supplierDetails: SupplierDetails = { supplier: documentSupplier };

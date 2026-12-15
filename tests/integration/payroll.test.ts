@@ -25,6 +25,7 @@ import {
 } from "../../src/modules/payroll";
 import {
   advanceStage,
+  createFakeCrew,
   createFakePrepayment,
   createProject,
   createTask,
@@ -103,7 +104,7 @@ describeWithDb("payroll", () => {
         db,
         pm,
         { id: projectId, from },
-        { ...deps, prepayment: createFakePrepayment() },
+        { ...deps, prepayment: createFakePrepayment(), crew: createFakeCrew() },
       );
     }
   });

@@ -28,7 +28,7 @@ import {
 } from "../db/projects";
 import { insertConfiguration } from "../db/configuration";
 import { prepaymentGate } from "../engine/configuration";
-import type { PrepaymentPolicy } from "../ports";
+import type { CrewPolicy, PrepaymentPolicy } from "../ports";
 import { advance, changeStatus, type Stage, type StageState, stepBack } from "../engine/stages";
 import {
   advanceStageSchema,
@@ -264,6 +264,8 @@ export const PREPAYMENT_OVERRIDE = "billing.statement.generate" as const;
 export interface AdvanceDeps extends Deps {
   /** Required: a project from a sales contract waits for its prepayment. */
   prepayment: PrepaymentPolicy;
+  /** Required: Procurement > Installation waits for an assigned installer (ADR-081). */
+  crew: CrewPolicy;
 }
 
 /** A project's prepayment, `null` when it has none (for the project page). */
@@ -294,6 +296,10 @@ export async function advanceStage(
     const old = await lockForChange(tx, data.id);
     const move = advance(stateOf(old), data.from);
     if (!move.ok) throw new StageRefused(move.code);
+    // Procurement > Installation waits for an installer on the roster (ADR-081).
+    if (old.currentStage === "procurement" && !(await deps.crew.hasCrew(tx, old.id, at))) {
+      throw new StageRefused("crew_required");
+    }
     // Configuration > Ordering waits for the prepayment (ADR-080).
     let overridden = false;
     if (old.currentStage === "configuration" && old.salesContractId) {

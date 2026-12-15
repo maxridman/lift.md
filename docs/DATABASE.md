@@ -989,7 +989,15 @@ Schema `tasks`, written only by `src/modules/tasks/db/`. `lift_app` gets SELECT,
 
 | Table | Columns | Rules |
 |---|---|---|
-| `task` | `id`, `title` (1 to 200), `description` (up to 5000), `assignee_id`, `due_on`, `status` (`open`, `done`, `cancelled`), `elevator_id`, `project_id` (ids only, no cross-schema FK), `source` (`crm`, `telegram`), `source_ref` (the `telegram.message` id, or an id derived from the Telegram chat and message when the message was not kept), `done_by/at`, `version`, `created_by/at`, `updated_by/at` | `done_at` and `done_by` set exactly when not open; `source_ref` exactly for Telegram tasks; one task per person per Telegram message (partial UNIQUE `task_source_assignee_uq`); indexes for the assignee's and the giver's lists and for a lift's or project's open tasks; never removed |
+| `task` | `id`, `title` (1 to 200), `description` (up to 5000), `assignee_id`, `due_on`, `status` (`open`, `done`, `cancelled`), `elevator_id`, `project_id` (ids only, no cross-schema FK), `source` (`crm`, `telegram`, `roster` since `0080`), `source_ref` (the `telegram.message` id, or an id derived from the Telegram chat and message when the message was not kept; the `roster.entry` id for roster tasks), `done_by/at`, `version`, `created_by/at`, `updated_by/at` | `done_at` and `done_by` set exactly when not open; `source_ref` exactly for Telegram and roster tasks; one task per person per Telegram message (partial UNIQUE `task_source_assignee_uq`); indexes for the assignee's and the giver's lists and for a lift's or project's open tasks; never removed |
+
+### Roster (maintenance and installation rosters, migration `0080`, ADR-081)
+
+Schema `roster`, written only by `src/modules/roster/db/`. `lift_app` gets SELECT, INSERT and UPDATE; no removal grant; `lift_readonly` gets nothing.
+
+| Table | Columns | Rules |
+|---|---|---|
+| `entry` | `id`, `team` (`maintenance`, `installation`), `person_id`, `start_on`, `end_on`, `elevator_id`, `project_id` (ids only, no cross-schema FK), `status` (`planned`, `visited`, `cancelled`), `note` (up to 1000), `visit_ref` (the servicing log entry that marked it Visited), `visited_at`, `cancel_reason` (3 to 500), `version`, `created_by/at`, `updated_by/at` | maintenance: an elevator and one day; installation: a project and `end_on` from `start_on` to 91 days later; `visited_at` exactly when Visited; a reason exactly when Cancelled; one live (not cancelled) entry per person, elevator and day (`entry_visit_live_uq`) and per person, project and start (`entry_crew_live_uq`); indexes for the week (`team, start_on, end_on`), a person and a project; trigger `entry_guard` keeps the team, person, target and author, makes every update count one version and keeps Cancelled final; never removed |
 
 ### Printing (QR printing, migration `0070`, ADR-072)
 

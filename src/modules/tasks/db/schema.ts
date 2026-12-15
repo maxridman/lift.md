@@ -37,7 +37,7 @@ export const task = tasksSchema.table(
     elevatorId: uuid("elevator_id"),
     projectId: uuid("project_id"),
     source: text().notNull(),
-    /** Where it came from: the Telegram message (telegram.message id) for source telegram. */
+    /** Where it came from: the Telegram message (telegram.message id), or the roster entry (roster.entry id). */
     sourceRef: uuid("source_ref"),
     doneBy: uuid("done_by"),
     doneAt: at("done_at"),
@@ -56,7 +56,10 @@ export const task = tasksSchema.table(
       "task_done_ck",
       sql`(${t.status} = 'open') = (${t.doneAt} IS NULL) AND (${t.doneAt} IS NULL) = (${t.doneBy} IS NULL)`,
     ),
-    check("task_source_ref_ck", sql`(${t.source} = 'telegram') = (${t.sourceRef} IS NOT NULL)`),
+    check(
+      "task_source_ref_ck",
+      sql`(${t.source} IN ('telegram','roster')) = (${t.sourceRef} IS NOT NULL)`,
+    ),
     check("task_version_ck", sql`${t.version} >= 1`),
     index("task_assignee_idx").on(t.assigneeId, t.status, t.createdAt),
     index("task_created_by_idx").on(t.createdBy, t.status, t.createdAt),

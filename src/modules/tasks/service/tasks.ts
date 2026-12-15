@@ -10,17 +10,19 @@ import { Conflict, Forbidden, NotFound } from "@/platform/problem";
 
 import {
   insertTask,
+  selectRosterTasks,
   selectTask,
   selectTasks,
   selectUnlinkedFromMessages,
   type TaskRow,
   updateTaskRow,
 } from "../db/tasks";
-import type { TaskStatus } from "../engine/tasks";
+import type { TaskSource, TaskStatus } from "../engine/tasks";
 import {
   createTaskSchema,
   listLinkedTasksSchema,
   listTasksSchema,
+  rosterTaskSchema,
   setTaskStatusSchema,
   taskIdSchema,
   telegramTaskSchema,
@@ -87,7 +89,7 @@ interface NewTask {
   dueOn: string | null;
   elevatorId: string | null;
   projectId: string | null;
-  source: "crm" | "telegram";
+  source: TaskSource;
   sourceRef: string | null;
 }
 
@@ -196,6 +198,68 @@ export async function createTelegramTask(
     },
     clock(deps),
   );
+}
+
+/**
+ * The task a roster entry gives its person (ADR-081), in the caller's
+ * transaction, as the manager who assigned it. One task per entry and person
+ * (task_source_assignee_uq): `created` is false the second time.
+ */
+export async function createRosterTask(
+  tx: DbExecutor,
+  ctx: ActorContext,
+  input: z.input<typeof rosterTaskSchema>,
+  deps: Deps = {},
+): Promise<{ id: string; created: boolean }> {
+  authorize(ctx, WORK);
+  const data = rosterTaskSchema.parse(input);
+  const by = actingUser(ctx, WORK);
+  await assertAssignee(tx, ctx, data.assigneeId);
+  return insertNew(
+    tx,
+    ctx,
+    by,
+    {
+      title: data.title,
+      description: data.description,
+      assigneeId: data.assigneeId,
+      dueOn: data.dueOn,
+      elevatorId: data.elevatorId ?? null,
+      projectId: data.projectId ?? null,
+      source: "roster",
+      sourceRef: data.entryId,
+    },
+    clock(deps),
+  );
+}
+
+/**
+ * Closes the open tasks these roster entries gave: done once the visit is
+ * recorded, cancelled when the entry is cancelled (ADR-081). In the caller's
+ * transaction; the roster module checked its own right first. Returns how
+ * many it closed.
+ */
+export async function closeRosterTasks(
+  tx: DbExecutor,
+  ctx: ActorContext,
+  input: { entryIds: readonly string[]; status: "done" | "cancelled" },
+  deps: Deps = {},
+): Promise<number> {
+  authorize(ctx, WORK);
+  const by = actingUser(ctx, WORK);
+  const at = clock(deps);
+  const open = (await selectRosterTasks(tx, input.entryIds)).filter((t) => t.status === "open");
+  for (const row of open) {
+    await updateTaskRow(tx, row.id, { status: input.status, doneAt: at, doneBy: by }, by, at);
+    await recordAudit(tx, ctx, {
+      action: "tasks.task.status",
+      entityType: "task",
+      entityId: row.id,
+      before: { status: row.status },
+      after: { status: input.status, source: "roster" },
+    });
+  }
+  return open.length;
 }
 
 /**

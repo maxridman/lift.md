@@ -29,7 +29,7 @@ export {
   sendPhoneCheck,
   switchToEmailCodes,
 } from "./service/phone-check";
-export { listPermissionHolders, listStaff } from "./service/holders";
+export { listPermissionHolders, listStaff, listTeamMembers } from "./service/holders";
 export {
   createRole,
   deleteRole,

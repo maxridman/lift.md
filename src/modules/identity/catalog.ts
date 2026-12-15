@@ -74,6 +74,8 @@ const OFFICE_TOOLS: readonly PermissionCode[] = [
   "files.shared",
 ];
 const FIELD_ROLES: readonly BuiltinRole[] = ["technician", "installation"];
+/** Office roles that see both rosters (ADR-081). */
+const ROSTER_READERS = "roster.read" satisfies PermissionCode;
 /** Every staff role keeps private files and sees the elevator map (ADR-071). */
 const STAFF_TOOLS: readonly PermissionCode[] = [
   "files.private",
@@ -122,6 +124,7 @@ const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly Permi
     "telegram.users.read",
     "telegram.review.maintenance",
     "telegram.review.installation",
+    ROSTER_READERS,
   ],
   management: [
     "audit.read",
@@ -147,6 +150,7 @@ const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly Permi
     "telegram.users.read",
     "telegram.review.maintenance",
     "telegram.review.installation",
+    ROSTER_READERS,
   ],
   accounting: [
     "audit.read",
@@ -204,6 +208,8 @@ const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly Permi
     "servicing.assignment.write",
     "telegram.users.read",
     "telegram.review.maintenance",
+    ROSTER_READERS,
+    "roster.maintenance.manage",
   ],
   technician: [
     "register.location.write",
@@ -212,6 +218,7 @@ const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly Permi
     "servicing.idle.write",
     "servicing.parts.write",
     "servicing.log.write",
+    "roster.maintenance.member",
   ],
   projects: [
     "projects.read",
@@ -223,6 +230,7 @@ const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly Permi
     "companydir.read",
     "telegram.users.read",
     "telegram.review.installation",
+    ROSTER_READERS,
   ],
   installation: [
     "register.location.write",
@@ -236,6 +244,21 @@ const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly Permi
     "procurement.read",
     "procurement.request.create",
     "telegram.review.installation",
+    "roster.installation.member",
+  ],
+  // Head Of Installation (CRM revision 2 PR C, ADR-081): the installation team and its roster.
+  installation_head: [
+    "servicing.read",
+    "projects.read",
+    "projects.task.work",
+    "projects.task.write",
+    "procurement.read",
+    "procurement.request.create",
+    "companydir.read",
+    "telegram.users.read",
+    "telegram.review.installation",
+    ROSTER_READERS,
+    "roster.installation.manage",
   ],
   sales: [
     "register.client.write",
@@ -303,6 +326,7 @@ export const BUILTIN_SESSION_CLASS: Record<BuiltinRole, SessionClass> = {
   sales: "office",
   legal: "office",
   procurement: "office",
+  installation_head: "office",
 };
 
 export interface CatalogPermission {

@@ -52,6 +52,19 @@ export const listLinkedTasksSchema = z
   .object({ elevatorId: z.uuid().optional(), projectId: z.uuid().optional() })
   .refine((v) => Boolean(v.elevatorId) !== Boolean(v.projectId), { message: "one_target" });
 
+/** A task a roster entry gives (ADR-081): a visit on a lift or a place in a project's crew. */
+export const rosterTaskSchema = z
+  .object({
+    assigneeId: z.uuid(),
+    title: z.string().trim().min(1).max(MAX_TITLE),
+    description: optText(MAX_DESCRIPTION),
+    entryId: z.uuid(),
+    dueOn: z.iso.date(),
+    elevatorId: z.uuid().nullish(),
+    projectId: z.uuid().nullish(),
+  })
+  .refine((v) => !v.elevatorId !== !v.projectId, { message: "one_target" });
+
 export const telegramTaskSchema = z.object({
   assigneeId: z.uuid(),
   title: z.string().trim().min(1).max(MAX_TITLE),

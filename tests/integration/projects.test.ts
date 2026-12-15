@@ -7,6 +7,7 @@ import { demoIdno } from "../../scripts/seed/demo-register";
 import { listStaff, syncCatalog } from "../../src/modules/identity";
 import {
   advanceStage,
+  createFakeCrew,
   createFakePrepayment,
   createProject,
   getProject,
@@ -39,7 +40,7 @@ describeWithDb("projects", () => {
   let otherBuildingId: string;
   let n = 0;
   const t0 = new Date("2026-12-13T09:00:00Z");
-  const deps = { now: () => t0, prepayment: createFakePrepayment() };
+  const deps = { now: () => t0, prepayment: createFakePrepayment(), crew: createFakeCrew() };
 
   const actor = (userId: string, role: string, perms: readonly PermissionCode[]): UserActor => ({
     kind: "user",

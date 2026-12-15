@@ -13,6 +13,7 @@ import * as procurement from "@/modules/procurement";
 import * as projects from "@/modules/projects";
 import * as register from "@/modules/register";
 import * as reporting from "@/modules/reporting";
+import * as roster from "@/modules/roster";
 import * as sales from "@/modules/sales";
 import * as servicing from "@/modules/servicing";
 import * as tasks from "@/modules/tasks";
@@ -42,6 +43,7 @@ const MODULES = {
   projects,
   register,
   reporting,
+  roster,
   sales,
   servicing,
   tasks,
@@ -87,6 +89,13 @@ const NOT_SERVICES: Record<string, string> = {
   "projects.designDone": "pure engine",
   "projects.prepaymentGate": "pure engine",
   "projects.createFakePrepayment": "fake of the PrepaymentPolicy port, for tests and seeds",
+  "projects.createFakeCrew": "fake of the CrewPolicy port, for tests and seeds",
+  "roster.hasCrew": "CrewPolicy port for projects; reveals only whether a project has an installer",
+  "roster.canOpenRoster": "pure: reads the actor's own permissions, for navigation",
+  "roster.covers": "pure",
+  "roster.shownStatus": "pure",
+  "roster.weekOf": "pure",
+  "roster.weekStart": "pure",
   "procurement.canCancel": "pure engine",
   "procurement.fromMilli": "pure engine",
   "procurement.receive": "pure engine",

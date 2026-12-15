@@ -17,3 +17,17 @@ export interface PrepaymentPolicy {
 export function createFakePrepayment(answer: Prepayment | null = null): PrepaymentPolicy {
   return { prepaymentOf: async () => answer };
 }
+
+/**
+ * Whether a project has an installation crew (CRM revision 2 PR C, ADR-081):
+ * the roster module answers, wired in src/composition (projects may not import it).
+ */
+export interface CrewPolicy {
+  /** Whether the project has an installer whose stretch has not ended by `now` (Chisinau day). */
+  hasCrew(db: DbExecutor, projectId: string, now: Date): Promise<boolean>;
+}
+
+/** A fixed answer, for tests and seeds without a roster. */
+export function createFakeCrew(answer = true): CrewPolicy {
+  return { hasCrew: async () => answer };
+}

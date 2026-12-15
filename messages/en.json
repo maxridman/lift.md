@@ -576,7 +576,9 @@
     "printers": "Printers",
     "receivableTypes": "Receivable Types",
     "tasks": "Tasks",
-    "elevatorBoard": "Elevator Board"
+    "elevatorBoard": "Elevator Board",
+    "maintenanceRoster": "Maintenance Roster",
+    "installationRoster": "Installation Roster"
   },
   "problems": {
     "forbidden": "You don't have permission for this.",
@@ -826,7 +828,15 @@
     "stale_step": "Someone changed this step meanwhile. Reload the page and try again.",
     "responsible_no_access": "This person can't see projects.",
     "authority_name_required": "Enter the authority's name.",
-    "permit_exists": "This project already has a live permit from that authority."
+    "permit_exists": "This project already has a live permit from that authority.",
+    "crew_required": "Assign at least one installer on the Installation Roster before moving to Installation.",
+    "visit_exists": "This technician already has this elevator on that day.",
+    "crew_exists": "One of these installers is already on this project from that day.",
+    "not_team_member": "Only members of this team can be put on its roster.",
+    "day_in_past": "Pick today or a later day.",
+    "entry_closed": "Only a planned entry can be cancelled.",
+    "stale_entry": "Someone else changed this entry. Reload and try again.",
+    "stretch_too_long": "One assignment can cover at most 92 days."
   },
   "users": {
     "title": "Users",
@@ -914,7 +924,8 @@
     "installation": "Installation",
     "sales": "Sales",
     "legal": "Legal",
-    "procurement": "Procurement"
+    "procurement": "Procurement",
+    "installation_head": "Head Of Installation"
   },
   "permissions": {
     "identity_user_manage": "Manage users and permissions",
@@ -998,7 +1009,12 @@
     "files_manage": "Manage all folders and rights",
     "printing_printers_manage": "Manage label printers",
     "tasks_work": "Give and close tasks",
-    "tasks_manage": "Manage everyone's tasks"
+    "tasks_manage": "Manage everyone's tasks",
+    "roster_read": "See both rosters",
+    "roster_maintenance_manage": "Assign maintenance visits",
+    "roster_maintenance_member": "Maintenance team member (own roster)",
+    "roster_installation_manage": "Assign installers to projects",
+    "roster_installation_member": "Installation team member (own roster)"
   },
   "permissionGroups": {
     "identity": "Users",
@@ -1018,7 +1034,8 @@
     "mail": "Mail",
     "files": "Files",
     "printing": "Printers",
-    "tasks": "Tasks"
+    "tasks": "Tasks",
+    "roster": "Rosters"
   },
   "register": {
     "form": {
@@ -4395,7 +4412,8 @@
     "noneHint": "Give a task with New Task, or mention someone with @ in a Telegram group.",
     "sources": {
       "crm": "CRM",
-      "telegram": "Telegram"
+      "telegram": "Telegram",
+      "roster": "Roster"
     },
     "created": "Task given",
     "saved": "Task saved",
@@ -4409,5 +4427,52 @@
     "linkedTitle": "Open Tasks",
     "linkedNone": "No open tasks here.",
     "linkedAll": "All tasks"
+  },
+  "roster": {
+    "weekRange": "{from} to {to}",
+    "previousWeek": "Previous week",
+    "nextWeek": "Next week",
+    "day": "Day",
+    "startOn": "From",
+    "endOn": "To",
+    "note": "Note",
+    "ownOnly": "You see your own row only.",
+    "cancel": "Cancel",
+    "cancelFor": "Cancel {name}",
+    "cancelDescription": "The entry and the task it gave are cancelled. Give a reason.",
+    "cancelled": "Entry cancelled",
+    "statuses": {
+      "planned": "Planned",
+      "visited": "Visited",
+      "missed": "Missed",
+      "cancelled": "Cancelled"
+    },
+    "maintenance": {
+      "title": "Maintenance Roster",
+      "description": "Each technician's week: visits recorded in the CRM appear as Visited; plan a visit to give the technician a task.",
+      "person": "Technician",
+      "elevator": "Elevator",
+      "assign": "Plan Visit",
+      "assignIntro": "The technician gets a task for that day with a notification. When they record a visit on this elevator that day, it is marked Visited and the task is done.",
+      "assigned": "Visit planned",
+      "emptyTitle": "No maintenance technicians",
+      "emptyHint": "People with the Technician role (or the maintenance team right) appear here."
+    },
+    "installation": {
+      "title": "Installation Roster",
+      "description": "Each installer's week, by project. A project moves to Installation only once an installer is assigned.",
+      "person": "Installer",
+      "project": "Project",
+      "crew": "Installers",
+      "installerN": "Installer {n}",
+      "addInstaller": "Add installer",
+      "removeInstaller": "Remove installer",
+      "assign": "Assign Installers",
+      "assignIntro": "Each installer gets a task for the project with a notification.",
+      "assigned": "Installers assigned",
+      "emptyTitle": "No installers",
+      "emptyHint": "People with the Installation role (or the installation team right) appear here."
+    },
+    "cancelEntry": "Cancel Entry"
   }
 }

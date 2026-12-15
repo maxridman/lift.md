@@ -576,7 +576,9 @@
     "printers": "Imprimante",
     "receivableTypes": "Tipuri de Creanțe",
     "tasks": "Sarcini",
-    "elevatorBoard": "Panoul Ascensoarelor"
+    "elevatorBoard": "Panoul Ascensoarelor",
+    "maintenanceRoster": "Grafic mentenanță",
+    "installationRoster": "Grafic montaj"
   },
   "problems": {
     "forbidden": "Nu aveți drept pentru această acțiune.",
@@ -826,7 +828,15 @@
     "stale_step": "Cineva a modificat între timp acest pas. Reîncărcați pagina și încercați din nou.",
     "responsible_no_access": "Această persoană nu vede proiectele.",
     "authority_name_required": "Introduceți denumirea autorității.",
-    "permit_exists": "Proiectul are deja un aviz activ de la această autoritate."
+    "permit_exists": "Proiectul are deja un aviz activ de la această autoritate.",
+    "crew_required": "Repartizați cel puțin un montator în Graficul de montaj înainte de etapa Montaj.",
+    "visit_exists": "Tehnicianul are deja acest ascensor în ziua respectivă.",
+    "crew_exists": "Unul dintre montatori este deja pe acest proiect din ziua respectivă.",
+    "not_team_member": "Doar membrii echipei pot fi puși în graficul ei.",
+    "day_in_past": "Alegeți ziua de azi sau o zi ulterioară.",
+    "entry_closed": "Doar o intrare planificată poate fi anulată.",
+    "stale_entry": "Altcineva a modificat intrarea. Reîncărcați și încercați din nou.",
+    "stretch_too_long": "O repartizare poate acoperi cel mult 92 de zile."
   },
   "users": {
     "title": "Utilizatori",
@@ -914,7 +924,8 @@
     "installation": "Montaj",
     "sales": "Vânzări",
     "legal": "Juridic",
-    "procurement": "Achiziții"
+    "procurement": "Achiziții",
+    "installation_head": "Șef Montaj"
   },
   "permissions": {
     "identity_user_manage": "Gestionarea utilizatorilor și drepturilor",
@@ -998,7 +1009,12 @@
     "files_manage": "Gestionare toate dosarele și drepturile",
     "printing_printers_manage": "Gestionează imprimantele de etichete",
     "tasks_work": "Dă și închide sarcini",
-    "tasks_manage": "Gestionează sarcinile tuturor"
+    "tasks_manage": "Gestionează sarcinile tuturor",
+    "roster_read": "Vede ambele grafice",
+    "roster_maintenance_manage": "Programează vizite de mentenanță",
+    "roster_maintenance_member": "Membru echipa de mentenanță (graficul propriu)",
+    "roster_installation_manage": "Repartizează montatori pe proiecte",
+    "roster_installation_member": "Membru echipa de montaj (graficul propriu)"
   },
   "permissionGroups": {
     "identity": "Utilizatori",
@@ -1018,7 +1034,8 @@
     "mail": "E-mail",
     "files": "Fișiere",
     "printing": "Imprimante",
-    "tasks": "Sarcini"
+    "tasks": "Sarcini",
+    "roster": "Grafice"
   },
   "register": {
     "form": {
@@ -4395,7 +4412,8 @@
     "noneHint": "Dă o sarcină cu Sarcină nouă sau menționează pe cineva cu @ într-un grup Telegram.",
     "sources": {
       "crm": "CRM",
-      "telegram": "Telegram"
+      "telegram": "Telegram",
+      "roster": "Grafic"
     },
     "created": "Sarcină dată",
     "saved": "Sarcină salvată",
@@ -4409,5 +4427,52 @@
     "linkedTitle": "Sarcini deschise",
     "linkedNone": "Nu sunt sarcini deschise aici.",
     "linkedAll": "Toate sarcinile"
+  },
+  "roster": {
+    "weekRange": "{from} – {to}",
+    "previousWeek": "Săptămâna precedentă",
+    "nextWeek": "Săptămâna următoare",
+    "day": "Ziua",
+    "startOn": "De la",
+    "endOn": "Până la",
+    "note": "Notă",
+    "ownOnly": "Vedeți doar rândul dvs.",
+    "cancel": "Anulează",
+    "cancelFor": "Anulează {name}",
+    "cancelDescription": "Intrarea și sarcina dată de ea se anulează. Indicați motivul.",
+    "cancelled": "Intrare anulată",
+    "statuses": {
+      "planned": "Planificat",
+      "visited": "Vizitat",
+      "missed": "Ratat",
+      "cancelled": "Anulat"
+    },
+    "maintenance": {
+      "title": "Grafic mentenanță",
+      "description": "Săptămâna fiecărui tehnician: vizitele înregistrate în CRM apar ca Vizitat; planificați o vizită pentru a-i da tehnicianului o sarcină.",
+      "person": "Tehnician",
+      "elevator": "Ascensor",
+      "assign": "Planifică vizită",
+      "assignIntro": "Tehnicianul primește o sarcină pentru acea zi, cu notificare. Când înregistrează o vizită la acest ascensor în acea zi, intrarea devine Vizitat și sarcina se închide.",
+      "assigned": "Vizită planificată",
+      "emptyTitle": "Niciun tehnician de mentenanță",
+      "emptyHint": "Aici apar persoanele cu rolul Tehnician (sau dreptul de membru al echipei de mentenanță)."
+    },
+    "installation": {
+      "title": "Grafic montaj",
+      "description": "Săptămâna fiecărui montator, pe proiecte. Un proiect trece la Montaj doar după ce are un montator repartizat.",
+      "person": "Montator",
+      "project": "Proiect",
+      "crew": "Montatori",
+      "installerN": "Montator {n}",
+      "addInstaller": "Adaugă montator",
+      "removeInstaller": "Elimină montatorul",
+      "assign": "Repartizează montatori",
+      "assignIntro": "Fiecare montator primește o sarcină pentru proiect, cu notificare.",
+      "assigned": "Montatori repartizați",
+      "emptyTitle": "Niciun montator",
+      "emptyHint": "Aici apar persoanele cu rolul Montaj (sau dreptul de membru al echipei de montaj)."
+    },
+    "cancelEntry": "Anulează intrarea"
   }
 }
