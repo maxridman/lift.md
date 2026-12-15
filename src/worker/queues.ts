@@ -120,6 +120,14 @@ export const QUEUES: readonly QueueSpec[] = [
     deadLetter: DEAD_LETTER,
   },
   {
+    // A task or its reminder to the person's Telegram (ADR-089); once per event.
+    name: "telegram.task-notice",
+    retryLimit: 3,
+    retryDelay: 30,
+    expireInSeconds: 60,
+    deadLetter: DEAD_LETTER,
+  },
+  {
     // A recorded visit into its author's roster (ADR-081); running it twice changes nothing.
     name: "roster.visit-recorded",
     retryLimit: 3,

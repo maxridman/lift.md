@@ -8,6 +8,7 @@ import {
   fetchMedia,
   processUpdate,
   sendOutbound,
+  sendTaskNotice,
   structureMessage,
   type TelegramGateway,
   type Transcriber,
@@ -30,6 +31,17 @@ export function processUpdateHandler(
   return async (job: Pick<Job<unknown>, "data">) => {
     const { eventId, payload } = updateMessage.parse(job.data);
     return processUpdate(db, deps, { updateId: payload.updateId, eventId });
+  };
+}
+
+const taskNoticeMessage = z.object({ eventId: z.uuid(), payload: z.unknown() });
+
+/** `telegram.task-notice` (ADR-089): a task or its reminder into the person's private chat. */
+export function taskNoticeHandler(db: Db) {
+  return async (job: Pick<Job<unknown>, "data">) => {
+    const parsed = taskNoticeMessage.safeParse(job.data);
+    if (!parsed.success) return "invalid_job" as const;
+    return sendTaskNotice(db, parsed.data);
   };
 }
 
@@ -94,6 +106,7 @@ export const BOT_COMMANDS = {
   ro: [
     { command: "mylifts", description: "Lifturile mele" },
     { command: "mytasks", description: "Sarcinile mele" },
+    { command: "myday", description: "Ziua mea (graficul)" },
     { command: "problems", description: "Lifturi cu probleme" },
     { command: "language", description: "Limba / Язык" },
     { command: "help", description: "Ajutor" },
@@ -101,6 +114,7 @@ export const BOT_COMMANDS = {
   ru: [
     { command: "mylifts", description: "Мои лифты" },
     { command: "mytasks", description: "Мои задачи" },
+    { command: "myday", description: "Мой день (график)" },
     { command: "problems", description: "Лифты с проблемами" },
     { command: "language", description: "Язык / Limba" },
     { command: "help", description: "Помощь" },

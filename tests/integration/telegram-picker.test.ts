@@ -10,6 +10,8 @@ import { scanFile, transferFiles } from "../../src/modules/documents";
 import { createFakeTelegram } from "../../src/integrations/telegram/fake";
 import { createProject, createTask, listMyTasks } from "../../src/modules/projects";
 import { createBuilding, createClient, createElevator } from "../../src/modules/register";
+import { assignVisit } from "../../src/modules/roster";
+import { visitRecordedHandler } from "../../src/worker/handlers/roster";
 import { assignElevators, confirmIdlePeriod, recordIdlePeriod } from "../../src/modules/servicing";
 import {
   approveTelegramGroup,
@@ -29,6 +31,7 @@ import {
   searchReports,
   sendIdleReminders,
   sendOutbound,
+  sendTaskNotice,
   structureMessage,
   sweepUnheardVoices,
   sweepOpenVisits,
@@ -1836,8 +1839,8 @@ describeWithDb("telegram lift picker", () => {
         // Nothing broken, so no photo is asked for: the last message is the card.
         expect(fake.sent.slice(before).some((m) => m.text.startsWith("📷"))).toBe(false);
         const shown = fake.sent.filter((m) => m.chatId === MAINT && m.edited).at(-1)!;
-        expect(shown.text).toContain("🟠 Oprit (fără curent / alt motiv)");
-        expect(shown.text).toContain("oprit, fără defect: nu este curent in bloc");
+        expect(shown.text).toContain("🟠 Scos din funcțiune din");
+        expect(shown.text).toContain("scos din funcțiune, fără defect: nu este curent in bloc");
       } finally {
         servicingDeps = undefined;
       }
@@ -2338,7 +2341,7 @@ describeWithDb("telegram lift picker", () => {
       await flush(at(1400));
       // The lift's card shows the office's decision; no new message (Max 2026-12-14).
       expect(lastSent(MAINT)).toMatchObject({ edited: true });
-      expect(lastSent(MAINT).text).toMatch(/Oprit din .*\(confirmat de birou\)/);
+      expect(lastSent(MAINT).text).toMatch(/Defect din .*\(confirmat de birou\)/);
     });
 
     it("takes a second stop on a stopped lift as the open stop; a change to a billed stop is refused", async () => {
@@ -2688,7 +2691,7 @@ describeWithDb("telegram lift picker", () => {
       await flush(at(3000));
       const card = lastSent(MAINT);
       expect(card.text).toContain(botanica.code);
-      expect(card.text).toContain("În funcțiune");
+      expect(card.text).toContain("În Funcțiune");
       const sentBefore = fake.sent.filter((m) => m.chatId === MAINT && !m.edited).length;
 
       // A second report on the same lift: the same visit, the card edited, no new message.
@@ -2930,7 +2933,7 @@ describeWithDb("telegram lift picker", () => {
         expect(visit).toMatchObject({ close_reason: null });
         const opened = lastSent(tech.id);
         expect(opened.text).toContain(`🛗 ${telecentru.code}`);
-        expect(opened.text).toContain("1. defecțiune, liftul stă: contactor ars");
+        expect(opened.text).toContain("1. defect: contactor ars");
         expect(opened.text).toContain("📨 —");
         const datas = opened.keyboard!.flat().map((b) => b.data);
         expect(datas).toContainEqual(expect.stringMatching(/^q:b:/));
@@ -3129,6 +3132,94 @@ describeWithDb("telegram lift picker", () => {
           .keyboard!.at(-1)!
           .map((b) => b.data),
       ).toEqual(["t:o", "t:n"]);
+    });
+  });
+
+  describe("tasks and rosters in the bot (CRM revision 2 T3)", () => {
+    const userOf = async (tg: typeof tech) =>
+      (
+        await db.execute<{ user_id: string }>(
+          sql`SELECT user_id FROM telegram.user_link WHERE tg_user_id = ${tg.id} AND unlinked_at IS NULL`,
+        )
+      ).rows[0]!.user_id;
+    const events = async (type: string, aggregateId?: string) =>
+      (
+        await db.execute<{ event_id: string; payload: Record<string, unknown> }>(sql`
+          SELECT event_id, payload FROM platform.outbox
+           WHERE event_type = ${type} ${aggregateId ? sql`AND aggregate_id = ${aggregateId}` : sql``}
+           ORDER BY occurred_at, event_id`)
+      ).rows;
+
+    it("puts a technician's Telegram report in their roster as Visited, once per visit", async () => {
+      const riscani = await lift("Asociația Rîșcani 7", "str. Rîșcani 7");
+      const techId = await userOf(tech);
+      await send(tech, maint, at(6000), { text: `${riscani.code} revizie generala` }).outcome;
+      await send(tech, maint, at(6001), { text: `${riscani.code} usa reglata` }).outcome;
+      const reported = (await events("telegram.visit.reported.v1")).filter(
+        (e) => e.payload.elevatorId === riscani.id,
+      );
+      expect(reported.map((e) => e.payload.authorId)).toEqual([techId]);
+      const handler = visitRecordedHandler(db, { now: () => at(6002) });
+      const job = { data: { eventId: reported[0]!.event_id, payload: reported[0]!.payload } };
+      expect(await handler(job)).toBe("visited");
+      expect(await handler(job)).toBe("already_visited");
+
+      // /myday answers in the private chat with the day's roster.
+      const asked = send(tech, { id: tech.id, type: "private" }, at(6003), { text: "/myday" });
+      expect(await asked.outcome).toBe("myday");
+      await flush(at(6003));
+      expect(lastSent(tech.id).text).toContain("Graficul dvs. de azi");
+      expect(lastSent(tech.id).text).toContain(`✅ ${riscani.code}`);
+    });
+
+    it("sends a planned visit to the technician's Telegram with a Done button", async () => {
+      const buiucani = await lift("Asociația Buiucani 9", "str. Buiucani 9");
+      const tech2Id = await userOf(tech2);
+      await assignVisit(
+        db,
+        admin,
+        { personId: tech2Id, elevatorId: buiucani.id, day: "2026-12-19" },
+        { now: () => at(6010) },
+      );
+      const notice = (await events("tasks.task.notice.v1")).find(
+        (e) => e.payload.userId === tech2Id,
+      )!;
+      expect(notice.payload).toMatchObject({ kind: "assigned", dueOn: "2026-12-19" });
+      const input = { eventId: notice.event_id, payload: notice.payload };
+      expect(await sendTaskNotice(db, input)).toBe("sent");
+      expect(await sendTaskNotice(db, input)).toBe("duplicate");
+      await flush(at(6010));
+      const dm = lastSent(tech2.id);
+      expect(dm.text).toContain("Новая задача");
+      expect(dm.text).toContain("(срок 19.12)");
+      const done = dm.keyboard![0]![0]!.data;
+      expect(done).toBe(`tk:${notice.payload.taskId as string}`);
+      // Someone not linked to Telegram keeps the CRM bell only.
+      const offline = await createUser(db, { role: "technician" });
+      expect(
+        await sendTaskNotice(db, {
+          eventId: newId(),
+          payload: { ...notice.payload, userId: offline },
+        }),
+      ).toBe("unlinked");
+      // Done in the private chat closes the task.
+      expect(
+        await deliver(
+          {
+            callback_query: {
+              id: `cb${++callbackId}`,
+              from: tech2,
+              data: done,
+              message: { message_id: dm.messageId, chat: { id: tech2.id, type: "private" } },
+            },
+          },
+          at(6011),
+        ),
+      ).toBe("task_done");
+      const { rows } = await db.execute<{ status: string }>(
+        sql`SELECT status FROM tasks.task WHERE id = ${notice.payload.taskId as string}`,
+      );
+      expect(rows[0]!.status).toBe("done");
     });
   });
 });

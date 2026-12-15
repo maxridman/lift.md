@@ -169,6 +169,8 @@ const NOT_SERVICES: Record<string, string> = {
     "worker handler for a scanned voice note of a kept report; reads it as the bot",
   "telegram.sweepUnstructuredReports":
     "worker sweep, no actor; hands stale reports to review without the model",
+  "telegram.sendTaskNotice":
+    "worker handler for a task notice an authorized change emitted; DMs only the task's own assignee (ADR-089)",
   "telegram.sendIdleReminders":
     "worker cron, no actor; reads stops as its own servicing.read actor, writes only reminders",
   "telegram.understandMessage":

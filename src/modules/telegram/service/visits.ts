@@ -26,6 +26,7 @@ import {
   selectLatestInVisit,
   selectVisit,
   selectVisitMessages,
+  hasSenderInVisit,
   selectVisitSuggestions,
   selectVisitsToRemind,
   selectWordlessVisits,
@@ -171,7 +172,24 @@ export async function joinVisit(
       after: { chatId: input.chat.id, elevatorId: input.elevatorId, day: today },
     });
   }
+  // Each reporter's first report in a visit is a check on that elevator: it puts a Visited
+  // entry into their maintenance roster (CRM revision 2 T3, ADR-089; the roster decides
+  // whether they are on the team).
+  const firstOfSender = !(await hasSenderInVisit(tx, open.id, input.userId));
   await setMessagesVisit(tx, input.messageIds, open);
+  if (firstOfSender) {
+    await emit(tx, actor, {
+      type: VISIT_REPORTED,
+      aggregateType: "telegram_visit",
+      aggregateId: open.id,
+      payload: {
+        entryId: input.messageIds[0]!,
+        elevatorId: input.elevatorId,
+        authorId: input.userId,
+        occurredAt: now.toISOString(),
+      },
+    });
+  }
   // A task given by @mention in one of these reports now names the lift too.
   if (can(actor, "tasks.work")) {
     await linkTelegramTasks(tx, actor, {
@@ -513,6 +531,14 @@ export function cardKeyboard(t: Translate, messageId: string, visitId: string): 
   rows.push([{ text: t("buttonCloseVisit"), data: encodeCloseVisit(visitId) }]);
   return rows;
 }
+
+/**
+ * A technician reported on an elevator in Telegram (CRM revision 2 T3,
+ * ADR-089), once per person and visit: the roster marks their day Visited.
+ * Payload {entryId (the first report), elevatorId, authorId, occurredAt},
+ * the shape of servicing's visit-recorded event.
+ */
+export const VISIT_REPORTED = "telegram.visit.reported.v1";
 
 /** A photo or video waits this long for words before the bot asks for them. */
 const WORDS_WAIT_MS = 60_000;

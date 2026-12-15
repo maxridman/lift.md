@@ -6,6 +6,7 @@ import { notifyUsers } from "@/modules/notifications";
 import { actingUser, type ActorContext, authorize, can } from "@/platform/actor";
 import { type DbExecutor, inTransaction } from "@/platform/db/transaction";
 import { newId } from "@/platform/ids";
+import { emit } from "@/platform/outbox";
 import { Conflict, Forbidden, NotFound } from "@/platform/problem";
 
 import {
@@ -154,6 +155,17 @@ async function insertNew(
       userIds: [data.assigneeId],
       data: { taskId: id, title: data.title },
     });
+    // The assignee also hears it in Telegram, if linked (CRM revision 2 T3). A task made
+    // from a Telegram @mention was already answered there.
+    if (data.source !== "telegram") {
+      await emitTaskNotice(db, ctx, {
+        taskId: id,
+        userId: data.assigneeId,
+        title: data.title,
+        dueOn: data.dueOn,
+        kind: "assigned",
+      });
+    }
   }
   return { id, created };
 }
@@ -552,5 +564,31 @@ export async function listLinkedTasks(
     status: "open",
     ...(data.elevatorId ? { elevatorId: data.elevatorId } : { projectId: data.projectId! }),
     limit: LINKED_SHOWN,
+  });
+}
+
+/**
+ * A task given to someone, or one of its reminders ringing (CRM revision 2 T3,
+ * ADR-089): `tasks.task.notice.v1` lets the Telegram bot tell the person in
+ * their private chat, with a Done button. Payload {taskId, userId, title, dueOn, kind}.
+ */
+export const TASK_NOTICE = "tasks.task.notice.v1";
+
+export async function emitTaskNotice(
+  db: DbExecutor,
+  ctx: ActorContext,
+  payload: {
+    taskId: string;
+    userId: string;
+    title: string;
+    dueOn: string | null;
+    kind: "assigned" | "reminder";
+  },
+): Promise<void> {
+  await emit(db, ctx, {
+    type: TASK_NOTICE,
+    aggregateType: "task",
+    aggregateId: payload.taskId,
+    payload,
   });
 }

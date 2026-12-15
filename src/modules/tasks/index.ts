@@ -38,6 +38,7 @@ export {
   listTasks,
   setTaskStatus,
   type Task,
+  TASK_NOTICE,
   updateTask,
 } from "./service/tasks";
 export {

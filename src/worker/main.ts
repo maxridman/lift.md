@@ -101,6 +101,7 @@ import {
   processUpdateHandler,
   registerBot,
   sendHandler,
+  taskNoticeHandler,
 } from "./handlers/telegram";
 import { transcribeVisitHandler } from "./handlers/servicing";
 import { QUEUES } from "./queues";
@@ -197,6 +198,11 @@ async function main(): Promise<void> {
   await boss.work(VISIT_RECORDED_SUBSCRIBER, async ([job]) => {
     if (!job) return;
     log.info({ jobId: job.id, outcome: await visitRecorded(job) }, "visit into roster");
+  });
+  const taskNotice = taskNoticeHandler(db);
+  await boss.work("telegram.task-notice", async ([job]) => {
+    if (!job) return;
+    log.info({ jobId: job.id, outcome: await taskNotice(job) }, "task notice to Telegram");
   });
   const linkProject = linkProjectHandler(db);
   await boss.work("sales.link-project", async ([job]) => {

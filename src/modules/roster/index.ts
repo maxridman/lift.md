@@ -26,6 +26,7 @@ export {
   cancelEntry,
   getRosterWeek,
   hasCrew,
+  listMyDay,
   recordVisit,
   type RosterEntry,
   type RosterWeek,
