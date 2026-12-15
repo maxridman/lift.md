@@ -1,7 +1,7 @@
 # CRM revision 2: one plan for the web platform and the Telegram bot
 
 Status: proposed 2026-12-15, waiting for Max's confirmation. No code before that.
-Revision 4 (2026-12-15 13:57 UTC): Max sent `revise_3.docx` (web) and `revise_telegram1.docx` (bot) and asked for one plan. Part 1 is the web platform (sections 1 to 14), Part 2 the Telegram bot (sections T1 to T8); the earlier separate bot plan is folded into Part 2.
+Revision 4 (2026-12-15 13:57 UTC): Max sent `revise_3.docx` (web) and `revise_telegram1.docx` (bot) and asked for one plan. Part 1 is the web platform (sections 1 to 14), Part 2 the Telegram bot (sections T1 to T4); the earlier separate bot plan is folded into Part 2.
 Revision 3 (2026-12-15 08:22 UTC): Max asked to keep the bot work apart from the web work (now Part 2).
 Revision 2 (2026-12-15 07:25 UTC): Max asked to add the remarks of `revise_2.docx` (eight remarks, five screenshots); they are sections 5 to 8 and PRs D to F.
 Source: the project manager's remarks sent by Max on 2026-12-15 (06:45 UTC) and Max's answers (07:02 UTC): fixed stages in the order shaft, design, prepayment; one roster per technician; two rosters (installation team run by the Head of Installation, maintenance team run by the Head of Servicing); a maintenance check made in Telegram appears in the roster; the Head of Servicing can assign a visit and the technician gets a Telegram task; "roadmap" means Kanban-style tasks.
