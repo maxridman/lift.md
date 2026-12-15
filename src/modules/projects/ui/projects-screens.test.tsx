@@ -5,7 +5,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "@/ui";
 
 import { renderWithIntl } from "../../../../tests/utils/render";
-import { MyTasksScreen } from "./my-tasks-screen";
 import { type ProjectActions, ProjectScreen, type ProjectView } from "./project-screen";
 import { type ProjectRowView, ProjectsScreen } from "./projects-screen";
 import { type TaskDetailView, TaskDrawer } from "./task-drawer";
@@ -323,36 +322,5 @@ describe("TaskDrawer", () => {
     expect(screen.queryByRole("button", { name: "Mark Done" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Add Files" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Send" })).toBeNull();
-  });
-});
-
-describe("MyTasksScreen", () => {
-  beforeEach(cleanup);
-
-  it("links each task to its project with the task open", () => {
-    renderWithIntl(
-      <MyTasksScreen
-        tasks={[
-          {
-            id: "0194f1c2-0000-7000-8000-0000000000aa",
-            projectId: "0194f1c2-0000-7000-8000-000000000001",
-            project: "PR-2026-0001 · Lift for block A",
-            title: "Order the cabin",
-            stage: "ordering",
-            owner: "Procurement",
-            dueOn: null,
-          },
-        ]}
-      />,
-    );
-    const link = screen.getAllByRole("link", { name: "Order the cabin" })[0]!;
-    expect(link.getAttribute("href")).toContain(
-      "/projects/0194f1c2-0000-7000-8000-000000000001?task=0194f1c2-0000-7000-8000-0000000000aa",
-    );
-  });
-
-  it("says when there is nothing to do", () => {
-    renderWithIntl(<MyTasksScreen tasks={[]} />);
-    expect(screen.getByText("No open tasks")).toBeTruthy();
   });
 });

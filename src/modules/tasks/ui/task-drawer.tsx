@@ -1,0 +1,377 @@
+"use client";
+
+import { BellOff, BellRing, Check, Pencil, RotateCcw, X } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { useEffect, useState } from "react";
+
+import { Link } from "@/i18n/navigation";
+import type { ActionResult } from "@/platform/action";
+import {
+  Badge,
+  Button,
+  DateText,
+  DescriptionList,
+  Drawer,
+  type FieldSpec,
+  SchemaFormDrawer,
+  StatusBadge,
+  Textarea,
+  useActionRunner,
+} from "@/ui";
+
+import { MAX_NOTE, MAX_REMIND_HOURS, TASK_PRIORITIES } from "../engine/tasks";
+import { setTaskReminderSchema, updateTaskSchema } from "../schemas";
+import type { TaskView } from "./tasks-screen";
+
+/*
+ * One general task (ADR-076, ADR-083): its state and buttons, notes (a
+ * running log, loaded when the drawer opens) and reminders.
+ */
+
+type Action = (values: unknown) => Promise<ActionResult<unknown>>;
+
+export interface TaskNoteView {
+  id: string;
+  body: string;
+  author: string;
+  createdAt: string;
+}
+
+export interface TaskDrawerActions {
+  update: Action;
+  setStatus: Action;
+  addNote: Action;
+  loadNotes: (values: unknown) => Promise<ActionResult<TaskNoteView[]>>;
+  setReminder: Action;
+  stopReminder: Action;
+}
+
+export const PRIORITY_TONE = {
+  urgent: "danger",
+  important: "warning",
+  standard: "neutral",
+} as const;
+
+/** The priority select of the task forms. */
+export function priorityField(t: (key: string) => string): FieldSpec {
+  return {
+    name: "priority",
+    label: t("priority"),
+    kind: "select",
+    required: true,
+    options: TASK_PRIORITIES.map((p) => ({ value: p, label: t(`priorities.${p}`) })),
+  };
+}
+
+export function TaskDrawer({
+  task,
+  actions,
+  onClose,
+}: {
+  task: TaskView;
+  actions: TaskDrawerActions;
+  onClose: () => void;
+}) {
+  const t = useTranslations("tasks");
+  const run = useActionRunner();
+  const [busy, setBusy] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [reminding, setReminding] = useState(false);
+
+  const act = async (call: () => Promise<ActionResult<unknown>>, done: string) => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await run(call, done);
+    } catch {
+      // The problem is already shown.
+    } finally {
+      setBusy(false);
+    }
+  };
+  const status = (next: "open" | "done" | "cancelled", done: string) =>
+    act(() => actions.setStatus({ id: task.id, status: next, version: task.version }), done);
+  const open = task.status === "open";
+
+  return (
+    <>
+      <Drawer open onOpenChange={(o) => !o && onClose()} title={task.title}>
+        <div className="flex flex-col gap-6">
+          <div className="flex flex-wrap items-center gap-2">
+            <StatusBadge domain="task" status={task.status} />
+            <Badge tone={PRIORITY_TONE[task.priority]}>{t(`priorities.${task.priority}`)}</Badge>
+            {task.overdue ? <Badge tone="danger">{t("overdue")}</Badge> : null}
+            {task.canSetDone && open ? (
+              <Button
+                size="sm"
+                iconLeft={<Check />}
+                disabled={busy}
+                onClick={() => status("done", t("doneOk"))}
+              >
+                {t("markDone")}
+              </Button>
+            ) : null}
+            {task.canReopen && !open ? (
+              <Button
+                size="sm"
+                variant="secondary"
+                iconLeft={<RotateCcw />}
+                disabled={busy}
+                onClick={() => status("open", t("reopened"))}
+              >
+                {t("reopen")}
+              </Button>
+            ) : null}
+            {task.canEdit && open ? (
+              <Button
+                size="sm"
+                variant="secondary"
+                iconLeft={<Pencil />}
+                onClick={() => setEditing(true)}
+              >
+                {t("edit")}
+              </Button>
+            ) : null}
+            {open ? (
+              <Button
+                size="sm"
+                variant="secondary"
+                iconLeft={<BellRing />}
+                onClick={() => setReminding(true)}
+              >
+                {t("remind")}
+              </Button>
+            ) : null}
+            {task.canCancel && open ? (
+              <Button
+                size="sm"
+                variant="ghost"
+                iconLeft={<X />}
+                disabled={busy}
+                onClick={() => status("cancelled", t("cancelledOk"))}
+              >
+                {t("cancel")}
+              </Button>
+            ) : null}
+          </div>
+          <DescriptionList
+            columns={2}
+            items={[
+              { label: t("assignee"), value: task.assignee },
+              { label: t("givenBy"), value: task.givenBy },
+              {
+                label: t("about"),
+                value: task.about ? (
+                  <Link href={task.about.href} className="text-primary hover:underline">
+                    {task.about.label}
+                  </Link>
+                ) : (
+                  "—"
+                ),
+              },
+              {
+                label: t("dueOn"),
+                value: task.dueOn ? (
+                  <span className={task.overdue ? "font-medium text-danger" : undefined}>
+                    <DateText value={task.dueOn} />
+                  </span>
+                ) : (
+                  "—"
+                ),
+              },
+              { label: t("source"), value: t(`sources.${task.source}`) },
+              { label: t("createdAt"), value: <DateText value={task.createdAt} /> },
+              ...(task.description
+                ? [{ label: t("descriptionField"), value: task.description, wide: true }]
+                : []),
+            ]}
+          />
+          {task.reminders.length > 0 ? (
+            <section aria-labelledby={`reminders-${task.id}`} className="flex flex-col gap-2">
+              <h3 id={`reminders-${task.id}`} className="text-sm font-semibold">
+                {t("reminders")}
+              </h3>
+              <ul className="flex flex-col gap-2">
+                {task.reminders.map((r) => (
+                  <li key={r.id} className="text-sm flex flex-wrap items-center gap-2">
+                    <span>
+                      {r.everyHours % 24 === 0
+                        ? t("reminderDays", { name: r.who, count: r.everyHours / 24 })
+                        : t("reminderHours", { name: r.who, count: r.everyHours })}
+                    </span>
+                    <span className="text-muted-foreground">
+                      {t("reminderNext")} <DateText value={r.nextAt} format="datetime" />
+                    </span>
+                    {r.canStop ? (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        iconLeft={<BellOff />}
+                        disabled={busy}
+                        onClick={() => act(() => actions.stopReminder({ id: r.id }), t("stopped"))}
+                      >
+                        {t("stopReminder")}
+                      </Button>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+          <TaskNotes task={task} actions={actions} />
+        </div>
+      </Drawer>
+      {editing ? (
+        <SchemaFormDrawer
+          open
+          onOpenChange={() => setEditing(false)}
+          formId="task-edit"
+          title={t("edit")}
+          schema={updateTaskSchema}
+          defaults={{
+            id: task.id,
+            version: task.version,
+            title: task.title,
+            description: task.description ?? "",
+            dueOn: task.dueOn,
+            priority: task.priority,
+          }}
+          fields={[
+            { name: "title", label: t("title"), required: true },
+            priorityField(t),
+            { name: "dueOn", label: t("dueOn"), kind: "date" },
+            { name: "description", label: t("descriptionField"), kind: "textarea" },
+          ]}
+          action={actions.update}
+          success={t("saved")}
+        />
+      ) : null}
+      {reminding ? (
+        <SchemaFormDrawer
+          open
+          onOpenChange={() => setReminding(false)}
+          formId="task-remind"
+          title={t("remind")}
+          intro={t("remindIntro")}
+          schema={setTaskReminderSchema}
+          defaults={{ taskId: task.id, who: "me", every: 2, unit: "hours" }}
+          fields={[
+            {
+              name: "who",
+              label: t("remindWho"),
+              kind: "select",
+              required: true,
+              options: [
+                { value: "me", label: t("remindMe") },
+                ...(task.canRemindAssignee
+                  ? [{ value: "assignee", label: t("remindAssignee", { name: task.assignee }) }]
+                  : []),
+              ],
+            },
+            {
+              name: "every",
+              label: t("remindEvery"),
+              kind: "int",
+              required: true,
+              hint: t("remindEveryHint", { max: MAX_REMIND_HOURS / 24 }),
+            },
+            {
+              name: "unit",
+              label: t("remindUnit"),
+              kind: "select",
+              required: true,
+              options: [
+                { value: "hours", label: t("units.hours") },
+                { value: "days", label: t("units.days") },
+              ],
+            },
+          ]}
+          action={actions.setReminder}
+          success={t("reminderSet")}
+        />
+      ) : null}
+    </>
+  );
+}
+
+function TaskNotes({ task, actions }: { task: TaskView; actions: TaskDrawerActions }) {
+  const t = useTranslations("tasks");
+  const run = useActionRunner();
+  const [notes, setNotes] = useState<TaskNoteView[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [body, setBody] = useState("");
+  const [busy, setBusy] = useState(false);
+  const { loadNotes } = actions;
+
+  useEffect(() => {
+    let live = true;
+    loadNotes({ id: task.id })
+      .then((result) => {
+        if (!live) return;
+        if (result.ok) setNotes(result.data);
+        else setFailed(true);
+      })
+      .catch(() => {
+        if (live) setFailed(true);
+      });
+    return () => {
+      live = false;
+    };
+  }, [loadNotes, task.id]);
+
+  const add = async () => {
+    const text = body.trim();
+    if (!text || busy) return;
+    setBusy(true);
+    try {
+      await run(() => actions.addNote({ taskId: task.id, body: text }), t("noteAdded"));
+      setBody("");
+      const result = await loadNotes({ id: task.id });
+      if (result.ok) setNotes(result.data);
+    } catch {
+      // The problem is already shown.
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section aria-labelledby={`notes-${task.id}`} className="flex flex-col gap-3">
+      <h3 id={`notes-${task.id}`} className="text-sm font-semibold">
+        {t("notes")}
+      </h3>
+      {failed ? (
+        <p className="text-sm text-danger">{t("notesFailed")}</p>
+      ) : notes === null ? (
+        <p className="text-sm text-muted-foreground">{t("notesLoading")}</p>
+      ) : notes.length === 0 ? (
+        <p className="text-sm text-muted-foreground">{t("notesNone")}</p>
+      ) : (
+        <ol className="flex flex-col gap-3">
+          {notes.map((n) => (
+            <li key={n.id} className="text-sm rounded-md border border-border p-3">
+              <p className="whitespace-pre-wrap">{n.body}</p>
+              <p className="text-xs text-muted-foreground mt-1">
+                {n.author} · <DateText value={n.createdAt} format="datetime" />
+              </p>
+            </li>
+          ))}
+        </ol>
+      )}
+      <label className="text-sm flex flex-col gap-1">
+        <span>{t("newNote")}</span>
+        <Textarea
+          value={body}
+          maxLength={MAX_NOTE}
+          rows={3}
+          onChange={(e) => setBody(e.target.value)}
+        />
+      </label>
+      <div>
+        <Button size="sm" disabled={busy || body.trim() === ""} onClick={add}>
+          {t("addNote")}
+        </Button>
+      </div>
+    </section>
+  );
+}

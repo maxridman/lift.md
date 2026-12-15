@@ -1,6 +1,13 @@
 import { z } from "zod";
 
-import { MAX_DESCRIPTION, MAX_TITLE, TASK_STATUSES } from "./engine/tasks";
+import {
+  MAX_DESCRIPTION,
+  MAX_NOTE,
+  MAX_REMIND_HOURS,
+  MAX_TITLE,
+  TASK_PRIORITIES,
+  TASK_STATUSES,
+} from "./engine/tasks";
 
 /** Zod schemas for the tasks module's inputs (docs/API.md, ADR-076). */
 
@@ -19,6 +26,7 @@ export const createTaskSchema = z.object({
   description: optText(MAX_DESCRIPTION),
   assigneeId: z.uuid(),
   dueOn: z.iso.date().nullish(),
+  priority: z.enum(TASK_PRIORITIES).default("standard"),
 });
 
 export const updateTaskSchema = z.object({
@@ -27,6 +35,7 @@ export const updateTaskSchema = z.object({
   title: z.string().trim().min(1).max(MAX_TITLE),
   description: optText(MAX_DESCRIPTION),
   dueOn: z.iso.date().nullish(),
+  priority: z.enum(TASK_PRIORITIES).default("standard"),
 });
 
 export const setTaskStatusSchema = z.object({
@@ -73,3 +82,24 @@ export const telegramTaskSchema = z.object({
   elevatorId: z.uuid().nullish(),
   projectId: z.uuid().nullish(),
 });
+
+/** A note on a task (ADR-083). */
+export const addTaskNoteSchema = z.object({
+  taskId: z.uuid(),
+  body: z.string().trim().min(1).max(MAX_NOTE),
+});
+
+/** A reminder for yourself or for the person the task is given to (ADR-083). */
+export const setTaskReminderSchema = z
+  .object({
+    taskId: z.uuid(),
+    who: z.enum(["me", "assignee"]),
+    every: z.coerce.number().int().min(1).max(MAX_REMIND_HOURS),
+    unit: z.enum(["hours", "days"]),
+  })
+  .refine((v) => (v.unit === "days" ? v.every * 24 : v.every) <= MAX_REMIND_HOURS, {
+    message: "too_long",
+    path: ["every"],
+  });
+
+export const stopTaskReminderSchema = z.object({ id: z.uuid() });

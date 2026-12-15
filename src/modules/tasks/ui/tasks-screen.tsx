@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Pencil, Plus, RotateCcw, X } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 
@@ -13,8 +13,6 @@ import {
   type DataTableColumn,
   DateText,
   defineTableState,
-  DescriptionList,
-  Drawer,
   FilterBar,
   inList,
   PageHeader,
@@ -24,17 +22,19 @@ import {
   StatusBadge,
   type StatusOf,
   Tabs,
-  useActionRunner,
   useTableUrlState,
 } from "@/ui";
 
-import { TASK_STATUSES } from "../engine/tasks";
-import { createTaskSchema, updateTaskSchema } from "../schemas";
+import { TASK_PRIORITIES, type TaskPriority, TASK_STATUSES } from "../engine/tasks";
+import { createTaskSchema } from "../schemas";
+import { priorityField, PRIORITY_TONE, TaskDrawer, type TaskDrawerActions } from "./task-drawer";
 
 /*
- * Tasks (ADR-076): what colleagues gave me, and what I gave them, from the
- * CRM or an @mention in Telegram. A row opens the task; the person it was
- * given to marks it done; the giver edits or cancels it.
+ * Tasks (ADR-076, ADR-083): what colleagues gave me, and what I gave them,
+ * from the CRM, an @mention in Telegram or a roster, with my open project
+ * tasks in the same list (CRM revision 2 PR F). A general task opens in a
+ * drawer (notes, reminders); a project task opens on its project's board.
+ * Urgent first; overdue due dates in the danger colour.
  */
 
 type Action = (values: unknown) => Promise<ActionResult<unknown>>;
@@ -52,34 +52,58 @@ export interface TaskView {
   dueOn: string | null;
   createdAt: string;
   doneAt: string | null;
-  source: "crm" | "telegram";
+  source: TaskSourceView;
+  priority: TaskPriority;
+  /** Open and past its due day (Chisinau). */
+  overdue: boolean;
   /** The lift or project it is about, with a link. */
   about: { label: string; href: string } | null;
+  /** A project board task opens here, on its project (no drawer). */
+  href: string | null;
+  latestNote: { body: string; author: string; createdAt: string } | null;
+  notes: number;
+  reminders: { id: string; who: string; everyHours: number; nextAt: string; canStop: boolean }[];
   canSetDone: boolean;
   canReopen: boolean;
   canCancel: boolean;
   canEdit: boolean;
+  canRemindAssignee: boolean;
 }
 
-export interface TaskScreenActions {
+export type TaskSourceView = "crm" | "telegram" | "roster" | "project";
+const SOURCES: readonly TaskSourceView[] = ["crm", "telegram", "roster", "project"];
+
+export interface TaskScreenActions extends TaskDrawerActions {
   create: Action;
-  update: Action;
-  setStatus: Action;
 }
 
 const tableDef = defineTableState({
   sortable: [],
   defaultSort: [],
-  filters: { status: "multi" },
+  filters: { status: "multi", source: "multi", priority: "multi", due: "single", project: "multi" },
   pageSizes: [50, 200],
   defaultPageSize: 50,
 });
 
 const spec: QuerySpec<TaskView> = {
   id: (t) => t.id,
-  search: (t) => `${t.title} ${t.assignee} ${t.givenBy} ${t.about?.label ?? ""}`,
+  search: (t) =>
+    `${t.title} ${t.assignee} ${t.givenBy} ${t.about?.label ?? ""} ${t.latestNote?.body ?? ""}`,
   sort: {},
-  filter: { status: (t, v) => inList(v, t.status) },
+  filter: {
+    status: (t, v) => inList(v, t.status),
+    source: (t, v) => inList(v, t.source),
+    priority: (t, v) => inList(v, t.priority),
+    project: (t, v) => inList(v, t.about?.href.startsWith("/projects/") ? t.about.href : ""),
+    due: (t, v) =>
+      v === "overdue"
+        ? t.overdue
+        : v === "dated"
+          ? t.dueOn !== null
+          : v === "none"
+            ? !t.dueOn
+            : true,
+  },
 };
 
 export function TasksScreen({
@@ -108,7 +132,14 @@ export function TasksScreen({
   const [creating, setCreating] = useState(false);
   const [openId, setOpenId] = useState<string | null>(openTaskId);
   const page = useMemo(() => runQuery(tasks, state, spec), [tasks, state]);
-  const open = tasks.find((x) => x.id === openId) ?? null;
+  const open = tasks.find((x) => x.id === openId && x.href === null) ?? null;
+  const projects = useMemo(() => {
+    const seen = new Map<string, string>();
+    for (const x of tasks) {
+      if (x.about?.href.startsWith("/projects/")) seen.set(x.about.href, x.about.label);
+    }
+    return [...seen].map(([value, label]) => ({ value, label }));
+  }, [tasks]);
 
   const columns: DataTableColumn<TaskView>[] = [
     {
@@ -117,13 +148,33 @@ export function TasksScreen({
       card: "title",
       hideable: false,
       cell: (task) => (
-        <button
-          type="button"
-          className="text-left font-medium text-primary hover:underline"
-          onClick={() => setOpenId(task.id)}
-        >
-          {task.title}
-        </button>
+        <div className="flex flex-col gap-0.5">
+          {task.href ? (
+            <Link href={task.href} className="text-left font-medium text-primary hover:underline">
+              {task.title}
+            </Link>
+          ) : (
+            <button
+              type="button"
+              className="text-left font-medium text-primary hover:underline"
+              onClick={() => setOpenId(task.id)}
+            >
+              {task.title}
+            </button>
+          )}
+          {task.latestNote ? (
+            <span className="text-xs text-muted-foreground line-clamp-1">
+              {t("latestNote", { author: task.latestNote.author, body: task.latestNote.body })}
+            </span>
+          ) : null}
+        </div>
+      ),
+    },
+    {
+      id: "priority",
+      header: t("priority"),
+      cell: (task) => (
+        <Badge tone={PRIORITY_TONE[task.priority]}>{t(`priorities.${task.priority}`)}</Badge>
       ),
     },
     {
@@ -150,7 +201,15 @@ export function TasksScreen({
       id: "dueOn",
       header: t("dueOn"),
       nowrap: true,
-      cell: (task) => (task.dueOn ? <DateText value={task.dueOn} /> : "—"),
+      cell: (task) =>
+        task.dueOn ? (
+          <span className={task.overdue ? "font-medium text-danger" : undefined}>
+            <DateText value={task.dueOn} />
+            {task.overdue ? <span className="sr-only"> ({t("overdue")})</span> : null}
+          </span>
+        ) : (
+          "—"
+        ),
     },
     {
       id: "source",
@@ -188,6 +247,37 @@ export function TasksScreen({
               kind: "multi",
               options: TASK_STATUSES.map((s) => ({ value: s, label: ts(s) })),
             },
+            {
+              id: "source",
+              label: t("source"),
+              kind: "multi",
+              options: SOURCES.map((s) => ({ value: s, label: t(`sources.${s}`) })),
+            },
+            {
+              id: "priority",
+              label: t("priority"),
+              kind: "multi",
+              options: TASK_PRIORITIES.map((p) => ({ value: p, label: t(`priorities.${p}`) })),
+            },
+            {
+              id: "due",
+              label: t("dueOn"),
+              kind: "single",
+              options: (["overdue", "dated", "none"] as const).map((d) => ({
+                value: d,
+                label: t(`dueFilter.${d}`),
+              })),
+            },
+            ...(projects.length > 0
+              ? [
+                  {
+                    id: "project",
+                    label: t("project"),
+                    kind: "multi" as const,
+                    options: projects,
+                  },
+                ]
+              : []),
           ]}
         />
       }
@@ -236,9 +326,16 @@ export function TasksScreen({
           title={t("new")}
           intro={t("newIntro")}
           schema={createTaskSchema}
-          defaults={{ title: "", assigneeId: "", dueOn: null, description: "" }}
+          defaults={{
+            title: "",
+            assigneeId: "",
+            dueOn: null,
+            description: "",
+            priority: "standard",
+          }}
           fields={[
             { name: "title", label: t("title"), required: true },
+            priorityField(t),
             {
               name: "assigneeId",
               label: t("assignee"),
@@ -252,136 +349,6 @@ export function TasksScreen({
           action={actions.create}
           idempotent
           success={t("created")}
-        />
-      ) : null}
-    </>
-  );
-}
-
-function TaskDrawer({
-  task,
-  actions,
-  onClose,
-}: {
-  task: TaskView;
-  actions: TaskScreenActions;
-  onClose: () => void;
-}) {
-  const t = useTranslations("tasks");
-  const run = useActionRunner();
-  const [busy, setBusy] = useState(false);
-  const [editing, setEditing] = useState(false);
-
-  const status = async (next: "open" | "done" | "cancelled", done: string) => {
-    if (busy) return;
-    setBusy(true);
-    try {
-      await run(
-        () => actions.setStatus({ id: task.id, status: next, version: task.version }),
-        done,
-      );
-    } catch {
-      // The problem is already shown.
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <>
-      <Drawer open onOpenChange={(o) => !o && onClose()} title={task.title}>
-        <div className="flex flex-col gap-6">
-          <div className="flex flex-wrap items-center gap-2">
-            <StatusBadge domain="task" status={task.status} />
-            {task.canSetDone && task.status === "open" ? (
-              <Button
-                size="sm"
-                iconLeft={<Check />}
-                disabled={busy}
-                onClick={() => status("done", t("doneOk"))}
-              >
-                {t("markDone")}
-              </Button>
-            ) : null}
-            {task.canReopen && task.status !== "open" ? (
-              <Button
-                size="sm"
-                variant="secondary"
-                iconLeft={<RotateCcw />}
-                disabled={busy}
-                onClick={() => status("open", t("reopened"))}
-              >
-                {t("reopen")}
-              </Button>
-            ) : null}
-            {task.canEdit && task.status === "open" ? (
-              <Button
-                size="sm"
-                variant="secondary"
-                iconLeft={<Pencil />}
-                onClick={() => setEditing(true)}
-              >
-                {t("edit")}
-              </Button>
-            ) : null}
-            {task.canCancel && task.status === "open" ? (
-              <Button
-                size="sm"
-                variant="ghost"
-                iconLeft={<X />}
-                disabled={busy}
-                onClick={() => status("cancelled", t("cancelledOk"))}
-              >
-                {t("cancel")}
-              </Button>
-            ) : null}
-          </div>
-          <DescriptionList
-            columns={2}
-            items={[
-              { label: t("assignee"), value: task.assignee },
-              { label: t("givenBy"), value: task.givenBy },
-              {
-                label: t("about"),
-                value: task.about ? (
-                  <Link href={task.about.href} className="text-primary hover:underline">
-                    {task.about.label}
-                  </Link>
-                ) : (
-                  "—"
-                ),
-              },
-              { label: t("dueOn"), value: task.dueOn ? <DateText value={task.dueOn} /> : "—" },
-              { label: t("source"), value: t(`sources.${task.source}`) },
-              { label: t("createdAt"), value: <DateText value={task.createdAt} /> },
-              ...(task.description
-                ? [{ label: t("descriptionField"), value: task.description, wide: true }]
-                : []),
-            ]}
-          />
-        </div>
-      </Drawer>
-      {editing ? (
-        <SchemaFormDrawer
-          open
-          onOpenChange={() => setEditing(false)}
-          formId="task-edit"
-          title={t("edit")}
-          schema={updateTaskSchema}
-          defaults={{
-            id: task.id,
-            version: task.version,
-            title: task.title,
-            description: task.description ?? "",
-            dueOn: task.dueOn,
-          }}
-          fields={[
-            { name: "title", label: t("title"), required: true },
-            { name: "dueOn", label: t("dueOn"), kind: "date" },
-            { name: "description", label: t("descriptionField"), kind: "textarea" },
-          ]}
-          action={actions.update}
-          success={t("saved")}
         />
       ) : null}
     </>

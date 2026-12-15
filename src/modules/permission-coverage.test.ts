@@ -63,6 +63,10 @@ const SERVICES: Record<string, number> = {
 const NOT_SERVICES: Record<string, string> = {
   "files.allows": "pure engine",
   "tasks.titleFrom": "pure engine",
+  "tasks.compareTasks": "pure engine",
+  "tasks.isOverdue": "pure engine",
+  "tasks.sendDueReminders":
+    "worker cron, no actor; rings the bell as its own tasks.work actor for reminders people set",
   "servicing.idleReasonKind": "pure engine (stop kind per reason, ADR-077)",
   "servicing.defaultBillingExclusion": "pure engine (billing default per reason, ADR-077)",
   "servicing.boardMonth": "pure engine (Elevator Board month, ADR-077)",

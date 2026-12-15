@@ -61,8 +61,9 @@ test("a project runs from a new task to a finished one", async ({ page }) => {
   const board = page.locator("[data-slot=kanban-board]");
   await expect(board.getByRole("link", { name: taskTitle })).toBeVisible();
 
-  // My Tasks lists it and opens it on its project.
+  // Projects > My Tasks is Overview > Tasks filtered to project tasks; it opens on its project.
   await page.goto("/en/projects/tasks");
+  await expect(page).toHaveURL(/\/en\/tasks\?f\.source=project/);
   await page.getByRole("link", { name: taskTitle }).first().click();
   const drawer = page.getByRole("dialog", { name: taskTitle });
   await expect(drawer).toBeVisible();
@@ -104,9 +105,9 @@ test("a project runs from a new task to a finished one", async ({ page }) => {
   ).toBeVisible();
   await axe(page);
 
-  // Finished tasks leave My Tasks.
-  await page.goto("/en/projects/tasks");
-  await expect(page.getByText("No open tasks")).toBeVisible();
+  // Finished tasks leave the project tasks in Overview > Tasks.
+  await page.goto("/en/tasks?f.source=project");
+  await expect(page.getByRole("link", { name: taskTitle })).toHaveCount(0);
   await axe(page);
 
   await page.goto("/ro/projects?view=board");

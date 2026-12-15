@@ -33,6 +33,7 @@ import { sweepExpiredOauthCodes } from "@/modules/mail";
 import { type PdfRenderer, RESCAN_QUEUE, sweepStaleUploads } from "@/modules/documents";
 import { expireStaleDeliveries } from "@/modules/notifications";
 import { VISIT_RECORDED_SUBSCRIBER } from "@/modules/roster";
+import { sendDueReminders } from "@/modules/tasks";
 import {
   sendIdleReminders,
   sweepTelegramInbox,
@@ -293,6 +294,12 @@ async function main(): Promise<void> {
   });
   // Every morning at 09:00 Chisinau (F8); the messages wait in the outbox without a bot token.
   await boss.schedule("telegram.idle-reminder", "0 9 * * *", null, { tz: "Europe/Chisinau" });
+  await boss.work("tasks.reminders", async ([job]) => {
+    if (!job) return;
+    log.info({ jobId: job.id, sent: await sendDueReminders(db) }, "task reminders sent");
+  });
+  // Every 15 minutes; the job itself keeps to 08:00 to 20:00 Chisinau (ADR-083).
+  await boss.schedule("tasks.reminders", "*/15 * * * *", null, { tz: "Europe/Chisinau" });
   const telegram = telegramFromEnv(env);
   if (telegram) {
     const send = sendHandler(db, telegram);

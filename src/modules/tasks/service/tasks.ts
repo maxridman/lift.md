@@ -13,11 +13,13 @@ import {
   selectRosterTasks,
   selectTask,
   selectTasks,
+  selectRunningReminders,
   selectUnlinkedFromMessages,
+  stopReminders,
   type TaskRow,
   updateTaskRow,
 } from "../db/tasks";
-import type { TaskSource, TaskStatus } from "../engine/tasks";
+import type { TaskPriority, TaskSource, TaskStatus } from "../engine/tasks";
 import {
   createTaskSchema,
   listLinkedTasksSchema,
@@ -46,6 +48,22 @@ const clock = (deps: Deps) => (deps.now ?? (() => new Date()))();
 const WORK = "tasks.work" as const;
 const MANAGE = "tasks.manage" as const;
 const LINKED_SHOWN = 50;
+
+/** Stops the running reminders on tasks that close, in the caller's transaction. */
+async function stopRemindersOf(
+  tx: DbExecutor,
+  taskIds: readonly string[],
+  by: string,
+  at: Date,
+): Promise<void> {
+  const running = await selectRunningReminders(tx, taskIds, { lock: true });
+  await stopReminders(
+    tx,
+    running.map((r) => r.id),
+    by,
+    at,
+  );
+}
 
 /** Whether the reader may see a task (for screens; services check again). */
 export function canSee(ctx: ActorContext, t: Pick<TaskRow, "assigneeId" | "createdBy">): boolean {
@@ -91,6 +109,7 @@ interface NewTask {
   projectId: string | null;
   source: TaskSource;
   sourceRef: string | null;
+  priority?: TaskPriority;
 }
 
 /** Inserts with audit and the assignee's bell; false when the message already gave them this task. */
@@ -120,6 +139,7 @@ async function insertNew(
       title: data.title,
       assigneeId: data.assigneeId,
       source: data.source,
+      priority: data.priority ?? "standard",
       elevatorId: data.elevatorId,
       projectId: data.projectId,
     },
@@ -160,6 +180,7 @@ export async function createTask(
         projectId: null,
         source: "crm",
         sourceRef: null,
+        priority: data.priority,
       },
       at,
     ),
@@ -249,6 +270,12 @@ export async function closeRosterTasks(
   const by = actingUser(ctx, WORK);
   const at = clock(deps);
   const open = (await selectRosterTasks(tx, input.entryIds)).filter((t) => t.status === "open");
+  await stopRemindersOf(
+    tx,
+    open.map((t) => t.id),
+    by,
+    at,
+  );
   for (const row of open) {
     await updateTaskRow(tx, row.id, { status: input.status, doneAt: at, doneBy: by }, by, at);
     await recordAudit(tx, ctx, {
@@ -320,6 +347,8 @@ export async function setTaskStatus(
     const closed =
       data.status === "open" ? { doneAt: null, doneBy: null } : { doneAt: at, doneBy: by };
     await updateTaskRow(tx, old.id, { status: data.status, ...closed }, by, at);
+    // A closed task reminds nobody (ADR-083).
+    if (data.status !== "open") await stopRemindersOf(tx, [old.id], by, at);
     await recordAudit(tx, ctx, {
       action: "tasks.task.status",
       entityType: "task",
@@ -339,7 +368,7 @@ export async function setTaskStatus(
   });
 }
 
-/** Title, description and due date: the giver or tasks.manage, while the task is open. */
+/** Title, description, due date and priority: the giver or tasks.manage, while the task is open. */
 export async function updateTask(
   db: DbExecutor,
   ctx: ActorContext,
@@ -356,8 +385,18 @@ export async function updateTask(
     if (!can(ctx, MANAGE) && old.createdBy !== by) throw new Forbidden(MANAGE);
     if (old.status !== "open") throw new Conflict("task_closed");
     if (old.version !== data.version) throw new Conflict("stale_task");
-    const after = { title: data.title, description: data.description, dueOn: data.dueOn ?? null };
-    const before = { title: old.title, description: old.description, dueOn: old.dueOn };
+    const after = {
+      title: data.title,
+      description: data.description,
+      dueOn: data.dueOn ?? null,
+      priority: data.priority,
+    };
+    const before = {
+      title: old.title,
+      description: old.description,
+      dueOn: old.dueOn,
+      priority: old.priority as TaskPriority,
+    };
     if (JSON.stringify(after) === JSON.stringify(before)) return;
     await updateTaskRow(tx, old.id, after, by, at);
     await recordAudit(tx, ctx, {

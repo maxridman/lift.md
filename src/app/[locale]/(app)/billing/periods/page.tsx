@@ -1,7 +1,7 @@
 import { listPeriods } from "@/modules/billing";
 import { PeriodsScreen } from "@/modules/billing/ui/periods-screen";
+import { can } from "@/platform/actor";
 import { getDb } from "@/platform/db";
-import { previousMonth, todayInChisinau } from "@/platform/dates";
 
 import { billingReader } from "../_lib";
 
@@ -12,7 +12,5 @@ export default async function PeriodsPage({ params }: { params: Promise<{ locale
   const { locale } = await params;
   const actor = await billingReader(locale);
   const periods = await listPeriods(getDb(), actor);
-  // The month just ended is the one to bill.
-  const suggested = previousMonth(todayInChisinau(new Date()).slice(0, 7));
-  return <PeriodsScreen periods={periods} suggested={suggested} />;
+  return <PeriodsScreen periods={periods} canGenerate={can(actor, "billing.statement.generate")} />;
 }

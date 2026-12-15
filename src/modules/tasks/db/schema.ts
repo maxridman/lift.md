@@ -11,7 +11,13 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
-import { TASK_SOURCES, TASK_STATUSES } from "../engine/tasks";
+import {
+  MAX_NOTE,
+  MAX_REMIND_HOURS,
+  TASK_PRIORITIES,
+  TASK_SOURCES,
+  TASK_STATUSES,
+} from "../engine/tasks";
 
 /**
  * Postgres schema owned by the tasks module (ADR-076, docs/DATABASE.md).
@@ -34,6 +40,8 @@ export const task = tasksSchema.table(
     assigneeId: uuid("assignee_id").notNull(),
     dueOn: date("due_on", { mode: "string" }),
     status: text().notNull().default("open"),
+    /** urgent, important or standard (CRM revision 2 PR F, ADR-083). */
+    priority: text().notNull().default("standard"),
     elevatorId: uuid("elevator_id"),
     projectId: uuid("project_id"),
     source: text().notNull(),
@@ -49,6 +57,7 @@ export const task = tasksSchema.table(
   },
   (t) => [
     check("task_status_ck", sql.raw(`status IN (${list(TASK_STATUSES)})`)),
+    check("task_priority_ck", sql.raw(`priority IN (${list(TASK_PRIORITIES)})`)),
     check("task_source_ck", sql.raw(`source IN (${list(TASK_SOURCES)})`)),
     check("task_title_ck", sql`length(${t.title}) BETWEEN 1 AND 200`),
     check("task_description_ck", sql`${t.description} IS NULL OR length(${t.description}) <= 5000`),
@@ -73,5 +82,60 @@ export const task = tasksSchema.table(
     uniqueIndex("task_source_assignee_uq")
       .on(t.sourceRef, t.assigneeId)
       .where(sql`${t.sourceRef} IS NOT NULL`),
+  ],
+);
+
+/** A running log of notes on a task (ADR-083); the newest shows on the task's row. Never edited or removed. */
+export const taskNote = tasksSchema.table(
+  "task_note",
+  {
+    id: uuid().primaryKey(),
+    taskId: uuid("task_id")
+      .notNull()
+      .references(() => task.id),
+    body: text().notNull(),
+    createdBy: uuid("created_by").notNull(),
+    createdAt: at("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    check("task_note_body_ck", sql`length(${t.body}) BETWEEN 1 AND ${sql.raw(String(MAX_NOTE))}`),
+    index("task_note_task_idx").on(t.taskId, t.createdAt),
+  ],
+);
+
+/**
+ * A reminder on a task for one person (ADR-083): a bell every `every_hours`
+ * between 08:00 and 20:00 Chisinau until the task closes or someone stops it.
+ * One running reminder per task and person.
+ */
+export const taskReminder = tasksSchema.table(
+  "task_reminder",
+  {
+    id: uuid().primaryKey(),
+    taskId: uuid("task_id")
+      .notNull()
+      .references(() => task.id),
+    userId: uuid("user_id").notNull(),
+    everyHours: integer("every_hours").notNull(),
+    nextAt: at("next_at").notNull(),
+    sentCount: integer("sent_count").notNull().default(0),
+    stoppedAt: at("stopped_at"),
+    stoppedBy: uuid("stopped_by"),
+    createdBy: uuid("created_by").notNull(),
+    createdAt: at("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    check(
+      "task_reminder_every_ck",
+      sql`${t.everyHours} BETWEEN 1 AND ${sql.raw(String(MAX_REMIND_HOURS))}`,
+    ),
+    check("task_reminder_sent_ck", sql`${t.sentCount} >= 0`),
+    check("task_reminder_stopped_ck", sql`(${t.stoppedAt} IS NULL) = (${t.stoppedBy} IS NULL)`),
+    uniqueIndex("task_reminder_running_uq")
+      .on(t.taskId, t.userId)
+      .where(sql`${t.stoppedAt} IS NULL`),
+    index("task_reminder_due_idx")
+      .on(t.nextAt)
+      .where(sql`${t.stoppedAt} IS NULL`),
   ],
 );

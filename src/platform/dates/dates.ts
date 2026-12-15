@@ -161,6 +161,37 @@ export function endOfDayInChisinau(day: IsoDate): Date {
   return new Date(instant);
 }
 
+/** The instant a Chișinău wall-clock hour starts on a business day (08:00 on 16.12.2026), across daylight saving changes. */
+export function chisinauTimeOn(day: IsoDate, hour: number): Date {
+  const match = ISO_DATE.exec(day);
+  if (!match || !isValidCalendarDate(+match[1]!, +match[2]!, +match[3]!)) {
+    throw new RangeError(`Invalid date: ${day}`);
+  }
+  if (!Number.isInteger(hour) || hour < 0 || hour > 23)
+    throw new RangeError(`Invalid hour: ${hour}`);
+  const wallUtc = Date.UTC(+match[1]!, +match[2]! - 1, +match[3]!, hour);
+  let instant = wallUtc - chisinauOffsetMs(wallUtc);
+  const corrected = wallUtc - chisinauOffsetMs(instant);
+  if (corrected !== instant) instant = corrected;
+  return new Date(instant);
+}
+
+/** Every "YYYY-MM" month from `from` to `to`, both included, oldest first (empty when from is after to). */
+export function monthsBetween(from: string, to: string): string[] {
+  const out: string[] = [];
+  let [y, m] = from.split("-").map(Number) as [number, number];
+  const [ty, tm] = to.split("-").map(Number) as [number, number];
+  while (y < ty || (y === ty && m <= tm)) {
+    out.push(`${y}-${String(m).padStart(2, "0")}`);
+    m += 1;
+    if (m === 13) {
+      m = 1;
+      y += 1;
+    }
+  }
+  return out;
+}
+
 /** "YYYY-MM" as "martie 2026" / "март 2026" / "March 2026", first letter upper case. */
 export function formatMonth(month: string, locale: UiLocale): string {
   const match = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(month);

@@ -20,15 +20,16 @@ import { periodTableDef } from "./table-defs";
 
 /**
  * Billing months (M2 phase 7): each month's status and statements, newest
- * first. The suggested month (the one just ended) opens even before it has
- * a row, so the accountant can generate it.
+ * first. Every month up to the current one is listed; one never generated
+ * shows Not Generated with a Generate button (CRM revision 2 PR F) that
+ * opens the month, where the accountant generates it.
  */
 export function PeriodsScreen({
   periods,
-  suggested,
+  canGenerate,
 }: {
   periods: PeriodSummary[];
-  suggested: string;
+  canGenerate: boolean;
 }) {
   const t = useTranslations("billing");
   const tn = useTranslations("nav");
@@ -87,25 +88,34 @@ export function PeriodsScreen({
       nowrap: true,
       cell: (p) => (p.generatedAt ? <DateText value={p.generatedAt} format="datetime" /> : "—"),
     },
+    ...(canGenerate
+      ? [
+          {
+            id: "action",
+            header: t("periods.action"),
+            hideable: false,
+            nowrap: true,
+            cell: (p: PeriodSummary) =>
+              p.status === "not_generated" ? (
+                <Link
+                  href={`/billing/periods/${p.month}`}
+                  className={buttonVariants({ variant: "secondary", size: "sm" })}
+                  aria-label={t("periods.generateFor", { month: formatMonth(p.month, locale) })}
+                >
+                  {t("periods.generate")}
+                </Link>
+              ) : null,
+          } satisfies DataTableColumn<PeriodSummary>,
+        ]
+      : []),
   ];
 
-  const hasSuggested = periods.some((p) => p.month === suggested);
   return (
     <>
       <PageHeader
         title={t("periods.title")}
         description={t("periods.description")}
         breadcrumbs={[{ label: tn("groupBilling") }, { label: t("periods.title") }]}
-        actions={
-          hasSuggested ? null : (
-            <Link
-              href={`/billing/periods/${suggested}`}
-              className={buttonVariants({ variant: "primary" })}
-            >
-              {t("periods.open", { month: formatMonth(suggested, locale) })}
-            </Link>
-          )
-        }
       />
       <DataTable
         tableId="billing-periods"

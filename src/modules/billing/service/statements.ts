@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { type ActorContext, authorize } from "@/platform/actor";
 import type { DbExecutor } from "@/platform/db/transaction";
+import { monthsBetween, previousMonth, todayInChisinau } from "@/platform/dates";
 import { NotFound } from "@/platform/problem";
 
 import {
@@ -21,13 +22,50 @@ import { generatePeriodSchema } from "../schemas";
  */
 const READ = "billing.read" as const;
 
-export type PeriodSummary = Awaited<ReturnType<typeof selectPeriodSummaries>>[number];
+type GeneratedPeriod = Awaited<ReturnType<typeof selectPeriodSummaries>>[number];
+/** A month's billing state; `not_generated` when no statement was ever generated for it. */
+export type PeriodSummary = Omit<GeneratedPeriod, "status"> & {
+  status: GeneratedPeriod["status"] | "not_generated";
+};
 export type { StatementReviewRow };
 
-/** The last three years of months, newest first. */
-export async function listPeriods(db: DbExecutor, ctx: ActorContext): Promise<PeriodSummary[]> {
+const MONTHS_LISTED = 36;
+
+/**
+ * The last three years of months, newest first. Every month from the first
+ * one billed (or the month just ended) up to the current month is listed,
+ * so a month never generated shows as `not_generated` (CRM revision 2 PR F).
+ */
+export async function listPeriods(
+  db: DbExecutor,
+  ctx: ActorContext,
+  deps: { now?: () => Date } = {},
+): Promise<PeriodSummary[]> {
   authorize(ctx, READ);
-  return selectPeriodSummaries(db, 36);
+  const rows = await selectPeriodSummaries(db, MONTHS_LISTED);
+  const current = todayInChisinau((deps.now ?? (() => new Date()))()).slice(0, 7);
+  const oldest = rows.at(-1)?.month;
+  const from = oldest && oldest < previousMonth(current) ? oldest : previousMonth(current);
+  const known = new Map(rows.map((r) => [r.month, r]));
+  const months = new Set([...monthsBetween(from, current), ...known.keys()]);
+  return [...months]
+    .sort()
+    .reverse()
+    .slice(0, MONTHS_LISTED)
+    .map(
+      (month): PeriodSummary =>
+        known.get(month) ?? {
+          month,
+          status: "not_generated",
+          generatedAt: null,
+          closedAt: null,
+          statements: 0,
+          drafts: 0,
+          live: 0,
+          flagged: 0,
+          totalBani: 0n,
+        },
+    );
 }
 
 /** Every statement of a month with its current version, for the review table. */

@@ -223,6 +223,15 @@ export const QUEUES: readonly QueueSpec[] = [
     deadLetter: DEAD_LETTER,
   },
   {
+    // Task reminders (CRM revision 2 PR F, ADR-083): every 15 minutes, one run at a time.
+    name: "tasks.reminders",
+    policy: "exclusive",
+    retryLimit: 2,
+    retryDelay: 60,
+    expireInSeconds: 300,
+    deadLetter: DEAD_LETTER,
+  },
+  {
     // Morning reminders for stops left open (M5 phase 9, F8); one run at a time, and
     // a repeat the same day sends nothing (one reminder a day per stop).
     name: "telegram.idle-reminder",

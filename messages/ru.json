@@ -230,6 +230,7 @@
       "terminated": "Расторгнут"
     },
     "period": {
+      "not_generated": "Не сформирован",
       "open": "Открыт",
       "review": "На Проверке",
       "closed": "Закрыт"
@@ -1993,9 +1994,11 @@
       "flagged": "С отметками",
       "total": "Итого",
       "generatedAt": "Сформирован",
-      "open": "Открыть {month}",
       "empty": "Месяцев биллинга пока нет",
-      "emptyHint": "Откройте только что закончившийся месяц и сформируйте его акты."
+      "emptyHint": "Откройте только что закончившийся месяц и сформируйте его акты.",
+      "generate": "Сформировать",
+      "generateFor": "Сформировать акты за {month}",
+      "action": "Действие"
     },
     "month": {
       "title": "Биллинг: {month}",
@@ -2550,6 +2553,10 @@
       "generalTaskDone": {
         "title": "Задача выполнена",
         "body": "{title}"
+      },
+      "generalTaskReminder": {
+        "title": "Напоминание о задаче",
+        "body": "{title}"
       }
     }
   },
@@ -2847,13 +2854,6 @@
       "permitCancelled": "Отменил(а) разрешение {permit}: {reason}",
       "permitFiles": "Добавил(а) {count, plural, one {# файл} few {# файла} many {# файлов} other {# файла}} к разрешению {permit}",
       "prepaymentOverridden": "Пропущен до оплаты предоплаты: {reason}"
-    },
-    "myTasks": {
-      "description": "Открытые задачи, назначенные вам или вашему отделу.",
-      "project": "Проект",
-      "givenTo": "Назначена",
-      "none": "Открытых задач нет",
-      "noneHint": "Здесь появятся задачи, назначенные вам или вашему отделу."
     },
     "task": {
       "new": "Новая Задача",
@@ -4417,7 +4417,7 @@
   },
   "tasks": {
     "pageTitle": "Задачи",
-    "description": "Задачи от коллег и задачи, которые вы поставили, из CRM или через @упоминание в Telegram.",
+    "description": "Задачи от коллег и задачи, данные вами, из CRM, Telegram или графика, а также ваши открытые задачи по проектам.",
     "new": "Новая задача",
     "newIntro": "Человек получит уведомление в CRM.",
     "title": "Задача",
@@ -4444,7 +4444,8 @@
     "sources": {
       "crm": "CRM",
       "telegram": "Telegram",
-      "roster": "График"
+      "roster": "График",
+      "project": "Проект"
     },
     "created": "Задача поставлена",
     "saved": "Задача сохранена",
@@ -4457,7 +4458,47 @@
     "cancelledOk": "Задача отменена",
     "linkedTitle": "Открытые задачи",
     "linkedNone": "Здесь нет открытых задач.",
-    "linkedAll": "Все задачи"
+    "linkedAll": "Все задачи",
+    "priority": "Приоритет",
+    "priorities": {
+      "urgent": "Срочная",
+      "important": "Важная",
+      "standard": "Обычная"
+    },
+    "overdue": "Просрочена",
+    "project": "Проект",
+    "dueFilter": {
+      "overdue": "Просроченные",
+      "dated": "Со сроком",
+      "none": "Без срока"
+    },
+    "latestNote": "{author}: {body}",
+    "remind": "Напомнить",
+    "remindIntro": "Уведомление в CRM каждые несколько часов или дней, с 08:00 до 20:00, пока задача не выполнена или напоминание не остановлено.",
+    "remindWho": "Кому",
+    "remindMe": "Мне",
+    "remindAssignee": "{name}",
+    "remindEvery": "Каждые",
+    "remindEveryHint": "До {max} дней.",
+    "remindUnit": "Единица",
+    "units": {
+      "hours": "Часы",
+      "days": "Дни"
+    },
+    "reminderSet": "Напоминание установлено",
+    "reminders": "Напоминания",
+    "reminderHours": "{name}, каждые {count, plural, one {# час} few {# часа} many {# часов} other {# часа}}",
+    "reminderDays": "{name}, каждые {count, plural, one {# день} few {# дня} many {# дней} other {# дня}}",
+    "reminderNext": "следующее",
+    "stopReminder": "Остановить",
+    "stopped": "Напоминание остановлено",
+    "notes": "Заметки",
+    "notesLoading": "Загрузка заметок…",
+    "notesNone": "Заметок пока нет.",
+    "notesFailed": "Не удалось загрузить заметки. Закройте и снова откройте задачу.",
+    "newNote": "Новая заметка",
+    "addNote": "Добавить Заметку",
+    "noteAdded": "Заметка добавлена"
   },
   "roster": {
     "weekRange": "{from} – {to}",
