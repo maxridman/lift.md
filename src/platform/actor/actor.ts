@@ -73,6 +73,8 @@ export const PERMISSION_CODES = [
   "billing.receivable_type.manage",
   "billing.deferral.write",
   "billing.deferral.approve",
+  "notifications.template.manage",
+  "notifications.client.send",
   "bank.read",
   "bank.import",
   "bank.match",

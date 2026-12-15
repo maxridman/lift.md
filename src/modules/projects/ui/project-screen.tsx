@@ -123,6 +123,7 @@ export function ProjectScreen({
   configuration,
   permits,
   prepaymentUnpaid,
+  notice,
 }: {
   project: ProjectView;
   tab: ProjectTab;
@@ -146,6 +147,8 @@ export function ProjectScreen({
    * accountant may continue with a reason; others see why it is refused.
    */
   prepaymentUnpaid?: { mayOverride: boolean } | null;
+  /** Slot: "Send the client a stage notice now?" (ADR-086). */
+  notice?: ReactNode;
 }) {
   const t = useTranslations("projects");
   const tn = useTranslations("nav");
@@ -274,6 +277,7 @@ export function ProjectScreen({
           );
         })}
       </ol>
+      {notice}
       {configuration}
       <Tabs<ProjectTab>
         value={tab}

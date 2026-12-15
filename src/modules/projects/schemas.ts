@@ -226,3 +226,15 @@ export const attachPermitFilesSchema = z.object({
   permitId: z.uuid(),
   fileIds: z.array(z.uuid()).min(1).max(20),
 });
+
+/** Stage notices to the client (CRM revision 2 PR H2, ADR-086). `stageLabel` is the stage's name in the client's words. */
+export const sendStageNoticeSchema = z.object({
+  projectId: z.uuid(),
+  templateId: z.uuid(),
+  channel: z.enum(["sms", "email", "both"]),
+  stageLabel: z.string().trim().min(1).max(60),
+});
+export const postponeStageNoticeSchema = z.object({
+  projectId: z.uuid(),
+  stageLabel: z.string().trim().min(1).max(60),
+});

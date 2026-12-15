@@ -81,6 +81,9 @@ export {
   getDocumentParties,
   getDocumentRecipients,
   getBillableUnits,
+  getClientReach,
+  type ClientReach,
+  moldovanE164,
   listUncoveredElevators,
 } from "./service/billing";
 export * from "./schemas";

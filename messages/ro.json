@@ -415,7 +415,9 @@
     "url": "Introduceți o adresă web care începe cu http:// sau https://",
     "dueBeforeIssue": "Scadența nu poate fi înaintea datei emiterii",
     "periodOrder": "Sfârșitul perioadei nu poate fi înaintea începutului",
-    "contactRequired": "Introduceți un telefon sau un email"
+    "contactRequired": "Introduceți un telefon sau un email",
+    "templateField": "Câmp necunoscut între acolade. Folosiți doar câmpurile de sub text.",
+    "stageOnlyForStage": "Doar o notificare de etapă poate indica o etapă."
   },
   "emails": {
     "signature": "lift.md Operations",
@@ -581,7 +583,8 @@
     "maintenanceRoster": "Grafic mentenanță",
     "installationRoster": "Grafic montaj",
     "groupInstallation": "Montaj",
-    "materialRequests": "Cereri De Materiale"
+    "materialRequests": "Cereri De Materiale",
+    "notificationTemplates": "Șabloane de notificare"
   },
   "problems": {
     "forbidden": "Nu aveți drept pentru această acțiune.",
@@ -851,7 +854,15 @@
     "due_not_later": "Noul termen trebuie să fie după cel actual.",
     "deferral_pending": "Pentru această poziție o amânare așteaptă deja decizia.",
     "stale_deferral": "Altcineva a modificat între timp această amânare. Reîncărcați pagina.",
-    "deferral_decided": "Asupra acestei amânări s-a decis deja."
+    "deferral_decided": "Asupra acestei amânări s-a decis deja.",
+    "template_unavailable": "Acest șablon nu există sau este arhivat.",
+    "template_wrong_purpose": "Acest șablon este pentru alt tip de mesaj.",
+    "sms_not_set_up": "SMS nu este configurat încă (Administrare > Setări > SMS). Trimiteți prin e-mail sau configurați SMS mai întâi.",
+    "no_recipient": "Clientul nu are e-mail sau telefon pentru acest canal. Adăugați unul la contactele clientului.",
+    "stale_template": "Altcineva a modificat acest șablon între timp. Reîncărcați pagina și încercați din nou.",
+    "message_too_long": "Cu câmpurile completate, textul este prea lung (un SMS are cel mult 480 de caractere). Scurtați șablonul.",
+    "recently_sent": "Acest mesaj a fost trimis clientului acum câteva minute. Așteptați 10 minute pentru a-l retrimite.",
+    "already_postponed": "Această notificare este deja amânată, cu o sarcină de trimitere."
   },
   "users": {
     "title": "Utilizatori",
@@ -1031,7 +1042,9 @@
     "roster_installation_manage": "Repartizează montatori pe proiecte",
     "roster_installation_member": "Membru echipa de montaj (graficul propriu)",
     "billing_deferral_write": "Înregistrează termene noi de plată",
-    "billing_deferral_approve": "Aprobă termene noi de plată"
+    "billing_deferral_approve": "Aprobă termene noi de plată",
+    "notifications_template_manage": "Gestionează șabloanele mesajelor către clienți",
+    "notifications_client_send": "Trimite mesaje clienților (memento-uri, notificări de plată și de etapă)"
   },
   "permissionGroups": {
     "identity": "Utilizatori",
@@ -1052,7 +1065,8 @@
     "files": "Fișiere",
     "printing": "Imprimante",
     "tasks": "Sarcini",
-    "roster": "Grafice"
+    "roster": "Grafice",
+    "notifications": "Mesaje către clienți"
   },
   "register": {
     "form": {
@@ -2612,6 +2626,78 @@
         "title": "Memento sarcină",
         "body": "{title}"
       }
+    },
+    "clientTemplates": {
+      "title": "Șabloane de notificare",
+      "description": "Textele SMS și e-mail trimise clienților: memento-uri de datorie, notificări de plată și de etapă, în română și rusă. Limba clientului alege textul.",
+      "name": "Denumire",
+      "purpose": "Scop",
+      "channel": "Canal",
+      "status": "Stare",
+      "active": "Activ",
+      "archived": "Arhivat",
+      "archive": "Arhivat",
+      "edit": "Editare",
+      "editTitle": "Editare șablon",
+      "add": "Adaugă șablon",
+      "saved": "Șablon salvat",
+      "empty": "Niciun șablon încă",
+      "stage": "Etapa proiectului",
+      "stageHint": "Lăsați „Orice etapă” pentru a-l folosi la toate etapele.",
+      "anyStage": "Orice etapă",
+      "subjectRo": "Subiect e-mail (română)",
+      "subjectRu": "Subiect e-mail (rusă)",
+      "bodyRo": "Text (română)",
+      "bodyRu": "Text (rusă)",
+      "fieldsHint": "Câmpuri disponibile: {fields}",
+      "purposes": {
+        "debtor_reminder": "Memento datorie",
+        "payment_notice": "Notificare de plată",
+        "stage_notice": "Notificare de etapă"
+      },
+      "channels": {
+        "sms": "SMS",
+        "email": "E-mail",
+        "both": "SMS și e-mail"
+      }
+    },
+    "clientSend": {
+      "send": "Trimite",
+      "template": "Șablon",
+      "channel": "Trimite prin",
+      "channelHint": "Mesajele merg la contactele clientului marcate pentru documente, altfel la e-mailul și telefonul clientului.",
+      "now": "Trimite acum",
+      "notNow": "Nu acum",
+      "postponed": "Amânat: o sarcină de trimitere mâine este în lista dvs.",
+      "sentOn": "Trimis",
+      "postponedOn": "Amânat cu o sarcină",
+      "noTemplate": "Nu există încă un șablon pentru acest mesaj. Adăugați unul în Administrare > Setări > Șabloane de notificare.",
+      "sent": "Mesaj pus în coadă",
+      "skipped": "{n, plural, one {# client a fost omis (nimic datorat sau fără contact).} few {# clienți au fost omiși (nimic datorat sau fără contact).} other {# de clienți au fost omiși (nimic datorat sau fără contact).}}",
+      "remindOverdue": "Amintește clienților restanți",
+      "remindOverdueTitle": "Amintește clienților restanți",
+      "remindOverdueHint": "{n, plural, one {Un client cu datorie restantă primește un memento.} few {# clienți cu datorie restantă primesc un memento.} other {# de clienți cu datorie restantă primesc un memento.}}",
+      "remindersQueued": "Memento-uri puse în coadă",
+      "remind": "Trimite memento",
+      "remindTitle": "Amintește lui {client} de datorie",
+      "paymentNoticeTitle": "Plată scadentă: {label}. Trimiteți acum clientului o notificare de plată?",
+      "paymentNoticeHint": "„Nu acum” pune în lista dvs. o sarcină pentru mâine.",
+      "stageNoticeTitle": "Proiectul este la etapa {stage}. Trimiteți acum o notificare clientului?",
+      "stageNoticeHint": "„Nu acum” pune în lista dvs. o sarcină pentru mâine.",
+      "preview": "Previzualizare (textul în română, câmpurile se completează la trimitere)",
+      "previewRu": "Textul în rusă"
+    },
+    "clientLog": {
+      "title": "Mesaje către client",
+      "hint": "SMS-uri și e-mailuri trimise acestui client, cele mai noi primele.",
+      "at": "Când",
+      "purpose": "Despre",
+      "status": "Stare",
+      "channel": "Canal",
+      "text": "Text",
+      "sent": "{n, plural, one {Trimis la # contact} few {Trimis la # contacte} other {Trimis la # de contacte}}",
+      "postponed": "Amânat",
+      "empty": "Niciun mesaj trimis încă"
     }
   },
   "bank": {

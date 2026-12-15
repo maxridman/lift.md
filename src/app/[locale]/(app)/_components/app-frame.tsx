@@ -49,6 +49,7 @@ import {
   SlidersHorizontal,
   SearchCheck,
   MessageSquareText,
+  Megaphone,
   Printer,
   MessagesSquare,
   UserCheck,
@@ -483,6 +484,14 @@ export function AppFrame({
             href: "/admin/sms",
             icon: MessageSquareText,
             permission: "admin.integrations.manage",
+            subgroup: settings,
+          },
+          {
+            id: "notification-templates",
+            label: t("notificationTemplates"),
+            href: "/admin/notification-templates",
+            icon: Megaphone,
+            permission: ["notifications.template.manage", "notifications.client.send"],
             subgroup: settings,
           },
           {

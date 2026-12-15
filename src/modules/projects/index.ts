@@ -100,3 +100,9 @@ export {
   type CrewPolicy,
   type PrepaymentPolicy,
 } from "./ports";
+export {
+  getStageNotice,
+  postponeStageNotice,
+  sendStageNotice,
+  type StageNotice,
+} from "./service/notices";

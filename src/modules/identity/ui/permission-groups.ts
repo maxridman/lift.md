@@ -23,6 +23,7 @@ export const GROUP_ORDER = [
   "payroll",
   "telegram",
   "roster",
+  "notifications",
 ] as const;
 
 /**

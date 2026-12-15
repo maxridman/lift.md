@@ -804,6 +804,38 @@ export async function selectDocumentRecipients(db: DbExecutor, clientIds: readon
   return { clients, contacts };
 }
 
+/** Clients with their own email and phone, and their contacts that receive documents (ADR-086). */
+export async function selectClientContactPoints(db: DbExecutor, clientIds: readonly string[]) {
+  if (!clientIds.length) return { clients: [], contacts: [] };
+  const clients = await db
+    .select({
+      id: client.id,
+      legalName: client.legalName,
+      shortName: client.shortName,
+      email: client.email,
+      phone: client.phone,
+      documentLocale: client.documentLocale,
+    })
+    .from(client)
+    .where(inArray(client.id, [...clientIds]));
+  const contacts = await db
+    .select({
+      clientId: clientContact.clientId,
+      email: clientContact.email,
+      phone: clientContact.phone,
+    })
+    .from(clientContact)
+    .where(
+      and(
+        inArray(clientContact.clientId, [...clientIds]),
+        eq(clientContact.receivesDocuments, true),
+        isNull(clientContact.archivedAt),
+      ),
+    )
+    .orderBy(asc(clientContact.fullName));
+  return { clients, contacts };
+}
+
 /**
  * Emails of active clients and active contacts whose address is one of
  * `addresses` or whose domain is one of `domains` (all lowercased).

@@ -63,6 +63,7 @@ export {
   listDeferrals,
   requestDeferral,
 } from "./service/deferrals";
+export { type ReminderOutcome, sendDebtorReminders } from "./service/reminders";
 export {
   EFACTURA_POST_SUBSCRIBER,
   EFACTURA_PROVIDER,

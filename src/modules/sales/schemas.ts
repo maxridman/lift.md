@@ -365,3 +365,11 @@ export const updateMilestonesSchema = z.object({
 export const listContractsSchema = z.object({
   status: z.enum(["awaiting_registration", "registered", "cancelled"]).optional(),
 });
+
+/** A payment notice for a due milestone (CRM revision 2 PR H2, ADR-086). */
+export const sendPaymentNoticeSchema = z.object({
+  milestoneId: z.uuid(),
+  templateId: z.uuid(),
+  channel: z.enum(["sms", "email", "both"]),
+});
+export const postponePaymentNoticeSchema = z.object({ milestoneId: z.uuid() });

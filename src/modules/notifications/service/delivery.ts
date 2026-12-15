@@ -45,6 +45,12 @@ import { openSmsCredentials } from "./sms";
  */
 export const DELIVERY_REQUESTED = "notifications.delivery.requested.v1";
 export const DELIVER_SUBSCRIBER = "notifications.deliver";
+/** A message to a client (ADR-086): its subject and text are stored in `data`, not rendered. */
+export const CLIENT_MESSAGE_TEMPLATE = "client.message";
+const clientMessageData = z.object({
+  subject: z.string().min(1).max(300).optional(),
+  text: z.string().min(1).max(2000),
+});
 
 const recipientFields = {
   recipient: z.email().max(320),
@@ -211,7 +217,10 @@ export async function deliver(
       if (!row || row.status !== "queued") return "skipped";
       if (row.channel === "sms") return await sendSms(tx, deps, row, actor);
       let message: MailMessage;
-      if (row.attachments && isDocumentTemplate(row.template)) {
+      if (row.template === CLIENT_MESSAGE_TEMPLATE) {
+        const data = clientMessageData.parse(row.data);
+        message = { to: row.recipient, subject: data.subject ?? "lift.md", text: data.text };
+      } else if (row.attachments && isDocumentTemplate(row.template)) {
         message = await documentMessage(db, deps, row, job.eventId);
       } else if (row.secretCiphertext) {
         const secret = openSecret(deps.box, row);
@@ -273,6 +282,10 @@ async function sendSms(
   row: DeliveryRow,
   actor: ActorContext,
 ): Promise<DeliverOutcome> {
+  if (row.template === CLIENT_MESSAGE_TEMPLATE) {
+    const { text } = clientMessageData.parse(row.data);
+    return sendSmsText(tx, deps, row, actor, text);
+  }
   if (!isSmsTemplate(row.template) || !row.secretCiphertext) return "skipped";
   const secret = openSecret(deps.box, row);
   if (!("code" in secret)) throw new Error("delivery secret unreadable");
@@ -280,9 +293,20 @@ async function sendSms(
     await expireDelivery(tx, row.id);
     return "skipped";
   }
+  const text = renderAuthSms(row.template, row.locale as "ro" | "ru" | "en", secret);
+  return sendSmsText(tx, deps, row, actor, text);
+}
+
+/** Sends one text through the stored sms.md account and marks the delivery sent. */
+async function sendSmsText(
+  tx: Tx,
+  deps: { box: SecretBox; sms?: SmsGatewayFactory },
+  row: DeliveryRow,
+  actor: ActorContext,
+  text: string,
+): Promise<DeliverOutcome> {
   const credentials = await openSmsCredentials(tx, deps.box);
   if (!deps.sms || !credentials) throw new Error("SMS is not set up");
-  const text = renderAuthSms(row.template, row.locale as "ro" | "ru" | "en", secret);
   const { providerId } = await deps.sms(credentials).send({ to: row.recipient, text });
   await markSent(tx, row.id);
   await recordAudit(tx, actor, {

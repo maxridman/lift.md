@@ -93,6 +93,7 @@ const STAFF_TOOLS: readonly PermissionCode[] = [
 const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly PermissionCode[]> = {
   admin: [
     "billing.receivable_type.manage",
+    "notifications.template.manage",
     "register.location.write",
     "register.elevator.photo",
     "identity.user.manage",
@@ -133,6 +134,7 @@ const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly Permi
     "billing.export",
     "billing.period.reopen",
     "billing.deferral.write",
+    "notifications.client.send",
     "bank.read",
     "projects.read",
     "projects.task.work",
@@ -176,6 +178,8 @@ const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly Permi
     "billing.receivable_type.manage",
     "billing.deferral.write",
     "billing.deferral.approve",
+    "notifications.template.manage",
+    "notifications.client.send",
     "bank.read",
     "bank.import",
     "bank.match",
@@ -224,6 +228,7 @@ const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly Permi
     "roster.maintenance.member",
   ],
   projects: [
+    "notifications.client.send",
     "projects.read",
     "projects.task.work",
     "projects.task.write",

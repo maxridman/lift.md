@@ -90,3 +90,105 @@ export const notification = notificationsSchema.table(
       .where(sql`${t.readAt} IS NULL`),
   ],
 );
+
+/** What a client message template is for (CRM revision 2 PR H2, ADR-086). */
+export const CLIENT_PURPOSES = ["debtor_reminder", "payment_notice", "stage_notice"] as const;
+export type ClientPurpose = (typeof CLIENT_PURPOSES)[number];
+export const CLIENT_CHANNELS = ["sms", "email", "both"] as const;
+export type ClientChannel = (typeof CLIENT_CHANNELS)[number];
+
+/**
+ * Texts the office sends to clients (ADR-086), managed under Administration >
+ * Settings > Notification Templates: Romanian and Russian, with `{fields}`
+ * filled at send time. A stage notice may name the project stage it is for.
+ */
+export const clientTemplate = notificationsSchema.table(
+  "client_template",
+  {
+    id: uuid().primaryKey(),
+    name: text().notNull(),
+    purpose: text().$type<ClientPurpose>().notNull(),
+    channel: text().$type<ClientChannel>().notNull(),
+    stage: text(),
+    subjectRo: text("subject_ro"),
+    subjectRu: text("subject_ru"),
+    bodyRo: text("body_ro").notNull(),
+    bodyRu: text("body_ru").notNull(),
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
+    version: integer().notNull().default(1),
+    createdBy: uuid("created_by").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+    updatedBy: uuid("updated_by").notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [
+    check("client_template_name_ck", sql`length(trim(${t.name})) BETWEEN 1 AND 80`),
+    check(
+      "client_template_purpose_ck",
+      sql`${t.purpose} IN ('debtor_reminder','payment_notice','stage_notice')`,
+    ),
+    check("client_template_channel_ck", sql`${t.channel} IN ('sms','email','both')`),
+    check(
+      "client_template_stage_ck",
+      sql`${t.stage} IS NULL OR (${t.purpose} = 'stage_notice' AND ${t.stage} ~ '^[a-z_]{1,40}$')`,
+    ),
+    check(
+      "client_template_body_ck",
+      sql`length(${t.bodyRo}) BETWEEN 1 AND 1000 AND length(${t.bodyRu}) BETWEEN 1 AND 1000`,
+    ),
+    check(
+      "client_template_subject_ck",
+      sql`coalesce(length(${t.subjectRo}), 0) <= 200 AND coalesce(length(${t.subjectRu}), 0) <= 200`,
+    ),
+  ],
+);
+
+/**
+ * One message to a client (ADR-086), the log the client page shows: what was
+ * sent, by which channels, to whom, about what. `postponed` is a "Not now"
+ * answer to a payment or stage notice: nothing was sent, a task was given.
+ */
+export const clientMessage = notificationsSchema.table(
+  "client_message",
+  {
+    id: uuid().primaryKey(),
+    clientId: uuid("client_id").notNull(),
+    purpose: text().$type<ClientPurpose>().notNull(),
+    templateId: uuid("template_id").references(() => clientTemplate.id),
+    channel: text().$type<ClientChannel>(),
+    subject: text(),
+    body: text(),
+    recipients: jsonb()
+      .$type<{ channel: "sms" | "email"; to: string }[]>()
+      .notNull()
+      .default(sql`'[]'::jsonb`),
+    status: text().$type<"sent" | "postponed">().notNull(),
+    relatedType: text("related_type").notNull(),
+    relatedId: uuid("related_id").notNull(),
+    relatedKey: text("related_key"),
+    taskId: uuid("task_id"),
+    createdBy: uuid("created_by").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [
+    check(
+      "client_message_purpose_ck",
+      sql`${t.purpose} IN ('debtor_reminder','payment_notice','stage_notice')`,
+    ),
+    check("client_message_status_ck", sql`${t.status} IN ('sent','postponed')`),
+    check(
+      "client_message_sent_ck",
+      sql`(${t.status} = 'sent') = (${t.channel} IS NOT NULL AND ${t.body} IS NOT NULL AND jsonb_array_length(${t.recipients}) > 0)`,
+    ),
+    check(
+      "client_message_channel_ck",
+      sql`${t.channel} IS NULL OR ${t.channel} IN ('sms','email','both')`,
+    ),
+    check("client_message_body_ck", sql`${t.body} IS NULL OR length(${t.body}) BETWEEN 1 AND 2000`),
+    check("client_message_related_ck", sql`${t.relatedType} ~ '^[a-z_]+\\.[a-z_]+$'`),
+    check("client_message_key_ck", sql`${t.relatedKey} IS NULL OR length(${t.relatedKey}) <= 60`),
+    check("client_message_recipients_ck", sql`jsonb_typeof(${t.recipients}) = 'array'`),
+    index("client_message_client_idx").on(t.clientId, t.createdAt.desc()),
+    index("client_message_related_idx").on(t.relatedType, t.relatedId),
+  ],
+);

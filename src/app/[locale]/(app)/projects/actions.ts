@@ -2,6 +2,10 @@
 
 import { crewPolicy, prepaymentPolicy } from "@/composition";
 import {
+  postponeStageNotice,
+  postponeStageNoticeSchema,
+  sendStageNotice,
+  sendStageNoticeSchema,
   addPermit,
   addPermitSchema,
   advanceStage,
@@ -194,4 +198,21 @@ export async function attachPermitFilesAction(raw: unknown) {
     ...PROJECTS,
     name: "projects.attachPermitFiles",
   });
+}
+
+/** Stage notices to the client: Now or Not now (CRM revision 2 PR H2, ADR-086). */
+export async function sendStageNoticeAction(raw: unknown) {
+  return runAction(raw, sendStageNoticeSchema, (ctx, i) => sendStageNotice(getDb(), ctx, i), {
+    ...PROJECTS,
+    name: "projects.sendStageNotice",
+  });
+}
+
+export async function postponeStageNoticeAction(raw: unknown) {
+  return runAction(
+    raw,
+    postponeStageNoticeSchema,
+    (ctx, i) => postponeStageNotice(getDb(), ctx, i),
+    { revalidate: ["/[locale]/projects", "/[locale]/tasks"], name: "projects.postponeStageNotice" },
+  );
 }

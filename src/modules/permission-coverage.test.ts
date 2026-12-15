@@ -78,6 +78,10 @@ const NOT_SERVICES: Record<string, string> = {
   "printing.previewZpl": "pure engine",
   "printing.demoSecret": "pure helper (derives the demo printer's login)",
   "files.effectiveLevel": "pure engine",
+  "notifications.fillTemplate": "pure helper (fills a client template's fields, ADR-086)",
+  "notifications.renderClientTemplate":
+    "pure helper (a client template in the client's language, ADR-086)",
+  "register.moldovanE164": "pure helper (normalises a Moldovan phone number, ADR-086)",
   "mail.sweepExpiredOauthCodes": "worker sweep, no actor",
   "mail.gatewayErrorCode": "pure helper (reads an error's code)",
   "bank.dedupHash": "pure engine",
