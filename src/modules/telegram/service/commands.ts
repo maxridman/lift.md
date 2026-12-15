@@ -1,4 +1,5 @@
 import { listMyTasks } from "@/modules/projects";
+import { listMyDay } from "@/modules/roster";
 import { matchElevators } from "@/modules/register";
 import { listTasks } from "@/modules/tasks";
 import { getOpenIdlePeriod, listMyElevatorIds } from "@/modules/servicing";
@@ -34,7 +35,7 @@ import { canReopen, refreshCard, reopenVisit } from "./visits";
  */
 const SHOWN = 10;
 
-export type ListCommand = "mylifts" | "mytasks" | "problems";
+export type ListCommand = "mylifts" | "mytasks" | "myday" | "problems";
 
 export async function answerListCommand(
   step: IntakeStep,
@@ -50,7 +51,9 @@ export async function answerListCommand(
       ? { text: await myLifts(step, sender), keyboard: undefined }
       : cmd === "mytasks"
         ? { text: await myTasks(step, sender), keyboard: undefined }
-        : await myProblems(step, sender, from.id);
+        : cmd === "myday"
+          ? { text: await myDay(step, sender), keyboard: undefined }
+          : await myProblems(step, sender, from.id);
   const cause = [cmd, message.chat.id, message.message_id];
   if (message.chat.type === "private") {
     await queueMessage(step.tx, {
@@ -120,6 +123,23 @@ async function myTasks(step: IntakeStep, { actor, t }: Sender): Promise<string> 
   }
   if (total === 0) return t("myTasksNone");
   return listText(t("myTasksTitle"), lines.slice(0, SHOWN), total, t);
+}
+
+/**
+ * `/myday` (CRM revision 2 T3, ADR-089): today's roster for the sender, the
+ * planned visits and crew days, each Visited or not yet.
+ */
+async function myDay(step: IntakeStep, { actor, t }: Sender): Promise<string> {
+  if (!can(actor, "roster.maintenance.member") && !can(actor, "roster.installation.member")) {
+    return t("listNoAccess");
+  }
+  const entries = await listMyDay(step.tx, actor, { now: () => step.now });
+  if (entries.length === 0) return t("myDayNone");
+  const lines = entries.slice(0, SHOWN).map((e) => {
+    const mark = e.status === "visited" ? "✅" : e.status === "missed" ? "⚠️" : "•";
+    return `${mark} ${[e.target.label, e.target.detail].filter(Boolean).join(" · ")}`;
+  });
+  return listText(t("myDayTitle"), lines, entries.length, t);
 }
 
 function listText(title: string, lines: string[], total: number, t: Sender["t"]): string {

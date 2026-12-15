@@ -784,6 +784,15 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - **Reminders**: a visit still open 30 minutes after it opened reminds the technician who opened it, in their private chat and language, every 30 minutes between 08:00 and 20:00 Chisinau time, with the four reason buttons, until it is closed (`telegram.visit.reminded_at`, worker sweep `sweepOpenVisits` every minute). An unlinked opener or a group no longer approved gets nothing; the reminder time still moves on. A visit of an earlier day that is still open is closed by the sweep as `day_end` instead of being reminded; a reopened visit waits 30 minutes for its next reminder.
 - **A closed visit takes no more news**: the next report on that elevator opens a new visit with a new card, the same day too (several visits a day; one open visit per chat and elevator). Visits still end with their day.
 
+### ADR-089
+
+**CRM revision 2 T3a: rosters, tasks and elevator states in the bot.** Accepted (Max, 2026-12-15, plan `.claude/plans/crm-revision-2.plan.md` section T3, approved "ok proceed"; Max 07:02 UTC: "everytime a registered user from maintenance team checks any elevator (using location or manually inputting address in telegram) it shall appear in roster, also head of maintenance can assign a visit and technician will receive a task in telegram"). No migration.
+
+- **A Telegram report is a check**: a person's first report in a visit emits `telegram.visit.reported.v1` with the shape of `servicing.visit.recorded.v1`, so the same roster job marks their day Visited (or closes their planned visit and its task). The roster decides membership; only maintenance team members get entries.
+- **Tasks reach Telegram**: a task given to someone else (in the CRM, a roster plan, a crew day) and every task reminder emit `tasks.task.notice.v1`; the bot sends it to the person's private chat with the ✅ Done button that @mention tasks already use. @mention tasks are not sent twice. Someone not linked, deactivated or without `tasks.work` when the notice is sent keeps the bell only. Not covered yet: a task reassigned later (bell only) and a digest when many tasks reach one person at once.
+- **/myday** lists the sender's roster entries for today (visits and crew days), Visited marked ✅; answered in the private chat like `/mytasks`.
+- **Elevator states in the bot follow the Elevator Board (ADR-077)**: 🔴 Broken, 🟠 Out of Service (billed), 🟢 In Service, in all three languages.
+
 ## Open decisions
 
 OQ-01 to OQ-18 keep the numbers of the architecture's original open-question list; OQ-19 onward are new; answered questions move into their ADR (OQ-19 is now ADR-019, OQ-09 is ADR-026, OQ-27 is ADR-028, OQ-02 is ADR-006, OQ-18 is ADR-018, OQ-13 is ADR-064; OQ-01, 05, 06, 07, 10, 11, 12, 14, 17, 20, 21, 24, 25 and 26 are ADR-037). **Blocks** says which milestone can't finish without an answer. Each default lets work start; changing it later changes data, not structure.

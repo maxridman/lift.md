@@ -90,6 +90,7 @@ export type ProcessOutcome =
   | "help"
   | "mylifts"
   | "mytasks"
+  | "myday"
   | "problems"
   | "language"
   | "group_migrated"
@@ -336,7 +337,7 @@ async function replyToCommand(
     });
     return "help";
   }
-  if (cmd === "mylifts" || cmd === "mytasks" || cmd === "problems") {
+  if (cmd === "mylifts" || cmd === "mytasks" || cmd === "myday" || cmd === "problems") {
     return answerListCommand(step, message, from, link, cmd);
   }
   if (cmd === "language" || cmd === "limba" || cmd === "lang") {

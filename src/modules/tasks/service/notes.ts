@@ -31,7 +31,7 @@ import {
   stopTaskReminderSchema,
   taskIdSchema,
 } from "../schemas";
-import { canSee } from "./tasks";
+import { canSee, emitTaskNotice } from "./tasks";
 
 /*
  * Notes and reminders on general tasks (CRM revision 2 PR F, ADR-083).
@@ -281,7 +281,7 @@ export async function sendDueReminders(db: DbExecutor, deps: Deps = {}): Promise
 async function ringReminder(
   tx: DbExecutor,
   ctx: ActorContext,
-  r: TaskReminderRow & { title: string },
+  r: TaskReminderRow & { title: string; dueOn: string | null },
   at: Date,
 ): Promise<number> {
   const reached = await notifyUsers(tx, ctx, {
@@ -300,6 +300,13 @@ async function ringReminder(
     });
     return 0;
   }
+  await emitTaskNotice(tx, ctx, {
+    taskId: r.taskId,
+    userId: r.userId,
+    title: r.title,
+    dueOn: r.dueOn,
+    kind: "reminder",
+  });
   // From now, not from the missed time: a stopped worker does not ring twice.
   await markReminderSent(tx, r.id, nextReminderAt(at, r.everyHours, CHISINAU_WINDOW));
   return 1;

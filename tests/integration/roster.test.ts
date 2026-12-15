@@ -8,7 +8,13 @@ import { crewPolicy } from "../../src/composition";
 import { roleDefaults, syncCatalog } from "../../src/modules/identity";
 import { advanceStage, createFakePrepayment, createProject } from "../../src/modules/projects";
 import { createBuilding, createClient, createElevator } from "../../src/modules/register";
-import { assignCrew, assignVisit, cancelEntry, getRosterWeek } from "../../src/modules/roster";
+import {
+  assignCrew,
+  assignVisit,
+  cancelEntry,
+  getRosterWeek,
+  listMyDay,
+} from "../../src/modules/roster";
 import { addServiceLogEntry } from "../../src/modules/servicing";
 import { listTasks } from "../../src/modules/tasks";
 import {
@@ -138,6 +144,20 @@ describeWithDb("rosters", () => {
       sql`SELECT template FROM notifications.notification WHERE user_id = ${tech2.userId}`,
     );
     expect(bells.rows.map((r) => r.template)).toContain("tasks.task.assigned");
+    // ...and the Telegram bot hears of it (ADR-089): one notice for the assignee.
+    const notices = await db.execute<{ payload: Record<string, unknown> }>(
+      sql`SELECT payload FROM platform.outbox
+           WHERE event_type = 'tasks.task.notice.v1' AND aggregate_id = ${task!.id}`,
+    );
+    expect(notices.rows.map((r) => r.payload)).toEqual([
+      {
+        taskId: task!.id,
+        userId: tech2.userId,
+        title: task!.title,
+        dueOn: "2026-12-16",
+        kind: "assigned",
+      },
+    ]);
     // The same person, lift and day can't be planned twice.
     await expect(
       assignVisit(db, head, { personId: tech2.userId, elevatorId, day: "2026-12-16" }, deps),
@@ -282,5 +302,20 @@ describeWithDb("rosters", () => {
     ).rejects.toMatchObject({
       cause: expect.objectContaining({ message: expect.stringMatching(/keeps its person/) }),
     });
+  });
+
+  it("lists a member's own day for the bot's /myday; outsiders are refused", async () => {
+    // tech visited on 2026-12-15 (the first test); a plan for tech on the 21st is not today.
+    await assignVisit(db, head, { personId: tech.userId, elevatorId, day: "2026-12-21" }, deps);
+    const today = await listMyDay(db, tech, deps);
+    expect(today.map((e) => [e.personId, e.startOn, e.status])).toEqual([
+      [tech.userId, "2026-12-15", "visited"],
+    ]);
+    expect(today[0]!.target).toMatchObject({ kind: "elevator", id: elevatorId });
+    const on21 = await listMyDay(db, tech, { now: () => new Date("2026-12-21T07:00:00Z") });
+    expect(on21.map((e) => e.status)).toEqual(["planned"]);
+    // tech2 has nothing on the 15th; the office is in no roster.
+    expect(await listMyDay(db, tech2, deps)).toEqual([]);
+    await expect(listMyDay(db, office, deps)).rejects.toBeInstanceOf(Forbidden);
   });
 });

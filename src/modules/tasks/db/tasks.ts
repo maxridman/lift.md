@@ -248,19 +248,19 @@ export async function selectDueReminders(
   db: DbExecutor,
   now: Date,
   limit: number,
-): Promise<(TaskReminderRow & { title: string })[]> {
+): Promise<(TaskReminderRow & { title: string; dueOn: string | null })[]> {
   // Postgres refuses a schema-qualified name in FOR UPDATE OF, so the
   // reminder table is aliased and locked by its alias.
   const r = alias(taskReminder, "due_reminder");
   const rows = await db
-    .select({ reminder: r, title: task.title })
+    .select({ reminder: r, title: task.title, dueOn: task.dueOn })
     .from(r)
     .innerJoin(task, eq(task.id, r.taskId))
     .where(and(isNull(r.stoppedAt), lte(r.nextAt, now), eq(task.status, "open")))
     .orderBy(asc(r.nextAt))
     .limit(limit)
     .for("update", { of: r, skipLocked: true });
-  return rows.map((row) => ({ ...row.reminder, title: row.title }));
+  return rows.map((row) => ({ ...row.reminder, title: row.title, dueOn: row.dueOn }));
 }
 
 export async function markReminderSent(db: DbExecutor, id: string, nextAt: Date): Promise<void> {

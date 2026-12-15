@@ -141,11 +141,31 @@ export async function getRosterWeek(
   };
 }
 
+/**
+ * The reader's own entries for today in every roster they belong to (the bot's
+ * /myday, CRM revision 2 T3, ADR-089): maintenance visits, then crew days.
+ */
+export async function listMyDay(
+  db: DbExecutor,
+  ctx: ActorContext,
+  deps: Deps = {},
+): Promise<RosterEntry[]> {
+  const teams = TEAMS.filter((team) => can(ctx, RIGHTS[team].member));
+  if (teams.length === 0) throw new Forbidden(RIGHTS.maintenance.member);
+  const me = actingUser(ctx, RIGHTS[teams[0]!].member);
+  const today = todayInChisinau(clock(deps));
+  const rows: EntryRow[] = [];
+  for (const team of teams) {
+    rows.push(...(await selectWeek(db, { team, from: today, to: today, personId: me })));
+  }
+  return labelled(db, ctx, rows, today);
+}
+
 const UNKNOWN = { label: "—", detail: "" };
 
 /** Lift codes and addresses, project numbers and titles, for the entries shown. */
 async function labelled(
-  db: Db,
+  db: DbExecutor,
   ctx: ActorContext,
   rows: EntryRow[],
   today: IsoDate,

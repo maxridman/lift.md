@@ -169,6 +169,20 @@ export async function setCardSent(
     .where(eq(visit.id, id));
 }
 
+/** Whether this person already has a report in the visit. */
+export async function hasSenderInVisit(
+  tx: DbExecutor,
+  visitId: string,
+  userId: string,
+): Promise<boolean> {
+  const rows = await tx
+    .select({ id: message.id })
+    .from(message)
+    .where(and(eq(message.visitId, visitId), eq(message.userId, userId)))
+    .limit(1);
+  return rows.length > 0;
+}
+
 /** A visit's reports, oldest first. */
 export async function selectVisitMessages(tx: DbExecutor, visitIds: readonly string[]) {
   if (visitIds.length === 0) return [];
