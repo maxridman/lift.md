@@ -308,8 +308,42 @@ export const listOpenItemsSchema = z
     from: isoDateSchema.optional(),
     to: isoDateSchema.optional(),
     clientId: z.uuid().optional(),
+    department: z.enum(["servicing", "projects", "installation", "other"]).optional(),
   })
   .refine((v) => !v.from || !v.to || v.from <= v.to, {
     path: ["to"],
     message: "errors.periodOrder",
   });
+
+/** A new due date asked for on an unpaid item (CRM revision 2 PR H, ADR-085). */
+export const requestDeferralSchema = z.object({
+  kind: z.enum(["statement", "receivable"]),
+  id: z.uuid(),
+  toDue: isoDateSchema,
+  reason: z.string().trim().min(1).max(1000),
+  /** The client's request (a letter or a scan), uploaded as a billing file. */
+  fileIds: z.array(z.uuid()).max(1).default([]),
+});
+
+export const decideDeferralSchema = z
+  .object({
+    id: z.uuid(),
+    version: z.number().int().min(1),
+    decision: z.enum(["approved", "rejected"]),
+    note: z
+      .string()
+      .trim()
+      .max(1000)
+      .nullish()
+      .transform((v) => v || null),
+  })
+  // A refusal says why.
+  .refine((v) => v.decision === "approved" || v.note !== null, {
+    path: ["note"],
+    message: "errors.required",
+  });
+
+export const listDeferralsSchema = z.object({
+  clientId: z.uuid().optional(),
+  status: z.enum(["requested", "approved", "rejected"]).optional(),
+});

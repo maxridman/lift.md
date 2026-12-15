@@ -10,6 +10,7 @@ import {
   type ObjectStorage,
   type UploadPolicy,
 } from "@/modules/documents";
+import { BILLING_FILES } from "@/modules/billing";
 import { REGISTER_FILES } from "@/modules/companydir";
 import { PRIVATE_FILES, SHARED_FILES } from "@/modules/files";
 import { PROJECT_FILES } from "@/modules/projects";
@@ -31,6 +32,7 @@ import { Forbidden, ValidationFailed } from "@/platform/problem";
 /** What can be uploaded, by purpose: each owning module names its own policy. */
 export const UPLOAD_PURPOSES: Readonly<Record<string, UploadPolicy>> = {
   "servicing.media": SERVICING_MEDIA,
+  "billing.deferral": BILLING_FILES,
   "projects.files": PROJECT_FILES,
   "sales.files": SALES_FILES,
   "companydir.register": REGISTER_FILES,

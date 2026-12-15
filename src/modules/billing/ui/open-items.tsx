@@ -1,11 +1,12 @@
 "use client";
 
-import { Ban, Plus } from "lucide-react";
+import { Ban, CalendarClock, Plus } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { Link } from "@/i18n/navigation";
 import type { ActionResult } from "@/platform/action";
+import { formatDate } from "@/platform/dates";
 import {
   Badge,
   Button,
@@ -22,7 +23,8 @@ import {
 } from "@/ui";
 
 import type { ReceivableTypeRow } from "../db/receivables";
-import { addReceivableSchema } from "../schemas";
+import { DEPARTMENTS } from "../db/schema";
+import { addReceivableSchema, requestDeferralSchema } from "../schemas";
 import type { OpenItem } from "../service/receivables";
 import { typeLabel, typeOptions } from "./receivable-type-label";
 import { openItemTableDef } from "./table-defs";
@@ -45,6 +47,8 @@ export function OpenItems({
   canWrite,
   add,
   voidIt,
+  canDefer = false,
+  defer,
 }: {
   items: readonly OpenItem[];
   /** The list stopped at its limit; narrowing the filters shows the rest. */
@@ -58,6 +62,9 @@ export function OpenItems({
   canWrite: boolean;
   add: Action;
   voidIt: Action;
+  /** `billing.deferral.write`: ask for a later due date (ADR-085). */
+  canDefer?: boolean;
+  defer?: Action;
 }) {
   const t = useTranslations("billing.receivables");
   const tt = useTranslations("billing.receivableTypes");
@@ -66,12 +73,14 @@ export function OpenItems({
   const [state, setState] = useTableUrlState(openItemTableDef, "i");
   const [adding, setAdding] = useState(false);
   const [voiding, setVoiding] = useState<OpenItem | null>(null);
+  const [deferring, setDeferring] = useState<OpenItem | null>(null);
   const typeOf = new Map(types.map((x) => [x.id, x]));
   const typeName = (id: string | null) => {
     const type = id ? typeOf.get(id) : undefined;
     return type ? typeLabel(tt, type) : "—";
   };
   const typeFilter = state.filters.type as string | undefined;
+  const department = state.filters.department as string | undefined;
   const issued = state.filters.issued as { from: string; to: string | null } | undefined;
   const q = state.q?.trim().toLocaleLowerCase() ?? "";
   const shown = items.filter(
@@ -80,6 +89,7 @@ export function OpenItems({
         (clients[i.clientId] ?? "").toLocaleLowerCase().includes(q) ||
         (i.label ?? "").toLocaleLowerCase().includes(q)) &&
       (!typeFilter || i.typeId === typeFilter) &&
+      (!department || i.department === department) &&
       (!issued ||
         (i.issueDate !== null &&
           i.issueDate >= issued.from &&
@@ -109,6 +119,11 @@ export function OpenItems({
     },
     { id: "type", header: t("type"), cell: (i) => typeName(i.typeId) },
     {
+      id: "department",
+      header: t("department"),
+      cell: (i) => t(`departments.${i.department}`),
+    },
+    {
       id: "issueDate",
       header: t("issueDate"),
       nowrap: true,
@@ -123,6 +138,9 @@ export function OpenItems({
         <span className="flex items-center gap-2">
           {i.dueDate ? <DateText value={i.dueDate} /> : "—"}
           {i.overdue ? <Badge tone="danger">{t("overdueBadge")}</Badge> : null}
+          {i.originalDue && i.dueDate && i.originalDue !== i.dueDate ? (
+            <Badge tone="info">{t("deferredBadge", { date: formatDate(i.originalDue) })}</Badge>
+          ) : null}
         </span>
       ),
     },
@@ -134,14 +152,27 @@ export function OpenItems({
     },
     {
       id: "actions",
-      header: t("void"),
+      header: t("actions"),
       hideable: false,
-      cell: (i) =>
-        canWrite && i.kind === "receivable" && i.paidBani === 0n ? (
-          <Button variant="ghost" size="sm" iconLeft={<Ban />} onClick={() => setVoiding(i)}>
-            {t("void")}
-          </Button>
-        ) : null,
+      cell: (i) => (
+        <span className="flex flex-wrap gap-1">
+          {canDefer && defer && i.dueDate ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              iconLeft={<CalendarClock />}
+              onClick={() => setDeferring(i)}
+            >
+              {t("defer")}
+            </Button>
+          ) : null}
+          {canWrite && i.kind === "receivable" && i.paidBani === 0n ? (
+            <Button variant="ghost" size="sm" iconLeft={<Ban />} onClick={() => setVoiding(i)}>
+              {t("void")}
+            </Button>
+          ) : null}
+        </span>
+      ),
     },
   ];
 
@@ -183,6 +214,12 @@ export function OpenItems({
                 label: t("type"),
                 kind: "single",
                 options: typeOptions(tt, types, locale),
+              },
+              {
+                id: "department",
+                label: t("department"),
+                kind: "single",
+                options: DEPARTMENTS.map((d) => ({ value: d, label: t(`departments.${d}`) })),
               },
               {
                 id: "issued",
@@ -239,6 +276,45 @@ export function OpenItems({
           ]}
           action={add}
           success={t("added")}
+        />
+      ) : null}
+      {deferring && defer ? (
+        <SchemaFormDrawer
+          open
+          onOpenChange={(o) => !o && setDeferring(null)}
+          formId="request-deferral"
+          title={t("defer")}
+          intro={t("deferIntro", {
+            item:
+              deferring.kind === "statement"
+                ? t("statementItem", { number: deferring.label ?? "—" })
+                : (deferring.label ?? "—"),
+            due: deferring.dueDate ? formatDate(deferring.dueDate) : "—",
+          })}
+          schema={requestDeferralSchema}
+          defaults={{
+            kind: deferring.kind,
+            id: deferring.id,
+            toDue: null,
+            reason: "",
+            fileIds: [],
+          }}
+          fields={[
+            { name: "toDue", label: t("newDueDate"), kind: "date", required: true },
+            { name: "reason", label: t("deferReason"), kind: "textarea", required: true },
+            {
+              name: "fileIds",
+              label: t("clientRequest"),
+              kind: "files",
+              upload: {
+                purpose: "billing.deferral",
+                accept: "image/*,application/pdf",
+                maxFiles: 1,
+              },
+            },
+          ]}
+          action={defer}
+          success={t("deferRequested")}
         />
       ) : null}
       <ConfirmDialog

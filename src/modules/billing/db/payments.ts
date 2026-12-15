@@ -317,12 +317,9 @@ export async function selectReceivables(db: DbExecutor, today: string): Promise<
     credit_bani: string;
   }>(sql`
     WITH s AS (
-      SELECT s.client_id, s.due_date, s.total_bani, s.paid_bani
-        FROM billing.statement s WHERE s.live_version_id IS NOT NULL
-      UNION ALL
-      -- Receivables added by hand (CRM revision 1, remark 9) are owed the same way.
-      SELECT r.client_id, r.due_date, r.amount_bani, r.paid_bani
-        FROM billing.manual_receivable r WHERE r.voided_at IS NULL
+      -- Statements and receivables added by hand (CRM revision 1, remark 9), each
+      -- due on its newest approved deferral's date if any (ADR-085).
+      SELECT i.client_id, i.due_date, i.total_bani, i.paid_bani FROM billing.v_item i
     ), owed AS (
       SELECT client_id,
              count(*) FILTER (WHERE paid_bani < total_bani)::int AS statements,

@@ -19,7 +19,8 @@ const CONTRACT: Record<string, string> = {
   "billing.v_public_period": "month date, status text, closed_at timestamptz, reopen_count int4",
   "billing.v_public_receivable":
     "statement_id uuid, client_id uuid, contract_id uuid, period_month date, due_date date, " +
-    "total_bani int8, paid_bani int8, outstanding_bani int8, overpaid_bani int8, payment_status text",
+    "total_bani int8, paid_bani int8, outstanding_bani int8, overpaid_bani int8, payment_status text, " +
+    "receivable_id uuid, department text",
   "billing.v_public_statement_state":
     "statement_id uuid, period_month date, version_status text, inputs_stale bool, needs_regeneration bool",
   "billing.v_public_vat_rule":

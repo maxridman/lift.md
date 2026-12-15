@@ -3,6 +3,10 @@
 import {
   addReceivable,
   addReceivableSchema,
+  decideDeferral,
+  decideDeferralSchema,
+  requestDeferral,
+  requestDeferralSchema,
   createReceivableType,
   createReceivableTypeSchema,
   updateReceivableType,
@@ -292,6 +296,21 @@ export async function voidReceivableAction(raw: unknown) {
   return runAction(raw, voidReceivableSchema, (ctx, i) => voidReceivable(getDb(), ctx, i), {
     ...BILLING,
     name: "billing.voidReceivable",
+  });
+}
+
+/** Due date deferrals (CRM revision 2 PR H, ADR-085). */
+export async function requestDeferralAction(raw: unknown) {
+  return runAction(raw, requestDeferralSchema, (ctx, i) => requestDeferral(getDb(), ctx, i), {
+    ...BILLING,
+    name: "billing.requestDeferral",
+  });
+}
+
+export async function decideDeferralAction(raw: unknown) {
+  return runAction(raw, decideDeferralSchema, (ctx, i) => decideDeferral(getDb(), ctx, i), {
+    ...BILLING,
+    name: "billing.decideDeferral",
   });
 }
 

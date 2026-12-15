@@ -40,6 +40,12 @@ const full: Overview = {
     buckets: { current: 100n, d1_30: 200n, d31_60: 0n, d61_90: 0n, d90_plus: 5_000n },
     overdueBani: 5_200n,
     overdueClients: 1,
+    byDepartment: {
+      servicing: { outstandingBani: 5_300n, overdueBani: 5_200n },
+      projects: { outstandingBani: 0n, overdueBani: 0n },
+      installation: { outstandingBani: 0n, overdueBani: 0n },
+      other: { outstandingBani: 0n, overdueBani: 0n },
+    },
     clients: [
       {
         clientId: CLIENT,
@@ -107,6 +113,7 @@ describe("OverviewScreen", () => {
     renderOverview();
     expect(href(/Project tasks past their due date/)).toContain("/projects?f.overdue=1");
     expect(href(/Overdue Receivables/)).toContain("/billing/receivables?f.status=overdue");
+    expect(href(/^Servicing$/)).toContain("/billing/receivables?i.f.department=servicing");
     expect(href(/Elevators Stopped Now/)).toContain("/servicing/idle-periods#stopped-now");
     expect(href(/New Leads/)).toContain("/sales?view=list&f.created=2026-11-14..");
     expect(href("Salaries")).toContain(

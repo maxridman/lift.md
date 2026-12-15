@@ -57,6 +57,13 @@ export {
 export { createCorrection } from "./service/correct";
 export { addManualCharge, removeManualCharge } from "./service/manual";
 export {
+  BILLING_FILES,
+  type Deferral,
+  decideDeferral,
+  listDeferrals,
+  requestDeferral,
+} from "./service/deferrals";
+export {
   EFACTURA_POST_SUBSCRIBER,
   EFACTURA_PROVIDER,
   EFACTURA_UPLOAD_REQUESTED,

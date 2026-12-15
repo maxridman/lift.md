@@ -71,6 +71,8 @@ export const PERMISSION_CODES = [
   "billing.export",
   "billing.email.send",
   "billing.receivable_type.manage",
+  "billing.deferral.write",
+  "billing.deferral.approve",
   "bank.read",
   "bank.import",
   "bank.match",

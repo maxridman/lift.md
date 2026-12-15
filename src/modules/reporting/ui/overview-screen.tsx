@@ -29,7 +29,7 @@ import {
   useRefreshWhile,
 } from "@/ui";
 
-import { AGING_BUCKETS } from "../engine/aging";
+import { AGING_BUCKETS, RECEIVABLE_DEPARTMENTS } from "../engine/aging";
 import type { ProblemKey } from "../engine/problems";
 import type { Overview } from "../service/overview";
 
@@ -259,6 +259,42 @@ export function OverviewScreen({
                 </div>
               ))}
             </dl>
+            <table className="mt-4 w-full text-body">
+              <caption className="sr-only">{t("debtors.byDepartment")}</caption>
+              <thead>
+                <tr className="text-label text-text-muted">
+                  <th scope="col" className="py-1 text-start font-normal">
+                    {t("debtors.department")}
+                  </th>
+                  <th scope="col" className="py-1 text-end font-normal">
+                    {t("debtors.outstanding")}
+                  </th>
+                  <th scope="col" className="py-1 text-end font-normal">
+                    {t("debtors.overdue")}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {RECEIVABLE_DEPARTMENTS.map((d) => (
+                  <tr key={d} className="border-t border-border">
+                    <td className="py-1.5">
+                      <Link
+                        href={`/billing/receivables?i.f.department=${d}`}
+                        className="text-primary hover:underline"
+                      >
+                        {t(`departments.${d}`)}
+                      </Link>
+                    </td>
+                    <td className="py-1.5 text-end">
+                      <MoneyText bani={debtors.byDepartment[d].outstandingBani} />
+                    </td>
+                    <td className="py-1.5 text-end">
+                      <MoneyText bani={debtors.byDepartment[d].overdueBani} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
             {debtors.clients.length ? (
               <table className="mt-4 w-full text-body">
                 <caption className="sr-only">{t("debtors.top")}</caption>

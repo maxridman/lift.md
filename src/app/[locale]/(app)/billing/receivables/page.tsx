@@ -2,7 +2,12 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { setRequestLocale } from "next-intl/server";
 
-import { listOpenItems, listReceivables, listReceivableTypes } from "@/modules/billing";
+import {
+  listDeferrals,
+  listOpenItems,
+  listReceivables,
+  listReceivableTypes,
+} from "@/modules/billing";
 import { ReceivablesScreen } from "@/modules/billing/ui/payments-screens";
 import { currentActor } from "@/modules/identity";
 import { listClientTable } from "@/modules/register";
@@ -11,7 +16,12 @@ import { getDb } from "@/platform/db";
 import { newId } from "@/platform/ids";
 
 import { clientNames } from "../_lib";
-import { addReceivableAction, voidReceivableAction } from "../actions";
+import {
+  addReceivableAction,
+  decideDeferralAction,
+  requestDeferralAction,
+  voidReceivableAction,
+} from "../actions";
 
 export const dynamic = "force-dynamic";
 
@@ -19,7 +29,9 @@ export const dynamic = "force-dynamic";
  * Billing: who owes what, per client (billing.read, or for servicing
  * billing.receivables.read: totals only, no statement pages). With
  * billing.read also every open item, by type and issue date, and (with
- * billing.payment.write) Add receivable (CRM revision 1, remark 9).
+ * billing.payment.write) Add receivable (CRM revision 1, remark 9), and
+ * due date deferrals: request (billing.deferral.write) and decide
+ * (billing.deferral.approve) (CRM revision 2 PR H, ADR-085).
  */
 export default async function ReceivablesPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -46,6 +58,16 @@ export default async function ReceivablesPage({ params }: { params: Promise<{ lo
         can(actor, "billing.export") ? `/api/v1/billing/receivables.xlsx?locale=${locale}` : null
       }
       openItems={openItems ?? undefined}
+      deferrals={
+        openItems
+          ? {
+              deferrals: openItems.deferrals,
+              clients: openItems.clients,
+              canApprove: can(actor, "billing.deferral.approve"),
+              decide: decideDeferralAction,
+            }
+          : undefined
+      }
     />
   );
 }
@@ -58,9 +80,10 @@ async function openItemsProps(
 ) {
   const db = getDb();
   const canWrite = can(actor, "billing.payment.write");
-  const [{ items, truncated }, types] = await Promise.all([
+  const [{ items, truncated }, types, deferrals] = await Promise.all([
     listOpenItems(db, actor),
     listReceivableTypes(db, actor),
+    listDeferrals(db, actor),
   ]);
   const pickable =
     canWrite && can(actor, "register.read")
@@ -73,6 +96,7 @@ async function openItemsProps(
   const named = await clientNames(actor, [
     ...items.map((i) => i.clientId),
     ...rows.map((r) => r.clientId),
+    ...deferrals.map((d) => d.clientId),
   ]);
   return {
     items,
@@ -84,5 +108,8 @@ async function openItemsProps(
     canWrite,
     add: addReceivableAction,
     voidIt: voidReceivableAction,
+    canDefer: can(actor, "billing.deferral.write"),
+    defer: requestDeferralAction,
+    deferrals,
   };
 }
