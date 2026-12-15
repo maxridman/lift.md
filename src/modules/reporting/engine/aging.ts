@@ -13,10 +13,21 @@ export function agingBucket(dueDate: Day, today: Day): AgingBucket {
   return "d90_plus";
 }
 
+/** Who chases the debt (CRM revision 2 PR H, ADR-085); from the item's type. */
+export const RECEIVABLE_DEPARTMENTS = ["servicing", "projects", "installation", "other"] as const;
+export type ReceivableDepartment = (typeof RECEIVABLE_DEPARTMENTS)[number];
+
 export interface ReceivableRow {
   clientId: string;
   dueDate: Day;
   outstandingBani: bigint;
+  /** Missing counts as "other". */
+  department?: ReceivableDepartment;
+}
+
+export interface DepartmentAging {
+  outstandingBani: bigint;
+  overdueBani: bigint;
 }
 
 export interface ClientAging {
@@ -30,6 +41,7 @@ export interface Aging {
   buckets: Record<AgingBucket, bigint>;
   overdueBani: bigint;
   overdueClients: number;
+  byDepartment: Record<ReceivableDepartment, DepartmentAging>;
   /** Clients with something overdue, most overdue first. */
   clients: ClientAging[];
 }
@@ -40,11 +52,17 @@ export function ageReceivables(rows: readonly ReceivableRow[], today: Day): Agin
     AgingBucket,
     bigint
   >;
+  const byDepartment = Object.fromEntries(
+    RECEIVABLE_DEPARTMENTS.map((d) => [d, { outstandingBani: 0n, overdueBani: 0n }]),
+  ) as Record<ReceivableDepartment, DepartmentAging>;
   const byClient = new Map<string, Omit<ClientAging, "oldestDue"> & { oldestDue: Day | null }>();
   for (const row of rows) {
     if (row.outstandingBani <= 0n) continue;
     const bucket = agingBucket(row.dueDate, today);
     buckets[bucket] += row.outstandingBani;
+    const dept = byDepartment[row.department ?? "other"];
+    dept.outstandingBani += row.outstandingBani;
+    if (bucket !== "current") dept.overdueBani += row.outstandingBani;
     const c = byClient.get(row.clientId) ?? {
       clientId: row.clientId,
       outstandingBani: 0n,
@@ -71,6 +89,7 @@ export function ageReceivables(rows: readonly ReceivableRow[], today: Day): Agin
     buckets,
     overdueBani: buckets.d1_30 + buckets.d31_60 + buckets.d61_90 + buckets.d90_plus,
     overdueClients: clients.length,
+    byDepartment,
     clients,
   };
 }

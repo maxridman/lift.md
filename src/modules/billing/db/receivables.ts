@@ -2,7 +2,7 @@ import { and, asc, eq, isNull, sql } from "drizzle-orm";
 
 import type { DbExecutor, Tx } from "@/platform/db/transaction";
 
-import { manualReceivable, receivableType } from "./schema";
+import { type Department, manualReceivable, receivableType } from "./schema";
 
 /**
  * Data access for receivable types and receivables added by hand (CRM
@@ -193,7 +193,11 @@ export interface OpenItemRow {
   label: string | null;
   periodMonth: string | null;
   issueDate: string | null;
+  /** The due date in force: the newest approved deferral's, or the item's own (ADR-085). */
   dueDate: string | null;
+  /** The item's own due date, before any deferral. */
+  originalDue: string | null;
+  department: Department;
   totalBani: bigint;
   paidBani: bigint;
 }
@@ -209,7 +213,7 @@ export const OPEN_ITEMS_LIMIT = 2000;
  */
 export async function selectOpenItems(
   db: DbExecutor,
-  f: { typeId?: string; from?: string; to?: string; clientId?: string },
+  f: { typeId?: string; from?: string; to?: string; clientId?: string; department?: Department },
 ): Promise<OpenItemRow[]> {
   const res = await db.execute<{
     kind: "statement" | "receivable";
@@ -220,30 +224,23 @@ export async function selectOpenItems(
     period_month: string | null;
     issue_date: string | null;
     due_date: string | null;
+    original_due: string | null;
+    department: Department;
     total_bani: string;
     paid_bani: string;
   }>(sql`
-    SELECT * FROM (
-      SELECT 'statement' AS kind, s.id, s.client_id, t.id AS type_id, s.number AS label,
-             s.period_month::text AS period_month, s.issue_date AS issue_on,
-             s.issue_date::text AS issue_date, s.due_date::text AS due_date,
-             s.total_bani::text AS total_bani, s.paid_bani::text AS paid_bani
-        FROM billing.statement s
-        LEFT JOIN billing.receivable_type t
-          ON t.code = CASE WHEN s.source = 'milestone' THEN 'project_contract' ELSE 'maintenance' END
-       WHERE s.live_version_id IS NOT NULL AND s.paid_bani < s.total_bani
-      UNION ALL
-      SELECT 'receivable', r.id, r.client_id, r.type_id, r.description, NULL, r.issue_date,
-             r.issue_date::text, r.due_date::text, r.amount_bani::text, r.paid_bani::text
-        FROM billing.manual_receivable r
-       WHERE r.voided_at IS NULL AND r.paid_bani < r.amount_bani
-    ) items
-     WHERE true
-       ${f.clientId ? sql`AND items.client_id = ${f.clientId}` : sql``}
-       ${f.typeId ? sql`AND items.type_id = ${f.typeId}` : sql``}
-       ${f.from ? sql`AND items.issue_on >= ${f.from}::date` : sql``}
-       ${f.to ? sql`AND items.issue_on <= ${f.to}::date` : sql``}
-     ORDER BY items.due_date NULLS LAST, items.issue_date, items.id
+    SELECT i.kind, i.id, i.client_id, i.type_id, i.label, i.period_month::text AS period_month,
+           i.issue_date::text AS issue_date, i.due_date::text AS due_date,
+           i.original_due::text AS original_due, i.department,
+           i.total_bani::text AS total_bani, i.paid_bani::text AS paid_bani
+      FROM billing.v_item i
+     WHERE i.paid_bani < i.total_bani
+       ${f.clientId ? sql`AND i.client_id = ${f.clientId}` : sql``}
+       ${f.typeId ? sql`AND i.type_id = ${f.typeId}` : sql``}
+       ${f.department ? sql`AND i.department = ${f.department}` : sql``}
+       ${f.from ? sql`AND i.issue_date >= ${f.from}::date` : sql``}
+       ${f.to ? sql`AND i.issue_date <= ${f.to}::date` : sql``}
+     ORDER BY i.due_date NULLS LAST, i.issue_date, i.id
      LIMIT ${OPEN_ITEMS_LIMIT + 1}`);
   // One row past the limit tells the caller the list was cut.
   return res.rows.map((r) => ({
@@ -255,6 +252,8 @@ export async function selectOpenItems(
     periodMonth: r.period_month,
     issueDate: r.issue_date,
     dueDate: r.due_date,
+    originalDue: r.original_due,
+    department: r.department,
     totalBani: BigInt(r.total_bani),
     paidBani: BigInt(r.paid_bani),
   }));

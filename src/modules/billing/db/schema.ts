@@ -675,6 +675,65 @@ export const manualReceivable = billingSchema.table(
   ],
 );
 
+/**
+ * A renegotiated due date (CRM revision 2 PR H, ADR-085): asked for on an
+ * unpaid statement or receivable, approved or rejected once. The aging and
+ * every "overdue" use the newest approved one; the item keeps its own date.
+ */
+export const DEFERRAL_STATUSES = ["requested", "approved", "rejected"] as const;
+export type DeferralStatus = (typeof DEFERRAL_STATUSES)[number];
+
+/** Who an amount is owed for, from its type (billing.v_item, ADR-085). */
+export const DEPARTMENTS = ["servicing", "projects", "installation", "other"] as const;
+export type Department = (typeof DEPARTMENTS)[number];
+
+export const dueDeferral = billingSchema.table(
+  "due_deferral",
+  {
+    id: uuid().primaryKey(),
+    clientId: uuid("client_id").notNull(),
+    statementId: uuid("statement_id").references(() => statement.id),
+    receivableId: uuid("receivable_id").references(() => manualReceivable.id),
+    fromDue: date("from_due", { mode: "string" }).notNull(),
+    toDue: date("to_due", { mode: "string" }).notNull(),
+    reason: text().notNull(),
+    /** The client's request (a letter or a scan), a billing file. */
+    fileId: uuid("file_id"),
+    status: text().$type<DeferralStatus>().notNull().default("requested"),
+    requestedBy: uuid("requested_by").notNull(),
+    requestedAt: timestamp("requested_at", { withTimezone: true }).notNull(),
+    decidedBy: uuid("decided_by"),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    decisionNote: text("decision_note"),
+    version: integer().notNull().default(1),
+  },
+  (t) => [
+    check("due_deferral_item_ck", sql`(${t.statementId} IS NULL) <> (${t.receivableId} IS NULL)`),
+    check("due_deferral_dates_ck", sql`${t.toDue} > ${t.fromDue}`),
+    check("due_deferral_reason_ck", sql`length(${t.reason}) BETWEEN 1 AND 1000`),
+    check(
+      "due_deferral_note_ck",
+      sql`${t.decisionNote} IS NULL OR length(${t.decisionNote}) <= 1000`,
+    ),
+    check("due_deferral_status_ck", sql`${t.status} IN ('requested','approved','rejected')`),
+    check(
+      "due_deferral_decided_ck",
+      sql`(${t.status} = 'requested') = (${t.decidedAt} IS NULL)
+        AND (${t.decidedAt} IS NULL) = (${t.decidedBy} IS NULL)`,
+    ),
+    // One open request per item at a time.
+    uniqueIndex("due_deferral_statement_open_uq")
+      .on(t.statementId)
+      .where(sql`${t.status} = 'requested' AND ${t.statementId} IS NOT NULL`),
+    uniqueIndex("due_deferral_receivable_open_uq")
+      .on(t.receivableId)
+      .where(sql`${t.status} = 'requested' AND ${t.receivableId} IS NOT NULL`),
+    index("due_deferral_statement_idx").on(t.statementId, t.status),
+    index("due_deferral_receivable_idx").on(t.receivableId, t.status),
+    index("due_deferral_client_idx").on(t.clientId, t.requestedAt),
+  ],
+);
+
 export const payment = billingSchema.table(
   "payment",
   {

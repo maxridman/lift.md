@@ -845,7 +845,13 @@
     "site_mismatch": "Lead-ul are deja alt client sau altă clădire.",
     "stage_needs_project": "Un contract introdus manual nu are proiect: plata poate fi scadentă la semnare sau la o dată, nu la o etapă.",
     "buyer_not_allowed": "Această persoană nu face achiziții pentru companie (sunt necesare drepturi de achiziții).",
-    "request_closed": "Această cerere este deja primită sau anulată."
+    "request_closed": "Această cerere este deja primită sau anulată.",
+    "item_paid": "Această poziție este deja achitată.",
+    "item_not_issued": "Această poziție nu are încă termen de plată.",
+    "due_not_later": "Noul termen trebuie să fie după cel actual.",
+    "deferral_pending": "Pentru această poziție o amânare așteaptă deja decizia.",
+    "stale_deferral": "Altcineva a modificat între timp această amânare. Reîncărcați pagina.",
+    "deferral_decided": "Asupra acestei amânări s-a decis deja."
   },
   "users": {
     "title": "Utilizatori",
@@ -1023,7 +1029,9 @@
     "roster_maintenance_manage": "Programează vizite de mentenanță",
     "roster_maintenance_member": "Membru echipa de mentenanță (graficul propriu)",
     "roster_installation_manage": "Repartizează montatori pe proiecte",
-    "roster_installation_member": "Membru echipa de montaj (graficul propriu)"
+    "roster_installation_member": "Membru echipa de montaj (graficul propriu)",
+    "billing_deferral_write": "Înregistrează termene noi de plată",
+    "billing_deferral_approve": "Aprobă termene noi de plată"
   },
   "permissionGroups": {
     "identity": "Utilizatori",
@@ -2382,7 +2390,22 @@
       "itemDescription": "Descriere",
       "searchItems": "Căutați clienți sau poziții",
       "noOpenItems": "Momentan nu este nimic de încasat",
-      "itemsTruncated": "Se afișează primele {n} poziții deschise. Restrângeți filtrele pentru a le vedea pe celelalte."
+      "itemsTruncated": "Se afișează primele {n} poziții deschise. Restrângeți filtrele pentru a le vedea pe celelalte.",
+      "department": "Departament",
+      "actions": "Acțiuni",
+      "defer": "Amână",
+      "deferredBadge": "Amânat, era {date}",
+      "deferIntro": "{item} are termenul {due}. Înregistrați cererea clientului pentru un termen mai târziu; un aprobator o acceptă sau o refuză.",
+      "newDueDate": "Termen nou",
+      "deferReason": "Motiv",
+      "clientRequest": "Cererea clientului (scrisoare sau scanare)",
+      "deferRequested": "Amânare solicitată",
+      "departments": {
+        "servicing": "Deservire",
+        "projects": "Proiecte",
+        "installation": "Montaj",
+        "other": "Altele"
+      }
     },
     "account": {
       "description": "Actele aprobate ale clientului și plățile primite.",
@@ -2465,6 +2488,33 @@
       "saved": "Tip salvat",
       "empty": "Niciun tip încă",
       "builtin": "Predefinit"
+    },
+    "deferrals": {
+      "title": "Amânări",
+      "hint": "Cereri pentru un termen mai târziu și deciziile lor.",
+      "pending": "{n, plural, one {# cerere așteaptă decizia.} few {# cereri așteaptă decizia.} other {# de cereri așteaptă decizia.}}",
+      "none": "Nicio amânare încă.",
+      "dates": "Termen",
+      "to": "mutat la",
+      "reason": "Motiv",
+      "note": "Decizie: {note}",
+      "clientRequest": "Cererea clientului",
+      "requestedAt": "Solicitat",
+      "status": "Stare",
+      "decide": "Decizie",
+      "approve": "Aprobă",
+      "reject": "Respinge",
+      "approveTitle": "Aprobați amânarea?",
+      "approveDescription": "Termenul poziției se mută la data nouă, iar vechimea datoriilor o urmează.",
+      "rejectTitle": "Respingeți amânarea?",
+      "rejectDescription": "Termenul rămâne. Spuneți de ce.",
+      "approved": "Amânare aprobată",
+      "rejected": "Amânare respinsă",
+      "statuses": {
+        "requested": "Solicitată",
+        "approved": "Aprobată",
+        "rejected": "Respinsă"
+      }
     }
   },
   "notifications": {
@@ -3480,12 +3530,15 @@
     },
     "debtors": {
       "title": "Debitori",
-      "hint": "Acte aprobate neachitate, după zilele de întârziere.",
+      "hint": "Acte și creanțe neachitate, după zilele de întârziere. Amânările aprobate mută termenul.",
       "top": "Cei mai mari debitori restanți",
       "client": "Client",
       "overdue": "Restant",
       "since": "Cea mai veche scadență",
-      "none": "Niciun client nu are restanțe."
+      "none": "Niciun client nu are restanțe.",
+      "byDepartment": "Datorii pe departamente",
+      "department": "Departament",
+      "outstanding": "De încasat"
     },
     "forecast": {
       "title": "Prognoza Numerarului",
@@ -3543,6 +3596,12 @@
     "categories": {
       "none": "Necategorisite",
       "client_payment": "Plăți de la clienți"
+    },
+    "departments": {
+      "servicing": "Deservire",
+      "projects": "Proiecte",
+      "installation": "Montaj",
+      "other": "Altele"
     }
   },
   "payroll": {

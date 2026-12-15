@@ -31,6 +31,7 @@ import { PAYMENT_METHODS } from "../db/schema";
 import type { OpenStatement } from "../db/payments";
 import { recordPaymentSchema } from "../schemas";
 import type { PaymentView, ReceivableView } from "../service/payments";
+import { DeferralsList } from "./deferrals-list";
 import { OpenItems } from "./open-items";
 import { typeOptions } from "./receivable-type-label";
 import { paymentTableDef, plainTableDef, receivableTableDef } from "./table-defs";
@@ -427,6 +428,7 @@ export function ReceivablesScreen({
   canOpenAccounts,
   exportHref,
   openItems,
+  deferrals,
 }: {
   rows: ReceivableView[];
   today: string;
@@ -434,6 +436,8 @@ export function ReceivablesScreen({
   exportHref: string | null;
   /** Itemized open items and Add receivable (CRM revision 1); `billing.read` only. */
   openItems?: ComponentProps<typeof OpenItems>;
+  /** Due date deferrals (ADR-085); `billing.read` only. */
+  deferrals?: ComponentProps<typeof DeferralsList>;
 }) {
   const t = useTranslations("billing.receivables");
   const tn = useTranslations("nav");
@@ -549,6 +553,7 @@ export function ReceivablesScreen({
         linkAs={Link}
         empty={rows.length === 0 ? { title: t("empty") } : { title: t("noMatch") }}
       />
+      {deferrals && deferrals.deferrals.length ? <DeferralsList {...deferrals} /> : null}
       {openItems ? <OpenItems {...openItems} /> : null}
     </>
   );

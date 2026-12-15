@@ -63,6 +63,24 @@ describe("aging", () => {
     ]);
   });
 
+  it("splits outstanding and overdue by department", () => {
+    const result = ageReceivables(
+      [
+        { clientId: "a", dueDate: "2026-12-20", outstandingBani: 1_000n, department: "servicing" },
+        { clientId: "a", dueDate: "2026-11-01", outstandingBani: 500n, department: "servicing" },
+        { clientId: "b", dueDate: "2026-08-01", outstandingBani: 2_000n, department: "projects" },
+        { clientId: "c", dueDate: "2026-12-01", outstandingBani: 300n },
+      ],
+      today,
+    );
+    expect(result.byDepartment).toEqual({
+      servicing: { outstandingBani: 1_500n, overdueBani: 500n },
+      projects: { outstandingBani: 2_000n, overdueBani: 2_000n },
+      installation: { outstandingBani: 0n, overdueBani: 0n },
+      other: { outstandingBani: 300n, overdueBani: 300n },
+    });
+  });
+
   it("buckets always add up to the outstanding total", () => {
     const row = fc.record({
       clientId: fc.constantFrom("a", "b", "c"),

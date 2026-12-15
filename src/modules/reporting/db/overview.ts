@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 
 import type { DbExecutor } from "@/platform/db/transaction";
+import type { ReceivableDepartment, ReceivableRow } from "../engine/aging";
 
 /**
  * Reads for the management overview (ADR-060). The only place outside the
@@ -78,16 +79,20 @@ export async function countPendingOffers(db: DbExecutor): Promise<number> {
 
 /* ---- Money and trends (as of the last refresh) ---- */
 
-export async function selectReceivables(
-  db: DbExecutor,
-): Promise<{ clientId: string; dueDate: Day; outstandingBani: bigint }[]> {
-  const res = await db.execute<{ client_id: string; due_date: string; outstanding: string }>(sql`
-    SELECT client_id, due_date::text AS due_date, outstanding_bani::text AS outstanding
+export async function selectReceivables(db: DbExecutor): Promise<ReceivableRow[]> {
+  const res = await db.execute<{
+    client_id: string;
+    due_date: string;
+    outstanding: string;
+    department: ReceivableDepartment;
+  }>(sql`
+    SELECT client_id, due_date::text AS due_date, outstanding_bani::text AS outstanding, department
       FROM reporting.mv_receivable_by_client_due WHERE outstanding_bani > 0`);
   return res.rows.map((r) => ({
     clientId: r.client_id,
     dueDate: r.due_date,
     outstandingBani: big(r.outstanding),
+    department: r.department,
   }));
 }
 

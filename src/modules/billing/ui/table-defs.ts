@@ -55,13 +55,22 @@ export const receivableTableDef = defineTableState({
 export const openItemTableDef = defineTableState({
   sortable: [],
   defaultSort: [],
-  filters: { type: "single", issued: "dateRange" },
+  filters: { type: "single", department: "single", issued: "dateRange" },
   pageSizes: [2000],
   defaultPageSize: 2000,
 });
 
 /** Receivable types: a short managed list. */
 export const receivableTypeTableDef = defineTableState({
+  sortable: [],
+  defaultSort: [],
+  filters: {},
+  pageSizes: [200],
+  defaultPageSize: 200,
+});
+
+/** Due date deferrals: requests first, then up to 200 decided ones (ADR-085). */
+export const deferralTableDef = defineTableState({
   sortable: [],
   defaultSort: [],
   filters: {},

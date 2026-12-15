@@ -1,3 +1,4 @@
+import type { ComponentProps } from "react";
 import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -7,6 +8,8 @@ import { ToastProvider } from "@/ui";
 import { renderWithIntl } from "../../../../tests/utils/render";
 import type { ReceivableTypeRow } from "../db/receivables";
 import type { OpenItem } from "../service/receivables";
+import type { Deferral } from "../service/deferrals";
+import { DeferralsList } from "./deferrals-list";
 import { OpenItems } from "./open-items";
 import { typeLabel } from "./receivable-type-label";
 import { ReceivableTypesScreen } from "./receivable-types-screen";
@@ -36,6 +39,8 @@ const item = (over: Partial<OpenItem>): OpenItem => ({
   periodMonth: null,
   issueDate: "2026-11-01",
   dueDate: "2026-11-10",
+  originalDue: "2026-11-10",
+  department: "other",
   totalBani: 50_000n,
   paidBani: 0n,
   outstandingBani: 50_000n,
@@ -51,12 +56,18 @@ const items = [
     label: "SW-2026-00007",
     periodMonth: "2026-10-01",
     issueDate: "2026-10-31",
-    dueDate: "2026-11-15",
+    dueDate: "2027-01-15",
+    originalDue: "2026-11-15",
+    department: "servicing",
     overdue: false,
   }),
 ];
 
-function renderItems(add = vi.fn(), voidIt = vi.fn()) {
+function renderItems(
+  add = vi.fn(),
+  voidIt = vi.fn(),
+  defer?: ComponentProps<typeof OpenItems>["defer"],
+) {
   renderWithIntl(
     <ToastProvider>
       <OpenItems
@@ -68,6 +79,8 @@ function renderItems(add = vi.fn(), voidIt = vi.fn()) {
         canWrite
         add={add}
         voidIt={voidIt}
+        canDefer={defer !== undefined}
+        defer={defer}
       />
     </ToastProvider>,
   );
@@ -128,11 +141,109 @@ describe("OpenItems (CRM revision 1, remark 9)", () => {
     }
   });
 
+  it("filters by department and shows a deferred due date (ADR-085)", () => {
+    search.current = new URLSearchParams("i.f.department=servicing");
+    renderItems();
+    expect(screen.queryByText("Chirie noiembrie")).toBeNull();
+    expect(screen.getAllByText("Servicing").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Deferred, was 15.11.2026").length).toBeGreaterThan(0);
+  });
+
+  it("asks for a later due date with a reason, only for those who may", async () => {
+    const defer = vi.fn().mockResolvedValue({ ok: true, data: { id: "d1" } });
+    renderItems(vi.fn(), vi.fn(), defer);
+    await userEvent.click(screen.getAllByRole("button", { name: "Defer" })[0]!);
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toHaveTextContent("Chirie noiembrie is due 10.11.2026");
+    for (const label of [/New due date/, /Reason/, /Client's request/]) {
+      expect(screen.getAllByLabelText(label).length).toBeGreaterThan(0);
+    }
+    cleanup();
+
+    renderItems();
+    expect(screen.queryByRole("button", { name: "Defer" })).toBeNull();
+  });
+
   it("names a built-in type in the reader's language until it is renamed", () => {
     const t = (k: string) => `T:${k}`;
     expect(typeLabel(t, { code: "office", name: "Office" })).toBe("T:office");
     expect(typeLabel(t, { code: "office", name: "Birou" })).toBe("Birou");
     expect(typeLabel(t, { code: null, name: "Rent" })).toBe("Rent");
+  });
+});
+
+const deferral = (over: Partial<Deferral>): Deferral => ({
+  id: "d1",
+  clientId: "k1",
+  statementId: null,
+  receivableId: "r1",
+  fromDue: "2026-11-10",
+  toDue: "2027-01-10",
+  reason: "Clientul cere amânare",
+  fileId: null,
+  status: "requested",
+  requestedBy: "u1",
+  requestedAt: new Date("2026-12-01T10:00:00Z"),
+  decidedBy: null,
+  decidedAt: null,
+  decisionNote: null,
+  version: 1,
+  kind: "receivable",
+  itemLabel: "Chirie noiembrie",
+  ...over,
+});
+
+describe("DeferralsList (ADR-085)", () => {
+  beforeEach(() => {
+    cleanup();
+    search.current = new URLSearchParams();
+  });
+
+  it("puts requests first; an approver approves or rejects with a reason", async () => {
+    const decide = vi.fn().mockResolvedValue({ ok: true, data: { id: "d1", status: "rejected" } });
+    renderWithIntl(
+      <ToastProvider>
+        <DeferralsList
+          deferrals={[
+            deferral({ id: "d0", status: "approved", decisionNote: "OK", version: 2 }),
+            deferral({}),
+          ]}
+          clients={{ k1: "Ascensor SRL" }}
+          canApprove
+          decide={decide}
+        />
+      </ToastProvider>,
+    );
+    expect(screen.getByText("1 request waits for a decision.")).toBeInTheDocument();
+    expect(screen.getAllByText("Decision: OK").length).toBeGreaterThan(0);
+    await userEvent.click(screen.getAllByRole("button", { name: "Reject" })[0]!);
+    const dialog = await screen.findByRole("dialog");
+    await userEvent.type(screen.getByRole("textbox"), "Nu mai amânăm");
+    await userEvent.click(
+      screen.getAllByRole("button", { name: "Reject" }).find((b) => dialog.contains(b))!,
+    );
+    await waitFor(() =>
+      expect(decide).toHaveBeenCalledWith({
+        id: "d1",
+        version: 1,
+        decision: "rejected",
+        note: "Nu mai amânăm",
+      }),
+    );
+  });
+
+  it("shows no decision buttons without the approve permission", () => {
+    renderWithIntl(
+      <ToastProvider>
+        <DeferralsList
+          deferrals={[deferral({})]}
+          clients={{}}
+          canApprove={false}
+          decide={vi.fn()}
+        />
+      </ToastProvider>,
+    );
+    expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
   });
 });
 

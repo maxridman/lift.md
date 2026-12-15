@@ -845,7 +845,13 @@
     "site_mismatch": "The lead already has another client or building.",
     "stage_needs_project": "A contract made by hand has no project: a payment can be due on signing or on a date, not at a stage.",
     "buyer_not_allowed": "This person doesn't buy for the company (procurement rights needed).",
-    "request_closed": "This request is already received or cancelled."
+    "request_closed": "This request is already received or cancelled.",
+    "item_paid": "This item is already paid.",
+    "item_not_issued": "This item has no due date yet.",
+    "due_not_later": "The new due date must be after the current one.",
+    "deferral_pending": "This item already has a deferral waiting for a decision.",
+    "stale_deferral": "Someone else changed this deferral meanwhile. Refresh the page.",
+    "deferral_decided": "This deferral has already been decided."
   },
   "users": {
     "title": "Users",
@@ -1023,7 +1029,9 @@
     "roster_maintenance_manage": "Assign maintenance visits",
     "roster_maintenance_member": "Maintenance team member (own roster)",
     "roster_installation_manage": "Assign installers to projects",
-    "roster_installation_member": "Installation team member (own roster)"
+    "roster_installation_member": "Installation team member (own roster)",
+    "billing_deferral_write": "Record new payment terms for a client",
+    "billing_deferral_approve": "Approve new payment terms"
   },
   "permissionGroups": {
     "identity": "Users",
@@ -2382,7 +2390,22 @@
       "itemDescription": "Description",
       "searchItems": "Search clients or items",
       "noOpenItems": "Nothing is owed right now",
-      "itemsTruncated": "Showing the first {n} open items. Narrow the filters to see the rest."
+      "itemsTruncated": "Showing the first {n} open items. Narrow the filters to see the rest.",
+      "department": "Department",
+      "actions": "Actions",
+      "defer": "Defer",
+      "deferredBadge": "Deferred, was {date}",
+      "deferIntro": "{item} is due {due}. Record the client's request for a later date; an approver then accepts or refuses it.",
+      "newDueDate": "New due date",
+      "deferReason": "Reason",
+      "clientRequest": "Client's request (letter or scan)",
+      "deferRequested": "Deferral requested",
+      "departments": {
+        "servicing": "Servicing",
+        "projects": "Projects",
+        "installation": "Installation",
+        "other": "Other"
+      }
     },
     "account": {
       "description": "The client's approved statements and the payments received.",
@@ -2465,6 +2488,33 @@
       "saved": "Type saved",
       "empty": "No types yet",
       "builtin": "Built-in"
+    },
+    "deferrals": {
+      "title": "Deferrals",
+      "hint": "Requests for a later due date and their decisions.",
+      "pending": "{n, plural, one {# request waits for a decision.} other {# requests wait for a decision.}}",
+      "none": "No deferrals yet.",
+      "dates": "Due date",
+      "to": "moved to",
+      "reason": "Reason",
+      "note": "Decision: {note}",
+      "clientRequest": "Client's request",
+      "requestedAt": "Requested",
+      "status": "Status",
+      "decide": "Decision",
+      "approve": "Approve",
+      "reject": "Reject",
+      "approveTitle": "Approve the deferral?",
+      "approveDescription": "The item's due date moves to the new date, and the debtors aging follows it.",
+      "rejectTitle": "Reject the deferral?",
+      "rejectDescription": "The due date stays. Say why.",
+      "approved": "Deferral approved",
+      "rejected": "Deferral rejected",
+      "statuses": {
+        "requested": "Requested",
+        "approved": "Approved",
+        "rejected": "Rejected"
+      }
     }
   },
   "notifications": {
@@ -3480,12 +3530,15 @@
     },
     "debtors": {
       "title": "Debtors",
-      "hint": "Unpaid approved statements by days past due.",
+      "hint": "Unpaid statements and receivables by days past due. Approved deferrals move the due date.",
       "top": "Largest overdue debtors",
       "client": "Client",
       "overdue": "Overdue",
       "since": "Oldest due date",
-      "none": "No client is overdue."
+      "none": "No client is overdue.",
+      "byDepartment": "Debt by department",
+      "department": "Department",
+      "outstanding": "Outstanding"
     },
     "forecast": {
       "title": "Cash Forecast",
@@ -3543,6 +3596,12 @@
     "categories": {
       "none": "Uncategorized",
       "client_payment": "Client payments"
+    },
+    "departments": {
+      "servicing": "Servicing",
+      "projects": "Projects",
+      "installation": "Installation",
+      "other": "Other"
     }
   },
   "payroll": {
