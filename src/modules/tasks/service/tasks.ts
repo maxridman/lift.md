@@ -49,13 +49,13 @@ const WORK = "tasks.work" as const;
 const MANAGE = "tasks.manage" as const;
 const LINKED_SHOWN = 50;
 
-/** Stops the running reminders on tasks that close, in the caller's transaction. */
+/** Stops the running reminders on tasks that close, in the caller's transaction; returns them by task for the audit. */
 async function stopRemindersOf(
   tx: DbExecutor,
   taskIds: readonly string[],
   by: string,
   at: Date,
-): Promise<void> {
+): Promise<Map<string, string[]>> {
   const running = await selectRunningReminders(tx, taskIds, { lock: true });
   await stopReminders(
     tx,
@@ -63,6 +63,9 @@ async function stopRemindersOf(
     by,
     at,
   );
+  const byTask = new Map<string, string[]>();
+  for (const r of running) byTask.set(r.taskId, [...(byTask.get(r.taskId) ?? []), r.id]);
+  return byTask;
 }
 
 /** Whether the reader may see a task (for screens; services check again). */
@@ -270,7 +273,7 @@ export async function closeRosterTasks(
   const by = actingUser(ctx, WORK);
   const at = clock(deps);
   const open = (await selectRosterTasks(tx, input.entryIds)).filter((t) => t.status === "open");
-  await stopRemindersOf(
+  const stopped = await stopRemindersOf(
     tx,
     open.map((t) => t.id),
     by,
@@ -283,7 +286,11 @@ export async function closeRosterTasks(
       entityType: "task",
       entityId: row.id,
       before: { status: row.status },
-      after: { status: input.status, source: "roster" },
+      after: {
+        status: input.status,
+        source: "roster",
+        ...(stopped.has(row.id) ? { remindersStopped: stopped.get(row.id) } : {}),
+      },
     });
   }
   return open.length;
@@ -348,13 +355,19 @@ export async function setTaskStatus(
       data.status === "open" ? { doneAt: null, doneBy: null } : { doneAt: at, doneBy: by };
     await updateTaskRow(tx, old.id, { status: data.status, ...closed }, by, at);
     // A closed task reminds nobody (ADR-083).
-    if (data.status !== "open") await stopRemindersOf(tx, [old.id], by, at);
+    const stopped =
+      data.status === "open"
+        ? new Map<string, string[]>()
+        : await stopRemindersOf(tx, [old.id], by, at);
     await recordAudit(tx, ctx, {
       action: "tasks.task.status",
       entityType: "task",
       entityId: old.id,
       before: { status: old.status },
-      after: { status: data.status },
+      after: {
+        status: data.status,
+        ...(stopped.has(old.id) ? { remindersStopped: stopped.get(old.id) } : {}),
+      },
     });
     if (data.status === "done" && old.createdBy !== by) {
       await notifyUsers(tx, ctx, {

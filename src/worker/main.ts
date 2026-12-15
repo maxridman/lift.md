@@ -296,7 +296,10 @@ async function main(): Promise<void> {
   await boss.schedule("telegram.idle-reminder", "0 9 * * *", null, { tz: "Europe/Chisinau" });
   await boss.work("tasks.reminders", async ([job]) => {
     if (!job) return;
-    log.info({ jobId: job.id, sent: await sendDueReminders(db) }, "task reminders sent");
+    const sent = await sendDueReminders(db, {
+      onError: (reminderId, error) => log.error({ reminderId, err: error }, "task reminder failed"),
+    });
+    log.info({ jobId: job.id, sent }, "task reminders sent");
   });
   // Every 15 minutes; the job itself keeps to 08:00 to 20:00 Chisinau (ADR-083).
   await boss.schedule("tasks.reminders", "*/15 * * * *", null, { tz: "Europe/Chisinau" });

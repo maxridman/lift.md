@@ -119,13 +119,13 @@ describeWithDb("task priority, notes and reminders", () => {
       "Try after lunch",
     ]);
     const task = await getTask(db, taker, { id });
-    const extras = await describeTaskExtras(db, taker, { tasks: [task] });
+    const extras = await describeTaskExtras(db, taker, { taskIds: [task.id] });
     expect(extras.get(id)).toMatchObject({
       latestNote: { body: "Try after lunch", createdBy: giver.userId },
       notes: 2,
     });
     // Another person's task is left out.
-    expect((await describeTaskExtras(db, other, { tasks: [task] })).size).toBe(0);
+    expect((await describeTaskExtras(db, other, { taskIds: [task.id] })).size).toBe(0);
     expect(await audits(id)).toEqual(["tasks.task.create", "tasks.task.note", "tasks.task.note"]);
   });
 
@@ -166,15 +166,17 @@ describeWithDb("task priority, notes and reminders", () => {
       at(morning),
     );
     const task = await getTask(db, giver, { id });
-    const running = (await describeTaskExtras(db, giver, { tasks: [task] })).get(id)!.reminders;
+    const running = (await describeTaskExtras(db, giver, { taskIds: [task.id] })).get(
+      id,
+    )!.reminders;
     expect(running.map((r) => [r.id, r.everyHours])).toEqual([[second.id, 24]]);
 
     await setTaskStatus(db, taker, { id, status: "done" });
     expect(await sendDueReminders(db, at(new Date("2026-12-16T09:00:00Z")))).toBe(0);
     const closed = await getTask(db, giver, { id });
-    expect((await describeTaskExtras(db, giver, { tasks: [closed] })).get(id)!.reminders).toEqual(
-      [],
-    );
+    expect(
+      (await describeTaskExtras(db, giver, { taskIds: [closed.id] })).get(id)!.reminders,
+    ).toEqual([]);
     await expect(
       setTaskReminder(db, giver, { taskId: id, who: "me", every: 2, unit: "hours" }),
     ).rejects.toMatchObject({ code: "task_closed" });

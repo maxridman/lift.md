@@ -1,4 +1,4 @@
-import type { z } from "zod";
+import { z } from "zod";
 
 import { recordAudit } from "@/modules/audit";
 import { notifyUsers } from "@/modules/notifications";
@@ -18,6 +18,7 @@ import {
   selectReminder,
   selectRunningReminders,
   selectTask,
+  selectTasksByIds,
   stopReminders,
   type TaskNoteRow,
   type TaskReminderRow,
@@ -42,6 +43,8 @@ import { canSee } from "./tasks";
 
 export interface Deps {
   now?: () => Date;
+  /** The worker logs a reminder that failed (the others still ring). */
+  onError?: (reminderId: string, error: unknown) => void;
 }
 const clock = (deps: Deps) => (deps.now ?? (() => new Date()))();
 
@@ -127,13 +130,15 @@ export interface TaskExtras {
 export async function describeTaskExtras(
   db: DbExecutor,
   ctx: ActorContext,
-  input: { tasks: readonly Pick<TaskRow, "id" | "assigneeId" | "createdBy">[] },
+  input: { taskIds: readonly string[] },
 ): Promise<Map<string, TaskExtras>> {
   authorize(ctx, WORK);
-  const ids = input.tasks
-    .filter((t) => canSee(ctx, t))
-    .map((t) => t.id)
-    .slice(0, 500);
+  const asked = z
+    .array(z.uuid())
+    .max(500)
+    .parse([...new Set(input.taskIds)]);
+  // Visibility from the stored rows, never from what the caller says about them.
+  const ids = (await selectTasksByIds(db, asked)).filter((t) => canSee(ctx, t)).map((t) => t.id);
   const [latest, reminders] = await Promise.all([
     selectLatestNotes(db, ids),
     selectRunningReminders(db, ids),
@@ -259,15 +264,43 @@ export async function sendDueReminders(db: DbExecutor, deps: Deps = {}): Promise
   const ctx = systemActor("worker:tasks.reminders", [WORK], { requestId: newId(at) });
   return inTransaction(db, async (tx) => {
     const due = await selectDueReminders(tx, at, REMINDERS_PER_RUN);
+    let sent = 0;
     for (const r of due) {
-      await notifyUsers(tx, ctx, {
-        template: "tasks.task.reminder",
-        userIds: [r.userId],
-        data: { taskId: r.taskId, title: r.title },
-      });
-      // From now, not from the missed time: a stopped worker does not ring twice.
-      await markReminderSent(tx, r.id, nextReminderAt(at, r.everyHours, CHISINAU_WINDOW));
+      // Each in its own savepoint: one reminder that fails never holds back the others.
+      try {
+        sent += await inTransaction(tx, (sp) => ringReminder(sp, ctx, r, at));
+      } catch (error) {
+        deps.onError?.(r.id, error);
+      }
     }
-    return due.length;
+    return sent;
   });
+}
+
+/** Rings one reminder; one whose person can no longer take tasks is stopped instead. */
+async function ringReminder(
+  tx: DbExecutor,
+  ctx: ActorContext,
+  r: TaskReminderRow & { title: string },
+  at: Date,
+): Promise<number> {
+  const reached = await notifyUsers(tx, ctx, {
+    template: "tasks.task.reminder",
+    userIds: [r.userId],
+    data: { taskId: r.taskId, title: r.title },
+  });
+  if (reached === 0) {
+    await stopReminders(tx, [r.id], r.userId, at);
+    await recordAudit(tx, ctx, {
+      action: "tasks.reminder.stop",
+      entityType: "task",
+      entityId: r.taskId,
+      before: { reminderId: r.id, everyHours: r.everyHours },
+      after: { reason: "recipient_without_tasks" },
+    });
+    return 0;
+  }
+  // From now, not from the missed time: a stopped worker does not ring twice.
+  await markReminderSent(tx, r.id, nextReminderAt(at, r.everyHours, CHISINAU_WINDOW));
+  return 1;
 }

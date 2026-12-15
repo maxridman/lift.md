@@ -218,7 +218,7 @@ export function TaskDrawer({
               </ul>
             </section>
           ) : null}
-          <TaskNotes task={task} actions={actions} />
+          <TaskNotes key={task.id} task={task} actions={actions} />
         </div>
       </Drawer>
       {editing ? (

@@ -66,6 +66,15 @@ export interface TaskFilter {
   limit: number;
 }
 
+/** These tasks (unknown ids are left out). */
+export async function selectTasksByIds(db: DbExecutor, ids: readonly string[]): Promise<TaskRow[]> {
+  if (ids.length === 0) return [];
+  return db
+    .select()
+    .from(task)
+    .where(inArray(task.id, [...ids]));
+}
+
 /** Newest first. */
 export async function selectTasks(db: DbExecutor, f: TaskFilter): Promise<TaskRow[]> {
   const person = f.person

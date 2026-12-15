@@ -69,7 +69,7 @@ export default async function TasksPage({
   const names = new Map(staff.map((s) => [s.id, s.name]));
   const [about, extras] = await Promise.all([
     aboutLabels(actor, rows),
-    describeTaskExtras(db, actor, { tasks: rows }),
+    describeTaskExtras(db, actor, { taskIds: rows.map((r) => r.id) }),
   ]);
   const today = todayInChisinau(new Date());
   const general: TaskView[] = rows.map((task) => {
