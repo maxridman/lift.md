@@ -764,6 +764,15 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - **Log**: every message sent and every "Not now" is a `client_message` row (append-only: `lift_app` has no UPDATE or DELETE) with the text as sent and the recipients; the client's account page lists them. The audit row holds only counts and ids, never the text or the addresses.
 - **Not in this part.** A notice for the remaining amount after a part payment is sent the same way by hand; no automatic sending; no bell or Telegram copy; task titles are in English.
 
+### ADR-087
+
+**CRM revision 2 T1: the bot answers in each message's language, asks for the problem when only photos come, a 500 m location radius, and an address answer is never a note.** Accepted (Max, 2026-12-15, plan `.claude/plans/crm-revision-2.plan.md` section T1, approved "ok proceed"; "Merge all including telegram" 16:45 UTC). Amends ADR-063 (and its 2026-12-14 visit amendment) where they differ.
+
+- **Language per message.** A typed or spoken report is answered in the language it was written or spoken in (`engine/texts.ts` `wordsLocale`): at least 4 Cyrillic letters and no more Latin ones is Russian; Latin text is Romanian unless it holds a Russian word written in Latin letters ("rabotaet", "stoit", ...); lift codes and links are ignored; a voice note uses the transcript's language. Too few letters (a code, "ok") falls back to `/language`, then Telegram's language, as before. Button presses, reminders and the photo question keep that fallback. A visit's card speaks the language its opener wrote in.
+- **Media needs words.** A photo, video or file without text asks at once "Which elevator is it and what is the problem?" when no elevator is known (the earlier picker, reworded). When the elevator is known but the visit has only media (no voice note, no words besides the code or an answer to "which elevator?") one minute after a photo, the bot asks once per visit, in reply to it, for the problem by text or voice (`sweepWordlessMedia`, worker every 30 s, photos up to 15 minutes old).
+- **Location radius 500 m** (was 150 m), plus the phone's accuracy, at most 1000 m (was 500 m).
+- **An answer to "which elevator?"** (a typed address, or a code alone) is marked `answers_question`, unless it also says the elevator is stopped or has no power (those words stay for the office). It picks the elevator and is never structured into a note, never taken as a stop reason, and never counts as the visit's words. A voice answer is not marked: it may describe the problem too.
+
 ## Open decisions
 
 OQ-01 to OQ-18 keep the numbers of the architecture's original open-question list; OQ-19 onward are new; answered questions move into their ADR (OQ-19 is now ADR-019, OQ-09 is ADR-026, OQ-27 is ADR-028, OQ-02 is ADR-006, OQ-18 is ADR-018, OQ-13 is ADR-064; OQ-01, 05, 06, 07, 10, 11, 12, 14, 17, 20, 21, 24, 25 and 26 are ADR-037). **Blocks** says which milestone can't finish without an answer. Each default lets work start; changing it later changes data, not structure.

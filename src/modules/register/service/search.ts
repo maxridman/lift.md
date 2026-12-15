@@ -99,9 +99,9 @@ export const nearSchema = z.object({
   limit: z.number().int().min(1).max(10).optional(),
 });
 
-/** How far from a shared location a pinned lift may be, before the phone's accuracy. */
-export const NEAR_RADIUS_M = 150;
-const MAX_NEAR_RADIUS_M = 500;
+/** How far from a shared location a pinned lift may be, before the phone's accuracy (500 m: CRM revision 2 T1, Max 2026-12-15; was 150 m). */
+export const NEAR_RADIUS_M = 500;
+const MAX_NEAR_RADIUS_M = 1000;
 
 /**
  * Active elevators whose building's pin is near a point, nearest first (the

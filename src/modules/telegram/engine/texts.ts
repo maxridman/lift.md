@@ -35,6 +35,68 @@ export function linkLocale(
   return botLocale(link?.botLocale ?? null, link?.languageCode ?? languageCode);
 }
 
+/**
+ * Russian typed in Latin letters, as technicians write it (Max's group
+ * screenshots, 2026-12-14): one of these words makes a Latin message Russian.
+ */
+const RUSSIAN_IN_LATIN = new Set([
+  "rabotaet",
+  "rabotaiet",
+  "rabotayut",
+  "rabotaiut",
+  "stoit",
+  "sveta",
+  "zastryal",
+  "zastrial",
+  "zastryali",
+  "zastriali",
+  "slomalsya",
+  "slomalsia",
+  "sloman",
+  "zakazat",
+  "nuzhno",
+  "nado",
+  "pochinil",
+  "pochinili",
+  "sdelal",
+  "sdelali",
+  "gotovo",
+  "segodnya",
+  "segodnia",
+  "zavtra",
+  "knopka",
+  "evakuaciya",
+  "evakuatsiya",
+]);
+/** Fewer letters than this say nothing about the language ("ok", a lift code). */
+const MIN_LETTERS = 4;
+
+/**
+ * The language a message is written or spoken in (CRM revision 2 T1, Max
+ * 2026-12-15: answer each request in its own language): Cyrillic is
+ * Russian, Latin is Romanian unless it is Russian typed in Latin letters;
+ * too few letters fall back to the voice note's language, else null (the
+ * person's /language choice then decides).
+ */
+export function wordsLocale(text: string, spokenLanguage?: string | null): "ro" | "ru" | null {
+  const words = text.replace(/https?:\/\/\S+/giu, " ").replace(/\bL-?\d+\b/giu, " ");
+  const cyrillic = (words.match(/\p{Script=Cyrillic}/gu) ?? []).length;
+  const latin = (words.match(/\p{Script=Latin}/gu) ?? []).length;
+  if (cyrillic >= MIN_LETTERS && cyrillic >= latin) return "ru";
+  if (latin >= MIN_LETTERS) {
+    const tokens = words
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .split(/[^\p{L}]+/u);
+    return tokens.some((w) => RUSSIAN_IN_LATIN.has(w)) ? "ru" : "ro";
+  }
+  const spoken = (spokenLanguage ?? "").toLowerCase();
+  if (/^(ru|rus|uk|ukr|be|bel)/.test(spoken)) return "ru";
+  if (/^(ro|ron|rum|mo|mol)/.test(spoken)) return "ro";
+  return null;
+}
+
 export function botText(locale: BotLocale) {
   return createTranslator({ locale, messages: MESSAGES[locale], namespace: "telegramBot" });
 }

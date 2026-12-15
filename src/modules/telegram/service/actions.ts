@@ -359,8 +359,9 @@ async function knownFromReport(
   return { kind: noted ? "recorded" : "words", detail };
 }
 
-/** A report's words: its text and its voice note's transcript. */
+/** A report's words: its text and its voice note's transcript (not an answer to "which lift?"). */
 async function wordsOf(step: IntakeStep, m: MessageRow): Promise<string> {
+  if (m.answersQuestion) return "";
   const transcript = await selectTranscript(step.tx, m.id);
   return [m.text ?? "", transcript?.text ?? ""]
     .map((w) => w.trim())
@@ -372,6 +373,8 @@ async function wordsOf(step: IntakeStep, m: MessageRow): Promise<string> {
 async function visitWords(step: IntakeStep, visitId: string): Promise<string> {
   const messages = await selectVisitMessages(step.tx, [visitId]);
   for (const m of [...messages].reverse()) {
+    // An address typed to answer "which lift?" is no reason (CRM revision 2 T1).
+    if (m.answersQuestion) continue;
     const words = cleanText(withoutLiftCodes(await wordsOf(step, m)), MAX_DETAIL);
     if (words.length >= MIN_REASON) return words;
   }

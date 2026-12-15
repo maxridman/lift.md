@@ -4112,7 +4112,9 @@
     "taskCantClose": "Nu pot închide această sarcină. Deschideți-o în CRM: Prezentare > Sarcini.",
     "mentionNotLinked": "{name} nu e conectat la CRM, nu-i pot da o sarcină.",
     "taskFromMedia": "Foto sau fișier din {chat}",
-    "taskFromChat": "Mesaj din {chat}"
+    "taskFromChat": "Mesaj din {chat}",
+    "askMediaWords": "📷 Ce ascensor este și care e problema? Alegeți mai jos sau scrieți ori spuneți adresa (sau scara și strada) ori numărul ascensorului, și problema.",
+    "mediaNeedsWords": "📷 Care este problema la {lift}? Scrieți sau spuneți într-un mesaj vocal: fotografiile singure nu spun nimic biroului."
   },
   "telegram": {
     "groups": {
