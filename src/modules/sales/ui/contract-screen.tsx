@@ -2,7 +2,7 @@
 
 import { CalendarCog } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { Link } from "@/i18n/navigation";
 import type { ActionResult } from "@/platform/action";
@@ -66,6 +66,7 @@ export function ContractScreen({
   registerHref,
   milestones,
   updateMilestones,
+  notices,
 }: {
   contract: ContractRowView;
   origin: "offer" | "manual";
@@ -74,6 +75,8 @@ export function ContractScreen({
   milestones: ContractMilestoneView[];
   /** With sales.milestone.write while some milestone is still open. */
   updateMilestones?: Action;
+  /** Slot: "Send the client a payment notice now?" per due milestone (ADR-086). */
+  notices?: ReactNode;
 }) {
   const t = useTranslations("sales.contracts");
   const tm = useTranslations("sales.milestones");
@@ -144,6 +147,7 @@ export function ContractScreen({
           ) : undefined
         }
       />
+      {notices}
       <Card>
         <DescriptionList
           items={[

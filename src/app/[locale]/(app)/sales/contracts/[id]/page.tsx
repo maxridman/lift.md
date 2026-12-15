@@ -1,18 +1,28 @@
+import { getTranslations } from "next-intl/server";
+
 import { describeStatements } from "@/modules/billing";
-import { getSalesContract } from "@/modules/sales";
+import { NoticePrompt } from "@/modules/notifications/ui/client-message-parts";
+import { getSalesContract, listPaymentNotices } from "@/modules/sales";
 import { type ContractMilestoneView, ContractScreen } from "@/modules/sales/ui/contract-screen";
-import { can } from "@/platform/actor";
+import { type ActorContext, can } from "@/platform/actor";
 import { getDb } from "@/platform/db";
 
 import { orNotFound } from "../../../register/_lib";
+import { sendTemplates } from "../../../_lib/client-messages";
 import { contractLabels, contractsReader } from "../../_lib";
-import { updateMilestonesAction } from "../../actions";
+import {
+  postponePaymentNoticeAction,
+  sendPaymentNoticeAction,
+  updateMilestonesAction,
+} from "../../actions";
 
 export const dynamic = "force-dynamic";
 
 /**
  * One sales contract and its payment milestones (sales.contract.read; CRM
  * revision 2 PR E, ADR-082): each billed milestone links to its statement.
+ * A due milestone asks whoever may message clients whether to send the
+ * client a payment notice now (CRM revision 2 PR H2, ADR-086).
  */
 export default async function SalesContractPage({
   params,
@@ -59,8 +69,10 @@ export default async function SalesContractPage({
       billed: m.statementId !== null,
     };
   });
+  const notices = await paymentNotices(actor, c.id, c.status === "cancelled");
   return (
     <ContractScreen
+      notices={notices}
       contract={{
         id: c.id,
         offerNumber: c.offerNumber,
@@ -98,5 +110,32 @@ export default async function SalesContractPage({
       milestones={rows}
       updateMilestones={canEdit ? updateMilestonesAction : undefined}
     />
+  );
+}
+
+async function paymentNotices(actor: ActorContext, contractId: string, cancelled: boolean) {
+  if (cancelled) return null;
+  const [notices, templates, t] = await Promise.all([
+    listPaymentNotices(getDb(), actor, { contractId }),
+    sendTemplates(actor, "payment_notice"),
+    getTranslations("notifications.clientSend"),
+  ]);
+  if (notices.length === 0) return null;
+  return (
+    <div className="flex flex-col gap-2">
+      {notices.map((n) => (
+        <NoticePrompt
+          key={n.milestoneId}
+          title={t("paymentNoticeTitle", { label: n.label })}
+          description={t("paymentNoticeHint")}
+          state={n.state}
+          at={n.at}
+          templates={templates}
+          hidden={{ milestoneId: n.milestoneId }}
+          send={sendPaymentNoticeAction}
+          postpone={postponePaymentNoticeAction}
+        />
+      ))}
+    </div>
   );
 }

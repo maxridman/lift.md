@@ -57,3 +57,27 @@ export {
   notifyPermissionHolders,
   notifyUsers,
 } from "./service/inbox";
+export {
+  type ClientContactPoints,
+  type ClientFieldValues,
+  type ClientMessage,
+  type ClientMessageRequest,
+  type ClientTemplate,
+  createClientTemplate,
+  fillTemplate,
+  listClientMessages,
+  listClientTemplates,
+  listMessagesAbout,
+  queueClientMessage,
+  recordNoticePostponed,
+  renderClientTemplate,
+  updateClientTemplate,
+} from "./service/client-messages";
+export {
+  CLIENT_TEMPLATE_CHANNELS,
+  CLIENT_TEMPLATE_FIELDS,
+  CLIENT_TEMPLATE_PURPOSES,
+  clientSendSchema,
+  createClientTemplateSchema,
+  updateClientTemplateSchema,
+} from "./schemas";

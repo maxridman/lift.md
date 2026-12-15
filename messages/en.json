@@ -415,7 +415,9 @@
     "url": "Enter a web address that starts with http:// or https://",
     "dueBeforeIssue": "The due date can't be before the issue date",
     "periodOrder": "The end of the period can't be before its start",
-    "contactRequired": "Enter a phone or an email"
+    "contactRequired": "Enter a phone or an email",
+    "templateField": "Unknown field in braces. Use only the fields listed below the text.",
+    "stageOnlyForStage": "Only a stage notice can name a stage."
   },
   "emails": {
     "signature": "lift.md Operations",
@@ -581,7 +583,8 @@
     "maintenanceRoster": "Maintenance Roster",
     "installationRoster": "Installation Schedule",
     "groupInstallation": "Installation",
-    "materialRequests": "Material Requests"
+    "materialRequests": "Material Requests",
+    "notificationTemplates": "Notification Templates"
   },
   "problems": {
     "forbidden": "You don't have permission for this.",
@@ -851,7 +854,12 @@
     "due_not_later": "The new due date must be after the current one.",
     "deferral_pending": "This item already has a deferral waiting for a decision.",
     "stale_deferral": "Someone else changed this deferral meanwhile. Refresh the page.",
-    "deferral_decided": "This deferral has already been decided."
+    "deferral_decided": "This deferral has already been decided.",
+    "template_unavailable": "This template doesn't exist or is archived.",
+    "template_wrong_purpose": "This template is for another kind of message.",
+    "sms_not_set_up": "SMS is not set up yet (Administration > Settings > SMS). Send by email or set up SMS first.",
+    "no_recipient": "The client has no email or phone for this channel. Add one on the client's contacts.",
+    "stale_template": "Someone changed this template meanwhile. Reload the page and try again."
   },
   "users": {
     "title": "Users",
@@ -1031,7 +1039,9 @@
     "roster_installation_manage": "Assign installers to projects",
     "roster_installation_member": "Installation team member (own roster)",
     "billing_deferral_write": "Record new payment terms for a client",
-    "billing_deferral_approve": "Approve new payment terms"
+    "billing_deferral_approve": "Approve new payment terms",
+    "notifications_template_manage": "Manage the client message templates",
+    "notifications_client_send": "Send messages to clients (reminders, payment and stage notices)"
   },
   "permissionGroups": {
     "identity": "Users",
@@ -1052,7 +1062,8 @@
     "files": "Files",
     "printing": "Printers",
     "tasks": "Tasks",
-    "roster": "Rosters"
+    "roster": "Rosters",
+    "notifications": "Client Messages"
   },
   "register": {
     "form": {
@@ -2612,6 +2623,78 @@
         "title": "Task Reminder",
         "body": "{title}"
       }
+    },
+    "clientTemplates": {
+      "title": "Notification Templates",
+      "description": "SMS and email texts sent to clients: debt reminders, payment notices and stage notices, in Romanian and Russian. The client's language picks the text.",
+      "name": "Name",
+      "purpose": "Purpose",
+      "channel": "Channel",
+      "status": "Status",
+      "active": "Active",
+      "archived": "Archived",
+      "archive": "Archived",
+      "edit": "Edit",
+      "editTitle": "Edit template",
+      "add": "Add template",
+      "saved": "Template saved",
+      "empty": "No templates yet",
+      "stage": "Project stage",
+      "stageHint": "Leave on Any stage to use it for every stage.",
+      "anyStage": "Any stage",
+      "subjectRo": "Email subject (Romanian)",
+      "subjectRu": "Email subject (Russian)",
+      "bodyRo": "Text (Romanian)",
+      "bodyRu": "Text (Russian)",
+      "fieldsHint": "Fields you can use: {fields}",
+      "purposes": {
+        "debtor_reminder": "Debt reminder",
+        "payment_notice": "Payment notice",
+        "stage_notice": "Stage notice"
+      },
+      "channels": {
+        "sms": "SMS",
+        "email": "Email",
+        "both": "SMS and email"
+      }
+    },
+    "clientSend": {
+      "send": "Send",
+      "template": "Template",
+      "channel": "Send by",
+      "channelHint": "Messages go to the client's contacts marked to receive documents, or else to the client's own email and phone.",
+      "now": "Send now",
+      "notNow": "Not now",
+      "postponed": "Put off: a task to send it tomorrow is on your list",
+      "sentOn": "Sent",
+      "postponedOn": "Put off with a task",
+      "noTemplate": "No template for this message yet. Add one in Administration > Settings > Notification Templates.",
+      "sent": "Message queued",
+      "skipped": "{n, plural, one {# client was skipped (nothing owed or no contact).} other {# clients were skipped (nothing owed or no contact).}}",
+      "remindOverdue": "Remind overdue clients",
+      "remindOverdueTitle": "Remind overdue clients",
+      "remindOverdueHint": "{n, plural, one {One client with an overdue debt gets a reminder.} other {# clients with an overdue debt get a reminder.}}",
+      "remindersQueued": "Reminders queued",
+      "remind": "Send reminder",
+      "remindTitle": "Remind {client} of the debt",
+      "paymentNoticeTitle": "Payment due: {label}. Send the client a payment notice now?",
+      "paymentNoticeHint": "Not now puts a task on your list for tomorrow.",
+      "stageNoticeTitle": "The project is at {stage}. Send the client a notice now?",
+      "stageNoticeHint": "Not now puts a task on your list for tomorrow.",
+      "preview": "Preview (Romanian text, fields filled in when sent)",
+      "previewRu": "Russian text"
+    },
+    "clientLog": {
+      "title": "Messages to the Client",
+      "hint": "SMS and emails sent to this client, newest first.",
+      "at": "When",
+      "purpose": "About",
+      "status": "Status",
+      "channel": "Channel",
+      "text": "Text",
+      "sent": "{n, plural, one {Sent to # contact} other {Sent to # contacts}}",
+      "postponed": "Put off",
+      "empty": "No messages sent yet"
     }
   },
   "bank": {

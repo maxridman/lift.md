@@ -6,6 +6,7 @@ import type { DbExecutor } from "@/platform/db/transaction";
 import {
   selectBillableUnits,
   selectDocumentParties,
+  selectClientContactPoints,
   selectDocumentRecipients,
   selectUncoveredElevators,
 } from "../db/register";
@@ -197,6 +198,69 @@ export async function getDocumentRecipients(
       legalName: c.legalName,
       locale: c.documentLocale === "ru" ? "ru" : "ro",
       emails: marked.length ? marked : valid(c.email) ? [c.email.toLowerCase()] : [],
+    };
+  });
+}
+
+export interface ClientReach {
+  clientId: string;
+  name: string;
+  locale: "ro" | "ru";
+  emails: string[];
+  /** E.164 numbers. */
+  phones: string[];
+}
+
+/**
+ * A Moldovan phone as written in the register ("069 123 456", "+373 69 123
+ * 456", "37369123456") in E.164, or null when it isn't one. Pure.
+ */
+export function moldovanE164(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  const digits = raw.replace(/[\s().-]/g, "");
+  let e164: string;
+  if (/^\+[0-9]+$/.test(digits)) e164 = digits;
+  else if (/^00[0-9]+$/.test(digits)) e164 = `+${digits.slice(2)}`;
+  else if (/^373[0-9]{8}$/.test(digits)) e164 = `+${digits}`;
+  else if (/^0[0-9]{8}$/.test(digits)) e164 = `+373${digits.slice(1)}`;
+  else return null;
+  return /^\+[1-9][0-9]{6,14}$/.test(e164) ? e164 : null;
+}
+
+/**
+ * Where a client is messaged (CRM revision 2 PR H2, ADR-086): the active
+ * contacts marked "receives documents", else the client's own email and
+ * phone, each kept only when valid. Only for those who may message clients.
+ */
+export async function getClientReach(
+  db: DbExecutor,
+  ctx: ActorContext,
+  input: { clientIds: readonly string[] },
+): Promise<ClientReach[]> {
+  authorize(ctx, "notifications.client.send");
+  const ids = z.array(z.uuid()).max(5000).parse(input.clientIds);
+  const { clients, contacts } = await selectClientContactPoints(db, [...new Set(ids)]);
+  const validEmail = (e: string | null): e is string => !!e && z.email().safeParse(e).success;
+  return clients.map((c) => {
+    const own = contacts.filter((k) => k.clientId === c.id);
+    const emails = [
+      ...new Set(
+        own
+          .map((k) => k.email)
+          .filter(validEmail)
+          .map((e) => e.toLowerCase()),
+      ),
+    ];
+    const phones = [
+      ...new Set(own.map((k) => moldovanE164(k.phone)).filter((p): p is string => p !== null)),
+    ];
+    const clientPhone = moldovanE164(c.phone);
+    return {
+      clientId: c.id,
+      name: c.shortName ?? c.legalName,
+      locale: c.documentLocale === "ru" ? "ru" : "ro",
+      emails: emails.length ? emails : validEmail(c.email) ? [c.email.toLowerCase()] : [],
+      phones: phones.length ? phones : clientPhone ? [clientPhone] : [],
     };
   });
 }

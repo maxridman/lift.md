@@ -528,3 +528,28 @@ export async function selectMilestoneContracts(
     .from(contractMilestone)
     .where(inArray(contractMilestone.id, [...ids]));
 }
+
+/** One milestone with its live contract's client, title and offer number (payment notices, ADR-086). */
+export async function selectMilestoneWithContract(
+  db: DbExecutor,
+  milestoneId: string,
+): Promise<(MilestoneListRow & { title: string | null; projectId: string | null }) | null> {
+  const [r] = await db
+    .select({
+      m: contractMilestone,
+      clientId: salesContract.clientId,
+      opportunityId: salesContract.opportunityId,
+      offerNumber: offer.number,
+      registerContractId: salesContract.registerContractId,
+      contractStatus: salesContract.status,
+      title: salesContract.title,
+      projectId: salesContract.projectId,
+    })
+    .from(contractMilestone)
+    .innerJoin(salesContract, eq(salesContract.id, contractMilestone.contractId))
+    .leftJoin(offer, eq(offer.id, salesContract.offerId))
+    .where(eq(contractMilestone.id, milestoneId));
+  if (!r) return null;
+  const { m, ...contract } = r;
+  return { ...m, ...contract };
+}

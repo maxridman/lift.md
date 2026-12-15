@@ -2,7 +2,7 @@
 
 import { Ban, HandCoins, ListChecks, Undo2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { type ComponentProps, useState } from "react";
+import { type ComponentProps, type ReactNode, useState } from "react";
 
 import { Link } from "@/i18n/navigation";
 import type { ActionResult } from "@/platform/action";
@@ -429,6 +429,7 @@ export function ReceivablesScreen({
   exportHref,
   openItems,
   deferrals,
+  remind,
 }: {
   rows: ReceivableView[];
   today: string;
@@ -438,6 +439,8 @@ export function ReceivablesScreen({
   openItems?: ComponentProps<typeof OpenItems>;
   /** Due date deferrals (ADR-085); `billing.read` only. */
   deferrals?: ComponentProps<typeof DeferralsList>;
+  /** Slot: "Remind overdue clients" (ADR-086), composed by the page. */
+  remind?: ReactNode;
 }) {
   const t = useTranslations("billing.receivables");
   const tn = useTranslations("nav");
@@ -506,10 +509,15 @@ export function ReceivablesScreen({
         description={t("description", { date: today })}
         breadcrumbs={[{ label: tn("groupBilling") }, { label: t("title") }]}
         actions={
-          exportHref ? (
-            <a href={exportHref} className={buttonVariants({ variant: "secondary" })} download>
-              {t("export")}
-            </a>
+          remind || exportHref ? (
+            <>
+              {remind}
+              {exportHref ? (
+                <a href={exportHref} className={buttonVariants({ variant: "secondary" })} download>
+                  {t("export")}
+                </a>
+              ) : null}
+            </>
           ) : null
         }
       />
@@ -562,8 +570,13 @@ export function ReceivablesScreen({
 export function ClientAccountScreen({
   clientName,
   account,
+  actions,
+  children,
 }: {
   clientName: string;
+  /** Slots (ADR-086): "Send reminder" in the header, the messages log below. */
+  actions?: ReactNode;
+  children?: ReactNode;
   account: {
     today: string;
     statements: {
@@ -668,6 +681,7 @@ export function ClientAccountScreen({
           { label: tn("receivables"), href: "/billing/receivables" },
           { label: clientName },
         ]}
+        actions={actions}
       />
       <DataTable
         tableId="billing-account-statements"
@@ -693,6 +707,7 @@ export function ClientAccountScreen({
         linkAs={Link}
         empty={{ title: t("noPayments") }}
       />
+      {children}
     </>
   );
 }

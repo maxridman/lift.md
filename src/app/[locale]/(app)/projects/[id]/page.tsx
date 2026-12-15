@@ -13,6 +13,7 @@ import {
   getConfiguration,
   getProject,
   getProjectPrepayment,
+  getStageNotice,
   getTask,
   listProjectFiles,
   listProjectHistory,
@@ -28,6 +29,7 @@ import { ConfigurationCard } from "@/modules/projects/ui/configuration-card";
 import { PermitsBoard } from "@/modules/projects/ui/permits-board";
 import { type ProjectTab, ProjectScreen } from "@/modules/projects/ui/project-screen";
 import type { TaskDetailView } from "@/modules/projects/ui/task-drawer";
+import { NoticePrompt } from "@/modules/notifications/ui/client-message-parts";
 import { linkedTaskViews } from "@/modules/tasks/ui/linked-tasks";
 import { LinkedTasksCard } from "@/modules/tasks/ui/linked-tasks-card";
 import { type ActorContext, can } from "@/platform/actor";
@@ -35,6 +37,7 @@ import { getDb } from "@/platform/db";
 import { DomainError } from "@/platform/problem";
 import { sortByLabel } from "@/ui";
 
+import { sendTemplates } from "../../_lib/client-messages";
 import { createRequestAction } from "../../procurement/actions";
 import { orNotFound } from "../../register/_lib";
 import {
@@ -43,6 +46,8 @@ import {
   attachPermitFilesAction,
   cancelPermitAction,
   movePermitAction,
+  postponeStageNoticeAction,
+  sendStageNoticeAction,
   setStepAction,
   updatePermitAction,
   assignTaskAction,
@@ -120,8 +125,10 @@ export default async function ProjectPage({
     if (openTask && openTask.projectId !== project.id) openTask = null;
   }
 
+  const notice = await stageNotice(actor, locale, project.id);
   return (
     <ProjectScreen
+      notice={notice}
       project={{
         id: project.id,
         number: project.number,
@@ -471,4 +478,28 @@ async function materialsFor(
     <div>{button}</div>
   ) : null;
   return { node, openByStage };
+}
+
+/** "Send the client a notice about this stage now?" (ADR-086); null when nothing to ask. */
+async function stageNotice(actor: ActorContext, locale: string, projectId: string) {
+  const notice = await getStageNotice(getDb(), actor, { projectId });
+  if (!notice) return null;
+  const [templates, t, ts] = await Promise.all([
+    sendTemplates(actor, "stage_notice", notice.stage),
+    getTranslations({ locale, namespace: "notifications.clientSend" }),
+    getTranslations({ locale, namespace: "projects.stages" }),
+  ]);
+  const stageLabel = ts(notice.stage as Stage);
+  return (
+    <NoticePrompt
+      title={t("stageNoticeTitle", { stage: stageLabel })}
+      description={t("stageNoticeHint")}
+      state={notice.state}
+      at={notice.at}
+      templates={templates}
+      hidden={{ projectId, stageLabel }}
+      send={sendStageNoticeAction}
+      postpone={postponeStageNoticeAction}
+    />
+  );
 }

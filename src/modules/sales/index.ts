@@ -101,3 +101,9 @@ export {
   type SalesContractLink,
   updateMilestones,
 } from "./service/contracts";
+export {
+  listPaymentNotices,
+  type PaymentNotice,
+  postponePaymentNotice,
+  sendPaymentNotice,
+} from "./service/notices";

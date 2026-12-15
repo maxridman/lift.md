@@ -347,3 +347,10 @@ export const listDeferralsSchema = z.object({
   clientId: z.uuid().optional(),
   status: z.enum(["requested", "approved", "rejected"]).optional(),
 });
+
+/** Debtor reminders (CRM revision 2 PR H2, ADR-086): one client or up to 300 at once. */
+export const sendDebtorRemindersSchema = z.object({
+  clientIds: z.array(z.uuid()).min(1).max(300),
+  templateId: z.uuid(),
+  channel: z.enum(["sms", "email", "both"]),
+});

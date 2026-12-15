@@ -6,6 +6,10 @@ import { vatPolicy } from "@/composition";
 import { runAction } from "@/modules/identity";
 import { createClientWithBuilding, createClientWithBuildingSchema } from "@/modules/register";
 import {
+  postponePaymentNotice,
+  postponePaymentNoticeSchema,
+  sendPaymentNotice,
+  sendPaymentNoticeSchema,
   createManualContract,
   createManualContractFormSchema,
   registerContract,
@@ -260,5 +264,22 @@ export async function updateMilestonesAction(raw: unknown) {
       revalidate: ["/[locale]/sales", "/[locale]/billing"],
       name: "sales.updateMilestones",
     },
+  );
+}
+
+/** Payment notices to the client: Now or Not now (CRM revision 2 PR H2, ADR-086). */
+export async function sendPaymentNoticeAction(raw: unknown) {
+  return runAction(raw, sendPaymentNoticeSchema, (ctx, i) => sendPaymentNotice(getDb(), ctx, i), {
+    revalidate: ["/[locale]/sales"],
+    name: "sales.sendPaymentNotice",
+  });
+}
+
+export async function postponePaymentNoticeAction(raw: unknown) {
+  return runAction(
+    raw,
+    postponePaymentNoticeSchema,
+    (ctx, i) => postponePaymentNotice(getDb(), ctx, i),
+    { revalidate: ["/[locale]/sales", "/[locale]/tasks"], name: "sales.postponePaymentNotice" },
   );
 }

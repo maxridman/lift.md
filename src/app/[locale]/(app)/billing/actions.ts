@@ -1,6 +1,8 @@
 "use server";
 
 import {
+  sendDebtorReminders,
+  sendDebtorRemindersSchema,
   addReceivable,
   addReceivableSchema,
   decideDeferral,
@@ -330,5 +332,15 @@ export async function updateReceivableTypeAction(raw: unknown) {
     updateReceivableTypeSchema,
     (ctx, i) => updateReceivableType(getDb(), ctx, i),
     { ...BILLING, name: "billing.updateReceivableType" },
+  );
+}
+
+/** Debtor reminders by SMS and email (CRM revision 2 PR H2, ADR-086). */
+export async function sendDebtorRemindersAction(raw: unknown) {
+  return runAction(
+    raw,
+    sendDebtorRemindersSchema,
+    (ctx, i) => sendDebtorReminders(getDb(), ctx, i),
+    { ...BILLING, name: "billing.sendDebtorReminders" },
   );
 }
