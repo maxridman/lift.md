@@ -28,7 +28,7 @@ import {
   touchVisit,
   type VisitRow,
 } from "../db/visits";
-import { actionsFor, encodeAction, stopReasonOf } from "../engine/actions";
+import { actionsFor, encodeAction, type QuickAction, stopReasonOf } from "../engine/actions";
 import { type CardFacts, type CardItem, type CardItemStatus, renderCard } from "../engine/card";
 import { causeId } from "../engine/ids";
 import { linkLocale, botText, wordsLocale } from "../engine/texts";
@@ -297,7 +297,25 @@ const KIND_KEY = {
   progress: "kindProgress",
   media: "kindMedia",
   other: "cardKindNote",
+  planned: "cardKindPlanned",
+  false_call: "cardKindFalseCall",
+  rescue: "cardKindRescue",
+  working: "cardKindWorking",
 } as const;
+
+/**
+ * How a card names an item: a stop that is not a breakdown reads "stopped, not
+ * broken" (Max 2026-12-14); a visit or note made by a CRM revision 2 button
+ * (planned maintenance, false call, rescue, still working) reads as that button.
+ */
+function cardKind(kind: string, proposal: unknown): string {
+  if (kind === "idle_start" && stopReasonOf(proposal) !== "breakdown") return "idle_halt";
+  const button = (proposal as { button?: unknown } | null)?.button;
+  if (kind === "visit" && (button === "planned" || button === "false_call" || button === "rescue"))
+    return button;
+  if (kind === "other" && button === "working") return "working";
+  return kind;
+}
 
 /** A card item with the suggestion it shows and the report it came from. */
 export interface VisitCardItem extends CardItem {
@@ -335,10 +353,7 @@ export async function visitCardFacts(tx: DbExecutor, visitRow: VisitRow, request
       ? [
           {
             // A stop that is not a breakdown reads "stopped, not broken" (Max 2026-12-14).
-            kind:
-              s.kind === "idle_start" && stopReasonOf(s.proposal) !== "breakdown"
-                ? "idle_halt"
-                : s.kind,
+            kind: cardKind(s.kind, s.proposal),
             detail: detailOf(s.kind, s.proposal),
             status,
             rejectReason: s.rejectReason,
@@ -416,7 +431,8 @@ export function cardTexts(t: Translate) {
   };
 }
 
-const ACTION_LABEL = {
+/** Each quick action's button label (shared by the card and the press answers). */
+export const ACTION_LABEL = {
   visit: "actionVisit",
   stopped: "actionStopped",
   halted: "actionHalted",
@@ -424,7 +440,13 @@ const ACTION_LABEL = {
   part: "actionPart",
   progress: "actionProgress",
   materials: "actionMaterials",
-} as const;
+  breakdown: "actionBreakdown",
+  planned: "actionPlanned",
+  false_call: "actionFalseCall",
+  other_problem: "actionOtherProblem",
+  working: "actionWorking",
+  rescue: "actionRescue",
+} as const satisfies Record<QuickAction, Parameters<Translate>[0]>;
 
 /** The lift's quick actions two a row (on the latest report), then Close visit. */
 export function cardKeyboard(t: Translate, messageId: string, visitId: string): InlineKeyboard {

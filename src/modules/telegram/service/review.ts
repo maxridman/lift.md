@@ -43,7 +43,7 @@ import {
   selectTranscripts,
   updateSuggestion,
 } from "../db/review";
-import { stopReasonOf } from "../engine/actions";
+import { stopReasonOf, visitLogKind } from "../engine/actions";
 import { linkLocale, botText } from "../engine/texts";
 import { QUERIES_LIMIT, rejectSuggestionSchema, reviewFormSchema, sectionSchema } from "../schemas";
 import { queueMessage } from "./outbound";
@@ -428,7 +428,7 @@ export async function confirmSuggestion(
             ctx,
             {
               elevatorId,
-              kind: s.kind === "visit" ? "maintenance_visit" : "note",
+              kind: s.kind === "visit" ? visitLogKind(s.proposal) : "note",
               occurredAt: at.toISOString(),
               body: text,
             },

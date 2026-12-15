@@ -26,9 +26,11 @@ import {
 import {
   ACTION_PERMISSION,
   actionsFor,
+  BREAKDOWN_ACTIONS,
   decodeAction,
   encodeAction,
   fitsTarget,
+  isLoggedNow,
   MAX_BUTTON_SUGGESTIONS,
   MAX_DETAIL,
   needsDetail,
@@ -43,13 +45,14 @@ import { QUESTION_MS } from "../engine/target";
 import type { InlineKeyboard } from "../ports";
 import type { TgMessage, TgUpdate } from "../schemas";
 import { queueMessage } from "./outbound";
-import { applyStatusNow } from "./status";
+import { applyLogNow, applyStatusNow } from "./status";
 import { lockSuggestion } from "../db/review";
 import { selectChatById } from "../db/chats";
 import { retireItem, showLiftCard } from "./lift-card";
 import { type IntakeStep, type Sender, senderOf, type Translate } from "./sender";
 import { SUGGESTION_CREATED } from "./structure";
 import {
+  ACTION_LABEL,
   askForPhoto,
   canReopen,
   decodeCloseVisit,
@@ -57,6 +60,7 @@ import {
   endVisit,
   refreshCard,
   reopenVisit,
+  visitCardFacts,
 } from "./visits";
 import {
   lockOpenVisit,
@@ -65,6 +69,7 @@ import {
   selectVisit,
   selectVisitMessages,
   selectVisitSuggestions,
+  type VisitRow,
 } from "../db/visits";
 import { selectOutbound } from "../db/outbound";
 
@@ -77,21 +82,15 @@ import { selectOutbound } from "../db/outbound";
  */
 type Callback = NonNullable<TgUpdate["callback_query"]>;
 
-const LABEL: Record<QuickAction, Parameters<Translate>[0]> = {
-  visit: "actionVisit",
-  stopped: "actionStopped",
-  halted: "actionHalted",
-  back: "actionBack",
-  part: "actionPart",
-  progress: "actionProgress",
-  materials: "actionMaterials",
-};
+const LABEL = ACTION_LABEL;
 const ASK: Partial<Record<QuickAction, Parameters<Translate>[0]>> = {
   stopped: "askStopped",
   halted: "askHalted",
   part: "askPart",
   progress: "askProgress",
   materials: "askMaterials",
+  other_problem: "askOtherProblem",
+  working: "askWorking",
 };
 
 const ADDED_TEXT = {
@@ -103,7 +102,15 @@ const ADDED_TEXT = {
 
 /** What a 'detail' conversation keeps: the action and when its button was pressed. */
 const detailSchema = z.strictObject({
-  action: z.enum(["stopped", "halted", "part", "progress", "materials"]),
+  action: z.enum([
+    "stopped",
+    "halted",
+    "part",
+    "progress",
+    "materials",
+    "other_problem",
+    "working",
+  ]),
   at: z.iso.datetime(),
   /** ✏️ on the lift card: the item the answer replaces (lift-card.ts). */
   replaces: z.uuid().optional(),
@@ -191,6 +198,12 @@ export async function answerQuickAction(
     return "button_refused";
   }
   const label = sender.t(LABEL[decoded.action]);
+  if (decoded.action === "breakdown") {
+    // Breakdown opens its follow-up buttons (CRM revision 2 T1): stopped (broken, or no
+    // power / other), still working, or a part needed; each then asks for the words.
+    await breakdownMenu(step, sender, chat, callback, root, remote);
+    return "action";
+  }
   if (!needsDetail(decoded.action)) {
     const added = await addSuggestion(step, sender, root, target, decoded.action, null, step.now);
     await toast(sender.t(ADDED_TEXT[added], { action: label }));
@@ -272,6 +285,33 @@ export async function answerQuickAction(
     at: step.now,
   });
   return "action";
+}
+
+/** Breakdown's follow-up buttons, in reply to the report (or under the private lift card). */
+async function breakdownMenu(
+  step: IntakeStep,
+  sender: Sender,
+  chat: ChatRow,
+  callback: Callback,
+  root: MessageRow,
+  remote: boolean,
+): Promise<void> {
+  const visitRow = root.visitId ? await selectVisit(step.tx, root.visitId) : undefined;
+  const lift = visitRow
+    ? (await visitCardFacts(step.tx, visitRow, step.requestId)).facts.lift
+    : "—";
+  const buttons = BREAKDOWN_ACTIONS.map((action) => ({
+    text: sender.t(LABEL[action]),
+    data: encodeAction(action, root.id),
+  }));
+  await queueMessage(step.tx, {
+    cause: ["cb", callback.id],
+    tgChatId: chat.tgChatId,
+    text: sender.t("askBreakdown", { lift }),
+    keyboard: [buttons.slice(0, 2), buttons.slice(2)],
+    ...(remote ? {} : { replyTo: root.tgMessageId }),
+    callbackId: callback.id,
+  });
 }
 
 async function groupApproved(tx: IntakeStep["tx"], chatId: string): Promise<boolean> {
@@ -635,6 +675,24 @@ export async function addSuggestion(
     (s) => s.status === "pending" && (s.proposal as { button?: unknown } | null)?.button === action,
   );
   if (!needsDetail(action) && pendingSame) return "duplicate";
+  // Planned maintenance, a false call or a rescue is recorded once a visit. The visit's
+  // lock (after the report's, as Close visit takes them) keeps two technicians from both
+  // recording it; one the office still has to decide may be pressed again.
+  if (isLoggedNow(action)) {
+    if (root.visitId) await lockVisit(tx, root.visitId);
+    const earlier = root.visitId
+      ? await selectVisitSuggestions(tx, root.visitId)
+      : await selectSuggestionsOfMessage(tx, root.id);
+    if (
+      earlier.some(
+        (s) =>
+          s.status === "confirmed" &&
+          (s.proposal as { button?: unknown } | null)?.button === action,
+      )
+    ) {
+      return "duplicate";
+    }
+  }
   // The unique (message, origin, position) index keeps decided rows too: positions only grow.
   const taken = buttons.reduce((max, s) => Math.max(max, s.position + 1), 0);
   if (taken >= MAX_BUTTON_SUGGESTIONS) return "full";
@@ -680,5 +738,55 @@ export async function addSuggestion(
     );
     if (applied) return "applied";
   }
+  // Planned maintenance, a false call or a rescue goes to the lift's history at once:
+  // nothing for the office to do (CRM revision 2 T1, Max 2026-12-15).
+  if (target.kind === "elevator" && isLoggedNow(action)) {
+    const logged = await applyLogNow(
+      step,
+      sender.actor,
+      root,
+      target.elevatorId,
+      action,
+      {
+        id,
+        version: 1,
+      },
+      detail ?? (await visitWordsOrNull(step, root)),
+    );
+    if (logged) return "applied";
+  }
   return "added";
+}
+
+/**
+ * A report that says people were freed from the lift (CRM revision 2 T1): a
+ * Rescue entry goes into the lift's history at once and the visit closes.
+ * Without the right to write the history it stays a suggestion for the office.
+ */
+export async function recordRescue(
+  step: IntakeStep,
+  sender: Sender,
+  chat: ChatRow,
+  messageId: string,
+  visitRow: VisitRow,
+  text: string,
+): Promise<void> {
+  const root = await lockMessage(step.tx, messageId);
+  if (!root || !can(sender.actor, ACTION_PERMISSION.elevator)) return;
+  // Locked like Close visit: a visit someone closed meanwhile is not closed twice.
+  const locked = await lockVisit(step.tx, visitRow.id);
+  if (!locked || locked.closedAt) return;
+  const target = { kind: "elevator" as const, elevatorId: visitRow.elevatorId };
+  const words = cleanText(withoutLiftCodes(text), MAX_DETAIL) || null;
+  const added = await addSuggestion(step, sender, root, target, "rescue", words, step.now);
+  if (added !== "applied") return;
+  await endVisit(step, sender.actor, locked, chat, sender.link.userId);
+}
+
+/** The visit's words, for a log entry's text; null when it said nothing. */
+async function visitWordsOrNull(step: IntakeStep, root: MessageRow): Promise<string | null> {
+  const words = root.visitId
+    ? await visitWords(step, root.visitId)
+    : cleanText(withoutLiftCodes(await wordsOf(step, root)), MAX_DETAIL);
+  return words || null;
 }

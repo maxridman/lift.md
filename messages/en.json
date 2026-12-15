@@ -1822,10 +1822,12 @@
     "logKinds": {
       "document": "Document",
       "emergency_call": "Emergency Call",
+      "false_call": "False Call",
       "inspection": "Inspection",
       "maintenance_visit": "Maintenance Visit",
       "note": "Note",
-      "repair": "Repair"
+      "repair": "Repair",
+      "rescue": "Rescue"
     },
     "idleReasons": {
       "awaiting_parts": "Awaiting Parts",
@@ -4114,7 +4116,20 @@
     "taskFromMedia": "Photo or file from {chat}",
     "taskFromChat": "Message from {chat}",
     "askMediaWords": "📷 Which elevator is this, and what is the problem? Pick below, or write or say the address (or entrance and street) or the elevator number, and the problem.",
-    "mediaNeedsWords": "📷 What is the problem at {lift}? Write it or say it in a voice note: photos alone don't tell the office."
+    "mediaNeedsWords": "📷 What is the problem at {lift}? Write it or say it in a voice note: photos alone don't tell the office.",
+    "actionBreakdown": "🛠 Breakdown",
+    "actionPlanned": "🧰 Planned maintenance",
+    "actionFalseCall": "📞 False call",
+    "actionOtherProblem": "❓ Other problem",
+    "actionWorking": "🟡 Still working",
+    "actionRescue": "🚨 Rescue",
+    "askBreakdown": "🛠 Breakdown at {lift}. Is the elevator stopped or still working? Is a part needed? Choose below, then describe the problem in text or a voice note.",
+    "askOtherProblem": "What is the problem? Write it or say it in a voice note.",
+    "askWorking": "The elevator still works. What is wrong? Write it or say it in a voice note.",
+    "cardKindPlanned": "planned maintenance",
+    "cardKindFalseCall": "false call",
+    "cardKindRescue": "rescue (people freed)",
+    "cardKindWorking": "fault, still working"
   },
   "telegram": {
     "groups": {

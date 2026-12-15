@@ -1,5 +1,6 @@
 import { recordAudit } from "@/modules/audit";
 import {
+  addServiceLogEntry,
   endIdlePeriod,
   getOpenIdlePeriod,
   recordIdlePeriod,
@@ -12,7 +13,7 @@ import { Conflict, DomainError } from "@/platform/problem";
 
 import type { MessageRow } from "../db/messages";
 import { updateSuggestion } from "../db/review";
-import { type QuickAction, type StopReason, stopReasonOf } from "../engine/actions";
+import { LOGGED_NOW, type QuickAction, type StopReason, stopReasonOf } from "../engine/actions";
 
 /**
  * A technician's own word changes the lift's status at once (Max,
@@ -104,4 +105,58 @@ function nextDay(day: string): string {
   const d = new Date(`${day}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() + 1);
   return d.toISOString().slice(0, 10);
+}
+
+/**
+ * Planned maintenance, a false call or a rescue (CRM revision 2 T1, Max
+ * 2026-12-15: "recorded, no action") goes into the lift's service log at
+ * once, written by the technician with their own `servicing.log.write`, and
+ * the button suggestion is marked confirmed so it never waits in Maintenance
+ * Queries. Answers false when servicing refuses: the office then decides.
+ */
+export async function applyLogNow(
+  step: { tx: DbExecutor; now: Date; requestId: string },
+  actor: ActorContext,
+  root: MessageRow,
+  elevatorId: string,
+  action: keyof typeof LOGGED_NOW,
+  suggestion: { id: string; version: number },
+  words: string | null,
+): Promise<boolean> {
+  const userId = actor.kind === "user" ? actor.userId : actor.onBehalfOf;
+  if (!userId || !can(actor, "servicing.log.write")) return false;
+  try {
+    await step.tx.transaction(async (sp) => {
+      const { id } = await addServiceLogEntry(
+        sp,
+        actor,
+        {
+          elevatorId,
+          kind: LOGGED_NOW[action],
+          occurredAt: step.now.toISOString(),
+          body: words?.slice(0, 2000) ?? null,
+        },
+        { source: { kind: "telegram", ref: root.id } },
+      );
+      const appliedRef = `servicing.service_log_entry:${id}`;
+      await updateSuggestion(sp, suggestion.id, {
+        status: "confirmed",
+        decidedBy: userId,
+        decidedAt: step.now,
+        appliedRef,
+        version: suggestion.version + 1,
+      });
+      await recordAudit(sp, actor, {
+        action: "telegram.suggestion.confirm",
+        entityType: "telegram_suggestion",
+        entityId: suggestion.id,
+        before: { status: "pending" },
+        after: { status: "confirmed", appliedRef, byTechnician: true },
+      });
+    });
+    return true;
+  } catch (error) {
+    if (error instanceof DomainError) return false;
+    throw error;
+  }
 }

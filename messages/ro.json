@@ -1822,10 +1822,12 @@
     "logKinds": {
       "document": "Document",
       "emergency_call": "Apel De Urgență",
+      "false_call": "Apel Fals",
       "inspection": "Inspecție",
       "maintenance_visit": "Vizită De Deservire",
       "note": "Notă",
-      "repair": "Reparație"
+      "repair": "Reparație",
+      "rescue": "Deblocare Oameni"
     },
     "idleReasons": {
       "awaiting_parts": "Așteptare Piese",
@@ -4114,7 +4116,20 @@
     "taskFromMedia": "Foto sau fișier din {chat}",
     "taskFromChat": "Mesaj din {chat}",
     "askMediaWords": "📷 Ce ascensor este și care e problema? Alegeți mai jos sau scrieți ori spuneți adresa (sau scara și strada) ori numărul ascensorului, și problema.",
-    "mediaNeedsWords": "📷 Care este problema la {lift}? Scrieți sau spuneți într-un mesaj vocal: fotografiile singure nu spun nimic biroului."
+    "mediaNeedsWords": "📷 Care este problema la {lift}? Scrieți sau spuneți într-un mesaj vocal: fotografiile singure nu spun nimic biroului.",
+    "actionBreakdown": "🛠 Defecțiune",
+    "actionPlanned": "🧰 Deservire planificată",
+    "actionFalseCall": "📞 Apel fals",
+    "actionOtherProblem": "❓ Altă problemă",
+    "actionWorking": "🟡 Funcționează încă",
+    "actionRescue": "🚨 Deblocare oameni",
+    "askBreakdown": "🛠 Defecțiune la {lift}. Ascensorul e oprit sau funcționează încă? E nevoie de o piesă? Alegeți mai jos, apoi descrieți problema în scris sau într-un mesaj vocal.",
+    "askOtherProblem": "Care este problema? Scrieți sau spuneți într-un mesaj vocal.",
+    "askWorking": "Ascensorul funcționează încă. Ce nu e în regulă? Scrieți sau spuneți într-un mesaj vocal.",
+    "cardKindPlanned": "deservire planificată",
+    "cardKindFalseCall": "apel fals",
+    "cardKindRescue": "deblocare oameni",
+    "cardKindWorking": "defecțiune, funcționează"
   },
   "telegram": {
     "groups": {

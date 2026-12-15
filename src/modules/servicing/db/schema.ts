@@ -203,7 +203,7 @@ export const serviceLogEntry = servicingSchema.table(
   (t) => [
     check(
       "service_log_kind_ck",
-      sql`${t.kind} IN ('maintenance_visit','repair','inspection','emergency_call','note','document')`,
+      sql`${t.kind} IN ('maintenance_visit','repair','inspection','emergency_call','note','document','false_call','rescue')`,
     ),
     check("service_log_body_ck", sql`${t.body} IS NULL OR char_length(${t.body}) <= 5000`),
     check("service_log_source_ck", sql`${t.source} IN ('web','qr','telegram','import')`),
