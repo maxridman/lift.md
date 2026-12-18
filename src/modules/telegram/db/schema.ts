@@ -595,6 +595,13 @@ export const visit = telegramSchema.table(
       .on(t.chatId, t.elevatorId)
       .where(sql`${t.closedAt} IS NULL`),
     index("visit_elevator_idx").on(t.elevatorId, t.day),
+    // The one-minute sweeps (bot v2 PR D): visits still open by day, closed ones to clean.
+    index("visit_open_day_idx")
+      .on(t.day)
+      .where(sql`${t.closedAt} IS NULL`),
+    index("visit_to_clean_idx")
+      .on(t.closedAt)
+      .where(sql`${t.closedAt} IS NOT NULL AND ${t.chatCleanedAt} IS NULL`),
     check(
       "visit_close_reason_ck",
       // 'button' is a close before CRM revision 2 T2 (no reason asked yet); done to other are
