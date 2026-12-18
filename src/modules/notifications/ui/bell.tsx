@@ -61,7 +61,8 @@ export function useBellItems(items: readonly NotificationItem[]): BellItem[] {
         if (
           n.template === "tasks.task.assigned" ||
           n.template === "tasks.task.done" ||
-          n.template === "tasks.task.reminder"
+          n.template === "tasks.task.reminder" ||
+          n.template === "tasks.task.reassigned"
         ) {
           const taskId = String(n.data.taskId ?? "");
           const key =
@@ -69,7 +70,9 @@ export function useBellItems(items: readonly NotificationItem[]): BellItem[] {
               ? "generalTaskAssigned"
               : n.template === "tasks.task.done"
                 ? "generalTaskDone"
-                : "generalTaskReminder";
+                : n.template === "tasks.task.reassigned"
+                  ? "generalTaskReassigned"
+                  : "generalTaskReminder";
           return {
             ...base,
             title: t(`${key}.title`),
@@ -197,6 +200,14 @@ export function useBellItems(items: readonly NotificationItem[]): BellItem[] {
             title: t("telegramChatPending.title"),
             body: t("telegramChatPending.body", { title: String(n.data.title ?? "") }),
             href: "/admin/telegram",
+          };
+        }
+        if (n.template === "telegram.visit.auto_closed") {
+          return {
+            ...base,
+            title: t("telegramVisitAutoClosed.title"),
+            body: t("telegramVisitAutoClosed.body", { lift: String(n.data.lift ?? "") }),
+            href: "/servicing/queries",
           };
         }
         if (n.template === "platform.outbox.gave_up") {

@@ -188,7 +188,7 @@ export async function seedDemoTelegram(
     await approveTelegramGroup(db, actor, { chatId: group.id, context });
   }
 
-  // Maintenance: three reports name their lift; one gives only the address and is picked on the bot's button.
+  // Maintenance: three reports name their lift; a fourth names none and joins the open visit.
   const stopped = await send(
     TECH,
     MAINTENANCE,
@@ -208,13 +208,14 @@ export async function seedDemoTelegram(
     ago(160),
   );
   const reports = [stopped, fixed, asked];
+  // A follow-up naming no lift joins the technician's open visit (bot v2, ADR-091).
   const noisy = await send(
     TECH,
     MAINTENANCE,
-    `Liftul de pe ${e1!.addressLine} face zgomot la oprire, verific mâine`,
+    "Butonul de la etajul 4 se blochează uneori, revin mâine cu piesa",
     ago(120),
   );
-  if (await pickFirst(TECH, noisy, ago(119))) reports.push(noisy);
+  reports.push(noisy);
   // Installation: a site report put on the first open project.
   const site = await send(
     FITTER,
@@ -239,7 +240,11 @@ export async function seedDemoTelegram(
   // The office confirmed one (a note in the lift's history) and rejected one.
   const pending = (await listQueries(db, actor, { section: "maintenance" })).reports;
   const itemOf = (report: { chatId: number; id: number }) =>
-    pending.find((r) => r.messageId === ids.get(report))?.suggestions[0];
+    pending.find((r) => {
+      const id = ids.get(report);
+      // A visit's card holds all its messages; the report may not be its first.
+      return r.messageId === id || r.entries.some((e) => e.messageId === id);
+    })?.suggestions[0];
   let confirmed = 0;
   let rejected = 0;
   const done = itemOf(fixed);

@@ -890,9 +890,28 @@ function folded(column: SQL) {
   return sql`translate(lower(${column}), ${FOLD_FROM}, ${FOLD_TO})`;
 }
 
+/**
+ * A servicing contract covers the lift `e` on the day (a live unit of a contract
+ * that is not terminated), or no condition without a day.
+ */
+function serviced(day: string | null | undefined): SQL {
+  if (!day) return sql`true`;
+  return sql`EXISTS (SELECT 1 FROM register.contract_unit su
+                       JOIN register.contract sk ON sk.id = su.contract_id
+                      WHERE su.elevator_id = e.id AND su.cancelled_at IS NULL
+                        AND su.coverage @> ${day}::date
+                        AND sk.kind = 'servicing' AND sk.status <> 'terminated')`;
+}
+
 export async function selectElevatorMatches(
   db: DbExecutor,
-  options: { words: readonly string[]; prefer: readonly string[]; limit: number },
+  options: {
+    words: readonly string[];
+    prefer: readonly string[];
+    limit: number;
+    /** Only lifts a servicing contract covers on this day (the maintenance group, bot v2). */
+    servicedOn?: string | null;
+  },
 ): Promise<
   {
     id: string;
@@ -955,7 +974,7 @@ export async function selectElevatorMatches(
           FROM register.elevator e
           JOIN register.building b ON b.id = e.building_id
           JOIN register.client c ON c.id = b.client_id
-         WHERE e.archived_at IS NULL AND e.status = 'active'
+         WHERE e.archived_at IS NULL AND e.status = 'active' AND ${serviced(options.servicedOn)}
       ) f
        WHERE ${options.words.length === 0 ? sql`f.preferred` : sql`f.score > 0`}
     ) m
@@ -981,7 +1000,13 @@ export async function selectElevatorMatches(
  */
 export async function selectElevatorsNear(
   db: DbExecutor,
-  options: { lat: number; lon: number; radiusM: number; limit: number },
+  options: {
+    lat: number;
+    lon: number;
+    radiusM: number;
+    limit: number;
+    servicedOn?: string | null;
+  },
 ): Promise<
   {
     id: string;
@@ -1013,7 +1038,7 @@ export async function selectElevatorsNear(
         FROM register.elevator e
         JOIN register.building b ON b.id = e.building_id
         JOIN register.client c ON c.id = b.client_id
-       WHERE e.archived_at IS NULL AND e.status = 'active'
+       WHERE e.archived_at IS NULL AND e.status = 'active' AND ${serviced(options.servicedOn)}
          AND b.lat IS NOT NULL
          AND coalesce(b.location_precision, 'house') IN ('exact', 'house')
          AND b.lat BETWEEN ${options.lat - dLat} AND ${options.lat + dLat}

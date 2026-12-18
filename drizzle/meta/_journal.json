@@ -631,6 +631,41 @@
       "when": 1797365483751,
       "tag": "0089_telegram_query_actions",
       "breakpoints": true
+    },
+    {
+      "idx": 90,
+      "version": "7",
+      "when": 1797579249785,
+      "tag": "0090_telegram_bot_v2_visits",
+      "breakpoints": true
+    },
+    {
+      "idx": 91,
+      "version": "7",
+      "when": 1797582113826,
+      "tag": "0091_telegram_bot_v2_cleanup",
+      "breakpoints": true
+    },
+    {
+      "idx": 92,
+      "version": "7",
+      "when": 1797583291879,
+      "tag": "0092_telegram_bot_v2_installation",
+      "breakpoints": true
+    },
+    {
+      "idx": 93,
+      "version": "7",
+      "when": 1797584162729,
+      "tag": "0093_tasks_in_progress",
+      "breakpoints": true
+    },
+    {
+      "idx": 94,
+      "version": "7",
+      "when": 1797584759842,
+      "tag": "0094_telegram_visit_sweep_idx",
+      "breakpoints": true
     }
   ]
 }

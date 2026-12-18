@@ -14,8 +14,12 @@ import { emit } from "@/platform/outbox";
 import { Conflict, NotFound, ValidationFailed } from "@/platform/problem";
 
 import {
+  appendLogFiles,
   type HistoryRow,
   insertLogEntry,
+  lockLogEntry,
+  nextLogFilePosition,
+  softDeleteLogEntry,
   insertLogFiles,
   selectBillableIdle,
   selectBillableParts,
@@ -25,7 +29,13 @@ import {
   selectLogFiles,
   countMonthOpenItems,
 } from "../db/records";
-import { addServiceLogEntrySchema, billingInputsSchema, elevatorHistorySchema } from "../schemas";
+import {
+  addServiceLogEntrySchema,
+  attachLogFilesSchema,
+  billingInputsSchema,
+  elevatorHistorySchema,
+  removeServiceLogEntrySchema,
+} from "../schemas";
 import { actingUserId, type Deps, mapConflicts } from "./common";
 import { LOG_FILES_ATTACHED } from "./transcripts";
 import { selectTranscripts } from "../db/transcripts";
@@ -135,6 +145,85 @@ export async function addServiceLogEntry(
     }),
   );
   return { id };
+}
+
+/**
+ * Takes back an entry the Telegram bot wrote at once (bot v2, ADR-091: a
+ * technician's note or a visit's extra status goes into the history before the
+ * office looks; the office may reject it). Only Telegram entries on the lift
+ * named, never a Rescue; the row is kept, marked deleted, and the reason is
+ * audited. Answers false when the entry was already gone.
+ */
+export async function removeServiceLogEntry(
+  db: DbExecutor,
+  ctx: ActorContext,
+  input: z.input<typeof removeServiceLogEntrySchema>,
+  deps: Pick<Deps, "now"> = {},
+): Promise<boolean> {
+  authorize(ctx, LOG);
+  const data = removeServiceLogEntrySchema.parse(input);
+  const now = (deps.now ?? (() => new Date()))();
+  return db.transaction(async (tx) => {
+    const row = await lockLogEntry(tx, data.entryId);
+    // Already gone (removed before): nothing to take back.
+    if (!row) return false;
+    if (row.elevatorId !== data.elevatorId) throw new NotFound();
+    // A rescue is recorded for good (CRM revision 2 T1); only notes and visit statuses go back.
+    if (row.source !== "telegram" || row.kind === "rescue") {
+      throw new Conflict("log_entry_not_removable");
+    }
+    await softDeleteLogEntry(tx, row.id, now);
+    await recordAudit(tx, ctx, {
+      action: "servicing.log.remove",
+      entityType: "service_log_entry",
+      entityId: row.id,
+      before: { deletedAt: null },
+      after: { deletedAt: now.toISOString(), reason: data.reason },
+    });
+    return true;
+  });
+}
+
+/**
+ * Adds files handed over to servicing (documents `transferFiles`) to a
+ * Telegram entry already in the history (bot v2: the note was written at once,
+ * its photos follow when the office confirms it).
+ */
+export async function attachLogFiles(
+  db: DbExecutor,
+  ctx: ActorContext,
+  input: z.input<typeof attachLogFilesSchema>,
+  deps: { transferredFileIds: readonly string[] },
+): Promise<boolean> {
+  authorize(ctx, LOG);
+  const data = attachLogFilesSchema.parse(input);
+  const fileIds = [...new Set(deps.transferredFileIds)];
+  return db.transaction(async (tx) => {
+    const row = await lockLogEntry(tx, data.entryId);
+    // Gone meanwhile: the caller writes a new entry instead.
+    if (!row) return false;
+    if (row.elevatorId !== data.elevatorId) throw new NotFound();
+    if (row.source !== "telegram") throw new Conflict("log_entry_not_telegram");
+    if (fileIds.length === 0) return true;
+    const owned = await describeFiles(
+      tx,
+      ctx,
+      { fileIds },
+      { ownerModule: "servicing", permission: LOG },
+    );
+    if (owned.length !== fileIds.length) throw new NotFound();
+    if ((await selectLinkedLogFiles(tx, fileIds)).length > 0) {
+      throw new Conflict("file_already_linked");
+    }
+    await appendLogFiles(tx, row.id, fileIds, await nextLogFilePosition(tx, row.id));
+    await recordAudit(tx, ctx, {
+      action: "servicing.log.attach",
+      entityType: "service_log_entry",
+      entityId: row.id,
+      after: { transferredFileIds: fileIds },
+    });
+    return true;
+  });
 }
 
 /**

@@ -1,3 +1,5 @@
+import { removeServiceLogEntry } from "@/modules/servicing";
+import { loggedEntryOf } from "./status";
 import { recordAudit } from "@/modules/audit";
 import { type ActorContext, can } from "@/platform/actor";
 import { todayInChisinau } from "@/platform/dates";
@@ -87,7 +89,7 @@ export async function showLiftCard(
     const own = await selectLatestInVisit(tx, visitRow.id, viewerTgId);
     keyboard = [
       ...itemRows(sender, items, viewerTgId),
-      ...(own ? cardKeyboard(sender.t, own.id, visitRow.id) : []),
+      ...(own ? cardKeyboard(sender.t, visitRow.id) : []),
     ];
   }
   await queueMessage(tx, {
@@ -100,25 +102,19 @@ export async function showLiftCard(
   });
 }
 
-/** ✏️ N and 🗑 N for the viewer's own items still waiting for the office. */
+/**
+ * ✏️ N for the viewer's own items still waiting for the office (bot v2, Max
+ * 2026-12-17: "Убрать корзину, оставить ✏️"; a withdraw press from an older
+ * card still works).
+ */
 function itemRows(sender: Sender, items: readonly VisitCardItem[], viewerTgId: number) {
   const rows: { text: string; data: string }[][] = [];
   items.forEach((item, i) => {
     if (item.status !== "pending" || item.tgUserId !== viewerTgId) return;
+    if (!EDIT_ACTION[item.kind]) return;
     const n = String(i + 1);
     rows.push([
-      ...(EDIT_ACTION[item.kind]
-        ? [
-            {
-              text: sender.t("buttonEditItem", { n }),
-              data: encodeItemPress("edit", item.suggestionId),
-            },
-          ]
-        : []),
-      {
-        text: sender.t("buttonWithdrawItem", { n }),
-        data: encodeItemPress("withdraw", item.suggestionId),
-      },
+      { text: sender.t("buttonEditItem", { n }), data: encodeItemPress("edit", item.suggestionId) },
     ]);
   });
   return rows.slice(-MAX_ITEM_ROWS);
@@ -132,9 +128,21 @@ function itemRows(sender: Sender, items: readonly VisitCardItem[], viewerTgId: n
 export async function retireItem(
   step: IntakeStep,
   actor: ActorContext,
-  item: { id: string; version: number },
+  item: { id: string; version: number; appliedRef?: string | null; elevatorId?: string | null },
   how: "withdraw" | "edit" | "button",
 ): Promise<void> {
+  // A note already written into the history leaves it with the item (bot v2, ADR-091).
+  const entryId = loggedEntryOf(item.appliedRef ?? null);
+  if (entryId && item.elevatorId) {
+    await removeServiceLogEntry(
+      step.tx,
+      actor,
+      { entryId, elevatorId: item.elevatorId, reason: `telegram: ${how}` },
+      {
+        now: () => step.now,
+      },
+    );
+  }
   await updateSuggestion(step.tx, item.id, {
     // Superseded is not an office decision: decided_at stays empty (suggestion_decided_ck).
     status: "superseded",

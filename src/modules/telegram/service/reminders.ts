@@ -24,8 +24,9 @@ import { type IntakeStep, senderOf } from "./sender";
 /**
  * Reminders for stops left open (M5 phase 9, ADR-063, F8). Every morning a
  * confirmed stop that began at least a day ago and has no return day yet
- * reminds one person in their private chat: the lift's first assigned
- * technician with a linked Telegram account, else whoever reported the stop.
+ * reminds one person in their private chat: whoever reported the stop (bot
+ * v2, Max 2026-12-17), else the lift's first assigned technician with a
+ * linked Telegram account.
  * At most one a day and three in all per stop; none while a "back in
  * service" suggestion already waits for review. The button under it becomes
  * a "back in service" suggestion for the office, like a quick action.
@@ -113,9 +114,9 @@ async function remindStop(
   });
 }
 
-/** The first assigned technician who may still act on it, else the reporter. */
+/** Whoever reported the stop (bot v2), else the first assigned technician who may act on it. */
 async function recipient(step: IntakeStep, stop: OpenStop) {
-  for (const userId of [...new Set([...stop.assigneeIds, stop.reportedBy])]) {
+  for (const userId of [...new Set([stop.reportedBy, ...stop.assigneeIds])]) {
     const link = await selectLiveLinkByUser(step.tx, userId);
     if (!link) continue;
     const sender = await senderOf(step, link, {});

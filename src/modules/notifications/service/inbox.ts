@@ -68,6 +68,8 @@ const TEMPLATES = {
   // A general task given to someone, and its giver told it is done (ADR-076).
   "tasks.task.assigned": { permission: "tasks.work", data: GENERAL_TASK_DATA },
   "tasks.task.done": { permission: "tasks.work", data: GENERAL_TASK_DATA },
+  // A task moved from you to someone else (bot v2, ADR-093).
+  "tasks.task.reassigned": { permission: "tasks.work", data: GENERAL_TASK_DATA },
   // A reminder someone set on an open task (ADR-083), every N hours 08:00 to 20:00.
   "tasks.task.reminder": { permission: "tasks.work", data: GENERAL_TASK_DATA },
   // A sticker print job failed or was lost (ADR-072): to whoever sent it.
@@ -152,6 +154,11 @@ const TEMPLATES = {
   "telegram.chat.pending": {
     permission: "telegram.chats.manage",
     data: z.strictObject({ title: z.string().min(1).max(255) }),
+  },
+  // A maintenance visit still open at 20:00 Chisinau was closed by the bot (bot v2, ADR-091).
+  "telegram.visit.auto_closed": {
+    permission: "servicing.idle.confirm",
+    data: z.strictObject({ lift: z.string().min(1).max(255) }),
   },
   "platform.outbox.gave_up": {
     permission: "admin.jobs.read",

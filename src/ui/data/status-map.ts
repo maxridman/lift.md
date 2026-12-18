@@ -192,6 +192,8 @@ export const STATUS_MAP = {
   },
   task: {
     open: { tone: "info", icon: CircleDashed },
+    // An open task its assignee took on (bot v2, ADR-093).
+    in_progress: { tone: "info", icon: CircleDot },
     done: { tone: "success", icon: CircleCheck },
     cancelled: { tone: "neutral", icon: Ban },
   },

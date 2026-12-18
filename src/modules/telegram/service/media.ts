@@ -14,7 +14,9 @@ import {
   setMediaStatus,
 } from "../db/messages";
 import { linkLocale, botText } from "../engine/texts";
-import type { TelegramGateway } from "../ports";
+import { qrTokenIn } from "../engine/target";
+import type { QrReader, TelegramGateway } from "../ports";
+import { targetFromSticker } from "./intake";
 import { botActor, queueMessage } from "./outbound";
 import { insertTranscript } from "../db/suggestions";
 import { TRANSCRIPT_READY, VOICE_STORED } from "./voice";
@@ -26,7 +28,7 @@ import { TRANSCRIPT_READY, VOICE_STORED } from "./voice";
  * documents before anyone can open it. The cloud Bot API serves files up to
  * 20 MB; our own bot-api server (TELEGRAM_API_ROOT) up to the ADR-018 limits.
  */
-export const MEDIA_RECEIVED = "telegram.media.received.v1";
+export { MEDIA_RECEIVED } from "./media-events";
 export const FETCH_SUBSCRIBER = "telegram.fetch-media";
 
 const MB = 1024 * 1024;
@@ -50,6 +52,8 @@ export interface FetchDeps {
   storage: ObjectStorage;
   /** What the gateway can serve: CLOUD_FILE_LIMIT, or more through the local server. */
   maxDownloadBytes: number;
+  /** Reads a photographed QR sticker (bot v2); unset, photos never name a lift. */
+  qrReader?: QrReader;
   now?: () => Date;
 }
 
@@ -100,7 +104,41 @@ export async function fetchMedia(
     if (error instanceof DomainError) return finish(db, job, "failed", null, error.code);
     throw error;
   }
-  return finish(db, job, "stored", fileId, null, media.kind);
+  // Read before the transaction (CPU work); applied in it, so a retry redoes both.
+  const sticker =
+    media.kind === "photo" && message.status === "awaiting_target"
+      ? await stickerIn(deps.qrReader, bytes)
+      : null;
+  return finish(
+    db,
+    job,
+    "stored",
+    fileId,
+    null,
+    media.kind,
+    sticker ? { token: sticker, messageId: message.id, now: now() } : undefined,
+  );
+}
+
+/**
+ * The first lift sticker's token among a photo's QR codes. The photo is not
+ * yet scanned: zxing reads it inside WebAssembly, and a photo it can't read
+ * just names no lift.
+ */
+async function stickerIn(reader: QrReader | undefined, bytes: Uint8Array): Promise<string | null> {
+  if (!reader) return null;
+  let codes: string[];
+  try {
+    codes = await reader.read(bytes);
+  } catch {
+    // An unreadable photo names no lift; the question stays for the sender.
+    return null;
+  }
+  for (const code of codes) {
+    const token = qrTokenIn(code.slice(0, 500));
+    if (token) return token;
+  }
+  return null;
 }
 
 async function finish(
@@ -110,11 +148,19 @@ async function finish(
   fileId: string | null,
   reason: string | null,
   kind?: string,
+  sticker?: { token: string; messageId: string; now: Date },
 ): Promise<{ outcome: FetchOutcome }> {
   return db.transaction(async (tx) => {
     const locked = await lockMedia(tx, job.mediaId);
     if (!locked || locked.status !== "pending") return { outcome: "done" as const };
     await setMediaStatus(tx, job.mediaId, status, fileId);
+    if (sticker) {
+      await targetFromSticker(
+        { tx, now: sticker.now, requestId: job.eventId },
+        sticker.messageId,
+        sticker.token,
+      );
+    }
     if (status === "stored" && (kind === "voice" || kind === "audio")) {
       // The scan may have finished before this commit; this event covers that order.
       await emit(tx, botActor(job.eventId), {

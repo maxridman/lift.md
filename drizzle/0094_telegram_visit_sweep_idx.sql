@@ -1,0 +1,3 @@
+-- Telegram bot v2 (ADR-091): partial indexes for the one-minute auto-close and cleanup sweeps.
+CREATE INDEX "visit_open_day_idx" ON "telegram"."visit" USING btree ("day") WHERE "telegram"."visit"."closed_at" IS NULL;--> statement-breakpoint
+CREATE INDEX "visit_to_clean_idx" ON "telegram"."visit" USING btree ("closed_at") WHERE "telegram"."visit"."closed_at" IS NOT NULL AND "telegram"."visit"."chat_cleaned_at" IS NULL;

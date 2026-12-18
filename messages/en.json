@@ -280,7 +280,8 @@
     "task": {
       "open": "Open",
       "done": "Done",
-      "cancelled": "Cancelled"
+      "cancelled": "Cancelled",
+      "in_progress": "In Progress"
     },
     "purchaseRequest": {
       "new": "New",
@@ -2616,6 +2617,10 @@
         "title": "New Telegram group",
         "body": "The bot was added to the group \"{title}\". Approve it with a context or block it."
       },
+      "telegramVisitAutoClosed": {
+        "title": "Visit closed automatically",
+        "body": "The visit on {lift} was closed at 20:00: the technician gave no reason."
+      },
       "generalTaskAssigned": {
         "title": "A Task for You",
         "body": "{title}"
@@ -2626,6 +2631,10 @@
       },
       "generalTaskReminder": {
         "title": "Task Reminder",
+        "body": "{title}"
+      },
+      "generalTaskReassigned": {
+        "title": "Task Moved",
         "body": "{title}"
       }
     },
@@ -3994,8 +4003,8 @@
     "contextInstallation": "installation",
     "unlinked": "Your Telegram account was unlinked from lift.md.",
     "help": "Send photos, videos, voice notes or text about a lift or a project. Commands: /mylifts, /mytasks, /myday, /problems, /language, /help. Mention a colleague (@name) in the group to give them a task.",
-    "askLift": "Which lift is this about? Pick one, or write or say the address or the lift code.",
-    "askLiftNoMatch": "Which lift is this about? Write or say the address or the lift code (for example L-000123).",
+    "askLift": "Which elevator is this about? Pick one below, or send your location 📍, the code or link from the QR sticker (for example L-000123), or write or say the address.",
+    "askLiftNoMatch": "Which elevator is this about? Send your location 📍, the code or link from the QR sticker (for example L-000123), or write or say the address.",
     "askProject": "Which project is this about?",
     "askSearch": "Write the address, the client or the lift code (for example L-000123).",
     "searchNone": "I found no lift for that. Try another address or the lift code.",
@@ -4057,12 +4066,12 @@
     "heard": "I heard: “{words}”.",
     "notFoundLift": "I found no lift for “{words}”. Write the street and house number, for example “Cuza Vodă 1 entrance 2”, or the lift code (L-000123).",
     "notFoundProject": "I found no open project for “{words}”. Write the project number or name.",
-    "notHeard": "I couldn't make out the voice note. Write the address or the lift code (for example L-000123).",
+    "notHeard": "I couldn't make out the voice note. Send your location 📍, the code from the QR sticker (for example L-000123), or write the address.",
     "quoted": "“{text}”",
     "understoodProblemAt": "Got it: {problem} ({address}).",
     "understoodProblem": "Got it: {problem}.",
     "understoodAt": "Got it: {address}.",
-    "askAddress": "Which address? Write or say the street, house number and entrance, or the lift code on the sticker.",
+    "askAddress": "Which address? Send your location 📍, the code or link from the QR sticker, or write or say the street, house number and entrance.",
     "notInRegister": "I can't find “{address}” in the register. Write the code on the sticker (for example L-000123) or press Other.",
     "confirmOne": "Is this the lift?",
     "pickOne": "Which of these lifts?",
@@ -4117,7 +4126,7 @@
     "mentionNotLinked": "{name} is not linked to the CRM, so I can't give them a task.",
     "taskFromMedia": "Photo or file from {chat}",
     "taskFromChat": "Message from {chat}",
-    "askMediaWords": "📷 Which elevator is this, and what is the problem? Pick below, or write or say the address (or entrance and street) or the elevator number, and the problem.",
+    "askMediaWords": "📷 Which elevator is this, and what is the problem? Pick below, or send your location 📍, the code from the QR sticker, or write or say the address. And describe the problem.",
     "mediaNeedsWords": "📷 What is the problem at {lift}? Write it or say it in a voice note: photos alone don't tell the office.",
     "actionBreakdown": "🛠 Breakdown",
     "actionPlanned": "🧰 Planned maintenance",
@@ -4130,6 +4139,10 @@
     "askWorking": "The elevator still works. What is wrong? Write it or say it in a voice note.",
     "cardKindPlanned": "planned maintenance",
     "cardKindFalseCall": "false call",
+    "visitAutoClosed": "🌙 Visit on {lift} closed automatically at 20:00: the technician gave no reason.",
+    "closedAuto": "automatically at 20:00, no reason given",
+    "cardKindBreakdown": "breakdown",
+    "cardKindOtherProblem": "other problem",
     "cardKindRescue": "rescue (people freed)",
     "cardKindWorking": "fault, still working",
     "closeReasonDone": "✅ Done",
@@ -4151,7 +4164,29 @@
     "blocksLaunchNo": "✅ No",
     "blocksLaunchSaved": "Saved.",
     "blocksLaunchNotYours": "Only the person who reported it can answer.",
-    "blocksLaunchNothing": "Nothing left to mark: this problem was already solved or closed."
+    "blocksLaunchNothing": "Nothing left to mark: this problem was already solved or closed.",
+    "closeStateInService": "🟢 Working",
+    "closeStateOutOfService": "🔴 Not working",
+    "askCloseState": "{lift}: is the elevator working or not?",
+    "askNeedParts": "Are parts needed?",
+    "buttonYes": "Yes",
+    "buttonNo": "No",
+    "askPartPhoto": "📷 Send a photo of the part and write or say what exactly to buy.",
+    "askStopReason": "Why is the elevator not working? Write it or say it in a voice note.",
+    "actionProblem": "⚠️ There is a problem",
+    "askProblem": "What is the problem? Write it or say it in a voice note.",
+    "askProjectLift": "Which elevator of project {project}?",
+    "buttonWholeProject": "Whole project",
+    "taskStartButton": "🛠 Take it on",
+    "taskReassignButton": "👤 Reassign",
+    "taskStarted": "🛠 Task in progress: {title}",
+    "taskAlreadyStarted": "This task is already in progress.",
+    "taskPickAssignee": "Who should get the task “{title}”?",
+    "taskMoreButton": "More ▶",
+    "taskReassigned": "👤 Task “{title}” given to {name}.",
+    "taskCantChange": "I can't change this task. Open it in the CRM: Overview > Tasks.",
+    "taskNoOneToAssign": "No one to give it to: no other staff linked to Telegram.",
+    "taskAlreadyTheirs": "That person already has this task."
   },
   "telegram": {
     "groups": {
@@ -4163,6 +4198,7 @@
       "context": "Context",
       "bot": "Bot",
       "botLeft": "Removed",
+      "botCannotDelete": "Not an admin: can't delete messages",
       "added": "Added",
       "actions": "Actions",
       "approve": "Approve",

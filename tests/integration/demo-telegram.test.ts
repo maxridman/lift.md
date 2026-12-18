@@ -8,7 +8,13 @@ import { seedDemoTelegram } from "../../scripts/seed/demo-telegram";
 import { periodLock } from "../../src/composition";
 import { createAuth, syncCatalog } from "../../src/modules/identity";
 import { createProject } from "../../src/modules/projects";
-import { createBuilding, createClient, createElevator } from "../../src/modules/register";
+import {
+  attachElevatorToContract,
+  createBuilding,
+  createClient,
+  createContract,
+  createElevator,
+} from "../../src/modules/register";
 import { listQueries, listTelegramGroups, listTelegramUsers } from "../../src/modules/telegram";
 import { PERMISSION_CODES, type UserActor } from "../../src/platform/actor";
 import { createSecretBox } from "../../src/platform/crypto";
@@ -49,7 +55,22 @@ describeWithDb("demo Telegram seed", () => {
         type: "residential",
         addressLine: `str. Demo ${i + 10}`,
       });
-      await createElevator(db, admin, { buildingId, entrance: "1" });
+      const { id: elevatorId } = await createElevator(db, admin, { buildingId, entrance: "1" });
+      // As in the demo register: a servicing contract covers each lift (the maintenance group
+      // finds only those, ADR-091).
+      const { id: contractId } = await createContract(db, admin, {
+        clientId,
+        number: `C-DEMO-TG-${i}`,
+        signedOn: "2026-12-01",
+        validFrom: "2026-12-01",
+        idleFeePolicy: "pro_rata_calendar_days",
+      });
+      await attachElevatorToContract(
+        db,
+        admin,
+        { contractId, elevatorId, coverageFrom: "2026-12-01" },
+        { periodLock, now: () => new Date("2026-12-14T08:00:00Z") },
+      );
       firstClient ||= clientId;
       firstBuilding ||= buildingId;
     }
@@ -88,9 +109,10 @@ describeWithDb("demo Telegram seed", () => {
     const users = await listTelegramUsers(db, admin, {});
     expect(users).toHaveLength(2);
     const maintenance = await listQueries(db, admin, { section: "maintenance" });
-    // Both open lift reports are on the same lift and day, so they share one visit (one query).
-    expect(maintenance.reports).toHaveLength(1);
-    expect(maintenance.reports[0]!.entries).toHaveLength(2);
+    // The stop stays open; the follow-up naming no lift joined the button visit (ADR-091),
+    // so that visit's card shows both messages and keeps the follow-up's item open.
+    expect(maintenance.reports).toHaveLength(2);
+    expect(maintenance.reports.map((r) => r.entries.length).sort()).toEqual([1, 2]);
     expect(maintenance.reports.every((r) => r.senderName === "Demo Ion")).toBe(true);
     const installation = await listQueries(db, admin, { section: "installation" });
     expect(installation.reports).toHaveLength(1);

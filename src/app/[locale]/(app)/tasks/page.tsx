@@ -83,6 +83,7 @@ export default async function TasksPage({
       title: task.title,
       description: task.description,
       status: task.status as TaskView["status"],
+      inProgress: task.status === "open" && task.startedAt !== null,
       assignee: names.get(task.assigneeId) ?? "—",
       givenBy: names.get(task.createdBy) ?? "—",
       dueOn: task.dueOn,

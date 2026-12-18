@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { type ActorContext, authorize, type PermissionCode } from "@/platform/actor";
 import { todayInChisinau } from "@/platform/dates";
-import type { Db } from "@/platform/db/transaction";
+import type { Db, DbExecutor } from "@/platform/db/transaction";
 import { decodeCursor, encodeCursor, type Page } from "@/platform/pagination";
 import { NotFound, ValidationFailed } from "@/platform/problem";
 
@@ -203,7 +203,7 @@ export type ElevatorListItem = ElevatorListRow;
 export type { ClientListRow };
 
 export async function listElevators(
-  db: Db,
+  db: DbExecutor,
   ctx: ActorContext,
   input: z.input<typeof listElevatorsSchema>,
   deps: Deps = {},

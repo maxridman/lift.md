@@ -94,8 +94,6 @@ export function worthAsking(kind: MessageKind, text: string, hasMatches: boolean
 
 /** A typed text this short that names a lift answers the open question; longer ones are new reports. */
 export const MAX_TYPED_ANSWER = 40;
-/** Past this many reports from one sender in one chat in 10 minutes, the bot stops asking (office review). */
-export const MAX_ASKS_PER_10_MIN = 15;
 
 /**
  * Paid provider calls a day (Chisinau), per sender and for everyone together

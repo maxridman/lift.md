@@ -1,10 +1,13 @@
+import type { DbExecutor } from "@/platform/db/transaction";
 import { z } from "zod";
 
 import { recordAudit } from "@/modules/audit";
-import { can } from "@/platform/actor";
+import { getOpenIdlePeriod, noteIdlePeriod } from "@/modules/servicing";
+import { can, systemActor } from "@/platform/actor";
 import { todayInChisinau } from "@/platform/dates";
 import { newId } from "@/platform/ids";
 import { emit } from "@/platform/outbox";
+import { DomainError } from "@/platform/problem";
 
 import type { ChatRow } from "../db/chats";
 import type { LinkRow } from "../db/links";
@@ -15,6 +18,7 @@ import {
   type MessageRow,
   saveConversation,
   type Target,
+  targetColumns,
   targetOf,
 } from "../db/messages";
 import {
@@ -45,7 +49,7 @@ import { QUESTION_MS } from "../engine/target";
 import type { InlineKeyboard } from "../ports";
 import type { TgMessage, TgUpdate } from "../schemas";
 import { queueMessage } from "./outbound";
-import { applyLogNow, applyStatusNow } from "./status";
+import { applyLogNow, applyNoteNow, applyStatusNow } from "./status";
 import { lockSuggestion } from "../db/review";
 import { selectChatById } from "../db/chats";
 import { retireItem, showLiftCard } from "./lift-card";
@@ -57,6 +61,7 @@ import {
   askForPhoto,
   canReopen,
   closeReasonKeyboard,
+  partsKeyboard,
   decodeCloseVisit,
   decodeReopenVisit,
   endVisit,
@@ -71,6 +76,8 @@ import {
   selectVisit,
   selectVisitMessages,
   selectVisitSuggestions,
+  type CloseReason,
+  type CloseState,
   type VisitRow,
 } from "../db/visits";
 import { selectOutbound } from "../db/outbound";
@@ -90,6 +97,7 @@ const ASK: Partial<Record<QuickAction, Parameters<Translate>[0]>> = {
   halted: "askHalted",
   part: "askPart",
   progress: "askProgress",
+  problem: "askProblem",
   materials: "askMaterials",
   other_problem: "askOtherProblem",
   working: "askWorking",
@@ -109,6 +117,7 @@ const detailSchema = z.strictObject({
     "halted",
     "part",
     "progress",
+    "problem",
     "materials",
     "other_problem",
     "working",
@@ -116,6 +125,15 @@ const detailSchema = z.strictObject({
   at: z.iso.datetime(),
   /** ✏️ on the lift card: the item the answer replaces (lift-card.ts). */
   replaces: z.uuid().optional(),
+  /** Bot v2's close flow: the visit closes with this state once answered. */
+  close: z.enum(["in_service", "out_of_service"]).optional(),
+});
+
+/** Bot v2: the reason a lift is not working, asked on closing; it becomes the stop's note. */
+const stopReasonSchema = z.strictObject({
+  action: z.literal("stop_reason"),
+  at: z.iso.datetime(),
+  close: z.literal("out_of_service"),
 });
 
 /** The buttons for a report with this target, two a row; none where the sender may not act. */
@@ -443,7 +461,7 @@ const MIN_REASON = 8;
 function supersede(
   step: IntakeStep,
   sender: Sender,
-  model: { id: string; version: number },
+  model: { id: string; version: number; appliedRef?: string | null; elevatorId?: string | null },
 ): Promise<void> {
   return retireItem(step, sender.actor, model, "button");
 }
@@ -464,6 +482,11 @@ export async function answerDetail(
 ): Promise<void> {
   const { tx } = step;
   await closeConversation(tx, chat.id, conversation.tgUserId, step.now);
+  const why = stopReasonSchema.safeParse(conversation.options);
+  if (why.success) {
+    await answerStopReason(step, chat, conversation, sender, message, text);
+    return;
+  }
   const parsed = detailSchema.safeParse(conversation.options);
   const root = await lockMessage(tx, conversation.rootMessageId);
   const target = root ? targetOf(root) : null;
@@ -513,6 +536,13 @@ export async function answerDetail(
   if (old && (added === "added" || added === "applied")) {
     await retireItem(step, sender.actor, old.suggestion, "edit");
   }
+  if (parsed.data.close && root.visitId) {
+    // The part asked on closing: the visit closes with the state given (bot v2).
+    // A visit already holding the most items says so, rather than dropping the part silently.
+    if (added === "full") await reply(ADDED_TEXT.full, { action: sender.t(LABEL[action]) });
+    await closeAnswered(step, sender, chat, conversation, message, root, parsed.data.close);
+    return;
+  }
   if (root.visitId && added !== "full") {
     // The card shows the answer; the question leaves the chat (Max 2026-12-14).
     const prompt = await selectOutbound(tx, conversation.promptOutboundId);
@@ -534,6 +564,109 @@ export async function answerDetail(
     return;
   }
   await reply(ADDED_TEXT[added], { action: sender.t(LABEL[action]) });
+}
+
+/**
+ * The answer to "why is the lift not working?" (bot v2): the words become the
+ * reason of the stop the sender recorded on closing; a stop someone else
+ * reported, or one the office confirmed, gets them as a note for the office
+ * instead. The visit then closes as out of service.
+ */
+async function answerStopReason(
+  step: IntakeStep,
+  chat: ChatRow,
+  conversation: ConversationRow,
+  sender: Sender,
+  message: TgMessage,
+  text: string,
+): Promise<void> {
+  const { tx } = step;
+  const root = await lockMessage(tx, conversation.rootMessageId);
+  const target = root ? targetOf(root) : null;
+  const reply = async (key: "actionStale" | "visitAlreadyClosed"): Promise<void> => {
+    await queueMessage(tx, {
+      cause: ["detail", message.chat.id, message.message_id],
+      tgChatId: chat.tgChatId,
+      replyTo: message.message_id,
+      text: sender.t(key),
+    });
+  };
+  // The answer never vanishes silently: a stale question says so.
+  if (!root?.visitId || target?.kind !== "elevator") return reply("actionStale");
+  const visit = await selectVisit(tx, root.visitId);
+  if (!visit || visit.closedAt) return reply("visitAlreadyClosed");
+  const words = cleanText(text, 1000);
+  if (!words) return reply("actionStale");
+  const reader = systemActor("worker:telegram.close", ["servicing.read"], {
+    requestId: step.requestId,
+  });
+  const open = await getOpenIdlePeriod(tx, reader, { elevatorId: target.elevatorId });
+  let noted = false;
+  if (open?.status === "reported" && can(sender.actor, "servicing.idle.write")) {
+    try {
+      await tx.transaction((sp) =>
+        noteIdlePeriod(sp, sender.actor, { idlePeriodId: open.id, note: words }),
+      );
+      noted = true;
+    } catch (error) {
+      if (!(error instanceof DomainError)) throw error;
+    }
+  }
+  if (!noted) {
+    await addSuggestion(step, sender, root, target, "other_problem", words, step.now);
+  }
+  await closeAnswered(step, sender, chat, conversation, message, root, "out_of_service");
+}
+
+/** Whether an open 'detail' question is the close flow's last one (bot v2). */
+export function isCloseQuestion(conversation: ConversationRow): boolean {
+  const options = conversation.options as { close?: unknown } | null;
+  return typeof options?.close === "string";
+}
+
+/**
+ * A voice note answering the close flow's last question (bot v2: "напишите
+ * или скажите голосом"): the note joined the visit like any report, and its
+ * transcript reaches the office through the usual sorting; the visit closes.
+ */
+export async function closeFromVoice(
+  step: IntakeStep,
+  chat: ChatRow,
+  conversation: ConversationRow,
+  sender: Sender,
+  message: TgMessage,
+): Promise<void> {
+  const close = (conversation.options as { close?: unknown } | null)?.close;
+  if (close !== "in_service" && close !== "out_of_service") return;
+  await closeConversation(step.tx, chat.id, conversation.tgUserId, step.now);
+  const root = await lockMessage(step.tx, conversation.rootMessageId);
+  if (!root) return;
+  await closeAnswered(step, sender, chat, conversation, message, root, close);
+}
+
+/** Ends the visit after the close flow's last answer; the question leaves the chat. */
+async function closeAnswered(
+  step: IntakeStep,
+  sender: Sender,
+  chat: ChatRow,
+  conversation: ConversationRow,
+  message: TgMessage,
+  root: MessageRow,
+  state: CloseState,
+): Promise<void> {
+  const { tx } = step;
+  const visit = root.visitId ? await lockVisit(tx, root.visitId) : undefined;
+  const visitChat = visit ? await selectChatById(tx, visit.chatId) : undefined;
+  if (!visit || visit.closedAt || !visitChat) return;
+  await endVisit(step, sender.actor, visit, visitChat, sender.link.userId, state);
+  const prompt = await selectOutbound(tx, conversation.promptOutboundId);
+  await queueMessage(tx, {
+    cause: ["detail", message.chat.id, message.message_id],
+    tgChatId: chat.tgChatId,
+    text: sender.t("visitClosed"),
+    toast: true,
+    ...(prompt?.tgMessageId ? { clearMessageId: prompt.tgMessageId } : {}),
+  });
 }
 
 /**
@@ -586,13 +719,12 @@ export async function closeVisitPress(
     return "button_refused";
   }
   if (!decoded?.reason) {
-    // Close visit asks why (CRM revision 2 T2, Max 2026-12-15): Done, Needs parts, Will
-    // return or Other; the visit closes on the answer.
+    // Bot v2 (ADR-091, Max 2026-12-17): Close visit asks the lift's state first.
     const { facts } = await visitCardFacts(tx, visit, step.requestId);
     await queueMessage(tx, {
       cause: ["cb", callback.id],
       tgChatId: chat.tgChatId,
-      text: sender.t("askCloseReason", { lift: facts.lift }),
+      text: sender.t("askCloseState", { lift: facts.lift }),
       keyboard: closeReasonKeyboard(sender.t, visit.id),
       ...(remote || !callback.message ? {} : { replyTo: callback.message.message_id }),
       callbackId: callback.id,
@@ -600,16 +732,77 @@ export async function closeVisitPress(
     return "action";
   }
   const target = { kind: "elevator" as const, elevatorId: visit.elevatorId };
-  // Done: a visit with no Visit done yet gets one for the office.
-  const hasVisit = (await selectVisitSuggestions(tx, visit.id)).some(
-    (s) => s.kind === "visit" && s.status !== "rejected",
-  );
-  if (decoded.reason === "done" && !hasVisit) {
-    await addSuggestion(step, sender, root, target, "visit", null, step.now);
+  const reason = decoded.reason;
+  if (reason !== "in_service" && reason !== "out_of_service") {
+    // ADR-088's reasons, from a card or reminder sent before bot v2. Done: a visit with no
+    // Visit done yet gets one for the office.
+    const hasVisit = (await selectVisitSuggestions(tx, visit.id)).some(
+      (s) => s.kind === "visit" && s.status !== "rejected",
+    );
+    if (reason === "done" && !hasVisit) {
+      await addSuggestion(step, sender, root, target, "visit", null, step.now);
+    }
+    await closeNow(step, sender, chat, callback, visit, visitChat, reason, remote);
+    return "action";
   }
-  await endVisit(step, sender.actor, visit, visitChat, link.userId, decoded.reason);
-  // The reason question (or the reminder) the press came from leaves the chat.
+  const clear = callback.message ? { clearMessageId: callback.message.message_id } : {};
+  if (decoded.parts === null) {
+    // The state changes at once (Max: "В работе" switches directly, "Не работает" stops it).
+    await applyCloseState(step, sender, root, target, reason);
+    await queueMessage(tx, {
+      cause: ["cb", callback.id],
+      tgChatId: chat.tgChatId,
+      text: sender.t("askNeedParts"),
+      keyboard: partsKeyboard(sender.t, visit.id, reason),
+      callbackId: callback.id,
+      ...clear,
+    });
+    await refreshCard(tx, visit.id, visitChat);
+    return "action";
+  }
+  if (!decoded.parts && reason === "in_service") {
+    await closeNow(step, sender, chat, callback, visit, visitChat, reason, remote);
+    return "action";
+  }
+  // Parts: a photo and what to buy; not working without parts: why. The answer closes it.
+  const cause = ["cb", callback.id] as const;
   await queueMessage(tx, {
+    cause,
+    tgChatId: chat.tgChatId,
+    text: sender.t(decoded.parts ? "askPartPhoto" : "askStopReason"),
+    callbackId: callback.id,
+    ...clear,
+  });
+  await saveConversation(tx, {
+    chatId: chat.id,
+    tgUserId: callback.from.id,
+    step: "detail",
+    rootMessageId: root.id,
+    options: {
+      action: decoded.parts ? "part" : "stop_reason",
+      at: step.now.toISOString(),
+      close: reason,
+    },
+    promptOutboundId: causeId(...cause),
+    expiresAt: new Date(step.now.getTime() + QUESTION_MS),
+    at: step.now,
+  });
+  return "action";
+}
+
+/** Closes the visit now and says so; the question the press came from leaves the chat. */
+async function closeNow(
+  step: IntakeStep,
+  sender: Sender,
+  chat: ChatRow,
+  callback: Callback,
+  visit: VisitRow,
+  visitChat: ChatRow,
+  reason: CloseReason,
+  remote: boolean,
+): Promise<void> {
+  await endVisit(step, sender.actor, visit, visitChat, sender.link.userId, reason);
+  await queueMessage(step.tx, {
     cause: ["cb", callback.id],
     tgChatId: chat.tgChatId,
     text: sender.t("visitClosed"),
@@ -618,7 +811,33 @@ export async function closeVisitPress(
     ...(callback.message ? { clearMessageId: callback.message.message_id } : {}),
   });
   if (remote) await liftCardAgain(step, sender, chat, callback, visit.id);
-  return "action";
+}
+
+/**
+ * The state the technician gave on closing, at once (bot v2): Working ends an
+ * open stop (as Back in service), Not working records one (as Lift stopped,
+ * without a reason yet; it comes with the next answer). Nothing when the lift
+ * is already in that state.
+ */
+async function applyCloseState(
+  step: IntakeStep,
+  sender: Sender,
+  root: MessageRow,
+  target: { kind: "elevator"; elevatorId: string },
+  state: CloseState,
+): Promise<void> {
+  const reader = systemActor("worker:telegram.close", ["servicing.read"], {
+    requestId: step.requestId,
+  });
+  const open = await getOpenIdlePeriod(step.tx, reader, { elevatorId: target.elevatorId });
+  if (state === "in_service" && open) {
+    await addSuggestion(step, sender, root, target, "back", null, step.now);
+  }
+  if (state === "out_of_service" && !open) {
+    await addSuggestion(step, sender, root, target, "stopped", null, step.now, {
+      askPhoto: false,
+    });
+  }
 }
 
 /**
@@ -694,6 +913,8 @@ export async function addSuggestion(
   action: QuickAction,
   detail: string | null,
   at: Date,
+  /** askPhoto false: the caller asks for the photo itself (bot v2's close flow). */
+  opts: { askPhoto?: boolean } = {},
 ): Promise<keyof typeof ADDED_TEXT> {
   const { tx } = step;
   const buttons = (await selectSuggestionsOfMessage(tx, root.id)).filter(
@@ -733,9 +954,7 @@ export async function addSuggestion(
       position: taken,
       kind,
       origin: "button",
-      targetKind: target.kind,
-      elevatorId: target.kind === "elevator" ? target.elevatorId : null,
-      projectId: target.kind === "project" ? target.projectId : null,
+      ...targetColumns(target),
       proposal,
     },
   ]);
@@ -751,7 +970,9 @@ export async function addSuggestion(
     aggregateId: root.id,
     payload: { messageId: root.id, suggestionIds: [id] },
   });
-  if (target.kind === "elevator") await askForPhoto(tx, root, { id, kind, proposal });
+  if (target.kind === "elevator" && opts.askPhoto !== false) {
+    await askForPhoto(tx, root, { id, kind, proposal });
+  }
   // An installer's missing part: does it block the launch? (CRM revision 2 T3, ADR-090)
   if (target.kind === "project") await askBlocksLaunch(tx, root, [{ kind, targetKind: "project" }]);
   // A technician's stop or return changes the lift's status at once (Max, 2026-12-14).
@@ -785,7 +1006,34 @@ export async function addSuggestion(
     );
     if (logged) return "applied";
   }
+  // A maintenance note goes into the lift's history at once; the office may still reject it.
+  // "Still working" is a state answer, not a note; a note with no words says nothing.
+  const note = kind === "other" && action !== "working" && !!detail?.trim();
+  if (target.kind === "elevator" && note && (await inMaintenance(tx, root))) {
+    const noted = await applyNoteNow(
+      step,
+      sender.actor,
+      root,
+      target.elevatorId,
+      { id, version: 1 },
+      {
+        kind: "note",
+        body: detail,
+        at: step.now,
+      },
+    );
+    if (noted) await refreshVisitCard(tx, root);
+  }
   return "added";
+}
+
+/** Whether a report came from a maintenance group (bot v2 notes go to the history at once). */
+async function inMaintenance(tx: DbExecutor, root: MessageRow): Promise<boolean> {
+  return (await selectChatById(tx, root.chatId))?.context === "maintenance";
+}
+
+async function refreshVisitCard(tx: DbExecutor, root: MessageRow): Promise<void> {
+  if (root.visitId) await refreshCard(tx, root.visitId);
 }
 
 /**

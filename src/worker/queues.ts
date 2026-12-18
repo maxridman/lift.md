@@ -212,6 +212,16 @@ export const QUEUES: readonly QueueSpec[] = [
     deadLetter: DEAD_LETTER,
   },
   {
+    // A closed visit's extra status through the LLM (bot v2, ADR-091); retried like sorting.
+    name: "telegram.visit-status",
+    retryLimit: 5,
+    retryDelay: 30,
+    retryBackoff: true,
+    retryDelayMax: 1800,
+    expireInSeconds: 300,
+    deadLetter: DEAD_LETTER,
+  },
+  {
     // A report's words read before its lift is known: the sender waits for the bot's question,
     // so a failed model call falls back to the raw words inside the job (few, quick retries).
     name: "telegram.understand",

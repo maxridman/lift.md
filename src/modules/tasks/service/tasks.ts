@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import type { z } from "zod";
 
 import { recordAudit } from "@/modules/audit";
@@ -13,6 +14,7 @@ import {
   insertTask,
   selectSourceTasks,
   selectTask,
+  selectTaskBySourceAssignee,
   selectTasksByIds,
   selectTasks,
   selectRunningReminders,
@@ -28,6 +30,7 @@ import {
   listTasksSchema,
   purchaseTaskSchema,
   queryTaskSchema,
+  reassignTaskSchema,
   rosterTaskSchema,
   setTaskStatusSchema,
   taskIdSchema,
@@ -521,6 +524,124 @@ export async function setTaskStatus(
     }
     const task = (await selectTask(tx, old.id))!;
     return { task, changed: true };
+  });
+}
+
+/** Who acts on a task from Telegram: its assignee (start), or also its giver or tasks.manage (reassign). */
+function mayHandle(ctx: ActorContext, t: TaskRow, who: "assignee" | "either"): boolean {
+  const me = ctx.kind === "user" ? ctx.userId : ctx.onBehalfOf;
+  // Only the assignee takes a task on; moving it is also for its giver and tasks.manage.
+  if (who === "either" && can(ctx, MANAGE)) return true;
+  if (!me) return false;
+  return t.assigneeId === me || (who === "either" && t.createdBy === me);
+}
+
+/** Roster and purchase tasks follow their roster entry or request; they are not moved by hand. */
+const NOT_REASSIGNABLE = new Set(["roster", "purchase"]);
+
+/**
+ * "🛠 Взять в работу" (bot v2, ADR-093, Max 2026-12-17): the assignee marks an
+ * open task in progress. It stays open (done, reminders and lists as before);
+ * a second press changes nothing.
+ */
+export async function startTask(
+  db: DbExecutor,
+  ctx: ActorContext,
+  input: z.input<typeof taskIdSchema>,
+  deps: Deps = {},
+): Promise<{ task: Task; changed: boolean }> {
+  authorize(ctx, WORK);
+  const { id } = taskIdSchema.parse(input);
+  const by = actingUser(ctx, WORK);
+  const at = clock(deps);
+  return inTransaction(db, async (tx) => {
+    const old = await selectTask(tx, id, { lock: true });
+    if (!old || !canSee(ctx, old)) throw new NotFound();
+    if (!mayHandle(ctx, old, "assignee")) throw new Forbidden(WORK);
+    if (old.status !== "open") throw new Conflict("task_closed");
+    if (old.startedAt) return { task: old, changed: false };
+    await updateTaskRow(tx, old.id, { startedAt: at, startedBy: by }, by, at);
+    await recordAudit(tx, ctx, {
+      action: "tasks.task.start",
+      entityType: "task",
+      entityId: old.id,
+      before: { startedAt: null },
+      after: { startedAt: at.toISOString() },
+    });
+    return { task: (await selectTask(tx, old.id))!, changed: true };
+  });
+}
+
+/**
+ * "👤 Переназначить" (bot v2, ADR-093): the assignee, the giver or tasks.manage
+ * gives an open task to another person who can work on tasks. It is no longer
+ * in progress; the new assignee gets the bell and the Telegram message, the
+ * previous one (if not the one who moved it) a bell.
+ */
+export async function reassignTask(
+  db: DbExecutor,
+  ctx: ActorContext,
+  input: z.input<typeof reassignTaskSchema>,
+  deps: Deps = {},
+): Promise<{ task: Task; changed: boolean }> {
+  authorize(ctx, WORK);
+  const data = reassignTaskSchema.parse(input);
+  const by = actingUser(ctx, WORK);
+  const at = clock(deps);
+  return inTransaction(db, async (tx) => {
+    const old = await selectTask(tx, data.id, { lock: true });
+    if (!old || !canSee(ctx, old)) throw new NotFound();
+    if (!mayHandle(ctx, old, "either")) throw new Forbidden(WORK);
+    if (old.status !== "open") throw new Conflict("task_closed");
+    if (NOT_REASSIGNABLE.has(old.source)) throw new Conflict("task_not_reassignable");
+    if (old.assigneeId === data.assigneeId) return { task: old, changed: false };
+    await assertAssignee(tx, ctx, data.assigneeId);
+    // One task per person per Telegram message: they already have this one. The lock keeps
+    // two moves of sibling tasks to one person from both passing the check.
+    if (old.sourceRef) {
+      await tx.execute(
+        sql`SELECT pg_advisory_xact_lock(hashtextextended(${`tasks:${old.sourceRef}:${data.assigneeId}`}, 0))`,
+      );
+      if (await selectTaskBySourceAssignee(tx, old.sourceRef, data.assigneeId)) {
+        throw new Conflict("task_already_assigned");
+      }
+    }
+    await updateTaskRow(
+      tx,
+      old.id,
+      { assigneeId: data.assigneeId, startedAt: null, startedBy: null },
+      by,
+      at,
+    );
+    await recordAudit(tx, ctx, {
+      action: "tasks.task.reassign",
+      entityType: "task",
+      entityId: old.id,
+      before: { assigneeId: old.assigneeId },
+      after: { assigneeId: data.assigneeId },
+    });
+    if (data.assigneeId !== by) {
+      await notifyUsers(tx, ctx, {
+        template: "tasks.task.assigned",
+        userIds: [data.assigneeId],
+        data: { taskId: old.id, title: old.title },
+      });
+      await emitTaskNotice(tx, ctx, {
+        taskId: old.id,
+        userId: data.assigneeId,
+        title: old.title,
+        dueOn: old.dueOn,
+        kind: "assigned",
+      });
+    }
+    if (old.assigneeId !== by) {
+      await notifyUsers(tx, ctx, {
+        template: "tasks.task.reassigned",
+        userIds: [old.assigneeId],
+        data: { taskId: old.id, title: old.title },
+      });
+    }
+    return { task: (await selectTask(tx, old.id))!, changed: true };
   });
 }
 

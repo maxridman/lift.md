@@ -62,7 +62,8 @@ export const chat = telegramSchema.table(
     ),
     check("chat_decided_ck", sql`(${t.decidedAt} IS NULL) = (${t.decidedBy} IS NULL)`),
     check("chat_title_ck", sql`${t.title} IS NULL OR length(${t.title}) <= 255`),
-    check("chat_member_ck", sql`${t.botMember} IN ('member','left')`),
+    // 'admin': an administrator that may delete messages (bot v2 cleans a closed visit's chat).
+    check("chat_member_ck", sql`${t.botMember} IN ('member','admin','left')`),
     index("chat_decided_by_idx").on(t.decidedBy),
   ],
 );
@@ -297,7 +298,7 @@ export const message = telegramSchema.table(
       "message_target_ck",
       sql`(${t.targetKind} IS NULL AND ${t.elevatorId} IS NULL AND ${t.projectId} IS NULL)
         OR (${t.targetKind} = 'elevator' AND ${t.elevatorId} IS NOT NULL AND ${t.projectId} IS NULL)
-        OR (${t.targetKind} = 'project' AND ${t.projectId} IS NOT NULL AND ${t.elevatorId} IS NULL)
+        OR (${t.targetKind} = 'project' AND ${t.projectId} IS NOT NULL)
         OR (${t.targetKind} = 'none' AND ${t.elevatorId} IS NULL AND ${t.projectId} IS NULL)`,
     ),
     check(
@@ -307,7 +308,8 @@ export const message = telegramSchema.table(
     ),
     check(
       "message_via_ck",
-      sql`${t.targetVia} IS NULL OR ${t.targetVia} IN ('code','qr','picked','burst','reviewer','reminder')`,
+      // 'visit': a message naming no lift joined the sender's open visit (bot v2, ADR-091).
+      sql`${t.targetVia} IS NULL OR ${t.targetVia} IN ('code','qr','picked','burst','reviewer','reminder','visit')`,
     ),
     check(
       "message_visit_ck",
@@ -477,7 +479,7 @@ export const suggestion = telegramSchema.table(
     check(
       "suggestion_target_ck",
       sql`(${t.targetKind} = 'elevator' AND ${t.elevatorId} IS NOT NULL AND ${t.projectId} IS NULL)
-        OR (${t.targetKind} = 'project' AND ${t.projectId} IS NOT NULL AND ${t.elevatorId} IS NULL)
+        OR (${t.targetKind} = 'project' AND ${t.projectId} IS NOT NULL)
         OR (${t.targetKind} = 'none' AND ${t.elevatorId} IS NULL AND ${t.projectId} IS NULL)`,
     ),
     check(
@@ -580,6 +582,8 @@ export const visit = telegramSchema.table(
     closeReason: text("close_reason"),
     /** The last "visit still open" reminder (CRM revision 2 T2). */
     remindedAt: timestamp("reminded_at", { withTimezone: true }),
+    /** Bot v2: the closed visit's messages were queued for deletion (only the card stays). */
+    chatCleanedAt: timestamp("chat_cleaned_at", { withTimezone: true }),
     /** The card in the chat, once sent; later refreshes edit it. */
     cardTgMessageId: bigint("card_tg_message_id", { mode: "number" }),
     /** The latest refresh queued, and the latest one drawn in the chat. */
@@ -591,15 +595,23 @@ export const visit = telegramSchema.table(
       .on(t.chatId, t.elevatorId)
       .where(sql`${t.closedAt} IS NULL`),
     index("visit_elevator_idx").on(t.elevatorId, t.day),
+    // The one-minute sweeps (bot v2 PR D): visits still open by day, closed ones to clean.
+    index("visit_open_day_idx")
+      .on(t.day)
+      .where(sql`${t.closedAt} IS NULL`),
+    index("visit_to_clean_idx")
+      .on(t.closedAt)
+      .where(sql`${t.closedAt} IS NOT NULL AND ${t.chatCleanedAt} IS NULL`),
     check(
       "visit_close_reason_ck",
-      // 'button' is a close before CRM revision 2 T2 (no reason asked yet).
-      sql`${t.closeReason} IS NULL OR ${t.closeReason} IN ('button','day_end','done','needs_parts','will_return','other','rescue')`,
+      // 'button' is a close before CRM revision 2 T2 (no reason asked yet); done to other are
+      // ADR-088's reasons; in_service, out_of_service and auto (20:00) are bot v2's (ADR-091).
+      sql`${t.closeReason} IS NULL OR ${t.closeReason} IN ('button','day_end','done','needs_parts','will_return','other','rescue','in_service','out_of_service','auto')`,
     ),
     check(
       "visit_closed_ck",
       sql`(${t.closedAt} IS NULL) = (${t.closeReason} IS NULL)
-        AND coalesce(${t.closeReason} <> 'day_end', false) = (${t.closedBy} IS NOT NULL)`,
+        AND coalesce(${t.closeReason} NOT IN ('day_end', 'auto'), false) = (${t.closedBy} IS NOT NULL)`,
     ),
     check("visit_card_ck", sql`${t.cardSentVersion} BETWEEN 0 AND ${t.cardVersion}`),
   ],

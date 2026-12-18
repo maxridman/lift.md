@@ -39,6 +39,8 @@ import {
   sweepTelegramInbox,
   sweepUnheardVoices,
   sweepOpenVisits,
+  sweepAutoClose,
+  sweepVisitChats,
   sweepWordlessMedia,
   sweepUnstructuredReports,
 } from "@/modules/telegram";
@@ -96,6 +98,7 @@ import { visitRecordedHandler } from "./handlers/roster";
 import {
   fetchMediaHandler,
   structureHandler,
+  visitStatusHandler,
   understandHandler,
   transcribeHandler,
   processUpdateHandler,
@@ -104,6 +107,7 @@ import {
   taskNoticeHandler,
 } from "./handlers/telegram";
 import { transcribeVisitHandler } from "./handlers/servicing";
+import { qrReader } from "@/composition/qr-reader";
 import { QUEUES } from "./queues";
 import { subscribersOf } from "./subscriptions";
 
@@ -290,6 +294,11 @@ async function main(): Promise<void> {
     if (!job) return;
     log.info({ jobId: job.id, ...(await structure(job)) }, "telegram report sorted");
   });
+  const visitStatus = visitStatusHandler(db, { structurer });
+  await boss.work("telegram.visit-status", CHAT_POLL, async ([job]) => {
+    if (!job) return;
+    log.info({ jobId: job.id, ...(await visitStatus(job)) }, "telegram visit status read");
+  });
   // Report words read before the lift is known (Max: "as a real human engineer").
   const understand = understandHandler(db, { understander: structurer });
   await boss.work("telegram.understand", { ...CHAT_POLL, localConcurrency: 2 }, async ([job]) => {
@@ -322,6 +331,7 @@ async function main(): Promise<void> {
       gateway: telegram,
       storage,
       maxDownloadBytes: telegramDownloadLimit(env),
+      qrReader: qrReader(),
     });
     await boss.work(
       "telegram.fetch-media",
@@ -560,6 +570,14 @@ async function main(): Promise<void> {
     sweepOpenVisits(db)
       .then((sent) => sent && log.info({ sent }, "open visit reminders queued"))
       .catch((error: unknown) => log.error({ err: error }, "open visit sweep failed"));
+    // From 20:00 Chisinau the day's open visits close themselves (bot v2, ADR-091).
+    sweepAutoClose(db)
+      .then((closed) => closed && log.info({ closed }, "open visits closed at 20:00"))
+      .catch((error: unknown) => log.error({ err: error }, "auto close sweep failed"));
+    // A closed visit's chat keeps only its card (bot v2, ADR-091).
+    sweepVisitChats(db)
+      .then((cleaned) => cleaned && log.info({ cleaned }, "closed visit chats cleaned"))
+      .catch((error: unknown) => log.error({ err: error }, "visit chat sweep failed"));
   }, 60_000);
 
   // Once a night (from 02:00 Chisinau), checked hourly; one worker runs it.

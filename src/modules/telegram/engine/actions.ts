@@ -1,3 +1,4 @@
+import { VISIT_STATUS_LOG_KIND, visitStatusOf } from "./visit-status";
 import type { Proposal, SuggestionKind, TargetKind } from "./structure";
 
 /**
@@ -12,6 +13,7 @@ export type QuickAction =
   | "back"
   | "part"
   | "progress"
+  | "problem"
   | "materials"
   | "breakdown"
   | "planned"
@@ -26,7 +28,8 @@ export type QuickAction =
  */
 const ACTIONS_FOR: Record<TargetKind, readonly QuickAction[]> = {
   elevator: ["breakdown", "planned", "false_call", "other_problem", "back"],
-  project: ["progress", "materials"],
+  // The installation group's three buttons (bot v2, ADR-092): progress, a problem, materials.
+  project: ["progress", "problem", "materials"],
   none: [],
 };
 
@@ -62,6 +65,7 @@ const CODE: Record<QuickAction, string> = {
   back: "b",
   part: "p",
   progress: "g",
+  problem: "x",
   materials: "m",
   breakdown: "k",
   planned: "n",
@@ -100,6 +104,7 @@ export function needsDetail(action: QuickAction): boolean {
     action === "halted" ||
     action === "part" ||
     action === "progress" ||
+    action === "problem" ||
     action === "materials" ||
     action === "other_problem" ||
     action === "working"
@@ -118,6 +123,7 @@ const KIND: Record<QuickAction, SuggestionKind> = {
   back: "idle_end",
   part: "part",
   progress: "progress",
+  problem: "other",
   materials: "part",
   // Breakdown only opens its follow-up buttons; its kind is never stored.
   breakdown: "other",
@@ -139,8 +145,13 @@ export function isLoggedNow(action: QuickAction): action is keyof typeof LOGGED_
   return action in LOGGED_NOW;
 }
 
-/** The service log kind a visit suggestion becomes: its button's, else a maintenance visit. */
-export function visitLogKind(proposal: unknown): "maintenance_visit" | "false_call" | "rescue" {
+/** The service log kind a visit suggestion becomes: its extra status's, its button's, else a maintenance visit. */
+export function visitLogKind(
+  proposal: unknown,
+): "maintenance_visit" | "false_call" | "rescue" | "repair" | "note" {
+  // A closed visit's extra status (bot v2) keeps its own kind.
+  const status = visitStatusOf(proposal);
+  if (status) return VISIT_STATUS_LOG_KIND[status];
   const button = (proposal as { button?: unknown } | null)?.button;
   return typeof button === "string" && button in LOGGED_NOW
     ? LOGGED_NOW[button as keyof typeof LOGGED_NOW]
@@ -212,6 +223,7 @@ export function proposalFor(
         },
       };
     case "progress":
+    case "problem":
       return { kind: KIND[action], proposal: { ...base, summary: detail } };
     case "part":
     case "materials":

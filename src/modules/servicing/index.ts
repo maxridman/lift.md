@@ -22,6 +22,7 @@ export {
   recordIdlePeriod,
   rejectIdlePeriod,
   replaceIdlePeriod,
+  noteIdlePeriod,
   setIdleBillingExclusion,
 } from "./service/idle";
 export {
@@ -37,6 +38,8 @@ export {
 } from "./service/parts";
 export {
   addServiceLogEntry,
+  attachLogFiles,
+  removeServiceLogEntry,
   getBillingInputs,
   getElevatorHistory,
   getMonthOpenItems,

@@ -1,3 +1,5 @@
+import { visitStatusOf } from "../engine/visit-status";
+import { VISIT_CLOSED } from "./visit-events";
 import { recordAudit } from "@/modules/audit";
 import { matchElevators } from "@/modules/register";
 import { getOpenIdlePeriod, type IdleReason, idleReasonKind } from "@/modules/servicing";
@@ -16,7 +18,9 @@ import {
   closeVisitRow,
   countVisitPhotos,
   CLOSE_REASONS,
+  CLOSE_STATES,
   type CloseReason,
+  type CloseState,
   insertVisit,
   lockMessages,
   lockOpenVisit,
@@ -56,32 +60,55 @@ import type { Translate } from "./sender";
  * visit ends with the card's Close visit button, or with the day.
  */
 /**
- * Close visit's callback data: "v:<visit id>" asks why (38 bytes); "v<reason>:<visit id>"
- * closes it with that reason (CRM revision 2 T2: d done, n needs parts, w will return,
- * o other; 39 bytes).
+ * Close visit's callback data (bot v2, ADR-091): "v:<visit id>" asks the
+ * lift's state; "vi:" (in service) or "vs:" (out of service) sets it and asks
+ * whether parts are needed; "vYi:", "vNi:", "vYs:", "vNs:" answer that (40
+ * bytes at most). ADR-088's reasons ("vd:", "vn:", "vw:", "vo:") from older
+ * cards and reminders still close the visit.
  */
-export function encodeCloseVisit(visitId: string, reason?: (typeof CLOSE_REASONS)[number]): string {
-  return `v${reason ? REASON_CODE[reason] : ""}:${visitId}`;
+export function encodeCloseVisit(
+  visitId: string,
+  reason?: (typeof CLOSE_REASONS)[number] | CloseState,
+  parts?: boolean,
+): string {
+  const code = reason ? REASON_CODE[reason] : "";
+  return `v${parts === undefined ? "" : parts ? "Y" : "N"}${code}:${visitId}`;
 }
 
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
-const REASON_CODE = { done: "d", needs_parts: "n", will_return: "w", other: "o" } as const;
+const REASON_CODE = {
+  done: "d",
+  needs_parts: "n",
+  will_return: "w",
+  other: "o",
+  in_service: "i",
+  out_of_service: "s",
+} as const;
 const BY_REASON_CODE = new Map(
   Object.entries(REASON_CODE).map(
-    ([reason, code]) => [code as string, reason as (typeof CLOSE_REASONS)[number]] as const,
+    ([reason, code]) =>
+      [code as string, reason as (typeof CLOSE_REASONS)[number] | CloseState] as const,
   ),
 );
 
-export function decodeCloseVisit(
-  data: string | undefined,
-): { visitId: string; reason: (typeof CLOSE_REASONS)[number] | null } | null {
-  const match = new RegExp(`^v([dnwo]?):(${UUID})$`).exec(data ?? "");
+export function decodeCloseVisit(data: string | undefined): {
+  visitId: string;
+  reason: (typeof CLOSE_REASONS)[number] | CloseState | null;
+  /** The answer to "parts needed?" (only with a state). */
+  parts: boolean | null;
+} | null {
+  const match = new RegExp(`^v(?:([YN])([is])|([dnwois])?):(${UUID})$`).exec(data ?? "");
   if (!match) return null;
-  return { visitId: match[2]!, reason: match[1] ? BY_REASON_CODE.get(match[1])! : null };
+  const code = match[2] ?? match[3];
+  return {
+    visitId: match[4]!,
+    reason: code ? BY_REASON_CODE.get(code)! : null,
+    parts: match[1] ? match[1] === "Y" : null,
+  };
 }
 
 export function isCloseVisitData(data: string | undefined): boolean {
-  return /^v[dnwo]?:/.test(data ?? "");
+  return /^v(?:[YN][is]|[dnwois])?:/.test(data ?? "");
 }
 
 const REASON_LABEL = {
@@ -89,16 +116,29 @@ const REASON_LABEL = {
   needs_parts: "closeReasonParts",
   will_return: "closeReasonReturn",
   other: "closeReasonOther",
+  in_service: "closeStateInService",
+  out_of_service: "closeStateOutOfService",
   rescue: "actionRescue",
 } as const satisfies Record<CloseReason, Parameters<Translate>[0]>;
 
-/** The four close reasons as buttons, two a row. */
+/** "Is the elevator working?": 🟢 Working or 🔴 Not working (bot v2). */
 export function closeReasonKeyboard(t: Translate, visitId: string): InlineKeyboard {
-  const buttons = CLOSE_REASONS.map((reason) => ({
-    text: t(REASON_LABEL[reason]),
-    data: encodeCloseVisit(visitId, reason),
-  }));
-  return [buttons.slice(0, 2), buttons.slice(2)];
+  return [
+    CLOSE_STATES.map((state) => ({
+      text: t(REASON_LABEL[state]),
+      data: encodeCloseVisit(visitId, state),
+    })),
+  ];
+}
+
+/** "Are parts needed?" after the state: Yes or No. */
+export function partsKeyboard(t: Translate, visitId: string, state: CloseState): InlineKeyboard {
+  return [
+    [
+      { text: t("buttonYes"), data: encodeCloseVisit(visitId, state, true) },
+      { text: t("buttonNo"), data: encodeCloseVisit(visitId, state, false) },
+    ],
+  ];
 }
 
 /** Reopen visit's callback data ("vr:<visit id>", 39 bytes), on a card closed today. */
@@ -115,13 +155,14 @@ export function isReopenVisitData(data: string | undefined): boolean {
   return (data ?? "").startsWith("vr:");
 }
 
-/** A visit closed with its button today can open again (not one the day ended). */
+/** A visit closed with its button today can open again (not one the day or 20:00 ended). */
 export function canReopen(visitRow: VisitRow, now: Date): boolean {
   return (
     visitRow.closedAt !== null &&
     // A technician's close (or a rescue read from the words) can be undone; the day's end can't.
     visitRow.closeReason !== null &&
     visitRow.closeReason !== "day_end" &&
+    visitRow.closeReason !== "auto" &&
     visitRow.day === todayInChisinau(now)
   );
 }
@@ -219,6 +260,15 @@ export async function endVisit(
     before: { closedAt: null },
     after: { closedAt: step.now.toISOString(), reason },
   });
+  // A technician's close (bot v2) gets its extra status read by the model.
+  if (reason === "in_service" || reason === "out_of_service") {
+    await emit(step.tx, actor, {
+      type: VISIT_CLOSED,
+      aggregateType: "telegram_visit",
+      aggregateId: visitRow.id,
+      payload: { visitId: visitRow.id },
+    });
+  }
   await refreshCard(step.tx, visitRow.id, chat);
 }
 
@@ -327,9 +377,11 @@ async function chatOfVisit(tx: DbExecutor, visitId: string) {
  * "recorded in the CRM", not "confirmed by the office".
  */
 function itemStatus(
-  s: { status: string; decidedBy: string | null; messageId: string },
+  s: { status: string; decidedBy: string | null; messageId: string; appliedRef?: string | null },
   senderOf: ReadonlyMap<string, string>,
 ): CardItemStatus | undefined {
+  // A note already in the history, which the office may still reject (bot v2).
+  if (s.status === "pending" && s.appliedRef) return "recorded";
   if (s.status === "pending" || s.status === "rejected") return s.status;
   if (s.status !== "confirmed") return undefined;
   return s.decidedBy && s.decidedBy === senderOf.get(s.messageId) ? "recorded" : "confirmed";
@@ -363,6 +415,8 @@ const KIND_KEY = {
   false_call: "cardKindFalseCall",
   rescue: "cardKindRescue",
   working: "cardKindWorking",
+  breakdown: "cardKindBreakdown",
+  other_problem: "cardKindOtherProblem",
 } as const;
 
 /**
@@ -376,6 +430,9 @@ function cardKind(kind: string, proposal: unknown): string {
   if (kind === "visit" && (button === "planned" || button === "false_call" || button === "rescue"))
     return button;
   if (kind === "other" && button === "working") return "working";
+  // A closed visit's extra status (bot v2) reads as its status.
+  const status = kind === "visit" ? visitStatusOf(proposal) : null;
+  if (status) return status === "planned_maintenance" ? "planned" : status;
   return kind;
 }
 
@@ -473,7 +530,7 @@ export async function drawCard(
     return { text, keyboard };
   }
   const latest = await selectLatestInVisit(tx, visitRow.id);
-  return { text, keyboard: latest ? cardKeyboard(t, latest.id, visitRow.id) : undefined };
+  return { text, keyboard: latest ? cardKeyboard(t, visitRow.id) : undefined };
 }
 
 export function cardTexts(t: Translate) {
@@ -491,15 +548,17 @@ export function cardTexts(t: Translate) {
     photos: (n: number) => t("cardPhotos", { n }),
     updated: (time: string) => t("cardUpdated", { time }),
     closed: (time: string, reason?: string | null) =>
-      reason && reason in REASON_LABEL
-        ? t("cardClosedReason", {
-            time,
-            reason: t(REASON_LABEL[reason as CloseReason]).replace(
-              /^\p{Extended_Pictographic}\uFE0F?\s*/u,
-              "",
-            ),
-          })
-        : t("cardClosed", { time }),
+      reason === "auto"
+        ? t("cardClosedReason", { time, reason: t("closedAuto") })
+        : reason && reason in REASON_LABEL
+          ? t("cardClosedReason", {
+              time,
+              reason: t(REASON_LABEL[reason as CloseReason]).replace(
+                /^\p{Extended_Pictographic}\uFE0F?\s*/u,
+                "",
+              ),
+            })
+          : t("cardClosed", { time }),
   };
 }
 
@@ -511,6 +570,7 @@ export const ACTION_LABEL = {
   back: "actionBack",
   part: "actionPart",
   progress: "actionProgress",
+  problem: "actionProblem",
   materials: "actionMaterials",
   breakdown: "actionBreakdown",
   planned: "actionPlanned",
@@ -520,16 +580,12 @@ export const ACTION_LABEL = {
   rescue: "actionRescue",
 } as const satisfies Record<QuickAction, Parameters<Translate>[0]>;
 
-/** The lift's quick actions two a row (on the latest report), then Close visit. */
-export function cardKeyboard(t: Translate, messageId: string, visitId: string): InlineKeyboard {
-  const buttons = actionsFor("elevator").map((action) => ({
-    text: t(ACTION_LABEL[action]),
-    data: encodeAction(action, messageId),
-  }));
-  const rows: { text: string; data: string }[][] = [];
-  for (let i = 0; i < buttons.length; i += 2) rows.push(buttons.slice(i, i + 2));
-  rows.push([{ text: t("buttonCloseVisit"), data: encodeCloseVisit(visitId) }]);
-  return rows;
+/**
+ * The card's only button (bot v2, Max 2026-12-17: "Убрать раздел кнопок
+ * быстрых действий"): Close visit. Stops, parts and notes come from the words.
+ */
+export function cardKeyboard(t: Translate, visitId: string): InlineKeyboard {
+  return [[{ text: t("buttonCloseVisit"), data: encodeCloseVisit(visitId) }]];
 }
 
 /**
@@ -540,16 +596,22 @@ export function cardKeyboard(t: Translate, messageId: string, visitId: string): 
  */
 export const VISIT_REPORTED = "telegram.visit.reported.v1";
 
-/** A photo or video waits this long for words before the bot asks for them. */
+/**
+ * The sweep's safety net: a photo or video the intake could not ask about at
+ * once (bot v2 asks at once, Max 2026-12-17: "спрашивать сразу").
+ */
 const WORDS_WAIT_MS = 60_000;
 /** Older pictures are left alone (the sweep missed them; the office sees them anyway). */
 const WORDS_WINDOW_MS = 15 * 60_000;
 
+type WordlessVisit = { visitId: string; tgMessageId: number; userId: string };
+
 /**
  * Media needs words (CRM revision 2 T1, Max 2026-12-15): a visit that has
- * only photos or videos a minute after the newest one gets one question,
- * "what is the problem at <lift>?", in reply to it. Asked once per visit
- * (the outbound cause), in the sender's own language. Answers how many asked.
+ * only photos or videos gets one question, "what is the problem at <lift>?",
+ * in reply to the newest. Asked once per visit (the outbound cause), in the
+ * sender's own language. Bot v2 asks as soon as such a photo joins the visit
+ * (`askMediaWordsNow`); this sweep catches any left a minute later.
  */
 export async function sweepWordlessMedia(db: Db, deps: { now?: () => Date } = {}): Promise<number> {
   const at = (deps.now ?? (() => new Date()))();
@@ -565,22 +627,38 @@ export async function sweepWordlessMedia(db: Db, deps: { now?: () => Date } = {}
   );
   let asked = 0;
   for (const row of rows.filter((r) => !askedIds.has(causeId("media-words", r.visitId)))) {
-    const queued = await db.transaction(async (tx) => {
-      const visitRow = await selectVisit(tx, row.visitId);
-      const chat = visitRow ? await selectChatById(tx, visitRow.chatId) : undefined;
-      const link = await selectLiveLinkByUser(tx, row.userId);
-      if (!visitRow || visitRow.closedAt || chat?.status !== "approved" || !link) return false;
-      const { facts, wordsLocale: spoken } = await visitCardFacts(tx, visitRow, newId(at));
-      return queueMessage(tx, {
-        cause: ["media-words", row.visitId],
-        tgChatId: chat.tgChatId,
-        replyTo: row.tgMessageId,
-        text: botText(spoken ?? linkLocale(link))("mediaNeedsWords", { lift: facts.lift }),
-      });
-    });
-    if (queued) asked += 1;
+    if (await db.transaction((tx) => askMediaWords(tx, row, at))) asked += 1;
   }
   return asked;
+}
+
+/** Asks about a visit's photos right away when the visit has no words yet (bot v2). */
+export async function askMediaWordsNow(
+  tx: DbExecutor,
+  visitId: string,
+  at: Date,
+): Promise<boolean> {
+  const [row] = await selectWordlessVisits(tx, {
+    visitId,
+    sentBefore: new Date(at.getTime() + 60_000),
+    sentAfter: new Date(at.getTime() - WORDS_WINDOW_MS),
+    limit: 1,
+  });
+  return row ? askMediaWords(tx, row, at) : false;
+}
+
+async function askMediaWords(tx: DbExecutor, row: WordlessVisit, at: Date): Promise<boolean> {
+  const visitRow = await selectVisit(tx, row.visitId);
+  const chat = visitRow ? await selectChatById(tx, visitRow.chatId) : undefined;
+  const link = await selectLiveLinkByUser(tx, row.userId);
+  if (!visitRow || visitRow.closedAt || chat?.status !== "approved" || !link) return false;
+  const { facts, wordsLocale: spoken } = await visitCardFacts(tx, visitRow, newId(at));
+  return queueMessage(tx, {
+    cause: ["media-words", row.visitId],
+    tgChatId: chat.tgChatId,
+    replyTo: row.tgMessageId,
+    text: botText(spoken ?? linkLocale(link))("mediaNeedsWords", { lift: facts.lift }),
+  });
 }
 
 /** A visit open this long gets its first "still open" reminder, and the next ones this often. */

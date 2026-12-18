@@ -1,8 +1,8 @@
-import { and, count, desc, eq, gte, isNull, sql } from "drizzle-orm";
+import { and, count, desc, eq, gte, inArray, isNull, or, sql } from "drizzle-orm";
 
 import type { DbExecutor } from "@/platform/db/transaction";
 
-import { chat, conversation, media, message, transcript } from "./schema";
+import { chat, conversation, media, message, suggestion, transcript } from "./schema";
 
 export type MessageRow = typeof message.$inferSelect;
 export type ConversationRow = typeof conversation.$inferSelect;
@@ -10,14 +10,16 @@ export type ConversationRow = typeof conversation.$inferSelect;
 /** A message's target: a lift, a project, or knowingly none ("general"). */
 export type Target =
   | { kind: "elevator"; elevatorId: string }
-  | { kind: "project"; projectId: string }
+  /** An installation report: the project, and its lift once known (bot v2, ADR-092). */
+  | { kind: "project"; projectId: string; elevatorId?: string | null }
   | { kind: "none" };
-export type TargetVia = "code" | "qr" | "picked" | "burst" | "reviewer";
+export type TargetVia = "code" | "qr" | "picked" | "burst" | "reviewer" | "visit";
 
-function targetColumns(target: Target) {
+/** A target as message and suggestion columns (a project keeps its lift, ADR-092). */
+export function targetColumns(target: Target) {
   return {
     targetKind: target.kind,
-    elevatorId: target.kind === "elevator" ? target.elevatorId : null,
+    elevatorId: target.kind === "none" ? null : (target.elevatorId ?? null),
     projectId: target.kind === "project" ? target.projectId : null,
   };
 }
@@ -27,7 +29,7 @@ export function targetOf(row: MessageRow): Target | null {
     return { kind: "elevator", elevatorId: row.elevatorId };
   }
   if (row.targetKind === "project" && row.projectId) {
-    return { kind: "project", projectId: row.projectId };
+    return { kind: "project", projectId: row.projectId, elevatorId: row.elevatorId };
   }
   return row.targetKind === "none" ? { kind: "none" } : null;
 }
@@ -45,22 +47,6 @@ export async function selectLastMessage(
     .orderBy(desc(message.sentAt), desc(message.tgMessageId))
     .limit(1);
   return row;
-}
-
-/** How many messages one sender wrote in one chat since a time (the bot's question limit). */
-export async function countMessagesSince(
-  tx: DbExecutor,
-  chatId: string,
-  tgUserId: number,
-  since: Date,
-): Promise<number> {
-  const [row] = await tx
-    .select({ n: count() })
-    .from(message)
-    .where(
-      and(eq(message.chatId, chatId), eq(message.tgUserId, tgUserId), gte(message.sentAt, since)),
-    );
-  return row?.n ?? 0;
 }
 
 /**
@@ -149,6 +135,45 @@ export async function setBurstTarget(
     .where(and(eq(message.burstRootId, rootId), eq(message.status, "awaiting_target")))
     .returning({ id: message.id });
   return [...root, ...members].map((r) => r.id);
+}
+
+/**
+ * An installation report's lift, once its project is known (bot v2, ADR-092):
+ * the burst's messages on that project, and their suggestions still waiting
+ * for the office, take it. Returns the messages changed.
+ */
+export async function setBurstLift(
+  tx: DbExecutor,
+  rootId: string,
+  projectId: string,
+  elevatorId: string,
+): Promise<string[]> {
+  const rows = await tx
+    .update(message)
+    .set({ elevatorId })
+    .where(
+      and(
+        or(eq(message.id, rootId), eq(message.burstRootId, rootId)),
+        eq(message.targetKind, "project"),
+        eq(message.projectId, projectId),
+      ),
+    )
+    .returning({ id: message.id });
+  const ids = rows.map((r) => r.id);
+  if (ids.length > 0) {
+    await tx
+      .update(suggestion)
+      .set({ elevatorId })
+      .where(
+        and(
+          inArray(suggestion.messageId, ids),
+          eq(suggestion.targetKind, "project"),
+          eq(suggestion.projectId, projectId),
+          eq(suggestion.status, "pending"),
+        ),
+      );
+  }
+  return ids;
 }
 
 export async function lockConversation(
@@ -272,4 +297,31 @@ export async function selectUnheardVoices(
       ),
     )
     .limit(window.limit);
+}
+
+/**
+ * The lifts a person reported on since a moment, latest first (bot v2
+ * `/mylifts`: assigned lifts plus those reported on in the last 30 days).
+ */
+export async function selectReportedElevatorIds(
+  tx: DbExecutor,
+  userId: string,
+  since: Date,
+  limit: number,
+): Promise<string[]> {
+  const rows = await tx
+    .select({ elevatorId: message.elevatorId, last: sql<Date>`max(${message.sentAt})` })
+    .from(message)
+    .where(
+      and(
+        eq(message.userId, userId),
+        gte(message.sentAt, since),
+        eq(message.targetKind, "elevator"),
+        sql`${message.elevatorId} IS NOT NULL`,
+      ),
+    )
+    .groupBy(message.elevatorId)
+    .orderBy(desc(sql`max(${message.sentAt})`))
+    .limit(limit);
+  return rows.flatMap((r) => (r.elevatorId ? [r.elevatorId] : []));
 }

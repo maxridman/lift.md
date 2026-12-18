@@ -44,7 +44,7 @@ import { answerButton, intakeReport, type IntakeOutcome } from "./intake";
 import { botActor, queueMessage } from "./outbound";
 import { askLanguage, chooseLanguage, isLanguageData } from "./language";
 import { answerReminder, isReminderData } from "./reminders";
-import { isTaskData, mentionTasks, messageMentions, taskDonePress } from "./mentions";
+import { isTaskData, mentionTasks, messageMentions, taskPress } from "./mentions";
 import { answerBlocksLaunch, answerQueryQuestion, isLaunchData } from "./query-actions";
 
 /**
@@ -96,6 +96,9 @@ export type ProcessOutcome =
   | "language"
   | "group_migrated"
   | "task_done"
+  | "task_started"
+  | "task_reassign"
+  | "task_reassigned"
   | "query_answer"
   | IntakeOutcome;
 
@@ -164,7 +167,22 @@ async function route(step: Step, update: TgUpdate): Promise<ProcessOutcome> {
       return "bot_left";
     }
     const group = await registerGroup(step, chat.id, chat.type, chat.title);
-    if (group.botMember === "left") await updateChat(step.tx, group.id, { botMember: "member" });
+    // An admin that may delete messages can clean a closed visit's chat (bot v2, ADR-091).
+    const member =
+      new_chat_member.status === "administrator" && new_chat_member.can_delete_messages === true
+        ? "admin"
+        : "member";
+    if (group.botMember !== member) {
+      await updateChat(step.tx, group.id, { botMember: member });
+      // Whether the bot may delete messages gates the visit cleanup: kept in the audit.
+      await recordAudit(step.tx, botActor(step.requestId), {
+        action: "telegram.chat.bot_member",
+        entityType: "telegram_chat",
+        entityId: group.id,
+        before: { botMember: group.botMember },
+        after: { botMember: member },
+      });
+    }
     return "bot_joined";
   }
   if (update.callback_query) return pressedButton(step, update.callback_query);
@@ -321,7 +339,7 @@ async function pressedButton(
   if (isItemData(callback.data)) return answerItemPress(step, chat, callback, link);
   if (isReminderData(callback.data)) return answerReminder(step, chat, callback, link);
   if (isLanguageData(callback.data)) return chooseLanguage(step, chat, callback, link);
-  if (isTaskData(callback.data)) return taskDonePress(step, chat, callback, link);
+  if (isTaskData(callback.data)) return taskPress(step, chat, callback, link);
   if (isLaunchData(callback.data)) return answerBlocksLaunch(step, chat, callback, link);
   return answerButton(step, chat, callback, link);
 }

@@ -22,6 +22,7 @@ const idleColumns = {
   affectsFee: idlePeriod.affectsFee,
   status: idlePeriod.status,
   note: idlePeriod.note,
+  reportedBy: idlePeriod.reportedBy,
 };
 export interface IdleRow {
   id: string;
@@ -30,6 +31,8 @@ export interface IdleRow {
   /** Return-to-service day (exclusive upper bound), null while idle. */
   until: string | null;
   reason: string;
+  /** Who reported the stop. */
+  reportedBy: string;
   affectsFee: boolean;
   status: string;
   note: string | null;
@@ -519,4 +522,47 @@ export async function selectOpenStopsSince(
      ORDER BY lower(p.period), p.id
      LIMIT ${limit}`);
   return rows;
+}
+
+/** A live log entry, locked for an update (bot v2: a Telegram note the office may take back). */
+export async function lockLogEntry(db: DbExecutor, id: string) {
+  const [row] = await db
+    .select({
+      id: serviceLogEntry.id,
+      elevatorId: serviceLogEntry.elevatorId,
+      kind: serviceLogEntry.kind,
+      source: serviceLogEntry.source,
+    })
+    .from(serviceLogEntry)
+    .where(and(eq(serviceLogEntry.id, id), isNull(serviceLogEntry.deletedAt)))
+    .for("update");
+  return row;
+}
+
+export async function softDeleteLogEntry(db: DbExecutor, id: string, at: Date): Promise<void> {
+  await db
+    .update(serviceLogEntry)
+    .set({ deletedAt: at, updatedAt: at })
+    .where(eq(serviceLogEntry.id, id));
+}
+
+/** The next free position among an entry's files. */
+export async function nextLogFilePosition(db: DbExecutor, entryId: string): Promise<number> {
+  const rows = await db
+    .select({ position: serviceLogFile.position })
+    .from(serviceLogFile)
+    .where(eq(serviceLogFile.entryId, entryId));
+  return rows.reduce((max, r) => Math.max(max, r.position + 1), 0);
+}
+
+export async function appendLogFiles(
+  db: DbExecutor,
+  entryId: string,
+  fileIds: readonly string[],
+  from: number,
+): Promise<void> {
+  if (fileIds.length === 0) return;
+  await db
+    .insert(serviceLogFile)
+    .values(fileIds.map((fileId, i) => ({ entryId, fileId, position: from + i })));
 }

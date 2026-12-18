@@ -64,6 +64,10 @@ export const setIdleBillingExclusionSchema = z.object({
   idlePeriodId: z.uuid(),
   excluded: z.boolean(),
 });
+export const noteIdlePeriodSchema = z.object({
+  idlePeriodId: z.uuid(),
+  note: z.string().trim().min(1).max(2000),
+});
 export const rejectIdlePeriodSchema = z.object({ idlePeriodId: z.uuid(), reason });
 export const replaceIdlePeriodSchema = z.object({
   idlePeriodId: z.uuid(),
@@ -122,6 +126,17 @@ export const linkProcurementSchema = z.object({
   requestId: z.uuid(),
 });
 export const rejectSparePartSchema = z.object({ sparePartId: z.uuid(), reason });
+
+/** Bot v2 (ADR-091): the office takes back a Telegram note written into the history at once. */
+export const removeServiceLogEntrySchema = z.object({
+  entryId: z.uuid(),
+  /** The lift the caller believes the entry is on: another lift's entry is not found. */
+  elevatorId: z.uuid(),
+  reason: z.string().trim().min(1).max(500),
+});
+
+/** Bot v2: a Telegram note's photos follow it into the history once the office confirms it. */
+export const attachLogFilesSchema = z.object({ entryId: z.uuid(), elevatorId: z.uuid() });
 
 export const addServiceLogEntrySchema = z.object({
   elevatorId: z.uuid(),

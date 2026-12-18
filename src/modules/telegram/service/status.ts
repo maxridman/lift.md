@@ -61,12 +61,12 @@ export async function applyStatusNow(
     await step.tx.transaction(async (sp) => {
       let appliedRef: string;
       if (action !== "back") {
-        // Billing follows the reason's kind unless the Head of Servicing switches it
-        // (servicing `defaultBillingExclusion`, ADR-077).
+        // A Telegram stop stays billed whatever its reason (bot v2, ADR-091): the Head of
+        // Servicing switches Exclude from billing on when they approve the exclusion.
         const { id } = await recordIdlePeriod(
           sp,
           actor,
-          { elevatorId, from: today, reason, note: detail },
+          { elevatorId, from: today, reason, note: detail, affectsFee: false },
           deps,
         );
         appliedRef = `servicing.idle_period:${id}`;
@@ -152,6 +152,63 @@ export async function applyLogNow(
         entityId: suggestion.id,
         before: { status: "pending" },
         after: { status: "confirmed", appliedRef, byTechnician: true },
+      });
+    });
+    return true;
+  } catch (error) {
+    if (error instanceof DomainError) return false;
+    throw error;
+  }
+}
+
+/** The servicing history entry a suggestion wrote at once, if any. */
+export function loggedEntryOf(appliedRef: string | null): string | null {
+  const match = /^servicing\.service_log_entry:([0-9a-f-]{36})$/.exec(appliedRef ?? "");
+  return match?.[1] ?? null;
+}
+
+/**
+ * A technician's note, or a closed visit's extra status, goes into the lift's
+ * history at once (bot v2, ADR-091, Max 2026-12-17), written by the
+ * technician with their own `servicing.log.write`. Unlike a stop, the item
+ * stays pending in Maintenance Queries with the entry as its `appliedRef`:
+ * the office confirms it (its photos then follow) or rejects it (the entry
+ * leaves the history). Answers false when servicing refuses: the item then
+ * waits for the office as before.
+ */
+export async function applyNoteNow(
+  step: { tx: DbExecutor; now: Date; requestId: string },
+  actor: ActorContext,
+  root: MessageRow,
+  elevatorId: string,
+  suggestion: { id: string; version: number },
+  entry: {
+    kind: "note" | "maintenance_visit" | "repair" | "false_call";
+    body: string | null;
+    at: Date;
+  },
+): Promise<boolean> {
+  if (!can(actor, "servicing.log.write")) return false;
+  try {
+    await step.tx.transaction(async (sp) => {
+      const { id } = await addServiceLogEntry(
+        sp,
+        actor,
+        {
+          elevatorId,
+          kind: entry.kind,
+          occurredAt: entry.at.toISOString(),
+          body: entry.body?.slice(0, 2000) ?? null,
+        },
+        { source: { kind: "telegram", ref: root.id } },
+      );
+      const appliedRef = `servicing.service_log_entry:${id}`;
+      await updateSuggestion(sp, suggestion.id, { appliedRef, version: suggestion.version + 1 });
+      await recordAudit(sp, actor, {
+        action: "telegram.suggestion.record",
+        entityType: "telegram_suggestion",
+        entityId: suggestion.id,
+        after: { status: "pending", appliedRef, byTechnician: true },
       });
     });
     return true;

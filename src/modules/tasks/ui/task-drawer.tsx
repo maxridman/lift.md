@@ -98,7 +98,10 @@ export function TaskDrawer({
       <Drawer open onOpenChange={(o) => !o && onClose()} title={task.title}>
         <div className="flex flex-col gap-6">
           <div className="flex flex-wrap items-center gap-2">
-            <StatusBadge domain="task" status={task.status} />
+            <StatusBadge
+              domain="task"
+              status={task.status === "open" && task.inProgress ? "in_progress" : task.status}
+            />
             <Badge tone={PRIORITY_TONE[task.priority]}>{t(`priorities.${task.priority}`)}</Badge>
             {task.overdue ? <Badge tone="danger">{t("overdue")}</Badge> : null}
             {task.canSetDone && open ? (

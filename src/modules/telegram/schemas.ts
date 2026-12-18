@@ -86,6 +86,8 @@ export const tgUpdateSchema = z.looseObject({
       from: tgUserSchema,
       new_chat_member: z.looseObject({
         status: z.enum(["creator", "administrator", "member", "restricted", "left", "kicked"]),
+        /** An administrator's right to delete others' messages (bot v2 cleans closed visits). */
+        can_delete_messages: z.boolean().optional(),
       }),
     })
     .optional(),
@@ -106,10 +108,15 @@ export const userIdSchema = z.strictObject({ userId: z.uuid() });
 export const noInputSchema = z.strictObject({});
 
 /** The choices behind an open question's buttons (telegram.conversation.options). */
-export const pickerOptionsSchema = z.strictObject({
-  list: z.enum(["elevators", "projects"]),
-  items: z.array(z.strictObject({ id: z.uuid(), label: z.string().min(1).max(200) })).max(10),
-});
+export const pickerOptionsSchema = z
+  .strictObject({
+    /** "lifts": the lifts of one installation project (bot v2, ADR-092). */
+    list: z.enum(["elevators", "projects", "lifts"]),
+    items: z.array(z.strictObject({ id: z.uuid(), label: z.string().min(1).max(200) })).max(10),
+    /** The project whose lifts are asked about (list "lifts" only). */
+    project: z.strictObject({ id: z.uuid(), label: z.string().min(1).max(200) }).optional(),
+  })
+  .refine((o) => o.list !== "lifts" || o.project !== undefined, "lifts_without_project");
 export type PickerOptions = z.infer<typeof pickerOptionsSchema>;
 
 /** The most suggestions a Queries page shows; the page says so when it is full. */
