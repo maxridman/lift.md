@@ -12,7 +12,7 @@ export type Target =
   | { kind: "elevator"; elevatorId: string }
   | { kind: "project"; projectId: string }
   | { kind: "none" };
-export type TargetVia = "code" | "qr" | "picked" | "burst" | "reviewer";
+export type TargetVia = "code" | "qr" | "picked" | "burst" | "reviewer" | "visit";
 
 function targetColumns(target: Target) {
   return {
@@ -45,22 +45,6 @@ export async function selectLastMessage(
     .orderBy(desc(message.sentAt), desc(message.tgMessageId))
     .limit(1);
   return row;
-}
-
-/** How many messages one sender wrote in one chat since a time (the bot's question limit). */
-export async function countMessagesSince(
-  tx: DbExecutor,
-  chatId: string,
-  tgUserId: number,
-  since: Date,
-): Promise<number> {
-  const [row] = await tx
-    .select({ n: count() })
-    .from(message)
-    .where(
-      and(eq(message.chatId, chatId), eq(message.tgUserId, tgUserId), gte(message.sentAt, since)),
-    );
-  return row?.n ?? 0;
 }
 
 /**

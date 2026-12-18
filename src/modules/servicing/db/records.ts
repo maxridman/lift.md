@@ -22,6 +22,7 @@ const idleColumns = {
   affectsFee: idlePeriod.affectsFee,
   status: idlePeriod.status,
   note: idlePeriod.note,
+  reportedBy: idlePeriod.reportedBy,
 };
 export interface IdleRow {
   id: string;
@@ -30,6 +31,8 @@ export interface IdleRow {
   /** Return-to-service day (exclusive upper bound), null while idle. */
   until: string | null;
   reason: string;
+  /** Who reported the stop. */
+  reportedBy: string;
   affectsFee: boolean;
   status: string;
   note: string | null;

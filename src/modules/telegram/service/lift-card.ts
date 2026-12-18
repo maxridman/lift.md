@@ -87,7 +87,7 @@ export async function showLiftCard(
     const own = await selectLatestInVisit(tx, visitRow.id, viewerTgId);
     keyboard = [
       ...itemRows(sender, items, viewerTgId),
-      ...(own ? cardKeyboard(sender.t, own.id, visitRow.id) : []),
+      ...(own ? cardKeyboard(sender.t, visitRow.id) : []),
     ];
   }
   await queueMessage(tx, {
@@ -100,25 +100,19 @@ export async function showLiftCard(
   });
 }
 
-/** ✏️ N and 🗑 N for the viewer's own items still waiting for the office. */
+/**
+ * ✏️ N for the viewer's own items still waiting for the office (bot v2, Max
+ * 2026-12-17: "Убрать корзину, оставить ✏️"; a withdraw press from an older
+ * card still works).
+ */
 function itemRows(sender: Sender, items: readonly VisitCardItem[], viewerTgId: number) {
   const rows: { text: string; data: string }[][] = [];
   items.forEach((item, i) => {
     if (item.status !== "pending" || item.tgUserId !== viewerTgId) return;
+    if (!EDIT_ACTION[item.kind]) return;
     const n = String(i + 1);
     rows.push([
-      ...(EDIT_ACTION[item.kind]
-        ? [
-            {
-              text: sender.t("buttonEditItem", { n }),
-              data: encodeItemPress("edit", item.suggestionId),
-            },
-          ]
-        : []),
-      {
-        text: sender.t("buttonWithdrawItem", { n }),
-        data: encodeItemPress("withdraw", item.suggestionId),
-      },
+      { text: sender.t("buttonEditItem", { n }), data: encodeItemPress("edit", item.suggestionId) },
     ]);
   });
   return rows.slice(-MAX_ITEM_ROWS);

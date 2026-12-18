@@ -307,7 +307,8 @@ export const message = telegramSchema.table(
     ),
     check(
       "message_via_ck",
-      sql`${t.targetVia} IS NULL OR ${t.targetVia} IN ('code','qr','picked','burst','reviewer','reminder')`,
+      // 'visit': a message naming no lift joined the sender's open visit (bot v2, ADR-091).
+      sql`${t.targetVia} IS NULL OR ${t.targetVia} IN ('code','qr','picked','burst','reviewer','reminder','visit')`,
     ),
     check(
       "message_visit_ck",
@@ -593,13 +594,14 @@ export const visit = telegramSchema.table(
     index("visit_elevator_idx").on(t.elevatorId, t.day),
     check(
       "visit_close_reason_ck",
-      // 'button' is a close before CRM revision 2 T2 (no reason asked yet).
-      sql`${t.closeReason} IS NULL OR ${t.closeReason} IN ('button','day_end','done','needs_parts','will_return','other','rescue')`,
+      // 'button' is a close before CRM revision 2 T2 (no reason asked yet); done to other are
+      // ADR-088's reasons; in_service, out_of_service and auto (20:00) are bot v2's (ADR-091).
+      sql`${t.closeReason} IS NULL OR ${t.closeReason} IN ('button','day_end','done','needs_parts','will_return','other','rescue','in_service','out_of_service','auto')`,
     ),
     check(
       "visit_closed_ck",
       sql`(${t.closedAt} IS NULL) = (${t.closeReason} IS NULL)
-        AND coalesce(${t.closeReason} <> 'day_end', false) = (${t.closedBy} IS NOT NULL)`,
+        AND coalesce(${t.closeReason} NOT IN ('day_end', 'auto'), false) = (${t.closedBy} IS NOT NULL)`,
     ),
     check("visit_card_ck", sql`${t.cardSentVersion} BETWEEN 0 AND ${t.cardVersion}`),
   ],

@@ -4151,7 +4151,15 @@
     "blocksLaunchNo": "✅ No",
     "blocksLaunchSaved": "Saved.",
     "blocksLaunchNotYours": "Only the person who reported it can answer.",
-    "blocksLaunchNothing": "Nothing left to mark: this problem was already solved or closed."
+    "blocksLaunchNothing": "Nothing left to mark: this problem was already solved or closed.",
+    "closeStateInService": "🟢 Working",
+    "closeStateOutOfService": "🔴 Not working",
+    "askCloseState": "{lift}: is the elevator working or not?",
+    "askNeedParts": "Are parts needed?",
+    "buttonYes": "Yes",
+    "buttonNo": "No",
+    "askPartPhoto": "📷 Send a photo of the part and write or say what exactly to buy.",
+    "askStopReason": "Why is the elevator not working? Write it or say it in a voice note."
   },
   "telegram": {
     "groups": {

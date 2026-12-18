@@ -64,6 +64,10 @@ export const setIdleBillingExclusionSchema = z.object({
   idlePeriodId: z.uuid(),
   excluded: z.boolean(),
 });
+export const noteIdlePeriodSchema = z.object({
+  idlePeriodId: z.uuid(),
+  note: z.string().trim().min(1).max(2000),
+});
 export const rejectIdlePeriodSchema = z.object({ idlePeriodId: z.uuid(), reason });
 export const replaceIdlePeriodSchema = z.object({
   idlePeriodId: z.uuid(),

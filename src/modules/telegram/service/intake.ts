@@ -17,7 +17,6 @@ import { type ChatRow, selectChatById } from "../db/chats";
 import { type LinkRow, selectLiveLinkByTg } from "../db/links";
 import {
   closeConversation,
-  countMessagesSince,
   insertMedia,
   insertMessage,
   lockConversation,
@@ -43,7 +42,6 @@ import {
   decodeChoice,
   encodeChoice,
   kindOf,
-  MAX_ASKS_PER_10_MIN,
   MAX_TYPED_ANSWER,
   MIN_REPORT_TEXT,
   mediaOf,
@@ -62,11 +60,17 @@ import {
 import type { InlineKeyboard } from "../ports";
 import { MEDIA_RECEIVED } from "./media-events";
 import { queueMessage } from "./outbound";
-import { answerDetail, quickActions, recordRescue } from "./actions";
+import {
+  answerDetail,
+  closeFromVoice,
+  isCloseQuestion,
+  quickActions,
+  recordRescue,
+} from "./actions";
 import { type IntakeStep, type Sender, senderOf, type Translate } from "./sender";
 import { MESSAGE_READY } from "./structure";
-import { joinVisit } from "./visits";
-import { selectVisit } from "../db/visits";
+import { askMediaWordsNow, joinVisit } from "./visits";
+import { selectSenderOpenVisit, selectVisit } from "../db/visits";
 import { todayInChisinau } from "@/platform/dates";
 import {
   addressLabel,
@@ -144,6 +148,15 @@ export async function intakeReport(
     via = named.via;
   }
 
+  // A photo or voice note while the close flow asks for a part photo or the reason answers
+  // it (bot v2): it joins that visit, and the question stays open until words arrive.
+  const closing =
+    live?.step === "detail" &&
+    !opts.quiet &&
+    !target &&
+    !stickerReplaced &&
+    isCloseQuestion(live) &&
+    (SPOKEN.has(kind) || MEDIA.has(kind));
   if (live?.step === "detail" && !opts.quiet) {
     // The answer to a quick action's question is part of that action, not a new report;
     // anything else (a file, a text naming a lift) is a new report and drops the question.
@@ -151,7 +164,18 @@ export async function intakeReport(
       await answerDetail(step, chat, live, sender, message, text);
       return "detailed";
     }
-    await closeConversation(tx, chat.id, from.id, step.now);
+    if (!closing) await closeConversation(tx, chat.id, from.id, step.now);
+  }
+  let closingVisitId: string | null = null;
+  if (closing && live) {
+    // The question's own visit, not the sender's latest: the answer belongs to that lift.
+    const root = await selectMessage(tx, live.rootMessageId);
+    const rootTarget = root ? targetOf(root) : null;
+    if (root?.visitId && rootTarget?.kind === "elevator") {
+      target = rootTarget;
+      via = "visit";
+      closingVisitId = root.visitId;
+    }
   }
   if (kind === "location") return locationReport(step, chat, sender, message, live ?? open, sentAt);
   const typedAnswer = kind === "text" && text.trim().length <= MAX_TYPED_ANSWER;
@@ -194,6 +218,16 @@ export async function intakeReport(
     }
   }
 
+  // Bot v2 (ADR-091, Max 2026-12-17): in the maintenance group, a message naming no lift goes
+  // to the sender's open visit (their latest), until they or the day close it.
+  if (!target && !burstRootId && !opts.quiet && chat.context === "maintenance") {
+    const visiting = await selectSenderOpenVisit(tx, chat.id, from.id, todayInChisinau(step.now));
+    if (visiting) {
+      target = { kind: "elevator", elevatorId: visiting.elevatorId };
+      via = "visit";
+    }
+  }
+
   // A task message (quiet) about no lift is not a field report: nothing to keep or review.
   if (opts.quiet && !target && !burstRootId) return "ignored";
   let options: PickerOptions | null = null;
@@ -203,14 +237,8 @@ export async function intakeReport(
       const probe = short ? await namesSomething(step, sender.actor, chat, text) : false;
       if (!worthAsking(kind, text, probe)) return "chatter";
     }
-    const recent = await countMessagesSince(
-      tx,
-      chat.id,
-      from.id,
-      new Date(sentAt.getTime() - 10 * 60_000),
-    );
-    // A flood of reports is still kept, but the bot stops asking (office review sorts them).
-    if (recent < MAX_ASKS_PER_10_MIN && !opts.quiet) {
+    // Bot v2 (Max 2026-12-17): no limit on questions; every report gets its answer.
+    if (!opts.quiet) {
       // The lift of the sender's open visit is offered first (Max 2026-12-14).
       const visiting = await openVisitOf(step, chat, from.id, sentAt);
       options = await pickerOptions(step, sender.actor, chat, text, visiting);
@@ -254,6 +282,16 @@ export async function intakeReport(
     // for the office (CRM revision 2 T1, Max 2026-12-15).
     if (visitRow && kind === "text" && saysRescue(text)) {
       await recordRescue(step, sender, chat, id, visitRow, text);
+    }
+    // Photos with no words yet: what is the problem? Asked at once (bot v2, Max 2026-12-17).
+    const answersClose = !!visitRow && !!live && closingVisitId === visitRow.id;
+    if (visitRow && MEDIA.has(kind) && !text.trim() && !answersClose) {
+      await askMediaWordsNow(tx, visitRow.id, step.now);
+    }
+    if (answersClose && live) {
+      if (SPOKEN.has(kind)) await closeFromVoice(step, chat, live, sender, message);
+      // A photo's caption is the answer's words; a bare photo waits for them.
+      else if (text.trim()) await answerDetail(step, chat, live, sender, message, text);
     }
   }
   await recordAudit(tx, sender.actor, {
@@ -1160,11 +1198,5 @@ export async function replyKind(
     const newer = await selectMessage(tx, open.rootMessageId);
     if (newer && newer.sentAt > row.sentAt) return "skip";
   }
-  const recent = await countMessagesSince(
-    tx,
-    row.chatId,
-    row.tgUserId,
-    new Date(row.sentAt.getTime() - 10 * 60_000),
-  );
-  return recent > MAX_ASKS_PER_10_MIN ? "skip" : "ask";
+  return "ask";
 }

@@ -4151,7 +4151,15 @@
     "blocksLaunchNo": "✅ Nu",
     "blocksLaunchSaved": "Salvat.",
     "blocksLaunchNotYours": "Doar cine a raportat poate răspunde.",
-    "blocksLaunchNothing": "Nu mai e nimic de marcat: problema a fost deja rezolvată sau închisă."
+    "blocksLaunchNothing": "Nu mai e nimic de marcat: problema a fost deja rezolvată sau închisă.",
+    "closeStateInService": "🟢 Funcționează",
+    "closeStateOutOfService": "🔴 Nu funcționează",
+    "askCloseState": "{lift}: ascensorul funcționează sau nu?",
+    "askNeedParts": "Sunt necesare piese?",
+    "buttonYes": "Da",
+    "buttonNo": "Nu",
+    "askPartPhoto": "📷 Trimiteți o poză a piesei și scrieți sau spuneți ce anume trebuie cumpărat.",
+    "askStopReason": "De ce nu funcționează ascensorul? Scrieți sau spuneți într-un mesaj vocal."
   },
   "telegram": {
     "groups": {

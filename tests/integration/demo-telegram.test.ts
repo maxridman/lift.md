@@ -109,9 +109,10 @@ describeWithDb("demo Telegram seed", () => {
     const users = await listTelegramUsers(db, admin, {});
     expect(users).toHaveLength(2);
     const maintenance = await listQueries(db, admin, { section: "maintenance" });
-    // Both open lift reports are on the same lift and day, so they share one visit (one query).
-    expect(maintenance.reports).toHaveLength(1);
-    expect(maintenance.reports[0]!.entries).toHaveLength(2);
+    // The stop stays open; the follow-up naming no lift joined the button visit (ADR-091),
+    // so that visit's card shows both messages and keeps the follow-up's item open.
+    expect(maintenance.reports).toHaveLength(2);
+    expect(maintenance.reports.map((r) => r.entries.length).sort()).toEqual([1, 2]);
     expect(maintenance.reports.every((r) => r.senderName === "Demo Ion")).toBe(true);
     const installation = await listQueries(db, admin, { section: "installation" });
     expect(installation.reports).toHaveLength(1);

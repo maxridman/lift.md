@@ -7,8 +7,12 @@ import { media, message, suggestion, visit } from "./schema";
 export type VisitRow = typeof visit.$inferSelect;
 
 /** Why a technician closed a visit (CRM revision 2 T2, Max 2026-12-15); a rescue closes itself. */
+/** ADR-088's reasons: still accepted from older cards and reminders. */
 export const CLOSE_REASONS = ["done", "needs_parts", "will_return", "other"] as const;
-export type CloseReason = (typeof CLOSE_REASONS)[number] | "rescue";
+/** Bot v2 (ADR-091): a visit closes with the lift's state. */
+export const CLOSE_STATES = ["in_service", "out_of_service"] as const;
+export type CloseState = (typeof CLOSE_STATES)[number];
+export type CloseReason = (typeof CLOSE_REASONS)[number] | CloseState | "rescue";
 
 /** Data access for telegram.visit (Max 2026-12-14); only the telegram services call it. */
 export async function lockOpenVisit(
@@ -87,7 +91,7 @@ export async function insertVisit(
 export async function closeVisitRow(
   tx: DbExecutor,
   id: string,
-  close: { at: Date; by: string | null; reason: CloseReason | "day_end" },
+  close: { at: Date; by: string | null; reason: CloseReason | "day_end" | "auto" },
 ): Promise<void> {
   await tx
     .update(visit)
@@ -183,6 +187,34 @@ export async function hasSenderInVisit(
   return rows.length > 0;
 }
 
+/**
+ * The open visit of today in a chat that the sender reported in most
+ * recently (bot v2: a message naming no lift joins it, ADR-091).
+ */
+export async function selectSenderOpenVisit(
+  tx: DbExecutor,
+  chatId: string,
+  tgUserId: number,
+  day: string,
+): Promise<VisitRow | undefined> {
+  const [row] = await tx
+    .select({ visit, last: sql<Date>`max(${message.sentAt})` })
+    .from(visit)
+    .innerJoin(message, eq(message.visitId, visit.id))
+    .where(
+      and(
+        eq(visit.chatId, chatId),
+        isNull(visit.closedAt),
+        eq(visit.day, day),
+        eq(message.tgUserId, tgUserId),
+      ),
+    )
+    .groupBy(visit.id)
+    .orderBy(desc(sql`max(${message.sentAt})`))
+    .limit(1);
+  return row?.visit;
+}
+
 /** A visit's reports, oldest first. */
 export async function selectVisitMessages(tx: DbExecutor, visitIds: readonly string[]) {
   if (visitIds.length === 0) return [];
@@ -262,7 +294,7 @@ export async function countVisitPhotos(tx: DbExecutor, visitId: string): Promise
  */
 export async function selectWordlessVisits(
   tx: DbExecutor,
-  window: { sentBefore: Date; sentAfter: Date; limit: number },
+  window: { sentBefore: Date; sentAfter: Date; limit: number; visitId?: string },
 ): Promise<{ visitId: string; messageId: string; tgMessageId: number; userId: string }[]> {
   const rows = await tx.execute<{
     visit_id: string;
@@ -276,6 +308,7 @@ export async function selectWordlessVisits(
     FROM ${message} m
     JOIN ${visit} v ON v.id = m.visit_id AND v.closed_at IS NULL
     WHERE m.kind IN ('photo', 'video', 'document')
+      ${window.visitId ? sql`AND m.visit_id = ${window.visitId}` : sql``}
       AND m.sent_at < ${window.sentBefore}
       AND m.sent_at >= ${window.sentAfter}
       AND NOT EXISTS (

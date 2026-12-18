@@ -22,6 +22,7 @@ export {
   recordIdlePeriod,
   rejectIdlePeriod,
   replaceIdlePeriod,
+  noteIdlePeriod,
   setIdleBillingExclusion,
 } from "./service/idle";
 export {

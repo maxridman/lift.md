@@ -21,6 +21,7 @@ import {
   endIdlePeriodSchema,
   latestReturnDay,
   recordIdlePeriodSchema,
+  noteIdlePeriodSchema,
   rejectIdlePeriodSchema,
   replaceIdlePeriodSchema,
   setIdleBillingExclusionSchema,
@@ -217,6 +218,34 @@ export async function setIdleBillingExclusion(
       after: { affectsFee: data.excluded },
     });
     if (row.status === "confirmed") await changed(tx, ctx, row, "billing");
+  });
+}
+
+/**
+ * Gives a reported stop its reason after the fact (Telegram bot v2, ADR-091:
+ * "Не работает" records the stop at once, the reason comes with the next
+ * message). Only the person who reported it, while it is still `reported`;
+ * a confirmed stop is the Head of Servicing's.
+ */
+export async function noteIdlePeriod(
+  db: DbExecutor,
+  ctx: ActorContext,
+  input: z.input<typeof noteIdlePeriodSchema>,
+): Promise<void> {
+  authorize(ctx, WRITE);
+  const data = noteIdlePeriodSchema.parse(input);
+  const by = actingUserId(ctx, WRITE);
+  await db.transaction(async (tx) => {
+    const row = await live(tx, data.idlePeriodId);
+    if (row.status !== "reported" || row.reportedBy !== by) throw new Conflict("idle_not_own");
+    await updateIdlePeriod(tx, row.id, { note: data.note });
+    await recordAudit(tx, ctx, {
+      action: "servicing.idle.note",
+      entityType: "idle_period",
+      entityId: row.id,
+      before: { note: row.note },
+      after: { note: data.note },
+    });
   });
 }
 

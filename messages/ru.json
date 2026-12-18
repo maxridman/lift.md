@@ -4151,7 +4151,15 @@
     "blocksLaunchNo": "✅ Нет",
     "blocksLaunchSaved": "Сохранено.",
     "blocksLaunchNotYours": "Ответить может только тот, кто сообщил.",
-    "blocksLaunchNothing": "Отмечать уже нечего: проблема уже решена или закрыта."
+    "blocksLaunchNothing": "Отмечать уже нечего: проблема уже решена или закрыта.",
+    "closeStateInService": "🟢 В работе",
+    "closeStateOutOfService": "🔴 Не работает",
+    "askCloseState": "{lift}: лифт в работе или не работает?",
+    "askNeedParts": "Нужны запчасти?",
+    "buttonYes": "Да",
+    "buttonNo": "Нет",
+    "askPartPhoto": "📷 Пришлите фото детали и напишите или скажите, что именно нужно купить.",
+    "askStopReason": "Почему лифт не работает? Напишите или скажите голосом."
   },
   "telegram": {
     "groups": {
