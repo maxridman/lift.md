@@ -1011,6 +1011,8 @@ Schema `tasks`, written only by `src/modules/tasks/db/`. `lift_app` gets SELECT,
 | `task_note` | `id`, `task_id` → task, `body` (1 to 2000), `created_by/at` (`0082`, ADR-083) | a running log; index by task and time; never edited or removed |
 | `task_reminder` | `id`, `task_id` → task, `user_id` (who is reminded), `every_hours` (1 to 720), `next_at`, `sent_count`, `stopped_at/by`, `created_by/at` (`0082`, ADR-083) | stopped together (both or neither); one running reminder per task and person (partial UNIQUE `task_reminder_running_uq`); index of running reminders by `next_at` for the worker |
 
+**Built in Telegram bot v2, PR F (migration `0093_tasks_in_progress`, [ADR-093](DECISIONS.md#adr-093)):** `task.started_at` and `task.started_by` (both or neither, `task_started_ck`): an open task its assignee took on ("In Progress" in lists; the status stays `open`). Reassigning clears them.
+
 ### Roster (maintenance and installation rosters, migration `0080`, ADR-081)
 
 Schema `roster`, written only by `src/modules/roster/db/`. `lift_app` gets SELECT, INSERT and UPDATE; no removal grant; `lift_readonly` gets nothing.

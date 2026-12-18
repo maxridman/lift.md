@@ -47,6 +47,9 @@ export async function updateTaskRow(
       | "doneAt"
       | "elevatorId"
       | "projectId"
+      | "assigneeId"
+      | "startedBy"
+      | "startedAt"
     >
   >,
   by: string,
@@ -65,6 +68,20 @@ export interface TaskFilter {
   elevatorId?: string;
   projectId?: string;
   limit: number;
+}
+
+/** The task one source (a Telegram message) already gave this person, if any. */
+export async function selectTaskBySourceAssignee(
+  db: DbExecutor,
+  sourceRef: string,
+  assigneeId: string,
+): Promise<TaskRow | undefined> {
+  const [row] = await db
+    .select()
+    .from(task)
+    .where(and(eq(task.sourceRef, sourceRef), eq(task.assigneeId, assigneeId)))
+    .limit(1);
+  return row;
 }
 
 /** These tasks (unknown ids are left out). */

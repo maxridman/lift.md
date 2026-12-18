@@ -304,7 +304,7 @@ describeWithDb("telegram @mention tasks", () => {
     expect(toGroup[0]!.keyboard).toBeUndefined();
   });
 
-  it("creates nothing for unlinked people, unlinked senders, the bot, oneself or private chats", async () => {
+  it("creates nothing for unlinked people, unlinked senders, the bot or private chats", async () => {
     const count = async () =>
       (await db.execute<{ n: number }>(sql`SELECT count(*)::int AS n FROM tasks.task`)).rows[0]!.n;
     const start = await count();
@@ -329,7 +329,7 @@ describeWithDb("telegram @mention tasks", () => {
       ),
     ).toBe("unlinked_sender");
     await deliver(
-      mentionMessage(ion, maint, "@liftmd_service_bot @Ion_Tehnic notă pentru mine", at(43)),
+      mentionMessage(ion, maint, "@liftmd_service_bot notă pentru bot", at(43)),
       at(43),
     );
     await deliver(
@@ -351,6 +351,96 @@ describeWithDb("telegram @mention tasks", () => {
     expect(await listTasks(db, admin, { side: "all", status: "all" })).toHaveLength(3);
     // The lift's only task is done, so its card shows no open task.
     expect(await listLinkedTasks(db, admin, { elevatorId: liftId })).toHaveLength(0);
+  });
+
+  it("takes a task on, reassigns it from Telegram, and gives a task to oneself (bot v2, ADR-093)", async () => {
+    // A mention of oneself is a task too (Max 2026-12-17).
+    await deliver(mentionMessage(petru, maint, "@petru_p sun clientul mâine", at(60)), at(60));
+    await flush(at(60));
+    const own = (await tasksOf(petruUser.userId)).find((t) => t.title === "sun clientul mâine")!;
+    expect(own).toMatchObject({ created_by: petruUser.userId, status: "open" });
+    // Its private message has Done, Take it on and Reassign.
+    const dm = lastTo(petru.id);
+    expect(dm.keyboard!.flat().map((b) => b.data)).toEqual([
+      `tk:${own.id}`,
+      `tw:${own.id}`,
+      `tr:${own.id}`,
+    ]);
+
+    // Take it on: only the assignee, only in the private chat; once.
+    expect(await press(vasile, vasile.id, `tw:${own.id}`, at(61))).toBe("button_refused");
+    expect(await press(petru, MAINT, `tw:${own.id}`, at(61))).toBe("button_refused");
+    expect(await press(petru, petru.id, `tw:${own.id}`, at(62))).toBe("task_started");
+    await flush(at(62));
+    expect(lastTo(petru.id).text).toContain("în lucru");
+    const started = (await tasksOf(petruUser.userId)).find((t) => t.id === own.id)!;
+    expect(started.started_by).toBe(petruUser.userId);
+    expect(started.status).toBe("open");
+    expect(await press(petru, petru.id, `tw:${own.id}`, at(63))).toBe("task_started");
+    await flush(at(63));
+    expect(lastTo(petru.id).text).toContain("deja în lucru");
+    // /mytasks marks it.
+    await deliver(
+      {
+        message: {
+          message_id: ++messageId,
+          date: Math.floor(at(64).getTime() / 1000),
+          chat: { id: petru.id, type: "private" },
+          from: petru,
+          text: "/mytasks",
+        },
+      },
+      at(64),
+    );
+    await flush(at(64));
+    expect(lastTo(petru.id).text).toContain("🛠 sun clientul mâine");
+
+    // Reassign: the linked staff who can work on tasks, without the assignee, as buttons.
+    expect(await press(vasile, vasile.id, `tr:${own.id}`, at(65))).toBe("button_refused");
+    expect(await press(petru, petru.id, `tr:${own.id}`, at(66))).toBe("task_reassign");
+    await flush(at(66));
+    const pick = lastTo(petru.id);
+    expect(pick.keyboard!.flat().every((b) => b.data.startsWith("ta:"))).toBe(true);
+    // Ion and Vasile (linked, on tasks); not Petru himself, not the unlinked admin.
+    expect(pick.keyboard!.flat()).toHaveLength(2);
+    // A forged pick of someone not offered (not linked) is refused.
+    const short = (id: string) => Buffer.from(id.replaceAll("-", ""), "hex").toString("base64url");
+    expect(await press(petru, petru.id, `ta:${short(own.id)}:${short(admin.userId)}`, at(67))).toBe(
+      "button_refused",
+    );
+    const toVasile = `ta:${short(own.id)}:${short(vasileUser.userId)}`;
+    expect(pick.keyboard!.flat().map((b) => b.data)).toContain(toVasile);
+    expect(await press(petru, petru.id, toVasile, at(68))).toBe("task_reassigned");
+    await flush(at(68));
+    const moved = (await tasksOf(vasileUser.userId)).find((t) => t.id === own.id)!;
+    expect(moved).toMatchObject({ status: "open", started_at: null, started_by: null });
+    // The new assignee gets the bell and the task message with its buttons.
+    const { rows: bell } = await db.execute<{ template: string }>(sql`
+      SELECT template FROM notifications.notification
+       WHERE user_id = ${vasileUser.userId} AND data->>'taskId' = ${own.id}`);
+    expect(bell.map((b) => b.template)).toEqual(["tasks.task.assigned"]);
+    const { rows: notice } = await db.execute<{ n: number }>(sql`
+      SELECT count(*)::int AS n FROM platform.outbox
+       WHERE event_type = 'tasks.task.notice.v1' AND aggregate_id = ${own.id}`);
+    expect(notice[0]!.n).toBe(1);
+    const { rows: audit } = await db.execute<{ action: string }>(sql`
+      SELECT action FROM audit.audit_log WHERE entity_id = ${own.id} ORDER BY occurred_at, id`);
+    expect(audit.map((a) => a.action)).toEqual(
+      expect.arrayContaining(["tasks.task.start", "tasks.task.reassign"]),
+    );
+    // Petru gave it, so he may still move it on: to Ion, and Vasile (who had it) hears on the bell.
+    expect(await press(petru, petru.id, `tr:${own.id}`, at(69))).toBe("task_reassign");
+    const toIon = `ta:${short(own.id)}:${short(ionUser.userId)}`;
+    expect(await press(petru, petru.id, toIon, at(70))).toBe("task_reassigned");
+    const { rows: told } = await db.execute<{ template: string }>(sql`
+      SELECT template FROM notifications.notification
+       WHERE user_id = ${vasileUser.userId} AND data->>'taskId' = ${own.id} ORDER BY created_at`);
+    expect(told.map((b) => b.template)).toEqual(["tasks.task.assigned", "tasks.task.reassigned"]);
+    // Vasile no longer has it and did not give it: he can't move it.
+    expect(await press(vasile, vasile.id, `tr:${own.id}`, at(71))).toBe("button_refused");
+    // A closed task is not moved.
+    expect(await press(ion, ion.id, `tk:${own.id}`, at(72))).toBe("task_done");
+    expect(await press(petru, petru.id, `tr:${own.id}`, at(73))).toBe("button_refused");
   });
 
   it("lists general tasks in /mytasks", async () => {

@@ -79,6 +79,7 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 | [085](#adr-085) | CRM revision 2 PR H part 1: debts by department (Servicing, Projects, Installation, Other) and due date deferrals with approval and history | Accepted (Max, 2026-12-15) |
 | [091](#adr-091) | Telegram bot v2, maintenance group: visits inherit unnamed messages, close flow В работе / Не работает, notes and model status in the history at once, 20:00 auto close, chat cleanup | Accepted (Max, 2026-12-18) |
 | [092](#adr-092) | Telegram bot v2, installation group: project then its lift, three buttons (progress, problem, materials) | Accepted (Max, 2026-12-18) |
+| [093](#adr-093) | Telegram bot v2, tasks: Take it on (in progress), Reassign from Telegram, a task to oneself by @mention | Accepted (Max, 2026-12-18) |
 
 ---
 
@@ -824,6 +825,16 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - **Three buttons.** The saved message carries 🏗 Ход этапа (what was done), ⚠️ Есть проблема (new: what is the problem, an "other" item) and 📦 Нужны материалы (which and how many). A problem or materials then asks "Does this stop the elevator's launch?" ([ADR-090](#adr-090)).
 - **On confirm** the lift's code and address lead the text written into the project history or the purchase request note.
 - No visits, cards, auto close or chat cleanup apply to a project report. **Known limits:** a lift code typed in the installation group outside the question still names the lift alone (no project is looked up from it); a building with more than 10 active lifts offers the first 10 by code (the rest are reached only by "Whole project"); the report is sorted by the model as soon as its project is known, so an item the office decides before the lift is picked keeps no lift; the lift label on confirm is read with a register-reading system actor, as the sender's reply already is.
+
+### ADR-093
+
+**Telegram bot v2, tasks: take it on, reassign, a task to oneself.** Accepted (Max, 2026-12-18, plan `.claude/plans/telegram-bot-v2.plan.md` part T; defaults 12 and 13 taken with "Запускай" 2026-12-17). Amends [ADR-076](#adr-076) and [ADR-089](#adr-089). Built in PR F (2026-12-18, migration `0093_tasks_in_progress`).
+
+- **Buttons.** Every task message in the private chat (from an @mention or from the CRM) carries ✅ Done, 🛠 Take it on and 👤 Reassign. They work only in the person's private chat with the bot.
+- **In progress** is an open task with `started_at` (tasks `startTask`, audited `tasks.task.start`): only its assignee may take it on; it stays `open`, so Done, reminders, counts and filters work as before. The CRM list and drawer show "In Progress", `/mytasks` marks it 🛠. Kept as a mark on an open task, not a fourth status, so nothing that counts open work changes.
+- **Reassign** (tasks `reassignTask`, audited `tasks.task.reassign`): the assignee, the giver or `tasks.manage`, on an open task. The bot lists active staff with `tasks.work` who are linked to Telegram, by name, 8 a page with "More"; the pick's callback data carries both ids in 22-character form. The new assignee gets the bell `tasks.task.assigned` and the Telegram task message; the previous one, unless they moved it themselves, the new bell `tasks.task.reassigned`. Taking on is cleared. Roster and purchase tasks follow their roster entry or request and can't be moved (`task_not_reassignable`); a person who already has a task from the same Telegram message can't get its sibling (`task_already_assigned`, serialised by an advisory lock).
+- **A task to oneself.** An @mention of oneself in a group now gives oneself a task (no bell, the private message with its buttons).
+- **Known limits:** the CRM has no Take it on or Reassign button yet (Telegram only) and its status filter has no "In Progress" option; any `tasks.work` holder who can see a task sees the names of linked staff in the Reassign list.
 
 ## Open decisions
 

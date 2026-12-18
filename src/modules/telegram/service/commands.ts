@@ -116,7 +116,8 @@ async function myTasks(step: IntakeStep, { actor, t }: Sender): Promise<string> 
     total += tasks.length;
     for (const task of tasks) {
       const due = task.dueOn ? ` (${t("due", { date: task.dueOn })})` : "";
-      lines.push(`• ${task.title}${due}`);
+      // 🛠: taken on (bot v2, ADR-093).
+      lines.push(`${task.startedAt ? "🛠" : "•"} ${task.title}${due}`);
     }
   }
   if (project) {

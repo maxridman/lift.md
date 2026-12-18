@@ -38,6 +38,9 @@ export const updateTaskSchema = z.object({
   priority: z.enum(TASK_PRIORITIES).default("standard"),
 });
 
+/** Give an open task to someone else (bot v2, ADR-093): its assignee, its giver or tasks.manage. */
+export const reassignTaskSchema = z.object({ id: z.uuid(), assigneeId: z.uuid() });
+
 export const setTaskStatusSchema = z.object({
   id: z.uuid(),
   status: z.enum(TASK_STATUSES),

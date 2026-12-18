@@ -652,6 +652,13 @@
       "when": 1797583291879,
       "tag": "0092_telegram_bot_v2_installation",
       "breakpoints": true
+    },
+    {
+      "idx": 93,
+      "version": "7",
+      "when": 1797584162729,
+      "tag": "0093_tasks_in_progress",
+      "breakpoints": true
     }
   ]
 }

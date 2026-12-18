@@ -280,7 +280,8 @@
     "task": {
       "open": "Deschisă",
       "done": "Finalizată",
-      "cancelled": "Anulată"
+      "cancelled": "Anulată",
+      "in_progress": "În lucru"
     },
     "purchaseRequest": {
       "new": "Nouă",
@@ -2631,6 +2632,10 @@
       "generalTaskReminder": {
         "title": "Memento sarcină",
         "body": "{title}"
+      },
+      "generalTaskReassigned": {
+        "title": "Sarcină transferată",
+        "body": "{title}"
       }
     },
     "clientTemplates": {
@@ -4171,7 +4176,17 @@
     "actionProblem": "⚠️ Este o problemă",
     "askProblem": "Care este problema? Scrieți sau spuneți într-un mesaj vocal.",
     "askProjectLift": "Care ascensor al proiectului {project}?",
-    "buttonWholeProject": "Tot proiectul"
+    "buttonWholeProject": "Tot proiectul",
+    "taskStartButton": "🛠 Iau în lucru",
+    "taskReassignButton": "👤 Reatribuie",
+    "taskStarted": "🛠 Sarcina e în lucru: {title}",
+    "taskAlreadyStarted": "Această sarcină e deja în lucru.",
+    "taskPickAssignee": "Cui dați sarcina „{title}”?",
+    "taskMoreButton": "Mai mult ▶",
+    "taskReassigned": "👤 Sarcina „{title}” a fost dată lui {name}.",
+    "taskCantChange": "Nu pot schimba această sarcină. Deschideți-o în CRM: Prezentare > Sarcini.",
+    "taskNoOneToAssign": "Nu am cui s-o dau: niciun alt angajat legat de Telegram.",
+    "taskAlreadyTheirs": "Această persoană are deja sarcina."
   },
   "telegram": {
     "groups": {

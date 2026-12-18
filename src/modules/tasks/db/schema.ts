@@ -49,6 +49,9 @@ export const task = tasksSchema.table(
     sourceRef: uuid("source_ref"),
     doneBy: uuid("done_by"),
     doneAt: at("done_at"),
+    /** In progress (bot v2, ADR-093): the assignee pressed "Взять в работу" on an open task. */
+    startedBy: uuid("started_by"),
+    startedAt: at("started_at"),
     version: integer().notNull().default(1),
     createdBy: uuid("created_by").notNull(),
     createdAt: at("created_at").notNull().defaultNow(),
@@ -70,6 +73,7 @@ export const task = tasksSchema.table(
       sql`(${t.source} IN ('telegram','roster','purchase')) = (${t.sourceRef} IS NOT NULL)`,
     ),
     check("task_version_ck", sql`${t.version} >= 1`),
+    check("task_started_ck", sql`(${t.startedAt} IS NULL) = (${t.startedBy} IS NULL)`),
     index("task_assignee_idx").on(t.assigneeId, t.status, t.createdAt),
     index("task_created_by_idx").on(t.createdBy, t.status, t.createdAt),
     index("task_elevator_idx")

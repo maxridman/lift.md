@@ -8,7 +8,7 @@ import { markProcessed } from "@/platform/outbox";
 import { selectLiveLinkByUser } from "../db/links";
 import { botText, linkLocale } from "../engine/texts";
 import { queueMessage } from "./outbound";
-import { encodeTask } from "./mentions";
+import { taskKeyboard } from "./mentions";
 
 /**
  * Tasks in Telegram (CRM revision 2 T3, ADR-089): a task given to someone, a
@@ -59,8 +59,8 @@ export async function sendTaskNotice(
         title: notice.title,
         due,
       }),
-      // The same Done as an @mention task's (mentions.ts taskDonePress).
-      keyboard: [[{ text: t("taskDoneButton"), data: encodeTask(notice.taskId) }]],
+      // The same buttons as an @mention task's (mentions.ts taskPress).
+      keyboard: taskKeyboard(t, notice.taskId),
     });
     return "sent" as const;
   });

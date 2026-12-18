@@ -47,6 +47,8 @@ export interface TaskView {
   title: string;
   description: string | null;
   status: StatusOf<"task">;
+  /** Open, and its assignee took it on (bot v2, ADR-093). */
+  inProgress?: boolean;
   assignee: string;
   givenBy: string;
   dueOn: string | null;
@@ -188,7 +190,12 @@ export function TasksScreen({
       id: "status",
       header: t("status"),
       card: "badge",
-      cell: (task) => <StatusBadge domain="task" status={task.status} />,
+      cell: (task) => (
+        <StatusBadge
+          domain="task"
+          status={task.status === "open" && task.inProgress ? "in_progress" : task.status}
+        />
+      ),
     },
     { id: "assignee", header: t("assignee"), card: "subtitle", cell: (task) => task.assignee },
     { id: "givenBy", header: t("givenBy"), cell: (task) => task.givenBy },

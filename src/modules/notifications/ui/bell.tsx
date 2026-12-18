@@ -61,7 +61,8 @@ export function useBellItems(items: readonly NotificationItem[]): BellItem[] {
         if (
           n.template === "tasks.task.assigned" ||
           n.template === "tasks.task.done" ||
-          n.template === "tasks.task.reminder"
+          n.template === "tasks.task.reminder" ||
+          n.template === "tasks.task.reassigned"
         ) {
           const taskId = String(n.data.taskId ?? "");
           const key =
@@ -69,7 +70,9 @@ export function useBellItems(items: readonly NotificationItem[]): BellItem[] {
               ? "generalTaskAssigned"
               : n.template === "tasks.task.done"
                 ? "generalTaskDone"
-                : "generalTaskReminder";
+                : n.template === "tasks.task.reassigned"
+                  ? "generalTaskReassigned"
+                  : "generalTaskReminder";
           return {
             ...base,
             title: t(`${key}.title`),

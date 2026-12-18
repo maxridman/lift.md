@@ -280,7 +280,8 @@
     "task": {
       "open": "Открыта",
       "done": "Выполнена",
-      "cancelled": "Отменена"
+      "cancelled": "Отменена",
+      "in_progress": "В работе"
     },
     "purchaseRequest": {
       "new": "Новая",
@@ -2631,6 +2632,10 @@
       "generalTaskReminder": {
         "title": "Напоминание о задаче",
         "body": "{title}"
+      },
+      "generalTaskReassigned": {
+        "title": "Задача передана",
+        "body": "{title}"
       }
     },
     "clientTemplates": {
@@ -4171,7 +4176,17 @@
     "actionProblem": "⚠️ Есть проблема",
     "askProblem": "Какая проблема? Напишите или скажите голосом.",
     "askProjectLift": "Какой лифт проекта {project}?",
-    "buttonWholeProject": "Весь проект"
+    "buttonWholeProject": "Весь проект",
+    "taskStartButton": "🛠 Взять в работу",
+    "taskReassignButton": "👤 Переназначить",
+    "taskStarted": "🛠 Задача в работе: {title}",
+    "taskAlreadyStarted": "Эта задача уже в работе.",
+    "taskPickAssignee": "Кому передать задачу «{title}»?",
+    "taskMoreButton": "Ещё ▶",
+    "taskReassigned": "👤 Задача «{title}» передана: {name}.",
+    "taskCantChange": "Не могу изменить эту задачу. Откройте её в CRM: Обзор > Задачи.",
+    "taskNoOneToAssign": "Некому передать: нет других сотрудников, привязанных к Telegram.",
+    "taskAlreadyTheirs": "У этого человека уже есть эта задача."
   },
   "telegram": {
     "groups": {

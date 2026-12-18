@@ -280,7 +280,8 @@
     "task": {
       "open": "Open",
       "done": "Done",
-      "cancelled": "Cancelled"
+      "cancelled": "Cancelled",
+      "in_progress": "In Progress"
     },
     "purchaseRequest": {
       "new": "New",
@@ -2631,6 +2632,10 @@
       "generalTaskReminder": {
         "title": "Task Reminder",
         "body": "{title}"
+      },
+      "generalTaskReassigned": {
+        "title": "Task Moved",
+        "body": "{title}"
       }
     },
     "clientTemplates": {
@@ -4171,7 +4176,17 @@
     "actionProblem": "⚠️ There is a problem",
     "askProblem": "What is the problem? Write it or say it in a voice note.",
     "askProjectLift": "Which elevator of project {project}?",
-    "buttonWholeProject": "Whole project"
+    "buttonWholeProject": "Whole project",
+    "taskStartButton": "🛠 Take it on",
+    "taskReassignButton": "👤 Reassign",
+    "taskStarted": "🛠 Task in progress: {title}",
+    "taskAlreadyStarted": "This task is already in progress.",
+    "taskPickAssignee": "Who should get the task “{title}”?",
+    "taskMoreButton": "More ▶",
+    "taskReassigned": "👤 Task “{title}” given to {name}.",
+    "taskCantChange": "I can't change this task. Open it in the CRM: Overview > Tasks.",
+    "taskNoOneToAssign": "No one to give it to: no other staff linked to Telegram.",
+    "taskAlreadyTheirs": "That person already has this task."
   },
   "telegram": {
     "groups": {
