@@ -24,7 +24,7 @@ export interface TelegramGroup {
   kind: string;
   status: "pending" | "approved" | "blocked";
   context: GroupContext | null;
-  botMember: "member" | "left";
+  botMember: "member" | "admin" | "left";
   createdAt: string;
   decidedAt: string | null;
 }

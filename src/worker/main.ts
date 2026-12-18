@@ -39,6 +39,8 @@ import {
   sweepTelegramInbox,
   sweepUnheardVoices,
   sweepOpenVisits,
+  sweepAutoClose,
+  sweepVisitChats,
   sweepWordlessMedia,
   sweepUnstructuredReports,
 } from "@/modules/telegram";
@@ -568,6 +570,14 @@ async function main(): Promise<void> {
     sweepOpenVisits(db)
       .then((sent) => sent && log.info({ sent }, "open visit reminders queued"))
       .catch((error: unknown) => log.error({ err: error }, "open visit sweep failed"));
+    // From 20:00 Chisinau the day's open visits close themselves (bot v2, ADR-091).
+    sweepAutoClose(db)
+      .then((closed) => closed && log.info({ closed }, "open visits closed at 20:00"))
+      .catch((error: unknown) => log.error({ err: error }, "auto close sweep failed"));
+    // A closed visit's chat keeps only its card (bot v2, ADR-091).
+    sweepVisitChats(db)
+      .then((cleaned) => cleaned && log.info({ cleaned }, "closed visit chats cleaned"))
+      .catch((error: unknown) => log.error({ err: error }, "visit chat sweep failed"));
   }, 60_000);
 
   // Once a night (from 02:00 Chisinau), checked hourly; one worker runs it.

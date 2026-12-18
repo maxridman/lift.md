@@ -86,6 +86,8 @@ export const tgUpdateSchema = z.looseObject({
       from: tgUserSchema,
       new_chat_member: z.looseObject({
         status: z.enum(["creator", "administrator", "member", "restricted", "left", "kicked"]),
+        /** An administrator's right to delete others' messages (bot v2 cleans closed visits). */
+        can_delete_messages: z.boolean().optional(),
       }),
     })
     .optional(),

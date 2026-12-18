@@ -548,15 +548,17 @@ export function cardTexts(t: Translate) {
     photos: (n: number) => t("cardPhotos", { n }),
     updated: (time: string) => t("cardUpdated", { time }),
     closed: (time: string, reason?: string | null) =>
-      reason && reason in REASON_LABEL
-        ? t("cardClosedReason", {
-            time,
-            reason: t(REASON_LABEL[reason as CloseReason]).replace(
-              /^\p{Extended_Pictographic}\uFE0F?\s*/u,
-              "",
-            ),
-          })
-        : t("cardClosed", { time }),
+      reason === "auto"
+        ? t("cardClosedReason", { time, reason: t("closedAuto") })
+        : reason && reason in REASON_LABEL
+          ? t("cardClosedReason", {
+              time,
+              reason: t(REASON_LABEL[reason as CloseReason]).replace(
+                /^\p{Extended_Pictographic}\uFE0F?\s*/u,
+                "",
+              ),
+            })
+          : t("cardClosed", { time }),
   };
 }
 

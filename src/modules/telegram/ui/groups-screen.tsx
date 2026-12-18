@@ -83,7 +83,13 @@ export function TelegramGroupsScreen({
     {
       id: "bot",
       header: t("bot"),
-      cell: (g) => (g.botMember === "left" ? <Badge tone="neutral">{t("botLeft")}</Badge> : null),
+      cell: (g) =>
+        g.botMember === "left" ? (
+          <Badge tone="neutral">{t("botLeft")}</Badge>
+        ) : g.botMember === "member" && g.status === "approved" && g.context === "maintenance" ? (
+          // Bot v2: without "Delete messages" a closed visit's messages stay in the group.
+          <Badge tone="warning">{t("botCannotDelete")}</Badge>
+        ) : null,
     },
     {
       id: "added",

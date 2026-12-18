@@ -175,6 +175,10 @@ const NOT_SERVICES: Record<string, string> = {
     "worker cron, no actor; reads stops as its own servicing.read actor, writes only reminders",
   "telegram.understandMessage":
     "worker job: a report's words before its lift is known, as the bot itself (no caller actor)",
+  "telegram.sweepAutoClose":
+    "worker sweep, no actor; closes the day's open visits at 20:00 as its own system actor (bot v2)",
+  "telegram.sweepVisitChats":
+    "worker sweep, no actor; deletes a closed visit's chat messages, leaving its card (bot v2)",
   "telegram.classifyVisit":
     "worker handler for a visit a technician closed; writes the extra status with that technician's own permissions (bot v2)",
   "telegram.structureMessage":

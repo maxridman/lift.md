@@ -2616,6 +2616,10 @@
         "title": "New Telegram group",
         "body": "The bot was added to the group \"{title}\". Approve it with a context or block it."
       },
+      "telegramVisitAutoClosed": {
+        "title": "Visit closed automatically",
+        "body": "The visit on {lift} was closed at 20:00: the technician gave no reason."
+      },
       "generalTaskAssigned": {
         "title": "A Task for You",
         "body": "{title}"
@@ -4130,6 +4134,8 @@
     "askWorking": "The elevator still works. What is wrong? Write it or say it in a voice note.",
     "cardKindPlanned": "planned maintenance",
     "cardKindFalseCall": "false call",
+    "visitAutoClosed": "🌙 Visit on {lift} closed automatically at 20:00: the technician gave no reason.",
+    "closedAuto": "automatically at 20:00, no reason given",
     "cardKindBreakdown": "breakdown",
     "cardKindOtherProblem": "other problem",
     "cardKindRescue": "rescue (people freed)",
@@ -4173,6 +4179,7 @@
       "context": "Context",
       "bot": "Bot",
       "botLeft": "Removed",
+      "botCannotDelete": "Not an admin: can't delete messages",
       "added": "Added",
       "actions": "Actions",
       "approve": "Approve",

@@ -153,6 +153,11 @@ const TEMPLATES = {
     permission: "telegram.chats.manage",
     data: z.strictObject({ title: z.string().min(1).max(255) }),
   },
+  // A maintenance visit still open at 20:00 Chisinau was closed by the bot (bot v2, ADR-091).
+  "telegram.visit.auto_closed": {
+    permission: "servicing.idle.confirm",
+    data: z.strictObject({ lift: z.string().min(1).max(255) }),
+  },
   "platform.outbox.gave_up": {
     permission: "admin.jobs.read",
     data: z.strictObject({ eventType: z.string().regex(/^[a-z0-9_.]{3,200}$/) }),

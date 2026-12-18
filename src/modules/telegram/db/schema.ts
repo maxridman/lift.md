@@ -62,7 +62,8 @@ export const chat = telegramSchema.table(
     ),
     check("chat_decided_ck", sql`(${t.decidedAt} IS NULL) = (${t.decidedBy} IS NULL)`),
     check("chat_title_ck", sql`${t.title} IS NULL OR length(${t.title}) <= 255`),
-    check("chat_member_ck", sql`${t.botMember} IN ('member','left')`),
+    // 'admin': an administrator that may delete messages (bot v2 cleans a closed visit's chat).
+    check("chat_member_ck", sql`${t.botMember} IN ('member','admin','left')`),
     index("chat_decided_by_idx").on(t.decidedBy),
   ],
 );
@@ -581,6 +582,8 @@ export const visit = telegramSchema.table(
     closeReason: text("close_reason"),
     /** The last "visit still open" reminder (CRM revision 2 T2). */
     remindedAt: timestamp("reminded_at", { withTimezone: true }),
+    /** Bot v2: the closed visit's messages were queued for deletion (only the card stays). */
+    chatCleanedAt: timestamp("chat_cleaned_at", { withTimezone: true }),
     /** The card in the chat, once sent; later refreshes edit it. */
     cardTgMessageId: bigint("card_tg_message_id", { mode: "number" }),
     /** The latest refresh queued, and the latest one drawn in the chat. */

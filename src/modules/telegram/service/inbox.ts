@@ -164,7 +164,22 @@ async function route(step: Step, update: TgUpdate): Promise<ProcessOutcome> {
       return "bot_left";
     }
     const group = await registerGroup(step, chat.id, chat.type, chat.title);
-    if (group.botMember === "left") await updateChat(step.tx, group.id, { botMember: "member" });
+    // An admin that may delete messages can clean a closed visit's chat (bot v2, ADR-091).
+    const member =
+      new_chat_member.status === "administrator" && new_chat_member.can_delete_messages === true
+        ? "admin"
+        : "member";
+    if (group.botMember !== member) {
+      await updateChat(step.tx, group.id, { botMember: member });
+      // Whether the bot may delete messages gates the visit cleanup: kept in the audit.
+      await recordAudit(step.tx, botActor(step.requestId), {
+        action: "telegram.chat.bot_member",
+        entityType: "telegram_chat",
+        entityId: group.id,
+        before: { botMember: group.botMember },
+        after: { botMember: member },
+      });
+    }
     return "bot_joined";
   }
   if (update.callback_query) return pressedButton(step, update.callback_query);

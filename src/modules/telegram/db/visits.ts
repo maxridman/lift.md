@@ -1,8 +1,22 @@
-import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lt, ne, or, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  lte,
+  ne,
+  or,
+  sql,
+} from "drizzle-orm";
 
 import { type DbExecutor, postgresError } from "@/platform/db/transaction";
 
-import { media, message, suggestion, visit } from "./schema";
+import { media, message, outbound, suggestion, visit } from "./schema";
 
 export type VisitRow = typeof visit.$inferSelect;
 
@@ -110,7 +124,14 @@ export async function reopenVisitRow(tx: DbExecutor, id: string, at: Date): Prom
       sp
         .update(visit)
         // Reopened counts as just reminded: the next reminder is 30 minutes away.
-        .set({ closedAt: null, closedBy: null, closeReason: null, remindedAt: at })
+        // A reopened visit is cleaned again when it closes again (bot v2).
+        .set({
+          closedAt: null,
+          closedBy: null,
+          closeReason: null,
+          remindedAt: at,
+          chatCleanedAt: null,
+        })
         .where(and(eq(visit.id, id), isNotNull(visit.closedAt)))
         .returning({ id: visit.id }),
     );
@@ -356,4 +377,107 @@ export async function selectVisitsToRemind(
 
 export async function markVisitReminded(tx: DbExecutor, id: string, at: Date): Promise<void> {
   await tx.update(visit).set({ remindedAt: at }).where(eq(visit.id, id));
+}
+
+/** Open visits of a Chisinau day or earlier, oldest first (bot v2: closed at 20:00). */
+export async function selectOpenVisitsUpTo(
+  tx: DbExecutor,
+  day: string,
+  limit: number,
+): Promise<VisitRow[]> {
+  return tx
+    .select()
+    .from(visit)
+    .where(and(isNull(visit.closedAt), lte(visit.day, day)))
+    .orderBy(asc(visit.openedAt))
+    .limit(limit);
+}
+
+/** Closed visits whose chat is not cleaned yet, closed since a moment (bot v2). */
+export async function selectVisitsToClean(
+  tx: DbExecutor,
+  window: { closedSince: Date; closedBefore: Date; limit: number },
+): Promise<VisitRow[]> {
+  return tx
+    .select()
+    .from(visit)
+    .where(
+      and(
+        isNotNull(visit.closedAt),
+        isNull(visit.chatCleanedAt),
+        gte(visit.closedAt, window.closedSince),
+        lt(visit.closedAt, window.closedBefore),
+      ),
+    )
+    .orderBy(asc(visit.closedAt))
+    .limit(window.limit);
+}
+
+export async function markVisitCleaned(tx: DbExecutor, id: string, at: Date): Promise<void> {
+  await tx.update(visit).set({ chatCleanedAt: at }).where(eq(visit.id, id));
+}
+
+/** Whether any file of these messages is still on its way into the CRM. */
+export async function hasUnsettledMedia(
+  tx: DbExecutor,
+  messageIds: readonly string[],
+): Promise<boolean> {
+  if (messageIds.length === 0) return false;
+  const [row] = await tx
+    .select({ id: media.id })
+    .from(media)
+    .where(and(inArray(media.messageId, [...messageIds]), eq(media.status, "pending")))
+    .limit(1);
+  return row !== undefined;
+}
+
+/**
+ * The bot's own sent messages answering these reports in one chat (questions,
+ * confirmations), never a live card.
+ */
+export async function selectBotRepliesTo(
+  tx: DbExecutor,
+  tgChatId: number,
+  tgMessageIds: readonly number[],
+): Promise<{ tgMessageId: number; sentAt: Date }[]> {
+  if (tgMessageIds.length === 0) return [];
+  const rows = await tx
+    .select({ tgMessageId: outbound.tgMessageId, sentAt: outbound.sentAt })
+    .from(outbound)
+    .where(
+      and(
+        eq(outbound.tgChatId, tgChatId),
+        inArray(outbound.replyTo, [...tgMessageIds]),
+        isNull(outbound.visitId),
+        isNotNull(outbound.tgMessageId),
+        isNotNull(outbound.sentAt),
+      ),
+    );
+  return rows.flatMap((r) =>
+    r.tgMessageId !== null && r.sentAt !== null
+      ? [{ tgMessageId: r.tgMessageId, sentAt: r.sentAt }]
+      : [],
+  );
+}
+
+/** Whether a bot reply to these reports is still waiting to be sent. */
+export async function hasUnsentRepliesTo(
+  tx: DbExecutor,
+  tgChatId: number,
+  tgMessageIds: readonly number[],
+): Promise<boolean> {
+  if (tgMessageIds.length === 0) return false;
+  const [row] = await tx
+    .select({ id: outbound.id })
+    .from(outbound)
+    .where(
+      and(
+        eq(outbound.tgChatId, tgChatId),
+        inArray(outbound.replyTo, [...tgMessageIds]),
+        isNull(outbound.sentAt),
+        isNull(outbound.failedAt),
+      ),
+    )
+    .limit(1);
+  return row !== undefined;
 }

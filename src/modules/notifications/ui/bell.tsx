@@ -199,6 +199,14 @@ export function useBellItems(items: readonly NotificationItem[]): BellItem[] {
             href: "/admin/telegram",
           };
         }
+        if (n.template === "telegram.visit.auto_closed") {
+          return {
+            ...base,
+            title: t("telegramVisitAutoClosed.title"),
+            body: t("telegramVisitAutoClosed.body", { lift: String(n.data.lift ?? "") }),
+            href: "/servicing/queries",
+          };
+        }
         if (n.template === "platform.outbox.gave_up") {
           return {
             ...base,

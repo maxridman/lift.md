@@ -42,6 +42,8 @@ import {
   rejectSuggestion,
   searchReports,
   sendIdleReminders,
+  sweepAutoClose,
+  sweepVisitChats,
   sendOutbound,
   sendTaskNotice,
   structureMessage,
@@ -3882,6 +3884,133 @@ describeWithDb("telegram lift picker", () => {
         reason: "Era deservire planificată",
       });
       expect((await history())[0]!.gone).toBe(true);
+    });
+
+    it("closes the day's open visits at 20:00 Chisinau and tells the Head Of Servicing (PR D)", async () => {
+      // 2026-12-20, Chisinau is UTC+2 in December.
+      const local = (hh: number, mm: number) => new Date(Date.UTC(2026, 11, 20, hh - 2, mm));
+      const lift8 = await lift("Asociația Seara 8", "str. Serii 8");
+      const late = await lift("Asociația Târziu 8", "str. Târzie 8");
+      await send(tech, maint, local(16, 0), { text: `${lift8.code} revizie` }).outcome;
+      await flush(local(16, 0));
+      const bellsFor = async () =>
+        (
+          await db.execute<{ data: { lift: string } }>(sql`
+            SELECT data FROM notifications.notification
+             WHERE user_id = ${admin.userId} AND template = 'telegram.visit.auto_closed'`)
+        ).rows.filter((b) => b.data.lift.includes(lift8.code));
+      // 19:59: nothing yet.
+      await sweepAutoClose(db, { now: () => local(19, 59) });
+      expect((await visitsOf(lift8.id))[0]).toMatchObject({ close_reason: null });
+      // 20:00: closed as auto, its extra status to read, one bell for the head.
+      await sweepAutoClose(db, { now: () => local(20, 0) });
+      const [visit] = await visitsOf(lift8.id);
+      expect(visit).toMatchObject({ close_reason: "auto" });
+      const closedEvents = async () =>
+        (
+          await db.execute<{ n: number }>(sql`
+            SELECT count(*)::int AS n FROM platform.outbox
+             WHERE event_type = 'telegram.visit.closed.v1' AND aggregate_id = ${visit!.id}`)
+        ).rows[0]!.n;
+      expect(await closedEvents()).toBe(1);
+      expect(await bellsFor()).toHaveLength(1);
+      await flush(local(20, 0));
+      // The card says why, and offers no Reopen.
+      const card = fake.sent
+        .filter((m) => m.chatId === MAINT && m.text.includes(lift8.code))
+        .at(-1)!;
+      expect(card.text).toContain("20:00");
+      expect(card.keyboard ?? []).toEqual([]);
+      // A technician without stop confirmation hears nothing of it.
+      expect(
+        fake.sent
+          .filter((m) => m.chatId === tech.id)
+          .some((m) => m.text.includes(lift8.code) && m.text.includes("20:00")),
+      ).toBe(false);
+      // A report after 20:00 opens a visit that the evening sweep leaves to the night.
+      await send(tech, maint, local(20, 30), { text: `${late.code} revin mâine` }).outcome;
+      await sweepAutoClose(db, { now: () => local(20, 31) });
+      expect((await visitsOf(late.id))[0]).toMatchObject({ close_reason: null });
+      // A second sweep changes nothing more.
+      await sweepAutoClose(db, { now: () => local(20, 32) });
+      expect(await closedEvents()).toBe(1);
+      expect(await bellsFor()).toHaveLength(1);
+      await db.execute(sql`UPDATE telegram.visit SET closed_at = ${local(21, 0)}, close_reason = 'day_end'
+        WHERE elevator_id = ${late.id} AND closed_at IS NULL`);
+    });
+
+    it("leaves only the card in the group ten minutes after a visit closes, if the bot may delete (PR D)", async () => {
+      const lift9 = await lift("Asociația Curat 9", "str. Curată 9");
+      const first = send(tech, maint, at(9300), { text: `${lift9.code} revizie lunară` });
+      await first.outcome;
+      await flush(at(9300));
+      const card = lastSent(MAINT);
+      const task = send(tech, maint, at(9310), { text: "@ivan_office vezi te rog ușa" });
+      await task.outcome;
+      const later = send(tech, maint, at(9320), { text: "am verificat frânele" });
+      await later.outcome;
+      await flush(at(9320));
+      await press(tech, MAINT, card.messageId, card.keyboard!.at(-1)![0]!.data, at(9321));
+      await flush(at(9321));
+      const state = lastAsked(MAINT);
+      const working = state.keyboard!.flat().find((b) => b.data.startsWith("vi:"))!.data;
+      await press(tech, MAINT, state.messageId, working, at(9322));
+      await flush(at(9322));
+      const parts = lastAsked(MAINT);
+      const no = parts.keyboard!.flat().find((b) => b.data.startsWith("vNi:"))!.data;
+      await press(tech, MAINT, parts.messageId, no, at(9323));
+      await flush(at(9323));
+      const [visit] = await visitsOf(lift9.id);
+      expect(visit).toMatchObject({ close_reason: "in_service" });
+      const deletedNow = () =>
+        fake.deleted.filter((d) => d.chatId === MAINT).map((d) => d.messageId);
+      const cleaned = async () =>
+        (
+          await db.execute<{ at: Date | null }>(sql`
+            SELECT chat_cleaned_at AS at FROM telegram.visit WHERE id = ${visit!.id}`)
+        ).rows[0]!.at;
+
+      // Not an admin that may delete: nothing is deleted, and it is tried again later.
+      const { rows: member } = await db.execute<{ bot_member: string }>(sql`
+        SELECT bot_member FROM telegram.chat WHERE tg_chat_id = ${MAINT}`);
+      expect(member[0]!.bot_member).toBe("member");
+      await sweepVisitChats(db, { now: () => at(9340) });
+      await flush(at(9340));
+      expect(deletedNow()).not.toContain(first.id);
+      expect(await cleaned()).toBeNull();
+
+      // Made an admin that may delete (Telegram tells the bot): cleaned, but not within 10 minutes.
+      expect(
+        await deliver(
+          {
+            my_chat_member: {
+              chat: maint,
+              from: tech,
+              new_chat_member: { status: "administrator", can_delete_messages: true },
+            },
+          },
+          at(9340),
+        ),
+      ).toBe("bot_joined");
+      // Earlier tests' visits in this chat are cleaned now too; this one waits.
+      await sweepVisitChats(db, { now: () => at(9325) });
+      expect(await cleaned()).toBeNull();
+      expect(await sweepVisitChats(db, { now: () => at(9341) })).toBe(1);
+      expect(await cleaned()).not.toBeNull();
+      await flush(at(9341));
+      const gone = deletedNow();
+      expect(gone).toEqual(expect.arrayContaining([first.id, later.id]));
+      expect(gone).not.toContain(card.messageId);
+      // A task given by @mention stays.
+      expect(gone).not.toContain(task.id);
+      // Once only.
+      const count = gone.length;
+      expect(await sweepVisitChats(db, { now: () => at(9342) })).toBe(0);
+      await flush(at(9342));
+      expect(deletedNow()).toHaveLength(count);
+      await db.execute(
+        sql`UPDATE telegram.chat SET bot_member = 'member' WHERE tg_chat_id = ${MAINT}`,
+      );
     });
 
     it("takes a captioned part photo as the whole answer", async () => {

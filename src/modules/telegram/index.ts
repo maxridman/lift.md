@@ -106,6 +106,7 @@ export {
   SUGGESTION_DECIDED,
 } from "./service/review";
 export { sweepOpenVisits, sweepWordlessMedia } from "./service/visits";
+export { AUTO_CLOSE_HOUR, sweepAutoClose, sweepVisitChats } from "./service/auto-close";
 export { MAX_REMINDERS, sendIdleReminders } from "./service/reminders";
 export { ACTIVITY_BUCKETS, type ActivityPoint, getReportActivity } from "./service/activity";
 export type { ActivityBucket } from "./schemas";
