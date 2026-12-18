@@ -257,3 +257,29 @@ export async function selectUnheardVoices(
     )
     .limit(window.limit);
 }
+
+/**
+ * The lifts a person reported on since a moment, latest first (bot v2
+ * `/mylifts`: assigned lifts plus those reported on in the last 30 days).
+ */
+export async function selectReportedElevatorIds(
+  tx: DbExecutor,
+  userId: string,
+  since: Date,
+  limit: number,
+): Promise<string[]> {
+  const rows = await tx
+    .select({ elevatorId: message.elevatorId, last: sql<Date>`max(${message.sentAt})` })
+    .from(message)
+    .where(
+      and(
+        eq(message.userId, userId),
+        gte(message.sentAt, since),
+        sql`${message.elevatorId} IS NOT NULL`,
+      ),
+    )
+    .groupBy(message.elevatorId)
+    .orderBy(desc(sql`max(${message.sentAt})`))
+    .limit(limit);
+  return rows.flatMap((r) => (r.elevatorId ? [r.elevatorId] : []));
+}

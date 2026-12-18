@@ -61,12 +61,12 @@ export async function applyStatusNow(
     await step.tx.transaction(async (sp) => {
       let appliedRef: string;
       if (action !== "back") {
-        // Billing follows the reason's kind unless the Head of Servicing switches it
-        // (servicing `defaultBillingExclusion`, ADR-077).
+        // A Telegram stop stays billed whatever its reason (bot v2, ADR-091): the Head of
+        // Servicing switches Exclude from billing on when they approve the exclusion.
         const { id } = await recordIdlePeriod(
           sp,
           actor,
-          { elevatorId, from: today, reason, note: detail },
+          { elevatorId, from: today, reason, note: detail, affectsFee: false },
           deps,
         );
         appliedRef = `servicing.idle_period:${id}`;

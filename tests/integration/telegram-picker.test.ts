@@ -92,6 +92,7 @@ describeWithDb("telegram lift picker", () => {
   let dacia: { id: string; code: string };
   let project: string;
   let installerId: string;
+  let techUserId: string;
 
   const tech = { id: 701, is_bot: false, first_name: "Ion", language_code: "ro" };
   const tech2 = { id: 702, is_bot: false, first_name: "Vasile", language_code: "ru" };
@@ -299,6 +300,7 @@ describeWithDb("telegram lift picker", () => {
       "identity.self.manage",
     ]);
     installerId = installerUser.userId;
+    techUserId = techUser.userId;
     const a = await lift("Asociația Ismail", "str. Ismail 15");
     const b = await lift("Asociația Dacia", "bd. Dacia 40");
     ismail = a;
@@ -2076,7 +2078,7 @@ describeWithDb("telegram lift picker", () => {
       ]);
     });
 
-    it("/mylifts lists only the sender's own lifts", async () => {
+    it("/mylifts lists the sender's assigned lifts and those they reported on lately", async () => {
       const mine = send(tech, priv(tech), at(1240), { text: "/mylifts" });
       expect(await mine.outcome).toBe("mylifts");
       const none = send(tech2, priv(tech2), at(1240), { text: "/mylifts@liftmd_service_bot" });
@@ -2085,8 +2087,12 @@ describeWithDb("telegram lift picker", () => {
       const reply = lastSent(tech.id);
       expect(reply.replyTo).toBe(mine.id);
       expect(reply.text).toContain(dacia.code);
-      expect(reply.text).not.toContain(ismail.code);
-      expect(lastSent(tech2.id).text).toContain("не закреплены");
+      // Bot v2 (Max 2026-12-17): a lift reported on in the last 30 days is listed too.
+      expect(reply.text).toContain(ismail.code);
+      // tech2 has no assigned lift but reported on some: those are listed, not "none".
+      const other = lastSent(tech2.id).text;
+      expect(other).toContain("Ваши лифты");
+      expect(other).toContain(ismail.code);
 
       // Asked in a group, the list goes to the private chat; the group only hears that.
       const inGroup = send(tech, maint, at(1241), { text: "/mylifts" });
@@ -3569,6 +3575,10 @@ describeWithDb("telegram lift picker", () => {
           { status: "reported", note: "motorul troliului ars", until: null },
         ]);
         expect((await visitsOf(lift1.id))[0]).toMatchObject({ close_reason: "out_of_service" });
+        // A Telegram stop stays billed until the Head Of Servicing excludes it (PR C).
+        const { rows: billing } = await db.execute<{ reason: string; affects_fee: boolean }>(sql`
+          SELECT reason, affects_fee FROM servicing.idle_period WHERE elevator_id = ${lift1.id}`);
+        expect(billing).toEqual([{ reason: "breakdown", affects_fee: false }]);
       } finally {
         servicingDeps = undefined;
       }
@@ -3662,6 +3672,42 @@ describeWithDb("telegram lift picker", () => {
         expect(await what.outcome).toBe("detailed");
         expect(await partsOf(lift3.id)).toEqual([expect.stringContaining("rolă ușă cabină")]);
         expect((await visitsOf(lift3.id))[0]).toMatchObject({ close_reason: "in_service" });
+      } finally {
+        servicingDeps = undefined;
+      }
+    });
+
+    it("reminds whoever reported the stop, not the assigned technician (PR C)", async () => {
+      servicingDeps = { periodLock: { isLockedFrom } };
+      try {
+        const lift5 = await lift("Asociația Buiucani 2", "str. Buiucani 2");
+        await assignElevators(
+          db,
+          admin,
+          { userId: techUserId, elevatorIds: [lift5.id] },
+          { now: () => t0 },
+        );
+        await send(tech2, maint, at(8600), { text: `${lift5.code} liftul stă` }).outcome;
+        await flush(at(8600));
+        const card = lastSent(MAINT);
+        await press(tech2, MAINT, card.messageId, await quick(card, "s"), at(8601));
+        await send(tech2, maint, at(8602), { text: "ușa blocată" }).outcome;
+        const { rows } = await db.execute<{ id: string }>(sql`
+          SELECT id FROM servicing.idle_period WHERE elevator_id = ${lift5.id}`);
+        expect(rows).toHaveLength(1);
+        await confirmIdlePeriod(
+          db,
+          admin,
+          { idlePeriodId: rows[0]!.id },
+          { periodLock: { isLockedFrom } },
+        );
+        const morning = new Date(Date.UTC(2026, 11, 22, 7, 0));
+        await sendIdleReminders(db, { now: () => morning });
+        await flush(morning);
+        expect(lastSent(tech2.id).text).toContain(lift5.code);
+        expect(
+          fake.sent.filter((m) => m.chatId === tech.id).some((m) => m.text.includes(lift5.code)),
+        ).toBe(false);
       } finally {
         servicingDeps = undefined;
       }

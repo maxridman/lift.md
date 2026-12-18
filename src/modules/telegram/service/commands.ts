@@ -10,7 +10,7 @@ import { addDays, todayInChisinau } from "@/platform/dates";
 
 import { type ChatRow, selectChatById } from "../db/chats";
 import type { LinkRow } from "../db/links";
-import { lockConversation } from "../db/messages";
+import { lockConversation, selectReportedElevatorIds } from "../db/messages";
 import { lockMessage } from "../db/suggestions";
 import {
   lockOpenVisit,
@@ -81,16 +81,22 @@ export async function answerListCommand(
   return cmd;
 }
 
-async function myLifts(step: IntakeStep, { actor, t }: Sender): Promise<string> {
+/** `/mylifts` also lists the lifts reported on lately (bot v2, Max 2026-12-17: 30 days). */
+export const MY_LIFTS_REPORTED_DAYS = 30;
+
+async function myLifts(step: IntakeStep, { actor, link, t }: Sender): Promise<string> {
   if (!can(actor, "servicing.read") || !can(actor, "register.read")) return t("listNoAccess");
-  const ids = await listMyElevatorIds(step.tx, actor);
+  const assigned = await listMyElevatorIds(step.tx, actor);
+  const since = new Date(step.now.getTime() - MY_LIFTS_REPORTED_DAYS * 86_400_000);
+  const reported = await selectReportedElevatorIds(step.tx, link.userId, since, 500);
+  const ids = [...new Set([...assigned, ...reported])];
   // With no words, the preferred lifts alone are the answer (active ones only).
   const lifts = ids.length
     ? await matchElevators(step.tx, actor, { q: "", preferIds: ids.slice(0, 500), limit: SHOWN })
     : [];
   if (lifts.length === 0) return t("myLiftsNone");
   const lines = lifts.map((l) => `• ${[l.internalCode, l.label].filter(Boolean).join(" · ")}`);
-  // More assigned than shown: the full list is in the CRM (archived ones may be among them).
+  // More lifts than shown: the full list is in the CRM (archived ones may be among them).
   return listText(t("myLiftsTitle"), lines, ids.length, t);
 }
 
