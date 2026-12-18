@@ -325,6 +325,10 @@ jobs:
   security:
     name: Secrets and dependency audit
     runs-on: ubuntu-24.04
+    # gitleaks-action lists the PR's commits through the API; a private repo needs this read grant.
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
