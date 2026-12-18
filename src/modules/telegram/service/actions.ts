@@ -1,3 +1,4 @@
+import type { DbExecutor } from "@/platform/db/transaction";
 import { z } from "zod";
 
 import { recordAudit } from "@/modules/audit";
@@ -47,7 +48,7 @@ import { QUESTION_MS } from "../engine/target";
 import type { InlineKeyboard } from "../ports";
 import type { TgMessage, TgUpdate } from "../schemas";
 import { queueMessage } from "./outbound";
-import { applyLogNow, applyStatusNow } from "./status";
+import { applyLogNow, applyNoteNow, applyStatusNow } from "./status";
 import { lockSuggestion } from "../db/review";
 import { selectChatById } from "../db/chats";
 import { retireItem, showLiftCard } from "./lift-card";
@@ -457,7 +458,7 @@ const MIN_REASON = 8;
 function supersede(
   step: IntakeStep,
   sender: Sender,
-  model: { id: string; version: number },
+  model: { id: string; version: number; appliedRef?: string | null; elevatorId?: string | null },
 ): Promise<void> {
   return retireItem(step, sender.actor, model, "button");
 }
@@ -1004,7 +1005,34 @@ export async function addSuggestion(
     );
     if (logged) return "applied";
   }
+  // A maintenance note goes into the lift's history at once; the office may still reject it.
+  // "Still working" is a state answer, not a note; a note with no words says nothing.
+  const note = kind === "other" && action !== "working" && !!detail?.trim();
+  if (target.kind === "elevator" && note && (await inMaintenance(tx, root))) {
+    const noted = await applyNoteNow(
+      step,
+      sender.actor,
+      root,
+      target.elevatorId,
+      { id, version: 1 },
+      {
+        kind: "note",
+        body: detail,
+        at: step.now,
+      },
+    );
+    if (noted) await refreshVisitCard(tx, root);
+  }
   return "added";
+}
+
+/** Whether a report came from a maintenance group (bot v2 notes go to the history at once). */
+async function inMaintenance(tx: DbExecutor, root: MessageRow): Promise<boolean> {
+  return (await selectChatById(tx, root.chatId))?.context === "maintenance";
+}
+
+async function refreshVisitCard(tx: DbExecutor, root: MessageRow): Promise<void> {
+  if (root.visitId) await refreshCard(tx, root.visitId);
 }
 
 /**

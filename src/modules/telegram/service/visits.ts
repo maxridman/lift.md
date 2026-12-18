@@ -1,3 +1,5 @@
+import { visitStatusOf } from "../engine/visit-status";
+import { VISIT_CLOSED } from "./visit-events";
 import { recordAudit } from "@/modules/audit";
 import { matchElevators } from "@/modules/register";
 import { getOpenIdlePeriod, type IdleReason, idleReasonKind } from "@/modules/servicing";
@@ -258,6 +260,15 @@ export async function endVisit(
     before: { closedAt: null },
     after: { closedAt: step.now.toISOString(), reason },
   });
+  // A technician's close (bot v2) gets its extra status read by the model.
+  if (reason === "in_service" || reason === "out_of_service") {
+    await emit(step.tx, actor, {
+      type: VISIT_CLOSED,
+      aggregateType: "telegram_visit",
+      aggregateId: visitRow.id,
+      payload: { visitId: visitRow.id },
+    });
+  }
   await refreshCard(step.tx, visitRow.id, chat);
 }
 
@@ -366,9 +377,11 @@ async function chatOfVisit(tx: DbExecutor, visitId: string) {
  * "recorded in the CRM", not "confirmed by the office".
  */
 function itemStatus(
-  s: { status: string; decidedBy: string | null; messageId: string },
+  s: { status: string; decidedBy: string | null; messageId: string; appliedRef?: string | null },
   senderOf: ReadonlyMap<string, string>,
 ): CardItemStatus | undefined {
+  // A note already in the history, which the office may still reject (bot v2).
+  if (s.status === "pending" && s.appliedRef) return "recorded";
   if (s.status === "pending" || s.status === "rejected") return s.status;
   if (s.status !== "confirmed") return undefined;
   return s.decidedBy && s.decidedBy === senderOf.get(s.messageId) ? "recorded" : "confirmed";
@@ -402,6 +415,8 @@ const KIND_KEY = {
   false_call: "cardKindFalseCall",
   rescue: "cardKindRescue",
   working: "cardKindWorking",
+  breakdown: "cardKindBreakdown",
+  other_problem: "cardKindOtherProblem",
 } as const;
 
 /**
@@ -415,6 +430,9 @@ function cardKind(kind: string, proposal: unknown): string {
   if (kind === "visit" && (button === "planned" || button === "false_call" || button === "rescue"))
     return button;
   if (kind === "other" && button === "working") return "working";
+  // A closed visit's extra status (bot v2) reads as its status.
+  const status = kind === "visit" ? visitStatusOf(proposal) : null;
+  if (status) return status === "planned_maintenance" ? "planned" : status;
   return kind;
 }
 

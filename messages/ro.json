@@ -4130,6 +4130,8 @@
     "askWorking": "Ascensorul funcționează încă. Ce nu e în regulă? Scrieți sau spuneți într-un mesaj vocal.",
     "cardKindPlanned": "deservire planificată",
     "cardKindFalseCall": "apel fals",
+    "cardKindBreakdown": "defecțiune",
+    "cardKindOtherProblem": "altă problemă",
     "cardKindRescue": "deblocare oameni",
     "cardKindWorking": "defecțiune, funcționează",
     "closeReasonDone": "✅ Gata",

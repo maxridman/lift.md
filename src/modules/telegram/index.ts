@@ -77,6 +77,13 @@ export {
   sweepUnstructuredReports,
 } from "./service/structure";
 export {
+  classifyVisit,
+  VISIT_CLOSED,
+  VISIT_STATUS_SUBSCRIBER,
+  type VisitStatusDeps,
+  type VisitStatusOutcome,
+} from "./service/visit-status";
+export {
   UNDERSTAND_SUBSCRIBER,
   type UnderstandDeps,
   understandMessage,

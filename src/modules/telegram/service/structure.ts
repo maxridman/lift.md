@@ -1,3 +1,4 @@
+import { selectChatById } from "../db/chats";
 import { recordAudit } from "@/modules/audit";
 import { actorOnBehalfOf } from "@/modules/identity";
 import type { ServicingDeps } from "@/modules/servicing";
@@ -32,7 +33,7 @@ import {
 import { type FieldReportStructurer, isPermanentError } from "../ports";
 import { saysRescue, saysStopped } from "../engine/actions";
 import { botActor } from "./outbound";
-import { applyStatusNow } from "./status";
+import { applyNoteNow, applyStatusNow } from "./status";
 import { selectVisitMessages, selectVisitSuggestions } from "../db/visits";
 import { askForPhoto, refreshCard } from "./visits";
 import { askBlocksLaunch } from "./query-actions";
@@ -240,10 +241,14 @@ async function structureReport(
           sayingsOf(p.proposal).some((w) => said.has(w))
         ),
     );
-    const rows = fresh.map((p, position) => ({
+    // Positions follow any model item the report already has (a visit's extra status, bot v2).
+    const first = (await selectSuggestionsOfMessage(tx, locked.id))
+      .filter((s) => s.origin === "structurer")
+      .reduce((max, s) => Math.max(max, s.position + 1), 0);
+    const rows = fresh.map((p, i) => ({
       id: newId(now()),
       messageId: locked.id,
-      position,
+      position: first + i,
       kind: p.kind,
       origin: "structurer",
       ...targetColumns(lockedTarget),
@@ -268,6 +273,7 @@ async function structureReport(
       payload: { messageId: locked.id, suggestionIds: rows.map((r) => r.id) },
     });
     await applyReportedStop(tx, deps, options.requestId, locked, lockedTarget, rows, report, now());
+    await applyNotesNow(tx, options.requestId, locked, lockedTarget, rows, now());
     for (const r of rows) await askForPhoto(tx, locked, r);
     // An installer's problem on a project: does it block the launch? (CRM revision 2 T3, ADR-090)
     await askBlocksLaunch(tx, locked, rows);
@@ -319,6 +325,42 @@ async function applyReportedStop(
     { id: stop.id, version: 1 },
     (reason ?? summary)?.slice(0, 500) ?? null,
   );
+}
+
+/**
+ * A maintenance technician's notes go into the lift's history at once (bot
+ * v2, ADR-091); the office may still reject them. A report the model could
+ * not read waits for the office as it is.
+ */
+async function applyNotesNow(
+  tx: Parameters<Parameters<Db["transaction"]>[0]>[0],
+  requestId: string,
+  locked: NonNullable<Awaited<ReturnType<typeof lockMessage>>>,
+  target: Target,
+  rows: { id: string; kind: string; proposal: Record<string, unknown> }[],
+  at: Date,
+): Promise<void> {
+  const notes = rows.filter((r) => r.kind === "other" && r.proposal.unstructured !== true);
+  if (target.kind !== "elevator" || !locked.userId || notes.length === 0) return;
+  if ((await selectChatById(tx, locked.chatId))?.context !== "maintenance") return;
+  const actor = await actorOnBehalfOf(tx, {
+    userId: locked.userId,
+    job: "telegram",
+    requestId,
+    now: at,
+  });
+  if (!actor) return;
+  for (const note of notes) {
+    const summary = typeof note.proposal.summary === "string" ? note.proposal.summary : null;
+    await applyNoteNow(
+      { tx, now: at, requestId },
+      actor,
+      locked,
+      target.elevatorId,
+      { id: note.id, version: 1 },
+      { kind: "note", body: summary ?? locked.text, at: locked.sentAt },
+    );
+  }
 }
 
 /** Kinds a visit holds once: a second report of the same news adds nothing. */

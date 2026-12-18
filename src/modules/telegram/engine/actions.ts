@@ -1,3 +1,4 @@
+import { VISIT_STATUS_LOG_KIND, visitStatusOf } from "./visit-status";
 import type { Proposal, SuggestionKind, TargetKind } from "./structure";
 
 /**
@@ -139,8 +140,13 @@ export function isLoggedNow(action: QuickAction): action is keyof typeof LOGGED_
   return action in LOGGED_NOW;
 }
 
-/** The service log kind a visit suggestion becomes: its button's, else a maintenance visit. */
-export function visitLogKind(proposal: unknown): "maintenance_visit" | "false_call" | "rescue" {
+/** The service log kind a visit suggestion becomes: its extra status's, its button's, else a maintenance visit. */
+export function visitLogKind(
+  proposal: unknown,
+): "maintenance_visit" | "false_call" | "rescue" | "repair" | "note" {
+  // A closed visit's extra status (bot v2) keeps its own kind.
+  const status = visitStatusOf(proposal);
+  if (status) return VISIT_STATUS_LOG_KIND[status];
   const button = (proposal as { button?: unknown } | null)?.button;
   return typeof button === "string" && button in LOGGED_NOW
     ? LOGGED_NOW[button as keyof typeof LOGGED_NOW]

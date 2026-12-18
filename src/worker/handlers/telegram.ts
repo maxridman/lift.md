@@ -10,6 +10,7 @@ import {
   sendOutbound,
   sendTaskNotice,
   structureMessage,
+  classifyVisit,
   type TelegramGateway,
   type QrReader,
   type Transcriber,
@@ -104,6 +105,16 @@ export function structureHandler(
   return async (job: Pick<Job<unknown>, "data">) => {
     const { eventId, payload } = readyMessage.parse(job.data);
     return structureMessage(db, deps, { messageId: payload.messageId, eventId });
+  };
+}
+
+const closedVisit = z.object({ eventId: z.uuid(), payload: z.object({ visitId: z.uuid() }) });
+
+/** `telegram.visit-status`: a closed visit's words to one extra status (bot v2). */
+export function visitStatusHandler(db: Db, deps: { structurer?: FieldReportStructurer }) {
+  return async (job: Pick<Job<unknown>, "data">) => {
+    const { eventId, payload } = closedVisit.parse(job.data);
+    return classifyVisit(db, deps, { visitId: payload.visitId, eventId });
   };
 }
 

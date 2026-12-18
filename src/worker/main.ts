@@ -96,6 +96,7 @@ import { visitRecordedHandler } from "./handlers/roster";
 import {
   fetchMediaHandler,
   structureHandler,
+  visitStatusHandler,
   understandHandler,
   transcribeHandler,
   processUpdateHandler,
@@ -290,6 +291,11 @@ async function main(): Promise<void> {
   await boss.work("telegram.structure", { ...CHAT_POLL, localConcurrency: 2 }, async ([job]) => {
     if (!job) return;
     log.info({ jobId: job.id, ...(await structure(job)) }, "telegram report sorted");
+  });
+  const visitStatus = visitStatusHandler(db, { structurer });
+  await boss.work("telegram.visit-status", CHAT_POLL, async ([job]) => {
+    if (!job) return;
+    log.info({ jobId: job.id, ...(await visitStatus(job)) }, "telegram visit status read");
   });
   // Report words read before the lift is known (Max: "as a real human engineer").
   const understand = understandHandler(db, { understander: structurer });

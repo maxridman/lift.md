@@ -427,9 +427,9 @@ flowchart LR
 
 **Acceptance criteria:**
 - [x] 1. A maintenance-group message with a lift code opens a visit; three later messages without a code from the same sender join it without a question; a message from another sender without a code is asked "which lift?". *(PR B: `telegram-picker.test.ts` "puts messages naming no lift into the sender's open visit, and asks anyone else")*
-- [ ] 2. Close visit, Не работает, Нужны запчасти? Нет, a reason: the lift is Out of Service, the stop has the reason and Exclude from billing off, the visit is closed `out_of_service`. *(PR B: "closes Not working, no parts, with the reason"; Exclude from billing default is PR C)*
+- [x] 2. Close visit, Не работает, Нужны запчасти? Нет, a reason: the lift is Out of Service, the stop has the reason and Exclude from billing off, the visit is closed `out_of_service`. *(`telegram-picker.test.ts` "closes Not working, no parts, with the reason", billing asserted since PR C)*
 - [x] 3. Close visit, В работе, Да, photo and words: one part request pending approval, the open stop ended, the visit closed `in_service`. *(PR B: "closes Working with parts", "takes the part photo as part of the answer", "takes a captioned part photo as the whole answer")*
-- [ ] 4. The closed visit's extra status lands as the right history kind (fake model); the office's reject removes it from the lift history.
+- [x] 4. The closed visit's extra status lands as the right history kind (fake model); the office's reject removes it from the lift history. *(PR C: `engine/visit-status.test.ts`; `telegram-picker.test.ts` "reads the closed visit's extra status into the history", "writes a technician's note into the history at once")*
 - [ ] 5. At 20:00 Chisinau an open visit closes `auto`; the Head Of Servicing has a bell and a queued Telegram message.
 - [ ] 6. After close, delete requests are queued for every visit message under 48 hours except the card, only once all its files are stored.
 - [ ] 7. A maintenance group never matches a lift without a live servicing contract *(PR A: `telegram-picker.test.ts` "finds only lifts under a servicing contract in the maintenance group")*; an installation group lists only installation projects.

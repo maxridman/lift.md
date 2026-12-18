@@ -127,6 +127,17 @@ export const linkProcurementSchema = z.object({
 });
 export const rejectSparePartSchema = z.object({ sparePartId: z.uuid(), reason });
 
+/** Bot v2 (ADR-091): the office takes back a Telegram note written into the history at once. */
+export const removeServiceLogEntrySchema = z.object({
+  entryId: z.uuid(),
+  /** The lift the caller believes the entry is on: another lift's entry is not found. */
+  elevatorId: z.uuid(),
+  reason: z.string().trim().min(1).max(500),
+});
+
+/** Bot v2: a Telegram note's photos follow it into the history once the office confirms it. */
+export const attachLogFilesSchema = z.object({ entryId: z.uuid(), elevatorId: z.uuid() });
+
 export const addServiceLogEntrySchema = z.object({
   elevatorId: z.uuid(),
   kind: z.enum(LOG_KINDS),

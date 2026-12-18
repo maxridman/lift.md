@@ -1,3 +1,5 @@
+import { removeServiceLogEntry } from "@/modules/servicing";
+import { loggedEntryOf } from "./status";
 import { recordAudit } from "@/modules/audit";
 import { type ActorContext, can } from "@/platform/actor";
 import { todayInChisinau } from "@/platform/dates";
@@ -126,9 +128,21 @@ function itemRows(sender: Sender, items: readonly VisitCardItem[], viewerTgId: n
 export async function retireItem(
   step: IntakeStep,
   actor: ActorContext,
-  item: { id: string; version: number },
+  item: { id: string; version: number; appliedRef?: string | null; elevatorId?: string | null },
   how: "withdraw" | "edit" | "button",
 ): Promise<void> {
+  // A note already written into the history leaves it with the item (bot v2, ADR-091).
+  const entryId = loggedEntryOf(item.appliedRef ?? null);
+  if (entryId && item.elevatorId) {
+    await removeServiceLogEntry(
+      step.tx,
+      actor,
+      { entryId, elevatorId: item.elevatorId, reason: `telegram: ${how}` },
+      {
+        now: () => step.now,
+      },
+    );
+  }
   await updateSuggestion(step.tx, item.id, {
     // Superseded is not an office decision: decided_at stays empty (suggestion_decided_ck).
     status: "superseded",

@@ -38,6 +38,8 @@ export {
 } from "./service/parts";
 export {
   addServiceLogEntry,
+  attachLogFiles,
+  removeServiceLogEntry,
   getBillingInputs,
   getElevatorHistory,
   getMonthOpenItems,

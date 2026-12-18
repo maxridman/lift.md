@@ -4130,6 +4130,8 @@
     "askWorking": "The elevator still works. What is wrong? Write it or say it in a voice note.",
     "cardKindPlanned": "planned maintenance",
     "cardKindFalseCall": "false call",
+    "cardKindBreakdown": "breakdown",
+    "cardKindOtherProblem": "other problem",
     "cardKindRescue": "rescue (people freed)",
     "cardKindWorking": "fault, still working",
     "closeReasonDone": "✅ Done",

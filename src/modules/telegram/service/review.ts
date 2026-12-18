@@ -1,3 +1,5 @@
+import { newId } from "@/platform/ids";
+import { loggedEntryOf } from "./status";
 import { z } from "zod";
 
 import { recordAudit } from "@/modules/audit";
@@ -7,6 +9,8 @@ import { getProject, recordFieldReport, type Stage } from "@/modules/projects";
 import { matchElevators } from "@/modules/register";
 import {
   addServiceLogEntry,
+  attachLogFiles,
+  removeServiceLogEntry,
   confirmIdlePeriod,
   endIdlePeriod,
   getOpenIdlePeriod,
@@ -442,6 +446,15 @@ export async function confirmSuggestion(
           const taken = await takeReportMedia(tx, ctx, row.message, "servicing");
           media = { moved: taken.moved.length, left: taken.left };
           const transferredFileIds = taken.moved;
+          // Already in the history (bot v2: written at once): its photos follow it now.
+          const entryId = loggedEntryOf(s.appliedRef);
+          if (
+            entryId &&
+            (await attachLogFiles(tx, ctx, { entryId, elevatorId }, { transferredFileIds }))
+          ) {
+            appliedRef = s.appliedRef;
+            break;
+          }
           const { id } = await addServiceLogEntry(
             tx,
             ctx,
@@ -635,6 +648,22 @@ export async function rejectSuggestion(
     const s = row.suggestion;
     if (s.status !== "pending") throw new Conflict("suggestion_decided");
     if (s.version !== data.version) throw new Conflict("stale_version");
+    // A note or extra status written into the history at once leaves it (bot v2, ADR-091).
+    const entryId = loggedEntryOf(s.appliedRef);
+    if (entryId && s.elevatorId) {
+      // Any maintenance reviewer may take it back (management has no log.write of its own):
+      // servicing is called with log.write alone, on the reviewer's behalf, audited as them.
+      const remover = systemActor("worker:telegram.reject", ["servicing.log.write"], {
+        requestId: newId(now),
+        ...(deciderOf(ctx) ? { onBehalfOf: deciderOf(ctx)! } : {}),
+      });
+      await removeServiceLogEntry(
+        tx,
+        remover,
+        { entryId, elevatorId: s.elevatorId, reason: data.reason },
+        { now: () => now },
+      );
+    }
     await updateSuggestion(tx, s.id, {
       status: "rejected",
       decidedBy: deciderOf(ctx),

@@ -4130,6 +4130,8 @@
     "askWorking": "Лифт ещё работает. Что не так? Напишите или скажите голосовым.",
     "cardKindPlanned": "плановое обслуживание",
     "cardKindFalseCall": "ложный вызов",
+    "cardKindBreakdown": "поломка",
+    "cardKindOtherProblem": "другая проблема",
     "cardKindRescue": "освобождение людей",
     "cardKindWorking": "неисправность, работает",
     "closeReasonDone": "✅ Готово",

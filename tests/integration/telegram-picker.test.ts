@@ -45,6 +45,7 @@ import {
   sendOutbound,
   sendTaskNotice,
   structureMessage,
+  classifyVisit,
   sweepUnheardVoices,
   sweepOpenVisits,
   sweepUnstructuredReports,
@@ -3711,6 +3712,176 @@ describeWithDb("telegram lift picker", () => {
       } finally {
         servicingDeps = undefined;
       }
+    });
+
+    it("writes a technician's note into the history at once; the office's reject takes it back (PR C)", async () => {
+      const model = createFakeStructurer();
+      const notes: { id: string; version: number; entry: string }[] = [];
+      for (const [n, words] of [
+        [8700, "ușa cabinei scârțâie la etajul 2"],
+        [8710, "lumina din cabină pâlpâie uneori"],
+      ] as const) {
+        const lift6 = await lift(`Asociația Note ${n}`, `str. Notelor ${n}`);
+        const sent = send(tech, maint, at(n), { text: `${lift6.code} ${words}` });
+        expect(await sent.outcome).toBe("accepted");
+        const msg = (await message(MAINT, sent.id))!;
+        model.answer({
+          items: [
+            {
+              kind: "other",
+              summary: words,
+              reason: null,
+              at: null,
+              part_name: null,
+              quantity: null,
+              unit: null,
+            },
+          ],
+        });
+        const { rows: ready } = await db.execute<{ event_id: string }>(sql`
+          SELECT event_id FROM platform.outbox
+           WHERE event_type = 'telegram.message.ready.v1' AND aggregate_id = ${msg.id}`);
+        await structureMessage(
+          db,
+          { structurer: model, now: () => at(n + 1) },
+          { messageId: msg.id, eventId: ready[0]!.event_id },
+        );
+        const { rows } = await db.execute<{
+          id: string;
+          version: number;
+          status: string;
+          applied_ref: string | null;
+        }>(sql`
+          SELECT id, version, status, applied_ref FROM telegram.suggestion WHERE message_id = ${msg.id}`);
+        expect(rows).toHaveLength(1);
+        expect(rows[0]!.status).toBe("pending");
+        const entry = rows[0]!.applied_ref!.split(":")[1]!;
+        const { rows: logged } = await db.execute<{
+          kind: string;
+          source: string;
+          body: string;
+        }>(sql`
+          SELECT kind, source, body FROM servicing.service_log_entry
+           WHERE id = ${entry} AND elevator_id = ${lift6.id} AND deleted_at IS NULL`);
+        expect(logged).toEqual([{ kind: "note", source: "telegram", body: words }]);
+        notes.push({ id: rows[0]!.id, version: rows[0]!.version, entry });
+      }
+      const [rejected, confirmed] = notes;
+      // A reviewer without servicing.log.write of their own (management) may still take it back.
+      const reviewer = actor(await createUser(db, { role: "management" }), "management", [
+        "telegram.review.maintenance",
+      ]);
+      await rejectSuggestion(db, reviewer, {
+        id: rejected!.id,
+        version: rejected!.version,
+        reason: "Nu e problemă",
+      });
+      await confirmSuggestion(
+        db,
+        admin,
+        { id: confirmed!.id, version: confirmed!.version },
+        { servicing: { periodLock: { isLockedFrom } } },
+      );
+      const { rows: entries } = await db.execute<{ id: string; gone: boolean }>(sql`
+        SELECT id, deleted_at IS NOT NULL AS gone FROM servicing.service_log_entry
+         WHERE id IN (${rejected!.entry}, ${confirmed!.entry}) ORDER BY occurred_at`);
+      expect(entries).toEqual([
+        { id: rejected!.entry, gone: true },
+        { id: confirmed!.entry, gone: false },
+      ]);
+      // Confirming adds no second entry.
+      const { rows: count } = await db.execute<{ n: number }>(sql`
+        SELECT count(*)::int AS n FROM servicing.service_log_entry WHERE body = ${"lumina din cabină pâlpâie uneori"}`);
+      expect(count[0]!.n).toBe(1);
+    });
+
+    it("reads the closed visit's extra status into the history; a reject takes it back (PR C)", async () => {
+      const model = createFakeStructurer();
+      const lift7 = await lift("Asociația Status 1", "str. Statusului 1");
+      const first = send(tech, maint, at(8800), { text: `${lift7.code} am schimbat contactorul` });
+      await first.outcome;
+      await flush(at(8800));
+      const report = (await message(MAINT, first.id))!;
+      const card = lastSent(MAINT);
+      await press(tech, MAINT, card.messageId, card.keyboard!.at(-1)![0]!.data, at(8801));
+      await flush(at(8801));
+      const state = lastAsked(MAINT);
+      const working = state.keyboard!.flat().find((b) => b.data.startsWith("vi:"))!.data;
+      await press(tech, MAINT, state.messageId, working, at(8802));
+      await flush(at(8802));
+      const parts = lastAsked(MAINT);
+      const no = parts.keyboard!.flat().find((b) => b.data.startsWith("vNi:"))!.data;
+      await press(tech, MAINT, parts.messageId, no, at(8803));
+      const [visit] = await visitsOf(lift7.id);
+      expect(visit).toMatchObject({ close_reason: "in_service" });
+      const { rows: closed } = await db.execute<{ event_id: string }>(sql`
+        SELECT event_id FROM platform.outbox
+         WHERE event_type = 'telegram.visit.closed.v1' AND aggregate_id = ${visit!.id}`);
+      expect(closed).toHaveLength(1);
+
+      // The status waits until the visit's last report is sorted (its items number first).
+      const job = { visitId: visit!.id, eventId: closed[0]!.event_id };
+      await expect(
+        classifyVisit(db, { structurer: model, now: () => at(8804) }, job),
+      ).rejects.toThrow("not sorted yet");
+      const { rows: ready } = await db.execute<{ event_id: string }>(sql`
+        SELECT event_id FROM platform.outbox
+         WHERE event_type = 'telegram.message.ready.v1' AND aggregate_id = ${report.id}`);
+      model.answer({ items: [] });
+      await structureMessage(
+        db,
+        { structurer: model, now: () => at(8804) },
+        { messageId: report.id, eventId: ready[0]!.event_id },
+      );
+      model.answer({ status: "breakdown", summary: "Contactorul schimbat" });
+      expect(
+        await classifyVisit(
+          db,
+          { structurer: model, now: () => at(8804) },
+          { visitId: visit!.id, eventId: closed[0]!.event_id },
+        ),
+      ).toEqual({ outcome: "recorded", status: "breakdown" });
+      // The model read only the technician's words.
+      expect(model.asked.at(-1)!.report).toBe(
+        `<report>\n- ${lift7.code} am schimbat contactorul\n</report>`,
+      );
+      // A second delivery of the same event changes nothing.
+      expect(
+        (
+          await classifyVisit(
+            db,
+            { structurer: model, now: () => at(8804) },
+            { visitId: visit!.id, eventId: closed[0]!.event_id },
+          )
+        ).outcome,
+      ).not.toBe("recorded");
+      const { rows } = await db.execute<{
+        id: string;
+        version: number;
+        status: string;
+        applied_ref: string | null;
+      }>(sql`
+        SELECT s.id, s.version, s.status, s.applied_ref FROM telegram.suggestion s
+          JOIN telegram.message m ON m.id = s.message_id
+         WHERE m.visit_id = ${visit!.id} AND s.kind = 'visit'`);
+      expect(rows).toHaveLength(1);
+      expect(rows[0]!.status).toBe("pending");
+      const entry = rows[0]!.applied_ref!.split(":")[1]!;
+      const history = async () =>
+        (
+          await db.execute<{ kind: string; body: string; gone: boolean }>(sql`
+            SELECT kind, body, deleted_at IS NOT NULL AS gone FROM servicing.service_log_entry
+             WHERE id = ${entry}`)
+        ).rows;
+      expect(await history()).toEqual([
+        { kind: "repair", body: "Contactorul schimbat", gone: false },
+      ]);
+      await rejectSuggestion(db, admin, {
+        id: rows[0]!.id,
+        version: rows[0]!.version,
+        reason: "Era deservire planificată",
+      });
+      expect((await history())[0]!.gone).toBe(true);
     });
 
     it("takes a captioned part photo as the whole answer", async () => {
