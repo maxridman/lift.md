@@ -2058,9 +2058,16 @@ describeWithDb("telegram lift picker", () => {
       expect(await press(installer, INSTALL, prompt.messageId, "t:0", at(1231))).toBe("button");
       await flush(at(1231));
       const confirmation = lastSent(INSTALL);
-      expect(confirmation.keyboard!.flat().map((b) => b.data.slice(0, 3))).toEqual(["q:g", "q:m"]);
+      // Bot v2 (ADR-092): the three installation buttons; the project's only lift is taken at once.
+      expect(confirmation.keyboard!.flat().map((b) => b.data.slice(0, 3))).toEqual([
+        "q:g",
+        "q:x",
+        "q:m",
+      ]);
+      expect(confirmation.text).toContain(ismail.code);
       // A lift action on a project report is refused.
       const row = (await message(INSTALL, sent.id))!;
+      expect(row).toMatchObject({ target_kind: "project", elevator_id: ismail.id });
       expect(
         await press(installer, INSTALL, confirmation.messageId, `q:v:${row.id}`, at(1232)),
       ).toBe("button_refused");
@@ -2574,7 +2581,7 @@ describeWithDb("telegram lift picker", () => {
       );
       await flush(at(1331));
       const confirmation = lastSent(INSTALL);
-      const [progress, materials] = confirmation.keyboard!.flat().map((b) => b.data);
+      const [progress, , materials] = confirmation.keyboard!.flat().map((b) => b.data);
       await press(installer, INSTALL, confirmation.messageId, progress!, at(1332));
       await send(installer, install, at(1333), { text: "uși montate la etajele 1-5" }).outcome;
       await press(installer, INSTALL, confirmation.messageId, materials!, at(1334));
@@ -2591,7 +2598,10 @@ describeWithDb("telegram lift picker", () => {
       const events = await db.execute<{ type: string; data: { text?: string } }>(sql`
         SELECT type, data FROM projects.project_event
          WHERE project_id = ${row.project_id} AND type = 'telegram.report'`);
-      expect(events.rows.at(-1)!.data.text).toBe("uși montate la etajele 1-5");
+      // The project's lift leads the text (bot v2, ADR-092).
+      expect(events.rows.at(-1)!.data.text).toMatch(
+        new RegExp(`^${ismail.code} · .*: uși montate la etajele 1-5$`),
+      );
       const requests = await db.execute<{ n: number }>(sql`
         SELECT count(*)::int AS n FROM procurement.purchase_request
          WHERE project_id = ${row.project_id}`);
@@ -3382,8 +3392,8 @@ describeWithDb("telegram lift picker", () => {
       );
       await flush(at(7001));
       const confirmation = lastSent(INSTALL);
-      const [, materials] = confirmation.keyboard!.flat().map((b) => b.data);
-      await press(installer, INSTALL, confirmation.messageId, materials!, at(7002));
+      const materials = confirmation.keyboard!.flat().find((b) => b.data.startsWith("q:m:"))!.data;
+      await press(installer, INSTALL, confirmation.messageId, materials, at(7002));
       await send(installer, install, at(7003), { text: "lipsește contactor 3 buc" }).outcome;
       await flush(at(7003));
       const question = fake.sent.findLast(
@@ -4011,6 +4021,112 @@ describeWithDb("telegram lift picker", () => {
       await db.execute(
         sql`UPDATE telegram.chat SET bot_member = 'member' WHERE tg_chat_id = ${MAINT}`,
       );
+    });
+
+    it("asks which lift of an installation project, and offers the three buttons (PR E)", async () => {
+      // A project whose building has two lifts.
+      const site = await lift("Asociația Montaj 2", "str. Montajului 2", { serviced: false });
+      const { id: second } = await createElevator(db, admin, { buildingId: site.buildingId });
+      const { rows: codes } = await db.execute<{ internal_code: string }>(
+        sql`SELECT internal_code FROM register.elevator WHERE id = ${second}`,
+      );
+      const secondCode = codes[0]!.internal_code;
+      const twin = (
+        await createProject(db, admin, {
+          title: "Montaj Montajului 2",
+          clientId: site.clientId,
+          buildingId: site.buildingId,
+        })
+      ).id;
+      const report = send(installer, install, at(9400), { photo: 9400 });
+      expect(await report.outcome).toBe("accepted");
+      await flush(at(9400));
+      const projects = lastSent(INSTALL);
+      const index = projects.keyboard!.findIndex((r) => r[0]!.text.includes("Montajului 2"));
+      expect(index).toBeGreaterThanOrEqual(0);
+      expect(await press(installer, INSTALL, projects.messageId, `t:${index}`, at(9401))).toBe(
+        "button",
+      );
+      await flush(at(9401));
+      // The project is saved at once; its lift is asked, with both lifts and "Whole project".
+      expect(await message(INSTALL, report.id)).toMatchObject({
+        target_kind: "project",
+        project_id: twin,
+        elevator_id: null,
+      });
+      const which = lastSent(INSTALL);
+      expect(which.text).toContain("Montajului 2");
+      expect(which.keyboard!.flat().map((b) => b.data)).toEqual(["t:0", "t:1", "t:g"]);
+      const secondAt = which.keyboard!.findIndex((r) => r[0]!.text.includes(secondCode));
+      // A photo in the same burst takes the project now, and the lift once it is picked.
+      const more = send(installer, install, at(9402), { photo: 9402 });
+      await more.outcome;
+      expect(await press(installer, INSTALL, which.messageId, `t:${secondAt}`, at(9403))).toBe(
+        "button",
+      );
+      await flush(at(9403));
+      expect(await message(INSTALL, report.id)).toMatchObject({ elevator_id: second });
+      expect(await message(INSTALL, more.id)).toMatchObject({
+        target_kind: "project",
+        elevator_id: second,
+      });
+      const saved = lastSent(INSTALL);
+      expect(saved.text).toContain(secondCode);
+      expect(saved.keyboard!.flat().map((b) => b.data.slice(0, 3))).toEqual(["q:g", "q:x", "q:m"]);
+      // No visit in the installation group.
+      expect(await visitsOf(second)).toEqual([]);
+
+      // ⚠️ There is a problem: what is it, then does it block the launch?
+      const problem = saved.keyboard!.flat().find((b) => b.data.startsWith("q:x"))!.data;
+      expect(await press(installer, INSTALL, saved.messageId, problem, at(9404))).toBe("action");
+      await flush(at(9404));
+      expect(
+        await send(installer, install, at(9405), { text: "lipsește cablul de forță" }).outcome,
+      ).toBe("detailed");
+      await flush(at(9405));
+      expect(
+        fake.sent.findLast((m) => m.chatId === INSTALL && m.text.includes("oprește lansarea")),
+      ).toBeDefined();
+      const { rows: items } = await db.execute<{
+        kind: string;
+        target_kind: string;
+        project_id: string;
+        elevator_id: string | null;
+      }>(sql`
+        SELECT s.kind, s.target_kind, s.project_id, s.elevator_id FROM telegram.suggestion s
+          JOIN telegram.message m ON m.id = s.message_id
+         WHERE s.project_id = ${twin} AND s.origin = 'button'`);
+      expect(items).toEqual([
+        { kind: "other", target_kind: "project", project_id: twin, elevator_id: second },
+      ]);
+
+      // "Whole project" keeps the report on the project with no lift.
+      const whole = send(installer, install, at(9500), { photo: 9500 });
+      await whole.outcome;
+      await flush(at(9500));
+      const again = lastSent(INSTALL);
+      const at2 = again.keyboard!.findIndex((r) => r[0]!.text.includes("Montajului 2"));
+      await press(installer, INSTALL, again.messageId, `t:${at2}`, at(9501));
+      await flush(at(9501));
+      // A typed code that is not the project's asks again; the other button keeps the project.
+      expect(await send(installer, install, at(9502), { text: dacia.code }).outcome).toBe(
+        "accepted",
+      );
+      await flush(at(9502));
+      const asked = lastSent(INSTALL);
+      expect(asked.text).toContain("Montajului 2");
+      await press(installer, INSTALL, asked.messageId, "t:g", at(9503));
+      await flush(at(9503));
+      expect(await message(INSTALL, whole.id)).toMatchObject({
+        target_kind: "project",
+        project_id: twin,
+        elevator_id: null,
+      });
+      expect(
+        lastSent(INSTALL)
+          .keyboard!.flat()
+          .map((b) => b.data.slice(0, 3)),
+      ).toEqual(["q:g", "q:x", "q:m"]);
     });
 
     it("takes a captioned part photo as the whole answer", async () => {

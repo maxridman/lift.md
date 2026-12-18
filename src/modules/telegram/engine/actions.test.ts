@@ -32,7 +32,13 @@ describe("quick action buttons", () => {
       expect(fitsTarget(action, "elevator")).toBe(true);
     }
     expect(fitsTarget("rescue", "elevator")).toBe(false);
-    expect(actionsFor("project")).toEqual(["progress", "materials"]);
+    // Bot v2 (ADR-092, Max 2026-12-17): the installation group's three buttons.
+    expect(actionsFor("project")).toEqual(["progress", "problem", "materials"]);
+    expect(fitsTarget("problem", "elevator")).toBe(false);
+    expect(proposalFor("problem", { detail: "lipsește cablul", at: new Date(0) })).toMatchObject({
+      kind: "other",
+      proposal: { button: "problem", summary: "lipsește cablul" },
+    });
     expect(actionsFor("none")).toEqual([]);
     expect(fitsTarget("visit", "project")).toBe(false);
     expect(fitsTarget("materials", "project")).toBe(true);

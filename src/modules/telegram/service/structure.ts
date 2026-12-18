@@ -7,7 +7,7 @@ import { todayInChisinau } from "@/platform/dates";
 import { newId } from "@/platform/ids";
 import { emit, markProcessed } from "@/platform/outbox";
 
-import { selectMessage, type Target, targetOf } from "../db/messages";
+import { selectMessage, type Target, targetColumns, targetOf } from "../db/messages";
 import {
   claimStructuring,
   insertSuggestions,
@@ -388,14 +388,6 @@ async function visitHasReport(db: DbExecutor, visitId: string, except: string): 
     return true;
   }
   return (await selectVisitSuggestions(db, visitId)).length > 0;
-}
-
-function targetColumns(target: Target) {
-  return {
-    targetKind: target.kind,
-    elevatorId: target.kind === "elevator" ? target.elevatorId : null,
-    projectId: target.kind === "project" ? target.projectId : null,
-  };
 }
 
 async function propose(

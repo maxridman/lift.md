@@ -1,8 +1,9 @@
 import { recordAudit } from "@/modules/audit";
-import { listProjects } from "@/modules/projects";
+import { getProject, listProjects } from "@/modules/projects";
 import {
   findElevatorByCode,
   findElevatorsNear,
+  listElevators,
   matchElevators,
   resolveQrToken,
 } from "@/modules/register";
@@ -26,6 +27,7 @@ import {
   saveConversation,
   selectLastMessage,
   selectMessage,
+  setBurstLift,
   setBurstTarget,
   type Target,
   targetOf,
@@ -433,7 +435,7 @@ export async function replyToWords(
     return "asked";
   }
 
-  if (!understood) {
+  if (!understood || (answering && list === "lifts")) {
     if (answering) {
       await answerWithWords(step, chat, sender, answering, {
         cause: base.cause,
@@ -571,8 +573,34 @@ async function answerWithWords(
 ): Promise<void> {
   const parsed = pickerOptionsSchema.safeParse(open.options);
   const list = parsed.success ? parsed.data.list : "elevators";
-  const options = await matchOptions(step, sender.actor, chat, list, answer.words);
   const quote = quoteOf(answer.words);
+  if (parsed.success && list === "lifts") {
+    // The project's own lifts, by a word of their code or entrance (bot v2, ADR-092).
+    const items = liftsNamed(parsed.data.items, answer.words);
+    if (items.length === 1) {
+      await answerLift(step, chat, open, sender, parsed.data, items[0]!, null);
+      return;
+    }
+    if (items.length > 1) {
+      await ask(step, chat, sender, {
+        cause: answer.cause,
+        rootMessageId: open.rootMessageId,
+        options: { ...parsed.data, items },
+        replyTo: answer.replyTo,
+        lead: answer.heard ? sender.t("heard", { words: quote }) : null,
+        replaces: open,
+      });
+      return;
+    }
+    await queueMessage(step.tx, {
+      cause: answer.cause,
+      tgChatId: chat.tgChatId,
+      replyTo: answer.replyTo,
+      text: sender.t("notFoundLift", { words: quote }),
+    });
+    return;
+  }
+  const options = await matchOptions(step, sender.actor, chat, list, answer.words);
   if (options.items.length > 0) {
     await ask(step, chat, sender, {
       cause: answer.cause,
@@ -662,6 +690,17 @@ export async function answerButton(
         await toast(sender.t("notYours"));
         return "button_refused";
       }
+      if (options.list === "lifts") {
+        if (!can(sender.actor, "register.read")) {
+          await toast(sender.t("notYours"));
+          return "button_refused";
+        }
+        await answerLift(step, chat, conversation, sender, options, item, {
+          callbackId: callback.id,
+          clearMessageId: prompt.tgMessageId,
+        });
+        return "button";
+      }
       // The sender's permissions now, not when asked: a revoked reader can't tag anything.
       if (!can(sender.actor, options.list === "elevators" ? "register.read" : "projects.read")) {
         await toast(sender.t("notYours"));
@@ -679,6 +718,14 @@ export async function answerButton(
       return "button";
     }
     case "general":
+      if (options.list === "lifts") {
+        // "Whole project": the report stays on the project, with no lift.
+        await answerLift(step, chat, conversation, sender, options, null, {
+          callbackId: callback.id,
+          clearMessageId: prompt.tgMessageId,
+        });
+        return "button";
+      }
       await answerQuestion(step, chat, conversation, sender, { kind: "none" }, "picked", {
         callbackId: callback.id,
         clearMessageId: prompt.tgMessageId,
@@ -686,6 +733,10 @@ export async function answerButton(
       });
       return "button";
     case "other":
+      if (options.list === "lifts") {
+        await toast(sender.t("notYours"));
+        return "button_refused";
+      }
       await queueMessage(tx, {
         cause: base.cause,
         tgChatId,
@@ -707,6 +758,10 @@ export async function answerButton(
       return "button";
     case "not_lift":
     case "lift": {
+      if (options.list === "lifts") {
+        await toast(sender.t("notYours"));
+        return "button_refused";
+      }
       const list = choice.kind === "lift" ? "elevators" : "projects";
       await ask(step, chat, sender, {
         ...base,
@@ -867,19 +922,161 @@ async function listOptions(
 }
 
 async function targetLabel(step: IntakeStep, actor: ActorContext, target: Target): Promise<string> {
-  if (target.kind !== "elevator") return "";
+  if (target.kind === "none") return "";
+  let project = "";
+  if (target.kind === "project") {
+    if (!can(actor, "projects.read")) return "";
+    const p = await projectOrNull(step, actor, target.projectId);
+    if (!p) return "";
+    project = `${p.number} · ${p.title}`;
+  }
+  if (!target.elevatorId || !can(actor, "register.read")) return project.slice(0, 200);
   const [found] = await matchElevators(step.tx, actor, {
     q: "",
     preferIds: [target.elevatorId],
     limit: 1,
   });
-  return found ? [found.internalCode, found.label].filter(Boolean).join(" · ") : "";
+  const lift = found ? [found.internalCode, found.label].filter(Boolean).join(" · ") : "";
+  return (project && lift ? `${project} · ${lift}` : project || lift).slice(0, 200);
+}
+
+/**
+ * An installation project's lifts, for "which lift?" (bot v2, ADR-092): the
+ * active lifts of the project's building, at most 10. Null when the sender
+ * can't read the project or the register.
+ */
+async function projectLifts(
+  step: IntakeStep,
+  actor: ActorContext,
+  projectId: string,
+  pickedLabel: string | null,
+): Promise<{ project: { id: string; label: string }; lifts: PickerOptions["items"] } | null> {
+  if (!can(actor, "projects.read") || !can(actor, "register.read")) return null;
+  const project = await projectOrNull(step, actor, projectId);
+  if (!project) return null;
+  const page = await listElevators(step.tx, actor, {
+    buildingId: project.buildingId,
+    status: "active",
+    limit: MAX_PROJECT_LIFTS,
+  });
+  return {
+    project: {
+      id: project.id,
+      label: (pickedLabel ?? `${project.number} · ${project.title}`).slice(0, 200),
+    },
+    lifts: page.items.map((e) => ({
+      id: e.id,
+      label: liftLabel({
+        internalCode: e.internalCode,
+        label: [e.addressLine, e.entrance].filter(Boolean).join(", "),
+      }),
+    })),
+  };
+}
+
+/** A project as the sender may read it; null once it is gone. */
+async function projectOrNull(step: IntakeStep, actor: ActorContext, projectId: string) {
+  try {
+    return (await getProject(step.tx, actor, { id: projectId })).project;
+  } catch (error) {
+    if (error instanceof NotFound) return null;
+    throw error;
+  }
+}
+
+/** The most lifts one "which lift of the project?" question offers (Telegram's picker takes 10). */
+const MAX_PROJECT_LIFTS = 10;
+
+/** The project's lifts whose code or label holds a word of the answer (case and accents folded). */
+function liftsNamed(items: PickerOptions["items"], words: string): PickerOptions["items"] {
+  const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+  const said = fold(words)
+    .split(/[^\p{L}\p{N}-]+/u)
+    .filter((w) => w.length >= 2);
+  if (said.length === 0) return [];
+  return items.filter((item) => {
+    const label = fold(item.label);
+    return said.some((w) => label.includes(w));
+  });
+}
+
+/**
+ * The answer to "which lift of the project?" (bot v2, ADR-092): the report's
+ * burst and its waiting suggestions take the lift (null: the whole project),
+ * and the bot says where it was saved, with the installation buttons.
+ */
+async function answerLift(
+  step: IntakeStep,
+  chat: ChatRow,
+  conversation: ConversationRow,
+  sender: Sender,
+  options: PickerOptions,
+  item: PickerOptions["items"][number] | null,
+  press: { callbackId: string; clearMessageId: number } | null,
+): Promise<void> {
+  const { tx } = step;
+  const project = options.project;
+  // The sender's rights now, and only a lift the question offered.
+  if (
+    !project ||
+    !can(sender.actor, "projects.read") ||
+    !can(sender.actor, "register.read") ||
+    (item && !options.items.some((i) => i.id === item.id))
+  ) {
+    if (press) {
+      await queueMessage(tx, {
+        cause: ["cb", press.callbackId],
+        tgChatId: chat.tgChatId,
+        text: sender.t("notYours"),
+        callbackId: press.callbackId,
+        toast: true,
+      });
+    }
+    return;
+  }
+  await closeConversation(tx, chat.id, conversation.tgUserId, step.now);
+  const changed = item
+    ? await setBurstLift(tx, conversation.rootMessageId, project.id, item.id)
+    : [];
+  await recordAudit(tx, sender.actor, {
+    action: "telegram.message.target",
+    entityType: "telegram_message",
+    entityId: conversation.rootMessageId,
+    after: {
+      kind: "project",
+      projectId: project.id,
+      elevatorId: item?.id ?? null,
+      via: "picked",
+      messages: changed.length,
+    },
+  });
+  const root = await selectMessage(tx, conversation.rootMessageId);
+  let clearMessageId = press?.clearMessageId;
+  if (!clearMessageId) {
+    const prompt = await selectOutbound(tx, conversation.promptOutboundId);
+    if (prompt?.tgMessageId) clearMessageId = prompt.tgMessageId;
+  }
+  const target: Target = { kind: "project", projectId: project.id, elevatorId: item?.id ?? null };
+  await queueMessage(tx, {
+    cause: press ? ["cb", press.callbackId] : ["answered", conversation.promptOutboundId],
+    tgChatId: chat.tgChatId,
+    text: sender.t("saved", {
+      target: (item ? `${project.label} · ${item.label}` : project.label).slice(0, 200),
+    }),
+    ...keyboardFor(sender, target, conversation.rootMessageId),
+    ...(root ? { replyTo: root.tgMessageId } : {}),
+    ...(press ? { callbackId: press.callbackId } : {}),
+    ...(clearMessageId ? { clearMessageId } : {}),
+  });
 }
 
 function keyboardOf(options: PickerOptions, t: Translate): InlineKeyboard {
   const rows = options.items.map((item, index) => [
     { text: buttonLabel(item.label), data: encodeChoice({ kind: "option", index }) },
   ]);
+  if (options.list === "lifts") {
+    return [...rows, [{ text: t("buttonWholeProject"), data: encodeChoice({ kind: "general" }) }]];
+  }
   const extras =
     options.list === "elevators"
       ? [
@@ -914,11 +1111,13 @@ async function ask(
   const { t } = sender;
   const body =
     question.body ??
-    (question.options.list === "projects"
-      ? t("askProject")
-      : question.options.items.length > 0
-        ? t("askLift")
-        : t("askLiftNoMatch"));
+    (question.options.list === "lifts"
+      ? t("askProjectLift", { project: question.options.project?.label ?? "" })
+      : question.options.list === "projects"
+        ? t("askProject")
+        : question.options.items.length > 0
+          ? t("askLift")
+          : t("askLiftNoMatch"));
   let clearMessageId = question.clearMessageId;
   if (clearMessageId === undefined && question.replaces && !question.replaces.closedAt) {
     // A newer question replaces the open one: its buttons go away.
@@ -999,6 +1198,26 @@ async function answerQuestion(
   press: { callbackId: string; clearMessageId: number; label: string | null } | null,
 ): Promise<void> {
   const { tx } = step;
+  const asked = pickerOptionsSchema.safeParse(conversation.options);
+  if (asked.success && asked.data.list === "lifts") {
+    // A code or sticker answering "which lift of the project?": one of its lifts, else asked again.
+    const named = target.kind === "elevator" ? target.elevatorId : null;
+    const item = named ? asked.data.items.find((i) => i.id === named) : undefined;
+    if (item) {
+      await answerLift(step, chat, conversation, sender, asked.data, item, press);
+      return;
+    }
+    const root = await selectMessage(tx, conversation.rootMessageId);
+    await ask(step, chat, sender, {
+      cause: press ? ["cb", press.callbackId] : ["answered", conversation.promptOutboundId],
+      rootMessageId: conversation.rootMessageId,
+      options: asked.data,
+      replyTo: root?.tgMessageId,
+      lead: null,
+      replaces: conversation,
+    });
+    return;
+  }
   const ready = await setBurstTarget(tx, conversation.rootMessageId, target, via);
   const count = ready.length;
   await announceReady(tx, ready);
@@ -1036,7 +1255,35 @@ async function answerQuestion(
     }
     return;
   }
-  const label = press?.label ?? (await targetLabel(step, sender.actor, target));
+  let liftNamed: string | null = null;
+  if (
+    target.kind === "project" &&
+    target.elevatorId === undefined &&
+    chat.context === "installation"
+  ) {
+    // Bot v2 (ADR-092): the project first, then its lift. One lift is taken at once;
+    // several are asked; none registered keeps the project alone.
+    const project = await projectLifts(step, sender.actor, target.projectId, press?.label ?? null);
+    if (project && project.lifts.length > 1) {
+      await ask(step, chat, sender, {
+        cause,
+        rootMessageId: conversation.rootMessageId,
+        options: { list: "lifts", items: project.lifts, project: project.project },
+        replyTo: root?.tgMessageId,
+        lead: null,
+        ...(press ? { callbackId: press.callbackId } : {}),
+        ...(clearMessageId ? { clearMessageId } : {}),
+      });
+      return;
+    }
+    const only = project?.lifts[0];
+    if (project && only) {
+      await setBurstLift(tx, conversation.rootMessageId, target.projectId, only.id);
+      target = { ...target, elevatorId: only.id };
+      liftNamed = `${project.project.label} · ${only.label}`.slice(0, 200);
+    }
+  }
+  const label = liftNamed ?? press?.label ?? (await targetLabel(step, sender.actor, target));
   const text =
     target.kind === "none" ? sender.t("savedGeneral") : sender.t("saved", { target: label });
   await queueMessage(tx, {

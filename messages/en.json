@@ -4167,7 +4167,11 @@
     "buttonYes": "Yes",
     "buttonNo": "No",
     "askPartPhoto": "📷 Send a photo of the part and write or say what exactly to buy.",
-    "askStopReason": "Why is the elevator not working? Write it or say it in a voice note."
+    "askStopReason": "Why is the elevator not working? Write it or say it in a voice note.",
+    "actionProblem": "⚠️ There is a problem",
+    "askProblem": "What is the problem? Write it or say it in a voice note.",
+    "askProjectLift": "Which elevator of project {project}?",
+    "buttonWholeProject": "Whole project"
   },
   "telegram": {
     "groups": {

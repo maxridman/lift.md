@@ -474,6 +474,9 @@ export async function confirmSuggestion(
       }
     } else if (s.targetKind === "project" && s.projectId) {
       const projectId = s.projectId;
+      // The project's lift, when the installer named one (bot v2, ADR-092), leads the text.
+      const lift = await liftOf(tx, ctx.requestId, s.elevatorId);
+      const said = (lift ? `${lift}: ${text ?? "—"}` : text)?.slice(0, 2000) ?? null;
       switch (s.kind) {
         case "part": {
           const name = data.partName ?? proposal.part_name ?? text;
@@ -483,7 +486,7 @@ export async function confirmSuggestion(
             origin: "project_stage",
             projectId,
             stage: project.currentStage as Stage,
-            note: text,
+            note: said,
             lines: [
               {
                 name: name.slice(0, 200),
@@ -503,7 +506,7 @@ export async function confirmSuggestion(
           const fileIds = taken.moved;
           await recordFieldReport(tx, ctx, {
             projectId,
-            text: text ?? "—",
+            text: said ?? "—",
             at,
             reportRef: row.message.id,
             fileIds,

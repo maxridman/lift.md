@@ -645,6 +645,13 @@
       "when": 1797582113826,
       "tag": "0091_telegram_bot_v2_cleanup",
       "breakpoints": true
+    },
+    {
+      "idx": 92,
+      "version": "7",
+      "when": 1797583291879,
+      "tag": "0092_telegram_bot_v2_installation",
+      "breakpoints": true
     }
   ]
 }

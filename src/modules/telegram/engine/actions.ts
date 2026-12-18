@@ -13,6 +13,7 @@ export type QuickAction =
   | "back"
   | "part"
   | "progress"
+  | "problem"
   | "materials"
   | "breakdown"
   | "planned"
@@ -27,7 +28,8 @@ export type QuickAction =
  */
 const ACTIONS_FOR: Record<TargetKind, readonly QuickAction[]> = {
   elevator: ["breakdown", "planned", "false_call", "other_problem", "back"],
-  project: ["progress", "materials"],
+  // The installation group's three buttons (bot v2, ADR-092): progress, a problem, materials.
+  project: ["progress", "problem", "materials"],
   none: [],
 };
 
@@ -63,6 +65,7 @@ const CODE: Record<QuickAction, string> = {
   back: "b",
   part: "p",
   progress: "g",
+  problem: "x",
   materials: "m",
   breakdown: "k",
   planned: "n",
@@ -101,6 +104,7 @@ export function needsDetail(action: QuickAction): boolean {
     action === "halted" ||
     action === "part" ||
     action === "progress" ||
+    action === "problem" ||
     action === "materials" ||
     action === "other_problem" ||
     action === "working"
@@ -119,6 +123,7 @@ const KIND: Record<QuickAction, SuggestionKind> = {
   back: "idle_end",
   part: "part",
   progress: "progress",
+  problem: "other",
   materials: "part",
   // Breakdown only opens its follow-up buttons; its kind is never stored.
   breakdown: "other",
@@ -218,6 +223,7 @@ export function proposalFor(
         },
       };
     case "progress":
+    case "problem":
       return { kind: KIND[action], proposal: { ...base, summary: detail } };
     case "part":
     case "materials":

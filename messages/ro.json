@@ -4167,7 +4167,11 @@
     "buttonYes": "Da",
     "buttonNo": "Nu",
     "askPartPhoto": "📷 Trimiteți o poză a piesei și scrieți sau spuneți ce anume trebuie cumpărat.",
-    "askStopReason": "De ce nu funcționează ascensorul? Scrieți sau spuneți într-un mesaj vocal."
+    "askStopReason": "De ce nu funcționează ascensorul? Scrieți sau spuneți într-un mesaj vocal.",
+    "actionProblem": "⚠️ Este o problemă",
+    "askProblem": "Care este problema? Scrieți sau spuneți într-un mesaj vocal.",
+    "askProjectLift": "Care ascensor al proiectului {project}?",
+    "buttonWholeProject": "Tot proiectul"
   },
   "telegram": {
     "groups": {

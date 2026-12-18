@@ -298,7 +298,7 @@ export const message = telegramSchema.table(
       "message_target_ck",
       sql`(${t.targetKind} IS NULL AND ${t.elevatorId} IS NULL AND ${t.projectId} IS NULL)
         OR (${t.targetKind} = 'elevator' AND ${t.elevatorId} IS NOT NULL AND ${t.projectId} IS NULL)
-        OR (${t.targetKind} = 'project' AND ${t.projectId} IS NOT NULL AND ${t.elevatorId} IS NULL)
+        OR (${t.targetKind} = 'project' AND ${t.projectId} IS NOT NULL)
         OR (${t.targetKind} = 'none' AND ${t.elevatorId} IS NULL AND ${t.projectId} IS NULL)`,
     ),
     check(
@@ -479,7 +479,7 @@ export const suggestion = telegramSchema.table(
     check(
       "suggestion_target_ck",
       sql`(${t.targetKind} = 'elevator' AND ${t.elevatorId} IS NOT NULL AND ${t.projectId} IS NULL)
-        OR (${t.targetKind} = 'project' AND ${t.projectId} IS NOT NULL AND ${t.elevatorId} IS NULL)
+        OR (${t.targetKind} = 'project' AND ${t.projectId} IS NOT NULL)
         OR (${t.targetKind} = 'none' AND ${t.elevatorId} IS NULL AND ${t.projectId} IS NULL)`,
     ),
     check(

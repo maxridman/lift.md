@@ -570,6 +570,7 @@ export const ACTION_LABEL = {
   back: "actionBack",
   part: "actionPart",
   progress: "actionProgress",
+  problem: "actionProblem",
   materials: "actionMaterials",
   breakdown: "actionBreakdown",
   planned: "actionPlanned",

@@ -18,6 +18,7 @@ import {
   type MessageRow,
   saveConversation,
   type Target,
+  targetColumns,
   targetOf,
 } from "../db/messages";
 import {
@@ -96,6 +97,7 @@ const ASK: Partial<Record<QuickAction, Parameters<Translate>[0]>> = {
   halted: "askHalted",
   part: "askPart",
   progress: "askProgress",
+  problem: "askProblem",
   materials: "askMaterials",
   other_problem: "askOtherProblem",
   working: "askWorking",
@@ -115,6 +117,7 @@ const detailSchema = z.strictObject({
     "halted",
     "part",
     "progress",
+    "problem",
     "materials",
     "other_problem",
     "working",
@@ -951,9 +954,7 @@ export async function addSuggestion(
       position: taken,
       kind,
       origin: "button",
-      targetKind: target.kind,
-      elevatorId: target.kind === "elevator" ? target.elevatorId : null,
-      projectId: target.kind === "project" ? target.projectId : null,
+      ...targetColumns(target),
       proposal,
     },
   ]);
