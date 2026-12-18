@@ -15,6 +15,7 @@ export type {
   SendOptions,
   StructurerResult,
   TelegramGateway,
+  QrReader,
   Transcriber,
 } from "./ports";
 export {

@@ -72,7 +72,13 @@ export interface ElevatorMatch {
 export async function matchElevators(
   db: DbExecutor,
   ctx: ActorContext,
-  input: { q: string; preferIds?: readonly string[]; limit?: number },
+  input: {
+    q: string;
+    preferIds?: readonly string[];
+    limit?: number;
+    /** Only lifts a servicing contract covers on this day ("YYYY-MM-DD"). */
+    servicedOn?: string;
+  },
 ): Promise<ElevatorMatch[]> {
   authorize(ctx, "register.read");
   const words = matchWords(input.q.slice(0, 1000));
@@ -81,7 +87,8 @@ export async function matchElevators(
     .max(500)
     .parse(input.preferIds ?? []);
   const limit = Math.min(Math.max(input.limit ?? 5, 1), 10);
-  const rows = await selectElevatorMatches(db, { words, prefer, limit });
+  const servicedOn = input.servicedOn === undefined ? null : z.iso.date().parse(input.servicedOn);
+  const rows = await selectElevatorMatches(db, { words, prefer, limit, servicedOn });
   return rows.map((r) => ({
     id: r.id,
     internalCode: r.internalCode,
@@ -97,6 +104,8 @@ export const nearSchema = z.object({
   /** The phone's own accuracy in metres; it widens the search, up to a limit. */
   accuracyM: z.number().min(0).max(100_000).nullish(),
   limit: z.number().int().min(1).max(10).optional(),
+  /** Only lifts a servicing contract covers on this day (the maintenance group, bot v2). */
+  servicedOn: z.iso.date().optional(),
 });
 
 /** How far from a shared location a pinned lift may be, before the phone's accuracy (500 m: CRM revision 2 T1, Max 2026-12-15; was 150 m). */
@@ -114,9 +123,15 @@ export async function findElevatorsNear(
   input: z.input<typeof nearSchema>,
 ): Promise<(ElevatorMatch & { distanceM: number })[]> {
   authorize(ctx, "register.read");
-  const { lat, lon, accuracyM, limit } = nearSchema.parse(input);
+  const { lat, lon, accuracyM, limit, servicedOn } = nearSchema.parse(input);
   const radiusM = Math.min(NEAR_RADIUS_M + Math.round(accuracyM ?? 0), MAX_NEAR_RADIUS_M);
-  const rows = await selectElevatorsNear(db, { lat, lon, radiusM, limit: limit ?? 5 });
+  const rows = await selectElevatorsNear(db, {
+    lat,
+    lon,
+    radiusM,
+    limit: limit ?? 5,
+    servicedOn: servicedOn ?? null,
+  });
   return rows.map((r) => ({
     id: r.id,
     internalCode: r.internalCode,

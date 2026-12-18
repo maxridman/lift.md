@@ -11,6 +11,7 @@ import {
   sendTaskNotice,
   structureMessage,
   type TelegramGateway,
+  type QrReader,
   type Transcriber,
   transcribeVoice,
   understandMessage,
@@ -58,7 +59,12 @@ const mediaMessage = z.object({ eventId: z.uuid(), payload: z.object({ mediaId: 
 /** `telegram.fetch-media`: one report file from Telegram into storage (then scanned). */
 export function fetchMediaHandler(
   db: Db,
-  deps: { gateway: TelegramGateway; storage: ObjectStorage; maxDownloadBytes: number },
+  deps: {
+    gateway: TelegramGateway;
+    storage: ObjectStorage;
+    maxDownloadBytes: number;
+    qrReader?: QrReader;
+  },
 ) {
   return async (job: Pick<Job<unknown>, "data">) => {
     const { eventId, payload } = mediaMessage.parse(job.data);

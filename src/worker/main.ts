@@ -104,6 +104,7 @@ import {
   taskNoticeHandler,
 } from "./handlers/telegram";
 import { transcribeVisitHandler } from "./handlers/servicing";
+import { qrReader } from "@/composition/qr-reader";
 import { QUEUES } from "./queues";
 import { subscribersOf } from "./subscriptions";
 
@@ -322,6 +323,7 @@ async function main(): Promise<void> {
       gateway: telegram,
       storage,
       maxDownloadBytes: telegramDownloadLimit(env),
+      qrReader: qrReader(),
     });
     await boss.work(
       "telegram.fetch-media",

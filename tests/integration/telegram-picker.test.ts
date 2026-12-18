@@ -4,12 +4,19 @@ import { Pool } from "pg";
 
 import { createFakeStructurer } from "../../src/integrations/anthropic/fake";
 import { createFakeTranscriber } from "../../src/integrations/elevenlabs/fake";
+import { createFakeQrReader } from "../../src/integrations/zxing/fake";
 import { createFakeStorage } from "../../src/integrations/s3/fake";
 import { isLockedFrom } from "../../src/modules/billing";
 import { scanFile, transferFiles } from "../../src/modules/documents";
 import { createFakeTelegram } from "../../src/integrations/telegram/fake";
 import { createProject, createTask, listMyTasks } from "../../src/modules/projects";
-import { createBuilding, createClient, createElevator } from "../../src/modules/register";
+import {
+  attachElevatorToContract,
+  createBuilding,
+  createClient,
+  createContract,
+  createElevator,
+} from "../../src/modules/register";
 import { assignVisit } from "../../src/modules/roster";
 import { visitRecordedHandler } from "../../src/worker/handlers/roster";
 import { assignElevators, confirmIdlePeriod, recordIdlePeriod } from "../../src/modules/servicing";
@@ -227,7 +234,8 @@ describeWithDb("telegram lift picker", () => {
     ).toBe("linked");
   }
 
-  async function lift(clientName: string, address: string) {
+  /** A lift; a servicing contract covers it unless `serviced` is false (bot v2: the maintenance group finds only those). */
+  async function lift(clientName: string, address: string, opts: { serviced?: boolean } = {}) {
     const { id: clientId } = await createClient(db, admin, {
       legalName: clientName,
       legalAddress: `${address}, Chișinău`,
@@ -238,6 +246,25 @@ describeWithDb("telegram lift picker", () => {
       addressLine: address,
     });
     const { id } = await createElevator(db, admin, { buildingId });
+    if (opts.serviced !== false) {
+      const { id: contractId } = await createContract(db, admin, {
+        clientId,
+        number: `C-${newId().slice(-10)}`,
+        signedOn: "2026-12-01",
+        validFrom: "2026-12-01",
+        idleFeePolicy: "pro_rata_calendar_days",
+      });
+      await attachElevatorToContract(
+        db,
+        admin,
+        {
+          contractId,
+          elevatorId: id,
+          coverageFrom: "2026-12-01",
+        },
+        { periodLock: { isLockedFrom }, now: () => t0 },
+      );
+    }
     const { rows } = await db.execute<{ internal_code: string }>(
       sql`SELECT internal_code FROM register.elevator WHERE id = ${id}`,
     );
@@ -597,6 +624,23 @@ describeWithDb("telegram lift picker", () => {
     expect(rows[0]!.n).toBeGreaterThan(10);
   });
 
+  it("finds only lifts under a servicing contract in the maintenance group (bot v2)", async () => {
+    const orhei = await lift("Asociația Orhei", "str. Orhei 3", { serviced: false });
+    const report = send(tech2, maint, at(600), { photo: 600 });
+    await report.outcome;
+    await flush(at(600));
+    // The maintenance group: the address names a lift it may not offer.
+    const typed = send(tech2, maint, at(605), { text: "str. Orhei 3" });
+    expect(await typed.outcome).toBe("accepted");
+    await flush(at(605));
+    expect(lastSent(MAINT).text).toContain("str. Orhei 3");
+    expect(JSON.stringify(lastSent(MAINT).keyboard ?? [])).not.toContain(orhei.code);
+    // Its lift code still names it.
+    const named = send(tech2, maint, at(606), { text: `${orhei.code} ușa reparată azi` });
+    expect(await named.outcome).toBe("accepted");
+    expect((await message(MAINT, named.id))!.elevator_id).toBe(orhei.id);
+  });
+
   it("offers open projects first in the installation group", async () => {
     const report = send(installer, install, at(600), { photo: 600 });
     expect(await report.outcome).toBe("accepted");
@@ -681,6 +725,59 @@ describeWithDb("telegram lift picker", () => {
       const { rows } = await db.execute<{ scan_status: string; owner_module: string }>(sql`
         SELECT scan_status, owner_module FROM documents.file WHERE id = ${stored.file_id}`);
       expect(rows[0]).toEqual({ scan_status: "not_scanned", owner_module: "telegram" });
+    });
+
+    it("reads a photographed QR sticker as the lift and answers the question (bot v2)", async () => {
+      const qr = createFakeQrReader();
+      fake.files.set("f970", jpeg);
+      const shot = send(tech2, maint, at(970), { photo: 970 });
+      await shot.outcome;
+      await flush(at(970));
+      const question = lastSent(MAINT);
+      expect(question.keyboard).toBeDefined();
+      const media = await mediaOf("f970");
+      qr.answer("WIFI:S:x;;", `https://qr.lift.md/e/${TOKEN}`);
+      expect(
+        await fetchMedia(
+          db,
+          {
+            gateway: fake,
+            storage,
+            maxDownloadBytes: CLOUD_FILE_LIMIT,
+            qrReader: qr,
+            now: () => at(970),
+          },
+          { mediaId: media.id, eventId: media.eventId },
+        ),
+      ).toEqual({ outcome: "stored" });
+      const row = (await message(MAINT, shot.id))!;
+      expect(row).toMatchObject({ elevator_id: ismail.id, target_via: "qr" });
+      await flush(at(970));
+      // The answered question leaves the chat.
+      const gone = [...fake.deleted, ...fake.cleared].map((d) => d.messageId);
+      expect(gone).toContain(question.messageId);
+    });
+
+    it("leaves the question when a photo's code is a replaced sticker or no sticker", async () => {
+      const qr = createFakeQrReader();
+      fake.files.set("f980", jpeg);
+      const shot = send(tech2, maint, at(980), { photo: 980 });
+      await shot.outcome;
+      await flush(at(980));
+      const media = await mediaOf("f980");
+      qr.answer(`https://qr.lift.md/e/${OLD_TOKEN}`);
+      await fetchMedia(
+        db,
+        {
+          gateway: fake,
+          storage,
+          maxDownloadBytes: CLOUD_FILE_LIMIT,
+          qrReader: qr,
+          now: () => at(980),
+        },
+        { mediaId: media.id, eventId: media.eventId },
+      );
+      expect((await message(MAINT, shot.id))!.elevator_id).toBeNull();
     });
 
     it("takes a 25 MB video through our own server and refuses it on the cloud API", async () => {

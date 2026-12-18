@@ -418,3 +418,22 @@ flowchart LR
 - [x] 19. T2: an open visit is reminded every 30 minutes, 08:00 to 20:00, and not after closing; the next report opens a new visit. *(`telegram-picker.test.ts` "reminds a technician of a visit still open every 30 minutes"; PR #134.)*
 - [x] 20. T3: an installation group message becomes an Installation Query linked to its project; a blocking problem shows on the project; Ask sends one private message to the chosen person; Make Task links the task. *(`telegram-picker.test.ts` "query card actions and launch blockers" (3 tests); roster and task notices "sends a planned visit to the technician's Telegram with a Done button"; PRs #135, #136.)*
 - [x] 21. Standard gate green on each PR; code, security and database reviews recorded; verification loop and compliance audit in [CRM-REVISION-2.md](audits/CRM-REVISION-2.md).
+
+## Telegram bot v2 (maintenance and installation as two logics)
+
+**Outcome:** Max's 44 suggestions on the bot logic doc (2026-12-17): the maintenance group (Head Of Servicing) and the installation group (Head Of Installation) work as two separate logics. Maintenance: a message without a lift joins the sender's open visit, a visit closes through "В работе" or "Не работает" and "Нужны запчасти?", the model adds one extra status, visits close at 20:00, the chat keeps only the card. Installation: project first, then the lift, three buttons. Tasks: "Взять в работу" and "Переназначить".
+
+**Plan:** [telegram-bot-v2.plan.md](../.claude/plans/telegram-bot-v2.plan.md), confirmed by Max 2026-12-18 with the QR library ([ADR-091](DECISIONS.md#adr-091)).
+
+**Acceptance criteria:**
+- [ ] 1. A maintenance-group message with a lift code opens a visit; three later messages without a code from the same sender join it without a question; a message from another sender without a code is asked "which lift?".
+- [ ] 2. Close visit, Не работает, Нужны запчасти? Нет, a reason: the lift is Out of Service, the stop has the reason and Exclude from billing off, the visit is closed `out_of_service`.
+- [ ] 3. Close visit, В работе, Да, photo and words: one part request pending approval, the open stop ended, the visit closed `in_service`.
+- [ ] 4. The closed visit's extra status lands as the right history kind (fake model); the office's reject removes it from the lift history.
+- [ ] 5. At 20:00 Chisinau an open visit closes `auto`; the Head Of Servicing has a bell and a queued Telegram message.
+- [ ] 6. After close, delete requests are queued for every visit message under 48 hours except the card, only once all its files are stored.
+- [ ] 7. A maintenance group never matches a lift without a live servicing contract *(PR A: `telegram-picker.test.ts` "finds only lifts under a servicing contract in the maintenance group")*; an installation group lists only installation projects.
+- [x] 8. A photographed QR sticker names its lift *(PR A: `integrations/zxing/qr.test.ts` decodes a real QR image; `telegram-picker.test.ts` "reads a photographed QR sticker as the lift and answers the question", "leaves the question when a photo's code is a replaced sticker or no sticker")*.
+- [ ] 9. An installation report on a project with two elevators asks "which lift?" with both; the three buttons create progress, problem and materials suggestions.
+- [ ] 10. Взять в работу sets `in_progress`; Переназначить by the creator moves the task and messages the new assignee; a self-mention creates a task.
+- [ ] 11. Standard gate green on each PR; code, security and database reviews recorded; verification loop and ECC compliance audit saved.

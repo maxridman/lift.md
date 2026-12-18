@@ -84,3 +84,12 @@ export interface FieldReportStructurer {
 export function isPermanentError(error: unknown): boolean {
   return error instanceof Error && "permanent" in error && error.permanent === true;
 }
+
+/**
+ * Reads the QR codes in a photo (bot v2, ADR-091: a technician photographs
+ * the lift's sticker instead of typing its code). Answers the codes' texts;
+ * an image it can't read answers none.
+ */
+export interface QrReader {
+  read(image: Uint8Array): Promise<string[]>;
+}

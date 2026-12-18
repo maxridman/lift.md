@@ -60,7 +60,7 @@ import {
   type TgUser,
 } from "../schemas";
 import type { InlineKeyboard } from "../ports";
-import { MEDIA_RECEIVED } from "./media";
+import { MEDIA_RECEIVED } from "./media-events";
 import { queueMessage } from "./outbound";
 import { answerDetail, quickActions, recordRescue } from "./actions";
 import { type IntakeStep, type Sender, senderOf, type Translate } from "./sender";
@@ -423,14 +423,14 @@ export async function replyToWords(
   const named = Boolean(address || understood.liftCode);
   let options: PickerOptions;
   if (list === "projects") {
-    options = await matchOptions(step, sender.actor, "projects", words);
+    options = await matchOptions(step, sender.actor, chat, "projects", words);
     if (options.items.length === 0 && !answering) {
-      options = await listOptions(step, sender.actor, "projects", "");
+      options = await listOptions(step, sender.actor, chat, "projects", "");
     }
   } else {
     options = named
-      ? await matchOptions(step, sender.actor, "elevators", addressQuery(understood))
-      : await listOptions(step, sender.actor, "elevators", "");
+      ? await matchOptions(step, sender.actor, chat, "elevators", addressQuery(understood))
+      : await listOptions(step, sender.actor, chat, "elevators", "");
     // The matches' labels are "<code> · <address>, <entrance>": the entrance said comes first.
     options = {
       ...options,
@@ -459,6 +459,70 @@ export async function replyToWords(
   return "asked";
 }
 
+/**
+ * A QR sticker read from a report's photo (bot v2, ADR-091): it names the
+ * lift like the sticker's link typed in the chat. The sender's open "which
+ * lift?" question for that report is answered (and leaves the chat); without
+ * one, the report's burst takes the lift and joins its visit. A replaced or
+ * unknown sticker, or a report that already has its target, changes nothing.
+ */
+export async function targetFromSticker(
+  step: IntakeStep,
+  messageId: string,
+  token: string,
+): Promise<"targeted" | "skipped"> {
+  const { tx } = step;
+  const first = await selectMessage(tx, messageId);
+  if (!first?.userId) return "skipped";
+  await lockSender(tx, first.chatId, first.tgUserId);
+  const open = await lockConversation(tx, first.chatId, first.tgUserId);
+  const row = await selectMessage(tx, messageId);
+  if (row?.status !== "awaiting_target") return "skipped";
+  const chat = await selectChatById(tx, row.chatId);
+  const link = await selectLiveLinkByTg(tx, row.tgUserId);
+  if (chat?.status !== "approved" || !link || link.userId !== row.userId) return "skipped";
+  const sender = await senderOf(step, link, {});
+  if (!sender || !can(sender.actor, "register.read")) return "skipped";
+  let elevatorId: string;
+  try {
+    const found = await resolveQrToken(tx, sender.actor, token);
+    if (found.kind !== "live") return "skipped";
+    elevatorId = found.elevatorId;
+    // Only an active lift, as a typed code (an archived or decommissioned one keeps its sticker).
+    const [active] = await matchElevators(tx, sender.actor, {
+      q: "",
+      preferIds: [elevatorId],
+      limit: 1,
+    });
+    if (active?.id !== elevatorId) return "skipped";
+  } catch (error) {
+    if (error instanceof NotFound) return "skipped";
+    throw error;
+  }
+  const target: Target = { kind: "elevator", elevatorId };
+  const rootId = row.burstRootId ?? row.id;
+  if (open && open.rootMessageId === rootId && open.step !== "detail") {
+    await answerQuestion(step, chat, open, sender, target, "qr", null);
+    return "targeted";
+  }
+  const ready = await setBurstTarget(tx, rootId, target, "qr");
+  if (ready.length === 0) return "skipped";
+  await announceReady(tx, ready);
+  await recordAudit(tx, sender.actor, {
+    action: "telegram.message.target",
+    entityType: "telegram_message",
+    entityId: rootId,
+    after: { ...target, via: "qr", messages: ready.length },
+  });
+  await joinVisit(step, sender.actor, {
+    chat,
+    elevatorId,
+    userId: sender.link.userId,
+    messageIds: ready,
+  });
+  return "targeted";
+}
+
 /** The register matches for words sent to an open question, asked again; else "not found". */
 async function answerWithWords(
   step: IntakeStep,
@@ -469,7 +533,7 @@ async function answerWithWords(
 ): Promise<void> {
   const parsed = pickerOptionsSchema.safeParse(open.options);
   const list = parsed.success ? parsed.data.list : "elevators";
-  const options = await matchOptions(step, sender.actor, list, answer.words);
+  const options = await matchOptions(step, sender.actor, chat, list, answer.words);
   const quote = quoteOf(answer.words);
   if (options.items.length > 0) {
     await ask(step, chat, sender, {
@@ -608,7 +672,7 @@ export async function answerButton(
       const list = choice.kind === "lift" ? "elevators" : "projects";
       await ask(step, chat, sender, {
         ...base,
-        options: await listOptions(step, sender.actor, list, root?.text ?? ""),
+        options: await listOptions(step, sender.actor, chat, list, root?.text ?? ""),
         replyTo: root?.tgMessageId,
         lead: null,
       });
@@ -645,7 +709,12 @@ async function namesSomething(
   text: string,
 ): Promise<boolean> {
   if (can(actor, "register.read")) {
-    if ((await matchElevators(step.tx, actor, { q: text, limit: 1 })).length > 0) return true;
+    const found = await matchElevators(step.tx, actor, {
+      q: text,
+      limit: 1,
+      servicedOn: servicedOn(step, chat),
+    });
+    if (found.length > 0) return true;
   }
   if (chat.context === "installation" && can(actor, "projects.read")) {
     const q = text.trim().slice(0, 100);
@@ -654,6 +723,15 @@ async function namesSomething(
     }
   }
   return false;
+}
+
+/**
+ * The maintenance group only finds lifts a servicing contract covers today
+ * (bot v2, Max 2026-12-17: "separate lifts by contract type"); a lift code or
+ * sticker still names any lift. Other chats search every active lift.
+ */
+function servicedOn(step: IntakeStep, chat: ChatRow): string | undefined {
+  return chat.context === "maintenance" ? todayInChisinau(step.now) : undefined;
 }
 
 /** The first question's choices: projects in an installation group, else lifts. */
@@ -665,10 +743,10 @@ async function pickerOptions(
   visiting: string | null = null,
 ): Promise<PickerOptions> {
   if (chat.context === "installation") {
-    const projects = await listOptions(step, actor, "projects", text);
+    const projects = await listOptions(step, actor, chat, "projects", text);
     if (projects.items.length > 0) return projects;
   }
-  return listOptions(step, actor, "elevators", text, visiting);
+  return listOptions(step, actor, chat, "elevators", text, visiting);
 }
 
 const MAX_OPTIONS = 5;
@@ -677,6 +755,7 @@ const MAX_OPTIONS = 5;
 async function matchOptions(
   step: IntakeStep,
   actor: ActorContext,
+  chat: ChatRow,
   list: PickerOptions["list"],
   words: string,
 ): Promise<PickerOptions> {
@@ -695,7 +774,11 @@ async function matchOptions(
     };
   }
   if (!can(actor, "register.read")) return { list, items: [] };
-  const matches = await matchElevators(step.tx, actor, { q, limit: MAX_OPTIONS });
+  const matches = await matchElevators(step.tx, actor, {
+    q,
+    limit: MAX_OPTIONS,
+    servicedOn: servicedOn(step, chat),
+  });
   return { list, items: matches.map((m) => ({ id: m.id, label: liftLabel(m) })) };
 }
 
@@ -706,6 +789,7 @@ function liftLabel(m: { internalCode: string; label: string }): string {
 async function listOptions(
   step: IntakeStep,
   actor: ActorContext,
+  chat: ChatRow,
   list: PickerOptions["list"],
   text: string,
   visiting: string | null = null,
@@ -731,6 +815,7 @@ async function listOptions(
     q: text,
     preferIds: preferIds.slice(0, 500),
     limit: MAX_OPTIONS,
+    servicedOn: servicedOn(step, chat),
   });
   // The open visit's lift goes first, when it is among the matches.
   matches.sort((a, b) => Number(b.id === visiting) - Number(a.id === visiting));
@@ -835,7 +920,11 @@ async function searchAnswer(
   const cause = ["search", message.chat.id, message.message_id];
   const matches =
     can(sender.actor, "register.read") && text.trim()
-      ? await matchElevators(step.tx, sender.actor, { q: text, limit: MAX_OPTIONS })
+      ? await matchElevators(step.tx, sender.actor, {
+          q: text,
+          limit: MAX_OPTIONS,
+          servicedOn: servicedOn(step, chat),
+        })
       : [];
   if (matches.length === 0) {
     await queueMessage(step.tx, {
@@ -990,6 +1079,7 @@ async function locationReport(
         lon: where.longitude,
         accuracyM: where.horizontal_accuracy ?? null,
         limit: MAX_NEAR,
+        servicedOn: servicedOn(step, chat),
       })
     : [];
   await ask(step, chat, sender, {
