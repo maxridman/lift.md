@@ -84,6 +84,7 @@ export async function actorForSession(
     name: found.name,
     email: found.email,
     field: found.sessionClass === "field",
+    viaTelegram: origin === "telegram",
     ...(lookup.ip ? { ip: lookup.ip } : {}),
     ...(lookup.userAgent ? { userAgent: lookup.userAgent } : {}),
   };
