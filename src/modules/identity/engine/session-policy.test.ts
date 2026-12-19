@@ -69,4 +69,13 @@ describe("checkSession", () => {
     const quiet = { expiresAt: ahead(HOUR), lastSeenAt: ago(12 * HOUR) };
     expect(checkSession("office_idle", quiet, now, "telegram")).toEqual({ kind: "idle" });
   });
+
+  it("cuts a remembered session back when its role no longer allows 30 days", () => {
+    const session = { expiresAt: ahead(29 * 24 * HOUR), lastSeenAt: ago(60_000), remember: true };
+    expect(checkSession("office_idle", session, now)).toEqual({
+      kind: "active",
+      refresh: { expiresAt: ahead(7 * 24 * HOUR) },
+    });
+    expect(checkSession("office", session, now)).toEqual({ kind: "active", refresh: null });
+  });
 });

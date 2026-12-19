@@ -341,6 +341,7 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - `identity.role` gains `is_builtin`, `session_class` and ro/ru/en names; the app role may write `identity.role` and `identity.role_permission` (migration `0014`). Code still defines the permissions and the built-in roles with their starting permissions; `syncCatalog` no longer resets role permissions, it only seeds a built-in role once and adds permissions that are new in code.
 - New sensitive permission `identity.role.manage`, held by `global_admin`, which always has every permission and can't be edited. Session lifetime and idle limit follow the role's sign-in class (`office_idle`, `office`, `field`), so `RoleCode` is now any role code and `checkSession` takes the class.
 - Rules, audit and screens: [SECURITY.md section 2](SECURITY.md#2-authorization-model), `/admin/roles`.
+- **Amendment 2026-12-19 (Max, decision card "Which roles may tick 'Remember this device for 30 days'?", option "Office roles only"):** the login page has a "Remember this device for 30 days" checkbox. It lengthens an `office` session from 7 to 30 days (sliding). `office_idle` roles (Global Admin, Admin, Accounting, Management) keep 7 days and the 12 h idle limit; `field` already has 30 days. Alternatives: every role, money roles too (rejected: a lost office computer would keep accounting open for a month); no checkbox.
 - **Alternatives considered:** custom roles only, built-in roles fixed in code (Max chose editable built-in roles); per-user grants only (no reusable role).
 
 ### ADR-046
