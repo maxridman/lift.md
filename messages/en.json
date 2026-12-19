@@ -4247,7 +4247,9 @@
     "taskReassigned": "👤 Task “{title}” given to {name}.",
     "taskCantChange": "I can't change this task. Open it in the CRM: Overview > Tasks.",
     "taskNoOneToAssign": "No one to give it to: no other staff linked to Telegram.",
-    "taskAlreadyTheirs": "That person already has this task."
+    "taskAlreadyTheirs": "That person already has this task.",
+    "noticeOpen": "Open in CRM",
+    "noticeMore": "🔔 {count, plural, one {# more notification is} other {# more notifications are}} waiting in the CRM."
   },
   "telegram": {
     "groups": {
@@ -5057,5 +5059,61 @@
     "staleSince": "No backup in the last 26 hours. The last one was made {at}. Check the backup service.",
     "fresh": "Last night's backup is in the archive.",
     "sealedHint": "Each file is encrypted. It opens only with the backup key kept outside the CRM. Every download is recorded and every Global Admin is notified. Restoring follows the restore guide, not this page."
+  },
+  "noticeSettings": {
+    "title": "Notifications",
+    "description": "Choose which notifications you get in the CRM bell and in Telegram, and when Telegram may disturb you.",
+    "kind": "Kind",
+    "bell": "CRM bell",
+    "telegram": "Telegram",
+    "bellFor": "CRM bell: {kind}",
+    "telegramFor": "Telegram: {kind}",
+    "empty": "Your role gets no notifications.",
+    "notLinked": "Telegram messages start once you link Telegram below.",
+    "save": "Save",
+    "saved": "Notification settings saved",
+    "kinds": {
+      "tasks": {
+        "label": "Tasks",
+        "hint": "Tasks given to you, done, moved or due; project board tasks"
+      },
+      "procurement": {
+        "label": "Procurement",
+        "hint": "New purchase requests, goods received"
+      },
+      "tenders": {
+        "label": "Tenders",
+        "hint": "New tenders, bid deadlines, changes on MTender"
+      },
+      "sales": {
+        "label": "Sales",
+        "hint": "Offers to approve or decided, payment milestones due"
+      },
+      "billing": {
+        "label": "Billing",
+        "hint": "Out-of-date statements, e-Factura refusals, failed emails. Without the bell you may miss work to do."
+      },
+      "field": {
+        "label": "Field service",
+        "hint": "Visits closed at 20:00, new Telegram groups, failed sticker prints"
+      },
+      "technical": {
+        "label": "Technical alerts",
+        "hint": "Failed jobs, report refresh, blocked files, payment checks. Without the bell you may miss a problem."
+      }
+    },
+    "quiet": {
+      "label": "Quiet hours",
+      "hint": "Telegram messages wait until the quiet hours end. The bell shows them at once.",
+      "from": "From",
+      "to": "To",
+      "same": "Choose different times."
+    },
+    "burst": {
+      "label": "At most, in 10 minutes",
+      "limit": "{count} Telegram messages",
+      "none": "No limit",
+      "hint": "Anything over the limit arrives as one message: \"N more notifications in the CRM\"."
+    }
   }
 }

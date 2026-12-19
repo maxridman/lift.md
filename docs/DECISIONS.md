@@ -871,6 +871,15 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - **Deferred.** A standby CRM at `bcrm.lift.md` on another provider and a second, silent Telegram bot (Max, 2026-12-19: "пока достаточно бэкапа на R2").
 - **Alternatives considered:** a second Railway account or another provider running a warm standby (deferred, cost and upkeep); a run-log table (the listing already says what exists); streaming the dump through the app (needless load, and the app would then see the bytes).
 
+### ADR-097
+
+**CRM bell notices and tasks in Telegram, with each person's notification settings.** Accepted (2026-12-19, Max, "Build it", thread "Send CRM tasks and notifications to Telegram"; plan [telegram-bell-notices.plan.md](../.claude/plans/telegram-bell-notices.plan.md)). Amends [ADR-089](#adr-089) (task messages now follow the Tasks switch, quiet hours and the limit).
+
+- **What.** Every CRM bell notice (all 27 templates) also goes to the person's private chat with the bot, with the bell's own words and an "Open in CRM" link button. `notifications` emits `notifications.notice.created.v1` per recipient; the `telegram` subscriber `telegram.bell-notice` sends it. Bell and Telegram share one pure text function, `describeNotice`.
+- **Settings (Max).** Profile has a Notifications card: seven kinds (Tasks, Procurement, Tenders, Sales, Billing, Field service, Technical alerts) with a CRM bell switch and a Telegram switch each, all on by default; only kinds whose rights the person holds are shown. Quiet hours (default on, 20:00 to 08:00 Chisinau, 30-minute steps) hold Telegram messages until the end; the burst limit is 3, 5 (default), 10 or none per 10 minutes, and the rest becomes one "N more" message. Tables `notifications.preference`, `notifications.delivery_setting`, `telegram.notice` (migration `0099`). A person's own preferences write no audit row (CLAUDE.md exception).
+- **Checked at send time.** Link, active account, the template's permission and the kind's switch are checked when a notice is sent, and again when a held notice is released.
+- **As built.** Task assignments, task reminders and the visit auto-close bell are not copied (they already have their own Telegram message). The auto-close message to the Head of Servicing stays immediate (no quiet hours) but follows the Field service switch. The outbox "gave up" alert never gets a Telegram copy, so a broken Telegram relay cannot loop. Reading the Telegram message does not mark the bell read. Settled notices are kept 30 days. No new dependency.
+
 ## Open decisions
 
 OQ-01 to OQ-18 keep the numbers of the architecture's original open-question list; OQ-19 onward are new; answered questions move into their ADR (OQ-19 is now ADR-019, OQ-09 is ADR-026, OQ-27 is ADR-028, OQ-02 is ADR-006, OQ-18 is ADR-018, OQ-13 is ADR-064; OQ-01, 05, 06, 07, 10, 11, 12, 14, 17, 20, 21, 24, 25 and 26 are ADR-037). **Blocks** says which milestone can't finish without an answer. Each default lets work start; changing it later changes data, not structure.

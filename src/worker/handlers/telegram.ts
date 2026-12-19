@@ -8,6 +8,7 @@ import {
   fetchMedia,
   processUpdate,
   sendOutbound,
+  sendBellNotice,
   sendTaskNotice,
   structureMessage,
   classifyVisit,
@@ -45,6 +46,11 @@ export function taskNoticeHandler(db: Db) {
     if (!parsed.success) return "invalid_job" as const;
     return sendTaskNotice(db, parsed.data);
   };
+}
+
+/** `telegram.bell-notice` (ADR-097): a CRM bell notice into the person's private chat. */
+export function bellNoticeHandler(db: Db, deps: { appUrl?: string }) {
+  return async (job: Pick<Job<unknown>, "data">) => sendBellNotice(db, deps, job.data);
 }
 
 /** `telegram.send`: one queued bot message. */

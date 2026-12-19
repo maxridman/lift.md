@@ -113,6 +113,12 @@ export type { ActivityBucket } from "./schemas";
 export { listReportMedia, type ReportHit, type ReportMedia, searchReports } from "./service/search";
 
 export { sendTaskNotice, TASK_NOTICE_SUBSCRIBER } from "./service/task-notice";
+export {
+  BELL_NOTICE_SUBSCRIBER,
+  renderBellNotice,
+  sendBellNotice,
+  sweepNotices,
+} from "./service/notices";
 export { VISIT_REPORTED } from "./service/visits";
 export {
   archiveQuery,

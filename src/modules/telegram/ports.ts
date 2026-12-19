@@ -5,7 +5,12 @@
  */
 
 /** An inline keyboard: rows of buttons, each with callback data (at most 64 bytes). */
-export type InlineKeyboard = readonly (readonly { text: string; data: string }[])[];
+/**
+ * A button under a bot message: a press the bot answers (`data`), or a link
+ * that opens in the browser (`url`, https only; ADR-097 Open in CRM).
+ */
+export type InlineButton = { text: string; data: string } | { text: string; url: string };
+export type InlineKeyboard = readonly (readonly InlineButton[])[];
 
 export interface SendOptions {
   replyTo?: number;

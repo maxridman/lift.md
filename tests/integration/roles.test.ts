@@ -134,6 +134,8 @@ describeWithDb("database roles", () => {
         "sales.elevator_spec",
         // Used Mini App launches, forgotten after an hour (0068, ADR-066).
         "telegram.launch_use",
+        // Notices to a person's chat, deleted after 30 days (0099, ADR-097).
+        "telegram.notice",
       ]);
       // Salaries are history (0051): only a range's end may be set, by trigger rules.
       const { rows: cols } = await owner.query<{ amount: boolean; effective: boolean }>(`

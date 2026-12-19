@@ -51,6 +51,8 @@ export {
   listMyNotifications,
   markNotificationsRead,
   markNotificationsReadSchema,
+  NOTICE_CREATED,
+  NOTIFICATION_PERMISSIONS,
   NOTIFICATION_TEMPLATES,
   type NotificationItem,
   type NotificationTemplate,
@@ -81,3 +83,18 @@ export {
   createClientTemplateSchema,
   updateClientTemplateSchema,
 } from "./schemas";
+export { describeNotice, type NoticeText, type NoticeTranslate } from "./service/describe";
+export { categoryOf, categoryPermissions, TEMPLATE_CATEGORY } from "./service/categories";
+export {
+  BURST_LIMITS,
+  type BurstLimit,
+  type CategorySetting,
+  DEFAULT_DELIVERY,
+  type DeliverySettings,
+  getMyNoticeSettings,
+  getMyTelegramDelivery,
+  type NoticeSettings,
+  saveMyNoticeSettings,
+  saveNoticeSettingsSchema,
+} from "./service/settings";
+export { NOTICE_CATEGORIES, type NoticeCategory } from "./db/schema";
