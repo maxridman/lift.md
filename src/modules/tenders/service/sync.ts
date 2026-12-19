@@ -34,8 +34,14 @@ const SETTINGS = "tenders.settings" as const;
 const DAY_MS = 86_400_000;
 /** A run older than this is taken as dead (the worker was stopped). */
 const STALE_RUN_MS = 2 * 3_600_000;
-/** At most this many pages a run (100 changes each); the next run goes on from the cursor. */
-const MAX_PAGES = 100;
+/**
+ * A run reads until it catches up, at most this many pages (100 changes each)
+ * and for at most RUN_BUDGET_MS, so it ends well inside the job's one-hour
+ * expiry and the stale-run window; the next run goes on from the cursor. The
+ * first run over a 90-day look-back is about 50,000 changes (MTender, 2026-12).
+ */
+const MAX_PAGES = 1000;
+const RUN_BUDGET_MS = 40 * 60_000;
 const PARALLEL = 4;
 const MAX_ERROR = 500;
 /** A tender without lots on the source has one lot under this id. */
@@ -327,6 +333,7 @@ export async function runTenderSync(
     cursor =
       state.cursor ?? new Date(startedAt.getTime() - setting.lookbackDays * DAY_MS).toISOString();
     for (let page = 0; page < MAX_PAGES; page += 1) {
+      if (page > 0 && clock().getTime() - startedAt.getTime() > RUN_BUDGET_MS) break;
       const changed = await deps.feed.listChanged(cursor);
       if (changed.ids.length === 0 || changed.next === cursor) break;
       const held: string[] = [];
