@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { type ActorContext, actingUser, authorize, can } from "@/platform/actor";
-import type { DbExecutor } from "@/platform/db/transaction";
+import type { Db, DbExecutor } from "@/platform/db/transaction";
 import { Forbidden } from "@/platform/problem";
 
 import {
@@ -116,7 +116,7 @@ export const saveNoticeSettingsSchema = z
   });
 
 export async function saveMyNoticeSettings(
-  db: DbExecutor,
+  db: Db,
   ctx: ActorContext,
   input: z.input<typeof saveNoticeSettingsSchema>,
   deps: { now?: () => Date } = {},
@@ -127,19 +127,21 @@ export async function saveMyNoticeSettings(
   const visible = new Set(visibleCategories(ctx));
   if (value.categories.some((c) => !visible.has(c.category))) throw new Forbidden(SELF);
   const at = (deps.now ?? (() => new Date()))();
-  await upsertPreferences(db, userId, value.categories, at);
-  await upsertDeliverySetting(
-    db,
-    userId,
-    {
-      quietEnabled: value.quietEnabled,
-      quietFrom: value.quietFrom,
-      quietTo: value.quietTo,
-      burstLimit: value.burstLimit,
-    },
-    at,
-  );
-  return getMyNoticeSettings(db, ctx);
+  return db.transaction(async (tx) => {
+    await upsertPreferences(tx, userId, value.categories, at);
+    await upsertDeliverySetting(
+      tx,
+      userId,
+      {
+        quietEnabled: value.quietEnabled,
+        quietFrom: value.quietFrom,
+        quietTo: value.quietTo,
+        burstLimit: value.burstLimit,
+      },
+      at,
+    );
+    return getMyNoticeSettings(tx, ctx);
+  });
 }
 
 /**

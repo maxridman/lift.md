@@ -7,6 +7,8 @@ import { notice } from "./schema";
 
 /** Data access for notices to a person's private chat (ADR-097). */
 
+const SWEEP_LIMIT = 500;
+
 export type NoticeState = "held" | "sent" | "folded" | "summarized" | "dropped";
 
 export interface NoticeRow {
@@ -15,7 +17,8 @@ export interface NoticeRow {
   tgChatId: number;
   text: string;
   keyboard: InlineKeyboard | null;
-  permission: string | null;
+  permission: string;
+  category: string;
   state: NoticeState;
   sendAfter: Date | null;
 }
@@ -23,11 +26,7 @@ export interface NoticeRow {
 /** Inserts a notice once; false when its id was already recorded. */
 export async function insertNotice(
   db: DbExecutor,
-  row: Omit<NoticeRow, "keyboard" | "permission"> & {
-    keyboard?: InlineKeyboard;
-    permission?: string;
-    at: Date;
-  },
+  row: Omit<NoticeRow, "keyboard"> & { keyboard?: InlineKeyboard; at: Date },
 ): Promise<boolean> {
   const inserted = await db
     .insert(notice)
@@ -37,7 +36,8 @@ export async function insertNotice(
       tgChatId: row.tgChatId,
       text: row.text,
       keyboard: row.keyboard ?? null,
-      permission: row.permission ?? null,
+      permission: row.permission,
+      category: row.category,
       state: row.state,
       sendAfter: row.sendAfter,
       createdAt: row.at,
@@ -79,40 +79,49 @@ export async function lockDueHeld(db: DbExecutor, now: Date, limit: number): Pro
   return rows.map(toRow);
 }
 
-/**
- * People with folded notices and no new fold since `quietSince` (the burst
- * is over): their folded count and chat.
- */
-export async function selectFoldedToSummarize(db: DbExecutor, quietSince: Date) {
-  return db
-    .select({
-      userId: notice.userId,
-      tgChatId: max(notice.tgChatId).mapWith(Number),
-      folded: count(),
-      last: max(notice.updatedAt),
-    })
+/** People with folded notices and no new fold since `quietSince` (their burst is over). */
+export async function selectFoldedPeople(db: DbExecutor, quietSince: Date): Promise<string[]> {
+  const rows = await db
+    .select({ userId: notice.userId })
     .from(notice)
     .where(eq(notice.state, "folded"))
     .groupBy(notice.userId)
-    .having(sql`max(${notice.updatedAt}) < ${quietSince}`);
+    .having(lt(max(notice.updatedAt), quietSince))
+    .limit(SWEEP_LIMIT);
+  return rows.map((r) => r.userId);
 }
 
-/** Marks a person's folded notices summarized; returns how many. */
-export async function markSummarized(db: DbExecutor, userId: string, at: Date): Promise<number> {
+/**
+ * Moves a person's folded notices from before `before` to `state`
+ * (summarized or dropped); returns how many. Call it under the person's lock.
+ */
+export async function settleFolded(
+  db: DbExecutor,
+  userId: string,
+  before: Date,
+  state: "summarized" | "dropped",
+  at: Date,
+): Promise<number> {
   const rows = await db
     .update(notice)
-    .set({ state: "summarized", updatedAt: at })
-    .where(and(eq(notice.userId, userId), eq(notice.state, "folded")))
+    .set({ state, updatedAt: at })
+    .where(and(eq(notice.userId, userId), eq(notice.state, "folded"), lt(notice.updatedAt, before)))
     .returning({ id: notice.id });
   return rows.length;
 }
 
-/** Deletes settled notices older than `before` (held ones stay until sent). */
-export async function deleteOldNotices(db: DbExecutor, before: Date): Promise<number> {
-  const rows = await db
-    .delete(notice)
-    .where(and(ne(notice.state, "held"), lt(notice.createdAt, before)))
-    .returning({ id: notice.id });
+/** Deletes up to `limit` settled notices last changed before `before` (held ones stay until sent). */
+export async function deleteOldNotices(
+  db: DbExecutor,
+  before: Date,
+  limit: number,
+): Promise<number> {
+  const old = db
+    .select({ id: notice.id })
+    .from(notice)
+    .where(and(ne(notice.state, "held"), lt(notice.updatedAt, before)))
+    .limit(limit);
+  const rows = await db.delete(notice).where(inArray(notice.id, old)).returning({ id: notice.id });
   return rows.length;
 }
 
@@ -122,7 +131,8 @@ export async function selectNotices(db: DbExecutor, userId: string, states?: Not
     .select()
     .from(notice)
     .where(and(eq(notice.userId, userId), states ? inArray(notice.state, states) : sql`true`))
-    .orderBy(notice.createdAt);
+    .orderBy(notice.createdAt)
+    .limit(SWEEP_LIMIT);
   return rows.map(toRow);
 }
 
@@ -134,6 +144,7 @@ function toRow(r: typeof notice.$inferSelect): NoticeRow {
     text: r.text,
     keyboard: (r.keyboard as InlineKeyboard | null) ?? null,
     permission: r.permission,
+    category: r.category,
     state: r.state as NoticeState,
     sendAfter: r.sendAfter,
   };

@@ -1,4 +1,4 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 
 import type { DbExecutor } from "@/platform/db/transaction";
 
@@ -33,21 +33,26 @@ export async function selectBellOff(
   return new Set(rows.map((r) => r.userId));
 }
 
+/** One statement for all the person's kinds, in a fixed order (no deadlock between two saves). */
 export async function upsertPreferences(
   db: DbExecutor,
   userId: string,
   rows: readonly { category: NoticeCategory; bell: boolean; telegram: boolean }[],
   at: Date,
 ): Promise<void> {
-  for (const row of rows) {
-    await db
-      .insert(preference)
-      .values({ userId, ...row, updatedAt: at })
-      .onConflictDoUpdate({
-        target: [preference.userId, preference.category],
-        set: { bell: row.bell, telegram: row.telegram, updatedAt: at },
-      });
-  }
+  if (rows.length === 0) return;
+  const sorted = [...rows].sort((a, b) => a.category.localeCompare(b.category));
+  await db
+    .insert(preference)
+    .values(sorted.map((row) => ({ userId, ...row, updatedAt: at })))
+    .onConflictDoUpdate({
+      target: [preference.userId, preference.category],
+      set: {
+        bell: sql`excluded.bell`,
+        telegram: sql`excluded.telegram`,
+        updatedAt: sql`excluded.updated_at`,
+      },
+    });
 }
 
 export async function selectDeliverySetting(db: DbExecutor, userId: string) {

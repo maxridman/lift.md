@@ -388,4 +388,83 @@ describeWithDb("CRM notices in Telegram (ADR-097)", () => {
     });
     expect(await sendTaskNotice(db, task("reminder"), { now: () => NOON })).toBe("switched_off");
   });
+
+  it("drops a held notice whose kind was switched off in Telegram overnight", async () => {
+    const p = await person();
+    await requestCreated([p.userId]);
+    expect(await sendAll(p.userId, new Date("2026-12-21T20:00:00Z"))).toEqual(["held"]);
+    const settings = await getMyNoticeSettings(db, p.self);
+    await saveMyNoticeSettings(db, p.self, {
+      ...settings,
+      categories: settings.categories.map((c) =>
+        c.category === "procurement" ? { ...c, telegram: false } : c,
+      ),
+    });
+    const morning = new Date("2026-12-22T06:00:00Z");
+    await sweepNotices(db, { appUrl: APP, now: () => morning });
+    await flush(morning);
+    expect(sentTo(p.tg)).toHaveLength(0);
+    const { rows } = await db.execute<{ state: string }>(
+      sql`SELECT state FROM telegram.notice WHERE user_id = ${p.userId}`,
+    );
+    expect(rows.map((r) => r.state)).toEqual(["dropped"]);
+  });
+
+  it("keeps the 'N more' message for after quiet hours, and drops it for someone deactivated", async () => {
+    const late = await person();
+    const settings = await getMyNoticeSettings(db, late.self);
+    await saveMyNoticeSettings(db, late.self, { ...settings, burstLimit: 3 });
+    for (let i = 0; i < 4; i += 1) await requestCreated([late.userId], i);
+    const before8pm = new Date("2026-12-21T17:58:00Z"); // 19:58 Chisinau
+    expect(await sendAll(late.userId, before8pm)).toEqual(["sent", "sent", "sent", "folded"]);
+    const after8pm = new Date("2026-12-21T18:01:00Z");
+    expect((await sweepNotices(db, { appUrl: APP, now: () => after8pm })).summaries).toBe(0);
+    const morning = new Date("2026-12-22T06:00:00Z");
+    expect((await sweepNotices(db, { appUrl: APP, now: () => morning })).summaries).toBe(1);
+    await flush(morning);
+    expect(sentTo(late.tg).at(-1)!.text).toContain("1");
+
+    const gone = await person();
+    const goneSettings = await getMyNoticeSettings(db, gone.self);
+    await saveMyNoticeSettings(db, gone.self, { ...goneSettings, burstLimit: 3 });
+    for (let i = 0; i < 4; i += 1) await requestCreated([gone.userId], i);
+    await sendAll(gone.userId, NOON);
+    await db.execute(
+      sql`UPDATE identity."user" SET deactivated_at = now() WHERE id = ${gone.userId}`,
+    );
+    expect((await sweepNotices(db, { appUrl: APP, now: () => minutes(NOON, 2) })).summaries).toBe(
+      0,
+    );
+    const { rows } = await db.execute<{ state: string }>(
+      sql`SELECT state FROM telegram.notice WHERE user_id = ${gone.userId} AND state <> 'sent'`,
+    );
+    expect(rows.map((r) => r.state)).toEqual(["dropped"]);
+  });
+
+  it("gives relay alerts no Telegram copy, so a broken queue can't chain alerts", async () => {
+    await db.transaction((tx) =>
+      notifyPermissionHolders(
+        tx,
+        systemActor("worker:outbox.relay", ["admin.jobs.read"], { requestId: newId() }),
+        { template: "platform.outbox.gave_up", data: { eventType: "telegram.outbound.queued.v1" } },
+      ),
+    );
+    const { rows } = await db.execute(sql`
+      SELECT 1 FROM platform.outbox
+       WHERE event_type = 'notifications.notice.created.v1'
+         AND payload->>'template' = 'platform.outbox.gave_up'`);
+    expect(rows).toHaveLength(0);
+  });
+
+  it("cuts a very long title so the notice still goes out", async () => {
+    const p = await person();
+    await db.transaction((tx) =>
+      notifyPermissionHolders(tx, admin, {
+        template: "tenders.tender.changed",
+        data: { tenderId: newId(), title: "Ascensoare ".repeat(18) },
+      }),
+    );
+    const outcomes = await sendAll(p.userId, NOON);
+    expect(outcomes.at(-1)).toBe("sent");
+  });
 });

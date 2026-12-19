@@ -1,5 +1,5 @@
 {
-  "id": "1c9b26ba-e684-485c-8af6-aea46a48e864",
+  "id": "ac4825e8-f9c3-4906-b713-56fc54f1c433",
   "prevId": "fa3a617b-5b80-4c54-91a4-4b38846ed832",
   "version": "7",
   "dialect": "postgresql",
@@ -18070,7 +18070,13 @@
           "name": "permission",
           "type": "text",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
+        },
+        "category": {
+          "name": "category",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
         },
         "state": {
           "name": "state",
@@ -18143,17 +18149,40 @@
           "method": "btree",
           "with": {}
         },
-        "notice_created_idx": {
-          "name": "notice_created_idx",
+        "notice_folded_idx": {
+          "name": "notice_folded_idx",
           "columns": [
             {
-              "expression": "created_at",
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "updated_at",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
             }
           ],
           "isUnique": false,
+          "where": "\"telegram\".\"notice\".\"state\" = 'folded'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "notice_settled_idx": {
+          "name": "notice_settled_idx",
+          "columns": [
+            {
+              "expression": "updated_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"telegram\".\"notice\".\"state\" <> 'held'",
           "concurrently": false,
           "method": "btree",
           "with": {}

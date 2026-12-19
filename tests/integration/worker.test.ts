@@ -212,33 +212,12 @@ describeWithDb("worker: outbox relay and auth emails", () => {
         data: { eventType: "notifications.delivery.requested.v1" },
       },
     ]);
-    // Given up: the next pass neither retries nor notifies again. The only event left is
-    // the alert's own Telegram copy (ADR-097), which fails its first try.
+    // Given up: the next pass neither retries nor notifies again (and the alert has no
+    // Telegram copy that could give up in turn, ADR-097).
     expect(await relayOutbox(db, broken, subscribersOf, { onGiveUp: alertAdmins })).toEqual({
       published: 0,
-      failed: 1,
+      failed: 0,
     });
-    const { rows: left } = await owner.query<{ event_type: string }>(
-      "SELECT event_type FROM platform.outbox WHERE published_at IS NULL AND event_id <> $1",
-      [eventId],
-    );
-    expect(left.map((r) => r.event_type)).toEqual(["notifications.notice.created.v1"]);
-    const { rows: after } = await owner.query("SELECT 1 FROM notifications.notification");
-    expect(after).toHaveLength(1);
-  });
-
-  it("gives a Telegram copy that gave up a bell alert without another Telegram copy (ADR-097)", async () => {
-    await db.transaction((tx) =>
-      alertAdmins(tx, { eventId: newId(), eventType: "notifications.notice.created.v1" }),
-    );
-    const { rows } = await owner.query<{ event_type: string }>(
-      "SELECT event_type FROM platform.outbox WHERE event_type = 'notifications.notice.created.v1'",
-    );
-    expect(rows).toEqual([]);
-    const { rows: bell } = await owner.query(
-      "SELECT 1 FROM notifications.notification WHERE template = 'platform.outbox.gave_up' AND data->>'eventType' = 'notifications.notice.created.v1'",
-    );
-    expect(bell).toHaveLength(1);
   });
 
   describe("auth emails", () => {

@@ -252,7 +252,8 @@ export const NOTICE_CREATED = "notifications.notice.created.v1";
 /**
  * Writes the bell rows (skipping people who switched this kind of notice
  * off in the bell) and one event per recipient. Returns how many people
- * were told, in the bell or not.
+ * hold the template's right and were told, in the bell, in Telegram or
+ * neither by their own choice (callers count reachable people with it).
  */
 async function deliverNotices(
   db: DbExecutor,
@@ -272,11 +273,9 @@ async function deliverNotices(
       r.notificationId ? [{ id: r.notificationId, userId: r.userId, template, data }] : [],
     ),
   );
-  // A Telegram copy that itself gave up gets no Telegram copy of its alert: a broken
-  // queue would otherwise chain alert after alert.
-  if (template === "platform.outbox.gave_up" && data.eventType === NOTICE_CREATED) {
-    return users.length;
-  }
+  // No Telegram copy of a relay alert (ADR-097): if Telegram's own queues are the broken
+  // part, a copy would give up too and raise the next alert, without end.
+  if (template === "platform.outbox.gave_up") return users.length;
   for (const r of rows) {
     await emit(db, ctx, {
       type: NOTICE_CREATED,

@@ -29,7 +29,8 @@ CREATE TABLE "telegram"."notice" (
 	"tg_chat_id" bigint NOT NULL,
 	"text" text NOT NULL,
 	"keyboard" jsonb,
-	"permission" text,
+	"permission" text NOT NULL,
+	"category" text NOT NULL,
 	"state" text NOT NULL,
 	"send_after" timestamp with time zone,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
@@ -41,7 +42,8 @@ CREATE TABLE "telegram"."notice" (
 --> statement-breakpoint
 CREATE INDEX "notice_user_idx" ON "telegram"."notice" USING btree ("user_id","state","updated_at");--> statement-breakpoint
 CREATE INDEX "notice_held_idx" ON "telegram"."notice" USING btree ("send_after") WHERE "telegram"."notice"."state" = 'held';--> statement-breakpoint
-CREATE INDEX "notice_created_idx" ON "telegram"."notice" USING btree ("created_at");
+CREATE INDEX "notice_folded_idx" ON "telegram"."notice" USING btree ("user_id","updated_at") WHERE "telegram"."notice"."state" = 'folded';--> statement-breakpoint
+CREATE INDEX "notice_settled_idx" ON "telegram"."notice" USING btree ("updated_at") WHERE "telegram"."notice"."state" <> 'held';
 --> statement-breakpoint
 -- Hand-written: the cleanup deletes settled notices after 30 days.
 GRANT DELETE ON "telegram"."notice" TO lift_app;--> statement-breakpoint

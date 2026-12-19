@@ -696,8 +696,9 @@ export const notice = telegramSchema.table(
     tgChatId: bigint("tg_chat_id", { mode: "number" }).notNull(),
     text: text().notNull(),
     keyboard: jsonb(),
-    /** The right the notice needs; checked again when a held notice is released. */
-    permission: text(),
+    /** The right the notice needs and its kind; both checked again when a held notice is released. */
+    permission: text().notNull(),
+    category: text().notNull(),
     state: text().notNull(),
     sendAfter: timestamp("send_after", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -711,6 +712,11 @@ export const notice = telegramSchema.table(
     index("notice_held_idx")
       .on(t.sendAfter)
       .where(sql`${t.state} = 'held'`),
-    index("notice_created_idx").on(t.createdAt),
+    index("notice_folded_idx")
+      .on(t.userId, t.updatedAt)
+      .where(sql`${t.state} = 'folded'`),
+    index("notice_settled_idx")
+      .on(t.updatedAt)
+      .where(sql`${t.state} <> 'held'`),
   ],
 );

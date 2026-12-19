@@ -9,6 +9,7 @@ import {
   type DeliverySettings,
   describeNotice,
   getMyTelegramDelivery,
+  NOTICE_CATEGORIES,
   type NoticeCategory,
   NOTIFICATION_PERMISSIONS,
   type NoticeTranslate,
@@ -27,10 +28,10 @@ import {
   deleteOldNotices,
   insertNotice,
   lockDueHeld,
-  markSummarized,
   type NoticeRow,
-  selectFoldedToSummarize,
+  selectFoldedPeople,
   setNoticeState,
+  settleFolded,
 } from "../db/notices";
 import { causeId } from "../engine/ids";
 import { BURST_WINDOW_MS, fitsBurst, quietUntil } from "../engine/quiet";
@@ -59,6 +60,10 @@ const DAY_MS = 86_400_000;
 const SETTLE_MS = 60_000;
 const KEEP_DAYS = 30;
 const SWEEP_BATCH = 200;
+const DELETE_BATCH = 1000;
+/** Telegram takes at most 4096 characters; one value of a notice at most this many. */
+const MAX_TEXT = 4096;
+const MAX_VALUE = 200;
 
 /** What the person allows in Telegram, with their rights as they are now. */
 export interface Recipient {
@@ -92,9 +97,7 @@ export async function telegramRecipient(
     now: input.now,
   });
   if (!actor || !can(actor, input.permission)) return "no_access";
-  const { telegram, ...delivery } = can(actor, "identity.self.manage")
-    ? await getMyTelegramDelivery(tx, actor, input.category)
-    : { telegram: true, ...DEFAULT_DELIVERY };
+  const { telegram, ...delivery } = await deliverySettings(tx, actor, input.category);
   if (!telegram) return "switched_off";
   return { actor, tgChatId: link.tgUserId, locale: linkLocale(link), delivery };
 }
@@ -112,16 +115,15 @@ export async function deliverNotice(
     recipient: Recipient;
     text: string;
     keyboard?: InlineKeyboard;
-    /** The right the notice needs, checked again if it is held overnight. */
+    /** The right the notice needs and its kind, checked again if it is held overnight. */
     permission: PermissionCode;
+    category: NoticeCategory;
     now: Date;
   },
 ): Promise<"sent" | "held" | "folded" | "duplicate"> {
   const { recipient, now } = input;
-  // One decision at a time per person, so two notices can't both take the last place.
-  await tx.execute(
-    sql`SELECT pg_advisory_xact_lock(hashtext('telegram.notice'), hashtext(${input.userId}))`,
-  );
+  await lockPerson(tx, input.userId);
+  const text = input.text.slice(0, MAX_TEXT);
   const id = causeId(...input.cause);
   const until = quietUntil(recipient.delivery, now);
   const state = until
@@ -136,9 +138,10 @@ export async function deliverNotice(
     id,
     userId: input.userId,
     tgChatId: recipient.tgChatId,
-    text: input.text,
+    text,
     ...(input.keyboard ? { keyboard: input.keyboard } : {}),
     permission: input.permission,
+    category: input.category,
     state,
     sendAfter: until,
     at: now,
@@ -148,7 +151,7 @@ export async function deliverNotice(
     await queueMessage(tx, {
       cause: input.cause,
       tgChatId: recipient.tgChatId,
-      text: input.text,
+      text,
       ...(input.keyboard ? { keyboard: input.keyboard } : {}),
     });
   }
@@ -217,6 +220,7 @@ export async function sendBellNotice(
       text,
       ...(keyboard ? { keyboard } : {}),
       permission,
+      category,
       now,
     });
   });
@@ -234,7 +238,10 @@ export function renderBellNotice(
     messages: MESSAGES[locale],
     namespace: "notifications.templates",
   }) as unknown as NoticeTranslate;
-  const notice = describeNotice(template, data, t, locale);
+  const capped = Object.fromEntries(
+    Object.entries(data).map(([k, v]) => [k, typeof v === "string" ? v.slice(0, MAX_VALUE) : v]),
+  );
+  const notice = describeNotice(template, capped, t, locale);
   const lines = [`🔔 ${notice.title}`, ...(notice.body ? [notice.body] : [])];
   const url = crmUrl(appUrl, locale, notice.href);
   if (!url) return { text: lines.join("\n") };
@@ -254,8 +261,8 @@ function crmUrl(
 
 /**
  * Every minute (worker): sends held notices whose quiet hours are over
- * (through the person's limit again), one "N more" message per finished
- * burst, and deletes settled notices after 30 days.
+ * (through the person's settings and limit again), one "N more" message per
+ * finished burst, and deletes settled notices after 30 days.
  */
 export async function sweepNotices(
   db: Db,
@@ -267,65 +274,103 @@ export async function sweepNotices(
     for (const row of due) await release(tx, row, now);
     return due.length;
   });
-  const settled = await db.transaction((tx) =>
-    selectFoldedToSummarize(tx, new Date(now.getTime() - SETTLE_MS)),
-  );
+  const quietSince = new Date(now.getTime() - SETTLE_MS);
   let summaries = 0;
-  for (const person of settled) {
-    const sent = await db.transaction(async (tx) => {
-      await tx.execute(
-        sql`SELECT pg_advisory_xact_lock(hashtext('telegram.notice'), hashtext(${person.userId}))`,
-      );
-      const count = await markSummarized(tx, person.userId, now);
-      if (count === 0) return false;
-      const link = await selectLiveLinkByUser(tx, person.userId);
-      if (!link) return false;
-      const locale = linkLocale(link);
-      const url = crmUrl(deps.appUrl, locale, undefined);
-      const text = botText(locale)("noticeMore", { count });
-      await queueMessage(tx, {
-        cause: ["bell-more", person.userId, newId(now)],
-        tgChatId: link.tgUserId,
-        text: url && !url.startsWith("https://") ? `${text}\n${url}` : text,
-        ...(url?.startsWith("https://")
-          ? { keyboard: [[{ text: botText(locale)("noticeOpen"), url }]] }
-          : {}),
-      });
-      return true;
-    });
-    if (sent) summaries += 1;
+  for (const userId of await selectFoldedPeople(db, quietSince)) {
+    if (await db.transaction((tx) => summarize(tx, userId, quietSince, now, deps.appUrl))) {
+      summaries += 1;
+    }
   }
-  const deleted = await db.transaction((tx) =>
-    deleteOldNotices(tx, new Date(now.getTime() - KEEP_DAYS * DAY_MS)),
+  const deleted = await deleteOldNotices(
+    db,
+    new Date(now.getTime() - KEEP_DAYS * DAY_MS),
+    DELETE_BATCH,
   );
   return { released, summaries, deleted };
 }
 
-/** A held notice whose quiet hours ended: sent, folded, or held again if the person changed their hours. */
-async function release(tx: DbExecutor, row: NoticeRow, now: Date): Promise<void> {
-  await tx.execute(
-    sql`SELECT pg_advisory_xact_lock(hashtext('telegram.notice'), hashtext(${row.userId}))`,
-  );
-  const link = await selectLiveLinkByUser(tx, row.userId);
-  if (!link) {
-    await setNoticeState(tx, row.id, "dropped", now);
-    return;
+/**
+ * One "N more notifications in the CRM" message for a finished burst, under
+ * the person's lock. Someone deactivated or unlinked since gets nothing (the
+ * folded notices are dropped); in quiet hours it waits for a later sweep.
+ */
+async function summarize(
+  tx: DbExecutor,
+  userId: string,
+  quietSince: Date,
+  now: Date,
+  appUrl: string | undefined,
+): Promise<boolean> {
+  await lockPerson(tx, userId);
+  const link = await selectLiveLinkByUser(tx, userId);
+  const actor = link
+    ? await actorOnBehalfOf(tx, { userId, job: "telegram.notice-more", requestId: newId(now), now })
+    : null;
+  if (!link || !actor) {
+    await settleFolded(tx, userId, quietSince, "dropped", now);
+    return false;
   }
-  const actor = await actorOnBehalfOf(tx, {
-    userId: row.userId,
-    job: "telegram.notice-release",
-    requestId: row.id,
-    now,
+  const delivery = await deliverySettings(tx, actor, "tasks");
+  if (quietUntil(delivery, now)) return false;
+  const count = await settleFolded(tx, userId, quietSince, "summarized", now);
+  if (count === 0) return false;
+  const locale = linkLocale(link);
+  const url = crmUrl(appUrl, locale, undefined);
+  const text = botText(locale)("noticeMore", { count });
+  const https = url?.startsWith("https://") ?? false;
+  await queueMessage(tx, {
+    cause: ["bell-more", userId, now.toISOString()],
+    tgChatId: link.tgUserId,
+    text: url && !https ? `${text}\n${url}` : text,
+    ...(url && https ? { keyboard: [[{ text: botText(locale)("noticeOpen"), url }]] } : {}),
   });
-  // Rights as they are now: someone deactivated or no longer allowed overnight hears nothing.
-  if (!actor || (row.permission && !can(actor, row.permission as PermissionCode))) {
+  return true;
+}
+
+/** The person's Telegram settings for a kind; defaults for someone who can't keep settings. */
+async function deliverySettings(
+  tx: DbExecutor,
+  actor: ActorContext,
+  category: NoticeCategory,
+): Promise<DeliverySettings & { telegram: boolean }> {
+  return can(actor, "identity.self.manage")
+    ? getMyTelegramDelivery(tx, actor, category)
+    : { telegram: true, ...DEFAULT_DELIVERY };
+}
+
+/** One decision at a time per person, so two notices can't both take the last place. */
+async function lockPerson(tx: DbExecutor, userId: string): Promise<void> {
+  await tx.execute(
+    sql`SELECT pg_advisory_xact_lock(hashtext('telegram.notice'), hashtext(${userId}))`,
+  );
+}
+
+/**
+ * A held notice whose quiet hours ended: sent, folded, held again if the
+ * person changed their hours, or dropped if they were unlinked, deactivated,
+ * lost the right or switched its kind off in Telegram since.
+ */
+async function release(tx: DbExecutor, row: NoticeRow, now: Date): Promise<void> {
+  await lockPerson(tx, row.userId);
+  const link = await selectLiveLinkByUser(tx, row.userId);
+  const actor = link
+    ? await actorOnBehalfOf(tx, {
+        userId: row.userId,
+        job: "telegram.notice-release",
+        requestId: row.id,
+        now,
+      })
+    : null;
+  const category = NOTICE_CATEGORIES.find((c) => c === row.category);
+  if (!link || !actor || !category || !can(actor, row.permission as PermissionCode)) {
     await setNoticeState(tx, row.id, "dropped", now);
     return;
   }
-  // Quiet hours and the limit are the person's, whatever the kind of notice.
-  const delivery = can(actor, "identity.self.manage")
-    ? await getMyTelegramDelivery(tx, actor, "tasks")
-    : { telegram: true, ...DEFAULT_DELIVERY };
+  const delivery = await deliverySettings(tx, actor, category);
+  if (!delivery.telegram) {
+    await setNoticeState(tx, row.id, "dropped", now);
+    return;
+  }
   const until = quietUntil(delivery, now);
   if (until) {
     await setNoticeState(tx, row.id, "held", now, until);

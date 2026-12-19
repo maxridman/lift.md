@@ -66,6 +66,7 @@ export async function sendTaskNotice(
       // The same buttons as an @mention task's (mentions.ts taskPress).
       keyboard: taskKeyboard(t, notice.taskId),
       permission: "tasks.work",
+      category: "tasks",
       now,
     });
     return outcome;
