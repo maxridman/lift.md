@@ -708,6 +708,13 @@
       "when": 1797707422376,
       "tag": "0100_identity_session_remember",
       "breakpoints": true
+    },
+    {
+      "idx": 101,
+      "version": "7",
+      "when": 1797715607763,
+      "tag": "0101_telegram_quiet_silent",
+      "breakpoints": true
     }
   ]
 }

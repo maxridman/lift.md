@@ -19,6 +19,7 @@ export async function insertOutbound(
     callbackId?: string;
     clearMessageId?: number;
     toast?: boolean;
+    silent?: boolean;
     visitId?: string;
     cardVersion?: number;
   },
@@ -34,6 +35,7 @@ export async function insertOutbound(
       callbackId: row.callbackId ?? null,
       clearMessageId: row.clearMessageId ?? null,
       toast: row.toast ?? false,
+      silent: row.silent ?? false,
       visitId: row.visitId ?? null,
       cardVersion: row.cardVersion ?? null,
     })

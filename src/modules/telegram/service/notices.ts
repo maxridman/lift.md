@@ -125,7 +125,9 @@ export async function deliverNotice(
   await lockPerson(tx, input.userId);
   const text = input.text.slice(0, MAX_TEXT);
   const id = causeId(...input.cause);
-  const until = quietUntil(recipient.delivery, now);
+  // In quiet hours a notice waits for their end, or goes at once without sound (Max 2026-12-19).
+  const quiet = quietUntil(recipient.delivery, now);
+  const until = quiet && recipient.delivery.quietMode === "hold" ? quiet : null;
   const state = until
     ? "held"
     : fitsBurst(
@@ -153,6 +155,7 @@ export async function deliverNotice(
       tgChatId: recipient.tgChatId,
       text,
       ...(input.keyboard ? { keyboard: input.keyboard } : {}),
+      ...(quiet ? { silent: true } : {}),
     });
   }
   return state;
@@ -292,7 +295,7 @@ export async function sweepNotices(
 /**
  * One "N more notifications in the CRM" message for a finished burst, under
  * the person's lock. Someone deactivated or unlinked since gets nothing (the
- * folded notices are dropped); in quiet hours it waits for a later sweep.
+ * folded notices are dropped); in quiet hours it goes without sound, or waits for a later sweep when the person holds notices.
  */
 async function summarize(
   tx: DbExecutor,
@@ -311,7 +314,8 @@ async function summarize(
     return false;
   }
   const delivery = await deliverySettings(tx, actor, "tasks");
-  if (quietUntil(delivery, now)) return false;
+  const quiet = quietUntil(delivery, now);
+  if (quiet && delivery.quietMode === "hold") return false;
   const count = await settleFolded(tx, userId, quietSince, "summarized", now);
   if (count === 0) return false;
   const locale = linkLocale(link);
@@ -323,6 +327,7 @@ async function summarize(
     tgChatId: link.tgUserId,
     text: url && !https ? `${text}\n${url}` : text,
     ...(url && https ? { keyboard: [[{ text: botText(locale)("noticeOpen"), url }]] } : {}),
+    ...(quiet ? { silent: true } : {}),
   });
   return true;
 }
@@ -371,9 +376,9 @@ async function release(tx: DbExecutor, row: NoticeRow, now: Date): Promise<void>
     await setNoticeState(tx, row.id, "dropped", now);
     return;
   }
-  const until = quietUntil(delivery, now);
-  if (until) {
-    await setNoticeState(tx, row.id, "held", now, until);
+  const quiet = quietUntil(delivery, now);
+  if (quiet && delivery.quietMode === "hold") {
+    await setNoticeState(tx, row.id, "held", now, quiet);
     return;
   }
   const sent = await countSentSince(tx, row.userId, new Date(now.getTime() - BURST_WINDOW_MS));
@@ -387,5 +392,6 @@ async function release(tx: DbExecutor, row: NoticeRow, now: Date): Promise<void>
     tgChatId: link.tgUserId,
     text: row.text,
     ...(row.keyboard ? { keyboard: row.keyboard } : {}),
+    ...(quiet ? { silent: true } : {}),
   });
 }

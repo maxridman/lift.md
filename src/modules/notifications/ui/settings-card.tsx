@@ -46,6 +46,10 @@ export function NoticeSettingsCard({
     { value: "10", label: t("burst.limit", { count: 10 }) },
     { value: "none", label: t("burst.none") },
   ];
+  const modes: SelectOption[] = [
+    { value: "silent", label: t("quiet.silent") },
+    { value: "hold", label: t("quiet.hold") },
+  ];
 
   function setCategory(category: NoticeCategory, field: "bell" | "telegram", on: boolean) {
     setValue((v) => ({
@@ -160,6 +164,18 @@ export function NoticeSettingsCard({
                   {t("quiet.same")}
                 </p>
               ) : null}
+              <label className="flex basis-full flex-col gap-1 text-body sm:max-w-80">
+                <span>{t("quiet.mode")}</span>
+                <Select
+                  options={modes}
+                  value={value.quietMode}
+                  onChange={(m) =>
+                    m && setValue((v) => ({ ...v, quietMode: m === "hold" ? "hold" : "silent" }))
+                  }
+                  aria-label={t("quiet.mode")}
+                  disabled={busy}
+                />
+              </label>
             </div>
           ) : null}
         </div>

@@ -26,6 +26,7 @@ const SETTINGS: NoticeSettings = {
   quietFrom: 1200,
   quietTo: 480,
   burstLimit: 5,
+  quietMode: "silent",
 };
 
 function renderCard(save = vi.fn().mockResolvedValue({ ok: true, data: SETTINGS }), linked = true) {
@@ -58,6 +59,10 @@ describe("NoticeSettingsCard (ADR-097)", () => {
     expect(screen.getByRole("switch", { name: "Telegram: Procurement" })).toBeChecked();
     expect(screen.queryByText("Billing")).not.toBeInTheDocument();
     expect(screen.getByRole("switch", { name: /Quiet hours/ })).toBeChecked();
+    // In quiet hours: without sound (default) or wait (Max 2026-12-19).
+    expect(screen.getByRole("combobox", { name: "In quiet hours" })).toHaveTextContent(
+      "Send without sound",
+    );
   });
 
   it("saves only after a change, with what was switched", async () => {

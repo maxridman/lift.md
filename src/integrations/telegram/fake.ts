@@ -21,6 +21,8 @@ export interface SentMessage {
   replyTo?: number;
   keyboard?: readonly (readonly SentButton[])[];
   messageId: number;
+  /** Sent without sound (quiet hours). */
+  silent?: boolean;
   /** An edit of an earlier message (a visit's live card), recorded as its new state. */
   edited?: true;
 }
@@ -62,7 +64,7 @@ export function createFakeTelegram() {
     async sendMessage(
       chatId: number,
       text: string,
-      options: { replyTo?: number; keyboard?: InlineKeyboard } = {},
+      options: { replyTo?: number; keyboard?: InlineKeyboard; silent?: boolean } = {},
     ) {
       if (failNext) {
         const kind = failNext;

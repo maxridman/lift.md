@@ -38,6 +38,8 @@ export interface QueuedMessage {
   clearMessageId?: number;
   /** Only a toast on the button press (needs callbackId); no chat message. */
   toast?: boolean;
+  /** No sound on the phone (a notice in quiet hours). */
+  silent?: boolean;
 }
 
 /** Queues a message in the caller's transaction; false when its cause was already queued. */
@@ -52,6 +54,7 @@ export async function queueMessage(tx: DbExecutor, message: QueuedMessage): Prom
     ...(message.callbackId ? { callbackId: message.callbackId } : {}),
     ...(message.clearMessageId ? { clearMessageId: message.clearMessageId } : {}),
     ...(message.toast ? { toast: true } : {}),
+    ...(message.silent ? { silent: true } : {}),
   });
   if (inserted) {
     await emit(tx, null, {
@@ -109,6 +112,7 @@ export async function sendOutbound(
     ({ messageId } = await deps.gateway.sendMessage(row.tgChatId, row.text, {
       ...(row.replyTo ? { replyTo: row.replyTo } : {}),
       ...(row.keyboard ? { keyboard: row.keyboard as InlineKeyboard } : {}),
+      ...(row.silent ? { silent: true } : {}),
     }));
   } catch (error) {
     if ((error as { permanent?: unknown }).permanent !== true) throw error;

@@ -4277,6 +4277,7 @@
     "visitStillOpen": "⏰ The visit at {lift} has been open since {time}. Close it with a reason:",
     "cardClosedReason": "Visit closed {time}: {reason}",
     "taskGiven": "📋 New task: {title}{due}",
+    "taskGivenBy": "📋 New task from {from}: {title}{due}",
     "taskReminder": "⏰ Reminder: {title}{due}",
     "taskDue": " (due {day})",
     "queryQuestion": "❓ A question from the office about your report{where}:",
@@ -5172,10 +5173,13 @@
     },
     "quiet": {
       "label": "Quiet hours",
-      "hint": "Telegram messages wait until the quiet hours end. The bell shows them at once.",
+      "hint": "Telegram messages in these hours come without sound, or wait until they end. The bell shows them at once.",
       "from": "From",
       "to": "To",
-      "same": "Choose different times."
+      "same": "Choose different times.",
+      "mode": "In quiet hours",
+      "silent": "Send without sound",
+      "hold": "Wait until quiet hours end"
     },
     "burst": {
       "label": "At most, in 10 minutes",

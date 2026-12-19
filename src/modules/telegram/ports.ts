@@ -15,6 +15,8 @@ export type InlineKeyboard = readonly (readonly InlineButton[])[];
 export interface SendOptions {
   replyTo?: number;
   keyboard?: InlineKeyboard;
+  /** No sound or vibration on the phone (quiet hours, Max 2026-12-19). */
+  silent?: boolean;
 }
 
 export interface TelegramGateway {

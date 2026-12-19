@@ -4277,6 +4277,7 @@
     "visitStillOpen": "⏰ Vizita la {lift} este deschisă din {time}. Închideți-o cu un motiv:",
     "cardClosedReason": "Vizită închisă {time}: {reason}",
     "taskGiven": "📋 Sarcină nouă: {title}{due}",
+    "taskGivenBy": "📋 Sarcină nouă de la {from}: {title}{due}",
     "taskReminder": "⏰ Memento: {title}{due}",
     "taskDue": " (termen {day})",
     "queryQuestion": "❓ O întrebare de la birou despre raportul dvs.{where}:",
@@ -5172,10 +5173,13 @@
     },
     "quiet": {
       "label": "Ore de liniște",
-      "hint": "Mesajele Telegram așteaptă sfârșitul orelor de liniște. Clopoțelul le arată imediat.",
+      "hint": "În aceste ore mesajele Telegram vin fără sunet sau așteaptă sfârșitul lor. Clopoțelul le arată imediat.",
       "from": "De la",
       "to": "Până la",
-      "same": "Alegeți ore diferite."
+      "same": "Alegeți ore diferite.",
+      "mode": "În orele de liniște",
+      "silent": "Trimite fără sunet",
+      "hold": "Așteaptă sfârșitul orelor de liniște"
     },
     "burst": {
       "label": "Maximum, în 10 minute",

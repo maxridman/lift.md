@@ -30,13 +30,19 @@ export interface DeliverySettings {
   quietTo: number;
   /** Telegram notices in 10 minutes; null means no limit. */
   burstLimit: BurstLimit;
+  /** In quiet hours: send at once without sound, or hold until they end (Max 2026-12-19). */
+  quietMode: QuietMode;
 }
+
+export const QUIET_MODES = ["silent", "hold"] as const;
+export type QuietMode = (typeof QUIET_MODES)[number];
 
 export const DEFAULT_DELIVERY: DeliverySettings = {
   quietEnabled: true,
   quietFrom: 20 * 60,
   quietTo: 8 * 60,
   burstLimit: 5,
+  quietMode: "silent",
 };
 
 export interface CategorySetting {
@@ -52,6 +58,10 @@ export interface NoticeSettings extends DeliverySettings {
 /** The kinds of notice this person can receive at all. */
 function visibleCategories(ctx: ActorContext): NoticeCategory[] {
   return NOTICE_CATEGORIES.filter((c) => categoryPermissions(c).some((p) => can(ctx, p)));
+}
+
+function toQuietMode(value: string | undefined): QuietMode {
+  return value === "hold" ? "hold" : "silent";
 }
 
 function toBurst(value: number | null | undefined): BurstLimit {
@@ -81,6 +91,7 @@ export async function getMyNoticeSettings(
           quietFrom: delivery.quietFrom,
           quietTo: delivery.quietTo,
           burstLimit: toBurst(delivery.burstLimit),
+          quietMode: toQuietMode(delivery.quietMode),
         }
       : DEFAULT_DELIVERY),
   };
@@ -108,6 +119,7 @@ export const saveNoticeSettingsSchema = z
     quietFrom: minutes,
     quietTo: minutes,
     burstLimit: z.union([z.literal(3), z.literal(5), z.literal(10), z.null()]),
+    quietMode: z.enum(QUIET_MODES),
   })
   .refine((v) => v.quietFrom !== v.quietTo, { path: ["quietTo"], message: "same_time" })
   .refine((v) => new Set(v.categories.map((c) => c.category)).size === v.categories.length, {
@@ -137,6 +149,7 @@ export async function saveMyNoticeSettings(
         quietFrom: value.quietFrom,
         quietTo: value.quietTo,
         burstLimit: value.burstLimit,
+        quietMode: value.quietMode,
       },
       at,
     );
@@ -168,6 +181,7 @@ export async function getMyTelegramDelivery(
           quietFrom: delivery.quietFrom,
           quietTo: delivery.quietTo,
           burstLimit: toBurst(delivery.burstLimit),
+          quietMode: toQuietMode(delivery.quietMode),
         }
       : DEFAULT_DELIVERY),
   };

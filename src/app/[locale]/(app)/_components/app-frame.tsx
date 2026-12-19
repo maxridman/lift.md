@@ -54,7 +54,11 @@ import { useCallback, useMemo, type ReactNode } from "react";
 
 import { usePreferencesSync } from "@/modules/identity/ui/use-preferences-sync";
 import type { NotificationItem } from "@/modules/notifications";
-import { markNotificationsReadAction, useBellItems } from "@/modules/notifications/ui/bell";
+import {
+  markNotificationsReadAction,
+  useBellItems,
+  useLiveNotifications,
+} from "@/modules/notifications/ui/bell";
 import { searchRegisterAction } from "@/modules/register/ui/search";
 import type { ShellPrefs, UserPreferences } from "@/platform/prefs";
 import { AppShell, type NavGroup, type SearchResult } from "@/ui";
@@ -80,7 +84,8 @@ export function AppFrame({
   const t = useTranslations("nav");
   const locale = useLocale();
   const preferences = usePreferencesSync(stored);
-  const bellItems = useBellItems(notifications.items);
+  const inbox = useLiveNotifications(notifications);
+  const bellItems = useBellItems(inbox.items);
   const nav = useMemo<NavGroup[]>(() => {
     const billing = t("groupBilling");
     const bank = t("groupBank");
@@ -481,7 +486,7 @@ export function AppFrame({
       onSearch={canSearch ? onSearch : undefined}
       notifications={{
         items: bellItems,
-        unreadCount: notifications.unread,
+        unreadCount: inbox.unread,
         onMarkAllRead: () => void markNotificationsReadAction({}),
       }}
       onSignOut={async () => {

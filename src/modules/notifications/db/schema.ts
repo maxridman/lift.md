@@ -256,6 +256,8 @@ export const deliverySetting = notificationsSchema.table(
     quietFrom: smallint("quiet_from").notNull().default(1200),
     quietTo: smallint("quiet_to").notNull().default(480),
     burstLimit: smallint("burst_limit"),
+    /** In quiet hours: `silent` sends at once without sound, `hold` waits for the end (Max 2026-12-19). */
+    quietMode: text("quiet_mode").notNull().default("silent"),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
@@ -267,5 +269,6 @@ export const deliverySetting = notificationsSchema.table(
       "delivery_setting_burst_ck",
       sql`${t.burstLimit} IS NULL OR ${t.burstLimit} IN (3, 5, 10)`,
     ),
+    check("delivery_setting_quiet_mode_ck", sql`${t.quietMode} IN ('silent', 'hold')`),
   ],
 );

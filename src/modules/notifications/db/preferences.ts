@@ -62,6 +62,7 @@ export async function selectDeliverySetting(db: DbExecutor, userId: string) {
       quietFrom: deliverySetting.quietFrom,
       quietTo: deliverySetting.quietTo,
       burstLimit: deliverySetting.burstLimit,
+      quietMode: deliverySetting.quietMode,
     })
     .from(deliverySetting)
     .where(eq(deliverySetting.userId, userId));
@@ -71,7 +72,13 @@ export async function selectDeliverySetting(db: DbExecutor, userId: string) {
 export async function upsertDeliverySetting(
   db: DbExecutor,
   userId: string,
-  value: { quietEnabled: boolean; quietFrom: number; quietTo: number; burstLimit: number | null },
+  value: {
+    quietEnabled: boolean;
+    quietFrom: number;
+    quietTo: number;
+    burstLimit: number | null;
+    quietMode: "silent" | "hold";
+  },
   at: Date,
 ): Promise<void> {
   await db
