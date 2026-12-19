@@ -601,7 +601,15 @@
     "materialRequests": "Material Requests",
     "notificationTemplates": "Notification Templates",
     "tenders": "Tenders",
-    "tenderSettings": "Tenders"
+    "tenderSettings": "Tenders",
+    "usersAndRoles": "Users & Roles",
+    "telegram": "Telegram",
+    "settingsMessages": "Messages and Printing",
+    "tenderRules": "Tender Search",
+    "adminTabs": "Pages of this section"
+  },
+  "settingsPage": {
+    "description": "Company details, VAT, bank, payroll, tender and message settings in one place."
   },
   "problems": {
     "forbidden": "You don't have permission for this.",

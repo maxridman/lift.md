@@ -601,7 +601,15 @@
     "materialRequests": "Cereri De Materiale",
     "notificationTemplates": "Șabloane de notificare",
     "tenders": "Licitații",
-    "tenderSettings": "Licitații"
+    "tenderSettings": "Licitații",
+    "usersAndRoles": "Utilizatori și Roluri",
+    "telegram": "Telegram",
+    "settingsMessages": "Mesaje și Imprimare",
+    "tenderRules": "Căutare Licitații",
+    "adminTabs": "Paginile acestei secțiuni"
+  },
+  "settingsPage": {
+    "description": "Datele companiei, TVA, banca, salariile, licitațiile și mesajele, într-un singur loc."
   },
   "problems": {
     "forbidden": "Nu aveți drept pentru această acțiune.",

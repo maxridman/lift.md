@@ -124,7 +124,11 @@ test("payroll is granted explicitly, prepared, approved, exported and paid", asy
 
   // The bonus rate.
   await page.goto("/ro/payroll/settings");
-  await expect(page.getByRole("link", { name: "Bonus pe Montare" })).toBeVisible();
+  // The menu's one "Setări" link stands for every settings page (ADR-067 amended 2026-12-19).
+  await expect(page.getByRole("link", { name: "Setări", exact: true })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
   await expect(page.getByRole("heading", { level: 1, name: "Bonus pe Montare" })).toBeVisible();
   await page.getByRole("button", { name: "Stabilește Bonusul" }).click();
   const rate = page.getByRole("dialog", { name: "Stabilește Bonusul" });
