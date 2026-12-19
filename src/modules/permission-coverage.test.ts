@@ -18,6 +18,7 @@ import * as sales from "@/modules/sales";
 import * as servicing from "@/modules/servicing";
 import * as tasks from "@/modules/tasks";
 import * as telegram from "@/modules/telegram";
+import * as tenders from "@/modules/tenders";
 import type { UserActor } from "@/platform/actor";
 import { Forbidden } from "@/platform/problem";
 
@@ -48,6 +49,7 @@ const MODULES = {
   servicing,
   tasks,
   telegram,
+  tenders,
 } as const;
 
 /** Position of the ActorContext argument; most are (db, ctx, ...). */

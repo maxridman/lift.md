@@ -680,6 +680,13 @@
       "when": 1797671247071,
       "tag": "0096_elevator_code_format",
       "breakpoints": true
+    },
+    {
+      "idx": 97,
+      "version": "7",
+      "when": 1797688712772,
+      "tag": "0097_tenders_core",
+      "breakpoints": true
     }
   ]
 }

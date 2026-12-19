@@ -1042,6 +1042,10 @@
     "roster_maintenance_member": "Член бригады обслуживания (свой график)",
     "roster_installation_manage": "Назначать монтажников на проекты",
     "roster_installation_member": "Член бригады монтажа (свой график)",
+    "tenders_read": "Просмотр госзакупок",
+    "tenders_decide": "Решение об участии в тендерах",
+    "tenders_bid": "Заполнение участия в тендерах",
+    "tenders_settings": "Правила отбора тендеров",
     "billing_deferral_write": "Записывать новые сроки оплаты",
     "billing_deferral_approve": "Утверждать новые сроки оплаты",
     "notifications_template_manage": "Управлять шаблонами сообщений клиентам",
@@ -1058,6 +1062,7 @@
     "admin": "Администрирование",
     "projects": "Проекты",
     "procurement": "Закупки",
+    "tenders": "Тендеры",
     "sales": "Продажи",
     "reporting": "Обзор",
     "payroll": "Зарплата",
@@ -2639,6 +2644,18 @@
       },
       "generalTaskReassigned": {
         "title": "Задача передана",
+        "body": "{title}"
+      },
+      "tenderSuggestions": {
+        "title": "Новые тендеры",
+        "body": "{count, plural, one {# новый тендер на рассмотрение} few {# новых тендера на рассмотрение} many {# новых тендеров на рассмотрение} other {# новых тендера на рассмотрение}}"
+      },
+      "tenderDeadline": {
+        "title": "Срок подачи тендера",
+        "body": "{days, plural, =0 {Подача заканчивается сегодня: {title}} one {Подача заканчивается через # день: {title}} few {Подача заканчивается через # дня: {title}} many {Подача заканчивается через # дней: {title}} other {Подача заканчивается через # дня: {title}}}"
+      },
+      "tenderChanged": {
+        "title": "Тендер изменён в MTender",
         "body": "{title}"
       }
     },

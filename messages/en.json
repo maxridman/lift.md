@@ -1042,6 +1042,10 @@
     "roster_maintenance_member": "Maintenance team member (own roster)",
     "roster_installation_manage": "Assign installers to projects",
     "roster_installation_member": "Installation team member (own roster)",
+    "tenders_read": "View public tenders",
+    "tenders_decide": "Decide tender participation",
+    "tenders_bid": "Fill in tender participation",
+    "tenders_settings": "Edit tender rules",
     "billing_deferral_write": "Record new payment terms for a client",
     "billing_deferral_approve": "Approve new payment terms",
     "notifications_template_manage": "Manage the client message templates",
@@ -1058,6 +1062,7 @@
     "admin": "Administration",
     "projects": "Projects",
     "procurement": "Procurement",
+    "tenders": "Tenders",
     "sales": "Sales",
     "reporting": "Overview",
     "payroll": "Payroll",
@@ -2639,6 +2644,18 @@
       },
       "generalTaskReassigned": {
         "title": "Task Moved",
+        "body": "{title}"
+      },
+      "tenderSuggestions": {
+        "title": "New Tenders",
+        "body": "{count, plural, one {# new public tender to review} other {# new public tenders to review}}"
+      },
+      "tenderDeadline": {
+        "title": "Tender Deadline",
+        "body": "{days, plural, =0 {Bids close today: {title}} one {Bids close in # day: {title}} other {Bids close in # days: {title}}}"
+      },
+      "tenderChanged": {
+        "title": "Tender Changed on MTender",
         "body": "{title}"
       }
     },

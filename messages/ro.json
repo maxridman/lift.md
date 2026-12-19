@@ -1042,6 +1042,10 @@
     "roster_maintenance_member": "Membru echipa de mentenanță (graficul propriu)",
     "roster_installation_manage": "Repartizează montatori pe proiecte",
     "roster_installation_member": "Membru echipa de montaj (graficul propriu)",
+    "tenders_read": "Vizualizarea licitațiilor publice",
+    "tenders_decide": "Decizia de participare la licitații",
+    "tenders_bid": "Completarea participării la licitații",
+    "tenders_settings": "Editarea regulilor pentru licitații",
     "billing_deferral_write": "Înregistrează termene noi de plată",
     "billing_deferral_approve": "Aprobă termene noi de plată",
     "notifications_template_manage": "Gestionează șabloanele mesajelor către clienți",
@@ -1058,6 +1062,7 @@
     "admin": "Administrare",
     "projects": "Proiecte",
     "procurement": "Achiziții",
+    "tenders": "Licitații",
     "sales": "Vânzări",
     "reporting": "Privire Generală",
     "payroll": "Salarii",
@@ -2639,6 +2644,18 @@
       },
       "generalTaskReassigned": {
         "title": "Sarcină transferată",
+        "body": "{title}"
+      },
+      "tenderSuggestions": {
+        "title": "Licitații noi",
+        "body": "{count, plural, one {# licitație publică nouă de examinat} few {# licitații publice noi de examinat} other {# de licitații publice noi de examinat}}"
+      },
+      "tenderDeadline": {
+        "title": "Termen-limită licitație",
+        "body": "{days, plural, =0 {Ofertele se închid azi: {title}} one {Ofertele se închid peste # zi: {title}} other {Ofertele se închid peste # zile: {title}}}"
+      },
+      "tenderChanged": {
+        "title": "Licitație modificată în MTender",
         "body": "{title}"
       }
     },
