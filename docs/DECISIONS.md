@@ -80,6 +80,7 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 | [091](#adr-091) | Telegram bot v2, maintenance group: visits inherit unnamed messages, close flow В работе / Не работает, notes and model status in the history at once, 20:00 auto close, chat cleanup | Accepted (Max, 2026-12-18) |
 | [092](#adr-092) | Telegram bot v2, installation group: project then its lift, three buttons (progress, problem, materials) | Accepted (Max, 2026-12-18) |
 | [093](#adr-093) | Telegram bot v2, tasks: Take it on (in progress), Reassign from Telegram, a task to oneself by @mention | Accepted (Max, 2026-12-18) |
+| [098](#adr-098) | Own mail server: Stalwart on an EU VPS (Hetzner), the CRM Mail module as the company webmail through JMAP, leaving Google Workspace mail | Proposed (2026-12-19, awaiting Max) |
 
 ---
 
@@ -883,6 +884,20 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - **Checked at send time.** Link, active account, the template's permission and the kind's switch are checked when a notice is sent, and again when a held notice is released.
 - **As built.** Task assignments, task reminders and the visit auto-close bell are not copied (they already have their own Telegram message). The auto-close message to the Head of Servicing stays immediate (no quiet hours) but follows the Field service switch. The outbox "gave up" alert never gets a Telegram copy, so a broken Telegram relay cannot loop. Reading the Telegram message does not mark the bell read. Settled notices are kept 30 days. No new dependency.
 - **Amended 2026-12-19 (Max, decision cards).** In quiet hours each person chooses in Profile: **send without sound** (Telegram `disable_notification`; the default, also for settings saved before) or **wait until quiet hours end** (the earlier behaviour). Tasks you give yourself stay without bell or Telegram. A task message names who gave it ("New task from {name}"). The bell asks for new rows every minute and when the page comes back into view, because the app layout renders it only once. Since the same day (Max) the bell lists only unread notices; the full history is a separate page, All notifications, linked from the bell.
+
+### ADR-098
+
+**Own mail server (Stalwart) with the CRM as the company webmail.** Proposed 2026-12-19, awaiting Max (he asked for "own mail server", then "i meant u can engineer ur own" webmail). Plan: [own-mail-server.plan.md](../.claude/plans/own-mail-server.plan.md). Partly supersedes [ADR-065](#adr-065) (Gmail becomes a migration-only provider) and amends [ADR-064](#adr-064) (platform mail no longer through the Workspace SMTP relay).
+
+- **Server.** Stalwart 1.0.x Community (AGPL), one Docker container on a Hetzner Cloud CPX22 in Helsinki (EU), `mail.lift.md` with PTR, SPF, DKIM, DMARC stepped to `reject`, MTA-STS, TLS-RPT, autoconfig. Config and runbook in the repo; any VPS with port 25 works. Not Railway: no inbound port 25, no reverse DNS. Hetzner opens outgoing port 25 only after one month and a paid first invoice, so the server is ordered early.
+- **Webmail.** No third-party webmail. The M9 Mail module becomes the webmail: its port is made provider-neutral and a JMAP adapter (`fetch`, no SDK) talks to Stalwart with a per-mailbox OAuth refresh token from Stalwart's own OAuth server, sealed with `CREDENTIALS_MASTER_KEY`. Not impersonation (one credential reading every mailbox, rejected as domain-wide delegation was in ADR-065). Phones use IMAP/SMTP as a second way in.
+- **Request rule exception (needs Max's yes).** Writes go through the outbox and worker as today. Read-only live lookups (search, opening mail older than the 90-day local copy, quota) may call the mail server from a request, with a 3-second timeout and a visible "not reachable" state.
+- **Privacy.** In the CRM a personal mailbox stays owner-only. On the server, the Stalwart administrator (Max only, 2FA, fixed IPs) could technically read mail, and server backups hold all mailboxes; the staff notice says so.
+- **2FA.** Before cut-over, sign-in codes also go through the linked Telegram bot, so a mail outage cannot lock staff out.
+- **CRM system mail.** Default: a separate EU transactional sender from `notify.lift.md` (Brevo, free to 300 a day), so 200+ monthly client documents do not ride on a new IP; alternative: our own server.
+- **Backups and checks.** Hetzner daily backups plus a nightly encrypted `restic` copy of a consistent Stalwart export to R2 `lift-backups/mail/`; quarterly restore drill; ClamAV through Stalwart's milter hook; uptime, blocklist and DMARC report checks with alerts in Telegram technical notices.
+- **Cost.** About EUR 20 a month (server + backups) plus 0 to USD 9 for the transactional sender, against the Google Workspace licences; about 1 to 2 hours a month of operations.
+- **Rejected:** staying on Google Workspace (Max wants his own); Postfix + Dovecot + Rspamd (three systems to run); Mailcow and Mail-in-a-Box (heavier, no JMAP); Roundcube, SnappyMail or Bulwark webmail (Max: build our own); Railway (no port 25); Stalwart Enterprise (its extra features are not needed for 10 mailboxes).
 
 ## Open decisions
 

@@ -480,3 +480,21 @@ Plan: [audit-log-page.plan.md](../.claude/plans/audit-log-page.plan.md), confirm
 - [x] 4. The Backup Downloaded notice opens the Audit page filtered to backups. *(`describe.test.ts`)*
 - [x] 5. lint, format, typecheck, i18n, sql:check, unit, integration and build pass. *(local 2026-12-19; CI on the PR)*
 - [ ] 6. Live: Max opens the notice on crm.lift.md and sees who downloaded the backup. *(Max)*
+
+## Own mail server (Stalwart, ADR-098)
+
+**Outcome:** company mail runs on our own Stalwart server and staff read and send it in the CRM's Mail module; Google Workspace mail is switched off without losing mail.
+
+**Plan:** [own-mail-server.plan.md](../.claude/plans/own-mail-server.plan.md), proposed 2026-12-19, awaiting Max ([ADR-098](DECISIONS.md#adr-098)).
+
+**Acceptance criteria (proposed):**
+- [ ] 1. `mail.lift.md` passes external checks: PTR matches, SPF, DKIM and DMARC pass, MTA-STS and TLS-RPT valid, no listing in Spamhaus, Barracuda or UCEPROTECT L1. *(mail-tester score 10/10; DMARC report with 100 % aligned)*
+- [ ] 2. Test mail from `mail.lift.md` lands in the inbox (not spam) at Gmail, Outlook.com and Yahoo. *(manual check, 3 of 3)*
+- [ ] 3. The JMAP adapter passes its contract tests against a pinned Stalwart container in CI, and the Gmail adapter's tests still pass after R1. *(CI)*
+- [ ] 4. A new email shows in CRM Mail within 2 minutes; read, move, junk and trash in the CRM show in a phone mail app within 2 minutes, and the other way round. *(production check, 10 emails each)*
+- [ ] 5. A reply with attachment and signature from the CRM lands in the same thread at the recipient and in Sent; a retried send sends once. *(integration test + production check)*
+- [ ] 6. After cut-over every migrated mailbox has the same message count per folder as in Google (within the delta pass), and existing CRM thread links, client matches and queue states are kept. *(count report + integration test of the re-keying)*
+- [ ] 7. A user with Telegram linked signs in to the CRM with a code from the bot while the mail server is stopped. *(integration test + manual check)*
+- [ ] 8. Restore drill: the nightly mail backup restores onto a fresh server and a test mailbox opens with its mail. *(runbook log)*
+- [ ] 9. Uptime, blocklist and backup-heartbeat alerts reach Telegram technical notices. *(manual trigger)*
+- [ ] 10. Standard gate green on each PR; security, database and TypeScript reviews recorded; verification loop and ECC audit saved.
