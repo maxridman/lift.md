@@ -601,7 +601,15 @@
     "materialRequests": "Заявки На Материалы",
     "notificationTemplates": "Шаблоны уведомлений",
     "tenders": "Тендеры",
-    "tenderSettings": "Тендеры"
+    "tenderSettings": "Тендеры",
+    "usersAndRoles": "Пользователи и Роли",
+    "telegram": "Telegram",
+    "settingsMessages": "Сообщения и Печать",
+    "tenderRules": "Поиск Тендеров",
+    "adminTabs": "Страницы раздела"
+  },
+  "settingsPage": {
+    "description": "Данные компании, НДС, банк, зарплаты, тендеры и сообщения в одном месте."
   },
   "problems": {
     "forbidden": "У вас нет права на это действие.",

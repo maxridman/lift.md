@@ -15,6 +15,11 @@ export type NavItem = {
   hiddenWith?: PermissionCode;
   /** Already translated; consecutive items with the same subgroup share a small heading. */
   subgroup?: string;
+  /**
+   * Other path prefixes that count as this item, for one link that stands for
+   * several pages (Settings for every settings page, ADR-067 amended 2026-12-19).
+   */
+  matches?: readonly string[];
 };
 
 export type NavGroup = {
@@ -72,6 +77,21 @@ export function activeNavHref(hrefs: readonly string[], pathname: string): strin
       best = href;
   }
   return best;
+}
+
+/**
+ * The href of the item the pathname belongs to: its own href or one of its
+ * `matches`, the longest match winning, so only one item is highlighted.
+ */
+export function activeItemHref(items: readonly NavItem[], pathname: string): string | undefined {
+  let best: { href: string; length: number } | undefined;
+  for (const item of items) {
+    for (const path of [item.href, ...(item.matches ?? [])]) {
+      if (isActiveHref(path, pathname) && (best === undefined || path.length > best.length))
+        best = { href: item.href, length: path.length };
+    }
+  }
+  return best?.href;
 }
 
 /** The id of the section holding the active item, if any. */

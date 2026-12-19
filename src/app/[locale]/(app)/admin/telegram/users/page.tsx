@@ -10,6 +10,7 @@ import { getDb } from "@/platform/db";
 import { newId } from "@/platform/ids";
 
 import { unlinkTelegramUserAction } from "../actions";
+import { AdminTabs } from "../../_lib/admin-tabs";
 
 export const dynamic = "force-dynamic";
 
@@ -29,10 +30,13 @@ export default async function TelegramUsersPage({
   ]);
   const roleLabels = Object.fromEntries(ROLE_CODES.map((code) => [code, t(code)]));
   return (
-    <TelegramUsersScreen
-      users={users}
-      roleLabels={roleLabels}
-      {...(can(actor, "telegram.chats.manage") ? { unlink: unlinkTelegramUserAction } : {})}
-    />
+    <>
+      <AdminTabs actor={actor} locale={locale} set="telegram" />
+      <TelegramUsersScreen
+        users={users}
+        roleLabels={roleLabels}
+        {...(can(actor, "telegram.chats.manage") ? { unlink: unlinkTelegramUserAction } : {})}
+      />
+    </>
   );
 }

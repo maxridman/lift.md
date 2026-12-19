@@ -8,6 +8,7 @@ import { can } from "@/platform/actor";
 import { newId } from "@/platform/ids";
 
 import { labelledRoles } from "../../_lib/role-labels";
+import { AdminTabs } from "../_lib/admin-tabs";
 
 export const dynamic = "force-dynamic";
 
@@ -19,15 +20,18 @@ export default async function RolesPage({ params }: { params: Promise<{ locale: 
   if (!actor || !can(actor, "identity.role.manage")) notFound();
   const roles = await labelledRoles(actor, locale);
   return (
-    <RolesScreen
-      roles={roles.map((r) => ({
-        code: r.code,
-        label: r.label,
-        isBuiltin: r.isBuiltin,
-        sessionClass: r.sessionClass,
-        permissionCount: r.permissions.length,
-        userCount: r.userCount,
-      }))}
-    />
+    <>
+      <AdminTabs actor={actor} locale={locale} set="people" />
+      <RolesScreen
+        roles={roles.map((r) => ({
+          code: r.code,
+          label: r.label,
+          isBuiltin: r.isBuiltin,
+          sessionClass: r.sessionClass,
+          permissionCount: r.permissions.length,
+          userCount: r.userCount,
+        }))}
+      />
+    </>
   );
 }

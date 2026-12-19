@@ -22,7 +22,7 @@ import {
 } from "../primitives/dropdown-menu";
 import { Tooltip } from "../primitives/tooltip";
 import {
-  activeNavHref,
+  activeItemHref,
   activeSectionId,
   openSectionId,
   subgroupRuns,
@@ -187,8 +187,8 @@ function NavList({
   // Forget it on the next page, so coming back starts from the page's own section again.
   if (clicked && clicked.pathname !== pathname) setClicked(null);
   const toggle = clicked?.pathname === pathname ? clicked : undefined;
-  const current = activeNavHref(
-    groups.flatMap((g) => g.items.map((i) => i.href)),
+  const current = activeItemHref(
+    groups.flatMap((g) => g.items),
     pathname,
   );
   const activeSection = activeSectionId(groups, current);
