@@ -20,18 +20,19 @@ import { tendersSyncHandler } from "./tenders";
 
 const NOW = new Date("2026-12-19T05:00:00Z");
 const feed = { source: "mtender" } as never;
-const done = { outcome: "done", counts: {}, cursor: "2026-12-19T04:00:00Z" };
+const SINCE = new Date("2026-12-18T05:00:00Z");
+const done = { outcome: "done", counts: {}, cursor: "2026-12-19T04:00:00Z", since: SINCE };
 
 describe("tenders.sync handler", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  it("reads with our IDNO, then sends the bells and reminders", async () => {
+  it("reads with our IDNO, then sends the bells for what came since the last good run", async () => {
     runTenderSync.mockResolvedValueOnce(done);
     const result = await tendersSyncHandler({} as never, { feed }, () => NOW)({ data: null });
     expect(runTenderSync.mock.calls[0]![2]).toMatchObject({ feed, ourIdno: "1003600012345" });
-    expect(sendTenderNotices.mock.calls[0]![2]).toEqual({ since: NOW, reminders: true });
+    expect(sendTenderNotices.mock.calls[0]![2]).toEqual({ since: SINCE, reminders: true });
     expect(result).toMatchObject({ outcome: "done", notices: { suggestions: 2, reminders: 1 } });
   });
 
@@ -44,7 +45,7 @@ describe("tenders.sync handler", () => {
     )({
       data: { type: "tenders.sync_requested.v1", payload: { manual: true } },
     });
-    expect(sendTenderNotices.mock.calls[0]![2]).toEqual({ since: NOW, reminders: false });
+    expect(sendTenderNotices.mock.calls[0]![2]).toEqual({ since: SINCE, reminders: false });
   });
 
   it("sends nothing after a failed or skipped run", async () => {
