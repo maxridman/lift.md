@@ -1,0 +1,425 @@
+{
+  "uri": "http://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1797234929688",
+  "version": "1.1",
+  "extensions": [
+    "https://raw.githubusercontent.com/open-contracting/ocds_bid_extension/v1.1.1/extension.json",
+    "https://raw.githubusercontent.com/open-contracting/ocds_enquiry_extension/v1.1.1/extension.json"
+  ],
+  "publisher": {
+    "name": "M-Tender",
+    "uri": "https://www.mtender.gov.md"
+  },
+  "license": "http://opendefinition.org/licenses/",
+  "publicationPolicy": "http://opendefinition.org/licenses/",
+  "publishedDate": "2026-12-14T07:55:29Z",
+  "packages": [
+    "http://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1797234929688/ocds-b3wdp1-MD-1797234929688",
+    "http://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1797234929688/ocds-b3wdp1-MD-1797234929688-PN-1797234929688",
+    "http://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1797234929688/ocds-b3wdp1-MD-1797234929688-NP-1797235129120"
+  ],
+  "records": [
+    {
+      "ocid": "ocds-b3wdp1-MD-1797234929688",
+      "compiledRelease": {
+        "ocid": "ocds-b3wdp1-MD-1797234929688",
+        "id": "ocds-b3wdp1-MD-1797234929688-1797235129170",
+        "date": "2026-12-14T07:58:48Z",
+        "tag": ["compiled"],
+        "language": "ro",
+        "initiationType": "tender",
+        "planning": {
+          "budget": {
+            "amount": {
+              "amount": 31917.0,
+              "currency": "MDL"
+            },
+            "isEuropeanUnionFunded": false,
+            "budgetBreakdown": [
+              {
+                "id": "ocds-b3wdp1-MD-1797234850181-FS-1797234915235",
+                "description": "Lucrari de reperatii curente a iluminarii stradale ",
+                "amount": {
+                  "amount": 31917.0,
+                  "currency": "MDL"
+                },
+                "period": {
+                  "startDate": "2026-11-12T01:00:00Z",
+                  "endDate": "2026-12-14T22:00:00Z"
+                },
+                "sourceParty": {
+                  "id": "MD-IDNO-1007601002751",
+                  "name": "PRIMARIA COMUNEI PINZARENI"
+                }
+              }
+            ]
+          }
+        },
+        "tender": {
+          "id": "ed23b403-10b6-4814-901a-8ea42e644f46",
+          "title": "Lucrari de reperatii curente a iluminarii stradale ",
+          "description": "Lucrari de reperatii curente a iluminarii stradale ",
+          "status": "active",
+          "statusDetails": "negotiation",
+          "value": {
+            "amount": 31917.0,
+            "currency": "MDL"
+          },
+          "procurementMethod": "limited",
+          "procurementMethodDetails": "directAward",
+          "mainProcurementCategory": "works",
+          "hasEnquiries": false,
+          "eligibilityCriteria": "Regulile generale privind naționalitatea și originea, precum și alte criterii de eligibilitate sunt enumerate în Ghidul practic privind procedurile de contractare a acțiunilor externe ale UE (PRAG)",
+          "contractPeriod": {
+            "startDate": "2026-11-12T07:57:50Z",
+            "endDate": "2026-11-12T07:57:54Z"
+          },
+          "procuringEntity": {
+            "id": "MD-IDNO-1007601002751",
+            "name": "PRIMARIA COMUNEI PINZARENI"
+          },
+          "acceleratedProcedure": {
+            "isAcceleratedProcedure": false
+          },
+          "classification": {
+            "scheme": "CPV",
+            "id": "45310000-3",
+            "description": "Lucrări de instalaţii electrice"
+          },
+          "designContest": {
+            "serviceContractAward": false
+          },
+          "electronicWorkflows": {
+            "useOrdering": false,
+            "usePayment": false,
+            "acceptInvoicing": false
+          },
+          "jointProcurement": {
+            "isJointProcurement": false
+          },
+          "legalBasis": "NATIONAL_PROCUREMENT_LAW",
+          "procedureOutsourcing": {
+            "procedureOutsourced": false
+          },
+          "dynamicPurchasingSystem": {
+            "hasDynamicPurchasingSystem": false
+          },
+          "framework": {
+            "isAFramework": false
+          }
+        },
+        "parties": [
+          {
+            "id": "MD-IDNO-1007601002751",
+            "name": "PRIMARIA COMUNEI PINZARENI",
+            "identifier": {
+              "scheme": "MD-IDNO",
+              "id": "1007601002751",
+              "legalName": "PRIMARIA COMUNEI PINZARENI"
+            },
+            "address": {
+              "streetAddress": "0",
+              "postalCode": "5940",
+              "addressDetails": {
+                "country": {
+                  "scheme": "iso-alpha2",
+                  "id": "MD",
+                  "description": "MOLDOVA",
+                  "uri": "http://reference.iatistandard.org"
+                },
+                "region": {
+                  "scheme": "CUATM",
+                  "id": "4300000",
+                  "description": "Făleşti",
+                  "uri": "http://statistica.md"
+                },
+                "locality": {
+                  "scheme": "CUATM",
+                  "id": "4331000",
+                  "description": "s.Pînzăreni",
+                  "uri": "http://statistica.md"
+                }
+              }
+            },
+            "details": {
+              "typeOfBuyer": "NATIONAL_AGENCY",
+              "mainGeneralActivity": "ECONOMIC_AND_FINANCIAL_AFFAIRS",
+              "mainSectoralActivity": "WATER"
+            },
+            "roles": ["buyer", "payer", "procuringEntity"]
+          }
+        ],
+        "relatedProcesses": [
+          {
+            "id": "bb2519a0-f793-11f1-8521-8f77834f89b9",
+            "relationship": ["planning"],
+            "scheme": "ocid",
+            "identifier": "ocds-b3wdp1-MD-1797234929688-PN-1797234929688",
+            "uri": "https://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1797234929688/ocds-b3wdp1-MD-1797234929688-PN-1797234929688"
+          },
+          {
+            "id": "bb2519a1-f793-11f1-8521-8f77834f89b9",
+            "relationship": ["x_expenditureItem"],
+            "scheme": "ocid",
+            "identifier": "ocds-b3wdp1-MD-1797234850181",
+            "uri": "https://public.mtender.gov.md/budgets/ocds-b3wdp1-MD-1797234850181/ocds-b3wdp1-MD-1797234850181"
+          },
+          {
+            "id": "bb2519a2-f793-11f1-8521-8f77834f89b9",
+            "relationship": ["x_fundingSource"],
+            "scheme": "ocid",
+            "identifier": "ocds-b3wdp1-MD-1797234850181-FS-1797234915235",
+            "uri": "https://public.mtender.gov.md/budgets/ocds-b3wdp1-MD-1797234850181/ocds-b3wdp1-MD-1797234850181-FS-1797234915235"
+          },
+          {
+            "id": "3206c140-f794-11f1-8521-8f77834f89b9",
+            "relationship": ["x_negotiation"],
+            "scheme": "ocid",
+            "identifier": "ocds-b3wdp1-MD-1797234929688-NP-1797235129120",
+            "uri": "https://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1797234929688/ocds-b3wdp1-MD-1797234929688-NP-1797235129120"
+          }
+        ]
+      }
+    },
+    {
+      "ocid": "ocds-b3wdp1-MD-1797234929688-PN-1797234929688",
+      "compiledRelease": {
+        "ocid": "ocds-b3wdp1-MD-1797234929688-PN-1797234929688",
+        "id": "ocds-b3wdp1-MD-1797234929688-PN-1797234929688-1797235129171",
+        "date": "2026-12-14T07:58:48Z",
+        "tag": ["planningUpdate"],
+        "language": "ro",
+        "initiationType": "tender",
+        "tender": {
+          "id": "ed23b403-10b6-4814-901a-8ea42e644f46",
+          "status": "complete",
+          "statusDetails": "empty",
+          "lotGroups": [
+            {
+              "optionToCombine": false
+            }
+          ],
+          "tenderPeriod": {
+            "startDate": "2026-11-01T00:00:00Z"
+          },
+          "hasEnquiries": false,
+          "submissionMethod": ["electronicSubmission"],
+          "submissionMethodDetails": "Lista platformelor: achizitii, ebs, licitatie, yptender",
+          "submissionMethodRationale": [
+            "Ofertele vor fi primite prin intermediul unei platforme electronice de achiziții publice"
+          ],
+          "requiresElectronicCatalogue": false
+        },
+        "hasPreviousNotice": false,
+        "purposeOfNotice": {
+          "isACallForCompetition": false
+        },
+        "relatedProcesses": [
+          {
+            "id": "bb2519a3-f793-11f1-8521-8f77834f89b9",
+            "relationship": ["parent"],
+            "scheme": "ocid",
+            "identifier": "ocds-b3wdp1-MD-1797234929688",
+            "uri": "https://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1797234929688/ocds-b3wdp1-MD-1797234929688"
+          }
+        ]
+      }
+    },
+    {
+      "ocid": "ocds-b3wdp1-MD-1797234929688-NP-1797235129120",
+      "compiledRelease": {
+        "ocid": "ocds-b3wdp1-MD-1797234929688-NP-1797235129120",
+        "id": "ocds-b3wdp1-MD-1797234929688-NP-1797235129120-1797235130824",
+        "date": "2026-12-14T07:58:50Z",
+        "tag": ["awardUpdate"],
+        "language": "ro",
+        "initiationType": "tender",
+        "parties": [
+          {
+            "id": "MD-IDNO-1024602005141",
+            "name": "S.R.L. FAST AND ENERGY",
+            "identifier": {
+              "scheme": "MD-IDNO",
+              "id": "1024602005141",
+              "legalName": "S.R.L. FAST AND ENERGY"
+            },
+            "address": {
+              "streetAddress": "0",
+              "postalCode": "0",
+              "addressDetails": {
+                "country": {
+                  "scheme": "ISO-ALPHA2",
+                  "id": "MD",
+                  "description": "Moldova, Republica",
+                  "uri": "http://reference.iatistandard.org"
+                },
+                "region": {
+                  "scheme": "CUATM",
+                  "id": "4300000",
+                  "description": "Făleşti",
+                  "uri": "http://statistica.md"
+                },
+                "locality": {
+                  "scheme": "OTHER",
+                  "id": "88888888",
+                  "description": "0"
+                }
+              }
+            },
+            "details": {
+              "scale": "sme"
+            },
+            "roles": ["supplier"]
+          }
+        ],
+        "tender": {
+          "id": "a346bba3-872f-4129-a297-1686c7d64ae8",
+          "status": "active",
+          "statusDetails": "awarding",
+          "items": [
+            {
+              "id": "87063f9f-e14b-4d1b-bf78-81f56d42b597",
+              "internalId": "0",
+              "description": "Lucrari de reperatii curente a iluminarii stradale ",
+              "classification": {
+                "scheme": "CPV",
+                "id": "45310000-3",
+                "description": "Lucrări de instalaţii electrice"
+              },
+              "quantity": 1.0,
+              "unit": {
+                "name": "Bucata",
+                "id": "794"
+              },
+              "relatedLot": "de2f2976-867d-4ce8-b234-995517672291"
+            }
+          ],
+          "lots": [
+            {
+              "id": "de2f2976-867d-4ce8-b234-995517672291",
+              "internalId": "0",
+              "title": "Lucrari de reperatii curente a iluminarii stradale ",
+              "description": "-",
+              "status": "active",
+              "statusDetails": "empty",
+              "value": {
+                "amount": 31917.0,
+                "currency": "MDL"
+              },
+              "contractPeriod": {
+                "startDate": "2026-11-12T07:57:50Z",
+                "endDate": "2026-11-12T07:57:54Z"
+              },
+              "placeOfPerformance": {
+                "address": {
+                  "streetAddress": "0",
+                  "postalCode": "5940",
+                  "addressDetails": {
+                    "country": {
+                      "scheme": "iso-alpha2",
+                      "id": "MD",
+                      "description": "MOLDOVA",
+                      "uri": "http://reference.iatistandard.org"
+                    },
+                    "region": {
+                      "scheme": "CUATM",
+                      "id": "4300000",
+                      "description": "Făleşti",
+                      "uri": "http://statistica.md"
+                    },
+                    "locality": {
+                      "scheme": "CUATM",
+                      "id": "4331000",
+                      "description": "s.Pînzăreni",
+                      "uri": "http://statistica.md"
+                    }
+                  }
+                },
+                "description": "Livrarea"
+              },
+              "hasOptions": false,
+              "hasRecurrence": false,
+              "hasRenewal": false
+            }
+          ],
+          "lotGroups": [
+            {
+              "optionToCombine": false
+            }
+          ],
+          "awardPeriod": {
+            "startDate": "2026-12-14T07:58:49Z"
+          },
+          "hasEnquiries": false,
+          "awardCriteria": "priceOnly",
+          "submissionMethod": ["electronicSubmission"],
+          "submissionMethodDetails": "Lista platformelor: achizitii, ebs, licitatie, yptender",
+          "submissionMethodRationale": [
+            "Ofertele vor fi primite prin intermediul unei platforme electronice de achiziții publice"
+          ],
+          "requiresElectronicCatalogue": false
+        },
+        "awards": [
+          {
+            "id": "241a0507-5cb0-43d5-a631-a4c28028718b",
+            "internalId": "EBO000249489",
+            "description": "-",
+            "status": "pending",
+            "statusDetails": "active",
+            "date": "2026-12-14T07:58:50Z",
+            "value": {
+              "amount": 31917.0,
+              "currency": "MDL",
+              "amountNet": 31917.0
+            },
+            "suppliers": [
+              {
+                "id": "MD-IDNO-1024602005141",
+                "name": "S.R.L. FAST AND ENERGY"
+              }
+            ],
+            "items": [
+              {
+                "id": "87063f9f-e14b-4d1b-bf78-81f56d42b597",
+                "unit": {
+                  "name": "Bucata",
+                  "value": {
+                    "amount": 31917.0,
+                    "currency": "MDL"
+                  },
+                  "id": "794"
+                }
+              }
+            ],
+            "relatedLots": ["de2f2976-867d-4ce8-b234-995517672291"]
+          }
+        ],
+        "hasPreviousNotice": true,
+        "purposeOfNotice": {
+          "isACallForCompetition": true
+        },
+        "relatedProcesses": [
+          {
+            "id": "bb2519a3-f793-11f1-8521-8f77834f89b9",
+            "relationship": ["parent"],
+            "scheme": "ocid",
+            "identifier": "ocds-b3wdp1-MD-1797234929688",
+            "uri": "https://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1797234929688/ocds-b3wdp1-MD-1797234929688"
+          },
+          {
+            "id": "3206c141-f794-11f1-8521-8f77834f89b9",
+            "relationship": ["planning"],
+            "scheme": "ocid",
+            "identifier": "ocds-b3wdp1-MD-1797234929688-PN-1797234929688",
+            "uri": "https://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1797234929688/ocds-b3wdp1-MD-1797234929688-PN-1797234929688"
+          }
+        ]
+      }
+    }
+  ],
+  "actualReleases": [
+    {
+      "ocid": "ocds-b3wdp1-MD-1797234929688-NP-1797235129120",
+      "uri": "http://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1797234929688/ocds-b3wdp1-MD-1797234929688-NP-1797235129120"
+    }
+  ]
+}

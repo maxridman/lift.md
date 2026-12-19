@@ -1,0 +1,1343 @@
+{
+  "uri": "http://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1796047307363",
+  "version": "1.1",
+  "extensions": [
+    "https://raw.githubusercontent.com/open-contracting/ocds_bid_extension/v1.1.1/extension.json",
+    "https://raw.githubusercontent.com/open-contracting/ocds_enquiry_extension/v1.1.1/extension.json"
+  ],
+  "publisher": {
+    "name": "M-Tender",
+    "uri": "https://www.mtender.gov.md"
+  },
+  "license": "http://opendefinition.org/licenses/",
+  "publicationPolicy": "http://opendefinition.org/licenses/",
+  "publishedDate": "2026-11-30T14:01:47Z",
+  "packages": [
+    "http://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1796047307363/ocds-b3wdp1-MD-1796047307363-PN-1796047307363",
+    "http://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1796047307363/ocds-b3wdp1-MD-1796047307363",
+    "http://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1796047307363/ocds-b3wdp1-MD-1796047307363-EV-1796047849975"
+  ],
+  "records": [
+    {
+      "ocid": "ocds-b3wdp1-MD-1796047307363-PN-1796047307363",
+      "compiledRelease": {
+        "ocid": "ocds-b3wdp1-MD-1796047307363-PN-1796047307363",
+        "id": "ocds-b3wdp1-MD-1796047307363-PN-1796047307363-1796047850146",
+        "date": "2026-11-30T14:10:49Z",
+        "tag": ["planningUpdate"],
+        "language": "ro",
+        "initiationType": "tender",
+        "tender": {
+          "id": "5baa55b9-85e6-4354-81f5-907c3697820e",
+          "status": "complete",
+          "statusDetails": "empty",
+          "lotGroups": [
+            {
+              "optionToCombine": false
+            }
+          ],
+          "tenderPeriod": {
+            "startDate": "2026-11-01T00:00:00Z"
+          },
+          "hasEnquiries": false,
+          "submissionMethod": ["electronicSubmission"],
+          "submissionMethodDetails": "Lista platformelor: achizitii, ebs, licitatie, yptender",
+          "submissionMethodRationale": [
+            "Ofertele vor fi primite prin intermediul unei platforme electronice de achiziții publice"
+          ],
+          "requiresElectronicCatalogue": false
+        },
+        "hasPreviousNotice": false,
+        "purposeOfNotice": {
+          "isACallForCompetition": false
+        },
+        "relatedProcesses": [
+          {
+            "id": "951495b3-ecc6-11f1-8521-8f77834f89b9",
+            "relationship": ["parent"],
+            "scheme": "ocid",
+            "identifier": "ocds-b3wdp1-MD-1796047307363",
+            "uri": "https://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1796047307363/ocds-b3wdp1-MD-1796047307363"
+          }
+        ]
+      }
+    },
+    {
+      "ocid": "ocds-b3wdp1-MD-1796047307363",
+      "compiledRelease": {
+        "ocid": "ocds-b3wdp1-MD-1796047307363",
+        "id": "ocds-b3wdp1-MD-1796047307363-1796132193477",
+        "date": "2026-12-01T13:36:33Z",
+        "tag": ["compiled"],
+        "language": "ro",
+        "initiationType": "tender",
+        "planning": {
+          "budget": {
+            "amount": {
+              "amount": 765000.0,
+              "currency": "MDL"
+            },
+            "isEuropeanUnionFunded": false,
+            "budgetBreakdown": [
+              {
+                "id": "ocds-b3wdp1-MD-1796047126016-FS-1796047193932",
+                "amount": {
+                  "amount": 765000.0,
+                  "currency": "MDL"
+                },
+                "period": {
+                  "startDate": "2026-11-30T02:00:00Z",
+                  "endDate": "2027-12-30T00:00:00Z"
+                },
+                "sourceParty": {
+                  "id": "MD-IDNO-1003600126117",
+                  "name": "ÎMS Liftservice"
+                }
+              }
+            ]
+          }
+        },
+        "tender": {
+          "id": "5baa55b9-85e6-4354-81f5-907c3697820e",
+          "title": "Produse petroliere pentru 2027",
+          "description": "Benzină Premium A-95; Gaz petrolier lichefiat; Motorină cu aditivi",
+          "status": "active",
+          "statusDetails": "evaluation",
+          "value": {
+            "amount": 765000.0,
+            "currency": "MDL"
+          },
+          "procurementMethod": "open",
+          "procurementMethodDetails": "smallValue",
+          "mainProcurementCategory": "goods",
+          "hasEnquiries": true,
+          "eligibilityCriteria": "Regulile generale privind naționalitatea și originea, precum și alte criterii de eligibilitate sunt enumerate în Ghidul practic privind procedurile de contractare a acțiunilor externe ale UE (PRAG)",
+          "contractPeriod": {
+            "startDate": "2027-01-01T14:07:19Z",
+            "endDate": "2027-12-30T14:07:19Z"
+          },
+          "procuringEntity": {
+            "id": "MD-IDNO-1003600126117",
+            "name": "ÎMS Liftservice"
+          },
+          "acceleratedProcedure": {
+            "isAcceleratedProcedure": false
+          },
+          "classification": {
+            "scheme": "CPV",
+            "id": "09100000-0",
+            "description": "Combustibili"
+          },
+          "designContest": {
+            "serviceContractAward": false
+          },
+          "electronicWorkflows": {
+            "useOrdering": false,
+            "usePayment": false,
+            "acceptInvoicing": false
+          },
+          "jointProcurement": {
+            "isJointProcurement": false
+          },
+          "legalBasis": "NATIONAL_PROCUREMENT_LAW",
+          "procedureOutsourcing": {
+            "procedureOutsourced": false
+          },
+          "dynamicPurchasingSystem": {
+            "hasDynamicPurchasingSystem": false
+          },
+          "framework": {
+            "isAFramework": false
+          }
+        },
+        "parties": [
+          {
+            "id": "MD-IDNO-1003600126117",
+            "name": "ÎMS Liftservice",
+            "identifier": {
+              "scheme": "MD-IDNO",
+              "id": "1003600126117",
+              "legalName": "ÎMS Liftservice"
+            },
+            "address": {
+              "streetAddress": "str. Transnistria, 10",
+              "postalCode": "2037",
+              "addressDetails": {
+                "country": {
+                  "scheme": "iso-alpha2",
+                  "id": "MD",
+                  "description": "MOLDOVA",
+                  "uri": "http://reference.iatistandard.org"
+                },
+                "region": {
+                  "scheme": "CUATM",
+                  "id": "0101000",
+                  "description": "mun.Chişinău",
+                  "uri": "http://statistica.md"
+                },
+                "locality": {
+                  "scheme": "CUATM",
+                  "id": "0101000",
+                  "description": "mun.Chişinău",
+                  "uri": "http://statistica.md"
+                }
+              }
+            },
+            "roles": ["buyer", "payer", "funder", "procuringEntity"]
+          }
+        ],
+        "relatedProcesses": [
+          {
+            "id": "951495b0-ecc6-11f1-8521-8f77834f89b9",
+            "relationship": ["planning"],
+            "scheme": "ocid",
+            "identifier": "ocds-b3wdp1-MD-1796047307363-PN-1796047307363",
+            "uri": "https://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1796047307363/ocds-b3wdp1-MD-1796047307363-PN-1796047307363"
+          },
+          {
+            "id": "951495b1-ecc6-11f1-8521-8f77834f89b9",
+            "relationship": ["x_expenditureItem"],
+            "scheme": "ocid",
+            "identifier": "ocds-b3wdp1-MD-1796047126016",
+            "uri": "https://public.mtender.gov.md/budgets/ocds-b3wdp1-MD-1796047126016/ocds-b3wdp1-MD-1796047126016"
+          },
+          {
+            "id": "951495b2-ecc6-11f1-8521-8f77834f89b9",
+            "relationship": ["x_fundingSource"],
+            "scheme": "ocid",
+            "identifier": "ocds-b3wdp1-MD-1796047126016-FS-1796047193932",
+            "uri": "https://public.mtender.gov.md/budgets/ocds-b3wdp1-MD-1796047126016/ocds-b3wdp1-MD-1796047126016-FS-1796047193932"
+          },
+          {
+            "id": "d8949820-ecc7-11f1-8521-8f77834f89b9",
+            "relationship": ["x_evaluation"],
+            "scheme": "ocid",
+            "identifier": "ocds-b3wdp1-MD-1796047307363-EV-1796047849975",
+            "uri": "https://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1796047307363/ocds-b3wdp1-MD-1796047307363-EV-1796047849975"
+          }
+        ]
+      }
+    },
+    {
+      "ocid": "ocds-b3wdp1-MD-1796047307363-EV-1796047849975",
+      "compiledRelease": {
+        "ocid": "ocds-b3wdp1-MD-1796047307363-EV-1796047849975",
+        "id": "ocds-b3wdp1-MD-1796047307363-EV-1796047849975-1797493741415",
+        "date": "2026-12-17T07:49:00Z",
+        "tag": ["award"],
+        "initiationType": "tender",
+        "language": "ro",
+        "parties": [
+          {
+            "id": "MD-IDNO-1019600028926",
+            "name": "Now Oil Retail",
+            "identifier": {
+              "scheme": "MD-IDNO",
+              "id": "1019600028926",
+              "legalName": "Now Oil Retail"
+            },
+            "address": {
+              "streetAddress": "str. Petricani, 32",
+              "postalCode": "MD-2059",
+              "addressDetails": {
+                "country": {
+                  "scheme": "ISO-ALPHA2",
+                  "id": "MD",
+                  "description": "Moldova, Republica",
+                  "uri": "http://reference.iatistandard.org"
+                },
+                "region": {
+                  "scheme": "CUATM",
+                  "id": "0101000",
+                  "description": "mun.Chişinău",
+                  "uri": "http://statistica.md"
+                },
+                "locality": {
+                  "scheme": "CUATM",
+                  "id": "0101000",
+                  "description": "mun.Chişinău",
+                  "uri": "http://statistica.md"
+                }
+              }
+            },
+            "details": {
+              "typeOfSupplier": "company",
+              "mainEconomicActivities": [
+                {
+                  "scheme": "MD-CTEA",
+                  "id": "105",
+                  "description": "test",
+                  "uri": "http://gov.md"
+                }
+              ],
+              "scale": "sme"
+            },
+            "roles": ["tenderer", "supplier"]
+          },
+          {
+            "id": "MD-IDNO-1002600015382",
+            "name": "Rompetrol Moldova SA",
+            "identifier": {
+              "scheme": "MD-IDNO",
+              "id": "1002600015382",
+              "legalName": "Rompetrol Moldova SA"
+            },
+            "address": {
+              "streetAddress": "Alessandro Bernardazzi 66, et.5",
+              "postalCode": "MD-2009",
+              "addressDetails": {
+                "country": {
+                  "scheme": "ISO-ALPHA2",
+                  "id": "MD",
+                  "description": "Moldova, Republica",
+                  "uri": "http://reference.iatistandard.org"
+                },
+                "region": {
+                  "scheme": "CUATM",
+                  "id": "0101000",
+                  "description": "mun.Chişinău",
+                  "uri": "http://statistica.md"
+                },
+                "locality": {
+                  "scheme": "CUATM",
+                  "id": "0101000",
+                  "description": "mun.Chişinău",
+                  "uri": "http://statistica.md"
+                }
+              }
+            },
+            "details": {
+              "typeOfSupplier": "company",
+              "mainEconomicActivities": [
+                {
+                  "scheme": "MD-CTEA",
+                  "id": "105",
+                  "description": "test",
+                  "uri": "http://gov.md"
+                }
+              ],
+              "scale": "sme"
+            },
+            "roles": ["tenderer", "supplier"]
+          },
+          {
+            "id": "MD-IDNO-1009600044712",
+            "name": "Vento Retail S.R.L.",
+            "identifier": {
+              "scheme": "MD-IDNO",
+              "id": "1009600044712",
+              "legalName": "Vento Retail S.R.L."
+            },
+            "address": {
+              "streetAddress": "Alexandru cel Bun 55C",
+              "postalCode": "2012",
+              "addressDetails": {
+                "country": {
+                  "scheme": "ISO-ALPHA2",
+                  "id": "MD",
+                  "description": "Moldova, Republica",
+                  "uri": "http://reference.iatistandard.org"
+                },
+                "region": {
+                  "scheme": "CUATM",
+                  "id": "0101000",
+                  "description": "mun.Chişinău",
+                  "uri": "http://statistica.md"
+                },
+                "locality": {
+                  "scheme": "CUATM",
+                  "id": "0101000",
+                  "description": "mun.Chişinău",
+                  "uri": "http://statistica.md"
+                }
+              }
+            },
+            "details": {
+              "typeOfSupplier": "company",
+              "mainEconomicActivities": [
+                {
+                  "scheme": "MD-CTEA",
+                  "id": "105",
+                  "description": "test",
+                  "uri": "http://gov.md"
+                }
+              ],
+              "scale": "sme"
+            },
+            "roles": ["tenderer", "supplier"]
+          },
+          {
+            "id": "MD-IDNO-1002600005897",
+            "name": "LUKOIL-Moldova",
+            "identifier": {
+              "scheme": "MD-IDNO",
+              "id": "1002600005897",
+              "legalName": "LUKOIL-Moldova"
+            },
+            "address": {
+              "streetAddress": "str. Columna, 92",
+              "postalCode": "MD-2012",
+              "addressDetails": {
+                "country": {
+                  "scheme": "ISO-ALPHA2",
+                  "id": "MD",
+                  "description": "Moldova, Republica",
+                  "uri": "http://reference.iatistandard.org"
+                },
+                "region": {
+                  "scheme": "CUATM",
+                  "id": "0101000",
+                  "description": "mun.Chişinău",
+                  "uri": "http://statistica.md"
+                },
+                "locality": {
+                  "scheme": "CUATM",
+                  "id": "0101000",
+                  "description": "mun.Chişinău",
+                  "uri": "http://statistica.md"
+                }
+              }
+            },
+            "details": {
+              "typeOfSupplier": "company",
+              "mainEconomicActivities": [
+                {
+                  "scheme": "MD-CTEA",
+                  "id": "105",
+                  "description": "test",
+                  "uri": "http://gov.md"
+                }
+              ],
+              "scale": "sme"
+            },
+            "roles": ["tenderer", "supplier"]
+          }
+        ],
+        "tender": {
+          "id": "95d7d7ca-ed07-4823-9a99-27d2510afbc0",
+          "status": "active",
+          "statusDetails": "awarding",
+          "criteria": [
+            {
+              "id": "8a66d95e-fb53-47ec-8fa2-2e55977ba922",
+              "title": "Declaration of absence of conflict of interest and confidentiality",
+              "source": "procuringEntity",
+              "description": "Conflict of interest",
+              "requirementGroups": [
+                {
+                  "id": "868e38b0-8a8d-4b9e-8aeb-141e271eec1d",
+                  "requirements": [
+                    {
+                      "id": "912083b0-fdf4-4ca4-b77e-88392586a362",
+                      "title": "I am aware of Article 24 of Directive 2014/24/EU on public procurement, which states that: \"The concept of conflicts of interest shall at least cover any situation where staff members of the contracting authority or of a procurement service provider acting on behalf of the contracting authority who are involved in the conduct of the procurement procedure or may influence the outcome of that procedure have, directly or indirectly, a financial, economic or other personal interest which might be perceived to compromise their impartiality and independence in the context of the procurement procedure.\"\nto the best of my knowledge and belief I have no conflict of interest with the operators who have submitted a tender for this procurement, including persons or members of a consortium, or with the subcontractors proposed;\nthere are no facts or circumstances, past or present, or that could arise in the foreseeable future, which might call into question my independence in the eyes of any party;\nif I discover during the course of the [project/evaluation] that such a conflict exists or could arise, I will inform the contracting authority without delay;\nI am encouraged to report a situation or risk of conflict of interest as well as any type of wrongdoing or fraud (i.e. whistleblowing), and if I do so, I should not be treated unfairly or be sanctioned;\nI understand that the contracting authority reserves the right to verify this information.",
+                      "dataType": "boolean",
+                      "status": "active",
+                      "datePublished": "2026-12-11T12:19:18Z",
+                      "expectedValue": true
+                    },
+                    {
+                      "id": "90bd3e3d-2591-434f-8a0f-b911d3f8c7de",
+                      "title": "I confirm that I will keep all matters entrusted to me confidential. I will not communicate outside the [project team/evaluation committee] any confidential information that is revealed to me or that I have discovered. I will not make any adverse use of information given to me.",
+                      "dataType": "boolean",
+                      "status": "active",
+                      "datePublished": "2026-12-11T12:19:18Z",
+                      "expectedValue": true
+                    }
+                  ]
+                }
+              ],
+              "relatesTo": "award",
+              "classification": {
+                "scheme": "ESPD-2.2.1",
+                "id": "CRITERION.EXCLUSION.CONFLICT_OF_INTEREST.PROCEDURE_PARTICIPATION"
+              }
+            }
+          ],
+          "items": [
+            {
+              "id": "7f6792af-e98b-4205-8873-e60f2d6c33b9",
+              "description": "Benzină Premium A-95",
+              "classification": {
+                "scheme": "CPV",
+                "id": "09100000-0",
+                "description": "Combustibili"
+              },
+              "quantity": 25000.0,
+              "unit": {
+                "id": "112",
+                "name": "Litru; decimetru cub"
+              },
+              "relatedLot": "0aeab64a-90f8-4637-8f5e-eec0e34f446e"
+            },
+            {
+              "id": "7a8c8147-9340-43d3-8a10-4c3059649817",
+              "description": "Gaz petrolier lichefiat",
+              "classification": {
+                "scheme": "CPV",
+                "id": "09100000-0",
+                "description": "Combustibili"
+              },
+              "quantity": 1500.0,
+              "unit": {
+                "id": "112",
+                "name": "Litru; decimetru cub"
+              },
+              "relatedLot": "0aeab64a-90f8-4637-8f5e-eec0e34f446e"
+            },
+            {
+              "id": "599d10b3-4f66-4666-91f0-2551af04247e",
+              "description": "Motorină cu aditivi",
+              "classification": {
+                "scheme": "CPV",
+                "id": "09100000-0",
+                "description": "Combustibili"
+              },
+              "quantity": 5500.0,
+              "unit": {
+                "id": "112",
+                "name": "Litru; decimetru cub"
+              },
+              "relatedLot": "0aeab64a-90f8-4637-8f5e-eec0e34f446e"
+            }
+          ],
+          "lots": [
+            {
+              "id": "0aeab64a-90f8-4637-8f5e-eec0e34f446e",
+              "title": "Produse petroliere pentru 2027",
+              "description": "Benzină Premium A-95; Gaz petrolier lichefiat; Motorină cu aditivi",
+              "status": "active",
+              "statusDetails": "empty",
+              "value": {
+                "amount": 765000.0,
+                "currency": "MDL"
+              },
+              "contractPeriod": {
+                "startDate": "2027-01-01T14:07:19Z",
+                "endDate": "2027-12-30T14:07:19Z"
+              },
+              "placeOfPerformance": {
+                "address": {
+                  "streetAddress": "str. Transnistria, 10",
+                  "postalCode": "2037",
+                  "addressDetails": {
+                    "country": {
+                      "scheme": "iso-alpha2",
+                      "id": "MD",
+                      "description": "MOLDOVA",
+                      "uri": "http://reference.iatistandard.org"
+                    },
+                    "region": {
+                      "scheme": "CUATM",
+                      "id": "0101000",
+                      "description": "mun.Chişinău",
+                      "uri": "http://statistica.md"
+                    },
+                    "locality": {
+                      "scheme": "CUATM",
+                      "id": "0101000",
+                      "description": "mun.Chişinău",
+                      "uri": "http://statistica.md"
+                    }
+                  }
+                },
+                "description": "-LS"
+              },
+              "hasOptions": false,
+              "hasRecurrence": false,
+              "hasRenewal": false
+            }
+          ],
+          "lotGroups": [
+            {
+              "optionToCombine": false
+            }
+          ],
+          "tenderPeriod": {
+            "startDate": "2026-12-05T10:00:00Z",
+            "endDate": "2026-12-10T10:00:00Z"
+          },
+          "enquiryPeriod": {
+            "startDate": "2026-11-30T14:10:49Z",
+            "endDate": "2026-12-05T10:00:00Z"
+          },
+          "awardPeriod": {
+            "startDate": "2026-12-11T12:19:18Z"
+          },
+          "auctionPeriod": {
+            "startDate": "2026-12-11T12:00:00Z",
+            "endDate": "2026-12-11T12:18:30Z"
+          },
+          "hasEnquiries": true,
+          "enquiries": [
+            {
+              "id": "c2b6a417-ec59-48e3-b43c-bf13b80c0bf2",
+              "date": "2026-12-01T13:36:33Z",
+              "title": "Divizarea procedurii de achiziție pe loturi de produse, în vederea asigurării de a participa la licitatie",
+              "description": "Solicitam respectuos divizarea procedurii de achiziție pe loturi de produse, în vederea asigurării de a participa la licitatie.",
+              "answer": "Bună ziua, AC deține mijloace de transport cu alimentare mixtă, care zilnic sunt implicate la înlăturarea defecțiunilor tehnice și deblocarea persoanelor din ascensoare. Alimentarea de la rețele PECO diferite (furnizori diferiți) periclitează activitatea continuă și fiabilă a Întreprinderii. Respectiv, divizarea pe loturi nu este rezonabilă.",
+              "dateAnswered": "2026-12-02T11:11:21Z"
+            }
+          ],
+          "documents": [
+            {
+              "id": "dc35832a-3589-4ab6-b8d2-ab59ef672cde-1796047379867",
+              "documentType": "biddingDocuments",
+              "title": "anunt_produse petroliere pentru 2027.signed.pdf",
+              "description": "-anunt de participare.pdf",
+              "url": "http://storage.mtender.gov.md/get/dc35832a-3589-4ab6-b8d2-ab59ef672cde-1796047379867",
+              "datePublished": "2026-11-30T14:10:49Z"
+            },
+            {
+              "id": "23f69ed6-8103-4258-ac8c-bce87fddd8f9-1796047387258",
+              "documentType": "biddingDocuments",
+              "title": "anunt_produse petroliere pentru 2027.doc",
+              "description": "-anunt de participare.doc",
+              "url": "http://storage.mtender.gov.md/get/23f69ed6-8103-4258-ac8c-bce87fddd8f9-1796047387258",
+              "datePublished": "2026-11-30T14:10:49Z"
+            },
+            {
+              "id": "e5651b57-eef4-490c-9c54-833651ead617-1796047392603",
+              "documentType": "biddingDocuments",
+              "title": "ds_bunuri_servicii_omf_115_15_09_2021.docx",
+              "description": "-ds_bunuri",
+              "url": "http://storage.mtender.gov.md/get/e5651b57-eef4-490c-9c54-833651ead617-1796047392603",
+              "datePublished": "2026-11-30T14:10:49Z"
+            },
+            {
+              "id": "3dcd5e84-2d59-4fc9-a4c7-1769bb15a061-1796047403990",
+              "documentType": "biddingDocuments",
+              "title": "duae produse petroliere pentru 2027.doc",
+              "description": "-DUAE",
+              "url": "http://storage.mtender.gov.md/get/3dcd5e84-2d59-4fc9-a4c7-1769bb15a061-1796047403990",
+              "datePublished": "2026-11-30T14:10:49Z"
+            }
+          ],
+          "awardCriteria": "priceOnly",
+          "awardCriteriaDetails": "automated",
+          "submissionMethod": ["electronicSubmission"],
+          "submissionMethodDetails": "Lista platformelor: achizitii, ebs, licitatie, yptender",
+          "submissionMethodRationale": [
+            "Ofertele vor fi primite prin intermediul unei platforme electronice de achiziții publice"
+          ],
+          "requiresElectronicCatalogue": false,
+          "procurementMethodModalities": ["electronicAuction"],
+          "electronicAuctions": {
+            "details": [
+              {
+                "id": "c918537d-70f6-492e-a252-3357f1e86a14",
+                "relatedLot": "0aeab64a-90f8-4637-8f5e-eec0e34f446e",
+                "auctionPeriod": {
+                  "startDate": "2026-12-11T12:00:00Z",
+                  "endDate": "2026-12-11T12:18:30Z"
+                },
+                "electronicAuctionModalities": [
+                  {
+                    "url": "https://auction.mtender.gov.md/auctions/ocds-b3wdp1-MD-1796047307363-EV-1796047849975/0aeab64a-90f8-4637-8f5e-eec0e34f446e",
+                    "eligibleMinimumDifference": {
+                      "amount": 7650.0,
+                      "currency": "MDL"
+                    }
+                  }
+                ],
+                "electronicAuctionResult": [
+                  {
+                    "relatedBid": "65bb19d4-2ee3-46ca-9150-b880a8de3b7e",
+                    "value": {
+                      "amount": 742280.0,
+                      "currency": "MDL"
+                    }
+                  },
+                  {
+                    "relatedBid": "3d384efe-4b1f-4917-b882-e40ed1e475c0",
+                    "value": {
+                      "amount": 731326.39,
+                      "currency": "MDL"
+                    }
+                  },
+                  {
+                    "relatedBid": "755d6363-a60f-4500-a520-db1d6dd157ec",
+                    "value": {
+                      "amount": 735133.33,
+                      "currency": "MDL"
+                    }
+                  },
+                  {
+                    "relatedBid": "c86e002a-0eef-48d8-b35f-42f404c80575",
+                    "value": {
+                      "amount": 723827.78,
+                      "currency": "MDL"
+                    }
+                  }
+                ],
+                "electronicAuctionProgress": [
+                  {
+                    "id": "3",
+                    "period": {
+                      "startDate": "2026-12-11T12:12:30Z",
+                      "endDate": "2026-12-11T12:18:00Z"
+                    },
+                    "breakdown": [
+                      {
+                        "relatedBid": "755d6363-a60f-4500-a520-db1d6dd157ec",
+                        "status": "met",
+                        "dateMet": "2026-12-11T12:12:47Z",
+                        "value": {
+                          "amount": 735133.33,
+                          "currency": "MDL"
+                        }
+                      },
+                      {
+                        "relatedBid": "c86e002a-0eef-48d8-b35f-42f404c80575",
+                        "status": "met",
+                        "dateMet": "2026-12-11T12:17:36Z",
+                        "value": {
+                          "amount": 723827.78,
+                          "currency": "MDL"
+                        }
+                      },
+                      {
+                        "relatedBid": "65bb19d4-2ee3-46ca-9150-b880a8de3b7e",
+                        "status": "met",
+                        "dateMet": "2026-12-11T12:18:00Z",
+                        "value": {
+                          "amount": 742280.0,
+                          "currency": "MDL"
+                        }
+                      },
+                      {
+                        "relatedBid": "3d384efe-4b1f-4917-b882-e40ed1e475c0",
+                        "status": "met",
+                        "dateMet": "2026-12-11T12:14:45Z",
+                        "value": {
+                          "amount": 731326.39,
+                          "currency": "MDL"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "2",
+                    "period": {
+                      "startDate": "2026-12-11T12:06:30Z",
+                      "endDate": "2026-12-11T12:12:00Z"
+                    },
+                    "breakdown": [
+                      {
+                        "relatedBid": "755d6363-a60f-4500-a520-db1d6dd157ec",
+                        "status": "met",
+                        "dateMet": "2026-12-11T12:12:00Z",
+                        "value": {
+                          "amount": 747866.67,
+                          "currency": "MDL"
+                        }
+                      },
+                      {
+                        "relatedBid": "c86e002a-0eef-48d8-b35f-42f404c80575",
+                        "status": "met",
+                        "dateMet": "2026-12-11T12:12:00Z",
+                        "value": {
+                          "amount": 731751.39,
+                          "currency": "MDL"
+                        }
+                      },
+                      {
+                        "relatedBid": "3d384efe-4b1f-4917-b882-e40ed1e475c0",
+                        "status": "met",
+                        "dateMet": "2026-12-11T12:12:00Z",
+                        "value": {
+                          "amount": 744312.5,
+                          "currency": "MDL"
+                        }
+                      },
+                      {
+                        "relatedBid": "65bb19d4-2ee3-46ca-9150-b880a8de3b7e",
+                        "status": "met",
+                        "dateMet": "2026-12-11T12:06:48Z",
+                        "value": {
+                          "amount": 742280.0,
+                          "currency": "MDL"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "1",
+                    "period": {
+                      "startDate": "2026-12-11T12:00:30Z",
+                      "endDate": "2026-12-11T12:06:00Z"
+                    },
+                    "breakdown": [
+                      {
+                        "relatedBid": "3d384efe-4b1f-4917-b882-e40ed1e475c0",
+                        "status": "met",
+                        "dateMet": "2026-12-11T12:06:00Z",
+                        "value": {
+                          "amount": 744312.5,
+                          "currency": "MDL"
+                        }
+                      },
+                      {
+                        "relatedBid": "c86e002a-0eef-48d8-b35f-42f404c80575",
+                        "status": "met",
+                        "dateMet": "2026-12-11T12:06:00Z",
+                        "value": {
+                          "amount": 731751.39,
+                          "currency": "MDL"
+                        }
+                      },
+                      {
+                        "relatedBid": "65bb19d4-2ee3-46ca-9150-b880a8de3b7e",
+                        "status": "met",
+                        "dateMet": "2026-12-11T12:06:00Z",
+                        "value": {
+                          "amount": 749930.0,
+                          "currency": "MDL"
+                        }
+                      },
+                      {
+                        "relatedBid": "755d6363-a60f-4500-a520-db1d6dd157ec",
+                        "status": "met",
+                        "dateMet": "2026-12-11T12:01:27Z",
+                        "value": {
+                          "amount": 747866.67,
+                          "currency": "MDL"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "awards": [
+          {
+            "id": "a9523613-af5c-4aca-8ca4-61cec59a0bcf",
+            "status": "pending",
+            "statusDetails": "consideration",
+            "date": "2026-12-11T12:19:18Z",
+            "value": {
+              "amount": 723827.78,
+              "currency": "MDL"
+            },
+            "suppliers": [
+              {
+                "id": "MD-IDNO-1002600005897",
+                "name": "LUKOIL-Moldova"
+              }
+            ],
+            "relatedLots": ["0aeab64a-90f8-4637-8f5e-eec0e34f446e"],
+            "relatedBid": "c86e002a-0eef-48d8-b35f-42f404c80575"
+          },
+          {
+            "id": "3a10448e-ca1c-450d-8605-ffbd53b90841",
+            "status": "pending",
+            "statusDetails": "empty",
+            "date": "2026-12-11T12:19:18Z",
+            "value": {
+              "amount": 731326.39,
+              "currency": "MDL"
+            },
+            "suppliers": [
+              {
+                "id": "MD-IDNO-1019600028926",
+                "name": "Now Oil Retail"
+              }
+            ],
+            "relatedLots": ["0aeab64a-90f8-4637-8f5e-eec0e34f446e"],
+            "relatedBid": "3d384efe-4b1f-4917-b882-e40ed1e475c0"
+          },
+          {
+            "id": "8fda52dd-d1b4-4443-82ce-a61b96e89225",
+            "status": "pending",
+            "statusDetails": "empty",
+            "date": "2026-12-11T12:19:18Z",
+            "value": {
+              "amount": 735133.33,
+              "currency": "MDL"
+            },
+            "suppliers": [
+              {
+                "id": "MD-IDNO-1009600044712",
+                "name": "Vento Retail S.R.L."
+              }
+            ],
+            "relatedLots": ["0aeab64a-90f8-4637-8f5e-eec0e34f446e"],
+            "relatedBid": "755d6363-a60f-4500-a520-db1d6dd157ec"
+          },
+          {
+            "id": "989c14af-e298-4916-8559-d9da84dfaee2",
+            "status": "pending",
+            "statusDetails": "empty",
+            "date": "2026-12-11T12:19:18Z",
+            "value": {
+              "amount": 742280.0,
+              "currency": "MDL"
+            },
+            "suppliers": [
+              {
+                "id": "MD-IDNO-1002600015382",
+                "name": "Rompetrol Moldova SA"
+              }
+            ],
+            "relatedLots": ["0aeab64a-90f8-4637-8f5e-eec0e34f446e"],
+            "relatedBid": "65bb19d4-2ee3-46ca-9150-b880a8de3b7e"
+          }
+        ],
+        "bids": {
+          "details": [
+            {
+              "id": "3d384efe-4b1f-4917-b882-e40ed1e475c0",
+              "date": "2026-12-10T09:53:44Z",
+              "status": "pending",
+              "tenderers": [
+                {
+                  "id": "MD-IDNO-1019600028926",
+                  "name": "Now Oil Retail"
+                }
+              ],
+              "value": {
+                "amount": 744312.5,
+                "currency": "MDL"
+              },
+              "documents": [
+                {
+                  "id": "56d35cee-2185-4642-82b6-a9491f9c3b8d-1796894743299",
+                  "documentType": "submissionDocuments",
+                  "title": "anexa 7 cerere de participare.signed.pdf",
+                  "description": "Cerere de participare",
+                  "url": "http://storage.mtender.gov.md/get/56d35cee-2185-4642-82b6-a9491f9c3b8d-1796894743299",
+                  "datePublished": "2026-12-11T12:19:18Z",
+                  "relatedLots": ["0aeab64a-90f8-4637-8f5e-eec0e34f446e"]
+                },
+                {
+                  "id": "42f70c15-5809-4487-8738-808444b9c150-1796894743561",
+                  "documentType": "x_eligibilityDocuments",
+                  "title": "anexa 8 declar privind valabilit ofertei.signed.pdf",
+                  "description": "Valabilitatea ofertei",
+                  "url": "http://storage.mtender.gov.md/get/42f70c15-5809-4487-8738-808444b9c150-1796894743561",
+                  "datePublished": "2026-12-11T12:19:18Z",
+                  "relatedLots": ["0aeab64a-90f8-4637-8f5e-eec0e34f446e"]
+                },
+                {
+                  "id": "b3782e39-1497-4256-a887-58c040281918-1796894743865",
+                  "documentType": "submissionDocuments",
+                  "title": "duae.signed.pdf",
+                  "description": "DUAE",
+                  "url": "http://storage.mtender.gov.md/get/b3782e39-1497-4256-a887-58c040281918-1796894743865",
+                  "datePublished": "2026-12-11T12:19:18Z",
+                  "relatedLots": ["0aeab64a-90f8-4637-8f5e-eec0e34f446e"]
+                },
+                {
+                  "id": "bfb60713-1bcf-4885-84c3-37acd5424950-1796894743625",
+                  "documentType": "x_eligibilityDocuments",
+                  "title": "specificatie tehnica anexa 22.signed.pdf",
+                  "description": "Specificatie tehnica",
+                  "url": "http://storage.mtender.gov.md/get/bfb60713-1bcf-4885-84c3-37acd5424950-1796894743625",
+                  "datePublished": "2026-12-11T12:19:18Z",
+                  "relatedLots": ["0aeab64a-90f8-4637-8f5e-eec0e34f446e"]
+                },
+                {
+                  "id": "a21a9e92-3566-4f6b-ae35-1f08e5cdb1dc-1796894825014",
+                  "documentType": "x_eligibilityDocuments",
+                  "title": "decizie (certificat de inregistr).semnat.pdf",
+                  "description": "Decizie de inregistrare",
+                  "url": "http://storage.mtender.gov.md/get/a21a9e92-3566-4f6b-ae35-1f08e5cdb1dc-1796894825014",
+                  "datePublished": "2026-12-11T12:19:18Z",
+                  "relatedLots": ["0aeab64a-90f8-4637-8f5e-eec0e34f446e"]
+                },
+                {
+                  "id": "a341f6ef-4418-4af8-b673-f11a1ba948a5-1796894825225",
+                  "documentType": "x_eligibilityDocuments",
+                  "title": "extras din registrul de stat .26.signed.pdf",
+                  "description": "Extrasul din Registrul de Stat",
+                  "url": "http://storage.mtender.gov.md/get/a341f6ef-4418-4af8-b673-f11a1ba948a5-1796894825225",
+                  "datePublished": "2026-12-11T12:19:18Z",
+                  "relatedLots": ["0aeab64a-90f8-4637-8f5e-eec0e34f446e"]
+                },
+                {
+                  "id": "1c60f861-1964-4a18-9c8c-c20c921dd53d-1796894826179",
+                  "documentType": "x_eligibilityDocuments",
+                  "title": "licenta benzin motorina.semnat.pdf",
+                  "description": "Licenta de activitate",
+                  "url": "http://storage.mtender.gov.md/get/1c60f861-1964-4a18-9c8c-c20c921dd53d-1796894826179",
+                  "datePublished": "2026-12-11T12:19:18Z",
+                  "relatedLots": ["0aeab64a-90f8-4637-8f5e-eec0e34f446e"]
+                },
+                {
+                  "id": "51191e38-ce43-4f43-b833-1e654fd08c1e-1796894826075",
+                  "documentType": "x_eligibilityDocuments",
+                  "title": "licenta gpl 2024.signed.pdf",
+                  "description": "Licenta de activitate  gpl",
+                  "url": "http://storage.mtender.gov.md/get/51191e38-ce43-4f43-b833-1e654fd08c1e-1796894826075",
+                  "datePublished": "2026-12-11T12:19:18Z",
+                  "relatedLots": ["0aeab64a-90f8-4637-8f5e-eec0e34f446e"]
+                },
+                {
+                  "id": "14e061ff-f70e-4189-ba5f-4eb78e3fe108-1796894853552",
+                  "documentType": "x_eligibilityDocuments",
+                  "title": "benzina 95.signed.pdf",
+                  "description": "Certificat de conformitate benzina",
+                  "url": "http://storage.mtender.gov.md/get/14e061ff-f70e-4189-ba5f-4eb78e3fe108-1796894853552",
+                  "datePublished": "2026-12-11T12:19:18Z",
+                  "relatedLots": ["0aeab64a-90f8-4637-8f5e-eec0e34f446e"]
+                },
+                {
+                  "id": "593fd119-4fe6-45f8-b152-9aea54d8220d-1796894854902",
+                  "documentType": "x_eligibilityDocuments",
+                  "title": "diesel energy.signed.pdf",
+                  "description": "Certificat de conformitate motorina aditivata",
+                  "url": "http://storage.mtender.gov.md/get/593fd119-4fe6-45f8-b152-9aea54d8220d-1796894854902",
+                  "datePublished": "2026-12-11T12:19:18Z",
+                  "relatedLots": ["0aeab64a-90f8-4637-8f5e-eec0e34f446e"]
+                },
+                {
+                  "id": "24da8618-710f-404b-a77c-8045b5581597-1796894854864",
+                  "documentType": "x_eligibilityDocuments",
+                  "title": "qc lpg mix.signed.pdf",
+                  "description": "Certificat de conformitate  gpl",
+                  "url": "http://storage.mtender.gov.md/get/24da8618-710f-404b-a77c-8045b5581597-1796894854864",
+                  "datePublished": "2026-12-11T12:19:18Z",
+                  "relatedLots": ["0aeab64a-90f8-4637-8f5e-eec0e34f446e"]
+                },
+                {
+                  "id": "c3fe09bd-43f3-4154-a969-177515f57749-1796894878403",
+                  "documentType": "x_eligibilityDocuments",
+                  "title": "certificat privind lipsa restantelor - 1836737660.signed.pdf",
+                  "description": "Certificat privind lipsa datoriilor la buget",
+                  "url": "http://storage.mtender.gov.md/get/c3fe09bd-43f3-4154-a969-177515f57749-1796894878403",
+                  "datePublished": "2026-12-11T12:19:18Z",
+                  "relatedLots": ["0aeab64a-90f8-4637-8f5e-eec0e34f446e"]
+                },
+                {
+                  "id": "0d74e019-0db8-4345-9979-8492242ce21e-1796894902106",
+                  "documentType": "x_eligibilityDocuments",
+                  "title": "bilant 2025.signed.pdf",
+                  "description": "Situatia financiara 2025",
+                  "url": "http://storage.mtender.gov.md/get/0d74e019-0db8-4345-9979-8492242ce21e-1796894902106",
+                  "datePublished": "2026-12-11T12:19:18Z",
+                  "relatedLots": ["0aeab64a-90f8-4637-8f5e-eec0e34f446e"]
+                },
+                {
+                  "id": "43dde02b-f208-4dd3-8ec9-76b41a53fce5-1796894902023",
+                  "documentType": "x_eligibilityDocuments",
+                  "title": "certificat existenta conturi bancare.signed.pdf",
+                  "description": "Certificat existenta contului bancar",
+                  "url": "http://storage.mtender.gov.md/get/43dde02b-f208-4dd3-8ec9-76b41a53fce5-1796894902023",
+                  "datePublished": "2026-12-11T12:19:18Z",
+                  "relatedLots": ["0aeab64a-90f8-4637-8f5e-eec0e34f446e"]
+                },
+                {
+                  "id": "04936ad8-2b31-4cfd-a962-da4d3acf44ab-1796895041848",
+                  "documentType": "x_eligibilityDocuments",
+                  "title": "adrese statii now.signed.pdf",
+                  "description": "Adresele statiilor PECO",
+                  "url": "http://storage.mtender.gov.md/get/04936ad8-2b31-4cfd-a962-da4d3acf44ab-1796895041848",
+                  "datePublished": "2026-12-11T12:19:18Z",
+                  "relatedLots": ["0aeab64a-90f8-4637-8f5e-eec0e34f446e"]
+                },
+                {
+                  "id": "499debf9-5bca-45ed-a257-362a32ab159d-1796895089476",
+                  "documentType": "x_eligibilityDocuments",
+                  "title": "declaratie privind confirmarea identitatii beneficiarilor efectivi.signed.pdf",
+                  "description": "Declaratia privind confirmarea beneficiarilor efectivi",
+                  "url": "http://storage.mtender.gov.md/get/499debf9-5bca-45ed-a257-362a32ab159d-1796895089476",
+                  "datePublished": "2026-12-11T12:19:18Z",
+                  "relatedLots": ["0aeab64a-90f8-4637-8f5e-eec0e34f446e"]
+                }
+              ],
+              "relatedLots": ["0aeab64a-90f8-4637-8f5e-eec0e34f446e"]
+            },
+            {
+              "id": "65bb19d4-2ee3-46ca-9150-b880a8de3b7e",
+              "date": "2026-12-08T14:47:05Z",
+              "status": "pending",
+              "tenderers": [
+                {
+                  "id": "MD-IDNO-1002600015382",
+                  "name": "Rompetrol Moldova SA"
+                }
+              ],
+              "value": {
+                "amount": 749930.0,
+                "currency": "MDL"
+              },
+              "documents": [
+                {
+                  "id": "9ce68bc6-11df-48e0-b382-b0f361d2090a-1796740124743",
+                  "documentType": "x_eligibilityDocuments",
+                  "title": "cerere de participare întreprinderea municipală specializată „liftservice”.signed.pdf",
+                  "description": "-",
+                  "url": "http://storage.mtender.gov.md/get/9ce68bc6-11df-48e0-b382-b0f361d2090a-1796740124743",
+                  "datePublished": "2026-12-11T12:19:18Z",
+                  "relatedLots": ["0aeab64a-90f8-4637-8f5e-eec0e34f446e"]
+                },
+                {
+                  "id": "18f1c456-52ef-4f71-8a48-0077a7d9718e-1796740123852",
+                  "documentType": "x_eligibilityDocuments",
+                  "title": "declaratie valab întreprinderea municipală specializată „liftservice”.signed.pdf",
+                  "description": "-",
+                  "url": "http://storage.mtender.gov.md/get/18f1c456-52ef-4f71-8a48-0077a7d9718e-1796740123852",
+                  "datePublished": "2026-12-11T12:19:18Z",
+                  "relatedLots": ["0aeab64a-90f8-4637-8f5e-eec0e34f446e"]
+                },
+                {
+                  "id": "f83a5ec1-3a11-4052-a6c6-14e83b4c07da-1795016736151",
+                  "documentType": "x_eligibilityDocuments",
+                  "title": "Extras din Registrul de stat al persoanelor juridice.signed.pdf",
+                  "description": "-",
+                  "url": "http://storage.mtender.gov.md/get/f83a5ec1-3a11-4052-a6c6-14e83b4c07da-1795016736151",
+                  "datePublished": "2026-11-30T12:23:35Z",
+                  "relatedLots": ["0aeab64a-90f8-4637-8f5e-eec0e34f446e"]
+                }
+              ],
+              "relatedLots": ["0aeab64a-90f8-4637-8f5e-eec0e34f446e"]
+            },
+            {
+              "id": "755d6363-a60f-4500-a520-db1d6dd157ec",
+              "date": "2026-12-10T08:47:46Z",
+              "status": "pending",
+              "tenderers": [
+                {
+                  "id": "MD-IDNO-1009600044712",
+                  "name": "Vento Retail S.R.L."
+                }
+              ],
+              "value": {
+                "amount": 756216.67,
+                "currency": "MDL"
+              },
+              "documents": [
+                {
+                  "id": "4113d4f4-08f6-42c6-b3db-6bb2d0e59f5a-1796892439230",
+                  "documentType": "x_eligibilityDocuments",
+                  "title": "duae.signed.pdf",
+                  "description": "-",
+                  "url": "http://storage.mtender.gov.md/get/4113d4f4-08f6-42c6-b3db-6bb2d0e59f5a-1796892439230",
+                  "datePublished": "2026-12-11T12:19:18Z",
+                  "relatedLots": ["0aeab64a-90f8-4637-8f5e-eec0e34f446e"]
+                }
+              ],
+              "relatedLots": ["0aeab64a-90f8-4637-8f5e-eec0e34f446e"]
+            },
+            {
+              "id": "c86e002a-0eef-48d8-b35f-42f404c80575",
+              "date": "2026-12-09T12:16:18Z",
+              "status": "pending",
+              "tenderers": [
+                {
+                  "id": "MD-IDNO-1002600005897",
+                  "name": "LUKOIL-Moldova"
+                }
+              ],
+              "value": {
+                "amount": 731751.39,
+                "currency": "MDL"
+              },
+              "documents": [
+                {
+                  "id": "af532056-9b4f-4140-aac5-07a6dc9a5346-1796818535936",
+                  "documentType": "submissionDocuments",
+                  "title": "cerere.signed.pdf",
+                  "description": "-",
+                  "url": "http://storage.mtender.gov.md/get/af532056-9b4f-4140-aac5-07a6dc9a5346-1796818535936",
+                  "datePublished": "2026-12-11T12:19:18Z",
+                  "relatedLots": ["0aeab64a-90f8-4637-8f5e-eec0e34f446e"]
+                },
+                {
+                  "id": "b0c1db68-c99a-4157-9ce5-58371d8d8661-1796818536772",
+                  "documentType": "x_eligibilityDocuments",
+                  "title": "duae.signed.pdf",
+                  "description": "-",
+                  "url": "http://storage.mtender.gov.md/get/b0c1db68-c99a-4157-9ce5-58371d8d8661-1796818536772",
+                  "datePublished": "2026-12-11T12:19:18Z",
+                  "relatedLots": ["0aeab64a-90f8-4637-8f5e-eec0e34f446e"]
+                },
+                {
+                  "id": "96c9d976-f32b-4be6-acab-a704a576b14c-1796818534876",
+                  "documentType": "x_qualificationDocuments",
+                  "title": "procura.signed.pdf",
+                  "description": "-",
+                  "url": "http://storage.mtender.gov.md/get/96c9d976-f32b-4be6-acab-a704a576b14c-1796818534876",
+                  "datePublished": "2026-12-17T07:49:00Z",
+                  "relatedLots": ["0aeab64a-90f8-4637-8f5e-eec0e34f446e"]
+                },
+                {
+                  "id": "eec3b02d-d387-4dec-8996-b2516d860f79-1796818535702",
+                  "documentType": "x_qualificationDocuments",
+                  "title": "certificat de înregistrare.signed.pdf",
+                  "description": "-",
+                  "url": "http://storage.mtender.gov.md/get/eec3b02d-d387-4dec-8996-b2516d860f79-1796818535702",
+                  "datePublished": "2026-12-17T07:49:00Z",
+                  "relatedLots": ["0aeab64a-90f8-4637-8f5e-eec0e34f446e"]
+                },
+                {
+                  "id": "600c63ef-be87-4ef1-b306-2cf458f4d4b3-1796818536065",
+                  "documentType": "x_qualificationDocuments",
+                  "title": "licență retail (benzină și motorină).signed.pdf",
+                  "description": "-",
+                  "url": "http://storage.mtender.gov.md/get/600c63ef-be87-4ef1-b306-2cf458f4d4b3-1796818536065",
+                  "datePublished": "2026-12-17T07:49:00Z",
+                  "relatedLots": ["0aeab64a-90f8-4637-8f5e-eec0e34f446e"]
+                },
+                {
+                  "id": "375815d5-bc80-4d61-82c0-239aa82b7476-1796818536233",
+                  "documentType": "x_qualificationDocuments",
+                  "title": "licență retail (gpl).signed.pdf",
+                  "description": "-",
+                  "url": "http://storage.mtender.gov.md/get/375815d5-bc80-4d61-82c0-239aa82b7476-1796818536233",
+                  "datePublished": "2026-12-17T07:49:00Z",
+                  "relatedLots": ["0aeab64a-90f8-4637-8f5e-eec0e34f446e"]
+                },
+                {
+                  "id": "8234a17b-dc6e-4496-8eaa-279dc21e83d6-1796818535291",
+                  "documentType": "x_qualificationDocuments",
+                  "title": "raport de inspectie_benzina.signed.pdf",
+                  "description": "-",
+                  "url": "http://storage.mtender.gov.md/get/8234a17b-dc6e-4496-8eaa-279dc21e83d6-1796818535291",
+                  "datePublished": "2026-12-17T07:49:00Z",
+                  "relatedLots": ["0aeab64a-90f8-4637-8f5e-eec0e34f446e"]
+                },
+                {
+                  "id": "4aa9218a-1e03-47e4-b101-84bad7d88e4c-1796818535269",
+                  "documentType": "x_qualificationDocuments",
+                  "title": "extras.signed.pdf",
+                  "description": "-",
+                  "url": "http://storage.mtender.gov.md/get/4aa9218a-1e03-47e4-b101-84bad7d88e4c-1796818535269",
+                  "datePublished": "2026-12-17T07:49:00Z",
+                  "relatedLots": ["0aeab64a-90f8-4637-8f5e-eec0e34f446e"]
+                },
+                {
+                  "id": "204542f7-bdc0-403d-9b3c-63ab6860b5aa-1796818535983",
+                  "documentType": "x_qualificationDocuments",
+                  "title": "raport de inspectie_gpl.signed.pdf",
+                  "description": "-",
+                  "url": "http://storage.mtender.gov.md/get/204542f7-bdc0-403d-9b3c-63ab6860b5aa-1796818535983",
+                  "datePublished": "2026-12-17T07:49:00Z",
+                  "relatedLots": ["0aeab64a-90f8-4637-8f5e-eec0e34f446e"]
+                },
+                {
+                  "id": "e3183003-6383-49a0-ba91-163b13228238-1796818536079",
+                  "documentType": "x_qualificationDocuments",
+                  "title": "raport financiar 2025.signed.pdf",
+                  "description": "-",
+                  "url": "http://storage.mtender.gov.md/get/e3183003-6383-49a0-ba91-163b13228238-1796818536079",
+                  "datePublished": "2026-12-17T07:49:00Z",
+                  "relatedLots": ["0aeab64a-90f8-4637-8f5e-eec0e34f446e"]
+                },
+                {
+                  "id": "3aedabd0-d29c-44ec-94d1-e2ca7ea61485-1796818536316",
+                  "documentType": "x_qualificationDocuments",
+                  "title": "raport de inspectie_motorina.signed.pdf",
+                  "description": "-",
+                  "url": "http://storage.mtender.gov.md/get/3aedabd0-d29c-44ec-94d1-e2ca7ea61485-1796818536316",
+                  "datePublished": "2026-12-17T07:49:00Z",
+                  "relatedLots": ["0aeab64a-90f8-4637-8f5e-eec0e34f446e"]
+                },
+                {
+                  "id": "c9b48d44-a9e1-44b4-83ad-564d2a3a23f7-1796818535418",
+                  "documentType": "x_qualificationDocuments",
+                  "title": "lista statiilor lukoil.signed.pdf",
+                  "description": "-",
+                  "url": "http://storage.mtender.gov.md/get/c9b48d44-a9e1-44b4-83ad-564d2a3a23f7-1796818535418",
+                  "datePublished": "2026-12-17T07:49:00Z",
+                  "relatedLots": ["0aeab64a-90f8-4637-8f5e-eec0e34f446e"]
+                },
+                {
+                  "id": "8bfee4a7-e3f5-41fe-b74d-860a9cb3df52-1796818535431",
+                  "documentType": "x_qualificationDocuments",
+                  "title": "formular informativ despre ofertant.signed.pdf",
+                  "description": "-",
+                  "url": "http://storage.mtender.gov.md/get/8bfee4a7-e3f5-41fe-b74d-860a9cb3df52-1796818535431",
+                  "datePublished": "2026-12-17T07:49:00Z",
+                  "relatedLots": ["0aeab64a-90f8-4637-8f5e-eec0e34f446e"]
+                },
+                {
+                  "id": "c23fbdc9-f9da-40da-8220-34d50849a825-1796818535755",
+                  "documentType": "x_qualificationDocuments",
+                  "title": "certificat_fisc.signed.pdf",
+                  "description": "-",
+                  "url": "http://storage.mtender.gov.md/get/c23fbdc9-f9da-40da-8220-34d50849a825-1796818535755",
+                  "datePublished": "2026-12-17T07:49:00Z",
+                  "relatedLots": ["0aeab64a-90f8-4637-8f5e-eec0e34f446e"]
+                },
+                {
+                  "id": "ec0d7c9e-361b-48e7-8932-cb863a208491-1796818535452",
+                  "documentType": "x_qualificationDocuments",
+                  "title": "garantie.signed.pdf",
+                  "description": "-",
+                  "url": "http://storage.mtender.gov.md/get/ec0d7c9e-361b-48e7-8932-cb863a208491-1796818535452",
+                  "datePublished": "2026-12-17T07:49:00Z",
+                  "relatedLots": ["0aeab64a-90f8-4637-8f5e-eec0e34f446e"]
+                },
+                {
+                  "id": "10f8f82e-13e6-4f35-8e71-3d81a4bfc7da-1796818535747",
+                  "documentType": "x_commercialOffer",
+                  "title": "specificatii de pret.signed.pdf",
+                  "description": "-",
+                  "url": "http://storage.mtender.gov.md/get/10f8f82e-13e6-4f35-8e71-3d81a4bfc7da-1796818535747",
+                  "datePublished": "2026-12-17T07:49:00Z",
+                  "relatedLots": ["0aeab64a-90f8-4637-8f5e-eec0e34f446e"]
+                },
+                {
+                  "id": "d3236819-be50-4c3c-9a3c-d3feb062107b-1796818535480",
+                  "documentType": "x_qualificationDocuments",
+                  "title": "declaratie_valabilitate.signed.pdf",
+                  "description": "-",
+                  "url": "http://storage.mtender.gov.md/get/d3236819-be50-4c3c-9a3c-d3feb062107b-1796818535480",
+                  "datePublished": "2026-12-17T07:49:00Z",
+                  "relatedLots": ["0aeab64a-90f8-4637-8f5e-eec0e34f446e"]
+                },
+                {
+                  "id": "ea88101d-653b-4f7f-b672-4bfc8bf38643-1796818535992",
+                  "documentType": "x_qualificationDocuments",
+                  "title": "declaratie.signed.pdf",
+                  "description": "-",
+                  "url": "http://storage.mtender.gov.md/get/ea88101d-653b-4f7f-b672-4bfc8bf38643-1796818535992",
+                  "datePublished": "2026-12-17T07:49:00Z",
+                  "relatedLots": ["0aeab64a-90f8-4637-8f5e-eec0e34f446e"]
+                },
+                {
+                  "id": "d25d6c9b-22b1-41f1-ac10-1de74220e77c-1796818536178",
+                  "documentType": "x_qualificationDocuments",
+                  "title": "specificatii tehnice.signed.pdf",
+                  "description": "-",
+                  "url": "http://storage.mtender.gov.md/get/d25d6c9b-22b1-41f1-ac10-1de74220e77c-1796818536178",
+                  "datePublished": "2026-12-17T07:49:00Z",
+                  "relatedLots": ["0aeab64a-90f8-4637-8f5e-eec0e34f446e"]
+                }
+              ],
+              "relatedLots": ["0aeab64a-90f8-4637-8f5e-eec0e34f446e"]
+            }
+          ]
+        },
+        "hasPreviousNotice": true,
+        "purposeOfNotice": {
+          "isACallForCompetition": true
+        },
+        "relatedProcesses": [
+          {
+            "id": "d8949821-ecc7-11f1-8521-8f77834f89b9",
+            "relationship": ["parent"],
+            "scheme": "ocid",
+            "identifier": "ocds-b3wdp1-MD-1796047307363",
+            "uri": "https://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1796047307363/ocds-b3wdp1-MD-1796047307363"
+          },
+          {
+            "id": "d8949822-ecc7-11f1-8521-8f77834f89b9",
+            "relationship": ["planning"],
+            "scheme": "ocid",
+            "identifier": "ocds-b3wdp1-MD-1796047307363-PN-1796047307363",
+            "uri": "https://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1796047307363/ocds-b3wdp1-MD-1796047307363-PN-1796047307363"
+          }
+        ]
+      }
+    }
+  ],
+  "actualReleases": [
+    {
+      "ocid": "ocds-b3wdp1-MD-1796047307363-EV-1796047849975",
+      "uri": "http://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1796047307363/ocds-b3wdp1-MD-1796047307363-EV-1796047849975"
+    }
+  ]
+}

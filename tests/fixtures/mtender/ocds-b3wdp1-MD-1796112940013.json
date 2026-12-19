@@ -1,0 +1,604 @@
+{
+  "uri": "http://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1796112940013",
+  "version": "1.1",
+  "extensions": [
+    "https://raw.githubusercontent.com/open-contracting/ocds_bid_extension/v1.1.1/extension.json",
+    "https://raw.githubusercontent.com/open-contracting/ocds_enquiry_extension/v1.1.1/extension.json"
+  ],
+  "publisher": {
+    "name": "M-Tender",
+    "uri": "https://www.mtender.gov.md"
+  },
+  "license": "http://opendefinition.org/licenses/",
+  "publicationPolicy": "http://opendefinition.org/licenses/",
+  "publishedDate": "2026-12-01T08:15:39Z",
+  "packages": [
+    "http://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1796112940013/ocds-b3wdp1-MD-1796112940013",
+    "http://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1796112940013/ocds-b3wdp1-MD-1796112940013-PN-1796112940013",
+    "http://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1796112940013/ocds-b3wdp1-MD-1796112940013-EV-1796113079761"
+  ],
+  "records": [
+    {
+      "ocid": "ocds-b3wdp1-MD-1796112940013",
+      "compiledRelease": {
+        "ocid": "ocds-b3wdp1-MD-1796112940013",
+        "id": "ocds-b3wdp1-MD-1796112940013-1796113079932",
+        "date": "2026-12-01T08:17:59Z",
+        "tag": ["compiled"],
+        "language": "ro",
+        "initiationType": "tender",
+        "planning": {
+          "budget": {
+            "amount": {
+              "amount": 80000.0,
+              "currency": "MDL"
+            },
+            "isEuropeanUnionFunded": false,
+            "budgetBreakdown": [
+              {
+                "id": "ocds-b3wdp1-MD-1796112787674-FS-1796112893529",
+                "amount": {
+                  "amount": 80000.0,
+                  "currency": "MDL"
+                },
+                "period": {
+                  "startDate": "2027-01-01T02:00:00Z",
+                  "endDate": "2027-12-30T00:00:00Z"
+                },
+                "sourceParty": {
+                  "id": "MD-IDNO-1003600152743",
+                  "name": "IMSP Asociația Medicală Teritorială Ciocana"
+                }
+              }
+            ]
+          }
+        },
+        "tender": {
+          "id": "df06a1fd-aa6c-4aec-966d-da74f955ef11",
+          "title": "Servicii de întreținere a ascensoarelor pentru anul 2027",
+          "description": "Servicii de întreținere a ascensoarelor pentru anul 2027",
+          "status": "active",
+          "statusDetails": "evaluation",
+          "value": {
+            "amount": 80000.0,
+            "currency": "MDL"
+          },
+          "procurementMethod": "open",
+          "procurementMethodDetails": "microValue",
+          "mainProcurementCategory": "services",
+          "hasEnquiries": false,
+          "eligibilityCriteria": "Regulile generale privind naționalitatea și originea, precum și alte criterii de eligibilitate sunt enumerate în Ghidul practic privind procedurile de contractare a acțiunilor externe ale UE (PRAG)",
+          "contractPeriod": {
+            "startDate": "2027-01-01T08:17:27Z",
+            "endDate": "2027-12-30T08:17:27Z"
+          },
+          "procuringEntity": {
+            "id": "MD-IDNO-1003600152743",
+            "name": "IMSP Asociația Medicală Teritorială Ciocana"
+          },
+          "acceleratedProcedure": {
+            "isAcceleratedProcedure": false
+          },
+          "classification": {
+            "scheme": "CPV",
+            "id": "50700000-2",
+            "description": "Servicii de reparare şi de întreţinere a instalaţiilor de construcţii"
+          },
+          "designContest": {
+            "serviceContractAward": false
+          },
+          "electronicWorkflows": {
+            "useOrdering": false,
+            "usePayment": false,
+            "acceptInvoicing": false
+          },
+          "jointProcurement": {
+            "isJointProcurement": false
+          },
+          "legalBasis": "NATIONAL_PROCUREMENT_LAW",
+          "procedureOutsourcing": {
+            "procedureOutsourced": false
+          },
+          "dynamicPurchasingSystem": {
+            "hasDynamicPurchasingSystem": false
+          },
+          "framework": {
+            "isAFramework": false
+          }
+        },
+        "parties": [
+          {
+            "id": "MD-IDNO-1003600152743",
+            "name": "IMSP Asociația Medicală Teritorială Ciocana",
+            "identifier": {
+              "scheme": "MD-IDNO",
+              "id": "1003600152743",
+              "legalName": "IMSP Asociația Medicală Teritorială Ciocana"
+            },
+            "address": {
+              "streetAddress": "str.Vadul lui Vodă,80",
+              "postalCode": "2052",
+              "addressDetails": {
+                "country": {
+                  "scheme": "iso-alpha2",
+                  "id": "MD",
+                  "description": "MOLDOVA",
+                  "uri": "http://reference.iatistandard.org"
+                },
+                "region": {
+                  "scheme": "CUATM",
+                  "id": "0101000",
+                  "description": "mun.Chişinău",
+                  "uri": "http://statistica.md"
+                },
+                "locality": {
+                  "scheme": "CUATM",
+                  "id": "0101000",
+                  "description": "mun.Chişinău",
+                  "uri": "http://statistica.md"
+                }
+              }
+            },
+            "roles": ["buyer", "payer", "procuringEntity"]
+          }
+        ],
+        "relatedProcesses": [
+          {
+            "id": "65303450-ed5f-11f1-8521-8f77834f89b9",
+            "relationship": ["planning"],
+            "scheme": "ocid",
+            "identifier": "ocds-b3wdp1-MD-1796112940013-PN-1796112940013",
+            "uri": "https://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1796112940013/ocds-b3wdp1-MD-1796112940013-PN-1796112940013"
+          },
+          {
+            "id": "65303451-ed5f-11f1-8521-8f77834f89b9",
+            "relationship": ["x_expenditureItem"],
+            "scheme": "ocid",
+            "identifier": "ocds-b3wdp1-MD-1796112787674",
+            "uri": "https://public.mtender.gov.md/budgets/ocds-b3wdp1-MD-1796112787674/ocds-b3wdp1-MD-1796112787674"
+          },
+          {
+            "id": "65303452-ed5f-11f1-8521-8f77834f89b9",
+            "relationship": ["x_fundingSource"],
+            "scheme": "ocid",
+            "identifier": "ocds-b3wdp1-MD-1796112787674-FS-1796112893529",
+            "uri": "https://public.mtender.gov.md/budgets/ocds-b3wdp1-MD-1796112787674/ocds-b3wdp1-MD-1796112787674-FS-1796112893529"
+          },
+          {
+            "id": "b89059e0-ed5f-11f1-8521-8f77834f89b9",
+            "relationship": ["x_evaluation"],
+            "scheme": "ocid",
+            "identifier": "ocds-b3wdp1-MD-1796112940013-EV-1796113079761",
+            "uri": "https://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1796112940013/ocds-b3wdp1-MD-1796112940013-EV-1796113079761"
+          }
+        ]
+      }
+    },
+    {
+      "ocid": "ocds-b3wdp1-MD-1796112940013-PN-1796112940013",
+      "compiledRelease": {
+        "ocid": "ocds-b3wdp1-MD-1796112940013-PN-1796112940013",
+        "id": "ocds-b3wdp1-MD-1796112940013-PN-1796112940013-1796113079934",
+        "date": "2026-12-01T08:17:59Z",
+        "tag": ["planningUpdate"],
+        "language": "ro",
+        "initiationType": "tender",
+        "tender": {
+          "id": "df06a1fd-aa6c-4aec-966d-da74f955ef11",
+          "status": "complete",
+          "statusDetails": "empty",
+          "lotGroups": [
+            {
+              "optionToCombine": false
+            }
+          ],
+          "tenderPeriod": {
+            "startDate": "2026-12-01T00:00:00Z"
+          },
+          "hasEnquiries": false,
+          "submissionMethod": ["electronicSubmission"],
+          "submissionMethodDetails": "Lista platformelor: achizitii, ebs, licitatie, yptender",
+          "submissionMethodRationale": [
+            "Ofertele vor fi primite prin intermediul unei platforme electronice de achiziții publice"
+          ],
+          "requiresElectronicCatalogue": false
+        },
+        "hasPreviousNotice": false,
+        "purposeOfNotice": {
+          "isACallForCompetition": false
+        },
+        "relatedProcesses": [
+          {
+            "id": "65303453-ed5f-11f1-8521-8f77834f89b9",
+            "relationship": ["parent"],
+            "scheme": "ocid",
+            "identifier": "ocds-b3wdp1-MD-1796112940013",
+            "uri": "https://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1796112940013/ocds-b3wdp1-MD-1796112940013"
+          }
+        ]
+      }
+    },
+    {
+      "ocid": "ocds-b3wdp1-MD-1796112940013-EV-1796113079761",
+      "compiledRelease": {
+        "ocid": "ocds-b3wdp1-MD-1796112940013-EV-1796113079761",
+        "id": "ocds-b3wdp1-MD-1796112940013-EV-1796113079761-1797493317856",
+        "date": "2026-12-17T07:41:57Z",
+        "tag": ["award"],
+        "initiationType": "tender",
+        "language": "ro",
+        "parties": [
+          {
+            "id": "MD-IDNO-1003600126117",
+            "name": "ÎMS Liftservice",
+            "identifier": {
+              "scheme": "MD-IDNO",
+              "id": "1003600126117",
+              "legalName": "ÎMS Liftservice"
+            },
+            "address": {
+              "streetAddress": "str. Transnistria, 10",
+              "postalCode": "2037",
+              "addressDetails": {
+                "country": {
+                  "scheme": "ISO-ALPHA2",
+                  "id": "MD",
+                  "description": "Moldova, Republica",
+                  "uri": "http://reference.iatistandard.org"
+                },
+                "region": {
+                  "scheme": "CUATM",
+                  "id": "0101000",
+                  "description": "mun.Chişinău",
+                  "uri": "http://statistica.md"
+                },
+                "locality": {
+                  "scheme": "CUATM",
+                  "id": "0101000",
+                  "description": "mun.Chişinău",
+                  "uri": "http://statistica.md"
+                }
+              }
+            },
+            "details": {
+              "typeOfSupplier": "company",
+              "mainEconomicActivities": [
+                {
+                  "scheme": "MD-CTEA",
+                  "id": "105",
+                  "description": "test",
+                  "uri": "http://gov.md"
+                }
+              ],
+              "scale": "sme"
+            },
+            "roles": ["tenderer", "supplier"]
+          }
+        ],
+        "tender": {
+          "id": "bdfeda5b-e1ad-4c17-a9da-4effa734b2f0",
+          "status": "active",
+          "statusDetails": "awarding",
+          "criteria": [
+            {
+              "id": "4e016b73-e182-4043-9259-6dbbdee2dc98",
+              "title": "Declaration of absence of conflict of interest and confidentiality",
+              "source": "procuringEntity",
+              "description": "Conflict of interest",
+              "requirementGroups": [
+                {
+                  "id": "f1e702fd-f973-41a5-96b9-90e1493b0230",
+                  "requirements": [
+                    {
+                      "id": "d399192a-a4d6-49e6-956b-f99e284d5ee9",
+                      "title": "I am aware of Article 24 of Directive 2014/24/EU on public procurement, which states that: \"The concept of conflicts of interest shall at least cover any situation where staff members of the contracting authority or of a procurement service provider acting on behalf of the contracting authority who are involved in the conduct of the procurement procedure or may influence the outcome of that procedure have, directly or indirectly, a financial, economic or other personal interest which might be perceived to compromise their impartiality and independence in the context of the procurement procedure.\"\nto the best of my knowledge and belief I have no conflict of interest with the operators who have submitted a tender for this procurement, including persons or members of a consortium, or with the subcontractors proposed;\nthere are no facts or circumstances, past or present, or that could arise in the foreseeable future, which might call into question my independence in the eyes of any party;\nif I discover during the course of the [project/evaluation] that such a conflict exists or could arise, I will inform the contracting authority without delay;\nI am encouraged to report a situation or risk of conflict of interest as well as any type of wrongdoing or fraud (i.e. whistleblowing), and if I do so, I should not be treated unfairly or be sanctioned;\nI understand that the contracting authority reserves the right to verify this information.",
+                      "dataType": "boolean",
+                      "status": "active",
+                      "datePublished": "2026-12-14T07:00:01Z",
+                      "expectedValue": true
+                    },
+                    {
+                      "id": "7f975ea9-2ee9-4053-bc60-f3fa6c23b14b",
+                      "title": "I confirm that I will keep all matters entrusted to me confidential. I will not communicate outside the [project team/evaluation committee] any confidential information that is revealed to me or that I have discovered. I will not make any adverse use of information given to me.",
+                      "dataType": "boolean",
+                      "status": "active",
+                      "datePublished": "2026-12-14T07:00:01Z",
+                      "expectedValue": true
+                    }
+                  ]
+                }
+              ],
+              "relatesTo": "award",
+              "classification": {
+                "scheme": "ESPD-2.2.1",
+                "id": "CRITERION.EXCLUSION.CONFLICT_OF_INTEREST.PROCEDURE_PARTICIPATION"
+              }
+            }
+          ],
+          "items": [
+            {
+              "id": "5533ec92-c7b7-455d-8853-3e59ba6274cf",
+              "description": "Servicii de întreținere a ascensoarelor pentru anul 2027",
+              "classification": {
+                "scheme": "CPV",
+                "id": "50700000-2",
+                "description": "Servicii de reparare şi de întreţinere a instalaţiilor de construcţii"
+              },
+              "quantity": 3.0,
+              "unit": {
+                "id": "794",
+                "name": "Bucata"
+              },
+              "relatedLot": "ba4def29-992e-41d3-8395-75eddc95ca86"
+            }
+          ],
+          "lots": [
+            {
+              "id": "ba4def29-992e-41d3-8395-75eddc95ca86",
+              "title": "Servicii de întreținere a ascensoarelor pentru anul 2027",
+              "description": "Servicii de întreținere a ascensoarelor pentru anul 2027",
+              "status": "active",
+              "statusDetails": "empty",
+              "value": {
+                "amount": 80000.0,
+                "currency": "MDL"
+              },
+              "contractPeriod": {
+                "startDate": "2027-01-01T08:17:27Z",
+                "endDate": "2027-12-30T08:17:27Z"
+              },
+              "placeOfPerformance": {
+                "address": {
+                  "streetAddress": "str.Vadul lui Vodă,80",
+                  "postalCode": "2052",
+                  "addressDetails": {
+                    "country": {
+                      "scheme": "iso-alpha2",
+                      "id": "MD",
+                      "description": "MOLDOVA",
+                      "uri": "http://reference.iatistandard.org"
+                    },
+                    "region": {
+                      "scheme": "CUATM",
+                      "id": "0101000",
+                      "description": "mun.Chişinău",
+                      "uri": "http://statistica.md"
+                    },
+                    "locality": {
+                      "scheme": "CUATM",
+                      "id": "0101000",
+                      "description": "mun.Chişinău",
+                      "uri": "http://statistica.md"
+                    }
+                  }
+                },
+                "description": "-"
+              },
+              "hasOptions": false,
+              "hasRecurrence": false,
+              "hasRenewal": false
+            }
+          ],
+          "lotGroups": [
+            {
+              "optionToCombine": false
+            }
+          ],
+          "tenderPeriod": {
+            "startDate": "2026-12-07T06:00:00Z",
+            "endDate": "2026-12-14T07:00:00Z"
+          },
+          "enquiryPeriod": {
+            "startDate": "2026-12-01T08:17:59Z",
+            "endDate": "2026-12-07T06:00:00Z"
+          },
+          "awardPeriod": {
+            "startDate": "2026-12-14T07:00:01Z"
+          },
+          "hasEnquiries": false,
+          "documents": [
+            {
+              "id": "d7a8f574-fb6d-48b4-97cd-94b2628d97a9-1796112963150",
+              "documentType": "biddingDocuments",
+              "title": "anunt - semnat.pdf",
+              "description": "-",
+              "url": "http://storage.mtender.gov.md/get/d7a8f574-fb6d-48b4-97cd-94b2628d97a9-1796112963150",
+              "datePublished": "2026-12-01T08:17:59Z"
+            },
+            {
+              "id": "d44fdcbd-1960-497d-8e2f-f3e610fd9f43-1796112970750",
+              "documentType": "biddingDocuments",
+              "title": "duae  .semnat.pdf",
+              "description": "-",
+              "url": "http://storage.mtender.gov.md/get/d44fdcbd-1960-497d-8e2f-f3e610fd9f43-1796112970750",
+              "datePublished": "2026-12-01T08:17:59Z"
+            },
+            {
+              "id": "d258e81e-84cc-4cd2-aaf6-366cfeeef313-1796112979885",
+              "documentType": "biddingDocuments",
+              "title": "declaratie de eligibilitate.docx",
+              "description": "-",
+              "url": "http://storage.mtender.gov.md/get/d258e81e-84cc-4cd2-aaf6-366cfeeef313-1796112979885",
+              "datePublished": "2026-12-01T08:17:59Z"
+            }
+          ],
+          "awardCriteria": "priceOnly",
+          "awardCriteriaDetails": "automated",
+          "submissionMethod": ["electronicSubmission"],
+          "submissionMethodDetails": "Lista platformelor: achizitii, ebs, licitatie, yptender",
+          "submissionMethodRationale": [
+            "Ofertele vor fi primite prin intermediul unei platforme electronice de achiziții publice"
+          ],
+          "requiresElectronicCatalogue": false
+        },
+        "awards": [
+          {
+            "id": "be58bbbe-318d-40d9-affb-c2dafb654da8",
+            "status": "pending",
+            "statusDetails": "consideration",
+            "date": "2026-12-14T07:00:01Z",
+            "value": {
+              "amount": 74153.28,
+              "currency": "MDL"
+            },
+            "suppliers": [
+              {
+                "id": "MD-IDNO-1003600126117",
+                "name": "ÎMS Liftservice"
+              }
+            ],
+            "relatedLots": ["ba4def29-992e-41d3-8395-75eddc95ca86"],
+            "relatedBid": "14f20021-44be-4d7c-9148-41e071f17aa1"
+          }
+        ],
+        "bids": {
+          "details": [
+            {
+              "id": "14f20021-44be-4d7c-9148-41e071f17aa1",
+              "date": "2026-12-11T09:43:21Z",
+              "status": "pending",
+              "tenderers": [
+                {
+                  "id": "MD-IDNO-1003600126117",
+                  "name": "ÎMS Liftservice"
+                }
+              ],
+              "value": {
+                "amount": 74153.28,
+                "currency": "MDL"
+              },
+              "documents": [
+                {
+                  "id": "db9140ca-0e98-4db8-97d1-cf1e96993086-1796982044212",
+                  "documentType": "x_eligibilityDocuments",
+                  "title": "duae_deservire 2027.signed.pdf",
+                  "description": "-duae amt ciocana",
+                  "url": "http://storage.mtender.gov.md/get/db9140ca-0e98-4db8-97d1-cf1e96993086-1796982044212",
+                  "datePublished": "2026-12-14T07:00:01Z",
+                  "relatedLots": ["ba4def29-992e-41d3-8395-75eddc95ca86"]
+                },
+                {
+                  "id": "905dccb2-939d-45f4-b72c-78ad9e2bb547-1796982048065",
+                  "documentType": "x_eligibilityDocuments",
+                  "title": "anexa_2_declaratie de eligibilitate.signed.pdf",
+                  "description": "-anexa 2",
+                  "url": "http://storage.mtender.gov.md/get/905dccb2-939d-45f4-b72c-78ad9e2bb547-1796982048065",
+                  "datePublished": "2026-12-14T07:00:01Z",
+                  "relatedLots": ["ba4def29-992e-41d3-8395-75eddc95ca86"]
+                },
+                {
+                  "id": "ebdeb82c-3cc5-4d43-9a12-76e280b0cf33-1796982051559",
+                  "documentType": "submissionDocuments",
+                  "title": "anexa_7_cerere participare.signed.pdf",
+                  "description": "-anexa 7",
+                  "url": "http://storage.mtender.gov.md/get/ebdeb82c-3cc5-4d43-9a12-76e280b0cf33-1796982051559",
+                  "datePublished": "2026-12-14T07:00:01Z",
+                  "relatedLots": ["ba4def29-992e-41d3-8395-75eddc95ca86"]
+                },
+                {
+                  "id": "d1487e07-0ad8-4d51-9485-520ba1bf5a02-1796982054948",
+                  "documentType": "submissionDocuments",
+                  "title": "anexa_8_decl.valab.oferta.signed.pdf",
+                  "description": "-anexa 8",
+                  "url": "http://storage.mtender.gov.md/get/d1487e07-0ad8-4d51-9485-520ba1bf5a02-1796982054948",
+                  "datePublished": "2026-12-14T07:00:01Z",
+                  "relatedLots": ["ba4def29-992e-41d3-8395-75eddc95ca86"]
+                },
+                {
+                  "id": "fe95732a-cd75-4afc-bca0-34bb356766c7-1796982059063",
+                  "documentType": "submissionDocuments",
+                  "title": "anexa_22_specificatii tehnice.signed.pdf",
+                  "description": "-anexa 22",
+                  "url": "http://storage.mtender.gov.md/get/fe95732a-cd75-4afc-bca0-34bb356766c7-1796982059063",
+                  "datePublished": "2026-12-14T07:00:01Z",
+                  "relatedLots": ["ba4def29-992e-41d3-8395-75eddc95ca86"]
+                },
+                {
+                  "id": "76b39e11-d093-4854-a856-f4e293af07ff-1796982067967",
+                  "documentType": "submissionDocuments",
+                  "title": "extras 2026-2027.semnat.pdf",
+                  "description": "-extras",
+                  "url": "http://storage.mtender.gov.md/get/76b39e11-d093-4854-a856-f4e293af07ff-1796982067967",
+                  "datePublished": "2026-12-14T07:00:01Z",
+                  "relatedLots": ["ba4def29-992e-41d3-8395-75eddc95ca86"]
+                },
+                {
+                  "id": "0d59f3ec-ceec-4ed0-bb50-ed42527cbccd-1796982072325",
+                  "documentType": "submissionDocuments",
+                  "title": "certificat intreprindere  original.semnat.pdf",
+                  "description": "-CII",
+                  "url": "http://storage.mtender.gov.md/get/0d59f3ec-ceec-4ed0-bb50-ed42527cbccd-1796982072325",
+                  "datePublished": "2026-12-14T07:00:01Z",
+                  "relatedLots": ["ba4def29-992e-41d3-8395-75eddc95ca86"]
+                },
+                {
+                  "id": "b522e521-73bc-43aa-ae69-6eca3bd8b5bf-1796982076675",
+                  "documentType": "submissionDocuments",
+                  "title": "aviz inst 5988-2026.signed.pdf",
+                  "description": "-aviz INST",
+                  "url": "http://storage.mtender.gov.md/get/b522e521-73bc-43aa-ae69-6eca3bd8b5bf-1796982076675",
+                  "datePublished": "2026-12-14T07:00:01Z",
+                  "relatedLots": ["ba4def29-992e-41d3-8395-75eddc95ca86"]
+                },
+                {
+                  "id": "6779d8ba-b533-4bbc-92f0-5d6922c51b5a-1796982080655",
+                  "documentType": "submissionDocuments",
+                  "title": "certificat cont bancar original.semnat.pdf",
+                  "description": "-cert.comt bancar",
+                  "url": "http://storage.mtender.gov.md/get/6779d8ba-b533-4bbc-92f0-5d6922c51b5a-1796982080655",
+                  "datePublished": "2026-12-14T07:00:01Z",
+                  "relatedLots": ["ba4def29-992e-41d3-8395-75eddc95ca86"]
+                },
+                {
+                  "id": "a83877e7-4f15-42b9-9013-b1c2ea3cd64d-1796982084497",
+                  "documentType": "submissionDocuments",
+                  "title": "certificat_acreditare_verificari.semnat.pdf",
+                  "description": "-cert.acreditare verificari",
+                  "url": "http://storage.mtender.gov.md/get/a83877e7-4f15-42b9-9013-b1c2ea3cd64d-1796982084497",
+                  "datePublished": "2026-12-14T07:00:01Z",
+                  "relatedLots": ["ba4def29-992e-41d3-8395-75eddc95ca86"]
+                },
+                {
+                  "id": "587c2000-5b61-4145-b387-c10044594016-1796982062756",
+                  "documentType": "x_commercialOffer",
+                  "title": "anexa_23_specificatii_pret amt ciocana.signed.pdf",
+                  "description": "-anexa 23",
+                  "url": "http://storage.mtender.gov.md/get/587c2000-5b61-4145-b387-c10044594016-1796982062756",
+                  "datePublished": "2026-12-17T07:41:57Z",
+                  "relatedLots": ["ba4def29-992e-41d3-8395-75eddc95ca86"]
+                }
+              ],
+              "relatedLots": ["ba4def29-992e-41d3-8395-75eddc95ca86"]
+            }
+          ]
+        },
+        "hasPreviousNotice": true,
+        "purposeOfNotice": {
+          "isACallForCompetition": true
+        },
+        "relatedProcesses": [
+          {
+            "id": "b89059e1-ed5f-11f1-8521-8f77834f89b9",
+            "relationship": ["parent"],
+            "scheme": "ocid",
+            "identifier": "ocds-b3wdp1-MD-1796112940013",
+            "uri": "https://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1796112940013/ocds-b3wdp1-MD-1796112940013"
+          },
+          {
+            "id": "b89059e2-ed5f-11f1-8521-8f77834f89b9",
+            "relationship": ["planning"],
+            "scheme": "ocid",
+            "identifier": "ocds-b3wdp1-MD-1796112940013-PN-1796112940013",
+            "uri": "https://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1796112940013/ocds-b3wdp1-MD-1796112940013-PN-1796112940013"
+          }
+        ]
+      }
+    }
+  ],
+  "actualReleases": [
+    {
+      "ocid": "ocds-b3wdp1-MD-1796112940013-EV-1796113079761",
+      "uri": "http://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1796112940013/ocds-b3wdp1-MD-1796112940013-EV-1796113079761"
+    }
+  ]
+}

@@ -1,0 +1,660 @@
+{
+  "uri": "http://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1795515379466",
+  "version": "1.1",
+  "extensions": [
+    "https://raw.githubusercontent.com/open-contracting/ocds_bid_extension/v1.1.1/extension.json",
+    "https://raw.githubusercontent.com/open-contracting/ocds_enquiry_extension/v1.1.1/extension.json"
+  ],
+  "publisher": {
+    "name": "M-Tender",
+    "uri": "https://www.mtender.gov.md"
+  },
+  "license": "http://opendefinition.org/licenses/",
+  "publicationPolicy": "http://opendefinition.org/licenses/",
+  "publishedDate": "2026-11-24T10:16:19Z",
+  "packages": [
+    "http://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1795515379466/ocds-b3wdp1-MD-1795515379466",
+    "http://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1795515379466/ocds-b3wdp1-MD-1795515379466-PN-1795515379466",
+    "http://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1795515379466/ocds-b3wdp1-MD-1795515379466-EV-1795515660343"
+  ],
+  "records": [
+    {
+      "ocid": "ocds-b3wdp1-MD-1795515379466",
+      "compiledRelease": {
+        "ocid": "ocds-b3wdp1-MD-1795515379466",
+        "id": "ocds-b3wdp1-MD-1795515379466-1795515660503",
+        "date": "2026-11-24T10:20:59Z",
+        "tag": ["compiled"],
+        "language": "ro",
+        "initiationType": "tender",
+        "planning": {
+          "budget": {
+            "amount": {
+              "amount": 181000.0,
+              "currency": "MDL"
+            },
+            "isEuropeanUnionFunded": false,
+            "budgetBreakdown": [
+              {
+                "id": "ocds-b3wdp1-MD-1795515252680-FS-1795515331755",
+                "amount": {
+                  "amount": 181000.0,
+                  "currency": "MDL"
+                },
+                "period": {
+                  "startDate": "2027-01-01T02:00:00Z",
+                  "endDate": "2027-12-30T00:00:00Z"
+                },
+                "sourceParty": {
+                  "id": "MD-IDNO-1003600150554",
+                  "name": "IMSP Spitalul Clinic de Psihiatrie"
+                }
+              }
+            ]
+          }
+        },
+        "tender": {
+          "id": "1de10ff9-62a4-4581-a2b7-d771bdf82d7e",
+          "title": "Servicii de monitorizare tehnică a sistemelor de alarmă  pentru anul 2027",
+          "description": "Servicii de monitorizare tehnică a sistemelor de alarmă \npentru anul 2027\n",
+          "status": "active",
+          "statusDetails": "evaluation",
+          "value": {
+            "amount": 181000.0,
+            "currency": "MDL"
+          },
+          "procurementMethod": "open",
+          "procurementMethodDetails": "microValue",
+          "mainProcurementCategory": "services",
+          "hasEnquiries": false,
+          "eligibilityCriteria": "Regulile generale privind naționalitatea și originea, precum și alte criterii de eligibilitate sunt enumerate în Ghidul practic privind procedurile de contractare a acțiunilor externe ale UE (PRAG)",
+          "contractPeriod": {
+            "startDate": "2027-01-01T10:19:32Z",
+            "endDate": "2027-12-30T10:19:32Z"
+          },
+          "procuringEntity": {
+            "id": "MD-IDNO-1003600150554",
+            "name": "IMSP Spitalul Clinic de Psihiatrie"
+          },
+          "acceleratedProcedure": {
+            "isAcceleratedProcedure": false
+          },
+          "classification": {
+            "scheme": "CPV",
+            "id": "79700000-1",
+            "description": "Servicii de investigaţie şi de siguranţă"
+          },
+          "designContest": {
+            "serviceContractAward": false
+          },
+          "electronicWorkflows": {
+            "useOrdering": false,
+            "usePayment": false,
+            "acceptInvoicing": false
+          },
+          "jointProcurement": {
+            "isJointProcurement": false
+          },
+          "legalBasis": "NATIONAL_PROCUREMENT_LAW",
+          "procedureOutsourcing": {
+            "procedureOutsourced": false
+          },
+          "dynamicPurchasingSystem": {
+            "hasDynamicPurchasingSystem": false
+          },
+          "framework": {
+            "isAFramework": false
+          }
+        },
+        "parties": [
+          {
+            "id": "MD-IDNO-1003600150554",
+            "name": "IMSP Spitalul Clinic de Psihiatrie",
+            "identifier": {
+              "scheme": "MD-IDNO",
+              "id": "1003600150554",
+              "legalName": "IMSP Spitalul Clinic de Psihiatrie"
+            },
+            "address": {
+              "streetAddress": "Costiujeni, 3",
+              "postalCode": "MD-2011",
+              "addressDetails": {
+                "country": {
+                  "scheme": "iso-alpha2",
+                  "id": "MD",
+                  "description": "MOLDOVA",
+                  "uri": "http://reference.iatistandard.org"
+                },
+                "region": {
+                  "scheme": "CUATM",
+                  "id": "0101000",
+                  "description": "mun.Chişinău",
+                  "uri": "http://statistica.md"
+                },
+                "locality": {
+                  "scheme": "CUATM",
+                  "id": "0131000",
+                  "description": "or.Codru (mun. Chişinău)",
+                  "uri": "http://statistica.md"
+                }
+              }
+            },
+            "roles": ["buyer", "payer", "funder", "procuringEntity"]
+          }
+        ],
+        "relatedProcesses": [
+          {
+            "id": "175accf0-e7f0-11f1-8521-8f77834f89b9",
+            "relationship": ["planning"],
+            "scheme": "ocid",
+            "identifier": "ocds-b3wdp1-MD-1795515379466-PN-1795515379466",
+            "uri": "https://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1795515379466/ocds-b3wdp1-MD-1795515379466-PN-1795515379466"
+          },
+          {
+            "id": "175accf1-e7f0-11f1-8521-8f77834f89b9",
+            "relationship": ["x_expenditureItem"],
+            "scheme": "ocid",
+            "identifier": "ocds-b3wdp1-MD-1795515252680",
+            "uri": "https://public.mtender.gov.md/budgets/ocds-b3wdp1-MD-1795515252680/ocds-b3wdp1-MD-1795515252680"
+          },
+          {
+            "id": "175accf2-e7f0-11f1-8521-8f77834f89b9",
+            "relationship": ["x_fundingSource"],
+            "scheme": "ocid",
+            "identifier": "ocds-b3wdp1-MD-1795515252680-FS-1795515331755",
+            "uri": "https://public.mtender.gov.md/budgets/ocds-b3wdp1-MD-1795515252680/ocds-b3wdp1-MD-1795515252680-FS-1795515331755"
+          },
+          {
+            "id": "bed5dc90-e7f0-11f1-8521-8f77834f89b9",
+            "relationship": ["x_evaluation"],
+            "scheme": "ocid",
+            "identifier": "ocds-b3wdp1-MD-1795515379466-EV-1795515660343",
+            "uri": "https://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1795515379466/ocds-b3wdp1-MD-1795515379466-EV-1795515660343"
+          }
+        ]
+      }
+    },
+    {
+      "ocid": "ocds-b3wdp1-MD-1795515379466-PN-1795515379466",
+      "compiledRelease": {
+        "ocid": "ocds-b3wdp1-MD-1795515379466-PN-1795515379466",
+        "id": "ocds-b3wdp1-MD-1795515379466-PN-1795515379466-1795515660505",
+        "date": "2026-11-24T10:20:59Z",
+        "tag": ["planningUpdate"],
+        "language": "ro",
+        "initiationType": "tender",
+        "tender": {
+          "id": "1de10ff9-62a4-4581-a2b7-d771bdf82d7e",
+          "status": "complete",
+          "statusDetails": "empty",
+          "lotGroups": [
+            {
+              "optionToCombine": false
+            }
+          ],
+          "tenderPeriod": {
+            "startDate": "2026-11-01T00:00:00Z"
+          },
+          "hasEnquiries": false,
+          "submissionMethod": ["electronicSubmission"],
+          "submissionMethodDetails": "Lista platformelor: achizitii, ebs, licitatie, yptender",
+          "submissionMethodRationale": [
+            "Ofertele vor fi primite prin intermediul unei platforme electronice de achiziții publice"
+          ],
+          "requiresElectronicCatalogue": false
+        },
+        "hasPreviousNotice": false,
+        "purposeOfNotice": {
+          "isACallForCompetition": false
+        },
+        "relatedProcesses": [
+          {
+            "id": "175accf3-e7f0-11f1-8521-8f77834f89b9",
+            "relationship": ["parent"],
+            "scheme": "ocid",
+            "identifier": "ocds-b3wdp1-MD-1795515379466",
+            "uri": "https://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1795515379466/ocds-b3wdp1-MD-1795515379466"
+          }
+        ]
+      }
+    },
+    {
+      "ocid": "ocds-b3wdp1-MD-1795515379466-EV-1795515660343",
+      "compiledRelease": {
+        "ocid": "ocds-b3wdp1-MD-1795515379466-EV-1795515660343",
+        "id": "ocds-b3wdp1-MD-1795515379466-EV-1795515660343-1797317964388",
+        "date": "2026-12-15T06:59:24Z",
+        "tag": ["awardUpdate"],
+        "language": "ro",
+        "initiationType": "tender",
+        "parties": [
+          {
+            "id": "MD-IDNO-1010600043506",
+            "name": "IS SERVICII PAZA A MAI",
+            "identifier": {
+              "scheme": "MD-IDNO",
+              "id": "1010600043506",
+              "legalName": "IS SERVICII PAZA A MAI"
+            },
+            "address": {
+              "streetAddress": "str. Mitropolit Varlaam, 79",
+              "postalCode": "MD-2012",
+              "addressDetails": {
+                "country": {
+                  "scheme": "ISO-ALPHA2",
+                  "id": "MD",
+                  "description": "Moldova, Republica",
+                  "uri": "http://reference.iatistandard.org"
+                },
+                "region": {
+                  "scheme": "CUATM",
+                  "id": "0101000",
+                  "description": "mun.Chişinău",
+                  "uri": "http://statistica.md"
+                },
+                "locality": {
+                  "scheme": "CUATM",
+                  "id": "0101000",
+                  "description": "mun.Chişinău",
+                  "uri": "http://statistica.md"
+                }
+              }
+            },
+            "details": {
+              "typeOfSupplier": "company",
+              "mainEconomicActivities": [
+                {
+                  "scheme": "MD-CTEA",
+                  "id": "105",
+                  "description": "test",
+                  "uri": "http://gov.md"
+                }
+              ],
+              "scale": "sme"
+            },
+            "roles": ["tenderer", "supplier"]
+          }
+        ],
+        "tender": {
+          "id": "96f88390-ec29-44fe-b29e-f7831333297d",
+          "status": "active",
+          "statusDetails": "awarding",
+          "criteria": [
+            {
+              "id": "7388ed15-558f-47f4-89fe-872337ccdd3a",
+              "title": "Declaration of absence of conflict of interest and confidentiality",
+              "source": "procuringEntity",
+              "description": "Conflict of interest",
+              "requirementGroups": [
+                {
+                  "id": "e9bd4c6f-7048-416c-8376-7fd649b7ce0f",
+                  "requirements": [
+                    {
+                      "id": "c9dd732a-0c73-450e-9cb0-2a1c3209bd19",
+                      "title": "I am aware of Article 24 of Directive 2014/24/EU on public procurement, which states that: \"The concept of conflicts of interest shall at least cover any situation where staff members of the contracting authority or of a procurement service provider acting on behalf of the contracting authority who are involved in the conduct of the procurement procedure or may influence the outcome of that procedure have, directly or indirectly, a financial, economic or other personal interest which might be perceived to compromise their impartiality and independence in the context of the procurement procedure.\"\nto the best of my knowledge and belief I have no conflict of interest with the operators who have submitted a tender for this procurement, including persons or members of a consortium, or with the subcontractors proposed;\nthere are no facts or circumstances, past or present, or that could arise in the foreseeable future, which might call into question my independence in the eyes of any party;\nif I discover during the course of the [project/evaluation] that such a conflict exists or could arise, I will inform the contracting authority without delay;\nI am encouraged to report a situation or risk of conflict of interest as well as any type of wrongdoing or fraud (i.e. whistleblowing), and if I do so, I should not be treated unfairly or be sanctioned;\nI understand that the contracting authority reserves the right to verify this information.",
+                      "dataType": "boolean",
+                      "status": "active",
+                      "datePublished": "2026-12-03T08:00:00Z",
+                      "expectedValue": true
+                    },
+                    {
+                      "id": "39264264-082d-4e68-b3e0-efd76e0e60b0",
+                      "title": "I confirm that I will keep all matters entrusted to me confidential. I will not communicate outside the [project team/evaluation committee] any confidential information that is revealed to me or that I have discovered. I will not make any adverse use of information given to me.",
+                      "dataType": "boolean",
+                      "status": "active",
+                      "datePublished": "2026-12-03T08:00:00Z",
+                      "expectedValue": true
+                    }
+                  ]
+                }
+              ],
+              "relatesTo": "award",
+              "classification": {
+                "scheme": "ESPD-2.2.1",
+                "id": "CRITERION.EXCLUSION.CONFLICT_OF_INTEREST.PROCEDURE_PARTICIPATION"
+              }
+            }
+          ],
+          "items": [
+            {
+              "id": "c33787a0-6499-4679-9a99-1cdfe05eed0b",
+              "description": "Servicii de monitorizare tehnică a sistemelor de alarmă",
+              "classification": {
+                "scheme": "CPV",
+                "id": "79700000-1",
+                "description": "Servicii de investigaţie şi de siguranţă"
+              },
+              "quantity": 365.0,
+              "unit": {
+                "name": "Zi; douazeci si patru de ore",
+                "id": "359"
+              },
+              "relatedLot": "6d87304d-dc1e-4824-b6d2-cff23a398d53"
+            }
+          ],
+          "lots": [
+            {
+              "id": "6d87304d-dc1e-4824-b6d2-cff23a398d53",
+              "title": "Servicii de monitorizare tehnică a sistemelor de alarmă",
+              "description": "1. Depozitul produselor alimentare – de luni până duminică de la 19:00 până la 07:00.\n2. Depozitul de materiale – de luni până vineri de la 16:30 până la 08:00,  sâmbătă, duminică şi în zilele de sărbători 24 ore.\n3. Depozitul de materiale de construcții –   de luni până vineri de la 16:30 până la 08:00,  sâmbătă, duminică şi în zilele de sărbători  24 ore.\n4. Farmacia spitalicească de luni până vineri de la 16:30 până la 08:00,  sâmbătă  de la  13:00, duminică  şi în zilele de sărbători 24 ore.\n5. Casieria nr.1, Blocul curativ nr.3 - de luni până vineri de la 16:30 până la 08:00,  sâmbătă, duminică şi în zilele de sărbători  24 ore.\n6. Secţia diagnosticare, reabilitare medicală și medicină fizică de luni până vineri de la 16:00 până la 08:00,  sâmbătă, duminică şi în zilele de sărbători  24 ore.\n7.  Cabinetul  radiologie  de luni până vineri de la 16:00 până la 08:00,  sâmbătă  duminică şi în zilele de sărbători  24 ore.\n8.  Spaţiul de arhivă a instituţiei de luni până vineri de la 16:00 până la 08:00,  sâmbătă  duminică şi în zilele de sărbători  24 ore.\n9. Spaţiul Muzeului din Casa de Cultură a instituției de luni până vineri de la 16:30 până la 08:00,  sâmbătă  duminică şi în zilele de sărbători  24 ore.\n10. Depozit farmaceutic pentru medicamente (safeu cu medicamente la evidență cantitativă\n11. Buton de alarmă, 2 buc. secția internare: 24 ore.\n12. Buton de alarmă, 2 buc. secția 10: 24 ore.\n13. Buton de alarmă, 2 buc. liftier: 24 ore.\n14. Buton de alarmă, 2 buc. secția 7: 24 ore.\n17. Buton de alarmă, 2 buc. secția 8: 24 ore.\n18. Buton de alarmă, 2 buc. secția 9: 24 ore.\n19. Buton de alarmă, 2 buc. Post barieră: 24 ore.\n20. Buton de alarmă, 1buc. Farmacia spitalicească de luni până vineri de la 8:00-16:30 și sâmbătă  de la  13:00-16:30\n21. Buton de alarmă, 1buc. în Secția asistență psihiatrică consultativă de ambulatoriu, de luni până vineri de la 8:00-16:30 și ,  sâmbătă  de la  13:00-16:30. Butonul de alarmă și instalarea să fie incluse în prețul ofertei.\n\n",
+              "status": "active",
+              "statusDetails": "empty",
+              "value": {
+                "amount": 181000.0,
+                "currency": "MDL"
+              },
+              "contractPeriod": {
+                "startDate": "2027-01-01T10:19:32Z",
+                "endDate": "2027-12-30T10:19:32Z"
+              },
+              "placeOfPerformance": {
+                "address": {
+                  "streetAddress": "Costiujeni, 3",
+                  "postalCode": "MD-2011",
+                  "addressDetails": {
+                    "country": {
+                      "scheme": "iso-alpha2",
+                      "id": "MD",
+                      "description": "MOLDOVA",
+                      "uri": "http://reference.iatistandard.org"
+                    },
+                    "region": {
+                      "scheme": "CUATM",
+                      "id": "0101000",
+                      "description": "mun.Chişinău",
+                      "uri": "http://statistica.md"
+                    },
+                    "locality": {
+                      "scheme": "CUATM",
+                      "id": "0131000",
+                      "description": "or.Codru (mun. Chişinău)",
+                      "uri": "http://statistica.md"
+                    }
+                  }
+                },
+                "description": "-"
+              },
+              "hasOptions": false,
+              "hasRecurrence": false,
+              "hasRenewal": false
+            }
+          ],
+          "lotGroups": [
+            {
+              "optionToCombine": false
+            }
+          ],
+          "tenderPeriod": {
+            "startDate": "2026-11-26T08:00:00Z",
+            "endDate": "2026-12-03T08:00:00Z"
+          },
+          "enquiryPeriod": {
+            "startDate": "2026-11-24T10:20:59Z",
+            "endDate": "2026-11-26T08:00:00Z"
+          },
+          "awardPeriod": {
+            "startDate": "2026-12-03T08:00:00Z"
+          },
+          "hasEnquiries": false,
+          "documents": [
+            {
+              "id": "95d9f77f-1da2-495a-b22a-d0e1d76954a7-1795515405868",
+              "documentType": "evaluationCriteria",
+              "title": "anunț de participare simplificat.pdf",
+              "description": "-",
+              "url": "http://storage.mtender.gov.md/get/95d9f77f-1da2-495a-b22a-d0e1d76954a7-1795515405868",
+              "datePublished": "2026-11-24T10:20:59Z"
+            },
+            {
+              "id": "4bfd0a74-79dc-4032-8448-c875d3db578a-1795515426841",
+              "documentType": "contractDraft",
+              "title": "contract model.doc",
+              "description": "-",
+              "url": "http://storage.mtender.gov.md/get/4bfd0a74-79dc-4032-8448-c875d3db578a-1795515426841",
+              "datePublished": "2026-11-24T10:20:59Z"
+            },
+            {
+              "id": "9e95bab5-ad3a-4667-a8af-1adb768e7052-1795515436860",
+              "documentType": "biddingDocuments",
+              "title": "declarație  de eligibilitate.docx",
+              "description": "-",
+              "url": "http://storage.mtender.gov.md/get/9e95bab5-ad3a-4667-a8af-1adb768e7052-1795515436860",
+              "datePublished": "2026-11-24T10:20:59Z"
+            },
+            {
+              "id": "0fc98961-db37-458e-a5ee-02bfcb65f03e-1795515444319",
+              "documentType": "biddingDocuments",
+              "title": "ds_bunuri_servicii_omf_115_15_09_2021.docx",
+              "description": "-",
+              "url": "http://storage.mtender.gov.md/get/0fc98961-db37-458e-a5ee-02bfcb65f03e-1795515444319",
+              "datePublished": "2026-11-24T10:20:59Z"
+            }
+          ],
+          "awardCriteria": "priceOnly",
+          "awardCriteriaDetails": "automated",
+          "submissionMethod": ["electronicSubmission"],
+          "submissionMethodDetails": "Lista platformelor: achizitii, ebs, licitatie, yptender",
+          "submissionMethodRationale": [
+            "Ofertele vor fi primite prin intermediul unei platforme electronice de achiziții publice"
+          ],
+          "requiresElectronicCatalogue": false
+        },
+        "awards": [
+          {
+            "id": "819d850a-bf3a-4c47-8fd3-98ed985a44d7",
+            "description": "Oferta corespunde criteriilor de selectie.",
+            "status": "pending",
+            "statusDetails": "active",
+            "date": "2026-12-15T06:59:24Z",
+            "value": {
+              "amount": 170889.6,
+              "currency": "MDL"
+            },
+            "suppliers": [
+              {
+                "id": "MD-IDNO-1010600043506",
+                "name": "IS SERVICII PAZA A MAI"
+              }
+            ],
+            "documents": [
+              {
+                "id": "8de32309-0a8b-4ff9-9dfb-0b4a686b482b-1797317891165",
+                "documentType": "complaints",
+                "title": "decizie de atribuire servicii de monitorizare tehnică a sistemelor de alarmă 2027.pdf",
+                "description": "-",
+                "url": "http://storage.mtender.gov.md/get/8de32309-0a8b-4ff9-9dfb-0b4a686b482b-1797317891165",
+                "datePublished": "2026-12-15T06:59:24Z",
+                "relatedLots": ["6d87304d-dc1e-4824-b6d2-cff23a398d53"]
+              }
+            ],
+            "relatedLots": ["6d87304d-dc1e-4824-b6d2-cff23a398d53"],
+            "relatedBid": "6d082120-e769-4d1a-8b11-71fd86ab6b40"
+          }
+        ],
+        "bids": {
+          "details": [
+            {
+              "id": "6d082120-e769-4d1a-8b11-71fd86ab6b40",
+              "date": "2026-11-30T15:43:31Z",
+              "status": "pending",
+              "tenderers": [
+                {
+                  "id": "MD-IDNO-1010600043506",
+                  "name": "IS SERVICII PAZA A MAI"
+                }
+              ],
+              "value": {
+                "amount": 170889.6,
+                "currency": "MDL"
+              },
+              "documents": [
+                {
+                  "id": "86cd6fca-f58f-42f1-9e14-8f1da19da064-1796052887735",
+                  "documentType": "submissionDocuments",
+                  "title": "anexa 7.signed.pdf",
+                  "description": "-ANEXA 7",
+                  "url": "http://storage.mtender.gov.md/get/86cd6fca-f58f-42f1-9e14-8f1da19da064-1796052887735",
+                  "datePublished": "2026-12-03T08:00:00Z",
+                  "relatedLots": ["6d87304d-dc1e-4824-b6d2-cff23a398d53"]
+                },
+                {
+                  "id": "5daf71c6-6f50-4f95-8ec8-191f596c460a-1796052885092",
+                  "documentType": "submissionDocuments",
+                  "title": "anexa 8.signed.pdf",
+                  "description": "-ANEXA 8",
+                  "url": "http://storage.mtender.gov.md/get/5daf71c6-6f50-4f95-8ec8-191f596c460a-1796052885092",
+                  "datePublished": "2026-12-03T08:00:00Z",
+                  "relatedLots": ["6d87304d-dc1e-4824-b6d2-cff23a398d53"]
+                },
+                {
+                  "id": "c38454be-8e43-4642-8da2-229b80863fda-1796052887460",
+                  "documentType": "submissionDocuments",
+                  "title": "anexa 12 (paza tehnica) 3 ani 2026.signed.pdf",
+                  "description": "-ANEXA 12",
+                  "url": "http://storage.mtender.gov.md/get/c38454be-8e43-4642-8da2-229b80863fda-1796052887460",
+                  "datePublished": "2026-12-03T08:00:00Z",
+                  "relatedLots": ["6d87304d-dc1e-4824-b6d2-cff23a398d53"]
+                },
+                {
+                  "id": "f2a5bf76-00f0-47f4-bbd0-ae972c4afd2d-1796052885422",
+                  "documentType": "submissionDocuments",
+                  "title": "anexa 22.signed.pdf",
+                  "description": "-ANEXA 22",
+                  "url": "http://storage.mtender.gov.md/get/f2a5bf76-00f0-47f4-bbd0-ae972c4afd2d-1796052885422",
+                  "datePublished": "2026-12-03T08:00:00Z",
+                  "relatedLots": ["6d87304d-dc1e-4824-b6d2-cff23a398d53"]
+                },
+                {
+                  "id": "132ab45b-5e8a-467e-a26b-9b5c1a548927-1796052886966",
+                  "documentType": "submissionDocuments",
+                  "title": "anexa 23.signed.pdf",
+                  "description": "-ANEXA 23",
+                  "url": "http://storage.mtender.gov.md/get/132ab45b-5e8a-467e-a26b-9b5c1a548927-1796052886966",
+                  "datePublished": "2026-12-03T08:00:00Z",
+                  "relatedLots": ["6d87304d-dc1e-4824-b6d2-cff23a398d53"]
+                },
+                {
+                  "id": "085977f4-b90b-46e9-9f2a-0f3ca08108f0-1796052887939",
+                  "documentType": "submissionDocuments",
+                  "title": "anexa nr. 12 experienta  10 ani.signed.pdf",
+                  "description": "-ANEXA 12",
+                  "url": "http://storage.mtender.gov.md/get/085977f4-b90b-46e9-9f2a-0f3ca08108f0-1796052887939",
+                  "datePublished": "2026-12-03T08:00:00Z",
+                  "relatedLots": ["6d87304d-dc1e-4824-b6d2-cff23a398d53"]
+                },
+                {
+                  "id": "519b5852-5bfd-4d57-bdbf-4b522b934abf-1796052888519",
+                  "documentType": "submissionDocuments",
+                  "title": "autorizatia 2022-2027.signed.pdf",
+                  "description": "-AUTORIZATIA",
+                  "url": "http://storage.mtender.gov.md/get/519b5852-5bfd-4d57-bdbf-4b522b934abf-1796052888519",
+                  "datePublished": "2026-12-03T08:00:00Z",
+                  "relatedLots": ["6d87304d-dc1e-4824-b6d2-cff23a398d53"]
+                },
+                {
+                  "id": "14d6055f-3d79-40b9-9540-a1b9f1f6c4ad-1796052887119",
+                  "documentType": "submissionDocuments",
+                  "title": "beneficiar modificat.signed.pdf",
+                  "description": "-BENEFICIAR",
+                  "url": "http://storage.mtender.gov.md/get/14d6055f-3d79-40b9-9540-a1b9f1f6c4ad-1796052887119",
+                  "datePublished": "2026-12-03T08:00:00Z",
+                  "relatedLots": ["6d87304d-dc1e-4824-b6d2-cff23a398d53"]
+                },
+                {
+                  "id": "7eeecd49-f8e1-4835-8440-f70f2f608720-1796052888128",
+                  "documentType": "submissionDocuments",
+                  "title": "certificat de inregistrare.signed.pdf",
+                  "description": "-CERTIFICAT DE INREGISTRARE",
+                  "url": "http://storage.mtender.gov.md/get/7eeecd49-f8e1-4835-8440-f70f2f608720-1796052888128",
+                  "datePublished": "2026-12-03T08:00:00Z",
+                  "relatedLots": ["6d87304d-dc1e-4824-b6d2-cff23a398d53"]
+                },
+                {
+                  "id": "45616625-8837-482b-8304-e296cb6e9a8b-1796052887145",
+                  "documentType": "submissionDocuments",
+                  "title": "conturi bancare 2021.signed.pdf",
+                  "description": "-CONTURI BANCARE",
+                  "url": "http://storage.mtender.gov.md/get/45616625-8837-482b-8304-e296cb6e9a8b-1796052887145",
+                  "datePublished": "2026-12-03T08:00:00Z",
+                  "relatedLots": ["6d87304d-dc1e-4824-b6d2-cff23a398d53"]
+                },
+                {
+                  "id": "f740f49f-039d-4e48-9809-5608d079a2fa-1796052887334",
+                  "documentType": "submissionDocuments",
+                  "title": "declarație  de eligibilitate.signed.pdf",
+                  "description": "-DECLARATIE ELIGIBITATE",
+                  "url": "http://storage.mtender.gov.md/get/f740f49f-039d-4e48-9809-5608d079a2fa-1796052887334",
+                  "datePublished": "2026-12-03T08:00:00Z",
+                  "relatedLots": ["6d87304d-dc1e-4824-b6d2-cff23a398d53"]
+                },
+                {
+                  "id": "a8f7fbe4-c2d4-46d9-8890-3cc970ca8fe3-1796052888096",
+                  "documentType": "submissionDocuments",
+                  "title": "declaratie echipajului 3-5min.signed.pdf",
+                  "description": "-DECLARATIE GRUPE OPERATIVE",
+                  "url": "http://storage.mtender.gov.md/get/a8f7fbe4-c2d4-46d9-8890-3cc970ca8fe3-1796052888096",
+                  "datePublished": "2026-12-03T08:00:00Z",
+                  "relatedLots": ["6d87304d-dc1e-4824-b6d2-cff23a398d53"]
+                },
+                {
+                  "id": "0889b0a5-309e-431c-b0bf-3ec3a51f6efd-1796052885428",
+                  "documentType": "submissionDocuments",
+                  "title": "extras 25.03.2026.signed.pdf",
+                  "description": "-EXTRAS",
+                  "url": "http://storage.mtender.gov.md/get/0889b0a5-309e-431c-b0bf-3ec3a51f6efd-1796052885428",
+                  "datePublished": "2026-12-03T08:00:00Z",
+                  "relatedLots": ["6d87304d-dc1e-4824-b6d2-cff23a398d53"]
+                },
+                {
+                  "id": "fc48c6b0-ee75-49ab-ad2f-665bcbb27e6f-1796052888182",
+                  "documentType": "submissionDocuments",
+                  "title": "garantia.signed.pdf",
+                  "description": "-GARANTIA",
+                  "url": "http://storage.mtender.gov.md/get/fc48c6b0-ee75-49ab-ad2f-665bcbb27e6f-1796052888182",
+                  "datePublished": "2026-12-03T08:00:00Z",
+                  "relatedLots": ["6d87304d-dc1e-4824-b6d2-cff23a398d53"]
+                },
+                {
+                  "id": "fd910abb-b194-4e9e-960d-c19bdc3c7c2e-1796053175381",
+                  "documentType": "submissionDocuments",
+                  "title": "certificat fisc - 26.11.2026-11.12.2026.signed.pdf",
+                  "description": "-CERTIFICAT FISC",
+                  "url": "http://storage.mtender.gov.md/get/fd910abb-b194-4e9e-960d-c19bdc3c7c2e-1796053175381",
+                  "datePublished": "2026-12-03T08:00:00Z",
+                  "relatedLots": ["6d87304d-dc1e-4824-b6d2-cff23a398d53"]
+                }
+              ],
+              "relatedLots": ["6d87304d-dc1e-4824-b6d2-cff23a398d53"]
+            }
+          ]
+        },
+        "hasPreviousNotice": true,
+        "purposeOfNotice": {
+          "isACallForCompetition": true
+        },
+        "relatedProcesses": [
+          {
+            "id": "bed5dc91-e7f0-11f1-8521-8f77834f89b9",
+            "relationship": ["parent"],
+            "scheme": "ocid",
+            "identifier": "ocds-b3wdp1-MD-1795515379466",
+            "uri": "https://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1795515379466/ocds-b3wdp1-MD-1795515379466"
+          },
+          {
+            "id": "bed5dc92-e7f0-11f1-8521-8f77834f89b9",
+            "relationship": ["planning"],
+            "scheme": "ocid",
+            "identifier": "ocds-b3wdp1-MD-1795515379466-PN-1795515379466",
+            "uri": "https://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1795515379466/ocds-b3wdp1-MD-1795515379466-PN-1795515379466"
+          }
+        ]
+      }
+    }
+  ],
+  "actualReleases": [
+    {
+      "ocid": "ocds-b3wdp1-MD-1795515379466-EV-1795515660343",
+      "uri": "http://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1795515379466/ocds-b3wdp1-MD-1795515379466-EV-1795515660343"
+    }
+  ]
+}
