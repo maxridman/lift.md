@@ -1,7 +1,8 @@
 import { z } from "zod";
 
-import { type ActorContext, authorize } from "@/platform/actor";
+import { type ActorContext, authorize, can } from "@/platform/actor";
 import type { DbExecutor } from "@/platform/db/transaction";
+import { addDays, chisinauTimeOn } from "@/platform/dates";
 import { isUuid } from "@/platform/ids";
 import type { JsonValue } from "@/platform/json";
 import { decodeCursor, encodeCursor, type Page } from "@/platform/pagination";
@@ -9,6 +10,8 @@ import { decodeCursor, encodeCursor, type Page } from "@/platform/pagination";
 import {
   type AuditRow,
   insertAuditRow,
+  selectAuditActorIds,
+  selectAuditLog,
   selectEntityHistory,
   selectLastActionAt,
 } from "../db/audit-log";
@@ -147,4 +150,116 @@ export async function lastActionAt(
 ): Promise<Date | null> {
   entrySchema.pick({ action: true, entityType: true, entityId: true }).parse(entry);
   return selectLastActionAt(tx, entry.entityType, entry.entityId, entry.action);
+}
+
+/**
+ * The modules whose actions the Audit page can filter by: the first segment
+ * of `action`. A module that starts auditing goes here and in `audit.modules`.
+ */
+export const AUDIT_MODULES = [
+  "admin",
+  "backups",
+  "bank",
+  "billing",
+  "companydir",
+  "documents",
+  "files",
+  "identity",
+  "mail",
+  "notifications",
+  "payroll",
+  "printing",
+  "procurement",
+  "projects",
+  "register",
+  "reporting",
+  "roster",
+  "sales",
+  "servicing",
+  "tasks",
+  "telegram",
+  "tenders",
+] as const;
+
+export type AuditModule = (typeof AUDIT_MODULES)[number];
+
+const MODULE_SET: ReadonlySet<string> = new Set(AUDIT_MODULES);
+
+export function isAuditModule(value: string): value is AuditModule {
+  return MODULE_SET.has(value);
+}
+
+/** One entry of the whole log: no before/after values, IP or user agent. */
+export type AuditListItem = Pick<
+  AuditRow,
+  | "id"
+  | "occurredAt"
+  | "actorType"
+  | "actorId"
+  | "onBehalfOf"
+  | "action"
+  | "entityType"
+  | "entityId"
+  | "reason"
+>;
+
+const isoDay = z.iso.date();
+
+export const searchAuditSchema = z.object({
+  actor: z.union([z.literal("system"), z.uuid()]).optional(),
+  modules: z.array(z.enum(AUDIT_MODULES)).max(AUDIT_MODULES.length).optional(),
+  /** Chisinau days, both included. */
+  from: isoDay.optional(),
+  to: isoDay.optional(),
+  q: z.string().trim().max(200).optional(),
+  limit: z.int().min(1).max(200).default(50),
+  cursor: z.string().nullish(),
+});
+
+/**
+ * Administration > Audit: the whole log, newest first (plan audit-log-page).
+ * Payroll entries only for payroll readers, as in `history` (ADR-061);
+ * personal mail and My Files entries only for the person who made them.
+ */
+export async function searchAudit(
+  ctx: ActorContext,
+  input: z.input<typeof searchAuditSchema>,
+  db: DbExecutor,
+): Promise<Page<AuditListItem>> {
+  authorize(ctx, "audit.read");
+  const query = searchAuditSchema.parse(input);
+  const cursor = decodeCursor(query.cursor);
+  const beforeId = cursor ? Number(cursor.id) : undefined;
+  const rows = await selectAuditLog(db, {
+    actor: query.actor,
+    modules: query.modules,
+    since: query.from ? chisinauTimeOn(query.from, 0) : undefined,
+    until: query.to ? chisinauTimeOn(addDays(query.to, 1), 0) : undefined,
+    text: query.q || undefined,
+    payroll: can(ctx, "payroll.read"),
+    viewerId: ctx.kind === "user" ? ctx.userId : null,
+    beforeId: beforeId !== undefined && Number.isSafeInteger(beforeId) ? beforeId : undefined,
+    limit: query.limit + 1,
+  });
+  const items: AuditListItem[] = rows.slice(0, query.limit).map((row) => ({
+    id: row.id,
+    occurredAt: row.occurredAt,
+    actorType: row.actorType,
+    actorId: row.actorId,
+    onBehalfOf: row.onBehalfOf,
+    action: row.action,
+    entityType: row.entityType,
+    entityId: row.entityId,
+    reason: row.reason,
+  }));
+  const last = items.at(-1);
+  const nextCursor =
+    rows.length > query.limit && last ? encodeCursor({ k: [], id: String(last.id) }) : null;
+  return { items, nextCursor };
+}
+
+/** The ids of everyone with an entry, for the Audit page's person filter. */
+export async function auditActors(ctx: ActorContext, db: DbExecutor): Promise<string[]> {
+  authorize(ctx, "audit.read");
+  return selectAuditActorIds(db);
 }

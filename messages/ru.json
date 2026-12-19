@@ -610,7 +610,8 @@
     "settingsMessages": "Сообщения и Печать",
     "tenderRules": "Поиск Тендеров",
     "adminTabs": "Страницы раздела",
-    "groupSystem": "Система"
+    "groupSystem": "Система",
+    "auditLog": "Аудит"
   },
   "settingsPage": {
     "description": "Данные компании, НДС, банк, зарплаты, тендеры и сообщения в одном месте."
@@ -1864,7 +1865,65 @@
       "tasks_task_create": "Задача поставлена",
       "tasks_task_link": "Задача привязана к лифту или проекту",
       "tasks_task_status": "Статус задачи изменён",
-      "tasks_task_update": "Задача изменена"
+      "tasks_task_update": "Задача изменена",
+      "backups_dump_downloaded": "Резервная копия скачана"
+    },
+    "page": {
+      "title": "Аудит",
+      "description": "Все записанные изменения и скачивания в CRM: кто, что и когда. Записи нельзя изменить или удалить.",
+      "when": "Когда",
+      "who": "Кто",
+      "action": "Действие",
+      "object": "Объект",
+      "note": "Примечание",
+      "module": "Раздел",
+      "period": "Период",
+      "search": "Поиск по id объекта или примечанию",
+      "empty": "Записей не найдено",
+      "emptyHint": "Измените или сбросьте фильтры.",
+      "formerUser": "Бывший пользователь",
+      "viaTelegram": "{name} (Telegram)"
+    },
+    "modules": {
+      "admin": "Администрирование",
+      "backups": "Резервные копии",
+      "bank": "Банк",
+      "billing": "Биллинг",
+      "companydir": "Госреестр",
+      "documents": "Документы",
+      "files": "Файлы",
+      "identity": "Пользователи и доступ",
+      "mail": "Почта",
+      "notifications": "Уведомления",
+      "payroll": "Зарплата",
+      "printing": "Печать наклеек",
+      "procurement": "Закупки",
+      "projects": "Проекты",
+      "register": "Реестр",
+      "reporting": "Отчёты",
+      "roster": "Графики",
+      "sales": "Продажи",
+      "servicing": "Обслуживание",
+      "tasks": "Задачи",
+      "telegram": "Telegram",
+      "tenders": "Тендеры"
+    },
+    "entities": {
+      "backup_dump": "Резервная копия базы",
+      "bank_transaction": "Банковская операция",
+      "building": "Здание",
+      "client": "Клиент",
+      "contract": "Договор",
+      "elevator": "Лифт",
+      "file": "Файл",
+      "invoice": "Счёт-фактура",
+      "payment": "Платёж",
+      "project": "Проект",
+      "role": "Роль",
+      "statement": "Акт выполненных работ",
+      "task": "Задача",
+      "tender": "Тендер",
+      "user": "Пользователь"
     }
   },
   "servicing": {

@@ -610,7 +610,8 @@
     "settingsMessages": "Mesaje și Imprimare",
     "tenderRules": "Căutare Licitații",
     "adminTabs": "Paginile acestei secțiuni",
-    "groupSystem": "Sistem"
+    "groupSystem": "Sistem",
+    "auditLog": "Audit"
   },
   "settingsPage": {
     "description": "Datele companiei, TVA, banca, salariile, licitațiile și mesajele, într-un singur loc."
@@ -1864,7 +1865,65 @@
       "tasks_task_create": "Sarcină dată",
       "tasks_task_link": "Sarcină legată de un lift sau proiect",
       "tasks_task_status": "Starea sarcinii schimbată",
-      "tasks_task_update": "Sarcină modificată"
+      "tasks_task_update": "Sarcină modificată",
+      "backups_dump_downloaded": "Copie de rezervă descărcată"
+    },
+    "page": {
+      "title": "Audit",
+      "description": "Toate modificările și descărcările înregistrate în CRM: cine, ce și când. Înregistrările nu pot fi modificate sau șterse.",
+      "when": "Când",
+      "who": "Cine",
+      "action": "Acțiune",
+      "object": "Obiect",
+      "note": "Notă",
+      "module": "Modul",
+      "period": "Perioadă",
+      "search": "Căutare după id-ul obiectului sau notă",
+      "empty": "Nicio înregistrare găsită",
+      "emptyHint": "Schimbați sau ștergeți filtrele.",
+      "formerUser": "Fost utilizator",
+      "viaTelegram": "{name} (Telegram)"
+    },
+    "modules": {
+      "admin": "Administrare",
+      "backups": "Copii de rezervă",
+      "bank": "Bancă",
+      "billing": "Facturare",
+      "companydir": "Registrul de stat",
+      "documents": "Documente",
+      "files": "Fișiere",
+      "identity": "Utilizatori și acces",
+      "mail": "Poștă",
+      "notifications": "Notificări",
+      "payroll": "Salarii",
+      "printing": "Imprimare etichete",
+      "procurement": "Achiziții",
+      "projects": "Proiecte",
+      "register": "Registru",
+      "reporting": "Rapoarte",
+      "roster": "Grafice",
+      "sales": "Vânzări",
+      "servicing": "Deservire",
+      "tasks": "Sarcini",
+      "telegram": "Telegram",
+      "tenders": "Licitații"
+    },
+    "entities": {
+      "backup_dump": "Copie de rezervă a bazei de date",
+      "bank_transaction": "Tranzacție bancară",
+      "building": "Clădire",
+      "client": "Client",
+      "contract": "Contract",
+      "elevator": "Ascensor",
+      "file": "Fișier",
+      "invoice": "Factură",
+      "payment": "Plată",
+      "project": "Proiect",
+      "role": "Rol",
+      "statement": "Act de lucrări",
+      "task": "Sarcină",
+      "tender": "Licitație",
+      "user": "Utilizator"
     }
   },
   "servicing": {

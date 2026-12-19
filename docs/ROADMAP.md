@@ -469,3 +469,14 @@ flowchart LR
 - [x] 5. With the default settings, a notice written at 22:00 Chisinau is sent at 08:00 and the sixth notice within 10 minutes becomes one "N more" message; own quiet hours (across midnight, switched off) and limits (no limit) follow the person's choice. *(`telegram/engine/quiet.test.ts`, integration with a fixed clock)*
 - [x] 6. Standard gate green; reviews recorded; verification loop and ECC audit saved. *([audits/TELEGRAM-BELL-NOTICES.md](audits/TELEGRAM-BELL-NOTICES.md); CI on PR #147)*
 - [ ] 7. Live: Max gets a project task and a tender notice in Telegram on crm.lift.md. *(Max)*
+
+## Administration > Audit (whole audit log in one place)
+
+Plan: [audit-log-page.plan.md](../.claude/plans/audit-log-page.plan.md), confirmed by Max 2026-12-19 (ADR-067 amended).
+
+- [x] 1. A Global Admin opens Administration > Audit and sees the newest entries first, 50 a page, with who, action, object and note. *(`audit-search.test.ts`, `audit-screen.test.tsx`)*
+- [x] 2. Filters by person (or the system), module, period (Chisinau days) and text narrow the list; wildcards are literal; the URL keeps them. *(`audit-search.test.ts`)*
+- [x] 3. Without `audit.read` the services refuse and the page is 404 with no menu link; payroll entries only with `payroll.read`; personal mail and Files entries only to their author. *(`audit-search.test.ts`, `permission-coverage.test.ts`)*
+- [x] 4. The Backup Downloaded notice opens the Audit page filtered to backups. *(`describe.test.ts`)*
+- [x] 5. lint, format, typecheck, i18n, sql:check, unit, integration and build pass. *(local 2026-12-19; CI on the PR)*
+- [ ] 6. Live: Max opens the notice on crm.lift.md and sees who downloaded the backup. *(Max)*

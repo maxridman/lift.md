@@ -42,6 +42,7 @@ import {
   Milestone,
   BadgeDollarSign,
   IdCard,
+  ScrollText,
   SlidersHorizontal,
   SearchCheck,
   MessageSquareText,
@@ -435,6 +436,13 @@ export function AppFrame({
             href: "/admin/company-register",
             icon: DatabaseZap,
             permission: "companydir.sync",
+          },
+          {
+            id: "audit",
+            label: t("auditLog"),
+            href: "/admin/audit",
+            icon: ScrollText,
+            permission: "audit.read",
           },
           {
             id: "settings",

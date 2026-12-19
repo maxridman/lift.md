@@ -94,6 +94,7 @@ describe("describeNotice (ADR-097)", () => {
     expect(href("projects.task.assigned")).toBe(`/projects/${ID}?task=${ID2}`);
     expect(href("procurement.goods.received")).toBe(`/procurement/requests/${ID}`);
     expect(href("tenders.suggestions.new")).toBe("/procurement/tenders");
+    expect(href("backups.dump.downloaded")).toBe("/admin/audit?f.module=backups");
     expect(href("tenders.tender.changed")).toBe(`/procurement/tenders/${ID}`);
     expect(href("tasks.task.done")).toBe(`/tasks?task=${ID}`);
     expect(href("sales.offer.decided")).toBe(`/sales/opportunities/${ID}`);
