@@ -66,6 +66,12 @@ export function checkSession(
   const { lifetimeMs, idleMs } = sessionPolicy(sessionClass, origin, session.remember ?? false);
   const quiet = now.getTime() - session.lastSeenAt.getTime();
   if (idleMs !== null && quiet >= idleMs) return { kind: "idle" };
+  // A session longer than its role now allows (a remembered office device whose
+  // user became Admin or Accounting) is cut back to the role's lifetime at once.
+  const longest = now.getTime() + lifetimeMs;
+  if (session.expiresAt.getTime() > longest) {
+    return { kind: "active", refresh: { expiresAt: new Date(longest) } };
+  }
   return {
     kind: "active",
     refresh: quiet >= REFRESH_AFTER_MS ? { expiresAt: new Date(now.getTime() + lifetimeMs) } : null,

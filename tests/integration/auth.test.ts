@@ -291,6 +291,9 @@ describeWithDb("auth flows", () => {
       .filter((c) => c.startsWith("lift.session_token="))
       .at(-1);
     expect(Number(/Max-Age=(\d+)/.exec(setCookie ?? "")?.[1])).toBeGreaterThan(29 * 86400);
+    expect(setCookie).toMatch(/HttpOnly/i);
+    expect(setCookie).toMatch(/SameSite=Lax/i);
+    expect(setCookie).toMatch(/Path=\//);
     // The session slides by 30 days, not 7.
     await db.execute(
       sql`UPDATE identity.session SET updated_at = now() - interval '1 hour', expires_at = now() + interval '1 day'
