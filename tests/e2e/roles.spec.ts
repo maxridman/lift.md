@@ -28,7 +28,12 @@ test("the Global Admin creates and edits a custom role, then offers it to users"
 
   // Sections other than the current page's start folded for a Global Admin.
   await page.getByRole("button", { name: "Administration", exact: true }).click();
-  await page.getByRole("link", { name: "Roles" }).first().click();
+  // One menu link for Users & Roles; the Roles tab sits above the Users page (ADR-067).
+  await page.getByRole("link", { name: "Users & Roles" }).click();
+  await page
+    .getByRole("navigation", { name: "Pages of this section" })
+    .getByRole("link", { name: "Roles", exact: true })
+    .click();
   await expect(page.getByRole("heading", { name: "Roles", level: 1 })).toBeVisible();
   await page.getByRole("link", { name: "Global Admin", exact: true }).click();
   await expect(page.getByText("always has every permission").first()).toBeVisible();

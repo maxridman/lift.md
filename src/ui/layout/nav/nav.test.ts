@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { PermissionCode } from "@/platform/actor";
 
 import {
+  activeItemHref,
   activeNavHref,
   activeSectionId,
   filterNav,
@@ -142,6 +143,40 @@ describe("activeNavHref", () => {
     );
     expect(activeNavHref(hrefs, "/ui-preview")).toBe("/ui-preview");
     expect(activeNavHref(hrefs, "/other")).toBeUndefined();
+  });
+});
+
+describe("activeItemHref", () => {
+  const items = [
+    { id: "payroll", label: "Payroll", href: "/payroll", icon: Icon },
+    { id: "tenders", label: "Tenders", href: "/procurement/tenders", icon: Icon },
+    {
+      id: "users",
+      label: "Users & Roles",
+      href: "/admin/users",
+      icon: Icon,
+      matches: ["/admin/roles"],
+    },
+    {
+      id: "settings",
+      label: "Settings",
+      href: "/admin/settings",
+      icon: Icon,
+      matches: ["/payroll/settings", "/procurement/tenders/settings"],
+    },
+  ];
+
+  it("highlights the item whose own href or extra path matches", () => {
+    expect(activeItemHref(items, "/admin/roles/new")).toBe("/admin/users");
+    expect(activeItemHref(items, "/admin/settings")).toBe("/admin/settings");
+    expect(activeItemHref(items, "/payroll/settings")).toBe("/admin/settings");
+  });
+
+  it("lets the longest match win over a shorter href", () => {
+    expect(activeItemHref(items, "/procurement/tenders/settings")).toBe("/admin/settings");
+    expect(activeItemHref(items, "/procurement/tenders/42")).toBe("/procurement/tenders");
+    expect(activeItemHref(items, "/payroll/2026-11")).toBe("/payroll");
+    expect(activeItemHref(items, "/elsewhere")).toBeUndefined();
   });
 });
 

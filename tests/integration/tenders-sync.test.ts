@@ -108,6 +108,23 @@ describeWithDb("tenders sync", () => {
     expect(audit.map((a) => a.action)).toEqual(["tenders.sync.done", "tenders.sync.done"]);
   });
 
+  it("stops after its time budget and goes on from the cursor next run", async () => {
+    const filler = loadFixture(Object.values(NOT_MATCHING)[0]!);
+    for (let i = 0; i < 150; i += 1) {
+      const at = new Date(Date.UTC(2026, 11, 17, 0, i)).toISOString();
+      feed.put(`ocds-b3wdp1-MD-9${String(i).padStart(12, "0")}`, filler, at);
+    }
+    let calls = 0;
+    // The first reading of the clock starts the run; every later one is 41 minutes on.
+    const late = () => (calls++ === 0 ? NOW : new Date(NOW.getTime() + 41 * 60_000));
+    expect(await sync({ now: late })).toMatchObject({
+      outcome: "done",
+      counts: { read: 100 },
+      cursor: new Date(Date.UTC(2026, 11, 17, 0, 99)).toISOString(),
+    });
+    expect(await sync()).toMatchObject({ outcome: "done", counts: { read: 62, created: 7 } });
+  });
+
   it("follows a kept tender when MTender changes its deadline", async () => {
     await sync();
     const changed = loadFixture(MATCHING.openMaintenance) as {

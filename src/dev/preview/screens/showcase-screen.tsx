@@ -36,6 +36,7 @@ import {
   MonthStrip,
   RosterGrid,
   PageHeader,
+  RouteTabs,
   RadioGroup,
   Select,
   ProgressBar,
@@ -546,6 +547,13 @@ export function ShowcaseScreen() {
             { value: "a", label: "Detalii", content: <Card>A</Card> },
             { value: "b", label: "Istoric", count: 12, content: <Card>B</Card> },
             { value: "c", label: "Fișiere", disabled: true },
+          ]}
+        />
+        <RouteTabs
+          label="Pagini"
+          tabs={[
+            { href: "/ui-preview", label: "Componente" },
+            { href: "/ui-preview/screens/clients", label: "Clienți" },
           ]}
         />
       </Section>

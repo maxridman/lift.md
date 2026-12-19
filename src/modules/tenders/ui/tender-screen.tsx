@@ -377,6 +377,7 @@ export function TenderScreen({
               name: "platform",
               label: t("platform"),
               kind: "select",
+              hint: t("platformHint"),
               options: [...new Set([...tender.platforms, ...(p.platform ? [p.platform] : [])])].map(
                 (v) => ({ value: v, label: v }),
               ),

@@ -23,10 +23,12 @@ export class MtenderError extends Error {
   }
 }
 
+// Past the last change MTender answers `{}` (checked 2026-12-19): no data means nothing new.
 const changedPage = z.object({
   data: z
     .array(z.object({ ocid: z.string().regex(PROCESS_ID), date: z.string().min(1).max(64) }))
-    .max(1000),
+    .max(1000)
+    .default([]),
   offset: z.string().min(1).max(64).nullish(),
 });
 

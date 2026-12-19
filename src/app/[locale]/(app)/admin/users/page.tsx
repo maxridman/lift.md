@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { setRequestLocale } from "next-intl/server";
 
+import { redirect } from "@/i18n/navigation";
 import { currentActor, listUsers } from "@/modules/identity";
 import { UsersScreen } from "@/modules/identity/ui/users-screen";
 import { can } from "@/platform/actor";
@@ -9,6 +10,7 @@ import { getDb } from "@/platform/db";
 import { newId } from "@/platform/ids";
 
 import { roleOptions } from "../../_lib/role-labels";
+import { AdminTabs, firstAllowedSibling } from "../_lib/admin-tabs";
 
 export const dynamic = "force-dynamic";
 
@@ -17,19 +19,28 @@ export default async function UsersPage({ params }: { params: Promise<{ locale: 
   const { locale } = await params;
   setRequestLocale(locale);
   const actor = await currentActor(await headers(), newId());
-  if (!actor || !can(actor, "identity.user.manage")) notFound();
+  if (!actor) notFound();
+  if (!can(actor, "identity.user.manage")) {
+    // The menu's "Users & Roles" link lands here; send those without this page to its sibling.
+    const sibling = firstAllowedSibling(actor, "people");
+    if (!sibling) notFound();
+    return redirect({ href: sibling, locale });
+  }
   const users = await listUsers(getDb(), actor);
   return (
-    <UsersScreen
-      roles={await roleOptions(actor, locale)}
-      users={users.map((u) => ({
-        id: u.id,
-        name: u.name,
-        email: u.email,
-        phoneNumber: u.phoneNumber,
-        role: u.role,
-        status: u.status,
-      }))}
-    />
+    <>
+      <AdminTabs actor={actor} locale={locale} set="people" />
+      <UsersScreen
+        roles={await roleOptions(actor, locale)}
+        users={users.map((u) => ({
+          id: u.id,
+          name: u.name,
+          email: u.email,
+          phoneNumber: u.phoneNumber,
+          role: u.role,
+          status: u.status,
+        }))}
+      />
+    </>
   );
 }
