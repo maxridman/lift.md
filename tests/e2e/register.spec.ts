@@ -135,7 +135,9 @@ test("the global search finds the client and its elevator", async ({ page }) => 
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("combobox").fill(`Test ${stamp}`);
   await expect(
-    dialog.getByRole("option", { name: new RegExp(`^L-\\d{6}.*${clientName}`) }),
+    dialog.getByRole("option", {
+      name: new RegExp(`^[A-Z]{2} \\d{4,6} [PCFETX] \\d{1,3}.*${clientName}`),
+    }),
   ).toBeVisible();
   await dialog.getByRole("option", { name: new RegExp(`^${clientName}`) }).click();
   await expect(page.getByRole("heading", { name: clientName, level: 1 })).toBeVisible();
