@@ -3343,8 +3343,10 @@ describeWithDb("telegram lift picker", () => {
       )!;
       expect(notice.payload).toMatchObject({ kind: "assigned", dueOn: "2026-12-19" });
       const input = { eventId: notice.event_id, payload: notice.payload };
-      expect(await sendTaskNotice(db, input)).toBe("sent");
-      expect(await sendTaskNotice(db, input)).toBe("duplicate");
+      // 14:10 Chisinau: outside the default quiet hours (ADR-097).
+      const day = { now: () => at(6010) };
+      expect(await sendTaskNotice(db, input, day)).toBe("sent");
+      expect(await sendTaskNotice(db, input, day)).toBe("duplicate");
       await flush(at(6010));
       const dm = lastSent(tech2.id);
       expect(dm.text).toContain("Новая задача");
@@ -3354,10 +3356,11 @@ describeWithDb("telegram lift picker", () => {
       // Someone not linked to Telegram keeps the CRM bell only.
       const offline = await createUser(db, { role: "technician" });
       expect(
-        await sendTaskNotice(db, {
-          eventId: newId(),
-          payload: { ...notice.payload, userId: offline },
-        }),
+        await sendTaskNotice(
+          db,
+          { eventId: newId(), payload: { ...notice.payload, userId: offline } },
+          day,
+        ),
       ).toBe("unlinked");
       // Done in the private chat closes the task.
       expect(

@@ -58,7 +58,7 @@ describeWithDb("tenders sync", () => {
       sql`TRUNCATE tenders.participation_lot, tenders.participation, tenders.tender CASCADE`,
     );
     await db.execute(
-      sql`UPDATE tenders.sync_state SET cursor = NULL, started_at = NULL, finished_at = NULL, last_error = NULL`,
+      sql`UPDATE tenders.sync_state SET cursor = NULL, started_at = NULL, finished_at = NULL, last_ok_at = NULL, last_error = NULL`,
     );
     feed = createFakeTenderFeed();
     let minute = 0;
@@ -123,6 +123,18 @@ describeWithDb("tenders sync", () => {
       cursor: new Date(Date.UTC(2026, 11, 17, 0, 99)).toISOString(),
     });
     expect(await sync()).toMatchObject({ outcome: "done", counts: { read: 62, created: 7 } });
+  });
+
+  it("says since when its tenders are new: the last good run, across a failed one", async () => {
+    const T1 = new Date("2026-12-19T05:00:00Z");
+    const T3 = new Date("2026-12-19T07:00:00Z");
+    expect(await sync({ now: () => T1 })).toMatchObject({ outcome: "done", since: new Date(0) });
+    feed.fail("down");
+    expect(await sync({ now: () => new Date("2026-12-19T06:00:00Z") })).toMatchObject({
+      outcome: "failed",
+    });
+    feed.fail(null);
+    expect(await sync({ now: () => T3 })).toMatchObject({ outcome: "done", since: T1 });
   });
 
   it("follows a kept tender when MTender changes its deadline", async () => {

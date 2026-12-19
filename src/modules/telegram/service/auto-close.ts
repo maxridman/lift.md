@@ -21,6 +21,7 @@ import {
   selectVisitsToClean,
 } from "../db/visits";
 import { botText, linkLocale } from "../engine/texts";
+import { telegramRecipient } from "./notices";
 import { queueMessage } from "./outbound";
 import { VISIT_CLOSED } from "./visit-events";
 import { refreshCard, visitCardFacts } from "./visits";
@@ -89,12 +90,21 @@ export async function sweepAutoClose(db: Db, deps: { now?: () => Date } = {}): P
       });
       const heads = await listPermissionHolders(tx, bot, { permission: HEAD_PERMISSION });
       for (const userId of heads) {
-        const link = await selectLiveLinkByUser(tx, userId);
-        if (!link) continue;
+        // At 20:00 by design, so no quiet hours or limit; the person's Field service
+        // switch for Telegram still applies (ADR-097).
+        const recipient = await telegramRecipient(tx, {
+          userId,
+          category: "field",
+          permission: HEAD_PERMISSION,
+          job: "telegram.auto-close",
+          requestId,
+          now: at,
+        });
+        if (typeof recipient === "string") continue;
         await queueMessage(tx, {
           cause: ["visit-auto-close", visitRow.id, userId],
-          tgChatId: link.tgUserId,
-          text: botText(linkLocale(link))("visitAutoClosed", { lift }),
+          tgChatId: recipient.tgChatId,
+          text: botText(recipient.locale)("visitAutoClosed", { lift }),
         });
       }
       return true;

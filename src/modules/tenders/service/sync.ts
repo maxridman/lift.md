@@ -57,7 +57,8 @@ export type SyncCounts = {
 
 export type SyncResult =
   | { outcome: "skipped"; reason: "running" }
-  | { outcome: "done"; counts: SyncCounts; cursor: string }
+  /** `since`: the previous good run's end (epoch before the first): tenders after it are new to people. */
+  | { outcome: "done"; counts: SyncCounts; cursor: string; since: Date }
   | { outcome: "failed"; counts: SyncCounts; error: string };
 
 export interface SyncDeps {
@@ -324,12 +325,14 @@ export async function runTenderSync(
   const counts: SyncCounts = { read: 0, matched: 0, created: 0, updated: 0, failed: 0 };
   const skipped: string[] = [];
   let cursor = "";
+  let since = new Date(0);
   try {
     const [state, setting, rules] = await Promise.all([
       selectSyncState(db, source),
       selectSetting(db),
       activeRules(db),
     ]);
+    since = state.lastOkAt ?? since;
     cursor =
       state.cursor ?? new Date(startedAt.getTime() - setting.lookbackDays * DAY_MS).toISOString();
     for (let page = 0; page < MAX_PAGES; page += 1) {
@@ -372,5 +375,5 @@ export async function runTenderSync(
     ok: true,
     error: note?.slice(0, MAX_ERROR) ?? null,
   });
-  return { outcome: "done", counts, cursor };
+  return { outcome: "done", counts, cursor, since };
 }

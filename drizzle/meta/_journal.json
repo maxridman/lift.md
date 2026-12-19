@@ -694,6 +694,13 @@
       "when": 1797691230305,
       "tag": "0098_tenders_questions_reminders",
       "breakpoints": true
+    },
+    {
+      "idx": 99,
+      "version": "7",
+      "when": 1797705925517,
+      "tag": "0099_telegram_bell_notices",
+      "breakpoints": true
     }
   ]
 }

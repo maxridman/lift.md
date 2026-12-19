@@ -453,3 +453,19 @@ flowchart LR
 - [x] 6. Daily suggestions bell and the 3-day deadline reminder are created once. *(integration)*
 - [ ] 7. Live: on crm.lift.md the first run finds at least one real elevator tender from the last 90 days, and Max checks the list. *(Max)*
 - [x] 8. Standard gate green on each PR; code, security and database reviews recorded; verification loop and ECC audit saved. *([audits/MTENDER-TENDERS.md](audits/MTENDER-TENDERS.md); CI on the PR)*
+
+## Telegram notices (CRM bell and tasks in Telegram, ADR-097)
+
+**Outcome:** every CRM bell notice and every new task also reaches the person's private Telegram chat, and each person chooses in Profile which kinds come to the bell and to Telegram, their quiet hours and their burst limit.
+
+**Plan:** [telegram-bell-notices.plan.md](../.claude/plans/telegram-bell-notices.plan.md), confirmed by Max 2026-12-19 ("Build it"); built on PR #147, in review.
+
+**Acceptance criteria:**
+- [x] 1. Every bell template has a `describeNotice` case, and the bell renders the same text and link as before. *(`notifications/service/describe.test.ts`; the `Record` type fails the build if a template has no case)*
+- [x] 2. A bell row for a linked user with the switch on queues exactly one Telegram message with the bell's words and an Open in CRM link; a repeated event queues nothing. *(integration `telegram-bell-notices.test.ts`)*
+- [x] 3. Nothing is sent to an unlinked or deactivated user, a user without the template's permission at send time, or a user who switched that kind off in Telegram; a kind switched off in the bell writes no bell row. *(integration)*
+- [x] 3a. Every template belongs to one kind; the Profile card shows only the kinds the person holds and saves each switch (no audit row). *(`categories` coverage, `settings-card.test.tsx`, integration; no e2e yet, see PROGRESS)*
+- [x] 4. `tasks.task.assigned`, `tasks.task.reminder` and `telegram.visit.auto_closed` reach Telegram once only (their own message). *(integration)*
+- [x] 5. With the default settings, a notice written at 22:00 Chisinau is sent at 08:00 and the sixth notice within 10 minutes becomes one "N more" message; own quiet hours (across midnight, switched off) and limits (no limit) follow the person's choice. *(`telegram/engine/quiet.test.ts`, integration with a fixed clock)*
+- [x] 6. Standard gate green; reviews recorded; verification loop and ECC audit saved. *([audits/TELEGRAM-BELL-NOTICES.md](audits/TELEGRAM-BELL-NOTICES.md); CI on PR #147)*
+- [ ] 7. Live: Max gets a project task and a tender notice in Telegram on crm.lift.md. *(Max)*

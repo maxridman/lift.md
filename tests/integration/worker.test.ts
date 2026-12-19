@@ -212,7 +212,8 @@ describeWithDb("worker: outbox relay and auth emails", () => {
         data: { eventType: "notifications.delivery.requested.v1" },
       },
     ]);
-    // Given up: the next pass neither retries nor notifies again.
+    // Given up: the next pass neither retries nor notifies again (and the alert has no
+    // Telegram copy that could give up in turn, ADR-097).
     expect(await relayOutbox(db, broken, subscribersOf, { onGiveUp: alertAdmins })).toEqual({
       published: 0,
       failed: 0,

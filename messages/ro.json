@@ -4240,7 +4240,9 @@
     "taskReassigned": "👤 Sarcina „{title}” a fost dată lui {name}.",
     "taskCantChange": "Nu pot schimba această sarcină. Deschideți-o în CRM: Prezentare > Sarcini.",
     "taskNoOneToAssign": "Nu am cui s-o dau: niciun alt angajat legat de Telegram.",
-    "taskAlreadyTheirs": "Această persoană are deja sarcina."
+    "taskAlreadyTheirs": "Această persoană are deja sarcina.",
+    "noticeOpen": "Deschide în CRM",
+    "noticeMore": "🔔 {count, plural, one {Încă o notificare vă așteaptă} few {Încă # notificări vă așteaptă} other {Încă # de notificări vă așteaptă}} în CRM."
   },
   "telegram": {
     "groups": {
@@ -5035,5 +5037,61 @@
     "questions": "Întrebări către autoritate",
     "questionsHint": "Clarificările cerute și răspunsurile.",
     "leadLeft": "{name} (nu mai lucrează cu licitațiile)"
+  },
+  "noticeSettings": {
+    "title": "Notificări",
+    "description": "Alegeți ce notificări primiți în clopoțelul CRM și în Telegram și când vă poate deranja Telegram.",
+    "kind": "Tip",
+    "bell": "Clopoțel CRM",
+    "telegram": "Telegram",
+    "bellFor": "Clopoțel CRM: {kind}",
+    "telegramFor": "Telegram: {kind}",
+    "empty": "Rolul dvs. nu primește notificări.",
+    "notLinked": "Mesajele Telegram încep după ce legați Telegram mai jos.",
+    "save": "Salvează",
+    "saved": "Setările notificărilor au fost salvate",
+    "kinds": {
+      "tasks": {
+        "label": "Sarcini",
+        "hint": "Sarcini primite, finalizate, mutate sau scadente; sarcini din proiecte"
+      },
+      "procurement": {
+        "label": "Achiziții",
+        "hint": "Cereri de achiziție noi, mărfuri recepționate"
+      },
+      "tenders": {
+        "label": "Licitații",
+        "hint": "Licitații noi, termene de ofertare, modificări în MTender"
+      },
+      "sales": {
+        "label": "Vânzări",
+        "hint": "Oferte de aprobat sau decise, etape de plată scadente"
+      },
+      "billing": {
+        "label": "Facturare",
+        "hint": "Acte neactualizate, refuzuri e-Factura, emailuri eșuate. Fără clopoțel puteți rata o lucrare de făcut."
+      },
+      "field": {
+        "label": "Service pe teren",
+        "hint": "Vizite închise la 20:00, grupuri Telegram noi, etichete neimprimate"
+      },
+      "technical": {
+        "label": "Alerte tehnice",
+        "hint": "Sarcini eșuate, actualizarea rapoartelor, fișiere blocate, verificări de plăți. Fără clopoțel puteți rata o problemă."
+      }
+    },
+    "quiet": {
+      "label": "Ore de liniște",
+      "hint": "Mesajele Telegram așteaptă sfârșitul orelor de liniște. Clopoțelul le arată imediat.",
+      "from": "De la",
+      "to": "Până la",
+      "same": "Alegeți ore diferite."
+    },
+    "burst": {
+      "label": "Maximum, în 10 minute",
+      "limit": "{count} mesaje Telegram",
+      "none": "Fără limită",
+      "hint": "Ce depășește limita vine într-un singur mesaj: „încă N notificări în CRM”."
+    }
   }
 }
