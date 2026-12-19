@@ -350,19 +350,40 @@ export async function updateSyncState(
 }
 
 /** Tenders we take part in that are still being prepared or submitted (deadline reminders). */
-export async function selectActiveParticipations(
-  db: DbExecutor,
-): Promise<(Pick<TenderRow, "id" | "title" | "bidDeadline"> & { leadUserId: string | null })[]> {
+export async function selectActiveParticipations(db: DbExecutor): Promise<
+  (Pick<TenderRow, "id" | "title" | "bidDeadline"> & {
+    leadUserId: string | null;
+    remindedDays: number | null;
+  })[]
+> {
   return db
     .select({
       id: tender.id,
       title: tender.title,
       bidDeadline: tender.bidDeadline,
       leadUserId: participation.leadUserId,
+      remindedDays: participation.remindedDays,
     })
     .from(tender)
     .innerJoin(participation, eq(participation.tenderId, tender.id))
-    .where(inArray(participation.status, ["preparing", "submitted"]));
+    .where(
+      and(
+        eq(tender.decision, "participate" satisfies TenderDecision),
+        inArray(participation.status, ["preparing", "submitted"]),
+      ),
+    );
+}
+
+/** Records the deadline reminder sent (not a business change: no version, no audit). */
+export async function setRemindedDays(
+  db: DbExecutor,
+  tenderId: string,
+  days: number,
+): Promise<void> {
+  await db
+    .update(participation)
+    .set({ remindedDays: days })
+    .where(eq(participation.tenderId, tenderId));
 }
 
 /** Suggestions added since a time and still open (the daily bell). */

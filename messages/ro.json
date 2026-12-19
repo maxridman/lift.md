@@ -5021,6 +5021,8 @@
       "ruleIntro": "Regula nouă se folosește de la următoarea citire.",
       "valueHint": "Română sau rusă; literele cu sau fără diacritice se potrivesc la fel.",
       "ruleAdded": "Regulă adăugată."
-    }
+    },
+    "questions": "Întrebări către autoritate",
+    "questionsHint": "Clarificările cerute și răspunsurile."
   }
 }

@@ -64,6 +64,7 @@ export const saveParticipationSchema = z
     /** The day the bid went in (the form), or an exact time. */
     submittedAt: z.union([z.iso.date(), z.iso.datetime({ offset: true })]).nullish(),
     notes: optText(MAX_NOTE),
+    questions: optText(MAX_NOTE),
     lots: z
       .array(
         z.object({

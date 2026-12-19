@@ -687,6 +687,13 @@
       "when": 1797688712772,
       "tag": "0097_tenders_core",
       "breakpoints": true
+    },
+    {
+      "idx": 98,
+      "version": "7",
+      "when": 1797691230305,
+      "tag": "0098_tenders_questions_reminders",
+      "breakpoints": true
     }
   ]
 }

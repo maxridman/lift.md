@@ -23,6 +23,7 @@ import {
   selectRules,
   selectSetting,
   selectSyncState,
+  setRemindedDays,
   type SettingRow,
   type SyncStateRow,
   setRuleActive,
@@ -37,8 +38,15 @@ import { shortTitle, tellParticipants } from "./sync";
 const SETTINGS = "tenders.settings" as const;
 const DECIDE = "tenders.decide" as const;
 const SOURCE: TenderSource = "mtender";
-/** Reminders this many calendar days (Chisinau) before the bid deadline. */
-const REMIND_DAYS = new Set([3, 1, 0]);
+/** Reminders this many calendar days (Chisinau) before the bid deadline, nearest last. */
+const REMIND_DAYS = [3, 1, 0] as const;
+
+/** The reminder due now: the nearest step at or under the days left, if not sent yet. */
+export function reminderDue(daysLeft: number, sent: number | null): number | null {
+  const due = REMIND_DAYS.filter((d) => daysLeft <= d).at(-1);
+  if (due === undefined) return null;
+  return sent === null || sent > due ? due : null;
+}
 
 /** Outbox event of "Run Now"; the worker's `tenders.sync` queue takes it. */
 export const TENDERS_SYNC_REQUESTED = "tenders.sync_requested.v1";
@@ -209,10 +217,14 @@ export async function sendTenderNotices(
   for (const p of await selectActiveParticipations(db)) {
     if (!p.bidDeadline || p.bidDeadline <= now) continue;
     const days = daysUntil(p.bidDeadline, now);
-    if (!REMIND_DAYS.has(days)) continue;
-    await tellParticipants(db, ctx, p.leadUserId, {
-      template: "tenders.deadline.soon",
-      data: { tenderId: p.id, title: shortTitle(p.title), days },
+    const due = reminderDue(days, p.remindedDays);
+    if (due === null) continue;
+    await inTransaction(db, async (tx) => {
+      await tellParticipants(tx, ctx, p.leadUserId, {
+        template: "tenders.deadline.soon",
+        data: { tenderId: p.id, title: shortTitle(p.title), days },
+      });
+      await setRemindedDays(tx, p.id, due);
     });
     reminders += 1;
   }

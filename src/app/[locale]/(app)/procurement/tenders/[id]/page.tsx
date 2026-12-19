@@ -96,6 +96,7 @@ export default async function TenderPage({
               submittedOn: p.submittedAt ? p.submittedAt.toISOString().slice(0, 10) : null,
               suggestedOutcome: p.suggestedOutcome as "won" | "lost" | null,
               notes: p.notes,
+              questions: p.questions,
               lots: p.lots.map((l) => ({
                 lotId: l.lotId,
                 priceBani: baniText(l.priceBani),

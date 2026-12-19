@@ -315,6 +315,14 @@ describeWithDb("tenders", () => {
       { now: () => dayBefore },
     );
     expect(later.reminders).toBe(1);
+    // Once only: a retried run the same day sends nothing more.
+    expect(
+      (await sendTenderNotices(db, worker, { since: dayBefore }, { now: () => dayBefore }))
+        .reminders,
+    ).toBe(0);
+    expect(
+      (await inbox(buyer.userId)).filter((n) => n.template === "tenders.deadline.soon"),
+    ).toHaveLength(1);
     expect((await inbox(buyer.userId)).map((n) => n.template)).toContain("tenders.deadline.soon");
     expect((await inbox(otherBuyerId)).map((n) => n.template)).not.toContain(
       "tenders.deadline.soon",

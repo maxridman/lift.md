@@ -195,6 +195,7 @@ export function TenderScreen({
                     "—"
                   ),
                 })),
+                ...(p.questions ? [{ label: t("questions"), value: p.questions, wide: true }] : []),
                 ...(p.notes ? [{ label: t("notes"), value: p.notes, wide: true }] : []),
               ]}
             />
@@ -332,6 +333,7 @@ export function TenderScreen({
             guaranteeDueOn: p.guaranteeDueOn,
             submittedAt: p.submittedOn,
             notes: p.notes,
+            questions: p.questions,
             lots: (lotRows ?? [{ id: WHOLE_TENDER }]).map((l) => {
               const saved = p.lots.find((x) => x.lotId === l.id);
               return {
@@ -382,6 +384,12 @@ export function TenderScreen({
             { name: "guaranteeBani", label: t("guarantee"), kind: "money" },
             { name: "guaranteeBank", label: t("guaranteeBank") },
             { name: "guaranteeDueOn", label: t("guaranteeDueOn"), kind: "date" },
+            {
+              name: "questions",
+              label: t("questions"),
+              kind: "textarea",
+              hint: t("questionsHint"),
+            },
             { name: "notes", label: t("notes"), kind: "textarea" },
           ]}
           action={actions.participation}

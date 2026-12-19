@@ -59,6 +59,7 @@ export interface TenderDetailView extends Omit<TenderRowView, "lead"> {
     submittedOn: string | null;
     suggestedOutcome: "won" | "lost" | null;
     notes: string | null;
+    questions: string | null;
     lots: { lotId: string; priceBani: string | null; vatIncluded: boolean }[];
   } | null;
 }

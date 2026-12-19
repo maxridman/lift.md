@@ -65,10 +65,11 @@ test("procurement joins a suggested tender and fills in the participation", asyn
   await expect(page.getByText(`E2E ${stamp}`)).toBeVisible();
   await axe(page);
 
+  await page.goto("/ru/procurement/tenders?tab=participating");
+  await expect(page.getByRole("link", { name: title }).first()).toBeVisible();
+  await page.goto(`/ru/procurement/tenders/${id}`);
+
   await page.getByRole("button", { name: "Вернуть в предложения" }).click();
-  await page
-    .getByRole("alertdialog")
-    .getByRole("button", { name: "Вернуть в предложения" })
-    .click();
+  await page.getByRole("dialog").getByRole("button", { name: "Вернуть в предложения" }).click();
   await expect(page.getByText("Возвращён в предложения.").first()).toBeVisible();
 });

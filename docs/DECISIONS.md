@@ -848,12 +848,15 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 
 ### ADR-095
 
-**MTender tenders as suggestions, read through a replaceable feed.** Proposed (2026-12-19, thread "Show MTender elevator tenders in CRM"; awaiting Max's confirmation of [mtender-tenders.plan.md](../.claude/plans/mtender-tenders.plan.md)).
+**MTender tenders as suggestions, read through a replaceable feed.** Accepted (2026-12-19, Max, thread "Show MTender elevator tenders in CRM"; plan [mtender-tenders.plan.md](../.claude/plans/mtender-tenders.plan.md), go to build 13:38 UTC).
 
 - **What.** A new module `tenders` keeps public tenders about elevators, escalators, travelators, platforms, their installation, maintenance and parts. They arrive as suggestions; a holder of `tenders.decide` (procurement, Max 2026-12-19) chooses Participate or Decline; the procurement department (`tenders.bid`) fills in the participation (lots, prices in bani, guarantee, platform, documents, outcome).
 - **Source.** MTender's public OCDS API (`public.mtender.gov.md/tenders/?offset=` change feed and `/tenders/<ocid>`), read by a worker job once a day (Max); the server has no subject filter, so the CRM filters by CPV codes and RO/RU keywords kept as editable data.
 - **Replaceable.** The module reads through a `TenderFeed` port and stores `source` per tender, because the Ministry of Finance's planned e-Achiziții system (launch proposed for 2028-01-01) may replace MTender.
 - **Not done.** Bids are not submitted from the CRM (accredited platforms and a qualified signature do that); no new dependency.
+- **Max's answers (2026-12-19).** The procurement department decides participation (`tenders.decide` on the Procurement role); menu Projects > Procurement > Tenders, settings under Administration > Settings; the first run looks back 90 days; the feed is read once a day (07:00 Chisinau, `TENDERS_SYNC_CRON`), not every 30 minutes. Unanswered questions took the plan's defaults: spare parts (CPV 42419500) are included, and the platform list starts as achizitii.md and Other and is editable in tender settings.
+- **As built.** A tender opens on its own page (`/procurement/tenders/<id>`) instead of a side drawer, because the participation form, lots, documents and history did not fit one. Participation also keeps questions to the buyer, and deadline reminders go once each at 3 days, 1 day and the deadline day. Attaching prepared participation files in the CRM's own storage, and counting decline reasons on the settings page, are follow-ups (PROGRESS known issues).
+- **Feed off by default.** The worker reads MTender only when `TENDER_FEED=mtender`; otherwise the job is not scheduled.
 
 ## Open decisions
 

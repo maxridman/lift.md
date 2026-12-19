@@ -8,6 +8,7 @@ import { DEFAULT_RULES, runTenderSync } from "../../src/modules/tenders";
 import { systemActor } from "../../src/platform/actor";
 import { newId } from "../../src/platform/ids";
 import { Forbidden } from "../../src/platform/problem";
+import { createUser } from "../factories/identity";
 import { loadFixture, MATCHING, NOT_MATCHING } from "../factories/mtender";
 import { createMigratedDatabase, describeWithDb, type TempDatabase } from "./db";
 
@@ -123,6 +124,23 @@ describeWithDb("tenders sync", () => {
     expect(new Date(row.open_until!).toISOString()).toBe("2026-12-30T12:00:00.000Z");
   });
 
+  it("closes a kept tender when MTender cancels it", async () => {
+    await sync();
+    const changed = loadFixture(MATCHING.openMaintenance) as {
+      records: { compiledRelease: { ocid: string; tender?: { status?: string } } }[];
+    };
+    const stage = changed.records.find((r) => r.compiledRelease.ocid.includes("-EV-"))!;
+    stage.compiledRelease.tender!.status = "cancelled";
+    feed.put(MATCHING.openMaintenance, changed, "2026-12-18T12:00:00Z");
+    expect(await sync()).toMatchObject({ counts: { read: 1, updated: 1 } });
+    const row = (
+      await db.execute<{ tender_status: string; open_until: string | null }>(
+        sql`SELECT tender_status, open_until FROM tenders.tender WHERE ocid = ${MATCHING.openMaintenance}`,
+      )
+    ).rows[0]!;
+    expect(row).toEqual({ tender_status: "cancelled", open_until: null });
+  });
+
   it("counts a broken process and goes on", async () => {
     feed.put("ocds-b3wdp1-MD-1000000000001", { message: "EHOSTUNREACH" }, "2026-12-18T11:00:00Z");
     expect(await sync()).toMatchObject({
@@ -196,7 +214,7 @@ describeWithDb("tenders sync", () => {
         sql`SELECT id FROM tenders.tender WHERE ocid = ${MATCHING.titleOnly}`,
       )
     ).rows;
-    const by = newId();
+    const by = await createUser(db, { role: "procurement" });
     await db.execute(
       sql`UPDATE tenders.tender SET decision = 'participate', decided_by = ${by}, decided_at = now() WHERE id = ${t!.id}`,
     );

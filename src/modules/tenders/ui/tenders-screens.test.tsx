@@ -187,6 +187,7 @@ describe("TenderScreen", () => {
       submittedOn: null,
       suggestedOutcome: null,
       notes: null,
+      questions: null,
       lots: [],
     };
     renderWithIntl(
@@ -234,6 +235,7 @@ describe("TenderScreen", () => {
               submittedOn: null,
               suggestedOutcome: null,
               notes: null,
+              questions: null,
               lots: [{ lotId: "lot-1", priceBani: "9990000", vatIncluded: true }],
             },
           })}
@@ -274,6 +276,7 @@ describe("TenderScreen", () => {
               submittedOn: "2026-12-20",
               suggestedOutcome: "won",
               notes: null,
+              questions: null,
               lots: [],
             },
           })}

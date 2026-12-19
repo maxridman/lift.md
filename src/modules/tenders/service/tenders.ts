@@ -261,6 +261,7 @@ export async function saveParticipation(
       guaranteeDueOn: data.guaranteeDueOn ?? null,
       submittedAt: submittedAtOf(data.submittedAt),
       notes: data.notes,
+      questions: data.questions,
       updatedBy: by,
       updatedAt: now,
     };

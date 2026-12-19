@@ -1,6 +1,6 @@
 # Plan: MTender tenders in the CRM (elevators, escalators, travelators, platforms)
 
-Status: proposed 2026-12-19; Max answered the questions the same day (section 9), awaiting his go to build. Proposed decision: [ADR-095](../../docs/DECISIONS.md#adr-095). ROADMAP section: [MTender tenders](../../docs/ROADMAP.md#mtender-tenders-public-procurement-adr-095).
+Status: confirmed by Max 2026-12-19 (answers in section 9; go to build 13:38 UTC, "Да, обновление базы раз в сутки"); built in one PR, in review. As built: the tender opens on its own page instead of a drawer; attaching participation files and decline-reason counts are follow-ups (PROGRESS known issues). ECC 2.2.3 checked at the start of the build: agents `typescript-reviewer`, `security-reviewer`, `database-reviewer`, skills `search-first`, `tdd-workflow`, `verification-loop` available. Decision: [ADR-095](../../docs/DECISIONS.md#adr-095). ROADMAP section: [MTender tenders](../../docs/ROADMAP.md#mtender-tenders-public-procurement-adr-095).
 
 ## 1. What Max asked for (2026-12-19, in Russian, paraphrased)
 

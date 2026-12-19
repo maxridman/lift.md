@@ -5021,6 +5021,8 @@
       "ruleIntro": "The new rule is used from the next read.",
       "valueHint": "Romanian or Russian; letters with or without diacritics match the same.",
       "ruleAdded": "Rule added."
-    }
+    },
+    "questions": "Questions to the Buyer",
+    "questionsHint": "Clarifications we asked and the answers."
   }
 }

@@ -138,6 +138,10 @@ export const participation = tendersSchema.table(
     /** What MTender's awards suggest (won, lost); a person confirms it in `status`. */
     suggestedOutcome: text("suggested_outcome"),
     notes: text(),
+    /** Questions sent to the buyer (clarifications) and their answers, as text. */
+    questions: text(),
+    /** The last deadline reminder sent (3, 1 or 0 days before); each goes out once. */
+    remindedDays: smallint("reminded_days"),
     version: integer().notNull().default(1),
     createdBy: uuid("created_by").notNull(),
     createdAt: at("created_at").notNull().defaultNow(),
@@ -154,6 +158,11 @@ export const participation = tendersSchema.table(
       "participation_outcome_ck",
       sql`${t.suggestedOutcome} IS NULL OR ${t.suggestedOutcome} IN ('won','lost')`,
     ),
+    check(
+      "participation_questions_ck",
+      sql.raw(`questions IS NULL OR length(questions) <= ${MAX_NOTE}`),
+    ),
+    check("participation_reminded_ck", sql`${t.remindedDays} IS NULL OR ${t.remindedDays} >= 0`),
     check(
       "participation_platform_ck",
       sql.raw(`platform IS NULL OR length(platform) BETWEEN 1 AND ${MAX_PLATFORM}`),
