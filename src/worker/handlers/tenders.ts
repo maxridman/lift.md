@@ -19,7 +19,8 @@ export type TendersJobResult = SyncResult & {
 /**
  * `tenders.sync` (ADR-095): the daily read of the public tenders feed, or
  * "Run Now" (outbox event `tenders.sync_requested.v1`). After a finished
- * run it sends the bells: new suggestions to whoever decides, and bid
+ * run it sends the bells: suggestions new since the last good run (so a
+ * failed run's finds are not lost) to whoever decides, and bid
  * deadline reminders to the lead. Our IDNO (from Company Details) lets the
  * run suggest Won or Lost from the published awards.
  */
@@ -36,7 +37,6 @@ export function tendersSyncHandler(
       ["tenders.settings", "tenders.decide", "tenders.bid", "billing.read"],
       { requestId: newId() },
     );
-    const startedAt = now();
     const profile = await getCompanyProfile(db, worker);
     const result = await runTenderSync(db, worker, {
       feed: deps.feed,
@@ -47,7 +47,7 @@ export function tendersSyncHandler(
     const notices = await sendTenderNotices(
       db,
       worker,
-      { since: startedAt, reminders: !manual },
+      { since: result.since, reminders: !manual },
       { now },
     );
     return { ...result, notices };
