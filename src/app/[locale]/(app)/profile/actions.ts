@@ -10,6 +10,7 @@ import {
   sendPhoneCheck,
   switchToEmailCodes,
 } from "@/modules/identity";
+import { saveMyNoticeSettings, saveNoticeSettingsSchema } from "@/modules/notifications";
 import { getDb } from "@/platform/db";
 
 /** The signed-in user's own sign-in code channel (Phase 5, ADR-069). */
@@ -35,4 +36,17 @@ export async function switchToEmailCodesAction(raw: unknown) {
     ...PROFILE,
     name: "identity.switchToEmailCodes",
   });
+}
+
+/** The signed-in user's own notification settings (ADR-097): no audit row (own preference). */
+export async function saveNoticeSettingsAction(raw: unknown) {
+  return runAction(
+    raw,
+    saveNoticeSettingsSchema,
+    (ctx, i) => saveMyNoticeSettings(getDb(), ctx, i),
+    {
+      ...PROFILE,
+      name: "notifications.saveMyNoticeSettings",
+    },
+  );
 }

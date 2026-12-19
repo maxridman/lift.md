@@ -1,0 +1,174 @@
+import { z } from "zod";
+
+import { type ActorContext, actingUser, authorize, can } from "@/platform/actor";
+import type { Db, DbExecutor } from "@/platform/db/transaction";
+import { Forbidden } from "@/platform/problem";
+
+import {
+  selectDeliverySetting,
+  selectPreferences,
+  upsertDeliverySetting,
+  upsertPreferences,
+} from "../db/preferences";
+import { NOTICE_CATEGORIES, type NoticeCategory } from "../db/schema";
+import { categoryPermissions } from "./categories";
+
+/**
+ * A person's own notice settings (ADR-097, Max 2026-12-19): per kind of
+ * notice, the CRM bell and Telegram; quiet hours and a burst limit for
+ * Telegram. Their own preference (CLAUDE.md exception): no audit row.
+ */
+const SELF = "identity.self.manage" as const;
+
+export const BURST_LIMITS = [3, 5, 10] as const;
+export type BurstLimit = (typeof BURST_LIMITS)[number] | null;
+
+export interface DeliverySettings {
+  quietEnabled: boolean;
+  /** Minutes after Chisinau midnight, 30-minute steps. */
+  quietFrom: number;
+  quietTo: number;
+  /** Telegram notices in 10 minutes; null means no limit. */
+  burstLimit: BurstLimit;
+}
+
+export const DEFAULT_DELIVERY: DeliverySettings = {
+  quietEnabled: true,
+  quietFrom: 20 * 60,
+  quietTo: 8 * 60,
+  burstLimit: 5,
+};
+
+export interface CategorySetting {
+  category: NoticeCategory;
+  bell: boolean;
+  telegram: boolean;
+}
+
+export interface NoticeSettings extends DeliverySettings {
+  categories: CategorySetting[];
+}
+
+/** The kinds of notice this person can receive at all. */
+function visibleCategories(ctx: ActorContext): NoticeCategory[] {
+  return NOTICE_CATEGORIES.filter((c) => categoryPermissions(c).some((p) => can(ctx, p)));
+}
+
+function toBurst(value: number | null | undefined): BurstLimit {
+  return value === 3 || value === 5 || value === 10 ? value : null;
+}
+
+export async function getMyNoticeSettings(
+  db: DbExecutor,
+  ctx: ActorContext,
+): Promise<NoticeSettings> {
+  authorize(ctx, SELF);
+  const userId = actingUser(ctx, SELF);
+  const [rows, delivery] = await Promise.all([
+    selectPreferences(db, userId),
+    selectDeliverySetting(db, userId),
+  ]);
+  const byCategory = new Map(rows.map((r) => [r.category, r]));
+  return {
+    categories: visibleCategories(ctx).map((category) => ({
+      category,
+      bell: byCategory.get(category)?.bell ?? true,
+      telegram: byCategory.get(category)?.telegram ?? true,
+    })),
+    ...(delivery
+      ? {
+          quietEnabled: delivery.quietEnabled,
+          quietFrom: delivery.quietFrom,
+          quietTo: delivery.quietTo,
+          burstLimit: toBurst(delivery.burstLimit),
+        }
+      : DEFAULT_DELIVERY),
+  };
+}
+
+const minutes = z
+  .number()
+  .int()
+  .min(0)
+  .max(1410)
+  .refine((m) => m % 30 === 0, "30-minute steps");
+
+export const saveNoticeSettingsSchema = z
+  .strictObject({
+    categories: z
+      .array(
+        z.strictObject({
+          category: z.enum(NOTICE_CATEGORIES),
+          bell: z.boolean(),
+          telegram: z.boolean(),
+        }),
+      )
+      .max(NOTICE_CATEGORIES.length),
+    quietEnabled: z.boolean(),
+    quietFrom: minutes,
+    quietTo: minutes,
+    burstLimit: z.union([z.literal(3), z.literal(5), z.literal(10), z.null()]),
+  })
+  .refine((v) => v.quietFrom !== v.quietTo, { path: ["quietTo"], message: "same_time" })
+  .refine((v) => new Set(v.categories.map((c) => c.category)).size === v.categories.length, {
+    path: ["categories"],
+    message: "duplicate",
+  });
+
+export async function saveMyNoticeSettings(
+  db: Db,
+  ctx: ActorContext,
+  input: z.input<typeof saveNoticeSettingsSchema>,
+  deps: { now?: () => Date } = {},
+): Promise<NoticeSettings> {
+  authorize(ctx, SELF);
+  const userId = actingUser(ctx, SELF);
+  const value = saveNoticeSettingsSchema.parse(input);
+  const visible = new Set(visibleCategories(ctx));
+  if (value.categories.some((c) => !visible.has(c.category))) throw new Forbidden(SELF);
+  const at = (deps.now ?? (() => new Date()))();
+  return db.transaction(async (tx) => {
+    await upsertPreferences(tx, userId, value.categories, at);
+    await upsertDeliverySetting(
+      tx,
+      userId,
+      {
+        quietEnabled: value.quietEnabled,
+        quietFrom: value.quietFrom,
+        quietTo: value.quietTo,
+        burstLimit: value.burstLimit,
+      },
+      at,
+    );
+    return getMyNoticeSettings(tx, ctx);
+  });
+}
+
+/**
+ * For the worker acting for the person (Telegram, ADR-097): whether a kind of
+ * notice goes to their Telegram, and when it may arrive.
+ */
+export async function getMyTelegramDelivery(
+  db: DbExecutor,
+  ctx: ActorContext,
+  category: NoticeCategory,
+): Promise<DeliverySettings & { telegram: boolean }> {
+  authorize(ctx, SELF);
+  const userId = actingUser(ctx, SELF);
+  const [rows, delivery] = await Promise.all([
+    selectPreferences(db, userId),
+    selectDeliverySetting(db, userId),
+  ]);
+  const telegram = rows.find((r) => r.category === category)?.telegram ?? true;
+  return {
+    telegram,
+    ...(delivery
+      ? {
+          quietEnabled: delivery.quietEnabled,
+          quietFrom: delivery.quietFrom,
+          quietTo: delivery.quietTo,
+          burstLimit: toBurst(delivery.burstLimit),
+        }
+      : DEFAULT_DELIVERY),
+  };
+}

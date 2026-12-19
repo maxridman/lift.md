@@ -84,6 +84,14 @@ const NOT_SERVICES: Record<string, string> = {
   "printing.demoSecret": "pure helper (derives the demo printer's login)",
   "files.effectiveLevel": "pure engine",
   "notifications.fillTemplate": "pure helper (fills a client template's fields, ADR-086)",
+  "notifications.describeNotice": "pure mapping of a bell notice to words and a link (ADR-097)",
+  "notifications.categoryOf": "pure lookup of a template's kind (ADR-097)",
+  "notifications.categoryPermissions": "pure lookup of the permissions behind a kind (ADR-097)",
+  "telegram.renderBellNotice": "pure: a bell notice's words and Open in CRM button (ADR-097)",
+  "telegram.sendBellNotice":
+    "worker handler (ADR-097): acts for the recipient with their current rights and settings",
+  "telegram.sweepNotices":
+    "worker sweep (ADR-097): rechecks each held notice's right before sending",
   "notifications.renderClientTemplate":
     "pure helper (a client template in the client's language, ADR-086)",
   "register.moldovanE164": "pure helper (normalises a Moldovan phone number, ADR-086)",

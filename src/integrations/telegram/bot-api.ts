@@ -9,7 +9,8 @@ import { Api, GrammyError } from "grammy";
  * phase 5); `fileRoot` serves files (cloud: the file URL; local: the
  * private file sidecar, which takes the token in a header).
  */
-type InlineKeyboard = readonly (readonly { text: string; data: string }[])[];
+type InlineButton = { text: string; data: string } | { text: string; url: string };
+type InlineKeyboard = readonly (readonly InlineButton[])[];
 
 export interface BotApiOptions {
   token: string;
@@ -21,13 +22,14 @@ export interface BotApiOptions {
 /** Each segment escaped on its own, so `?` or `#` in a name can't cut the URL short. */
 const encodePath = (path: string) => path.split("/").map(encodeURIComponent).join("/");
 
+const button = (b: InlineButton) =>
+  "url" in b ? { text: b.text, url: b.url } : { text: b.text, callback_data: b.data };
+
 const markup = (keyboard?: InlineKeyboard) =>
   keyboard
     ? {
         reply_markup: {
-          inline_keyboard: keyboard.map((row) =>
-            row.map((b) => ({ text: b.text, callback_data: b.data })),
-          ),
+          inline_keyboard: keyboard.map((row) => row.map(button)),
         },
       }
     : {};
@@ -81,9 +83,7 @@ export function createBotApiGateway(options: BotApiOptions) {
       await api
         .editMessageText(chatId, messageId, text, {
           reply_markup: {
-            inline_keyboard: (keyboard ?? []).map((row) =>
-              row.map((b) => ({ text: b.text, callback_data: b.data })),
-            ),
+            inline_keyboard: (keyboard ?? []).map((row) => row.map(button)),
           },
           link_preview_options: { is_disabled: true },
         })
