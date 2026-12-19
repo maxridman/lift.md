@@ -169,6 +169,7 @@ async function insertNew(
         title: data.title,
         dueOn: data.dueOn,
         kind: "assigned",
+        fromUserId: by,
       });
     }
   }
@@ -632,6 +633,7 @@ export async function reassignTask(
         title: old.title,
         dueOn: old.dueOn,
         kind: "assigned",
+        fromUserId: by,
       });
     }
     if (old.assigneeId !== by) {
@@ -739,7 +741,8 @@ export async function listLinkedTasks(
 /**
  * A task given to someone, or one of its reminders ringing (CRM revision 2 T3,
  * ADR-089): `tasks.task.notice.v1` lets the Telegram bot tell the person in
- * their private chat, with a Done button. Payload {taskId, userId, title, dueOn, kind}.
+ * their private chat, with a Done button. Payload {taskId, userId, title, dueOn, kind,
+ * fromUserId?} (fromUserId: who gave it, since 2026-12-19).
  */
 export const TASK_NOTICE = "tasks.task.notice.v1";
 
@@ -752,6 +755,8 @@ export async function emitTaskNotice(
     title: string;
     dueOn: string | null;
     kind: "assigned" | "reminder";
+    /** Who gave the task (named in the message, Max 2026-12-19); none for reminders. */
+    fromUserId?: string;
   },
 ): Promise<void> {
   await emit(db, ctx, {

@@ -2,10 +2,12 @@ import { z } from "zod";
 
 import type { Db } from "@/platform/db/transaction";
 import { markProcessed } from "@/platform/outbox";
+import { listStaff } from "@/modules/identity";
 
 import { botText } from "../engine/texts";
 import { taskKeyboard } from "./mentions";
 import { deliverNotice, telegramRecipient } from "./notices";
+import { botActor } from "./outbound";
 
 /**
  * Tasks in Telegram (CRM revision 2 T3, ADR-089): a task given to someone, a
@@ -26,6 +28,7 @@ const noticeSchema = z.object({
     .transform((s) => s.slice(0, 300)),
   dueOn: z.iso.date().nullable(),
   kind: z.enum(["assigned", "reminder"]),
+  fromUserId: z.uuid().optional(),
 });
 
 export async function sendTaskNotice(
@@ -55,14 +58,28 @@ export async function sendTaskNotice(
     if (typeof recipient === "string") return recipient;
     const t = botText(recipient.locale);
     const due = notice.dueOn ? t("taskDue", { day: shortDay(notice.dueOn) }) : "";
+    // Who gave the task (Max 2026-12-19), from active staff; unknown or left: not named.
+    const from =
+      notice.kind === "assigned" && notice.fromUserId
+        ? (
+            await listStaff(
+              tx,
+              botActor(input.eventId),
+              { permission: "identity.self.manage" },
+              { now: () => now },
+            )
+          ).find((s) => s.id === notice.fromUserId)?.name
+        : undefined;
     const outcome = await deliverNotice(tx, {
       cause: ["task", input.eventId],
       userId: notice.userId,
       recipient,
-      text: t(notice.kind === "assigned" ? "taskGiven" : "taskReminder", {
-        title: notice.title,
-        due,
-      }),
+      text:
+        notice.kind === "reminder"
+          ? t("taskReminder", { title: notice.title, due })
+          : from
+            ? t("taskGivenBy", { title: notice.title, due, from })
+            : t("taskGiven", { title: notice.title, due }),
       // The same buttons as an @mention task's (mentions.ts taskPress).
       keyboard: taskKeyboard(t, notice.taskId),
       permission: "tasks.work",

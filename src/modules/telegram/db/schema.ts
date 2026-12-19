@@ -171,6 +171,8 @@ export const outbound = telegramSchema.table(
      * answered question going away (`clear_message_id`, Max 2026-12-14).
      */
     toast: boolean().notNull().default(false),
+    /** Sent without sound: a notice in the person's quiet hours (Max 2026-12-19). */
+    silent: boolean().notNull().default(false),
     /**
      * A refresh of this visit's live card (Max 2026-12-14): the text is drawn
      * when it is sent, from the visit as it is then, and edits the card once

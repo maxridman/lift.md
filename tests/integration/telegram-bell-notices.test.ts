@@ -113,6 +113,12 @@ describeWithDb("CRM notices in Telegram (ADR-097)", () => {
     }
   }
 
+  /** The person chooses to hold notices until quiet hours end (the default is silent). */
+  async function holdAtNight(p: { self: Parameters<typeof getMyNoticeSettings>[1] }) {
+    const settings = await getMyNoticeSettings(db, p.self);
+    await saveMyNoticeSettings(db, p.self, { ...settings, quietMode: "hold" });
+  }
+
   const sentTo = (tg: number) => fake.sent.filter((m) => m.chatId === tg);
 
   beforeAll(async () => {
@@ -274,8 +280,25 @@ describeWithDb("CRM notices in Telegram (ADR-097)", () => {
     expect(await sendAll(p.userId, NOON)).toEqual(["own_message"]);
   });
 
+  it("sends a night notice at once without sound by default (Max 2026-12-19)", async () => {
+    const p = await person();
+    expect((await getMyNoticeSettings(db, p.self)).quietMode).toBe("silent");
+    await requestCreated([p.userId]);
+    const night = new Date("2026-12-21T20:00:00Z"); // 22:00 Chisinau
+    expect(await sendAll(p.userId, night)).toEqual(["sent"]);
+    await flush(night);
+    expect(sentTo(p.tg)).toHaveLength(1);
+    expect(sentTo(p.tg)[0]!.silent).toBe(true);
+    // In the day the same notice rings.
+    await requestCreated([p.userId], 2);
+    await sendAll(p.userId, NOON);
+    await flush(NOON);
+    expect(sentTo(p.tg).at(-1)!.silent).toBeUndefined();
+  });
+
   it("holds a night notice until the quiet hours end, then sends it", async () => {
     const p = await person();
+    await holdAtNight(p);
     await requestCreated([p.userId]);
     const night = new Date("2026-12-21T20:00:00Z"); // 22:00 Chisinau
     expect(await sendAll(p.userId, night)).toEqual(["held"]);
@@ -302,6 +325,7 @@ describeWithDb("CRM notices in Telegram (ADR-097)", () => {
 
   it("drops a held notice when the person loses the right overnight", async () => {
     const p = await person();
+    await holdAtNight(p);
     await requestCreated([p.userId]);
     expect(await sendAll(p.userId, new Date("2026-12-21T20:00:00Z"))).toEqual(["held"]);
     await db.execute(
@@ -375,6 +399,21 @@ describeWithDb("CRM notices in Telegram (ADR-097)", () => {
       sql`UPDATE identity."user" SET role_code = 'technician' WHERE id = ${p.userId}`,
     );
     expect(await sendTaskNotice(db, task("assigned"), { now: () => NOON })).toBe("sent");
+    // The message names who gave the task (Max 2026-12-19).
+    const giver = await createUser(db, { role: "global_admin" });
+    const given = task("assigned");
+    expect(
+      await sendTaskNotice(
+        db,
+        { ...given, payload: { ...given.payload, fromUserId: giver } },
+        { now: () => minutes(NOON, 1) },
+      ),
+    ).toBe("sent");
+    await flush(minutes(NOON, 1));
+    expect(sentTo(p.tg).at(-1)!.text).toBe(
+      `📋 Новая задача от Test ${giver.slice(-6)}: Order rails`,
+    );
+    await saveMyNoticeSettings(db, p.self, { ...settings, quietMode: "hold" });
     expect(
       await sendTaskNotice(db, task("assigned"), {
         now: () => new Date("2026-12-21T20:30:00Z"),
@@ -391,6 +430,7 @@ describeWithDb("CRM notices in Telegram (ADR-097)", () => {
 
   it("drops a held notice whose kind was switched off in Telegram overnight", async () => {
     const p = await person();
+    await holdAtNight(p);
     await requestCreated([p.userId]);
     expect(await sendAll(p.userId, new Date("2026-12-21T20:00:00Z"))).toEqual(["held"]);
     const settings = await getMyNoticeSettings(db, p.self);
@@ -413,7 +453,7 @@ describeWithDb("CRM notices in Telegram (ADR-097)", () => {
   it("keeps the 'N more' message for after quiet hours, and drops it for someone deactivated", async () => {
     const late = await person();
     const settings = await getMyNoticeSettings(db, late.self);
-    await saveMyNoticeSettings(db, late.self, { ...settings, burstLimit: 3 });
+    await saveMyNoticeSettings(db, late.self, { ...settings, burstLimit: 3, quietMode: "hold" });
     for (let i = 0; i < 4; i += 1) await requestCreated([late.userId], i);
     const before8pm = new Date("2026-12-21T17:58:00Z"); // 19:58 Chisinau
     expect(await sendAll(late.userId, before8pm)).toEqual(["sent", "sent", "sent", "folded"]);

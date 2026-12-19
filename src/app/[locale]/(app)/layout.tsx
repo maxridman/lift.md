@@ -29,7 +29,7 @@ export default async function AppLayout({
   // for a user who has not changed the shell yet (docs/FRONTEND-ARCHITECTURE.md section 7).
   const [stored, notifications] = await Promise.all([
     getPreferences(getDb(), actor),
-    listMyNotifications(getDb(), actor, { limit: 20 }),
+    listMyNotifications(getDb(), actor, { limit: 20, unreadOnly: true }),
   ]);
   const prefs = stored.shell ?? decodeShellPrefs((await cookies()).get(SHELL_PREFS_COOKIE)?.value);
   return (

@@ -58,7 +58,7 @@ export function createBotApiGateway(options: BotApiOptions) {
     async sendMessage(
       chatId: number,
       text: string,
-      send: { replyTo?: number; keyboard?: InlineKeyboard } = {},
+      send: { replyTo?: number; keyboard?: InlineKeyboard; silent?: boolean } = {},
     ) {
       const sent = await api
         .sendMessage(chatId, text, {
@@ -67,6 +67,7 @@ export function createBotApiGateway(options: BotApiOptions) {
             : {}),
           ...markup(send.keyboard),
           link_preview_options: { is_disabled: true },
+          ...(send.silent ? { disable_notification: true } : {}),
         })
         .catch(refusal);
       return { messageId: sent.message_id };

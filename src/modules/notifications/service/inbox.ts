@@ -294,20 +294,41 @@ async function deliverNotices(
 
 const SELF = "identity.self.manage" as const;
 
+/** A page cursor: the last row's time and id ("2026-12-19T21:00:00.000Z_<uuid>"). */
+const cursorSchema = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}T[\d:.]+Z_[0-9a-f-]{36}$/)
+  .transform((c) => ({ at: new Date(c.slice(0, c.indexOf("_"))), id: c.slice(c.indexOf("_") + 1) }))
+  .refine((c) => !Number.isNaN(c.at.getTime()));
+
+/**
+ * The person's own notifications, newest first. The bell asks for unread ones
+ * only (Max 2026-12-19); the All Notifications page pages through every one.
+ */
 export async function listMyNotifications(
   db: Db,
   ctx: ActorContext,
-  input: { limit?: number } = {},
-): Promise<{ items: NotificationItem[]; unread: number }> {
+  input: { limit?: number; unreadOnly?: boolean; before?: string } = {},
+): Promise<{ items: NotificationItem[]; unread: number; nextCursor: string | null }> {
   authorize(ctx, SELF);
-  if (ctx.kind !== "user") return { items: [], unread: 0 };
+  if (ctx.kind !== "user") return { items: [], unread: 0, nextCursor: null };
   const limit = Math.min(Math.max(input.limit ?? 20, 1), 50);
+  // A cursor that does not parse (an edited URL) shows the first page.
+  const parsed = input.before === undefined ? undefined : cursorSchema.safeParse(input.before);
+  const before = parsed?.success ? parsed : undefined;
   const [rows, unread] = await Promise.all([
-    selectInbox(db, ctx.userId, limit),
+    selectInbox(db, ctx.userId, limit + 1, {
+      unreadOnly: input.unreadOnly === true,
+      ...(before ? { before: before.data } : {}),
+    }),
     countUnread(db, ctx.userId),
   ]);
+  const more = rows.length > limit;
+  const page = more ? rows.slice(0, limit) : rows;
+  const last = page.at(-1);
   return {
-    items: rows.map((r) => ({
+    nextCursor: more && last ? `${last.createdAt.toISOString()}_${last.id}` : null,
+    items: page.map((r) => ({
       id: r.id,
       template: r.template,
       data: (r.data ?? {}) as Record<string, string | number>,

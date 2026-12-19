@@ -31,6 +31,8 @@ export interface AppShellProps {
     items: readonly NotificationItem[];
     unreadCount: number;
     onMarkAllRead?: () => void;
+    onOpen?: (id: string) => void;
+    allHref?: string;
   };
   onSearch?: (query: string) => Promise<SearchResult[]>;
   /** Signs the user out; the user menu shows the item only when this is set. */
@@ -109,6 +111,8 @@ function ShellFrame({
               items={notifications.items}
               unreadCount={notifications.unreadCount}
               onMarkAllRead={notifications.onMarkAllRead}
+              onOpen={notifications.onOpen}
+              allHref={notifications.allHref}
             />
           ) : null}
           <UserMenu user={user} onSignOut={onSignOut} />
