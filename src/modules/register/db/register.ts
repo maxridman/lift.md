@@ -8,6 +8,7 @@ import {
   EQUIPMENT_GROUPS,
   type EquipmentType,
 } from "../agreements";
+import { codeSortKey, liftCodeIn } from "../engine/elevator-code";
 import { FOLD_FROM, FOLD_TO } from "../engine/match-words";
 import {
   building,
@@ -242,9 +243,11 @@ export async function selectClientBuildings(db: DbExecutor, clientId: string) {
     address_line: string;
     locality: string;
     district: string | null;
+    code_area: string;
+    code_no: number;
     elevator_count: number;
   }>(sql`
-    SELECT b.id, b.type, b.name, b.address_line, b.locality, b.district,
+    SELECT b.id, b.type, b.name, b.address_line, b.locality, b.district, b.code_area, b.code_no,
            (SELECT count(*)::int FROM register.elevator e WHERE e.building_id = b.id AND e.archived_at IS NULL) AS elevator_count
       FROM register.building b
      WHERE b.client_id = ${clientId} AND b.archived_at IS NULL
@@ -256,15 +259,46 @@ export async function selectClientBuildings(db: DbExecutor, clientId: string) {
     addressLine: r.address_line,
     locality: r.locality,
     district: r.district,
+    codeArea: r.code_area,
+    codeNo: Number(r.code_no),
     elevatorCount: r.elevator_count,
   }));
 }
 
-export async function nextElevatorCode(db: DbExecutor): Promise<string> {
-  const result = await db.execute<{ code: string }>(
-    sql`SELECT 'L-' || lpad(nextval('register.elevator_code_seq')::text, 6, '0') AS code`,
+/** The building's code area and number, and the next elevator number in it (taken). */
+export async function takeElevatorNo(
+  db: DbExecutor,
+  buildingId: string,
+): Promise<{ area: string; buildingNo: number; n: number }> {
+  const result = await db.execute<{ code_area: string; code_no: number; n: number }>(sql`
+    UPDATE register.building SET next_elevator_no = next_elevator_no + 1
+     WHERE id = ${buildingId}
+    RETURNING code_area, code_no, next_elevator_no - 1 AS n`);
+  const row = result.rows[0]!;
+  return { area: row.code_area, buildingNo: Number(row.code_no), n: Number(row.n) };
+}
+
+/** The area a building in this locality gets when none is chosen: one listing it (case and diacritics folded), else MD. */
+export async function selectCodeAreaFor(db: DbExecutor, locality: string): Promise<string> {
+  const result = await db.execute<{ code: string }>(sql`
+    SELECT code FROM register.code_area a
+     WHERE EXISTS (SELECT 1 FROM unnest(a.localities) l
+                    WHERE ${folded(sql`l`)} = ${folded(sql`trim(${locality})`)})
+     ORDER BY code LIMIT 1`);
+  return result.rows[0]?.code ?? "MD";
+}
+
+export type CodeAreaRow = {
+  code: string;
+  name: string;
+};
+
+/** All code areas, for the building form's choice. */
+export async function selectCodeAreas(db: DbExecutor): Promise<CodeAreaRow[]> {
+  const result = await db.execute<CodeAreaRow>(
+    sql`SELECT code, name FROM register.code_area ORDER BY code`,
   );
-  return result.rows[0]!.code;
+  return result.rows;
 }
 
 export async function insertElevator(db: DbExecutor, row: typeof elevator.$inferInsert) {
@@ -391,11 +425,12 @@ export async function selectElevatorPage(
        AND ${
          options.q === ""
            ? sql`true`
-           : sql`(e.internal_code ILIKE ${"%" + q + "%"} OR b.address_line ILIKE ${"%" + q + "%"}
+           : sql`(e.internal_code ILIKE ${"%" + q + "%"} OR e.internal_code = ${liftCodeIn(options.q) ?? ""}
+                  OR b.address_line ILIKE ${"%" + q + "%"}
                   OR c.legal_name ILIKE ${"%" + q + "%"} OR e.serial_no ILIKE ${"%" + q + "%"})`
        }
-       AND ${options.after ? sql`(e.internal_code, e.id) > (${options.after.code}, ${options.after.id})` : sql`true`}
-     ORDER BY e.internal_code, e.id
+       AND ${options.after ? sql`(e.code_sort, e.id) > (${codeSortKey(options.after.code)}, ${options.after.id})` : sql`true`}
+     ORDER BY e.code_sort, e.id
      LIMIT ${options.limit}`);
   return result.rows.map((r) => ({
     id: r.id,
@@ -465,7 +500,7 @@ export async function selectContractUnits(db: DbExecutor, contractId: string) {
     SELECT u.id, u.elevator_id, e.internal_code, u.coverage::text AS coverage
       FROM register.contract_unit u JOIN register.elevator e ON e.id = u.elevator_id
      WHERE u.contract_id = ${contractId} AND u.cancelled_at IS NULL
-     ORDER BY e.internal_code, lower(u.coverage), u.id`);
+     ORDER BY e.code_sort, lower(u.coverage), u.id`);
   return result.rows.map((r) => ({
     id: r.id,
     elevatorId: r.elevator_id,
@@ -659,7 +694,7 @@ export async function selectBillableUnits(
      WHERE c.status <> 'draft' AND u.cancelled_at IS NULL
        AND c.validity && ${month} AND u.coverage && ${month}
        ${filter}
-     ORDER BY c.id, e.internal_code, lower(u.coverage), u.id`);
+     ORDER BY c.id, e.code_sort, lower(u.coverage), u.id`);
   return result.rows.map((r) => ({
     contractId: r.contract_id,
     clientId: r.client_id,
@@ -690,7 +725,7 @@ export async function selectUncoveredElevators(db: DbExecutor, start: string, en
           WHERE u.elevator_id = e.id AND u.cancelled_at IS NULL AND c.status <> 'draft'
             AND u.coverage && daterange(${start}::date, ${end}::date, '[)')
             AND c.validity && daterange(${start}::date, ${end}::date, '[)'))
-     ORDER BY e.internal_code LIMIT 500`);
+     ORDER BY e.code_sort LIMIT 500`);
   return result.rows.map((r) => ({ id: r.id, code: r.internal_code }));
 }
 
@@ -938,7 +973,7 @@ export async function selectElevatorMatches(
   // A house or entrance number counts whole ("1" is not "15").
   const numberScore = sum(
     options.words.filter(isNumber).map(
-      (w) => sql`(CASE WHEN e.internal_code ~ ${`^L-0*${w}$`} THEN 3 ELSE 0 END
+      (w) => sql`(CASE WHEN b.code_no::text = ${w} THEN 3 ELSE 0 END
                 + CASE WHEN b.address_line ~ ${`(^|[^0-9])${w}([^0-9]|$)`} THEN 2 ELSE 0 END
                 + CASE WHEN e.entrance = ${w} THEN 1 ELSE 0 END)`,
     ),

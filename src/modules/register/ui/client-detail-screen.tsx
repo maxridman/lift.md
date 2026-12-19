@@ -59,6 +59,7 @@ import {
   contractFields,
   elevatorDefaults,
   elevatorFields,
+  type CodeAreaOption,
 } from "./client-fields";
 import type { ElevatorRowView } from "./elevators-screen";
 
@@ -85,10 +86,13 @@ type Open =
 export function ClientDetailScreen({
   client,
   elevators,
+  codeAreas = [],
   registerPanel,
 }: {
   client: ClientDetail;
   elevators: ElevatorRowView[];
+  /** The areas a building's elevator codes can start with (ADR-094). */
+  codeAreas?: readonly CodeAreaOption[];
   /** The "State register" panel (ADR-062), under the details; absent without companydir.read. */
   registerPanel?: ReactNode;
 }) {
@@ -186,7 +190,11 @@ export function ClientDetailScreen({
                             {b.name ? ` · ${b.name}` : ""}
                           </span>
                           <span className={muted}>
-                            {b.locality} · {t("building.elevatorCount", { count: b.elevatorCount })}
+                            <span className="numeric">
+                              {b.codeArea} {b.codeNo}
+                            </span>{" "}
+                            · {b.locality} ·{" "}
+                            {t("building.elevatorCount", { count: b.elevatorCount })}
                           </span>
                         </div>
                         <div className="flex flex-wrap items-center gap-2">
@@ -535,9 +543,10 @@ export function ClientDetailScreen({
             addressLine: "",
             locality: "Chișinău",
             district: "",
+            codeArea: "",
             name: "",
           }}
-          fields={buildingFields(t, true)}
+          fields={buildingFields(t, true, codeAreas)}
           action={createBuildingAction}
           success={t("building.created")}
         />
@@ -554,9 +563,10 @@ export function ClientDetailScreen({
             addressLine: open.building.addressLine,
             locality: open.building.locality,
             district: open.building.district ?? "",
+            codeArea: open.building.codeArea,
             name: open.building.name ?? "",
           }}
-          fields={buildingFields(t, false)}
+          fields={buildingFields(t, false, codeAreas)}
           action={updateBuildingAction}
           success={t("building.saved")}
         />

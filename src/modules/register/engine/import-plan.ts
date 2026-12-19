@@ -28,6 +28,8 @@ export interface InputRow {
 
 export interface Existing {
   clients: Map<string, { id: string; archived: boolean } & Omit<ClientRow, "externalRef">>;
+  /** The code areas a building may name (ADR-094); absent, any two letters pass the plan. */
+  codeAreas?: ReadonlySet<string>;
   /** Every client holding one of the file's IDNOs, by IDNO. */
   idnos: Map<string, { id: string }>;
   buildings: Map<
@@ -240,13 +242,19 @@ export function planImport(rows: readonly InputRow[], existing: Existing): Plann
     if (value && row.outcome !== "error") {
       const client = resolve("clients", value.clientRef, existing.clients.get(value.clientRef));
       const have = existing.buildings.get(value.externalRef);
-      if (parentOk(row, "client_ref", client)) {
+      if (value.codeArea && existing.codeAreas && !existing.codeAreas.has(value.codeArea)) {
+        fail(row, "code_area", "unknown_code_area");
+      } else if (parentOk(row, "client_ref", client)) {
         if (have?.archived) fail(row, "external_ref", "archived");
         else if (have) {
           row.entityId = have.id;
           if (client.id !== have.clientId) fail(row, "client_ref", "change_in_app");
           else {
             const changed = changedFields(value, have, BUILDING_FIELDS);
+            // An empty Code Area column keeps the building's area.
+            if (value.codeArea !== undefined && value.codeArea !== have.codeArea) {
+              changed.push("codeArea");
+            }
             // A pin from the file only fills a building that has none (ADR-071).
             if (value.pin && !have.pinned) changed.push("pin");
             if (changed.length) {

@@ -1,5 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
+import { liftCodeIn } from "@/modules/register";
+
 /**
  * Telegram Mini App launch data (`initData`, ADR-066). Telegram signs the
  * query string it hands the Mini App: the data-check string is every field
@@ -104,8 +106,8 @@ function parseUser(json: string | null) {
   };
 }
 
-/** `lift_L-000123` (a bot link to one lift) gives `L-000123`; anything else gives null. */
+/** `lift_BO1234P2` (a bot link to one lift) gives `BO 1234 P 2`; anything else gives null. */
 export function liftCodeFromStartParam(startParam: string | null): string | null {
-  const match = /^lift_(L-[0-9]{6,})$/.exec(startParam ?? "");
-  return match ? match[1]! : null;
+  const match = /^lift_([A-Z]{2}[0-9]{4,6}[A-Z][0-9]{1,3})$/.exec(startParam ?? "");
+  return match ? liftCodeIn(match[1]!) : null;
 }

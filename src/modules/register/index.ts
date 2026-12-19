@@ -15,6 +15,7 @@ export {
   createBuilding,
   createClientWithBuilding,
   createElevator,
+  listCodeAreas,
   setBuildingType,
   updateBuilding,
   updateElevator,
@@ -119,6 +120,7 @@ export {
 } from "./service/company";
 export type { Deps as RegisterDeps } from "./service/common";
 export { checkIdno, isValidIban, normalizeIban, normalizeIdno } from "./engine/identifiers";
+export { liftCodeIn, startParamOfCode, withoutLiftCodes } from "./engine/elevator-code";
 export {
   type ElevatorMatch,
   findElevatorByCode,

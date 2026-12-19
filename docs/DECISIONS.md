@@ -836,6 +836,16 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - **A task to oneself.** An @mention of oneself in a group now gives oneself a task (no bell, the private message with its buttons).
 - **Known limits:** the CRM has no Take it on or Reassign button yet (Telegram only) and its status filter has no "In Progress" option; any `tasks.work` holder who can see a task sees the names of linked staff in the Reassign list.
 
+### ADR-094
+
+**Elevator codes: area, building number, kind, number in the building ("BO 1234 P 2").** Accepted (Max, 2026-12-19, thread "Load real clients and elevators into CRM": "BO район / 1234 номер здания / P тип / 2 лифт внутри здания", "Единый наверное", "P pasager, C cargo, F platform"). Replaces the `L-000123` code of M1 phase 8. Built before the real register import (migrations `0095_elevator_codes`, `0096_elevator_code_format`), so no real elevator ever had an old code.
+
+- **Format.** Two letters for the code area, the building's number, the kind's letter and the elevator's number in its building, separated by spaces: `BO 1234 P 2`. Kinds: P passenger, C cargo (freight), F lifting platform, E escalator, T travelator, X other.
+- **Areas** live in `register.code_area`: the Chișinău sectors BO, BU, CE, CI, RI; CH for Chișinău with no sector chosen; DU, CR, ST, GH, CD, IA, SR, OR, BL, BS for suburbs and towns; MD for any locality no area lists. A building's area is chosen on its form or in the import's `code_area` column; left empty it comes from the locality. New areas are added by migration until an admin page exists.
+- **Building number** is one company-wide sequence from 1001 (`building_code_seq`), given to every building at creation, never reused, whatever the area. The area is a hint for people; the number alone identifies the building.
+- **Fixed at creation.** A code never changes: a later change of area, address or kind leaves printed stickers right. Rejected: the street in the code (tried on the real register: 9 pairs of streets share their first letters, the acts spell one street several ways, 85 house numbers have a slash, and streets get renamed), and brand, floors or entrances in the code (they change and make it long). The address is printed next to the code on the sticker.
+- **Reading a code.** Search, the field page, the Telegram bot and task links accept a code with any separators or none, in any case, in Cyrillic look-alike letters or typed on a Russian keyboard layout (`bo1234p2`, `ВО 1234 Р 2`, `ищ1234з2`). Telegram start links use `lift_BO1234P2`. Lists sort by building number, then number in the building (`elevator.code_sort`).
+
 ## Open decisions
 
 OQ-01 to OQ-18 keep the numbers of the architecture's original open-question list; OQ-19 onward are new; answered questions move into their ADR (OQ-19 is now ADR-019, OQ-09 is ADR-026, OQ-27 is ADR-028, OQ-02 is ADR-006, OQ-18 is ADR-018, OQ-13 is ADR-064; OQ-01, 05, 06, 07, 10, 11, 12, 14, 17, 20, 21, 24, 25 and 26 are ADR-037). **Blocks** says which milestone can't finish without an answer. Each default lets work start; changing it later changes data, not structure.

@@ -2,7 +2,7 @@
 
 *Owner of: current status, completed milestones, pending tasks, blockers, known issues and the delete-zone. Update it in the same change that moves a milestone, closes a blocker or removes something. Milestone definitions are in [ROADMAP.md](ROADMAP.md); decisions in [DECISIONS.md](DECISIONS.md). This file is the single owner of milestone status (the PRD's status column points here).*
 
-**Last updated:** 2026-12-18 · **Phase:** see the milestone table below, which is the current status. As of 2026-12-13: M0 and M5 are `done`; M1 to M4, M6 to M8, the company directory and the mobile app are `in review` (waiting on Max's demo checks and the accountant's sign-offs); Phase 5 and M9 are `in progress`. The ECC compliance audit of 2026-12-13 is in [audits/ECC-COMPLIANCE.md](audits/ECC-COMPLIANCE.md); its open fixes are listed under known issues below.
+**Last updated:** 2026-12-19 · **Phase:** see the milestone table below, which is the current status. As of 2026-12-13: M0 and M5 are `done`; M1 to M4, M6 to M8, the company directory and the mobile app are `in review` (waiting on Max's demo checks and the accountant's sign-offs); Phase 5 and M9 are `in progress`. The ECC compliance audit of 2026-12-13 is in [audits/ECC-COMPLIANCE.md](audits/ECC-COMPLIANCE.md); its open fixes are listed under known issues below.
 
 ## Milestone status
 
@@ -32,6 +32,10 @@
 Status values: `not started`, `planning`, `in progress`, `in review`, `done`, `blocked`.
 
 ## Completed
+
+### Elevator codes "BO 1234 P 2" (2026-12-19, ADR-094)
+
+Max chose the format while preparing the real register import. Built on branch `claude/project-thread-t3h4oc` before the import: migrations `0095_elevator_codes` (`register.code_area` with 17 areas, `building.code_area`, `building.code_no` from 1001, `building.next_elevator_no`) and `0096_elevator_code_format` (old `L-` codes rewritten, new check, `elevator.code_sort`, `elevator_code_seq` dropped). `register/engine/elevator-code.ts` formats and reads codes (any separators, Cyrillic look-alikes, Russian keyboard layout); search, the field page, the Telegram bot (start links `lift_BO1234P2`, prompt, "code only" checks) and the import (`code_area` column on Cladiri) use it. Building form: Code Area select. Checks: typecheck, lint, unit and component 2085 passed, typecheck, lint, format, i18n and SQL boundary checks clean. Reviews: typescript-reviewer (no critical or high; fixed: unknown area caught in the import preview, locality matched without case or diacritics, edit form keeps a real area, "/" separator in the SQL code check) and database-reviewer (fixed: existing buildings get their locality area and are numbered in creation order, any non-new code rewritten after the building's new-form codes), integration 708 passed (import code areas, legacy-code rewrite checked on a scratch database); the 2 backup tests fail only locally (pg_dump 16 against Postgres 17 in this sandbox). Tech debt: no admin page for areas yet (a new area is a migration).
 
 - 2026-12-18: **Telegram bot v2, PR G: verification and audit** ([TELEGRAM-BOT-V2.md](audits/TELEGRAM-BOT-V2.md), migration `0094_telegram_visit_sweep_idx`). All checks pass; criteria 1 to 10 verified; status in review until Max merges PR 138 and tries it live.
 - 2026-12-18: **Telegram bot v2, PR F: tasks** ([ADR-093](DECISIONS.md#adr-093), migration `0093_tasks_in_progress`). Take it on and Reassign from Telegram; a task to oneself by @mention. Tests: `telegram-mention-tasks.test.ts` (1 new, 1 updated), `service/mentions.test.ts`.

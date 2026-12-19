@@ -134,10 +134,10 @@ describe("checkInitData", () => {
 
 describe("liftCodeFromStartParam", () => {
   it("reads lift codes only", () => {
-    expect(liftCodeFromStartParam("lift_L-000123")).toBe("L-000123");
-    expect(liftCodeFromStartParam("lift_L-1234567")).toBe("L-1234567");
-    expect(liftCodeFromStartParam("lift_L-12")).toBeNull();
-    expect(liftCodeFromStartParam("lift_X-000123")).toBeNull();
+    expect(liftCodeFromStartParam("lift_BO1234P2")).toBe("BO 1234 P 2");
+    expect(liftCodeFromStartParam("lift_CE100123F12")).toBe("CE 100123 F 12");
+    expect(liftCodeFromStartParam("lift_BO12P2")).toBeNull();
+    expect(liftCodeFromStartParam("lift_L-000123")).toBeNull();
     expect(liftCodeFromStartParam("other")).toBeNull();
     expect(liftCodeFromStartParam(null)).toBeNull();
   });
