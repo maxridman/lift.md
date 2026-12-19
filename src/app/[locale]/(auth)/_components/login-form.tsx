@@ -8,7 +8,18 @@ import { z } from "zod";
 
 import { Link } from "@/i18n/navigation";
 import { latinOnly } from "@/modules/identity/engine/password-policy";
-import { Alert, Button, buttonVariants, Card, Form, FormField, Input, zodErrorMap } from "@/ui";
+import { REMEMBER_DEVICE_HEADER } from "@/modules/identity/engine/session-policy";
+import {
+  Alert,
+  Button,
+  buttonVariants,
+  Card,
+  Checkbox,
+  Form,
+  FormField,
+  Input,
+  zodErrorMap,
+} from "@/ui";
 
 import { authPost, type AuthResult } from "./auth-api";
 import { CodeForm } from "./code-form";
@@ -32,6 +43,7 @@ export function LoginForm({ next, servicePhone }: { next: string; servicePhone?:
   const locale = useLocale();
   const [result, setResult] = useState<AuthResult | null>(null);
   const [codeStep, setCodeStep] = useState(false);
+  const [remember, setRemember] = useState(false);
   const form = useForm<Values, unknown, z.output<typeof schema>>({
     resolver: zodResolver(schema, { error: zodErrorMap }),
     defaultValues: { identifier: "", password: "" },
@@ -40,9 +52,19 @@ export function LoginForm({ next, servicePhone }: { next: string; servicePhone?:
   async function onSubmit(values: z.output<typeof schema>) {
     setResult(null);
     const phone = values.identifier.replace(/[\s()-]/g, "");
+    // Only plain office roles get the longer session; the server decides (session-policy).
+    const headers = remember ? { [REMEMBER_DEVICE_HEADER]: "1" } : undefined;
     const outcome = PHONE.test(phone)
-      ? await authPost("/sign-in/phone-number", { phoneNumber: phone, password: values.password })
-      : await authPost("/sign-in/email", { email: values.identifier, password: values.password });
+      ? await authPost(
+          "/sign-in/phone-number",
+          { phoneNumber: phone, password: values.password },
+          headers,
+        )
+      : await authPost(
+          "/sign-in/email",
+          { email: values.identifier, password: values.password },
+          headers,
+        );
     if (outcome === "ok") {
       enter();
       return;
@@ -112,6 +134,12 @@ export function LoginForm({ next, servicePhone }: { next: string; servicePhone?:
               autoComplete="current-password"
             />
           )}
+        />
+        <Checkbox
+          label={t("remember")}
+          description={t("rememberHint")}
+          checked={remember}
+          onCheckedChange={(checked) => setRemember(checked === true)}
         />
         <Button type="submit" loading={form.formState.isSubmitting}>
           {t("submit")}

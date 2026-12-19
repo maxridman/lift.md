@@ -60,7 +60,12 @@ export async function actorForSession(
   const found = await selectActiveSessionUser(db, token, lookup.now);
   if (!found || !CLASSES.has(found.sessionClass)) return null;
   const origin: SessionOrigin = found.sessionOrigin === "telegram" ? "telegram" : "password";
-  const check = checkSession(found.sessionClass as SessionClass, found, lookup.now, origin);
+  const check = checkSession(
+    found.sessionClass as SessionClass,
+    { expiresAt: found.expiresAt, lastSeenAt: found.lastSeenAt, remember: found.sessionRemember },
+    lookup.now,
+    origin,
+  );
   if (check.kind !== "active") {
     await deleteSession(db, found.sessionId);
     return null;

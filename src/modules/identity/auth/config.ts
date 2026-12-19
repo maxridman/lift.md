@@ -23,7 +23,12 @@ import {
 } from "../db/schema";
 import { ensureTwoFactorRow } from "../db/two-factor";
 import { checkPassword, PASSWORD_MAX, PASSWORD_MIN } from "../engine/password-policy";
-import { SESSION_CLASSES, type SessionClass, sessionPolicy } from "../engine/session-policy";
+import {
+  REMEMBER_DEVICE_HEADER,
+  SESSION_CLASSES,
+  type SessionClass,
+  sessionPolicy,
+} from "../engine/session-policy";
 import { telegramSessionPlugin } from "./telegram-session";
 
 /**
@@ -120,6 +125,9 @@ function actorFor(userId: string, role: string): UserActor {
   return { kind: "user", userId, role, permissions: new Set(), requestId: newId() };
 }
 
+/** The session cookie's default lifetime: the 7 days of the office classes. */
+const COOKIE_SECONDS = 7 * 24 * 3600;
+
 async function userFacts(db: NodePgDatabase, userId: string) {
   const [row] = await selectAuthFacts(db, userId);
   // A deactivated user or a service account gets no session and no password email.
@@ -210,12 +218,14 @@ export function createAuth(deps: AuthDeps) {
     },
     verification: { storeIdentifier: "hashed" },
     session: {
-      expiresIn: 7 * 24 * 3600,
+      // The cookie's default lifetime; a longer session gets a longer cookie (hooks.after).
+      expiresIn: COOKIE_SECONDS,
       disableSessionRefresh: true,
       cookieCache: { enabled: false },
       // Set only by our own code (the Telegram session endpoint), never from a request body.
       additionalFields: {
         origin: { type: "string", required: false, defaultValue: "password", input: false },
+        remember: { type: "boolean", required: false, defaultValue: false, input: false },
       },
     },
     rateLimit: {
@@ -277,6 +287,21 @@ export function createAuth(deps: AuthDeps) {
         }
       }),
       after: createAuthMiddleware(async (ctx) => {
+        // A session longer than the default cookie (field roles, a remembered office
+        // device) gets a cookie that lasts as long as the session row, not 7 days.
+        const created = ctx.context.newSession;
+        if (created) {
+          const left = Math.ceil(
+            (new Date(created.session.expiresAt).getTime() - Date.now()) / 1000,
+          );
+          if (left > COOKIE_SECONDS) {
+            const cookie = ctx.context.authCookies.sessionToken;
+            await ctx.setSignedCookie(cookie.name, created.session.token, ctx.context.secret, {
+              ...cookie.attributes,
+              maxAge: left,
+            });
+          }
+        }
         // The code page says where the code went (Max 2026-12-14), masked.
         if (ctx.path === "/two-factor/send-otp") {
           const sent = ctx.request ? codeSentTo.get(ctx.request) : undefined;
@@ -303,13 +328,22 @@ export function createAuth(deps: AuthDeps) {
       },
       session: {
         create: {
-          before: async (data) => {
+          before: async (data, ctx) => {
             const facts = await userFacts(db, data.userId);
             if (!facts) return false;
             const origin =
               (data as { origin?: unknown }).origin === "telegram" ? "telegram" : "password";
-            const { lifetimeMs } = sessionPolicy(facts.sessionClass, origin);
-            return { data: { ...data, origin, expiresAt: new Date(Date.now() + lifetimeMs) } };
+            // The login form's "Remember this device for 30 days" (Max 2026-12-19).
+            // Kept only where it changes anything: a plain office role's password sign-in.
+            const headers = ctx?.headers ?? ctx?.request?.headers;
+            const remember =
+              origin === "password" &&
+              facts.sessionClass === "office" &&
+              headers?.get(REMEMBER_DEVICE_HEADER) === "1";
+            const { lifetimeMs } = sessionPolicy(facts.sessionClass, origin, remember);
+            return {
+              data: { ...data, origin, remember, expiresAt: new Date(Date.now() + lifetimeMs) },
+            };
           },
         },
       },

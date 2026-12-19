@@ -40,6 +40,10 @@ Status values: `not started`, `planning`, `in progress`, `in review`, `done`, `b
 
 Max: the home-screen icon opened the limited field home for everyone, and technicians had no profile, language or sign out. The manifest now starts at `/ro/start`; `/` sends field roles (`UserActor.field`, from session class `field`) to `/m` and everyone else to the CRM. The field home's top bar has an account menu for everyone (Profile, Language, Sign out), plus "Open the full CRM" for office roles. Checks: typecheck, lint (0 errors), format, i18n, field home tests (8) and app unit tests pass; integration tests run in CI (the sandbox has Postgres 16, main's migration 0096 needs 17). Open: Max's "remember this device for 30 days" for every role (asked on a card; technicians already stay 30 days).
 
+### Remember this device for 30 days (2026-12-19, ADR-045 amendment)
+
+Max chose "Office roles only". The login page has a "Remember this device for 30 days" checkbox; a plain office role's session then lasts 30 days instead of 7 (`session.remember`, migration `0100`). Admin, Accounting, Management and Global Admin keep 7 days, 2FA and the 12 h idle limit; technicians and installers already had 30 days. A session longer than 7 days now gets a cookie as long as itself, so the field class's 30 days are no longer cut to 7 by the cookie. Checks: typecheck, lint (0 errors), format, i18n, unit (session policy 9, login form) and auth, Telegram and identity integration tests pass locally (Postgres 16, with a local-only cast in migration 0096; CI uses 17). Reviews: `ecc:security-reviewer` (no critical or high; MEDIUM fixed: a session longer than the user's current role allows is cut back at the next request, so a promotion to Admin or Accounting ends the 30 days), `ecc:database-reviewer` (no issues).
+
 
 ### Backups page and restore from a local copy (2026-12-19, ADR-096)
 

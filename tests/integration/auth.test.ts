@@ -48,7 +48,12 @@ describeWithDb("auth flows", () => {
     ip = `10.0.${Math.floor(ipCounter / 250)}.${ipCounter % 250}`;
   });
 
-  function call(path: string, body?: unknown, cookie?: string): Promise<Response> {
+  function call(
+    path: string,
+    body?: unknown,
+    cookie?: string,
+    extra: Record<string, string> = {},
+  ): Promise<Response> {
     return auth.handler(
       new Request(`${APP_URL}/api/auth${path}`, {
         method: body === undefined ? "GET" : "POST",
@@ -57,6 +62,7 @@ describeWithDb("auth flows", () => {
           origin: APP_URL,
           "x-forwarded-for": ip,
           ...(cookie ? { cookie } : {}),
+          ...extra,
         },
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
       }),
@@ -246,6 +252,82 @@ describeWithDb("auth flows", () => {
       );
       expect(rows[0]?.days).toBe(days);
     }
+  });
+
+  it("remembers an office device for 30 days when asked, never a 2FA role's (Max 2026-12-19)", async () => {
+    const remember = { "x-lift-remember-device": "1" };
+    async function session(userId: string) {
+      const { rows } = await db.execute<{ days: number; remember: boolean }>(
+        sql`SELECT round(extract(epoch FROM expires_at - now()) / 86400)::int AS days, remember
+              FROM identity.session WHERE user_id = ${userId} ORDER BY created_at DESC LIMIT 1`,
+      );
+      return rows[0];
+    }
+    const plain = await onboard({ role: "sales" });
+    expect((await call("/sign-in/email", { email: plain.email, password: PASSWORD })).status).toBe(
+      200,
+    );
+    expect(await session(plain.userId)).toEqual({ days: 7, remember: false });
+    expect(
+      (await call("/sign-in/email", { email: plain.email, password: PASSWORD })).headers
+        .getSetCookie()
+        .filter((c) => c.startsWith("lift.session_token="))
+        .at(-1),
+    ).toMatch(/Max-Age=604800/);
+
+    const ticked = await onboard({ role: "sales" });
+    const response = await call(
+      "/sign-in/email",
+      { email: ticked.email, password: PASSWORD },
+      undefined,
+      remember,
+    );
+    expect(response.status).toBe(200);
+    expect(await session(ticked.userId)).toEqual({ days: 30, remember: true });
+    // The cookie lives as long as the longest session; the row decides.
+    // The browser keeps the cookie as long as the session (the last Set-Cookie wins).
+    const setCookie = response.headers
+      .getSetCookie()
+      .filter((c) => c.startsWith("lift.session_token="))
+      .at(-1);
+    expect(Number(/Max-Age=(\d+)/.exec(setCookie ?? "")?.[1])).toBeGreaterThan(29 * 86400);
+    expect(setCookie).toMatch(/HttpOnly/i);
+    expect(setCookie).toMatch(/SameSite=Lax/i);
+    expect(setCookie).toMatch(/Path=\//);
+    // The session slides by 30 days, not 7.
+    await db.execute(
+      sql`UPDATE identity.session SET updated_at = now() - interval '1 hour', expires_at = now() + interval '1 day'
+           WHERE user_id = ${ticked.userId}`,
+    );
+    const { session: live } = (await (
+      await call("/get-session", undefined, sessionCookie(response))
+    ).json()) as { session: { token: string } };
+    expect(
+      await actorForSession(db, { sessionToken: live.token, requestId: newId(), now: new Date() }),
+    ).not.toBeNull();
+    expect((await session(ticked.userId))?.days).toBe(30);
+
+    // A role with money or user rights keeps its 7 days and 12 h idle limit.
+    const admin = await onboard({ role: "admin" });
+    const first = await call(
+      "/sign-in/email",
+      { email: admin.email, password: PASSWORD },
+      undefined,
+      remember,
+    );
+    const pending = first.headers
+      .getSetCookie()
+      .find((c) => c.startsWith("lift.two_factor="))!
+      .split(";")[0]!;
+    expect((await call("/two-factor/send-otp", {}, pending)).status).toBe(200);
+    const verified = await call(
+      "/two-factor/verify-otp",
+      { code: await lastCode() },
+      pending,
+      remember,
+    );
+    expect(verified.status).toBe(200);
+    expect(await session(admin.userId)).toEqual({ days: 7, remember: false });
   });
 
   it("answers the 31st sign-in from one address in 15 minutes with 429", async () => {
