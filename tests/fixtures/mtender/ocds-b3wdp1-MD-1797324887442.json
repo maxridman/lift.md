@@ -1,0 +1,435 @@
+{
+  "uri": "http://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1797324887442",
+  "version": "1.1",
+  "extensions": [
+    "https://raw.githubusercontent.com/open-contracting/ocds_bid_extension/v1.1.1/extension.json",
+    "https://raw.githubusercontent.com/open-contracting/ocds_enquiry_extension/v1.1.1/extension.json"
+  ],
+  "publisher": {
+    "name": "M-Tender",
+    "uri": "https://www.mtender.gov.md"
+  },
+  "license": "http://opendefinition.org/licenses/",
+  "publicationPolicy": "http://opendefinition.org/licenses/",
+  "publishedDate": "2026-12-15T08:54:47Z",
+  "packages": [
+    "http://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1797324887442/ocds-b3wdp1-MD-1797324887442",
+    "http://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1797324887442/ocds-b3wdp1-MD-1797324887442-PN-1797324887442",
+    "http://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1797324887442/ocds-b3wdp1-MD-1797324887442-NP-1797325051096"
+  ],
+  "records": [
+    {
+      "ocid": "ocds-b3wdp1-MD-1797324887442",
+      "compiledRelease": {
+        "ocid": "ocds-b3wdp1-MD-1797324887442",
+        "id": "ocds-b3wdp1-MD-1797324887442-1797325051152",
+        "date": "2026-12-15T08:57:30Z",
+        "tag": ["compiled"],
+        "language": "ro",
+        "initiationType": "tender",
+        "planning": {
+          "budget": {
+            "amount": {
+              "amount": 1450.0,
+              "currency": "MDL"
+            },
+            "isEuropeanUnionFunded": false,
+            "budgetBreakdown": [
+              {
+                "id": "ocds-b3wdp1-MD-1797324826559-FS-1797324863304",
+                "description": "deservirea tehnica-ascensorului",
+                "amount": {
+                  "amount": 1450.0,
+                  "currency": "MDL"
+                },
+                "period": {
+                  "startDate": "2026-01-30T01:00:00Z",
+                  "endDate": "2026-12-15T22:00:00Z"
+                },
+                "sourceParty": {
+                  "id": "MD-IDNO-1006601003441",
+                  "name": "CENTRUL CONSULTATIV - DIAGNOSTIC"
+                }
+              }
+            ]
+          }
+        },
+        "tender": {
+          "id": "514e2558-3535-40b8-9e00-22a7078ec204",
+          "title": "deservirea tehnica-ascensorului",
+          "description": "deservirea tehnica-ascensorului",
+          "status": "active",
+          "statusDetails": "negotiation",
+          "value": {
+            "amount": 1450.0,
+            "currency": "MDL"
+          },
+          "procurementMethod": "limited",
+          "procurementMethodDetails": "directAward",
+          "mainProcurementCategory": "services",
+          "hasEnquiries": false,
+          "eligibilityCriteria": "Regulile generale privind naționalitatea și originea, precum și alte criterii de eligibilitate sunt enumerate în Ghidul practic privind procedurile de contractare a acțiunilor externe ale UE (PRAG)",
+          "contractPeriod": {
+            "startDate": "2026-01-30T08:56:35Z",
+            "endDate": "2026-01-31T08:56:42Z"
+          },
+          "procuringEntity": {
+            "id": "MD-IDNO-1006601003441",
+            "name": "CENTRUL CONSULTATIV - DIAGNOSTIC"
+          },
+          "acceleratedProcedure": {
+            "isAcceleratedProcedure": false
+          },
+          "classification": {
+            "scheme": "CPV",
+            "id": "50750000-7",
+            "description": "Servicii de întreţinere a ascensoarelor"
+          },
+          "designContest": {
+            "serviceContractAward": false
+          },
+          "electronicWorkflows": {
+            "useOrdering": false,
+            "usePayment": false,
+            "acceptInvoicing": false
+          },
+          "jointProcurement": {
+            "isJointProcurement": false
+          },
+          "legalBasis": "NATIONAL_PROCUREMENT_LAW",
+          "procedureOutsourcing": {
+            "procedureOutsourced": false
+          },
+          "dynamicPurchasingSystem": {
+            "hasDynamicPurchasingSystem": false
+          },
+          "framework": {
+            "isAFramework": false
+          }
+        },
+        "parties": [
+          {
+            "id": "MD-IDNO-1006601003441",
+            "name": "CENTRUL CONSULTATIV - DIAGNOSTIC",
+            "identifier": {
+              "scheme": "MD-IDNO",
+              "id": "1006601003441",
+              "legalName": "CENTRUL CONSULTATIV - DIAGNOSTIC"
+            },
+            "address": {
+              "streetAddress": "Pietrarilor nr.1",
+              "postalCode": "2001",
+              "addressDetails": {
+                "country": {
+                  "scheme": "iso-alpha2",
+                  "id": "MD",
+                  "description": "MOLDOVA",
+                  "uri": "http://reference.iatistandard.org"
+                },
+                "region": {
+                  "scheme": "CUATM",
+                  "id": "0101000",
+                  "description": "mun.Chişinău",
+                  "uri": "http://statistica.md"
+                },
+                "locality": {
+                  "scheme": "CUATM",
+                  "id": "0101000",
+                  "description": "mun.Chişinău",
+                  "uri": "http://statistica.md"
+                }
+              }
+            },
+            "details": {
+              "typeOfBuyer": "NATIONAL_AGENCY",
+              "mainGeneralActivity": "ECONOMIC_AND_FINANCIAL_AFFAIRS",
+              "mainSectoralActivity": "WATER"
+            },
+            "roles": ["buyer", "payer", "procuringEntity"]
+          }
+        ],
+        "relatedProcesses": [
+          {
+            "id": "2e27c660-f865-11f1-8521-8f77834f89b9",
+            "relationship": ["planning"],
+            "scheme": "ocid",
+            "identifier": "ocds-b3wdp1-MD-1797324887442-PN-1797324887442",
+            "uri": "https://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1797324887442/ocds-b3wdp1-MD-1797324887442-PN-1797324887442"
+          },
+          {
+            "id": "2e27c661-f865-11f1-8521-8f77834f89b9",
+            "relationship": ["x_expenditureItem"],
+            "scheme": "ocid",
+            "identifier": "ocds-b3wdp1-MD-1797324826559",
+            "uri": "https://public.mtender.gov.md/budgets/ocds-b3wdp1-MD-1797324826559/ocds-b3wdp1-MD-1797324826559"
+          },
+          {
+            "id": "2e27c662-f865-11f1-8521-8f77834f89b9",
+            "relationship": ["x_fundingSource"],
+            "scheme": "ocid",
+            "identifier": "ocds-b3wdp1-MD-1797324826559-FS-1797324863304",
+            "uri": "https://public.mtender.gov.md/budgets/ocds-b3wdp1-MD-1797324826559/ocds-b3wdp1-MD-1797324826559-FS-1797324863304"
+          },
+          {
+            "id": "8fb47630-f865-11f1-8521-8f77834f89b9",
+            "relationship": ["x_negotiation"],
+            "scheme": "ocid",
+            "identifier": "ocds-b3wdp1-MD-1797324887442-NP-1797325051096",
+            "uri": "https://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1797324887442/ocds-b3wdp1-MD-1797324887442-NP-1797325051096"
+          }
+        ]
+      }
+    },
+    {
+      "ocid": "ocds-b3wdp1-MD-1797324887442-PN-1797324887442",
+      "compiledRelease": {
+        "ocid": "ocds-b3wdp1-MD-1797324887442-PN-1797324887442",
+        "id": "ocds-b3wdp1-MD-1797324887442-PN-1797324887442-1797325051154",
+        "date": "2026-12-15T08:57:30Z",
+        "tag": ["planningUpdate"],
+        "language": "ro",
+        "initiationType": "tender",
+        "tender": {
+          "id": "514e2558-3535-40b8-9e00-22a7078ec204",
+          "status": "complete",
+          "statusDetails": "empty",
+          "lotGroups": [
+            {
+              "optionToCombine": false
+            }
+          ],
+          "tenderPeriod": {
+            "startDate": "2026-01-01T00:00:00Z"
+          },
+          "hasEnquiries": false,
+          "submissionMethod": ["electronicSubmission"],
+          "submissionMethodDetails": "Lista platformelor: achizitii, ebs, licitatie, yptender",
+          "submissionMethodRationale": [
+            "Ofertele vor fi primite prin intermediul unei platforme electronice de achiziții publice"
+          ],
+          "requiresElectronicCatalogue": false
+        },
+        "hasPreviousNotice": false,
+        "purposeOfNotice": {
+          "isACallForCompetition": false
+        },
+        "relatedProcesses": [
+          {
+            "id": "2e27c663-f865-11f1-8521-8f77834f89b9",
+            "relationship": ["parent"],
+            "scheme": "ocid",
+            "identifier": "ocds-b3wdp1-MD-1797324887442",
+            "uri": "https://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1797324887442/ocds-b3wdp1-MD-1797324887442"
+          }
+        ]
+      }
+    },
+    {
+      "ocid": "ocds-b3wdp1-MD-1797324887442-NP-1797325051096",
+      "compiledRelease": {
+        "ocid": "ocds-b3wdp1-MD-1797324887442-NP-1797325051096",
+        "id": "ocds-b3wdp1-MD-1797324887442-NP-1797325051096-1797325053325",
+        "date": "2026-12-15T08:57:33Z",
+        "tag": ["awardUpdate"],
+        "language": "ro",
+        "initiationType": "tender",
+        "parties": [
+          {
+            "id": "MD-IDNO-1014600004954",
+            "name": "S.R.L. \"ENERGTEHPLUS\"",
+            "identifier": {
+              "scheme": "MD-IDNO",
+              "id": "1014600004954",
+              "legalName": "S.R.L. \"ENERGTEHPLUS\""
+            },
+            "address": {
+              "streetAddress": "Romana 2/2",
+              "postalCode": "MD-2005",
+              "addressDetails": {
+                "country": {
+                  "scheme": "ISO-ALPHA2",
+                  "id": "MD",
+                  "description": "Moldova, Republica",
+                  "uri": "http://reference.iatistandard.org"
+                },
+                "region": {
+                  "scheme": "CUATM",
+                  "id": "0101000",
+                  "description": "mun.Chişinău",
+                  "uri": "http://statistica.md"
+                },
+                "locality": {
+                  "scheme": "OTHER",
+                  "id": "88888888",
+                  "description": "Chișinău"
+                }
+              }
+            },
+            "details": {
+              "scale": "sme"
+            },
+            "roles": ["supplier"]
+          }
+        ],
+        "tender": {
+          "id": "4de609ca-533b-4337-bb0f-d002226e469d",
+          "status": "active",
+          "statusDetails": "awarding",
+          "items": [
+            {
+              "id": "dcad2847-3269-4fca-ba8d-eeda274d1db1",
+              "internalId": "0",
+              "description": "deservirea tehnica-ascensorului",
+              "classification": {
+                "scheme": "CPV",
+                "id": "50750000-7",
+                "description": "Servicii de întreţinere a ascensoarelor"
+              },
+              "quantity": 1.0,
+              "unit": {
+                "name": "Bucata",
+                "id": "794"
+              },
+              "relatedLot": "317b76aa-fa9c-4f39-8920-bbf0246432e6"
+            }
+          ],
+          "lots": [
+            {
+              "id": "317b76aa-fa9c-4f39-8920-bbf0246432e6",
+              "internalId": "0",
+              "title": "deservirea tehnica-ascensorului",
+              "description": "-",
+              "status": "active",
+              "statusDetails": "empty",
+              "value": {
+                "amount": 1450.0,
+                "currency": "MDL"
+              },
+              "contractPeriod": {
+                "startDate": "2026-01-30T08:56:35Z",
+                "endDate": "2026-01-31T08:56:42Z"
+              },
+              "placeOfPerformance": {
+                "address": {
+                  "streetAddress": "Pietrarilor nr.1",
+                  "postalCode": "2001",
+                  "addressDetails": {
+                    "country": {
+                      "scheme": "iso-alpha2",
+                      "id": "MD",
+                      "description": "MOLDOVA",
+                      "uri": "http://reference.iatistandard.org"
+                    },
+                    "region": {
+                      "scheme": "CUATM",
+                      "id": "0101000",
+                      "description": "mun.Chişinău",
+                      "uri": "http://statistica.md"
+                    },
+                    "locality": {
+                      "scheme": "CUATM",
+                      "id": "0101000",
+                      "description": "mun.Chişinău",
+                      "uri": "http://statistica.md"
+                    }
+                  }
+                },
+                "description": "Livrarea"
+              },
+              "hasOptions": false,
+              "hasRecurrence": false,
+              "hasRenewal": false
+            }
+          ],
+          "lotGroups": [
+            {
+              "optionToCombine": false
+            }
+          ],
+          "awardPeriod": {
+            "startDate": "2026-12-15T08:57:31Z"
+          },
+          "hasEnquiries": false,
+          "documents": [
+            {
+              "id": "0a5b35fe-0bb4-4878-a736-d5ee356c12c6-1797324919808",
+              "documentType": "biddingDocuments",
+              "title": "202612151055_EBF000072588 (1).pdf",
+              "description": "-",
+              "url": "http://storage.mtender.gov.md/get/0a5b35fe-0bb4-4878-a736-d5ee356c12c6-1797324919808",
+              "datePublished": "2026-12-15T08:57:30Z"
+            }
+          ],
+          "awardCriteria": "priceOnly",
+          "submissionMethod": ["electronicSubmission"],
+          "submissionMethodDetails": "Lista platformelor: achizitii, ebs, licitatie, yptender",
+          "submissionMethodRationale": [
+            "Ofertele vor fi primite prin intermediul unei platforme electronice de achiziții publice"
+          ],
+          "requiresElectronicCatalogue": false
+        },
+        "awards": [
+          {
+            "id": "c69d9f97-fe19-4081-8f10-2ce1214aca31",
+            "internalId": "EBF000072588",
+            "description": "-",
+            "status": "pending",
+            "statusDetails": "active",
+            "date": "2026-12-15T08:57:33Z",
+            "value": {
+              "amount": 1450.0,
+              "currency": "MDL",
+              "amountNet": 1450.0
+            },
+            "suppliers": [
+              {
+                "id": "MD-IDNO-1014600004954",
+                "name": "S.R.L. \"ENERGTEHPLUS\""
+              }
+            ],
+            "items": [
+              {
+                "id": "dcad2847-3269-4fca-ba8d-eeda274d1db1",
+                "unit": {
+                  "name": "Bucata",
+                  "value": {
+                    "amount": 1450.0,
+                    "currency": "MDL"
+                  },
+                  "id": "794"
+                }
+              }
+            ],
+            "relatedLots": ["317b76aa-fa9c-4f39-8920-bbf0246432e6"]
+          }
+        ],
+        "hasPreviousNotice": true,
+        "purposeOfNotice": {
+          "isACallForCompetition": true
+        },
+        "relatedProcesses": [
+          {
+            "id": "2e27c663-f865-11f1-8521-8f77834f89b9",
+            "relationship": ["parent"],
+            "scheme": "ocid",
+            "identifier": "ocds-b3wdp1-MD-1797324887442",
+            "uri": "https://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1797324887442/ocds-b3wdp1-MD-1797324887442"
+          },
+          {
+            "id": "8fb47631-f865-11f1-8521-8f77834f89b9",
+            "relationship": ["planning"],
+            "scheme": "ocid",
+            "identifier": "ocds-b3wdp1-MD-1797324887442-PN-1797324887442",
+            "uri": "https://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1797324887442/ocds-b3wdp1-MD-1797324887442-PN-1797324887442"
+          }
+        ]
+      }
+    }
+  ],
+  "actualReleases": [
+    {
+      "ocid": "ocds-b3wdp1-MD-1797324887442-NP-1797325051096",
+      "uri": "http://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1797324887442/ocds-b3wdp1-MD-1797324887442-NP-1797325051096"
+    }
+  ]
+}

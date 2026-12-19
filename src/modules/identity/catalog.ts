@@ -92,6 +92,8 @@ const STAFF_TOOLS: readonly PermissionCode[] = [
  */
 const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly PermissionCode[]> = {
   admin: [
+    "tenders.read",
+    "tenders.settings",
     "billing.receivable_type.manage",
     "notifications.template.manage",
     "register.location.write",
@@ -128,6 +130,7 @@ const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly Permi
     ROSTER_READERS,
   ],
   management: [
+    "tenders.read",
     "audit.read",
     "servicing.read",
     "billing.read",
@@ -269,6 +272,7 @@ const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly Permi
     "roster.installation.manage",
   ],
   sales: [
+    "tenders.read",
     "register.client.write",
     "register.building.write",
     "projects.read",
@@ -293,6 +297,10 @@ const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly Permi
     "procurement.read",
     "procurement.request.create",
     "procurement.manage",
+    // Max 2026-12-19: the procurement department decides which tenders to join and fills them in (ADR-095).
+    "tenders.read",
+    "tenders.decide",
+    "tenders.bid",
     "companydir.read",
   ],
 };

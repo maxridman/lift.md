@@ -437,3 +437,19 @@ flowchart LR
 - [x] 9. An installation report on a project with two elevators asks "which lift?" with both; the three buttons create progress, problem and materials suggestions. *(PR E: `telegram-picker.test.ts` "asks which lift of an installation project, and offers the three buttons", "applies project reports and materials under Installation Queries"; `engine/actions.test.ts`)*
 - [x] 10. Взять в работу sets `in_progress`; Переназначить by the creator moves the task and messages the new assignee; a self-mention creates a task. *(PR F: `telegram-mention-tasks.test.ts` "takes a task on, reassigns it from Telegram, and gives a task to oneself"; `service/mentions.test.ts`. In progress is stored as `started_at` on an open task, ADR-093)*
 - [ ] 11. Standard gate green on each PR; code, security and database reviews recorded; verification loop and ECC compliance audit saved. *(Done except Max's live check after merge: [TELEGRAM-BOT-V2.md](audits/TELEGRAM-BOT-V2.md))*
+
+## MTender tenders (public procurement, ADR-095)
+
+**Outcome:** the CRM lists public tenders about elevators, escalators, travelators, platforms and related work from MTender as suggestions; the procurement department decides which ones the company takes part in; the procurement department fills in the participation; rights are role permissions.
+
+**Plan:** [mtender-tenders.plan.md](../.claude/plans/mtender-tenders.plan.md), confirmed by Max 2026-12-19; built in one PR, in review.
+
+**Acceptance criteria:**
+- [x] 1. The match engine keeps every recorded fixture whose items carry a listed CPV code or a listed keyword (RO or RU, with or without diacritics) and drops the non-matching fixtures; a property test shows any code under a listed parent matches. *(`tenders/engine/match.test.ts`)*
+- [x] 2. `tenders.sync` on the fake feed stores matching processes once, advances the cursor, updates a kept tender's deadline, marks a cancelled one, survives an empty 200 answer, and a second run with no changes writes nothing. *(integration `tenders-sync.test.ts`)*
+- [x] 3. Each service refuses a user without its permission (`tenders.read`, `tenders.decide`, `tenders.bid`, `tenders.settings`) and writes an audit row on every change. *(integration `tenders.test.ts`, RBAC cases)*
+- [x] 4. e2e: a suggestion is set to Participate, procurement fills lots, price and platform, marks it Submitted; it shows under Participating. *(`e2e/tenders.spec.ts` sets Participate, fills in platform and notes, sees it under Participating and undoes it, with axe checks; passed locally 2026-12-19. Lots, prices and Submitted are covered by integration `tenders.test.ts`.)*
+- [x] 5. An award to the company's IDNO proposes Won, to another supplier proposes Lost. *(`tenders/engine/outcome.test.ts`)*
+- [x] 6. Daily suggestions bell and the 3-day deadline reminder are created once. *(integration)*
+- [ ] 7. Live: on crm.lift.md the first run finds at least one real elevator tender from the last 90 days, and Max checks the list. *(Max)*
+- [x] 8. Standard gate green on each PR; code, security and database reviews recorded; verification loop and ECC audit saved. *([audits/MTENDER-TENDERS.md](audits/MTENDER-TENDERS.md); CI on the PR)*

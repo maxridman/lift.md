@@ -155,6 +155,20 @@ export const STATUS_MAP = {
     received: { tone: "success", icon: CircleCheck },
     cancelled: { tone: "neutral", icon: Ban },
   },
+  /** A public tender's decision (ADR-095). */
+  tender: {
+    suggested: { tone: "info", icon: CircleDashed },
+    participate: { tone: "primary", icon: CircleDot },
+    declined: { tone: "neutral", icon: Ban },
+  },
+  /** Our bid in a public tender (ADR-095). */
+  tenderBid: {
+    preparing: { tone: "warning", icon: Clock },
+    submitted: { tone: "primary", icon: Send },
+    won: { tone: "success", icon: CircleCheck },
+    lost: { tone: "neutral", icon: CircleX },
+    withdrawn: { tone: "neutral", icon: Undo2 },
+  },
   opportunity: {
     lead: { tone: "neutral", icon: CircleDashed },
     qualified: { tone: "info", icon: CircleDot },

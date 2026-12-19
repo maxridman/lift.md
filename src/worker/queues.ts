@@ -350,6 +350,16 @@ export const QUEUES: readonly QueueSpec[] = [
     deadLetter: DEAD_LETTER,
   },
   {
+    // The daily read of MTender (ADR-095): one queued or running at a time; the
+    // run itself keeps its cursor, so a retry continues where the last one stopped.
+    name: "tenders.sync",
+    policy: "exclusive",
+    retryLimit: 2,
+    retryDelay: 900,
+    expireInSeconds: 3600,
+    deadLetter: DEAD_LETTER,
+  },
+  {
     // The code is taken once and Google's codes are single-use: a failure is
     // recorded on the mailbox, not retried (the user connects again).
     name: "mail.connect",

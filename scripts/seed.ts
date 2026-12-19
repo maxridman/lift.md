@@ -8,7 +8,8 @@
  * projects with suppliers and purchase requests (scripts/seed/demo-projects.ts), demo
  * sales, demo bank lines and demo accounting (document contacts, a due
  * milestone, payroll; scripts/seed/demo-accounting.ts) and demo Telegram groups and
- * reports (scripts/seed/demo-telegram.ts). Running it again
+ * reports (scripts/seed/demo-telegram.ts), and demo tenders from the MTender
+ * samples (scripts/seed/demo-tenders.ts). Running it again
  * changes nothing. Refused when NODE_ENV is
  * production. Needs a migrated database, object storage and one user with
  * register.import (by default the first Global Admin, from admin:create).
@@ -40,6 +41,7 @@ import { seedDemoProjects } from "./seed/demo-projects";
 import { seedDemoReporting } from "./seed/demo-reporting";
 import { seedDemoSales } from "./seed/demo-sales";
 import { seedDemoTelegram } from "./seed/demo-telegram";
+import { seedDemoTenders } from "./seed/demo-tenders";
 import { demoRegister, demoSheets } from "./seed/demo-register";
 
 async function main(): Promise<void> {
@@ -162,6 +164,13 @@ async function main(): Promise<void> {
     if (accounting.payrollFrozen) {
       console.log("Payroll already has an approved or paid month; demo payroll left out.");
     }
+    const tenders = await seedDemoTenders(db, actor);
+    console.log(
+      tenders.skipped
+        ? "Tenders already exist; demo tenders left out."
+        : `Demo tenders: ${tenders.kept} kept from the MTender samples, ` +
+            `${tenders.participating} participating, ${tenders.declined} declined.`,
+    );
     // Demo Telegram staff are real accounts (a set-password email each), so it needs the auth settings.
     if (env.APP_URL && env.BETTER_AUTH_SECRET && env.CREDENTIALS_MASTER_KEY) {
       const box = createSecretBox(parseMasterKeys(env.CREDENTIALS_MASTER_KEY));

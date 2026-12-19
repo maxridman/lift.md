@@ -1,0 +1,426 @@
+{
+  "uri": "http://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1797250802245",
+  "version": "1.1",
+  "extensions": [
+    "https://raw.githubusercontent.com/open-contracting/ocds_bid_extension/v1.1.1/extension.json",
+    "https://raw.githubusercontent.com/open-contracting/ocds_enquiry_extension/v1.1.1/extension.json"
+  ],
+  "publisher": {
+    "name": "M-Tender",
+    "uri": "https://www.mtender.gov.md"
+  },
+  "license": "http://opendefinition.org/licenses/",
+  "publicationPolicy": "http://opendefinition.org/licenses/",
+  "publishedDate": "2026-12-14T12:20:02Z",
+  "packages": [
+    "http://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1797250802245/ocds-b3wdp1-MD-1797250802245",
+    "http://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1797250802245/ocds-b3wdp1-MD-1797250802245-PN-1797250802245",
+    "http://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1797250802245/ocds-b3wdp1-MD-1797250802245-NP-1797251096506"
+  ],
+  "records": [
+    {
+      "ocid": "ocds-b3wdp1-MD-1797250802245",
+      "compiledRelease": {
+        "ocid": "ocds-b3wdp1-MD-1797250802245",
+        "id": "ocds-b3wdp1-MD-1797250802245-1797251096557",
+        "date": "2026-12-14T12:24:56Z",
+        "tag": ["compiled"],
+        "language": "ro",
+        "initiationType": "tender",
+        "planning": {
+          "budget": {
+            "amount": {
+              "amount": 3700.0,
+              "currency": "MDL"
+            },
+            "isEuropeanUnionFunded": false,
+            "budgetBreakdown": [
+              {
+                "id": "ocds-b3wdp1-MD-1797250768518-FS-1797250785143",
+                "description": "Услуга в области тестирования (испытание) лифта 2026",
+                "amount": {
+                  "amount": 3700.0,
+                  "currency": "MDL"
+                },
+                "period": {
+                  "startDate": "2026-11-23T01:00:00Z",
+                  "endDate": "2026-12-30T22:00:00Z"
+                },
+                "sourceParty": {
+                  "id": "MD-IDNO-1007611005052",
+                  "name": "I.M.S.P. Centrul de Sanatate Ceadir-Lunga"
+                }
+              }
+            ]
+          }
+        },
+        "tender": {
+          "id": "fe011a90-aadd-4ccc-85a3-1c238c417eb4",
+          "title": "Услуга в области тестирования (испытание) лифта 2026",
+          "description": "Услуга в области тестирования (испытание) лифта 2026",
+          "status": "active",
+          "statusDetails": "negotiation",
+          "value": {
+            "amount": 3656.66,
+            "currency": "MDL"
+          },
+          "procurementMethod": "limited",
+          "procurementMethodDetails": "directAward",
+          "procurementMethodRationale": "https://csceadir.wixsite.com/csceadir",
+          "mainProcurementCategory": "services",
+          "hasEnquiries": false,
+          "eligibilityCriteria": "Regulile generale privind naționalitatea și originea, precum și alte criterii de eligibilitate sunt enumerate în Ghidul practic privind procedurile de contractare a acțiunilor externe ale UE (PRAG)",
+          "contractPeriod": {
+            "startDate": "2026-11-26T12:24:13Z",
+            "endDate": "2027-11-26T12:24:23Z"
+          },
+          "procuringEntity": {
+            "id": "MD-IDNO-1007611005052",
+            "name": "I.M.S.P. Centrul de Sanatate Ceadir-Lunga"
+          },
+          "acceleratedProcedure": {
+            "isAcceleratedProcedure": false
+          },
+          "classification": {
+            "scheme": "CPV",
+            "id": "71630000-3",
+            "description": "Servicii de inspecţie şi testare tehnică"
+          },
+          "designContest": {
+            "serviceContractAward": false
+          },
+          "electronicWorkflows": {
+            "useOrdering": false,
+            "usePayment": false,
+            "acceptInvoicing": false
+          },
+          "jointProcurement": {
+            "isJointProcurement": false
+          },
+          "legalBasis": "NATIONAL_PROCUREMENT_LAW",
+          "procedureOutsourcing": {
+            "procedureOutsourced": false
+          },
+          "dynamicPurchasingSystem": {
+            "hasDynamicPurchasingSystem": false
+          },
+          "framework": {
+            "isAFramework": false
+          }
+        },
+        "parties": [
+          {
+            "id": "MD-IDNO-1007611005052",
+            "name": "I.M.S.P. Centrul de Sanatate Ceadir-Lunga",
+            "identifier": {
+              "scheme": "MD-IDNO",
+              "id": "1007611005052",
+              "legalName": "I.M.S.P. Centrul de Sanatate Ceadir-Lunga"
+            },
+            "address": {
+              "streetAddress": "Miciurin nr.2",
+              "postalCode": "6101",
+              "addressDetails": {
+                "country": {
+                  "scheme": "iso-alpha2",
+                  "id": "MD",
+                  "description": "MOLDOVA",
+                  "uri": "http://reference.iatistandard.org"
+                },
+                "region": {
+                  "scheme": "CUATM",
+                  "id": "9600000",
+                  "description": "UTA Găgăuzia",
+                  "uri": "http://statistica.md"
+                },
+                "locality": {
+                  "scheme": "CUATM",
+                  "id": "9602000",
+                  "description": "mun.Ceadîr-Lunga",
+                  "uri": "http://statistica.md"
+                }
+              }
+            },
+            "details": {
+              "typeOfBuyer": "NATIONAL_AGENCY",
+              "mainGeneralActivity": "ECONOMIC_AND_FINANCIAL_AFFAIRS",
+              "mainSectoralActivity": "WATER"
+            },
+            "roles": ["buyer", "payer", "procuringEntity"]
+          }
+        ],
+        "relatedProcesses": [
+          {
+            "id": "affe7c90-f7b8-11f1-8521-8f77834f89b9",
+            "relationship": ["planning"],
+            "scheme": "ocid",
+            "identifier": "ocds-b3wdp1-MD-1797250802245-PN-1797250802245",
+            "uri": "https://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1797250802245/ocds-b3wdp1-MD-1797250802245-PN-1797250802245"
+          },
+          {
+            "id": "affe7c91-f7b8-11f1-8521-8f77834f89b9",
+            "relationship": ["x_expenditureItem"],
+            "scheme": "ocid",
+            "identifier": "ocds-b3wdp1-MD-1797250768518",
+            "uri": "https://public.mtender.gov.md/budgets/ocds-b3wdp1-MD-1797250768518/ocds-b3wdp1-MD-1797250768518"
+          },
+          {
+            "id": "affe7c92-f7b8-11f1-8521-8f77834f89b9",
+            "relationship": ["x_fundingSource"],
+            "scheme": "ocid",
+            "identifier": "ocds-b3wdp1-MD-1797250768518-FS-1797250785143",
+            "uri": "https://public.mtender.gov.md/budgets/ocds-b3wdp1-MD-1797250768518/ocds-b3wdp1-MD-1797250768518-FS-1797250785143"
+          },
+          {
+            "id": "5f54cf00-f7b9-11f1-8521-8f77834f89b9",
+            "relationship": ["x_negotiation"],
+            "scheme": "ocid",
+            "identifier": "ocds-b3wdp1-MD-1797250802245-NP-1797251096506",
+            "uri": "https://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1797250802245/ocds-b3wdp1-MD-1797250802245-NP-1797251096506"
+          }
+        ]
+      }
+    },
+    {
+      "ocid": "ocds-b3wdp1-MD-1797250802245-PN-1797250802245",
+      "compiledRelease": {
+        "ocid": "ocds-b3wdp1-MD-1797250802245-PN-1797250802245",
+        "id": "ocds-b3wdp1-MD-1797250802245-PN-1797250802245-1797251096559",
+        "date": "2026-12-14T12:24:56Z",
+        "tag": ["planningUpdate"],
+        "language": "ro",
+        "initiationType": "tender",
+        "tender": {
+          "id": "fe011a90-aadd-4ccc-85a3-1c238c417eb4",
+          "status": "complete",
+          "statusDetails": "empty",
+          "lotGroups": [
+            {
+              "optionToCombine": false
+            }
+          ],
+          "tenderPeriod": {
+            "startDate": "2026-11-01T00:00:00Z"
+          },
+          "hasEnquiries": false,
+          "submissionMethod": ["electronicSubmission"],
+          "submissionMethodDetails": "Lista platformelor: achizitii, ebs, licitatie, yptender",
+          "submissionMethodRationale": [
+            "Ofertele vor fi primite prin intermediul unei platforme electronice de achiziții publice"
+          ],
+          "requiresElectronicCatalogue": false
+        },
+        "hasPreviousNotice": false,
+        "purposeOfNotice": {
+          "isACallForCompetition": false
+        },
+        "relatedProcesses": [
+          {
+            "id": "affe7c93-f7b8-11f1-8521-8f77834f89b9",
+            "relationship": ["parent"],
+            "scheme": "ocid",
+            "identifier": "ocds-b3wdp1-MD-1797250802245",
+            "uri": "https://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1797250802245/ocds-b3wdp1-MD-1797250802245"
+          }
+        ]
+      }
+    },
+    {
+      "ocid": "ocds-b3wdp1-MD-1797250802245-NP-1797251096506",
+      "compiledRelease": {
+        "ocid": "ocds-b3wdp1-MD-1797250802245-NP-1797251096506",
+        "id": "ocds-b3wdp1-MD-1797250802245-NP-1797251096506-1797251098396",
+        "date": "2026-12-14T12:24:58Z",
+        "tag": ["awardUpdate"],
+        "language": "ro",
+        "initiationType": "tender",
+        "parties": [
+          {
+            "id": "MD-IDNO-1003600118109",
+            "name": "S.R.L. \"CENTRUL TEHNIC PENTRU SECURITATE INDUSTRIALA SI CERTIFICARE\"",
+            "identifier": {
+              "scheme": "MD-IDNO",
+              "id": "1003600118109",
+              "legalName": "S.R.L. \"CENTRUL TEHNIC PENTRU SECURITATE INDUSTRIALA SI CERTIFICARE\""
+            },
+            "address": {
+              "streetAddress": "Melestiu,22",
+              "postalCode": "-",
+              "addressDetails": {
+                "country": {
+                  "scheme": "ISO-ALPHA2",
+                  "id": "MD",
+                  "description": "Moldova, Republica",
+                  "uri": "http://reference.iatistandard.org"
+                },
+                "region": {
+                  "scheme": "CUATM",
+                  "id": "0101000",
+                  "description": "mun.Chişinău",
+                  "uri": "http://statistica.md"
+                },
+                "locality": {
+                  "scheme": "OTHER",
+                  "id": "88888888",
+                  "description": "Chisinău"
+                }
+              }
+            },
+            "details": {
+              "scale": "sme"
+            },
+            "roles": ["supplier"]
+          }
+        ],
+        "tender": {
+          "id": "b915f886-0b4e-4e5c-9c15-ec280128cf44",
+          "status": "active",
+          "statusDetails": "awarding",
+          "items": [
+            {
+              "id": "770ba2fa-e077-46da-8843-7d04bf263c6e",
+              "internalId": "0",
+              "description": "Услуга в области тестирования (испытание) лифта ",
+              "classification": {
+                "scheme": "CPV",
+                "id": "71630000-3",
+                "description": "Servicii de inspecţie şi testare tehnică"
+              },
+              "quantity": 1.0,
+              "unit": {
+                "name": "Bucata",
+                "id": "794"
+              },
+              "relatedLot": "b3e70b5a-194a-48fb-8e74-4038a4db6b75"
+            }
+          ],
+          "lots": [
+            {
+              "id": "b3e70b5a-194a-48fb-8e74-4038a4db6b75",
+              "internalId": "0",
+              "title": "Услуга в области тестирования (испытание) лифта 2026",
+              "description": "-",
+              "status": "active",
+              "statusDetails": "empty",
+              "value": {
+                "amount": 3656.66,
+                "currency": "MDL"
+              },
+              "contractPeriod": {
+                "startDate": "2026-11-26T12:24:13Z",
+                "endDate": "2027-11-26T12:24:23Z"
+              },
+              "placeOfPerformance": {
+                "address": {
+                  "streetAddress": "Miciurin nr.2",
+                  "postalCode": "6101",
+                  "addressDetails": {
+                    "country": {
+                      "scheme": "iso-alpha2",
+                      "id": "MD",
+                      "description": "MOLDOVA",
+                      "uri": "http://reference.iatistandard.org"
+                    },
+                    "region": {
+                      "scheme": "CUATM",
+                      "id": "9600000",
+                      "description": "UTA Găgăuzia",
+                      "uri": "http://statistica.md"
+                    },
+                    "locality": {
+                      "scheme": "CUATM",
+                      "id": "9602000",
+                      "description": "mun.Ceadîr-Lunga",
+                      "uri": "http://statistica.md"
+                    }
+                  }
+                },
+                "description": "Livrarea"
+              },
+              "hasOptions": false,
+              "hasRecurrence": false,
+              "hasRenewal": false
+            }
+          ],
+          "lotGroups": [
+            {
+              "optionToCombine": false
+            }
+          ],
+          "awardPeriod": {
+            "startDate": "2026-12-14T12:24:57Z"
+          },
+          "hasEnquiries": false,
+          "awardCriteria": "priceOnly",
+          "submissionMethod": ["electronicSubmission"],
+          "submissionMethodDetails": "Lista platformelor: achizitii, ebs, licitatie, yptender",
+          "submissionMethodRationale": [
+            "Ofertele vor fi primite prin intermediul unei platforme electronice de achiziții publice"
+          ],
+          "requiresElectronicCatalogue": false
+        },
+        "awards": [
+          {
+            "id": "abea75f0-47ff-4e25-98e4-e5fc9a58cc85",
+            "internalId": "OI SI-694/185",
+            "description": "-",
+            "status": "pending",
+            "statusDetails": "active",
+            "date": "2026-12-14T12:24:58Z",
+            "value": {
+              "amount": 3656.66,
+              "currency": "MDL",
+              "amountNet": 4387.99
+            },
+            "suppliers": [
+              {
+                "id": "MD-IDNO-1003600118109",
+                "name": "S.R.L. \"CENTRUL TEHNIC PENTRU SECURITATE INDUSTRIALA SI CERTIFICARE\""
+              }
+            ],
+            "items": [
+              {
+                "id": "770ba2fa-e077-46da-8843-7d04bf263c6e",
+                "unit": {
+                  "name": "Bucata",
+                  "value": {
+                    "amount": 3656.66,
+                    "currency": "MDL"
+                  },
+                  "id": "794"
+                }
+              }
+            ],
+            "relatedLots": ["b3e70b5a-194a-48fb-8e74-4038a4db6b75"]
+          }
+        ],
+        "hasPreviousNotice": true,
+        "purposeOfNotice": {
+          "isACallForCompetition": true
+        },
+        "relatedProcesses": [
+          {
+            "id": "affe7c93-f7b8-11f1-8521-8f77834f89b9",
+            "relationship": ["parent"],
+            "scheme": "ocid",
+            "identifier": "ocds-b3wdp1-MD-1797250802245",
+            "uri": "https://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1797250802245/ocds-b3wdp1-MD-1797250802245"
+          },
+          {
+            "id": "5f54cf01-f7b9-11f1-8521-8f77834f89b9",
+            "relationship": ["planning"],
+            "scheme": "ocid",
+            "identifier": "ocds-b3wdp1-MD-1797250802245-PN-1797250802245",
+            "uri": "https://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1797250802245/ocds-b3wdp1-MD-1797250802245-PN-1797250802245"
+          }
+        ]
+      }
+    }
+  ],
+  "actualReleases": [
+    {
+      "ocid": "ocds-b3wdp1-MD-1797250802245-NP-1797251096506",
+      "uri": "http://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1797250802245/ocds-b3wdp1-MD-1797250802245-NP-1797251096506"
+    }
+  ]
+}

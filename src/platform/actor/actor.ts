@@ -123,6 +123,11 @@ export const PERMISSION_CODES = [
   "roster.maintenance.member",
   "roster.installation.manage",
   "roster.installation.member",
+  // Public tenders from MTender (ADR-095).
+  "tenders.read",
+  "tenders.decide",
+  "tenders.bid",
+  "tenders.settings",
 ] as const;
 export type PermissionCode = (typeof PERMISSION_CODES)[number];
 

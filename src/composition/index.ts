@@ -10,6 +10,8 @@ import { createScribeTranscriber } from "@/integrations/elevenlabs/scribe";
 import { createBotApiGateway } from "@/integrations/telegram/bot-api";
 import { createGotenbergRenderer } from "@/integrations/gotenberg/gotenberg";
 import { createNominatimGeocoder } from "@/integrations/nominatim/nominatim";
+import { createFakeTenderFeed } from "@/integrations/mtender/fake";
+import { createMtenderFeed } from "@/integrations/mtender/mtender-feed";
 import { createS3Storage } from "@/integrations/s3/s3-storage";
 import { createSmsMdSender } from "@/integrations/smsmd/sms-md";
 import { createSmtpMailer } from "@/integrations/smtp/smtp-mailer";
@@ -48,6 +50,7 @@ import {
 import type { CrewPolicy, PrepaymentPolicy } from "@/modules/projects";
 import { hasCrew } from "@/modules/roster";
 import { signingMilestones, type SupplierDetails, type VatPolicy } from "@/modules/sales";
+import type { TenderFeed } from "@/modules/tenders";
 import { createSecretBox, parseMasterKeys, type SecretBox } from "@/platform/crypto";
 import { type ServerEnv, serverEnv } from "@/platform/env";
 import { logger } from "@/platform/logger";
@@ -254,6 +257,16 @@ export function registerSourceFromEnv(env: ServerEnv): RegisterSource {
     pageUrl: env.ASP_REGISTER_PAGE_URL,
     allowedHosts: ASP_ALLOWED_HOSTS,
   });
+}
+
+/**
+ * The public tenders feed (ADR-095), or null when off. The MTender adapter
+ * pins its own host; the fake starts empty (demo tenders come from db:seed).
+ */
+export function tenderFeedFromEnv(env: ServerEnv): TenderFeed | null {
+  if (env.TENDER_FEED === "off") return null;
+  if (env.TENDER_FEED === "fake") return createFakeTenderFeed();
+  return createMtenderFeed();
 }
 
 /**
