@@ -128,6 +128,8 @@ export const PERMISSION_CODES = [
   "tenders.decide",
   "tenders.bid",
   "tenders.settings",
+  // Administration > Backups (ADR-096): Global Admin only, in no built-in role.
+  "backups.download",
 ] as const;
 export type PermissionCode = (typeof PERMISSION_CODES)[number];
 
