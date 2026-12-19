@@ -55,6 +55,8 @@ const MODULES = {
 /** Position of the ActorContext argument; most are (db, ctx, ...). */
 const SERVICES: Record<string, number> = {
   "audit.history": 0,
+  "audit.searchAudit": 0,
+  "audit.auditActors": 0,
   "identity.createUser": 2,
   "identity.resendSetPasswordLink": 2,
   "register.importTemplate": 0,
@@ -64,6 +66,7 @@ const SERVICES: Record<string, number> = {
 /** Exports that are not permission-checked services, and why. */
 const NOT_SERVICES: Record<string, string> = {
   "files.allows": "pure engine",
+  "audit.isAuditModule": "pure check of a module name for the Audit page filter",
   "tasks.titleFrom": "pure engine",
   "register.liftCodeIn": "pure engine (elevator code in free text, ADR-094)",
   "register.withoutLiftCodes": "pure engine (report text without elevator codes, ADR-094)",

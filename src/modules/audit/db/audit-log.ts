@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, lt, or } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNotNull, isNull, lt, or, sql, type SQL } from "drizzle-orm";
 
 import type { DbExecutor } from "@/platform/db/transaction";
 
@@ -64,4 +64,76 @@ export async function selectLastActionAt(
     .orderBy(desc(auditLog.occurredAt))
     .limit(1);
   return row?.at ?? null;
+}
+
+/** The filters of Administration > Audit, already validated by the service. */
+export interface AuditLogFilter {
+  /** A user's id, or "system" for entries with no person (worker, CLI). */
+  actor?: string;
+  /** First segments of `action` (`billing`, `backups`). */
+  modules?: readonly string[];
+  /** Half-open time window [since, until). */
+  since?: Date;
+  until?: Date;
+  /** Matched literally (wildcards escaped) against the entity id and the reason. */
+  text?: string;
+  /** False leaves out payroll entities and actions (ADR-061). */
+  payroll: boolean;
+  /** The viewer: private mail and My Files entries show only to the person who made them. */
+  viewerId: string | null;
+  beforeId?: number;
+  limit: number;
+}
+
+const likeLiteral = (text: string) => `%${text.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+
+/** Newest first by id, so a cursor is the last id of the previous page. */
+export async function selectAuditLog(db: DbExecutor, f: AuditLogFilter): Promise<AuditRow[]> {
+  const conditions: SQL[] = [];
+  if (f.actor === "system") conditions.push(isNull(auditLog.actorId));
+  else if (f.actor) conditions.push(eq(auditLog.actorId, f.actor));
+  if (f.modules?.length) {
+    conditions.push(or(...f.modules.map((m) => sql`${auditLog.action} LIKE ${`${m}.%`}`))!);
+  }
+  if (f.since) conditions.push(gte(auditLog.occurredAt, f.since));
+  if (f.until) conditions.push(lt(auditLog.occurredAt, f.until));
+  if (f.text) {
+    const pattern = likeLiteral(f.text);
+    conditions.push(
+      or(sql`${auditLog.entityId} ILIKE ${pattern}`, sql`${auditLog.reason} ILIKE ${pattern}`)!,
+    );
+  }
+  if (!f.payroll) {
+    conditions.push(
+      sql`NOT (${auditLog.entityType} ~ '^payroll(_|$)' OR ${auditLog.action} LIKE 'payroll.%')`,
+    );
+  }
+  // Personal mailboxes and My Files are owner-only (ADR-065, ADR-070), so their
+  // entries are too; shared-inbox membership (`mail.inbox.*`) stays visible.
+  const privateEntry = sql`(${auditLog.action} LIKE 'mail.mailbox.%' OR ${auditLog.action} LIKE 'mail.thread.%' OR ${auditLog.action} LIKE 'mail.message.%' OR ${auditLog.action} LIKE 'files.%' OR ${auditLog.entityType} = 'mail_thread')`;
+  conditions.push(
+    f.viewerId
+      ? sql`(NOT ${privateEntry} OR ${auditLog.actorId} = ${f.viewerId})`
+      : sql`NOT ${privateEntry}`,
+  );
+  if (f.beforeId !== undefined) conditions.push(lt(auditLog.id, f.beforeId));
+  return db
+    .select()
+    .from(auditLog)
+    .where(conditions.length ? and(...conditions) : undefined)
+    .orderBy(desc(auditLog.id))
+    .limit(f.limit);
+}
+
+/**
+ * Everyone who has an entry, for the person filter. A full read of
+ * audit_actor_idx (no skip scan in Postgres 17): fine for a log of this size,
+ * see docs/DATABASE.md section 6.
+ */
+export async function selectAuditActorIds(db: DbExecutor): Promise<string[]> {
+  const rows = await db
+    .selectDistinct({ id: auditLog.actorId })
+    .from(auditLog)
+    .where(isNotNull(auditLog.actorId));
+  return rows.map((r) => r.id).filter((id): id is string => id !== null);
 }

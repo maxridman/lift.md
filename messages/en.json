@@ -610,7 +610,8 @@
     "settingsMessages": "Messages and Printing",
     "tenderRules": "Tender Search",
     "adminTabs": "Pages of this section",
-    "groupSystem": "System"
+    "groupSystem": "System",
+    "auditLog": "Audit"
   },
   "settingsPage": {
     "description": "Company details, VAT, bank, payroll, tender and message settings in one place."
@@ -1863,7 +1864,65 @@
       "tasks_task_create": "Task given",
       "tasks_task_link": "Task linked to a lift or project",
       "tasks_task_status": "Task status changed",
-      "tasks_task_update": "Task edited"
+      "tasks_task_update": "Task edited",
+      "backups_dump_downloaded": "Backup downloaded"
+    },
+    "page": {
+      "title": "Audit",
+      "description": "Every recorded change and download in the CRM: who did what and when. Entries can't be changed or deleted.",
+      "when": "When",
+      "who": "Who",
+      "action": "Action",
+      "object": "Object",
+      "note": "Note",
+      "module": "Module",
+      "period": "Period",
+      "search": "Search by object id or note",
+      "empty": "No entries match",
+      "emptyHint": "Change or clear the filters.",
+      "formerUser": "Former user",
+      "viaTelegram": "{name} (Telegram)"
+    },
+    "modules": {
+      "admin": "Administration",
+      "backups": "Backups",
+      "bank": "Bank",
+      "billing": "Billing",
+      "companydir": "State Register",
+      "documents": "Documents",
+      "files": "Files",
+      "identity": "Users and Access",
+      "mail": "Mail",
+      "notifications": "Notifications",
+      "payroll": "Payroll",
+      "printing": "Sticker Printing",
+      "procurement": "Procurement",
+      "projects": "Projects",
+      "register": "Register",
+      "reporting": "Reports",
+      "roster": "Rosters",
+      "sales": "Sales",
+      "servicing": "Servicing",
+      "tasks": "Tasks",
+      "telegram": "Telegram",
+      "tenders": "Tenders"
+    },
+    "entities": {
+      "backup_dump": "Database backup",
+      "bank_transaction": "Bank transaction",
+      "building": "Building",
+      "client": "Client",
+      "contract": "Contract",
+      "elevator": "Elevator",
+      "file": "File",
+      "invoice": "Invoice",
+      "payment": "Payment",
+      "project": "Project",
+      "role": "Role",
+      "statement": "Statement of works",
+      "task": "Task",
+      "tender": "Tender",
+      "user": "User"
     }
   },
   "servicing": {
