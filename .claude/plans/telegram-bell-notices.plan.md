@@ -15,7 +15,15 @@ Status: proposed 2026-12-19, awaiting Max's confirmation. ADR-097 (proposed).
 1. **Every bell notice also goes to Telegram.** When a bell row is written for a user who is linked to the bot, active, and still holds the template's permission when it is sent, the bot writes to their private chat: the same title and text as the bell, in the language of their Telegram link (ro or ru), with an **Open in CRM** button to the same page the bell opens.
 2. **No double messages.** The three notices that already have their own richer Telegram message (`tasks.task.assigned`, `tasks.task.reminder`, `telegram.visit.auto_closed`) are skipped by the new path; they keep their buttons. Every place that writes a `tasks.task.assigned` bell also emits the task notice (checked: `createTask`, `reassignTask`); a test pins this.
 3. **Project board tasks** get the task treatment in words (title, project number) through the generic path. They have no Done button in Telegram, because board tasks are done on the board (stage rules); Open in CRM goes to the task on the board.
-4. **A switch per person.** Profile > Telegram card gets "Send my CRM notifications to Telegram" (on by default). Tasks keep reaching Telegram even when it is off (they are work given to the person, as today).
+4. **Notification settings in Profile (Max, 2026-12-19 18:15 UTC: "Need to create in profile notification settings so user can enable or disable different types of notifications").** A new **Notifications** card on Profile lists the types of notifications the person can receive (only the types whose permission they hold), each with two switches: **CRM bell** and **Telegram**. Everything is on by default. Types:
+   - **Tasks**: general tasks given, done, moved, reminders; project board tasks (`tasks.task.*`, `projects.task.*`). This switch also governs the existing Telegram task messages (ADR-089).
+   - **Procurement**: purchase requests, goods received (`procurement.*`).
+   - **Tenders**: suggestions, deadlines, changes (`tenders.*`).
+   - **Sales**: offers, milestones due (`sales.*`).
+   - **Billing**: stale statements, e-Factura problems, failed document emails (`billing.statements.stale`, `billing.efactura.problem`, `billing.email.failed`).
+   - **Field service**: visits auto-closed, new Telegram group waiting (`telegram.*`), sticker print failed (`printing.*`).
+   - **Technical alerts**: payments mismatch, report refresh failed, infected file, job gave up (`billing.payments.mismatch`, `reporting.*`, `documents.*`, `platform.*`).
+   The Telegram column is greyed out with a "Link Telegram" hint while the person is not linked. A type switched off in the bell is not written to the bell at all; a type switched off in Telegram is not sent there. Each template belongs to exactly one type (a test fails when a new template has none).
 5. **Quiet hours.** A notice written between 20:00 and 08:00 Chisinau time waits and is sent at 08:00, like the visit and task reminders (ADR-088, ADR-083). The bell shows it at once as today.
 6. **Bursts.** At most 5 notices per person are sent in any 10 minutes; past that, one message "N more notifications in the CRM" with a button to the CRM, so a bulk action (for example 40 purchase requests) can't flood a phone.
 
@@ -24,16 +32,17 @@ Status: proposed 2026-12-19, awaiting Max's confirmation. ADR-097 (proposed).
 ## Design
 
 - **Notifications module.** `notifyUsers` and `notifyPermissionHolders` also emit one outbox event `notifications.notice.created.v1` per row, in the same transaction: `{ notificationId, userId, template }`, ids only. The text-and-link mapping moves out of `ui/bell.tsx` into a pure function `describeNotice(template, data, t)` in `notifications/service/describe.ts`, used by the bell and by the worker, so the two never drift. A query `getNoticeForDelivery(db, ctx, id)` returns the row's template and data to a system actor.
-- **Telegram module.** New subscriber `telegram.bell-notice` (worker, like `telegram.task-notice`): marks the event processed, skips the three templates above, finds the live link, checks the person's switch, rebuilds the person's rights with `actorOnBehalfOf` and checks the template's permission (a person who lost the right since hears nothing), renders with next-intl in the link's language, applies quiet hours and the burst limit, and `queueMessage`s it with cause `["bell", notificationId]` (once only). Held notices sit in a small table `telegram.held_notice` that the existing one-minute sweep sends at 08:00.
+- **Telegram module.** New subscriber `telegram.bell-notice` (worker, like `telegram.task-notice`): marks the event processed, skips the three templates above, finds the live link, rebuilds the person's rights with `actorOnBehalfOf` and checks the template's permission (a person who lost the right since hears nothing), renders with next-intl in the link's language, applies quiet hours and the burst limit, and `queueMessage`s it with cause `["bell", notificationId]` (once only). Held notices sit in a small table `telegram.held_notice` that the existing one-minute sweep sends at 08:00.
 - **URL buttons.** `InlineKeyboard` gains `{ text, url }` buttons (Telegram's `url` field); the link is `APP_URL` + `/<locale>` + the bell's path. Telegram accepts only https links, so a local `http://localhost` setup puts the link in the text instead.
-- **Migration** (one, `telegram` schema): `telegram.link.notify_bell boolean NOT NULL DEFAULT true` and table `telegram.held_notice (notification_id PK, user_id, send_after, created_at)`. The switch is the person's own preference (no audit row, CLAUDE.md exception); holding and sending are worker state.
+- **Settings storage** (notifications module, which owns the types): table `notifications.preference (user_id, category, bell boolean, telegram boolean, updated_at, PK (user_id, category))`; a missing row means both on. `notifyUsers` / `notifyPermissionHolders` skip recipients whose bell is off for that type and emit the Telegram event only for those whose Telegram is on (a recipient with the bell off but Telegram on still gets the Telegram message, with the event carrying the data instead of a bell row id). `telegram.task-notice` asks the notifications module whether Tasks is on in Telegram before sending. The settings are the person's own preference (no audit row, CLAUDE.md exception for a user's own UI preferences); actions `getMyNotificationSettings` / `setMyNotificationSettings` (`identity.self.manage`, Zod-validated).
+- **Migration** (two schemas, each in its own module): `notifications.preference` as above, and `telegram.held_notice (id PK, user_id, payload, send_after, created_at)` that the existing one-minute sweep sends at 08:00. Holding and sending are worker state.
 - **Module boundaries.** Telegram imports `@/modules/notifications` (describe, query, template permissions); notifications imports nothing from Telegram. No external call in a request: the send stays in the worker through the outbox.
 
 ## Steps (test-first, one PR)
 
 1. `describeNotice` extracted from the bell with a unit test per template (same output as today's bell); bell uses it. No visible change.
 2. Outbox event from `notifyUsers` / `notifyPermissionHolders`; integration test: one event per row, none when no one is notified.
-3. Migration, `notify_bell` switch on the Profile Telegram card (server action, Zod, i18n ro/ru/en), component test.
+3. Migration, type map, the Profile Notifications card (two switches per type, `@/ui` Switch and Card, loading/saved/error states, ro/ru/en), server actions, component and integration tests; `notifyUsers` / `notifyPermissionHolders` honour the bell switches.
 4. `telegram.bell-notice` subscriber with quiet hours, burst limit, skip list, permission re-check; URL buttons in the gateway. Integration tests on the fake gateway.
 5. Docs: ADR-097, ROADMAP section with the criteria below, ARCHITECTURE (event and subscriber), DATABASE (column and table), FRONTEND-ARCHITECTURE (profile switch), TESTING, PROGRESS.
 6. Gates: lint, format, typecheck, i18n, sql check, unit, integration, build, e2e for the profile switch; code, security (permission re-check, link building) and database reviews; verification loop; audit `docs/audits/TELEGRAM-BELL-NOTICES.md`.
@@ -42,7 +51,8 @@ Status: proposed 2026-12-19, awaiting Max's confirmation. ADR-097 (proposed).
 
 1. Every bell template has a `describeNotice` case, and the bell renders the same text and link as before. *(unit, one case per template; a test fails if a template is added without one)*
 2. A bell row for a linked user with the switch on queues exactly one Telegram message with the bell's words and an Open in CRM link; a repeated event queues nothing. *(integration)*
-3. Nothing is sent to an unlinked or deactivated user, a user without the template's permission at send time, or a user who switched it off. *(integration, RBAC cases)*
+3. Nothing is sent to an unlinked or deactivated user, a user without the template's permission at send time, or a user who switched that type off in Telegram; a type switched off in the bell writes no bell row. *(integration, RBAC cases)*
+3a. Every template belongs to one type; the Profile card shows only the types the person holds and saves each switch (no audit row). *(unit + component + e2e)*
 4. `tasks.task.assigned`, `tasks.task.reminder` and `telegram.visit.auto_closed` reach Telegram once only (their own message), and every `tasks.task.assigned` bell comes with a task notice. *(integration)*
 5. A notice written at 22:00 Chisinau is sent at 08:00; the sixth notice within 10 minutes becomes one "N more" message. *(integration with a fixed clock)*
 6. Standard gate green; reviews recorded; verification loop and ECC audit saved.
@@ -52,12 +62,12 @@ Status: proposed 2026-12-19, awaiting Max's confirmation. ADR-097 (proposed).
 
 1. **Which notices?** Default: all bell notices, including technical alerts (only Global Admin gets those). Alternative: only tasks and business notices, no technical alerts.
 2. **Quiet hours?** Default: night notices (20:00 to 08:00) wait until 08:00. Alternative: send at any hour.
-3. **Off switch?** Default: one switch per person in Profile, on by default; tasks still come. Alternative: no switch.
+3. ~~Off switch?~~ Answered by Max 18:15 UTC: per-type settings in Profile (scope item 4). Default kept: every type on until the person turns it off.
 4. **Burst limit?** Default: 5 per 10 minutes, then one "N more" message.
 
 ## Risks
 
-- Noise: people may mute the bot and miss field questions. Mitigated by quiet hours, the burst limit and the personal switch.
+- Noise: people may mute the bot and miss field questions. Mitigated by quiet hours, the burst limit and the per-type settings. A person can also switch off a type in the bell and miss something they must act on (for example an e-Factura refusal); the card says so under Billing and Technical alerts.
 - The title of a task or tender can name a client or an address; it goes only to the person's private chat, the same as task notices today (ADR-089).
 - Outbox volume: one event per bell row; the bell writes at most a few hundred rows a day.
 
