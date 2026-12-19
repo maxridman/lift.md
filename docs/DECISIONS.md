@@ -897,7 +897,7 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - **CRM system mail.** Default: a separate EU transactional sender from `notify.lift.md` (Brevo, free to 300 a day), so 200+ monthly client documents do not ride on a new IP; alternative: our own server.
 - **Backups and checks.** Hetzner daily backups plus a nightly encrypted `restic` copy of a consistent Stalwart export to R2 `lift-backups/mail/`; quarterly restore drill; ClamAV through Stalwart's milter hook; uptime, blocklist and DMARC report checks with alerts in Telegram technical notices.
 - **Cost.** About EUR 20 a month (server + backups) plus 0 to USD 9 for the transactional sender, against the Google Workspace licences; about 1 to 2 hours a month of operations.
-- **Rejected:** staying on Google Workspace (Max wants his own); Postfix + Dovecot + Rspamd (three systems to run); Mailcow and Mail-in-a-Box (heavier, no JMAP); Roundcube, SnappyMail or Bulwark webmail (Max: build our own); Railway (no port 25); Stalwart Enterprise (its extra features are not needed for 10 mailboxes).
+- **Rejected:** staying on Google Workspace (Max wants his own); Postfix + Dovecot + Rspamd (three systems to run); Mailcow and Mail-in-a-Box (heavier, no JMAP); Roundcube, SnappyMail or Bulwark webmail (Max: build our own); Railway (no port 25); Stalwart Enterprise (its extra features are not needed for 10 mailboxes). Stalwart Cloud (hosted by Stalwart Labs) for now: not live until 2027 and no published price (Enterprise bands start at 25 mailboxes); it stays a later option, since the same JMAP adapter would work against it unchanged.
 
 ## Open decisions
 
