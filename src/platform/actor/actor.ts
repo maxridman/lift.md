@@ -142,6 +142,11 @@ export type UserActor = {
   locale?: "ro" | "ru" | "en";
   /** For display only (the shell's user menu); never for decisions. */
   name?: string;
+  /**
+   * The role signs in as a field role (session class "field": technicians,
+   * installers). Picks the start page (phone field home), never permissions.
+   */
+  field?: boolean;
   email?: string;
   ip?: string;
   userAgent?: string;
