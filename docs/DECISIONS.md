@@ -846,6 +846,15 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - **Fixed at creation.** A code never changes: a later change of area, address or kind leaves printed stickers right. Rejected: the street in the code (tried on the real register: 9 pairs of streets share their first letters, the acts spell one street several ways, 85 house numbers have a slash, and streets get renamed), and brand, floors or entrances in the code (they change and make it long). The address is printed next to the code on the sticker.
 - **Reading a code.** Search, the field page, the Telegram bot and task links accept a code with any separators or none, in any case, in Cyrillic look-alike letters or typed on a Russian keyboard layout (`bo1234p2`, `ВО 1234 Р 2`, `ищ1234з2`). Telegram start links use `lift_BO1234P2`. Lists sort by building number, then number in the building (`elevator.code_sort`).
 
+### ADR-095
+
+**MTender tenders as suggestions, read through a replaceable feed.** Proposed (2026-12-19, thread "Show MTender elevator tenders in CRM"; awaiting Max's confirmation of [mtender-tenders.plan.md](../.claude/plans/mtender-tenders.plan.md)).
+
+- **What.** A new module `tenders` keeps public tenders about elevators, escalators, travelators, platforms, their installation, maintenance and parts. They arrive as suggestions; a holder of `tenders.decide` (procurement, Max 2026-12-19) chooses Participate or Decline; the procurement department (`tenders.bid`) fills in the participation (lots, prices in bani, guarantee, platform, documents, outcome).
+- **Source.** MTender's public OCDS API (`public.mtender.gov.md/tenders/?offset=` change feed and `/tenders/<ocid>`), read by a worker job once a day (Max); the server has no subject filter, so the CRM filters by CPV codes and RO/RU keywords kept as editable data.
+- **Replaceable.** The module reads through a `TenderFeed` port and stores `source` per tender, because the Ministry of Finance's planned e-Achiziții system (launch proposed for 2028-01-01) may replace MTender.
+- **Not done.** Bids are not submitted from the CRM (accredited platforms and a qualified signature do that); no new dependency.
+
 ## Open decisions
 
 OQ-01 to OQ-18 keep the numbers of the architecture's original open-question list; OQ-19 onward are new; answered questions move into their ADR (OQ-19 is now ADR-019, OQ-09 is ADR-026, OQ-27 is ADR-028, OQ-02 is ADR-006, OQ-18 is ADR-018, OQ-13 is ADR-064; OQ-01, 05, 06, 07, 10, 11, 12, 14, 17, 20, 21, 24, 25 and 26 are ADR-037). **Blocks** says which milestone can't finish without an answer. Each default lets work start; changing it later changes data, not structure.
