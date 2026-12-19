@@ -7,6 +7,7 @@ import { Link } from "@/i18n/navigation";
 import { Alert, Badge, Button, buttonVariants, Card, EmptyState, FieldLayout, Input } from "@/ui";
 import { brand } from "@/ui/brand";
 
+import { FieldAccountMenu } from "./field-account-menu";
 import { InstallHint } from "./install-hint";
 import { ScanButton } from "./scan-button";
 
@@ -42,7 +43,10 @@ export function FieldHomeScreen({
   moreLifts,
   tasks,
   nearby = false,
+  account = null,
 }: {
+  /** The signed-in user's menu; `fullCrm` for office roles (not technicians). */
+  account?: { name: string; fullCrm: boolean } | null;
   origins: readonly string[];
   /** The search text that found nothing. */
   missingCode: string | null;
@@ -58,7 +62,11 @@ export function FieldHomeScreen({
 }) {
   const t = useTranslations("field");
   return (
-    <FieldLayout title={brand.appName} subtitle={t("homeSubtitle")}>
+    <FieldLayout
+      title={brand.appName}
+      subtitle={t("homeSubtitle")}
+      headerActions={account ? <FieldAccountMenu {...account} /> : null}
+    >
       <InstallHint />
       <Card>
         <div className="flex flex-col gap-3">
@@ -141,11 +149,13 @@ export function FieldHomeScreen({
           )}
         </Card>
       ) : null}
-      {/* Max 2026-12-19: the home-screen app opens here; the whole CRM is one tap away. */}
-      <Link href="/" className={buttonVariants({ variant: "ghost", size: "lg" })}>
-        <LayoutDashboard aria-hidden />
-        {t("fullCrm")}
-      </Link>
+      {/* Max 2026-12-19: office roles reach the whole CRM in one tap; technicians stay here. */}
+      {account?.fullCrm ? (
+        <Link href="/" className={buttonVariants({ variant: "ghost", size: "lg" })}>
+          <LayoutDashboard aria-hidden />
+          {t("fullCrm")}
+        </Link>
+      ) : null}
     </FieldLayout>
   );
 }

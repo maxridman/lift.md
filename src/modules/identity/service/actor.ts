@@ -78,6 +78,7 @@ export async function actorForSession(
     locale: LOCALES.has(found.locale) ? (found.locale as UserActor["locale"]) : "ro",
     name: found.name,
     email: found.email,
+    field: found.sessionClass === "field",
     ...(lookup.ip ? { ip: lookup.ip } : {}),
     ...(lookup.userAgent ? { userAgent: lookup.userAgent } : {}),
   };

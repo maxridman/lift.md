@@ -104,6 +104,7 @@ export default async function FieldHomePage({
       moreLifts={moreLifts}
       tasks={tasks}
       nearby={can(actor, "register.map.read")}
+      account={{ name: actor.name ?? actor.email ?? "", fullCrm: !actor.field }}
     />
   );
 }

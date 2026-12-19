@@ -3,7 +3,7 @@ import type { MetadataRoute } from "next";
 import { brand } from "@/ui/brand";
 
 /**
- * The web app manifest (ADR-066): "Add to home screen" opens the field home
+ * The web app manifest (ADR-066): "Add to home screen" opens the user's own home in their language (`/start`: field roles get the field home, the office the CRM, Max 2026-12-19)
  * full screen. No service worker: the app needs the network (no offline mode).
  */
 export default function manifest(): MetadataRoute.Manifest {
@@ -12,7 +12,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: brand.tabName,
     short_name: brand.appName,
     description: brand.productName,
-    start_url: "/ro/m",
+    start_url: "/ro/start",
     scope: "/",
     display: "standalone",
     orientation: "portrait",
