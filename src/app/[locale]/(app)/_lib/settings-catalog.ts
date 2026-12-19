@@ -1,5 +1,6 @@
 import {
   Building,
+  DatabaseBackup,
   KeyRound,
   Landmark,
   Megaphone,
@@ -142,6 +143,19 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
         href: "/admin/sms",
         icon: MessageSquareText,
         permission: ["admin.integrations.manage"],
+      },
+    ],
+  },
+  {
+    id: "system",
+    labelKey: "groupSystem",
+    links: [
+      {
+        id: "backups",
+        labelKey: "backups",
+        href: "/admin/backups",
+        icon: DatabaseBackup,
+        permission: ["backups.download"],
       },
     ],
   },

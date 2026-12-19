@@ -9,11 +9,14 @@ How to get the database and the files back from the off-site backups ([DEPLOYMEN
 | Bad data from today or the last few days, Railway is fine | Railway's own Postgres backups (Postgres service, Backups tab, Restore). Fastest. Railway restores into the same service; take a manual backup first |
 | Railway's backups are gone or older than you need, or Railway itself is unavailable | the off-site dumps in R2 (below) |
 | Files deleted or overwritten in the app | the off-site file mirror in R2 (below, step 4) |
+| R2 is unreachable too, or you are offline | the local copy on Max's NAS or PC: the same commands with `--from <folder>` (below) |
+
+A Global Admin can also download one sealed dump from **Administration > Backups** in the CRM (a 5-minute link; the download is audited and every Global Admin is notified). It is still encrypted: decrypt it from a local folder with `--from`, as below. The CRM never restores.
 
 ## What you need
 
 - A machine with the repository checked out, Node 24, `pnpm install`, and the PostgreSQL 17 client (`pg_restore --version` shows 17). The `backup` service's image has all of these, so a one-off shell in that service works too.
-- The backup variables of the environment (`BACKUP_S3_*`, `BACKUP_PREFIX`, `BACKUP_ENCRYPTION_KEY`), put in a local `.env` that is never committed, or exported in the shell. **`BACKUP_ENCRYPTION_KEY` is also in Max's password manager**: without it nothing can be decrypted.
+- The backup variables of the environment (`BACKUP_S3_*`, `BACKUP_PREFIX`, `BACKUP_ENCRYPTION_KEY`; with `--from` only `BACKUP_PREFIX` and `BACKUP_ENCRYPTION_KEY`), put in a local `.env` that is never committed, or exported in the shell. **`BACKUP_ENCRYPTION_KEY` is also in Max's password manager**: without it nothing can be decrypted.
 - The URL of the **target** database as its owner (staging for a drill; a new, empty Postgres for an incident).
 
 ## 1. Stop writes
@@ -28,6 +31,8 @@ pnpm backup:fetch list
 
 pnpm backup:fetch dump production/db/2026-12-13/lift-2026-12-13-233000.dump.sealed ./restore.dump
 ```
+
+**From the local copy** (the NAS or PC folder that mirrors the bucket, or a folder holding a dump downloaded from the Backups page, placed at the same path, e.g. `D:\lift-backups\production\db\2026-12-13\…`): add `--from <folder>` to every command, e.g. `pnpm backup:fetch --from D:/lift-backups list`. R2 is not contacted; `files` still writes to the live bucket (`S3_*`).
 
 The dump is decrypted into `./restore.dump.part` and moved to `./restore.dump` only after its tag is checked at the very end; the command refuses to replace an existing file. `Unsupported state or unable to authenticate data` means the key is wrong, the file was changed, or the object was moved from another name; `backup file is cut short` means an incomplete upload: take the day before. On any error the `.part` file is deleted. Never pipe a decrypt straight into `pg_restore`: the bytes are only trustworthy once the command has finished without an error. The decrypted dump holds personal data: keep it on an encrypted disk and delete it at the end (step 6).
 

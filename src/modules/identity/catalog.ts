@@ -37,6 +37,7 @@ export const SENSITIVE_PERMISSIONS: readonly PermissionCode[] = [
   "mail.signature.manage",
   "mail.erase",
   "files.manage",
+  "backups.download",
 ];
 
 /**

@@ -117,6 +117,14 @@ const DESCRIBE: Record<NotificationTemplate, Describe> = {
   "procurement.goods.partial": request("goodsPartial"),
   "procurement.goods.received": request("goodsReceived"),
   "tenders.suggestions.new": counted("tenderSuggestions", "/procurement/tenders"),
+  "backups.dump.downloaded": (data, t) => {
+    const date = str(data.date);
+    return {
+      title: t("backupDownloaded.title"),
+      body: t("backupDownloaded.body", { date: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : "" }),
+      href: "/admin/backups",
+    };
+  },
   "tenders.deadline.soon": tender("tenderDeadline"),
   "tenders.tender.changed": tender("tenderChanged"),
   "tasks.task.assigned": generalTask("generalTaskAssigned"),

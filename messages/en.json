@@ -604,11 +604,13 @@
     "notificationTemplates": "Notification Templates",
     "tenders": "Tenders",
     "tenderSettings": "Tenders",
+    "backups": "Backups",
     "usersAndRoles": "Users & Roles",
     "telegram": "Telegram",
     "settingsMessages": "Messages and Printing",
     "tenderRules": "Tender Search",
-    "adminTabs": "Pages of this section"
+    "adminTabs": "Pages of this section",
+    "groupSystem": "System"
   },
   "settingsPage": {
     "description": "Company details, VAT, bank, payroll, tender and message settings in one place."
@@ -1083,7 +1085,8 @@
     "billing_deferral_write": "Record new payment terms for a client",
     "billing_deferral_approve": "Approve new payment terms",
     "notifications_template_manage": "Manage the client message templates",
-    "notifications_client_send": "Send messages to clients (reminders, payment and stage notices)"
+    "notifications_client_send": "Send messages to clients (reminders, payment and stage notices)",
+    "backups_download": "Download database backups"
   },
   "permissionGroups": {
     "identity": "Users",
@@ -1106,7 +1109,8 @@
     "printing": "Printers",
     "tasks": "Tasks",
     "roster": "Rosters",
-    "notifications": "Client Messages"
+    "notifications": "Client Messages",
+    "backups": "Backups"
   },
   "register": {
     "form": {
@@ -2691,6 +2695,10 @@
       "tenderChanged": {
         "title": "Tender Changed on MTender",
         "body": "{title}"
+      },
+      "backupDownloaded": {
+        "title": "Backup Downloaded",
+        "body": "Someone downloaded the database backup of {date}. Open Audit to see who."
       }
     },
     "clientTemplates": {
@@ -5038,6 +5046,21 @@
     "questions": "Questions to the Buyer",
     "questionsHint": "Clarifications we asked and the answers.",
     "leadLeft": "{name} (no longer works with tenders)"
+  },
+  "backups": {
+    "title": "Backups",
+    "description": "Nightly encrypted copies of the database in the off-site archive (Cloudflare R2). Files and photos are copied there too.",
+    "takenAt": "Taken",
+    "size": "Size",
+    "download": "Download",
+    "downloadOne": "Download",
+    "empty": "No backups yet",
+    "notConfigured": "The backup archive is not connected in this environment yet.",
+    "unreachable": "The archive could not be read just now. Try again in a few minutes; if it repeats, check the read-only R2 token.",
+    "none": "There is no backup in the archive yet.",
+    "staleSince": "No backup in the last 26 hours. The last one was made {at}. Check the backup service.",
+    "fresh": "Last night's backup is in the archive.",
+    "sealedHint": "Each file is encrypted. It opens only with the backup key kept outside the CRM. Every download is recorded and every Global Admin is notified. Restoring follows the restore guide, not this page."
   },
   "noticeSettings": {
     "title": "Notifications",

@@ -12,6 +12,7 @@ import { createGotenbergRenderer } from "@/integrations/gotenberg/gotenberg";
 import { createNominatimGeocoder } from "@/integrations/nominatim/nominatim";
 import { createFakeTenderFeed } from "@/integrations/mtender/fake";
 import { createMtenderFeed } from "@/integrations/mtender/mtender-feed";
+import { createS3BackupArchive } from "@/integrations/s3/backup-archive";
 import { createS3Storage } from "@/integrations/s3/s3-storage";
 import { createSmsMdSender } from "@/integrations/smsmd/sms-md";
 import { createSmtpMailer } from "@/integrations/smtp/smtp-mailer";
@@ -30,6 +31,7 @@ import {
   type RegisterSource,
   searchCompanies,
 } from "@/modules/companydir";
+import type { BackupArchive } from "@/modules/backups";
 import type { FileAccess, MalwareScanner, ObjectStorage, PdfRenderer } from "@/modules/documents";
 import { getOwnEmail } from "@/modules/identity";
 import type { ClientAddressBook, ConnectDeps, MailboxGateway } from "@/modules/mail";
@@ -116,6 +118,27 @@ export function appMapTiles(): MapTileStore | null {
   tileStorage ??= storageFromEnv(env);
   const storage = tileStorage;
   return { readRange: (start, end) => storage.getRange(key, start, end) };
+}
+
+/**
+ * The read-only off-site archive for Administration > Backups (ADR-096), or
+ * null unless all BACKUP_ARCHIVE_S3_* and BACKUP_PREFIX are set.
+ */
+export function backupArchiveFromEnv(env: ServerEnv): BackupArchive | null {
+  const endpoint = env.BACKUP_ARCHIVE_S3_ENDPOINT;
+  const bucket = env.BACKUP_ARCHIVE_S3_BUCKET;
+  const accessKeyId = env.BACKUP_ARCHIVE_S3_ACCESS_KEY;
+  const secretAccessKey = env.BACKUP_ARCHIVE_S3_SECRET_KEY;
+  const prefix = env.BACKUP_PREFIX;
+  if (!endpoint || !bucket || !accessKeyId || !secretAccessKey || !prefix) return null;
+  return createS3BackupArchive({ endpoint, bucket, accessKeyId, secretAccessKey, prefix });
+}
+
+let webArchive: BackupArchive | null | undefined;
+
+export function appBackupArchive(): BackupArchive | null {
+  if (webArchive === undefined) webArchive = backupArchiveFromEnv(serverEnv());
+  return webArchive;
 }
 
 export function pdfRendererFromEnv(env: ServerEnv): PdfRenderer {

@@ -68,6 +68,11 @@ const TEMPLATES = {
   "procurement.request.created": { permission: "procurement.manage", data: REQUEST_DATA },
   "procurement.goods.partial": { permission: "procurement.read", data: REQUEST_DATA },
   "procurement.goods.received": { permission: "procurement.read", data: REQUEST_DATA },
+  // A sealed off-site dump was downloaded (ADR-096): every Global Admin hears of it.
+  "backups.dump.downloaded": {
+    permission: "backups.download",
+    data: z.strictObject({ date: z.string().regex(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/) }),
+  },
   // Public tenders (ADR-095): the day's new suggestions to whoever decides, a near bid
   // deadline and a change on MTender to the participation's lead.
   "tenders.suggestions.new": {
