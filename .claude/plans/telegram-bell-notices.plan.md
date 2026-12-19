@@ -1,6 +1,6 @@
 # Plan: CRM notifications and tasks in Telegram
 
-Status: proposed 2026-12-19, awaiting Max's confirmation. ADR-097 (proposed).
+Status: confirmed by Max 2026-12-19 ("Build it"); built on PR #147, in review. ADR-097 accepted.
 
 **Ask (Max, 2026-12-19, in the MTender thread):** "Надо бы еще писать в телеграм когда приходит новая задача юзеру или уведомление" — when a user gets a new task or a notification in the CRM, also write to them in Telegram.
 
