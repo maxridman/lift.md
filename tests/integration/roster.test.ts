@@ -156,6 +156,8 @@ describeWithDb("rosters", () => {
         title: task!.title,
         dueOn: "2026-12-16",
         kind: "assigned",
+        // Who gave it, named in the Telegram message (2026-12-19).
+        fromUserId: head.userId,
       },
     ]);
     // The same person, lift and day can't be planned twice.
