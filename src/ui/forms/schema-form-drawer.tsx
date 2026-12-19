@@ -10,6 +10,7 @@ import {
   useController,
   useFieldArray,
   useForm,
+  useFormContext,
   useFormState,
   useWatch,
 } from "react-hook-form";
@@ -29,6 +30,7 @@ import { useToast } from "../primitives/toast";
 import { DateInput } from "./date-input";
 import { Form, FormField, useFieldError } from "./form";
 import { FormDrawer } from "./form-drawer";
+import { LookupInput, type LookupOption } from "./lookup-input";
 import { MoneyInput } from "./money-input";
 import { SearchableSelect } from "./searchable-select";
 import { useIdempotencyKey } from "./use-idempotency-key";
@@ -58,6 +60,8 @@ export type FieldKind =
   | "checkbox"
   /** Direct uploads (FileUploader); the value is the list of file ids. */
   | "files"
+  /** A server search (`lookup`); the value is the picked option, which sets other fields. */
+  | "lookup"
   /** A list of rows, each with the fields in `rows.fields` (document lines). */
   | "rows";
 
@@ -86,6 +90,16 @@ export interface FieldSpec {
     maxFiles?: number;
     /** Tests only: a fake transport. */
     transport?: UploadTransport;
+  };
+  /**
+   * For "lookup": the server search, and the fields a Clear sets (e.g. both
+   * ids to null). A picked option sets its own `values`. The field's own name
+   * holds the option for display; give it a name the schema ignores.
+   */
+  lookup?: {
+    load: (query: string) => Promise<readonly LookupOption[]>;
+    clear: FieldValues;
+    placeholder?: string;
   };
   /** Shown only when this returns true for the current values. */
   when?: (values: FieldValues) => boolean;
@@ -347,6 +361,7 @@ function RowsInput({ spec }: { spec: FieldSpec }) {
 
 function FieldInput({ spec }: { spec: FieldSpec }) {
   const t = useTranslations("ui");
+  const { setValue } = useFormContext();
   const kind = spec.kind ?? "text";
   return (
     <FormField<FieldValues, string>
@@ -392,6 +407,25 @@ function FieldInput({ spec }: { spec: FieldSpec }) {
                 options={spec.options ?? []}
               />
             );
+          case "lookup": {
+            const lookup = spec.lookup;
+            if (!lookup) throw new Error(`lookup field "${spec.name}" needs a lookup spec`);
+            return (
+              <LookupInput
+                {...aria}
+                value={(value as LookupOption | null) ?? null}
+                load={lookup.load}
+                placeholder={lookup.placeholder}
+                onChange={(picked) => {
+                  const set = picked ? picked.values : lookup.clear;
+                  for (const [field, v] of Object.entries(set)) {
+                    setValue(field, v, { shouldDirty: true });
+                  }
+                  onChange(picked);
+                }}
+              />
+            );
+          }
           case "date":
             return (
               <DateInput

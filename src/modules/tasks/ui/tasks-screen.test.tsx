@@ -18,9 +18,27 @@ vi.mock("@/i18n/navigation", async () =>
 );
 
 const ok = vi.fn(async () => ({ ok: true as const, data: undefined }));
+const LIFT = "0193f1c2-0000-7000-8000-0000000000e1";
+const PROJECT = "0193f1c2-0000-7000-8000-0000000000a1";
+const create = vi.fn<(v: unknown) => Promise<{ ok: true; data: { id: string } }>>(async () => ({
+  ok: true,
+  data: { id: "t" },
+}));
+const update = vi.fn<(v: unknown) => Promise<{ ok: true; data: undefined }>>(async () => ({
+  ok: true,
+  data: undefined,
+}));
+const searchTargets = vi.fn(async () => ({
+  ok: true as const,
+  data: [
+    { kind: "elevator" as const, id: LIFT, label: "BO 1234 P 1 · str. Ismail 5", hint: "ACC" },
+    { kind: "project" as const, id: PROJECT, label: "PRJ-0004 · Mall Lift", hint: null },
+  ],
+}));
 const actions = {
-  create: ok,
-  update: ok,
+  searchTargets,
+  create,
+  update,
   setStatus: ok,
   addNote: ok,
   setReminder: ok,
@@ -56,6 +74,7 @@ const task = (over: Partial<TaskView>): TaskView => ({
   canReopen: true,
   canCancel: true,
   canEdit: true,
+  canRelink: true,
   canRemindAssignee: true,
   ...over,
 });
@@ -68,7 +87,7 @@ const render = (tasks: TaskView[], openTaskId: string | null = null) =>
         tasks={tasks}
         counts={{ mine: tasks.length }}
         canSeeAll={false}
-        assignees={[]}
+        assignees={[{ value: "0193f1c2-0000-7000-8000-0000000000b1", label: "Ion" }]}
         openTaskId={openTaskId}
         actions={actions}
       />
@@ -104,7 +123,7 @@ describe("TasksScreen", () => {
         title: "Order the rails",
         source: "project",
         href: "/projects/p1?task=b",
-        about: { label: "PRJ-0001 · Lift", href: "/projects/p1" },
+        about: { kind: "project", id: "p1", label: "PRJ-0001 · Lift", href: "/projects/p1" },
       }),
     ]);
     expect(screen.queryByText("General one")).toBeNull();
@@ -125,5 +144,67 @@ describe("TasksScreen", () => {
     });
     await user.click(within(drawer).getByRole("button", { name: "Remind" }));
     expect(await screen.findByRole("dialog", { name: "Remind" })).toBeInTheDocument();
+  });
+
+  it("links a new task to an elevator found by search", async () => {
+    const user = userEvent.setup();
+    render([]);
+    await user.click(screen.getAllByRole("button", { name: "New Task" })[0]!);
+    const form = await screen.findByRole("dialog", { name: "New Task" });
+    await user.type(within(form).getByRole("textbox", { name: /^Task/ }), "Check the doors");
+    await user.click(within(form).getByRole("combobox", { name: /^Given To/ }));
+    await user.click(await screen.findByRole("option", { name: "Ion" }));
+    await user.type(within(form).getByLabelText(/Elevator or Project/), "Ismail");
+    await user.click(await screen.findByRole("option", { name: /BO 1234 P 1/ }));
+    expect(within(form).getByText("BO 1234 P 1 · str. Ismail 5")).toBeInTheDocument();
+    await user.click(within(form).getByRole("button", { name: "Save" }));
+    await vi.waitFor(() => expect(create).toHaveBeenCalled());
+    expect(searchTargets).toHaveBeenCalledWith({ q: "Ismail" });
+    expect(create.mock.calls[0]![0]).toMatchObject({
+      title: "Check the doors",
+      elevatorId: LIFT,
+      projectId: null,
+    });
+  });
+
+  it("moves a task from its elevator to a project in the edit form", async () => {
+    const user = userEvent.setup();
+    render(
+      [
+        task({
+          about: {
+            kind: "elevator",
+            id: LIFT,
+            label: "BO 1234 P 1 · str. Ismail 5",
+            href: `/register/elevators/${LIFT}`,
+          },
+        }),
+      ],
+      "0193f1c2-0000-7000-8000-000000000001",
+    );
+    const drawer = await screen.findByRole("dialog", { name: "Send the offer" });
+    await user.click(within(drawer).getByRole("button", { name: "Edit" }));
+    const form = await screen.findByRole("dialog", { name: "Edit" });
+    await user.click(
+      within(form).getByRole("button", { name: "Clear BO 1234 P 1 · str. Ismail 5" }),
+    );
+    await user.type(within(form).getByLabelText(/Elevator or Project/), "Mall");
+    await user.click(await screen.findByRole("option", { name: /PRJ-0004/ }));
+    await user.click(within(form).getByRole("button", { name: "Save" }));
+    await vi.waitFor(() => expect(update).toHaveBeenCalled());
+    expect(update.mock.calls[0]![0]).toMatchObject({ elevatorId: null, projectId: PROJECT });
+  });
+
+  it("leaves the link out of the edit form when the reader can't change it", async () => {
+    const user = userEvent.setup();
+    update.mockClear();
+    render([task({ canRelink: false })], "0193f1c2-0000-7000-8000-000000000001");
+    const drawer = await screen.findByRole("dialog", { name: "Send the offer" });
+    await user.click(within(drawer).getByRole("button", { name: "Edit" }));
+    const form = await screen.findByRole("dialog", { name: "Edit" });
+    expect(within(form).queryByLabelText(/Elevator or Project/)).toBeNull();
+    await user.click(within(form).getByRole("button", { name: "Save" }));
+    await vi.waitFor(() => expect(update).toHaveBeenCalled());
+    expect(update.mock.calls[0]![0]).not.toHaveProperty("elevatorId");
   });
 });

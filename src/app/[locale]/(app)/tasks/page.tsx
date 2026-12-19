@@ -26,6 +26,7 @@ import {
   addTaskNoteAction,
   createTaskAction,
   loadTaskNotesAction,
+  searchTaskTargetsAction,
   setTaskReminderAction,
   setTaskStatusAction,
   stopTaskReminderAction,
@@ -73,10 +74,12 @@ export default async function TasksPage({
   ]);
   const today = todayInChisinau(new Date());
   const canReadProcurement = can(actor, "procurement.read");
+  const canLink = can(actor, "register.read") || can(actor, "projects.read");
   const general: TaskView[] = rows.map((task) => {
     const extra = extras.get(task.id);
     const note = extra?.latestNote;
     const mayEdit = canSeeAll || task.createdBy === me;
+    const linked = task.elevatorId !== null || task.projectId !== null;
     return {
       id: task.id,
       version: task.version,
@@ -121,6 +124,8 @@ export default async function TasksPage({
           : canSetStatus(actor, task, "open"),
       canCancel: canSetStatus(actor, task, "cancelled"),
       canEdit: mayEdit,
+      // A link this reader can't see stays as it is (the edit form leaves it out).
+      canRelink: mayEdit && canLink && (!linked || about.has(task.id)),
       canRemindAssignee: mayEdit && task.assigneeId !== me,
     };
   });
@@ -143,7 +148,12 @@ export default async function TasksPage({
     source: "project",
     priority: "standard",
     overdue: isOverdue({ status: "open", dueOn: task.dueOn }, today),
-    about: { label: `${projectNumber} · ${projectTitle}`, href: `/projects/${task.projectId}` },
+    about: {
+      kind: "project",
+      id: task.projectId,
+      label: `${projectNumber} · ${projectTitle}`,
+      href: `/projects/${task.projectId}`,
+    },
     href: `/projects/${task.projectId}?task=${task.id}`,
     latestNote: null,
     notes: 0,
@@ -152,6 +162,7 @@ export default async function TasksPage({
     canReopen: false,
     canCancel: false,
     canEdit: false,
+    canRelink: false,
     canRemindAssignee: false,
   }));
   const tasks = [...general, ...project].sort((a, b) =>
@@ -170,6 +181,7 @@ export default async function TasksPage({
         .sort((a, b) => a.label.localeCompare(b.label, locale))}
       openTaskId={taskId}
       actions={{
+        ...(canLink ? { searchTargets: searchTaskTargetsAction } : {}),
         create: createTaskAction,
         update: updateTaskAction,
         setStatus: setTaskStatusAction,
@@ -198,9 +210,9 @@ async function sideOf(
 async function aboutLabels(
   actor: ActorContext,
   rows: readonly Task[],
-): Promise<Map<string, { label: string; href: string }>> {
+): Promise<Map<string, NonNullable<TaskView["about"]>>> {
   const db = getDb();
-  const out = new Map<string, { label: string; href: string }>();
+  const out = new Map<string, NonNullable<TaskView["about"]>>();
   const elevatorIds = [...new Set(rows.flatMap((r) => (r.elevatorId ? [r.elevatorId] : [])))];
   if (elevatorIds.length > 0 && can(actor, "register.read")) {
     const lifts = new Map(
@@ -213,6 +225,8 @@ async function aboutLabels(
       const lift = r.elevatorId ? lifts.get(r.elevatorId) : undefined;
       if (lift) {
         out.set(r.id, {
+          kind: "elevator",
+          id: lift.id,
           label: `${lift.internalCode} · ${lift.address}`,
           href: `/register/elevators/${lift.id}`,
         });
@@ -226,6 +240,8 @@ async function aboutLabels(
       if (!found) continue;
       for (const r of rows.filter((x) => x.projectId === id)) {
         out.set(r.id, {
+          kind: "project",
+          id,
           label: `${found.project.number} · ${found.project.title}`,
           href: `/projects/${id}`,
         });

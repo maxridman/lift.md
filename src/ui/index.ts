@@ -121,6 +121,7 @@ export {
   type SearchComboboxOption,
   type SearchComboboxProps,
 } from "./forms/search-combobox";
+export { LookupInput, type LookupInputProps, type LookupOption } from "./forms/lookup-input";
 export { UnsavedChangesGuard } from "./forms/unsaved-changes-guard";
 export { FormDrawer } from "./forms/form-drawer";
 export { callAction, useProblem } from "./forms/use-problem";

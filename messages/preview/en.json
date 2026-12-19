@@ -362,7 +362,9 @@
       "saved": "Client created",
       "savedHint": "Preview only: nothing was stored.",
       "registerSearch": "Find in the State Register",
-      "registerSearchHint": "Search-as-you-type picker (SearchCombobox): try “test” or “1003”. Picking fills the fields below."
+      "registerSearchHint": "Search-as-you-type picker (SearchCombobox): try “test” or “1003”. Picking fills the fields below.",
+      "lookupDemo": "Elevator (LookupInput)",
+      "lookupDemoHint": "Picks and holds one search result, with Clear: try “exemplu”."
     },
     "field": {
       "logVisit": "Log a visit",

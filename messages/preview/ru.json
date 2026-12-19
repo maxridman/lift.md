@@ -362,7 +362,9 @@
       "saved": "Клиент создан",
       "savedHint": "Только предпросмотр: ничего не сохранено.",
       "registerSearch": "Найти в госреестре",
-      "registerSearchHint": "Поиск по мере ввода (SearchCombobox): попробуйте «test» или «1003». Выбор заполняет поля ниже."
+      "registerSearchHint": "Поиск по мере ввода (SearchCombobox): попробуйте «test» или «1003». Выбор заполняет поля ниже.",
+      "lookupDemo": "Лифт (LookupInput)",
+      "lookupDemoHint": "Выбирает и держит один результат, с кнопкой «Убрать»: попробуйте «exemplu»."
     },
     "field": {
       "logVisit": "Записать выезд",
