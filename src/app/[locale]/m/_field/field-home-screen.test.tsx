@@ -89,6 +89,11 @@ describe("FieldHomeScreen (ADR-066)", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("L-999999");
   });
 
+  it("links to the full CRM", () => {
+    renderHome();
+    expect(screen.getByRole("link", { name: "Open the full CRM" })).toHaveAttribute("href", "/");
+  });
+
   it("leaves out sections the user has no access to", () => {
     renderHome({ lifts: null, tasks: null });
     expect(screen.queryByText("Lifts needing attention")).not.toBeInTheDocument();

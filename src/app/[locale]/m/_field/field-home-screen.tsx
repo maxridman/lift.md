@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight, MapPinned } from "lucide-react";
+import { ChevronRight, LayoutDashboard, MapPinned } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Link } from "@/i18n/navigation";
@@ -141,6 +141,11 @@ export function FieldHomeScreen({
           )}
         </Card>
       ) : null}
+      {/* Max 2026-12-19: the home-screen app opens here; the whole CRM is one tap away. */}
+      <Link href="/" className={buttonVariants({ variant: "ghost", size: "lg" })}>
+        <LayoutDashboard aria-hidden />
+        {t("fullCrm")}
+      </Link>
     </FieldLayout>
   );
 }
