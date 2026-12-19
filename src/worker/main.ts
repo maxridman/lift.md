@@ -16,6 +16,7 @@ import {
   pdfRendererFromEnv,
   periodLock,
   registerSourceFromEnv,
+  tenderFeedFromEnv,
   scannerFromEnv,
   secretBoxFromEnv,
   smsGateway,
@@ -66,6 +67,7 @@ import {
   matchBankLinesHandler,
 } from "./handlers/bank";
 import { COMPANYDIR_SYNC, companydirSyncHandler } from "./handlers/companydir";
+import { TENDERS_SYNC, tendersSyncHandler } from "./handlers/tenders";
 import { markQrPrintedHandler, purgePrintPayloadsNow } from "./handlers/printing";
 import { type PrintGateway, startPrintGateway } from "./print-gateway/gateway";
 import {
@@ -476,6 +478,29 @@ async function main(): Promise<void> {
     }
   } catch (error) {
     log.error({ err: error }, "company register sync schedule not set");
+  }
+
+  // Public tenders (ADR-095): once a day (Max 2026-12-19), plus "Run Now".
+  const tenderFeed = tenderFeedFromEnv(env);
+  if (tenderFeed) {
+    const tendersLog = log.child({ queue: TENDERS_SYNC });
+    const syncTenders = tendersSyncHandler(db, { feed: tenderFeed });
+    await boss.work(TENDERS_SYNC, async ([job]) => {
+      if (!job) return;
+      const result = await syncTenders(job);
+      if (result.outcome === "failed")
+        tendersLog.warn({ jobId: job.id, ...result }, "tenders sync failed");
+      else tendersLog.info({ jobId: job.id, ...result }, "tenders sync job done");
+    });
+  }
+  try {
+    if (tenderFeed) {
+      await boss.schedule(TENDERS_SYNC, env.TENDERS_SYNC_CRON, null, { tz: "Europe/Chisinau" });
+    } else {
+      await boss.unschedule(TENDERS_SYNC);
+    }
+  } catch (error) {
+    log.error({ err: error }, "tenders sync schedule not set");
   }
 
   await boss.work("billing.efactura.post", async ([job]) => {

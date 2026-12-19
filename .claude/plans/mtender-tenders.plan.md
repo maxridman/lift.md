@@ -1,6 +1,6 @@
 # Plan: MTender tenders in the CRM (elevators, escalators, travelators, platforms)
 
-Status: proposed 2026-12-19; Max answered the questions the same day (section 9), awaiting his go to build. Proposed decision: [ADR-095](../../docs/DECISIONS.md#adr-095). ROADMAP section: [MTender tenders](../../docs/ROADMAP.md#mtender-tenders-public-procurement-adr-095).
+Status: confirmed by Max 2026-12-19 (answers in section 9; go to build 13:38 UTC, "Да, обновление базы раз в сутки"); built in one PR, in review. As built: the tender opens on its own page instead of a drawer; attaching participation files and decline-reason counts are follow-ups (PROGRESS known issues). ECC 2.2.3 checked at the start of the build: agents `typescript-reviewer`, `security-reviewer`, `database-reviewer`, skills `search-first`, `tdd-workflow`, `verification-loop` available. Decision: [ADR-095](../../docs/DECISIONS.md#adr-095). ROADMAP section: [MTender tenders](../../docs/ROADMAP.md#mtender-tenders-public-procurement-adr-095).
 
 ## 1. What Max asked for (2026-12-19, in Russian, paraphrased)
 
@@ -121,3 +121,14 @@ In [docs/ROADMAP.md](../../docs/ROADMAP.md#mtender-tenders-public-procurement-ad
 4. Spare-parts-only tenders (42419500): no answer, default **yes**.
 5. Which platform do you submit bids through today? No answer, default list **achizitii.md, Other** (editable).
 6. How often to check? **Once a day**, not every 30 minutes (Max's own addition).
+
+## 10. Step 1 findings (live spike, 2026-12-19)
+
+Pulled the change feed from 2026-12-12 to 2026-12-17 and every changed process (4,000) from `public.mtender.gov.md`.
+
+- **Volume:** about 730 changed processes a day; the feed returns 100 per page. A daily run is about 8 list calls and 730 record calls, a few minutes with 4 requests at a time.
+- **Shape:** `/tenders/<ocid>` returns a record package whose `records[]` hold one `compiledRelease` per stage: the process itself (`ocds-b3wdp1-MD-<n>`: title, description, value, buyer in `parties`, main CPV in `tender.classification`), `-PN-` (plan), `-EV-` (the tender: `tenderPeriod.endDate` is the bid deadline, `lots`, `items` with their CPV, `documents`, `enquiries`, `awards` with `suppliers[].id = MD-IDNO-<idno>`), or `-NP-` (negotiated without publication: no bid period). A process is open for bids when its `-EV-` stage is `active`/`tendering` and the deadline is ahead.
+- **What matched in 5.5 days:** 8 relevant processes (lift maintenance, repair, modernisation, lift testing; RO and RU), 1 open for bids at the time (`ocds-b3wdp1-MD-1796914483022`, deadline 2026-12-23). Most use CPV 50750000-7; one lift repair tender used 50800000-3 (general repair) and was found only by its title, which confirms the keyword rule. No process used 42416, 42419 or 45313 that week; they stay in the rules.
+- **Where keywords are read:** the process title and description, lot titles and item descriptions. Not parties (lift companies such as ÎMS Liftservice and LIFTMONTAJ are buyers of fuel and services too), not lot descriptions (a sanatorium tender lists "disponibilitatea ascensorului" as a condition) and not enquiries. A keyword is a whole word or phrase, or a stem marked `*` that matches at the start of a word (`ascensor*`, `lifturi*`, `лифт*`), so "liftier" (operator) and "электростеклоподъемники" (car windows) do not match.
+- **Competitors are visible:** awards name the winning supplier by IDNO, so the outcome rule works, and later the list could show who won tenders we skipped.
+- **Fixtures:** 12 processes in `tests/fixtures/mtender/` (7 matching, 5 not), with contact points removed.

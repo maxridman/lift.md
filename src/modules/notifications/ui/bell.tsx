@@ -116,6 +116,27 @@ export function useBellItems(items: readonly NotificationItem[]): BellItem[] {
             href: UUID.test(requestId) ? `/procurement/requests/${requestId}` : undefined,
           };
         }
+        if (n.template === "tenders.suggestions.new") {
+          return {
+            ...base,
+            title: t("tenderSuggestions.title"),
+            body: t("tenderSuggestions.body", { count: Number(n.data.count ?? 0) }),
+            href: "/procurement/tenders",
+          };
+        }
+        if (n.template === "tenders.deadline.soon" || n.template === "tenders.tender.changed") {
+          const tenderId = String(n.data.tenderId ?? "");
+          const key = n.template === "tenders.deadline.soon" ? "tenderDeadline" : "tenderChanged";
+          return {
+            ...base,
+            title: t(`${key}.title`),
+            body: t(`${key}.body`, {
+              title: String(n.data.title ?? ""),
+              days: Number(n.data.days ?? 0),
+            }),
+            href: UUID.test(tenderId) ? `/procurement/tenders/${tenderId}` : undefined,
+          };
+        }
         if (n.template === "printing.job.failed") {
           return {
             ...base,

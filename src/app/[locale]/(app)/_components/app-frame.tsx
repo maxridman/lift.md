@@ -23,6 +23,7 @@ import {
   FolderOpen,
   HandCoins,
   KeyRound,
+  Gavel,
   Landmark,
   Gauge,
   Inbox,
@@ -54,6 +55,7 @@ import {
   MessagesSquare,
   UserCheck,
   ListTodo,
+  ScanSearch,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useMemo, type ReactNode } from "react";
@@ -397,6 +399,14 @@ export function AppFrame({
             permission: "procurement.read",
             subgroup: procurement,
           },
+          {
+            id: "tenders",
+            label: t("tenders"),
+            href: "/procurement/tenders",
+            icon: Gavel,
+            permission: "tenders.read",
+            subgroup: procurement,
+          },
         ],
       },
       {
@@ -524,6 +534,14 @@ export function AppFrame({
             href: "/payroll/settings",
             icon: SlidersHorizontal,
             permission: "payroll.read",
+            subgroup: settings,
+          },
+          {
+            id: "tender-settings",
+            label: t("tenderSettings"),
+            href: "/procurement/tenders/settings",
+            icon: ScanSearch,
+            permission: "tenders.settings",
             subgroup: settings,
           },
         ],

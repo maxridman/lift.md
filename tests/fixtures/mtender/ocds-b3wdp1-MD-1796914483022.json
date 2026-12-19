@@ -1,0 +1,586 @@
+{
+  "uri": "http://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1796914483022",
+  "version": "1.1",
+  "extensions": [
+    "https://raw.githubusercontent.com/open-contracting/ocds_bid_extension/v1.1.1/extension.json",
+    "https://raw.githubusercontent.com/open-contracting/ocds_enquiry_extension/v1.1.1/extension.json"
+  ],
+  "publisher": {
+    "name": "M-Tender",
+    "uri": "https://www.mtender.gov.md"
+  },
+  "license": "http://opendefinition.org/licenses/",
+  "publicationPolicy": "http://opendefinition.org/licenses/",
+  "publishedDate": "2026-12-10T14:54:42Z",
+  "packages": [
+    "http://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1796914483022/ocds-b3wdp1-MD-1796914483022-PN-1796914483022",
+    "http://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1796914483022/ocds-b3wdp1-MD-1796914483022",
+    "http://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1796914483022/ocds-b3wdp1-MD-1796914483022-EV-1796915582510"
+  ],
+  "records": [
+    {
+      "ocid": "ocds-b3wdp1-MD-1796914483022-PN-1796914483022",
+      "compiledRelease": {
+        "ocid": "ocds-b3wdp1-MD-1796914483022-PN-1796914483022",
+        "id": "ocds-b3wdp1-MD-1796914483022-PN-1796914483022-1796915582679",
+        "date": "2026-12-10T15:13:02Z",
+        "tag": ["planningUpdate"],
+        "language": "ro",
+        "initiationType": "tender",
+        "tender": {
+          "id": "91e18151-fbeb-429f-a7e3-06b14a62d0a2",
+          "status": "complete",
+          "statusDetails": "empty",
+          "lotGroups": [
+            {
+              "optionToCombine": false
+            }
+          ],
+          "tenderPeriod": {
+            "startDate": "2026-12-01T00:00:00Z"
+          },
+          "hasEnquiries": false,
+          "submissionMethod": ["electronicSubmission"],
+          "submissionMethodDetails": "Lista platformelor: achizitii, ebs, licitatie, yptender",
+          "submissionMethodRationale": [
+            "Ofertele vor fi primite prin intermediul unei platforme electronice de achiziții publice"
+          ],
+          "requiresElectronicCatalogue": false
+        },
+        "hasPreviousNotice": false,
+        "purposeOfNotice": {
+          "isACallForCompetition": false
+        },
+        "relatedProcesses": [
+          {
+            "id": "a20c4702-f4a9-11f1-8521-8f77834f89b9",
+            "relationship": ["parent"],
+            "scheme": "ocid",
+            "identifier": "ocds-b3wdp1-MD-1796914483022",
+            "uri": "https://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1796914483022/ocds-b3wdp1-MD-1796914483022"
+          }
+        ]
+      }
+    },
+    {
+      "ocid": "ocds-b3wdp1-MD-1796914483022",
+      "compiledRelease": {
+        "ocid": "ocds-b3wdp1-MD-1796914483022",
+        "id": "ocds-b3wdp1-MD-1796914483022-1797339012969",
+        "date": "2026-12-15T12:50:12Z",
+        "tag": ["compiled"],
+        "language": "ro",
+        "initiationType": "tender",
+        "planning": {
+          "budget": {
+            "description": "achizitii.md",
+            "amount": {
+              "amount": 168333.33,
+              "currency": "MDL"
+            },
+            "isEuropeanUnionFunded": false,
+            "budgetBreakdown": [
+              {
+                "id": "ocds-b3wdp1-MD-1796914359316-FS-1796914458548",
+                "amount": {
+                  "amount": 168333.33,
+                  "currency": "MDL"
+                },
+                "period": {
+                  "startDate": "2026-12-10T02:00:00Z",
+                  "endDate": "2027-12-30T00:00:00Z"
+                },
+                "sourceParty": {
+                  "id": "MD-IDNO-1004600050558",
+                  "name": "IP Compania \"Teleradio-Moldova\""
+                }
+              }
+            ]
+          }
+        },
+        "tender": {
+          "id": "91e18151-fbeb-429f-a7e3-06b14a62d0a2",
+          "title": "Servicii de deservire tehnică, reparație, verificare planificată a ascensoarelor și modernizarea cabinelor",
+          "description": "Servicii de deservire tehnică, reparație, verificare planificată a ascensoarelor și modernizarea cabinelor",
+          "status": "active",
+          "statusDetails": "evaluation",
+          "value": {
+            "amount": 168333.33,
+            "currency": "MDL"
+          },
+          "procurementMethod": "open",
+          "procurementMethodDetails": "microValue",
+          "mainProcurementCategory": "services",
+          "hasEnquiries": true,
+          "eligibilityCriteria": "Regulile generale privind naționalitatea și originea, precum și alte criterii de eligibilitate sunt enumerate în Ghidul practic privind procedurile de contractare a acțiunilor externe ale UE (PRAG)",
+          "contractPeriod": {
+            "startDate": "2027-01-01T14:58:17Z",
+            "endDate": "2027-12-30T15:09:12Z"
+          },
+          "procuringEntity": {
+            "id": "MD-IDNO-1004600050558",
+            "name": "IP Compania \"Teleradio-Moldova\""
+          },
+          "acceleratedProcedure": {
+            "isAcceleratedProcedure": false
+          },
+          "classification": {
+            "scheme": "CPV",
+            "id": "50750000-7",
+            "description": "Servicii de întreţinere a ascensoarelor"
+          },
+          "designContest": {
+            "serviceContractAward": false
+          },
+          "electronicWorkflows": {
+            "useOrdering": false,
+            "usePayment": false,
+            "acceptInvoicing": false
+          },
+          "jointProcurement": {
+            "isJointProcurement": false
+          },
+          "legalBasis": "NATIONAL_PROCUREMENT_LAW",
+          "procedureOutsourcing": {
+            "procedureOutsourced": false
+          },
+          "dynamicPurchasingSystem": {
+            "hasDynamicPurchasingSystem": false
+          },
+          "framework": {
+            "isAFramework": false
+          }
+        },
+        "parties": [
+          {
+            "id": "MD-IDNO-1004600050558",
+            "name": "IP Compania \"Teleradio-Moldova\"",
+            "identifier": {
+              "scheme": "MD-IDNO",
+              "id": "1004600050558",
+              "legalName": "IP Compania \"Teleradio-Moldova\""
+            },
+            "address": {
+              "streetAddress": "strada Miorița 1",
+              "postalCode": "2028",
+              "addressDetails": {
+                "country": {
+                  "scheme": "iso-alpha2",
+                  "id": "MD",
+                  "description": "MOLDOVA",
+                  "uri": "http://reference.iatistandard.org"
+                },
+                "region": {
+                  "scheme": "CUATM",
+                  "id": "0101000",
+                  "description": "mun.Chişinău",
+                  "uri": "http://statistica.md"
+                },
+                "locality": {
+                  "scheme": "CUATM",
+                  "id": "0101000",
+                  "description": "mun.Chişinău",
+                  "uri": "http://statistica.md"
+                }
+              }
+            },
+            "roles": ["buyer", "payer", "procuringEntity"]
+          }
+        ],
+        "relatedProcesses": [
+          {
+            "id": "a20c1ff0-f4a9-11f1-8521-8f77834f89b9",
+            "relationship": ["planning"],
+            "scheme": "ocid",
+            "identifier": "ocds-b3wdp1-MD-1796914483022-PN-1796914483022",
+            "uri": "https://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1796914483022/ocds-b3wdp1-MD-1796914483022-PN-1796914483022"
+          },
+          {
+            "id": "a20c4700-f4a9-11f1-8521-8f77834f89b9",
+            "relationship": ["x_expenditureItem"],
+            "scheme": "ocid",
+            "identifier": "ocds-b3wdp1-MD-1796914359316",
+            "uri": "https://public.mtender.gov.md/budgets/ocds-b3wdp1-MD-1796914359316/ocds-b3wdp1-MD-1796914359316"
+          },
+          {
+            "id": "a20c4701-f4a9-11f1-8521-8f77834f89b9",
+            "relationship": ["x_fundingSource"],
+            "scheme": "ocid",
+            "identifier": "ocds-b3wdp1-MD-1796914359316-FS-1796914458548",
+            "uri": "https://public.mtender.gov.md/budgets/ocds-b3wdp1-MD-1796914359316/ocds-b3wdp1-MD-1796914359316-FS-1796914458548"
+          },
+          {
+            "id": "31796e70-f4ac-11f1-8521-8f77834f89b9",
+            "relationship": ["x_evaluation"],
+            "scheme": "ocid",
+            "identifier": "ocds-b3wdp1-MD-1796914483022-EV-1796915582510",
+            "uri": "https://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1796914483022/ocds-b3wdp1-MD-1796914483022-EV-1796915582510"
+          }
+        ]
+      }
+    },
+    {
+      "ocid": "ocds-b3wdp1-MD-1796914483022-EV-1796915582510",
+      "compiledRelease": {
+        "ocid": "ocds-b3wdp1-MD-1796914483022-EV-1796915582510",
+        "id": "ocds-b3wdp1-MD-1796914483022-EV-1796915582510-1797425412487",
+        "date": "2026-12-16T12:50:12Z",
+        "tag": ["tender"],
+        "language": "ro",
+        "initiationType": "tender",
+        "tender": {
+          "id": "970c63af-0fa2-4556-8ec1-ecdb8f968ac9",
+          "status": "active",
+          "statusDetails": "tendering",
+          "items": [
+            {
+              "id": "32d815f3-76ac-4b77-96b7-48a721f0e20d",
+              "description": "1.1.Deservirea și reparația ascensoarelor AP-320-1,0. 10 stații. str. Miorița 1",
+              "classification": {
+                "scheme": "CPV",
+                "id": "50750000-7",
+                "description": "Servicii de întreţinere a ascensoarelor"
+              },
+              "quantity": 2.0,
+              "unit": {
+                "name": "Bucata",
+                "id": "794"
+              },
+              "relatedLot": "376f256c-18b4-4d9b-9b4a-54ae90e57468"
+            },
+            {
+              "id": "e25a54ae-f29e-413a-bf63-f948156c3e75",
+              "description": "1.2.Deservirea și reparația ascensoarului AP-320-1,0. 4 stații. șos. Hîncești 64",
+              "classification": {
+                "scheme": "CPV",
+                "id": "50750000-7",
+                "description": "Servicii de întreţinere a ascensoarelor"
+              },
+              "quantity": 1.0,
+              "unit": {
+                "name": "Bucata",
+                "id": "794"
+              },
+              "relatedLot": "376f256c-18b4-4d9b-9b4a-54ae90e57468"
+            },
+            {
+              "id": "a3f81e8a-b2af-46e9-a8fe-d1949063148c",
+              "description": "Lotul nr. 2 Modernizarea cabinelor ascensoarelor",
+              "classification": {
+                "scheme": "CPV",
+                "id": "50750000-7",
+                "description": "Servicii de întreţinere a ascensoarelor"
+              },
+              "quantity": 2.0,
+              "unit": {
+                "name": "Bucata",
+                "id": "794"
+              },
+              "relatedLot": "d6acb696-c89b-4f2e-9528-7ef116f4e227"
+            },
+            {
+              "id": "c91a8b15-244f-4f78-a6d0-3ec0ebaaa268",
+              "description": "3.1. Verificare ascensoare AP-320-1,0. 10 stații. str. Miorița 1",
+              "classification": {
+                "scheme": "CPV",
+                "id": "50750000-7",
+                "description": "Servicii de întreţinere a ascensoarelor"
+              },
+              "quantity": 2.0,
+              "unit": {
+                "name": "Bucata",
+                "id": "794"
+              },
+              "relatedLot": "7c2ffbe0-4991-42a9-b98d-ba4acc58716c"
+            },
+            {
+              "id": "8b132f21-2ca3-4659-a15d-35d8d807d9ec",
+              "description": "3.2. Verificare ascensor AP-320-1,0. 4 stații. șos. Hîncești 64",
+              "classification": {
+                "scheme": "CPV",
+                "id": "50750000-7",
+                "description": "Servicii de întreţinere a ascensoarelor"
+              },
+              "quantity": 1.0,
+              "unit": {
+                "name": "Bucata",
+                "id": "794"
+              },
+              "relatedLot": "7c2ffbe0-4991-42a9-b98d-ba4acc58716c"
+            }
+          ],
+          "lots": [
+            {
+              "id": "376f256c-18b4-4d9b-9b4a-54ae90e57468",
+              "title": "Lotul nr. 1 Servicii de deservire tehnică a ascensoarelor, inclusiv servicii de reparație ",
+              "description": "Lotul nr. 1 Servicii de deservire tehnică a ascensoarelor, inclusiv servicii de reparație ",
+              "status": "active",
+              "statusDetails": "empty",
+              "value": {
+                "amount": 58333.33,
+                "currency": "MDL"
+              },
+              "contractPeriod": {
+                "startDate": "2027-01-01T14:58:17Z",
+                "endDate": "2027-12-30T14:58:17Z"
+              },
+              "placeOfPerformance": {
+                "address": {
+                  "streetAddress": "strada Miorița 1",
+                  "postalCode": "2028",
+                  "addressDetails": {
+                    "country": {
+                      "scheme": "iso-alpha2",
+                      "id": "MD",
+                      "description": "MOLDOVA",
+                      "uri": "http://reference.iatistandard.org"
+                    },
+                    "region": {
+                      "scheme": "CUATM",
+                      "id": "0101000",
+                      "description": "mun.Chişinău",
+                      "uri": "http://statistica.md"
+                    },
+                    "locality": {
+                      "scheme": "CUATM",
+                      "id": "0101000",
+                      "description": "mun.Chişinău",
+                      "uri": "http://statistica.md"
+                    }
+                  }
+                },
+                "description": "-"
+              },
+              "hasOptions": false,
+              "hasRecurrence": false,
+              "hasRenewal": false
+            },
+            {
+              "id": "d6acb696-c89b-4f2e-9528-7ef116f4e227",
+              "title": "Lotul nr. 2 Modernizarea cabinelor ascensoarelor",
+              "description": "Modernizare cabine ascensoare AP-320-1,0. str. Miorița 1, inclusiv finisaje (podea, pod, pereți, uși, panou de comandă) și sistemul de iluminare. \nTermen:  30 de zile de la emiterea ordinului de initiere a lucrărilor. Termenul minim de garanție pentru materialele utilizate\n",
+              "status": "active",
+              "statusDetails": "empty",
+              "value": {
+                "amount": 100000.0,
+                "currency": "MDL"
+              },
+              "contractPeriod": {
+                "startDate": "2027-01-01T15:01:24Z",
+                "endDate": "2027-12-30T15:01:24Z"
+              },
+              "placeOfPerformance": {
+                "address": {
+                  "streetAddress": "strada Miorița 1",
+                  "postalCode": "2028",
+                  "addressDetails": {
+                    "country": {
+                      "scheme": "iso-alpha2",
+                      "id": "MD",
+                      "description": "MOLDOVA",
+                      "uri": "http://reference.iatistandard.org"
+                    },
+                    "region": {
+                      "scheme": "CUATM",
+                      "id": "0101000",
+                      "description": "mun.Chişinău",
+                      "uri": "http://statistica.md"
+                    },
+                    "locality": {
+                      "scheme": "CUATM",
+                      "id": "0101000",
+                      "description": "mun.Chişinău",
+                      "uri": "http://statistica.md"
+                    }
+                  }
+                },
+                "description": "-"
+              },
+              "hasOptions": false,
+              "hasRecurrence": false,
+              "hasRenewal": false
+            },
+            {
+              "id": "7c2ffbe0-4991-42a9-b98d-ba4acc58716c",
+              "title": "Lotul nr.3.  Servicii de verificare anuală ascensoare (termen: mai 2027)",
+              "description": "Lotul nr.3.  Servicii de verificare anuală ascensoare (termen: mai 2027)",
+              "status": "active",
+              "statusDetails": "empty",
+              "value": {
+                "amount": 10000.0,
+                "currency": "MDL"
+              },
+              "contractPeriod": {
+                "startDate": "2027-01-01T15:09:12Z",
+                "endDate": "2027-12-30T15:09:12Z"
+              },
+              "placeOfPerformance": {
+                "address": {
+                  "streetAddress": "strada Miorița 1",
+                  "postalCode": "2028",
+                  "addressDetails": {
+                    "country": {
+                      "scheme": "iso-alpha2",
+                      "id": "MD",
+                      "description": "MOLDOVA",
+                      "uri": "http://reference.iatistandard.org"
+                    },
+                    "region": {
+                      "scheme": "CUATM",
+                      "id": "0101000",
+                      "description": "mun.Chişinău",
+                      "uri": "http://statistica.md"
+                    },
+                    "locality": {
+                      "scheme": "CUATM",
+                      "id": "0101000",
+                      "description": "mun.Chişinău",
+                      "uri": "http://statistica.md"
+                    }
+                  }
+                },
+                "description": "-"
+              },
+              "hasOptions": false,
+              "hasRecurrence": false,
+              "hasRenewal": false
+            }
+          ],
+          "lotGroups": [
+            {
+              "optionToCombine": false
+            }
+          ],
+          "tenderPeriod": {
+            "startDate": "2026-12-16T12:50:12Z",
+            "endDate": "2026-12-23T14:50:12Z"
+          },
+          "enquiryPeriod": {
+            "startDate": "2026-12-10T15:13:02Z",
+            "endDate": "2026-12-16T12:50:12Z"
+          },
+          "hasEnquiries": true,
+          "enquiries": [
+            {
+              "id": "315869bc-2775-43aa-af82-92c9a4a4dc89",
+              "date": "2026-12-12T11:04:32Z",
+              "title": "Clarificari",
+              "description": "1. Se poate depune ofertă pentru un singur lot? Se atribuie și se evaluează separat pe fiecare lot?\r\n2. Care sunt bugetul documentat și estimările pe loturi?\r\n3. Documentele 8 și 9 (certificat de cont bancar, extras din Registrul persoanelor juridice) se depun la ofertă sau doar de câștigător?\r\n4. Criteriul 6: ce document exact se cere („expertiză în domeniul securității sociale“ sau „securității industriale“)? Cine îl emite și pentru ce activitate?\r\n5. Criteriile 4 și 5: care sunt nivelurile minime (personal: număr, studii, vechime, atestare; echipament: ce se consideră necesar)? Cine emite „certificatul de atestare“ din Anexa 14?\r\n6. Cum se completează Anexa 22 (model, țara de origine, producător, standarde) pentru servicii? Ce standarde de referință se așteaptă?\r\n7. Anexa 23: prețul unitar este lunar, anual sau pe contract?\r\n\r\nLot 1:\r\n8. Definiți DT-1, DT-2, DT-3 (lucrări, frecvență, cine le efectuează).\r\n9. Date tehnice per lift: producător, anul fabricației, număr de înregistrare, sarcină, viteză, tip de comandă (releu/electronică), convertizor, duplex, număr de uși.\r\n10. Reparația este inclusă în prețul lunar? Cu ce limită (valoare sau ore)? Cine achită piesele și în ce termen se aprobă?\r\n11. Termene de intervenție, program (inclusiv în afara orelor de serviciu), persoane blocate, dispecerat.\r\n12. Au lifturile liftieri, comunicare bidirecțională cabină–dispecer și persoană tehnic responsabilă numită? Ce se cere de la prestator?\r\n13. Care e data ultimei verificări tehnice periodice și expirarea pentru fiecare lift? Există dosare de întreținere și registre?\r\n14. Cum se plătește, dacă prestarea e „conform necesităților“, dar plata e lunară?\r\n\r\nLot 2:\r\n15. Puneți la dispoziție documentația tehnică (proiect sau caiet de sarcini): dimensiuni cabină, materiale, finisaje, culori, iluminat, panou/butonieră, uși.\r\n16. „Panou de comandă“: butoniera cabinei sau tabloul de comandă? „Uși“: cabina, palierul sau ambele?\r\n17. Garanția minimă pentru materiale și pentru manoperă (în luni)?\r\n18. Cine obține și achită evaluarea de conformitate / verificarea după modernizare și actele pentru reintroducere în exploatare?\r\n19. Lifturile se opresc pe durata lucrărilor (cât timp)? Există alt lift disponibil? Se pot lucra pe rând, la 2 cabine?\r\n20. Cum se plătește lotul 2 (avans, la recepție, etapizat)? Care e termenul de început (data ordinului)?\r\n\r\nLot 3:\r\n21. „Verificare“ înseamnă VTP de către un organism de inspecție acreditat sau o verificare internă? Se cere acreditare/certificat OI? Se admite subcontractare?\r\n22. Ce acoperă „inclusiv partea electrică“ (măsurători de izolație, împământare, laborator autorizat)? Cine emite actele?\r\n23. 30.05.2027 e duminică: care este ultima zi lucrătoare acceptată? Pot fi efectuate verificările înainte de mai 2027?\r\n24. Cine achită taxele organismului de inspecție?",
+              "answer": "Bună ziua, Stimate Operator economic, \r\nAutoritatea contractantă vă comunică următoarele:\r\n1.Da. \r\n2. Valoarea estimativă a fiecărui lot este menționată în Anunțul de participare. \r\n3. Da, sunt obligatoriu să fie depuse împreună cu oferta. \r\n4. Operatorul economic va prezenta - Avizul de expertiză în domeniul securității industriale.  \r\n5. Operatorul economic va complecta Anexa nr. 13 și 14 conform cerințelor stabilite în Ordinul MF 115 din 15.09.2021 Documentația standard pentru realizarea achizițiilor publice de bunuri și servicii. \r\n6. și 7 Operatorul economic va complecta Anexa nr. 22 și 23 conform cerințelor stabilite în Ordinul MF 115 din 15.09.2021 Documentația standard pentru realizarea achizițiilor publice de bunuri și servicii.\r\nLot 1:\r\n8.  Conform NCM L.01.08-2012, deservirea tehnică periodică a ascensoarelor cuprinde: DT-1 (o dată la 15 zile) – verificări vizuale, curățare, lubrifiere și verificarea sistemelor de siguranță; DT-2 (lunar) – lucrările DT-1, inclusiv verificarea componentelor mecanice și electrice și efectuarea reglajelor; DT-3 (semestrial) – revizia aprofundată a componentelor mecanice, electrice și a sistemelor de siguranță. Lucrările se efectuează de către personalul calificat al operatorului economic specializat, conform normativelor tehnice aplicabile.\r\n9. Operatorii economici interesați au posibilitatea de a examina ascensoarele și de a consulta documentația tehnică aferentă fiecărui ascensor în cadrul vizitei la șantier, coordonată în prealabil cu autoritatea contractantă.\r\n10. În contractele standard de deservire (mentenanță) a ascensoarelor, reparațiile curente sunt  incluse în abonamentul lunar, în timp ce piesele de schimb și reparațiile capitale se achită separat de către beneficiar.\r\n11. Personal de dispecerat care să asigure funcționarea permanentă (24/7) pentru preluarea apelurilor de urgență. \r\n12. Liftieri-DA, comunicare bidirecțională cabină–dispecer și persoană tehnic responsabilă numită-DA.Comform- Descrierea serviciilor și specificarea tehnică.\r\n13. Data ultimei verificări tehnice expiră la data de 18.03 2026. Există dosare de întreținere și registre.\r\n14. Serviciile de deservire tehnică periodică se vor presta conform contractului semnat și conform graficului de deservire, iar serviciile de reparație – în funcție de necesitățile autorității contractante. Achitarea se va efectua lunar, pentru serviciile efectiv prestate și recepționate, în termen de 30 de zile de la acceptarea facturii fiscale electronice și a procesului-verbal de predare-primire.\r\nLot 2:\r\n15. Opratorul economic poate  vizita șantierul, în baza unei solicitări  la adresa electronică achizitii@trm.md.\r\n16. „Panou de comandă“: butoniera cabinei sau tabloul de comandă? „Uși“: cabina, palierul sau ambele? Răspuns: Ambele.\r\n17. Garanția minimă pentru materiale și pentru manoperă (în luni)? Răspuns: Da\r\n18. Cine obține și achită evaluarea de conformitate / verificarea după modernizare și actele pentru reintroducere în exploatare? Răspuns: Prestatorul.\r\n19. Lifturile se opresc pe durata lucrărilor (cât timp)? Există alt lift disponibil? Se pot lucra pe rând, la 2 cabine? Răspuns: Lifturile se vor repară pe rînd.\r\n20. Cum se plătește lotul 2 (avans, la recepție, etapizat)? Care e termenul de început (data ordinului)? Răspuns: La recepția finală. Lucrările de modernizare a cabinelor ascensoarelor se vor executa în termen de 30 de zile calendaristice de la data emiterii ordinului de inițiere a lucrărilor, după semnarea contractului se va emite Ordinul.\r\nLot 3:\r\n21. „Verificare“ înseamnă VTP de către un organism de inspecție acreditat sau o verificare internă? Se cere acreditare/certificat OI? Se admite subcontractare?  Termenul „verificare” se referă, de regulă, la Verificarea Tehnică Periodică (VTP) realizată de un Organism de Inspecție (OI) acreditat, nu la o simplă inspecție internă a prestatorului. Operatorii economici elaborează și  ofertele conform cerințelor stabilite în anunțul de participare\r\n22. Ce acoperă „inclusiv partea electrică“ (măsurători de izolație, împământare, laborator autorizat)? Cine emite actele?\r\nVerificarea părții electrice include măsurarea rezistenței de izolație, verificarea circuitului de legare la pământ, a impedanței buclei fază-nul și a funcționării dispozitivelor de protecție.\r\nÎn urma verificării se vor emite:\r\n•\tprocese-verbale (buletine) de măsurări electrice, de către un laborator electrotehnic atestat/acreditat;\r\n•\tprocesul-verbal de verificare tehnică și raportul de inspecție, de către un organism de inspecție acreditat.\r\nRezultatele verificării se vor consemna în Registru ascensorului, cu aplicarea etichetei de verificare corespunzătoare, conform HG nr. 506/2017 și normativelor tehnice aplicabile.\r\n23. 30.05.2027 e duminică: care este ultima zi lucrătoare acceptată? Pot fi efectuate verificările înainte de mai 2027?\r\nOperatorii economici vor prezenta ofertele, conform cerințelor solicitate la pct. 10 din anunțul de participare, și anume până la data de 30.05.2027, adică pot fi prestate și în luna aprilie.\r\n24. Cine achită taxele organismului de inspecție? Prestatorul",
+              "dateAnswered": "2026-12-14T14:30:11Z"
+            },
+            {
+              "id": "78b197c1-5eb7-460c-b7a6-a651472d7533",
+              "date": "2026-12-12T11:11:14Z",
+              "title": "Întrebări pentru clarificare:",
+              "description": "1. Se poate depune ofertă pentru un singur lot? Se atribuie și se evaluează separat pe fiecare lot?\r\n2. Care sunt bugetul documentat și estimările pe loturi?\r\n3. Documentele 8 și 9 (certificat de cont bancar, extras din Registrul persoanelor juridice) se depun la ofertă sau doar de câștigător?\r\n4. Criteriul 6: ce document exact se cere („expertiză în domeniul securității sociale“ sau „securității industriale“)? Cine îl emite și pentru ce activitate?\r\n5. Criteriile 4 și 5: care sunt nivelurile minime (personal: număr, studii, vechime, atestare; echipament: ce se consideră necesar)? Cine emite „certificatul de atestare“ din Anexa 14?\r\n6. Cum se completează Anexa 22 (model, țara de origine, producător, standarde) pentru servicii? Ce standarde de referință se așteaptă?\r\n7. Anexa 23: prețul unitar este lunar, anual sau pe contract?",
+              "answer": "Bună ziua, Stimate Operator economic, \r\nAutoritatea contractantă vă comunică următoarele:\r\n1.Da. \r\n2. Valoarea estimativă a fiecărui lot este menționată în Anunțul de participare. \r\n3. Da, sunt obligatoriu să fie depuse împreună cu oferta. \r\n4. Operatorul economic va prezenta - Avizul de expertiză în domeniul securității industriale.  \r\n5. Operatorul economic va complecta Anexa nr. 13 și 14 conform cerințelor stabilite în Ordinul MF 115 din 15.09.2021 Documentația standard pentru realizarea achizițiilor publice de bunuri și servicii. \r\n6. și 7 Operatorul economic va complecta Anexa nr. 22 și 23 conform cerințelor stabilite în Ordinul MF 115 din 15.09.2021 Documentația standard pentru realizarea achizițiilor publice de bunuri și servicii.\r\nLot 1:\r\n8.  Conform NCM L.01.08-2012, deservirea tehnică periodică a ascensoarelor cuprinde: DT-1 (o dată la 15 zile) – verificări vizuale, curățare, lubrifiere și verificarea sistemelor de siguranță; DT-2 (lunar) – lucrările DT-1, inclusiv verificarea componentelor mecanice și electrice și efectuarea reglajelor; DT-3 (semestrial) – revizia aprofundată a componentelor mecanice, electrice și a sistemelor de siguranță. Lucrările se efectuează de către personalul calificat al operatorului economic specializat, conform normativelor tehnice aplicabile.\r\n9. Operatorii economici interesați au posibilitatea de a examina ascensoarele și de a consulta documentația tehnică aferentă fiecărui ascensor în cadrul vizitei la șantier, coordonată în prealabil cu autoritatea contractantă.\r\n10. În contractele standard de deservire (mentenanță) a ascensoarelor, reparațiile curente sunt  incluse în abonamentul lunar, în timp ce piesele de schimb și reparațiile capitale se achită separat de către beneficiar.\r\n11. Personal de dispecerat care să asigure funcționarea permanentă (24/7) pentru preluarea apelurilor de urgență. \r\n12. Liftieri-DA, comunicare bidirecțională cabină–dispecer și persoană tehnic responsabilă numită-DA.Comform- Descrierea serviciilor și specificarea tehnică.\r\n13. Data ultimei verificări tehnice expiră la data de 18.03 2026. Există dosare de întreținere și registre.\r\n14. Serviciile de deservire tehnică periodică se vor presta conform contractului semnat și conform graficului de deservire, iar serviciile de reparație – în funcție de necesitățile autorității contractante. Achitarea se va efectua lunar, pentru serviciile efectiv prestate și recepționate, în termen de 30 de zile de la acceptarea facturii fiscale electronice și a procesului-verbal de predare-primire.\r\nLot 2:\r\n15. Opratorul economic poate  vizita șantierul, în baza unei solicitări  la adresa electronică achizitii@trm.md.\r\n16. „Panou de comandă“: butoniera cabinei sau tabloul de comandă? „Uși“: cabina, palierul sau ambele? Răspuns: Ambele.\r\n17. Garanția minimă pentru materiale și pentru manoperă (în luni)? Răspuns: Da\r\n18. Cine obține și achită evaluarea de conformitate / verificarea după modernizare și actele pentru reintroducere în exploatare? Răspuns: Prestatorul.\r\n19. Lifturile se opresc pe durata lucrărilor (cât timp)? Există alt lift disponibil? Se pot lucra pe rând, la 2 cabine? Răspuns: Lifturile se vor repară pe rînd.\r\n20. Cum se plătește lotul 2 (avans, la recepție, etapizat)? Care e termenul de început (data ordinului)? Răspuns: La recepția finală. Lucrările de modernizare a cabinelor ascensoarelor se vor executa în termen de 30 de zile calendaristice de la data emiterii ordinului de inițiere a lucrărilor, după semnarea contractului se va emite Ordinul.\r\nLot 3:\r\n21. „Verificare“ înseamnă VTP de către un organism de inspecție acreditat sau o verificare internă? Se cere acreditare/certificat OI? Se admite subcontractare?  Termenul „verificare” se referă, de regulă, la Verificarea Tehnică Periodică (VTP) realizată de un Organism de Inspecție (OI) acreditat, nu la o simplă inspecție internă a prestatorului. Operatorii economici elaborează și  ofertele conform cerințelor stabilite în anunțul de participare\r\n22. Ce acoperă „inclusiv partea electrică“ (măsurători de izolație, împământare, laborator autorizat)? Cine emite actele?\r\nVerificarea părții electrice include măsurarea rezistenței de izolație, verificarea circuitului de legare la pământ, a impedanței buclei fază-nul și a funcționării dispozitivelor de protecție.\r\nÎn urma verificării se vor emite:\r\n•\tprocese-verbale (buletine) de măsurări electrice, de către un laborator electrotehnic atestat/acreditat;\r\n•\tprocesul-verbal de verificare tehnică și raportul de inspecție, de către un organism de inspecție acreditat.\r\nRezultatele verificării se vor consemna în Registru ascensorului, cu aplicarea etichetei de verificare corespunzătoare, conform HG nr. 506/2017 și normativelor tehnice aplicabile.\r\n23. 30.05.2027 e duminică: care este ultima zi lucrătoare acceptată? Pot fi efectuate verificările înainte de mai 2027?\r\nOperatorii economici vor prezenta ofertele, conform cerințelor solicitate la pct. 10 din anunțul de participare, și anume până la data de 30.05.2027, adică pot fi prestate și în luna aprilie.\r\n24. Cine achită taxele organismului de inspecție? Prestatorul",
+              "dateAnswered": "2026-12-14T14:31:34Z"
+            },
+            {
+              "id": "df0a5503-dc71-4308-9d01-38e9e602484b",
+              "date": "2026-12-12T11:54:30Z",
+              "title": "Clarificare",
+              "description": "1. Se poate depune ofertă pentru un singur lot? Se atribuie și se evaluează separat pe fiecare lot?\r\n2. Care sunt bugetul documentat și estimările pe loturi?\r\n3. Documentele 8 și 9 (certificat de cont bancar, extras din Registrul persoanelor juridice) se depun la ofertă sau doar de câștigător?\r\n4. Criteriul 6: ce document exact se cere („expertiză în domeniul securității sociale“ sau „securității industriale“)? Cine îl emite și pentru ce activitate?\r\n5. Criteriile 4 și 5: care sunt nivelurile minime (personal: număr, studii, vechime, atestare; echipament: ce se consideră necesar)? Cine emite „certificatul de atestare“ din Anexa 14?\r\n6. Cum se completează Anexa 22 (model, țara de origine, producător, standarde) pentru servicii? Ce standarde de referință se așteaptă?\r\n7. Anexa 23: prețul unitar este lunar, anual sau pe contract?\r\n\r\nLot 1:\r\n8. Definiți DT-1, DT-2, DT-3 (lucrări, frecvență, cine le efectuează).\r\n9. Date tehnice per lift: producător, anul fabricației, număr de înregistrare, sarcină, viteză, tip de comandă (releu/electronică), convertizor, duplex, număr de uși.\r\n10. Reparația este inclusă în prețul lunar? Cu ce limită (valoare sau ore)? Cine achită piesele și în ce termen se aprobă?\r\n11. Termene de intervenție, program (inclusiv în afara orelor de serviciu), persoane blocate, dispecerat.\r\n12. Au lifturile liftieri, comunicare bidirecțională cabină–dispecer și persoană tehnic responsabilă numită? Ce se cere de la prestator?\r\n13. Care e data ultimei verificări tehnice periodice și expirarea pentru fiecare lift? Există dosare de întreținere și registre?\r\n14. Cum se plătește, dacă prestarea e „conform necesităților“, dar plata e lunară?\r\n\r\nLot 2:\r\n15. Puneți la dispoziție documentația tehnică (proiect sau caiet de sarcini): dimensiuni cabină, materiale, finisaje, culori, iluminat, panou/butonieră, uși.\r\n16. „Panou de comandă“: butoniera cabinei sau tabloul de comandă? „Uși“: cabina, palierul sau ambele?\r\n17. Garanția minimă pentru materiale și pentru manoperă (în luni)?\r\n18. Cine obține și achită evaluarea de conformitate / verificarea după modernizare și actele pentru reintroducere în exploatare?\r\n19. Lifturile se opresc pe durata lucrărilor (cât timp)? Există alt lift disponibil? Se pot lucra pe rând, la 2 cabine?\r\n20. Cum se plătește lotul 2 (avans, la recepție, etapizat)? Care e termenul de început (data ordinului)?\r\n\r\nLot 3:\r\n21. „Verificare“ înseamnă VTP de către un organism de inspecție acreditat sau o verificare internă? Se cere acreditare/certificat OI? Se admite subcontractare?\r\n22. Ce acoperă „inclusiv partea electrică“ (măsurători de izolație, împământare, laborator autorizat)? Cine emite actele?\r\n23. 30.05.2027 e duminică: care este ultima zi lucrătoare acceptată? Pot fi efectuate verificările înainte de mai 2027?\r\n24. Cine achită taxele organismului de inspecție?",
+              "answer": "Bună ziua, Stimate Operator economic, \r\nAutoritatea contractantă vă comunică următoarele:\r\n1.Da. \r\n2. Valoarea estimativă a fiecărui lot este menționată în Anunțul de participare. \r\n3. Da, sunt obligatoriu să fie depuse împreună cu oferta. \r\n4. Operatorul economic va prezenta - Avizul de expertiză în domeniul securității industriale.  \r\n5. Operatorul economic va complecta Anexa nr. 13 și 14 conform cerințelor stabilite în Ordinul MF 115 din 15.09.2021 Documentația standard pentru realizarea achizițiilor publice de bunuri și servicii. \r\n6. și 7 Operatorul economic va complecta Anexa nr. 22 și 23 conform cerințelor stabilite în Ordinul MF 115 din 15.09.2021 Documentația standard pentru realizarea achizițiilor publice de bunuri și servicii.\r\nLot 1:\r\n8.  Conform NCM L.01.08-2012, deservirea tehnică periodică a ascensoarelor cuprinde: DT-1 (o dată la 15 zile) – verificări vizuale, curățare, lubrifiere și verificarea sistemelor de siguranță; DT-2 (lunar) – lucrările DT-1, inclusiv verificarea componentelor mecanice și electrice și efectuarea reglajelor; DT-3 (semestrial) – revizia aprofundată a componentelor mecanice, electrice și a sistemelor de siguranță. Lucrările se efectuează de către personalul calificat al operatorului economic specializat, conform normativelor tehnice aplicabile.\r\n9. Operatorii economici interesați au posibilitatea de a examina ascensoarele și de a consulta documentația tehnică aferentă fiecărui ascensor în cadrul vizitei la șantier, coordonată în prealabil cu autoritatea contractantă.\r\n10. În contractele standard de deservire (mentenanță) a ascensoarelor, reparațiile curente sunt  incluse în abonamentul lunar, în timp ce piesele de schimb și reparațiile capitale se achită separat de către beneficiar.\r\n11. Personal de dispecerat care să asigure funcționarea permanentă (24/7) pentru preluarea apelurilor de urgență. \r\n12. Liftieri-DA, comunicare bidirecțională cabină–dispecer și persoană tehnic responsabilă numită-DA.Comform- Descrierea serviciilor și specificarea tehnică.\r\n13. Data ultimei verificări tehnice expiră la data de 18.03 2026. Există dosare de întreținere și registre.\r\n14. Serviciile de deservire tehnică periodică se vor presta conform contractului semnat și conform graficului de deservire, iar serviciile de reparație – în funcție de necesitățile autorității contractante. Achitarea se va efectua lunar, pentru serviciile efectiv prestate și recepționate, în termen de 30 de zile de la acceptarea facturii fiscale electronice și a procesului-verbal de predare-primire.\r\nLot 2:\r\n15. Opratorul economic poate  vizita șantierul, în baza unei solicitări  la adresa electronică achizitii@trm.md.\r\n16. „Panou de comandă“: butoniera cabinei sau tabloul de comandă? „Uși“: cabina, palierul sau ambele? Răspuns: Ambele.\r\n17. Garanția minimă pentru materiale și pentru manoperă (în luni)? Răspuns: Da\r\n18. Cine obține și achită evaluarea de conformitate / verificarea după modernizare și actele pentru reintroducere în exploatare? Răspuns: Prestatorul.\r\n19. Lifturile se opresc pe durata lucrărilor (cât timp)? Există alt lift disponibil? Se pot lucra pe rând, la 2 cabine? Răspuns: Lifturile se vor repară pe rînd.\r\n20. Cum se plătește lotul 2 (avans, la recepție, etapizat)? Care e termenul de început (data ordinului)? Răspuns: La recepția finală. Lucrările de modernizare a cabinelor ascensoarelor se vor executa în termen de 30 de zile calendaristice de la data emiterii ordinului de inițiere a lucrărilor, după semnarea contractului se va emite Ordinul.\r\nLot 3:\r\n21. „Verificare“ înseamnă VTP de către un organism de inspecție acreditat sau o verificare internă? Se cere acreditare/certificat OI? Se admite subcontractare?  Termenul „verificare” se referă, de regulă, la Verificarea Tehnică Periodică (VTP) realizată de un Organism de Inspecție (OI) acreditat, nu la o simplă inspecție internă a prestatorului. Operatorii economici elaborează și  ofertele conform cerințelor stabilite în anunțul de participare\r\n22. Ce acoperă „inclusiv partea electrică“ (măsurători de izolație, împământare, laborator autorizat)? Cine emite actele?\r\nVerificarea părții electrice include măsurarea rezistenței de izolație, verificarea circuitului de legare la pământ, a impedanței buclei fază-nul și a funcționării dispozitivelor de protecție.\r\nÎn urma verificării se vor emite:\r\n•\tprocese-verbale (buletine) de măsurări electrice, de către un laborator electrotehnic atestat/acreditat;\r\n•\tprocesul-verbal de verificare tehnică și raportul de inspecție, de către un organism de inspecție acreditat.\r\nRezultatele verificării se vor consemna în Registru ascensorului, cu aplicarea etichetei de verificare corespunzătoare, conform HG nr. 506/2017 și normativelor tehnice aplicabile.\r\n23. 30.05.2027 e duminică: care este ultima zi lucrătoare acceptată? Pot fi efectuate verificările înainte de mai 2027?\r\nOperatorii economici vor prezenta ofertele, conform cerințelor solicitate la pct. 10 din anunțul de participare, și anume până la data de 30.05.2027, adică pot fi prestate și în luna aprilie.\r\n24. Cine achită taxele organismului de inspecție? Prestatorul",
+              "dateAnswered": "2026-12-14T14:30:40Z"
+            },
+            {
+              "id": "cf5c39f6-dc41-4d17-b013-548a50e03d12",
+              "date": "2026-12-15T12:00:40Z",
+              "title": "Clarificare Aviz",
+              "description": "Stimată AC, conform Legii nr.151/2022 privind funcționarea în condiții de siguranță a obiectivelor industriale și a instalațiilor tehnice potențial periculoase „Avizul de expertiză în domeniul securității industriale” începând cu anul 2022 nu se mai eliberează, iar evidența operatorilor și a persoanelor juridice specializate este gestionată de Inspectoratul Național pentru Supraveghere Tehnică (INST) prin „Registrul de stat al obiectivelor și instalațiilor tehnice potențial periculoase” (SI „ROPITPP”), conform art.5 din Legea 151/2022. Avizul solicitat de dvs este în uz doar în condițiile prevăzute la alin.1 art.30 din Legea 151/2022 (adică până la expirarea valabilității acestuia). Este absurd să mai solicitați anexarea la ofertă anume acest document.",
+              "answer": "Documentația de atribuire a fost modificată.",
+              "dateAnswered": "2026-12-15T12:51:35Z"
+            },
+            {
+              "id": "40fcf8b2-8be9-4d7c-90c8-7a039afe8c0d",
+              "date": "2026-12-16T09:17:07Z",
+              "title": "Clarificare",
+              "description": "1. Datele verificării tehnice: răspunsul spune că „data ultimei verificări tehnice expiră la 18.03.2026“. Data e corectă? Dacă da, lifturile funcționează fără VTP valabilă din martie 2026? Indicați data ultimei VTP și expirarea pentru fiecare lift și cine efectuează VTP-ul până la începerea contractului.\r\n2. Liftieri: la care lifturi există, cine îi asigură și sunt incluși în obiect? Comunicare bidirecțională: care lifturi o au și mentenanța ei e inclusă? Răspunsul „conform Descrierea serviciilor“ nu are conținut, pentru că anunțul nu detaliază această parte.\r\n3. „Reparațiile curente incluse în abonamentul lunar“: definiți ce înseamnă reparație curentă și ce reparație capitală, cine decide încadrarea, dacă manopera de montare a pieselor e inclusă și cine plătește manopera pentru reparațiile capitale. Răspunsul se referă la „contractele standard“: confirmați că se aplică acest contract.\r\n4. Piese: în ce termen le procură beneficiarul după actul de constatare? Timpul de oprire în așteptarea pieselor se exclude din termenele de intervenție și din penalități?\r\n5. Publicați proiectul de contract (penalități cu plafon, garanție de bună execuție, încetare, forță majoră, indexare, înregistrare la trezorerie, legea aplicabilă: Legea 131/2015 sau Legea 325/2025, de la 01.01.2027).\r\n6. Lotul 2, documentația tehnică: răspunsul trimite doar la vizită. Publicați caietul de sarcini sau proiectul (dimensiuni cabină, materiale, finisaje, culori, iluminat, panou, uși).\r\n7. Lotul 2, „panou de comandă“: „Ambele“ înseamnă că se înlocuiesc și butoniera cabinei, și tabloul de comandă din sala mașinilor? „Uși“: se înlocuiesc ușile cabinei și ușile de palier la toate cele 10 stații, pentru ambele lifturi? Ce număr de uși de palier? Se înlocuiește și comanda electrică sau doar partea de finisaj?\r\n8. Lotul 2, garanția: răspunsul „Da“ nu indică durata. Care este perioada minimă de garanție, în luni, pentru materiale și pentru manoperă?\r\n9. Lotul 2, evaluarea de conformitate și verificarea după modernizare, „realizate de prestator“: ce organism, ce acte se emit (declarație de conformitate, proces-verbal de punere în funcțiune), cine plătește și durata lor intră în termenul de 30 de zile?\r\n10. Lotul 2, durata: cele 30 de zile calendaristice se aplică pentru ambele cabine împreună sau pentru fiecare? Care e durata maximă de oprire a fiecărui lift? Există alt lift disponibil în timpul lucrărilor?\r\n11. Lotul 2, ordinul: în ce termen după semnarea contractului se emite ordinul de începere? Dacă materialele necesită import, termenul de 30 de zile curge de la ordin sau de la livrarea materialelor?\r\n12. Lotul 3, acreditarea: se cere ca ofertantul să fie organism de inspecție acreditat sau poate contracta un OI și un laborator electrotehnic? Ce documente (contract, acord) se depun la ofertă? Răspunsul nu a spus nimic despre aceasta.\r\n13. Lotul 3, costuri: ce include prețul (taxele OI, buletinele laboratorului, greutățile de control, etichetele)? Cine asigură greutățile de control la încercări și cine suportă costul lor?\r\n14. Lifturile sunt înregistrate în Registrul de stat al obiectivelor industriale și instalațiilor tehnice potențial periculoase? Au acte de punere în funcțiune? Au durata de serviciu depășită, și există expertiză tehnică de prelungire?\r\n15. Lifturile sunt asigurate?",
+              "answer": "Stimate operator economic,\r\nAutoritatea contractantă precizează că termenul de valabilitate a verificărilor tehnice periodice ale ascensoarelor expiră la data de 18.03.2027, data indicată anterior (18.03.2026) reprezentând o eroare materială.\r\nÎn ceea ce privește aspectele de ordin tehnic aferente instalațiilor și particularităților constructive ale ascensoarelor, reiterăm faptul că operatorii economici interesați au posibilitatea de a efectua o vizită la fața locului, în condițiile comunicate anterior de autoritatea contractantă.\r\nTotodată, precizăm că documentația de atribuire, modificările operate și clarificările publicate în cadrul prezentei proceduri de achiziție urmează a fi examinate în ansamblu.\r\nOperatorii economici interesați de participarea la prezenta procedură de achiziție urmează să elaboreze și să depună ofertele în conformitate cu cerințele și condițiile stabilite în documentația de atribuire, ținând cont de modificările operate și de clarificările oferite.\r\nDecizia privind participarea la procedura de achiziție aparține fiecărui operator economic, în funcție de capacitatea acestuia de a îndeplini cerințele stabilite de autoritatea contractantă și de a asigura executarea corespunzătoare a obligațiilor contractuale.",
+              "dateAnswered": "2026-12-16T12:47:07Z"
+            }
+          ],
+          "amendments": [
+            {
+              "id": "1b85ebce-1b4a-4ccd-9b9b-5a8a4582b917",
+              "date": "2026-12-15T12:50:12Z",
+              "releaseID": "ocds-b3wdp1-MD-1796914483022-EV-1796915582510-1797339012972",
+              "amendsReleaseID": "ocds-b3wdp1-MD-1796914483022-EV-1796915582510-1797336040472",
+              "rationale": "General change of Contract Notice"
+            }
+          ],
+          "documents": [
+            {
+              "id": "d19c526c-1141-4e6c-a1f4-df049dba6295-1796915533987",
+              "documentType": "biddingDocuments",
+              "title": "anexe la documentatia standard.docx",
+              "description": "anexe la documentatia standard.docx",
+              "url": "http://storage.mtender.gov.md/get/d19c526c-1141-4e6c-a1f4-df049dba6295-1796915533987",
+              "datePublished": "2026-12-10T15:13:02Z"
+            },
+            {
+              "id": "d6aacbbc-b436-4ecd-af7e-14db904fc0ee-1796915534054",
+              "documentType": "biddingDocuments",
+              "title": "anunţ de participare - servicii deservire ascensoare.semnat.pdf",
+              "description": "anunţ de participare - servicii deservire ascensoare.semnat.pdf",
+              "url": "http://storage.mtender.gov.md/get/d6aacbbc-b436-4ecd-af7e-14db904fc0ee-1796915534054",
+              "datePublished": "2026-12-10T15:13:02Z"
+            },
+            {
+              "id": "e8a9938f-bf8a-4c1f-a043-9f0e21123a39-1796915533416",
+              "documentType": "biddingDocuments",
+              "title": "duae.docx",
+              "description": "duae.docx",
+              "url": "http://storage.mtender.gov.md/get/e8a9938f-bf8a-4c1f-a043-9f0e21123a39-1796915533416",
+              "datePublished": "2026-12-10T15:13:02Z"
+            },
+            {
+              "id": "d6aacbbc-b436-4ecd-af7e-14db904fc0ee-1797338978674",
+              "documentType": "biddingDocuments",
+              "title": "anunț de participare - servicii deservire ascensoare.modificat.semnat.pdf",
+              "description": "anunț de participare - servicii deservire ascensoare.modificat.semnat.pdf",
+              "url": "http://storage.mtender.gov.md/get/d6aacbbc-b436-4ecd-af7e-14db904fc0ee-1797338978674",
+              "datePublished": "2026-12-15T12:50:12Z"
+            }
+          ],
+          "awardCriteria": "priceOnly",
+          "awardCriteriaDetails": "automated",
+          "submissionMethod": ["electronicSubmission"],
+          "submissionMethodDetails": "Lista platformelor: achizitii, ebs, licitatie, yptender",
+          "submissionMethodRationale": [
+            "Ofertele vor fi primite prin intermediul unei platforme electronice de achiziții publice"
+          ],
+          "requiresElectronicCatalogue": false
+        },
+        "hasPreviousNotice": true,
+        "purposeOfNotice": {
+          "isACallForCompetition": true
+        },
+        "relatedProcesses": [
+          {
+            "id": "31796e71-f4ac-11f1-8521-8f77834f89b9",
+            "relationship": ["parent"],
+            "scheme": "ocid",
+            "identifier": "ocds-b3wdp1-MD-1796914483022",
+            "uri": "https://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1796914483022/ocds-b3wdp1-MD-1796914483022"
+          },
+          {
+            "id": "31796e72-f4ac-11f1-8521-8f77834f89b9",
+            "relationship": ["planning"],
+            "scheme": "ocid",
+            "identifier": "ocds-b3wdp1-MD-1796914483022-PN-1796914483022",
+            "uri": "https://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1796914483022/ocds-b3wdp1-MD-1796914483022-PN-1796914483022"
+          }
+        ]
+      }
+    }
+  ],
+  "actualReleases": [
+    {
+      "ocid": "ocds-b3wdp1-MD-1796914483022-EV-1796915582510",
+      "uri": "http://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1796914483022/ocds-b3wdp1-MD-1796914483022-EV-1796915582510"
+    }
+  ]
+}

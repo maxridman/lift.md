@@ -265,6 +265,17 @@ const serverEnvSchema = z
         if (problem) ctx.addIssue({ code: "custom", message: problem });
       })
       .default("0 6 * * *"),
+    // Public tenders (ADR-095): `mtender` reads public.mtender.gov.md once a day;
+    // `fake` serves recorded processes (local demos, e2e); `off` runs nothing.
+    TENDER_FEED: z.enum(["off", "mtender", "fake"]).default("off"),
+    // Max 2026-12-19: once a day. Empty switches the schedule off ("Run Now" still works).
+    TENDERS_SYNC_CRON: z
+      .string()
+      .superRefine((value, ctx) => {
+        const problem = value === "" ? null : cronProblem(value);
+        if (problem) ctx.addIssue({ code: "custom", message: problem });
+      })
+      .default("0 7 * * *"),
     // e-Factura (ADR-054): `soap` talks to SFS with the API user saved in the app;
     // `fake` is an in-memory stand-in for local demos and tests, shown as such in the UI.
     EFACTURA_GATEWAY: z.enum(["soap", "fake"]).default("soap"),

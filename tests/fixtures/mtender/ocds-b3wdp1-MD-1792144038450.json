@@ -1,0 +1,669 @@
+{
+  "uri": "http://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1792144038450",
+  "version": "1.1",
+  "extensions": [
+    "https://raw.githubusercontent.com/open-contracting/ocds_bid_extension/v1.1.1/extension.json",
+    "https://raw.githubusercontent.com/open-contracting/ocds_enquiry_extension/v1.1.1/extension.json"
+  ],
+  "publisher": {
+    "name": "M-Tender",
+    "uri": "https://www.mtender.gov.md"
+  },
+  "license": "http://opendefinition.org/licenses/",
+  "publicationPolicy": "http://opendefinition.org/licenses/",
+  "publishedDate": "2026-10-16T09:47:18Z",
+  "packages": [
+    "http://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1792144038450/ocds-b3wdp1-MD-1792144038450",
+    "http://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1792144038450/ocds-b3wdp1-MD-1792144038450-PN-1792144038450",
+    "http://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1792144038450/ocds-b3wdp1-MD-1792144038450-EV-1792144609564"
+  ],
+  "records": [
+    {
+      "ocid": "ocds-b3wdp1-MD-1792144038450",
+      "compiledRelease": {
+        "ocid": "ocds-b3wdp1-MD-1792144038450",
+        "id": "ocds-b3wdp1-MD-1792144038450-1792144609847",
+        "date": "2026-10-16T09:56:49Z",
+        "tag": ["compiled"],
+        "language": "ru",
+        "initiationType": "tender",
+        "planning": {
+          "budget": {
+            "amount": {
+              "amount": 435000.0,
+              "currency": "MDL"
+            },
+            "isEuropeanUnionFunded": false,
+            "budgetBreakdown": [
+              {
+                "id": "ocds-b3wdp1-MD-1792143899732-FS-1792143968641",
+                "amount": {
+                  "amount": 435000.0,
+                  "currency": "MDL"
+                },
+                "period": {
+                  "startDate": "2026-10-16T03:00:00Z",
+                  "endDate": "2026-12-30T11:59:59Z"
+                },
+                "sourceParty": {
+                  "id": "MD-IDNO-1007601010747",
+                  "name": "Primaria s.Copceac"
+                }
+              }
+            ]
+          }
+        },
+        "tender": {
+          "id": "4a8cef36-ff78-4e0d-831f-b71149aaef78",
+          "title": "Закупка транспортного средства (автобус / микроавтобус) для пассажирских перевозок",
+          "description": "Тип - Автобус, микроавтобус предназначен для пассажирских перевозок\nСостояние - в хорошем состоянии, без видимых дефектов и коррозии, не требующий ремонта и дополнительных вложений\nГод выпуска - от 2015\nРегистрация транспортного средства – РМ \nНаличие действующей страховки и техосмотра\nПассажировместимость - 19–21\nСистема питания – Дизель\nРулевое управление – Слева\nРасход топлива на 100 км, смешанный цикл - до 12 литров\nЦвет – Любой\nОбъем двигателя - 2200–3000 см3\nТип тормозной системы - Дисковые тормоза с системами ABS и ESP\nКондиционер  +\nКлимат-контроль  +\nЭлектростеклоподъемники  +\nЭлектрорегулировка боковых зеркал  +\nПодогрев боковых зеркал  +\nЦентральный замок +\nАудиосистема\t+\n",
+          "status": "active",
+          "statusDetails": "evaluation",
+          "value": {
+            "amount": 435000.0,
+            "currency": "MDL"
+          },
+          "procurementMethod": "open",
+          "procurementMethodDetails": "smallValue",
+          "mainProcurementCategory": "goods",
+          "hasEnquiries": false,
+          "eligibilityCriteria": "Общие правила о гражданстве и происхождении, а также другие критерии приемлемости перечислены в Практическом руководстве по контрактным процедурам для внешних действий ЕС (PRAG)",
+          "contractPeriod": {
+            "startDate": "2026-11-10T10:52:58Z",
+            "endDate": "2026-12-31T10:52:58Z"
+          },
+          "procuringEntity": {
+            "id": "MD-IDNO-1007601010747",
+            "name": "Primaria s.Copceac"
+          },
+          "acceleratedProcedure": {
+            "isAcceleratedProcedure": false
+          },
+          "classification": {
+            "scheme": "CPV",
+            "id": "34100000-8",
+            "description": "Автомобили"
+          },
+          "designContest": {
+            "serviceContractAward": false
+          },
+          "electronicWorkflows": {
+            "useOrdering": false,
+            "usePayment": false,
+            "acceptInvoicing": false
+          },
+          "jointProcurement": {
+            "isJointProcurement": false
+          },
+          "legalBasis": "NATIONAL_PROCUREMENT_LAW",
+          "procedureOutsourcing": {
+            "procedureOutsourced": false
+          },
+          "dynamicPurchasingSystem": {
+            "hasDynamicPurchasingSystem": false
+          },
+          "framework": {
+            "isAFramework": false
+          }
+        },
+        "parties": [
+          {
+            "id": "MD-IDNO-1007601010747",
+            "name": "Primaria s.Copceac",
+            "identifier": {
+              "scheme": "MD-IDNO",
+              "id": "1007601010747",
+              "legalName": "Primaria s.Copceac"
+            },
+            "address": {
+              "streetAddress": "ул. Ленина 124",
+              "postalCode": "MD-6118",
+              "addressDetails": {
+                "country": {
+                  "scheme": "iso-alpha2",
+                  "id": "MD",
+                  "description": "МОЛДОВА",
+                  "uri": "http://reference.iatistandard.org"
+                },
+                "region": {
+                  "scheme": "CUATM",
+                  "id": "9600000",
+                  "description": "АТО Гагаузия",
+                  "uri": "http://statistica.md"
+                },
+                "locality": {
+                  "scheme": "CUATM",
+                  "id": "9624000",
+                  "description": "с.Копчак (АТО Гагаузия)",
+                  "uri": "http://statistica.md"
+                }
+              }
+            },
+            "roles": ["buyer", "payer", "funder", "procuringEntity"]
+          }
+        ],
+        "relatedProcesses": [
+          {
+            "id": "9381d850-c946-11f1-8521-8f77834f89b9",
+            "relationship": ["planning"],
+            "scheme": "ocid",
+            "identifier": "ocds-b3wdp1-MD-1792144038450-PN-1792144038450",
+            "uri": "https://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1792144038450/ocds-b3wdp1-MD-1792144038450-PN-1792144038450"
+          },
+          {
+            "id": "9381d851-c946-11f1-8521-8f77834f89b9",
+            "relationship": ["x_expenditureItem"],
+            "scheme": "ocid",
+            "identifier": "ocds-b3wdp1-MD-1792143899732",
+            "uri": "https://public.mtender.gov.md/budgets/ocds-b3wdp1-MD-1792143899732/ocds-b3wdp1-MD-1792143899732"
+          },
+          {
+            "id": "9381d852-c946-11f1-8521-8f77834f89b9",
+            "relationship": ["x_fundingSource"],
+            "scheme": "ocid",
+            "identifier": "ocds-b3wdp1-MD-1792143899732-FS-1792143968641",
+            "uri": "https://public.mtender.gov.md/budgets/ocds-b3wdp1-MD-1792143899732/ocds-b3wdp1-MD-1792143899732-FS-1792143968641"
+          },
+          {
+            "id": "e8111290-c947-11f1-8521-8f77834f89b9",
+            "relationship": ["x_evaluation"],
+            "scheme": "ocid",
+            "identifier": "ocds-b3wdp1-MD-1792144038450-EV-1792144609564",
+            "uri": "https://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1792144038450/ocds-b3wdp1-MD-1792144038450-EV-1792144609564"
+          }
+        ]
+      }
+    },
+    {
+      "ocid": "ocds-b3wdp1-MD-1792144038450-PN-1792144038450",
+      "compiledRelease": {
+        "ocid": "ocds-b3wdp1-MD-1792144038450-PN-1792144038450",
+        "id": "ocds-b3wdp1-MD-1792144038450-PN-1792144038450-1792144609849",
+        "date": "2026-10-16T09:56:49Z",
+        "tag": ["planningUpdate"],
+        "language": "ru",
+        "initiationType": "tender",
+        "tender": {
+          "id": "4a8cef36-ff78-4e0d-831f-b71149aaef78",
+          "status": "complete",
+          "statusDetails": "empty",
+          "lotGroups": [
+            {
+              "optionToCombine": false
+            }
+          ],
+          "tenderPeriod": {
+            "startDate": "2026-10-01T00:00:00Z"
+          },
+          "hasEnquiries": false,
+          "submissionMethod": ["electronicSubmission"],
+          "submissionMethodDetails": "Список платформ: achizitii, ebs, licitatie, yptender",
+          "submissionMethodRationale": [
+            "Заявки будут получены через электронную платформу для закупок"
+          ],
+          "requiresElectronicCatalogue": false
+        },
+        "hasPreviousNotice": false,
+        "purposeOfNotice": {
+          "isACallForCompetition": false
+        },
+        "relatedProcesses": [
+          {
+            "id": "9381d853-c946-11f1-8521-8f77834f89b9",
+            "relationship": ["parent"],
+            "scheme": "ocid",
+            "identifier": "ocds-b3wdp1-MD-1792144038450",
+            "uri": "https://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1792144038450/ocds-b3wdp1-MD-1792144038450"
+          }
+        ]
+      }
+    },
+    {
+      "ocid": "ocds-b3wdp1-MD-1792144038450-EV-1792144609564",
+      "compiledRelease": {
+        "ocid": "ocds-b3wdp1-MD-1792144038450-EV-1792144609564",
+        "id": "ocds-b3wdp1-MD-1792144038450-EV-1792144609564-1797318137519",
+        "date": "2026-12-15T07:02:17Z",
+        "tag": ["awardUpdate"],
+        "language": "ru",
+        "initiationType": "tender",
+        "parties": [
+          {
+            "id": "MD-IDNO-1011607002763",
+            "name": "DIAV-TUR",
+            "identifier": {
+              "scheme": "MD-IDNO",
+              "id": "1011607002763",
+              "legalName": "DIAV-TUR"
+            },
+            "address": {
+              "streetAddress": "Strada Mihail Lermontov 10/4",
+              "postalCode": "5200",
+              "addressDetails": {
+                "country": {
+                  "scheme": "ISO-ALPHA2",
+                  "id": "MD",
+                  "description": "Республика Молдова",
+                  "uri": "http://reference.iatistandard.org"
+                },
+                "region": {
+                  "scheme": "CUATM",
+                  "id": "3600000",
+                  "description": "Дрокия",
+                  "uri": "http://statistica.md"
+                },
+                "locality": {
+                  "scheme": "CUATM",
+                  "id": "3601000",
+                  "description": "г.Дрокия",
+                  "uri": "http://statistica.md"
+                }
+              }
+            },
+            "details": {
+              "typeOfSupplier": "company",
+              "mainEconomicActivities": [
+                {
+                  "scheme": "MD-CTEA",
+                  "id": "105",
+                  "description": "test",
+                  "uri": "http://gov.md"
+                }
+              ],
+              "scale": "sme"
+            },
+            "roles": ["tenderer", "supplier"]
+          }
+        ],
+        "tender": {
+          "id": "53c2fe16-3216-495b-bb5f-68b974257cd9",
+          "status": "active",
+          "statusDetails": "awarding",
+          "criteria": [
+            {
+              "id": "d1ca2bc7-830a-4d58-ad1e-9cef3a4a4439",
+              "title": "Declaration of absence of conflict of interest and confidentiality",
+              "source": "procuringEntity",
+              "description": "Conflict of interest",
+              "requirementGroups": [
+                {
+                  "id": "122fc465-d37d-4211-a686-78a9864230e0",
+                  "requirements": [
+                    {
+                      "id": "a382578e-4f89-4925-8502-199738b36d3c",
+                      "title": "I am aware of Article 24 of Directive 2014/24/EU on public procurement, which states that: \"The concept of conflicts of interest shall at least cover any situation where staff members of the contracting authority or of a procurement service provider acting on behalf of the contracting authority who are involved in the conduct of the procurement procedure or may influence the outcome of that procedure have, directly or indirectly, a financial, economic or other personal interest which might be perceived to compromise their impartiality and independence in the context of the procurement procedure.\"\nto the best of my knowledge and belief I have no conflict of interest with the operators who have submitted a tender for this procurement, including persons or members of a consortium, or with the subcontractors proposed;\nthere are no facts or circumstances, past or present, or that could arise in the foreseeable future, which might call into question my independence in the eyes of any party;\nif I discover during the course of the [project/evaluation] that such a conflict exists or could arise, I will inform the contracting authority without delay;\nI am encouraged to report a situation or risk of conflict of interest as well as any type of wrongdoing or fraud (i.e. whistleblowing), and if I do so, I should not be treated unfairly or be sanctioned;\nI understand that the contracting authority reserves the right to verify this information.",
+                      "dataType": "boolean",
+                      "status": "active",
+                      "datePublished": "2026-10-29T08:00:01Z",
+                      "expectedValue": true
+                    },
+                    {
+                      "id": "c7de3704-e0fa-49c6-8e7c-fed706081c5d",
+                      "title": "I confirm that I will keep all matters entrusted to me confidential. I will not communicate outside the [project team/evaluation committee] any confidential information that is revealed to me or that I have discovered. I will not make any adverse use of information given to me.",
+                      "dataType": "boolean",
+                      "status": "active",
+                      "datePublished": "2026-10-29T08:00:01Z",
+                      "expectedValue": true
+                    }
+                  ]
+                }
+              ],
+              "relatesTo": "award",
+              "classification": {
+                "scheme": "ESPD-2.2.1",
+                "id": "CRITERION.EXCLUSION.CONFLICT_OF_INTEREST.PROCEDURE_PARTICIPATION"
+              }
+            }
+          ],
+          "items": [
+            {
+              "id": "7f00922a-3060-44c4-afd0-d606d4cc01c6",
+              "description": "транспортное средство (автобус / микроавтобус) для пассажирских перевозок",
+              "classification": {
+                "scheme": "CPV",
+                "id": "34100000-8",
+                "description": "Автомобили"
+              },
+              "quantity": 1.0,
+              "unit": {
+                "name": "шт.",
+                "id": "794"
+              },
+              "relatedLot": "b5f82629-9a2a-4ae8-840d-7dd961dec932"
+            }
+          ],
+          "lots": [
+            {
+              "id": "b5f82629-9a2a-4ae8-840d-7dd961dec932",
+              "title": "Закупка транспортного средства (автобус / микроавтобус) для пассажирских перевозок",
+              "description": "Тип - Автобус, микроавтобус предназначен для пассажирских перевозок\nСостояние - в хорошем состоянии, без видимых дефектов и коррозии, не требующий ремонта и дополнительных вложений\nГод выпуска - от 2015\nРегистрация транспортного средства – РМ \nНаличие действующей страховки и техосмотра\nПассажировместимость - 19–21\nСистема питания – Дизель\nРулевое управление – Слева\nРасход топлива на 100 км, смешанный цикл - до 12 литров\nЦвет – Любой\nОбъем двигателя - 2200–3000 см3\nТип тормозной системы - Дисковые тормоза с системами ABS и ESP\nКондиционер  +\nКлимат-контроль  +\nЭлектростеклоподъемники  +\nЭлектрорегулировка боковых зеркал  +\nПодогрев боковых зеркал  +\nЦентральный замок +\nАудиосистема\t+",
+              "status": "active",
+              "statusDetails": "awarded",
+              "value": {
+                "amount": 435000.0,
+                "currency": "MDL"
+              },
+              "contractPeriod": {
+                "startDate": "2026-11-10T10:52:58Z",
+                "endDate": "2026-12-31T10:52:58Z"
+              },
+              "placeOfPerformance": {
+                "address": {
+                  "streetAddress": "ул. Ленина 124",
+                  "postalCode": "MD-6118",
+                  "addressDetails": {
+                    "country": {
+                      "scheme": "iso-alpha2",
+                      "id": "MD",
+                      "description": "МОЛДОВА",
+                      "uri": "http://reference.iatistandard.org"
+                    },
+                    "region": {
+                      "scheme": "CUATM",
+                      "id": "9600000",
+                      "description": "АТО Гагаузия",
+                      "uri": "http://statistica.md"
+                    },
+                    "locality": {
+                      "scheme": "CUATM",
+                      "id": "9624000",
+                      "description": "с.Копчак (АТО Гагаузия)",
+                      "uri": "http://statistica.md"
+                    }
+                  }
+                },
+                "description": "-"
+              },
+              "hasOptions": false,
+              "hasRecurrence": false,
+              "hasRenewal": false
+            }
+          ],
+          "lotGroups": [
+            {
+              "optionToCombine": false
+            }
+          ],
+          "tenderPeriod": {
+            "startDate": "2026-10-21T08:00:00Z",
+            "endDate": "2026-10-29T08:00:00Z"
+          },
+          "enquiryPeriod": {
+            "startDate": "2026-10-16T09:56:49Z",
+            "endDate": "2026-10-21T08:00:00Z"
+          },
+          "awardPeriod": {
+            "startDate": "2026-10-29T08:00:01Z"
+          },
+          "auctionPeriod": {
+            "startDate": "2026-10-30T12:00:00Z"
+          },
+          "hasEnquiries": false,
+          "documents": [
+            {
+              "id": "1105c5c9-5346-449b-aea3-05a4811f9413-1792144185537",
+              "documentType": "tenderNotice",
+              "title": "anunt de participare word.signed.pdf",
+              "description": "-",
+              "url": "http://storage.mtender.gov.md/get/1105c5c9-5346-449b-aea3-05a4811f9413-1792144185537",
+              "datePublished": "2026-10-16T09:56:49Z"
+            },
+            {
+              "id": "784a5067-cbb0-4b7a-9304-4a84e0b80e6d-1792144429385",
+              "documentType": "biddingDocuments",
+              "title": "anexa 22 технические спецификации.docx",
+              "description": "-",
+              "url": "http://storage.mtender.gov.md/get/784a5067-cbb0-4b7a-9304-4a84e0b80e6d-1792144429385",
+              "datePublished": "2026-10-16T09:56:49Z",
+              "relatedLots": ["b5f82629-9a2a-4ae8-840d-7dd961dec932"]
+            },
+            {
+              "id": "81399bb2-cfc6-4c30-be17-b63e85395589-1792144428748",
+              "documentType": "biddingDocuments",
+              "title": "anexa 23 ценовые спецификации.docx",
+              "description": "-",
+              "url": "http://storage.mtender.gov.md/get/81399bb2-cfc6-4c30-be17-b63e85395589-1792144428748",
+              "datePublished": "2026-10-16T09:56:49Z",
+              "relatedLots": ["b5f82629-9a2a-4ae8-840d-7dd961dec932"]
+            },
+            {
+              "id": "60944ecb-c0d1-4720-98ec-dd279174c6ba-1792144428746",
+              "documentType": "tenderNotice",
+              "title": "anunt de participare word.signed.pdf",
+              "description": "-",
+              "url": "http://storage.mtender.gov.md/get/60944ecb-c0d1-4720-98ec-dd279174c6ba-1792144428746",
+              "datePublished": "2026-10-16T09:56:49Z",
+              "relatedLots": ["b5f82629-9a2a-4ae8-840d-7dd961dec932"]
+            },
+            {
+              "id": "9c1e3a29-85ea-4949-a173-756843e16149-1792144428932",
+              "documentType": "biddingDocuments",
+              "title": "duae.doc",
+              "description": "-",
+              "url": "http://storage.mtender.gov.md/get/9c1e3a29-85ea-4949-a173-756843e16149-1792144428932",
+              "datePublished": "2026-10-16T09:56:49Z",
+              "relatedLots": ["b5f82629-9a2a-4ae8-840d-7dd961dec932"]
+            },
+            {
+              "id": "8776164c-1f84-4040-82e5-38f0d01f9356-1792144429356",
+              "documentType": "biddingDocuments",
+              "title": "стандартная документация.docx",
+              "description": "-",
+              "url": "http://storage.mtender.gov.md/get/8776164c-1f84-4040-82e5-38f0d01f9356-1792144429356",
+              "datePublished": "2026-10-16T09:56:49Z",
+              "relatedLots": ["b5f82629-9a2a-4ae8-840d-7dd961dec932"]
+            }
+          ],
+          "awardCriteria": "priceOnly",
+          "awardCriteriaDetails": "automated",
+          "submissionMethod": ["electronicSubmission"],
+          "submissionMethodDetails": "Список платформ: achizitii, ebs, licitatie, yptender",
+          "submissionMethodRationale": [
+            "Заявки будут получены через электронную платформу для закупок"
+          ],
+          "requiresElectronicCatalogue": false,
+          "procurementMethodModalities": ["electronicAuction"],
+          "electronicAuctions": {
+            "details": [
+              {
+                "id": "cd0b60ba-2b05-4fd0-ad6b-6e0a3f785e34",
+                "relatedLot": "b5f82629-9a2a-4ae8-840d-7dd961dec932",
+                "auctionPeriod": {
+                  "startDate": "2026-10-30T12:00:00Z"
+                },
+                "electronicAuctionModalities": [
+                  {
+                    "url": "https://auction.mtender.gov.md/auctions/ocds-b3wdp1-MD-1792144038450-EV-1792144609564/b5f82629-9a2a-4ae8-840d-7dd961dec932",
+                    "eligibleMinimumDifference": {
+                      "amount": 1087.5,
+                      "currency": "MDL"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "awards": [
+          {
+            "id": "4c088a79-3ae4-4f49-803b-f38ecb8ee9ef",
+            "description": "В результате Конкурса Ценовых Оферт с публикацией в SIA RSAP по закупке транспортного средства (автобус / микроавтобус) для пассажирских перевозок Nr: ocds-b3wdp1-MD-1792144038450, проведённого 30.10.2026 года SRL &quot;DIAV-TUR&quot; является единственным участником конкурса ценовых оферт и, предложенная цена SRL &quot;DIAV-TUR&quot;,  является приемлемым и соответствует запросу закупающего органа.",
+            "status": "pending",
+            "statusDetails": "active",
+            "date": "2026-12-15T07:01:51Z",
+            "value": {
+              "amount": 430000.0,
+              "currency": "MDL"
+            },
+            "suppliers": [
+              {
+                "id": "MD-IDNO-1011607002763",
+                "name": "DIAV-TUR"
+              }
+            ],
+            "relatedLots": ["b5f82629-9a2a-4ae8-840d-7dd961dec932"],
+            "relatedBid": "2375c875-1923-4c99-b7a5-9df22c8e1f23"
+          }
+        ],
+        "bids": {
+          "details": [
+            {
+              "id": "2375c875-1923-4c99-b7a5-9df22c8e1f23",
+              "date": "2026-10-26T07:05:52Z",
+              "status": "pending",
+              "statusDetails": "valid",
+              "tenderers": [
+                {
+                  "id": "MD-IDNO-1011607002763",
+                  "name": "DIAV-TUR"
+                }
+              ],
+              "value": {
+                "amount": 430000.0,
+                "currency": "MDL"
+              },
+              "documents": [
+                {
+                  "id": "5af025a0-fe27-46b9-a5c2-9741d48ecf7e-1792998284288",
+                  "documentType": "x_qualificationDocuments",
+                  "title": "anexa 22 технические спецификации.signed.pdf",
+                  "description": "-",
+                  "url": "http://storage.mtender.gov.md/get/5af025a0-fe27-46b9-a5c2-9741d48ecf7e-1792998284288",
+                  "datePublished": "2026-10-30T06:23:59Z",
+                  "relatedLots": ["b5f82629-9a2a-4ae8-840d-7dd961dec932"]
+                },
+                {
+                  "id": "f27225ed-098f-4057-9180-21bbc3b04b2d-1792998284900",
+                  "documentType": "x_commercialOffer",
+                  "title": "anexa 23 ценовые спецификации.signed.pdf",
+                  "description": "-",
+                  "url": "http://storage.mtender.gov.md/get/f27225ed-098f-4057-9180-21bbc3b04b2d-1792998284900",
+                  "datePublished": "2026-10-30T06:23:59Z",
+                  "relatedLots": ["b5f82629-9a2a-4ae8-840d-7dd961dec932"]
+                },
+                {
+                  "id": "75299c18-fe23-4f59-9d16-3189b3e62a11-1792998285151",
+                  "documentType": "x_qualificationDocuments",
+                  "title": "cerere de participare.signed.pdf",
+                  "description": "-",
+                  "url": "http://storage.mtender.gov.md/get/75299c18-fe23-4f59-9d16-3189b3e62a11-1792998285151",
+                  "datePublished": "2026-10-30T06:23:59Z",
+                  "relatedLots": ["b5f82629-9a2a-4ae8-840d-7dd961dec932"]
+                },
+                {
+                  "id": "b6a645a5-7d7a-45af-9cd1-44f8a998c318-1792998284508",
+                  "documentType": "x_qualificationDocuments",
+                  "title": "certificat de inmatriculare.pdf",
+                  "description": "-",
+                  "url": "http://storage.mtender.gov.md/get/b6a645a5-7d7a-45af-9cd1-44f8a998c318-1792998284508",
+                  "datePublished": "2026-10-30T06:23:59Z",
+                  "relatedLots": ["b5f82629-9a2a-4ae8-840d-7dd961dec932"]
+                },
+                {
+                  "id": "a54dfe6f-7b20-4244-80d5-0429708dc878-1792998284378",
+                  "documentType": "x_qualificationDocuments",
+                  "title": "certificat de inmatriculare.signed.pdf",
+                  "description": "-",
+                  "url": "http://storage.mtender.gov.md/get/a54dfe6f-7b20-4244-80d5-0429708dc878-1792998284378",
+                  "datePublished": "2026-10-30T06:23:59Z",
+                  "relatedLots": ["b5f82629-9a2a-4ae8-840d-7dd961dec932"]
+                },
+                {
+                  "id": "b2dd386e-2afb-4f42-81ac-0802676fe7e4-1792998285264",
+                  "documentType": "x_qualificationDocuments",
+                  "title": "certificat inregistrare   extras.semnat.pdf",
+                  "description": "-",
+                  "url": "http://storage.mtender.gov.md/get/b2dd386e-2afb-4f42-81ac-0802676fe7e4-1792998285264",
+                  "datePublished": "2026-10-30T06:23:59Z",
+                  "relatedLots": ["b5f82629-9a2a-4ae8-840d-7dd961dec932"]
+                },
+                {
+                  "id": "6e868655-7b0e-426f-a335-795140a57cf8-1792998285738",
+                  "documentType": "x_qualificationDocuments",
+                  "title": "duae.signed.pdf",
+                  "description": "-",
+                  "url": "http://storage.mtender.gov.md/get/6e868655-7b0e-426f-a335-795140a57cf8-1792998285738",
+                  "datePublished": "2026-10-30T06:23:59Z",
+                  "relatedLots": ["b5f82629-9a2a-4ae8-840d-7dd961dec932"]
+                },
+                {
+                  "id": "12b57f42-2e61-4d2b-8424-a67dab9b0e0f-1792998284517",
+                  "documentType": "x_qualificationDocuments",
+                  "title": "inspectia tehnica.signed.pdf",
+                  "description": "-",
+                  "url": "http://storage.mtender.gov.md/get/12b57f42-2e61-4d2b-8424-a67dab9b0e0f-1792998284517",
+                  "datePublished": "2026-10-30T06:23:59Z",
+                  "relatedLots": ["b5f82629-9a2a-4ae8-840d-7dd961dec932"]
+                },
+                {
+                  "id": "60a6c081-cb26-41b3-ad8f-1fcc793f0944-1792998284193",
+                  "documentType": "x_qualificationDocuments",
+                  "title": "polita de asigurare.signed.pdf",
+                  "description": "-",
+                  "url": "http://storage.mtender.gov.md/get/60a6c081-cb26-41b3-ad8f-1fcc793f0944-1792998284193",
+                  "datePublished": "2026-10-30T06:23:59Z",
+                  "relatedLots": ["b5f82629-9a2a-4ae8-840d-7dd961dec932"]
+                },
+                {
+                  "id": "675a4e97-71b6-46a7-9cd8-eaf5498acad9-1792998285292",
+                  "documentType": "x_qualificationDocuments",
+                  "title": "poze.signed.pdf",
+                  "description": "-",
+                  "url": "http://storage.mtender.gov.md/get/675a4e97-71b6-46a7-9cd8-eaf5498acad9-1792998285292",
+                  "datePublished": "2026-10-30T06:23:59Z",
+                  "relatedLots": ["b5f82629-9a2a-4ae8-840d-7dd961dec932"]
+                },
+                {
+                  "id": "cc01ebc8-0fa0-4c08-adb3-7ab690f42820-1792998284233",
+                  "documentType": "x_qualificationDocuments",
+                  "title": "valabilitatea ofertei.signed.pdf",
+                  "description": "-",
+                  "url": "http://storage.mtender.gov.md/get/cc01ebc8-0fa0-4c08-adb3-7ab690f42820-1792998284233",
+                  "datePublished": "2026-10-30T06:23:59Z",
+                  "relatedLots": ["b5f82629-9a2a-4ae8-840d-7dd961dec932"]
+                }
+              ],
+              "relatedLots": ["b5f82629-9a2a-4ae8-840d-7dd961dec932"]
+            }
+          ]
+        },
+        "contracts": [
+          {
+            "id": "f8326d26-f66f-4f5b-a2ab-eddb0d92bcae",
+            "date": "2026-12-15T07:02:17Z",
+            "awardId": "4c088a79-3ae4-4f49-803b-f38ecb8ee9ef",
+            "relatedLots": ["b5f82629-9a2a-4ae8-840d-7dd961dec932"],
+            "status": "pending",
+            "statusDetails": "contractProject"
+          }
+        ],
+        "hasPreviousNotice": true,
+        "purposeOfNotice": {
+          "isACallForCompetition": true
+        },
+        "relatedProcesses": [
+          {
+            "id": "e8111291-c947-11f1-8521-8f77834f89b9",
+            "relationship": ["parent"],
+            "scheme": "ocid",
+            "identifier": "ocds-b3wdp1-MD-1792144038450",
+            "uri": "https://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1792144038450/ocds-b3wdp1-MD-1792144038450"
+          },
+          {
+            "id": "e8111292-c947-11f1-8521-8f77834f89b9",
+            "relationship": ["planning"],
+            "scheme": "ocid",
+            "identifier": "ocds-b3wdp1-MD-1792144038450-PN-1792144038450",
+            "uri": "https://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1792144038450/ocds-b3wdp1-MD-1792144038450-PN-1792144038450"
+          }
+        ]
+      }
+    }
+  ],
+  "actualReleases": [
+    {
+      "ocid": "ocds-b3wdp1-MD-1792144038450-EV-1792144609564",
+      "uri": "http://public.mtender.gov.md/tenders/ocds-b3wdp1-MD-1792144038450/ocds-b3wdp1-MD-1792144038450-EV-1792144609564"
+    }
+  ]
+}

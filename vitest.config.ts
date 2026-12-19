@@ -58,6 +58,8 @@ export default defineConfig({
               "src/modules/billing/engine/**": { lines: 95, branches: 90 },
               // M8 phase 6: the pure payroll engine (plan: at least 90 %).
               "src/modules/payroll/engine/**": { lines: 90, branches: 90 },
+              // MTender tenders (ADR-095): process reading, matching rules, outcome.
+              "src/modules/tenders/engine/**": { lines: 90 },
               // M3: the bank engine and the statement parsers (plan: at least 90 %).
               "src/modules/bank/engine/**": { lines: 90 },
               "src/integrations/bankfeed/**": { lines: 90 },

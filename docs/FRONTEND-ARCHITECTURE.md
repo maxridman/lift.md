@@ -38,6 +38,9 @@ src/app/
       m/elevators/[id]            # field layout, opened from a QR scan
       servicing/ ... billing/ ... admin/ ... settings/profile, settings/preferences
       admin/company-register      # state-register import runs with progress, Run Import Now, Upload Register File (companydir.sync)
+      procurement/tenders         # Tenders: tabs Suggestions / Participating / Declined / Closed with counts, search (tenders.read, ADR-095)
+      procurement/tenders/[id]    # one tender: details, why suggested, lots, items, documents, awards; Participate / Decline / Back to Suggestions (tenders.decide), Fill In Participation (tenders.bid)
+      procurement/tenders/settings # Administration > Settings > Tenders: rules, look-back, platforms, Run Now (tenders.settings)
     ui-preview/                   # dev-only, see section 8 (page.preview.tsx files)
       layout.preview.tsx          # flag guard + preview-only messages
       (shell)/                    # AppShell with the preview role switcher
