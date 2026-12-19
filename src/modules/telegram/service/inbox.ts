@@ -442,7 +442,8 @@ async function linkAccount(
   from: TgUser,
   code: string,
 ): Promise<ProcessOutcome> {
-  const t = botText(linkLocale(null, from.language_code));
+  const taken = await selectLiveLinkByTg(step.tx, from.id);
+  const t = botText(linkLocale(taken ?? null, from.language_code));
   const reply = async (text: string) =>
     queueMessage(step.tx, {
       cause: ["link", message.chat.id, message.message_id],
@@ -453,10 +454,12 @@ async function linkAccount(
   const userId = await takeCode(step.tx, hashCode(code), step.now);
   const staff = userId ? (await activeStaff(step)).get(userId) : undefined;
   if (!userId || !staff) {
-    await reply(t("linkInvalid"));
+    // An account already linked (Max 2026-12-19: a repeated /start said "expired")
+    // hears that it is linked, and to whom, instead of a wrong-code message.
+    const own = taken ? (await activeStaff(step)).get(taken.userId) : undefined;
+    await reply(own ? t("linkAlready", { name: own.name }) : t("linkInvalid"));
     return "link_invalid";
   }
-  const taken = await selectLiveLinkByTg(step.tx, from.id);
   if (taken && taken.userId !== userId) {
     await reply(t("linkTaken"));
     return "link_taken";

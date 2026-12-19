@@ -244,6 +244,12 @@ describeWithDb("telegram intake: webhook, groups, links", () => {
       expect((await deliver(say(person(102), privateChat(102), `/start ${code}`))).outcome).toBe(
         "link_invalid",
       );
+      // The linked account repeating its used code hears it is already linked.
+      expect((await deliver(say(techTg, privateChat(101), `/start ${code}`))).outcome).toBe(
+        "link_invalid",
+      );
+      expect((await queued(101)).at(-1)!.text).toMatch(/deja legat de Test /);
+      expect((await queued(102)).at(-1)!.text).toMatch(/greșit sau a expirat/);
       expect(await audits("telegram.link.create")).toBe(1);
       // Only the hash is stored.
       const { rows } = await db.execute<{ n: number }>(sql`

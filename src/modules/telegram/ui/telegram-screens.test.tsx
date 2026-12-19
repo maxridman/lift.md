@@ -122,6 +122,16 @@ describe("Telegram screens", () => {
     expect(screen.getByRole("link", { name: "Open the bot" }).getAttribute("href")).toBe(
       "https://t.me/lift_md_bot?start=abcDEF123456",
     );
+    // Copy buttons, to send the line or the link to the person (Max 2026-12-19).
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    fireEvent.click(screen.getByRole("button", { name: "Copy command" }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith("/start abcDEF123456"));
+    expect(await screen.findByText("Command copied")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Copy link" }));
+    await waitFor(() =>
+      expect(writeText).toHaveBeenLastCalledWith("https://t.me/lift_md_bot?start=abcDEF123456"),
+    );
   });
 
   it("shows the linked account", () => {

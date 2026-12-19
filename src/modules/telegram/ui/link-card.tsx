@@ -1,6 +1,7 @@
 "use client";
 
-import { Link2, Send, Unlink } from "lucide-react";
+import { Copy, Link2, Send, Unlink } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
@@ -13,6 +14,7 @@ import {
   ConfirmDialog,
   DateText,
   useActionRunner,
+  useToast,
 } from "@/ui";
 
 import type { LinkCode, MyTelegramLink } from "../service/links";
@@ -38,6 +40,16 @@ export function TelegramLinkCard({
   const [code, setCode] = useState<LinkCode | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
+  const router = useRouter();
+  const toast = useToast();
+
+  // Copies the command so it can be sent to the bot, or to the person, in Telegram
+  // (Max 2026-12-19). `navigator.clipboard` is missing outside a secure context.
+  const copy = (text: string, done: string) =>
+    void Promise.resolve()
+      .then(() => navigator.clipboard.writeText(text))
+      .then(() => toast.add({ tone: "success", title: done }))
+      .catch(() => toast.add({ tone: "danger", title: t("copyFailed"), description: text }));
 
   return (
     <Card title={t("title")} description={t("description")}>
@@ -77,7 +89,29 @@ export function TelegramLinkCard({
                 {t("openBot")}
               </a>
             ) : null}
-            <Button variant="ghost" onClick={() => setCode(null)}>
+            <Button
+              variant="secondary"
+              iconLeft={<Copy />}
+              onClick={() => copy(`/start ${code.code}`, t("commandCopied"))}
+            >
+              {t("copyCommand")}
+            </Button>
+            {code.deepLink ? (
+              <Button
+                variant="secondary"
+                iconLeft={<Copy />}
+                onClick={() => copy(code.deepLink!, t("linkCopied"))}
+              >
+                {t("copyLink")}
+              </Button>
+            ) : null}
+            <Button
+              variant="ghost"
+              onClick={() => {
+                setCode(null);
+                router.refresh();
+              }}
+            >
               {t("done")}
             </Button>
           </div>

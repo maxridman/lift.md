@@ -37,12 +37,23 @@ function renderCard(save = vi.fn().mockResolvedValue({ ok: true, data: SETTINGS 
   return save;
 }
 
+/** The card is folded at first (Max 2026-12-19); its title opens it. */
+async function openCard() {
+  await userEvent.click(screen.getByRole("heading", { name: "Notifications" }));
+}
+
 describe("NoticeSettingsCard (ADR-097)", () => {
   beforeEach(cleanup);
 
-  it("lists only the person's kinds, with a bell and a Telegram switch each", () => {
+  it("starts folded under its title", () => {
     renderCard();
     expect(screen.getByRole("heading", { name: "Notifications" })).toBeInTheDocument();
+    expect(screen.queryByRole("switch", { name: "CRM bell: Tasks" })).not.toBeInTheDocument();
+  });
+
+  it("lists only the person's kinds, with a bell and a Telegram switch each", async () => {
+    renderCard();
+    await openCard();
     expect(screen.getByRole("switch", { name: "CRM bell: Tasks" })).toBeChecked();
     expect(screen.getByRole("switch", { name: "Telegram: Procurement" })).toBeChecked();
     expect(screen.queryByText("Billing")).not.toBeInTheDocument();
@@ -51,6 +62,7 @@ describe("NoticeSettingsCard (ADR-097)", () => {
 
   it("saves only after a change, with what was switched", async () => {
     const save = renderCard();
+    await openCard();
     const button = screen.getByRole("button", { name: "Save" });
     expect(button).toBeDisabled();
     await userEvent.click(screen.getByRole("switch", { name: "Telegram: Procurement" }));
@@ -69,12 +81,13 @@ describe("NoticeSettingsCard (ADR-097)", () => {
     await waitFor(() => expect(button).toBeDisabled());
   });
 
-  it("says Telegram messages start after linking", () => {
+  it("says Telegram messages start after linking", async () => {
     renderCard(undefined, false);
+    await openCard();
     expect(screen.getByText(/once you link Telegram/)).toBeInTheDocument();
   });
 
-  it("says when a person has no kinds at all", () => {
+  it("says when a person has no kinds at all", async () => {
     renderWithIntl(
       <ToastProvider>
         <NoticeSettingsCard
@@ -84,6 +97,7 @@ describe("NoticeSettingsCard (ADR-097)", () => {
         />
       </ToastProvider>,
     );
+    await openCard();
     expect(screen.getByText("Your role gets no notifications.")).toBeInTheDocument();
   });
 });
