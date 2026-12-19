@@ -440,7 +440,7 @@ flowchart LR
 
 ## MTender tenders (public procurement, ADR-095)
 
-**Outcome:** the CRM lists public tenders about elevators, escalators, travelators, platforms and related work from MTender as suggestions; management decides which ones the company takes part in; the procurement department fills in the participation; rights are role permissions.
+**Outcome:** the CRM lists public tenders about elevators, escalators, travelators, platforms and related work from MTender as suggestions; the procurement department decides which ones the company takes part in; the procurement department fills in the participation; rights are role permissions.
 
 **Plan:** [mtender-tenders.plan.md](../.claude/plans/mtender-tenders.plan.md), proposed 2026-12-19, awaiting Max's confirmation.
 

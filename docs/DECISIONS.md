@@ -850,8 +850,8 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 
 **MTender tenders as suggestions, read through a replaceable feed.** Proposed (2026-12-19, thread "Show MTender elevator tenders in CRM"; awaiting Max's confirmation of [mtender-tenders.plan.md](../.claude/plans/mtender-tenders.plan.md)).
 
-- **What.** A new module `tenders` keeps public tenders about elevators, escalators, travelators, platforms, their installation, maintenance and parts. They arrive as suggestions; a holder of `tenders.decide` chooses Participate or Decline; the procurement department (`tenders.bid`) fills in the participation (lots, prices in bani, guarantee, platform, documents, outcome).
-- **Source.** MTender's public OCDS API (`public.mtender.gov.md/tenders/?offset=` change feed and `/tenders/<ocid>`), read by a worker job every 30 minutes; the server has no subject filter, so the CRM filters by CPV codes and RO/RU keywords kept as editable data.
+- **What.** A new module `tenders` keeps public tenders about elevators, escalators, travelators, platforms, their installation, maintenance and parts. They arrive as suggestions; a holder of `tenders.decide` (procurement, Max 2026-12-19) chooses Participate or Decline; the procurement department (`tenders.bid`) fills in the participation (lots, prices in bani, guarantee, platform, documents, outcome).
+- **Source.** MTender's public OCDS API (`public.mtender.gov.md/tenders/?offset=` change feed and `/tenders/<ocid>`), read by a worker job once a day (Max); the server has no subject filter, so the CRM filters by CPV codes and RO/RU keywords kept as editable data.
 - **Replaceable.** The module reads through a `TenderFeed` port and stores `source` per tender, because the Ministry of Finance's planned e-Achiziții system (launch proposed for 2028-01-01) may replace MTender.
 - **Not done.** Bids are not submitted from the CRM (accredited platforms and a qualified signature do that); no new dependency.
 

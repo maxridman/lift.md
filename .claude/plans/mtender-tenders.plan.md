@@ -1,6 +1,6 @@
 # Plan: MTender tenders in the CRM (elevators, escalators, travelators, platforms)
 
-Status: proposed 2026-12-19, awaiting Max's confirmation. Proposed decision: [ADR-095](../../docs/DECISIONS.md#adr-095). ROADMAP section: [MTender tenders](../../docs/ROADMAP.md#mtender-tenders-public-procurement-adr-095).
+Status: proposed 2026-12-19; Max answered the questions the same day (section 9), awaiting his go to build. Proposed decision: [ADR-095](../../docs/DECISIONS.md#adr-095). ROADMAP section: [MTender tenders](../../docs/ROADMAP.md#mtender-tenders-public-procurement-adr-095).
 
 ## 1. What Max asked for (2026-12-19, in Russian, paraphrased)
 
@@ -24,7 +24,7 @@ Status: proposed 2026-12-19, awaiting Max's confirmation. Proposed decision: [AD
 Sources: [MTender API documentation](https://ebrd-digital-transformation-mtender.github.io/Documentation/API), the Open Contracting Partnership's [Kingfisher Collect spider for Moldova](https://github.com/open-contracting/kingfisher-collect/blob/main/kingfisher_scrapy/spiders/moldova.py) (how it pages, the one-year window, empty 200 responses that must be retried), the [OCP data registry entry](https://data.open-contracting.org/en/publication/34) (243,000 tenders since October 2018, known quality issues: blank fields, buyer ids not always matching IDNO).
 
 **Facts that shape the design:**
-- There is **no CPV or keyword filter on the server**. The CRM reads the change feed and filters itself. Volume: roughly 30,000 processes a year, so a few hundred changes a day; fine for one worker job every 30 minutes.
+- There is **no CPV or keyword filter on the server**. The CRM reads the change feed and filters itself. Volume: roughly 30,000 processes a year, so a few hundred changes a day; fine for one worker job a day (Max: once a day).
 - Ids look like `ocds-b3wdp1-MD-1603913785143`; one process can appear under several ids (plan, tender and contract stages). The CRM keeps one tender per process and remembers the stage ids.
 - The API sometimes answers 200 with an empty body or an error object (seen by OCP); the client treats that as retryable.
 - The sales module already has an opportunity `source = tender` (ADR-059), so a later "Create opportunity" from a won tender fits without a schema change there.
@@ -48,15 +48,15 @@ Platforms for disabled people and stair lifts are often filed under other codes 
 ## 3. Scope
 
 **In scope**
-1. Worker job `tenders.sync` every 30 minutes reads the MTender change feed, fetches each changed process, keeps those that match the rules, and updates the ones already kept (deadline changes, clarifications, cancellation, award).
+1. Worker job `tenders.sync` once a day (07:00 Chisinau) reads the MTender change feed, fetches each changed process, keeps those that match the rules, and updates the ones already kept (deadline changes, clarifications, cancellation, award).
 2. The first run looks back 90 days (setting), so the list is not empty on day one.
 3. Page **Tenders** with tabs: Suggestions, Participating, Declined, Closed. Columns: buyer, title, value (MDL), bid deadline with days left, CPV, locality, status on MTender; filters and search like the other lists. A drawer shows the full tender: lots, items, documents (links to MTender storage), questions period, and "Open on MTender".
-4. **Decision:** a holder of `tenders.decide` marks a suggestion **Participate** (optionally picking lots and the procurement person who leads it) or **Decline** with a reason (not our profile, too far, deadline too short, price, other + note). It can be changed while the tender is open; every change is audited.
+4. **Decision:** a holder of `tenders.decide` (the procurement department, Max 2026-12-19) marks a suggestion **Participate** (optionally picking lots and the procurement person who leads it) or **Decline** with a reason (not our profile, too far, deadline too short, price, other + note). It can be changed while the tender is open; every change is audited.
 5. **Participation form** (holders of `tenders.bid`, the procurement department): lead person, lots we bid on, our price per lot (bani, with or without VAT), bid guarantee (amount, bank, due date), the platform used to submit (default achizitii.md, list editable), questions sent to the buyer, documents prepared (files in the CRM's own storage), submitted at, outcome. Statuses: Preparing, Submitted, Won, Lost, Withdrawn.
 6. **Outcome from MTender:** when the process gets an award, the CRM compares the supplier's IDNO with the company's IDNO (Company Details) and suggests Won or Lost; a person confirms.
-7. **Bells:** new suggestions once a day at 09:00 Chisinau to `tenders.decide` holders (one bell with the count, not one per tender); a deadline reminder 3 days and 1 day before the bid deadline to the lead person; a bell when a tender we take part in changes on MTender (new deadline, clarification, cancelled).
+7. **Bells:** new suggestions once a day after the run to `tenders.decide` holders (one bell with the count, not one per tender); a deadline reminder 3 days and 1 day before the bid deadline to the lead person; a bell when a tender we take part in changes on MTender (new deadline, clarification, cancelled).
 8. **Administration > Settings > Tenders:** CPV codes and keywords (add, remove, switch off), look-back days, the list of submission platforms, a "Run Now" button and the last run's result (like the company register import).
-9. **Permissions and roles:** `tenders.read`, `tenders.decide`, `tenders.bid`, `tenders.settings`. Defaults: Global Admin all; Management read + decide; Procurement read + bid; Admin read + settings; Sales read. Global Admin can change them on the Roles page as usual.
+9. **Permissions and roles:** `tenders.read`, `tenders.decide`, `tenders.bid`, `tenders.settings`. Defaults: Global Admin all; Procurement read + decide + bid; Management read; Admin read + settings; Sales read. Global Admin can change them on the Roles page as usual.
 10. Demo tenders in `db:seed` from recorded MTender fixtures (public data), so crm.lift.md shows the feature at once.
 
 **Not in scope (later, if wanted)**
@@ -88,7 +88,7 @@ Platforms for disabled people and stair lifts are often filed under other codes 
 1. **Spike and fixtures.** Pull a week of live changes from `public.mtender.gov.md` (the host must be allowed in the build session), save 15 to 20 real matching and non-matching releases as fixtures, confirm the CPV codes and the record shape, note page sizes and timings. Findings go into this plan.
 2. **Engine (TDD).** `match` and `outcome` on the fixtures; a property test that any code under a listed parent matches.
 3. **Schema and adapter.** Migration (tables above; indexes on decision and deadline), `TenderFeed` port, MTender adapter and fake, permissions in the catalogue, ADR-095 accepted. `database-reviewer`.
-4. **Sync job.** `tenders.sync` (exclusive, cron `TENDERS_SYNC_CRON`, default every 30 minutes), cursor, back-fill, updates of kept tenders, cancellation, award; one audit row per run with counts. Integration tests on the fake.
+4. **Sync job.** `tenders.sync` (exclusive, cron `TENDERS_SYNC_CRON`, default once a day at 07:00 Chisinau; Run Now for an extra run), cursor, back-fill, updates of kept tenders, cancellation, award; one audit row per run with counts. Integration tests on the fake.
 5. **Services.** list, get, decide, participation create and update, files, outcome confirm, rules; each with `authorize` first and an audit row. Integration tests per permission (RBAC).
 6. **Screens.** Tenders list and drawer, participation form, settings page, menu, loading, empty, error and disabled states, phone layout. Component tests and one e2e: suggestion → Participate → form filled → Submitted.
 7. **Bells and seed.** Daily digest, deadline reminders, change alerts; demo tenders in `db:seed`.
@@ -113,10 +113,11 @@ ARCHITECTURE (module, integration), DATABASE (schema), SECURITY (permissions, ex
 
 In [docs/ROADMAP.md](../../docs/ROADMAP.md#mtender-tenders-public-procurement-adr-095).
 
-## 9. Questions for Max (defaults used if no answer)
+## 9. Questions for Max, answered 2026-12-19
 
-1. Who decides participation? Default: Management (`tenders.decide`); any role can get it on the Roles page.
-2. Where in the menu? Default: Projects > Procurement > Tenders.
-3. How far back on the first run? Default: 90 days; only open tenders (deadline not passed) become suggestions, older matches are kept as Closed for reference.
-4. Spare-parts-only tenders (42419500): include? Default: yes.
-5. Which platform do you submit bids through today? Default list: achizitii.md, Other.
+1. Who decides participation? **The procurement department** (`tenders.decide` on the Procurement role; any role can get it on the Roles page).
+2. Where in the menu? **Projects > Procurement > Tenders** (yes).
+3. How far back on the first run? **90 days** (ok); only open tenders (deadline not passed) become suggestions, older matches are kept as Closed for reference.
+4. Spare-parts-only tenders (42419500): no answer, default **yes**.
+5. Which platform do you submit bids through today? No answer, default list **achizitii.md, Other** (editable).
+6. How often to check? **Once a day**, not every 30 minutes (Max's own addition).
