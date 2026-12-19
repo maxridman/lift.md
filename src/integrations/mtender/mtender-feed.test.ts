@@ -49,6 +49,15 @@ describe("MTender feed", () => {
     });
   });
 
+  it("reads an empty object as the end of the feed (MTender, offset past the last change)", async () => {
+    const { feed, fetch } = respond(json({}));
+    expect(await feed.listChanged("2026-12-25T00:00:00Z")).toEqual({
+      ids: [],
+      next: "2026-12-25T00:00:00Z",
+    });
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
   it("retries an empty 200, an error object and a 503, then succeeds", async () => {
     const { feed, sleep } = respond(
       new Response("", { status: 200 }),
