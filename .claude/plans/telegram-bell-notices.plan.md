@@ -24,8 +24,8 @@ Status: proposed 2026-12-19, awaiting Max's confirmation. ADR-097 (proposed).
    - **Field service**: visits auto-closed, new Telegram group waiting (`telegram.*`), sticker print failed (`printing.*`).
    - **Technical alerts**: payments mismatch, report refresh failed, infected file, job gave up (`billing.payments.mismatch`, `reporting.*`, `documents.*`, `platform.*`).
    The Telegram column is greyed out with a "Link Telegram" hint while the person is not linked. A type switched off in the bell is not written to the bell at all; a type switched off in Telegram is not sent there. Each template belongs to exactly one type (a test fails when a new template has none).
-5. **Quiet hours.** A notice written between 20:00 and 08:00 Chisinau time waits and is sent at 08:00, like the visit and task reminders (ADR-088, ADR-083). The bell shows it at once as today.
-6. **Bursts.** At most 5 notices per person are sent in any 10 minutes; past that, one message "N more notifications in the CRM" with a button to the CRM, so a bulk action (for example 40 purchase requests) can't flood a phone.
+5. **Quiet hours, chosen by each person (Max, 18:17 UTC: "Bursts and quite hours also user can choose in notification settings").** The Notifications card has a Quiet hours switch with From and To times (Chisinau time, 30-minute steps). Default: on, 20:00 to 08:00, like the bot's visit and task reminders (ADR-088, ADR-083). A Telegram message that falls in the person's quiet hours waits and is sent when they end; the bell shows it at once as today. Quiet hours apply to Telegram only.
+6. **Burst limit, chosen by each person.** The same card has "At most N Telegram messages in 10 minutes" with the choices 3, 5, 10 or No limit. Default: 5. Past the limit, one message "N more notifications in the CRM" with a button to the CRM, so a bulk action (for example 40 purchase requests) can't flood a phone.
 
 **Not in scope:** reading or marking the bell from Telegram (a Telegram message does not mark the bell row read; known limit), notices to people not linked to the bot, SMS or email copies, per-category switches, group chats (private chat only).
 
@@ -35,7 +35,8 @@ Status: proposed 2026-12-19, awaiting Max's confirmation. ADR-097 (proposed).
 - **Telegram module.** New subscriber `telegram.bell-notice` (worker, like `telegram.task-notice`): marks the event processed, skips the three templates above, finds the live link, rebuilds the person's rights with `actorOnBehalfOf` and checks the template's permission (a person who lost the right since hears nothing), renders with next-intl in the link's language, applies quiet hours and the burst limit, and `queueMessage`s it with cause `["bell", notificationId]` (once only). Held notices sit in a small table `telegram.held_notice` that the existing one-minute sweep sends at 08:00.
 - **URL buttons.** `InlineKeyboard` gains `{ text, url }` buttons (Telegram's `url` field); the link is `APP_URL` + `/<locale>` + the bell's path. Telegram accepts only https links, so a local `http://localhost` setup puts the link in the text instead.
 - **Settings storage** (notifications module, which owns the types): table `notifications.preference (user_id, category, bell boolean, telegram boolean, updated_at, PK (user_id, category))`; a missing row means both on. `notifyUsers` / `notifyPermissionHolders` skip recipients whose bell is off for that type and emit the Telegram event only for those whose Telegram is on (a recipient with the bell off but Telegram on still gets the Telegram message, with the event carrying the data instead of a bell row id). `telegram.task-notice` asks the notifications module whether Tasks is on in Telegram before sending. The settings are the person's own preference (no audit row, CLAUDE.md exception for a user's own UI preferences); actions `getMyNotificationSettings` / `setMyNotificationSettings` (`identity.self.manage`, Zod-validated).
-- **Migration** (two schemas, each in its own module): `notifications.preference` as above, and `telegram.held_notice (id PK, user_id, payload, send_after, created_at)` that the existing one-minute sweep sends at 08:00. Holding and sending are worker state.
+- **Delivery settings** (notifications module): table `notifications.delivery_setting (user_id PK, quiet_enabled boolean, quiet_from time, quiet_to time, burst_limit smallint NULL = no limit, updated_at)`; a missing row means the defaults. Checks: times on 30-minute steps, `burst_limit IN (3, 5, 10)` or NULL; a From later than To spans midnight. The Telegram subscriber reads them through a notifications query (`getDeliverySettings`), so the rules live in one place and the pure function `nextSendTime(settings, now)` is unit-tested with a fixed clock.
+- **Migration** (two schemas, each in its own module): `notifications.preference` and `notifications.delivery_setting` as above, and `telegram.held_notice (id PK, user_id, payload, send_after, created_at)` that the existing one-minute sweep sends at 08:00. Holding and sending are worker state.
 - **Module boundaries.** Telegram imports `@/modules/notifications` (describe, query, template permissions); notifications imports nothing from Telegram. No external call in a request: the send stays in the worker through the outbox.
 
 ## Steps (test-first, one PR)
@@ -54,16 +55,16 @@ Status: proposed 2026-12-19, awaiting Max's confirmation. ADR-097 (proposed).
 3. Nothing is sent to an unlinked or deactivated user, a user without the template's permission at send time, or a user who switched that type off in Telegram; a type switched off in the bell writes no bell row. *(integration, RBAC cases)*
 3a. Every template belongs to one type; the Profile card shows only the types the person holds and saves each switch (no audit row). *(unit + component + e2e)*
 4. `tasks.task.assigned`, `tasks.task.reminder` and `telegram.visit.auto_closed` reach Telegram once only (their own message), and every `tasks.task.assigned` bell comes with a task notice. *(integration)*
-5. A notice written at 22:00 Chisinau is sent at 08:00; the sixth notice within 10 minutes becomes one "N more" message. *(integration with a fixed clock)*
+5. With the default settings, a notice written at 22:00 Chisinau is sent at 08:00 and the sixth notice within 10 minutes becomes one "N more" message; with the person's own quiet hours (including ones across midnight, and switched off) and limits (3, 10, no limit) the same rules follow their choice. *(unit on `nextSendTime` and the limit, integration with a fixed clock)*
 6. Standard gate green; reviews recorded; verification loop and ECC audit saved.
 7. Live: Max gets a project task and a tender notice in Telegram on crm.lift.md. *(Max)*
 
 ## Questions for Max (defaults used if unanswered)
 
 1. **Which notices?** Default: all bell notices, including technical alerts (only Global Admin gets those). Alternative: only tasks and business notices, no technical alerts.
-2. **Quiet hours?** Default: night notices (20:00 to 08:00) wait until 08:00. Alternative: send at any hour.
+2. ~~Quiet hours?~~ Answered by Max 18:17 UTC: each person chooses in Profile (scope item 5); default 20:00 to 08:00.
 3. ~~Off switch?~~ Answered by Max 18:15 UTC: per-type settings in Profile (scope item 4). Default kept: every type on until the person turns it off.
-4. **Burst limit?** Default: 5 per 10 minutes, then one "N more" message.
+4. ~~Burst limit?~~ Answered by Max 18:17 UTC: each person chooses in Profile (scope item 6); default 5 per 10 minutes.
 
 ## Risks
 
