@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { createS3BlobStore } from "@/integrations/s3/blob-store";
-import { type BackupKeys, type BlobStore } from "@/platform/backup";
+import { type BackupKeys, type BlobStore, createDirBlobStore } from "@/platform/backup";
 import { parseMasterKeys } from "@/platform/crypto";
 
 /**
@@ -123,5 +123,50 @@ export function backupFromEnv(env: BackupEnv): BackupWiring {
     }),
     files,
     heartbeatUrl: env.BACKUP_HEARTBEAT_URL,
+  };
+}
+
+export interface FetchWiring {
+  keys: BackupKeys;
+  prefix: string;
+  offsite: BlobStore;
+  files: BlobStore | null;
+}
+
+/**
+ * Settings of `backup:fetch`. With `from` (a local copy of the off-site
+ * bucket on a NAS or PC) it needs only the key ring, BACKUP_PREFIX and, for
+ * `files`, the live bucket: no R2 access and no database settings.
+ */
+export function fetchFromEnv(
+  source: Record<string, string | undefined>,
+  from: string | undefined,
+): FetchWiring {
+  if (!from) {
+    const wiring = backupFromEnv(parseBackupEnv(source));
+    return {
+      keys: wiring.keys,
+      prefix: wiring.prefix,
+      offsite: wiring.offsite,
+      files: wiring.files,
+    };
+  }
+  // Placeholders stand in for the R2 and database settings the local copy does not use.
+  const env = parseBackupEnv({
+    BACKUP_DATABASE_URL: "postgres://unused@localhost/unused",
+    BACKUP_S3_ENDPOINT: "http://localhost",
+    BACKUP_S3_BUCKET: "unused",
+    BACKUP_S3_ACCESS_KEY: "unused",
+    BACKUP_S3_SECRET_KEY: "unused-secret",
+    ...Object.fromEntries(
+      Object.entries(source).filter(([name]) => !name.startsWith("BACKUP_S3_")),
+    ),
+  });
+  const wiring = backupFromEnv(env);
+  return {
+    keys: wiring.keys,
+    prefix: wiring.prefix,
+    offsite: createDirBlobStore(from),
+    files: wiring.files,
   };
 }

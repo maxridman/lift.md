@@ -7,6 +7,9 @@
  *   pnpm backup:fetch files                copy mirrored files back into the
  *                                          files bucket (S3_*), skipping existing ones
  *
+ * Add `--from <folder>` to read a local copy of the off-site bucket (NAS or
+ * PC, same folder layout) instead of R2; then no BACKUP_S3_* is needed.
+ *
  * A dump is written to `<file>.part` and moved to `<file>` (which must not
  * exist yet) only once the whole file has
  * decrypted and its tag checked; a wrong key, a changed byte, a cut file or an
@@ -17,7 +20,7 @@ import { link, rm } from "node:fs/promises";
 import { PassThrough } from "node:stream";
 import { pipeline } from "node:stream/promises";
 
-import { backupFromEnv, parseBackupEnv } from "../src/composition/backup";
+import { fetchFromEnv } from "../src/composition/backup";
 import { MIRROR_PREFIX, openStream, SEALED_SUFFIX } from "../src/platform/backup";
 
 /** A file's key in the live bucket, from its mirror key; refuses odd names. */
@@ -30,9 +33,19 @@ function targetKey(mirrorObjectKey: string, root: string): string | null {
   return target;
 }
 
+/** Splits `--from <folder>` off the arguments. */
+export function fromOption(args: readonly string[]): { from: string | undefined; rest: string[] } {
+  const at = args.indexOf("--from");
+  if (at === -1) return { from: undefined, rest: [...args] };
+  const from = args[at + 1];
+  if (!from || from.startsWith("--")) throw new Error("usage: --from <folder>");
+  return { from, rest: [...args.slice(0, at), ...args.slice(at + 2)] };
+}
+
 async function main(args: string[]): Promise<void> {
-  const wiring = backupFromEnv(parseBackupEnv(process.env));
-  const [command, ...rest] = args;
+  const { from, rest: positional } = fromOption(args);
+  const wiring = fetchFromEnv(process.env, from);
+  const [command, ...rest] = positional;
 
   if (command === "list") {
     const dumps = await wiring.offsite.list(`${wiring.prefix}/db/`);
@@ -100,7 +113,7 @@ async function main(args: string[]): Promise<void> {
     return;
   }
 
-  throw new Error("usage: backup:fetch list | dump <key> <file> | files");
+  throw new Error("usage: backup:fetch [--from <folder>] list | dump <key> <file> | files");
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

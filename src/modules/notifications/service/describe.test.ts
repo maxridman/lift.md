@@ -23,6 +23,7 @@ const SAMPLE: Record<string, Record<string, string | number>> = {
   "billing.statements.stale": { month: "2026-11", count: 3 },
   "billing.efactura.problem": { month: "2026-11", count: 2 },
   "billing.payments.mismatch": { count: 1 },
+  "backups.dump.downloaded": { date: "2026-12-19" },
   "projects.task.assigned": {
     projectId: ID,
     taskId: ID2,
