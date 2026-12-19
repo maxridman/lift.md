@@ -4987,7 +4987,7 @@
       "title": "Tender Settings",
       "description": "What the daily read of MTender looks for, and where we bid.",
       "runNow": "Run Now",
-      "queued": "MTender will be read in a moment.",
+      "queued": "Reading MTender starts within a minute. The first read of the whole period can take an hour or more.",
       "feedOff": "Reading MTender is switched off on this server (TENDER_FEED).",
       "lastError": "The last read failed",
       "lastRun": "Last Read",

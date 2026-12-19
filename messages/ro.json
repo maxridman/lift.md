@@ -4987,7 +4987,7 @@
       "title": "Setări licitații",
       "description": "Ce caută citirea zilnică din MTender și unde depunem oferte.",
       "runNow": "Rulează acum",
-      "queued": "MTender va fi citit imediat.",
+      "queued": "Citirea MTender începe într-un minut. Prima citire pentru toată perioada poate dura o oră sau mai mult.",
       "feedOff": "Citirea MTender este oprită pe acest server (TENDER_FEED).",
       "lastError": "Ultima citire a eșuat",
       "lastRun": "Ultima citire",
