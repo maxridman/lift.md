@@ -30,7 +30,7 @@ export async function listMyNotificationsAction(raw: unknown) {
   return runAction(
     raw,
     z.strictObject({}),
-    (ctx) => listMyNotifications(getDb(), ctx, { limit: 20 }),
+    (ctx) => listMyNotifications(getDb(), ctx, { limit: 20, unreadOnly: true }),
     {
       name: "notifications.listMine",
     },

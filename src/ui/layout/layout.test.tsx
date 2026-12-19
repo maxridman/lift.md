@@ -150,6 +150,33 @@ describe("AppShell", () => {
     expect(screen.getByRole("button", { name: "Notifications, 2 unread" })).toBeInTheDocument();
   });
 
+  it("opens a notice, marking it, and links to all notifications (Max 2026-12-19)", async () => {
+    const onOpen = vi.fn();
+    renderWithIntl(
+      <AppShell
+        nav={nav}
+        user={{ name: "Maria Rusu", roleLabel: "Accountant" }}
+        permissions={["register.read"]}
+        initialPrefs={{ v: 1, sidebarCollapsed: false, density: "comfortable" }}
+        notifications={{
+          items: [{ id: "n1", title: "Task given", time: "now", href: "/tasks", unread: true }],
+          unreadCount: 1,
+          onOpen,
+          allHref: "/notifications",
+        }}
+      >
+        <p>content</p>
+      </AppShell>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Notifications, 1 unread" }));
+    expect(screen.getByRole("link", { name: "All notifications" })).toHaveAttribute(
+      "href",
+      "/notifications",
+    );
+    await userEvent.click(screen.getByRole("link", { name: /Task given/ }));
+    expect(onOpen).toHaveBeenCalledWith("n1");
+  });
+
   it("has a skip link to main content", () => {
     renderShell();
     expect(screen.getByRole("link", { name: "Skip to content" })).toHaveAttribute("href", "#main");

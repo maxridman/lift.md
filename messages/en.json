@@ -160,6 +160,7 @@
       "labelUnread": "Notifications, {count, plural, one {# unread} other {# unread}}",
       "title": "Notifications",
       "markAllRead": "Mark all as read",
+      "all": "All notifications",
       "empty": "You have no notifications"
     },
     "user": {
@@ -2642,6 +2643,14 @@
     }
   },
   "notifications": {
+    "all": {
+      "title": "All Notifications",
+      "description": "Every notification you received, newest first. The bell shows unread ones only.",
+      "listTitle": "Notifications",
+      "markAllRead": "Mark all as read",
+      "empty": "You have no notifications yet",
+      "unread": "Unread:"
+    },
     "templates": {
       "billingStatementsStale": {
         "title": "Approved statements need a look",

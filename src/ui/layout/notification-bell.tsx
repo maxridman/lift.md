@@ -21,10 +21,16 @@ export function NotificationBell({
   items,
   unreadCount,
   onMarkAllRead,
+  onOpen,
+  allHref,
 }: {
   items: readonly NotificationItem[];
   unreadCount: number;
   onMarkAllRead?: () => void;
+  /** A row was opened (the app marks it read). */
+  onOpen?: (id: string) => void;
+  /** The page with every notification, linked at the bottom. */
+  allHref?: string;
 }) {
   const t = useTranslations("shell.notifications");
   const label = unreadCount > 0 ? t("labelUnread", { count: unreadCount }) : t("label");
@@ -77,10 +83,27 @@ export function NotificationBell({
                   </div>
                 </div>
               );
-              return <li key={n.id}>{n.href ? <Link href={n.href}>{inner}</Link> : inner}</li>;
+              return (
+                <li key={n.id}>
+                  {n.href ? (
+                    <Link href={n.href} onClick={() => onOpen?.(n.id)}>
+                      {inner}
+                    </Link>
+                  ) : (
+                    inner
+                  )}
+                </li>
+              );
             })}
           </ul>
         )}
+        {allHref ? (
+          <div className="border-t border-border px-4 py-3 text-center">
+            <Link href={allHref} className="text-label text-primary underline underline-offset-4">
+              {t("all")}
+            </Link>
+          </div>
+        ) : null}
       </PopoverContent>
     </Popover>
   );

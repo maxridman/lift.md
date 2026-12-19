@@ -128,4 +128,37 @@ describeWithDb("in-app notifications", () => {
       code: "forbidden",
     });
   });
+
+  it("lists unread ones only for the bell, and pages through all of them (Max 2026-12-19)", async () => {
+    const userId = await createUser(db, { role: "accounting" });
+    const me = actor(userId, ["identity.self.manage"]);
+    const base = Date.parse("2026-12-19T10:00:00Z");
+    for (let i = 0; i < 5; i += 1) {
+      await db.execute(sql`
+        INSERT INTO notifications.notification (id, user_id, template, data, created_at, read_at)
+        VALUES (${newId()}, ${userId}, 'billing.statements.stale',
+                ${JSON.stringify({ month: "2026-03", count: i })}::jsonb,
+                ${new Date(base + i * 60_000).toISOString()},
+                ${i % 2 === 0 ? new Date(base + i * 60_000).toISOString() : null})`);
+    }
+    const bell = await listMyNotifications(db, me, { unreadOnly: true });
+    expect(bell.items.map((n) => n.data.count)).toEqual([3, 1]);
+    expect(bell.items.every((n) => !n.read)).toBe(true);
+    expect(bell.unread).toBe(2);
+
+    const first = await listMyNotifications(db, me, { limit: 2 });
+    expect(first.items.map((n) => n.data.count)).toEqual([4, 3]);
+    expect(first.nextCursor).not.toBeNull();
+    const second = await listMyNotifications(db, me, { limit: 2, before: first.nextCursor! });
+    expect(second.items.map((n) => n.data.count)).toEqual([2, 1]);
+    const third = await listMyNotifications(db, me, { limit: 2, before: second.nextCursor! });
+    expect(third.items.map((n) => n.data.count)).toEqual([0]);
+    expect(third.nextCursor).toBeNull();
+    // An edited cursor shows the first page.
+    expect(
+      (await listMyNotifications(db, me, { limit: 2, before: "x' OR 1=1" })).items.map(
+        (n) => n.data.count,
+      ),
+    ).toEqual([4, 3]);
+  });
 });

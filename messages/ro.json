@@ -160,6 +160,7 @@
       "labelUnread": "Notificări, {count, plural, one {# necitită} few {# necitite} other {# necitite}}",
       "title": "Notificări",
       "markAllRead": "Marchează toate ca citite",
+      "all": "Toate notificările",
       "empty": "Nu aveți notificări"
     },
     "user": {
@@ -2642,6 +2643,14 @@
     }
   },
   "notifications": {
+    "all": {
+      "title": "Toate Notificările",
+      "description": "Toate notificările primite, cele mai noi întâi. Clopoțelul le arată doar pe cele necitite.",
+      "listTitle": "Notificări",
+      "markAllRead": "Marchează toate ca citite",
+      "empty": "Nu aveți încă notificări",
+      "unread": "Necitită:"
+    },
     "templates": {
       "billingStatementsStale": {
         "title": "Acte aprobate de verificat",

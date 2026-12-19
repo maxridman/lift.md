@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { UiLocale } from "@/platform/dates";
 import { DateText, type NotificationItem as BellItem } from "@/ui";
 
-import { listMyNotificationsAction } from "../actions";
+import { listMyNotificationsAction, markNotificationsReadAction } from "../actions";
 import { describeNotice, type NoticeTranslate } from "../service/describe";
 import type { NotificationItem } from "../service/inbox";
 
@@ -21,12 +21,17 @@ const BELL_REFRESH_MS = 60_000;
 
 type Inbox = { items: NotificationItem[]; unread: number };
 
+/** The bell's unread rows, and what opening one does (it is read then, and leaves the bell). */
+export interface LiveNotifications extends Inbox {
+  open: (id: string) => void;
+}
+
 /**
  * The bell's rows, kept fresh (Max 2026-12-19: a new task showed in Telegram but
  * not in the bell): the layout's rows first, then a fresh read every minute while
  * the page is visible and whenever it becomes visible again.
  */
-export function useLiveNotifications(initial: Inbox): Inbox {
+export function useLiveNotifications(initial: Inbox): LiveNotifications {
   const [inbox, setInbox] = useState(initial);
   const [seen, setSeen] = useState(initial);
   // A new server render (after "mark all as read") replaces the local copy.
@@ -52,7 +57,14 @@ export function useLiveNotifications(initial: Inbox): Inbox {
       document.removeEventListener("visibilitychange", load);
     };
   }, []);
-  return inbox;
+  const open = (id: string) => {
+    setInbox((current) => ({
+      items: current.items.filter((n) => n.id !== id),
+      unread: Math.max(0, current.unread - (current.items.some((n) => n.id === id) ? 1 : 0)),
+    }));
+    void markNotificationsReadAction({ ids: [id] }).catch(() => undefined);
+  };
+  return { ...inbox, open };
 }
 
 export function useBellItems(items: readonly NotificationItem[]): BellItem[] {

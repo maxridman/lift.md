@@ -488,6 +488,9 @@ export function AppFrame({
         items: bellItems,
         unreadCount: inbox.unread,
         onMarkAllRead: () => void markNotificationsReadAction({}),
+        // Opening a notice marks it read; the bell lists unread ones only (Max 2026-12-19).
+        onOpen: inbox.open,
+        allHref: "/notifications",
       }}
       onSignOut={async () => {
         await fetch("/api/auth/sign-out", { method: "POST", credentials: "same-origin" }).catch(

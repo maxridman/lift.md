@@ -1,4 +1,4 @@
-import { and, count, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, count, desc, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
 
 import type { DbExecutor } from "@/platform/db/transaction";
 
@@ -13,7 +13,13 @@ export async function insertNotifications(
   if (rows.length > 0) await db.insert(notification).values(rows);
 }
 
-export async function selectInbox(db: DbExecutor, userId: string, limit: number) {
+/** Newest first; only unread ones for the bell; `before` pages on (created_at, id). */
+export async function selectInbox(
+  db: DbExecutor,
+  userId: string,
+  limit: number,
+  options: { unreadOnly?: boolean; before?: { at: Date; id: string } } = {},
+) {
   return db
     .select({
       id: notification.id,
@@ -23,7 +29,21 @@ export async function selectInbox(db: DbExecutor, userId: string, limit: number)
       readAt: notification.readAt,
     })
     .from(notification)
-    .where(eq(notification.userId, userId))
+    .where(
+      and(
+        eq(notification.userId, userId),
+        options.unreadOnly ? isNull(notification.readAt) : undefined,
+        options.before
+          ? or(
+              lt(notification.createdAt, options.before.at),
+              and(
+                eq(notification.createdAt, options.before.at),
+                lt(notification.id, options.before.id),
+              ),
+            )
+          : undefined,
+      ),
+    )
     .orderBy(desc(notification.createdAt), desc(notification.id))
     .limit(limit);
 }
