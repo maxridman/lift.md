@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 
 import type { ActionResult } from "@/platform/action";
-import { Button, Card, Select, type SelectOption, Switch, useActionRunner } from "@/ui";
+import { Button, FoldCard, Select, type SelectOption, Switch, useActionRunner } from "@/ui";
 
 import type { NoticeCategory } from "../db/schema";
 import type { BurstLimit, NoticeSettings } from "../service/settings";
@@ -68,8 +68,10 @@ export function NoticeSettingsCard({
 
   const sameTimes = value.quietFrom === value.quietTo;
   return (
-    <Card title={t("title")} description={t("description")}>
+    // Folded until opened, so Profile stays short on a phone (Max 2026-12-19).
+    <FoldCard title={t("title")}>
       <div className="flex flex-col gap-section">
+        <p className="text-body text-text-muted">{t("description")}</p>
         {value.categories.length === 0 ? (
           <p className="text-body text-text-muted">{t("empty")}</p>
         ) : (
@@ -186,6 +188,6 @@ export function NoticeSettingsCard({
           </Button>
         </div>
       </div>
-    </Card>
+    </FoldCard>
   );
 }

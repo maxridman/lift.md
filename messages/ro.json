@@ -4059,6 +4059,7 @@
     "notLinked": "Contul tău Telegram nu este legat de lift.md. În CRM deschide meniul din dreapta sus > Profil și apasă „Leagă Telegram”.",
     "linked": "Gata, {name}. Contul tău Telegram este legat de lift.md.",
     "linkInvalid": "Codul de legare este greșit sau a expirat. Creează unul nou pe pagina profilului.",
+    "linkAlready": "Acest cont Telegram este deja legat de {name}. Nu mai trebuie făcut nimic.",
     "linkTaken": "Acest cont Telegram este deja legat de alt utilizator. Codul nu mai este valabil; creează unul nou după ce contul este deconectat.",
     "groupPending": "Bună! Un administrator trebuie să aprobe acest grup în lift.md înainte să salvez ceva de aici.",
     "groupApproved": "Grupul este aprobat ({context}). De acum salvez rapoartele trimise aici.",
@@ -4328,7 +4329,12 @@
       "unlink": "Deconectează",
       "unlinkTitle": "Deconectezi contul Telegram?",
       "unlinkDescription": "Botul nu mai primește rapoartele tale până te legi din nou.",
-      "unlinked": "Telegram deconectat"
+      "unlinked": "Telegram deconectat",
+      "copyCommand": "Copiază comanda",
+      "copyLink": "Copiază linkul",
+      "commandCopied": "Comanda a fost copiată",
+      "linkCopied": "Linkul a fost copiat",
+      "copyFailed": "Nu s-a putut copia; selectați textul și copiați-l."
     },
     "queries": {
       "maintenanceTitle": "Cereri Mentenanță",
