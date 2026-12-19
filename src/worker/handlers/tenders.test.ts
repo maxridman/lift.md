@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const runTenderSync = vi.fn();
-const sendTenderNotices = vi.fn(async (..._args: unknown[]) => ({ suggestions: 2, reminders: 1 }));
+const sendTenderNotices = vi.fn<
+  (...args: unknown[]) => Promise<{ suggestions: number; reminders: number }>
+>(async () => ({ suggestions: 2, reminders: 1 }));
 const getCompanyProfile = vi.fn(async () => ({ idno: "1003600012345" }));
 vi.mock("@/modules/tenders", async (importOriginal) => ({
   ...(await importOriginal<object>()),

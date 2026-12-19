@@ -45,9 +45,10 @@ const row = (over: Partial<TenderRowView> = {}): TenderRowView => ({
 });
 
 const detail = (over: Partial<TenderDetailView> = {}): TenderDetailView => {
-  const { lead: _lead, ...base } = row();
+  const base: Omit<TenderRowView, "lead"> & { lead?: string | null } = row();
+  delete base.lead;
   return {
-    ...base,
+    ...(base as Omit<TenderRowView, "lead">),
     version: 1,
     description: null,
     buyerIdno: "1007601001234",
