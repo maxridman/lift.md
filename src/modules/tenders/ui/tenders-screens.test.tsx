@@ -216,7 +216,8 @@ describe("TenderScreen", () => {
     });
   });
 
-  it("opens the form with saved amounts", async () => {
+  it("opens the form with saved amounts and a lead who left", async () => {
+    const LEFT = "01a28edf-8ced-7085-8d94-ee4ba43f3551";
     const a = actions();
     renderWithIntl(
       <ToastProvider>
@@ -226,8 +227,8 @@ describe("TenderScreen", () => {
             participation: {
               version: 4,
               status: "preparing",
-              leadUserId: null,
-              lead: null,
+              leadUserId: LEFT,
+              lead: "Ion Left",
               platform: "e-licitatie.md",
               guaranteeBani: "150000",
               guaranteeBank: "maib",
@@ -248,10 +249,13 @@ describe("TenderScreen", () => {
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: "Fill In Participation" }));
     const dialog = await screen.findByRole("dialog");
+    // A lead who no longer works with tenders stays, named, until changed.
+    expect(within(dialog).getByText("Ion Left (no longer works with tenders)")).toBeTruthy();
     await user.click(within(dialog).getByRole("button", { name: "Save" }));
     await vi.waitFor(() => expect(a.participation).toHaveBeenCalled());
     expect(a.participation.mock.calls[0]![0]).toMatchObject({
       version: 4,
+      leadUserId: LEFT,
       platform: "e-licitatie.md",
       guaranteeBani: 150_000n,
       lots: [{ lotId: "lot-1", priceBani: 9_990_000n, vatIncluded: true }],

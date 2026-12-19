@@ -208,6 +208,29 @@ describeWithDb("tenders", () => {
       saveParticipation(db, buyer, { id, version: 1, status: "withdrawn" }, deps),
     ).rejects.toMatchObject({ code: "stale_participation" });
 
+    // The lead leaves: the participation can still be saved with them, not set to them anew.
+    await db.execute(
+      sql`UPDATE identity."user" SET deactivated_at = now() WHERE id = ${otherBuyerId}`,
+    );
+    await saveParticipation(
+      db,
+      buyer,
+      {
+        id,
+        version: 2,
+        status: "submitted",
+        submittedAt: "2026-12-19T08:00:00Z",
+        leadUserId: otherBuyerId,
+        notes: "Lead left",
+      },
+      deps,
+    );
+    expect((await getTender(db, buyer, { id }, deps)).participation).toMatchObject({
+      leadUserId: otherBuyerId,
+      notes: "Lead left",
+      version: 3,
+    });
+
     await expect(
       decideTender(
         db,
@@ -216,10 +239,15 @@ describeWithDb("tenders", () => {
         deps,
       ),
     ).rejects.toMatchObject({ code: "tender_already_submitted" });
-    expect(await audit(id)).toEqual(["tenders.tender.participate", "tenders.participation.saved"]);
-    expect((await listTenderLeads(db, buyer)).map((l) => l.id)).toEqual(
-      expect.arrayContaining([buyer.userId, otherBuyerId]),
-    );
+    expect(await audit(id)).toEqual([
+      "tenders.tender.participate",
+      "tenders.participation.saved",
+      "tenders.participation.saved",
+    ]);
+    // The lead who left is no longer offered.
+    const leads = (await listTenderLeads(db, buyer)).map((l) => l.id);
+    expect(leads).toContain(buyer.userId);
+    expect(leads).not.toContain(otherBuyerId);
   });
 
   it("declines with a reason, and undoes it", async () => {

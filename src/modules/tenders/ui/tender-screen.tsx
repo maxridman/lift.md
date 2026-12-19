@@ -360,7 +360,19 @@ export function TenderScreen({
               kind: "date",
               hint: t("submittedOnHint"),
             },
-            { name: "leadUserId", label: t("lead"), kind: "select", options: leads },
+            {
+              name: "leadUserId",
+              label: t("lead"),
+              kind: "select",
+              // A lead who no longer works with tenders stays selectable until changed.
+              options:
+                p.leadUserId && !leads.some((l) => l.value === p.leadUserId)
+                  ? [
+                      ...leads,
+                      { value: p.leadUserId, label: t("leadLeft", { name: p.lead ?? "—" }) },
+                    ]
+                  : leads,
+            },
             {
               name: "platform",
               label: t("platform"),

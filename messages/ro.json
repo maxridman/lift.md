@@ -5023,6 +5023,7 @@
       "ruleAdded": "Regulă adăugată."
     },
     "questions": "Întrebări către autoritate",
-    "questionsHint": "Clarificările cerute și răspunsurile."
+    "questionsHint": "Clarificările cerute și răspunsurile.",
+    "leadLeft": "{name} (nu mai lucrează cu licitațiile)"
   }
 }

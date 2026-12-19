@@ -222,6 +222,15 @@ const submittedAtOf = (value: string | null | undefined): Date | null =>
   value ? new Date(value.length === 10 ? `${value}T12:00:00Z` : value) : null;
 
 /** The procurement department's participation: lead, lots and prices, guarantee, platform, status. */
+async function assertLead(db: DbExecutor, ctx: ActorContext, userId: string): Promise<void> {
+  const staff = await listStaff(db, ctx, { permission: BID });
+  if (!staff.some((s) => s.id === userId)) {
+    throw new Conflict("tender_lead_no_access", [
+      { path: "leadUserId", code: "tender_lead_no_access" },
+    ]);
+  }
+}
+
 export async function saveParticipation(
   db: DbExecutor,
   ctx: ActorContext,
@@ -232,14 +241,6 @@ export async function saveParticipation(
   const data = saveParticipationSchema.parse(input);
   const by = actingUser(ctx);
   const now = clock(deps);
-  if (data.leadUserId) {
-    const staff = await listStaff(db, ctx, { permission: BID });
-    if (!staff.some((s) => s.id === data.leadUserId)) {
-      throw new Conflict("tender_lead_no_access", [
-        { path: "leadUserId", code: "tender_lead_no_access" },
-      ]);
-    }
-  }
   await inTransaction(db, async (tx) => {
     // Tender row first, then participation: the same lock order as decideTender.
     const row = await selectTender(tx, data.id, { lock: true });
@@ -248,6 +249,10 @@ export async function saveParticipation(
     const before = await selectParticipation(tx, row.id, { lock: true });
     if (!before) throw new Conflict("tender_not_participating");
     if (before.version !== data.version) throw new Conflict("stale_participation");
+    // Only a new lead must work with tenders; a lead who left can stay until changed.
+    if (data.leadUserId && data.leadUserId !== before.leadUserId) {
+      await assertLead(tx, ctx, data.leadUserId);
+    }
     const lotIds = new Set([WHOLE_TENDER_LOT, ...detailOf(row).lots.map((l) => l.id)]);
     if (data.lots.some((l) => !lotIds.has(l.lotId))) {
       throw new Conflict("tender_unknown_lot", [{ path: "lots", code: "tender_unknown_lot" }]);

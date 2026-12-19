@@ -5023,6 +5023,7 @@
       "ruleAdded": "Rule added."
     },
     "questions": "Questions to the Buyer",
-    "questionsHint": "Clarifications we asked and the answers."
+    "questionsHint": "Clarifications we asked and the answers.",
+    "leadLeft": "{name} (no longer works with tenders)"
   }
 }
