@@ -3,6 +3,8 @@
  * services and the screens. Pure.
  */
 
+import { todayInChisinau } from "@/platform/dates";
+
 /** Where a tender came from; e-Achiziții will be added beside MTender. */
 export const TENDER_SOURCES = ["mtender"] as const;
 export type TenderSource = (typeof TENDER_SOURCES)[number];
@@ -45,3 +47,12 @@ export const MAX_PLATFORMS = 20;
 /** List tabs: what the procurement department works through. */
 export const TENDER_TABS = ["suggestions", "participating", "declined", "closed"] as const;
 export type TenderTab = (typeof TENDER_TABS)[number];
+
+/**
+ * Whole calendar days in Chisinau from `now` to `deadline`: 0 on the
+ * deadline's own day, 1 the day before, negative once it has passed.
+ */
+export function daysUntil(deadline: Date, now: Date): number {
+  const day = (d: Date) => Date.parse(`${todayInChisinau(d)}T00:00:00Z`);
+  return Math.round((day(deadline) - day(now)) / 86_400_000);
+}

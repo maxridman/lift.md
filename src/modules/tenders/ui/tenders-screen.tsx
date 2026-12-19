@@ -20,7 +20,7 @@ import {
   useTableUrlState,
 } from "@/ui";
 
-import { TENDER_TABS } from "../engine/tenders";
+import { daysUntil, TENDER_TABS } from "../engine/tenders";
 import { TenderValue } from "./tender-value";
 import { mtenderUrl, type TenderRowView, type TenderTab } from "./view";
 
@@ -38,8 +38,6 @@ const spec: QuerySpec<TenderRowView> = {
   sort: {},
   filter: {},
 };
-
-const DAY_MS = 86_400_000;
 
 /**
  * Projects > Procurement > Tenders (ADR-095): MTender tenders for
@@ -68,11 +66,11 @@ export function TendersScreen({
   const pathname = usePathname();
   const [state, setState] = useTableUrlState(tableDef);
   const page = useMemo(() => runQuery(rows, state, spec), [rows, state]);
-  const nowMs = Date.parse(now);
+  const nowAt = new Date(now);
 
   const daysLeft = (deadline: string | null) => {
     if (!deadline) return null;
-    const days = Math.floor((Date.parse(deadline) - nowMs) / DAY_MS);
+    const days = daysUntil(new Date(deadline), nowAt);
     return days >= 0 ? t("daysLeft", { count: days }) : null;
   };
 

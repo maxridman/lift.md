@@ -241,7 +241,8 @@ export async function saveParticipation(
     }
   }
   await inTransaction(db, async (tx) => {
-    const row = await selectTender(tx, data.id);
+    // Tender row first, then participation: the same lock order as decideTender.
+    const row = await selectTender(tx, data.id, { lock: true });
     if (!row) throw new NotFound();
     if (row.decision !== "participate") throw new Conflict("tender_not_participating");
     const before = await selectParticipation(tx, row.id, { lock: true });

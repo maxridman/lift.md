@@ -129,7 +129,41 @@ describeWithDb("tenders sync", () => {
       outcome: "done",
       counts: { read: 13, created: 7, failed: 1 },
     });
-    expect((await state()).last_error).toMatch(/^1 not read: ocds-b3wdp1-MD-1000000000001/);
+    expect((await state()).last_error).toMatch(/^1 skipped: ocds-b3wdp1-MD-1000000000001/);
+  });
+
+  it("reads a process again next run when the source failed on it", async () => {
+    feed.failProcess(MATCHING.russian, "HTTP 502");
+    expect(await sync()).toMatchObject({ outcome: "failed", counts: { failed: 1 } });
+    expect(await state()).toMatchObject({ cursor: null });
+    expect((await state()).last_error).toMatch(/^1 not read, tried again next run/);
+
+    feed.failProcess(MATCHING.russian, null);
+    expect(await sync()).toMatchObject({ outcome: "done", counts: { created: 1, failed: 0 } });
+    expect((await tenders()).map((t) => t.ocid)).toContain(MATCHING.russian);
+
+    feed.put(MATCHING.titleOnly, loadFixture(MATCHING.titleOnly), "2026-12-18T12:00:00Z");
+    feed.failProcess(MATCHING.titleOnly, "HTTP 404", false);
+    expect(await sync()).toMatchObject({ outcome: "done", counts: { failed: 1 } });
+    expect((await state()).cursor).toBe("2026-12-18T12:00:00.000Z");
+  });
+
+  it("a run that lost its claim to a newer one stops without moving the cursor", async () => {
+    const takeover = new Date(NOW.getTime() + 60_000);
+    const original = feed.listChanged.bind(feed);
+    let first = true;
+    feed.listChanged = async (cursor) => {
+      if (first) {
+        first = false;
+        await db.execute(sql`UPDATE tenders.sync_state SET started_at = ${takeover.toISOString()}`);
+      }
+      return original(cursor);
+    };
+    expect(await sync()).toMatchObject({
+      outcome: "failed",
+      error: "the run lost its claim to a newer run",
+    });
+    expect(await state()).toMatchObject({ cursor: null, last_error: null });
   });
 
   it("keeps the cursor when the feed is down, and records the error", async () => {

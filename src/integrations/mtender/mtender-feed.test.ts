@@ -95,4 +95,19 @@ describe("MTender feed", () => {
     await expect(feed.getProcess(OCID)).rejects.toThrow("too large");
     expect(fetch).toHaveBeenCalledTimes(1);
   });
+
+  it("stops reading a chunked answer once it passes the cap", async () => {
+    const chunk = new Uint8Array(1024 * 1024).fill(32);
+    let sent = 0;
+    const stream = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        sent += 1;
+        if (sent > 40) controller.close();
+        else controller.enqueue(chunk);
+      },
+    });
+    const { feed } = respond(new Response(stream));
+    await expect(feed.getProcess(OCID)).rejects.toThrow("too large");
+    expect(sent).toBeLessThan(25);
+  });
 });

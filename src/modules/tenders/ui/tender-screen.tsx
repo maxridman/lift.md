@@ -28,6 +28,9 @@ type Action = (values: unknown) => Promise<ActionResult<unknown>>;
 
 const WHOLE_TENDER = "-";
 
+/** The money field works on bigint bani; the page hands amounts over as text. */
+const toBani = (v: string | null): bigint | null => (v === null ? null : BigInt(v));
+
 /**
  * One public tender (ADR-095): what MTender publishes, why the CRM
  * suggested it, the decision (tenders.decide) and our participation
@@ -324,7 +327,7 @@ export function TenderScreen({
             status: p.status,
             leadUserId: p.leadUserId,
             platform: p.platform,
-            guaranteeBani: p.guaranteeBani,
+            guaranteeBani: toBani(p.guaranteeBani),
             guaranteeBank: p.guaranteeBank,
             guaranteeDueOn: p.guaranteeDueOn,
             submittedAt: p.submittedOn,
@@ -333,7 +336,7 @@ export function TenderScreen({
               const saved = p.lots.find((x) => x.lotId === l.id);
               return {
                 lotId: l.id,
-                priceBani: saved?.priceBani ?? null,
+                priceBani: toBani(saved?.priceBani ?? null),
                 vatIncluded: saved?.vatIncluded ?? false,
               };
             }),
@@ -360,7 +363,9 @@ export function TenderScreen({
               name: "platform",
               label: t("platform"),
               kind: "select",
-              options: tender.platforms.map((v) => ({ value: v, label: v })),
+              options: [...new Set([...tender.platforms, ...(p.platform ? [p.platform] : [])])].map(
+                (v) => ({ value: v, label: v }),
+              ),
             },
             {
               name: "lots",

@@ -30,15 +30,14 @@ import {
   upsertRule,
 } from "../db/tenders";
 import { cpvPrefix } from "../engine/match";
-import type { TenderSource } from "../engine/tenders";
+import { daysUntil, type TenderSource } from "../engine/tenders";
 import { addRuleSchema, setRuleActiveSchema, updateTenderSettingsSchema } from "../schemas";
 import { shortTitle, tellParticipants } from "./sync";
 
 const SETTINGS = "tenders.settings" as const;
 const DECIDE = "tenders.decide" as const;
 const SOURCE: TenderSource = "mtender";
-const DAY_MS = 86_400_000;
-/** Reminders this many whole days before the bid deadline. */
+/** Reminders this many calendar days (Chisinau) before the bid deadline. */
 const REMIND_DAYS = new Set([3, 1, 0]);
 
 /** Outbox event of "Run Now"; the worker's `tenders.sync` queue takes it. */
@@ -209,7 +208,7 @@ export async function sendTenderNotices(
   if (input.reminders === false) return { suggestions, reminders };
   for (const p of await selectActiveParticipations(db)) {
     if (!p.bidDeadline || p.bidDeadline <= now) continue;
-    const days = Math.floor((p.bidDeadline.getTime() - now.getTime()) / DAY_MS);
+    const days = daysUntil(p.bidDeadline, now);
     if (!REMIND_DAYS.has(days)) continue;
     await tellParticipants(db, ctx, p.leadUserId, {
       template: "tenders.deadline.soon",

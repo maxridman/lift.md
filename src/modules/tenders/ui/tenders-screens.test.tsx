@@ -214,6 +214,47 @@ describe("TenderScreen", () => {
     });
   });
 
+  it("opens the form with saved amounts", async () => {
+    const a = actions();
+    renderWithIntl(
+      <ToastProvider>
+        <TenderScreen
+          tender={detail({
+            decision: "participate",
+            participation: {
+              version: 4,
+              status: "preparing",
+              leadUserId: null,
+              lead: null,
+              platform: "e-licitatie.md",
+              guaranteeBani: "150000",
+              guaranteeBank: "maib",
+              guaranteeDueOn: null,
+              submittedOn: null,
+              suggestedOutcome: null,
+              notes: null,
+              lots: [{ lotId: "lot-1", priceBani: "9990000", vatIncluded: true }],
+            },
+          })}
+          leads={[]}
+          can={{ decide: false, bid: true }}
+          actions={a}
+        />
+      </ToastProvider>,
+    );
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Fill In Participation" }));
+    const dialog = await screen.findByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+    await vi.waitFor(() => expect(a.participation).toHaveBeenCalled());
+    expect(a.participation.mock.calls[0]![0]).toMatchObject({
+      version: 4,
+      platform: "e-licitatie.md",
+      guaranteeBani: 150_000n,
+      lots: [{ lotId: "lot-1", priceBani: 9_990_000n, vatIncluded: true }],
+    });
+  });
+
   it("can't be sent back once the bid is submitted", () => {
     renderWithIntl(
       <ToastProvider>
@@ -272,6 +313,28 @@ describe("TenderSettingsScreen", () => {
     await vi.waitFor(() => expect(a.setRuleActive).toHaveBeenCalledWith({ id: ID, active: false }));
     await user.click(screen.getByRole("button", { name: "Run Now" }));
     await vi.waitFor(() => expect(a.runNow).toHaveBeenCalled());
+  });
+
+  it("saves platforms written one per line", async () => {
+    const a = actions();
+    renderWithIntl(
+      <ToastProvider>
+        <TenderSettingsScreen settings={settings()} actions={a} />
+      </ToastProvider>,
+    );
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Edit" }));
+    const dialog = await screen.findByRole("dialog");
+    const box = within(dialog).getByRole("textbox", { name: /Bid Platforms/ });
+    await user.clear(box);
+    await user.type(box, "achizitii.md{Enter}e-licitatie.md{Enter}");
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+    await vi.waitFor(() => expect(a.update).toHaveBeenCalled());
+    expect(a.update.mock.calls[0]![0]).toMatchObject({
+      version: 1,
+      lookbackDays: 90,
+      platforms: ["achizitii.md", "e-licitatie.md"],
+    });
   });
 
   it("says when the feed is off or a read failed", () => {

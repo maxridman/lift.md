@@ -151,8 +151,21 @@ function money(value: z.infer<typeof amount>): { bani: bigint | null; currency: 
 }
 
 /** MTender's data links its storage over http; the same host answers on https. */
-function secureUrl(url: string): string {
-  return url.replace(/^http:\/\//i, "https://");
+/** MTender's own hosts; a link elsewhere in the source data is dropped, not shown. */
+const DOCUMENT_HOST = /^(?:[a-z0-9-]+\.)*mtender\.gov\.md$/;
+const URL_MAX = 2000;
+
+/** The document link over https on an MTender host, or null. */
+export function documentUrl(url: string): string | null {
+  if (url.length > URL_MAX) return null;
+  let parsed: URL;
+  try {
+    parsed = new URL(url.replace(/^http:\/\//i, "https://"));
+  } catch {
+    return null;
+  }
+  if (parsed.protocol !== "https:" || parsed.username || parsed.password) return null;
+  return DOCUMENT_HOST.test(parsed.hostname) ? parsed.href : null;
 }
 
 function idno(id: string | null | undefined): string | null {
@@ -210,18 +223,19 @@ function readItems(stage: Release | null): TenderItem[] {
 }
 
 function readDocuments(stage: Release | null): TenderDocument[] {
-  return (stage?.tender?.documents ?? []).flatMap((d) =>
-    d.url
+  return (stage?.tender?.documents ?? []).flatMap((d) => {
+    const url = d.url ? documentUrl(d.url) : null;
+    return url
       ? [
           {
             title: d.title ?? "",
-            url: secureUrl(d.url),
+            url,
             type: d.documentType ?? null,
             publishedAt: date(d.datePublished),
           },
         ]
-      : [],
-  );
+      : [];
+  });
 }
 
 /** Throws on anything that is not a record package (MTender sometimes answers 200 with an error object). */

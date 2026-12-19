@@ -112,7 +112,11 @@ function tabFilter(tab: TenderTab, now: Date): SQL | undefined {
     case "suggestions":
       return and(suggested, gt(tender.openUntil, now));
     case "participating":
-      return and(participate, inArray(participation.status, ["preparing", "submitted"]));
+      // decideTender writes the participation with the decision; a missing row counts as preparing.
+      return and(
+        participate,
+        sql`coalesce(${participation.status}, 'preparing') IN ('preparing', 'submitted')`,
+      );
     case "declined":
       return eq(tender.decision, "declined" satisfies TenderDecision);
     case "closed":
@@ -284,16 +288,14 @@ export async function upsertRule(
   db: DbExecutor,
   row: { id: string; kind: string; value: string; createdBy: string | null; createdAt: Date },
 ): Promise<string> {
-  const [existing] = await db
-    .select({ id: rule.id })
-    .from(rule)
-    .where(and(eq(rule.kind, row.kind), sql`lower(${rule.value}) = lower(${row.value})`));
-  if (existing) {
-    await db.update(rule).set({ active: true }).where(eq(rule.id, existing.id));
-    return existing.id;
-  }
-  await db.insert(rule).values(row);
-  return row.id;
+  // One statement, so two people adding the same word at once can't collide.
+  // Raw SQL: the conflict target is the expression index (kind, lower(value)).
+  const { rows } = await db.execute<{ id: string }>(sql`
+    INSERT INTO ${rule} (id, kind, value, created_by, created_at)
+    VALUES (${row.id}, ${row.kind}, ${row.value}, ${row.createdBy}, ${row.createdAt.toISOString()})
+    ON CONFLICT (kind, lower(value)) DO UPDATE SET active = true
+    RETURNING id`);
+  return rows[0]!.id;
 }
 
 export async function setRuleActive(db: DbExecutor, id: string, active: boolean): Promise<void> {
@@ -330,12 +332,21 @@ export async function selectSyncState(
   return row;
 }
 
+/** Updates the run state; with `startedAt`, only while that run still holds the claim. */
 export async function updateSyncState(
   db: DbExecutor,
   source: string,
   fields: Partial<typeof syncState.$inferInsert>,
-): Promise<void> {
-  await db.update(syncState).set(fields).where(eq(syncState.source, source));
+  startedAt?: Date,
+): Promise<boolean> {
+  const rows = await db
+    .update(syncState)
+    .set(fields)
+    .where(
+      and(eq(syncState.source, source), startedAt ? eq(syncState.startedAt, startedAt) : undefined),
+    )
+    .returning({ source: syncState.source });
+  return rows.length > 0;
 }
 
 /** Tenders we take part in that are still being prepared or submitted (deadline reminders). */

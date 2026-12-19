@@ -24,8 +24,10 @@ export class MtenderError extends Error {
 }
 
 const changedPage = z.object({
-  data: z.array(z.object({ ocid: z.string().regex(PROCESS_ID), date: z.string().min(1) })),
-  offset: z.string().min(1).nullish(),
+  data: z
+    .array(z.object({ ocid: z.string().regex(PROCESS_ID), date: z.string().min(1).max(64) }))
+    .max(1000),
+  offset: z.string().min(1).max(64).nullish(),
 });
 
 export interface MtenderConfig {
@@ -34,11 +36,33 @@ export interface MtenderConfig {
   timeoutMs?: number;
 }
 
-async function readJson(response: Response): Promise<unknown> {
+/** Reads the body counting bytes as they arrive, so a chunked answer can't grow past the cap. */
+async function readCapped(response: Response, maxBytes: number): Promise<string> {
   const length = Number(response.headers.get("content-length") ?? "0");
-  if (length > MAX_BYTES) throw new MtenderError(`response too large (${length} bytes)`, false);
-  const body = await response.text();
-  if (body.length > MAX_BYTES) throw new MtenderError("response too large", false);
+  if (length > maxBytes) {
+    await response.body?.cancel().catch(() => undefined);
+    throw new MtenderError(`response too large (${length} bytes)`, false);
+  }
+  if (!response.body) return "";
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let bytes = 0;
+  let text = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    bytes += value.byteLength;
+    if (bytes > maxBytes) {
+      await reader.cancel().catch(() => undefined);
+      throw new MtenderError("response too large", false);
+    }
+    text += decoder.decode(value, { stream: true });
+  }
+  return text + decoder.decode();
+}
+
+async function readJson(response: Response): Promise<unknown> {
+  const body = await readCapped(response, MAX_BYTES);
   if (!body.trim()) throw new MtenderError("empty response", true);
   try {
     return JSON.parse(body) as unknown;

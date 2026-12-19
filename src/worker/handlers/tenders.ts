@@ -33,7 +33,7 @@ export function tendersSyncHandler(
     const manual = raw.type === TENDERS_SYNC_REQUESTED;
     const worker = systemActor(
       "worker:tenders",
-      ["tenders.read", "tenders.decide", "tenders.bid", "tenders.settings", "billing.read"],
+      ["tenders.settings", "tenders.decide", "tenders.bid", "billing.read"],
       { requestId: newId() },
     );
     const startedAt = now();

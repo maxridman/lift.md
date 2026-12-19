@@ -12,12 +12,15 @@ export type FakeTenderFeed = TenderFeed & {
   put(ocid: string, json: unknown, changedAt: string): void;
   /** The next calls fail with this message (null: they work again). */
   fail(message: string | null): void;
+  /** Reading this one process fails (null: it works again); `retryable` as the real adapter marks it. */
+  failProcess(ocid: string, message: string | null, retryable?: boolean): void;
   calls: { list: number; get: number };
 };
 
 export function createFakeTenderFeed(): FakeTenderFeed {
   const processes = new Map<string, { json: unknown; changedAt: string }>();
   let failure: string | null = null;
+  const broken = new Map<string, { message: string; retryable: boolean }>();
   const calls = { list: 0, get: 0 };
   return {
     source: "mtender",
@@ -27,6 +30,10 @@ export function createFakeTenderFeed(): FakeTenderFeed {
     },
     fail(message) {
       failure = message;
+    },
+    failProcess(ocid, message, retryable = true) {
+      if (message === null) broken.delete(ocid);
+      else broken.set(ocid, { message, retryable });
     },
     async listChanged(cursor: string): Promise<ChangedPage> {
       calls.list += 1;
@@ -42,6 +49,8 @@ export function createFakeTenderFeed(): FakeTenderFeed {
     async getProcess(ocid: string): Promise<unknown> {
       calls.get += 1;
       if (failure) throw new Error(failure);
+      const fault = broken.get(ocid);
+      if (fault) throw Object.assign(new Error(fault.message), { retryable: fault.retryable });
       const found = processes.get(ocid);
       if (!found) throw new Error(`no process ${ocid}`);
       return structuredClone(found.json);

@@ -266,7 +266,14 @@ describeWithDb("tenders", () => {
       platforms: ["achizitii.md", "e-licitatie"],
     });
     expect(after.rules.find((r) => r.id === id)).toMatchObject({ active: false });
-    expect(await audit(id)).toEqual(["tenders.rule.added", "tenders.rule.switched_off"]);
+    const again = await addTenderRule(db, admin, { kind: "keyword", value: "ASCENSORIST*" }, deps);
+    expect(again.id).toBe(id);
+    expect((await getTenderSettings(db, admin)).rules.find((r) => r.id === id)?.active).toBe(true);
+    expect(await audit(id)).toEqual([
+      "tenders.rule.added",
+      "tenders.rule.switched_off",
+      "tenders.rule.added",
+    ]);
     expect(await audit("1")).toContain("tenders.settings.updated");
   });
 

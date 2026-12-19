@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { loadFixture, MATCHING, NOT_MATCHING } from "../../../../tests/factories/mtender";
-import { isOpenForBids, readProcess } from "./process";
+import { documentUrl, isOpenForBids, readProcess } from "./process";
 
 describe("readProcess", () => {
   it("reads the process, its tender stage, lots, items, documents and buyer", () => {
@@ -72,5 +72,21 @@ describe("isOpenForBids", () => {
     const now = new Date("2026-12-20T00:00:00Z");
     expect(isOpenForBids(readProcess(loadFixture(MATCHING.titleOnly)), now)).toBe(false);
     expect(isOpenForBids(readProcess(loadFixture(NOT_MATCHING.electrical)), now)).toBe(false);
+  });
+});
+
+describe("documentUrl", () => {
+  it("keeps MTender links over https and drops anything else", () => {
+    expect(documentUrl("http://storage.mtender.gov.md/get/abc")).toBe(
+      "https://storage.mtender.gov.md/get/abc",
+    );
+    expect(documentUrl("https://auction.mtender.gov.md/x")).toBe(
+      "https://auction.mtender.gov.md/x",
+    );
+    expect(documentUrl("https://mtender.gov.md.evil.example/x")).toBeNull();
+    expect(documentUrl("https://evil.example/mtender.gov.md")).toBeNull();
+    expect(documentUrl("javascript:alert(1)")).toBeNull();
+    expect(documentUrl("https://user:pw@storage.mtender.gov.md/x")).toBeNull();
+    expect(documentUrl(`https://storage.mtender.gov.md/${"a".repeat(2000)}`)).toBeNull();
   });
 });
