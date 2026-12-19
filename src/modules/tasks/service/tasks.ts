@@ -110,6 +110,14 @@ async function assertAssignee(
   }
 }
 
+/** A task is about one lift or one project, never both (the target schemas, ADR-076). */
+function assertOneTarget(data: { elevatorId?: string | null; projectId?: string | null }): void {
+  if (data.elevatorId && data.projectId) {
+    // No field paths: the forms hold both ids in one "Elevator or Project" field, so a toast.
+    throw new Conflict("task_one_target");
+  }
+}
+
 interface NewTask {
   title: string;
   description: string | null;
@@ -176,7 +184,11 @@ async function insertNew(
   return { id, created };
 }
 
-/** The CRM's New Task form. */
+/**
+ * The CRM's New Task form, optionally about one lift or project (Max
+ * 2026-12-19). The caller checks the reader may see that lift or project
+ * (the tasks page does, with the register and projects services).
+ */
 export async function createTask(
   db: DbExecutor,
   ctx: ActorContext,
@@ -186,6 +198,7 @@ export async function createTask(
   authorize(ctx, WORK);
   const data = createTaskSchema.parse(input);
   const by = actingUser(ctx, WORK);
+  assertOneTarget(data);
   await assertAssignee(db, ctx, data.assigneeId);
   const at = clock(deps);
   const { id } = await inTransaction(db, (tx) =>
@@ -198,8 +211,8 @@ export async function createTask(
         description: data.description,
         assigneeId: data.assigneeId,
         dueOn: data.dueOn ?? null,
-        elevatorId: null,
-        projectId: null,
+        elevatorId: data.elevatorId ?? null,
+        projectId: data.projectId ?? null,
         source: "crm",
         sourceRef: null,
         priority: data.priority,
@@ -224,6 +237,7 @@ export async function createQueryTask(
   authorize(ctx, WORK);
   const data = queryTaskSchema.parse(input);
   const by = actingUser(ctx, WORK);
+  assertOneTarget(data);
   await assertAssignee(tx, ctx, data.assigneeId);
   const { id } = await insertNew(
     tx,
@@ -647,7 +661,11 @@ export async function reassignTask(
   });
 }
 
-/** Title, description, due date and priority: the giver or tasks.manage, while the task is open. */
+/**
+ * Title, description, due date, priority and the lift or project it is about:
+ * the giver or tasks.manage, while the task is open. Leaving both link ids out
+ * keeps the link.
+ */
 export async function updateTask(
   db: DbExecutor,
   ctx: ActorContext,
@@ -657,7 +675,9 @@ export async function updateTask(
   authorize(ctx, WORK);
   const data = updateTaskSchema.parse(input);
   const by = actingUser(ctx, WORK);
+  assertOneTarget(data);
   const at = clock(deps);
+  const relink = data.elevatorId !== undefined || data.projectId !== undefined;
   await inTransaction(db, async (tx) => {
     const old = await selectTask(tx, data.id, { lock: true });
     if (!old || !canSee(ctx, old)) throw new NotFound();
@@ -669,12 +689,16 @@ export async function updateTask(
       description: data.description,
       dueOn: data.dueOn ?? null,
       priority: data.priority,
+      elevatorId: relink ? (data.elevatorId ?? null) : old.elevatorId,
+      projectId: relink ? (data.projectId ?? null) : old.projectId,
     };
     const before = {
       title: old.title,
       description: old.description,
       dueOn: old.dueOn,
       priority: old.priority as TaskPriority,
+      elevatorId: old.elevatorId,
+      projectId: old.projectId,
     };
     if (JSON.stringify(after) === JSON.stringify(before)) return;
     await updateTaskRow(tx, old.id, after, by, at);

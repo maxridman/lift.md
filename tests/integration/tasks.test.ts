@@ -167,6 +167,62 @@ describeWithDb("general tasks", () => {
     ]);
   });
 
+  it("links a new task to a lift or a project, never both, and edits or clears the link", async () => {
+    const projectId = newId();
+    const { id } = await createTask(db, giver, {
+      title: "Verificați liftul",
+      assigneeId: taker.userId,
+      elevatorId: liftId,
+    });
+    expect(await getTask(db, taker, { id })).toMatchObject({ elevatorId: liftId, projectId: null });
+    expect(await listLinkedTasks(db, taker, { elevatorId: liftId })).toEqual(
+      expect.arrayContaining([expect.objectContaining({ id })]),
+    );
+    await expect(
+      createTask(db, giver, {
+        title: "Both",
+        assigneeId: taker.userId,
+        elevatorId: liftId,
+        projectId,
+      }),
+    ).rejects.toMatchObject({ code: "task_one_target" });
+
+    // An edit that leaves the link out keeps it.
+    let task = await getTask(db, giver, { id });
+    await updateTask(db, giver, { id, version: task.version, title: "Verificați liftul azi" });
+    expect(await getTask(db, giver, { id })).toMatchObject({ elevatorId: liftId });
+    // Moving it to a project clears the lift; null clears the link.
+    task = await getTask(db, giver, { id });
+    await updateTask(db, giver, {
+      id,
+      version: task.version,
+      title: task.title,
+      elevatorId: null,
+      projectId,
+    });
+    expect(await getTask(db, giver, { id })).toMatchObject({ elevatorId: null, projectId });
+    task = await getTask(db, giver, { id });
+    await expect(
+      updateTask(db, giver, {
+        id,
+        version: task.version,
+        title: task.title,
+        elevatorId: liftId,
+        projectId,
+      }),
+    ).rejects.toMatchObject({ code: "task_one_target" });
+    await updateTask(db, giver, { id, version: task.version, title: task.title, projectId: null });
+    expect(await getTask(db, giver, { id })).toMatchObject({ elevatorId: null, projectId: null });
+    const changes = (
+      await db.execute<{ after: Record<string, unknown> }>(
+        sql`SELECT after FROM audit.audit_log WHERE entity_id = ${id} ORDER BY occurred_at, id`,
+      )
+    ).rows.map((r) => r.after);
+    expect(changes[0]).toMatchObject({ elevatorId: liftId, projectId: null });
+    expect(changes.at(-2)).toMatchObject({ elevatorId: null, projectId });
+    expect(changes.at(-1)).toMatchObject({ elevatorId: null, projectId: null });
+  });
+
   it("gives no bell for a task given to oneself", async () => {
     const before = (await bell(giver.userId)).length;
     await createTask(db, giver, { title: "Notă pentru mine", assigneeId: giver.userId });

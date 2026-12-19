@@ -13,6 +13,7 @@ import {
   DescriptionList,
   Drawer,
   type FieldSpec,
+  type LookupOption,
   SchemaFormDrawer,
   StatusBadge,
   Textarea,
@@ -20,7 +21,7 @@ import {
 } from "@/ui";
 
 import { MAX_NOTE, MAX_REMIND_HOURS, TASK_PRIORITIES } from "../engine/tasks";
-import { setTaskReminderSchema, updateTaskSchema } from "../schemas";
+import { setTaskReminderSchema, type TaskTargetHit, updateTaskSchema } from "../schemas";
 import type { TaskView } from "./tasks-screen";
 
 /*
@@ -37,7 +38,11 @@ export interface TaskNoteView {
   createdAt: string;
 }
 
+export type TaskTargetSearch = (values: unknown) => Promise<ActionResult<TaskTargetHit[]>>;
+
 export interface TaskDrawerActions {
+  /** Absent for a reader who can see neither elevators nor projects. */
+  searchTargets?: TaskTargetSearch;
   update: Action;
   setStatus: Action;
   addNote: Action;
@@ -63,6 +68,45 @@ export function priorityField(t: (key: string) => string): FieldSpec {
   };
 }
 
+/** The option a lift or project link shows in the task forms; picking it sets both ids. */
+export function targetOption(
+  t: (key: string) => string,
+  hit: Pick<TaskTargetHit, "kind" | "id" | "label" | "hint">,
+): LookupOption {
+  return {
+    key: `${hit.kind}:${hit.id}`,
+    label: hit.label,
+    hint: hit.hint ?? (hit.kind === "project" ? t("project") : undefined),
+    values:
+      hit.kind === "elevator"
+        ? { elevatorId: hit.id, projectId: null }
+        : { elevatorId: null, projectId: hit.id },
+  };
+}
+
+/**
+ * The "Elevator or Project" field of the task forms (Max 2026-12-19): a
+ * server search whose pick sets `elevatorId` or `projectId` (the schema
+ * ignores the field's own `about` value).
+ */
+export function targetField(t: (key: string) => string, search: TaskTargetSearch): FieldSpec {
+  return {
+    name: "about",
+    label: t("about"),
+    kind: "lookup",
+    hint: t("aboutHint"),
+    lookup: {
+      placeholder: t("aboutPlaceholder"),
+      clear: { elevatorId: null, projectId: null },
+      load: async (q) => {
+        const result = await search({ q });
+        if (!result.ok) throw new Error(result.problem.code);
+        return result.data.map((hit) => targetOption(t, hit));
+      },
+    },
+  };
+}
+
 export function TaskDrawer({
   task,
   actions,
@@ -73,6 +117,7 @@ export function TaskDrawer({
   onClose: () => void;
 }) {
   const t = useTranslations("tasks");
+  const relink = task.canRelink ? actions.searchTargets : undefined;
   const run = useActionRunner();
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -238,10 +283,26 @@ export function TaskDrawer({
             description: task.description ?? "",
             dueOn: task.dueOn,
             priority: task.priority,
+            // The link travels only when this reader may change it; otherwise the task keeps it.
+            ...(relink
+              ? {
+                  about: task.about
+                    ? targetOption(t, {
+                        kind: task.about.kind,
+                        id: task.about.id,
+                        label: task.about.label,
+                        hint: null,
+                      })
+                    : null,
+                  elevatorId: task.about?.kind === "elevator" ? task.about.id : null,
+                  projectId: task.about?.kind === "project" ? task.about.id : null,
+                }
+              : {}),
           }}
           fields={[
             { name: "title", label: t("title"), required: true },
             priorityField(t),
+            ...(relink ? [targetField(t, relink)] : []),
             { name: "dueOn", label: t("dueOn"), kind: "date" },
             { name: "description", label: t("descriptionField"), kind: "textarea" },
           ]}

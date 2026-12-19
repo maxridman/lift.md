@@ -362,7 +362,9 @@
       "saved": "Client creat",
       "savedHint": "Doar previzualizare: nu s-a salvat nimic.",
       "registerSearch": "Căutați în Registrul de stat",
-      "registerSearchHint": "Căutare pe măsură ce tastați (SearchCombobox): încercați „test” sau „1003”. Alegerea completează câmpurile de mai jos."
+      "registerSearchHint": "Căutare pe măsură ce tastați (SearchCombobox): încercați „test” sau „1003”. Alegerea completează câmpurile de mai jos.",
+      "lookupDemo": "Ascensor (LookupInput)",
+      "lookupDemoHint": "Alege și păstrează un rezultat, cu Ștergere: încercați „exemplu”."
     },
     "field": {
       "logVisit": "Înregistrează vizita",

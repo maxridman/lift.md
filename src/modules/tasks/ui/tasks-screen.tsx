@@ -27,7 +27,13 @@ import {
 
 import { TASK_PRIORITIES, type TaskPriority, TASK_STATUSES } from "../engine/tasks";
 import { createTaskSchema } from "../schemas";
-import { priorityField, PRIORITY_TONE, TaskDrawer, type TaskDrawerActions } from "./task-drawer";
+import {
+  priorityField,
+  PRIORITY_TONE,
+  TaskDrawer,
+  type TaskDrawerActions,
+  targetField,
+} from "./task-drawer";
 
 /*
  * Tasks (ADR-076, ADR-083): what colleagues gave me, and what I gave them,
@@ -59,7 +65,9 @@ export interface TaskView {
   /** Open and past its due day (Chisinau). */
   overdue: boolean;
   /** The lift or project it is about, with a link. */
-  about: { label: string; href: string } | null;
+  about: { kind: "elevator" | "project"; id: string; label: string; href: string } | null;
+  /** The reader may change the lift or project in the edit form (sees the current one, if any). */
+  canRelink: boolean;
   /** A project board task opens here, on its project (no drawer). */
   href: string | null;
   latestNote: { body: string; author: string; createdAt: string } | null;
@@ -346,6 +354,9 @@ export function TasksScreen({
             dueOn: null,
             description: "",
             priority: "standard",
+            about: null,
+            elevatorId: null,
+            projectId: null,
           }}
           fields={[
             { name: "title", label: t("title"), required: true },
@@ -357,6 +368,7 @@ export function TasksScreen({
               required: true,
               options: assignees,
             },
+            ...(actions.searchTargets ? [targetField(t, actions.searchTargets)] : []),
             { name: "dueOn", label: t("dueOn"), kind: "date" },
             { name: "description", label: t("descriptionField"), kind: "textarea" },
           ]}

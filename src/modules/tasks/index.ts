@@ -24,6 +24,7 @@ export {
   setTaskStatusSchema,
   taskIdSchema,
   updateTaskSchema,
+  type TaskTargetHit,
 } from "./schemas";
 export {
   canSee,

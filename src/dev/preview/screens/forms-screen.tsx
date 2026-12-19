@@ -1,6 +1,7 @@
 "use client";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslations } from "next-intl";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import {
@@ -16,6 +17,8 @@ import {
   SearchableSelect,
   SearchCombobox,
   Field,
+  LookupInput,
+  type LookupOption,
   Select,
   Switch,
   Textarea,
@@ -71,6 +74,27 @@ async function searchRegister(q: string): Promise<RegisterHit[]> {
   await new Promise((resolve) => setTimeout(resolve, 300));
   const needle = q.toLowerCase();
   return REGISTER.filter((c) => c.name.toLowerCase().includes(needle) || c.idno.startsWith(q));
+}
+
+/** Fake elevators for the LookupInput demo (synthetic). */
+const LIFTS: LookupOption[] = [
+  { key: "e1", label: "BO 1000 P 1 · str. Exemplu 1", hint: "SRL TEST 1", values: {} },
+  { key: "e2", label: "BO 1001 P 2 · str. Exemplu 2", hint: "SRL TEST 2", values: {} },
+];
+
+async function searchLifts(q: string): Promise<LookupOption[]> {
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  return LIFTS.filter((l) => l.label.toLowerCase().includes(q.toLowerCase()));
+}
+
+/** LookupInput holds its pick (a form value), unlike SearchCombobox. */
+function LookupDemo({ label, hint }: { label: string; hint: string }) {
+  const [value, setValue] = useState<LookupOption | null>(null);
+  return (
+    <Field label={label} hint={hint}>
+      {(p) => <LookupInput {...p} value={value} onChange={setValue} load={searchLifts} />}
+    </Field>
+  );
 }
 
 const BANKS = [
@@ -168,6 +192,7 @@ export function FormsScreen() {
               />
             )}
           </Field>
+          <LookupDemo label={t("lookupDemo")} hint={t("lookupDemoHint")} />
           <FormField<Values, "kind">
             name="kind"
             label={tl("kind")}

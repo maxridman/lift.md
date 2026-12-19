@@ -120,6 +120,10 @@
       "count": "{count, plural, one {# card} few {# carduri} other {# de carduri}}",
       "moveFailed": "Mutarea {item} nu a reușit; cardul a revenit la locul său."
     },
+    "lookup": {
+      "placeholder": "Căutați…",
+      "clear": "Ștergeți {label}"
+    },
     "searchCombobox": {
       "loading": "Se caută…",
       "failed": "Căutarea a eșuat. Încercați din nou.",
@@ -855,6 +859,7 @@
     "unknownType": "Acest tip nu există sau este arhivat.",
     "task_assignee_no_access": "Această persoană nu poate primi sarcini.",
     "task_closed": "Sarcina este închisă. Redeschide-o mai întâi.",
+    "task_one_target": "O sarcină poate privi un ascensor sau un proiect, nu ambele.",
     "stale_elevator_spec": "Altcineva a modificat acest bloc între timp. Reîncărcați și încercați din nou.",
     "prepayment_unpaid": "Avansul nu este încă achitat integral. Contabilul poate trece proiectul mai departe cu un motiv.",
     "prepayment_override_forbidden": "Doar contabilul poate trece un proiect mai departe înainte de achitarea avansului.",
@@ -4848,7 +4853,9 @@
     "status": "Stare",
     "assignee": "Dată lui",
     "givenBy": "Dată de",
-    "about": "Lift sau proiect",
+    "about": "Ascensor sau proiect",
+    "aboutPlaceholder": "Cod ascensor, adresă sau proiect",
+    "aboutHint": "Opțional. Sarcina apare apoi pe pagina ascensorului sau a proiectului.",
     "dueOn": "Termen",
     "source": "Din",
     "createdAt": "Dată",

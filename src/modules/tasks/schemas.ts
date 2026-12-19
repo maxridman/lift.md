@@ -21,12 +21,32 @@ const optText = (max: number) =>
 
 export const taskIdSchema = z.object({ id: z.uuid() });
 
+/**
+ * The lift or project a task is about (Max 2026-12-19): at most one of the
+ * two; the service refuses both (`one_target`). On an edit, leaving both out
+ * keeps the task's link; null clears it.
+ */
+const taskTarget = {
+  elevatorId: z.uuid().nullish(),
+  projectId: z.uuid().nullish(),
+};
+
+/** A hit of the task forms' "Elevator or Project" search (the tasks page's search action). */
+export interface TaskTargetHit {
+  kind: "elevator" | "project";
+  id: string;
+  label: string;
+  /** The elevator's client; nothing for a project. */
+  hint: string | null;
+}
+
 export const createTaskSchema = z.object({
   title: z.string().trim().min(1).max(MAX_TITLE),
   description: optText(MAX_DESCRIPTION),
   assigneeId: z.uuid(),
   dueOn: z.iso.date().nullish(),
   priority: z.enum(TASK_PRIORITIES).default("standard"),
+  ...taskTarget,
 });
 
 export const updateTaskSchema = z.object({
@@ -36,6 +56,7 @@ export const updateTaskSchema = z.object({
   description: optText(MAX_DESCRIPTION),
   dueOn: z.iso.date().nullish(),
   priority: z.enum(TASK_PRIORITIES).default("standard"),
+  ...taskTarget,
 });
 
 /** Give an open task to someone else (bot v2, ADR-093): its assignee, its giver or tasks.manage. */
@@ -97,10 +118,7 @@ export const telegramTaskSchema = z.object({
 });
 
 /** Make Task on a Telegram query card (CRM revision 2 T3, ADR-090): linked to its lift or project. */
-export const queryTaskSchema = createTaskSchema.extend({
-  elevatorId: z.uuid().nullish(),
-  projectId: z.uuid().nullish(),
-});
+export const queryTaskSchema = createTaskSchema;
 
 /** A note on a task (ADR-083). */
 export const addTaskNoteSchema = z.object({

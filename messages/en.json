@@ -120,6 +120,10 @@
       "count": "{count, plural, one {# card} other {# cards}}",
       "moveFailed": "Moving {item} failed; it is back in its place."
     },
+    "lookup": {
+      "placeholder": "Search…",
+      "clear": "Clear {label}"
+    },
     "searchCombobox": {
       "loading": "Searching…",
       "failed": "The search failed. Try again.",
@@ -855,6 +859,7 @@
     "unknownType": "This type doesn't exist or is archived.",
     "task_assignee_no_access": "This person can't receive tasks.",
     "task_closed": "This task is closed. Reopen it first.",
+    "task_one_target": "A task can be about one elevator or one project, not both.",
     "stale_elevator_spec": "Someone changed this block meanwhile. Reload and try again.",
     "prepayment_unpaid": "The prepayment is not paid in full yet. The accountant can let the project through with a reason.",
     "prepayment_override_forbidden": "Only the accountant can move a project on before its prepayment is paid.",
@@ -4848,7 +4853,9 @@
     "status": "Status",
     "assignee": "Given To",
     "givenBy": "Given By",
-    "about": "Lift or Project",
+    "about": "Elevator or Project",
+    "aboutPlaceholder": "Elevator code, address or project",
+    "aboutHint": "Optional. The task then shows on that elevator's or project's page.",
     "dueOn": "Due",
     "source": "From",
     "createdAt": "Given",
