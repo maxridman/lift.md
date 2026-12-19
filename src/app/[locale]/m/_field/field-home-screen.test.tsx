@@ -1,10 +1,14 @@
 import { screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { navigationMockFactory } from "../../../../../tests/utils/navigation-mock";
 import { renderWithIntl } from "../../../../../tests/utils/render";
 
 vi.mock("@/i18n/navigation", () => navigationMockFactory());
+vi.mock("@/modules/identity/preference-actions", () => ({
+  setOwnLocaleAction: vi.fn(async () => ({ ok: true, data: undefined })),
+}));
 
 const { ToastProvider } = await import("@/ui");
 const { FieldHomeScreen } = await import("./field-home-screen");
@@ -87,6 +91,23 @@ describe("FieldHomeScreen (ADR-066)", () => {
       "/projects/p1?task=t1",
     );
     expect(screen.getByRole("alert")).toHaveTextContent("L-999999");
+  });
+
+  it("links office roles to the full CRM, not technicians", () => {
+    const { unmount } = renderHome({ account: { name: "Ana Pop", fullCrm: true } });
+    expect(screen.getByRole("link", { name: "Open the full CRM" })).toHaveAttribute("href", "/");
+    unmount();
+    renderHome({ account: { name: "Ion Rusu", fullCrm: false } });
+    expect(screen.queryByRole("link", { name: "Open the full CRM" })).toBeNull();
+  });
+
+  it("gives everyone an account menu with profile, language and sign out", async () => {
+    renderHome({ account: { name: "Ion Rusu", fullCrm: false } });
+    await userEvent.click(screen.getByRole("button", { name: "user menu" }));
+    expect(await screen.findByRole("menuitem", { name: /Profile/ })).toBeInTheDocument();
+    expect(screen.getByRole("menuitemradio", { name: "Română" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: /Sign out/ })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: /full CRM/ })).toBeNull();
   });
 
   it("leaves out sections the user has no access to", () => {

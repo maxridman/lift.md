@@ -10,8 +10,9 @@ import { EmptyState, PageHeader } from "@/ui";
 import { ownRoleLabel } from "./_lib/role-labels";
 
 /**
- * Home: management goes to the overview (M7); everyone else sees who is
- * signed in until their own dashboards come.
+ * Home: field roles (technicians, installers) go to the phone field home
+ * (Max 2026-12-19), management to the overview (M7); everyone else sees who
+ * is signed in until their own dashboards come.
  */
 export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -19,6 +20,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const t = await getTranslations("app");
   const ta = await getTranslations("auth");
   const actor = await currentActor(await headers(), newId());
+  if (actor?.kind === "user" && actor.field) redirect({ href: "/m", locale });
   // Management lands on the overview (M7, plan question 4 default).
   if (actor && can(actor, "reporting.overview.read")) redirect({ href: "/overview", locale });
   return (

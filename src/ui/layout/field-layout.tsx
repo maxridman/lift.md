@@ -17,9 +17,12 @@ export function FieldLayout({
   subtitle,
   backHref,
   stickyActions,
+  headerActions,
   children,
 }: {
   title: ReactNode;
+  /** On the right of the top bar, e.g. the account menu on the field home. */
+  headerActions?: ReactNode;
   subtitle?: ReactNode;
   backHref?: string;
   stickyActions?: ReactNode;
@@ -40,12 +43,15 @@ export function FieldLayout({
                 <ArrowLeft />
               </Link>
             ) : null}
-            <div className="flex min-w-0 flex-col">
+            <div className="flex min-w-0 flex-1 flex-col">
               <h1 className="truncate text-card-title text-text">{title}</h1>
               {subtitle ? (
                 <p className="truncate text-secondary text-text-muted">{subtitle}</p>
               ) : null}
             </div>
+            {headerActions ? (
+              <div className="flex shrink-0 items-center">{headerActions}</div>
+            ) : null}
           </header>
           <main id="main" className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-4 px-4 py-4">
             {children}

@@ -1753,6 +1753,7 @@
       }
     },
     "nearMe": "Lifts near me",
+    "fullCrm": "Open the full CRM",
     "nearby": {
       "title": "Lifts near me",
       "findMe": "Find me",
@@ -4118,6 +4119,7 @@
     "notLinked": "Your Telegram account is not linked to lift.md. In the CRM open the menu at the top right > Profile and press Link Telegram.",
     "linked": "Done, {name}. Your Telegram account is linked to lift.md.",
     "linkInvalid": "This link code is wrong or has expired. Create a new one on your profile page.",
+    "linkAlready": "This Telegram account is already linked to {name}. Nothing else to do.",
     "linkTaken": "This Telegram account is already linked to another user. The code is used up; make a new one once that account is unlinked.",
     "groupPending": "Hello! An administrator must approve this group in lift.md before I save anything from it.",
     "groupApproved": "This group is approved ({context}). From now on I save the reports sent here.",
@@ -4387,7 +4389,12 @@
       "unlink": "Unlink",
       "unlinkTitle": "Unlink your Telegram account?",
       "unlinkDescription": "The bot stops accepting your reports until you link again.",
-      "unlinked": "Telegram unlinked"
+      "unlinked": "Telegram unlinked",
+      "copyCommand": "Copy command",
+      "copyLink": "Copy link",
+      "commandCopied": "Command copied",
+      "linkCopied": "Link copied",
+      "copyFailed": "Could not copy; select the text and copy it."
     },
     "queries": {
       "maintenanceTitle": "Maintenance Queries",
