@@ -4949,6 +4949,7 @@
     "participation": "Participarea noastră",
     "bidStatus": "Statut ofertă",
     "platform": "Platformă",
+    "platformHint": "Prin ce platformă acreditată a fost depusă oferta. Dacă nu e în listă, alegeți Other și scrieți-o în note; o puteți adăuga în lista din setările licitațiilor.",
     "submittedOn": "Depusă la",
     "submittedOnHint": "Necesar după depunerea ofertei.",
     "guarantee": "Garanția ofertei",
@@ -4985,7 +4986,7 @@
     },
     "settings": {
       "title": "Setări licitații",
-      "description": "Ce caută citirea zilnică din MTender și unde depunem oferte.",
+      "description": "Ce caută citirea zilnică din MTender și ce platforme de depunere apar în formularul de participare.",
       "runNow": "Rulează acum",
       "queued": "Citirea MTender începe într-un minut. Prima citire pentru toată perioada poate dura o oră sau mai mult.",
       "feedOff": "Citirea MTender este oprită pe acest server (TENDER_FEED).",
@@ -5017,7 +5018,7 @@
       "switchedOff": "Regulă dezactivată.",
       "saved": "Setări salvate.",
       "lookbackHint": "Cât de departe în urmă merge prima citire, până la {max} de zile.",
-      "platformsHint": "Câte una pe rând.",
+      "platformsHint": "Licitațiile se caută doar în MTender: acolo le publică autoritățile contractante. Oferta nu se depune direct în MTender, ci printr-o platformă acreditată (de exemplu achizitii.md), care o transmite în MTender. Lista servește doar formularului de participare: achizițiile notează prin ce platformă au depus oferta. Nu influențează căutarea. Câte una pe rând; Other înseamnă orice altă platformă.",
       "ruleIntro": "Regula nouă se folosește de la următoarea citire.",
       "valueHint": "Română sau rusă; literele cu sau fără diacritice se potrivesc la fel.",
       "ruleAdded": "Regulă adăugată."

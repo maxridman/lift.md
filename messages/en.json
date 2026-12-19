@@ -4949,6 +4949,7 @@
     "participation": "Our Participation",
     "bidStatus": "Bid Status",
     "platform": "Platform",
+    "platformHint": "The accredited platform the bid was filed through. If it isn’t listed, choose Other and name it in the notes; it can be added to the list in the tender settings.",
     "submittedOn": "Submitted On",
     "submittedOnHint": "Needed once the bid is submitted.",
     "guarantee": "Bid Guarantee",
@@ -4985,7 +4986,7 @@
     },
     "settings": {
       "title": "Tender Settings",
-      "description": "What the daily read of MTender looks for, and where we bid.",
+      "description": "What the daily read of MTender looks for, and which bid platforms the participation form offers.",
       "runNow": "Run Now",
       "queued": "Reading MTender starts within a minute. The first read of the whole period can take an hour or more.",
       "feedOff": "Reading MTender is switched off on this server (TENDER_FEED).",
@@ -5017,7 +5018,7 @@
       "switchedOff": "Rule switched off.",
       "saved": "Settings saved.",
       "lookbackHint": "How far back the first read goes, up to {max} days.",
-      "platformsHint": "One per line.",
+      "platformsHint": "Tenders are found only on MTender, where buyers publish them. A bid can’t be filed on MTender directly, only through an accredited platform (for example achizitii.md), which passes it on to MTender. This list is only for the participation form, where procurement records which platform they bid through. It doesn’t change the search. One per line; Other means any other platform.",
       "ruleIntro": "The new rule is used from the next read.",
       "valueHint": "Romanian or Russian; letters with or without diacritics match the same.",
       "ruleAdded": "Rule added."
