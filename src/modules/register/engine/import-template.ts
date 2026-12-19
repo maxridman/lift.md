@@ -71,6 +71,7 @@ export const TEMPLATE: Record<SheetKey, { sheetName: string; columns: readonly C
       { key: "address_line", required: true },
       { key: "locality" },
       { key: "district" },
+      { key: "code_area" },
       { key: "latitude" },
       { key: "longitude" },
     ],
@@ -377,6 +378,7 @@ function parseBuilding(raw: Record<string, string>): ParsedRow<"buildings"> {
     addressLine: raw.address_line ?? "",
     locality: raw.locality,
     district: raw.district ?? null,
+    codeArea: raw.code_area,
   });
   const errors = [...f.errors, ...(result.success ? [] : zodErrors(result.error.issues, raw))];
   if (errors.length > 0 || !result.success) return { key: key || null, value: null, errors };

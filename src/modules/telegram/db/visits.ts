@@ -336,9 +336,10 @@ export async function selectWordlessVisits(
         SELECT 1 FROM ${message} w
         WHERE w.visit_id = m.visit_id
           AND (w.kind IN ('voice', 'audio')
-            -- a lift's code alone ("L-000123") opens the visit but says nothing
+            -- a lift's code alone ("BO 1234 P 2") opens the visit but says nothing
             OR (NOT w.answers_question
-              AND length(trim(regexp_replace(coalesce(w.text, ''), '\\mL-?[0-9]+\\M', '', 'gi'))) > 2))
+              AND length(trim(regexp_replace(coalesce(w.text, ''),
+                '\\m[a-z]{2}[\\s./-]*[0-9]{4,6}[\\s./-]*[pcfetx][\\s./-]*[0-9]{1,3}\\M', '', 'gi'))) > 2))
       )
     ORDER BY m.visit_id, m.sent_at DESC
     ) newest

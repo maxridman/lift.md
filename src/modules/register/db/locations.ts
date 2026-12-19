@@ -114,7 +114,7 @@ export async function selectMapBuildings(db: DbExecutor): Promise<MapBuildingRow
            b.type, b.address_line, b.locality, c.id AS client_id,
            coalesce(c.short_name, c.legal_name) AS client_name,
            json_agg(json_build_object('id', e.id, 'code', e.internal_code, 'entrance', e.entrance)
-                    ORDER BY e.internal_code) AS elevators
+                    ORDER BY e.code_sort) AS elevators
       FROM register.building b
       JOIN register.client c ON c.id = b.client_id AND c.archived_at IS NULL
       JOIN register.elevator e ON e.building_id = b.id AND e.archived_at IS NULL AND e.status = 'active'

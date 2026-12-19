@@ -112,7 +112,16 @@ export function contactFields(t: T): FieldSpec[] {
   ];
 }
 
-export function buildingFields(t: T, withType: boolean): FieldSpec[] {
+export interface CodeAreaOption {
+  code: string;
+  name: string;
+}
+
+export function buildingFields(
+  t: T,
+  withType: boolean,
+  codeAreas: readonly CodeAreaOption[] = [],
+): FieldSpec[] {
   return [
     ...(withType
       ? [
@@ -131,6 +140,21 @@ export function buildingFields(t: T, withType: boolean): FieldSpec[] {
     { name: "addressLine", label: t("building.addressLine"), required: true },
     { name: "locality", label: t("building.locality"), required: true },
     { name: "district", label: t("building.district") },
+    ...(codeAreas.length > 0
+      ? [
+          {
+            name: "codeArea",
+            label: t("building.codeArea"),
+            kind: "select" as const,
+            hint: t("building.codeAreaHint"),
+            options: [
+              // Only a new building can leave it to the locality; an edit keeps a real area.
+              ...(withType ? [{ value: "", label: t("building.codeAreaAuto") }] : []),
+              ...codeAreas.map((a) => ({ value: a.code, label: `${a.code} · ${a.name}` })),
+            ],
+          },
+        ]
+      : []),
     { name: "name", label: t("building.name") },
   ];
 }

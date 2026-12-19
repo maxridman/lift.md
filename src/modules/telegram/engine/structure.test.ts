@@ -229,7 +229,7 @@ describe("parseProposals", () => {
 });
 
 describe("lift codes in a report (Max 2026-12-14: a code alone is no report)", () => {
-  it.each(["L-000123", "L000123.", "Лифт L-000123", "л-123", "  L 000123 !"])(
+  it.each(["BO 1234 P 2", "bo1234p2.", "Лифт BO 1234 P 2", "ищ 1234 з 2", "  CE.1001.F.1 !"])(
     "%s says nothing beyond its code",
     (text) => {
       expect(saysMoreThanCode(text)).toBe(text.startsWith("Лифт"));
@@ -237,8 +237,8 @@ describe("lift codes in a report (Max 2026-12-14: a code alone is no report)", (
   );
 
   it("keeps the words around the code", () => {
-    expect(withoutLiftCodes("L-000123 перегорел контактор")).toBe("перегорел контактор");
-    expect(saysMoreThanCode("L000123, nu functioneaza")).toBe(true);
+    expect(withoutLiftCodes("BO 1234 P 2 перегорел контактор")).toBe("перегорел контактор");
+    expect(saysMoreThanCode("BO1234P2, nu functioneaza")).toBe(true);
     expect(withoutLiftCodes("Cuza Vodă 9 bl. 2")).toBe("Cuza Vodă 9 bl. 2");
   });
 });

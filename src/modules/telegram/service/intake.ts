@@ -3,6 +3,7 @@ import { getProject, listProjects } from "@/modules/projects";
 import {
   findElevatorByCode,
   findElevatorsNear,
+  liftCodeIn,
   listElevators,
   matchElevators,
   resolveQrToken,
@@ -184,7 +185,7 @@ export async function intakeReport(
   const answersByCode =
     !!live && live.step !== "detail" && !!target && !!via && typedAnswer && !opts.quiet;
   if (answersByCode && target && via && live) {
-    // "L-000123" typed as the answer to the open question names the question's burst too
+    // "BO 1234 P 2" typed as the answer to the open question names the question's burst too
     // (a photo or a longer text naming a lift is a new report, not an answer).
     await answerQuestion(step, chat, live, sender, target, via, null);
   } else if (live?.step === "search" && kind === "text" && !stickerReplaced && !opts.quiet) {
@@ -989,6 +990,9 @@ const MAX_PROJECT_LIFTS = 10;
 
 /** The project's lifts whose code or label holds a word of the answer (case and accents folded). */
 function liftsNamed(items: PickerOptions["items"], words: string): PickerOptions["items"] {
+  // A typed code names one lift only, never every lift sharing its area letters.
+  const code = liftCodeIn(words);
+  if (code) return items.filter((item) => item.label.startsWith(`${code} `) || item.label === code);
   const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
   const said = fold(words)
     .split(/[^\p{L}\p{N}-]+/u)

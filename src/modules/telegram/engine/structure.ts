@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { withoutLiftCodes } from "@/modules/register";
+
 /**
  * The structuring step of a field report (M5 phase 6, ADR-063), pure: the
  * prompt sent to the model, the JSON schema its answer must follow, and the
@@ -103,16 +105,8 @@ export function cleanText(text: string, max: number): string {
   return text.replaceAll("\u0000", "").slice(0, max).replaceAll(lone, "\uFFFD");
 }
 
-/**
- * The words without lift codes ("L-000123", "L000123", "Л-123") and the
- * punctuation around them: what a report says beyond naming its lift.
- */
-export function withoutLiftCodes(text: string): string {
-  return text
-    .replace(/(?<![\p{L}\p{N}])[LЛlл][\s-]?\d{1,6}(?![\p{L}\p{N}])/gu, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
+/** The words without elevator codes ("BO 1234 P 2"): what a report says beyond naming its lift. */
+export { withoutLiftCodes };
 
 /** Whether a report says anything beyond its lift's code (letters, not only digits or signs). */
 export function saysMoreThanCode(text: string): boolean {

@@ -36,9 +36,9 @@ afterEach(() => {
 
 describe("TelegramSignIn (ADR-066)", () => {
   it("posts the launch data and follows the redirect", async () => {
-    answer(200, { redirect: "/ro/m?lift=L-000001" });
+    answer(200, { redirect: "/ro/m?lift=BO%201001%20P%201" });
     renderWithIntl(<TelegramSignIn />);
-    await waitFor(() => expect(replace).toHaveBeenCalledWith("/ro/m?lift=L-000001"));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/ro/m?lift=BO%201001%20P%201"));
     expect(marked).toHaveBeenCalled();
     const [url, init] = vi.mocked(fetch).mock.calls[0]!;
     expect(url).toBe("/api/v1/auth/telegram");

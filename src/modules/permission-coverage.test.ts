@@ -63,6 +63,9 @@ const SERVICES: Record<string, number> = {
 const NOT_SERVICES: Record<string, string> = {
   "files.allows": "pure engine",
   "tasks.titleFrom": "pure engine",
+  "register.liftCodeIn": "pure engine (elevator code in free text, ADR-094)",
+  "register.withoutLiftCodes": "pure engine (report text without elevator codes, ADR-094)",
+  "register.startParamOfCode": "pure engine (Telegram link to one elevator, ADR-094)",
   "tasks.compareTasks": "pure engine",
   "tasks.isOverdue": "pure engine",
   "tasks.sendDueReminders":

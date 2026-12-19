@@ -58,7 +58,26 @@ export const idleFeePolicy = registerSchema.enum("idle_fee_policy", [
   "no_adjustment",
 ]);
 
-export const elevatorCodeSeq = registerSchema.sequence("elevator_code_seq", { startWith: 1 });
+/**
+ * Elevator codes "BO 1234 P 2" (ADR-094): every building gets the next company-wide
+ * number from this sequence, from 1001, so a building number is never reused.
+ */
+export const buildingCodeSeq = registerSchema.sequence("building_code_seq", { startWith: 1001 });
+
+/** The two-letter areas that open an elevator code (BO Botanica, DU Durlești...). */
+export const codeArea = registerSchema.table(
+  "code_area",
+  {
+    code: text().primaryKey(),
+    name: text().notNull(),
+    /** Localities that fall in this area, for a building whose area is not chosen by hand. */
+    localities: text()
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+  },
+  (t) => [check("code_area_code_ck", sql`${t.code} ~ '^[A-Z]{2}$'`)],
+);
 
 export const client = registerSchema.table(
   "client",
@@ -136,6 +155,18 @@ export const building = registerSchema.table(
     addressLine: text("address_line").notNull(),
     locality: text().notNull().default("Chișinău"),
     district: text(),
+    /** The area its elevators' codes start with; a later change leaves existing codes alone. */
+    codeArea: text("code_area")
+      .notNull()
+      .default("CH")
+      .references(() => codeArea.code),
+    /** Company-wide building number in elevator codes ("BO 1234 P 2"): never reused. */
+    codeNo: integer("code_no")
+      .notNull()
+      .unique()
+      .default(sql`nextval('register.building_code_seq')`),
+    /** The number the building's next elevator gets in its code. */
+    nextElevatorNo: smallint("next_elevator_no").notNull().default(1),
     // The building's map pin, shared by its lifts (ADR-071). Set from the address lookup
     // (not checked, grey), by hand in the office, from a phone on site, or by an import.
     lat: numeric({ precision: 9, scale: 6 }),
@@ -194,6 +225,10 @@ export const elevator = registerSchema.table(
       .references(() => building.id),
     kind: equipmentKind().notNull().default("passenger_elevator"),
     internalCode: text("internal_code").notNull().unique(),
+    /** Building number, then number in the building: "BO 1234 P 2" sorts as 1234002. */
+    codeSort: bigint("code_sort", { mode: "number" }).generatedAlwaysAs(
+      sql`split_part(internal_code, ' ', 2)::bigint * 1000 + split_part(internal_code, ' ', 4)::bigint`,
+    ),
     entrance: text(),
     registrationNo: text("registration_no"),
     manufacturer: text(),
@@ -213,7 +248,10 @@ export const elevator = registerSchema.table(
     check("elevator_capacity_ck", sql`${t.capacityKg} > 0`),
     check("elevator_stops_ck", sql`${t.stops} > 0`),
     check("elevator_status_ck", sql`${t.status} IN ('active','decommissioned')`),
-    check("elevator_code_ck", sql`${t.internalCode} ~ '^L-[0-9]{6,}$'`),
+    check(
+      "elevator_code_ck",
+      sql`${t.internalCode} ~ '^[A-Z]{2} [1-9][0-9]{3,5} [PCFETX] [1-9][0-9]{0,2}$'`,
+    ),
     index("elevator_building_idx").on(t.buildingId),
   ],
 );

@@ -15,6 +15,8 @@ concurrency:
 env:
   NODE_VERSION: "24"
   PNPM_VERSION: "12.29.0"
+  # Private-repo runners have 7 GB; Node's default heap there is too small for tsc and next build.
+  NODE_OPTIONS: "--max-old-space-size=4096"
 
 jobs:
   quality:
@@ -325,6 +327,10 @@ jobs:
   security:
     name: Secrets and dependency audit
     runs-on: ubuntu-24.04
+    # gitleaks-action lists the PR's commits through the API; a private repo needs this read grant.
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }

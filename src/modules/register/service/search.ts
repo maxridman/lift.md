@@ -11,7 +11,8 @@ import {
   selectElevatorPage,
   selectElevatorsNear,
 } from "../db/register";
-import { liftCodeIn, matchWords } from "../engine/match-words";
+import { liftCodeIn } from "../engine/elevator-code";
+import { matchWords } from "../engine/match-words";
 import { type Deps, nowOf } from "./common";
 
 export interface RegisterHit {
@@ -141,7 +142,7 @@ export async function findElevatorsNear(
   }));
 }
 
-/** The active elevator a lift code in free text names ("L-000123", "L 123"), if any. */
+/** The active elevator a code in free text names ("BO 1234 P 2", "bo1234p2"), if any. */
 export async function findElevatorByCode(
   db: DbExecutor,
   ctx: ActorContext,

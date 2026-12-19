@@ -93,7 +93,7 @@ export async function selectLabelRows(
        AND ${filter.elevatorIds ? sql`e.id IN ${filter.elevatorIds}` : sql`true`}
        AND ${filter.buildingId ? sql`b.id = ${filter.buildingId}` : sql`true`}
        AND ${filter.unprinted ? sql`t.printed_at IS NULL` : sql`true`}
-     ORDER BY e.internal_code
+     ORDER BY e.code_sort
      LIMIT ${filter.limit}`);
   return result.rows.map((r) => ({
     tagId: r.tag_id,

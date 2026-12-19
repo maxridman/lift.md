@@ -10,6 +10,7 @@ import {
   unitsOfElevators,
 } from "../db/import";
 import type { Existing, InputRow } from "../engine/import-plan";
+import { selectCodeAreas } from "../db/register";
 import { parseRange, toInclusive } from "../engine/periods";
 import { normalizeIdno } from "../engine/identifiers";
 
@@ -66,6 +67,7 @@ export async function loadExisting(db: DbExecutor, rows: readonly InputRow[]): P
   const existing: Existing = {
     clients: new Map(),
     idnos: new Map(),
+    codeAreas: new Set((await selectCodeAreas(db)).map((a) => a.code)),
     buildings: new Map(),
     elevators: new Map(),
     contracts: new Map(),
@@ -103,6 +105,7 @@ export async function loadExisting(db: DbExecutor, rows: readonly InputRow[]): P
       addressLine: b.addressLine,
       locality: b.locality,
       district: b.district,
+      codeArea: b.codeArea,
     });
   }
   for (const e of elevators) {

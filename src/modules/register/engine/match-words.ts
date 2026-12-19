@@ -98,9 +98,3 @@ export function foldRo(text: string): string {
   }
   return out;
 }
-
-/** A lift code in free text ("L-000123", "l 123", "L123"), normalized to `L-000123`. */
-export function liftCodeIn(text: string): string | null {
-  const match = /(?:^|[^\p{L}\p{N}])L[\s-]?(\d{1,9})(?![\p{L}\p{N}])/iu.exec(text);
-  return match ? `L-${match[1]!.padStart(6, "0")}` : null;
-}
