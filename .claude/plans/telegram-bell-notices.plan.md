@@ -27,7 +27,7 @@ Status: proposed 2026-12-19, awaiting Max's confirmation. ADR-097 (proposed).
 5. **Quiet hours, chosen by each person (Max, 18:17 UTC: "Bursts and quite hours also user can choose in notification settings").** The Notifications card has a Quiet hours switch with From and To times (Chisinau time, 30-minute steps). Default: on, 20:00 to 08:00, like the bot's visit and task reminders (ADR-088, ADR-083). A Telegram message that falls in the person's quiet hours waits and is sent when they end; the bell shows it at once as today. Quiet hours apply to Telegram only.
 6. **Burst limit, chosen by each person.** The same card has "At most N Telegram messages in 10 minutes" with the choices 3, 5, 10 or No limit. Default: 5. Past the limit, one message "N more notifications in the CRM" with a button to the CRM, so a bulk action (for example 40 purchase requests) can't flood a phone.
 
-**Not in scope:** reading or marking the bell from Telegram (a Telegram message does not mark the bell row read; known limit), notices to people not linked to the bot, SMS or email copies, per-category switches, group chats (private chat only).
+**Not in scope:** reading or marking the bell from Telegram (a Telegram message does not mark the bell row read; known limit), notices to people not linked to the bot, SMS or email copies, group chats (private chat only).
 
 ## Design
 
