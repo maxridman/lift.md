@@ -46,6 +46,9 @@ export default async function FieldHomePage({
   if (!actor || actor.kind !== "user") {
     redirect(`/${locale}/login?next=${encodeURIComponent(`/${locale}/m`)}`);
   }
+  // Office roles get the full CRM (Max 2026-12-19), also from an icon added when
+  // it still opened /m. Inside the Telegram Mini App the field home stays.
+  if (!actor.field && !actor.viaTelegram && !code) redirect(`/${actor.locale ?? locale}`);
   if (actor.locale && actor.locale !== locale) {
     redirect(`/${actor.locale}/m${code ? `?lift=${encodeURIComponent(code)}` : ""}`);
   }

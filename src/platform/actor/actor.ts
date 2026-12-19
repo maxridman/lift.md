@@ -147,6 +147,8 @@ export type UserActor = {
    * installers). Picks the start page (phone field home), never permissions.
    */
   field?: boolean;
+  /** The session was opened by the Telegram Mini App. Picks pages, never permissions. */
+  viaTelegram?: boolean;
   email?: string;
   ip?: string;
   userAgent?: string;

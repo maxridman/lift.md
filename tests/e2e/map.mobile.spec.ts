@@ -36,9 +36,11 @@ test("I'm here sets the pin, and Lifts near me finds the building", async ({ pag
   await expect(page.getByText("Pin saved")).toBeVisible();
   await expect(page.getByText("Set on site from a phone")).toBeVisible();
 
+  // The field home sends office roles (this Global Admin) to the CRM (Max
+  // 2026-12-19), so open "Lifts near me" directly.
   await page.goto("/en/m");
-  await page.getByRole("link", { name: "Lifts near me" }).click();
-  await expect(page).toHaveURL(/\/en\/m\/map$/);
+  await expect(page).not.toHaveURL(/\/en\/m$/);
+  await page.goto("/en/m/map");
   await page.getByRole("button", { name: "Find me" }).click();
   const nearest = page.getByRole("link", { name: new RegExp(internalCode) }).first();
   await expect(nearest).toBeVisible();
