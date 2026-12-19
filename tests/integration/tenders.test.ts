@@ -206,7 +206,7 @@ describeWithDb("tenders", () => {
     ]);
     await expect(
       saveParticipation(db, buyer, { id, version: 1, status: "withdrawn" }, deps),
-    ).rejects.toMatchObject({ code: "stale" });
+    ).rejects.toMatchObject({ code: "stale_participation" });
 
     await expect(
       decideTender(
@@ -235,7 +235,7 @@ describeWithDb("tenders", () => {
     );
     await expect(
       decideTender(db, buyer, { id, version: 1, decision: "suggested" }, deps),
-    ).rejects.toMatchObject({ code: "stale" });
+    ).rejects.toMatchObject({ code: "stale_tender" });
     expect((await listTenders(db, buyer, { tab: "declined" }, deps)).rows).toHaveLength(1);
     await decideTender(db, buyer, { id, version: 2, decision: "suggested" }, deps);
     const back = await getTender(db, buyer, { id }, deps);
@@ -256,7 +256,7 @@ describeWithDb("tenders", () => {
     );
     await expect(
       updateTenderSettings(db, admin, { version, lookbackDays: 30, platforms: ["x"] }, deps),
-    ).rejects.toMatchObject({ code: "stale" });
+    ).rejects.toMatchObject({ code: "stale_tender_settings" });
     await expect(addTenderRule(db, admin, { kind: "cpv", value: "lift" }, deps)).rejects.toThrow();
     const { id } = await addTenderRule(db, admin, { kind: "keyword", value: "ascensorist*" }, deps);
     await setTenderRuleActive(db, admin, { id, active: false });
@@ -281,9 +281,12 @@ describeWithDb("tenders", () => {
     await db.execute(
       sql`UPDATE tenders.sync_state SET started_at = ${NOW.toISOString()}, finished_at = NULL`,
     );
+    expect((await getTenderSettings(db, admin, deps)).running).toBe(true);
     await expect(requestTenderSync(db, admin, deps)).rejects.toMatchObject({
       code: "tenders_sync_running",
     });
+    const later = { now: () => new Date(NOW.getTime() + 3 * 3_600_000) };
+    expect((await getTenderSettings(db, admin, later)).running).toBe(false);
   });
 
   it("tells deciders about new suggestions and the lead about deadlines", async () => {

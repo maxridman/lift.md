@@ -61,7 +61,8 @@ export const saveParticipationSchema = z
     guaranteeBani: baniSchema.nullish(),
     guaranteeBank: optText(200),
     guaranteeDueOn: z.iso.date().nullish(),
-    submittedAt: z.iso.datetime({ offset: true }).nullish(),
+    /** The day the bid went in (the form), or an exact time. */
+    submittedAt: z.union([z.iso.date(), z.iso.datetime({ offset: true })]).nullish(),
     notes: optText(MAX_NOTE),
     lots: z
       .array(
@@ -76,14 +77,14 @@ export const saveParticipationSchema = z
   })
   .refine((v) => v.status === "preparing" || v.status === "withdrawn" || !!v.submittedAt, {
     path: ["submittedAt"],
-    message: "tender_submitted_at_required",
+    message: "errors.tenderSubmittedAt",
   });
 
 export const addRuleSchema = z
   .object({ kind: z.enum(RULE_KINDS), value: z.string().trim().min(2).max(MAX_KEYWORD) })
   .refine((v) => v.kind !== "cpv" || /^[0-9]{8}(-[0-9])?$/.test(v.value), {
     path: ["value"],
-    message: "tender_rule_bad_cpv",
+    message: "errors.tenderRuleCpv",
   });
 
 export const setRuleActiveSchema = z.object({ id: z.uuid(), active: z.boolean() });
@@ -91,9 +92,19 @@ export const setRuleActiveSchema = z.object({ id: z.uuid(), active: z.boolean() 
 export const updateTenderSettingsSchema = z.object({
   version,
   lookbackDays: z.number().int().min(1).max(MAX_LOOKBACK_DAYS),
-  platforms: z
-    .array(z.string().trim().min(1).max(MAX_PLATFORM))
-    .min(1)
-    .max(MAX_PLATFORMS)
-    .transform((list) => [...new Set(list)]),
+  /** A list, or one per line (the settings form). */
+  platforms: z.preprocess(
+    (v) =>
+      typeof v === "string"
+        ? v
+            .split(/\r?\n/)
+            .map((x) => x.trim())
+            .filter(Boolean)
+        : v,
+    z
+      .array(z.string().trim().min(1).max(MAX_PLATFORM))
+      .min(1)
+      .max(MAX_PLATFORMS)
+      .transform((list) => [...new Set(list)]),
+  ),
 });

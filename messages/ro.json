@@ -373,6 +373,18 @@
       "failed": "Eșuat",
       "unknown": "Verificați Imprimanta",
       "cancelled": "Anulat"
+    },
+    "tender": {
+      "suggested": "Sugerată",
+      "participate": "Participăm",
+      "declined": "Refuzată"
+    },
+    "tenderBid": {
+      "preparing": "În pregătire",
+      "submitted": "Depusă",
+      "won": "Câștigată",
+      "lost": "Pierdută",
+      "withdrawn": "Retrasă"
     }
   },
   "errors": {
@@ -418,7 +430,9 @@
     "periodOrder": "Sfârșitul perioadei nu poate fi înaintea începutului",
     "contactRequired": "Introduceți un telefon sau un email",
     "templateField": "Câmp necunoscut între acolade. Folosiți doar câmpurile de sub text.",
-    "stageOnlyForStage": "Doar o notificare de etapă poate indica o etapă."
+    "stageOnlyForStage": "Doar o notificare de etapă poate indica o etapă.",
+    "tenderSubmittedAt": "Introduceți ziua depunerii ofertei.",
+    "tenderRuleCpv": "Un cod CPV are 8 cifre, de exemplu 42416000 sau 42416000-6."
   },
   "emails": {
     "signature": "lift.md Operations",
@@ -585,7 +599,9 @@
     "installationRoster": "Grafic montaj",
     "groupInstallation": "Montaj",
     "materialRequests": "Cereri De Materiale",
-    "notificationTemplates": "Șabloane de notificare"
+    "notificationTemplates": "Șabloane de notificare",
+    "tenders": "Licitații",
+    "tenderSettings": "Licitații"
   },
   "problems": {
     "forbidden": "Nu aveți drept pentru această acțiune.",
@@ -863,7 +879,15 @@
     "stale_template": "Altcineva a modificat acest șablon între timp. Reîncărcați pagina și încercați din nou.",
     "message_too_long": "Cu câmpurile completate, textul este prea lung (un SMS are cel mult 480 de caractere). Scurtați șablonul.",
     "recently_sent": "Acest mesaj a fost trimis clientului acum câteva minute. Așteptați 10 minute pentru a-l retrimite.",
-    "already_postponed": "Această notificare este deja amânată, cu o sarcină de trimitere."
+    "already_postponed": "Această notificare este deja amânată, cu o sarcină de trimitere.",
+    "stale_tender": "Cineva a modificat această licitație între timp. Reîncărcați și încercați din nou.",
+    "stale_participation": "Cineva a modificat participarea între timp. Reîncărcați și încercați din nou.",
+    "stale_tender_settings": "Cineva a modificat setările licitațiilor între timp. Reîncărcați și încercați din nou.",
+    "tender_already_submitted": "Oferta noastră este deja depusă, deci licitația nu poate fi refuzată sau întoarsă la sugestii.",
+    "tender_not_participating": "Alegeți Participăm înainte de a completa participarea.",
+    "tender_unknown_lot": "Acest lot nu face parte din licitație.",
+    "tender_lead_no_access": "Această persoană nu lucrează cu licitațiile.",
+    "tenders_sync_running": "O citire MTender este deja în curs."
   },
   "users": {
     "title": "Utilizatori",
@@ -4852,5 +4876,151 @@
       "emptyHint": "Aici apar persoanele cu rolul Montaj (sau dreptul de membru al echipei de montaj)."
     },
     "cancelEntry": "Anulează intrarea"
+  },
+  "tenders": {
+    "title": "Licitații",
+    "description": "Licitații publice din MTender pentru ascensoare, scări rulante, trotuare rulante și platforme de ridicare. Achizițiile decid unde participăm.",
+    "tender": "Licitație",
+    "buyer": "Autoritate contractantă",
+    "buyerIdno": "IDNO autoritate",
+    "region": "Localitate",
+    "value": "Valoare estimată",
+    "bidDeadline": "Termen depunere",
+    "enquiryDeadline": "Clarificări până la",
+    "published": "Publicată",
+    "method": "Procedură",
+    "sourceStatus": "Statut în MTender",
+    "ocid": "ID MTender",
+    "cpv": "CPV",
+    "status": "Statut",
+    "lead": "Responsabil",
+    "declineReason": "Motiv",
+    "onMtender": "Sursă",
+    "openOnMtender": "Deschide în MTender",
+    "openOnMtenderFor": "Deschide {title} în MTender",
+    "daysLeft": "{count, plural, =0 {Astăzi} one {# zi rămasă} few {# zile rămase} other {# de zile rămase}}",
+    "search": "Căutare după titlu, autoritate, localitate",
+    "limited": "Se afișează primele {count}. Căutați pentru a restrânge lista.",
+    "tabs": {
+      "suggestions": "Sugestii",
+      "participating": "Participăm",
+      "declined": "Refuzate",
+      "closed": "Închise"
+    },
+    "empty": {
+      "suggestions": "Nicio sugestie deschisă",
+      "participating": "Nu participăm la nicio licitație",
+      "declined": "Nicio licitație refuzată",
+      "closed": "Nicio licitație închisă"
+    },
+    "emptyHint": {
+      "suggestions": "CRM-ul citește MTender o dată pe zi și afișează aici licitațiile potrivite.",
+      "participating": "Aici apar licitațiile la care alegeți să participați.",
+      "declined": "Aici apar licitațiile refuzate, cu motivul.",
+      "closed": "Aici apar licitațiile expirate și ofertele încheiate."
+    },
+    "details": "Detalii",
+    "why": "Sugerată pentru",
+    "tenderDescription": "Descriere",
+    "decision": "Decizie",
+    "decidedAt": "Decis la",
+    "decisions": {
+      "suggested": "Sugerată",
+      "participate": "Participăm",
+      "declined": "Refuzată"
+    },
+    "reasons": {
+      "not_our_profile": "Nu e profilul nostru",
+      "too_far": "Prea departe",
+      "deadline_too_short": "Termen prea scurt",
+      "price": "Preț",
+      "other": "Altul"
+    },
+    "note": "Notă",
+    "participate": "Participăm",
+    "decline": "Refuză",
+    "undo": "Înapoi la sugestii",
+    "fillIn": "Completează participarea",
+    "closedHint": "Termenul de depunere a trecut, licitația este închisă.",
+    "outcomeHint": {
+      "won": "MTender arată atribuirea către noi. Setați statutul Câștigată dacă este corect.",
+      "lost": "MTender arată atribuirea către alt ofertant. Setați statutul Pierdută dacă este corect."
+    },
+    "participation": "Participarea noastră",
+    "bidStatus": "Statut ofertă",
+    "platform": "Platformă",
+    "submittedOn": "Depusă la",
+    "submittedOnHint": "Necesar după depunerea ofertei.",
+    "guarantee": "Garanția ofertei",
+    "guaranteeBank": "Banca garanției",
+    "guaranteeDueOn": "Garanție valabilă până la",
+    "vatIncluded": "cu TVA",
+    "vatExcluded": "fără TVA",
+    "notes": "Note",
+    "lots": "Loturi",
+    "items": "Poziții",
+    "documents": "Documente",
+    "noDocuments": "Niciun document publicat.",
+    "awards": "Atribuiri",
+    "awardWon": "atribuit",
+    "wholeTender": "Toată licitația",
+    "prices": "Prețurile noastre",
+    "price": "Preț",
+    "participateTitle": "Participăm la această licitație",
+    "participateIntro": "Licitația trece la Participăm și participarea poate fi completată.",
+    "participating": "Marcată ca participăm.",
+    "declineTitle": "Refuză această licitație",
+    "declined": "Licitație refuzată.",
+    "undoTitle": "Întoarceți la sugestii?",
+    "undoDescription": "Decizia se șterge. O participare nedepusă rămâne și revine dacă alegeți din nou Participăm.",
+    "undone": "Înapoi în sugestii.",
+    "fillInIntro": "Responsabil, platformă, prețuri pe loturi și garanția ofertei.",
+    "saved": "Participare salvată.",
+    "bidStatuses": {
+      "preparing": "În pregătire",
+      "submitted": "Depusă",
+      "won": "Câștigată",
+      "lost": "Pierdută",
+      "withdrawn": "Retrasă"
+    },
+    "settings": {
+      "title": "Setări licitații",
+      "description": "Ce caută citirea zilnică din MTender și unde depunem oferte.",
+      "runNow": "Rulează acum",
+      "queued": "MTender va fi citit imediat.",
+      "feedOff": "Citirea MTender este oprită pe acest server (TENDER_FEED).",
+      "lastError": "Ultima citire a eșuat",
+      "lastRun": "Ultima citire",
+      "lastOk": "Ultima citire reușită",
+      "finished": "Încheiată",
+      "running": "În curs",
+      "counts": "Rezultat",
+      "countsValue": "{read} citite, {matched} potrivite, {created} noi, {updated} actualizate, {failed} eșuate",
+      "general": "Perioadă și platforme",
+      "edit": "Editează",
+      "lookbackDays": "Prima citire în urmă",
+      "days": "{count, plural, one {# zi} few {# zile} other {# de zile}}",
+      "platforms": "Platforme de depunere",
+      "rules": "Reguli de căutare",
+      "noRules": "Nicio regulă",
+      "rulesHint": "O licitație este sugerată când un cod CPV sau un cuvânt cheie apare în titlu, descriere, loturi sau poziții. Un * la sfârșit acceptă orice terminație.",
+      "addRule": "Adaugă regulă",
+      "value": "Cod sau cuvânt",
+      "kind": "Tip",
+      "kinds": {
+        "cpv": "Cod CPV",
+        "keyword": "Cuvânt cheie"
+      },
+      "active": "Folosită",
+      "activeFor": "Folosește {value}",
+      "switchedOn": "Regulă activată.",
+      "switchedOff": "Regulă dezactivată.",
+      "saved": "Setări salvate.",
+      "lookbackHint": "Cât de departe în urmă merge prima citire, până la {max} de zile.",
+      "platformsHint": "Câte una pe rând.",
+      "ruleIntro": "Regula nouă se folosește de la următoarea citire.",
+      "valueHint": "Română sau rusă; literele cu sau fără diacritice se potrivesc la fel.",
+      "ruleAdded": "Regulă adăugată."
+    }
   }
 }

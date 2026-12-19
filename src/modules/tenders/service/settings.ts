@@ -53,11 +53,20 @@ export type TenderSettings = {
   setting: SettingRow;
   rules: RuleRow[];
   sync: SyncStateRow;
+  /** A read started and hasn't finished (one older than two hours counts as dead). */
+  running: boolean;
 };
+
+const STALE_RUN_MS = 2 * 3_600_000;
+const isRunning = (state: SyncStateRow, now: Date): boolean =>
+  state.startedAt !== null &&
+  (state.finishedAt === null || state.finishedAt < state.startedAt) &&
+  now.getTime() - state.startedAt.getTime() < STALE_RUN_MS;
 
 export async function getTenderSettings(
   db: DbExecutor,
   ctx: ActorContext,
+  deps: Deps = {},
 ): Promise<TenderSettings> {
   authorize(ctx, SETTINGS);
   const [setting, rules, sync] = await Promise.all([
@@ -65,7 +74,7 @@ export async function getTenderSettings(
     selectRules(db),
     selectSyncState(db, SOURCE),
   ]);
-  return { setting, rules, sync };
+  return { setting, rules, sync, running: isRunning(sync, clock(deps)) };
 }
 
 export async function updateTenderSettings(
@@ -85,7 +94,7 @@ export async function updateTenderSettings(
       updatedBy: by,
       updatedAt: clock(deps),
     });
-    if (!ok) throw new Conflict("stale");
+    if (!ok) throw new Conflict("stale_tender_settings");
     await recordAudit(tx, ctx, {
       action: "tenders.settings.updated",
       entityType: "tender_setting",
@@ -158,11 +167,7 @@ export async function requestTenderSync(
   const now = clock(deps);
   await inTransaction(db, async (tx) => {
     const state = await selectSyncState(tx, SOURCE, { lock: true });
-    const running =
-      state.startedAt !== null && (state.finishedAt === null || state.finishedAt < state.startedAt);
-    if (running && now.getTime() - state.startedAt!.getTime() < 2 * 3_600_000) {
-      throw new Conflict("tenders_sync_running");
-    }
+    if (isRunning(state, now)) throw new Conflict("tenders_sync_running");
     await recordAudit(tx, ctx, {
       action: "tenders.sync.requested",
       entityType: "tender_sync",

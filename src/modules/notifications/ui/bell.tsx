@@ -134,7 +134,7 @@ export function useBellItems(items: readonly NotificationItem[]): BellItem[] {
               title: String(n.data.title ?? ""),
               days: Number(n.data.days ?? 0),
             }),
-            href: UUID.test(tenderId) ? `/procurement/tenders?tender=${tenderId}` : undefined,
+            href: UUID.test(tenderId) ? `/procurement/tenders/${tenderId}` : undefined,
           };
         }
         if (n.template === "printing.job.failed") {

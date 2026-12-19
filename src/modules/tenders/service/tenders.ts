@@ -187,13 +187,15 @@ export async function decideTender(
   await inTransaction(db, async (tx) => {
     const row = await selectTender(tx, data.id, { lock: true });
     if (!row) throw new NotFound();
-    if (row.version !== data.version) throw new Conflict("stale");
+    if (row.version !== data.version) throw new Conflict("stale_tender");
     const participation = await selectParticipation(tx, row.id, { lock: true });
     if (data.decision !== "participate" && participation && participation.status !== "preparing") {
       throw new Conflict("tender_already_submitted");
     }
     const fields = decisionFields(data, by, now);
-    if (!(await updateDecision(tx, row.id, row.version, fields, now))) throw new Conflict("stale");
+    if (!(await updateDecision(tx, row.id, row.version, fields, now))) {
+      throw new Conflict("stale_tender");
+    }
     if (data.decision === "participate" && !participation) {
       await insertParticipation(tx, {
         tenderId: row.id,
@@ -214,6 +216,10 @@ export async function decideTender(
     });
   });
 }
+
+/** A day alone is stored at noon UTC, which is the same day in Chisinau. */
+const submittedAtOf = (value: string | null | undefined): Date | null =>
+  value ? new Date(value.length === 10 ? `${value}T12:00:00Z` : value) : null;
 
 /** The procurement department's participation: lead, lots and prices, guarantee, platform, status. */
 export async function saveParticipation(
@@ -240,7 +246,7 @@ export async function saveParticipation(
     if (row.decision !== "participate") throw new Conflict("tender_not_participating");
     const before = await selectParticipation(tx, row.id, { lock: true });
     if (!before) throw new Conflict("tender_not_participating");
-    if (before.version !== data.version) throw new Conflict("stale");
+    if (before.version !== data.version) throw new Conflict("stale_participation");
     const lotIds = new Set([WHOLE_TENDER_LOT, ...detailOf(row).lots.map((l) => l.id)]);
     if (data.lots.some((l) => !lotIds.has(l.lotId))) {
       throw new Conflict("tender_unknown_lot", [{ path: "lots", code: "tender_unknown_lot" }]);
@@ -252,13 +258,13 @@ export async function saveParticipation(
       guaranteeBani: data.guaranteeBani ?? null,
       guaranteeBank: data.guaranteeBank,
       guaranteeDueOn: data.guaranteeDueOn ?? null,
-      submittedAt: data.submittedAt ? new Date(data.submittedAt) : null,
+      submittedAt: submittedAtOf(data.submittedAt),
       notes: data.notes,
       updatedBy: by,
       updatedAt: now,
     };
     if (!(await updateParticipationRow(tx, row.id, before.version, fields))) {
-      throw new Conflict("stale");
+      throw new Conflict("stale_participation");
     }
     await upsertParticipationLots(
       tx,
