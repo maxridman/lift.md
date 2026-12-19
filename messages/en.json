@@ -470,6 +470,8 @@
       "identifier": "Email or phone number",
       "identifierHint": "Phone numbers start with +373",
       "password": "Password",
+      "remember": "Remember this device for 30 days",
+      "rememberHint": "Don't tick on a shared computer. Roles with money or user rights still sign out after 12 hours without use.",
       "submit": "Sign in",
       "forgot": "Forgot your password?",
       "invalid": "The email, phone number or password is wrong.",

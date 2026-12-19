@@ -13,7 +13,9 @@ export const REFRESH_AFTER_MS = 5 * 60_000;
 /**
  * How a role signs in (ADR-045): office staff 7 days; office staff with money
  * or user rights also lose the session after 12 h without a request; field
- * staff 30 days. Each role row in identity.role carries one.
+ * staff 30 days. Each role row in identity.role carries one. Plain office
+ * staff may tick "Remember this device for 30 days" at sign-in (Max
+ * 2026-12-19); roles with money or user rights keep their 12 h idle limit.
  */
 export const SESSION_CLASSES = ["office_idle", "office", "field"] as const;
 export type SessionClass = (typeof SESSION_CLASSES)[number];
@@ -35,12 +37,14 @@ export type SessionOrigin = (typeof SESSION_ORIGINS)[number];
 export function sessionPolicy(
   sessionClass: SessionClass,
   origin: SessionOrigin = "password",
+  remember = false,
 ): SessionPolicy {
   if (origin === "telegram") {
     return { lifetimeMs: DAY, idleMs: sessionClass === "office_idle" ? 12 * HOUR : null };
   }
+  const long = sessionClass === "field" || (sessionClass === "office" && remember);
   return {
-    lifetimeMs: sessionClass === "field" ? 30 * DAY : 7 * DAY,
+    lifetimeMs: long ? 30 * DAY : 7 * DAY,
     idleMs: sessionClass === "office_idle" ? 12 * HOUR : null,
   };
 }
@@ -48,15 +52,18 @@ export function sessionPolicy(
 export type SessionCheck =
   { kind: "expired" } | { kind: "idle" } | { kind: "active"; refresh: { expiresAt: Date } | null };
 
+/** The login form sends this header ("1") when "Remember this device" is ticked. */
+export const REMEMBER_DEVICE_HEADER = "x-lift-remember-device";
+
 /** Decides whether a session still holds at `now`, and whether to slide it. */
 export function checkSession(
   sessionClass: SessionClass,
-  session: { expiresAt: Date; lastSeenAt: Date },
+  session: { expiresAt: Date; lastSeenAt: Date; remember?: boolean },
   now: Date,
   origin: SessionOrigin = "password",
 ): SessionCheck {
   if (session.expiresAt.getTime() <= now.getTime()) return { kind: "expired" };
-  const { lifetimeMs, idleMs } = sessionPolicy(sessionClass, origin);
+  const { lifetimeMs, idleMs } = sessionPolicy(sessionClass, origin, session.remember ?? false);
   const quiet = now.getTime() - session.lastSeenAt.getTime();
   if (idleMs !== null && quiet >= idleMs) return { kind: "idle" };
   return {

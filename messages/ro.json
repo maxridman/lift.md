@@ -470,6 +470,8 @@
       "identifier": "E-mail sau număr de telefon",
       "identifierHint": "Numerele de telefon încep cu +373",
       "password": "Parolă",
+      "remember": "Ține-mă minte pe acest dispozitiv 30 de zile",
+      "rememberHint": "Nu bifa pe un calculator comun. Rolurile cu drepturi financiare sau de utilizatori ies totuși după 12 ore fără activitate.",
       "submit": "Intrare",
       "forgot": "Ați uitat parola?",
       "invalid": "E-mailul, telefonul sau parola sunt greșite.",

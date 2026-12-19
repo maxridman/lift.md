@@ -129,6 +129,11 @@ export const session = identitySchema.table(
     userAgent: text("user_agent"),
     /** How the session was opened: a password (with a code for 2FA roles) or Telegram (ADR-066). */
     origin: text("origin").notNull().default("password"),
+    /**
+     * "Remember this device for 30 days" was ticked at sign-in (Max 2026-12-19).
+     * Lengthens only an `office` session; other classes ignore it.
+     */
+    remember: boolean("remember").notNull().default(false),
     ...timestamps,
   },
   (t) => [

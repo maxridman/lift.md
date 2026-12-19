@@ -7,8 +7,9 @@ export type AuthResult = "ok" | "two_factor" | "invalid" | "rate_limited" | "fai
 export async function authPost(
   path: string,
   body: Record<string, string | boolean>,
+  headers: Record<string, string> = {},
 ): Promise<AuthResult> {
-  return (await authRequest(path, body)).result;
+  return (await authRequest(path, body, headers)).result;
 }
 
 /** Seconds until a rate-limited request may be tried again (Better Auth's `X-Retry-After`). */
@@ -21,11 +22,12 @@ function retryAfter(response: Response): number | undefined {
 export async function authRequest(
   path: string,
   body: Record<string, string | boolean>,
+  headers: Record<string, string> = {},
 ): Promise<{ result: AuthResult; retryAfter?: number }> {
   try {
     const response = await fetch(`/api/auth${path}`, {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { ...headers, "content-type": "application/json" },
       body: JSON.stringify(body),
       credentials: "same-origin",
     });

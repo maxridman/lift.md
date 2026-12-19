@@ -35,6 +35,10 @@ Status values: `not started`, `planning`, `in progress`, `in review`, `done`, `b
 
 ## Completed
 
+### Remember this device for 30 days (2026-12-19, ADR-045 amendment)
+
+Max chose "Office roles only". The login page has a "Remember this device for 30 days" checkbox; a plain office role's session then lasts 30 days instead of 7 (`session.remember`, migration `0100`). Admin, Accounting, Management and Global Admin keep 7 days, 2FA and the 12 h idle limit; technicians and installers already had 30 days. The session cookie now lives 30 days for everyone, so the field class's 30 days are no longer cut to 7 by the cookie. Checks: typecheck, lint (0 errors), format, i18n, unit (session policy 9, login form) and auth, Telegram and identity integration tests pass locally (Postgres 16, with a local-only cast in migration 0096; CI uses 17).
+
 ### Telegram notices (2026-12-19, ADR-097)
 
 - **Built:** `describeNotice` shared by the bell and Telegram; event `notifications.notice.created.v1` and subscriber `telegram.bell-notice`; tables `notifications.preference`, `notifications.delivery_setting`, `telegram.notice` (migration `0099`); quiet hours, burst limit and "N more" in `sweepNotices`; Profile Notifications card; ADR-089 task messages now follow the Tasks switch, quiet hours and the limit.
