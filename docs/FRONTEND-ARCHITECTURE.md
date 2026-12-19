@@ -38,6 +38,7 @@ src/app/
       m/elevators/[id]            # field layout, opened from a QR scan
       servicing/ ... billing/ ... admin/ ... settings/profile, settings/preferences
       admin/company-register      # state-register import runs with progress, Run Import Now, Upload Register File (companydir.sync)
+      admin/backups               # Administration > Backups: archive status, dump list, Download (backups.download, ADR-096)
       procurement/tenders         # Tenders: tabs Suggestions / Participating / Declined / Closed with counts, search (tenders.read, ADR-095)
       procurement/tenders/[id]    # one tender: details, why suggested, lots, items, documents, awards; Participate / Decline / Back to Suggestions (tenders.decide), Fill In Participation (tenders.bid)
       procurement/tenders/settings # Administration > Settings > Tenders: rules, look-back, platforms, Run Now (tenders.settings)

@@ -601,7 +601,8 @@
     "materialRequests": "Cereri De Materiale",
     "notificationTemplates": "Șabloane de notificare",
     "tenders": "Licitații",
-    "tenderSettings": "Licitații"
+    "tenderSettings": "Licitații",
+    "backups": "Copii De Rezervă"
   },
   "problems": {
     "forbidden": "Nu aveți drept pentru această acțiune.",
@@ -1073,7 +1074,8 @@
     "billing_deferral_write": "Înregistrează termene noi de plată",
     "billing_deferral_approve": "Aprobă termene noi de plată",
     "notifications_template_manage": "Gestionează șabloanele mesajelor către clienți",
-    "notifications_client_send": "Trimite mesaje clienților (memento-uri, notificări de plată și de etapă)"
+    "notifications_client_send": "Trimite mesaje clienților (memento-uri, notificări de plată și de etapă)",
+    "backups_download": "Descărcarea copiilor de rezervă ale bazei de date"
   },
   "permissionGroups": {
     "identity": "Utilizatori",
@@ -1096,7 +1098,8 @@
     "printing": "Imprimante",
     "tasks": "Sarcini",
     "roster": "Grafice",
-    "notifications": "Mesaje către clienți"
+    "notifications": "Mesaje către clienți",
+    "backups": "Copii de rezervă"
   },
   "register": {
     "form": {
@@ -2681,6 +2684,10 @@
       "tenderChanged": {
         "title": "Licitație modificată în MTender",
         "body": "{title}"
+      },
+      "backupDownloaded": {
+        "title": "Copie De Rezervă Descărcată",
+        "body": "Cineva a descărcat copia de rezervă a bazei de date din {date}. Deschideți Auditul pentru a vedea cine."
       }
     },
     "clientTemplates": {
@@ -5025,5 +5032,20 @@
     "questions": "Întrebări către autoritate",
     "questionsHint": "Clarificările cerute și răspunsurile.",
     "leadLeft": "{name} (nu mai lucrează cu licitațiile)"
+  },
+  "backups": {
+    "title": "Copii De Rezervă",
+    "description": "Copii criptate ale bazei de date, făcute în fiecare noapte în arhiva externă (Cloudflare R2). Fișierele și fotografiile sunt copiate tot acolo.",
+    "takenAt": "Făcută",
+    "size": "Mărime",
+    "download": "Descărcare",
+    "downloadOne": "Descarcă",
+    "empty": "Încă nu există copii",
+    "notConfigured": "Arhiva copiilor de rezervă nu este conectată încă în acest mediu.",
+    "unreachable": "Arhiva nu a putut fi citită acum. Încercați din nou peste câteva minute; dacă se repetă, verificați tokenul R2 doar pentru citire.",
+    "none": "Încă nu există nicio copie în arhivă.",
+    "staleSince": "Nicio copie în ultimele 26 de ore. Ultima a fost făcută {at}. Verificați serviciul de copiere.",
+    "fresh": "Copia de azi-noapte este în arhivă.",
+    "sealedHint": "Fiecare fișier este criptat. Se deschide doar cu cheia păstrată în afara CRM. Fiecare descărcare este înregistrată și toți Global Admin sunt anunțați. Restaurarea se face după ghidul de restaurare, nu din această pagină."
   }
 }

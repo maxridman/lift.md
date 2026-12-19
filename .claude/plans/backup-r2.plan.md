@@ -33,21 +33,21 @@ Only Max holds the encryption key (password manager + paper). Media are not insi
 3. **Me, Railway**: `backup` cron service from `main` (`FINAL_STAGE=backup`, cron `30 23 * * *` UTC), non-secret variables, `BACKUP_ENCRYPTION_KEY` = `1:` + a Railway-generated 43-character base64 secret (32 bytes), never shown to me; Max copies it into his password manager and onto paper.
 4. **First run and drill**: run once by hand; check the sealed dump and file mirror in R2 (names and sizes only); restore that dump into an empty Postgres 17 and compare row counts of `register.client`, `register.building`, `register.elevator`; drill row in the runbook.
 5. **Backups page** (Administration, Backups; about half a day, test-first):
-   - status: last successful run, dump size, a red banner when the last night failed or is missing (the job records each run in a small table, `platform.backup_run`);
+   - status: last successful run, dump size, a red banner when the last night failed or is missing (as built: read from the R2 listing itself, no `platform.backup_run` table; a dump newer than 26 hours counts as last night's);
    - list of dumps (30 daily + monthly) read from R2 with the read-only token;
    - **Download**: a short-lived presigned R2 link to the sealed dump (no bytes through the app server);
-   - **Global Admin only**, new permission `backups.download`; 2FA code asked again before a download; each download audited and an email to Global Admins ("who downloaded which copy, when");
+   - **Global Admin only**, new permission `backups.download`; each download audited and a bell notification to every Global Admin (as built: bell, not email; the 2FA re-ask waits for a step-up check the CRM does not have yet, ADR-068, see ADR-096) ("who downloaded which copy, when");
    - no Restore button (restore stays outside the app, per the runbook).
 6. **Local copy** (instructions for Max's device): Synology or QNAP **Cloud Sync** to R2 (S3-compatible, download only, nightly), or **rclone** + Windows Task Scheduler on a PC; optional monthly offline USB disk. `pnpm backup:fetch` gets a `--from <folder>` option so a restore can start from the local copy instead of R2.
 7. **Clean-up before the real import**: delete the demo leftover files in `lift-files` (about 70 MB; the map stays) after Max's yes.
-8. **Docs**: DEPLOYMENT sections 7 and 11, restore runbook (local copy, Backups page), SECURITY (download permission), DATABASE (`platform.backup_run`), API, PROGRESS; ADR (next free number at merge).
+8. **Docs**: DEPLOYMENT sections 7 and 11, restore runbook (local copy, Backups page), SECURITY (download permission), API, ARCHITECTURE, FRONTEND-ARCHITECTURE, PROGRESS; ADR-096.
 
 ## Acceptance criteria
 
 1. Railway Postgres shows a daily and a weekly schedule.
 2. R2 holds a sealed dump and a file mirror; the dump decrypts with `pnpm backup:fetch` and restores into an empty Postgres 17 with the same row counts for clients, buildings and elevators.
 3. The cron ran on its own the next night.
-4. The Backups page shows that run; a Global Admin downloads the dump after the 2FA prompt; the audit row and the email exist; a user without `backups.download` gets 403 (integration test).
+4. The Backups page shows that run; a Global Admin downloads the dump; the audit row and the bell notification exist; a user without `backups.download` gets 403 (integration test).
 5. Max's device holds the dump and files from R2; a restore drill from the local folder works.
 6. Max confirms the key is in his password manager and on paper.
 7. CI green; typescript, security and database reviews without critical or high findings.
@@ -60,8 +60,8 @@ Only Max holds the encryption key (password manager + paper). Media are not insi
 
 ## Effort
 
-About 1 to 1.5 days (the backup job is built; new: Backups page, run log, `--from` option, instructions, drill).
+About 1 to 1.5 days (the backup job is built; new: Backups page, `--from` option, instructions, drill).
 
 ## Later option (deferred by Max, not built)
 
-A read-only standby CRM at `backupcrm.lift.md` on another managed provider (Render, Frankfurt, about $20 to 30 a month) restoring itself from R2 every night, plus a second, silent Telegram bot in the same groups that stores messages for replay on activation.
+A read-only standby CRM at `bcrm.lift.md` (domain chosen by Max 2026-12-19 16:05 UTC) on another managed provider (Render, Frankfurt, about $20 to 30 a month) restoring itself from R2 every night, plus a second, silent Telegram bot in the same groups that stores messages for replay on activation.

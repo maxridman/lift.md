@@ -127,6 +127,36 @@ const serverEnvSchema = z
       (value) => (value === "" ? undefined : value),
       z.string().min(8).optional(),
     ),
+    // The off-site backup archive, read-only (ADR-096, Administration > Backups): Cloudflare R2
+    // in production. A token with Object Read only on the backup bucket: the app can list and
+    // presign downloads of the sealed dumps, never write or delete. All four unset: no page data.
+    BACKUP_ARCHIVE_S3_ENDPOINT: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z.url({ protocol: /^https?$/ }).optional(),
+    ),
+    BACKUP_ARCHIVE_S3_BUCKET: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z
+        .string()
+        .regex(/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/, { message: "must be a valid bucket name" })
+        .optional(),
+    ),
+    BACKUP_ARCHIVE_S3_ACCESS_KEY: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z.string().min(3).optional(),
+    ),
+    BACKUP_ARCHIVE_S3_SECRET_KEY: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z.string().min(8).optional(),
+    ),
+    // Same value as the backup job's BACKUP_PREFIX: the environment's folder in the archive.
+    BACKUP_PREFIX: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z
+        .string()
+        .regex(/^[a-z][a-z0-9-]{1,30}$/, { message: "lower-case letters, digits and dashes" })
+        .optional(),
+    ),
     // Background map styles, light and dark (ADR-071, `@/platform/map`): an https URL or a
     // same-origin path. Unset uses OpenFreeMap's public styles; their origins join the CSP.
     MAP_STYLE_LIGHT_URL: z.preprocess(

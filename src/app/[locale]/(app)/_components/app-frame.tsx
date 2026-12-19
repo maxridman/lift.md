@@ -9,6 +9,7 @@ import {
   HardHat,
   Settings,
   Wrench,
+  DatabaseBackup,
   DatabaseZap,
   Building,
   Building2,
@@ -434,6 +435,13 @@ export function AppFrame({
             href: "/admin/mail",
             icon: Inbox,
             permission: "mail.inbox.manage",
+          },
+          {
+            id: "backups",
+            label: t("backups"),
+            href: "/admin/backups",
+            icon: DatabaseBackup,
+            permission: "backups.download",
           },
           {
             id: "company-register",

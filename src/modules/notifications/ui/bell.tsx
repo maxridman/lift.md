@@ -116,6 +116,14 @@ export function useBellItems(items: readonly NotificationItem[]): BellItem[] {
             href: UUID.test(requestId) ? `/procurement/requests/${requestId}` : undefined,
           };
         }
+        if (n.template === "backups.dump.downloaded") {
+          return {
+            ...base,
+            title: t("backupDownloaded.title"),
+            body: t("backupDownloaded.body", { date: String(n.data.date ?? "") }),
+            href: "/admin/backups",
+          };
+        }
         if (n.template === "tenders.suggestions.new") {
           return {
             ...base,

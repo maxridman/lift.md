@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 
-import { backupFromEnv, parseBackupEnv } from "./backup";
+import { backupFromEnv, fetchFromEnv, parseBackupEnv } from "./backup";
 
 const key = (v: number) => `${v}:${randomBytes(32).toString("base64")}`;
 const base = {
@@ -80,5 +80,23 @@ describe("backup settings", () => {
       }),
     ).toThrow(/BACKUP_HEARTBEAT_URL/);
     expect(() => parseBackupEnv({ ...base, S3_ENDPOINT: "http://bucket:9000" })).not.toThrow();
+  });
+
+  it("restores from a local copy with only the key and prefix (backup:fetch --from)", async () => {
+    const wiring = fetchFromEnv(
+      {
+        BACKUP_ENCRYPTION_KEY: key(2),
+        BACKUP_PREFIX: "production",
+        BACKUP_S3_ENDPOINT: "nonsense",
+      },
+      "/tmp/no-such-lift-copy",
+    );
+    expect(wiring.prefix).toBe("production");
+    expect([...wiring.keys.keys()]).toEqual([2]);
+    expect(wiring.files).toBeNull();
+    expect(await wiring.offsite.list("production/db/")).toEqual([]);
+    expect(() => fetchFromEnv({ BACKUP_PREFIX: "production" }, "/tmp/x")).toThrow(
+      /BACKUP_ENCRYPTION_KEY/,
+    );
   });
 });
