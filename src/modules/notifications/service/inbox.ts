@@ -5,8 +5,11 @@ import { type ActorContext, authorize, type PermissionCode } from "@/platform/ac
 import { Forbidden } from "@/platform/problem";
 import type { Db, DbExecutor } from "@/platform/db/transaction";
 import { newId } from "@/platform/ids";
+import { emit } from "@/platform/outbox";
 
 import { countUnread, insertNotifications, markRead, selectInbox } from "../db/inbox";
+import { selectBellOff } from "../db/preferences";
+import { TEMPLATE_CATEGORY } from "./categories";
 
 /**
  * In-app notifications (M2 phase 9). Modules notify the holders of a
@@ -187,6 +190,11 @@ const TEMPLATES = {
 export type NotificationTemplate = keyof typeof TEMPLATES;
 export const NOTIFICATION_TEMPLATES = Object.keys(TEMPLATES) as NotificationTemplate[];
 
+/** The permission each template needs, to read and to receive it. */
+export const NOTIFICATION_PERMISSIONS = Object.fromEntries(
+  NOTIFICATION_TEMPLATES.map((tpl) => [tpl, TEMPLATES[tpl].permission]),
+) as Record<NotificationTemplate, PermissionCode>;
+
 export interface NotificationItem {
   id: string;
   template: string;
@@ -209,11 +217,7 @@ export async function notifyPermissionHolders<T extends NotificationTemplate>(
   authorize(ctx, spec.permission);
   const data = spec.data.parse(input.data) as Record<string, string | number>;
   const users = await listPermissionHolders(db, ctx, { permission: spec.permission });
-  await insertNotifications(
-    db,
-    users.map((userId) => ({ id: newId(), userId, template: input.template, data })),
-  );
-  return users.length;
+  return deliverNotices(db, ctx, input.template, data, users);
 }
 
 /**
@@ -234,10 +238,53 @@ export async function notifyUsers<T extends NotificationTemplate>(
   if (wanted.size === 0) return 0;
   const holders = await listPermissionHolders(db, ctx, { permission: spec.permission });
   const users = holders.filter((id) => wanted.has(id));
+  return deliverNotices(db, ctx, input.template, data, users);
+}
+
+/**
+ * `notifications.notice.created.v1` (ADR-097): one per recipient, so the
+ * Telegram bot can tell them too. Payload {userId, template, data,
+ * notificationId}: the bell's own ids and display values; `notificationId`
+ * is null when the person switched this kind off in the bell.
+ */
+export const NOTICE_CREATED = "notifications.notice.created.v1";
+
+/**
+ * Writes the bell rows (skipping people who switched this kind of notice
+ * off in the bell) and one event per recipient. Returns how many people
+ * were told, in the bell or not.
+ */
+async function deliverNotices(
+  db: DbExecutor,
+  ctx: ActorContext,
+  template: NotificationTemplate,
+  data: Record<string, string | number>,
+  users: readonly string[],
+): Promise<number> {
+  const bellOff = await selectBellOff(db, users, TEMPLATE_CATEGORY[template]);
+  const rows = users.map((userId) => ({
+    userId,
+    notificationId: bellOff.has(userId) ? null : newId(),
+  }));
   await insertNotifications(
     db,
-    users.map((userId) => ({ id: newId(), userId, template: input.template, data })),
+    rows.flatMap((r) =>
+      r.notificationId ? [{ id: r.notificationId, userId: r.userId, template, data }] : [],
+    ),
   );
+  // A Telegram copy that itself gave up gets no Telegram copy of its alert: a broken
+  // queue would otherwise chain alert after alert.
+  if (template === "platform.outbox.gave_up" && data.eventType === NOTICE_CREATED) {
+    return users.length;
+  }
+  for (const r of rows) {
+    await emit(db, ctx, {
+      type: NOTICE_CREATED,
+      aggregateType: "notification",
+      aggregateId: r.notificationId ?? r.userId,
+      payload: { userId: r.userId, template, data, notificationId: r.notificationId },
+    });
+  }
   return users.length;
 }
 

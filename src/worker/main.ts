@@ -42,6 +42,7 @@ import {
   sweepOpenVisits,
   sweepAutoClose,
   sweepVisitChats,
+  sweepNotices,
   sweepWordlessMedia,
   sweepUnstructuredReports,
 } from "@/modules/telegram";
@@ -106,6 +107,7 @@ import {
   processUpdateHandler,
   registerBot,
   sendHandler,
+  bellNoticeHandler,
   taskNoticeHandler,
 } from "./handlers/telegram";
 import { transcribeVisitHandler } from "./handlers/servicing";
@@ -204,6 +206,11 @@ async function main(): Promise<void> {
   await boss.work(VISIT_RECORDED_SUBSCRIBER, async ([job]) => {
     if (!job) return;
     log.info({ jobId: job.id, outcome: await visitRecorded(job) }, "visit into roster");
+  });
+  const bellNotice = bellNoticeHandler(db, { appUrl: env.APP_URL });
+  await boss.work("telegram.bell-notice", async ([job]) => {
+    if (!job) return;
+    log.info({ jobId: job.id, outcome: await bellNotice(job) }, "bell notice to Telegram");
   });
   const taskNotice = taskNoticeHandler(db);
   await boss.work("telegram.task-notice", async ([job]) => {
@@ -603,6 +610,10 @@ async function main(): Promise<void> {
     sweepVisitChats(db)
       .then((cleaned) => cleaned && log.info({ cleaned }, "closed visit chats cleaned"))
       .catch((error: unknown) => log.error({ err: error }, "visit chat sweep failed"));
+    // Notices held for quiet hours, "N more" after a burst, 30-day cleanup (ADR-097).
+    sweepNotices(db, { appUrl: env.APP_URL })
+      .then((done) => (done.released || done.summaries) && log.info(done, "telegram notices swept"))
+      .catch((error: unknown) => log.error({ err: error }, "telegram notice sweep failed"));
   }, 60_000);
 
   // Once a night (from 02:00 Chisinau), checked hourly; one worker runs it.

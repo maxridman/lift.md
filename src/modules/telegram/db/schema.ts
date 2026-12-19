@@ -678,3 +678,39 @@ export const queryTask = telegramSchema.table(
       .where(sql`${t.visitId} IS NOT NULL`),
   ],
 );
+
+/**
+ * A notice for a person's private chat (ADR-097): a CRM bell notice or a
+ * task message. `held` waits for the end of the person's quiet hours
+ * (`send_after`); `sent` was queued (it counts towards the burst limit);
+ * `folded` was over the limit and waits for one "N more" message, after
+ * which it is `summarized`; `dropped` was held but the person was unlinked,
+ * deactivated or lost the right before it could go. The id is the outbound cause id, so a notice is
+ * queued once. Rows older than 30 days are deleted.
+ */
+export const notice = telegramSchema.table(
+  "notice",
+  {
+    id: uuid().primaryKey(),
+    userId: uuid("user_id").notNull(),
+    tgChatId: bigint("tg_chat_id", { mode: "number" }).notNull(),
+    text: text().notNull(),
+    keyboard: jsonb(),
+    /** The right the notice needs; checked again when a held notice is released. */
+    permission: text(),
+    state: text().notNull(),
+    sendAfter: timestamp("send_after", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check("notice_state_ck", sql`${t.state} IN ('held','sent','folded','summarized','dropped')`),
+    check("notice_held_ck", sql`(${t.state} = 'held') = (${t.sendAfter} IS NOT NULL)`),
+    check("notice_text_ck", sql`length(${t.text}) BETWEEN 1 AND 4096`),
+    index("notice_user_idx").on(t.userId, t.state, t.updatedAt),
+    index("notice_held_idx")
+      .on(t.sendAfter)
+      .where(sql`${t.state} = 'held'`),
+    index("notice_created_idx").on(t.createdAt),
+  ],
+);

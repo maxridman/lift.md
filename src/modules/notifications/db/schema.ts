@@ -1,5 +1,17 @@
 import { sql } from "drizzle-orm";
-import { check, index, integer, jsonb, pgSchema, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  check,
+  index,
+  integer,
+  jsonb,
+  pgSchema,
+  primaryKey,
+  smallint,
+  text,
+  timestamp,
+  uuid,
+} from "drizzle-orm/pg-core";
 
 import { bytea } from "@/platform/db/schema";
 
@@ -190,5 +202,70 @@ export const clientMessage = notificationsSchema.table(
     check("client_message_recipients_ck", sql`jsonb_typeof(${t.recipients}) = 'array'`),
     index("client_message_client_idx").on(t.clientId, t.createdAt.desc()),
     index("client_message_related_idx").on(t.relatedType, t.relatedId),
+  ],
+);
+
+/**
+ * Kinds of bell notices a person can switch on or off (ADR-097). Each bell
+ * template belongs to exactly one (`service/categories.ts`).
+ */
+export const NOTICE_CATEGORIES = [
+  "tasks",
+  "procurement",
+  "tenders",
+  "sales",
+  "billing",
+  "field",
+  "technical",
+] as const;
+export type NoticeCategory = (typeof NOTICE_CATEGORIES)[number];
+
+/**
+ * A person's own choice per kind of notice (ADR-097): in the CRM bell and in
+ * Telegram. No row means both on. The person's own preference: no audit row.
+ */
+export const preference = notificationsSchema.table(
+  "preference",
+  {
+    userId: uuid("user_id").notNull(),
+    category: text().$type<NoticeCategory>().notNull(),
+    bell: boolean().notNull().default(true),
+    telegram: boolean().notNull().default(true),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.category] }),
+    check(
+      "preference_category_ck",
+      sql`${t.category} IN ('tasks','procurement','tenders','sales','billing','field','technical')`,
+    ),
+  ],
+);
+
+/**
+ * When a person's Telegram notices may arrive (ADR-097): quiet hours in
+ * Chisinau minutes of the day (30-minute steps; From after To spans
+ * midnight) and at most `burst_limit` messages in 10 minutes (NULL: no
+ * limit). No row means the defaults (quiet 20:00 to 08:00, limit 5).
+ */
+export const deliverySetting = notificationsSchema.table(
+  "delivery_setting",
+  {
+    userId: uuid("user_id").primaryKey(),
+    quietEnabled: boolean("quiet_enabled").notNull().default(true),
+    quietFrom: smallint("quiet_from").notNull().default(1200),
+    quietTo: smallint("quiet_to").notNull().default(480),
+    burstLimit: smallint("burst_limit"),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check(
+      "delivery_setting_quiet_ck",
+      sql`${t.quietFrom} BETWEEN 0 AND 1410 AND ${t.quietFrom} % 30 = 0 AND ${t.quietTo} BETWEEN 0 AND 1410 AND ${t.quietTo} % 30 = 0 AND ${t.quietFrom} <> ${t.quietTo}`,
+    ),
+    check(
+      "delivery_setting_burst_ck",
+      sql`${t.burstLimit} IS NULL OR ${t.burstLimit} IN (3, 5, 10)`,
+    ),
   ],
 );

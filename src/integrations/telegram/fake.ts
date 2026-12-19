@@ -2,16 +2,37 @@
  * Fake for the telegram-intake `TelegramGateway` port: records what the bot
  * sent; files are served from an in-memory map.
  */
-type InlineKeyboard = readonly (readonly { text: string; data: string }[])[];
+type InlineButton = { text: string; data: string } | { text: string; url: string };
+type InlineKeyboard = readonly (readonly InlineButton[])[];
+
+/**
+ * A recorded button: a press keeps its `data`; a link button is recorded
+ * with `url` and `data` "url:<url>", so tests read every button's data.
+ */
+export interface SentButton {
+  text: string;
+  data: string;
+  url?: string;
+}
 
 export interface SentMessage {
   chatId: number;
   text: string;
   replyTo?: number;
-  keyboard?: InlineKeyboard;
+  keyboard?: readonly (readonly SentButton[])[];
   messageId: number;
   /** An edit of an earlier message (a visit's live card), recorded as its new state. */
   edited?: true;
+}
+
+function record(keyboard: InlineKeyboard): SentButton[][] {
+  return keyboard.map((row) =>
+    row.map((b) =>
+      "url" in b
+        ? { text: b.text, data: `url:${b.url}`, url: b.url }
+        : { text: b.text, data: b.data },
+    ),
+  );
 }
 
 export function createFakeTelegram() {
@@ -52,7 +73,14 @@ export function createFakeTelegram() {
         throw new Error("Telegram unavailable");
       }
       nextId += 1;
-      sent.push({ chatId, text, ...options, messageId: nextId });
+      const { keyboard, ...rest } = options;
+      sent.push({
+        chatId,
+        text,
+        ...rest,
+        ...(keyboard ? { keyboard: record(keyboard) } : {}),
+        messageId: nextId,
+      });
       return { messageId: nextId };
     },
     async answerCallback(callbackId: string, text?: string) {
@@ -68,7 +96,13 @@ export function createFakeTelegram() {
           gone: true,
         });
       }
-      sent.push({ chatId, text, ...(keyboard ? { keyboard } : {}), messageId, edited: true });
+      sent.push({
+        chatId,
+        text,
+        ...(keyboard ? { keyboard: record(keyboard) } : {}),
+        messageId,
+        edited: true,
+      });
     },
     async deleteMessage(chatId: number, messageId: number) {
       deleted.push({ chatId, messageId });
