@@ -485,14 +485,14 @@ Plan: [audit-log-page.plan.md](../.claude/plans/audit-log-page.plan.md), confirm
 
 **Outcome:** every CRM window has a Help tab (what it is for, a screenshot with numbered markers, step-by-step scenarios, statuses, common mistakes, company notes); staff see each CRM version's changes and company news on Overview, Home and the phone home; anyone can send an improvement request that the Global Admin plans into the next update.
 
-**Plan:** [news-and-help.plan.md](../.claude/plans/news-and-help.plan.md), confirmed by Max 2026-12-20 ("Строй"); step 1 (Help tab, help centre, first article), step 2 (automatic screenshots with numbered markers), step 3 (improvement requests) and step 4 (News) built.
+**Plan:** [news-and-help.plan.md](../.claude/plans/news-and-help.plan.md), confirmed by Max 2026-12-20 ("Строй"); step 1 (Help tab, help centre, first article), step 2 (automatic screenshots with numbered markers), step 3 (improvement requests), step 4 (News) and step 5 (articles for the 15 main windows) built.
 
 **Acceptance criteria:**
 - [x] 1. Every page under `(app)` and `m` has an article or is on the backlog list; the test fails for a new page without one. *(`help/coverage.test.ts`)*
 - [ ] 2. The Help tab shows the current page's article in the reader's language and the URL keeps it; `/help` search finds articles in ro, ru and en. *(component tests, e2e `help.spec.ts`)*
 - [x] 3. Without a page's permission its article is hidden in the tab, search and `/help/<id>`. *(`help/service/read.test.ts`: the services need no database, so a unit test covers it; `/help/[id]` answers 404 on null)*
 - [x] 4. `pnpm help:screens` produces every screenshot and marker file the articles name, in three languages. *(command result, file test)*
-- [ ] 5. The 15 most used windows have full articles in three languages with screenshots. *(file test + Max reads three)*
+- [ ] 5. The 15 most used windows have full articles in three languages with screenshots. *(file test + Max reads three)* *(built in step 5, `help/coverage.test.ts` and `help/screens.test.ts` pass; waits for Max to read three)*
 - [x] 6. Any staff member sends an improvement request from a Help tab with the window filled in; the Global Admin moves it through the statuses; the author is notified at each step; colleagues can support it. *(integration + e2e)* *(`tests/integration/suggestions.test.ts`, `tests/e2e/suggestions.spec.ts`, passed locally 2026-12-20)*
 - [x] 7. "Copy as task list" gives the planned requests as text; a done request shows "suggested by" in its version news. *(unit + integration)* *(`engine/suggestions.test.ts`; "suggested by" on the version page and the What's new dialog, `tests/integration/news.test.ts`, passed locally 2026-12-20)*
 - [x] 8. One version news item lists all its changes, appears once deployed, and the "What's new" dialog shows it once per person. *(unit, integration, component)* *(`news/engine/news.test.ts`, `news/releases/releases.test.ts`, `tests/integration/news.test.ts`; the dialog skips people who joined after the version's day, ADR-100 as built, step 4)*

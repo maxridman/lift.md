@@ -110,6 +110,21 @@ describe("FieldHomeScreen (ADR-066)", () => {
     expect(screen.queryByRole("menuitem", { name: /full CRM/ })).toBeNull();
   });
 
+  it("opens the phone's help and the improvement request form from the account menu (ADR-100)", async () => {
+    const { unmount } = renderHome({
+      account: { name: "Ion Rusu", fullCrm: false, help: true, suggest: true },
+    });
+    await userEvent.click(screen.getByRole("button", { name: "user menu" }));
+    expect(await screen.findByRole("menuitem", { name: /^Help/ })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: /Suggest an Improvement/ })).toBeInTheDocument();
+    unmount();
+    renderHome({ account: { name: "Ion Rusu", fullCrm: false } });
+    await userEvent.click(screen.getByRole("button", { name: "user menu" }));
+    await screen.findByRole("menuitem", { name: /Profile/ });
+    expect(screen.queryByRole("menuitem", { name: /^Help/ })).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: /Suggest an Improvement/ })).toBeNull();
+  });
+
   it("leaves out sections the user has no access to", () => {
     renderHome({ lifts: null, tasks: null });
     expect(screen.queryByText("Lifts needing attention")).not.toBeInTheDocument();

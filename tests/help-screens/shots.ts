@@ -1,5 +1,20 @@
 import type { Locator, Page } from "@playwright/test";
 
+import { stopsShots } from "./shots/stops";
+import { partsShots } from "./shots/parts";
+import { servicingQueriesShots } from "./shots/servicing-queries";
+import { billingPeriodsShots } from "./shots/billing-periods";
+import { receivablesShots } from "./shots/receivables";
+import { paymentsShots } from "./shots/payments";
+import { bankShots } from "./shots/bank";
+import { tasksShots } from "./shots/tasks";
+import { clientsShots } from "./shots/clients";
+import { elevatorsShots } from "./shots/elevators";
+import { contractsShots } from "./shots/contracts";
+import { projectsShots } from "./shots/projects";
+import { purchaseRequestsShots } from "./shots/purchase-requests";
+import { phoneShots } from "./shots/phone";
+
 /**
  * What `pnpm help:screens` photographs (ADR-100). Each shot opens a window on
  * the demo data, optionally clicks into it, and names the parts to number.
@@ -31,7 +46,7 @@ const BOARD = "/servicing/board?state=out_broken";
 /** The first elevator row of the Elevator Board list. */
 const firstBoardRow = ({ page }: ShotContext) => page.locator("li[data-elevator]").first();
 
-export const SHOTS: readonly ShotDefinition[] = [
+const BOARD_SHOTS: readonly ShotDefinition[] = [
   {
     article: "elevator-board",
     id: "board",
@@ -57,4 +72,22 @@ export const SHOTS: readonly ShotDefinition[] = [
     },
     markers: [{ n: 9, find: ({ page }) => page.getByRole("dialog") }],
   },
+];
+
+export const SHOTS: readonly ShotDefinition[] = [
+  ...BOARD_SHOTS,
+  ...stopsShots,
+  ...partsShots,
+  ...servicingQueriesShots,
+  ...billingPeriodsShots,
+  ...receivablesShots,
+  ...paymentsShots,
+  ...bankShots,
+  ...tasksShots,
+  ...clientsShots,
+  ...elevatorsShots,
+  ...contractsShots,
+  ...projectsShots,
+  ...purchaseRequestsShots,
+  ...phoneShots,
 ];
