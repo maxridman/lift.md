@@ -4,14 +4,35 @@ import { cn } from "../lib/cn";
 export interface MonthStripPeriod {
   fromDay: number;
   toDay: number;
-  /** `broken` is red, `other` (no power or another problem) orange (ADR-077). */
-  kind: "broken" | "other";
-  /** Excluded from billing: a solid day; still billed: a striped one. */
+  /** Excluded from billing: a red day; still billed: a yellow one (ADR-077). */
   excluded: boolean;
+  /** Shown on hover over the stop's days, e.g. the reason and its billing. */
+  hint?: string;
 }
 
-export type MonthStripDay =
-  "service" | "future" | "broken-excluded" | "broken-billed" | "other-excluded" | "other-billed";
+export type MonthStripDay = "service" | "future" | "excluded" | "billed";
+
+interface Cell {
+  state: MonthStripDay;
+  hint?: string;
+}
+
+function monthStripCells(
+  daysInMonth: number,
+  lastDay: number | null,
+  periods: readonly MonthStripPeriod[],
+): Cell[] {
+  const cells: Cell[] = Array.from({ length: daysInMonth }, (_, i) => ({
+    state: lastDay !== null && i + 1 > lastDay ? "future" : "service",
+  }));
+  for (const p of periods) {
+    const cell: Cell = { state: p.excluded ? "excluded" : "billed", hint: p.hint };
+    for (let d = Math.max(1, p.fromDay); d <= Math.min(daysInMonth, p.toDay); d += 1) {
+      cells[d - 1] = cell;
+    }
+  }
+  return cells;
+}
 
 /** The state of each day; days after `lastDay` (today) are future, unless a stop covers them. */
 export function monthStripDays(
@@ -19,25 +40,14 @@ export function monthStripDays(
   lastDay: number | null,
   periods: readonly MonthStripPeriod[],
 ): MonthStripDay[] {
-  const days: MonthStripDay[] = Array.from({ length: daysInMonth }, (_, i) =>
-    lastDay !== null && i + 1 > lastDay ? "future" : "service",
-  );
-  for (const p of periods) {
-    const state: MonthStripDay = `${p.kind}-${p.excluded ? "excluded" : "billed"}`;
-    for (let d = Math.max(1, p.fromDay); d <= Math.min(daysInMonth, p.toDay); d += 1) {
-      days[d - 1] = state;
-    }
-  }
-  return days;
+  return monthStripCells(daysInMonth, lastDay, periods).map((c) => c.state);
 }
 
 const DAY_CLASS: Record<MonthStripDay, string> = {
   service: "bg-success-subtle ring-1 ring-success/30 ring-inset",
   future: "bg-surface-muted",
-  "broken-excluded": "bg-danger-solid",
-  "broken-billed": "day-billed-danger",
-  "other-excluded": "bg-stationary-solid",
-  "other-billed": "day-billed-stationary",
+  excluded: "bg-danger-solid",
+  billed: "bg-stop-billed ring-1 ring-warning ring-inset",
 };
 
 export interface MonthStripProps {
@@ -52,9 +62,10 @@ export interface MonthStripProps {
 }
 
 /**
- * A month as one row of day cells (Elevator Board, ADR-077): green in service,
- * red broken, orange no power or another problem; solid when the day is
- * excluded from billing, striped when it is still billed.
+ * A month as one row of day cells (Elevator Board, ADR-077, amended
+ * 2026-12-20): green worked and billed, red stopped and excluded from billing,
+ * yellow stopped but still billed, grey a day still to come. The stop's
+ * reason is in its hover hint, not in the colour.
  */
 export function MonthStrip({
   daysInMonth,
@@ -64,7 +75,7 @@ export function MonthStrip({
   size = "sm",
   className,
 }: MonthStripProps) {
-  const days = monthStripDays(daysInMonth, lastDay, periods);
+  const cells = monthStripCells(daysInMonth, lastDay, periods);
   return (
     <div
       role="img"
@@ -72,12 +83,13 @@ export function MonthStrip({
       data-slot="month-strip"
       className={cn("flex w-full", size === "sm" ? "h-4 gap-px" : "h-6 gap-0.5", className)}
     >
-      {days.map((state, i) => (
+      {cells.map((cell, i) => (
         <span
           key={i}
           data-day={i + 1}
-          data-state={state}
-          className={cn("min-w-0 flex-1", DAY_CLASS[state])}
+          data-state={cell.state}
+          title={cell.hint}
+          className={cn("min-w-0 flex-1", DAY_CLASS[cell.state])}
         />
       ))}
     </div>

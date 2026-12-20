@@ -6,8 +6,8 @@ import { seedFieldReports, seedServicedElevator } from "./support/register-db";
 
 /**
  * Elevator Board (ADR-077, plan criterion 4): the Head of Servicing finds a
- * broken elevator, confirms its stop and switches "Exclude from billing" off;
- * the day on the month strip turns from solid to striped (stopped, still billed).
+ * broken elevator, confirms its stop and sets it to Out of Service (still billed);
+ * the day on the month strip turns from red to yellow (stopped, still billed).
  */
 test.skip(!process.env.E2E_AUTH, "needs a migrated database and the auth environment");
 
@@ -42,12 +42,16 @@ test("the Head of Servicing works a broken elevator on the board", async ({ page
   await page.getByRole("button", { name: new RegExp(internalCode) }).click();
   const drawer = page.getByRole("dialog");
   await drawer.getByRole("button", { name: "Confirm" }).click();
-  const exclude = drawer.getByRole("switch");
-  await expect(exclude).toBeChecked();
-  const today = drawer.locator('[data-state^="broken-"]').last();
-  await expect(today).toHaveAttribute("data-state", "broken-excluded");
-  await exclude.click();
-  await expect(exclude).not.toBeChecked();
-  await expect(today).toHaveAttribute("data-state", "broken-billed");
+  // Red once confirmed and excluded; yellow (still billed) after "Out of Service" (ADR-077).
+  const broken = drawer.getByRole("radio", { name: /^Broken/ });
+  await expect(broken).toBeChecked();
+  const today = drawer
+    .locator('[data-slot="month-strip"] [data-state]:not([data-state="future"])')
+    .last();
+  await expect(today).toHaveAttribute("data-state", "excluded");
+  await expect(today).toHaveAttribute("title", /excluded from billing/);
+  await drawer.getByRole("radio", { name: /^Out of Service/ }).click();
+  await expect(today).toHaveAttribute("data-state", "billed");
+  await expect(today).toHaveAttribute("title", /still billed/);
   await expect(drawer.getByRole("button", { name: "Back in Service" })).toBeVisible();
 });

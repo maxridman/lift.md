@@ -98,6 +98,13 @@ describe.each([
     expect(contrast(vars, fg, bg)).toBeGreaterThanOrEqual(NON_TEXT);
   });
 
+  it("makes a billed stopped day (yellow) visible on cards: its fill or its ring meets 3:1", () => {
+    const fill = contrast(vars, "--stop-billed", "--surface");
+    const ring = contrast(vars, "--warning", "--stop-billed");
+    expect(Math.max(fill, ring)).toBeGreaterThanOrEqual(NON_TEXT);
+    expect(contrast(vars, "--stop-billed", "--danger-solid")).toBeGreaterThanOrEqual(NON_TEXT);
+  });
+
   it("separates chart fills with the card colour", () => {
     expect(hex(vars, "--chart-stroke")).toBe(hex(vars, "--surface"));
   });

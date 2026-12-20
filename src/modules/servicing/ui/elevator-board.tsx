@@ -38,6 +38,7 @@ import {
   groupBoard,
 } from "../board";
 import { endIdlePeriodSchema, IDLE_REASONS, recordIdlePeriodSchema } from "../schemas";
+import { useStripPeriods } from "./strip-periods";
 import {
   type BoardFormKind,
   type BoardMonthView,
@@ -90,8 +91,9 @@ function Legend() {
       {item("rounded-full bg-success", t("legendInService"))}
       {item("rounded-full bg-danger-solid", t("legendBroken"))}
       {item("rounded-full bg-stationary-solid", t("legendOther"))}
-      {item("bg-danger-solid", t("legendSolid"))}
-      {item("day-billed-danger", t("legendStriped"))}
+      {item("bg-danger-solid", t("legendExcluded"))}
+      {item("bg-stop-billed ring-1 ring-warning ring-inset", t("legendBilled"))}
+      {item("bg-surface-muted ring-1 ring-border ring-inset", t("legendFuture"))}
     </div>
   );
 }
@@ -128,11 +130,12 @@ function ListRow({
   onForm: (kind: BoardFormKind) => void;
 }) {
   const t = useTranslations("servicing.board");
+  const stripPeriods = useStripPeriods();
   const strip = (
     <MonthStrip
       daysInMonth={view.daysInMonth}
       lastDay={view.lastDay}
-      periods={row.periods}
+      periods={stripPeriods(row)}
       label={t("stripLabel", {
         month: view.label,
         stopped: row.stoppedDays,
@@ -217,7 +220,6 @@ function GroupCard({
       <button
         type="button"
         aria-expanded={open}
-        aria-label={t("toggleGroup", { name: group.title })}
         onClick={() => setOpen(!open)}
         className="flex w-full flex-wrap items-center gap-x-4 gap-y-1 bg-surface-muted px-4 py-3 text-start"
       >

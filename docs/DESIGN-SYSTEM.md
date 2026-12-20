@@ -53,7 +53,8 @@ The lift.md identity is **Grey & Blue** ([ADR-050](DECISIONS.md#adr-050), 2026-1
 | `danger-solid` / `-hover` | `#B81F33` / `#971A2A` | `#C4283C` / `#A82133` | destructive buttons, white text |
 | `info` / `-subtle` | `#0B6683` / `#E1F2F7` | `#5CC3DE` / `#1B333B` | draft, in progress, uploaded (teal) |
 | `idle` / `-subtle` | `#53575E` / `#E6E6E3` | `#9AA3B5` / `#353940` | elevator idle or stopped; a confirmed idle period uses the same tone with a check icon |
-| `stationary` / `-subtle` / `-solid`, `on-stationary-solid` | `#A34700` / `#FDEBD8` / `#E8740F`, ink | `#FFA257` / `#3D2A18` / `#FF9F45`, ink | orange: elevator Out of Service for no power or another problem, not broken ([ADR-077](DECISIONS.md#adr-077)); broken stays `danger`. Solid fills (board tiles, month strip) carry ink text; a stopped day still billed is striped (`day-billed-danger`, `day-billed-stationary`) |
+| `stationary` / `-subtle` / `-solid`, `on-stationary-solid` | `#A34700` / `#FDEBD8` / `#E8740F`, ink | `#FFA257` / `#3D2A18` / `#FF9F45`, ink | orange: elevator Out of Service for no power or another problem, not broken ([ADR-077](DECISIONS.md#adr-077)); broken stays `danger`. Solid fills (board tiles) carry ink text |
+| `stop-billed` | `#F5C518` | `#E9B949` | yellow: a month-strip day the elevator was stopped but that stays billed ([ADR-077](DECISIONS.md#adr-077), 2026-12-20); drawn with a `warning` inset ring so it shows 3:1 on light cards. An excluded day is `danger-solid` |
 | `chart-1` to `chart-5` | `#1F4FB8`, `#0E8A8A`, `#5E86E3`, `#16181B`, `#83878E` | `#6E95F5`, `#2BB3A8`, `#A3BBF2`, `#EDEDEE`, `#9A9EA5` | series in this fixed order, never cycled, at most five |
 | `chart-stroke` | `#FFFFFF` (= `surface`) | `#272A2F` (= `surface`) | 1 px separator on every fill and swatch, 4 px casing under every line |
 | `chart-grid` | `#E6E6E3` | `#353940` | grid lines |

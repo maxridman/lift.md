@@ -2137,8 +2137,12 @@
       "legendInService": "În funcțiune",
       "legendBroken": "Defect: oprit, zilele nu se facturează",
       "legendOther": "Scos din funcțiune: oprit, zilele se facturează",
-      "legendSolid": "Zi plină: exclusă din facturare",
-      "legendStriped": "Zi hașurată: oprit, dar facturat",
+      "legendExcluded": "Zi roșie: oprit, exclusă din facturare",
+      "legendBilled": "Zi galbenă: oprit, dar facturat",
+      "legendFuture": "Zi gri: încă nu a venit",
+      "hintExcluded": "exclusă din facturare",
+      "hintBilled": "încă facturată",
+      "hintUnconfirmed": "facturată până la confirmare",
       "elevators": "{n, plural, one {# ascensor} few {# ascensoare} other {# de ascensoare}}",
       "since": "{reason} · din {date} · {days} z",
       "toConfirm": "de confirmat",
@@ -2166,8 +2170,7 @@
       "outIntro": "Defect iese din facturare (roșu); Scos din funcțiune, de exemplu fără curent, rămâne facturat (portocaliu). Motivul stabilește implicitul; Șeful de Service îl poate schimba pe oprire.",
       "addTitle": "Adaugă o oprire",
       "until": "Repus în funcțiune pe",
-      "entrance": "Scara {e}",
-      "toggleGroup": "Arată sau ascunde {name}"
+      "entrance": "Scara {e}"
     }
   },
   "billing": {
