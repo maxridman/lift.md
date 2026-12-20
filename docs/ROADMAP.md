@@ -480,3 +480,23 @@ Plan: [audit-log-page.plan.md](../.claude/plans/audit-log-page.plan.md), confirm
 - [x] 4. The Backup Downloaded notice opens the Audit page filtered to backups. *(`describe.test.ts`)*
 - [x] 5. lint, format, typecheck, i18n, sql:check, unit, integration and build pass. *(local 2026-12-19; CI on the PR)*
 - [ ] 6. Live: Max opens the notice on crm.lift.md and sees who downloaded the backup. *(Max)*
+
+## News, in-app Help and improvement requests (ADR-100)
+
+**Outcome:** every CRM window has a Help tab (what it is for, a screenshot with numbered markers, step-by-step scenarios, statuses, common mistakes, company notes); staff see each CRM version's changes and company news on Overview, Home and the phone home; anyone can send an improvement request that the Global Admin plans into the next update.
+
+**Plan:** [news-and-help.plan.md](../.claude/plans/news-and-help.plan.md), revision 2 (2026-12-20, with Max's answers), awaiting Max's confirmation.
+
+**Acceptance criteria:**
+- [ ] 1. Every page under `(app)` and `m` has an article or is on the backlog list; the test fails for a new page without one. *(help coverage test)*
+- [ ] 2. The Help tab shows the current page's article in the reader's language and the URL keeps it; `/help` search finds articles in ro, ru and en. *(component tests, e2e `help.spec.ts`)*
+- [ ] 3. Without a page's permission its article is hidden in the tab, search and `/help/<id>`. *(integration)*
+- [ ] 4. `pnpm help:screens` produces every screenshot and marker file the articles name, in three languages. *(command result, file test)*
+- [ ] 5. The 15 most used windows have full articles in three languages with screenshots. *(file test + Max reads three)*
+- [ ] 6. Any staff member sends an improvement request from a Help tab with the window filled in; the Global Admin moves it through the statuses; the author is notified at each step; colleagues can support it. *(integration + e2e)*
+- [ ] 7. "Copy as task list" gives the planned requests as text; a done request shows "suggested by" in its version news. *(unit + integration)*
+- [ ] 8. One version news item lists all its changes, appears once deployed, and the "What's new" dialog shows it once per person. *(unit, integration, component)*
+- [ ] 9. Published news shows on Overview, Home, `/m` and `/news`; proposals wait for a publisher and the author hears the result; Important items stay pinned, collect "I have read it", and reach the bell and Telegram once. *(integration + e2e)*
+- [ ] 10. Company notes show under their article; all changes are audited; people without the rights are refused. *(integration, `permission-coverage.test.ts`)*
+- [ ] 11. Standard gate green; reviews recorded; verification loop and ECC audit saved. *(CI, `docs/audits/NEWS-AND-HELP.md`)*
+- [ ] 12. Live: Max opens Help on three windows, sends an improvement request and posts a test news item on crm.lift.md. *(Max)*
