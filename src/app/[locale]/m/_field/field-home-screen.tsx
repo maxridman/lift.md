@@ -1,5 +1,7 @@
 "use client";
 
+import type { ReactNode } from "react";
+
 import { ChevronRight, LayoutDashboard, MapPinned } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -44,7 +46,10 @@ export function FieldHomeScreen({
   tasks,
   nearby = false,
   account = null,
+  news = null,
 }: {
+  /** The "What's new" card (News, ADR-100), built by the page. */
+  news?: ReactNode;
   /** The signed-in user's menu; `fullCrm` for office roles (not technicians). */
   account?: { name: string; fullCrm: boolean } | null;
   origins: readonly string[];
@@ -121,6 +126,8 @@ export function FieldHomeScreen({
           ) : null}
         </Card>
       ) : null}
+
+      {news}
 
       {tasks ? (
         <Card title={t("myTasks")}>

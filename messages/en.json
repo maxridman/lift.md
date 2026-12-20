@@ -405,6 +405,13 @@
       "done": "Done",
       "declined": "Declined",
       "duplicate": "Duplicate"
+    },
+    "newsPost": {
+      "draft": "Draft",
+      "proposed": "Waiting for Approval",
+      "published": "Published",
+      "declined": "Declined",
+      "archived": "Archived"
     }
   },
   "errors": {
@@ -452,7 +459,9 @@
     "templateField": "Unknown field in braces. Use only the fields listed below the text.",
     "stageOnlyForStage": "Only a stage notice can name a stage.",
     "tenderSubmittedAt": "Enter the day the bid was submitted.",
-    "tenderRuleCpv": "A CPV code has 8 digits, like 42416000 or 42416000-6."
+    "tenderRuleCpv": "A CPV code has 8 digits, like 42416000 or 42416000-6.",
+    "newsTitleRequired": "Write a title in at least one language",
+    "newsBodyRequired": "Write the text in at least one language"
   },
   "emails": {
     "signature": "lift.md Operations",
@@ -634,7 +643,8 @@
     "auditLog": "Audit",
     "help": "Help",
     "suggestions": "Suggestions",
-    "manageSuggestions": "Improvement Requests"
+    "manageSuggestions": "Improvement Requests",
+    "news": "News"
   },
   "settingsPage": {
     "description": "Company details, VAT, bank, payroll, tender and message settings in one place."
@@ -930,7 +940,8 @@
     "stale": "Someone changed this request meanwhile. Reload the page and try again.",
     "reason_required": "Write why it is declined",
     "duplicate_required": "Enter the number of the other request",
-    "duplicate_self": "A request can’t duplicate itself"
+    "duplicate_self": "A request can’t duplicate itself",
+    "post_closed": "This news item can no longer be changed"
   },
   "users": {
     "title": "Users",
@@ -1120,7 +1131,10 @@
     "backups_download": "Download database backups",
     "help_read": "Read the help",
     "suggestions_submit": "Send and support improvement requests",
-    "suggestions_manage": "Manage improvement requests (statuses, planning)"
+    "suggestions_manage": "Manage improvement requests (statuses, planning)",
+    "news_read": "Read the news",
+    "news_propose": "Write news and propose it for approval",
+    "news_publish": "Publish news, approve or decline proposals"
   },
   "permissionGroups": {
     "identity": "Users",
@@ -1146,7 +1160,8 @@
     "notifications": "Client Messages",
     "backups": "Backups",
     "help": "Help",
-    "suggestions": "Improvement requests"
+    "suggestions": "Improvement requests",
+    "news": "News"
   },
   "register": {
     "form": {
@@ -1942,7 +1957,8 @@
       "tasks": "Tasks",
       "telegram": "Telegram",
       "tenders": "Tenders",
-      "suggestions": "Improvement Requests"
+      "suggestions": "Improvement Requests",
+      "news": "News"
     },
     "entities": {
       "backup_dump": "Database backup",
@@ -2819,6 +2835,18 @@
       "suggestionStatusChanged": {
         "title": "Your Request #{number}",
         "body": "{title}: {status, select, new {new} review {under review} planned {planned} in_progress {in progress} done {done} declined {declined} duplicate {a duplicate} other {status changed}}"
+      },
+      "newsImportant": {
+        "title": "Important news",
+        "body": "{title}"
+      },
+      "newsProposed": {
+        "title": "News waiting for approval",
+        "body": "{title}"
+      },
+      "newsDecided": {
+        "title": "Your news item",
+        "body": "{title}: {outcome, select, published {published} declined {declined} other {decided}}"
       }
     },
     "clientTemplates": {
@@ -5241,6 +5269,10 @@
       "suggestions": {
         "label": "Improvement requests",
         "hint": "Your requests: status changes and replies; for the Global Admin, new requests"
+      },
+      "news": {
+        "label": "Company news",
+        "hint": "Important company news; for publishers, proposals waiting for approval; for authors, the decision"
       }
     },
     "quiet": {
@@ -5384,5 +5416,89 @@
     "addComment": "Add Comment",
     "commented": "Comment added",
     "commentsWho": "The author and the Global Admin talk here."
+  },
+  "news": {
+    "pageTitle": "News",
+    "description": "What is new in the CRM, version by version, and company news. Pinned Important news stays on top.",
+    "cardTitle": "What's New",
+    "allNews": "All News",
+    "unreadCount": "{n, plural, one {# unread} other {# unread}}",
+    "unread": "Unread",
+    "none": "No news yet",
+    "noneHint": "New CRM versions and company news will appear here.",
+    "kinds": {
+      "release": "CRM Update",
+      "event": "Company News",
+      "important": "Important"
+    },
+    "kindHints": {
+      "event": "Announcements, holiday hours, a new client, a meeting",
+      "important": "Stays on top until its date, everyone confirms they have read it, and it reaches the bell and Telegram"
+    },
+    "sides": {
+      "all": "All",
+      "release": "CRM Updates",
+      "event": "Company News",
+      "important": "Important",
+      "proposed": "Waiting for Approval",
+      "mine": "My Drafts and Proposals"
+    },
+    "pinned": "Pinned",
+    "changes": "{n, plural, one {# change} other {# changes}}",
+    "nextVersion": "Next version (in testing)",
+    "versionTitle": "Version {name}",
+    "markAllRead": "Mark All as Read",
+    "allRead": "Marked as read",
+    "new": "New News Item",
+    "edit": "Edit News Item",
+    "save": "Save",
+    "saved": "Saved",
+    "newIntroPublisher": "Write it in your language; the other languages are optional and show your text when empty.",
+    "newIntroPropose": "Write it in your language; the other languages are optional. A publisher (Global Admin, Admin or Management) approves it before everyone sees it.",
+    "kind": "Kind",
+    "titleIn": "Title ({language})",
+    "bodyIn": "Text ({language})",
+    "otherLanguagesHint": "The other languages are optional",
+    "languages": {
+      "ro": "Romanian",
+      "ru": "Russian",
+      "en": "English"
+    },
+    "pinnedUntil": "Pinned until",
+    "pinnedUntilHint": "Stays on top of the news until this day",
+    "image": "Picture",
+    "action": "What to do",
+    "actions": {
+      "publish": "Publish now",
+      "propose": "Send for approval",
+      "draft": "Keep as draft"
+    },
+    "author": "Author",
+    "publishedAt": "Published",
+    "publish": "Publish",
+    "published": "Published",
+    "decline": "Decline",
+    "declined": "Declined",
+    "declineTitle": "Decline this news item?",
+    "declineHint": "Write why. The author sees the reason.",
+    "declinedBecause": "Declined",
+    "waiting": "Waiting for a publisher to approve it",
+    "archive": "Archive",
+    "archived": "Archived",
+    "archiveTitle": "Archive this news item?",
+    "archiveHint": "It leaves the news for everyone. It stays in the audit.",
+    "readHint": "Please confirm you have read this news.",
+    "iHaveRead": "I Have Read It",
+    "youRead": "You have read it",
+    "thanks": "Thank you",
+    "readersTitle": "Read by {read} of {total}",
+    "haveRead": "Have read",
+    "notYetRead": "Not yet",
+    "whatsNewTitle": "What's new in the CRM",
+    "gotIt": "Got It",
+    "openVersion": "Open as a page",
+    "howToUse": "How to use: {title}",
+    "suggestedBy": "Suggested by {name} (#{number})",
+    "formerColleague": "Former colleague"
   }
 }

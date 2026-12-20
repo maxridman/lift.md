@@ -72,6 +72,14 @@ export const QUEUES: readonly QueueSpec[] = [
     deadLetter: DEAD_LETTER,
   },
   {
+    // News (ADR-100 part B): a proposal tells the publishers.
+    name: "news.notify-publishers",
+    retryLimit: 3,
+    retryDelay: 30,
+    expireInSeconds: 60,
+    deadLetter: DEAD_LETTER,
+  },
+  {
     // Improvement requests (ADR-100 part C): a new request or the author's reply tells the Global Admin.
     name: "suggestions.notify-managers",
     retryLimit: 3,

@@ -27,6 +27,7 @@ export const GROUP_ORDER = [
   "notifications",
   "backups",
   "help",
+  "news",
   "suggestions",
 ] as const;
 

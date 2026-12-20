@@ -23,6 +23,7 @@ export {
 export {
   commentSuggestion,
   countSuggestions,
+  findSuggestionsByNumber,
   getSuggestion,
   listSuggestions,
   notifySuggestionManagers,

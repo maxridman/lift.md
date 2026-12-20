@@ -34,7 +34,12 @@ import {
   upsertOverride,
   type UserRow,
 } from "../db/admin";
-import { insertUser, selectActiveUserEmail, selectUserNames } from "../db/users";
+import {
+  insertUser,
+  selectActiveUserEmail,
+  selectUserCreatedAt,
+  selectUserNames,
+} from "../db/users";
 import {
   effectivePermissions,
   globalAdminPermissions,
@@ -537,6 +542,16 @@ export async function userNames(
   authorize(ctx, "audit.read");
   const valid = [...new Set(ids)].filter((id) => z.uuid().safeParse(id).success).slice(0, 200);
   return new Map((await selectUserNames(db, valid)).map((u) => [u.id, u.name]));
+}
+
+/**
+ * When the signed-in user's account was made (News, ADR-100: "What's new"
+ * shows only versions that came after a person joined). Only for oneself.
+ */
+export async function getOwnSince(db: Db, ctx: ActorContext): Promise<Date | null> {
+  authorize(ctx, "identity.self.manage");
+  if (ctx.kind !== "user") return null;
+  return selectUserCreatedAt(db, ctx.userId);
 }
 
 /**

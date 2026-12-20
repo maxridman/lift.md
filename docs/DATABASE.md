@@ -1086,6 +1086,17 @@ Schema `suggestions`, written only by `src/modules/suggestions/db/`. `lift_app` 
 
 The migration also adds category `suggestions` to `notifications.notification_preference` (`preference_category_ck`).
 
+### News (company news and read marks, migration `0103`, ADR-100)
+
+Schema `news`, written only by `src/modules/news/db/`. `lift_app` gets SELECT, INSERT and UPDATE (no DELETE); `lift_readonly` gets nothing. User columns have FKs to `identity.user`. CRM version notes are not stored: they are code (`src/modules/news/releases/`), one file per version.
+
+| Table | Columns | Rules |
+|---|---|---|
+| `post` | `id`, `kind` (`event`, `important`), `title` and `body` (jsonb `{ro?, ru?, en?}`, at least one language; title up to 200, body up to 8000 in the schema), `image_file_id` (a `documents.file` id, no cross-schema FK), `pinned_until` (date), `status` (`draft`, `proposed`, `published`, `declined`, `archived`), `decline_reason` (up to 500), `author_id`, `published_by`, `published_at`, `version`, `created_at`, `updated_by/at` | `published_at` and `published_by` together, and set once published (`post_published_ck`); `decline_reason` exactly when declined (`post_declined_ck`, cleared on archive); `pinned_until` only on `important`; never removed (archived instead). Indexes `post_status_idx (status, published_at)`, `post_author_idx (author_id, created_at)`; the feed sorts by `coalesce(published_at, updated_at)`, unindexed on purpose (a few hundred posts a year) |
+| `read` | `user_id`, `item_key` (`post:<uuid>` or `version:<name>#<changes>`, 5 to 60), `read_at`; PK (`user_id`, `item_key`) | a person's own read marks; inserted once (`ON CONFLICT DO NOTHING`). Index `read_item_idx (item_key)` for an Important post's readers. A version's key carries its number of changes, so a version that gains changes is unread again |
+
+The migration also adds category `news` to `preference_category_ck`.
+
 ## 7. ER diagram (MVP)
 
 ```mermaid

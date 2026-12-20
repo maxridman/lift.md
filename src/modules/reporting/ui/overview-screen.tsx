@@ -9,7 +9,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import { Link } from "@/i18n/navigation";
 import type { ActionResult } from "@/platform/action";
@@ -56,6 +56,8 @@ export interface OverviewScreenProps {
   categoryNames: Record<string, string>;
   canRefresh: boolean;
   refresh: Action;
+  /** The "What's new" card (News, ADR-100), built by the page. */
+  news?: ReactNode;
 }
 
 const PROBLEM_HREF: Record<ProblemKey, (month: string) => string> = {
@@ -93,6 +95,7 @@ export function OverviewScreen({
   categoryNames,
   canRefresh,
   refresh,
+  news = null,
 }: OverviewScreenProps) {
   const t = useTranslations("overview");
   const tp = useTranslations("projects");
@@ -177,6 +180,7 @@ export function OverviewScreen({
         </Alert>
       ) : null}
       {slow ? <Alert tone="info" title={t("refreshSlow")} /> : null}
+      {news}
 
       <Card title={t("problems.title")} description={t("problems.hint")}>
         {o.problems.length === 0 ? (

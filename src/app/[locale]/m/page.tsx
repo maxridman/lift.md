@@ -17,6 +17,9 @@ import type { Db } from "@/platform/db/transaction";
 import { serverEnv } from "@/platform/env";
 import { newId } from "@/platform/ids";
 
+import { NewsCard } from "@/modules/news/ui/news-list";
+
+import { newsCard } from "../(app)/news/_lib";
 import { type FieldLift, FieldHomeScreen, type FieldTask } from "./_field/field-home-screen";
 
 export const dynamic = "force-dynamic";
@@ -93,6 +96,7 @@ export default async function FieldHomePage({
     }));
   }
 
+  const news = await newsCard(db, actor, locale);
   const env = serverEnv();
   const origins = [env.QR_BASE_URL, env.APP_URL]
     .filter((u): u is string => Boolean(u))
@@ -108,6 +112,7 @@ export default async function FieldHomePage({
       tasks={tasks}
       nearby={can(actor, "register.map.read")}
       account={{ name: actor.name ?? actor.email ?? "", fullCrm: !actor.field }}
+      news={news ? <NewsCard items={news.items} unread={news.unread} /> : null}
     />
   );
 }

@@ -52,6 +52,18 @@ function generalTask(key: string): Describe {
   };
 }
 
+function newsPost(key: string): Describe {
+  return (data, t) => {
+    const postId = id(data.postId);
+    return {
+      title: t(`${key}.title`),
+      // The outcome is an ICU select in the message.
+      body: t(`${key}.body`, { title: str(data.title), outcome: str(data.outcome) || "other" }),
+      href: postId ? `/news/${postId}` : undefined,
+    };
+  };
+}
+
 function suggestion(key: string): Describe {
   return (data, t) => {
     const requestId = id(data.requestId);
@@ -141,6 +153,9 @@ const DESCRIBE: Record<NotificationTemplate, Describe> = {
   "tenders.deadline.soon": tender("tenderDeadline"),
   "tenders.tender.changed": tender("tenderChanged"),
   "tasks.task.assigned": generalTask("generalTaskAssigned"),
+  "news.important.published": newsPost("newsImportant"),
+  "news.post.proposed": newsPost("newsProposed"),
+  "news.post.decided": newsPost("newsDecided"),
   "suggestions.request.new": suggestion("suggestionNew"),
   "suggestions.request.reply": suggestion("suggestionReply"),
   "suggestions.request.comment": suggestion("suggestionComment"),
