@@ -102,7 +102,8 @@
         "denied": "The microphone is blocked. Allow it for this app in the phone's settings, then try again."
       },
       "listen": "Play {name}",
-      "transcript": "Transcript"
+      "transcript": "Transcript",
+      "dropHere": "or drop files here"
     },
     "choose": "Choose…",
     "kanban": {
@@ -4760,7 +4761,13 @@
       "read": "Can view",
       "write": "Can edit",
       "manage": "Can manage"
-    }
+    },
+    "uploadTo": "Upload to {name}",
+    "dropHere": "Drop files to upload to {name}",
+    "dropHint": "You can also drag files here from your computer, or onto a folder.",
+    "dropFolders": "{count, plural, one {A folder can’t be dropped} other {Folders can’t be dropped}}",
+    "dropFoldersHint": "Create the folder here, open it and drop its files into it.",
+    "dropTooMany": "Only the first {max} files are uploaded. Drop the rest afterwards."
   },
   "printers": {
     "title": "Printers",

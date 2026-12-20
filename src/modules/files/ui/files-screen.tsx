@@ -13,13 +13,14 @@ import {
   UserPlus,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { z } from "zod";
 
 import { Link } from "@/i18n/navigation";
 import {
   Button,
   Card,
+  cn,
   ConfirmDialog,
   DateText,
   Dialog,
@@ -27,6 +28,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  type DroppedFiles,
   EmptyState,
   FileUploader,
   formatBytes,
@@ -38,6 +40,9 @@ import {
   Select,
   type StoredFileItem,
   type UploadTransport,
+  useFileDrop,
+  useLiveRefresh,
+  useToast,
 } from "@/ui";
 
 import { allows, type Level, LEVELS, type Space } from "../engine/access";
@@ -49,6 +54,11 @@ export const FILES_ACCEPT =
   ".xlsx,.docx,.pptx";
 
 const nameForm = z.object({ name: z.string().trim().min(1).max(200) });
+
+/** Files and folders colleagues add show within this time while the page is visible. */
+export const FILES_REFRESH_MS = 10_000;
+/** One upload adds at most this many files (the `addFiles` limit). */
+export const FILES_PER_UPLOAD = 50;
 
 export interface FilesActions {
   createFolder: FilesAction;
@@ -63,9 +73,21 @@ export interface FilesActions {
 const entryHref = (id: string) => `/api/v1/files/entries/${encodeURIComponent(id)}`;
 const isMedia = (mime: string) => mime.startsWith("image/") || mime.startsWith("video/");
 
+/** Where an upload goes: the open folder, or a folder row files were dropped on. */
+interface UploadTarget {
+  folderId: string | null;
+  /** Set when it is not the open folder. */
+  name: string | null;
+}
+
 type Dialogs =
   | { kind: "new" }
-  | { kind: "upload" }
+  | {
+      kind: "upload";
+      target: UploadTarget;
+      /** Dropped files, uploaded as the dialog opens and added once all are ready. */
+      dropped?: File[];
+    }
   | { kind: "share" }
   | { kind: "rename"; id: string; name: string }
   | { kind: "deleteFolder"; id: string; name: string }
@@ -95,10 +117,17 @@ export function FilesScreen({
   const tn = useTranslations("nav");
   const { busy, run } = useFilesAction();
   const [dialog, setDialog] = useState<Dialogs | null>(null);
-  const [upload, setUpload] = useState<{ fileIds: string[]; busy: boolean }>({
+  const toast = useToast();
+  const [upload, setUpload] = useState<{ fileIds: string[]; busy: boolean; failed: number }>({
     fileIds: [],
     busy: false,
+    failed: 0,
   });
+  // A new key per upload dialog, so dropped files always start a fresh uploader.
+  const [uploadKey, setUploadKey] = useState(0);
+  // Dropped files are added by themselves once, when all of them are ready.
+  const autoAdd = useRef(false);
+  useLiveRefresh(FILES_REFRESH_MS);
   const [viewing, setViewing] = useState<number | null>(null);
   // The last item asked about, kept so the dialog's title stays while it closes.
   const [doomed, setDoomed] = useState<Extract<
@@ -114,7 +143,40 @@ export function FilesScreen({
   const atSharedTop = space === "shared" && folderId === null;
   const canUpload = canWrite && !atSharedTop;
   const folderHref = (id: string | null) => (id ? `${base}?folder=${id}` : base);
-  const close = () => setDialog(null);
+  const close = () => {
+    autoAdd.current = false;
+    setDialog(null);
+  };
+
+  const addUploaded = (target: UploadTarget, fileIds: string[]) =>
+    run(actions.addFiles, { space, folderId: target.folderId, fileIds }).then(
+      (ok) => ok && close(),
+    );
+
+  const openUpload = (target: UploadTarget, drop?: DroppedFiles) => {
+    // An upload dialog already open keeps its files; the dialog takes drops itself.
+    if (dialog?.kind === "upload") return;
+    if (drop) {
+      if (drop.folders > 0) {
+        toast.add({
+          tone: "warning",
+          title: t("dropFolders", { count: drop.folders }),
+          description: t("dropFoldersHint"),
+        });
+      }
+      if (drop.files.length === 0) return;
+      if (drop.files.length > FILES_PER_UPLOAD) {
+        toast.add({ tone: "warning", title: t("dropTooMany", { max: FILES_PER_UPLOAD }) });
+      }
+    }
+    autoAdd.current = drop !== undefined;
+    setUpload({ fileIds: [], busy: false, failed: 0 });
+    setUploadKey((k) => k + 1);
+    setDialog({ kind: "upload", target, dropped: drop?.files.slice(0, FILES_PER_UPLOAD) });
+  };
+
+  const here: UploadTarget = { folderId, name: null };
+  const pageDrop = useFileDrop((drop) => openUpload(here, drop), { enabled: canUpload });
 
   const media: StoredFileItem[] = view.entries.flatMap((e) =>
     e.file && isMedia(e.file.mimeType)
@@ -158,120 +220,153 @@ export function FilesScreen({
               </Button>
             ) : null}
             {canUpload ? (
-              <Button iconLeft={<Upload />} onClick={() => setDialog({ kind: "upload" })}>
+              <Button iconLeft={<Upload />} onClick={() => openUpload(here)}>
                 {t("upload")}
               </Button>
             ) : null}
           </>
         }
       />
-      <Card className="overflow-hidden p-0">
-        {view.folders.length === 0 && view.entries.length === 0 ? (
-          <EmptyState
-            title={atSharedTop ? t("shared.empty") : t("empty")}
-            description={
-              atSharedTop ? t("shared.emptyHint") : canUpload ? t("emptyHint") : undefined
-            }
-          />
-        ) : (
-          <ul aria-label={t("contents")} className="divide-y divide-border">
-            {view.folders.map((f) => {
-              const manageable = atSharedTop ? f.level === "manage" : canWrite;
-              return (
-                <Row
-                  key={f.id}
-                  icon={<Folder className="size-5 text-primary" aria-hidden />}
-                  name={
-                    <Link href={folderHref(f.id)} className="truncate hover:underline">
-                      {f.name}
-                    </Link>
-                  }
-                  meta={atSharedTop && f.level ? t(`level.${f.level}`) : t("folder")}
-                  date={f.createdAt}
-                  menu={
-                    manageable ? (
-                      <RowMenu label={t("folderActions", { name: f.name })}>
-                        <DropdownMenuItem
-                          onClick={() => setDialog({ kind: "rename", id: f.id, name: f.name })}
-                        >
-                          {t("rename")}
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          tone="danger"
-                          onClick={() => {
-                            const d = { kind: "deleteFolder", id: f.id, name: f.name } as const;
-                            setDoomed(d);
-                            setDialog(d);
-                          }}
-                        >
-                          {t("delete")}
-                        </DropdownMenuItem>
-                      </RowMenu>
-                    ) : null
-                  }
-                />
-              );
-            })}
-            {view.entries.map((e) => {
-              const file = e.file;
-              const mediaIndex = media.findIndex((m) => m.id === e.id);
-              const Icon = !file
-                ? FileIcon
-                : file.mimeType.startsWith("image/")
-                  ? FileImage
-                  : file.mimeType.startsWith("video/")
-                    ? FileVideo
-                    : FileIcon;
-              return (
-                <Row
-                  key={e.id}
-                  icon={<Icon className="size-5 text-text-muted" aria-hidden />}
-                  name={
-                    !file ? (
-                      <span className="truncate text-text-muted">{t("checking")}</span>
-                    ) : mediaIndex >= 0 ? (
-                      <button
-                        type="button"
-                        className="truncate text-start hover:underline"
-                        onClick={() => setViewing(mediaIndex)}
-                      >
-                        {file.name}
-                      </button>
-                    ) : (
-                      <a href={entryHref(e.id)} download className="truncate hover:underline">
-                        {file.name}
-                      </a>
-                    )
-                  }
-                  meta={file ? formatBytes(file.sizeBytes) : null}
-                  date={e.createdAt}
-                  menu={
-                    file ? (
-                      <RowMenu label={t("fileActions", { name: file.name })}>
-                        <DropdownMenuItem render={<a href={entryHref(e.id)} download />}>
-                          {t("download")}
-                        </DropdownMenuItem>
-                        {canWrite ? (
+      <div className="group/files relative" data-testid="files-drop-zone" {...pageDrop.props}>
+        {canUpload ? <p className="sr-only">{t("dropHint")}</p> : null}
+        {/* Always mounted, so screen readers announce the text; hidden while a folder row is the target. */}
+        <div
+          role="status"
+          className="pointer-events-none absolute inset-x-0 bottom-4 z-30 flex justify-center px-4 group-has-[[data-drop-over]]/files:hidden"
+        >
+          {pageDrop.over ? (
+            <span className="flex items-center gap-2 rounded-full bg-primary-solid px-4 py-2 font-medium text-on-primary shadow-overlay">
+              <Upload className="size-5" aria-hidden />
+              {t("dropHere", { name: view.folder?.name ?? title })}
+            </span>
+          ) : null}
+        </div>
+        <Card
+          className={cn(
+            "overflow-hidden p-0",
+            pageDrop.over && "ring-2 ring-primary group-has-[[data-drop-over]]/files:ring-0",
+          )}
+        >
+          {view.folders.length === 0 && view.entries.length === 0 ? (
+            <EmptyState
+              title={atSharedTop ? t("shared.empty") : t("empty")}
+              description={
+                atSharedTop ? t("shared.emptyHint") : canUpload ? t("emptyHint") : undefined
+              }
+            />
+          ) : (
+            <ul aria-label={t("contents")} className="divide-y divide-border">
+              {view.folders.map((f) => {
+                const manageable = atSharedTop ? f.level === "manage" : canWrite;
+                const writable = atSharedTop
+                  ? f.level !== null && allows(f.level, "write")
+                  : canWrite;
+                return (
+                  <Row
+                    key={f.id}
+                    dropLabel={writable ? t("dropHere", { name: f.name }) : undefined}
+                    onFiles={
+                      writable
+                        ? (drop) => openUpload({ folderId: f.id, name: f.name }, drop)
+                        : undefined
+                    }
+                    icon={<Folder className="size-5 text-primary" aria-hidden />}
+                    name={
+                      <Link href={folderHref(f.id)} className="truncate hover:underline">
+                        {f.name}
+                      </Link>
+                    }
+                    meta={atSharedTop && f.level ? t(`level.${f.level}`) : t("folder")}
+                    date={f.createdAt}
+                    menu={
+                      manageable ? (
+                        <RowMenu label={t("folderActions", { name: f.name })}>
+                          <DropdownMenuItem
+                            onClick={() => setDialog({ kind: "rename", id: f.id, name: f.name })}
+                          >
+                            {t("rename")}
+                          </DropdownMenuItem>
                           <DropdownMenuItem
                             tone="danger"
                             onClick={() => {
-                              const d = { kind: "deleteFile", id: e.id, name: file.name } as const;
+                              const d = { kind: "deleteFolder", id: f.id, name: f.name } as const;
                               setDoomed(d);
                               setDialog(d);
                             }}
                           >
                             {t("delete")}
                           </DropdownMenuItem>
-                        ) : null}
-                      </RowMenu>
-                    ) : null
-                  }
-                />
-              );
-            })}
-          </ul>
-        )}
-      </Card>
+                        </RowMenu>
+                      ) : null
+                    }
+                  />
+                );
+              })}
+              {view.entries.map((e) => {
+                const file = e.file;
+                const mediaIndex = media.findIndex((m) => m.id === e.id);
+                const Icon = !file
+                  ? FileIcon
+                  : file.mimeType.startsWith("image/")
+                    ? FileImage
+                    : file.mimeType.startsWith("video/")
+                      ? FileVideo
+                      : FileIcon;
+                return (
+                  <Row
+                    key={e.id}
+                    icon={<Icon className="size-5 text-text-muted" aria-hidden />}
+                    name={
+                      !file ? (
+                        <span className="truncate text-text-muted">{t("checking")}</span>
+                      ) : mediaIndex >= 0 ? (
+                        <button
+                          type="button"
+                          className="truncate text-start hover:underline"
+                          onClick={() => setViewing(mediaIndex)}
+                        >
+                          {file.name}
+                        </button>
+                      ) : (
+                        <a href={entryHref(e.id)} download className="truncate hover:underline">
+                          {file.name}
+                        </a>
+                      )
+                    }
+                    meta={file ? formatBytes(file.sizeBytes) : null}
+                    date={e.createdAt}
+                    menu={
+                      file ? (
+                        <RowMenu label={t("fileActions", { name: file.name })}>
+                          <DropdownMenuItem render={<a href={entryHref(e.id)} download />}>
+                            {t("download")}
+                          </DropdownMenuItem>
+                          {canWrite ? (
+                            <DropdownMenuItem
+                              tone="danger"
+                              onClick={() => {
+                                const d = {
+                                  kind: "deleteFile",
+                                  id: e.id,
+                                  name: file.name,
+                                } as const;
+                                setDoomed(d);
+                                setDialog(d);
+                              }}
+                            >
+                              {t("delete")}
+                            </DropdownMenuItem>
+                          ) : null}
+                        </RowMenu>
+                      ) : null
+                    }
+                  />
+                );
+              })}
+            </ul>
+          )}
+        </Card>
+      </div>
 
       <MediaViewer files={media} index={viewing} onIndexChange={setViewing} />
 
@@ -301,14 +396,16 @@ export function FilesScreen({
         onOpenChange={(open) => {
           if (!open) close();
         }}
-        title={t("upload")}
+        title={
+          dialog?.kind === "upload" && dialog.target.name
+            ? t("uploadTo", { name: dialog.target.name })
+            : t("upload")
+        }
         footer={
           <Button
             disabled={busy || upload.busy || upload.fileIds.length === 0}
             onClick={() =>
-              void run(actions.addFiles, { space, folderId, fileIds: upload.fileIds }).then(
-                (ok) => ok && close(),
-              )
+              dialog?.kind === "upload" && void addUploaded(dialog.target, upload.fileIds)
             }
           >
             {t("addToFolder")}
@@ -317,11 +414,23 @@ export function FilesScreen({
       >
         {dialog?.kind === "upload" ? (
           <FileUploader
+            key={uploadKey}
             purpose={`files.${space}`}
             accept={FILES_ACCEPT}
             label={t("pickFiles")}
             hint={t("uploadHint")}
-            onChange={setUpload}
+            droppable
+            maxFiles={FILES_PER_UPLOAD}
+            initialFiles={dialog.dropped}
+            onChange={(state) => {
+              setUpload(state);
+              // Dropped files go in by themselves once all uploaded; a failure waits for the person.
+              if (state.failed > 0) autoAdd.current = false;
+              if (autoAdd.current && !state.busy && state.fileIds.length > 0) {
+                autoAdd.current = false;
+                void addUploaded(dialog.target, state.fileIds);
+              }
+            }}
             transport={uploadTransport}
           />
         ) : null}
@@ -370,15 +479,30 @@ function Row({
   meta,
   date,
   menu,
+  onFiles,
+  dropLabel,
 }: {
   icon: React.ReactNode;
   name: React.ReactNode;
   meta: React.ReactNode;
   date: string;
   menu: React.ReactNode;
+  /** A folder row that takes dropped files for itself. */
+  onFiles?: (drop: DroppedFiles) => void;
+  /** Said to screen readers while files are dragged over the row. */
+  dropLabel?: string;
 }) {
+  const drop = useFileDrop((d) => onFiles?.(d), { enabled: onFiles !== undefined });
   return (
-    <li className="text-sm hover:bg-surface-sunken flex min-h-12 items-center gap-3 px-4 py-2">
+    <li
+      className={cn(
+        "text-sm hover:bg-surface-sunken flex min-h-12 items-center gap-3 px-4 py-2",
+        drop.over && "bg-primary-subtle ring-2 ring-primary ring-inset",
+      )}
+      data-drop-over={drop.over || undefined}
+      {...(onFiles ? drop.props : {})}
+    >
+      {drop.over && dropLabel ? <span className="sr-only">{dropLabel}</span> : null}
       {icon}
       <span className="flex min-w-0 flex-1 font-medium text-text">{name}</span>
       <span className="hidden w-28 shrink-0 text-text-muted sm:block">{meta}</span>

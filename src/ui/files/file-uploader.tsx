@@ -9,6 +9,7 @@ import { Button, IconButton } from "../primitives/button";
 import { Spinner } from "../primitives/spinner";
 import { formatBytes } from "./format-bytes";
 import { browserTransport, runUpload, UploadError, type UploadTransport } from "./upload-client";
+import { useFileDrop } from "./use-file-drop";
 import { VoiceRecorder } from "./voice-recorder";
 
 /**
@@ -38,7 +39,13 @@ export interface FileUploaderProps {
   /** The limits in words, under the buttons. */
   hint?: React.ReactNode;
   label: React.ReactNode;
-  onChange(state: { fileIds: string[]; busy: boolean }): void;
+  /**
+   * Also takes files dragged onto it from the computer (a dashed area with
+   * "or drop files here"). Dropped folders are skipped.
+   */
+  droppable?: boolean;
+  /** `failed` counts the files that did not upload, so a caller can wait for a retry. */
+  onChange(state: { fileIds: string[]; busy: boolean; failed: number }): void;
   disabled?: boolean;
   transport?: UploadTransport;
   className?: string;
@@ -65,6 +72,7 @@ export function FileUploader({
   initialFiles,
   hint,
   label,
+  droppable = false,
   onChange,
   disabled = false,
   transport = browserTransport,
@@ -90,14 +98,15 @@ export function FileUploader({
   // Handed-over files count as busy before their upload starts, so the form can't submit without them.
   const [seeding, setSeeding] = useState(() => (initialFiles?.length ?? 0) > 0);
   const busy = seeding || items.some((i) => i.state === "uploading" || i.state === "checking");
+  const failed = items.filter((i) => i.state === "failed").length;
   const idsKey = fileIds.join(",");
   const onChangeRef = useRef(onChange);
   useEffect(() => {
     onChangeRef.current = onChange;
   });
   useEffect(() => {
-    onChangeRef.current({ fileIds: idsKey ? idsKey.split(",") : [], busy });
-  }, [idsKey, busy]);
+    onChangeRef.current({ fileIds: idsKey ? idsKey.split(",") : [], busy, failed });
+  }, [idsKey, busy, failed]);
 
   useEffect(() => {
     const all = controllers.current;
@@ -178,11 +187,23 @@ export function FileUploader({
   };
 
   const full = items.length >= maxFiles;
+  const drop = useFileDrop(({ files }) => add(files), {
+    enabled: droppable && !disabled && !full,
+  });
   const message = (code: string) =>
     problems.has(code) ? problems(code) : problems("upload_network");
 
   return (
-    <div className={cn("flex flex-col gap-3", className)} data-slot="file-uploader">
+    <div
+      className={cn(
+        "flex flex-col gap-3",
+        droppable && "rounded-md border border-dashed border-border p-3",
+        drop.over && "border-primary bg-primary-subtle",
+        className,
+      )}
+      data-slot="file-uploader"
+      {...(droppable ? drop.props : {})}
+    >
       <span id={`${id}-label`} className="text-label font-medium text-text">
         {label}
       </span>
@@ -244,6 +265,7 @@ export function FileUploader({
           {voice && <VoiceRecorder disabled={disabled || full} onFile={(file) => add([file])} />}
         </div>
       )}
+      {droppable && <p className="text-secondary text-text-muted">{t("dropHere")}</p>}
       {hint && <p className="text-secondary text-text-muted">{hint}</p>}
       {items.length > 0 && (
         <ul className="flex flex-col gap-2" aria-label={t("list")}>

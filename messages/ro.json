@@ -102,7 +102,8 @@
         "denied": "Microfonul este blocat. Permite-l pentru această aplicație în setările telefonului, apoi încearcă din nou."
       },
       "listen": "Ascultă {name}",
-      "transcript": "Transcriere"
+      "transcript": "Transcriere",
+      "dropHere": "sau trageți fișierele aici"
     },
     "choose": "Alegeți…",
     "kanban": {
@@ -4760,7 +4761,13 @@
       "read": "Poate vedea",
       "write": "Poate edita",
       "manage": "Poate gestiona"
-    }
+    },
+    "uploadTo": "Încarcă în {name}",
+    "dropHere": "Lăsați fișierele pentru a le încărca în {name}",
+    "dropHint": "Puteți și trage fișiere aici din calculator sau peste un dosar.",
+    "dropFolders": "{count, plural, one {Un dosar nu poate fi tras aici} other {Dosarele nu pot fi trase aici}}",
+    "dropFoldersHint": "Creați dosarul aici, deschideți-l și trageți fișierele în el.",
+    "dropTooMany": "Se încarcă doar primele {max} fișiere. Trageți restul după aceea."
   },
   "printers": {
     "title": "Imprimante",

@@ -3,7 +3,7 @@
 import { Search } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { type SyntheticEvent, useEffect, useState } from "react";
+import { type SyntheticEvent, useState } from "react";
 
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { todayInChisinau } from "@/platform/dates";
@@ -30,20 +30,6 @@ import type { QueriesLabels } from "./queries-screen";
  */
 
 export type QueriesView = "problems" | "media";
-/** While the page is open and visible it re-reads every 15 seconds. */
-export const LIVE_REFRESH_MS = 15_000;
-
-/** Re-reads the page while it is open and visible, so new Telegram messages show on their own. */
-export function useLiveRefresh(ms = LIVE_REFRESH_MS): void {
-  const router = useRouter();
-  useEffect(() => {
-    const id = window.setInterval(() => {
-      if (document.visibilityState === "visible") router.refresh();
-    }, ms);
-    return () => window.clearInterval(id);
-  }, [router, ms]);
-}
-
 /** Sets URL parameters (empty removes them), keeping the others. */
 export function useQueryParams(): (changes: Record<string, string | null>) => void {
   const router = useRouter();
