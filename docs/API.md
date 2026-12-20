@@ -9,7 +9,7 @@
 | Staff browser or webview | Better Auth session cookie (`__Secure-`, `HttpOnly`, `SameSite=Lax`) | Same origin only; mutating requests with a foreign `Origin` are rejected |
 | Service account (M3+, for example 1C export) | `Authorization: Bearer <api key>`, key stored hashed | Explicit grants only, no role defaults |
 | Telegram (M5) | `X-Telegram-Bot-Api-Secret-Token` header | Webhook only, see section 4 |
-| Anonymous | none | Only `/api/v1/health` (no details), `/e/{token}` (redirects to login), `/api/auth/*` |
+| Anonymous | none | Only `/api/v1/health` (no details), `/api/v1/version` (the build id), `/e/{token}` (redirects to login), `/api/auth/*` |
 
 Rate-limit classes (defined in [SECURITY.md](SECURITY.md) section 7): `session` for everything authenticated, `anonymous` for `/api/v1/health` and `/api/auth/*`, `qr` for `/e/*`, `webhook` for `/api/telegram/webhook`. Built in M1 phase 9: `session` for every `/api/v1` route (one in-memory bucket per user in `createApiRoute`, 429 `rate_limited` with `Retry-After`), plus a `search` bucket of 30 a minute per user for `searchRegisterAction`; other server actions are not limited yet (phase 12).
 
@@ -127,6 +127,7 @@ Conventions: JSON, camelCase, money as integer bani in fields ending `Bani` (plu
 | Method | Path | Purpose | Request | Response | Permission |
 |---|---|---|---|---|---|
 | GET | `/api/v1/health` | liveness + DB, storage, queue lag | none | `{status, db, storage, queueLagSeconds, version}` | public (no details unless authenticated) |
+| GET | `/api/v1/version` | which build the server runs (2026-12-20): Next's random `.next/BUILD_ID`, new on every deploy; open pages poll it to offer a refresh (`NewVersionNotice`); `Cache-Control: no-store` | none | `{build: string \| null}` | public |
 | GET | `/api/v1/clients` | search clients (built in M1 phase 9; keyset by legal name) | `?q&archived&cursor&limit` | `Page<ClientSummary>` (`id, legalName, shortName, idno, archived, buildingCount, elevatorCount`) | `register.read` |
 | GET | `/api/v1/companydir/search` | company search in the ASP register copy for autocomplete ([ADR-062](DECISIONS.md#adr-062)): digits from 4 look up IDNO and legacy-code prefixes; a name needs 2 characters after folding (Latin, Cyrillic, legal forms stripped); ranked same name, prefix, word, similar, then active before liquidated | `?q&limit` (limit default 10, a larger one is clamped to 20; a non-number is a 422) | `{items: CompanyHit[]}` (`id, idno, legacyCode, name, legalForm, address, status, registeredOn, liquidatedOn`) | `companydir.read` |
 | GET | `/api/v1/clients/{id}` | client detail (not built: the pages read `getClient` directly; added when a non-browser client needs it) | | `ClientDetail` (buildings, contracts) | `register.read` |
