@@ -79,6 +79,8 @@ export const NEWS_IMAGES: UploadPolicy = {
   permission: PROPOSE,
   allowedTypes: ["jpg", "png", "webp", "heic"],
 };
+/** Describing a post's picture needs only the right to read news, not to propose it. */
+const READ_IMAGES = { ownerModule: "news", permission: READ } as const;
 
 /** `news.post.proposed.v1`: a proposal waits for a publisher. */
 export const NEWS_NOTICE = "news.post.proposed.v1";
@@ -167,7 +169,7 @@ export async function getNewsPost(
   const author = row.authorId === by;
   const [files, read, readers] = await Promise.all([
     row.imageFileId
-      ? describeFiles(db, ctx, { fileIds: [row.imageFileId] }, NEWS_IMAGES)
+      ? describeFiles(db, ctx, { fileIds: [row.imageFileId] }, READ_IMAGES)
       : Promise.resolve([]),
     selectReadKeys(db, by, [postKey(row.id)]),
     row.kind === "important" && (author || publisher)
@@ -453,13 +455,14 @@ export async function markNewsRead(
   const { keys } = markReadSchema.parse(input);
   const by = actingUser(ctx, READ);
   return inTransaction(db, async (tx) => {
-    const unique = [...new Set(keys)];
+    const versions = new Set(releasesOf(deps).map(releaseKey));
+    // A version key that no longer matches (a tab left open across a deploy) is skipped, not refused.
+    const unique = [...new Set(keys)].filter((k) => !k.startsWith("version:") || versions.has(k));
     const posts = await Promise.all(
       unique.filter((k) => k.startsWith("post:")).map((k) => selectPost(tx, k.slice(5))),
     );
     if (posts.some((p) => !p || p.status !== "published")) throw new NotFound();
-    const versions = new Set(releasesOf(deps).map(releaseKey));
-    if (unique.some((k) => k.startsWith("version:") && !versions.has(k))) throw new NotFound();
+    if (unique.length === 0) return { marked: 0 };
     const fresh = new Set(await insertReads(tx, by, unique, clock(deps)));
     for (const p of posts) {
       if (p && p.kind === "important" && fresh.has(postKey(p.id))) {

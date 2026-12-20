@@ -519,11 +519,11 @@ Plan: [audit-log-page.plan.md](../.claude/plans/audit-log-page.plan.md), confirm
 
 **Outcome:** every CRM window has a Help tab (what it is for, a screenshot with numbered markers, step-by-step scenarios, statuses, common mistakes, company notes); staff see each CRM version's changes and company news on Overview, Home and the phone home; anyone can send an improvement request that the Global Admin plans into the next update.
 
-**Plan:** [news-and-help.plan.md](../.claude/plans/news-and-help.plan.md), confirmed by Max 2026-12-20 ("Строй"); step 1 (Help tab, help centre, first article), step 2 (automatic screenshots with numbered markers), step 3 (improvement requests), step 4 (News) and step 5 (articles for the 15 main windows) built.
+**Plan:** [news-and-help.plan.md](../.claude/plans/news-and-help.plan.md), confirmed by Max 2026-12-20 ("Строй"); step 1 (Help tab, help centre, first article), step 2 (automatic screenshots with numbered markers), step 3 (improvement requests), step 4 (News), step 5 (articles for the 15 main windows), step 7 (articles for every other window), step 6 (company notes) and step 8 (gates, [audit](audits/NEWS-AND-HELP.md)) built.
 
 **Acceptance criteria:**
 - [x] 1. Every page under `(app)` and `m` has an article or is on the backlog list; the test fails for a new page without one. *(`help/coverage.test.ts`)*
-- [ ] 2. The Help tab shows the current page's article in the reader's language and the URL keeps it; `/help` search finds articles in ro, ru and en. *(component tests, e2e `help.spec.ts`)*
+- [x] 2. The Help tab shows the current page's article in the reader's language and the URL keeps it; `/help` search finds articles in ro, ru and en. *(component tests, e2e `help.spec.ts`)* *(`help-tabs.test.tsx`, `engine/search.test.ts`, `tests/e2e/help.spec.ts`, passed locally 2026-12-20)*
 - [x] 3. Without a page's permission its article is hidden in the tab, search and `/help/<id>`. *(`help/service/read.test.ts`: the services need no database, so a unit test covers it; `/help/[id]` answers 404 on null)*
 - [x] 4. `pnpm help:screens` produces every screenshot and marker file the articles name, in three languages. *(command result, file test)*
 - [ ] 5. The 15 most used windows have full articles in three languages with screenshots. *(file test + Max reads three)* *(built in step 5, `help/coverage.test.ts` and `help/screens.test.ts` pass; waits for Max to read three)*
@@ -532,5 +532,5 @@ Plan: [audit-log-page.plan.md](../.claude/plans/audit-log-page.plan.md), confirm
 - [x] 8. One version news item lists all its changes, appears once deployed, and the "What's new" dialog shows it once per person. *(unit, integration, component)* *(`news/engine/news.test.ts`, `news/releases/releases.test.ts`, `tests/integration/news.test.ts`; the dialog skips people who joined after the version's day, ADR-100 as built, step 4)*
 - [x] 9. Published news shows on Overview, Home, `/m` and `/news`; proposals wait for a publisher and the author hears the result; Important items stay pinned, collect "I have read it", and reach the bell and Telegram once. *(integration + e2e)* *(`tests/integration/news.test.ts`, `tests/e2e/news.spec.ts`, passed locally 2026-12-20)*
 - [x] 10. Company notes show under their article; all changes are audited; people without the rights are refused. *(integration, `permission-coverage.test.ts`)* Done 2026-12-20: `tests/integration/help-notes.test.ts`, e2e `help.spec.ts`.
-- [ ] 11. Standard gate green; reviews recorded; verification loop and ECC audit saved. *(CI, `docs/audits/NEWS-AND-HELP.md`)*
+- [x] 11. Standard gate green; reviews recorded; verification loop and ECC audit saved. *(CI, `docs/audits/NEWS-AND-HELP.md`)* Done 2026-12-20: [NEWS-AND-HELP.md](audits/NEWS-AND-HELP.md).
 - [ ] 12. Live: Max opens Help on three windows, sends an improvement request and posts a test news item on crm.lift.md. *(Max)*
