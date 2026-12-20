@@ -74,7 +74,8 @@ export interface ReleaseItem {
  */
 export const releaseKey = (r: Release) => `version:${r.name}#${r.items.length}`;
 export const postKey = (id: string) => `post:${id}`;
-export const READ_KEY = /^(post:[0-9a-f-]{36}|version:[a-z0-9.]{1,20}#\d{1,4})$/;
+export const READ_KEY =
+  /^(post:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|version:[a-z0-9.]{1,20}#\d{1,4})$/;
 
 /** The newest version first (by date, then name). */
 export function latestRelease(releases: readonly Release[]): Release | null {
@@ -138,5 +139,8 @@ export function nextStatus(
   if (action === "publish")
     return canPublish ? { status: "published" } : { problem: "publish_not_allowed" };
   if (action === "propose") return { status: "proposed" };
+  // A proposal stays with the publishers until they decide: saving it never takes it back
+  // to a draft (no repeated "waiting for approval" notices, no proposal hidden from them).
+  if (current === "proposed") return { status: "proposed" };
   return { status: "draft" };
 }

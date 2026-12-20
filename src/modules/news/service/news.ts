@@ -418,7 +418,12 @@ export async function archiveNewsPost(
     if (row.status === "archived") throw new Conflict("post_closed");
     const own = row.authorId === by && (row.status === "draft" || row.status === "proposed");
     if (!own && !can(ctx, PUBLISH)) throw new Forbidden(PUBLISH);
-    await updatePost(tx, row.id, { status: "archived", updatedBy: by, updatedAt: clock(deps) });
+    await updatePost(tx, row.id, {
+      status: "archived",
+      declineReason: null,
+      updatedBy: by,
+      updatedAt: clock(deps),
+    });
     await recordAudit(tx, ctx, {
       action: "news.post.archive",
       entityType: "news_post",

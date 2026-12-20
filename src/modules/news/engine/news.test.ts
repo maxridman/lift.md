@@ -41,6 +41,7 @@ describe("releases", () => {
     expect(READ_KEY.test("version:2026.12.27#12")).toBe(true);
     expect(READ_KEY.test("post:0190a3c2-7c1d-7f00-8000-000000000001")).toBe(true);
     expect(READ_KEY.test("version:../x#1")).toBe(false);
+    expect(READ_KEY.test("post:------------------------------------")).toBe(false);
   });
 
   it("finds the newest version", () => {
@@ -92,6 +93,9 @@ describe("nextStatus", () => {
     expect(nextStatus(null, "propose", false)).toEqual({ status: "proposed" });
     expect(nextStatus("proposed", "publish", true)).toEqual({ status: "published" });
     expect(nextStatus("draft", "draft", false)).toEqual({ status: "draft" });
+    // A proposal never goes back to a draft: it stays with the publishers until they decide.
+    expect(nextStatus("proposed", "draft", false)).toEqual({ status: "proposed" });
+    expect(nextStatus("proposed", "draft", true)).toEqual({ status: "proposed" });
   });
 
   it("keeps closed posts closed, but a publisher may correct a published one", () => {

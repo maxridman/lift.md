@@ -242,6 +242,12 @@ describeWithDb("news", () => {
     await expect(archiveNewsPost(db, tech, { id: other.id, version: 2 })).rejects.toBeInstanceOf(
       Forbidden,
     );
+    // A publisher may archive a declined post; the reason leaves with the status.
+    await archiveNewsPost(db, manager, { id: other.id, version: 2 });
+    expect((await getNewsPost(db, manager, { id: other.id })).post).toMatchObject({
+      status: "archived",
+      declineReason: null,
+    });
   });
 
   it("shows a version's What's new once, again after new changes, with who suggested them", async () => {

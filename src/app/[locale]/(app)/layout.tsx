@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { redirect } from "@/i18n/navigation";
 import { currentActor, getOwnSince, getPreferences } from "@/modules/identity";
 import { whatsNew } from "@/modules/news";
+import { logger } from "@/platform/logger";
 import { WhatsNewDialog } from "@/modules/news/ui/whats-new-dialog";
 import { listMyNotifications } from "@/modules/notifications";
 import { getDb } from "@/platform/db";
@@ -36,8 +37,14 @@ export default async function AppLayout({
     getPreferences(getDb(), actor),
     listMyNotifications(getDb(), actor, { limit: 20, unreadOnly: true }),
     // "What's new" once after an update (ADR-100), not for people who joined since.
-    can(actor, "news.read")
-      ? getOwnSince(getDb(), actor).then((since) => whatsNew(getDb(), actor, { since }))
+    // Optional: a failure here never takes the signed-in shell down.
+    can(actor, "news.read") && can(actor, "identity.self.manage")
+      ? getOwnSince(getDb(), actor)
+          .then((since) => whatsNew(getDb(), actor, { since }))
+          .catch((error: unknown) => {
+            logger().warn({ err: error }, "whats-new: skipped");
+            return null;
+          })
       : Promise.resolve(null),
   ]);
   const fresh = release ? await releaseView(actor, release, false, [], () => "", locale) : null;
