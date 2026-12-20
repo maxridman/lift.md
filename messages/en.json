@@ -141,6 +141,11 @@
       "zoomOut": "Zoom out",
       "pages": "{count, plural, one {# page} other {# pages}}",
       "page": "Page {page} of {count}"
+    },
+    "newVersion": {
+      "title": "A new version of the CRM is available",
+      "body": "Refresh to load it. Anything you haven't saved on this page will be lost.",
+      "refresh": "Refresh"
     }
   },
   "shell": {

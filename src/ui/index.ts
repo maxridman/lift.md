@@ -139,6 +139,7 @@ export { VOICE_MAX_SECONDS, VoiceRecorder } from "./files/voice-recorder";
 export { FilePicker } from "./files/file-picker";
 export { useRefreshWhile } from "./patterns/use-refresh-while";
 export { LIVE_REFRESH_MS, useLiveRefresh } from "./patterns/use-live-refresh";
+export { NEW_VERSION_CHECK_MS, NewVersionNotice } from "./patterns/new-version-notice";
 export { type DroppedFiles, type FileDrop, useFileDrop } from "./files/use-file-drop";
 export { fileHref, FileList, MediaGallery, type StoredFileItem } from "./files/file-list";
 export { MediaViewer } from "./files/media-viewer";

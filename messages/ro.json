@@ -141,6 +141,11 @@
       "zoomOut": "Micșorează",
       "pages": "{count, plural, one {# pagină} few {# pagini} other {# de pagini}}",
       "page": "Pagina {page} din {count}"
+    },
+    "newVersion": {
+      "title": "Este disponibilă o versiune nouă a CRM",
+      "body": "Reîncărcați pentru a o deschide. Ce nu ați salvat pe această pagină se va pierde.",
+      "refresh": "Reîncarcă"
     }
   },
   "shell": {

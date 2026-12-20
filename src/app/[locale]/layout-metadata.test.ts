@@ -6,6 +6,7 @@ vi.mock("next-intl/server", () => ({
 }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("@/ui/theme/theme-provider", () => ({ ThemeProvider: () => null }));
+vi.mock("@/ui", () => ({ NewVersionNotice: () => null }));
 vi.mock("../globals.css", () => ({}));
 
 const { generateMetadata } = await import("./layout");
