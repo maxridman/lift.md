@@ -3,7 +3,7 @@
  * path without the locale, "[x]" standing for one path segment. Pure.
  */
 function segments(path: string): string[] {
-  return path.split(/[?#]/, 1)[0]!.split("/").filter(Boolean);
+  return (path.split(/[?#]/, 1)[0] ?? "").split("/").filter(Boolean);
 }
 
 /** Whether a concrete path ("/register/elevators/abc") is the route "/register/elevators/[id]". */

@@ -1,7 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { Link, usePathname } from "@/i18n/navigation";
@@ -37,34 +37,39 @@ export function HelpTabs({
 }) {
   const t = useTranslations("help");
   const pathname = usePathname();
+  const locale = useLocale();
+  // Fine in the (app) layout, which is dynamic (it reads the session); a static page would need <Suspense>.
   const params = useSearchParams();
   const open = params.get(HELP_PARAM) === "1";
   const [loaded, setLoaded] = useState<Record<string, Loaded>>({});
-  const current = loaded[pathname];
+  // Keyed by language too: switching language must not show the old language's article.
+  const key = `${locale}:${pathname}`;
+  const current = loaded[key];
 
   // Paths being fetched now, so a re-render does not fetch twice.
   const inFlight = useRef(new Set<string>());
 
   useEffect(() => {
-    if (!open || current || inFlight.current.has(pathname)) return;
+    if (!open || current || inFlight.current.has(key)) return;
     const path = pathname;
-    inFlight.current.add(path);
+    const forKey = key;
+    inFlight.current.add(forKey);
     void callAction(() => load({ path })).then((result) => {
-      inFlight.current.delete(path);
+      inFlight.current.delete(forKey);
       setLoaded((m) => ({
         ...m,
-        [path]: result.ok
+        [forKey]: result.ok
           ? { state: "ready", article: result.data }
           : { state: "error", requestId: result.problem.requestId },
       }));
     });
-  }, [open, current, pathname, load]);
+  }, [open, current, key, pathname, load]);
 
   // Forgetting the failed result shows the skeleton and lets the effect fetch again.
   const retry = () =>
     setLoaded((m) => {
       const rest = { ...m };
-      delete rest[pathname];
+      delete rest[key];
       return rest;
     });
 
@@ -90,9 +95,17 @@ export function HelpTabs({
           { value: "help", label: t("tabHelp") },
         ]}
       />
-      <div className={open ? "hidden" : "contents"}>{children}</div>
+      {/* Kept mounted so going back keeps what was typed; inert while hidden, so nothing in it takes focus. */}
+      <div className={open ? "hidden" : "contents"} inert={open}>
+        {children}
+      </div>
       {open ? (
-        <div data-testid="help-tab" className="flex flex-col gap-4">
+        <div
+          data-testid="help-tab"
+          role="tabpanel"
+          aria-label={t("tabHelp")}
+          className="flex flex-col gap-4"
+        >
           <HelpPanel loaded={current} retry={retry} />
           <Link href="/help" className="text-body text-primary underline-offset-2 hover:underline">
             {t("allArticles")}
@@ -120,5 +133,6 @@ function HelpPanel({ loaded, retry }: { loaded: Loaded | undefined; retry: () =>
   if (!loaded.article) {
     return <EmptyState title={t("none")} description={t("noneHint")} />;
   }
-  return <HelpArticle article={loaded.article} />;
+  // The window's own h1 is hidden while Help is open, so the article's title is the page heading.
+  return <HelpArticle article={loaded.article} headingLevel={1} />;
 }

@@ -55,7 +55,8 @@ describe("HelpTabs", () => {
     search.current = new URLSearchParams("help=1");
     const load = vi.fn<LoadHelp>().mockResolvedValue({ ok: true, data: view });
     renderTabs(load);
-    expect(await screen.findByRole("heading", { name: "Elevator Board", level: 2 })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Elevator Board", level: 1 })).toBeTruthy();
+    expect(screen.getByRole("tabpanel", { name: "Help" })).toBeTruthy();
     expect(load).toHaveBeenCalledWith({ path: "/servicing/board" });
     expect(screen.getByText("What is on the screen")).toBeTruthy();
     expect(screen.getByText("the window itself").parentElement?.className).toContain("hidden");

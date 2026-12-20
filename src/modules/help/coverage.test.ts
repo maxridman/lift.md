@@ -82,6 +82,8 @@ describe("help coverage", () => {
       const parts = HELP_LOCALES.map((l) => a.text[l].screen.length);
       expect(new Set(parts).size, `${a.id} screen parts per language`).toBe(1);
       for (const r of a.related ?? []) expect(ids).toContain(r);
+      // An article follows its window's permission, so help never shows a window the reader can't open.
+      expect(a.permissions.length, `${a.id} permissions`).toBeGreaterThan(0);
     }
   });
 });

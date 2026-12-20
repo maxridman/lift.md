@@ -20,7 +20,7 @@ test("Help tab and help centre", async ({ page }) => {
   await page.goto("/ru/servicing/board");
   await page.getByRole("tab", { name: "Справка" }).click();
   await expect(page).toHaveURL(/[?&]help=1/);
-  await expect(page.getByRole("heading", { name: "Панель Лифтов", level: 2 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Панель Лифтов", level: 1 })).toBeVisible();
   await expect(page.getByText("Что есть на экране")).toBeVisible();
 
   // The URL keeps the tab: a shared link opens Help directly.
