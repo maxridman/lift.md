@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 import type { ActionResult } from "@/platform/action";
 import { type FieldSpec, SchemaFormDrawer } from "@/ui";
@@ -76,6 +76,7 @@ export function SuggestionFormDrawer({
   onDone?: (sent: { id: string; number: number }) => void;
 }) {
   const t = useTranslations("suggestions");
+  const locale = useLocale();
   return (
     <SchemaFormDrawer
       open={open}
@@ -106,7 +107,7 @@ export function SuggestionFormDrawer({
             value: k,
             label: t(`kinds.${k}`),
             hint: t(`kindHints.${k}`),
-          })).sort((a, b) => a.label.localeCompare(b.label)),
+          })).sort((a, b) => a.label.localeCompare(b.label, locale)),
         },
         { name: "pageLabel", label: t("window"), hint: t("windowHint") },
         { name: "title", label: t("title"), required: true, hint: t("titleHint") },

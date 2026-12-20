@@ -6,7 +6,7 @@ export const SUGGESTION_KINDS = ["bug", "feature", "change"] as const;
 export type SuggestionKind = (typeof SUGGESTION_KINDS)[number];
 
 /** The kind of a request that something in the CRM works wrongly. */
-export const BUG_KIND: SuggestionKind = "bug";
+export const BUG_KIND = "bug" satisfies SuggestionKind;
 
 /**
  * The three texts of a request mean other things for an error report: what
