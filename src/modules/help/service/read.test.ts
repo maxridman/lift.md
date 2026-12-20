@@ -58,7 +58,7 @@ describe("help services", () => {
     expect(await getHelpArticle(outsider, { id: "elevator-board", locale: "en" })).toBeNull();
     const listed = await listHelpArticles(outsider, { locale: "en" });
     expect(listed.map((a) => a.id)).not.toContain("elevator-board");
-    expect(listed.map((a) => a.id).sort()).toEqual(["home", "notifications"]);
+    expect(listed.map((a) => a.id).sort()).toEqual(["home", "notifications", "phone-scan"]);
     const found = await searchHelp(outsider, { query: "elevator", locale: "en" });
     expect(found.map((a) => a.id)).not.toContain("elevator-board");
   });

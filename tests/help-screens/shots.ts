@@ -14,6 +14,29 @@ import { installationRosterShots } from "./shots/installation-roster";
 import { installationQueriesShots } from "./shots/installation-queries";
 import { installationMaterialsShots } from "./shots/installation-materials";
 import { projectTasksShots } from "./shots/project-tasks";
+import { usersShots } from "./shots/users";
+import { rolesShots } from "./shots/roles";
+import { adminAuditShots } from "./shots/admin-audit";
+import { backupsShots } from "./shots/backups";
+import { adminSettingsShots } from "./shots/admin-settings";
+import { adminTelegramShots } from "./shots/admin-telegram";
+import { sharedInboxesShots } from "./shots/shared-inboxes";
+import { notificationTemplatesShots } from "./shots/notification-templates";
+import { printersShots } from "./shots/printers";
+import { smsShots } from "./shots/sms";
+import { companyRegisterShots } from "./shots/company-register";
+import { bankSettingsShots } from "./shots/bank-settings";
+import { billingSettingsShots } from "./shots/billing-settings";
+import { efacturaShots } from "./shots/efactura";
+import { billingMilestonesShots } from "./shots/billing-milestones";
+import { salesShots } from "./shots/sales";
+import { salesApprovalsShots } from "./shots/sales-approvals";
+import { salesContractsShots } from "./shots/sales-contracts";
+import { opportunityShots } from "./shots/opportunity";
+import { suppliersShots } from "./shots/suppliers";
+import { tendersShots } from "./shots/tenders";
+import { tenderSettingsShots } from "./shots/tender-settings";
+import { phoneScanShots } from "./shots/phone-scan";
 import { stopsShots } from "./shots/stops";
 import { partsShots } from "./shots/parts";
 import { servicingQueriesShots } from "./shots/servicing-queries";
@@ -118,4 +141,27 @@ export const SHOTS: readonly ShotDefinition[] = [
   ...installationQueriesShots,
   ...installationMaterialsShots,
   ...projectTasksShots,
+  ...usersShots,
+  ...rolesShots,
+  ...adminAuditShots,
+  ...backupsShots,
+  ...adminSettingsShots,
+  ...adminTelegramShots,
+  ...sharedInboxesShots,
+  ...notificationTemplatesShots,
+  ...printersShots,
+  ...smsShots,
+  ...companyRegisterShots,
+  ...bankSettingsShots,
+  ...billingSettingsShots,
+  ...efacturaShots,
+  ...billingMilestonesShots,
+  ...salesShots,
+  ...salesApprovalsShots,
+  ...salesContractsShots,
+  ...opportunityShots,
+  ...suppliersShots,
+  ...tendersShots,
+  ...tenderSettingsShots,
+  ...phoneScanShots,
 ];

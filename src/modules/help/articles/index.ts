@@ -15,6 +15,32 @@ import { installationRoster } from "./installation-roster";
 import { installationQueries } from "./installation-queries";
 import { installationMaterials } from "./installation-materials";
 import { projectTasks } from "./project-tasks";
+import { users } from "./users";
+import { roles } from "./roles";
+import { adminAudit } from "./admin-audit";
+import { backups } from "./backups";
+import { adminSettings } from "./admin-settings";
+import { adminTelegram } from "./admin-telegram";
+import { sharedInboxes } from "./shared-inboxes";
+import { notificationTemplates } from "./notification-templates";
+import { printers } from "./printers";
+import { sms } from "./sms";
+import { companyRegister } from "./company-register";
+import { bankSettings } from "./bank-settings";
+import { billingSettings } from "./billing-settings";
+import { efactura } from "./efactura";
+import { billingMilestones } from "./billing-milestones";
+import { payroll } from "./payroll";
+import { payrollEmployees } from "./payroll-employees";
+import { payrollSettings } from "./payroll-settings";
+import { sales } from "./sales";
+import { salesApprovals } from "./sales-approvals";
+import { salesContracts } from "./sales-contracts";
+import { opportunity } from "./opportunity";
+import { suppliers } from "./suppliers";
+import { tenders } from "./tenders";
+import { tenderSettings } from "./tender-settings";
+import { phoneScan } from "./phone-scan";
 import { stops } from "./stops";
 import { parts } from "./parts";
 import { servicingQueries } from "./servicing-queries";
@@ -68,4 +94,30 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
   installationQueries,
   installationMaterials,
   projectTasks,
+  users,
+  roles,
+  adminAudit,
+  backups,
+  adminSettings,
+  adminTelegram,
+  sharedInboxes,
+  notificationTemplates,
+  printers,
+  sms,
+  companyRegister,
+  bankSettings,
+  billingSettings,
+  efactura,
+  billingMilestones,
+  payroll,
+  payrollEmployees,
+  payrollSettings,
+  sales,
+  salesApprovals,
+  salesContracts,
+  opportunity,
+  suppliers,
+  tenders,
+  tenderSettings,
+  phoneScan,
 ];
