@@ -56,8 +56,11 @@ describe("help services", () => {
   it("hide an article from a reader who may not open its page", async () => {
     expect(await getHelpForPage(outsider, { path: "/servicing/board", locale: "en" })).toBeNull();
     expect(await getHelpArticle(outsider, { id: "elevator-board", locale: "en" })).toBeNull();
-    expect(await listHelpArticles(outsider, { locale: "en" })).toEqual([]);
-    expect(await searchHelp(outsider, { query: "elevator", locale: "en" })).toEqual([]);
+    const listed = await listHelpArticles(outsider, { locale: "en" });
+    expect(listed.map((a) => a.id)).not.toContain("elevator-board");
+    expect(listed.map((a) => a.id).sort()).toEqual(["home", "notifications"]);
+    const found = await searchHelp(outsider, { query: "elevator", locale: "en" });
+    expect(found.map((a) => a.id)).not.toContain("elevator-board");
   });
 
   it("return null for a page without an article", async () => {

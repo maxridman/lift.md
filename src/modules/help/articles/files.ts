@@ -1,0 +1,244 @@
+import type { HelpArticle } from "../engine/article";
+
+/** Overview > My Files and Shared Files: folders and files like a file drive (M9, ADR-070). */
+export const files: HelpArticle = {
+  id: "files",
+  section: "overview",
+  routes: ["/files/my", "/files/shared"],
+  permissions: ["files.private", "files.shared", "files.manage"],
+  related: ["mail", "home"],
+  screenshots: ["my", "upload", "shared"],
+  text: {
+    ru: {
+      title: "Мои Файлы и Общие Файлы",
+      purpose:
+        "Здесь хранятся рабочие документы, фото и видео в папках, как на обычном диске. «Мои Файлы» — ваши личные папки, «Общие Файлы» — папки команды, к которым доступ дают по людям.",
+      access: [
+        "«Мои Файлы» есть у каждого сотрудника. Их не видит никто другой, даже Главный Администратор.",
+        "«Общие Файлы» есть у офисных ролей (у Техника и Монтажа их по умолчанию нет). Вы видите только те общие папки, к которым вам дали доступ.",
+        "Доступ задаётся на верхней папке и действует на всё внутри: «Просмотр» — открывать и скачивать, «Редактирование» — ещё загружать, создавать папки, переименовывать и удалять, «Управление» — ещё менять доступ.",
+        "Кто создал верхнюю общую папку, тот получает «Управление». Администратор и Главный Администратор управляют всеми общими папками.",
+      ],
+      screen: [
+        {
+          label: "Мои Файлы / Общие Файлы",
+          text: "Название открытой папки. Над ним путь: нажмите на папку в пути, чтобы вернуться выше.",
+        },
+        {
+          label: "Новая Папка",
+          text: "Создаёт папку внутри открытой. В одной папке не может быть двух папок с одинаковым названием.",
+        },
+        {
+          label: "Загрузить",
+          text: "Открывает окно загрузки в открытую папку. На верхнем уровне «Общих Файлов» кнопки нет: файлы кладут только внутрь папки.",
+        },
+        {
+          label: "Папки и файлы",
+          text: "Сначала папки, потом файлы, с размером и датой. Фото и видео открываются прямо здесь, остальные файлы скачиваются. Кнопка ⋮ в конце строки: у папки «Переименовать» и «Удалить», у файла «Скачать» и «Удалить». В «Общих Файлах» у верхних папок виден ваш доступ. Список сам обновляется каждые 10 секунд, пока страница открыта.",
+        },
+        {
+          label: "Загрузить (окно)",
+          text: "«Выбрать файлы» или перетащите их в окно, дождитесь загрузки и нажмите «Добавить в папку». Можно PDF, фото, видео, файлы Excel, Word и PowerPoint, до 50 файлов за раз.",
+        },
+      ],
+      howTo: [
+        {
+          title: "Как загрузить файлы",
+          steps: [
+            "Откройте нужную папку.",
+            "Перетащите файлы с компьютера прямо на страницу или на строку папки, в которую их нужно положить.",
+            "Перетащенные файлы загружаются и добавляются сами. Или нажмите «Загрузить», «Выбрать файлы» и затем «Добавить в папку».",
+          ],
+          note: "Пока файл проверяется, в строке написано «Файл проверяется…». Папку целиком перетащить нельзя: создайте её через «Новая Папка» и перетащите в неё файлы.",
+        },
+        {
+          title: "Как поделиться общей папкой с коллегами",
+          steps: [
+            "В «Общих Файлах» нажмите «Новая Папка» и создайте верхнюю папку. Вы получите в ней «Управление».",
+            "Откройте эту папку и нажмите «Доступ».",
+            "Выберите человека, уровень доступа («Просмотр», «Редактирование» или «Управление») и нажмите «Добавить».",
+            "Чтобы изменить доступ, выберите другой уровень у человека в списке; чтобы забрать, нажмите «Убрать доступ».",
+          ],
+          note: "У общей папки всегда должен остаться хотя бы один человек с «Управлением».",
+        },
+        {
+          title: "Как переименовать или удалить",
+          steps: [
+            "Нажмите ⋮ в конце строки папки или файла.",
+            "Выберите «Переименовать» (для папки) или «Удалить» и подтвердите.",
+          ],
+          note: "Удалённая папка удаляется вместе со всем, что в ней. Кнопки «Восстановить» в этом окне нет, поэтому проверяйте, что удаляете.",
+        },
+      ],
+      mistakes: [
+        {
+          problem: "Нет кнопки «Загрузить» в «Общих Файлах».",
+          fix: "На верхнем уровне файлы класть нельзя: откройте папку или создайте новую. Если кнопки нет и внутри папки, у вас доступ только «Просмотр».",
+        },
+        {
+          problem: "Коллега не видит общую папку.",
+          fix: "Ему не дали доступ. Тот, у кого «Управление», открывает папку, нажимает «Доступ» и добавляет его.",
+        },
+      ],
+      captions: [
+        "«Мои Файлы»: название, кнопки и список папок и файлов.",
+        "Окно загрузки файлов в открытую папку.",
+        "«Общие Файлы»: верхние папки команды с вашим доступом.",
+      ],
+    },
+    ro: {
+      title: "Fișierele Mele și Fișiere Comune",
+      purpose:
+        "Aici păstrați documentele de lucru, fotografiile și video-urile în dosare, ca pe un disc obișnuit. „Fișierele Mele” sunt dosarele dvs. personale, iar „Fișiere Comune” sunt dosarele echipei, la care accesul se dă pe persoane.",
+      access: [
+        "„Fișierele Mele” le are fiecare angajat. Nimeni altcineva nu le vede, nici Administratorul Global.",
+        "„Fișiere Comune” le au rolurile de birou (Tehnicianul și Montajul nu le au implicit). Vedeți doar dosarele comune la care vi s-a dat acces.",
+        "Accesul se setează pe dosarul de sus și se aplică la tot ce e înăuntru: „Poate vedea” deschide și descarcă, „Poate edita” mai încarcă, creează dosare, redenumește și șterge, „Poate gestiona” mai schimbă și accesul.",
+        "Cine creează un dosar comun de sus primește „Poate gestiona”. Administratorul și Administratorul Global gestionează toate dosarele comune.",
+      ],
+      screen: [
+        {
+          label: "Fișierele Mele / Fișiere Comune",
+          text: "Numele dosarului deschis. Deasupra este calea: apăsați pe un dosar din cale pentru a urca înapoi.",
+        },
+        {
+          label: "Dosar Nou",
+          text: "Creează un dosar în cel deschis. Într-un dosar nu pot fi două dosare cu același nume.",
+        },
+        {
+          label: "Încarcă",
+          text: "Deschide fereastra de încărcare în dosarul deschis. La nivelul de sus al „Fișiere Comune” butonul lipsește: fișierele se pun doar într-un dosar.",
+        },
+        {
+          label: "Dosare și fișiere",
+          text: "Întâi dosarele, apoi fișierele, cu mărime și dată. Fotografiile și video-urile se deschid aici, celelalte fișiere se descarcă. Butonul ⋮ de la capătul rândului: la dosar „Redenumește” și „Șterge”, la fișier „Descarcă” și „Șterge”. În „Fișiere Comune” dosarele de sus arată accesul dvs. Lista se actualizează singură la fiecare 10 secunde cât pagina e deschisă.",
+        },
+        {
+          label: "Încarcă (fereastra)",
+          text: "„Alegeți fișiere” sau trageți-le în fereastră, așteptați încărcarea și apăsați „Adaugă în dosar”. Se pot încărca PDF, fotografii, video, fișiere Excel, Word și PowerPoint, până la 50 de fișiere odată.",
+        },
+      ],
+      howTo: [
+        {
+          title: "Cum încărcați fișiere",
+          steps: [
+            "Deschideți dosarul dorit.",
+            "Trageți fișierele din calculator direct pe pagină sau pe rândul dosarului în care trebuie puse.",
+            "Fișierele trase se încarcă și se adaugă singure. Sau apăsați „Încarcă”, „Alegeți fișiere”, apoi „Adaugă în dosar”.",
+          ],
+          note: "Cât fișierul se verifică, rândul arată „Se verifică fișierul…”. Un dosar întreg nu se poate trage: creați-l cu „Dosar Nou” și trageți fișierele în el.",
+        },
+        {
+          title: "Cum partajați un dosar comun cu colegii",
+          steps: [
+            "În „Fișiere Comune” apăsați „Dosar Nou” și creați un dosar de sus. Primiți „Poate gestiona” în el.",
+            "Deschideți dosarul și apăsați „Partajează”.",
+            "Alegeți persoana, nivelul de acces („Poate vedea”, „Poate edita” sau „Poate gestiona”) și apăsați „Adaugă persoană”.",
+            "Ca să schimbați accesul, alegeți alt nivel lângă persoană în listă; ca să-l luați, apăsați „Elimină accesul”.",
+          ],
+          note: "Un dosar comun trebuie să aibă mereu cel puțin o persoană cu „Poate gestiona”.",
+        },
+        {
+          title: "Cum redenumiți sau ștergeți",
+          steps: [
+            "Apăsați ⋮ la capătul rândului dosarului sau fișierului.",
+            "Alegeți „Redenumește” (pentru dosar) sau „Șterge” și confirmați.",
+          ],
+          note: "Un dosar se șterge împreună cu tot ce conține. În această fereastră nu există buton de restabilire, deci verificați ce ștergeți.",
+        },
+      ],
+      mistakes: [
+        {
+          problem: "Nu există butonul „Încarcă” în „Fișiere Comune”.",
+          fix: "La nivelul de sus nu se pun fișiere: deschideți un dosar sau creați unul nou. Dacă butonul lipsește și în dosar, aveți doar „Poate vedea”.",
+        },
+        {
+          problem: "Un coleg nu vede dosarul comun.",
+          fix: "Nu i s-a dat acces. Cine are „Poate gestiona” deschide dosarul, apasă „Partajează” și îl adaugă.",
+        },
+      ],
+      captions: [
+        "„Fișierele Mele”: numele, butoanele și lista de dosare și fișiere.",
+        "Fereastra de încărcare a fișierelor în dosarul deschis.",
+        "„Fișiere Comune”: dosarele de sus ale echipei, cu accesul dvs.",
+      ],
+    },
+    en: {
+      title: "My Files and Shared Files",
+      purpose:
+        "Here you keep work documents, photos and videos in folders, like on an ordinary drive. My Files are your own private folders; Shared Files are the team's folders, opened to people one by one.",
+      access: [
+        "Every staff member has My Files. No one else sees them, not even the Global Admin.",
+        "Office roles have Shared Files (Technician and Installation don't by default). You see only the shared folders you were given access to.",
+        "Access is set on the top folder and holds for everything inside it: “Can view” opens and downloads, “Can edit” also uploads, makes folders, renames and deletes, “Can manage” also changes who has access.",
+        "Whoever creates a shared top folder gets “Can manage” on it. The Administrator and the Global Admin manage every shared folder.",
+      ],
+      screen: [
+        {
+          label: "My Files / Shared Files",
+          text: "The name of the open folder. Above it is the path: press a folder in the path to go back up.",
+        },
+        {
+          label: "New Folder",
+          text: "Makes a folder inside the open one. One folder can't hold two folders with the same name.",
+        },
+        {
+          label: "Upload",
+          text: "Opens the upload window for the open folder. At the top of Shared Files the button is missing: files go only inside a folder.",
+        },
+        {
+          label: "Folders and files",
+          text: "Folders first, then files, with size and date. Photos and videos open right here; other files download. The ⋮ button at the end of a row: “Rename” and “Delete” for a folder, “Download” and “Delete” for a file. In Shared Files the top folders show your access. The list refreshes itself every 10 seconds while the page is open.",
+        },
+        {
+          label: "Upload (window)",
+          text: "Press “Choose files” or drag them into the window, wait for the upload and press “Add to folder”. PDF, photos, videos, Excel, Word and PowerPoint files, up to 50 at a time.",
+        },
+      ],
+      howTo: [
+        {
+          title: "How to upload files",
+          steps: [
+            "Open the folder you need.",
+            "Drag the files from your computer straight onto the page, or onto the row of the folder they belong in.",
+            "Dragged files upload and are added by themselves. Or press “Upload”, “Choose files”, then “Add to folder”.",
+          ],
+          note: "While a file is checked, its row says “Checking the file…”. A whole folder can't be dropped: make it with “New Folder” and drop its files into it.",
+        },
+        {
+          title: "How to share a folder with colleagues",
+          steps: [
+            "In Shared Files press “New Folder” and make a top folder. You get “Can manage” on it.",
+            "Open the folder and press “Share”.",
+            "Choose a person and an access level (“Can view”, “Can edit” or “Can manage”), then press “Add person”.",
+            "To change someone's access, pick another level next to their name; to take it away, press “Remove access”.",
+          ],
+          note: "A shared folder always keeps at least one person who can manage it.",
+        },
+        {
+          title: "How to rename or delete",
+          steps: [
+            "Press ⋮ at the end of the folder's or file's row.",
+            "Choose “Rename” (folders) or “Delete”, and confirm.",
+          ],
+          note: "A deleted folder takes everything inside it along. This window has no restore button, so check what you delete.",
+        },
+      ],
+      mistakes: [
+        {
+          problem: "There is no “Upload” button in Shared Files.",
+          fix: "Files can't go at the top level: open a folder or make a new one. If the button is missing inside a folder too, you only have “Can view”.",
+        },
+        {
+          problem: "A colleague can't see a shared folder.",
+          fix: "They were not given access. Someone with “Can manage” opens the folder, presses “Share” and adds them.",
+        },
+      ],
+      captions: [
+        "My Files: the title, the buttons and the list of folders and files.",
+        "The window that uploads files into the open folder.",
+        "Shared Files: the team's top folders, with your access.",
+      ],
+    },
+  },
+};

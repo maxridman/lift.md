@@ -1,5 +1,19 @@
 import type { Locator, Page } from "@playwright/test";
 
+import { overviewShots } from "./shots/overview";
+import { notificationsShots } from "./shots/notifications";
+import { profileShots } from "./shots/profile";
+import { filesShots } from "./shots/files";
+import { mailShots } from "./shots/mail";
+import { mapShots } from "./shots/map";
+import { companiesShots } from "./shots/companies";
+import { registerImportShots } from "./shots/register-import";
+import { registerChangesShots } from "./shots/register-changes";
+import { servicingRosterShots } from "./shots/servicing-roster";
+import { installationRosterShots } from "./shots/installation-roster";
+import { installationQueriesShots } from "./shots/installation-queries";
+import { installationMaterialsShots } from "./shots/installation-materials";
+import { projectTasksShots } from "./shots/project-tasks";
 import { stopsShots } from "./shots/stops";
 import { partsShots } from "./shots/parts";
 import { servicingQueriesShots } from "./shots/servicing-queries";
@@ -90,4 +104,18 @@ export const SHOTS: readonly ShotDefinition[] = [
   ...projectsShots,
   ...purchaseRequestsShots,
   ...phoneShots,
+  ...overviewShots,
+  ...notificationsShots,
+  ...profileShots,
+  ...filesShots,
+  ...mailShots,
+  ...mapShots,
+  ...companiesShots,
+  ...registerImportShots,
+  ...registerChangesShots,
+  ...servicingRosterShots,
+  ...installationRosterShots,
+  ...installationQueriesShots,
+  ...installationMaterialsShots,
+  ...projectTasksShots,
 ];
