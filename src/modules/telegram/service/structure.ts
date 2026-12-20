@@ -474,13 +474,16 @@ function itemLine(kind: string, proposal: Record<string, unknown>): string | nul
   // Cut by characters, not UTF-16 units, so an emoji in a name stays whole.
   const clip = (line: string) => Array.from(line).slice(0, MAX_ITEM_LINE).join("");
   if (kind === "part") {
-    const name = text(proposal.part_name) ?? text(proposal.summary);
+    // The structurer stores the part's name as `name` (engine/structure.ts).
+    const name = text(proposal.name) ?? text(proposal.summary);
     if (!name) return null;
+    const summary = text(proposal.summary);
+    const said = summary && summary !== name ? ` (${summary})` : "";
     const amount = Number(proposal.quantity);
     const quantity =
       proposal.quantity !== null && Number.isFinite(amount) && amount > 0 ? ` × ${amount}` : "";
     const unit = quantity ? (text(proposal.unit) ?? "") : "";
-    return clip(`📦 ${name}${quantity} ${unit}`.trim());
+    return clip(`${`📦 ${name}${quantity} ${unit}`.trim()}${said}`);
   }
   const summary = text(proposal.summary);
   return summary ? clip(`📝 ${summary}`) : null;

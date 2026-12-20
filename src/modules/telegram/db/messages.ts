@@ -125,7 +125,13 @@ export async function setBurstTarget(
   target: Target,
   via: TargetVia,
 ): Promise<string[]> {
-  const set = { ...targetColumns(target), status: "ready" };
+  // With no lift, nothing typed in the burst picked one: every word is the report for the
+  // office (Max 2026-12-20: "Trebuie de inlocuit ambele" sent while "which lift?" was open).
+  const set = {
+    ...targetColumns(target),
+    status: "ready",
+    ...(target.kind === "none" ? { answersQuestion: false } : {}),
+  };
   const root = await tx
     .update(message)
     .set({ ...set, targetVia: via })
