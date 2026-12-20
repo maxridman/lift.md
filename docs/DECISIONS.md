@@ -899,6 +899,15 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - **Cost.** About EUR 20 a month (server + backups) plus 0 to USD 9 for the transactional sender, against the Google Workspace licences; about 1 to 2 hours a month of operations.
 - **Rejected:** staying on Google Workspace (Max wants his own); Postfix + Dovecot + Rspamd (three systems to run); Mailcow and Mail-in-a-Box (heavier, no JMAP); Roundcube, SnappyMail or Bulwark webmail (Max: build our own); Railway (no port 25); Stalwart Enterprise (its extra features are not needed for 10 mailboxes). Stalwart Cloud (hosted by Stalwart Labs) for now: not live until 2027 and no published price (Enterprise bands start at 25 mailboxes); it stays a later option, since the same JMAP adapter would work against it unchanged.
 
+### ADR-099
+
+**Calendar in Tasks, with meetings and reminders.** Proposed (2026-12-20, awaiting Max; Max: "in my task it would be a good idea to have a calendar where meetings and tasks can be planned with reminder and so on"). Plan: [tasks-calendar.plan.md](../.claude/plans/tasks-calendar.plan.md). Number 098 is taken by the own-mail-server plan (PR #157).
+
+- **What:** Overview > Tasks gets a List | Calendar switch (Month, Week, Day, Agenda, Chisinau time). It shows tasks with a due day (and an optional new due time), the reader's project board tasks, and new **meetings** in the `tasks` module: participants from staff with `tasks.work`, location, one elevator, project or client, repeats, answers, per-person reminders before the start; bell and Telegram through ADR-097's Tasks kind.
+- **Library (proposed):** FullCalendar 7 (MIT) behind an `@/ui` `Calendar` wrapper, loaded only on the calendar view; needs Max's approval as a new dependency.
+- **Visibility (proposed default):** colleagues' meetings show as Busy blocks without titles unless the reader is invited; Global Admin sees all.
+- **External calendars (proposed default):** a one-way private iCalendar subscription link per person (token stored hashed, replaceable); two-way sync (Google Calendar, since ADR-098 parked the own mail server and the company stays on Google Workspace) is a later step.
+- **Alternatives considered:** Schedule-X (Preact inside React), react-big-calendar (moment, luxon, lodash), our own grid (week and day time grids with drag are costly to own); two-way Google Calendar sync now (lost if Workspace is dropped).
 ### ADR-100
 
 **News, in-app Help and improvement requests.** Accepted (2026-12-20, Max: "Строй"; thread "Add News and in-app Help to CRM"; plan [news-and-help.plan.md](../.claude/plans/news-and-help.plan.md), revision 2 with Max's answers).
