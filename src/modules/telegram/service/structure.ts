@@ -32,7 +32,10 @@ import {
 } from "../engine/structure";
 import { type FieldReportStructurer, isPermanentError } from "../ports";
 import { saysRescue, saysStopped } from "../engine/actions";
-import { botActor } from "./outbound";
+import { selectLiveLinkByTg } from "../db/links";
+import { botText } from "../engine/texts";
+import { botActor, queueMessage } from "./outbound";
+import { replyLocale } from "./sender";
 import { applyNoteNow, applyStatusNow } from "./status";
 import { selectVisitMessages, selectVisitSuggestions } from "../db/visits";
 import { askForPhoto, refreshCard } from "./visits";
@@ -278,6 +281,7 @@ async function structureReport(
     // An installer's problem on a project: does it block the launch? (CRM revision 2 T3, ADR-090)
     await askBlocksLaunch(tx, locked, rows);
     if (locked.visitId) await refreshCard(tx, locked.visitId);
+    if (lockedTarget.kind === "none") await tellGeneralItems(tx, locked, rows);
     return { outcome: "structured" as const, count: rows.length };
   });
   if (result.outcome === "retarget") {
@@ -425,4 +429,59 @@ async function rescueRecorded(db: Db, messageId: string): Promise<boolean> {
       s.status === "confirmed" &&
       (s.proposal as { button?: unknown } | null)?.button === "rescue",
   );
+}
+
+/** Longest line of one item in the "sent to the office" message. */
+const MAX_ITEM_LINE = 200;
+
+/**
+ * A report with no lift or project has no live card (Max 2026-12-20: "the
+ * bot made no card for the part with its description"): once it is sorted,
+ * the sender is told in reply what went to the office, a part with its name
+ * and quantity, a note with its summary.
+ */
+async function tellGeneralItems(
+  tx: DbExecutor,
+  report: {
+    id: string;
+    chatId: string;
+    tgMessageId: number;
+    tgUserId: number;
+    text: string | null;
+    forwarded: boolean;
+  },
+  rows: readonly { kind: string; proposal: Record<string, unknown> }[],
+): Promise<void> {
+  const lines = rows
+    .map((r) => itemLine(r.kind, r.proposal))
+    .filter((line): line is string => line !== null);
+  if (lines.length === 0) return;
+  const chat = await selectChatById(tx, report.chatId);
+  const link = await selectLiveLinkByTg(tx, report.tgUserId);
+  if (!chat || !link) return;
+  const t = botText(replyLocale(link, { text: report.text, forwarded: report.forwarded }));
+  const part = rows.some((r) => r.kind === "part");
+  await queueMessage(tx, {
+    cause: ["general-items", report.id],
+    tgChatId: chat.tgChatId,
+    replyTo: report.tgMessageId,
+    text: t(part ? "generalItemsPart" : "generalItems", { items: lines.join("\n") }),
+  });
+}
+
+function itemLine(kind: string, proposal: Record<string, unknown>): string | null {
+  const text = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
+  // Cut by characters, not UTF-16 units, so an emoji in a name stays whole.
+  const clip = (line: string) => Array.from(line).slice(0, MAX_ITEM_LINE).join("");
+  if (kind === "part") {
+    const name = text(proposal.part_name) ?? text(proposal.summary);
+    if (!name) return null;
+    const amount = Number(proposal.quantity);
+    const quantity =
+      proposal.quantity !== null && Number.isFinite(amount) && amount > 0 ? ` × ${amount}` : "";
+    const unit = quantity ? (text(proposal.unit) ?? "") : "";
+    return clip(`📦 ${name}${quantity} ${unit}`.trim());
+  }
+  const summary = text(proposal.summary);
+  return summary ? clip(`📝 ${summary}`) : null;
 }

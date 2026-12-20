@@ -228,9 +228,13 @@ export async function intakeReport(
     const previous = await selectLastMessage(tx, chat.id, from.id);
     const rootId = burstRoot({ mediaGroupId: message.media_group_id ?? null, sentAt }, previous);
     const root = rootId ? await selectMessage(tx, rootId) : undefined;
-    if (root) {
+    const inherited = root?.status === "ready" ? targetOf(root) : null;
+    // "No lift" answered that report, not what comes next (Max 2026-12-20: a video forwarded
+    // after "just a part" got no question): a new file or text is asked about, unless it is
+    // the same album.
+    const sameAlbum = !!message.media_group_id && message.media_group_id === previous?.mediaGroupId;
+    if (root && !(inherited?.kind === "none" && !sameAlbum)) {
       burstRootId = root.id;
-      const inherited = root.status === "ready" ? targetOf(root) : null;
       if (inherited) {
         target = inherited;
         via = "burst";

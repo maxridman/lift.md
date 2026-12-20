@@ -4237,6 +4237,8 @@
     "buttonGeneral": "General",
     "saved": "Saved for {target}. The office will review it.",
     "savedGeneral": "Saved without a lift or project. The office will review it.",
+    "generalItems": "Sent to the office, with no elevator:\n{items}",
+    "generalItemsPart": "Sent to the office, with no elevator:\n{items}\nOnce the office confirms the part, it becomes a purchase request.",
     "stickerReplaced": "This sticker was replaced and no longer works.",
     "notYours": "This question is for someone else.",
     "expired": "That question expired, here it is again.",
