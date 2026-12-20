@@ -268,6 +268,12 @@ describe("saysNoLift (a report about no elevator, Max 2026-12-20)", () => {
   it.each([
     "Ismail 15 нужна запчасть",
     "Dacia 40, piesă de schimb pentru ușă",
+    "Только запчасть нужна на Ismail",
+    "это запчасть для Dacia 5",
+    "на складская 12",
+    "in depozit 3",
+    "no lift power",
+    "не лифтёр",
     "Cuza Vodă 9",
     "лифт стоит",
     "",

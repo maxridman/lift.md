@@ -380,28 +380,28 @@ export function saysRescue(text: string): boolean {
 /** A short answer, not a report: longer words are searched or kept as they are. */
 const MAX_NO_LIFT_ANSWER = 60;
 /**
- * Phrases that answer "which lift?" with "none, it isn't about a lift" (RO,
- * RU, EN), diacritics folded: a spare part for the office or the stock (Max
- * 2026-12-20: "Просто запчасть" got "elevator not found").
+ * Whole answers that say "none, it isn't about a lift" to "which lift?"
+ * (RO, RU, EN), diacritics folded, a filler word ("просто", "doar", "just")
+ * allowed first: a spare part for the office or the stock (Max 2026-12-20:
+ * "Просто запчасть" got "elevator not found"). The whole answer must be
+ * the phrase, so "Ismail 15 нужна запчасть" or "только запчасть на Ismail"
+ * still name a lift.
  */
 const NO_LIFT = new RegExp(
-  [
+  `^((просто|только|это|чисто|just|only|doar|numai|e|este) )?(${[
+    "не лифт",
+    "не для лифта",
+    "(нет|без) лифта",
+    "(запчаст|детал)\\p{L}*( (для|на) склад\\p{L}*)?",
+    "(на|для) склад\\p{L}*",
     "(nu|nu e|nu este|nu-i) (un |o )?(lift|ascensor)",
     "fara (lift|ascensor)",
-    "(doar|numai) (o )?piesa",
-    "(pe|in|pentru) (stoc|depozit)",
-    "не (лифт|для лифта)",
-    "(нет|без) лифта",
-    "(просто|только|это|чисто) (запчаст|детал)",
-    "(на|для) склад",
+    "(o )?(piesa|piese)( de schimb)?( (pentru|pe|in) (stoc|depozit))?",
+    "(pentru|pe|in) (stoc|depozit)",
     "not (a |an )?(lift|elevator)",
     "no (lift|elevator)",
-    "(just|only) (a )?(spare )?part",
-  ]
-    .map((phrase) => `(^|[^\\p{L}])${phrase}`)
-    // The part alone, as the whole answer ("Ismail 15, нужна запчасть" names a lift).
-    .concat(["^(запчаст\\p{L}*|piesa( de schimb)?|piese( de schimb)?|spare parts?)$"])
-    .join("|"),
+    "(a )?(spare )?parts?( for (the )?stock)?",
+  ].join("|")})$`,
   "u",
 );
 
@@ -409,9 +409,9 @@ const NO_LIFT = new RegExp(
 export function saysNoLift(text: string): boolean {
   const words = text.trim();
   if (!words || words.length > MAX_NO_LIFT_ANSWER) return false;
-  return NO_LIFT.test(
-    fold(words)
-      .replace(/[.!?…]+$/u, "")
-      .trim(),
-  );
+  const folded = fold(words)
+    .replace(/[^\p{L}\p{N}-]+/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  return NO_LIFT.test(folded);
 }

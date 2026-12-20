@@ -1076,7 +1076,7 @@ async function answerLift(
   const root = await selectMessage(tx, conversation.rootMessageId);
   let clearMessageId = press?.clearMessageId;
   if (!clearMessageId) {
-    clearMessageId = await retireQuestion(tx, conversation.promptOutboundId);
+    clearMessageId = (await retireQuestion(tx, conversation.promptOutboundId)).messageId;
   }
   const target: Target = { kind: "project", projectId: project.id, elevatorId: item?.id ?? null };
   await queueMessage(tx, {
@@ -1147,6 +1147,7 @@ async function ask(
           ? t("askLift")
           : t("askLiftNoMatch"));
   let clearMessageId = question.clearMessageId;
+  let callbackId = question.callbackId;
   if (
     clearMessageId === undefined &&
     question.replaces &&
@@ -1154,7 +1155,10 @@ async function ask(
     question.replaces.promptOutboundId !== causeId(...question.cause)
   ) {
     // A newer question replaces the open one: it leaves the chat (or is never sent).
-    clearMessageId = await retireQuestion(step.tx, question.replaces.promptOutboundId);
+    const retired = await retireQuestion(step.tx, question.replaces.promptOutboundId);
+    clearMessageId = retired.messageId;
+    // A press whose answer was withdrawn unsent is answered by this one (its spinner stops).
+    callbackId ??= retired.callbackId;
   }
   await queueMessage(step.tx, {
     cause: question.cause,
@@ -1162,7 +1166,7 @@ async function ask(
     text: question.lead ? `${question.lead}\n${body}` : body,
     keyboard: keyboardOf(question.options, t),
     ...(question.replyTo ? { replyTo: question.replyTo } : {}),
-    ...(question.callbackId ? { callbackId: question.callbackId } : {}),
+    ...(callbackId ? { callbackId } : {}),
     ...(clearMessageId ? { clearMessageId } : {}),
   });
   await saveConversation(step.tx, {
@@ -1263,7 +1267,7 @@ async function answerQuestion(
   const root = await selectMessage(tx, conversation.rootMessageId);
   let clearMessageId = press?.clearMessageId;
   if (!clearMessageId) {
-    clearMessageId = await retireQuestion(tx, conversation.promptOutboundId);
+    clearMessageId = (await retireQuestion(tx, conversation.promptOutboundId)).messageId;
   }
   const cause = press ? ["cb", press.callbackId] : ["answered", conversation.promptOutboundId];
   if (target.kind === "elevator" && root) {

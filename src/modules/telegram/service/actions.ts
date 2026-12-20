@@ -544,7 +544,7 @@ export async function answerDetail(
   }
   if (root.visitId && added !== "full") {
     // The card shows the answer; the question leaves the chat (Max 2026-12-14).
-    const promptMessageId = await retireQuestion(tx, conversation.promptOutboundId);
+    const promptMessageId = (await retireQuestion(tx, conversation.promptOutboundId)).messageId;
     if (promptMessageId) {
       await queueMessage(tx, {
         cause: ["detail", message.chat.id, message.message_id],
@@ -658,7 +658,7 @@ async function closeAnswered(
   const visitChat = visit ? await selectChatById(tx, visit.chatId) : undefined;
   if (!visit || visit.closedAt || !visitChat) return;
   await endVisit(step, sender.actor, visit, visitChat, sender.link.userId, state);
-  const promptMessageId = await retireQuestion(tx, conversation.promptOutboundId);
+  const promptMessageId = (await retireQuestion(tx, conversation.promptOutboundId)).messageId;
   await queueMessage(tx, {
     cause: ["detail", message.chat.id, message.message_id],
     tgChatId: chat.tgChatId,

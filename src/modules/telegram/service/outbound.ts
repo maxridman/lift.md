@@ -70,20 +70,24 @@ export async function queueMessage(tx: DbExecutor, message: QueuedMessage): Prom
 /**
  * The bot's earlier question leaves the chat because it was answered or a
  * newer one replaces it (Max 2026-12-20: questions were left behind when
- * several forwarded messages were answered at once). Returns the Telegram
+ * several forwarded messages were answered at once). Answers the Telegram
  * message to delete. A question not sent yet is withdrawn, so it never
- * appears; it hands on what it would itself have cleared. One being sent
+ * appears; it hands on what it would itself have done: the message it would
+ * have deleted and the button press it would have answered. One being sent
  * right now is deleted by `sendOutbound` as soon as Telegram has it.
  */
 export async function retireQuestion(
   tx: DbExecutor,
   outboundId: string,
-): Promise<number | undefined> {
+): Promise<{ messageId?: number; callbackId?: string }> {
   const row = await lockOutbound(tx, outboundId);
-  if (!row) return undefined;
-  if (row.sentAt || row.failedAt) return row.tgMessageId ?? undefined;
+  if (!row) return {};
+  if (row.sentAt || row.failedAt) return row.tgMessageId ? { messageId: row.tgMessageId } : {};
   await markSent(tx, row.id, null, new Date());
-  return row.clearMessageId ?? undefined;
+  return {
+    ...(row.clearMessageId ? { messageId: row.clearMessageId } : {}),
+    ...(row.callbackId ? { callbackId: row.callbackId } : {}),
+  };
 }
 
 /**
