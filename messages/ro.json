@@ -396,6 +396,15 @@
       "won": "Câștigată",
       "lost": "Pierdută",
       "withdrawn": "Retrasă"
+    },
+    "suggestion": {
+      "new": "Nouă",
+      "review": "În Analiză",
+      "planned": "Planificată",
+      "in_progress": "În Lucru",
+      "done": "Realizată",
+      "declined": "Respinsă",
+      "duplicate": "Duplicat"
     }
   },
   "errors": {
@@ -623,7 +632,9 @@
     "adminTabs": "Paginile acestei secțiuni",
     "groupSystem": "Sistem",
     "auditLog": "Audit",
-    "help": "Ajutor"
+    "help": "Ajutor",
+    "suggestions": "Propuneri",
+    "manageSuggestions": "Cereri De Îmbunătățire"
   },
   "settingsPage": {
     "description": "Datele companiei, TVA, banca, salariile, licitațiile și mesajele, într-un singur loc."
@@ -913,7 +924,13 @@
     "tender_not_participating": "Alegeți Participăm înainte de a completa participarea.",
     "tender_unknown_lot": "Acest lot nu face parte din licitație.",
     "tender_lead_no_access": "Această persoană nu lucrează cu licitațiile.",
-    "tenders_sync_running": "O citire MTender este deja în curs."
+    "tenders_sync_running": "O citire MTender este deja în curs.",
+    "own_request": "Nu vă puteți susține propria cerere",
+    "same_status": "Cererea are deja acest status",
+    "stale": "Altcineva a modificat între timp cererea. Reîncărcați pagina și încercați din nou.",
+    "reason_required": "Scrieți de ce este respinsă",
+    "duplicate_required": "Introduceți numărul celeilalte cereri",
+    "duplicate_self": "O cerere nu se poate dubla pe sine"
   },
   "users": {
     "title": "Utilizatori",
@@ -1101,7 +1118,9 @@
     "notifications_template_manage": "Gestionează șabloanele mesajelor către clienți",
     "notifications_client_send": "Trimite mesaje clienților (memento-uri, notificări de plată și de etapă)",
     "backups_download": "Descărcarea copiilor de rezervă ale bazei de date",
-    "help_read": "Citește ajutorul"
+    "help_read": "Citește ajutorul",
+    "suggestions_submit": "Trimite și susține propuneri de îmbunătățire",
+    "suggestions_manage": "Gestionează propunerile de îmbunătățire (statusuri, planificare)"
   },
   "permissionGroups": {
     "identity": "Utilizatori",
@@ -1126,7 +1145,8 @@
     "roster": "Grafice",
     "notifications": "Mesaje către clienți",
     "backups": "Copii de rezervă",
-    "help": "Ajutor"
+    "help": "Ajutor",
+    "suggestions": "Propuneri de îmbunătățire"
   },
   "register": {
     "form": {
@@ -1921,7 +1941,8 @@
       "servicing": "Deservire",
       "tasks": "Sarcini",
       "telegram": "Telegram",
-      "tenders": "Licitații"
+      "tenders": "Licitații",
+      "suggestions": "Cereri De Îmbunătățire"
     },
     "entities": {
       "backup_dump": "Copie de rezervă a bazei de date",
@@ -2782,6 +2803,22 @@
       "backupDownloaded": {
         "title": "Copie De Rezervă Descărcată",
         "body": "Cineva a descărcat copia de rezervă a bazei de date din {date}. Deschideți Auditul pentru a vedea cine."
+      },
+      "suggestionNew": {
+        "title": "Cerere nouă de îmbunătățire nr. {number}",
+        "body": "{title}"
+      },
+      "suggestionReply": {
+        "title": "Răspuns la cererea nr. {number}",
+        "body": "{title}"
+      },
+      "suggestionComment": {
+        "title": "Comentariu la cererea dvs. nr. {number}",
+        "body": "{title}"
+      },
+      "suggestionStatusChanged": {
+        "title": "Cererea dvs. nr. {number}",
+        "body": "{title}: {status, select, new {nouă} review {în analiză} planned {planificată} in_progress {în lucru} done {realizată} declined {respinsă} duplicate {duplicat} other {status schimbat}}"
       }
     },
     "clientTemplates": {
@@ -5200,6 +5237,10 @@
       "technical": {
         "label": "Alerte tehnice",
         "hint": "Sarcini eșuate, actualizarea rapoartelor, fișiere blocate, verificări de plăți. Fără clopoțel puteți rata o problemă."
+      },
+      "suggestions": {
+        "label": "Propuneri de îmbunătățire",
+        "hint": "Cererile dvs.: schimbări de status și răspunsuri; pentru Administratorul Global, cererile noi"
       }
     },
     "quiet": {
@@ -5251,6 +5292,97 @@
       "projects": "Proiecte",
       "administration": "Administrare",
       "field": "Telefonul tehnicianului"
-    }
+    },
+    "suggestTitle": "Aveți o idee pentru această fereastră?",
+    "suggestHint": "Spuneți cum funcționează acum pentru dvs. și cum o vedeți. Administratorul Global planifică ideile bune în următoarea actualizare.",
+    "suggest": "Propune O Îmbunătățire"
+  },
+  "suggestions": {
+    "pageTitle": "Propuneri",
+    "description": "Ideile colegilor pentru funcții noi și schimbări în CRM. Susțineți-le pe cele de care aveți nevoie și dvs.",
+    "manageTitle": "Cereri De Îmbunătățire",
+    "manageDescription": "Toate cererile personalului. Analizați-le, planificați-le pe cele bune în următoarea actualizare și răspundeți autorului.",
+    "new": "Propune O Îmbunătățire",
+    "newIntro": "Descrieți cum funcționează fereastra acum pentru dvs. și cum o vedeți. Cererea ajunge la Administratorul Global, iar dvs. aflați de fiecare pas.",
+    "send": "Trimite",
+    "sent": "Cererea a fost trimisă",
+    "kind": "Tip",
+    "kinds": {
+      "feature": "Funcție Nouă",
+      "change": "Schimbare De Fereastră"
+    },
+    "kindHints": {
+      "feature": "Ceva ce CRM nu poate încă",
+      "change": "O fereastră existentă ar trebui să funcționeze altfel"
+    },
+    "window": "Fereastra sau modulul",
+    "windowHint": "Se completează singur când veniți din fila Ajutor a unei ferestre",
+    "title": "Titlu scurt",
+    "titleHint": "De exemplu: arată telefonul clientului pe Panoul Ascensoarelor",
+    "current": "Cum funcționează acum",
+    "currentHint": "Ce faceți azi, pas cu pas",
+    "proposal": "Cum o vedeți",
+    "proposalHint": "Ce trebuie schimbat și cum ar trebui să funcționeze",
+    "benefit": "De ce ajută",
+    "benefitHint": "Timp economisit, mai puține greșeli, mai puține apeluri",
+    "urgency": "Cât de urgent pentru dvs.",
+    "urgencies": {
+      "low": "Scăzută",
+      "normal": "Normală",
+      "high": "Ridicată"
+    },
+    "files": "Capturi de ecran, fișiere sau un mesaj vocal",
+    "filesHint": "Opțional, până la 10 fișiere",
+    "status": "Status",
+    "author": "Autor",
+    "support": "Susținere",
+    "createdAt": "Trimisă",
+    "votes": "{n, plural, =0 {Nicio susținere încă} one {O persoană o susține} few {# persoane o susțin} other {# de persoane o susțin}}",
+    "supportButton": "+1 · {n}",
+    "supported": "Susțineți această cerere",
+    "unsupported": "Susținere retrasă",
+    "search": "Căutați după număr, titlu, fereastră sau autor",
+    "sides": {
+      "all": "Toate Cererile",
+      "mine": "Cererile Mele",
+      "new": "Noi",
+      "review": "În Analiză",
+      "planned": "Planificate",
+      "in_progress": "În Lucru",
+      "closed": "Închise"
+    },
+    "none": {
+      "all": "Nicio cerere încă",
+      "mine": "Nu ați trimis încă nicio cerere",
+      "new": "Nicio cerere nouă",
+      "review": "Nimic în analiză",
+      "planned": "Nimic planificat",
+      "in_progress": "Nimic în lucru",
+      "closed": "Nicio cerere închisă"
+    },
+    "noneHint": "Aveți o idee? Apăsați „Propune O Îmbunătățire”.",
+    "copyTaskList": "Copiază Ca Listă De Sarcini",
+    "copied": "Cererile planificate au fost copiate ca listă de sarcini",
+    "copyFailed": "Copierea nu a reușit. Permiteți browserului accesul la clipboard.",
+    "taskList": {
+      "heading": "Îmbunătățiri planificate pentru următoarea actualizare CRM"
+    },
+    "formerColleague": "Fost coleg",
+    "changeStatus": "Schimbă Statusul",
+    "changeStatusIntro": "Autorul află de noul status.",
+    "plannedVersion": "Versiune",
+    "plannedVersionHint": "De exemplu: următoarea actualizare sau 2026.12.27",
+    "declineReason": "De ce este respinsă",
+    "duplicateNumber": "Numărul celeilalte cereri",
+    "statusSaved": "Status salvat",
+    "declinedBecause": "Respinsă",
+    "duplicateOf": "Această cerere repetă cererea",
+    "comments": "Comentarii",
+    "noComments": "Niciun comentariu încă.",
+    "manager": "Administrator Global",
+    "commentLabel": "Scrieți un comentariu",
+    "addComment": "Adaugă Comentariu",
+    "commented": "Comentariu adăugat",
+    "commentsWho": "Aici discută autorul și Administratorul Global."
   }
 }

@@ -105,6 +105,7 @@ describeWithDb("custom roles", () => {
         "register.read",
         "servicing.log.write",
         "servicing.read",
+        "suggestions.submit",
       ].sort(),
     );
     const { rows } = await db.execute(

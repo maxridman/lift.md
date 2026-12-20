@@ -1,12 +1,13 @@
 "use client";
 
+import { Lightbulb } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { Link, usePathname } from "@/i18n/navigation";
 import type { ActionResult } from "@/platform/action";
-import { callAction, EmptyState, ErrorState, Skeleton, Tabs } from "@/ui";
+import { buttonVariants, callAction, Card, EmptyState, ErrorState, Skeleton, Tabs } from "@/ui";
 
 import type { HelpArticleView } from "../engine/article";
 import { HelpArticle } from "./help-article";
@@ -29,10 +30,13 @@ export type LoadHelp = (input: { path: string }) => Promise<ActionResult<HelpArt
 export function HelpTabs({
   windowLabel,
   load,
+  canSuggest = false,
   children,
 }: {
   windowLabel: string | undefined;
   load: LoadHelp;
+  /** The reader may send improvement requests (suggestions.submit, ADR-100 part C). */
+  canSuggest?: boolean;
   children: ReactNode;
 }) {
   const t = useTranslations("help");
@@ -107,6 +111,18 @@ export function HelpTabs({
           className="flex flex-col gap-4"
         >
           <HelpPanel loaded={current} retry={retry} />
+          {canSuggest ? (
+            <Card className="max-w-4xl" title={t("suggestTitle")} description={t("suggestHint")}>
+              <Link
+                href={suggestHref(pathname, windowLabel)}
+                className={buttonVariants({ variant: "secondary" })}
+                data-testid="help-suggest"
+              >
+                <Lightbulb aria-hidden="true" className="size-4" />
+                {t("suggest")}
+              </Link>
+            </Card>
+          ) : null}
           <Link href="/help" className="text-body text-primary underline-offset-2 hover:underline">
             {t("allArticles")}
           </Link>
@@ -114,6 +130,13 @@ export function HelpTabs({
       ) : null}
     </>
   );
+}
+
+/** The improvement request form, filled in with this window (ADR-100 part C). */
+export function suggestHref(pathname: string, windowLabel: string | undefined): string {
+  const query = new URLSearchParams({ new: "1", page: pathname });
+  if (windowLabel) query.set("label", windowLabel);
+  return `/suggestions?${query.toString()}`;
 }
 
 function HelpPanel({ loaded, retry }: { loaded: Loaded | undefined; retry: () => void }) {

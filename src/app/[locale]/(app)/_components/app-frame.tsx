@@ -13,6 +13,7 @@ import {
   Building2,
   CalendarDays,
   CircleHelp,
+  Lightbulb,
   ClipboardList,
   Construction,
   CalendarRange,
@@ -160,6 +161,14 @@ export function AppFrame({
             href: "/help",
             icon: CircleHelp,
             permission: "help.read",
+          },
+          {
+            // Improvement requests (ADR-100 part C): anyone sends and supports them.
+            id: "suggestions",
+            label: t("suggestions"),
+            href: "/suggestions",
+            icon: Lightbulb,
+            permission: "suggestions.submit",
           },
         ],
       },
@@ -469,6 +478,14 @@ export function AppFrame({
             permission: "audit.read",
           },
           {
+            // The Global Admin's window for improvement requests (ADR-100 part C).
+            id: "admin-suggestions",
+            label: t("manageSuggestions"),
+            href: "/admin/suggestions",
+            icon: Lightbulb,
+            permission: "suggestions.manage",
+          },
+          {
             id: "settings",
             label: settings,
             href: "/admin/settings",
@@ -525,7 +542,11 @@ export function AppFrame({
         window.location.assign(`/${locale}/login`);
       }}
     >
-      <HelpTabs windowLabel={windowLabel} load={loadHelpForPageAction}>
+      <HelpTabs
+        windowLabel={windowLabel}
+        load={loadHelpForPageAction}
+        canSuggest={permissions.includes("suggestions.submit")}
+      >
         {children}
       </HelpTabs>
     </AppShell>

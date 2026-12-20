@@ -1073,6 +1073,19 @@ Schema `tenders`, written only by `src/modules/tenders/db/`. `lift_app` has SELE
 
 Decisions lock the tender row, then the participation row (the sync takes them in the same order). Indexes: `tender_decision_open_idx (decision, open_until)`, `tender_changed_idx (source_changed_at)`; at a few thousand rows a year the tab queries are fine without more.
 
+### Suggestions (improvement requests, migration `0102`, ADR-100)
+
+Schema `suggestions`, written only by `src/modules/suggestions/db/`. `lift_app` gets SELECT, INSERT and UPDATE, and DELETE on `vote` only (taking support back); `lift_readonly` gets nothing. User columns have FKs to `identity.user`.
+
+| Table | Columns | Rules |
+|---|---|---|
+| `request` | `id`, `number` (identity, unique, shown as #N), `kind` (`feature`, `change`), `page_path` and `page_label` (the window it came from, optional), `title` (3 to 200), `current_text`, `proposal_text` (up to 4000), `benefit_text`, `urgency` (`low`, `normal`, `high`), `status` (`new`, `review`, `planned`, `in_progress`, `done`, `declined`, `duplicate`), `planned_version` (up to 40), `decline_reason` (up to 500), `duplicate_of` → request, `author_id`, `author_role`, `version`, `created_at`, `updated_by/at` | `decline_reason` exactly when declined (`request_declined_ck`); `duplicate_of` exactly when duplicate and never itself; indexes by status and by author; never removed |
+| `comment` | `id`, `request_id` → request, `author_id`, `body` (1 to 2000), `created_at` | only the author and managers write; never edited or removed |
+| `vote` | `request_id` → request, `user_id`, `created_at`; PK (`request_id`, `user_id`) | one support per person; removed when taken back; the service refuses a vote on one's own request. User and `duplicate_of` FKs have no index of their own: users and requests are never removed |
+| `attachment` | `file_id` (PK, a `documents.file` id, no cross-schema FK), `request_id` → request | a file belongs to one request |
+
+The migration also adds category `suggestions` to `notifications.notification_preference` (`preference_category_ck`).
+
 ## 7. ER diagram (MVP)
 
 ```mermaid

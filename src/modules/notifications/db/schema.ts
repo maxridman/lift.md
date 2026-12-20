@@ -216,6 +216,7 @@ export const NOTICE_CATEGORIES = [
   "sales",
   "billing",
   "field",
+  "suggestions",
   "technical",
 ] as const;
 export type NoticeCategory = (typeof NOTICE_CATEGORIES)[number];
@@ -237,7 +238,7 @@ export const preference = notificationsSchema.table(
     primaryKey({ columns: [t.userId, t.category] }),
     check(
       "preference_category_ck",
-      sql`${t.category} IN ('tasks','procurement','tenders','sales','billing','field','technical')`,
+      sql`${t.category} IN ('tasks','procurement','tenders','sales','billing','field','suggestions','technical')`,
     ),
   ],
 );

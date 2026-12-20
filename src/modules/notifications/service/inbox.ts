@@ -35,6 +35,13 @@ const GENERAL_TASK_DATA = z.strictObject({
   title: z.string().min(1).max(200),
 });
 
+/** Improvement requests (ADR-100 part C). */
+const SUGGESTION_DATA = z.strictObject({
+  requestId: z.uuid(),
+  number: z.number().int().min(1),
+  title: z.string().min(1).max(200),
+});
+
 const REQUEST_DATA = z.strictObject({
   requestId: z.uuid(),
   number: z.string().regex(/^CA-[0-9]{4,}$/),
@@ -93,6 +100,13 @@ const TEMPLATES = {
   },
   // A general task given to someone, and its giver told it is done (ADR-076).
   "tasks.task.assigned": { permission: "tasks.work", data: GENERAL_TASK_DATA },
+  "suggestions.request.new": { permission: "suggestions.manage", data: SUGGESTION_DATA },
+  "suggestions.request.reply": { permission: "suggestions.manage", data: SUGGESTION_DATA },
+  "suggestions.request.comment": { permission: "suggestions.submit", data: SUGGESTION_DATA },
+  "suggestions.request.status": {
+    permission: "suggestions.submit",
+    data: SUGGESTION_DATA.extend({ status: z.string().regex(/^[a-z_]{2,20}$/) }),
+  },
   "tasks.task.done": { permission: "tasks.work", data: GENERAL_TASK_DATA },
   // A task moved from you to someone else (bot v2, ADR-093).
   "tasks.task.reassigned": { permission: "tasks.work", data: GENERAL_TASK_DATA },

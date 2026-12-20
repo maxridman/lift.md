@@ -240,6 +240,16 @@ export const STATUS_MAP = {
     error: { tone: "danger", icon: CircleX },
     disconnected: { tone: "neutral", icon: Ban },
   },
+  /** An improvement request (suggestions, ADR-100). */
+  suggestion: {
+    new: { tone: "info", icon: CircleDashed },
+    review: { tone: "warning", icon: Clock },
+    planned: { tone: "primary", icon: CalendarClock },
+    in_progress: { tone: "info", icon: CircleDot },
+    done: { tone: "success", icon: CircleCheck },
+    declined: { tone: "neutral", icon: CircleX },
+    duplicate: { tone: "neutral", icon: Ban },
+  },
   payrollMonth: {
     draft: { tone: "neutral", icon: FileClock },
     approved: { tone: "primary", icon: FileCheck },

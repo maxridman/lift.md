@@ -396,6 +396,15 @@
       "won": "Won",
       "lost": "Lost",
       "withdrawn": "Withdrawn"
+    },
+    "suggestion": {
+      "new": "New",
+      "review": "Under Review",
+      "planned": "Planned",
+      "in_progress": "In Progress",
+      "done": "Done",
+      "declined": "Declined",
+      "duplicate": "Duplicate"
     }
   },
   "errors": {
@@ -623,7 +632,9 @@
     "adminTabs": "Pages of this section",
     "groupSystem": "System",
     "auditLog": "Audit",
-    "help": "Help"
+    "help": "Help",
+    "suggestions": "Suggestions",
+    "manageSuggestions": "Improvement Requests"
   },
   "settingsPage": {
     "description": "Company details, VAT, bank, payroll, tender and message settings in one place."
@@ -913,7 +924,13 @@
     "tender_not_participating": "Choose Participate before filling in the participation.",
     "tender_unknown_lot": "This lot isn't in the tender.",
     "tender_lead_no_access": "This person can't work on tenders.",
-    "tenders_sync_running": "A read of MTender is already running."
+    "tenders_sync_running": "A read of MTender is already running.",
+    "own_request": "You can’t support your own request",
+    "same_status": "The request already has this status",
+    "stale": "Someone changed this request meanwhile. Reload the page and try again.",
+    "reason_required": "Write why it is declined",
+    "duplicate_required": "Enter the number of the other request",
+    "duplicate_self": "A request can’t duplicate itself"
   },
   "users": {
     "title": "Users",
@@ -1101,7 +1118,9 @@
     "notifications_template_manage": "Manage the client message templates",
     "notifications_client_send": "Send messages to clients (reminders, payment and stage notices)",
     "backups_download": "Download database backups",
-    "help_read": "Read the help"
+    "help_read": "Read the help",
+    "suggestions_submit": "Send and support improvement requests",
+    "suggestions_manage": "Manage improvement requests (statuses, planning)"
   },
   "permissionGroups": {
     "identity": "Users",
@@ -1126,7 +1145,8 @@
     "roster": "Rosters",
     "notifications": "Client Messages",
     "backups": "Backups",
-    "help": "Help"
+    "help": "Help",
+    "suggestions": "Improvement requests"
   },
   "register": {
     "form": {
@@ -1921,7 +1941,8 @@
       "servicing": "Servicing",
       "tasks": "Tasks",
       "telegram": "Telegram",
-      "tenders": "Tenders"
+      "tenders": "Tenders",
+      "suggestions": "Improvement Requests"
     },
     "entities": {
       "backup_dump": "Database backup",
@@ -2782,6 +2803,22 @@
       "backupDownloaded": {
         "title": "Backup Downloaded",
         "body": "Someone downloaded the database backup of {date}. Open Audit to see who."
+      },
+      "suggestionNew": {
+        "title": "New Improvement Request #{number}",
+        "body": "{title}"
+      },
+      "suggestionReply": {
+        "title": "Reply on Request #{number}",
+        "body": "{title}"
+      },
+      "suggestionComment": {
+        "title": "Comment on Your Request #{number}",
+        "body": "{title}"
+      },
+      "suggestionStatusChanged": {
+        "title": "Your Request #{number}",
+        "body": "{title}: {status, select, new {new} review {under review} planned {planned} in_progress {in progress} done {done} declined {declined} duplicate {a duplicate} other {status changed}}"
       }
     },
     "clientTemplates": {
@@ -5200,6 +5237,10 @@
       "technical": {
         "label": "Technical alerts",
         "hint": "Failed jobs, report refresh, blocked files, payment checks. Without the bell you may miss a problem."
+      },
+      "suggestions": {
+        "label": "Improvement requests",
+        "hint": "Your requests: status changes and replies; for the Global Admin, new requests"
       }
     },
     "quiet": {
@@ -5251,6 +5292,97 @@
       "projects": "Projects",
       "administration": "Administration",
       "field": "Technician's phone"
-    }
+    },
+    "suggestTitle": "Have an idea for this window?",
+    "suggestHint": "Tell how it works for you now and how you see it. The Global Admin plans good ideas into the next update.",
+    "suggest": "Suggest an Improvement"
+  },
+  "suggestions": {
+    "pageTitle": "Suggestions",
+    "description": "Ideas from colleagues for new features and changes to the CRM. Support the ones you need too.",
+    "manageTitle": "Improvement Requests",
+    "manageDescription": "Every request from staff. Review them, plan the good ones into the next update and tell the author.",
+    "new": "Suggest an Improvement",
+    "newIntro": "Describe how the window works for you now and how you see it. The Global Admin gets your request and you hear of every step.",
+    "send": "Send",
+    "sent": "Request sent",
+    "kind": "Kind",
+    "kinds": {
+      "feature": "New Feature",
+      "change": "Change to a Window"
+    },
+    "kindHints": {
+      "feature": "Something the CRM can’t do yet",
+      "change": "An existing window should work differently"
+    },
+    "window": "Window or module",
+    "windowHint": "Filled in when you come from a window’s Help tab",
+    "title": "Short title",
+    "titleHint": "For example: Show the client’s phone on the Elevator Board",
+    "current": "How it works now",
+    "currentHint": "What you do today, step by step",
+    "proposal": "How you see it",
+    "proposalHint": "What should change and how it should work",
+    "benefit": "Why it helps",
+    "benefitHint": "Time saved, fewer mistakes, fewer calls",
+    "urgency": "How urgent for you",
+    "urgencies": {
+      "low": "Low",
+      "normal": "Normal",
+      "high": "High"
+    },
+    "files": "Screenshots, files or a voice note",
+    "filesHint": "Optional, up to 10 files",
+    "status": "Status",
+    "author": "Author",
+    "support": "Support",
+    "createdAt": "Sent",
+    "votes": "{n, plural, =0 {No support yet} one {# person supports it} other {# people support it}}",
+    "supportButton": "+1 · {n}",
+    "supported": "You support this request",
+    "unsupported": "Support taken back",
+    "search": "Search by number, title, window or author",
+    "sides": {
+      "all": "All Requests",
+      "mine": "My Requests",
+      "new": "New",
+      "review": "Under Review",
+      "planned": "Planned",
+      "in_progress": "In Progress",
+      "closed": "Closed"
+    },
+    "none": {
+      "all": "No requests yet",
+      "mine": "You haven’t sent any requests",
+      "new": "No new requests",
+      "review": "Nothing under review",
+      "planned": "Nothing planned",
+      "in_progress": "Nothing in progress",
+      "closed": "No closed requests"
+    },
+    "noneHint": "Have an idea? Press “Suggest an Improvement”.",
+    "copyTaskList": "Copy as Task List",
+    "copied": "Planned requests copied as a task list",
+    "copyFailed": "Couldn’t copy. Allow the clipboard in the browser.",
+    "taskList": {
+      "heading": "Planned improvements for the next CRM update"
+    },
+    "formerColleague": "Former colleague",
+    "changeStatus": "Change Status",
+    "changeStatusIntro": "The author is told of the new status.",
+    "plannedVersion": "Version",
+    "plannedVersionHint": "For example: next update, or 2026.12.27",
+    "declineReason": "Why it is declined",
+    "duplicateNumber": "Number of the other request",
+    "statusSaved": "Status saved",
+    "declinedBecause": "Declined",
+    "duplicateOf": "This request repeats request",
+    "comments": "Comments",
+    "noComments": "No comments yet.",
+    "manager": "Global Admin",
+    "commentLabel": "Write a comment",
+    "addComment": "Add Comment",
+    "commented": "Comment added",
+    "commentsWho": "The author and the Global Admin talk here."
   }
 }

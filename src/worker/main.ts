@@ -68,6 +68,7 @@ import {
   matchBankLinesHandler,
 } from "./handlers/bank";
 import { COMPANYDIR_SYNC, companydirSyncHandler } from "./handlers/companydir";
+import { notifySuggestionManagersHandler } from "./handlers/suggestions";
 import { TENDERS_SYNC, tendersSyncHandler } from "./handlers/tenders";
 import { markQrPrintedHandler, purgePrintPayloadsNow } from "./handlers/printing";
 import { type PrintGateway, startPrintGateway } from "./print-gateway/gateway";
@@ -191,6 +192,14 @@ async function main(): Promise<void> {
   await boss.work("procurement.notify-created", async ([job]) => {
     if (!job) return;
     log.info({ jobId: job.id, outcome: await notifyRequestCreated(job) }, "request notice sent");
+  });
+  const notifySuggestionManagers = notifySuggestionManagersHandler(db);
+  await boss.work("suggestions.notify-managers", async ([job]) => {
+    if (!job) return;
+    log.info(
+      { jobId: job.id, outcome: await notifySuggestionManagers(job) },
+      "suggestion notice sent",
+    );
   });
   const notifySubmitted = notifyOfferSubmittedHandler(db);
   await boss.work("sales.notify-offer-submitted", async ([job]) => {
