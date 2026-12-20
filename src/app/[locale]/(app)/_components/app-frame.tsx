@@ -12,6 +12,7 @@ import {
   DatabaseZap,
   Building2,
   CalendarDays,
+  CircleHelp,
   ClipboardList,
   Construction,
   CalendarRange,
@@ -52,6 +53,7 @@ import {
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useMemo, type ReactNode } from "react";
 
+import { HelpTabs } from "@/modules/help/ui/help-tabs";
 import { usePreferencesSync } from "@/modules/identity/ui/use-preferences-sync";
 import type { NotificationItem } from "@/modules/notifications";
 import {
@@ -61,8 +63,17 @@ import {
 } from "@/modules/notifications/ui/bell";
 import { searchRegisterAction } from "@/modules/register/ui/search";
 import type { ShellPrefs, UserPreferences } from "@/platform/prefs";
-import { AppShell, type NavGroup, type SearchResult } from "@/ui";
+import { usePathname } from "@/i18n/navigation";
+import {
+  activeItemHref,
+  AppShell,
+  filterNav,
+  flattenNav,
+  type NavGroup,
+  type SearchResult,
+} from "@/ui";
 
+import { loadHelpForPageAction } from "../help/actions";
 import { SETTINGS_PATHS, SETTINGS_PERMISSIONS } from "../_lib/settings-catalog";
 
 /** The signed-in shell: navigation by permission (cosmetic; every page checks again). */
@@ -141,6 +152,14 @@ export function AppFrame({
             href: "/files/shared",
             icon: FolderOpen,
             permission: ["files.shared", "files.manage"],
+          },
+          {
+            // The help centre (ADR-100); every window also has its own Help tab.
+            id: "help",
+            label: t("help"),
+            href: "/help",
+            icon: CircleHelp,
+            permission: "help.read",
           },
         ],
       },
@@ -461,6 +480,13 @@ export function AppFrame({
       },
     ];
   }, [t]);
+  const pathname = usePathname();
+  // The window's own tab beside Help is named like its menu item (ADR-100).
+  const windowLabel = useMemo(() => {
+    const items = flattenNav(filterNav(nav, (p) => permissions.includes(p)));
+    const href = activeItemHref(items, pathname);
+    return items.find((i) => i.href === href)?.label;
+  }, [nav, permissions, pathname]);
   const canSearch = permissions.includes("register.read");
   const onSearch = useCallback(
     async (q: string): Promise<SearchResult[]> => {
@@ -499,7 +525,9 @@ export function AppFrame({
         window.location.assign(`/${locale}/login`);
       }}
     >
-      {children}
+      <HelpTabs windowLabel={windowLabel} load={loadHelpForPageAction}>
+        {children}
+      </HelpTabs>
     </AppShell>
   );
 }

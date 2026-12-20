@@ -13,10 +13,10 @@ describe("identity catalog", () => {
     expect(PERMISSIONS.map((p) => p.code).sort()).toEqual([...PERMISSION_CODES].sort());
   });
 
-  it("gives every role the self-service and register read permissions", () => {
+  it("gives every role the self-service, register read and help read permissions", () => {
     for (const role of ROLE_CODES) {
       expect(roleDefaults(role)).toEqual(
-        expect.arrayContaining(["identity.self.manage", "register.read"]),
+        expect.arrayContaining(["identity.self.manage", "register.read", "help.read"]),
       );
     }
   });

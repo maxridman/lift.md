@@ -886,13 +886,14 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 
 ### ADR-100
 
-**News, in-app Help and improvement requests.** Proposed (2026-12-20, Max's ask in thread "Add News and in-app Help to CRM"; plan [news-and-help.plan.md](../.claude/plans/news-and-help.plan.md), revision 2 with Max's answers).
+**News, in-app Help and improvement requests.** Accepted (2026-12-20, Max: "Строй"; thread "Add News and in-app Help to CRM"; plan [news-and-help.plan.md](../.claude/plans/news-and-help.plan.md), revision 2 with Max's answers).
 
 - **Help (Max: a separate tab, not a side drawer).** The app frame shows a tab row on every page: the window's own tab and Help (`?tab=help`), which shows the article for that window at full width. `/help` has search and a table of contents. Articles are typed TypeScript blocks in ro, ru and en in a new `help` module (no Markdown dependency, Max chose base articles in code), with screenshots taken by `pnpm help:screens` (Playwright, JPEG) and numbered markers drawn over them from recorded element boxes. A test fails for a page with no article unless it is on a shrinking backlog. Administrators add company notes per article (`help.note`, audited). Articles follow the page's permission.
 - **News.** A new `news` module. Everyone sees the same news (Max: no role filtering). A CRM update is one news item per version with all its changes, written by Claude in code with each user-facing PR. Company events and Important items are written in the CRM: publishers (`news.publish`) post directly, everyone else proposes (`news.propose`) and a publisher approves (Max, decision card 2026-12-20). Shown on Overview, Home (all office roles), the phone home and `/news`. Important items are pinned, collect "I have read it", and reach the bell and Telegram. A "What's new" dialog shows a new version once per person.
 - **Improvement requests (Max).** A new `suggestions` module: any staff member sends a request for a new feature or a change (from every Help tab, the user menu, the phone home), with how it works now, how they see it and why it helps. The Global Admin's window Administration > Improvement requests tracks New, Under review, Planned (for a version), In progress, Done, Declined or Duplicate, with comments, colleagues' support votes, notices to the author, and "Copy as task list" for planning the next update. Done requests show "suggested by" in the version news.
 - **No new dependency.** Guided tours (would need a library), video clips and a help assistant are left for later.
 - Numbers 098 and 099 are taken by the open plans in PRs #157 and #158.
+- **As built, step 1 (2026-12-20).** The Help tab's URL parameter is `?help=1`, not `?tab=help`, because several pages already use `tab` for their own tabs. Permission `help.read` is in every built-in role (`EVERYONE`). The phone's Help tab comes with the phone articles (step 5). No new dependency.
 
 ## Open decisions
 

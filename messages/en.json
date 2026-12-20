@@ -617,7 +617,8 @@
     "tenderRules": "Tender Search",
     "adminTabs": "Pages of this section",
     "groupSystem": "System",
-    "auditLog": "Audit"
+    "auditLog": "Audit",
+    "help": "Help"
   },
   "settingsPage": {
     "description": "Company details, VAT, bank, payroll, tender and message settings in one place."
@@ -1094,7 +1095,8 @@
     "billing_deferral_approve": "Approve new payment terms",
     "notifications_template_manage": "Manage the client message templates",
     "notifications_client_send": "Send messages to clients (reminders, payment and stage notices)",
-    "backups_download": "Download database backups"
+    "backups_download": "Download database backups",
+    "help_read": "Read the help"
   },
   "permissionGroups": {
     "identity": "Users",
@@ -1118,7 +1120,8 @@
     "tasks": "Tasks",
     "roster": "Rosters",
     "notifications": "Client Messages",
-    "backups": "Backups"
+    "backups": "Backups",
+    "help": "Help"
   },
   "register": {
     "form": {
@@ -5209,6 +5212,40 @@
       "limit": "{count} Telegram messages",
       "none": "No limit",
       "hint": "Anything over the limit arrives as one message: \"N more notifications in the CRM\"."
+    }
+  },
+  "help": {
+    "tabWindow": "Window",
+    "tabHelp": "Help",
+    "loading": "Loading help",
+    "error": "The help could not be loaded",
+    "none": "The article for this window is being written",
+    "noneHint": "Meanwhile, see the other articles in Help.",
+    "allArticles": "All help articles",
+    "access": "Who sees it and what they can do",
+    "screen": "What is on the screen",
+    "howTo": "How to",
+    "statuses": "States and colours",
+    "mistakes": "Common questions and mistakes",
+    "related": "Related windows",
+    "centreTitle": "Help",
+    "centreDescription": "Instructions for every CRM window: what it is for, what is on the screen and how to work in it.",
+    "searchLabel": "Search the help",
+    "searchPlaceholder": "For example: stop, statement, payment",
+    "search": "Search",
+    "results": "{n, plural, one {# article} other {# articles}}",
+    "noResults": "Nothing found",
+    "noResultsHint": "Try another word.",
+    "noArticles": "No articles yet",
+    "sections": {
+      "overview": "Overview",
+      "register": "Register",
+      "servicing": "Servicing",
+      "finance": "Finance",
+      "sales": "Sales",
+      "projects": "Projects",
+      "administration": "Administration",
+      "field": "Technician's phone"
     }
   }
 }

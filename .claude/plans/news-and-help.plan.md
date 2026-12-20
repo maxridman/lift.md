@@ -1,6 +1,6 @@
 # Plan: News, in-app Help and improvement requests
 
-Status: revision 2, 2026-12-20, with Max's answers; awaiting his confirmation. ADR-100 proposed.
+Status: confirmed by Max 2026-12-20 ("Строй"); merged as PR #159; step 1 built on `claude/project-thread-nfs7k2`. ADR-100 accepted.
 
 **Ask (Max, 2026-12-20, thread "Add News and in-app Help to CRM"):** "Необходимо добавить Раздел Новости в Overview. Чтобы сразу было видно какие новые фишки добавлены в новую версию CRM или другие события. Я хочу чтобы в каждом окне CRM была вкладка справка, где можно посмотреть инструкции по данному модулю, с примерами скриншотами и полным пониманием как данное окно работает."
 

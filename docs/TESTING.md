@@ -45,6 +45,7 @@
 | Module services (`src/modules/*/service/`) | 80% *(proposed in this doc set)* | reported, not gated until M2 |
 | Everything else | no percentage gate | reviewed in PRs |
 | Permissions | 100% of exported mutating functions reject an actor without permission | "permission coverage" test fails |
+| Help articles ([ADR-100](DECISIONS.md#adr-100)) | every page under `(app)` and `m` has a help article or a line in `src/modules/help/backlog.ts`, which may only shrink; every article has ro, ru and en and the same number of screen parts in each | `src/modules/help/coverage.test.ts` fails |
 
 Coverage is a floor, not the goal: every bug fix starts with a failing regression test.
 
