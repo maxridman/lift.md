@@ -1,0 +1,232 @@
+import type { HelpArticle } from "../engine/article";
+
+/** Administration > Shared Inboxes: company mailboxes and their members (M9, ADR-065). */
+export const sharedInboxes: HelpArticle = {
+  id: "shared-inboxes",
+  section: "administration",
+  routes: ["/admin/mail"],
+  permissions: ["mail.inbox.manage"],
+  related: ["mail", "users"],
+  screenshots: ["inboxes"],
+  text: {
+    ru: {
+      title: "Общие Ящики",
+      captions: ["Общие ящики: кнопка подключения, карточка ящика и его участники."],
+      purpose:
+        "Здесь подключаются почтовые ящики компании, например office@lift.md, и выбираются люди, которые их читают. Письма общего ящика видят только его участники, а работают с ними в окне «Почта».",
+      access: [
+        "Окно видят Главный Администратор и Администратор.",
+        "Письма ящика видят только его участники. Главный Администратор тоже не видит их, пока сам не добавлен в участники.",
+        "Участником можно сделать только сотрудника, у которого есть доступ к общим ящикам (обычно все офисные роли; у техников и монтажа его нет).",
+      ],
+      screen: [
+        {
+          label: "Подключить Общий Ящик",
+          text: "Открывает форму: Адрес Ящика и Название. Затем открывается Google, где нужно войти как сам общий ящик. Кнопка неактивна, если почта в CRM ещё не настроена.",
+        },
+        {
+          label: "Карточка ящика",
+          text: "Адрес, Статус, Название и Последняя Синхронизация. Кнопки: «Приостановить» или «Возобновить», «Подключить Снова», если ящик требует внимания, и «Отключить».",
+        },
+        {
+          label: "Участники",
+          text: "Кто читает этот ящик. Выберите человека и нажмите «Добавить Участника»; значок рядом с именем убирает участника.",
+        },
+      ],
+      howTo: [
+        {
+          title: "Как подключить общий ящик",
+          steps: [
+            "Нажмите «Подключить Общий Ящик».",
+            "Введите адрес настоящего ящика Workspace (например office@lift.md) и, по желанию, название.",
+            "Нажмите «Перейти в Google», войдите как сам общий ящик и разрешите доступ к Gmail.",
+            "Вернувшись в CRM, добавьте участников: без них ящик никто не видит.",
+          ],
+        },
+        {
+          title: "Как дать или забрать доступ к ящику",
+          steps: [
+            "В карточке ящика, в разделе «Участники», выберите человека в списке.",
+            "Нажмите «Добавить Участника». Ящик появится у него в окне «Почта».",
+            "Чтобы забрать доступ, нажмите «Убрать Участника» рядом с именем.",
+          ],
+        },
+        {
+          title: "Как временно остановить или отключить ящик",
+          steps: [
+            "«Приостановить» останавливает синхронизацию; «Возобновить» запускает её снова.",
+            "«Отключить» прекращает чтение ящика и отзывает доступ в Google. Письма остаются в Gmail.",
+          ],
+        },
+      ],
+      statuses: [
+        {
+          label: "Подключается",
+          text: "Подключение в Google не закончено. Нажмите «Подключить Снова».",
+        },
+        { label: "Активен", text: "Ящик синхронизируется." },
+        { label: "Приостановлен", text: "Синхронизация остановлена кнопкой «Приостановить»." },
+        {
+          label: "Требует внимания",
+          text: "Ошибка доступа. Причина указана в карточке; обычно помогает «Подключить Снова».",
+        },
+        { label: "Отключён", text: "Ящик больше не читается." },
+      ],
+      mistakes: [
+        {
+          problem: "Коллега не видит общий ящик в «Почте».",
+          fix: "Добавьте его в «Участники» этого ящика. Если его нет в списке, у его роли нет доступа к общим ящикам.",
+        },
+        {
+          problem: "Подключился мой личный ящик вместо общего.",
+          fix: "В Google нужно входить именно как общий ящик (office@...), а не под своим адресом. Отключите ящик и подключите снова.",
+        },
+      ],
+    },
+    ro: {
+      title: "Cutii Poștale Comune",
+      captions: ["Cutii poștale comune: butonul de conectare, cardul cutiei și membrii ei."],
+      purpose:
+        "Aici se conectează cutiile poștale ale companiei, de exemplu office@lift.md, și se aleg persoanele care le citesc. E-mailurile unei cutii comune le văd doar membrii ei, iar lucrul cu ele se face în fereastra Mail.",
+      access: [
+        "Fereastra o văd Administratorul Global și Administratorul.",
+        "E-mailurile cutiei le văd doar membrii ei. Nici Administratorul Global nu le vede până nu se adaugă ca membru.",
+        "Membru poate fi doar un angajat cu acces la cutiile comune (de obicei toate rolurile de birou; tehnicienii și montajul nu îl au).",
+      ],
+      screen: [
+        {
+          label: "Conectează Cutie Comună",
+          text: "Deschide formularul: Adresa Cutiei Poștale și Nume. Apoi se deschide Google, unde vă autentificați chiar cu cutia comună. Butonul e inactiv dacă e-mailul nu este încă configurat în CRM.",
+        },
+        {
+          label: "Cardul cutiei",
+          text: "Adresă, Stare, Nume și Ultima Sincronizare. Butoane: „Pauză Sincronizare” sau „Reia Sincronizarea”, „Conectează din Nou” când cutia necesită atenție, și „Deconectează”.",
+        },
+        {
+          label: "Membri",
+          text: "Cine citește această cutie. Alegeți o persoană și apăsați „Adaugă Membru”; pictograma de lângă nume elimină membrul.",
+        },
+      ],
+      howTo: [
+        {
+          title: "Cum conectați o cutie comună",
+          steps: [
+            "Apăsați „Conectează Cutie Comună”.",
+            "Introduceți adresa unei cutii Workspace reale (de exemplu office@lift.md) și, dacă vreți, un nume.",
+            "Apăsați „Continuă la Google”, autentificați-vă chiar cu cutia comună și permiteți accesul la Gmail.",
+            "Înapoi în CRM, adăugați membrii: fără ei nimeni nu vede cutia.",
+          ],
+        },
+        {
+          title: "Cum dați sau luați accesul la o cutie",
+          steps: [
+            "În cardul cutiei, la „Membri”, alegeți persoana din listă.",
+            "Apăsați „Adaugă Membru”. Cutia apare la ea în fereastra Mail.",
+            "Ca să luați accesul, apăsați „Elimină Membrul” lângă nume.",
+          ],
+        },
+        {
+          title: "Cum opriți temporar sau deconectați o cutie",
+          steps: [
+            "„Pauză Sincronizare” oprește sincronizarea; „Reia Sincronizarea” o pornește din nou.",
+            "„Deconectează” oprește citirea cutiei și renunță la acces la Google. E-mailurile rămân în Gmail.",
+          ],
+        },
+      ],
+      statuses: [
+        {
+          label: "Se conectează",
+          text: "Conectarea la Google nu s-a terminat. Apăsați „Conectează din Nou”.",
+        },
+        { label: "Activă", text: "Cutia se sincronizează." },
+        { label: "Pe pauză", text: "Sincronizarea a fost oprită cu „Pauză Sincronizare”." },
+        {
+          label: "Necesită atenție",
+          text: "Eroare de acces. Motivul e în card; de obicei ajută „Conectează din Nou”.",
+        },
+        { label: "Deconectată", text: "Cutia nu mai este citită." },
+      ],
+      mistakes: [
+        {
+          problem: "Un coleg nu vede cutia comună în Mail.",
+          fix: "Adăugați-l la „Membri” ai cutiei. Dacă nu e în listă, rolul lui nu are acces la cutiile comune.",
+        },
+        {
+          problem: "S-a conectat cutia mea personală în loc de cea comună.",
+          fix: "La Google trebuie să vă autentificați chiar cu cutia comună (office@...), nu cu adresa dvs. Deconectați cutia și conectați-o din nou.",
+        },
+      ],
+    },
+    en: {
+      title: "Shared Inboxes",
+      captions: ["Shared Inboxes: the connect button, a mailbox card and its members."],
+      purpose:
+        "Here you connect company mailboxes such as office@lift.md and choose who reads them. Only a shared inbox's members see its mail, and they work with it in the Mail window.",
+      access: [
+        "The Global Admin and the Administrator see this window.",
+        "Only an inbox's members see its mail. Even the Global Admin doesn't see it until added as a member.",
+        "Only staff with access to shared inboxes can be members (usually every office role; Technician and Installation don't have it).",
+      ],
+      screen: [
+        {
+          label: "Connect Shared Inbox",
+          text: "Opens a form with Mailbox Address and Name, then Google opens, where you sign in as the shared mailbox itself. The button is off while mail isn't set up in the CRM.",
+        },
+        {
+          label: "Mailbox card",
+          text: "Address, Status, Name and Last Synced. Buttons: “Pause Sync” or “Resume Sync”, “Connect Again” when the inbox needs attention, and “Disconnect”.",
+        },
+        {
+          label: "Members",
+          text: "Who reads this inbox. Choose a person and press “Add Member”; the icon next to a name removes that member.",
+        },
+      ],
+      howTo: [
+        {
+          title: "How to connect a shared inbox",
+          steps: [
+            "Press “Connect Shared Inbox”.",
+            "Enter the address of a real Workspace mailbox (for example office@lift.md) and, if you like, a name.",
+            "Press “Continue to Google”, sign in as the shared mailbox itself and allow access to Gmail.",
+            "Back in the CRM, add the members: without them nobody sees the inbox.",
+          ],
+        },
+        {
+          title: "How to give or take access to an inbox",
+          steps: [
+            "On the mailbox card, under “Members”, choose the person in the list.",
+            "Press “Add Member”. The inbox appears in their Mail window.",
+            "To take access away, press “Remove Member” next to the name.",
+          ],
+        },
+        {
+          title: "How to pause or disconnect an inbox",
+          steps: [
+            "“Pause Sync” stops syncing; “Resume Sync” starts it again.",
+            "“Disconnect” stops reading the inbox and gives up its access at Google. The mail stays in Gmail.",
+          ],
+        },
+      ],
+      statuses: [
+        { label: "Connecting", text: "The Google sign-in wasn't finished. Press “Connect Again”." },
+        { label: "Active", text: "The inbox is syncing." },
+        { label: "Paused", text: "Syncing was stopped with “Pause Sync”." },
+        {
+          label: "Needs Attention",
+          text: "An access error. The reason is on the card; “Connect Again” usually fixes it.",
+        },
+        { label: "Disconnected", text: "The inbox is no longer read." },
+      ],
+      mistakes: [
+        {
+          problem: "A colleague doesn't see the shared inbox in Mail.",
+          fix: "Add them to the inbox's “Members”. If they aren't in the list, their role has no access to shared inboxes.",
+        },
+        {
+          problem: "My own mailbox got connected instead of the shared one.",
+          fix: "At Google, sign in as the shared mailbox (office@...), not with your own address. Disconnect it and connect again.",
+        },
+      ],
+    },
+  },
+};

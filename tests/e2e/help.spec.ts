@@ -36,9 +36,10 @@ test("Help tab and help centre", async ({ page }) => {
   await expect(page).not.toHaveURL(/help=1/);
   await expect(page.getByTestId("help-article")).toHaveCount(0);
 
-  // A window without an article yet says so.
+  // Every window has its article now, the Administration ones too.
   await page.goto("/en/admin/users?help=1");
-  await expect(page.getByText("The article for this window is being written")).toBeVisible();
+  await expect(page.getByTestId("help-article")).toBeVisible();
+  await expect(page.getByText("The article for this window is being written")).toHaveCount(0);
 
   // The help centre finds the article by a word of its text.
   await page.goto("/ro/help?q=abonament");
