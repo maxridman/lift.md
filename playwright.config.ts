@@ -39,6 +39,11 @@ export default defineConfig({
       use: { ...devices["Pixel 7"], viewport: { width: 390, height: 844 } },
     },
     {
+      // `pnpm help:screens` (ADR-100): help article screenshots, not a test.
+      name: "help-screens",
+      testMatch: "help-screens/**/*.screens.ts",
+    },
+    {
       name: "visual",
       testMatch: "visual/**/*.spec.ts",
       use: { ...devices["Desktop Chrome"], deviceScaleFactor: 1 },

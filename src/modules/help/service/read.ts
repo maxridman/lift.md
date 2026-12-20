@@ -2,14 +2,18 @@ import { type ActorContext, authorize, can } from "@/platform/actor";
 
 import { HELP_ARTICLES } from "../articles";
 import {
+  HELP_DEVICES,
   type HelpArticle,
   type HelpArticleView,
   type HelpLocale,
+  type HelpScreenshotView,
   type HelpSection,
   isHelpLocale,
+  shotPath,
 } from "../engine/article";
 import { findByRoute } from "../engine/match";
 import { queryTerms, scoreArticle } from "../engine/search";
+import { HELP_SCREENS } from "../screens";
 
 /** One line of the help centre or of a search result. */
 export interface HelpListItem {
@@ -32,12 +36,34 @@ function visible(ctx: ActorContext): HelpArticle[] {
   return HELP_ARTICLES.filter((a) => readable(ctx, a));
 }
 
+/** The article's screenshots taken in `locale` (a shot not yet taken is left out). */
+function screenshots(article: HelpArticle, locale: HelpLocale): HelpScreenshotView[] {
+  const file = HELP_SCREENS[article.id] ?? {};
+  const captions = article.text[locale].captions ?? [];
+  return (article.screenshots ?? []).flatMap((id, i) => {
+    const taken = file[id]?.[locale] ?? {};
+    const pictures = HELP_DEVICES.flatMap((device) => {
+      const shot = taken[device];
+      return shot ? [{ device, src: shotPath(article.id, id, locale, device), ...shot }] : [];
+    });
+    return pictures.length
+      ? [{ id, caption: captions[i] ?? article.text[locale].title, pictures }]
+      : [];
+  });
+}
+
 function view(ctx: ActorContext, article: HelpArticle, locale: HelpLocale): HelpArticleView {
   const related = (article.related ?? [])
     .map((id) => HELP_ARTICLES.find((a) => a.id === id))
     .filter((a): a is HelpArticle => a !== undefined && readable(ctx, a))
     .map((a) => ({ id: a.id, title: a.text[locale].title }));
-  return { id: article.id, section: article.section, text: article.text[locale], related };
+  return {
+    id: article.id,
+    section: article.section,
+    text: article.text[locale],
+    related,
+    screenshots: screenshots(article, locale),
+  };
 }
 
 function listItem(article: HelpArticle, locale: HelpLocale): HelpListItem {

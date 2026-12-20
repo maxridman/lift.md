@@ -84,6 +84,7 @@ export { useTableUrlState } from "./data/data-table/use-table-url-state";
 export { DateText } from "./data/date-text";
 export { DescriptionList, type DescriptionItem } from "./data/description-list";
 export { FilterBar, type FilterDef } from "./data/filter-bar";
+export { type ImageMarker, ImageMarkers } from "./data/image-markers";
 export { KpiCard } from "./data/kpi-card";
 export { type LabelDrawing, LabelPicture } from "./data/label-picture";
 export { MoneyText } from "./data/money-text";

@@ -6,9 +6,14 @@ export const elevatorBoard: HelpArticle = {
   section: "servicing",
   routes: ["/servicing/board"],
   permissions: ["servicing.read"],
+  screenshots: ["board", "card"],
   text: {
     ru: {
       title: "Панель Лифтов",
+      captions: [
+        "Список лифтов с фильтром «Сломан»: у каждого лифта видны состояние, причина и полоса дней.",
+        "Карточка лифта: простои месяца, выбор «Сломан» или «Не работает» и кнопки внизу.",
+      ],
       purpose:
         "Здесь видны все лифты по договорам обслуживания: какие работают, какие стоят и сколько дней простоя в выбранном месяце. По этой панели начальник службы обслуживания решает, какие дни простоя вычесть из абонентской платы.",
       access: [
@@ -126,6 +131,10 @@ export const elevatorBoard: HelpArticle = {
     },
     ro: {
       title: "Panoul Ascensoarelor",
+      captions: [
+        "Lista ascensoarelor cu filtrul „Defect”: fiecare ascensor își arată starea, motivul și banda zilelor.",
+        "Fișa ascensorului: opririle lunii, alegerea „Defect” sau „Scos din funcțiune” și butoanele de jos.",
+      ],
       purpose:
         "Aici se văd toate ascensoarele cu contract de deservire: care funcționează, care stau și câte zile de oprire are fiecare în luna aleasă. Pe acest panou șeful serviciului de deservire decide ce zile de oprire se scad din abonament.",
       access: [
@@ -240,6 +249,10 @@ export const elevatorBoard: HelpArticle = {
     },
     en: {
       title: "Elevator Board",
+      captions: [
+        "The elevator list filtered to Broken: each elevator shows its state, reason and day strip.",
+        "The elevator card: the month's stops, the Broken or Out of Service choice and the buttons at the bottom.",
+      ],
       purpose:
         "Every elevator under a maintenance contract in one place: which are running, which are stopped, and how many days each was stopped in the chosen month. The Head of Servicing uses it to decide which stopped days come off the monthly fee.",
       access: [
