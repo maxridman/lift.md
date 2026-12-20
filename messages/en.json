@@ -102,7 +102,8 @@
         "denied": "The microphone is blocked. Allow it for this app in the phone's settings, then try again."
       },
       "listen": "Play {name}",
-      "transcript": "Transcript"
+      "transcript": "Transcript",
+      "dropHere": "or drop files here"
     },
     "choose": "Choose…",
     "kanban": {
@@ -140,6 +141,11 @@
       "zoomOut": "Zoom out",
       "pages": "{count, plural, one {# page} other {# pages}}",
       "page": "Page {page} of {count}"
+    },
+    "newVersion": {
+      "title": "A new version of the CRM is available",
+      "body": "Refresh to load it. Anything you haven't saved on this page will be lost.",
+      "refresh": "Refresh"
     }
   },
   "shell": {
@@ -390,6 +396,22 @@
       "won": "Won",
       "lost": "Lost",
       "withdrawn": "Withdrawn"
+    },
+    "suggestion": {
+      "new": "New",
+      "review": "Under Review",
+      "planned": "Planned",
+      "in_progress": "In Progress",
+      "done": "Done",
+      "declined": "Declined",
+      "duplicate": "Duplicate"
+    },
+    "newsPost": {
+      "draft": "Draft",
+      "proposed": "Waiting for Approval",
+      "published": "Published",
+      "declined": "Declined",
+      "archived": "Archived"
     }
   },
   "errors": {
@@ -437,7 +459,9 @@
     "templateField": "Unknown field in braces. Use only the fields listed below the text.",
     "stageOnlyForStage": "Only a stage notice can name a stage.",
     "tenderSubmittedAt": "Enter the day the bid was submitted.",
-    "tenderRuleCpv": "A CPV code has 8 digits, like 42416000 or 42416000-6."
+    "tenderRuleCpv": "A CPV code has 8 digits, like 42416000 or 42416000-6.",
+    "newsTitleRequired": "Write a title in at least one language",
+    "newsBodyRequired": "Write the text in at least one language"
   },
   "emails": {
     "signature": "lift.md Operations",
@@ -596,8 +620,10 @@
     "sharedInboxes": "Shared Inboxes",
     "maintenanceQueries": "Maintenance Queries",
     "installationQueries": "Installation Queries",
+    "files": "Files",
     "myFiles": "My Files",
     "sharedFiles": "Shared Files",
+    "filesTabs": "Files sections",
     "printers": "Printers",
     "receivableTypes": "Receivable Types",
     "tasks": "Tasks",
@@ -616,7 +642,11 @@
     "tenderRules": "Tender Search",
     "adminTabs": "Pages of this section",
     "groupSystem": "System",
-    "auditLog": "Audit"
+    "auditLog": "Audit",
+    "help": "Help",
+    "suggestions": "Suggestions",
+    "manageSuggestions": "Improvement Requests",
+    "news": "News"
   },
   "settingsPage": {
     "description": "Company details, VAT, bank, payroll, tender and message settings in one place."
@@ -906,7 +936,14 @@
     "tender_not_participating": "Choose Participate before filling in the participation.",
     "tender_unknown_lot": "This lot isn't in the tender.",
     "tender_lead_no_access": "This person can't work on tenders.",
-    "tenders_sync_running": "A read of MTender is already running."
+    "tenders_sync_running": "A read of MTender is already running.",
+    "own_request": "You can’t support your own request",
+    "same_status": "The request already has this status",
+    "stale": "Someone changed this request meanwhile. Reload the page and try again.",
+    "reason_required": "Write why it is declined",
+    "duplicate_required": "Enter the number of the other request",
+    "duplicate_self": "A request can’t duplicate itself",
+    "post_closed": "This news item can no longer be changed"
   },
   "users": {
     "title": "Users",
@@ -1093,7 +1130,13 @@
     "billing_deferral_approve": "Approve new payment terms",
     "notifications_template_manage": "Manage the client message templates",
     "notifications_client_send": "Send messages to clients (reminders, payment and stage notices)",
-    "backups_download": "Download database backups"
+    "backups_download": "Download database backups",
+    "help_read": "Read the help",
+    "suggestions_submit": "Send and support improvement requests",
+    "suggestions_manage": "Manage improvement requests (statuses, planning)",
+    "news_read": "Read the news",
+    "news_propose": "Write news and propose it for approval",
+    "news_publish": "Publish news, approve or decline proposals"
   },
   "permissionGroups": {
     "identity": "Users",
@@ -1117,7 +1160,10 @@
     "tasks": "Tasks",
     "roster": "Rosters",
     "notifications": "Client Messages",
-    "backups": "Backups"
+    "backups": "Backups",
+    "help": "Help",
+    "suggestions": "Improvement requests",
+    "news": "News"
   },
   "register": {
     "form": {
@@ -1912,7 +1958,9 @@
       "servicing": "Servicing",
       "tasks": "Tasks",
       "telegram": "Telegram",
-      "tenders": "Tenders"
+      "tenders": "Tenders",
+      "suggestions": "Improvement Requests",
+      "news": "News"
     },
     "entities": {
       "backup_dump": "Database backup",
@@ -2773,6 +2821,34 @@
       "backupDownloaded": {
         "title": "Backup Downloaded",
         "body": "Someone downloaded the database backup of {date}. Open Audit to see who."
+      },
+      "suggestionNew": {
+        "title": "New Improvement Request #{number}",
+        "body": "{title}"
+      },
+      "suggestionReply": {
+        "title": "Reply on Request #{number}",
+        "body": "{title}"
+      },
+      "suggestionComment": {
+        "title": "Comment on Your Request #{number}",
+        "body": "{title}"
+      },
+      "suggestionStatusChanged": {
+        "title": "Your Request #{number}",
+        "body": "{title}: {status, select, new {new} review {under review} planned {planned} in_progress {in progress} done {done} declined {declined} duplicate {a duplicate} other {status changed}}"
+      },
+      "newsImportant": {
+        "title": "Important news",
+        "body": "{title}"
+      },
+      "newsProposed": {
+        "title": "News waiting for approval",
+        "body": "{title}"
+      },
+      "newsDecided": {
+        "title": "Your news item",
+        "body": "{title}: {outcome, select, published {published} declined {declined} other {decided}}"
       }
     },
     "clientTemplates": {
@@ -4760,7 +4836,13 @@
       "read": "Can view",
       "write": "Can edit",
       "manage": "Can manage"
-    }
+    },
+    "uploadTo": "Upload to {name}",
+    "dropHere": "Drop files to upload to {name}",
+    "dropHint": "You can also drag files here from your computer, or onto a folder.",
+    "dropFolders": "{count, plural, one {A folder can’t be dropped} other {Folders can’t be dropped}}",
+    "dropFoldersHint": "Create the folder here, open it and drop its files into it.",
+    "dropTooMany": "Only the first {max} files are uploaded. Drop the rest afterwards."
   },
   "printers": {
     "title": "Printers",
@@ -5185,6 +5267,14 @@
       "technical": {
         "label": "Technical alerts",
         "hint": "Failed jobs, report refresh, blocked files, payment checks. Without the bell you may miss a problem."
+      },
+      "suggestions": {
+        "label": "Improvement requests",
+        "hint": "Your requests: status changes and replies; for the Global Admin, new requests"
+      },
+      "news": {
+        "label": "Company news",
+        "hint": "Important company news; for publishers, proposals waiting for approval; for authors, the decision"
       }
     },
     "quiet": {
@@ -5203,5 +5293,214 @@
       "none": "No limit",
       "hint": "Anything over the limit arrives as one message: \"N more notifications in the CRM\"."
     }
+  },
+  "help": {
+    "tabWindow": "Window",
+    "tabHelp": "Help",
+    "loading": "Loading help",
+    "error": "The help could not be loaded",
+    "none": "The article for this window is being written",
+    "noneHint": "Meanwhile, see the other articles in Help.",
+    "allArticles": "All help articles",
+    "access": "Who sees it and what they can do",
+    "screen": "What is on the screen",
+    "howTo": "How to",
+    "statuses": "States and colours",
+    "mistakes": "Common questions and mistakes",
+    "related": "Related windows",
+    "centreTitle": "Help",
+    "centreDescription": "Instructions for every CRM window: what it is for, what is on the screen and how to work in it.",
+    "searchLabel": "Search the help",
+    "searchPlaceholder": "For example: stop, statement, payment",
+    "search": "Search",
+    "results": "{n, plural, one {# article} other {# articles}}",
+    "noResults": "Nothing found",
+    "noResultsHint": "Try another word.",
+    "noArticles": "No articles yet",
+    "sections": {
+      "overview": "Overview",
+      "register": "Register",
+      "servicing": "Servicing",
+      "finance": "Finance",
+      "sales": "Sales",
+      "projects": "Projects",
+      "administration": "Administration",
+      "field": "Technician's phone"
+    },
+    "suggestTitle": "Have an idea for this window?",
+    "suggestHint": "Tell how it works for you now and how you see it. The Global Admin plans good ideas into the next update.",
+    "suggest": "Suggest an Improvement"
+  },
+  "suggestions": {
+    "pageTitle": "Suggestions",
+    "description": "Ideas from colleagues for new features and changes to the CRM. Support the ones you need too.",
+    "manageTitle": "Improvement Requests",
+    "manageDescription": "Every request from staff. Review them, plan the good ones into the next update and tell the author.",
+    "new": "Suggest an Improvement",
+    "newIntro": "Describe how the window works for you now and how you see it. The Global Admin gets your request and you hear of every step.",
+    "send": "Send",
+    "sent": "Request sent",
+    "kind": "Kind",
+    "kinds": {
+      "feature": "New Feature",
+      "change": "Change to a Window"
+    },
+    "kindHints": {
+      "feature": "Something the CRM can’t do yet",
+      "change": "An existing window should work differently"
+    },
+    "window": "Window or module",
+    "windowHint": "Filled in when you come from a window’s Help tab",
+    "title": "Short title",
+    "titleHint": "For example: Show the client’s phone on the Elevator Board",
+    "current": "How it works now",
+    "currentHint": "What you do today, step by step",
+    "proposal": "How you see it",
+    "proposalHint": "What should change and how it should work",
+    "benefit": "Why it helps",
+    "benefitHint": "Time saved, fewer mistakes, fewer calls",
+    "urgency": "How urgent for you",
+    "urgencies": {
+      "low": "Low",
+      "normal": "Normal",
+      "high": "High"
+    },
+    "files": "Screenshots, files or a voice note",
+    "filesHint": "Optional, up to 10 files",
+    "status": "Status",
+    "author": "Author",
+    "support": "Support",
+    "createdAt": "Sent",
+    "votes": "{n, plural, =0 {No support yet} one {# person supports it} other {# people support it}}",
+    "supportButton": "+1 · {n}",
+    "supported": "You support this request",
+    "unsupported": "Support taken back",
+    "search": "Search by number, title, window or author",
+    "sides": {
+      "all": "All Requests",
+      "mine": "My Requests",
+      "new": "New",
+      "review": "Under Review",
+      "planned": "Planned",
+      "in_progress": "In Progress",
+      "closed": "Closed"
+    },
+    "none": {
+      "all": "No requests yet",
+      "mine": "You haven’t sent any requests",
+      "new": "No new requests",
+      "review": "Nothing under review",
+      "planned": "Nothing planned",
+      "in_progress": "Nothing in progress",
+      "closed": "No closed requests"
+    },
+    "noneHint": "Have an idea? Press “Suggest an Improvement”.",
+    "copyTaskList": "Copy as Task List",
+    "copied": "Planned requests copied as a task list",
+    "copyFailed": "Couldn’t copy. Allow the clipboard in the browser.",
+    "taskList": {
+      "heading": "Planned improvements for the next CRM update"
+    },
+    "formerColleague": "Former colleague",
+    "changeStatus": "Change Status",
+    "changeStatusIntro": "The author is told of the new status.",
+    "plannedVersion": "Version",
+    "plannedVersionHint": "For example: next update, or 2026.12.27",
+    "declineReason": "Why it is declined",
+    "duplicateNumber": "Number of the other request",
+    "statusSaved": "Status saved",
+    "declinedBecause": "Declined",
+    "duplicateOf": "This request repeats request",
+    "comments": "Comments",
+    "noComments": "No comments yet.",
+    "manager": "Global Admin",
+    "commentLabel": "Write a comment",
+    "addComment": "Add Comment",
+    "commented": "Comment added",
+    "commentsWho": "The author and the Global Admin talk here."
+  },
+  "news": {
+    "pageTitle": "News",
+    "description": "What is new in the CRM, version by version, and company news. Pinned Important news stays on top.",
+    "cardTitle": "What's New",
+    "allNews": "All News",
+    "unreadCount": "{n, plural, one {# unread} other {# unread}}",
+    "unread": "Unread",
+    "none": "No news yet",
+    "noneHint": "New CRM versions and company news will appear here.",
+    "kinds": {
+      "release": "CRM Update",
+      "event": "Company News",
+      "important": "Important"
+    },
+    "kindHints": {
+      "event": "Announcements, holiday hours, a new client, a meeting",
+      "important": "Stays on top until its date, everyone confirms they have read it, and it reaches the bell and Telegram"
+    },
+    "sides": {
+      "all": "All",
+      "release": "CRM Updates",
+      "event": "Company News",
+      "important": "Important",
+      "proposed": "Waiting for Approval",
+      "mine": "My Drafts and Proposals"
+    },
+    "pinned": "Pinned",
+    "changes": "{n, plural, one {# change} other {# changes}}",
+    "nextVersion": "Next version (in testing)",
+    "versionTitle": "Version {name}",
+    "markAllRead": "Mark All as Read",
+    "allRead": "Marked as read",
+    "new": "New News Item",
+    "edit": "Edit News Item",
+    "save": "Save",
+    "saved": "Saved",
+    "newIntroPublisher": "Write it in your language; the other languages are optional and show your text when empty.",
+    "newIntroPropose": "Write it in your language; the other languages are optional. A publisher (Global Admin, Admin or Management) approves it before everyone sees it.",
+    "kind": "Kind",
+    "titleIn": "Title ({language})",
+    "bodyIn": "Text ({language})",
+    "otherLanguagesHint": "The other languages are optional",
+    "languages": {
+      "ro": "Romanian",
+      "ru": "Russian",
+      "en": "English"
+    },
+    "pinnedUntil": "Pinned until",
+    "pinnedUntilHint": "Stays on top of the news until this day",
+    "image": "Picture",
+    "action": "What to do",
+    "actions": {
+      "publish": "Publish now",
+      "propose": "Send for approval",
+      "draft": "Keep as draft"
+    },
+    "author": "Author",
+    "publishedAt": "Published",
+    "publish": "Publish",
+    "published": "Published",
+    "decline": "Decline",
+    "declined": "Declined",
+    "declineTitle": "Decline this news item?",
+    "declineHint": "Write why. The author sees the reason.",
+    "declinedBecause": "Declined",
+    "waiting": "Waiting for a publisher to approve it",
+    "archive": "Archive",
+    "archived": "Archived",
+    "archiveTitle": "Archive this news item?",
+    "archiveHint": "It leaves the news for everyone. It stays in the audit.",
+    "readHint": "Please confirm you have read this news.",
+    "iHaveRead": "I Have Read It",
+    "youRead": "You have read it",
+    "thanks": "Thank you",
+    "readersTitle": "Read by {read} of {total}",
+    "haveRead": "Have read",
+    "notYetRead": "Not yet",
+    "whatsNewTitle": "What's new in the CRM",
+    "gotIt": "Got It",
+    "openVersion": "Open as a page",
+    "howToUse": "How to use: {title}",
+    "suggestedBy": "Suggested by {name} (#{number})",
+    "formerColleague": "Former colleague"
   }
 }

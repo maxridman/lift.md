@@ -12,13 +12,15 @@ import {
   DatabaseZap,
   Building2,
   CalendarDays,
+  CircleHelp,
+  Lightbulb,
+  Newspaper,
   ClipboardList,
   Construction,
   CalendarRange,
   FileText,
   FileUp,
   FolderKanban,
-  FolderLock,
   FolderOpen,
   HandCoins,
   Gavel,
@@ -52,6 +54,7 @@ import {
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useMemo, type ReactNode } from "react";
 
+import { HelpTabs } from "@/modules/help/ui/help-tabs";
 import { usePreferencesSync } from "@/modules/identity/ui/use-preferences-sync";
 import type { NotificationItem } from "@/modules/notifications";
 import {
@@ -61,8 +64,17 @@ import {
 } from "@/modules/notifications/ui/bell";
 import { searchRegisterAction } from "@/modules/register/ui/search";
 import type { ShellPrefs, UserPreferences } from "@/platform/prefs";
-import { AppShell, type NavGroup, type SearchResult } from "@/ui";
+import { usePathname } from "@/i18n/navigation";
+import {
+  activeItemHref,
+  AppShell,
+  filterNav,
+  flattenNav,
+  type NavGroup,
+  type SearchResult,
+} from "@/ui";
 
+import { loadHelpForPageAction } from "../help/actions";
 import { SETTINGS_PATHS, SETTINGS_PERMISSIONS } from "../_lib/settings-catalog";
 
 /** The signed-in shell: navigation by permission (cosmetic; every page checks again). */
@@ -115,6 +127,14 @@ export function AppFrame({
             permission: "reporting.overview.read",
           },
           {
+            // CRM versions and company news (ADR-100).
+            id: "news",
+            label: t("news"),
+            href: "/news",
+            icon: Newspaper,
+            permission: "news.read",
+          },
+          {
             id: "tasks",
             label: t("tasks"),
             href: "/tasks",
@@ -129,18 +149,28 @@ export function AppFrame({
             permission: ["mail.connect", "mail.inbox.read"],
           },
           {
-            id: "files-my",
-            label: t("myFiles"),
-            href: "/files/my",
-            icon: FolderLock,
-            permission: "files.private",
+            // One window for My Files and Shared Files, as tabs (Max 2026-12-20).
+            id: "files",
+            label: t("files"),
+            href: "/files",
+            icon: FolderOpen,
+            permission: ["files.private", "files.shared", "files.manage"],
           },
           {
-            id: "files-shared",
-            label: t("sharedFiles"),
-            href: "/files/shared",
-            icon: FolderOpen,
-            permission: ["files.shared", "files.manage"],
+            // The help centre (ADR-100); every window also has its own Help tab.
+            id: "help",
+            label: t("help"),
+            href: "/help",
+            icon: CircleHelp,
+            permission: "help.read",
+          },
+          {
+            // Improvement requests (ADR-100 part C): anyone sends and supports them.
+            id: "suggestions",
+            label: t("suggestions"),
+            href: "/suggestions",
+            icon: Lightbulb,
+            permission: "suggestions.submit",
           },
         ],
       },
@@ -450,6 +480,14 @@ export function AppFrame({
             permission: "audit.read",
           },
           {
+            // The Global Admin's window for improvement requests (ADR-100 part C).
+            id: "admin-suggestions",
+            label: t("manageSuggestions"),
+            href: "/admin/suggestions",
+            icon: Lightbulb,
+            permission: "suggestions.manage",
+          },
+          {
             id: "settings",
             label: settings,
             href: "/admin/settings",
@@ -461,6 +499,13 @@ export function AppFrame({
       },
     ];
   }, [t]);
+  const pathname = usePathname();
+  // The window's own tab beside Help is named like its menu item (ADR-100).
+  const windowLabel = useMemo(() => {
+    const items = flattenNav(filterNav(nav, (p) => permissions.includes(p)));
+    const href = activeItemHref(items, pathname);
+    return items.find((i) => i.href === href)?.label;
+  }, [nav, permissions, pathname]);
   const canSearch = permissions.includes("register.read");
   const onSearch = useCallback(
     async (q: string): Promise<SearchResult[]> => {
@@ -499,7 +544,13 @@ export function AppFrame({
         window.location.assign(`/${locale}/login`);
       }}
     >
-      {children}
+      <HelpTabs
+        windowLabel={windowLabel}
+        load={loadHelpForPageAction}
+        canSuggest={permissions.includes("suggestions.submit")}
+      >
+        {children}
+      </HelpTabs>
     </AppShell>
   );
 }

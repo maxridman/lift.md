@@ -52,6 +52,30 @@ function generalTask(key: string): Describe {
   };
 }
 
+function newsPost(key: string): Describe {
+  return (data, t) => {
+    const postId = id(data.postId);
+    return {
+      title: t(`${key}.title`),
+      // The outcome is an ICU select in the message.
+      body: t(`${key}.body`, { title: str(data.title), outcome: str(data.outcome) || "other" }),
+      href: postId ? `/news/${postId}` : undefined,
+    };
+  };
+}
+
+function suggestion(key: string): Describe {
+  return (data, t) => {
+    const requestId = id(data.requestId);
+    return {
+      title: t(`${key}.title`, { number: num(data.number) }),
+      // The status is an ICU select in the message, so an unknown one shows nothing.
+      body: t(`${key}.body`, { title: str(data.title), status: str(data.status) || "other" }),
+      href: requestId ? `/suggestions/${requestId}` : undefined,
+    };
+  };
+}
+
 function projectTask(key: string): Describe {
   return (data, t) => {
     const projectId = id(data.projectId);
@@ -129,6 +153,13 @@ const DESCRIBE: Record<NotificationTemplate, Describe> = {
   "tenders.deadline.soon": tender("tenderDeadline"),
   "tenders.tender.changed": tender("tenderChanged"),
   "tasks.task.assigned": generalTask("generalTaskAssigned"),
+  "news.important.published": newsPost("newsImportant"),
+  "news.post.proposed": newsPost("newsProposed"),
+  "news.post.decided": newsPost("newsDecided"),
+  "suggestions.request.new": suggestion("suggestionNew"),
+  "suggestions.request.reply": suggestion("suggestionReply"),
+  "suggestions.request.comment": suggestion("suggestionComment"),
+  "suggestions.request.status": suggestion("suggestionStatusChanged"),
   "tasks.task.done": generalTask("generalTaskDone"),
   "tasks.task.reassigned": generalTask("generalTaskReassigned"),
   "tasks.task.reminder": generalTask("generalTaskReminder"),

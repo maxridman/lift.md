@@ -48,7 +48,7 @@ Status: proposed 2026-12-20, awaiting Max's confirmation. ADR-099 proposed. No c
 
 Recommended: **FullCalendar 7**, pinned exactly and wrapped once as `Calendar` in `@/ui` (the only file that imports it), so screens never touch the library and it can be swapped. No iCalendar library: the feed is plain text written by a small, unit-tested function (`ics` and `ical-generator` add yup, dayjs or luxon for little).
 
-### Data (tasks module, next migration, `0102` today; schema `tasks`)
+### Data (tasks module, the next free migration, `0104` on main on 2026-12-20; schema `tasks`)
 
 - `tasks.task.due_at time NULL`, 15-minute steps, only with `due_on` (checks).
 - `tasks.meeting`: id, title (1 to 200), description (to 5000), `starts_at`, `ends_at` (timestamptz, end after start, at most 14 days), `all_day` (then whole Chisinau days), location (to 300), at most one of `elevator_id`, `project_id`, `client_id` (ids only, no cross-schema keys), guests (to 500), organiser, status `scheduled|cancelled`, repeat (`repeat_kind` none/daily/weekdays/weekly/biweekly/monthly, `repeat_until` date or `repeat_count` 2 to 365), version, created and updated by and at.

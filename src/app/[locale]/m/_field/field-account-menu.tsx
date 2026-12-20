@@ -1,11 +1,12 @@
 "use client";
 
-import { Languages, LayoutDashboard, LogOut, User } from "lucide-react";
+import { CircleHelp, Languages, LayoutDashboard, Lightbulb, LogOut, User } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useTransition } from "react";
 
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { type Locale, localeNames, locales } from "@/i18n/routing";
+import { suggestHref } from "@/modules/help/ui/help-tabs";
 import { setOwnLocaleAction } from "@/modules/identity/preference-actions";
 import {
   Avatar,
@@ -21,13 +22,26 @@ import {
 
 /**
  * The account menu on the field home (Max 2026-12-19: a technician had no
- * profile or language there): profile, language, the full CRM for office
- * roles, sign out. The field home has no shell, so this stands in for its
+ * profile or language there): profile, Help and Suggest an Improvement
+ * (ADR-100: the phone has no Help tab, so the menu opens the phone's article
+ * and the request form with this window filled in), language, the full CRM
+ * for office roles, sign out. The field home has no shell, so this stands in for its
  * user menu.
  */
-export function FieldAccountMenu({ name, fullCrm }: { name: string; fullCrm: boolean }) {
+export function FieldAccountMenu({
+  name,
+  fullCrm,
+  help = false,
+  suggest = false,
+}: {
+  name: string;
+  fullCrm: boolean;
+  help?: boolean;
+  suggest?: boolean;
+}) {
   const t = useTranslations("shell.user");
   const tf = useTranslations("field");
+  const th = useTranslations("help");
   const locale = useLocale() as Locale;
   const router = useRouter();
   const pathname = usePathname();
@@ -65,6 +79,18 @@ export function FieldAccountMenu({ name, fullCrm }: { name: string; fullCrm: boo
           <User />
           {t("profile")}
         </DropdownMenuItem>
+        {help ? (
+          <DropdownMenuItem onClick={() => router.push("/help/phone")}>
+            <CircleHelp />
+            {th("tabHelp")}
+          </DropdownMenuItem>
+        ) : null}
+        {suggest ? (
+          <DropdownMenuItem onClick={() => router.push(suggestHref("/m", tf("homeSubtitle")))}>
+            <Lightbulb />
+            {th("suggest")}
+          </DropdownMenuItem>
+        ) : null}
         {fullCrm ? (
           <DropdownMenuItem onClick={() => router.push("/")}>
             <LayoutDashboard />

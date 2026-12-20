@@ -1,0 +1,75 @@
+import type { ShotContext, ShotDefinition } from "../shots";
+
+/*
+ * Procurement > Purchase Requests: the list (Ordered tab, so suppliers and
+ * the partly received request show), one request, and the New Request form.
+ */
+
+const ORDERED = "/procurement/requests?tab=ordered";
+
+/** A Card by its title. */
+const card = ({ page }: ShotContext, title: string) =>
+  page.locator('section[data-slot="card"]').filter({
+    has: page.getByRole("heading", { name: title, exact: true }),
+  });
+
+export const purchaseRequestsShots: readonly ShotDefinition[] = [
+  {
+    article: "purchase-requests",
+    id: "list",
+    path: () => ORDERED,
+    markers: [
+      {
+        n: 1,
+        find: (c) =>
+          c.page.getByRole("button", { name: c.label("procurement.requests.new"), exact: true }),
+      },
+      { n: 2, find: ({ page }) => page.getByRole("tablist").first() },
+      {
+        n: 3,
+        find: (c) =>
+          c.page
+            .getByRole("region", {
+              name: c.label("procurement.requests.tabs.ordered"),
+              exact: true,
+            })
+            .locator("tbody tr")
+            .first(),
+      },
+    ],
+  },
+  {
+    article: "purchase-requests",
+    id: "request",
+    path: () => ORDERED,
+    prepare: async (c) => {
+      await c.page.locator("a[data-row-link]:visible").first().click();
+      await card(c, c.label("procurement.request.details")).waitFor();
+    },
+    markers: [
+      {
+        n: 4,
+        find: (c) =>
+          c.page.getByRole("button", { name: c.label("procurement.request.receive"), exact: true }),
+      },
+      { n: 5, find: (c) => card(c, c.label("procurement.request.details")) },
+      {
+        n: 6,
+        find: (c) =>
+          c.page.getByRole("region", { name: c.label("procurement.request.lines"), exact: true }),
+      },
+    ],
+  },
+  {
+    article: "purchase-requests",
+    id: "new",
+    path: () => "/procurement/requests",
+    prepare: async (c) => {
+      await c.page
+        .getByRole("button", { name: c.label("procurement.requests.new"), exact: true })
+        .click();
+      await c.page.getByRole("dialog").waitFor();
+    },
+    markers: [{ n: 7, find: ({ page }) => page.getByRole("dialog") }],
+  },
+];

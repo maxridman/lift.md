@@ -24,6 +24,7 @@ import {
   type StoredFileItem,
   Tabs,
   useActionRunner,
+  useLiveRefresh,
 } from "@/ui";
 
 import { type ActivityBucket, QUERIES_LIMIT, reviewFormSchema } from "../schemas";
@@ -43,7 +44,6 @@ import {
   QueriesSearchBox,
   type QueriesView,
   SearchResults,
-  useLiveRefresh,
   useQueryParams,
   VoiceNote,
 } from "./queries-search";

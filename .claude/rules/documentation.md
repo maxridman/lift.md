@@ -5,3 +5,4 @@
 - A new or changed decision becomes an ADR in docs/DECISIONS.md; superseded ADRs are marked, not rewritten. Answered open questions move from "Open decisions" into the relevant ADR with the date and who decided.
 - Milestone moved, blocker closed or something removed: update docs/PROGRESS.md (status, blockers, delete-zone).
 - Keep CLAUDE.md short; detail belongs in docs/ or here.
+- Help moves with the window (ADR-100): a PR that changes what a window shows or how it works updates that window's article in `src/modules/help/articles/` in ro, ru and en, its shots in `tests/help-screens/shots/` (then `pnpm help:screens` for that article), and adds a line to `src/modules/news/releases/next.ts`. A new page needs an article; `src/modules/help/backlog.ts` may only shrink.

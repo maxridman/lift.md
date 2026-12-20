@@ -1,9 +1,10 @@
-import { cleanup, screen, within } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ToastProvider } from "@/ui";
+import { ToastProvider, type UploadTransport } from "@/ui";
 
+import { dropFiles } from "../../../../tests/utils/drop-files";
 import { renderWithIntl } from "../../../../tests/utils/render";
 import { type FilesActions, FilesScreen } from "./files-screen";
 import type { FilesScreenView } from "./types";
@@ -50,6 +51,28 @@ const view = (over: Partial<FilesScreenView> = {}): FilesScreenView => ({
 
 const MANAGER = [{ userId: ANA, level: "manage" as const }];
 
+/** Uploads that pass at once, numbering the file ids. */
+function okTransport(): UploadTransport {
+  let n = 0;
+  return {
+    sha256: async () => "a".repeat(64),
+    begin: async () => {
+      n += 1;
+      return {
+        fileId: `00000000-0000-7000-8000-00000000000${n}`,
+        uploadUrl: "https://s3.test/u",
+        headers: {},
+      };
+    },
+    put: async (_url, _file, _headers, onProgress) => onProgress(1),
+    complete: async () => ({ status: "verified" as const }),
+    status: async () => ({ status: "verified" as const }),
+    wait: async () => undefined,
+  };
+}
+
+const pdf = (name: string) => new File(["%PDF"], name, { type: "application/pdf" });
+
 const render = (v: FilesScreenView, a = actions(), rights = MANAGER) =>
   renderWithIntl(
     <ToastProvider>
@@ -61,6 +84,7 @@ const render = (v: FilesScreenView, a = actions(), rights = MANAGER) =>
           { id: ION, name: "Ion Popa" },
         ]}
         actions={a}
+        uploadTransport={okTransport()}
       />
     </ToastProvider>,
   );
@@ -130,5 +154,65 @@ describe("FilesScreen", () => {
     expect(await screen.findByText("Everything inside it is deleted too.")).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Delete" }));
     expect(a.deleteFolder).toHaveBeenCalledWith({ space: "shared", folderId: "f2" });
+  });
+
+  it("uploads files dropped on the page into the open folder, by themselves", async () => {
+    const a = actions();
+    render(view({ folder: { id: "f9", name: "Acte", isTop: false }, level: "write" }), a);
+    dropFiles(screen.getByTestId("files-drop-zone"), [pdf("act-1.pdf"), pdf("act-2.pdf")]);
+    const dialog = await screen.findByRole("dialog", { name: "Upload" });
+    expect(await within(dialog).findByText("act-1.pdf")).toBeTruthy();
+    await waitFor(() =>
+      expect(a.addFiles).toHaveBeenCalledWith({
+        space: "shared",
+        folderId: "f9",
+        fileIds: ["00000000-0000-7000-8000-000000000001", "00000000-0000-7000-8000-000000000002"],
+      }),
+    );
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("uploads files dropped on a folder row into that folder", async () => {
+    const a = actions();
+    render(view(), a);
+    const row = screen.getByRole("link", { name: "Botanica" }).closest("li")!;
+    dropFiles(row, [pdf("plan.pdf")]);
+    expect(await screen.findByRole("dialog", { name: "Upload to Botanica" })).toBeTruthy();
+    await waitFor(() =>
+      expect(a.addFiles).toHaveBeenCalledWith(expect.objectContaining({ folderId: "f2" })),
+    );
+  });
+
+  it("says a dropped folder can't be uploaded, and uploads the files beside it", async () => {
+    render(view());
+    dropFiles(screen.getByTestId("files-drop-zone"), [pdf("one.pdf")], { folders: ["Old"] });
+    expect(await screen.findByText("A folder can’t be dropped")).toBeTruthy();
+    expect(await screen.findByRole("dialog", { name: "Upload" })).toBeTruthy();
+  });
+
+  it("takes no drop from a reader, nor at the top of Shared Files outside a writable folder", () => {
+    const a = actions();
+    render(view({ level: "read" }), a, []);
+    dropFiles(screen.getByTestId("files-drop-zone"), [pdf("x.pdf")]);
+    dropFiles(screen.getByRole("link", { name: "Botanica" }).closest("li")!, [pdf("y.pdf")]);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    cleanup();
+    render(
+      view({
+        folder: null,
+        path: [],
+        level: "write",
+        folders: [
+          { id: TOP, name: "Projects 2026", createdAt: "2026-12-13T10:00:00Z", level: "read" },
+          { id: "t2", name: "Service 2026", createdAt: "2026-12-13T10:00:00Z", level: "write" },
+        ],
+        entries: [],
+      }),
+    );
+    dropFiles(screen.getByTestId("files-drop-zone"), [pdf("x.pdf")]);
+    dropFiles(screen.getByRole("link", { name: "Projects 2026" }).closest("li")!, [pdf("y.pdf")]);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    dropFiles(screen.getByRole("link", { name: "Service 2026" }).closest("li")!, [pdf("z.pdf")]);
+    expect(screen.getByRole("dialog", { name: "Upload to Service 2026" })).toBeTruthy();
   });
 });

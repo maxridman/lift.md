@@ -245,6 +245,10 @@ export const fileAccess: FileAccess = {
   telegram: ["telegram.review.maintenance", "telegram.review.installation"],
   // Purchase request photos (a spare part's, CRM revision 1): the buyers and who approves parts.
   procurement: ["procurement.read", "servicing.parts.approve"],
+  // Screenshots and voice notes sent with improvement requests (ADR-100): every staff member sees requests.
+  suggestions: "suggestions.submit",
+  // Pictures of news items (ADR-100): everyone reads the news.
+  news: "news.read",
 };
 
 /**

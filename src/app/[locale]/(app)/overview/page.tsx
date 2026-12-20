@@ -11,6 +11,8 @@ import { getDb } from "@/platform/db";
 import { newId } from "@/platform/ids";
 
 import { categoryName } from "../bank/transactions/_names";
+import { newsCard } from "../news/_lib";
+import { NewsCard } from "@/modules/news/ui/news-list";
 import { requestRefreshAction } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -22,10 +24,11 @@ export default async function OverviewPage({ params }: { params: Promise<{ local
   const actor = await currentActor(await headers(), newId());
   if (!actor || !can(actor, "reporting.overview.read")) notFound();
   const db = getDb();
-  const [overview, status, categories] = await Promise.all([
+  const [overview, status, categories, news] = await Promise.all([
     getOverview(db, actor),
     getRefreshStatus(db, actor),
     can(actor, "bank.read") ? listExpenseCategories(db, actor) : Promise.resolve([]),
+    newsCard(db, actor, locale),
   ]);
   return (
     <OverviewScreen
@@ -36,6 +39,7 @@ export default async function OverviewPage({ params }: { params: Promise<{ local
       categoryNames={Object.fromEntries(categories.map((c) => [c.code, categoryName(c, locale)]))}
       canRefresh={can(actor, "reporting.refresh")}
       refresh={requestRefreshAction}
+      news={news ? <NewsCard items={news.items} unread={news.unread} /> : null}
     />
   );
 }
