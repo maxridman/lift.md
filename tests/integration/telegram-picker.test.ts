@@ -4293,6 +4293,13 @@ describeWithDb("telegram lift picker", () => {
       });
       // The answer itself is not kept as a report.
       expect(await message(tech2.id, reply.id)).toBeUndefined();
+      // The next photo and its text, a minute later, are a new report: asked about, not
+      // filed under "no elevator" (Max 2026-12-20, a video after "только запчасть").
+      const next = send(tech2, priv, at(12_303), { photo: 12_303, forwarded: true });
+      expect(await next.outcome).toBe("accepted");
+      await flush(at(12_303));
+      expect((await message(tech2.id, next.id))!.target_kind).toBeNull();
+      expect(lastAsking(tech2.id, /^t:o$/).replyTo).toBe(next.id);
 
       // Answered on the question itself too, in Romanian.
       const again = send(tech, { id: tech.id, type: "private" }, at(12_310), { photo: 12_310 });
@@ -4347,6 +4354,11 @@ describeWithDb("telegram lift picker", () => {
           { messageId: row.id, eventId: ready[0]!.event_id },
         ),
       ).toMatchObject({ outcome: "structured", count: 1 });
+      // The sender is told what went to the office (Max 2026-12-20: no card for the part).
+      await flush(at(12_403));
+      const told = lastSent(tech2.id);
+      expect(told.replyTo).toBe(shot.id);
+      expect(told.text).toContain("Отправлено в офис, без лифта:\n📦 Плата дисплея LOP × 1 buc");
       const { rows: pending } = await db.execute<{ id: string; version: number; kind: string }>(sql`
         SELECT id, version, kind FROM telegram.suggestion WHERE message_id = ${row.id}`);
       expect(pending[0]!.kind).toBe("part");
