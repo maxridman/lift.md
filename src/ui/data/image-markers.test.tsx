@@ -33,6 +33,26 @@ describe("ImageMarkers", () => {
     expect(boxes[0]!.textContent).toBe("1");
   });
 
+  it("puts the number inside a box that touches the picture's left or top edge, so it isn't cut off", () => {
+    const { container } = render(
+      <ImageMarkers
+        src="/x.jpg"
+        alt="x"
+        width={100}
+        height={100}
+        markers={[
+          { n: 1, x: 0, y: 0.3, w: 0.5, h: 0.2 },
+          { n: 2, x: 0.5, y: 0.5, w: 0.2, h: 0.2 },
+        ]}
+      />,
+    );
+    const badge = (n: number) =>
+      container.querySelector<HTMLElement>(`[data-marker="${n}"] > span`)!.className;
+    expect(badge(1)).toContain("start-0.5");
+    expect(badge(1)).toContain("-top-2.5");
+    expect(badge(2)).toContain("-start-2.5");
+  });
+
   it("keeps the numbers out of the accessible name: the text list beside it explains them", () => {
     const { container } = render(
       <ImageMarkers src="/x.jpg" alt="x" width={100} height={100} markers={markers} />,

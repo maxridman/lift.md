@@ -1,3 +1,5 @@
+import { cn } from "../lib/cn";
+
 /** A numbered part of a screenshot, in fractions (0 to 1) of the picture's width and height. */
 export interface ImageMarker {
   n: number;
@@ -8,6 +10,11 @@ export interface ImageMarker {
 }
 
 const percent = (fraction: number) => `${Math.round(fraction * 10_000) / 100}%`;
+/**
+ * A box this close to the picture's left or top edge gets its number inside the
+ * box, so the round badge is never cut off by the picture's edge.
+ */
+const EDGE = 0.04;
 
 /**
  * A screenshot with numbered boxes over its parts (help articles, ADR-100).
@@ -59,7 +66,14 @@ export function ImageMarkers({
                 height: percent(m.h),
               }}
             >
-              <span className="absolute -start-2.5 -top-2.5 flex size-5 items-center justify-center rounded-full bg-primary-solid text-secondary font-semibold text-on-primary numeric">
+              <span
+                className={cn(
+                  "absolute flex",
+                  m.x < EDGE ? "start-0.5" : "-start-2.5",
+                  m.y < EDGE ? "top-0.5" : "-top-2.5",
+                  "size-5 items-center justify-center rounded-full bg-primary-solid text-secondary font-semibold text-on-primary numeric",
+                )}
+              >
                 {m.n}
               </span>
             </span>
