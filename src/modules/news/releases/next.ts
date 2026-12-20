@@ -50,6 +50,16 @@ export const next: Release = {
       help: "billing-periods",
     },
     {
+      id: "help-more-windows",
+      section: "overview",
+      text: {
+        ro: "Ajutor cu capturi de ecran numerotate și pentru: Prezentare Generală, Notificări, Profil, Fișiere, Poștă, Hartă, Căutare Companii, Import, Modificări în Registru, Graficul de Întreținere, Graficul de Montaj, Interogări de Montaj, Cereri de Materiale și Sarcinile Mele din proiecte.",
+        ru: "Справка со скриншотами с номерами теперь есть и для окон: Обзор, Уведомления, Профиль, Файлы, Почта, Карта, Поиск Компаний, Импорт, Изменения в Реестре, График Обслуживания, График Монтажа, Заявки Монтажа, Заявки на Материалы и Мои Задачи в проектах.",
+        en: "Help with numbered screenshots now also covers: Overview, Notifications, Profile, Files, Mail, Map, Company Search, Import, Register Changes, Maintenance Roster, Installation Schedule, Installation Queries, Material Requests and My Tasks in projects.",
+      },
+      help: "overview",
+    },
+    {
       id: "phone-help",
       section: "field",
       text: {

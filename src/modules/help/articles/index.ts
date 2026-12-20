@@ -1,5 +1,20 @@
 import type { HelpArticle } from "../engine/article";
 import { elevatorBoard } from "./elevator-board";
+import { home } from "./home";
+import { overview } from "./overview";
+import { notifications } from "./notifications";
+import { profile } from "./profile";
+import { files } from "./files";
+import { mail } from "./mail";
+import { map } from "./map";
+import { companies } from "./companies";
+import { registerImport } from "./register-import";
+import { registerChanges } from "./register-changes";
+import { servicingRoster } from "./servicing-roster";
+import { installationRoster } from "./installation-roster";
+import { installationQueries } from "./installation-queries";
+import { installationMaterials } from "./installation-materials";
+import { projectTasks } from "./project-tasks";
 import { stops } from "./stops";
 import { parts } from "./parts";
 import { servicingQueries } from "./servicing-queries";
@@ -38,4 +53,19 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
   projects,
   purchaseRequests,
   phone,
+  home,
+  overview,
+  notifications,
+  profile,
+  files,
+  mail,
+  map,
+  companies,
+  registerImport,
+  registerChanges,
+  servicingRoster,
+  installationRoster,
+  installationQueries,
+  installationMaterials,
+  projectTasks,
 ];

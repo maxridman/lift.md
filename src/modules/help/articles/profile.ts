@@ -1,0 +1,293 @@
+import type { HelpArticle } from "../engine/article";
+
+/** Overview > Profile: sign-in codes, notification settings and the Telegram link (ADR-069, ADR-097, ADR-063). */
+export const profile: HelpArticle = {
+  id: "profile",
+  section: "overview",
+  routes: ["/profile"],
+  permissions: ["identity.self.manage"],
+  related: ["notifications", "home", "phone", "servicing-queries"],
+  screenshots: ["page", "notices", "limits"],
+  text: {
+    ru: {
+      title: "Профиль",
+      purpose:
+        "Профиль — ваши личные настройки: как приходит код входа, какие уведомления приходят в колокольчик CRM и в Telegram, и привязка Telegram. Открывается из меню пользователя вверху справа, пункт «Профиль».",
+      access: [
+        "Профиль есть у каждого сотрудника, и каждый меняет только свои настройки.",
+        "Карточка «Коды входа» есть только у ролей, которым после пароля нужен код: Главный Администратор, Администратор, Бухгалтерия и Руководство.",
+        "В «Уведомлениях» видны только те виды, которые ваша роль может получать.",
+        "Номер телефона для SMS здесь не меняется: его вводит администратор в окне пользователей. Пароль тоже меняется не здесь, а через «Забыли пароль?» на странице входа.",
+      ],
+      screen: [
+        {
+          label: "Коды входа",
+          text: "Код после пароля всегда приходит на рабочую почту. Если администратор ввёл ваш мобильный, можно нажать «Разрешить SMS»: придёт SMS с кодом, введите его и нажмите «Подтвердить». Тогда на странице входа код можно получить и по SMS. «Отключить SMS» возвращает только почту.",
+        },
+        {
+          label: "Уведомления",
+          text: "Свёрнутая карточка настроек уведомлений. Нажмите на заголовок, чтобы раскрыть её.",
+        },
+        {
+          label: "Вид / Колокольчик CRM / Telegram",
+          text: "Для каждого вида уведомлений (Задачи, Закупки, Продажи, Биллинг и другие) два переключателя: показывать ли его в колокольчике CRM и присылать ли в Telegram. По умолчанию включено всё.",
+        },
+        {
+          label: "Тихие часы",
+          text: "Время «С» и «До», когда Telegram не должен беспокоить, и что делать в это время: «Присылать без звука» или «Ждать окончания тихих часов». Колокольчик показывает уведомления сразу. По умолчанию с 20:00 до 08:00, без звука.",
+        },
+        {
+          label: "Не больше, за 10 минут",
+          text: "Сколько сообщений Telegram может прийти за 10 минут: 3, 5, 10 или без ограничения. Всё сверх лимита придёт одним сообщением «ещё N уведомлений в CRM».",
+        },
+        {
+          label: "Сохранить",
+          text: "Сохраняет настройки уведомлений. Кнопка активна, только когда что-то изменено.",
+        },
+        {
+          label: "Telegram",
+          text: "Привязка вашего Telegram к CRM, чтобы бот знал, кто присылает отчёты, и присылал вам уведомления. «Привязать Telegram» даёт код на 10 минут; после привязки видно имя аккаунта и кнопка «Отвязать».",
+        },
+        {
+          label: "Меню пользователя",
+          text: "Кнопка с вашим именем вверху справа: «Профиль», «Тема», «Язык», «Плотность таблиц» и «Выйти». Язык и тема запоминаются в вашем аккаунте.",
+        },
+      ],
+      howTo: [
+        {
+          title: "Как привязать Telegram",
+          steps: [
+            "В карточке «Telegram» нажмите «Привязать Telegram».",
+            "Нажмите «Открыть бота»: в Telegram откроется бот с готовой командой. Отправьте её.",
+            "Если ссылка не открывается, нажмите «Скопировать команду» и отправьте строку /start с кодом боту сами.",
+            "Нажмите «Готово». В карточке появится «Привязан как» с именем вашего аккаунта.",
+          ],
+          note: "Код действует один раз и 10 минут. Если не успели, нажмите «Привязать Telegram» ещё раз.",
+        },
+        {
+          title: "Как выключить лишние уведомления",
+          steps: [
+            "Раскройте карточку «Уведомления».",
+            "Выключите «Колокольчик CRM» или «Telegram» у видов, которые вам не нужны.",
+            "При желании настройте «Тихие часы» и лимит за 10 минут.",
+            "Нажмите «Сохранить».",
+          ],
+        },
+        {
+          title: "Как включить запасной SMS для кода входа",
+          steps: [
+            "В карточке «Коды входа» нажмите «Разрешить SMS».",
+            "Введите код из SMS и нажмите «Подтвердить».",
+          ],
+          note: "Если пишет, что номера нет, попросите администратора добавить ваш мобильный номер.",
+        },
+      ],
+      mistakes: [
+        {
+          problem: "Включил Telegram в уведомлениях, но сообщения не приходят.",
+          fix: "Сначала привяжите Telegram в карточке «Telegram» ниже: до привязки сообщения не отправляются.",
+        },
+        {
+          problem: "Вечером уведомления в Telegram приходят без звука или утром.",
+          fix: "Так работают «Тихие часы» (по умолчанию с 20:00 до 08:00). Измените время или выключите их и нажмите «Сохранить».",
+        },
+        {
+          problem: "«Сохранить» не нажимается.",
+          fix: "Либо ничего не изменено, либо в тихих часах время «С» и «До» одинаковое. Выберите разное время.",
+        },
+      ],
+      captions: [
+        "Профиль: коды входа, уведомления, Telegram и меню пользователя.",
+        "Раскрытые уведомления: виды с переключателями и тихие часы.",
+        "Лимит сообщений за 10 минут и кнопка «Сохранить».",
+      ],
+    },
+    ro: {
+      title: "Profil",
+      purpose:
+        "Profilul cuprinde setările dvs. personale: cum vine codul de conectare, ce notificări vin în clopoțelul CRM și în Telegram și legarea contului Telegram. Se deschide din meniul utilizatorului din dreapta sus, punctul „Profil”.",
+      access: [
+        "Profilul îl are orice angajat și fiecare își schimbă doar propriile setări.",
+        "Cardul „Coduri de conectare” apare doar la rolurile care cer un cod după parolă: Administrator Global, Administrator, Contabilitate și Conducere.",
+        "În „Notificări” apar doar tipurile pe care rolul dvs. le poate primi.",
+        "Numărul de telefon pentru SMS nu se schimbă aici: îl introduce un administrator în fereastra utilizatorilor. Nici parola nu se schimbă aici, ci prin „Ați uitat parola?” pe pagina de conectare.",
+      ],
+      screen: [
+        {
+          label: "Coduri de conectare",
+          text: "Codul de după parolă vine mereu pe e-mailul de serviciu. Dacă un administrator a introdus mobilul dvs., puteți apăsa „Permite SMS de rezervă”: primiți un SMS cu un cod, îl introduceți și apăsați „Confirmă”. Atunci pe pagina de conectare codul poate veni și prin SMS. „Oprește SMS-ul” lasă doar e-mailul.",
+        },
+        {
+          label: "Notificări",
+          text: "Cardul pliat cu setările notificărilor. Apăsați pe titlu pentru a-l deschide.",
+        },
+        {
+          label: "Tip / Clopoțel CRM / Telegram",
+          text: "Pentru fiecare tip de notificare (Sarcini, Achiziții, Vânzări, Facturare și altele) două comutatoare: dacă apare în clopoțelul CRM și dacă vine în Telegram. Implicit totul este pornit.",
+        },
+        {
+          label: "Ore de liniște",
+          text: "Ora „De la” și „Până la” când Telegram nu trebuie să vă deranjeze și ce se întâmplă atunci: „Trimite fără sunet” sau „Așteaptă sfârșitul orelor de liniște”. Clopoțelul le arată imediat. Implicit de la 20:00 la 08:00, fără sunet.",
+        },
+        {
+          label: "Maximum, în 10 minute",
+          text: "Câte mesaje Telegram pot veni în 10 minute: 3, 5, 10 sau fără limită. Ce depășește limita vine într-un singur mesaj „încă N notificări în CRM”.",
+        },
+        {
+          label: "Salvează",
+          text: "Salvează setările notificărilor. Butonul este activ doar când ați schimbat ceva.",
+        },
+        {
+          label: "Telegram",
+          text: "Legarea contului Telegram de CRM, ca botul să știe cine trimite rapoartele și să vă trimită notificările. „Leagă Telegram” dă un cod pentru 10 minute; după legare apar numele contului și butonul „Deconectează”.",
+        },
+        {
+          label: "Meniul utilizatorului",
+          text: "Butonul cu numele dvs. din dreapta sus: „Profil”, „Temă”, „Limbă”, „Densitate tabele” și „Ieșire”. Limba și tema se păstrează în contul dvs.",
+        },
+      ],
+      howTo: [
+        {
+          title: "Cum legați Telegram",
+          steps: [
+            "În cardul „Telegram”, apăsați „Leagă Telegram”.",
+            "Apăsați „Deschide botul”: în Telegram se deschide botul cu comanda gata pregătită. Trimiteți-o.",
+            "Dacă legătura nu se deschide, apăsați „Copiază comanda” și trimiteți singur botului rândul /start cu codul.",
+            "Apăsați „Gata”. În card apare „Legat ca” cu numele contului dvs.",
+          ],
+          note: "Codul merge o singură dată și 10 minute. Dacă n-ați reușit, apăsați din nou „Leagă Telegram”.",
+        },
+        {
+          title: "Cum opriți notificările de care nu aveți nevoie",
+          steps: [
+            "Deschideți cardul „Notificări”.",
+            "Opriți „Clopoțel CRM” sau „Telegram” la tipurile care nu vă trebuie.",
+            "Dacă vreți, potriviți „Ore de liniște” și limita pe 10 minute.",
+            "Apăsați „Salvează”.",
+          ],
+        },
+        {
+          title: "Cum porniți SMS-ul de rezervă pentru codul de conectare",
+          steps: [
+            "În cardul „Coduri de conectare”, apăsați „Permite SMS de rezervă”.",
+            "Introduceți codul din SMS și apăsați „Confirmă”.",
+          ],
+          note: "Dacă scrie că nu există număr, rugați un administrator să adauge numărul dvs. de mobil.",
+        },
+      ],
+      mistakes: [
+        {
+          problem: "Am pornit Telegram la notificări, dar mesajele nu vin.",
+          fix: "Mai întâi legați Telegram în cardul „Telegram” de mai jos: până la legare mesajele nu se trimit.",
+        },
+        {
+          problem: "Seara notificările din Telegram vin fără sunet sau abia dimineața.",
+          fix: "Așa funcționează „Ore de liniște” (implicit de la 20:00 la 08:00). Schimbați orele sau opriți-le și apăsați „Salvează”.",
+        },
+        {
+          problem: "„Salvează” nu se poate apăsa.",
+          fix: "Fie nu ați schimbat nimic, fie la orele de liniște „De la” și „Până la” sunt la fel. Alegeți ore diferite.",
+        },
+      ],
+      captions: [
+        "Profilul: coduri de conectare, notificări, Telegram și meniul utilizatorului.",
+        "Notificările deschise: tipurile cu comutatoare și orele de liniște.",
+        "Limita de mesaje pe 10 minute și butonul „Salvează”.",
+      ],
+    },
+    en: {
+      title: "Profile",
+      purpose:
+        "Your Profile holds your personal settings: how your sign-in code arrives, which notifications come to the CRM bell and to Telegram, and your Telegram link. Open it from the user menu at the top right, under Profile.",
+      access: [
+        "Every staff member has a Profile, and each changes only their own settings.",
+        "The Sign-in codes card is there only for roles that need a code after the password: Global Admin, Administrator, Accounting and Management.",
+        "Notifications lists only the kinds your role can receive.",
+        "The phone number for SMS is not changed here: an administrator enters it in the users window. The password is not changed here either, but through “Forgot your password?” on the sign-in page.",
+      ],
+      screen: [
+        {
+          label: "Sign-in codes",
+          text: "The code after the password always comes to your work email. If an administrator entered your mobile, you can press “Allow SMS backup”: an SMS with a code arrives, you type it and press “Confirm”. Then the sign-in page can also send the code by SMS. “Turn off SMS backup” goes back to email only.",
+        },
+        {
+          label: "Notifications",
+          text: "The folded card with your notification settings. Press its title to open it.",
+        },
+        {
+          label: "Kind / CRM bell / Telegram",
+          text: "For each kind of notification (Tasks, Procurement, Sales, Billing and others) two switches: whether it shows in the CRM bell and whether it comes in Telegram. Everything is on by default.",
+        },
+        {
+          label: "Quiet hours",
+          text: "The “From” and “To” time when Telegram must not disturb you, and what happens then: “Send without sound” or “Wait until quiet hours end”. The bell shows notifications at once. By default 20:00 to 08:00, without sound.",
+        },
+        {
+          label: "At most, in 10 minutes",
+          text: "How many Telegram messages may arrive in 10 minutes: 3, 5, 10 or no limit. Anything over the limit arrives as one message: “N more notifications in the CRM”.",
+        },
+        {
+          label: "Save",
+          text: "Saves your notification settings. The button works only when something changed.",
+        },
+        {
+          label: "Telegram",
+          text: "Links your Telegram account to the CRM, so the bot knows who sends field reports and can send you notifications. “Link Telegram” gives a code for 10 minutes; once linked, the card shows the account name and an “Unlink” button.",
+        },
+        {
+          label: "User menu",
+          text: "The button with your name at the top right: Profile, Theme, Language, Table density and Sign out. Language and theme are kept in your account.",
+        },
+      ],
+      howTo: [
+        {
+          title: "How to link Telegram",
+          steps: [
+            "On the Telegram card, press “Link Telegram”.",
+            "Press “Open the bot”: the bot opens in Telegram with the command ready. Send it.",
+            "If the link does not open, press “Copy command” and send the /start line with the code to the bot yourself.",
+            "Press “Done”. The card now says “Linked as” with your account name.",
+          ],
+          note: "The code works once, for 10 minutes. If you ran out of time, press “Link Telegram” again.",
+        },
+        {
+          title: "How to turn off notifications you don't need",
+          steps: [
+            "Open the Notifications card.",
+            "Turn off “CRM bell” or “Telegram” for the kinds you don't need.",
+            "If you like, set the quiet hours and the 10-minute limit.",
+            "Press “Save”.",
+          ],
+        },
+        {
+          title: "How to turn on the SMS backup for sign-in codes",
+          steps: [
+            "On the Sign-in codes card, press “Allow SMS backup”.",
+            "Type the code from the SMS and press “Confirm”.",
+          ],
+          note: "If it says there is no number, ask an administrator to add your mobile number.",
+        },
+      ],
+      mistakes: [
+        {
+          problem: "I turned Telegram on for notifications, but no messages come.",
+          fix: "First link Telegram on the Telegram card below: until then no messages are sent.",
+        },
+        {
+          problem:
+            "In the evening Telegram notifications come without sound, or only in the morning.",
+          fix: "That is what quiet hours do (by default 20:00 to 08:00). Change the times or turn them off, then press “Save”.",
+        },
+        {
+          problem: "“Save” can't be pressed.",
+          fix: "Either nothing changed, or the quiet hours' “From” and “To” are the same. Choose different times.",
+        },
+      ],
+      captions: [
+        "Profile: sign-in codes, notifications, Telegram and the user menu.",
+        "Notifications opened: the kinds with their switches and the quiet hours.",
+        "The 10-minute message limit and the Save button.",
+      ],
+    },
+  },
+};
