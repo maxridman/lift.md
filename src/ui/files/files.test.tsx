@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { renderWithIntl } from "../../../tests/utils/render";
+import { dropFiles } from "../../../tests/utils/drop-files";
 import { FileList, MediaGallery } from "./file-list";
 import { FileUploader } from "./file-uploader";
 import { formatBytes } from "./format-bytes";
@@ -104,13 +105,17 @@ describe("FileUploader", () => {
       photo("b.png", 3 * 1024 * 1024),
     ]);
     await waitFor(() =>
-      expect(onChange).toHaveBeenLastCalledWith({ fileIds: ["file-1", "file-2"], busy: false }),
+      expect(onChange).toHaveBeenLastCalledWith({
+        fileIds: ["file-1", "file-2"],
+        busy: false,
+        failed: 0,
+      }),
     );
     expect(screen.getByText("3.0 MB · Ready")).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: "Remove a.png" }));
     await waitFor(() =>
-      expect(onChange).toHaveBeenLastCalledWith({ fileIds: ["file-2"], busy: false }),
+      expect(onChange).toHaveBeenLastCalledWith({ fileIds: ["file-2"], busy: false, failed: 0 }),
     );
   });
 
@@ -139,11 +144,11 @@ describe("FileUploader", () => {
     expect(
       await screen.findByText(/photos and PDF up to 20 MB, videos up to 200 MB/),
     ).toBeInTheDocument();
-    expect(onChange).toHaveBeenLastCalledWith({ fileIds: [], busy: false });
+    expect(onChange).toHaveBeenLastCalledWith({ fileIds: [], busy: false, failed: 1 });
     fail = false;
     await userEvent.click(screen.getByRole("button", { name: "Try big.mp4 again" }));
     await waitFor(() =>
-      expect(onChange).toHaveBeenLastCalledWith({ fileIds: ["file-9"], busy: false }),
+      expect(onChange).toHaveBeenLastCalledWith({ fileIds: ["file-9"], busy: false, failed: 0 }),
     );
   });
 
@@ -169,10 +174,10 @@ describe("FileUploader", () => {
     await userEvent.upload(screen.getByTestId("file-uploader-input"), photo());
     const bar = await screen.findByRole("progressbar", { name: "Uploading cabina.png" });
     await waitFor(() => expect(bar).toHaveAttribute("aria-valuenow", "40"));
-    expect(onChange).toHaveBeenLastCalledWith({ fileIds: [], busy: true });
+    expect(onChange).toHaveBeenLastCalledWith({ fileIds: [], busy: true, failed: 0 });
     await act(async () => release());
     await waitFor(() =>
-      expect(onChange).toHaveBeenLastCalledWith({ fileIds: ["file-1"], busy: false }),
+      expect(onChange).toHaveBeenLastCalledWith({ fileIds: ["file-1"], busy: false, failed: 0 }),
     );
   });
 
@@ -211,7 +216,7 @@ describe("FileUploader", () => {
       />,
     );
     await waitFor(() =>
-      expect(onChange).toHaveBeenLastCalledWith({ fileIds: ["file-1"], busy: false }),
+      expect(onChange).toHaveBeenLastCalledWith({ fileIds: ["file-1"], busy: false, failed: 0 }),
     );
     expect(screen.getByText("voice.m4a")).toBeInTheDocument();
   });
@@ -232,7 +237,7 @@ describe("FileUploader", () => {
     expect(screen.queryByRole("button", { name: "Add files" })).toBeNull();
     expect(screen.queryByTestId("file-uploader-input")).toBeNull();
     await waitFor(() =>
-      expect(onChange).toHaveBeenLastCalledWith({ fileIds: ["file-1"], busy: false }),
+      expect(onChange).toHaveBeenLastCalledWith({ fileIds: ["file-1"], busy: false, failed: 0 }),
     );
     expect(screen.getByText("shot.jpg")).toBeInTheDocument();
   });
@@ -255,6 +260,28 @@ describe("FileUploader", () => {
     expect(await screen.findByText("a.png")).toBeInTheDocument();
     expect(screen.queryByText("b.png")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Add files" })).toBeDisabled();
+  });
+
+  it("takes files dropped on it when droppable, and skips dropped folders", async () => {
+    const onChange = vi.fn();
+    renderWithIntl(
+      <FileUploader
+        purpose="files.private"
+        accept="image/*"
+        label="Files"
+        droppable
+        onChange={onChange}
+        transport={fakeTransport()}
+      />,
+    );
+    expect(screen.getByText("or drop files here")).toBeInTheDocument();
+    const zone = document.querySelector("[data-slot=file-uploader]")!;
+    dropFiles(zone, [photo("dropped.png")], { folders: ["Acte"] });
+    expect(await screen.findByText("dropped.png")).toBeInTheDocument();
+    expect(screen.queryByText("Acte")).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(onChange).toHaveBeenLastCalledWith({ fileIds: ["file-1"], busy: false, failed: 0 }),
+    );
   });
 });
 
