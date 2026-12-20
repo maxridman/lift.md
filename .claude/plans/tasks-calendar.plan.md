@@ -11,7 +11,7 @@ Status: proposed 2026-12-20, awaiting Max's confirmation. ADR-099 proposed. No c
 - **Telegram**: new tasks and reminders reach the person's private chat with Done, Take it on and Reassign ([ADR-089](../../docs/DECISIONS.md#adr-089)); every other bell notice goes there too, following each person's Profile settings (kinds, quiet hours, burst limit; [ADR-097](../../docs/DECISIONS.md#adr-097)).
 - **Rosters** (ADR-081): a planned visit or crew day already becomes a general task with a due day, so it shows on the calendar with no extra work.
 - **No meetings and no calendar.** `docs/UI-COMPONENTS.md` lists a planned `Calendar` component ("TailAdmin's FullCalendar is tried first when a workflow needs it"); `@fullcalendar/*` was pruned from the TailAdmin template in M0 until then.
-- **External calendars:** the company uses Google Workspace today. The own-mail-server plan (PR #157, ADR-098 proposed) may replace it with Stalwart, which also serves calendars (CalDAV, JMAP); its question Q4 asks whether the team uses Google Calendar.
+- **External calendars:** the company uses Google Workspace. The own-mail-server plan (ADR-098) was parked by Max on 2026-12-20: Workspace stays for go-live, so Google Calendar is the external calendar to sync with if two-way sync is wanted.
 
 ## Scope
 
@@ -29,7 +29,7 @@ Status: proposed 2026-12-20, awaiting Max's confirmation. ADR-099 proposed. No c
 8. **Notices.** Bell, and Telegram through ADR-097 in the kind **Tasks** (so each person's switches, quiet hours and limit apply): invited, changed (time or place), cancelled, reminder, and the organiser hears answers. The Telegram invitation has **Going** and **Not going** buttons; a reminder has **Open in CRM**. Meeting reminders are not moved to 08:00 like repeating task reminders: they come at the chosen time, silently in the person's quiet hours if that is their setting (ADR-097 default).
 9. **Busy check.** When a meeting's time and participants are picked, the form warns (does not block) about participants who already have a meeting then, by name and time only.
 10. **Colleagues' calendars** (Q2, default B): a "People" picker overlays colleagues' meetings as **Busy** blocks without titles, unless the reader is invited too; `tasks.manage` (Global Admin) sees everything in full. Colleagues' tasks follow the List's rules (unchanged).
-11. **External calendars** (Q3, default B): **a private subscription link** per person (`/api/v1/calendar/<secret>.ics`, iCalendar RFC 5545, one way, read only). Google Calendar, Apple Calendar, Outlook, phones and Stalwart can subscribe to it, so CRM meetings and tasks show next to private appointments. The person makes, copies and replaces the link in Profile; replacing it kills the old one. **Two-way sync is not in this plan**: once the mail move (PR #157) settles on Stalwart or Google, a later plan can add CalDAV or the Google Calendar API through the outbox.
+11. **External calendars** (Q3, default B): **a private subscription link** per person (`/api/v1/calendar/<secret>.ics`, iCalendar RFC 5545, one way, read only). Google Calendar, Apple Calendar, Outlook, phones and Stalwart can subscribe to it, so CRM meetings and tasks show next to private appointments. The person makes, copies and replaces the link in Profile; replacing it kills the old one. **Two-way sync is not in this plan**: a later plan can add the Google Calendar API (Workspace stays, ADR-098 parked) through the outbox and worker.
 
 **Not in scope:** room or resource booking; invitations by email to people outside the company (no external sends here; "other guests" is a note); video call links (the future in-CRM calls feature can add one); department-wide meetings (pick the people); other modules' dates on the calendar (sales milestones, tender deadlines, contract ends), a good next step once this works; drag in the Agenda view.
 
@@ -105,7 +105,7 @@ Recommended: **FullCalendar 7**, pinned exactly and wrapped once as `Calendar` i
 
 - **Q1 Library:** **FullCalendar 7 (new dependency, MIT; recommended)** or our own simpler grid (month and agenda only, no drag).
 - **Q2 Colleagues:** A) only my own calendar (Global Admin sees anyone's); **B) colleagues' meetings as Busy blocks, titles only if I'm invited (default)**; C) department heads see their team in full (new permission).
-- **Q3 External calendars:** A) none; **B) one-way private subscription link now, two-way later with the mail move (default)**; C) two-way Google Calendar sync now (thrown away if Workspace goes).
+- **Q3 External calendars:** A) none; **B) one-way private subscription link now, two-way later with the mail move (default)**; C) two-way Google Calendar sync now (bigger build, Google consent per person; Workspace stays since ADR-098 was parked).
 - **Q4 Repeats:** default yes (daily, weekdays, weekly, two-weekly, monthly).
 - **Q5 Default reminder:** 15 minutes before; each person can change theirs.
 - **Q6 Task due time:** optional; without one a task is an all-day item.
