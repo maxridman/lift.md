@@ -485,12 +485,12 @@ Plan: [audit-log-page.plan.md](../.claude/plans/audit-log-page.plan.md), confirm
 
 **Outcome:** every CRM window has a Help tab (what it is for, a screenshot with numbered markers, step-by-step scenarios, statuses, common mistakes, company notes); staff see each CRM version's changes and company news on Overview, Home and the phone home; anyone can send an improvement request that the Global Admin plans into the next update.
 
-**Plan:** [news-and-help.plan.md](../.claude/plans/news-and-help.plan.md), revision 2 (2026-12-20, with Max's answers), awaiting Max's confirmation.
+**Plan:** [news-and-help.plan.md](../.claude/plans/news-and-help.plan.md), confirmed by Max 2026-12-20 ("Строй"); step 1 (Help tab, help centre, first article) built.
 
 **Acceptance criteria:**
-- [ ] 1. Every page under `(app)` and `m` has an article or is on the backlog list; the test fails for a new page without one. *(help coverage test)*
+- [x] 1. Every page under `(app)` and `m` has an article or is on the backlog list; the test fails for a new page without one. *(`help/coverage.test.ts`)*
 - [ ] 2. The Help tab shows the current page's article in the reader's language and the URL keeps it; `/help` search finds articles in ro, ru and en. *(component tests, e2e `help.spec.ts`)*
-- [ ] 3. Without a page's permission its article is hidden in the tab, search and `/help/<id>`. *(integration)*
+- [x] 3. Without a page's permission its article is hidden in the tab, search and `/help/<id>`. *(`help/service/read.test.ts`: the services need no database, so a unit test covers it; `/help/[id]` answers 404 on null)*
 - [ ] 4. `pnpm help:screens` produces every screenshot and marker file the articles name, in three languages. *(command result, file test)*
 - [ ] 5. The 15 most used windows have full articles in three languages with screenshots. *(file test + Max reads three)*
 - [ ] 6. Any staff member sends an improvement request from a Help tab with the window filled in; the Global Admin moves it through the statuses; the author is notified at each step; colleagues can support it. *(integration + e2e)*

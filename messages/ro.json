@@ -616,7 +616,8 @@
     "tenderRules": "Căutare Licitații",
     "adminTabs": "Paginile acestei secțiuni",
     "groupSystem": "Sistem",
-    "auditLog": "Audit"
+    "auditLog": "Audit",
+    "help": "Ajutor"
   },
   "settingsPage": {
     "description": "Datele companiei, TVA, banca, salariile, licitațiile și mesajele, într-un singur loc."
@@ -1093,7 +1094,8 @@
     "billing_deferral_approve": "Aprobă termene noi de plată",
     "notifications_template_manage": "Gestionează șabloanele mesajelor către clienți",
     "notifications_client_send": "Trimite mesaje clienților (memento-uri, notificări de plată și de etapă)",
-    "backups_download": "Descărcarea copiilor de rezervă ale bazei de date"
+    "backups_download": "Descărcarea copiilor de rezervă ale bazei de date",
+    "help_read": "Citește ajutorul"
   },
   "permissionGroups": {
     "identity": "Utilizatori",
@@ -1117,7 +1119,8 @@
     "tasks": "Sarcini",
     "roster": "Grafice",
     "notifications": "Mesaje către clienți",
-    "backups": "Copii de rezervă"
+    "backups": "Copii de rezervă",
+    "help": "Ajutor"
   },
   "register": {
     "form": {
@@ -5202,6 +5205,40 @@
       "limit": "{count} mesaje Telegram",
       "none": "Fără limită",
       "hint": "Ce depășește limita vine într-un singur mesaj: „încă N notificări în CRM”."
+    }
+  },
+  "help": {
+    "tabWindow": "Fereastra",
+    "tabHelp": "Ajutor",
+    "loading": "Se încarcă ajutorul",
+    "error": "Ajutorul nu s-a putut încărca",
+    "none": "Articolul pentru această fereastră e în lucru",
+    "noneHint": "Între timp, vedeți celelalte articole din secțiunea Ajutor.",
+    "allArticles": "Toate articolele de ajutor",
+    "access": "Cine vede și ce poate face",
+    "screen": "Ce este pe ecran",
+    "howTo": "Cum se face",
+    "statuses": "Stări și culori",
+    "mistakes": "Întrebări și greșeli frecvente",
+    "related": "Ferestre legate",
+    "centreTitle": "Ajutor",
+    "centreDescription": "Instrucțiuni pentru fiecare fereastră a CRM: la ce folosește, ce este pe ecran și cum se lucrează în ea.",
+    "searchLabel": "Căutare în ajutor",
+    "searchPlaceholder": "De exemplu: oprire, act, plată",
+    "search": "Caută",
+    "results": "{n, plural, one {# articol} few {# articole} other {# de articole}}",
+    "noResults": "Nu s-a găsit nimic",
+    "noResultsHint": "Încercați alt cuvânt.",
+    "noArticles": "Încă nu sunt articole",
+    "sections": {
+      "overview": "Prezentare",
+      "register": "Registru",
+      "servicing": "Deservire",
+      "finance": "Finanțe",
+      "sales": "Vânzări",
+      "projects": "Proiecte",
+      "administration": "Administrare",
+      "field": "Telefonul tehnicianului"
     }
   }
 }

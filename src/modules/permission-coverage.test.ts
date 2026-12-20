@@ -4,6 +4,7 @@ import * as billing from "@/modules/billing";
 import * as companydir from "@/modules/companydir";
 import * as documents from "@/modules/documents";
 import * as files from "@/modules/files";
+import * as help from "@/modules/help";
 import * as identity from "@/modules/identity";
 import * as mail from "@/modules/mail";
 import * as notifications from "@/modules/notifications";
@@ -35,6 +36,7 @@ const MODULES = {
   companydir,
   documents,
   files,
+  help,
   identity,
   mail,
   notifications,
@@ -61,6 +63,11 @@ const SERVICES: Record<string, number> = {
   "identity.resendSetPasswordLink": 2,
   "register.importTemplate": 0,
   "register.readMapTiles": 0,
+  // Help (ADR-100): articles live in code, so the services take no database.
+  "help.getHelpForPage": 0,
+  "help.getHelpArticle": 0,
+  "help.listHelpArticles": 0,
+  "help.searchHelp": 0,
 };
 
 /** Exports that are not permission-checked services, and why. */

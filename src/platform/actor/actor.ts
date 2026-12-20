@@ -130,6 +130,8 @@ export const PERMISSION_CODES = [
   "tenders.settings",
   // Administration > Backups (ADR-096): Global Admin only, in no built-in role.
   "backups.download",
+  // In-app Help (ADR-100): every staff role reads the help for the pages it can open.
+  "help.read",
 ] as const;
 export type PermissionCode = (typeof PERMISSION_CODES)[number];
 

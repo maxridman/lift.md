@@ -50,7 +50,14 @@ export { Breadcrumbs, type BreadcrumbItem } from "./layout/breadcrumbs";
 export { FieldLayout } from "./layout/field-layout";
 export { type SearchResult } from "./layout/global-search";
 export { MobileNav } from "./layout/mobile-nav";
-export { filterNav, flattenNav, isActiveHref, type NavGroup, type NavItem } from "./layout/nav/nav";
+export {
+  activeItemHref,
+  filterNav,
+  flattenNav,
+  isActiveHref,
+  type NavGroup,
+  type NavItem,
+} from "./layout/nav/nav";
 export { type NotificationItem } from "./layout/notification-bell";
 export { PageHeader } from "./layout/page-header";
 export { RouteTabs, type RouteTab } from "./layout/route-tabs";
