@@ -510,18 +510,22 @@ export function ShowcaseScreen() {
               daysInMonth={31}
               lastDay={14}
               periods={[
-                { fromDay: 1, toDay: 6, kind: "other", excluded: false },
-                { fromDay: 10, toDay: 11, kind: "broken", excluded: true },
-                { fromDay: 13, toDay: 14, kind: "other", excluded: true },
+                { fromDay: 1, toDay: 6, excluded: false, hint: "Lipsă curent · facturată" },
+                {
+                  fromDay: 10,
+                  toDay: 11,
+                  excluded: true,
+                  hint: "Defecțiune · exclusă din facturare",
+                },
               ]}
-              label="Decembrie 2026: 10 zile oprit, 4 excluse din facturare"
+              label="Decembrie 2026: 8 zile oprit, 2 excluse din facturare"
               className="max-w-80"
             />
             <MonthStrip
               size="md"
               daysInMonth={31}
               lastDay={14}
-              periods={[{ fromDay: 13, toDay: 14, kind: "broken", excluded: false }]}
+              periods={[{ fromDay: 13, toDay: 14, excluded: false }]}
               label="Decembrie 2026: 2 zile oprit, 0 excluse"
             />
             <div className="flex flex-wrap gap-2">

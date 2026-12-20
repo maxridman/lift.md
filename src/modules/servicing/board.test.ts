@@ -64,16 +64,14 @@ describe("boardRows", () => {
     );
     const [one, two, three, four] = rows;
     expect(one).toMatchObject({ state: "out_broken", stoppedDays: 2, excludedDays: 2 });
-    expect(one!.periods).toMatchObject([
-      { fromDay: 13, toDay: 14, kind: "broken", excluded: true },
-    ]);
+    expect(one!.periods).toMatchObject([{ fromDay: 13, toDay: 14, excluded: true }]);
     expect(two).toMatchObject({
       state: "out_other",
       stoppedDays: 6 + 5,
       excludedDays: 0,
       unconfirmed: true,
     });
-    expect(two!.periods[0]).toMatchObject({ fromDay: 1, toDay: 6, kind: "other", excluded: false });
+    expect(two!.periods[0]).toMatchObject({ fromDay: 1, toDay: 6, excluded: false });
     expect(three).toMatchObject({ state: "in_service", stoppedDays: 2, excludedDays: 2 });
     expect(four).toMatchObject({ state: "in_service", stoppedDays: 0, periods: [] });
   });
@@ -88,9 +86,9 @@ describe("boardRows", () => {
       month,
     );
     expect(billedBreakdown).toMatchObject({ state: "out_other" });
-    expect(billedBreakdown!.periods[0]).toMatchObject({ kind: "other", excluded: false });
+    expect(billedBreakdown!.periods[0]).toMatchObject({ excluded: false });
     expect(excludedPowerCut).toMatchObject({ state: "out_broken" });
-    expect(excludedPowerCut!.periods[0]).toMatchObject({ kind: "broken", excluded: true });
+    expect(excludedPowerCut!.periods[0]).toMatchObject({ excluded: true });
   });
 
   it("does not count a reported stop as excluded until it is confirmed", () => {

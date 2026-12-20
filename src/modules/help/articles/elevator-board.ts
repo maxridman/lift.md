@@ -43,7 +43,7 @@ export const elevatorBoard: HelpArticle = {
         },
         {
           label: "Полоса дней",
-          text: "Каждая клетка — день месяца. Сплошной день исключён из счёта. В штрихованный день лифт стоял, но день остаётся в счёте.",
+          text: "Каждая клетка — день месяца. Зелёный: лифт работал. Красный: лифт стоял, день вычтен из счёта. Жёлтый: лифт стоял, но день в счёте (например, нет электричества или простой ещё не подтверждён). Серый: день ещё не наступил. Наведите на день, чтобы увидеть причину.",
         },
         {
           label: "Строка или плитка лифта",
@@ -86,7 +86,7 @@ export const elevatorBoard: HelpArticle = {
           steps: [
             "Откройте лифт и найдите нужный простой в списке.",
             "Выберите «Сломан», чтобы дни вычлись из абонентской платы, или «Не работает», чтобы дни остались в счёте.",
-            "Полоса дней сразу покажет результат: сплошные дни вычтены, штрихованные остаются.",
+            "Полоса дней сразу покажет результат: красные дни вычтены, жёлтые остаются в счёте. Неподтверждённый простой остаётся жёлтым, пока его не подтвердят.",
           ],
           note: "Сумма вычета считается пропорционально: месячная плата / дней в месяце × дни простоя.",
         },
@@ -164,7 +164,7 @@ export const elevatorBoard: HelpArticle = {
         },
         {
           label: "Banda zilelor",
-          text: "Fiecare pătrat e o zi a lunii. Ziua plină e exclusă din facturare. În ziua hașurată ascensorul a stat, dar ziua rămâne în factură.",
+          text: "Fiecare pătrat e o zi a lunii. Verde: ascensorul a funcționat. Roșu: ascensorul a stat, ziua e scăzută din factură. Galben: ascensorul a stat, dar ziua rămâne în factură (de exemplu, lipsă curent sau oprire încă neconfirmată). Gri: ziua încă nu a venit. Țineți cursorul pe o zi ca să vedeți motivul.",
         },
         {
           label: "Rândul sau placa ascensorului",
@@ -207,7 +207,7 @@ export const elevatorBoard: HelpArticle = {
           steps: [
             "Deschideți ascensorul și găsiți oprirea în listă.",
             "Alegeți „Defect” ca zilele să se scadă din abonament sau „Scos din funcțiune” ca zilele să rămână în factură.",
-            "Banda zilelor arată imediat rezultatul: zilele pline sunt scăzute, cele hașurate rămân.",
+            "Banda zilelor arată imediat rezultatul: zilele roșii sunt scăzute, cele galbene rămân în factură. O oprire neconfirmată rămâne galbenă până la confirmare.",
           ],
           note: "Suma scăzută se calculează proporțional: abonamentul lunar / zilele lunii × zilele de oprire.",
         },
@@ -282,7 +282,7 @@ export const elevatorBoard: HelpArticle = {
         },
         {
           label: "Day strip",
-          text: "Each square is a day of the month. A solid day is excluded from billing. On a striped day the elevator was stopped, but the day stays billed.",
+          text: "Each square is a day of the month. Green: the elevator worked. Red: it was stopped and the day is excluded from billing. Yellow: it was stopped but the day stays billed (for example no power, or a stop not yet confirmed). Grey: a day still to come. Hover over a day to see the reason.",
         },
         {
           label: "Elevator row or tile",
@@ -325,7 +325,7 @@ export const elevatorBoard: HelpArticle = {
           steps: [
             "Open the elevator and find the stop in the list.",
             "Choose “Broken” to take the days off the monthly fee, or “Out of Service” to keep them billed.",
-            "The day strip shows the result at once: solid days are excluded, striped days stay billed.",
+            "The day strip shows the result at once: red days are excluded, yellow days stay billed. An unconfirmed stop stays yellow until it is confirmed.",
           ],
           note: "The deduction is pro rata: monthly fee / days in the month × stopped days.",
         },

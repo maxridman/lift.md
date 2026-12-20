@@ -35,7 +35,7 @@ export interface BoardPeriod {
   stopId: string;
   fromDay: number;
   toDay: number;
-  kind: "broken" | "other";
+  /** Confirmed and excluded from billing: a red day; otherwise yellow (ADR-077, 2026-12-20). */
   excluded: boolean;
 }
 
@@ -111,10 +111,10 @@ export function boardRows(
       if (toDay < fromDay) continue;
       const days = toDay - fromDay + 1;
       stoppedDays += days;
-      // Only a confirmed stop leaves billing; a reported one shows striped until confirmed.
+      // Only a confirmed stop leaves billing (as in billing); a reported one is yellow until confirmed.
       const excluded = s.status === "confirmed" && s.affectsFee;
       if (excluded) excludedDays += days;
-      periods.push({ stopId: s.id, fromDay, toDay, kind: stopKind(s), excluded });
+      periods.push({ stopId: s.id, fromDay, toDay, excluded });
     }
     let state: BoardState = "in_service";
     if (current) state = stopKind(current) === "broken" ? "out_broken" : "out_other";

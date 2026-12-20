@@ -38,6 +38,7 @@ import {
   groupBoard,
 } from "../board";
 import { endIdlePeriodSchema, IDLE_REASONS, recordIdlePeriodSchema } from "../schemas";
+import { useStripPeriods } from "./strip-periods";
 import {
   type BoardFormKind,
   type BoardMonthView,
@@ -81,17 +82,36 @@ function Legend() {
   const t = useTranslations("servicing.board");
   const item = (cls: string, text: string) => (
     <span className="flex items-center gap-1.5">
-      <span aria-hidden="true" className={cn("size-3 shrink-0", cls)} />
+      <span aria-hidden="true" className={cn("shrink-0", cls)} />
       {text}
     </span>
   );
+  const group = (title: string, items: ReactNode) => (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+      <span className="font-medium text-text">{title}</span>
+      {items}
+    </div>
+  );
+  // The elevator's state now (dots) and the month's days (bars, as on the strip) are read apart.
   return (
-    <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-secondary text-text-muted">
-      {item("rounded-full bg-success", t("legendInService"))}
-      {item("rounded-full bg-danger-solid", t("legendBroken"))}
-      {item("rounded-full bg-stationary-solid", t("legendOther"))}
-      {item("bg-danger-solid", t("legendSolid"))}
-      {item("day-billed-danger", t("legendStriped"))}
+    <div className="flex flex-col gap-2 text-secondary text-text-muted">
+      {group(
+        t("legendNowTitle"),
+        <>
+          {item("size-3 rounded-full bg-success", t("legendInService"))}
+          {item("size-3 rounded-full bg-danger-solid", t("legendBroken"))}
+          {item("size-3 rounded-full bg-stationary-solid", t("legendOther"))}
+        </>,
+      )}
+      {group(
+        t("legendDaysTitle"),
+        <>
+          {item("h-4 w-1.5 bg-success-subtle ring-1 ring-success/30 ring-inset", t("legendWorked"))}
+          {item("h-4 w-1.5 bg-danger-solid", t("legendExcluded"))}
+          {item("h-4 w-1.5 bg-stop-billed ring-1 ring-warning ring-inset", t("legendBilled"))}
+          {item("h-4 w-1.5 bg-surface-muted ring-1 ring-border ring-inset", t("legendFuture"))}
+        </>,
+      )}
     </div>
   );
 }
@@ -128,11 +148,12 @@ function ListRow({
   onForm: (kind: BoardFormKind) => void;
 }) {
   const t = useTranslations("servicing.board");
+  const stripPeriods = useStripPeriods();
   const strip = (
     <MonthStrip
       daysInMonth={view.daysInMonth}
       lastDay={view.lastDay}
-      periods={row.periods}
+      periods={stripPeriods(row)}
       label={t("stripLabel", {
         month: view.label,
         stopped: row.stoppedDays,
@@ -217,7 +238,6 @@ function GroupCard({
       <button
         type="button"
         aria-expanded={open}
-        aria-label={t("toggleGroup", { name: group.title })}
         onClick={() => setOpen(!open)}
         className="flex w-full flex-wrap items-center gap-x-4 gap-y-1 bg-surface-muted px-4 py-3 text-start"
       >
