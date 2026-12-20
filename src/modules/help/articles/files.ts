@@ -1,18 +1,18 @@
 import type { HelpArticle } from "../engine/article";
 
-/** Overview > My Files and Shared Files: folders and files like a file drive (M9, ADR-070). */
+/** Overview > Files: My Files and Shared Files as two tabs of one window, folders and files like a file drive (M9, ADR-070; one window since 2026-12-20). */
 export const files: HelpArticle = {
   id: "files",
   section: "overview",
-  routes: ["/files/my", "/files/shared"],
+  routes: ["/files", "/files/my", "/files/shared"],
   permissions: ["files.private", "files.shared", "files.manage"],
   related: ["mail", "home"],
   screenshots: ["my", "upload", "shared"],
   text: {
     ru: {
-      title: "Мои Файлы и Общие Файлы",
+      title: "Файлы: Мои Файлы и Общие Файлы",
       purpose:
-        "Здесь хранятся рабочие документы, фото и видео в папках, как на обычном диске. «Мои Файлы» — ваши личные папки, «Общие Файлы» — папки команды, к которым доступ дают по людям.",
+        "Здесь хранятся рабочие документы, фото и видео в папках, как на обычном диске. Пункт меню «Файлы» открывает одно окно с двумя вкладками: «Мои Файлы» — ваши личные папки, «Общие Файлы» — папки команды, к которым доступ дают по людям.",
       access: [
         "«Мои Файлы» есть у каждого сотрудника. Их не видит никто другой, даже Главный Администратор.",
         "«Общие Файлы» есть у офисных ролей (у Техника и Монтажа их по умолчанию нет). Вы видите только те общие папки, к которым вам дали доступ.",
@@ -87,9 +87,9 @@ export const files: HelpArticle = {
       ],
     },
     ro: {
-      title: "Fișierele Mele și Fișiere Comune",
+      title: "Fișiere: Fișierele Mele și Fișiere Comune",
       purpose:
-        "Aici păstrați documentele de lucru, fotografiile și video-urile în dosare, ca pe un disc obișnuit. „Fișierele Mele” sunt dosarele dvs. personale, iar „Fișiere Comune” sunt dosarele echipei, la care accesul se dă pe persoane.",
+        "Aici păstrați documentele de lucru, fotografiile și video-urile în dosare, ca pe un disc obișnuit. Punctul de meniu „Fișiere” deschide o singură fereastră cu două file: „Fișierele Mele” sunt dosarele dvs. personale, iar „Fișiere Comune” sunt dosarele echipei, la care accesul se dă pe persoane.",
       access: [
         "„Fișierele Mele” le are fiecare angajat. Nimeni altcineva nu le vede, nici Administratorul Global.",
         "„Fișiere Comune” le au rolurile de birou (Tehnicianul și Montajul nu le au implicit). Vedeți doar dosarele comune la care vi s-a dat acces.",
@@ -164,9 +164,9 @@ export const files: HelpArticle = {
       ],
     },
     en: {
-      title: "My Files and Shared Files",
+      title: "Files: My Files and Shared Files",
       purpose:
-        "Here you keep work documents, photos and videos in folders, like on an ordinary drive. My Files are your own private folders; Shared Files are the team's folders, opened to people one by one.",
+        "Here you keep work documents, photos and videos in folders, like on an ordinary drive. The Files menu item opens one window with two tabs: My Files are your own private folders; Shared Files are the team's folders, opened to people one by one.",
       access: [
         "Every staff member has My Files. No one else sees them, not even the Global Admin.",
         "Office roles have Shared Files (Technician and Installation don't by default). You see only the shared folders you were given access to.",

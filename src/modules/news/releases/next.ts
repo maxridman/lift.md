@@ -10,6 +10,16 @@ export const next: Release = {
   date: "2026-12-20",
   items: [
     {
+      id: "files-one-window",
+      section: "overview",
+      text: {
+        ro: "Fișiere într-o singură fereastră: „Fișierele Mele” și „Fișiere Comune” sunt acum două file sub un singur punct de meniu, „Fișiere”.",
+        ru: "Файлы в одном окне: «Мои Файлы» и «Общие Файлы» теперь две вкладки под одним пунктом меню «Файлы».",
+        en: "Files in one window: My Files and Shared Files are now two tabs under one menu item, Files.",
+      },
+      help: "files",
+    },
+    {
       id: "news",
       section: "overview",
       text: {
@@ -88,6 +98,16 @@ export const next: Release = {
         en: "On the phone, the menu under your picture now has Help and Suggest an Improvement.",
       },
       help: "phone",
+    },
+    {
+      id: "board-day-colours",
+      section: "servicing",
+      text: {
+        ro: "Panoul Ascensoarelor: banda zilelor are acum patru culori. Verde a funcționat, roșu oprit și scăzut din factură, galben oprit dar facturat, gri o zi care urmează. Motivul opririi apare când țineți cursorul pe zi.",
+        ru: "Панель Лифтов: у полосы дней теперь четыре цвета. Зелёный работал, красный стоял и вычтен из счёта, жёлтый стоял, но в счёте, серый день ещё не наступил. Причина простоя видна при наведении на день.",
+        en: "Elevator Board: the day strip now has four colours. Green worked, red stopped and excluded from billing, yellow stopped but billed, grey a day still to come. Hover over a day to see why the elevator stopped.",
+      },
+      help: "elevator-board",
     },
   ],
 };

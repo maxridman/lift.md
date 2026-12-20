@@ -45,7 +45,8 @@ Mockup: project files `lift-board/` (README.md + screenshots); dev-only mock cod
 - `STATUS_MAP.elevatorService`: in_service (success), out_broken (danger), out_other (stationary),
   each with icon and text, so colour is never the only signal.
 - New `MonthStrip` in `src/ui/data` (one cell per day; solid = excluded from billing, striped =
-  stopped but billed; text summary for screen readers) and `StatusTile` (board tile). Each gets a
+  stopped but billed; text summary for screen readers; since 2026-12-20 red = excluded, yellow =
+  stopped but billed, ADR-077 amendment) and `StatusTile` (board tile). Each gets a
   registry row, a `/ui-preview` section and a component test.
 
 ### 3. Servicing > Elevator Board (new page, first item under Servicing)
@@ -86,7 +87,7 @@ Status 2026-12-14: 1 and 3 pass (unit, component, integration); 2 is covered by 
    terminated contract and an installation-only client are left out).
 3. Component tests for MonthStrip and StatusTile; axe clean in light and dark.
 4. E2E: Head of Servicing opens the board, filters Broken, opens an elevator, switches Exclude off
-   and the strip shows those days striped; Management sees no action buttons.
+   and the strip shows those days striped (yellow since 2026-12-20); Management sees no action buttons.
 5. 612 seeded elevators render with the page's server work under 1 s on dev data.
 6. Gates: lint, format, typecheck, i18n:check, sql:check, unit, integration, build, e2e; code and
    security review recorded in each PR.

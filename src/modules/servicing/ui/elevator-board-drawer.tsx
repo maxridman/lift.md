@@ -17,6 +17,7 @@ import {
 
 import { type BoardRow, type BoardStop, stopKind } from "../board";
 import { type Action, StopStateChoice } from "./queue-screens";
+import { useStripPeriods } from "./strip-periods";
 
 export type BoardFormKind = "out" | "add" | "back";
 
@@ -129,6 +130,7 @@ export function ElevatorBoardDrawer({
   const t = useTranslations("servicing");
   const run = useActionRunner();
   const [rejecting, setRejecting] = useState<BoardStop | null>(null);
+  const stripPeriods = useStripPeriods();
   const reason = (r: string) => (t.has(`idleReasons.${r}`) ? t(`idleReasons.${r}` as never) : r);
 
   const footer = canWrite ? (
@@ -184,7 +186,7 @@ export function ElevatorBoardDrawer({
               size="md"
               daysInMonth={view.daysInMonth}
               lastDay={view.lastDay}
-              periods={row.periods}
+              periods={stripPeriods(row)}
               label={t("board.stripLabel", {
                 month: view.label,
                 stopped: row.stoppedDays,

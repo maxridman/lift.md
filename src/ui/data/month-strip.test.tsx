@@ -5,28 +5,21 @@ import { MonthStrip, monthStripDays } from "./month-strip";
 import { StatusTile } from "./status-tile";
 
 describe("monthStripDays", () => {
-  it("marks stopped days by kind and billing, and days after the last one as future", () => {
+  it("marks stopped days excluded or billed, and days after the last one as future", () => {
     const days = monthStripDays(6, 5, [
-      { fromDay: 2, toDay: 2, kind: "broken", excluded: true },
-      { fromDay: 3, toDay: 4, kind: "other", excluded: false },
+      { fromDay: 2, toDay: 2, excluded: true },
+      { fromDay: 3, toDay: 4, excluded: false },
     ]);
-    expect(days).toEqual([
-      "service",
-      "broken-excluded",
-      "other-billed",
-      "other-billed",
-      "service",
-      "future",
-    ]);
+    expect(days).toEqual(["service", "excluded", "billed", "billed", "service", "future"]);
   });
 
   it("clips periods to the month and lets the last one win on overlap", () => {
     expect(
       monthStripDays(3, null, [
-        { fromDay: -4, toDay: 1, kind: "other", excluded: true },
-        { fromDay: 3, toDay: 40, kind: "broken", excluded: false },
+        { fromDay: -4, toDay: 1, excluded: true },
+        { fromDay: 3, toDay: 40, excluded: false },
       ]),
-    ).toEqual(["other-excluded", "service", "broken-billed"]);
+    ).toEqual(["excluded", "service", "billed"]);
   });
 });
 
@@ -36,17 +29,29 @@ describe("MonthStrip", () => {
       <MonthStrip
         daysInMonth={31}
         lastDay={14}
-        periods={[{ fromDay: 13, toDay: 14, kind: "broken", excluded: true }]}
+        periods={[{ fromDay: 13, toDay: 14, excluded: true }]}
         label="December 2026: 2 days stopped, 2 excluded from billing"
       />,
     );
     const strip = screen.getByRole("img", { name: /2 days stopped/ });
     expect(strip).toBeInTheDocument();
     expect(container.querySelectorAll("[data-day]")).toHaveLength(31);
-    expect(container.querySelector('[data-day="13"]')).toHaveAttribute(
-      "data-state",
-      "broken-excluded",
+    expect(container.querySelector('[data-day="13"]')).toHaveAttribute("data-state", "excluded");
+  });
+
+  it("shows a stop's hint on hover over its days only", () => {
+    const { container } = render(
+      <MonthStrip
+        daysInMonth={5}
+        periods={[{ fromDay: 2, toDay: 3, excluded: false, hint: "Power Outage · billed" }]}
+        label="x"
+      />,
     );
+    expect(container.querySelector('[data-day="2"]')).toHaveAttribute(
+      "title",
+      "Power Outage · billed",
+    );
+    expect(container.querySelector('[data-day="1"]')).not.toHaveAttribute("title");
   });
 });
 

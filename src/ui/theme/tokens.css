@@ -55,6 +55,8 @@
   --stationary-subtle: #fdebd8;
   --stationary-solid: #e8740f;
   --on-stationary-solid: #16181b;
+  /* Month strip (ADR-077): a stopped day that is still billed. */
+  --stop-billed: #f5c518;
 
   /* Chart series in this fixed order, at most five (ADR-050). Fills are
      separated by a 1px line in the card colour. */
@@ -118,6 +120,7 @@
   --stationary-subtle: #3d2a18;
   --stationary-solid: #ff9f45;
   --on-stationary-solid: #16181b;
+  --stop-billed: #e9b949;
 
   --chart-1: #6e95f5;
   --chart-2: #2bb3a8;
