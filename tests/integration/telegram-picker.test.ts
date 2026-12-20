@@ -4130,7 +4130,8 @@ describeWithDb("telegram lift picker", () => {
         "accepted",
       );
       await flush(at(9502));
-      const asked = lastSent(INSTALL);
+      // The question, not the lift's card queued in the same step (their order is by id).
+      const asked = lastAsking(INSTALL, /^t:g$/);
       expect(asked.text).toContain("Montajului 2");
       await press(installer, INSTALL, asked.messageId, "t:g", at(9503));
       await flush(at(9503));
