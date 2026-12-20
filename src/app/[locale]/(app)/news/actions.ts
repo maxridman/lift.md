@@ -25,9 +25,19 @@ const PAGES = {
   ],
 } as const;
 
+/** A create never edits, and an edit always names its post, so each keeps its own guard. */
+const createPostSchema = savePostSchema.refine((v) => !v.id, {
+  path: ["id"],
+  message: "errors.invalid",
+});
+const editPostSchema = savePostSchema.refine((v) => Boolean(v.id && v.version), {
+  path: ["id"],
+  message: "errors.required",
+});
+
 /** A new item (the form sends an idempotency key, so a double click makes one). */
 export async function createNewsPostAction(raw: unknown) {
-  return runAction(raw, savePostSchema, (ctx, i, tx) => saveNewsPost(tx ?? getDb(), ctx, i), {
+  return runAction(raw, createPostSchema, (ctx, i, tx) => saveNewsPost(tx ?? getDb(), ctx, i), {
     ...PAGES,
     name: "news.create",
     idempotency: { scope: "news.create" },
@@ -36,7 +46,7 @@ export async function createNewsPostAction(raw: unknown) {
 
 /** An edit, a proposal's publishing: the post's version guards against a second click. */
 export async function saveNewsPostAction(raw: unknown) {
-  return runAction(raw, savePostSchema, (ctx, i) => saveNewsPost(getDb(), ctx, i), {
+  return runAction(raw, editPostSchema, (ctx, i) => saveNewsPost(getDb(), ctx, i), {
     ...PAGES,
     name: "news.save",
   });

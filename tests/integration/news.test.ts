@@ -273,9 +273,8 @@ describeWithDb("news", () => {
     await markNewsRead(db, tech, { keys: [releaseKey(release(1))] }, one);
     expect(await whatsNew(db, tech, {}, one)).toBeNull();
     expect(await whatsNew(db, tech, {}, { releases: [release(2)] })).not.toBeNull();
-    await expect(markNewsRead(db, tech, { keys: ["version:old#1"] }, one)).rejects.toBeInstanceOf(
-      NotFound,
-    );
+    // A tab left open across a deploy may send a version key that changed: it is skipped.
+    expect(await markNewsRead(db, tech, { keys: ["version:old#1"] }, one)).toEqual({ marked: 0 });
 
     const detail = await getRelease(db, tech, { name: "next" }, one);
     expect(detail.read).toBe(true);

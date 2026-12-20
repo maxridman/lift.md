@@ -48,7 +48,7 @@ export const hasText = (text: LocalText) => NEWS_LOCALES.some((l) => Boolean(tex
 
 /** A CRM version: one news item with all its changes (Max 2026-12-20). */
 export interface Release {
-  /** "next" while in testing on crm.lift.md; the production release date ("2026.12.27") once released. */
+  /** "YYYY.MM.DD.N": the day of the update and its number that day (ADR-100 amendment). */
   name: string;
   /** The day the version reached crm.lift.md (YYYY-MM-DD), for the feed's order. */
   date: string;
