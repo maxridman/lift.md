@@ -22,10 +22,13 @@ import { SHOTS, type ShotContext } from "./shots";
  * Writes JPEGs to public/help/<article>/ and the marker boxes to
  * src/modules/help/screens/<article>.json. Run it against a LOCAL demo
  * database only (`pnpm db:seed`): it signs in as a fresh first admin, which
- * retires the database's other admins. See docs/TESTING.md.
+ * retires the database's other admins. `HELP_ARTICLES=stops,parts` takes only
+ * those articles. A missing marker is reported at the end and that article's
+ * record is not written, so one broken shot doesn't lose the others. See
+ * docs/TESTING.md.
  */
 test.skip(!process.env.HELP_SCREENS, "only through pnpm help:screens");
-test.setTimeout(10 * 60_000);
+test.setTimeout(45 * 60_000);
 
 const ROOT = process.cwd();
 /** A new address each run: the bootstrap refuses an email that already exists. */
@@ -37,6 +40,12 @@ const SIZES: Record<HelpDevice, { viewport: { width: number; height: number }; s
 };
 /** Lets drawers and folds finish their animation before the picture. */
 const SETTLE_MS = 600;
+/** How long a marker may take to appear before it counts as missing. */
+const MARKER_MS = 5_000;
+/** How long one click or wait of a shot may take. */
+const STEP_MS = 15_000;
+const ONLY = (process.env.HELP_ARTICLES ?? "").split(",").filter(Boolean);
+const TAKEN = SHOTS.filter((s) => ONLY.length === 0 || ONLY.includes(s.article));
 const round = (v: number) => Math.round(v * 10_000) / 10_000;
 
 function messages(locale: HelpLocale): (key: string) => string {
@@ -63,6 +72,9 @@ async function context(browser: Browser, device: HelpDevice, storageState?: stri
     storageState,
   });
   await ctx.addInitScript(() => window.localStorage.setItem("ui-theme", "light"));
+  // A click or wait in `prepare` that finds nothing fails that shot instead of hanging the run.
+  ctx.setDefaultTimeout(STEP_MS);
+  ctx.setDefaultNavigationTimeout(60_000);
   return ctx;
 }
 
@@ -94,24 +106,41 @@ test("help screenshots", async ({ browser }) => {
   await login.close();
 
   const files = new Map<string, HelpScreenFile>();
+  const problems: string[] = [];
   for (const device of HELP_DEVICES) {
     const ctx = await context(browser, device, state);
     for (const locale of HELP_LOCALES) {
       const label = messages(locale);
-      for (const shot of SHOTS) {
+      for (const shot of TAKEN) {
         const p = await ctx.newPage();
         const c: ShotContext = { page: p, label };
-        await p.goto(`/${locale}${shot.path(c)}`, { waitUntil: "networkidle" });
-        await shot.prepare?.(c);
+        const where = `${shot.article}/${shot.id} ${locale} ${device}`;
+        try {
+          await p.goto(`/${locale}${shot.path(c)}`, { waitUntil: "networkidle" });
+          await shot.prepare?.(c);
+        } catch (error) {
+          problems.push(`${where}: ${(error as Error).message.split("\n")[0]}`);
+          if (process.env.HELP_DEBUG)
+            await p.screenshot({
+              path: path.join(
+                tmpdir(),
+                `help-failed-${shot.article}-${shot.id}-${locale}-${device}.png`,
+              ),
+            });
+          await p.close();
+          continue;
+        }
         await p.waitForTimeout(SETTLE_MS);
         const { width, height } = SIZES[device].viewport;
         const markers: HelpMarker[] = [];
         for (const m of shot.markers) {
-          const box = await m.find(c).boundingBox();
+          const box = await m
+            .find(c)
+            .boundingBox({ timeout: MARKER_MS })
+            .catch(() => null);
           if (!box) {
             // A phone layout may hide a part; on a desktop every named part must be there.
-            if (device === "desktop")
-              throw new Error(`${shot.article}/${shot.id} ${locale}: marker ${m.n} not found`);
+            if (device === "desktop") problems.push(`${where}: marker ${m.n} not found`);
             continue;
           }
           const x0 = Math.max(0, box.x);
@@ -149,8 +178,11 @@ test("help screenshots", async ({ browser }) => {
     }
     await ctx.close();
   }
+  const broken = new Set(problems.map((p) => p.split("/")[0]));
   for (const [article, record] of files) {
+    if (broken.has(article)) continue;
     const file = path.join(ROOT, "src", "modules", "help", "screens", `${article}.json`);
     writeFileSync(file, `${JSON.stringify(record, null, 2)}\n`);
   }
+  if (problems.length) throw new Error(`help screenshots incomplete:\n${problems.join("\n")}`);
 });

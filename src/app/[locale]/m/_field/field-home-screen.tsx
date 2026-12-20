@@ -50,8 +50,8 @@ export function FieldHomeScreen({
 }: {
   /** The "What's new" card (News, ADR-100), built by the page. */
   news?: ReactNode;
-  /** The signed-in user's menu; `fullCrm` for office roles (not technicians). */
-  account?: { name: string; fullCrm: boolean } | null;
+  /** The signed-in user's menu; `fullCrm` for office roles (not technicians); Help and Suggest by permission. */
+  account?: { name: string; fullCrm: boolean; help?: boolean; suggest?: boolean } | null;
   origins: readonly string[];
   /** The search text that found nothing. */
   missingCode: string | null;

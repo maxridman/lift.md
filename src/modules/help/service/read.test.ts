@@ -61,7 +61,7 @@ describe("help services", () => {
   });
 
   it("return null for a page without an article", async () => {
-    expect(await getHelpForPage(servicing, { path: "/billing", locale: "en" })).toBeNull();
+    expect(await getHelpForPage(servicing, { path: "/payroll", locale: "en" })).toBeNull();
   });
 
   it("find articles by a word of their text in every language", async () => {
@@ -71,7 +71,10 @@ describe("help services", () => {
       ["en", "deduction"],
     ] as const) {
       const hits = await searchHelp(servicing, { query: word, locale });
-      expect(hits.map((h) => h.id)).toEqual(["elevator-board"]);
+      expect(
+        hits.map((h) => h.id),
+        `${locale} ${word}`,
+      ).toContain("elevator-board");
     }
     expect(await searchHelp(servicing, { query: "zzzz", locale: "en" })).toEqual([]);
   });

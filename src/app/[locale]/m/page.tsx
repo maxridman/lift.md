@@ -111,7 +111,12 @@ export default async function FieldHomePage({
       moreLifts={moreLifts}
       tasks={tasks}
       nearby={can(actor, "register.map.read")}
-      account={{ name: actor.name ?? actor.email ?? "", fullCrm: !actor.field }}
+      account={{
+        name: actor.name ?? actor.email ?? "",
+        fullCrm: !actor.field,
+        help: can(actor, "help.read"),
+        suggest: can(actor, "suggestions.submit"),
+      }}
       news={news ? <NewsCard items={news.items} unread={news.unread} /> : null}
     />
   );
