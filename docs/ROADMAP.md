@@ -480,3 +480,21 @@ Plan: [audit-log-page.plan.md](../.claude/plans/audit-log-page.plan.md), confirm
 - [x] 4. The Backup Downloaded notice opens the Audit page filtered to backups. *(`describe.test.ts`)*
 - [x] 5. lint, format, typecheck, i18n, sql:check, unit, integration and build pass. *(local 2026-12-19; CI on the PR)*
 - [ ] 6. Live: Max opens the notice on crm.lift.md and sees who downloaded the backup. *(Max)*
+
+## News feed and in-app Help (ADR-100)
+
+**Outcome:** every CRM window has a Help article (what it is for, a screenshot with numbered markers, step-by-step scenarios, statuses, common mistakes, company notes), and staff see what is new in the CRM and in the company on Overview, Home and the phone home.
+
+**Plan:** [news-and-help.plan.md](../.claude/plans/news-and-help.plan.md), proposed 2026-12-20, awaiting Max.
+
+**Acceptance criteria:**
+- [ ] 1. Every page under `(app)` and `m` has an article or is on the backlog list; the test fails for a new page without one. *(help coverage test)*
+- [ ] 2. Help opens the current page's article in the reader's language; `/help` search finds articles in ro, ru and en. *(component tests, e2e `help.spec.ts`)*
+- [ ] 3. Without a page's permission its article is hidden in the drawer, search and `/help/<id>`. *(integration)*
+- [ ] 4. `pnpm help:screens` produces every screenshot and marker file the articles name, in three languages. *(command result, file test)*
+- [ ] 5. The 15 most used windows have full articles in three languages with screenshots. *(file test + Max reads three)*
+- [ ] 6. A CRM update note appears in the feed only for its roles once deployed; the "What's new" dialog shows it once per person. *(unit, integration, component)*
+- [ ] 7. Company news shows for its audience on Overview, Home and `/news`; Important items stay pinned, collect "I have read it", and reach the bell and Telegram once. *(integration + e2e)*
+- [ ] 8. Company notes show under their article; news and note changes are audited; non-holders of `news.manage` / `help.notes.manage` are refused. *(integration, `permission-coverage.test.ts`)*
+- [ ] 9. Standard gate green; reviews recorded; verification loop and ECC audit saved. *(CI, `docs/audits/NEWS-AND-HELP.md`)*
+- [ ] 10. Live: Max opens Help on three windows and posts a test news item on crm.lift.md. *(Max)*
