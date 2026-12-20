@@ -4433,7 +4433,7 @@ describeWithDb("telegram lift picker", () => {
         ),
       ).toMatchObject({ outcome: "structured", count: 1 });
       await flush(at(12_604));
-      expect(lastSent(tech2.id).text).toContain("📦 Mâna curentă × 2 buc");
+      expect(lastSent(tech2.id).text).toContain("📦 Mâna curentă × 2 buc (Trebuie înlocuite ambele)");
     });
 
     it("cleans a private chat after its visit closes, keeping the card", async () => {
