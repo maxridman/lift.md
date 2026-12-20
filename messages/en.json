@@ -4230,7 +4230,7 @@
     "askLiftNoMatch": "Which elevator is this about? Send your location 📍, the code or link from the QR sticker (for example BO 1234 P 2), or write or say the address.",
     "askProject": "Which project is this about?",
     "askSearch": "Write the address, the client or the lift code (for example BO 1234 P 2).",
-    "searchNone": "I found no lift for that. Try another address or the lift code.",
+    "searchNone": "I found no elevator for that. Try another address or the elevator code. If it is not about an elevator (a spare part, say), write \"no elevator\".",
     "buttonOther": "Other…",
     "buttonNotLift": "Not a lift",
     "buttonLift": "It's a lift",

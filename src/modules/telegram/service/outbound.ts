@@ -68,6 +68,30 @@ export async function queueMessage(tx: DbExecutor, message: QueuedMessage): Prom
 }
 
 /**
+ * The bot's earlier question leaves the chat because it was answered or a
+ * newer one replaces it (Max 2026-12-20: questions were left behind when
+ * several forwarded messages were answered at once). Answers the Telegram
+ * message to delete. A question not sent yet is withdrawn, so it never
+ * appears; it hands on what it would itself have done: the message it would
+ * have deleted and the button press it would have answered. One being sent
+ * right now is deleted by `sendOutbound` as soon as Telegram has it.
+ */
+export async function retireQuestion(
+  tx: DbExecutor,
+  outboundId: string,
+): Promise<{ messageId?: number; callbackId?: string }> {
+  const row = await lockOutbound(tx, outboundId);
+  if (!row) return {};
+  if (row.sentAt || row.failedAt) return row.tgMessageId ? { messageId: row.tgMessageId } : {};
+  // Settled as never sent (a withdrawn row counts as done, like a refused one).
+  await markFailed(tx, row.id, new Date());
+  return {
+    ...(row.clearMessageId ? { messageId: row.clearMessageId } : {}),
+    ...(row.callbackId ? { callbackId: row.callbackId } : {}),
+  };
+}
+
+/**
  * Worker handler for `telegram.outbound.queued.v1` (the message was decided
  * by an authorized change). A transient error (network, 429, 5xx) is thrown
  * for pg-boss to retry; a permanent refusal (blocked, removed, chat gone)
@@ -122,10 +146,19 @@ export async function sendOutbound(
     });
     return { outcome: "failed" };
   }
-  await db.transaction(async (tx) => {
+  const withdrawn = await db.transaction(async (tx) => {
     const locked = await lockOutbound(tx, row.id);
+    // Withdrawn while it was on its way (`retireQuestion`): it leaves the chat again.
+    if (locked?.failedAt) return true;
     if (locked && !locked.sentAt) await markSent(tx, row.id, messageId, now());
+    return false;
   });
+  if (withdrawn) {
+    await deps.gateway
+      .deleteMessage(row.tgChatId, messageId)
+      .catch(() => deps.gateway.clearKeyboard(row.tgChatId, messageId))
+      .catch(() => undefined);
+  }
   return { outcome: "sent" };
 }
 

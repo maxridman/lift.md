@@ -190,7 +190,15 @@ describe("parseProposals", () => {
     expect(out.map((p) => p.kind)).toEqual(["visit"]);
   });
 
-  it("keeps a general report to one kind: other", () => {
+  it("keeps a spare part with no lift or project (Max 2026-12-20)", () => {
+    const out = parseProposals(
+      { items: [item({ kind: "part", part_name: "Placă display LOP", quantity: 1 })] },
+      { ...ctx, targetKind: "none" },
+    );
+    expect(out.map((p) => p.kind)).toEqual(["part"]);
+  });
+
+  it("keeps a general report to other or part", () => {
     const out = parseProposals(
       { items: [item({ kind: "idle_start", reason: "x" })] },
       { ...ctx, targetKind: "none" },

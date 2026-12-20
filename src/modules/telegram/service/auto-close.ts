@@ -139,9 +139,11 @@ const MENTION = /(^|\s)@[A-Za-z0-9_]{4,}/;
  * After a visit closes, the group keeps only its card (bot v2, ADR-091, Max
  * 2026-12-17): the visit's reports and the bot's answers to them are deleted
  * from the chat ten minutes after the close, once every file of the visit is
- * stored in the CRM (or refused) and every bot reply sent. Only messages under 48 hours (Telegram's limit), only in a group
- * where the bot is an admin that may delete messages (the groups page warns
- * otherwise); a message giving a task by @mention stays. Everything stays in
+ * stored in the CRM (or refused) and every bot reply sent. Only messages
+ * under 48 hours (Telegram's limit); in a group only where the bot is an
+ * admin that may delete messages (the groups page warns otherwise), in a
+ * private chat always (Max 2026-12-20); a message giving a task by @mention
+ * stays. Everything stays in
  * the CRM. Worker sweep, every minute; answers how many visits it cleaned.
  */
 export async function sweepVisitChats(db: Db, deps: { now?: () => Date } = {}): Promise<number> {
@@ -167,12 +169,13 @@ export async function sweepVisitChats(db: Db, deps: { now?: () => Date } = {}): 
         return false;
       const chat = await selectChatById(tx, visitRow.chatId);
       // Housekeeping of the bot's own schedule: no business change in itself.
-      if (!chat || chat.kind === "private") {
+      if (!chat) {
         await markVisitCleaned(tx, visitRow.id, at);
         return false;
       }
-      // Not (yet) an admin that may delete: tried again each minute while under 48 hours.
-      if (chat.botMember !== "admin") return false;
+      // A private chat is cleaned too (Max 2026-12-20): a bot may delete there without rights.
+      // In a group, not (yet) an admin that may delete: tried again each minute under 48 hours.
+      if (chat.kind !== "private" && chat.botMember !== "admin") return false;
       const since = at.getTime() - DELETABLE_MS;
       const reports = messages.filter(
         (m) => m.chatId === chat.id && m.sentAt.getTime() > since && !MENTION.test(m.text ?? ""),

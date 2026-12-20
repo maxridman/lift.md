@@ -629,7 +629,7 @@ export function fieldsFor(
   l: FieldLabels,
 ): FieldSpec[] {
   const target = item.targetKind;
-  if (target === "none") return [];
+  if (target === "none" && item.kind !== "part") return [];
   const day: FieldSpec = { name: "day", label: l.day, kind: "date", hint: l.dayHint };
   const text: FieldSpec = { name: "text", label: l.text, kind: "textarea" };
   const part: FieldSpec[] = [
@@ -637,7 +637,10 @@ export function fieldsFor(
     { name: "quantity", label: l.quantity, kind: "text" },
     { name: "unit", label: l.unit, kind: "text" },
   ];
-  if (target === "project") return item.kind === "part" ? [...part, text] : [text];
+  // A part with no lift becomes a purchase request (Max 2026-12-20), as a project's does.
+  if (target === "project" || target === "none") {
+    return item.kind === "part" ? [...part, text] : [text];
+  }
   switch (item.kind) {
     case "idle_start":
       return [

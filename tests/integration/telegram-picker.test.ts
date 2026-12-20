@@ -144,7 +144,7 @@ describeWithDb("telegram lift picker", () => {
     from: typeof tech,
     chat: Record<string, unknown>,
     at: Date,
-    body: { text?: string; photo?: number; album?: string },
+    body: { text?: string; photo?: number; album?: string; forwarded?: boolean },
   ) {
     const id = ++messageId;
     return {
@@ -159,6 +159,9 @@ describeWithDb("telegram lift picker", () => {
             ...(body.text ? (body.photo ? { caption: body.text } : { text: body.text }) : {}),
             ...(body.photo ? { photo: photo(body.photo) } : {}),
             ...(body.album ? { media_group_id: body.album } : {}),
+            ...(body.forwarded
+              ? { forward_origin: { type: "user", date: Math.floor(at.getTime() / 1000) - 60 } }
+              : {}),
           },
         },
         at,
@@ -4127,7 +4130,8 @@ describeWithDb("telegram lift picker", () => {
         "accepted",
       );
       await flush(at(9502));
-      const asked = lastSent(INSTALL);
+      // The question, not the lift's card queued in the same step (their order is by id).
+      const asked = lastAsking(INSTALL, /^t:g$/);
       expect(asked.text).toContain("Montajului 2");
       await press(installer, INSTALL, asked.messageId, "t:g", at(9503));
       await flush(at(9503));
@@ -4155,6 +4159,225 @@ describeWithDb("telegram lift picker", () => {
       } finally {
         servicingDeps = undefined;
       }
+    });
+  });
+
+  describe("private chat fixes (Max 2026-12-20)", () => {
+    const llm = createFakeStructurer();
+    const priv = { id: tech2.id, type: "private" };
+    const heard = (over: Record<string, unknown>) => ({
+      street: null,
+      house: null,
+      block: null,
+      entrance: null,
+      locality: null,
+      lift_code: null,
+      place: null,
+      problem: null,
+      ...over,
+    });
+    async function understand(messageId: string, now: Date) {
+      const { rows } = await db.execute<{ event_id: string }>(sql`
+        SELECT event_id FROM platform.outbox
+         WHERE event_type = 'telegram.words.ready.v1' AND aggregate_id = ${messageId}
+         ORDER BY id DESC LIMIT 1`);
+      return understandMessage(
+        db,
+        { understander: llm, now: () => now },
+        { messageId, eventId: rows[0]!.event_id },
+      );
+    }
+    /** Questions still in the chat: sent with buttons and not deleted since. */
+    const openQuestions = (chatId: number) =>
+      fake.sent.filter(
+        (m) =>
+          m.chatId === chatId &&
+          m.keyboard?.flat().some((b) => b.data === "t:o") &&
+          !fake.deleted.some((d) => d.chatId === chatId && d.messageId === m.messageId),
+      );
+
+    it("leaves one question when forwarded messages are answered at once, in the sender's language", async () => {
+      understands = true;
+      try {
+        // A forwarded photo, then two forwarded texts that answer its question together.
+        const shot = send(tech2, priv, at(12_000), { photo: 12_000, forwarded: true });
+        expect(await shot.outcome).toBe("accepted");
+        await flush(at(12_000));
+        expect(openQuestions(tech2.id)).toHaveLength(1);
+        const lop = send(tech2, priv, at(12_000), {
+          text: "LOP displey Nicolae Costin 48",
+          forwarded: true,
+        });
+        const sasa = send(tech2, priv, at(12_000), { text: "Pentru Sasa", forwarded: true });
+        expect(await lop.outcome).toBe("accepted");
+        expect(await sasa.outcome).toBe("accepted");
+        // Both are read before either question is sent (the worker runs jobs side by side).
+        llm.answer(heard({ problem: "Неисправен дисплей" }));
+        llm.answer(heard({ street: "Nicolae Costin", house: "48", problem: "Неисправен дисплей" }));
+        expect((await understand((await message(tech2.id, sasa.id))!.id, at(12_001))).outcome).toBe(
+          "asked",
+        );
+        expect((await understand((await message(tech2.id, lop.id))!.id, at(12_001))).outcome).toBe(
+          "asked",
+        );
+        // The model is told the forwarder's language (Russian), not the forwarded words'.
+        expect(llm.asked.at(-1)!.report).toContain("Reply language: Russian.");
+        await flush(at(12_001));
+        const left = openQuestions(tech2.id);
+        expect(left).toHaveLength(1);
+        expect(left[0]!.replyTo).toBe(lop.id);
+        expect(left[0]!.text).toMatch(/^Понял: Неисправен дисплей/);
+        expect(left[0]!.text).not.toMatch(/Am înțeles|Nu găsesc/);
+      } finally {
+        understands = false;
+      }
+    });
+
+    it("answers the person's own Latin words in Romanian, and the model reads them in Romanian", async () => {
+      understands = true;
+      try {
+        await flush(at(12_100));
+        const own = send(tech2, priv, at(12_100), {
+          text: "Liftul de pe Ismail 15 nu merge deloc",
+        });
+        expect(await own.outcome).toBe("accepted");
+        llm.answer(heard({ street: "Ismail", house: "15", problem: "liftul nu merge" }));
+        await understand((await message(tech2.id, own.id))!.id, at(12_101));
+        expect(llm.asked.at(-1)!.report).toContain("Reply language: Romanian.");
+        await flush(at(12_101));
+        expect(lastSent(tech2.id).text).toMatch(/^Am înțeles: liftul nu merge/);
+      } finally {
+        understands = false;
+      }
+    });
+
+    it("deletes a question withdrawn while it was being sent", async () => {
+      const shot = send(tech2, priv, at(12_200), { photo: 12_200 });
+      expect(await shot.outcome).toBe("accepted");
+      const { rows } = await db.execute<{ id: string }>(sql`
+        SELECT id FROM telegram.outbound WHERE sent_at IS NULL AND failed_at IS NULL
+         ORDER BY created_at DESC, id DESC LIMIT 1`);
+      const id = rows[0]!.id;
+      const racing = {
+        ...fake,
+        sendMessage: async (...args: Parameters<typeof fake.sendMessage>) => {
+          // A newer question withdraws this one while Telegram is still answering.
+          await db.execute(sql`UPDATE telegram.outbound SET failed_at = now() WHERE id = ${id}`);
+          return fake.sendMessage(...args);
+        },
+      };
+      expect(
+        (await sendOutbound(db, { gateway: racing, now: () => at(12_200) }, { outboundId: id }))
+          .outcome,
+      ).toBe("sent");
+      const posted = fake.sent.at(-1)!;
+      expect(fake.deleted).toContainEqual({ chatId: tech2.id, messageId: posted.messageId });
+    });
+
+    it("keeps 'just a spare part' without an elevator instead of searching it", async () => {
+      await flush(at(12_300));
+      const shot = send(tech2, priv, at(12_300), { photo: 12_300 });
+      expect(await shot.outcome).toBe("accepted");
+      await flush(at(12_300));
+      const question = lastAsking(tech2.id, /^t:o$/);
+      // "Other": write the address or code; the answer says it is no elevator at all.
+      expect(await press(tech2, tech2.id, question.messageId, "t:o", at(12_301))).toBe("button");
+      await flush(at(12_301));
+      const reply = send(tech2, priv, at(12_302), { text: "Просто запчасть" });
+      expect(await reply.outcome).toBe("no_lift");
+      await flush(at(12_302));
+      expect(lastSent(tech2.id).text).toBe("Сохранено без лифта и проекта. Офис проверит.");
+      expect(await message(tech2.id, shot.id)).toMatchObject({
+        status: "ready",
+        target_kind: "none",
+      });
+      // The answer itself is not kept as a report.
+      expect(await message(tech2.id, reply.id)).toBeUndefined();
+
+      // Answered on the question itself too, in Romanian.
+      const again = send(tech, { id: tech.id, type: "private" }, at(12_310), { photo: 12_310 });
+      await again.outcome;
+      await flush(at(12_310));
+      expect(
+        await send(tech, { id: tech.id, type: "private" }, at(12_311), { text: "doar piesa" })
+          .outcome,
+      ).toBe("no_lift");
+      expect(await message(tech.id, again.id)).toMatchObject({ target_kind: "none" });
+      // An address with a part named is searched as before.
+      const shot3 = send(tech2, priv, at(12_320), { photo: 12_320 });
+      await shot3.outcome;
+      await flush(at(12_320));
+      expect(
+        await send(tech2, priv, at(12_321), { text: "Ismail 15 нужна запчасть" }).outcome,
+      ).not.toBe("no_lift");
+    });
+
+    it("turns a confirmed spare part with no elevator into a purchase request", async () => {
+      const shot = send(tech2, priv, at(12_400), {
+        photo: 12_400,
+        text: "Плата дисплея LOP для склада",
+      });
+      expect(await shot.outcome).toBe("accepted");
+      await flush(at(12_400));
+      const question = lastAsking(tech2.id, /^t:o$/);
+      await press(tech2, tech2.id, question.messageId, "t:o", at(12_401));
+      await send(tech2, priv, at(12_402), { text: "без лифта" }).outcome;
+      const row = (await message(tech2.id, shot.id))!;
+      expect(row.target_kind).toBe("none");
+      const { rows: ready } = await db.execute<{ event_id: string }>(sql`
+        SELECT event_id FROM platform.outbox
+         WHERE event_type = 'telegram.message.ready.v1' AND aggregate_id = ${row.id}`);
+      llm.answer({
+        items: [
+          {
+            kind: "part",
+            summary: "Плата дисплея LOP",
+            reason: null,
+            at: null,
+            part_name: "Плата дисплея LOP",
+            quantity: 1,
+            unit: "buc",
+          },
+        ],
+      });
+      expect(
+        await structureMessage(
+          db,
+          { structurer: llm, now: () => at(12_403) },
+          { messageId: row.id, eventId: ready[0]!.event_id },
+        ),
+      ).toMatchObject({ outcome: "structured", count: 1 });
+      const { rows: pending } = await db.execute<{ id: string; version: number; kind: string }>(sql`
+        SELECT id, version, kind FROM telegram.suggestion WHERE message_id = ${row.id}`);
+      expect(pending[0]!.kind).toBe("part");
+      const done = await confirmSuggestion(
+        db,
+        admin,
+        { id: pending[0]!.id, version: pending[0]!.version },
+        { servicing: { periodLock: { isLockedFrom } }, now: () => at(12_404) },
+      );
+      expect(done.appliedRef).toMatch(/^procurement\.purchase_request:/);
+      const { rows: lines } = await db.execute<{ name: string; origin: string }>(sql`
+        SELECT l.name, r.origin_type AS origin FROM procurement.purchase_request r
+          JOIN procurement.purchase_request_line l ON l.request_id = r.id
+         WHERE r.id = ${done.appliedRef!.split(":")[1]}`);
+      expect(lines).toEqual([{ name: "Плата дисплея LOP", origin: "manual" }]);
+    });
+
+    it("cleans a private chat after its visit closes, keeping the card", async () => {
+      const lift10 = await lift("Asociația Privat 10", "str. Privată 10");
+      const first = send(tech2, priv, at(12_500), { text: `${lift10.code} revizie lunară` });
+      await first.outcome;
+      await flush(at(12_500));
+      const card = lastSent(tech2.id);
+      await db.execute(sql`
+        UPDATE telegram.visit SET closed_at = ${at(12_501)}, close_reason = 'day_end'
+         WHERE elevator_id = ${lift10.id} AND closed_at IS NULL`);
+      expect(await sweepVisitChats(db, { now: () => at(12_512) })).toBeGreaterThanOrEqual(1);
+      await flush(at(12_512));
+      const gone = fake.deleted.filter((d) => d.chatId === tech2.id).map((d) => d.messageId);
+      expect(gone).toContain(first.id);
+      expect(gone).not.toContain(card.messageId);
     });
   });
 });
