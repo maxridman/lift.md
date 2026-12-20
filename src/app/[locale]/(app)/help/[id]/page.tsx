@@ -3,11 +3,19 @@ import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { getHelpArticle } from "@/modules/help";
+import { CompanyNotes } from "@/modules/help/ui/company-notes";
 import { HelpArticle } from "@/modules/help/ui/help-article";
 import { currentActor } from "@/modules/identity";
 import { can } from "@/platform/actor";
 import { newId } from "@/platform/ids";
 import { Breadcrumbs } from "@/ui";
+
+import {
+  archiveHelpNoteAction,
+  createHelpNoteAction,
+  loadHelpNotesAction,
+  saveHelpNoteAction,
+} from "../actions";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +38,15 @@ export default async function HelpArticlePage({
         items={[{ label: t("centreTitle"), href: "/help" }, { label: article.text.title }]}
       />
       <HelpArticle article={article} headingLevel={1} />
+      <CompanyNotes
+        articleId={article.id}
+        actions={{
+          load: loadHelpNotesAction,
+          create: createHelpNoteAction,
+          save: saveHelpNoteAction,
+          archive: archiveHelpNoteAction,
+        }}
+      />
     </>
   );
 }

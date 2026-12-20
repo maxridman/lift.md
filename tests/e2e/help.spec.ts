@@ -47,3 +47,41 @@ test("Help tab and help centre", async ({ page }) => {
   await expect(page).toHaveURL(/\/ro\/help\/elevator-board$/);
   await expect(page.getByRole("heading", { name: "Panoul Ascensoarelor", level: 1 })).toBeVisible();
 });
+
+test("a company note under an article", async ({ page }) => {
+  const admin = `help-note-${stamp}@lift.local`;
+  await setPasswordFromLink(page, await freshFirstAdmin(admin, `Help Note ${stamp}`));
+  await signIn(page, admin);
+
+  const rule = `Call the office before 10:00 (${stamp}). Form: https://lift.md/`;
+  await page.goto("/en/help/stops");
+  await page.getByRole("button", { name: "Add Company Note" }).click();
+  await page.getByLabel("Note in English").fill(rule);
+  await page.getByRole("button", { name: "Save" }).click();
+  const note = page.getByTestId("help-note").filter({ hasText: String(stamp) });
+  await expect(note).toBeVisible();
+  await expect(note.getByRole("link", { name: "https://lift.md/" })).toBeVisible();
+
+  // The same note shows on the window's Help tab.
+  await page.goto("/en/servicing/idle-periods?help=1");
+  await expect(
+    page.getByTestId("help-notes").getByText(String(stamp), { exact: false }),
+  ).toBeVisible();
+  const axe = await new AxeBuilder({ page })
+    .include('[data-testid="help-notes"]')
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze();
+  expect(axe.violations.map((v) => v.id)).toEqual([]);
+
+  // Archived, it leaves the article.
+  await page
+    .getByTestId("help-note")
+    .filter({ hasText: String(stamp) })
+    .getByRole("button", { name: "Archive" })
+    .click();
+  await page
+    .getByRole("dialog", { name: "Archive this note?" })
+    .getByRole("button", { name: "Archive" })
+    .click();
+  await expect(page.getByTestId("help-note").filter({ hasText: String(stamp) })).toHaveCount(0);
+});

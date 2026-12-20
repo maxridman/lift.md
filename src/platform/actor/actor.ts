@@ -132,6 +132,8 @@ export const PERMISSION_CODES = [
   "backups.download",
   // In-app Help (ADR-100): every staff role reads the help for the pages it can open.
   "help.read",
+  // Company notes under help articles (ADR-100 step 6): Global Admin and Admin.
+  "help.notes.manage",
   // News (ADR-100 part B).
   "news.read",
   "news.propose",

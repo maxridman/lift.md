@@ -74,10 +74,25 @@ import {
   type SearchResult,
 } from "@/ui";
 
-import { loadHelpForPageAction } from "../help/actions";
+import {
+  archiveHelpNoteAction,
+  createHelpNoteAction,
+  loadHelpForPageAction,
+  loadHelpNotesAction,
+  saveHelpNoteAction,
+} from "../help/actions";
 import { SETTINGS_PATHS, SETTINGS_PERMISSIONS } from "../_lib/settings-catalog";
 
+/** Company notes under each help article (ADR-100 step 6). */
+const HELP_NOTES = {
+  load: loadHelpNotesAction,
+  create: createHelpNoteAction,
+  save: saveHelpNoteAction,
+  archive: archiveHelpNoteAction,
+};
+
 /** The signed-in shell: navigation by permission (cosmetic; every page checks again). */
+
 export function AppFrame({
   user,
   permissions,
@@ -548,6 +563,7 @@ export function AppFrame({
         windowLabel={windowLabel}
         load={loadHelpForPageAction}
         canSuggest={permissions.includes("suggestions.submit")}
+        notes={HELP_NOTES}
       >
         {children}
       </HelpTabs>

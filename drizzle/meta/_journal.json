@@ -729,6 +729,13 @@
       "when": 1797765439285,
       "tag": "0103_news_core",
       "breakpoints": true
+    },
+    {
+      "idx": 104,
+      "version": "7",
+      "when": 1797785652500,
+      "tag": "0104_help_notes",
+      "breakpoints": true
     }
   ]
 }

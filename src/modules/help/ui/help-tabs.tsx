@@ -10,6 +10,7 @@ import type { ActionResult } from "@/platform/action";
 import { buttonVariants, callAction, Card, EmptyState, ErrorState, Skeleton, Tabs } from "@/ui";
 
 import type { HelpArticleView } from "../engine/article";
+import { CompanyNotes, type CompanyNotesActions } from "./company-notes";
 import { HelpArticle } from "./help-article";
 
 /** The URL parameter that keeps the Help tab open, so a help link can be shared. */
@@ -31,12 +32,15 @@ export function HelpTabs({
   windowLabel,
   load,
   canSuggest = false,
+  notes,
   children,
 }: {
   windowLabel: string | undefined;
   load: LoadHelp;
   /** The reader may send improvement requests (suggestions.submit, ADR-100 part C). */
   canSuggest?: boolean;
+  /** Company notes under the article (ADR-100 step 6). */
+  notes?: CompanyNotesActions;
   children: ReactNode;
 }) {
   const t = useTranslations("help");
@@ -110,7 +114,7 @@ export function HelpTabs({
           aria-label={t("tabHelp")}
           className="flex flex-col gap-4"
         >
-          <HelpPanel loaded={current} retry={retry} />
+          <HelpPanel loaded={current} retry={retry} notes={notes} />
           {canSuggest ? (
             <Card className="max-w-4xl" title={t("suggestTitle")} description={t("suggestHint")}>
               <Link
@@ -139,7 +143,15 @@ export function suggestHref(pathname: string, windowLabel: string | undefined): 
   return `/suggestions?${query.toString()}`;
 }
 
-function HelpPanel({ loaded, retry }: { loaded: Loaded | undefined; retry: () => void }) {
+function HelpPanel({
+  loaded,
+  retry,
+  notes,
+}: {
+  loaded: Loaded | undefined;
+  retry: () => void;
+  notes?: CompanyNotesActions;
+}) {
   const t = useTranslations("help");
   if (!loaded) {
     return (
@@ -157,5 +169,10 @@ function HelpPanel({ loaded, retry }: { loaded: Loaded | undefined; retry: () =>
     return <EmptyState title={t("none")} description={t("noneHint")} />;
   }
   // The window's own h1 is hidden while Help is open, so the article's title is the page heading.
-  return <HelpArticle article={loaded.article} headingLevel={1} />;
+  return (
+    <>
+      <HelpArticle article={loaded.article} headingLevel={1} />
+      {notes ? <CompanyNotes articleId={loaded.article.id} actions={notes} /> : null}
+    </>
+  );
 }
