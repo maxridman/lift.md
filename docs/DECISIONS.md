@@ -884,6 +884,16 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - **As built.** Task assignments, task reminders and the visit auto-close bell are not copied (they already have their own Telegram message). The auto-close message to the Head of Servicing stays immediate (no quiet hours) but follows the Field service switch. The outbox "gave up" alert never gets a Telegram copy, so a broken Telegram relay cannot loop. Reading the Telegram message does not mark the bell read. Settled notices are kept 30 days. No new dependency.
 - **Amended 2026-12-19 (Max, decision cards).** In quiet hours each person chooses in Profile: **send without sound** (Telegram `disable_notification`; the default, also for settings saved before) or **wait until quiet hours end** (the earlier behaviour). Tasks you give yourself stay without bell or Telegram. A task message names who gave it ("New task from {name}"). The bell asks for new rows every minute and when the page comes back into view, because the app layout renders it only once. Since the same day (Max) the bell lists only unread notices; the full history is a separate page, All notifications, linked from the bell.
 
+### ADR-099
+
+**Calendar in Tasks, with meetings and reminders.** Proposed (2026-12-20, awaiting Max; Max: "in my task it would be a good idea to have a calendar where meetings and tasks can be planned with reminder and so on"). Plan: [tasks-calendar.plan.md](../.claude/plans/tasks-calendar.plan.md). Number 098 is taken by the own-mail-server plan (PR #157).
+
+- **What:** Overview > Tasks gets a List | Calendar switch (Month, Week, Day, Agenda, Chisinau time). It shows tasks with a due day (and an optional new due time), the reader's project board tasks, and new **meetings** in the `tasks` module: participants from staff with `tasks.work`, location, one elevator, project or client, repeats, answers, per-person reminders before the start; bell and Telegram through ADR-097's Tasks kind.
+- **Library (proposed):** FullCalendar 7 (MIT) behind an `@/ui` `Calendar` wrapper, loaded only on the calendar view; needs Max's approval as a new dependency.
+- **Visibility (proposed default):** colleagues' meetings show as Busy blocks without titles unless the reader is invited; Global Admin sees all.
+- **External calendars (proposed default):** a one-way private iCalendar subscription link per person (token stored hashed, replaceable); two-way sync waits for the mail decision (ADR-098).
+- **Alternatives considered:** Schedule-X (Preact inside React), react-big-calendar (moment, luxon, lodash), our own grid (week and day time grids with drag are costly to own); two-way Google Calendar sync now (lost if Workspace is dropped).
+
 ## Open decisions
 
 OQ-01 to OQ-18 keep the numbers of the architecture's original open-question list; OQ-19 onward are new; answered questions move into their ADR (OQ-19 is now ADR-019, OQ-09 is ADR-026, OQ-27 is ADR-028, OQ-02 is ADR-006, OQ-18 is ADR-018, OQ-13 is ADR-064; OQ-01, 05, 06, 07, 10, 11, 12, 14, 17, 20, 21, 24, 25 and 26 are ADR-037). **Blocks** says which milestone can't finish without an answer. Each default lets work start; changing it later changes data, not structure.
