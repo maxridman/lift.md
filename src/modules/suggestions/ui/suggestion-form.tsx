@@ -3,9 +3,16 @@
 import { useTranslations } from "next-intl";
 
 import type { ActionResult } from "@/platform/action";
-import { SchemaFormDrawer } from "@/ui";
+import { type FieldSpec, SchemaFormDrawer } from "@/ui";
 
-import { MAX_FILES, SUGGESTION_KINDS, SUGGESTION_URGENCIES } from "../engine/suggestions";
+import {
+  BUG_KIND,
+  MAX_FILES,
+  SUGGESTION_KINDS,
+  SUGGESTION_URGENCIES,
+  type SuggestionKind,
+  textKeys,
+} from "../engine/suggestions";
 import { submitSuggestionSchema } from "../schemas";
 
 const FILE_ACCEPT = "image/*,application/pdf,video/mp4,video/quicktime,audio/*";
@@ -14,12 +21,46 @@ const FILE_ACCEPT = "image/*,application/pdf,video/mp4,video/quicktime,audio/*";
 export interface SuggestionWindow {
   pagePath: string | null;
   pageLabel: string | null;
+  /** The kind to start with: "Report an Error" opens the form as an error report. */
+  kind?: SuggestionKind;
+}
+
+/** The three texts, named for an error report or for an idea (textKeys). */
+function textFields(t: (key: string) => string, bug: boolean): FieldSpec[] {
+  const k = textKeys(bug ? BUG_KIND : "change");
+  const when: FieldSpec["when"] = (v) => (v.kind === BUG_KIND) === bug;
+  return [
+    {
+      name: "currentText",
+      label: t(k.current),
+      kind: "textarea",
+      hint: t(`${k.current}Hint`),
+      required: bug,
+      when,
+    },
+    {
+      name: "proposalText",
+      label: t(k.proposal),
+      kind: "textarea",
+      required: true,
+      hint: t(`${k.proposal}Hint`),
+      when,
+    },
+    {
+      name: "benefitText",
+      label: t(k.benefit),
+      kind: "textarea",
+      hint: t(`${k.benefit}Hint`),
+      when,
+    },
+  ];
 }
 
 /**
  * "Suggest an improvement" (ADR-100 part C): what kind, which window, how it
  * works now, how the sender sees it, why it helps, how urgent, and optional
- * screenshots, files or a voice note.
+ * screenshots, files or a voice note. An error report asks instead what
+ * happened, what should have happened and the steps that lead to it.
  */
 export function SuggestionFormDrawer({
   open,
@@ -45,7 +86,7 @@ export function SuggestionFormDrawer({
       submitLabel={t("send")}
       schema={submitSuggestionSchema}
       defaults={{
-        kind: window.pagePath ? "change" : "feature",
+        kind: window.kind ?? (window.pagePath ? "change" : "feature"),
         title: "",
         pagePath: window.pagePath,
         pageLabel: window.pageLabel ?? "",
@@ -65,19 +106,12 @@ export function SuggestionFormDrawer({
             value: k,
             label: t(`kinds.${k}`),
             hint: t(`kindHints.${k}`),
-          })),
+          })).sort((a, b) => a.label.localeCompare(b.label)),
         },
         { name: "pageLabel", label: t("window"), hint: t("windowHint") },
         { name: "title", label: t("title"), required: true, hint: t("titleHint") },
-        { name: "currentText", label: t("current"), kind: "textarea", hint: t("currentHint") },
-        {
-          name: "proposalText",
-          label: t("proposal"),
-          kind: "textarea",
-          required: true,
-          hint: t("proposalHint"),
-        },
-        { name: "benefitText", label: t("benefit"), kind: "textarea", hint: t("benefitHint") },
+        ...textFields(t, true),
+        ...textFields(t, false),
         {
           name: "urgency",
           label: t("urgency"),

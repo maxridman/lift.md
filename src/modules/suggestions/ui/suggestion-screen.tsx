@@ -22,7 +22,7 @@ import {
   useActionRunner,
 } from "@/ui";
 
-import { MAX_COMMENT, SUGGESTION_STATUSES } from "../engine/suggestions";
+import { MAX_COMMENT, SUGGESTION_STATUSES, textKeys } from "../engine/suggestions";
 import { setSuggestionStatusSchema } from "../schemas";
 import type { SuggestionView } from "./suggestions-screen";
 
@@ -78,6 +78,7 @@ export function SuggestionScreen({
     }
   };
 
+  const texts = textKeys(r.kind);
   const showsPlan =
     r.plannedVersion &&
     (r.status === "planned" || r.status === "in_progress" || r.status === "done");
@@ -161,11 +162,11 @@ export function SuggestionScreen({
               { label: t("support"), value: t("votes", { n: r.votes }) },
               ...(showsPlan ? [{ label: t("plannedVersion"), value: r.plannedVersion }] : []),
               ...(r.currentText
-                ? [{ label: t("current"), value: <Text text={r.currentText} />, wide: true }]
+                ? [{ label: t(texts.current), value: <Text text={r.currentText} />, wide: true }]
                 : []),
-              { label: t("proposal"), value: <Text text={r.proposalText} />, wide: true },
+              { label: t(texts.proposal), value: <Text text={r.proposalText} />, wide: true },
               ...(r.benefitText
-                ? [{ label: t("benefit"), value: <Text text={r.benefitText} />, wide: true }]
+                ? [{ label: t(texts.benefit), value: <Text text={r.benefitText} />, wide: true }]
                 : []),
             ]}
           />

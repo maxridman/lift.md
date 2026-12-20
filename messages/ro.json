@@ -5339,6 +5339,7 @@
     "suggestTitle": "Aveți o idee pentru această fereastră?",
     "suggestHint": "Spuneți cum funcționează acum pentru dvs. și cum o vedeți. Administratorul Global planifică ideile bune în următoarea actualizare.",
     "suggest": "Propune O Îmbunătățire",
+    "reportBug": "Raportează O Eroare",
     "notes": {
       "title": "Regulile Companiei",
       "manageHint": "Regulile proprii ale companiei pentru această fereastră. Le vede oricine vede acest articol.",
@@ -5370,15 +5371,18 @@
     "manageTitle": "Cereri De Îmbunătățire",
     "manageDescription": "Toate cererile personalului. Analizați-le, planificați-le pe cele bune în următoarea actualizare și răspundeți autorului.",
     "new": "Propune O Îmbunătățire",
+    "newBug": "Raportează O Eroare",
     "newIntro": "Descrieți cum funcționează fereastra acum pentru dvs. și cum o vedeți. Cererea ajunge la Administratorul Global, iar dvs. aflați de fiecare pas.",
     "send": "Trimite",
     "sent": "Cererea a fost trimisă",
     "kind": "Tip",
     "kinds": {
+      "bug": "Eroare",
       "feature": "Funcție Nouă",
       "change": "Schimbare De Fereastră"
     },
     "kindHints": {
+      "bug": "Ceva în CRM funcționează greșit sau arată o eroare",
       "feature": "Ceva ce CRM nu poate încă",
       "change": "O fereastră existentă ar trebui să funcționeze altfel"
     },
@@ -5392,6 +5396,12 @@
     "proposalHint": "Ce trebuie schimbat și cum ar trebui să funcționeze",
     "benefit": "De ce ajută",
     "benefitHint": "Timp economisit, mai puține greșeli, mai puține apeluri",
+    "bugCurrent": "Ce s-a întâmplat",
+    "bugCurrentHint": "Ce ați făcut și ce a arătat CRM, textul erorii dacă există",
+    "bugProposal": "Ce trebuia să se întâmple",
+    "bugProposalHint": "Cum ar trebui să funcționeze",
+    "bugSteps": "Pașii pentru a o repeta",
+    "bugStepsHint": "Ce fereastră, ce ați apăsat, în ordine. O captură de ecran ajută mult",
     "urgency": "Cât de urgent pentru dvs.",
     "urgencies": {
       "low": "Scăzută",

@@ -1,5 +1,6 @@
 /** The suggestions module's public API (improvement requests, ADR-100 part C). */
 export {
+  BUG_KIND,
   MAX_FILES,
   OPEN_STATUSES,
   SUGGESTION_KINDS,
