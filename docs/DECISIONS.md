@@ -894,6 +894,7 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - **No new dependency.** Guided tours (would need a library), video clips and a help assistant are left for later.
 - Numbers 098 and 099 are taken by the open plans in PRs #157 and #158.
 - **As built, step 1 (2026-12-20).** The Help tab's URL parameter is `?help=1`, not `?tab=help`, because several pages already use `tab` for their own tabs. Permission `help.read` is in every built-in role (`EVERYONE`). The phone's Help tab comes with the phone articles (step 5). No new dependency.
+- **As built, step 2 (2026-12-20).** `pnpm help:screens` is a Playwright project (`tests/help-screens/`), not a separate tool. Selectors use the window's own translated labels (`aria-label` from `messages/<locale>.json`), so pages need no `data-help` attributes. Pictures: `public/help/<article>/<shot>.<locale>.<device>.jpg`, about 50 to 120 KB each; marker records: `src/modules/help/screens/<article>.json`. Shots are of the visible screen only (no full-page shots), so a part below the fold on a phone has no number there; on a desktop every part must be numbered on some shot. No new dependency.
 
 ## Open decisions
 

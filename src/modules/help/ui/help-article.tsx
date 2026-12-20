@@ -1,9 +1,37 @@
 import { useTranslations } from "next-intl";
 
 import { Link } from "@/i18n/navigation";
-import { Alert, Card, FoldCard } from "@/ui";
+import { Alert, Card, cn, FoldCard, ImageMarkers } from "@/ui";
 
-import type { HelpArticleView } from "../engine/article";
+import type { HelpArticleView, HelpScreenshotView } from "../engine/article";
+
+/** Wide screens get the desktop picture and phones the phone one, when both were taken. */
+function Screenshot({ shot }: { shot: HelpScreenshotView }) {
+  const both = shot.pictures.length > 1;
+  return (
+    <>
+      {shot.pictures.map((p) => (
+        <div
+          key={p.device}
+          data-device={p.device}
+          className={cn(
+            both && (p.device === "phone" ? "sm:hidden" : "max-sm:hidden"),
+            p.device === "phone" && "max-w-sm",
+          )}
+        >
+          <ImageMarkers
+            src={p.src}
+            alt={shot.caption}
+            caption={shot.caption}
+            width={p.width}
+            height={p.height}
+            markers={p.markers}
+          />
+        </div>
+      ))}
+    </>
+  );
+}
 
 /**
  * One help article (ADR-100), in the fixed order every window is explained:
@@ -40,6 +68,13 @@ export function HelpArticle({
       </Card>
 
       <Card title={t("screen")}>
+        {article.screenshots.length ? (
+          <div className="mb-5 flex flex-col gap-5">
+            {article.screenshots.map((shot) => (
+              <Screenshot key={shot.id} shot={shot} />
+            ))}
+          </div>
+        ) : null}
         <ol className="flex flex-col gap-3">
           {text.screen.map((part, i) => (
             <li key={part.label} className="flex gap-3">

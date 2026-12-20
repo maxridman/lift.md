@@ -56,6 +56,8 @@ export interface HelpArticleText {
   howTo: readonly HelpHowTo[];
   statuses?: readonly HelpStatus[];
   mistakes?: readonly HelpMistake[];
+  /** One caption per screenshot of the article, in the same order (also the picture's alt text). */
+  captions?: readonly string[];
 }
 
 export interface HelpArticle {
@@ -68,7 +70,54 @@ export interface HelpArticle {
   permissions: readonly PermissionCode[];
   /** Ids of related articles. */
   related?: readonly string[];
+  /**
+   * Screenshot ids, taken by `pnpm help:screens` (tests/help-screens/shots.ts)
+   * into public/help/<article id>/. Their marker numbers are the screen parts'.
+   */
+  screenshots?: readonly string[];
   text: Record<HelpLocale, HelpArticleText>;
+}
+
+export const HELP_DEVICES = ["desktop", "phone"] as const;
+export type HelpDevice = (typeof HELP_DEVICES)[number];
+
+/** A numbered box on a screenshot, in fractions (0 to 1) of its width and height. */
+export interface HelpMarker {
+  n: number;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/** One taken picture, as recorded by `pnpm help:screens`. */
+export interface HelpShot {
+  width: number;
+  height: number;
+  markers: readonly HelpMarker[];
+}
+
+/** src/modules/help/screens/<article id>.json: shot id, then locale, then device. */
+export type HelpScreenFile = Record<
+  string,
+  Partial<Record<HelpLocale, Partial<Record<HelpDevice, HelpShot>>>>
+>;
+
+/** The picture file of one shot, under public/. */
+export function shotPath(
+  articleId: string,
+  shotId: string,
+  locale: HelpLocale,
+  device: HelpDevice,
+): string {
+  return `/help/${articleId}/${shotId}.${locale}.${device}.jpg`;
+}
+
+/** A screenshot as one reader sees it: their language, each device that has a picture. */
+export interface HelpScreenshotView {
+  id: string;
+  caption: string;
+  pictures: readonly ({ device: HelpDevice; src: string } & HelpShot)[];
 }
 
 /** The article as one reader sees it: one language, related titles resolved. */
@@ -77,6 +126,7 @@ export interface HelpArticleView {
   section: HelpSection;
   text: HelpArticleText;
   related: readonly { id: string; title: string }[];
+  screenshots: readonly HelpScreenshotView[];
 }
 
 export function isHelpLocale(value: string): value is HelpLocale {

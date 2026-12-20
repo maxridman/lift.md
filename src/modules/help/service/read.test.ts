@@ -36,6 +36,18 @@ describe("help services", () => {
     expect(ro?.text.title).toBe("Panoul Ascensoarelor");
   });
 
+  it("give each screenshot in the reader's language, with its caption and both devices", async () => {
+    const view = await getHelpArticle(servicing, { id: "elevator-board", locale: "en" });
+    expect(view?.screenshots.map((s) => s.id)).toEqual(["board", "card"]);
+    const board = view?.screenshots[0];
+    expect(board?.caption).toMatch(/^The elevator list/);
+    expect(board?.pictures.map((p) => [p.device, p.src])).toEqual([
+      ["desktop", "/help/elevator-board/board.en.desktop.jpg"],
+      ["phone", "/help/elevator-board/board.en.phone.jpg"],
+    ]);
+    expect(board?.pictures[0]?.markers.length).toBeGreaterThan(0);
+  });
+
   it("fall back to Romanian for an unknown language", async () => {
     const view = await getHelpArticle(servicing, { id: "elevator-board", locale: "de" });
     expect(view?.text.title).toBe("Panoul Ascensoarelor");

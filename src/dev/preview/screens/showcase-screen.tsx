@@ -24,6 +24,7 @@ import {
   Input,
   KanbanBoard,
   type KanbanMove,
+  ImageMarkers,
   KpiCard,
   LabelPicture,
   PdfFrame,
@@ -304,6 +305,19 @@ export function ShowcaseScreen() {
               }}
             />
             <PdfFrame src="about:blank" title="PdfFrame" openLabel="Open PDF" />
+            <div className="max-w-2xl">
+              <ImageMarkers
+                src="/help/elevator-board/board.en.desktop.jpg"
+                alt="ImageMarkers"
+                caption="ImageMarkers: a help screenshot with numbered parts"
+                width={1440}
+                height={900}
+                markers={[
+                  { n: 1, x: 0.86, y: 0.15, w: 0.12, h: 0.04 },
+                  { n: 2, x: 0.19, y: 0.24, w: 0.56, h: 0.05 },
+                ]}
+              />
+            </div>
           </div>
         </Card>
       </Section>

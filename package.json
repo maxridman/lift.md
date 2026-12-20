@@ -28,6 +28,7 @@
     "i18n:check": "tsx scripts/i18n-check.ts",
     "map:tiles": "tsx scripts/map-tiles.ts",
     "sql:check": "tsx scripts/check-sql-boundaries.ts",
+    "help:screens": "HELP_SCREENS=1 playwright test --project=help-screens --workers=1",
     "assert-no-preview": "tsx scripts/assert-no-preview.ts",
     "db:migrate": "tsx scripts/migrate.ts",
     "db:seed": "tsx --env-file-if-exists=.env scripts/seed.ts",

@@ -46,6 +46,7 @@
 | Everything else | no percentage gate | reviewed in PRs |
 | Permissions | 100% of exported mutating functions reject an actor without permission | "permission coverage" test fails |
 | Help articles ([ADR-100](DECISIONS.md#adr-100)) | every page under `(app)` and `m` has a help article or a line in `src/modules/help/backlog.ts`, which may only shrink; every article has ro, ru and en and the same number of screen parts in each | `src/modules/help/coverage.test.ts` fails |
+| Help screenshots ([ADR-100](DECISIONS.md#adr-100)) | every shot an article names has a JPEG and a marker record in ro, ru and en for desktop and phone, markers stay inside the picture and number only real screen parts, every screen part is numbered on a desktop shot, each shot has a caption, and `public/help/` holds no unnamed picture. Retake with `pnpm help:screens`: Playwright project `help-screens` (`tests/help-screens/`, shots in `shots.ts`), against the app running on a local demo database (`pnpm db:seed`) with `E2E_BASE_URL`; it refuses a non-local `DATABASE_URL` or app, because it signs in as a fresh first admin and so retires the database's other admins. Light theme, 1440×900 desktop and 390×844 phone at 2×, JPEG quality 80 | `src/modules/help/screens.test.ts` fails |
 
 Coverage is a floor, not the goal: every bug fix starts with a failing regression test.
 
