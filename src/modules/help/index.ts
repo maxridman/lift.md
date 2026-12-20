@@ -14,3 +14,12 @@ export {
   listHelpArticles,
   searchHelp,
 } from "./service/read";
+export { archiveNoteSchema, listNotesSchema, saveNoteSchema } from "./schemas";
+export {
+  archiveHelpNote,
+  HELP_NOTE_IMAGES,
+  type HelpNotes,
+  type HelpNoteView,
+  listHelpNotes,
+  saveHelpNote,
+} from "./service/notes";

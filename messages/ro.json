@@ -461,7 +461,8 @@
     "tenderSubmittedAt": "Introduceți ziua depunerii ofertei.",
     "tenderRuleCpv": "Un cod CPV are 8 cifre, de exemplu 42416000 sau 42416000-6.",
     "newsTitleRequired": "Scrieți titlul în cel puțin o limbă",
-    "newsBodyRequired": "Scrieți textul în cel puțin o limbă"
+    "newsBodyRequired": "Scrieți textul în cel puțin o limbă",
+    "helpNoteRequired": "Scrieți nota în cel puțin o limbă"
   },
   "emails": {
     "signature": "lift.md Operations",
@@ -1130,6 +1131,7 @@
     "notifications_client_send": "Trimite mesaje clienților (memento-uri, notificări de plată și de etapă)",
     "backups_download": "Descărcarea copiilor de rezervă ale bazei de date",
     "help_read": "Citește ajutorul",
+    "help_notes_manage": "Scrie note ale companiei la articolele de ajutor",
     "suggestions_submit": "Trimite și susține propuneri de îmbunătățire",
     "suggestions_manage": "Gestionează propunerile de îmbunătățire (statusuri, planificare)",
     "news_read": "Citește noutățile",
@@ -1942,6 +1944,7 @@
       "companydir": "Registrul de stat",
       "documents": "Documente",
       "files": "Fișiere",
+      "help": "Ajutor",
       "identity": "Utilizatori și acces",
       "mail": "Poștă",
       "notifications": "Notificări",
@@ -5327,7 +5330,31 @@
     },
     "suggestTitle": "Aveți o idee pentru această fereastră?",
     "suggestHint": "Spuneți cum funcționează acum pentru dvs. și cum o vedeți. Administratorul Global planifică ideile bune în următoarea actualizare.",
-    "suggest": "Propune O Îmbunătățire"
+    "suggest": "Propune O Îmbunătățire",
+    "notes": {
+      "title": "Regulile Companiei",
+      "manageHint": "Regulile proprii ale companiei pentru această fereastră. Le vede oricine vede acest articol.",
+      "add": "Adaugă Notă a Companiei",
+      "edit": "Modifică",
+      "archive": "Arhivează",
+      "empty": "Încă nu există note ale companiei.",
+      "loading": "Se încarcă notele companiei",
+      "error": "Notele companiei nu au putut fi încărcate",
+      "formIntro": "Text simplu: paragrafele rămân cum le scrieți, iar adresele web devin linkuri. Scrieți în limba dvs.; celelalte două sunt opționale (cititorul vede textul în română dacă limba lui lipsește).",
+      "bodyIn": "Nota în {language}",
+      "bodyHint": "Celelalte limbi sunt opționale.",
+      "image": "Imagine",
+      "save": "Salvează",
+      "saved": "Nota a fost salvată",
+      "archiveTitle": "Arhivați această notă?",
+      "archiveHint": "Dispare din articol, dar rămâne în jurnalul de audit.",
+      "archived": "Nota a fost arhivată",
+      "languages": {
+        "ro": "română",
+        "ru": "rusă",
+        "en": "engleză"
+      }
+    }
   },
   "suggestions": {
     "pageTitle": "Propuneri",

@@ -101,6 +101,7 @@ const STAFF_TOOLS: readonly PermissionCode[] = [
 const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly PermissionCode[]> = {
   admin: [
     "news.publish",
+    "help.notes.manage",
     "tenders.read",
     "tenders.settings",
     "billing.receivable_type.manage",

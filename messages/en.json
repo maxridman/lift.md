@@ -461,7 +461,8 @@
     "tenderSubmittedAt": "Enter the day the bid was submitted.",
     "tenderRuleCpv": "A CPV code has 8 digits, like 42416000 or 42416000-6.",
     "newsTitleRequired": "Write a title in at least one language",
-    "newsBodyRequired": "Write the text in at least one language"
+    "newsBodyRequired": "Write the text in at least one language",
+    "helpNoteRequired": "Write the note in at least one language"
   },
   "emails": {
     "signature": "lift.md Operations",
@@ -1130,6 +1131,7 @@
     "notifications_client_send": "Send messages to clients (reminders, payment and stage notices)",
     "backups_download": "Download database backups",
     "help_read": "Read the help",
+    "help_notes_manage": "Write company notes under help articles",
     "suggestions_submit": "Send and support improvement requests",
     "suggestions_manage": "Manage improvement requests (statuses, planning)",
     "news_read": "Read the news",
@@ -1942,6 +1944,7 @@
       "companydir": "State Register",
       "documents": "Documents",
       "files": "Files",
+      "help": "Help",
       "identity": "Users and Access",
       "mail": "Mail",
       "notifications": "Notifications",
@@ -5327,7 +5330,31 @@
     },
     "suggestTitle": "Have an idea for this window?",
     "suggestHint": "Tell how it works for you now and how you see it. The Global Admin plans good ideas into the next update.",
-    "suggest": "Suggest an Improvement"
+    "suggest": "Suggest an Improvement",
+    "notes": {
+      "title": "Company Rules",
+      "manageHint": "Your company's own rules for this window. Everyone who sees this article sees them.",
+      "add": "Add Company Note",
+      "edit": "Edit",
+      "archive": "Archive",
+      "empty": "No company notes yet.",
+      "loading": "Loading company notes",
+      "error": "Company notes could not be loaded",
+      "formIntro": "Plain text: paragraphs stay as typed and web addresses become links. Write in your language; the other two are optional (readers see Romanian when their language is empty).",
+      "bodyIn": "Note in {language}",
+      "bodyHint": "The other languages are optional.",
+      "image": "Picture",
+      "save": "Save",
+      "saved": "Note saved",
+      "archiveTitle": "Archive this note?",
+      "archiveHint": "It disappears from the article; it stays in the audit log.",
+      "archived": "Note archived",
+      "languages": {
+        "ro": "Romanian",
+        "ru": "Russian",
+        "en": "English"
+      }
+    }
   },
   "suggestions": {
     "pageTitle": "Suggestions",

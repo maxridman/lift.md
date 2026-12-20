@@ -249,6 +249,8 @@ export const fileAccess: FileAccess = {
   suggestions: "suggestions.submit",
   // Pictures of news items (ADR-100): everyone reads the news.
   news: "news.read",
+  // Pictures in company notes under help articles (ADR-100 step 6): everyone reads the help.
+  help: "help.read",
 };
 
 /**

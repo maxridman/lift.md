@@ -164,6 +164,7 @@ export const AUDIT_MODULES = [
   "companydir",
   "documents",
   "files",
+  "help",
   "identity",
   "mail",
   "notifications",

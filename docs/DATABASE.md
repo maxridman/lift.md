@@ -1097,6 +1097,14 @@ Schema `news`, written only by `src/modules/news/db/`. `lift_app` gets SELECT, I
 
 The migration also adds category `news` to `preference_category_ck`.
 
+### Help (company notes under help articles, migration `0104`, ADR-100)
+
+Schema `help`, written only by `src/modules/help/db/`. `lift_app` gets SELECT, INSERT and UPDATE (no DELETE); `lift_readonly` gets nothing. User columns have FKs to `identity.user`. The articles themselves are code (`src/modules/help/articles/`), so a note names its article by id.
+
+| Table | Columns | Rules |
+|---|---|---|
+| `note` | `id`, `article_id` (the article id in code, `^[a-z][a-z0-9-]{1,59}$`), `body` (jsonb `{ro?, ru?, en?}`, at least one language, up to 4000 each in the schema), `image_file_id` (a `documents.file` id, owner module `help`, no cross-schema FK), `status` (`active`, `archived`), `author_id`, `version`, `created_at`, `updated_by/at` | never removed (archived instead); at most 20 active notes per article (service, under a per-article advisory lock); indexes `note_article_idx (article_id, status, created_at)` and `note_author_idx (author_id)`; `updated_by` has no index (users are never removed) |
+
 ## 7. ER diagram (MVP)
 
 ```mermaid
