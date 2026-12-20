@@ -54,7 +54,7 @@ That is two things. (1) A News section on Overview that shows what is new in eac
    - **Important**: pinned on top until its date, with an "I have read it" button; the author sees who has read it and who has not.
 3. **Everyone sees the same news.** No filtering by role (Max: no).
 4. **CRM update notes are written by Claude in the code.** Each PR that changes what users see adds its change lines in ro, ru and en to the version file `src/modules/news/releases/<version>.ts`. Being code, the lines appear when deployed. Between production releases the open version shows on crm.lift.md as "Next version (in testing)"; the release PR into `production` names it by date (for example "Version 2026.12.20") and starts the next file. A PR template line reminds about the note.
-5. **Who writes company events and Important news, and how** (Max asked to settle this first; default below, choice on a card):
+5. **Who writes company events and Important news, and how** (decided by Max 2026-12-20 on a decision card: "Руководство публикует, другие предлагают"):
    - **Publish directly:** Global Admin, Administrator and Management (`news.publish`).
    - **Propose:** every other staff member (`news.propose`). A proposal is the same form; it goes to the publishers as "waiting for approval" (bell), who publish it as is, edit it, or decline it with a reason; the author gets a bell notice either way.
    - **The form** (on `/news`, button "New news item"): type (Company event or Important), title and text in one language (others optional; a missing language shows the written one), optional picture, pinned until (Important only), publish now or at a date, save as draft. Every publish, edit, decline and removal is audited.
@@ -104,7 +104,7 @@ Each step is its own PR; Max sees each on crm.lift.md.
 
 1. Help tab row on every page, the article replacing the window's content; label "Справка / Ajutor / Help".
 2. Screenshots in light theme, desktop width, all three languages.
-3. News: Global Admin, Administrator and Management publish; everyone else proposes (card to Max).
+3. News: Global Admin, Administrator and Management publish; everyone else proposes (Max decided, card 2026-12-20).
 4. Company notes: Global Admin and Administrator. Improvement requests window: Global Admin only.
 5. Every staff member sees all improvement requests and can support them.
 6. Important news reaches the bell and Telegram; other news sends no notice.
