@@ -485,7 +485,7 @@ Plan: [audit-log-page.plan.md](../.claude/plans/audit-log-page.plan.md), confirm
 
 **Outcome:** every CRM window has a Help tab (what it is for, a screenshot with numbered markers, step-by-step scenarios, statuses, common mistakes, company notes); staff see each CRM version's changes and company news on Overview, Home and the phone home; anyone can send an improvement request that the Global Admin plans into the next update.
 
-**Plan:** [news-and-help.plan.md](../.claude/plans/news-and-help.plan.md), confirmed by Max 2026-12-20 ("Строй"); step 1 (Help tab, help centre, first article) and step 2 (automatic screenshots with numbered markers) built.
+**Plan:** [news-and-help.plan.md](../.claude/plans/news-and-help.plan.md), confirmed by Max 2026-12-20 ("Строй"); step 1 (Help tab, help centre, first article), step 2 (automatic screenshots with numbered markers) and step 3 (improvement requests) built.
 
 **Acceptance criteria:**
 - [x] 1. Every page under `(app)` and `m` has an article or is on the backlog list; the test fails for a new page without one. *(`help/coverage.test.ts`)*
@@ -493,8 +493,8 @@ Plan: [audit-log-page.plan.md](../.claude/plans/audit-log-page.plan.md), confirm
 - [x] 3. Without a page's permission its article is hidden in the tab, search and `/help/<id>`. *(`help/service/read.test.ts`: the services need no database, so a unit test covers it; `/help/[id]` answers 404 on null)*
 - [x] 4. `pnpm help:screens` produces every screenshot and marker file the articles name, in three languages. *(command result, file test)*
 - [ ] 5. The 15 most used windows have full articles in three languages with screenshots. *(file test + Max reads three)*
-- [ ] 6. Any staff member sends an improvement request from a Help tab with the window filled in; the Global Admin moves it through the statuses; the author is notified at each step; colleagues can support it. *(integration + e2e)*
-- [ ] 7. "Copy as task list" gives the planned requests as text; a done request shows "suggested by" in its version news. *(unit + integration)*
+- [x] 6. Any staff member sends an improvement request from a Help tab with the window filled in; the Global Admin moves it through the statuses; the author is notified at each step; colleagues can support it. *(integration + e2e)* *(`tests/integration/suggestions.test.ts`, `tests/e2e/suggestions.spec.ts`, passed locally 2026-12-20)*
+- [ ] 7. "Copy as task list" gives the planned requests as text; a done request shows "suggested by" in its version news. *(unit + integration)* *(Copy as Task List built in step 3, `engine/suggestions.test.ts`; "suggested by" comes with News in step 4)*
 - [ ] 8. One version news item lists all its changes, appears once deployed, and the "What's new" dialog shows it once per person. *(unit, integration, component)*
 - [ ] 9. Published news shows on Overview, Home, `/m` and `/news`; proposals wait for a publisher and the author hears the result; Important items stay pinned, collect "I have read it", and reach the bell and Telegram once. *(integration + e2e)*
 - [ ] 10. Company notes show under their article; all changes are audited; people without the rights are refused. *(integration, `permission-coverage.test.ts`)*

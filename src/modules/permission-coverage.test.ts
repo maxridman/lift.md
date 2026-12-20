@@ -19,6 +19,7 @@ import * as sales from "@/modules/sales";
 import * as servicing from "@/modules/servicing";
 import * as tasks from "@/modules/tasks";
 import * as telegram from "@/modules/telegram";
+import * as suggestions from "@/modules/suggestions";
 import * as tenders from "@/modules/tenders";
 import type { UserActor } from "@/platform/actor";
 import { Forbidden } from "@/platform/problem";
@@ -51,6 +52,7 @@ const MODULES = {
   servicing,
   tasks,
   telegram,
+  suggestions,
   tenders,
 } as const;
 
@@ -118,6 +120,7 @@ const NOT_SERVICES: Record<string, string> = {
   "projects.stepBack": "pure engine",
   "projects.changeStatus": "pure engine",
   "projects.designDone": "pure engine",
+  "suggestions.taskListText": "pure engine (the planned requests as text)",
   "projects.prepaymentGate": "pure engine",
   "projects.createFakePrepayment": "fake of the PrepaymentPolicy port, for tests and seeds",
   "projects.createFakeCrew": "fake of the CrewPolicy port, for tests and seeds",

@@ -72,6 +72,14 @@ export const QUEUES: readonly QueueSpec[] = [
     deadLetter: DEAD_LETTER,
   },
   {
+    // Improvement requests (ADR-100 part C): a new request or the author's reply tells the Global Admin.
+    name: "suggestions.notify-managers",
+    retryLimit: 3,
+    retryDelay: 30,
+    expireInSeconds: 60,
+    deadLetter: DEAD_LETTER,
+  },
+  {
     // One transaction; a rerun of the same event is skipped (processed_event).
     name: "sales.notify-offer-submitted",
     retryLimit: 3,

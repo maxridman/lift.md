@@ -18,6 +18,7 @@ import {
   STATEMENT_APPROVED,
 } from "@/modules/billing";
 import { SYNC_REQUESTED as COMPANYDIR_SYNC_REQUESTED } from "@/modules/companydir";
+import { SUGGESTION_NOTICE, SUGGESTION_NOTICE_SUBSCRIBER } from "@/modules/suggestions";
 import { TENDERS_SYNC_REQUESTED } from "@/modules/tenders";
 import {
   CONNECT_SUBSCRIBER as MAIL_CONNECT_SUBSCRIBER,
@@ -152,6 +153,7 @@ export const SUBSCRIPTIONS: Readonly<Record<string, readonly string[]>> = {
   // "Run import now" (ADR-062): the queue name is the job's own.
   [COMPANYDIR_SYNC_REQUESTED]: ["companydir.sync"],
   [TENDERS_SYNC_REQUESTED]: ["tenders.sync"],
+  [SUGGESTION_NOTICE]: [SUGGESTION_NOTICE_SUBSCRIBER],
   [MAILBOX_AUTHORIZED]: [MAIL_CONNECT_SUBSCRIBER],
   [MAILBOX_DISCONNECTED]: [MAIL_REVOKE_SUBSCRIBER],
   [THREAD_MODIFIED]: [MAIL_MODIFY_SUBSCRIBER],

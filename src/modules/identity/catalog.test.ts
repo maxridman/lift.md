@@ -16,7 +16,12 @@ describe("identity catalog", () => {
   it("gives every role the self-service, register read and help read permissions", () => {
     for (const role of ROLE_CODES) {
       expect(roleDefaults(role)).toEqual(
-        expect.arrayContaining(["identity.self.manage", "register.read", "help.read"]),
+        expect.arrayContaining([
+          "identity.self.manage",
+          "register.read",
+          "help.read",
+          "suggestions.submit",
+        ]),
       );
     }
   });

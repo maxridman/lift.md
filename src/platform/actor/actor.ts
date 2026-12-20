@@ -132,6 +132,9 @@ export const PERMISSION_CODES = [
   "backups.download",
   // In-app Help (ADR-100): every staff role reads the help for the pages it can open.
   "help.read",
+  // Improvement requests (ADR-100 part C).
+  "suggestions.submit",
+  "suggestions.manage",
 ] as const;
 export type PermissionCode = (typeof PERMISSION_CODES)[number];
 
