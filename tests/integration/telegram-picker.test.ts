@@ -4357,7 +4357,7 @@ describeWithDb("telegram lift picker", () => {
       );
       expect(done.appliedRef).toMatch(/^procurement\.purchase_request:/);
       const { rows: lines } = await db.execute<{ name: string; origin: string }>(sql`
-        SELECT l.name, r.origin FROM procurement.purchase_request r
+        SELECT l.name, r.origin_type AS origin FROM procurement.purchase_request r
           JOIN procurement.purchase_request_line l ON l.request_id = r.id
          WHERE r.id = ${done.appliedRef!.split(":")[1]}`);
       expect(lines).toEqual([{ name: "Плата дисплея LOP", origin: "manual" }]);
@@ -4370,7 +4370,7 @@ describeWithDb("telegram lift picker", () => {
       await flush(at(12_500));
       const card = lastSent(tech2.id);
       await db.execute(sql`
-        UPDATE telegram.visit SET closed_at = ${at(12_501)}, close_reason = 'in_service'
+        UPDATE telegram.visit SET closed_at = ${at(12_501)}, close_reason = 'day_end'
          WHERE elevator_id = ${lift10.id} AND closed_at IS NULL`);
       expect(await sweepVisitChats(db, { now: () => at(12_512) })).toBeGreaterThanOrEqual(1);
       await flush(at(12_512));
