@@ -250,6 +250,13 @@ export const STATUS_MAP = {
     declined: { tone: "neutral", icon: CircleX },
     duplicate: { tone: "neutral", icon: Ban },
   },
+  newsPost: {
+    draft: { tone: "neutral", icon: FileClock },
+    proposed: { tone: "warning", icon: Clock },
+    published: { tone: "success", icon: CircleCheck },
+    declined: { tone: "neutral", icon: CircleX },
+    archived: { tone: "neutral", icon: Ban },
+  },
   payrollMonth: {
     draft: { tone: "neutral", icon: FileClock },
     approved: { tone: "primary", icon: FileCheck },

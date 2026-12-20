@@ -35,6 +35,12 @@ const GENERAL_TASK_DATA = z.strictObject({
   title: z.string().min(1).max(200),
 });
 
+/** News (ADR-100 part B). */
+const NEWS_DATA = z.strictObject({
+  postId: z.uuid(),
+  title: z.string().min(1).max(200),
+});
+
 /** Improvement requests (ADR-100 part C). */
 const SUGGESTION_DATA = z.strictObject({
   requestId: z.uuid(),
@@ -100,6 +106,12 @@ const TEMPLATES = {
   },
   // A general task given to someone, and its giver told it is done (ADR-076).
   "tasks.task.assigned": { permission: "tasks.work", data: GENERAL_TASK_DATA },
+  "news.important.published": { permission: "news.read", data: NEWS_DATA },
+  "news.post.proposed": { permission: "news.publish", data: NEWS_DATA },
+  "news.post.decided": {
+    permission: "news.propose",
+    data: NEWS_DATA.extend({ outcome: z.enum(["published", "declined"]) }),
+  },
   "suggestions.request.new": { permission: "suggestions.manage", data: SUGGESTION_DATA },
   "suggestions.request.reply": { permission: "suggestions.manage", data: SUGGESTION_DATA },
   "suggestions.request.comment": { permission: "suggestions.submit", data: SUGGESTION_DATA },

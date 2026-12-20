@@ -216,6 +216,7 @@ export const NOTICE_CATEGORIES = [
   "sales",
   "billing",
   "field",
+  "news",
   "suggestions",
   "technical",
 ] as const;
@@ -238,7 +239,7 @@ export const preference = notificationsSchema.table(
     primaryKey({ columns: [t.userId, t.category] }),
     check(
       "preference_category_ck",
-      sql`${t.category} IN ('tasks','procurement','tenders','sales','billing','field','suggestions','technical')`,
+      sql`${t.category} IN ('tasks','procurement','tenders','sales','billing','field','news','suggestions','technical')`,
     ),
   ],
 );

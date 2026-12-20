@@ -372,6 +372,21 @@ export async function setSuggestionStatus(
 }
 
 /**
+ * The requests behind a CRM version's changes, for "suggested by" in News
+ * (ADR-100): number, title and author. Unknown numbers are left out.
+ */
+export async function findSuggestionsByNumber(
+  db: DbExecutor,
+  ctx: ActorContext,
+  input: { numbers: readonly number[] },
+): Promise<{ id: string; number: number; title: string; authorId: string }[]> {
+  authorize(ctx, SUBMIT);
+  const numbers = z.array(z.number().int().min(1)).max(200).parse(input.numbers);
+  const rows = await selectRequests(db, { numbers }, null, numbers.length || 1);
+  return rows.map((r) => ({ id: r.id, number: r.number, title: r.title, authorId: r.authorId }));
+}
+
+/**
  * Worker side of `suggestions.request.notice.v1` (`suggestions.notify-managers`):
  * tells the Global Admins (suggestions.manage), except the one who caused it,
  * once per event.

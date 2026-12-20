@@ -102,6 +102,8 @@ describeWithDb("custom roles", () => {
       [
         "help.read",
         "identity.self.manage",
+        "news.propose",
+        "news.read",
         "register.read",
         "servicing.log.write",
         "servicing.read",

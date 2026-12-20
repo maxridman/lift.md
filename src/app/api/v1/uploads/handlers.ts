@@ -17,6 +17,7 @@ import { PROJECT_FILES } from "@/modules/projects";
 import { ELEVATOR_PHOTOS } from "@/modules/register";
 import { SALES_FILES } from "@/modules/sales";
 import { SERVICING_MEDIA } from "@/modules/servicing";
+import { NEWS_IMAGES } from "@/modules/news";
 import { SUGGESTION_FILES } from "@/modules/suggestions";
 import type { ActorContext } from "@/platform/actor";
 import type { Db } from "@/platform/db/transaction";
@@ -40,6 +41,7 @@ export const UPLOAD_PURPOSES: Readonly<Record<string, UploadPolicy>> = {
   "register.elevator_photo": ELEVATOR_PHOTOS,
   "files.private": PRIVATE_FILES,
   "files.shared": SHARED_FILES,
+  "news.images": NEWS_IMAGES,
   "suggestions.files": SUGGESTION_FILES,
 };
 

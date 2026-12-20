@@ -14,6 +14,7 @@ import {
   CalendarDays,
   CircleHelp,
   Lightbulb,
+  Newspaper,
   ClipboardList,
   Construction,
   CalendarRange,
@@ -125,6 +126,14 @@ export function AppFrame({
             href: "/overview",
             icon: Gauge,
             permission: "reporting.overview.read",
+          },
+          {
+            // CRM versions and company news (ADR-100).
+            id: "news",
+            label: t("news"),
+            href: "/news",
+            icon: Newspaper,
+            permission: "news.read",
           },
           {
             id: "tasks",

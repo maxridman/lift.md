@@ -1,0 +1,103 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  cleanText,
+  latestRelease,
+  localText,
+  mergeFeed,
+  nextStatus,
+  READ_KEY,
+  type Release,
+  releaseKey,
+} from "./news";
+
+const release = (name: string, date: string, n = 1): Release => ({
+  name,
+  date,
+  items: Array.from({ length: n }, (_, i) => ({
+    id: `c${i}`,
+    section: "overview",
+    text: { ro: "Nou", ru: "Новое", en: "New" },
+  })),
+});
+
+describe("localText", () => {
+  it("shows the reader's language, else Romanian, else any written one", () => {
+    expect(localText({ ro: "Bună", ru: "Привет" }, "ru")).toBe("Привет");
+    expect(localText({ ro: "Bună", ru: "Привет" }, "en")).toBe("Bună");
+    expect(localText({ en: "Hello" }, "ru")).toBe("Hello");
+    expect(localText({ ru: "  " }, "ru")).toBe("");
+  });
+
+  it("keeps only the written languages", () => {
+    expect(cleanText({ ro: " a ", ru: " ", en: "" })).toEqual({ ro: "a" });
+  });
+});
+
+describe("releases", () => {
+  it("names the number of changes in the read key, so new changes show again", () => {
+    expect(releaseKey(release("next", "2026-12-20", 3))).toBe("version:next#3");
+    expect(READ_KEY.test("version:next#3")).toBe(true);
+    expect(READ_KEY.test("version:2026.12.27#12")).toBe(true);
+    expect(READ_KEY.test("post:0190a3c2-7c1d-7f00-8000-000000000001")).toBe(true);
+    expect(READ_KEY.test("version:../x#1")).toBe(false);
+  });
+
+  it("finds the newest version", () => {
+    expect(
+      latestRelease([release("2026.12.20", "2026-12-20"), release("next", "2026-12-27")])?.name,
+    ).toBe("next");
+    expect(latestRelease([])).toBeNull();
+  });
+});
+
+describe("mergeFeed", () => {
+  const post = (
+    id: string,
+    at: string,
+    kind: "event" | "important",
+    pinnedUntil: string | null = null,
+  ) => ({
+    id,
+    kind,
+    publishedAt: new Date(at),
+    pinnedUntil,
+  });
+
+  it("puts pinned Important posts on top, then everything newest first", () => {
+    const feed = mergeFeed(
+      [release("next", "2026-12-20")],
+      [
+        post("a", "2026-12-18T10:00:00Z", "important", "2026-12-21"),
+        post("b", "2026-12-21T10:00:00Z", "event"),
+        post("c", "2026-12-19T10:00:00Z", "important", "2026-12-19"),
+      ],
+      "2026-12-21",
+    );
+    expect(feed.map((e) => (e.type === "post" ? e.post.id : e.release.name))).toEqual([
+      "a",
+      "b",
+      "next",
+      "c",
+    ]);
+    expect(feed[0]).toMatchObject({ type: "post", pinned: true });
+    expect(feed[3]).toMatchObject({ type: "post", pinned: false });
+  });
+});
+
+describe("nextStatus", () => {
+  it("lets publishers publish and others only propose", () => {
+    expect(nextStatus(null, "publish", true)).toEqual({ status: "published" });
+    expect(nextStatus(null, "publish", false)).toEqual({ problem: "publish_not_allowed" });
+    expect(nextStatus(null, "propose", false)).toEqual({ status: "proposed" });
+    expect(nextStatus("proposed", "publish", true)).toEqual({ status: "published" });
+    expect(nextStatus("draft", "draft", false)).toEqual({ status: "draft" });
+  });
+
+  it("keeps closed posts closed, but a publisher may correct a published one", () => {
+    expect(nextStatus("published", "publish", true)).toEqual({ status: "published" });
+    expect(nextStatus("published", "draft", true)).toEqual({ problem: "post_closed" });
+    expect(nextStatus("declined", "propose", false)).toEqual({ problem: "post_closed" });
+    expect(nextStatus("archived", "publish", true)).toEqual({ problem: "post_closed" });
+  });
+});

@@ -55,6 +55,7 @@ export interface RequestFilter {
   q?: string;
   ids?: readonly string[];
   number?: number;
+  numbers?: readonly number[];
 }
 
 const escapeLike = (text: string) => text.replace(/[\\%_]/g, (c) => `\\${c}`);
@@ -67,12 +68,14 @@ export async function selectRequests(
   limit: number,
 ): Promise<RequestListRow[]> {
   if (filter.ids && filter.ids.length === 0) return [];
+  if (filter.numbers && filter.numbers.length === 0) return [];
   const where: SQL[] = [];
   if (filter.statuses?.length) where.push(inArray(request.status, [...filter.statuses]));
   if (filter.kind) where.push(eq(request.kind, filter.kind));
   if (filter.authorId) where.push(eq(request.authorId, filter.authorId));
   if (filter.ids) where.push(inArray(request.id, [...filter.ids]));
   if (filter.number !== undefined) where.push(eq(request.number, filter.number));
+  if (filter.numbers) where.push(inArray(request.number, [...filter.numbers]));
   if (filter.q) {
     const like = `%${escapeLike(filter.q)}%`;
     where.push(or(ilike(request.title, like), ilike(request.proposalText, like))!);

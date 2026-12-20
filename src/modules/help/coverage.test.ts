@@ -3,6 +3,8 @@ import { join, relative, sep } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
+import { RELEASES } from "@/modules/news";
+
 import { HELP_ARTICLES } from "./articles";
 import { HELP_BACKLOG } from "./backlog";
 import { HELP_LOCALES } from "./engine/article";
@@ -84,6 +86,15 @@ describe("help coverage", () => {
       for (const r of a.related ?? []) expect(ids).toContain(r);
       // An article follows its window's permission, so help never shows a window the reader can't open.
       expect(a.permissions.length, `${a.id} permissions`).toBeGreaterThan(0);
+    }
+  });
+
+  it("links every release note to a help article that exists", () => {
+    const ids = HELP_ARTICLES.map((a) => a.id);
+    for (const release of RELEASES) {
+      for (const item of release.items) {
+        if (item.help) expect(ids, `${release.name} ${item.id}`).toContain(item.help);
+      }
     }
   });
 });

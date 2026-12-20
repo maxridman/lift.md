@@ -52,6 +52,7 @@ export {
   updateUser,
   type UserDetail,
   getOwnEmail,
+  getOwnSince,
   userNames,
   type UserListItem,
 } from "./service/users";
