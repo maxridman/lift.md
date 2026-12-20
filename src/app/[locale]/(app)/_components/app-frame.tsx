@@ -21,7 +21,6 @@ import {
   FileText,
   FileUp,
   FolderKanban,
-  FolderLock,
   FolderOpen,
   HandCoins,
   Gavel,
@@ -150,18 +149,12 @@ export function AppFrame({
             permission: ["mail.connect", "mail.inbox.read"],
           },
           {
-            id: "files-my",
-            label: t("myFiles"),
-            href: "/files/my",
-            icon: FolderLock,
-            permission: "files.private",
-          },
-          {
-            id: "files-shared",
-            label: t("sharedFiles"),
-            href: "/files/shared",
+            // One window for My Files and Shared Files, as tabs (Max 2026-12-20).
+            id: "files",
+            label: t("files"),
+            href: "/files",
             icon: FolderOpen,
-            permission: ["files.shared", "files.manage"],
+            permission: ["files.private", "files.shared", "files.manage"],
           },
           {
             // The help centre (ADR-100); every window also has its own Help tab.
