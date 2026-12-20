@@ -31,7 +31,9 @@ test("a publisher posts Important news, it shows on Home and is confirmed as rea
 
   await page.goto("/en/news");
   await expect(page.getByRole("heading", { level: 1, name: "News" })).toBeVisible();
-  await expect(page.getByRole("link", { name: /Next version \(in testing\)/ })).toBeVisible();
+  // Every CRM update keeps its own item, so earlier updates stay in the feed.
+  await expect(page.getByRole("link", { name: /^Version 2026\.12\.20\.1\b/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Version 2026\.12\.20\.2\b/ })).toBeVisible();
   await axe(page);
 
   await page.getByRole("button", { name: "New News Item" }).click();
@@ -56,8 +58,7 @@ test("a publisher posts Important news, it shows on Home and is confirmed as rea
   const card = page.getByTestId("news-card");
   await expect(card.getByRole("link", { name: title })).toBeVisible();
 
-  await card.getByRole("link", { name: /Next version \(in testing\)/ }).click();
-  await expect(page).toHaveURL(/\/en\/news\/version\/next$/);
+  await page.goto("/en/news/version/2026.12.20.1");
   await expect(page.getByRole("link", { name: /How to use: News/ })).toHaveAttribute(
     "href",
     /\/en\/help\/news$/,
