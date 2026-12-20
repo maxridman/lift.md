@@ -105,7 +105,7 @@ Recommended: **FullCalendar 7**, pinned exactly and wrapped once as `Calendar` i
 
 - **Q1 Library:** **FullCalendar 7 (new dependency, MIT; recommended)** or our own simpler grid (month and agenda only, no drag).
 - **Q2 Colleagues:** A) only my own calendar (Global Admin sees anyone's); **B) colleagues' meetings as Busy blocks, titles only if I'm invited (default)**; C) department heads see their team in full (new permission).
-- **Q3 External calendars:** A) none; **B) one-way private subscription link now, two-way later with the mail move (default)**; C) two-way Google Calendar sync now (bigger build, Google consent per person; Workspace stays since ADR-098 was parked).
+- **Q3 External calendars:** A) none; **B) one-way private subscription link now, two-way Google sync later (default)**; C) two-way Google Calendar sync now (bigger build, Google consent per person; Workspace stays since ADR-098 was parked).
 - **Q4 Repeats:** default yes (daily, weekdays, weekly, two-weekly, monthly).
 - **Q5 Default reminder:** 15 minutes before; each person can change theirs.
 - **Q6 Task due time:** optional; without one a task is an all-day item.
