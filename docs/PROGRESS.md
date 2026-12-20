@@ -38,6 +38,10 @@ Status values: `not started`, `planning`, `in progress`, `in review`, `done`, `b
 
 ## Completed
 
+### Files: My Files and Shared Files in one window (2026-12-20)
+
+Max: "Мои Файлы и Общие Файлы я бы вывел в одно окно". Read as: one menu item with two tabs. The Overview menu's two links became one, "Files" (`/files`, shown with `files.private`, `files.shared` or `files.manage`), which opens My Files, or Shared Files for someone without own storage; `/files/my` and `/files/shared` keep their addresses and folder links and show a My Files / Shared Files tab strip (`RouteTabs`, only the tabs the user may open). Tabs, landing and the 404 guard come from one list (`(app)/files/files-spaces.ts`, 3 tests). Help article and release note updated in ro, ru and en; its screenshots still show the old two menu items until the next `pnpm help:screens` run (no local demo stack in this session).
+
 ### New version notice after a deploy (2026-12-20)
 
 Max: "в webview приложении нельзя обновить страницу" after a deploy. Every page now carries the build id it was served by (`.next/BUILD_ID`, read at run time by `platform/build`), and `NewVersionNotice` (`@/ui`, in the `[locale]` layout, so CRM, field pages, /tg and sign-in) compares it with `GET /api/v1/version` every 5 minutes while visible and each time the page comes back to the screen. On a new build it shows "A new version of the CRM is available" with Refresh; the next page the user opens reloads in full on its own. No new dependency, no service worker. Tests: `build-id` (3), `new-version-notice` (7); review (`ecc:typescript-reviewer`): one high fixed (a live refresh re-rendered the layout with the new id and hid the notice; the first id is now kept), a rolling deploy may show the notice once early (cosmetic); full unit and component suite passes; lint, format, typecheck, i18n and build pass; checked on a production build in a phone-sized browser (banner shown, Refresh reloads). Not built: an automatic reload without a click while the user stays on one page (would lose unsaved input).

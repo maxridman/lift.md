@@ -10,6 +10,16 @@ export const next: Release = {
   date: "2026-12-20",
   items: [
     {
+      id: "files-one-window",
+      section: "overview",
+      text: {
+        ro: "Fișiere într-o singură fereastră: „Fișierele Mele” și „Fișiere Comune” sunt acum două file sub un singur punct de meniu, „Fișiere”.",
+        ru: "Файлы в одном окне: «Мои Файлы» и «Общие Файлы» теперь две вкладки под одним пунктом меню «Файлы».",
+        en: "Files in one window: My Files and Shared Files are now two tabs under one menu item, Files.",
+      },
+      help: "files",
+    },
+    {
       id: "news",
       section: "overview",
       text: {
