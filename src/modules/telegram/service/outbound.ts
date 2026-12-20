@@ -83,7 +83,8 @@ export async function retireQuestion(
   const row = await lockOutbound(tx, outboundId);
   if (!row) return {};
   if (row.sentAt || row.failedAt) return row.tgMessageId ? { messageId: row.tgMessageId } : {};
-  await markSent(tx, row.id, null, new Date());
+  // Settled as never sent (a withdrawn row counts as done, like a refused one).
+  await markFailed(tx, row.id, new Date());
   return {
     ...(row.clearMessageId ? { messageId: row.clearMessageId } : {}),
     ...(row.callbackId ? { callbackId: row.callbackId } : {}),
@@ -147,12 +148,10 @@ export async function sendOutbound(
   }
   const withdrawn = await db.transaction(async (tx) => {
     const locked = await lockOutbound(tx, row.id);
-    if (locked && !locked.sentAt) {
-      await markSent(tx, row.id, messageId, now());
-      return false;
-    }
     // Withdrawn while it was on its way (`retireQuestion`): it leaves the chat again.
-    return locked?.tgMessageId == null;
+    if (locked?.failedAt) return true;
+    if (locked && !locked.sentAt) await markSent(tx, row.id, messageId, now());
+    return false;
   });
   if (withdrawn) {
     await deps.gateway

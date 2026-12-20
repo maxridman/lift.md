@@ -4261,7 +4261,7 @@ describeWithDb("telegram lift picker", () => {
         ...fake,
         sendMessage: async (...args: Parameters<typeof fake.sendMessage>) => {
           // A newer question withdraws this one while Telegram is still answering.
-          await db.execute(sql`UPDATE telegram.outbound SET sent_at = now() WHERE id = ${id}`);
+          await db.execute(sql`UPDATE telegram.outbound SET failed_at = now() WHERE id = ${id}`);
           return fake.sendMessage(...args);
         },
       };
