@@ -1,0 +1,113 @@
+import type { HelpScreenFile } from "../engine/article";
+import elevatorBoard from "./elevator-board.json";
+import stops from "./stops.json";
+import parts from "./parts.json";
+import servicingQueries from "./servicing-queries.json";
+import billingPeriods from "./billing-periods.json";
+import receivables from "./receivables.json";
+import payments from "./payments.json";
+import bank from "./bank.json";
+import tasks from "./tasks.json";
+import clients from "./clients.json";
+import elevators from "./elevators.json";
+import contracts from "./contracts.json";
+import projects from "./projects.json";
+import purchaseRequests from "./purchase-requests.json";
+import phone from "./phone.json";
+import overview from "./overview.json";
+import notifications from "./notifications.json";
+import profile from "./profile.json";
+import files from "./files.json";
+import mail from "./mail.json";
+import map from "./map.json";
+import companies from "./companies.json";
+import registerImport from "./register-import.json";
+import registerChanges from "./register-changes.json";
+import servicingRoster from "./servicing-roster.json";
+import installationRoster from "./installation-roster.json";
+import installationQueries from "./installation-queries.json";
+import installationMaterials from "./installation-materials.json";
+import projectTasks from "./project-tasks.json";
+import usersScreens from "./users.json";
+import rolesScreens from "./roles.json";
+import adminAuditScreens from "./admin-audit.json";
+import backupsScreens from "./backups.json";
+import adminSettingsScreens from "./admin-settings.json";
+import adminTelegramScreens from "./admin-telegram.json";
+import sharedInboxesScreens from "./shared-inboxes.json";
+import notificationTemplatesScreens from "./notification-templates.json";
+import printersScreens from "./printers.json";
+import smsScreens from "./sms.json";
+import companyRegisterScreens from "./company-register.json";
+import bankSettingsScreens from "./bank-settings.json";
+import billingSettingsScreens from "./billing-settings.json";
+import efacturaScreens from "./efactura.json";
+import billingMilestonesScreens from "./billing-milestones.json";
+import salesScreens from "./sales.json";
+import salesApprovalsScreens from "./sales-approvals.json";
+import salesContractsScreens from "./sales-contracts.json";
+import opportunityScreens from "./opportunity.json";
+import suppliersScreens from "./suppliers.json";
+import tendersScreens from "./tenders.json";
+import tenderSettingsScreens from "./tender-settings.json";
+import phoneScanScreens from "./phone-scan.json";
+
+/**
+ * Screenshot records written by `pnpm help:screens` (ADR-100), one JSON file
+ * per article: picture sizes and marker boxes. The pictures are in
+ * public/help/<article id>/. A new article with screenshots adds its file here.
+ */
+export const HELP_SCREENS: Readonly<Record<string, HelpScreenFile>> = {
+  "elevator-board": elevatorBoard as HelpScreenFile,
+  stops: stops as HelpScreenFile,
+  parts: parts as HelpScreenFile,
+  "servicing-queries": servicingQueries as HelpScreenFile,
+  "billing-periods": billingPeriods as HelpScreenFile,
+  receivables: receivables as HelpScreenFile,
+  payments: payments as HelpScreenFile,
+  bank: bank as HelpScreenFile,
+  tasks: tasks as HelpScreenFile,
+  clients: clients as HelpScreenFile,
+  elevators: elevators as HelpScreenFile,
+  contracts: contracts as HelpScreenFile,
+  projects: projects as HelpScreenFile,
+  "purchase-requests": purchaseRequests as HelpScreenFile,
+  phone: phone as HelpScreenFile,
+  overview: overview as HelpScreenFile,
+  notifications: notifications as HelpScreenFile,
+  profile: profile as HelpScreenFile,
+  files: files as HelpScreenFile,
+  mail: mail as HelpScreenFile,
+  map: map as HelpScreenFile,
+  companies: companies as HelpScreenFile,
+  "register-import": registerImport as HelpScreenFile,
+  "register-changes": registerChanges as HelpScreenFile,
+  "servicing-roster": servicingRoster as HelpScreenFile,
+  "installation-roster": installationRoster as HelpScreenFile,
+  "installation-queries": installationQueries as HelpScreenFile,
+  "installation-materials": installationMaterials as HelpScreenFile,
+  "project-tasks": projectTasks as HelpScreenFile,
+  users: usersScreens as HelpScreenFile,
+  roles: rolesScreens as HelpScreenFile,
+  "admin-audit": adminAuditScreens as HelpScreenFile,
+  backups: backupsScreens as HelpScreenFile,
+  "admin-settings": adminSettingsScreens as HelpScreenFile,
+  "admin-telegram": adminTelegramScreens as HelpScreenFile,
+  "shared-inboxes": sharedInboxesScreens as HelpScreenFile,
+  "notification-templates": notificationTemplatesScreens as HelpScreenFile,
+  printers: printersScreens as HelpScreenFile,
+  sms: smsScreens as HelpScreenFile,
+  "company-register": companyRegisterScreens as HelpScreenFile,
+  "bank-settings": bankSettingsScreens as HelpScreenFile,
+  "billing-settings": billingSettingsScreens as HelpScreenFile,
+  efactura: efacturaScreens as HelpScreenFile,
+  "billing-milestones": billingMilestonesScreens as HelpScreenFile,
+  sales: salesScreens as HelpScreenFile,
+  "sales-approvals": salesApprovalsScreens as HelpScreenFile,
+  "sales-contracts": salesContractsScreens as HelpScreenFile,
+  opportunity: opportunityScreens as HelpScreenFile,
+  suppliers: suppliersScreens as HelpScreenFile,
+  tenders: tendersScreens as HelpScreenFile,
+  "tender-settings": tenderSettingsScreens as HelpScreenFile,
+  "phone-scan": phoneScanScreens as HelpScreenFile,
+};

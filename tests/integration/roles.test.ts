@@ -132,6 +132,8 @@ describeWithDb("database roles", () => {
         "register.import_row",
         // Client elevator specification blocks (0078, ADR-079): the audit keeps a removed one.
         "sales.elevator_spec",
+        // A person taking back their support of an improvement request (0102, ADR-100).
+        "suggestions.vote",
         // Used Mini App launches, forgotten after an hour (0068, ADR-066).
         "telegram.launch_use",
         // Notices to a person's chat, deleted after 30 days (0099, ADR-097).

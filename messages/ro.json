@@ -102,7 +102,8 @@
         "denied": "Microfonul este blocat. Permite-l pentru această aplicație în setările telefonului, apoi încearcă din nou."
       },
       "listen": "Ascultă {name}",
-      "transcript": "Transcriere"
+      "transcript": "Transcriere",
+      "dropHere": "sau trageți fișierele aici"
     },
     "choose": "Alegeți…",
     "kanban": {
@@ -140,6 +141,11 @@
       "zoomOut": "Micșorează",
       "pages": "{count, plural, one {# pagină} few {# pagini} other {# de pagini}}",
       "page": "Pagina {page} din {count}"
+    },
+    "newVersion": {
+      "title": "Este disponibilă o versiune nouă a CRM",
+      "body": "Reîncărcați pentru a o deschide. Ce nu ați salvat pe această pagină se va pierde.",
+      "refresh": "Reîncarcă"
     }
   },
   "shell": {
@@ -390,6 +396,22 @@
       "won": "Câștigată",
       "lost": "Pierdută",
       "withdrawn": "Retrasă"
+    },
+    "suggestion": {
+      "new": "Nouă",
+      "review": "În Analiză",
+      "planned": "Planificată",
+      "in_progress": "În Lucru",
+      "done": "Realizată",
+      "declined": "Respinsă",
+      "duplicate": "Duplicat"
+    },
+    "newsPost": {
+      "draft": "Ciornă",
+      "proposed": "Spre Aprobare",
+      "published": "Publicată",
+      "declined": "Respinsă",
+      "archived": "Arhivată"
     }
   },
   "errors": {
@@ -437,7 +459,9 @@
     "templateField": "Câmp necunoscut între acolade. Folosiți doar câmpurile de sub text.",
     "stageOnlyForStage": "Doar o notificare de etapă poate indica o etapă.",
     "tenderSubmittedAt": "Introduceți ziua depunerii ofertei.",
-    "tenderRuleCpv": "Un cod CPV are 8 cifre, de exemplu 42416000 sau 42416000-6."
+    "tenderRuleCpv": "Un cod CPV are 8 cifre, de exemplu 42416000 sau 42416000-6.",
+    "newsTitleRequired": "Scrieți titlul în cel puțin o limbă",
+    "newsBodyRequired": "Scrieți textul în cel puțin o limbă"
   },
   "emails": {
     "signature": "lift.md Operations",
@@ -596,8 +620,10 @@
     "sharedInboxes": "Cutii Poștale Comune",
     "maintenanceQueries": "Cereri Mentenanță",
     "installationQueries": "Cereri Instalare",
+    "files": "Fișiere",
     "myFiles": "Fișierele Mele",
     "sharedFiles": "Fișiere Comune",
+    "filesTabs": "Secțiunile fișierelor",
     "printers": "Imprimante",
     "receivableTypes": "Tipuri de Creanțe",
     "tasks": "Sarcini",
@@ -616,7 +642,11 @@
     "tenderRules": "Căutare Licitații",
     "adminTabs": "Paginile acestei secțiuni",
     "groupSystem": "Sistem",
-    "auditLog": "Audit"
+    "auditLog": "Audit",
+    "help": "Ajutor",
+    "suggestions": "Propuneri",
+    "manageSuggestions": "Cereri De Îmbunătățire",
+    "news": "Noutăți"
   },
   "settingsPage": {
     "description": "Datele companiei, TVA, banca, salariile, licitațiile și mesajele, într-un singur loc."
@@ -906,7 +936,14 @@
     "tender_not_participating": "Alegeți Participăm înainte de a completa participarea.",
     "tender_unknown_lot": "Acest lot nu face parte din licitație.",
     "tender_lead_no_access": "Această persoană nu lucrează cu licitațiile.",
-    "tenders_sync_running": "O citire MTender este deja în curs."
+    "tenders_sync_running": "O citire MTender este deja în curs.",
+    "own_request": "Nu vă puteți susține propria cerere",
+    "same_status": "Cererea are deja acest status",
+    "stale": "Altcineva a modificat între timp cererea. Reîncărcați pagina și încercați din nou.",
+    "reason_required": "Scrieți de ce este respinsă",
+    "duplicate_required": "Introduceți numărul celeilalte cereri",
+    "duplicate_self": "O cerere nu se poate dubla pe sine",
+    "post_closed": "Această noutate nu mai poate fi schimbată"
   },
   "users": {
     "title": "Utilizatori",
@@ -1093,7 +1130,13 @@
     "billing_deferral_approve": "Aprobă termene noi de plată",
     "notifications_template_manage": "Gestionează șabloanele mesajelor către clienți",
     "notifications_client_send": "Trimite mesaje clienților (memento-uri, notificări de plată și de etapă)",
-    "backups_download": "Descărcarea copiilor de rezervă ale bazei de date"
+    "backups_download": "Descărcarea copiilor de rezervă ale bazei de date",
+    "help_read": "Citește ajutorul",
+    "suggestions_submit": "Trimite și susține propuneri de îmbunătățire",
+    "suggestions_manage": "Gestionează propunerile de îmbunătățire (statusuri, planificare)",
+    "news_read": "Citește noutățile",
+    "news_propose": "Scrie noutăți și le propune spre aprobare",
+    "news_publish": "Publică noutăți, aprobă sau respinge propunerile"
   },
   "permissionGroups": {
     "identity": "Utilizatori",
@@ -1117,7 +1160,10 @@
     "tasks": "Sarcini",
     "roster": "Grafice",
     "notifications": "Mesaje către clienți",
-    "backups": "Copii de rezervă"
+    "backups": "Copii de rezervă",
+    "help": "Ajutor",
+    "suggestions": "Propuneri de îmbunătățire",
+    "news": "Noutăți"
   },
   "register": {
     "form": {
@@ -1912,7 +1958,9 @@
       "servicing": "Deservire",
       "tasks": "Sarcini",
       "telegram": "Telegram",
-      "tenders": "Licitații"
+      "tenders": "Licitații",
+      "suggestions": "Cereri De Îmbunătățire",
+      "news": "Noutăți"
     },
     "entities": {
       "backup_dump": "Copie de rezervă a bazei de date",
@@ -2773,6 +2821,34 @@
       "backupDownloaded": {
         "title": "Copie De Rezervă Descărcată",
         "body": "Cineva a descărcat copia de rezervă a bazei de date din {date}. Deschideți Auditul pentru a vedea cine."
+      },
+      "suggestionNew": {
+        "title": "Cerere nouă de îmbunătățire nr. {number}",
+        "body": "{title}"
+      },
+      "suggestionReply": {
+        "title": "Răspuns la cererea nr. {number}",
+        "body": "{title}"
+      },
+      "suggestionComment": {
+        "title": "Comentariu la cererea dvs. nr. {number}",
+        "body": "{title}"
+      },
+      "suggestionStatusChanged": {
+        "title": "Cererea dvs. nr. {number}",
+        "body": "{title}: {status, select, new {nouă} review {în analiză} planned {planificată} in_progress {în lucru} done {realizată} declined {respinsă} duplicate {duplicat} other {status schimbat}}"
+      },
+      "newsImportant": {
+        "title": "Noutate importantă",
+        "body": "{title}"
+      },
+      "newsProposed": {
+        "title": "Noutate spre aprobare",
+        "body": "{title}"
+      },
+      "newsDecided": {
+        "title": "Noutatea dvs.",
+        "body": "{title}: {outcome, select, published {publicată} declined {respinsă} other {decisă}}"
       }
     },
     "clientTemplates": {
@@ -4760,7 +4836,13 @@
       "read": "Poate vedea",
       "write": "Poate edita",
       "manage": "Poate gestiona"
-    }
+    },
+    "uploadTo": "Încarcă în {name}",
+    "dropHere": "Lăsați fișierele pentru a le încărca în {name}",
+    "dropHint": "Puteți și trage fișiere aici din calculator sau peste un dosar.",
+    "dropFolders": "{count, plural, one {Un dosar nu poate fi tras aici} other {Dosarele nu pot fi trase aici}}",
+    "dropFoldersHint": "Creați dosarul aici, deschideți-l și trageți fișierele în el.",
+    "dropTooMany": "Se încarcă doar primele {max} fișiere. Trageți restul după aceea."
   },
   "printers": {
     "title": "Imprimante",
@@ -5185,6 +5267,14 @@
       "technical": {
         "label": "Alerte tehnice",
         "hint": "Sarcini eșuate, actualizarea rapoartelor, fișiere blocate, verificări de plăți. Fără clopoțel puteți rata o problemă."
+      },
+      "suggestions": {
+        "label": "Propuneri de îmbunătățire",
+        "hint": "Cererile dvs.: schimbări de status și răspunsuri; pentru Administratorul Global, cererile noi"
+      },
+      "news": {
+        "label": "Noutățile companiei",
+        "hint": "Noutăți importante ale companiei; pentru cei care publică, propunerile spre aprobare; pentru autor, decizia"
       }
     },
     "quiet": {
@@ -5203,5 +5293,214 @@
       "none": "Fără limită",
       "hint": "Ce depășește limita vine într-un singur mesaj: „încă N notificări în CRM”."
     }
+  },
+  "help": {
+    "tabWindow": "Fereastra",
+    "tabHelp": "Ajutor",
+    "loading": "Se încarcă ajutorul",
+    "error": "Ajutorul nu s-a putut încărca",
+    "none": "Articolul pentru această fereastră e în lucru",
+    "noneHint": "Între timp, vedeți celelalte articole din secțiunea Ajutor.",
+    "allArticles": "Toate articolele de ajutor",
+    "access": "Cine vede și ce poate face",
+    "screen": "Ce este pe ecran",
+    "howTo": "Cum se face",
+    "statuses": "Stări și culori",
+    "mistakes": "Întrebări și greșeli frecvente",
+    "related": "Ferestre legate",
+    "centreTitle": "Ajutor",
+    "centreDescription": "Instrucțiuni pentru fiecare fereastră a CRM: la ce folosește, ce este pe ecran și cum se lucrează în ea.",
+    "searchLabel": "Căutare în ajutor",
+    "searchPlaceholder": "De exemplu: oprire, act, plată",
+    "search": "Caută",
+    "results": "{n, plural, one {# articol} few {# articole} other {# de articole}}",
+    "noResults": "Nu s-a găsit nimic",
+    "noResultsHint": "Încercați alt cuvânt.",
+    "noArticles": "Încă nu sunt articole",
+    "sections": {
+      "overview": "Prezentare",
+      "register": "Registru",
+      "servicing": "Deservire",
+      "finance": "Finanțe",
+      "sales": "Vânzări",
+      "projects": "Proiecte",
+      "administration": "Administrare",
+      "field": "Telefonul tehnicianului"
+    },
+    "suggestTitle": "Aveți o idee pentru această fereastră?",
+    "suggestHint": "Spuneți cum funcționează acum pentru dvs. și cum o vedeți. Administratorul Global planifică ideile bune în următoarea actualizare.",
+    "suggest": "Propune O Îmbunătățire"
+  },
+  "suggestions": {
+    "pageTitle": "Propuneri",
+    "description": "Ideile colegilor pentru funcții noi și schimbări în CRM. Susțineți-le pe cele de care aveți nevoie și dvs.",
+    "manageTitle": "Cereri De Îmbunătățire",
+    "manageDescription": "Toate cererile personalului. Analizați-le, planificați-le pe cele bune în următoarea actualizare și răspundeți autorului.",
+    "new": "Propune O Îmbunătățire",
+    "newIntro": "Descrieți cum funcționează fereastra acum pentru dvs. și cum o vedeți. Cererea ajunge la Administratorul Global, iar dvs. aflați de fiecare pas.",
+    "send": "Trimite",
+    "sent": "Cererea a fost trimisă",
+    "kind": "Tip",
+    "kinds": {
+      "feature": "Funcție Nouă",
+      "change": "Schimbare De Fereastră"
+    },
+    "kindHints": {
+      "feature": "Ceva ce CRM nu poate încă",
+      "change": "O fereastră existentă ar trebui să funcționeze altfel"
+    },
+    "window": "Fereastra sau modulul",
+    "windowHint": "Se completează singur când veniți din fila Ajutor a unei ferestre",
+    "title": "Titlu scurt",
+    "titleHint": "De exemplu: arată telefonul clientului pe Panoul Ascensoarelor",
+    "current": "Cum funcționează acum",
+    "currentHint": "Ce faceți azi, pas cu pas",
+    "proposal": "Cum o vedeți",
+    "proposalHint": "Ce trebuie schimbat și cum ar trebui să funcționeze",
+    "benefit": "De ce ajută",
+    "benefitHint": "Timp economisit, mai puține greșeli, mai puține apeluri",
+    "urgency": "Cât de urgent pentru dvs.",
+    "urgencies": {
+      "low": "Scăzută",
+      "normal": "Normală",
+      "high": "Ridicată"
+    },
+    "files": "Capturi de ecran, fișiere sau un mesaj vocal",
+    "filesHint": "Opțional, până la 10 fișiere",
+    "status": "Status",
+    "author": "Autor",
+    "support": "Susținere",
+    "createdAt": "Trimisă",
+    "votes": "{n, plural, =0 {Nicio susținere încă} one {O persoană o susține} few {# persoane o susțin} other {# de persoane o susțin}}",
+    "supportButton": "+1 · {n}",
+    "supported": "Susțineți această cerere",
+    "unsupported": "Susținere retrasă",
+    "search": "Căutați după număr, titlu, fereastră sau autor",
+    "sides": {
+      "all": "Toate Cererile",
+      "mine": "Cererile Mele",
+      "new": "Noi",
+      "review": "În Analiză",
+      "planned": "Planificate",
+      "in_progress": "În Lucru",
+      "closed": "Închise"
+    },
+    "none": {
+      "all": "Nicio cerere încă",
+      "mine": "Nu ați trimis încă nicio cerere",
+      "new": "Nicio cerere nouă",
+      "review": "Nimic în analiză",
+      "planned": "Nimic planificat",
+      "in_progress": "Nimic în lucru",
+      "closed": "Nicio cerere închisă"
+    },
+    "noneHint": "Aveți o idee? Apăsați „Propune O Îmbunătățire”.",
+    "copyTaskList": "Copiază Ca Listă De Sarcini",
+    "copied": "Cererile planificate au fost copiate ca listă de sarcini",
+    "copyFailed": "Copierea nu a reușit. Permiteți browserului accesul la clipboard.",
+    "taskList": {
+      "heading": "Îmbunătățiri planificate pentru următoarea actualizare CRM"
+    },
+    "formerColleague": "Fost coleg",
+    "changeStatus": "Schimbă Statusul",
+    "changeStatusIntro": "Autorul află de noul status.",
+    "plannedVersion": "Versiune",
+    "plannedVersionHint": "De exemplu: următoarea actualizare sau 2026.12.27",
+    "declineReason": "De ce este respinsă",
+    "duplicateNumber": "Numărul celeilalte cereri",
+    "statusSaved": "Status salvat",
+    "declinedBecause": "Respinsă",
+    "duplicateOf": "Această cerere repetă cererea",
+    "comments": "Comentarii",
+    "noComments": "Niciun comentariu încă.",
+    "manager": "Administrator Global",
+    "commentLabel": "Scrieți un comentariu",
+    "addComment": "Adaugă Comentariu",
+    "commented": "Comentariu adăugat",
+    "commentsWho": "Aici discută autorul și Administratorul Global."
+  },
+  "news": {
+    "pageTitle": "Noutăți",
+    "description": "Ce este nou în CRM, versiune cu versiune, și noutățile companiei. Noutățile importante fixate rămân sus.",
+    "cardTitle": "Ce E Nou",
+    "allNews": "Toate Noutățile",
+    "unreadCount": "{n, plural, one {# necitită} few {# necitite} other {# necitite}}",
+    "unread": "Necitită",
+    "none": "Nicio noutate încă",
+    "noneHint": "Aici vor apărea versiunile noi ale CRM și noutățile companiei.",
+    "kinds": {
+      "release": "Actualizare CRM",
+      "event": "Noutatea Companiei",
+      "important": "Important"
+    },
+    "kindHints": {
+      "event": "Anunțuri, programul de sărbători, un client nou, o ședință",
+      "important": "Rămâne sus până la data sa, toți confirmă că au citit-o și ajunge în clopoțel și în Telegram"
+    },
+    "sides": {
+      "all": "Toate",
+      "release": "Actualizări CRM",
+      "event": "Noutățile Companiei",
+      "important": "Importante",
+      "proposed": "Spre Aprobare",
+      "mine": "Ciornele și Propunerile Mele"
+    },
+    "pinned": "Fixată",
+    "changes": "{n, plural, one {# schimbare} few {# schimbări} other {# de schimbări}}",
+    "nextVersion": "Versiunea următoare (în testare)",
+    "versionTitle": "Versiunea {name}",
+    "markAllRead": "Marchează Toate Ca Citite",
+    "allRead": "Marcate ca citite",
+    "new": "Noutate Nouă",
+    "edit": "Editează Noutatea",
+    "save": "Salvează",
+    "saved": "Salvat",
+    "newIntroPublisher": "Scrieți în limba dvs.; celelalte limbi sunt opționale și, goale, arată textul dvs.",
+    "newIntroPropose": "Scrieți în limba dvs.; celelalte limbi sunt opționale. Toți o văd după aprobare (Administratorul Global, Administratorul sau Conducerea).",
+    "kind": "Tip",
+    "titleIn": "Titlu ({language})",
+    "bodyIn": "Text ({language})",
+    "otherLanguagesHint": "Celelalte limbi sunt opționale",
+    "languages": {
+      "ro": "română",
+      "ru": "rusă",
+      "en": "engleză"
+    },
+    "pinnedUntil": "Fixată până la",
+    "pinnedUntilHint": "Rămâne sus în noutăți până în această zi",
+    "image": "Imagine",
+    "action": "Ce faceți",
+    "actions": {
+      "publish": "Publică acum",
+      "propose": "Trimite spre aprobare",
+      "draft": "Păstrează ca ciornă"
+    },
+    "author": "Autor",
+    "publishedAt": "Publicată",
+    "publish": "Publică",
+    "published": "Publicat",
+    "decline": "Respinge",
+    "declined": "Respins",
+    "declineTitle": "Respingeți această noutate?",
+    "declineHint": "Scrieți de ce. Autorul vede motivul.",
+    "declinedBecause": "Respinsă",
+    "waiting": "Așteaptă aprobarea",
+    "archive": "Arhivează",
+    "archived": "Arhivat",
+    "archiveTitle": "Arhivați această noutate?",
+    "archiveHint": "Dispare din noutăți pentru toți. Rămâne în jurnalul de audit.",
+    "readHint": "Vă rugăm să confirmați că ați citit această noutate.",
+    "iHaveRead": "Am Citit",
+    "youRead": "Ați citit-o",
+    "thanks": "Mulțumim",
+    "readersTitle": "Citită de {read} din {total}",
+    "haveRead": "Au citit",
+    "notYetRead": "Încă nu",
+    "whatsNewTitle": "Ce este nou în CRM",
+    "gotIt": "Am Înțeles",
+    "openVersion": "Deschide ca pagină",
+    "howToUse": "Cum se folosește: {title}",
+    "suggestedBy": "Propus de {name} (nr. {number})",
+    "formerColleague": "Fost coleg"
   }
 }

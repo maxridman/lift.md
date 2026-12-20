@@ -50,7 +50,14 @@ export { Breadcrumbs, type BreadcrumbItem } from "./layout/breadcrumbs";
 export { FieldLayout } from "./layout/field-layout";
 export { type SearchResult } from "./layout/global-search";
 export { MobileNav } from "./layout/mobile-nav";
-export { filterNav, flattenNav, isActiveHref, type NavGroup, type NavItem } from "./layout/nav/nav";
+export {
+  activeItemHref,
+  filterNav,
+  flattenNav,
+  isActiveHref,
+  type NavGroup,
+  type NavItem,
+} from "./layout/nav/nav";
 export { type NotificationItem } from "./layout/notification-bell";
 export { PageHeader } from "./layout/page-header";
 export { RouteTabs, type RouteTab } from "./layout/route-tabs";
@@ -77,6 +84,7 @@ export { useTableUrlState } from "./data/data-table/use-table-url-state";
 export { DateText } from "./data/date-text";
 export { DescriptionList, type DescriptionItem } from "./data/description-list";
 export { FilterBar, type FilterDef } from "./data/filter-bar";
+export { type ImageMarker, ImageMarkers } from "./data/image-markers";
 export { KpiCard } from "./data/kpi-card";
 export { type LabelDrawing, LabelPicture } from "./data/label-picture";
 export { MoneyText } from "./data/money-text";
@@ -130,6 +138,9 @@ export { FileUploader, type FileUploaderProps } from "./files/file-uploader";
 export { VOICE_MAX_SECONDS, VoiceRecorder } from "./files/voice-recorder";
 export { FilePicker } from "./files/file-picker";
 export { useRefreshWhile } from "./patterns/use-refresh-while";
+export { LIVE_REFRESH_MS, useLiveRefresh } from "./patterns/use-live-refresh";
+export { NEW_VERSION_CHECK_MS, NewVersionNotice } from "./patterns/new-version-notice";
+export { type DroppedFiles, type FileDrop, useFileDrop } from "./files/use-file-drop";
 export { fileHref, FileList, MediaGallery, type StoredFileItem } from "./files/file-list";
 export { MediaViewer } from "./files/media-viewer";
 export { formatBytes } from "./files/format-bytes";

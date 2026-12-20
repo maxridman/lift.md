@@ -8,6 +8,8 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import type { ReactNode } from "react";
 
 import { routing } from "@/i18n/routing";
+import { currentBuildId } from "@/platform/build/build-id";
+import { NewVersionNotice } from "@/ui";
 import { brand } from "@/ui/brand";
 import { ThemeProvider } from "@/ui/theme/theme-provider";
 
@@ -64,7 +66,11 @@ export default async function LocaleLayout({
     <html lang={locale} suppressHydrationWarning>
       <body>
         <NextIntlClientProvider>
-          <ThemeProvider nonce={nonce}>{children}</ThemeProvider>
+          <ThemeProvider nonce={nonce}>
+            {children}
+            {/* After a deploy: offer a refresh, also in the Mini App, which has no reload. */}
+            <NewVersionNotice build={currentBuildId()} />
+          </ThemeProvider>
         </NextIntlClientProvider>
       </body>
     </html>

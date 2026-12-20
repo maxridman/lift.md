@@ -58,7 +58,14 @@ export function isExplicitOnly(code: string): boolean {
 }
 
 /** Every staff role gets these. */
-const EVERYONE: readonly PermissionCode[] = ["identity.self.manage", "register.read"];
+const EVERYONE: readonly PermissionCode[] = [
+  "identity.self.manage",
+  "register.read",
+  "help.read",
+  "news.read",
+  "news.propose",
+  "suggestions.submit",
+];
 
 /**
  * Mail and Files (ADR-065). Office roles may connect their own corporate
@@ -93,6 +100,7 @@ const STAFF_TOOLS: readonly PermissionCode[] = [
  */
 const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly PermissionCode[]> = {
   admin: [
+    "news.publish",
     "tenders.read",
     "tenders.settings",
     "billing.receivable_type.manage",
@@ -131,6 +139,7 @@ const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly Permi
     ROSTER_READERS,
   ],
   management: [
+    "news.publish",
     "tenders.read",
     "audit.read",
     "servicing.read",

@@ -99,7 +99,16 @@ describeWithDb("custom roles", () => {
     const role = await getRole(db, global, code);
     expect(role).toMatchObject({ isBuiltin: false, locked: false, sessionClass: "field", names });
     expect(role.permissions.sort()).toEqual(
-      ["identity.self.manage", "register.read", "servicing.log.write", "servicing.read"].sort(),
+      [
+        "help.read",
+        "identity.self.manage",
+        "news.propose",
+        "news.read",
+        "register.read",
+        "servicing.log.write",
+        "servicing.read",
+        "suggestions.submit",
+      ].sort(),
     );
     const { rows } = await db.execute(
       sql`SELECT 1 FROM audit.audit_log WHERE entity_id = ${code} AND action = 'identity.role.create'`,

@@ -4,6 +4,7 @@ import * as billing from "@/modules/billing";
 import * as companydir from "@/modules/companydir";
 import * as documents from "@/modules/documents";
 import * as files from "@/modules/files";
+import * as help from "@/modules/help";
 import * as identity from "@/modules/identity";
 import * as mail from "@/modules/mail";
 import * as notifications from "@/modules/notifications";
@@ -18,6 +19,7 @@ import * as sales from "@/modules/sales";
 import * as servicing from "@/modules/servicing";
 import * as tasks from "@/modules/tasks";
 import * as telegram from "@/modules/telegram";
+import * as suggestions from "@/modules/suggestions";
 import * as tenders from "@/modules/tenders";
 import type { UserActor } from "@/platform/actor";
 import { Forbidden } from "@/platform/problem";
@@ -35,6 +37,7 @@ const MODULES = {
   companydir,
   documents,
   files,
+  help,
   identity,
   mail,
   notifications,
@@ -49,6 +52,7 @@ const MODULES = {
   servicing,
   tasks,
   telegram,
+  suggestions,
   tenders,
 } as const;
 
@@ -61,6 +65,11 @@ const SERVICES: Record<string, number> = {
   "identity.resendSetPasswordLink": 2,
   "register.importTemplate": 0,
   "register.readMapTiles": 0,
+  // Help (ADR-100): articles live in code, so the services take no database.
+  "help.getHelpForPage": 0,
+  "help.getHelpArticle": 0,
+  "help.listHelpArticles": 0,
+  "help.searchHelp": 0,
 };
 
 /** Exports that are not permission-checked services, and why. */
@@ -111,6 +120,7 @@ const NOT_SERVICES: Record<string, string> = {
   "projects.stepBack": "pure engine",
   "projects.changeStatus": "pure engine",
   "projects.designDone": "pure engine",
+  "suggestions.taskListText": "pure engine (the planned requests as text)",
   "projects.prepaymentGate": "pure engine",
   "projects.createFakePrepayment": "fake of the PrepaymentPolicy port, for tests and seeds",
   "projects.createFakeCrew": "fake of the CrewPolicy port, for tests and seeds",

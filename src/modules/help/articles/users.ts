@@ -1,0 +1,367 @@
+import type { HelpArticle } from "../engine/article";
+
+/** Administration > Users & Roles > Users: staff accounts, their role and single permissions (ADR-045, ADR-061). */
+export const users: HelpArticle = {
+  id: "users",
+  section: "administration",
+  routes: ["/admin/users", "/admin/users/[id]"],
+  permissions: ["identity.user.manage"],
+  related: ["roles", "admin-audit", "profile"],
+  screenshots: ["list", "new", "user"],
+  text: {
+    ru: {
+      title: "Пользователи",
+      captions: [
+        "Пользователи: вкладки, поиск, фильтры и список сотрудников.",
+        "Новый пользователь: форма приглашения.",
+        "Страница пользователя: кнопки, роль и права.",
+      ],
+      purpose:
+        "Здесь заводят учётные записи сотрудников CRM, назначают им роль и при необходимости выдают или отзывают отдельные права. Отсюда же приглашённому отправляют ссылку для пароля, а уволенного сотрудника деактивируют.",
+      access: [
+        "Окно видят Администратор и Главный Администратор.",
+        "Администратор не может назначить или снять роль «Главный Администратор», деактивировать Главного Администратора и выдать право управления ролями. Это делает только Главный Администратор.",
+        "Права на зарплату выдаёт только Главный Администратор и только другому человеку. Убирают их кнопкой «Вернуть как в роли», а не отзывом.",
+        "Никто не может сменить роль самому себе или выдать себе право. Хотя бы один активный пользователь всегда должен сохранять право управлять пользователями.",
+      ],
+      screen: [
+        {
+          label: "Пользователи / Роли",
+          text: "Вкладки раздела. «Роли» видны только Главному Администратору.",
+        },
+        {
+          label: "Поиск по имени, почте или телефону",
+          text: "Находит сотрудника по части имени, рабочей почты или номера.",
+        },
+        {
+          label: "Роль",
+          text: "Фильтр: показать только пользователей с выбранными ролями.",
+        },
+        {
+          label: "Статус",
+          text: "Фильтр: Активен, Приглашён или Деактивирован.",
+        },
+        {
+          label: "Новый пользователь",
+          text: "Открывает форму нового сотрудника.",
+        },
+        {
+          label: "Строка пользователя",
+          text: "Имя, рабочая почта, телефон, роль и статус. Нажмите, чтобы открыть страницу пользователя.",
+        },
+        {
+          label: "Форма «Новый пользователь»",
+          text: "Имя, рабочая почта (это логин), телефон (необязательно, для входа по телефону), роль и язык. Кнопка «Создать и отправить ссылку» создаёт пользователя и отправляет ему письмо со ссылкой для пароля. Ссылка действует 24 часа.",
+        },
+        {
+          label: "Кнопки страницы",
+          text: "«Изменить» меняет имя, телефон и язык (почту поменять нельзя). «Отправить новую ссылку для пароля» есть у приглашённых. «Выйти на всех устройствах» завершает все сеансы активного пользователя и забывает доверенные компьютеры. «Деактивировать» закрывает вход; у деактивированного вместо неё «Активировать снова».",
+        },
+        {
+          label: "Сменить роль",
+          text: "Список ролей в карточке «Профиль». После выбора CRM просит подтвердить. Права по умолчанию меняются вместе с ролью, индивидуальные выдачи и отзывы сохраняются.",
+        },
+        {
+          label: "Права",
+          text: "Все права CRM по разделам: «Из роли», «Индивидуально» (Выдано или Отозвано, до какой даты, причина и кто) и «Есть право». Кнопки «Выдать», «Отозвать» и «Вернуть как в роли». Отзыв всегда сильнее роли. Метка «Важное» стоит у прав на деньги и доступ, «Только Выдачей» у прав на зарплату.",
+        },
+      ],
+      howTo: [
+        {
+          title: "Как завести нового сотрудника",
+          steps: [
+            "Нажмите «Новый пользователь».",
+            "Заполните имя и рабочую почту, при желании телефон.",
+            "Выберите роль и язык, на котором сотрудник будет видеть CRM.",
+            "Нажмите «Создать и отправить ссылку». Сотрудник получит письмо и сам задаст пароль.",
+          ],
+          note: "Если ссылка истекла (24 часа), откройте пользователя со статусом «Приглашён» и нажмите «Отправить новую ссылку для пароля».",
+        },
+        {
+          title: "Как дать право на время, например на отпуск коллеги",
+          steps: [
+            "Откройте пользователя и найдите право в карточке «Права».",
+            "Нажмите «Выдать».",
+            "По желанию напишите причину и в поле «Действует до» укажите последний день.",
+            "Нажмите «Выдать». После этой даты право само перестанет действовать, в строке будет «истекло».",
+          ],
+        },
+        {
+          title: "Как закрыть доступ уволенному сотруднику",
+          steps: [
+            "Откройте пользователя и нажмите «Деактивировать».",
+            "Укажите причину и подтвердите.",
+          ],
+          note: "Сотрудник сразу выходит со всех устройств и больше не может войти. Его история в CRM сохраняется. Все изменения пользователя видны в карточке «История» внизу страницы и в окне «Аудит».",
+        },
+        {
+          title: "Если ноутбук потерян или сотрудник заблокирован кодами",
+          steps: [
+            "Откройте пользователя и нажмите «Выйти на всех устройствах».",
+            "Укажите причину и подтвердите. При следующем входе снова потребуется код из письма, блокировка за неверные коды снимается.",
+          ],
+        },
+      ],
+      statuses: [
+        { label: "Активен", text: "Сотрудник задал пароль и может входить." },
+        {
+          label: "Приглашён",
+          text: "Учётная запись создана, но пароль ещё не задан по ссылке из письма.",
+        },
+        {
+          label: "Деактивирован",
+          text: "Вход закрыт. Роль и права у такого пользователя менять нельзя, пока его не активируют снова.",
+        },
+      ],
+      mistakes: [
+        {
+          problem: "«Пользователь с такой почтой уже есть».",
+          fix: "Найдите его поиском: возможно, он деактивирован. Тогда откройте его и нажмите «Активировать снова» вместо нового пользователя.",
+        },
+        {
+          problem: "«Нельзя менять свою роль или выдавать права самому себе».",
+          fix: "Свой доступ меняет другой администратор. Попросите его.",
+        },
+        {
+          problem: "У Главного Администратора нет кнопок «Выдать» и «Отозвать».",
+          fix: "У этой роли всегда все права, индивидуальные настройки к ней не применяются. Исключение только права на зарплату: их выдают отдельно.",
+        },
+      ],
+    },
+    ro: {
+      title: "Utilizatori",
+      captions: [
+        "Utilizatori: file, căutare, filtre și lista angajaților.",
+        "Utilizator nou: formularul de invitație.",
+        "Pagina utilizatorului: butoane, rol și drepturi.",
+      ],
+      purpose:
+        "Aici se creează conturile angajaților în CRM, li se dă un rol și, la nevoie, li se acordă sau retrag drepturi individuale. Tot de aici se trimite linkul de parolă celui invitat și se dezactivează contul unui angajat plecat.",
+      access: [
+        "Fereastra o văd Administratorul și Administratorul Global.",
+        "Administratorul nu poate da sau lua rolul Administrator Global, nu poate dezactiva un Administrator Global și nu poate acorda dreptul de gestionare a rolurilor. Acestea le face doar Administratorul Global.",
+        "Drepturile pentru salarii le acordă doar Administratorul Global și doar altei persoane. Se iau cu „Revino la rol”, nu prin retragere.",
+        "Nimeni nu își poate schimba propriul rol și nu își poate acorda drepturi. Cel puțin un utilizator activ trebuie să păstreze mereu dreptul de gestionare a utilizatorilor.",
+      ],
+      screen: [
+        {
+          label: "Utilizatori / Roluri",
+          text: "Filele secțiunii. „Roluri” o vede doar Administratorul Global.",
+        },
+        {
+          label: "Căutați nume, e-mail sau telefon",
+          text: "Găsește angajatul după o parte din nume, e-mailul de serviciu sau număr.",
+        },
+        {
+          label: "Rol",
+          text: "Filtru: arată doar utilizatorii cu rolurile alese.",
+        },
+        {
+          label: "Stare",
+          text: "Filtru: Activ, Invitat sau Dezactivat.",
+        },
+        {
+          label: "Utilizator nou",
+          text: "Deschide formularul pentru un angajat nou.",
+        },
+        {
+          label: "Rândul utilizatorului",
+          text: "Nume, e-mail de serviciu, telefon, rol și stare. Apăsați pe rând pentru a deschide pagina utilizatorului.",
+        },
+        {
+          label: "Formularul „Utilizator nou”",
+          text: "Nume, e-mail de serviciu (este datul de autentificare), telefon (opțional, pentru intrare cu telefonul), rol și limbă. „Creează și trimite linkul” creează utilizatorul și îi trimite un e-mail cu link pentru parolă. Linkul este valabil 24 de ore.",
+        },
+        {
+          label: "Butoanele paginii",
+          text: "„Editează” schimbă numele, telefonul și limba (e-mailul nu se schimbă). „Trimite un link nou pentru parolă” apare la cei invitați. „Deconectează peste tot” încheie toate sesiunile unui utilizator activ și uită calculatoarele de încredere. „Dezactivează” închide accesul; la un utilizator dezactivat în locul lui este „Reactivează”.",
+        },
+        {
+          label: "Schimbă rolul",
+          text: "Lista rolurilor din cardul „Profil”. După alegere CRM cere confirmare. Drepturile implicite se schimbă odată cu rolul, acordările și retragerile individuale rămân.",
+        },
+        {
+          label: "Drepturi",
+          text: "Toate drepturile din CRM, pe secțiuni: „Din rol”, „Individual” (Acordat sau Retras, până când, motivul și de cine) și „Are dreptul”. Butoanele „Acordă”, „Retrage” și „Revino la rol”. Retragerea are mereu prioritate față de rol. Eticheta „Sensibil” e la drepturile pe bani și acces, „Doar Prin Acordare” la cele pentru salarii.",
+        },
+      ],
+      howTo: [
+        {
+          title: "Cum adăugați un angajat nou",
+          steps: [
+            "Apăsați „Utilizator nou”.",
+            "Completați numele și e-mailul de serviciu, dacă vreți și telefonul.",
+            "Alegeți rolul și limba în care angajatul va vedea CRM.",
+            "Apăsați „Creează și trimite linkul”. Angajatul primește un e-mail și își setează singur parola.",
+          ],
+          note: "Dacă linkul a expirat (24 de ore), deschideți utilizatorul cu starea „Invitat” și apăsați „Trimite un link nou pentru parolă”.",
+        },
+        {
+          title: "Cum dați un drept pe o perioadă, de exemplu pe concediul unui coleg",
+          steps: [
+            "Deschideți utilizatorul și găsiți dreptul în cardul „Drepturi”.",
+            "Apăsați „Acordă”.",
+            "Dacă vreți, scrieți motivul și la „Valabil până la” alegeți ultima zi.",
+            "Apăsați „Acordă”. După acea zi dreptul nu mai funcționează, iar în rând apare „expirat”.",
+          ],
+        },
+        {
+          title: "Cum închideți accesul unui angajat plecat",
+          steps: [
+            "Deschideți utilizatorul și apăsați „Dezactivează”.",
+            "Scrieți motivul și confirmați.",
+          ],
+          note: "Angajatul este deconectat imediat de pe toate dispozitivele și nu mai poate intra. Istoricul lui în CRM rămâne. Toate modificările utilizatorului se văd în cardul „Istoric” de jos și în fereastra Audit.",
+        },
+        {
+          title: "Dacă s-a pierdut laptopul sau angajatul e blocat pentru coduri greșite",
+          steps: [
+            "Deschideți utilizatorul și apăsați „Deconectează peste tot”.",
+            "Scrieți motivul și confirmați. La următoarea autentificare se cere din nou codul din e-mail, iar blocarea este ridicată.",
+          ],
+        },
+      ],
+      statuses: [
+        { label: "Activ", text: "Angajatul și-a setat parola și poate intra." },
+        {
+          label: "Invitat",
+          text: "Contul este creat, dar parola nu a fost încă setată prin linkul din e-mail.",
+        },
+        {
+          label: "Dezactivat",
+          text: "Accesul este închis. Rolul și drepturile nu se pot schimba până la reactivare.",
+        },
+      ],
+      mistakes: [
+        {
+          problem: "„Există deja un utilizator cu acest e-mail”.",
+          fix: "Căutați-l: poate este dezactivat. Atunci deschideți-l și apăsați „Reactivează” în loc să creați unul nou.",
+        },
+        {
+          problem: "„Nu vă puteți schimba propriul rol și nu vă puteți acorda drepturi”.",
+          fix: "Propriul acces vi-l schimbă alt administrator. Rugați-l pe el.",
+        },
+        {
+          problem: "La un Administrator Global nu sunt butoanele „Acordă” și „Retrage”.",
+          fix: "Acest rol are mereu toate drepturile, setările individuale nu i se aplică. Excepție fac doar drepturile pentru salarii, care se acordă separat.",
+        },
+      ],
+    },
+    en: {
+      title: "Users",
+      captions: [
+        "Users: tabs, search, filters and the staff list.",
+        "New user: the invitation form.",
+        "A user's page: buttons, role and permissions.",
+      ],
+      purpose:
+        "Here you create the staff accounts of the CRM, give each a role and, when needed, grant or revoke single permissions. From here you also send an invited user their password link and deactivate the account of someone who has left.",
+      access: [
+        "The Administrator and the Global Admin see this window.",
+        "An Administrator can't give or take the Global Admin role, deactivate a Global Admin or grant role management. Only the Global Admin does that.",
+        "Payroll permissions are granted only by the Global Admin, and only to someone else. They are taken away with “Back to role default”, not with a revoke.",
+        "Nobody can change their own role or grant themselves a permission. At least one active user must always keep the right to manage users.",
+      ],
+      screen: [
+        {
+          label: "Users / Roles",
+          text: "The section's tabs. Only the Global Admin sees “Roles”.",
+        },
+        {
+          label: "Search name, email or phone",
+          text: "Finds a staff member by part of the name, work email or number.",
+        },
+        {
+          label: "Role",
+          text: "Filter: show only users with the chosen roles.",
+        },
+        {
+          label: "Status",
+          text: "Filter: Active, Invited or Deactivated.",
+        },
+        {
+          label: "New user",
+          text: "Opens the form for a new staff member.",
+        },
+        {
+          label: "User row",
+          text: "Name, work email, phone, role and status. Press the row to open the user's page.",
+        },
+        {
+          label: "The “New user” form",
+          text: "Name, work email (the login), phone (optional, for signing in by phone), role and language. “Create and send link” creates the user and emails them a link to set their password. The link works for 24 hours.",
+        },
+        {
+          label: "Page buttons",
+          text: "“Edit” changes the name, phone and language (the email can't be changed). “Send a new password link” is there for invited users. “Sign out everywhere” ends every session of an active user and forgets the computers they trusted. “Deactivate” closes their access; a deactivated user has “Reactivate” instead.",
+        },
+        {
+          label: "Change role",
+          text: "The role list in the “Profile” card. After you pick one the CRM asks you to confirm. The default permissions change with the role; individual grants and revokes stay.",
+        },
+        {
+          label: "Permissions",
+          text: "Every CRM permission by section: “From role”, “Individual” (Granted or Revoked, until when, the reason and by whom) and “Has it”. The buttons are “Grant”, “Revoke” and “Back to role default”. A revoke always wins over the role. “Sensitive” marks permissions over money and access, “Grant Only” the payroll ones.",
+        },
+      ],
+      howTo: [
+        {
+          title: "How to add a new staff member",
+          steps: [
+            "Press “New user”.",
+            "Fill in the name and work email, and the phone if you like.",
+            "Pick the role and the language they will see the CRM in.",
+            "Press “Create and send link”. They get an email and set their own password.",
+          ],
+          note: "If the link has expired (24 hours), open the user with the status “Invited” and press “Send a new password link”.",
+        },
+        {
+          title: "How to give a permission for a while, e.g. holiday cover",
+          steps: [
+            "Open the user and find the permission in the “Permissions” card.",
+            "Press “Grant”.",
+            "If you like, write a reason and pick the last day under “Valid through”.",
+            "Press “Grant”. After that day the permission stops by itself and the row shows “expired”.",
+          ],
+        },
+        {
+          title: "How to close the access of someone who has left",
+          steps: ["Open the user and press “Deactivate”.", "Write the reason and confirm."],
+          note: "They are signed out on every device at once and can't sign in again. Their history in the CRM stays. Every change to the user is listed in the “History” card at the bottom of the page and in the Audit window.",
+        },
+        {
+          title: "When a laptop is lost or a user is locked out by wrong codes",
+          steps: [
+            "Open the user and press “Sign out everywhere”.",
+            "Write the reason and confirm. Their next sign-in asks for an emailed code again, and the lockout is lifted.",
+          ],
+        },
+      ],
+      statuses: [
+        { label: "Active", text: "The user has set a password and can sign in." },
+        {
+          label: "Invited",
+          text: "The account exists, but the password hasn't been set from the emailed link yet.",
+        },
+        {
+          label: "Deactivated",
+          text: "Access is closed. The role and permissions can't be changed until the user is reactivated.",
+        },
+      ],
+      mistakes: [
+        {
+          problem: "“A user with this email already exists.”",
+          fix: "Search for them: they may be deactivated. Then open them and press “Reactivate” instead of creating a new user.",
+        },
+        {
+          problem: "“You can't change your own role or grant yourself a permission.”",
+          fix: "Another administrator changes your own access. Ask them.",
+        },
+        {
+          problem: "A Global Admin has no “Grant” or “Revoke” buttons.",
+          fix: "That role always has every permission, so individual settings don't apply to it. The only exception is payroll permissions, which are granted separately.",
+        },
+      ],
+    },
+  },
+};

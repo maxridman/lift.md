@@ -190,6 +190,16 @@ describeWithDb("telegram lift picker", () => {
   }
 
   const lastSent = (chatId: number) => fake.sent.filter((m) => m.chatId === chatId).at(-1)!;
+  /**
+   * The newest message in a chat with a button whose data matches: a card or notice
+   * another step sends to the same chat afterwards doesn't hide the question.
+   */
+  const lastAsking = (chatId: number, data: RegExp) =>
+    fake.sent
+      .filter(
+        (m) => m.chatId === chatId && (m.keyboard ?? []).flat().some((b) => data.test(b.data)),
+      )
+      .at(-1)!;
   /** The Done button of a "why close?" question. */
   /** ADR-088's Done for a card's visit (bot v2 asks the state instead; Done is still taken). */
   const encodeDone = (keyboard: readonly (readonly { data: string }[])[]) =>
@@ -4057,7 +4067,8 @@ describeWithDb("telegram lift picker", () => {
         project_id: twin,
         elevator_id: null,
       });
-      const which = lastSent(INSTALL);
+      // The lift question is the one offering "Whole project" (t:g).
+      const which = lastAsking(INSTALL, /^t:g$/);
       expect(which.text).toContain("Montajului 2");
       expect(which.keyboard!.flat().map((b) => b.data)).toEqual(["t:0", "t:1", "t:g"]);
       const secondAt = which.keyboard!.findIndex((r) => r[0]!.text.includes(secondCode));

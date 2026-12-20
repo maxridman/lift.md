@@ -1,0 +1,161 @@
+"use client";
+
+import { Lightbulb } from "lucide-react";
+import { useSearchParams } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+
+import { Link, usePathname } from "@/i18n/navigation";
+import type { ActionResult } from "@/platform/action";
+import { buttonVariants, callAction, Card, EmptyState, ErrorState, Skeleton, Tabs } from "@/ui";
+
+import type { HelpArticleView } from "../engine/article";
+import { HelpArticle } from "./help-article";
+
+/** The URL parameter that keeps the Help tab open, so a help link can be shared. */
+export const HELP_PARAM = "help";
+
+type Loaded =
+  { state: "error"; requestId: string } | { state: "ready"; article: HelpArticleView | null };
+
+export type LoadHelp = (input: { path: string }) => Promise<ActionResult<HelpArticleView | null>>;
+
+/**
+ * Two tabs above every window (ADR-100, Max: a separate tab, not a side
+ * panel): the window itself and Help. Help shows the window's article in
+ * place of the window, which stays mounted underneath, so going back is
+ * instant and keeps what was typed. The choice lives in `?help=1`, changed
+ * with the History API, so the page is not loaded again.
+ */
+export function HelpTabs({
+  windowLabel,
+  load,
+  canSuggest = false,
+  children,
+}: {
+  windowLabel: string | undefined;
+  load: LoadHelp;
+  /** The reader may send improvement requests (suggestions.submit, ADR-100 part C). */
+  canSuggest?: boolean;
+  children: ReactNode;
+}) {
+  const t = useTranslations("help");
+  const pathname = usePathname();
+  const locale = useLocale();
+  // Fine in the (app) layout, which is dynamic (it reads the session); a static page would need <Suspense>.
+  const params = useSearchParams();
+  const open = params.get(HELP_PARAM) === "1";
+  const [loaded, setLoaded] = useState<Record<string, Loaded>>({});
+  // Keyed by language too: switching language must not show the old language's article.
+  const key = `${locale}:${pathname}`;
+  const current = loaded[key];
+
+  // Paths being fetched now, so a re-render does not fetch twice.
+  const inFlight = useRef(new Set<string>());
+
+  useEffect(() => {
+    if (!open || current || inFlight.current.has(key)) return;
+    const path = pathname;
+    const forKey = key;
+    inFlight.current.add(forKey);
+    void callAction(() => load({ path })).then((result) => {
+      inFlight.current.delete(forKey);
+      setLoaded((m) => ({
+        ...m,
+        [forKey]: result.ok
+          ? { state: "ready", article: result.data }
+          : { state: "error", requestId: result.problem.requestId },
+      }));
+    });
+  }, [open, current, key, pathname, load]);
+
+  // Forgetting the failed result shows the skeleton and lets the effect fetch again.
+  const retry = () =>
+    setLoaded((m) => {
+      const rest = { ...m };
+      delete rest[key];
+      return rest;
+    });
+
+  // The help centre is help itself.
+  if (pathname === "/help" || pathname.startsWith("/help/")) return <>{children}</>;
+
+  const choose = (value: "window" | "help") => {
+    const url = new URL(window.location.href);
+    if (value === "help") url.searchParams.set(HELP_PARAM, "1");
+    else url.searchParams.delete(HELP_PARAM);
+    window.history.pushState(null, "", url);
+  };
+
+  return (
+    <>
+      <Tabs
+        className="-mt-2"
+        panels={false}
+        value={open ? "help" : "window"}
+        onValueChange={choose}
+        items={[
+          { value: "window", label: windowLabel ?? t("tabWindow") },
+          { value: "help", label: t("tabHelp") },
+        ]}
+      />
+      {/* Kept mounted so going back keeps what was typed; inert while hidden, so nothing in it takes focus. */}
+      <div className={open ? "hidden" : "contents"} inert={open}>
+        {children}
+      </div>
+      {open ? (
+        <div
+          data-testid="help-tab"
+          role="tabpanel"
+          aria-label={t("tabHelp")}
+          className="flex flex-col gap-4"
+        >
+          <HelpPanel loaded={current} retry={retry} />
+          {canSuggest ? (
+            <Card className="max-w-4xl" title={t("suggestTitle")} description={t("suggestHint")}>
+              <Link
+                href={suggestHref(pathname, windowLabel)}
+                className={buttonVariants({ variant: "secondary" })}
+                data-testid="help-suggest"
+              >
+                <Lightbulb aria-hidden="true" className="size-4" />
+                {t("suggest")}
+              </Link>
+            </Card>
+          ) : null}
+          <Link href="/help" className="text-body text-primary underline-offset-2 hover:underline">
+            {t("allArticles")}
+          </Link>
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+/** The improvement request form, filled in with this window (ADR-100 part C). */
+export function suggestHref(pathname: string, windowLabel: string | undefined): string {
+  const query = new URLSearchParams({ new: "1", page: pathname });
+  if (windowLabel) query.set("label", windowLabel);
+  return `/suggestions?${query.toString()}`;
+}
+
+function HelpPanel({ loaded, retry }: { loaded: Loaded | undefined; retry: () => void }) {
+  const t = useTranslations("help");
+  if (!loaded) {
+    return (
+      <div aria-busy="true" aria-label={t("loading")} className="flex max-w-4xl flex-col gap-3">
+        <Skeleton className="w-1/3" />
+        <Skeleton rows={3} />
+        <Skeleton shape="block" />
+      </div>
+    );
+  }
+  if (loaded.state === "error") {
+    return <ErrorState title={t("error")} requestId={loaded.requestId} onRetry={retry} />;
+  }
+  if (!loaded.article) {
+    return <EmptyState title={t("none")} description={t("noneHint")} />;
+  }
+  // The window's own h1 is hidden while Help is open, so the article's title is the page heading.
+  return <HelpArticle article={loaded.article} headingLevel={1} />;
+}

@@ -54,6 +54,11 @@ export async function selectUserNames(
 }
 
 /** A user's sign-in email, lowercased; null for an unknown or deactivated user. */
+export async function selectUserCreatedAt(db: DbExecutor, id: string): Promise<Date | null> {
+  const [row] = await db.select({ at: user.createdAt }).from(user).where(eq(user.id, id));
+  return row?.at ?? null;
+}
+
 export async function selectActiveUserEmail(db: DbExecutor, id: string): Promise<string | null> {
   const [row] = await db
     .select({ email: sql<string>`lower(${user.email})` })
