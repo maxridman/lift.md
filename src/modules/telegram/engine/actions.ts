@@ -376,3 +376,42 @@ export function saysRescue(text: string): boolean {
     .at(-1)!;
   return !NEGATED.test(before);
 }
+
+/** A short answer, not a report: longer words are searched or kept as they are. */
+const MAX_NO_LIFT_ANSWER = 60;
+/**
+ * Phrases that answer "which lift?" with "none, it isn't about a lift" (RO,
+ * RU, EN), diacritics folded: a spare part for the office or the stock (Max
+ * 2026-12-20: "Просто запчасть" got "elevator not found").
+ */
+const NO_LIFT = new RegExp(
+  [
+    "(nu|nu e|nu este|nu-i) (un |o )?(lift|ascensor)",
+    "fara (lift|ascensor)",
+    "(doar|numai) (o )?piesa",
+    "(pe|in|pentru) (stoc|depozit)",
+    "не (лифт|для лифта)",
+    "(нет|без) лифта",
+    "(просто|только|это|чисто) (запчаст|детал)",
+    "(на|для) склад",
+    "not (a |an )?(lift|elevator)",
+    "no (lift|elevator)",
+    "(just|only) (a )?(spare )?part",
+  ]
+    .map((phrase) => `(^|[^\\p{L}])${phrase}`)
+    // The part alone, as the whole answer ("Ismail 15, нужна запчасть" names a lift).
+    .concat(["^(запчаст\\p{L}*|piesa( de schimb)?|piese( de schimb)?|spare parts?)$"])
+    .join("|"),
+  "u",
+);
+
+/** True when a short answer says the report is about no lift (a spare part, the stock). */
+export function saysNoLift(text: string): boolean {
+  const words = text.trim();
+  if (!words || words.length > MAX_NO_LIFT_ANSWER) return false;
+  return NO_LIFT.test(
+    fold(words)
+      .replace(/[.!?…]+$/u, "")
+      .trim(),
+  );
+}

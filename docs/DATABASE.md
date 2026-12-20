@@ -849,6 +849,8 @@ CREATE TABLE platform.integration_credential (
 
 **Built in CRM revision 2, T1 (migration `0086_telegram_answers_question`, [ADR-087](DECISIONS.md#adr-087)):** `telegram.message.answers_question` boolean, default false: a typed answer to "which elevator?" (an address, or a code alone). Such a message only picks the elevator; the structurer, the stop reason and the visit's words skip it.
 
+**Built for the bot's private-chat fixes (migration `0105_telegram_forwarded`, [ADR-091](DECISIONS.md#adr-091) amendment 2026-12-20):** `telegram.message.forwarded` boolean, default false: the message was forwarded from someone else (Telegram's `forward_origin`), so the bot answers in the sender's own language, not the forwarded words'.
+
 **Built in CRM revision 2, T1 part 2 (migration `0087_servicing_log_false_call_rescue`, [ADR-087](DECISIONS.md#adr-087)):** `servicing.service_log_entry.kind` also takes `false_call` and `rescue` (`service_log_kind_ck`); both count as a visit on site for the roster.
 
 **Built in CRM revision 2, T2 (migration `0088_telegram_visit_close_reasons`, [ADR-088](DECISIONS.md#adr-088)):** `telegram.visit.close_reason` also takes `done`, `needs_parts`, `will_return`, `other` and `rescue` (`visit_close_reason_ck`; `visit_closed_ck`: `closed_by` is set for every reason but `day_end`); new `reminded_at` (the last "visit still open" reminder).

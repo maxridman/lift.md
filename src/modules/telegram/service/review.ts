@@ -517,8 +517,25 @@ export async function confirmSuggestion(
         default:
           throw new Conflict("kind_not_for_target");
       }
+    } else if (s.targetKind === "none" && s.kind === "part") {
+      // A spare part for no lift (Max 2026-12-20: "just a part", e.g. for the stock): a
+      // purchase request, as a project's part is.
+      const name = data.partName ?? proposal.part_name ?? text;
+      if (!name) throw new Conflict("part_name_required");
+      const { id } = await createRequest(tx, ctx, {
+        origin: "manual",
+        note: text?.slice(0, 2000) ?? null,
+        lines: [
+          {
+            name: name.slice(0, 200),
+            quantity: data.quantity ?? quantityOf(proposal.quantity),
+            unit: data.unit ?? proposal.unit?.trim().slice(0, MAX_UNIT) ?? "buc",
+          },
+        ],
+      });
+      appliedRef = `procurement.purchase_request:${id}`;
     }
-    // A report with no lift or project is only acknowledged (nothing to apply).
+    // Any other report with no lift or project is only acknowledged (nothing to apply).
 
     await updateSuggestion(tx, s.id, {
       status: "confirmed",

@@ -27,7 +27,8 @@ export const MAX_REPORT_CHARS = 8000;
 const KINDS_FOR: Record<TargetKind, readonly SuggestionKind[]> = {
   elevator: ["idle_start", "idle_end", "part", "visit", "other"],
   project: ["progress", "part", "other"],
-  none: ["other"],
+  // A spare part for no lift (the stock): the office's confirm makes a purchase request.
+  none: ["part", "other"],
 };
 
 const nullable = (schema: Record<string, unknown>) => ({ anyOf: [schema, { type: "null" }] });

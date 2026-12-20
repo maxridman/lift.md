@@ -37,7 +37,7 @@ import {
 import { selectTranscript } from "../db/suggestions";
 import { selectOutbound } from "../db/outbound";
 import { causeId } from "../engine/ids";
-import { saysNoPower, saysRescue, saysStopped } from "../engine/actions";
+import { saysNoLift, saysNoPower, saysRescue, saysStopped } from "../engine/actions";
 import { saysMoreThanCode } from "../engine/structure";
 import {
   burstRoot,
@@ -62,7 +62,7 @@ import {
 } from "../schemas";
 import type { InlineKeyboard } from "../ports";
 import { MEDIA_RECEIVED } from "./media-events";
-import { queueMessage } from "./outbound";
+import { queueMessage, retireQuestion } from "./outbound";
 import {
   answerDetail,
   closeFromVoice,
@@ -101,7 +101,8 @@ export type IntakeOutcome =
   | "button"
   | "button_refused"
   | "button_expired"
-  | "action";
+  | "action"
+  | "no_lift";
 
 type Callback = NonNullable<TgUpdate["callback_query"]>;
 
@@ -134,7 +135,8 @@ export async function intakeReport(
   // A location finds lifts; an installation group's reports are about projects.
   if (kind === "location" && chat.context === "installation") return "ignored";
   const text = textOf(message);
-  const sender = await senderOf(step, link, from, { text });
+  const forwarded = message.forward_origin !== undefined;
+  const sender = await senderOf(step, link, from, { text, forwarded });
   if (!sender) return "ignored";
   const { tx } = step;
   const sentAt = new Date(message.date * 1000);
@@ -181,6 +183,21 @@ export async function intakeReport(
     }
   }
   if (kind === "location") return locationReport(step, chat, sender, message, live ?? open, sentAt);
+  // "Just a spare part" or "not a lift" typed to "which lift?" (Max 2026-12-20): the report is
+  // kept with no lift for the office to check, instead of searched as an address.
+  if (
+    live &&
+    (live.step === "pick" || live.step === "search") &&
+    kind === "text" &&
+    !target &&
+    !stickerReplaced &&
+    !opts.quiet &&
+    asksForElevator(live) &&
+    saysNoLift(text)
+  ) {
+    await answerQuestion(step, chat, live, sender, { kind: "none" }, "picked", null);
+    return "no_lift";
+  }
   const typedAnswer = kind === "text" && text.trim().length <= MAX_TYPED_ANSWER;
   const answersByCode =
     !!live && live.step !== "detail" && !!target && !!via && typedAnswer && !opts.quiet;
@@ -262,6 +279,7 @@ export async function intakeReport(
     burstRootId,
     target,
     via,
+    forwarded,
     // An address typed to answer "which lift?" only picks the lift (CRM revision 2 T1):
     // it is never structured into a note on the lift's card.
     // A code typed as the answer is marked too, unless it also says what is wrong.
@@ -400,6 +418,7 @@ export async function replyToWords(
     {
       text: words,
       spokenLanguage: transcript?.language ?? null,
+      forwarded: row.forwarded,
     },
   );
   if (!sender) return "skipped";
@@ -1057,8 +1076,7 @@ async function answerLift(
   const root = await selectMessage(tx, conversation.rootMessageId);
   let clearMessageId = press?.clearMessageId;
   if (!clearMessageId) {
-    const prompt = await selectOutbound(tx, conversation.promptOutboundId);
-    if (prompt?.tgMessageId) clearMessageId = prompt.tgMessageId;
+    clearMessageId = await retireQuestion(tx, conversation.promptOutboundId);
   }
   const target: Target = { kind: "project", projectId: project.id, elevatorId: item?.id ?? null };
   await queueMessage(tx, {
@@ -1094,6 +1112,12 @@ function keyboardOf(options: PickerOptions, t: Translate): InlineKeyboard {
   return [...rows, extras];
 }
 
+/** The open question asks for a lift of the register (not a project, nor a project's lift). */
+function asksForElevator(conversation: ConversationRow): boolean {
+  const parsed = pickerOptionsSchema.safeParse(conversation.options);
+  return parsed.success && parsed.data.list === "elevators";
+}
+
 /** Asks "which lift / project?" and opens (or replaces) the sender's question. */
 async function ask(
   step: IntakeStep,
@@ -1123,10 +1147,14 @@ async function ask(
           ? t("askLift")
           : t("askLiftNoMatch"));
   let clearMessageId = question.clearMessageId;
-  if (clearMessageId === undefined && question.replaces && !question.replaces.closedAt) {
-    // A newer question replaces the open one: its buttons go away.
-    const old = await selectOutbound(step.tx, question.replaces.promptOutboundId);
-    if (old?.tgMessageId) clearMessageId = old.tgMessageId;
+  if (
+    clearMessageId === undefined &&
+    question.replaces &&
+    !question.replaces.closedAt &&
+    question.replaces.promptOutboundId !== causeId(...question.cause)
+  ) {
+    // A newer question replaces the open one: it leaves the chat (or is never sent).
+    clearMessageId = await retireQuestion(step.tx, question.replaces.promptOutboundId);
   }
   await queueMessage(step.tx, {
     cause: question.cause,
@@ -1235,8 +1263,7 @@ async function answerQuestion(
   const root = await selectMessage(tx, conversation.rootMessageId);
   let clearMessageId = press?.clearMessageId;
   if (!clearMessageId) {
-    const prompt = await selectOutbound(tx, conversation.promptOutboundId);
-    if (prompt?.tgMessageId) clearMessageId = prompt.tgMessageId;
+    clearMessageId = await retireQuestion(tx, conversation.promptOutboundId);
   }
   const cause = press ? ["cb", press.callbackId] : ["answered", conversation.promptOutboundId];
   if (target.kind === "elevator" && root) {

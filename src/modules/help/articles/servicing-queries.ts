@@ -70,7 +70,7 @@ export const servicingQueries: HelpArticle = {
             "Если бот всё понял верно, нажмите «Решено» и подтвердите.",
             "Если что-то не так, нажмите на нужный статус, исправьте день, причину, запчасть или заметку и нажмите «Подтвердить». Пустые поля сохраняют то, что понял бот.",
           ],
-          note: "Подтверждённая «Нужна запчасть» появляется в «Запчасти На Одобрение». «Снова работает» завершает открытый простой лифта. Визиты, фото и заметки записываются в историю лифта.",
+          note: "Подтверждённая «Нужна запчасть» появляется в «Запчасти На Одобрение». «Снова работает» завершает открытый простой лифта. Визиты, фото и заметки записываются в историю лифта. Запчасть без лифта (например, для склада) после подтверждения становится заявкой в «Заявках На Закупку».",
         },
         {
           title: "Как отклонить предложение",
@@ -191,7 +191,7 @@ export const servicingQueries: HelpArticle = {
             "Dacă botul a înțeles corect, apăsați „Rezolvat” și confirmați.",
             "Dacă ceva nu e bine, apăsați starea respectivă, corectați ziua, motivul, piesa sau nota și apăsați „Confirmă”. Câmpurile goale păstrează ce a înțeles botul.",
           ],
-          note: "„Piesă necesară” confirmată apare în Piese De Aprobat. „Repus în funcțiune” încheie oprirea deschisă a ascensorului. Vizitele, fotografiile și notele intră în istoricul ascensorului.",
+          note: "„Piesă necesară” confirmată apare în Piese De Aprobat. „Repus în funcțiune” încheie oprirea deschisă a ascensorului. Vizitele, fotografiile și notele intră în istoricul ascensorului. O piesă fără ascensor (de exemplu pentru depozit) devine, după confirmare, o cerere în Cereri De Achiziție.",
         },
         {
           title: "Cum respingeți o sugestie",
@@ -309,7 +309,7 @@ export const servicingQueries: HelpArticle = {
             "If the bot understood it right, click “Resolved” and confirm.",
             "If something is wrong, click that status, correct the day, reason, part or note, and click “Confirm”. Empty fields keep what the bot understood.",
           ],
-          note: "A confirmed “Part needed” appears in Parts To Approve. “Back in service” ends the elevator's open stop. Visits, photos and notes go into the elevator's history.",
+          note: "A confirmed “Part needed” appears in Parts To Approve. “Back in service” ends the elevator's open stop. Visits, photos and notes go into the elevator's history. A spare part with no elevator (for the stock, say) becomes a request in Purchase Requests once confirmed.",
         },
         {
           title: "How to reject a suggestion",

@@ -81,6 +81,8 @@ export async function insertMessage(
     via: TargetVia | null;
     /** Typed words answering "which lift?": never structured into a note (ADR-087). */
     answersQuestion?: boolean;
+    /** Forwarded from someone else: replies use the sender's own language. */
+    forwarded?: boolean;
   },
 ): Promise<boolean> {
   const { target, via, ...rest } = row;

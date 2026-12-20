@@ -4230,7 +4230,7 @@
     "askLiftNoMatch": "Despre ce ascensor este vorba? Trimiteți locația 📍, codul sau linkul de pe autocolantul QR (de exemplu BO 1234 P 2), ori scrieți sau spuneți vocal adresa.",
     "askProject": "Despre ce proiect este vorba?",
     "askSearch": "Scrieți adresa, clientul sau codul liftului (de exemplu BO 1234 P 2).",
-    "searchNone": "Nu am găsit niciun lift. Încercați altă adresă sau codul liftului.",
+    "searchNone": "Nu am găsit niciun lift. Încercați altă adresă sau codul liftului. Dacă nu e despre un lift (de exemplu o piesă de schimb), scrieți „fără lift”.",
     "buttonOther": "Altul…",
     "buttonNotLift": "Nu e un lift",
     "buttonLift": "E un lift",

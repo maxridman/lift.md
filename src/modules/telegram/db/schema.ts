@@ -261,6 +261,11 @@ export const message = telegramSchema.table(
      * the lift and are never a note for the office (CRM revision 2 T1, ADR-087).
      */
     answersQuestion: boolean("answers_question").notNull().default(false),
+    /**
+     * Forwarded from someone else (Max 2026-12-20): the words are not the
+     * sender's own, so the bot answers in the sender's language, not theirs.
+     */
+    forwarded: boolean().notNull().default(false),
     /** When the structurer turned the text or transcript into suggestions (phase 6); once only. */
     structuredAt: timestamp("structured_at", { withTimezone: true }),
     /** A worker is calling the model for it (a lease: one paid call at a time; phase 6). */

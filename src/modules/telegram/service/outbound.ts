@@ -68,6 +68,25 @@ export async function queueMessage(tx: DbExecutor, message: QueuedMessage): Prom
 }
 
 /**
+ * The bot's earlier question leaves the chat because it was answered or a
+ * newer one replaces it (Max 2026-12-20: questions were left behind when
+ * several forwarded messages were answered at once). Returns the Telegram
+ * message to delete. A question not sent yet is withdrawn, so it never
+ * appears; it hands on what it would itself have cleared. One being sent
+ * right now is deleted by `sendOutbound` as soon as Telegram has it.
+ */
+export async function retireQuestion(
+  tx: DbExecutor,
+  outboundId: string,
+): Promise<number | undefined> {
+  const row = await lockOutbound(tx, outboundId);
+  if (!row) return undefined;
+  if (row.sentAt || row.failedAt) return row.tgMessageId ?? undefined;
+  await markSent(tx, row.id, null, new Date());
+  return row.clearMessageId ?? undefined;
+}
+
+/**
  * Worker handler for `telegram.outbound.queued.v1` (the message was decided
  * by an authorized change). A transient error (network, 429, 5xx) is thrown
  * for pg-boss to retry; a permanent refusal (blocked, removed, chat gone)
@@ -122,10 +141,21 @@ export async function sendOutbound(
     });
     return { outcome: "failed" };
   }
-  await db.transaction(async (tx) => {
+  const withdrawn = await db.transaction(async (tx) => {
     const locked = await lockOutbound(tx, row.id);
-    if (locked && !locked.sentAt) await markSent(tx, row.id, messageId, now());
+    if (locked && !locked.sentAt) {
+      await markSent(tx, row.id, messageId, now());
+      return false;
+    }
+    // Withdrawn while it was on its way (`retireQuestion`): it leaves the chat again.
+    return locked?.tgMessageId == null;
   });
+  if (withdrawn) {
+    await deps.gateway
+      .deleteMessage(row.tgChatId, messageId)
+      .catch(() => deps.gateway.clearKeyboard(row.tgChatId, messageId))
+      .catch(() => undefined);
+  }
   return { outcome: "sent" };
 }
 

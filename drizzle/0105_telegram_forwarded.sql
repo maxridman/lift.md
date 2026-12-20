@@ -1,0 +1,1 @@
+ALTER TABLE "telegram"."message" ADD COLUMN "forwarded" boolean DEFAULT false NOT NULL;

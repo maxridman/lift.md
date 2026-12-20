@@ -49,6 +49,8 @@ export const tgMessageSchema = z.looseObject({
   media_group_id: z.string().max(64).optional(),
   // The message this one replies to (an answer to an office question, ADR-090).
   reply_to_message: z.looseObject({ message_id: tgId }).optional(),
+  // Forwarded from someone else: whose words they are (the bot answers the forwarder's language).
+  forward_origin: z.looseObject({ type: z.string().max(32) }).optional(),
   // A group became a supergroup: the old chat says where it went, the new one where it came from.
   migrate_to_chat_id: tgId.optional(),
   migrate_from_chat_id: tgId.optional(),

@@ -14,6 +14,7 @@ import {
 } from "../engine/understand";
 import type { FieldReportStructurer } from "../ports";
 import { replyKind, replyToWords } from "./intake";
+import { replyLocale } from "./sender";
 import { spendPaid } from "./structure";
 
 /**
@@ -48,11 +49,13 @@ export async function understandMessage(
   if (!row || row.status !== "awaiting_target" || !row.userId) return { outcome: "skipped" };
 
   const parts = [row.text?.trim() ?? ""];
+  let spokenLanguage: string | null = null;
   if (SPOKEN.has(row.kind)) {
     const transcript = await selectTranscript(db, row.id);
     // The transcript's own event runs this again.
     if (!transcript) return { outcome: "waiting" };
     parts.push(transcript.text.trim());
+    spokenLanguage = transcript.language ?? null;
   }
   const words = parts.filter(Boolean).join("\n");
   // Only words the bot will answer reach the paid model (checked again under locks).
@@ -63,7 +66,10 @@ export async function understandMessage(
   // Past today's limit the bot answers from the raw words.
   if (deps.understander && words && (await spendPaid(db, row.tgUserId, "llm", now()))) {
     const link = await selectLiveLinkByTg(db, row.tgUserId);
-    const locale = linkLocale(link);
+    // The problem is said back in the reply's own language (`replyToWords`), never another.
+    const locale = link
+      ? replyLocale(link, { text: words, spokenLanguage, forwarded: row.forwarded })
+      : linkLocale(link);
     try {
       const result = await deps.understander.structure({
         system: UNDERSTAND_PROMPT,
