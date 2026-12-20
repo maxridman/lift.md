@@ -23,7 +23,8 @@ import { SHOTS, type ShotContext } from "./shots";
  * src/modules/help/screens/<article>.json. Run it against a LOCAL demo
  * database only (`pnpm db:seed`): it signs in as a fresh first admin, which
  * retires the database's other admins. `HELP_ARTICLES=stops,parts` takes only
- * those articles. A missing marker is reported at the end and that article's
+ * those articles; `HELP_DEBUG=1` saves a picture of a failed step to the temp
+ * folder. A missing marker is reported at the end and that article's
  * record is not written, so one broken shot doesn't lose the others. See
  * docs/TESTING.md.
  */
@@ -45,6 +46,8 @@ const MARKER_MS = 5_000;
 /** How long one click or wait of a shot may take. */
 const STEP_MS = 15_000;
 const ONLY = (process.env.HELP_ARTICLES ?? "").split(",").filter(Boolean);
+const unknown = ONLY.filter((a) => !SHOTS.some((s) => s.article === a));
+if (unknown.length) throw new Error(`HELP_ARTICLES names no shots: ${unknown.join(", ")}`);
 const TAKEN = SHOTS.filter((s) => ONLY.length === 0 || ONLY.includes(s.article));
 const round = (v: number) => Math.round(v * 10_000) / 10_000;
 
@@ -106,7 +109,7 @@ test("help screenshots", async ({ browser }) => {
   await login.close();
 
   const files = new Map<string, HelpScreenFile>();
-  const problems: string[] = [];
+  const problems: { article: string; message: string }[] = [];
   for (const device of HELP_DEVICES) {
     const ctx = await context(browser, device, state);
     for (const locale of HELP_LOCALES) {
@@ -119,7 +122,8 @@ test("help screenshots", async ({ browser }) => {
           await p.goto(`/${locale}${shot.path(c)}`, { waitUntil: "networkidle" });
           await shot.prepare?.(c);
         } catch (error) {
-          problems.push(`${where}: ${(error as Error).message.split("\n")[0]}`);
+          const message = error instanceof Error ? error.message : String(error);
+          problems.push({ article: shot.article, message: `${where}: ${message.split("\n")[0]}` });
           if (process.env.HELP_DEBUG)
             await p.screenshot({
               path: path.join(
@@ -140,7 +144,11 @@ test("help screenshots", async ({ browser }) => {
             .catch(() => null);
           if (!box) {
             // A phone layout may hide a part; on a desktop every named part must be there.
-            if (device === "desktop") problems.push(`${where}: marker ${m.n} not found`);
+            if (device === "desktop")
+              problems.push({
+                article: shot.article,
+                message: `${where}: marker ${m.n} not found`,
+              });
             continue;
           }
           const x0 = Math.max(0, box.x);
@@ -178,11 +186,17 @@ test("help screenshots", async ({ browser }) => {
     }
     await ctx.close();
   }
-  const broken = new Set(problems.map((p) => p.split("/")[0]));
+  // A broken article keeps its old record; its new pictures must be retaken before a commit.
+  const broken = new Set(problems.map((p) => p.article));
   for (const [article, record] of files) {
     if (broken.has(article)) continue;
     const file = path.join(ROOT, "src", "modules", "help", "screens", `${article}.json`);
     writeFileSync(file, `${JSON.stringify(record, null, 2)}\n`);
   }
-  if (problems.length) throw new Error(`help screenshots incomplete:\n${problems.join("\n")}`);
+  if (problems.length)
+    throw new Error(
+      `help screenshots incomplete (retake these articles before committing):\n${problems
+        .map((p) => p.message)
+        .join("\n")}`,
+    );
 });

@@ -14,10 +14,8 @@ import type { ShotContext, ShotDefinition } from "../shots";
  */
 
 const NO_MATCH = "/m?lift=zzzz";
-type Messages = { field: { openLift: string }; shell: { user: { open: string } } } & Record<
-  string,
-  any
->;
+/** The two message keys these shots read to tell the account's language. */
+type Messages = { field: { openLift: string }; shell: { user: { open: string } } };
 const read = (l: string): Messages =>
   JSON.parse(readFileSync(path.join(process.cwd(), "messages", `${l}.json`), "utf8")) as Messages;
 const MESSAGES = { ro: read("ro"), ru: read("ru"), en: read("en") } as const;

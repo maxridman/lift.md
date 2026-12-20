@@ -20,6 +20,7 @@ export const elevators: HelpArticle = {
         "Здесь все лифты, эскалаторы и другое оборудование, которое мы обслуживаем, с домом, клиентом, договором и состоянием. Страница лифта собирает всё о нём в одном месте: данные оборудования, QR-наклейку, карту, техников, визиты, запчасти и задачи.",
       access: [
         "Список и страницу лифта видят все сотрудники. Ежемесячную оплату видят только Бухгалтерия, Руководство и Главный Администратор.",
+        "Какие блоки есть на странице лифта, зависит от ваших прав: историю обслуживания, техников и отметку о простое видят те, у кого есть доступ к обслуживанию; заявки на закупку видят те, у кого есть доступ к закупкам; задачи видят те, кто работает с задачами; карту видят те, у кого есть доступ к карте лифтов; блок «История» видят те, у кого есть доступ к журналу изменений. Если блока нет, у вас нет на него права.",
         "Менять данные лифта («Изменить») могут Руководитель Обслуживания и Монтаж. Сами лифты добавляются на странице клиента, в его доме.",
         "Фото и метку на карте меняют Администратор, Руководитель Обслуживания, Техник и Монтаж.",
         "Выпускать, печатать и заменять QR-наклейки могут Администратор и Руководитель Обслуживания. Только они видят картинку наклейки и адрес в коде.",
@@ -40,7 +41,7 @@ export const elevators: HelpArticle = {
         },
         {
           label: "Строка лифта",
-          text: "Код, адрес, клиент, оборудование, тип здания, договор, ежемесячная оплата (если вам её видно) и состояние. Любой столбец сортируется. Нажмите на строку, чтобы открыть лифт.",
+          text: "Код, адрес, клиент, оборудование, тип здания, договор, ежемесячная оплата (если вам её видно) и состояние. Любой столбец сортируется. Список показывает и сортирует только первые 5 000 совпадений; если их больше, вверху есть предупреждение, уточните поиск или фильтры. Нажмите на строку, чтобы открыть лифт.",
         },
         {
           label: "Шапка лифта",
@@ -155,6 +156,7 @@ export const elevators: HelpArticle = {
         "Aici sunt toate ascensoarele, scările rulante și celelalte echipamente pe care le deservim, cu blocul, clientul, contractul și starea. Pagina ascensorului adună totul într-un loc: datele echipamentului, stickerul QR, harta, tehnicienii, vizitele, piesele și sarcinile.",
       access: [
         "Lista și pagina ascensorului le văd toți angajații. Plata lunară o văd doar Contabilitate, Conducere și Administratorul Global.",
+        "Ce panouri are pagina ascensorului depinde de drepturile dvs.: istoricul deservirii, tehnicienii și semnul de oprire îi văd cei cu acces la deservire; cererile de achiziție, cei cu acces la achiziții; sarcinile, cei care lucrează cu sarcini; harta, cei cu acces la harta ascensoarelor; panoul „Istoric”, cei cu acces la jurnalul schimbărilor. Dacă un panou lipsește, nu aveți dreptul la el.",
         "Datele ascensorului („Editează”) le schimbă Șef Deservire și Montaj. Ascensoarele noi se adaugă pe pagina clientului, în blocul lui.",
         "Poza și pinul de pe hartă le schimbă Administrator, Șef Deservire, Tehnician și Montaj.",
         "Stickerele QR le emit, le tipăresc și le înlocuiesc Administrator și Șef Deservire. Doar ei văd imaginea stickerului și adresa din cod.",
@@ -175,7 +177,7 @@ export const elevators: HelpArticle = {
         },
         {
           label: "Rândul ascensorului",
-          text: "Codul, adresa, clientul, echipamentul, tipul clădirii, contractul, plata lunară (dacă o vedeți) și starea. Orice coloană se poate sorta. Apăsați rândul pentru a deschide ascensorul.",
+          text: "Codul, adresa, clientul, echipamentul, tipul clădirii, contractul, plata lunară (dacă o vedeți) și starea. Orice coloană se poate sorta. Lista afișează și sortează doar primele 5.000 de rezultate; dacă sunt mai multe, sus apare un avertisment, restrângeți căutarea sau filtrele. Apăsați rândul pentru a deschide ascensorul.",
         },
         {
           label: "Antetul ascensorului",
@@ -290,6 +292,7 @@ export const elevators: HelpArticle = {
         "Here are all the elevators, escalators and other equipment we service, with building, client, contract and status. An elevator's page gathers everything about it in one place: equipment data, the QR sticker, the map, technicians, visits, parts and tasks.",
       access: [
         "Every staff member sees the list and the elevator pages. Only Accounting, Management and the Global Admin see the monthly fee.",
+        "Which cards an elevator's page shows depends on your rights: service history, technicians and the stop mark need access to servicing; purchase requests need access to procurement; tasks need access to work on tasks; the map needs access to the elevator map; the History card needs access to the change log. If a card is missing, you don't have the right to it.",
         "Head Of Servicing and Installation change an elevator's data (Edit). New elevators are added on the client's page, in its building.",
         "Administrator, Head Of Servicing, Technician and Installation change the photo and the map pin.",
         "Administrator and Head Of Servicing issue, print and replace QR stickers. Only they see the sticker picture and the address in the code.",
@@ -310,7 +313,7 @@ export const elevators: HelpArticle = {
         },
         {
           label: "Elevator row",
-          text: "Code, address, client, equipment, building type, contract, monthly fee (if you may see it) and status. Every column sorts. Click the row to open the elevator.",
+          text: "Code, address, client, equipment, building type, contract, monthly fee (if you may see it) and status. Every column sorts. The list shows and sorts only the first 5,000 matches; when there are more, a warning shows at the top, so narrow the search or filters. Click the row to open the elevator.",
         },
         {
           label: "Elevator header",
