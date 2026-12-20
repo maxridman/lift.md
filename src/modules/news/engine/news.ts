@@ -77,12 +77,13 @@ export const postKey = (id: string) => `post:${id}`;
 export const READ_KEY =
   /^(post:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|version:[a-z0-9.]{1,20}#\d{1,4})$/;
 
+/** Newest first: by date, then by name with numbers compared as numbers (update 10 after 9). */
+const newestRelease = (a: Release, b: Release) =>
+  b.date.localeCompare(a.date) || b.name.localeCompare(a.name, "en", { numeric: true });
+
 /** The newest version first (by date, then name). */
 export function latestRelease(releases: readonly Release[]): Release | null {
-  return (
-    [...releases].sort((a, b) => b.date.localeCompare(a.date) || b.name.localeCompare(a.name))[0] ??
-    null
-  );
+  return [...releases].sort(newestRelease)[0] ?? null;
 }
 
 export interface FeedPost {
@@ -121,7 +122,11 @@ export function mergeFeed<P extends FeedPost>(
     })),
   ];
   const pinned = (e: FeedEntry<P>) => (e.type === "post" && e.pinned ? 1 : 0);
-  return entries.sort((a, b) => pinned(b) - pinned(a) || b.at.getTime() - a.at.getTime());
+  const sameDay = (a: FeedEntry<P>, b: FeedEntry<P>) =>
+    a.type === "release" && b.type === "release" ? newestRelease(a.release, b.release) : 0;
+  return entries.sort(
+    (a, b) => pinned(b) - pinned(a) || b.at.getTime() - a.at.getTime() || sameDay(a, b),
+  );
 }
 
 /** What a save does to a post's status, or why it may not (null status: refused). */

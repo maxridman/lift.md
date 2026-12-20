@@ -17,6 +17,17 @@ describe("release notes", () => {
     }
   });
 
+  it("gives every update its own version, YYYY.MM.DD.N on its own day, listed in order", () => {
+    for (const r of RELEASES) {
+      const m = /^(\d{4})\.(\d{2})\.(\d{2})\.([1-9]\d?)$/.exec(r.name);
+      expect(m, r.name).not.toBeNull();
+      expect(`${m![1]}-${m![2]}-${m![3]}`, r.name).toBe(r.date);
+    }
+    const order = RELEASES.map((r) => r.name);
+    const sorted = [...order].sort((a, b) => a.localeCompare(b, "en", { numeric: true }));
+    expect(order).toEqual(sorted);
+  });
+
   it("writes every change in all three languages, in a known section, with unique ids", () => {
     for (const r of RELEASES) {
       const ids = r.items.map((i) => i.id);

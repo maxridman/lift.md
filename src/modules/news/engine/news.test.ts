@@ -50,6 +50,14 @@ describe("releases", () => {
     ).toBe("next");
     expect(latestRelease([])).toBeNull();
   });
+
+  it("counts a day's updates as numbers, so update 10 is newer than update 9", () => {
+    expect(
+      latestRelease([release("2026.12.20.9", "2026-12-20"), release("2026.12.20.10", "2026-12-20")])
+        ?.name,
+    ).toBe("2026.12.20.10");
+    expect(READ_KEY.test("version:2026.12.20.10#3")).toBe(true);
+  });
 });
 
 describe("mergeFeed", () => {
@@ -83,6 +91,19 @@ describe("mergeFeed", () => {
     ]);
     expect(feed[0]).toMatchObject({ type: "post", pinned: true });
     expect(feed[3]).toMatchObject({ type: "post", pinned: false });
+  });
+
+  it("keeps every update of a day, newest first", () => {
+    const feed = mergeFeed(
+      ["1", "2", "10"].map((n) => release(`2026.12.20.${n}`, "2026-12-20")),
+      [],
+      "2026-12-21",
+    );
+    expect(feed.map((e) => (e.type === "release" ? e.release.name : ""))).toEqual([
+      "2026.12.20.10",
+      "2026.12.20.2",
+      "2026.12.20.1",
+    ]);
   });
 });
 

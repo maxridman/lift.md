@@ -207,7 +207,11 @@ export async function getRelease(
     .regex(/^[a-z0-9.]{1,20}$/)
     .parse(input.name);
   const by = actingUser(ctx, READ);
-  const release = releasesOf(deps).find((r) => r.name === name);
+  // "next" was the one growing version before each update got its own (2026-12-20); old links open the newest.
+  const release =
+    name === "next"
+      ? latestRelease(releasesOf(deps))
+      : releasesOf(deps).find((r) => r.name === name);
   if (!release) throw new NotFound();
   const numbers = [...new Set(release.items.flatMap((i) => i.suggestions ?? []))];
   const [read, suggested] = await Promise.all([

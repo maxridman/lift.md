@@ -1,5 +1,24 @@
 import type { Release } from "../engine/news";
-import { next } from "./next";
+import { v20261220_1 } from "./2026-12-20-1";
+import { v20261220_2 } from "./2026-12-20-2";
+import { v20261220_3 } from "./2026-12-20-3";
+import { v20261220_4 } from "./2026-12-20-4";
+import { v20261220_5 } from "./2026-12-20-5";
+import { v20261220_6 } from "./2026-12-20-6";
+import { v20261220_7 } from "./2026-12-20-7";
 
-/** Every CRM version note (ADR-100), newest last; the feed sorts them by date. */
-export const RELEASES: readonly Release[] = [next];
+/**
+ * Every CRM update's notes (ADR-100), oldest first: one news item per update,
+ * so earlier updates stay in the feed. A PR that changes what users see adds
+ * a new file `YYYY-MM-DD-N.ts` (version `YYYY.MM.DD.N`, N counting that day's
+ * updates from 1) with its lines in ro, ru and en, and lists it last here.
+ */
+export const RELEASES: readonly Release[] = [
+  v20261220_1,
+  v20261220_2,
+  v20261220_3,
+  v20261220_4,
+  v20261220_5,
+  v20261220_6,
+  v20261220_7,
+];
