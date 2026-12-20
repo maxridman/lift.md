@@ -80,7 +80,7 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 | [091](#adr-091) | Telegram bot v2, maintenance group: visits inherit unnamed messages, close flow В работе / Не работает, notes and model status in the history at once, 20:00 auto close, chat cleanup | Accepted (Max, 2026-12-18) |
 | [092](#adr-092) | Telegram bot v2, installation group: project then its lift, three buttons (progress, problem, materials) | Accepted (Max, 2026-12-18) |
 | [093](#adr-093) | Telegram bot v2, tasks: Take it on (in progress), Reassign from Telegram, a task to oneself by @mention | Accepted (Max, 2026-12-18) |
-| [098](#adr-098) | Own mail server: Stalwart on an EU VPS (Hetzner), the CRM Mail module as the company webmail through JMAP, leaving Google Workspace mail | Proposed (2026-12-19, awaiting Max) |
+| [098](#adr-098) | Own mail server: Stalwart on an EU VPS (Hetzner), the CRM Mail module as the company webmail through JMAP, leaving Google Workspace mail | Parked (Max, 2026-12-20): stay on Google Workspace |
 
 ---
 
@@ -887,7 +887,7 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 
 ### ADR-098
 
-**Own mail server (Stalwart) with the CRM as the company webmail.** Proposed 2026-12-19, awaiting Max (he asked for "own mail server", then "i meant u can engineer ur own" webmail). Plan: [own-mail-server.plan.md](../.claude/plans/own-mail-server.plan.md). Partly supersedes [ADR-065](#adr-065) (Gmail becomes a migration-only provider) and amends [ADR-064](#adr-064) (platform mail no longer through the Workspace SMTP relay).
+**Own mail server (Stalwart) with the CRM as the company webmail.** **Parked by Max 2026-12-20 ("Yes park it"): stay on Google Workspace for go-live; if saving money matters, revisit about 3 months after go-live with hosted Migadu Standard (about USD 290 a year, IMAP connector for CRM Mail) rather than a self-run server. Kept as reference.** Proposed 2026-12-19 (he asked for "own mail server", then "i meant u can engineer ur own" webmail). Plan: [own-mail-server.plan.md](../.claude/plans/own-mail-server.plan.md). Partly supersedes [ADR-065](#adr-065) (Gmail becomes a migration-only provider) and amends [ADR-064](#adr-064) (platform mail no longer through the Workspace SMTP relay).
 
 - **Server.** Stalwart 1.0.x Community (AGPL), one Docker container on a Hetzner Cloud CPX22 in Helsinki (EU), `mail.lift.md` with PTR, SPF, DKIM, DMARC stepped to `reject`, MTA-STS, TLS-RPT, autoconfig. Config and runbook in the repo; any VPS with port 25 works. Not Railway: no inbound port 25, no reverse DNS. Hetzner opens outgoing port 25 only after one month and a paid first invoice, so the server is ordered early.
 - **Webmail.** No third-party webmail. The M9 Mail module becomes the webmail: its port is made provider-neutral and a JMAP adapter (`fetch`, no SDK) talks to Stalwart with a per-mailbox OAuth refresh token from Stalwart's own OAuth server, sealed with `CREDENTIALS_MASTER_KEY`. Not impersonation (one credential reading every mailbox, rejected as domain-wide delegation was in ADR-065). Phones use IMAP/SMTP as a second way in.

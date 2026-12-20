@@ -485,7 +485,7 @@ Plan: [audit-log-page.plan.md](../.claude/plans/audit-log-page.plan.md), confirm
 
 **Outcome:** company mail runs on our own Stalwart server and staff read and send it in the CRM's Mail module; Google Workspace mail is switched off without losing mail.
 
-**Plan:** [own-mail-server.plan.md](../.claude/plans/own-mail-server.plan.md), proposed 2026-12-19, awaiting Max ([ADR-098](DECISIONS.md#adr-098)).
+**Plan:** [own-mail-server.plan.md](../.claude/plans/own-mail-server.plan.md), proposed 2026-12-19, **parked by Max 2026-12-20** (stay on Google; maybe Migadu after go-live) ([ADR-098](DECISIONS.md#adr-098)).
 
 **Acceptance criteria (proposed):**
 - [ ] 1. `mail.lift.md` passes external checks: PTR matches, SPF, DKIM and DMARC pass, MTA-STS and TLS-RPT valid, no listing in Spamhaus, Barracuda or UCEPROTECT L1. *(mail-tester score 10/10; DMARC report with 100 % aligned)*

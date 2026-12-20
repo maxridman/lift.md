@@ -1,6 +1,6 @@
 # Own mail server (Stalwart) with the CRM as webmail
 
-**Status:** proposed 2026-12-19, awaiting Max. Nothing is bought, no server exists, no DNS record or CRM code changed. Proposed decision: [ADR-098](../../docs/DECISIONS.md#adr-098). Roadmap: [Own mail server](../../docs/ROADMAP.md#own-mail-server-stalwart-adr-098).
+**Status:** parked. Parked by Max 2026-12-20 ("Yes park it"): stay on Google Workspace for go-live; if saving money matters, revisit about 3 months after go-live with hosted Migadu Standard (about USD 290 a year, IMAP connector for CRM Mail) rather than a self-run server. Kept as reference. Originally proposed 2026-12-19. Nothing is bought, no server exists, no DNS record or CRM code changed. Proposed decision: [ADR-098](../../docs/DECISIONS.md#adr-098). Roadmap: [Own mail server](../../docs/ROADMAP.md#own-mail-server-stalwart-adr-098).
 
 **Asked by Max, 2026-12-19:** "own mail server"; then "webmail not included" and "i meant u can engineer ur own": no Roundcube or SnappyMail container; the CRM Mail module (M9) becomes the company's webmail. This plan replaces the Phase 5 note "stay on Google Workspace, no own mail server" (Max, 2026-12-13) once approved.
 
