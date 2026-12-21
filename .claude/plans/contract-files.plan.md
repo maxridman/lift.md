@@ -14,7 +14,7 @@ Max's rule (2026-12-21): **the November statements of works are the source of tr
 
 - 620 of the 835 files are maintenance contracts (drafts, versions and PDF copies included), about 370 distinct contract numbers, 88 files with no readable number.
 - Of the 208 contracts in the November acts, **180 have a file in the archive**; 120 of them state exactly the same monthly sum as the acts. 28 contracts in the acts have no file (listed in `dogovory-iz-arhiva-v1.xlsx`).
-- Max's answers (2026-12-21 14:32 UTC): former clients (in the archive, not in the acts) are created as former clients with a terminated contract and no billing; where a developer signed but the act names an owners' association (APC), the APC is the client; prices come from the acts; **only current contracts get a file** (no superseded versions); **everything without a contract file is highlighted orange**. Still open: the 4 new 2026 contracts not in the November acts (default: not added until they appear in an act).
+- Max's answers (2026-12-21 14:32 UTC): former clients (in the archive, not in the acts) are created as former clients with a terminated contract and no billing; where a developer signed but the act names an owners' association (APC), the APC is the client; prices come from the acts; **only current contracts get a file** (no superseded versions); **everything without a contract file is highlighted orange**. The 4 new 2026 contracts not in the November acts (798, 809, 810, 820): Max 14:35 UTC "Занеси их но без актов, тоже оранжевым. Чтобы был вопрос и понимание" (item 7).
 
 ## Scope
 
@@ -25,6 +25,8 @@ Max's rule (2026-12-21): **the November statements of works are the source of tr
 
 5. **Orange highlight for missing contracts (Max).** Rows of the contracts, clients and elevators lists whose current servicing contract has no file get a left orange bar and a "No contract" badge, with a filter "Without contract file"; the contract page shows an orange "Contract file missing" notice. The colour uses the `warning` token (#8F5500 / #FDF1DC; dark #F0B45A / #3A2E1A), not `stationary`, which already means "Out of Service" on the Elevator Board.
 6. **Former clients (Max: "Ок").** About 64 clients from the archive that are not in the acts: client (name, IDNO, address from the contract), a terminated servicing contract with its file, marked former; no buildings, elevators or fees, so they never bill. Loaded through the existing register import as a separate file after the main import, after a dry run (if the import template cannot yet mark a contract terminated or a client former, the build adds that column).
+
+7. **Contracts with no act (Max).** The 4 new 2026 contracts are loaded with client, building, elevator, fee and file from the contract text, but as status `draft`, so billing never includes them; they carry their own orange marker "Not in the acts: clarify" (same `warning` colour, different label and filter) until someone in the office sets them active or removes them. The build verifies that billing skips `draft` contracts and adds the guard and test if it does not.
 
 Not in scope: reading current contract data into the register (Max's rule), older versions, letters and other documents, OCR of the 3 scanned PDFs and 17 photos.
 
@@ -53,8 +55,9 @@ Not in scope: reading current contract data into the register (Max's rule), olde
 2. At most one live signed copy per contract (database constraint test).
 3. After the main import every contract shows the orange marker; after the bulk upload of the prepared folder the "Without contract file" filter lists exactly the 28 contracts that have no file, and only they (with their clients and elevators) stay orange.
 4. Bulk tab: after the v3 import, the prepared folder previews as 180 contracts matched and 0 unknown numbers; confirm attaches them; dropping the same folder again attaches nothing twice.
-5. Every add, mark and remove writes an audit row (integration test).
-6. All quality gates pass: lint, format, typecheck, i18n, sql check, unit, integration, build, e2e for the new flow.
+5. The 4 draft contracts appear with the "Not in the acts" marker and produce no statement or invoice in a billing run (integration test).
+6. Every add, mark and remove writes an audit row (integration test).
+7. All quality gates pass: lint, format, typecheck, i18n, sql check, unit, integration, build, e2e for the new flow.
 
 ## Risks
 
