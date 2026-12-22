@@ -72,7 +72,12 @@ export { ShellProvider, useDensity, usePermissions, useShell } from "./layout/sh
 export { type ShellUser } from "./layout/user-menu";
 
 // Data display
-export { DataTable, type BulkAction, type DataTableColumn } from "./data/data-table/data-table";
+export {
+  DataTable,
+  type BulkAction,
+  type DataTableColumn,
+  type RowTone,
+} from "./data/data-table/data-table";
 export * from "./data/data-table/state/table-state";
 export {
   countQuery,

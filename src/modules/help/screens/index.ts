@@ -11,6 +11,7 @@ import tasks from "./tasks.json";
 import clients from "./clients.json";
 import elevators from "./elevators.json";
 import contracts from "./contracts.json";
+import contractFiles from "./contract-files.json";
 import projects from "./projects.json";
 import purchaseRequests from "./purchase-requests.json";
 import phone from "./phone.json";
@@ -70,6 +71,7 @@ export const HELP_SCREENS: Readonly<Record<string, HelpScreenFile>> = {
   clients: clients as HelpScreenFile,
   elevators: elevators as HelpScreenFile,
   contracts: contracts as HelpScreenFile,
+  "contract-files": contractFiles as HelpScreenFile,
   projects: projects as HelpScreenFile,
   "purchase-requests": purchaseRequests as HelpScreenFile,
   phone: phone as HelpScreenFile,

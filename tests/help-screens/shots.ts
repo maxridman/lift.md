@@ -8,6 +8,7 @@ import { mailShots } from "./shots/mail";
 import { mapShots } from "./shots/map";
 import { companiesShots } from "./shots/companies";
 import { registerImportShots } from "./shots/register-import";
+import { contractFilesShots } from "./shots/contract-files";
 import { registerChangesShots } from "./shots/register-changes";
 import { servicingRosterShots } from "./shots/servicing-roster";
 import { installationRosterShots } from "./shots/installation-roster";
@@ -135,6 +136,7 @@ export const SHOTS: readonly ShotDefinition[] = [
   ...mapShots,
   ...companiesShots,
   ...registerImportShots,
+  ...contractFilesShots,
   ...registerChangesShots,
   ...servicingRosterShots,
   ...installationRosterShots,

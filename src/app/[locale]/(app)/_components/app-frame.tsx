@@ -227,7 +227,7 @@ export function AppFrame({
             label: t("import"),
             href: "/register/import",
             icon: FileUp,
-            permission: "register.import",
+            permission: ["register.import", "register.contract.files"],
           },
           {
             id: "register-changes",

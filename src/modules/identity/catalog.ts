@@ -80,6 +80,8 @@ const OFFICE_TOOLS: readonly PermissionCode[] = [
   "mail.inbox.read",
   "mail.inbox.work",
   "files.shared",
+  // Contract files (ADR-101): office roles read them; field roles see only their assigned lifts.
+  "register.contract.files.read",
 ];
 const FIELD_ROLES: readonly BuiltinRole[] = ["technician", "installation"];
 /** Office roles that see both rosters (ADR-081). */
@@ -100,6 +102,7 @@ const STAFF_TOOLS: readonly PermissionCode[] = [
  */
 const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly PermissionCode[]> = {
   admin: [
+    "register.contract.files",
     "news.publish",
     "help.notes.manage",
     "tenders.read",
@@ -140,6 +143,7 @@ const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly Permi
     ROSTER_READERS,
   ],
   management: [
+    "register.contract.files",
     "news.publish",
     "tenders.read",
     "audit.read",
@@ -170,6 +174,7 @@ const ROLE_SPECIFIC: Record<Exclude<BuiltinRole, "global_admin">, readonly Permi
     ROSTER_READERS,
   ],
   accounting: [
+    "register.contract.files",
     "audit.read",
     "register.client.write",
     "register.building.write",

@@ -1,6 +1,6 @@
 # Plan: contract files in the CRM and the bulk load of signed maintenance contracts
 
-Status: proposed 2026-12-21, awaiting Max's confirmation. Thread "Import existing company documents into CRM".
+Status: confirmed by Max 2026-12-22 ("Ок"); built as [ADR-101](../../docs/DECISIONS.md#adr-101). Thread "Import existing company documents into CRM".
 
 Real documents stay in project files (`/mnt/project-files/real-data/2026-12-21-contracts/`), never in Git. This plan names no client.
 
@@ -64,3 +64,12 @@ Not in scope: reading current contract data into the register (Max's rule), olde
 - Real client documents on crm.lift.md (the only environment), protected by sign-in with email codes. The repository must be private again before real data is loaded (Max, 2026-12-20).
 - Storage: about 180 PDFs plus Word files, under 150 MB; fits the existing bucket and backups.
 - File names with Romanian or Cyrillic characters: the stored name keeps the original (`safeOriginalName`).
+
+## As built (2026-12-22)
+
+- `scan_file_id` is kept, unused, and dropped in a later release (expand and contract), not in this migration.
+- Upload types are pdf, docx, jpg and png: the upload pipeline has no verifier for old `.doc` or `.odt`, so the prepared folder converts them to `.docx` or PDF.
+- There is no contracts list page, so the orange marker is on the clients and elevators lists, the contract page and the elevator page.
+- Contract files is its own route under Register > Import (`/register/import/contract-files`) with a tab row, not a tab inside the Excel import page.
+- The bulk upload sends two contracts at a time and waits 20 s when the server says "too many requests"; uploads are verified by the worker before they are attached.
+- The former clients and the 4 draft contracts (scope items 6 and 7) come in a second PR: the import template can't yet mark a contract terminated or draft.

@@ -1,4 +1,6 @@
-import { getContract, listElevators } from "@/modules/register";
+import { getContract, listContractFiles, listElevators } from "@/modules/register";
+import { ContractFilesCard } from "@/modules/register/ui/contract-files-card";
+import { can } from "@/platform/actor";
 import { ContractDetailScreen } from "@/modules/register/ui/contract-detail-screen";
 import { todayInChisinau } from "@/platform/dates";
 import { getDb } from "@/platform/db";
@@ -29,6 +31,10 @@ export default async function ContractPage({
     status: "active",
     limit: 200,
   });
+  // Contract files (ADR-101): office roles read them; field roles see none.
+  const files = can(actor, "register.contract.files.read")
+    ? await listContractFiles(getDb(), actor, contract.id)
+    : null;
   return (
     <>
       <ContractDetailScreen
@@ -47,6 +53,11 @@ export default async function ContractPage({
           cancelUnit: cancelUnitAction,
           terminateContract: terminateContractAction,
         }}
+      />
+      <ContractFilesCard
+        contract={contract}
+        files={files}
+        canWrite={can(actor, "register.contract.files")}
       />
       <EntityHistoryCard
         actor={actor}

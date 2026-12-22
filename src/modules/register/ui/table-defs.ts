@@ -10,7 +10,7 @@ import { defineTableState, type QuerySpec, runQuery, type TableState } from "@/u
 export const clientTableDef = defineTableState({
   sortable: ["name", "shortName", "idno", "buildings", "elevators", "agreement", "archived"],
   defaultSort: [{ id: "name", desc: false }],
-  filters: { archived: "boolean", agreement: "single" },
+  filters: { archived: "boolean", agreement: "single", paperwork: "single" },
   pageSizes: [25, 50, 100, 200],
   defaultPageSize: 50,
 });
@@ -29,7 +29,7 @@ export const elevatorTableDef = defineTableState({
     "status",
   ],
   defaultSort: [{ id: "code", desc: false }],
-  filters: { status: "single", agreement: "single", equipment: "single" },
+  filters: { status: "single", agreement: "single", equipment: "single", paperwork: "single" },
   pageSizes: [25, 50, 100, 200],
   defaultPageSize: 50,
 });
@@ -50,6 +50,15 @@ export const importRowTableDef = defineTableState({
   filters: { only: "single" },
   pageSizes: [100, 200],
   defaultPageSize: 100,
+});
+
+/** Register > Import > Contract files preview: every dropped file on one page (ADR-101). */
+export const contractFilesPreviewTableDef = defineTableState({
+  sortable: [],
+  defaultSort: [],
+  filters: { only: "single" },
+  pageSizes: [2000],
+  defaultPageSize: 2000,
 });
 
 /** Company Search: the server's ranked hits for `q`, one page of up to 20. */

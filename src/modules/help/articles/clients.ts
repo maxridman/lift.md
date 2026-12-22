@@ -6,7 +6,7 @@ export const clients: HelpArticle = {
   section: "register",
   routes: ["/register/clients", "/register/clients/[id]"],
   permissions: ["register.read"],
-  related: ["elevators", "contracts", "receivables"],
+  related: ["contract-files", "elevators", "contracts", "receivables"],
   screenshots: ["list", "client", "client-more"],
   text: {
     ru: {
@@ -70,6 +70,14 @@ export const clients: HelpArticle = {
         { label: "История", text: "Кто и когда менял клиента, его дома, контакты и счета." },
       ],
       howTo: [
+        {
+          title: "Что значит оранжевая строка",
+          steps: [
+            "Оранжевая полоса и «Нет Файла Договора»: у действующего договора на обслуживание этого клиента нет файла в CRM.",
+            "«Нет в Актах: Уточнить»: у клиента есть договор-черновик, которого нет в актах; по нему не делаются начисления.",
+            "Фильтр «Файл Договора» оставляет только такие строки. Файлы договоров клиента собраны в карточке «Документы договоров» на его странице.",
+          ],
+        },
         {
           title: "Как добавить нового клиента",
           steps: [
@@ -197,6 +205,14 @@ export const clients: HelpArticle = {
       ],
       howTo: [
         {
+          title: "Ce înseamnă un rând portocaliu",
+          steps: [
+            "Bara portocalie și „Fără Fișier de Contract”: contractul de deservire în vigoare al clientului nu are fișier în CRM.",
+            "„Nu e în Acte: de Verificat”: clientul are un contract-ciornă care nu este în acte; nu se facturează.",
+            "Filtrul „Fișier Contract” lasă doar aceste rânduri. Fișierele contractelor clientului sunt în cardul „Documentele contractelor” de pe pagina lui.",
+          ],
+        },
+        {
           title: "Cum adăugați un client nou",
           steps: [
             "Apăsați „Adaugă Client”.",
@@ -319,6 +335,14 @@ export const clients: HelpArticle = {
         },
       ],
       howTo: [
+        {
+          title: "What an orange row means",
+          steps: [
+            'An orange bar and "No Contract File": the client\'s live maintenance contract has no file in the CRM.',
+            '"Not In Acts: Check": the client has a draft contract that is not in the statements of works; it is never billed.',
+            'The "Contract File" filter keeps only those rows. The client\'s contract files are in the "Contract documents" card on its page.',
+          ],
+        },
         {
           title: "How to add a new client",
           steps: [

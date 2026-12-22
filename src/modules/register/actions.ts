@@ -59,6 +59,16 @@ import {
 import { createContract, updateContract } from "./service/contracts";
 import { setElevatorPhoto, setElevatorPhotoSchema } from "./service/photos";
 import {
+  attachContractFiles,
+  attachContractFilesSchema,
+  contractFileRefSchema,
+  previewContractFiles,
+  previewContractFilesSchema,
+  removeContractFile,
+  setContractSignedCopy,
+  setSignedCopySchema,
+} from "./service/contract-files";
+import {
   clearLocation,
   markLocationChecked,
   requestPinLookup,
@@ -267,4 +277,38 @@ export async function setElevatorPhotoAction(raw: unknown) {
     ...MAP,
     name: "register.setElevatorPhoto",
   });
+}
+
+/** Contract files (ADR-101): the contract page card and Register > Import > Contract files. */
+export async function attachContractFilesAction(raw: unknown) {
+  return runAction(raw, attachContractFilesSchema, (ctx, i) => attachContractFiles(db(), ctx, i), {
+    ...REGISTER,
+    name: "register.attachContractFiles",
+  });
+}
+
+export async function setContractSignedCopyAction(raw: unknown) {
+  return runAction(raw, setSignedCopySchema, (ctx, i) => setContractSignedCopy(db(), ctx, i), {
+    ...REGISTER,
+    name: "register.setContractSignedCopy",
+  });
+}
+
+export async function removeContractFileAction(raw: unknown) {
+  return runAction(raw, contractFileRefSchema, (ctx, i) => removeContractFile(db(), ctx, i), {
+    ...REGISTER,
+    name: "register.removeContractFile",
+  });
+}
+
+/** Reads only: which dropped file goes to which contract. */
+export async function previewContractFilesAction(raw: unknown) {
+  return runAction(
+    raw,
+    previewContractFilesSchema,
+    (ctx, i) => previewContractFiles(db(), ctx, i),
+    {
+      name: "register.previewContractFiles",
+    },
+  );
 }

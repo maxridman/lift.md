@@ -944,7 +944,10 @@
     "reason_required": "Scrieți de ce este respinsă",
     "duplicate_required": "Introduceți numărul celeilalte cereri",
     "duplicate_self": "O cerere nu se poate dubla pe sine",
-    "post_closed": "Această noutate nu mai poate fi schimbată"
+    "post_closed": "Această noutate nu mai poate fi schimbată",
+    "contract_file_attached": "Fișierul este deja la un contract.",
+    "contract_file_not_ready": "Un fișier este încă în verificare. Încercați din nou peste un minut.",
+    "contract_files_too_many": "Peste 2000 de fișiere deodată. Alegeți mai puține fișiere."
   },
   "users": {
     "title": "Utilizatori",
@@ -1051,6 +1054,8 @@
     "register_qr_manage": "Gestionarea etichetelor QR",
     "register_map_read": "Vizualizarea hărții ascensoarelor",
     "register_elevator_photo": "Setarea fotografiei ascensorului",
+    "register_contract_files_read": "Vizualizarea și descărcarea fișierelor contractelor",
+    "register_contract_files": "Adăugarea, marcarea și ștergerea fișierelor contractelor",
     "register_location_write": "Setarea și mutarea pinilor ascensoarelor",
     "companydir_read": "Căutarea în registrul de stat",
     "companydir_sync": "Actualizarea registrului de stat",
@@ -1505,7 +1510,45 @@
         "error": "Eroare"
       },
       "commitHint": "Apăsați „Importă în registru” pentru a scrie modificările.",
-      "slow": "Durează mai mult decât de obicei. Pagina nu se mai actualizează singură; reîncărcați-o peste un minut."
+      "slow": "Durează mai mult decât de obicei. Pagina nu se mai actualizează singură; reîncărcați-o peste un minut.",
+      "contractFiles": {
+        "tab": "Fișiere contracte",
+        "title": "Fișierele contractelor",
+        "description": "Trageți toate fișierele contractelor odată. Numele fiecărui fișier începe cu numărul contractului, apoi \" - \" (de exemplu „708 - APC Ismail 5.pdf”); scrieți „_” în loc de „/” („526_2 - ....pdf” este contractul 526/2). Un PDF cu „semnat” în nume devine exemplarul semnat.",
+        "drop": "Alegeți sau trageți fișiere",
+        "reading": "Se potrivesc {count} fișiere…",
+        "preview": "{matched, plural, one {# fișier} few {# fișiere} other {# de fișiere}} pentru {contracts, plural, one {# contract} few {# contracte} other {# de contracte}}; {skipped} omise",
+        "confirm": "Încărcați și atașați {count} fișiere",
+        "uploading": "Se încarcă {done} din {total}…",
+        "done": "{count, plural, one {# fișier atașat} few {# fișiere atașate} other {# de fișiere atașate}}",
+        "failed": "{count, plural, one {# fișier nu s-a încărcat} few {# fișiere nu s-au încărcat} other {# de fișiere nu s-au încărcat}}",
+        "again": "Alegeți alte fișiere",
+        "columns": {
+          "file": "Fișier",
+          "status": "Rezultat",
+          "contract": "Contract",
+          "client": "Client",
+          "signed": "Exemplar semnat"
+        },
+        "status": {
+          "matched": "Se va atașa",
+          "already_attached": "Deja la contract",
+          "unknown_number": "Nu există așa contract",
+          "ambiguous_number": "Două contracte au acest număr",
+          "no_number": "Fără număr în nume",
+          "duplicate_in_batch": "Același fișier de două ori",
+          "uploaded": "Atașat",
+          "failed": "Eșuat"
+        },
+        "filter": {
+          "all": "Toate",
+          "problems": "Doar omise"
+        },
+        "notAllowed": "Doar Contabilitatea, Conducerea și Administrația adaugă fișiere de contract.",
+        "stop": "Opriți",
+        "search": "Căutați după numele fișierului",
+        "noMatch": "Niciun fișier nu corespunde"
+      }
     },
     "qr": {
       "title": "Sticker QR",
@@ -1704,7 +1747,47 @@
         "other": "Altele"
       }
     },
-    "tableTruncated": "Se afișează și se sortează doar primele 5.000 de rezultate. Restrângeți căutarea sau filtrele."
+    "tableTruncated": "Se afișează și se sortează doar primele 5.000 de rezultate. Restrângeți căutarea sau filtrele.",
+    "paperwork": {
+      "label": "Fișier Contract",
+      "noFile": "Fără Fișier de Contract",
+      "notInActs": "Nu e în Acte: de Verificat",
+      "noFileHint": "Contractul de deservire nu are încă fișier în CRM.",
+      "notInActsHint": "Contract-ciornă care nu este în actele de lucrări: nu se facturează până nu e verificat."
+    },
+    "contractFiles": {
+      "title": "Documente",
+      "description": "Exemplarul semnat și alte versiuni ale acestui contract.",
+      "missingTitle": "Lipsește fișierul contractului",
+      "missingBody": "Niciun fișier al acestui contract nu este încă în CRM. Adăugați exemplarul semnat.",
+      "draftTitle": "Nu este în actele de lucrări",
+      "draftBody": "Acest contract este ciornă: a fost găsit în documente, dar nu în actele de lucrări, deci nu se facturează. Verificați-l cu oficiul.",
+      "empty": "Încă nu sunt fișiere.",
+      "add": "Adăugați fișiere",
+      "addTitle": "Adăugați fișiere la contractul {number}",
+      "hint": "PDF, Word (.docx), JPG sau PNG, până la 20 odată. Un fișier vechi Word .doc trebuie salvat mai întâi ca .docx.",
+      "save": "Adăugați",
+      "cancel": "Anulare",
+      "saved": "{count, plural, one {# fișier adăugat} few {# fișiere adăugate} other {# de fișiere adăugate}}",
+      "signedCopy": "Exemplar Semnat",
+      "markSigned": "Marcați ca exemplar semnat",
+      "unmarkSigned": "Nu este exemplarul semnat",
+      "signedSaved": "Exemplarul semnat a fost actualizat",
+      "remove": "Ștergeți",
+      "removeTitle": "Ștergeți {name}?",
+      "removeBody": "Fișierul nu mai apare la contract. Istoricul păstrează schimbarea.",
+      "removed": "Fișierul a fost șters",
+      "view": "Vizualizați {name}",
+      "download": "Descărcați {name}",
+      "added": "Adăugat {date}",
+      "close": "Închideți",
+      "openOriginal": "Deschideți originalul",
+      "clientTitle": "Documentele contractelor",
+      "clientEmpty": "Niciun contract nu are încă fișier.",
+      "contract": "Contractul {number}",
+      "elevatorSigned": "Contractul semnat",
+      "elevatorNoFile": "Fără fișier de contract"
+    }
   },
   "roleAdmin": {
     "title": "Roluri",

@@ -35,6 +35,7 @@ export default async function ElevatorsPage({
       "escalator",
       "other",
     ] as const),
+    paperwork: pick(state.filters.paperwork, ["no_file", "not_in_acts"] as const),
   });
   const page = sortAndPage(rows, state, elevatorSortSpec);
   return (
