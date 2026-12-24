@@ -310,6 +310,7 @@ export const contract = registerSchema.table(
     idleFeePolicy: idleFeePolicy("idle_fee_policy").notNull().default("pro_rata_calendar_days"),
     idleFeeParams: jsonb("idle_fee_params").notNull().default({}),
     status: text().notNull().default("active"),
+    /** Never written; superseded by contract_file (ADR-101). Dropped in a later release (delete-zone). */
     scanFileId: uuid("scan_file_id"),
     ...audited,
   },
@@ -326,6 +327,40 @@ export const contract = registerSchema.table(
         OR ${t.idleFeePolicy} IN ('pro_rata_calendar_days','no_adjustment')`,
     ),
     index("contract_client_idx").on(t.clientId),
+  ],
+);
+
+/**
+ * A document of a contract (contract-files plan, ADR-101): the signed copy and
+ * other versions. `file_id` is a documents.file owned by `contracts`; the FK
+ * is hand-written in the migration (cross-schema). Removal is soft so the
+ * audit and old links keep the file. At most one live signed copy.
+ */
+export const contractFile = registerSchema.table(
+  "contract_file",
+  {
+    fileId: uuid("file_id").primaryKey(),
+    contractId: uuid("contract_id")
+      .notNull()
+      .references(() => contract.id),
+    isSignedCopy: boolean("is_signed_copy").notNull().default(false),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+    createdBy: uuid("created_by").notNull(),
+    removedAt: timestamp("removed_at", { withTimezone: true }),
+    removedBy: uuid("removed_by"),
+  },
+  (t) => [
+    index("contract_file_contract_idx")
+      .on(t.contractId)
+      .where(sql`${t.removedAt} IS NULL`),
+    index("contract_file_created_by_idx").on(t.createdBy),
+    index("contract_file_removed_by_idx")
+      .on(t.removedBy)
+      .where(sql`${t.removedBy} IS NOT NULL`),
+    uniqueIndex("contract_file_one_signed_uq")
+      .on(t.contractId)
+      .where(sql`${t.isSignedCopy} AND ${t.removedAt} IS NULL`),
+    check("contract_file_removed_ck", sql`(${t.removedAt} IS NULL) = (${t.removedBy} IS NULL)`),
   ],
 );
 

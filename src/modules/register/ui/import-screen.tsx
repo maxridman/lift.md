@@ -22,6 +22,7 @@ import {
 } from "@/ui";
 
 import { SHEET_ORDER, TEMPLATE } from "../engine/import-template";
+import { ImportTabs } from "./import-tabs";
 import { importBatchTableDef } from "./table-defs";
 
 /** Serializable import row handed from the server page. */
@@ -130,6 +131,7 @@ export function ImportScreen({
           </a>
         }
       />
+      <ImportTabs value="excel" />
       <div className="grid gap-4 lg:grid-cols-2">
         <Card title={t("uploadTitle")}>
           <form

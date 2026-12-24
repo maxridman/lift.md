@@ -9,6 +9,7 @@ import { mail } from "./mail";
 import { map } from "./map";
 import { companies } from "./companies";
 import { registerImport } from "./register-import";
+import { contractFiles } from "./contract-files";
 import { registerChanges } from "./register-changes";
 import { servicingRoster } from "./servicing-roster";
 import { installationRoster } from "./installation-roster";
@@ -88,6 +89,7 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
   map,
   companies,
   registerImport,
+  contractFiles,
   registerChanges,
   servicingRoster,
   installationRoster,

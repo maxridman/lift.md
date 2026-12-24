@@ -198,3 +198,23 @@ export async function seedProjectSite(email: string, tag: string) {
     return { clientName };
   });
 }
+
+/** A client with one servicing contract and no files, for the contract files spec (ADR-101). */
+export async function seedContractForFiles(email: string, tag: string) {
+  return withActor(email, async (db, actor) => {
+    const { id: clientId } = await createClient(db, actor, {
+      legalName: `Asociația ${tag}`,
+      legalAddress: "str. Ismail 5, Chișinău",
+      idno: testIdno(),
+    });
+    const number = `${tag}/F-1`;
+    const { id: contractId } = await createContract(db, actor, {
+      clientId,
+      number,
+      signedOn: "2026-01-10",
+      validFrom: "2026-01-01",
+      idleFeePolicy: "pro_rata_calendar_days",
+    });
+    return { contractId, number, clientName: `Asociația ${tag}` };
+  });
+}

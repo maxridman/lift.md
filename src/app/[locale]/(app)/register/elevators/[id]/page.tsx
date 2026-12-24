@@ -1,7 +1,13 @@
 import { listRequests, type RequestStatus } from "@/modules/procurement";
 import { RequestsCard } from "@/modules/procurement/ui/requests-card";
 import { itemsSummary } from "@/modules/procurement/ui/view";
-import { canSeeFees, getElevator, getElevatorQr, getElevatorQrLabel } from "@/modules/register";
+import {
+  canSeeFees,
+  getElevator,
+  getElevatorQr,
+  getElevatorQrLabel,
+  listContractFiles,
+} from "@/modules/register";
 import { ElevatorDetailScreen } from "@/modules/register/ui/elevator-detail-screen";
 import { LocationCard } from "@/modules/register/ui/location-card";
 import {
@@ -66,10 +72,17 @@ export default async function ElevatorPage({
         ? linkedTaskViews(getDb(), actor, { elevatorId: elevator.id })
         : null,
     ]);
+  // The contract's signed copy (ADR-101), for readers of contract files.
+  const signedCopy =
+    elevator.contractId && can(actor, "register.contract.files.read")
+      ? ((await listContractFiles(getDb(), actor, elevator.contractId)).find((f) => f.signedCopy) ??
+        null)
+      : null;
   return (
     <>
       <ElevatorDetailScreen
         elevator={elevator}
+        signedCopy={signedCopy}
         feesVisible={canSeeFees(actor)}
         qr={qr}
         qrLabel={qrLabel}

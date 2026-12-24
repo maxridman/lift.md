@@ -29,6 +29,10 @@ export default async function ClientsPage({
     q: state.q,
     archived: state.filters.archived === true,
     agreement: agreement === "maintenance" || agreement === "installation" ? agreement : undefined,
+    paperwork:
+      state.filters.paperwork === "no_file" || state.filters.paperwork === "not_in_acts"
+        ? state.filters.paperwork
+        : undefined,
   });
   const page = sortAndPage(rows, state, clientSortSpec);
   // The state-register search (ADR-062) only for those who may search it.

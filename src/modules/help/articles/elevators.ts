@@ -6,7 +6,15 @@ export const elevators: HelpArticle = {
   section: "register",
   routes: ["/register/elevators", "/register/elevators/[id]"],
   permissions: ["register.read"],
-  related: ["clients", "contracts", "elevator-board", "tasks", "purchase-requests", "phone"],
+  related: [
+    "contract-files",
+    "clients",
+    "contracts",
+    "elevator-board",
+    "tasks",
+    "purchase-requests",
+    "phone",
+  ],
   screenshots: ["list", "elevator", "work"],
   text: {
     ru: {
@@ -86,6 +94,14 @@ export const elevators: HelpArticle = {
         { label: "История", text: "Кто и когда менял данные лифта." },
       ],
       howTo: [
+        {
+          title: "Что значит оранжевая строка",
+          steps: [
+            "Оранжевая полоса и «Нет Файла Договора»: у договора на обслуживание, который сейчас покрывает лифт, нет файла в CRM.",
+            "«Нет в Актах: Уточнить»: лифт покрывает договор-черновик, которого нет в актах; по нему не делаются начисления.",
+            "На странице лифта рядом с договором есть ссылка «Подписанный договор», если у договора есть подписанный экземпляр.",
+          ],
+        },
         {
           title: "Как найти лифт",
           steps: [
@@ -223,6 +239,14 @@ export const elevators: HelpArticle = {
       ],
       howTo: [
         {
+          title: "Ce înseamnă un rând portocaliu",
+          steps: [
+            "Bara portocalie și „Fără Fișier de Contract”: contractul de deservire care acoperă acum ascensorul nu are fișier în CRM.",
+            "„Nu e în Acte: de Verificat”: ascensorul este acoperit de un contract-ciornă care nu este în acte; nu se facturează.",
+            "Pe pagina ascensorului, lângă contract, apare linkul „Contractul semnat” când contractul are un exemplar semnat.",
+          ],
+        },
+        {
           title: "Cum găsiți un ascensor",
           steps: [
             "Scrieți în căutare codul (de exemplu BO 1234 P 2), adresa, clientul sau numărul de serie.",
@@ -358,6 +382,14 @@ export const elevators: HelpArticle = {
         { label: "History", text: "Who changed the elevator's data, and when." },
       ],
       howTo: [
+        {
+          title: "What an orange row means",
+          steps: [
+            'An orange bar and "No Contract File": the maintenance contract covering the elevator now has no file in the CRM.',
+            '"Not In Acts: Check": a draft contract that is not in the statements of works covers the elevator; it is never billed.',
+            'On the elevator page a "Signed contract" link sits next to the contract when it has a signed copy.',
+          ],
+        },
         {
           title: "How to find an elevator",
           steps: [
