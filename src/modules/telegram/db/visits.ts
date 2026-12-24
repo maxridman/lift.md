@@ -339,7 +339,7 @@ export async function selectWordlessVisits(
             -- a lift's code alone ("L10001") opens the visit but says nothing
             OR (NOT w.answers_question
               AND length(trim(regexp_replace(coalesce(w.text, ''),
-                '\\m[leptx][\\s./-]*[1-9][0-9]{4}\\M', '', 'gi'))) > 2))
+                '\\m[leptx]-?[1-9][0-9]{4}\\M', '', 'gi'))) > 2))
       )
     ORDER BY m.visit_id, m.sent_at DESC
     ) newest

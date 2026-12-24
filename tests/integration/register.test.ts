@@ -418,7 +418,7 @@ describeWithDb("register", () => {
       );
       expect(
         await findElevatorByCode(db, reader, {
-          text: `лифт ${second.internalCode.toLowerCase().replace("p", "p ")} стоит`,
+          text: `e 12000, лифт ${second.internalCode.toLowerCase().replace("p", "p-")} стоит`,
         }),
       ).toEqual({ id: second.id, internalCode: second.internalCode });
       await updateElevator(db, admin, {

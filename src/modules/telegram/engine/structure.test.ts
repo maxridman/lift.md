@@ -237,7 +237,7 @@ describe("parseProposals", () => {
 });
 
 describe("lift codes in a report (Max 2026-12-14: a code alone is no report)", () => {
-  it.each(["L10001", "l10001.", "Лифт L10001", "д 10001", "  P.10002 !"])(
+  it.each(["L10001", "l10001.", "Лифт L10001", "д10001", "  P-10002 !"])(
     "%s says nothing beyond its code",
     (text) => {
       expect(saysMoreThanCode(text)).toBe(text.startsWith("Лифт"));

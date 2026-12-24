@@ -3,7 +3,7 @@ import { getProject, listProjects } from "@/modules/projects";
 import {
   findElevatorByCode,
   findElevatorsNear,
-  liftCodeIn,
+  liftCodesIn,
   listElevators,
   matchElevators,
   resolveQrToken,
@@ -1014,9 +1014,12 @@ const MAX_PROJECT_LIFTS = 10;
 
 /** The project's lifts whose code or label holds a word of the answer (case and accents folded). */
 function liftsNamed(items: PickerOptions["items"], words: string): PickerOptions["items"] {
-  // A typed code names one lift only, never every lift sharing its area letters.
-  const code = liftCodeIn(words);
-  if (code) return items.filter((item) => item.label.startsWith(`${code} `) || item.label === code);
+  // A typed ID names its lift only; a number that merely looks like one does not stop the search.
+  const codes = liftCodesIn(words);
+  const byCode = items.filter((item) =>
+    codes.some((code) => item.label.startsWith(`${code} `) || item.label === code),
+  );
+  if (byCode.length > 0) return byCode;
   const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
   const said = fold(words)
     .split(/[^\p{L}\p{N}-]+/u)

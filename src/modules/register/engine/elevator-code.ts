@@ -89,8 +89,10 @@ const LAYOUT: Record<string, string> = {
   ь: "M",
 };
 
-const SEP = "[\\s.\\-/]*";
-const CODE_SOURCE = `(?<![\\p{L}\\p{N}])([LEPTX])${SEP}([1-9]\\d{4})(?![\\p{L}\\p{N}])`;
+// The letter, then at most one dash or space, then five digits. Not after another letter or
+// digit, nor after a number and spaces ("2 x 16000" is a size, not X16000).
+const CODE_SOURCE = `(?<![\\p{L}\\p{N}])(?<!\\p{N}\\s{1,3})([LEPTX])([ -]?)([1-9]\\d{4})(?![\\p{L}\\p{N}])`;
+const CAPITALS = "LEPTX";
 
 function fold(text: string, map: Record<string, string>): string {
   let out = "";
@@ -107,26 +109,46 @@ function readings(text: string): string[] {
   return [fold(text, LOOKALIKE), fold(text, LAYOUT)];
 }
 
-/** The first elevator code in free text, in its stored form, or null. */
-export function liftCodeIn(text: string): string | null {
-  for (const reading of readings(text)) {
-    const match = new RegExp(CODE_SOURCE, "u").exec(reading);
-    if (match) return `${match[1]}${match[2]}`;
-  }
-  return null;
+interface Found {
+  from: number;
+  to: number;
+  code: string;
 }
 
-/** The text without the codes in it (what a report says beyond naming its elevator). */
+/**
+ * Every ID in the text, in order. A space between letter and digits counts only after a
+ * typed Latin capital ("L 10001"): a lone small letter before a number is usually a word
+ * ("e 12000" is Romanian "is 12000", "у 12000" Russian "at 12000").
+ */
+function found(text: string): Found[] {
+  const byStart = new Map<number, Found>();
+  for (const reading of readings(text)) {
+    for (const m of reading.matchAll(new RegExp(CODE_SOURCE, "gu"))) {
+      if (m[2] === " " && !CAPITALS.includes(text[m.index]!)) continue;
+      if (!byStart.has(m.index)) {
+        byStart.set(m.index, { from: m.index, to: m.index + m[0].length, code: `${m[1]}${m[3]}` });
+      }
+    }
+  }
+  return [...byStart.values()].sort((x, y) => x.from - y.from);
+}
+
+/** The first elevator ID in free text, in its stored form, or null. */
+export function liftCodeIn(text: string): string | null {
+  return found(text)[0]?.code ?? null;
+}
+
+/** Every distinct elevator ID in free text, in the order they appear. */
+export function liftCodesIn(text: string): string[] {
+  return [...new Set(found(text).map((f) => f.code))];
+}
+
+/** The text without the IDs in it (what a report says beyond naming its elevator). */
 export function withoutLiftCodes(text: string): string {
   // Both foldings map one character to one, so a match's span is the same in the original.
   let out = text;
-  for (const reading of readings(text)) {
-    const spans = [...reading.matchAll(new RegExp(CODE_SOURCE, "gu"))].map(
-      (m) => [m.index, m.index + m[0].length] as const,
-    );
-    for (const [from, to] of spans.reverse()) {
-      out = out.slice(0, from) + " ".repeat(to - from) + out.slice(to);
-    }
+  for (const { from, to } of found(text).reverse()) {
+    out = out.slice(0, from) + " ".repeat(to - from) + out.slice(to);
   }
   return out
     .replace(/\s+([,.;:!?])/g, "$1")

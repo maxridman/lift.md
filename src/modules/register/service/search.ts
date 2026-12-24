@@ -11,7 +11,7 @@ import {
   selectElevatorPage,
   selectElevatorsNear,
 } from "../db/register";
-import { liftCodeIn } from "../engine/elevator-code";
+import { liftCodesIn } from "../engine/elevator-code";
 import { matchWords } from "../engine/match-words";
 import { type Deps, nowOf } from "./common";
 
@@ -142,14 +142,17 @@ export async function findElevatorsNear(
   }));
 }
 
-/** The active elevator a code in free text names ("L10001", "l 10001"), if any. */
+/** The active elevator the first known ID in free text names ("L10001", "l-10001"), if any. */
 export async function findElevatorByCode(
   db: DbExecutor,
   ctx: ActorContext,
   input: { text: string },
 ): Promise<{ id: string; internalCode: string } | null> {
   authorize(ctx, "register.read");
-  const code = liftCodeIn(input.text.slice(0, 1000));
-  const id = code ? await selectElevatorIdByCode(db, code) : undefined;
-  return code && id ? { id, internalCode: code } : null;
+  // Every ID is tried in turn, so a number that only looks like one never hides a real ID.
+  for (const code of liftCodesIn(input.text.slice(0, 1000)).slice(0, 5)) {
+    const id = await selectElevatorIdByCode(db, code);
+    if (id) return { id, internalCode: code };
+  }
+  return null;
 }
