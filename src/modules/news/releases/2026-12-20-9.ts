@@ -1,19 +1,19 @@
 import type { Release } from "../engine/news";
 
-/** CRM update 2026.12.20.9 on crm.lift.md: error reports in Suggestions. */
+/** CRM update 2026.12.20.9 on crm.lift.md: Telegram bot, reports with no elevator. */
 export const v20261220_9: Release = {
   name: "2026.12.20.9",
   date: "2026-12-20",
   items: [
     {
-      id: "suggestions-error-reports",
-      section: "overview",
+      id: "telegram-no-elevator-follow-up",
+      section: "servicing",
       text: {
-        ro: "Raportează O Eroare: orice angajat poate trimite o eroare din CRM din fila Ajutor a oricărei ferestre, din Propuneri sau din meniul de pe telefon. Formularul întreabă ce s-a întâmplat, ce trebuia să se întâmple și cum se repetă; Administratorul Global vede erorile cu filtrul Tip.",
-        ru: "Сообщить Об Ошибке: любой сотрудник может отправить ошибку CRM из вкладки «Справка» любого окна, из «Предложений» или из меню на телефоне. Форма спрашивает, что произошло, что должно было произойти и как это повторить; Главный Администратор видит ошибки фильтром «Тип».",
-        en: "Report an Error: any staff member can send a CRM error from the Help tab of any window, from Suggestions or from the phone menu. The form asks what happened, what should have happened and how to repeat it; the Global Admin finds errors with the Kind filter.",
+        ro: "Botul Telegram: după „doar piesă” sau „fără lift”, următoarea poză, video sau text primește din nou întrebarea „ce ascensor?”, în loc să fie salvat fără ascensor. Pentru un raport fără ascensor, botul răspunde ce a trimis la birou: piesa cu cantitatea sau descrierea.",
+        ru: "Telegram-бот: после «просто запчасть» или «без лифта» следующее фото, видео или текст снова получает вопрос «какой лифт?», а не сохраняется без лифта. На отчёт без лифта бот отвечает, что отправлено в офис: запчасть с количеством или описание.",
+        en: 'Telegram bot: after "just a part" or "no elevator", the next photo, video or text is asked "which elevator?" again instead of being saved with no elevator. For a report with no elevator, the bot replies with what it sent to the office: the part with its quantity, or the description.',
       },
-      help: "suggestions",
+      help: "servicing-queries",
     },
   ],
 };

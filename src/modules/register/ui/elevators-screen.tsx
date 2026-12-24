@@ -18,6 +18,7 @@ import {
 } from "@/ui";
 
 import { AgreementBadges } from "./agreement-badges";
+import { PaperworkBadges, paperworkTone, usePaperworkFilter } from "./paperwork";
 import { QrSheetActions } from "./qr-sheet-actions";
 import { elevatorTableDef } from "./table-defs";
 
@@ -38,6 +39,9 @@ export interface ElevatorRowView {
   monthlyFeeBani: bigint | null;
   /** Kinds of the contracts covering the lift today (servicing = maintenance). */
   agreementKinds: string[];
+  /** Orange markers (ADR-101). */
+  contractFileMissing: boolean;
+  draftContract: boolean;
 }
 
 export function ElevatorsScreen({
@@ -52,6 +56,7 @@ export function ElevatorsScreen({
 }) {
   const t = useTranslations("register");
   const tn = useTranslations("nav");
+  const paperworkFilter = usePaperworkFilter();
   const [state, setState, pending] = useTableUrlState(elevatorTableDef);
 
   const columns: DataTableColumn<ElevatorRowView>[] = [
@@ -112,6 +117,11 @@ export function ElevatorsScreen({
       cell: (e) => <AgreementBadges kinds={e.agreementKinds} />,
     },
     {
+      id: "paperwork",
+      header: t("paperwork.label"),
+      cell: (e) => <PaperworkBadges row={e} />,
+    },
+    {
       id: "contract",
       header: t("elevator.contract"),
       nowrap: true,
@@ -160,6 +170,7 @@ export function ElevatorsScreen({
         status={pending ? "loading" : "ready"}
         rowHref={(e) => `/register/elevators/${e.id}`}
         linkAs={Link}
+        rowTone={paperworkTone}
         empty={{ title: t("elevators.empty"), description: t("elevators.emptyHint") }}
         toolbar={
           <FilterBar
@@ -200,6 +211,7 @@ export function ElevatorsScreen({
                   })),
                 ),
               },
+              paperworkFilter,
             ]}
           />
         }

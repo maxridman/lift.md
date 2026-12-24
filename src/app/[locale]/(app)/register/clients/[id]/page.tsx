@@ -1,7 +1,14 @@
 import { companyLookup } from "@/composition";
 import { listClientThreads } from "@/modules/mail";
 import { ClientEmailCard } from "@/modules/mail/ui/client-email-card";
-import { getClient, getClientRegisterInfo, listCodeAreas, listElevators } from "@/modules/register";
+import {
+  getClient,
+  getClientRegisterInfo,
+  listClientContractFiles,
+  listCodeAreas,
+  listElevators,
+} from "@/modules/register";
+import { ClientContractFilesCard } from "@/modules/register/ui/client-contract-files-card";
 import { ClientDetailScreen } from "@/modules/register/ui/client-detail-screen";
 import { StateRegisterPanel } from "@/modules/register/ui/state-register-panel";
 import { can } from "@/platform/actor";
@@ -37,6 +44,10 @@ export default async function ClientPage({
   const mailThreads = can(actor, "mail.client.read")
     ? await listClientThreads(getDb(), actor, { clientId: client.id, limit: 10 })
     : null;
+  // Contract files (ADR-101): office roles read them; field roles see none.
+  const contractFiles = can(actor, "register.contract.files.read")
+    ? await listClientContractFiles(getDb(), actor, client.id)
+    : null;
   return (
     <>
       <ClientDetailScreen
@@ -56,6 +67,9 @@ export default async function ClientPage({
           ) : undefined
         }
       />
+      {contractFiles ? (
+        <ClientContractFilesCard contracts={client.contracts} files={contractFiles} />
+      ) : null}
       {mailThreads ? (
         <ClientEmailCard
           threads={mailThreads.map((t) => threadItem(t, new Map([[client.id, client.legalName]])))}

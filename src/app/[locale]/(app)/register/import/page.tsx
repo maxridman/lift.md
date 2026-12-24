@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { setRequestLocale } from "next-intl/server";
 
+import { redirect } from "@/i18n/navigation";
 import { currentActor } from "@/modules/identity";
 import { IMPORT_LIMITS, listImportBatches } from "@/modules/register";
 import { ImportScreen } from "@/modules/register/ui/import-screen";
@@ -15,9 +16,17 @@ export const dynamic = "force-dynamic";
 
 /** Register import: upload, template, recent imports (register.import). */
 export default async function ImportPage({ params }: { params: Promise<{ locale: string }> }) {
-  setRequestLocale((await params).locale);
+  const { locale } = await params;
+  setRequestLocale(locale);
   const actor = await currentActor(await headers(), newId());
-  if (!actor || !can(actor, "register.import")) notFound();
+  if (!actor) notFound();
+  // Contract files only (Management, ADR-101): their own tab is the import page for them.
+  if (!can(actor, "register.import")) {
+    if (can(actor, "register.contract.files")) {
+      redirect({ href: "/register/import/contract-files", locale });
+    }
+    notFound();
+  }
   const batches = await listImportBatches(getDb(), actor);
   return (
     <ImportScreen

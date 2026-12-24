@@ -86,7 +86,20 @@ export interface DataTableProps<T> {
   empty?: { title: ReactNode; description?: ReactNode; action?: ReactNode };
   summary?: ReactNode;
   toolbar?: ReactNode;
+  /**
+   * Marks a row with a bar at its start edge in a status colour (the register's
+   * orange "no contract file" marker, ADR-101). The colour is never the only
+   * signal: the row also shows a badge or text saying why.
+   */
+  rowTone?: (row: T) => RowTone | undefined;
 }
+
+/** Start-edge bar colours a row can carry. */
+export type RowTone = "warning";
+
+const ROW_TONE_BAR: Record<RowTone, string> = {
+  warning: "border-s-4 border-s-warning",
+};
 
 type ColumnMeta = { col: DataTableColumn<unknown> };
 
@@ -110,6 +123,7 @@ export function DataTable<T extends RowData>({
   empty,
   summary,
   toolbar,
+  rowTone,
 }: DataTableProps<T>) {
   const t = useTranslations("ui.table");
   const density = useDensity();
@@ -401,40 +415,45 @@ export function DataTable<T extends RowData>({
                 ))}
               </thead>
               <tbody>
-                {table.getRowModel().rows.map((row) => (
-                  <tr
-                    key={row.id}
-                    data-selected={row.getIsSelected() || undefined}
-                    onClick={rowHref ? onRowClick : undefined}
-                    className={cn(
-                      "border-t border-border transition-colors data-selected:bg-primary-subtle",
-                      rowHref
-                        ? "group/row cursor-pointer focus-within:bg-primary-subtle hover:bg-primary-subtle"
-                        : "hover:bg-surface-hover",
-                      rowH,
-                    )}
-                  >
-                    {row.getVisibleCells().map((cell) => {
-                      const col = (cell.column.columnDef.meta as ColumnMeta | undefined)?.col;
-                      const isTitle = col && titleCol && col.id === titleCol.id;
-                      return (
-                        <td
-                          key={cell.id}
-                          className={cn(
-                            "px-3 py-1 text-text first:ps-4 last:pe-4",
-                            col?.align === "end" && "text-end numeric",
-                            (col?.nowrap || col?.align === "end") && "whitespace-nowrap",
-                            col?.className,
-                          )}
-                        >
-                          {isTitle
-                            ? renderTitle(row.original, false)
-                            : flexRender(cell.column.columnDef.cell, cell.getContext())}
-                        </td>
-                      );
-                    })}
-                  </tr>
-                ))}
+                {table.getRowModel().rows.map((row) => {
+                  const tone = rowTone?.(row.original);
+                  return (
+                    <tr
+                      key={row.id}
+                      data-selected={row.getIsSelected() || undefined}
+                      onClick={rowHref ? onRowClick : undefined}
+                      className={cn(
+                        "border-t border-border transition-colors data-selected:bg-primary-subtle",
+                        rowHref
+                          ? "group/row cursor-pointer focus-within:bg-primary-subtle hover:bg-primary-subtle"
+                          : "hover:bg-surface-hover",
+                        rowH,
+                      )}
+                    >
+                      {row.getVisibleCells().map((cell, index) => {
+                        const col = (cell.column.columnDef.meta as ColumnMeta | undefined)?.col;
+                        const isTitle = col && titleCol && col.id === titleCol.id;
+                        return (
+                          <td
+                            key={cell.id}
+                            data-row-tone={(index === 0 && tone) || undefined}
+                            className={cn(
+                              "px-3 py-1 text-text first:ps-4 last:pe-4",
+                              index === 0 && tone && ROW_TONE_BAR[tone],
+                              col?.align === "end" && "text-end numeric",
+                              (col?.nowrap || col?.align === "end") && "whitespace-nowrap",
+                              col?.className,
+                            )}
+                          >
+                            {isTitle
+                              ? renderTitle(row.original, false)
+                              : flexRender(cell.column.columnDef.cell, cell.getContext())}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -446,11 +465,14 @@ export function DataTable<T extends RowData>({
                 columns.filter(
                   (c) => (c.card ?? "meta") === role && visibleCols.some((v) => v.id === c.id),
                 );
+              const tone = rowTone?.(row);
               return (
                 <li
                   key={id}
+                  data-row-tone={tone}
                   className={cn(
                     "flex flex-col gap-1.5 px-4 py-3",
+                    tone && ROW_TONE_BAR[tone],
                     rowHref &&
                       "group/row relative focus-within:bg-primary-subtle hover:bg-primary-subtle [&_:is(a,button,input,select,textarea,summary,label,[role=button],[role=checkbox],[role=switch],[role=combobox],[role=link],[tabindex='0']):not([data-row-link])]:relative [&_:is(a,button,input,select,textarea,summary,label,[role=button],[role=checkbox],[role=switch],[role=combobox],[role=link],[tabindex='0']):not([data-row-link])]:z-1",
                   )}

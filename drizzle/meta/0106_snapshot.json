@@ -1,5 +1,5 @@
 {
-  "id": "8abad629-d78e-4e4c-99f0-8b8463ef4a4c",
+  "id": "65817d3e-d701-4e7a-b0a0-b7e51ebc5dd8",
   "prevId": "a6a1890d-d82a-496a-afe2-eac3c2689084",
   "version": "7",
   "dialect": "postgresql",
@@ -12990,6 +12990,146 @@
       },
       "isRLSEnabled": false
     },
+    "register.contract_file": {
+      "name": "contract_file",
+      "schema": "register",
+      "columns": {
+        "file_id": {
+          "name": "file_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "contract_id": {
+          "name": "contract_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "is_signed_copy": {
+          "name": "is_signed_copy",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_by": {
+          "name": "created_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "removed_at": {
+          "name": "removed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "removed_by": {
+          "name": "removed_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "contract_file_contract_idx": {
+          "name": "contract_file_contract_idx",
+          "columns": [
+            {
+              "expression": "contract_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"register\".\"contract_file\".\"removed_at\" IS NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "contract_file_created_by_idx": {
+          "name": "contract_file_created_by_idx",
+          "columns": [
+            {
+              "expression": "created_by",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "contract_file_removed_by_idx": {
+          "name": "contract_file_removed_by_idx",
+          "columns": [
+            {
+              "expression": "removed_by",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"register\".\"contract_file\".\"removed_by\" IS NOT NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "contract_file_one_signed_uq": {
+          "name": "contract_file_one_signed_uq",
+          "columns": [
+            {
+              "expression": "contract_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"register\".\"contract_file\".\"is_signed_copy\" AND \"register\".\"contract_file\".\"removed_at\" IS NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "contract_file_contract_id_contract_id_fk": {
+          "name": "contract_file_contract_id_contract_id_fk",
+          "tableFrom": "contract_file",
+          "tableTo": "contract",
+          "schemaTo": "register",
+          "columnsFrom": [
+            "contract_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "contract_file_removed_ck": {
+          "name": "contract_file_removed_ck",
+          "value": "(\"register\".\"contract_file\".\"removed_at\" IS NULL) = (\"register\".\"contract_file\".\"removed_by\" IS NULL)"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "register.contract_unit": {
       "name": "contract_unit",
       "schema": "register",
@@ -17209,7 +17349,7 @@
       "checkConstraints": {
         "request_kind_ck": {
           "name": "request_kind_ck",
-          "value": "kind IN ('bug','feature','change')"
+          "value": "kind IN ('feature','change')"
         },
         "request_urgency_ck": {
           "name": "request_urgency_ck",

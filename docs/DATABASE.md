@@ -208,7 +208,7 @@ CREATE TABLE register.contract (
   idle_fee_policy     register.idle_fee_policy NOT NULL DEFAULT 'pro_rata_calendar_days',
   idle_fee_params     jsonb NOT NULL DEFAULT '{}'::jsonb,   -- validated by Zod per policy
   status              text NOT NULL DEFAULT 'active' CHECK (status IN ('draft','active','terminated')),
-  scan_file_id        uuid,                                 -- documents.file
+  scan_file_id        uuid,                                 -- never written; superseded by register.contract_file (ADR-101), dropped in a later release (delete-zone)
   created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
   created_by uuid NOT NULL, updated_by uuid NOT NULL,
   CHECK (
@@ -218,6 +218,21 @@ CREATE TABLE register.contract (
   )
 );
 CREATE INDEX contract_client_idx ON register.contract (client_id);
+
+CREATE TABLE register.contract_file (                       -- signed copy and other versions of a contract (ADR-101, migration 0106)
+  file_id         uuid PRIMARY KEY,                         -- documents.file, owner module 'contracts'; FK by hand; a file belongs to one contract only
+  contract_id     uuid NOT NULL REFERENCES register.contract(id),
+  is_signed_copy  boolean NOT NULL DEFAULT false,
+  created_at      timestamptz NOT NULL,                     -- set by the service clock
+  created_by      uuid NOT NULL,                            -- identity.user, FK by hand
+  removed_at      timestamptz,                              -- soft remove; the file stays stored
+  removed_by      uuid,                                     -- identity.user, FK by hand
+  CHECK ((removed_at IS NULL) = (removed_by IS NULL))       -- contract_file_removed_ck
+);
+-- contract_file_contract_idx (contract_id) WHERE removed_at IS NULL; plain indexes on created_by and removed_by (partial).
+-- contract_file_one_signed_uq: UNIQUE (contract_id) WHERE is_signed_copy AND removed_at IS NULL (one signed copy per contract).
+-- A servicing contract that is not terminated and has no live file shows "No contract file" (orange) on client and elevator lists;
+-- a draft one shows "Not in acts" and is never billed (billing reads status <> 'draft').
 
 CREATE TABLE register.contract_unit (                       -- an elevator covered by a contract
   id               uuid PRIMARY KEY,
@@ -898,7 +913,7 @@ CREATE TABLE notifications.delivery (
   status          text NOT NULL DEFAULT 'queued' CHECK (status IN ('queued','sent','failed')),
   attempts        int  NOT NULL DEFAULT 0,
   last_error      text,
-  created_at      timestamptz NOT NULL DEFAULT now(),
+  created_at      timestamptz NOT NULL,                     -- set by the service clock
   sent_at         timestamptz
 );
 CREATE INDEX delivery_queued_idx ON notifications.delivery (created_at) WHERE status = 'queued';
@@ -1081,7 +1096,7 @@ Schema `suggestions`, written only by `src/modules/suggestions/db/`. `lift_app` 
 
 | Table | Columns | Rules |
 |---|---|---|
-| `request` | `id`, `number` (identity, unique, shown as #N), `kind` (`bug`, `feature`, `change`; `bug` since migration `0106`: an error report, whose `current_text` is required in Zod and means "what happened", `proposal_text` "what should have happened", `benefit_text` "steps to repeat it"), `page_path` and `page_label` (the window it came from, optional), `title` (3 to 200), `current_text`, `proposal_text` (up to 4000), `benefit_text`, `urgency` (`low`, `normal`, `high`), `status` (`new`, `review`, `planned`, `in_progress`, `done`, `declined`, `duplicate`), `planned_version` (up to 40), `decline_reason` (up to 500), `duplicate_of` → request, `author_id`, `author_role`, `version`, `created_at`, `updated_by/at` | `decline_reason` exactly when declined (`request_declined_ck`); `duplicate_of` exactly when duplicate and never itself; indexes by status and by author; never removed |
+| `request` | `id`, `number` (identity, unique, shown as #N), `kind` (`bug`, `feature`, `change`; `bug` since migration `0107`: an error report, whose `current_text` is required in Zod and means "what happened", `proposal_text` "what should have happened", `benefit_text` "steps to repeat it"), `page_path` and `page_label` (the window it came from, optional), `title` (3 to 200), `current_text`, `proposal_text` (up to 4000), `benefit_text`, `urgency` (`low`, `normal`, `high`), `status` (`new`, `review`, `planned`, `in_progress`, `done`, `declined`, `duplicate`), `planned_version` (up to 40), `decline_reason` (up to 500), `duplicate_of` → request, `author_id`, `author_role`, `version`, `created_at`, `updated_by/at` | `decline_reason` exactly when declined (`request_declined_ck`); `duplicate_of` exactly when duplicate and never itself; indexes by status and by author; never removed |
 | `comment` | `id`, `request_id` → request, `author_id`, `body` (1 to 2000), `created_at` | only the author and managers write; never edited or removed |
 | `vote` | `request_id` → request, `user_id`, `created_at`; PK (`request_id`, `user_id`) | one support per person; removed when taken back; the service refuses a vote on one's own request. User and `duplicate_of` FKs have no index of their own: users and requests are never removed |
 | `attachment` | `file_id` (PK, a `documents.file` id, no cross-schema FK), `request_id` → request | a file belongs to one request |

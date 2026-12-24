@@ -133,6 +133,8 @@ export type ClientDetail = Awaited<ReturnType<typeof getClient>>;
 
 const agreementSchema = z.enum(Object.keys(AGREEMENT_KIND) as [keyof typeof AGREEMENT_KIND]);
 const equipmentSchema = z.enum(Object.keys(EQUIPMENT_GROUPS) as [keyof typeof EQUIPMENT_GROUPS]);
+/** Orange paperwork markers (ADR-101): no contract file, or a draft contract not in the acts. */
+const paperworkSchema = z.enum(["no_file", "not_in_acts"]);
 
 /**
  * Most rows a sortable register table loads at once. The tables sort by any
@@ -146,6 +148,7 @@ export const clientTableQuerySchema = z.object({
   q: z.string().trim().max(200).default(""),
   archived: z.boolean().default(false),
   agreement: agreementSchema.optional(),
+  paperwork: paperworkSchema.optional(),
 });
 
 /**
@@ -169,6 +172,7 @@ export const elevatorTableQuerySchema = z.object({
   status: z.enum(["active", "decommissioned"]).optional(),
   agreement: agreementSchema.optional(),
   equipment: equipmentSchema.optional(),
+  paperwork: paperworkSchema.optional(),
 });
 
 /** Every matching elevator for the sortable Elevators table (register.read; fees as in listElevators). */
@@ -284,6 +288,9 @@ export async function getElevator(db: Db, ctx: ActorContext, elevatorId: string,
     clientName: summary?.clientName ?? null,
     contractId: summary?.contractId ?? null,
     contractNumber: summary?.contractNumber ?? null,
+    /** Orange markers (ADR-101): its servicing contract has no file, or is a draft not in the acts. */
+    contractFileMissing: summary?.contractFileMissing ?? false,
+    draftContract: summary?.draftContract ?? false,
     monthlyFeeBani: canSeeFees(ctx) ? (summary?.monthlyFeeBani ?? null) : null,
   };
 }

@@ -196,6 +196,7 @@ export async function intakeReport(
     saysNoLift(text)
   ) {
     await answerQuestion(step, chat, live, sender, { kind: "none" }, "picked", null);
+    await dropAnswer(step, chat, message);
     return "no_lift";
   }
   const typedAnswer = kind === "text" && text.trim().length <= MAX_TYPED_ANSWER;
@@ -228,9 +229,13 @@ export async function intakeReport(
     const previous = await selectLastMessage(tx, chat.id, from.id);
     const rootId = burstRoot({ mediaGroupId: message.media_group_id ?? null, sentAt }, previous);
     const root = rootId ? await selectMessage(tx, rootId) : undefined;
-    if (root) {
+    const inherited = root?.status === "ready" ? targetOf(root) : null;
+    // "No lift" answered that report, not what comes next (Max 2026-12-20: a video forwarded
+    // after "just a part" got no question): a new file or text is asked about, unless it is
+    // the same album.
+    const sameAlbum = !!message.media_group_id && message.media_group_id === previous?.mediaGroupId;
+    if (root && !(inherited?.kind === "none" && !sameAlbum)) {
       burstRootId = root.id;
-      const inherited = root.status === "ready" ? targetOf(root) : null;
       if (inherited) {
         target = inherited;
         via = "burst";
@@ -1199,12 +1204,29 @@ async function searchAnswer(
           servicedOn: servicedOn(step, chat),
         })
       : [];
+  await dropAnswer(step, chat, message);
+  // The bot answers the words where they stay (a group); in a private chat they leave.
+  const kept = chat.kind === "private" ? undefined : message.message_id;
   if (matches.length === 0) {
+    // "Not found" is the open question now: the next answer takes it away with the earlier
+    // "write the address" (Max 2026-12-20: the bot's earlier messages were left behind).
+    const retired = await retireQuestion(step.tx, conversation.promptOutboundId);
     await queueMessage(step.tx, {
       cause,
       tgChatId: chat.tgChatId,
-      replyTo: message.message_id,
       text: sender.t("searchNone"),
+      ...(kept ? { replyTo: kept } : {}),
+      ...(retired.messageId ? { clearMessageId: retired.messageId } : {}),
+    });
+    await saveConversation(step.tx, {
+      chatId: chat.id,
+      tgUserId: sender.link.tgUserId,
+      step: "search",
+      rootMessageId: conversation.rootMessageId,
+      options: conversation.options,
+      promptOutboundId: causeId(...cause),
+      expiresAt: new Date(step.now.getTime() + QUESTION_MS),
+      at: step.now,
     });
     return;
   }
@@ -1218,8 +1240,25 @@ async function searchAnswer(
         label: [m.internalCode, m.label].filter(Boolean).join(" · ").slice(0, 200),
       })),
     },
-    replyTo: message.message_id,
+    ...(kept ? { replyTo: kept } : {}),
     lead: null,
+    replaces: conversation,
+  });
+}
+
+/**
+ * In a private chat, the person's typed reply to the bot (the search words, "без лифта") is
+ * not kept as a report: it leaves the chat with the question it answered (Max 2026-12-20).
+ * A group keeps everyone's messages until the visit's cleanup.
+ */
+async function dropAnswer(step: IntakeStep, chat: ChatRow, message: TgMessage): Promise<void> {
+  if (chat.kind !== "private") return;
+  await queueMessage(step.tx, {
+    cause: ["drop-answer", message.chat.id, message.message_id],
+    tgChatId: chat.tgChatId,
+    text: "-",
+    toast: true,
+    clearMessageId: message.message_id,
   });
 }
 

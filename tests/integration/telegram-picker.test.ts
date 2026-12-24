@@ -4293,6 +4293,13 @@ describeWithDb("telegram lift picker", () => {
       });
       // The answer itself is not kept as a report.
       expect(await message(tech2.id, reply.id)).toBeUndefined();
+      // The next photo and its text, a minute later, are a new report: asked about, not
+      // filed under "no elevator" (Max 2026-12-20, a video after "только запчасть").
+      const next = send(tech2, priv, at(12_303), { photo: 12_303, forwarded: true });
+      expect(await next.outcome).toBe("accepted");
+      await flush(at(12_303));
+      expect((await message(tech2.id, next.id))!.target_kind).toBeNull();
+      expect(lastAsking(tech2.id, /^t:o$/).replyTo).toBe(next.id);
 
       // Answered on the question itself too, in Romanian.
       const again = send(tech, { id: tech.id, type: "private" }, at(12_310), { photo: 12_310 });
@@ -4347,6 +4354,11 @@ describeWithDb("telegram lift picker", () => {
           { messageId: row.id, eventId: ready[0]!.event_id },
         ),
       ).toMatchObject({ outcome: "structured", count: 1 });
+      // The sender is told what went to the office (Max 2026-12-20: no card for the part).
+      await flush(at(12_403));
+      const told = lastSent(tech2.id);
+      expect(told.replyTo).toBe(shot.id);
+      expect(told.text).toContain("Отправлено в офис, без лифта:\n📦 Плата дисплея LOP × 1 buc");
       const { rows: pending } = await db.execute<{ id: string; version: number; kind: string }>(sql`
         SELECT id, version, kind FROM telegram.suggestion WHERE message_id = ${row.id}`);
       expect(pending[0]!.kind).toBe("part");
@@ -4362,6 +4374,68 @@ describeWithDb("telegram lift picker", () => {
           JOIN procurement.purchase_request_line l ON l.request_id = r.id
          WHERE r.id = ${done.appliedRef!.split(":")[1]}`);
       expect(lines).toEqual([{ name: "Плата дисплея LOP", origin: "manual" }]);
+    });
+
+    it("keeps the words typed while 'which lift?' was open, and clears the chat, for no elevator", async () => {
+      // Max 2026-12-20: a forwarded video, "Trebuie de inlocuit ambele", a code not found,
+      // then "Без лифта": the words never reached the office and the chat kept the clutter.
+      const video = send(tech2, priv, at(12_600), { photo: 12_600, forwarded: true });
+      expect(await video.outcome).toBe("accepted");
+      await flush(at(12_600));
+      const words = send(tech2, priv, at(12_600), {
+        text: "Trebuie de inlocuit ambele",
+        forwarded: true,
+      });
+      expect(await words.outcome).toBe("accepted");
+      await flush(at(12_600));
+      const question = lastAsking(tech2.id, /^t:o$/);
+      await press(tech2, tech2.id, question.messageId, "t:o", at(12_601));
+      await flush(at(12_601));
+      const write = lastSent(tech2.id);
+      const code = send(tech2, priv, at(12_602), { text: "ZZ9999" });
+      expect(await code.outcome).toBe("searched");
+      await flush(at(12_602));
+      const none = lastSent(tech2.id);
+      expect(none.text).toMatch(/без лифта|fără lift/);
+      expect(fake.deleted).toContainEqual({ chatId: tech2.id, messageId: write.messageId });
+      expect(fake.deleted).toContainEqual({ chatId: tech2.id, messageId: code.id });
+      const answer = send(tech2, priv, at(12_603), { text: "Без лифта" });
+      expect(await answer.outcome).toBe("no_lift");
+      await flush(at(12_603));
+      expect(fake.deleted).toContainEqual({ chatId: tech2.id, messageId: none.messageId });
+      expect(fake.deleted).toContainEqual({ chatId: tech2.id, messageId: answer.id });
+      const row = (await message(tech2.id, words.id))!;
+      expect(row).toMatchObject({ target_kind: "none" });
+      const { rows: flags } = await db.execute<{ answers_question: boolean }>(sql`
+        SELECT answers_question FROM telegram.message WHERE id = ${row.id}`);
+      expect(flags[0]!.answers_question).toBe(false);
+      const { rows: ready } = await db.execute<{ event_id: string }>(sql`
+        SELECT event_id FROM platform.outbox
+         WHERE event_type = 'telegram.message.ready.v1' AND aggregate_id = ${row.id}`);
+      llm.answer({
+        items: [
+          {
+            kind: "part",
+            summary: "Trebuie înlocuite ambele",
+            reason: null,
+            at: null,
+            part_name: "Mâna curentă",
+            quantity: 2,
+            unit: "buc",
+          },
+        ],
+      });
+      expect(
+        await structureMessage(
+          db,
+          { structurer: llm, now: () => at(12_604) },
+          { messageId: row.id, eventId: ready[0]!.event_id },
+        ),
+      ).toMatchObject({ outcome: "structured", count: 1 });
+      await flush(at(12_604));
+      expect(lastSent(tech2.id).text).toContain(
+        "📦 Mâna curentă × 2 buc (Trebuie înlocuite ambele)",
+      );
     });
 
     it("cleans a private chat after its visit closes, keeping the card", async () => {

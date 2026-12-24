@@ -35,6 +35,22 @@ export {
 export { type MapTileRange, readMapTiles } from "./service/map-tiles";
 export { ELEVATOR_PHOTOS, setElevatorPhoto, setElevatorPhotoSchema } from "./service/photos";
 export {
+  attachContractFiles,
+  attachContractFilesSchema,
+  CONTRACT_FILES,
+  type ContractFilePreview,
+  type ContractFilePreviewRow,
+  contractFileRefSchema,
+  type ContractFileView,
+  listClientContractFiles,
+  listContractFiles,
+  previewContractFiles,
+  previewContractFilesSchema,
+  removeContractFile,
+  setContractSignedCopy,
+  setSignedCopySchema,
+} from "./service/contract-files";
+export {
   attachElevatorToContract,
   cancelContractUnitEntry,
   createContract,

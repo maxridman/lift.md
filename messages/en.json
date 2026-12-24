@@ -944,7 +944,10 @@
     "reason_required": "Write why it is declined",
     "duplicate_required": "Enter the number of the other request",
     "duplicate_self": "A request can’t duplicate itself",
-    "post_closed": "This news item can no longer be changed"
+    "post_closed": "This news item can no longer be changed",
+    "contract_file_attached": "This file is already on a contract.",
+    "contract_file_not_ready": "A file is still being checked. Try again in a minute.",
+    "contract_files_too_many": "More than 2000 files at once. Choose fewer files."
   },
   "users": {
     "title": "Users",
@@ -1051,6 +1054,8 @@
     "register_qr_manage": "Manage QR stickers",
     "register_map_read": "See the elevator map",
     "register_elevator_photo": "Set the elevator's photo",
+    "register_contract_files_read": "See and download contract files",
+    "register_contract_files": "Add, mark and remove contract files",
     "register_location_write": "Set and move elevator pins",
     "companydir_read": "Search the state register",
     "companydir_sync": "Update the state register",
@@ -1505,7 +1510,45 @@
         "error": "Error"
       },
       "commitHint": "Press “Import into the register” to write the changes.",
-      "slow": "This is taking longer than usual. The page has stopped refreshing itself; reload it in a minute."
+      "slow": "This is taking longer than usual. The page has stopped refreshing itself; reload it in a minute.",
+      "contractFiles": {
+        "tab": "Contract files",
+        "title": "Contract files",
+        "description": "Drop the contract files at once. Each file name must start with the contract number, then \" - \" (for example \"708 - APC Ismail 5.pdf\"); write \"_\" for \"/\" (\"526_2 - ....pdf\" is contract 526/2). A PDF with \"semnat\" in its name becomes the signed copy.",
+        "drop": "Choose or drop files",
+        "reading": "Matching {count} files…",
+        "preview": "{matched, plural, one {# file} other {# files}} for {contracts, plural, one {# contract} other {# contracts}}; {skipped} skipped",
+        "confirm": "Upload and attach {count} files",
+        "uploading": "Uploading {done} of {total}…",
+        "done": "{count, plural, one {# file attached} other {# files attached}}",
+        "failed": "{count, plural, one {# file did not upload} other {# files did not upload}}",
+        "again": "Choose other files",
+        "columns": {
+          "file": "File",
+          "status": "Result",
+          "contract": "Contract",
+          "client": "Client",
+          "signed": "Signed copy"
+        },
+        "status": {
+          "matched": "Will attach",
+          "already_attached": "Already on the contract",
+          "unknown_number": "No such contract",
+          "ambiguous_number": "Two contracts have this number",
+          "no_number": "No number in the name",
+          "duplicate_in_batch": "Same file twice",
+          "uploaded": "Attached",
+          "failed": "Failed"
+        },
+        "filter": {
+          "all": "All",
+          "problems": "Skipped only"
+        },
+        "notAllowed": "Only Accounting, Management and Admin add contract files.",
+        "stop": "Stop",
+        "search": "Search file names",
+        "noMatch": "No file matches"
+      }
     },
     "qr": {
       "title": "QR sticker",
@@ -1704,7 +1747,47 @@
         "other": "Other"
       }
     },
-    "tableTruncated": "Only the first 5,000 matches are shown and sorted. Narrow the search or filters."
+    "tableTruncated": "Only the first 5,000 matches are shown and sorted. Narrow the search or filters.",
+    "paperwork": {
+      "label": "Contract File",
+      "noFile": "No Contract File",
+      "notInActs": "Not In Acts: Check",
+      "noFileHint": "The maintenance contract has no file in the CRM yet.",
+      "notInActsHint": "A draft contract that is not in the statements of works: it is never billed until someone checks it."
+    },
+    "contractFiles": {
+      "title": "Documents",
+      "description": "The signed copy and other versions of this contract.",
+      "missingTitle": "Contract file missing",
+      "missingBody": "No file of this contract is in the CRM yet. Add the signed copy.",
+      "draftTitle": "Not in the statements of works",
+      "draftBody": "This contract is a draft: it was found in the documents but not in the statements of works, so it is never billed. Check it with the office.",
+      "empty": "No files yet.",
+      "add": "Add files",
+      "addTitle": "Add files to contract {number}",
+      "hint": "PDF, Word (.docx), JPG or PNG, up to 20 at a time. Save an old Word .doc file as .docx first.",
+      "save": "Add",
+      "cancel": "Cancel",
+      "saved": "{count, plural, one {# file added} other {# files added}}",
+      "signedCopy": "Signed Copy",
+      "markSigned": "Mark as signed copy",
+      "unmarkSigned": "Not the signed copy",
+      "signedSaved": "Signed copy updated",
+      "remove": "Remove",
+      "removeTitle": "Remove {name}?",
+      "removeBody": "The file is no longer listed on the contract. The history keeps the change.",
+      "removed": "File removed",
+      "view": "View {name}",
+      "download": "Download {name}",
+      "added": "Added {date}",
+      "close": "Close",
+      "openOriginal": "Open original",
+      "clientTitle": "Contract documents",
+      "clientEmpty": "No contract has a file yet.",
+      "contract": "Contract {number}",
+      "elevatorSigned": "Signed contract",
+      "elevatorNoFile": "No contract file"
+    }
   },
   "roleAdmin": {
     "title": "Roles",
@@ -4237,6 +4320,8 @@
     "buttonGeneral": "General",
     "saved": "Saved for {target}. The office will review it.",
     "savedGeneral": "Saved without a lift or project. The office will review it.",
+    "generalItems": "Sent to the office, with no elevator:\n{items}",
+    "generalItemsPart": "Sent to the office, with no elevator:\n{items}\nOnce the office confirms the part, it becomes a purchase request.",
     "stickerReplaced": "This sticker was replaced and no longer works.",
     "notYours": "This question is for someone else.",
     "expired": "That question expired, here it is again.",
