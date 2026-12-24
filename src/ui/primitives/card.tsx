@@ -26,12 +26,14 @@ export function Card({
       {...props}
     >
       {hasHeader ? (
-        <header className="flex items-start justify-between gap-4 px-card pt-card">
-          <div className="flex min-w-0 flex-col gap-0.5">
+        <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-card pt-card">
+          <div className="flex min-w-0 flex-1 basis-48 flex-col gap-0.5">
             {title ? <h2 className="text-card-title text-text">{title}</h2> : null}
             {description ? <p className="text-secondary text-text-muted">{description}</p> : null}
           </div>
-          {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
+          {actions ? (
+            <div className="flex max-w-full shrink-0 flex-wrap items-center gap-2">{actions}</div>
+          ) : null}
         </header>
       ) : null}
       <div
