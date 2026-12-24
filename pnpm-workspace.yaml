@@ -20,3 +20,7 @@ minimumReleaseAgeExclude:
 # zips as streams, not to disk, but the audit gate is high).
 overrides:
   unzipper: 0.12.5
+  # svgo (via astro, website only) pins css-select ^6, which pulls domutils 3
+  # (GHSA-42h4-gpjh-8xhf, GHSA-67qx-9g9r-35qr, high). css-select 7 uses the
+  # patched domutils 4.
+  "svgo>css-select": 7.0.0

@@ -26,7 +26,7 @@
 | `Drawer` | lift.md on base-ui `Dialog` | `open`, `onOpenChange`, `title`, `side` (`right`, `left` for a navigation panel on phones, `bottom`), `size` (`sm`, `md`), `footer` | Phase 2 | built (M0) |
 | `DropdownMenu` (with `DropdownMenuLinkItem` for entries that navigate, the app `Link` passed through `render`, and `DropdownMenuSub` + `DropdownMenuSubTrigger` for one row that opens its choices beside it, `value` showing the current one), `Popover`, `Tooltip` | TailAdmin | base-ui props | Phase 2 | built (M0) |
 | `Tabs` | TailAdmin | `items`, `value`, `onValueChange`; URL-synced variant. Active tab: 2 px `primary` line under a semibold label (ADR-050) | Phase 2 | built (M0) |
-| `Card` | TailAdmin | `title`, `actions`, `padding` (`none`, `md`) | Phase 2 | built (M0) |
+| `Card` | TailAdmin | `title`, `actions`, `padding` (`none`, `md`); the header wraps: the title keeps at least 12rem and the actions move below it (and wrap themselves) when they don't fit | Phase 2 | built (M0) |
 | `Badge` | TailAdmin | `tone` (semantic colour; `primary` is solid blue with white text so it never reads as a tinted status), `size` | Phase 2 | built (M0) |
 | `Alert` | TailAdmin | `tone`, `title`, `children`, `action` | Phase 2 | built (M0) |
 | `Toast` (`toast()` helper) | lift.md | `tone`, `title`, `description`, `action`; announced via `aria-live`; the close button is a plain button (Base UI's `Toast.Close` is `aria-hidden` while focusable, an axe failure; fixed M2 phase 10) | Phase 2 | built (M0) |
