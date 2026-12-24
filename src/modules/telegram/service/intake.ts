@@ -203,7 +203,7 @@ export async function intakeReport(
   const answersByCode =
     !!live && live.step !== "detail" && !!target && !!via && typedAnswer && !opts.quiet;
   if (answersByCode && target && via && live) {
-    // "BO 1234 P 2" typed as the answer to the open question names the question's burst too
+    // "L10001" typed as the answer to the open question names the question's burst too
     // (a photo or a longer text naming a lift is a new report, not an answer).
     await answerQuestion(step, chat, live, sender, target, via, null);
   } else if (live?.step === "search" && kind === "text" && !stickerReplaced && !opts.quiet) {

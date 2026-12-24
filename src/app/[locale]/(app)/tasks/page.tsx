@@ -206,7 +206,7 @@ async function sideOf(
   return task.createdBy === me ? "given" : "all";
 }
 
-/** "BO 1234 P 2 · str. Ismail 5" or "PRJ-0004 · title" with links, read with the reader's own rights. */
+/** "L10001 · str. Ismail 5" or "PRJ-0004 · title" with links, read with the reader's own rights. */
 async function aboutLabels(
   actor: ActorContext,
   rows: readonly Task[],

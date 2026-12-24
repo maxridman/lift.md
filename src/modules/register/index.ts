@@ -15,7 +15,6 @@ export {
   createBuilding,
   createClientWithBuilding,
   createElevator,
-  listCodeAreas,
   setBuildingType,
   updateBuilding,
   updateElevator,

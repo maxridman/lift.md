@@ -1,8 +1,8 @@
 /**
- * Elevator codes (Max, 2026-12-19): code area, the building's company-wide
- * number, the equipment kind and the elevator's number in its building, e.g.
- * "BO 1234 P 2". Assigned once at creation and never changed, so a later move
- * of area, address or kind leaves the code as it was printed on the sticker.
+ * Elevator IDs (Max, 2026-12-24, ADR-102): the equipment kind's letter and a
+ * company-wide number from 10001, e.g. "L10001". Assigned once at creation and
+ * never changed, so a later change of address or kind leaves the ID as it was
+ * printed on the sticker. Replaces the "L10001" codes of ADR-094.
  */
 
 export type EquipmentKind =
@@ -14,35 +14,34 @@ export type EquipmentKind =
   | "travelator";
 
 const KIND_LETTER: Record<EquipmentKind, string> = {
-  passenger_elevator: "P",
-  freight_elevator: "C",
-  lifting_platform: "F",
+  passenger_elevator: "L",
+  freight_elevator: "L",
+  lifting_platform: "P",
   escalator: "E",
   travelator: "T",
   other: "X",
 };
 
-/** The kind's letter in the code: P passenger, C cargo, F platform, E, T, X other. */
+/** The kind's letter in the ID: L elevator (passenger or freight), P platform, E escalator, T travelator, X other. */
 export function kindLetter(kind: EquipmentKind): string {
   return KIND_LETTER[kind];
 }
 
 export interface ElevatorCodeParts {
-  area: string;
-  buildingNo: number;
   kind: EquipmentKind;
-  n: number;
+  /** The next value of `register.elevator_no_seq` (from 10001). */
+  no: number;
 }
 
-/** "BO 1234 P 2": the form stored, printed and shown. */
+/** "L10001": the form stored, printed and shown. */
 export function elevatorCode(parts: ElevatorCodeParts): string {
-  return `${parts.area} ${parts.buildingNo} ${kindLetter(parts.kind)} ${parts.n}`;
+  return `${kindLetter(parts.kind)}${parts.no}`;
 }
 
-/** The order lists use (matches `elevator.code_sort`): building number, then number in it. */
+/** The order lists use (matches `elevator.code_sort`): the number, whatever the letter. */
 export function codeSortKey(code: string): number {
-  const [, buildingNo, , n] = code.split(" ");
-  return Number(buildingNo ?? 0) * 1000 + Number(n ?? 0) || 0;
+  const match = /^[LEPTX](\d{5})$/.exec(code);
+  return match ? Number(match[1]) : 0;
 }
 
 /** Cyrillic letters that look like the Latin ones in a code (typed "ВО 1234 Р 2"). */
@@ -91,7 +90,7 @@ const LAYOUT: Record<string, string> = {
 };
 
 const SEP = "[\\s.\\-/]*";
-const CODE_SOURCE = `(?<![\\p{L}\\p{N}])([A-Z]{2})${SEP}(\\d{4,6})${SEP}([PCFETX])${SEP}(\\d{1,3})(?![\\p{L}\\p{N}])`;
+const CODE_SOURCE = `(?<![\\p{L}\\p{N}])([LEPTX])${SEP}([1-9]\\d{4})(?![\\p{L}\\p{N}])`;
 
 function fold(text: string, map: Record<string, string>): string {
   let out = "";
@@ -112,7 +111,7 @@ function readings(text: string): string[] {
 export function liftCodeIn(text: string): string | null {
   for (const reading of readings(text)) {
     const match = new RegExp(CODE_SOURCE, "u").exec(reading);
-    if (match) return `${match[1]} ${Number(match[2])} ${match[3]} ${Number(match[4])}`;
+    if (match) return `${match[1]}${match[2]}`;
   }
   return null;
 }
@@ -136,7 +135,7 @@ export function withoutLiftCodes(text: string): string {
     .trim();
 }
 
-/** A Telegram start parameter for one elevator: letters, digits and `_` only ("lift_BO1234P2"). */
+/** A Telegram start parameter for one elevator: letters, digits and `_` only ("lift_L10001"). */
 export function startParamOfCode(code: string): string {
   return `lift_${code.replace(/\s+/g, "")}`;
 }

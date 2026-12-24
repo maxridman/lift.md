@@ -142,7 +142,7 @@ export async function findElevatorsNear(
   }));
 }
 
-/** The active elevator a code in free text names ("BO 1234 P 2", "bo1234p2"), if any. */
+/** The active elevator a code in free text names ("L10001", "l 10001"), if any. */
 export async function findElevatorByCode(
   db: DbExecutor,
   ctx: ActorContext,

@@ -7,58 +7,57 @@ import {
   withoutLiftCodes,
 } from "./elevator-code";
 
-describe("elevator codes (area, building number, kind, elevator in building)", () => {
-  it("formats a code with spaces between the four parts", () => {
-    expect(elevatorCode({ area: "BO", buildingNo: 1234, kind: "passenger_elevator", n: 2 })).toBe(
-      "BO 1234 P 2",
-    );
-    expect(elevatorCode({ area: "CE", buildingNo: 1001, kind: "lifting_platform", n: 1 })).toBe(
-      "CE 1001 F 1",
-    );
+describe("elevator IDs (kind letter + five digits, ADR-102)", () => {
+  it("formats an ID as the kind's letter and the company-wide number", () => {
+    expect(elevatorCode({ kind: "passenger_elevator", no: 10001 })).toBe("L10001");
+    expect(elevatorCode({ kind: "lifting_platform", no: 10002 })).toBe("P10002");
   });
 
-  it("gives each equipment kind its letter", () => {
-    expect(kindLetter("passenger_elevator")).toBe("P");
-    expect(kindLetter("freight_elevator")).toBe("C");
-    expect(kindLetter("lifting_platform")).toBe("F");
+  it("gives each equipment kind its letter (freight is an elevator too)", () => {
+    expect(kindLetter("passenger_elevator")).toBe("L");
+    expect(kindLetter("freight_elevator")).toBe("L");
+    expect(kindLetter("lifting_platform")).toBe("P");
     expect(kindLetter("escalator")).toBe("E");
     expect(kindLetter("travelator")).toBe("T");
     expect(kindLetter("other")).toBe("X");
   });
 
-  it("reads a code typed with any separators, none, or in lower case", () => {
-    for (const typed of ["BO 1234 P 2", "BO.1234.P.2", "bo1234p2", "Bo-1234-p-2", "bo 1234p2"]) {
-      expect(liftCodeIn(typed)).toBe("BO 1234 P 2");
+  it("reads an ID typed with a separator, none, or in lower case", () => {
+    for (const typed of ["L10001", "l10001", "L 10001", "L-10001", "L.10001"]) {
+      expect(liftCodeIn(typed)).toBe("L10001");
     }
   });
 
-  it("finds a code inside a sentence and ignores what only looks close", () => {
-    expect(liftCodeIn("Liftul BO 1234 P 2 stă de ieri")).toBe("BO 1234 P 2");
+  it("finds an ID inside a sentence and ignores what only looks close", () => {
+    expect(liftCodeIn("Liftul L10001 stă de ieri")).toBe("L10001");
     expect(liftCodeIn("str. Dacia 12, scara 2")).toBeNull();
     expect(liftCodeIn("123456")).toBeNull();
-    expect(liftCodeIn("XBO 1234 P 2")).toBeNull();
-    expect(liftCodeIn("BO 123 P 2")).toBeNull();
+    expect(liftCodeIn("10001")).toBeNull();
+    expect(liftCodeIn("AL10001")).toBeNull();
+    expect(liftCodeIn("L1000")).toBeNull();
+    expect(liftCodeIn("L100011")).toBeNull();
+    expect(liftCodeIn("Q10001")).toBeNull();
     expect(liftCodeIn("")).toBeNull();
   });
 
   it("reads Cyrillic look-alike letters and the Russian keyboard layout", () => {
-    expect(liftCodeIn("ВО 1234 Р 2")).toBe("BO 1234 P 2");
-    expect(liftCodeIn("лифт се 1001 р 1 стоит")).toBe("CE 1001 P 1");
-    expect(liftCodeIn("ищ1234з2")).toBe("BO 1234 P 2");
+    expect(liftCodeIn("Р 10002")).toBe("P10002");
+    expect(liftCodeIn("эскалатор е10003 стоит")).toBe("E10003");
+    expect(liftCodeIn("д10001")).toBe("L10001");
   });
 
-  it("removes codes from a report and keeps the rest", () => {
-    expect(withoutLiftCodes("BO 1234 P 2 nu merge, CE1001P1 la fel")).toBe("nu merge, la fel");
+  it("removes IDs from a report and keeps the rest", () => {
+    expect(withoutLiftCodes("L10001 nu merge, p10002 la fel")).toBe("nu merge, la fel");
   });
 
-  it("writes a code as a Telegram start parameter and reads it back", () => {
-    expect(startParamOfCode("BO 1234 P 2")).toBe("lift_BO1234P2");
-    expect(liftCodeIn("BO1234P2")).toBe("BO 1234 P 2");
+  it("writes an ID as a Telegram start parameter and reads it back", () => {
+    expect(startParamOfCode("L10001")).toBe("lift_L10001");
+    expect(liftCodeIn("L10001")).toBe("L10001");
   });
 
-  it("sorts by building number, then the number in the building", () => {
-    expect(codeSortKey("BO 1234 P 2")).toBe(1234002);
-    expect(codeSortKey("BO 1234 P 10")).toBeGreaterThan(codeSortKey("CE 1234 F 9"));
+  it("sorts by the number, whatever the letter", () => {
+    expect(codeSortKey("L10001")).toBe(10001);
+    expect(codeSortKey("E10010")).toBeGreaterThan(codeSortKey("P10009"));
     expect(codeSortKey("not a code")).toBe(0);
   });
 });

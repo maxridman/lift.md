@@ -105,7 +105,7 @@ export const elevators: HelpArticle = {
         {
           title: "Как найти лифт",
           steps: [
-            "Введите в поиск код (например BO 1234 P 2), адрес, клиента или серийный номер.",
+            "Введите в поиск код (например L10001: буква типа, L лифт, P платформа, E эскалатор, T траволатор, и номер), адрес, клиента или серийный номер.",
             "При необходимости сузьте список фильтрами «Состояние», «Договор» или «Тип Оборудования».",
             "Нажмите на строку, чтобы открыть страницу лифта.",
           ],
@@ -249,7 +249,7 @@ export const elevators: HelpArticle = {
         {
           title: "Cum găsiți un ascensor",
           steps: [
-            "Scrieți în căutare codul (de exemplu BO 1234 P 2), adresa, clientul sau numărul de serie.",
+            "Scrieți în căutare codul (de exemplu L10001: litera tipului, L ascensor, P platformă, E escalator, T travelator, și numărul), adresa, clientul sau numărul de serie.",
             "La nevoie, restrângeți lista cu filtrele „Stare”, „Contract” sau „Tip Echipament”.",
             "Apăsați rândul pentru a deschide pagina ascensorului.",
           ],
@@ -393,7 +393,7 @@ export const elevators: HelpArticle = {
         {
           title: "How to find an elevator",
           steps: [
-            "Type the code (for example BO 1234 P 2), address, client or serial number in the search.",
+            "Type the code (for example L10001: the kind's letter, L elevator, P platform, E escalator, T travelator, and a number), address, client or serial number in the search.",
             "If needed, narrow the list with the Status, Agreement or Equipment Type filter.",
             "Click the row to open the elevator's page.",
           ],

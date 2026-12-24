@@ -400,7 +400,7 @@ describeWithDb("register", () => {
       ).rejects.toMatchObject({ code: "unchanged" });
     });
 
-    it("codes elevators area, building number, kind and number in the building (ADR-094)", async () => {
+    it("gives elevators IDs of the kind's letter and one company-wide number (ADR-102)", async () => {
       const { elevatorId, buildingId, clientId } = await chain();
       const second = await createElevator(db, admin, {
         buildingId,
@@ -410,14 +410,15 @@ describeWithDb("register", () => {
         stops: 9,
       });
       const first = await getElevator(db, reader, elevatorId);
-      const [area, buildingNo, kind, n] = first.internalCode.split(" ");
-      expect(area).toMatch(/^[A-Z]{2}$/);
-      expect(Number(buildingNo)).toBeGreaterThanOrEqual(1001);
-      expect([kind, n]).toEqual(["P", "1"]);
-      expect(second.internalCode).toBe(`${area} ${buildingNo} F 2`);
+      expect(first.internalCode).toMatch(/^L[1-9][0-9]{4}$/);
+      expect(second.internalCode).toMatch(/^P[1-9][0-9]{4}$/);
+      expect(Number(first.internalCode.slice(1))).toBeGreaterThanOrEqual(10001);
+      expect(Number(second.internalCode.slice(1))).toBeGreaterThan(
+        Number(first.internalCode.slice(1)),
+      );
       expect(
         await findElevatorByCode(db, reader, {
-          text: second.internalCode.replaceAll(" ", "").toLowerCase(),
+          text: `лифт ${second.internalCode.toLowerCase().replace("p", "p ")} стоит`,
         }),
       ).toEqual({ id: second.id, internalCode: second.internalCode });
       await updateElevator(db, admin, {

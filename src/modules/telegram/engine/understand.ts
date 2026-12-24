@@ -43,7 +43,7 @@ Extract only what the report says:
 - block: a block ("bloc") number or letter, if said separately from the house number.
 - entrance: the entrance ("scara", "подъезд") number, if said.
 - locality: the town, only if said (e.g. "Bălți").
-- lift_code: a lift code like "BO 1234 P 2" (two letters for the area, the building number, a letter for the type, the lift's number in the building) if said or spelled out ("be o, o mie două sute treizeci și patru, pe, doi" is "BO 1234 P 2").
+- lift_code: a lift ID like "L10001" (a letter for the type: L elevator, P platform, E escalator, T travelator, X other; then five digits) if said or spelled out ("le, zece mii unu" is "L10001").
 - place: the name of a building, business or landmark if the report names one instead of, or with, a street (e.g. "Hotelul Berd's", "Imperial Vin", "Aeroport", "Xfactor"), written in Latin letters as a Romanian register would write it ("Аэропорт" is "Aeroport"). Null if none.
 - problem: what is wrong or what was done, as one short sentence a dispatcher would repeat back, in the reply language given before the report, at most 15 words, naming the equipment if said (door, cabin, contactor, rope, button...). Null if the report says nothing about it.
 
@@ -134,7 +134,7 @@ export function parseUnderstanding(output: unknown): Understanding {
 }
 
 /**
- * The words to search the register with ("Cuza Vodă 1 2 BO 1234 P 2"). The
+ * The words to search the register with ("Cuza Vodă 1 2 L10001"). The
  * entrance is left out (its number would match other houses): it orders
  * the matches instead (`entranceFirst`).
  */

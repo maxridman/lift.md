@@ -5,7 +5,6 @@ import {
   getClient,
   getClientRegisterInfo,
   listClientContractFiles,
-  listCodeAreas,
   listElevators,
 } from "@/modules/register";
 import { ClientContractFilesCard } from "@/modules/register/ui/client-contract-files-card";
@@ -35,7 +34,6 @@ export default async function ClientPage({
   const actor = await registerReader(locale);
   const client = await orNotFound(getClient(getDb(), actor, id));
   const elevators = await listElevators(getDb(), actor, { clientId: client.id, limit: 200 });
-  const codeAreas = await listCodeAreas(getDb(), actor);
   const registerInfo = can(actor, "companydir.read")
     ? await getClientRegisterInfo(getDb(), actor, { clientId: client.id }, { companyLookup })
     : null;
@@ -52,7 +50,6 @@ export default async function ClientPage({
     <>
       <ClientDetailScreen
         client={client}
-        codeAreas={codeAreas}
         elevators={elevators.items.map((e) => ({
           ...e,
           status: e.status as "active" | "decommissioned",

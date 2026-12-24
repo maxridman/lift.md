@@ -8,7 +8,7 @@ import { LookupInput, type LookupOption } from "./lookup-input";
 
 const LIFT: LookupOption = {
   key: "elevator:1",
-  label: "BO 1000 P 1 · str. Exemplu 1",
+  label: "L10001 · str. Exemplu 1",
   hint: "SRL TEST",
   values: { elevatorId: "1", projectId: null },
 };
@@ -47,13 +47,13 @@ describe("LookupInput", () => {
     renderWithIntl(<Harness load={load} onChange={onChange} />);
     await user.type(screen.getByRole("combobox", { name: "Elevator" }), "Exemplu");
     await waitFor(() => expect(load).toHaveBeenLastCalledWith("Exemplu"));
-    await user.click(await screen.findByRole("option", { name: /BO 1000 P 1/ }));
+    await user.click(await screen.findByRole("option", { name: /L10001/ }));
     expect(onChange).toHaveBeenLastCalledWith(LIFT);
-    expect(screen.getByText("BO 1000 P 1 · str. Exemplu 1")).toBeInTheDocument();
+    expect(screen.getByText("L10001 · str. Exemplu 1")).toBeInTheDocument();
     expect(screen.getByText("SRL TEST")).toBeInTheDocument();
     expect(screen.queryByRole("combobox")).toBeNull();
 
-    await user.click(screen.getByRole("button", { name: "Clear BO 1000 P 1 · str. Exemplu 1" }));
+    await user.click(screen.getByRole("button", { name: "Clear L10001 · str. Exemplu 1" }));
     expect(onChange).toHaveBeenLastCalledWith(null);
     const box = screen.getByRole("combobox", { name: "Elevator" });
     await waitFor(() => expect(box).toHaveFocus());
@@ -61,7 +61,7 @@ describe("LookupInput", () => {
 
   it("starts from a value it was given", () => {
     renderWithIntl(<Harness load={vi.fn(async () => [])} onChange={vi.fn()} initial={LIFT} />);
-    expect(screen.getByText("BO 1000 P 1 · str. Exemplu 1")).toBeInTheDocument();
+    expect(screen.getByText("L10001 · str. Exemplu 1")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /^Clear/ })).toBeInTheDocument();
   });
 });
