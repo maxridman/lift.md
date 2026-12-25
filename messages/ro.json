@@ -949,7 +949,7 @@
     "contract_file_attached": "Fișierul este deja la un contract.",
     "contract_file_not_ready": "Un fișier este încă în verificare. Încercați din nou peste un minut.",
     "contract_files_too_many": "Peste 2000 de fișiere deodată. Alegeți mai puține fișiere.",
-    "mailbox_inactive": "Această căsuță este în pauză sau deconectată. Deschideți „Conturi de Poștă”.",
+    "mailbox_inactive": "Această cutie este în pauză sau deconectată. Deschideți „Conturi de E-mail”.",
     "files_not_ready": "Fișierele sunt încă verificate. Așteptați câteva secunde și încercați din nou.",
     "mail_too_large": "Atașamentele împreună depășesc 18 MB. Eliminați o parte din ele.",
     "mail_already_handled": "Acest mesaj a fost deja trimis sau șters.",
@@ -2934,7 +2934,7 @@
       },
       "mailSendFailed": {
         "title": "Mesajul nu a fost trimis",
-        "body": "Deschideți Poșta ca să îl trimiteți din nou sau să îl ștergeți."
+        "body": "Deschideți E-mail ca să îl trimiteți din nou sau să îl ștergeți."
       },
       "newsImportant": {
         "title": "Noutate importantă",
@@ -4935,8 +4935,8 @@
       "discardTitle": "Ștergeți ciorna?",
       "discardBody": "Textul și fișierele încărcate nu se păstrează.",
       "discard": "Șterge",
-      "noSender": "Nu aveți o căsuță conectată de la care să scrieți. Conectați Gmail în „Conturi de Poștă”.",
-      "inactive": "Căsuța este în pauză sau deconectată: nu se poate scrie de la ea."
+      "noSender": "Nu aveți o cutie conectată de la care să scrieți. Conectați Gmail în „Conturi de E-mail”.",
+      "inactive": "Cutia este în pauză sau deconectată: nu se poate scrie de la ea."
     },
     "outgoing": {
       "title": "Mesaje în curs de trimitere",
@@ -4951,12 +4951,12 @@
         "failed": "Netrimis"
       },
       "errors": {
-        "invalid_grant": "Google nu mai acceptă conexiunea. Conectați căsuța din nou.",
+        "invalid_grant": "Google nu mai acceptă conexiunea. Conectați cutia din nou.",
         "refused": "Google a refuzat să trimită mesajul. Verificați adresele.",
         "too_large": "Mesajul depășește limita Gmail.",
         "file_unavailable": "Un atașament nu este disponibil. Scrieți mesajul din nou.",
         "source_gone": "Mesajul original nu mai este în Gmail.",
-        "mailbox_inactive": "Căsuța este în pauză sau deconectată.",
+        "mailbox_inactive": "Cutia este în pauză sau deconectată.",
         "unavailable": "Nu s-a putut contacta Google.",
         "rate_limited": "Google a limitat trimiterea. Încercați mai târziu.",
         "bad_response": "Google a trimis un răspuns neașteptat.",
@@ -4971,7 +4971,7 @@
       "addressHint": "Doar pentru această adresă. Un text gol revine la semnătura comună.",
       "addresses": "Adrese",
       "empty": "Încă nu sunt adrese",
-      "shared": "Căsuță Comună",
+      "shared": "Cutie Comună",
       "usesCompany": "Comună",
       "usesOwn": "Proprie",
       "edit": "Modifică",
@@ -5454,7 +5454,7 @@
         "hint": "Acte neactualizate, refuzuri e-Factura, emailuri eșuate. Fără clopoțel puteți rata o lucrare de făcut."
       },
       "mail": {
-        "label": "Poșta",
+        "label": "E-mail",
         "hint": "Mesajele care nu au putut fi trimise"
       },
       "field": {
