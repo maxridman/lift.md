@@ -127,6 +127,40 @@ export const addManualChargeSchema = z
 
 export const removeManualChargeSchema = z.object({ chargeId: z.uuid(), reason: reasonSchema });
 
+/** How long a new amount on a fee line lasts (ADR-104). */
+export const LINE_AMOUNT_SCOPES = ["month", "onward"] as const;
+
+/**
+ * A new amount for an elevator's fee on a draft: for this month only (the
+ * line's net amount) or from this month on (the contract's monthly fee).
+ */
+export const changeLineAmountSchema = z
+  .object({
+    statementId: z.uuid(),
+    contractUnitId: z.uuid(),
+    scope: z.enum(LINE_AMOUNT_SCOPES),
+    amountBani: baniSchema,
+    reason: reasonSchema,
+  })
+  .refine((v) => lineWithinLimit("1", v.amountBani), {
+    path: ["amountBani"],
+    message: "errors.lineTooLarge",
+  });
+
+/** Back to the computed amount. */
+export const resetLineAmountSchema = z.object({
+  statementId: z.uuid(),
+  contractUnitId: z.uuid(),
+  reason: reasonSchema,
+});
+
+/** Deletes a month's drafts, or only the listed statements' drafts, with a reason. */
+export const discardDraftsSchema = z.object({
+  month: billingMonthSchema,
+  statementIds: z.array(z.uuid()).min(1).max(1000).optional(),
+  reason: reasonSchema,
+});
+
 const invoiceIdsSchema = z.array(z.uuid()).min(1).max(500);
 
 /** Issuing turns the month's draft invoices into approved ones (M2 phase 10). */

@@ -14,5 +14,13 @@ export async function EntityHistoryCard({
 }) {
   if (!can(actor, "audit.read")) return null;
   const initial = await loadHistoryPage(actor, query);
-  return <EntityHistory initial={initial} query={query} load={loadHistoryAction} />;
+  // Keyed by the newest row: a change on this page refreshes it, and the card starts over with it.
+  return (
+    <EntityHistory
+      key={initial.items[0]?.id ?? "empty"}
+      initial={initial}
+      query={query}
+      load={loadHistoryAction}
+    />
+  );
 }

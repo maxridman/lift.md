@@ -52,20 +52,22 @@ export async function listPeriods(
     .sort()
     .reverse()
     .slice(0, MONTHS_LISTED)
-    .map(
-      (month): PeriodSummary =>
-        known.get(month) ?? {
-          month,
-          status: "not_generated",
-          generatedAt: null,
-          closedAt: null,
-          statements: 0,
-          drafts: 0,
-          live: 0,
-          flagged: 0,
-          totalBani: 0n,
-        },
-    );
+    .map((month): PeriodSummary => {
+      const row = known.get(month);
+      // Opened for a milestone statement, or all its drafts were deleted (ADR-104).
+      if (row) return row.generatedAt === null ? { ...row, status: "not_generated" } : row;
+      return {
+        month,
+        status: "not_generated",
+        generatedAt: null,
+        closedAt: null,
+        statements: 0,
+        drafts: 0,
+        live: 0,
+        flagged: 0,
+        totalBani: 0n,
+      };
+    });
 }
 
 /** Every statement of a month with its current version, for the review table. */
@@ -83,7 +85,7 @@ export interface StatementLineView {
   id: string;
   lineNo: number;
   kind: string;
-  /** The manual charge behind a manual line (to remove it). */
+  /** The manual charge behind a manual line (to remove it), or the contract unit of a fee line. */
   sourceId: string | null;
   elevatorId: string | null;
   elevatorCode: string | null;
@@ -99,6 +101,10 @@ export interface StatementLineView {
   idleDays: number | null;
   billableDays: number | null;
   daysInMonth: number | null;
+  /** The contract's monthly fee behind a fee line. */
+  monthlyFeeBani: bigint | null;
+  /** The computed amount, when the line's amount was set by hand (ADR-104). */
+  computedBani: bigint | null;
 }
 
 /** A statement with its versions and the lines of the current one. */
@@ -128,6 +134,8 @@ export async function getStatement(
       idleDays?: number;
       billableDays?: number;
       daysInMonth?: number;
+      monthlyFeeBani?: string;
+      override?: { computedBani: string };
     };
     const fee = l.kind === "service_fee";
     return {
@@ -149,6 +157,8 @@ export async function getStatement(
       idleDays: fee ? (calc.idleDays ?? 0) : null,
       billableDays: fee ? (calc.billableDays ?? null) : null,
       daysInMonth: fee ? (calc.daysInMonth ?? null) : null,
+      monthlyFeeBani: fee && calc.monthlyFeeBani ? BigInt(calc.monthlyFeeBani) : null,
+      computedBani: fee && calc.override ? BigInt(calc.override.computedBani) : null,
     };
   });
   return {

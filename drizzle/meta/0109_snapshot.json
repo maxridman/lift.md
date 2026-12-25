@@ -1,5 +1,5 @@
 {
-  "id": "b197b078-4747-4758-96df-6493c4deca54",
+  "id": "9a46a775-e48f-4cb3-9c41-00285554f759",
   "prevId": "16ff9e75-7a76-427c-8abc-d8022e47882a",
   "version": "7",
   "dialect": "postgresql",
@@ -1995,6 +1995,148 @@
         "efactura_submission_error_ck": {
           "name": "efactura_submission_error_ck",
           "value": "\"billing\".\"efactura_submission\".\"last_error\" IS NULL OR length(\"billing\".\"efactura_submission\".\"last_error\") BETWEEN 1 AND 500"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "billing.fee_override": {
+      "name": "fee_override",
+      "schema": "billing",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "contract_id": {
+          "name": "contract_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "contract_unit_id": {
+          "name": "contract_unit_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "period_month": {
+          "name": "period_month",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "amount_bani": {
+          "name": "amount_bani",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "reason": {
+          "name": "reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_by": {
+          "name": "created_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "removed_at": {
+          "name": "removed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "removed_by": {
+          "name": "removed_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "remove_reason": {
+          "name": "remove_reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "fee_override_active_uq": {
+          "name": "fee_override_active_uq",
+          "columns": [
+            {
+              "expression": "contract_unit_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "period_month",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"billing\".\"fee_override\".\"removed_at\" IS NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "fee_override_contract_month_idx": {
+          "name": "fee_override_contract_month_idx",
+          "columns": [
+            {
+              "expression": "contract_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "period_month",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"billing\".\"fee_override\".\"removed_at\" IS NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "fee_override_month_ck": {
+          "name": "fee_override_month_ck",
+          "value": "extract(day FROM \"billing\".\"fee_override\".\"period_month\") = 1"
+        },
+        "fee_override_amount_ck": {
+          "name": "fee_override_amount_ck",
+          "value": "\"billing\".\"fee_override\".\"amount_bani\" >= 0"
+        },
+        "fee_override_reason_ck": {
+          "name": "fee_override_reason_ck",
+          "value": "length(\"billing\".\"fee_override\".\"reason\") BETWEEN 5 AND 500"
+        },
+        "fee_override_removed_ck": {
+          "name": "fee_override_removed_ck",
+          "value": "(\"billing\".\"fee_override\".\"removed_at\" IS NULL) = (\"billing\".\"fee_override\".\"removed_by\" IS NULL)\n        AND (\"billing\".\"fee_override\".\"removed_at\" IS NULL) = (\"billing\".\"fee_override\".\"remove_reason\" IS NULL)"
         }
       },
       "isRLSEnabled": false
@@ -7004,49 +7146,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "mail.address_signature": {
-      "name": "address_signature",
-      "schema": "mail",
-      "columns": {
-        "address": {
-          "name": "address",
-          "type": "citext",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "body": {
-          "name": "body",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "updated_by": {
-          "name": "updated_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "address_signature_size_ck": {
-          "name": "address_signature_size_ck",
-          "value": "octet_length(\"mail\".\"address_signature\".\"body\") <= 32768"
-        }
-      },
-      "isRLSEnabled": false
-    },
     "mail.attachment": {
       "name": "attachment",
       "schema": "mail",
@@ -7741,7 +7840,7 @@
           "name": "thread_id",
           "type": "uuid",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
         "mailbox_id": {
           "name": "mailbox_id",
@@ -7754,24 +7853,6 @@
           "type": "uuid",
           "primaryKey": false,
           "notNull": true
-        },
-        "kind": {
-          "name": "kind",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "source_message_id": {
-          "name": "source_message_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "from_name": {
-          "name": "from_name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
         },
         "to_addresses": {
           "name": "to_addresses",
@@ -7786,19 +7867,6 @@
           "notNull": true,
           "default": "'{}'::text[]"
         },
-        "bcc_addresses": {
-          "name": "bcc_addresses",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::text[]"
-        },
-        "subject": {
-          "name": "subject",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
         "body": {
           "name": "body",
           "type": "text",
@@ -7811,21 +7879,8 @@
           "primaryKey": false,
           "notNull": true
         },
-        "signature_html": {
-          "name": "signature_html",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "attachment_file_ids": {
           "name": "attachment_file_ids",
-          "type": "uuid[]",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::uuid[]"
-        },
-        "forward_attachment_ids": {
-          "name": "forward_attachment_ids",
           "type": "uuid[]",
           "primaryKey": false,
           "notNull": true,
@@ -7857,19 +7912,6 @@
           "notNull": true,
           "default": "now()"
         },
-        "queued_at": {
-          "name": "queued_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "attempted_at": {
-          "name": "attempted_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
         "sent_at": {
           "name": "sent_at",
           "type": "timestamp with time zone",
@@ -7892,65 +7934,6 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
-        },
-        "outgoing_source_idx": {
-          "name": "outgoing_source_idx",
-          "columns": [
-            {
-              "expression": "source_message_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "outgoing_open_idx": {
-          "name": "outgoing_open_idx",
-          "columns": [
-            {
-              "expression": "mailbox_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "requested_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"mail\".\"outgoing\".\"status\" IN ('queued','failed')",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "outgoing_sent_idx": {
-          "name": "outgoing_sent_idx",
-          "columns": [
-            {
-              "expression": "mailbox_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "sent_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"mail\".\"outgoing\".\"status\" = 'sent'",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
         }
       },
       "foreignKeys": {},
@@ -7960,39 +7943,19 @@
       "checkConstraints": {
         "outgoing_status_ck": {
           "name": "outgoing_status_ck",
-          "value": "status IN ('queued','sent','failed','discarded')"
-        },
-        "outgoing_kind_ck": {
-          "name": "outgoing_kind_ck",
-          "value": "kind IN ('new','reply','reply_all','forward')"
-        },
-        "outgoing_thread_ck": {
-          "name": "outgoing_thread_ck",
-          "value": "(\"mail\".\"outgoing\".\"kind\" = 'new') = (\"mail\".\"outgoing\".\"thread_id\" IS NULL)"
-        },
-        "outgoing_subject_ck": {
-          "name": "outgoing_subject_ck",
-          "value": "length(\"mail\".\"outgoing\".\"subject\") <= 1000"
-        },
-        "outgoing_from_name_ck": {
-          "name": "outgoing_from_name_ck",
-          "value": "\"mail\".\"outgoing\".\"from_name\" IS NULL OR length(\"mail\".\"outgoing\".\"from_name\") <= 200"
+          "value": "status IN ('queued','sent','failed')"
         },
         "outgoing_body_ck": {
           "name": "outgoing_body_ck",
           "value": "octet_length(\"mail\".\"outgoing\".\"body\") <= 262144"
         },
-        "outgoing_signature_ck": {
-          "name": "outgoing_signature_ck",
-          "value": "\"mail\".\"outgoing\".\"signature_html\" IS NULL OR octet_length(\"mail\".\"outgoing\".\"signature_html\") <= 65536"
-        },
         "outgoing_to_ck": {
           "name": "outgoing_to_ck",
-          "value": "cardinality(\"mail\".\"outgoing\".\"to_addresses\") BETWEEN 1 AND 50 AND cardinality(\"mail\".\"outgoing\".\"cc_addresses\") <= 50 AND cardinality(\"mail\".\"outgoing\".\"bcc_addresses\") <= 50"
+          "value": "cardinality(\"mail\".\"outgoing\".\"to_addresses\") BETWEEN 1 AND 50 AND cardinality(\"mail\".\"outgoing\".\"cc_addresses\") <= 50"
         },
         "outgoing_files_ck": {
           "name": "outgoing_files_ck",
-          "value": "cardinality(\"mail\".\"outgoing\".\"attachment_file_ids\") <= 20 AND cardinality(\"mail\".\"outgoing\".\"forward_attachment_ids\") <= 20"
+          "value": "cardinality(\"mail\".\"outgoing\".\"attachment_file_ids\") <= 20"
         },
         "outgoing_sent_ck": {
           "name": "outgoing_sent_ck",
@@ -9510,7 +9473,7 @@
       "checkConstraints": {
         "preference_category_ck": {
           "name": "preference_category_ck",
-          "value": "\"notifications\".\"preference\".\"category\" IN ('tasks','procurement','tenders','sales','billing','field','mail','news','suggestions','technical')"
+          "value": "\"notifications\".\"preference\".\"category\" IN ('tasks','procurement','tenders','sales','billing','field','news','suggestions','technical')"
         }
       },
       "isRLSEnabled": false

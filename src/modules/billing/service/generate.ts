@@ -17,6 +17,7 @@ import { emit } from "@/platform/outbox";
 import { Forbidden, PeriodLocked } from "@/platform/problem";
 
 import { selectVatRules } from "../db/billing";
+import { selectFeeOverrides } from "../db/fee-override";
 import { selectManualCharges } from "../db/manual";
 import {
   type AffectedKey,
@@ -130,6 +131,12 @@ export async function computeMonth(
     contracts.map((c) => c.id),
   );
 
+  const overrides = await selectFeeOverrides(
+    tx,
+    `${month}-01`,
+    contracts.map((c) => c.id),
+  );
+
   const covers = (c: BillableContract, elevatorId: string, day: string) =>
     c.units.some(
       (u) =>
@@ -137,9 +144,13 @@ export async function computeMonth(
         u.coverage.from <= day &&
         (u.coverage.to === null || day < u.coverage.to),
     );
+  // The owner is chosen among all contracts, also when only some are computed:
+  // else recomputing one of two contracts would bill the other's part again.
+  const candidates =
+    contractIds && parts.length > 0 ? await getBillableUnits(tx, ctx, { month }) : contracts;
   const partOwner = new Map<string, string>();
   for (const part of parts) {
-    const holders = contracts.filter((c) => c.units.some((u) => u.elevatorId === part.elevatorId));
+    const holders = candidates.filter((c) => c.units.some((u) => u.elevatorId === part.elevatorId));
     const owner = holders.find((c) => covers(c, part.elevatorId, part.installedOn)) ?? holders[0];
     if (owner) partOwner.set(part.id, owner.id);
   }
@@ -194,6 +205,16 @@ export async function computeMonth(
         unitPriceBani: m.unitPriceBani,
       }));
       input.vatRules = allRules;
+    }
+    // A unit that left the month since keeps its row but no longer bills.
+    const onContract = new Set(contract.units.map((u) => u.contractUnitId));
+    const amounts = overrides.filter((o) => onContract.has(o.contractUnitId));
+    if (amounts.length > 0) {
+      input.feeOverrides = amounts.map((o) => ({
+        id: o.id,
+        contractUnitId: o.contractUnitId,
+        amountBani: o.amountBani,
+      }));
     }
     try {
       computed.push({ contract, input, result: computeStatement(input) });
@@ -354,6 +375,8 @@ export async function generatePeriod(
       (s) => failedIds.has(s.contractId) && s.draft && !s.needsRegeneration,
     );
     result.cancelled = cancelIds.length;
+    // A cancelled draft has nothing left to generate again: its flag would block closing.
+    clearFlags.push(...orphans.filter((s) => s.draft && s.needsRegeneration).map((s) => s.id));
     for (const s of orphans) {
       if (!s.live) continue;
       result.stale++;
