@@ -14,6 +14,7 @@ import {
   returnIndex,
   startIndex,
 } from "./engine/guide";
+import { NOT_SHOWN } from "./not-shown";
 
 /**
  * On-screen guides (ADR-105 step 1): a renamed or removed control, a step
@@ -39,17 +40,37 @@ const GUIDES = HELP_ARTICLES.flatMap((a) =>
   (a.guides ?? []).map((guide) => ({ article: a, guide })),
 );
 
-/** The control exists: its own guideId, or a drawer form with that field. */
+/** Names built in the code, such as tableId={`tenders-${tab}`}, as patterns. */
+const BUILT_TABLES = [...CODE.matchAll(/tableId=\{`([^`]+)`\}/g)].map(
+  (m) => new RegExp(`^${m[1]!.replace(/\$\{(?:[^{}]|\{[^{}]*\})*\}/g, "[a-z_-]+")}$`),
+);
+
+/** The control exists: its own guideId, a table, a tab, or a drawer form with that field. */
 function rendered(id: string): boolean {
   if (CODE.includes(`"${id}"`)) return true;
-  if (id.startsWith("table.")) return CODE.includes(`tableId="${id.slice(6)}"`);
-  const dot = id.indexOf(".");
-  const field = id.slice(dot + 1);
+  if (id.startsWith("table.")) {
+    const table = id.slice(6);
+    return CODE.includes(`tableId="${table}"`) || BUILT_TABLES.some((r) => r.test(table));
+  }
+  const cut = id.lastIndexOf(".");
+  const [owner, part] = [id.slice(0, cut), id.slice(cut + 1)];
+  if (owner.endsWith(".tab")) {
+    return CODE.includes(`guideId="${owner}"`) && CODE.includes(`"${part}"`);
+  }
+  // A form's id may be chosen in the code: formId={x ? "a" : "b"}.
   return (
-    CODE.includes(`formId="${id.slice(0, dot)}"`) &&
-    (field === "submit" || CODE.includes(`name: "${field}"`))
+    (CODE.includes(`formId="${owner}"`) || new RegExp(`formId=\\{[^}]*"${owner}"`).test(CODE)) &&
+    (part === "submit" || CODE.includes(`name: "${part}"`))
   );
 }
+
+/** Every page of the CRM, as a route. */
+const PAGES = new Set(
+  readdirSync(join(process.cwd(), "src/app/[locale]/(app)"), { recursive: true })
+    .map(String)
+    .filter((f) => /(^|\/)page\.tsx$/.test(f))
+    .map((f) => `/${f.replace(/\/?page\.tsx$/, "")}`.replace(/\/\([^)]+\)/g, "") || "/"),
+);
 
 describe("guide targets", () => {
   it("are all rendered by the CRM's code", () => {
@@ -59,7 +80,11 @@ describe("guide targets", () => {
   it("cover every guideId in the code", () => {
     const used = [...CODE.matchAll(/(?:guideId|data-guide)="([^"]+)"/g)].map((m) => m[1]!);
     expect(used.length).toBeGreaterThan(10);
-    expect(used.filter((id) => !(id in GUIDE_TARGETS))).toEqual([]);
+    const known = Object.keys(GUIDE_TARGETS);
+    // A group of tabs is named once: "bank.tab" stands for "bank.tab.debits" and the others.
+    expect(
+      used.filter((id) => !(id in GUIDE_TARGETS || known.some((k) => k.startsWith(`${id}.`)))),
+    ).toEqual([]);
   });
 
   it("are all used by a guide", () => {
@@ -71,10 +96,17 @@ describe("guide targets", () => {
 });
 
 describe("guides", () => {
-  it("cover the ten jobs of step 1, with unique ids", () => {
+  it("have unique ids", () => {
     const ids = GUIDES.map(({ guide }) => guide.id);
-    expect(ids.length).toBeGreaterThanOrEqual(10);
     expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it("cover every how-to, or say why it is not shown", () => {
+    const shown = new Set(GUIDES.map(({ article, guide }) => `${article.id}.${guide.howTo}`));
+    const all = HELP_ARTICLES.flatMap((a) => a.text.en.howTo.map((_, i) => `${a.id}.${i}`));
+    expect(all.filter((k) => !shown.has(k) && !(k in NOT_SHOWN))).toEqual([]);
+    // Nothing stale: a how-to that got a guide, or went away, leaves the list.
+    expect(Object.keys(NOT_SHOWN).filter((k) => shown.has(k) || !all.includes(k))).toEqual([]);
   });
 
   it.each(GUIDES.map((g) => [g.guide.id, g] as const))("%s is complete", (_, g) => {
@@ -90,12 +122,14 @@ describe("guides", () => {
     const order = guide.steps.map((s) => s.textStep);
     expect(order).toEqual([...order].sort((a, b) => a - b));
     expect(isFixedPage(guide.steps[0]!.page)).toBe(true);
-    expect(guide.steps.every((s) => article.routes.includes(s.page))).toBe(true);
-    // A guide needs its own permissions and ends where the data is saved.
+    // It may start in the list the window opens from, but it is about the article's window.
+    expect(guide.steps.filter((s) => !PAGES.has(s.page))).toEqual([]);
+    expect(guide.steps.some((s) => article.routes.includes(s.page))).toBe(true);
+    // A guide needs its own permissions and ends where the data is saved or the answer is seen.
     expect(guide.permissions.length).toBeGreaterThan(0);
     for (const p of guide.permissions) expect(PERMISSION_CODES).toContain(p);
     const last = guide.steps.at(-1)!;
-    expect(GUIDE_TARGETS[last.target!]).toBe("commit");
+    expect(["commit", "look"]).toContain(last.look ? "look" : GUIDE_TARGETS[last.target!]);
     // A step that opens another record's page is one where the person chooses or saves.
     guide.steps.forEach((s, i) => {
       const next = guide.steps[i + 1];

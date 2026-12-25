@@ -8,6 +8,24 @@ export const profile: HelpArticle = {
   permissions: ["identity.self.manage"],
   related: ["notifications", "home", "phone", "servicing-queries"],
   screenshots: ["page", "notices", "limits"],
+  guides: [
+    {
+      id: "link-telegram",
+      howTo: 0,
+      permissions: ["identity.self.manage"],
+      steps: [{ textStep: 0, page: "/profile", target: "telegram.link" }],
+    },
+    {
+      id: "choose-notices",
+      howTo: 1,
+      permissions: ["identity.self.manage"],
+      steps: [
+        { textStep: 0, page: "/profile", target: "notices.open" },
+        { textStep: 1, page: "/profile", target: "notices.kinds" },
+        { textStep: 3, page: "/profile", target: "notices.save" },
+      ],
+    },
+  ],
   text: {
     ru: {
       title: "Профиль",

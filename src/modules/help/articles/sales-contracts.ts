@@ -8,6 +8,35 @@ export const salesContracts: HelpArticle = {
   permissions: ["sales.contract.read"],
   related: ["opportunity", "billing-milestones", "projects", "contracts"],
   screenshots: ["list", "contract"],
+  guides: [
+    {
+      id: "register-contract",
+      howTo: 0,
+      permissions: ["sales.contract.register"],
+      steps: [
+        {
+          textStep: 0,
+          page: "/sales/contracts",
+          target: "sales-contracts.tab.awaiting_registration",
+        },
+        { textStep: 1, page: "/sales/contracts", target: "sales-contracts.register" },
+        { textStep: 2, page: "/sales/contracts", target: "register-contract.kind" },
+        { textStep: 2, page: "/sales/contracts", target: "register-contract.number" },
+        { textStep: 2, page: "/sales/contracts", target: "register-contract.signedOn" },
+        { textStep: 3, page: "/sales/contracts", target: "register-contract.submit" },
+      ],
+    },
+    {
+      id: "edit-milestones",
+      howTo: 1,
+      permissions: ["sales.milestone.write"],
+      steps: [
+        { textStep: 0, page: "/sales/contracts", target: "sales-contracts.milestones" },
+        { textStep: 1, page: "/sales/contracts", target: "edit-milestones.milestones" },
+        { textStep: 2, page: "/sales/contracts", target: "edit-milestones.submit" },
+      ],
+    },
+  ],
   text: {
     ru: {
       title: "Договоры Продаж",

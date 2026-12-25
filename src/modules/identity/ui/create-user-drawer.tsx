@@ -7,6 +7,7 @@ import { useForm } from "react-hook-form";
 import type { z } from "zod";
 
 import {
+  announceSaved,
   Alert,
   Button,
   Drawer,
@@ -62,7 +63,12 @@ export function CreateUserDrawer({
           <Button variant="secondary" onClick={close}>
             {tu("cancel")}
           </Button>
-          <Button type="submit" form="create-user" loading={form.formState.isSubmitting}>
+          <Button
+            data-guide="create-user.submit"
+            type="submit"
+            form="create-user"
+            loading={form.formState.isSubmitting}
+          >
             {t("create")}
           </Button>
         </>
@@ -76,6 +82,7 @@ export function CreateUserDrawer({
         onSubmit={async (values) => {
           const result = await createUserAction(values);
           if (!result.ok) return report(result.problem, form.setError);
+          announceSaved();
           toast.add({ tone: "success", title: t("created") });
           close();
           router.refresh();
@@ -83,12 +90,14 @@ export function CreateUserDrawer({
       >
         <Alert tone="info">{t("createIntro")}</Alert>
         <FormField<Values, "name">
+          guideId="create-user.name"
           name="name"
           label={t("name")}
           required
           render={({ invalid, ...f }) => <Input {...f} autoComplete="off" invalid={invalid} />}
         />
         <FormField<Values, "email">
+          guideId="create-user.email"
           name="email"
           label={t("email")}
           required
@@ -106,6 +115,7 @@ export function CreateUserDrawer({
         />
         <div className="grid gap-field sm:grid-cols-2">
           <FormField<Values, "role">
+            guideId="create-user.role"
             name="role"
             label={t("role")}
             required

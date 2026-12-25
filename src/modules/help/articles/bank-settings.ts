@@ -8,6 +8,37 @@ export const bankSettings: HelpArticle = {
   permissions: ["bank.read"],
   related: ["bank", "payments"],
   screenshots: ["accounts", "new-account", "categories"],
+  guides: [
+    {
+      id: "add-company-account",
+      howTo: 0,
+      permissions: ["bank.settings.write"],
+      steps: [
+        { textStep: 0, page: "/bank/settings/accounts", target: "bank-accounts.new" },
+        { textStep: 1, page: "/bank/settings/accounts", target: "bank-account.label" },
+        { textStep: 1, page: "/bank/settings/accounts", target: "bank-account.iban" },
+        { textStep: 2, page: "/bank/settings/accounts", target: "bank-account.submit" },
+      ],
+    },
+    {
+      id: "archive-company-account",
+      howTo: 1,
+      permissions: ["bank.settings.write"],
+      steps: [
+        { textStep: 0, page: "/bank/settings/accounts", target: "bank-accounts.archive" },
+        { textStep: 1, page: "/bank/settings/accounts", target: "bank-accounts.archive-yes" },
+      ],
+    },
+    {
+      id: "archive-bank-rule",
+      howTo: 2,
+      permissions: ["bank.settings.write"],
+      steps: [
+        { textStep: 2, page: "/bank/settings/categories", target: "bank-rules.archive" },
+        { textStep: 2, page: "/bank/settings/categories", target: "bank-rules.archive-yes" },
+      ],
+    },
+  ],
   text: {
     ru: {
       title: "Настройки Банка",

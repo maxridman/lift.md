@@ -8,6 +8,29 @@ export const servicingRoster: HelpArticle = {
   permissions: ["roster.read", "roster.maintenance.manage", "roster.maintenance.member"],
   related: ["installation-roster", "tasks", "elevator-board", "phone", "elevators"],
   screenshots: ["week", "plan"],
+  guides: [
+    {
+      id: "plan-visit",
+      howTo: 0,
+      permissions: ["roster.maintenance.manage"],
+      steps: [
+        { textStep: 0, page: "/servicing/roster", target: "roster.assign" },
+        { textStep: 1, page: "/servicing/roster", target: "roster-assign-visit.personId" },
+        { textStep: 1, page: "/servicing/roster", target: "roster-assign-visit.elevatorId" },
+        { textStep: 1, page: "/servicing/roster", target: "roster-assign-visit.day" },
+        { textStep: 2, page: "/servicing/roster", target: "roster-assign-visit.submit" },
+      ],
+    },
+    {
+      id: "cancel-visit",
+      howTo: 2,
+      permissions: ["roster.maintenance.manage"],
+      steps: [
+        { textStep: 0, page: "/servicing/roster", target: "roster.cancel" },
+        { textStep: 1, page: "/servicing/roster", target: "roster.cancel-yes" },
+      ],
+    },
+  ],
   text: {
     ru: {
       title: "График обслуживания",

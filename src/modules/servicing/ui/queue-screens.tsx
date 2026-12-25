@@ -154,6 +154,7 @@ export function IdleQueueScreen({
                       {t("queues.confirm")}
                     </Button>
                     <Button
+                      data-guide="stops.reject"
                       size="sm"
                       variant="ghost"
                       iconLeft={<X />}
@@ -225,6 +226,7 @@ export function IdleQueueScreen({
         />
       ) : null}
       <ConfirmDialog
+        guideId="stops.reject-yes"
         open={rejecting !== null}
         onOpenChange={(o) => !o && setRejecting(null)}
         title={t("queues.rejectIdleTitle", { code: code(rejecting) })}
@@ -333,6 +335,7 @@ export function PartsQueueScreen({
                     {t("queues.approve")}
                   </Button>
                   <Button
+                    data-guide="parts.reject"
                     size="sm"
                     variant="ghost"
                     iconLeft={<X />}
@@ -376,7 +379,12 @@ export function PartsQueueScreen({
                 reportedAt={p.requestedAt}
                 buttons={
                   canPrice && actions.price ? (
-                    <Button size="sm" variant="secondary" onClick={() => setPricing(p)}>
+                    <Button
+                      data-guide="parts.set-price"
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => setPricing(p)}
+                    >
                       {t("queues.setPrice")}
                     </Button>
                   ) : null
@@ -476,6 +484,7 @@ export function PartsQueueScreen({
         />
       ) : null}
       <ConfirmDialog
+        guideId="parts.reject-yes"
         open={rejecting !== null}
         onOpenChange={(o) => !o && setRejecting(null)}
         title={t("queues.rejectPartTitle", { code: code(rejecting) })}

@@ -74,7 +74,12 @@ export function SharedInboxesScreen({
         description={t("description")}
         breadcrumbs={[{ label: tn("groupAdmin") }, { label: t("title") }]}
         actions={
-          <Button iconLeft={<Plus />} disabled={mode === "off"} onClick={() => setOpen(true)}>
+          <Button
+            data-guide="inboxes.connect"
+            iconLeft={<Plus />}
+            disabled={mode === "off"}
+            onClick={() => setOpen(true)}
+          >
             {t("connect")}
           </Button>
         }

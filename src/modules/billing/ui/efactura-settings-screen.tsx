@@ -45,6 +45,7 @@ export function EFacturaSettingsScreen({
         breadcrumbs={[{ label: tn("groupBilling") }, { label: t("title") }]}
         actions={
           <Button
+            data-guide="efactura.edit"
             variant={settings.configured ? "secondary" : "primary"}
             iconLeft={<KeyRound />}
             onClick={() => setOpen(true)}

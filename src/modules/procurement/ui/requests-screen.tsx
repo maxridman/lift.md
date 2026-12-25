@@ -122,13 +122,19 @@ export function RequestsScreen({
         actions={
           // Materials for a project are asked for on the project's page.
           canCreate && !projectsOnly ? (
-            <Button variant="primary" iconLeft={<Plus />} onClick={() => setCreating(true)}>
+            <Button
+              data-guide="requests.new"
+              variant="primary"
+              iconLeft={<Plus />}
+              onClick={() => setCreating(true)}
+            >
               {t("new")}
             </Button>
           ) : null
         }
       />
       <Tabs
+        guideId="requests.tab"
         panels={false}
         value={tab}
         onValueChange={(v) => router.push(`${pathname}?tab=${v}`)}

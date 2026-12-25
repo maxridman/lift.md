@@ -8,6 +8,30 @@ export const files: HelpArticle = {
   permissions: ["files.private", "files.shared", "files.manage"],
   related: ["mail", "home"],
   screenshots: ["my", "upload", "shared"],
+  guides: [
+    {
+      id: "upload-files",
+      howTo: 0,
+      permissions: ["files.private"],
+      steps: [
+        { textStep: 2, page: "/files/my", target: "files.upload" },
+        { textStep: 2, page: "/files/my", target: "files.add" },
+      ],
+    },
+    {
+      id: "share-folder",
+      howTo: 1,
+      permissions: ["files.shared"],
+      steps: [
+        { textStep: 0, page: "/files/shared", target: "files.new-folder" },
+        { textStep: 0, page: "/files/shared", target: "files-folder-name.name" },
+        { textStep: 0, page: "/files/shared", target: "files-folder-name.submit" },
+        { textStep: 1, page: "/files/shared", target: "files.list" },
+        { textStep: 1, page: "/files/shared", target: "files.share" },
+        { textStep: 2, page: "/files/shared", target: "files.person-add" },
+      ],
+    },
+  ],
   text: {
     ru: {
       title: "Файлы: Мои Файлы и Общие Файлы",

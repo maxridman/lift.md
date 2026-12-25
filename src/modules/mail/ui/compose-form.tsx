@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 
 import type { ActionResult } from "@/platform/action";
 import {
+  announceSaved,
   Button,
   callAction,
   Checkbox,
@@ -141,6 +142,7 @@ export function ComposeForm({
       }),
     );
     if (r.ok) {
+      announceSaved();
       toast.add({ tone: "success", title: t("queued") });
       onSent();
       return;
@@ -150,7 +152,13 @@ export function ComposeForm({
   };
 
   const recipientField = (f: RecipientField) => (
-    <Field key={f} label={t(f)} required={f === "to"} error={errors[f]}>
+    <Field
+      key={f}
+      guideId={f === "to" ? "mail.to" : undefined}
+      label={t(f)}
+      required={f === "to"}
+      error={errors[f]}
+    >
       <Input
         value={fields[f]}
         autoComplete="off"
@@ -193,7 +201,7 @@ export function ComposeForm({
         <Field label={t("subject")}>
           <Input value={subject} maxLength={1000} onChange={(e) => setSubject(e.target.value)} />
         </Field>
-        <Field label={t("body")}>
+        <Field label={t("body")} guideId="mail.body">
           <Textarea
             rows={8}
             value={body}
@@ -244,6 +252,7 @@ export function ComposeForm({
 
       <div className="flex flex-wrap items-center gap-2">
         <Button
+          data-guide="mail.send"
           type="submit"
           iconLeft={<Send />}
           loading={sending}

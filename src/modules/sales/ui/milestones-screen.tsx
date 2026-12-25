@@ -79,10 +79,17 @@ function IssueButton({ row, issue }: { row: MilestoneRowView; issue: Issue }) {
   };
   return (
     <>
-      <Button size="sm" variant="secondary" iconLeft={<FileCheck />} onClick={() => setOpen(true)}>
+      <Button
+        data-guide="milestones.issue"
+        size="sm"
+        variant="secondary"
+        iconLeft={<FileCheck />}
+        onClick={() => setOpen(true)}
+      >
         {t("issue")}
       </Button>
       <ConfirmDialog
+        guideId="milestones.issue-yes"
         open={open}
         onOpenChange={setOpen}
         title={t("issueTitle", { label: row.label })}
@@ -203,6 +210,7 @@ export function MilestonesScreen({
         breadcrumbs={[{ label: tn("groupBilling") }, { label: t("title") }]}
       />
       <Tabs
+        guideId="milestones.tab"
         panels={false}
         value={tab}
         onValueChange={(v) => router.push(`${pathname}?tab=${v}`)}

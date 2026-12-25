@@ -134,6 +134,7 @@ export function ClientDetailScreen({
           canWrite ? (
             <>
               <Button
+                data-guide="clients.archive"
                 variant="secondary"
                 iconLeft={<Archive />}
                 onClick={() => setOpen({ kind: "archiveClient" })}
@@ -154,6 +155,7 @@ export function ClientDetailScreen({
 
       {/* The lists come first (Max, 2026-12-14); details and the State Register below. */}
       <Tabs
+        guideId="clients.tab"
         items={[
           {
             value: "buildings",
@@ -302,6 +304,7 @@ export function ClientDetailScreen({
                       <li key={k.id} className={rowClass}>
                         <div className="flex min-w-0 flex-col">
                           <Link
+                            data-guide="clients.contract"
                             href={`/register/contracts/${k.id}`}
                             className="font-medium text-text underline underline-offset-4 hover:text-primary"
                           >
@@ -339,6 +342,7 @@ export function ClientDetailScreen({
                 actions={
                   canWrite ? (
                     <Button
+                      data-guide="clients.bank-new"
                       size="sm"
                       iconLeft={<Plus />}
                       onClick={() => setOpen({ kind: "addBank" })}
@@ -403,6 +407,7 @@ export function ClientDetailScreen({
                 actions={
                   canWrite ? (
                     <Button
+                      data-guide="clients.contact-new"
                       size="sm"
                       iconLeft={<Plus />}
                       onClick={() => setOpen({ kind: "addContact" })}
@@ -513,6 +518,7 @@ export function ClientDetailScreen({
         />
       ) : null}
       <ConfirmDialog
+        guideId="clients.archive-yes"
         open={open?.kind === "archiveClient"}
         onOpenChange={close}
         title={t("client.archiveTitle")}

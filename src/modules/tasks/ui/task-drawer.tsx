@@ -151,6 +151,7 @@ export function TaskDrawer({
             {task.overdue ? <Badge tone="danger">{t("overdue")}</Badge> : null}
             {task.canSetDone && open ? (
               <Button
+                data-guide="tasks.done"
                 size="sm"
                 iconLeft={<Check />}
                 disabled={busy}
@@ -182,6 +183,7 @@ export function TaskDrawer({
             ) : null}
             {open ? (
               <Button
+                data-guide="tasks.remind"
                 size="sm"
                 variant="secondary"
                 iconLeft={<BellRing />}
@@ -425,6 +427,7 @@ function TaskNotes({ task, actions }: { task: TaskView; actions: TaskDrawerActio
       <label className="text-sm flex flex-col gap-1">
         <span>{t("newNote")}</span>
         <Textarea
+          data-guide="tasks.note"
           value={body}
           maxLength={MAX_NOTE}
           rows={3}
@@ -432,7 +435,12 @@ function TaskNotes({ task, actions }: { task: TaskView; actions: TaskDrawerActio
         />
       </label>
       <div>
-        <Button size="sm" disabled={busy || body.trim() === ""} onClick={add}>
+        <Button
+          data-guide="tasks.note-add"
+          size="sm"
+          disabled={busy || body.trim() === ""}
+          onClick={add}
+        >
           {t("addNote")}
         </Button>
       </div>

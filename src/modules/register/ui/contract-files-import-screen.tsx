@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "@/i18n/navigation";
 import type { ActionResult } from "@/platform/action";
 import {
+  announceSaved,
   Alert,
   Badge,
   type BadgeTone,
@@ -167,6 +168,7 @@ export function ContractFilesImportScreen({
         },
         controller.signal,
       );
+      announceSaved();
     } finally {
       runRef.current = null;
       setRunning(null);
@@ -263,6 +265,7 @@ export function ContractFilesImportScreen({
               iconLeft={<FolderUp />}
               disabled={Boolean(running) || reading}
               loading={reading}
+              data-guide="contract-files.choose"
               onClick={() => input.current?.click()}
             >
               {plan ? t("again") : t("drop")}
@@ -290,7 +293,12 @@ export function ContractFilesImportScreen({
                   {t("stop")}
                 </Button>
               ) : (
-                <Button iconLeft={<Upload />} disabled={finished} onClick={() => void start()}>
+                <Button
+                  iconLeft={<Upload />}
+                  disabled={finished}
+                  data-guide="contract-files.start"
+                  onClick={() => void start()}
+                >
                   {t("confirm", { count: matched.length })}
                 </Button>
               )

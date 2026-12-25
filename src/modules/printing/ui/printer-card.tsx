@@ -116,6 +116,7 @@ export function PrinterCard({
         <div className="flex flex-wrap gap-2">
           {printer.enabled ? (
             <Button
+              data-guide="printers.test"
               variant="secondary"
               iconLeft={<Printer />}
               loading={busy}

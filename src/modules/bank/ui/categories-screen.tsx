@@ -115,6 +115,7 @@ export function BankCategoriesScreen({
             align: "end" as const,
             cell: (r: RuleView) => (
               <Button
+                data-guide="bank-rules.archive"
                 size="sm"
                 variant="ghost"
                 iconLeft={<Archive />}
@@ -187,6 +188,7 @@ export function BankCategoriesScreen({
         </Card>
       </div>
       <ConfirmDialog
+        guideId="bank-rules.archive-yes"
         open={archiving !== null}
         onOpenChange={(o) => !o && setArchiving(null)}
         title={t("archiveTitle")}

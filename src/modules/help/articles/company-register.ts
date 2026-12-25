@@ -8,6 +8,23 @@ export const companyRegister: HelpArticle = {
   permissions: ["companydir.sync"],
   related: ["companies", "register-changes"],
   screenshots: ["imports", "upload"],
+  guides: [
+    {
+      id: "update-company-register",
+      howTo: 0,
+      permissions: ["companydir.sync"],
+      steps: [{ textStep: 0, page: "/admin/company-register", target: "company-register.run" }],
+    },
+    {
+      id: "upload-company-register",
+      howTo: 1,
+      permissions: ["companydir.sync"],
+      steps: [
+        { textStep: 1, page: "/admin/company-register", target: "company-register.upload" },
+        { textStep: 2, page: "/admin/company-register", target: "company-register.start" },
+      ],
+    },
+  ],
   text: {
     ru: {
       title: "Госреестр",

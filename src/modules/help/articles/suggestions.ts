@@ -7,6 +7,19 @@ export const suggestions: HelpArticle = {
   routes: ["/suggestions", "/suggestions/[id]"],
   permissions: ["suggestions.submit"],
   related: ["improvement-requests"],
+  guides: [
+    {
+      id: "answer-suggestion-question",
+      howTo: 2,
+      permissions: ["suggestions.submit"],
+      steps: [
+        { textStep: 0, page: "/suggestions", target: "suggestions.tab.mine" },
+        { textStep: 0, page: "/suggestions", target: "table.suggestions-staff" },
+        { textStep: 1, page: "/suggestions/[id]", target: "suggestions.comment" },
+        { textStep: 1, page: "/suggestions/[id]", target: "suggestions.comment-add" },
+      ],
+    },
+  ],
   text: {
     ru: {
       title: "Предложения",

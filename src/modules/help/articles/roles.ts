@@ -8,6 +8,38 @@ export const roles: HelpArticle = {
   permissions: ["identity.role.manage"],
   related: ["users", "admin-audit"],
   screenshots: ["list", "role", "save"],
+  guides: [
+    {
+      id: "create-role",
+      howTo: 0,
+      permissions: ["identity.role.manage"],
+      steps: [
+        { textStep: 0, page: "/admin/roles", target: "roles.new" },
+        { textStep: 3, page: "/admin/roles/new", target: "roles.permissions" },
+        { textStep: 3, page: "/admin/roles/new", target: "roles.save" },
+      ],
+    },
+    {
+      id: "change-role",
+      howTo: 1,
+      permissions: ["identity.role.manage"],
+      steps: [
+        { textStep: 0, page: "/admin/roles", target: "table.admin-roles" },
+        { textStep: 1, page: "/admin/roles/[code]", target: "roles.permissions" },
+        { textStep: 2, page: "/admin/roles/[code]", target: "roles.save" },
+      ],
+    },
+    {
+      id: "delete-role",
+      howTo: 2,
+      permissions: ["identity.role.manage"],
+      steps: [
+        { textStep: 1, page: "/admin/roles", target: "table.admin-roles" },
+        { textStep: 1, page: "/admin/roles/[code]", target: "roles.delete" },
+        { textStep: 1, page: "/admin/roles/[code]", target: "roles.delete-yes" },
+      ],
+    },
+  ],
   text: {
     ru: {
       title: "Роли",

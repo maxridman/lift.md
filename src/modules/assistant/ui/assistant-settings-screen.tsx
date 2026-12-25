@@ -38,7 +38,12 @@ export function AssistantSettingsScreen({ use, save }: { use: AssistantUse; save
         description={t("description")}
         breadcrumbs={[{ label: tn("groupAdmin") }, { label: t("title") }]}
         actions={
-          <Button variant="secondary" iconLeft={<Wallet />} onClick={() => setOpen(true)}>
+          <Button
+            data-guide="assistant.budget"
+            variant="secondary"
+            iconLeft={<Wallet />}
+            onClick={() => setOpen(true)}
+          >
             {t("changeBudget")}
           </Button>
         }

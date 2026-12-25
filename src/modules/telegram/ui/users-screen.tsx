@@ -117,6 +117,7 @@ export function TelegramUsersScreen({
             align: "end" as const,
             cell: (u: TelegramUser) => (
               <Button
+                data-guide="telegram.unlink"
                 size="sm"
                 variant="ghost"
                 iconLeft={<Unlink />}
@@ -160,6 +161,7 @@ export function TelegramUsersScreen({
       />
       {unlink ? (
         <ConfirmDialog
+          guideId="telegram.unlink-yes"
           open={unlinking !== null}
           onOpenChange={(o) => !o && setUnlinking(null)}
           title={t("unlinkTitle", { name: unlinking?.name ?? "" })}

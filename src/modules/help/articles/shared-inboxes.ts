@@ -8,6 +8,18 @@ export const sharedInboxes: HelpArticle = {
   permissions: ["mail.inbox.manage"],
   related: ["mail", "users"],
   screenshots: ["inboxes"],
+  guides: [
+    {
+      id: "connect-shared-inbox",
+      howTo: 0,
+      permissions: ["mail.inbox.manage"],
+      steps: [
+        { textStep: 0, page: "/admin/mail", target: "inboxes.connect" },
+        { textStep: 1, page: "/admin/mail", target: "mail-connect-shared.address" },
+        { textStep: 2, page: "/admin/mail", target: "mail-connect-shared.submit" },
+      ],
+    },
+  ],
   text: {
     ru: {
       title: "Общие Ящики",

@@ -93,7 +93,12 @@ export function ReceivableTypesScreen({
         breadcrumbs={[{ label: tn("groupBilling") }, { label: t("title") }]}
         actions={
           canManage ? (
-            <Button variant="primary" iconLeft={<Plus />} onClick={() => setAdding(true)}>
+            <Button
+              data-guide="receivable-types.new"
+              variant="primary"
+              iconLeft={<Plus />}
+              onClick={() => setAdding(true)}
+            >
               {t("add")}
             </Button>
           ) : null

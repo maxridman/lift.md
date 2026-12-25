@@ -10,6 +10,42 @@ export const payroll: HelpArticle = {
   routes: ["/payroll", "/payroll/[month]"],
   permissions: ["payroll.read"],
   related: ["payroll-employees", "payroll-settings", "projects"],
+  guides: [
+    {
+      id: "calculate-payroll",
+      howTo: 0,
+      permissions: ["payroll.write"],
+      steps: [
+        { textStep: 0, page: "/payroll", target: "payroll.open" },
+        { textStep: 2, page: "/payroll/[month]", target: "payroll.calculate" },
+        { textStep: 3, page: "/payroll/[month]", target: "payroll.line-add" },
+        { textStep: 3, page: "/payroll/[month]", target: "payroll-line.employeeId" },
+        { textStep: 3, page: "/payroll/[month]", target: "payroll-line.kind" },
+        { textStep: 3, page: "/payroll/[month]", target: "payroll-line.amountBani" },
+        { textStep: 3, page: "/payroll/[month]", target: "payroll-line.submit" },
+      ],
+    },
+    {
+      id: "approve-payroll",
+      howTo: 1,
+      permissions: ["payroll.approve"],
+      steps: [
+        { textStep: 0, page: "/payroll", target: "payroll.open" },
+        { textStep: 1, page: "/payroll/[month]", target: "payroll.approve" },
+        { textStep: 1, page: "/payroll/[month]", target: "payroll.approve-yes" },
+      ],
+    },
+    {
+      id: "reopen-payroll",
+      howTo: 2,
+      permissions: ["payroll.approve"],
+      steps: [
+        { textStep: 0, page: "/payroll", target: "payroll.open" },
+        { textStep: 0, page: "/payroll/[month]", target: "payroll.reopen" },
+        { textStep: 0, page: "/payroll/[month]", target: "payroll.reopen-yes" },
+      ],
+    },
+  ],
   text: {
     ru: {
       title: "Месяцы Зарплаты",

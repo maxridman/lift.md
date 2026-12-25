@@ -106,7 +106,7 @@ export function UsersScreen({ users, roles }: { users: UserRowView[]; roles: Rol
         description={t("description", { count: users.length })}
         breadcrumbs={[{ label: tn("groupAdmin") }, { label: t("title") }]}
         actions={
-          <Button iconLeft={<Plus />} onClick={() => setCreating(true)}>
+          <Button data-guide="users.new" iconLeft={<Plus />} onClick={() => setCreating(true)}>
             {t("new")}
           </Button>
         }

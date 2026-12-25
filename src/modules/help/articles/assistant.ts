@@ -8,6 +8,18 @@ export const assistant: HelpArticle = {
   permissions: ["assistant.use", "assistant.manage"],
   related: ["admin-settings", "suggestions", "notifications"],
   screenshots: ["costs", "panel"],
+  guides: [
+    {
+      id: "assistant-budget",
+      howTo: 1,
+      permissions: ["assistant.manage"],
+      steps: [
+        { textStep: 1, page: "/admin/assistant", target: "assistant.budget" },
+        { textStep: 2, page: "/admin/assistant", target: "assistant-budget.monthlyBudgetUsd" },
+        { textStep: 2, page: "/admin/assistant", target: "assistant-budget.submit" },
+      ],
+    },
+  ],
   text: {
     ru: {
       title: "ИИ-помощник",

@@ -113,7 +113,12 @@ export function ContractFilesCard({
       description={t("description")}
       actions={
         writable ? (
-          <Button size="sm" iconLeft={<Paperclip />} onClick={() => setAdding(true)}>
+          <Button
+            data-guide="contracts.files-add"
+            size="sm"
+            iconLeft={<Paperclip />}
+            onClick={() => setAdding(true)}
+          >
             {t("add")}
           </Button>
         ) : undefined
@@ -164,6 +169,7 @@ export function ContractFilesCard({
               {t("cancel")}
             </Button>
             <Button
+              data-guide="contracts.files-save"
               type="button"
               disabled={upload.fileIds.length === 0 || upload.busy || saving}
               loading={saving}

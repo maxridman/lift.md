@@ -171,12 +171,20 @@ export function RequestScreen({
               </Button>
             ) : null}
             {can.manage && s === "new" ? (
-              <Button iconLeft={<Send />} onClick={() => setDialog("order")}>
+              <Button
+                data-guide="requests.order"
+                iconLeft={<Send />}
+                onClick={() => setDialog("order")}
+              >
                 {t("markOrdered")}
               </Button>
             ) : null}
             {can.manage && receivable ? (
-              <Button iconLeft={<PackageCheck />} onClick={() => setDialog("receive")}>
+              <Button
+                data-guide="requests.receive"
+                iconLeft={<PackageCheck />}
+                onClick={() => setDialog("receive")}
+              >
                 {t("receive")}
               </Button>
             ) : null}

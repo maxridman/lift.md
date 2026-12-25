@@ -9,7 +9,15 @@ import { HELP_ARTICLES } from "../../src/modules/help/articles";
 import type { HelpArticle, HelpLocale } from "../../src/modules/help/engine/article";
 import { GUIDE_TARGETS, type HelpGuide } from "../../src/modules/help/engine/guide";
 import { ibanCheckDigits } from "../../src/platform/iban";
-import { freshFirstAdmin, setPasswordFromLink, signIn } from "./support/auth-db";
+import { freshFirstAdmin, grantPermissions, setPasswordFromLink, signIn } from "./support/auth-db";
+import {
+  type GuideRecords,
+  MONTH_TO_CLOSE,
+  MONTH_TO_INVOICE,
+  PAYROLL_APPROVED,
+  PAYROLL_CALCULATED,
+  seedGuideRecords,
+} from "./support/guides-db";
 import {
   ensureCompanyProfile,
   seedBillableContract,
@@ -98,6 +106,57 @@ async function play(page: Page, id: string, locale: HelpLocale, acts: Record<str
     else if (kind === "look" || kind === "fill" || kind === "open") await primary(page).click();
   }
   await expect(bubble(page)).toHaveCount(0, { timeout: 15_000 });
+}
+
+/** Rights nobody has by role, given to the test's administrator. */
+const BY_NAME = ["payroll.read", "payroll.write", "payroll.approve", "backups.download"];
+
+/** A step's control, or what the player says instead. */
+async function seen(page: Page, i: number): Promise<string> {
+  const step = async () => Number((await stepShown(page)) ?? -1);
+  await expect
+    .poll(
+      async () =>
+        (await step()) > i ||
+        ((await step()) === i &&
+          (await bubble(page).getAttribute("data-guide-state")) !== "elsewhere"),
+      { timeout: 15_000 },
+    )
+    .toBe(true);
+  return (await step()) > i ? "passed" : (await bubble(page).getAttribute("data-guide-state"))!;
+}
+
+/**
+ * Plays a guide up to the first button that changes data, which it only looks at:
+ * every control before it is on screen, in the written order, with the cursor on it.
+ * Returns what went wrong, or null.
+ */
+async function reach(
+  page: Page,
+  id: string,
+  locale: HelpLocale,
+  acts: Record<string, Act> = {},
+): Promise<string | null> {
+  const { guide } = byId.get(id)!;
+  await start(page, id, locale);
+  for (const [i, step] of guide.steps.entries()) {
+    const state = await seen(page, i).catch(() => "never came");
+    if (state === "passed" && step.optional) continue;
+    if (state !== "shown") return `${id}, step ${i + 1} (${step.target}): ${state}`;
+    const kind = step.look ? "look" : GUIDE_TARGETS[step.target!];
+    if (kind === "commit" || i === guide.steps.length - 1) return null;
+    const act = acts[step.target!];
+    if (act) await act(control(page, step.target!), page);
+    if (kind === "choose" && !act) {
+      const target = control(page, step.target!);
+      const inside = target
+        .locator("a[data-row-link], tbody a[href], tbody button, li a[href]")
+        .locator("visible=true")
+        .first();
+      await ((await inside.count()) ? inside : target).click();
+    } else if (kind !== "choose") await primary(page).click();
+  }
+  return null;
 }
 
 const fill =
@@ -210,6 +269,115 @@ for (const [n, locale] of LOCALES.entries()) {
           }),
       });
     });
+  });
+}
+
+/** Every other guide, a few at a time: nothing is saved, so they don't get in each other's way. */
+const PLAYED = new Set([
+  ...["generate-statements", "change-amount", "approve-statements", "confirm-stop"],
+  ...["back-in-service", "approve-part", "add-client", "add-elevator", "create-task"],
+  "import-bank-statement",
+]);
+const REACHED = [...byId.keys()].filter((id) => !PLAYED.has(id));
+/** A record by its page's address, by a cell's text, or by its place in the list. */
+const month =
+  (value: string): Act =>
+  (target) =>
+    target.locator(`a[href$="/billing/periods/${value}"]`).first().click();
+const elevator =
+  (code: string): Act =>
+  (_first, page) =>
+    page.locator(`li[data-elevator="${code}"] [data-guide="board.elevator"]`).first().click();
+const rowOf =
+  (text: string): Act =>
+  (target) =>
+    target.locator("tr", { hasText: text }).locator("a[data-row-link]").first().click();
+
+const payroll =
+  (value: string): Act =>
+  async (target, page) => {
+    await page.locator('input[name="month"]').fill(value);
+    await target.click();
+  };
+
+/** What a person does differently from "the first record of the list". */
+function actsFor(id: string, made: GuideRecords): Record<string, Act> {
+  const others = { "table.admin-users": rowOf("@example.com") };
+  const all: Record<string, Record<string, Act>> = {
+    "put-back-in-service": { "board.elevator": elevator(made.stoppedCode) },
+    "stop-billing-choice": { "board.elevator": elevator(made.stoppedCode) },
+    "confirm-reported-stop": { "board.elevator": elevator(made.reportedCode) },
+    "issue-invoices": { "table.billing-periods": month(MONTH_TO_INVOICE) },
+    "correct-statement": { "table.billing-periods": month(MONTH_TO_INVOICE) },
+    "close-month": { "table.billing-periods": month(MONTH_TO_CLOSE) },
+    "reverse-payment": { "table.billing-payments": row(1) },
+    "deactivate-user": others,
+    "sign-out-user": {
+      "table.admin-users": async (target, page) => {
+        await page.getByRole("searchbox").first().fill(email);
+        await rowOf(email)(target, page);
+      },
+    },
+    "grant-permission": others,
+    "delete-role": { "table.admin-roles": rowOf("Ghid") },
+    "approve-payroll": { "payroll.open": payroll(PAYROLL_CALCULATED) },
+    "reopen-payroll": { "payroll.open": payroll(PAYROLL_APPROVED) },
+    "add-company-client": {
+      "table.register-company-search": async (_target, page) => {
+        await page.getByRole("searchbox").first().fill("COMPANIA");
+      },
+    },
+    "import-contract-files": {
+      "contract-files.choose": async (_target, page) => {
+        const files = page.locator('input[type="file"]').first();
+        await files.setInputFiles({
+          name: made.contractFile,
+          mimeType: "application/pdf",
+          buffer: Buffer.from("%PDF-1.4"),
+        });
+      },
+    },
+  };
+  return all[id] ?? {};
+}
+
+const PER_TEST = 12;
+const AT_ONCE = 4;
+
+for (const [n, locale] of LOCALES.entries()) {
+  test.describe(`every other guide finds its controls in ${locale}`, () => {
+    test.use({ storageState: STATE });
+    test.setTimeout(180_000);
+    let made: GuideRecords;
+    test.beforeAll(async () => {
+      await grantPermissions(email, BY_NAME);
+      made = await seedGuideRecords(email, `${n}${String(stamp).slice(-6)}`);
+    });
+
+    for (let from = 0; from < REACHED.length; from += PER_TEST) {
+      const ids = REACHED.slice(from, from + PER_TEST);
+      test(`${ids[0]} to ${ids.at(-1)}`, async ({ context }) => {
+        const queue = [...ids];
+        const problems: string[] = [];
+        await Promise.all(
+          Array.from({ length: AT_ONCE }, async () => {
+            for (let id = queue.shift(); id; id = queue.shift()) {
+              // A guide lives in its tab's session storage: a new page has none running.
+              const page = await context.newPage();
+              const problem = await reach(page, id, locale, actsFor(id, made)).catch(
+                (e: Error) => `${id}: ${e.message.split("\n")[0]}`,
+              );
+              if (problem) {
+                problems.push(problem);
+                await page.screenshot({ path: test.info().outputPath(`${id}.png`) });
+              }
+              await page.close();
+            }
+          }),
+        );
+        expect(problems).toEqual([]);
+      });
+    }
   });
 }
 

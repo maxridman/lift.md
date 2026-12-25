@@ -9,6 +9,8 @@ export interface FoldCardProps {
   title: ReactNode;
   defaultOpen?: boolean;
   className?: string;
+  /** Names the title that folds it for on-screen guides (ADR-105). */
+  guideId?: string;
   children: ReactNode;
 }
 
@@ -17,7 +19,13 @@ export interface FoldCardProps {
  * that need the room (Max 2026-12-14). The content mounts only while open, so
  * a map inside sizes itself when it shows.
  */
-export function FoldCard({ title, defaultOpen = false, className, children }: FoldCardProps) {
+export function FoldCard({
+  title,
+  defaultOpen = false,
+  className,
+  guideId,
+  children,
+}: FoldCardProps) {
   const [open, setOpen] = useState(defaultOpen);
   return (
     <details
@@ -26,7 +34,10 @@ export function FoldCard({ title, defaultOpen = false, className, children }: Fo
       onToggle={(event) => setOpen(event.currentTarget.open)}
       className={cn("group min-w-0 rounded-lg border border-border bg-surface", className)}
     >
-      <summary className="flex min-h-touch cursor-pointer list-none items-center justify-between gap-4 px-card py-3 [&::-webkit-details-marker]:hidden">
+      <summary
+        data-guide={guideId}
+        className="flex min-h-touch cursor-pointer list-none items-center justify-between gap-4 px-card py-3 [&::-webkit-details-marker]:hidden"
+      >
         <h2 className="text-card-title text-text">{title}</h2>
         <ChevronDown
           aria-hidden

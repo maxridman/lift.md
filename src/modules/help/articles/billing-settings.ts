@@ -12,6 +12,50 @@ export const billingSettings: HelpArticle = {
   permissions: ["billing.read", "billing.receivable_type.manage"],
   related: ["billing-periods", "receivables", "payments", "efactura"],
   screenshots: ["company", "vat", "types"],
+  guides: [
+    {
+      id: "edit-company-details",
+      howTo: 0,
+      permissions: ["billing.vat_rule.write"],
+      steps: [
+        { textStep: 0, page: "/billing/settings/company", target: "company.edit" },
+        { textStep: 1, page: "/billing/settings/company", target: "company-profile.legalName" },
+        { textStep: 2, page: "/billing/settings/company", target: "company-profile.submit" },
+      ],
+    },
+    {
+      id: "add-vat-rule",
+      howTo: 1,
+      permissions: ["billing.vat_rule.write"],
+      steps: [
+        { textStep: 0, page: "/billing/settings/vat", target: "vat.new" },
+        { textStep: 1, page: "/billing/settings/vat", target: "vat-rule.buildingType" },
+        { textStep: 1, page: "/billing/settings/vat", target: "vat-rule.lineKind" },
+        { textStep: 1, page: "/billing/settings/vat", target: "vat-rule.treatment" },
+        { textStep: 1, page: "/billing/settings/vat", target: "vat-rule.rateBp" },
+        { textStep: 2, page: "/billing/settings/vat", target: "vat-rule.effectiveFrom" },
+        { textStep: 2, page: "/billing/settings/vat", target: "vat-rule.submit" },
+      ],
+    },
+    {
+      id: "add-receivable-type",
+      howTo: 2,
+      permissions: ["billing.receivable_type.manage"],
+      steps: [
+        { textStep: 0, page: "/billing/settings/receivable-types", target: "receivable-types.new" },
+        {
+          textStep: 0,
+          page: "/billing/settings/receivable-types",
+          target: "add-receivable-type.name",
+        },
+        {
+          textStep: 0,
+          page: "/billing/settings/receivable-types",
+          target: "add-receivable-type.submit",
+        },
+      ],
+    },
+  ],
   text: {
     ru: {
       title: "Настройки Биллинга",

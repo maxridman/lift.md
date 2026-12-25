@@ -8,6 +8,29 @@ export const salesApprovals: HelpArticle = {
   permissions: ["sales.offer.approve"],
   related: ["opportunity", "sales", "sales-contracts"],
   screenshots: ["list", "decision"],
+  guides: [
+    {
+      id: "approve-offer",
+      howTo: 0,
+      permissions: ["sales.offer.approve"],
+      steps: [
+        { textStep: 0, page: "/sales/approvals", target: "approvals.list" },
+        { textStep: 2, page: "/sales/opportunities/[id]", target: "offers.approve" },
+        { textStep: 2, page: "/sales/opportunities/[id]", target: "offer-approve.milestones" },
+        { textStep: 3, page: "/sales/opportunities/[id]", target: "offer-approve.submit" },
+      ],
+    },
+    {
+      id: "return-offer",
+      howTo: 1,
+      permissions: ["sales.offer.approve"],
+      steps: [
+        { textStep: 0, page: "/sales/approvals", target: "approvals.list" },
+        { textStep: 1, page: "/sales/opportunities/[id]", target: "offers.return" },
+        { textStep: 1, page: "/sales/opportunities/[id]", target: "offers.return-yes" },
+      ],
+    },
+  ],
   text: {
     ru: {
       title: "Утверждение Предложений",

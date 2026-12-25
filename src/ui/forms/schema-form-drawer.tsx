@@ -226,11 +226,12 @@ export function SchemaFormDrawer<T>({
           .filter((f) => !f.when || f.when(values))
           .map((f) =>
             f.kind === "rows" ? (
-              <RowsInput key={f.name} spec={f} />
+              <RowsInput key={f.name} spec={f} guideId={`${formId}.${f.name}`} />
             ) : f.kind === "files" ? (
               <FilesInput
                 key={f.name}
                 spec={f}
+                guideId={`${formId}.${f.name}`}
                 onBusy={(busy) => {
                   if (busy) uploading.current.add(f.name);
                   else uploading.current.delete(f.name);
@@ -252,7 +253,15 @@ export function SchemaFormDrawer<T>({
 }
 
 /** Uploads straight to the storage; the form value is the ids of the files that arrived. */
-function FilesInput({ spec, onBusy }: { spec: FieldSpec; onBusy: (busy: boolean) => void }) {
+function FilesInput({
+  spec,
+  guideId,
+  onBusy,
+}: {
+  spec: FieldSpec;
+  guideId: string;
+  onBusy: (busy: boolean) => void;
+}) {
   const { field, fieldState } = useController({ name: spec.name });
   const error = useFieldError(fieldState.error?.message);
   const upload = spec.upload;
@@ -292,7 +301,7 @@ function FilesInput({ spec, onBusy }: { spec: FieldSpec; onBusy: (busy: boolean)
 }
 
 /** Repeating rows (lines of a document): a fieldset per row, named `<name>.<i>.<field>`. */
-function RowsInput({ spec }: { spec: FieldSpec }) {
+function RowsInput({ spec, guideId }: { spec: FieldSpec; guideId: string }) {
   const { fields, append, remove } = useFieldArray({ name: spec.name });
   const values = (useWatch({ name: spec.name }) ?? []) as FieldValues[];
   const { errors } = useFormState({ name: spec.name });
@@ -306,7 +315,12 @@ function RowsInput({ spec }: { spec: FieldSpec }) {
   const add = rows.add;
   const labelId = `${spec.name}-rows-label`;
   return (
-    <div role="group" aria-labelledby={labelId} className="flex flex-col gap-field">
+    <div
+      role="group"
+      aria-labelledby={labelId}
+      data-guide={guideId}
+      className="flex flex-col gap-field"
+    >
       <p id={labelId} className="text-label font-medium text-text">
         {spec.label}
       </p>

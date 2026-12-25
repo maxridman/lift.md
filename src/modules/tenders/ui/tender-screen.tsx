@@ -89,7 +89,12 @@ export function TenderScreen({
               {t("openOnMtender")}
             </a>
             {can.decide && undoable ? (
-              <Button variant="secondary" iconLeft={<Undo2 />} onClick={() => setDialog("undo")}>
+              <Button
+                data-guide="tenders.undo"
+                variant="secondary"
+                iconLeft={<Undo2 />}
+                onClick={() => setDialog("undo")}
+              >
                 {t("undo")}
               </Button>
             ) : null}
@@ -98,13 +103,21 @@ export function TenderScreen({
                 <Button variant="secondary" iconLeft={<Ban />} onClick={() => setDialog("decline")}>
                   {t("decline")}
                 </Button>
-                <Button iconLeft={<Handshake />} onClick={() => setDialog("participate")}>
+                <Button
+                  data-guide="tenders.participate"
+                  iconLeft={<Handshake />}
+                  onClick={() => setDialog("participate")}
+                >
                   {t("participate")}
                 </Button>
               </>
             ) : null}
             {can.bid && p ? (
-              <Button iconLeft={<ClipboardPen />} onClick={() => setDialog("bid")}>
+              <Button
+                data-guide="tenders.fill-in"
+                iconLeft={<ClipboardPen />}
+                onClick={() => setDialog("bid")}
+              >
                 {t("fillIn")}
               </Button>
             ) : null}
@@ -301,6 +314,7 @@ export function TenderScreen({
         />
       ) : null}
       <ConfirmDialog
+        guideId="tenders.undo-yes"
         open={dialog === "undo"}
         onOpenChange={close}
         title={t("undoTitle")}

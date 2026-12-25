@@ -90,6 +90,7 @@ export function MailAccountsScreen({
               action={
                 canConnect ? (
                   <Button
+                    data-guide="mail.connect"
                     iconLeft={<PlugZap />}
                     disabled={busy || mode === "off"}
                     onClick={() => void startConnect()}

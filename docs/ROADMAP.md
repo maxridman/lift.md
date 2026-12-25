@@ -554,10 +554,10 @@ Plan: [audit-log-page.plan.md](../.claude/plans/audit-log-page.plan.md), confirm
 
 **Outcome:** a person asks by text or voice how to do something, gets a short answer from the help, and on Show Me a cursor leads them through the real pages and buttons. The person presses every button that changes data.
 
-**Plan:** [ai-assistant.plan.md](../.claude/plans/ai-assistant.plan.md), confirmed by Max 2026-12-25; steps 1 to 4 of 6 built.
+**Plan:** [ai-assistant.plan.md](../.claude/plans/ai-assistant.plan.md), confirmed by Max 2026-12-25; steps 1 to 5 of 6 built.
 
 **Acceptance criteria:**
-- [x] 1. The first 10 guides play from the Help tab to their last step in ro, ru and en, across pages and inside drawers. *(`tests/e2e/guides.spec.ts`, 2026-12-25)*
+- [x] 1. The first 10 guides play from the Help tab to their last step in ro, ru and en, across pages and inside drawers. *(`tests/e2e/guides.spec.ts`, 2026-12-25)* Step 5: every other how-to scenario has a guide that finds all its controls on the demo data, or a written reason why not. *(`guides.spec.ts`, `guides.test.ts`, `not-shown.ts`)*
 - [x] 2. The player presses no control that saves, sends, approves or deletes, and chooses no record; a half-filled form asks before the page changes. *(`guide-provider.test.tsx`, `guides.spec.ts`)*
 - [x] 3. A person without a guide's permissions sees no Show Me for it and gets a text answer. *(`tests/integration/assistant.test.ts`)*
 - [ ] 4. In the 75 covered test questions the right guide or article comes back in at least 90 % per language; in the 15 not covered at least 14 get "I don't know". *(answer test report)*

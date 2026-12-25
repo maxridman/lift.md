@@ -8,6 +8,50 @@ export const notificationTemplates: HelpArticle = {
   permissions: ["notifications.template.manage", "notifications.client.send"],
   related: ["receivables", "clients", "projects", "sms"],
   screenshots: ["list", "form"],
+  guides: [
+    {
+      id: "create-template",
+      howTo: 0,
+      permissions: ["notifications.template.manage"],
+      steps: [
+        { textStep: 0, page: "/admin/notification-templates", target: "templates.new" },
+        { textStep: 1, page: "/admin/notification-templates", target: "add-client-template.name" },
+        {
+          textStep: 1,
+          page: "/admin/notification-templates",
+          target: "add-client-template.purpose",
+        },
+        {
+          textStep: 3,
+          page: "/admin/notification-templates",
+          target: "add-client-template.channel",
+        },
+        {
+          textStep: 5,
+          page: "/admin/notification-templates",
+          target: "add-client-template.submit",
+        },
+      ],
+    },
+    {
+      id: "retire-template",
+      howTo: 1,
+      permissions: ["notifications.template.manage"],
+      steps: [
+        { textStep: 0, page: "/admin/notification-templates", target: "templates.edit" },
+        {
+          textStep: 1,
+          page: "/admin/notification-templates",
+          target: "edit-client-template.archived",
+        },
+        {
+          textStep: 1,
+          page: "/admin/notification-templates",
+          target: "edit-client-template.submit",
+        },
+      ],
+    },
+  ],
   text: {
     ru: {
       title: "Шаблоны уведомлений",

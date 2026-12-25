@@ -120,6 +120,7 @@ export function TelegramLinkCard({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-body text-text-muted">{t("notLinked")}</p>
           <Button
+            data-guide="telegram.link"
             variant="primary"
             iconLeft={<Link2 />}
             disabled={busy}

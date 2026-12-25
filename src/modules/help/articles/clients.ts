@@ -39,6 +39,32 @@ export const clients: HelpArticle = {
         { textStep: 2, page: "/register/clients/[id]", target: "add-elevator.submit" },
       ],
     },
+    {
+      id: "add-bank-account",
+      howTo: 3,
+      permissions: ["register.client.write"],
+      steps: [
+        { textStep: 0, page: "/register/clients", target: "table.register-clients" },
+        { textStep: 0, page: "/register/clients/[id]", target: "clients.tab.bank" },
+        { textStep: 0, page: "/register/clients/[id]", target: "clients.bank-new" },
+        { textStep: 0, page: "/register/clients/[id]", target: "add-bank.iban" },
+        { textStep: 0, page: "/register/clients/[id]", target: "add-bank.submit" },
+        { textStep: 2, page: "/register/clients/[id]", target: "clients.tab.contacts" },
+        { textStep: 2, page: "/register/clients/[id]", target: "clients.contact-new" },
+        { textStep: 2, page: "/register/clients/[id]", target: "contact.name" },
+        { textStep: 2, page: "/register/clients/[id]", target: "contact.submit" },
+      ],
+    },
+    {
+      id: "archive-client",
+      howTo: 4,
+      permissions: ["register.client.write"],
+      steps: [
+        { textStep: 0, page: "/register/clients", target: "table.register-clients" },
+        { textStep: 1, page: "/register/clients/[id]", target: "clients.archive" },
+        { textStep: 1, page: "/register/clients/[id]", target: "clients.archive-yes" },
+      ],
+    },
   ],
   text: {
     ru: {

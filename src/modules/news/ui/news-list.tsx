@@ -28,7 +28,11 @@ export function NewsList({ items, compact = false }: { items: NewsItemView[]; co
     return <EmptyState title={t("none")} description={t("noneHint")} />;
   }
   return (
-    <ul className="flex flex-col divide-y divide-border" data-testid="news-list">
+    <ul
+      data-guide="news.list"
+      className="flex flex-col divide-y divide-border"
+      data-testid="news-list"
+    >
       {items.map((n) => (
         <li key={n.key} className="flex flex-col gap-1 py-3 first:pt-0 last:pb-0">
           <div className="flex flex-wrap items-center gap-2">

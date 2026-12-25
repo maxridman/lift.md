@@ -8,6 +8,19 @@ export const emailSignatures: HelpArticle = {
   permissions: ["mail.signature.manage"],
   related: ["mail", "shared-inboxes", "users"],
   screenshots: ["signatures"],
+  guides: [
+    {
+      id: "set-signature",
+      howTo: 0,
+      permissions: ["mail.signature.manage"],
+      steps: [
+        { textStep: 0, page: "/admin/mail/signatures", target: "signatures.edit" },
+        { textStep: 1, page: "/admin/mail/signatures", target: "signatures.text" },
+        { textStep: 2, page: "/admin/mail/signatures", target: "signatures.preview" },
+        { textStep: 3, page: "/admin/mail/signatures", target: "signatures.save" },
+      ],
+    },
+  ],
   text: {
     ru: {
       title: "Подписи Писем",

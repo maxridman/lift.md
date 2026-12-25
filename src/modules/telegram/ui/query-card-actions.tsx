@@ -157,6 +157,7 @@ export function QueryCardButtons({
     <>
       {actions.ask ? (
         <Button
+          data-guide="queries.ask"
           size="sm"
           variant="secondary"
           iconLeft={<MessageCircleQuestion />}

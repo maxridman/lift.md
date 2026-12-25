@@ -103,6 +103,7 @@ export function BankAccountsScreen({
             cell: (a: BankAccountView) =>
               a.archived ? null : (
                 <Button
+                  data-guide="bank-accounts.archive"
                   size="sm"
                   variant="ghost"
                   iconLeft={<Archive />}
@@ -124,7 +125,12 @@ export function BankAccountsScreen({
         breadcrumbs={[{ label: tn("groupBank") }, { label: t("title") }]}
         actions={
           canWrite ? (
-            <Button variant="primary" iconLeft={<Plus />} onClick={() => setOpen(true)}>
+            <Button
+              data-guide="bank-accounts.new"
+              variant="primary"
+              iconLeft={<Plus />}
+              onClick={() => setOpen(true)}
+            >
               {t("new")}
             </Button>
           ) : null
@@ -160,6 +166,7 @@ export function BankAccountsScreen({
         />
       ) : null}
       <ConfirmDialog
+        guideId="bank-accounts.archive-yes"
         open={archiving !== null}
         onOpenChange={(o) => !o && setArchiving(null)}
         title={t("archiveTitle")}

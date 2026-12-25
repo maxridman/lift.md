@@ -8,6 +8,25 @@ export const printers: HelpArticle = {
   permissions: ["printing.printers.manage"],
   related: ["elevators"],
   screenshots: ["printers"],
+  guides: [
+    {
+      id: "add-printer",
+      howTo: 0,
+      permissions: ["printing.printers.manage"],
+      steps: [
+        { textStep: 1, page: "/admin/printers", target: "printers.new" },
+        { textStep: 1, page: "/admin/printers", target: "add-printer.name" },
+        { textStep: 1, page: "/admin/printers", target: "add-printer.serial" },
+        { textStep: 1, page: "/admin/printers", target: "add-printer.submit" },
+      ],
+    },
+    {
+      id: "test-printer",
+      howTo: 1,
+      permissions: ["printing.printers.manage"],
+      steps: [{ textStep: 0, page: "/admin/printers", target: "printers.test" }],
+    },
+  ],
   text: {
     ru: {
       title: "Принтеры",

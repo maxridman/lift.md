@@ -55,6 +55,50 @@ export const billingPeriods: HelpArticle = {
         { textStep: 2, page: "/billing/statements/[id]", target: "line-amount.submit" },
       ],
     },
+    {
+      id: "issue-invoices",
+      howTo: 2,
+      permissions: ["billing.statement.approve"],
+      steps: [
+        { textStep: 0, page: "/billing/periods", target: "table.billing-periods" },
+        { textStep: 0, page: "/billing/periods/[month]", target: "invoices.issue" },
+        { textStep: 0, page: "/billing/periods/[month]", target: "invoices.yes" },
+        { textStep: 1, page: "/billing/periods/[month]", target: "invoices.send" },
+        { textStep: 1, page: "/billing/periods/[month]", target: "invoices.yes" },
+      ],
+    },
+    {
+      id: "delete-drafts",
+      howTo: 4,
+      permissions: ["billing.statement.generate"],
+      steps: [
+        { textStep: 0, page: "/billing/periods", target: "table.billing-periods" },
+        { textStep: 0, page: "/billing/periods/[month]", target: "drafts.delete" },
+        { textStep: 1, page: "/billing/periods/[month]", target: "drafts.delete-yes" },
+      ],
+    },
+    {
+      id: "correct-statement",
+      howTo: 5,
+      permissions: ["billing.statement.correct"],
+      steps: [
+        { textStep: 0, page: "/billing/periods", target: "table.billing-periods" },
+        { textStep: 0, page: "/billing/periods/[month]", target: "table.billing-review" },
+        { textStep: 0, page: "/billing/statements/[id]", target: "statement.correct" },
+        { textStep: 0, page: "/billing/statements/[id]", target: "statement.correct-yes" },
+      ],
+    },
+    {
+      id: "close-month",
+      howTo: 6,
+      permissions: ["billing.period.close"],
+      steps: [
+        { textStep: 0, page: "/billing/periods", target: "table.billing-periods" },
+        { textStep: 0, page: "/billing/periods/[month]", target: "billing.checklist" },
+        { textStep: 1, page: "/billing/periods/[month]", target: "period.close" },
+        { textStep: 1, page: "/billing/periods/[month]", target: "period.close-yes" },
+      ],
+    },
   ],
   text: {
     ru: {

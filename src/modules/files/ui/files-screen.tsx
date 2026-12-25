@@ -203,6 +203,7 @@ export function FilesScreen({
           <>
             {view.folder?.isTop && view.level === "manage" ? (
               <Button
+                data-guide="files.share"
                 variant="secondary"
                 iconLeft={<Share2 />}
                 onClick={() => setDialog({ kind: "share" })}
@@ -212,6 +213,7 @@ export function FilesScreen({
             ) : null}
             {canWrite ? (
               <Button
+                data-guide="files.new-folder"
                 variant="secondary"
                 iconLeft={<FolderPlus />}
                 onClick={() => setDialog({ kind: "new" })}
@@ -220,7 +222,11 @@ export function FilesScreen({
               </Button>
             ) : null}
             {canUpload ? (
-              <Button iconLeft={<Upload />} onClick={() => openUpload(here)}>
+              <Button
+                data-guide="files.upload"
+                iconLeft={<Upload />}
+                onClick={() => openUpload(here)}
+              >
                 {t("upload")}
               </Button>
             ) : null}
@@ -255,7 +261,11 @@ export function FilesScreen({
               }
             />
           ) : (
-            <ul aria-label={t("contents")} className="divide-y divide-border">
+            <ul
+              data-guide="files.list"
+              aria-label={t("contents")}
+              className="divide-y divide-border"
+            >
               {view.folders.map((f) => {
                 const manageable = atSharedTop ? f.level === "manage" : canWrite;
                 const writable = atSharedTop
@@ -403,6 +413,7 @@ export function FilesScreen({
         }
         footer={
           <Button
+            data-guide="files.add"
             disabled={busy || upload.busy || upload.fileIds.length === 0}
             onClick={() =>
               dialog?.kind === "upload" && void addUploaded(dialog.target, upload.fileIds)
@@ -603,6 +614,7 @@ function RightsDialog({
             className="w-36"
           />
           <Button
+            data-guide="files.person-add"
             variant="secondary"
             iconLeft={<UserPlus />}
             disabled={busy || !person}

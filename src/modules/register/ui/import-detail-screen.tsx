@@ -8,6 +8,7 @@ import { useRouter } from "@/i18n/navigation";
 import type { ActionResult } from "@/platform/action";
 import { formatDateTime } from "@/platform/dates";
 import {
+  announceSaved,
   Alert,
   Badge,
   Button,
@@ -189,6 +190,7 @@ export function ImportDetailScreen({
       report(result.problem);
       return;
     }
+    announceSaved();
     toast.add({ tone: "success", title: t("commitQueued") });
     router.refresh();
   };
@@ -220,7 +222,12 @@ export function ImportDetailScreen({
               {t("original")}
             </a>
             {canCommit && !done ? (
-              <Button iconLeft={<FileUp />} disabled={!ready} onClick={() => setConfirming(true)}>
+              <Button
+                data-guide="import.commit"
+                iconLeft={<FileUp />}
+                disabled={!ready}
+                onClick={() => setConfirming(true)}
+              >
                 {t("commit")}
               </Button>
             ) : null}
@@ -310,6 +317,7 @@ export function ImportDetailScreen({
         />
       ) : null}
       <ConfirmDialog
+        guideId="import.commit-yes"
         open={confirming}
         onOpenChange={setConfirming}
         title={t("commitTitle")}

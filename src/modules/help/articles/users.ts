@@ -8,6 +8,50 @@ export const users: HelpArticle = {
   permissions: ["identity.user.manage"],
   related: ["roles", "admin-audit", "profile"],
   screenshots: ["list", "new", "user"],
+  guides: [
+    {
+      id: "add-user",
+      howTo: 0,
+      permissions: ["identity.user.manage"],
+      steps: [
+        { textStep: 0, page: "/admin/users", target: "users.new" },
+        { textStep: 1, page: "/admin/users", target: "create-user.name" },
+        { textStep: 1, page: "/admin/users", target: "create-user.email" },
+        { textStep: 2, page: "/admin/users", target: "create-user.role" },
+        { textStep: 3, page: "/admin/users", target: "create-user.submit" },
+      ],
+    },
+    {
+      id: "grant-permission",
+      howTo: 1,
+      permissions: ["identity.user.manage"],
+      steps: [
+        { textStep: 0, page: "/admin/users", target: "table.admin-users" },
+        { textStep: 1, page: "/admin/users/[id]", target: "users.grant" },
+        { textStep: 3, page: "/admin/users/[id]", target: "users.grant-save" },
+      ],
+    },
+    {
+      id: "deactivate-user",
+      howTo: 2,
+      permissions: ["identity.user.manage"],
+      steps: [
+        { textStep: 0, page: "/admin/users", target: "table.admin-users" },
+        { textStep: 0, page: "/admin/users/[id]", target: "users.deactivate" },
+        { textStep: 1, page: "/admin/users/[id]", target: "users.deactivate-yes" },
+      ],
+    },
+    {
+      id: "sign-out-user",
+      howTo: 3,
+      permissions: ["identity.user.manage"],
+      steps: [
+        { textStep: 0, page: "/admin/users", target: "table.admin-users" },
+        { textStep: 0, page: "/admin/users/[id]", target: "users.sign-out" },
+        { textStep: 1, page: "/admin/users/[id]", target: "users.sign-out-yes" },
+      ],
+    },
+  ],
   text: {
     ru: {
       title: "Пользователи",

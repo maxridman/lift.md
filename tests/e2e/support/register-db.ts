@@ -124,7 +124,7 @@ export async function scanCount(elevatorId: string): Promise<number> {
   }
 }
 
-const deps = { periodLock: { isLockedFrom } };
+export const deps = { periodLock: { isLockedFrom } };
 
 /** A reported stop and a requested part, as a technician's phone would leave them. */
 export async function seedFieldReports(email: string, elevatorId: string) {

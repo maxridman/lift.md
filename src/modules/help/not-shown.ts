@@ -1,0 +1,77 @@
+/**
+ * How-tos without an on-screen guide (ADR-105), as `<article>.<how-to's place>`,
+ * with the reason. guides.test.ts fails for a how-to that has neither a guide
+ * nor a line here, and for a line here that is no longer needed, so a new
+ * how-to gets a guide or a reason.
+ */
+const READING = "Nothing to press: it explains what the window shows or how to search it.";
+const ELSEWHERE = "It happens outside the CRM or on a phone, where guides don't run.";
+const ANY_WINDOW = "It starts on whichever window the reader is on, not on a fixed one.";
+const SHOWN_THERE = "The same job is shown by a guide of another article or how-to.";
+const LATER = "A guide can be made for it; there is none yet.";
+const SMALL_CONTROL = "It is a drag, a menu on a row or an icon, which the player can't press.";
+
+export const NOT_SHOWN: Readonly<Record<string, string>> = {
+  "suggestions.0": ANY_WINDOW,
+  "suggestions.1": ANY_WINDOW,
+  "improvement-requests.2": READING,
+  "news.0": READING,
+  "news.3": READING,
+  "servicing-queries.3": READING,
+  "receivables.0": READING,
+  "clients.0": READING,
+  "elevators.0": READING,
+  "elevators.1": READING,
+  "phone.0": ELSEWHERE,
+  "phone.1": ELSEWHERE,
+  "phone.2": ELSEWHERE,
+  "phone.3": ELSEWHERE,
+  "phone-scan.0": ELSEWHERE,
+  "phone-scan.1": ELSEWHERE,
+  "home.0": READING,
+  "home.1": READING,
+  "overview.0": READING,
+  "overview.1": READING,
+  "overview.2": READING,
+  "notifications.0": ANY_WINDOW,
+  "notifications.1": ANY_WINDOW,
+  "notifications.2": SHOWN_THERE,
+  "profile.2": ELSEWHERE,
+  "files.2": SMALL_CONTROL,
+  "mail.1": LATER,
+  "mail.2": LATER,
+  "mail.3": LATER,
+  "mail.4": LATER,
+  "mail.5": READING,
+  "mail.6": LATER,
+  "map.0": READING,
+  "companies.0": READING,
+  "register-import.1": READING,
+  "register-import.2": SHOWN_THERE,
+  "contract-files.1": SHOWN_THERE,
+  "contract-files.2": READING,
+  "register-changes.0": READING,
+  "register-changes.1": LATER,
+  "servicing-roster.1": READING,
+  "servicing-roster.3": READING,
+  "installation-roster.1": SHOWN_THERE,
+  "installation-queries.3": READING,
+  "installation-materials.0": SHOWN_THERE,
+  "installation-materials.1": READING,
+  "project-tasks.0": LATER,
+  "project-tasks.1": READING,
+  "admin-audit.0": READING,
+  "admin-audit.1": READING,
+  "admin-audit.2": READING,
+  "backups.0": READING,
+  "admin-settings.0": READING,
+  "shared-inboxes.1": LATER,
+  "shared-inboxes.2": LATER,
+  "email-signatures.1": SHOWN_THERE,
+  "printers.2": ELSEWHERE,
+  "assistant.0": ANY_WINDOW,
+  "sales.1": SMALL_CONTROL,
+  "sales.2": SMALL_CONTROL,
+  "sales-contracts.2": LATER,
+  "opportunity.2": SHOWN_THERE,
+};

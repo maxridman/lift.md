@@ -26,6 +26,25 @@ export const parts: HelpArticle = {
         { textStep: 4, page: "/servicing/parts", target: "approve-part.submit" },
       ],
     },
+    {
+      id: "reject-part",
+      howTo: 1,
+      permissions: ["servicing.parts.approve"],
+      steps: [
+        { textStep: 0, page: "/servicing/parts", target: "parts.reject" },
+        { textStep: 1, page: "/servicing/parts", target: "parts.reject-yes" },
+      ],
+    },
+    {
+      id: "set-part-price",
+      howTo: 2,
+      permissions: ["billing.statement.generate"],
+      steps: [
+        { textStep: 1, page: "/servicing/parts", target: "parts.set-price" },
+        { textStep: 1, page: "/servicing/parts", target: "price-part.unitPriceBani" },
+        { textStep: 1, page: "/servicing/parts", target: "price-part.submit" },
+      ],
+    },
   ],
   text: {
     ru: {

@@ -158,6 +158,7 @@ export function OpenItems({
         <span className="flex flex-wrap gap-1">
           {canDefer && defer && i.dueDate ? (
             <Button
+              data-guide="receivables.defer"
               variant="ghost"
               size="sm"
               iconLeft={<CalendarClock />}
@@ -189,7 +190,12 @@ export function OpenItems({
           ) : null}
         </div>
         {canWrite ? (
-          <Button variant="primary" iconLeft={<Plus />} onClick={() => setAdding(true)}>
+          <Button
+            data-guide="receivables.add"
+            variant="primary"
+            iconLeft={<Plus />}
+            onClick={() => setAdding(true)}
+          >
             {t("add")}
           </Button>
         ) : null}

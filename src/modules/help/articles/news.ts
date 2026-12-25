@@ -7,6 +7,29 @@ export const news: HelpArticle = {
   routes: ["/news", "/news/[id]", "/news/version/[name]"],
   permissions: ["news.read"],
   related: ["suggestions"],
+  guides: [
+    {
+      id: "write-news",
+      howTo: 1,
+      permissions: ["news.propose"],
+      steps: [
+        { textStep: 0, page: "/news", target: "news.new" },
+        { textStep: 1, page: "/news", target: "news-post.kind" },
+        { textStep: 4, page: "/news", target: "news-post.action" },
+        { textStep: 4, page: "/news", target: "news-post.submit" },
+      ],
+    },
+    {
+      id: "publish-news",
+      howTo: 2,
+      permissions: ["news.publish"],
+      steps: [
+        { textStep: 0, page: "/news", target: "news.tab.proposed" },
+        { textStep: 1, page: "/news", target: "news.list" },
+        { textStep: 2, page: "/news/[id]", target: "news.publish" },
+      ],
+    },
+  ],
   text: {
     ru: {
       title: "Новости",

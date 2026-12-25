@@ -8,6 +8,41 @@ export const payments: HelpArticle = {
   permissions: ["billing.read"],
   related: ["receivables", "bank", "billing-periods"],
   screenshots: ["list", "record"],
+  guides: [
+    {
+      id: "record-payment",
+      howTo: 0,
+      permissions: ["billing.payment.write"],
+      steps: [
+        { textStep: 0, page: "/billing/payments", target: "payments.record" },
+        { textStep: 1, page: "/billing/payments", target: "record-payment.clientId" },
+        { textStep: 1, page: "/billing/payments", target: "record-payment.receivedOn" },
+        { textStep: 1, page: "/billing/payments", target: "record-payment.amountBani" },
+        { textStep: 2, page: "/billing/payments", target: "record-payment.allocate" },
+        { textStep: 2, page: "/billing/payments", target: "record-payment.submit" },
+      ],
+    },
+    {
+      id: "apply-payment",
+      howTo: 1,
+      permissions: ["billing.payment.write"],
+      steps: [
+        { textStep: 0, page: "/billing/payments", target: "table.billing-payments" },
+        { textStep: 1, page: "/billing/payments/[id]", target: "payments.allocate" },
+        { textStep: 1, page: "/billing/payments/[id]", target: "payments.allocate-yes" },
+      ],
+    },
+    {
+      id: "reverse-payment",
+      howTo: 2,
+      permissions: ["billing.payment.write"],
+      steps: [
+        { textStep: 0, page: "/billing/payments", target: "table.billing-payments" },
+        { textStep: 0, page: "/billing/payments/[id]", target: "payments.reverse" },
+        { textStep: 0, page: "/billing/payments/[id]", target: "payments.reverse-yes" },
+      ],
+    },
+  ],
   text: {
     ru: {
       title: "Платежи",

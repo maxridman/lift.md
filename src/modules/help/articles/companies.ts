@@ -8,6 +8,24 @@ export const companies: HelpArticle = {
   permissions: ["companydir.read"],
   related: ["clients", "register-changes"],
   screenshots: ["search"],
+  guides: [
+    {
+      id: "add-company-client",
+      howTo: 1,
+      permissions: ["register.client.write"],
+      steps: [
+        {
+          textStep: 0,
+          page: "/register/companies",
+          target: "table.register-company-search",
+          look: true,
+        },
+        { textStep: 0, page: "/register/companies", target: "companies.add" },
+        { textStep: 1, page: "/register/companies/[idno]", target: "create-client.legalAddress" },
+        { textStep: 2, page: "/register/companies/[idno]", target: "create-client.submit" },
+      ],
+    },
+  ],
   text: {
     ru: {
       title: "Поиск Компаний",

@@ -73,7 +73,7 @@ export function NewsScreen({
               </Button>
             ) : null}
             {canPropose ? (
-              <Button iconLeft={<Plus />} onClick={() => setForm(true)}>
+              <Button data-guide="news.new" iconLeft={<Plus />} onClick={() => setForm(true)}>
                 {t("new")}
               </Button>
             ) : null}
@@ -81,6 +81,7 @@ export function NewsScreen({
         }
       />
       <Tabs<NewsSide>
+        guideId="news.tab"
         value={side}
         onValueChange={(v) => router.replace(v === "all" ? pathname : `${pathname}?side=${v}`)}
         items={sides.map((s) => ({

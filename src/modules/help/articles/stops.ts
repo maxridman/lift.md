@@ -31,6 +31,15 @@ export const stops: HelpArticle = {
         { textStep: 2, page: "/servicing/idle-periods", target: "servicing-queue-back.submit" },
       ],
     },
+    {
+      id: "reject-stop",
+      howTo: 1,
+      permissions: ["servicing.idle.confirm"],
+      steps: [
+        { textStep: 0, page: "/servicing/idle-periods", target: "stops.reject" },
+        { textStep: 1, page: "/servicing/idle-periods", target: "stops.reject-yes" },
+      ],
+    },
   ],
   text: {
     ru: {
