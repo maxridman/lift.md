@@ -50,7 +50,8 @@ type ThreadAction = "read" | "unread" | "archive" | "inbox" | "trash" | "untrash
  * One thread (M9 phase 4): the messages oldest first, inert HTML in a
  * sandboxed frame with "Show Images", attachments that open in place, and
  * for those who may change the mailbox: read, archive, trash, reply, reply
- * all and forward, written under the messages. Opening marks it read.
+ * all and forward, written under the messages (earlier messages have their
+ * own buttons for it). Opening marks it read.
  */
 export function MailThreadScreen({
   thread,
@@ -216,6 +217,12 @@ export function MailThreadScreen({
                 subject={thread.subject}
                 attachments={attachments}
                 saveTargets={saveTargets}
+                kinds={
+                  mayWrite && !writing && m !== last && !m.trashed
+                    ? replyKinds(m, thread.mailbox.address)
+                    : []
+                }
+                onWrite={(kind) => write(kind, m)}
               />
             </li>
           ))}
@@ -271,13 +278,19 @@ function MessageCard({
   subject,
   attachments,
   saveTargets,
+  kinds,
+  onWrite,
 }: {
   message: MessageItem;
   subject: string;
   attachments: AttachmentActions;
   saveTargets: SaveTarget[];
+  /** Answers offered on an earlier message; the last one has the buttons under the thread. */
+  kinds: ComposeKind[];
+  onWrite: (kind: ComposeKind) => void;
 }) {
   const t = useTranslations("mail.thread");
+  const tc = useTranslations("mail.compose");
   const [images, setImages] = useState(false);
   const from = m.participants.find((p) => p.role === "from");
   const list = (role: string) =>
@@ -316,6 +329,19 @@ function MessageCard({
             {m.direction === "out" ? <Badge>{t("sent")}</Badge> : null}
             {m.trashed ? <Badge tone="danger">{t("inTrash")}</Badge> : null}
             <DateText value={m.sentAt} format="list" />
+            {kinds.map((kind) => {
+              const Icon = KIND_ICONS[kind];
+              return (
+                <IconButton
+                  key={kind}
+                  size="sm"
+                  label={tc(`title.${kind}`)}
+                  onClick={() => onWrite(kind)}
+                >
+                  <Icon />
+                </IconButton>
+              );
+            })}
           </span>
         </div>
       </div>

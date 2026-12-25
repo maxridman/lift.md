@@ -161,6 +161,24 @@ describe("answering a message", () => {
     );
   });
 
+  it("answers or forwards an earlier message from its own buttons", async () => {
+    const own = message({
+      id: "x2",
+      direction: "out",
+      participants: [
+        { role: "from", address: "ana@lift.md", name: "Ana" },
+        { role: "to", address: "ion@client.md", name: "Ion" },
+      ],
+      attachments: [],
+    });
+    threadScreen({ thread: thread({ messages: [message(), own] }) });
+    const first = screen.getByRole("article", { name: "Ion" });
+    await userEvent.click(within(first).getByRole("button", { name: "Forward" }));
+    const form = screen.getByRole("form", { name: "Forward" });
+    expect(within(form).getByRole("checkbox", { name: /act\.pdf/ })).toBeTruthy();
+    expect(within(first).queryByRole("button", { name: "Forward" })).toBeNull();
+  });
+
   it("keeps the text and the same id when sending is refused", async () => {
     const send = refused("mail_too_large");
     threadScreen({ send });

@@ -35,6 +35,7 @@ import adminAuditScreens from "./admin-audit.json";
 import backupsScreens from "./backups.json";
 import adminSettingsScreens from "./admin-settings.json";
 import adminTelegramScreens from "./admin-telegram.json";
+import emailSignaturesScreens from "./email-signatures.json";
 import sharedInboxesScreens from "./shared-inboxes.json";
 import notificationTemplatesScreens from "./notification-templates.json";
 import printersScreens from "./printers.json";
@@ -96,6 +97,7 @@ export const HELP_SCREENS: Readonly<Record<string, HelpScreenFile>> = {
   "admin-settings": adminSettingsScreens as HelpScreenFile,
   "admin-telegram": adminTelegramScreens as HelpScreenFile,
   "shared-inboxes": sharedInboxesScreens as HelpScreenFile,
+  "email-signatures": emailSignaturesScreens as HelpScreenFile,
   "notification-templates": notificationTemplatesScreens as HelpScreenFile,
   printers: printersScreens as HelpScreenFile,
   sms: smsScreens as HelpScreenFile,

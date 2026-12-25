@@ -22,6 +22,7 @@ import { adminAudit } from "./admin-audit";
 import { backups } from "./backups";
 import { adminSettings } from "./admin-settings";
 import { adminTelegram } from "./admin-telegram";
+import { emailSignatures } from "./email-signatures";
 import { sharedInboxes } from "./shared-inboxes";
 import { notificationTemplates } from "./notification-templates";
 import { printers } from "./printers";
@@ -103,6 +104,7 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
   adminSettings,
   adminTelegram,
   sharedInboxes,
+  emailSignatures,
   notificationTemplates,
   printers,
   sms,

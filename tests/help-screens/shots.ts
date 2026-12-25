@@ -21,6 +21,7 @@ import { adminAuditShots } from "./shots/admin-audit";
 import { backupsShots } from "./shots/backups";
 import { adminSettingsShots } from "./shots/admin-settings";
 import { adminTelegramShots } from "./shots/admin-telegram";
+import { emailSignaturesShots } from "./shots/email-signatures";
 import { sharedInboxesShots } from "./shots/shared-inboxes";
 import { notificationTemplatesShots } from "./shots/notification-templates";
 import { printersShots } from "./shots/printers";
@@ -150,6 +151,7 @@ export const SHOTS: readonly ShotDefinition[] = [
   ...adminSettingsShots,
   ...adminTelegramShots,
   ...sharedInboxesShots,
+  ...emailSignaturesShots,
   ...notificationTemplatesShots,
   ...printersShots,
   ...smsShots,
