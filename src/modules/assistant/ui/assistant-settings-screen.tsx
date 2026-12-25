@@ -54,12 +54,12 @@ export function AssistantSettingsScreen({ use, save }: { use: AssistantUse; save
           label={t("spent")}
           value={usd(spent, 2)}
           hint={
-            <span className="flex flex-col gap-2">
+            <span className="flex w-full flex-col gap-2">
               {t("ofBudget", { budget: usd(use.budgetUsd, 0) })}
               <ProgressBar
                 value={use.budgetUsd ? spent / use.budgetUsd : 1}
                 label={t("budgetUsed")}
-                className="w-40 max-w-full"
+                className="w-full max-w-40"
               />
             </span>
           }
