@@ -35,23 +35,12 @@ import {
   MAX_QUESTION,
   STALE_MS,
 } from "../engine/limits";
-import {
-  ANSWER_SCHEMA,
-  ANSWER_SYSTEM,
-  answerPrompt,
-  type ArticleSource,
-  type CheckedAnswer,
-  PICK_SCHEMA,
-  pickPrompt,
-  pickSystem,
-  readAnswer,
-  readPick,
-  type Turn,
-} from "../engine/prompt";
+import type { ArticleSource, CheckedAnswer } from "../engine/prompt";
 import { type AssistantModel, isPermanent, type Transcriber, wasRefusedByProvider } from "../ports";
 import { emitSpeech } from "./ask";
 import { cancelPaidCall, reservePaidCall, settleCall, settleModelCall } from "./budget";
 import { clock, type ClockDeps } from "./clock";
+import { decideAnswer, type Said, Unusable } from "./decide";
 
 /*
  * Answering a question in the worker (ADR-105, plan section 5). Two model
@@ -61,7 +50,7 @@ import { clock, type ClockDeps } from "./clock";
  */
 const USE = "assistant.use" as const;
 /** The answer is short; the rest is room for the model's thinking. */
-const MAX_OUTPUT = 4096;
+export const MAX_OUTPUT = 4096;
 const DAY_MS = 86_400_000;
 
 export interface AnswerDeps extends ClockDeps {
@@ -81,16 +70,6 @@ class GiveUp extends Error {
     super(failure);
   }
 }
-/** The model said nothing usable; another try may do better. */
-class Unusable extends Error {}
-
-const NOT_COVERED: CheckedAnswer = {
-  answered: false,
-  text: "",
-  guideId: null,
-  articleIds: [],
-  companyRule: false,
-};
 
 type Outcome = Parameters<typeof finishQuestion>[2];
 type Heard = QuestionRow & { body: string };
@@ -102,8 +81,6 @@ interface Asking {
   question: Heard;
   deps: ClockDeps;
 }
-
-type Said = { refused: true } | { refused: false; output: unknown };
 
 /** One paid model call: reserve, ask, settle. */
 async function askModel(
@@ -164,30 +141,19 @@ async function readSources(
 async function answerFrom(asking: Asking, person: ActorContext): Promise<CheckedAnswer> {
   const { db, question } = asking;
   const locale = question.locale as HelpLocale;
-  const catalogue = await listHelpArticles(person, { locale });
-  const turns: Turn[] = await selectEarlierTurns(db, question, HISTORY_TURNS);
-  const picked = await askModel(asking, "pick", {
-    system: pickSystem(catalogue),
-    prompt: pickPrompt({ question: question.body, turns, pageArticleId: question.pageArticleId }),
-    schema: PICK_SCHEMA,
-  });
-  if (picked.refused) return NOT_COVERED;
-  const ids = readPick(
-    picked.output,
-    catalogue.map((a) => a.id),
+  return decideAnswer(
+    {
+      question: question.body,
+      turns: await selectEarlierTurns(db, question, HISTORY_TURNS),
+      locale,
+      pageArticleId: question.pageArticleId,
+      catalogue: await listHelpArticles(person, { locale }),
+    },
+    {
+      ask: (purpose, call) => askModel(asking, purpose, call),
+      readSources: (ids) => readSources(db, person, ids, locale),
+    },
   );
-  if (!ids) throw new Unusable("pick");
-  const sources = await readSources(db, person, ids, locale);
-  if (sources.length === 0) return NOT_COVERED;
-  const said = await askModel(asking, "answer", {
-    system: ANSWER_SYSTEM,
-    prompt: answerPrompt({ question: question.body, turns, locale, sources }),
-    schema: ANSWER_SCHEMA,
-  });
-  if (said.refused) return NOT_COVERED;
-  const checked = readAnswer(said.output, sources);
-  if (!checked) throw new Unusable("answer");
-  return checked;
 }
 
 /** The slowest a recording's bytes can go by, so its size bounds its length. */

@@ -27,6 +27,9 @@ export {
   SPEAK_SUBSCRIBER,
   SPEECH_REQUESTED,
 } from "./service/ask";
-export { answerQuestion, type AnswerOutcome, sweepAssistant } from "./service/answer";
+export { answerQuestion, type AnswerOutcome, MAX_OUTPUT, sweepAssistant } from "./service/answer";
+export { type AskModel, decideAnswer } from "./service/decide";
+export { callCost } from "./engine/cost";
+export type { ArticleSource, CheckedAnswer } from "./engine/prompt";
 export { type AssistantUse, getAssistantUse, saveAssistantBudget } from "./service/budget";
 export { speakAnswer, type SpeakOutcome } from "./service/speak";
