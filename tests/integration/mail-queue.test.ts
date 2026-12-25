@@ -18,6 +18,7 @@ import {
   THREAD_MODIFIED,
   unlinkThreadClient,
 } from "../../src/modules/mail";
+import { describeNotice } from "../../src/modules/notifications";
 import { createRequest } from "../../src/modules/procurement";
 import { createClient } from "../../src/modules/register";
 import { PERMISSION_CODES, type PermissionCode, type UserActor } from "../../src/platform/actor";
@@ -95,6 +96,9 @@ describeWithDb("mail: the shared inbox queue", () => {
         SELECT template, data FROM notifications.notification
          WHERE user_id = ${userId} ORDER BY created_at, id`)
     ).rows;
+  /** Where each stored bell takes its reader, as the bell's list shows it. */
+  const bellLinks = async (userId: string) =>
+    (await bells(userId)).map((b) => describeNotice(b.template, b.data, (key) => key, "en").href);
   const folder = async (f: "open" | "assigned" | "done") =>
     (await listThreads(w.db, ana, { mailboxId: shared, folder: f })).items.map((i) => i.subject);
   const view = (id: string) => getThread(w.db, ana, { threadId: id });
@@ -113,6 +117,7 @@ describeWithDb("mail: the shared inbox queue", () => {
     const expected = [{ template: "mail.inbox.received", data: { mailboxId: shared, count: 2 } }];
     for (const u of [ana, ion, reader]) expect(await bells(u.userId)).toEqual(expected);
     expect(await bells(outsider.userId)).toEqual([]);
+    expect(await bellLinks(ana.userId)).toEqual([`/mail?mailbox=${shared}`]);
     const box = (await listInboxMailboxes(w.db, ana)).find((b) => b.id === shared);
     expect(box?.open).toBe(2);
   });
@@ -137,6 +142,8 @@ describeWithDb("mail: the shared inbox queue", () => {
     deliver("Assign me", t.gmailThreadId);
     await w.sync(shared);
     expect((await bells(ion.userId)).at(-1)?.template).toBe("mail.thread.answered");
+    const opened = `/mail/threads/${t.id}`;
+    expect((await bellLinks(ion.userId)).slice(-2)).toEqual([opened, opened]);
     expect(await bells(ana.userId)).toHaveLength(before);
     await expect(
       closeThread(w.db, ana, { threadId: t.id, version: seen, closed: true }),
