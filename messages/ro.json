@@ -869,6 +869,10 @@
     "mailbox_connected": "Această cutie poștală este deja conectată.",
     "not_connecting": "Această cutie poștală nu mai așteaptă răspunsul Google. Începeți conectarea din nou.",
     "already_authorized": "Google a răspuns deja pentru această cutie poștală. Așteptați puțin, apoi reîmprospătați pagina.",
+    "stale_mail_thread": "Altcineva a modificat între timp această conversație. A fost actualizată, încercați din nou.",
+    "mail_thread_closed": "Conversația este închisă. Redeschideți-o mai întâi.",
+    "mail_thread_queued": "Într-o căsuță comună, închideți sau redeschideți conversația.",
+    "not_inbox_member": "Această persoană nu este membru al căsuței.",
     "stale_mailbox": "Între timp cineva a modificat această cutie poștală. Reîmprospătați pagina și încercați din nou.",
     "wrong_status": "Această cutie poștală nu poate face asta în starea actuală.",
     "folder_exists": "Aici există deja un dosar cu acest nume",
@@ -2985,6 +2989,18 @@
       "suggestionStatusChanged": {
         "title": "Cererea dvs. nr. {number}",
         "body": "{title}: {status, select, new {nouă} review {în analiză} planned {planificată} in_progress {în lucru} done {realizată} declined {respinsă} duplicate {duplicat} other {status schimbat}}"
+      },
+      "mailThreadAssigned": {
+        "title": "V-a fost atribuit un e-mail",
+        "body": "Deschideți-l în E-mail ca să răspundeți sau să îl închideți."
+      },
+      "mailThreadAnswered": {
+        "title": "Mesaj nou în conversația dvs.",
+        "body": "O conversație atribuită dvs. are un mesaj nou."
+      },
+      "mailInboxReceived": {
+        "title": "E-mailuri noi într-o căsuță comună",
+        "body": "{count, plural, one {# conversație așteaptă} few {# conversații așteaptă} other {# de conversații așteaptă}} să fie preluată."
       },
       "mailSendFailed": {
         "title": "Mesajul nu a fost trimis",

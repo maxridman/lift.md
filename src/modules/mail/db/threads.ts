@@ -9,12 +9,25 @@ import { attachment, message, participant, thread, threadClient } from "./schema
  * tables only; who may see a mailbox is decided by the service.
  */
 
-export const FOLDERS = ["inbox", "sent", "archive", "trash"] as const;
+/** `open`, `assigned` and `done` are a shared inbox's queue; it has no inbox or archive of its own. */
+export const FOLDERS = [
+  "inbox",
+  "open",
+  "assigned",
+  "done",
+  "sent",
+  "archive",
+  "trash",
+] as const;
 export type Folder = (typeof FOLDERS)[number];
 
 const live = sql`NOT m.trashed`;
+const anyLive = sql`EXISTS (SELECT 1 FROM mail.message m WHERE m.thread_id = t.id AND ${live})`;
 const FOLDER_SQL: Record<Folder, SQL> = {
   inbox: sql`EXISTS (SELECT 1 FROM mail.message m WHERE m.thread_id = t.id AND ${live} AND 'INBOX' = ANY(m.label_ids))`,
+  open: sql`t.status = 'open' AND ${anyLive}`,
+  assigned: sql`t.status = 'assigned' AND ${anyLive}`,
+  done: sql`t.status = 'done' AND ${anyLive}`,
   sent: sql`EXISTS (SELECT 1 FROM mail.message m WHERE m.thread_id = t.id AND ${live} AND 'SENT' = ANY(m.label_ids))`,
   archive: sql`NOT EXISTS (SELECT 1 FROM mail.message m WHERE m.thread_id = t.id AND ${live} AND 'INBOX' = ANY(m.label_ids))
                AND EXISTS (SELECT 1 FROM mail.message m WHERE m.thread_id = t.id AND ${live})`,
@@ -87,7 +100,7 @@ export async function selectThreads(
                               AND c.client_id = ${input.clientId} AND c.match = 'domain')`
                : sql`(EXISTS (SELECT 1 FROM mail.thread_client c WHERE c.thread_id = t.id)
                       AND NOT EXISTS (SELECT 1 FROM mail.thread_client c
-                                       WHERE c.thread_id = t.id AND c.match = 'exact'))`
+                                       WHERE c.thread_id = t.id AND c.match <> 'domain'))`
            } AS domain_only,
            EXISTS (SELECT 1 FROM mail.message m JOIN mail.attachment a ON a.message_id = m.id
                     WHERE m.thread_id = t.id AND a.content_id IS NULL) AS has_attachments

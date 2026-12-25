@@ -2,6 +2,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 
 import type { Db, DbExecutor } from "@/platform/db/transaction";
 
+import type { ThreadStatus } from "../engine/model";
 import {
   attachment,
   mailbox,
@@ -46,7 +47,7 @@ export async function selectKnownGmailIds(
 
 /**
  * The thread for a Gmail thread id, created on first sight (a shared inbox's
- * thread starts `open`). Its last-message time only moves forward, and an
+ * thread starts in the `status` given). Its last-message time only moves forward, and an
  * empty subject is filled by the first message that has one.
  */
 export async function upsertThread(
@@ -57,7 +58,8 @@ export async function upsertThread(
     gmailThreadId: string;
     subject: string;
     lastMessageAt: Date;
-    shared: boolean;
+    /** The queue state a new thread starts in; null in a personal mailbox. */
+    status: ThreadStatus | null;
   },
 ): Promise<string> {
   const [t] = await db
@@ -68,7 +70,7 @@ export async function upsertThread(
       gmailThreadId: row.gmailThreadId,
       subject: row.subject,
       lastMessageAt: row.lastMessageAt,
-      status: row.shared ? "open" : null,
+      status: row.status,
     })
     .onConflictDoUpdate({
       target: [thread.mailboxId, thread.gmailThreadId],
@@ -79,6 +81,24 @@ export async function upsertThread(
     })
     .returning({ id: thread.id });
   return t!.id;
+}
+
+/**
+ * New mail brings a closed conversation of a shared inbox back to its queue:
+ * to whoever had it, else to everyone. Answers the assignee, or null when
+ * nobody has it.
+ */
+export async function reopenThread(db: DbExecutor, id: string): Promise<string | null> {
+  const [row] = await db
+    .update(thread)
+    .set({
+      status: sql`CASE WHEN ${thread.status} <> 'done' THEN ${thread.status}
+                       WHEN ${thread.assigneeId} IS NULL THEN 'open' ELSE 'assigned' END`,
+      version: sql`${thread.version} + (${thread.status} = 'done')::int`,
+    })
+    .where(eq(thread.id, id))
+    .returning({ assigneeId: thread.assigneeId });
+  return row?.assigneeId ?? null;
 }
 
 export type NewMessage = typeof message.$inferInsert;

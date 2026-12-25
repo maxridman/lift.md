@@ -57,7 +57,7 @@ describeWithDb("mail: reading threads", () => {
   let shared: string;
   let clientId: string;
   const box = createSecretBox(new Map([[1, randomBytes(32)]]));
-  const worker = systemActor("worker:mail.sync", ["mail.connect", "register.read"], {
+  const worker = systemActor("worker:mail.sync", ["mail.connect", "register.read", "mail.inbox.read"], {
     requestId: newId(),
   });
   const OFFICE: PermissionCode[] = [

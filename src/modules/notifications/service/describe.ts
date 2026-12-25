@@ -26,6 +26,12 @@ const str = (v: unknown): string => (v === undefined || v === null ? "" : String
 const num = (v: unknown): number => Number(v ?? 0) || 0;
 const id = (v: unknown): string | undefined => (UUID.test(str(v)) ? str(v) : undefined);
 
+/** A conversation's page, or Mail when the notice names none. */
+function mailThreadHref(data: Record<string, unknown>): string {
+  const threadId = id(data.threadId);
+  return threadId ? `/mail/threads/${threadId}` : "/mail";
+}
+
 function monthly(key: string): Describe {
   return (data, t, locale) => {
     const month = str(data.month);
@@ -192,10 +198,28 @@ const DESCRIBE: Record<NotificationTemplate, Describe> = {
       title: t("mailSendFailed.title"),
       body: t("mailSendFailed.body"),
       href: threadId
-        ? `/mail/threads/${threadId}`
+        ? mailThreadHref(data)
         : mailboxId
           ? `/mail?mailbox=${mailboxId}`
           : "/mail",
+    };
+  },
+  "mail.thread.assigned": (data, t) => ({
+    title: t("mailThreadAssigned.title"),
+    body: t("mailThreadAssigned.body"),
+    href: mailThreadHref(data),
+  }),
+  "mail.thread.answered": (data, t) => ({
+    title: t("mailThreadAnswered.title"),
+    body: t("mailThreadAnswered.body"),
+    href: mailThreadHref(data),
+  }),
+  "mail.inbox.received": (data, t) => {
+    const mailboxId = id(data.mailboxId);
+    return {
+      title: t("mailInboxReceived.title"),
+      body: t("mailInboxReceived.body", { count: num(data.count) }),
+      href: mailboxId ? `/mail?mailbox=${mailboxId}` : "/mail",
     };
   },
   "reporting.refresh.failed": (data, t) => ({

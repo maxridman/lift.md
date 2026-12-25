@@ -32,7 +32,9 @@ export {
   type MailboxKind,
   type MailboxStatus,
   MAX_MESSAGE_BYTES,
+  type LinkEntityType,
   type OutgoingKind,
+  type ThreadStatus,
 } from "./engine/model";
 export {
   attachmentDownload,
@@ -94,6 +96,19 @@ export {
   sweepExpiredOauthCodes,
   type WorkerDeps,
 } from "./service/mailboxes";
+export {
+  assignThread,
+  assignThreadSchema,
+  closeThread,
+  closeThreadSchema,
+  linkCreatedItem,
+  linkThreadClient,
+  listItemThreads,
+  listThreadAssignees,
+  listThreadLinks,
+  threadClientSchema,
+  unlinkThreadClient,
+} from "./service/queue";
 export { listMailboxesToSync, runSync, type SyncDeps, type SyncOutcome } from "./service/sync";
 export {
   changeThread,

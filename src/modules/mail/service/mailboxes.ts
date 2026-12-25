@@ -11,6 +11,7 @@ import { emit } from "@/platform/outbox";
 import { Conflict, Forbidden, NotFound, ValidationFailed } from "@/platform/problem";
 
 import * as q from "../db/mailboxes";
+import { releaseThreads } from "../db/queue";
 import { type MailboxKind, type MailboxStatus, OAUTH_CODE_TTL_MS } from "../engine/model";
 import { gatewayErrorCode, type MailboxGateway, type StaffDirectory } from "../ports";
 import { MAILBOX_AUTHORIZED, MAILBOX_CONNECTED, MAILBOX_DISCONNECTED } from "./events";
@@ -596,12 +597,13 @@ export async function removeInboxMember(
     if (!m || m.kind !== "shared") throw new NotFound();
     const removed = await q.deleteMember(tx, m.id, data.userId);
     if (removed) {
+      const released = await releaseThreads(tx, m.id, data.userId);
       await recordAudit(tx, ctx, {
         action: "mail.inbox.member_remove",
         entityType: ENTITY,
         entityId: m.id,
         before: { userId: data.userId },
-        after: null,
+        after: { conversationsReleased: released },
       });
     }
     return { removed };

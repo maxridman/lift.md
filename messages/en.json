@@ -869,6 +869,10 @@
     "mailbox_connected": "This mailbox is already connected.",
     "not_connecting": "This mailbox is not waiting for Google any more. Start connecting again.",
     "already_authorized": "Google already answered for this mailbox. Wait a moment, then refresh.",
+    "stale_mail_thread": "Someone else changed this conversation meanwhile. It was refreshed, try again.",
+    "mail_thread_closed": "This conversation is closed. Reopen it first.",
+    "mail_thread_queued": "In a shared inbox, close or reopen the conversation instead.",
+    "not_inbox_member": "This person is not a member of the inbox.",
     "stale_mailbox": "Someone changed this mailbox meanwhile. Refresh and try again.",
     "wrong_status": "This mailbox cannot do that in its current state.",
     "folder_exists": "A folder with this name already exists here",
@@ -2985,6 +2989,18 @@
       "suggestionStatusChanged": {
         "title": "Your Request #{number}",
         "body": "{title}: {status, select, new {new} review {under review} planned {planned} in_progress {in progress} done {done} declined {declined} duplicate {a duplicate} other {status changed}}"
+      },
+      "mailThreadAssigned": {
+        "title": "An email was assigned to you",
+        "body": "Open it in Mail to answer or close it."
+      },
+      "mailThreadAnswered": {
+        "title": "New reply in your email",
+        "body": "A conversation assigned to you has a new message."
+      },
+      "mailInboxReceived": {
+        "title": "New mail in a shared inbox",
+        "body": "{count, plural, one {# conversation waits} other {# conversations wait}} for someone to take it."
       },
       "mailSendFailed": {
         "title": "Your email was not sent",

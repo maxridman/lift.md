@@ -49,7 +49,7 @@ export async function createMailWorld(): Promise<MailWorld> {
   const gmail = createFakeGmail();
   const storage = createFakeStorage();
   const box = createSecretBox(new Map([[1, randomBytes(32)]]));
-  const worker = systemActor("worker:mail", ["mail.connect", "register.read"], {
+  const worker = systemActor("worker:mail", ["mail.connect", "register.read", "mail.inbox.read"], {
     requestId: newId(),
   });
 

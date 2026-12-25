@@ -195,6 +195,20 @@ const TEMPLATES = {
     permission: "mail.connect",
     data: z.strictObject({ mailboxId: z.uuid(), threadId: z.uuid().optional() }),
   },
+  // A conversation of a shared inbox was given to someone, or got new mail while they have it.
+  "mail.thread.assigned": {
+    permission: "mail.inbox.read",
+    data: z.strictObject({ threadId: z.uuid() }),
+  },
+  "mail.thread.answered": {
+    permission: "mail.inbox.read",
+    data: z.strictObject({ threadId: z.uuid() }),
+  },
+  // New mail nobody has taken yet in a shared inbox: one notice a sync, to its members.
+  "mail.inbox.received": {
+    permission: "mail.inbox.read",
+    data: z.strictObject({ mailboxId: z.uuid(), count: z.number().int().min(1).max(10_000) }),
+  },
   // The reporting views could not be refreshed after every retry (M7 phase 5).
   "reporting.refresh.failed": {
     permission: "admin.jobs.read",

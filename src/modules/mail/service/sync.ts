@@ -6,6 +6,7 @@
  * stores nothing twice. Google is reached only from the worker.
  */
 import { recordAudit } from "@/modules/audit";
+import { notifyUsers } from "@/modules/notifications";
 import { type ActorContext, authorize } from "@/platform/actor";
 import type { SecretBox } from "@/platform/crypto";
 import type { Db } from "@/platform/db/transaction";
@@ -65,6 +66,10 @@ interface Run {
   client: MailboxClient;
   publicDomains: Set<string>;
   counts: { imported: number; updated: number; removed: number; skipped: number };
+  /** New mail for a shared inbox (not old mail being copied): each conversation and who has it. */
+  arrived: Map<string, string | null>;
+  /** Following Gmail's history, so what comes in is new. */
+  following: boolean;
 }
 
 /** Syncs one mailbox. Transient Google failures are reported, not thrown; the next run retries. */
@@ -88,6 +93,8 @@ export async function runSync(
     client,
     publicDomains: await q.selectPublicDomains(db),
     counts: { imported: 0, updated: 0, removed: 0, skipped: 0 },
+    arrived: new Map(),
+    following: false,
   };
 
   try {
@@ -100,11 +107,15 @@ export async function runSync(
     } else if (m.historyId.startsWith(BACKFILL_PREFIX)) {
       result = await backfill(run, m.historyId.slice(BACKFILL_PREFIX.length));
     } else {
+      run.following = true;
       result = await follow(run, m.historyId);
     }
     await finish(run, result.cursor);
+    await tellMembers(run);
     return { outcome: result.done ? "synced" : "backfilling", ...run.counts };
   } catch (error) {
+    // What came in before the failure is stored, so its bell can't wait for the next run.
+    await tellMembers(run);
     const code = gatewayErrorCode(error);
     if (code === null) throw error;
     if (FATAL.has(code)) {
@@ -249,6 +260,9 @@ async function storeMessage(run: Run, gmailId: string): Promise<void> {
   const matches = await run.deps.addressBook.match(run.db, run.ctx, addresses, run.publicDomains);
   const links = clientLinksOf(addresses, run.mailbox.address, matches);
 
+  const shared = run.mailbox.kind === "shared";
+  const inInbox = raw.labelIds.includes("INBOX") && !parsed.trashed;
+  const incoming = shared && inInbox && parsed.direction === "in";
   const stored = await run.db.transaction(async (tx) => {
     const threadId = await q.upsertThread(tx, {
       id: newId(),
@@ -256,7 +270,8 @@ async function storeMessage(run: Run, gmailId: string): Promise<void> {
       gmailThreadId: raw.threadId,
       subject: parsed.subject,
       lastMessageAt: parsed.sentAt,
-      shared: run.mailbox.kind === "shared",
+      // Only what waits in the Gmail inbox is work; old filed mail starts closed.
+      status: shared ? (inInbox ? "open" : "done") : null,
     });
     const messageId = newId();
     const inserted = await q.insertMessage(tx, {
@@ -277,7 +292,7 @@ async function storeMessage(run: Run, gmailId: string): Promise<void> {
       unread: parsed.unread,
       trashed: parsed.trashed,
     });
-    if (!inserted) return false;
+    if (!inserted) return null;
     await q.insertParticipants(
       tx,
       parsed.participants.map((p) => ({ messageId, ...p })),
@@ -297,9 +312,38 @@ async function storeMessage(run: Run, gmailId: string): Promise<void> {
       })),
     );
     await q.insertThreadClients(tx, threadId, links);
-    return true;
+    return { threadId, assigneeId: incoming ? await q.reopenThread(tx, threadId) : null };
   });
-  if (stored) run.counts.imported += 1;
+  if (!stored) return;
+  run.counts.imported += 1;
+  if (incoming && run.following) run.arrived.set(stored.threadId, stored.assigneeId);
+}
+
+/**
+ * The bell for a run's new mail in a shared inbox: whoever has the
+ * conversation, else one notice for all members however many came. No subject
+ * or address: notices also go to Telegram.
+ */
+async function tellMembers(run: Run): Promise<void> {
+  if (run.arrived.size === 0) return;
+  const mailboxId = run.mailbox.id;
+  const waiting = [...run.arrived.values()].filter((a) => a === null).length;
+  await run.db.transaction(async (tx) => {
+    for (const [threadId, assigneeId] of run.arrived) {
+      if (assigneeId === null) continue;
+      await notifyUsers(tx, run.ctx, {
+        template: "mail.thread.answered",
+        userIds: [assigneeId],
+        data: { threadId },
+      });
+    }
+    if (waiting === 0) return;
+    await notifyUsers(tx, run.ctx, {
+      template: "mail.inbox.received",
+      userIds: (await mq.selectMembers(tx, [mailboxId])).map((r) => r.userId),
+      data: { mailboxId, count: waiting },
+    });
+  });
 }
 
 /** Stores the cursor and sync time, with one audit row for a run that changed anything. */
