@@ -197,11 +197,7 @@ const DESCRIBE: Record<NotificationTemplate, Describe> = {
     return {
       title: t("mailSendFailed.title"),
       body: t("mailSendFailed.body"),
-      href: threadId
-        ? mailThreadHref(data)
-        : mailboxId
-          ? `/mail?mailbox=${mailboxId}`
-          : "/mail",
+      href: threadId ? mailThreadHref(data) : mailboxId ? `/mail?mailbox=${mailboxId}` : "/mail",
     };
   },
   "mail.thread.assigned": (data, t) => ({

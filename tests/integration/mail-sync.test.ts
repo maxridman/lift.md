@@ -53,9 +53,13 @@ describeWithDb("mail: syncing Gmail", () => {
   let mailboxId: string;
   let clientId: string;
   const box = createSecretBox(new Map([[1, randomBytes(32)]]));
-  const worker = systemActor("worker:mail.sync", ["mail.connect", "register.read", "mail.inbox.read"], {
-    requestId: newId(),
-  });
+  const worker = systemActor(
+    "worker:mail.sync",
+    ["mail.connect", "register.read", "mail.inbox.read"],
+    {
+      requestId: newId(),
+    },
+  );
   const deps = (over: Partial<SyncDeps> = {}): SyncDeps => ({
     box,
     gateway: gmail,

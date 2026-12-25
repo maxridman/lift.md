@@ -6,6 +6,8 @@ Status: **confirmed by Max 2026-12-13 13:05 Chisinau** (answers to the 13 questi
 
 **Revision 3 (Max's answers, 2026-12-13 13:05 Chisinau):** shared addresses are real mailboxes; anyone can connect their own mailbox; a personal mailbox is seen by **no one** but its owner (no sharing to client pages); 90-day history; retention as proposed; replies can carry attachments, photos and links, with a corporate signature template per user that the Global Admin can edit; an email can be moved to a task when the user wants; clients can also be matched by domain, highlighted for the user; shared folders get per-folder read/write rights set by their creator, and the Global Admin can edit any folder's rights; a leaver's files go to Shared; My Files and Shared Files sit in the Overview menu; `postal-mime` and `sanitize-html` approved. Sections below are updated to match.
 
+**Phase 5 built 2026-12-25** (see ADR-065, "As built in phase 5"): only project tasks, not general tasks, can be created from an email.
+
 **Revision 4 (Max, 2026-12-25):** "да" to making Mail work fully, not only for reading. Phase 6 therefore also covers reply all, forward and new messages, and opening attachments; it was built before phase 5. Signatures are per address (Max, 2026-12-13), not per user. Phase 5 (shared inbox actions) follows as its own pull request.
 
 - **Branch:** plan on `claude/project-thread-6jarz5` (PR #58). The build gets its own branches off `main`.
