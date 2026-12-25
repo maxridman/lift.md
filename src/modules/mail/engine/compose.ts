@@ -123,26 +123,33 @@ export interface SignatureValues {
 }
 
 const HTML_TAG = /<\/?[a-z][a-z0-9]*(\s[^<>]*)?\/?>/i;
+/** Tags that lay out lines themselves; without one, typed line breaks count. */
+const LAYOUT_TAG = /<(br|p|div|table|tr|td|ul|ol|li|h[1-6]|blockquote|hr)\b/i;
 const PLACEHOLDER = /\{(name|email|phone)\}/g;
 type Placeholder = keyof SignatureValues;
 
 /**
  * A signature's source (plain text, or HTML pasted from Gmail) with {name},
  * {email} and {phone} filled in, as HTML. The values are escaped; the caller
- * sanitizes the result. A line of plain text about a value the address lacks
- * (no phone) is left out.
+ * sanitizes the result. Without layout tags its lines stay lines, and a line
+ * about a value the address lacks (no phone) is left out.
  */
 export function fillSignature(source: string, values: SignatureValues): string {
   const value = (key: string) => values[key as Placeholder] ?? "";
-  if (HTML_TAG.test(source)) {
+  if (LAYOUT_TAG.test(source)) {
     return source.replace(PLACEHOLDER, (_, key: string) => escapeHtml(value(key)));
   }
   const lines = source
     .replace(/\r\n?/g, "\n")
     .split("\n")
-    .filter((line) => ![...line.matchAll(PLACEHOLDER)].some((m) => !value(m[1]!)))
-    .map((line) => line.replace(PLACEHOLDER, (_, key: string) => value(key)));
-  return textToHtml(lines.join("\n").trim());
+    .filter((line) => ![...line.matchAll(PLACEHOLDER)].some((m) => !value(m[1]!)));
+  if (HTML_TAG.test(source)) {
+    return lines
+      .map((line) => line.replace(PLACEHOLDER, (_, key: string) => escapeHtml(value(key))))
+      .join("<br>\n");
+  }
+  const text = lines.map((line) => line.replace(PLACEHOLDER, (_, key: string) => value(key)));
+  return textToHtml(text.join("\n").trim());
 }
 
 /** Our own Message-ID, the same on every attempt, so a repeat finds the first one in Gmail. */

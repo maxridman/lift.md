@@ -117,6 +117,12 @@ describe("signatures", () => {
     );
   });
 
+  it("keeps the line breaks of text with a few inline tags", () => {
+    expect(fillSignature("Salut,\n<b>{name}</b>\nTel: {phone}", { ...values, phone: null })).toBe(
+      "Salut,<br>\n<b>Ana &lt;Pop&gt;</b>",
+    );
+  });
+
   it("fills HTML without letting a name add markup", () => {
     expect(fillSignature("<p><b>{name}</b> {phone}</p>", { ...values, phone: null })).toBe(
       "<p><b>Ana &lt;Pop&gt;</b> </p>",
