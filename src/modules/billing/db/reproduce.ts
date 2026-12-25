@@ -88,7 +88,8 @@ export async function selectComparisonRows(
       FROM billing.statement s
       JOIN LATERAL (
         SELECT * FROM billing.statement_version sv
-         WHERE sv.statement_id = s.id ORDER BY sv.version_no DESC LIMIT 1
+         WHERE sv.statement_id = s.id AND sv.status <> 'cancelled'
+         ORDER BY sv.version_no DESC LIMIT 1
       ) v ON true
       LEFT JOIN billing.statement_line li ON li.statement_version_id = v.id
       LEFT JOIN LATERAL (

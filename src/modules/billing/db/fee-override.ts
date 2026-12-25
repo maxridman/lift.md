@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 
 import type { DbExecutor, Tx } from "@/platform/db/transaction";
 
@@ -52,4 +52,31 @@ export async function removeFeeOverride(
     )
     .returning({ id: feeOverride.id, amountBani: feeOverride.amountBani });
   return row;
+}
+
+/**
+ * Removes the active amounts that the statements' versions in force were not
+ * computed with: they were set for a correction whose draft is being deleted.
+ */
+export async function removeCorrectionOverrides(
+  tx: Tx,
+  statementIds: readonly string[],
+  removal: { by: string; at: Date; reason: string },
+): Promise<void> {
+  if (statementIds.length === 0) return;
+  const ids = sql.join(
+    statementIds.map((id) => sql`${id}::uuid`),
+    sql`, `,
+  );
+  await tx.execute(sql`
+    UPDATE billing.fee_override o
+       SET removed_at = ${removal.at.toISOString()}::timestamptz, removed_by = ${removal.by}::uuid,
+           remove_reason = ${removal.reason}
+      FROM billing.statement s
+      JOIN billing.statement_version v ON v.id = s.live_version_id
+     WHERE s.id IN (${ids}) AND o.contract_id = s.contract_id
+       AND o.period_month = s.period_month AND o.removed_at IS NULL
+       AND NOT EXISTS (
+         SELECT 1 FROM jsonb_array_elements(coalesce(v.snapshot->'feeOverrides', '[]'::jsonb)) f
+          WHERE f->>'id' = o.id::text)`);
 }

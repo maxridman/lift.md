@@ -25,8 +25,10 @@ import {
   createClient,
   createContract,
   createElevator,
+  endCoverage,
   setMonthlyFee,
 } from "../../src/modules/register";
+import { approveSparePart, recordSparePart } from "../../src/modules/servicing";
 import { PERMISSION_CODES, type PermissionCode, type UserActor } from "../../src/platform/actor";
 import { newId } from "../../src/platform/ids";
 import { createUser } from "../factories/identity";
@@ -260,16 +262,107 @@ describeWithDb("billing line amounts and deleting drafts", () => {
     const draft = await read(id);
     expect(draft.current).toMatchObject({ status: "draft", versionNo: 2, netBani: 90_000n });
 
-    // Deleting the correction's draft leaves version 1 in force, marked stale:
-    // the amount set by hand is still an input.
-    expect(
-      await discardDrafts(db, accountant, { month: "2026-05", statementIds: [id], reason }, deps),
-    ).toEqual({ month: "2026-05", discarded: 1, emptied: false });
-    expect(await read(id)).toMatchObject({
-      inputsStale: true,
+    // Deleting the correction's draft leaves version 1 in force and drops the
+    // amount set for that correction, so the version is not stale.
+    const inForce = {
+      inputsStale: false,
       needsRegeneration: false,
       current: { status: "approved", versionNo: 1, netBani: 100_000n },
+    };
+    const drop = { month: "2026-05", statementIds: [id], reason };
+    expect(await discardDrafts(db, accountant, drop, deps)).toEqual({
+      month: "2026-05",
+      discarded: 1,
+      emptied: false,
     });
+    expect(await read(id)).toMatchObject(inForce);
+    const { rows } = await db.execute<{ version_status: string }>(sql`
+      SELECT version_status FROM billing.v_public_statement_state WHERE statement_id = ${id}`);
+    expect(rows).toEqual([{ version_status: "approved" }]);
+
+    // The contract's fee changed as well: stale until it is changed back.
+    const fee = (monthlyFeeBani: number) =>
+      setMonthlyFee(
+        db,
+        accountant,
+        { contractUnitId: c.units[0]!, fromMonth: "2026-05", monthlyFeeBani },
+        deps,
+      );
+    await fee(110_000);
+    await createCorrection(db, accountant, { statementId: id, reason }, deps);
+    await discardDrafts(db, accountant, drop, deps);
+    expect(await read(id)).toMatchObject({ ...inForce, inputsStale: true });
+    await createCorrection(db, accountant, { statementId: id, reason }, deps);
+    await fee(100_000);
+    await discardDrafts(db, accountant, drop, deps);
+    expect(await read(id)).toMatchObject(inForce);
+  });
+
+  it("never bills a part again when one of the elevator's two contracts is recomputed", async () => {
+    const a = await contractWith([100_000]);
+    const b = await contractWith([]);
+    await endCoverage(db, accountant, { contractUnitId: a.units[0]!, lastDay: "2026-09-10" }, deps);
+    const { id: unitB } = await attachElevatorToContract(
+      db,
+      accountant,
+      { contractId: b.contractId, elevatorId: a.elevators[0]!, coverageFrom: "2026-09-11" },
+      deps,
+    );
+    await setMonthlyFee(
+      db,
+      accountant,
+      { contractUnitId: unitB, fromMonth: "2026-09", monthlyFeeBani: 100_000 },
+      deps,
+    );
+    const { id: part } = await recordSparePart(
+      db,
+      accountant,
+      { elevatorId: a.elevators[0]!, installedOn: "2026-09-15", partName: "Relay", quantity: "1" },
+      deps,
+    );
+    await approveSparePart(db, accountant, { sparePartId: part, unitPriceBani: 5_000 }, deps);
+    await generatePeriod(
+      db,
+      accountant,
+      { month: "2026-09", contractIds: [a.contractId, b.contractId] },
+      deps,
+    );
+    const idA = await statementId(a.contractId, "2026-09");
+    const parts = async (id: string) =>
+      (await read(id)).lines.filter((l) => l.kind === "spare_part").length;
+    expect(await parts(await statementId(b.contractId, "2026-09"))).toBe(1);
+    await changeLineAmount(
+      db,
+      accountant,
+      { statementId: idA, contractUnitId: a.units[0]!, scope: "month", amountBani: 1_000, reason },
+      deps,
+    );
+    expect(await parts(idA)).toBe(0);
+  });
+
+  it("changes nothing when the engine refuses the contract", async () => {
+    const c = await contractWith([100_000]);
+    await generate("2026-06", c.contractId);
+    const id = await statementId(c.contractId, "2026-06");
+    // The same elevator twice in one month is what the engine refuses.
+    await endCoverage(db, accountant, { contractUnitId: c.units[0]!, lastDay: "2026-06-10" }, deps);
+    await attachElevatorToContract(
+      db,
+      accountant,
+      { contractId: c.contractId, elevatorId: c.elevators[0]!, coverageFrom: "2026-06-11" },
+      deps,
+    );
+    await expect(
+      changeLineAmount(
+        db,
+        accountant,
+        { statementId: id, contractUnitId: c.units[0]!, scope: "month", amountBani: 1, reason },
+        deps,
+      ),
+    ).rejects.toMatchObject({ code: "statement_not_computed" });
+    const { rows } = await db.execute(sql`
+      SELECT 1 FROM billing.fee_override WHERE contract_id = ${c.contractId}`);
+    expect(rows).toEqual([]);
   });
 
   it("deletes a month's drafts, shows it as not generated, and generates it again", async () => {

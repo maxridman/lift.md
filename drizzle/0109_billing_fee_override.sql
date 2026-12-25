@@ -40,3 +40,13 @@ BEGIN
 END $$;--> statement-breakpoint
 CREATE TRIGGER fee_override_guard BEFORE UPDATE ON "billing"."fee_override"
   FOR EACH ROW EXECUTE FUNCTION billing.guard_fee_override();
+--> statement-breakpoint
+-- Deleting drafts makes cancelled versions common: a deleted correction must not hide the
+-- approved version, and a statement with only deleted drafts is not a statement of the month.
+CREATE OR REPLACE VIEW billing.v_public_statement_state AS
+SELECT s.id AS statement_id, s.period_month, v.status AS version_status,
+       s.inputs_stale, s.needs_regeneration
+  FROM billing.statement s
+  JOIN LATERAL (SELECT sv.status FROM billing.statement_version sv
+                 WHERE sv.statement_id = s.id AND sv.status <> 'cancelled'
+                 ORDER BY sv.version_no DESC LIMIT 1) v ON true;

@@ -5,6 +5,7 @@ import { type ActorContext, authorize } from "@/platform/actor";
 import type { Db } from "@/platform/db/transaction";
 import { Conflict, NotFound, PeriodLocked } from "@/platform/problem";
 
+import { removeCorrectionOverrides } from "../db/fee-override";
 import {
   cancelDraftVersions,
   lockPeriodsExclusive,
@@ -30,7 +31,8 @@ export interface DiscardResult {
  * statements'. A draft has no number, PDF or debt, so its version is
  * cancelled (kept for the history) and nothing else changes. An approved
  * version is never touched: deleting a correction's draft leaves it in
- * force, marked stale if its inputs have changed. Manual lines and amounts
+ * force, drops the amounts set by hand for that correction, and marks it
+ * stale only if its inputs still differ. Otherwise manual lines and amounts
  * set by hand are inputs, so they come back when the month is generated again.
  */
 export async function discardDrafts(
@@ -71,6 +73,11 @@ export async function discardDrafts(
     );
     const corrected = drafts.filter((s) => s.live);
     if (corrected.length > 0) {
+      await removeCorrectionOverrides(
+        tx,
+        corrected.map((s) => s.id),
+        { by, at: now, reason },
+      );
       const { computed } = await computeMonth(
         tx,
         ctx,
@@ -78,12 +85,15 @@ export async function discardDrafts(
         corrected.map((s) => s.contractId),
       );
       const hashes = new Map(computed.map((c) => [c.contract.id, c.result.inputsHash]));
-      const stale = corrected.filter((s) => s.live!.inputsHash !== hashes.get(s.contractId));
-      await setStatementFlags(
-        tx,
-        stale.map((s) => s.id),
-        { inputsStale: true },
-      );
+      const isStale = (s: (typeof corrected)[number]) =>
+        s.live!.inputsHash !== hashes.get(s.contractId);
+      for (const inputsStale of [true, false]) {
+        await setStatementFlags(
+          tx,
+          corrected.filter((s) => isStale(s) === inputsStale).map((s) => s.id),
+          { inputsStale },
+        );
+      }
     }
     const emptied = await resetEmptyPeriod(tx, start);
 

@@ -1239,7 +1239,7 @@ Delete moves a folder, its subfolders and their entries to the bin with one time
 | `billing.v_public_receivable` | statement_id, client_id, contract_id, period_month, due_date (effective, after approved deferrals), total_bani, paid_bani, outstanding_bani, overpaid_bani, payment_status, receivable_id, department (`0084`, ADR-085) | statements with a live version and receivables added by hand not voided (since `0084`); built on `billing.v_item` |
 | `billing.v_public_client_credit` | client_id, unallocated_bani | per client, non-voided payments minus active allocations |
 | `billing.v_public_period` | month, status, closed_at, reopen_count | billing months |
-| `billing.v_public_statement_state` | statement_id, period_month, version_status, inputs_stale, needs_regeneration | every statement with its latest version's status |
+| `billing.v_public_statement_state` | statement_id, period_month, version_status, inputs_stale, needs_regeneration | every statement with its latest version's status, `cancelled` versions skipped (`0109`) |
 | `billing.v_public_efactura_problem` | state, n | submissions failed, rejected or unknown |
 | `billing.v_public_vat_rule` | building_type, line_kind, treatment, rate_bp, valid_from, valid_until | VAT rules |
 | `servicing.v_public_idle_period` | id, elevator_id, from_day, until_day, status, affects_fee | not deleted |

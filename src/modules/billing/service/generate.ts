@@ -144,9 +144,13 @@ export async function computeMonth(
         u.coverage.from <= day &&
         (u.coverage.to === null || day < u.coverage.to),
     );
+  // The owner is chosen among all contracts, also when only some are computed:
+  // else recomputing one of two contracts would bill the other's part again.
+  const candidates =
+    contractIds && parts.length > 0 ? await getBillableUnits(tx, ctx, { month }) : contracts;
   const partOwner = new Map<string, string>();
   for (const part of parts) {
-    const holders = contracts.filter((c) => c.units.some((u) => u.elevatorId === part.elevatorId));
+    const holders = candidates.filter((c) => c.units.some((u) => u.elevatorId === part.elevatorId));
     const owner = holders.find((c) => covers(c, part.elevatorId, part.installedOn)) ?? holders[0];
     if (owner) partOwner.set(part.id, owner.id);
   }

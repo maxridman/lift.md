@@ -166,10 +166,12 @@ async function lockDraftLine(
 }
 
 async function regenerate(tx: Tx, ctx: ActorContext, line: DraftLine, now: Date): Promise<void> {
-  await generatePeriod(
+  const { failed } = await generatePeriod(
     tx,
     ctx,
     { month: line.month, contractIds: [line.contractId] },
     { now: () => now },
   );
+  // Refused by the engine: roll the change back rather than report an amount the draft lacks.
+  if (failed.length > 0) throw new Conflict("statement_not_computed");
 }

@@ -729,6 +729,7 @@
     "not_approved": "Only an approved statement can be corrected",
     "draft_exists": "This statement already has a draft. Approve or regenerate it first",
     "contract_not_billed": "The contract no longer bills this month, so a correction can't be computed",
+    "statement_not_computed": "The statement could not be recomputed, so the amount was not changed. Check the contract and its elevators",
     "elevator_not_on_contract": "This elevator is not on the statement's contract this month",
     "already_removed": "This line was already removed",
     "efactura_upload_pending": "The previous invoice is still being uploaded to e-Factura. Try again in a few minutes.",
@@ -2537,7 +2538,7 @@
       "one": "Delete draft",
       "selected": "Delete selected drafts",
       "title": "{count, plural, one {Delete # draft of {month}?} other {Delete # drafts of {month}?}}",
-      "description": "Approved statements stay as they are. Contracts, stopped days, parts, manual lines and amounts set by hand stay too: generating the month again brings them back into the drafts.",
+      "description": "Approved statements stay as they are. Contracts, stopped days, parts, manual lines and amounts set by hand stay too: generating the month again brings them back into the drafts. A deleted correction loses the amounts set by hand in it.",
       "confirm": "Delete",
       "done": "Drafts deleted",
       "noDrafts": "None of the selected statements is a draft"

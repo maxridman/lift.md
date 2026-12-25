@@ -104,7 +104,7 @@ export const billingPeriods: HelpArticle = {
             "Откройте месяц и нажмите «Удалить черновики». Чтобы удалить только некоторые, отметьте их в списке и нажмите «Удалить выбранные черновики».",
             "Укажите причину и подтвердите.",
           ],
-          note: "Утверждённые акты не удаляются. Когда черновиков и утверждённых актов не осталось, месяц снова «Не Сформирован». Ручные строки и суммы, заданные вручную, вернутся при новом формировании.",
+          note: "Утверждённые акты не удаляются. Когда черновиков и утверждённых актов не осталось, месяц снова «Не Сформирован». Ручные строки и суммы, заданные вручную, вернутся при новом формировании. Суммы, заданные вручную в удалённом исправлении, не сохраняются.",
         },
         {
           title: "Как исправить утверждённый акт",
@@ -261,7 +261,7 @@ export const billingPeriods: HelpArticle = {
             "Deschideți luna și apăsați „Șterge ciornele”. Ca să ștergeți doar unele, bifați-le în listă și apăsați „Șterge ciornele selectate”.",
             "Scrieți motivul și confirmați.",
           ],
-          note: "Actele aprobate nu se șterg. Când nu mai rămâne nicio ciornă și niciun act aprobat, luna este din nou „Negenerată”. Rândurile manuale și sumele puse manual revin la o nouă generare.",
+          note: "Actele aprobate nu se șterg. Când nu mai rămâne nicio ciornă și niciun act aprobat, luna este din nou „Negenerată”. Rândurile manuale și sumele puse manual revin la o nouă generare. O corecție ștearsă pierde sumele puse manual în ea.",
         },
         {
           title: "Cum corectați un act aprobat",
@@ -421,7 +421,7 @@ export const billingPeriods: HelpArticle = {
             "Open the month and click “Delete drafts”. To delete only some, tick them in the list and click “Delete selected drafts”.",
             "Type the reason and confirm.",
           ],
-          note: "Approved statements are never deleted. When no draft or approved statement is left, the month is “Not Generated” again. Manual lines and amounts set by hand come back when you generate it again.",
+          note: "Approved statements are never deleted. When no draft or approved statement is left, the month is “Not Generated” again. Manual lines and amounts set by hand come back when you generate it again. A deleted correction loses the amounts set by hand in it.",
         },
         {
           title: "How to correct an approved statement",
