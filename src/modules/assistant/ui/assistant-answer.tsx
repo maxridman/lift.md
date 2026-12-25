@@ -18,6 +18,8 @@ export interface AnswerProps {
   onLookAgain: () => void;
   onListen: () => void;
   onShow: (guideId: string) => void;
+  /** A link of the answer was followed. */
+  onLeave: () => void;
 }
 
 /** One question with its answer: the words, where they come from, and what to do next. */
@@ -81,6 +83,7 @@ function Body({ question, tired, onLookAgain, suggestHref, ...rest }: AnswerProp
             <li key={article.id}>
               <Link
                 href={`/help/${article.id}`}
+                onClick={rest.onLeave}
                 className="inline-flex items-center gap-1.5 text-secondary text-primary underline underline-offset-2"
               >
                 <BookOpen aria-hidden="true" className="size-3.5" />
@@ -93,6 +96,7 @@ function Body({ question, tired, onLookAgain, suggestHref, ...rest }: AnswerProp
       {question.state === "not_covered" && suggestHref ? (
         <Link
           href={suggestHref}
+          onClick={rest.onLeave}
           className={buttonVariants({ variant: "secondary", size: "sm" })}
           data-testid="assistant-suggest"
         >

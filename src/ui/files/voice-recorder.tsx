@@ -53,6 +53,7 @@ export function VoiceRecorder({
   bitsPerSecond,
   startLabel,
   stopLabel,
+  onRecording,
 }: {
   onFile: (file: File) => void;
   disabled?: boolean;
@@ -66,6 +67,8 @@ export function VoiceRecorder({
   /** Other words for the two buttons ("Voice note" and "Stop" by default). */
   startLabel?: string;
   stopLabel?: string;
+  /** Told when the microphone starts and stops. */
+  onRecording?: (recording: boolean) => void;
 }) {
   const t = useTranslations("ui.files.voice");
   const [supported, setSupported] = useState(false);
@@ -87,6 +90,13 @@ export function VoiceRecorder({
   }, []);
 
   const recording = seconds !== null;
+  const onRecordingRef = useRef(onRecording);
+  useEffect(() => {
+    onRecordingRef.current = onRecording;
+  });
+  useEffect(() => {
+    onRecordingRef.current?.(recording);
+  }, [recording]);
   useEffect(() => {
     if (!recording) return;
     const id = window.setInterval(() => setSeconds((s) => (s ?? 0) + 1), 1000);

@@ -90,6 +90,11 @@ describe("redactIdentifiers, grouped and edge cases", () => {
     ["card 4111 1111 1111 1111", "card [number]"],
     ["telefon 069 123 456", "telefon [phone]"],
     ["+373 22 123456", "[phone]"],
+    ["birou (022) 12-34-56", "birou [phone]"],
+    ["birou 022/12-34-56", "birou [phone]"],
+    ["sună la 69 123 456", "sună la [phone]"],
+    ["sună la 69123456.", "sună la [phone]."],
+    ["22 12 34 56 sau 022123456", "[phone] sau [phone]"],
   ])("%s", (input, expected) => {
     expect(redactIdentifiers(input)).toBe(expected);
   });

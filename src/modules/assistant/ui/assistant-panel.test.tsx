@@ -1,6 +1,6 @@
 import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "vitest";
 
 import { pathnameRef } from "../../../../tests/utils/navigation-mock";
 import { renderWithIntl } from "../../../../tests/utils/render";
@@ -29,13 +29,15 @@ const view = (over: Partial<QuestionView> = {}): QuestionView => ({
 });
 const ok = <T,>(data: T) => Promise.resolve({ ok: true as const, data });
 
-function setup(history: QuestionView[] = []) {
+type Load = AssistantPanelProps["actions"]["load"];
+
+function setup(history: QuestionView[] = [], change?: (load: Mock<Load>) => void) {
   const props = {
     actions: {
       ask: vi.fn<AssistantPanelProps["actions"]["ask"]>(() =>
         ok(view({ state: "pending", answer: null, articles: [], guide: null })),
       ),
-      load: vi.fn<AssistantPanelProps["actions"]["load"]>(() => ok(history)),
+      load: vi.fn<Load>(() => ok(history)),
       speak: vi.fn<AssistantPanelProps["actions"]["speak"]>(() => ok(view({ speech: "pending" }))),
       guide: vi.fn<AssistantPanelProps["actions"]["guide"]>(() =>
         ok({ id: "stops-confirm", howTo: 0, title: "How", steps: [] }),
@@ -45,6 +47,7 @@ function setup(history: QuestionView[] = []) {
     onClose: vi.fn(),
     suggestHref: (path: string) => `/suggestions?page=${path}`,
   };
+  change?.(props.actions.load);
   renderWithIntl(
     <ToastProvider>
       <AssistantPanel {...props} />
@@ -127,5 +130,49 @@ describe("AssistantPanel", () => {
     expect(onClose).toHaveBeenCalled();
     cleanup();
     expect(document.body.classList.contains("xl:pe-96")).toBe(false);
+  });
+
+  it("says so when the conversation can't be loaded", async () => {
+    const { actions } = setup([], (load) =>
+      load.mockResolvedValue({
+        ok: false,
+        problem: { type: "about:blank", title: "x", status: 500, code: "internal", requestId: "" },
+      }),
+    );
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(actions.load).toHaveBeenCalled();
+  });
+
+  it("closes when a link is followed on a phone, where it covers the window", async () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: false }));
+    const { onClose } = setup([view()]);
+    await userEvent.click(await screen.findByRole("link", { name: "Stops" }));
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it("stays open when a link is followed on a wide screen", async () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true }));
+    const { onClose } = setup([view()]);
+    await userEvent.click(await screen.findByRole("link", { name: "Stops" }));
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("keeps the keyboard in the panel after Listen", async () => {
+    answerWith(view({ speech: "pending" }));
+    setup([view()]);
+    await userEvent.click(await screen.findByRole("button", { name: "Listen" }));
+    expect(document.activeElement).toBe(screen.getByLabelText("Your question"));
+  });
+
+  // Last: the new conversation is remembered for the rest of the visit.
+  it("comes back to the new conversation, not to the one before", async () => {
+    setup([view()]);
+    await screen.findByText("Open Stops and press Confirm.");
+    await userEvent.click(screen.getByRole("button", { name: "New conversation" }));
+    cleanup();
+    const { actions } = setup([view()]);
+    await waitFor(() => expect(actions.load).toHaveBeenCalled());
+    expect(await screen.findByText(/^Ask how to do something/)).toBeTruthy();
+    expect(screen.queryByText("Open Stops and press Confirm.")).toBeNull();
   });
 });

@@ -43,6 +43,9 @@ async function callApi(url: string, init?: RequestInit): Promise<ActionResult<Qu
   }
 }
 
+/** A conversation begun with "New conversation": the panel comes back to it, not to the one before. */
+let begun: string | null = null;
+
 /** One conversation with the assistant: its questions, the asking and the waiting for answers. */
 export function useConversation(actions: AssistantActions, path: string) {
   const locale = useLocale();
@@ -50,8 +53,8 @@ export function useConversation(actions: AssistantActions, path: string) {
   const [items, setItems] = useState<QuestionView[] | null>(null);
   const [conversationId, setConversationId] = useState<string>(() => crypto.randomUUID());
   const [sending, setSending] = useState(false);
-  /** The question the panel stopped waiting for. */
-  const [tired, setTired] = useState<string | null>(null);
+  /** Questions the panel stopped waiting for. */
+  const [tired, setTired] = useState<readonly string[]>([]);
   const put = (view: QuestionView) =>
     setItems((list) => {
       const known = list ?? [];
@@ -66,15 +69,17 @@ export function useConversation(actions: AssistantActions, path: string) {
     if (loading.current) return;
     loading.current = true;
     void callAction(() => load({})).then((result) => {
-      const found = result.ok ? result.data : [];
+      if (!result.ok) report(result.problem);
+      const all = result.ok ? result.data : [];
+      const found = begun ? all.filter((q) => q.conversationId === begun) : all;
       // Something may have been asked meanwhile.
       setItems((list) => [...found, ...(list ?? [])]);
-      const last = found.at(-1);
-      if (last) setConversationId(last.conversationId);
+      const current = begun ?? found.at(-1)?.conversationId;
+      if (current) setConversationId(current);
     });
-  }, [load]);
+  }, [load, report]);
 
-  const waiting = items?.find((q) => waits(q) && q.id !== tired)?.id;
+  const waiting = items?.find((q) => waits(q) && !tired.includes(q.id))?.id;
   useEffect(() => {
     if (!waiting) return;
     let stopped = false;
@@ -85,7 +90,9 @@ export function useConversation(actions: AssistantActions, path: string) {
       if (stopped) return;
       if (result.ok) put(result.data);
       if (result.ok && !waits(result.data)) return;
-      if (Date.now() - since > GIVE_UP_MS) return setTired(waiting);
+      if (Date.now() - since > GIVE_UP_MS) {
+        return setTired((ids) => [...ids, waiting]);
+      }
       const next = Math.min(delay * 1.3, SLOWEST_LOOK_MS);
       timer = window.setTimeout(() => void look(next), next);
     };
@@ -107,12 +114,13 @@ export function useConversation(actions: AssistantActions, path: string) {
 
   return {
     items,
-    busy: sending || Boolean(items?.some((q) => q.state === "pending" && q.id !== tired)),
+    busy: sending || Boolean(items?.some((q) => q.state === "pending" && !tired.includes(q.id))),
     tired,
-    lookAgain: () => setTired(null),
+    lookAgain: (id: string) => setTired((ids) => ids.filter((x) => x !== id)),
     startNew: () => {
+      begun = crypto.randomUUID();
       setItems([]);
-      setConversationId(crypto.randomUUID());
+      setConversationId(begun);
     },
     ask: (text: string, speak: boolean) =>
       send(() => callAction(() => actions.ask({ conversationId, path, text, speak }))),

@@ -6,15 +6,22 @@
  * numbers are not caught; staff are asked not to dictate client data.
  */
 export function redactIdentifiers(text: string): string {
-  return text
-    .replaceAll(/\bMD\d{2}(?:[\s.-]?[A-Z0-9]){20}\b/gi, "[iban]")
-    .replaceAll(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, "[email]")
-    .replaceAll(
-      /(?:\+|\b00)\d[\d\s().-]{7,16}\d\b|\b0\d{2}[\s.-]?\d{2,3}[\s.-]?\d{3}\b/g,
-      "[phone]",
-    )
-    .replaceAll(/\b(?:\d[\s.-]?){12}\d\b/g, "[id]")
-    .replaceAll(/\b(?:\d[\s.-]?){8,}\d\b/g, "[number]");
+  return (
+    text
+      .replaceAll(/\bMD\d{2}(?:[\s.-]?[A-Z0-9]){20}\b/gi, "[iban]")
+      .replaceAll(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, "[email]")
+      .replaceAll(
+        /(?:\+|\b00)\d[\d\s().-]{7,16}\d\b|\(?\b0\d{2}\)?[\s./-]{0,2}(?:\d[\s.-]?){5}\d\b/g,
+        "[phone]",
+      )
+      .replaceAll(/\b(?:\d[\s.-]?){12}\d\b/g, "[id]")
+      .replaceAll(/\b(?:\d[\s.-]?){8,}\d\b/g, "[number]")
+      // A Moldovan number without its first 0: 69 123 456, 22 12 34 56.
+      .replaceAll(
+        /(?<![\d.,-])[267]\d[\s-]?(?:\d{3}[\s-]?\d{3}|\d{2}(?:[\s-]?\d{2}){2})(?![\d.,-]?\d)/g,
+        "[phone]",
+      )
+  );
 }
 
 /** Text safe to store in Postgres: no NUL characters, no broken surrogate pairs. */

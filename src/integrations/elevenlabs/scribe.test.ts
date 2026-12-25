@@ -79,10 +79,10 @@ describe("ElevenLabs Scribe adapter", () => {
     }
   });
 
-  it("refuses a body without text", async () => {
+  it("refuses a body without text, as a call that may be billed", async () => {
     const { doFetch } = recorder(200, { language_code: "ron" });
     await expect(
       createScribeTranscriber({ apiKey: "k", fetch: doFetch }).transcribe(audio),
-    ).rejects.toThrow(ScribeError);
+    ).rejects.toSatisfy((e) => e instanceof Error && !(e instanceof ScribeError));
   });
 });

@@ -27,6 +27,8 @@ import { type AssistantActions, useConversation } from "./use-conversation";
 const VOICE_BITS_PER_SECOND = 32_000;
 /** On a wide screen the window makes room instead of hiding under the panel. */
 const ROOM = "xl:pe-96";
+/** Wide enough for the panel to stand beside the window (Tailwind's sm). */
+const BESIDE = "(min-width: 40rem)";
 
 export interface AssistantPanelProps {
   actions: AssistantActions & {
@@ -52,6 +54,7 @@ export function AssistantPanel({ actions, onShow, onClose, suggestHref }: Assist
   const [aloud, setAloud] = useState(false);
   /** Answers to play by themselves: asked for in this visit. */
   const [toPlay, setToPlay] = useState<readonly string[]>([]);
+  const [recording, setRecording] = useState(false);
   const input = useRef<HTMLTextAreaElement>(null);
   const end = useRef<HTMLDivElement>(null);
 
@@ -69,7 +72,7 @@ export function AssistantPanel({ actions, onShow, onClose, suggestHref }: Assist
   const play = (id: string) => setToPlay((ids) => [...ids, id]);
   const send = async () => {
     const question = text.trim();
-    if (!question || talk.busy) return;
+    if (!question || talk.busy || recording) return;
     const asked = await talk.ask(question, aloud);
     if (!asked) return;
     setText("");
@@ -124,13 +127,23 @@ export function AssistantPanel({ actions, onShow, onClose, suggestHref }: Assist
             <AssistantAnswer
               key={question.id}
               question={question}
-              tired={talk.tired === question.id}
+              tired={talk.tired.includes(question.id)}
               autoPlay={toPlay.includes(question.id)}
               suggestHref={suggestHref?.(path)}
-              onLookAgain={talk.lookAgain}
+              onLookAgain={() => {
+                talk.lookAgain(question.id);
+                input.current?.focus();
+              }}
               onListen={() => {
                 play(question.id);
-                void talk.listen(question.id);
+                // The pressed button goes away; the keyboard stays in the panel.
+                input.current?.focus();
+                if (question.speech === "pending") talk.lookAgain(question.id);
+                else void talk.listen(question.id);
+              }}
+              onLeave={() => {
+                // On a phone the panel covers the window the link opens.
+                if (!window.matchMedia(BESIDE).matches) onClose();
               }}
               onShow={(guideId) => void show(guideId)}
             />
@@ -168,6 +181,7 @@ export function AssistantPanel({ actions, onShow, onClose, suggestHref }: Assist
             startLabel={t("speak")}
             stopLabel={t("sendVoice")}
             disabled={talk.busy}
+            onRecording={setRecording}
             onFile={(file) => void sendRecording(file)}
           />
           <Button
@@ -175,7 +189,7 @@ export function AssistantPanel({ actions, onShow, onClose, suggestHref }: Assist
             size="sm"
             className="ms-auto"
             iconLeft={<Send />}
-            disabled={talk.busy || !text.trim()}
+            disabled={talk.busy || recording || !text.trim()}
           >
             {t("send")}
           </Button>

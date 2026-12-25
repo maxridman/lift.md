@@ -49,6 +49,8 @@ describe("parseServerEnv", () => {
     ["S3_ENDPOINT", { S3_ENDPOINT: undefined }],
     ["DATABASE_URL", { DATABASE_URL: "postgres://postgres:owner-password@db.internal:5432/lift" }],
     ["GOTENBERG_URL", { GOTENBERG_URL: undefined }],
+    ["ANTHROPIC_BASE_URL", { ANTHROPIC_BASE_URL: "http://localhost:4011" }],
+    ["ELEVENLABS_BASE_URL", { ELEVENLABS_BASE_URL: "http://localhost:4011" }],
     ["ENABLE_UI_PREVIEW", { ENABLE_UI_PREVIEW: "1" }],
     ["QR_BASE_URL", { QR_BASE_URL: "http://qr.lift.md" }],
   ])("refuses production without a safe %s", (name, change) => {

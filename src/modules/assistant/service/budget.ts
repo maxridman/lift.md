@@ -29,7 +29,9 @@ import { clock, type ClockDeps, monthOf } from "./clock";
  * The monthly budget (ADR-105, plan sections 5 and 9). Before every paid call
  * the worker reserves the most it can cost, under a lock on the settings row,
  * and writes the real cost after. A call whose outcome is unknown keeps its
- * reservation, so the limit can be reached early but never passed.
+ * reservation, so the limit can be reached early. It can be passed only by the
+ * difference of one call: a reservation covers one attempt on the chosen model,
+ * and the provider may answer a declined question with a second one.
  */
 const MANAGE = "assistant.manage" as const;
 

@@ -1,4 +1,4 @@
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
@@ -22,7 +22,9 @@ import {
   speakAnswer,
   sweepAssistant,
 } from "../../src/modules/assistant";
+import { deleteAudio } from "../../src/modules/assistant/db/assistant";
 import { reservePaidCall } from "../../src/modules/assistant/service/budget";
+import { user } from "../../src/modules/identity/db/schema";
 import { HELP_ARTICLES } from "../../src/modules/help/articles";
 import { PERMISSION_CODES, type PermissionCode, type UserActor } from "../../src/platform/actor";
 import { newId } from "../../src/platform/ids";
@@ -376,6 +378,35 @@ describeWithDb("assistant", () => {
     ).toEqual([{ cost: 0 }]);
     await requestSpeech(db, admin, { id: asked.id, locale });
     expect(await speak(asked.id, speaker)).toBe("ready");
+  });
+
+  it("stops reading one answer aloud after three paid tries", async () => {
+    const asked = await ask();
+    good();
+    await work(asked.id);
+    const speaker = createFakeSpeaker();
+    for (const outcome of ["ready", "ready", "ready", "failed"]) {
+      await deleteAudio(db, asked.id, "answer");
+      // As after a restore: the dump leaves recordings out, so the answer can be read again.
+      await sweepAssistant(db, assistantWorker(newId()));
+      await requestSpeech(db, admin, { id: asked.id, locale });
+      expect(await speak(asked.id, speaker)).toBe(outcome);
+    }
+    expect(speaker.said).toHaveLength(3);
+  });
+
+  it("reads nothing aloud for a person who lost the right meanwhile", async () => {
+    const asked = await ask();
+    good();
+    await work(asked.id);
+    await requestSpeech(db, admin, { id: asked.id, locale });
+    const deactivate = (at: Date | null) =>
+      db.update(user).set({ deactivatedAt: at }).where(eq(user.id, admin.userId));
+    await deactivate(new Date());
+    const speaker = createFakeSpeaker();
+    const outcome = await speak(asked.id, speaker).finally(() => deactivate(null));
+    expect(outcome).toBe("failed");
+    expect(speaker.said).toEqual([]);
   });
 
   it("frees a spoken answer whose worker is gone", async () => {

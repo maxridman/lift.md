@@ -31,6 +31,9 @@ export class ScribeError extends Error {
   }
 }
 
+/** Not a ScribeError: the call was answered, so it may well be billed. */
+const UNREADABLE = "ElevenLabs speech-to-text sent an unreadable answer";
+
 /** Where the last word ends, for the cost; null when the answer has no word times. */
 function spokenSeconds(words: unknown): number | null {
   if (!Array.isArray(words)) return null;
@@ -76,9 +79,9 @@ export function createScribeTranscriber(options: ScribeOptions) {
       try {
         body = (await response.json()) as typeof body;
       } catch {
-        throw new ScribeError(502, false);
+        throw new Error(UNREADABLE);
       }
-      if (typeof body.text !== "string") throw new ScribeError(502, false);
+      if (typeof body.text !== "string") throw new Error(UNREADABLE);
       const code = typeof body.language_code === "string" ? body.language_code.toLowerCase() : null;
       const probability =
         typeof body.language_probability === "number" &&

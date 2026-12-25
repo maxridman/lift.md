@@ -1,11 +1,12 @@
 import { z } from "zod";
 
-import { type ActorContext, authorize } from "@/platform/actor";
+import { actorOnBehalfOf } from "@/modules/identity";
+import { type ActorContext, authorize, can } from "@/platform/actor";
 import { type Db, inTransaction } from "@/platform/db/transaction";
 
-import { insertAudio, moveSpeech, type QuestionRow } from "../db/assistant";
+import { countReadings, insertAudio, moveSpeech, type QuestionRow } from "../db/assistant";
 import { speakingCost } from "../engine/cost";
-import { MAX_AUDIO_BYTES, MAX_SPOKEN } from "../engine/limits";
+import { MAX_AUDIO_BYTES, MAX_SPOKEN, READINGS_PER_ANSWER } from "../engine/limits";
 import { type Speaker, wasRefusedByProvider } from "../ports";
 import { cancelPaidCall, reservePaidCall, settleCall } from "./budget";
 import { clock, type ClockDeps } from "./clock";
@@ -36,6 +37,15 @@ async function makeSpeech(
 ): Promise<boolean> {
   const text = spokenPart(row.answer ?? "");
   if (!text) return false;
+  // The person's rights as they are now, as for the answer itself.
+  const person = await actorOnBehalfOf(db, {
+    userId: row.authorId,
+    job: "assistant.speak",
+    requestId: row.id,
+    now: clock(deps),
+  });
+  if (!person || !can(person, USE)) return false;
+  if ((await countReadings(db, row.id)) >= READINGS_PER_ANSWER) return false;
   const cost = speakingCost(text.length);
   const id = await reservePaidCall(
     db,

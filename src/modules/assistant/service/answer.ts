@@ -18,6 +18,7 @@ import {
   moveSpeech,
   type QuestionRow,
   releaseQuestion,
+  resetLostSpeech,
   saveTranscript,
   selectAudio,
   selectEarlierTurns,
@@ -91,6 +92,7 @@ const NOT_COVERED: CheckedAnswer = {
   companyRule: false,
 };
 
+type Outcome = Parameters<typeof finishQuestion>[2];
 type Heard = QuestionRow & { body: string };
 
 interface Asking {
@@ -190,6 +192,8 @@ async function answerFrom(asking: Asking, person: ActorContext): Promise<Checked
 
 /** The slowest a recording's bytes can go by, so its size bounds its length. */
 const MIN_BYTES_PER_SECOND = 1500;
+/** The panel records at 32 kbit/s: how long a recording is by its size, silence included. */
+const BYTES_PER_SECOND = 4000;
 
 /** A spoken question's words: transcribed once, and the recording erased with it. */
 async function hear(
@@ -228,7 +232,10 @@ async function hear(
     if (wasRefusedByProvider(error)) await cancelPaidCall(db, id, clock(deps));
     throw error;
   }
-  await settleCall(db, id, hearingCost(heard.seconds ?? most), clock(deps));
+  // The provider bills the whole recording, and its words may end long before it does.
+  const spoken = heard.seconds ?? most;
+  const seconds = Math.max(spoken, recording.bytes.byteLength / BYTES_PER_SECOND);
+  await settleCall(db, id, hearingCost(seconds), clock(deps));
   const body = cleanText(heard.text.trim(), MAX_QUESTION).trim();
   if (!body) throw new GiveUp("not_heard");
   await inTransaction(db, (tx) => saveTranscript(tx, question, body));
@@ -271,7 +278,7 @@ export async function answerQuestion(
     new Date(started.getTime() + LEASE_MS),
   );
   if (!question) return "skipped";
-  let outcome: Parameters<typeof finishQuestion>[2];
+  let outcome: Outcome;
   try {
     const { text, answered, ...rest } = await work(db, ctx, question, deps);
     outcome = { status: "answered", answered, answer: text || null, ...rest };
@@ -284,7 +291,26 @@ export async function answerQuestion(
       throw error;
     }
   }
-  const saved = await inTransaction(db, async (tx) => {
+  const saved = await saveOutcome(db, ctx, question, outcome, deps).catch(
+    async (error: unknown) => {
+      // Free for the job's next try: with the lease held it would be passed over.
+      await releaseQuestion(db, question);
+      throw error;
+    },
+  );
+  if (!saved) return "skipped";
+  if (outcome.status === "failed") return outcome.failure;
+  return outcome.answered ? "answered" : "not_covered";
+}
+
+function saveOutcome(
+  db: Db,
+  ctx: ActorContext,
+  question: QuestionRow,
+  outcome: Outcome,
+  deps: ClockDeps,
+): Promise<boolean> {
+  return inTransaction(db, async (tx) => {
     if (!(await finishQuestion(tx, question, outcome, clock(deps)))) return false;
     await deleteAudio(tx, question.id, "question");
     if (question.speak && outcome.status === "answered" && outcome.answer) {
@@ -308,9 +334,6 @@ export async function answerQuestion(
     });
     return true;
   });
-  if (!saved) return "skipped";
-  if (outcome.status === "failed") return outcome.failure;
-  return outcome.answered ? "answered" : "not_covered";
 }
 
 /** The worker's sweep: erases old recordings, gives up questions left hanging, deletes old ones. */
@@ -322,15 +345,26 @@ export async function sweepAssistant(
   authorize(ctx, USE);
   const now = clock(deps);
   const ago = (ms: number) => new Date(now.getTime() - ms);
-  await failStaleSpeech(db, ago(STALE_MS));
-  return {
-    erased: await inTransaction(db, (tx) =>
-      deleteOldAudio(tx, {
+  return inTransaction(db, async (tx) => {
+    await failStaleSpeech(tx, ago(STALE_MS));
+    await resetLostSpeech(tx);
+    const done = {
+      erased: await deleteOldAudio(tx, {
         question: ago(KEEP_QUESTION_AUDIO_MS),
         answer: ago(KEEP_ANSWER_AUDIO_MS),
       }),
-    ),
-    failed: await failStale(db, { before: ago(STALE_MS), now }),
-    deleted: await deleteOldQuestions(db, ago(KEEP_DAYS * DAY_MS)),
-  };
+      failed: await failStale(tx, { before: ago(STALE_MS), now }),
+      deleted: await deleteOldQuestions(tx, ago(KEEP_DAYS * DAY_MS)),
+    };
+    if (done.erased || done.failed || done.deleted) {
+      await recordAudit(tx, ctx, {
+        action: "assistant.question.sweep",
+        entityType: "assistant_question",
+        entityId: "sweep",
+        before: null,
+        after: done,
+      });
+    }
+    return done;
+  });
 }

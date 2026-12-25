@@ -2043,6 +2043,7 @@
       "backups_dump_downloaded": "Резервная копия скачана",
       "assistant_question_ask": "Задан вопрос",
       "assistant_question_finish": "Дан ответ на вопрос",
+      "assistant_question_sweep": "Старые вопросы и записи удалены",
       "assistant_answer_speak": "Ответ озвучен",
       "assistant_settings_save": "Изменён лимит помощника"
     },

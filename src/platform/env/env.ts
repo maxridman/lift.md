@@ -453,6 +453,8 @@ function productionProblems(env: ServerEnv): [string, string][] {
     "a real key, not the example, in production",
   );
   need(!!env.GOTENBERG_URL, "GOTENBERG_URL", "required in production");
+  need(!env.ANTHROPIC_BASE_URL, "ANTHROPIC_BASE_URL", "only for tests: unset it in production");
+  need(!env.ELEVENLABS_BASE_URL, "ELEVENLABS_BASE_URL", "only for tests: unset it in production");
   need(!env.ENABLE_UI_PREVIEW, "ENABLE_UI_PREVIEW", "the UI preview is off in production");
   // App and worker connect as the app login (DATABASE.md section 10); the owner only migrates.
   need(

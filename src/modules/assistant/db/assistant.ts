@@ -1,4 +1,19 @@
-import { and, asc, count, desc, eq, gte, inArray, isNull, lt, lte, or, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gt,
+  gte,
+  inArray,
+  isNull,
+  lt,
+  lte,
+  notExists,
+  or,
+  sql,
+} from "drizzle-orm";
 
 import type { DbExecutor } from "@/platform/db/transaction";
 
@@ -181,8 +196,13 @@ export async function saveTranscript(
   claim: Pick<QuestionRow, "id" | "attempts">,
   body: string,
 ): Promise<void> {
-  await db.update(question).set({ body }).where(held(claim));
-  await deleteAudio(db, claim.id, "question");
+  const rows = await db
+    .update(question)
+    .set({ body })
+    .where(held(claim))
+    .returning({ id: question.id });
+  // Another worker took over: it still needs the recording.
+  if (rows.length) await deleteAudio(db, claim.id, "question");
 }
 
 /* Recordings and spoken answers */
@@ -237,6 +257,18 @@ export async function failStaleSpeech(db: DbExecutor, before: Date): Promise<voi
     .where(and(inArray(question.speech, ["waiting", "working"]), lt(question.speechAt, before)));
 }
 
+/** Answers marked as read whose audio is gone, as after a restore: the dump leaves it out. */
+export async function resetLostSpeech(db: DbExecutor): Promise<void> {
+  const kept = db
+    .select({ one: sql`1` })
+    .from(audio)
+    .where(and(eq(audio.questionId, question.id), eq(audio.kind, "answer")));
+  await db
+    .update(question)
+    .set({ speech: "none" })
+    .where(and(eq(question.speech, "ready"), notExists(kept)));
+}
+
 /** Erases recordings past their time; an erased spoken answer can be made again. */
 export async function deleteOldAudio(
   db: DbExecutor,
@@ -289,6 +321,18 @@ export async function sumSpent(db: DbExecutor, since: Date): Promise<number> {
     .from(paidCall)
     .where(gte(paidCall.createdAt, since));
   return Number(row?.total ?? 0);
+}
+
+/** Paid readings of this answer so far; a refused one cost nothing and isn't counted. */
+export async function countReadings(db: DbExecutor, questionId: string): Promise<number> {
+  return db.$count(
+    paidCall,
+    and(
+      eq(paidCall.questionId, questionId),
+      eq(paidCall.purpose, "speak"),
+      or(isNull(paidCall.costMicroUsd), gt(paidCall.costMicroUsd, 0)),
+    ),
+  );
 }
 
 export async function insertPaidCall(

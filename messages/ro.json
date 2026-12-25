@@ -2043,6 +2043,7 @@
       "backups_dump_downloaded": "Copie de rezervă descărcată",
       "assistant_question_ask": "Întrebare pusă",
       "assistant_question_finish": "Întrebare cu răspuns",
+      "assistant_question_sweep": "Întrebări și înregistrări vechi șterse",
       "assistant_answer_speak": "Răspuns citit cu voce",
       "assistant_settings_save": "Bugetul asistentului schimbat"
     },

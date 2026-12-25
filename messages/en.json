@@ -2043,6 +2043,7 @@
       "backups_dump_downloaded": "Backup downloaded",
       "assistant_question_ask": "Question asked",
       "assistant_question_finish": "Question answered",
+      "assistant_question_sweep": "Old questions and recordings cleared",
       "assistant_answer_speak": "Answer read aloud",
       "assistant_settings_save": "Assistant budget changed"
     },

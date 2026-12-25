@@ -39,8 +39,10 @@ export const MAX_VOICE_SECONDS = 60;
 export const MAX_AUDIO_BYTES = 1_500_000;
 /** Longest text read aloud. */
 export const MAX_SPOKEN = 1200;
-/** A recorded question is erased once transcribed, and after this long at the latest. */
-export const KEEP_QUESTION_AUDIO_MS = 60 * 60_000;
+/** Paid readings of one answer; more presses after failures don't spend the month's budget. */
+export const READINGS_PER_ANSWER = 3;
+/** Erased once transcribed. The sweep runs every 10 minutes, so an hour is the latest. */
+export const KEEP_QUESTION_AUDIO_MS = 50 * 60_000;
 /** A spoken answer is made once and kept this long. */
 export const KEEP_ANSWER_AUDIO_MS = 24 * 60 * 60_000;
 
