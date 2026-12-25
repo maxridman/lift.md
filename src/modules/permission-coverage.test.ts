@@ -62,7 +62,9 @@ const SERVICES: Record<string, number> = {
   "audit.searchAudit": 0,
   "audit.auditActors": 0,
   "identity.createUser": 2,
+  "identity.updateUser": 2,
   "identity.resendSetPasswordLink": 2,
+  "identity.sendPasswordReset": 2,
   "register.importTemplate": 0,
   "register.readMapTiles": 0,
   // Help (ADR-100): articles live in code, so the services take no database.

@@ -25,6 +25,7 @@ import {
   reactivateUser,
   removePermissionOverride,
   resendSetPasswordLink,
+  sendPasswordReset,
   setPermissionOverride,
   setUserRole,
   updateUser,
@@ -43,10 +44,12 @@ export async function createUserAction(raw: unknown) {
 }
 
 export async function updateUserAction(raw: unknown) {
-  return runAction(raw, updateUserSchema, (ctx, input) => updateUser(getDb(), ctx, input), {
-    ...USERS,
-    name: "identity.updateUser",
-  });
+  return runAction(
+    raw,
+    updateUserSchema,
+    (ctx, input) => updateUser(getDb(), getAuth(), ctx, input, linkDeps()),
+    { ...USERS, name: "identity.updateUser" },
+  );
 }
 
 export async function setUserRoleAction(raw: unknown) {
@@ -103,6 +106,15 @@ export async function resendSetPasswordLinkAction(raw: unknown) {
     userIdSchema,
     (ctx, input) => resendSetPasswordLink(getDb(), getAuth(), ctx, input, linkDeps()),
     { ...USERS, name: "identity.resendSetPasswordLink" },
+  );
+}
+
+export async function sendPasswordResetAction(raw: unknown) {
+  return runAction(
+    raw,
+    userIdSchema,
+    (ctx, input) => sendPasswordReset(getDb(), getAuth(), ctx, input, linkDeps()),
+    { ...USERS, name: "identity.sendPasswordReset" },
   );
 }
 

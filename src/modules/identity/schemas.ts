@@ -17,12 +17,15 @@ const phoneSchema = z
   .transform((v) => v.replace(/[\s()-]/g, ""))
   .pipe(z.string().regex(E164, "errors.phone"));
 
+/** The work email a user signs in with; codes and password links go there. */
+const emailSchema = z.email().trim().max(320);
+
 /** A built-in or custom role's code; whether it exists is checked against identity.role. */
 export const roleCodeSchema = z.string().regex(/^[a-z_]{2,40}$/);
 
 export const createUserSchema = z.object({
   name: z.string().trim().min(2).max(200),
-  email: z.email().trim().max(320),
+  email: emailSchema,
   phoneNumber: phoneSchema.optional().or(z.literal("").transform(() => undefined)),
   role: roleCodeSchema,
   locale: z.enum(["ro", "ru", "en"]).default("ro"),
@@ -31,6 +34,8 @@ export const createUserSchema = z.object({
 export const updateUserSchema = z.object({
   userId: z.uuid(),
   name: z.string().trim().min(2).max(200),
+  /** Left out when the admin did not touch it, so a stale page never puts an old email back. */
+  email: emailSchema.optional(),
   phoneNumber: phoneSchema.nullable().or(z.literal("").transform(() => null)),
   locale: z.enum(["ro", "ru", "en"]),
 });

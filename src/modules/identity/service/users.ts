@@ -17,7 +17,7 @@ import { emit } from "@/platform/outbox";
 import { Conflict, Forbidden, NotFound, ValidationFailed } from "@/platform/problem";
 
 import type { Auth } from "../auth/config";
-import { issueSetPasswordLink } from "../auth/set-password";
+import { issueResetPasswordLink, issueSetPasswordLink } from "../auth/set-password";
 import { GLOBAL_ADMIN, isExplicitOnly, roleDefaults, SENSITIVE_PERMISSIONS } from "../catalog";
 import { selectRolePermissions } from "../db/actor";
 import {
@@ -34,6 +34,7 @@ import {
   upsertOverride,
   type UserRow,
 } from "../db/admin";
+import { deleteUserVerifications } from "../db/two-factor";
 import {
   insertUser,
   selectActiveUserEmail,
@@ -65,6 +66,9 @@ import {
  *   `last_admin`;
  * - nobody changes their own role or grants themselves a permission (a
  *   second manager does it); revoking one's own permission is allowed;
+ * - nobody changes their own sign-in email, and only a role manager changes
+ *   that of a Global Admin or a payroll holder: whoever owns the mailbox can
+ *   reset the password;
  * - a grant or revoke may carry a reason (optional, Max 2026-12-12; kept on
  *   the row and in the audit);
  *   an expiry must be in the future;
@@ -164,6 +168,39 @@ const MANAGE_ROLES = "identity.role.manage" satisfies PermissionCode;
  */
 function guardGlobalAdmin(ctx: ActorContext, ...roles: (string | undefined)[]): void {
   if (roles.includes(GLOBAL_ADMIN) && !can(ctx, MANAGE_ROLES)) throw new Conflict("role_locked");
+}
+
+/**
+ * Who may change a user's sign-in email. The new mailbox receives password
+ * resets and sign-in codes, so the change hands over the account: a plain
+ * user manager can't do it to someone holding access they couldn't grant
+ * (role management, explicit-only permissions).
+ */
+async function guardEmailChange(
+  tx: Db,
+  ctx: ActorContext,
+  target: UserRow,
+  now: Date,
+): Promise<void> {
+  const refuse = (code: string) => new Conflict(code, [{ path: "email", code }]);
+  const self = ctx.kind === "user" ? ctx.userId : ctx.onBehalfOf;
+  if (self === target.id) throw refuse("self_email");
+  if (await holdsMoreThan(tx, ctx, target, now)) throw refuse("email_locked");
+}
+
+/** The target holds access a plain user manager couldn't grant, and the actor is one. */
+async function holdsMoreThan(
+  tx: Db,
+  ctx: ActorContext,
+  target: UserRow,
+  now: Date,
+): Promise<boolean> {
+  if (can(ctx, MANAGE_ROLES)) return false;
+  const { effective } = await getUser(tx, ctx, target.id, { now: () => now });
+  return (
+    target.role === GLOBAL_ADMIN ||
+    effective.some((code) => code === MANAGE_ROLES || isExplicitOnly(code))
+  );
 }
 
 async function assertGlobalAdminRemains(tx: Db): Promise<void> {
@@ -271,19 +308,36 @@ export async function createUser(
   return { userId: id };
 }
 
+/**
+ * Name, sign-in email, phone and language. A new email voids whatever was sent
+ * to the old one (password links, a sign-in waiting for its code) and the
+ * trusted devices, so the next sign-in proves the new mailbox; open sessions
+ * stay. An invited user gets a fresh set-password link at the new address.
+ */
 export async function updateUser(
   db: Db,
+  auth: Auth,
   ctx: ActorContext,
   input: z.input<typeof updateUserSchema>,
+  deps: LinkDeps,
 ): Promise<void> {
   authorize(ctx, MANAGE);
   const data = updateUserSchema.parse(input);
+  let linkTo: string | undefined;
   try {
     await db.transaction(async (tx) => {
       const before = await selectStaffUser(tx, data.userId, true);
       if (!before) throw new NotFound();
+      const email = data.email ?? before.email;
+      const emailChanged = email !== before.email;
+      if (emailChanged) {
+        await guardEmailChange(tx, ctx, before, deps.now?.() ?? new Date());
+        await deleteUserVerifications(tx, data.userId);
+        if (!before.hasPassword && !before.deactivatedAt) linkTo = email;
+      }
       await updateUserFields(tx, data.userId, {
         name: data.name,
+        email,
         phoneNumber: data.phoneNumber,
         locale: data.locale,
       });
@@ -291,10 +345,11 @@ export async function updateUser(
         action: "identity.user.update",
         entityType: "user",
         entityId: data.userId,
-        // The phone number itself stays out of the permanent audit log.
+        // The email and phone number themselves stay out of the permanent audit log.
         before: { name: before.name, phone: Boolean(before.phoneNumber), locale: before.locale },
         after: {
           name: data.name,
+          emailChanged,
           phone: Boolean(data.phoneNumber),
           phoneChanged: before.phoneNumber !== data.phoneNumber,
           locale: data.locale,
@@ -304,6 +359,14 @@ export async function updateUser(
   } catch (error) {
     throw uniqueConflict(error) ?? error;
   }
+  if (!linkTo) return;
+  await issueSetPasswordLink(
+    auth,
+    db,
+    ctx,
+    { userId: data.userId, email: linkTo, locale: data.locale },
+    { box: deps.box, appUrl: deps.appUrl },
+  );
 }
 
 export async function setUserRole(
@@ -522,6 +585,45 @@ export async function resendSetPasswordLink(
     return row;
   });
   await issueSetPasswordLink(
+    auth,
+    db,
+    ctx,
+    { userId: target.id, email: target.email, locale: target.locale as "ro" | "ru" | "en" },
+    { box: deps.box, appUrl: deps.appUrl },
+  );
+}
+
+/**
+ * Emails an active user the "Forgot password?" link, for someone who signs in
+ * by phone or can't do it alone. The admin never sees the link; the old
+ * password works until the user sets a new one. Same limits as an email change.
+ */
+export async function sendPasswordReset(
+  db: Db,
+  auth: Auth,
+  ctx: ActorContext,
+  input: z.input<typeof userIdSchema>,
+  deps: LinkDeps,
+): Promise<void> {
+  authorize(ctx, MANAGE);
+  const data = userIdSchema.parse(input);
+  const target = await db.transaction(async (tx) => {
+    const row = await selectStaffUser(tx, data.userId, true);
+    if (!row) throw new NotFound();
+    if (row.deactivatedAt) throw new Conflict("user_deactivated");
+    if (!row.hasPassword) throw new Conflict("password_not_set");
+    refuseSelf(ctx, row.id);
+    if (await holdsMoreThan(tx, ctx, row, deps.now?.() ?? new Date())) {
+      throw new Conflict("reset_locked");
+    }
+    await recordAudit(tx, ctx, {
+      action: "identity.password_reset.send",
+      entityType: "user",
+      entityId: row.id,
+    });
+    return row;
+  });
+  await issueResetPasswordLink(
     auth,
     db,
     ctx,

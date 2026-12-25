@@ -1,6 +1,6 @@
 "use client";
 
-import { MailPlus, MonitorX, Pencil, UserCheck, UserX } from "lucide-react";
+import { KeyRound, MailPlus, MonitorX, Pencil, UserCheck, UserX } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -24,6 +24,7 @@ import {
   forgetTrustedDevicesAction,
   reactivateUserAction,
   resendSetPasswordLinkAction,
+  sendPasswordResetAction,
   setUserRoleAction,
 } from "../actions";
 import { EditUserDrawer } from "./edit-user-drawer";
@@ -116,6 +117,21 @@ export function UserDetailScreen({
                 {t("resend")}
               </Button>
             ) : null}
+            {user.status === "active" && !isSelf ? (
+              <Button
+                variant="secondary"
+                iconLeft={<KeyRound />}
+                loading={busy}
+                onClick={() =>
+                  run(
+                    () => sendPasswordResetAction({ userId: user.id }),
+                    t("resetSent", { email: user.email }),
+                  ).catch(() => undefined)
+                }
+              >
+                {t("resetPassword")}
+              </Button>
+            ) : null}
             {user.status === "deactivated" ? (
               <Button
                 variant="secondary"
@@ -182,7 +198,7 @@ export function UserDetailScreen({
         />
       </Card>
       <PermissionMatrix user={user} isSelf={isSelf} />
-      <EditUserDrawer open={editing} onOpenChange={setEditing} user={user} />
+      <EditUserDrawer open={editing} onOpenChange={setEditing} user={user} isSelf={isSelf} />
       <ConfirmDialog
         open={pendingRole !== null}
         onOpenChange={(open) => !open && setPendingRole(null)}
