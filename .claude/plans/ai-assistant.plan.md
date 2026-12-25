@@ -148,7 +148,7 @@ The earlier "$20 to $100 a month" was a rough guess. This is the calculation, fo
 | 1 | **Guides without AI.** Driver.js trial inside a dialog, registry, `guideId`, guide format, `GuidePlayer`, guide check in CI, "Show me" in Help for 10 scenarios | Useful on its own, no running cost | Driver.js, no migration |
 | 2 | **Text assistant.** Module, panel, job, limits, budget, cost view; the 90-question test on Haiku and Sonnet; pilot for the Global Admin | Typed questions, answers, Show Me | migration, 2 permissions |
 | 3 | **Voice questions** | Microphone in the panel | migration if needed |
-| 4 | **Spoken answers**, off by default | Speaker switch in the panel | `Speaker` adapter |
+| 4 | **Spoken answers**, off by default | Speaker switch in the panel | `Speaker` adapter; Max adds text to speech to the ElevenLabs key, which allows speech to text only |
 | 5 | **More guides:** the remaining scenarios that can be shown, by module | Coverage test with a backlog list that may only shrink | — |
 | 6 | Final gate: verification loop, reviews, audit `docs/audits/AI-ASSISTANT.md`, then opening it to everyone | Max's live check | — |
 
