@@ -40,8 +40,23 @@ export type AttachmentState = (typeof ATTACHMENT_STATES)[number];
 export const LINK_ENTITY_TYPES = ["idle_period", "purchase_request", "project_task"] as const;
 export type LinkEntityType = (typeof LINK_ENTITY_TYPES)[number];
 
-export const OUTGOING_STATUSES = ["queued", "sent", "failed"] as const;
+/** queued → sent or failed; failed → queued (retry) or discarded. Sent and discarded are final. */
+export const OUTGOING_STATUSES = ["queued", "sent", "failed", "discarded"] as const;
 export type OutgoingStatus = (typeof OUTGOING_STATUSES)[number];
+
+export const OUTGOING_KINDS = ["new", "reply", "reply_all", "forward"] as const;
+export type OutgoingKind = (typeof OUTGOING_KINDS)[number];
+
+/** Recipients of one message, To, Cc and Bcc together. */
+export const MAX_RECIPIENTS = 50;
+/** Files on one outgoing message, new and forwarded together. */
+export const MAX_OUTGOING_FILES = 20;
+/** Their total size: base64 makes them a third larger, and Gmail takes 25 MB. */
+export const MAX_OUTGOING_BYTES = 18 * 1024 * 1024;
+/** Longest text a person can write in one message. */
+export const MAX_BODY_CHARS = 60_000;
+/** Longest signature, as text or HTML. */
+export const MAX_SIGNATURE_BYTES = 32_768;
 
 /** Days of history a newly connected mailbox imports (Max, 2026-12-13). */
 export const BACKFILL_DAYS = 90;

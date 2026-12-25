@@ -1,9 +1,16 @@
 "use client";
 import { MailInboxScreen } from "@/modules/mail/ui/inbox-screen";
 import { MailThreadScreen } from "@/modules/mail/ui/thread-screen";
-import type { ThreadItem } from "@/modules/mail/ui/types";
+import type { ComposeSender, ThreadItem } from "@/modules/mail/ui/types";
 
 /** Mail screens with sample data (dev only, ADR-030). */
+const done = async () => ({ ok: true as const, data: null });
+const SENDER: ComposeSender = {
+  mailboxId: "m1",
+  address: "admin@lift.md",
+  label: "My Mailbox",
+  signatureHtml: "<p>Admin<br>lift.md<br>+373 22 000 000</p>",
+};
 // Whole hours, so the server and the browser render the same times.
 const hoursAgo = (h: number) =>
   new Date((Math.floor(Date.now() / 3_600_000) - h) * 3_600_000).toISOString();
@@ -88,6 +95,7 @@ export function MailPreviewScreen() {
           displayName: null,
           status: "active",
           unread: 2,
+          canWork: true,
         },
         {
           id: "m2",
@@ -96,6 +104,7 @@ export function MailPreviewScreen() {
           displayName: "info",
           status: "active",
           unread: 5,
+          canWork: true,
         },
         {
           id: "m3",
@@ -104,6 +113,7 @@ export function MailPreviewScreen() {
           displayName: "Service",
           status: "active",
           unread: 0,
+          canWork: true,
         },
       ]}
       mailboxId="m1"
@@ -111,6 +121,20 @@ export function MailPreviewScreen() {
       q=""
       threads={PREVIEW_THREADS}
       nextCursor="1764576000000_0194f1c2-0000-7000-8000-0000000000b1"
+      outgoing={[
+        {
+          id: "o1",
+          to: ["ion@client.md"],
+          subject: "Re: Revizia lunară",
+          snippet: "Confirmăm vizita pe 15 decembrie.",
+          files: 0,
+          status: "failed",
+          errorCode: "unavailable",
+          requestedAt: hoursAgo(1),
+        },
+      ]}
+      retry={done}
+      discard={done}
     />
   );
 }
@@ -121,7 +145,13 @@ export function MailThreadPreviewScreen() {
       thread={{
         id: "0194f1c2-0000-7000-8000-0000000000c1",
         subject: "Lift oprit, bloc 3",
-        mailbox: { id: "m1", kind: "personal", label: "My Mailbox" },
+        mailbox: {
+          id: "m1",
+          kind: "personal",
+          label: "My Mailbox",
+          address: "admin@lift.md",
+          active: true,
+        },
         clients: [{ id: "c1", name: "Dacia 23", match: "exact" }],
         canWork: true,
         messages: [
@@ -147,6 +177,7 @@ export function MailThreadPreviewScreen() {
                 mimeType: "image/jpeg",
                 sizeBytes: 482_000,
                 inline: false,
+                contentId: null,
                 state: "remote",
               },
             ],
@@ -169,7 +200,19 @@ export function MailThreadPreviewScreen() {
           },
         ],
       }}
-      change={async () => ({ ok: true, data: null })}
+      change={done}
+      attachments={{
+        request: async () => ({ ok: true, data: { a1: "blocked" } }),
+        statuses: async () => ({ ok: true, data: { a1: "blocked" } }),
+        save: done,
+      }}
+      saveTargets={[{ folderId: null, name: "My Files" }]}
+      sender={SENDER}
+      canAttach
+      send={async () => ({ ok: true, data: { id: "o2" } })}
+      outgoing={[]}
+      retry={done}
+      discard={done}
       showClientLinks={false}
     />
   );

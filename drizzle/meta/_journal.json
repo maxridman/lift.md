@@ -764,6 +764,13 @@
       "when": 1798192545060,
       "tag": "0108_suggestion_bug_kind",
       "breakpoints": true
+    },
+    {
+      "idx": 109,
+      "version": "7",
+      "when": 1798197595531,
+      "tag": "0109_mail_compose",
+      "breakpoints": true
     }
   ]
 }

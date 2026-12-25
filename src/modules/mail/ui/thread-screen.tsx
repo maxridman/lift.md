@@ -4,16 +4,18 @@ import {
   Archive,
   ArchiveRestore,
   ArrowLeft,
+  Forward,
   Image as ImageIcon,
   Inbox,
   MailOpen,
-  Paperclip,
+  Reply,
+  ReplyAll,
   Trash2,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
-import { Link } from "@/i18n/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
 import {
   Avatar,
   Badge,
@@ -21,35 +23,70 @@ import {
   buttonVariants,
   Card,
   DateText,
-  formatBytes,
   hasRemoteImages,
   IconButton,
   SafeHtmlFrame,
 } from "@/ui";
 
-import type { MessageItem, ThreadDetail } from "./types";
+import { AttachmentList } from "./attachment-list";
+import { ComposeForm, type SendAction } from "./compose-form";
+import { OutgoingList } from "./outgoing-list";
+import { type ComposeKind, draftFor, replyKinds } from "./reply-draft";
+import type {
+  AttachmentActions,
+  ComposeDraft,
+  ComposeSender,
+  MessageItem,
+  OutgoingEntry,
+  SaveTarget,
+  ThreadDetail,
+} from "./types";
+import { picturesInText, useInlineImages } from "./use-attachments";
 import { type MailAction, useMailAction } from "./use-mail-action";
 
 type ThreadAction = "read" | "unread" | "archive" | "inbox" | "trash" | "untrash";
 
 /**
  * One thread (M9 phase 4): the messages oldest first, inert HTML in a
- * sandboxed frame with "Show Images", attachments listed, and read, archive
- * and trash for those who may change the mailbox. Opening marks it read.
+ * sandboxed frame with "Show Images", attachments that open in place, and
+ * for those who may change the mailbox: read, archive, trash, reply, reply
+ * all and forward, written under the messages. Opening marks it read.
  */
 export function MailThreadScreen({
   thread,
   change,
+  attachments,
+  saveTargets,
+  sender,
+  canAttach,
+  send,
+  outgoing,
+  retry,
+  discard,
   showClientLinks,
 }: {
   thread: ThreadDetail;
   change: MailAction;
+  attachments: AttachmentActions;
+  /** Folders "Save to Files" offers; none hides it. */
+  saveTargets: SaveTarget[];
+  /** The address answers go out from; null for those who only read. */
+  sender: ComposeSender | null;
+  canAttach: boolean;
+  send: SendAction;
+  /** Answers on their way or not sent. */
+  outgoing: OutgoingEntry[];
+  retry: MailAction;
+  discard: MailAction;
   /** Link client names to their page (with `register.read`). */
   showClientLinks: boolean;
 }) {
   const t = useTranslations("mail.thread");
+  const tc = useTranslations("mail.compose");
+  const router = useRouter();
   const { busy, run } = useMailAction();
   const opened = useRef<string | null>(null);
+  const [writing, setWriting] = useState<{ kind: ComposeKind; draft: ComposeDraft } | null>(null);
 
   const live = thread.messages.filter((m) => !m.trashed);
   const trashed = live.length === 0;
@@ -63,6 +100,14 @@ export function MailThreadScreen({
     opened.current = thread.id;
     void run(change, { threadId: thread.id, action: "read" });
   }, [change, run, thread.canWork, thread.id, unread]);
+
+  const last = live.at(-1);
+  const mayWrite = sender !== null && thread.mailbox.active;
+  const write = useCallback(
+    (kind: ComposeKind, message: MessageItem) =>
+      setWriting({ kind, draft: draftFor(kind, message, thread.subject, thread.mailbox.address) }),
+    [thread.subject, thread.mailbox.address],
+  );
 
   const back = `/mail?mailbox=${thread.mailbox.id}`;
 
@@ -166,16 +211,72 @@ export function MailThreadScreen({
         <ul className="flex flex-col divide-y divide-border">
           {thread.messages.map((m) => (
             <li key={m.id}>
-              <MessageCard message={m} subject={thread.subject} />
+              <MessageCard
+                message={m}
+                subject={thread.subject}
+                attachments={attachments}
+                saveTargets={saveTargets}
+              />
             </li>
           ))}
         </ul>
       </Card>
+
+      <OutgoingList items={outgoing} canWork={thread.canWork} retry={retry} discard={discard} />
+
+      {sender && writing ? (
+        <Card title={tc(`title.${writing.kind}`)}>
+          <ComposeForm
+            key={`${writing.kind}:${writing.draft.sourceMessageId}`}
+            sender={sender}
+            draft={writing.draft}
+            canAttach={canAttach}
+            send={send}
+            onSent={() => {
+              setWriting(null);
+              router.refresh();
+            }}
+            onCancel={() => setWriting(null)}
+          />
+        </Card>
+      ) : null}
+      {mayWrite && !writing && last ? (
+        <div className="flex flex-wrap gap-2">
+          {replyKinds(last, thread.mailbox.address).map((kind) => {
+            const Icon = KIND_ICONS[kind];
+            return (
+              <Button
+                key={kind}
+                variant="secondary"
+                iconLeft={<Icon />}
+                onClick={() => write(kind, last)}
+              >
+                {tc(`title.${kind}`)}
+              </Button>
+            );
+          })}
+        </div>
+      ) : null}
+      {sender && !thread.mailbox.active ? (
+        <p className="text-sm text-text-muted">{tc("inactive")}</p>
+      ) : null}
     </div>
   );
 }
 
-function MessageCard({ message: m, subject }: { message: MessageItem; subject: string }) {
+const KIND_ICONS = { reply: Reply, reply_all: ReplyAll, forward: Forward } as const;
+
+function MessageCard({
+  message: m,
+  subject,
+  attachments,
+  saveTargets,
+}: {
+  message: MessageItem;
+  subject: string;
+  attachments: AttachmentActions;
+  saveTargets: SaveTarget[];
+}) {
   const t = useTranslations("mail.thread");
   const [images, setImages] = useState(false);
   const from = m.participants.find((p) => p.role === "from");
@@ -184,7 +285,9 @@ function MessageCard({ message: m, subject }: { message: MessageItem; subject: s
       .filter((p) => p.role === role)
       .map((p) => (p.name ? `${p.name} <${p.address}>` : p.address))
       .join(", ");
-  const files = m.attachments.filter((a) => !a.inline);
+  const html = useInlineImages(m.bodyHtml, m.attachments, attachments);
+  const pictures = picturesInText(m.bodyHtml, m.attachments);
+  const files = m.attachments.filter((a) => !pictures.includes(a));
   const remote = m.bodyHtml !== null && hasRemoteImages(m.bodyHtml);
 
   return (
@@ -229,26 +332,13 @@ function MessageCard({ message: m, subject }: { message: MessageItem; subject: s
           </Button>
         </div>
       ) : null}
-      {m.bodyHtml ? (
-        <SafeHtmlFrame html={m.bodyHtml} title={subject || t("noSubject")} showImages={images} />
+      {html ? (
+        <SafeHtmlFrame html={html} title={subject || t("noSubject")} showImages={images} />
       ) : (
         <p className="text-sm break-words whitespace-pre-wrap">{m.bodyText}</p>
       )}
       {files.length > 0 ? (
-        <ul className="flex flex-wrap gap-2" aria-label={t("attachments")}>
-          {files.map((a) => (
-            <li
-              key={a.id}
-              className="text-sm flex items-center gap-2 rounded-md border border-border px-3 py-1.5"
-            >
-              <Paperclip aria-hidden className="size-4 text-text-muted" />
-              <span className="max-w-60 truncate">{a.filename}</span>
-              <span className="text-xs text-text-muted">{formatBytes(a.sizeBytes)}</span>
-              {a.state === "blocked" ? <Badge tone="danger">{t("blocked")}</Badge> : null}
-              {a.state === "too_large" ? <Badge tone="warning">{t("tooLarge")}</Badge> : null}
-            </li>
-          ))}
-        </ul>
+        <AttachmentList files={files} actions={attachments} saveTargets={saveTargets} />
       ) : null}
     </article>
   );

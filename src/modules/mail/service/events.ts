@@ -12,3 +12,13 @@ export const REVOKE_SUBSCRIBER = "mail.revoke";
 export const THREAD_MODIFIED = "mail.thread.modified.v1";
 /** `mail.modify`: applies the same label change in Gmail. */
 export const MODIFY_SUBSCRIBER = "mail.modify";
+
+/** Someone opened attachments still in Gmail; payload `{messageId, attachmentIds}`. */
+export const ATTACHMENTS_REQUESTED = "mail.attachments.requested.v1";
+/** `mail.fetch-attachments`: copies them from Gmail into the file storage. */
+export const FETCH_SUBSCRIBER = "mail.fetch-attachments";
+
+/** A message written here is ready to go; payload `{outgoingId}`. */
+export const OUTGOING_REQUESTED = "mail.outgoing.requested.v1";
+/** `mail.send`: sends it through Gmail, once. */
+export const SEND_SUBSCRIBER = "mail.send";

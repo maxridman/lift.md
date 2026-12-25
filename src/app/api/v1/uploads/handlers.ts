@@ -13,6 +13,7 @@ import {
 import { BILLING_FILES } from "@/modules/billing";
 import { REGISTER_FILES } from "@/modules/companydir";
 import { PRIVATE_FILES, SHARED_FILES } from "@/modules/files";
+import { MAIL_ATTACHMENTS } from "@/modules/mail";
 import { PROJECT_FILES } from "@/modules/projects";
 import { CONTRACT_FILES, ELEVATOR_PHOTOS } from "@/modules/register";
 import { SALES_FILES } from "@/modules/sales";
@@ -43,6 +44,7 @@ export const UPLOAD_PURPOSES: Readonly<Record<string, UploadPolicy>> = {
   "register.contract_files": CONTRACT_FILES,
   "files.private": PRIVATE_FILES,
   "files.shared": SHARED_FILES,
+  "mail.attachments": MAIL_ATTACHMENTS,
   "news.images": NEWS_IMAGES,
   "help.notes": HELP_NOTE_IMAGES,
   "suggestions.files": SUGGESTION_FILES,

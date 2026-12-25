@@ -45,3 +45,4 @@ export {
   verifyUpload,
   type VerifyOutcome,
 } from "./service/uploads";
+export { copyFile, fileState, type FileState, storeReceivedFile } from "./service/received";

@@ -647,7 +647,8 @@
     "help": "Ajutor",
     "suggestions": "Propuneri",
     "manageSuggestions": "Cereri De Îmbunătățire",
-    "news": "Noutăți"
+    "news": "Noutăți",
+    "emailSignatures": "Semnături E-mail"
   },
   "settingsPage": {
     "description": "Datele companiei, TVA, banca, salariile, licitațiile și mesajele, într-un singur loc."
@@ -947,7 +948,12 @@
     "post_closed": "Această noutate nu mai poate fi schimbată",
     "contract_file_attached": "Fișierul este deja la un contract.",
     "contract_file_not_ready": "Un fișier este încă în verificare. Încercați din nou peste un minut.",
-    "contract_files_too_many": "Peste 2000 de fișiere deodată. Alegeți mai puține fișiere."
+    "contract_files_too_many": "Peste 2000 de fișiere deodată. Alegeți mai puține fișiere.",
+    "mailbox_inactive": "Această căsuță este în pauză sau deconectată. Deschideți „Conturi de Poștă”.",
+    "files_not_ready": "Fișierele sunt încă verificate. Așteptați câteva secunde și încercați din nou.",
+    "mail_too_large": "Atașamentele împreună depășesc 18 MB. Eliminați o parte din ele.",
+    "mail_already_handled": "Acest mesaj a fost deja trimis sau șters.",
+    "file_type_not_kept": "Acest tip de fișier nu poate fi salvat în Fișiere. Descărcați-l."
   },
   "users": {
     "title": "Utilizatori",
@@ -2926,6 +2932,10 @@
         "title": "Cererea dvs. nr. {number}",
         "body": "{title}: {status, select, new {nouă} review {în analiză} planned {planificată} in_progress {în lucru} done {realizată} declined {respinsă} duplicate {duplicat} other {status schimbat}}"
       },
+      "mailSendFailed": {
+        "title": "Mesajul nu a fost trimis",
+        "body": "Deschideți Poșta ca să îl trimiteți din nou sau să îl ștergeți."
+      },
       "newsImportant": {
         "title": "Noutate importantă",
         "body": "{title}"
@@ -4793,7 +4803,11 @@
         "bad_response": "Google a trimis un răspuns neașteptat. Încercați din nou; dacă se repetă, anunțați un administrator.",
         "not_found": "Gmail nu a găsit această cutie poștală.",
         "unknown": "Ceva nu a funcționat cu această cutie poștală. Conectați din nou."
-      }
+      },
+      "signatures": "Semnături",
+      "signaturesHint": "Semnătura se adaugă sub fiecare mesaj trimis de la această adresă. O schimbă administratorul.",
+      "signatureOf": "Semnătura {address}",
+      "noSignature": "Semnătura nu este încă setată."
     },
     "inboxes": {
       "title": "Cutii Poștale Comune",
@@ -4849,7 +4863,8 @@
       "client": "Client",
       "newer": "Mai noi",
       "folderNav": "Dosare",
-      "menu": "Dosare și căsuțe poștale"
+      "menu": "Dosare și căsuțe poștale",
+      "compose": "Mesaj Nou"
     },
     "thread": {
       "noSubject": "(fără subiect)",
@@ -4871,7 +4886,15 @@
       "attachments": "Atașamente",
       "blocked": "Blocat: fișier program",
       "tooLarge": "Prea mare",
-      "actions": "Acțiuni conversație"
+      "actions": "Acțiuni conversație",
+      "openFile": "Deschide {name}",
+      "saveFile": "Salvează {name} în Fișiere",
+      "saveTitle": "Salvează În Fișiere",
+      "saveWhere": "Dosar",
+      "savedTo": "Salvat: {folder}",
+      "notReady": "Fișierul „{name}” încă se încarcă din Gmail. Încercați peste un minut.",
+      "download": "Descarcă",
+      "openInTab": "Deschide într-o filă nouă"
     },
     "clientCard": {
       "title": "E-mail",
@@ -4879,6 +4902,86 @@
       "emptyHint": "Aici apar e-mailurile pe care dvs. sau cutiile comune le schimbați cu acest client.",
       "noSubject": "(fără subiect)",
       "domainMatch": "Același domeniu"
+    },
+    "compose": {
+      "title": {
+        "new": "Mesaj Nou",
+        "reply": "Răspunde",
+        "reply_all": "Răspunde Tuturor",
+        "forward": "Redirecționează"
+      },
+      "from": "De la: {address}",
+      "sender": "Trimite De La",
+      "to": "Către",
+      "cc": "Copie",
+      "bcc": "Copie Ascunsă",
+      "toHint": "Adrese separate prin virgulă",
+      "addCopies": "Adaugă Copie",
+      "subject": "Subiect",
+      "body": "Text",
+      "forwardFiles": "Atașamentele mesajului",
+      "attach": "Atașamente",
+      "attachHint": "PDF, fotografii, video, Word, Excel, PowerPoint. Împreună până la {size}.",
+      "signature": "Semnătura",
+      "noSignature": "Pentru această adresă nu este setată o semnătură.",
+      "send": "Trimite",
+      "cancel": "Anulează",
+      "uploading": "Așteptați încărcarea fișierelor.",
+      "uploadFailed": "Un fișier nu s-a încărcat. Încercați din nou sau eliminați-l.",
+      "invalidAddress": "Verificați adresa: {list}",
+      "noRecipient": "Indicați cel puțin o adresă.",
+      "tooMany": "Cel mult {max} destinatari.",
+      "queued": "Mesajul se trimite",
+      "discardTitle": "Ștergeți ciorna?",
+      "discardBody": "Textul și fișierele încărcate nu se păstrează.",
+      "discard": "Șterge",
+      "noSender": "Nu aveți o căsuță conectată de la care să scrieți. Conectați Gmail în „Conturi de Poștă”.",
+      "inactive": "Căsuța este în pauză sau deconectată: nu se poate scrie de la ea."
+    },
+    "outgoing": {
+      "title": "Mesaje în curs de trimitere",
+      "noSubject": "(fără subiect)",
+      "retry": "Trimite Din Nou",
+      "discard": "Șterge",
+      "discardTitle": "Ștergeți mesajul netrimis?",
+      "discardBody": "Mesajul nu va fi trimis, iar textul lui dispare din listă.",
+      "status": {
+        "queued": "Se Trimite",
+        "sent": "Trimis",
+        "failed": "Netrimis"
+      },
+      "errors": {
+        "invalid_grant": "Google nu mai acceptă conexiunea. Conectați căsuța din nou.",
+        "refused": "Google a refuzat să trimită mesajul. Verificați adresele.",
+        "too_large": "Mesajul depășește limita Gmail.",
+        "file_unavailable": "Un atașament nu este disponibil. Scrieți mesajul din nou.",
+        "source_gone": "Mesajul original nu mai este în Gmail.",
+        "mailbox_inactive": "Căsuța este în pauză sau deconectată.",
+        "unavailable": "Nu s-a putut contacta Google.",
+        "rate_limited": "Google a limitat trimiterea. Încercați mai târziu.",
+        "bad_response": "Google a trimis un răspuns neașteptat.",
+        "unknown": "Mesajul nu a fost trimis."
+      }
+    },
+    "signatures": {
+      "title": "Semnături E-mail",
+      "description": "Semnătura se adaugă sub fiecare mesaj trimis din CRM. Aici se setează semnătura comună și cele proprii ale adreselor.",
+      "company": "Semnătura Comună A Companiei",
+      "companyHint": "Pentru toate adresele fără semnătură proprie.",
+      "addressHint": "Doar pentru această adresă. Un text gol revine la semnătura comună.",
+      "addresses": "Adrese",
+      "empty": "Încă nu sunt adrese",
+      "shared": "Căsuță Comună",
+      "usesCompany": "Comună",
+      "usesOwn": "Proprie",
+      "edit": "Modifică",
+      "editFor": "Semnătura: {name}",
+      "previewOf": "Semnătura {name}",
+      "body": "Text Sau HTML",
+      "bodyHint": "Puteți folosi {name}, {email} și {phone}: se înlocuiesc cu datele persoanei. Imagini: doar prin link https.",
+      "preview": "Previzualizare",
+      "nothing": "Nu va fi nicio semnătură.",
+      "saved": "Semnătura a fost salvată"
     }
   },
   "files": {
@@ -5349,6 +5452,10 @@
       "billing": {
         "label": "Facturare",
         "hint": "Acte neactualizate, refuzuri e-Factura, emailuri eșuate. Fără clopoțel puteți rata o lucrare de făcut."
+      },
+      "mail": {
+        "label": "Poșta",
+        "hint": "Mesajele care nu au putut fi trimise"
       },
       "field": {
         "label": "Service pe teren",

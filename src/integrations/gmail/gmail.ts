@@ -6,6 +6,8 @@
  * token, an address or mail content. Hosts are fixed constants, never taken
  * from configuration or from an answer.
  */
+import { randomUUID } from "node:crypto";
+
 import { z } from "zod";
 
 import {
@@ -37,6 +39,11 @@ const AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
 const REVOKE_URL = "https://oauth2.googleapis.com/revoke";
 const API = "https://gmail.googleapis.com/gmail/v1/users/me";
+const UPLOAD_API = "https://gmail.googleapis.com/upload/gmail/v1/users/me";
+/** Larger messages go through Google's upload address (guide: multipart upload). */
+const JSON_SEND_BYTES = 3 * 1024 * 1024;
+/** Sending 25 MB takes longer than the small calls. */
+const SEND_TIMEOUT_MS = 120_000;
 
 export const GMAIL_SCOPES = [
   "openid",
@@ -90,6 +97,7 @@ export const META_HEADERS = [
   "Message-ID",
   "In-Reply-To",
   "References",
+  "X-Lift-Message-Id",
 ] as const;
 
 const ATTEMPTS = 4;
@@ -186,6 +194,22 @@ function emailFromIdToken(idToken: string | undefined, clientId: string, nowMs: 
   return c.email.toLowerCase();
 }
 
+/** Google's two-part upload: the JSON metadata, then the raw message. */
+function multipart(metadata: object, raw: Buffer): { contentType: string; body: Buffer } {
+  const boundary = `lift-${randomUUID()}`;
+  return {
+    contentType: `multipart/related; boundary=${boundary}`,
+    body: Buffer.concat([
+      Buffer.from(
+        `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n` +
+          `${JSON.stringify(metadata)}\r\n--${boundary}\r\nContent-Type: message/rfc822\r\n\r\n`,
+      ),
+      raw,
+      Buffer.from(`\r\n--${boundary}--\r\n`),
+    ]),
+  };
+}
+
 function backoff(attempt: number): number {
   return 500 * 2 ** (attempt - 1) + Math.floor(Math.random() * 250);
 }
@@ -201,6 +225,7 @@ export function createGmailGateway(config: GmailConfig): MailboxGateway {
     limit?: number;
     /** false for calls that must never be repeated (send): one attempt only. */
     retry?: boolean;
+    timeoutMs?: number;
   }
 
   /** One HTTP exchange with retries on 429, 5xx and no answer; returns status and parsed JSON. */
@@ -213,7 +238,10 @@ export function createGmailGateway(config: GmailConfig): MailboxGateway {
     for (let attempt = 1; ; attempt++) {
       let response: Response;
       try {
-        response = await doFetch(url, { ...init, signal: AbortSignal.timeout(timeoutMs) });
+        response = await doFetch(url, {
+          ...init,
+          signal: AbortSignal.timeout(options.timeoutMs ?? timeoutMs),
+        });
       } catch {
         if (attempt >= attempts) throw new GmailError("unavailable", "Google did not answer");
         await sleep(backoff(attempt));
@@ -292,12 +320,22 @@ export function createGmailGateway(config: GmailConfig): MailboxGateway {
         method?: string;
         query?: URLSearchParams;
         json?: unknown;
+        /** A body that isn't JSON, sent to the upload address. */
+        upload?: { contentType: string; body: Buffer };
         limit?: number;
         retry?: boolean;
+        timeoutMs?: number;
       } = {},
     ): Promise<{ status: number; body: unknown }> {
       const qs = init.query?.toString();
-      const url = `${API}/${path}${qs ? `?${qs}` : ""}`;
+      const url = `${init.upload ? UPLOAD_API : API}/${path}${qs ? `?${qs}` : ""}`;
+      const contentType =
+        init.upload?.contentType ?? (init.json === undefined ? null : "application/json");
+      const body = init.upload
+        ? new Uint8Array(init.upload.body)
+        : init.json === undefined
+          ? undefined
+          : JSON.stringify(init.json);
       for (let retried = false; ; retried = true) {
         // The first call uses a cached token; after a 401 a fresh one is fetched once.
         const token = await accessToken(retried);
@@ -307,11 +345,11 @@ export function createGmailGateway(config: GmailConfig): MailboxGateway {
             method: init.method ?? "GET",
             headers: {
               authorization: `Bearer ${token}`,
-              ...(init.json === undefined ? {} : { "content-type": "application/json" }),
+              ...(contentType ? { "content-type": contentType } : {}),
             },
-            body: init.json === undefined ? undefined : JSON.stringify(init.json),
+            body,
           },
-          { limit: init.limit, retry: init.retry },
+          { limit: init.limit, retry: init.retry, timeoutMs: init.timeoutMs },
         );
         if (r.status === 401 && !retried) continue;
         if (r.status === 404) throw new GmailError("not_found", "not found in Gmail", 404);
@@ -449,12 +487,19 @@ export function createGmailGateway(config: GmailConfig): MailboxGateway {
       async send(raw, threadId): Promise<SentMessage> {
         // Never retried here: after a timeout Gmail may have sent it. The
         // worker looks it up by Message-ID (findByMessageId) before trying again.
-        const r = await api("messages/send", {
-          method: "POST",
-          retry: false,
-          limit: SMALL_ANSWER_BYTES,
-          json: { raw: raw.toString("base64url"), ...(threadId ? { threadId } : {}) },
-        });
+        const once = { method: "POST", retry: false, timeoutMs: SEND_TIMEOUT_MS } as const;
+        const thread = threadId ? { threadId } : {};
+        const r =
+          raw.length <= JSON_SEND_BYTES
+            ? await api("messages/send", {
+                ...once,
+                json: { raw: raw.toString("base64url"), ...thread },
+              })
+            : await api("messages/send", {
+                ...once,
+                query: new URLSearchParams({ uploadType: "multipart" }),
+                upload: multipart(thread, raw),
+              });
         return parse(msgRef, r.body, "send");
       },
     };

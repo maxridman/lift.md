@@ -66,3 +66,21 @@ export async function selectActiveUserEmail(db: DbExecutor, id: string): Promise
     .where(and(eq(user.id, id), isNull(user.deactivatedAt)));
   return row?.email ?? null;
 }
+
+/** Name, lowercased sign-in email and phone of active users (mail signatures, ADR-065). */
+export async function selectActiveContacts(
+  db: DbExecutor,
+  ids: readonly string[],
+): Promise<{ id: string; name: string; email: string; phone: string | null }[]> {
+  if (ids.length === 0) return [];
+  return db
+    .select({
+      id: user.id,
+      name: user.name,
+      email: sql<string>`lower(${user.email})`,
+      phone: user.phoneNumber,
+    })
+    .from(user)
+    .where(and(inArray(user.id, [...ids]), isNull(user.deactivatedAt)))
+    .orderBy(user.name, user.id);
+}

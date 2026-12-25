@@ -110,8 +110,8 @@ describeWithDb("mail schema guards", () => {
     const t = await thread(box.id);
     const id = newId();
     await db.execute(sql`INSERT INTO mail.outgoing
-        (id, thread_id, mailbox_id, requested_by, to_addresses, body, with_signature)
-      VALUES (${id}, ${t}, ${box.id}, ${ownerId}, ARRAY['c@example.com'], 'Hi', true)`);
+        (id, thread_id, mailbox_id, requested_by, kind, subject, to_addresses, body, with_signature)
+      VALUES (${id}, ${t}, ${box.id}, ${ownerId}, 'reply', 'Re: Hi', ARRAY['c@example.com'], 'Hi', true)`);
     await db.execute(
       sql`UPDATE mail.outgoing SET status = 'failed', error_code = 'unavailable' WHERE id = ${id}`,
     );
@@ -127,14 +127,60 @@ describeWithDb("mail schema guards", () => {
     );
   });
 
+  it("keeps a discarded message final, and a sent one when its quoted message goes", async () => {
+    const box = mailbox("discard@lift.md", "shared", null);
+    await db.execute(box.insert);
+    const t = await thread(box.id);
+    const m = newId();
+    await db.execute(message(t, box.id, m));
+    const add = (id: string) => sql`INSERT INTO mail.outgoing
+        (id, thread_id, mailbox_id, requested_by, kind, subject, source_message_id, to_addresses, body, with_signature)
+      VALUES (${id}, ${t}, ${box.id}, ${ownerId}, 'reply', 'Re: Hi', ${m}, ARRAY['c@example.com'], 'Hi', true)`;
+    const dropped = newId();
+    const sent = newId();
+    await db.execute(add(dropped));
+    await db.execute(add(sent));
+    // Only a failed message can be discarded.
+    expect(
+      await state(sql`UPDATE mail.outgoing SET status = 'discarded' WHERE id = ${dropped}`),
+    ).toBe("23514");
+    await db.execute(sql`UPDATE mail.outgoing SET status = 'failed' WHERE id = ${dropped}`);
+    await db.execute(sql`UPDATE mail.outgoing SET status = 'discarded' WHERE id = ${dropped}`);
+    expect(await state(sql`UPDATE mail.outgoing SET status = 'queued' WHERE id = ${dropped}`)).toBe(
+      "23514",
+    );
+    await db.execute(
+      sql`UPDATE mail.outgoing SET status = 'sent', sent_at = now(), gmail_id = 'g9' WHERE id = ${sent}`,
+    );
+    await db.execute(sql`DELETE FROM mail.message WHERE id = ${m}`);
+    const { rows } = await db.execute<{ n: number }>(sql`
+      SELECT count(*)::int AS n FROM mail.outgoing
+       WHERE id IN (${dropped}, ${sent}) AND source_message_id IS NULL`);
+    expect(rows[0]?.n).toBe(2);
+  });
+
+  it("ties replies to a conversation and new messages to none", async () => {
+    const box = mailbox("kinds@lift.md", "shared", null);
+    await db.execute(box.insert);
+    const t = await thread(box.id);
+    const add = (kind: string, threadId: string | null) =>
+      state(sql`INSERT INTO mail.outgoing
+          (id, thread_id, mailbox_id, requested_by, kind, subject, to_addresses, body, with_signature)
+        VALUES (${newId()}, ${threadId}, ${box.id}, ${ownerId}, ${kind}, 'Hi', ARRAY['c@example.com'], 'Hi', true)`);
+    expect(await add("new", t)).toBe("23514");
+    expect(await add("reply", null)).toBe("23514");
+    expect(await add("chat", t)).toBe("23514");
+    expect(await add("new", null)).not.toBe("23514");
+  });
+
   it("only takes a new reply as queued", async () => {
     const box = mailbox("queue@lift.md", "shared", null);
     await db.execute(box.insert);
     const t = await thread(box.id);
     expect(
       await state(sql`INSERT INTO mail.outgoing
-          (id, thread_id, mailbox_id, requested_by, to_addresses, body, with_signature, status, sent_at)
-        VALUES (${newId()}, ${t}, ${box.id}, ${ownerId}, ARRAY['c@example.com'], 'Hi', true, 'sent', now())`),
+          (id, thread_id, mailbox_id, requested_by, kind, subject, to_addresses, body, with_signature, status, sent_at)
+        VALUES (${newId()}, ${t}, ${box.id}, ${ownerId}, 'reply', 'Re: Hi', ARRAY['c@example.com'], 'Hi', true, 'sent', now())`),
     ).toBe("23514");
   });
 

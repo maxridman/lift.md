@@ -4,6 +4,7 @@ import type { DbExecutor } from "@/platform/db/transaction";
 
 import { GLOBAL_ADMIN } from "../catalog";
 import { selectPermissionHolders, selectStaff } from "../db/holders";
+import { selectActiveContacts } from "../db/users";
 
 /**
  * Ids of the active users who hold `permission` (for notifications, M2
@@ -65,4 +66,35 @@ export async function listTeamMembers(
   if (!team?.readers.some((p) => can(ctx, p))) throw new Forbidden(team?.readers[0]);
   const rows = await selectStaff(db, team.member, (deps.now ?? (() => new Date()))());
   return rows.filter((r) => r.roleCode !== GLOBAL_ADMIN);
+}
+
+export interface StaffContact {
+  id: string;
+  name: string;
+  email: string;
+  phone: string | null;
+}
+
+/** The signed-in user's own name, email and phone (their mail signature, ADR-065). */
+export async function getOwnContact(
+  db: DbExecutor,
+  ctx: ActorContext,
+): Promise<StaffContact | null> {
+  authorize(ctx, "identity.self.manage");
+  if (ctx.kind !== "user") return null;
+  return (await selectActiveContacts(db, [ctx.userId]))[0] ?? null;
+}
+
+/**
+ * Contacts of everyone who may connect a mailbox, for the page where a Global
+ * Admin sets each address's signature (`mail.signature.manage`, ADR-065).
+ */
+export async function listMailContacts(
+  db: DbExecutor,
+  ctx: ActorContext,
+  deps: { now?: () => Date } = {},
+): Promise<StaffContact[]> {
+  authorize(ctx, "mail.signature.manage");
+  const now = (deps.now ?? (() => new Date()))();
+  return selectActiveContacts(db, await selectPermissionHolders(db, "mail.connect", now));
 }

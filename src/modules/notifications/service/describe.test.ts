@@ -54,6 +54,7 @@ const SAMPLE: Record<string, Record<string, string | number>> = {
     title: "Show the phone",
     status: "planned",
   },
+  "mail.send.failed": { mailboxId: ID, threadId: ID },
   "tasks.task.assigned": { taskId: ID, title: "Check the door" },
   "tasks.task.done": { taskId: ID, title: "Check the door" },
   "tasks.task.reassigned": { taskId: ID, title: "Check the door" },

@@ -146,12 +146,29 @@ function fitHtml(html: string): string {
   return capBytes(sanitizeEmailHtml(end > 0 ? cut.slice(0, end + 1) : ""), BODY_CAP);
 }
 
-/** The bytes of one attachment, found again by its position (`ParsedAttachment.part`). */
-export async function attachmentBytes(raw: Buffer, part: number): Promise<Buffer | null> {
-  const email = await PostalMime.parse(raw, { attachmentEncoding: "arraybuffer" });
-  const a = email.attachments[part];
-  if (!a) return null;
-  return typeof a.content === "string"
-    ? Buffer.from(a.content)
-    : Buffer.from(a.content instanceof ArrayBuffer ? new Uint8Array(a.content) : a.content);
+/** The bytes of some attachments, found again by their positions (`ParsedAttachment.part`). */
+export async function attachmentParts(
+  raw: Buffer,
+  parts: readonly number[],
+): Promise<Map<number, Buffer>> {
+  const email = await PostalMime.parse(raw, {
+    attachmentEncoding: "arraybuffer",
+    maxNestingDepth: 50,
+  });
+  const out = new Map<number, Buffer>();
+  for (const part of new Set(parts)) {
+    const content = email.attachments[part]?.content;
+    if (content === undefined) continue;
+    out.set(
+      part,
+      typeof content === "string" ? Buffer.from(content) : Buffer.from(new Uint8Array(content)),
+    );
+  }
+  return out;
+}
+
+/** The position in a stored `gmail_attachment_id` ("part:3"), or null. */
+export function partOf(gmailAttachmentId: string | null): number | null {
+  const n = /^part:(\d{1,4})$/.exec(gmailAttachmentId ?? "")?.[1];
+  return n === undefined ? null : Number(n);
 }

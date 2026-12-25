@@ -32,6 +32,16 @@ const box = (over: Partial<MailboxItem> = {}): MailboxItem => ({
   ...over,
 });
 
+const OUTGOING = { outgoing: [], retry: vi.fn(), discard: vi.fn() };
+const THREAD = {
+  ...OUTGOING,
+  attachments: { request: vi.fn(), statuses: vi.fn(), save: vi.fn() },
+  saveTargets: [],
+  sender: null,
+  canAttach: false,
+  send: vi.fn(),
+};
+
 const ok = () =>
   vi.fn().mockResolvedValue({ ok: true, data: { url: "https://accounts.google.com/x" } });
 
@@ -44,6 +54,7 @@ describe("MailAccountsScreen", () => {
         <MailAccountsScreen
           mode="off"
           mailboxes={[]}
+          signatures={{}}
           canConnect
           result={null}
           connect={ok()}
@@ -65,6 +76,7 @@ describe("MailAccountsScreen", () => {
         <MailAccountsScreen
           mode="fake"
           mailboxes={[]}
+          signatures={{}}
           canConnect
           result={null}
           connect={connect}
@@ -90,6 +102,7 @@ describe("MailAccountsScreen", () => {
             box({ status: "error", errorCode: "address_mismatch" }),
             box({ id: "b2", kind: "shared", address: "office@lift.md" }),
           ]}
+          signatures={{}}
           canConnect
           result="connecting"
           connect={ok()}
@@ -98,7 +111,7 @@ describe("MailAccountsScreen", () => {
         />
       </ToastProvider>,
     );
-    expect(screen.getByText("ion@lift.md")).toBeTruthy();
+    expect(screen.getAllByText("ion@lift.md").length).toBeGreaterThan(0);
     expect(screen.getByText(/Google gave access/)).toBeTruthy();
     expect(screen.getAllByText("office@lift.md").length).toBeGreaterThan(0);
     expect(screen.getByText(/different account/)).toBeTruthy();
@@ -172,24 +185,28 @@ describe("MailInboxScreen", () => {
 
   it("links back to the newest page when paged", () => {
     renderWithIntl(
-      <MailInboxScreen
-        mailboxes={[
-          {
-            id: "m1",
-            kind: "personal",
-            address: "ana@lift.md",
-            displayName: null,
-            status: "active",
-            unread: 0,
-          },
-        ]}
-        mailboxId="m1"
-        folder="sent"
-        q=""
-        paged
-        threads={[thread({ unread: 0 })]}
-        nextCursor={null}
-      />,
+      <ToastProvider>
+        <MailInboxScreen
+          {...OUTGOING}
+          mailboxes={[
+            {
+              id: "m1",
+              kind: "personal",
+              address: "ana@lift.md",
+              displayName: null,
+              status: "active",
+              unread: 0,
+              canWork: true,
+            },
+          ]}
+          mailboxId="m1"
+          folder="sent"
+          q=""
+          paged
+          threads={[thread({ unread: 0 })]}
+          nextCursor={null}
+        />
+      </ToastProvider>,
     );
     expect(screen.getByRole("link", { name: "Newer" }).getAttribute("href")).not.toContain(
       "cursor",
@@ -199,23 +216,27 @@ describe("MailInboxScreen", () => {
 
   it("opens folders and mailboxes in a left panel from the menu button (phones)", async () => {
     renderWithIntl(
-      <MailInboxScreen
-        mailboxes={[
-          {
-            id: "m1",
-            kind: "personal",
-            address: "ana@lift.md",
-            displayName: null,
-            status: "active",
-            unread: 0,
-          },
-        ]}
-        mailboxId="m1"
-        folder="inbox"
-        q=""
-        threads={[]}
-        nextCursor={null}
-      />,
+      <ToastProvider>
+        <MailInboxScreen
+          {...OUTGOING}
+          mailboxes={[
+            {
+              id: "m1",
+              kind: "personal",
+              address: "ana@lift.md",
+              displayName: null,
+              status: "active",
+              unread: 0,
+              canWork: true,
+            },
+          ]}
+          mailboxId="m1"
+          folder="inbox"
+          q=""
+          threads={[]}
+          nextCursor={null}
+        />
+      </ToastProvider>,
     );
     await userEvent.click(screen.getByRole("button", { name: "Folders and mailboxes" }));
     const panel = await screen.findByRole("dialog", { name: "Mail" });
@@ -225,45 +246,53 @@ describe("MailInboxScreen", () => {
 
   it("offers to connect when the user has no mailbox", () => {
     renderWithIntl(
-      <MailInboxScreen
-        mailboxes={[]}
-        mailboxId={null}
-        folder="inbox"
-        q=""
-        threads={[]}
-        nextCursor={null}
-      />,
+      <ToastProvider>
+        <MailInboxScreen
+          {...OUTGOING}
+          mailboxes={[]}
+          mailboxId={null}
+          folder="inbox"
+          q=""
+          threads={[]}
+          nextCursor={null}
+        />
+      </ToastProvider>,
     );
     expect(screen.getByText("No mailbox connected yet")).toBeTruthy();
   });
 
   it("lists threads with unread marks, client badges and a domain highlight", () => {
     renderWithIntl(
-      <MailInboxScreen
-        mailboxes={[
-          {
-            id: "m1",
-            kind: "personal",
-            address: "ana@lift.md",
-            displayName: null,
-            status: "active",
-            unread: 3,
-          },
-          {
-            id: "m2",
-            kind: "shared",
-            address: "office@lift.md",
-            displayName: "Office",
-            status: "active",
-            unread: 0,
-          },
-        ]}
-        mailboxId="m1"
-        folder="inbox"
-        q=""
-        threads={[thread(), thread({ id: "t2", subject: "Other", unread: 0, domainOnly: true })]}
-        nextCursor="1764576000000_0194f1c2-0000-7000-8000-0000000000b1"
-      />,
+      <ToastProvider>
+        <MailInboxScreen
+          {...OUTGOING}
+          mailboxes={[
+            {
+              id: "m1",
+              kind: "personal",
+              address: "ana@lift.md",
+              displayName: null,
+              status: "active",
+              unread: 3,
+              canWork: true,
+            },
+            {
+              id: "m2",
+              kind: "shared",
+              address: "office@lift.md",
+              displayName: "Office",
+              status: "active",
+              unread: 0,
+              canWork: true,
+            },
+          ]}
+          mailboxId="m1"
+          folder="inbox"
+          q=""
+          threads={[thread(), thread({ id: "t2", subject: "Other", unread: 0, domainOnly: true })]}
+          nextCursor="1764576000000_0194f1c2-0000-7000-8000-0000000000b1"
+        />
+      </ToastProvider>,
     );
     expect(screen.getAllByText("My Mailbox").length).toBeGreaterThan(0);
     // One dropdown chooses the mailbox (Max, 2026-12-13).
@@ -299,7 +328,13 @@ describe("MailThreadScreen", () => {
   const detail = (over: Partial<ThreadDetail> = {}): ThreadDetail => ({
     id: "0194f1c2-0000-7000-8000-0000000000c1",
     subject: "Lift oprit",
-    mailbox: { id: "m1", kind: "personal", label: "My Mailbox" },
+    mailbox: {
+      id: "m1",
+      kind: "personal",
+      label: "My Mailbox",
+      address: "ana@lift.md",
+      active: true,
+    },
     clients: [{ id: "c1", name: "Dacia 23", match: "domain" }],
     canWork: true,
     messages: [
@@ -321,6 +356,7 @@ describe("MailThreadScreen", () => {
             mimeType: "application/pdf",
             sizeBytes: 2048,
             inline: false,
+            contentId: null,
             state: "remote",
           },
           {
@@ -329,6 +365,7 @@ describe("MailThreadScreen", () => {
             mimeType: "application/x-msdownload",
             sizeBytes: 10,
             inline: false,
+            contentId: null,
             state: "blocked",
           },
         ],
@@ -341,14 +378,15 @@ describe("MailThreadScreen", () => {
     const change = ok();
     renderWithIntl(
       <ToastProvider>
-        <MailThreadScreen thread={detail()} change={change} showClientLinks />
+        <MailThreadScreen {...THREAD} thread={detail()} change={change} showClientLinks />
       </ToastProvider>,
     );
     await vi.waitFor(() =>
       expect(change).toHaveBeenCalledWith({ threadId: detail().id, action: "read" }),
     );
     expect(screen.getByText("Dacia 23 (same domain, check)")).toBeTruthy();
-    expect(screen.getByText("act.pdf")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Open act.pdf" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Open run.exe" })).toBeNull();
     expect(screen.getByText("Blocked: program file")).toBeTruthy();
     const frame = document.querySelector("iframe")!;
     expect(frame.getAttribute("srcdoc")).not.toContain(' src="https://t.example');
@@ -365,6 +403,7 @@ describe("MailThreadScreen", () => {
     renderWithIntl(
       <ToastProvider>
         <MailThreadScreen
+          {...THREAD}
           thread={detail({ canWork: false })}
           change={change}
           showClientLinks={false}

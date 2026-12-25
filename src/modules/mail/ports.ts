@@ -167,3 +167,17 @@ export interface ClientAddressBook {
 export interface StaffDirectory {
   ownEmail(db: DbExecutor, ctx: ActorContext): Promise<string | null>;
 }
+
+/** A person as their signature shows them. */
+export interface MailContact {
+  name: string;
+  email: string;
+  phone: string | null;
+}
+
+/** Names and phones for signatures and the From line (identity). */
+export interface StaffContacts {
+  own(db: DbExecutor, ctx: ActorContext): Promise<MailContact | null>;
+  /** Everyone who may connect a mailbox; needs `mail.signature.manage`. */
+  all(db: DbExecutor, ctx: ActorContext): Promise<MailContact[]>;
+}

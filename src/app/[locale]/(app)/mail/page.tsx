@@ -4,13 +4,20 @@ import { setRequestLocale } from "next-intl/server";
 import { z } from "zod";
 
 import { currentActor } from "@/modules/identity";
-import { FOLDERS, type Folder, listInboxMailboxes, listThreads } from "@/modules/mail";
+import {
+  FOLDERS,
+  type Folder,
+  listInboxMailboxes,
+  listOutgoing,
+  listThreads,
+} from "@/modules/mail";
 import { MailInboxScreen } from "@/modules/mail/ui/inbox-screen";
 import { can } from "@/platform/actor";
 import { getDb } from "@/platform/db";
 import { newId } from "@/platform/ids";
 
-import { clientNames, threadItem } from "./_lib";
+import { clientNames, outgoingEntry, threadItem } from "./_lib";
+import { discardMailAction, retryMailAction } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -47,6 +54,7 @@ export default async function MailPage({
         cursor: isCursor(sp.cursor) ? sp.cursor : undefined,
       })
     : { items: [], nextCursor: null };
+  const outgoing = chosen ? await listOutgoing(db, actor, { mailboxId: chosen.id }) : [];
   const names = await clientNames(
     db,
     actor,
@@ -61,6 +69,9 @@ export default async function MailPage({
       paged={isCursor(sp.cursor)}
       threads={page.items.map((i) => threadItem(i, names))}
       nextCursor={page.nextCursor}
+      outgoing={outgoing.map(outgoingEntry)}
+      retry={retryMailAction}
+      discard={discardMailAction}
     />
   );
 }

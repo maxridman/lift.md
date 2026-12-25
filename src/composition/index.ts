@@ -33,8 +33,8 @@ import {
 } from "@/modules/companydir";
 import type { BackupArchive } from "@/modules/backups";
 import type { FileAccess, MalwareScanner, ObjectStorage, PdfRenderer } from "@/modules/documents";
-import { getOwnEmail } from "@/modules/identity";
-import type { ClientAddressBook, ConnectDeps, MailboxGateway } from "@/modules/mail";
+import { getOwnContact, getOwnEmail, listMailContacts } from "@/modules/identity";
+import type { ClientAddressBook, ConnectDeps, MailboxGateway, StaffContacts } from "@/modules/mail";
 import type { Mailer, SmsGatewayFactory } from "@/modules/notifications";
 import {
   type CompanyLookup,
@@ -328,6 +328,9 @@ export const clientAddressBook: ClientAddressBook = {
 
 /** The signed-in user's own address for personal mailboxes (ADR-065). */
 export const staffDirectory: ConnectDeps["staff"] = { ownEmail: getOwnEmail };
+
+/** Names and phones for mail signatures and the From line (ADR-065). */
+export const staffContacts: StaffContacts = { own: getOwnContact, all: listMailContacts };
 
 /**
  * What a request needs to connect a mailbox: the sealing box, the consent-URL

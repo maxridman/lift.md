@@ -72,7 +72,7 @@ export type UploadType =
 
 const MB = 1024 * 1024;
 
-const TYPES: Record<
+export const TYPES: Record<
   UploadType,
   { mime: string; extensions: readonly string[]; sniffed: readonly string[]; maxBytes: number }
 > = {
@@ -206,13 +206,13 @@ export const beginUploadSchema = z.object({
 
 export const fileIdSchema = z.object({ fileId: z.uuid() });
 
-function typeOfName(name: string, allowed: readonly UploadType[]): UploadType | undefined {
+export function typeOfName(name: string, allowed: readonly UploadType[]): UploadType | undefined {
   const extension = /\.([A-Za-z0-9]{1,8})$/.exec(name)?.[1]?.toLowerCase();
   if (!extension) return undefined;
   return allowed.find((type) => TYPES[type].extensions.includes(extension));
 }
 
-const ownerModuleSchema = z.string().regex(/^[a-z]{2,32}$/);
+export const ownerModuleSchema = z.string().regex(/^[a-z]{2,32}$/);
 
 export interface BegunUpload {
   fileId: string;
@@ -302,7 +302,7 @@ async function ownUpload(db: DbExecutor, ctx: ActorContext, fileId: string, owne
 }
 
 /** To the uploader a file is verified once it is servable: checked and scanned (ADR-063). */
-function statusOf(row: { uploadStatus: string; scanStatus: string }): UploadState["status"] {
+export function statusOf(row: { uploadStatus: string; scanStatus: string }): UploadState["status"] {
   if (row.uploadStatus !== "verified") return row.uploadStatus as UploadState["status"];
   if (row.scanStatus === "infected") return "rejected";
   return row.scanStatus === "not_scanned" ? "pending" : "verified";

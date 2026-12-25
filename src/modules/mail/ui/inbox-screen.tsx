@@ -9,6 +9,7 @@ import {
   Mail,
   Menu,
   Paperclip,
+  PenLine,
   Search,
   Send,
   Settings,
@@ -32,7 +33,15 @@ import {
   Select,
 } from "@/ui";
 
-import { FOLDER_TABS, type FolderTab, type InboxMailboxItem, type ThreadItem } from "./types";
+import { OutgoingList } from "./outgoing-list";
+import {
+  FOLDER_TABS,
+  type FolderTab,
+  type InboxMailboxItem,
+  type OutgoingEntry,
+  type ThreadItem,
+} from "./types";
+import type { MailAction } from "./use-mail-action";
 
 const FOLDER_ICONS: Record<FolderTab, LucideIcon> = {
   inbox: Inbox,
@@ -55,6 +64,9 @@ export function MailInboxScreen({
   paged = false,
   threads,
   nextCursor,
+  outgoing,
+  retry,
+  discard,
 }: {
   mailboxes: InboxMailboxItem[];
   mailboxId: string | null;
@@ -64,6 +76,10 @@ export function MailInboxScreen({
   paged?: boolean;
   threads: ThreadItem[];
   nextCursor: string | null;
+  /** Messages on their way or not sent. */
+  outgoing: OutgoingEntry[];
+  retry: MailAction;
+  discard: MailAction;
 }) {
   const t = useTranslations("mail.inbox");
   const tn = useTranslations("nav");
@@ -176,6 +192,13 @@ export function MailInboxScreen({
             </Link>
           </div>
 
+          <OutgoingList
+            items={outgoing}
+            canWork={current.canWork}
+            retry={retry}
+            discard={discard}
+          />
+
           <Card padding="none">
             <div className="flex h-10 items-center justify-between gap-2 border-b border-border px-4">
               <span className="text-sm min-w-0 truncate">
@@ -261,6 +284,17 @@ function MailRail({
           router.push(href({ mailbox: id, folder: "inbox", q: null, cursor: null }));
         }}
       />
+
+      {current.canWork && current.status === "active" ? (
+        <Link
+          href={`/mail/compose?mailbox=${current.id}`}
+          className={cn(buttonVariants({ variant: "primary" }), "w-full")}
+          onClick={onNavigate}
+        >
+          <PenLine aria-hidden className="size-4" />
+          {t("compose")}
+        </Link>
+      ) : null}
 
       <nav aria-label={t("folderNav")}>
         <ul className="flex flex-col">

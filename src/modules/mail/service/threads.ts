@@ -8,8 +8,8 @@
 import { z } from "zod";
 
 import { recordAudit } from "@/modules/audit";
-import { type ActorContext, authorize, can } from "@/platform/actor";
-import type { Db, DbExecutor } from "@/platform/db/transaction";
+import { type ActorContext, authorize } from "@/platform/actor";
+import type { Db } from "@/platform/db/transaction";
 import { emit } from "@/platform/outbox";
 import { Forbidden, NotFound } from "@/platform/problem";
 
@@ -17,39 +17,13 @@ import * as mq from "../db/mailboxes";
 import * as q from "../db/threads";
 import type { MailboxKind } from "../engine/model";
 import { gatewayErrorCode } from "../ports";
+import { authorizeAny, canWork, readableMailbox, readableMailboxes } from "./access";
 import { THREAD_MODIFIED } from "./events";
 import { secretContext, type WorkerDeps } from "./mailboxes";
 
 export { FOLDERS, type Folder } from "../db/threads";
 
 const PAGE = 50;
-
-function authorizeAny(ctx: ActorContext, ...permissions: Parameters<typeof can>[1][]) {
-  if (!permissions.some((p) => can(ctx, p))) throw new Forbidden(permissions.join("|"));
-}
-
-/** May this actor read the mailbox? Personal: its owner; shared: a member with `mail.inbox.read`. */
-async function canRead(db: DbExecutor, ctx: ActorContext, m: mq.MailboxRow): Promise<boolean> {
-  if (ctx.kind !== "user" || m.status === "disconnected") return false;
-  if (m.kind === "personal") return m.ownerId === ctx.userId && can(ctx, "mail.connect");
-  return can(ctx, "mail.inbox.read") && (await mq.isMember(db, m.id, ctx.userId));
-}
-
-async function readableMailbox(db: DbExecutor, ctx: ActorContext, mailboxId: string) {
-  const m = await mq.selectMailbox(db, mailboxId);
-  if (!m || !(await canRead(db, ctx, m))) throw new NotFound();
-  return m;
-}
-
-/** The mailboxes whose mail this user reads: their own and the shared inboxes they belong to. */
-async function readableMailboxes(db: DbExecutor, ctx: ActorContext) {
-  if (ctx.kind !== "user") return [];
-  const rows = await mq.selectMailboxesOf(db, ctx.userId);
-  const out: mq.MailboxRow[] = [];
-  // The same rule as canRead, so the list and the single-mailbox check never drift.
-  for (const m of rows) if (await canRead(db, ctx, m)) out.push(m);
-  return out;
-}
 
 export interface InboxMailbox {
   id: string;
@@ -58,6 +32,7 @@ export interface InboxMailbox {
   displayName: string | null;
   status: string;
   unread: number;
+  canWork: boolean;
 }
 
 /** The user's mailboxes for the inbox picker and the menu, with unread inbox threads. */
@@ -76,6 +51,7 @@ export async function listInboxMailboxes(db: Db, ctx: ActorContext): Promise<Inb
       displayName: b.displayName,
       status: b.status,
       unread: unread.get(b.id) ?? 0,
+      canWork: canWork(ctx, b),
     }))
     .sort((a, b) =>
       a.kind === b.kind ? a.address.localeCompare(b.address) : a.kind === "personal" ? -1 : 1,
@@ -181,7 +157,13 @@ export async function listClientThreads(
 
 export interface ThreadView {
   id: string;
-  mailbox: { id: string; kind: MailboxKind; address: string; displayName: string | null };
+  mailbox: {
+    id: string;
+    kind: MailboxKind;
+    address: string;
+    displayName: string | null;
+    status: string;
+  };
   subject: string;
   status: string | null;
   assigneeId: string | null;
@@ -236,6 +218,7 @@ export async function getThread(
       kind: m.kind as MailboxKind,
       address: m.address,
       displayName: m.displayName,
+      status: m.status,
     },
     subject: t.subject,
     status: t.status,
@@ -269,11 +252,6 @@ export async function getThread(
         })),
     })),
   };
-}
-
-/** Changing a mailbox's mail: its owner, or for a shared inbox a member with `mail.inbox.work`. */
-function canWork(ctx: ActorContext, m: mq.MailboxRow): boolean {
-  return m.kind === "personal" ? can(ctx, "mail.connect") : can(ctx, "mail.inbox.work");
 }
 
 export const THREAD_ACTIONS = ["read", "unread", "archive", "inbox", "trash", "untrash"] as const;
