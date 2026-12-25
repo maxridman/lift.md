@@ -25,15 +25,23 @@ import { LOCALES, updateUserSchema } from "../schemas";
 
 type Values = z.input<typeof updateUserSchema>;
 
-/** Name, phone and language. The email is the login and is not edited here. */
+/** Name, sign-in email, phone and language. Nobody changes their own email here. */
 export function EditUserDrawer({
   open,
   onOpenChange,
   user,
+  isSelf,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  user: { id: string; name: string; phoneNumber: string | null; locale: "ro" | "ru" | "en" };
+  user: {
+    id: string;
+    name: string;
+    email: string;
+    phoneNumber: string | null;
+    locale: "ro" | "ru" | "en";
+  };
+  isSelf: boolean;
 }) {
   const t = useTranslations("users");
   const tu = useTranslations("ui");
@@ -43,6 +51,7 @@ export function EditUserDrawer({
   const defaults: Values = {
     userId: user.id,
     name: user.name,
+    email: user.email,
     phoneNumber: user.phoneNumber ?? "",
     locale: user.locale,
   };
@@ -51,6 +60,7 @@ export function EditUserDrawer({
     defaultValues: defaults,
   });
   const dirty = form.formState.isDirty;
+  const emailTouched = Boolean(form.formState.dirtyFields.email);
 
   useEffect(() => {
     if (!open) form.reset(defaults);
@@ -80,7 +90,11 @@ export function EditUserDrawer({
         form={form}
         className="flex flex-col gap-field"
         onSubmit={async (values) => {
-          const result = await updateUserAction(values);
+          const result = await updateUserAction({
+            ...values,
+            // Only an email the admin typed: a stale page must not restore an old one.
+            email: emailTouched ? values.email : undefined,
+          });
           if (!result.ok) return report(result.problem, form.setError);
           toast.add({ tone: "success", title: t("saved") });
           form.reset(form.getValues());
@@ -93,6 +107,22 @@ export function EditUserDrawer({
           label={t("name")}
           required
           render={({ invalid, ...f }) => <Input {...f} autoComplete="off" invalid={invalid} />}
+        />
+        <FormField<Values, "email">
+          name="email"
+          label={t("email")}
+          hint={isSelf ? t("emailSelfHint") : t("emailHint")}
+          required
+          render={({ invalid, value, ...f }) => (
+            <Input
+              {...f}
+              value={value ?? ""}
+              type="email"
+              autoComplete="off"
+              readOnly={isSelf}
+              invalid={invalid}
+            />
+          )}
         />
         <FormField<Values, "phoneNumber">
           name="phoneNumber"
