@@ -34,7 +34,8 @@ export async function selectCloseBlockers(db: DbExecutor, month: string): Promis
                         WHERE v.id = s.live_version_id AND v.status NOT IN (${sent}))
                -- e-Factura rejected the latest version: it must be corrected first.
                OR (SELECT v.status FROM billing.statement_version v
-                    WHERE v.statement_id = s.id ORDER BY v.version_no DESC LIMIT 1) = 'rejected')
+                    WHERE v.statement_id = s.id AND v.status <> 'cancelled'
+                    ORDER BY v.version_no DESC LIMIT 1) = 'rejected')
       ) AS not_sent,
       (SELECT count(*)::int FROM billing.invoice i
         WHERE i.period_month = ${month}::date AND i.status = 'draft') AS draft_invoices,

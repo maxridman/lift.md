@@ -58,6 +58,29 @@ export async function markPeriodGenerated(db: DbExecutor, month: string, at: Dat
     });
 }
 
+/**
+ * Back to "not generated" once no statement of the month has a draft or an
+ * approved version left (ADR-104). Returns whether it was reset.
+ */
+export async function resetEmptyPeriod(db: DbExecutor, month: string): Promise<boolean> {
+  const rows = await db
+    .update(billingPeriod)
+    .set({ status: "open", generatedAt: null })
+    .where(
+      and(
+        eq(billingPeriod.month, month),
+        eq(billingPeriod.status, "review"),
+        sql`NOT EXISTS (
+          SELECT 1 FROM billing.statement s
+            JOIN billing.statement_version v ON v.statement_id = s.id
+           WHERE s.period_month = ${month}::date AND s.source = 'period'
+             AND v.status NOT IN ('superseded','cancelled'))`,
+      ),
+    )
+    .returning({ month: billingPeriod.month });
+  return rows.length > 0;
+}
+
 export interface MonthStatementRow {
   id: string;
   contractId: string;
@@ -236,7 +259,7 @@ export async function countMonthStatements(db: DbExecutor, month: string) {
     total_bani: string;
     month_total_bani: string;
   }>(sql`
-    SELECT count(DISTINCT s.id)::int AS statements,
+    SELECT count(DISTINCT s.id) FILTER (WHERE v.id IS NOT NULL)::int AS statements,
            count(*) FILTER (WHERE v.status = 'draft')::int AS drafts,
            count(*) FILTER (WHERE v.status IN ('approved','uploaded','exported','signed','delivered'))::int AS live,
            count(DISTINCT s.id) FILTER (WHERE s.needs_regeneration)::int AS needs_regeneration,
@@ -382,6 +405,7 @@ export async function selectReviewRows(
            (SELECT coalesce(sum((l.calculation->>'baseFeeBani')::bigint - l.net_bani), 0)::text
               FROM billing.statement_line l
              WHERE l.statement_version_id = c.id AND l.kind = 'service_fee'
+               AND l.calculation->'override' IS NULL
                AND (l.calculation->>'idleDays')::int > 0) AS idle_deduction,
            (SELECT count(*)::int FROM billing.statement_line l
              WHERE l.statement_version_id = c.id AND l.kind = 'spare_part') AS parts,

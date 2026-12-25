@@ -56,6 +56,8 @@ export {
 } from "./service/period";
 export { createCorrection } from "./service/correct";
 export { addManualCharge, removeManualCharge } from "./service/manual";
+export { changeLineAmount, resetLineAmount } from "./service/line-amount";
+export { discardDrafts, type DiscardResult } from "./service/discard";
 export {
   BILLING_FILES,
   type Deferral,

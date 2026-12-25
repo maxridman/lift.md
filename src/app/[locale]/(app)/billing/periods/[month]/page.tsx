@@ -18,6 +18,7 @@ import { billingReader, contractLabels, monthParam } from "../../_lib";
 import {
   approveStatementsAction,
   closePeriodAction,
+  discardDraftsAction,
   generatePeriodAction,
   issueInvoicesAction,
   markInvoicesExportedAction,
@@ -64,6 +65,7 @@ export default async function MonthPage({
       canGenerate={can(actor, "billing.statement.generate")}
       canSeeServicing={can(actor, "servicing.read")}
       generate={generatePeriodAction}
+      discard={can(actor, "billing.statement.generate") ? discardDraftsAction : undefined}
       canApprove={
         can(actor, "billing.statement.approve") && can(actor, "billing.statement.generate")
       }

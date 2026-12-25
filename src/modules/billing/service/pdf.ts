@@ -70,7 +70,11 @@ export async function renderStatementPdf(
     contract: document.contract,
     elevators: document.elevators,
     lines: lines.map((l) => {
-      const calc = l.calculation as { billableDays?: number; daysInMonth?: number };
+      const calc = l.calculation as {
+        billableDays?: number;
+        daysInMonth?: number;
+        override?: unknown;
+      };
       return {
         kind: l.kind,
         elevatorId: l.elevatorId,
@@ -78,7 +82,8 @@ export async function renderStatementPdf(
         quantity: l.quantity,
         unit: l.unit,
         netBani: l.netBani,
-        billableDays: calc.billableDays ?? null,
+        // An amount set by hand is not a share of the month: print no "21/31" beside it.
+        billableDays: calc.override ? null : (calc.billableDays ?? null),
         daysInMonth: calc.daysInMonth ?? null,
       };
     }),

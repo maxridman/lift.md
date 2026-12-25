@@ -439,6 +439,7 @@ export async function setMonthlyFee(
           ? { from: before.range.from, monthlyFeeBani: before.monthlyFeeBani.toString() }
           : null,
         after: { from: start, monthlyFeeBani: data.monthlyFeeBani.toString() },
+        ...(data.reason ? { reason: data.reason } : {}),
       });
       await emit(tx, ctx, {
         type: "register.fee.changed.v1",

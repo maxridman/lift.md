@@ -244,6 +244,8 @@ export const setMonthlyFeeSchema = z.object({
   /** First month the fee applies, "YYYY-MM". */
   fromMonth: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
   monthlyFeeBani: baniSchema,
+  /** Kept in the audit row when the caller asks for one (billing, ADR-104). */
+  reason: z.string().trim().min(5).max(500).optional(),
 });
 export const terminateContractSchema = z.object({
   contractId: z.uuid(),

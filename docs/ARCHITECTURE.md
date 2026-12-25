@@ -583,6 +583,7 @@ Regeneration rules:
 - Drafts: regenerated freely; replaced in one transaction (delete draft lines, insert new).
 - Approved or later: never recomputed. When a servicing or register event touches inputs of a locked statement, billing recomputes the hash in the background and sets `statement.inputs_stale = true` with a notification to accounting.
 - Corrections: `billing.createCorrection(statementId, reason)` requires `billing.statement.correct`, reopens the period if closed (requires `billing.period.reopen`), generates version `n+1` as draft with `corrects_version_id`. On approval the previous live version becomes `superseded`. If the previous version was already in e-Factura, the new version is submitted as a correction according to the SFS correction procedure (exact mechanism to be verified; see [DECISIONS.md](DECISIONS.md#open-decisions), OQ-04).
+- A fee line's amount can be set by hand on a draft, for one month (an engine input) or from that month on (the contract's fee); drafts can be deleted with a reason ([ADR-104](DECISIONS.md#adr-104)).
 - Manual lines (`kind = 'manual'`) are allowed only with `billing.statement.manual_line` and always require a reason; they are counted in the "statements needing manual correction" success metric.
 
 ### 5.7 Tests for the engine
