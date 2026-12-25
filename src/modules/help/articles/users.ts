@@ -55,7 +55,7 @@ export const users: HelpArticle = {
         },
         {
           label: "Кнопки страницы",
-          text: "«Изменить» меняет имя, рабочую почту, телефон и язык. Почта это логин: старые ссылки для пароля перестают работать, приглашённому уходит новая ссылка на новый адрес. Свою почту поменять нельзя, а почту Главного Администратора и тех, у кого есть права на зарплату, меняет только Главный Администратор. «Отправить новую ссылку для пароля» есть у приглашённых. «Выйти на всех устройствах» завершает все сеансы активного пользователя и забывает доверенные компьютеры. «Деактивировать» закрывает вход; у деактивированного вместо неё «Активировать снова».",
+          text: "«Изменить» меняет имя, рабочую почту, телефон и язык. Почта это логин: старые ссылки для пароля перестают работать, приглашённому уходит новая ссылка на новый адрес. Свою почту поменять нельзя, а почту Главного Администратора и тех, у кого есть права на зарплату, меняет только Главный Администратор. «Отправить новую ссылку для пароля» есть у приглашённых. «Сбросить пароль» отправляет активному сотруднику письмо со ссылкой на час; старый пароль работает, пока он не задаст новый. Для себя этой кнопки нет: используйте «Забыли пароль?» на странице входа. «Выйти на всех устройствах» завершает все сеансы активного пользователя и забывает доверенные компьютеры. «Деактивировать» закрывает вход; у деактивированного вместо неё «Активировать снова».",
         },
         {
           label: "Сменить роль",
@@ -174,7 +174,7 @@ export const users: HelpArticle = {
         },
         {
           label: "Butoanele paginii",
-          text: "„Editează” schimbă numele, e-mailul de serviciu, telefonul și limba. E-mailul este datul de autentificare: linkurile vechi pentru parolă nu mai funcționează, iar cel invitat primește un link nou la adresa nouă. Propriul e-mail nu se poate schimba, iar pe cel al unui Administrator Global sau al celor cu drepturi pentru salarii îl schimbă doar Administratorul Global. „Trimite un link nou pentru parolă” apare la cei invitați. „Deconectează peste tot” încheie toate sesiunile unui utilizator activ și uită calculatoarele de încredere. „Dezactivează” închide accesul; la un utilizator dezactivat în locul lui este „Reactivează”.",
+          text: "„Editează” schimbă numele, e-mailul de serviciu, telefonul și limba. E-mailul este datul de autentificare: linkurile vechi pentru parolă nu mai funcționează, iar cel invitat primește un link nou la adresa nouă. Propriul e-mail nu se poate schimba, iar pe cel al unui Administrator Global sau al celor cu drepturi pentru salarii îl schimbă doar Administratorul Global. „Trimite un link nou pentru parolă” apare la cei invitați. „Resetează parola” trimite unui angajat activ un e-mail cu un link valabil o oră; parola veche funcționează până o setează pe cea nouă. Pentru dvs. butonul nu apare: folosiți resetarea parolei de pe pagina de autentificare. „Deconectează peste tot” încheie toate sesiunile unui utilizator activ și uită calculatoarele de încredere. „Dezactivează” închide accesul; la un utilizator dezactivat în locul lui este „Reactivează”.",
         },
         {
           label: "Schimbă rolul",
@@ -293,7 +293,7 @@ export const users: HelpArticle = {
         },
         {
           label: "Page buttons",
-          text: "“Edit” changes the name, work email, phone and language. The email is the login: old password links stop working, and an invited user gets a new link at the new address. You can't change your own email, and only the Global Admin changes that of a Global Admin or of someone with payroll permissions. “Send a new password link” is there for invited users. “Sign out everywhere” ends every session of an active user and forgets the computers they trusted. “Deactivate” closes their access; a deactivated user has “Reactivate” instead.",
+          text: "“Edit” changes the name, work email, phone and language. The email is the login: old password links stop working, and an invited user gets a new link at the new address. You can't change your own email, and only the Global Admin changes that of a Global Admin or of someone with payroll permissions. “Send a new password link” is there for invited users. “Reset password” emails an active user a link that works for one hour; the old password works until they set a new one. You don't have the button for yourself: use the password reset on the sign-in page. “Sign out everywhere” ends every session of an active user and forgets the computers they trusted. “Deactivate” closes their access; a deactivated user has “Reactivate” instead.",
         },
         {
           label: "Change role",

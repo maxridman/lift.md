@@ -25,6 +25,7 @@ import {
   reactivateUser,
   removePermissionOverride,
   resendSetPasswordLink,
+  sendPasswordReset,
   setPermissionOverride,
   setUserRole,
   updateUser,
@@ -105,6 +106,15 @@ export async function resendSetPasswordLinkAction(raw: unknown) {
     userIdSchema,
     (ctx, input) => resendSetPasswordLink(getDb(), getAuth(), ctx, input, linkDeps()),
     { ...USERS, name: "identity.resendSetPasswordLink" },
+  );
+}
+
+export async function sendPasswordResetAction(raw: unknown) {
+  return runAction(
+    raw,
+    userIdSchema,
+    (ctx, input) => sendPasswordReset(getDb(), getAuth(), ctx, input, linkDeps()),
+    { ...USERS, name: "identity.sendPasswordReset" },
   );
 }
 

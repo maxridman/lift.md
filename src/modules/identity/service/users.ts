@@ -17,7 +17,7 @@ import { emit } from "@/platform/outbox";
 import { Conflict, Forbidden, NotFound, ValidationFailed } from "@/platform/problem";
 
 import type { Auth } from "../auth/config";
-import { issueSetPasswordLink } from "../auth/set-password";
+import { issueResetPasswordLink, issueSetPasswordLink } from "../auth/set-password";
 import { GLOBAL_ADMIN, isExplicitOnly, roleDefaults, SENSITIVE_PERMISSIONS } from "../catalog";
 import { selectRolePermissions } from "../db/actor";
 import {
@@ -185,14 +185,22 @@ async function guardEmailChange(
   const refuse = (code: string) => new Conflict(code, [{ path: "email", code }]);
   const self = ctx.kind === "user" ? ctx.userId : ctx.onBehalfOf;
   if (self === target.id) throw refuse("self_email");
-  if (can(ctx, MANAGE_ROLES)) return;
+  if (await holdsMoreThan(tx, ctx, target, now)) throw refuse("email_locked");
+}
+
+/** The target holds access a plain user manager couldn't grant, and the actor is one. */
+async function holdsMoreThan(
+  tx: Db,
+  ctx: ActorContext,
+  target: UserRow,
+  now: Date,
+): Promise<boolean> {
+  if (can(ctx, MANAGE_ROLES)) return false;
   const { effective } = await getUser(tx, ctx, target.id, { now: () => now });
-  if (
+  return (
     target.role === GLOBAL_ADMIN ||
     effective.some((code) => code === MANAGE_ROLES || isExplicitOnly(code))
-  ) {
-    throw refuse("email_locked");
-  }
+  );
 }
 
 async function assertGlobalAdminRemains(tx: Db): Promise<void> {
@@ -577,6 +585,45 @@ export async function resendSetPasswordLink(
     return row;
   });
   await issueSetPasswordLink(
+    auth,
+    db,
+    ctx,
+    { userId: target.id, email: target.email, locale: target.locale as "ro" | "ru" | "en" },
+    { box: deps.box, appUrl: deps.appUrl },
+  );
+}
+
+/**
+ * Emails an active user the "Forgot password?" link, for someone who signs in
+ * by phone or can't do it alone. The admin never sees the link; the old
+ * password works until the user sets a new one. Same limits as an email change.
+ */
+export async function sendPasswordReset(
+  db: Db,
+  auth: Auth,
+  ctx: ActorContext,
+  input: z.input<typeof userIdSchema>,
+  deps: LinkDeps,
+): Promise<void> {
+  authorize(ctx, MANAGE);
+  const data = userIdSchema.parse(input);
+  const target = await db.transaction(async (tx) => {
+    const row = await selectStaffUser(tx, data.userId, true);
+    if (!row) throw new NotFound();
+    if (row.deactivatedAt) throw new Conflict("user_deactivated");
+    if (!row.hasPassword) throw new Conflict("password_not_set");
+    refuseSelf(ctx, row.id);
+    if (await holdsMoreThan(tx, ctx, row, deps.now?.() ?? new Date())) {
+      throw new Conflict("reset_locked");
+    }
+    await recordAudit(tx, ctx, {
+      action: "identity.password_reset.send",
+      entityType: "user",
+      entityId: row.id,
+    });
+    return row;
+  });
+  await issueResetPasswordLink(
     auth,
     db,
     ctx,

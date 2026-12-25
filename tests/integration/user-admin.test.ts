@@ -14,6 +14,7 @@ import {
   reactivateUser,
   removePermissionOverride,
   resendSetPasswordLink,
+  sendPasswordReset,
   setPermissionOverride,
   setUserRole,
   updateUser,
@@ -602,6 +603,71 @@ describeWithDb("user administration", () => {
     });
   });
 
+  describe("sending a password reset", () => {
+    const resetsTo = (userId: string) =>
+      count(sql`SELECT count(*) AS n FROM notifications.delivery
+                 WHERE recipient = (SELECT email::text FROM identity."user" WHERE id = ${userId})
+                   AND template = 'identity.reset_password'`);
+    const audits = (userId: string) =>
+      count(sql`SELECT count(*) AS n FROM audit.audit_log
+                 WHERE entity_id = ${userId} AND action = 'identity.password_reset.send'`);
+    const activeUser = async (role: string) => {
+      const id = await createUserRow(db, { role });
+      await withPassword(id);
+      return id;
+    };
+
+    it("emails an active user a one-hour link, audited, and keeps the old password", async () => {
+      const userId = await activeUser("accounting");
+      await sendPasswordReset(db, auth, admin, { userId }, deps);
+      expect(await resetsTo(userId)).toBe(1);
+      expect(await audits(userId)).toBe(1);
+      const { rows } = await db.execute<{ minutes: number }>(sql`
+        SELECT round(extract(epoch FROM expires_at - now()) / 60)::int AS minutes
+          FROM identity.verification WHERE value = ${userId}`);
+      expect(rows).toEqual([{ minutes: 60 }]);
+      expect((await getUser(db, admin, userId)).status).toBe("active");
+    });
+
+    it("refuses an invited or deactivated user, oneself and an unknown id", async () => {
+      const invited = await createUserRow(db, { role: "sales" });
+      const gone = await activeUser("sales");
+      await deactivateUser(db, admin, { userId: gone, reason: "Left the company" });
+      const cases: [string, string][] = [
+        [invited, "password_not_set"],
+        [gone, "user_deactivated"],
+        [admin.userId, "self_change"],
+        [newId(), "not_found"],
+      ];
+      for (const [userId, code] of cases) {
+        await expect(
+          sendPasswordReset(db, auth, admin, { userId }, deps),
+          code,
+        ).rejects.toMatchObject({ code });
+        expect(await audits(userId), code).toBe(0);
+      }
+    });
+
+    it("lets only a role manager reset a Global Admin or a payroll holder", async () => {
+      const globalAdmin = await actorFor(await activeUser("global_admin"));
+      const otherGlobal = await activeUser("global_admin");
+      const payroll = await activeUser("accounting");
+      await setPermissionOverride(db, globalAdmin, {
+        userId: payroll,
+        permission: "payroll.read",
+        effect: "grant",
+      });
+      for (const userId of [otherGlobal, payroll]) {
+        await expect(sendPasswordReset(db, auth, admin, { userId }, deps)).rejects.toMatchObject({
+          code: "reset_locked",
+        });
+        expect(await resetsTo(userId)).toBe(0);
+        await sendPasswordReset(db, auth, globalAdmin, { userId }, deps);
+        expect(await resetsTo(userId)).toBe(1);
+      }
+    });
+  });
+
   it("lists staff without service accounts, and hides unknown ids", async () => {
     const serviceId = await createUserRow(db, { role: "admin" });
     await db.execute(
@@ -666,6 +732,10 @@ describeWithDb("user administration", () => {
       ],
       ["deactivateUser", () => deactivateUser(db, accountant, { userId: target, reason: "x y z" })],
       ["reactivateUser", () => reactivateUser(db, accountant, { userId: target })],
+      [
+        "sendPasswordReset",
+        () => sendPasswordReset(db, auth, accountant, { userId: target }, deps),
+      ],
       [
         "resendSetPasswordLink",
         () => resendSetPasswordLink(db, auth, accountant, { userId: target }, deps),

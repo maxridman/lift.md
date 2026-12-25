@@ -963,6 +963,7 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - **Before.** The Edit form left the email out because it is the login; a mistyped address meant a new account.
 - **Decision.** `identity.user.manage` changes it on the user page. Rules and effects are in [SECURITY.md](SECURITY.md) section 1: not one's own, only a role manager for Global Admins, role managers and payroll holders, old links and trusted devices void, open sessions stay.
 - **Accepted consequence.** Whoever owns the new mailbox can reset the password, so a user manager who points a colleague's login at their own mailbox gets that colleague's access, including the personal mailbox and private files. The change is audited (without the addresses). A notice to the old address is not built.
+- **Password reset by an admin (Max, 2026-12-25: "да").** A "Reset password" button on an active user's page emails the usual 1 h reset link, for people who sign in by phone and can't use "Forgot password?" alone. Same limits as the email change.
 - **Personal mailbox (ADR-065).** One already connected stays connected at the old address until the user disconnects it; then they can connect the new one.
 
 ## Open decisions

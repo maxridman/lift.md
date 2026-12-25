@@ -130,6 +130,12 @@ test("a revoke beats the role default, and deactivating signs the user out at on
     .first()
     .click();
 
+  // Email her a reset link; the toast says where it went.
+  await page.getByRole("button", { name: "Reset password" }).click();
+  await expect(
+    page.getByText(`A new password link was sent to ${accountantEmail}.`, { exact: false }),
+  ).toBeVisible();
+
   // Revoke a permission the Accounting role gives by default: the revoke wins.
   const approve = page.locator('tr[data-permission="billing.statement.approve"]');
   await expect(approve).toHaveAttribute("data-effective", "true");
