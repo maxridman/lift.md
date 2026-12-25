@@ -7,7 +7,7 @@
 | **Required by** | Max's mandatory ECC quality gates ([quality-gates.md](../../.claude/rules/quality-gates.md)) |
 | **Scope** | Max's request (2026-12-20): News in Overview (one item per CRM version plus company news), a Help tab in every CRM window, improvement requests from any staff member planned by the Global Admin. Plan [news-and-help.plan.md](../../.claude/plans/news-and-help.plan.md) (plan PR #159, "Строй" 2026-12-20), [ADR-100](../DECISIONS.md#adr-100), PRs #161, #162, #164, #165, #166, #167, #168, #169, #172, #173, migrations `0102` to `0104` |
 | **ECC** | plugin `ecc` 2.2.3; skills `search-first`, `plan`, `tdd-workflow`, `verification-loop`; agents `typescript-reviewer`, `security-reviewer`, `database-reviewer` |
-| **Result** | **in review**: criteria 1 to 4 and 6 to 11 verified; criterion 5 (Max reads three articles) and 12 (Max's live check on crm.lift.md) wait for Max |
+| **Result** | **done**: criteria 1 to 11 verified; criteria 5 and 12 confirmed by Max on crm.lift.md 2026-12-20 ("Сделал") |
 
 Format follows [ECC-COMPLIANCE.md](ECC-COMPLIANCE.md): PASS, PARTIAL, FAIL or NOT VERIFIED, with evidence.
 
@@ -29,13 +29,13 @@ Coverage:  help, news, suggestions modules: 76.1% lines overall; 96.5% lines and
 E2E:       PASS help.spec.ts (2), news.spec.ts, suggestions.spec.ts locally (auth environment, axe checks)
 Security:  PASS no secrets, no console.log in the new code; no new dependency
 Overall:   READY for PR
-Target:    NOT PERFORMED (Max's live check on crm.lift.md, criterion 12)
-Next permitted step: Max opens Help on three windows, sends a request and posts a test news item
+Target:    VERIFIED (crm.lift.md, Max's live check 2026-12-20)
+Next permitted step: none
 ```
 
 ## 2. Acceptance criteria
 
-Criteria 1 to 4 and 6 to 11 are ticked in [ROADMAP.md, News, in-app Help and improvement requests](../ROADMAP.md#news-in-app-help-and-improvement-requests-adr-100), each with its test. Criterion 5 waits for Max to read three articles; criterion 12 is his live check.
+All twelve criteria are ticked in [ROADMAP.md, News, in-app Help and improvement requests](../ROADMAP.md#news-in-app-help-and-improvement-requests-adr-100), each with its test; criteria 5 and 12 were confirmed by Max on crm.lift.md on 2026-12-20.
 
 ## 3. Mandatory gates
 
