@@ -40,6 +40,10 @@ Status values: `not started`, `planning`, `in progress`, `in review`, `done`, `b
 
 ## Completed
 
+### Error reports in Suggestions (2026-12-20, ADR-100 amended)
+
+Max asked for a place where any employee enters bugs to fix, and chose (card) an "Error" kind inside improvement requests over a separate module. Built: kind `bug` (migration `0108_suggestion_bug_kind`), the form asks what happened (required), what should have happened and the steps to repeat it, the request page and Copy as Task List use the same names; "Report an Error" on Suggestions, on every Help tab and in the phone's account menu; kinds sorted alphabetically per language in the form and the Kind filter; help articles Suggestions and Improvement Requests updated (ro, ru, en); CRM update 2026.12.25.1. Tests: `textKeys`, the task list for an error, the schema refusing an error report without "what happened". Not done: no new help screenshots (the existing shots still show the window; the new button is described in text).
+
 ### Telegram bot: private-chat fixes (2026-12-20, ADR-091 amended)
 
 Max tested the bot in his private chat by forwarding a technician's photos and texts and wrote "Не подтирает смс / Отвечает двумя языками / Не реагирует правильно на запчасти". Fixed (migration `0105_telegram_forwarded`): a question replaced before it was sent is withdrawn, and one replaced while being sent is deleted, so only one question with buttons stays; the understand model reads in the reply's own language and forwarded messages are answered in the forwarder's language; "просто запчасть", "без лифта", "doar piesă" and the like typed to "which lift?" save the report without a lift; a part with no lift confirmed in Maintenance Queries becomes a manual purchase request; a closed visit's messages are deleted in private chats too. Tests: `actions.test.ts` (`saysNoLift`), `structure.test.ts`, `queries-screen.test.tsx` (`fieldsFor`), `telegram-picker.test.ts` "private chat fixes (Max 2026-12-20)" (CI, Postgres 17: the sandbox's Postgres 16 can't run the migrations). Not done: a forwarded message is still matched in the register by its words like any report.

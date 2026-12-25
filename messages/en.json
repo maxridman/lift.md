@@ -5420,6 +5420,7 @@
     "suggestTitle": "Have an idea for this window?",
     "suggestHint": "Tell how it works for you now and how you see it. The Global Admin plans good ideas into the next update.",
     "suggest": "Suggest an Improvement",
+    "reportBug": "Report an Error",
     "notes": {
       "title": "Company Rules",
       "manageHint": "Your company's own rules for this window. Everyone who sees this article sees them.",
@@ -5451,15 +5452,18 @@
     "manageTitle": "Improvement Requests",
     "manageDescription": "Every request from staff. Review them, plan the good ones into the next update and tell the author.",
     "new": "Suggest an Improvement",
+    "newBug": "Report an Error",
     "newIntro": "Describe how the window works for you now and how you see it. The Global Admin gets your request and you hear of every step.",
     "send": "Send",
     "sent": "Request sent",
     "kind": "Kind",
     "kinds": {
+      "bug": "Error",
       "feature": "New Feature",
       "change": "Change to a Window"
     },
     "kindHints": {
+      "bug": "Something in the CRM works wrongly or shows an error",
       "feature": "Something the CRM can’t do yet",
       "change": "An existing window should work differently"
     },
@@ -5473,6 +5477,12 @@
     "proposalHint": "What should change and how it should work",
     "benefit": "Why it helps",
     "benefitHint": "Time saved, fewer mistakes, fewer calls",
+    "bugCurrent": "What happened",
+    "bugCurrentHint": "What you did and what the CRM showed, the error text if any",
+    "bugProposal": "What should have happened",
+    "bugProposalHint": "How it should work",
+    "bugSteps": "Steps to repeat it",
+    "bugStepsHint": "Which window, what you pressed, in order. A screenshot helps a lot",
     "urgency": "How urgent for you",
     "urgencies": {
       "low": "Low",

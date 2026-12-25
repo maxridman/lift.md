@@ -757,6 +757,13 @@
       "when": 1798109494254,
       "tag": "0107_elevator_ids",
       "breakpoints": true
+    },
+    {
+      "idx": 108,
+      "version": "7",
+      "when": 1798192545060,
+      "tag": "0108_suggestion_bug_kind",
+      "breakpoints": true
     }
   ]
 }

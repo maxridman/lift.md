@@ -25,4 +25,16 @@ describe("submitSuggestionSchema", () => {
       expect(submitSuggestionSchema.safeParse({ ...base, pagePath }).success).toBe(false);
     }
   });
+
+  it("asks an error report to say what happened", () => {
+    const bug = { ...base, kind: "bug" } as const;
+    const missing = submitSuggestionSchema.safeParse(bug);
+    expect(missing.success).toBe(false);
+    expect(missing.error?.issues[0]?.path).toEqual(["currentText"]);
+    expect(
+      submitSuggestionSchema.safeParse({ ...bug, currentText: "The total shows 0" }).success,
+    ).toBe(true);
+    // Other kinds may leave "how it works now" empty.
+    expect(submitSuggestionSchema.safeParse(base).success).toBe(true);
+  });
 });

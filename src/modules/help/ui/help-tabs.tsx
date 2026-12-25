@@ -1,6 +1,6 @@
 "use client";
 
-import { Lightbulb } from "lucide-react";
+import { Bug, Lightbulb } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -117,14 +117,24 @@ export function HelpTabs({
           <HelpPanel loaded={current} retry={retry} notes={notes} />
           {canSuggest ? (
             <Card className="max-w-4xl" title={t("suggestTitle")} description={t("suggestHint")}>
-              <Link
-                href={suggestHref(pathname, windowLabel)}
-                className={buttonVariants({ variant: "secondary" })}
-                data-testid="help-suggest"
-              >
-                <Lightbulb aria-hidden="true" className="size-4" />
-                {t("suggest")}
-              </Link>
+              <div className="flex flex-wrap gap-2">
+                <Link
+                  href={suggestHref(pathname, windowLabel)}
+                  className={buttonVariants({ variant: "secondary" })}
+                  data-testid="help-suggest"
+                >
+                  <Lightbulb aria-hidden="true" className="size-4" />
+                  {t("suggest")}
+                </Link>
+                <Link
+                  href={suggestHref(pathname, windowLabel, "bug")}
+                  className={buttonVariants({ variant: "secondary" })}
+                  data-testid="help-report-bug"
+                >
+                  <Bug aria-hidden="true" className="size-4" />
+                  {t("reportBug")}
+                </Link>
+              </div>
             </Card>
           ) : null}
           <Link href="/help" className="text-body text-primary underline-offset-2 hover:underline">
@@ -136,10 +146,18 @@ export function HelpTabs({
   );
 }
 
-/** The improvement request form, filled in with this window (ADR-100 part C). */
-export function suggestHref(pathname: string, windowLabel: string | undefined): string {
+/**
+ * The improvement request form, filled in with this window (ADR-100 part C);
+ * with kind "bug" it opens as an error report.
+ */
+export function suggestHref(
+  pathname: string,
+  windowLabel: string | undefined,
+  kind?: "bug",
+): string {
   const query = new URLSearchParams({ new: "1", page: pathname });
   if (windowLabel) query.set("label", windowLabel);
+  if (kind) query.set("kind", kind);
   return `/suggestions?${query.toString()}`;
 }
 
