@@ -2,18 +2,31 @@
 
 import { z } from "zod";
 
-import { appMailConnectDeps } from "@/composition";
+import { appMailConnectDeps, appStorage, staffContacts } from "@/composition";
+import { addFiles, allows, listFolder, PRIVATE_FILES, SHARED_FILES } from "@/modules/files";
 import { runAction } from "@/modules/identity";
 import {
   addInboxMember,
+  attachmentStatuses,
   changeThread,
   changeThreadSchema,
+  copyAttachment,
   disconnectMailbox,
+  discardOutgoing,
+  previewSignature,
+  previewSignatureSchema,
   removeInboxMember,
+  requestAttachments,
+  requestOutgoing,
+  requestOutgoingSchema,
+  retryOutgoing,
+  saveSignature,
+  saveSignatureSchema,
   setMailboxPaused,
   startConnect,
 } from "@/modules/mail";
 import { getDb } from "@/platform/db";
+import { Forbidden } from "@/platform/problem";
 
 /**
  * Mail account actions (M9, ADR-065). Connecting returns Google's consent URL;
@@ -89,5 +102,90 @@ export async function changeThreadAction(raw: unknown) {
   return runAction(raw, changeThreadSchema, (ctx, i) => changeThread(getDb(), ctx, i), {
     ...MAIL,
     name: "mail.thread.change",
+  });
+}
+
+const attachmentsSchema = z.object({ attachmentIds: z.array(z.uuid()).min(1).max(50) });
+
+/** Asks for attachments still in Gmail; answers what each can do now. */
+export async function requestAttachmentsAction(raw: unknown) {
+  return runAction(raw, attachmentsSchema, (ctx, i) => requestAttachments(getDb(), ctx, i), {
+    name: "mail.attachment.request",
+  });
+}
+
+export async function attachmentStatusesAction(raw: unknown) {
+  return runAction(raw, attachmentsSchema, (ctx, i) => attachmentStatuses(getDb(), ctx, i), {
+    name: "mail.attachment.status",
+  });
+}
+
+const saveAttachmentSchema = z.object({
+  attachmentId: z.uuid(),
+  /** A shared top folder, or null for My Files. */
+  folderId: z.uuid().nullable(),
+});
+
+/** "Save to Files": copies a ready attachment to My Files or a shared folder the user writes to. */
+export async function saveAttachmentAction(raw: unknown) {
+  return runAction(
+    raw,
+    saveAttachmentSchema,
+    async (ctx, { attachmentId, folderId }) => {
+      const db = getDb();
+      const space = folderId === null ? ("private" as const) : ("shared" as const);
+      // Before the copy, so a refused folder leaves no file behind.
+      const { level } = await listFolder(db, ctx, { space, folderId });
+      if (!allows(level, "write")) throw new Forbidden("files.shared");
+      const { fileId } = await copyAttachment(
+        db,
+        ctx,
+        appStorage(),
+        { attachmentId },
+        folderId === null ? PRIVATE_FILES : SHARED_FILES,
+      );
+      await addFiles(db, ctx, { space, folderId, fileIds: [fileId] });
+      return null;
+    },
+    { name: "mail.attachment.save" },
+  );
+}
+
+/** Stores a reply, forward or new message; the worker sends it through Gmail. */
+export async function sendMailAction(raw: unknown) {
+  return runAction(
+    raw,
+    requestOutgoingSchema,
+    (ctx, i) => requestOutgoing(getDb(), ctx, { contacts: staffContacts }, i),
+    { ...MAIL, name: "mail.message.send" },
+  );
+}
+
+const outgoingSchema = z.object({ outgoingId: z.uuid() });
+
+export async function retryMailAction(raw: unknown) {
+  return runAction(raw, outgoingSchema, (ctx, i) => retryOutgoing(getDb(), ctx, i), {
+    ...MAIL,
+    name: "mail.message.retry",
+  });
+}
+
+export async function discardMailAction(raw: unknown) {
+  return runAction(raw, outgoingSchema, (ctx, i) => discardOutgoing(getDb(), ctx, i), {
+    ...MAIL,
+    name: "mail.message.discard",
+  });
+}
+
+export async function saveSignatureAction(raw: unknown) {
+  return runAction(raw, saveSignatureSchema, (ctx, i) => saveSignature(getDb(), ctx, i), {
+    revalidate: ["/[locale]/admin/mail/signatures"],
+    name: "mail.signature.save",
+  });
+}
+
+export async function previewSignatureAction(raw: unknown) {
+  return runAction(raw, previewSignatureSchema, async (ctx, i) => previewSignature(ctx, i), {
+    name: "mail.signature.preview",
   });
 }

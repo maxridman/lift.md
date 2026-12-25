@@ -185,6 +185,19 @@ const DESCRIBE: Record<NotificationTemplate, Describe> = {
       href: statementId ? `/billing/statements/${statementId}` : undefined,
     };
   },
+  "mail.send.failed": (data, t) => {
+    const threadId = id(data.threadId);
+    const mailboxId = id(data.mailboxId);
+    return {
+      title: t("mailSendFailed.title"),
+      body: t("mailSendFailed.body"),
+      href: threadId
+        ? `/mail/threads/${threadId}`
+        : mailboxId
+          ? `/mail?mailbox=${mailboxId}`
+          : "/mail",
+    };
+  },
   "reporting.refresh.failed": (data, t) => ({
     title: t("reportingRefreshFailed.title"),
     body: t("reportingRefreshFailed.body", { code: str(data.errorCode) }),

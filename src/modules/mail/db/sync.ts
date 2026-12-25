@@ -134,7 +134,7 @@ export async function updateMessageLabels(
   return rows.length === 1;
 }
 
-/** Removes a message Gmail deleted, and its thread once empty. */
+/** Removes a message Gmail deleted, and its thread once empty (kept while an answer in it waits). */
 export async function removeMessage(db: Db, mailboxId: string, gmailId: string): Promise<boolean> {
   return db.transaction(async (tx) => removeMessageIn(tx, mailboxId, gmailId));
 }
@@ -149,14 +149,14 @@ async function removeMessageIn(
     .where(and(eq(message.mailboxId, mailboxId), eq(message.gmailId, gmailId)))
     .returning({ threadId: message.threadId });
   if (!gone) return false;
-  await db
-    .delete(thread)
-    .where(
-      and(
-        eq(thread.id, gone.threadId),
-        sql`NOT EXISTS (SELECT 1 FROM mail.message m WHERE m.thread_id = ${thread.id})`,
-      ),
-    );
+  await db.delete(thread).where(
+    and(
+      eq(thread.id, gone.threadId),
+      sql`NOT EXISTS (SELECT 1 FROM mail.message m WHERE m.thread_id = ${thread.id})`,
+      sql`NOT EXISTS (SELECT 1 FROM mail.outgoing o
+                         WHERE o.thread_id = ${thread.id} AND o.status IN ('queued', 'failed'))`,
+    ),
+  );
   return true;
 }
 

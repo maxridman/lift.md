@@ -3,7 +3,7 @@
 import { Mail, PlugZap } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { Alert, Button, Card, EmptyState, PageHeader } from "@/ui";
+import { Alert, Button, Card, EmptyState, PageHeader, SafeHtmlFrame } from "@/ui";
 
 import { MailboxCard } from "./mailbox-card";
 import type { MailboxItem, MailMode } from "./types";
@@ -23,6 +23,7 @@ const isResult = (r: string): r is (typeof RESULTS)[number] =>
 export function MailAccountsScreen({
   mode,
   mailboxes,
+  signatures,
   canConnect,
   result,
   connect,
@@ -31,6 +32,8 @@ export function MailAccountsScreen({
 }: {
   mode: MailMode;
   mailboxes: MailboxItem[];
+  /** The signature under each mailbox's messages, by mailbox id. */
+  signatures: Readonly<Record<string, string | null>>;
   canConnect: boolean;
   /** The outcome Google's redirect brought back (`?result=`). */
   result: string | null;
@@ -98,6 +101,31 @@ export function MailAccountsScreen({
             />
           </Card>
         )}
+
+        {mailboxes.length > 0 ? (
+          <Card title={t("signatures")}>
+            <div className="flex flex-col gap-4">
+              <p className="text-sm text-text-muted">{t("signaturesHint")}</p>
+              {mailboxes.map((m) => {
+                const html = signatures[m.id];
+                return (
+                  <div key={m.id} className="flex flex-col gap-1.5">
+                    <span className="text-label text-text">{m.address}</span>
+                    {html ? (
+                      <SafeHtmlFrame
+                        html={html}
+                        title={t("signatureOf", { address: m.address })}
+                        showImages
+                      />
+                    ) : (
+                      <span className="text-sm text-text-muted">{t("noSignature")}</span>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </Card>
+        ) : null}
 
         <Card title={t("sharedTitle")}>
           {shared.length === 0 ? (

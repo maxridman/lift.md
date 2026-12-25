@@ -436,6 +436,34 @@ describe("Gmail gateway", () => {
     });
   });
 
+  it("sends a large message through the upload address, once, keeping its conversation", async () => {
+    const { calls, fetchFn } = scripted([
+      accessOk,
+      { status: 200, body: { id: "m11", threadId: "t9" } },
+      { status: 503, body: {} },
+    ]);
+    const bodies: Uint8Array[] = [];
+    const client = createGmailGateway({
+      ...config,
+      fetch: (async (url: string, init?: RequestInit) => {
+        if (init?.body instanceof Uint8Array) bodies.push(init.body);
+        return fetchFn(url, init);
+      }) as typeof fetch,
+    }).forMailbox("rt");
+    const raw = Buffer.alloc(4 * 1024 * 1024, "a");
+    expect(await client.send(raw, "t9")).toEqual({ id: "m11", threadId: "t9" });
+    expect(calls[1]!.url).toBe(
+      "https://gmail.googleapis.com/upload/gmail/v1/users/me/messages/send?uploadType=multipart",
+    );
+    const sent = Buffer.from(bodies[0]!);
+    expect(sent.subarray(0, 300).toString()).toMatch(
+      /application\/json[^]*\{"threadId":"t9"\}[^]*message\/rfc822\r\n\r\naaa/,
+    );
+    expect(sent.length).toBeGreaterThan(raw.length);
+    await expect(client.send(raw)).rejects.toMatchObject({ code: "unavailable" });
+    expect(calls).toHaveLength(3);
+  });
+
   it("revokes a token and treats an already invalid one as revoked", async () => {
     const { calls, fetchFn } = scripted([
       { status: 200, body: {} },

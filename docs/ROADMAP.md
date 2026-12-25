@@ -336,8 +336,8 @@ flowchart LR
 - [ ] A new email shows in the platform inbox within 2 minutes, and read, archive, label and trash done in the platform show in Gmail within 2 minutes (production check, test mailbox, 10 emails each).
 - [ ] A personal inbox and private files are invisible to every other user, the Global Admin included, also on client pages; a client page shows shared-inbox threads to members by exact and domain match, domain matches badged, public providers never matched.
 - [ ] An email in a shared inbox becomes an idle report, a purchase request or a project task in one action, linked both ways (e2e `mail-inbox.spec.ts`); non-members get 404.
-- [ ] A reply with an attachment, a photo, a link and the user's signature lands in the same Gmail thread and in Sent (production check); a retried send job sends once (integration test); the Global Admin edits the signature template and any user's signature.
-- [ ] An attachment is saved to My Files or a Shared folder in one action and downloads with the same sha256; shared folder rights set by the creator are enforced and the Global Admin can change them (e2e `files.spec.ts`).
+- [ ] A reply with an attachment, a photo, a link and the address's signature lands in the same Gmail thread and in Sent (production check, open); a retried send job sends once (done: `mail-compose.test.ts`); the Global Admin edits the company signature and any address's own (done: `mail-compose.test.ts`).
+- [ ] (saving: done in `mail-attachments.test.ts`; e2e open) An attachment is saved to My Files or a Shared folder in one action and downloads with the same sha256; shared folder rights set by the creator are enforced and the Global Admin can change them (e2e `files.spec.ts`).
 - [ ] No subject, body, address, file name or token in logs or audit rows; no external call inside a request; `lift_readonly` can't read `mail` or `files`.
 - [ ] Purge, erase by address, bin purge and leaver hand-over work as the plan defines (integration tests).
 - [ ] The Google OAuth app is Internal (Max's sign-off), and the lawyer approved the notice before the first real mailbox connects.

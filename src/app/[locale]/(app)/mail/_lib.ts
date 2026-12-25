@@ -1,6 +1,7 @@
 import { describeClients } from "@/modules/register";
-import type { ThreadSummary } from "@/modules/mail";
-import type { ThreadItem } from "@/modules/mail/ui/types";
+import { listFolder, allows } from "@/modules/files";
+import type { OutgoingItem, ThreadSummary } from "@/modules/mail";
+import type { OutgoingEntry, SaveTarget, ThreadItem } from "@/modules/mail/ui/types";
 import { type ActorContext, can } from "@/platform/actor";
 import type { Db } from "@/platform/db/transaction";
 
@@ -36,4 +37,36 @@ export function threadItem(t: ThreadSummary, names: Map<string, string>): Thread
     domainOnly: clients.length > 0 && t.domainOnly,
     hasAttachments: t.hasAttachments,
   };
+}
+
+export function outgoingEntry(o: OutgoingItem): OutgoingEntry {
+  return {
+    id: o.id,
+    to: o.to,
+    subject: o.subject,
+    snippet: o.snippet,
+    files: o.files,
+    status: o.status,
+    errorCode: o.errorCode,
+    requestedAt: o.requestedAt.toISOString(),
+  };
+}
+
+/** Where this user can save an attachment: My Files, and the shared folders they write to. */
+export async function saveTargets(
+  db: Db,
+  actor: ActorContext,
+  myFiles: string,
+): Promise<SaveTarget[]> {
+  const targets: SaveTarget[] = [];
+  if (can(actor, "files.private")) targets.push({ folderId: null, name: myFiles });
+  if (can(actor, "files.shared") || can(actor, "files.manage")) {
+    const { folders } = await listFolder(db, actor, { space: "shared", folderId: null });
+    targets.push(
+      ...folders
+        .filter((f) => allows(f.level, "write"))
+        .map((f) => ({ folderId: f.id, name: f.name })),
+    );
+  }
+  return targets;
 }

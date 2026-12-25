@@ -3,7 +3,7 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { attachmentBytes, parseMessage } from "./parse-message";
+import { attachmentParts, parseMessage, partOf } from "./parse-message";
 
 const fixture = (name: string) =>
   readFileSync(join(__dirname, "../../../../tests/fixtures/mail", name));
@@ -66,9 +66,10 @@ describe("parseMessage", () => {
       ["oferta.eml", "remote"],
       ["setup.exe", "blocked"],
     ]);
-    const exe = await attachmentBytes(fixture("forwarded.eml"), 1);
-    expect(exe?.subarray(0, 2).toString()).toBe("MZ");
-    expect(await attachmentBytes(fixture("forwarded.eml"), 9)).toBeNull();
+    const parts = await attachmentParts(fixture("forwarded.eml"), [1, 9]);
+    expect(parts.get(1)?.subarray(0, 2).toString()).toBe("MZ");
+    expect([...parts.keys()]).toEqual([1]);
+    expect([partOf("part:3"), partOf("ANGjdJ"), partOf(null)]).toEqual([3, null, null]);
   });
 
   it("makes hostile HTML inert", async () => {

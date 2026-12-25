@@ -15,12 +15,14 @@ export {
   type MailboxClient,
   type MailboxGateway,
   type MailboxProfile,
+  type MailContact,
   type MailGatewayErrorCode,
   type MessageListPage,
   type MessageMeta,
   type MessageRef,
   type RawMessage,
   type SentMessage,
+  type StaffContacts,
   type StaffDirectory,
 } from "./ports";
 export {
@@ -30,14 +32,48 @@ export {
   type MailboxKind,
   type MailboxStatus,
   MAX_MESSAGE_BYTES,
+  type OutgoingKind,
 } from "./engine/model";
 export {
+  attachmentDownload,
+  type AttachmentStatus,
+  attachmentStatuses,
+  copyAttachment,
+  requestAttachments,
+  runFetchAttachments,
+} from "./service/attachments";
+export {
+  discardOutgoing,
+  listOutgoing,
+  MAIL_ATTACHMENTS,
+  type OutgoingItem,
+  requestOutgoing,
+  requestOutgoingSchema,
+  retryOutgoing,
+} from "./service/compose";
+export { failStuckOutgoing, runSend, type SendDeps, type SendOutcome } from "./service/send";
+export {
+  type AddressSignature,
+  listMySignatures,
+  listSignatures,
+  type MySignature,
+  previewSignature,
+  previewSignatureSchema,
+  saveSignature,
+  saveSignatureSchema,
+  type SignatureBook,
+} from "./service/signatures";
+export {
+  ATTACHMENTS_REQUESTED,
   CONNECT_SUBSCRIBER,
+  FETCH_SUBSCRIBER,
   MAILBOX_AUTHORIZED,
   MAILBOX_CONNECTED,
   MAILBOX_DISCONNECTED,
   MODIFY_SUBSCRIBER,
+  OUTGOING_REQUESTED,
   REVOKE_SUBSCRIBER,
+  SEND_SUBSCRIBER,
   THREAD_MODIFIED,
 } from "./service/events";
 export {

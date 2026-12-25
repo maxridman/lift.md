@@ -2,9 +2,9 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { setRequestLocale } from "next-intl/server";
 
-import { mailMode } from "@/composition";
+import { mailMode, staffContacts } from "@/composition";
 import { currentActor } from "@/modules/identity";
-import { listMyMailboxes } from "@/modules/mail";
+import { listMyMailboxes, listMySignatures } from "@/modules/mail";
 import { MailAccountsScreen } from "@/modules/mail/ui/accounts-screen";
 import { can } from "@/platform/actor";
 import { getDb } from "@/platform/db";
@@ -29,11 +29,15 @@ export default async function MailAccountsPage({
   const actor = await currentActor(await headers(), newId());
   if (!actor || !(can(actor, "mail.connect") || can(actor, "mail.inbox.read"))) notFound();
   const { result } = await searchParams;
-  const mailboxes = await listMyMailboxes(getDb(), actor);
+  const [mailboxes, signatures] = await Promise.all([
+    listMyMailboxes(getDb(), actor),
+    listMySignatures(getDb(), actor, { contacts: staffContacts }),
+  ]);
   return (
     <MailAccountsScreen
       mode={mailMode()}
       mailboxes={mailboxes.map((m) => ({ ...m, lastSyncAt: m.lastSyncAt?.toISOString() ?? null }))}
+      signatures={Object.fromEntries(signatures.map((s) => [s.mailboxId, s.html]))}
       canConnect={can(actor, "mail.connect")}
       result={result && RESULT.test(result) ? result : null}
       connect={connectMailboxAction}

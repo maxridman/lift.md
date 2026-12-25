@@ -36,6 +36,7 @@ export const TEMPLATE_CATEGORY: Record<NotificationTemplate, NoticeCategory> = {
   "billing.statements.stale": "billing",
   "billing.efactura.problem": "billing",
   "billing.email.failed": "billing",
+  "mail.send.failed": "mail",
   "telegram.chat.pending": "field",
   "telegram.visit.auto_closed": "field",
   "printing.job.failed": "field",

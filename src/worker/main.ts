@@ -75,8 +75,11 @@ import { markQrPrintedHandler, purgePrintPayloadsNow } from "./handlers/printing
 import { type PrintGateway, startPrintGateway } from "./print-gateway/gateway";
 import {
   connectMailboxHandler,
+  fetchAttachmentsHandler,
   modifyMailHandler,
   revokeMailboxHandler,
+  sendMailHandler,
+  sweepStuckMail,
   syncMailboxHandler,
   syncRoundHandler,
 } from "./handlers/mail";
@@ -125,6 +128,8 @@ import { subscribersOf } from "./subscriptions";
 const RELAY_INTERVAL_MS = 250;
 /** The bot's queues are polled at pg-boss's fastest (default 2 s): a person waits on them. */
 const CHAT_POLL = { pollingIntervalSeconds: 0.5 } as const;
+/** Someone waits on these too: an opened attachment, a message being sent. */
+const WAITED_FOR = { pollingIntervalSeconds: 1 } as const;
 const SWEEP_INTERVAL_MS = 10 * 60_000;
 const EFACTURA_TICK_MS = 2 * 60_000;
 
@@ -443,11 +448,24 @@ async function main(): Promise<void> {
       if (!job) return;
       log.info({ jobId: job.id, outcome: await modifyMail(job) }, "mail change applied in Gmail");
     });
-    const syncRound = syncRoundHandler(
-      db,
-      (mailboxId) => boss.send("mail.sync", { mailboxId }, { singletonKey: mailboxId }),
-      newId,
-    );
+    const enqueueSync = (mailboxId: string) =>
+      boss.send("mail.sync", { mailboxId }, { singletonKey: mailboxId });
+    const fetchAttachments = fetchAttachmentsHandler(db, { ...mailDeps, storage });
+    await boss.work("mail.fetch-attachments", WAITED_FOR, async ([job]) => {
+      if (!job) return;
+      log.info({ jobId: job.id, ...(await fetchAttachments(job)) }, "mail attachments handled");
+    });
+    const sendLimit = QUEUES.find((q) => q.name === "mail.send")!.retryLimit;
+    const sendMail = sendMailHandler(db, { ...mailDeps, storage, sync: enqueueSync }, sendLimit);
+    await boss.work("mail.send", { ...WAITED_FOR, includeMetadata: true }, async ([job]) => {
+      if (!job) return;
+      const result = await sendMail(job);
+      log[result.outcome === "failed" ? "warn" : "info"](
+        { jobId: job.id, ...result },
+        "mail message handled",
+      );
+    });
+    const syncRound = syncRoundHandler(db, enqueueSync, newId);
     await boss.work("mail.sync-round", async ([job]) => {
       if (!job) return;
       log.debug({ jobId: job.id, ...(await syncRound()) }, "mail sync round");
@@ -573,6 +591,9 @@ async function main(): Promise<void> {
     )
       .then((failed) => failed && log.warn({ failed }, "stale bank imports failed"))
       .catch((error: unknown) => log.error({ err: error }, "bank import sweep failed"));
+    sweepStuckMail(db, newId())
+      .then((failed) => failed && log.warn({ failed }, "unsent mail marked failed"))
+      .catch((error: unknown) => log.error({ err: error }, "unsent mail sweep failed"));
     sweepExpiredOauthCodes(db)
       .then((swept) => swept && log.info({ swept }, "expired mail codes deleted"))
       .catch((error: unknown) => log.error({ err: error }, "mail code sweep failed"));

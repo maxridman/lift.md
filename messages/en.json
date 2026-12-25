@@ -647,7 +647,8 @@
     "help": "Help",
     "suggestions": "Suggestions",
     "manageSuggestions": "Improvement Requests",
-    "news": "News"
+    "news": "News",
+    "emailSignatures": "Email Signatures"
   },
   "settingsPage": {
     "description": "Company details, VAT, bank, payroll, tender and message settings in one place."
@@ -952,7 +953,13 @@
     "post_closed": "This news item can no longer be changed",
     "contract_file_attached": "This file is already on a contract.",
     "contract_file_not_ready": "A file is still being checked. Try again in a minute.",
-    "contract_files_too_many": "More than 2000 files at once. Choose fewer files."
+    "contract_files_too_many": "More than 2000 files at once. Choose fewer files.",
+    "mailbox_inactive": "This mailbox is paused or disconnected. Open Mail Accounts.",
+    "files_not_ready": "The files are still being checked. Wait a few seconds and try again.",
+    "mail_too_large": "The attachments are over 18 MB together. Remove some of them.",
+    "mail_already_queued": "The first version of this message is already being sent, so the changes were not saved. Look under Sent before writing again.",
+    "mail_already_handled": "This message was already sent or discarded.",
+    "file_type_not_kept": "This type of file cannot be saved to Files. Download it instead."
   },
   "users": {
     "title": "Users",
@@ -2979,6 +2986,10 @@
         "title": "Your Request #{number}",
         "body": "{title}: {status, select, new {new} review {under review} planned {planned} in_progress {in progress} done {done} declined {declined} duplicate {a duplicate} other {status changed}}"
       },
+      "mailSendFailed": {
+        "title": "Your email was not sent",
+        "body": "Open Mail to send it again or discard it."
+      },
       "newsImportant": {
         "title": "Important news",
         "body": "{title}"
@@ -4846,7 +4857,11 @@
         "bad_response": "Google sent an unexpected answer. Try again; if it repeats, tell an administrator.",
         "not_found": "Gmail could not find this mailbox.",
         "unknown": "Something went wrong with this mailbox. Connect again."
-      }
+      },
+      "signatures": "Signatures",
+      "signaturesHint": "The signature goes under every message sent from this address. An administrator changes it.",
+      "signatureOf": "Signature of {address}",
+      "noSignature": "No signature is set yet."
     },
     "inboxes": {
       "title": "Shared Inboxes",
@@ -4902,7 +4917,8 @@
       "client": "Client",
       "newer": "Newer",
       "folderNav": "Folders",
-      "menu": "Folders and mailboxes"
+      "menu": "Folders and mailboxes",
+      "compose": "New Message"
     },
     "thread": {
       "noSubject": "(no subject)",
@@ -4924,7 +4940,15 @@
       "attachments": "Attachments",
       "blocked": "Blocked: program file",
       "tooLarge": "Too large",
-      "actions": "Conversation actions"
+      "actions": "Conversation actions",
+      "openFile": "Open {name}",
+      "saveFile": "Save {name} to Files",
+      "saveTitle": "Save to Files",
+      "saveWhere": "Folder",
+      "savedTo": "Saved to {folder}",
+      "notReady": "\"{name}\" is still being fetched from Gmail. Try again in a minute.",
+      "download": "Download",
+      "openInTab": "Open in a new tab"
     },
     "clientCard": {
       "title": "Email",
@@ -4932,6 +4956,86 @@
       "emptyHint": "Mail you or your shared inboxes exchange with this client appears here.",
       "noSubject": "(no subject)",
       "domainMatch": "Same domain"
+    },
+    "compose": {
+      "title": {
+        "new": "New Message",
+        "reply": "Reply",
+        "reply_all": "Reply All",
+        "forward": "Forward"
+      },
+      "from": "From: {address}",
+      "sender": "Send From",
+      "to": "To",
+      "cc": "Cc",
+      "bcc": "Bcc",
+      "toHint": "Addresses separated by commas",
+      "addCopies": "Add Cc or Bcc",
+      "subject": "Subject",
+      "body": "Text",
+      "forwardFiles": "Attachments of the message",
+      "attach": "Attachments",
+      "attachHint": "PDF, photos, video, Word, Excel, PowerPoint. Up to {size} together.",
+      "signature": "Signature",
+      "noSignature": "No signature is set for this address.",
+      "send": "Send",
+      "cancel": "Cancel",
+      "uploading": "Wait for the files to upload.",
+      "uploadFailed": "A file did not upload. Try again or remove it.",
+      "invalidAddress": "Check the address: {list}",
+      "noRecipient": "Enter at least one address.",
+      "tooMany": "At most {max} recipients.",
+      "queued": "Your message is being sent",
+      "discardTitle": "Discard this draft?",
+      "discardBody": "The text and the uploaded files will not be kept.",
+      "discard": "Discard",
+      "noSender": "You have no connected mailbox to write from. Connect your Gmail under Mail Accounts.",
+      "inactive": "This mailbox is paused or disconnected, so you cannot write from it."
+    },
+    "outgoing": {
+      "title": "Messages being sent",
+      "noSubject": "(no subject)",
+      "retry": "Send Again",
+      "discard": "Discard",
+      "discardTitle": "Discard the unsent message?",
+      "discardBody": "It will not be sent, and its text leaves this list.",
+      "status": {
+        "queued": "Sending",
+        "sent": "Sent",
+        "failed": "Not Sent"
+      },
+      "errors": {
+        "invalid_grant": "Google no longer accepts this connection. Connect the mailbox again.",
+        "refused": "Google refused to send the message. Check the addresses.",
+        "too_large": "The message is larger than Gmail allows.",
+        "file_unavailable": "An attachment is not available. Write the message again.",
+        "source_gone": "The original message is no longer in Gmail.",
+        "mailbox_inactive": "The mailbox is paused or disconnected.",
+        "unavailable": "Google could not be reached.",
+        "rate_limited": "Google limited sending. Try again later.",
+        "bad_response": "Google sent an unexpected answer.",
+        "unknown": "The message was not sent."
+      }
+    },
+    "signatures": {
+      "title": "Email Signatures",
+      "description": "The signature goes under every message sent from the CRM. Set the company one here, and own ones for single addresses.",
+      "company": "Company Signature",
+      "companyHint": "For every address without its own.",
+      "addressHint": "Only for this address. An empty text goes back to the company signature.",
+      "addresses": "Addresses",
+      "empty": "No addresses yet",
+      "shared": "Shared Inbox",
+      "usesCompany": "Company",
+      "usesOwn": "Own",
+      "edit": "Edit",
+      "editFor": "Signature: {name}",
+      "previewOf": "Signature of {name}",
+      "body": "Text or HTML",
+      "bodyHint": "You can use {name}, {email} and {phone}: the person's details replace them. Pictures: only by https link.",
+      "preview": "Preview",
+      "nothing": "There will be no signature.",
+      "saved": "Signature saved"
     }
   },
   "files": {
@@ -5402,6 +5506,10 @@
       "billing": {
         "label": "Billing",
         "hint": "Out-of-date statements, e-Factura refusals, failed emails. Without the bell you may miss work to do."
+      },
+      "mail": {
+        "label": "Mail",
+        "hint": "Emails that could not be sent"
       },
       "field": {
         "label": "Field service",

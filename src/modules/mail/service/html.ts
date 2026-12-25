@@ -114,6 +114,32 @@ export function sanitizeEmailHtml(html: string): string {
   return sanitizeHtml(html, OPTIONS);
 }
 
+/** Signatures are ours to send, so their logo stays a live https image; the rest is as strict. */
+const SIGNATURE_OPTIONS: sanitizeHtml.IOptions = {
+  ...OPTIONS,
+  allowedSchemesByTag: { img: ["https"] },
+  transformTags: {
+    ...OPTIONS.transformTags,
+    img: (tagName, attribs) => {
+      const { src = "", alt, width, height, style } = attribs;
+      const kept = Object.entries({ alt, width, height, style }).filter(([, v]) => v);
+      return {
+        tagName,
+        attribs: {
+          ...Object.fromEntries(kept),
+          ...(/^https:\/\//i.test(src.trim()) ? { src: src.trim() } : {}),
+        },
+      };
+    },
+  },
+  exclusiveFilter: (frame) => frame.tag === "img" && !frame.attribs.src,
+};
+
+/** A signature's HTML made safe to send and to preview. */
+export function sanitizeSignatureHtml(html: string): string {
+  return sanitizeHtml(html, SIGNATURE_OPTIONS);
+}
+
 /** The text of an HTML-only message, for search and previews. */
 export function htmlToText(html: string): string {
   const withBreaks = html

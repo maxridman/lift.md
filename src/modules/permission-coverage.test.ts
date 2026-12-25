@@ -58,6 +58,7 @@ const MODULES = {
 
 /** Position of the ActorContext argument; most are (db, ctx, ...). */
 const SERVICES: Record<string, number> = {
+  "mail.previewSignature": 0,
   "audit.history": 0,
   "audit.searchAudit": 0,
   "audit.auditActors": 0,

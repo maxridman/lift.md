@@ -85,15 +85,20 @@ export interface StoredFile {
 }
 
 type RefusalCode =
-  "file_empty" | "file_too_large" | "file_type_not_allowed" | "file_archive_unsafe";
+  | "file_empty"
+  | "file_too_large"
+  | "file_type_not_allowed"
+  | "file_archive_unsafe"
+  | "file_type_not_kept";
 const STATUS: Record<RefusalCode, number> = {
   file_empty: 422,
   file_too_large: 413,
   file_type_not_allowed: 415,
+  file_type_not_kept: 415,
   file_archive_unsafe: 422,
 };
 
-class FileRefused extends DomainError {
+export class FileRefused extends DomainError {
   constructor(code: RefusalCode) {
     super({ code, status: STATUS[code] });
   }
@@ -132,7 +137,38 @@ export async function storeFile(
     throw new FileRefused("file_archive_unsafe");
   }
 
-  const now = (deps.now ?? (() => new Date()))();
+  return persistFile(db, ctx, storage, {
+    owner,
+    originalName: input.originalName,
+    bytes,
+    mimeType: MIME[type],
+    generated: input.generated,
+    now: deps.now?.(),
+  });
+}
+
+/**
+ * Writes checked bytes: the row as pending, the object, then verified with
+ * its audit row and scan. The callers above and `storeReceivedFile` have
+ * authorized the actor and decided the type.
+ */
+export async function persistFile(
+  db: Db,
+  ctx: ActorContext,
+  storage: ObjectStorage,
+  input: {
+    owner: string;
+    originalName: string;
+    bytes: Uint8Array;
+    mimeType: string;
+    generated?: boolean;
+    /** The name came from someone's email: personal data, kept out of the audit log. */
+    privateName?: boolean;
+    now?: Date;
+  },
+): Promise<StoredFile> {
+  const { owner, bytes } = input;
+  const now = input.now ?? new Date();
   const id = newId(now);
   const yyyy = String(now.getUTCFullYear());
   const mm = String(now.getUTCMonth() + 1).padStart(2, "0");
@@ -141,7 +177,7 @@ export async function storeFile(
     bucket: storage.bucket,
     objectKey: `${owner}/${yyyy}/${mm}/${id}`,
     originalName: safeOriginalName(input.originalName),
-    mimeType: MIME[type],
+    mimeType: input.mimeType,
     sizeBytes: bytes.byteLength,
     sha256: createHash("sha256").update(bytes).digest("hex"),
     ownerModule: owner,
@@ -165,7 +201,7 @@ export async function storeFile(
       entityId: id,
       after: {
         ownerModule: owner,
-        originalName: row.originalName,
+        ...(input.privateName ? {} : { originalName: row.originalName }),
         mimeType: row.mimeType,
         sizeBytes: row.sizeBytes,
         sha256: row.sha256,

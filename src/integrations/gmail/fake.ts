@@ -77,6 +77,11 @@ export interface FakeGmail extends MailboxGateway {
   readonly revoked: string[];
   /** Makes the next N calls of a mailbox fail with this code. */
   failNext(email: string, code: GmailError["code"], times?: number): void;
+  /**
+   * The next send goes out, but its answer is lost (a timeout). With
+   * `newMessageId` Gmail also replaced our Message-ID with its own.
+   */
+  loseNextSendAnswer(email: string, options?: { newMessageId?: boolean }): void;
 }
 
 export function createFakeGmail(): FakeGmail {
@@ -85,6 +90,7 @@ export function createFakeGmail(): FakeGmail {
   const failures = new Map<string, { code: GmailError["code"]; times: number }>();
   const sent: FakeGmail["sent"] = [];
   const revoked: string[] = [];
+  const lost = new Map<string, { newMessageId: boolean }>();
   let clock = Date.UTC(2026, 11, 1);
 
   function box(email: string): FakeMailbox {
@@ -177,6 +183,10 @@ export function createFakeGmail(): FakeGmail {
 
     failNext(email, code, times = 1) {
       failures.set(email.toLowerCase(), { code, times });
+    },
+
+    loseNextSendAnswer(email, options) {
+      lost.set(email.toLowerCase(), { newMessageId: options?.newMessageId ?? false });
     },
 
     authUrl(params) {
@@ -285,18 +295,24 @@ export function createFakeGmail(): FakeGmail {
         async findByMessageId(rfcMessageId) {
           const b = mailbox();
           for (const m of b.messages.values()) {
-            if (rawHeaders(m.raw)["message-id"] === rfcMessageId) return m.id;
+            const own = rawHeaders(m.raw)["message-id"]?.replace(/[<>]/g, "");
+            if (own && own === rfcMessageId.replace(/[<>]/g, "")) return m.id;
           }
           return null;
         },
         async send(raw, threadId) {
           const b = mailbox();
+          const loss = lost.get(b.email);
+          lost.delete(b.email);
           const { id, threadId: t } = fake.deliver(b.email, {
-            raw,
+            raw: loss?.newMessageId
+              ? raw.toString("latin1").replace(/^Message-ID: .*$/im, "Message-ID: <own@gmail>")
+              : raw,
             labelIds: ["SENT"],
             ...(threadId ? { threadId } : {}),
           });
           sent.push({ email: b.email, raw, ...(threadId ? { threadId } : {}), id });
+          if (loss) throw new GmailError("unavailable", "answer lost");
           return { id, threadId: t };
         },
       };

@@ -1,4 +1,6 @@
-import type { MailboxKind, MailboxStatus } from "../engine/model";
+import type { ActionResult } from "@/platform/action";
+
+import type { MailboxKind, MailboxStatus, OutgoingKind } from "../engine/model";
 
 /** A mailbox as the screens get it (serializable). */
 export interface MailboxItem {
@@ -48,6 +50,8 @@ export interface InboxMailboxItem {
   displayName: string | null;
   status: string;
   unread: number;
+  /** May this user write from it and change its mail? */
+  canWork: boolean;
 }
 
 /** A thread row (dates as ISO strings). */
@@ -66,6 +70,69 @@ export interface ThreadItem {
   hasAttachments: boolean;
 }
 
+export interface AttachmentItem {
+  id: string;
+  filename: string;
+  mimeType: string;
+  sizeBytes: number;
+  /** A picture shown inside the text. */
+  inline: boolean;
+  contentId: string | null;
+  state: string;
+}
+
+/** What an attachment can do now (service/attachments.ts). */
+export type AttachmentState = "ready" | "pending" | "remote" | "blocked" | "too_large";
+
+/** Server actions for the attachments of a message. */
+export interface AttachmentActions {
+  request(input: {
+    attachmentIds: string[];
+  }): Promise<ActionResult<Record<string, AttachmentState>>>;
+  statuses(input: {
+    attachmentIds: string[];
+  }): Promise<ActionResult<Record<string, AttachmentState>>>;
+  save(input: { attachmentId: string; folderId: string | null }): Promise<ActionResult<null>>;
+}
+
+/** Where "Save to Files" can put a file. `folderId` null is My Files. */
+export interface SaveTarget {
+  folderId: string | null;
+  name: string;
+}
+
+/** A message on its way, not sent, or sent moments ago (dates as ISO strings). */
+export interface OutgoingEntry {
+  id: string;
+  to: string[];
+  subject: string;
+  snippet: string;
+  files: number;
+  status: "queued" | "sent" | "failed";
+  errorCode: string | null;
+  requestedAt: string;
+}
+
+/** What the compose form needs to know about the address it writes from. */
+export interface ComposeSender {
+  mailboxId: string;
+  address: string;
+  label: string;
+  /** Shown under the text; it always goes along. */
+  signatureHtml: string | null;
+}
+
+/** What the compose form opens with. */
+export interface ComposeDraft {
+  kind: OutgoingKind;
+  sourceMessageId: string | null;
+  to: string[];
+  cc: string[];
+  subject: string;
+  /** Files of the forwarded message, all chosen at first. */
+  forward: { id: string; filename: string; sizeBytes: number }[];
+}
+
 export interface MessageItem {
   id: string;
   direction: "in" | "out";
@@ -77,20 +144,13 @@ export interface MessageItem {
   trashed: boolean;
   inInbox: boolean;
   participants: { role: string; address: string; name: string | null }[];
-  attachments: {
-    id: string;
-    filename: string;
-    mimeType: string;
-    sizeBytes: number;
-    inline: boolean;
-    state: string;
-  }[];
+  attachments: AttachmentItem[];
 }
 
 export interface ThreadDetail {
   id: string;
   subject: string;
-  mailbox: { id: string; kind: MailboxKind; label: string };
+  mailbox: { id: string; kind: MailboxKind; label: string; address: string; active: boolean };
   clients: { id: string; name: string; match: "exact" | "domain" }[];
   canWork: boolean;
   messages: MessageItem[];

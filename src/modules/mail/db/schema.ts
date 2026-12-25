@@ -23,6 +23,7 @@ import {
   MAILBOX_KINDS,
   MAILBOX_STATUSES,
   MATCH_KINDS,
+  OUTGOING_KINDS,
   OUTGOING_STATUSES,
   PARTICIPANT_ROLES,
   THREAD_STATUSES,
@@ -276,22 +277,41 @@ export const threadLink = mailSchema.table(
   ],
 );
 
+/** Messages written here (reply, forward, new), sent through Gmail by the worker. */
 export const outgoing = mailSchema.table(
   "outgoing",
   {
+    /** Chosen by the browser, so sending the same form twice stores one message. */
     id: uuid().primaryKey(),
-    threadId: uuid("thread_id").notNull(),
+    /** The conversation it was written from; null for a new message. */
+    threadId: uuid("thread_id"),
     mailboxId: uuid("mailbox_id").notNull(),
     requestedBy: uuid("requested_by").notNull(),
+    kind: text().notNull(),
+    /** The message answered or forwarded, quoted under the text. */
+    sourceMessageId: uuid("source_message_id"),
+    fromName: text("from_name"),
     toAddresses: text("to_addresses").array().notNull(),
     ccAddresses: text("cc_addresses")
       .array()
       .notNull()
       .default(sql`'{}'::text[]`),
+    bccAddresses: text("bcc_addresses")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    subject: text().notNull(),
     body: text().notNull(),
     withSignature: boolean("with_signature").notNull(),
+    /** The address's signature as it was when the message was written. */
+    signatureHtml: text("signature_html"),
     /** documents.file ids, in order. */
     attachmentFileIds: uuid("attachment_file_ids")
+      .array()
+      .notNull()
+      .default(sql`'{}'::uuid[]`),
+    /** mail.attachment ids of the source message that go along with a forward. */
+    forwardAttachmentIds: uuid("forward_attachment_ids")
       .array()
       .notNull()
       .default(sql`'{}'::uuid[]`),
@@ -299,22 +319,49 @@ export const outgoing = mailSchema.table(
     gmailId: text("gmail_id"),
     errorCode: text("error_code"),
     requestedAt: at("requested_at").notNull().defaultNow(),
+    /** When it was last put in the queue (written, or sent again by hand). */
+    queuedAt: at("queued_at").notNull().defaultNow(),
+    /** The last time the worker began sending it; a later attempt first looks for it in Gmail. */
+    attemptedAt: at("attempted_at"),
     sentAt: at("sent_at"),
   },
   (t) => [
     check("outgoing_status_ck", sql.raw(`status IN (${list(OUTGOING_STATUSES)})`)),
+    check("outgoing_kind_ck", sql.raw(`kind IN (${list(OUTGOING_KINDS)})`)),
+    check("outgoing_thread_ck", sql`(${t.kind} = 'new') = (${t.threadId} IS NULL)`),
+    check("outgoing_subject_ck", sql`length(${t.subject}) <= 1000`),
+    check("outgoing_from_name_ck", sql`${t.fromName} IS NULL OR length(${t.fromName}) <= 200`),
     check("outgoing_body_ck", sql`octet_length(${t.body}) <= 262144`),
     check(
-      "outgoing_to_ck",
-      sql`cardinality(${t.toAddresses}) BETWEEN 1 AND 50 AND cardinality(${t.ccAddresses}) <= 50`,
+      "outgoing_signature_ck",
+      sql`${t.signatureHtml} IS NULL OR octet_length(${t.signatureHtml}) <= 65536`,
     ),
-    check("outgoing_files_ck", sql`cardinality(${t.attachmentFileIds}) <= 20`),
+    check(
+      "outgoing_to_ck",
+      sql`cardinality(${t.toAddresses}) BETWEEN 1 AND 50 AND cardinality(${t.ccAddresses}) <= 50 AND cardinality(${t.bccAddresses}) <= 50`,
+    ),
+    check(
+      "outgoing_files_ck",
+      sql`cardinality(${t.attachmentFileIds}) <= 20 AND cardinality(${t.forwardAttachmentIds}) <= 20`,
+    ),
     check("outgoing_sent_ck", sql`(${t.status} = 'sent') = (${t.sentAt} IS NOT NULL)`),
     index("outgoing_thread_idx").on(t.threadId),
+    index("outgoing_source_idx").on(t.sourceMessageId),
+    // Messages still on their way or not sent, shown above the list.
+    index("outgoing_open_idx")
+      .on(t.mailboxId, t.requestedAt)
+      .where(sql`${t.status} IN ('queued','failed')`),
+    // Sent moments ago, until the sync brings them back.
+    index("outgoing_sent_idx")
+      .on(t.mailboxId, t.sentAt)
+      .where(sql`${t.status} = 'sent'`),
   ],
 );
 
-/** The company signature template (one row, id = 1). */
+/**
+ * The company signature (one row, id = 1), used for every address without its
+ * own. Holds the source as typed (text or HTML) with {name}, {email}, {phone}.
+ */
 export const signatureTemplate = mailSchema.table(
   "signature_template",
   {
@@ -329,6 +376,20 @@ export const signatureTemplate = mailSchema.table(
   ],
 );
 
+/** One address's own signature (a person's or a shared inbox's), set by a Global Admin. */
+export const addressSignature = mailSchema.table(
+  "address_signature",
+  {
+    address: citext().primaryKey(),
+    /** The source as typed (text or HTML), with the same placeholders as the company's. */
+    body: text().notNull(),
+    updatedBy: uuid("updated_by").notNull(),
+    updatedAt: at("updated_at").notNull().defaultNow(),
+  },
+  (t) => [check("address_signature_size_ck", sql`octet_length(${t.body}) <= 32768`)],
+);
+
+/** Unused: signatures are per address since 2026-12-13 (docs/PROGRESS.md, delete-zone). */
 export const signature = mailSchema.table(
   "signature",
   {

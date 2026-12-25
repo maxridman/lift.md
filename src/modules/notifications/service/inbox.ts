@@ -189,6 +189,12 @@ const TEMPLATES = {
       statementId: z.uuid().optional(),
     }),
   },
+  // An email written in Mail was not sent (ADR-065): to its writer. No address or subject:
+  // the notice also goes to Telegram.
+  "mail.send.failed": {
+    permission: "mail.connect",
+    data: z.strictObject({ mailboxId: z.uuid(), threadId: z.uuid().optional() }),
+  },
   // The reporting views could not be refreshed after every retry (M7 phase 5).
   "reporting.refresh.failed": {
     permission: "admin.jobs.read",

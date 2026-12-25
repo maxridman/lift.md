@@ -8,6 +8,7 @@ import {
   BriefcaseBusiness,
   HardHat,
   Settings,
+  Signature,
   Wrench,
   DatabaseZap,
   Building2,
@@ -479,6 +480,13 @@ export function AppFrame({
             href: "/admin/mail",
             icon: Inbox,
             permission: "mail.inbox.manage",
+          },
+          {
+            id: "email-signatures",
+            label: t("emailSignatures"),
+            href: "/admin/mail/signatures",
+            icon: Signature,
+            permission: "mail.signature.manage",
           },
           {
             id: "company-register",

@@ -419,6 +419,27 @@ export const QUEUES: readonly QueueSpec[] = [
     deadLetter: DEAD_LETTER,
   },
   {
+    // Someone is waiting to open the file: soon again, then give up (opening it asks anew).
+    name: "mail.fetch-attachments",
+    retryLimit: 3,
+    retryDelay: 10,
+    retryBackoff: true,
+    retryDelayMax: 120,
+    expireInSeconds: 300,
+    deadLetter: DEAD_LETTER,
+  },
+  {
+    // Every attempt after the first looks for the message in Gmail before sending it. The delay
+    // is longer than the gap an attempt keeps from the one before (service/send.ts).
+    name: "mail.send",
+    retryLimit: 5,
+    retryDelay: 75,
+    retryBackoff: true,
+    retryDelayMax: 900,
+    expireInSeconds: 600,
+    deadLetter: DEAD_LETTER,
+  },
+  {
     // Revoking twice is harmless (an invalid token counts as revoked).
     name: "mail.revoke",
     retryLimit: 5,

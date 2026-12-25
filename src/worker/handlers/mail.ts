@@ -3,13 +3,17 @@ import { z } from "zod";
 
 import {
   type ClientAddressBook,
+  failStuckOutgoing,
   listMailboxesToSync,
   type MailboxGateway,
   runConnect,
+  runFetchAttachments,
   runModify,
   runRevoke,
+  runSend,
   runSync,
 } from "@/modules/mail";
+import type { ObjectStorage } from "@/modules/documents";
 import { systemActor } from "@/platform/actor";
 import type { SecretBox } from "@/platform/crypto";
 import type { Db } from "@/platform/db/transaction";
@@ -82,4 +86,44 @@ export function modifyMailHandler(db: Db, deps: { box: SecretBox; gateway: Mailb
     const { eventId, payload } = messageSchema.parse(job.data);
     return runModify(db, actorFor("mail.modify", eventId), deps, payload);
   };
+}
+
+/** `mail.fetch-attachments`: copies the opened attachments of a message into the file storage. */
+export function fetchAttachmentsHandler(
+  db: Db,
+  deps: { box: SecretBox; gateway: MailboxGateway; storage: ObjectStorage },
+) {
+  return async (job: JobLike) => {
+    const { eventId, payload } = messageSchema.parse(job.data);
+    return runFetchAttachments(db, actorFor("mail.fetch-attachments", eventId), deps, payload);
+  };
+}
+
+/** `mail.send`: sends a message written here; then its mailbox is synced, so it shows at once. */
+export function sendMailHandler(
+  db: Db,
+  deps: {
+    box: SecretBox;
+    gateway: MailboxGateway;
+    storage: ObjectStorage;
+    sync: (mailboxId: string) => Promise<unknown>;
+  },
+  retryLimit: number,
+) {
+  return async (job: Pick<Job<unknown>, "data" | "retryCount">) => {
+    const { eventId, payload } = messageSchema.parse(job.data);
+    const result = await runSend(db, actorFor("mail.send", eventId), deps, payload, {
+      lastAttempt: job.retryCount >= retryLimit,
+    });
+    // It was sent: a sync that can't be queued only waits for the next round.
+    if (result.outcome === "sent") await deps.sync(result.mailboxId).catch(() => undefined);
+    return result.outcome === "failed"
+      ? { outcome: result.outcome, code: result.code }
+      : { outcome: result.outcome };
+  };
+}
+
+/** Sweep: messages whose send job was lost are marked failed and their writers told. */
+export function sweepStuckMail(db: Db, requestId: string): Promise<number> {
+  return failStuckOutgoing(db, actorFor("mail.sweep", requestId));
 }
