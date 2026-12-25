@@ -81,6 +81,7 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 | [092](#adr-092) | Telegram bot v2, installation group: project then its lift, three buttons (progress, problem, materials) | Accepted (Max, 2026-12-18) |
 | [093](#adr-093) | Telegram bot v2, tasks: Take it on (in progress), Reassign from Telegram, a task to oneself by @mention | Accepted (Max, 2026-12-18) |
 | [098](#adr-098) | Own mail server: Stalwart on an EU VPS (Hetzner), the CRM Mail module as the company webmail through JMAP, leaving Google Workspace mail | Parked (Max, 2026-12-20): stay on Google Workspace |
+| [105](#adr-105) | AI assistant in the CRM: answers from the help by text or voice and plays tested guides on the real screen; never presses for the person | Proposed (2026-12-25, awaiting Max) |
 
 ---
 
@@ -978,6 +979,18 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - **Only drafts.** An approved statement is changed through a correction (ADR-025), a milestone statement never. Change, audit rows and regeneration of that one statement run in one transaction. No new permission: `billing.statement.manual_line` and `billing.statement.generate`.
 - **Deleting drafts** (`discardDrafts`, `billing.statement.generate`, reason required): the draft version becomes `cancelled` (kept, as when a contract stops billing), never a row delete, and approved versions are not touched. Deleting a correction's draft leaves the approved version in force and drops the amounts set by hand for that correction; the version is marked stale only when its inputs still differ, and an older stale mark is cleared when they no longer do. Views, the comparison export and the closing checklist skip `cancelled` versions, so a deleted draft never hides the version in force. When no draft or approved monthly statement is left, the month goes back to `open` without a generation time and is listed as Not Generated. Manual lines and amounts set by hand are inputs and come back with the next generation.
 - **Rejected:** editing draft lines in place (the next generation would lose the edit, and `billing:reproduce` could not explain it); two fee periods in the contract for a one-month price (the contract would state a fee nobody agreed); deleting rows (loses the history).
+
+### ADR-105
+
+**AI assistant inside the CRM that shows steps on the real screen.** Proposed (2026-12-25, asked by Max; plan [ai-assistant.plan.md](../.claude/plans/ai-assistant.plan.md), awaiting his confirmation). Takes up the guided tours and help assistant that [ADR-100](#adr-100) left for later.
+
+- **Context.** Every window has a help article with step-by-step scenarios, but a person must find it and follow it by eye. Max wants to ask by voice or text and see a cursor show the way on the real interface.
+- **The model picks, it doesn't invent.** Claude answers from the help articles the person may read and may return the id of a guide we wrote and tested. It never returns selectors, addresses or button names, has no tools, and gets no business data.
+- **Guides.** Written once per help scenario, pointing at named controls (`data-guide`, one typed registry). Each lists the permissions its actions need. The player opens pages, tabs and drawers; it never presses a control that saves, sends, approves or deletes, and never chooses a record.
+- **Where calls run.** In the worker, through the outbox (ADR-008 unchanged); the panel polls. The budget is reserved before each paid call.
+- **Exception to SECURITY non-negotiable 5** (to be approved by Max): identifiers are replaced in all outgoing text, but typed names and raw voice recordings can't be cleaned and do reach Anthropic and ElevenLabs.
+- **New dependency** (to be approved by Max): `driver.js` 1.14.0, MIT, no dependencies.
+- **Rejected:** a model that reads the screen and clicks by itself (slow, costly, can press the wrong button, sends client data out); a live voice agent (several times the price, browser talks to the provider past our limits); Shepherd.js and Intro.js (AGPL); streaming from a request handler (would need an exception to ADR-008; revisit if the pilot feels slow).
 
 ## Open decisions
 
