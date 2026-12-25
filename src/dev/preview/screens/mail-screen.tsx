@@ -73,6 +73,7 @@ export const PREVIEW_THREADS: ThreadItem[] = sample.map(
     subject,
     lastMessageAt: hoursAgo(h),
     status: null,
+    assignee: null,
     unread: unread ? 1 : 0,
     messages: i === 3 ? 3 : 1,
     snippet,
@@ -95,6 +96,7 @@ export function MailPreviewScreen() {
           displayName: null,
           status: "active",
           unread: 2,
+          open: 2,
           canWork: true,
         },
         {
@@ -104,6 +106,7 @@ export function MailPreviewScreen() {
           displayName: "info",
           status: "active",
           unread: 5,
+          open: 5,
           canWork: true,
         },
         {
@@ -113,6 +116,7 @@ export function MailPreviewScreen() {
           displayName: "Service",
           status: "active",
           unread: 0,
+          open: 0,
           canWork: true,
         },
       ]}
@@ -146,14 +150,31 @@ export function MailThreadPreviewScreen() {
         id: "0194f1c2-0000-7000-8000-0000000000c1",
         subject: "Lift oprit, bloc 3",
         mailbox: {
-          id: "m1",
-          kind: "personal",
-          label: "My Mailbox",
-          address: "admin@lift.md",
+          id: "m3",
+          kind: "shared",
+          label: "Service",
+          address: "service@lift.md",
           active: true,
         },
         clients: [{ id: "c1", name: "Dacia 23", match: "exact" }],
         canWork: true,
+        queue: {
+          status: "assigned",
+          version: 1,
+          assignee: { value: "u1", label: "Serghei Volkov" },
+          members: [
+            { value: "u2", label: "Elena Moraru" },
+            { value: "u1", label: "Serghei Volkov" },
+          ],
+        },
+        links: [
+          {
+            type: "idle_period",
+            id: "l1",
+            label: null,
+            href: "/servicing/idle-periods",
+          },
+        ],
         messages: [
           {
             id: "x1",
@@ -214,6 +235,12 @@ export function MailThreadPreviewScreen() {
       retry={done}
       discard={done}
       showClientLinks={false}
+      queueActions={{ assign: done, close: done }}
+      clientActions={{
+        link: done,
+        unlink: done,
+        search: async () => ({ ok: true, data: [{ id: "c1", name: "Dacia 23" }] }),
+      }}
     />
   );
 }

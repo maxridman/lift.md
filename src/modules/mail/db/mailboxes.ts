@@ -113,6 +113,20 @@ export async function isMember(db: DbExecutor, mailboxId: string, userId: string
   return row !== undefined;
 }
 
+/** isMember, holding the membership so it can't be removed before the caller's transaction ends. */
+export async function lockMember(
+  db: DbExecutor,
+  mailboxId: string,
+  userId: string,
+): Promise<boolean> {
+  const rows = await db
+    .select({ userId: inboxMember.userId })
+    .from(inboxMember)
+    .where(and(eq(inboxMember.mailboxId, mailboxId), eq(inboxMember.userId, userId)))
+    .for("key share");
+  return rows.length === 1;
+}
+
 export async function insertMember(
   db: DbExecutor,
   row: { mailboxId: string; userId: string; addedBy: string; addedAt: Date },

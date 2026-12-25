@@ -1,9 +1,11 @@
 import { listOngoingIdlePeriods, listReportedIdlePeriods } from "@/modules/servicing";
+import { MailOrigin } from "@/modules/mail/ui/mail-origin";
 import { IdleQueueScreen } from "@/modules/servicing/ui/queue-screens";
 import { can } from "@/platform/actor";
 import { todayInChisinau } from "@/platform/dates";
 import { getDb } from "@/platform/db";
 
+import { mailOrigins } from "../../mail/_lib";
 import { queueElevators, servicingReader } from "../_lib";
 import {
   backInServiceAction,
@@ -27,10 +29,19 @@ export default async function IdlePeriodsPage({ params }: { params: Promise<{ lo
     listReportedIdlePeriods(db, actor),
     listOngoingIdlePeriods(db, actor, { today }),
   ]);
-  const elevators = await queueElevators(
-    actor,
-    [...items, ...ongoing].map((i) => i.elevatorId),
-  );
+  const stops = [...items, ...ongoing];
+  const [elevators, mail] = await Promise.all([
+    queueElevators(
+      actor,
+      stops.map((i) => i.elevatorId),
+    ),
+    mailOrigins(
+      db,
+      actor,
+      "idle_period",
+      stops.map((i) => i.id),
+    ),
+  ]);
   return (
     <IdleQueueScreen
       items={items}
@@ -38,6 +49,9 @@ export default async function IdlePeriodsPage({ params }: { params: Promise<{ lo
       elevators={elevators}
       canConfirm={can(actor, "servicing.idle.confirm")}
       today={today}
+      mailOrigins={Object.fromEntries(
+        [...mail].map(([id, thread]) => [id, <MailOrigin key={id} thread={thread} />]),
+      )}
       actions={{
         confirm: confirmIdleAction,
         reject: rejectIdleAction,

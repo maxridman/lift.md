@@ -8,6 +8,7 @@ import {
   selectOngoingIdle,
   selectOpenIdle,
   selectOpenStopsSince,
+  selectIdleElevator,
   selectReportedIdle,
   selectRequestedParts,
   selectUnpricedParts,
@@ -60,6 +61,16 @@ export interface QueuedIdle {
   affectsFee: boolean;
   note: string | null;
   reportedAt: string;
+}
+
+/** The elevator of an idle period, for a link to its history; null once deleted. */
+export async function getIdleElevator(
+  db: DbExecutor,
+  ctx: ActorContext,
+  input: { idlePeriodId: string },
+): Promise<string | null> {
+  authorize(ctx, READ);
+  return selectIdleElevator(db, z.uuid().parse(input.idlePeriodId));
 }
 
 /** Reported idle periods, oldest first (at most 200). */

@@ -18,8 +18,11 @@ export type MailboxStatus = (typeof MAILBOX_STATUSES)[number];
 export const THREAD_STATUSES = ["open", "assigned", "done"] as const;
 export type ThreadStatus = (typeof THREAD_STATUSES)[number];
 
-export const MATCH_KINDS = ["exact", "domain"] as const;
+/** exact address, shared domain (to check), or linked by a person. */
+export const MATCH_KINDS = ["exact", "domain", "manual", "removed"] as const;
 export type MatchKind = (typeof MATCH_KINDS)[number];
+/** A link people see. `removed` only remembers that someone took the client off, so the next message doesn't add it again. */
+export type LinkKind = Exclude<MatchKind, "removed">;
 
 export const DIRECTIONS = ["in", "out"] as const;
 export type Direction = (typeof DIRECTIONS)[number];

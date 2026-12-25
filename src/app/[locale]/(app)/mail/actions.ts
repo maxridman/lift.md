@@ -2,17 +2,22 @@
 
 import { z } from "zod";
 
-import { appMailConnectDeps, appStorage, staffContacts } from "@/composition";
+import { appMailConnectDeps, appStorage, periodLock, staffContacts } from "@/composition";
 import { addFiles, allows, listFolder, PRIVATE_FILES, SHARED_FILES } from "@/modules/files";
 import { runAction } from "@/modules/identity";
 import {
   addInboxMember,
+  assignThread,
+  assignThreadSchema,
   attachmentStatuses,
   changeThread,
   changeThreadSchema,
+  closeThread,
+  closeThreadSchema,
   copyAttachment,
   disconnectMailbox,
   discardOutgoing,
+  linkThreadClient,
   previewSignature,
   previewSignatureSchema,
   removeInboxMember,
@@ -24,9 +29,20 @@ import {
   saveSignatureSchema,
   setMailboxPaused,
   startConnect,
+  threadClientSchema,
+  unlinkThreadClient,
 } from "@/modules/mail";
+import { createRequest, createRequestSchema } from "@/modules/procurement";
+import { createTask, createTaskSchema, listProjects } from "@/modules/projects";
+import { listClients, matchElevators } from "@/modules/register";
+import { recordIdlePeriod, recordIdlePeriodSchema } from "@/modules/servicing";
+import { type ActorContext, authorize } from "@/platform/actor";
 import { getDb } from "@/platform/db";
-import { Forbidden } from "@/platform/problem";
+import { takeSearch } from "@/platform/http/rate-limit";
+import { Forbidden, RateLimited } from "@/platform/problem";
+import type { LookupOption } from "@/ui";
+
+import { createFromMail } from "./_lib";
 
 /**
  * Mail account actions (M9, ADR-065). Connecting returns Google's consent URL;
@@ -103,6 +119,146 @@ export async function changeThreadAction(raw: unknown) {
     ...MAIL,
     name: "mail.thread.change",
   });
+}
+
+/** Gives a shared inbox's conversation to a member, or back to everyone. */
+export async function assignThreadAction(raw: unknown) {
+  return runAction(raw, assignThreadSchema, (ctx, i) => assignThread(getDb(), ctx, i), {
+    ...MAIL,
+    name: "mail.thread.assign",
+  });
+}
+
+/** Closes or reopens a shared inbox's conversation. */
+export async function closeThreadAction(raw: unknown) {
+  return runAction(raw, closeThreadSchema, (ctx, i) => closeThread(getDb(), ctx, i), {
+    ...MAIL,
+    name: "mail.thread.close",
+  });
+}
+
+export async function linkThreadClientAction(raw: unknown) {
+  return runAction(raw, threadClientSchema, (ctx, i) => linkThreadClient(getDb(), ctx, i), {
+    ...MAIL,
+    name: "mail.thread.linkClient",
+  });
+}
+
+export async function unlinkThreadClientAction(raw: unknown) {
+  return runAction(raw, threadClientSchema, (ctx, i) => unlinkThreadClient(getDb(), ctx, i), {
+    ...MAIL,
+    name: "mail.thread.unlinkClient",
+  });
+}
+
+const searchSchema = z.object({ q: z.string().trim().min(1).max(100) });
+
+/** The searches under "Create" and "Link Client" share the global search's limit. */
+function limitSearch(ctx: ActorContext) {
+  const wait = takeSearch(ctx);
+  if (wait > 0) throw new RateLimited(wait);
+}
+
+export async function searchMailClientsAction(raw: unknown) {
+  return runAction(
+    raw,
+    searchSchema,
+    async (ctx, { q }) => {
+      authorize(ctx, "register.read");
+      limitSearch(ctx);
+      const { items } = await listClients(getDb(), ctx, { q, limit: 8 });
+      return items.map((c) => ({ id: c.id, name: c.legalName }));
+    },
+    { name: "mail.searchClients" },
+  );
+}
+
+export async function searchMailElevatorsAction(raw: unknown) {
+  return runAction(
+    raw,
+    searchSchema,
+    async (ctx, { q }): Promise<LookupOption[]> => {
+      authorize(ctx, "register.read");
+      limitSearch(ctx);
+      const lifts = await matchElevators(getDb(), ctx, { q, limit: 8 });
+      return lifts.map((l) => ({
+        key: l.id,
+        label: `${l.internalCode} · ${l.label}`,
+        ...(l.clientName ? { hint: l.clientName } : {}),
+        values: { elevatorId: l.id },
+      }));
+    },
+    { name: "mail.searchElevators" },
+  );
+}
+
+export async function searchMailProjectsAction(raw: unknown) {
+  return runAction(
+    raw,
+    searchSchema,
+    async (ctx, { q }): Promise<LookupOption[]> => {
+      authorize(ctx, "projects.read");
+      limitSearch(ctx);
+      // Only projects that still take tasks.
+      const projects = await listProjects(getDb(), ctx, { q, open: true, limit: 8 });
+      return projects.map((p) => ({
+        key: p.id,
+        label: `${p.number} · ${p.title}`,
+        values: { projectId: p.id, stage: p.currentStage },
+      }));
+    },
+    { name: "mail.searchProjects" },
+  );
+}
+
+const fromThreadSchema = z.object({ threadId: z.uuid() });
+
+export async function createIdleFromMailAction(raw: unknown) {
+  return runAction(
+    raw,
+    recordIdlePeriodSchema.and(fromThreadSchema),
+    (ctx, i, tx) =>
+      createFromMail(tx ?? getDb(), ctx, i.threadId, "idle_period", (db) =>
+        recordIdlePeriod(db, ctx, i, { periodLock }),
+      ),
+    {
+      revalidate: [...MAIL.revalidate, "/[locale]/servicing", "/[locale]/register/elevators"],
+      name: "mail.createIdle",
+      idempotency: { scope: "mail.createIdle" },
+    },
+  );
+}
+
+export async function createRequestFromMailAction(raw: unknown) {
+  return runAction(
+    raw,
+    createRequestSchema.and(fromThreadSchema),
+    (ctx, i, tx) =>
+      createFromMail(tx ?? getDb(), ctx, i.threadId, "purchase_request", (db) =>
+        createRequest(db, ctx, i),
+      ),
+    {
+      revalidate: [...MAIL.revalidate, "/[locale]/procurement"],
+      name: "mail.createRequest",
+      idempotency: { scope: "mail.createRequest" },
+    },
+  );
+}
+
+export async function createTaskFromMailAction(raw: unknown) {
+  return runAction(
+    raw,
+    createTaskSchema.and(fromThreadSchema),
+    (ctx, i, tx) =>
+      createFromMail(tx ?? getDb(), ctx, i.threadId, "project_task", (db) =>
+        createTask(db as ReturnType<typeof getDb>, ctx, i),
+      ),
+    {
+      revalidate: [...MAIL.revalidate, "/[locale]/projects"],
+      name: "mail.createTask",
+      idempotency: { scope: "mail.createTask" },
+    },
+  );
 }
 
 const attachmentsSchema = z.object({ attachmentIds: z.array(z.uuid()).min(1).max(50) });

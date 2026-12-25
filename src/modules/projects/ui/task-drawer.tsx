@@ -2,7 +2,7 @@
 
 import { Check, EyeOff, Paperclip, Pencil, RotateCcw, UserPlus, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import type { ActionResult } from "@/platform/action";
 import {
@@ -29,7 +29,7 @@ import { assignTaskSchema, attachProjectFilesSchema, updateTaskSchema } from "..
  * action checks again on the server.
  */
 
-type Action = (values: unknown) => Promise<ActionResult<unknown>>;
+export type Action = (values: unknown) => Promise<ActionResult<unknown>>;
 
 export interface TaskDetailView {
   id: string;
@@ -54,6 +54,8 @@ export interface TaskDetailView {
     createdAt: string;
   }[];
   files: { id: string; name: string; mimeType: string; sizeBytes: number }[];
+  /** The email it was made from, for its readers (M9 phase 5). */
+  mailOrigin?: ReactNode;
   /** The reader may move, finish and attach files to this task. */
   canWork: boolean;
 }
@@ -210,6 +212,9 @@ export function TaskDrawer({
                       ),
                     },
                   ]
+                : []),
+              ...(task.mailOrigin
+                ? [{ label: t("email"), value: task.mailOrigin, wide: true }]
                 : []),
               ...(task.description
                 ? [{ label: t("description"), value: task.description, wide: true }]

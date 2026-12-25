@@ -9,13 +9,14 @@ import { z } from "zod";
 
 import { recordAudit } from "@/modules/audit";
 import { type ActorContext, authorize } from "@/platform/actor";
-import type { Db } from "@/platform/db/transaction";
+import type { Db, Tx } from "@/platform/db/transaction";
 import { emit } from "@/platform/outbox";
-import { Forbidden, NotFound } from "@/platform/problem";
+import { Conflict, Forbidden, NotFound } from "@/platform/problem";
 
 import * as mq from "../db/mailboxes";
+import { selectOpenCounts } from "../db/queue";
 import * as q from "../db/threads";
-import type { MailboxKind } from "../engine/model";
+import type { LinkKind, MailboxKind, ThreadStatus } from "../engine/model";
 import { gatewayErrorCode } from "../ports";
 import { authorizeAny, canWork, readableMailbox, readableMailboxes } from "./access";
 import { THREAD_MODIFIED } from "./events";
@@ -32,6 +33,8 @@ export interface InboxMailbox {
   displayName: string | null;
   status: string;
   unread: number;
+  /** Shared inboxes: conversations nobody has taken yet. */
+  open: number;
   canWork: boolean;
 }
 
@@ -39,10 +42,16 @@ export interface InboxMailbox {
 export async function listInboxMailboxes(db: Db, ctx: ActorContext): Promise<InboxMailbox[]> {
   authorizeAny(ctx, "mail.connect", "mail.inbox.read");
   const boxes = await readableMailboxes(db, ctx);
-  const unread = await q.selectUnreadCounts(
-    db,
-    boxes.map((b) => b.id),
-  );
+  const [unread, open] = await Promise.all([
+    q.selectUnreadCounts(
+      db,
+      boxes.map((b) => b.id),
+    ),
+    selectOpenCounts(
+      db,
+      boxes.filter((b) => b.kind === "shared").map((b) => b.id),
+    ),
+  ]);
   return boxes
     .map((b) => ({
       id: b.id,
@@ -51,6 +60,7 @@ export async function listInboxMailboxes(db: Db, ctx: ActorContext): Promise<Inb
       displayName: b.displayName,
       status: b.status,
       unread: unread.get(b.id) ?? 0,
+      open: open.get(b.id) ?? 0,
       canWork: canWork(ctx, b),
     }))
     .sort((a, b) =>
@@ -63,7 +73,7 @@ export interface ThreadSummary {
   mailboxId: string;
   subject: string;
   lastMessageAt: Date;
-  status: string | null;
+  status: ThreadStatus | null;
   assigneeId: string | null;
   unread: number;
   messages: number;
@@ -81,7 +91,7 @@ const summary = (r: q.ThreadListRow): ThreadSummary => ({
   mailboxId: r.mailbox_id,
   subject: r.subject,
   lastMessageAt: new Date(r.last_message_at),
-  status: r.status,
+  status: r.status as ThreadStatus | null,
   assigneeId: r.assignee_id,
   unread: r.unread,
   messages: r.messages,
@@ -165,10 +175,10 @@ export interface ThreadView {
     status: string;
   };
   subject: string;
-  status: string | null;
+  status: ThreadStatus | null;
   assigneeId: string | null;
   version: number;
-  clients: { clientId: string; match: "exact" | "domain" }[];
+  clients: { clientId: string; match: LinkKind }[];
   canWork: boolean;
   messages: {
     id: string;
@@ -221,10 +231,10 @@ export async function getThread(
       status: m.status,
     },
     subject: t.subject,
-    status: t.status,
+    status: t.status as ThreadStatus | null,
     assigneeId: t.assigneeId,
     version: t.version,
-    clients: clients.map((c) => ({ clientId: c.clientId, match: c.match as "exact" | "domain" })),
+    clients: clients.map((c) => ({ clientId: c.clientId, match: c.match as LinkKind })),
     canWork: canWork(ctx, m),
     messages: messages.map((x) => ({
       id: x.id,
@@ -286,24 +296,39 @@ export async function changeThread(
     if (!t) throw new NotFound();
     const m = await readableMailbox(tx, ctx, t.mailboxId);
     if (!canWork(ctx, m)) throw new Forbidden("mail.inbox.work");
-    const { add, remove, scope } = LABELS[data.action];
-    const gmailIds = await q.relabelThread(tx, t.id, add, remove, scope);
-    if (gmailIds.length === 0) return { changed: 0 };
-    await recordAudit(tx, ctx, {
-      action: `mail.thread.${data.action}`,
-      entityType: "mail_thread",
-      entityId: t.id,
-      before: null,
-      after: { messages: gmailIds.length },
-    });
-    await emit(tx, ctx, {
-      type: THREAD_MODIFIED,
-      aggregateType: "mail_thread",
-      aggregateId: t.id,
-      payload: { mailboxId: m.id, gmailIds, add, remove },
-    });
-    return { changed: gmailIds.length };
+    // A shared inbox's conversations leave and return through its queue (service/queue.ts).
+    if (m.kind === "shared" && (data.action === "archive" || data.action === "inbox")) {
+      throw new Conflict("mail_thread_queued");
+    }
+    const changed = await relabel(tx, ctx, { threadId: t.id, mailboxId: m.id }, data.action);
+    return { changed };
   });
+}
+
+/** Changes the labels here and queues the same change for Gmail; how many messages changed. */
+export async function relabel(
+  tx: Tx,
+  ctx: ActorContext,
+  t: { threadId: string; mailboxId: string },
+  action: ThreadAction,
+): Promise<number> {
+  const { add, remove, scope } = LABELS[action];
+  const gmailIds = await q.relabelThread(tx, t.threadId, add, remove, scope);
+  if (gmailIds.length === 0) return 0;
+  await recordAudit(tx, ctx, {
+    action: `mail.thread.${action}`,
+    entityType: "mail_thread",
+    entityId: t.threadId,
+    before: null,
+    after: { messages: gmailIds.length },
+  });
+  await emit(tx, ctx, {
+    type: THREAD_MODIFIED,
+    aggregateType: "mail_thread",
+    aggregateId: t.threadId,
+    payload: { mailboxId: t.mailboxId, gmailIds, add, remove },
+  });
+  return gmailIds.length;
 }
 
 const modifyPayload = z.object({

@@ -2,6 +2,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 
 import type { Db, DbExecutor } from "@/platform/db/transaction";
 
+import type { ThreadStatus } from "../engine/model";
 import {
   attachment,
   mailbox,
@@ -46,7 +47,7 @@ export async function selectKnownGmailIds(
 
 /**
  * The thread for a Gmail thread id, created on first sight (a shared inbox's
- * thread starts `open`). Its last-message time only moves forward, and an
+ * thread starts in the `status` given). Its last-message time only moves forward, and an
  * empty subject is filled by the first message that has one.
  */
 export async function upsertThread(
@@ -57,7 +58,8 @@ export async function upsertThread(
     gmailThreadId: string;
     subject: string;
     lastMessageAt: Date;
-    shared: boolean;
+    /** The queue state a new thread starts in; null in a personal mailbox. */
+    status: ThreadStatus | null;
   },
 ): Promise<string> {
   const [t] = await db
@@ -68,7 +70,7 @@ export async function upsertThread(
       gmailThreadId: row.gmailThreadId,
       subject: row.subject,
       lastMessageAt: row.lastMessageAt,
-      status: row.shared ? "open" : null,
+      status: row.status,
     })
     .onConflictDoUpdate({
       target: [thread.mailboxId, thread.gmailThreadId],
@@ -79,6 +81,33 @@ export async function upsertThread(
     })
     .returning({ id: thread.id });
   return t!.id;
+}
+
+/**
+ * New mail brings a closed conversation of a shared inbox back to its queue:
+ * to whoever had it, else to everyone. The version always moves on, so a page
+ * opened before this message can't close it unseen.
+ */
+export async function reopenThread(
+  db: DbExecutor,
+  id: string,
+): Promise<{ assigneeId: string | null; reopened: boolean }> {
+  const before = db
+    .select({ id: thread.id, status: thread.status })
+    .from(thread)
+    .where(eq(thread.id, id))
+    .for("update")
+    .as("before");
+  const [row] = await db
+    .update(thread)
+    .set({
+      status: sql`CASE WHEN ${thread.assigneeId} IS NULL THEN 'open' ELSE 'assigned' END`,
+      version: sql`${thread.version} + 1`,
+    })
+    .from(before)
+    .where(eq(thread.id, before.id))
+    .returning({ assigneeId: thread.assigneeId, was: before.status });
+  return { assigneeId: row?.assigneeId ?? null, reopened: row?.was === "done" };
 }
 
 export type NewMessage = typeof message.$inferInsert;
@@ -144,6 +173,12 @@ async function removeMessageIn(
   mailboxId: string,
   gmailId: string,
 ): Promise<boolean> {
+  // The thread first, as closing it does, so the two can't deadlock.
+  await db.execute(sql`
+    SELECT 1 FROM mail.thread t
+     WHERE t.id = (SELECT m.thread_id FROM mail.message m
+                    WHERE m.mailbox_id = ${mailboxId} AND m.gmail_id = ${gmailId})
+       FOR UPDATE`);
   const [gone] = await db
     .delete(message)
     .where(and(eq(message.mailboxId, mailboxId), eq(message.gmailId, gmailId)))

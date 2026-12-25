@@ -53,9 +53,13 @@ describeWithDb("mail: syncing Gmail", () => {
   let mailboxId: string;
   let clientId: string;
   const box = createSecretBox(new Map([[1, randomBytes(32)]]));
-  const worker = systemActor("worker:mail.sync", ["mail.connect", "register.read"], {
-    requestId: newId(),
-  });
+  const worker = systemActor(
+    "worker:mail.sync",
+    ["mail.connect", "register.read", "mail.inbox.read"],
+    {
+      requestId: newId(),
+    },
+  );
   const deps = (over: Partial<SyncDeps> = {}): SyncDeps => ({
     box,
     gateway: gmail,
@@ -289,8 +293,9 @@ describeWithDb("mail: syncing Gmail", () => {
     const shared = await connect(admin, { kind: "shared", address: "service@lift.md" });
     gmail.deliver("service@lift.md", { raw: plain("ion.rusu@client.md", "Ascensor") });
     await runSync(db, worker, deps(), { mailboxId: shared });
+    // Every incoming message moves the version on (reopenThread), the first one too.
     expect(
-      await count("thread", sql`mailbox_id = ${shared} AND status = 'open' AND version = 1`),
+      await count("thread", sql`mailbox_id = ${shared} AND status = 'open' AND version = 2`),
     ).toBe(1);
 
     const [row] = (

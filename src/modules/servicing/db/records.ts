@@ -50,6 +50,14 @@ export async function insertIdlePeriod(
 }
 
 /** A live idle period, locked for update. */
+export async function selectIdleElevator(db: DbExecutor, id: string): Promise<string | null> {
+  const [row] = await db
+    .select({ elevatorId: idlePeriod.elevatorId })
+    .from(idlePeriod)
+    .where(and(eq(idlePeriod.id, id), isNull(idlePeriod.deletedAt)));
+  return row?.elevatorId ?? null;
+}
+
 export async function selectIdlePeriod(db: DbExecutor, id: string): Promise<IdleRow | undefined> {
   const [row] = await db
     .select(idleColumns)

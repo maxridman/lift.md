@@ -2,7 +2,7 @@
 
 import { Ban, PackageCheck, Send, UserRound } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import type { ActionResult } from "@/platform/action";
 import {
@@ -86,6 +86,7 @@ export function RequestScreen({
   request,
   suppliers,
   buyers = [],
+  mailOrigin = null,
   can,
   actions,
 }: {
@@ -93,6 +94,8 @@ export function RequestScreen({
   suppliers: { value: string; label: string }[];
   /** Who may buy, for "Change Buyer" (PR G). */
   buyers?: { value: string; label: string }[];
+  /** The email it was made from, for its readers (M9 phase 5). */
+  mailOrigin?: ReactNode;
   can: { manage: boolean; cancel: boolean };
   actions: { order: Action; receive: Action; cancel: Action; buyer?: Action };
 }) {
@@ -185,6 +188,7 @@ export function RequestScreen({
           <DescriptionList
             items={[
               { label: t("origin"), value: request.origin },
+              ...(mailOrigin ? [{ label: t("email"), value: mailOrigin }] : []),
               { label: t("requester"), value: request.requester || "—" },
               { label: t("assignee"), value: request.assignee || "—" },
               { label: t("requestedAt"), value: at(request.createdAt) },

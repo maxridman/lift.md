@@ -25,6 +25,7 @@ import {
   type StepKind,
   type StepStatus,
 } from "@/modules/projects";
+import { MailOrigin } from "@/modules/mail/ui/mail-origin";
 import { ConfigurationCard } from "@/modules/projects/ui/configuration-card";
 import { PermitsBoard } from "@/modules/projects/ui/permits-board";
 import { type ProjectTab, ProjectScreen } from "@/modules/projects/ui/project-screen";
@@ -41,6 +42,7 @@ import { sortByLabel } from "@/ui";
 
 import { sendTemplates } from "../../_lib/client-messages";
 import { solveBlockerAction } from "../../admin/telegram/actions";
+import { mailOrigins } from "../../mail/_lib";
 import { createRequestAction } from "../../procurement/actions";
 import { orNotFound } from "../../register/_lib";
 import {
@@ -305,6 +307,7 @@ async function taskView(
   department: (code: string) => string,
 ): Promise<TaskDetailView> {
   const detail = await getTask(getDb(), actor, { id });
+  const thread = (await mailOrigins(getDb(), actor, "project_task", [id])).get(id);
   const { task } = detail;
   const me = actor.kind === "user" ? actor.userId : null;
   return {
@@ -320,6 +323,7 @@ async function taskView(
     departmentRole: task.departmentRole,
     department: task.departmentRole ? department(task.departmentRole) : null,
     dueOn: task.dueOn,
+    mailOrigin: thread ? <MailOrigin thread={thread} /> : null,
     doneBy: nameOf(task.doneBy),
     doneAt: iso(task.doneAt),
     comments: detail.comments.map((c) => ({

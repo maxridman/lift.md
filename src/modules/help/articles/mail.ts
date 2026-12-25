@@ -26,7 +26,7 @@ export const mail: HelpArticle = {
         },
         {
           label: "Список переписок",
-          text: "Слева выбор ящика («Мой Ящик» или общий) кнопка «Написать Письмо» и папки «Входящие», «Отправленные», «Архив», «Корзина». Сверху поиск по отправителю, адресу или теме. Ниже по строке на переписку: отправитель, клиент, тема, начало письма и дата. Непрочитанные выделены жирным. Стрелки «Раньше» и «Новее» листают по 50 переписок. Пока ящик не подключён, здесь кнопка «Подключить Gmail».",
+          text: "Слева выбор ящика («Мой Ящик» или общий) кнопка «Написать Письмо» и папки «Входящие», «Отправленные», «Архив», «Корзина». У общего ящика вместо «Входящих» и «Архива» папки «Открытые», «Назначенные» и «Закрытые». Сверху поиск по отправителю, адресу или теме. Ниже по строке на переписку: отправитель, клиент, тема, начало письма и дата. Непрочитанные выделены жирным. Стрелки «Раньше» и «Новее» листают по 50 переписок. Пока ящик не подключён, здесь кнопка «Подключить Gmail».",
         },
         {
           label: "Мой Ящик",
@@ -61,6 +61,34 @@ export const mail: HelpArticle = {
             "Стрелка «Назад к почте» возвращает к списку.",
           ],
           note: "Архив, корзина и прочитанное меняются и в самом Gmail.",
+        },
+        {
+          title: "Как работать с письмами общего ящика",
+          steps: [
+            "Выберите общий ящик: новые письма лежат в «Открытых».",
+            "Откройте переписку и в поле «Ответственный» выберите коллегу. Ему придёт уведомление, а переписка появится в «Назначенных».",
+            "Ответьте клиенту как обычно.",
+            "Когда вопрос решён, нажмите «Закрыть». Переписка уйдёт в «Закрытые» и в архив Gmail.",
+          ],
+          note: "Если клиент напишет снова, переписка сама откроется, а ответственный получит уведомление. «Открыть Снова» возвращает её вручную.",
+        },
+        {
+          title: "Как создать работу из письма",
+          steps: [
+            "В переписке нажмите «Создать».",
+            "Выберите «Сообщение О Простое», «Заявка На Закупку» или «Задача Проекта». Видны только те, на которые у вас есть права.",
+            "Проверьте форму: тема письма уже подставлена, её можно изменить. Сохраните.",
+          ],
+          note: "Ссылка на созданное появится под темой письма, а из него есть ссылка обратно на письмо. Тему письма увидят и те, кто не читает этот ящик, поэтому уберите из неё лишнее.",
+        },
+        {
+          title: "Как исправить клиента переписки",
+          steps: [
+            "Откройте переписку и нажмите значок здания рядом с темой («Привязать Клиента»).",
+            "Найдите клиента по названию или IDNO и сохраните.",
+            "Неверного клиента убирает крестик рядом с его названием.",
+          ],
+          note: "Клиента, найденного по точному адресу, отвязать нельзя: исправьте адрес в карточке клиента.",
         },
         {
           title: "Как открыть вложение",
@@ -152,7 +180,7 @@ export const mail: HelpArticle = {
         },
         {
           label: "Lista conversațiilor",
-          text: "În stânga alegeți cutia („Cutia Mea Poștală” sau una comună) butonul „Mesaj Nou” și dosarele „Primite”, „Trimise”, „Arhivă”, „Coș”. Sus, căutarea după expeditor, adresă sau subiect. Mai jos câte un rând pe conversație: expeditor, client, subiect, începutul mesajului și data. Cele necitite sunt îngroșate. Săgețile „Mai vechi” și „Mai noi” răsfoiesc câte 50 de conversații. Cât cutia nu e conectată, aici este butonul „Conectează Gmail”.",
+          text: "În stânga alegeți cutia („Cutia Mea Poștală” sau una comună) butonul „Mesaj Nou” și dosarele „Primite”, „Trimise”, „Arhivă”, „Coș”. La o cutie comună, în loc de „Primite” și „Arhivă” sunt „Deschise”, „Atribuite” și „Închise”. Sus, căutarea după expeditor, adresă sau subiect. Mai jos câte un rând pe conversație: expeditor, client, subiect, începutul mesajului și data. Cele necitite sunt îngroșate. Săgețile „Mai vechi” și „Mai noi” răsfoiesc câte 50 de conversații. Cât cutia nu e conectată, aici este butonul „Conectează Gmail”.",
         },
         {
           label: "Cutia Mea Poștală",
@@ -187,6 +215,34 @@ export const mail: HelpArticle = {
             "Săgeata „Înapoi la e-mail” vă întoarce la listă.",
           ],
           note: "Arhiva, coșul și starea citit se schimbă și în Gmail.",
+        },
+        {
+          title: "Cum lucrați cu mesajele unei cutii comune",
+          steps: [
+            "Alegeți cutia comună: mesajele noi sunt în „Deschise”.",
+            "Deschideți conversația și în câmpul „Responsabil” alegeți un coleg. El primește o notificare, iar conversația apare în „Atribuite”.",
+            "Răspundeți clientului ca de obicei.",
+            "Când totul e rezolvat, apăsați „Închide”. Conversația trece în „Închise” și în arhiva Gmail.",
+          ],
+          note: "Dacă clientul scrie din nou, conversația se redeschide singură, iar responsabilul primește o notificare. „Redeschide” o readuce manual.",
+        },
+        {
+          title: "Cum creați o lucrare dintr-un e-mail",
+          steps: [
+            "În conversație apăsați „Creează”.",
+            "Alegeți „Raport De Oprire”, „Cerere De Achiziție” sau „Sarcină De Proiect”. Vedeți doar ce aveți dreptul să creați.",
+            "Verificați formularul: subiectul e deja completat și se poate schimba. Salvați.",
+          ],
+          note: "Linkul către ce ați creat apare sub subiectul mesajului, iar de acolo există un link înapoi la mesaj. Subiectul îl vor vedea și cei care nu citesc această cutie, deci scoateți din el ce e în plus.",
+        },
+        {
+          title: "Cum corectați clientul conversației",
+          steps: [
+            "Deschideți conversația și apăsați pictograma clădirii de lângă subiect („Leagă Clientul”).",
+            "Căutați clientul după nume sau IDNO și salvați.",
+            "Un client greșit se scoate cu semnul x de lângă numele lui.",
+          ],
+          note: "Un client găsit după adresa exactă nu se poate dezlega: corectați adresa în fișa clientului.",
         },
         {
           title: "Cum deschideți un atașament",
@@ -278,7 +334,7 @@ export const mail: HelpArticle = {
         },
         {
           label: "Conversation list",
-          text: "On the left, pick the mailbox (“My Mailbox” or a shared one) press “New Message” or pick a folder: “Inbox”, “Sent”, “Archive”, “Trash”. On top, search by sender, address or subject. Below, one row per conversation: sender, client, subject, the start of the message and the date. Unread ones are bold. The “Older” and “Newer” arrows page through 50 at a time. Until a mailbox is connected, the “Connect My Gmail” button is here.",
+          text: "On the left, pick the mailbox (“My Mailbox” or a shared one) press “New Message” or pick a folder: “Inbox”, “Sent”, “Archive”, “Trash”. A shared inbox has “Open”, “Assigned” and “Done” instead of “Inbox” and “Archive”. On top, search by sender, address or subject. Below, one row per conversation: sender, client, subject, the start of the message and the date. Unread ones are bold. The “Older” and “Newer” arrows page through 50 at a time. Until a mailbox is connected, the “Connect My Gmail” button is here.",
         },
         {
           label: "My Mailbox",
@@ -313,6 +369,34 @@ export const mail: HelpArticle = {
             "The “Back to mail” arrow returns to the list.",
           ],
           note: "Archive, trash and read change in Gmail itself too.",
+        },
+        {
+          title: "How to work through a shared inbox",
+          steps: [
+            "Pick the shared inbox: new mail is in “Open”.",
+            "Open a conversation and pick a colleague under “Assignee”. They get a notification, and the conversation shows in “Assigned”.",
+            "Answer the client as usual.",
+            "When it is settled, press “Close”. The conversation moves to “Done” and to Gmail's archive.",
+          ],
+          note: "If the client writes again, the conversation reopens by itself and the assignee gets a notification. “Reopen” brings it back by hand.",
+        },
+        {
+          title: "How to create work from an email",
+          steps: [
+            "In a conversation press “Create”.",
+            "Pick “Idle Report”, “Purchase Request” or “Project Task”. You see only those you have the right to create.",
+            "Check the form: the subject is filled in and you can change it. Save.",
+          ],
+          note: "A link to what you created appears under the subject, and it links back to the email. People who don't read this inbox will see the subject too, so take out anything they shouldn't.",
+        },
+        {
+          title: "How to correct a conversation's client",
+          steps: [
+            "Open the conversation and press the building icon next to the subject (“Link Client”).",
+            "Find the client by name or IDNO and save.",
+            "The x next to a client's name removes a wrong one.",
+          ],
+          note: "A client found by the exact address can't be unlinked: correct the address on the client's page.",
         },
         {
           title: "How to open an attachment",

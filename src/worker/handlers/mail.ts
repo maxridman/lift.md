@@ -32,9 +32,12 @@ type JobLike = Pick<Job<unknown>, "data">;
 
 const actorFor = (job: string, eventId: string) =>
   systemActor(`worker:${job}`, ["mail.connect"], { requestId: eventId });
-// The sync also reads register addresses to link mail to clients.
+// The sync also reads register addresses to link mail to clients, and rings the bell of
+// a shared inbox's members (notices go to holders of mail.inbox.read).
 const syncActor = (requestId: string) =>
-  systemActor("worker:mail.sync", ["mail.connect", "register.read"], { requestId });
+  systemActor("worker:mail.sync", ["mail.connect", "register.read", "mail.inbox.read"], {
+    requestId,
+  });
 
 /** `mail.connect`: exchanges an authorized code and stores the sealed token. */
 export function connectMailboxHandler(db: Db, deps: { box: SecretBox; gateway: MailboxGateway }) {
