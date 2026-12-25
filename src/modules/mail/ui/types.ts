@@ -2,9 +2,9 @@ import type { ActionResult } from "@/platform/action";
 
 import type {
   LinkEntityType,
+  LinkKind,
   MailboxKind,
   MailboxStatus,
-  MatchKind,
   OutgoingKind,
   ThreadStatus,
 } from "../engine/model";
@@ -181,7 +181,7 @@ export interface ThreadDetail {
   id: string;
   subject: string;
   mailbox: { id: string; kind: MailboxKind; label: string; address: string; active: boolean };
-  clients: { id: string; name: string; match: MatchKind }[];
+  clients: { id: string; name: string; match: LinkKind }[];
   canWork: boolean;
   /** Null in a personal mailbox. */
   queue: ThreadQueue | null;

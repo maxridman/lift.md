@@ -289,8 +289,9 @@ describeWithDb("mail: syncing Gmail", () => {
     const shared = await connect(admin, { kind: "shared", address: "service@lift.md" });
     gmail.deliver("service@lift.md", { raw: plain("ion.rusu@client.md", "Ascensor") });
     await runSync(db, worker, deps(), { mailboxId: shared });
+    // Every incoming message moves the version on (reopenThread), the first one too.
     expect(
-      await count("thread", sql`mailbox_id = ${shared} AND status = 'open' AND version = 1`),
+      await count("thread", sql`mailbox_id = ${shared} AND status = 'open' AND version = 2`),
     ).toBe(1);
 
     const [row] = (

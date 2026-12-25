@@ -11,7 +11,8 @@ import {
 import type { OutgoingEntry, SaveTarget, ThreadDetail, ThreadItem } from "@/modules/mail/ui/types";
 import { getRequest } from "@/modules/procurement";
 import { getTask } from "@/modules/projects";
-import { describeClients } from "@/modules/register";
+import { describeClients, describeElevators } from "@/modules/register";
+import { getIdleElevator } from "@/modules/servicing";
 import { type ActorContext, can } from "@/platform/actor";
 import type { Db, DbExecutor } from "@/platform/db/transaction";
 import { Forbidden, NotFound } from "@/platform/problem";
@@ -48,7 +49,11 @@ async function linkTarget(
   id: string,
 ): Promise<{ label: string | null; href: string } | null> {
   if (type === "idle_period") {
-    return can(actor, "servicing.read") ? { label: null, href: "/servicing/idle-periods" } : null;
+    if (!can(actor, "servicing.read") || !can(actor, "register.read")) return null;
+    const elevatorId = await getIdleElevator(db, actor, { idlePeriodId: id });
+    if (!elevatorId) return null;
+    const [lift] = await describeElevators(db, actor, { ids: [elevatorId] });
+    return { label: lift?.internalCode ?? null, href: `/register/elevators/${elevatorId}` };
   }
   if (type === "purchase_request") {
     if (!can(actor, "procurement.read")) return null;

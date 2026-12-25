@@ -130,16 +130,25 @@ describeWithDb("mail: the shared inbox queue", () => {
       template: "mail.thread.assigned",
       data: { threadId: t.id },
     });
+    // A page opened before an answer came can't close it unseen.
+    const seen = (await view(t.id)).version;
     // An answer rings whoever has it, not everyone.
     const before = (await bells(ana.userId)).length;
     deliver("Assign me", t.gmailThreadId);
     await w.sync(shared);
     expect((await bells(ion.userId)).at(-1)?.template).toBe("mail.thread.answered");
     expect(await bells(ana.userId)).toHaveLength(before);
+    await expect(
+      closeThread(w.db, ana, { threadId: t.id, version: seen, closed: true }),
+    ).rejects.toMatchObject({ code: "stale_mail_thread" });
     // Taking one yourself rings nobody.
     const own = await arrive("Mine");
     const count = (await bells(ana.userId)).length;
-    await assignThread(w.db, ana, { threadId: own.id, version: 1, assigneeId: ana.userId });
+    await assignThread(w.db, ana, {
+      threadId: own.id,
+      version: (await view(own.id)).version,
+      assigneeId: ana.userId,
+    });
     expect(await bells(ana.userId)).toHaveLength(count);
   });
 
@@ -183,25 +192,44 @@ describeWithDb("mail: the shared inbox queue", () => {
 
   it("closes into Gmail's archive, reopens by hand, and by a new answer", async () => {
     const t = await arrive("Close me");
-    await assignThread(w.db, ana, { threadId: t.id, version: 1, assigneeId: ion.userId });
-    await closeThread(w.db, ana, { threadId: t.id, version: 2, closed: true });
+    await assignThread(w.db, ana, {
+      threadId: t.id,
+      version: (await view(t.id)).version,
+      assigneeId: ion.userId,
+    });
+    await closeThread(w.db, ana, {
+      threadId: t.id,
+      version: (await view(t.id)).version,
+      closed: true,
+    });
     expect(await folder("done")).toContain("Close me");
     expect((await w.events(THREAD_MODIFIED)).at(-1)).toMatchObject({ remove: ["INBOX"] });
     await expect(
-      assignThread(w.db, ana, { threadId: t.id, version: 3, assigneeId: ana.userId }),
+      assignThread(w.db, ana, {
+        threadId: t.id,
+        version: (await view(t.id)).version,
+        assigneeId: ana.userId,
+      }),
     ).rejects.toMatchObject({ code: "mail_thread_closed" });
 
-    await closeThread(w.db, ana, { threadId: t.id, version: 3, closed: false });
+    await closeThread(w.db, ana, {
+      threadId: t.id,
+      version: (await view(t.id)).version,
+      closed: false,
+    });
     expect(await view(t.id)).toMatchObject({ status: "assigned", assigneeId: ion.userId });
     expect((await w.events(THREAD_MODIFIED)).at(-1)).toMatchObject({ add: ["INBOX"] });
 
-    await closeThread(w.db, ana, { threadId: t.id, version: 4, closed: true });
+    await closeThread(w.db, ana, {
+      threadId: t.id,
+      version: (await view(t.id)).version,
+      closed: true,
+    });
     deliver("Close me", t.gmailThreadId);
     await w.sync(shared);
     expect(await view(t.id)).toMatchObject({
       status: "assigned",
       assigneeId: ion.userId,
-      version: 6,
     });
   });
 
@@ -209,14 +237,50 @@ describeWithDb("mail: the shared inbox queue", () => {
     const t = await arrive("Left behind");
     const closed = await arrive("Left closed");
     for (const { id } of [t, closed]) {
-      await assignThread(w.db, ana, { threadId: id, version: 1, assigneeId: ion.userId });
+      await assignThread(w.db, ana, {
+        threadId: id,
+        version: (await view(id)).version,
+        assigneeId: ion.userId,
+      });
     }
-    await closeThread(w.db, ana, { threadId: closed.id, version: 2, closed: true });
+    await closeThread(w.db, ana, {
+      threadId: closed.id,
+      version: (await view(closed.id)).version,
+      closed: true,
+    });
     await removeInboxMember(w.db, admin, { mailboxId: shared, userId: ion.userId });
     expect(await view(t.id)).toMatchObject({ status: "open", assigneeId: null });
     expect(await view(closed.id)).toMatchObject({ status: "done", assigneeId: null });
     expect(await listThreadAssignees(w.db, ana, { mailboxId: shared })).not.toContain(ion.userId);
     await addInboxMember(w.db, admin, {}, { mailboxId: shared, userId: ion.userId });
+  });
+
+  it("tells the members when whoever has it no longer works here", async () => {
+    const t = await arrive("Orphan");
+    const gone = w.actor(await createUser(w.db, { role: "admin", email: "gone@lift.md" }), OFFICE);
+    await addInboxMember(w.db, admin, {}, { mailboxId: shared, userId: gone.userId });
+    await assignThread(w.db, ana, {
+      threadId: t.id,
+      version: (await view(t.id)).version,
+      assigneeId: gone.userId,
+    });
+    await w.db.execute(
+      sql`UPDATE identity."user" SET deactivated_at = now() WHERE id = ${gone.userId}`,
+    );
+    const other = await arrive("Not theirs");
+    await expect(
+      assignThread(w.db, ana, {
+        threadId: other.id,
+        version: (await view(other.id)).version,
+        assigneeId: gone.userId,
+      }),
+    ).rejects.toMatchObject({ code: "not_inbox_member" });
+    const before = (await bells(ana.userId)).length;
+    deliver("Orphan", t.gmailThreadId);
+    await w.sync(shared);
+    expect((await bells(ana.userId)).slice(before)).toEqual([
+      { template: "mail.inbox.received", data: { mailboxId: shared, count: 1 } },
+    ]);
   });
 
   it("links a client by hand, confirms a guess, and never removes an exact match", async () => {
@@ -245,6 +309,30 @@ describeWithDb("mail: the shared inbox queue", () => {
     await expect(
       linkThreadClient(w.db, reader, { threadId: id, clientId: manual.id }),
     ).rejects.toMatchObject({ status: 403 });
+  });
+
+  it("keeps a wrong domain guess off after the next message", async () => {
+    const guess = await createClient(w.db, admin, {
+      legalName: "Guess SRL",
+      legalAddress: "Chișinău",
+      email: "office@guess.md",
+    });
+    const send = (threadId?: string) =>
+      w.gmail.deliver("service@lift.md", { raw: mail("someone@guess.md", "Guessed"), threadId });
+    const first = send();
+    await w.sync(shared);
+    const id = (await listThreads(w.db, ana, { mailboxId: shared, folder: "open", q: "Guessed" }))
+      .items[0]!.id;
+    expect((await view(id)).clients).toEqual([{ clientId: guess.id, match: "domain" }]);
+    await unlinkThreadClient(w.db, ana, { threadId: id, clientId: guess.id });
+    send(first.threadId);
+    await w.sync(shared);
+    expect((await view(id)).clients).toEqual([]);
+    expect(
+      (await listThreads(w.db, ana, { mailboxId: shared, folder: "open", q: "Guessed" })).items[0],
+    ).toMatchObject({ messages: 2, clientIds: [], domainOnly: false });
+    await linkThreadClient(w.db, ana, { threadId: id, clientId: guess.id });
+    expect((await view(id)).clients).toEqual([{ clientId: guess.id, match: "manual" }]);
   });
 
   it("links what was made from a conversation, and shows its origin to readers only", async () => {

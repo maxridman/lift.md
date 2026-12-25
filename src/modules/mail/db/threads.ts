@@ -1,4 +1,4 @@
-import { asc, eq, inArray, sql, type SQL } from "drizzle-orm";
+import { and, asc, eq, inArray, ne, sql, type SQL } from "drizzle-orm";
 
 import type { DbExecutor } from "@/platform/db/transaction";
 
@@ -10,15 +10,7 @@ import { attachment, message, participant, thread, threadClient } from "./schema
  */
 
 /** `open`, `assigned` and `done` are a shared inbox's queue; it has no inbox or archive of its own. */
-export const FOLDERS = [
-  "inbox",
-  "open",
-  "assigned",
-  "done",
-  "sent",
-  "archive",
-  "trash",
-] as const;
+export const FOLDERS = ["inbox", "open", "assigned", "done", "sent", "archive", "trash"] as const;
 export type Folder = (typeof FOLDERS)[number];
 
 const live = sql`NOT m.trashed`;
@@ -75,7 +67,8 @@ export async function selectThreads(
   if (input.folder) where.push(FOLDER_SQL[input.folder]);
   if (input.clientId) {
     where.push(
-      sql`EXISTS (SELECT 1 FROM mail.thread_client c WHERE c.thread_id = t.id AND c.client_id = ${input.clientId})`,
+      sql`EXISTS (SELECT 1 FROM mail.thread_client c WHERE c.thread_id = t.id AND c.client_id = ${input.clientId}
+                    AND c.match <> 'removed')`,
     );
   }
   if (input.q) {
@@ -93,14 +86,15 @@ export async function selectThreads(
            (SELECT count(*) FROM mail.message m WHERE m.thread_id = t.id)::int AS messages,
            lm.snippet, lm.from_name, lm.from_address,
            COALESCE((SELECT array_agg(c.client_id ORDER BY c.client_id) FROM mail.thread_client c
-                      WHERE c.thread_id = t.id), '{}') AS client_ids,
+                      WHERE c.thread_id = t.id AND c.match <> 'removed'), '{}') AS client_ids,
            ${
              input.clientId
                ? sql`EXISTS (SELECT 1 FROM mail.thread_client c WHERE c.thread_id = t.id
                               AND c.client_id = ${input.clientId} AND c.match = 'domain')`
-               : sql`(EXISTS (SELECT 1 FROM mail.thread_client c WHERE c.thread_id = t.id)
+               : sql`(EXISTS (SELECT 1 FROM mail.thread_client c
+                                WHERE c.thread_id = t.id AND c.match = 'domain')
                       AND NOT EXISTS (SELECT 1 FROM mail.thread_client c
-                                       WHERE c.thread_id = t.id AND c.match <> 'domain'))`
+                                       WHERE c.thread_id = t.id AND c.match IN ('exact', 'manual')))`
            } AS domain_only,
            EXISTS (SELECT 1 FROM mail.message m JOIN mail.attachment a ON a.message_id = m.id
                     WHERE m.thread_id = t.id AND a.content_id IS NULL) AS has_attachments
@@ -114,7 +108,7 @@ export async function selectThreads(
          ORDER BY m.sent_at DESC
          LIMIT 1) lm ON TRUE
      WHERE ${sql.join(where, sql` AND `)}
-     ORDER BY t.last_message_at DESC, t.id DESC
+     ORDER BY t.last_message_at DESC NULLS LAST, t.id DESC NULLS LAST
      LIMIT ${input.limit}`);
   return rows;
 }
@@ -175,7 +169,7 @@ export async function selectThreadClients(db: DbExecutor, threadId: string) {
   return db
     .select({ clientId: threadClient.clientId, match: threadClient.match })
     .from(threadClient)
-    .where(eq(threadClient.threadId, threadId));
+    .where(and(eq(threadClient.threadId, threadId), ne(threadClient.match, "removed")));
 }
 
 /**

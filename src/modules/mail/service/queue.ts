@@ -9,6 +9,7 @@
 import { z } from "zod";
 
 import { recordAudit } from "@/modules/audit";
+import { listPermissionHolders } from "@/modules/identity";
 import { notifyUsers } from "@/modules/notifications";
 import { type ActorContext, authorize } from "@/platform/actor";
 import { type Db, type DbExecutor, postgresError, type Tx } from "@/platform/db/transaction";
@@ -86,7 +87,13 @@ export async function assignThread(
     const { t } = await lockQueued(tx, ctx, data.threadId, data.version);
     if (t.status === "done") throw new Conflict("mail_thread_closed");
     if (t.assigneeId === data.assigneeId) return;
-    if (!isMember) {
+    // Someone who left or may not answer here would keep it from everyone else.
+    const mayWork =
+      data.assigneeId === null ||
+      (await listPermissionHolders(tx, ctx, { permission: "mail.inbox.work" })).includes(
+        data.assigneeId,
+      );
+    if (!isMember || !mayWork) {
       throw new Conflict("not_inbox_member", [{ path: "assigneeId", code: "not_inbox_member" }]);
     }
     await move(tx, ctx, t, "mail.thread.assign", {
@@ -169,7 +176,7 @@ export async function unlinkThreadClient(
   await db.transaction(async (tx) => {
     const { t } = await lockWorkable(tx, ctx, data.threadId);
     const before = await q.selectThreadClient(tx, t.id, data.clientId);
-    if (!(await q.deleteThreadClient(tx, t.id, data.clientId))) return;
+    if (!(await q.removeThreadClient(tx, t.id, data.clientId))) return;
     await recordAudit(tx, ctx, {
       action: "mail.thread.unlink_client",
       entityType: ENTITY,
@@ -238,14 +245,16 @@ export async function listThreadLinks(
   return rows.map((r) => ({ entityType: r.entityType as LinkEntityType, entityId: r.entityId }));
 }
 
-/** Ids of the people a conversation of a shared inbox can be given to (its members). */
+/** Ids of the people a conversation of a shared inbox can be given to: members who may work it. */
 export async function listThreadAssignees(
   db: Db,
   ctx: ActorContext,
   input: { mailboxId: string },
 ): Promise<string[]> {
-  authorize(ctx, "mail.inbox.read");
+  authorize(ctx, "mail.inbox.work");
   const m = await readableMailbox(db, ctx, z.uuid().parse(input.mailboxId));
   if (m.kind !== "shared") return [];
-  return (await mq.selectMembers(db, [m.id])).map((r) => r.userId);
+  const members = (await mq.selectMembers(db, [m.id])).map((r) => r.userId);
+  const holders = new Set(await listPermissionHolders(db, ctx, { permission: "mail.inbox.work" }));
+  return members.filter((id) => holders.has(id));
 }

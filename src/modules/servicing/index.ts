@@ -57,6 +57,7 @@ export {
   VISIT_TRANSCRIPTS_PER_DAY,
 } from "./service/transcripts";
 export {
+  getIdleElevator,
   getOpenIdlePeriod,
   BOARD_STOP_LIMIT,
   type MonthStop,

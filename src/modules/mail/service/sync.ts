@@ -111,11 +111,8 @@ export async function runSync(
       result = await follow(run, m.historyId);
     }
     await finish(run, result.cursor);
-    await tellMembers(run);
     return { outcome: result.done ? "synced" : "backfilling", ...run.counts };
   } catch (error) {
-    // What came in before the failure is stored, so its bell can't wait for the next run.
-    await tellMembers(run);
     const code = gatewayErrorCode(error);
     if (code === null) throw error;
     if (FATAL.has(code)) {
@@ -131,6 +128,9 @@ export async function runSync(
       });
     }
     return { outcome: "failed", code };
+  } finally {
+    // Also after a failure: what came in before it is stored, and the next run won't ring for it.
+    await tellMembers(run);
   }
 }
 
@@ -312,7 +312,18 @@ async function storeMessage(run: Run, gmailId: string): Promise<void> {
       })),
     );
     await q.insertThreadClients(tx, threadId, links);
-    return { threadId, assigneeId: incoming ? await q.reopenThread(tx, threadId) : null };
+    if (!incoming) return { threadId, assigneeId: null };
+    const { assigneeId, reopened } = await q.reopenThread(tx, threadId);
+    if (reopened) {
+      await recordAudit(tx, run.ctx, {
+        action: "mail.thread.reopen",
+        entityType: "mail_thread",
+        entityId: threadId,
+        before: { status: "done", assigneeId },
+        after: { status: assigneeId === null ? "open" : "assigned", assigneeId },
+      });
+    }
+    return { threadId, assigneeId };
   });
   if (!stored) return;
   run.counts.imported += 1;
@@ -327,15 +338,18 @@ async function storeMessage(run: Run, gmailId: string): Promise<void> {
 async function tellMembers(run: Run): Promise<void> {
   if (run.arrived.size === 0) return;
   const mailboxId = run.mailbox.id;
-  const waiting = [...run.arrived.values()].filter((a) => a === null).length;
   await run.db.transaction(async (tx) => {
+    let waiting = 0;
     for (const [threadId, assigneeId] of run.arrived) {
-      if (assigneeId === null) continue;
-      await notifyUsers(tx, run.ctx, {
-        template: "mail.thread.answered",
-        userIds: [assigneeId],
-        data: { threadId },
-      });
+      const told =
+        assigneeId !== null &&
+        (await notifyUsers(tx, run.ctx, {
+          template: "mail.thread.answered",
+          userIds: [assigneeId],
+          data: { threadId },
+        })) > 0;
+      // Nobody has it, or whoever does no longer works here: everyone hears of it.
+      if (!told) waiting += 1;
     }
     if (waiting === 0) return;
     await notifyUsers(tx, run.ctx, {

@@ -16,7 +16,7 @@ import { Conflict, Forbidden, NotFound } from "@/platform/problem";
 import * as mq from "../db/mailboxes";
 import { selectOpenCounts } from "../db/queue";
 import * as q from "../db/threads";
-import type { MailboxKind, MatchKind, ThreadStatus } from "../engine/model";
+import type { LinkKind, MailboxKind, ThreadStatus } from "../engine/model";
 import { gatewayErrorCode } from "../ports";
 import { authorizeAny, canWork, readableMailbox, readableMailboxes } from "./access";
 import { THREAD_MODIFIED } from "./events";
@@ -178,7 +178,7 @@ export interface ThreadView {
   status: ThreadStatus | null;
   assigneeId: string | null;
   version: number;
-  clients: { clientId: string; match: MatchKind }[];
+  clients: { clientId: string; match: LinkKind }[];
   canWork: boolean;
   messages: {
     id: string;
@@ -234,7 +234,7 @@ export async function getThread(
     status: t.status as ThreadStatus | null,
     assigneeId: t.assigneeId,
     version: t.version,
-    clients: clients.map((c) => ({ clientId: c.clientId, match: c.match as MatchKind })),
+    clients: clients.map((c) => ({ clientId: c.clientId, match: c.match as LinkKind })),
     canWork: canWork(ctx, m),
     messages: messages.map((x) => ({
       id: x.id,

@@ -1,5 +1,5 @@
 {
-  "id": "25c0b9b4-7f3e-4080-af0b-ce128ffa91d1",
+  "id": "2449057f-b138-4ae0-83b7-6adeee5769b2",
   "prevId": "deb6c67c-d3a8-4abd-8b2c-3ebdc62648a5",
   "version": "7",
   "dialect": "postgresql",
@@ -8569,7 +8569,7 @@
       "checkConstraints": {
         "thread_client_match_ck": {
           "name": "thread_client_match_ck",
-          "value": "match IN ('exact','domain','manual')"
+          "value": "match IN ('exact','domain','manual','removed')"
         }
       },
       "isRLSEnabled": false

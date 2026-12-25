@@ -85,20 +85,29 @@ export async function upsertThread(
 
 /**
  * New mail brings a closed conversation of a shared inbox back to its queue:
- * to whoever had it, else to everyone. Answers the assignee, or null when
- * nobody has it.
+ * to whoever had it, else to everyone. The version always moves on, so a page
+ * opened before this message can't close it unseen.
  */
-export async function reopenThread(db: DbExecutor, id: string): Promise<string | null> {
+export async function reopenThread(
+  db: DbExecutor,
+  id: string,
+): Promise<{ assigneeId: string | null; reopened: boolean }> {
+  const before = db
+    .select({ id: thread.id, status: thread.status })
+    .from(thread)
+    .where(eq(thread.id, id))
+    .for("update")
+    .as("before");
   const [row] = await db
     .update(thread)
     .set({
-      status: sql`CASE WHEN ${thread.status} <> 'done' THEN ${thread.status}
-                       WHEN ${thread.assigneeId} IS NULL THEN 'open' ELSE 'assigned' END`,
-      version: sql`${thread.version} + (${thread.status} = 'done')::int`,
+      status: sql`CASE WHEN ${thread.assigneeId} IS NULL THEN 'open' ELSE 'assigned' END`,
+      version: sql`${thread.version} + 1`,
     })
-    .where(eq(thread.id, id))
-    .returning({ assigneeId: thread.assigneeId });
-  return row?.assigneeId ?? null;
+    .from(before)
+    .where(eq(thread.id, before.id))
+    .returning({ assigneeId: thread.assigneeId, was: before.status });
+  return { assigneeId: row?.assigneeId ?? null, reopened: row?.was === "done" };
 }
 
 export type NewMessage = typeof message.$inferInsert;
@@ -164,6 +173,12 @@ async function removeMessageIn(
   mailboxId: string,
   gmailId: string,
 ): Promise<boolean> {
+  // The thread first, as closing it does, so the two can't deadlock.
+  await db.execute(sql`
+    SELECT 1 FROM mail.thread t
+     WHERE t.id = (SELECT m.thread_id FROM mail.message m
+                    WHERE m.mailbox_id = ${mailboxId} AND m.gmail_id = ${gmailId})
+       FOR UPDATE`);
   const [gone] = await db
     .delete(message)
     .where(and(eq(message.mailboxId, mailboxId), eq(message.gmailId, gmailId)))

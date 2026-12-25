@@ -167,7 +167,9 @@ async function threadQueue(actor: ActorContext, view: ThreadView): Promise<Threa
   if (view.status === null) return null;
   const db = getDb();
   const [memberIds, staff] = await Promise.all([
-    listThreadAssignees(db, actor, { mailboxId: view.mailbox.id }),
+    view.canWork
+      ? listThreadAssignees(db, actor, { mailboxId: view.mailbox.id })
+      : Promise.resolve<string[]>([]),
     inboxStaff(db, actor),
   ]);
   const name = staff.find((s) => s.value === view.assigneeId)?.label ?? "—";

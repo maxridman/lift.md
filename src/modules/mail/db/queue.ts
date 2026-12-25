@@ -1,4 +1,4 @@
-import { and, eq, inArray, ne, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 
 import type { DbExecutor } from "@/platform/db/transaction";
 
@@ -80,12 +80,14 @@ export async function insertManualClient(
   threadId: string,
   clientId: string,
 ): Promise<void> {
-  await deleteThreadClient(db, threadId, clientId);
+  await db
+    .delete(threadClient)
+    .where(and(eq(threadClient.threadId, threadId), eq(threadClient.clientId, clientId)));
   await db.insert(threadClient).values({ threadId, clientId, match: "manual" });
 }
 
-/** Removes a guessed or hand-made link; an exact address match stays. */
-export async function deleteThreadClient(
+/** Takes off a guessed or hand-made link and remembers it; an exact address match stays. */
+export async function removeThreadClient(
   db: DbExecutor,
   threadId: string,
   clientId: string,
@@ -96,11 +98,13 @@ export async function deleteThreadClient(
       and(
         eq(threadClient.threadId, threadId),
         eq(threadClient.clientId, clientId),
-        ne(threadClient.match, "exact"),
+        inArray(threadClient.match, ["domain", "manual"]),
       ),
     )
     .returning({ clientId: threadClient.clientId });
-  return rows.length === 1;
+  if (rows.length === 0) return false;
+  await db.insert(threadClient).values({ threadId, clientId, match: "removed" });
+  return true;
 }
 
 export async function insertThreadLink(
@@ -121,7 +125,11 @@ export async function selectThreadLinks(db: DbExecutor, threadId: string) {
 /** The conversations these items were made from, in the given mailboxes only. */
 export async function selectItemThreads(
   db: DbExecutor,
-  input: { entityType: LinkEntityType; entityIds: readonly string[]; mailboxIds: readonly string[] },
+  input: {
+    entityType: LinkEntityType;
+    entityIds: readonly string[];
+    mailboxIds: readonly string[];
+  },
 ): Promise<{ entityId: string; threadId: string; subject: string }[]> {
   if (input.entityIds.length === 0 || input.mailboxIds.length === 0) return [];
   return db
