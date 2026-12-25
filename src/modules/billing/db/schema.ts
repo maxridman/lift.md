@@ -529,6 +529,44 @@ export const manualCharge = billingSchema.table(
   ],
 );
 
+/**
+ * The net amount set by hand for one elevator's fee line in one month
+ * (ADR-104): an engine input like `manual_charge`, so generation keeps it.
+ * Written once; changing it removes the row and adds a new one.
+ */
+export const feeOverride = billingSchema.table(
+  "fee_override",
+  {
+    id: uuid().primaryKey(),
+    contractId: uuid("contract_id").notNull(),
+    contractUnitId: uuid("contract_unit_id").notNull(),
+    periodMonth: date("period_month", { mode: "string" }).notNull(),
+    amountBani: bani("amount_bani").notNull(),
+    reason: text().notNull(),
+    createdBy: uuid("created_by").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    removedAt: timestamp("removed_at", { withTimezone: true }),
+    removedBy: uuid("removed_by"),
+    removeReason: text("remove_reason"),
+  },
+  (t) => [
+    check("fee_override_month_ck", sql`extract(day FROM ${t.periodMonth}) = 1`),
+    check("fee_override_amount_ck", sql`${t.amountBani} >= 0`),
+    check("fee_override_reason_ck", sql`length(${t.reason}) BETWEEN 5 AND 500`),
+    check(
+      "fee_override_removed_ck",
+      sql`(${t.removedAt} IS NULL) = (${t.removedBy} IS NULL)
+        AND (${t.removedAt} IS NULL) = (${t.removeReason} IS NULL)`,
+    ),
+    uniqueIndex("fee_override_active_uq")
+      .on(t.contractUnitId, t.periodMonth)
+      .where(sql`${t.removedAt} IS NULL`),
+    index("fee_override_contract_month_idx")
+      .on(t.contractId, t.periodMonth)
+      .where(sql`${t.removedAt} IS NULL`),
+  ],
+);
+
 export const EFACTURA_STATES = [
   "queued",
   "in_flight",

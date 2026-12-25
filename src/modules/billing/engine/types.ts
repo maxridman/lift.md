@@ -66,6 +66,17 @@ export interface StatementManualCharge {
   unitPriceBani: Bani;
 }
 
+/**
+ * The amount the accountant set by hand for one unit's fee line in this
+ * month only (ADR-104). It replaces the computed net amount as it is: stopped
+ * days and partial coverage no longer change it. VAT is computed on it.
+ */
+export interface StatementFeeOverride {
+  id: string;
+  contractUnitId: string;
+  amountBani: Bani;
+}
+
 export interface VatRuleInput {
   id: string;
   buildingType: BuildingType;
@@ -89,6 +100,8 @@ export interface StatementInput {
    * so the inputs hash of statements without them never changes.
    */
   manualCharges?: StatementManualCharge[];
+  /** Amounts set by hand; left out (not empty) when there are none, like `manualCharges`. */
+  feeOverrides?: StatementFeeOverride[];
   vatRules: VatRuleInput[];
 }
 
@@ -103,6 +116,8 @@ export interface FeeCalculation {
   policy: IdlePolicy["kind"];
   /** The idle periods that took days, with their days in this month (for the PDF). */
   idle: { id: string; from: IsoDate; to: IsoDate; days: number }[];
+  /** Present when the line's amount was set by hand: what the engine computed instead. */
+  override?: { id: string; computedBani: string };
 }
 
 export interface PartCalculation {

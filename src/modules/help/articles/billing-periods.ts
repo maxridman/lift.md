@@ -33,7 +33,7 @@ export const billingPeriods: HelpArticle = {
       screen: [
         {
           label: "Сформировать заново, Утвердить, Закрыть месяц",
-          text: "Кнопки месяца. «Сформировать акты» (или «Сформировать заново») пересчитывает черновики, «Утвердить N черновиков» утверждает готовые, «Закрыть месяц» закрывает месяц. Рядом «Все PDF (ZIP)» и «Скачать строки (XLSX)». У закрытого месяца вместо кнопок формирования, утверждения и закрытия есть «Открыть месяц»; «Все PDF (ZIP)» и «Скачать строки (XLSX)» остаются.",
+          text: "Кнопки месяца. «Сформировать акты» (или «Сформировать заново») пересчитывает черновики, «Утвердить N черновиков» утверждает готовые, «Удалить черновики» удаляет черновики месяца, «Закрыть месяц» закрывает месяц. Рядом «Все PDF (ZIP)» и «Скачать строки (XLSX)». У закрытого месяца вместо кнопок формирования, утверждения и закрытия есть «Открыть месяц»; «Все PDF (ZIP)» и «Скачать строки (XLSX)» остаются.",
         },
         {
           label: "Акты, Черновики, Утверждены, Итого за месяц",
@@ -45,7 +45,7 @@ export const billingPeriods: HelpArticle = {
         },
         {
           label: "Список актов",
-          text: "Акт каждого договора: клиент, договор, статус, лифты, дни простоя (синим, с суммой, снятой за простой), запчасти, итого, разница с прошлым месяцем и предупреждения. Поиск по клиенту или договору и фильтр «Показать». Отметьте строки и нажмите «Сформировать для выбранных», чтобы пересчитать только их. Нажмите на строку, чтобы открыть акт.",
+          text: "Акт каждого договора: клиент, договор, статус, лифты, дни простоя (синим, с суммой, снятой за простой), запчасти, итого, разница с прошлым месяцем и предупреждения. Поиск по клиенту или договору и фильтр «Показать». Отметьте строки и нажмите «Сформировать для выбранных», чтобы пересчитать только их, или «Удалить выбранные черновики». Нажмите на строку, чтобы открыть акт.",
         },
         {
           label: "Счета-фактуры",
@@ -56,8 +56,8 @@ export const billingPeriods: HelpArticle = {
           text: "Какие документы ушли клиентам по e-mail и когда. «Отправить клиентам» отправляет счета месяца с актами в PDF. Клиент пропускается, если его счёта ещё нет в e-Factura, PDF ещё готовится, нет адреса e-mail или счёт уже отправлен. Поэтому повторное нажатие не отправляет письма второй раз: снова уходят только письма, которые не удалось отправить.",
         },
         {
-          label: "Скачать PDF, Утвердить, Добавить строку, Исправить",
-          text: "Кнопки акта. «Утвердить» утверждает этот черновик, «Добавить строку» добавляет работу, которую система не считает: черновик сразу пересчитывается, а утверждённый акт получает отметку «Данные Изменились» и требует исправления. В акте этапа оплаты и в закрытом месяце строку добавить нельзя. «Исправить» начинает исправление утверждённого акта.",
+          label: "Скачать PDF, Утвердить, Добавить строку, Удалить черновик, Исправить",
+          text: "Кнопки акта. «Утвердить» утверждает этот черновик, «Добавить строку» добавляет работу, которую система не считает: черновик сразу пересчитывается, а утверждённый акт получает отметку «Данные Изменились» и требует исправления. В акте этапа оплаты и в закрытом месяце строку добавить нельзя. «Удалить черновик» удаляет только этот черновик. «Исправить» начинает исправление утверждённого акта.",
         },
         {
           label: "Сводка",
@@ -65,7 +65,7 @@ export const billingPeriods: HelpArticle = {
         },
         {
           label: "Строки акта",
-          text: "Абонентская плата по каждому лифту (оплаченные дни из дней месяца и дни простоя), затем запчасти и строки, добавленные вручную. Ниже список версий акта.",
+          text: "Абонентская плата по каждому лифту (оплаченные дни из дней месяца и дни простоя), затем запчасти и строки, добавленные вручную. В черновике карандаш у цены меняет сумму лифта; у суммы, заданной вручную, есть отметка «Вручную», сумма по расчёту и стрелка, которая её возвращает. Ниже список версий акта.",
         },
       ],
       howTo: [
@@ -90,6 +90,23 @@ export const billingPeriods: HelpArticle = {
           ],
         },
         {
+          title: "Как изменить сумму в черновике",
+          steps: [
+            "Откройте акт и нажмите карандаш у цены лифта.",
+            "Выберите, на сколько действует сумма. «Только этот месяц» меняет одну строку этого акта: договор остаётся прежним, а простои эту сумму больше не уменьшают. «С этого месяца и дальше» меняет ежемесячную оплату лифта в договоре.",
+            "Введите сумму без НДС и причину, сохраните. Итоги пересчитаются сразу.",
+          ],
+          note: "В утверждённом акте сначала нажмите «Исправить». Сумму «Только этот месяц» повторное формирование не стирает; вернуть расчёт можно стрелкой у цены.",
+        },
+        {
+          title: "Как удалить черновики",
+          steps: [
+            "Откройте месяц и нажмите «Удалить черновики». Чтобы удалить только некоторые, отметьте их в списке и нажмите «Удалить выбранные черновики».",
+            "Укажите причину и подтвердите.",
+          ],
+          note: "Утверждённые акты не удаляются. Когда черновиков и утверждённых актов не осталось, месяц снова «Не Сформирован». Ручные строки и суммы, заданные вручную, вернутся при новом формировании.",
+        },
+        {
           title: "Как исправить утверждённый акт",
           steps: [
             "Откройте акт и нажмите «Исправить», укажите причину.",
@@ -109,7 +126,10 @@ export const billingPeriods: HelpArticle = {
         },
       ],
       statuses: [
-        { label: "Не сформирован", text: "Акты месяца ещё не формировали." },
+        {
+          label: "Не сформирован",
+          text: "Акты месяца ещё не формировали, или все черновики удалили.",
+        },
         {
           label: "Открыт",
           text: "Месяц открыт, но акты по договорам обслуживания в нём ещё не сформированы.",
@@ -134,7 +154,7 @@ export const billingPeriods: HelpArticle = {
         { label: "Заменён", text: "Прежняя версия, которую заменило исправление." },
         {
           label: "Аннулирован",
-          text: "Черновик больше не нужен: договор не выставляется в этом месяце.",
+          text: "Черновик удалили, или договор не выставляется в этом месяце.",
         },
       ],
       mistakes: [
@@ -170,7 +190,7 @@ export const billingPeriods: HelpArticle = {
       screen: [
         {
           label: "Generează din nou, Aprobă, Închide luna",
-          text: "Butoanele lunii. „Generează actele” (sau „Generează din nou”) recalculează ciornele, „Aprobă N ciorne” aprobă ciornele gata, „Închide luna” închide luna. Alături: „Toate PDF-urile (ZIP)” și „Descarcă rândurile (XLSX)”. La o lună închisă, în locul butoanelor de generare, aprobare și închidere apare „Redeschide luna”; „Toate PDF-urile (ZIP)” și „Descarcă rândurile (XLSX)” rămân.",
+          text: "Butoanele lunii. „Generează actele” (sau „Generează din nou”) recalculează ciornele, „Aprobă N ciorne” aprobă ciornele gata, „Șterge ciornele” șterge ciornele lunii, „Închide luna” închide luna. Alături: „Toate PDF-urile (ZIP)” și „Descarcă rândurile (XLSX)”. La o lună închisă, în locul butoanelor de generare, aprobare și închidere apare „Redeschide luna”; „Toate PDF-urile (ZIP)” și „Descarcă rândurile (XLSX)” rămân.",
         },
         {
           label: "Acte, Ciorne, Aprobate, Totalul lunii",
@@ -182,7 +202,7 @@ export const billingPeriods: HelpArticle = {
         },
         {
           label: "Lista actelor",
-          text: "Actul fiecărui contract: client, contract, stare, ascensoare, zile de oprire (cu albastru, cu suma scăzută pentru oprire), piese, total, diferența față de luna trecută și avertismente. Căutare după client sau contract și filtrul „Arată”. Bifați rânduri și apăsați „Generează pentru selectați” ca să le recalculați doar pe ele. Apăsați rândul pentru a deschide actul.",
+          text: "Actul fiecărui contract: client, contract, stare, ascensoare, zile de oprire (cu albastru, cu suma scăzută pentru oprire), piese, total, diferența față de luna trecută și avertismente. Căutare după client sau contract și filtrul „Arată”. Bifați rânduri și apăsați „Generează pentru selectați” ca să le recalculați doar pe ele sau „Șterge ciornele selectate”. Apăsați rândul pentru a deschide actul.",
         },
         {
           label: "Facturi",
@@ -193,8 +213,8 @@ export const billingPeriods: HelpArticle = {
           text: "Ce documente au plecat la clienți prin e-mail și când. „Trimite clienților” trimite facturile lunii cu actele PDF. Un client este sărit dacă factura lui nu e încă în e-Factura, PDF-ul e în pregătire, nu are adresă de e-mail sau factura a fost trimisă deja. De aceea o nouă apăsare nu trimite e-mailurile a doua oară: pleacă din nou doar cele care nu au putut fi trimise.",
         },
         {
-          label: "Descarcă PDF, Aprobă, Adaugă rând, Corectează",
-          text: "Butoanele actului. „Aprobă” aprobă această ciornă, „Adaugă rând” adaugă o lucrare pe care sistemul nu o calculează: ciorna se recalculează imediat, iar un act aprobat primește eticheta „Date Schimbate” și are nevoie de o corecție. La un act de etapă de plată și într-o lună închisă nu se pot adăuga rânduri. „Corectează” începe corecția unui act aprobat.",
+          label: "Descarcă PDF, Aprobă, Adaugă rând, Șterge ciorna, Corectează",
+          text: "Butoanele actului. „Aprobă” aprobă această ciornă, „Adaugă rând” adaugă o lucrare pe care sistemul nu o calculează: ciorna se recalculează imediat, iar un act aprobat primește eticheta „Date Schimbate” și are nevoie de o corecție. La un act de etapă de plată și într-o lună închisă nu se pot adăuga rânduri. „Șterge ciorna” șterge doar această ciornă. „Corectează” începe corecția unui act aprobat.",
         },
         {
           label: "Rezumat",
@@ -202,7 +222,7 @@ export const billingPeriods: HelpArticle = {
         },
         {
           label: "Rândurile actului",
-          text: "Abonamentul fiecărui ascensor (zilele facturate din zilele lunii și zilele de oprire), apoi piesele și rândurile manuale. Dedesubt, lista versiunilor actului.",
+          text: "Abonamentul fiecărui ascensor (zilele facturate din zilele lunii și zilele de oprire), apoi piesele și rândurile manuale. Într-o ciornă, creionul de lângă preț schimbă suma ascensorului; o sumă pusă manual are eticheta „Manual”, suma calculată și o săgeată care o readuce. Dedesubt, lista versiunilor actului.",
         },
       ],
       howTo: [
@@ -227,6 +247,23 @@ export const billingPeriods: HelpArticle = {
           ],
         },
         {
+          title: "Cum schimbați suma într-o ciornă",
+          steps: [
+            "Deschideți actul și apăsați creionul de lângă prețul ascensorului.",
+            "Alegeți cât timp se aplică suma. „Doar luna aceasta” schimbă un singur rând din acest act: contractul rămâne la fel, iar opririle nu mai reduc suma. „Din luna aceasta înainte” schimbă plata lunară a ascensorului din contract.",
+            "Scrieți suma fără TVA și motivul, apoi salvați. Totalurile se recalculează imediat.",
+          ],
+          note: "La un act aprobat apăsați întâi „Corectează”. Generarea din nou nu șterge suma „Doar luna aceasta”; săgeata de lângă preț readuce suma calculată.",
+        },
+        {
+          title: "Cum ștergeți ciornele",
+          steps: [
+            "Deschideți luna și apăsați „Șterge ciornele”. Ca să ștergeți doar unele, bifați-le în listă și apăsați „Șterge ciornele selectate”.",
+            "Scrieți motivul și confirmați.",
+          ],
+          note: "Actele aprobate nu se șterg. Când nu mai rămâne nicio ciornă și niciun act aprobat, luna este din nou „Negenerată”. Rândurile manuale și sumele puse manual revin la o nouă generare.",
+        },
+        {
           title: "Cum corectați un act aprobat",
           steps: [
             "Deschideți actul, apăsați „Corectează” și scrieți motivul.",
@@ -246,7 +283,10 @@ export const billingPeriods: HelpArticle = {
         },
       ],
       statuses: [
-        { label: "Negenerată", text: "Actele lunii nu au fost încă generate." },
+        {
+          label: "Negenerată",
+          text: "Actele lunii nu au fost încă generate sau toate ciornele au fost șterse.",
+        },
         {
           label: "Deschisă",
           text: "Luna este deschisă, dar actele contractelor de deservire nu au fost încă generate.",
@@ -274,7 +314,7 @@ export const billingPeriods: HelpArticle = {
         { label: "Înlocuit", text: "Versiune veche, înlocuită de o corecție." },
         {
           label: "Anulat",
-          text: "Ciorna nu mai trebuie: contractul nu se facturează în această lună.",
+          text: "Ciorna a fost ștearsă sau contractul nu se facturează în această lună.",
         },
       ],
       mistakes: [
@@ -310,7 +350,7 @@ export const billingPeriods: HelpArticle = {
       screen: [
         {
           label: "Generate again, Approve, Close month",
-          text: "The month's buttons. “Generate statements” (or “Generate again”) recomputes the drafts, “Approve N drafts” approves the ready ones, “Close month” closes the month. Next to them: “All PDFs (ZIP)” and “Download lines (XLSX)”. A closed month shows “Reopen month” instead of the generate, approve and close buttons; “All PDFs (ZIP)” and “Download lines (XLSX)” stay.",
+          text: "The month's buttons. “Generate statements” (or “Generate again”) recomputes the drafts, “Approve N drafts” approves the ready ones, “Delete drafts” deletes the month's drafts, “Close month” closes the month. Next to them: “All PDFs (ZIP)” and “Download lines (XLSX)”. A closed month shows “Reopen month” instead of the generate, approve and close buttons; “All PDFs (ZIP)” and “Download lines (XLSX)” stay.",
         },
         {
           label: "Statements, Drafts, Approved, Month total",
@@ -322,7 +362,7 @@ export const billingPeriods: HelpArticle = {
         },
         {
           label: "Statements list",
-          text: "One statement per contract: client, contract, status, elevators, idle days (in blue, with the amount taken off for the stop), parts, total, change vs last month and warnings. Search by client or contract and the “Show” filter. Tick rows and click “Generate for selected” to recompute only those. Click a row to open the statement.",
+          text: "One statement per contract: client, contract, status, elevators, idle days (in blue, with the amount taken off for the stop), parts, total, change vs last month and warnings. Search by client or contract and the “Show” filter. Tick rows and click “Generate for selected” to recompute only those, or “Delete selected drafts”. Click a row to open the statement.",
         },
         {
           label: "Invoices",
@@ -333,8 +373,8 @@ export const billingPeriods: HelpArticle = {
           text: "Which documents went to clients by email, and when. “Send to Clients” emails the month's invoices with the statement PDFs. A client is skipped when the invoice is not in e-Factura yet, the PDF is still being prepared, there is no email address, or it was already emailed. So clicking again does not email anyone twice: only emails that failed go again.",
         },
         {
-          label: "Download PDF, Approve, Add line, Correct",
-          text: "The statement's buttons. “Approve” approves this draft, “Add line” adds work the system does not compute: a draft is recomputed at once, and an approved statement shows “Inputs Changed” and needs a correction. Lines can't be added to a payment milestone statement or in a closed month. “Correct” starts a correction of an approved statement.",
+          label: "Download PDF, Approve, Add line, Delete draft, Correct",
+          text: "The statement's buttons. “Approve” approves this draft, “Add line” adds work the system does not compute: a draft is recomputed at once, and an approved statement shows “Inputs Changed” and needs a correction. Lines can't be added to a payment milestone statement or in a closed month. “Delete draft” deletes only this draft. “Correct” starts a correction of an approved statement.",
         },
         {
           label: "Summary",
@@ -342,7 +382,7 @@ export const billingPeriods: HelpArticle = {
         },
         {
           label: "Statement lines",
-          text: "The service fee of each elevator (billed days out of the month's days, and idle days), then spare parts and manual lines. Below them, the statement's versions.",
+          text: "The service fee of each elevator (billed days out of the month's days, and idle days), then spare parts and manual lines. On a draft, the pencil by the price changes the elevator's amount; an amount set by hand shows a “Manual” badge, the computed amount and an arrow that brings it back. Below them, the statement's versions.",
         },
       ],
       howTo: [
@@ -367,6 +407,23 @@ export const billingPeriods: HelpArticle = {
           ],
         },
         {
+          title: "How to change an amount on a draft",
+          steps: [
+            "Open the statement and click the pencil by the elevator's price.",
+            "Choose how long the amount applies. “This month only” changes one line of this statement: the contract stays the same, and stopped days no longer reduce the amount. “From this month on” changes the elevator's monthly fee in the contract.",
+            "Type the amount before VAT and the reason, then save. The totals are recomputed at once.",
+          ],
+          note: "On an approved statement, click “Correct” first. Generating again keeps a “This month only” amount; the arrow by the price brings the computed one back.",
+        },
+        {
+          title: "How to delete drafts",
+          steps: [
+            "Open the month and click “Delete drafts”. To delete only some, tick them in the list and click “Delete selected drafts”.",
+            "Type the reason and confirm.",
+          ],
+          note: "Approved statements are never deleted. When no draft or approved statement is left, the month is “Not Generated” again. Manual lines and amounts set by hand come back when you generate it again.",
+        },
+        {
           title: "How to correct an approved statement",
           steps: [
             "Open the statement, click “Correct” and give the reason.",
@@ -386,7 +443,10 @@ export const billingPeriods: HelpArticle = {
         },
       ],
       statuses: [
-        { label: "Not Generated", text: "The month's statements were not generated yet." },
+        {
+          label: "Not Generated",
+          text: "The month's statements were not generated yet, or all drafts were deleted.",
+        },
         {
           label: "Open",
           text: "The month is open, but the maintenance contracts' statements were not generated in it yet.",
@@ -420,7 +480,7 @@ export const billingPeriods: HelpArticle = {
         { label: "Superseded", text: "An earlier version that a correction replaced." },
         {
           label: "Cancelled",
-          text: "The draft is no longer needed: the contract does not bill this month.",
+          text: "The draft was deleted, or the contract does not bill this month.",
         },
       ],
       mistakes: [

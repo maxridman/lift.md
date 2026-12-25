@@ -40,6 +40,10 @@ Status values: `not started`, `planning`, `in progress`, `in review`, `done`, `b
 
 ## Completed
 
+### Change an amount on a draft statement, delete drafts (2026-12-25, ADR-104)
+
+Asked by Max ("да можно", 2026-12-25). Plan [statement-amounts.plan.md](../.claude/plans/statement-amounts.plan.md); branch `claude/project-thread-88zfds`, waiting for Max's merge OK. Migration `0109` (`billing.fee_override`), services `changeLineAmount`, `resetLineAmount`, `discardDrafts`, the statement page also shows its History card. Fixed on the way: a flagged draft cancelled because its contract stopped billing kept its "Generate Again" flag, which blocked closing the month. Known: spare part prices still change in Parts, and a manual line is changed by deleting it and adding it again.
+
 ### Error reports in Suggestions (2026-12-20, ADR-100 amended)
 
 Max asked for a place where any employee enters bugs to fix, and chose (card) an "Error" kind inside improvement requests over a separate module. Built: kind `bug` (migration `0108_suggestion_bug_kind`), the form asks what happened (required), what should have happened and the steps to repeat it, the request page and Copy as Task List use the same names; "Report an Error" on Suggestions, on every Help tab and in the phone's account menu; kinds sorted alphabetically per language in the form and the Kind filter; help articles Suggestions and Improvement Requests updated (ro, ru, en); CRM update 2026.12.25.1. Tests: `textKeys`, the task list for an error, the schema refusing an error report without "what happened". Not done: no new help screenshots (the existing shots still show the window; the new button is described in text).

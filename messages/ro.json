@@ -1950,6 +1950,14 @@
       "register_qr_print": "Stickere QR tipărite",
       "register_qr_revoke": "Sticker QR înlocuit",
       "billing_vat_rule_create": "Regulă TVA adăugată",
+      "billing_statement_line_amount_change": "Suma rândului schimbată",
+      "billing_statement_line_amount_reset": "Suma rândului readusă la cea calculată",
+      "billing_statement_discard_draft": "Ciornă ștearsă",
+      "billing_period_discard_drafts": "Ciornele lunii șterse",
+      "billing_statement_approve": "Act aprobat",
+      "billing_statement_correct": "Corecție începută",
+      "billing_manual_charge_add": "Rând manual adăugat",
+      "billing_manual_charge_remove": "Rând manual eliminat",
       "servicing_idle_record": "Staționare înregistrată",
       "servicing_idle_end": "Repunere în funcțiune înregistrată",
       "servicing_idle_confirm": "Staționare confirmată",
@@ -2498,6 +2506,41 @@
       "removeTitle": "Elimini acest rând manual?",
       "removeDescription": "Rândul iese imediat din ciornă; un act aprobat are nevoie de o corecție.",
       "removed": "Rândul a fost eliminat"
+    },
+    "lineAmount": {
+      "change": "Schimbă suma, {code}",
+      "title": "Schimbă suma",
+      "scope": "Se aplică",
+      "scopes": {
+        "month": "Doar luna aceasta",
+        "onward": "Din luna aceasta înainte"
+      },
+      "amount": "Suma nouă, fără TVA",
+      "amountHint": "Pentru o lună întreagă, în lei. TVA se adaugă după regula blocului.",
+      "reason": "Motiv",
+      "now": "Acum în act:",
+      "fee": "plata lunară din contract:",
+      "computed": "calculat:",
+      "effect": {
+        "month": "Se schimbă doar acest act. Suma rămâne cum o scrieți: regenerarea o păstrează, iar zilele de oprire nu o mai reduc. Contractul și lunile următoare rămân cu plata lor.",
+        "onward": "Plata lunară a ascensorului din contract se schimbă din această lună până la următoarea schimbare. Actul acesta și cele următoare o urmează; zilele de oprire o reduc în continuare."
+      },
+      "changed": "Suma a fost schimbată",
+      "reset": "Înapoi la suma calculată, {code}",
+      "resetTitle": "Reveniți la suma calculată?",
+      "resetDescription": "Suma pusă manual se elimină. Rândul se calculează din nou din plata din contract și zilele de oprire.",
+      "resetConfirm": "Folosește suma calculată",
+      "resetDone": "Suma calculată a revenit"
+    },
+    "discard": {
+      "all": "Șterge ciornele",
+      "one": "Șterge ciorna",
+      "selected": "Șterge ciornele selectate",
+      "title": "{count, plural, one {Ștergeți # ciornă din {month}?} few {Ștergeți # ciorne din {month}?} other {Ștergeți # de ciorne din {month}?}}",
+      "description": "Actele aprobate rămân cum sunt. Rămân și contractele, opririle, piesele, rândurile manuale și sumele puse manual: când generați luna din nou, ele revin în ciorne.",
+      "confirm": "Șterge",
+      "done": "Ciornele au fost șterse",
+      "noDrafts": "Niciun act selectat nu este ciornă"
     },
     "invoices": {
       "title": "Facturi",

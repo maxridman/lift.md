@@ -28,6 +28,8 @@ import {
   addManualChargeSchema,
   approveStatements,
   approveStatementsSchema,
+  changeLineAmount,
+  changeLineAmountSchema,
   closePeriod,
   closePeriodSchema,
   companyProfileSchema,
@@ -35,6 +37,8 @@ import {
   createCorrectionSchema,
   createVatRule,
   createVatRuleSchema,
+  discardDrafts,
+  discardDraftsSchema,
   efacturaSettingsSchema,
   issueInvoices,
   issueInvoicesSchema,
@@ -55,6 +59,8 @@ import {
   removeManualCharge,
   removeManualChargeSchema,
   reopenPeriodSchema,
+  resetLineAmount,
+  resetLineAmountSchema,
   saveCompanyProfile,
 } from "@/modules/billing";
 import { appSecretBox, efacturaMode } from "@/composition";
@@ -158,6 +164,29 @@ export async function removeManualChargeAction(raw: unknown) {
     },
     { ...BILLING, name: "billing.removeManualCharge" },
   );
+}
+
+/** One line's amount on a draft (ADR-104); the service recomputes the draft in the same transaction. */
+export async function changeLineAmountAction(raw: unknown) {
+  return runAction(raw, changeLineAmountSchema, (ctx, i) => changeLineAmount(getDb(), ctx, i), {
+    revalidate: ["/[locale]/billing", "/[locale]/register"],
+    name: "billing.changeLineAmount",
+  });
+}
+
+export async function resetLineAmountAction(raw: unknown) {
+  return runAction(raw, resetLineAmountSchema, (ctx, i) => resetLineAmount(getDb(), ctx, i), {
+    ...BILLING,
+    name: "billing.resetLineAmount",
+  });
+}
+
+/** Deleting again answers `not_draft`, so no idempotency key is needed. */
+export async function discardDraftsAction(raw: unknown) {
+  return runAction(raw, discardDraftsSchema, (ctx, i) => discardDrafts(getDb(), ctx, i), {
+    ...BILLING,
+    name: "billing.discardDrafts",
+  });
 }
 
 /** Issuing twice is harmless: the second run finds no drafts. */

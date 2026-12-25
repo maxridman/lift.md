@@ -24,6 +24,8 @@ import {
 
 import type { StatementDetail, StatementLineView } from "../service/statements";
 import { ApproveButton } from "./approve-button";
+import { DiscardDraftsButton } from "./discard-drafts";
+import { ChangeAmountButton, ResetAmountButton } from "./line-amount";
 import { AddManualLineButton, RemoveManualLineButton } from "./manual-line";
 import { CorrectButton } from "./period-actions";
 import { plainTableDef } from "./table-defs";
@@ -45,6 +47,10 @@ export function StatementScreen({
   correct,
   addManual,
   removeManual,
+  changeAmount,
+  resetAmount,
+  canSetFee = false,
+  discard,
 }: {
   statement: StatementDetail;
   clientName: string | null;
@@ -63,6 +69,13 @@ export function StatementScreen({
   /** Present only with manual-line and generate permissions (M2 phase 9). */
   addManual?: (values: unknown) => Promise<ActionResult<unknown>>;
   removeManual?: (values: unknown) => Promise<ActionResult<unknown>>;
+  /** Present only with manual-line and generate permissions (ADR-104). */
+  changeAmount?: (values: unknown) => Promise<ActionResult<unknown>>;
+  resetAmount?: (values: unknown) => Promise<ActionResult<unknown>>;
+  /** With register.fee.write: a new amount may also change the contract's fee. */
+  canSetFee?: boolean;
+  /** Present only with the generate permission (ADR-104). */
+  discard?: (values: unknown) => Promise<ActionResult<unknown>>;
 }) {
   const t = useTranslations("billing");
   const tn = useTranslations("nav");
@@ -74,6 +87,8 @@ export function StatementScreen({
   const contract = statement.contractNumber ?? "—";
   // Manual lines change the inputs of the current draft or approved version.
   const editable = !["cancelled", "superseded"].includes(c.status);
+  // An approved statement takes a new amount through a correction, a milestone's is fixed.
+  const isDraft = c.status === "draft" && !statement.milestoneId;
   const elevators = [
     ...new Map(
       statement.lines
@@ -99,7 +114,7 @@ export function StatementScreen({
           <span className="flex flex-col">
             <span className="font-medium">
               {l.description}
-              {l.kind === "manual" ? (
+              {l.kind === "manual" || l.computedBani !== null ? (
                 <Badge tone="neutral" className="ms-2">
                   {t("manual.badge")}
                 </Badge>
@@ -147,7 +162,34 @@ export function StatementScreen({
       id: "price",
       header: t("statement.unitPrice"),
       align: "end",
-      cell: (l) => <MoneyText bani={l.unitPriceBani} />,
+      nowrap: true,
+      cell: (l) => (
+        <span className="inline-flex items-center justify-end gap-1">
+          {isDraft && l.kind === "service_fee" && l.sourceId ? (
+            <>
+              {l.computedBani !== null && resetAmount ? (
+                <ResetAmountButton statementId={statement.id} line={l} reset={resetAmount} />
+              ) : null}
+              {changeAmount ? (
+                <ChangeAmountButton
+                  statementId={statement.id}
+                  line={l}
+                  canSetFee={canSetFee}
+                  change={changeAmount}
+                />
+              ) : null}
+            </>
+          ) : null}
+          <span className="flex flex-col items-end">
+            <MoneyText bani={l.unitPriceBani} />
+            {l.computedBani !== null ? (
+              <span className="text-secondary text-text-muted">
+                {t("lineAmount.computed")} <MoneyText bani={l.computedBani} />
+              </span>
+            ) : null}
+          </span>
+        </span>
+      ),
     },
     {
       id: "net",
@@ -250,6 +292,14 @@ export function StatementScreen({
                 statementId={statement.id}
                 elevators={elevators}
                 add={addManual}
+              />
+            ) : null}
+            {discard && isDraft ? (
+              <DiscardDraftsButton
+                month={statement.month}
+                statementIds={[statement.id]}
+                count={1}
+                discard={discard}
               />
             ) : null}
             {correct && !["draft", "cancelled", "superseded"].includes(c.status) ? (

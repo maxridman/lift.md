@@ -92,7 +92,7 @@ Permission catalog (MVP, extendable per module):
 | `billing.statement.generate` | generate drafts | accounting |
 | `billing.statement.approve` (sensitive) | approve statements; with `billing.statement.generate` and `sales.contract.read` also issue a due milestone's statement and invoice (M8 phase 2, `/billing/milestones`) | accounting |
 | `billing.statement.correct` (sensitive) | create corrections | accounting |
-| `billing.statement.manual_line` (sensitive) | add manual lines | accounting |
+| `billing.statement.manual_line` (sensitive) | add manual lines, set a fee line's amount by hand (ADR-104) | accounting |
 | `billing.efactura.upload` | push drafts to e-Factura | accounting |
 | `billing.payment.write` | record/allocate payments; add and void receivables added by hand (CRM revision 1, ADR-074) | accounting |
 | `billing.deferral.write` | record a client's request for a later due date on an unpaid statement or receivable, with the client's letter (ADR-085) | accounting, management |

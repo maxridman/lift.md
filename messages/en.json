@@ -1950,6 +1950,14 @@
       "register_qr_print": "QR stickers printed",
       "register_qr_revoke": "QR sticker replaced",
       "billing_vat_rule_create": "VAT rule added",
+      "billing_statement_line_amount_change": "Line amount changed",
+      "billing_statement_line_amount_reset": "Line amount back to computed",
+      "billing_statement_discard_draft": "Draft deleted",
+      "billing_period_discard_drafts": "Month's drafts deleted",
+      "billing_statement_approve": "Statement approved",
+      "billing_statement_correct": "Correction started",
+      "billing_manual_charge_add": "Manual line added",
+      "billing_manual_charge_remove": "Manual line removed",
       "servicing_idle_record": "Idle period recorded",
       "servicing_idle_end": "Return to service recorded",
       "servicing_idle_confirm": "Idle period confirmed",
@@ -2498,6 +2506,41 @@
       "removeTitle": "Remove this manual line?",
       "removeDescription": "The line leaves the draft at once; an approved statement needs a correction.",
       "removed": "Line removed"
+    },
+    "lineAmount": {
+      "change": "Change amount, {code}",
+      "title": "Change the amount",
+      "scope": "Applies to",
+      "scopes": {
+        "month": "This month only",
+        "onward": "From this month on"
+      },
+      "amount": "New amount, before VAT",
+      "amountHint": "For a whole month, in lei. VAT is added by the building's rule.",
+      "reason": "Reason",
+      "now": "On the statement now:",
+      "fee": "monthly fee in the contract:",
+      "computed": "computed:",
+      "effect": {
+        "month": "Only this statement changes. The amount stays as you type it: generating again keeps it, and stopped days no longer reduce it. The contract and the next months keep their fee.",
+        "onward": "The elevator's monthly fee in the contract changes from this month until its next change. This statement and later ones follow it; stopped days still reduce it."
+      },
+      "changed": "Amount changed",
+      "reset": "Back to the computed amount, {code}",
+      "resetTitle": "Go back to the computed amount?",
+      "resetDescription": "The amount set by hand is removed. The line is computed again from the contract's fee and the stopped days.",
+      "resetConfirm": "Use computed amount",
+      "resetDone": "Computed amount is back"
+    },
+    "discard": {
+      "all": "Delete drafts",
+      "one": "Delete draft",
+      "selected": "Delete selected drafts",
+      "title": "{count, plural, one {Delete # draft of {month}?} other {Delete # drafts of {month}?}}",
+      "description": "Approved statements stay as they are. Contracts, stopped days, parts, manual lines and amounts set by hand stay too: generating the month again brings them back into the drafts.",
+      "confirm": "Delete",
+      "done": "Drafts deleted",
+      "noDrafts": "None of the selected statements is a draft"
     },
     "invoices": {
       "title": "Invoices",

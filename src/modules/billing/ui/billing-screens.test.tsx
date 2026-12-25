@@ -1,4 +1,4 @@
-import { cleanup, screen } from "@testing-library/react";
+import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -216,6 +216,46 @@ describe("MonthScreen", () => {
     );
     await user.click(screen.getByRole("button", { name: "Dismiss" }));
     expect(screen.queryByRole("link", { name: "Open statement" })).toBeNull();
+  });
+
+  it("deletes the ticked drafts with a reason, and only with the permission (ADR-104)", async () => {
+    const discard = vi.fn().mockResolvedValue({ ok: true, data: {} });
+    const approved = row({
+      id: "0193f1c2-0000-7000-8000-000000000003",
+      contractId: "c2",
+      status: "approved",
+    });
+    const screenWith = (action?: typeof discard) => (
+      <ToastProvider>
+        <MonthScreen
+          checklist={checklist()}
+          rows={[rows[0]!, approved]}
+          contracts={contracts}
+          canGenerate
+          generate={vi.fn()}
+          discard={action}
+        />
+      </ToastProvider>
+    );
+    const { unmount } = renderWithIntl(screenWith());
+    expect(screen.queryByRole("button", { name: "Delete drafts" })).toBeNull();
+    unmount();
+
+    renderWithIntl(screenWith(discard));
+    const user = userEvent.setup();
+    for (const box of screen.getAllByRole("checkbox", { name: "Select row" })) {
+      await user.click(box);
+    }
+    await user.click(screen.getByRole("button", { name: "Delete selected drafts" }));
+    // The approved statement is left out of the count and of the request.
+    const dialog = await screen.findByRole("dialog", { name: "Delete 1 draft of November 2026?" });
+    await user.type(within(dialog).getByRole("textbox"), "generated too early");
+    await user.click(within(dialog).getByRole("button", { name: "Delete" }));
+    expect(discard).toHaveBeenCalledWith({
+      month: "2026-11",
+      statementIds: [rows[0]!.id],
+      reason: "generated too early",
+    });
   });
 
   it("names what blocks approval", () => {
