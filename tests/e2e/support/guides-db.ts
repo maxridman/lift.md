@@ -45,6 +45,7 @@ import {
  */
 export const MONTH_TO_INVOICE = "2026-03";
 export const MONTH_TO_CLOSE = "2026-02";
+export const MONTH_WITH_DRAFTS = "2026-04";
 export const PAYROLL_APPROVED = "2026-09";
 export const PAYROLL_CALCULATED = "2026-10";
 
@@ -145,6 +146,7 @@ async function billOldMonths(db: NodePgDatabase, actor: UserActor, contractNumbe
     await generatePeriod(db, actor, { month, contractIds: [contract.id] });
     await approveStatements(db, actor, { month });
   }
+  await generatePeriod(db, actor, { month: MONTH_WITH_DRAFTS, contractIds: [contract.id] });
   await issueInvoices(db, actor, { month: MONTH_TO_CLOSE });
   const { invoices } = await listMonthInvoices(
     db,

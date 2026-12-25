@@ -14,6 +14,7 @@ import {
   type GuideRecords,
   MONTH_TO_CLOSE,
   MONTH_TO_INVOICE,
+  MONTH_WITH_DRAFTS,
   PAYROLL_APPROVED,
   PAYROLL_CALCULATED,
   seedGuideRecords,
@@ -296,6 +297,13 @@ const rowOf =
   (target) =>
     target.locator("tr", { hasText: text }).locator("a[data-row-link]").first().click();
 
+/** Types into the list's search and waits for its result: a row opened before that is lost. */
+async function search(page: Page, text: string) {
+  await page.getByRole("searchbox").first().fill(text);
+  await page.waitForURL((url) => [...url.searchParams.values()].includes(text));
+  await page.waitForLoadState("networkidle");
+}
+
 const payroll =
   (value: string): Act =>
   async (target, page) => {
@@ -312,12 +320,13 @@ function actsFor(id: string, made: GuideRecords): Record<string, Act> {
     "confirm-reported-stop": { "board.elevator": elevator(made.reportedCode) },
     "issue-invoices": { "table.billing-periods": month(MONTH_TO_INVOICE) },
     "correct-statement": { "table.billing-periods": month(MONTH_TO_INVOICE) },
+    "delete-drafts": { "table.billing-periods": month(MONTH_WITH_DRAFTS) },
     "close-month": { "table.billing-periods": month(MONTH_TO_CLOSE) },
     "reverse-payment": { "table.billing-payments": row(1) },
     "deactivate-user": others,
     "sign-out-user": {
       "table.admin-users": async (target, page) => {
-        await page.getByRole("searchbox").first().fill(email);
+        await search(page, email);
         await rowOf(email)(target, page);
       },
     },
@@ -327,7 +336,7 @@ function actsFor(id: string, made: GuideRecords): Record<string, Act> {
     "reopen-payroll": { "payroll.open": payroll(PAYROLL_APPROVED) },
     "add-company-client": {
       "table.register-company-search": async (_target, page) => {
-        await page.getByRole("searchbox").first().fill("COMPANIA");
+        await search(page, "COMPANIA");
       },
     },
     "task-note-reminder": { "tasks.note": (target) => target.fill("Ghid") },
@@ -337,7 +346,7 @@ function actsFor(id: string, made: GuideRecords): Record<string, Act> {
     },
     "contract-add-elevator": {
       "table.register-clients": async (target, page) => {
-        await page.getByRole("searchbox").first().fill(`${made.tag}S`);
+        await search(page, `${made.tag}S`);
         await rowOf(`${made.tag}S`)(target, page);
       },
       "attach-elevator.elevatorId": pickFirst,
