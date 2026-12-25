@@ -44,7 +44,8 @@ import {
   stopReasonOf,
 } from "../engine/actions";
 import { causeId } from "../engine/ids";
-import { cleanText, type SuggestionKind, withoutLiftCodes } from "../engine/structure";
+import { cleanText } from "@/platform/redact";
+import { type SuggestionKind, withoutLiftCodes } from "../engine/structure";
 import { QUESTION_MS } from "../engine/target";
 import type { InlineKeyboard } from "../ports";
 import type { TgMessage, TgUpdate } from "../schemas";

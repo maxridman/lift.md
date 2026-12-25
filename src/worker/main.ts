@@ -25,10 +25,14 @@ import {
   telegramDownloadLimit,
   supplierDetails,
   telegramFromEnv,
+  assistantModelFromEnv,
+  questionTranscriberFromEnv,
+  speakerFromEnv,
   structurerFromEnv,
   transcriberFromEnv,
   vatPolicy,
 } from "@/composition";
+import { sweepAssistant } from "@/modules/assistant";
 import { failStaleBankImports } from "@/modules/bank";
 import { sweepExpiredOauthCodes } from "@/modules/mail";
 import { type PdfRenderer, RESCAN_QUEUE, sweepStaleUploads } from "@/modules/documents";
@@ -69,6 +73,7 @@ import {
 } from "./handlers/bank";
 import { COMPANYDIR_SYNC, companydirSyncHandler } from "./handlers/companydir";
 import { notifyNewsPublishersHandler } from "./handlers/news";
+import { answerQuestionHandler, assistantWorker, speakAnswerHandler } from "./handlers/assistant";
 import { notifySuggestionManagersHandler } from "./handlers/suggestions";
 import { TENDERS_SYNC, tendersSyncHandler } from "./handlers/tenders";
 import { markQrPrintedHandler, purgePrintPayloadsNow } from "./handlers/printing";
@@ -297,6 +302,23 @@ async function main(): Promise<void> {
   // Files stored before ClamAV (or whose scan job was lost) are scanned once a scanner exists.
   if (scanner) await boss.send(RESCAN_QUEUE, {}, { singletonKey: "rescan" });
 
+  // The CRM assistant (ADR-105): someone waits for the answer, so it polls like the chats.
+  const answerQuestion = answerQuestionHandler(db, {
+    model: assistantModelFromEnv(env),
+    transcriber: questionTranscriberFromEnv(env),
+  });
+  const speakAnswer = speakAnswerHandler(db, {
+    speaker: speakerFromEnv(env),
+    onError: (error) => log.warn({ err: error }, "assistant answer not read aloud"),
+  });
+  await boss.work("assistant.speak", CHAT_POLL, async ([job]) => {
+    if (!job) return;
+    log.info({ jobId: job.id, outcome: await speakAnswer(job) }, "assistant answer read aloud");
+  });
+  await boss.work("assistant.answer", { ...CHAT_POLL, localConcurrency: 2 }, async ([job]) => {
+    if (!job) return;
+    log.info({ jobId: job.id, outcome: await answerQuestion(job) }, "assistant question handled");
+  });
   // Telegram bot (M5, ADR-063). Updates are stored either way; without a token nothing is sent.
   const structurer = structurerFromEnv(env);
   const transcriber = transcriberFromEnv(env);
@@ -603,6 +625,13 @@ async function main(): Promise<void> {
     sweepUnstructuredReports(db)
       .then((handed) => handed && log.warn({ handed }, "unsorted telegram reports sent to review"))
       .catch((error: unknown) => log.error({ err: error }, "telegram report sweep failed"));
+    sweepAssistant(db, assistantWorker(newId()))
+      .then(
+        (done) =>
+          (done.failed || done.deleted || done.erased) &&
+          log.info(done, "assistant questions swept"),
+      )
+      .catch((error: unknown) => log.error({ err: error }, "assistant sweep failed"));
     purgePrintPayloadsNow(db)
       .then((cleared) => cleared && log.info({ cleared }, "old print jobs' ZPL cleared"))
       .catch((error: unknown) => log.error({ err: error }, "print payload sweep failed"));

@@ -242,6 +242,20 @@ const serverEnvSchema = z
       .string()
       .regex(/^[a-z0-9_]{3,40}$/)
       .default("scribe_v2"),
+    // The assistant's voice (ADR-105 step 4): the key also needs the text-to-speech right.
+    ELEVENLABS_TTS_MODEL: z
+      .string()
+      .regex(/^[a-z0-9_]{3,40}$/)
+      .default("eleven_flash_v2_5"),
+    ELEVENLABS_VOICE_ID: z
+      .string()
+      .regex(/^[A-Za-z0-9]{10,40}$/)
+      .default("JBFqnCBsd6RMkjVDRZzb"),
+    // Only for tests: a stand-in for api.elevenlabs.io. Leave unset everywhere else.
+    ELEVENLABS_BASE_URL: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z.url().optional(),
+    ),
     ANTHROPIC_API_KEY: z.preprocess(
       (value) => (value === "" ? undefined : value),
       z.string().min(16).max(300).optional(),
@@ -250,6 +264,16 @@ const serverEnvSchema = z
       .string()
       .regex(/^claude-[a-z0-9-]{3,60}$/)
       .default("claude-sonnet-5-5"),
+    // The CRM assistant's model (ADR-105); one with a price in the assistant module's cost table.
+    ANTHROPIC_ASSISTANT_MODEL: z
+      .string()
+      .regex(/^claude-[a-z0-9-]{3,60}$/)
+      .default("claude-sonnet-5-6"),
+    // Only for tests: a stand-in for api.anthropic.com. Leave unset everywhere else.
+    ANTHROPIC_BASE_URL: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z.url().optional(),
+    ),
     // Origin printed in QR stickers (ADR-037). A printed sticker can't change, so this is
     // fixed before the first real print; https only, no path.
     QR_BASE_URL: z

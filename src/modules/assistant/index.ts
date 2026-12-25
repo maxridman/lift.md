@@ -1,0 +1,32 @@
+/** The assistant module's public API (ADR-105, docs/ARCHITECTURE.md section 4.2). */
+export {
+  MAX_AUDIO_BYTES,
+  MAX_QUESTION,
+  MAX_VOICE_SECONDS,
+  QUESTIONS_PER_DAY,
+} from "./engine/limits";
+export type { AssistantModel, ModelReply, Speaker, Transcriber } from "./ports";
+export {
+  askByVoiceSchema,
+  askQuestionSchema,
+  guideIdSchema,
+  questionIdSchema,
+  saveBudgetSchema,
+} from "./schemas";
+export {
+  ANSWER_SUBSCRIBER,
+  askByVoice,
+  askQuestion,
+  getAssistantGuide,
+  getMyConversation,
+  getMyQuestion,
+  getMySpeech,
+  QUESTION_ASKED,
+  type QuestionView,
+  requestSpeech,
+  SPEAK_SUBSCRIBER,
+  SPEECH_REQUESTED,
+} from "./service/ask";
+export { answerQuestion, type AnswerOutcome, sweepAssistant } from "./service/answer";
+export { type AssistantUse, getAssistantUse, saveAssistantBudget } from "./service/budget";
+export { speakAnswer, type SpeakOutcome } from "./service/speak";

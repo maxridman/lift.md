@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 
+import { cleanText, redactIdentifiers } from "@/platform/redact";
+
 import {
   buildReport,
   chisinauIso,
   MAX_PROPOSALS,
   OUTPUT_SCHEMA,
-  cleanText,
   parseProposals,
-  redactIdentifiers,
   saysMoreThanCode,
   SYSTEM_PROMPT,
   withoutLiftCodes,

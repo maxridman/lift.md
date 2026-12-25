@@ -81,7 +81,7 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 | [092](#adr-092) | Telegram bot v2, installation group: project then its lift, three buttons (progress, problem, materials) | Accepted (Max, 2026-12-18) |
 | [093](#adr-093) | Telegram bot v2, tasks: Take it on (in progress), Reassign from Telegram, a task to oneself by @mention | Accepted (Max, 2026-12-18) |
 | [098](#adr-098) | Own mail server: Stalwart on an EU VPS (Hetzner), the CRM Mail module as the company webmail through JMAP, leaving Google Workspace mail | Parked (Max, 2026-12-20): stay on Google Workspace |
-| [105](#adr-105) | AI assistant in the CRM: answers from the help by text or voice and plays tested guides on the real screen; never presses for the person | Accepted (2026-12-25); step 1 built |
+| [105](#adr-105) | AI assistant in the CRM: answers from the help by text or voice and plays tested guides on the real screen; never presses for the person | Accepted (2026-12-25); steps 1 to 4 built |
 
 ---
 
@@ -994,6 +994,9 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - **New dependency** (approved by Max 2026-12-25): `driver.js` 1.14.0, MIT, no dependencies; loaded only when a guide starts.
 - **Pilot:** at most $50 a month, first for Max only.
 - **Step 1, built 2026-12-25:** ten guides in six articles, "Show Me on Screen" in the article, no AI and no provider. The player is in `modules/help/ui`; it keeps its place in the tab's sessionStorage (30 minutes). CI plays every guide to its end ([ADR-073](#adr-073) amended).
+- **Steps 2 to 4, built 2026-12-25:** module `assistant`, the panel with text, microphone and spoken answers (off by default), and Settings > AI Assistant with the cost and budget. Two model calls per question: pick the articles from the catalogue, then answer from them. Default model Claude Sonnet 5.6 until the 90-question test compares it with Haiku.
+- **Recordings in Postgres,** not in object storage: they live an hour or a day and must go together with the words in one transaction.
+- **Everything merges at once** (Max 2026-12-25): steps 1 to 5 are one pull request, #188.
 - **Rejected:** a model that reads the screen and clicks by itself (slow, costly, can press the wrong button, sends client data out); a live voice agent (several times the price, browser talks to the provider past our limits); Shepherd.js and Intro.js (AGPL); streaming from a request handler (would need an exception to ADR-008; revisit if the pilot feels slow).
 
 ## Open decisions

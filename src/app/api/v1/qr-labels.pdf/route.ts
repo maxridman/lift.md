@@ -4,7 +4,8 @@ import { renderQrLabels } from "@/modules/register";
 import type { ActorContext } from "@/platform/actor";
 import { getDb } from "@/platform/db";
 
-import { forbidden, labelFilter, labelSettings, sameOrigin } from "../qr-labels-form";
+import { forbidden, labelFilter, labelSettings } from "../qr-labels-form";
+import { sameOrigin } from "../same-origin";
 
 export const dynamic = "force-dynamic";
 

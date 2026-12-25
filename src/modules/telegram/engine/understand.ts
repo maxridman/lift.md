@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { cleanText, redactIdentifiers } from "./structure";
+import { cleanText, redactIdentifiers } from "@/platform/redact";
 
 /**
  * Understanding a field report before its lift is known (M5, ADR-063

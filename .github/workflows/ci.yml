@@ -313,8 +313,16 @@ jobs:
       - run: pnpm db:seed
       - run: pnpm build
         env: { ENABLE_UI_PREVIEW: "0" }
-      - name: Start the worker
-        run: DATABASE_URL="$E2E_APP_DATABASE_URL" nohup pnpm exec tsx src/worker/main.ts > worker.log 2>&1 &
+      # The assistant's AI providers are a local stand-in: no key, no cost, nothing sent out (ADR-105).
+      - name: Start the AI stand-in and the worker
+        env:
+          ANTHROPIC_API_KEY: stand-in-key-not-a-secret
+          ANTHROPIC_BASE_URL: http://localhost:4011
+          ELEVENLABS_API_KEY: stand-in-key-not-a-secret
+          ELEVENLABS_BASE_URL: http://localhost:4011
+        run: |
+          nohup pnpm exec tsx tests/e2e/support/ai-stand-in.ts > stand-in.log 2>&1 &
+          DATABASE_URL="$E2E_APP_DATABASE_URL" nohup pnpm exec tsx src/worker/main.ts > worker.log 2>&1 &
       - run: pnpm test:guides
       - if: failure()
         run: cat worker.log || true

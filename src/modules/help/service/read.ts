@@ -11,7 +11,7 @@ import {
   isHelpLocale,
   shotPath,
 } from "../engine/article";
-import { guideView } from "../engine/guide";
+import { guideView, type HelpGuideView } from "../engine/guide";
 import { findByRoute } from "../engine/match";
 import { queryTerms, scoreArticle } from "../engine/search";
 import { HELP_SCREENS } from "../screens";
@@ -99,6 +99,17 @@ export async function getHelpArticle(
   const article = HELP_ARTICLES.find((a) => a.id === input.id);
   if (!article || !readable(ctx, article)) return null;
   return view(ctx, article, localeOf(input.locale));
+}
+
+/** One on-screen guide by id; null unless the reader sees its article and has every right it needs. */
+export async function getHelpGuide(
+  ctx: ActorContext,
+  input: { id: string; locale: string },
+): Promise<HelpGuideView | null> {
+  authorize(ctx, "help.read");
+  const article = HELP_ARTICLES.find((a) => a.guides?.some((g) => g.id === input.id));
+  if (!article || !readable(ctx, article)) return null;
+  return view(ctx, article, localeOf(input.locale)).guides.find((g) => g.id === input.id) ?? null;
 }
 
 /** Every article the reader may see, for the help centre's table of contents. */

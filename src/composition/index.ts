@@ -5,6 +5,13 @@ import { createSoapEFactura } from "@/integrations/efactura/soap";
 import { createFakeGmail } from "@/integrations/gmail/fake";
 import { createGmailGateway } from "@/integrations/gmail/gmail";
 import { createClamdScanner, parseClamdUrl } from "@/integrations/clamav/clamd";
+import type {
+  AssistantModel,
+  Speaker,
+  Transcriber as QuestionTranscriber,
+} from "@/modules/assistant";
+import { createElevenLabsSpeaker } from "@/integrations/elevenlabs/speech";
+import { createClaudeAssistant } from "@/integrations/anthropic/assistant";
 import { createClaudeStructurer } from "@/integrations/anthropic/structurer";
 import { createScribeTranscriber } from "@/integrations/elevenlabs/scribe";
 import { createBotApiGateway } from "@/integrations/telegram/bot-api";
@@ -367,6 +374,7 @@ export function transcriberFromEnv(env: ServerEnv): Transcriber | undefined {
   return createScribeTranscriber({
     apiKey: env.ELEVENLABS_API_KEY,
     model: env.ELEVENLABS_STT_MODEL,
+    baseUrl: env.ELEVENLABS_BASE_URL,
   });
 }
 
@@ -374,6 +382,41 @@ export function transcriberFromEnv(env: ServerEnv): Transcriber | undefined {
 export function structurerFromEnv(env: ServerEnv): FieldReportStructurer | undefined {
   if (!env.ANTHROPIC_API_KEY) return undefined;
   return createClaudeStructurer({ apiKey: env.ANTHROPIC_API_KEY, model: env.ANTHROPIC_MODEL });
+}
+
+/** A spoken question is short and someone waits for it (ADR-105 step 3). */
+const QUESTION_TIMEOUT_MS = 30_000;
+
+/** Speech to text for the assistant's spoken questions, or undefined without ELEVENLABS_API_KEY. */
+export function questionTranscriberFromEnv(env: ServerEnv): QuestionTranscriber | undefined {
+  if (!env.ELEVENLABS_API_KEY) return undefined;
+  return createScribeTranscriber({
+    apiKey: env.ELEVENLABS_API_KEY,
+    model: env.ELEVENLABS_STT_MODEL,
+    baseUrl: env.ELEVENLABS_BASE_URL,
+    timeoutMs: QUESTION_TIMEOUT_MS,
+  });
+}
+
+/** The assistant's voice (ADR-105 step 4), or undefined without ELEVENLABS_API_KEY. */
+export function speakerFromEnv(env: ServerEnv): Speaker | undefined {
+  if (!env.ELEVENLABS_API_KEY) return undefined;
+  return createElevenLabsSpeaker({
+    apiKey: env.ELEVENLABS_API_KEY,
+    voiceId: env.ELEVENLABS_VOICE_ID,
+    model: env.ELEVENLABS_TTS_MODEL,
+    baseUrl: env.ELEVENLABS_BASE_URL,
+  });
+}
+
+/** Claude for the CRM assistant (ADR-105), or undefined without ANTHROPIC_API_KEY. */
+export function assistantModelFromEnv(env: ServerEnv): AssistantModel | undefined {
+  if (!env.ANTHROPIC_API_KEY) return undefined;
+  return createClaudeAssistant({
+    apiKey: env.ANTHROPIC_API_KEY,
+    model: env.ANTHROPIC_ASSISTANT_MODEL,
+    baseUrl: env.ANTHROPIC_BASE_URL,
+  });
 }
 
 /** SMS codes (Phase 5, ADR-069): sms.md, built per send from the account saved under Admin, SMS. */

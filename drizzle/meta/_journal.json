@@ -785,6 +785,13 @@
       "when": 1798203296716,
       "tag": "0111_mail_queue",
       "breakpoints": true
+    },
+    {
+      "idx": 112,
+      "version": "7",
+      "when": 1798236027674,
+      "tag": "0112_assistant_core",
+      "breakpoints": true
     }
   ]
 }

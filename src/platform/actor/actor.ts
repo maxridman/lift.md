@@ -143,6 +143,9 @@ export const PERMISSION_CODES = [
   // Improvement requests (ADR-100 part C).
   "suggestions.submit",
   "suggestions.manage",
+  // The CRM assistant (ADR-105): asking, and its budget and cost. Global Admin only in the pilot.
+  "assistant.use",
+  "assistant.manage",
 ] as const;
 export type PermissionCode = (typeof PERMISSION_CODES)[number];
 

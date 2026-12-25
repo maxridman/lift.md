@@ -31,6 +31,13 @@ export class ScribeError extends Error {
   }
 }
 
+/** Where the last word ends, for the cost; null when the answer has no word times. */
+function spokenSeconds(words: unknown): number | null {
+  if (!Array.isArray(words)) return null;
+  const end = (words.at(-1) as { end?: unknown } | undefined)?.end;
+  return typeof end === "number" && Number.isFinite(end) && end >= 0 ? end : null;
+}
+
 export function createScribeTranscriber(options: ScribeOptions) {
   const model = options.model ?? "scribe_v2";
   const url = `${(options.baseUrl ?? "https://api.elevenlabs.io").replace(/\/$/, "")}/v1/speech-to-text`;
@@ -60,7 +67,12 @@ export function createScribeTranscriber(options: ScribeOptions) {
         const permanent = [400, 413, 415, 422].includes(response.status);
         throw new ScribeError(response.status, permanent);
       }
-      let body: { text?: unknown; language_code?: unknown; language_probability?: unknown };
+      let body: {
+        text?: unknown;
+        language_code?: unknown;
+        language_probability?: unknown;
+        words?: { end?: unknown }[];
+      };
       try {
         body = (await response.json()) as typeof body;
       } catch {
@@ -78,6 +90,7 @@ export function createScribeTranscriber(options: ScribeOptions) {
         text: body.text.trim(),
         language: code ? (TWO_LETTER[code] ?? code.slice(0, 8)) : null,
         confidence: probability,
+        seconds: spokenSeconds(body.words),
       };
     },
   };

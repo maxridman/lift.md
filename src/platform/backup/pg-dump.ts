@@ -15,6 +15,9 @@ const PASSED_ENV = [
 /** Query parameters that would put a secret on the command line (visible in /proc). */
 const SECRET_PARAMS = ["password", "sslpassword"];
 
+/** Rows never kept in a dump: voice recordings that live an hour or a day (ADR-105). */
+const LEFT_OUT = ["--exclude-table-data=assistant.audio"];
+
 /**
  * `pg_dump --format=custom` as a stream. The password goes in PGPASSWORD, not
  * on the command line, and the child gets only connection settings, never the
@@ -39,7 +42,7 @@ export function pgDumpStream(databaseUrl: string, binDir?: string): Readable {
   const out = new PassThrough();
   const child = spawn(
     binDir ? join(binDir, "pg_dump") : "pg_dump",
-    ["--format=custom", "--compress=6", "--dbname", url.toString()],
+    ["--format=custom", "--compress=6", ...LEFT_OUT, "--dbname", url.toString()],
     // Only the variables above; the project types ProcessEnv with a required NODE_ENV.
     { env: env as unknown as NodeJS.ProcessEnv, stdio: ["ignore", "pipe", "pipe"] },
   );

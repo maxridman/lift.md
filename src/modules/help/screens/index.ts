@@ -39,6 +39,7 @@ import emailSignaturesScreens from "./email-signatures.json";
 import sharedInboxesScreens from "./shared-inboxes.json";
 import notificationTemplatesScreens from "./notification-templates.json";
 import printersScreens from "./printers.json";
+import assistantScreens from "./assistant.json";
 import smsScreens from "./sms.json";
 import companyRegisterScreens from "./company-register.json";
 import bankSettingsScreens from "./bank-settings.json";
@@ -100,6 +101,7 @@ export const HELP_SCREENS: Readonly<Record<string, HelpScreenFile>> = {
   "email-signatures": emailSignaturesScreens as HelpScreenFile,
   "notification-templates": notificationTemplatesScreens as HelpScreenFile,
   printers: printersScreens as HelpScreenFile,
+  assistant: assistantScreens as HelpScreenFile,
   sms: smsScreens as HelpScreenFile,
   "company-register": companyRegisterScreens as HelpScreenFile,
   "bank-settings": bankSettingsScreens as HelpScreenFile,

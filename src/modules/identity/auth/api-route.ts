@@ -1,5 +1,5 @@
 import { createApiRoute } from "@/platform/http/api";
-import { sessionLimiter, tilesLimiter } from "@/platform/http/rate-limit";
+import { assistantLimiter, sessionLimiter, tilesLimiter } from "@/platform/http/rate-limit";
 import { newId } from "@/platform/ids";
 import { logger } from "@/platform/logger";
 
@@ -32,4 +32,17 @@ export const tilesApiRoute: ReturnType<typeof createApiRoute> = (request, handle
     limiter: tilesLimiter,
   });
   return tiles(request, handler, name);
+};
+
+let assistant: ReturnType<typeof createApiRoute> | undefined;
+
+/** The same runner with the `assistant` rate-limit class, for the panel waiting for its answer. */
+export const assistantApiRoute: ReturnType<typeof createApiRoute> = (request, handler, name) => {
+  assistant ??= createApiRoute({
+    getActor: (req, requestId) => currentActor(req.headers, requestId),
+    logger: logger(),
+    newRequestId: newId,
+    limiter: assistantLimiter,
+  });
+  return assistant(request, handler, name);
 };

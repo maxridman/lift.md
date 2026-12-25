@@ -49,12 +49,23 @@ export function VoiceRecorder({
   disabled = false,
   size,
   className,
+  maxSeconds = VOICE_MAX_SECONDS,
+  bitsPerSecond,
+  startLabel,
+  stopLabel,
 }: {
   onFile: (file: File) => void;
   disabled?: boolean;
   /** The start button's size (the phone lift page uses "lg"). */
   size?: "sm" | "md" | "lg";
   className?: string;
+  /** The recording stops by itself, and is kept, after this long. */
+  maxSeconds?: number;
+  /** Audio quality; the browser's own choice when missing. */
+  bitsPerSecond?: number;
+  /** Other words for the two buttons ("Voice note" and "Stop" by default). */
+  startLabel?: string;
+  stopLabel?: string;
 }) {
   const t = useTranslations("ui.files.voice");
   const [supported, setSupported] = useState(false);
@@ -84,8 +95,8 @@ export function VoiceRecorder({
 
   // At the limit the note stops by itself and is kept.
   useEffect(() => {
-    if (seconds !== null && seconds >= VOICE_MAX_SECONDS) stopRecorder(recorder.current);
-  }, [seconds]);
+    if (seconds !== null && seconds >= maxSeconds) stopRecorder(recorder.current);
+  }, [seconds, maxSeconds]);
 
   // Leaving the form mid-recording drops the recording and frees the microphone.
   useEffect(() => {
@@ -110,7 +121,10 @@ export function VoiceRecorder({
         releaseStream(stream);
         return;
       }
-      const media = new MediaRecorder(stream, { mimeType: format.mime });
+      const media = new MediaRecorder(stream, {
+        mimeType: format.mime,
+        ...(bitsPerSecond ? { audioBitsPerSecond: bitsPerSecond } : {}),
+      });
       const chunks: Blob[] = [];
       const startedAt = new Date();
       const owned = stream;
@@ -159,7 +173,7 @@ export function VoiceRecorder({
           {t("recording", { time: clock(seconds) })}
         </span>
         <Button type="button" size="sm" iconLeft={<Square />} onClick={() => stop(true)}>
-          {t("stop")}
+          {stopLabel ?? t("stop")}
         </Button>
         <IconButton type="button" size="sm" label={t("discard")} onClick={() => stop(false)}>
           <X />
@@ -178,7 +192,7 @@ export function VoiceRecorder({
         disabled={disabled}
         onClick={() => void start()}
       >
-        {t("record")}
+        {startLabel ?? t("record")}
       </Button>
       {denied ? (
         <p role="alert" className="basis-full text-secondary text-danger">

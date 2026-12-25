@@ -34,6 +34,7 @@ describe("ElevenLabs Scribe adapter", () => {
       text: "Лифт на Штефан чел Маре 12 стоит с половины одиннадцатого, нужен контактор.",
       language: "ru",
       confidence: 0.97,
+      seconds: 0.4,
     });
     expect(calls[0]!.url).toBe("https://api.elevenlabs.io/v1/speech-to-text");
     expect(new Headers(calls[0]!.init.headers).get("xi-api-key")).toBe("test-key");

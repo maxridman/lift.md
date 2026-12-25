@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { redactIdentifiers } from "./structure";
+import { redactIdentifiers } from "@/platform/redact";
 
 /**
  * A closed visit's extra status (bot v2, ADR-091, Max 2026-12-17): after a

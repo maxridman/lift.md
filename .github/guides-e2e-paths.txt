@@ -12,11 +12,17 @@
 ^src/ui/
 ^src/app/\[locale\]/\(app\)/
 
+# The assistant: its answers, routes and the worker that makes them
+^src/modules/assistant/
+^src/integrations/(anthropic|elevenlabs)/
+^src/app/api/v1/assistant/
+^src/worker/
+
 # Button names and texts
 ^messages/
 
 # The job itself: its spec, helpers, demo data, config, dependencies and this filter
-^tests/e2e/(guides\.spec\.ts|support/)
+^tests/e2e/(guides\.spec\.ts|assistant\.spec\.ts|support/)
 ^scripts/seed
 ^tests/fixtures/bank/
 ^playwright\.config\.ts$
