@@ -10,6 +10,7 @@ import type { ActionResult } from "@/platform/action";
 import { formatDateTime } from "@/platform/dates";
 import {
   Alert,
+  announceSaved,
   Badge,
   Button,
   Card,
@@ -298,6 +299,7 @@ export function BankLineScreen({
         report(result.problem);
         return;
       }
+      announceSaved();
       toast.add({ tone: "success", title: done });
       router.refresh();
     } finally {

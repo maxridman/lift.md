@@ -98,6 +98,22 @@ describe("on-screen guide", () => {
     expect(window.sessionStorage.getItem("crm-guide")).toBeNull();
   });
 
+  it("goes on without closing a card that is already open", async () => {
+    const { container } = show();
+    const button = container.querySelector('[data-guide="tasks.new"]')!;
+    const card = document.createElement("details");
+    card.open = true;
+    const title = document.createElement("summary");
+    title.dataset.guide = "tasks.new";
+    card.append(title);
+    button.before(card);
+    start();
+    await bubble();
+    next();
+    await atStep(1);
+    expect(card.open).toBe(true);
+  });
+
   it("stops on Esc without the key reaching the window under it", async () => {
     show();
     start();

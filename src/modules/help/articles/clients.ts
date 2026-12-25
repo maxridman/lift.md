@@ -51,7 +51,7 @@ export const clients: HelpArticle = {
         { textStep: 0, page: "/register/clients/[id]", target: "add-bank.submit" },
         { textStep: 2, page: "/register/clients/[id]", target: "clients.tab.contacts" },
         { textStep: 2, page: "/register/clients/[id]", target: "clients.contact-new" },
-        { textStep: 2, page: "/register/clients/[id]", target: "contact.name" },
+        { textStep: 2, page: "/register/clients/[id]", target: "contact.fullName" },
         { textStep: 2, page: "/register/clients/[id]", target: "contact.submit" },
       ],
     },

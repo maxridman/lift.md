@@ -16,6 +16,7 @@ import {
 import { importRegisterFile, sha256File } from "../../../src/modules/companydir/service/sync";
 import { createRole } from "../../../src/modules/identity";
 import { saveNewsPost } from "../../../src/modules/news";
+import { createElevator } from "../../../src/modules/register";
 import { createClientTemplate } from "../../../src/modules/notifications";
 import { approvePayroll, generatePayroll, listPayrollMonths } from "../../../src/modules/payroll";
 import { addPrinter } from "../../../src/modules/printing";
@@ -24,8 +25,10 @@ import { approveSparePart, confirmIdlePeriod } from "../../../src/modules/servic
 import { submitSuggestion } from "../../../src/modules/suggestions";
 import { createTask } from "../../../src/modules/tasks";
 import { systemActor, type UserActor } from "../../../src/platform/actor";
+import { ibanCheckDigits } from "../../../src/platform/iban";
 import { newId } from "../../../src/platform/ids";
 import { syntheticCompany, writeAspWorkbook } from "../../factories/asp-register";
+import { importWorkbook, registerFixture } from "../../factories/register-import";
 import { approvedOffer, submittedOffer } from "../../factories/sales";
 import {
   deps,
@@ -52,6 +55,11 @@ export interface GuideRecords {
   reportedCode: string;
   /** A file named after a contract without one. */
   contractFile: string;
+  tag: string;
+  /** A valid account number nobody has. */
+  iban: string;
+  /** A register file without errors. */
+  workbook: Buffer;
 }
 
 export async function seedGuideRecords(email: string, tag: string): Promise<GuideRecords> {
@@ -61,6 +69,8 @@ export async function seedGuideRecords(email: string, tag: string): Promise<Guid
   await seedFieldReports(email, reported.elevatorId);
   await seedBillableContract(email, `${tag}B`, 40_000);
   await withActor(email, async (db, actor) => {
+    // No contract covers it yet.
+    await createElevator(db, actor, { buildingId: stopped.buildingId, entrance: "3" });
     await confirmIdlePeriod(db, actor, { idlePeriodId: stop.idleId }, deps);
     // Approved without a price: the accountant's queue.
     await approveSparePart(
@@ -115,9 +125,13 @@ export async function seedGuideRecords(email: string, tag: string): Promise<Guid
       WHERE id = (SELECT id FROM tenders.tender WHERE decision = 'suggested' ORDER BY id LIMIT 1)`);
     await importCompany(db, tag);
   });
+  const bban = `FT${tag.replace(/\D/g, "").padStart(18, "0").slice(-18)}`;
   return {
     stoppedCode: stopped.internalCode,
     reportedCode: reported.internalCode,
+    tag,
+    iban: `MD${ibanCheckDigits("MD", bban)}${bban}`,
+    workbook: Buffer.from(await importWorkbook(registerFixture(`${tag}I`, 1, 1))),
     contractFile: `${tag}B_B-1 - contract.pdf`,
   };
 }

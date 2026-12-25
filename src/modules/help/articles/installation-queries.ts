@@ -29,7 +29,7 @@ export const installationQueries: HelpArticle = {
     },
     {
       id: "ask-installer",
-      howTo: 2,
+      howTo: 3,
       permissions: ["telegram.review.installation"],
       steps: [
         { textStep: 0, page: "/projects/queries", target: "queries.ask" },

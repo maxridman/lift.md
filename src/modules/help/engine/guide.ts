@@ -176,7 +176,7 @@ export const GUIDE_TARGETS = {
   "add-bank.submit": "commit",
   "clients.tab.contacts": "open",
   "clients.contact-new": "open",
-  "contact.name": "fill",
+  "contact.fullName": "fill",
   "contact.submit": "commit",
   "clients.archive": "open",
   "clients.archive-yes": "commit",

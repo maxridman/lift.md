@@ -55,7 +55,7 @@ export const NOT_SHOWN: Readonly<Record<string, string>> = {
   "servicing-roster.1": READING,
   "servicing-roster.3": READING,
   "installation-roster.1": SHOWN_THERE,
-  "installation-queries.3": READING,
+  "installation-queries.2": READING,
   "installation-materials.0": SHOWN_THERE,
   "installation-materials.1": READING,
   "project-tasks.0": LATER,

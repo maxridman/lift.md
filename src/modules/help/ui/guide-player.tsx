@@ -287,6 +287,12 @@ export function GuidePlayer({
     cursorRef.current?.setAttribute("data-pressed", "");
     window.setTimeout(() => {
       cursorRef.current?.removeAttribute("data-pressed");
+      // A card that is already open would close.
+      if (target.matches("details[open] > summary")) {
+        if (last) onStop();
+        else onGo(index + 1);
+        return;
+      }
       // Its click is heard above, like the person's own.
       target.click();
     }, PRESS_MS);

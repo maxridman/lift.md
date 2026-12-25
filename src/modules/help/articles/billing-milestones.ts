@@ -12,7 +12,7 @@ export const billingMilestones: HelpArticle = {
     {
       id: "issue-milestone",
       howTo: 0,
-      permissions: ["billing.statement.approve"],
+      permissions: ["billing.statement.approve", "billing.statement.generate"],
       steps: [
         { textStep: 0, page: "/billing/milestones", target: "milestones.tab.due" },
         {

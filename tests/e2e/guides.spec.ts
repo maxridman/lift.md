@@ -127,9 +127,9 @@ async function seen(page: Page, i: number): Promise<string> {
 }
 
 /**
- * Plays a guide up to the first button that changes data, which it only looks at:
- * every control before it is on screen, in the written order, with the cursor on it.
- * Returns what went wrong, or null.
+ * Plays a guide up to its last button, which it only looks at: every control before it is on
+ * screen, in the written order, with the cursor on it. A saving button in the middle is
+ * pressed, since the steps after it need what it saved. Returns what went wrong, or null.
  */
 async function reach(
   page: Page,
@@ -144,10 +144,12 @@ async function reach(
     if (state === "passed" && step.optional) continue;
     if (state !== "shown") return `${id}, step ${i + 1} (${step.target}): ${state}`;
     const kind = step.look ? "look" : GUIDE_TARGETS[step.target!];
-    if (kind === "commit" || i === guide.steps.length - 1) return null;
+    if (i === guide.steps.length - 1) return null;
     const act = acts[step.target!];
     if (act) await act(control(page, step.target!), page);
-    if (kind === "choose" && !act) {
+    if (kind === "commit") {
+      if (!act) await control(page, step.target!).click();
+    } else if (kind === "choose" && !act) {
       const target = control(page, step.target!);
       const inside = target
         .locator("a[data-row-link], tbody a[href], tbody button, li a[href]")
@@ -207,18 +209,19 @@ for (const [n, locale] of LOCALES.entries()) {
       const tag = `G${n}${String(stamp).slice(-5)}`;
       const { elevatorId, internalCode } = await seedServicedElevator(email, tag);
       await seedFieldReports(email, elevatorId);
+      // This test's own stop: others may wait in the queue, or have a return planned already.
+      const own = (id: string) =>
+        page
+          .getByRole("listitem")
+          .filter({ hasText: internalCode })
+          .locator(`[data-guide="${id}"]`);
       await play(page, "confirm-stop", locale, {
         // Saved at once: choosing the other state is the person's press.
-        "stops.state": (t) => t.getByRole("radio").nth(1).click(),
+        "stops.state": () => own("stops.state").getByRole("radio").nth(1).click(),
+        "stops.confirm": () => own("stops.confirm").click(),
       });
-      // Its own stop: another one may already have its return planned, and refuses this day.
       await play(page, "back-in-service", locale, {
-        "stops.back": (_first, p) =>
-          p
-            .getByRole("listitem")
-            .filter({ hasText: internalCode })
-            .locator('[data-guide="stops.back"]')
-            .click(),
+        "stops.back": () => own("stops.back").click(),
       });
       await play(page, "approve-part", locale, { "approve-part.unitPriceBani": fill("350,00") });
     });
@@ -272,7 +275,7 @@ for (const [n, locale] of LOCALES.entries()) {
   });
 }
 
-/** Every other guide, a few at a time: nothing is saved, so they don't get in each other's way. */
+/** Every other guide, a few at a time. The few that save in the middle add records of their own. */
 const PLAYED = new Set([
   ...["generate-statements", "change-amount", "approve-statements", "confirm-stop"],
   ...["back-in-service", "approve-part", "add-client", "add-elevator", "create-task"],
@@ -327,6 +330,42 @@ function actsFor(id: string, made: GuideRecords): Record<string, Act> {
         await page.getByRole("searchbox").first().fill("COMPANIA");
       },
     },
+    "task-note-reminder": { "tasks.note": (target) => target.fill("Ghid") },
+    "add-bank-account": {
+      "add-bank.iban": fill(made.iban),
+      "contact.fullName": fill("Ghid"),
+    },
+    "contract-add-elevator": {
+      "table.register-clients": async (target, page) => {
+        await page.getByRole("searchbox").first().fill(`${made.tag}S`);
+        await rowOf(`${made.tag}S`)(target, page);
+      },
+      "attach-elevator.elevatorId": pickFirst,
+      "set-fee.monthlyFeeBani": fill("400,00"),
+    },
+    "submit-offer": {
+      // A lead without a client is asked about its building first.
+      "offers.new": async (target, page) => {
+        await target.click();
+        const save = page.locator('[data-guide="offer-prospect.submit"]');
+        await save.or(control(page, "offers.edit")).first().waitFor();
+        if (await save.count()) await save.click();
+      },
+      "offer-edit.lines": async (target) => {
+        await target.getByRole("textbox").first().fill("Ghid");
+        await target.getByRole("textbox").last().fill("1000,00");
+      },
+    },
+    "share-folder": { "files-folder-name.name": fill(`Ghid ${made.tag}`) },
+    "import-register": {
+      "import.file": (target) =>
+        target.locator('input[type="file"]').setInputFiles({
+          name: "registru.xlsx",
+          mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          buffer: made.workbook,
+        }),
+    },
+    "add-employee": { "payroll-employee-new.name": fill(`Ghid ${made.tag}`) },
     "import-contract-files": {
       "contract-files.choose": async (_target, page) => {
         const files = page.locator('input[type="file"]').first();

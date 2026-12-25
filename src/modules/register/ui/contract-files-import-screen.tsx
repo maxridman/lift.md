@@ -147,6 +147,7 @@ export function ContractFilesImportScreen({
     runRef.current = controller;
     setRunning(controller);
     setResults(new Map());
+    let saved = 0;
     try {
       await runBulkContractUpload(
         matched.map((r) => ({
@@ -164,11 +165,14 @@ export function ContractFilesImportScreen({
             return result.problem.status === 429 ? "rate_limited" : "failed";
           },
           wait: (ms) => waitOrStop(ms, controller.signal),
-          onItem: (index, result) => setResults((prev) => new Map(prev).set(index, result)),
+          onItem: (index, result) => {
+            if (result === "uploaded") saved += 1;
+            setResults((prev) => new Map(prev).set(index, result));
+          },
         },
         controller.signal,
       );
-      announceSaved();
+      if (saved > 0 && !controller.signal.aborted) announceSaved();
     } finally {
       runRef.current = null;
       setRunning(null);

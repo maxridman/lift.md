@@ -12,7 +12,7 @@ export const companies: HelpArticle = {
     {
       id: "add-company-client",
       howTo: 1,
-      permissions: ["register.client.write"],
+      permissions: ["register.client.write", "companydir.read"],
       steps: [
         {
           textStep: 0,

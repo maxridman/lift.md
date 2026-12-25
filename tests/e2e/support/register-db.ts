@@ -92,7 +92,7 @@ export async function seedServicedElevator(email: string, tag: string) {
       },
       openPeriods,
     );
-    return { elevatorId, internalCode, token: await liveToken(db, elevatorId) };
+    return { buildingId, elevatorId, internalCode, token: await liveToken(db, elevatorId) };
   });
 }
 

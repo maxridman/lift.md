@@ -25,7 +25,7 @@ export const bank: HelpArticle = {
     {
       id: "match-bank-line",
       howTo: 1,
-      permissions: ["bank.match"],
+      permissions: ["bank.match", "billing.payment.write"],
       steps: [
         { textStep: 0, page: "/bank/transactions", target: "bank.tab.review" },
         { textStep: 0, page: "/bank/transactions", target: "table.bank-queue-review" },
@@ -42,14 +42,19 @@ export const bank: HelpArticle = {
         { textStep: 0, page: "/bank/transactions", target: "table.bank-queue-debits" },
         { textStep: 1, page: "/bank/transactions/[id]", target: "bank.categorize" },
         { textStep: 1, page: "/bank/transactions/[id]", target: "bank-categorize.categoryId" },
-        { textStep: 2, page: "/bank/transactions/[id]", target: "bank-categorize.remember" },
+        {
+          textStep: 2,
+          page: "/bank/transactions/[id]",
+          target: "bank-categorize.remember",
+          optional: true,
+        },
         { textStep: 2, page: "/bank/transactions/[id]", target: "bank-categorize.submit" },
       ],
     },
     {
       id: "reverse-bank-decision",
       howTo: 3,
-      permissions: ["bank.match"],
+      permissions: ["bank.match", "billing.payment.write"],
       steps: [
         { textStep: 0, page: "/bank/transactions", target: "bank.tab.matched" },
         { textStep: 0, page: "/bank/transactions", target: "table.bank-queue-matched" },

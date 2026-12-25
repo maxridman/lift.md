@@ -58,7 +58,7 @@ export const billingPeriods: HelpArticle = {
     {
       id: "issue-invoices",
       howTo: 2,
-      permissions: ["billing.statement.approve"],
+      permissions: ["billing.statement.approve", "billing.efactura.upload"],
       steps: [
         { textStep: 0, page: "/billing/periods", target: "table.billing-periods" },
         { textStep: 0, page: "/billing/periods/[month]", target: "invoices.issue" },

@@ -31,7 +31,7 @@ export const adminTelegram: HelpArticle = {
     {
       id: "unlink-telegram",
       howTo: 2,
-      permissions: ["telegram.users.read", "identity.user.manage"],
+      permissions: ["telegram.users.read", "telegram.chats.manage"],
       steps: [
         { textStep: 1, page: "/admin/telegram/users", target: "telegram.unlink" },
         { textStep: 1, page: "/admin/telegram/users", target: "telegram.unlink-yes" },

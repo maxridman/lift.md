@@ -47,7 +47,9 @@ const BUILT_TABLES = [...CODE.matchAll(/tableId=\{`([^`]+)`\}/g)].map(
 
 /** The control exists: its own guideId, a table, a tab, or a drawer form with that field. */
 function rendered(id: string): boolean {
-  if (CODE.includes(`"${id}"`)) return true;
+  const quoted = `"${id.replaceAll(".", "\\.")}"`;
+  // data-guide="x", guideId="x", or chosen in the code: data-guide={first ? "x" : undefined}.
+  if (new RegExp(`(?:data-guide|guideId)"?(?:=|: ?)(?:\\{[^}]*)?${quoted}`).test(CODE)) return true;
   if (id.startsWith("table.")) {
     const table = id.slice(6);
     return CODE.includes(`tableId="${table}"`) || BUILT_TABLES.some((r) => r.test(table));

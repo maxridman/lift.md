@@ -50,10 +50,10 @@ export const projects: HelpArticle = {
       permissions: ["procurement.request.create"],
       steps: [
         { textStep: 0, page: "/projects", target: "table.projects" },
-        { textStep: 0, page: "/projects/[id]", target: "projects.request" },
-        { textStep: 1, page: "/projects/[id]", target: "purchase-request.stage" },
-        { textStep: 1, page: "/projects/[id]", target: "purchase-request.lines" },
-        { textStep: 2, page: "/projects/[id]", target: "purchase-request.submit" },
+        { textStep: 1, page: "/projects/[id]", target: "projects.request" },
+        { textStep: 2, page: "/projects/[id]", target: "purchase-request.stage" },
+        { textStep: 2, page: "/projects/[id]", target: "purchase-request.lines" },
+        { textStep: 3, page: "/projects/[id]", target: "purchase-request.submit" },
       ],
     },
   ],
@@ -158,7 +158,6 @@ export const projects: HelpArticle = {
         {
           title: "Как запросить материалы для этапа",
           steps: [
-            "Откройте проект: нажмите его название в списке.",
             "Откройте проект: нажмите его номер в списке.",
             "На вкладке «Задачи» под доской, в карточке «Заявки На Закупку», нажмите «Запросить Материалы».",
             "Выберите этап, добавьте позиции с количеством и единицей, при желании срок и закупщика.",
@@ -290,7 +289,6 @@ export const projects: HelpArticle = {
         {
           title: "Cum cereți materiale pentru o etapă",
           steps: [
-            "Deschideți proiectul: apăsați numele lui din listă.",
             "Deschideți proiectul: apăsați numărul lui din listă.",
             "În fila „Sarcini”, sub panou, în cardul „Cereri De Achiziție”, apăsați „Cere Materiale”.",
             "Alegeți etapa, adăugați pozițiile cu cantitatea și unitatea, la dorință termenul și cumpărătorul.",
@@ -422,7 +420,6 @@ export const projects: HelpArticle = {
         {
           title: "How to request materials for a stage",
           steps: [
-            "Open the project: click its name in the list.",
             "Open the project: click its number in the list.",
             "On the Tasks tab, below the board, in the Purchase Requests card, click “Request Materials”.",
             "Pick the stage, add the items with quantity and unit, and optionally the needed-by day and the buyer.",

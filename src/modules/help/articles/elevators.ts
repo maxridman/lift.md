@@ -30,7 +30,7 @@ export const elevators: HelpArticle = {
     {
       id: "assign-technician",
       howTo: 4,
-      permissions: ["servicing.assignment.write"],
+      permissions: ["servicing.assignment.write", "servicing.log.write"],
       steps: [
         { textStep: 0, page: "/register/elevators", target: "table.register-elevators" },
         { textStep: 1, page: "/register/elevators/[id]", target: "elevators.assign" },

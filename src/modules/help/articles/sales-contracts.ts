@@ -12,7 +12,7 @@ export const salesContracts: HelpArticle = {
     {
       id: "register-contract",
       howTo: 0,
-      permissions: ["sales.contract.register"],
+      permissions: ["sales.contract.register", "register.contract.write"],
       steps: [
         {
           textStep: 0,
