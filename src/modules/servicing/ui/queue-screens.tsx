@@ -53,6 +53,7 @@ export function IdleQueueScreen({
   elevators,
   canConfirm,
   today,
+  mailOrigins = {},
   actions,
 }: {
   items: QueuedIdle[];
@@ -60,6 +61,8 @@ export function IdleQueueScreen({
   ongoing?: QueuedIdle[];
   elevators: Labels;
   canConfirm: boolean;
+  /** The email a stop was reported from, by stop id, for its readers (M9 phase 5). */
+  mailOrigins?: Record<string, ReactNode>;
   /** Today in Chisinau: the default "back in service" day. */
   today?: string;
   /**
@@ -107,9 +110,12 @@ export function IdleQueueScreen({
       note={p.note}
       reportedAt={p.reportedAt}
       extra={
-        canConfirm && actions.setBilling ? (
-          <StopStateChoice stop={p} code={code(p)} setBilling={actions.setBilling} />
-        ) : null
+        <>
+          {mailOrigins[p.id] ? <p className="text-secondary">{mailOrigins[p.id]}</p> : null}
+          {canConfirm && actions.setBilling ? (
+            <StopStateChoice stop={p} code={code(p)} setBilling={actions.setBilling} />
+          ) : null}
+        </>
       }
       buttons={buttons}
     />

@@ -23,6 +23,7 @@ export function RequestDrawer({
   action,
   project,
   buyers = [],
+  note,
 }: {
   onOpenChange: (open: boolean) => void;
   action: Action;
@@ -30,6 +31,8 @@ export function RequestDrawer({
   buyers?: { value: string; label: string }[];
   /** For a project: its id, the stages to choose from and the current one. */
   project?: { id: string; stage: string; stages: { value: string; label: string }[] };
+  /** The text the note starts with. */
+  note?: string;
 }) {
   const t = useTranslations("procurement");
   return (
@@ -48,7 +51,7 @@ export function RequestDrawer({
               stage: project.stage,
               lines: [NEW_LINE],
             }
-          : { origin: "manual", lines: [NEW_LINE] }
+          : { origin: "manual", lines: [NEW_LINE], ...(note ? { note } : {}) }
       }
       fields={[
         ...(project

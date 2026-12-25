@@ -4,19 +4,14 @@ import { setRequestLocale } from "next-intl/server";
 import { z } from "zod";
 
 import { currentActor } from "@/modules/identity";
-import {
-  FOLDERS,
-  type Folder,
-  listInboxMailboxes,
-  listOutgoing,
-  listThreads,
-} from "@/modules/mail";
+import { listInboxMailboxes, listOutgoing, listThreads } from "@/modules/mail";
 import { MailInboxScreen } from "@/modules/mail/ui/inbox-screen";
+import { folderOf } from "@/modules/mail/ui/types";
 import { can } from "@/platform/actor";
 import { getDb } from "@/platform/db";
 import { newId } from "@/platform/ids";
 
-import { clientNames, outgoingEntry, threadItem } from "./_lib";
+import { clientNames, inboxStaff, outgoingEntry, threadItem } from "./_lib";
 import { discardMailAction, retryMailAction } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -42,9 +37,7 @@ export default async function MailPage({
   const mailboxes = await listInboxMailboxes(db, actor);
   const chosen =
     mailboxes.find((m) => isUuid(sp.mailbox) && m.id === sp.mailbox) ?? mailboxes[0] ?? null;
-  const folder: Folder = (FOLDERS as readonly string[]).includes(sp.folder ?? "")
-    ? (sp.folder as Folder)
-    : "inbox";
+  const folder = folderOf(chosen?.kind ?? "personal", sp.folder);
   const q = (sp.q ?? "").slice(0, 200);
   const page = chosen
     ? await listThreads(db, actor, {
@@ -60,6 +53,11 @@ export default async function MailPage({
     actor,
     page.items.flatMap((i) => i.clientIds),
   );
+  const staff = new Map(
+    chosen?.kind === "shared"
+      ? (await inboxStaff(db, actor)).map((s) => [s.value, s.label] as const)
+      : [],
+  );
   return (
     <MailInboxScreen
       mailboxes={mailboxes}
@@ -67,7 +65,7 @@ export default async function MailPage({
       folder={folder}
       q={q}
       paged={isCursor(sp.cursor)}
-      threads={page.items.map((i) => threadItem(i, names))}
+      threads={page.items.map((i) => threadItem(i, names, staff))}
       nextCursor={page.nextCursor}
       outgoing={outgoing.map(outgoingEntry)}
       retry={retryMailAction}

@@ -9,7 +9,14 @@ import { MailAccountsScreen } from "./accounts-screen";
 import { MailInboxScreen } from "./inbox-screen";
 import { SharedInboxesScreen } from "./shared-inboxes-screen";
 import { MailThreadScreen } from "./thread-screen";
-import type { MailboxItem, SharedInboxItem, ThreadDetail, ThreadItem } from "./types";
+import {
+  folderOf,
+  type MailboxItem,
+  type SharedInboxItem,
+  type ThreadDetail,
+  type ThreadItem,
+  type ThreadQueue,
+} from "./types";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }),
@@ -32,6 +39,7 @@ const box = (over: Partial<MailboxItem> = {}): MailboxItem => ({
   ...over,
 });
 
+const CLIENT = "0194f1c2-0000-7000-8000-0000000000d1";
 const OUTGOING = { outgoing: [], retry: vi.fn(), discard: vi.fn() };
 const THREAD = {
   ...OUTGOING,
@@ -40,6 +48,8 @@ const THREAD = {
   sender: null,
   canAttach: false,
   send: vi.fn(),
+  queueActions: { assign: vi.fn(), close: vi.fn() },
+  clientActions: null,
 };
 
 const ok = () =>
@@ -169,6 +179,7 @@ const thread = (over: Partial<ThreadItem> = {}): ThreadItem => ({
   subject: "Lift oprit",
   lastMessageAt: "2026-12-01T08:00:00.000Z",
   status: null,
+  assignee: null,
   unread: 1,
   messages: 2,
   snippet: "Bună ziua",
@@ -196,6 +207,7 @@ describe("MailInboxScreen", () => {
               displayName: null,
               status: "active",
               unread: 0,
+              open: 0,
               canWork: true,
             },
           ]}
@@ -227,6 +239,7 @@ describe("MailInboxScreen", () => {
               displayName: null,
               status: "active",
               unread: 0,
+              open: 0,
               canWork: true,
             },
           ]}
@@ -274,6 +287,7 @@ describe("MailInboxScreen", () => {
               displayName: null,
               status: "active",
               unread: 3,
+              open: 0,
               canWork: true,
             },
             {
@@ -283,6 +297,7 @@ describe("MailInboxScreen", () => {
               displayName: "Office",
               status: "active",
               unread: 0,
+              open: 0,
               canWork: true,
             },
           ]}
@@ -320,6 +335,46 @@ describe("MailInboxScreen", () => {
       "/mail/threads/",
     );
   });
+
+  it("shows a shared inbox as a queue: Open, Assigned, Done and who has each", () => {
+    renderWithIntl(
+      <ToastProvider>
+        <MailInboxScreen
+          {...OUTGOING}
+          mailboxes={[
+            {
+              id: "m2",
+              kind: "shared",
+              address: "office@lift.md",
+              displayName: "Office",
+              status: "active",
+              unread: 9,
+              open: 2,
+              canWork: true,
+            },
+          ]}
+          mailboxId="m2"
+          folder="assigned"
+          q=""
+          threads={[thread({ status: "assigned", assignee: "Ana Rusu" })]}
+          nextCursor={null}
+        />
+      </ToastProvider>,
+    );
+    expect(screen.getByText("2 open conversations")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Assigned" }).getAttribute("aria-current")).toBe(
+      "page",
+    );
+    expect(screen.queryByRole("link", { name: "Archive" })).toBeNull();
+    expect(screen.getByText("Ana Rusu")).toBeTruthy();
+  });
+
+  it("opens the mailbox's first folder when asked for one it does not have", () => {
+    expect(folderOf("shared", "inbox")).toBe("open");
+    expect(folderOf("personal", "done")).toBe("inbox");
+    expect(folderOf("shared", "sent")).toBe("sent");
+    expect(folderOf("personal", undefined)).toBe("inbox");
+  });
 });
 
 describe("MailThreadScreen", () => {
@@ -337,6 +392,8 @@ describe("MailThreadScreen", () => {
     },
     clients: [{ id: "c1", name: "Dacia 23", match: "domain" }],
     canWork: true,
+    queue: null,
+    links: [],
     messages: [
       {
         id: "x1",
@@ -413,5 +470,102 @@ describe("MailThreadScreen", () => {
     expect(screen.queryByRole("button", { name: "Archive" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Move to Trash" })).toBeNull();
     expect(change).not.toHaveBeenCalled();
+  });
+
+  const queue = (over: Partial<ThreadQueue> = {}): ThreadQueue => ({
+    status: "assigned",
+    version: 4,
+    assignee: { value: "u1", label: "Ana Rusu" },
+    members: [
+      { value: "u1", label: "Ana Rusu" },
+      { value: "u2", label: "Ion Ceban" },
+    ],
+    ...over,
+  });
+  const queued = (over: Partial<ThreadDetail>, props: Partial<typeof THREAD> = {}) => {
+    const queueActions = { assign: ok(), close: ok() };
+    renderWithIntl(
+      <ToastProvider>
+        <MailThreadScreen
+          {...THREAD}
+          {...props}
+          queueActions={queueActions}
+          thread={detail({ queue: queue(), ...over })}
+          change={ok()}
+          showClientLinks
+        />
+      </ToastProvider>,
+    );
+    return queueActions;
+  };
+
+  it("closes and gives away a shared inbox's conversation instead of archiving it", async () => {
+    const { assign, close } = queued({});
+    const at = { threadId: detail().id, version: 4 };
+    expect(screen.queryByRole("button", { name: "Archive" })).toBeNull();
+    expect(screen.getByText("Assigned")).toBeTruthy();
+    await userEvent.click(screen.getByRole("combobox", { name: "Assignee" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Ion Ceban" }));
+    expect(assign).toHaveBeenCalledWith({ ...at, assigneeId: "u2" });
+    await userEvent.click(screen.getByRole("combobox", { name: "Assignee" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Unassigned" }));
+    expect(assign).toHaveBeenLastCalledWith({ ...at, assigneeId: null });
+    await userEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(close).toHaveBeenCalledWith({ ...at, closed: true });
+  });
+
+  it("offers only Reopen on a closed conversation, and nothing to a reader", async () => {
+    const { close } = queued({ queue: queue({ status: "done" }) });
+    expect(screen.queryByRole("combobox", { name: "Assignee" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Reopen" }));
+    expect(close).toHaveBeenCalledWith({ threadId: detail().id, version: 4, closed: false });
+    cleanup();
+    queued({ canWork: false });
+    expect(screen.getByText("Ana Rusu")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
+  });
+
+  it("links a client by hand and removes only a guessed or manual one", async () => {
+    const clientActions = {
+      link: ok(),
+      unlink: ok(),
+      search: vi.fn().mockResolvedValue({ ok: true, data: [{ id: CLIENT, name: "Sigma SRL" }] }),
+    };
+    queued(
+      {
+        clients: [
+          { id: "c1", name: "Dacia 23", match: "exact" },
+          { id: "c2", name: "Orion", match: "manual" },
+        ],
+      },
+      { clientActions } as never,
+    );
+    expect(screen.queryByRole("button", { name: "Unlink Dacia 23" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Unlink Orion" }));
+    expect(clientActions.unlink).toHaveBeenCalledWith({ threadId: detail().id, clientId: "c2" });
+
+    await userEvent.click(screen.getByRole("button", { name: "Link Client" }));
+    const drawer = await screen.findByRole("dialog", { name: "Link Client" });
+    await userEvent.type(within(drawer).getByRole("combobox"), "sig");
+    await userEvent.click(await screen.findByRole("option", { name: /Sigma SRL/ }));
+    await userEvent.click(within(drawer).getByRole("button", { name: "Save" }));
+    await vi.waitFor(() =>
+      expect(clientActions.link).toHaveBeenCalledWith({ threadId: detail().id, clientId: CLIENT }),
+    );
+  });
+
+  it("lists what was made from it, linked only where the reader may open it", () => {
+    queued({
+      links: [
+        { type: "project_task", id: "k1", label: "Check doors", href: "/projects/p1?task=k1" },
+        { type: "purchase_request", id: "k2", label: null, href: null },
+      ],
+    });
+    const list = screen.getByRole("list", { name: "Created From This Email" });
+    expect(within(list).getByRole("link", { name: "Check doors" }).getAttribute("href")).toContain(
+      "/projects/p1?task=k1",
+    );
+    expect(within(list).getByText("Purchase Request")).toBeTruthy();
+    expect(within(list).getAllByRole("link")).toHaveLength(1);
   });
 });

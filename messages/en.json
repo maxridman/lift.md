@@ -412,6 +412,11 @@
       "published": "Published",
       "declined": "Declined",
       "archived": "Archived"
+    },
+    "mailThread": {
+      "open": "Open",
+      "assigned": "Assigned",
+      "done": "Done"
     }
   },
   "errors": {
@@ -3426,7 +3431,8 @@
       "cancelled": "Task cancelled.",
       "hideTitle": "Hide this comment?",
       "hideDescription": "The comment is hidden from everyone. History keeps a note.",
-      "hiddenOk": "Comment hidden."
+      "hiddenOk": "Comment hidden.",
+      "email": "From Email"
     },
     "openRequests": "{count, plural, one {# open request} other {# open requests}}",
     "salesOffer": "Sales Offer",
@@ -3582,7 +3588,8 @@
       "files": "Photos and Files",
       "buyerHint": "Who buys it. They get a task in Overview > Tasks.",
       "changeBuyer": "Change Buyer",
-      "buyerSaved": "Buyer saved."
+      "buyerSaved": "Buyer saved.",
+      "email": "From Email"
     },
     "suppliers": {
       "title": "Suppliers",
@@ -4913,7 +4920,10 @@
         "inbox": "Inbox",
         "sent": "Sent",
         "archive": "Archive",
-        "trash": "Trash"
+        "trash": "Trash",
+        "open": "Open",
+        "assigned": "Assigned",
+        "done": "Done"
       },
       "search": "Search",
       "searchHint": "Sender, address or subject",
@@ -4922,7 +4932,10 @@
         "inbox": "Your inbox is empty",
         "sent": "No sent mail",
         "archive": "Nothing archived",
-        "trash": "Trash is empty"
+        "trash": "Trash is empty",
+        "open": "Nothing is waiting",
+        "assigned": "No assigned conversations",
+        "done": "Nothing is closed yet"
       },
       "unknownSender": "Unknown sender",
       "unread": "Unread:",
@@ -4934,7 +4947,8 @@
       "newer": "Newer",
       "folderNav": "Folders",
       "menu": "Folders and mailboxes",
-      "compose": "New Message"
+      "compose": "New Message",
+      "openCount": "{count, plural, one {# open conversation} other {# open conversations}}"
     },
     "thread": {
       "noSubject": "(no subject)",
@@ -4964,7 +4978,30 @@
       "savedTo": "Saved to {folder}",
       "notReady": "\"{name}\" is still being fetched from Gmail. Try again in a minute.",
       "download": "Download",
-      "openInTab": "Open in a new tab"
+      "openInTab": "Open in a new tab",
+      "queue": "Status and assignee",
+      "assignee": "Assignee",
+      "unassigned": "Unassigned",
+      "close": "Close",
+      "reopen": "Reopen",
+      "linkClient": "Link Client",
+      "unlinkClient": "Unlink {name}",
+      "client": "Client",
+      "clientSearch": "Name or IDNO",
+      "clientLinked": "Client linked",
+      "links": "Created From This Email",
+      "openLink": "Open",
+      "fromEmail": "From Email",
+      "create": {
+        "label": "Create",
+        "idle_period": "Idle Report",
+        "purchase_request": "Purchase Request",
+        "project_task": "Project Task",
+        "elevator": "Elevator",
+        "elevatorSearch": "ID, address or client",
+        "project": "Project",
+        "projectSearch": "Number or title"
+      }
     },
     "clientCard": {
       "title": "Email",
@@ -5525,7 +5562,7 @@
       },
       "mail": {
         "label": "Mail",
-        "hint": "Emails that could not be sent"
+        "hint": "Emails not sent, new mail in shared inboxes, emails assigned to you"
       },
       "field": {
         "label": "Field service",

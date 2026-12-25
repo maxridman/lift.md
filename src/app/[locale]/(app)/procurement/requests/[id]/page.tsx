@@ -2,9 +2,11 @@ import { notFound } from "next/navigation";
 
 import { getRequest, listBuyers, listSuppliers, type RequestStatus } from "@/modules/procurement";
 import { RequestScreen } from "@/modules/procurement/ui/request-screen";
+import { MailOrigin } from "@/modules/mail/ui/mail-origin";
 import { can, type ActorContext } from "@/platform/actor";
 import { getDb } from "@/platform/db";
 import { orNotFound } from "../../../register/_lib";
+import { mailOrigins } from "../../../mail/_lib";
 import { originLabels, procurementReader, procurementStaffNames } from "../../_lib";
 import {
   cancelRequestAction,
@@ -35,15 +37,18 @@ export default async function RequestPage({
   const r = detail.request;
   const manage = can(actor, "procurement.manage");
   const open = r.status !== "received" && r.status !== "cancelled";
-  const [origins, names, suppliers, buyers] = await Promise.all([
+  const [origins, names, suppliers, buyers, mail] = await Promise.all([
     originLabels(actor, locale, [r]),
     procurementStaffNames(actor),
     manage && r.status === "new" ? listSuppliers(db, actor, { limit: 500 }) : [],
     manage && open ? listBuyers(db, actor) : [],
+    mailOrigins(db, actor, "purchase_request", [r.id]),
   ]);
   const own = r.requestedBy === userOf(actor);
+  const thread = mail.get(r.id);
   return (
     <RequestScreen
+      mailOrigin={thread ? <MailOrigin thread={thread} /> : null}
       request={{
         id: r.id,
         number: r.number,

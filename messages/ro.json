@@ -412,6 +412,11 @@
       "published": "Publicată",
       "declined": "Respinsă",
       "archived": "Arhivată"
+    },
+    "mailThread": {
+      "open": "Deschis",
+      "assigned": "Atribuit",
+      "done": "Închis"
     }
   },
   "errors": {
@@ -3426,7 +3431,8 @@
       "cancelled": "Sarcina a fost anulată.",
       "hideTitle": "Ascundeți acest comentariu?",
       "hideDescription": "Comentariul se ascunde pentru toți. Istoricul păstrează o notă.",
-      "hiddenOk": "Comentariul a fost ascuns."
+      "hiddenOk": "Comentariul a fost ascuns.",
+      "email": "Din E-mail"
     },
     "openRequests": "{count, plural, one {# cerere deschisă} few {# cereri deschise} other {# de cereri deschise}}",
     "salesOffer": "Ofertă de vânzare",
@@ -3582,7 +3588,8 @@
       "files": "Fotografii și Fișiere",
       "buyerHint": "Cine cumpără. Primește o sarcină în Prezentare > Sarcini.",
       "changeBuyer": "Schimbă Cumpărătorul",
-      "buyerSaved": "Cumpărătorul a fost salvat."
+      "buyerSaved": "Cumpărătorul a fost salvat.",
+      "email": "Din E-mail"
     },
     "suppliers": {
       "title": "Furnizori",
@@ -4913,7 +4920,10 @@
         "inbox": "Primite",
         "sent": "Trimise",
         "archive": "Arhivă",
-        "trash": "Coș"
+        "trash": "Coș",
+        "open": "Deschise",
+        "assigned": "Atribuite",
+        "done": "Închise"
       },
       "search": "Caută",
       "searchHint": "Expeditor, adresă sau subiect",
@@ -4922,7 +4932,10 @@
         "inbox": "Nu aveți e-mailuri primite",
         "sent": "Nu există e-mailuri trimise",
         "archive": "Nimic arhivat",
-        "trash": "Coșul este gol"
+        "trash": "Coșul este gol",
+        "open": "Nimic nu așteaptă",
+        "assigned": "Nicio conversație atribuită",
+        "done": "Încă nimic închis"
       },
       "unknownSender": "Expeditor necunoscut",
       "unread": "Necitit:",
@@ -4934,7 +4947,8 @@
       "newer": "Mai noi",
       "folderNav": "Dosare",
       "menu": "Dosare și căsuțe poștale",
-      "compose": "Mesaj Nou"
+      "compose": "Mesaj Nou",
+      "openCount": "{count, plural, one {# conversație deschisă} few {# conversații deschise} other {# de conversații deschise}}"
     },
     "thread": {
       "noSubject": "(fără subiect)",
@@ -4964,7 +4978,30 @@
       "savedTo": "Salvat: {folder}",
       "notReady": "Fișierul „{name}” încă se încarcă din Gmail. Încercați peste un minut.",
       "download": "Descarcă",
-      "openInTab": "Deschide într-o filă nouă"
+      "openInTab": "Deschide într-o filă nouă",
+      "queue": "Stare și responsabil",
+      "assignee": "Responsabil",
+      "unassigned": "Neatribuit",
+      "close": "Închide",
+      "reopen": "Redeschide",
+      "linkClient": "Leagă Clientul",
+      "unlinkClient": "Dezleagă {name}",
+      "client": "Client",
+      "clientSearch": "Nume sau IDNO",
+      "clientLinked": "Client legat",
+      "links": "Create Din Acest E-mail",
+      "openLink": "Deschide",
+      "fromEmail": "Din E-mail",
+      "create": {
+        "label": "Creează",
+        "idle_period": "Raport De Oprire",
+        "purchase_request": "Cerere De Achiziție",
+        "project_task": "Sarcină De Proiect",
+        "elevator": "Ascensor",
+        "elevatorSearch": "ID, adresă sau client",
+        "project": "Proiect",
+        "projectSearch": "Număr sau titlu"
+      }
     },
     "clientCard": {
       "title": "E-mail",
@@ -5525,7 +5562,7 @@
       },
       "mail": {
         "label": "E-mail",
-        "hint": "Mesajele care nu au putut fi trimise"
+        "hint": "E-mailuri netrimise, e-mailuri noi în căsuțele comune, e-mailuri atribuite dvs."
       },
       "field": {
         "label": "Service pe teren",

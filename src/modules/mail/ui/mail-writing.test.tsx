@@ -76,6 +76,8 @@ const thread = (over: Partial<ThreadDetail> = {}): ThreadDetail => ({
   },
   clients: [],
   canWork: true,
+  queue: null,
+  links: [],
   messages: [message()],
   ...over,
 });
@@ -93,6 +95,8 @@ function threadScreen(over: Partial<React.ComponentProps<typeof MailThreadScreen
     retry: done(),
     discard: done(),
     showClientLinks: false,
+    queueActions: { assign: done(), close: done() },
+    clientActions: null,
     ...over,
   };
   render(<MailThreadScreen {...props} />);

@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 
+import { createFromMail, mailOrigins, threadLinks } from "../../src/app/[locale]/(app)/mail/_lib";
 import {
   addInboxMember,
   assignThread,
@@ -17,6 +18,7 @@ import {
   THREAD_MODIFIED,
   unlinkThreadClient,
 } from "../../src/modules/mail";
+import { createRequest } from "../../src/modules/procurement";
 import { createClient } from "../../src/modules/register";
 import { PERMISSION_CODES, type PermissionCode, type UserActor } from "../../src/platform/actor";
 import { newId } from "../../src/platform/ids";
@@ -80,7 +82,11 @@ describeWithDb("mail: the shared inbox queue", () => {
   const arrive = async (subject: string) => {
     const sent = deliver(subject);
     await w.sync(shared);
-    const { items } = await listThreads(w.db, ana, { mailboxId: shared, folder: "open", q: subject });
+    const { items } = await listThreads(w.db, ana, {
+      mailboxId: shared,
+      folder: "open",
+      q: subject,
+    });
     return { id: items[0]!.id, gmailThreadId: sent.threadId, gmailId: sent.id };
   };
   const bells = async (userId: string) =>
@@ -140,7 +146,11 @@ describeWithDb("mail: the shared inbox queue", () => {
   it("refuses non-members, readers, outsiders, a stale page and a personal mailbox", async () => {
     const t = await arrive("Guarded");
     const { version } = await view(t.id);
-    const to = (assigneeId: string | null, v = version) => ({ threadId: t.id, version: v, assigneeId });
+    const to = (assigneeId: string | null, v = version) => ({
+      threadId: t.id,
+      version: v,
+      assigneeId,
+    });
     await expect(assignThread(w.db, ana, to(outsider.userId))).rejects.toMatchObject({
       code: "not_inbox_member",
     });
@@ -253,6 +263,46 @@ describeWithDb("mail: the shared inbox queue", () => {
     await expect(
       linkCreatedItem(w.db, reader, { threadId: t.id, ...item, entityId: newId() }),
     ).rejects.toMatchObject({ status: 403 });
+  });
+
+  it("makes a purchase request together with its link, or neither", async () => {
+    const t = await arrive("Need parts");
+    const buyer = (u: UserActor) =>
+      w.actor(u.userId, [...u.permissions, "procurement.request.create", "procurement.read"]);
+    const make = (u: UserActor) =>
+      createFromMail(w.db, u, t.id, "purchase_request", (tx) =>
+        createRequest(tx, u, {
+          origin: "manual",
+          lines: [{ name: "Buton", quantity: "2", unit: "buc" }],
+        }),
+      );
+    const requests = async () =>
+      (
+        await w.db.execute<{ n: number }>(
+          sql`SELECT count(*)::int AS n FROM procurement.purchase_request`,
+        )
+      ).rows[0]!.n;
+    await expect(make(buyer(outsider))).rejects.toMatchObject({ status: 404 });
+    expect(await requests()).toBe(0);
+    const { id, number } = await make(buyer(ana));
+    expect(await requests()).toBe(1);
+    expect(await threadLinks(w.db, buyer(ana), t.id)).toEqual([
+      {
+        type: "purchase_request",
+        id,
+        label: number,
+        href: `/procurement/requests/${id}`,
+      },
+    ]);
+    // A reader without procurement rights sees that something was made, not what.
+    expect(await threadLinks(w.db, reader, t.id)).toEqual([
+      { type: "purchase_request", id, label: null, href: null },
+    ]);
+    expect((await mailOrigins(w.db, buyer(ana), "purchase_request", [id])).get(id)).toEqual({
+      threadId: t.id,
+      subject: "Need parts",
+    });
+    expect(await mailOrigins(w.db, buyer(outsider), "purchase_request", [id])).toEqual(new Map());
   });
 
   it("keeps subjects and addresses out of the audit trail", async () => {

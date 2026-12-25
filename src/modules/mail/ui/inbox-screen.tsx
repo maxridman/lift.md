@@ -4,6 +4,7 @@ import {
   Archive,
   ChevronLeft,
   ChevronRight,
+  CircleCheck,
   Inbox,
   type LucideIcon,
   Mail,
@@ -14,6 +15,7 @@ import {
   Send,
   Settings,
   Trash2,
+  UserCheck,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
@@ -47,6 +49,9 @@ const FOLDER_ICONS: Record<FolderTab, LucideIcon> = {
   inbox: Inbox,
   sent: Send,
   archive: Archive,
+  open: Inbox,
+  assigned: UserCheck,
+  done: CircleCheck,
   trash: Trash2,
 };
 
@@ -54,7 +59,8 @@ const FOLDER_ICONS: Record<FolderTab, LucideIcon> = {
  * Mail (M9, ADR-065), laid out like Gmail because staff already know it:
  * folders and mailboxes in a narrow left rail, search on top, and one dense
  * row per conversation (sender, subject and snippet, date). Selection,
- * folder, search and paging live in the URL.
+ * folder, search and paging live in the URL. A shared inbox has Open,
+ * Assigned and Done in place of Inbox and Archive (phase 5).
  */
 export function MailInboxScreen({
   mailboxes,
@@ -245,6 +251,9 @@ export function MailInboxScreen({
   );
 }
 
+/** The number by a mailbox: unread mail, or what nobody has taken yet in a shared inbox. */
+const waiting = (m: InboxMailboxItem) => (m.kind === "shared" ? m.open : m.unread);
+
 /** Mailbox dropdown above the folders: the left rail, or the phone menu panel. */
 function MailRail({
   folder,
@@ -276,12 +285,12 @@ function MailRail({
         value={current.id}
         options={mailboxes.map((m) => ({
           value: m.id,
-          label: m.unread > 0 ? `${label(m)} (${m.unread})` : label(m),
+          label: waiting(m) > 0 ? `${label(m)} (${waiting(m)})` : label(m),
         }))}
         onChange={(id) => {
           if (!id || id === current.id) return;
           onNavigate?.();
-          router.push(href({ mailbox: id, folder: "inbox", q: null, cursor: null }));
+          router.push(href({ mailbox: id, folder: null, q: null, cursor: null }));
         }}
       />
 
@@ -298,7 +307,7 @@ function MailRail({
 
       <nav aria-label={t("folderNav")}>
         <ul className="flex flex-col">
-          {FOLDER_TABS.map((f) => {
+          {FOLDER_TABS[current.kind].map((f) => {
             const Icon = FOLDER_ICONS[f];
             const active = f === folder;
             return (
@@ -311,10 +320,14 @@ function MailRail({
                 >
                   <Icon aria-hidden className="size-4 shrink-0" />
                   <span className="flex-1">{t(`folders.${f}`)}</span>
-                  {f === "inbox" && current.unread > 0 ? (
+                  {f === FOLDER_TABS[current.kind][0] && waiting(current) > 0 ? (
                     <span className="text-xs font-semibold">
-                      <span aria-hidden>{current.unread}</span>
-                      <span className="sr-only">{t("unreadCount", { count: current.unread })}</span>
+                      <span aria-hidden>{waiting(current)}</span>
+                      <span className="sr-only">
+                        {t(current.kind === "shared" ? "openCount" : "unreadCount", {
+                          count: waiting(current),
+                        })}
+                      </span>
                     </span>
                   ) : null}
                 </Link>
@@ -359,6 +372,7 @@ function ThreadRow({ thread: th }: { thread: ThreadItem }) {
               {th.domainOnly ? t("domainMatch", { name: c.name }) : c.name}
             </Badge>
           ))}
+          {th.assignee ? <Badge className="shrink-0">{th.assignee}</Badge> : null}
           <span className="min-w-0 truncate">
             {unread ? <span className="sr-only">{t("unread")} </span> : null}
             <span className={cn(unread && "font-semibold text-text")}>

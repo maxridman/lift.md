@@ -13,7 +13,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 
 import { Link, useRouter } from "@/i18n/navigation";
 import {
@@ -31,7 +31,9 @@ import {
 import { AttachmentList } from "./attachment-list";
 import { ComposeForm, type SendAction } from "./compose-form";
 import { OutgoingList } from "./outgoing-list";
+import { type QueueActions, QueueBar } from "./queue-bar";
 import { type ComposeKind, draftFor, replyKinds } from "./reply-draft";
+import { type ClientActions, ThreadClients } from "./thread-clients";
 import type {
   AttachmentActions,
   ComposeDraft,
@@ -51,7 +53,8 @@ type ThreadAction = "read" | "unread" | "archive" | "inbox" | "trash" | "untrash
  * sandboxed frame with "Show Images", attachments that open in place, and
  * for those who may change the mailbox: read, archive, trash, reply, reply
  * all and forward, written under the messages (earlier messages have their
- * own buttons for it). Opening marks it read.
+ * own buttons for it). Opening marks it read. A shared inbox's conversation
+ * shows its place in the queue instead of Archive (phase 5).
  */
 export function MailThreadScreen({
   thread,
@@ -65,6 +68,9 @@ export function MailThreadScreen({
   retry,
   discard,
   showClientLinks,
+  queueActions,
+  clientActions,
+  create = null,
 }: {
   thread: ThreadDetail;
   change: MailAction;
@@ -81,6 +87,11 @@ export function MailThreadScreen({
   discard: MailAction;
   /** Link client names to their page (with `register.read`). */
   showClientLinks: boolean;
+  queueActions: QueueActions;
+  /** Link and remove clients; null without `register.read`. */
+  clientActions: ClientActions | null;
+  /** The "Create" menu, made by the page from other modules' forms. */
+  create?: ReactNode;
 }) {
   const t = useTranslations("mail.thread");
   const tc = useTranslations("mail.compose");
@@ -93,6 +104,8 @@ export function MailThreadScreen({
   const trashed = live.length === 0;
   const inInbox = live.some((m) => m.inInbox);
   const unread = live.some((m) => m.unread);
+  // A shared inbox closes and reopens instead (QueueBar).
+  const queued = thread.queue !== null;
   const act = (action: ThreadAction) => run(change, { threadId: thread.id, action });
 
   useEffect(() => {
@@ -142,7 +155,7 @@ export function MailThreadScreen({
         </Link>
         {thread.canWork ? (
           <>
-            {!trashed && inInbox ? (
+            {!queued && !trashed && inInbox ? (
               <IconButton
                 size="sm"
                 label={t("archive")}
@@ -152,7 +165,7 @@ export function MailThreadScreen({
                 <Archive />
               </IconButton>
             ) : null}
-            {!trashed && !inInbox ? (
+            {!queued && !trashed && !inInbox ? (
               <IconButton
                 size="sm"
                 label={t("moveToInbox")}
@@ -193,33 +206,49 @@ export function MailThreadScreen({
             ) : null}
           </>
         ) : null}
-        <span className="text-xs ml-auto truncate text-text-muted">{thread.mailbox.label}</span>
+        <span className="ml-auto flex min-w-0 items-center gap-2">
+          <span className="text-xs truncate text-text-muted">{thread.mailbox.label}</span>
+          {thread.canWork ? create : null}
+        </span>
       </div>
 
       <div className="flex flex-wrap items-center gap-2 px-1">
         <h1 className="text-section-title break-words text-text">
           {thread.subject || t("noSubject")}
         </h1>
-        {thread.clients.length > 0 ? (
-          <span
-            role="group"
-            className="flex flex-wrap items-center gap-1"
-            aria-label={t("clients")}
-          >
-            {thread.clients.map((c) => {
-              const label = c.match === "domain" ? t("domainMatch", { name: c.name }) : c.name;
-              const badge = <Badge tone={c.match === "domain" ? "warning" : "info"}>{label}</Badge>;
-              return showClientLinks ? (
-                <Link key={c.id} href={`/register/clients/${c.id}`}>
-                  {badge}
-                </Link>
-              ) : (
-                <span key={c.id}>{badge}</span>
-              );
-            })}
-          </span>
-        ) : null}
+        <ThreadClients
+          threadId={thread.id}
+          clients={thread.clients}
+          showLinks={showClientLinks}
+          actions={thread.canWork ? clientActions : null}
+        />
       </div>
+
+      {thread.queue && !trashed ? (
+        <QueueBar
+          threadId={thread.id}
+          queue={thread.queue}
+          canWork={thread.canWork}
+          actions={queueActions}
+        />
+      ) : null}
+      {thread.links.length > 0 ? (
+        <ul aria-label={t("links")} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-1">
+          {thread.links.map((l) => (
+            <li key={l.id} className="text-sm">
+              <span className="text-text-muted">{t(`create.${l.type}`)}</span>
+              {l.href ? (
+                <>
+                  {": "}
+                  <Link href={l.href} className="text-primary hover:underline">
+                    {l.label ?? t("openLink")}
+                  </Link>
+                </>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      ) : null}
 
       <Card padding="none">
         <ul className="flex flex-col divide-y divide-border">

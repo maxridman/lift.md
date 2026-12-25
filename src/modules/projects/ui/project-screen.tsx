@@ -30,7 +30,8 @@ import {
 } from "@/ui";
 
 import { STAGES, type Stage } from "../engine/stages";
-import { attachProjectFilesSchema, createTaskSchema, updateProjectSchema } from "../schemas";
+import { attachProjectFilesSchema, updateProjectSchema } from "../schemas";
+import { TaskCreateDrawer } from "./task-create-drawer";
 import { type TaskActions, TaskDrawer, type TaskDetailView } from "./task-drawer";
 
 /*
@@ -499,44 +500,13 @@ export function ProjectScreen({
         />
       ) : null}
       {dialog === "task" ? (
-        <SchemaFormDrawer
-          open
-          onOpenChange={() => setDialog(null)}
-          formId="task-create"
-          title={t("task.new")}
-          intro={t("task.newIntro")}
-          schema={createTaskSchema}
-          defaults={{
-            projectId: project.id,
-            stage: project.stage,
-            title: "",
-            assigneeId: null,
-            departmentRole: null,
-            dueOn: null,
-            description: "",
-          }}
-          fields={[
-            { name: "title", label: t("task.title"), required: true },
-            {
-              name: "stage",
-              label: t("task.stage"),
-              kind: "select",
-              required: true,
-              options: STAGES.map((s) => ({ value: s, label: stageLabel(s) })),
-            },
-            { name: "assigneeId", label: t("task.assignee"), kind: "search", options: assignees },
-            {
-              name: "departmentRole",
-              label: t("task.department"),
-              kind: "select",
-              options: departments,
-            },
-            { name: "dueOn", label: t("task.dueOn"), kind: "date" },
-            { name: "description", label: t("task.description"), kind: "textarea" },
-          ]}
+        <TaskCreateDrawer
+          onClose={() => setDialog(null)}
+          projectId={project.id}
+          stage={project.stage}
+          assignees={assignees}
+          departments={departments}
           action={actions.createTask}
-          idempotent
-          success={t("task.created")}
         />
       ) : null}
       {dialog === "files" ? (

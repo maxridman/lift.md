@@ -37,7 +37,8 @@ import {
   filterBoard,
   groupBoard,
 } from "../board";
-import { endIdlePeriodSchema, IDLE_REASONS, recordIdlePeriodSchema } from "../schemas";
+import { endIdlePeriodSchema } from "../schemas";
+import { IdleReportDrawer } from "./idle-report-drawer";
 import { useStripPeriods } from "./strip-periods";
 import {
   type BoardFormKind,
@@ -495,9 +496,6 @@ export function ElevatorBoardScreen({
     if (patch.month && patch.month !== view.month) router.push(`/servicing/board?${p.toString()}`);
     else window.history.replaceState(null, "", `?${p.toString()}`);
   };
-  const reasons = IDLE_REASONS.map((r) => ({ value: r, label: t(`idleReasons.${r}`) })).sort(
-    (a, b) => a.label.localeCompare(b.label),
-  );
   const openForm = (kind: BoardFormKind, row: BoardRow) => {
     setOpenId(null);
     setForm({ kind, row });
@@ -568,37 +566,14 @@ export function ElevatorBoardScreen({
         />
       ) : null}
       {form && form.kind !== "back" ? (
-        <SchemaFormDrawer
-          open
-          onOpenChange={(o) => !o && setForm(null)}
+        <IdleReportDrawer
+          onClose={() => setForm(null)}
           formId={`board-${form.kind}`}
           title={`${form.kind === "out" ? t("board.outTitle") : t("board.addTitle")} · ${form.row.code}`}
-          intro={t("board.outIntro")}
-          schema={recordIdlePeriodSchema}
-          defaults={{
-            elevatorId: form.row.id,
-            from: today,
-            until: null,
-            reason: "breakdown",
-            note: "",
-          }}
-          fields={[
-            { name: "from", label: t("idle.from"), kind: "date", required: true },
-            ...(form.kind === "add"
-              ? [{ name: "until", label: t("board.until"), kind: "date" as const }]
-              : []),
-            {
-              name: "reason",
-              label: t("idle.reason"),
-              kind: "select",
-              required: true,
-              options: reasons,
-            },
-            { name: "note", label: t("idle.note"), kind: "textarea" },
-          ]}
+          elevatorId={form.row.id}
+          today={today}
+          withUntil={form.kind === "add"}
           action={actions.record}
-          success={t("idle.saved")}
-          idempotent
         />
       ) : null}
       {form?.kind === "back" && form.row.current ? (

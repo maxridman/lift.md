@@ -4,23 +4,45 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { z } from "zod";
 
 import { staffContacts } from "@/composition";
-import { currentActor } from "@/modules/identity";
-import { getThread, listMySignatures, listOutgoing } from "@/modules/mail";
+import { currentActor, listStaff } from "@/modules/identity";
+import {
+  getThread,
+  listMySignatures,
+  listOutgoing,
+  listThreadAssignees,
+  type ThreadView,
+} from "@/modules/mail";
 import { MailThreadScreen } from "@/modules/mail/ui/thread-screen";
-import { can } from "@/platform/actor";
+import type { ThreadQueue } from "@/modules/mail/ui/types";
+import { listBuyers } from "@/modules/procurement";
+import { type ActorContext, can } from "@/platform/actor";
+import { todayInChisinau } from "@/platform/dates";
 import { getDb } from "@/platform/db";
 import { newId } from "@/platform/ids";
 import { NotFound } from "@/platform/problem";
+import { sortByLabel } from "@/ui";
 
-import { clientNames, outgoingEntry, saveTargets } from "../../_lib";
+import { departmentLabeller } from "../../../projects/_lib";
+import { MailCreateMenu } from "../../_components/create-menu";
+import { clientNames, inboxStaff, outgoingEntry, saveTargets, threadLinks } from "../../_lib";
 import {
+  assignThreadAction,
   attachmentStatusesAction,
   changeThreadAction,
+  closeThreadAction,
+  createIdleFromMailAction,
+  createRequestFromMailAction,
+  createTaskFromMailAction,
   discardMailAction,
+  linkThreadClientAction,
   requestAttachmentsAction,
   retryMailAction,
   saveAttachmentAction,
+  searchMailClientsAction,
+  searchMailElevatorsAction,
+  searchMailProjectsAction,
   sendMailAction,
+  unlinkThreadClientAction,
 } from "../../actions";
 
 export const dynamic = "force-dynamic";
@@ -43,10 +65,13 @@ export default async function MailThreadPage({
   });
   const t = await getTranslations("mail.inbox");
   const tn = await getTranslations("nav");
-  const [signatures, outgoing, targets] = await Promise.all([
+  const [signatures, outgoing, targets, queue, links, create] = await Promise.all([
     view.canWork ? listMySignatures(db, actor, { contacts: staffContacts }) : [],
     listOutgoing(db, actor, { mailboxId: view.mailbox.id, threadId: view.id }),
     saveTargets(db, actor, tn("myFiles")),
+    threadQueue(actor, view),
+    threadLinks(db, actor, view.id),
+    view.canWork ? createMenu(actor, locale, view) : null,
   ]);
   const label =
     view.mailbox.kind === "personal"
@@ -75,6 +100,8 @@ export default async function MailThreadPage({
           return name ? [{ id: c.clientId, name, match: c.match }] : [];
         }),
         canWork: view.canWork,
+        queue,
+        links,
         messages: view.messages.map((m) => ({
           id: m.id,
           direction: m.direction,
@@ -120,6 +147,81 @@ export default async function MailThreadPage({
       retry={retryMailAction}
       discard={discardMailAction}
       showClientLinks={can(actor, "register.read")}
+      queueActions={{ assign: assignThreadAction, close: closeThreadAction }}
+      clientActions={
+        can(actor, "register.read")
+          ? {
+              link: linkThreadClientAction,
+              unlink: unlinkThreadClientAction,
+              search: searchMailClientsAction,
+            }
+          : null
+      }
+      create={create}
+    />
+  );
+}
+
+/** Where a shared inbox's conversation stands and who can take it; null in a personal mailbox. */
+async function threadQueue(actor: ActorContext, view: ThreadView): Promise<ThreadQueue | null> {
+  if (view.status === null) return null;
+  const db = getDb();
+  const [memberIds, staff] = await Promise.all([
+    listThreadAssignees(db, actor, { mailboxId: view.mailbox.id }),
+    inboxStaff(db, actor),
+  ]);
+  const name = staff.find((s) => s.value === view.assigneeId)?.label ?? "—";
+  return {
+    status: view.status,
+    version: view.version,
+    assignee: view.assigneeId ? { value: view.assigneeId, label: name } : null,
+    members: sortByLabel(staff.filter((s) => memberIds.includes(s.value))),
+  };
+}
+
+/** "Create", with only what this user may record. */
+async function createMenu(actor: ActorContext, locale: string, view: ThreadView) {
+  const db = getDb();
+  const mayRequest = can(actor, "procurement.request.create");
+  const mayTask = can(actor, "projects.task.write") && can(actor, "projects.read");
+  const [buyers, workers, department] = await Promise.all([
+    mayRequest ? listBuyers(db, actor) : [],
+    mayTask ? listStaff(db, actor, { permission: "projects.task.work" }) : [],
+    departmentLabeller(locale),
+  ]);
+  return (
+    <MailCreateMenu
+      threadId={view.id}
+      subject={view.subject}
+      today={todayInChisinau(new Date())}
+      idle={
+        can(actor, "servicing.idle.write") && can(actor, "register.read")
+          ? { create: createIdleFromMailAction, search: searchMailElevatorsAction }
+          : null
+      }
+      request={
+        mayRequest
+          ? {
+              create: createRequestFromMailAction,
+              buyers: buyers.map((b) => ({ value: b.id, label: b.name })),
+            }
+          : null
+      }
+      task={
+        mayTask
+          ? {
+              create: createTaskFromMailAction,
+              search: searchMailProjectsAction,
+              assignees: sortByLabel(workers.map((s) => ({ value: s.id, label: s.name }))),
+              departments: sortByLabel(
+                [...new Set(workers.map((s) => s.roleCode))].map((code) => ({
+                  value: code,
+                  label: department(code),
+                })),
+              ),
+            }
+          : null
+      }
     />
   );
 }
