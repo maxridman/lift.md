@@ -106,7 +106,7 @@ export function cleanText(text: string, max: number): string {
   return text.replaceAll("\u0000", "").slice(0, max).replaceAll(lone, "\uFFFD");
 }
 
-/** The words without elevator codes ("BO 1234 P 2"): what a report says beyond naming its lift. */
+/** The words without elevator codes ("L10001"): what a report says beyond naming its lift. */
 export { withoutLiftCodes };
 
 /** Whether a report says anything beyond its lift's code (letters, not only digits or signs). */

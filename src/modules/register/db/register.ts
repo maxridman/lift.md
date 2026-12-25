@@ -265,11 +265,9 @@ export async function selectClientBuildings(db: DbExecutor, clientId: string) {
     address_line: string;
     locality: string;
     district: string | null;
-    code_area: string;
-    code_no: number;
     elevator_count: number;
   }>(sql`
-    SELECT b.id, b.type, b.name, b.address_line, b.locality, b.district, b.code_area, b.code_no,
+    SELECT b.id, b.type, b.name, b.address_line, b.locality, b.district,
            (SELECT count(*)::int FROM register.elevator e WHERE e.building_id = b.id AND e.archived_at IS NULL) AS elevator_count
       FROM register.building b
      WHERE b.client_id = ${clientId} AND b.archived_at IS NULL
@@ -281,46 +279,16 @@ export async function selectClientBuildings(db: DbExecutor, clientId: string) {
     addressLine: r.address_line,
     locality: r.locality,
     district: r.district,
-    codeArea: r.code_area,
-    codeNo: Number(r.code_no),
     elevatorCount: r.elevator_count,
   }));
 }
 
-/** The building's code area and number, and the next elevator number in it (taken). */
-export async function takeElevatorNo(
-  db: DbExecutor,
-  buildingId: string,
-): Promise<{ area: string; buildingNo: number; n: number }> {
-  const result = await db.execute<{ code_area: string; code_no: number; n: number }>(sql`
-    UPDATE register.building SET next_elevator_no = next_elevator_no + 1
-     WHERE id = ${buildingId}
-    RETURNING code_area, code_no, next_elevator_no - 1 AS n`);
-  const row = result.rows[0]!;
-  return { area: row.code_area, buildingNo: Number(row.code_no), n: Number(row.n) };
-}
-
-/** The area a building in this locality gets when none is chosen: one listing it (case and diacritics folded), else MD. */
-export async function selectCodeAreaFor(db: DbExecutor, locality: string): Promise<string> {
-  const result = await db.execute<{ code: string }>(sql`
-    SELECT code FROM register.code_area a
-     WHERE EXISTS (SELECT 1 FROM unnest(a.localities) l
-                    WHERE ${folded(sql`l`)} = ${folded(sql`trim(${locality})`)})
-     ORDER BY code LIMIT 1`);
-  return result.rows[0]?.code ?? "MD";
-}
-
-export type CodeAreaRow = {
-  code: string;
-  name: string;
-};
-
-/** All code areas, for the building form's choice. */
-export async function selectCodeAreas(db: DbExecutor): Promise<CodeAreaRow[]> {
-  const result = await db.execute<CodeAreaRow>(
-    sql`SELECT code, name FROM register.code_area ORDER BY code`,
+/** The next company-wide elevator number (ADR-102), from 10001, never reused. */
+export async function takeElevatorNo(db: DbExecutor): Promise<number> {
+  const result = await db.execute<{ no: string }>(
+    sql`SELECT nextval('register.elevator_no_seq') AS no`,
   );
-  return result.rows;
+  return Number(result.rows[0]!.no);
 }
 
 export async function insertElevator(db: DbExecutor, row: typeof elevator.$inferInsert) {
@@ -1013,7 +981,7 @@ export async function selectElevatorMatches(
   // A house or entrance number counts whole ("1" is not "15").
   const numberScore = sum(
     options.words.filter(isNumber).map(
-      (w) => sql`(CASE WHEN b.code_no::text = ${w} THEN 3 ELSE 0 END
+      (w) => sql`(CASE WHEN substring(e.internal_code from 2) = ${w} THEN 3 ELSE 0 END
                 + CASE WHEN b.address_line ~ ${`(^|[^0-9])${w}([^0-9]|$)`} THEN 2 ELSE 0 END
                 + CASE WHEN e.entrance = ${w} THEN 1 ELSE 0 END)`,
     ),

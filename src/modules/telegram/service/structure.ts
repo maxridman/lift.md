@@ -165,7 +165,7 @@ async function structureReport(
   // unless they join a burst whose words make their own report (which shows them).
   const photosOnly = !report && !SPOKEN.has(row.kind);
   // A shared location only finds the lift; a visit's photos show under its one query.
-  // A lift's code alone ("BO 1234 P 2") only opens the visit: the card shows it, the office needs
+  // A lift's code alone ("L10001") only opens the visit: the card shows it, the office needs
   // no "the report only has the code" item (Max 2026-12-14).
   // A voice note nobody could hear still goes to the office, whatever its caption.
   const codeOnly = heard && !photosOnly && report !== "" && !saysMoreThanCode(report);

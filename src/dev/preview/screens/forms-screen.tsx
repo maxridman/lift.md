@@ -78,8 +78,8 @@ async function searchRegister(q: string): Promise<RegisterHit[]> {
 
 /** Fake elevators for the LookupInput demo (synthetic). */
 const LIFTS: LookupOption[] = [
-  { key: "e1", label: "BO 1000 P 1 · str. Exemplu 1", hint: "SRL TEST 1", values: {} },
-  { key: "e2", label: "BO 1001 P 2 · str. Exemplu 2", hint: "SRL TEST 2", values: {} },
+  { key: "e1", label: "L10001 · str. Exemplu 1", hint: "SRL TEST 1", values: {} },
+  { key: "e2", label: "L10002 · str. Exemplu 2", hint: "SRL TEST 2", values: {} },
 ];
 
 async function searchLifts(q: string): Promise<LookupOption[]> {

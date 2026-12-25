@@ -7,7 +7,7 @@
 export type ScannedTarget = { kind: "sticker"; path: string } | { kind: "code"; code: string };
 
 const TOKEN_PATH = /^\/e\/([a-z2-7]{16})$/;
-const LIFT_CODE = /^L-[0-9]{6,}$/i;
+const LIFT_CODE = /^[LEPTX][1-9][0-9]{4}$/i;
 
 export function scannedTarget(text: string, origins: readonly string[]): ScannedTarget | null {
   const value = text.trim();
