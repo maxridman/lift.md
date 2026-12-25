@@ -82,6 +82,9 @@ const SERVICES: Record<string, number> = {
 /** Exports that are not permission-checked services, and why. */
 const NOT_SERVICES: Record<string, string> = {
   "files.allows": "pure engine",
+  "assistant.callCost": "pure engine",
+  "assistant.decideAnswer":
+    "no data access of its own: the worker passes in the help the person may read (ADR-105)",
   "audit.isAuditModule": "pure check of a module name for the Audit page filter",
   "tasks.titleFrom": "pure engine",
   "register.liftCodeIn": "pure engine (elevator code in free text, ADR-102)",
