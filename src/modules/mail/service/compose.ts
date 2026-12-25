@@ -44,6 +44,7 @@ export const MAIL_ATTACHMENTS: UploadPolicy = {
   ownerModule: "mail",
   permission: "mail.connect",
   allowedTypes: ["pdf", "jpg", "png", "webp", "heic", "mp4", "mov", "xlsx", "docx", "pptx"],
+  privateName: true,
 };
 
 const recipients = z.array(
@@ -139,8 +140,22 @@ export async function requestOutgoing(
   const forwardIds = [...new Set(data.forwardAttachmentIds)];
   return db.transaction(async (tx) => {
     const m = await writableMailbox(tx, ctx, data.mailboxId);
+    const to = [...new Set(data.to)];
+    const cc = [...new Set(data.cc)].filter((a) => !to.includes(a));
+    const bcc = [...new Set(data.bcc)].filter((a) => !to.includes(a) && !cc.includes(a));
+    const stored = {
+      mailboxId: m.id,
+      kind: data.kind,
+      toAddresses: to,
+      ccAddresses: cc,
+      bccAddresses: bcc,
+      subject: data.subject,
+      body: data.body,
+      attachmentFileIds: fileIds,
+      forwardAttachmentIds: forwardIds,
+    };
     const existing = await q.selectOutgoing(tx, data.id);
-    if (existing) return sameRequest(existing, userId, m.id);
+    if (existing) return sameRequest(existing, userId, stored);
     requireActive(m);
     const source = data.sourceMessageId ? await q.selectMessage(tx, data.sourceMessageId) : null;
     if (data.sourceMessageId && source?.mailboxId !== m.id) throw new NotFound();
@@ -152,31 +167,20 @@ export async function requestOutgoing(
     }
     const values = await signatureValues(tx, ctx, deps.contacts, m);
     const signatureHtml = await signatureOf(tx, m.address, values);
-    const to = [...new Set(data.to)];
-    const cc = [...new Set(data.cc)].filter((a) => !to.includes(a));
-    const bcc = [...new Set(data.bcc)].filter((a) => !to.includes(a) && !cc.includes(a));
     const inserted = await q.insertOutgoing(tx, {
       id: data.id,
+      ...stored,
       threadId: source?.threadId ?? null,
-      mailboxId: m.id,
       requestedBy: userId,
-      kind: data.kind,
       sourceMessageId: source?.id ?? null,
       fromName: m.kind === "shared" ? m.displayName : cleanLine(values.name, 200),
-      toAddresses: to,
-      ccAddresses: cc,
-      bccAddresses: bcc,
-      subject: data.subject,
-      body: data.body,
       withSignature: signatureHtml !== null,
       signatureHtml,
-      attachmentFileIds: fileIds,
-      forwardAttachmentIds: forwardIds,
     });
     if (!inserted) {
       const other = await q.selectOutgoing(tx, data.id);
       if (!other) throw new Conflict();
-      return sameRequest(other, userId, m.id);
+      return sameRequest(other, userId, stored);
     }
     await recordAudit(tx, ctx, {
       action: "mail.message.send",
@@ -195,9 +199,14 @@ export async function requestOutgoing(
   });
 }
 
-function sameRequest(row: q.OutgoingRow, userId: string, mailboxId: string) {
+function sameRequest(row: q.OutgoingRow, userId: string, asked: Partial<q.OutgoingRow>) {
   // Someone else's id, however it was learnt, answers nothing about their message.
-  if (row.requestedBy !== userId || row.mailboxId !== mailboxId) throw new Conflict();
+  if (row.requestedBy !== userId || row.mailboxId !== asked.mailboxId) throw new Conflict();
+  // Changed after a lost answer: the first version is already on its way, so say so.
+  const same = (Object.keys(asked) as (keyof q.OutgoingRow)[]).every(
+    (k) => JSON.stringify(row[k]) === JSON.stringify(asked[k]),
+  );
+  if (!same) throw new Conflict("mail_already_queued");
   return { id: row.id, threadId: row.threadId };
 }
 
@@ -231,7 +240,9 @@ export async function retryOutgoing(
   await db.transaction(async (tx) => {
     const { m } = await failedOutgoing(tx, ctx, outgoingId);
     requireActive(m);
-    if (!(await q.moveOutgoing(tx, outgoingId, "failed", { status: "queued" }))) {
+    if (
+      !(await q.moveOutgoing(tx, outgoingId, "failed", { status: "queued", queuedAt: new Date() }))
+    ) {
       throw new Conflict("mail_already_handled");
     }
     await recordAudit(tx, ctx, {

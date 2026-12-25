@@ -89,7 +89,14 @@ export function ComposeForm({
     first.current?.scrollIntoView?.({ block: "nearest" });
   }, [draft]);
 
-  const dirty = body.trim() !== "" || upload.fileIds.length > 0;
+  const dirty =
+    body.trim() !== "" ||
+    subject !== draft.subject ||
+    fields.to !== draft.to.join(", ") ||
+    fields.cc !== draft.cc.join(", ") ||
+    fields.bcc !== "" ||
+    upload.busy ||
+    upload.fileIds.length > 0;
 
   const recipients = () => {
     const parsed = Object.fromEntries(

@@ -198,6 +198,9 @@ describe("answering a message", () => {
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
     await userEvent.click(await screen.findByRole("button", { name: "Discard" }));
     await waitFor(() => expect(screen.queryByRole("form")).toBeNull());
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: "Reply" })),
+    );
   });
 
   it("offers no writing to readers, or while the mailbox is paused", () => {
@@ -213,11 +216,15 @@ describe("answering a message", () => {
 describe("attachments", () => {
   it("fetches a file on the first click and opens it when it is ready", async () => {
     const request = done({ a1: "pending" });
-    const statuses = done({ a1: "ready" });
+    // Until the worker has fetched it, the file still counts as being in Gmail.
+    const statuses = done({ a1: "ready" }).mockResolvedValueOnce({
+      ok: true,
+      data: { a1: "remote" },
+    });
     threadScreen({ attachments: { request, statuses, save: done() } });
     await userEvent.click(screen.getByRole("button", { name: "Open act.pdf" }));
     expect(request).toHaveBeenCalledWith({ attachmentIds: ["a1"] });
-    const dialog = await screen.findByRole("dialog", { name: "act.pdf" }, { timeout: 3000 });
+    const dialog = await screen.findByRole("dialog", { name: "act.pdf" }, { timeout: 4000 });
     expect(within(dialog).getByText("Download").getAttribute("href")).toBe(
       "/api/v1/mail/attachments/a1",
     );

@@ -165,6 +165,8 @@ export interface UploadPolicy {
   /** Needed to upload and to attach these files. */
   permission: PermissionCode;
   allowedTypes: readonly UploadType[];
+  /** Leaves the file's name out of the audit log (personal mail). */
+  privateName?: boolean;
 }
 
 /** Each module's permission to read its own files, for downloads (src/composition). */
@@ -273,7 +275,12 @@ export async function beginUpload(
       action: "documents.file.upload",
       entityType: "file",
       entityId: id,
-      after: { ownerModule: owner, originalName, mimeType: spec.mime, sizeBytes: data.sizeBytes },
+      after: {
+        ownerModule: owner,
+        ...(policy.privateName ? {} : { originalName }),
+        mimeType: spec.mime,
+        sizeBytes: data.sizeBytes,
+      },
     });
   });
   return {

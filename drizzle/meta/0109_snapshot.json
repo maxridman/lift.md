@@ -7857,6 +7857,13 @@
           "notNull": true,
           "default": "now()"
         },
+        "queued_at": {
+          "name": "queued_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
         "attempted_at": {
           "name": "attempted_at",
           "type": "timestamp with time zone",
@@ -7919,6 +7926,28 @@
           ],
           "isUnique": false,
           "where": "\"mail\".\"outgoing\".\"status\" IN ('queued','failed')",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "outgoing_sent_idx": {
+          "name": "outgoing_sent_idx",
+          "columns": [
+            {
+              "expression": "mailbox_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "sent_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"mail\".\"outgoing\".\"status\" = 'sent'",
           "concurrently": false,
           "method": "btree",
           "with": {}

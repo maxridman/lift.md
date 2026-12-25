@@ -7,7 +7,7 @@
 import { z } from "zod";
 
 import { recordAudit } from "@/modules/audit";
-import { type ObjectStorage, readStoredFile } from "@/modules/documents";
+import { fileState, type ObjectStorage, readStoredFile } from "@/modules/documents";
 import { notifyUsers } from "@/modules/notifications";
 import { type ActorContext, authorize } from "@/platform/actor";
 import { formatDateTime } from "@/platform/dates";
@@ -26,10 +26,10 @@ import {
 } from "../engine/compose";
 import { MAX_MESSAGE_BYTES, MAX_OUTGOING_BYTES, type OutgoingKind } from "../engine/model";
 import { gatewayErrorCode, type MailboxClient } from "../ports";
+import { runFetchAttachments } from "./attachments";
 import { buildMime, type MimeInput, OWN_ID_HEADER } from "./build-mime";
 import { htmlToText } from "./html";
 import { secretContext, type WorkerDeps } from "./mailboxes";
-import { attachmentParts, partOf } from "./parse-message";
 
 const ENTITY = "mail_outgoing";
 /** A second attempt waits at least this long: the first may still be running. */
@@ -40,9 +40,15 @@ const STUCK_MS = 2 * 60 * 60 * 1000;
 const LOOKBACK = 25;
 /** Google refused it, so it was not sent and trying again changes nothing. */
 const FATAL = new Set(["invalid_grant", "refused"]);
+/** A forwarded file just fetched from Gmail is scanned within seconds; then the queue tries later. */
+const SCAN_WAITS = 20;
+const SCAN_WAIT_MS = 1_000;
+const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 export interface SendDeps extends WorkerDeps {
   storage: ObjectStorage;
+  /** Waits between looks at a file being scanned (tests run the scan here). */
+  wait?: (ms: number) => Promise<void>;
 }
 
 export type SendOutcome =
@@ -133,11 +139,13 @@ async function send(
 ): Promise<string> {
   const kind = row.kind as OutgoingKind;
   const source = row.sourceMessageId ? await q.selectMessage(db, row.sourceMessageId) : null;
+  // A forward without its message is not what the writer sent; a reply still stands on its own.
+  if (kind === "forward" && !source) throw new Unsendable("source_gone");
   const reply = kind === "reply" || kind === "reply_all";
   const headers = source && reply ? await headersOf(client, source.gmailId) : {};
   const forwarded =
     source && kind === "forward"
-      ? await forwardedParts(db, client, source, row.forwardAttachmentIds)
+      ? await forwardedParts(db, ctx, deps, source, row.forwardAttachmentIds)
       : [];
   const body = buildBody({
     kind,
@@ -194,51 +202,84 @@ async function quoteOf(db: Db, source: SourceRow): Promise<QuotedMessage> {
   };
 }
 
-/** The chosen attachments of a forwarded message, and the pictures shown inside its text. */
-async function forwardedParts(
-  db: Db,
-  client: MailboxClient,
-  source: SourceRow,
-  chosen: readonly string[],
-): Promise<MimeInput["attachments"]> {
-  const rows = (await tq.selectAttachments(db, [source.id])).flatMap((a) => {
-    const part = partOf(a.gmailAttachmentId);
+type ForwardRow = Awaited<ReturnType<typeof tq.selectAttachments>>[number];
+
+/** The pictures shown inside the forwarded text and the attachments the writer chose. */
+async function forwardRows(db: Db, source: SourceRow, chosen: readonly string[]) {
+  return (await tq.selectAttachments(db, [source.id])).flatMap((a) => {
     const inline =
       a.contentId !== null &&
       a.mimeType.startsWith("image/") &&
       (source.bodyHtml?.includes(cidAttribute(a.contentId)) ?? false);
-    const usable = a.state === "remote" || a.state === "stored";
-    return part !== null && usable && (inline || chosen.includes(a.id))
-      ? [{ ...a, part, inline }]
-      : [];
+    return inline || chosen.includes(a.id) ? [{ ...a, inline }] : [];
   });
-  if (rows.length === 0) return [];
-  let raw: Buffer;
-  try {
-    raw = (await client.getRaw(source.gmailId)).raw;
-  } catch (error) {
-    if (gatewayErrorCode(error) === "not_found") throw new Unsendable("source_gone");
-    throw error;
+}
+
+/**
+ * The files a forward takes along. Like an uploaded file, each one is stored
+ * and scanned first: what may not be opened here is not sent to others either.
+ * A chosen file that can't go stops the message; a picture just stays out.
+ */
+async function forwardedParts(
+  db: Db,
+  ctx: ActorContext,
+  deps: SendDeps,
+  source: SourceRow,
+  chosen: readonly string[],
+): Promise<MimeInput["attachments"]> {
+  const remote = (await forwardRows(db, source, chosen)).filter((r) => r.state === "remote");
+  if (remote.length > 0) {
+    const attachmentIds = remote.map((r) => r.id);
+    const fetched = await runFetchAttachments(db, ctx, deps, {
+      messageId: source.id,
+      attachmentIds,
+    });
+    if (fetched.outcome === "refused") throw new Unsendable("invalid_grant");
   }
-  const parts = await attachmentParts(
-    raw,
-    rows.map((r) => r.part),
-  );
-  return rows.flatMap((r) => {
-    const content = parts.get(r.part);
-    if (!content) {
-      if (chosen.includes(r.id)) throw new Unsendable("source_gone");
-      return [];
-    }
-    return [
-      {
+  const rows = await forwardRows(db, source, chosen);
+  if (chosen.some((id) => !rows.some((r) => r.id === id))) throw new Unsendable("source_gone");
+  const out: { filename: string; content: Buffer; contentType: string; cid?: string }[] = [];
+  for (const r of rows) {
+    const content = await scannedBytes(db, ctx, deps, r);
+    if (content) {
+      out.push({
         filename: r.filename,
         content,
         contentType: r.mimeType,
         ...(r.inline && r.contentId ? { cid: r.contentId } : {}),
-      },
-    ];
+      });
+    } else if (chosen.includes(r.id)) {
+      throw new Unsendable(r.state === "remote" ? "source_gone" : "file_unavailable");
+    }
+  }
+  return out;
+}
+
+/** The bytes of a received file that passed the scan; null when it never will. */
+async function scannedBytes(
+  db: Db,
+  ctx: ActorContext,
+  deps: SendDeps,
+  row: ForwardRow,
+): Promise<Buffer | null> {
+  const { fileId } = row;
+  if (!fileId) return null;
+  const owner = { ownerModule: "mail", permission: "mail.connect" } as const;
+  let state = await fileState(db, ctx, { fileId }, owner);
+  for (let i = 0; state === "pending" && i < SCAN_WAITS; i++) {
+    await (deps.wait ?? pause)(SCAN_WAIT_MS);
+    state = await fileState(db, ctx, { fileId }, owner);
+  }
+  if (state === "pending") throw new Error("a forwarded file is still being scanned");
+  if (state === "rejected") return null;
+  const maxBytes = MAX_MESSAGE_BYTES;
+  const f = await readStoredFile(db, ctx, deps.storage, {
+    fileId,
+    ...owner,
+    maxBytes,
+    servable: true,
   });
+  return Buffer.from(f.bytes);
 }
 
 async function uploadedFiles(
@@ -297,10 +338,12 @@ async function markFailed(
   ctx: ActorContext,
   row: Pick<q.OutgoingRow, "id" | "requestedBy" | "mailboxId" | "threadId">,
   code: string,
-): Promise<void> {
-  await db.transaction(async (tx) => {
+  /** Only when no attempt touched it since (the sweep). */
+  untouchedSince?: Date,
+): Promise<boolean> {
+  return db.transaction(async (tx) => {
     const set = { status: "failed" as const, errorCode: code };
-    if (!(await q.moveOutgoing(tx, row.id, "queued", set))) return;
+    if (!(await q.moveOutgoing(tx, row.id, "queued", set, untouchedSince))) return false;
     await recordAudit(tx, ctx, {
       action: "mail.message.failed",
       entityType: ENTITY,
@@ -313,6 +356,7 @@ async function markFailed(
       userIds: [row.requestedBy],
       data: { mailboxId: row.mailboxId, ...(row.threadId ? { threadId: row.threadId } : {}) },
     });
+    return true;
   });
 }
 
@@ -323,10 +367,11 @@ export async function failStuckOutgoing(
   now: Date = new Date(),
 ): Promise<number> {
   authorize(ctx, "mail.connect");
-  const ids = await q.selectStuckOutgoing(db, new Date(now.getTime() - STUCK_MS));
-  for (const id of ids) {
+  const before = new Date(now.getTime() - STUCK_MS);
+  let failed = 0;
+  for (const id of await q.selectStuckOutgoing(db, before)) {
     const row = await q.selectOutgoing(db, id);
-    if (row) await markFailed(db, ctx, row, "unavailable");
+    if (row && (await markFailed(db, ctx, row, "unavailable", before))) failed += 1;
   }
-  return ids.length;
+  return failed;
 }

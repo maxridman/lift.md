@@ -23,9 +23,11 @@ ALTER TABLE "mail"."outgoing" ADD COLUMN "bcc_addresses" text[] DEFAULT '{}'::te
 ALTER TABLE "mail"."outgoing" ADD COLUMN "subject" text NOT NULL;--> statement-breakpoint
 ALTER TABLE "mail"."outgoing" ADD COLUMN "signature_html" text;--> statement-breakpoint
 ALTER TABLE "mail"."outgoing" ADD COLUMN "forward_attachment_ids" uuid[] DEFAULT '{}'::uuid[] NOT NULL;--> statement-breakpoint
+ALTER TABLE "mail"."outgoing" ADD COLUMN "queued_at" timestamp with time zone DEFAULT now() NOT NULL;--> statement-breakpoint
 ALTER TABLE "mail"."outgoing" ADD COLUMN "attempted_at" timestamp with time zone;--> statement-breakpoint
 CREATE INDEX "outgoing_source_idx" ON "mail"."outgoing" USING btree ("source_message_id");--> statement-breakpoint
 CREATE INDEX "outgoing_open_idx" ON "mail"."outgoing" USING btree ("mailbox_id","requested_at") WHERE "mail"."outgoing"."status" IN ('queued','failed');--> statement-breakpoint
+CREATE INDEX "outgoing_sent_idx" ON "mail"."outgoing" USING btree ("mailbox_id","sent_at") WHERE "mail"."outgoing"."status" = 'sent';--> statement-breakpoint
 ALTER TABLE "mail"."outgoing" ADD CONSTRAINT "outgoing_kind_ck" CHECK (kind IN ('new','reply','reply_all','forward'));--> statement-breakpoint
 ALTER TABLE "mail"."outgoing" ADD CONSTRAINT "outgoing_thread_ck" CHECK (("mail"."outgoing"."kind" = 'new') = ("mail"."outgoing"."thread_id" IS NULL));--> statement-breakpoint
 ALTER TABLE "mail"."outgoing" ADD CONSTRAINT "outgoing_subject_ck" CHECK (length("mail"."outgoing"."subject") <= 1000);--> statement-breakpoint
@@ -48,7 +50,7 @@ ALTER TABLE "mail"."address_signature"
 -- Removing an address's own signature goes back to the company one.
 GRANT DELETE ON mail.address_signature TO lift_app;
 --> statement-breakpoint
-GRANT UPDATE ("attempted_at") ON mail.outgoing TO lift_app;
+GRANT UPDATE ("queued_at", "attempted_at") ON mail.outgoing TO lift_app;
 --> statement-breakpoint
 -- As before, plus failed -> discarded (final). Losing the quoted message (it was deleted in
 -- Gmail: source_message_id set null by its key) is allowed in every state.

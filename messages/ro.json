@@ -956,6 +956,7 @@
     "mailbox_inactive": "Această cutie este în pauză sau deconectată. Deschideți „Conturi de E-mail”.",
     "files_not_ready": "Fișierele sunt încă verificate. Așteptați câteva secunde și încercați din nou.",
     "mail_too_large": "Atașamentele împreună depășesc 18 MB. Eliminați o parte din ele.",
+    "mail_already_queued": "Prima versiune a mesajului se trimite deja, modificările nu s-au salvat. Verificați „Trimise” înainte de a scrie din nou.",
     "mail_already_handled": "Acest mesaj a fost deja trimis sau șters.",
     "file_type_not_kept": "Acest tip de fișier nu poate fi salvat în Fișiere. Descărcați-l."
   },

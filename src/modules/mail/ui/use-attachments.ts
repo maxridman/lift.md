@@ -18,7 +18,9 @@ const LONGEST_WAIT_MS = 3_000;
 /** Fetching from Gmail and the malware scan normally take a few seconds. */
 const GIVE_UP_MS = 60_000;
 
-const settled = (ids: readonly string[], s: Statuses) => ids.every((id) => s[id] !== "pending");
+/** "remote" too: once asked for, a file is still on its way from Gmail. */
+const settled = (ids: readonly string[], s: Statuses) =>
+  ids.every((id) => s[id] !== "pending" && s[id] !== "remote");
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**

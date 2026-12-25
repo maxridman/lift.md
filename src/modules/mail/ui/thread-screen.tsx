@@ -102,6 +102,19 @@ export function MailThreadScreen({
     void run(change, { threadId: thread.id, action: "read" });
   }, [change, run, thread.canWork, thread.id, unread]);
 
+  /** Focus goes back to the answer buttons when the form closes, not to the top of the page. */
+  const closed = useRef(false);
+  const answers = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (writing || !closed.current) return;
+    closed.current = false;
+    answers.current?.querySelector("button")?.focus();
+  }, [writing]);
+  const close = () => {
+    closed.current = true;
+    setWriting(null);
+  };
+
   const last = live.at(-1);
   const mayWrite = sender !== null && thread.mailbox.active;
   const write = useCallback(
@@ -240,15 +253,15 @@ export function MailThreadScreen({
             canAttach={canAttach}
             send={send}
             onSent={() => {
-              setWriting(null);
+              close();
               router.refresh();
             }}
-            onCancel={() => setWriting(null)}
+            onCancel={close}
           />
         </Card>
       ) : null}
       {mayWrite && !writing && last ? (
-        <div className="flex flex-wrap gap-2">
+        <div ref={answers} className="flex flex-wrap gap-2">
           {replyKinds(last, thread.mailbox.address).map((kind) => {
             const Icon = KIND_ICONS[kind];
             return (

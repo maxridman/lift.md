@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import PostalMime from "postal-mime";
 
+import { beginUpload } from "../../src/modules/documents";
 import {
   addInboxMember,
   discardOutgoing,
@@ -10,12 +11,15 @@ import {
   listOutgoing,
   listSignatures,
   listThreads,
+  MAIL_ATTACHMENTS,
   OUTGOING_REQUESTED,
   requestOutgoing,
   retryOutgoing,
+  runFetchAttachments,
   runSend,
   saveSignature,
 } from "../../src/modules/mail";
+import { removeMessage } from "../../src/modules/mail/db/sync";
 import { PERMISSION_CODES, type UserActor } from "../../src/platform/actor";
 import { newId } from "../../src/platform/ids";
 import { createUser } from "../factories/identity";
@@ -84,7 +88,13 @@ describeWithDb("mail: writing", () => {
     runSend(
       w.db,
       w.worker,
-      { box: w.box, gateway: w.gmail, storage: w.storage, now: () => options?.at ?? new Date() },
+      {
+        box: w.box,
+        gateway: w.gmail,
+        storage: w.storage,
+        now: () => options?.at ?? new Date(),
+        wait: () => w.scan(),
+      },
       { outgoingId },
       options,
     );
@@ -225,12 +235,76 @@ describeWithDb("mail: writing", () => {
     expect(mail.html).toContain("Forwarded message");
   });
 
+  it("does not forward a program or an infected file, nor a message that is gone", async () => {
+    const exe = Buffer.concat([Buffer.from("MZ"), Buffer.alloc(200)]);
+    const part = (name: string, body: Buffer) => [
+      "--m",
+      `Content-Type: application/pdf; name=${name}`,
+      `Content-Disposition: attachment; filename=${name}`,
+      "Content-Transfer-Encoding: base64",
+      "",
+      body.toString("base64"),
+    ];
+    const raw = [
+      "From: x@evil.md",
+      "To: ana@lift.md",
+      "Subject: Factura",
+      "MIME-Version: 1.0",
+      "Content-Type: multipart/mixed; boundary=m",
+      "",
+      ...part("invoice.pdf", exe),
+      ...part("virus.pdf", PDF),
+      "--m--",
+      "",
+    ].join("\r\n");
+    const { id: gmailId } = w.gmail.deliver("ana@lift.md", { raw });
+    await w.sync(personal);
+    const { items } = await listThreads(w.db, ana, { mailboxId: personal });
+    const evil = items.find((t) => t.subject === "Factura")!;
+    const [source] = (await getThread(w.db, ana, { threadId: evil.id })).messages;
+    const file = (name: string) => source!.attachments.find((a) => a.filename === name)!.id;
+    const forward = async (name: string) =>
+      (
+        await compose(ana, {
+          kind: "forward",
+          sourceMessageId: source!.id,
+          forwardAttachmentIds: [file(name)],
+        })
+      ).id;
+    const sent = w.gmail.sent.length;
+    expect(await send(await forward("invoice.pdf"))).toEqual({
+      outcome: "failed",
+      code: "file_unavailable",
+    });
+    const infected = await forward("virus.pdf");
+    const gone = await forward("virus.pdf");
+    await runFetchAttachments(
+      w.db,
+      w.worker,
+      { box: w.box, gateway: w.gmail, storage: w.storage },
+      { messageId: source!.id, attachmentIds: [file("virus.pdf")] },
+    );
+    await w.db.execute(sql`
+      UPDATE documents.file SET scan_status = 'infected'
+       WHERE id = (SELECT file_id FROM mail.attachment WHERE id = ${file("virus.pdf")})`);
+    expect(await send(infected)).toEqual({ outcome: "failed", code: "file_unavailable" });
+
+    // Deleted in Gmail: the unsent answers keep their conversation, and are not sent without it.
+    await removeMessage(w.db, personal, gmailId);
+    expect(await send(gone)).toEqual({ outcome: "failed", code: "source_gone" });
+    expect(w.gmail.sent.length).toBe(sent);
+    expect((await statusOf(infected)).status).toBe("failed");
+  });
+
   it("stores a form sent twice once, and never answers for someone else's id", async () => {
     const id = newId();
     const before = (await w.events(OUTGOING_REQUESTED)).length;
     await compose(ana, { id });
     await compose(ana, { id });
     expect((await w.events(OUTGOING_REQUESTED)).length).toBe(before + 1);
+    await expect(compose(ana, { id, body: "changed" })).rejects.toMatchObject({
+      code: "mail_already_queued",
+    });
     await expect(compose(ion, { id, mailboxId: shared })).rejects.toMatchObject({
       code: "conflict",
     });
@@ -262,7 +336,8 @@ describeWithDb("mail: writing", () => {
     expect(await send(id)).toEqual({ outcome: "failed", code: "refused" });
     const { rows } = await w.db.execute<{ template: string; data: unknown }>(sql`
       SELECT template, data FROM notifications.notification
-       WHERE user_id = ${ana.userId} AND template = 'mail.send.failed'`);
+       WHERE user_id = ${ana.userId} AND template = 'mail.send.failed'
+       ORDER BY created_at DESC LIMIT 1`);
     expect(rows).toEqual([{ template: "mail.send.failed", data: { mailboxId: personal } }]);
     const open = await listOutgoing(w.db, ana, { mailboxId: personal });
     expect(open.find((o) => o.id === id)).toMatchObject({ status: "failed", errorCode: "refused" });
@@ -292,6 +367,11 @@ describeWithDb("mail: writing", () => {
     expect(await failStuckOutgoing(w.db, w.worker)).toBe(0);
     expect(await failStuckOutgoing(w.db, w.worker, later(180))).toBe(1);
     expect(await statusOf(id)).toEqual({ status: "failed", error_code: "unavailable" });
+    // Sent again by hand: the wait starts anew, however old the message is.
+    await w.db.execute(sql`
+      UPDATE mail.outgoing SET queued_at = now() - interval '3 hours' WHERE id = ${id}`);
+    await retryOutgoing(w.db, ana, { outgoingId: id });
+    expect(await failStuckOutgoing(w.db, w.worker)).toBe(0);
   });
 
   it("lets only the owner write from a personal mailbox, and only working members from a shared one", async () => {
@@ -358,7 +438,19 @@ describeWithDb("mail: writing", () => {
     expect(after.addresses.find((a) => a.address === "office@lift.md")!.own).toBeNull();
   });
 
-  it("keeps addresses, subjects and text out of the audit and the bell", async () => {
+  it("keeps addresses, subjects, text and file names out of the audit and the bell", async () => {
+    const { fileId } = await beginUpload(
+      w.db,
+      ana,
+      w.storage,
+      { originalName: "Avertisment Popescu.pdf", sizeBytes: 10, sha256: "0".repeat(64) },
+      MAIL_ATTACHMENTS,
+    );
+    const { rows: uploads } = await w.db.execute<{ after: object }>(
+      sql`SELECT after FROM audit.audit_log WHERE entity_id = ${fileId}`,
+    );
+    expect(uploads).toHaveLength(1);
+    expect(JSON.stringify(uploads)).not.toContain("Popescu");
     const { rows } = await w.db.execute<{ n: number }>(sql`
       SELECT count(*)::int AS n FROM audit.audit_log
        WHERE entity_type IN ('mail_outgoing', 'mail_signature')

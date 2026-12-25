@@ -319,6 +319,8 @@ export const outgoing = mailSchema.table(
     gmailId: text("gmail_id"),
     errorCode: text("error_code"),
     requestedAt: at("requested_at").notNull().defaultNow(),
+    /** When it was last put in the queue (written, or sent again by hand). */
+    queuedAt: at("queued_at").notNull().defaultNow(),
     /** The last time the worker began sending it; a later attempt first looks for it in Gmail. */
     attemptedAt: at("attempted_at"),
     sentAt: at("sent_at"),
@@ -349,6 +351,10 @@ export const outgoing = mailSchema.table(
     index("outgoing_open_idx")
       .on(t.mailboxId, t.requestedAt)
       .where(sql`${t.status} IN ('queued','failed')`),
+    // Sent moments ago, until the sync brings them back.
+    index("outgoing_sent_idx")
+      .on(t.mailboxId, t.sentAt)
+      .where(sql`${t.status} = 'sent'`),
   ],
 );
 

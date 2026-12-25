@@ -46,7 +46,14 @@ export async function claimOutgoing(
   return { row: before, attemptedBefore: before.attemptedAt !== null };
 }
 
-/** Moves a message on from `from`; false when it was no longer there. */
+/** Queued before the cutoff and not tried since. */
+const untouched = (before: Date) =>
+  and(
+    lt(outgoing.queuedAt, before),
+    or(isNull(outgoing.attemptedAt), lt(outgoing.attemptedAt, before)),
+  );
+
+/** Moves a message on from `from`; false when it was no longer there, or tried since the cutoff. */
 export async function moveOutgoing(
   db: DbExecutor,
   id: string,
@@ -54,12 +61,20 @@ export async function moveOutgoing(
   set:
     | { status: "sent"; gmailId: string; sentAt: Date; errorCode: null }
     | { status: "failed"; errorCode: string }
-    | { status: "queued" | "discarded" },
+    | { status: "queued"; queuedAt: Date }
+    | { status: "discarded" },
+  untouchedSince?: Date,
 ): Promise<boolean> {
   const rows = await db
     .update(outgoing)
     .set(set)
-    .where(and(eq(outgoing.id, id), eq(outgoing.status, from)))
+    .where(
+      and(
+        eq(outgoing.id, id),
+        eq(outgoing.status, from),
+        untouchedSince ? untouched(untouchedSince) : undefined,
+      ),
+    )
     .returning({ id: outgoing.id });
   return rows.length === 1;
 }
@@ -101,14 +116,8 @@ export async function selectStuckOutgoing(db: DbExecutor, before: Date): Promise
   const rows = await db
     .select({ id: outgoing.id })
     .from(outgoing)
-    .where(
-      and(
-        eq(outgoing.status, "queued"),
-        lt(outgoing.requestedAt, before),
-        or(isNull(outgoing.attemptedAt), lt(outgoing.attemptedAt, before)),
-      ),
-    )
-    .orderBy(asc(outgoing.requestedAt))
+    .where(and(eq(outgoing.status, "queued"), untouched(before)))
+    .orderBy(asc(outgoing.queuedAt))
     .limit(100);
   return rows.map((r) => r.id);
 }

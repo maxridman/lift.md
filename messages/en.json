@@ -956,6 +956,7 @@
     "mailbox_inactive": "This mailbox is paused or disconnected. Open Mail Accounts.",
     "files_not_ready": "The files are still being checked. Wait a few seconds and try again.",
     "mail_too_large": "The attachments are over 18 MB together. Remove some of them.",
+    "mail_already_queued": "The first version of this message is already being sent, so the changes were not saved. Look under Sent before writing again.",
     "mail_already_handled": "This message was already sent or discarded.",
     "file_type_not_kept": "This type of file cannot be saved to Files. Download it instead."
   },
