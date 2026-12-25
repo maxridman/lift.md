@@ -414,18 +414,26 @@ describeWithDb("user administration", () => {
       { name: "Old Name", email: email(), role: "legal" },
       deps,
     );
-    await updateUser(db, admin, {
-      userId,
-      name: "New Name",
-      phoneNumber: "+37379000009",
-      locale: "ru",
-    });
+    const { email: address } = await getUser(db, admin, userId);
+    await updateUser(
+      db,
+      auth,
+      admin,
+      { userId, name: "New Name", email: address, phoneNumber: "+37379000009", locale: "ru" },
+      deps,
+    );
     expect(await getUser(db, admin, userId)).toMatchObject({
       name: "New Name",
       phoneNumber: "+37379000009",
       locale: "ru",
     });
-    await updateUser(db, admin, { userId, name: "New Name", phoneNumber: "", locale: "ru" });
+    await updateUser(
+      db,
+      auth,
+      admin,
+      { userId, name: "New Name", email: address, phoneNumber: "", locale: "ru" },
+      deps,
+    );
     expect((await getUser(db, admin, userId)).phoneNumber).toBeNull();
     // The number itself never lands in the permanent audit log.
     expect(
@@ -437,6 +445,161 @@ describeWithDb("user administration", () => {
       await count(sql`SELECT count(*) AS n FROM audit.audit_log
                        WHERE entity_id = ${userId} AND action = 'identity.user.update'`),
     ).toBe(2);
+  });
+
+  describe("changing the sign-in email", () => {
+    const change = (ctx: ActorContext, userId: string, address: string) =>
+      updateUser(
+        db,
+        auth,
+        ctx,
+        { userId, name: "Tatiana", email: address, phoneNumber: "", locale: "ru" },
+        deps,
+      );
+    const linksTo = (address: string) =>
+      count(sql`SELECT count(*) AS n FROM notifications.delivery
+                 WHERE recipient = ${address} AND template = 'identity.set_password'`);
+    const verifications = (userId: string) =>
+      count(sql`SELECT count(*) AS n FROM identity.verification WHERE value = ${userId}`);
+
+    it("changes an active user's email, voids links sent to the old one and keeps both addresses out of the audit", async () => {
+      const oldAddress = email();
+      const { userId } = await createUser(
+        db,
+        auth,
+        admin,
+        { name: "Tatiana", email: oldAddress, role: "accounting" },
+        deps,
+      );
+      await withPassword(userId);
+      expect(await verifications(userId)).toBe(1);
+      const newAddress = email();
+
+      await change(admin, userId, newAddress);
+
+      expect((await getUser(db, admin, userId)).email).toBe(newAddress);
+      expect(await verifications(userId)).toBe(0);
+      expect(await linksTo(newAddress)).toBe(0);
+      const { rows } = await db.execute<{ after: { emailChanged: boolean }; text: string }>(sql`
+        SELECT after, coalesce(before::text, '') || after::text AS text FROM audit.audit_log
+         WHERE entity_id = ${userId} AND action = 'identity.user.update'`);
+      expect(rows).toHaveLength(1);
+      expect(rows[0]?.after.emailChanged).toBe(true);
+      expect(rows[0]?.text).not.toContain(oldAddress);
+      expect(rows[0]?.text).not.toContain(newAddress);
+    });
+
+    it("sends an invited user a new password link to the new address, and only then", async () => {
+      const oldAddress = email();
+      const { userId } = await createUser(
+        db,
+        auth,
+        admin,
+        { name: "Tatiana", email: oldAddress, role: "sales" },
+        deps,
+      );
+      await change(admin, userId, oldAddress);
+      expect(await linksTo(oldAddress)).toBe(1);
+
+      const newAddress = email();
+      await change(admin, userId, newAddress);
+      expect(await linksTo(newAddress)).toBe(1);
+      // The old address's link is void: one link is left, the new one.
+      expect(await verifications(userId)).toBe(1);
+    });
+
+    it("keeps the email when it is left out (a page opened before the last change)", async () => {
+      const address = email();
+      const { userId } = await createUser(
+        db,
+        auth,
+        admin,
+        { name: "Tatiana", email: address, role: "sales" },
+        deps,
+      );
+      await updateUser(
+        db,
+        auth,
+        admin,
+        { userId, name: "Tatiana Z", phoneNumber: "", locale: "ru" },
+        deps,
+      );
+      expect(await getUser(db, admin, userId)).toMatchObject({ name: "Tatiana Z", email: address });
+      expect(await verifications(userId)).toBe(1);
+    });
+
+    it("sends a deactivated user no link", async () => {
+      const { userId } = await createUser(
+        db,
+        auth,
+        admin,
+        { name: "Tatiana", email: email(), role: "sales" },
+        deps,
+      );
+      await deactivateUser(db, admin, { userId, reason: "Left the company" });
+      const newAddress = email();
+      await change(admin, userId, newAddress);
+      expect(await linksTo(newAddress)).toBe(0);
+    });
+
+    it("refuses another user's email and changes nothing", async () => {
+      const taken = email();
+      await createUser(db, auth, admin, { name: "One", email: taken, role: "sales" }, deps);
+      const own = email();
+      const { userId } = await createUser(
+        db,
+        auth,
+        admin,
+        { name: "Two", email: own, role: "sales" },
+        deps,
+      );
+      await expect(change(admin, userId, taken.toUpperCase())).rejects.toMatchObject({
+        code: "email_taken",
+        errors: [{ path: "email", code: "email_taken" }],
+      });
+      expect(await getUser(db, admin, userId)).toMatchObject({ name: "Two", email: own });
+      expect(await verifications(userId)).toBe(1);
+    });
+
+    it("refuses changing one's own email, but not one's own name", async () => {
+      const own = (await getUser(db, admin, admin.userId)).email;
+      await expect(change(admin, admin.userId, email())).rejects.toMatchObject({
+        code: "self_email",
+      });
+      await change(admin, admin.userId, own);
+      expect(await getUser(db, admin, admin.userId)).toMatchObject({ name: "Tatiana", email: own });
+    });
+
+    it("lets only a role manager change the email of a Global Admin, a role manager or a payroll holder", async () => {
+      const globalId = await createUserRow(db, { role: "global_admin" });
+      await withPassword(globalId);
+      const globalAdmin = await actorFor(globalId);
+      const otherGlobalId = await createUserRow(db, { role: "global_admin" });
+      const payrollId = await createUserRow(db, { role: "accounting" });
+      await setPermissionOverride(db, globalAdmin, {
+        userId: payrollId,
+        permission: "payroll.read",
+        effect: "grant",
+      });
+
+      const roleManagerId = await createUserRow(db, { role: "management" });
+      await setPermissionOverride(db, globalAdmin, {
+        userId: roleManagerId,
+        permission: "identity.role.manage",
+        effect: "grant",
+      });
+
+      for (const userId of [otherGlobalId, payrollId, roleManagerId]) {
+        const before = (await getUser(db, admin, userId)).email;
+        await expect(change(admin, userId, email())).rejects.toMatchObject({
+          code: "email_locked",
+        });
+        expect((await getUser(db, admin, userId)).email).toBe(before);
+        const newAddress = email();
+        await change(globalAdmin, userId, newAddress);
+        expect((await getUser(db, admin, userId)).email).toBe(newAddress);
+      }
+    });
   });
 
   it("lists staff without service accounts, and hides unknown ids", async () => {
@@ -467,12 +630,19 @@ describeWithDb("user administration", () => {
       [
         "updateUser",
         () =>
-          updateUser(db, accountant, {
-            userId: target,
-            name: "Hacked",
-            phoneNumber: null,
-            locale: "ro",
-          }),
+          updateUser(
+            db,
+            auth,
+            accountant,
+            {
+              userId: target,
+              name: "Hacked",
+              email: email(),
+              phoneNumber: null,
+              locale: "ro",
+            },
+            deps,
+          ),
       ],
       ["setUserRole", () => setUserRole(db, accountant, { userId: target, role: "sales" })],
       [

@@ -43,10 +43,12 @@ export async function createUserAction(raw: unknown) {
 }
 
 export async function updateUserAction(raw: unknown) {
-  return runAction(raw, updateUserSchema, (ctx, input) => updateUser(getDb(), ctx, input), {
-    ...USERS,
-    name: "identity.updateUser",
-  });
+  return runAction(
+    raw,
+    updateUserSchema,
+    (ctx, input) => updateUser(getDb(), getAuth(), ctx, input, linkDeps()),
+    { ...USERS, name: "identity.updateUser" },
+  );
 }
 
 export async function setUserRoleAction(raw: unknown) {

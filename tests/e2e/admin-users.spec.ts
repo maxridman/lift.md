@@ -12,6 +12,8 @@ test.describe.configure({ mode: "serial" });
 
 const stamp = Date.now();
 const adminEmail = `admin-users-${stamp}@lift.local`;
+/** Typed wrong when the user is created, then corrected with Edit. */
+const mistypedEmail = `ana-typo-${stamp}@lift.local`;
 const accountantEmail = `ana-${stamp}@lift.local`;
 
 test("an admin creates an accountant, who sets a password and signs in", async ({ page }) => {
@@ -27,7 +29,7 @@ test("an admin creates an accountant, who sets a password and signs in", async (
   await page.getByRole("button", { name: "New user" }).click();
   const drawer = page.getByRole("dialog", { name: "New user" });
   await drawer.getByLabel("Name").fill(`Ana ${stamp}`);
-  await drawer.getByLabel("Work email").fill(accountantEmail);
+  await drawer.getByLabel("Work email").fill(mistypedEmail);
   await drawer.getByLabel("Phone").fill("069 12");
   await drawer.getByRole("button", { name: "Create and send link" }).click();
   await expect(drawer.getByText("Use the international format")).toBeVisible();
@@ -41,7 +43,7 @@ test("an admin creates an accountant, who sets a password and signs in", async (
   // A second user with the same email is refused on the field.
   await page.getByRole("button", { name: "New user" }).click();
   await drawer.getByLabel("Name").fill("Ana Again");
-  await drawer.getByLabel("Work email").fill(accountantEmail.toUpperCase());
+  await drawer.getByLabel("Work email").fill(mistypedEmail.toUpperCase());
   await drawer.getByRole("button", { name: "Create and send link" }).click();
   await expect(drawer.getByText("A user with this email already exists.")).toBeVisible();
   await drawer.getByRole("button", { name: "Cancel" }).click();
@@ -53,6 +55,18 @@ test("an admin creates an accountant, who sets a password and signs in", async (
     .click();
   await expect(page.getByRole("heading", { name: `Ana ${stamp}`, level: 1 })).toBeVisible();
   await expect(page.locator('[data-status="invited"]').first()).toBeVisible();
+
+  // Correct the email: a taken one is refused on the field, a free one is saved.
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  const edit = page.getByRole("dialog", { name: `Edit Ana ${stamp}` });
+  await edit.getByLabel("Work email").fill(adminEmail);
+  await edit.getByRole("button", { name: "Save" }).click();
+  await expect(edit.getByText("A user with this email already exists.")).toBeVisible();
+  await edit.getByLabel("Work email").fill(accountantEmail);
+  await edit.getByRole("button", { name: "Save" }).click();
+  await expect(edit).toBeHidden();
+  await expect(page.getByText(accountantEmail)).toBeVisible();
+
   const approve = page.locator('tr[data-permission="billing.statement.approve"]');
   await expect(approve).toHaveAttribute("data-effective", "true");
 

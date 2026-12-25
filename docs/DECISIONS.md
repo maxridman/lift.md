@@ -956,6 +956,15 @@ Status values: **Accepted** (decided by Max), **Proposed** (designed, awaiting M
 - **Not decided here.** Whether the serial number becomes the main name shown on stickers and cards once supply contracts fill it in (Max to decide).
 - **Alternatives considered:** the serial number as the ID (missing on all 613 elevators today and may repeat across factories); six digits only (clashes with 6-digit INST numbers in messages); city letters plus a building number (Max: the code is only for the CRM).
 
+### ADR-103
+
+**An administrator can change a user's sign-in email.** Accepted (2026-12-25, Max: "в профиле пользователей не могу менять email"; the limits below are the build's safe defaults, Max may change them).
+
+- **Before.** The Edit form left the email out because it is the login; a mistyped address meant a new account.
+- **Decision.** `identity.user.manage` changes it on the user page. Rules and effects are in [SECURITY.md](SECURITY.md) section 1: not one's own, only a role manager for Global Admins, role managers and payroll holders, old links and trusted devices void, open sessions stay.
+- **Accepted consequence.** Whoever owns the new mailbox can reset the password, so a user manager who points a colleague's login at their own mailbox gets that colleague's access, including the personal mailbox and private files. The change is audited (without the addresses). A notice to the old address is not built.
+- **Personal mailbox (ADR-065).** One already connected stays connected at the old address until the user disconnects it; then they can connect the new one.
+
 ## Open decisions
 
 OQ-01 to OQ-18 keep the numbers of the architecture's original open-question list; OQ-19 onward are new; answered questions move into their ADR (OQ-19 is now ADR-019, OQ-09 is ADR-026, OQ-27 is ADR-028, OQ-02 is ADR-006, OQ-18 is ADR-018, OQ-13 is ADR-064; OQ-01, 05, 06, 07, 10, 11, 12, 14, 17, 20, 21, 24, 25 and 26 are ADR-037). **Blocks** says which milestone can't finish without an answer. Each default lets work start; changing it later changes data, not structure.

@@ -182,7 +182,7 @@ export function UserDetailScreen({
         />
       </Card>
       <PermissionMatrix user={user} isSelf={isSelf} />
-      <EditUserDrawer open={editing} onOpenChange={setEditing} user={user} />
+      <EditUserDrawer open={editing} onOpenChange={setEditing} user={user} isSelf={isSelf} />
       <ConfirmDialog
         open={pendingRole !== null}
         onOpenChange={(open) => !open && setPendingRole(null)}
