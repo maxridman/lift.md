@@ -169,6 +169,7 @@ export function ClientDetailScreen({
                       size="sm"
                       iconLeft={<Plus />}
                       onClick={() => setOpen({ kind: "addBuilding" })}
+                      data-guide="buildings.new"
                     >
                       {t("building.new")}
                     </Button>
@@ -200,6 +201,7 @@ export function ClientDetailScreen({
                               variant="secondary"
                               iconLeft={<Plus />}
                               onClick={() => setOpen({ kind: "addElevator", building: b })}
+                              data-guide="elevators.new"
                             >
                               {t("elevator.new")}
                             </Button>

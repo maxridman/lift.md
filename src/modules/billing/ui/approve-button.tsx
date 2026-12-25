@@ -56,7 +56,12 @@ export function ApproveButton({
 
   return (
     <>
-      <Button variant={variant} iconLeft={<FileCheck />} onClick={() => setOpen(true)}>
+      <Button
+        variant={variant}
+        iconLeft={<FileCheck />}
+        onClick={() => setOpen(true)}
+        data-guide="billing.approve"
+      >
         {statementIds ? t("one") : t("all", { count })}
       </Button>
       <ConfirmDialog
@@ -67,6 +72,7 @@ export function ApproveButton({
         }
         description={t("description", { date: formatDate(issueDate) })}
         confirmLabel={t("confirm")}
+        guideId="billing.approve-yes"
         onConfirm={onConfirm}
       />
     </>

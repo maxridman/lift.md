@@ -5658,6 +5658,22 @@
         "ru": "Russian",
         "en": "English"
       }
+    },
+    "guide": {
+      "show": "Show Me on Screen",
+      "showHint": "A cursor takes you through the steps in the window itself. Only you press the buttons that change data.",
+      "progress": "{n} of {total}",
+      "next": "Next",
+      "back": "Back",
+      "stop": "Stop",
+      "skip": "Skip Step",
+      "openPage": "Open the Page",
+      "done": "Done, you went through all the steps",
+      "commit": "This really changes data: press it yourself if you want to. Stop changes nothing.",
+      "choose": "Choose the record you need: the guide goes on after your click.",
+      "missing": "This is not on the screen now. There may be no records, or its window was closed.",
+      "keys": "F6 goes between the guide and the window, Esc stops the guide.",
+      "left": "You left this step's page."
     }
   },
   "suggestions": {

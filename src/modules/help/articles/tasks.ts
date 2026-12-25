@@ -8,6 +8,20 @@ export const tasks: HelpArticle = {
   permissions: ["tasks.work"],
   related: ["projects", "purchase-requests", "servicing-queries", "elevators"],
   screenshots: ["list", "new"],
+  guides: [
+    {
+      id: "create-task",
+      howTo: 0,
+      permissions: ["tasks.work"],
+      steps: [
+        { textStep: 0, page: "/tasks", target: "tasks.new" },
+        { textStep: 1, page: "/tasks", target: "task-create.title" },
+        { textStep: 1, page: "/tasks", target: "task-create.assigneeId" },
+        { textStep: 2, page: "/tasks", target: "task-create.dueOn" },
+        { textStep: 3, page: "/tasks", target: "task-create.submit" },
+      ],
+    },
+  ],
   text: {
     ru: {
       title: "Задачи",

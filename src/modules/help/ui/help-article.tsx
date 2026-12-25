@@ -4,6 +4,7 @@ import { Link } from "@/i18n/navigation";
 import { Alert, Card, cn, FoldCard, ImageMarkers } from "@/ui";
 
 import type { HelpArticleView, HelpScreenshotView } from "../engine/article";
+import { GuideButton } from "./guide-button";
 
 /** Wide screens get the desktop picture and phones the phone one, when both were taken. */
 function Screenshot({ shot }: { shot: HelpScreenshotView }) {
@@ -105,6 +106,11 @@ export function HelpArticle({
                   <li key={step}>{step}</li>
                 ))}
               </ol>
+              {article.guides
+                .filter((g) => g.howTo === i)
+                .map((g) => (
+                  <GuideButton key={g.id} guide={g} />
+                ))}
               {how.note ? <Alert tone="info">{how.note}</Alert> : null}
             </div>
           </FoldCard>

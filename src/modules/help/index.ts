@@ -7,6 +7,7 @@ export {
   type HelpLocale,
   type HelpSection,
 } from "./engine/article";
+export type { HelpGuideStepView, HelpGuideView } from "./engine/guide";
 export {
   getHelpArticle,
   getHelpForPage,

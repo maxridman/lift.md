@@ -1,5 +1,7 @@
 import type { PermissionCode } from "@/platform/actor";
 
+import type { HelpGuide, HelpGuideView } from "./guide";
+
 /**
  * The help article format (ADR-100). Every window is explained the same way,
  * so the shape is fixed here and the build checks it: what the window is for,
@@ -75,6 +77,8 @@ export interface HelpArticle {
    * into public/help/<article id>/. Their marker numbers are the screen parts'.
    */
   screenshots?: readonly string[];
+  /** How-tos the CRM can play on the real window with a cursor (ADR-105). */
+  guides?: readonly HelpGuide[];
   text: Record<HelpLocale, HelpArticleText>;
 }
 
@@ -127,6 +131,8 @@ export interface HelpArticleView {
   text: HelpArticleText;
   related: readonly { id: string; title: string }[];
   screenshots: readonly HelpScreenshotView[];
+  /** On-screen guides the reader has every permission for. */
+  guides: readonly HelpGuideView[];
 }
 
 export function isHelpLocale(value: string): value is HelpLocale {

@@ -291,6 +291,8 @@ export function DataTable<T extends RowData>({
   return (
     <div
       data-slot="data-table"
+      // Named for on-screen guides (ADR-105).
+      data-guide={`table.${tableId}`}
       className="flex min-w-0 flex-col rounded-lg border border-border bg-surface"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2.5">

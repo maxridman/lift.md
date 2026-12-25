@@ -14,6 +14,48 @@ export const billingPeriods: HelpArticle = {
   permissions: ["billing.read"],
   related: ["elevator-board", "stops", "parts", "receivables", "payments", "contracts"],
   screenshots: ["month", "review", "statement"],
+  guides: [
+    {
+      id: "generate-statements",
+      howTo: 0,
+      permissions: ["billing.statement.generate"],
+      steps: [
+        { textStep: 0, page: "/billing/periods", target: "table.billing-periods" },
+        { textStep: 1, page: "/billing/periods/[month]", target: "billing.checklist" },
+        { textStep: 2, page: "/billing/periods/[month]", target: "billing.generate" },
+      ],
+    },
+    {
+      id: "approve-statements",
+      howTo: 1,
+      permissions: ["billing.statement.approve", "billing.statement.generate"],
+      steps: [
+        { textStep: 0, page: "/billing/periods", target: "table.billing-periods" },
+        {
+          textStep: 1,
+          page: "/billing/periods/[month]",
+          target: "table.billing-review",
+          look: true,
+        },
+        { textStep: 2, page: "/billing/periods/[month]", target: "billing.approve" },
+        { textStep: 2, page: "/billing/periods/[month]", target: "billing.approve-yes" },
+      ],
+    },
+    {
+      id: "change-amount",
+      howTo: 3,
+      permissions: ["billing.statement.manual_line", "billing.statement.generate"],
+      steps: [
+        { textStep: 0, page: "/billing/periods", target: "table.billing-periods" },
+        { textStep: 0, page: "/billing/periods/[month]", target: "table.billing-review" },
+        { textStep: 0, page: "/billing/statements/[id]", target: "billing.change-amount" },
+        { textStep: 1, page: "/billing/statements/[id]", target: "line-amount.scope" },
+        { textStep: 2, page: "/billing/statements/[id]", target: "line-amount.amountBani" },
+        { textStep: 2, page: "/billing/statements/[id]", target: "line-amount.reason" },
+        { textStep: 2, page: "/billing/statements/[id]", target: "line-amount.submit" },
+      ],
+    },
+  ],
   text: {
     ru: {
       title: "Месяцы Биллинга",
@@ -70,11 +112,17 @@ export const billingPeriods: HelpArticle = {
       ],
       howTo: [
         {
-          title: "Как сформировать и утвердить акты месяца",
+          title: "Как сформировать акты месяца",
           steps: [
             "Откройте «Биллинг» > «Месяцы Биллинга» и нажмите на закончившийся месяц (у несформированного есть кнопка «Сформировать»).",
             "Проверьте «Перед утверждением»: всё, что «Блокирует», решите в окнах простоев и запчастей.",
             "Нажмите «Сформировать акты». После изменений в обслуживании нажмите «Сформировать заново»: черновики без изменений остаются как были.",
+          ],
+        },
+        {
+          title: "Как утвердить акты месяца",
+          steps: [
+            "Откройте «Биллинг» > «Месяцы Биллинга» и нажмите на месяц со сформированными актами.",
             "Проверьте акты: фильтр «Показать» > «С Предупреждениями» и «Изменились К Прошлому Месяцу».",
             "Нажмите «Утвердить N черновиков» и подтвердите. Акты получат номера, дату выставления (последний день месяца) и срок оплаты по договору; PDF делается при утверждении.",
           ],
@@ -227,11 +275,17 @@ export const billingPeriods: HelpArticle = {
       ],
       howTo: [
         {
-          title: "Cum generați și aprobați actele lunii",
+          title: "Cum generați actele lunii",
           steps: [
             "Deschideți „Facturare” > „Luni De Facturare” și apăsați luna încheiată (o lună negenerată are butonul „Generează”).",
             "Verificați „Înainte de aprobare”: tot ce „Blochează” rezolvați în ferestrele de opriri și piese.",
             "Apăsați „Generează actele”. După schimbări în deservire apăsați „Generează din nou”: ciornele neschimbate rămân la fel.",
+          ],
+        },
+        {
+          title: "Cum aprobați actele lunii",
+          steps: [
+            "Deschideți „Facturare” > „Luni De Facturare” și apăsați luna cu acte generate.",
             "Verificați actele: filtrul „Arată” > „Cu Avertismente” și „Schimbate Față De Luna Trecută”.",
             "Apăsați „Aprobă N ciorne” și confirmați. Actele primesc numere, data emiterii (ultima zi a lunii) și scadența din contract; PDF-ul se face la aprobare.",
           ],
@@ -387,11 +441,17 @@ export const billingPeriods: HelpArticle = {
       ],
       howTo: [
         {
-          title: "How to generate and approve a month's statements",
+          title: "How to generate a month's statements",
           steps: [
             "Open Billing > Billing Months and click the month that ended (a month not generated yet has a “Generate” button).",
             "Check “Before approval”: settle everything marked “Blocks” in the stops and parts windows.",
             "Click “Generate statements”. After servicing changes click “Generate again”: drafts whose inputs did not change stay as they are.",
+          ],
+        },
+        {
+          title: "How to approve a month's statements",
+          steps: [
+            "Open Billing > Billing Months and click a month whose statements are generated.",
             "Review the statements: the “Show” filter > “With Warnings” and “Changed Vs Last Month”.",
             "Click “Approve N drafts” and confirm. The statements get numbers, the issue date (the month's last day) and the due date from the contract's payment terms; the PDF is made on approval.",
           ],

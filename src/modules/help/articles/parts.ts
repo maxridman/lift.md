@@ -8,6 +8,25 @@ export const parts: HelpArticle = {
   permissions: ["servicing.read"],
   related: ["purchase-requests", "servicing-queries", "billing-periods", "phone"],
   screenshots: ["queue"],
+  guides: [
+    {
+      id: "approve-part",
+      howTo: 0,
+      permissions: ["servicing.parts.approve"],
+      steps: [
+        { textStep: 0, page: "/servicing/parts", target: "parts.queue" },
+        { textStep: 1, page: "/servicing/parts", target: "parts.approve" },
+        { textStep: 2, page: "/servicing/parts", target: "approve-part.unitPriceBani" },
+        {
+          textStep: 3,
+          page: "/servicing/parts",
+          target: "approve-part.orderThroughProcurement",
+          optional: true,
+        },
+        { textStep: 4, page: "/servicing/parts", target: "approve-part.submit" },
+      ],
+    },
+  ],
   text: {
     ru: {
       title: "Запчасти На Одобрение",

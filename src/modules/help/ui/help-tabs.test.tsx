@@ -20,6 +20,7 @@ const view: HelpArticleView = {
   text: elevatorBoard.text.en,
   related: [],
   screenshots: [],
+  guides: [],
 };
 
 function renderTabs(load: LoadHelp, windowLabel: string | null = "Elevator Board") {

@@ -2,6 +2,7 @@
 # Decides which CI jobs a run needs (ADR-073). Prints key=value lines for $GITHUB_OUTPUT:
 #   crm      the CRM jobs (lint, types, tests, builds, e2e)
 #   auth     the auth e2e job
+#   guides   the on-screen guides job
 #   website  the website check
 # Usage: detect-changes.sh <event_name> [base_ref]
 # Outside a pull request everything runs. If the diff can't be computed, everything runs.
@@ -15,6 +16,7 @@ run_all() {
   echo "$1" >&2
   echo "crm=true"
   echo "auth=true"
+  echo "guides=true"
   if [ -d website ]; then echo "website=true"; else echo "website=false"; fi
   exit 0
 }
@@ -38,14 +40,20 @@ else
   echo "Only docs, plans or website files changed: CRM checks skipped." >&2
 fi
 
-if [ -n "$crm_files" ] && matched="$(printf '%s\n' "$crm_files" | grep -E -f <(patterns "$dir/auth-e2e-paths.txt"))"; then
-  echo "auth=true"
-  echo "Auth-related changes:" >&2
-  printf '%s\n' "$matched" >&2
-else
-  echo "auth=false"
-  echo "No sign-in, permission or shared layout changes: auth e2e skipped." >&2
-fi
+# Prints <key>=true when a CRM file matches the job's own path list.
+wants() {
+  local key="$1" list="$2" matched
+  if [ -n "$crm_files" ] && matched="$(printf '%s\n' "$crm_files" | grep -E -f <(patterns "$dir/$list"))"; then
+    echo "$key=true"
+    echo "Changes that need the $key job:" >&2
+    printf '%s\n' "$matched" >&2
+  else
+    echo "$key=false"
+    echo "No changes that need the $key job: skipped." >&2
+  fi
+}
+wants auth auth-e2e-paths.txt
+wants guides guides-e2e-paths.txt
 
 if printf '%s\n' "$changed" | grep -q '^website/'; then
   echo "website=true"

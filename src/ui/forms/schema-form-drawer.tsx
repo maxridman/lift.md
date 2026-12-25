@@ -32,6 +32,7 @@ import { Form, FormField, useFieldError } from "./form";
 import { FormDrawer } from "./form-drawer";
 import { LookupInput, type LookupOption } from "./lookup-input";
 import { MoneyInput } from "./money-input";
+import { announceSaved } from "./saved-event";
 import { SearchableSelect } from "./searchable-select";
 import { useIdempotencyKey } from "./use-idempotency-key";
 import { callAction, useProblem } from "./use-problem";
@@ -202,6 +203,7 @@ export function SchemaFormDrawer<T>({
           );
           if (!result.ok) return report(result.problem, form.setError);
           submission.renew();
+          announceSaved();
           toast.add({ tone: "success", title: success });
           onOpenChange(false);
           router.refresh();
@@ -235,7 +237,8 @@ export function SchemaFormDrawer<T>({
                 }}
               />
             ) : (
-              <FieldInput key={f.name} spec={f} />
+              // Named for on-screen guides (ADR-105): "<formId>.<field>".
+              <FieldInput key={f.name} spec={f} guideId={`${formId}.${f.name}`} />
             ),
           )}
         {summary ? (
@@ -359,7 +362,7 @@ function RowsInput({ spec }: { spec: FieldSpec }) {
   );
 }
 
-function FieldInput({ spec }: { spec: FieldSpec }) {
+function FieldInput({ spec, guideId }: { spec: FieldSpec; guideId?: string }) {
   const t = useTranslations("ui");
   const { setValue } = useFormContext();
   const kind = spec.kind ?? "text";
@@ -370,6 +373,7 @@ function FieldInput({ spec }: { spec: FieldSpec }) {
       hint={spec.hint}
       required={spec.required}
       conditional={spec.conditional}
+      guideId={guideId}
       render={({ invalid, value, onChange, onBlur, name, ref, ...aria }) => {
         switch (kind) {
           case "textarea":
@@ -527,6 +531,7 @@ export function useActionRunner() {
       report(result.problem);
       throw new Error(result.problem.code);
     }
+    announceSaved();
     toast.add({
       tone: "success",
       title: typeof success === "function" ? success(result.data) : success,

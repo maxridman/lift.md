@@ -55,6 +55,7 @@ import {
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useMemo, type ReactNode } from "react";
 
+import { forgetGuide, GuideProvider } from "@/modules/help/ui/guide-provider";
 import { HelpTabs } from "@/modules/help/ui/help-tabs";
 import { usePreferencesSync } from "@/modules/identity/ui/use-preferences-sync";
 import type { NotificationItem } from "@/modules/notifications";
@@ -561,20 +562,24 @@ export function AppFrame({
         allHref: "/notifications",
       }}
       onSignOut={async () => {
+        // The next person on this computer may not see the same guides.
+        forgetGuide();
         await fetch("/api/auth/sign-out", { method: "POST", credentials: "same-origin" }).catch(
           () => undefined,
         );
         window.location.assign(`/${locale}/login`);
       }}
     >
-      <HelpTabs
-        windowLabel={windowLabel}
-        load={loadHelpForPageAction}
-        canSuggest={permissions.includes("suggestions.submit")}
-        notes={HELP_NOTES}
-      >
-        {children}
-      </HelpTabs>
+      <GuideProvider>
+        <HelpTabs
+          windowLabel={windowLabel}
+          load={loadHelpForPageAction}
+          canSuggest={permissions.includes("suggestions.submit")}
+          notes={HELP_NOTES}
+        >
+          {children}
+        </HelpTabs>
+      </GuideProvider>
     </AppShell>
   );
 }

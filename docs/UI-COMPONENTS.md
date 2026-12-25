@@ -18,7 +18,7 @@
 | `Input`, `Textarea` | TailAdmin | standard input props, `invalid`, `prefix`, `suffix` | Phase 2 | built (M0) |
 | `Select` | TailAdmin | `options`, `value`, `onChange`, `placeholder`, `invalid` | Phase 2 | built (M0) |
 | `Checkbox`, `Switch`, `RadioGroup` | TailAdmin | `checked`, `onCheckedChange`, `label`, `description` | Phase 2 | built (M0) |
-| `Field` | lift.md | `label`, `hint`, `error`, `required`, `children` (wires `id` and `aria-describedby`) | Phase 2 | built (M0) |
+| `Field` | lift.md | `label`, `hint`, `error`, `required`, `guideId?` (name for on-screen guides, ADR-105; also on `ConfirmDialog` and `FilePicker`), `children` (wires `id` and `aria-describedby`) | Phase 2 | built (M0) |
 | `Label` | lift.md | plain `<label>` props; used inside `Field` and on its own for compact controls (`src/ui/primitives/field.tsx`) | Phase 2 | built (M0) |
 | `Separator` | lift.md | `orientation` (`horizontal`, `vertical`), `className`; renders `role="separator"` | Phase 2 | built (M0) |
 | `Spinner` | lift.md over Lucide | `label` (when set: `role="status"` with that name; when omitted: decorative), `className`; stops spinning under reduced motion | Phase 2 | built (M0) |

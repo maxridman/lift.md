@@ -8,6 +8,21 @@ export const bank: HelpArticle = {
   permissions: ["bank.read"],
   related: ["payments", "receivables", "billing-periods", "clients"],
   screenshots: ["queue", "line", "imports"],
+  guides: [
+    {
+      id: "import-bank-statement",
+      howTo: 0,
+      permissions: ["bank.import"],
+      steps: [
+        { textStep: 0, page: "/bank/imports", target: "bank.upload" },
+        { textStep: 1, page: "/bank/imports", target: "bank.file" },
+        { textStep: 1, page: "/bank/imports", target: "bank.upload-send" },
+        { textStep: 2, page: "/bank/imports/[id]", target: "bank.totals" },
+        { textStep: 3, page: "/bank/imports/[id]", target: "bank.import" },
+        { textStep: 3, page: "/bank/imports/[id]", target: "bank.import-yes" },
+      ],
+    },
+  ],
   text: {
     ru: {
       title: "Банк: Выписки и Сопоставление",

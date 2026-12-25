@@ -11,7 +11,7 @@ import {
   rotateQrTag,
   setMonthlyFee,
 } from "../../../src/modules/register";
-import { isLockedFrom } from "../../../src/modules/billing";
+import { getCompanyProfile, isLockedFrom, saveCompanyProfile } from "../../../src/modules/billing";
 import { recordIdlePeriod, recordSparePart } from "../../../src/modules/servicing";
 import { PERMISSION_CODES, type UserActor } from "../../../src/platform/actor";
 import { newId } from "../../../src/platform/ids";
@@ -43,6 +43,20 @@ export async function withActor<T>(
   } finally {
     await pool.end();
   }
+}
+
+/** Statements can be approved only with the company's own details: made-up ones, unless saved. */
+export async function ensureCompanyProfile(email: string) {
+  return withActor(email, async (db, actor) => {
+    if (await getCompanyProfile(db, actor)) return;
+    await saveCompanyProfile(db, actor, {
+      legalName: "Demo Lift SRL",
+      idno: testIdno(),
+      officeAddress: "str. Demo 1, Chișinău",
+      legalAddress: "str. Demo 1, Chișinău",
+      signerName: "Demo Director",
+    });
+  });
 }
 
 export async function seedServicedElevator(email: string, tag: string) {

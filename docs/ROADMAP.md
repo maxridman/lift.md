@@ -550,15 +550,15 @@ Plan: [audit-log-page.plan.md](../.claude/plans/audit-log-page.plan.md), confirm
 - [x] 6. Every add, signed-copy change and remove writes an audit row. *(integration test)*
 - [ ] 7. All quality gates pass: lint, format, typecheck, i18n, sql check, unit, component, integration, build, e2e. *(CI on the PR)*
 
-## AI assistant in the CRM (ADR-105, proposed)
+## AI assistant in the CRM (ADR-105)
 
 **Outcome:** a person asks by text or voice how to do something, gets a short answer from the help, and on Show Me a cursor leads them through the real pages and buttons. The person presses every button that changes data.
 
-**Plan:** [ai-assistant.plan.md](../.claude/plans/ai-assistant.plan.md), proposed 2026-12-25, awaiting Max.
+**Plan:** [ai-assistant.plan.md](../.claude/plans/ai-assistant.plan.md), confirmed by Max 2026-12-25; step 1 of 6 built.
 
 **Acceptance criteria:**
-- [ ] 1. The first 10 guides play from the Help tab to their last step in ro, ru and en, across pages and inside drawers. *(Playwright guide check)*
-- [ ] 2. The player presses no control that saves, sends, approves or deletes, and chooses no record; a half-filled form asks before the page changes. *(unit + Playwright)*
+- [x] 1. The first 10 guides play from the Help tab to their last step in ro, ru and en, across pages and inside drawers. *(`tests/e2e/guides.spec.ts`, 2026-12-25)*
+- [x] 2. The player presses no control that saves, sends, approves or deletes, and chooses no record; a half-filled form asks before the page changes. *(`guide-provider.test.tsx`, `guides.spec.ts`)*
 - [ ] 3. A person without a guide's permissions sees no Show Me for it and gets a text answer. *(integration, RBAC)*
 - [ ] 4. In the 75 covered test questions the right guide or article comes back in at least 90 % per language; in the 15 not covered at least 14 get "I don't know". *(answer test report)*
 - [ ] 5. A typed question is answered in 6 s for half the questions and in 12 s for 95 %; a spoken one in 3 s more. *(measured on the pilot)*

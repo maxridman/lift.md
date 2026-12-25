@@ -1,0 +1,27 @@
+# Changed paths that make a pull request run "On-screen guides" (ADR-105, ADR-073).
+# One extended regex per line, matched against `git diff --name-only` against the base branch.
+# Blank lines and lines starting with "#" are ignored. Pushes to main always run the job.
+# The job plays every guide of the Help articles on the real windows, so it runs when a guide,
+# a control it can point at, or the demo data it is played on may have changed.
+
+# The guides, their player and the help pages
+^src/modules/help/
+
+# The windows and the components they are built from
+^src/modules/[^/]+/ui/
+^src/ui/
+^src/app/\[locale\]/\(app\)/
+
+# Button names and texts
+^messages/
+
+# The job itself: its spec, helpers, demo data, config, dependencies and this filter
+^tests/e2e/(guides\.spec\.ts|support/)
+^scripts/seed
+^tests/fixtures/bank/
+^playwright\.config\.ts$
+^package\.json$
+^pnpm-lock\.yaml$
+^\.github/workflows/ci\.yml$
+^\.github/guides-e2e-paths\.txt$
+^\.github/scripts/

@@ -8,6 +8,38 @@ export const clients: HelpArticle = {
   permissions: ["register.read"],
   related: ["contract-files", "elevators", "contracts", "receivables"],
   screenshots: ["list", "client", "client-more"],
+  guides: [
+    {
+      id: "add-client",
+      howTo: 1,
+      permissions: ["register.client.write"],
+      steps: [
+        { textStep: 0, page: "/register/clients", target: "clients.new" },
+        {
+          textStep: 1,
+          page: "/register/clients",
+          target: "clients.register-search",
+          optional: true,
+        },
+        { textStep: 2, page: "/register/clients", target: "create-client.legalAddress" },
+        { textStep: 2, page: "/register/clients", target: "create-client.submit" },
+      ],
+    },
+    {
+      id: "add-elevator",
+      howTo: 2,
+      permissions: ["register.building.write", "register.elevator.write"],
+      steps: [
+        { textStep: 0, page: "/register/clients", target: "table.register-clients" },
+        { textStep: 0, page: "/register/clients/[id]", target: "buildings.new" },
+        { textStep: 1, page: "/register/clients/[id]", target: "add-building.type" },
+        { textStep: 1, page: "/register/clients/[id]", target: "add-building.submit" },
+        { textStep: 2, page: "/register/clients/[id]", target: "elevators.new" },
+        { textStep: 2, page: "/register/clients/[id]", target: "add-elevator.kind" },
+        { textStep: 2, page: "/register/clients/[id]", target: "add-elevator.submit" },
+      ],
+    },
+  ],
   text: {
     ru: {
       title: "Клиенты",

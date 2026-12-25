@@ -1,6 +1,6 @@
 # Plan: AI assistant inside the CRM
 
-**Status:** proposed 2026-12-25, awaiting Max. No code yet. Decision record: [ADR-105](../../docs/DECISIONS.md#adr-105) (proposed). Acceptance criteria: [ROADMAP](../../docs/ROADMAP.md#ai-assistant-in-the-crm-adr-105-proposed).
+**Status:** confirmed 2026-12-25 (Max confirmed on 2026-12-25 with the card option "The whole plan, step by step"), which covers Driver.js, sending questions and recordings to Anthropic and ElevenLabs, the $50 monthly pilot limit and a pilot for Max only. Step 1 is built on PR #188. Decision record: [ADR-105](../../docs/DECISIONS.md#adr-105). Acceptance criteria: [ROADMAP](../../docs/ROADMAP.md#ai-assistant-in-the-crm-adr-105).
 
 **Asked by Max (2026-12-25):** an assistant inside the CRM that people talk to by voice and text, and that shows how to do something with a cursor on the real interface: the pages to open, the buttons, the actions.
 
@@ -177,6 +177,13 @@ Docs per step: ARCHITECTURE (module, ports, jobs), DATABASE, SECURITY, API, UI-C
 | Weak recognition of Romanian and Russian work terms | The transcript is shown and can be corrected before the next question |
 | Nobody uses it | Step 1 is useful without AI; the numbers from the pilot decide steps 3 to 5 |
 
+## 14a. Changes while building step 1 (2026-12-25)
+
+- The player lives in `src/modules/help/ui`, not in `@/ui`: it plays help steps and has no other user.
+- Forms and tables name their own controls (`<formId>.<field>`, `<formId>.submit`, `table.<tableId>`); only the other buttons carry a `guideId` or `data-guide` by hand.
+- Driver.js draws the dimming and places the bubble. The bubble's content, the moving cursor, Esc and the step logic are ours, so a guide can wait for the person and go on from page to page.
+- While the person has a field's list open, the guide steps aside: the bubble would cover the list.
+
 ## 14. Reviews of this plan (2026-12-25)
 
 The ECC `architect` and `security-reviewer` agents read the first draft against the code. Neither found a critical issue; their 10 high findings (guide format, action permissions, unsaved forms, how guides are tested, record selection, audio and backups, what leaves the CRM, budget) and the medium ones are worked into the sections above.
@@ -184,6 +191,8 @@ The ECC `architect` and `security-reviewer` agents read the first draft against 
 The architect also suggested confirming only step 1 now and the AI steps later. That stays possible: step 1 has no provider, no migration and no running cost.
 
 ## 15. Questions for Max
+
+All answered with the default on 2026-12-25 (the card above).
 
 | # | Question | Default |
 |---|---|---|

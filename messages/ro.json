@@ -5658,6 +5658,22 @@
         "ru": "rusă",
         "en": "engleză"
       }
+    },
+    "guide": {
+      "show": "Arată pe ecran",
+      "showHint": "Cursorul vă duce prin pași chiar în fereastră. Butoanele care schimbă date le apăsați doar dumneavoastră.",
+      "progress": "{n} din {total}",
+      "next": "Înainte",
+      "back": "Înapoi",
+      "stop": "Oprește",
+      "skip": "Sari peste pas",
+      "openPage": "Deschide pagina",
+      "done": "Gata, ați trecut prin toți pașii",
+      "commit": "Aici datele se schimbă cu adevărat: apăsați singur dacă doriți. „Oprește” nu schimbă nimic.",
+      "choose": "Alegeți înregistrarea potrivită: ghidul continuă după clicul dumneavoastră.",
+      "missing": "Acest element nu este acum pe ecran. Poate nu există înregistrări sau fereastra lui s-a închis.",
+      "keys": "F6 trece între ghid și fereastră, Esc oprește ghidul.",
+      "left": "Ați ieșit din pagina acestui pas."
     }
   },
   "suggestions": {

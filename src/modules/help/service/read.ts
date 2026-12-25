@@ -11,6 +11,7 @@ import {
   isHelpLocale,
   shotPath,
 } from "../engine/article";
+import { guideView } from "../engine/guide";
 import { findByRoute } from "../engine/match";
 import { queryTerms, scoreArticle } from "../engine/search";
 import { HELP_SCREENS } from "../screens";
@@ -63,6 +64,13 @@ function view(ctx: ActorContext, article: HelpArticle, locale: HelpLocale): Help
     text: article.text[locale],
     related,
     screenshots: screenshots(article, locale),
+    // Whoever can't finish the job isn't shown how to do it on their screen (ADR-105).
+    guides: (article.guides ?? [])
+      .filter((g) => g.permissions.every((p) => can(ctx, p)))
+      .flatMap((g) => {
+        const how = article.text[locale].howTo[g.howTo];
+        return how ? [guideView(g, how)] : [];
+      }),
   };
 }
 
