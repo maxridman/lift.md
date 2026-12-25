@@ -63,6 +63,7 @@ export async function updateUserFields(
   id: string,
   fields: Partial<{
     name: string;
+    email: string;
     phoneNumber: string | null;
     roleCode: string;
     locale: string;
