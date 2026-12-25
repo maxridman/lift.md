@@ -5,14 +5,12 @@ import { type ActorContext, authorize, type PermissionCode } from "@/platform/ac
 import type { Db, DbExecutor } from "@/platform/db/transaction";
 import { newId } from "@/platform/ids";
 import { emit } from "@/platform/outbox";
-import { Conflict, NotFound, ValidationFailed } from "@/platform/problem";
+import { Conflict, NotFound } from "@/platform/problem";
 
 import {
   insertBuilding,
   insertElevator,
   selectBuilding,
-  selectCodeAreaFor,
-  selectCodeAreas,
   selectElevator,
   takeElevatorNo,
   updateBuildingRow,
@@ -36,36 +34,13 @@ import { actingUserId, type Deps, mapConflicts, nowOf } from "./common";
  * Buildings and elevators (docs/DATABASE.md section 3). A building's type
  * (residential or commercial) decides VAT, so it is set at creation and then
  * changed only by setBuildingType, which needs `register.building.set_type`
- * and a reason. Each building gets a company-wide number and a code area, and
- * each elevator the code "BO 1234 P 2" at creation (ADR-094), never changed.
+ * and a reason. Each elevator gets the ID "L10001" (kind letter and a
+ * company-wide number) at creation (ADR-102), never changed.
  */
 const BUILDING = "register.building.write" satisfies PermissionCode;
 const CLIENT = "register.client.write" satisfies PermissionCode;
 const SET_TYPE = "register.building.set_type" satisfies PermissionCode;
 const ELEVATOR = "register.elevator.write" satisfies PermissionCode;
-
-/** The code areas a building can be put in (BO Botanica, DU Durlești...), by code. */
-export async function listCodeAreas(
-  db: DbExecutor,
-  ctx: ActorContext,
-): Promise<{ code: string; name: string }[]> {
-  authorize(ctx, "register.read");
-  return selectCodeAreas(db);
-}
-
-/** The chosen area if it exists, else the one the locality falls in. */
-async function codeAreaOf(
-  db: DbExecutor,
-  chosen: string | undefined,
-  locality: string,
-): Promise<string> {
-  if (chosen === undefined) return selectCodeAreaFor(db, locality);
-  const known = await selectCodeAreas(db);
-  if (!known.some((a) => a.code === chosen)) {
-    throw new ValidationFailed([{ path: "codeArea", code: "unknown_code_area" }]);
-  }
-  return chosen;
-}
 
 export async function createBuilding(
   db: DbExecutor,
@@ -81,11 +56,9 @@ export async function createBuilding(
   await mapConflicts(() =>
     db.transaction(async (tx) => {
       await liveClient(tx, data.clientId);
-      const codeArea = await codeAreaOf(tx, data.codeArea, data.locality);
       await insertBuilding(tx, {
         id,
         ...data,
-        codeArea,
         createdAt: now,
         updatedAt: now,
         createdBy: by,
@@ -95,7 +68,7 @@ export async function createBuilding(
         action: "register.building.create",
         entityType: "building",
         entityId: id,
-        after: { ...data, codeArea },
+        after: data,
       });
     }),
   );
@@ -115,7 +88,7 @@ export async function createClientWithBuilding(
 ): Promise<ClientWriteResult & { buildingId: string }> {
   authorize(ctx, CLIENT);
   authorize(ctx, BUILDING);
-  const { type, name, addressLine, locality, district, codeArea } = input;
+  const { type, name, addressLine, locality, district } = input;
   const client = {
     legalName: input.legalName,
     shortName: input.shortName,
@@ -135,7 +108,7 @@ export async function createClientWithBuilding(
     const building = await createBuilding(
       tx,
       ctx,
-      { clientId: created.id, type, name, addressLine, locality, district, codeArea },
+      { clientId: created.id, type, name, addressLine, locality, district },
       deps,
     );
     return { ...created, buildingId: building.id };
@@ -156,8 +129,6 @@ export async function updateBuilding(
     if (!before || before.archivedAt) throw new NotFound();
     // A new address puts a confirmed pin back to "not checked" (grey) until someone looks (ADR-071).
     const recheck = before.locationCheckedAt !== null && addressMoved(before, data);
-    // A new area only changes the codes of elevators added later; printed codes stay.
-    if (data.codeArea !== undefined) await codeAreaOf(tx, data.codeArea, data.locality);
     await updateBuildingRow(tx, buildingId, {
       ...data,
       ...(recheck ? { locationCheckedAt: null, locationCheckedBy: null } : {}),
@@ -173,7 +144,6 @@ export async function updateBuilding(
         addressLine: before.addressLine,
         locality: before.locality,
         district: before.district,
-        codeArea: before.codeArea,
       },
       after: { ...data, ...(recheck ? { locationChecked: false } : {}) },
     });
@@ -226,10 +196,7 @@ export async function createElevator(
     db.transaction(async (tx) => {
       const parent = await selectBuilding(tx, data.buildingId, true);
       if (!parent || parent.archivedAt) throw new NotFound();
-      const internalCode = elevatorCode({
-        ...(await takeElevatorNo(tx, data.buildingId)),
-        kind: data.kind,
-      });
+      const internalCode = elevatorCode({ kind: data.kind, no: await takeElevatorNo(tx) });
       await insertElevator(tx, {
         id,
         internalCode,

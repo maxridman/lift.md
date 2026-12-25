@@ -1782,7 +1782,7 @@ describeWithDb("telegram lift picker", () => {
         await understand((await message(MAINT, lost.id))!.id);
         await flush(at(1160));
         expect(lastSent(MAINT).text).toBe(
-          "Понял: лифт не работает (Albișoara 4).\nНе нахожу «Albișoara 4» в реестре. Напишите код с наклейки (например BO 1234 P 2) или нажмите «Другой».",
+          "Понял: лифт не работает (Albișoara 4).\nНе нахожу «Albișoara 4» в реестре. Напишите код с наклейки (например L10001) или нажмите «Другой».",
         );
 
         // The model failing never leaves the sender without a question (no open visit to join).

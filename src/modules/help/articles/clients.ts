@@ -53,7 +53,7 @@ export const clients: HelpArticle = {
         },
         {
           label: "Дома",
-          text: "Дома клиента с адресом, районом кода и числом лифтов. Здесь кнопки «Добавить дом», «Добавить лифт», «Изменить» и «Сменить тип».",
+          text: "Дома клиента с адресом, населённым пунктом и числом лифтов. Здесь кнопки «Добавить дом», «Добавить лифт», «Изменить» и «Сменить тип».",
         },
         {
           label: "Данные компании",
@@ -91,7 +91,7 @@ export const clients: HelpArticle = {
           title: "Как добавить дом и лифт",
           steps: [
             "Откройте клиента, вкладка «Дома», и нажмите «Добавить дом».",
-            "Укажите тип здания (жилые дома без НДС, коммерческие с НДС), адрес, населённый пункт и при необходимости район кода.",
+            "Укажите тип здания (жилые дома без НДС, коммерческие с НДС), адрес, населённый пункт и при необходимости район.",
             "В строке дома нажмите «Добавить лифт» и заполните данные оборудования. Внутренний код лифта присвоится сам.",
           ],
         },
@@ -184,7 +184,7 @@ export const clients: HelpArticle = {
         },
         {
           label: "Blocuri",
-          text: "Blocurile clientului cu adresa, zona codului și numărul de ascensoare. Aici sunt butoanele „Adaugă bloc”, „Adaugă ascensor”, „Editează” și „Schimbă tipul”.",
+          text: "Blocurile clientului cu adresa, localitatea și numărul de ascensoare. Aici sunt butoanele „Adaugă bloc”, „Adaugă ascensor”, „Editează” și „Schimbă tipul”.",
         },
         {
           label: "Datele companiei",
@@ -225,7 +225,7 @@ export const clients: HelpArticle = {
           title: "Cum adăugați un bloc și un ascensor",
           steps: [
             "Deschideți clientul, fila „Blocuri”, și apăsați „Adaugă bloc”.",
-            "Alegeți tipul clădirii (blocurile locative fără TVA, cele comerciale cu TVA), adresa, localitatea și, la nevoie, zona codului.",
+            "Alegeți tipul clădirii (blocurile locative fără TVA, cele comerciale cu TVA), adresa, localitatea și, la nevoie, sectorul.",
             "În rândul blocului apăsați „Adaugă ascensor” și completați datele echipamentului. Codul intern al ascensorului se dă automat.",
           ],
         },
@@ -315,7 +315,7 @@ export const clients: HelpArticle = {
         },
         {
           label: "Buildings",
-          text: "The client's buildings with address, code area and number of elevators. Here are “Add building”, “Add elevator”, “Edit” and “Change type”.",
+          text: "The client's buildings with address, locality and number of elevators. Here are “Add building”, “Add elevator”, “Edit” and “Change type”.",
         },
         {
           label: "Company details",
@@ -356,7 +356,7 @@ export const clients: HelpArticle = {
           title: "How to add a building and an elevator",
           steps: [
             "Open the client, the Buildings tab, and click “Add building”.",
-            "Choose the building type (residential is VAT-exempt, commercial carries VAT), the address, the locality and, if needed, the code area.",
+            "Choose the building type (residential is VAT-exempt, commercial carries VAT), the address, the locality and, if needed, the district.",
             "On the building's row click “Add elevator” and fill in the equipment. The elevator's internal code is given automatically.",
           ],
         },

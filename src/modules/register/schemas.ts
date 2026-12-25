@@ -125,14 +125,6 @@ const buildingFields = {
   addressLine: z.string().trim().min(1).max(300),
   locality: z.string().trim().min(1).max(120).default("Chișinău"),
   district: optionalText(120),
-  /** Two letters that open its elevators' codes (BO, CE...); empty picks one from the locality. */
-  codeArea: z
-    .string()
-    .trim()
-    .toUpperCase()
-    .regex(/^([A-Z]{2})?$/)
-    .optional()
-    .transform((v) => v || undefined),
 };
 export const createBuildingSchema = z.object({
   clientId: z.uuid(),

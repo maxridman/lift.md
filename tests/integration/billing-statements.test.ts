@@ -587,7 +587,7 @@ describeWithDb("billing statements", () => {
           FROM bulk b CROSS JOIN generate_series(1, 3) LIMIT 630`);
       await tx.execute(sql`
         INSERT INTO register.elevator (id, building_id, internal_code, created_by, updated_by)
-        SELECT elevator_id, building_id, 'BO ' || (900000 + n) || ' P 1', ${by}, ${by} FROM bulk_e`);
+        SELECT elevator_id, building_id, 'L' || (90000 + n), ${by}, ${by} FROM bulk_e`);
       await tx.execute(sql`
         INSERT INTO register.contract_unit (id, contract_id, elevator_id, coverage)
         SELECT unit_id, contract_id, elevator_id, '[2026-01-01,)' FROM bulk_e`);

@@ -141,9 +141,9 @@ describeWithDb("Telegram Mini App sign-in", () => {
 
   it("passes a lift link on to the field home", async () => {
     const { tgUserId } = await linkedUser("installation");
-    const res = await post(signLaunch(tgUserId, new Date(), { start_param: "lift_BO1042P2" }));
+    const res = await post(signLaunch(tgUserId, new Date(), { start_param: "lift_L10042" }));
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ redirect: "/ro/m?lift=BO%201042%20P%202" });
+    expect(await res.json()).toEqual({ redirect: "/ro/m?lift=L10042" });
   });
 
   it("uses a launch only once", async () => {

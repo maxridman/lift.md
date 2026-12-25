@@ -126,9 +126,6 @@ CREATE TABLE register.building (
   address_line  text NOT NULL,                            -- 'str. Dacia 23'
   locality      text NOT NULL DEFAULT 'Chișinău',
   district      text,
-  code_area     text NOT NULL DEFAULT 'CH' REFERENCES register.code_area(code), -- ADR-094
-  code_no       integer NOT NULL UNIQUE DEFAULT nextval('register.building_code_seq'), -- from 1001
-  next_elevator_no smallint NOT NULL DEFAULT 1,           -- the next elevator's number in its code
   lat numeric(9,6), lon numeric(9,6),                     -- the building's map pin (ADR-071); both or neither
   location_source text,             -- 'geocoded','manual','field','import' (migration 0069)
   location_precision text,          -- 'exact','house','street','locality'
@@ -157,7 +154,7 @@ CREATE TABLE register.elevator (
   id               uuid PRIMARY KEY,
   building_id      uuid NOT NULL REFERENCES register.building(id),
   kind             register.equipment_kind NOT NULL DEFAULT 'passenger_elevator',
-  internal_code    text NOT NULL UNIQUE,                  -- 'BO 1234 P 2' (ADR-094), printed on stickers and statements
+  internal_code    text NOT NULL UNIQUE,                  -- 'L10001' (ADR-102), printed on stickers and statements
   code_sort        bigint GENERATED ALWAYS AS (building no * 1000 + number in building) STORED,
   entrance         text,                                  -- 'scara 2' / 'подъезд 2'
   registration_no  text,                                  -- state technical supervision number, if any
@@ -263,7 +260,7 @@ Design decisions: `register.contract` also has `UNIQUE (id, client_id)` so billi
 
 **Built in M1 phase 8** (migrations `0010` generated, `0011` hand-written: exclusion constraints and the `created_by`/`updated_by` FKs to `identity."user"`, which have no indexes since nothing looks rows up by author). Additions to the DDL above:
 - `contract.validity` and `contract_unit.coverage` also refuse an open lower bound (`NOT lower_inf`); `contract` has `contract_kind_ck`, `contract_status_ck` and `UNIQUE (id, client_id)` (`contract_id_client_uq`).
-- `elevator.internal_code` is set once at creation as area, building number, kind letter and the building's `next_elevator_no` ([ADR-094](DECISIONS.md#adr-094), migrations `0095`, `0096`; `elevator_code_ck`: `^[A-Z]{2} [1-9][0-9]{3,5} [PCFETX] [1-9][0-9]{0,2}$`). `register.code_area (code PK ^[A-Z]{2}$, name, localities text[])` lists the areas; a building with no area chosen takes the one listing its locality, else MD. Until M1 phase 8's codes were replaced they came from `register.elevator_code_seq` (`L-000123`, dropped in `0096`); `client.legal_name` is 1 to 300 characters (`client_legal_name_ck`).
+- `elevator.internal_code` is set once at creation as the kind's letter (L elevator, P platform, E escalator, T travelator, X other) and the next value of `register.elevator_no_seq` (from 10001), never changed ([ADR-102](DECISIONS.md#adr-102), migration `0107_elevator_ids`; `elevator_code_ck`: `^[LEPTX][1-9][0-9]{4}$`; `code_sort` is the number). Migration `0107` dropped `register.code_area`, `building.code_area`, `code_no`, `next_elevator_no` and `building_code_seq` of ADR-094 (migrations `0095`, `0096`), before any real elevator existed.
 - Indexes on every FK column (`client_bank_account_client_idx`, `client_contact_client_idx`, `contract_unit_elevator_idx`, `fee_version_unit_idx`).
 - `contract.idle_fee_params` keeps `perDayBani` as a digit string (JSON can't hold a bigint).
 - IBANs are unique across archived rows too: an IBAN once recorded stays with its client.
@@ -1096,7 +1093,7 @@ Schema `suggestions`, written only by `src/modules/suggestions/db/`. `lift_app` 
 
 | Table | Columns | Rules |
 |---|---|---|
-| `request` | `id`, `number` (identity, unique, shown as #N), `kind` (`bug`, `feature`, `change`; `bug` since migration `0107`: an error report, whose `current_text` is required in Zod and means "what happened", `proposal_text` "what should have happened", `benefit_text` "steps to repeat it"), `page_path` and `page_label` (the window it came from, optional), `title` (3 to 200), `current_text`, `proposal_text` (up to 4000), `benefit_text`, `urgency` (`low`, `normal`, `high`), `status` (`new`, `review`, `planned`, `in_progress`, `done`, `declined`, `duplicate`), `planned_version` (up to 40), `decline_reason` (up to 500), `duplicate_of` → request, `author_id`, `author_role`, `version`, `created_at`, `updated_by/at` | `decline_reason` exactly when declined (`request_declined_ck`); `duplicate_of` exactly when duplicate and never itself; indexes by status and by author; never removed |
+| `request` | `id`, `number` (identity, unique, shown as #N), `kind` (`bug`, `feature`, `change`; `bug` since migration `0108`: an error report, whose `current_text` is required in Zod and means "what happened", `proposal_text` "what should have happened", `benefit_text` "steps to repeat it"), `page_path` and `page_label` (the window it came from, optional), `title` (3 to 200), `current_text`, `proposal_text` (up to 4000), `benefit_text`, `urgency` (`low`, `normal`, `high`), `status` (`new`, `review`, `planned`, `in_progress`, `done`, `declined`, `duplicate`), `planned_version` (up to 40), `decline_reason` (up to 500), `duplicate_of` → request, `author_id`, `author_role`, `version`, `created_at`, `updated_by/at` | `decline_reason` exactly when declined (`request_declined_ck`); `duplicate_of` exactly when duplicate and never itself; indexes by status and by author; never removed |
 | `comment` | `id`, `request_id` → request, `author_id`, `body` (1 to 2000), `created_at` | only the author and managers write; never edited or removed |
 | `vote` | `request_id` → request, `user_id`, `created_at`; PK (`request_id`, `user_id`) | one support per person; removed when taken back; the service refuses a vote on one's own request. User and `duplicate_of` FKs have no index of their own: users and requests are never removed |
 | `attachment` | `file_id` (PK, a `documents.file` id, no cross-schema FK), `request_id` → request | a file belongs to one request |

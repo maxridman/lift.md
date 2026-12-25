@@ -15,8 +15,9 @@ describe("scannedTarget", () => {
   });
 
   it("reads a lift code", () => {
-    expect(scannedTarget("L-000123", ORIGINS)).toEqual({ kind: "code", code: "L-000123" });
-    expect(scannedTarget("l-000123", ORIGINS)).toEqual({ kind: "code", code: "L-000123" });
+    expect(scannedTarget("L10001", ORIGINS)).toEqual({ kind: "code", code: "L10001" });
+    expect(scannedTarget("p10002", ORIGINS)).toEqual({ kind: "code", code: "P10002" });
+    expect(scannedTarget("L-000123", ORIGINS)).toBeNull();
   });
 
   it("refuses anything else", () => {

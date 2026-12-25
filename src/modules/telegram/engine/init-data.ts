@@ -106,8 +106,8 @@ function parseUser(json: string | null) {
   };
 }
 
-/** `lift_BO1234P2` (a bot link to one lift) gives `BO 1234 P 2`; anything else gives null. */
+/** `lift_L10001` (a bot link to one lift) gives `L10001`; anything else gives null. */
 export function liftCodeFromStartParam(startParam: string | null): string | null {
-  const match = /^lift_([A-Z]{2}[0-9]{4,6}[A-Z][0-9]{1,3})$/.exec(startParam ?? "");
+  const match = /^lift_([LEPTX][1-9][0-9]{4})$/.exec(startParam ?? "");
   return match ? liftCodeIn(match[1]!) : null;
 }

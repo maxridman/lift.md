@@ -1,19 +1,19 @@
 import type { Release } from "../engine/news";
 
-/** CRM update 2026.12.24.2 on crm.lift.md: error reports in Suggestions. */
+/** CRM update 2026.12.24.2 on crm.lift.md: elevator IDs "L10001" replace "BO 1234 P 2" (ADR-102). */
 export const v20261224_2: Release = {
   name: "2026.12.24.2",
   date: "2026-12-24",
   items: [
     {
-      id: "suggestions-error-reports",
-      section: "overview",
+      id: "elevator-ids",
+      section: "register",
       text: {
-        ro: "Raportează O Eroare: orice angajat poate trimite o eroare din CRM din fila Ajutor a oricărei ferestre, din Propuneri sau din meniul de pe telefon. Formularul întreabă ce s-a întâmplat, ce trebuia să se întâmple și cum se repetă; Administratorul Global vede erorile cu filtrul Tip.",
-        ru: "Сообщить Об Ошибке: любой сотрудник может отправить ошибку CRM из вкладки «Справка» любого окна, из «Предложений» или из меню на телефоне. Форма спрашивает, что произошло, что должно было произойти и как это повторить; Главный Администратор видит ошибки фильтром «Тип».",
-        en: "Report an Error: any staff member can send a CRM error from the Help tab of any window, from Suggestions or from the phone menu. The form asks what happened, what should have happened and how to repeat it; the Global Admin finds errors with the Kind filter.",
+        ro: "Fiecare ascensor are acum un cod scurt de 6 caractere: litera tipului (L ascensor, P platformă, E escalator, T travelator) și un număr unic, de exemplu L10001. Codul nu mai conține zona; câmpul „Zonă cod” al blocului a dispărut.",
+        ru: "У каждого лифта теперь короткий код из 6 символов: буква типа (L лифт, P платформа, E эскалатор, T траволатор) и уникальный номер, например L10001. В коде больше нет района, поле «Район кода» у дома убрано.",
+        en: "Every elevator now has a short 6-character code: the kind's letter (L elevator, P platform, E escalator, T travelator) and a unique number, for example L10001. The code no longer holds an area; the building's Code area field is gone.",
       },
-      help: "suggestions",
+      help: "elevators",
     },
   ],
 };

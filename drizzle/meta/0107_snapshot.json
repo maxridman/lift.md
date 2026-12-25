@@ -1,5 +1,5 @@
 {
-  "id": "2184691b-9941-4bc9-8d8e-dcaeb2404805",
+  "id": "5f20f133-dcb8-428b-9686-8d775f88c878",
   "prevId": "65817d3e-d701-4e7a-b0a0-b7e51ebc5dd8",
   "version": "7",
   "dialect": "postgresql",
@@ -12187,27 +12187,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "code_area": {
-          "name": "code_area",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'CH'"
-        },
-        "code_no": {
-          "name": "code_no",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "nextval('register.building_code_seq')"
-        },
-        "next_elevator_no": {
-          "name": "next_elevator_no",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1
-        },
         "lat": {
           "name": "lat",
           "type": "numeric(9, 6)",
@@ -12347,31 +12326,10 @@
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
-        },
-        "building_code_area_code_area_code_fk": {
-          "name": "building_code_area_code_area_code_fk",
-          "tableFrom": "building",
-          "tableTo": "code_area",
-          "schemaTo": "register",
-          "columnsFrom": [
-            "code_area"
-          ],
-          "columnsTo": [
-            "code"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
-        "building_code_no_unique": {
-          "name": "building_code_no_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "code_no"
-          ]
-        },
         "building_external_ref_unique": {
           "name": "building_external_ref_unique",
           "nullsNotDistinct": false,
@@ -12772,43 +12730,6 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "register.code_area": {
-      "name": "code_area",
-      "schema": "register",
-      "columns": {
-        "code": {
-          "name": "code",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "localities": {
-          "name": "localities",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::text[]"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "code_area_code_ck": {
-          "name": "code_area_code_ck",
-          "value": "\"register\".\"code_area\".\"code\" ~ '^[A-Z]{2}$'"
-        }
-      },
       "isRLSEnabled": false
     },
     "register.contract": {
@@ -13288,7 +13209,7 @@
           "primaryKey": false,
           "notNull": false,
           "generated": {
-            "as": "split_part(internal_code, ' ', 2)::bigint * 1000 + split_part(internal_code, ' ', 4)::bigint",
+            "as": "substring(internal_code from 2)::bigint",
             "type": "stored"
           }
         },
@@ -13458,7 +13379,7 @@
         },
         "elevator_code_ck": {
           "name": "elevator_code_ck",
-          "value": "\"register\".\"elevator\".\"internal_code\" ~ '^[A-Z]{2} [1-9][0-9]{3,5} [PCFETX] [1-9][0-9]{0,2}$'"
+          "value": "\"register\".\"elevator\".\"internal_code\" ~ '^[LEPTX][1-9][0-9]{4}$'"
         }
       },
       "isRLSEnabled": false
@@ -17349,7 +17270,7 @@
       "checkConstraints": {
         "request_kind_ck": {
           "name": "request_kind_ck",
-          "value": "kind IN ('bug','feature','change')"
+          "value": "kind IN ('feature','change')"
         },
         "request_urgency_ck": {
           "name": "request_urgency_ck",
@@ -21770,11 +21691,11 @@
     "platform": "platform"
   },
   "sequences": {
-    "register.building_code_seq": {
-      "name": "building_code_seq",
+    "register.elevator_no_seq": {
+      "name": "elevator_no_seq",
       "schema": "register",
       "increment": "1",
-      "startWith": "1001",
+      "startWith": "10001",
       "minValue": "1",
       "maxValue": "9223372036854775807",
       "cache": "1",
