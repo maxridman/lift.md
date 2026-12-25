@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import {
+  BUG_KIND,
   MAX_BENEFIT,
   MAX_COMMENT,
   MAX_FILES,
@@ -26,24 +27,31 @@ const optText = (max: number) =>
 
 export const suggestionIdSchema = z.object({ id: z.uuid() });
 
-export const submitSuggestionSchema = z.object({
-  kind: z.enum(SUGGESTION_KINDS),
-  title: z.string().trim().min(3).max(MAX_TITLE),
-  /** The window it is about: its path without the locale, from the Help tab. */
-  pagePath: z
-    .string()
-    .trim()
-    .max(MAX_PAGE)
-    .regex(/^\/(?!\/)[A-Za-z0-9/_\-[\]]*$/)
-    .nullish()
-    .transform((v) => v || null),
-  pageLabel: optText(120),
-  currentText: optText(MAX_TEXT),
-  proposalText: z.string().trim().min(1).max(MAX_TEXT),
-  benefitText: optText(MAX_BENEFIT),
-  urgency: z.enum(SUGGESTION_URGENCIES).default("normal"),
-  fileIds: z.array(z.uuid()).max(MAX_FILES).default([]),
-});
+export const submitSuggestionSchema = z
+  .object({
+    kind: z.enum(SUGGESTION_KINDS),
+    title: z.string().trim().min(3).max(MAX_TITLE),
+    /** The window it is about: its path without the locale, from the Help tab. */
+    pagePath: z
+      .string()
+      .trim()
+      .max(MAX_PAGE)
+      .regex(/^\/(?!\/)[A-Za-z0-9/_\-[\]]*$/)
+      .nullish()
+      .transform((v) => v || null),
+    pageLabel: optText(120),
+    currentText: optText(MAX_TEXT),
+    proposalText: z.string().trim().min(1).max(MAX_TEXT),
+    benefitText: optText(MAX_BENEFIT),
+    urgency: z.enum(SUGGESTION_URGENCIES).default("normal"),
+    fileIds: z.array(z.uuid()).max(MAX_FILES).default([]),
+  })
+  // An error report must say what happened (currentText, textKeys).
+  .superRefine((v, issue) => {
+    if (v.kind === BUG_KIND && !v.currentText) {
+      issue.addIssue({ code: "custom", path: ["currentText"], message: "errors.required" });
+    }
+  });
 
 export const listSuggestionsSchema = z.object({
   /** all: every request; mine: the reader's own. */

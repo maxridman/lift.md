@@ -48,7 +48,7 @@ import { cleanText, type SuggestionKind, withoutLiftCodes } from "../engine/stru
 import { QUESTION_MS } from "../engine/target";
 import type { InlineKeyboard } from "../ports";
 import type { TgMessage, TgUpdate } from "../schemas";
-import { queueMessage } from "./outbound";
+import { queueMessage, retireQuestion } from "./outbound";
 import { applyLogNow, applyNoteNow, applyStatusNow } from "./status";
 import { lockSuggestion } from "../db/review";
 import { selectChatById } from "../db/chats";
@@ -80,7 +80,6 @@ import {
   type CloseState,
   type VisitRow,
 } from "../db/visits";
-import { selectOutbound } from "../db/outbound";
 
 /**
  * Quick action buttons (M5 phase 7, ADR-063, F6). They hang under the bot's
@@ -545,14 +544,14 @@ export async function answerDetail(
   }
   if (root.visitId && added !== "full") {
     // The card shows the answer; the question leaves the chat (Max 2026-12-14).
-    const prompt = await selectOutbound(tx, conversation.promptOutboundId);
-    if (prompt?.tgMessageId) {
+    const promptMessageId = (await retireQuestion(tx, conversation.promptOutboundId)).messageId;
+    if (promptMessageId) {
       await queueMessage(tx, {
         cause: ["detail", message.chat.id, message.message_id],
         tgChatId: chat.tgChatId,
         text: "-",
         toast: true,
-        clearMessageId: prompt.tgMessageId,
+        clearMessageId: promptMessageId,
       });
     }
     await refreshCard(tx, root.visitId);
@@ -659,13 +658,13 @@ async function closeAnswered(
   const visitChat = visit ? await selectChatById(tx, visit.chatId) : undefined;
   if (!visit || visit.closedAt || !visitChat) return;
   await endVisit(step, sender.actor, visit, visitChat, sender.link.userId, state);
-  const prompt = await selectOutbound(tx, conversation.promptOutboundId);
+  const promptMessageId = (await retireQuestion(tx, conversation.promptOutboundId)).messageId;
   await queueMessage(tx, {
     cause: ["detail", message.chat.id, message.message_id],
     tgChatId: chat.tgChatId,
     text: sender.t("visitClosed"),
     toast: true,
-    ...(prompt?.tgMessageId ? { clearMessageId: prompt.tgMessageId } : {}),
+    ...(promptMessageId ? { clearMessageId: promptMessageId } : {}),
   });
 }
 

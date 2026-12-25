@@ -22,7 +22,7 @@ const STATE: Record<StatusTileState, { cls: string; icon: LucideIcon }> = {
 
 export interface StatusTileProps {
   state: StatusTileState;
-  /** Short code on the first line, e.g. "BO 1234 P 2". */
+  /** Short code on the first line, e.g. "L10001". */
   title: string;
   /** Second line, e.g. the entrance. */
   subtitle?: string;

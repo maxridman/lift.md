@@ -534,3 +534,18 @@ Plan: [audit-log-page.plan.md](../.claude/plans/audit-log-page.plan.md), confirm
 - [x] 10. Company notes show under their article; all changes are audited; people without the rights are refused. *(integration, `permission-coverage.test.ts`)* Done 2026-12-20: `tests/integration/help-notes.test.ts`, e2e `help.spec.ts`.
 - [x] 11. Standard gate green; reviews recorded; verification loop and ECC audit saved. *(CI, `docs/audits/NEWS-AND-HELP.md`)* Done 2026-12-20: [NEWS-AND-HELP.md](audits/NEWS-AND-HELP.md).
 - [x] 12. Live: Max opens Help on three windows, sends an improvement request and posts a test news item on crm.lift.md. *(Max)* Done 2026-12-20: Max confirmed ("Сделал"), which also covers reading three articles (criterion 5).
+
+## Contract files and the orange "no contract file" marker (ADR-101)
+
+**Outcome:** every maintenance contract in the CRM carries its signed copy and other versions; clients and elevators whose contract has no file stand out in orange until someone adds it; the office loads the whole prepared folder of contracts in one go.
+
+**Plan:** [contract-files.plan.md](../.claude/plans/contract-files.plan.md), confirmed by Max 2026-12-22 ("Ок" on PR #180). The former clients and the 4 draft contracts from the documents come in a second PR.
+
+**Acceptance criteria:**
+- [x] 1. A user with `register.contract.files` uploads a PDF on a contract page and sees it listed and viewable; a user without it sees no upload control and is refused by the service; a technician cannot list or download contract files. *(`tests/integration/register-contract-files.test.ts`, `register/ui/contract-files.test.tsx`, `permission-coverage.test.ts`, passed locally 2026-12-22)*
+- [x] 2. At most one live signed copy per contract. *(database constraint test in `register-contract-files.test.ts`)*
+- [ ] 3. After the main import every contract shows the orange marker; after the bulk upload of the prepared folder the "Contract File" filter lists exactly the contracts that have no file (28 expected), with their clients and elevators. *(flags and filters: integration test passed; the real numbers: on crm.lift.md after the real import)*
+- [ ] 4. Bulk tab: after the v3 import the prepared folder previews as 180 contracts matched and 0 unknown numbers; confirm attaches them; dropping the same folder again attaches nothing twice. *(the flow: `tests/e2e/contract-files.spec.ts`, passed locally 2026-12-22; the real folder: on crm.lift.md)*
+- [x] 5. Draft contracts carry the "Not In Acts" marker and produce no billable unit. *(integration test; loading the 4 real drafts is the second PR)*
+- [x] 6. Every add, signed-copy change and remove writes an audit row. *(integration test)*
+- [ ] 7. All quality gates pass: lint, format, typecheck, i18n, sql check, unit, component, integration, build, e2e. *(CI on the PR)*

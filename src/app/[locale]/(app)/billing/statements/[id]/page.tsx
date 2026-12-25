@@ -5,13 +5,17 @@ import { StatementScreen } from "@/modules/billing/ui/statement-screen";
 import { can } from "@/platform/actor";
 import { getDb } from "@/platform/db";
 
+import { EntityHistoryCard } from "../../../_history/entity-history-card";
 import { orNotFound } from "../../../register/_lib";
 import { billingReader, contractLabels } from "../../_lib";
 import {
   addManualChargeAction,
   approveStatementsAction,
+  changeLineAmountAction,
   createCorrectionAction,
+  discardDraftsAction,
   removeManualChargeAction,
+  resetLineAmountAction,
   sendStatementDocumentsAction,
 } from "../../actions";
 
@@ -56,8 +60,15 @@ export default async function StatementPage({
             : undefined
         }
         {...(can(actor, "billing.statement.manual_line") && can(actor, "billing.statement.generate")
-          ? { addManual: addManualChargeAction, removeManual: removeManualChargeAction }
+          ? {
+              addManual: addManualChargeAction,
+              removeManual: removeManualChargeAction,
+              changeAmount: changeLineAmountAction,
+              resetAmount: resetLineAmountAction,
+            }
           : {})}
+        canSetFee={can(actor, "register.fee.write")}
+        discard={can(actor, "billing.statement.generate") ? discardDraftsAction : undefined}
       />
       {statement.current?.status === "approved" ? (
         <DocumentEmailsCard
@@ -66,6 +77,7 @@ export default async function StatementPage({
           send={can(actor, "billing.email.send") ? sendStatementDocumentsAction : undefined}
         />
       ) : null}
+      <EntityHistoryCard actor={actor} query={{ entityType: "statement", entityId: id }} />
     </>
   );
 }

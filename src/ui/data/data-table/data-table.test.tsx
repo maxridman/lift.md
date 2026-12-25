@@ -65,6 +65,7 @@ function Harness({
         status={status}
         onRetry={() => onState?.(state)}
         rowHref={(r) => `/clients/${r.id}`}
+        rowTone={(r) => (r.fee < 1000 ? "warning" : undefined)}
         bulkActions={[
           { id: "export", label: "Export", onRun: vi.fn() },
           {
@@ -117,6 +118,16 @@ describe("DataTable", () => {
       "aria-sort",
       "none",
     );
+  });
+
+  it("marks a toned row with a start bar in the table and on the phone card", () => {
+    renderWithIntl(<Harness />);
+    const table = screen.getByRole("table", { name: "Clients" });
+    const [, first, second] = within(table).getAllByRole("row");
+    expect(first!.querySelector("[data-row-tone]")).toBeNull();
+    expect(second!.querySelector("[data-row-tone]")).toHaveAttribute("data-row-tone", "warning");
+    const cards = within(screen.getByRole("list", { name: "Clients" })).getAllByRole("listitem");
+    expect(cards.map((c) => c.getAttribute("data-row-tone"))).toEqual([null, "warning"]);
   });
 
   it("makes the whole row the link, with the blue hover, without an overlay over the page", async () => {

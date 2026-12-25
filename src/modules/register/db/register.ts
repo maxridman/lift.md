@@ -88,7 +88,17 @@ export interface ClientListRow {
   elevatorCount: number;
   /** Kinds of the client's contracts that are not terminated (servicing, installation, supply), sorted. */
   agreementKinds: string[];
+  /** A servicing contract that is not terminated has no live file (ADR-101, orange marker). */
+  contractFileMissing: boolean;
+  /** A servicing contract is still a draft: not in the acts, never billed (ADR-101). */
+  draftContract: boolean;
 }
+
+/** The orange paperwork markers a register list can filter on (ADR-101). */
+export type PaperworkFilter = "no_file" | "not_in_acts";
+
+const LIVE_FILE = (contractRef: SQL) =>
+  sql`EXISTS (SELECT 1 FROM register.contract_file cf WHERE cf.contract_id = ${contractRef} AND cf.removed_at IS NULL)`;
 
 export async function selectClientPage(
   db: DbExecutor,
@@ -96,6 +106,7 @@ export async function selectClientPage(
     q: string;
     archived: boolean;
     agreement?: AgreementType;
+    paperwork?: PaperworkFilter;
     after: { name: string; id: string } | null;
     limit: number;
   },
@@ -121,8 +132,11 @@ export async function selectClientPage(
     building_count: number;
     elevator_count: number;
     agreement_kinds: string[];
+    no_file: boolean;
+    draft: boolean;
   }>(sql`
     SELECT c.id, c.legal_name, c.short_name, c.idno, c.archived_at IS NOT NULL AS archived,
+           pw.no_file, pw.draft,
            (SELECT count(*)::int FROM register.building b WHERE b.client_id = c.id AND b.archived_at IS NULL) AS building_count,
            (SELECT count(*)::int FROM register.elevator e JOIN register.building b ON b.id = e.building_id
              WHERE b.client_id = c.id AND e.archived_at IS NULL) AS elevator_count,
@@ -131,8 +145,14 @@ export async function selectClientPage(
       CROSS JOIN LATERAL (
         SELECT coalesce(array_agg(DISTINCT k.kind ORDER BY k.kind), '{}') AS kinds
           FROM register.contract k WHERE k.client_id = c.id AND k.status <> 'terminated') ak
+      CROSS JOIN LATERAL (
+        SELECT coalesce(bool_or(NOT ${LIVE_FILE(sql`s.id`)}), false) AS no_file,
+               coalesce(bool_or(s.status = 'draft'), false) AS draft
+          FROM register.contract s
+         WHERE s.client_id = c.id AND s.kind = 'servicing' AND s.status <> 'terminated') pw
      WHERE (c.archived_at IS NOT NULL) = ${options.archived} AND ${search} AND ${after}
        AND ${options.agreement ? sql`${AGREEMENT_KIND[options.agreement]} = ANY(ak.kinds)` : sql`true`}
+       AND ${options.paperwork === "no_file" ? sql`pw.no_file` : options.paperwork === "not_in_acts" ? sql`pw.draft` : sql`true`}
      ORDER BY c.legal_name, c.id
      LIMIT ${options.limit}`);
   return result.rows.map((r) => ({
@@ -144,6 +164,8 @@ export async function selectClientPage(
     buildingCount: r.building_count,
     elevatorCount: r.elevator_count,
     agreementKinds: r.agreement_kinds,
+    contractFileMissing: r.no_file,
+    draftContract: r.draft,
   }));
 }
 
@@ -243,11 +265,9 @@ export async function selectClientBuildings(db: DbExecutor, clientId: string) {
     address_line: string;
     locality: string;
     district: string | null;
-    code_area: string;
-    code_no: number;
     elevator_count: number;
   }>(sql`
-    SELECT b.id, b.type, b.name, b.address_line, b.locality, b.district, b.code_area, b.code_no,
+    SELECT b.id, b.type, b.name, b.address_line, b.locality, b.district,
            (SELECT count(*)::int FROM register.elevator e WHERE e.building_id = b.id AND e.archived_at IS NULL) AS elevator_count
       FROM register.building b
      WHERE b.client_id = ${clientId} AND b.archived_at IS NULL
@@ -259,46 +279,16 @@ export async function selectClientBuildings(db: DbExecutor, clientId: string) {
     addressLine: r.address_line,
     locality: r.locality,
     district: r.district,
-    codeArea: r.code_area,
-    codeNo: Number(r.code_no),
     elevatorCount: r.elevator_count,
   }));
 }
 
-/** The building's code area and number, and the next elevator number in it (taken). */
-export async function takeElevatorNo(
-  db: DbExecutor,
-  buildingId: string,
-): Promise<{ area: string; buildingNo: number; n: number }> {
-  const result = await db.execute<{ code_area: string; code_no: number; n: number }>(sql`
-    UPDATE register.building SET next_elevator_no = next_elevator_no + 1
-     WHERE id = ${buildingId}
-    RETURNING code_area, code_no, next_elevator_no - 1 AS n`);
-  const row = result.rows[0]!;
-  return { area: row.code_area, buildingNo: Number(row.code_no), n: Number(row.n) };
-}
-
-/** The area a building in this locality gets when none is chosen: one listing it (case and diacritics folded), else MD. */
-export async function selectCodeAreaFor(db: DbExecutor, locality: string): Promise<string> {
-  const result = await db.execute<{ code: string }>(sql`
-    SELECT code FROM register.code_area a
-     WHERE EXISTS (SELECT 1 FROM unnest(a.localities) l
-                    WHERE ${folded(sql`l`)} = ${folded(sql`trim(${locality})`)})
-     ORDER BY code LIMIT 1`);
-  return result.rows[0]?.code ?? "MD";
-}
-
-export type CodeAreaRow = {
-  code: string;
-  name: string;
-};
-
-/** All code areas, for the building form's choice. */
-export async function selectCodeAreas(db: DbExecutor): Promise<CodeAreaRow[]> {
-  const result = await db.execute<CodeAreaRow>(
-    sql`SELECT code, name FROM register.code_area ORDER BY code`,
+/** The next company-wide elevator number (ADR-102), from 10001, never reused. */
+export async function takeElevatorNo(db: DbExecutor): Promise<number> {
+  const result = await db.execute<{ no: string }>(
+    sql`SELECT nextval('register.elevator_no_seq') AS no`,
   );
-  return result.rows;
+  return Number(result.rows[0]!.no);
 }
 
 export async function insertElevator(db: DbExecutor, row: typeof elevator.$inferInsert) {
@@ -341,6 +331,10 @@ export interface ElevatorListRow {
    * contract that is not terminated (those never cover single lifts).
    */
   agreementKinds: string[];
+  /** Its servicing contract in force has no live file (ADR-101, orange marker). */
+  contractFileMissing: boolean;
+  /** Its contract in force is a draft: not in the acts, never billed (ADR-101). */
+  draftContract: boolean;
 }
 
 /** Elevators with their building, client and the contract and fee in force on `day` (the maintenance contract first). */
@@ -354,6 +348,7 @@ export async function selectElevatorPage(
     elevatorId?: string;
     agreement?: AgreementType;
     equipment?: EquipmentType;
+    paperwork?: PaperworkFilter;
     day: string;
     after: { code: string; id: string } | null;
     limit: number;
@@ -377,11 +372,15 @@ export async function selectElevatorPage(
     contract_number: string | null;
     monthly_fee_bani: string | null;
     agreement_kinds: string[];
+    no_file: boolean;
+    draft: boolean;
   }>(sql`
     SELECT e.id, e.internal_code, e.kind, e.status, e.entrance, b.id AS building_id, b.address_line,
            b.locality, b.type AS building_type, c.id AS client_id, c.legal_name AS client_name,
            u.id AS contract_unit_id, k.id AS contract_id, k.number AS contract_number,
-           f.monthly_fee_bani::text AS monthly_fee_bani, ak.kinds AS agreement_kinds
+           f.monthly_fee_bani::text AS monthly_fee_bani, ak.kinds AS agreement_kinds,
+           coalesce(k.kind = 'servicing' AND NOT ${LIVE_FILE(sql`k.id`)}, false) AS no_file,
+           coalesce(k.status = 'draft', false) AS draft
       FROM register.elevator e
       JOIN register.building b ON b.id = e.building_id
       JOIN register.client c ON c.id = b.client_id
@@ -409,6 +408,13 @@ export async function selectElevatorPage(
                   FROM register.contract k3
                  WHERE k3.client_id = c.id AND k3.kind <> 'servicing' AND k3.status <> 'terminated') x) ak
      WHERE e.archived_at IS NULL
+       AND ${
+         options.paperwork === "no_file"
+           ? sql`k.kind = 'servicing' AND NOT ${LIVE_FILE(sql`k.id`)}`
+           : options.paperwork === "not_in_acts"
+             ? sql`k.status = 'draft'`
+             : sql`true`
+       }
        AND ${options.agreement ? sql`${AGREEMENT_KIND[options.agreement]} = ANY(ak.kinds)` : sql`true`}
        AND ${
          options.equipment
@@ -449,6 +455,8 @@ export async function selectElevatorPage(
     contractNumber: r.contract_number,
     monthlyFeeBani: r.monthly_fee_bani === null ? null : BigInt(r.monthly_fee_bani),
     agreementKinds: r.agreement_kinds,
+    contractFileMissing: r.no_file,
+    draftContract: r.draft,
   }));
 }
 
@@ -973,7 +981,7 @@ export async function selectElevatorMatches(
   // A house or entrance number counts whole ("1" is not "15").
   const numberScore = sum(
     options.words.filter(isNumber).map(
-      (w) => sql`(CASE WHEN b.code_no::text = ${w} THEN 3 ELSE 0 END
+      (w) => sql`(CASE WHEN substring(e.internal_code from 2) = ${w} THEN 3 ELSE 0 END
                 + CASE WHEN b.address_line ~ ${`(^|[^0-9])${w}([^0-9]|$)`} THEN 2 ELSE 0 END
                 + CASE WHEN e.entrance = ${w} THEN 1 ELSE 0 END)`,
     ),

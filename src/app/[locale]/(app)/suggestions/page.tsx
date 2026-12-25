@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { setRequestLocale } from "next-intl/server";
 
 import { currentActor } from "@/modules/identity";
-import { listSuggestions } from "@/modules/suggestions";
+import { BUG_KIND, listSuggestions } from "@/modules/suggestions";
 import { type StaffSide, SuggestionsScreen } from "@/modules/suggestions/ui/suggestions-screen";
 import { can } from "@/platform/actor";
 import { getDb } from "@/platform/db";
@@ -54,7 +54,11 @@ export default async function SuggestionsPage({
       counts={{ all: all.length, mine: mine.length }}
       newWindow={
         one(query.new) === "1"
-          ? { pagePath: PAGE_PATH.test(page) ? page : null, pageLabel: label || null }
+          ? {
+              pagePath: PAGE_PATH.test(page) ? page : null,
+              pageLabel: label || null,
+              ...(one(query.kind) === BUG_KIND ? { kind: BUG_KIND } : {}),
+            }
           : null
       }
       actions={{ submit: submitSuggestionAction, support: supportSuggestionAction }}

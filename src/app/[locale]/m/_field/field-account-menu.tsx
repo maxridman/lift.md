@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleHelp, Languages, LayoutDashboard, Lightbulb, LogOut, User } from "lucide-react";
+import { Bug, CircleHelp, Languages, LayoutDashboard, Lightbulb, LogOut, User } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useTransition } from "react";
 
@@ -89,6 +89,14 @@ export function FieldAccountMenu({
           <DropdownMenuItem onClick={() => router.push(suggestHref("/m", tf("homeSubtitle")))}>
             <Lightbulb />
             {th("suggest")}
+          </DropdownMenuItem>
+        ) : null}
+        {suggest ? (
+          <DropdownMenuItem
+            onClick={() => router.push(suggestHref("/m", tf("homeSubtitle"), "bug"))}
+          >
+            <Bug />
+            {th("reportBug")}
           </DropdownMenuItem>
         ) : null}
         {fullCrm ? (

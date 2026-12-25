@@ -172,44 +172,9 @@ describeWithDb("register import", () => {
     expect(await count("elevator", "T8-C1-E9")).toBe(1);
   });
 
-  it("gives elevators codes from the Code Area column or the locality, and refuses an unknown area (ADR-094)", async () => {
+  it("gives each elevator an ID from its kind's letter and one company-wide number (ADR-102)", async () => {
     const base = registerFixture("TK", 1, 1);
     await commit((await dryRun(base)).batchId);
-    const { batchId } = await dryRun({
-      buildings: [
-        {
-          external_ref: "TK-B-BO",
-          client_ref: "TK-C1",
-          type: "residential",
-          address_line: "bd. Dacia 8",
-          code_area: "bo",
-        },
-        {
-          external_ref: "TK-B-DU",
-          client_ref: "TK-C1",
-          type: "residential",
-          address_line: "str. Ialoveni 136",
-          locality: "Durlesti",
-        },
-        {
-          external_ref: "TK-B-XX",
-          client_ref: "TK-C1",
-          type: "residential",
-          address_line: "str. Nouă 1",
-          code_area: "ZZ",
-        },
-      ],
-      elevators: [
-        { external_ref: "TK-E-1", building_ref: "TK-B-BO" },
-        { external_ref: "TK-E-2", building_ref: "TK-B-BO", kind: "lifting_platform" },
-        { external_ref: "TK-E-3", building_ref: "TK-B-DU", kind: "freight_elevator" },
-      ],
-    });
-    const errors = await listImportRows(db, importer, { batchId, onlyErrors: true });
-    expect(errors.items.flatMap((r) => r.errors)).toEqual([
-      { field: "code_area", code: "unknown_code_area" },
-    ]);
-
     const ok = await dryRun({
       buildings: [
         {
@@ -217,6 +182,7 @@ describeWithDb("register import", () => {
           client_ref: "TK-C1",
           type: "residential",
           address_line: "bd. Dacia 8",
+          // An old file's Code Area column is ignored, not refused.
           code_area: "bo",
         },
         {
@@ -233,19 +199,18 @@ describeWithDb("register import", () => {
         { external_ref: "TK-E-3", building_ref: "TK-B-DU", kind: "freight_elevator" },
       ],
     });
+    const errors = await listImportRows(db, importer, { batchId: ok.batchId, onlyErrors: true });
+    expect(errors.items).toEqual([]);
     expect(await commit(ok.batchId)).toBe("committed");
-    const { rows } = await db.execute<{ ref: string; code: string; no: number }>(sql`
-      SELECT e.external_ref AS ref, e.internal_code AS code, b.code_no AS no
-        FROM register.elevator e JOIN register.building b ON b.id = e.building_id
-       WHERE e.external_ref LIKE 'TK-E-%' ORDER BY e.external_ref`);
-    const [bo, , du] = rows;
-    expect(rows.map((r) => r.code)).toEqual([
-      `BO ${bo!.no} P 1`,
-      `BO ${bo!.no} F 2`,
-      `DU ${du!.no} C 1`,
-    ]);
-    expect(bo!.no).toBeGreaterThanOrEqual(1001);
-    expect(du!.no).not.toBe(bo!.no);
+    const { rows } = await db.execute<{ code: string }>(sql`
+      SELECT internal_code AS code FROM register.elevator
+       WHERE external_ref LIKE 'TK-E-%' ORDER BY external_ref`);
+    const codes = rows.map((r) => r.code);
+    expect(codes.map((c) => c[0])).toEqual(["L", "P", "L"]);
+    for (const c of codes) expect(c).toMatch(/^[LEPTX][1-9][0-9]{4}$/);
+    const numbers = codes.map((c) => Number(c.slice(1)));
+    expect(new Set(numbers).size).toBe(3);
+    expect(Math.min(...numbers)).toBeGreaterThanOrEqual(10001);
   });
 
   it("fills a map pin from Latitude/Longitude only where a building has none (ADR-071)", async () => {

@@ -86,6 +86,7 @@ export default async function ManageSuggestionsPage({
             now: t("current"),
             wanted: t("proposal"),
             benefit: t("benefit"),
+            bug: { now: t("bugCurrent"), wanted: t("bugProposal"), steps: t("bugSteps") },
             by: t("author"),
             votes: t("support"),
             version: t("plannedVersion"),

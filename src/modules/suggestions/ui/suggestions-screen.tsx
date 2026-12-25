@@ -1,7 +1,7 @@
 "use client";
 
-import { ClipboardCopy, Lightbulb, ThumbsUp } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { Bug, ClipboardCopy, Lightbulb, ThumbsUp } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
@@ -26,6 +26,7 @@ import {
 } from "@/ui";
 
 import {
+  BUG_KIND,
   SUGGESTION_KINDS,
   SUGGESTION_STATUSES,
   type SuggestionKind,
@@ -107,6 +108,7 @@ export function SuggestionsScreen({
   actions: { submit: Action<{ id: string; number: number }>; support: Action };
 }) {
   const t = useTranslations("suggestions");
+  const locale = useLocale();
   const tn = useTranslations("nav");
   const ts = useTranslations("status.suggestion");
   const router = useRouter();
@@ -243,7 +245,9 @@ export function SuggestionsScreen({
               id: "kind",
               label: t("kind"),
               kind: "multi",
-              options: SUGGESTION_KINDS.map((k) => ({ value: k, label: t(`kinds.${k}`) })),
+              options: SUGGESTION_KINDS.map((k) => ({ value: k, label: t(`kinds.${k}`) })).sort(
+                (a, b) => a.label.localeCompare(b.label, locale),
+              ),
             },
           ]}
         />
@@ -271,6 +275,13 @@ export function SuggestionsScreen({
                 {t("copyTaskList")}
               </Button>
             ) : null}
+            <Button
+              variant="secondary"
+              iconLeft={<Bug />}
+              onClick={() => setForm({ pagePath: null, pageLabel: null, kind: BUG_KIND })}
+            >
+              {t("newBug")}
+            </Button>
             <Button
               iconLeft={<Lightbulb />}
               onClick={() => setForm({ pagePath: null, pageLabel: null })}

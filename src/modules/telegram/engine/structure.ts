@@ -27,7 +27,8 @@ export const MAX_REPORT_CHARS = 8000;
 const KINDS_FOR: Record<TargetKind, readonly SuggestionKind[]> = {
   elevator: ["idle_start", "idle_end", "part", "visit", "other"],
   project: ["progress", "part", "other"],
-  none: ["other"],
+  // A spare part for no lift (the stock): the office's confirm makes a purchase request.
+  none: ["part", "other"],
 };
 
 const nullable = (schema: Record<string, unknown>) => ({ anyOf: [schema, { type: "null" }] });
@@ -105,7 +106,7 @@ export function cleanText(text: string, max: number): string {
   return text.replaceAll("\u0000", "").slice(0, max).replaceAll(lone, "\uFFFD");
 }
 
-/** The words without elevator codes ("BO 1234 P 2"): what a report says beyond naming its lift. */
+/** The words without elevator codes ("L10001"): what a report says beyond naming its lift. */
 export { withoutLiftCodes };
 
 /** Whether a report says anything beyond its lift's code (letters, not only digits or signs). */

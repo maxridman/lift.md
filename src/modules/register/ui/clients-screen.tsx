@@ -24,6 +24,7 @@ import {
 
 import { type CompanyDetails, CompanyPicker, type SearchCompanies } from "./company-picker";
 import { AgreementBadges } from "./agreement-badges";
+import { PaperworkBadges, paperworkTone, usePaperworkFilter } from "./paperwork";
 import { NewClientDrawer } from "./new-client-drawer";
 import { clientTableDef } from "./table-defs";
 
@@ -38,6 +39,9 @@ export interface ClientRowView {
   elevatorCount: number;
   /** Contract kinds that are not terminated; decides the Maintenance and Installation tabs. */
   agreementKinds: string[];
+  /** Orange markers (ADR-101). */
+  contractFileMissing: boolean;
+  draftContract: boolean;
 }
 
 const TABS = ["all", "maintenance", "installation"] as const;
@@ -57,6 +61,7 @@ export function ClientsScreen({
   const t = useTranslations("register");
   const tn = useTranslations("nav");
   const permissions = usePermissions();
+  const paperworkFilter = usePaperworkFilter();
   const [state, setState, pending] = useTableUrlState(clientTableDef);
   const [creating, setCreating] = useState(false);
   const tab: ClientTab = TABS.find((v) => v !== "all" && v === state.filters.agreement) ?? "all";
@@ -107,6 +112,11 @@ export function ClientsScreen({
       header: t("agreement.label"),
       sortable: true,
       cell: (c) => <AgreementBadges kinds={c.agreementKinds} />,
+    },
+    {
+      id: "paperwork",
+      header: t("paperwork.label"),
+      cell: (c) => <PaperworkBadges row={c} />,
     },
     {
       id: "archived",
@@ -162,6 +172,7 @@ export function ClientsScreen({
         status={pending ? "loading" : "ready"}
         rowHref={(c) => `/register/clients/${c.id}`}
         linkAs={Link}
+        rowTone={paperworkTone}
         empty={{ title: t("clients.empty") }}
         toolbar={
           <FilterBar
@@ -176,6 +187,7 @@ export function ClientsScreen({
                 trueLabel: t("client.archived"),
                 falseLabel: t("client.current"),
               },
+              paperworkFilter,
             ]}
           />
         }

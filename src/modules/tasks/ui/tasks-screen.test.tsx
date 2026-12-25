@@ -31,7 +31,7 @@ const update = vi.fn<(v: unknown) => Promise<{ ok: true; data: undefined }>>(asy
 const searchTargets = vi.fn(async () => ({
   ok: true as const,
   data: [
-    { kind: "elevator" as const, id: LIFT, label: "BO 1234 P 1 · str. Ismail 5", hint: "ACC" },
+    { kind: "elevator" as const, id: LIFT, label: "L10001 · str. Ismail 5", hint: "ACC" },
     { kind: "project" as const, id: PROJECT, label: "PRJ-0004 · Mall Lift", hint: null },
   ],
 }));
@@ -155,8 +155,8 @@ describe("TasksScreen", () => {
     await user.click(within(form).getByRole("combobox", { name: /^Given To/ }));
     await user.click(await screen.findByRole("option", { name: "Ion" }));
     await user.type(within(form).getByLabelText(/Elevator or Project/), "Ismail");
-    await user.click(await screen.findByRole("option", { name: /BO 1234 P 1/ }));
-    expect(within(form).getByText("BO 1234 P 1 · str. Ismail 5")).toBeInTheDocument();
+    await user.click(await screen.findByRole("option", { name: /L10001/ }));
+    expect(within(form).getByText("L10001 · str. Ismail 5")).toBeInTheDocument();
     await user.click(within(form).getByRole("button", { name: "Save" }));
     await vi.waitFor(() => expect(create).toHaveBeenCalled());
     expect(searchTargets).toHaveBeenCalledWith({ q: "Ismail" });
@@ -175,7 +175,7 @@ describe("TasksScreen", () => {
           about: {
             kind: "elevator",
             id: LIFT,
-            label: "BO 1234 P 1 · str. Ismail 5",
+            label: "L10001 · str. Ismail 5",
             href: `/register/elevators/${LIFT}`,
           },
         }),
@@ -185,9 +185,7 @@ describe("TasksScreen", () => {
     const drawer = await screen.findByRole("dialog", { name: "Send the offer" });
     await user.click(within(drawer).getByRole("button", { name: "Edit" }));
     const form = await screen.findByRole("dialog", { name: "Edit" });
-    await user.click(
-      within(form).getByRole("button", { name: "Clear BO 1234 P 1 · str. Ismail 5" }),
-    );
+    await user.click(within(form).getByRole("button", { name: "Clear L10001 · str. Ismail 5" }));
     await user.type(within(form).getByLabelText(/Elevator or Project/), "Mall");
     await user.click(await screen.findByRole("option", { name: /PRJ-0004/ }));
     await user.click(within(form).getByRole("button", { name: "Save" }));

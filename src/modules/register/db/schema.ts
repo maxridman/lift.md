@@ -59,25 +59,10 @@ export const idleFeePolicy = registerSchema.enum("idle_fee_policy", [
 ]);
 
 /**
- * Elevator codes "BO 1234 P 2" (ADR-094): every building gets the next company-wide
- * number from this sequence, from 1001, so a building number is never reused.
+ * Elevator IDs "L10001" (ADR-102): every elevator gets the next company-wide number
+ * from this sequence, from 10001, so a number is never reused, whatever the letter.
  */
-export const buildingCodeSeq = registerSchema.sequence("building_code_seq", { startWith: 1001 });
-
-/** The two-letter areas that open an elevator code (BO Botanica, DU Durlești...). */
-export const codeArea = registerSchema.table(
-  "code_area",
-  {
-    code: text().primaryKey(),
-    name: text().notNull(),
-    /** Localities that fall in this area, for a building whose area is not chosen by hand. */
-    localities: text()
-      .array()
-      .notNull()
-      .default(sql`'{}'::text[]`),
-  },
-  (t) => [check("code_area_code_ck", sql`${t.code} ~ '^[A-Z]{2}$'`)],
-);
+export const elevatorNoSeq = registerSchema.sequence("elevator_no_seq", { startWith: 10001 });
 
 export const client = registerSchema.table(
   "client",
@@ -155,18 +140,6 @@ export const building = registerSchema.table(
     addressLine: text("address_line").notNull(),
     locality: text().notNull().default("Chișinău"),
     district: text(),
-    /** The area its elevators' codes start with; a later change leaves existing codes alone. */
-    codeArea: text("code_area")
-      .notNull()
-      .default("CH")
-      .references(() => codeArea.code),
-    /** Company-wide building number in elevator codes ("BO 1234 P 2"): never reused. */
-    codeNo: integer("code_no")
-      .notNull()
-      .unique()
-      .default(sql`nextval('register.building_code_seq')`),
-    /** The number the building's next elevator gets in its code. */
-    nextElevatorNo: smallint("next_elevator_no").notNull().default(1),
     // The building's map pin, shared by its lifts (ADR-071). Set from the address lookup
     // (not checked, grey), by hand in the office, from a phone on site, or by an import.
     lat: numeric({ precision: 9, scale: 6 }),
@@ -225,9 +198,9 @@ export const elevator = registerSchema.table(
       .references(() => building.id),
     kind: equipmentKind().notNull().default("passenger_elevator"),
     internalCode: text("internal_code").notNull().unique(),
-    /** Building number, then number in the building: "BO 1234 P 2" sorts as 1234002. */
+    /** The ID's number, whatever the letter: "L10001" sorts as 10001. */
     codeSort: bigint("code_sort", { mode: "number" }).generatedAlwaysAs(
-      sql`split_part(internal_code, ' ', 2)::bigint * 1000 + split_part(internal_code, ' ', 4)::bigint`,
+      sql`substring(internal_code from 2)::bigint`,
     ),
     entrance: text(),
     registrationNo: text("registration_no"),
@@ -248,10 +221,7 @@ export const elevator = registerSchema.table(
     check("elevator_capacity_ck", sql`${t.capacityKg} > 0`),
     check("elevator_stops_ck", sql`${t.stops} > 0`),
     check("elevator_status_ck", sql`${t.status} IN ('active','decommissioned')`),
-    check(
-      "elevator_code_ck",
-      sql`${t.internalCode} ~ '^[A-Z]{2} [1-9][0-9]{3,5} [PCFETX] [1-9][0-9]{0,2}$'`,
-    ),
+    check("elevator_code_ck", sql`${t.internalCode} ~ '^[LEPTX][1-9][0-9]{4}$'`),
     index("elevator_building_idx").on(t.buildingId),
   ],
 );
@@ -310,6 +280,7 @@ export const contract = registerSchema.table(
     idleFeePolicy: idleFeePolicy("idle_fee_policy").notNull().default("pro_rata_calendar_days"),
     idleFeeParams: jsonb("idle_fee_params").notNull().default({}),
     status: text().notNull().default("active"),
+    /** Never written; superseded by contract_file (ADR-101). Dropped in a later release (delete-zone). */
     scanFileId: uuid("scan_file_id"),
     ...audited,
   },
@@ -326,6 +297,40 @@ export const contract = registerSchema.table(
         OR ${t.idleFeePolicy} IN ('pro_rata_calendar_days','no_adjustment')`,
     ),
     index("contract_client_idx").on(t.clientId),
+  ],
+);
+
+/**
+ * A document of a contract (contract-files plan, ADR-101): the signed copy and
+ * other versions. `file_id` is a documents.file owned by `contracts`; the FK
+ * is hand-written in the migration (cross-schema). Removal is soft so the
+ * audit and old links keep the file. At most one live signed copy.
+ */
+export const contractFile = registerSchema.table(
+  "contract_file",
+  {
+    fileId: uuid("file_id").primaryKey(),
+    contractId: uuid("contract_id")
+      .notNull()
+      .references(() => contract.id),
+    isSignedCopy: boolean("is_signed_copy").notNull().default(false),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+    createdBy: uuid("created_by").notNull(),
+    removedAt: timestamp("removed_at", { withTimezone: true }),
+    removedBy: uuid("removed_by"),
+  },
+  (t) => [
+    index("contract_file_contract_idx")
+      .on(t.contractId)
+      .where(sql`${t.removedAt} IS NULL`),
+    index("contract_file_created_by_idx").on(t.createdBy),
+    index("contract_file_removed_by_idx")
+      .on(t.removedBy)
+      .where(sql`${t.removedBy} IS NOT NULL`),
+    uniqueIndex("contract_file_one_signed_uq")
+      .on(t.contractId)
+      .where(sql`${t.isSignedCopy} AND ${t.removedAt} IS NULL`),
+    check("contract_file_removed_ck", sql`(${t.removedAt} IS NULL) = (${t.removedBy} IS NULL)`),
   ],
 );
 

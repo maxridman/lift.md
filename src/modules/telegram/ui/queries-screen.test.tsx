@@ -6,7 +6,7 @@ import { ToastProvider } from "@/ui";
 
 import { renderWithIntl } from "../../../../tests/utils/render";
 import type { QueryReport } from "../service/review";
-import { QueriesScreen } from "./queries-screen";
+import { fieldsFor, QueriesScreen } from "./queries-screen";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }),
@@ -538,5 +538,35 @@ describe("QueriesScreen", () => {
     );
     expect(screen.getByRole("heading", { name: "Installation Queries" })).toBeInTheDocument();
     expect(screen.getByText("Nothing to review")).toBeInTheDocument();
+  });
+});
+
+describe("fieldsFor", () => {
+  const l = {
+    day: "Day",
+    dayHint: "",
+    idleReason: "Reason",
+    text: "Text",
+    partName: "Part",
+    quantity: "Quantity",
+    unit: "Unit",
+  };
+  const suggestion = (targetKind: "none" | "elevator", kind: "part" | "other") => ({
+    ...report().suggestions[0]!,
+    targetKind,
+    kind,
+  });
+
+  it("lets the office correct a spare part with no elevator before it becomes a purchase request", () => {
+    expect(fieldsFor(suggestion("none", "part"), reasons, l).map((f) => f.name)).toEqual([
+      "partName",
+      "quantity",
+      "unit",
+      "text",
+    ]);
+  });
+
+  it("confirms any other report with no elevator as it is", () => {
+    expect(fieldsFor(suggestion("none", "other"), reasons, l)).toEqual([]);
   });
 });

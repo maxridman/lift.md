@@ -47,6 +47,7 @@ export {
   reactivateUser,
   removePermissionOverride,
   resendSetPasswordLink,
+  sendPasswordReset,
   setPermissionOverride,
   setUserRole,
   updateUser,

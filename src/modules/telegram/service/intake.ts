@@ -3,7 +3,7 @@ import { getProject, listProjects } from "@/modules/projects";
 import {
   findElevatorByCode,
   findElevatorsNear,
-  liftCodeIn,
+  liftCodesIn,
   listElevators,
   matchElevators,
   resolveQrToken,
@@ -37,7 +37,7 @@ import {
 import { selectTranscript } from "../db/suggestions";
 import { selectOutbound } from "../db/outbound";
 import { causeId } from "../engine/ids";
-import { saysNoPower, saysRescue, saysStopped } from "../engine/actions";
+import { saysNoLift, saysNoPower, saysRescue, saysStopped } from "../engine/actions";
 import { saysMoreThanCode } from "../engine/structure";
 import {
   burstRoot,
@@ -62,7 +62,7 @@ import {
 } from "../schemas";
 import type { InlineKeyboard } from "../ports";
 import { MEDIA_RECEIVED } from "./media-events";
-import { queueMessage } from "./outbound";
+import { queueMessage, retireQuestion } from "./outbound";
 import {
   answerDetail,
   closeFromVoice,
@@ -101,7 +101,8 @@ export type IntakeOutcome =
   | "button"
   | "button_refused"
   | "button_expired"
-  | "action";
+  | "action"
+  | "no_lift";
 
 type Callback = NonNullable<TgUpdate["callback_query"]>;
 
@@ -134,7 +135,8 @@ export async function intakeReport(
   // A location finds lifts; an installation group's reports are about projects.
   if (kind === "location" && chat.context === "installation") return "ignored";
   const text = textOf(message);
-  const sender = await senderOf(step, link, from, { text });
+  const forwarded = message.forward_origin !== undefined;
+  const sender = await senderOf(step, link, from, { text, forwarded });
   if (!sender) return "ignored";
   const { tx } = step;
   const sentAt = new Date(message.date * 1000);
@@ -181,11 +183,27 @@ export async function intakeReport(
     }
   }
   if (kind === "location") return locationReport(step, chat, sender, message, live ?? open, sentAt);
+  // "Just a spare part" or "not a lift" typed to "which lift?" (Max 2026-12-20): the report is
+  // kept with no lift for the office to check, instead of searched as an address.
+  if (
+    live &&
+    (live.step === "pick" || live.step === "search") &&
+    kind === "text" &&
+    !target &&
+    !stickerReplaced &&
+    !opts.quiet &&
+    asksForElevator(live) &&
+    saysNoLift(text)
+  ) {
+    await answerQuestion(step, chat, live, sender, { kind: "none" }, "picked", null);
+    await dropAnswer(step, chat, message);
+    return "no_lift";
+  }
   const typedAnswer = kind === "text" && text.trim().length <= MAX_TYPED_ANSWER;
   const answersByCode =
     !!live && live.step !== "detail" && !!target && !!via && typedAnswer && !opts.quiet;
   if (answersByCode && target && via && live) {
-    // "BO 1234 P 2" typed as the answer to the open question names the question's burst too
+    // "L10001" typed as the answer to the open question names the question's burst too
     // (a photo or a longer text naming a lift is a new report, not an answer).
     await answerQuestion(step, chat, live, sender, target, via, null);
   } else if (live?.step === "search" && kind === "text" && !stickerReplaced && !opts.quiet) {
@@ -211,9 +229,13 @@ export async function intakeReport(
     const previous = await selectLastMessage(tx, chat.id, from.id);
     const rootId = burstRoot({ mediaGroupId: message.media_group_id ?? null, sentAt }, previous);
     const root = rootId ? await selectMessage(tx, rootId) : undefined;
-    if (root) {
+    const inherited = root?.status === "ready" ? targetOf(root) : null;
+    // "No lift" answered that report, not what comes next (Max 2026-12-20: a video forwarded
+    // after "just a part" got no question): a new file or text is asked about, unless it is
+    // the same album.
+    const sameAlbum = !!message.media_group_id && message.media_group_id === previous?.mediaGroupId;
+    if (root && !(inherited?.kind === "none" && !sameAlbum)) {
       burstRootId = root.id;
-      const inherited = root.status === "ready" ? targetOf(root) : null;
       if (inherited) {
         target = inherited;
         via = "burst";
@@ -262,6 +284,7 @@ export async function intakeReport(
     burstRootId,
     target,
     via,
+    forwarded,
     // An address typed to answer "which lift?" only picks the lift (CRM revision 2 T1):
     // it is never structured into a note on the lift's card.
     // A code typed as the answer is marked too, unless it also says what is wrong.
@@ -400,6 +423,7 @@ export async function replyToWords(
     {
       text: words,
       spokenLanguage: transcript?.language ?? null,
+      forwarded: row.forwarded,
     },
   );
   if (!sender) return "skipped";
@@ -990,9 +1014,12 @@ const MAX_PROJECT_LIFTS = 10;
 
 /** The project's lifts whose code or label holds a word of the answer (case and accents folded). */
 function liftsNamed(items: PickerOptions["items"], words: string): PickerOptions["items"] {
-  // A typed code names one lift only, never every lift sharing its area letters.
-  const code = liftCodeIn(words);
-  if (code) return items.filter((item) => item.label.startsWith(`${code} `) || item.label === code);
+  // A typed ID names its lift only; a number that merely looks like one does not stop the search.
+  const codes = liftCodesIn(words);
+  const byCode = items.filter((item) =>
+    codes.some((code) => item.label.startsWith(`${code} `) || item.label === code),
+  );
+  if (byCode.length > 0) return byCode;
   const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
   const said = fold(words)
     .split(/[^\p{L}\p{N}-]+/u)
@@ -1057,8 +1084,7 @@ async function answerLift(
   const root = await selectMessage(tx, conversation.rootMessageId);
   let clearMessageId = press?.clearMessageId;
   if (!clearMessageId) {
-    const prompt = await selectOutbound(tx, conversation.promptOutboundId);
-    if (prompt?.tgMessageId) clearMessageId = prompt.tgMessageId;
+    clearMessageId = (await retireQuestion(tx, conversation.promptOutboundId)).messageId;
   }
   const target: Target = { kind: "project", projectId: project.id, elevatorId: item?.id ?? null };
   await queueMessage(tx, {
@@ -1094,6 +1120,12 @@ function keyboardOf(options: PickerOptions, t: Translate): InlineKeyboard {
   return [...rows, extras];
 }
 
+/** The open question asks for a lift of the register (not a project, nor a project's lift). */
+function asksForElevator(conversation: ConversationRow): boolean {
+  const parsed = pickerOptionsSchema.safeParse(conversation.options);
+  return parsed.success && parsed.data.list === "elevators";
+}
+
 /** Asks "which lift / project?" and opens (or replaces) the sender's question. */
 async function ask(
   step: IntakeStep,
@@ -1123,10 +1155,18 @@ async function ask(
           ? t("askLift")
           : t("askLiftNoMatch"));
   let clearMessageId = question.clearMessageId;
-  if (clearMessageId === undefined && question.replaces && !question.replaces.closedAt) {
-    // A newer question replaces the open one: its buttons go away.
-    const old = await selectOutbound(step.tx, question.replaces.promptOutboundId);
-    if (old?.tgMessageId) clearMessageId = old.tgMessageId;
+  let callbackId = question.callbackId;
+  if (
+    clearMessageId === undefined &&
+    question.replaces &&
+    !question.replaces.closedAt &&
+    question.replaces.promptOutboundId !== causeId(...question.cause)
+  ) {
+    // A newer question replaces the open one: it leaves the chat (or is never sent).
+    const retired = await retireQuestion(step.tx, question.replaces.promptOutboundId);
+    clearMessageId = retired.messageId;
+    // A press whose answer was withdrawn unsent is answered by this one (its spinner stops).
+    callbackId ??= retired.callbackId;
   }
   await queueMessage(step.tx, {
     cause: question.cause,
@@ -1134,7 +1174,7 @@ async function ask(
     text: question.lead ? `${question.lead}\n${body}` : body,
     keyboard: keyboardOf(question.options, t),
     ...(question.replyTo ? { replyTo: question.replyTo } : {}),
-    ...(question.callbackId ? { callbackId: question.callbackId } : {}),
+    ...(callbackId ? { callbackId } : {}),
     ...(clearMessageId ? { clearMessageId } : {}),
   });
   await saveConversation(step.tx, {
@@ -1167,12 +1207,29 @@ async function searchAnswer(
           servicedOn: servicedOn(step, chat),
         })
       : [];
+  await dropAnswer(step, chat, message);
+  // The bot answers the words where they stay (a group); in a private chat they leave.
+  const kept = chat.kind === "private" ? undefined : message.message_id;
   if (matches.length === 0) {
+    // "Not found" is the open question now: the next answer takes it away with the earlier
+    // "write the address" (Max 2026-12-20: the bot's earlier messages were left behind).
+    const retired = await retireQuestion(step.tx, conversation.promptOutboundId);
     await queueMessage(step.tx, {
       cause,
       tgChatId: chat.tgChatId,
-      replyTo: message.message_id,
       text: sender.t("searchNone"),
+      ...(kept ? { replyTo: kept } : {}),
+      ...(retired.messageId ? { clearMessageId: retired.messageId } : {}),
+    });
+    await saveConversation(step.tx, {
+      chatId: chat.id,
+      tgUserId: sender.link.tgUserId,
+      step: "search",
+      rootMessageId: conversation.rootMessageId,
+      options: conversation.options,
+      promptOutboundId: causeId(...cause),
+      expiresAt: new Date(step.now.getTime() + QUESTION_MS),
+      at: step.now,
     });
     return;
   }
@@ -1186,8 +1243,25 @@ async function searchAnswer(
         label: [m.internalCode, m.label].filter(Boolean).join(" · ").slice(0, 200),
       })),
     },
-    replyTo: message.message_id,
+    ...(kept ? { replyTo: kept } : {}),
     lead: null,
+    replaces: conversation,
+  });
+}
+
+/**
+ * In a private chat, the person's typed reply to the bot (the search words, "без лифта") is
+ * not kept as a report: it leaves the chat with the question it answered (Max 2026-12-20).
+ * A group keeps everyone's messages until the visit's cleanup.
+ */
+async function dropAnswer(step: IntakeStep, chat: ChatRow, message: TgMessage): Promise<void> {
+  if (chat.kind !== "private") return;
+  await queueMessage(step.tx, {
+    cause: ["drop-answer", message.chat.id, message.message_id],
+    tgChatId: chat.tgChatId,
+    text: "-",
+    toast: true,
+    clearMessageId: message.message_id,
   });
 }
 
@@ -1235,8 +1309,7 @@ async function answerQuestion(
   const root = await selectMessage(tx, conversation.rootMessageId);
   let clearMessageId = press?.clearMessageId;
   if (!clearMessageId) {
-    const prompt = await selectOutbound(tx, conversation.promptOutboundId);
-    if (prompt?.tgMessageId) clearMessageId = prompt.tgMessageId;
+    clearMessageId = (await retireQuestion(tx, conversation.promptOutboundId)).messageId;
   }
   const cause = press ? ["cb", press.callbackId] : ["answered", conversation.promptOutboundId];
   if (target.kind === "elevator" && root) {

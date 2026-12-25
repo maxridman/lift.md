@@ -1,6 +1,6 @@
 "use client";
 
-import { Download, RefreshCw } from "lucide-react";
+import { Download, RefreshCw, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { type ReactNode, useMemo, useState } from "react";
 
@@ -23,6 +23,7 @@ import {
   StatusBadge,
   useActionRunner,
   useTableUrlState,
+  useToast,
 } from "@/ui";
 
 import { type CloseBlockers, closeBlocked } from "../close-blockers";
@@ -30,6 +31,7 @@ import type { getPeriodChecklist } from "../service/checklist";
 import type { GenerationResult } from "../service/generate";
 import type { StatementReviewRow } from "../service/statements";
 import { ApproveButton } from "./approve-button";
+import { DiscardDraftsButton, DiscardDraftsDialog } from "./discard-drafts";
 import { CloseMonthButton, ReopenMonthButton } from "./period-actions";
 import { REVIEW_FILTERS, type ReviewFilter, reviewTableDef } from "./table-defs";
 
@@ -105,6 +107,7 @@ export function MonthScreen({
   invoices,
   comparisonHref,
   pdfZipHref,
+  discard,
 }: {
   checklist: MonthChecklist;
   rows: StatementReviewRow[];
@@ -127,13 +130,17 @@ export function MonthScreen({
   comparisonHref?: string;
   /** Every statement PDF of the month as one ZIP, with billing.read. */
   pdfZipHref?: string;
+  /** Deletes drafts (ADR-104), with the generate permission. */
+  discard?: Action;
 }) {
   const t = useTranslations("billing");
   const tn = useTranslations("nav");
   const locale = useLocale() as UiLocale;
   const run = useActionRunner();
+  const toast = useToast();
   const to = useTranslations("billing.month.outcome");
   const [busy, setBusy] = useState(false);
+  const [toDiscard, setToDiscard] = useState<string[] | null>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const summary = (data: unknown) => generationSummary(to, data as GenerationResult);
   const [state, setState] = useTableUrlState(reviewTableDef);
@@ -186,6 +193,13 @@ export function MonthScreen({
     } finally {
       setBusy(false);
     }
+  };
+
+  // Approved statements among the ticked ones are left out: only drafts can be deleted.
+  const onDiscardSelected = (statementIds: readonly string[]) => {
+    const drafts = rows.filter((r) => r.status === "draft" && statementIds.includes(r.id));
+    if (drafts.length === 0) toast.add({ tone: "info", title: t("discard.noDrafts") });
+    else setToDiscard(drafts.map((r) => r.id));
   };
 
   const columns: DataTableColumn<StatementReviewRow>[] = [
@@ -346,6 +360,9 @@ export function MonthScreen({
                     approve={approve}
                   />
                 ) : null}
+                {discard && s.drafts > 0 ? (
+                  <DiscardDraftsButton month={checklist.month} count={s.drafts} discard={discard} />
+                ) : null}
                 {close && closeBlockers && s.statements > 0 ? (
                   <CloseMonthButton
                     month={checklist.month}
@@ -482,6 +499,17 @@ export function MonthScreen({
                     icon: <RefreshCw />,
                     onRun: (ids) => void onGenerateSelected(ids),
                   },
+                  ...(discard
+                    ? [
+                        {
+                          id: "discard-selected",
+                          label: t("discard.selected"),
+                          icon: <Trash2 />,
+                          tone: "danger" as const,
+                          onRun: (ids: readonly string[]) => onDiscardSelected(ids),
+                        },
+                      ]
+                    : []),
                 ]
               : []
           }
@@ -509,6 +537,16 @@ export function MonthScreen({
             />
           }
         />
+        {discard ? (
+          <DiscardDraftsDialog
+            open={toDiscard !== null}
+            onOpenChange={(open) => (open ? undefined : setToDiscard(null))}
+            month={checklist.month}
+            statementIds={toDiscard ?? undefined}
+            count={toDiscard?.length ?? 0}
+            discard={discard}
+          />
+        ) : null}
         {s.live > 0 || s.statements > 0 ? invoices : null}
       </div>
     </>

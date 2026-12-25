@@ -235,6 +235,8 @@ export const fileAccess: FileAccess = {
   register: "register.import",
   // Lift photos (2026-12-14): seen by everyone who reads the register.
   liftphoto: "register.read",
+  // Contract files (ADR-101): office roles, not field roles.
+  contracts: "register.contract.files.read",
   // Statement PDFs (M2 phase 8).
   billing: "billing.read",
   // Project and task files (M4 phase 2).

@@ -103,6 +103,27 @@ test("the accountant generates a month and reviews a statement", async ({ page }
   await expect(page.getByText("Line added").first()).toBeVisible();
   await expect(page.getByText("Night call-out").first()).toBeVisible();
 
+  // ADR-104: another amount for this month, then back to the computed one.
+  await page.getByRole("button", { name: `Change amount, ${seeded.internalCode}` }).click();
+  const amount = page.getByRole("dialog");
+  await amount.getByRole("textbox", { name: /New amount/ }).fill("1200");
+  await amount.getByRole("textbox", { name: /Reason/ }).fill("Agreed for this month");
+  await axe(page);
+  await amount.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Amount changed").first()).toBeVisible();
+  const back = page.getByRole("button", {
+    name: `Back to the computed amount, ${seeded.internalCode}`,
+  });
+  await expect(page.getByText("1 200,00").first()).toBeVisible();
+  await back.click();
+  const reset = page.getByRole("alertdialog").or(page.getByRole("dialog"));
+  await reset.getByRole("textbox").fill("Entered by mistake");
+  await reset.getByRole("button", { name: "Use computed amount" }).click();
+  await expect(page.getByText("Computed amount is back").first()).toBeVisible();
+  await expect(back).toBeHidden();
+  // The history card follows without a reload.
+  await expect(page.getByTestId("entity-history").getByText("Entered by mistake")).toBeVisible();
+
   // The month can't close while a draft is open.
   await page.goto(`/en/billing/periods/${MONTH}`);
   await expect(page.getByRole("button", { name: "Close month" })).toBeDisabled();

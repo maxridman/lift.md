@@ -126,9 +126,6 @@ CREATE TABLE register.building (
   address_line  text NOT NULL,                            -- 'str. Dacia 23'
   locality      text NOT NULL DEFAULT 'Chișinău',
   district      text,
-  code_area     text NOT NULL DEFAULT 'CH' REFERENCES register.code_area(code), -- ADR-094
-  code_no       integer NOT NULL UNIQUE DEFAULT nextval('register.building_code_seq'), -- from 1001
-  next_elevator_no smallint NOT NULL DEFAULT 1,           -- the next elevator's number in its code
   lat numeric(9,6), lon numeric(9,6),                     -- the building's map pin (ADR-071); both or neither
   location_source text,             -- 'geocoded','manual','field','import' (migration 0069)
   location_precision text,          -- 'exact','house','street','locality'
@@ -157,7 +154,7 @@ CREATE TABLE register.elevator (
   id               uuid PRIMARY KEY,
   building_id      uuid NOT NULL REFERENCES register.building(id),
   kind             register.equipment_kind NOT NULL DEFAULT 'passenger_elevator',
-  internal_code    text NOT NULL UNIQUE,                  -- 'BO 1234 P 2' (ADR-094), printed on stickers and statements
+  internal_code    text NOT NULL UNIQUE,                  -- 'L10001' (ADR-102), printed on stickers and statements
   code_sort        bigint GENERATED ALWAYS AS (building no * 1000 + number in building) STORED,
   entrance         text,                                  -- 'scara 2' / 'подъезд 2'
   registration_no  text,                                  -- state technical supervision number, if any
@@ -208,7 +205,7 @@ CREATE TABLE register.contract (
   idle_fee_policy     register.idle_fee_policy NOT NULL DEFAULT 'pro_rata_calendar_days',
   idle_fee_params     jsonb NOT NULL DEFAULT '{}'::jsonb,   -- validated by Zod per policy
   status              text NOT NULL DEFAULT 'active' CHECK (status IN ('draft','active','terminated')),
-  scan_file_id        uuid,                                 -- documents.file
+  scan_file_id        uuid,                                 -- never written; superseded by register.contract_file (ADR-101), dropped in a later release (delete-zone)
   created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
   created_by uuid NOT NULL, updated_by uuid NOT NULL,
   CHECK (
@@ -218,6 +215,21 @@ CREATE TABLE register.contract (
   )
 );
 CREATE INDEX contract_client_idx ON register.contract (client_id);
+
+CREATE TABLE register.contract_file (                       -- signed copy and other versions of a contract (ADR-101, migration 0106)
+  file_id         uuid PRIMARY KEY,                         -- documents.file, owner module 'contracts'; FK by hand; a file belongs to one contract only
+  contract_id     uuid NOT NULL REFERENCES register.contract(id),
+  is_signed_copy  boolean NOT NULL DEFAULT false,
+  created_at      timestamptz NOT NULL,                     -- set by the service clock
+  created_by      uuid NOT NULL,                            -- identity.user, FK by hand
+  removed_at      timestamptz,                              -- soft remove; the file stays stored
+  removed_by      uuid,                                     -- identity.user, FK by hand
+  CHECK ((removed_at IS NULL) = (removed_by IS NULL))       -- contract_file_removed_ck
+);
+-- contract_file_contract_idx (contract_id) WHERE removed_at IS NULL; plain indexes on created_by and removed_by (partial).
+-- contract_file_one_signed_uq: UNIQUE (contract_id) WHERE is_signed_copy AND removed_at IS NULL (one signed copy per contract).
+-- A servicing contract that is not terminated and has no live file shows "No contract file" (orange) on client and elevator lists;
+-- a draft one shows "Not in acts" and is never billed (billing reads status <> 'draft').
 
 CREATE TABLE register.contract_unit (                       -- an elevator covered by a contract
   id               uuid PRIMARY KEY,
@@ -248,7 +260,7 @@ Design decisions: `register.contract` also has `UNIQUE (id, client_id)` so billi
 
 **Built in M1 phase 8** (migrations `0010` generated, `0011` hand-written: exclusion constraints and the `created_by`/`updated_by` FKs to `identity."user"`, which have no indexes since nothing looks rows up by author). Additions to the DDL above:
 - `contract.validity` and `contract_unit.coverage` also refuse an open lower bound (`NOT lower_inf`); `contract` has `contract_kind_ck`, `contract_status_ck` and `UNIQUE (id, client_id)` (`contract_id_client_uq`).
-- `elevator.internal_code` is set once at creation as area, building number, kind letter and the building's `next_elevator_no` ([ADR-094](DECISIONS.md#adr-094), migrations `0095`, `0096`; `elevator_code_ck`: `^[A-Z]{2} [1-9][0-9]{3,5} [PCFETX] [1-9][0-9]{0,2}$`). `register.code_area (code PK ^[A-Z]{2}$, name, localities text[])` lists the areas; a building with no area chosen takes the one listing its locality, else MD. Until M1 phase 8's codes were replaced they came from `register.elevator_code_seq` (`L-000123`, dropped in `0096`); `client.legal_name` is 1 to 300 characters (`client_legal_name_ck`).
+- `elevator.internal_code` is set once at creation as the kind's letter (L elevator, P platform, E escalator, T travelator, X other) and the next value of `register.elevator_no_seq` (from 10001), never changed ([ADR-102](DECISIONS.md#adr-102), migration `0107_elevator_ids`; `elevator_code_ck`: `^[LEPTX][1-9][0-9]{4}$`; `code_sort` is the number). Migration `0107` dropped `register.code_area`, `building.code_area`, `code_no`, `next_elevator_no` and `building_code_seq` of ADR-094 (migrations `0095`, `0096`), before any real elevator existed.
 - Indexes on every FK column (`client_bank_account_client_idx`, `client_contact_client_idx`, `contract_unit_elevator_idx`, `fee_version_unit_idx`).
 - `contract.idle_fee_params` keeps `perDayBani` as a digit string (JSON can't hold a bigint).
 - IBANs are unique across archived rows too: an IBAN once recorded stays with its client.
@@ -443,6 +455,8 @@ CREATE TABLE billing.billing_period (
 **Built in M2 phase 10 (migration `0027`, [ADR-054](DECISIONS.md#adr-054), differs from the design below):** `billing.efactura_submission` is one row per **invoice version** (`invoice_id` unique, FK `billing.invoice`), not per statement version, and has no idempotency key (our invoice id is the e-Factura reference): `gateway` (`soap`/`fake`), `state` (`queued`, `in_flight`, `unknown`, `draft_created`, `signed`, `rejected`, `failed`), `attempts >= 0`, `claimed_at` (fencing token), `last_post_at`, `posted_unconfirmed`, `next_attempt_at`, `seria` and `number` (set together, once; required from `draft_created`), `efactura_status`, `last_error` (1 to 500), `requested_by` (FK `identity."user"`), `created_*`/`updated_at`. Partial index `efactura_submission_due_idx (next_attempt_at)` on the open states. Trigger `guard_efactura_submission`: id, invoice, gateway, requester and `created_at` frozen; `attempts` never decreases except `failed -> queued`; `signed` and `rejected` are final; `failed` only goes back to `queued`. `lift_app` has no `DELETE`. Writers take the period key shared (`lockPeriodsShared`), then the submission, then the invoice; versions are locked in id order.
 
 **Built in M2 phase 9 (migration `0026`, [ADR-053](DECISIONS.md#adr-053)):** `billing.manual_charge(id, contract_id, period_month, elevator_id, description, quantity numeric(12,3), unit, unit_price_bani, reason, created_by, created_at, removed_at, removed_by, remove_reason)` with FKs to `register.contract`, `register.elevator`, `identity."user"`; checks on month day 1, text lengths (reason 5 to 500), `quantity > 0`, `unit_price_bani >= 0`, removal columns set together; trigger `guard_manual_charge` (only the removal columns change, once); partial index `(contract_id, period_month) WHERE removed_at IS NULL`. `statement_line` gains `source_type = 'manual_charge'` and `statement_line_manual_ck` (a manual line has an elevator and a manual-charge source).
+
+**Amounts set by hand (migration `0109`, [ADR-104](DECISIONS.md#adr-104)):** `billing.fee_override(id, contract_id, contract_unit_id, period_month, amount_bani, reason, created_by, created_at, removed_at, removed_by, remove_reason)` with FKs to `register.contract`, `register.contract_unit`, `identity."user"`; checks on month day 1, `amount_bani >= 0`, reason 5 to 500, removal columns set together; one active row per unit and month (`fee_override_active_uq`, partial); trigger `guard_fee_override` (only the removal columns change, once); partial index `(contract_id, period_month) WHERE removed_at IS NULL`. The fee line keeps `source_type = 'contract_unit'`; its `calculation.override` holds the row's id and the computed amount.
 
 **Built in M2 phase 8 (migration `0024`, [ADR-052](DECISIONS.md#adr-052)):** `billing.company_profile` is a single row (`id smallint = 1`): `legal_name`, `idno char(13)` (`^[0-9]{13}$`), `vat_code`, `office_address`, `legal_address`, `phone`, `email`, `website`, `iban`, `bank_name`, `signer_name`, `updated_at`, `updated_by` (FK `identity."user"`); `lift_app` has `SELECT, INSERT, UPDATE`, no `DELETE`. Approval reserves statement numbers in batches from `doc_sequence` (`next_value = next_value + n RETURNING next_value - n`), sets the version `approved` with its snapshot, supersedes the old live version, and sets `statement.number` (once), dates, `live_version_id` and `total_bani`. `pdf_file_id` is set once by the worker (`WHERE pdf_file_id IS NULL`).
 
@@ -849,6 +863,8 @@ CREATE TABLE platform.integration_credential (
 
 **Built in CRM revision 2, T1 (migration `0086_telegram_answers_question`, [ADR-087](DECISIONS.md#adr-087)):** `telegram.message.answers_question` boolean, default false: a typed answer to "which elevator?" (an address, or a code alone). Such a message only picks the elevator; the structurer, the stop reason and the visit's words skip it.
 
+**Built for the bot's private-chat fixes (migration `0105_telegram_forwarded`, [ADR-091](DECISIONS.md#adr-091) amendment 2026-12-20):** `telegram.message.forwarded` boolean, default false: the message was forwarded from someone else (Telegram's `forward_origin`), so the bot answers in the sender's own language, not the forwarded words'.
+
 **Built in CRM revision 2, T1 part 2 (migration `0087_servicing_log_false_call_rescue`, [ADR-087](DECISIONS.md#adr-087)):** `servicing.service_log_entry.kind` also takes `false_call` and `rescue` (`service_log_kind_ck`); both count as a visit on site for the roster.
 
 **Built in CRM revision 2, T2 (migration `0088_telegram_visit_close_reasons`, [ADR-088](DECISIONS.md#adr-088)):** `telegram.visit.close_reason` also takes `done`, `needs_parts`, `will_return`, `other` and `rescue` (`visit_close_reason_ck`; `visit_closed_ck`: `closed_by` is set for every reason but `day_end`); new `reminded_at` (the last "visit still open" reminder).
@@ -896,7 +912,7 @@ CREATE TABLE notifications.delivery (
   status          text NOT NULL DEFAULT 'queued' CHECK (status IN ('queued','sent','failed')),
   attempts        int  NOT NULL DEFAULT 0,
   last_error      text,
-  created_at      timestamptz NOT NULL DEFAULT now(),
+  created_at      timestamptz NOT NULL,                     -- set by the service clock
   sent_at         timestamptz
 );
 CREATE INDEX delivery_queued_idx ON notifications.delivery (created_at) WHERE status = 'queued';
@@ -1079,7 +1095,7 @@ Schema `suggestions`, written only by `src/modules/suggestions/db/`. `lift_app` 
 
 | Table | Columns | Rules |
 |---|---|---|
-| `request` | `id`, `number` (identity, unique, shown as #N), `kind` (`feature`, `change`), `page_path` and `page_label` (the window it came from, optional), `title` (3 to 200), `current_text`, `proposal_text` (up to 4000), `benefit_text`, `urgency` (`low`, `normal`, `high`), `status` (`new`, `review`, `planned`, `in_progress`, `done`, `declined`, `duplicate`), `planned_version` (up to 40), `decline_reason` (up to 500), `duplicate_of` → request, `author_id`, `author_role`, `version`, `created_at`, `updated_by/at` | `decline_reason` exactly when declined (`request_declined_ck`); `duplicate_of` exactly when duplicate and never itself; indexes by status and by author; never removed |
+| `request` | `id`, `number` (identity, unique, shown as #N), `kind` (`bug`, `feature`, `change`; `bug` since migration `0108`: an error report, whose `current_text` is required in Zod and means "what happened", `proposal_text` "what should have happened", `benefit_text` "steps to repeat it"), `page_path` and `page_label` (the window it came from, optional), `title` (3 to 200), `current_text`, `proposal_text` (up to 4000), `benefit_text`, `urgency` (`low`, `normal`, `high`), `status` (`new`, `review`, `planned`, `in_progress`, `done`, `declined`, `duplicate`), `planned_version` (up to 40), `decline_reason` (up to 500), `duplicate_of` → request, `author_id`, `author_role`, `version`, `created_at`, `updated_by/at` | `decline_reason` exactly when declined (`request_declined_ck`); `duplicate_of` exactly when duplicate and never itself; indexes by status and by author; never removed |
 | `comment` | `id`, `request_id` → request, `author_id`, `body` (1 to 2000), `created_at` | only the author and managers write; never edited or removed |
 | `vote` | `request_id` → request, `user_id`, `created_at`; PK (`request_id`, `user_id`) | one support per person; removed when taken back; the service refuses a vote on one's own request. User and `duplicate_of` FKs have no index of their own: users and requests are never removed |
 | `attachment` | `file_id` (PK, a `documents.file` id, no cross-schema FK), `request_id` → request | a file belongs to one request |
@@ -1223,7 +1239,7 @@ Delete moves a folder, its subfolders and their entries to the bin with one time
 | `billing.v_public_receivable` | statement_id, client_id, contract_id, period_month, due_date (effective, after approved deferrals), total_bani, paid_bani, outstanding_bani, overpaid_bani, payment_status, receivable_id, department (`0084`, ADR-085) | statements with a live version and receivables added by hand not voided (since `0084`); built on `billing.v_item` |
 | `billing.v_public_client_credit` | client_id, unallocated_bani | per client, non-voided payments minus active allocations |
 | `billing.v_public_period` | month, status, closed_at, reopen_count | billing months |
-| `billing.v_public_statement_state` | statement_id, period_month, version_status, inputs_stale, needs_regeneration | every statement with its latest version's status |
+| `billing.v_public_statement_state` | statement_id, period_month, version_status, inputs_stale, needs_regeneration | every statement with its latest version's status, `cancelled` versions skipped (`0109`) |
 | `billing.v_public_efactura_problem` | state, n | submissions failed, rejected or unknown |
 | `billing.v_public_vat_rule` | building_type, line_kind, treatment, rate_bp, valid_from, valid_until | VAT rules |
 | `servicing.v_public_idle_period` | id, elevator_id, from_day, until_day, status, affects_fee | not deleted |

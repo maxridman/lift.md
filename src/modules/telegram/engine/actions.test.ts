@@ -8,6 +8,7 @@ import {
   needsDetail,
   parsePart,
   proposalFor,
+  saysNoLift,
   saysStopped,
   saysNoPower,
   saysRescue,
@@ -241,5 +242,43 @@ describe("saysStopped (how technicians write it, Max's group 2026-12-14)", () =>
     "",
   ])("hears no stop in %s", (text) => {
     expect(saysStopped(text)).toBe(false);
+  });
+});
+
+describe("saysNoLift (a report about no elevator, Max 2026-12-20)", () => {
+  it.each([
+    "Просто запчасть",
+    "просто запчасть.",
+    "запчасти",
+    "без лифта",
+    "Не лифт",
+    "это деталь для склада",
+    "на склад",
+    "Nu e un lift",
+    "fără lift",
+    "doar piesă",
+    "piesă de schimb",
+    "pentru depozit",
+    "no elevator",
+    "just a spare part",
+  ])("takes %j as no elevator", (text) => {
+    expect(saysNoLift(text)).toBe(true);
+  });
+
+  it.each([
+    "Ismail 15 нужна запчасть",
+    "Dacia 40, piesă de schimb pentru ușă",
+    "Только запчасть нужна на Ismail",
+    "это запчасть для Dacia 5",
+    "на складская 12",
+    "in depozit 3",
+    "no lift power",
+    "не лифтёр",
+    "Cuza Vodă 9",
+    "лифт стоит",
+    "",
+    `без лифта ${"x".repeat(80)}`,
+  ])("does not take %j", (text) => {
+    expect(saysNoLift(text)).toBe(false);
   });
 });

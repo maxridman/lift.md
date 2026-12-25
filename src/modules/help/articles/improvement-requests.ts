@@ -23,6 +23,10 @@ export const improvementRequests: HelpArticle = {
         },
         { label: "Поиск", text: "Ищет по номеру, названию, окну или автору." },
         {
+          label: "Тип",
+          text: "Фильтр по типу: «Ошибка», «Новая Функция», «Изменение Окна». Ошибки удобно смотреть первыми: у них есть шаги, как повторить.",
+        },
+        {
           label: "Поддержка",
           text: "Сколько сотрудников поддержали запрос. Список отсортирован так, что самые поддержанные выше.",
         },
@@ -86,6 +90,10 @@ export const improvementRequests: HelpArticle = {
         },
         { label: "Căutare", text: "Caută după număr, titlu, fereastră sau autor." },
         {
+          label: "Tip",
+          text: "Filtru după tip: „Eroare”, „Funcție Nouă”, „Schimbare De Fereastră”. Erorile e bine să le vedeți primele: au pașii pentru a le repeta.",
+        },
+        {
           label: "Susținere",
           text: "Câți angajați au susținut cererea. Cele mai susținute sunt sus.",
         },
@@ -148,6 +156,10 @@ export const improvementRequests: HelpArticle = {
           text: "The requests by stage. The number beside each shows how many are at that stage. Closed holds done, declined and duplicate requests.",
         },
         { label: "Search", text: "Searches by number, title, window or author." },
+        {
+          label: "Kind",
+          text: "Filter by kind: “Error”, “New Feature”, “Change to a Window”. Look at errors first: they come with the steps to repeat them.",
+        },
         {
           label: "Support",
           text: "How many staff members support the request. The most supported are at the top.",

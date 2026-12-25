@@ -125,14 +125,6 @@ const buildingFields = {
   addressLine: z.string().trim().min(1).max(300),
   locality: z.string().trim().min(1).max(120).default("Chișinău"),
   district: optionalText(120),
-  /** Two letters that open its elevators' codes (BO, CE...); empty picks one from the locality. */
-  codeArea: z
-    .string()
-    .trim()
-    .toUpperCase()
-    .regex(/^([A-Z]{2})?$/)
-    .optional()
-    .transform((v) => v || undefined),
 };
 export const createBuildingSchema = z.object({
   clientId: z.uuid(),
@@ -252,6 +244,8 @@ export const setMonthlyFeeSchema = z.object({
   /** First month the fee applies, "YYYY-MM". */
   fromMonth: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
   monthlyFeeBani: baniSchema,
+  /** Kept in the audit row when the caller asks for one (billing, ADR-104). */
+  reason: z.string().trim().min(5).max(500).optional(),
 });
 export const terminateContractSchema = z.object({
   contractId: z.uuid(),

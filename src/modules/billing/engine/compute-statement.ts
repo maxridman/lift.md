@@ -16,6 +16,7 @@ import {
   ENGINE_VERSION,
   type IdlePolicy,
   type LineKind,
+  type StatementFeeOverride,
   type StatementInput,
   type StatementLineDraft,
   type StatementResult,
@@ -85,6 +86,8 @@ export function computeStatement(input: StatementInput): StatementResult {
   if (unitsByElevator.size !== input.units.length)
     throw new RangeError("an elevator is on two units");
 
+  const overrides = overridesByUnit(input);
+
   const feeLines: Omit<StatementLineDraft, "lineNo">[] = [];
   for (const unit of [...input.units].sort(
     (a, b) =>
@@ -112,8 +115,16 @@ export function computeStatement(input: StatementInput): StatementResult {
     const billableDays = coveredDays - idleDays;
     const fee = unit.monthlyFeeBani;
     const base = roundDiv(fee * BigInt(coveredDays), BigInt(days));
-    const net = applyPolicy(input.contract.idlePolicy, { fee, base, days, billableDays, idleDays });
-    if (fee === 0n) warn("ZERO_FEE", unit.contractUnitId);
+    const computed = applyPolicy(input.contract.idlePolicy, {
+      fee,
+      base,
+      days,
+      billableDays,
+      idleDays,
+    });
+    const override = overrides.get(unit.contractUnitId);
+    const net = override ? override.amountBani : computed;
+    if (fee === 0n && !override) warn("ZERO_FEE", unit.contractUnitId);
     if (billableDays === 0) warn("FULLY_IDLE", unit.contractUnitId);
     const rule = vat(unit.building.type, "service_fee", unit.contractUnitId);
     feeLines.push({
@@ -144,6 +155,7 @@ export function computeStatement(input: StatementInput): StatementResult {
           to: toIso(s.end),
           days: length(s),
         })),
+        ...(override ? { override: { id: override.id, computedBani: computed.toString() } } : {}),
       },
     });
   }
@@ -221,6 +233,21 @@ export function computeStatement(input: StatementInput): StatementResult {
     inputsHash: inputsHash(input),
     warnings: warnings.sort((a, b) => compare(a.code, b.code) || compare(a.ref, b.ref)),
   };
+}
+
+/** The amounts set by hand, by contract unit; throws on what the service must not pass. */
+function overridesByUnit(input: StatementInput): Map<string, StatementFeeOverride> {
+  const units = new Set(input.units.map((u) => u.contractUnitId));
+  const byUnit = new Map<string, StatementFeeOverride>();
+  for (const o of input.feeOverrides ?? []) {
+    if (o.amountBani < 0n) throw new RangeError("negative amount set by hand");
+    if (!units.has(o.contractUnitId)) {
+      throw new RangeError(`amount ${o.id} is for a unit not on this contract`);
+    }
+    if (byUnit.has(o.contractUnitId)) throw new RangeError("a unit has two amounts set by hand");
+    byUnit.set(o.contractUnitId, o);
+  }
+  return byUnit;
 }
 
 function applyPolicy(

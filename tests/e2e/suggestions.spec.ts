@@ -6,8 +6,10 @@ import { freshFirstAdmin, setPasswordFromLink, signIn } from "./support/auth-db"
 /**
  * Improvement requests (ADR-100, criterion 6): a request sent from a
  * window's Help tab carries that window, and the Global Admin moves it
- * to Planned from Administration > Improvement Requests. Support and the
- * author's notices are covered by integration `suggestions.test.ts`.
+ * to Planned from Administration > Improvement Requests. "Report an Error"
+ * opens the same form as an error report, which must say what happened.
+ * Support and the author's notices are covered by integration
+ * `suggestions.test.ts`.
  */
 test.skip(!process.env.E2E_AUTH, "needs a migrated database and the auth environment");
 
@@ -64,4 +66,26 @@ test("a request from a Help tab reaches the Global Admin's plan", async ({ page 
   await expect(page.getByRole("link", { name: title })).toBeVisible();
   await expect(page.getByRole("button", { name: "Copy as Task List" })).toBeVisible();
   await axe(page);
+
+  await page.goto("/en/servicing/board?help=1");
+  await page.getByTestId("help-report-bug").click();
+  await expect(page).toHaveURL(/\/en\/suggestions\?new=1.*kind=bug/);
+  const bug = page.getByRole("dialog");
+  await bug.getByRole("textbox", { name: /^Short title/ }).fill(`Board total is 0 ${stamp}`);
+  await bug.getByRole("textbox", { name: /^What should have happened/ }).fill("The real total.");
+  await bug.getByRole("button", { name: "Send" }).click();
+  // "What happened" is required for an error report.
+  await expect(bug.getByRole("textbox", { name: /^What happened/ })).toHaveAttribute(
+    "aria-invalid",
+    "true",
+  );
+  await bug.getByRole("textbox", { name: /^What happened/ }).fill("The month total shows 0.");
+  await bug.getByRole("textbox", { name: /^Steps to repeat it/ }).fill("Open the board.");
+  await axe(page);
+  await bug.getByRole("button", { name: "Send" }).click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: `Board total is 0 ${stamp}` }),
+  ).toBeVisible();
+  await expect(page.getByRole("main").getByText("Error", { exact: true })).toBeVisible();
+  await expect(page.getByText("The month total shows 0.")).toBeVisible();
 });

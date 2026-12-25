@@ -6,7 +6,7 @@ export const contracts: HelpArticle = {
   section: "register",
   routes: ["/register/contracts/[id]"],
   permissions: ["register.read"],
-  related: ["clients", "elevators", "billing-periods", "elevator-board"],
+  related: ["contract-files", "clients", "elevators", "billing-periods", "elevator-board"],
   screenshots: ["contract", "history"],
   text: {
     ru: {
@@ -54,6 +54,14 @@ export const contracts: HelpArticle = {
         { label: "История", text: "Кто и когда менял договор и лифты по нему." },
       ],
       howTo: [
+        {
+          title: "Как прикрепить файл договора",
+          steps: [
+            "В карточке «Документы» нажмите «Добавить файлы» и выберите подписанный экземпляр (PDF) или другую версию.",
+            "Звёздочка в строке файла делает его подписанным экземпляром. Оранжевое «Нет файла договора» пропадает, как только у договора есть файл.",
+          ],
+          note: "Подробнее — в статье «Файлы договоров».",
+        },
         {
           title: "Как добавить лифт в договор и задать оплату",
           steps: [
@@ -155,6 +163,14 @@ export const contracts: HelpArticle = {
       ],
       howTo: [
         {
+          title: "Cum atașați fișierul contractului",
+          steps: [
+            "În cardul Documente apăsați „Adăugați fișiere” și alegeți exemplarul semnat (PDF) sau altă versiune.",
+            "Steluța din rândul fișierului îl face exemplar semnat. Mesajul portocaliu „Lipsește fișierul contractului” dispare imediat ce contractul are un fișier.",
+          ],
+          note: "Detalii în articolul „Fișierele Contractelor”.",
+        },
+        {
           title: "Cum adăugați un ascensor în contract și stabiliți plata",
           steps: [
             "Apăsați „Adaugă ascensor”, alegeți ascensorul clientului și ziua din care e acoperit. Sfârșitul poate rămâne gol.",
@@ -251,6 +267,14 @@ export const contracts: HelpArticle = {
         { label: "History", text: "Who changed the contract and its elevators, and when." },
       ],
       howTo: [
+        {
+          title: "How to attach the contract file",
+          steps: [
+            'In the Documents card press "Add files" and choose the signed copy (PDF) or another version.',
+            'The star on a file\'s row makes it the signed copy. The orange "Contract file missing" goes away as soon as the contract has a file.',
+          ],
+          note: 'More in the "Contract Files" article.',
+        },
         {
           title: "How to add an elevator to the contract and set its fee",
           steps: [

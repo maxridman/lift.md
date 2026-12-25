@@ -360,6 +360,64 @@ describe("billing engine edges", () => {
     ).not.toBe(inputsHash(input()));
   });
 
+  it("bills the amount set by hand for a unit, with VAT on it, whatever the stopped days say", () => {
+    const over = { id: uuid(801), contractUnitId: uuid(101), amountBani: 100_000n };
+    const u = unit(1, "commercial", 135_000n);
+    const r = computeStatement(
+      input({
+        units: [u],
+        idlePeriods: [
+          {
+            id: uuid(601),
+            elevatorId: u.elevatorId,
+            range: { from: "2027-03-01", to: "2027-03-11" },
+          },
+        ],
+        feeOverrides: [{ ...over, contractUnitId: u.contractUnitId }],
+      }),
+    );
+    expect(r.lines).toHaveLength(1);
+    expect(r.lines[0]).toMatchObject({
+      kind: "service_fee",
+      unitPriceBani: 100_000n,
+      netBani: 100_000n,
+      vatBani: 20_000n,
+      totalBani: 120_000n,
+      // 1 350 lei x 21 / 31, what the line would be without the override.
+      calculation: { idleDays: 10, override: { id: uuid(801), computedBani: "91452" } },
+    });
+    expect(r.totalBani).toBe(120_000n);
+  });
+
+  it("takes zero by hand as a free month, not as a missing fee", () => {
+    const u = unit(1, "commercial", 0n);
+    const free = computeStatement(
+      input({
+        units: [u],
+        feeOverrides: [{ id: uuid(802), contractUnitId: u.contractUnitId, amountBani: 0n }],
+      }),
+    );
+    expect(free.totalBani).toBe(0n);
+    expect(free.warnings.map((w) => w.code)).not.toContain("ZERO_FEE");
+    expect(computeStatement(input({ units: [u] })).warnings.map((w) => w.code)).toContain(
+      "ZERO_FEE",
+    );
+  });
+
+  it("refuses an amount set by hand that is negative, repeated or for another contract", () => {
+    const u = unit(1, "commercial", 1000n);
+    const over = { id: uuid(803), contractUnitId: u.contractUnitId, amountBani: 1n };
+    const run = (feeOverrides: StatementInput["feeOverrides"]) => () =>
+      computeStatement(input({ units: [u], feeOverrides }));
+    expect(run([{ ...over, amountBani: -1n }])).toThrow(/negative/);
+    expect(run([over, { ...over, id: uuid(804) }])).toThrow(/two amounts/);
+    expect(run([{ ...over, contractUnitId: uuid(999) }])).toThrow(/not on this contract/);
+  });
+
+  it("keeps the hash of a statement without amounts set by hand", () => {
+    expect(inputsHash(input({ feeOverrides: undefined }))).toBe(inputsHash(input()));
+  });
+
   it("leaves out a unit not covered in the month", () => {
     const u = { ...unit(1, "commercial", 1000n), coverage: { from: "2027-04-01", to: null } };
     expect(computeStatement(input({ units: [u] })).lines).toEqual([]);

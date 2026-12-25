@@ -7,6 +7,7 @@ import { type ReactNode, useState } from "react";
 import { Link } from "@/i18n/navigation";
 import {
   Badge,
+  fileHref,
   Button,
   Card,
   DateText,
@@ -38,6 +39,7 @@ export function ElevatorDetailScreen({
   qrLabel,
   location,
   stop,
+  signedCopy = null,
 }: {
   elevator: ElevatorDetail;
   feesVisible: boolean;
@@ -48,6 +50,8 @@ export function ElevatorDetailScreen({
   location?: ReactNode;
   /** An open stop today (servicing): the lift is out of service, reported or confirmed. */
   stop?: "reported" | "confirmed" | null;
+  /** Its contract's signed copy (ADR-101), for readers of contract files. */
+  signedCopy?: { fileId: string } | null;
 }) {
   const t = useTranslations("register");
   const tn = useTranslations("nav");
@@ -137,9 +141,27 @@ export function ElevatorDetailScreen({
               {
                 label: t("elevator.contract"),
                 value: e.contractId ? (
-                  <Link href={`/register/contracts/${e.contractId}`} className={linkClass}>
-                    {t("contract.titleNumber", { number: e.contractNumber ?? "" })}
-                  </Link>
+                  <span className="flex flex-wrap items-center gap-2">
+                    <Link href={`/register/contracts/${e.contractId}`} className={linkClass}>
+                      {t("contract.titleNumber", { number: e.contractNumber ?? "" })}
+                    </Link>
+                    {signedCopy ? (
+                      <a
+                        href={fileHref(signedCopy.fileId)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={linkClass}
+                      >
+                        {t("contractFiles.elevatorSigned")}
+                      </a>
+                    ) : null}
+                    {e.contractFileMissing ? (
+                      <Badge tone="warning">{t("paperwork.noFile")}</Badge>
+                    ) : null}
+                    {e.draftContract ? (
+                      <Badge tone="warning">{t("paperwork.notInActs")}</Badge>
+                    ) : null}
+                  </span>
                 ) : (
                   t("elevator.noContract")
                 ),

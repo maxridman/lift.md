@@ -2,8 +2,26 @@
  * Improvement requests (ADR-100 part C): what any staff member may ask for,
  * and how the Global Admin moves a request towards an update. Pure: no I/O.
  */
-export const SUGGESTION_KINDS = ["feature", "change"] as const;
+export const SUGGESTION_KINDS = ["bug", "feature", "change"] as const;
 export type SuggestionKind = (typeof SUGGESTION_KINDS)[number];
+
+/** The kind of a request that something in the CRM works wrongly. */
+export const BUG_KIND = "bug" satisfies SuggestionKind;
+
+/**
+ * The three texts of a request mean other things for an error report: what
+ * happened, what should have happened, and the steps that lead to it. Gives
+ * the message keys (under `suggestions`) that name them for this kind.
+ */
+export function textKeys(kind: SuggestionKind): {
+  current: string;
+  proposal: string;
+  benefit: string;
+} {
+  return kind === BUG_KIND
+    ? { current: "bugCurrent", proposal: "bugProposal", benefit: "bugSteps" }
+    : { current: "current", proposal: "proposal", benefit: "benefit" };
+}
 
 export const SUGGESTION_URGENCIES = ["low", "normal", "high"] as const;
 export type SuggestionUrgency = (typeof SUGGESTION_URGENCIES)[number];
@@ -114,6 +132,8 @@ export interface TaskListLabels {
   now: string;
   wanted: string;
   benefit: string;
+  /** The same three lines for an error report (textKeys). */
+  bug: { now: string; wanted: string; steps: string };
   by: string;
   votes: string;
   version: string;
@@ -128,12 +148,16 @@ const oneLine = (text: string) => text.replace(/\s+/g, " ").trim();
 export function taskListText(items: readonly TaskListItem[], labels: TaskListLabels): string {
   const sorted = [...items].sort((a, b) => b.votes - a.votes || a.number - b.number);
   const blocks = sorted.map((r) => {
+    const text =
+      r.kind === BUG_KIND
+        ? { now: labels.bug.now, wanted: labels.bug.wanted, benefit: labels.bug.steps }
+        : labels;
     const lines = [
       `#${r.number} [${labels.kind[r.kind]}] ${oneLine(r.title)}`,
       r.page ? `   ${labels.window}: ${oneLine(r.page)}` : null,
-      r.current ? `   ${labels.now}: ${oneLine(r.current)}` : null,
-      `   ${labels.wanted}: ${oneLine(r.proposal)}`,
-      r.benefit ? `   ${labels.benefit}: ${oneLine(r.benefit)}` : null,
+      r.current ? `   ${text.now}: ${oneLine(r.current)}` : null,
+      `   ${text.wanted}: ${oneLine(r.proposal)}`,
+      r.benefit ? `   ${text.benefit}: ${oneLine(r.benefit)}` : null,
       `   ${labels.by}: ${r.author} · ${labels.urgency[r.urgency]} · ${labels.votes}: ${r.votes}` +
         (r.plannedVersion ? ` · ${labels.version}: ${r.plannedVersion}` : ""),
     ];

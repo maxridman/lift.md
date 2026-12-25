@@ -62,7 +62,9 @@ const SERVICES: Record<string, number> = {
   "audit.searchAudit": 0,
   "audit.auditActors": 0,
   "identity.createUser": 2,
+  "identity.updateUser": 2,
   "identity.resendSetPasswordLink": 2,
+  "identity.sendPasswordReset": 2,
   "register.importTemplate": 0,
   "register.readMapTiles": 0,
   // Help (ADR-100): articles live in code, so the services take no database.
@@ -77,9 +79,10 @@ const NOT_SERVICES: Record<string, string> = {
   "files.allows": "pure engine",
   "audit.isAuditModule": "pure check of a module name for the Audit page filter",
   "tasks.titleFrom": "pure engine",
-  "register.liftCodeIn": "pure engine (elevator code in free text, ADR-094)",
-  "register.withoutLiftCodes": "pure engine (report text without elevator codes, ADR-094)",
-  "register.startParamOfCode": "pure engine (Telegram link to one elevator, ADR-094)",
+  "register.liftCodeIn": "pure engine (elevator code in free text, ADR-102)",
+  "register.liftCodesIn": "pure engine (every elevator ID in free text, ADR-102)",
+  "register.withoutLiftCodes": "pure engine (report text without elevator codes, ADR-102)",
+  "register.startParamOfCode": "pure engine (Telegram link to one elevator, ADR-102)",
   "tasks.compareTasks": "pure engine",
   "tasks.isOverdue": "pure engine",
   "tasks.sendDueReminders":
