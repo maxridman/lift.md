@@ -7,6 +7,7 @@ import { ToastProvider } from "@/ui";
 import { renderWithIntl } from "../../../../tests/utils/render";
 import { RequestScreen, type RequestDetailView } from "./request-screen";
 import { QuotesCard, type QuotesCardProps } from "./quotes-card";
+import { SafetyCard, type SafetyCardProps } from "./safety-card";
 import { RequestsCard } from "./requests-card";
 import { RequestsScreen, type RequestRowView } from "./requests-screen";
 import { itemsSummary } from "./view";
@@ -16,6 +17,24 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }),
   usePathname: () => "/en/procurement/requests",
   useSearchParams: () => new URLSearchParams(),
+}));
+vi.mock("@/ui", async (original) => ({
+  ...(await original<typeof import("@/ui")>()),
+  FileUploader: ({
+    purpose,
+    onChange,
+  }: {
+    purpose: string;
+    onChange: (state: { fileIds: string[]; busy: boolean }) => void;
+  }) => (
+    <button
+      type="button"
+      data-purpose={purpose}
+      onClick={() => onChange({ fileIds: ["0194f1c2-0000-7000-8000-000000000001"], busy: false })}
+    >
+      stub upload
+    </button>
+  ),
 }));
 vi.mock("@/i18n/navigation", async () =>
   (await import("../../../../tests/utils/navigation-mock")).navigationMockFactory(),
@@ -489,5 +508,145 @@ describe("SuppliersScreen and RequestsCard", () => {
   it("summarizes items language-neutrally", () => {
     expect(itemsSummary("Cabin", 1)).toBe("Cabin");
     expect(itemsSummary("Cabin", 3)).toBe("Cabin +2");
+  });
+});
+
+describe("SafetyCard", () => {
+  beforeEach(cleanup);
+  const certificate = { id: ID, name: "CE lock.pdf", mimeType: "application/pdf", sizeBytes: 10 };
+  const show = (over: Partial<SafetyCardProps> = {}) => {
+    const actions = { kind: ok(), attach: ok(), remove: ok() };
+    renderWithIntl(
+      <ToastProvider>
+        <SafetyCard
+          request={{ id: ID, version: 3 }}
+          lines={[{ id: LINE, name: "Landing door lock", safetyKind: null, certificates: [] }]}
+          can={{ answer: true, attach: true }}
+          actions={actions}
+          {...over}
+        />
+      </ToastProvider>,
+    );
+    return { actions, user: userEvent.setup() };
+  };
+
+  it("asks about an item whose name looks like a safety part, with the likely answer filled in", async () => {
+    const { actions, user } = show();
+    expect(screen.getByText("Needs an Answer")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Add Declaration/ })).toBeNull();
+    await user.click(screen.getByRole("button", { name: /^Safety Part\?/ }));
+    const dialog = await screen.findByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+    await vi.waitFor(() => expect(actions.kind).toHaveBeenCalled());
+    expect(actions.kind.mock.calls[0]![0]).toMatchObject({
+      id: ID,
+      version: 3,
+      lineId: LINE,
+      kind: "door_lock",
+    });
+  });
+
+  it("says when the declaration is missing, and removes one only after asking", async () => {
+    const part = { id: LINE, name: "OL35", safetyKind: "overspeed_governor" as const };
+    show({ lines: [{ ...part, certificates: [] }] });
+    expect(screen.getByText("No Declaration")).toBeTruthy();
+    cleanup();
+    const { actions, user } = show({ lines: [{ ...part, certificates: [certificate] }] });
+    expect(screen.queryByText("No Declaration")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Remove CE lock.pdf" }));
+    expect(actions.remove).not.toHaveBeenCalled();
+    const dialog = await screen.findByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: "Remove" }));
+    await vi.waitFor(() =>
+      expect(actions.remove).toHaveBeenCalledWith({
+        id: ID,
+        version: 3,
+        lineId: LINE,
+        fileId: ID,
+      }),
+    );
+  });
+
+  it("attaches a declaration once its upload is done", async () => {
+    const { actions, user } = show({
+      lines: [{ id: LINE, name: "OL35", safetyKind: "overspeed_governor", certificates: [] }],
+    });
+    await user.click(screen.getByRole("button", { name: /^Add Declaration/ }));
+    const dialog = await screen.findByRole("dialog");
+    const save = within(dialog).getByRole<HTMLButtonElement>("button", { name: "Save" });
+    expect(save.disabled).toBe(true);
+    await user.click(within(dialog).getByRole("button", { name: "stub upload" }));
+    await user.click(save);
+    await vi.waitFor(() =>
+      expect(actions.attach).toHaveBeenCalledWith({
+        id: ID,
+        version: 3,
+        lineId: LINE,
+        fileIds: [ID],
+      }),
+    );
+  });
+
+  it("shows a reader only the safety parts, without buttons", () => {
+    const can = { answer: false, attach: false };
+    show({ can });
+    expect(screen.queryByText("Safety Parts")).toBeNull();
+    cleanup();
+    show({
+      can,
+      lines: [
+        { id: LINE, name: "OL35", safetyKind: "overspeed_governor", certificates: [certificate] },
+        { id: ID, name: "Glue", safetyKind: "none", certificates: [] },
+      ],
+    });
+    expect(screen.getByRole("link", { name: /CE lock\.pdf/ })).toBeTruthy();
+    expect(screen.queryByText("Glue")).toBeNull();
+    expect(screen.queryAllByRole("button")).toHaveLength(0);
+  });
+});
+
+describe("QuotesCard, bought before", () => {
+  beforeEach(cleanup);
+
+  it("prefers what was really paid to the quote", () => {
+    const previous = {
+      requestLineId: LINE,
+      requestId: ID,
+      number: "CA-0007",
+      orderedAt: new Date("2026-11-02T09:00:00Z"),
+      seller: "Lift Parts",
+      perUnitBani: 10000n,
+      atLeast: true,
+      paidPerUnitBani: null,
+    };
+    const action = ok();
+    renderWithIntl(
+      <ToastProvider>
+        <QuotesCard
+          requestId={ID}
+          today="2026-12-26"
+          items={[{ id: LINE, name: "Inverter", quantity: "1", unit: "buc" }]}
+          quotes={[]}
+          previous={[previous, { ...previous, requestId: LINE, paidPerUnitBani: 12500n }]}
+          paidBani={null}
+          rates={[]}
+          suppliers={[]}
+          can={{ edit: false, recordPaid: false, settings: false }}
+          actions={{
+            create: action,
+            update: action,
+            withdraw: action,
+            choose: action,
+            paid: action,
+            rate: action,
+          }}
+        />
+      </ToastProvider>,
+    );
+    const [quoted, paid] = within(
+      screen.getByRole("region", { name: "Bought Before" }),
+    ).getAllByRole("listitem");
+    expect(quoted!.textContent).toMatch(/from 100[.,]00.*by the quote/);
+    expect(paid!.textContent).toMatch(/paid 125[.,]00/);
   });
 });

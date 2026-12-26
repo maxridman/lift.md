@@ -4,6 +4,7 @@ import { Banknote, Check, ListTree, Pencil, Percent, Plus, Trash2, Undo2 } from 
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
+import { Link } from "@/i18n/navigation";
 import type { ActionResult } from "@/platform/action";
 import { formatAmount, formatPercentBp } from "@/platform/money";
 import {
@@ -25,7 +26,7 @@ import {
 } from "@/ui";
 
 import { setImportRateSchema, setPaidAmountSchema } from "../schemas";
-import type { ImportRate, QuoteView } from "../service/quotes";
+import type { ImportRate, PreviousPrice, QuoteView } from "../service/quotes";
 import { QuoteForm, type QuoteItem } from "./quote-form";
 import { trimZeros } from "./view";
 
@@ -37,6 +38,8 @@ export interface QuotesCardProps {
   today: string;
   items: readonly QuoteItem[];
   quotes: readonly QuoteView[];
+  /** What the same part numbers cost before. */
+  previous?: readonly PreviousPrice[];
   paidBani: bigint | null;
   rates: readonly ImportRate[];
   suppliers: { value: string; label: string }[];
@@ -71,6 +74,7 @@ type Open =
  */
 export function QuotesCard(props: QuotesCardProps) {
   const { requestId, today, items, quotes, paidBani, rates, suppliers, can, actions } = props;
+  const previous = props.previous ?? [];
   const t = useTranslations("procurement.quotes");
   const run = useActionRunner();
   const [state, setState] = useTableUrlState(tableDef);
@@ -257,6 +261,7 @@ export function QuotesCard(props: QuotesCardProps) {
           status="ready"
           empty={{ title: t("empty"), description: can.edit ? t("emptyHint") : undefined }}
         />
+        <PreviousPrices previous={previous} items={items} />
       </div>
 
       {open?.kind === "new" || open?.kind === "edit" ? (
@@ -305,6 +310,53 @@ export function QuotesCard(props: QuotesCardProps) {
         <RatesForm rates={rates} today={today} action={actions.rate} onOpenChange={close} />
       ) : null}
     </Card>
+  );
+}
+
+/** Earlier orders of the same part numbers, so a new quote has something to stand against. */
+function PreviousPrices({
+  previous,
+  items,
+}: {
+  previous: readonly PreviousPrice[];
+  items: readonly QuoteItem[];
+}) {
+  const t = useTranslations("procurement.quotes");
+  if (previous.length === 0) return null;
+  const nameOf = new Map(items.map((i) => [i.id, i.name]));
+  return (
+    <section aria-label={t("previous.title")} className="flex flex-col gap-2">
+      <h3 className="text-body font-medium">{t("previous.title")}</h3>
+      <ul className="flex flex-col divide-y divide-border">
+        {previous.map((p) => (
+          <li
+            key={`${p.requestLineId}-${p.requestId}`}
+            className="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-2"
+          >
+            <span className="font-medium">{nameOf.get(p.requestLineId)}</span>
+            <span>
+              {p.paidPerUnitBani !== null ? (
+                t.rich("previous.paid", { amount: () => <MoneyText bani={p.paidPerUnitBani!} /> })
+              ) : (
+                <>
+                  {p.atLeast ? `${t("from")} ` : null}
+                  {t.rich("previous.quoted", { amount: () => <MoneyText bani={p.perUnitBani} /> })}
+                </>
+              )}
+            </span>
+            <span className="text-secondary text-text-muted">
+              {p.seller}, <DateText value={p.orderedAt.toISOString()} />,{" "}
+              <Link
+                href={`/procurement/requests/${p.requestId}`}
+                className="text-primary hover:underline"
+              >
+                {p.number}
+              </Link>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

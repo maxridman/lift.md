@@ -1,7 +1,7 @@
 /**
  * Demo projects and procurement (M4 phase 8): after the register is loaded,
  * `db:seed` adds three installation projects at different stages with about
- * fifteen tasks, two suppliers and four purchase requests (new, ordered,
+ * fifteen tasks, two suppliers and five purchase requests (new, ordered,
  * partly received, received), so the projects and procurement screens have
  * something to show. Runs once: when a "Demo:" project exists it changes
  * nothing. Everything goes through the real services (authorized, validated,
@@ -16,6 +16,7 @@ import {
   getRequest,
   markOrdered,
   receiveLines,
+  setSafetyKind,
 } from "../../src/modules/procurement";
 import {
   advanceStage,
@@ -150,9 +151,25 @@ export async function seedDemoProjects(
     }
   }
 
-  // Four requests: new, ordered, partly received, received.
+  // Five requests: two new, ordered, partly received, received.
   const cargo = projectIds[1]!;
   const modern = projectIds[2]!;
+  // Stays new: a safety part without its declaration and one nobody has named yet (ADR-106).
+  const safety = await createRequest(db, actor, {
+    origin: "manual",
+    note: "Spare parts for servicing",
+    lines: [
+      { name: "Overspeed governor 1.0 m/s", code: "OG-240", quantity: "1", unit: "buc" },
+      { name: "Landing door lock", code: "DL-01", quantity: "4", unit: "buc" },
+    ],
+  });
+  const [governor] = (await getRequest(db, actor, { id: safety.id })).lines;
+  await setSafetyKind(db, actor, {
+    id: safety.id,
+    version: 1,
+    lineId: governor!.id,
+    kind: "overspeed_governor",
+  });
   const rails = await createRequest(db, actor, {
     origin: "project_stage",
     projectId: cargo,
@@ -234,6 +251,6 @@ export async function seedDemoProjects(
     projects: PROJECTS.length,
     tasks,
     suppliers: suppliers.length,
-    requests: 4,
+    requests: 5,
   };
 }

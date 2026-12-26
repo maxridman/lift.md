@@ -89,6 +89,7 @@ export function RequestScreen({
   suppliers,
   buyers = [],
   mailOrigin = null,
+  safety = null,
   quotes = null,
   orderSupplierId = null,
   can,
@@ -100,6 +101,8 @@ export function RequestScreen({
   buyers?: { value: string; label: string }[];
   /** The email it was made from, for its readers (M9 phase 5). */
   mailOrigin?: ReactNode;
+  /** Safety parts and their certificates (ADR-106). */
+  safety?: ReactNode;
   /** Quotes and prices, for whoever may see them (ADR-106). */
   quotes?: ReactNode;
   /** The chosen quote's supplier, filled in when ordering. */
@@ -271,6 +274,7 @@ export function RequestScreen({
           status="ready"
           empty={{ title: t("lines") }}
         />
+        {safety}
         {quotes}
       </div>
       {dialog === "order" ? (

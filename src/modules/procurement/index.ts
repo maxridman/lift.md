@@ -39,6 +39,7 @@ export {
   getQuotes,
   type ImportRate,
   listImportRates,
+  type PreviousPrice,
   type QuoteComparison,
   type QuoteView,
   setImportRate,
@@ -46,7 +47,15 @@ export {
   updateQuote,
   withdrawQuote,
 } from "./service/quotes";
+export {
+  addCertificates,
+  CERTIFICATE_FILES,
+  type LineCertificate,
+  removeCertificate,
+  setSafetyKind,
+} from "./service/safety";
 export * from "./schemas";
+export { SAFETY_KINDS, type SafetyKind } from "./engine/safety";
 export {
   canCancel,
   fromMilli,

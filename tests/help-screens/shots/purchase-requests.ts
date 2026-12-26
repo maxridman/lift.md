@@ -89,4 +89,21 @@ export const purchaseRequestsShots: readonly ShotDefinition[] = [
     },
     markers: [{ n: 8, find: (c) => card(c, c.label("procurement.quotes.title")) }],
   },
+  {
+    article: "purchase-requests",
+    id: "safety",
+    path: () => "/procurement/requests?tab=new",
+    // The demo's request with a governor and a door lock (scripts/seed/demo-projects.ts).
+    prepare: async (c) => {
+      await c.page
+        .locator("tr:visible, li:visible", { hasText: "Overspeed governor" })
+        .locator("a[data-row-link]:visible")
+        .first()
+        .click();
+      const safety = card(c, c.label("procurement.safety.title"));
+      await safety.waitFor();
+      await safety.scrollIntoViewIfNeeded();
+    },
+    markers: [{ n: 9, find: (c) => card(c, c.label("procurement.safety.title")) }],
+  },
 ];

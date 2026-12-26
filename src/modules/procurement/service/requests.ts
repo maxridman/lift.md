@@ -44,6 +44,7 @@ import {
   setRequestBuyerSchema,
 } from "../schemas";
 import { settleQuotes } from "./quotes";
+import { assertSafeToOrder, certificatesOf, type LineCertificate } from "./safety";
 
 /**
  * Purchase requests (M4 phase 5, ADR-058): what someone needs bought, by
@@ -269,6 +270,7 @@ export async function markOrdered(
     const row = await lockRequest(tx, data.id);
     assertVersion(row, data.version);
     if (row.status !== "new") throw new Conflict("request_not_new");
+    await assertSafeToOrder(tx, ctx, row.id);
     const { quoteId, supplierId } = await settleQuotes(
       tx,
       ctx,
@@ -504,6 +506,8 @@ export interface PurchaseRequestDetail {
   supplierName: string | null;
   /** Photos and files that show what to buy (verified ones, CRM revision 1, remark 2). */
   files: FileSummary[];
+  /** Declarations of conformity of its safety parts (ADR-106 step 1b). */
+  certificates: LineCertificate[];
 }
 
 /**
@@ -556,7 +560,12 @@ export async function getRequest(
     { fileIds },
     { ownerModule: PROCUREMENT_FILES.ownerModule, permission: READ },
   );
-  return { request, lines, supplierName: supplierRow?.name ?? null, files };
+  const certificates = await certificatesOf(
+    db,
+    ctx,
+    lines.map((l) => l.id),
+  );
+  return { request, lines, supplierName: supplierRow?.name ?? null, files, certificates };
 }
 
 const createdPayload = z.object({

@@ -572,13 +572,13 @@ Plan: [audit-log-page.plan.md](../.claude/plans/audit-log-page.plan.md), confirm
 
 **Outcome:** on a purchase request the buyer compares suppliers' quotes by what each costs in our warehouse, finds offers on the web with links, and the CRM remembers what was paid.
 
-**Plan:** [parts-price-assistant.plan.md](../.claude/plans/parts-price-assistant.plan.md), confirmed by Max 2026-12-26. Steps: 1a quotes and delivered cost (built 2026-12-26), 1b safety parts, previous prices and National Bank rates, 2 web search, 3 request text, pasted answers and the savings report, 4 only if needed, 5 final gate.
+**Plan:** [parts-price-assistant.plan.md](../.claude/plans/parts-price-assistant.plan.md), confirmed by Max 2026-12-26. Steps: 1a quotes and delivered cost (built 2026-12-26), 1b safety parts and previous prices (built 2026-12-26) and National Bank rates (open), 2 web search, 3 request text, pasted answers and the savings report, 4 only if needed, 5 final gate.
 
 **Acceptance criteria:**
 - [ ] 1. The delivered cost of 10 worked examples, checked by the accountant, matches to the ban. *(golden test)*
 - [x] 2. A quote with an unknown cost is never marked cheapest. *(property test in `landed-cost.test.ts`, 2026-12-26)*
-- [ ] 3. Without `procurement.quote.read` no price reaches the page, the API, the audit history or a quote file's download. *(`procurement-quotes.test.ts`; files come with 1b)*
-- [ ] 4. A safety part can't be ordered without a certificate file, with or without a quote. *(1b)*
+- [ ] 3. Without `procurement.quote.read` no price reaches the page, the API, the audit history or a quote file's download. *(`procurement-quotes.test.ts`, `procurement-safety.test.ts`; quote files are not built yet)*
+- [x] 4. A safety part can't be ordered without a certificate file, with or without a quote. *(`procurement-safety.test.ts`, 2026-12-26; a part whose name isn't recognised and that nobody marked is not caught)*
 - [ ] 5. On 30 real part numbers at least 20 have one or more correct exact matches; no wrong part is marked Exact; every shown price is on its page when a person opens it, or marked as changed. *(2, real test)*
 - [ ] 6. Invented links, prices without quoted text and a listing with instructions for the model are caught. *(2)*
 - [ ] 7. The search text never holds the client, address or elevator code. *(2)*

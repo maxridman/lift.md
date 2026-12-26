@@ -7,7 +7,7 @@ export const purchaseRequests: HelpArticle = {
   routes: ["/procurement/requests", "/procurement/requests/[id]"],
   permissions: ["procurement.read"],
   related: ["projects", "parts", "tasks"],
-  screenshots: ["list", "request", "new", "quotes"],
+  screenshots: ["list", "request", "new", "quotes", "safety"],
   guides: [
     {
       id: "new-purchase-request",
@@ -73,6 +73,7 @@ export const purchaseRequests: HelpArticle = {
         "Страница заявки: кнопки снабжения сверху, подробности и список позиций с полученным количеством.",
         "Форма «Новая Заявка»: позиции, срок, закупщик и примечание.",
         "Карточка «Предложения и Цены»: цена с доставкой в леях, что ещё неизвестно и какое предложение выбрано.",
+        "Карточка «Детали Безопасности»: чем является каждая деталь и есть ли декларация.",
       ],
       purpose:
         "Здесь собираются все материалы и запчасти, которые нужно купить: для этапов проектов, для обслуживания лифтов и для офиса. Снабжение отмечает заказ у поставщика и приём товара, а тот, кто запросил, видит, когда товар пришёл.",
@@ -82,6 +83,7 @@ export const purchaseRequests: HelpArticle = {
         "Отмечать заказ, принимать товар, менять закупщика и отменять любую заявку могут Закупки, Администратор и Главный Администратор.",
         "Автор может сам отменить свою заявку, пока она «Новая».",
         "«Предложения и Цены» видят Закупки, Бухгалтерия, Руководство и администраторы. Добавляют и выбирают предложения Закупки и администраторы. «Ставки Импорта» меняют Бухгалтерия и администраторы.",
+        "Декларации на детали безопасности открывают все, кто видит заявку. Добавляют и убирают их Закупки и администраторы.",
       ],
       screen: [
         {
@@ -114,7 +116,11 @@ export const purchaseRequests: HelpArticle = {
         },
         {
           label: "Предложения и Цены",
-          text: "Предложения поставщиков по этой заявке: продавец, цена с доставкой в леях (с доставкой, таможней и НДС), цена без НДС, что пока неизвестно и срок. «Расчёт» показывает, из чего складывается цена. После заказа здесь же «Сумма Оплаты».",
+          text: "Предложения поставщиков по этой заявке: продавец, цена с доставкой в леях (с доставкой, таможней и НДС), цена без НДС, что пока неизвестно и срок. «Расчёт» показывает, из чего складывается цена. После заказа здесь же «Сумма Оплаты». «Покупали Раньше» показывает последние заказы с тем же кодом детали: дату, поставщика и цену за единицу.",
+        },
+        {
+          label: "Детали Безопасности",
+          text: "Появляется, когда в заявке есть замок двери, ограничитель скорости, ловители, буфер или другая деталь безопасности. Показывает, что это за деталь и есть ли декларация соответствия ЕС. У каждой позиции можно ответить на вопрос «Деталь Безопасности?».",
         },
       ],
       howTo: [
@@ -154,6 +160,16 @@ export const purchaseRequests: HelpArticle = {
           ],
           note: "Пустое поле значит «неизвестно»: цена тогда показана как «от», и предложение не отмечается самым дешёвым. Пошлину и таможенный сбор один раз вписывают в «Ставки Импорта».",
         },
+        {
+          title: "Как заказать деталь безопасности",
+          steps: [
+            "Откройте новую заявку и найдите карточку «Детали Безопасности».",
+            "У позиции с пометкой «Нужен Ответ» выберите, что это за деталь, или «Не Деталь Безопасности».",
+            "Попросите у поставщика декларацию соответствия ЕС и загрузите её кнопкой «Добавить Декларацию».",
+            "Когда у всех деталей безопасности есть декларация, нажмите «Отметить Заказанной».",
+          ],
+          note: "CRM узнаёт детали безопасности по названию. Если она не узнала деталь, всё равно укажите, что это. Декларацию видят все, кто видит заявку, поэтому не загружайте файл с ценами.",
+        },
       ],
       statuses: [
         { label: "Новая", text: "Заявка отправлена, у поставщика ещё не заказана." },
@@ -175,6 +191,10 @@ export const purchaseRequests: HelpArticle = {
           problem: "Предложение нельзя изменить или убрать.",
           fix: "Пока оно выбрано, сначала нажмите «Отменить Выбор». После заказа предложения не меняются.",
         },
+        {
+          problem: "Заявку нельзя отметить заказанной: не хватает ответа или декларации.",
+          fix: "Откройте карточку «Детали Безопасности»: ответьте, что это за деталь, и добавьте декларацию соответствия ЕС. Без декларации деталь безопасности заказать нельзя.",
+        },
       ],
     },
     ro: {
@@ -184,6 +204,7 @@ export const purchaseRequests: HelpArticle = {
         "Pagina cererii: butoanele aprovizionării sus, detaliile și lista pozițiilor cu cantitatea recepționată.",
         "Formularul „Cerere Nouă”: pozițiile, termenul, cumpărătorul și nota.",
         "Cardul „Oferte și Prețuri”: costul cu livrare în lei, ce încă nu se știe și care ofertă e aleasă.",
+        "Cardul „Piese De Siguranță”: ce este fiecare piesă și dacă are declarație.",
       ],
       purpose:
         "Aici se adună toate materialele și piesele de cumpărat: pentru etapele proiectelor, pentru deservirea ascensoarelor și pentru oficiu. Aprovizionarea marchează comanda la furnizor și recepția bunurilor, iar cel care a cerut vede când au sosit.",
@@ -193,6 +214,7 @@ export const purchaseRequests: HelpArticle = {
         "Marchează comanda, recepționează bunurile, schimbă cumpărătorul și anulează orice cerere: Achiziții, Administrator și Administrator Global.",
         "Autorul își poate anula singur cererea cât timp e „Nouă”.",
         "„Oferte și Prețuri” văd Achizițiile, Contabilitatea, Conducerea și administratorii. Adaugă și aleg oferte Achizițiile și administratorii. „Taxe De Import” le schimbă Contabilitatea și administratorii.",
+        "Declarațiile pieselor de siguranță le deschid toți cei care văd cererea. Le adaugă și le elimină Achizițiile și administratorii.",
       ],
       screen: [
         {
@@ -225,7 +247,11 @@ export const purchaseRequests: HelpArticle = {
         },
         {
           label: "Oferte și Prețuri",
-          text: "Ofertele furnizorilor pentru această cerere: vânzătorul, costul cu livrare în lei (cu livrare, vamă și TVA), costul fără TVA, ce încă nu se știe și termenul. „Detaliere” arată din ce se compune costul. După comandă, tot aici e „Suma Plătită”.",
+          text: "Ofertele furnizorilor pentru această cerere: vânzătorul, costul cu livrare în lei (cu livrare, vamă și TVA), costul fără TVA, ce încă nu se știe și termenul. „Detaliere” arată din ce se compune costul. După comandă, tot aici e „Suma Plătită”. „Cumpărat Anterior” arată ultimele comenzi cu același cod de piesă: data, furnizorul și prețul pe unitate.",
+        },
+        {
+          label: "Piese De Siguranță",
+          text: "Apare când cererea are o încuietoare de ușă, un limitator de viteză, paracăzătoare, un tampon sau altă piesă de siguranță. Arată ce piesă este și dacă are declarația UE de conformitate. La fiecare poziție se poate răspunde la întrebarea „Piesă De Siguranță?”.",
         },
       ],
       howTo: [
@@ -265,6 +291,16 @@ export const purchaseRequests: HelpArticle = {
           ],
           note: "Un câmp gol înseamnă „necunoscut”: costul apare atunci cu „de la”, iar oferta nu e marcată ca cea mai ieftină. Taxa vamală și cea pentru proceduri se scriu o singură dată în „Taxe De Import”.",
         },
+        {
+          title: "Cum comandați o piesă de siguranță",
+          steps: [
+            "Deschideți o cerere nouă și găsiți cardul „Piese De Siguranță”.",
+            "La poziția cu „Necesită Răspuns” alegeți ce piesă este sau „Nu E Piesă De Siguranță”.",
+            "Cereți furnizorului declarația UE de conformitate și încărcați-o cu „Adaugă Declarația”.",
+            "Când toate piesele de siguranță au declarație, apăsați „Marchează Comandat”.",
+          ],
+          note: "CRM recunoaște piesele de siguranță după denumire. Dacă nu a recunoscut una, indicați totuși ce este. Declarația o văd toți cei care văd cererea, deci nu încărcați un fișier cu prețuri.",
+        },
       ],
       statuses: [
         { label: "Nouă", text: "Cererea e trimisă, dar încă nu e comandată la furnizor." },
@@ -286,6 +322,10 @@ export const purchaseRequests: HelpArticle = {
           problem: "O ofertă nu se poate edita sau elimina.",
           fix: "Cât e aleasă, apăsați mai întâi „Anulează Alegerea”. După comandă ofertele nu se mai schimbă.",
         },
+        {
+          problem: "Cererea nu se poate marca drept comandată: lipsește un răspuns sau declarația.",
+          fix: "Deschideți cardul „Piese De Siguranță”: răspundeți ce piesă este și adăugați declarația UE de conformitate. Fără declarație o piesă de siguranță nu se poate comanda.",
+        },
       ],
     },
     en: {
@@ -295,6 +335,7 @@ export const purchaseRequests: HelpArticle = {
         "A request's page: Procurement's buttons at the top, the details and the items with what has been received.",
         "The New Request form: items, needed-by day, buyer and note.",
         "The Quotes and Prices card: the delivered cost in lei, what isn't known yet and which quote is chosen.",
+        "The Safety Parts card: what each part is and whether it has a declaration.",
       ],
       purpose:
         "Here are all the materials and spare parts to buy: for project stages, for elevator servicing and for the office. Procurement records the order with the supplier and the goods received, and whoever asked sees when the goods arrived.",
@@ -304,6 +345,7 @@ export const purchaseRequests: HelpArticle = {
         "Marking a request ordered, receiving goods, changing the buyer and cancelling any request: Procurement, Administrator and Global Admin.",
         "The person who asked may cancel their own request while it is New.",
         "Quotes and Prices is seen by Procurement, Accounting, Management and administrators. Procurement and administrators add and choose quotes. Accounting and administrators change Import Rates.",
+        "Everyone who sees the request can open the declarations of its safety parts. Procurement and administrators add and remove them.",
       ],
       screen: [
         {
@@ -336,7 +378,11 @@ export const purchaseRequests: HelpArticle = {
         },
         {
           label: "Quotes and Prices",
-          text: "Suppliers' quotes for this request: the seller, the delivered cost in lei (with delivery, customs and VAT), the cost without VAT, what isn't known yet and the delivery time. Breakdown shows how the cost is made up. Once ordered, Amount Paid is here too.",
+          text: "Suppliers' quotes for this request: the seller, the delivered cost in lei (with delivery, customs and VAT), the cost without VAT, what isn't known yet and the delivery time. Breakdown shows how the cost is made up. Once ordered, Amount Paid is here too. Bought Before shows the last orders with the same part code: the date, the supplier and the price per unit.",
+        },
+        {
+          label: "Safety Parts",
+          text: "Appears when the request holds a door lock, an overspeed governor, a safety gear, a buffer or another safety part. It shows what the part is and whether its EU declaration of conformity is there. Every item can be answered with “Safety Part?”.",
         },
       ],
       howTo: [
@@ -376,6 +422,16 @@ export const purchaseRequests: HelpArticle = {
           ],
           note: "An empty field means “not known”: the cost then shows “from” and the quote is never marked cheapest. Customs duty and the procedure fee are typed once, in Import Rates.",
         },
+        {
+          title: "How to order a safety part",
+          steps: [
+            "Open a new request and find the Safety Parts card.",
+            "On an item marked Needs an Answer, choose what the part is, or “Not a Safety Part”.",
+            "Ask the supplier for the EU declaration of conformity and upload it with “Add Declaration”.",
+            "Once every safety part has a declaration, click “Mark Ordered”.",
+          ],
+          note: "The CRM recognises safety parts by their name. If it missed one, still say what it is. Everyone who sees the request can open the declaration, so don't upload a file with prices.",
+        },
       ],
       statuses: [
         { label: "New", text: "The request is sent but not yet ordered from a supplier." },
@@ -396,6 +452,10 @@ export const purchaseRequests: HelpArticle = {
         {
           problem: "A quote can't be edited or removed.",
           fix: "While it is chosen, click Undo Choice first. Quotes don't change after the request is ordered.",
+        },
+        {
+          problem: "The request can't be marked ordered: an answer or a declaration is missing.",
+          fix: "Open the Safety Parts card: say what the part is and add its EU declaration of conformity. A safety part can't be ordered without one.",
         },
       ],
     },

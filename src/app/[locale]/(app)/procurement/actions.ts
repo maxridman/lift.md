@@ -2,6 +2,8 @@
 
 import { runAction } from "@/modules/identity";
 import {
+  addCertificates,
+  addCertificatesSchema,
   archiveSupplier,
   cancelRequest,
   cancelRequestSchema,
@@ -18,12 +20,16 @@ import {
   receiveLines,
   receiveLinesSchema,
   quoteVersionSchema,
+  removeCertificate,
+  removeCertificateSchema,
   setImportRate,
   setImportRateSchema,
   setPaidAmount,
   setPaidAmountSchema,
   setRequestBuyer,
   setRequestBuyerSchema,
+  setSafetyKind,
+  setSafetyKindSchema,
   supplierIdSchema,
   updateQuote,
   updateQuoteSchema,
@@ -136,5 +142,26 @@ export async function setPaidAmountAction(raw: unknown) {
   return runAction(raw, setPaidAmountSchema, (ctx, i) => setPaidAmount(getDb(), ctx, i), {
     ...PROCUREMENT,
     name: "procurement.setPaidAmount",
+  });
+}
+
+export async function setSafetyKindAction(raw: unknown) {
+  return runAction(raw, setSafetyKindSchema, (ctx, i) => setSafetyKind(getDb(), ctx, i), {
+    ...PROCUREMENT,
+    name: "procurement.setSafetyKind",
+  });
+}
+
+export async function addCertificatesAction(raw: unknown) {
+  return runAction(raw, addCertificatesSchema, (ctx, i) => addCertificates(getDb(), ctx, i), {
+    ...PROCUREMENT,
+    name: "procurement.addCertificates",
+  });
+}
+
+export async function removeCertificateAction(raw: unknown) {
+  return runAction(raw, removeCertificateSchema, (ctx, i) => removeCertificate(getDb(), ctx, i), {
+    ...PROCUREMENT,
+    name: "procurement.removeCertificate",
   });
 }

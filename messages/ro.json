@@ -985,7 +985,11 @@
     "quote_quantity": "Nu mai puțin decât cere cererea.",
     "quote_date": "Cursul trebuie să fie din ultimul an, nu mai târziu de azi.",
     "quote_supplier_mismatch": "Oferta aleasă e de la alt furnizor. Anulați alegerea sau selectați furnizorul ei.",
-    "request_not_ordered": "Suma plătită se poate înregistra doar după comandă."
+    "request_not_ordered": "Suma plătită se poate înregistra doar după comandă.",
+    "safety_kind_missing": "O poziție pare a fi piesă de siguranță. Indicați în „Piese De Siguranță” ce este.",
+    "certificate_missing": "O piesă de siguranță nu are declarație de conformitate. Adăugați-o în „Piese De Siguranță”.",
+    "certificate_not_ready": "Fișierul încă se verifică. Încercați peste un minut.",
+    "certificate_attached": "Fișierul este deja atașat."
   },
   "users": {
     "title": "Utilizatori",
@@ -2066,7 +2070,10 @@
       "procurement_quote_withdraw": "Ofertă de furnizor eliminată",
       "procurement_quote_choose": "Ofertă de furnizor aleasă sau anulată",
       "procurement_import_rate_set": "Taxă de import setată",
-      "procurement_request_paid": "Suma plătită înregistrată"
+      "procurement_request_paid": "Suma plătită înregistrată",
+      "procurement_request_safety": "Indicat dacă e piesă de siguranță",
+      "procurement_certificate_add": "Declarație de conformitate adăugată",
+      "procurement_certificate_remove": "Declarație de conformitate eliminată"
     },
     "page": {
       "title": "Audit",
@@ -3782,7 +3789,44 @@
         "since": "din",
         "saved": "Rata a fost salvată."
       },
-      "deliveredAtLeast": "Cost Cu Livrare, Cel Puțin"
+      "deliveredAtLeast": "Cost Cu Livrare, Cel Puțin",
+      "previous": {
+        "title": "Cumpărat Anterior",
+        "paid": "plătit <amount></amount> pe unitate",
+        "quoted": "<amount></amount> pe unitate, după oferta comandată"
+      }
+    },
+    "safety": {
+      "title": "Piese De Siguranță",
+      "description": "O piesă de siguranță se comandă numai cu declarația de conformitate UE.",
+      "answer": "Piesă De Siguranță?",
+      "answerIntro": "Indicați ce este. Zăvorul ușii, limitatorul de viteză și alte piese de siguranță nu se pot comanda fără declarația de conformitate.",
+      "kind": "Ce Este",
+      "answered": "Salvat.",
+      "kinds": {
+        "none": "Nu E Piesă De Siguranță",
+        "door_lock": "Zăvor De Ușă",
+        "safety_gear": "Paracăzătoare",
+        "overspeed_governor": "Limitator De Viteză",
+        "buffer": "Tampon",
+        "rupture_valve": "Supapă De Rupere",
+        "safety_circuit": "Circuit De Siguranță",
+        "uncontrolled_movement": "Protecție La Mișcare Necontrolată"
+      },
+      "gaps": {
+        "kind": "Necesită Răspuns",
+        "certificate": "Fără Declarație"
+      },
+      "addCertificate": "Adaugă Declarația",
+      "certificateHint": "PDF, JPG sau PNG. Îl deschide oricine vede cererea, deci fără prețuri.",
+      "certificateAdded": "Declarația a fost adăugată.",
+      "save": "Salvează",
+      "cancel": "Renunță",
+      "remove": "Elimină",
+      "removeNamed": "Elimină {name}",
+      "removeTitle": "Eliminați {name}?",
+      "removeDescription": "Fără declarație piesa nu se poate comanda.",
+      "removed": "Declarația a fost eliminată."
     }
   },
   "sales": {
